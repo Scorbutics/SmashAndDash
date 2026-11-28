@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# The character sheets of the Pokemon in the look of the game (Sprites/Charsets/<id>.png) : the 3D scenes
+# tools/render3d/scenes/monsters/<id>.js rendered (tools/render3d/render.mjs, the Okami brush), the colour key around
+# them, their feet on the row 64 of the frames (the standing frame of each direction ; the walk moved with it). The hero : scenes/hero.js (0.png) and hero_surf.js (1000.png).
+# Needs npm install --prefix tools/render3d.
+#   tools/assets/charsets3d.sh [id ...]   (default : every scene of monsters/ ; "hero" : the hero and its surfing sheet)
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+ids=("$@")
+if [ ${#ids[@]} -eq 0 ]; then
+	ids=($(ls tools/render3d/scenes/monsters | sed -n 's/^\([0-9]*\)\.js$/\1/p' | sort -n))
+fi
+work=build/charsets3d
+for id in "${ids[@]}"; do
+	if [ "$id" = hero ]; then
+		set -- "hero 0 no" "hero_surf 1000 no"
+	else
+		set -- "monsters/$id $id yes"
+	fi
+	for entry in "$@"; do
+		read -r scene out align <<<"$entry"
+		rm -rf "$work/$out"
+		node tools/render3d/render.mjs "$scene" --out "$work/$out" >/dev/null
+		python3 - "$work/$out/sheet.png" "Sprites/Charsets/$out.png" "$align" <<'PY'
+import sys
+sys.path.insert(0, "tools/assets")
+from PIL import Image
+sheet = Image.open(sys.argv[1]).convert("RGBA")
+pixels = sheet.load()
+# No pixel half transparent : the colour key where nothing is drawn (the frames of the sheet not rendered too)
+for y in range(sheet.height):
+    for x in range(sheet.width):
+        if pixels[x, y][3] < 128:
+            pixels[x, y] = (190, 151, 255, 255)
+        elif pixels[x, y][:3] == (190, 151, 255):
+            # (A drawn pixel of the colour of the key would be a hole : Rattata's purple)
+            pixels[x, y] = (188, 151, 255, 255)
+        else:
+            pixels[x, y] = pixels[x, y][:3] + (255,)
+# The feet on the row 64 (align_feet.py), the frames of the walk of a row moved together (by the standing frame, the column
+# 1) : the hops and the bobs of the walk stay ; never above the top of the frame
+if sys.argv[3] == "yes":
+    key = (190, 151, 255, 255)
+    aligned = Image.new("RGBA", sheet.size, key)
+    for row in range(8):
+        drawn = []
+        for column in range(3):
+            frame = sheet.crop((column * 72, row * 72, column * 72 + 72, row * 72 + 72))
+            f = frame.load()
+            ys = [y for y in range(72) for x in range(72) if f[x, y] != key]
+            drawn.append((frame, ys))
+        if not drawn[1][1]:
+            continue
+        shift = 64 - max(drawn[1][1])
+        top = min(min(ys) for _, ys in drawn if ys)
+        shift = max(shift, -top)
+        for column, (frame, ys) in enumerate(drawn):
+            moved = Image.new("RGBA", (72, 72), key)
+            moved.paste(frame, (0, shift))
+            aligned.paste(moved, (column * 72, row * 72))
+    sheet = aligned
+sheet.save(sys.argv[2])
+PY
+		echo "Sprites/Charsets/$out.png"
+	done
+done

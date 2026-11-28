@@ -29,7 +29,7 @@ export function build(THREE, S, options = {}) {
 	// The hands : round, floating at its sides (no arms, as in Cube World)
 	const hands = [];
 	for (const side of [-1, 1]) {
-		const hand = S.box(0.12, 0.12, 0.12, P.skin, 0.5);
+		const hand = S.box(0.15, 0.15, 0.15, P.skin, 0.5);
 		hand.position.set(side * 0.27, 0.32, 0.02);
 		body.add(hand);
 		hands.push(hand);
@@ -39,8 +39,8 @@ export function build(THREE, S, options = {}) {
 	head.position.y = 0.84;
 	body.add(head);
 	head.add(S.box(0.62, 0.56, 0.56, P.skin, 0.32));
-	const hairBack = S.box(0.66, 0.4, 0.4, P.hair, 0.35);
-	hairBack.position.set(0, 0.08, -0.1);
+	const hairBack = S.box(0.66, 0.5, 0.36, P.hair, 0.35);
+	hairBack.position.set(0, 0.02, -0.12);
 	head.add(hairBack);
 	for (const [x, y, z] of [[-0.3, -0.05, 0.08], [0.3, -0.05, 0.08], [-0.2, -0.12, -0.18], [0.22, -0.13, -0.17]]) {
 		const tuft = S.box(0.14, 0.18, 0.16, P.hair, 0.45);
@@ -64,22 +64,42 @@ export function build(THREE, S, options = {}) {
 	head.add(visor);
 	S.ink(root);
 
-	const views = S.sheetViews(38);
+	// The sheet of the game (Graphic/CharsetSheet.h) : 9 columns, the walk (0 to 2), the run (3 to 5), the poses between them
+	// (6 setting off, 7 pushing off into the run, 8 braking) ; the feet on the row 66, the colour key around it
+	const views = S.sheetViews(options.unit ? Number(options.unit) : 47, 9).map((v) => ({ ...v, ink: 1.25, brush: Number(options.brush ?? 1) }));
 	views.push({ name: "hero_big", size: [300, 360], span: 1.6, target: [0, 0.66, 0], elevation: 14, row: 6, column: 1, ink: 1.6 });
+	// The parts of the pose : [lean, bounce, left foot z, left foot y, right foot z, right foot y, left hand z, left hand y, right hand z, right hand y]
+	// (lean : forward when positive ; z forward ; y up)
+	const POSES = [
+		[0.04, 0.03, 0.12, 0.02, -0.08, 0, -0.1, 0, 0.1, 0],         // walk : a step
+		[0, 0, 0.02, 0, 0.02, 0, 0.02, 0, 0.02, 0],                  // standing
+		[0.04, 0.03, -0.08, 0, 0.12, 0.02, 0.1, 0, -0.1, 0],         // walk : the other step
+		[0.22, 0.02, 0.2, 0.05, -0.16, 0.04, -0.17, 0.06, 0.16, 0.06], // run : a stride, the arms pumping
+		[0.2, 0.08, 0.04, 0.1, -0.06, 0.06, 0.02, 0.07, -0.02, 0.07],  // run : in the air, the feet tucked
+		[0.22, 0.02, -0.16, 0.04, 0.2, 0.05, 0.16, 0.06, -0.17, 0.06], // run : the other stride
+		[0.08, 0.01, 0.1, 0.04, 0, 0, -0.06, 0.02, 0.06, 0.02],       // setting off : a foot lifted, leaning in
+		[0.3, 0.01, -0.2, 0.06, 0.08, 0, 0.18, 0.08, -0.16, 0.04],    // pushing off : low, the back foot kicking
+		[-0.18, 0, 0.2, 0, 0.12, 0, 0.12, 0.1, 0.12, 0.1],            // braking : leaning back, the feet ahead, the arms out
+	];
 	return {
 		root,
 		views,
+		sheetColumns: 9,
+		// (The parts, for the scenes made from the hero : hero_surf.js)
+		parts: { body, head, hips, feet, hands },
 		pose(view) {
 			const yaw = view.row !== undefined ? S.ROWS_YAW[view.row] : 0;
 			root.rotation.y = yaw * Math.PI / 180;
-			// The walk : the feet in turn, the hands swing the other way, a bounce
-			const step = view.column === 1 ? 0 : (view.column === 0 ? 1 : -1);
-			feet[0].position.z = 0.02 + step * 0.1;
-			feet[1].position.z = 0.02 - step * 0.1;
-			hands[0].position.z = 0.02 - step * 0.1;
-			hands[1].position.z = 0.02 + step * 0.1;
-			body.position.y = step === 0 ? 0 : 0.03;
-			head.rotation.z = step * 0.04;
+			const [lean, bounce, lz, ly, rz, ry, hlz, hly, hrz, hry] = POSES[view.column ?? 1];
+			feet[0].position.set(-0.11, 0.06 + ly, lz);
+			feet[1].position.set(0.11, 0.06 + ry, rz);
+			hands[0].position.set(-0.25, 0.32 + hly, hlz);
+			hands[1].position.set(0.25, 0.32 + hry, hrz);
+			body.rotation.x = lean;
+			body.position.y = bounce;
+			// (Leaning on the feet : the body tilts around them, the head follows a little less)
+			head.rotation.x = -lean * 0.35;
+			head.rotation.z = (view.column === 0 || view.column === 3 ? 1 : view.column === 2 || view.column === 5 ? -1 : 0) * 0.04;
 		},
 	};
 }

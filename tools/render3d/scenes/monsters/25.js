@@ -1,6 +1,8 @@
 // Pikachu, cute, in the manner of Cube World : soft blocks, a big head, big eyes low on the face, the red cheeks, the
 // ears tipped with black, a tiny body, stubby feet and paws, the lightning tail in blocks. Its character sheet for the
 // map (8 directions, the walk : style.sheetViews) and a big view
+import { sheet, turn, step as stepOf } from "./common.js";
+
 export function build(THREE, S, options = {}) {
 	const root = new THREE.Group();
 	const body = new THREE.Group();
@@ -79,16 +81,14 @@ export function build(THREE, S, options = {}) {
 	body.add(tail);
 	S.ink(root);
 
-	const views = S.sheetViews(42);
-	views.push({ name: "pikachu_big", size: [320, 320], span: 1.35, target: [0, 0.52, 0], elevation: 16, row: 6, column: 1, ink: 1.6 });
+	const views = sheet(S, "pikachu", 40, options, { span: 1.35, y: 0.52 });
 	return {
 		root,
 		views,
 		pose(view) {
-			const yaw = view.row !== undefined ? S.ROWS_YAW[view.row] : 0;
-			root.rotation.y = yaw * Math.PI / 180;
+			turn(S, root, view);
 			// The walk : a hop, the feet in turn
-			const step = view.column === 1 ? 0 : (view.column === 0 ? 1 : -1);
+			const step = stepOf(view);
 			feet[0].position.z = 0.03 + step * 0.08;
 			feet[1].position.z = 0.03 - step * 0.08;
 			paws[0].position.y = 0.25 + step * 0.03;

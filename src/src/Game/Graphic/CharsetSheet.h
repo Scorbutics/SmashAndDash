@@ -5,7 +5,7 @@ namespace ska {
 }
 
 // The character sheets (Sprites/Charsets) : frames of 72 px, 8 rows (the directions), 3 animated. 6 columns : the walk
-// (0 to 2 ; 3 to 5 unused, the jump shows the column 2). The hero has 9 (tools/tilegen/character.py) : the run (3 to 5)
+// (0 to 2 ; 3 to 5 unused, the jump shows the column 2). The hero has 9 (tools/render3d/scenes/hero.js, tools/assets/charsets3d.sh) : the run (3 to 5)
 // and the poses between them (6 setting off, 7 pushing off into a run, 8 braking)
 namespace Charset {
 	constexpr unsigned int Columns = 6;
