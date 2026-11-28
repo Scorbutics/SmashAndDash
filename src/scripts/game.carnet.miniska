@@ -9,5 +9,7 @@ stage = function(species: int) : int do return 0 end
 count = function(stage: int) : int do return 0 end
 # The species in the Carnet (seen at least)
 species = function() : int[] do return []: int end
+# A reward taken once : true the first time (kept with the Carnet, as it changes)
+claim = function(reward: string) : bool do return false end
 # A species seen (ex : shown by a script)
 see = function(species: int) do end

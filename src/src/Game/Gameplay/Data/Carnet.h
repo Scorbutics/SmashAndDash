@@ -1,11 +1,12 @@
 #pragma once
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
 // The Carnet of the trainer : a sketchbook of the Pokemon met, a page a species. Its stage grows : seen (on the screen : an
 // ink sketch), fought (the notes : its types, where it lives), caught (in the team once : painted). Saved in the save as it
-// changes (<save>/carnet.ini : [Species] <id>=<stage>, [Notes] <id>_zone, <id>_level, <id>_fought, <id>_caught).
+// changes (<save>/carnet.ini : [Species] <id>=<stage>, [Notes] <id>_zone, <id>_level, <id>_fought, <id>_caught ; [Rewards] list, taken).
 // The pages and their rewards are the script Data/Carnet/carnet.miniska (started at each new stage : WorldState).
 class Carnet {
 public:
@@ -35,9 +36,14 @@ public:
 	int count(Stage atLeast) const;
 	std::vector<int> species() const;
 
+	// A reward of the Carnet, taken once : true the first time. Saved with the Carnet, as the bag it goes in (not a game
+	// variable, saved later with the game : quitting without saving would give it again)
+	bool claim(const std::string& reward);
+
 private:
 	void save() const;
 
 	std::string m_saveName;
 	std::map<int, Entry> m_entries;
+	std::set<std::string> m_claimed;
 };

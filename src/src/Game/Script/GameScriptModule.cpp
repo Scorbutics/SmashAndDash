@@ -1066,6 +1066,9 @@ CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(species) } };
 	});
+	m_builder.bindField("claim", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ worldState.getCarnet().claim(*params[0].nodeval<ska::StringShared>()) };
+	});
 	m_builder.bindField("see", [&worldState](std::vector<ska::NodeValue> params) {
 		worldState.carnetSee(Int(params[0]), 0);
 		return ska::NodeValue{};

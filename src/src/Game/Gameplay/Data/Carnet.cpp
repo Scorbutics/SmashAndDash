@@ -2,11 +2,13 @@
 #include "Game/Gameplay/Data/SavePaths.h"
 #include "Carnet.h"
 #include <algorithm>
+#include <sstream>
 #include "Base/IO/Readers/IniReader.h"
 
 void Carnet::load(const std::string& saveName) {
 	m_saveName = saveName;
 	m_entries.clear();
+	m_claimed.clear();
 	// (A new save, a save from before the Carnet : none yet)
 	auto reader = ska::IniReader{};
 	if (!reader.load(SaveDirectory() + saveName + "/carnet.ini")) {
@@ -27,6 +29,12 @@ void Carnet::load(const std::string& saveName) {
 		entry.caught = note("caught");
 		m_entries[id] = entry;
 	}
+	if (reader.exists("Rewards list")) {
+		auto list = std::istringstream{ reader.get<std::string>("Rewards list") };
+		for (auto reward = std::string{}; std::getline(list, reward, ';');) {
+			m_claimed.insert(reward);
+		}
+	}
 }
 
 void Carnet::save() const {
@@ -44,7 +52,22 @@ void Carnet::save() const {
 		reader.set("Notes " + key + "_fought", entry.fought);
 		reader.set("Notes " + key + "_caught", entry.caught);
 	}
+	if (!m_claimed.empty()) {
+		auto list = std::string{};
+		for (const auto& reward : m_claimed) {
+			list += (list.empty() ? "" : ";") + reward;
+		}
+		reader.set("Rewards list", list);
+	}
 	reader.save(path);
+}
+
+bool Carnet::claim(const std::string& reward) {
+	if (!m_claimed.insert(reward).second) {
+		return false;
+	}
+	save();
+	return true;
 }
 
 bool Carnet::mark(const int species, const Stage stage, const int zone, const int level) {

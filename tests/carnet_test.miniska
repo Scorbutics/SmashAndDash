@@ -1,6 +1,5 @@
 # The pages of the Carnet (Data/Carnet/carnet.miniska) : their species, their rewards once
 Test = import "bind:std.native.test"
-Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
@@ -21,7 +20,7 @@ run = function(args: string[]) do
 	Pages.run(["stage", "6", "seen"])
 	Test.equal(GameDialog.messages()[0], "Une page du Carnet est esquissée : Les Terres brûlées !¤Vous recevez 5 Potion et 600 pièces.", "sketched : its reward")
 	Test.equal((Bag.count(0): string), "5", "the potions")
-	Test.equal((Engine.variable("carnet_terres_sketched"): string), "1", "given once")
+	Test.equal((Carnet.claim("terres_sketched"): string), "false", "its reward is taken")
 	Pages.run(["stage", "6", "seen"])
 	Test.equal((GameDialog.messages().size(): string), "1", "not again")
 

@@ -25,6 +25,15 @@ see = function(species: int) do
 	end
 end
 
+claimed = [:]: int
+claim = function(reward: string) : bool do
+	if claimed.has(reward)
+		return false
+	end
+	claimed[reward] = 1
+	return true
+end
+
 # Test controls (only in the fake)
 setStage = function(species: int, value: int) do
 	stages[(species: string)] = value
