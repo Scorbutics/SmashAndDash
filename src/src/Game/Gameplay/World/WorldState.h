@@ -24,6 +24,7 @@
 #include "Scripting/EntityHandles.h"
 #include "Graphic/SDLSurface.h"
 #include "../Data/Bag.h"
+#include "../Data/Carnet.h"
 #include "../Data/ChoicePrompt.h"
 
 namespace ska {
@@ -105,6 +106,7 @@ public:
 	bool walkIn(int monster, int level, const std::string& attitude);
 	// The script of the arrivals that do not walk in : the spawner starts it
 	static constexpr auto ArrivalsFile = "./Data/Battle/arrivals.miniska";
+	static constexpr auto CarnetFile = "./Data/Carnet/carnet.miniska";
 	// An arrival is over (ArrivalSystem) : the wild Pokemon on its block
 	void wildArrived(const ArrivalComponent& arrival);
 	// A wild bird flies away (its stay is over, a fearful one sees the player) : a drawing flies off, the wild Pokemon goes
@@ -120,6 +122,15 @@ public:
 	SavegameManager& getSaveGame();
 	// Items and money of the player
 	Bag& getBag() { return m_bag; }
+	// The Carnet of the trainer (Data/Carnet.h) : a species seen on the screen (CarnetSystem), fought (a battle starts), caught
+	// (in the team : after each battle, a Pokemon given by a script). A new stage : its notice (CarnetNotice) and the script
+	// of the pages (Data/Carnet/carnet.miniska, "stage", <species>, <seen|fought|caught>)
+	Carnet& getCarnet() { return m_carnet; }
+	void carnetSee(int species, int level);
+	void carnetFight(int species, int level);
+	void carnetSyncTeam();
+	// The new stages since the last call (the notices to show)
+	std::vector<std::pair<int, Carnet::Stage>> takeCarnetNews();
 	ska::cp::Space& getSpace();
 	// Runs the skalang scripts started by the script triggers
 	ska::ScriptRunner& getScriptRunner();
@@ -202,6 +213,8 @@ public:
 	std::optional<ska::Point<float>> playerPosition();
 	// The level of the zone of the player (the chunk it is in, the infinite world), 0 : none (a room, an old world)
 	int zoneLevel();
+	// From the player to the middle of the nearest region of a boss (WorldStreamer::nearestBoss), in blocks
+	std::optional<ska::Point<int>> nearestBoss();
 	// A block a wild Pokemon can stand on : no wall, nobody there, on land (water : the water, a swimmer)
 	bool freeBlock(int x, int y, bool water = false);
 	bool waterBlock(int x, int y) const;
@@ -227,6 +240,9 @@ private:
 
 	SavegameManager m_saveManager;
 	Bag m_bag;
+	Carnet m_carnet;
+	std::vector<std::pair<int, Carnet::Stage>> m_carnetNews;
+	void carnetChanged(int species, Carnet::Stage stage);
 
 	ska::Music m_worldBGM;
 

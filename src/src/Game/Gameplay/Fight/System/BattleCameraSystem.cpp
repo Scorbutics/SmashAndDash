@@ -160,6 +160,13 @@ void BattleCameraSystem::refresh(unsigned int ellapsedTime) {
 	const auto follow = 1.F - std::exp(-seconds * speed);
 	m_focus = ska::Point<float>{ m_focus.x + (target.x - m_focus.x) * follow, m_focus.y + (target.y - m_focus.y) * follow };
 	m_zoom += (zoom - m_zoom) * (1.F - std::exp(-seconds * speed * 1.3F));
+	// (A fighter somewhere that is not a number, ex a physics body thrown out : the camera keeps a sane point and zoom, else
+	// it would stay lost, the world black)
+	if (!std::isfinite(m_focus.x) || !std::isfinite(m_focus.y) || !std::isfinite(m_zoom)) {
+		SLOG(ska::LogLevel::Error) << "Battle camera : a point or a zoom that is not a number (" << m_focus.x << ", " << m_focus.y << ", " << m_zoom << ") : back to the player";
+		m_focus = std::isfinite(player.x) && std::isfinite(player.y) ? player : m_strategy->point;
+		m_zoom = WorldState::MapZoom;
+	}
 	m_strategy->point = m_focus;
 	m_camera.setZoom(m_zoom);
 }

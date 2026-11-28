@@ -5,7 +5,7 @@
 import { build as tree } from "./tree.js";
 import { tuft } from "./grass.js";
 import { build as hero } from "./hero.js";
-import { build as pikachu } from "./pikachu.js";
+import { build as pikachu } from "./monsters/25.js";
 import { TONES, MATERIALS } from "./tones.js";
 
 const OBLIQUE = 0.8;

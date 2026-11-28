@@ -492,6 +492,14 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	});
 
 	// The block of the world of the first block of the map of the player (a block of it : the block of the world minus this)
+	m_builder.bindField("bossDirection", [&worldState](std::vector<ska::NodeValue>) {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		if (const auto boss = worldState.nearestBoss()) {
+			result->push_back(ska::NodeValue{ static_cast<long>(boss->x) });
+			result->push_back(ska::NodeValue{ static_cast<long>(boss->y) });
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
+	});
 	m_builder.bindField("originX", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<long>(worldState.originOf(worldState.getMapName()).x) };
 	});
@@ -589,6 +597,7 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		}
 		auto loadEvent = EntityLoadEvent{ details, static_cast<unsigned int>(id), hp };
 		ged.ska::Observable<EntityLoadEvent>::notifyObservers(loadEvent);
+		worldState.carnetSyncTeam();
 		return ska::NodeValue{ true };
 		});
 	});
@@ -1036,5 +1045,30 @@ GameScriptModules::GameScriptModules(ska::scripting::ScriptVM& vm, CustomEntityM
 	interface(vm, entityManager, ged, worldState),
 	battle(vm, entityManager, ged, worldState),
 	save(vm, entityManager, ged, worldState),
-	inventory(vm, entityManager, ged, worldState) {
+	inventory(vm, entityManager, ged, worldState),
+	carnet(vm, entityManager, ged, worldState) {
+}
+
+CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+	GameScriptModule(vm, "carnet") {
+	(void) entityManager;
+	(void) ged;
+	m_builder.bindField("stage", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<long>(worldState.getCarnet().stage(Int(params[0]))) };
+	});
+	m_builder.bindField("count", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<long>(worldState.getCarnet().count(static_cast<Carnet::Stage>(std::clamp(Int(params[0]), 1, 3)))) };
+	});
+	m_builder.bindField("species", [&worldState](std::vector<ska::NodeValue>) {
+		auto species = std::make_shared<ska::NodeValueArrayRaw>();
+		for (const auto id : worldState.getCarnet().species()) {
+			species->push_back(ska::NodeValue{ static_cast<long>(id) });
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(species) } };
+	});
+	m_builder.bindField("see", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.carnetSee(Int(params[0]), 0);
+		return ska::NodeValue{};
+	});
+	m_builder.generate();
 }

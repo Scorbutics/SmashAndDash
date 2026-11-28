@@ -112,6 +112,11 @@ StateFight::StateFight(CustomEntityManager& em, PokemonGameEventDispatcher& ged,
 	m_canFlee(fc.canFlee),
 	m_opponentGrade(fc.grade),
 	m_companionGrades(fc.companionGrades) {
+	// The Carnet : the wild Pokemon fought (their notes)
+	m_worldState.carnetFight(fc.opponentScriptId, static_cast<int>(fc.level));
+	for (const auto& [monster, level] : fc.companions) {
+		m_worldState.carnetFight(monster, static_cast<int>(level));
+	}
 }
 
 bool StateFight::onGameEvent(ska::GameEvent& ge) {
@@ -336,6 +341,13 @@ void StateFight::beforeUnload() {
 		m_loadState = 0;
 		m_entityManager.release<ska::InputComponent>(m_trainerId);
 		SLOG(ska::LogLevel::Info) << "Battle over : the player controls the trainer again";
+		// (A report : where the trainer and the camera are when the map goes on ; a lost position shows here)
+		if (m_entityManager.hasComponent<ska::PositionComponent>(m_trainerId)) {
+			const auto& trainer = m_entityManager.getComponent<ska::PositionComponent>(m_trainerId);
+			const auto& display = m_worldState.getCamera().getDisplay();
+			SLOG(ska::LogLevel::Info) << "Battle over : the trainer at " << trainer.x << "; " << trainer.y << ", the camera at " << display.x << "; " << display.y
+				<< " (" << display.w << " x " << display.h << ", zoom " << m_worldState.getCamera().getZoom() << ")";
+		}
 		m_ic = nullptr;
 		m_worldState.removeCharacter(m_pokemonId);
 		// The other wild Pokemon of the group existed for the battle only

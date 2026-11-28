@@ -16,12 +16,6 @@ namespace {
 	constexpr int EntryGap = 10;
 	constexpr std::size_t MaxSaves = 4;
 
-
-
-	unsigned char Mix(unsigned char a, unsigned char b, double t) {
-		return static_cast<unsigned char>(a + (b - a) * t);
-	}
-
 	Ui::TextStyle Style(unsigned int size, ska::Color color, int outline = 0) {
 		auto style = Ui::TextStyle{};
 		style.size = size;
@@ -38,7 +32,9 @@ StateTitle::StateTitle(PokemonGameEventDispatcher& ged, std::function<void(const
 	ska::SubObserver<ska::GameEvent>(std::bind(&StateTitle::onGameEvent, this, std::placeholders::_1), ged),
 	m_start(std::move(start)),
 	m_layer([this](Ui::Canvas& canvas) { render(canvas); }, GUI_DEFAULT_DISPLAY_PRIORITY + 10) {
-	m_hero.load("Sprites/Charsets/0.png");
+	m_backdrop.load("Menu/title/backdrop.png");
+	m_clouds.load("Menu/title/clouds.png");
+	m_hero.load("Menu/title/hero.png");
 	if (!direct.empty()) {
 		play(direct);
 		return;
@@ -150,38 +146,21 @@ void StateTitle::render(Ui::Canvas& canvas) const {
 void StateTitle::renderBackground(Ui::Canvas& canvas) const {
 	const auto w = m_screen.x;
 	const auto h = m_screen.y;
-	// The sky : a gradient in bands, as the voxels
-	const auto horizon = h * 62 / 100;
-	for (auto y = 0; y < horizon; y += 8) {
-		const auto t = static_cast<double>(y) / horizon;
-		canvas.fill(ska::Color{ Mix(82, 196, t), Mix(156, 228, t), Mix(222, 246, t), 255 }, ska::Rectangle{ 0, y, w, 8 });
+	// The backdrop (painted in 3D, tools/render3d/scenes/title.js) : it covers the screen, scaled around its centre
+	const auto backW = std::max(1, static_cast<int>(m_backdrop.getWidth()));
+	const auto backH = std::max(1, static_cast<int>(m_backdrop.getHeight()));
+	const auto scale = std::max(static_cast<float>(w) / static_cast<float>(backW), static_cast<float>(h) / static_cast<float>(backH));
+	canvas.image(m_backdrop, (w - backW) / 2, (h - backH) / 2, nullptr, scale);
+	// The clouds drift over the sky, the band of them again behind it
+	const auto cloudsW = static_cast<int>(m_clouds.getWidth());
+	if (cloudsW > 0) {
+		const auto shift = static_cast<int>((m_time / 45) % static_cast<unsigned int>(cloudsW));
+		canvas.image(m_clouds, -shift, 10);
+		canvas.image(m_clouds, cloudsW - shift, 10);
 	}
-	// Clouds drifting
-	const auto drift = static_cast<int>(m_time / 60);
-	for (auto i = 0; i < 5; i++) {
-		const auto cw = 90 + (i * 37) % 70;
-		const auto cx = ((i * 263 + drift * (1 + i % 2)) % (w + 2 * cw)) - cw;
-		const auto cy = 40 + (i * 71) % (horizon / 2);
-		canvas.fill(ska::Color{ 255, 255, 255, 255 }, ska::Rectangle{ cx, cy, cw, 18 });
-		canvas.fill(ska::Color{ 255, 255, 255, 255 }, ska::Rectangle{ cx + cw / 4, cy - 12, cw / 2, 12 });
-		canvas.fill(ska::Color{ 214, 230, 244, 255 }, ska::Rectangle{ cx, cy + 18, cw, 6 });
-	}
-	// Hills, then the meadow
-	for (auto x = 0; x < w; x += 12) {
-		const auto hill = static_cast<int>(28 * std::sin(x / 150.0) + 18 * std::sin(x / 61.0 + 1.3));
-		canvas.fill(ska::Color{ 96, 160, 92, 255 }, ska::Rectangle{ x, horizon - 40 + hill, 12, 40 - hill + 6 });
-	}
-	canvas.fill(ska::Color{ 120, 186, 86, 255 }, ska::Rectangle{ 0, horizon, w, h - horizon });
-	for (auto y = horizon; y < h; y += 24) {
-		for (auto x = (y / 24 % 2) * 30; x < w; x += 60) {
-			canvas.fill(ska::Color{ 104, 170, 76, 255 }, ska::Rectangle{ x, y + 6, 12, 6 });
-		}
-	}
-	canvas.fill(ska::Color{ 84, 140, 66, 255 }, ska::Rectangle{ 0, horizon, w, 6 });
-	// The hero, big, on the meadow (the standing frame, facing the player : Sprites/Charsets layout)
-	const auto frame = ska::Rectangle{ 72, 2 * 72, 72, 72 };
+	// The hero, big, on the meadow, breathing
 	const auto bob = (m_time / 400) % 2 == 0 ? 0 : 3;
-	canvas.image(m_hero, w / 2 - 250 - 36, h - 210 - bob, &frame, 3.F, 255, true);
+	canvas.image(m_hero, w / 2 - 250 - static_cast<int>(m_hero.getWidth()) / 2, h - 120 - static_cast<int>(m_hero.getHeight()) - bob, nullptr, 0.8F, 255, true);
 	// The title
 	canvas.text("Smash & Dash", Style(76, Ui::White, 3), w / 2, h * 9 / 100, Ui::Align::Center);
 	canvas.text("Un monde nouveau à chaque partie", Style(24, ska::Color{ 255, 244, 200, 255 }, 3), w / 2, h * 9 / 100 + 100, Ui::Align::Center);

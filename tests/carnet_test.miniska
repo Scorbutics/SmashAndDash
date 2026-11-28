@@ -1,0 +1,34 @@
+# The pages of the Carnet (Data/Carnet/carnet.miniska) : their species, their rewards once
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Pages = import "wd:Data/Carnet/carnet"
+
+run = function(args: string[]) do
+	Test.equal((Pages.pageCount(): string), "6", "six pages")
+	Test.equal(Pages.pageName(0), "Les Prairies", "the first page")
+	Test.equal((Pages.pageSpecies(2, 0): string), "4", "Salamèche on the burnt lands")
+	Test.equal((Pages.pageSpecies(2, 3): string), "-1", "after the last")
+
+	# Seen : the page of the burnt lands, but Dracaufeu
+	Carnet.setStage(4, 1)
+	Carnet.setStage(5, 2)
+	Pages.run(["stage", "5", "fought"])
+	Test.equal((GameDialog.messages().size(): string), "0", "not complete : nothing")
+	Carnet.setStage(6, 1)
+	Pages.run(["stage", "6", "seen"])
+	Test.equal(GameDialog.messages()[0], "Une page du Carnet est esquissée : Les Terres brûlées !¤Vous recevez 5 Potion et 600 pièces.", "sketched : its reward")
+	Test.equal((Bag.count(0): string), "5", "the potions")
+	Test.equal((Engine.variable("carnet_terres_sketched"): string), "1", "given once")
+	Pages.run(["stage", "6", "seen"])
+	Test.equal((GameDialog.messages().size(): string), "1", "not again")
+
+	# Caught : painted
+	Carnet.setStage(4, 3)
+	Carnet.setStage(5, 3)
+	Carnet.setStage(6, 3)
+	Pages.run(["stage", "6", "caught"])
+	Test.equal(GameDialog.messages()[1], "Une page du Carnet est peinte : Les Terres brûlées !¤Vous recevez 9 Pokeball et 4000 pièces.", "painted : its reward")
+end

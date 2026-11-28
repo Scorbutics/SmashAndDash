@@ -88,6 +88,12 @@ public:
 	std::string arrival(int monster);
 	// The name of a zone from its level (shown when the player comes into a zone of another name)
 	std::string zoneName(int level);
+	// The pages of the Carnet (Data/Carnet/carnet.miniska) : their names and their species, in order
+	struct CarnetPage {
+		std::string name;
+		std::vector<int> species;
+	};
+	std::vector<CarnetPage> carnetPages();
 	// The grades (Mobs/Grade.h, Data/Battle/encounters.miniska) : the grade of a wild Pokemon appearing alone ("roll" 0 ..
 	// 999), the levels a grade adds, its size and its stats (percent) ; the experience it gives (percent,
 	// rewards.miniska)

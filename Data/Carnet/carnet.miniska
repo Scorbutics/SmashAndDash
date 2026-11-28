@@ -1,0 +1,96 @@
+# The Carnet of the trainer (game.carnet) : its pages, by the places the Pokemon live in, and their rewards.
+# A page is sketched when all its species are seen, painted when all are caught : each gives its reward once (the game
+# variables carnet_<page>_sketched, carnet_<page>_painted).
+# The game starts this script at each new stage of a species : "stage", <species>, <seen|fought|caught>.
+# pageCount, pageName and pageSpecies give the pages to the Carnet of the menu (TrainerMenu).
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+
+Potion = 0
+SuperPotion = 1
+Pokeball = 2
+
+NAMES = ["Les Prairies", "Les Bois", "Les Terres brûlées", "Les Neiges", "Les Rivages", "Le Grand Large"]
+# The species of each page, the common ones first, then the guardians of the lairs (Levels/lair.miniska)
+SPECIES = [[16, 19, 25, 17, 20, 26, 18], [10, 1, 11, 2, 12, 3], [4, 5, 6], [7, 8, 9], [98, 72, 99, 73], [129, 120, 130]]
+# (Their keys in the game variables)
+KEYS = ["prairies", "bois", "terres", "neiges", "rivages", "large"]
+
+pageCount = function() : int do
+	return NAMES.size()
+end
+
+pageName = function(page: int) : string do
+	if page < 0 || page >= NAMES.size()
+		return ""
+	end
+	return NAMES[page]
+end
+
+# The species of a page at an index, -1 after the last
+pageSpecies = function(page: int, index: int) : int do
+	if page < 0 || page >= SPECIES.size()
+		return -1
+	end
+	species = SPECIES[page]
+	if index < 0 || index >= species.size()
+		return -1
+	end
+	return species[index]
+end
+
+# All the species of a page reached the stage (1 seen, 3 caught)
+complete = function(page: int, stage: int) : bool do
+	done = true
+	SPECIES[page] | (species, index) do
+		if Carnet.stage(species) < stage
+			done = false
+		end
+	end
+	return done
+end
+
+# The reward of a page : [item, amount, money]
+reward = function(page: int, painted: bool) : int[] do
+	if painted
+		return [Pokeball, 5 + page * 2, 2000 + page * 1000]
+	end
+	return [Potion, 3 + page, 300 + page * 150]
+end
+
+give = function(page: int, painted: bool) do
+	gift = reward(page, painted)
+	Bag.add(gift[0], gift[1])
+	Bag.earn(gift[2])
+	what = "esquissée"
+	if painted
+		what = "peinte"
+	end
+	GameDialog.message("Une page du Carnet est " + what + " : " + NAMES[page] + " !¤Vous recevez " + (gift[1]: string) + " " + Bag.name(gift[0]) + " et " + (gift[2]: string) + " pièces.")
+end
+
+# A species reached a stage : the pages it is on, complete now, give their reward once
+stage = function(species: int) do
+	SPECIES | (list, page) do
+		if list.contains(species)
+			sketched = "carnet_" + KEYS[page] + "_sketched"
+			if Engine.variable(sketched) == 0 && complete(page, 1)
+				Engine.setVariable(sketched, 1)
+				give(page, false)
+			end
+			painted = "carnet_" + KEYS[page] + "_painted"
+			if Engine.variable(painted) == 0 && complete(page, 3)
+				Engine.setVariable(painted, 1)
+				give(page, true)
+			end
+		end
+	end
+end
+
+run = function(args: string[]) do
+	if args.size() >= 2 && args[0] == "stage"
+		stage((args[1]: int))
+	end
+end

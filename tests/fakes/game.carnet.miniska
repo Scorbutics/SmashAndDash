@@ -1,0 +1,31 @@
+# Fake of the Carnet for the headless script tests : the stages are given by the test
+stages = [:]: int
+stage = function(species: int) : int do
+	return stages.get((species: string), 0)
+end
+count = function(atLeast: int) : int do
+	total = 0
+	stages.keys() | (key, index) do
+		if stages[key] >= atLeast
+			total = total + 1
+		end
+	end
+	return total
+end
+species = function() : int[] do
+	result = []: int
+	stages.keys() | (key, index) do
+		result = result + (key: int)
+	end
+	return result
+end
+see = function(species: int) do
+	if stage(species) < 1
+		stages[(species: string)] = 1
+	end
+end
+
+# Test controls (only in the fake)
+setStage = function(species: int, value: int) do
+	stages[(species: string)] = value
+end

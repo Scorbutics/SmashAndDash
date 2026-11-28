@@ -1,0 +1,22 @@
+# The signs (Levels/sign.miniska) : their text, then the rumour of the nearest boss in the infinite world
+Test = import "bind:std.native.test"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Sign = import "wd:Levels/sign"
+
+run = function(args: string[]) do
+	Test.equal(Sign.compass(0, -500), "le nord", "north")
+	Test.equal(Sign.compass(900, 100), "l'est", "east")
+	Test.equal(Sign.compass(-400, 380), "le sud-ouest", "south west")
+	Test.equal(Sign.rumour([]: int), "", "no boss : no rumour")
+	Test.equal(Sign.rumour([40, -60]), "On murmure qu'un Pokémon redoutable règne tout près d'ici...", "close")
+	Test.equal(Sign.rumour([620, -580]), "On murmure qu'un Pokémon redoutable règne vers le nord-est, à quelque 800 pas d'ici...", "far")
+
+	Sign.run(["Bourg Clair"])
+	Test.equal((GameDialog.messages().size(): string), "1", "an old world : the text alone")
+	Map.setBossDirection([0, 1200])
+	Sign.run(["Bourg Clair"])
+	shown = GameDialog.messages()
+	Test.equal(shown[1], "Bourg Clair", "its text")
+	Test.equal(shown[2], "On murmure qu'un Pokémon redoutable règne vers le sud, à quelque 1200 pas d'ici...", "then the rumour")
+end

@@ -7,6 +7,7 @@
 #include "../Control/GridMovementSystem.h"
 #include "../System/ChunkStreamingSystem.h"
 #include "../Mobs/System/DespawnSystem.h"
+#include "../Mobs/System/CarnetSystem.h"
 #include "../Control/WalkFeelSystem.h"
 #include "../Control/FollowerSystem.h"
 #include "../Mobs/System/MobSpawningSystem.h"
@@ -80,6 +81,7 @@ void StateMap::beforeLoad(ska::State* lastState) {
 	addLogic(std::make_unique<MobSpawningSystem>(m_entityManager, m_worldState, MOB_SPAWNING_DELAY));
 	// The wild Pokemon far from the player leave
 	addLogic(std::make_unique<DespawnSystem>(m_entityManager, m_worldState));
+	addLogic(std::make_unique<CarnetSystem>(m_entityManager, m_worldState));
 	addLogic(std::make_unique<FightStartSystem>(m_entityManager, m_eventDispatcher, m_worldState, m_worldState.getEntityLocator()));
 	// The wild Pokemon arriving (flying in, out of a hideout) or flying away
 	auto arrivals = std::make_unique<ArrivalSystem>(m_entityManager, [this](const ArrivalComponent& arrival) { m_worldState.wildArrived(arrival); });

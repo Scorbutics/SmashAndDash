@@ -6,12 +6,13 @@
 #include "../../Graphic/GUI/DialogBox.h"
 #include "../../Graphic/GUI/TrainerMenu.h"
 #include "../../Graphic/GUI/ZoneBanner.h"
+#include "../../Graphic/GUI/CarnetNotice.h"
 
 class Settings;
 class WorldState;
 
 // The interface over the map and the battles, drawn with Ui::Canvas : the dialogs (DialogBox), the menu of the trainer
-// (TrainerMenu), the panel of the developers (DebugPanel), the name of the zone the player comes into (ZoneBanner)
+// (TrainerMenu), the panel of the developers (DebugPanel), the name of the zone the player comes into (ZoneBanner), the new pages of the Carnet (CarnetNotice)
 class StateGUIMap :
 	public ska::StateBase {
 public:
@@ -27,4 +28,5 @@ private:
 	TrainerMenu m_menu;
 	DebugPanel m_debug;
 	ZoneBanner m_zone;
+	CarnetNotice m_carnet;
 };

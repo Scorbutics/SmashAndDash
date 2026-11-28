@@ -67,6 +67,9 @@ private:
 
 	ska::Point<int> m_screen{ 1120, 640 };
 	unsigned int m_time = 0;
+	// The pictures of the title (Menu/title, tools/assets/title3d.sh) : the backdrop, the clouds that drift, the hero
+	ska::Texture m_backdrop;
+	ska::Texture m_clouds;
 	ska::Texture m_hero;
 	Ui::Layer m_layer;
 };

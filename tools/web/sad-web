@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // sad-web : the web build of Smash & Dash (tools/web/build.sh) in a headless browser, for an agent.
 //
-//   tools/web/sad-web up <id> [--env SAD_X=1]... [--build build-web] [--frames N] [--timeout S]
+//   tools/web/sad-web up <id> [--env SAD_X=1]... [--build build-web] [--frames N] [--timeout S] [--mobile]
 //       serves <build>/game/bin on 127.0.0.1 (a free port), opens it in headless Chromium (a fresh profile : its own
-//       IndexedDB saves), the SAD_... environment in the URL ; ready once the game has drawn N frames (default 60)
+//       IndexedDB saves), the SAD_... environment in the URL ; --mobile : a phone (412 x 915, touch, 2.6 pixels a point) ; ready once the game has drawn N frames (default 60)
 //   tools/web/sad-web shot <id> <name>            the page's canvas as <run>/shots/<name>.png
 //   tools/web/sad-web press <id> <key> [ms]       a key of the keyboard (Playwright names : Enter, KeyW, Digit1, Space...)
 //   tools/web/sad-web console <id> [--grep RE] [--tail N]   the console of the page (the game's logs, errors)
+//   tools/web/sad-web resize <id> <width> <height>   the size of the page (a phone : its address bar, turned, full screen)
 //   tools/web/sad-web eval <id> <js>              a JavaScript expression in the page (ex : Module.skaFrames)
 //   tools/web/sad-web down <id> | ps
 // Needs : npm install --prefix tools/web (Playwright) ; a web build (tools/web/build.sh).
@@ -68,7 +69,10 @@ async function daemon(id, options) {
 
 	const consoleLog = fs.createWriteStream(path.join(folder, "console.log"));
 	const browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-	const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+	// --mobile : a phone (portrait, touch, a dense screen), as the pad of the page shows itself there
+	const context = await browser.newContext(options.mobile
+		? { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true }
+		: { viewport: { width: 1280, height: 800 } });
 	const page = await context.newPage();
 	page.on("console", (m) => consoleLog.write(`[${m.type()}] ${m.text()}\n`));
 	page.on("pageerror", (e) => consoleLog.write(`[pageerror] ${e.message}\n`));
@@ -100,6 +104,9 @@ async function daemon(id, options) {
 					await page.waitForTimeout(message.ms || 100);
 					await page.keyboard.up(message.key);
 					answer = { ok: true, pressed: message.key };
+				} else if (message.action === "resize") {
+					await page.setViewportSize({ width: message.width, height: message.height });
+					answer = { ok: true, width: message.width, height: message.height };
 				} else if (message.action === "eval") {
 					answer = { ok: true, value: await page.evaluate(message.code) };
 				} else if (message.action === "down") {
@@ -126,18 +133,19 @@ async function up(id, args) {
 	fs.rmSync(folder, { recursive: true, force: true });
 	fs.mkdirSync(path.join(folder, "shots"), { recursive: true });
 	const env = {};
-	let build = path.join(ROOT, "build-web"), frames = 60, timeout = 120;
+	let build = path.join(ROOT, "build-web"), frames = 60, timeout = 120, mobile = false;
 	for (let i = 0; i < args.length; i++) {
 		if (args[i] === "--env") { const [k, ...v] = args[++i].split("="); env[k] = v.join("="); }
 		else if (args[i] === "--build") build = path.resolve(args[++i]);
 		else if (args[i] === "--frames") frames = Number(args[++i]);
 		else if (args[i] === "--timeout") timeout = Number(args[++i]);
+		else if (args[i] === "--mobile") mobile = true;
 		else fail(`unknown option ${args[i]}`);
 	}
 	if (!fs.existsSync(path.join(build, "game/bin/index.html"))) fail(`no web build in ${build} : tools/web/build.sh first`);
 	for (const key of Object.keys(env)) if (!key.startsWith("SAD_")) fail(`--env ${key} : the page passes only SAD_... variables to the game`);
 	const log = fs.openSync(path.join(folder, "daemon.log"), "w");
-	const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "__daemon", id, JSON.stringify({ build, env })],
+	const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "__daemon", id, JSON.stringify({ build, env, mobile })],
 		{ detached: true, stdio: ["ignore", log, log] });
 	child.unref();
 	fs.writeFileSync(record, JSON.stringify({ run: id, pid: child.pid, build, env, started: Date.now() }));
@@ -187,6 +195,7 @@ async function main() {
 	const message = action === "shot" ? { action, name: rest[0] || "shot" }
 		: action === "press" ? { action, key: rest[0], ms: Number(rest[1] || 100) }
 		: action === "eval" ? { action, code: rest.join(" ") }
+		: action === "resize" ? { action, width: Number(rest[0]), height: Number(rest[1]) }
 		: { action };
 	if (action === "down") {
 		const file = path.join(runDir(id), "run.json");

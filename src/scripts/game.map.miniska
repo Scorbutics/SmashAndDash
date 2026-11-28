@@ -10,6 +10,10 @@ teleport = function(map: string, x: int, y: int) do end
 # Waits until the screen transition (a map change) is over
 waitTransition = function() do end
 
+# The infinite world : from the player to the middle of the nearest region where a boss guards its lair, in blocks
+# ([x, y] : x towards the east, y towards the south) ; [] in another world, in a room
+bossDirection = function() : int[] do return []: int end
+
 # The blocks are those of the world the player is in : outdoors, all the maps "w_<x>_<y>" make one world (the first block
 # of "w_5_4" is 200, 160). originX, originY : the block of the world of the first block of the map of the player
 originX = function() : int do return 0 end

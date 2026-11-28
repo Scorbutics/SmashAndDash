@@ -34,6 +34,7 @@
 	<canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
 	<div id="status">Chargement…</div>
 	<button id="fullscreen" type="button">Plein écran</button>
+	<button id="journal" type="button">Copier le journal</button>
 </main>
 <div id="pad">
 	<div id="dpad"><span data-key="w">▲</span><span data-key="a">◀</span><span data-key="s">▼</span><span data-key="d">▶</span></div>
@@ -101,9 +102,42 @@
 		},
 		setStatus: (text) => { status.textContent = text; },
 		monitorRunDependencies: (left) => { if (left === 0) { status.textContent = ""; canvas.focus(); } },
-		print: (text) => console.log(text),
-		printErr: (text) => console.warn(text),
+		print: (text) => { keep(text); console.log(text); },
+		printErr: (text) => { keep(text); console.warn(text); },
 	};
+	// The phones take the WebGL context of a page away (in the background, short of memory) : the game cannot draw again
+	// with its textures gone (SDL does not make them again). The browser gives a context back only when asked
+	// (preventDefault) : the saves are stored, then the page starts again from them
+	canvas.addEventListener("webglcontextlost", (event) => {
+		event.preventDefault();
+		console.warn("The WebGL context is lost : the page starts again once it is back");
+		status.textContent = "Reprise du jeu…";
+		if (Module.FS) storeSaves();
+	});
+	canvas.addEventListener("webglcontextrestored", () => setTimeout(() => location.reload(), 500));
+	// The journal : the last lines of the game (its logs, without their colours), copied for a report of a problem (a phone
+	// has no console)
+	const JOURNAL = [];
+	function keep(text) {
+		JOURNAL.push(String(text).replace(/\x1b\[[0-9;]*m/g, ""));
+		if (JOURNAL.length > 600) JOURNAL.shift();
+	}
+	window.addEventListener("error", (event) => keep("[page error] " + event.message));
+	document.getElementById("journal").addEventListener("click", async (event) => {
+		const text = navigator.userAgent + "\n" + JOURNAL.join("\n");
+		try {
+			await navigator.clipboard.writeText(text);
+			event.target.textContent = "Journal copié";
+		} catch (e) {
+			// (No clipboard : the text in a box to select)
+			const box = document.createElement("textarea");
+			box.value = text;
+			box.style.cssText = "position:fixed;inset:10%;z-index:10;font-size:10px";
+			document.body.appendChild(box);
+			box.select();
+		}
+		setTimeout(() => { event.target.textContent = "Copier le journal"; }, 2000);
+	});
 	// The keys go to the game when the page is clicked
 	document.addEventListener("click", () => canvas.focus());
 	// The whole page in full screen : the pad stays visible

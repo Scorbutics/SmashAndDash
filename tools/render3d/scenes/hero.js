@@ -67,7 +67,7 @@ export function build(THREE, S, options = {}) {
 	// The sheet of the game (Graphic/CharsetSheet.h) : 9 columns, the walk (0 to 2), the run (3 to 5), the poses between them
 	// (6 setting off, 7 pushing off into the run, 8 braking) ; the feet on the row 66, the colour key around it
 	const views = S.sheetViews(options.unit ? Number(options.unit) : 47, 9).map((v) => ({ ...v, ink: 1.25, brush: Number(options.brush ?? 1) }));
-	views.push({ name: "hero_big", size: [300, 360], span: 1.6, target: [0, 0.66, 0], elevation: 14, row: 6, column: 1, ink: 1.6 });
+	views.push({ name: "hero_big", size: [300, 360], span: 1.6, target: [0, 0.66, 0], elevation: 14, row: 6, column: 1, ink: 1.6, brush: Number(options.brush ?? 1) });
 	// The parts of the pose : [lean, bounce, left foot z, left foot y, right foot z, right foot y, left hand z, left hand y, right hand z, right hand y]
 	// (lean : forward when positive ; z forward ; y up)
 	const POSES = [

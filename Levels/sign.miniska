@@ -1,6 +1,66 @@
 # A sign : its text (placed by tools/worldgen). Map event, action key : Levels/sign.miniska, <text>
+# In the infinite world, a rumour after it : the way to the nearest boss (Map.bossDirection : its region, not its lair)
 GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+
+absolute = function(value: int) : int do
+	if value < 0
+		return -value
+	end
+	return value
+end
+
+# The point of the compass of a direction (x towards the east, y towards the south)
+compass = function(x: int, y: int) : string do
+	ax = absolute(x)
+	ay = absolute(y)
+	if ax * 5 < ay * 2
+		if y < 0
+			return "le nord"
+		end
+		return "le sud"
+	end
+	if ay * 5 < ax * 2
+		if x < 0
+			return "l'ouest"
+		end
+		return "l'est"
+	end
+	if y < 0
+		if x < 0
+			return "le nord-ouest"
+		end
+		return "le nord-est"
+	end
+	if x < 0
+		return "le sud-ouest"
+	end
+	return "le sud-est"
+end
+
+# The rumour of a boss there ("" : none). Its distance in steps (blocks), rounded to a hundred
+rumour = function(direction: int[]) : string do
+	if direction.size() != 2
+		return ""
+	end
+	ax = absolute(direction[0])
+	ay = absolute(direction[1])
+	# (About the length : the longest side and a third of the other)
+	distance = ax + ay / 3
+	if ay > ax
+		distance = ay + ax / 3
+	end
+	if distance < 160
+		return "On murmure qu'un Pokémon redoutable règne tout près d'ici..."
+	end
+	steps = ((distance + 50) / 100) * 100
+	return "On murmure qu'un Pokémon redoutable règne vers " + compass(direction[0], direction[1]) + ", à quelque " + (steps: string) + " pas d'ici..."
+end
 
 run = function(args: string[]) do
 	GameDialog.message(args[0])
+	hint = rumour(Map.bossDirection())
+	if hint.size() > 0
+		GameDialog.message(hint)
+	end
 end

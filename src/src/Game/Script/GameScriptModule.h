@@ -81,6 +81,12 @@ public:
 	InventoryScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
 };
 
+// The Carnet of the trainer (Data/Carnet.h) : Carnet = import "bind:game.carnet"
+class CarnetScriptModule : public GameScriptModule {
+public:
+	CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+};
+
 // All the game functions given to the scripts.
 // "worldState" : current map (world, physics space), when the functions are called
 struct GameScriptModules {
@@ -94,4 +100,5 @@ struct GameScriptModules {
 	BattleScriptModule battle;
 	SaveScriptModule save;
 	InventoryScriptModule inventory;
+	CarnetScriptModule carnet;
 };

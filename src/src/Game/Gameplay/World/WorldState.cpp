@@ -73,7 +73,7 @@ WorldState::WorldState(CustomEntityManager& em, PokemonGameEventDispatcher& ed, 
 	// The code sent to the development console (tools/ska-console eval) sees the game modules, under their usual names
 	for (const auto* prelude : { "GameDialog = import \"bind:game.dialog\"", "Character = import \"bind:game.character\"",
 		"Map = import \"bind:game.map\"", "Party = import \"bind:game.party\"", "Interface = import \"bind:game.interface\"",
-		"Battle = import \"bind:game.battle\"", "Save = import \"bind:game.save\"", "Bag = import \"bind:game.inventory\"" }) {
+		"Battle = import \"bind:game.battle\"", "Save = import \"bind:game.save\"", "Bag = import \"bind:game.inventory\"", "Carnet = import \"bind:game.carnet\"" }) {
 		m_scripts->addConsolePrelude(prelude);
 	}
 	m_battleRules = std::make_unique<BattleRules>(*m_scripts);
@@ -261,6 +261,49 @@ void WorldState::beforeLoad(ska::State* lastState) {
 void WorldState::afterLoad(ska::State* lastState) {
 	m_saveManager.loadGame(DefaultSaveName());
 	m_bag.load(m_saveManager.getPathName());
+	m_carnet.load(m_saveManager.getPathName());
+	carnetSyncTeam();
+	// (The Pokemon of the team at the start are in the Carnet without a notice)
+	m_carnetNews.clear();
+}
+
+void WorldState::carnetChanged(const int species, const Carnet::Stage stage) {
+	m_carnetNews.emplace_back(species, stage);
+	auto context = ska::scripting::ScriptContext{};
+	context.name = CarnetFile;
+	getScripts().start(CarnetFile, { "stage", std::to_string(species), stage == Carnet::Stage::Seen ? "seen" : stage == Carnet::Stage::Fought ? "fought" : "caught" }, context);
+}
+
+void WorldState::carnetSee(const int species, const int level) {
+	if (m_carnet.mark(species, Carnet::Stage::Seen, zoneLevel(), level)) {
+		carnetChanged(species, Carnet::Stage::Seen);
+	}
+}
+
+void WorldState::carnetFight(const int species, const int level) {
+	m_carnet.fought(species, level);
+	if (m_carnet.mark(species, Carnet::Stage::Fought, zoneLevel(), level)) {
+		carnetChanged(species, Carnet::Stage::Fought);
+	}
+}
+
+void WorldState::carnetSyncTeam() {
+	const auto team = Team{ m_saveManager.getPathName() };
+	for (auto index = 0; index < team.size(); index++) {
+		const auto member = team.member(index);
+		if (member.has_value() && m_carnet.stage(member->id) != Carnet::Stage::Caught) {
+			m_carnet.caught(member->id);
+			if (m_carnet.mark(member->id, Carnet::Stage::Caught)) {
+				carnetChanged(member->id, Carnet::Stage::Caught);
+			}
+		}
+	}
+}
+
+std::vector<std::pair<int, Carnet::Stage>> WorldState::takeCarnetNews() {
+	auto news = std::move(m_carnetNews);
+	m_carnetNews.clear();
+	return news;
 }
 
 void WorldState::updateStreaming(const unsigned int ellapsedTime) {
@@ -381,6 +424,15 @@ int WorldState::zoneLevel() {
 	}
 	const auto blockSize = static_cast<float>(m_world.getBlockSize());
 	return m_streamer->zoneAt({ static_cast<int>(player->x / blockSize), static_cast<int>(player->y / blockSize) });
+}
+
+std::optional<ska::Point<int>> WorldState::nearestBoss() {
+	const auto player = playerPosition();
+	if (!player || m_streamer == nullptr) {
+		return std::nullopt;
+	}
+	const auto blockSize = static_cast<float>(m_world.getBlockSize());
+	return m_streamer->nearestBoss({ static_cast<int>(player->x / blockSize), static_cast<int>(player->y / blockSize) });
 }
 
 bool WorldState::waterBlock(const int x, const int y) const {
@@ -948,6 +1000,8 @@ void WorldState::battleEnded(const BattleResult& result) {
 	}
 	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
 	m_engineScriptModule->emit(won ? "battle.won" : (result.fled ? "battle.fled" : "battle.lost"), trainer == nullptr ? std::optional<ska::EntityId>{} : std::optional<ska::EntityId>{ *trainer });
+	// A Pokemon caught, one evolved : in the Carnet
+	carnetSyncTeam();
 }
 
 WorldState::~WorldState() = default;

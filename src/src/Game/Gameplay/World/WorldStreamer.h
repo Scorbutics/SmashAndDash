@@ -52,6 +52,9 @@ public:
 	const ska::Tileset& tilesetAt(ska::Point<int> block) const;
 	// The level of the zone of a block (its chunk, the infinite world), 0 : none
 	int zoneAt(ska::Point<int> block) const;
+	// The infinite world : from a block to the middle of the nearest region where a boss guards its lair (worldgen
+	// BossRegionOf), in blocks ; none in another world
+	std::optional<ska::Point<int>> nearestBoss(ska::Point<int> block) const;
 	// The chunks loaded : their maps and their blocks in the world
 	std::vector<std::pair<std::string, ska::Rectangle>> loaded() const;
 
@@ -112,4 +115,5 @@ private:
 	std::map<chunks::Coordinates, int> m_zones;
 	std::optional<chunks::Coordinates> m_current;
 	std::unique_ptr<chunks::Generator> m_generator;
+	std::optional<std::int64_t> m_seed;
 };

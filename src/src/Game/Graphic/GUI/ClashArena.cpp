@@ -17,6 +17,7 @@
 #include "World/TileWorld.h"
 #include "World/Tileset.h"
 #include "../../Gameplay/Fight/BattleComponent.h"
+#include "../../Gameplay/Mobs/Grade.h"
 #include "../../Gameplay/Fight/BattleEffects.h"
 #include "BattleAuras.h"
 #include "../../Gameplay/Fight/FighterComponent.h"
@@ -1007,6 +1008,12 @@ void ClashArena::renderVersus(Ui::Canvas& canvas) const {
 	canvas.text("N." + std::to_string(level(turn.player)), Style(26, Rgba(190, 220, 255), 3, Rgba(10, 30, 110), 1.F, 255.F * names), static_cast<int>(w * 0.05F - (1.F - names) * 300.F), static_cast<int>(h * 0.04F) + 64, Ui::Align::Left);
 	canvas.text(Upper(turn.opponentName), Style(54, Rgba(255, 255, 255), 4, Rgba(110, 10, 10), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F), Ui::Align::Right);
 	canvas.text("N." + std::to_string(level(turn.opponent)), Style(26, Rgba(255, 210, 200), 3, Rgba(110, 10, 10), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F) - 34, Ui::Align::Right);
+	// A wild Pokemon of a grade (Mobs/Grade.h) : its grade over its level, in gold
+	const auto grade = m_entities.hasComponent<BattleComponent>(turn.opponent) ? static_cast<Grade>(m_entities.getComponent<BattleComponent>(turn.opponent).grade) : Grade::Ordinary;
+	const auto gradeLabel = grade == Grade::Leader ? "MENEUR" : grade == Grade::Alpha ? "ALPHA" : grade == Grade::Champion ? "CHAMPION" : grade == Grade::Boss ? "BOSS" : "";
+	if (*gradeLabel != '\0') {
+		canvas.text(gradeLabel, Style(grade == Grade::Boss ? 40 : 30, Rgba(255, 214, 90), 4, Rgba(110, 10, 10), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F) - (grade == Grade::Boss ? 84 : 72), Ui::Align::Right);
+	}
 
 	// "VS" lands
 	if (t >= 380.F) {

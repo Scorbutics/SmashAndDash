@@ -26,10 +26,17 @@ blockFree = function(x: int, y: int) : bool do
 	return !walls.has(key(x, y))
 end
 
+boss = []: int
+bossDirection = function() : int[] do return boss end
+
 shake = function(duration: int, intensity: int) do end
 crumbling = function(duration: int) do end
 
 # Test controls (only in the fake)
+# The direction bossDirection gives ([] : none)
+setBossDirection = function(direction: int[]) do
+	boss = direction
+end
 setWall = function(x: int, y: int) do
 	walls[key(x, y)] = 1
 end

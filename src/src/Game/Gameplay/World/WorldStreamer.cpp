@@ -21,6 +21,7 @@
 #include "Physic/Space.h"
 #include "Chunks/ChunkGenerator.h"
 #include "Generation/InfiniteFiles.h"
+#include "Generation/Region.h"
 
 namespace {
 	// Chunks being prepared at once
@@ -110,6 +111,30 @@ int WorldStreamer::zoneAt(const ska::Point<int> block) const {
 	}
 	const auto found = m_zones.find(m_grid.at(block.x, block.y));
 	return found == m_zones.end() ? 0 : found->second;
+}
+
+std::optional<ska::Point<int>> WorldStreamer::nearestBoss(const ska::Point<int> block) const {
+	if (!m_seed || !m_grid.single.empty()) {
+		return std::nullopt;
+	}
+	// The boss regions of the squares of regions around (one a square : the nearest is in one of them)
+	const auto region = worldgen::RegionOf(block.x, block.y);
+	const auto sx = worldgen::FloorDiv(region.first, worldgen::LairBoss);
+	const auto sy = worldgen::FloorDiv(region.second, worldgen::LairBoss);
+	auto best = std::optional<ska::Point<int>>{};
+	auto bestDistance = 0LL;
+	for (auto y = sy - 2; y <= sy + 2; y++) {
+		for (auto x = sx - 2; x <= sx + 2; x++) {
+			const auto boss = worldgen::BossRegionOf(x, y, *m_seed);
+			const auto to = ska::Point<int>{ boss.first * worldgen::Region + worldgen::Region / 2 - block.x, boss.second * worldgen::Region + worldgen::Region / 2 - block.y };
+			const auto distance = static_cast<long long>(to.x) * to.x + static_cast<long long>(to.y) * to.y;
+			if (!best || distance < bestDistance) {
+				best = to;
+				bestDistance = distance;
+			}
+		}
+	}
+	return best;
 }
 
 ska::Rectangle WorldStreamer::blocksOf(const chunks::Coordinates c) const {
@@ -254,6 +279,7 @@ void WorldStreamer::update(const ska::Point<int> block) {
 
 void WorldStreamer::openGenerator() {
 	const auto seed = m_grid.single.empty() ? worldgen::InfiniteSeed(WorldDirectory()) : std::nullopt;
+	m_seed = seed;
 	if (!seed) {
 		return;
 	}

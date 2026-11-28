@@ -2,6 +2,7 @@
 #include "TrainerMenu.h"
 #include <algorithm>
 #include <cmath>
+#include <fstream>
 #include "Base/IO/Readers/IniReader.h"
 #include "Core/Draw/DrawableContainer.h"
 #include "Core/Draw/Renderer.h"
@@ -28,11 +29,22 @@ namespace {
 	const ska::Color White = Ui::White;
 	const ska::Color Soft{ 96, 104, 120, 255 };
 	const ska::Color Gold{ 255, 214, 90, 255 };
-	const char* TabNames[] = { "Équipe", "Sac", "Options", "Fermer" };
-	const char* TabDetails[] = { "Vos Pokémon", "Vos objets", "Le son, l'affichage", "Retour au jeu" };
+	const char* TabNames[] = { "Équipe", "Sac", "Carnet", "Options", "Fermer" };
+	const char* TabDetails[] = { "Vos Pokémon", "Vos objets", "Vos rencontres", "Le son, l'affichage", "Retour au jeu" };
 	const char* ActionNames[] = { "Résumé", "Déplacer", "Retour" };
 	const char* OptionNames[] = { "Volume général", "Musique", "Effets sonores", "Météo", "Brouillard" };
-	constexpr int Tabs = 4;
+	constexpr int Tabs = 5;
+	// The tabs
+	constexpr int TeamTab = 0;
+	constexpr int BagTab = 1;
+	constexpr int CarnetTab = 2;
+	constexpr int OptionsTab = 3;
+	constexpr int CloseTab = 4;
+	// The grid of a page of the Carnet
+	constexpr int CarnetColumns = 4;
+	// The ink of the Carnet
+	const ska::Color Sumi{ 46, 40, 32, 255 };
+	const ska::Color Parchment{ 246, 238, 214, 255 };
 	constexpr int Actions = 3;
 	constexpr int Options = 5;
 
@@ -121,7 +133,7 @@ void TrainerMenu::open(Mode mode) {
 	}
 	reload();
 	m_mode = mode;
-	m_tab = mode == Mode::Bag ? 1 : (mode == Mode::Options ? 2 : (mode == Mode::Team ? 0 : m_tab));
+	m_tab = mode == Mode::Bag ? BagTab : (mode == Mode::Options ? OptionsTab : (mode == Mode::Team ? TeamTab : (mode == Mode::Carnet ? CarnetTab : m_tab)));
 }
 
 void TrainerMenu::close() {
@@ -187,6 +199,11 @@ void TrainerMenu::reload() {
 		m_items.push_back(std::move(item));
 	}
 	m_money = bag.money();
+	m_carnetPages.clear();
+	for (auto& page : rules.carnetPages()) {
+		m_carnetPages.push_back(CarnetPage{ std::move(page.name), std::move(page.species) });
+	}
+	m_carnetPage = std::clamp(m_carnetPage, 0, std::max(0, static_cast<int>(m_carnetPages.size()) - 1));
 	m_teamCursor = std::clamp(m_teamCursor, 0, std::max(0, static_cast<int>(m_team.size()) - 1));
 	m_bagCursor = std::clamp(m_bagCursor, 0, std::max(0, static_cast<int>(m_items.size()) - 1));
 }
@@ -297,7 +314,7 @@ bool TrainerMenu::onMouse(ska::InputMouseEvent& event) {
 		case Mode::Closed:
 			// A card at the bottom : it opens its page
 			if (clicked) {
-				open(hit.index == 0 ? Mode::Team : (hit.index == 1 ? Mode::Bag : Mode::Options));
+				open(hit.index == 0 ? Mode::Team : (hit.index == 1 ? Mode::Bag : (hit.index == 2 ? Mode::Carnet : Mode::Options)));
 			}
 			break;
 		case Mode::Tabs:
@@ -367,8 +384,30 @@ bool TrainerMenu::onMouse(ska::InputMouseEvent& event) {
 			}
 			break;
 		case Mode::Summary:
+		case Mode::CarnetEntry:
 			if (clicked) {
 				back();
+			}
+			break;
+		case Mode::Carnet:
+			// A page of the list
+			if (m_mode == Mode::Carnet || m_mode == Mode::CarnetGrid || m_mode == Mode::Tabs) {
+				if (hit.index != m_carnetPage) {
+					m_carnetCursor = 0;
+				}
+				m_carnetPage = hit.index;
+				if (clicked) {
+					m_mode = Mode::Carnet;
+				}
+			}
+			break;
+		case Mode::CarnetGrid:
+			if (m_mode == Mode::Carnet || m_mode == Mode::CarnetGrid) {
+				m_carnetCursor = hit.index;
+				m_mode = Mode::CarnetGrid;
+				if (clicked) {
+					confirm();
+				}
 			}
 			break;
 		}
@@ -383,10 +422,39 @@ void TrainerMenu::move(int dx, int dy) {
 	case Mode::Tabs:
 		if (dy != 0) {
 			m_tab = (m_tab + dy + Tabs) % Tabs;
-		} else if (dx > 0 && m_tab < 3) {
+		} else if (dx > 0 && m_tab < CloseTab) {
 			confirm();
 		}
 		break;
+	case Mode::Carnet:
+		// The pages : W S, D into its grid, A back to the tabs
+		if (dy != 0 && !m_carnetPages.empty()) {
+			const auto pages = static_cast<int>(m_carnetPages.size());
+			m_carnetPage = (m_carnetPage + dy + pages) % pages;
+			m_carnetCursor = 0;
+		} else if (dx > 0) {
+			confirm();
+		} else if (dx < 0) {
+			m_mode = Mode::Tabs;
+		}
+		break;
+	case Mode::CarnetGrid: {
+		const auto cells = m_carnetPages.empty() ? 0 : static_cast<int>(m_carnetPages[static_cast<std::size_t>(m_carnetPage)].species.size());
+		if (dx < 0 && m_carnetCursor % CarnetColumns == 0) {
+			m_mode = Mode::Carnet;
+		} else if (cells > 0) {
+			m_carnetCursor = std::clamp(m_carnetCursor + dx + CarnetColumns * dy, 0, cells - 1);
+		}
+		break;
+	}
+	case Mode::CarnetEntry: {
+		// The other species of the page
+		const auto cells = m_carnetPages.empty() ? 0 : static_cast<int>(m_carnetPages[static_cast<std::size_t>(m_carnetPage)].species.size());
+		if (cells > 0) {
+			m_carnetCursor = (m_carnetCursor + dx + dy + cells) % cells;
+		}
+		break;
+	}
 	case Mode::Team:
 	case Mode::Moving:
 		if (count == 0) {
@@ -456,11 +524,25 @@ void TrainerMenu::option(int row, int direction) {
 void TrainerMenu::confirm() {
 	switch (m_mode) {
 	case Mode::Tabs:
-		if (m_tab == 3) {
+		if (m_tab == CloseTab) {
 			close();
 		} else {
-			m_mode = m_tab == 0 ? Mode::Team : (m_tab == 1 ? Mode::Bag : Mode::Options);
+			m_mode = m_tab == TeamTab ? Mode::Team : (m_tab == BagTab ? Mode::Bag : (m_tab == CarnetTab ? Mode::Carnet : Mode::Options));
 		}
+		break;
+	case Mode::Carnet:
+		if (!m_carnetPages.empty()) {
+			m_mode = Mode::CarnetGrid;
+		}
+		break;
+	case Mode::CarnetGrid:
+		// A species met : its page (an unknown one has none)
+		if (carnetSpecies() > 0 && m_worldState.getCarnet().stage(carnetSpecies()) != Carnet::Stage::Unknown) {
+			m_mode = Mode::CarnetEntry;
+		}
+		break;
+	case Mode::CarnetEntry:
+		m_mode = Mode::CarnetGrid;
 		break;
 	case Mode::Team:
 		if (!m_team.empty()) {
@@ -524,7 +606,14 @@ void TrainerMenu::back() {
 	case Mode::Team:
 	case Mode::Bag:
 	case Mode::Options:
+	case Mode::Carnet:
 		m_mode = Mode::Tabs;
+		break;
+	case Mode::CarnetGrid:
+		m_mode = Mode::Carnet;
+		break;
+	case Mode::CarnetEntry:
+		m_mode = Mode::CarnetGrid;
 		break;
 	case Mode::TeamActions:
 	case Mode::Summary:
@@ -613,7 +702,9 @@ void TrainerMenu::render(Ui::Canvas& canvas) const {
 				renderTeam(canvas, content);
 			} else if (m_tab == 1) {
 				renderBag(canvas, content);
-			} else if (m_tab == 2) {
+			} else if (m_tab == CarnetTab) {
+				renderCarnet(canvas, content);
+			} else if (m_tab == OptionsTab) {
 				renderOptions(canvas, content);
 			} else {
 				canvas.text("À bientôt !", Style(26, Soft), content.x + content.w / 2, content.y + content.h / 2 - 16, Ui::Align::Center);
@@ -637,6 +728,15 @@ void TrainerMenu::render(Ui::Canvas& canvas) const {
 			renderOptions(canvas, content);
 			hint(canvas, "W S : choisir    A D : régler    Échap : retour");
 			break;
+		case Mode::Carnet:
+		case Mode::CarnetGrid:
+			renderCarnet(canvas, content);
+			hint(canvas, m_mode == Mode::Carnet ? "W S : une page    D / Entrée : ses Pokémon    Échap : retour" : "W S A D : choisir    Entrée : sa page    Échap : retour");
+			break;
+		case Mode::CarnetEntry:
+			renderCarnetEntry(canvas, content);
+			hint(canvas, "A D : autre Pokémon    Échap : retour");
+			break;
 		default:
 			break;
 		}
@@ -655,11 +755,11 @@ void TrainerMenu::renderCards(Ui::Canvas& canvas) const {
 	const auto size = screen();
 	constexpr int Card = 76;
 	constexpr int Gap = 10;
-	const auto x0 = size.x - 3 * Card - 2 * Gap - 16;
+	const auto x0 = size.x - 4 * Card - 3 * Gap - 16;
 	const auto y = size.y - Card - 16;
-	const char* labels[] = { "Équipe", "Sac", "Options" };
-	canvas.text("Tab : menu", Style(13, White, 2), x0 + (3 * Card + 2 * Gap) / 2, y - 22, Ui::Align::Center);
-	for (auto i = 0; i < 3; i++) {
+	const char* labels[] = { "Équipe", "Sac", "Carnet", "Options" };
+	canvas.text("Tab : menu", Style(13, White, 2), x0 + (4 * Card + 3 * Gap) / 2, y - 22, Ui::Align::Center);
+	for (auto i = 0; i < 4; i++) {
 		const auto box = ska::Rectangle{ x0 + i * (Card + Gap), y, Card, Card };
 		canvas.panel("panel_small.png", box, 12, 235);
 		if (i == 0) {
@@ -668,6 +768,16 @@ void TrainerMenu::renderCards(Ui::Canvas& canvas) const {
 			const auto frame = static_cast<int>(m_ball.getHeight());
 			const auto clip = ska::Rectangle{ 0, 0, frame, frame };
 			canvas.image(m_ball, box.x + Card / 2 - frame / 2, box.y + 18, &clip, 2.4F);
+		} else if (i == 2) {
+			// The Carnet : a sketchbook, its open pages and an ink line
+			const auto book = ska::Rectangle{ box.x + 16, box.y + 12, Card - 32, 34 };
+			canvas.fill(Sumi, ska::Rectangle{ book.x - 2, book.y - 2, book.w + 4, book.h + 4 });
+			canvas.fill(Parchment, book);
+			canvas.fill(Sumi, ska::Rectangle{ book.x + book.w / 2 - 1, book.y, 2, book.h });
+			for (auto k = 0; k < 3; k++) {
+				canvas.fill(ska::Color{ 46, 40, 32, 150 }, ska::Rectangle{ book.x + 5, book.y + 8 + k * 8, book.w / 2 - 10, 2 });
+			}
+			canvas.fill(ska::Color{ 196, 74, 60, 255 }, ska::Rectangle{ book.x + book.w / 2 + 8, book.y + 9, book.w / 2 - 16, 16 });
 		} else {
 			// The options : three sliders
 			for (auto k = 0; k < 3; k++) {
@@ -895,6 +1005,144 @@ void TrainerMenu::renderOptions(Ui::Canvas& canvas, const ska::Rectangle& area) 
 			canvas.text(on ? "OUI" : "NON", Style(16, White), pill.x + pill.w / 2, pill.y + 6, Ui::Align::Center);
 		}
 		m_hits.push_back(Hit{ row, Mode::Options, i });
+	}
+}
+
+const ska::Texture* TrainerMenu::picture(const std::string& name) const {
+	auto found = m_pictures.find(name);
+	if (found == m_pictures.end()) {
+		const auto path = "./Menu/carnet/" + name + ".png";
+		found = m_pictures.emplace(name, std::ifstream{ path }.good() ? std::optional<ska::Texture>{ ska::Texture{ path } } : std::nullopt).first;
+	}
+	return found->second.has_value() ? &*found->second : nullptr;
+}
+
+int TrainerMenu::carnetSpecies() const {
+	if (m_carnetPages.empty()) {
+		return -1;
+	}
+	const auto& species = m_carnetPages[static_cast<std::size_t>(m_carnetPage)].species;
+	return m_carnetCursor >= 0 && m_carnetCursor < static_cast<int>(species.size()) ? species[static_cast<std::size_t>(m_carnetCursor)] : -1;
+}
+
+namespace {
+	std::string SpeciesName(int id) {
+		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(id) + ".ini" };
+		return data.exists("Description name") ? data.get<std::string>("Description name") : "?";
+	}
+}
+
+void TrainerMenu::renderCarnet(Ui::Canvas& canvas, const ska::Rectangle& area) const {
+	const auto& carnet = m_worldState.getCarnet();
+	if (m_carnetPages.empty()) {
+		canvas.text("Le Carnet est vide.", Style(20, Soft), area.x + area.w / 2, area.y + 40, Ui::Align::Center);
+		return;
+	}
+	// The pages : their names, their species sketched and painted
+	const auto listW = 210;
+	const auto pagesFocused = m_mode == Mode::Carnet;
+	for (auto i = 0; i < static_cast<int>(m_carnetPages.size()); i++) {
+		const auto& page = m_carnetPages[static_cast<std::size_t>(i)];
+		const auto row = ska::Rectangle{ area.x + 16, area.y + 16 + i * 62, listW, 54 };
+		const auto selected = i == m_carnetPage;
+		canvas.panel(selected ? (pagesFocused ? "panel_small_teal.png" : "panel_small_dark.png") : "panel_small.png", row, 12, 240);
+		auto seen = 0;
+		auto caught = 0;
+		for (const auto id : page.species) {
+			seen += carnet.stage(id) != Carnet::Stage::Unknown ? 1 : 0;
+			caught += carnet.stage(id) == Carnet::Stage::Caught ? 1 : 0;
+		}
+		const auto total = static_cast<int>(page.species.size());
+		canvas.text(page.name, Style(17, selected ? White : Ink), row.x + 14, row.y + 6, Ui::Align::Left);
+		canvas.text("esquisses " + std::to_string(seen) + "/" + std::to_string(total) + "   peints " + std::to_string(caught) + "/" + std::to_string(total),
+			Style(12, selected ? ska::Color{ 220, 240, 240, 255 } : Soft), row.x + 14, row.y + 31, Ui::Align::Left);
+		if (caught == total) {
+			canvas.text("*", Style(22, Gold, 2), row.x + row.w - 22, row.y + 12, Ui::Align::Left);
+		}
+		m_hits.push_back(Hit{ row, Mode::Carnet, i });
+	}
+	// The page : parchment, a cell for each species
+	const auto sheet = ska::Rectangle{ area.x + listW + 30, area.y + 16, area.w - listW - 46, area.h - 32 };
+	canvas.fill(Sumi, ska::Rectangle{ sheet.x - 3, sheet.y - 3, sheet.w + 6, sheet.h + 6 });
+	canvas.fill(Parchment, sheet);
+	const auto& page = m_carnetPages[static_cast<std::size_t>(m_carnetPage)];
+	canvas.text(page.name, Style(22, Sumi), sheet.x + sheet.w / 2, sheet.y + 8, Ui::Align::Center);
+	const auto gap = 10;
+	const auto cellW = (sheet.w - (CarnetColumns + 1) * gap) / CarnetColumns;
+	const auto cellH = std::min(cellW + 26, (sheet.h - 48 - 2 * gap) / 2);
+	const auto gridFocused = m_mode == Mode::CarnetGrid;
+	for (auto i = 0; i < static_cast<int>(page.species.size()); i++) {
+		const auto id = page.species[static_cast<std::size_t>(i)];
+		const auto stage = carnet.stage(id);
+		const auto cell = ska::Rectangle{ sheet.x + gap + (i % CarnetColumns) * (cellW + gap), sheet.y + 44 + (i / CarnetColumns) * (cellH + gap), cellW, cellH };
+		const auto selected = gridFocused && i == m_carnetCursor;
+		if (selected) {
+			canvas.fill(ska::Color{ 196, 74, 60, 255 }, ska::Rectangle{ cell.x - 3, cell.y - 3, cell.w + 6, cell.h + 6 });
+			canvas.fill(Parchment, cell);
+		}
+		canvas.fill(ska::Color{ 46, 40, 32, 30 }, ska::Rectangle{ cell.x, cell.y + cell.h - 24, cell.w, 1 });
+		const auto* image = stage == Carnet::Stage::Unknown ? nullptr : picture(std::to_string(id) + (stage == Carnet::Stage::Caught ? "" : "_sketch"));
+		if (image != nullptr) {
+			const auto side = static_cast<float>(std::min(cell.w, cell.h - 26));
+			const auto scale = side / static_cast<float>(std::max(1U, image->getWidth()));
+			canvas.image(*image, cell.x + cell.w / 2 - static_cast<int>(image->getWidth()) / 2, cell.y + (cell.h - 26) / 2 - static_cast<int>(image->getHeight()) / 2, nullptr, scale);
+		} else {
+			canvas.text("?", Style(40, ska::Color{ 46, 40, 32, 90 }), cell.x + cell.w / 2, cell.y + (cell.h - 26) / 2 - 24, Ui::Align::Center);
+		}
+		canvas.text(stage == Carnet::Stage::Unknown ? "???" : SpeciesName(id), Style(14, Sumi), cell.x + cell.w / 2, cell.y + cell.h - 21, Ui::Align::Center);
+		m_hits.push_back(Hit{ cell, Mode::CarnetGrid, i });
+	}
+}
+
+void TrainerMenu::renderCarnetEntry(Ui::Canvas& canvas, const ska::Rectangle& area) const {
+	const auto id = carnetSpecies();
+	if (id <= 0) {
+		return;
+	}
+	const auto entry = m_worldState.getCarnet().entry(id);
+	const auto sheet = ska::Rectangle{ area.x + 16, area.y + 16, area.w - 32, area.h - 32 };
+	canvas.fill(Sumi, ska::Rectangle{ sheet.x - 3, sheet.y - 3, sheet.w + 6, sheet.h + 6 });
+	canvas.fill(Parchment, sheet);
+	m_hits.push_back(Hit{ sheet, Mode::CarnetEntry, 0 });
+	// Its portrait : sketched, painted once caught
+	const auto caught = entry.stage == Carnet::Stage::Caught;
+	if (const auto* image = picture(std::to_string(id) + (caught ? "" : "_sketch")); image != nullptr) {
+		const auto side = std::min(sheet.h - 60, sheet.w / 2 - 40);
+		const auto scale = static_cast<float>(side) / static_cast<float>(std::max(1U, image->getWidth()));
+		canvas.image(*image, sheet.x + 30 + side / 2 - static_cast<int>(image->getWidth()) / 2, sheet.y + 30 + side / 2 - static_cast<int>(image->getHeight()) / 2, nullptr, scale);
+	}
+	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(id) + ".ini" };
+	auto x = sheet.x + sheet.w / 2;
+	auto y = sheet.y + 24;
+	canvas.text(SpeciesName(id), Style(30, Sumi), x, y, Ui::Align::Left);
+	y += 46;
+	const char* stages[] = { "", "Esquisse : aperçu dans la nature", "Notes : affronté en combat", "Peint : capturé" };
+	canvas.text(stages[static_cast<int>(entry.stage)], Style(15, ska::Color{ 120, 104, 80, 255 }), x, y, Ui::Align::Left);
+	y += 36;
+	// Its notes once fought : its types, where it lives, its strength
+	if (static_cast<int>(entry.stage) >= static_cast<int>(Carnet::Stage::Fought)) {
+		auto px = x;
+		px += TypePill(canvas, data.exists("Description type1") ? data.get<std::string>("Description type1") : "", px, y);
+		TypePill(canvas, data.exists("Description type2") ? data.get<std::string>("Description type2") : "", px, y);
+		y += 36;
+	} else {
+		canvas.text("Affrontez-le pour en savoir plus.", Style(15, Sumi), x, y, Ui::Align::Left);
+		y += 30;
+	}
+	if (entry.zone > 0) {
+		canvas.text("Vu pour la première fois : " + m_worldState.getBattleRules().zoneName(entry.zone), Style(15, Sumi), x, y, Ui::Align::Left);
+		y += 26;
+	}
+	if (entry.level > 0) {
+		canvas.text("Niveau le plus haut rencontré : " + std::to_string(entry.level), Style(15, Sumi), x, y, Ui::Align::Left);
+		y += 26;
+	}
+	if (entry.fought > 0) {
+		canvas.text("Combats : " + std::to_string(entry.fought), Style(15, Sumi), x, y, Ui::Align::Left);
+		y += 26;
+	}
+	if (!caught) {
+		canvas.text("Capturez-le pour peindre sa page.", Style(15, ska::Color{ 196, 74, 60, 255 }), x, sheet.y + sheet.h - 40, Ui::Align::Left);
 	}
 }
 

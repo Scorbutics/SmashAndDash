@@ -1,0 +1,13 @@
+# The Carnet of the trainer, a sketchbook of the Pokemon met : Carnet = import "bind:game.carnet"
+# A species has a stage : 0 unknown, 1 seen (on the screen : an ink sketch), 2 fought (its notes), 3 caught (painted).
+# The Carnet is saved as it changes. Data/Carnet/carnet.miniska is started at each new stage ("stage", <species>,
+# <seen|fought|caught>) : its pages and their rewards.
+
+# The stage of a species
+stage = function(species: int) : int do return 0 end
+# The species at that stage or a later one (1 to 3)
+count = function(stage: int) : int do return 0 end
+# The species in the Carnet (seen at least)
+species = function() : int[] do return []: int end
+# A species seen (ex : shown by a script)
+see = function(species: int) do end

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The character sheets of the Pokemon in the look of the game (Sprites/Charsets/<id>.png) : the 3D scenes
 # tools/render3d/scenes/monsters/<id>.js rendered (tools/render3d/render.mjs, the Okami brush), the colour key around
-# them, their feet on the row 64 of the frames (the standing frame of each direction ; the walk moved with it). The hero : scenes/hero.js (0.png) and hero_surf.js (1000.png).
+# them (and the pictures of their page in the Carnet : Menu/carnet, carnet_images.py), their feet on the row 64 of the frames (the standing frame of each direction ; the walk moved with it). The hero : scenes/hero.js (0.png) and hero_surf.js (1000.png).
 # Needs npm install --prefix tools/render3d.
 #   tools/assets/charsets3d.sh [id ...]   (default : every scene of monsters/ ; "hero" : the hero and its surfing sheet)
 set -euo pipefail
@@ -61,6 +61,10 @@ if sys.argv[3] == "yes":
     sheet = aligned
 sheet.save(sys.argv[2])
 PY
+		# The pictures of its page in the Carnet (painted, sketched), from its big view
+		if [ "$align" = yes ]; then
+			python3 tools/assets/carnet_images.py "$(ls "$work/$out/"*_big.png | head -1)" "$out"
+		fi
 		echo "Sprites/Charsets/$out.png"
 	done
 done

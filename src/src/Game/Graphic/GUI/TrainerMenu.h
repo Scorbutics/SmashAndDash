@@ -26,6 +26,8 @@ namespace ska {
 //   Équipe   the Pokemon of the team (hit points, level, types) ; a Pokemon : its summary (its skills), or it is moved
 //            to another place (the first one able to fight follows the player and fights)
 //   Sac      the items, their description, the money ; a healing item on a Pokemon of the team
+//   Carnet   the sketchbook of the Pokemon met (Data/Carnet.h) : its pages (Data/Carnet/carnet.miniska), each species
+//            unknown, sketched (seen), with its notes (fought) or painted (caught) ; a species : its page
 //   Options  the volumes (everything, the music, the sounds), the weather, the fog (Settings : saved)
 // Open, the trainer does not move nor act (its controls are held : HoldPlayerControls). It also draws the choices asked by the scripts
 // (GameDialog.select : WorldState::prompt), on the map and in the battles.
@@ -43,7 +45,7 @@ public:
 	void graphicUpdate(ska::DrawableContainer& drawables);
 
 private:
-	enum class Mode { Closed, Tabs, Team, TeamActions, Summary, Moving, Bag, BagTarget, Options };
+	enum class Mode { Closed, Tabs, Team, TeamActions, Summary, Moving, Bag, BagTarget, Carnet, CarnetGrid, CarnetEntry, Options };
 	struct Member {
 		int index = 0;
 		int id = 0;
@@ -96,6 +98,12 @@ private:
 	void renderSummary(Ui::Canvas& canvas, const ska::Rectangle& area) const;
 	void renderBag(Ui::Canvas& canvas, const ska::Rectangle& area) const;
 	void renderOptions(Ui::Canvas& canvas, const ska::Rectangle& area) const;
+	void renderCarnet(Ui::Canvas& canvas, const ska::Rectangle& area) const;
+	void renderCarnetEntry(Ui::Canvas& canvas, const ska::Rectangle& area) const;
+	// A picture of the Carnet (Menu/carnet : <id>.png painted, <id>_sketch.png), none when the file is not there
+	const ska::Texture* picture(const std::string& name) const;
+	// The species chosen in the Carnet (-1 : none)
+	int carnetSpecies() const;
 	void renderPrompt(Ui::Canvas& canvas) const;
 	void hint(Ui::Canvas& canvas, const std::string& text) const;
 	// A Pokemon from the front (its character sheet), its feet at x y
@@ -116,6 +124,14 @@ private:
 	int m_bagCursor = 0;
 	int m_targetCursor = 0;
 	int m_optionCursor = 0;
+	// The Carnet : its pages (read at the opening), the page and the species chosen (a cell of its grid)
+	struct CarnetPage {
+		std::string name;
+		std::vector<int> species;
+	};
+	std::vector<CarnetPage> m_carnetPages;
+	int m_carnetPage = 0;
+	int m_carnetCursor = 0;
 	unsigned int m_time = 0;
 	unsigned int m_openTime = 0;
 	bool m_hidden = false;
@@ -142,6 +158,7 @@ private:
 	bool m_promptShown = false;
 	mutable std::vector<Hit> m_hits;
 	mutable std::map<int, ska::Texture> m_charsets;
+	mutable std::map<std::string, std::optional<ska::Texture>> m_pictures;
 	ska::Texture m_ball;
 	mutable ska::Point<int> m_screen{};
 };

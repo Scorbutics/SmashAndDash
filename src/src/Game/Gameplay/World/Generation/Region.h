@@ -44,4 +44,14 @@ namespace worldgen {
 
 	// The region of a block of the world
 	inline Cell2 RegionOf(int x, int y) { return { FloorDiv(x, Region), FloorDiv(y, Region) }; }
+
+	// A boss guards a lair instead of a champion : one region in each square of LairBoss x LairBoss regions (infinite.py
+	// boss_region)
+	constexpr int LairBoss = 4;
+	// The boss region of a square of regions
+	Cell2 BossRegionOf(int squareX, int squareY, std::int64_t seed);
+	inline bool BossRegion(int rx, int ry, std::int64_t seed) {
+		const auto boss = BossRegionOf(FloorDiv(rx, LairBoss), FloorDiv(ry, LairBoss), seed);
+		return boss.first == rx && boss.second == ry;
+	}
 }
