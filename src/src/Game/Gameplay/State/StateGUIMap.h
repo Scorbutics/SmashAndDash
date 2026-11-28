@@ -5,12 +5,13 @@
 #include "../../Graphic/GUI/DebugPanel.h"
 #include "../../Graphic/GUI/DialogBox.h"
 #include "../../Graphic/GUI/TrainerMenu.h"
+#include "../../Graphic/GUI/ZoneBanner.h"
 
 class Settings;
 class WorldState;
 
 // The interface over the map and the battles, drawn with Ui::Canvas : the dialogs (DialogBox), the menu of the trainer
-// (TrainerMenu), the panel of the developers (DebugPanel)
+// (TrainerMenu), the panel of the developers (DebugPanel), the name of the zone the player comes into (ZoneBanner)
 class StateGUIMap :
 	public ska::StateBase {
 public:
@@ -25,4 +26,5 @@ private:
 	DialogBox m_dialogs;
 	TrainerMenu m_menu;
 	DebugPanel m_debug;
+	ZoneBanner m_zone;
 };

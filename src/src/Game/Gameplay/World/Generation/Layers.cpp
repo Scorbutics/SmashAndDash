@@ -268,6 +268,7 @@ worldgen::World::World(const Terrain& terrain, const Shapes& shapes, const std::
 		m_regionY0 = region->regionY0;
 		m_regionSize = region->regionSize;
 		m_sea = region->sea;
+		m_bossLair = region->bossLair;
 	} else {
 		m_x0 = terrain.x0();
 		m_y0 = terrain.y0();
@@ -290,6 +291,9 @@ worldgen::World::World(const Terrain& terrain, const Shapes& shapes, const std::
 	}
 	placeTown();
 	placePois();
+	if (m_region) {
+		placeLair();
+	}
 	for (const auto& [x, y] : m_terrain.stairs()) { // nothing in the way of the stairs (trees, boulders)
 		for (const auto dy : { -2, -1, 2, 3 }) {
 			take(x, y + dy);
@@ -406,6 +410,78 @@ void worldgen::World::placeSea() {
 			}
 		}
 	}
+}
+
+bool worldgen::World::lairOk(int x, int y) const {
+	// infinite.py lair_ok : low flat grass, free, away from the villages and the roads, inside a chunk
+	if (!inMap(x, y) || taken(x, y) || !walk(x, y) || m_terrain.cell(x, y) != Cell{ Ground::Grass, 0 } || !m_terrain.flat(x, y)
+		|| tile(Layer::Middle, x, y) != NoTile) {
+		return false;
+	}
+	const auto village = m_terrain.plan().nearVillage().find({ x, y });
+	const auto road = m_terrain.nearRoute().find({ x, y });
+	return (village == m_terrain.plan().nearVillage().end() || village->second > 8) && (road == m_terrain.nearRoute().end() || road->second > 3)
+		&& 1 < x % Chunk && x % Chunk < Chunk - 2 && 1 < y % Chunk && y % Chunk < Chunk - 2;
+}
+
+void worldgen::World::placeLair() {
+	// infinite.py place_lairs : a champion (a boss) guards a clearing ringed by stone pillars, the first site of the region by
+	// a hash where it fits ; its event places the guardian (Levels/lair.miniska)
+	static const std::map<std::string, std::vector<int>> champions{ { "meadow", { 17, 20, 2, 26 } }, { "autumn", { 11, 17, 2, 20 } },
+		{ "snow", { 8, 20, 26 } }, { "desert", { 5, 20, 17 } }, { "ocean", { 73, 99, 8 } } };
+	static const std::map<std::string, std::vector<int>> bosses{ { "meadow", { 3, 18 } }, { "autumn", { 12, 3 } }, { "snow", { 9, 26 } },
+		{ "desert", { 6, 18 } }, { "ocean", { 130, 9 } } };
+	const auto gx = m_regionX0;
+	const auto gy = m_regionY0;
+	const auto half = m_bossLair ? 4 : 3;
+	auto found = false;
+	auto bestKey = std::tuple<double, int, int>{};
+	auto bx = 0, by = 0;
+	for (auto y = gy + 8; y < gy + m_regionSize - 8; y += 4) {
+		for (auto x = gx + 8; x < gx + m_regionSize - 8; x += 4) {
+			auto ok = true;
+			for (auto dy = -half; dy <= half && ok; dy++) {
+				for (auto dx = -half; dx <= half && ok; dx++) {
+					ok = lairOk(x + dx, y + dy);
+				}
+			}
+			if (!ok) {
+				continue;
+			}
+			const auto key = std::make_tuple(H01(x, y, m_seed + 710), y, x);
+			if (!found || key < bestKey) {
+				found = true;
+				bestKey = key;
+				bx = x;
+				by = y;
+			}
+		}
+	}
+	if (!found) {
+		return;
+	}
+	for (auto dy = -half; dy <= half; dy++) {
+		for (auto dx = -half; dx <= half; dx++) {
+			take(bx + dx, by + dy);
+		}
+	}
+	auto pillars = std::vector<std::pair<int, int>>{ { -half, -half }, { half, -half }, { -half, half }, { half, half } };
+	if (m_bossLair) {
+		pillars.insert(pillars.end(), { { 0, -half }, { -half, 0 }, { half, 0 }, { 0, half } });
+	}
+	for (const auto& [dx, dy] : pillars) {
+		stamp(std::string{ "pillar_" } + (H01(bx + dx, by + dy, 11) < 0.3 ? "True" : "False"), bx + dx, by + dy - 1, std::nullopt);
+	}
+	const auto cx = bx / Chunk;
+	const auto cy = by / Chunk;
+	const auto& plan = m_terrain.plan();
+	const auto kind = plan.seaChunk(cx, cy) ? std::string{ "ocean" } : std::string{ BiomeName(plan.chunkBiome(cx, cy)) };
+	const auto& table = (m_bossLair ? bosses : champions).at(kind);
+	const auto monster = table[static_cast<std::size_t>(H01(bx, by, m_seed + 711) * static_cast<double>(table.size()))];
+	const auto grade = std::string{ m_bossLair ? "boss" : "champion" };
+	addEvent(cx * Chunk, cy * Chunk, "0 Levels/lair.miniska, place, " + grade + ", " + std::to_string(monster) + ", " + std::to_string(plan.zoneLevel(cx, cy))
+		+ ", " + std::to_string(bx) + ", " + std::to_string(by) + ", lair_" + std::to_string(bx) + "_" + std::to_string(by));
+	m_lairs.push_back({ grade, monster, bx, by });
 }
 
 void worldgen::World::stamp(const std::string& name, int x0, int y0, std::optional<std::pair<int, int>> door) {

@@ -32,9 +32,10 @@ attitude = function(monster: int, level: int, teamLevel: int, roll: int) : strin
 	return "passive"
 end
 
-# The wild Pokemon is not alone : 1 time in "groupOdds", "groupSize" others of its kind join it
+# The wild Pokemon is not alone : 1 time in "groupOdds", "groupSize" others of its kind join it when the battle starts
+# (0 : never ; the packs on the map replace them : "pack")
 groupOdds = function() : int do
-	return 5
+	return 0
 end
 
 groupSize = function() : int do
@@ -77,14 +78,91 @@ arrival = function(monster: int) : string do
 	end
 end
 
-# The level of a wild Pokemon on the map : "level" the one of the data of its biome (the north and the desert are stronger
-# than the meadows : tools/worldgen SPAWNS), "distance" its blocks from the village where the game starts : a level more
-# every 10 blocks (the world never closes, it gets dangerous), "roll" 0 .. 99 : one time in 20 a leader of its kind, 4
-# levels more (its attitude follows : stronger than the team, it charges more often)
+# The level of a wild Pokemon on the map : "level" the one its chunk gives (the level of its zone : the generator,
+# tools/worldgen/infinite.py zone_level, it grows slower and slower with the distance to the first village, higher in the
+# mountains, the snow, the desert and the open sea), "distance" its blocks from the village where the game starts (the
+# zone counts it already), "roll" 0 .. 99 (the grades of the wild Pokemon decide the rest)
 wildLevel = function(level: int, distance: int, roll: int) : int do
-	value = level + distance / 10
-	if roll < 5
-		value = value + 4
+	return Math.clamp(level, 1, 100)
+end
+
+# The name of a zone, shown when the player comes into a zone of another name : from its level
+zoneName = function(level: int) : string do
+	if level < 10
+		return "Terres paisibles"
 	end
-	return Math.clamp(value, 1, 100)
+	if level < 20
+		return "Contrées sauvages"
+	end
+	if level < 35
+		return "Terres dangereuses"
+	end
+	if level < 55
+		return "Domaines hostiles"
+	end
+	return "Terres légendaires"
+end
+
+# The grades of the wild Pokemon (src/src/Game/Gameplay/Mobs/Grade.h) : "ordinary", "leader" (it leads a pack), "alpha"
+# (rare, stronger), "champion" (the champion of a zone, in its lair), "boss" (a landmark lair). A wild Pokemon that
+# appears alone : an alpha one time in "alphaOdds" ("roll" : 0 .. 999), else ordinary ; the leaders, the champions and the
+# bosses come with their packs and their lairs.
+alphaOdds = function() : int do
+	return 40
+end
+
+grade = function(monster: int, level: int, roll: int) : string do
+	if roll * alphaOdds() < 1000
+		return "alpha"
+	end
+	return "ordinary"
+end
+
+# The levels a grade adds to the level of the zone
+gradeLevel = function(grade: string) : int do
+	return match grade
+		when "leader" then 2
+		when "alpha" then 5
+		when "champion" then 8
+		when "boss" then 12
+		else 0
+	end
+end
+
+# Its size on the map and in the battles (percent)
+gradeScale = function(grade: string) : int do
+	return match grade
+		when "leader" then 110
+		when "alpha" then 125
+		when "champion" then 140
+		when "boss" then 160
+		else 100
+	end
+end
+
+# Its hit points and its attack and defense statistics in a battle (percent ; not its speed)
+gradeStats = function(grade: string) : int do
+	return match grade
+		when "leader" then 105
+		when "alpha" then 120
+		when "champion" then 135
+		when "boss" then 160
+		else 100
+	end
+end
+
+# A pack (a leader and its members, of its kind, seen on the map, walking in together ; touching one of them fights it
+# with up to 3 others of the pack) : how many of them, 0 : alone. More often and bigger in the zones of a higher level
+# ("zone" : its level ; "roll", "roll2" : 0 .. 99). Not the birds nor the swimmers (they arrive one by one).
+pack = function(monster: int, zone: int, roll: int, roll2: int) : int do
+	kind = arrival(monster)
+	if kind == "fly" || kind == "swim" || kind == "water"
+		return 0
+	end
+	chance = Math.clamp(4 + zone / 2, 4, 35)
+	if roll >= chance
+		return 0
+	end
+	largest = 3 + Math.clamp(zone / 15, 0, 2)
+	return 2 + roll2 % (largest - 1)
 end

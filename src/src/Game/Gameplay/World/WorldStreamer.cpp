@@ -97,7 +97,19 @@ const chunks::Paths& WorldStreamer::pathsOf(const chunks::Coordinates c) {
 	const auto name = m_grid.name(c);
 	const auto ini = ska::IniReader{ MapIni(name) };
 	const auto chipset = TilesetName(ini.get<std::string>("Chipset file"));
+	// The level of its zone (the infinite world)
+	if (ini.exists("Zone level")) {
+		m_zones[c] = ini.get<int>("Zone level");
+	}
 	return m_paths.emplace(c, chunks::PathsOf(MapDirectory(name), name, chipset + ".png")).first->second;
+}
+
+int WorldStreamer::zoneAt(const ska::Point<int> block) const {
+	if (!m_grid.single.empty()) {
+		return 0;
+	}
+	const auto found = m_zones.find(m_grid.at(block.x, block.y));
+	return found == m_zones.end() ? 0 : found->second;
 }
 
 ska::Rectangle WorldStreamer::blocksOf(const chunks::Coordinates c) const {

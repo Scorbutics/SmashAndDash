@@ -110,8 +110,10 @@ def region(seed, rx, ry):
     out.append(f"rweights {pre} {doubles(world.weights[y][x].get(b, 0.0) for y in range(Y0, Y0 + H) for x in range(X0, X0 + W) for b in w.BIOMES)}")
     out.append(f"rmixes {pre} {fnv(bytes(n for y in range(Y0, Y0 + H) for x in range(X0, X0 + W) for corner in world.pal[y][x] for n in corner))}")
     out.append(f"rchunks {pre} " + "".join(str(w.BIOMES.index(world.biome[c])) for c in world.chunks()))
+    out.append(f"rzones {pre} " + ",".join(str(world.inf.zone_level(cx, cy)) for cx, cy in world.chunks()))
     out.append(f"rsea {pre} {len(world.reefs)} " + "".join("1" if world.spawn_kind(cx, cy) == "ocean" else "0" for cx, cy in world.chunks()))
     world.build()
+    out.append(f"rlair {pre} " + " ".join(f"{g},{m},{x},{y}" for g, m, x, y in world.lairs))
     keys = sorted(world.chip.ids.items(), key=lambda kv: list(world.chip.ids).index(kv[0]))
     out.append(f"rtiles {pre} {len(keys)} {fnv(chr(10).join(repr(k) for k, _ in keys).encode())}")
     for name, l in (("base", ""), ("middle", "M"), ("top", "T")):
@@ -158,6 +160,9 @@ def main():
             if "--no-region" not in sys.argv:
                 out += region(seed, rx, ry)
                 out += region(seed, rx, ry + 1)       # the coast and the sea (reefs, deep water, ocean chunks)
+                bx, by = rx // inf.LAIR_BOSS, ry // inf.LAIR_BOSS   # the boss of the square of the start
+                out += region(seed, bx * inf.LAIR_BOSS + int(w.h01(bx, by, seed + 700) * inf.LAIR_BOSS),
+                              by * inf.LAIR_BOSS + int(w.h01(bx, by, seed + 701) * inf.LAIR_BOSS))
     print("\n".join(out))
 
 

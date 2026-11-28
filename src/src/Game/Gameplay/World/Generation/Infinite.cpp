@@ -759,6 +759,42 @@ bool worldgen::Infinite::nearRoad(int x, int y, int limit) {
 	return false;
 }
 
+// ---------------------------------------------------------------- the zones
+
+int worldgen::Infinite::zoneLevel(int cx, int cy) {
+	constexpr auto ZoneBase = 3.0, ZoneSlope = 2.2, ZoneCalm = 400.0;
+	const auto [i, j] = start();
+	const auto* v = village(i, j);
+	const auto sx = v != nullptr ? v->v.center.first : Center;
+	const auto sy = v != nullptr ? v->v.center.second : Center;
+	const auto x = cx * Chunk + Chunk / 2;
+	const auto y = cy * Chunk + Chunk / 2;
+	const auto dx = static_cast<long long>(x - sx);
+	const auto dy = static_cast<long long>(y - sy);
+	const auto d = std::sqrt(static_cast<double>(dx * dx + dy * dy));
+	auto level = ZoneBase + ZoneSlope * std::sqrt(d / 20.0);
+	auto mods = 4.0 * relief(x, y);
+	const auto b = biome(x, y);
+	if (b == Biome::Snow || b == Biome::Desert) {
+		mods += 2.0;
+	}
+	const auto sea = ocean(x, y);
+	if (sea == Sea::Deep) {
+		mods += 4.0;
+	} else if (sea != Sea::None) {
+		mods += 1.0;
+	}
+	mods += 8.0 * (Fbm((x + m_ox) / 600.0, (y + m_oy) / 600.0, m_seed + 610, 2) - 0.5);
+	level += std::min(1.0, d / ZoneCalm) * mods;
+	const auto* o = villageOf(x, y);
+	if (o != nullptr && static_cast<long long>(x - o->v.center.first) * (x - o->v.center.first) + static_cast<long long>(y - o->v.center.second) * (y - o->v.center.second) < 60 * 60) {
+		level -= 3.0;
+	} else if (nearRoad(x, y, 3)) {
+		level -= 2.0;
+	}
+	return std::max(2, std::min(100, static_cast<int>(std::floor(level + 0.5))));
+}
+
 // ---------------------------------------------------------------- the terrain
 
 worldgen::Cell worldgen::Infinite::classify(int x, int y) {

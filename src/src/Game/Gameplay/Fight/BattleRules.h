@@ -86,7 +86,20 @@ public:
 	std::string attitude(int monster, int level, int teamLevel, int roll);
 	// How it arrives on the map : "fly", "hideout" (Data/Battle/arrivals.miniska places it) or "walk"
 	std::string arrival(int monster);
+	// The name of a zone from its level (shown when the player comes into a zone of another name)
+	std::string zoneName(int level);
+	// The grades (Mobs/Grade.h, Data/Battle/encounters.miniska) : the grade of a wild Pokemon appearing alone ("roll" 0 ..
+	// 999), the levels a grade adds, its size and its stats (percent) ; the experience it gives (percent,
+	// rewards.miniska)
+	std::string grade(int monster, int level, int roll);
+	int gradeLevel(const std::string& grade);
+	int gradeScale(const std::string& grade);
+	int gradeStats(const std::string& grade);
+	int gradeExperience(const std::string& grade);
+	// 1 time in "groupOdds" a hidden group joins the battle (0 : never)
 	int groupOdds();
+	// A pack : how many of them (0 : alone) ; "zone" the level of the zone, the rolls 0 .. 99
+	int pack(int monster, int zone, int roll, int roll2);
 	int groupSize();
 	int levelSpread();
 	int companionLevel(int level, int offset);

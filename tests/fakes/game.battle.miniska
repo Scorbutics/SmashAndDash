@@ -3,6 +3,7 @@ shown = []: string
 said = []: string
 
 start = function(monster: int, level: int) : bool do return false end
+startGraded = function(monster: int, level: int, grade: string) : bool do return false end
 startWith = function(monsters: int[], levels: int[], canFlee: bool) : bool do return false end
 announce = function(text: string) do
 	shown = shown + text
@@ -17,7 +18,11 @@ evolve = function(index: int, into: int) : bool do
 end
 wild = function() : string[] do return []: string end
 spawnWild = function(monster: int, level: int) : bool do return false end
+spawnGraded = function(monster: int, level: int, grade: string) : bool do return false end
 arrived = []: string
+guard = function(monster: int, level: int, grade: string, x: int, y: int) do
+	arrived = arrived + ("guard " + (monster: string) + " " + grade + " " + (x: string) + " " + (y: string))
+end
 land = function(monster: int, level: int, attitude: string, x: int, y: int, stay: int) : bool do
 	arrived = arrived + ("land " + (monster: string) + " " + attitude + " " + (x: string) + " " + (y: string) + " " + (stay: string))
 	return true

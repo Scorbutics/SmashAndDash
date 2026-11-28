@@ -78,6 +78,11 @@ namespace worldgen {
 		Biome chunkBiome(int cx, int cy) const;
 		// A chunk mostly sea (the infinite world) : the wild Pokemon of the ocean
 		bool seaChunk(int cx, int cy) const { return m_seaChunks.count({ cx, cy }) > 0; }
+		// The level of the zone of a chunk (the infinite world), 0 : none (the levels of the spawns of its biome)
+		int zoneLevel(int cx, int cy) const {
+			const auto found = m_zones.find({ cx, cy });
+			return found == m_zones.end() ? 0 : found->second;
+		}
 		Block town() const { return m_town; }
 		const std::vector<Village>& villages() const { return m_villages; }
 		const std::map<Block, int>& nearVillage() const { return m_nearVillage; }
@@ -100,6 +105,7 @@ namespace worldgen {
 		int m_x0 = 0, m_y0 = 0, m_width = 0, m_height = 0;
 		std::map<std::pair<int, int>, Biome> m_chunkBiomes;
 		std::set<std::pair<int, int>> m_seaChunks;
+		std::map<std::pair<int, int>, int> m_zones;
 		Block m_town;
 		std::vector<Village> m_villages;
 		std::map<Block, int> m_nearVillage;

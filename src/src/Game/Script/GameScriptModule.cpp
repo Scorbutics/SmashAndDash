@@ -1,4 +1,5 @@
 #include "Game/Gameplay/World/Chunks/ChunkGrid.h"
+#include "Game/Gameplay/Mobs/Grade.h"
 #include "Game/Gameplay/World/Generation/InfiniteFiles.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GameScriptModule.h"
@@ -769,7 +770,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 			const auto& wild = entityManager.getComponent<WildPokemonComponent>(entity);
 			lines->push_back(ska::NodeValue{ std::make_shared<std::string>(std::to_string(fight.opponentScriptId) + " " + std::to_string(fight.level) + " " +
 				std::to_string(std::lround(static_cast<float>(position.x) / blockSize)) + " " + std::to_string(std::lround(static_cast<float>(position.y) / blockSize)) + " " +
-				AttitudeName(wild.attitude)) });
+				Bearing(AttitudeName(wild.attitude), wild.grade, wild.pack)) });
 		}
 		return ska::NodeValue{ std::move(lines) };
 	});
@@ -777,6 +778,13 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	// A wild Pokemon arrives near the player now (flying in, out of a hideout, walking in)
 	m_builder.bindField("spawnWild", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ worldState.spawnWild(Int(params[0]), Int(params[1])) };
+	});
+	m_builder.bindField("guard", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.guard(Int(params[0]), Int(params[1]), String(params[2]), { Int(params[3]), Int(params[4]) });
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("spawnGraded", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ worldState.spawnWild(Int(params[0]), Int(params[1]), String(params[2])) };
 	});
 
 	// The arrivals (Data/Battle/arrivals.miniska) : the script does not wait, the wild Pokemon is there once arrived
@@ -798,7 +806,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	});
 
 	// A battle against wild Pokemon (the first one, and the others of its group), the script waits for its end
-	auto startBattle = [&vm, &entityManager, &ged, &worldState](const std::vector<std::pair<int, unsigned int>>& monsters, bool canFlee) {
+	auto startBattle = [&vm, &entityManager, &ged, &worldState](const std::vector<std::pair<int, unsigned int>>& monsters, bool canFlee, Grade grade = Grade::Ordinary) {
 		if (monsters.empty()) {
 			throw std::runtime_error("a battle needs at least one wild pokemon");
 		}
@@ -834,7 +842,13 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 			}
 		}
 		const auto opponent = CustomEntityManager::createMovingCharacterNG(entityManager, worldState.getSpace(), place, monster, blockSize);
+		// Its grade : bigger (its stats : StateFight)
+		if (grade != Grade::Ordinary && entityManager.hasComponent<ska::GraphicComponent>(opponent)) {
+			auto& graphic = entityManager.getComponent<ska::GraphicComponent>(opponent);
+			graphic.effect.scaleX = graphic.effect.scaleY = static_cast<float>(worldState.getBattleRules().gradeScale(GradeName(grade))) / 100.F;
+		}
 		auto fight = FightComponent{};
+		fight.grade = grade;
 		fight.level = monsters.front().second < 1 ? 1 : monsters.front().second;
 		fight.opponentScriptId = monster;
 		fight.companions.assign(monsters.begin() + 1, monsters.end());
@@ -856,6 +870,12 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	m_builder.bindField("start", [startBattle](std::vector<ska::NodeValue> params) {
 		const auto level = Int(params[1]);
 		return startBattle({ { Int(params[0]), static_cast<unsigned int>(level < 1 ? 1 : level) } }, true);
+	});
+
+	m_builder.bindField("startGraded", [startBattle, &worldState](std::vector<ska::NodeValue> params) {
+		const auto grade = GradeFromName(String(params[2]));
+		const auto level = Int(params[1]) + worldState.getBattleRules().gradeLevel(GradeName(grade));
+		return startBattle({ { Int(params[0]), static_cast<unsigned int>(std::clamp(level, 1, 100)) } }, true, grade);
 	});
 
 	m_builder.bindField("startWith", [startBattle](std::vector<ska::NodeValue> params) {

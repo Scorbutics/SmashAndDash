@@ -17,7 +17,7 @@ namespace ska {
 // a red "!" when it charges, a blue "?!" when it runs away. It pops, then fades. A hideout rustles before a Pokemon comes
 // out of it.
 class WildPokemonMarks :
-	public ska::System<ska::RequiredComponent<WildPokemonComponent, GridMovementComponent, ska::PositionComponent, ska::HitboxComponent, ska::GraphicComponent>, ska::PossibleComponent<>> {
+	public ska::System<ska::RequiredComponent<WildPokemonComponent, ska::PositionComponent, ska::HitboxComponent, ska::GraphicComponent>, ska::PossibleComponent<GridMovementComponent>> {
 public:
 	// arrivals : the hideouts that rustle (bits of leaves and dust jump out of them)
 	WildPokemonMarks(ska::EntityManager& entityManager, ska::CameraSystem& camera, const ArrivalSystem* arrivals = nullptr);

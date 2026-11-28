@@ -48,19 +48,41 @@ void WildPokemonMarks::render(Ui::Canvas& canvas) {
 		}
 	}
 	for (const auto entity : getEntities()) {
-		const auto& grid = m_componentAccessor.get<GridMovementComponent>(entity);
+		const auto* gridPtr = m_componentPossibleAccessor.get<GridMovementComponent>(entity);
 		const auto& wild = m_componentAccessor.get<WildPokemonComponent>(entity);
-		if (!grid.seeing || grid.seen >= Duration || wild.calm > 0 || wild.attitude == WildPokemonComponent::Attitude::Passive) {
-			continue;
-		}
 		// Over its sprite, as the GraphicSystem draws it
 		auto& graphic = m_componentAccessor.get<ska::GraphicComponent>(entity);
 		const auto& hc = m_componentAccessor.get<ska::HitboxComponent>(entity);
 		const auto drawn = graphic.drawnPosition(m_componentAccessor.get<ska::PositionComponent>(entity));
 		const auto width = graphic.animatedSprites.empty() ? 0 : static_cast<int>(graphic.animatedSprites[0].getWidth());
+		const auto height = graphic.animatedSprites.empty() ? 0 : static_cast<int>(graphic.animatedSprites[0].getHeight());
 		const auto origin = graphic.spriteOrigin(std::lround(drawn.x), std::lround(drawn.y), hc);
 		const auto x = origin.x - camera.x + width / 2;
 		const auto y = origin.y - camera.y - static_cast<int>(std::lround(drawn.z));
+
+		// Its grade : its name over it, in its colour (bigger, it stands higher : Mobs/Grade.h)
+		if (wild.grade != Grade::Ordinary) {
+			auto label = Ui::TextStyle{};
+			label.size = wild.grade >= Grade::Champion ? 15 : 13;
+			label.outline = 2;
+			auto text = std::string{ "Meneur" };
+			switch (wild.grade) {
+			case Grade::Alpha: text = "Alpha"; label.color = ska::Color{ 255, 170, 60, 255 }; break;
+			case Grade::Champion: text = "Champion"; label.color = ska::Color{ 200, 130, 255, 255 }; break;
+			case Grade::Boss: text = "BOSS"; label.color = ska::Color{ 255, 70, 70, 255 }; break;
+			default: label.color = ska::Color{ 240, 230, 160, 255 }; break;
+			}
+			const auto top = y + height - static_cast<int>(static_cast<float>(height) * graphic.effect.scaleY);
+			canvas.text(text, label, x, top - 4, Ui::Align::Center);
+		}
+
+		if (gridPtr == nullptr) {
+			continue;
+		}
+		const auto& grid = *gridPtr;
+		if (!grid.seeing || grid.seen >= Duration || wild.calm > 0 || wild.attitude == WildPokemonComponent::Attitude::Passive) {
+			continue;
+		}
 
 		// It pops (big, then normal, a small jump), then fades
 		const auto age = grid.seen;

@@ -50,6 +50,8 @@ public:
 	ska::Point<int> originOf(const std::string& map) const;
 	// The tileset of the chunk of a block, the one of the player when it is not there
 	const ska::Tileset& tilesetAt(ska::Point<int> block) const;
+	// The level of the zone of a block (its chunk, the infinite world), 0 : none
+	int zoneAt(ska::Point<int> block) const;
 	// The chunks loaded : their maps and their blocks in the world
 	std::vector<std::pair<std::string, ska::Rectangle>> loaded() const;
 
@@ -107,6 +109,7 @@ private:
 	std::uint64_t m_lastRequest = 0;
 	// The files of the chunks of this world
 	std::map<chunks::Coordinates, chunks::Paths> m_paths;
+	std::map<chunks::Coordinates, int> m_zones;
 	std::optional<chunks::Coordinates> m_current;
 	std::unique_ptr<chunks::Generator> m_generator;
 };

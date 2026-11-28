@@ -1,0 +1,13 @@
+# A lair of the infinite world (placed by tools/worldgen/infinite.py place_lairs) : a clearing ringed by stone pillars,
+# its guardian in the middle, a champion of the zone or a boss. Map event, the first time its chunk is loaded :
+# Levels/lair.miniska, place, <grade>, <monster>, <level>, <x>, <y>, <name> : the guardian on the block (x, y) of the
+# world (Battle.guard : a wild Pokemon of that grade, passive, it stays ; the player walks into it to fight it). Beaten,
+# it is gone : the event of its chunk runs once a save.
+Battle = import "bind:game.battle"
+
+run = function(args: string[]) do
+	if args.size() < 6 || args[0] != "place"
+		return
+	end
+	Battle.guard((args[2]: int), (args[3]: int), args[1], (args[4]: int), (args[5]: int))
+end

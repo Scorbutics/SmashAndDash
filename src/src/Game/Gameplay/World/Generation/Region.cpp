@@ -43,6 +43,12 @@ worldgen::RegionBuilder::RegionBuilder(Infinite& world, int rx, int ry, int marg
 	m_options.regionX0 = gx;
 	m_options.regionY0 = gy;
 	m_options.regionSize = Region;
+	// A boss instead of a champion : one region in each square of LairBoss x LairBoss regions (infinite.py boss_region)
+	constexpr auto LairBoss = 4;
+	const auto sx = FloorDiv(rx, LairBoss);
+	const auto sy = FloorDiv(ry, LairBoss);
+	m_options.bossLair = rx == sx * LairBoss + static_cast<int>(H01(sx, sy, world.seed() + 700) * LairBoss)
+		&& ry == sy * LairBoss + static_cast<int>(H01(sx, sy, world.seed() + 701) * LairBoss);
 
 	// The terrain (cleaned, its stairs) of the plan window (the reefs : water, until the tiles of the ocean)
 	const auto pm = margin + plan;
@@ -139,6 +145,7 @@ worldgen::RegionBuilder::RegionBuilder(Infinite& world, int rx, int ry, int marg
 		if (2 * sea > (Chunk / 2) * (Chunk / 2)) {
 			m_plan->m_seaChunks.insert({ cx, cy });
 		}
+		m_plan->m_zones[{ cx, cy }] = world.zoneLevel(cx, cy);
 	}
 }
 

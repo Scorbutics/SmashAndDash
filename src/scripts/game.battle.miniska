@@ -10,6 +10,10 @@
 # After the battle, the hit points left and the experience won are saved in the team.
 start = function(monster: int, level: int) : bool do return false end
 
+# The same against a wild Pokemon of a grade ("alpha", "champion", "boss"... : src/src/Game/Gameplay/Mobs/Grade.h) : its
+# level the level given plus the levels of its grade, bigger, its stats raised, its rewards (Data/Battle)
+startGraded = function(monster: int, level: int, grade: string) : bool do return false end
+
 # Starts a battle against a group of wild Pokemon : "monsters" (Data/Monsters/<monster>.ini) and their "levels" (one each).
 # They all fight the Pokemon of the player ; the battle is won when they are all K.O. "canFlee" : false for a story
 # battle (the arena cannot be left). The script waits as with start.
@@ -42,6 +46,15 @@ wild = function() : string[] do return []: string end
 # A wild Pokemon arrives near the player (from the next frame), as Data/Battle/encounters.miniska wants it ("arrival" :
 # flying in, out of a hideout, walking in from out of the screen) ; it is in Battle.wild() once arrived. False : no player
 spawnWild = function(monster: int, level: int) : bool do return false end
+
+# The same, of a grade ("leader", "alpha", "champion", "boss" : src/src/Game/Gameplay/Mobs/Grade.h ; "ordinary"), its
+# level the level given plus the levels of its grade (Data/Battle/encounters.miniska gradeLevel)
+spawnGraded = function(monster: int, level: int, grade: string) : bool do return false end
+
+# A guardian of a lair (Levels/lair.miniska) : a wild Pokemon of a grade ("champion", "boss") on the block (x, y) of the
+# world, from the next frame : passive, it stays (it never leaves the map, it is gone once beaten), its level the level
+# given plus the levels of its grade
+guard = function(monster: int, level: int, grade: string, x: int, y: int) do end
 
 # The arrivals of the wild Pokemon (Data/Battle/arrivals.miniska ; the script does not wait, the wild Pokemon is in
 # Battle.wild() once arrived). False : no player on the map. Attitude : "aggressive", "fearful", "passive".

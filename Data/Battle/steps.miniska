@@ -5,12 +5,15 @@
 #   fled : the name of the Pokemon of the player
 #   outro : "won", "captured", "lost" or "fled", the name of the Pokemon of the player, the name of the (first) wild Pokemon, the
 #           experience won, the level of the Pokemon of the player before and after (it goes back in its pokeball, its
-#           experience bar fills meanwhile : the battle waits for the dialogs), its place in the team (-1 : none)
+#           experience bar fills meanwhile : the battle waits for the dialogs), its place in the team (-1 : none), the
+#           strongest grade of the wild Pokemon K.O. ("ordinary", "alpha"... : its loot, rewards.miniska) and a roll (0 .. 99)
 # The dialog before the battle comes from "message" (called by the battle : it cannot wait).
 Battle = import "bind:game.battle"
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Party = import "bind:game.party"
+Bag = import "bind:game.inventory"
+Rewards = import "wd:Data/Battle/rewards"
 
 # The banner of a step : the big text in the middle of the screen ("" : none)
 banner = function(args: string[]) : string do
@@ -95,6 +98,22 @@ evolve = function(name: string, index: int, level: int) do
 	end
 end
 
+# What a wild Pokemon of a grade left (Rewards.loot : items and amounts, then the money), put in the bag
+loot = function(grade: string, roll: int) do
+	found = Rewards.loot(grade, roll)
+	i = 0
+	while i + 1 < found.size() do
+		Bag.add(found[i], found[i + 1])
+		Battle.message("Vous trouvez " + (found[i + 1]: string) + " " + Bag.name(found[i]) + " !")
+		i = i + 2
+	end
+	money = found[found.size() - 1]
+	if money > 0
+		Bag.earn(money)
+		Battle.message("Vous ramassez " + (money: string) + " pièces !")
+	end
+end
+
 # The dialogs of the end of a battle
 outro = function(args: string[]) do
 	if ["won", "captured", "lost"].contains(args[1])
@@ -109,6 +128,9 @@ outro = function(args: string[]) do
 			learn(args[2], (args[7]: int), (args[5]: int), (args[6]: int))
 			evolve(args[2], (args[7]: int), (args[6]: int))
 		end
+	end
+	if args.size() > 9 && ["won", "captured"].contains(args[1]) && args[8] != "ordinary"
+		loot(args[8], (args[9]: int))
 	end
 end
 

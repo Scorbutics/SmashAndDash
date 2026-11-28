@@ -2,6 +2,7 @@
 #include "Core/ECS/Component.h"
 #include "Core/ECS/ECSDefines.h"
 #include "Core/Point.h"
+#include "../Mobs/Grade.h"
 #include <utility>
 #include <vector>
 
@@ -33,8 +34,12 @@ public:
 	ska::EntityId fighterPokemon;
 	// Other wild Pokemon fighting with this one (monster, level) : they appear next to it for the battle only
 	std::vector<std::pair<int, unsigned int>> companions;
+	// Their grades (the leader of a pack ; missing : ordinary)
+	std::vector<Grade> companionGrades;
 	// The player can flee (leave the arena) : not in a story battle
 	bool canFlee = true;
+	// The grade of the wild Pokemon (its stats, its rewards)
+	Grade grade = Grade::Ordinary;
 };
 
 SKA_DECLARE_COMPONENT(FightComponent);

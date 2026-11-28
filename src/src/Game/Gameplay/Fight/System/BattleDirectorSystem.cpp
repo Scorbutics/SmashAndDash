@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "BattleDirectorSystem.h"
+#include "../BattleEffects.h"
 #include <algorithm>
 #include <array>
 #include "Base/IO/Readers/IniReader.h"
@@ -167,6 +168,15 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 				if (!fighter.knockedOut && fighter.team >= 0 && fighter.team < 2) {
 					standing[static_cast<std::size_t>(fighter.team)]++;
 				}
+				// A boss at half of its hit points : its second phase (Mobs/Grade.h)
+				const auto& battle = m_componentAccessor.get<BattleComponent>(entity);
+				if (!fighter.knockedOut && !fighter.enraged && static_cast<Grade>(battle.grade) == Grade::Boss && battle.hp * 2 <= battle.maxHp) {
+					fighter.enraged = true;
+					Enrage(m_entities, m_stage, m_worldState.getBattleRules(), entity);
+					m_stage.announce("LE BOSS S'ENRAGE !");
+					m_stage.shake(400, 9);
+					SLOG(ska::LogLevel::Info) << "Battle : the boss is enraged";
+				}
 			}
 			if (standing[0] == 0 || standing[1] == 0) {
 				m_stage.winnerTeam = standing[0] == 0 ? 1 : 0;
@@ -232,13 +242,20 @@ void BattleDirectorSystem::outro() {
 	// The rewards (Data/Battle/rewards.miniska) : for the wild Pokemon K.O.
 	auto dropped = std::vector<int>{};
 	auto levels = std::vector<int>{};
+	// The strongest grade K.O. (its loot : the outro)
+	auto& gradeRules = m_worldState.getBattleRules();
+	m_lootGrade = Grade::Ordinary;
 	for (const auto entity : m_stage.fighters) {
 		if (!present(entity) || m_componentAccessor.get<FighterComponent>(entity).team != 1 || !m_componentAccessor.get<FighterComponent>(entity).knockedOut) {
 			continue;
 		}
 		const auto& opponent = m_componentAccessor.get<BattleComponent>(entity);
 		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(opponent.monster) + ".ini" };
-		dropped.push_back(data.exists("Experience level_1_exp_dropped") ? data.get<int>("Experience level_1_exp_dropped") : 0);
+		// A grade : more experience (rewards.miniska gradeExperience)
+		const auto grade = static_cast<Grade>(opponent.grade);
+		const auto base = data.exists("Experience level_1_exp_dropped") ? data.get<int>("Experience level_1_exp_dropped") : 0;
+		dropped.push_back(grade == Grade::Ordinary ? base : base * gradeRules.gradeExperience(GradeName(grade)) / 100);
+		m_lootGrade = std::max(m_lootGrade, grade);
 		levels.push_back(static_cast<int>(opponent.level));
 	}
 	auto& rules = m_worldState.getBattleRules();
@@ -274,7 +291,9 @@ void BattleDirectorSystem::outro() {
 	const auto opponent = m_stage.fighters.size() > 1 ? m_stage.fighters[1] : m_stage.player;
 	const auto byCapture = won && m_stage.captured;
 	runStep({ "outro", fled ? "fled" : (byCapture ? "captured" : (won ? "won" : "lost")), name(m_stage.player), byCapture ? m_stage.capturedName : name(opponent), std::to_string(m_result.experience),
-		std::to_string(m_stage.outro.levelBefore), std::to_string(m_stage.outro.levelAfter), std::to_string(m_teamIndex) });
+		std::to_string(m_stage.outro.levelBefore), std::to_string(m_stage.outro.levelAfter), std::to_string(m_teamIndex),
+		// The loot of the strongest grade K.O. (rewards.miniska loot : the dice rolled here)
+		GradeName(m_lootGrade), std::to_string(rand() % 100) });
 }
 
 void BattleDirectorSystem::updateOutro() {

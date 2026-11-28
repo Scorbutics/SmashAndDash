@@ -3,6 +3,7 @@
 #include <string>
 #include "Core/ECS/Component.h"
 #include "../Control/GridMovementComponent.h"
+#include "Grade.h"
 
 // A wild Pokemon on the map (MobSpawner) : its attitude towards the player, decided when it appears
 // (Data/Battle/encounters.miniska). The battle starts when the trainer and the wild Pokemon touch (FightStartSystem).
@@ -15,6 +16,10 @@ struct WildPokemonComponent {
 	// A bird (Data/Battle/encounters.miniska "arrival" : "fly") : milliseconds left before it flies away ; a fearful one
 	// flies away as soon as it sees the player (FightStartSystem, WorldState::takeOff)
 	std::optional<int> stay;
+	// Its grade (Grade.h) : stronger, bigger, richer rewards
+	Grade grade = Grade::Ordinary;
+	// Its pack (a number, 0 : none ; its leader : Grade::Leader) : touched, it fights with others of its pack
+	int pack = 0;
 
 	static Attitude FromName(const std::string& name) {
 		if (name == "aggressive") {

@@ -1,0 +1,15 @@
+# The lairs of the infinite world (Levels/lair.miniska) : the guardian placed on its block, of its grade
+Test = import "bind:std.native.test"
+Battle = import "bind:game.battle"
+Lair = import "wd:Levels/lair"
+
+run = function(args: string[]) do
+	Lair.run(["place", "champion", "17", "12", "10048", "9696", "lair_10048_9696"])
+	all = Battle.arrivals()
+	Test.equal(all[all.size() - 1], "guard 17 champion 10048 9696", "a champion on its block")
+	Lair.run(["place", "boss", "6", "30", "9400", "9600", "lair_9400_9600"])
+	all = Battle.arrivals()
+	Test.equal(all[all.size() - 1], "guard 6 boss 9400 9600", "a boss")
+	Lair.run(["other"])
+	Test.equal((Battle.arrivals().size(): string), "2", "nothing else")
+end

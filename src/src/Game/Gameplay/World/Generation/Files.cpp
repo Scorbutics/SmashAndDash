@@ -3,6 +3,7 @@
 #include <fstream>
 #include <stdexcept>
 #include "Files.h"
+#include "Infinite.h"
 
 namespace {
 	using namespace worldgen;
@@ -147,13 +148,17 @@ namespace {
 			}
 		}
 		WriteFile((map / (name + "L.png")).string(), EncodePng(light));
-		WriteText(map / (name + ".ini"), MapIniText(chipPath + "/chipset_" + name + ".png"));
+		const auto zone = plan.zoneLevel(cx, cy);
+		WriteText(map / (name + ".ini"), MapIniText(chipPath + "/chipset_" + name + ".png") + (zone > 0 ? "\n[Zone]\nlevel=" + std::to_string(zone) + "\n" : std::string{}));
 		WriteText(map / (name + "E.txt"), EventsText(world.chunkEvents(cx, cy)));
 		const auto& spawns = plan.seaChunk(cx, cy) ? OceanSpawns() : SpawnsOf(plan.chunkBiome(cx, cy));
 		for (auto i = 0u; i < spawns.size(); i++) {
 			const auto& s = spawns[i];
-			WriteText(map / "Monsters" / (std::to_string(i) + ".ini"), "[Data]\nid=" + std::to_string(s.id) + "\nlevel_min=" + std::to_string(s.levelMin)
-				+ "\nlevel_max=" + std::to_string(s.levelMax) + "\npath_type=" + std::to_string(s.path) + "\n\n[Spawn]\nprobability_percent="
+			// (the infinite world : the level of the zone, ZoneSpread around)
+			const auto levelMin = zone > 0 ? std::max(1, zone - Infinite::ZoneSpread) : s.levelMin;
+			const auto levelMax = zone > 0 ? zone + Infinite::ZoneSpread : s.levelMax;
+			WriteText(map / "Monsters" / (std::to_string(i) + ".ini"), "[Data]\nid=" + std::to_string(s.id) + "\nlevel_min=" + std::to_string(levelMin)
+				+ "\nlevel_max=" + std::to_string(levelMax) + "\npath_type=" + std::to_string(s.path) + "\n\n[Spawn]\nprobability_percent="
 				+ std::to_string(s.chance) + "\n");
 		}
 		WriteText(map / "scripts.data", "");

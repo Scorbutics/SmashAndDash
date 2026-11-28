@@ -108,6 +108,8 @@ public:
 
 	// Its statistics changed by skills (stages, see FighterStat), and the time left of each change
 	std::array<int, 3> stages{};
+	// A boss : its second phase began (at half of its hit points : enraged, its attack and its speed raised)
+	bool enraged = false;
 	// The factors of the stages (Data/Battle/stages.miniska), asked when a stage changes : read by the hits and the
 	// speed (every frame)
 	std::array<float, 3> stageMultipliers{ 1.F, 1.F, 1.F };

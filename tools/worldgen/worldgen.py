@@ -105,11 +105,17 @@ SPAWNS = {
     "autumn": [(10, 3, 6, 1, 80, []), (16, 3, 6, 2, 100, []), (1, 3, 5, 1, 30, []), (19, 3, 5, 1, 40, [])],
     "snow": [(7, 4, 7, 1, 60, []), (19, 4, 6, 1, 50, []), (25, 4, 7, 1, 25, [])],
     "desert": [(4, 4, 7, 1, 60, []), (19, 4, 6, 1, 60, []), (16, 4, 6, 2, 50, [])],
+    # (LAIRS : the champions of the zones, BOSSES : the bosses, by the kind of the spawns of their chunk ; infinite.py)
     # The chunks mostly sea (infinite.py) : the swimmers in the water (met surfing), the crabs and Carapuce out of the
     # water onto the beaches, the birds on the islands and the sand bars (Data/Battle/encounters.miniska "arrival")
     "ocean": [(72, 6, 10, 1, 70, []), (129, 4, 9, 1, 80, []), (120, 7, 11, 1, 35, []), (98, 6, 10, 1, 45, []),
               (7, 5, 9, 1, 25, []), (16, 4, 8, 2, 40, [])],
 }
+# The guardians of the lairs of the infinite world (infinite.py place_lairs) : the champions of the zones, the bosses,
+# by the kind of the wild Pokemon of their chunk (SPAWNS) ; their data : Data/Monsters
+LAIRS = {"meadow": [17, 20, 2, 26], "autumn": [11, 17, 2, 20], "snow": [8, 20, 26], "desert": [5, 20, 17],
+         "ocean": [73, 99, 8]}
+BOSSES = {"meadow": [3, 18], "autumn": [12, 3], "snow": [9, 26], "desert": [6, 18], "ocean": [130, 9]}
 WALK, BLOCK = (255, 255, 255), (0, 0, 0)
 WALK_ANIMATED, BLOCK_ANIMATED = (0xAA, 0xAA, 0xAA), (0x46, 0x46, 0x46)
 EMPTY = (255, 255, 255)
@@ -1556,6 +1562,7 @@ class World:
         self.lone_buildings = []
         self.events = {}
         self.place_pois()
+        self.place_lairs()
         for x, y in self.stairs:                     # nothing in the way of the stairs (trees, boulders)
             self.taken |= {(x, y - 2), (x, y - 1), (x, y + 2), (x, y + 3)}
         self.place_nature()
@@ -1869,6 +1876,9 @@ class World:
         self.taken.add((x, y))
         self.items.append((x, y, item))
 
+    def place_lairs(self):
+        """The lairs of the champions and the bosses : the infinite world (infinite.py RegionWorld)."""
+
     def place_pois(self):
         """The places planned by plan_pois : their structures, their items, the rest houses (their rooms later)."""
         self.items = []
@@ -2100,15 +2110,23 @@ class World:
         biome = self.spawn_kind(cx, cy)
         with open(f"{folder}/{name}.ini", "w") as f:
             f.write(f"[Chipset]\nfile={chip_path}/chipset_{name}.png\n\n"
-                    "[Bgm]\nfile=./Music/Greencity.mp3\nvolume=1\n")
+                    "[Bgm]\nfile=./Music/Greencity.mp3\nvolume=1\n" + self.chunk_ini(cx, cy))
         with open(f"{folder}/{name}E.txt", "w", encoding="utf-8") as f:
             f.write("\n".join([header] + self.chunk_events(cx, cy)) + "\n")
-        write_spawns(f"{folder}/Monsters", biome)
+        write_spawns(f"{folder}/Monsters", biome, self.spawn_levels(cx, cy))
         open(f"{folder}/scripts.data", "w").close()
 
     def spawn_kind(self, cx, cy):
         """The wild Pokemon of a chunk (SPAWNS) : those of its biome."""
         return self.biome[(cx, cy)]
+
+    def spawn_levels(self, cx, cy):
+        """The levels of the wild Pokemon of a chunk : None, those of SPAWNS."""
+        return None
+
+    def chunk_ini(self, cx, cy):
+        """More sections of the .ini of a chunk (the infinite world : its zone)."""
+        return ""
 
     def write_rooms(self, levels, chips, chip_path, scripts, colour, header, chipset="chipset_rooms"):
         """The rooms : their folders, one chipset for all."""
@@ -2237,10 +2255,13 @@ def correspondance(path):
     return out
 
 
-def write_spawns(folder, biome):
-    """The wild Pokemon of a map (<map folder>/Monsters/<i>.ini, read by the game : MobSpawningSystem)."""
+def write_spawns(folder, biome, levels=None):
+    """The wild Pokemon of a map (<map folder>/Monsters/<i>.ini, read by the game : MobSpawningSystem) ; levels : their
+    levels (min, max) instead of the ones of SPAWNS (the level of a zone of the infinite world)."""
     os.makedirs(folder)
     for i, (pid, lo, hi, path, chance, excluded) in enumerate(SPAWNS[biome]):
+        if levels is not None:
+            lo, hi = levels
         with open(f"{folder}/{i}.ini", "w") as f:
             f.write(f"[Data]\nid={pid}\nlevel_min={lo}\nlevel_max={hi}\npath_type={path}\n\n"
                     f"[Spawn]\nprobability_percent={chance}\n")

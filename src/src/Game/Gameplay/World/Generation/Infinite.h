@@ -103,6 +103,10 @@ namespace worldgen {
 		bool onRoad(int x, int y);
 		bool nearRoad(int x, int y, int limit = 2);
 
+		// The level of the zone of a chunk (its wild Pokemon) : 2 .. 100 (infinite.py zone_level)
+		int zoneLevel(int cx, int cy);
+		static constexpr int ZoneSpread = 2;
+
 		// The ground of a block and its level (before the cleaning)
 		Cell classify(int x, int y);
 		// The blocks x0 .. x1 - 1, y0 .. y1 - 1 : cleaned, their stairs (a window Apron blocks wider)

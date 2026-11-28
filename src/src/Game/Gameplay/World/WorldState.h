@@ -1,4 +1,5 @@
 #pragma once
+#include <tuple>
 #include "../../Graphic/ScreenFade.h"
 #include <memory>
 #include <optional>
@@ -85,7 +86,11 @@ public:
 	ska::EntityId createWild(int monster, int level, int pathType, const std::string& attitude, ska::Point<int> block, std::optional<int> stay);
 	// A wild Pokemon arrives near the player at the next frame, as the rules want it (flying in, out of a hideout, walking
 	// in) : the scripts (Battle.spawnWild ; the rules are scripts, not called while a script runs). False : no player
-	bool spawnWild(int monster, int level);
+	// grade : its grade ("alpha"...), "" : rolled as for any wild Pokemon
+	bool spawnWild(int monster, int level, const std::string& grade = "");
+	// A guardian of a lair (Battle.guard : Levels/lair.miniska) : a wild Pokemon of a grade on its block, passive, it stays
+	// there (it never leaves the map : DespawnSystem, ChunkEntities) ; its level the level given plus the levels of its grade
+	void guard(int monster, int level, const std::string& grade, ska::Point<int> block);
 	// The verbs of the arrivals (Data/Battle/arrivals.miniska ; Battle.land, Battle.emerge, Battle.walkIn). False : no player.
 	// A bird flies in from out of the screen (beyond the block, seen from the player) and lands on the block ; it flies away
 	// after "stay" ms (0 : it stays)
@@ -182,13 +187,21 @@ public:
 	// The music of the map (a clash plays its own one, then this one again)
 	ska::Music& getWorldMusic() { return m_worldBGM; }
 
-	bool spawnWildNow(int monster, int level);
-	std::vector<std::pair<int, int>> m_wildToSpawn;
+	bool spawnWildNow(int monster, int level, const std::string& grade);
+	std::vector<std::tuple<int, int, std::string>> m_wildToSpawn;
+	struct Guard { int monster; int level; std::string grade; ska::Point<int> block; };
+	std::vector<Guard> m_guardsToPlace;
 	// One wild Pokemon near a point (the player) : as its arrival wants it (the script of the arrivals) ; walking in, between
 	// rmin and rmax pixels away
-	bool spawnOne(int idMob, int level, int pathType, ska::Point<int> near, float angle, unsigned int rmin, unsigned int rmax, const std::vector<unsigned int>& idBlocks);
-	bool walkInAt(int idMob, int level, int pathType, const std::string& attitude, ska::Point<int> near, float angle, unsigned int rmin, unsigned int rmax, const std::vector<unsigned int>& idBlocks);
+	bool spawnOne(int idMob, int level, int pathType, ska::Point<int> near, float angle, unsigned int rmin, unsigned int rmax, const std::vector<unsigned int>& idBlocks, const std::string& forcedGrade = "");
+	bool walkInAt(int idMob, int level, int pathType, const std::string& attitude, ska::Point<int> near, float angle, unsigned int rmin, unsigned int rmax, const std::vector<unsigned int>& idBlocks, ska::EntityId* created = nullptr);
+	// A pack of "size" walks in : its leader (Grade::Leader) and its members around it, on a leash, the same attitude
+	// The members of the pack of a wild Pokemon on a leash to its leader
+	void linkPack(ska::EntityId wild);
+	bool spawnPack(int idMob, int zoneLevel, int size, ska::Point<int> near, float angle, unsigned int rmin, unsigned int rmax, const std::vector<unsigned int>& idBlocks);
 	std::optional<ska::Point<float>> playerPosition();
+	// The level of the zone of the player (the chunk it is in, the infinite world), 0 : none (a room, an old world)
+	int zoneLevel();
 	// A block a wild Pokemon can stand on : no wall, nobody there, on land (water : the water, a swimmer)
 	bool freeBlock(int x, int y, bool water = false);
 	bool waterBlock(int x, int y) const;

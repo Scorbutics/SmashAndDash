@@ -692,6 +692,23 @@ void GridMovementSystem::startAutomaticStep(ska::EntityId entity, GridMovementCo
 		return;
 	}
 
+	// On a leash (a member of a pack) : back towards its leader when it strayed
+	if (grid.leader.has_value() && m_entities.hasComponent<ska::PositionComponent>(*grid.leader)) {
+		const auto blockSize = static_cast<float>(m_worldState.getWorld().getBlockSize());
+		const auto& own = m_componentAccessor.get<ska::PositionComponent>(entity);
+		const auto& lead = m_entities.getComponent<ska::PositionComponent>(*grid.leader);
+		const auto dx = static_cast<int>(std::lround(static_cast<float>(lead.x - own.x) / blockSize));
+		const auto dy = static_cast<int>(std::lround(static_cast<float>(lead.y - own.y) / blockSize));
+		if (std::abs(dx) + std::abs(dy) > grid.leash) {
+			// 0 : down, 1 : right, 2 : up, 3 : left
+			const auto back = std::abs(dx) >= std::abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 0 : 2);
+			grid.facing = back;
+			animation.state = back;
+			step(entity, grid, back, WalkStep);
+			grid.wait = static_cast<unsigned int>(std::uniform_int_distribution<int>{ 200, 600 }(m_random));
+			return;
+		}
+	}
 	// Wander : turns to a random direction, sometimes walks
 	const auto direction = static_cast<int>(std::uniform_int_distribution<int>{ 0, 3 }(m_random));
 	grid.facing = direction;

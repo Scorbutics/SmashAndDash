@@ -1,5 +1,6 @@
 # The steps of a battle (Data/Battle/steps.miniska)
 Test = import "bind:std.native.test"
+Bag = import "bind:game.inventory"
 Battle = import "bind:game.battle"
 GameDialog = import "bind:game.dialog"
 Party = import "bind:game.party"
@@ -38,6 +39,17 @@ run = function(args: string[]) do
 	Steps.run(["outro", "captured", "PIKACHU", "Roucool", "9", "5", "5"])
 	Test.equal(Battle.messages()[4], "Roucool rejoint votre équipe !", "it joins the team")
 	Test.equal(Battle.messages()[5], "PIKACHU gagne 9 points d'expérience !", "the experience of a capture")
+
+	# An alpha K.O. : its loot in the bag (rewards.miniska loot : roll 10, a Super Potion and 2 Pokeballs, 300 coins)
+	Steps.run(["outro", "won", "PIKACHU", "Rattata", "60", "9", "9", "-1", "alpha", "10"])
+	said = Battle.messages()
+	Test.equal(said[said.size() - 3], "Vous trouvez 1 Super Potion !", "its items")
+	Test.equal(said[said.size() - 2], "Vous trouvez 2 Pokeball !", "each one")
+	Test.equal(said[said.size() - 1], "Vous ramassez 300 pièces !", "its money")
+	Test.equal((Bag.count(2): string), "2", "in the bag")
+	before = Battle.messages().size()
+	Steps.run(["outro", "fled", "PIKACHU", "Rattata", "0", "9", "9", "-1", "alpha", "10"])
+	Test.equal(((Battle.messages().size() - before): string), "0", "fled from an alpha : nothing")
 
 	# A level up : the skills learned at the new levels. Room in the moveset : learned at once
 	Party.setKnown([0, 1])

@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GUIBattle.h"
+#include "../../Gameplay/Mobs/Grade.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -132,7 +133,16 @@ const std::string& GUIBattle::name(ska::EntityId entity) const {
 	if (found == m_names.end()) {
 		const auto& bc = m_entities.getComponent<BattleComponent>(entity);
 		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(bc.monster) + ".ini" };
-		found = m_names.emplace(entity, Upper(data.exists("Description name") ? data.get<std::string>("Description name") : "?")).first;
+		// A wild Pokemon of a grade : its grade after its name (Mobs/Grade.h)
+		auto label = Upper(data.exists("Description name") ? data.get<std::string>("Description name") : "?");
+		switch (static_cast<Grade>(bc.grade)) {
+		case Grade::Leader: label += " (MENEUR)"; break;
+		case Grade::Alpha: label += " (ALPHA)"; break;
+		case Grade::Champion: label += " (CHAMPION)"; break;
+		case Grade::Boss: label += " (BOSS)"; break;
+		default: break;
+		}
+		found = m_names.emplace(entity, std::move(label)).first;
 	}
 	return found->second;
 }

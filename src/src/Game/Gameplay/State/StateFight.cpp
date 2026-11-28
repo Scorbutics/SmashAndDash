@@ -66,6 +66,24 @@ namespace {
 		SLOG_STATIC(ska::LogLevel::Info, StateFight) << "Battle : pokemon " << monster << " level " << level << ", " << fighter.maxHp << " hit points";
 		return fighter;
 	}
+
+	// A wild Pokemon of a grade (Mobs/Grade.h) : its hit points, its attack and defense statistics (not its speed) raised
+	BattleComponent Graded(BattleRules& rules, BattleComponent fighter, Grade grade) {
+		fighter.grade = static_cast<int>(grade);
+		if (grade == Grade::Ordinary) {
+			return fighter;
+		}
+		const auto percent = rules.gradeStats(GradeName(grade));
+		const auto raise = [percent](int value) { return std::max(1, value * percent / 100); };
+		fighter.maxHp = raise(fighter.maxHp);
+		fighter.hp = fighter.maxHp;
+		fighter.attack = raise(fighter.attack);
+		fighter.defense = raise(fighter.defense);
+		fighter.speAttack = raise(fighter.speAttack);
+		fighter.speDefense = raise(fighter.speDefense);
+		SLOG_STATIC(ska::LogLevel::Info, StateFight) << "Battle : the wild pokemon is " << GradeName(grade) << " (" << percent << " %), " << fighter.maxHp << " hit points";
+		return fighter;
+	}
 }
 
 StateFight::StateFight(CustomEntityManager& em, PokemonGameEventDispatcher& ged, WorldState& ws, ska::Point<int> fightPos, FightComponent fc) :
@@ -91,7 +109,9 @@ StateFight::StateFight(CustomEntityManager& em, PokemonGameEventDispatcher& ged,
 	m_loader(m_entityManager, m_eventDispatcher, m_worldState, m_pokemonId, m_opponentId, m_trainerId, m_landing, &m_ic),
 	m_fightPos(fightPos),
 	m_companionsData(fc.companions),
-	m_canFlee(fc.canFlee) {
+	m_canFlee(fc.canFlee),
+	m_opponentGrade(fc.grade),
+	m_companionGrades(fc.companionGrades) {
 }
 
 bool StateFight::onGameEvent(ska::GameEvent& ge) {
@@ -203,7 +223,7 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 	if (m_pokemonTeamIndex >= 0) {
 		pokemonFighter.hp = std::max(1, std::min(m_pokemonHp, pokemonFighter.maxHp));
 	}
-	m_loader.setFighters(std::move(pokemonFighter), Fighter(rules, m_opponent, m_opponentScriptId, m_opponentLevel));
+	m_loader.setFighters(std::move(pokemonFighter), Graded(rules, Fighter(rules, m_opponent, m_opponentScriptId, m_opponentLevel), m_opponentGrade));
 	addSubState(std::make_unique<StateGUIBattle>(m_entityManager, m_stage, battle, m_worldState.getCamera(), m_worldState));
 
 	//TODO add IA input context ???
@@ -395,7 +415,13 @@ void StateFight::createCompanions(BattleRules& rules) {
 		const auto companion = CustomEntityManager::createMovingCharacterNG(m_entityManager, m_worldState.getSpace(), block, monster, blockSize);
 		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(monster) + ".ini" };
 		const auto companionLevel = static_cast<int>(level < 1 ? 1 : level);
-		m_entityManager.addComponent<BattleComponent>(companion, Fighter(rules, data, monster, companionLevel));
+		// Its grade (the leader of a pack) : its stats, its size
+		const auto grade = static_cast<std::size_t>(index - 1) < m_companionGrades.size() ? m_companionGrades[static_cast<std::size_t>(index - 1)] : Grade::Ordinary;
+		if (grade != Grade::Ordinary && m_entityManager.hasComponent<ska::GraphicComponent>(companion)) {
+			auto& graphic = m_entityManager.getComponent<ska::GraphicComponent>(companion);
+			graphic.effect.scaleX = graphic.effect.scaleY = static_cast<float>(rules.gradeScale(GradeName(grade))) / 100.F;
+		}
+		m_entityManager.addComponent<BattleComponent>(companion, Graded(rules, Fighter(rules, data, monster, companionLevel), grade));
 		auto skills = SkillsHolderComponent{};
 		SkillFactory{ m_worldState, static_cast<unsigned int>(companionLevel) }.loadSkills(data, companion, skills);
 		m_entityManager.addComponent<SkillsHolderComponent>(companion, std::move(skills));

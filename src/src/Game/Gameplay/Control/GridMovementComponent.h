@@ -48,6 +48,9 @@ struct GridMovementComponent {
 	// It sees the character it reacts to : since "seen" ms (the mark over it when it notices it)
 	bool seeing = false;
 	unsigned int seen = 0;
+	// Wander on a leash : farther than "leash" blocks from "leader" (the leader of its pack), its steps go back to it
+	std::optional<ska::EntityId> leader;
+	int leash = 0;
 
 	// Steps asked by a script or by the game (ex : the jump over a ledge, leaving a door) : block by block, through the
 	// obstacles, without the keys. The character is a ghost during these steps (no physics contact, no touched wall).

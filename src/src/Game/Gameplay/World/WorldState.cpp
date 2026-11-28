@@ -139,8 +139,16 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	// The wild Pokemon asked by the scripts (Battle.spawnWild), out of their run
 	auto wild = std::move(m_wildToSpawn);
 	m_wildToSpawn.clear();
-	for (const auto& [monster, level] : wild) {
-		spawnWildNow(monster, level);
+	for (const auto& [monster, level, grade] : wild) {
+		spawnWildNow(monster, level, grade);
+	}
+	// The guardians of the lairs (Battle.guard), out of the run of their script
+	auto guards = std::move(m_guardsToPlace);
+	m_guardsToPlace.clear();
+	for (const auto& guard : guards) {
+		const auto grade = GradeFromName(guard.grade);
+		const auto level = std::min(100, guard.level + m_battleRules->gradeLevel(guard.grade));
+		createWild(guard.monster, level, 2, Bearing("passive", grade), guard.block, std::nullopt);
 	}
 	m_streamer->updateAnimations();
 	m_fade.update(timeStep);
@@ -366,6 +374,15 @@ ska::Point<int> WorldState::townBlock() {
 	return { 160, 160 };
 }
 
+int WorldState::zoneLevel() {
+	const auto player = playerPosition();
+	if (!player || m_streamer == nullptr) {
+		return 0;
+	}
+	const auto blockSize = static_cast<float>(m_world.getBlockSize());
+	return m_streamer->zoneAt({ static_cast<int>(player->x / blockSize), static_cast<int>(player->y / blockSize) });
+}
+
 bool WorldState::waterBlock(const int x, const int y) const {
 	if (x < 0 || y < 0 || static_cast<std::size_t>(x) >= m_world.getBlocksX() || static_cast<std::size_t>(y) >= m_world.getBlocksY()) {
 		return false;
@@ -399,11 +416,21 @@ bool WorldState::freeBlock(const int x, const int y, const bool water) {
 		x * blockSize + 3. * blockSize / 4. - margin, (y + 1) * blockSize - margin));
 }
 
-ska::EntityId WorldState::createWild(const int monster, const int level, const int pathType, const std::string& attitude, const ska::Point<int> block, const std::optional<int> stay) {
+ska::EntityId WorldState::createWild(const int monster, const int level, const int pathType, const std::string& bearing, const ska::Point<int> block, const std::optional<int> stay) {
 	const auto blockSize = m_world.getBlockSize();
 	auto mob = CustomEntityManager::createMovingCharacterNG(m_entityManager, getSpace(), block, monster, blockSize);
 	auto wild = WildPokemonComponent{};
+	const auto [attitude, grade, pack] = SplitBearing(bearing);
 	wild.attitude = WildPokemonComponent::FromName(attitude);
+	wild.grade = grade;
+	wild.pack = pack;
+	// Bigger with its grade (on the map and in its battles : the same entity)
+	if (grade != Grade::Ordinary && m_entityManager.hasComponent<ska::GraphicComponent>(mob)) {
+		auto& graphic = m_entityManager.getComponent<ska::GraphicComponent>(mob);
+		const auto scale = static_cast<float>(m_battleRules->gradeScale(GradeName(grade))) / 100.F;
+		graphic.effect.scaleX = scale;
+		graphic.effect.scaleY = scale;
+	}
 	wild.stay = stay;
 	// Random : it wanders block by block, as the characters (GridMovementSystem). Predefined paths are not written in the
 	// data : it stays, unless it charges the player or runs away from it
@@ -416,14 +443,17 @@ ska::EntityId WorldState::createWild(const int monster, const int level, const i
 		m_entityManager.addComponent<GridMovementComponent>(mob, std::move(grid));
 	}
 	m_entityManager.addComponent<WildPokemonComponent>(mob, std::move(wild));
+	linkPack(mob);
 
 	FightComponent fc;
 	fc.level = level;
 	fc.opponentScriptId = monster;
+	fc.grade = grade;
 	m_entityManager.addComponent<FightComponent>(mob, std::move(fc));
 	// Exactly on the block (the position of a character is the corner of its block)
 	CustomEntityManager::place(m_entityManager, getSpace(), mob, ska::Point<float>(static_cast<float>(block.x * static_cast<int>(blockSize)), static_cast<float>(block.y * static_cast<int>(blockSize))));
-	SLOG(ska::LogLevel::Info) << "Wild pokemon " << monster << " level " << level << " at block (" << block.x << ", " << block.y << "), " << attitude;
+	SLOG(ska::LogLevel::Info) << "Wild pokemon " << monster << " level " << level << " at block (" << block.x << ", " << block.y << "), " << attitude
+		<< (grade != Grade::Ordinary ? std::string{ ", " } + GradeName(grade) : std::string{});
 	return mob;
 }
 
@@ -610,11 +640,24 @@ bool WorldState::walkIn(const int monster, const int level, const std::string& a
 	return false;
 }
 
-bool WorldState::spawnOne(const int idMob, const int level, const int pathType, const ska::Point<int> near, const float angle, const unsigned int rmin, const unsigned int rmax, const std::vector<unsigned int>& idBlocks) {
+bool WorldState::spawnOne(const int idMob, const int zoneLevel, const int pathType, const ska::Point<int> near, const float angle, const unsigned int rmin, const unsigned int rmax, const std::vector<unsigned int>& idBlocks, const std::string& forcedGrade) {
 	const auto blockSize = static_cast<int>(m_world.getBlockSize());
-	// How it arrives (Data/Battle/encounters.miniska) ; its attitude towards the player
+	// Its grade (an alpha, rarely : Mobs/Grade.h), the levels it adds ; how it arrives (Data/Battle/encounters.miniska) ;
+	// its attitude towards the player, its grade after it ("aggressive:alpha" : the arrival keeps it)
+	const auto grade = forcedGrade.empty() ? m_battleRules->grade(idMob, zoneLevel, rand() % 1000) : forcedGrade;
+	// A pack (an ordinary one only : its leader is its grade) : they walk in together (Data/Battle/encounters.miniska pack)
+	if (forcedGrade.empty() && grade == "ordinary") {
+		const auto size = m_battleRules->pack(idMob, zoneLevel, rand() % 100, rand() % 100);
+		if (size >= 2) {
+			return spawnPack(idMob, zoneLevel, size, near, angle, rmin, rmax, idBlocks);
+		}
+	}
+	if (forcedGrade == "pack") {
+		return spawnPack(idMob, zoneLevel, 4, near, angle, rmin, rmax, idBlocks);
+	}
+	const auto level = std::min(100, zoneLevel + m_battleRules->gradeLevel(grade));
 	const auto arrival = m_battleRules->arrival(idMob);
-	const auto attitude = m_battleRules->attitude(idMob, level, teamLevel(), rand() % 100);
+	const auto attitude = Bearing(m_battleRules->attitude(idMob, level, teamLevel(), rand() % 100), GradeFromName(grade));
 	if (arrival != "walk") {
 		// It flies in, it comes out of a hideout : the script places it (Data/Battle/arrivals.miniska), the dice rolled here
 		const auto playerBlock = ska::Point<int>{ (near.x + blockSize / 2) / blockSize, (near.y + blockSize / 2) / blockSize };
@@ -629,7 +672,7 @@ bool WorldState::spawnOne(const int idMob, const int level, const int pathType, 
 	return walkInAt(idMob, level, pathType, attitude, near, angle, rmin, rmax, idBlocks);
 }
 
-bool WorldState::walkInAt(const int idMob, const int level, const int pathType, const std::string& attitude, const ska::Point<int> near, const float angle, const unsigned int rmin, const unsigned int rmax, const std::vector<unsigned int>& idBlocks) {
+bool WorldState::walkInAt(const int idMob, const int level, const int pathType, const std::string& attitude, const ska::Point<int> near, const float angle, const unsigned int rmin, const unsigned int rmax, const std::vector<unsigned int>& idBlocks, ska::EntityId* created) {
 	const auto blockSize = m_world.getBlockSize();
 	// It walks in : out of the screen
 	const auto radius = rmin + rand() % (rmax - rmin + 1);
@@ -658,21 +701,89 @@ bool WorldState::walkInAt(const int idMob, const int level, const int pathType, 
 	}
 	const auto hitbox = ska::Rectangle{ dest.x, dest.y, static_cast<int>(blockSize), static_cast<int>(blockSize) };
 	const auto targetBlock = m_world.getCollisionProfile().placeOnNearestPracticableBlock(1, hitbox, 1);
-	createWild(idMob, level, pathType, attitude, { targetBlock.x / static_cast<int>(blockSize), targetBlock.y / static_cast<int>(blockSize) }, std::nullopt);
+	const auto wild = createWild(idMob, level, pathType, attitude, { targetBlock.x / static_cast<int>(blockSize), targetBlock.y / static_cast<int>(blockSize) }, std::nullopt);
+	if (created != nullptr) {
+		*created = wild;
+	}
 	return true;
 }
 
-bool WorldState::spawnWild(const int monster, const int level) {
+void WorldState::linkPack(const ska::EntityId wild) {
+	// The members of a pack on a leash to their leader (a pack created, or back with its chunk : in any order)
+	const auto own = m_entityManager.getComponent<WildPokemonComponent>(wild);
+	if (own.pack == 0) {
+		return;
+	}
+	const auto leash = [this](ska::EntityId member, ska::EntityId leader) {
+		if (m_entityManager.hasComponent<GridMovementComponent>(member)) {
+			auto& grid = m_entityManager.getComponent<GridMovementComponent>(member);
+			grid.leader = leader;
+			grid.leash = 3;
+		}
+	};
+	for (const auto other : m_entityManager.entities()) {
+		if (other == wild || !m_entityManager.hasComponent<WildPokemonComponent>(other)) {
+			continue;
+		}
+		const auto& otherWild = m_entityManager.getComponent<WildPokemonComponent>(other);
+		if (otherWild.pack != own.pack) {
+			continue;
+		}
+		if (own.grade == Grade::Leader && otherWild.grade != Grade::Leader) {
+			leash(other, wild);
+		} else if (own.grade != Grade::Leader && otherWild.grade == Grade::Leader) {
+			leash(wild, other);
+		}
+	}
+}
+
+bool WorldState::spawnPack(const int idMob, const int zoneLevel, const int size, const ska::Point<int> near, const float angle, const unsigned int rmin, const unsigned int rmax, const std::vector<unsigned int>& idBlocks) {
+	// The leader walks in (out of the screen), its members around it ; all of them wander (on a leash : the members) and
+	// share its attitude
+	const auto leaderLevel = std::min(100, zoneLevel + m_battleRules->gradeLevel(GradeName(Grade::Leader)));
+	const auto attitude = m_battleRules->attitude(idMob, leaderLevel, teamLevel(), rand() % 100);
+	auto leader = ska::EntityId{};
+	const auto pack = 1 + rand() % 999999999;
+	if (!walkInAt(idMob, leaderLevel, 1, Bearing(attitude, Grade::Leader, pack), near, angle, rmin, rmax, idBlocks, &leader)) {
+		return false;
+	}
+	const auto blockSize = static_cast<int>(m_world.getBlockSize());
+	const auto& position = m_entityManager.getComponent<ska::PositionComponent>(leader);
+	const auto lx = static_cast<int>(position.x) / blockSize;
+	const auto ly = static_cast<int>(position.y) / blockSize;
+	auto members = 0;
+	for (auto r = 1; r <= 3 && members < size - 1; r++) {
+		for (auto dy = -r; dy <= r && members < size - 1; dy++) {
+			for (auto dx = -r; dx <= r && members < size - 1; dx++) {
+				if (std::max(std::abs(dx), std::abs(dy)) != r || !freeBlock(lx + dx, ly + dy)) {
+					continue;
+				}
+				const auto level = m_battleRules->companionLevel(zoneLevel, rand() % 3 - 1);
+				createWild(idMob, level, 1, Bearing(attitude, Grade::Ordinary, pack), { lx + dx, ly + dy }, std::nullopt);
+				members++;
+			}
+		}
+	}
+	SLOG(ska::LogLevel::Info) << "Wild pokemon " << idMob << " : a pack of " << (members + 1) << " (level " << leaderLevel << " its leader)";
+	return true;
+}
+
+void WorldState::guard(const int monster, const int level, const std::string& grade, const ska::Point<int> block) {
+	// Asked by a script : the rules cannot be called while it runs, the next frame places it
+	m_guardsToPlace.push_back({ monster, level, grade, block });
+}
+
+bool WorldState::spawnWild(const int monster, const int level, const std::string& grade) {
 	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
 	if (trainer == nullptr || !m_entityManager.hasComponent<ska::PositionComponent>(*trainer)) {
 		return false;
 	}
 	// Asked by a script : the rules (scripts too) cannot be called while it runs, the next frame spawns it
-	m_wildToSpawn.emplace_back(monster, level);
+	m_wildToSpawn.emplace_back(monster, level, grade);
 	return true;
 }
 
-bool WorldState::spawnWildNow(const int monster, const int level) {
+bool WorldState::spawnWildNow(const int monster, const int level, const std::string& grade) {
 	const auto player = playerPosition();
 	if (!player.has_value()) {
 		return false;
@@ -681,7 +792,7 @@ bool WorldState::spawnWildNow(const int monster, const int level) {
 	// A few tries around the player (walking in, a block may be a wall)
 	for (auto i = 0; i < 12; i++) {
 		const auto angle = static_cast<float>((2 * M_PI * (rand() % 360)) / 360);
-		if (spawnOne(monster, level, 1, { static_cast<int>(player->x), static_cast<int>(player->y) }, angle, 8 * blockSize, 13 * blockSize, {})) {
+		if (spawnOne(monster, level, 1, { static_cast<int>(player->x), static_cast<int>(player->y) }, angle, 8 * blockSize, 13 * blockSize, {}, grade)) {
 			return true;
 		}
 	}

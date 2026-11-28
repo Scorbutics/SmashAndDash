@@ -1,4 +1,5 @@
 #pragma once
+#include "../../Mobs/Grade.h"
 #include "Core/ECS/System.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "Core/ECS/Basics/Physic/HitboxComponent.h"
@@ -65,4 +66,6 @@ private:
 	std::optional<ska::EntityId> m_recallBall;
 	bool m_recallThrown = false;
 	unsigned int m_recallThrownAt = 0;
+	// The strongest grade of the wild Pokemon K.O. (their loot, in the outro)
+	Grade m_lootGrade = Grade::Ordinary;
 };

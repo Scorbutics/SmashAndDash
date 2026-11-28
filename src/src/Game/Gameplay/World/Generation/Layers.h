@@ -98,6 +98,8 @@ namespace worldgen {
 		int x0 = 0, y0 = 0, width = 0, height = 0;
 		std::vector<std::pair<int, int>> chunks;
 		int regionX0 = 0, regionY0 = 0, regionSize = 0;
+		// Its lair : a boss (else a champion : infinite.py place_lairs)
+		bool bossLair = false;
 		// The sea of the blocks built, by rows : SeaNone, SeaReef (a rock out of the water), SeaDeep (darker waves)
 		std::vector<std::uint8_t> sea;
 		static constexpr std::uint8_t SeaNone = 0, SeaReef = 1, SeaDeep = 2;
@@ -124,6 +126,9 @@ namespace worldgen {
 		const std::map<Block, double>& objects() const { return m_objects; }
 		const std::vector<Item>& items() const { return m_items; }
 		const std::vector<Room>& rooms() const { return m_rooms; }
+		// The lairs of a region : grade ("champion", "boss"), monster, block
+		struct Lair { std::string grade; int monster, x, y; };
+		const std::vector<Lair>& lairs() const { return m_lairs; }
 		// The events of a chunk (the lines of its <map>E.txt, UTF-8) : the edges to the neighbours, the doors, the rest
 		std::vector<std::string> chunkEvents(int cx, int cy) const;
 		// The light of a corner of the blocks (i, j : 0 .. width, 0 .. height) : multiplied with the map
@@ -149,6 +154,8 @@ namespace worldgen {
 
 		void build();
 		void placeSea();
+		bool lairOk(int x, int y) const;
+		void placeLair();
 		void stamp(const std::string& name, int x0, int y0, std::optional<std::pair<int, int>> door);
 		void placeTown();
 		bool decoOk(int x, int y) const;
@@ -175,6 +182,8 @@ namespace worldgen {
 		bool m_region = false;
 		int m_regionX0 = 0, m_regionY0 = 0, m_regionSize = 0;
 		std::vector<std::uint8_t> m_sea;
+		bool m_bossLair = false;
+		std::vector<Lair> m_lairs;
 		std::array<std::vector<TileId>, 3> m_layers;
 		std::vector<char> m_walk;
 		Blocks m_taken;

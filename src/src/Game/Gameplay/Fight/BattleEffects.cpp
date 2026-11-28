@@ -224,3 +224,9 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 		}
 	}
 }
+
+void Enrage(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, ska::EntityId fighter) {
+	// For the rest of the battle (a long duration : the rules clamp it)
+	ChangeStages(entities, stage, rules, fighter, { 1, 0, 1 }, 600000, nullptr);
+	MarkText(entities, stage, fighter, "Enragé !", 1);
+}

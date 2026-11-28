@@ -108,6 +108,10 @@ START_SEARCH = 12                                  # cells around the centre sea
 # starts at its centre CENTER (far from its edges, near enough to 0 for the precision of the floats)
 WORLD_CHUNKS = 512
 CENTER = WORLD_CHUNKS // 2 * w.CHUNK
+# The zones : the level of the wild Pokemon of a chunk (zone_level)
+ZONE_BASE, ZONE_SLOPE, ZONE_SPREAD, ZONE_CALM = 3.0, 2.2, 2, 400.0
+# The lairs : a champion in each region, a boss instead in one region of each square of LAIR_BOSS x LAIR_BOSS regions
+LAIR_BOSS = 4
 # The roads : each village to its ROAD_NEAREST nearest villages within ROAD_CELLS cells and ROAD_REACH blocks (a road
 # when either end chooses the other) ; an A* inside the box of its two villages and ROAD_MARGIN blocks around (dearer
 # within ROAD_EDGE blocks of its edge : no road along it ; the box and 3 blocks stay inside the cells of its villages)
@@ -466,6 +470,37 @@ class Infinite:
             return False
         return any((x + dx, y + dy) in roads for dy in range(-limit, limit + 1)
                    for dx in range(-limit + abs(dy), limit - abs(dy) + 1))
+
+    # ---------------------------------------------------------------- the zones
+
+    def zone_level(self, cx, cy):
+        """The level of the zone of a chunk (its wild Pokemon around it) : it grows with the distance to the first
+        village, slower and slower (ZONE_BASE + ZONE_SLOPE * sqrt(distance / 20) : about 8 at 100 blocks, 23 at 1600, 70
+        at the far edge), the mountains, the snow and the desert, the open sea higher, a slow noise (dangerous pockets,
+        calm valleys), lower near a village and a road ; 2 .. 100. Read at the centre of the chunk."""
+        i, j = self.start()
+        v = self.village(i, j)
+        sx, sy = v.center if v is not None else (CENTER, CENTER)
+        x, y = cx * w.CHUNK + w.CHUNK // 2, cy * w.CHUNK + w.CHUNK // 2
+        d = math.sqrt((x - sx) ** 2 + (y - sy) ** 2)
+        level = ZONE_BASE + ZONE_SLOPE * math.sqrt(d / 20.0)
+        # The lay of the land : full from ZONE_CALM blocks of the first village (around it, the levels of a new team)
+        mods = 4.0 * self.relief(x, y)
+        if self.biome(x, y) in ("snow", "desert"):
+            mods += 2.0
+        sea = self.ocean(x, y)
+        if sea == "deep":
+            mods += 4.0
+        elif sea is not None:
+            mods += 1.0
+        mods += 8.0 * (fbm((x + self.ox) / 600.0, (y + self.oy) / 600.0, self.seed + 610, 2) - 0.5)
+        level += min(1.0, d / ZONE_CALM) * mods
+        o = self.village_of(x, y)
+        if o is not None and (x - o.center[0]) ** 2 + (y - o.center[1]) ** 2 < 60 * 60:
+            level -= 3.0
+        elif self.near_road(x, y, 3):
+            level -= 2.0
+        return max(2, min(100, int(math.floor(level + 0.5))))
 
     # ---------------------------------------------------------------- the terrain
 
@@ -835,11 +870,67 @@ class RegionWorld(w.World):
                 elif self.inf.ocean(x, y) == "deep":
                     self.set("M", x, y, self.chip.cell(("deep", int(w.h01(x, y, self.seed + 541) * 3)), True))
 
+    def spawn_levels(self, cx, cy):
+        """The levels of the wild Pokemon of a chunk : the level of its zone, ZONE_SPREAD around."""
+        z = self.inf.zone_level(cx, cy)
+        return max(1, z - ZONE_SPREAD), z + ZONE_SPREAD
+
+    def chunk_ini(self, cx, cy):
+        """Its zone (the game names it when the player comes in : Data/Battle/encounters.miniska zoneName)."""
+        return f"\n[Zone]\nlevel={self.inf.zone_level(cx, cy)}\n"
+
     def spawn_kind(self, cx, cy):
         """The wild Pokemon of a chunk : of the ocean when most of it is sea (every other block), else of its biome."""
         sea = sum(1 for y in range(cy * w.CHUNK, cy * w.CHUNK + w.CHUNK, 2) for x in range(cx * w.CHUNK, cx * w.CHUNK + w.CHUNK, 2)
                   if self.inf.ocean(x, y) is not None)
         return "ocean" if 2 * sea > (w.CHUNK // 2) ** 2 else self.biome[(cx, cy)]
+
+    def boss_region(self):
+        """A boss lair instead of a champion : one region in each square of LAIR_BOSS x LAIR_BOSS regions (a hash)."""
+        bx, by = self.rx // LAIR_BOSS, self.ry // LAIR_BOSS
+        return (self.rx, self.ry) == (bx * LAIR_BOSS + int(w.h01(bx, by, self.seed + 700) * LAIR_BOSS),
+                                      by * LAIR_BOSS + int(w.h01(bx, by, self.seed + 701) * LAIR_BOSS))
+
+    def lair_ok(self, x, y):
+        """A block of a lair : low flat grass, free, away from the villages and the roads, inside a chunk (as a place)."""
+        return self.inside(x, y) and (x, y) not in self.taken and self.walk[y][x] and self.terrain[y][x] == ("grass", 0) \
+            and self.flat(x, y) and self.layers["M"][y][x] is None and self.near_village.get((x, y), 99) > 8 \
+            and self.near_route.get((x, y), 99) > 3 and 1 < x % w.CHUNK < w.CHUNK - 2 and 1 < y % w.CHUNK < w.CHUNK - 2
+
+    def place_lairs(self):
+        """The lair of the region : a champion (a boss in one region of LAIR_BOSS x LAIR_BOSS) guards a clearing ringed by
+        stone pillars (7 x 7 blocks, 9 x 9 a boss), the first site of the region by a hash where it fits ; its event
+        (Levels/lair.miniska) places the guardian, of the kind of the wild Pokemon of its chunk, at the level of its zone,
+        unless it was beaten (lair_<x>_<y>)."""
+        self.lairs = []
+        gx, gy = self.rx * REGION, self.ry * REGION
+        boss = self.boss_region()
+        half = 4 if boss else 3
+        best = None
+        for y in range(gy + 8, gy + REGION - 8, 4):
+            for x in range(gx + 8, gx + REGION - 8, 4):
+                if not all(self.lair_ok(x + dx, y + dy) for dy in range(-half, half + 1) for dx in range(-half, half + 1)):
+                    continue
+                key = (w.h01(x, y, self.seed + 710), y, x)
+                if best is None or key < best[0]:
+                    best = (key, x, y)
+        if best is None:
+            return
+        _, x, y = best
+        self.taken |= {(x + dx, y + dy) for dy in range(-half, half + 1) for dx in range(-half, half + 1)}
+        pillars = [(-half, -half), (half, -half), (-half, half), (half, half)]
+        if boss:
+            pillars += [(0, -half), (-half, 0), (half, 0), (0, half)]
+        for dx, dy in pillars:
+            self.stamp(f"pillar_{w.h01(x + dx, y + dy, 11) < 0.3}", x + dx, y + dy - 1)
+        cx, cy = x // w.CHUNK, y // w.CHUNK
+        kind = self.spawn_kind(cx, cy)
+        table = (w.BOSSES if boss else w.LAIRS)[kind]
+        monster = table[int(w.h01(x, y, self.seed + 711) * len(table))]
+        grade = "boss" if boss else "champion"
+        self.add_event(cx * w.CHUNK, cy * w.CHUNK, f"0 Levels/lair.miniska, place, {grade}, {monster}, "
+                                                   f"{self.inf.zone_level(cx, cy)}, {x}, {y}, lair_{x}_{y}")
+        self.lairs = [(grade, monster, x, y)]
 
     def chunks(self):
         cx, cy = self.rx * REGION_CHUNKS, self.ry * REGION_CHUNKS

@@ -87,6 +87,9 @@ private:
 	const std::vector<std::pair<int, unsigned int>> m_companionsData;
 	std::vector<ska::EntityId> m_companions;
 	const bool m_canFlee;
+	// The grade of the wild Pokemon (Mobs/Grade.h)
+	const Grade m_opponentGrade;
+	const std::vector<Grade> m_companionGrades;
 	void createCompanions(BattleRules& rules);
 	// The trainer does not block the fighters during the battle (its physics shape becomes a sensor)
 	void trainerBlocks(bool blocks);

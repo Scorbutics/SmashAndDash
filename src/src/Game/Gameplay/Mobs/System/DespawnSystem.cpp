@@ -28,6 +28,10 @@ void DespawnSystem::refresh(const unsigned int ellapsedTime) {
 	auto leaving = std::vector<ska::EntityId>{};
 	auto staying = std::vector<std::pair<float, ska::EntityId>>{};
 	for (const auto entity : wilds) {
+		// A guardian of a lair (a champion, a boss) stays in its lair
+		if (m_componentAccessor.get<WildPokemonComponent>(entity).grade >= Grade::Champion) {
+			continue;
+		}
 		const auto& position = m_componentAccessor.get<ska::PositionComponent>(entity);
 		const auto distance = std::hypot(static_cast<float>(position.x) - player->x, static_cast<float>(position.y) - player->y) / blockSize;
 		const auto seen = position.x >= camera.x - margin && position.x <= camera.x + camera.w + margin &&

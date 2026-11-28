@@ -671,7 +671,7 @@ namespace {
 			while (stream >> word) {
 				words.push_back(word);
 			}
-			static const auto kinds = std::set<std::string>{ "rsea", "rwindow", "rterrain", "rvillages", "rroutes", "rroute", "rnearroute", "rnearvillage",
+			static const auto kinds = std::set<std::string>{ "rlair", "rzones", "rsea", "rwindow", "rterrain", "rvillages", "rroutes", "rroute", "rnearroute", "rnearvillage",
 				"rpoi", "rweights", "rmixes", "rchunks", "rtiles", "rlayer", "rwalk", "rtaken", "robjects", "ritems", "revents", "rlight", "rroom", "rfile" };
 			if (!words.empty() && kinds.count(words[0]) > 0) {
 				lines.push_back(std::move(words));
@@ -725,7 +725,7 @@ TEST_CASE("the regions of the infinite world are the regions of infinite.py (see
 		CheckRegion(golden);
 		regions++;
 	}
-	CHECK(regions >= 2);
+	CHECK(regions >= 3);
 }
 
 namespace {
@@ -908,6 +908,22 @@ void CheckRegion(const std::vector<std::vector<std::string>>& golden) {
 			CHECK(Text(Lines(room.events)) == words[10]);
 		} else if (kind == "rfile") {
 			expectedFiles[words[4]] = words[5];
+		} else if (kind == "rlair") {
+			auto text = std::string{};
+			for (const auto& lair : world->lairs()) {
+				text += (text.empty() ? "" : " ") + lair.grade + "," + std::to_string(lair.monster) + "," + std::to_string(lair.x) + "," + std::to_string(lair.y);
+			}
+			auto expected = std::string{};
+			for (auto k = 4u; k < words.size(); k++) {
+				expected += (k > 4 ? " " : "") + words[k];
+			}
+			CHECK(text == expected);
+		} else if (kind == "rzones") {
+			auto text = std::string{};
+			for (const auto& [cx, cy] : o.chunks) {
+				text += (text.empty() ? "" : ",") + std::to_string(plan.zoneLevel(cx, cy));
+			}
+			CHECK(text == words[4]);
 		} else if (kind == "rsea") {
 			auto text = std::string{};
 			for (const auto& [cx, cy] : o.chunks) {

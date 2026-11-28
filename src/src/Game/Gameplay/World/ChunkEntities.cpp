@@ -93,7 +93,7 @@ std::vector<std::pair<ska::EntityId, chunks::EntityRecord>> ChunkEntities::captu
 			const auto& component = m_entityManager.getComponent<WildPokemonComponent>(entity);
 			e.monster = static_cast<int>(fight.opponentScriptId);
 			e.level = static_cast<int>(fight.level);
-			e.attitude = AttitudeName(component.attitude);
+			e.attitude = Bearing(AttitudeName(component.attitude), component.grade, component.pack);
 			e.pathType = m_entityManager.hasComponent<GridMovementComponent>(entity) ? 1 : 0;
 			e.stay = component.stay.value_or(-1);
 			e.calm = component.calm;
@@ -125,7 +125,9 @@ chunks::ChunkRecord ChunkEntities::record(const std::vector<std::pair<ska::Entit
 	for (const auto& [entity, e] : entities) {
 		if (e.kind == chunks::EntityRecord::Kind::Wild) {
 			// (A drawing flying away has no Pokemon)
-			if (e.monster == 0 || ++wilds > chunks::ChunkCap) {
+			// (A guardian of a lair : always kept)
+			const auto guardian = SplitBearing(e.attitude).grade >= Grade::Champion;
+			if (e.monster == 0 || (!guardian && ++wilds > chunks::ChunkCap)) {
 				continue;
 			}
 		}
@@ -158,7 +160,8 @@ void ChunkEntities::arrive(const std::string& name, const ska::Rectangle& blocks
 	found->second.entities.clear();
 	auto restored = 0;
 	for (const auto& e : entities) {
-		if (e.kind == chunks::EntityRecord::Kind::Wild && forgotten) {
+		// (a guardian of a lair waits in its lair)
+		if (e.kind == chunks::EntityRecord::Kind::Wild && forgotten && SplitBearing(e.attitude).grade < Grade::Champion) {
 			continue;
 		}
 		restore(e, { blocks.x + e.x, blocks.y + e.y });

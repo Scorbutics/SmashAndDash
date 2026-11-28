@@ -1,16 +1,24 @@
 # A wild Pokemon arrives near the player (at the next frame), as the rules want it (Data/Battle/encounters.miniska "arrival",
 # then Data/Battle/arrivals.miniska : a bird flies in and lands, a Rattata comes out of a hideout, the others walk in from
 # out of the screen). Usage :
-# ska-console run tools/agent/spawn.miniska <monster id> <level>   (then wild.miniska : it is there once arrived)
+# ska-console run tools/agent/spawn.miniska <monster id> <level> [grade]   (then wild.miniska : it is there once arrived ;
+# grade : "alpha", "champion", "boss", "leader", "ordinary", else rolled ; "pack" : a pack of 4 walks in, its leader and 3
+# members)
 Dev = import "bind:ska.dev"
 Battle = import "bind:game.battle"
 
 run = function(args: string[]) do
-	if args.size() != 2
-		Dev.reply("usage : spawn.miniska <monster id> <level>")
+	if args.size() != 2 && args.size() != 3
+		Dev.reply("usage : spawn.miniska <monster id> <level> [grade]")
 		return
 	end
-	if Battle.spawnWild((args[0]: int), (args[1]: int))
+	spawned = false
+	if args.size() == 3
+		spawned = Battle.spawnGraded((args[0]: int), (args[1]: int), args[2])
+	else
+		spawned = Battle.spawnWild((args[0]: int), (args[1]: int))
+	end
+	if spawned
 		Dev.reply("arriving : wild.miniska lists it once arrived")
 	else
 		Dev.reply("no player on the map")

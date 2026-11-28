@@ -79,7 +79,7 @@ int BattleRules::experience(int dropped, int level, int own) {
 
 int BattleRules::wildLevel(int level, int distance, int roll) {
 	return std::clamp(static_cast<int>(call(m_encountersFile, "wildLevel", { ska::NodeValue{ static_cast<long>(level) }, ska::NodeValue{ static_cast<long>(distance) },
-		ska::NodeValue{ static_cast<long>(roll) } }, level + distance / 12)), 1, 100);
+		ska::NodeValue{ static_cast<long>(roll) } }, level)), 1, 100);
 }
 
 int BattleRules::damage(int power, int attack, int defense, int level, int effectiveness, bool stab) {
@@ -223,12 +223,42 @@ std::string BattleRules::attitude(int monster, int level, int teamLevel, int rol
 		ska::NodeValue{ static_cast<long>(teamLevel) }, ska::NodeValue{ static_cast<long>(roll) } }, "passive");
 }
 
+std::string BattleRules::grade(int monster, int level, int roll) {
+	return callString(m_encountersFile, "grade", { ska::NodeValue{ static_cast<long>(monster) }, ska::NodeValue{ static_cast<long>(level) },
+		ska::NodeValue{ static_cast<long>(roll) } }, "ordinary");
+}
+
+int BattleRules::gradeLevel(const std::string& grade) {
+	return static_cast<int>(std::max(0L, call(m_encountersFile, "gradeLevel", { Text(grade) }, 0L)));
+}
+
+int BattleRules::gradeScale(const std::string& grade) {
+	return static_cast<int>(std::clamp(call(m_encountersFile, "gradeScale", { Text(grade) }, 100L), 50L, 300L));
+}
+
+int BattleRules::gradeStats(const std::string& grade) {
+	return static_cast<int>(std::clamp(call(m_encountersFile, "gradeStats", { Text(grade) }, 100L), 50L, 500L));
+}
+
+int BattleRules::gradeExperience(const std::string& grade) {
+	return static_cast<int>(std::clamp(call(m_rewardsFile, "gradeExperience", { Text(grade) }, 100L), 0L, 5000L));
+}
+
+std::string BattleRules::zoneName(int level) {
+	return callString(m_encountersFile, "zoneName", { ska::NodeValue{ static_cast<long>(level) } }, "");
+}
+
 std::string BattleRules::arrival(int monster) {
 	return callString(m_encountersFile, "arrival", { ska::NodeValue{ static_cast<long>(monster) } }, "walk");
 }
 
 int BattleRules::groupOdds() {
-	return static_cast<int>(std::max(1L, call(m_encountersFile, "groupOdds", {}, 5L)));
+	return static_cast<int>(std::max(0L, call(m_encountersFile, "groupOdds", {}, 0L)));
+}
+
+int BattleRules::pack(int monster, int zone, int roll, int roll2) {
+	return static_cast<int>(std::clamp(call(m_encountersFile, "pack", { ska::NodeValue{ static_cast<long>(monster) }, ska::NodeValue{ static_cast<long>(zone) },
+		ska::NodeValue{ static_cast<long>(roll) }, ska::NodeValue{ static_cast<long>(roll2) } }, 0L), 0L, 5L));
 }
 
 int BattleRules::groupSize() {

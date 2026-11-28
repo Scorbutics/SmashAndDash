@@ -119,7 +119,35 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 		auto& rules = m_worldScene.getBattleRules();
 		auto& fc = m_componentAccessor.get<FightComponent>(entityId);
 		fc.companions.clear();
-		if (ska::NumberUtils::random(1, rules.groupOdds()) == 1) {
+		fc.companionGrades.clear();
+		// A pack : up to 3 others of its pack near it join the battle (they leave the map : they are in the battle)
+		auto joining = std::vector<ska::EntityId>{};
+		if (wild.pack != 0) {
+			const auto& own = m_componentAccessor.get<ska::PositionComponent>(entityId);
+			const auto reach = 8.F * static_cast<float>(m_worldScene.getWorld().getBlockSize());
+			for (const auto other : getEntities()) {
+				if (other == entityId || joining.size() >= 3) {
+					continue;
+				}
+				const auto& otherWild = m_componentAccessor.get<WildPokemonComponent>(other);
+				const auto& position = m_componentAccessor.get<ska::PositionComponent>(other);
+				if (otherWild.pack != wild.pack || std::hypot(static_cast<float>(position.x - own.x), static_cast<float>(position.y - own.y)) > reach) {
+					continue;
+				}
+				const auto& otherFight = m_componentAccessor.get<FightComponent>(other);
+				fc.companions.emplace_back(otherFight.opponentScriptId, otherFight.level);
+				fc.companionGrades.push_back(otherWild.grade);
+				joining.push_back(other);
+			}
+			SLOG(ska::LogLevel::Info) << "Battle : " << joining.size() << " others of its pack join it";
+		} else if (wild.grade == Grade::Boss) {
+			// A boss calls two of its kind to its side
+			for (auto i = 0; i < 2; i++) {
+				fc.companions.emplace_back(fc.opponentScriptId, static_cast<unsigned int>(std::max(1, static_cast<int>(fc.level) - 8)));
+				fc.companionGrades.push_back(Grade::Ordinary);
+			}
+			SLOG(ska::LogLevel::Info) << "Battle : the boss calls two of its kind";
+		} else if (rules.groupOdds() > 0 && ska::NumberUtils::random(1, rules.groupOdds()) == 1) {
 			const auto spread = rules.levelSpread();
 			for (auto i = 0, size = rules.groupSize(); i < size; i++) {
 				const auto level = rules.companionLevel(static_cast<int>(fc.level), ska::NumberUtils::random(-spread, spread));
@@ -131,6 +159,10 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 		if (!StartBattle(m_cem, m_ged, m_worldScene, *trainer, entityId)) {
 			// No Pokemon of the team can fight : it leaves the player alone for a while
 			wild.calm = CalmAfterBattle;
+		} else {
+			for (const auto member : joining) {
+				m_worldScene.removeCharacter(member);
+			}
 		}
 		break;
 	}
