@@ -5,6 +5,7 @@
 #       --save NAME   the save it starts from, copied in the run folder (default save1 ; new_game, fixtures/<name>...) :
 #                     the saves of the repository (Data/Saves) are never written. A name with no save there : a new
 #                     game (the game makes it from new_game and generates its world ; --env SAD_WORLD_SEED=N : its seed)
+#       --from ID     the save as another run (down) left it : what a reload keeps
 #       --title       the title screen : no save given (the saves of the repository copied in the run folder)
 #       --build DIR   the build directory (default build)
 #   Ready once the game plays the save (WorldState : a world to generate is generated before, on the loading screen),
@@ -22,11 +23,13 @@ shift
 ID=$1; shift
 SAVE=save1
 TITLE=0
+FROM=""
 BUILD="$ROOT/build"
 REST=""
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--save) SAVE=$2; shift 2 ;;
+		--from) FROM=$2; shift 2 ;;
 		--title) TITLE=1; shift ;;
 		--build) BUILD=$(cd "$2" && pwd); shift 2 ;;
 		*) REST="$REST $(printf '%s' "$1" | sed "s/'/'\\\\''/g; s/^/'/; s/\$/'/")"; shift ;;
@@ -37,6 +40,13 @@ COPY_ARG="Data/Saves/$SAVE:Saves/$SAVE"
 if [ ! -d "$ROOT/Data/Saves/$SAVE" ]; then         # a new game : nothing to copy
 	COPY="--env"
 	COPY_ARG="SAD_NEW_GAME=$SAVE"
+fi
+if [ -n "$FROM" ]; then
+	[ "$FROM" != "$ID" ] || { echo "sad-run: --from : another run (the folder of $ID is made again)" >&2; exit 2; }
+	FOLDER=$("$SKA_RUN" path "$FROM")
+	[ -d "$FOLDER/Saves/$SAVE" ] || { echo "sad-run: no save $SAVE in the run $FROM ($FOLDER)" >&2; exit 2; }
+	COPY="--copy"
+	COPY_ARG="$FOLDER/Saves/$SAVE:Saves/$SAVE"
 fi
 [ -x "$BUILD/bin/ska_main" ] || { echo "sad-run: no $BUILD/bin/ska_main (cmake --build build)" >&2; exit 2; }
 eval "set -- $REST"

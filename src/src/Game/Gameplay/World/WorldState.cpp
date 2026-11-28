@@ -17,6 +17,7 @@
 #include "AI/IARandomMovementComponent.h"
 #include "AI/IADefinedMovementComponent.h"
 #include "WorldState.h"
+#include "DevHooks.h"
 #include "../Control/GridMovementComponent.h"
 #include "../Mobs/WildPokemonComponent.h"
 #include "../Data/Settings.h"
@@ -136,6 +137,7 @@ void WorldState::onGraphicUpdate(unsigned int ellapsedTime, ska::DrawableContain
 }
 
 void WorldState::onEventUpdate(const unsigned int timeStep) {
+	DevHooks::update(*this, m_entityManager, timeStep);
 	// The wild Pokemon asked by the scripts (Battle.spawnWild), out of their run
 	auto wild = std::move(m_wildToSpawn);
 	m_wildToSpawn.clear();

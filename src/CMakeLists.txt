@@ -135,6 +135,12 @@ find_package(Threads REQUIRED)
 target_link_libraries(sad_chunks_test Threads::Threads)
 add_test(NAME sad_chunks COMMAND sad_chunks_test WORKING_DIRECTORY ${GAME_ROOT_DIR})
 
+# The plans of the dungeons (World/Dungeon, plain C++)
+add_executable(sad_dungeon_test ${GAME_ROOT_DIR}/tests/dungeon/LayoutTest.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Layout.cpp)
+target_include_directories(sad_dungeon_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World)
+target_compile_features(sad_dungeon_test PRIVATE cxx_std_17)
+add_test(NAME sad_dungeon COMMAND sad_dungeon_test)
+
 # Headless script tests (ctest, no window) : the scripts run with the templates of the engine and game functions (their
 # default bodies), and the fakes of tests/fakes (ex : an engine keeping the game variables)
 file(GLOB GAME_SCRIPT_TESTS CONFIGURE_DEPENDS ${GAME_ROOT_DIR}/tests/*_test.miniska)

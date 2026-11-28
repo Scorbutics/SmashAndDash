@@ -1,0 +1,4 @@
+#!/bin/sh
+# tools/dungeon <seed>... : draws the plan of the dungeons of these seeds (World/Dungeon/Layout.h), and checks them.
+# E entrance, k key, N nest, t treasure, C champion, r rest, K big key, B boss ; on a door : what opens it (^ : stairs)
+for seed in "$@"; do "$(dirname "$0")/../build/bin/sad_dungeon_test" draw "$seed" || exit 1; done
