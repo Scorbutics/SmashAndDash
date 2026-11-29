@@ -1062,6 +1062,15 @@ const std::vector<std::pair<int, int>>& WorldState::habitat(const int biome, con
 	return found->second;
 }
 
+std::optional<ska::Point<int>> WorldState::nearestEnvoy() {
+	const auto player = playerPosition();
+	if (!player || !outdoors()) {
+		return std::nullopt;
+	}
+	const auto size = static_cast<float>(m_world.getBlockSize());
+	return m_streamer->nearestEnvoy({ static_cast<int>(player->x / size), static_cast<int>(player->y / size) });
+}
+
 int WorldState::rarest() {
 	const auto player = playerPosition();
 	if (!player || !outdoors()) {

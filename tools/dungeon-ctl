@@ -8,6 +8,7 @@
   use [seconds]          the player talks to what is in front of it, its messages closed, its fight played : what changed
   step <step> [--level N]  "at", then "use" : ok, or FAIL (exit 1) when the step is not done by it
   all [--level N] [--from STEP]   each step so, one after another, without walking between them : a minute (dungeon-play walks)
+  --id w_forge_30_33     another dungeon of the world, written (its <id>.landmark), not the nearest one
   shot <step>            a picture of a step, as "at" leaves it
 The run : --env SAD_BATTLE_AUTOPLAY=1. Fast forward while it works (the console "speed"), back to the speed it had.
 """
@@ -208,10 +209,11 @@ def main():
         print(__doc__)
         return 2
     level = option("--level")
+    ident = option("--id")
     first = option("--from", "entrance")
     game = Game(sys.argv[1])
     command, args = sys.argv[2], sys.argv[3:]
-    dungeon = Dungeon(game)
+    dungeon = Dungeon(game, ident)
     if command == "status":
         print(f"{dungeon.id}, the tree at {dungeon.x} {dungeon.y}, the player at {game.where()} ; next : {dungeon.next()}")
         for t in dungeon.things:

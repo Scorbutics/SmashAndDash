@@ -53,12 +53,14 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 	site.x = std::get<2>(*best);
 	const auto cx = FloorDiv(site.x, Chunk);
 	const auto cy = FloorDiv(site.y, Chunk);
-	site.place.id = "w_arbre_" + std::to_string(rx) + "_" + std::to_string(ry);
+	// (The one of the start : the tree, whatever the faction there)
+	site.place.theme = ThemeOf(home ? 1 : FactionOf(rx, ry));
+	site.place.id = "w_" + site.place.theme.kind + "_" + std::to_string(rx) + "_" + std::to_string(ry);
 	site.place.level = std::max(3, infinite.zoneLevel(cx, cy));
 	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 	site.place.x = site.x - cx * Chunk;
 	site.place.y = site.y - cy * Chunk + 1;
-	site.layout = Generate(GiantTree(), static_cast<std::uint64_t>(seed) * 1000003ULL + static_cast<std::uint64_t>(rx) * 4099ULL + static_cast<std::uint64_t>(ry));
+	site.layout = Generate(site.place.theme, static_cast<std::uint64_t>(seed) * 1000003ULL + static_cast<std::uint64_t>(rx) * 4099ULL + static_cast<std::uint64_t>(ry));
 	return site;
 }
 
@@ -109,7 +111,7 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 			}
 		}
 		worldgen::WriteFile((map / (floor.name + "L.png")).string(), worldgen::EncodePng(light));
-		text(floor.name + ".ini", "[Chipset]\nfile=./Resources/Dungeon/arbre.png\n\n[Bgm]\nfile=./Music/Greencity.mp3\nvolume=1\n");
+		text(floor.name + ".ini", "[Chipset]\nfile=./Resources/Dungeon/" + site.place.theme.kind + ".png\n\n[Bgm]\nfile=./Music/Greencity.mp3\nvolume=1\n");
 		auto events = std::string{ "x y declenchement(1:presser espace||2:sous le hero||0:automatique au chargement de la map) parametresSupplementaires" };
 		for (const auto& event : floor.events) {
 			events += "\n" + event;
@@ -132,5 +134,5 @@ void dungeon::AddEntrance(const Site& site, const std::string& folder, const int
 			<< (dx + 1) + 3 * (dy + 1) << "\n";
 	}
 	out << site.place.x << " " << site.place.y - 1 << " 0 Levels/dungeon.miniska, place, entrance, " << site.x << ", " << site.y << ", " << site.place.id << ", 0, "
-		<< site.place.id << "_0, " << sx << ", " << sy << "\n";
+		<< site.place.id << "_0, " << sx << ", " << sy << ", " << site.place.theme.faction << "\n";
 }

@@ -12,6 +12,7 @@ Battle = import "bind:game.battle"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Season = import "wd:Levels/season"
+Faction = import "wd:Levels/faction"
 
 # The puzzles (Floors.h). The lanterns of a room : the variable <dungeon>_lanterns_<room>, 1 + a bit by lantern lit (0 : as at
 # the start, args[7]) ; touching one changes it and its neighbours. All lit : <dungeon>_solved_<room>
@@ -101,6 +102,10 @@ sprite = function(args: string[]) : int do
 			when "Feu" then -912
 			when "Eau" then -913
 			when "Plante" then -914
+			when "Combat" then -934
+			when "Sol" then -935
+			when "Electrique" then -936
+			when "Psy" then -937
 			else -915
 		end
 	end
@@ -161,12 +166,45 @@ finish = function(args: string[]) do
 	end
 end
 
+# The places, by their faction (0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees) : outside, in peace, to the player
+OUTSIDE = ["Un atelier sans couleurs, sa porte entrouverte. Quelqu'un peint dans le noir...", "Un arbre immense, creux. Quelque chose bouge à l'intérieur...", "Une forge engloutie. Ses feux brûlent encore...", "Une grotte que la marée découvre. L'eau y chante..."]
+PEACE = ["L'atelier est en paix. Ses toiles battent", "L'arbre est en paix. Son cœur bat", "La forge est en paix. Ses braises battent", "La grotte est en paix. Ses vagues battent"]
+WAKES = ["Une ombre se détache de la toile...", "Le cœur de l'arbre s'éveille...", "Le maître des Forges pose son marteau.", "Les eaux se soulèvent..."]
+
+# The faction of a dungeon, by its boss
+factionOfBoss = function(species: int) : int do
+	return match species
+		when 96 then 0
+		when 75 then 2
+		when 61 then 3
+		else 1
+	end
+end
+
+# Why the entrance stays closed ("" : it is open) : the forge, until its faction knows the player (Faction.challenges)
+closed = function(faction: int) : string do
+	if faction != 2 || Carnet.claimed(Faction.Beaten)
+		return ""
+	end
+	if Faction.challenges() == false
+		return "La porte de la forge reste close. Seul un Compagnon des Forges, ou de leurs rivaux, pourrait défier leur maître."
+	end
+	if Party.level(0) < Faction.Worthy
+		return "La chaleur te repousse. Il te faudrait un Pokémon de niveau " + (Faction.Worthy: string) + " en tête."
+	end
+	return ""
+end
+
 # What an obstacle is, and how a Pokemon clears it
 obstacle = function(type: string) : string do
 	return match type
 		when "Feu" then "Des ronces sèches barrent le passage. Une flamme en viendrait à bout."
 		when "Eau" then "Des racines desséchées se sont refermées. Elles ont soif."
 		when "Plante" then "Une fleur géante dort en travers du passage. Une Plante saurait la réveiller."
+		when "Combat" then "Un rocher énorme bloque le passage. Il faudrait des bras solides."
+		when "Sol" then "Un éboulis de sable comble le passage. Qui sait creuser ?"
+		when "Electrique" then "Un mécanisme éteint tient la grille. Il lui faudrait une étincelle."
+		when "Psy" then "Une brume épaisse trouble le passage. Un esprit y verrait clair."
 		else "Une toile épaisse barre le passage. Un Insecte saurait la défaire."
 	end
 end
@@ -176,6 +214,10 @@ cleared = function(type: string) : string do
 		when "Feu" then "Les ronces partent en fumée !"
 		when "Eau" then "Les racines boivent, et s'écartent !"
 		when "Plante" then "La fleur s'ouvre et se retire !"
+		when "Combat" then "Le rocher vole en éclats !"
+		when "Sol" then "Le sable est déblayé !"
+		when "Electrique" then "Le mécanisme se met en marche !"
+		when "Psy" then "La brume se dissipe !"
 		else "La toile se défait !"
 	end
 end
@@ -216,19 +258,28 @@ use = function(args: string[]) do
 	what = args[1]
 	dungeon = args[4]
 	if what == "entrance"
+		faction = 1
+		if args.size() > 9
+			faction = (args[9]: int)
+		end
 		# In peace, its heart changes the season of its region
 		if Engine.variable(dungeon + "_done") != 0
 			# (Its region gains its colours, all of them)
 			if Map.painted() < 100
 				Map.paint(0)
-				GameDialog.message("L'arbre respire. Autour de lui, les couleurs reviennent jusqu'aux confins de la région !")
+				GameDialog.message("Le lieu respire. Autour de lui, les couleurs reviennent jusqu'aux confins de la région !")
 			end
-			if GameDialog.choice("L'arbre est en paix. Son cœur bat au rythme des saisons... Les changer ?")
+			if GameDialog.choice(PEACE[faction] + " au rythme des saisons... Les changer ?")
 				Season.choose()
 				return
 			end
 		end
-		if GameDialog.choice("Un arbre immense, creux. Quelque chose bouge à l'intérieur... Entrer ?")
+		why = closed(faction)
+		if why.size() > 0
+			GameDialog.message(why)
+			return
+		end
+		if GameDialog.choice(OUTSIDE[faction] + " Entrer ?")
 			Map.teleport(args[6], (args[7]: int), (args[8]: int))
 		end
 	else if what == "trunk"
@@ -317,9 +368,9 @@ use = function(args: string[]) do
 		end
 	else if what == "gate"
 		if over(args)
-			GameDialog.message("Les lianes se sont relâchées : elles s'écartent.")
+			GameDialog.message("Le sceau s'est relâché : le passage s'ouvre.")
 		else
-			GameDialog.message("Des lianes serrées : le gardien de cet étage les retient.")
+			GameDialog.message("Le passage est scellé : le gardien de cet étage le retient.")
 		end
 	else if what == "obstacle"
 		who = helper(dungeon, args[6])
@@ -344,26 +395,35 @@ use = function(args: string[]) do
 		if fight(args, "ordinary")
 			Engine.setVariable(dungeon + "_help_" + args[8], 1)
 			finish(args)
-			GameDialog.message("Il vous respecte : il vous aidera dans cet arbre.¤(Type " + args[8] + ")")
+			GameDialog.message("Il vous respecte : il vous aidera ici.¤(Type " + args[8] + ")")
 		end
 	else if what == "champion"
 		GameDialog.message("Le gardien de l'étage se durcit !")
 		if fight(args, "champion")
 			Engine.setVariable(dungeon + "_champion", 1)
 			finish(args)
-			GameDialog.message("Les lianes du gardien se relâchent.")
+			GameDialog.message("Le passage se libère.")
 		end
 	else if what == "boss"
-		GameDialog.message("Le cœur de l'arbre s'éveille...")
-		if fight(args, "boss")
+		faction = factionOfBoss((args[6]: int))
+		GameDialog.message(WAKES[faction])
+		won = false
+		# (The master of the Forges : its level follows the player)
+		if faction == 2
+			won = fight(["use", what, args[2], args[3], dungeon, args[5], args[6], (Faction.masterLevel(Party.level(0)): string)], "boss")
+		else
+			won = fight(args, "boss")
+		end
+		if won
 			finish(args)
 			Engine.setVariable(dungeon + "_done", 1)
 			if Carnet.claim(dungeon + "_done")
 				Bag.earn(5000)
 				Bag.add(2, 10)
-				GameDialog.message("L'arbre est en paix. Vous recevez 5000 pièces et 10 " + Bag.name(2) + " !")
+				GameDialog.message("Le lieu est en paix. Vous recevez 5000 pièces et 10 " + Bag.name(2) + " !")
+				Faction.masterBeaten(faction)
 			else
-				GameDialog.message("L'arbre est en paix.")
+				GameDialog.message("Le lieu est en paix.")
 			end
 		end
 	end

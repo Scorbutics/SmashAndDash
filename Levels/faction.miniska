@@ -209,21 +209,19 @@ end
 # Who is too weak is not taken on
 Worthy = 25
 
-challenge = function() do
-	if Party.level(0) < Worthy
-		GameDialog.message("Le maître des Forges t'attendra : reviens avec un Pokémon de niveau " + (Worthy: string) + " en tête.")
-		return
+# A master of a faction beaten, at the bottom of its dungeon (Levels/dungeon.miniska) : the reputation it is worth ; the Forges
+# open their chests
+masterBeaten = function(faction: int) do
+	for(k = 0
+	 k < 3
+	 k = k + 1) do
+		mark("rep_" + (faction: string) + "_")
 	end
-	if GameDialog.choice("Le maître des Forges te jauge : te mesurer à lui ?") == false
-		return
+	GameDialog.message(NAMES[faction] + " te respectent. (Réputation : " + (reputation(faction): string) + ")")
+	if faction == 2 && Carnet.claim(Beaten)
+		GameDialog.message("Le maître s'incline. Les Forges ouvrent leurs coffres : leurs plus belles pièces arrivent dans les magasins !")
 	end
-	if Battle.startGraded(75, masterLevel(Party.level(0)), "boss")
-		if Carnet.claim(Beaten)
-			GameDialog.message("Le maître s'incline. Les Forges ouvrent leurs coffres : leurs plus belles pièces arrivent dans les magasins !")
-		end
-	else
-		GameDialog.message("Reviens quand tu seras plus fort.")
-	end
+	promote(faction)
 end
 
 # What an envoy does for a friend, at each visit
@@ -254,7 +252,7 @@ talk = function(map: string, faction: int, roll: int) do
 	GameDialog.message(NAMES[faction] + " : " + CREEDS[faction] + "¤(" + RANKS[rank(reputation(faction))] + ", réputation " + (reputation(faction): string) + ")")
 	favour(faction)
 	if faction == 2 && challenges()
-		challenge()
+		GameDialog.message("Le maître des Forges t'attend, au fond de sa forge engloutie.")
 	end
 	if done >= Tasks
 		GameDialog.message("Tu as tout fait pour nous ici. D'autres envoyés t'attendent ailleurs.")

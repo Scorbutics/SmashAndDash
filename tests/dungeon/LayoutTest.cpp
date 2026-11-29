@@ -110,5 +110,21 @@ int main(int argc, char** argv) {
 		}
 		Expect(!dungeon::CheckFloors(layout, floors).empty(), "no walls : not seen");
 	}
+	// The themes : each one finished with any team, its own place
+	auto kinds = std::set<std::string>{};
+	for (auto faction = 0; faction < 4; faction++) {
+		const auto other = dungeon::ThemeOf(faction);
+		Expect(other.faction == faction && other.wild.size() >= 4 && other.champion.species > 0 && other.boss.species > 0, "the theme " + other.name);
+		kinds.insert(other.kind);
+		for (auto seed = 0ULL; seed < 3000; seed++) {
+			const auto layout = dungeon::Generate(other, seed);
+			Expect(dungeon::Check(other, layout).empty(), other.name + ", seed " + std::to_string(seed));
+			if (seed % 60 == 0) {
+				auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, other };
+				Expect(dungeon::CheckFloors(layout, dungeon::Build(layout, place)).empty(), other.name + ", floors, seed " + std::to_string(seed));
+			}
+		}
+	}
+	Expect(kinds.size() == 4, "four kinds");
 	return failures == 0 ? 0 : 1;
 }

@@ -65,6 +65,9 @@ public:
 	std::optional<ska::Point<int>> nearestBoss(ska::Point<int> block) const;
 	// The world is infinite
 	bool infinite() const { return m_seed.has_value(); }
+	// From a block to the middle of the nearest chunk that has an envoy of a faction (Levels/faction.miniska outpost), within 40
+	// chunks : in blocks, not out at sea ; none in another world
+	std::optional<ska::Point<int>> nearestEnvoy(ska::Point<int> block);
 	// The biome of a block (worldgen::Biome ; 4 : the open sea) ; -1 : not an infinite world, or indoors
 	int biomeAt(ska::Point<int> block);
 	// The chunks come since the last call (outdoors, in an infinite world) : their maps, their blocks in the world, their season,
@@ -148,4 +151,6 @@ private:
 	worldgen::RgbImage m_corr;
 	std::vector<chunks::Coordinates> m_arrived;
 	chunks::Depth depthAt(int x, int y);
+	// The number of a chunk (0 .. 9999)
+	int rollOf(chunks::Coordinates c) const;
 };

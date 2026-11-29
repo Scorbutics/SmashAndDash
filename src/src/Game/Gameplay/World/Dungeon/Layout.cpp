@@ -170,8 +170,53 @@ namespace {
 dungeon::Theme dungeon::GiantTree() {
 	auto theme = Theme{};
 	theme.name = "L'Arbre creux";
+	theme.kind = "arbre";
+	theme.faction = 1;
 	theme.types = { "Feu", "Eau", "Plante", "Insecte" };
+	theme.wild = { 10, 16, 11, 19, 20, 17 };
+	theme.champion = { 11, 3 };
+	theme.boss = { 12, 8 };
 	return theme;
+}
+
+dungeon::Theme dungeon::ThemeOf(const int faction) {
+	auto theme = GiantTree();
+	theme.faction = faction;
+	switch (faction) {
+	case 0:
+		theme.name = "L'Atelier sans couleurs";
+		theme.kind = "atelier";
+		theme.types = { "Psy", "Combat", "Insecte", "Electrique" };
+		theme.wild = { 16, 39, 52, 19, 63, 21 };
+		theme.champion = { 39, 5 };
+		theme.boss = { 96, 10 };
+		break;
+	case 2:
+		theme.name = "La Forge engloutie";
+		theme.kind = "forge";
+		theme.types = { "Eau", "Combat", "Sol", "Electrique" };
+		theme.wild = { 74, 66, 27, 58, 100, 50 };
+		theme.champion = { 27, 5 };
+		// (The level of the master follows the player : Levels/faction.miniska masterLevel)
+		theme.boss = { 75, 10 };
+		break;
+	case 3:
+		theme.name = "La Grotte des marées";
+		theme.kind = "grotte";
+		theme.types = { "Plante", "Electrique", "Combat", "Feu" };
+		theme.wild = { 60, 41, 54, 98, 79, 118 };
+		theme.champion = { 60, 3 };
+		theme.boss = { 61, 8 };
+		break;
+	default: break;
+	}
+	return theme;
+}
+
+int dungeon::FactionOf(const int rx, const int ry) {
+	const auto cx = rx / 2;
+	const auto cy = ry / 2;
+	return (cx * 7 + cy * 13 + (cx * cy) % 5) % 4;
 }
 
 dungeon::Layout dungeon::Generate(const Theme& theme, const std::uint64_t seed) {

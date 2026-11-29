@@ -14,6 +14,9 @@ waitTransition = function() do end
 # ([x, y] : x towards the east, y towards the south) ; [] in another world, in a room
 bossDirection = function() : int[] do return []: int end
 
+# The same, to the nearest envoy of a faction (Levels/faction.miniska) ; [] : none near
+envoyDirection = function() : int[] do return []: int end
+
 # The season of the region the player is in : 0 spring, 1 summer, 2 autumn, 3 winter (its water is ice, walked on) ; -1 : none
 # (a room, a dungeon). Levels/season.miniska changes it
 season = function() : int do return -1 end

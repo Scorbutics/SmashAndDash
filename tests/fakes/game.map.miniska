@@ -43,6 +43,11 @@ originX = function() : int do return 10120 end
 originY = function() : int do return 9880 end
 boss = []: int
 bossDirection = function() : int[] do return boss end
+envoy = []: int
+envoyDirection = function() : int[] do return envoy end
+setEnvoyDirection = function(direction: int[]) do
+	envoy = direction
+end
 
 shake = function(duration: int, intensity: int) do end
 crumbling = function(duration: int) do end

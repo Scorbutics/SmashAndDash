@@ -107,9 +107,11 @@ std::pair<int, int> dungeon::Start(const Layout& layout) {
 }
 
 std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& place) {
-	// (The species of the tree, by the part of the dungeon ; its nests by their type)
-	static const std::vector<int> wild{ 10, 16, 11, 19, 20, 17 };
-	const auto nest = [](const std::string& type) { return type == "Feu" ? 4 : type == "Eau" ? 7 : type == "Plante" ? 1 : 10; };
+	const auto& wild = place.theme.wild;
+	// The Pokemon of a nest, by its type
+	const auto nest = [](const std::string& type) {
+		return type == "Feu" ? 37 : type == "Eau" ? 60 : type == "Plante" ? 43 : type == "Combat" ? 66 : type == "Sol" ? 27 : type == "Electrique" ? 100 : type == "Psy" ? 63 : 10;
+	};
 	auto count = 0;
 	auto columns = 0;
 	auto rows = 0;
@@ -180,7 +182,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			break;
 		// (The levels of the guardians : what a team that fought its way to them is about, their grade adds to them : 8, 10
 		// Off the way to the door behind it : any of its sides can be entered)
-		case RoomKind::Champion: placed("champion", 10, 6, "11, " + S(std::max(1, level - 3))); break;
+		case RoomKind::Champion: placed("champion", 10, 6, S(place.theme.champion.species) + ", " + S(std::max(1, level - place.theme.champion.below))); break;
 		// (The big key : once the flowers are picked in the order the white one sings)
 		case RoomKind::BossKey:
 			placed("bosskey", 8, 4);
@@ -189,7 +191,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 				placed("flower", 4 + k * 4, k == 1 ? 6 : 7, S(k) + ", " + S(Song(layout.seed, i)));
 			}
 			break;
-		case RoomKind::Boss: placed("boss", 8, 5, "12, " + S(std::max(1, level - 8))); break;
+		case RoomKind::Boss: placed("boss", 8, 5, S(place.theme.boss.species) + ", " + S(std::max(1, level - place.theme.boss.below))); break;
 		}
 	}
 	for (auto d = 0; d < static_cast<int>(layout.doors.size()); d++) {

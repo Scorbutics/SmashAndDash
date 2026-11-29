@@ -162,6 +162,40 @@ std::optional<chunks::SeasonMix> WorldStreamer::seasonMix(const chunks::Coordina
 	return chunks::MixOf(around, worldgen::FloorMod(c.x, worldgen::RegionChunks), worldgen::FloorMod(c.y, worldgen::RegionChunks));
 }
 
+std::optional<ska::Point<int>> WorldStreamer::nearestEnvoy(const ska::Point<int> block) {
+	if (!m_seed || !m_grid.single.empty()) {
+		return std::nullopt;
+	}
+	const auto here = m_grid.at(block.x, block.y);
+	auto best = std::optional<ska::Point<int>>{};
+	for (auto ring = 0; ring <= 40; ring++) {
+		for (auto dy = -ring; dy <= ring; dy++) {
+			for (auto dx = -ring; dx <= ring; dx++) {
+				const auto c = chunks::Coordinates{ here.x + dx, here.y + dy };
+				if (std::max(std::abs(dx), std::abs(dy)) != ring || !m_grid.contains(c) || rollOf(c) % 50 != 23) {
+					continue;
+				}
+				const auto middle = ska::Point<int>{ m_grid.originX(c) + m_grid.chunkWidth / 2, m_grid.originY(c) + m_grid.chunkHeight / 2 };
+				if (biomeAt(middle) == 4) {
+					continue;
+				}
+				const auto to = ska::Point<int>{ middle.x - block.x, middle.y - block.y };
+				if (!best || to.x * to.x + to.y * to.y < best->x * best->x + best->y * best->y) {
+					best = to;
+				}
+			}
+		}
+		if (best) {
+			return best;
+		}
+	}
+	return std::nullopt;
+}
+
+int WorldStreamer::rollOf(const chunks::Coordinates c) const {
+	return static_cast<int>(worldgen::H01(c.x, c.y, *m_seed + 930) * 10000);
+}
+
 int WorldStreamer::biomeAt(const ska::Point<int> block) {
 	if (!m_seed || !m_grid.single.empty() || m_heights == nullptr) {
 		return -1;
@@ -184,7 +218,7 @@ std::vector<WorldStreamer::Arrived> WorldStreamer::takeArrived() {
 		const auto blocks = blocksOf(c);
 		const auto season = seasonAt({ blocks.x, blocks.y });
 		if (m_chunks.count(c) != 0 && season) {
-			result.push_back({ m_grid.name(c), blocks, *season, static_cast<int>(worldgen::H01(c.x, c.y, *m_seed + 930) * 10000) });
+			result.push_back({ m_grid.name(c), blocks, *season, rollOf(c) });
 		}
 	}
 	m_arrived.clear();

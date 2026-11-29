@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -37,7 +38,8 @@ private:
 	void renderBeacon(Ui::Canvas& canvas) const;
 
 	WorldState& m_worldState;
-	ska::Texture m_tree;
+	// The picture of each kind of dungeon (Menu/landmarks/<kind>.png : w_<kind>_<rx>_<ry>)
+	mutable std::map<std::string, ska::Texture> m_pictures;
 	Ui::Layer m_treeLayer;
 	Ui::Layer m_beaconLayer;
 	std::vector<Landmark> m_all;

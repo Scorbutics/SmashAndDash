@@ -145,7 +145,7 @@ class Dungeon:
     # The way to the boss : what is done, in this order (its walls and doors checked : sad_dungeon)
     ORDER = ["entrance", "lanterns", "key", "door", "nest1", "obstacle1", "nest2", "obstacle2", "champion", "gate", "song", "bosskey", "bossdoor", "boss", "exit"]
 
-    def __init__(self, game):
+    def __init__(self, game, ident=None):
         self.game = game
         self.world = glob.glob(f"{game.folder}/Saves/*/World")[0]
         # (The dungeon of the region of the start : written with it)
@@ -155,8 +155,9 @@ class Dungeon:
         start = [int(v) for v in game.eval("(Map.originX(): string) + \" \" + (Map.originY(): string)").split()]
         self.id = min((os.path.basename(p)[:-9] for p in landmarks), key=lambda i: sum(abs(a - b) for a, b in zip(self._at(i), start)) if start != [0, 0] else i)
         here = game.where()[2]
-        if here.startswith("w_arbre"):
+        if re.match(r"w_(arbre|forge|grotte|atelier)_\d+_\d+_\d$", here):
             self.id = here[:-2]
+        self.id = ident or self.id
         self.x, self.y = self._at(self.id)
         self.floors = sorted(os.path.basename(f) for f in glob.glob(f"{self.world}/{self.id}_*") if os.path.isdir(f))
         self.things, self.ways = [], []

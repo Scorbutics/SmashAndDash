@@ -5,6 +5,7 @@ Party = import "bind:game.party"
 GameDialog = import "bind:game.dialog"
 Carnet = import "bind:game.carnet"
 F = import "wd:Levels/faction"
+Dungeon = import "wd:Levels/dungeon"
 Shop = import "wd:Levels/shop"
 Surf = import "wd:Levels/surf"
 
@@ -73,12 +74,14 @@ run = function(args: string[]) do
 	Carnet.claim("rang_2_3")
 	Test.equal((Shop.stock().size(): string), "4", "not by the ranks either")
 	Test.equal((F.challenges(): string), "true", "their companion : the master accepts")
-	F.challenge()
-	all = GameDialog.messages()
-	Test.equal(all[all.size() - 1], "Le maître des Forges t'attendra : reviens avec un Pokémon de niveau 25 en tête.", "too weak")
 	Test.equal((F.masterLevel(30): string) + " " + (F.masterLevel(40): string), "16 26", "its level")
 	Test.equal((Shop.stock().contains(5): string), "false", "nothing opened")
-	Carnet.claim("forges_battues")
+	F.masterBeaten(0)
+	Test.equal((Shop.stock().contains(5): string), "false", "another master opens nothing there")
+	Test.equal(Dungeon.closed(1), "", "the tree is open")
+	Test.equal(((Dungeon.closed(2).size() > 0): string), "true", "the forge : too weak a team (level 5)")
+	F.masterBeaten(2)
+	Test.equal(Dungeon.closed(2), "", "beaten : its forge stays open")
 	Test.equal((Shop.stock().size(): string), "6", "the Forges beaten : all of it")
 	Test.equal((F.challenges(): string), "false", "beaten once")
 	Test.equal((Surf.ferry(): string), "false", "no boat yet")

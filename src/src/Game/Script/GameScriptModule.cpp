@@ -527,6 +527,14 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
 	});
+	m_builder.bindField("envoyDirection", [&worldState](std::vector<ska::NodeValue>) {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		if (const auto boss = worldState.nearestEnvoy()) {
+			result->push_back(ska::NodeValue{ static_cast<long>(boss->x) });
+			result->push_back(ska::NodeValue{ static_cast<long>(boss->y) });
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
+	});
 	m_builder.bindField("originX", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<long>(worldState.originOf(worldState.getMapName()).x) };
 	});

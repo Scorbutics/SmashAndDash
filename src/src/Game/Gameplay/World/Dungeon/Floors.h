@@ -37,6 +37,7 @@ namespace dungeon {
 		std::string map;
 		int x = 0;
 		int y = 0;
+		Theme theme = GiantTree();
 	};
 
 	// The puzzles : the lanterns of a room (a bit each, lit), what touching one changes ; the song of the flowers (its notes,

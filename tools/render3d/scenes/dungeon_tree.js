@@ -3,16 +3,20 @@
 // packs them into Resources/Dungeon and Sprites/Charsets/pnj91*.png
 import { MATERIALS as M } from "./tones.js";
 
-const WOOD = "#c08a50", BARK = "#6e4a30", DARK = "#4a3226", LEAF = "#86c22c", GOLD = "#f0c830", RED = "#d8423a", BLUE = "#4fa4e8";
+// The themes (--option theme=<kind>) : the floor, the walls, their shade, the pattern of the ground
+const THEMES = { arbre: ["#c08a50", "#6e4a30", "#4a3226", "planks", "#7d563a"], forge: ["#6a5c58", "#8a3c2c", "#33262a", "bricks", "#a34a30"], grotte: ["#8fb0b8", "#4a7a96", "#24405a", "cobbles", "#5c8ea6"], atelier: ["#e6dabc", "#a39880", "#5a5348", "planks", "#b8ad94"] };
+let WOOD = "#c08a50", BARK = "#6e4a30", DARK = "#4a3226", RIB = "#7d563a", GROUND = "planks";
+const LEAF = "#86c22c", GOLD = "#f0c830", RED = "#d8423a", BLUE = "#4fa4e8";
 
 export function build(THREE, S, options = {}) {
+	[WOOD, BARK, DARK, GROUND, RIB] = THEMES[options.theme ?? "arbre"];
 	const root = new THREE.Group();
 	const groups = {};
 	const group = (name) => { const g = new THREE.Group(); groups[name] = g; root.add(g); return g; };
 	const box = (g, x, y, z, w, h, d, color, round = 0.3, opts = { steps: 3 }) => { const m = S.box(w, h, d, color, round, opts); m.position.set(x, y, z); g.add(m); return m; };
 	const ball = (g, x, y, z, rx, ry, rz, color, opts = {}) => { const m = S.blob(rx, ry, rz, color, opts); m.position.set(x, y, z); g.add(m); return m; };
 	const plane = (g, color, opts) => { const m = S.part(new THREE.PlaneGeometry(4, 4), color, opts); m.rotation.x = -Math.PI / 2; m.userData.noInk = true; g.add(m); return m; };
-	const planks = { pattern: "planks", scale: 2, period: 1, patches: false };
+	const planks = { pattern: GROUND, scale: 2, period: 1, patches: false };
 	const ring = (g, r, color) => { const m = new THREE.Mesh(new THREE.RingGeometry(r - 0.025, r, 24), S.toon(color, { flat: true })); m.rotation.x = -Math.PI / 2; m.position.y = 0.01; m.userData.noInk = true; g.add(m); };
 
 	// The ground tiles
@@ -21,7 +25,7 @@ export function build(THREE, S, options = {}) {
 	plane(group("walltop"), DARK, { pattern: "dirt", period: 1, patches: false });
 	// The face of a wall : bark, in ribs
 	const face = group("wallface"); plane(face, WOOD, planks);
-	for (let k = -6; k <= 6; k++) box(face, k / 4, 0.62, 0, 0.23, 1.25, 0.3, k % 2 ? BARK : "#7d563a", 0.35);
+	for (let k = -6; k <= 6; k++) box(face, k / 4, 0.62, 0, 0.23, 1.25, 0.3, k % 2 ? BARK : RIB, 0.35);
 	const log = group("log"); ball(log, 0, 0.32, 0.02, 0.4, 0.5, 0.3, BARK, { facets: true }); ball(log, 0, 0.7, 0.02, 0.3, 0.1, 0.22, "#d8a868");
 	for (const [name, up] of [["up", true], ["down", false]]) {
 		const g = group(name); plane(g, up ? WOOD : "#2a1c18", up ? planks : { flat: true });
@@ -67,6 +71,11 @@ export function build(THREE, S, options = {}) {
 		for (const s of [-1, 1]) ball(g, -0.06 + s * 0.07, 0.97, 0.2, 0.025, 0.04, 0.02, "#241c18", { flat: true });
 		box(g, 0.36, 0.7, 0, 0.06, 1.4, 0.06, BARK, 0.3); box(g, 0.2, 1.18, 0.03, 0.34, 0.4, 0.04, "#f2e2bc", 0.1); ball(g, 0.2, 1.18, 0.08, 0.1, 0.12, 0.02, color, { flat: true });
 	});
+	// The other obstacles : a rock (Combat), a slide of sand (Sol), a machine (Electrique), a mist (Psy)
+	const rock = group("pnj934"); ball(rock, 0, 0.42, 0, 0.5, 0.48, 0.36, "#9a9488", { facets: true }); ball(rock, 0.26, 0.16, 0.16, 0.22, 0.18, 0.16, "#82796c", { facets: true });
+	const sand = group("pnj935"); for (let k = 0; k < 4; k++) ball(sand, (k - 1.5) * 0.24, 0.14 + (k % 2) * 0.16, 0, 0.36, 0.26, 0.28, k % 2 ? "#e2c286" : "#cfa868");
+	const machine = group("pnj936"); box(machine, 0, 0.5, 0, 0.9, 0.9, 0.26, "#5a6470", 0.15); for (const x of [-0.24, 0, 0.24]) box(machine, x, 0.5, 0.16, 0.07, 0.76, 0.06, "#8d98a4", 0.3); ball(machine, 0, 0.86, 0.2, 0.1, 0.1, 0.05, "#3a3430", { flat: true });
+	const mist = group("pnj937"); for (let k = 0; k < 7; k++) ball(mist, Math.sin(k * 2.1) * 0.26, 0.2 + k * 0.11, Math.cos(k * 1.7) * 0.06, 0.34 - k * 0.015, 0.14, 0.14, k % 2 ? "#cdb8e6" : "#e6dcf2");
 	const hollow = group("pnj920"); ball(hollow, 0, 0.5, -0.05, 0.62, 0.72, 0.36, BARK, { facets: true }); ball(hollow, 0, 0.34, 0.26, 0.26, 0.36, 0.1, "#1c1412", { flat: true }); ball(hollow, 0, 1.06, -0.1, 0.66, 0.34, 0.36, LEAF, { facets: true });
 	hollow.scale.setScalar(0.82);
 	S.ink(root);

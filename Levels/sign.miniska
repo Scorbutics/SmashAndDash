@@ -38,23 +38,41 @@ compass = function(x: int, y: int) : string do
 	return "le sud-est"
 end
 
-# The rumour of a boss there ("" : none). Its distance in steps (blocks), rounded to a hundred
+# About the length of a direction : the longest side and a third of the other
+length = function(direction: int[]) : int do
+	ax = absolute(direction[0])
+	ay = absolute(direction[1])
+	if ay > ax
+		return ay + ax / 3
+	end
+	return ax + ay / 3
+end
+
+# In steps (blocks), rounded to a hundred
+steps = function(direction: int[]) : string do
+	return ((((length(direction) + 50) / 100) * 100): string)
+end
+
+# The rumour of a boss there ("" : none)
 rumour = function(direction: int[]) : string do
 	if direction.size() != 2
 		return ""
 	end
-	ax = absolute(direction[0])
-	ay = absolute(direction[1])
-	# (About the length : the longest side and a third of the other)
-	distance = ax + ay / 3
-	if ay > ax
-		distance = ay + ax / 3
-	end
-	if distance < 160
+	if length(direction) < 160
 		return "On murmure qu'un Pokémon redoutable règne tout près d'ici..."
 	end
-	steps = ((distance + 50) / 100) * 100
-	return "On murmure qu'un Pokémon redoutable règne vers " + compass(direction[0], direction[1]) + ", à quelque " + (steps: string) + " pas d'ici..."
+	return "On murmure qu'un Pokémon redoutable règne vers " + compass(direction[0], direction[1]) + ", à quelque " + steps(direction) + " pas d'ici..."
+end
+
+# Where the nearest envoy of a faction stands ("" : none)
+envoy = function(direction: int[]) : string do
+	if direction.size() != 2
+		return ""
+	end
+	if length(direction) < 100
+		return "Une bannière flotte tout près : un envoyé attend les voyageurs."
+	end
+	return "Un envoyé attend les voyageurs vers " + compass(direction[0], direction[1]) + ", à quelque " + steps(direction) + " pas."
 end
 
 run = function(args: string[]) do
@@ -64,5 +82,9 @@ run = function(args: string[]) do
 	hint = rumour(Map.bossDirection())
 	if hint.size() > 0
 		GameDialog.message(hint)
+	end
+	way = envoy(Map.envoyDirection())
+	if way.size() > 0
+		GameDialog.message(way)
 	end
 end

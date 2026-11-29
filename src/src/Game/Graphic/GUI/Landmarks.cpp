@@ -14,7 +14,6 @@
 
 Landmarks::Landmarks(WorldState& worldState) :
 	m_worldState(worldState),
-	m_tree("./Menu/landmarks/arbre.png"),
 	m_treeLayer([this](Ui::Canvas& canvas) { renderTree(canvas); }, 0),
 	m_beaconLayer([this](Ui::Canvas& canvas) { renderBeacon(canvas); }, GUI_DEFAULT_DISPLAY_PRIORITY + 1) {
 }
@@ -74,11 +73,18 @@ void Landmarks::graphicUpdate(ska::DrawableContainer& drawables) {
 }
 
 void Landmarks::renderTree(Ui::Canvas& canvas) const {
+	const auto from = m_near->id.find('_') + 1;
+	const auto kind = m_near->id.substr(from, m_near->id.find('_', from) - from);
+	auto found = m_pictures.find(kind);
+	if (found == m_pictures.end()) {
+		found = m_pictures.emplace(kind, ska::Texture{ "./Menu/landmarks/" + kind + ".png" }).first;
+	}
+	const auto& picture = found->second;
 	const auto& camera = m_worldState.getCamera().getDisplay();
 	const auto size = static_cast<int>(WorldStreamer::BlockSize);
-	const auto x = m_near->x * size + size / 2 - camera.x - static_cast<int>(m_tree.getWidth()) / 2;
-	const auto y = (m_near->y + 1) * size - camera.y - static_cast<int>(m_tree.getHeight());
-	canvas.image(m_tree, x, y);
+	const auto x = m_near->x * size + size / 2 - camera.x - static_cast<int>(picture.getWidth()) / 2;
+	const auto y = (m_near->y + 1) * size - camera.y - static_cast<int>(picture.getHeight());
+	canvas.image(picture, x, y);
 }
 
 void Landmarks::renderBeacon(Ui::Canvas& canvas) const {

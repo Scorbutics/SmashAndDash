@@ -44,8 +44,21 @@ namespace dungeon {
 	};
 
 	// What a theme asks for : its types of obstacles, its size
+	// A guardian : its species, the levels it stands below the ones of its place (its grade adds its own : 8 a champion, 10 a boss)
+	struct Guardian {
+		int species = 0;
+		int below = 0;
+	};
+
 	struct Theme {
 		std::string name;
+		// Its maps w_<kind>_<rx>_<ry>_<floor>, its chipset Resources/Dungeon/<kind>.png, its landmark Menu/landmarks/<kind>.png
+		std::string kind;
+		// Its faction (Levels/faction.miniska) : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees
+		int faction = 1;
+		// What is met in its rooms
+		std::vector<int> wild;
+		Guardian champion, boss;
 		std::vector<std::string> types;
 		int floors = 3;
 		int width = 4;
@@ -55,6 +68,10 @@ namespace dungeon {
 		int partMax = 4;
 	};
 	Theme GiantTree();
+	// The theme of a faction : the tree, the forge, the sea cave, the workshop
+	Theme ThemeOf(int faction);
+	// The faction of a region (the same as Levels/faction.miniska factionOf)
+	int FactionOf(int rx, int ry);
 
 	Layout Generate(const Theme& theme, std::uint64_t seed);
 

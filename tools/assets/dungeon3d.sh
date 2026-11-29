@@ -9,6 +9,12 @@ node tools/render3d/render.mjs dungeon_tree --out "$work" >/dev/null
 touch Resources/Dungeon/arbre/scripts.txt Resources/Dungeon/arbre/Scripts/.keep
 node tools/render3d/render.mjs landmark_tree --out "$work" >/dev/null
 mkdir -p Menu/landmarks && cp "$work/landmark_tree.png" Menu/landmarks/arbre.png
+node tools/render3d/render.mjs landmarks --out "$work" >/dev/null
+for kind in forge grotte atelier; do
+	cp "$work/landmark_$kind.png" "Menu/landmarks/$kind.png"
+	node tools/render3d/render.mjs dungeon_tree --option theme=$kind --out "$work/$kind" >/dev/null
+	mkdir -p "Resources/Dungeon/$kind/Scripts"; touch "Resources/Dungeon/$kind/scripts.txt" "Resources/Dungeon/$kind/Scripts/.keep"
+done
 python3 - "$work" <<'PY'
 import sys
 from PIL import Image
@@ -23,28 +29,29 @@ def flat(image):
             if a >= 128:
                 out.putpixel((x, y), (188, 151, 255) if (r, g, b) == KEY else (r, g, b))
     return out
-chip = Image.new("RGB", (COLUMNS * 48, ROWS * 48), KEY)
-col = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))
-mask = Image.new("RGB", (COLUMNS * 4, ROWS * 4), (0, 0, 0))
-prop = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))
-# (From the column 6 : the first ones are the water of every chipset, Floors.h FirstColumn)
-for i, (name, solid, stands) in enumerate(TILES, 6):
-    picture = flat(Image.open(f"{work}/tile_{name}.png"))
-    chip.paste(picture, (i * 48, 0))
-    col.putpixel((i, 0), (0, 0, 0) if solid else (255, 255, 255))
-    prop.putpixel((i, 0), (0, 1 if stands else 0, 0))   # an object that stands on its block (worldgen tile_base 0), else flat
-    if solid:
-        for cy in range(4):
-            for cx in range(4):
-                # A wall : its whole block ; an object : where it is drawn
-                cell = picture.crop((cx * 12, cy * 12, cx * 12 + 12, cy * 12 + 12))
-                drawn = sum(1 for y in range(12) for x in range(12) if cell.getpixel((x, y)) != KEY)
-                if not stands or drawn > 48:
-                    mask.putpixel((i * 4 + cx, cy), (255, 255, 255))
-for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
-    image.save(f"Resources/Dungeon/arbre.png{suffix}", "PNG")
+for kind in ("arbre", "forge", "grotte", "atelier"):
+    chip = Image.new("RGB", (COLUMNS * 48, ROWS * 48), KEY)
+    col = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))
+    mask = Image.new("RGB", (COLUMNS * 4, ROWS * 4), (0, 0, 0))
+    prop = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))
+    # (From the column 6 : the first ones are the water of every chipset, Floors.h FirstColumn)
+    for i, (name, solid, stands) in enumerate(TILES, 6):
+        picture = flat(Image.open(f"{work}/{'' if kind == 'arbre' else kind + '/'}tile_{name}.png"))
+        chip.paste(picture, (i * 48, 0))
+        col.putpixel((i, 0), (0, 0, 0) if solid else (255, 255, 255))
+        prop.putpixel((i, 0), (0, 1 if stands else 0, 0))   # an object that stands on its block (worldgen tile_base 0), else flat
+        if solid:
+            for cy in range(4):
+                for cx in range(4):
+                    # A wall : its whole block ; an object : where it is drawn
+                    cell = picture.crop((cx * 12, cy * 12, cx * 12 + 12, cy * 12 + 12))
+                    drawn = sum(1 for y in range(12) for x in range(12) if cell.getpixel((x, y)) != KEY)
+                    if not stands or drawn > 48:
+                        mask.putpixel((i * 4 + cx, cy), (255, 255, 255))
+    for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
+        image.save(f"Resources/Dungeon/{kind}.png{suffix}", "PNG")
 # (921 : nothing drawn, the trunk of the tree outside and its hollow, which block : the tree is a landmark, drawn over)
-for n in list(range(910, 934)):
+for n in list(range(910, 938)):
     frame = flat(Image.open(f"{work}/pnj{n}.png")) if n != 921 else Image.new("RGB", (72, 72), KEY)
     sheet = Image.new("RGB", (432, 576), KEY)
     for row in range(8):
