@@ -1,5 +1,6 @@
 #include "Floors.h"
 #include <algorithm>
+#include <cstdlib>
 #include <deque>
 #include <set>
 
@@ -101,6 +102,41 @@ int dungeon::Song(const std::uint64_t seed, const int room) {
 	return song;
 }
 
+std::vector<int> dungeon::CratePlan(const std::uint64_t seed, const int room) {
+	auto value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 193ULL;
+	const auto next = [&value](const int n) {
+		value = value * 6364136223846793005ULL + 1442695040888963407ULL;
+		return static_cast<int>((value >> 33U) % static_cast<std::uint64_t>(n));
+	};
+	// A block at least between two of them (drawn again when there is no room left)
+	auto plan = std::vector<int>{};
+	auto tries = 0;
+	while (static_cast<int>(plan.size()) < 2 * Crates) {
+		if (++tries % 60 == 0) {
+			plan.clear();
+		}
+		const auto x = PushLeft + next(PushRight - PushLeft + 1);
+		const auto y = PushTop + next(PushBottom - PushTop + 1);
+		auto ok = true;
+		for (const auto other : plan) {
+			ok = ok && std::max(std::abs(other % 100 - x), std::abs(other / 100 - y)) > 1;
+		}
+		if (ok) {
+			plan.push_back(x + 100 * y);
+		}
+	}
+	return plan;
+}
+
+int dungeon::BasinGoal(const std::uint64_t seed, const int room) {
+	static const int goals[] = { 4, 1, 7, 6, 2 };
+	return goals[(seed / 11 + static_cast<std::uint64_t>(room)) % 5];
+}
+
+int dungeon::FirstCanvas(const std::uint64_t seed, const int room) {
+	return static_cast<int>((seed / 13 + static_cast<std::uint64_t>(room)) % 5) * 2;
+}
+
 std::pair<int, int> dungeon::Start(const Layout& layout) {
 	const auto& room = layout.rooms[static_cast<std::size_t>(layout.entrance)];
 	return { room.x * RoomWidth + MiddleX, room.y * RoomHeight + RoomHeight - 3 };
@@ -185,7 +221,33 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		case RoomKind::Champion: placed("champion", 10, 6, S(place.theme.champion.species) + ", " + S(std::max(1, level - place.theme.champion.below))); break;
 		// (The big key : once the flowers are picked in the order the white one sings)
 		case RoomKind::BossKey:
-			placed("bosskey", 8, 4);
+			placed("bosskey", 8, 4, S(place.theme.faction));
+			if (place.theme.faction == 2) {
+				const auto plan = CratePlan(layout.seed, i);
+				auto plates = std::string{};
+				for (auto k = Crates; k < 2 * Crates; k++) {
+					const auto at = plan[static_cast<std::size_t>(k)];
+					builder.set(x0 + at % 100, y0 + at / 100, Tile::Mat);
+					plates += ", " + S(x0 + at % 100) + ", " + S(y0 + at / 100);
+				}
+				for (auto k = 0; k < Crates; k++) {
+					const auto at = plan[static_cast<std::size_t>(k)];
+					placed("crate", at % 100, at / 100, S(k) + plates);
+				}
+				break;
+			}
+			if (place.theme.faction == 3) {
+				for (auto k = 0; k < Basins; k++) {
+					placed("basin", 4 + k * 4, 8, S(k) + ", " + S(BasinGoal(layout.seed, i)));
+				}
+				break;
+			}
+			if (place.theme.faction == 0) {
+				for (auto k = 0; k < Canvases; k++) {
+					placed("canvas", 4 + (k % 3) * 4, 6 + (k / 3) * 2, S(k) + ", " + S(FirstCanvas(layout.seed, i)));
+				}
+				break;
+			}
 			placed("singer", 8, 9, S(Song(layout.seed, i)));
 			for (auto k = 0; k < 3; k++) {
 				placed("flower", 4 + k * 4, k == 1 ? 6 : 7, S(k) + ", " + S(Song(layout.seed, i)));

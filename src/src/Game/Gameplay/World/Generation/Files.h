@@ -25,7 +25,7 @@ namespace worldgen {
 	// its .ini, its wild Pokemon at that level) ; 13 : the lairs (a champion in each region, a boss in some : their events) ;
 	// 14 : the dungeons (World/Dungeon : their floors, the event of their tree) ;
 	// 15 : their tree a landmark, their puzzles, the levels of their guardians
-	constexpr int WorldVersion = 19;
+	constexpr int WorldVersion = 20;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

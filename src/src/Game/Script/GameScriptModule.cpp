@@ -360,6 +360,14 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		return ska::NodeValue{ static_cast<long>(Require<ska::AnimationComponent>(entityManager, entity, "have a direction").state) };
 	});
 
+	m_builder.bindField("facing", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
+		const auto entity = Entity(handles, entityManager, params[0]);
+		if (entityManager.hasComponent<GridMovementComponent>(entity)) {
+			return ska::NodeValue{ static_cast<long>(entityManager.getComponent<GridMovementComponent>(entity).facing % 4) };
+		}
+		return ska::NodeValue{ 0L };
+	});
+
 	m_builder.bindField("setDirection", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
 		const auto entity = Entity(handles, entityManager, params[0]);
 		Require<ska::AnimationComponent>(entityManager, entity, "have a direction").state = params[1].nodeval<long>();

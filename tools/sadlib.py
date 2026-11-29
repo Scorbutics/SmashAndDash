@@ -177,7 +177,7 @@ class Dungeon:
         for what in ("key", "door", "champion", "gate", "bosskey", "bossdoor", "boss"):
             self.steps[what] = next(t for t in self.things if t.what == what)
         self.steps["lanterns"] = [t for t in self.things if t.what == "lantern"]
-        self.steps["song"] = next(t for t in self.things if t.what == "singer")
+        self.steps["song"] = next((t for t in self.things if t.what == "singer"), None) or [t for t in self.things if t.what in ("crate", "basin", "canvas")]
 
     def _at(self, ident):
         return [int(v) for v in open(f"{self.world}/{ident}.landmark").read().split()]
@@ -196,7 +196,7 @@ class Dungeon:
         if step == "lanterns":
             return {f"{self.id}_solved_{t[0].room}": 1, f"{self.id}_lanterns_{t[0].room}": 32}
         if step == "song":
-            return {f"{self.id}_solved_{t.room}": 1}
+            return {f"{self.id}_solved_{(t[0] if isinstance(t, list) else t).room}": 1}
         out = {self.flag(t): 1}
         if step == "key":
             out[f"{self.id}_keys"] = 1

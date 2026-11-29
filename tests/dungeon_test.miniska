@@ -62,6 +62,23 @@ run = function(args: string[]) do
 	D.run(["use", "bossdoor", "8", "12", "t", "d4"])
 	Test.equal((Engine.variable("t_bossdoor_d4"): string), "1", "open")
 
+	# The basins : 8 0 0, poured as wanted
+	Test.equal((D.pour(800, 0, 1): string), "350", "the big one into the middle one")
+	Test.equal((D.pour(350, 1, 2): string), "323", "no more than the small one holds")
+	Test.equal((D.pour(350, 1, 1): string), "350", "into itself : nothing")
+	D.run(["use", "basin", "4", "8", "t", "20", "0", "3"])
+	Test.equal((Engine.variable("t_from_20"): string), "1", "the big one chosen")
+	D.run(["use", "basin", "8", "8", "t", "20", "1", "3"])
+	Test.equal((Engine.variable("t_solved_20"): string), "1", "3 left in it")
+	# The canvases : in one stroke from the middle one
+	D.run(["use", "canvas", "4", "6", "t", "21", "0", "4"])
+	Test.equal((Engine.variable("t_canvas_21"): string), ((16 * 16 + 4 + 1): string), "not beside the last one : wiped")
+	["1", "0", "3", "6", "7", "8", "5", "2"] | (k, i) do
+		D.run(["use", "canvas", "4", "6", "t", "21", k, "4"])
+	end
+	Test.equal((Engine.variable("t_solved_21"): string), "1", "painted")
+	# The crates : never along the walls
+	Test.equal((D.inside(17 + 2, 13 + 6): string) + (D.inside(17 + 1, 13 + 5): string) + (D.inside(17 + 14, 13 + 10): string), "truefalsefalse", "where they go")
 	# A chest, once : emptied by a game not saved, it is empty
 	D.run(["use", "chest", "8", "4", "t", "6"])
 	Test.equal((Bag.count(1): string), "2", "its items")

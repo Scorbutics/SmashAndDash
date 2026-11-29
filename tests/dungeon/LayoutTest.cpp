@@ -1,5 +1,9 @@
 // The plans of the dungeons : ctest -R sad_dungeon ; `sad_dungeon_test draw <seed>` draws one (tools/dungeon)
+#include <algorithm>
+#include <array>
 #include <cstdio>
+#include <functional>
+#include <vector>
 #include <cstdlib>
 #include <set>
 #include <string>
@@ -126,5 +130,76 @@ int main(int argc, char** argv) {
 		}
 	}
 	Expect(kinds.size() == 4, "four kinds");
+	// The crates : from anywhere they can be, pushed back onto the plates (a search from the plates, pulling ; the player walks
+	// around them by the walls). The canvases : one stroke from the first one ; the basins : poured to the goal
+	{
+		using namespace dungeon;
+		const auto w = PushRight - PushLeft + 1, h = PushBottom - PushTop + 1;
+		const auto inside = [&](int x, int y) { return x >= 0 && y >= 0 && x < w && y < h && !(x + PushLeft == 8 && y + PushTop == 4); };
+		const auto n = w * h;
+		for (auto seed = 0ULL; seed < 6; seed++) {
+			const auto plan = CratePlan(seed * 977 + 5, 4);
+			const auto cell = [&](int at) { return (at / 100 - PushTop) * w + at % 100 - PushLeft; };
+			auto all = std::set<int>{ plan.begin(), plan.end() };
+			Expect(all.size() == 6, "six blocks");
+			for (const auto at : plan) {
+				Expect(inside(at % 100 - PushLeft, at / 100 - PushTop), "a crate or a plate inside");
+			}
+			const auto key = [&](std::array<int, 3> s) { std::sort(s.begin(), s.end()); return static_cast<std::size_t>((s[0] * n + s[1]) * n + s[2]); };
+			auto seen = std::vector<bool>(static_cast<std::size_t>(n) * n * n, false);
+			auto queue = std::vector<std::array<int, 3>>{ { cell(plan[3]), cell(plan[4]), cell(plan[5]) } };
+			seen[key(queue[0])] = true;
+			for (auto i = std::size_t{ 0 }; i < queue.size(); i++) {
+				for (auto k = 0; k < 3; k++) {
+					for (const auto& [dx, dy] : { std::pair{ 1, 0 }, std::pair{ -1, 0 }, std::pair{ 0, 1 }, std::pair{ 0, -1 } }) {
+						const auto s = queue[i];
+						const auto x = s[static_cast<std::size_t>(k)] % w, y = s[static_cast<std::size_t>(k)] / w;
+						// It was pushed from x - dx : free then, and the player stood behind it (inside or along the walls, not on a crate nor the key)
+						const auto fx = x - dx, fy = y - dy, px = fx - dx, py = fy - dy;
+						const auto taken = [&](int tx, int ty) { for (auto o = 0; o < 3; o++) { if (o != k && s[static_cast<std::size_t>(o)] % w == tx && s[static_cast<std::size_t>(o)] / w == ty) { return true; } } return false; };
+						if (!inside(fx, fy) || taken(fx, fy) || taken(px, py) || (px + PushLeft == 8 && py + PushTop == 4)) {
+							continue;
+						}
+						auto before = s;
+						before[static_cast<std::size_t>(k)] = fy * w + fx;
+						const auto id = key(before);
+						if (!seen[id]) {
+							seen[id] = true;
+							queue.push_back(before);
+						}
+					}
+				}
+			}
+			// Every placing of three crates
+			auto total = std::size_t{ 0 };
+			for (auto a = 0; a < n; a++) { for (auto b = a + 1; b < n; b++) { for (auto c = b + 1; c < n; c++) { total += inside(a % w, a / w) && inside(b % w, b / w) && inside(c % w, c / w) ? 1 : 0; } } }
+			Expect(queue.size() == total, "the crates are never stuck : " + std::to_string(queue.size()) + " of " + std::to_string(total));
+		}
+	}
+	for (auto seed = 0ULL; seed < 400; seed++) {
+		const auto goal = dungeon::BasinGoal(seed, 3);
+		auto reached = std::set<std::array<int, 3>>{ { 8, 0, 0 } };
+		auto queue = std::vector<std::array<int, 3>>{ { 8, 0, 0 } };
+		const std::array<int, 3> room{ 8, 5, 3 };
+		auto found = false;
+		for (auto i = std::size_t{ 0 }; i < queue.size(); i++) {
+			found = found || queue[i][0] == goal;
+			for (auto a = 0U; a < 3; a++) { for (auto b = 0U; b < 3; b++) {
+				auto s = queue[i];
+				const auto poured = a == b ? 0 : std::min(s[a], room[b] - s[b]);
+				s[a] -= poured; s[b] += poured;
+				if (reached.insert(s).second) { queue.push_back(s); }
+			} }
+		}
+		Expect(found && goal != 8, "the basins, seed " + std::to_string(seed));
+		const auto first = dungeon::FirstCanvas(seed, 3);
+		auto strokes = 0;
+		const std::function<void(int, int)> go = [&](int at, int mask) {
+			strokes += mask == 511 ? 1 : 0;
+			for (auto k = 0; k < 9; k++) { if (!((mask >> k) & 1) && std::abs(k % 3 - at % 3) + std::abs(k / 3 - at / 3) == 1) { go(k, mask | (1 << k)); } }
+		};
+		go(first, 1 << first);
+		Expect(strokes > 0, "the canvases, seed " + std::to_string(seed));
+	}
 	return failures == 0 ? 0 : 1;
 }

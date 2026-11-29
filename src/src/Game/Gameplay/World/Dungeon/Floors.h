@@ -48,6 +48,18 @@ namespace dungeon {
 	int Touch(int lantern);
 	int Song(std::uint64_t seed, int room);
 
+	// The puzzles of the other themes (the room of the big key). The forge : crates pushed onto plates, inside the room (PushX.. : never
+	// along its walls, where the player walks around them) ; blocks of the room, x + 100 y, the crates then their plates
+	constexpr int Crates = 3;
+	constexpr int PushLeft = 2, PushRight = RoomWidth - 3, PushTop = 6, PushBottom = RoomHeight - 4;
+	std::vector<int> CratePlan(std::uint64_t seed, int room);
+	// The cave : basins of 8, 5 and 3, the first one full ; what the big one is to hold
+	constexpr int Basins = 3;
+	int BasinGoal(std::uint64_t seed, int room);
+	// The workshop : 3 x 3 canvases painted in one stroke, side by side, from this one (a corner or the middle : else it cannot be)
+	constexpr int Canvases = 9;
+	int FirstCanvas(std::uint64_t seed, int room);
+
 	// The block the player comes in on, by the entrance (floor 0)
 	std::pair<int, int> Start(const Layout& layout);
 	std::vector<Floor> Build(const Layout& layout, const Place& place);
