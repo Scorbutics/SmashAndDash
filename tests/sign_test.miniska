@@ -14,6 +14,7 @@ run = function(args: string[]) do
 
 	Sign.run(["Bourg Clair"])
 	Test.equal((GameDialog.messages().size(): string), "1", "an old world : the text alone")
+	Test.equal((Map.paintedBy()[0]: string), "26", "the place is painted around")
 	Map.setBossDirection([0, 1200])
 	Sign.run(["Bourg Clair"])
 	shown = GameDialog.messages()

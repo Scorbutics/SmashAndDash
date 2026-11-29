@@ -18,6 +18,11 @@ bossDirection = function() : int[] do return []: int end
 # (a room, a dungeon). Levels/season.miniska changes it
 season = function() : int do return -1 end
 
+# The infinite world is a sketch, it gains its colours where the player goes : "radius" blocks around the player are painted,
+# its whole region (0). How much of the region is painted then (percents ; 0 in a room, in another world)
+paint = function(radius: int) : int do return 0 end
+painted = function() : int do return 0 end
+
 # The blocks are those of the world the player is in : outdoors, all the maps "w_<x>_<y>" make one world (the first block
 # of "w_5_4" is 200, 160). originX, originY : the block of the world of the first block of the map of the player
 originX = function() : int do return 0 end

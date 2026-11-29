@@ -92,6 +92,7 @@ set(GAME_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 # Scripts only imported by the other scripts (no "run" function)
 set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Levels/season.miniska
+	${GAME_ROOT_DIR}/Levels/revive.miniska
 	${GAME_ROOT_DIR}/Levels/dialog.miniska
 	${GAME_ROOT_DIR}/Levels/jump_wall.miniska
 	${GAME_ROOT_DIR}/Levels/shop.miniska
@@ -129,7 +130,7 @@ target_include_directories(sad_worldgen_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 add_test(NAME sad_worldgen COMMAND sad_worldgen_test WORKING_DIRECTORY ${GAME_ROOT_DIR})
 
 # The pure C++ of the chunks of the world (World/Chunks)
-add_executable(sad_chunks_test ${GAME_ROOT_DIR}/tests/chunks/ChunksTest.cpp ${GAME_ROOT_DIR}/tests/chunks/SeasonTest.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+add_executable(sad_chunks_test ${GAME_ROOT_DIR}/tests/chunks/ChunksTest.cpp ${GAME_ROOT_DIR}/tests/chunks/SeasonTest.cpp ${GAME_ROOT_DIR}/tests/chunks/PaintedTest.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 target_include_directories(sad_chunks_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${GAME_ROOT_DIR}/external/ska/external/doctest)
 find_package(Threads REQUIRED)
 target_link_libraries(sad_chunks_test Threads::Threads)

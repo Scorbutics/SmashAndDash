@@ -1,3 +1,5 @@
+#include <filesystem>
+#include <fstream>
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "Game/Gameplay/Data/SavePaths.h"
 #include <cmath>
@@ -17,6 +19,7 @@
 #include "AI/IARandomMovementComponent.h"
 #include "AI/IADefinedMovementComponent.h"
 #include "WorldState.h"
+#include "Generation/Region.h"
 #include "DevHooks.h"
 #include "../Control/GridMovementComponent.h"
 #include "../Mobs/WildPokemonComponent.h"
@@ -168,6 +171,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 				std::to_string(chunk.roll) }, context);
 		}
 	}
+	updatePainted(timeStep);
 	m_streamer->updateAnimations();
 	m_fade.update(timeStep);
 	m_debugDrawer.eventUpdate(timeStep);
@@ -351,6 +355,7 @@ void WorldState::saveGame() {
 	const auto origin = originOf(map);
 	m_saveManager.saveGame(map, block.x - origin.x, block.y - origin.y);
 	m_chunkEntities->save(SaveDirectory() + m_saveManager.getPathName(), m_streamer->loaded());
+	savePainted();
 	SLOG(ska::LogLevel::Info) << "Game saved (" << map << ", " << block.x - origin.x << ", " << block.y - origin.y << ")";
 }
 
@@ -471,6 +476,73 @@ int WorldState::season() {
 	const auto blockSize = static_cast<float>(m_world.getBlockSize());
 	const auto season = m_streamer->seasonAt({ static_cast<int>(player->x / blockSize), static_cast<int>(player->y / blockSize) });
 	return season ? static_cast<int>(*season) : -1;
+}
+
+const chunks::Painted* WorldState::painted() {
+	return outdoors() && m_streamer->infinite() ? &m_painted : nullptr;
+}
+
+void WorldState::updatePainted(const unsigned int ellapsedTime) {
+	m_painted.update(ellapsedTime);
+	m_paintedAge += ellapsedTime;
+	// (Saved as it changes, not with the game : a place seen stays seen ; not at each step)
+	if (m_painted.dirty() && m_paintedAge >= 5000) {
+		savePainted();
+	}
+	const auto player = playerPosition();
+	if (!player || painted() == nullptr) {
+		return;
+	}
+	const auto size = static_cast<float>(WorldStreamer::BlockSize);
+	const auto x = static_cast<int>((player->x + size / 2.F) / size);
+	const auto y = static_cast<int>((player->y + size / 2.F) / size);
+	// The place the game starts from is known
+	m_painted.paint(x, y, m_painted.empty() ? 20.F : 5.5F);
+}
+
+void WorldState::savePainted() {
+	m_paintedAge = 0;
+	// (Written beside, then put in its place : a game stopped meanwhile keeps the one before)
+	const auto path = SaveDirectory() + m_saveManager.getPathName() + "/painted.txt";
+	{
+		auto file = std::ofstream{ path + ".new", std::ios::trunc };
+		m_painted.save(file);
+	}
+	auto error = std::error_code{};
+	std::filesystem::rename(path + ".new", path, error);
+	if (error) {
+		SLOG(ska::LogLevel::Error) << "Painted : " << path << " cannot be written (" << error.message() << ")";
+	}
+}
+
+int WorldState::paint(const int radius) {
+	const auto player = playerPosition();
+	if (!player || painted() == nullptr) {
+		return 0;
+	}
+	const auto size = static_cast<float>(WorldStreamer::BlockSize);
+	const auto x = static_cast<int>((player->x + size / 2.F) / size);
+	const auto y = static_cast<int>((player->y + size / 2.F) / size);
+	if (radius > 0) {
+		m_painted.paint(x, y, static_cast<float>(std::min(radius, 160)));
+	} else {
+		const auto region = worldgen::RegionOf(x, y);
+		const auto side = worldgen::RegionChunks * 40;
+		m_painted.paintAll(region.first * side, region.second * side, side, side);
+	}
+	savePainted();
+	return paintedPercent();
+}
+
+int WorldState::paintedPercent() {
+	const auto player = playerPosition();
+	if (!player || painted() == nullptr) {
+		return 0;
+	}
+	const auto size = static_cast<float>(WorldStreamer::BlockSize);
+	const auto region = worldgen::RegionOf(static_cast<int>(player->x / size), static_cast<int>(player->y / size));
+	const auto side = worldgen::RegionChunks * 40;
+	return m_painted.percent(region.first * side, region.second * side, side, side);
 }
 
 bool WorldState::outdoors() {
@@ -934,6 +1006,8 @@ ska::Point<int> WorldState::reinit(const std::string& map, const std::optional<s
 	if (!m_recordsLoaded) {
 		m_chunkEntities->load(SaveDirectory() + m_saveManager.getPathName());
 		m_recordsLoaded = true;
+		auto file = std::ifstream{ SaveDirectory() + m_saveManager.getPathName() + "/painted.txt" };
+		m_painted.load(file);
 	}
 	//DEBUT CLEAN UP
 	// The chunks of the world left keep their entities
@@ -1053,7 +1127,11 @@ void WorldState::battleEnded(const BattleResult& result) {
 	carnetSyncTeam();
 }
 
-WorldState::~WorldState() = default;
+WorldState::~WorldState() {
+	if (m_painted.dirty()) {
+		savePainted();
+	}
+}
 
 SavegameManager& WorldState::getSaveGame() {
 	return m_saveManager;

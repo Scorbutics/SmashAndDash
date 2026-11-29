@@ -3,18 +3,24 @@
 #include <algorithm>
 #include <cstdlib>
 #include "Core/Draw/Renderer.h"
+#include "../Gameplay/World/WorldState.h"
+#include "../Utils/IDs.h"
 #include "Graphic/System/CameraSystem.h"
 
-PaperLook::PaperLook(ska::CameraSystem& camera) :
-	m_camera(camera),
+PaperLook::PaperLook(WorldState& worldState) :
+	m_worldState(worldState),
+	m_camera(worldState.getCamera()),
 	m_shader("./Shaders/paper", true),
-	m_hook(*this) {
+	m_hook(*this),
+	m_mask(*this) {
 	const auto* env = std::getenv("SAD_PAPER");
 	if (env != nullptr) {
 		m_strength = std::clamp(static_cast<float>(std::atof(env)), 0.F, 2.F);
 	}
 	// The first of the drawings of the world : the shader is set before the world goes on the screen
 	m_hook.setPriority(-1000000);
+	// The last one
+	m_mask.setPriority(WorldInterfacePriority - 1);
 }
 
 PaperLook::~PaperLook() {
@@ -26,6 +32,10 @@ PaperLook::~PaperLook() {
 void PaperLook::graphicUpdate(ska::DrawableContainer& drawables) {
 	if (m_strength > 0.F) {
 		drawables.add(m_hook);
+		// (A battle is in colours)
+		if (m_worldState.painted() != nullptr && m_worldState.battleStage() == nullptr) {
+			drawables.add(m_mask);
+		}
 	}
 }
 
@@ -36,7 +46,45 @@ void PaperLook::Hook::render(ska::Renderer& renderer) const {
 	struct {
 		float paper[4];
 		float screen[4];
-	} uniforms{ { s, s, s, s }, { static_cast<float>(screen.x), static_cast<float>(screen.y), 7.13F, 0.F } };
+		float world[4];
+	} uniforms{ { s, s, s, s }, { static_cast<float>(screen.x), static_cast<float>(screen.y), 7.13F, 0.F },
+		{ static_cast<float>(m_look.m_camera.getDisplay().x % 48000), static_cast<float>(m_look.m_camera.getDisplay().y % 48000), 0.F, 0.F } };
 	m_look.m_shader.setUniforms(uniforms);
 	renderer.setWorldShader(&m_look.m_shader);
+}
+
+void PaperLook::Mask::render(ska::Renderer& renderer) const {
+	const auto* painted = m_look.m_worldState.painted();
+	if (painted == nullptr) {
+		return;
+	}
+	const auto& display = m_look.m_camera.getDisplay();
+	constexpr auto Block = 48;
+	constexpr auto Cell = Block * chunks::Painted::Cell;
+	// Squares of 2 blocks, cut in smaller ones where the colours fade
+	constexpr auto Parts = 8;
+	constexpr auto Part = Cell / Parts;
+	const auto alpha = [&](const float x, const float y) { return painted->at(x / Block, y / Block); };
+	const auto left = display.x / Cell * Cell - Cell / 2, top = display.y / Cell * Cell - Cell / 2;
+	for (auto y = top; y < display.y + display.h + Cell; y += Cell) {
+		for (auto x = left; x < display.x + display.w + Cell; x += Cell) {
+			// (Between the middles of 4 cells : their values at its corners)
+			const auto fx = static_cast<float>(x), fy = static_cast<float>(y);
+			const float a = alpha(fx, fy), b = alpha(fx + Cell, fy), c = alpha(fx, fy + Cell), d = alpha(fx + Cell, fy + Cell);
+			if (a == b && a == c && a == d) {
+				if (a < 1.F) {
+					renderer.drawAlphaRect(static_cast<unsigned char>(a * 255.F), ska::Rectangle{ x - display.x, y - display.y, Cell, Cell });
+				}
+				continue;
+			}
+			for (auto j = 0; j < Parts; j++) {
+				const auto v = (static_cast<float>(j) + 0.5F) / Parts;
+				for (auto i = 0; i < Parts; i++) {
+					const auto u = (static_cast<float>(i) + 0.5F) / Parts;
+					const auto value = (a * (1.F - u) + b * u) * (1.F - v) + (c * (1.F - u) + d * u) * v;
+					renderer.drawAlphaRect(static_cast<unsigned char>(value * 255.F), ska::Rectangle{ x + i * Part - display.x, y + j * Part - display.y, Part, Part });
+				}
+			}
+		}
+	}
 }

@@ -12,6 +12,8 @@ layout(set = 3, binding = 0) uniform Uniforms {
 	vec4 u_paper;
 	// x, y : size of the screen (pixels), z : the seed of the paper
 	vec4 u_screen;
+	// x, y : where the world seen starts (pixels of the world)
+	vec4 u_world;
 };
 
 float hash(vec2 p) {
@@ -29,12 +31,45 @@ void main() {
 	vec2 texel = 1.0 / vec2(textureSize(u_texture, 0));
 	vec4 color = texture(u_texture, v_uv);
 	vec3 rgb = color.rgb;
+	vec3 right = texture(u_texture, v_uv + vec2(1.5, 0.0) * texel).rgb;
+	vec3 below = texture(u_texture, v_uv + vec2(0.0, 1.5) * texel).rgb;
+	vec3 left = texture(u_texture, v_uv - vec2(1.5, 0.0) * texel).rgb;
+	vec3 above = texture(u_texture, v_uv - vec2(0.0, 1.5) * texel).rgb;
 
 	// The pigment pools where the colours change : darker along the edges (4 neighbours, a pixel and a half away)
-	vec3 around = texture(u_texture, v_uv + vec2(1.5, 0.0) * texel).rgb + texture(u_texture, v_uv - vec2(1.5, 0.0) * texel).rgb
-		+ texture(u_texture, v_uv + vec2(0.0, 1.5) * texel).rgb + texture(u_texture, v_uv - vec2(0.0, 1.5) * texel).rgb;
+	vec3 around = right + left + below + above;
 	float edge = clamp(length(rgb - around * 0.25) * 1.8, 0.0, 1.0);
 	rgb *= 1.0 - 0.14 * edge * u_paper.y;
+
+	// What is not painted yet (the alpha of the world : PaperLook::Mask) : an ink sketch on parchment, its edge soaks like
+	// wet paint, fixed to the world
+	// (Its steps smoothed)
+	vec2 far = 9.0 * texel;
+	float mask = (color.a * 2.0 + texture(u_texture, v_uv + vec2(far.x, 0.0)).a + texture(u_texture, v_uv - vec2(far.x, 0.0)).a
+		+ texture(u_texture, v_uv + vec2(0.0, far.y)).a + texture(u_texture, v_uv - vec2(0.0, far.y)).a) / 6.0;
+	if (mask < 0.998) {
+		vec2 w = v_uv * vec2(textureSize(u_texture, 0)) + u_world.xy;
+		// (Turned and bent : the lattice of the noise does not show)
+		vec2 t = mat2(0.80, 0.60, -0.60, 0.80) * w;
+		t += 16.0 * vec2(noise(w / 41.0 + 3.7) - 0.5, noise(w / 37.0 + 11.3) - 0.5);
+		float soak = noise(t / 31.0) * 0.5 + noise(t.yx / 17.0 + 5.1) * 0.3 + noise(t / 7.0) * 0.2;
+		float wet = mask + (soak - 0.5) * 2.2 * mask * (1.0 - mask);
+		float painted = smoothstep(0.38, 0.62, wet);
+		vec3 toLight = vec3(0.3, 0.59, 0.11);
+		float light = dot(color.rgb, toLight);
+		float gx = dot(right - left, toLight);
+		float gy = dot(below - above, toLight);
+		// The lines of the drawing, its dark parts washed, the hatches of its shadows
+		float line = smoothstep(0.10, 0.34, sqrt(gx * gx + gy * gy));
+		line = max(line, 0.85 * smoothstep(0.26, 0.12, light));
+		float hatch = step(0.72, fract((w.x + w.y) / 9.0 + 0.15 * soak)) * smoothstep(0.5, 0.3, light) * 0.35;
+		vec3 sheet = vec3(0.925, 0.872, 0.760) * (0.97 + 0.06 * soak);
+		vec3 sketch = sheet * mix(0.80, 1.0, smoothstep(0.15, 0.75, light));
+		sketch = mix(sketch, vec3(0.20, 0.17, 0.14), clamp(max(line * 0.8, hatch), 0.0, 1.0));
+		// The wash gathers at the edge of the paint
+		float rim = painted * (1.0 - painted) * 4.0;
+		rgb = mix(sketch, rgb, painted) * (1.0 - 0.18 * rim);
+	}
 
 	// The paper : its fine grain, its fibres, an uneven wash, fixed to the screen
 	vec2 p = gl_FragCoord.xy;
@@ -51,5 +86,5 @@ void main() {
 	vec2 fromCenter = gl_FragCoord.xy / u_screen.xy - 0.5;
 	rgb *= mix(1.0, smoothstep(0.95, 0.3, length(fromCenter)), 0.22 * u_paper.w);
 
-	o_color = vec4(rgb * v_color.rgb, color.a);
+	o_color = vec4(rgb * v_color.rgb, 1.0);
 }

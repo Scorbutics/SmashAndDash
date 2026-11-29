@@ -1,0 +1,61 @@
+# A fossil (Data/Items/3.ini) brought back to life, at the healing centre (Levels/pokescript.miniska).
+# What it can become : the species of SPECIES (their number), those with data (Data/Monsters/<id>.ini), at Level. A species
+# is added by its data file and its number here. Only the fossils give them : the wild Pokemon are listed elsewhere.
+GameDialog = import "bind:game.dialog"
+Party = import "bind:game.party"
+Bag = import "bind:game.inventory"
+
+Fossil = 3
+Level = 10
+Places = 6
+SPECIES = []: int
+
+# The species that have data
+ready = function(species: int[]) : int[] do
+	found = []: int
+	species | (id) do
+		if Party.speciesOf(id).size() > 0
+			found = found + id
+		end
+	end
+	return found
+end
+
+# One species joins the team, for a fossil (kept when the team is full, or when the Pokemon cannot be added)
+revive = function(id: int) : bool do
+	if Bag.count(Fossil) < 1
+		return false
+	end
+	if Party.addPokemon(id) == false
+		return false
+	end
+	Bag.remove(Fossil, 1)
+	Party.setLevel(Party.size() - 1, Level)
+	GameDialog.message("La pierre se réchauffe, se fend... " + Party.speciesOf(id) + " s'éveille et rejoint ton équipe !")
+	return true
+end
+
+# The choice, from a list of species
+offer = function(species: int[]) do
+	if Bag.count(Fossil) < 1
+		return
+	end
+	found = ready(species)
+	if found.size() == 0
+		GameDialog.message("Un fossile ancien ! Je ne sais pas encore le ranimer. Garde-le bien.")
+		return
+	end
+	if Party.size() >= Places
+		GameDialog.message("Un fossile ancien ! Mais ton équipe est pleine : reviens avec une place libre.")
+		return
+	end
+	choices = []: string
+	found | (id) do
+		choices = choices + Party.speciesOf(id)
+	end
+	choices = choices + "Pas maintenant"
+	answer = GameDialog.select("Un fossile ancien ! Le ranimer ?", choices)
+	if answer >= 0 && answer < found.size()
+		revive(found[answer])
+	end
+end

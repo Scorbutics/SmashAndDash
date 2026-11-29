@@ -63,6 +63,8 @@ public:
 	// The infinite world : from a block to the middle of the nearest region where a boss guards its lair (worldgen
 	// BossRegionOf), in blocks ; none in another world
 	std::optional<ska::Point<int>> nearestBoss(ska::Point<int> block) const;
+	// The world is infinite
+	bool infinite() const { return m_seed.has_value(); }
 	// The chunks come since the last call (outdoors, in an infinite world) : their maps, their blocks in the world, their season,
 	// a number of their own (0 .. 9999)
 	struct Arrived {

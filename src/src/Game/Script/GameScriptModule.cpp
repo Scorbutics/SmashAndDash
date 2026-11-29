@@ -506,6 +506,12 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	});
 
 	// The block of the world of the first block of the map of the player (a block of it : the block of the world minus this)
+	m_builder.bindField("paint", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<long>(worldState.paint(Int(params[0]))) };
+	});
+	m_builder.bindField("painted", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ static_cast<long>(worldState.paintedPercent()) };
+	});
 	m_builder.bindField("season", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<long>(worldState.season()) };
 	});
@@ -655,6 +661,14 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 			team.setMember(index, *pokemon);
 			return ska::NodeValue{ true };
 		});
+	});
+	m_builder.bindField("speciesOf", [](std::vector<ska::NodeValue> params) {
+		const auto file = "./Data/Monsters/" + std::to_string(Int(params[0])) + ".ini";
+		if (!std::ifstream{ file }.good()) {
+			return ska::NodeValue{ std::make_shared<std::string>() };
+		}
+		const auto data = ska::IniReader{ file };
+		return ska::NodeValue{ std::make_shared<std::string>(data.exists("Description name") ? data.get<std::string>("Description name") : std::string{}) };
 	});
 	m_builder.bindField("hasType", [&worldState](std::vector<ska::NodeValue> params) {
 		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(Int(params[0]));

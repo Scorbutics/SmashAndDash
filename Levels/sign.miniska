@@ -58,6 +58,8 @@ rumour = function(direction: int[]) : string do
 end
 
 run = function(args: string[]) do
+	# It tells the place : it gains its colours around
+	Map.paint(26)
 	GameDialog.message(args[0])
 	hint = rumour(Map.bossDirection())
 	if hint.size() > 0

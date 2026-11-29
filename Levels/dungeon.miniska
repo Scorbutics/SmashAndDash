@@ -218,6 +218,11 @@ use = function(args: string[]) do
 	if what == "entrance"
 		# In peace, its heart changes the season of its region
 		if Engine.variable(dungeon + "_done") != 0
+			# (Its region gains its colours, all of them)
+			if Map.painted() < 100
+				Map.paint(0)
+				GameDialog.message("L'arbre respire. Autour de lui, les couleurs reviennent jusqu'aux confins de la région !")
+			end
 			if GameDialog.choice("L'arbre est en paix. Son cœur bat au rythme des saisons... Les changer ?")
 				Season.choose()
 				return

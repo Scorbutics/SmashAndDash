@@ -88,7 +88,7 @@ void StateMap::beforeLoad(ska::State* lastState) {
 	const auto* arrivalSystem = arrivals.get();
 	addLogic(std::move(arrivals));
 	m_wildMarks = std::make_unique<WildPokemonMarks>(m_entityManager, m_worldState.getCamera(), arrivalSystem);
-	m_paper = std::make_shared<PaperLook>(m_worldState.getCamera());
+	m_paper = std::make_shared<PaperLook>(m_worldState);
 }
 
 void StateMap::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawables) {

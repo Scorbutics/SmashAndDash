@@ -108,6 +108,10 @@ loot = function(grade: string, roll: int) do
 		Battle.message("Vous trouvez " + (found[i + 1]: string) + " " + Bag.name(found[i]) + " !")
 		i = i + 2
 	end
+	# A great guardian beaten outdoors : the land around gains its colours
+	if grade == "champion" || grade == "boss"
+		Map.paint(50)
+	end
 	money = found[found.size() - 1]
 	if money > 0
 		Bag.earn(money)

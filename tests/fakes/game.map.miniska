@@ -29,6 +29,13 @@ blockFree = function(x: int, y: int) : bool do
 	return !walls.has(key(x, y))
 end
 
+paints = []: int
+paint = function(radius: int) : int do
+	paints = paints + radius
+	return 100
+end
+painted = function() : int do return 0 end
+paintedBy = function() : int[] do return paints end
 current = 0
 season = function() : int do return current end
 originX = function() : int do return 10120 end

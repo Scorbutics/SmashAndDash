@@ -10,6 +10,8 @@ size = function() : int do return 0 end
 # Moves the Pokemon at "from" to the place "to" (the others follow : the first able to fight follows the player and
 # fights). False : out of the team. The window of the team shows it at its next load
 move = function(from: int, to: int) : bool do return false end
+# The name of a species, from its data (Data/Monsters/<id>.ini), "" : no data for it
+speciesOf = function(id: int) : string do return "" end
 # Name of the species of a Pokemon of the team ("" when there is no Pokemon at this index)
 # The tools of the agents : a Pokemon of the team at a level, healed, with the first moves it learns up to it. False : no such Pokemon, or level
 setLevel = function(index: int, level: int) : bool do return false end

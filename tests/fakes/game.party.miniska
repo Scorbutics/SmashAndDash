@@ -5,8 +5,28 @@ names = ["Charge", "Rugissement", "Fouet Lianes", "Vampigraine", "Tranch'Herbe",
 known = [0, 1]
 learning = []: int
 
-addPokemon = function(id: int) : bool do return false end
-size = function() : int do return 1 end
+members = 1
+addPokemon = function(id: int) : bool do
+	if members >= 6
+		return false
+	end
+	members = members + 1
+	return true
+end
+setSize = function(value: int) do
+	members = value
+end
+size = function() : int do return members end
+# (Only the species 1 and 7 have data)
+speciesOf = function(id: int) : string do
+	if id == 1
+		return "Bulbizarre"
+	end
+	if id == 7
+		return "Carapuce"
+	end
+	return ""
+end
 move = function(from: int, to: int) : bool do return false end
 speciesName = "Bulbizarre"
 setLevel = function(index: int, level: int) : bool do return false end

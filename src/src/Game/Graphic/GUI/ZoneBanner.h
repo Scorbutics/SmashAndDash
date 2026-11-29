@@ -31,6 +31,8 @@ private:
 	std::string m_zone;
 	int m_level = 0;
 	int m_season = -1;
+	// How much of the region is painted (percents)
+	int m_painted = 0;
 	// Since it was shown (ms), Shown and more : hidden
 	unsigned int m_age = Shown;
 };

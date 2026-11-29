@@ -1,5 +1,6 @@
 #pragma once
 #include <map>
+#include "Chunks/Painted.h"
 #include <tuple>
 #include "../../Graphic/ScreenFade.h"
 #include <memory>
@@ -207,6 +208,11 @@ public:
 	std::vector<std::tuple<int, int, std::string>> m_wildToSpawn;
 	// How often each species is met (its data read once)
 	std::map<int, int> m_commonness;
+	// The world painted, when it was saved last (ms)
+	chunks::Painted m_painted;
+	unsigned int m_paintedAge = 0;
+	void updatePainted(unsigned int ellapsedTime);
+	void savePainted();
 	// The size of each grade met (percent)
 	std::map<std::string, int> m_gradeScales;
 	struct Guard { int monster; int level; std::string grade; ska::Point<int> block; };
@@ -224,6 +230,11 @@ public:
 	int zoneLevel();
 	// The player is in the world outdoors (not in a room, a floor of a dungeon)
 	bool outdoors();
+	// What is painted of the infinite world, nullptr : all of it is (a room, a dungeon, a world that is not infinite)
+	const chunks::Painted* painted();
+	// The blocks around the player, or its region (<= 0), gain their colours : how much of the region is painted (percents)
+	int paint(int radius);
+	int paintedPercent();
 	// The season of the region of the player (0 spring .. 3 winter), -1 : none (a room, an old world). The one chosen for a
 	// region is the game variable season_<rx>_<ry> (1 + the season ; 0 : its own)
 	int season();

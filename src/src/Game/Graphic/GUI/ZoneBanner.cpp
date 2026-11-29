@@ -29,6 +29,7 @@ void ZoneBanner::refresh(unsigned int ellapsedTime) {
 	m_zone = name;
 	m_level = level;
 	m_season = season;
+	m_painted = m_worldState.paintedPercent();
 	m_age = 0;
 }
 
@@ -43,7 +44,7 @@ void ZoneBanner::render(Ui::Canvas& canvas) const {
 	const auto fadeOut = std::min(1.F, static_cast<float>(Shown - m_age) / Fade);
 	const auto alpha = static_cast<unsigned char>(255.F * std::min(fadeIn, fadeOut));
 	const auto screen = m_worldState.getCamera().getScreenSize();
-	const auto width = std::min(screen.x - 64, 440);
+	const auto width = std::min(screen.x - 64, m_worldState.painted() != nullptr ? 540 : 440);
 	// It comes down a little as it shows
 	const auto box = ska::Rectangle{ (screen.x - width) / 2, 18 + static_cast<int>(12.F * fadeIn) - 12, width, 70 };
 	canvas.panel("panel_small.png", box, 18, alpha);
@@ -57,5 +58,5 @@ void ZoneBanner::render(Ui::Canvas& canvas) const {
 	line.color = Ui::Faded;
 	line.alpha = alpha;
 	static const char* Seasons[] = { "Printemps", "Été", "Automne", "Hiver" };
-	canvas.text((m_season >= 0 && m_season < 4 ? std::string{ Seasons[m_season] } + "    " : std::string{}) + "Pokémon sauvages : niveau " + std::to_string(m_level) + " environ", line, box.x + box.w / 2, box.y + 42, Ui::Align::Center);
+	canvas.text((m_season >= 0 && m_season < 4 ? std::string{ Seasons[m_season] } + "    " : std::string{}) + "Pokémon sauvages : niveau " + std::to_string(m_level) + " environ" + (m_worldState.painted() != nullptr ? "    peint à " + std::to_string(m_painted) + " %" : std::string{}), line, box.x + box.w / 2, box.y + 42, Ui::Align::Center);
 }
