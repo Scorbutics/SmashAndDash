@@ -28,7 +28,7 @@ end
 
 # What a wild Pokemon of a grade K.O. leaves (the strongest of the battle ; "roll" : 0 .. 99) : item, amount, item,
 # amount..., then the money (the items : Data/Items, 0 Potion, 1 Super Potion, 2 Pokeball). Nothing for an ordinary one.
-loot = function(grade: string, roll: int) : int[] do
+loot = function(grade: string, roll: int, outdoors: bool) : int[] do
 	if grade == "leader"
 		if roll < 50
 			return [2, 1, 100]
@@ -45,6 +45,10 @@ loot = function(grade: string, roll: int) : int[] do
 		return [1, 3, 2, 3, 1200]
 	end
 	if grade == "boss"
+		# A fossil (item 3), 1 time in 10 : the bosses of the lairs, not those of the dungeons
+		if outdoors && roll < 10
+			return [3, 1, 1, 5, 2, 5, 4000]
+		end
 		return [1, 5, 2, 5, 4000]
 	end
 	return [0]

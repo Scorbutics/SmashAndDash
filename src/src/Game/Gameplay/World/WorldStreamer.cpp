@@ -22,6 +22,7 @@
 #include "Chunks/ChunkGenerator.h"
 #include "Generation/InfiniteFiles.h"
 #include "Generation/Region.h"
+#include "Generation/Noise.h"
 
 namespace {
 	// Chunks being prepared at once
@@ -161,6 +162,28 @@ std::optional<chunks::SeasonMix> WorldStreamer::seasonMix(const chunks::Coordina
 	return chunks::MixOf(around, worldgen::FloorMod(c.x, worldgen::RegionChunks), worldgen::FloorMod(c.y, worldgen::RegionChunks));
 }
 
+chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
+	// (The water of the terrain : below 0.40 ; the sea does not dry)
+	const auto height = m_heights->landHeight(x, y);
+	if (height >= 0.40) {
+		return chunks::Depth::Land;
+	}
+	return height >= 0.355 && m_heights->continent(x, y) > 0.6 ? chunks::Depth::Shallow : chunks::Depth::Deep;
+}
+
+std::vector<WorldStreamer::Arrived> WorldStreamer::takeArrived() {
+	auto result = std::vector<Arrived>{};
+	for (const auto& c : m_arrived) {
+		const auto blocks = blocksOf(c);
+		const auto season = seasonAt({ blocks.x, blocks.y });
+		if (m_chunks.count(c) != 0 && season) {
+			result.push_back({ m_grid.name(c), blocks, *season, static_cast<int>(worldgen::H01(c.x, c.y, *m_seed + 930) * 10000) });
+		}
+	}
+	m_arrived.clear();
+	return result;
+}
+
 std::optional<chunks::Season> WorldStreamer::seasonAt(const ska::Point<int> block) const {
 	if (!m_seed || !m_grid.single.empty()) {
 		return std::nullopt;
@@ -207,6 +230,7 @@ ska::Point<int> WorldStreamer::enter(const std::string& map, const ska::Point<in
 	openGenerator();
 	m_paths.clear();
 	m_seasons.clear();
+	m_arrived.clear();
 	m_current = std::nullopt;
 	m_world.reset(WorldDirectory() + (m_grid.single.empty() ? "outdoors" : m_grid.single), m_grid.width, m_grid.height, m_grid.chunkWidth, m_grid.chunkHeight, 3);
 	const auto origin = originOf(map);
@@ -321,7 +345,9 @@ void WorldStreamer::openGenerator() {
 	}
 	{
 		// The region of the first village (where the game starts)
-		auto infinite = worldgen::Infinite{ *seed };
+		m_heights = std::make_unique<worldgen::Infinite>(*seed);
+		m_corr = worldgen::ReadPng("./Resources/Chipsets/corr.png");
+		auto& infinite = *m_heights;
 		const auto [i, j] = infinite.start();
 		const auto* village = infinite.village(i, j);
 		const auto center = village != nullptr ? village->v.center : worldgen::Block{ worldgen::Center, worldgen::Center };
@@ -376,6 +402,18 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 	}
 	const auto mix = seasonMix(c);
 	if (mix) {
+		if (chunks::Dried(*mix) && m_heights != nullptr) {
+			const auto begin = std::chrono::steady_clock::now();
+			const auto count = chunks::Dry(images, m_corr, [this, c](int x, int y) { return depthAt(m_grid.originX(c) + x, m_grid.originY(c) + y); },
+				m_grid.originX(c), m_grid.originY(c));
+			if (count > 0) {
+				SLOG(ska::LogLevel::Info) << "Chunk " << name << " dried : " << count << " blocks, "
+					<< std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
+			}
+			if (m_heights->cached() > 400000) {
+				m_heights->forget();
+			}
+		}
 		chunks::Apply(images, *mix);
 	}
 	const auto tilesetName = TilesetName(pathsOf(c)[chunks::Chipset]);
@@ -419,6 +457,9 @@ void WorldStreamer::commit(Staged staged) {
 	buildWalls(c, added);
 	buildWaterAround(c);
 	m_entities.arrive(name, blocksOf(c));
+	if (m_seed && m_grid.single.empty()) {
+		m_arrived.push_back(c);
+	}
 	SLOG_STATIC(ska::LogLevel::Info, WorldStreamer) << "Chunk load " << name << " " << std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
 }
 

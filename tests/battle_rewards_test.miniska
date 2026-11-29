@@ -8,8 +8,10 @@ run = function(args: string[]) do
 	Test.equal((Rewards.experience([10, 20], [3, 4], 5, true, false): string), (expected: string), "the experience of each wild Pokemon K.O.")
 	Test.equal((Rewards.experience([]: int, []: int, 5, false, true): string), "0", "none K.O. : nothing")
 	Test.equal((Rewards.gradeExperience("alpha"): string), "250", "an alpha : 2.5 times the experience")
-	Test.equal((Rewards.loot("ordinary", 10).size(): string), "1", "an ordinary one : no item, no money")
-	boss = Rewards.loot("boss", 10)
+	Test.equal((Rewards.loot("ordinary", 10, true).size(): string), "1", "an ordinary one : no item, no money")
+	boss = Rewards.loot("boss", 10, true)
 	Test.equal((boss[boss.size() - 1]: string), "4000", "a boss : the money last")
+	Test.equal((Rewards.loot("boss", 9, false)[0]: string), "1", "no fossil from the boss of a dungeon")
+	Test.equal((Rewards.loot("boss", 9, true)[0]: string), "3", "a fossil, 1 time in 10")
 	Test.equal((boss[0]: string), "1", "and Super Potions")
 end

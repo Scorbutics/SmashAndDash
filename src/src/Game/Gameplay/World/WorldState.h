@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include <tuple>
 #include "../../Graphic/ScreenFade.h"
 #include <memory>
@@ -105,6 +106,9 @@ public:
 	// It walks in from out of the screen (no room for it : false)
 	bool walkIn(int monster, int level, const std::string& attitude);
 	// The script of the arrivals that do not walk in : the spawner starts it
+	static constexpr auto FossilFile = "./Levels/fossil.miniska";
+	static constexpr auto LeavesFile = "./Levels/leaves.miniska";
+	static constexpr auto SurfFile = "./Levels/surf.miniska";
 	static constexpr auto ArrivalsFile = "./Data/Battle/arrivals.miniska";
 	static constexpr auto CarnetFile = "./Data/Carnet/carnet.miniska";
 	// An arrival is over (ArrivalSystem) : the wild Pokemon on its block
@@ -175,6 +179,7 @@ public:
 
 	bool loadedOnce() const;
 	std::vector<ska::IniReader>& getMobSettings() override;
+	int commonness(int monster) override;
 
 	// Name of the current map (the chunk of the player outdoors, ex : "w_5_4")
 	std::string getMapName() const;
@@ -200,6 +205,10 @@ public:
 
 	bool spawnWildNow(int monster, int level, const std::string& grade);
 	std::vector<std::tuple<int, int, std::string>> m_wildToSpawn;
+	// How often each species is met (its data read once)
+	std::map<int, int> m_commonness;
+	// The size of each grade met (percent)
+	std::map<std::string, int> m_gradeScales;
 	struct Guard { int monster; int level; std::string grade; ska::Point<int> block; };
 	std::vector<Guard> m_guardsToPlace;
 	// One wild Pokemon near a point (the player) : as its arrival wants it (the script of the arrivals) ; walking in, between

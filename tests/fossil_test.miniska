@@ -1,0 +1,31 @@
+# The fossils of the dry beds (Levels/fossil.miniska)
+Test = import "bind:std.native.test"
+Bag = import "bind:game.inventory"
+Map = import "bind:game.map"
+Fossil = import "wd:Levels/fossil"
+Arrivals = import "wd:Data/Battle/arrivals"
+
+run = function(args: string[]) do
+	rolls = 0
+	for(k = 0
+	 k < 10000
+	 k = k + 1) do
+		if Fossil.buried(k)
+			rolls = rolls + 1
+		end
+	end
+	Test.equal((rolls: string), "67", "extremely rare")
+	Test.equal((Fossil.place(400, 800, 71).size(): string), "0", "no bed, no fossil")
+	[[410, 810], [409, 810], [411, 810], [410, 809], [410, 811]] | (b, i) do
+		Map.setProperty(0, b[0], b[1], 64)
+	end
+	at = Fossil.place(400, 800, 71)
+	Test.equal((at[0]: string) + " " + (at[1]: string), "410 810", "in the middle of the bed")
+	Test.equal((Fossil.take("fossile_w_1_1"): string), "true", "found")
+	Test.equal((Bag.count(3): string), "1", "in the bag")
+	Test.equal((Fossil.take("fossile_w_1_1"): string), "false", "once")
+	# The burrows : where a Krabby comes out
+	Test.equal((Arrivals.burrows(405, 810).size(): string), "0", "no burrow")
+	Map.setProperty(0, 410, 810, 96)
+	Test.equal((Arrivals.burrows(405, 810).size(): string), "4", "a burrow, and the block it comes out on")
+end

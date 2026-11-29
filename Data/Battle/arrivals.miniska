@@ -19,6 +19,8 @@ Hideout = 2
 Grass = 4
 Canopy = 8
 Rock = 16
+# (A dry bed, the summer : Chunks/Season.h)
+Burrow = 32
 Layers = 3
 # The blocks seen around the player (at the zoom of the map, about 17 x 10 blocks) ; not too close to it
 SeenX = 6
@@ -128,9 +130,8 @@ end
 # The hideouts of an arrival seen around the player, with the free block it comes out on : hideout x, y, then out x,
 # y... A tree : its leaves, the block under its trunk (2 blocks lower : it comes down there). The others : south first
 # (towards the player's side of the screen), then east, west, north
-hidingPlaces = function(px: int, py: int, kind: Arrival) : int[] do
+placesWith = function(px: int, py: int, wanted: int, kind: Arrival) : int[] do
 	found = []: int
-	wanted = property(kind)
 	# South, east, west, north : dx, dy
 	sides = [0, 1, 1, 0, -1, 0, 0, -1]
 	if kind == Arrival.tree
@@ -159,6 +160,15 @@ hidingPlaces = function(px: int, py: int, kind: Arrival) : int[] do
 		y = y + 1
 	end
 	return found
+end
+
+hidingPlaces = function(px: int, py: int, kind: Arrival) : int[] do
+	return placesWith(px, py, property(kind), kind)
+end
+
+# The burrows seen around the player, with the free block it comes out on
+burrows = function(px: int, py: int) : int[] do
+	return placesWith(px, py, Burrow, Arrival.hideout)
 end
 
 # The hideouts seen around the player (a bin, a bush, a log, a trunk), with the free block it comes out on (south first :
@@ -194,6 +204,18 @@ run = function(args: string[]) do
 	end
 	if kind != Arrival.fly && kind != Arrival.walk
 		found = hidingPlaces(px, py, kind)
+		# The crabs come out of the burrows of a dry bed too, and of nothing else than them and the water
+		if [98, 99].contains(monster)
+			holes = burrows(px, py)
+			if holes.size() > 0
+				i = (roll % (holes.size() / 4)) * 4
+				Battle.emerge(monster, level, attitude, holes[i], holes[i + 1], holes[i + 2], holes[i + 3], Rustle, "dust")
+				return
+			end
+			if found.size() == 0
+				return
+			end
+		end
 		if found.size() > 0
 			i = (roll % (found.size() / 4)) * 4
 			if kind == Arrival.tree

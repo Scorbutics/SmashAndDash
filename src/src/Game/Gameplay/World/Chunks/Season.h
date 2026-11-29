@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <functional>
 #include "ChunkImages.h"
 
 // The seasons of the infinite world (plain C++, no engine : ctest -R sad_chunks) : each region lives in its own. A season is the
@@ -21,6 +22,17 @@ namespace chunks {
 	bool Frozen(const SeasonMix& mix);
 	// The images of a chunk : the colours of its chipset ; frozen, the cells of its water walked on
 	void Apply(Images& images, const SeasonMix& mix);
+	// A chunk where the summer is the most of it : its shallow water dries
+	bool Dried(const SeasonMix& mix);
+	// What the water of a block (of the chunk, -1 and 40 too : its neighbours) is to the summer
+	enum class Depth { Land, Shallow, Deep };
+	// The shallow water of a chunk becomes its bed, walked on : cells added below its chipset (the bed, the waves of the deep water
+	// beside it), the ground drawn with them. "corr" : Resources/Chipsets/corr.png (the colour of each cell). How many blocks dried
+	int Dry(Images& images, const worldgen::RgbImage& corr, const std::function<Depth(int, int)>& depth, int originX = 0, int originY = 0);
+	// The properties of its tiles (the bits of a .prop : Map.blockHasProperty) ; some blocks of it are burrows (originX, originY : the
+	// first block of the chunk, the same ones each time)
+	constexpr std::uint8_t BurrowProperty = 32;
+	constexpr std::uint8_t BedProperty = 64;
 	// The cells of the water of every chipset
 	bool WaterCell(int column, int row);
 }

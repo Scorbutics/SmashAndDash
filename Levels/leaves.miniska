@@ -1,0 +1,99 @@
+# The heaps of leaves of the autumn : one in some chunks, an item under it, found once.
+# The game starts it when a chunk comes (WorldStreamer::takeArrived) : arrive, <map>, <x>, <y> (its first block), <season>, <roll>.
+# The heap, when the player talks to it : take, <item>, <flag>.
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+
+# Sprites/Charsets/pnj928.png (tools/assets/dungeon3d.sh)
+HeapSprite = -928
+Autumn = 2
+Water = 1
+Chunk = 40
+
+# 4 chunks in 10 have one
+hidden = function(roll: int) : bool do
+	return roll % 10 < 4
+end
+
+# Mostly a ball or a potion, a super potion 1 time in 6 (Data/Items)
+item = function(roll: int) : int do
+	if roll % 6 == 0
+		return 1
+	end
+	if roll % 2 == 0
+		return 0
+	end
+	return 2
+end
+
+flagOf = function(map: string) : string do
+	return "feuilles_" + map
+end
+
+# A free block with free blocks around it (the heap closes no passage), not on the water ; [] : none
+place = function(x: int, y: int, roll: int) : int[] do
+	try = 0
+	while try < 24 do
+		bx = x + 2 + (roll / 10 + try * 17) % (Chunk - 4)
+		by = y + 2 + (roll / 7 + try * 23) % (Chunk - 4)
+		free = true
+		dy = -1
+		while dy <= 1 do
+			dx = -1
+			while dx <= 1 do
+				if Map.blockFree(bx + dx, by + dy) == false || Map.blockHasProperty(0, bx + dx, by + dy, Water)
+					free = false
+				end
+				dx = dx + 1
+			end
+			dy = dy + 1
+		end
+		if free
+			return [bx, by]
+		end
+		try = try + 1
+	end
+	return []: int
+end
+
+arrive = function(map: string, x: int, y: int, season: int, roll: int) do
+	flag = flagOf(map)
+	heap = Engine.entity(flag)
+	there = Engine.exists(heap)
+	wanted = season == Autumn && hidden(roll) && Carnet.claimed(flag) == false
+	if there && wanted == false
+		Character.remove(heap)
+	end
+	if wanted && there == false
+		at = place(x, y, roll)
+		if at.size() == 2
+			Character.anchor(Character.addCharacter(HeapSprite, at[0], at[1], flag, "Levels/leaves.miniska", ["take", (item(roll): string), flag]))
+		end
+	end
+end
+
+# What is under the heap goes in the bag, once ; saved at once, as the bag
+take = function(what: int, flag: string) : bool do
+	if Carnet.claim(flag) == false
+		return false
+	end
+	Bag.add(what, 1)
+	GameDialog.message("Sous les feuilles, tu as trouvé : " + Bag.name(what) + " !")
+	return true
+end
+
+run = function(args: string[]) do
+	if args[0] == "arrive"
+		arrive(args[1], (args[2]: int), (args[3]: int), (args[4]: int), (args[5]: int))
+		return
+	end
+	take((args[1]: int), args[2])
+	heap = Engine.entity(args[2])
+	if Engine.exists(heap)
+		Character.remove(heap)
+	end
+end

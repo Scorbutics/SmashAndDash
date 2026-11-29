@@ -77,6 +77,23 @@ check "step" '"frames": 5' ska-console --run $RUN step 5
 check "resume" 'resumed' ska-console --run $RUN resume
 check "logs in the run folder" 'Random seed' ska-run logs $RUN --grep 'Random seed'
 check "Carnet.claim (a reward, once)" '"value": "true"' ska-console --run $RUN eval 'Carnet.claim("doctor")'
+# The summer dries the shallow water (a lake west of the tree) ; surfing needs a Water Pokemon ; the autumn has its heaps
+season() {
+	ska-console --run $RUN eval "Engine.setVariable(\"season_31_30\", $1)" >/dev/null 2>&1 || true
+	ska-console --run $RUN run tools/agent/warp.miniska w_room_10127_9882 11 8 >/dev/null 2>&1 || true
+	ska-console --run $RUN run tools/agent/warp.miniska w_254_245 4 38 >/dev/null 2>&1 || true
+	ska-console --run $RUN eval 'Engine.wait(500)
+Dev.reply("")' >/dev/null 2>&1 || true
+}
+HEAP='(Engine.exists(Engine.entity("feuilles_w_254_246")): string)'
+season 1
+check "spring : water" '"value": "true"' ska-console --run $RUN eval '(Map.blockHasProperty(0, 10159, 9843, 1): string)'
+check "spring : no heap" '"value": "false"' ska-console --run $RUN eval "$HEAP"
+season 2
+check "summer : its bed" '"value": "falsetrue"' ska-console --run $RUN eval '(Map.blockHasProperty(0, 10159, 9843, 1): string) + (Map.blockFree(10159, 9843): string)'
+season 3
+check "autumn : a heap of leaves" '"value": "true"' ska-console --run $RUN eval "$HEAP"
+season 1
 # A season chosen (a game variable) is the one of the region when a map is entered, and after a reload
 check "season : outdoors again" 'w_254_245 (4,38)' ska-console --run $RUN run tools/agent/warp.miniska w_254_245 4 38
 check "season : its own" '"value": "0"' ska-console --run $RUN eval '(Map.season(): string)'

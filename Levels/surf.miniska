@@ -2,6 +2,8 @@
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 Map = import "bind:game.map"
+Party = import "bind:game.party"
+GameDialog = import "bind:game.dialog"
 
 # Block property of the water
 Water = 1
@@ -10,8 +12,10 @@ Water = 1
 HeroSprite = 0
 SurfSprite = 1000
 
-# The player is on the water
-surfing = false
+# The last sprite given is the surfing one (a game variable)
+Riding = "surfing"
+# The player was told why they cannot surf (once : walking along a shore touches the water often)
+told = false
 # The player is going on / leaving the water
 moving = false
 
@@ -36,15 +40,65 @@ nextY = function(player: int, direction: int) : int do
 	return Map.blockY(player)
 end
 
+# The player is on the water : the block they stand on tells it (after a reload, a teleport, a thaw too)
+onWater = function(player: int) : bool do
+	return Map.blockHasProperty(0, Map.blockX(player), Map.blockY(player), Water)
+end
+
+# A Pokemon of the team can carry the player : a Water one
+carrier = function() : bool do
+	i = 0
+	while i < Party.size() do
+		if Party.hasType(i, "Eau")
+			return true
+		end
+		i = i + 1
+	end
+	return false
+end
+
+# Going onto the water needs a carrier ; leaving it, nothing (nobody is stranded on it)
+allowed = function(surfing: bool) : bool do
+	return surfing || carrier()
+end
+
+dress = function(player: int, surfing: bool) do
+	if surfing
+		Character.setLayer(player, 0)
+		Character.setSprite(player, SurfSprite, true)
+		Engine.setVariable(Riding, 1)
+	else
+		Character.setLayer(player, 1)
+		Character.setSprite(player, HeroSprite, false)
+		Engine.setVariable(Riding, 0)
+	end
+end
+
+# A map is entered (the game starts this script) : as the block the player is on wants it
+arrive = function(player: int) do
+	surfing = onWater(player)
+	if surfing || Engine.variable(Riding) != 0
+		dress(player, surfing)
+	end
+end
+
 # Moves the player onto the water, or back to the ground, in a direction
 enter = function(player: int, direction: int) do
 	if moving || direction < 0 || direction > 3
 		return
 	end
+	surfing = onWater(player)
 	# The block in front : free (no wall, no character), and the ground when leaving the water
 	x = nextX(player, direction)
 	y = nextY(player, direction)
 	if !Map.blockFree(x, y) || (surfing && Map.blockHasProperty(0, x, y, Water))
+		return
+	end
+	if allowed(surfing) == false
+		if told == false
+			told = true
+			GameDialog.message("L'eau est profonde... Il faudrait un Pokémon de type Eau pour la traverser.")
+		end
 		return
 	end
 	moving = true
@@ -61,11 +115,12 @@ enter = function(player: int, direction: int) do
 	Character.playAnimation(player, 2)
 	# One block, on the blocks of the map
 	Character.step(player, direction, 1)
-	surfing = Map.blockHasProperty(0, Map.blockX(player), Map.blockY(player), Water)
-	if surfing
-		# On its water Pokemon, bobbing on the water
-		Character.setSprite(player, SurfSprite, true)
-	end
+	# On its water Pokemon, bobbing on the water ; or back on the ground
+	dress(player, onWater(player))
 	Engine.enableComponent(player, "InputComponent")
 	moving = false
+end
+
+run = function(args: string[]) do
+	arrive(Engine.entity("trainer"))
 end

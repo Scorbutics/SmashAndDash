@@ -11,6 +11,7 @@
 #include <functional>
 #include "Chunks/ChunkGrid.h"
 #include "Chunks/Season.h"
+#include "Generation/Infinite.h"
 #include "Chunks/ChunkPrepareQueue.h"
 
 namespace ska {
@@ -62,6 +63,15 @@ public:
 	// The infinite world : from a block to the middle of the nearest region where a boss guards its lair (worldgen
 	// BossRegionOf), in blocks ; none in another world
 	std::optional<ska::Point<int>> nearestBoss(ska::Point<int> block) const;
+	// The chunks come since the last call (outdoors, in an infinite world) : their maps, their blocks in the world, their season,
+	// a number of their own (0 .. 9999)
+	struct Arrived {
+		std::string name;
+		ska::Rectangle blocks;
+		chunks::Season season;
+		int roll;
+	};
+	std::vector<Arrived> takeArrived();
 	// The chunks loaded : their maps and their blocks in the world
 	std::vector<std::pair<std::string, ska::Rectangle>> loaded() const;
 
@@ -129,4 +139,9 @@ private:
 	std::function<std::optional<chunks::Season>(int, int)> m_chosenSeason;
 	mutable std::map<std::pair<int, int>, chunks::Season> m_seasons;
 	std::pair<int, int> m_startRegion{ 0, 0 };
+	// The heights of the infinite world (the water a summer dries), the colours of the cells ; the chunks come since takeArrived
+	std::unique_ptr<worldgen::Infinite> m_heights;
+	worldgen::RgbImage m_corr;
+	std::vector<chunks::Coordinates> m_arrived;
+	chunks::Depth depthAt(int x, int y);
 };

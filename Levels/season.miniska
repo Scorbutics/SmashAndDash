@@ -23,8 +23,8 @@ end
 brings = function(season: int) : string do
 	return match season
 		when 0 then "Le printemps revient. Tout bourgeonne."
-		when 1 then "L'été s'installe. L'air est chaud."
-		when 2 then "L'automne dore la région."
+		when 1 then "L'été s'installe. Les eaux peu profondes s'assèchent !"
+		when 2 then "L'automne dore la région. Que cachent les feuilles mortes ?"
 		else "L'hiver tombe. Les eaux gèlent : on peut marcher dessus !"
 	end
 end

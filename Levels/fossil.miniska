@@ -1,0 +1,85 @@
+# The fossils of the dry beds (the summer) : extremely rare, 1 chunk in 150 that has a bed, each found once (Carnet.claim).
+# The other way to win one : a boss, sometimes (Data/Battle/rewards.miniska loot).
+# The game starts it when a chunk comes, as Levels/leaves.miniska : arrive, <map>, <x>, <y>, <season>, <roll>.
+# The fossil, when the player talks to it : take, <flag>.
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+
+# Sprites/Charsets/pnj929.png, Data/Items/3.ini
+FossilSprite = -929
+Fossil = 3
+Summer = 1
+# The property of the beds (Chunks/Season.h)
+Bed = 64
+Chunk = 40
+
+buried = function(roll: int) : bool do
+	return roll % 150 == 71
+end
+
+flagOf = function(map: string) : string do
+	return "fossile_" + map
+end
+
+bed = function(x: int, y: int) : bool do
+	return Map.blockHasProperty(0, x, y, Bed)
+end
+
+# A bed block in the middle of the bed (all around it) ; [] : no bed wide enough
+place = function(x: int, y: int, roll: int) : int[] do
+	k = 0
+	while k < 1444 do
+		at = (roll + k * 617) % 1444
+		bx = x + 1 + at % 38
+		by = y + 1 + at / 38
+		if bed(bx, by) && bed(bx - 1, by) && bed(bx + 1, by) && bed(bx, by - 1) && bed(bx, by + 1)
+			return [bx, by]
+		end
+		k = k + 1
+	end
+	return []: int
+end
+
+arrive = function(map: string, x: int, y: int, season: int, roll: int) do
+	if buried(roll) == false
+		return
+	end
+	flag = flagOf(map)
+	stone = Engine.entity(flag)
+	there = Engine.exists(stone)
+	wanted = season == Summer && Carnet.claimed(flag) == false
+	if there && wanted == false
+		Character.remove(stone)
+	end
+	if wanted && there == false
+		at = place(x, y, roll)
+		if at.size() == 2
+			Character.anchor(Character.addCharacter(FossilSprite, at[0], at[1], flag, "Levels/fossil.miniska", ["take", flag]))
+		end
+	end
+end
+
+take = function(flag: string) : bool do
+	if Carnet.claim(flag) == false
+		return false
+	end
+	Bag.add(Fossil, 1)
+	GameDialog.message("Dans la vase séchée, une pierre en spirale...¤Tu as trouvé : " + Bag.name(Fossil) + " !")
+	return true
+end
+
+run = function(args: string[]) do
+	if args[0] == "arrive"
+		arrive(args[1], (args[2]: int), (args[3]: int), (args[4]: int), (args[5]: int))
+		return
+	end
+	take(args[1])
+	stone = Engine.entity(args[1])
+	if Engine.exists(stone)
+		Character.remove(stone)
+	end
+end

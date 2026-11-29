@@ -86,3 +86,6 @@ end
 evolved = function() : int[] do
 	return evolutions
 end
+setType = function(type: string) do
+	typeName = type
+end

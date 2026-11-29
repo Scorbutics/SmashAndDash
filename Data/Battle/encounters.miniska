@@ -78,6 +78,40 @@ arrival = function(monster: int) : string do
 	end
 end
 
+# How often a species is met, from its capture rate (Data/Monsters [Description] capture_rate, 3 .. 255) : it multiplies its
+# chance in its biome. 1000 the most common (Roucool, Rattata : 255), 776 Krabby, 553 Pikachu (190), 30 the starters and the
+# last evolutions (45).
+commonness = function(rate: int) : int do
+	value = Math.clamp(rate, 1, 255)
+	return (value * value * 1000 + 32512) / 65025
+end
+
+# What a season adds to the land ("season" : 0 spring, 1 summer, 2 autumn, 3 winter) : a species, in how many of 10000 spawns,
+# and so on. The starters are rare in their season too. Krabby comes only where there is water, or the burrows of a dry bed.
+SEASONAL = [[98, 900, 10, 700, 1, 30, 7, 15], [98, 1500, 99, 60, 25, 700, 4, 30], [19, 900, 10, 900, 1, 15], [25, 600, 19, 400, 7, 30]]
+
+# The species that comes in the place of "monster" ("season" -1 : none ; "roll" 0 .. 9999)
+seasonal = function(monster: int, season: int, roll: int) : int do
+	if season < 0 || season >= SEASONAL.size()
+		return monster
+	end
+	# (The life of the sea has no season)
+	if [72, 73, 98, 99, 120, 129, 130].contains(monster)
+		return monster
+	end
+	list = SEASONAL[season]
+	sum = 0
+	i = 0
+	while i < list.size() do
+		sum = sum + list[i + 1]
+		if roll < sum
+			return list[i]
+		end
+		i = i + 2
+	end
+	return monster
+end
+
 # The level of a wild Pokemon on the map : "level" the one its chunk gives (the level of its zone : the generator,
 # tools/worldgen/infinite.py zone_level, it grows slower and slower with the distance to the first village, higher in the
 # mountains, the snow, the desert and the open sea), "distance" its blocks from the village where the game starts (the
@@ -156,10 +190,15 @@ end
 # ("zone" : its level ; "roll", "roll2" : 0 .. 99). Not the birds nor the swimmers (they arrive one by one).
 pack = function(monster: int, zone: int, roll: int, roll2: int) : int do
 	kind = arrival(monster)
-	if kind == "fly" || kind == "swim" || kind == "water"
+	# (A starter is always alone)
+	if kind == "fly" || kind == "swim" || kind == "water" || monster <= 9
 		return 0
 	end
 	chance = Math.clamp(4 + zone / 2, 4, 35)
+	# (The rats : half as often)
+	if monster == 19 || monster == 20
+		chance = Math.max(1, chance / 2)
+	end
 	if roll >= chance
 		return 0
 	end

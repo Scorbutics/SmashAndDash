@@ -1,0 +1,17 @@
+# The heaps of leaves of the autumn (Levels/leaves.miniska)
+Test = import "bind:std.native.test"
+Bag = import "bind:game.inventory"
+Map = import "bind:game.map"
+Leaves = import "wd:Levels/leaves"
+
+run = function(args: string[]) do
+	Test.equal((Leaves.hidden(13): string), "true", "a heap")
+	Test.equal((Leaves.hidden(14): string), "false", "none")
+	at = Leaves.place(400, 800, 1234)
+	Test.equal((at.size(): string), "2", "a free block")
+	Map.setWall(at[0] + 1, at[1])
+	Test.equal(((Leaves.place(400, 800, 1234)[0] == at[0]): string), "false", "not against a wall")
+	Test.equal((Leaves.take(1, "feuilles_w_1_1"): string), "true", "found")
+	Test.equal((Bag.count(1): string), "1", "in the bag")
+	Test.equal((Leaves.take(1, "feuilles_w_1_1"): string), "false", "once")
+end

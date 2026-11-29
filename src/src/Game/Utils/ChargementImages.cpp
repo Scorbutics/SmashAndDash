@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <sstream>
 #include <string>
 
@@ -7,42 +8,36 @@
 #include "../Gameplay/Mobs/MobSpawner.h"
 #include "Base/IO/Readers/IniReader.h"
 
-int GetRandom(std::vector<int>& probs)
-{
-	const auto r = rand()%(100);
-	std::vector<int> newProbs;
-
-	const auto size = probs.size();
-	auto newSize = size;
-	for(unsigned int i = 0; i < size && 1 < newSize; i++)
-		if(r > probs[i])
-		{
-			probs[i] = -1;
-			newSize--;
+// An index, as often as its weight (-1 : no weight)
+int GetRandom(std::vector<int>& weights) {
+	auto total = 0;
+	for (const auto weight : weights) {
+		total += std::max(0, weight);
+	}
+	if (total <= 0) {
+		return -1;
+	}
+	auto r = static_cast<int>((static_cast<long long>(rand()) * 32749 + rand()) % total);
+	for (auto i = 0U; i < weights.size(); i++) {
+		r -= std::max(0, weights[i]);
+		if (r < 0) {
+			return static_cast<int>(i);
 		}
-
-	newProbs.reserve(newSize);
-	for(unsigned int i = 0; i < size; i++)
-		if(probs[i] != -1)
-			newProbs.push_back(i);
-
-
-	return newProbs[rand()%newSize];
+	}
+	return -1;
 }
 
 ska::IniReader* GetRandomMobSettings(MobSpawner& w) {
 	ska::IniReader* reader = nullptr;
-	std::vector<int> probs;
-	const auto totMobs = w.getMobSettings().size();
-
-	probs.resize(totMobs);
-	for(size_t i = 0; i < totMobs; i++)
-		probs[i] = w.getMobSettings()[i].get<int>("Spawn probability_percent");
-
-
-	if(totMobs != 0)
-		reader = &w.getMobSettings()[GetRandom(probs)];
-
+	// The chance of each species in its place, by how common it is
+	auto weights = std::vector<int>{};
+	for (auto& mob : w.getMobSettings()) {
+		weights.push_back(mob.get<int>("Spawn probability_percent") * w.commonness(mob.get<int>("Data id")));
+	}
+	const auto drawn = GetRandom(weights);
+	if (drawn >= 0) {
+		reader = &w.getMobSettings()[static_cast<std::size_t>(drawn)];
+	}
 	return reader;
 }
 

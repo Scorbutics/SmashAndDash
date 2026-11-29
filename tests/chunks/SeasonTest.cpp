@@ -78,3 +78,37 @@ TEST_CASE("[Season] the colours, the ice") {
 	const auto* key = winter.image[Chipset].at(0, 0);
 	CHECK((key[0] == 190 && key[1] == 151 && key[2] == 255));
 }
+
+TEST_CASE("[Season] the summer dries the shallow water") {
+	auto corr = worldgen::RgbImage{ 30, 64 };
+	for (auto y = 0; y < 64; y++) {
+		for (auto x = 0; x < 30; x++) {
+			corr.at(x, y)[0] = static_cast<std::uint8_t>(x);
+			corr.at(x, y)[1] = static_cast<std::uint8_t>(y);
+			corr.at(x, y)[2] = 9;
+		}
+	}
+	auto images = Images{};
+	images.image[Chipset] = worldgen::RgbImage{ 30 * 48, 8 * 48, 5, 5, 5 };
+	images.image[Collisions] = worldgen::RgbImage{ 30, 8, 0, 0, 0 };
+	images.image[Mask] = worldgen::RgbImage{ 120, 32, 255, 255, 255 };
+	images.image[Properties] = worldgen::RgbImage{ 30, 8, 1, 1, 1 };
+	images.image[Ground] = worldgen::RgbImage{ 4, 1, 1, 4, 9 };  // water
+	images.image[Ground].at(0, 0)[0] = 8;                        // land
+	auto wet = images;
+	const auto depth = [](int x, int) { return x >= 2 ? Depth::Deep : Depth::Shallow; };
+	CHECK(Dry(images, corr, depth) == 1);
+	CHECK(images.image[Ground].at(0, 0)[0] == 8);                // the land stays
+	CHECK(images.image[Ground].at(1, 0)[1] == 8);                // the bed, in the row added
+	CHECK(images.image[Ground].at(1, 0)[0] == 2);                // the deep water east of it
+	CHECK(images.image[Ground].at(2, 0)[1] == 4);                // the deep water stays
+	CHECK(images.image[Chipset].height == 9 * 48);
+	CHECK(images.image[Collisions].at(2, 8)[0] == 255);
+	CHECK(images.image[Mask].at(8, 32)[0] == 0);
+	CHECK(images.image[Properties].at(2, 8)[0] == BedProperty);
+	CHECK(images.image[Properties].at(16, 8)[0] == BedProperty + BurrowProperty);
+	CHECK(Dry(wet, corr, [](int, int) { return Depth::Deep; }) == 0);
+	CHECK(wet.image[Chipset].height == 8 * 48);
+	CHECK(Dried(MixOf(All(Season::Summer), 0, 0)));
+	CHECK(!Dried(MixOf(All(Season::Spring), 0, 0)));
+}

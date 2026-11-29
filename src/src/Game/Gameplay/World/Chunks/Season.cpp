@@ -181,3 +181,157 @@ void chunks::Apply(Images& images, const SeasonMix& mix) {
 		}
 	}
 }
+
+bool chunks::Dried(const SeasonMix& mix) {
+	return mix[static_cast<std::size_t>(Season::Summer)] > 0.5F;
+}
+
+namespace {
+	// The bed : cracked earth, seamless ; "wet" : the sides beside deep water (bits : north, east, south, west)
+	void DrawBed(worldgen::RgbImage& chipset, const int column, const int row, const int wet) {
+		const auto near = [](int x, int y) {
+			// The two nearest of a jittered lattice (4 x 4, wrapping) : the cracks are between its cells
+			auto first = 1e9F, second = 1e9F;
+			auto cell = 0;
+			for (auto j = -1; j <= 4; j++) {
+				for (auto i = -1; i <= 4; i++) {
+					const auto wi = (i + 4) % 4, wj = (j + 4) % 4;
+					const auto px = (static_cast<float>(i) + 0.2F + 0.6F * static_cast<float>(worldgen::H01(wi, wj, 911))) * 12.F;
+					const auto py = (static_cast<float>(j) + 0.2F + 0.6F * static_cast<float>(worldgen::H01(wi, wj, 912))) * 12.F;
+					const auto d = std::hypot(static_cast<float>(x) + 0.5F - px, static_cast<float>(y) + 0.5F - py);
+					if (d < first) {
+						second = first;
+						first = d;
+						cell = wj * 4 + wi;
+					} else {
+						second = std::min(second, d);
+					}
+				}
+			}
+			return std::make_pair(second - first, cell);
+		};
+		for (auto y = 0; y < Tile; y++) {
+			for (auto x = 0; x < Tile; x++) {
+				const auto [gap, cell] = near(x, y);
+				const auto tone = 0.97F + 0.06F * static_cast<float>(worldgen::H01(cell, 3, 913));
+				float c[3] = { 206.F * tone, 172.F * tone, 118.F * tone };
+				if (gap < 1.3F) {
+					c[0] = 164.F; c[1] = 128.F; c[2] = 84.F;
+				}
+				// The water beside it : a wavy edge, its foam
+				const auto wave = [](int along) { return 9.F + 2.5F * std::sin(static_cast<float>(along) * 6.2831853F / 24.F); };
+				auto inside = 99.F;
+				if ((wet & 1) != 0) { inside = std::min(inside, static_cast<float>(y) - wave(x)); }
+				if ((wet & 2) != 0) { inside = std::min(inside, static_cast<float>(Tile - 1 - x) - wave(y)); }
+				if ((wet & 4) != 0) { inside = std::min(inside, static_cast<float>(Tile - 1 - y) - wave(x)); }
+				if ((wet & 8) != 0) { inside = std::min(inside, static_cast<float>(x) - wave(y)); }
+				if (inside < -3.F) {
+					c[0] = 94.F; c[1] = 162.F; c[2] = 190.F;
+				} else if (inside < 0.F) {
+					c[0] = 228.F; c[1] = 238.F; c[2] = 232.F;
+				} else if (inside < 4.F) {
+					c[0] *= 0.82F; c[1] *= 0.82F; c[2] *= 0.82F;
+				}
+				auto* p = chipset.at(column * Tile + x, row * Tile + y);
+				for (auto k = 0; k < 3; k++) {
+					p[k] = static_cast<std::uint8_t>(std::clamp(c[k], 0.F, 255.F));
+				}
+			}
+		}
+	}
+	// The cells of the bed : 16 by the water beside it, a burrow
+	constexpr int BedCells = 17;
+	// A hole, its rim of earth thrown out
+	void DrawBurrow(worldgen::RgbImage& image, const int column) {
+		for (auto y = 0; y < Tile; y++) {
+			for (auto x = 0; x < Tile; x++) {
+				const auto dx = (static_cast<float>(x) - 23.5F) / 15.F, dy = (static_cast<float>(y) - 26.F) / 10.F;
+				const auto d = std::sqrt(dx * dx + dy * dy) + 0.05F * std::sin(std::atan2(dy, dx) * 5.F);
+				if (d > 1.F) {
+					continue;
+				}
+				auto* p = image.at(column * Tile + x, y);
+				const std::uint8_t rim[3] = { 222, 190, 136 }, ink[3] = { 72, 50, 38 }, hole[3] = { 40, 28, 24 };
+				const auto* c = d > 0.9F ? ink : d > 0.66F ? rim : d > 0.58F ? ink : hole;
+				std::copy(c, c + 3, p);
+			}
+		}
+	}
+	void AddRow(worldgen::RgbImage& image, const int size, const std::uint8_t value) {
+		if (image.width == 0) {
+			return;
+		}
+		image.height += size;
+		image.rgb.resize(static_cast<std::size_t>(image.width) * static_cast<std::size_t>(image.height) * 3, value);
+	}
+}
+
+int chunks::Dry(Images& images, const worldgen::RgbImage& corr, const std::function<Depth(int, int)>& depth, const int originX, const int originY) {
+	auto& chipset = images.image[Chipset];
+	auto& ground = images.image[Ground];
+	const auto row = chipset.height / Tile;
+	// (The colours name 64 rows ; a row holds the 16 cells of the bed)
+	if (chipset.height == 0 || images.image[Collisions].height != row || row >= corr.height || chipset.width < BedCells * Tile || corr.width < BedCells) {
+		return 0;
+	}
+	const auto same = [](const std::uint8_t* a, const std::uint8_t* b) { return a[0] == b[0] && a[1] == b[1] && a[2] == b[2]; };
+	const auto isWater = [&](const std::uint8_t* p) {
+		for (auto y = 0; y < 8; y++) {
+			for (auto x = 0; x < 6; x++) {
+				if (WaterCell(x, y) && same(p, corr.at(x, y))) {
+					return true;
+				}
+			}
+		}
+		return false;
+	};
+	// (Each asked once, its neighbours outside the chunk too)
+	const auto stride = ground.width + 2;
+	auto known = std::vector<signed char>(static_cast<std::size_t>(stride) * static_cast<std::size_t>(ground.height + 2), -1);
+	const auto at = [&](const int x, const int y) {
+		auto& k = known[static_cast<std::size_t>((y + 1) * stride + x + 1)];
+		if (k < 0) {
+			k = static_cast<signed char>(depth(x, y));
+		}
+		return static_cast<Depth>(k);
+	};
+	auto dried = 0;
+	for (auto y = 0; y < ground.height; y++) {
+		for (auto x = 0; x < ground.width; x++) {
+			auto* p = ground.at(x, y);
+			if (!isWater(p) || at(x, y) != Depth::Shallow) {
+				continue;
+			}
+			const auto wet = (at(x, y - 1) == Depth::Deep ? 1 : 0) + (at(x + 1, y) == Depth::Deep ? 2 : 0) + (at(x, y + 1) == Depth::Deep ? 4 : 0) + (at(x - 1, y) == Depth::Deep ? 8 : 0);
+			// A burrow : in the middle of the bed, 1 block in 18
+			const auto burrow = wet == 0 && worldgen::H01(originX + x, originY + y, 921) < 1. / 18.;
+			const auto cell = burrow ? 16 : wet;
+			std::copy(corr.at(cell, row), corr.at(cell, row) + 3, p);
+			dried++;
+		}
+	}
+	if (dried > 0) {
+		AddRow(chipset, Tile, 0);
+		AddRow(images.image[Collisions], 1, 255);
+		auto& properties = images.image[Properties];
+		AddRow(properties, 1, 0);
+		for (auto x = 0; x < std::min(properties.width, BedCells) && properties.height > row; x++) {
+			properties.at(x, row)[0] = x == 16 ? BedProperty + BurrowProperty : BedProperty;
+		}
+		AddRow(images.image[Mask], 4, 0);
+		// (The same for every chunk : drawn once)
+		static const auto bed = [] {
+			auto image = worldgen::RgbImage{ BedCells * Tile, Tile };
+			for (auto wet = 0; wet < 16; wet++) {
+				DrawBed(image, wet, 0, wet);
+			}
+			DrawBed(image, 16, 0, 0);
+			DrawBurrow(image, 16);
+			return image;
+		}();
+		for (auto y = 0; y < Tile; y++) {
+			std::copy(bed.at(0, y), bed.at(0, y) + static_cast<std::ptrdiff_t>(bed.width) * 3, chipset.at(0, row * Tile + y));
+		}
+	}
+	return dried;
+}

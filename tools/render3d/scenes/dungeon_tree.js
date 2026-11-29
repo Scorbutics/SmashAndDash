@@ -53,6 +53,12 @@ export function build(THREE, S, options = {}) {
 		for (let k = 0; k < 6; k++) ball(g, Math.sin(k * 1.05) * (open ? 0.3 : 0.1), 0.66, Math.cos(k * 1.05) * (open ? 0.24 : 0.08), open ? 0.2 : 0.13, open ? 0.1 : 0.26, 0.14, color); if (open) ball(g, 0, 0.72, 0, 0.14, 0.12, 0.12, "#ffe27a", { flat: true }); };
 	flower(924, "#e8463c", false); flower(925, "#4fa4e8", false); flower(926, "#f0c830", false); flower(927, "#f6f0e0", true);
 	// The way in, outside : the foot of the hollow tree
+	// A heap of leaves (the autumn : Levels/leaves.miniska)
+	const heap = group("pnj928"); ball(heap, 0, 0.06, 0, 0.44, 0.3, 0.32, "#a8482c");
+	for (let k = 0; k < 60; k++) { const a = k * 2.4, u = Math.sqrt((k + 0.5) / 60); const l = box(heap, Math.cos(a) * u * 0.46, 0.1 + 0.3 * Math.sqrt(1 - u * u * 0.96), Math.sin(a) * u * 0.34, 0.17, 0.035, 0.1, ["#e8a030", "#d8642c", "#f0c830", "#b8482c", "#c87a28"][k % 5], 0.45); l.rotation.y = k * 1.7; l.rotation.z = -Math.cos(a) * u * 0.7; l.rotation.x = Math.sin(a) * u * 0.7 + 0.2; }
+	// A fossil (the dry beds : Levels/fossil.miniska) : a spiral shell in a slab
+	const fossil = group("pnj929"); ball(fossil, 0, 0.36, 0, 0.42, 0.4, 0.16, "#8e7a60", { facets: true });
+	for (let k = 0; k < 90; k++) { const a = k * 0.16, r = 0.02 + k * 0.0027, w = 0.016 + k * 0.0004; ball(fossil, Math.cos(a) * r, 0.5 + Math.sin(a) * r, 0.2, w, w, 0.02, "#f8ecc8", { flat: true }); }
 	const hollow = group("pnj920"); ball(hollow, 0, 0.5, -0.05, 0.62, 0.72, 0.36, BARK, { facets: true }); ball(hollow, 0, 0.34, 0.26, 0.26, 0.36, 0.1, "#1c1412", { flat: true }); ball(hollow, 0, 1.06, -0.1, 0.66, 0.34, 0.36, LEAF, { facets: true });
 	hollow.scale.setScalar(0.82);
 	S.ink(root);

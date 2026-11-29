@@ -87,6 +87,10 @@ public:
 	std::string attitude(int monster, int level, int teamLevel, int roll);
 	// How it arrives on the map : "fly", "hideout" (Data/Battle/arrivals.miniska places it) or "walk"
 	std::string arrival(int monster);
+	// How often a species is met (1000 : the most common), from its capture rate
+	int commonness(int captureRate);
+	// The species a season (Map.season, -1 none) brings in its place, sometimes
+	int seasonal(int monster, int season, int roll);
 	// The name of a zone from its level (shown when the player comes into a zone of another name)
 	std::string zoneName(int level);
 	// The pages of the Carnet (Data/Carnet/carnet.miniska) : their names and their species, in order

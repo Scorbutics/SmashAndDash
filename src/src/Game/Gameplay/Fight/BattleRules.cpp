@@ -267,6 +267,15 @@ std::vector<BattleRules::CarnetPage> BattleRules::carnetPages() {
 	return pages;
 }
 
+int BattleRules::commonness(int captureRate) {
+	return std::max(1, static_cast<int>(call(m_encountersFile, "commonness", { ska::NodeValue{ static_cast<long>(captureRate) } }, 1000)));
+}
+
+int BattleRules::seasonal(int monster, int season, int roll) {
+	return static_cast<int>(call(m_encountersFile, "seasonal", { ska::NodeValue{ static_cast<long>(monster) }, ska::NodeValue{ static_cast<long>(season) },
+		ska::NodeValue{ static_cast<long>(roll) } }, monster));
+}
+
 std::string BattleRules::arrival(int monster) {
 	return callString(m_encountersFile, "arrival", { ska::NodeValue{ static_cast<long>(monster) } }, "walk");
 }

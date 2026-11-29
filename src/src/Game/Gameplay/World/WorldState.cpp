@@ -159,6 +159,15 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 		const auto level = std::min(100, guard.level + m_battleRules->gradeLevel(guard.grade));
 		createWild(guard.monster, level, 2, Bearing("passive", grade), guard.block, std::nullopt);
 	}
+	// The chunks come : what their season hides there
+	for (const auto& chunk : m_streamer->takeArrived()) {
+		for (const auto* file : { LeavesFile, FossilFile }) {
+			auto context = ska::scripting::ScriptContext{};
+			context.name = file;
+			getScripts().start(file, { "arrive", chunk.name, std::to_string(chunk.blocks.x), std::to_string(chunk.blocks.y), std::to_string(static_cast<int>(chunk.season)),
+				std::to_string(chunk.roll) }, context);
+		}
+	}
 	m_streamer->updateAnimations();
 	m_fade.update(timeStep);
 	m_debugDrawer.eventUpdate(timeStep);
@@ -444,6 +453,16 @@ std::optional<ska::Point<int>> WorldState::nearestBoss() {
 	return m_streamer->nearestBoss({ static_cast<int>(player->x / blockSize), static_cast<int>(player->y / blockSize) });
 }
 
+int WorldState::commonness(const int monster) {
+	const auto found = m_commonness.find(monster);
+	if (found != m_commonness.end()) {
+		return found->second;
+	}
+	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(monster) + ".ini" };
+	const auto rate = data.exists("Description capture_rate") ? data.get<int>("Description capture_rate") : 255;
+	return m_commonness[monster] = m_battleRules->commonness(rate);
+}
+
 int WorldState::season() {
 	const auto player = playerPosition();
 	if (!player || !outdoors()) {
@@ -502,7 +521,9 @@ ska::EntityId WorldState::createWild(const int monster, const int level, const i
 	// Bigger with its grade (on the map and in its battles : the same entity)
 	if (grade != Grade::Ordinary && m_entityManager.hasComponent<ska::GraphicComponent>(mob)) {
 		auto& graphic = m_entityManager.getComponent<ska::GraphicComponent>(mob);
-		const auto scale = static_cast<float>(m_battleRules->gradeScale(GradeName(grade))) / 100.F;
+		// (Asked before its arrival started : that script creates it, no rule can be asked while it runs)
+		const auto asked = m_gradeScales.find(GradeName(grade));
+		const auto scale = static_cast<float>(asked != m_gradeScales.end() ? asked->second : m_battleRules->gradeScale(GradeName(grade))) / 100.F;
 		graphic.effect.scaleX = scale;
 		graphic.effect.scaleY = scale;
 	}
@@ -731,6 +752,7 @@ bool WorldState::spawnOne(const int idMob, const int zoneLevel, const int pathTy
 		return spawnPack(idMob, zoneLevel, 4, near, angle, rmin, rmax, idBlocks);
 	}
 	const auto level = std::min(100, zoneLevel + m_battleRules->gradeLevel(grade));
+	m_gradeScales[grade] = m_battleRules->gradeScale(grade);
 	const auto arrival = m_battleRules->arrival(idMob);
 	const auto attitude = Bearing(m_battleRules->attitude(idMob, level, teamLevel(), rand() % 100), GradeFromName(grade));
 	if (arrival != "walk") {
@@ -901,7 +923,7 @@ int WorldState::spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rma
 		const auto levelMin = dataSpawn->get<int>("Data level_min");
 		const auto levelMax = std::max(levelMin, dataSpawn->get<int>("Data level_max"));
 		const auto level = m_battleRules->wildLevel(rand() % (levelMax - levelMin + 1) + levelMin, distance, rand() % 100);
-		successfulSpawns += spawnOne(idMob, level, pathType, { pos.x, pos.y }, angle, rmin, rmax, idBlocks) ? 1 : 0;
+		successfulSpawns += spawnOne(m_battleRules->seasonal(idMob, season(), rand() % 10000), level, pathType, { pos.x, pos.y }, angle, rmin, rmax, idBlocks) ? 1 : 0;
 		angle += static_cast<float>((2.0 * M_PI) / nbrSpawns);
 	}
 	return successfulSpawns;
@@ -968,6 +990,10 @@ ska::Point<int> WorldState::reinit(const std::string& map, const std::optional<s
 	we.blocksHeight = m_world.getBlocksY();
 	we.blockSize = m_world.getBlockSize();
 	m_eventDispatcher.ska::Observable<ska::WorldEvent>::notifyObservers(we);
+	// On the water (a reload, a teleport) : on its Water Pokemon
+	auto context = ska::scripting::ScriptContext{};
+	context.name = SurfFile;
+	getScripts().start(SurfFile, {}, context);
 	return worldBlock;
 }
 

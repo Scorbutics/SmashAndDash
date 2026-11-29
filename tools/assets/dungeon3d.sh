@@ -44,7 +44,7 @@ for i, (name, solid, stands) in enumerate(TILES, 6):
 for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
     image.save(f"Resources/Dungeon/arbre.png{suffix}", "PNG")
 # (921 : nothing drawn, the trunk of the tree outside and its hollow, which block : the tree is a landmark, drawn over)
-for n in list(range(910, 928)):
+for n in list(range(910, 930)):
     frame = flat(Image.open(f"{work}/pnj{n}.png")) if n != 921 else Image.new("RGB", (72, 72), KEY)
     sheet = Image.new("RGB", (432, 576), KEY)
     for row in range(8):

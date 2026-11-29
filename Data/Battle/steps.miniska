@@ -13,6 +13,7 @@ Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Party = import "bind:game.party"
 Bag = import "bind:game.inventory"
+Map = import "bind:game.map"
 Rewards = import "wd:Data/Battle/rewards"
 
 # The banner of a step : the big text in the middle of the screen ("" : none)
@@ -100,7 +101,7 @@ end
 
 # What a wild Pokemon of a grade left (Rewards.loot : items and amounts, then the money), put in the bag
 loot = function(grade: string, roll: int) do
-	found = Rewards.loot(grade, roll)
+	found = Rewards.loot(grade, roll, Map.season() >= 0)
 	i = 0
 	while i + 1 < found.size() do
 		Bag.add(found[i], found[i + 1])
