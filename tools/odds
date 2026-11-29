@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""tools/odds <monster>:<level>[:<grade>]... --team LEVEL[,LEVEL...] [--times N] [--jobs J] [--save NAME] [--lead PLACE] : the odds of fights,
+the AI playing the team of a save (default save1, its first Pokemon) at these levels, healed before each : a line for each, won / played,
+the hit points left when it wins (average). The level of a grade is added (champion 8, boss 10 : encounters.miniska).
+Real battles, in fast forward, several runs at once ; a different seed each (--seed K : the first one ; same seeds, same battles)."""
+import argparse
+import concurrent.futures
+import os
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import ROOT, Failure, Game, down, up  # noqa: E402
+
+p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+p.add_argument("fights", nargs="+")
+p.add_argument("--team", required=True)
+p.add_argument("--times", type=int, default=12)
+p.add_argument("--jobs", type=int, default=4)
+p.add_argument("--lead", type=int, default=0, help="the Pokemon of the team that fights (its place)")
+p.add_argument("--save", default="save1")
+p.add_argument("--seed", type=int, default=1)
+a = p.parse_args()
+cases = [(f, int(level)) for level in a.team.split(",") for f in a.fights]
+
+
+def job(j):
+    """The battles j, j + jobs, j + 2 jobs... of each case : a run for each (what a fight leaves, the experience, an evolution,
+    moves, is not in the next one), its seed the number of the battle."""
+    results = []
+    for k in range(j, a.times, a.jobs):
+        for case in cases:
+            results += battle(f"odds{os.getpid()}_{j}", case, a.seed + k)
+    return results
+
+
+def battle(run, case, seed):
+    results = []
+    try:
+        up(run, "--save", a.save, "--from", base, "--seed", str(seed), "--fixed-step", "--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0")
+        game = Game(run)
+        game.speed(60)
+        monster, level, *grade = case[0].split(":")
+        game.level(case[1])
+        if a.lead:
+            game.eval(f"Party.move({a.lead}, 0)")
+        won, fled, hp = game.fight(monster, level, *grade)
+        results.append((case, "fled" if fled else won, hp))
+    except Failure as e:
+        results.append((None, str(e), 0))
+    finally:
+        down(run)
+    return results
+
+
+# The world of the save, written once (the runs start from it)
+base = f"odds{os.getpid()}_base"
+try:
+    up(base, "--save", a.save)
+    down(base)
+except Failure as e:
+    sys.exit(f"ERROR {e}")
+with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
+    results = [r for rs in pool.map(job, range(min(a.jobs, a.times))) for r in rs]
+for k in range(a.jobs):
+    subprocess.run([f"{ROOT}/external/ska/tools/ska-run", "rm", f"odds{os.getpid()}_{k}"], capture_output=True)
+subprocess.run([f"{ROOT}/external/ska/tools/ska-run", "rm", base], capture_output=True)
+errors = [r for r in results if r[0] is None]
+for case in cases:
+    mine = [r for r in results if r[0] == case]
+    wins = [r for r in mine if r[1] is True]
+    fled = sum(r[1] == "fled" for r in mine)
+    print(f"team {case[1]:3}  {case[0]:18} won {len(wins):3} / {len(mine):3}" + (f"  hp left {sum(r[2] for r in wins) / len(wins):.0f}" if wins else "") + (f"  fled {fled}" if fled else ""))
+for e in errors:
+    print("ERROR", e[1])
+sys.exit(1 if errors or not results else 0)

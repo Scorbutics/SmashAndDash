@@ -44,6 +44,14 @@ export function build(THREE, S, options = {}) {
 	const gate = group("pnj917"); for (let k = -2; k <= 2; k++) { const v = box(gate, k * 0.21, 0.55, 0, 0.16, 1.1, 0.16, k % 2 ? "#4e8f1c" : "#3c6e18", 0.45); v.rotation.z = k * 0.1; } box(gate, 0, 0.5, 0.1, 0.96, 0.12, 0.1, BARK, 0.4);
 	const keyOf = (g, color, s) => { const t = S.part(new THREE.TorusGeometry(0.15 * s, 0.05 * s, 8, 16), color); t.position.set(0, 0.62, 0); g.add(t); box(g, 0, 0.32, 0, 0.09 * s, 0.4, 0.08, color, 0.3); box(g, 0.09 * s, 0.2, 0, 0.16 * s, 0.08, 0.08, color, 0.3); };
 	keyOf(group("pnj918"), GOLD, 1.1); keyOf(group("pnj919"), RED, 1.5);
+	// The puzzles : a lantern (dark, lit), a singing flower (closed, open ; three colours)
+	for (const [n, lit] of [[922, false], [923, true]]) {
+		const g = group(`pnj${n}`); box(g, 0, 0.1, 0, 0.36, 0.2, 0.3, BARK, 0.4); box(g, 0, 0.28, 0, 0.1, 0.3, 0.1, BARK, 0.4);
+		ball(g, 0, 0.62, 0, 0.3, 0.34, 0.26, lit ? "#ffe27a" : "#5c6470", lit ? { flat: true } : {}); box(g, 0, 0.94, 0, 0.34, 0.1, 0.28, DARK, 0.4);
+	}
+	const flower = (n, color, open) => { const g = group(`pnj${n}`); box(g, 0, 0.26, 0, 0.1, 0.5, 0.1, "#4e8f1c", 0.45); for (const s of [-1, 1]) ball(g, s * 0.2, 0.12, 0.04, 0.2, 0.07, 0.12, LEAF);
+		for (let k = 0; k < 6; k++) ball(g, Math.sin(k * 1.05) * (open ? 0.3 : 0.1), 0.66, Math.cos(k * 1.05) * (open ? 0.24 : 0.08), open ? 0.2 : 0.13, open ? 0.1 : 0.26, 0.14, color); if (open) ball(g, 0, 0.72, 0, 0.14, 0.12, 0.12, "#ffe27a", { flat: true }); };
+	flower(924, "#e8463c", false); flower(925, "#4fa4e8", false); flower(926, "#f0c830", false); flower(927, "#f6f0e0", true);
 	// The way in, outside : the foot of the hollow tree
 	const hollow = group("pnj920"); ball(hollow, 0, 0.5, -0.05, 0.62, 0.72, 0.36, BARK, { facets: true }); ball(hollow, 0, 0.34, 0.26, 0.26, 0.36, 0.1, "#1c1412", { flat: true }); ball(hollow, 0, 1.06, -0.1, 0.66, 0.34, 0.36, LEAF, { facets: true });
 	hollow.scale.setScalar(0.82);

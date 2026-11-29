@@ -197,7 +197,8 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 					fighter.statusTime = rules.statusDuration(skill.status, skill.effectDuration);
 					fighter.statusTickPeriod = rules.statusTickPeriod(skill.status);
 					fighter.statusTick = fighter.statusTickPeriod;
-					fighter.statusDamage = rules.statusTickDamage(skill.status, maxHp);
+					fighter.statusDamage = rules.statusTickDamage(skill.status, maxHp,
+						entities.hasComponent<BattleComponent>(user) ? entities.getComponent<BattleComponent>(user).maxHp : maxHp);
 					fighter.statusLeech = rules.statusLeech(skill.status);
 					fighter.statusSpeed = rules.statusSpeedPercent(skill.status);
 					fighter.statusSource = user;

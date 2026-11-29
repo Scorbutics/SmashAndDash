@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""tools/corner-sweep <run> <map> <x> <y> [into out] : the feel of a corner. The block x y is in front of a doorway : from its
+middle the player goes into it (key "into", default S) a little further each time (every pixel depth met), then holds each side key
+(and the key back) for 40 steps : how far it goes. "STUCK" : not at all (a side key while it is barely in : up to 11 px, the corner
+slide should help). Ends with the number of stuck cases at each depth. The run : --fixed-step, so that a step is a step."""
+import json, os, re, subprocess, sys
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+run, name, bx, by = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+into = sys.argv[5] if len(sys.argv) > 5 else "S"
+VEC = {"W": (0, -1), "S": (0, 1), "A": (-1, 0), "D": (1, 0)}
+
+
+def console(*args):
+    out = subprocess.run([f"{ROOT}/external/ska/tools/ska-console", "--run", run, *args], capture_output=True, text=True, timeout=60)
+    reply = json.loads(out.stdout.strip().splitlines()[-1])
+    if not reply.get("ok"):
+        sys.exit(str(reply))
+    return reply.get("value", "")
+
+
+def pos():
+    m = re.search(r"at \((-?\d+), ?(-?\d+)\)", console("run", f"{ROOT}/external/ska/tools/agent/entities.miniska", "trainer"))
+    return int(m.group(1)), int(m.group(2))
+
+
+def settle():
+    console("eval", 'Engine.wait(400)\nDev.reply("")')
+
+
+depths, stuck = {}, {}
+axis = 1 if into in "WS" else 0
+sides = "AD" if axis == 1 else "WS"
+for frames, side, back in [(f, s, b) for f in range(1, 9) for s in sides for b in (0, 1, 2, 3)]:
+    if True:
+        console("run", f"{ROOT}/tools/agent/warp.miniska", name, str(bx), str(by))
+        settle()
+        if back:
+            # (Another phase : the steps are 3 or 4 px)
+            console("press", {"W": "S", "S": "W", "A": "D", "D": "A"}[into], str(back))
+            settle()
+        console("press", into, str(frames))
+        settle()
+        before = pos()
+        depth = (before[axis] - (bx, by)[axis] * 48) * VEC[into][axis]
+        console("press", side, "40")
+        settle()
+        after = pos()
+        moved = abs(after[1 - axis] - before[1 - axis])
+        depths.setdefault(depth, []).append((side, moved))
+        if moved < 20 and depth <= 11:
+            stuck.setdefault(depth, []).append(side)
+for depth in sorted(depths):
+    print(f"depth {depth:3} px : " + ", ".join(f"{s} moves {m}" for s, m in depths[depth]) + ("   STUCK" if depth in stuck else ""))
+print("stuck at depths :", sorted(stuck) or "none")
+sys.exit(1 if stuck else 0)

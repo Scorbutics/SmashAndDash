@@ -55,6 +55,52 @@ bool dungeon::Floor::walk(int x, int y) const {
 	return base[i] != Tile::None && !Solid(base[i]) && !Solid(middle[i]);
 }
 
+int dungeon::LanternStart(const std::uint64_t seed, const int room) {
+	// From all lit, some of them touched : what is touched again lights them all. Not lit at the start, nor one touch away
+	for (auto k = 0U;; k++) {
+		const auto touches = static_cast<int>((seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 40503ULL + k * 7919ULL) >> 7U) & ((1 << Lanterns) - 1);
+		auto lit = (1 << Lanterns) - 1;
+		auto count = 0;
+		for (auto i = 0; i < Lanterns; i++) {
+			if ((touches >> i) & 1) {
+				lit ^= Touch(i);
+				count++;
+			}
+		}
+		auto near = lit == (1 << Lanterns) - 1;
+		for (auto i = 0; i < Lanterns; i++) {
+			near = near || (lit ^ Touch(i)) == (1 << Lanterns) - 1;
+		}
+		if (!near && count > 1) {
+			return lit;
+		}
+	}
+}
+
+int dungeon::Touch(const int lantern) {
+	return ((1 << lantern) | (1 << (lantern + 1)) | (lantern > 0 ? 1 << (lantern - 1) : 0)) & ((1 << Lanterns) - 1);
+}
+
+int dungeon::Song(const std::uint64_t seed, const int room) {
+	auto value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 97ULL;
+	auto song = 0;
+	auto last = 0;
+	auto repeats = 0;
+	for (auto k = 0; k < SongLength; k++) {
+		value = value * 6364136223846793005ULL + 1442695040888963407ULL;
+		auto note = static_cast<int>((value >> 33U) % 3U) + 1;
+		// (Not the same one three times, nor all along)
+		repeats = note == last ? repeats + 1 : 0;
+		if (repeats > 0 && k % 2 == 1) {
+			note = note % 3 + 1;
+			repeats = 0;
+		}
+		last = note;
+		song = song * 10 + note;
+	}
+	return song;
+}
+
 std::pair<int, int> dungeon::Start(const Layout& layout) {
 	const auto& room = layout.rooms[static_cast<std::size_t>(layout.entrance)];
 	return { room.x * RoomWidth + MiddleX, room.y * RoomHeight + RoomHeight - 3 };
@@ -99,32 +145,51 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		};
 		const auto level = place.level + room.part;
 		// Mushrooms, off the ways (the middle row and column, the stairs)
+		const auto puzzle = room.kind == RoomKind::Entrance || room.kind == RoomKind::Key || room.kind == RoomKind::BossKey;
 		static const int corners[][2] = { { 4, 5 }, { 12, 5 }, { 4, 9 }, { 12, 9 }, { 2, 10 }, { 14, 10 } };
 		for (auto k = 0; k < 6; k++) {
-			if ((layout.seed / 7 + static_cast<std::uint64_t>(i * 31 + k * 17)) % 3 == 0) {
+			if (!puzzle && (layout.seed / 7 + static_cast<std::uint64_t>(i * 31 + k * 17)) % 3 == 0) {
 				builder.set(x0 + corners[k][0], y0 + corners[k][1], Tile::Floor, Tile::Mushroom);
 			}
 		}
 		switch (room.kind) {
 		case RoomKind::Entrance:
+			// (A spring : a team beaten comes back to it)
+			builder.set(x0 + 11, y0 + 9, Tile::Floor, Tile::Spring);
+			builder.event(x0 + 11, y0 + 9, 1, "Levels/rest.miniska");
 			builder.set(x0 + MiddleX, y0 + RoomHeight - 2, Tile::Mat);
-			builder.event(x0 + MiddleX, y0 + RoomHeight - 2, 2, "Levels/teleport.miniska, " + place.map + ", " + S(place.x) + ", " + S(place.y));
+			// (A block further : the player comes from the block behind its arrival, which is not to be the hollow, that blocks)
+			builder.event(x0 + MiddleX, y0 + RoomHeight - 2, 2, "Levels/teleport.miniska, " + place.map + ", " + S(place.x) + ", " + S(place.y + 1));
 			break;
 		case RoomKind::Fight:
 			placed("wild", 6, 5, S(wild[static_cast<std::size_t>(i) % wild.size()]) + ", " + S(level));
 			placed("wild", 10, 9, S(wild[static_cast<std::size_t>(i + room.part) % wild.size()]) + ", " + S(level));
 			break;
 		case RoomKind::Nest: placed("nest", 8, 4, S(nest(room.type)) + ", " + S(level) + ", " + room.type); break;
-		case RoomKind::Key: placed("key", 8, 4); break;
+		// (The small key : once the lanterns are all lit, each one lights or puts out its neighbours too)
+		case RoomKind::Key:
+			placed("key", 8, 4);
+			for (auto k = 0; k < Lanterns; k++) {
+				placed("lantern", 4 + k * 2, 9, S(k) + ", " + S(LanternStart(layout.seed, i)));
+			}
+			break;
 		case RoomKind::Treasure: placed("chest", 8, 4); break;
 		case RoomKind::Rest:
 			builder.set(x0 + 8, y0 + 4, Tile::Floor, Tile::Spring);
 			builder.event(x0 + 8, y0 + 4, 1, "Levels/rest.miniska");
 			break;
-		// (Off the way to the door behind it : any of its sides can be entered)
-		case RoomKind::Champion: placed("champion", 10, 6, "12, " + S(level)); break;
-		case RoomKind::BossKey: placed("bosskey", 8, 4); break;
-		case RoomKind::Boss: placed("boss", 8, 5, "3, " + S(level)); break;
+		// (The levels of the guardians : what a team that fought its way to them is about, their grade adds to them : 8, 10
+		// Off the way to the door behind it : any of its sides can be entered)
+		case RoomKind::Champion: placed("champion", 10, 6, "12, " + S(std::max(1, level - 5))); break;
+		// (The big key : once the flowers are picked in the order the white one sings)
+		case RoomKind::BossKey:
+			placed("bosskey", 8, 4);
+			placed("singer", 8, 9, S(Song(layout.seed, i)));
+			for (auto k = 0; k < 3; k++) {
+				placed("flower", 4 + k * 4, k == 1 ? 6 : 7, S(k) + ", " + S(Song(layout.seed, i)));
+			}
+			break;
+		case RoomKind::Boss: placed("boss", 8, 5, "3, " + S(std::max(1, level - 7))); break;
 		}
 	}
 	for (auto d = 0; d < static_cast<int>(layout.doors.size()); d++) {

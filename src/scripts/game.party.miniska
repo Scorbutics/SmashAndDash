@@ -11,6 +11,8 @@ size = function() : int do return 0 end
 # fights). False : out of the team. The window of the team shows it at its next load
 move = function(from: int, to: int) : bool do return false end
 # Name of the species of a Pokemon of the team ("" when there is no Pokemon at this index)
+# The tools of the agents : a Pokemon of the team at a level, healed, with the first moves it learns up to it. False : no such Pokemon, or level
+setLevel = function(index: int, level: int) : bool do return false end
 # A Pokemon of the team is of a type ("Feu", "Eau"... : Data/Monsters)
 hasType = function(index: int, type: string) : bool do return false end
 species = function(index: int) : string do return "" end

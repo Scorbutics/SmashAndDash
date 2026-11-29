@@ -39,6 +39,7 @@ public:
 	// A reward of the Carnet, taken once : true the first time. Saved with the Carnet, as the bag it goes in (not a game
 	// variable, saved later with the game : quitting without saving would give it again)
 	bool claim(const std::string& reward);
+	bool claimed(const std::string& reward) const { return m_claimed.count(reward) != 0; }
 
 private:
 	void save() const;

@@ -14,4 +14,9 @@ run = function(args: string[]) do
 	Test.equal((Item.take(1, "item_w_0_0_3_4"): string), "false", "only once")
 	Test.equal((Bag.count(1): string), "1", "still one in the bag")
 	Test.equal((Item.taken("item_w_0_0_9_9"): string), "false", "the other items are not taken")
+	# A game quit without saving : the variable is lost, not the bag nor what was taken
+	Engine.setVariable("item_w_0_0_3_4", 0)
+	Test.equal((Item.take(1, "item_w_0_0_3_4"): string), "false", "not again after a reload")
+	Item.run(["take", "1", "item_w_0_0_3_4"])
+	Test.equal((Bag.count(1): string), "1", "its ball is empty")
 end

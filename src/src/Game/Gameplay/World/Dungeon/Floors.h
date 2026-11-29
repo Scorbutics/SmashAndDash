@@ -39,6 +39,14 @@ namespace dungeon {
 		int y = 0;
 	};
 
+	// The puzzles : the lanterns of a room (a bit each, lit), what touching one changes ; the song of the flowers (its notes,
+	// 1 to 3, as the digits of a number). Levels/dungeon.miniska plays them
+	constexpr int Lanterns = 5;
+	constexpr int SongLength = 4;
+	int LanternStart(std::uint64_t seed, int room);
+	int Touch(int lantern);
+	int Song(std::uint64_t seed, int room);
+
 	// The block the player comes in on, by the entrance (floor 0)
 	std::pair<int, int> Start(const Layout& layout);
 	std::vector<Floor> Build(const Layout& layout, const Place& place);

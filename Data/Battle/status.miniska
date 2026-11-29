@@ -54,11 +54,15 @@ tickPeriod = function(status: string) : int do
 	return 0
 end
 
-tickDamage = function(status: string, maxHp: int) : int do
+# (A sixteenth of the hit points, of the one that gave it when it has less : a weak one does not drain a strong one)
+tickDamage = function(status: string, maxHp: int, sourceMaxHp: int) : int do
 	if !hurts(status)
 		return 0
 	end
 	damage = maxHp / 16
+	if sourceMaxHp < maxHp
+		damage = sourceMaxHp / 16
+	end
 	if damage < 1
 		return 1
 	end

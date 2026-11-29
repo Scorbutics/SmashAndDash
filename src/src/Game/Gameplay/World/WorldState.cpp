@@ -437,6 +437,10 @@ std::optional<ska::Point<int>> WorldState::nearestBoss() {
 	return m_streamer->nearestBoss({ static_cast<int>(player->x / blockSize), static_cast<int>(player->y / blockSize) });
 }
 
+bool WorldState::outdoors() {
+	return m_streamer != nullptr && m_streamer->entered() && m_streamer->outdoors();
+}
+
 bool WorldState::waterBlock(const int x, const int y) const {
 	if (x < 0 || y < 0 || static_cast<std::size_t>(x) >= m_world.getBlocksX() || static_cast<std::size_t>(y) >= m_world.getBlocksY()) {
 		return false;

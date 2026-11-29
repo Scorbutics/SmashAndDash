@@ -213,6 +213,8 @@ public:
 	std::optional<ska::Point<float>> playerPosition();
 	// The level of the zone of the player (the chunk it is in, the infinite world), 0 : none (a room, an old world)
 	int zoneLevel();
+	// The player is in the world outdoors (not in a room, a floor of a dungeon)
+	bool outdoors();
 	// From the player to the middle of the nearest region of a boss (WorldStreamer::nearestBoss), in blocks
 	std::optional<ska::Point<int>> nearestBoss();
 	// A block a wild Pokemon can stand on : no wall, nobody there, on land (water : the water, a swimmer)

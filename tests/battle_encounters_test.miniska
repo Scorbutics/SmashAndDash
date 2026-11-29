@@ -13,7 +13,7 @@ run = function(args: string[]) do
 	Test.equal(Encounters.grade(19, 5, 10), "alpha", "the lowest rolls : an alpha (1 in 40)")
 	Test.equal(Encounters.grade(19, 5, 25), "ordinary", "else ordinary")
 	Test.equal((Encounters.gradeLevel("alpha"): string), "5", "an alpha : 5 levels more")
-	Test.equal((Encounters.gradeLevel("boss"): string), "12", "a boss : 12")
+	Test.equal((Encounters.gradeLevel("boss"): string), "10", "a boss : 10")
 	Test.equal((Encounters.gradeScale("champion"): string), "140", "a champion : 1.4 times as big")
 	Test.equal((Encounters.gradeStats("ordinary"): string), "100", "an ordinary one : its stats")
 	Test.equal((Encounters.groupOdds(): string), "0", "no hidden group : the packs instead")

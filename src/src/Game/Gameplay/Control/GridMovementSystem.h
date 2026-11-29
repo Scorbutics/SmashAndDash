@@ -96,7 +96,11 @@ private:
 	// The free walk of the player (controlled : the keys move it)
 	void walkFreely(ska::EntityId entity, GridMovementComponent& grid, bool controlled, bool running, unsigned int ellapsedTime);
 	// A wall right in front of the physics shape, in a direction (0 : down, 1 : right, 2 : up, 3 : left), "shift" pixels aside
-	bool wallAhead(ska::EntityId entity, int direction, float shift) const;
+	bool wallAhead(ska::EntityId entity, int direction, float shift, double cut = WallCut) const;
+	// The ends of the side of the shape left out : touching a wall along the way is not a wall ahead. For the corners, less :
+	// the physics stops it on a corner a pixel inside, the slide has to see it too
+	static constexpr double WallCut = 2.;
+	static constexpr double CornerCut = 0.4;
 	// Against a wall in a direction : the side (-1, 1 : along the axis across) where its corner is near, 0 : none
 	int cornerSide(ska::EntityId entity, int direction) const;
 	// Position (PositionComponent) of the next block in a direction, when it can be walked to

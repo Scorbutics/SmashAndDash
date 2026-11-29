@@ -68,7 +68,8 @@ public:
 	// After a status, how long it cannot have it again (ex : a flinch, not chained)
 	unsigned int statusImmunity(const std::string& status);
 	unsigned int statusTickPeriod(const std::string& status);
-	int statusTickDamage(const std::string& status, int maxHp);
+	// ("sourceMaxHp" : the hit points of the one that gave it)
+	int statusTickDamage(const std::string& status, int maxHp, int sourceMaxHp);
 	bool statusLeech(const std::string& status);
 	int statusSpeedPercent(const std::string& status);
 	int statusFailOdds(const std::string& status);

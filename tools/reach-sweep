@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""tools/reach-sweep <run> <map> <x> <y> [sprite] : does the action key reach an object (an item ball, sprite -900) ? One is put on the
+block x y (free ground 3 blocks around), the player comes to it, presses Return : taken or not. The ways a player comes : straight,
+off its middle (it slides around), a tap along its side once against it (it turns), past it. Within its reach (ahead of it, or against
+it : less than 30 px, whatever it looks to), it has to be taken ; farther than a block and a half, or behind it and not against it, not.
+"WRONG" lines : where the player was (pixels from the object), its facing. Exit 1 when there are."""
+import collections
+import sys
+
+sys.path.insert(0, __file__.rsplit("/", 1)[0])
+from sadlib import Game  # noqa: E402
+
+game, name, x, y = Game(sys.argv[1]), sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+sprite = sys.argv[5] if len(sys.argv) > 5 else "-900"
+VEC = {"W": (0, -1), "S": (0, 1), "A": (-1, 0), "D": (1, 0)}
+BACK = {"W": "S", "S": "W", "A": "D", "D": "A"}
+FACE = {"0": (0, 1), "1": (1, 0), "2": (0, -1), "3": (-1, 0)}
+game.speed(30)
+game.warp(name, x, y + 2)
+game.wait(800)
+ox, oy = (int(v) for v in game.eval('(Map.originX(): string) + " " + (Map.originY(): string)').split())
+bx, by = (ox + x) * 48, (oy + y) * 48
+SEED = game.ask("ping")["step"]
+results, wrong, count = collections.Counter(), [], 0
+
+
+def attempt(way, start, keys):
+    global count
+    game.warp(name, *start)
+    flag = f"reach_{SEED}_{count}"
+    count += 1
+    game.eval(f'e = Character.addCharacter({sprite}, {ox + x}, {oy + y}, "{flag}", "Levels/item.miniska", ["take", "0", "{flag}"])\nCharacter.anchor(e)')
+    game.wait(150)
+    for key, steps in keys:
+        game.press(key, steps)
+    game.wait(120)
+    px, py = game.position()
+    facing = game.eval('(Character.direction(Engine.entity("trainer")): string)')
+    game.press("Return", 4)
+    game.wait(250)
+    got = game.variable(flag) == 1
+    game.close()
+    game.eval(f'if Engine.exists(Engine.entity("{flag}"))\nCharacter.remove(Engine.entity("{flag}"))\nend')
+    dx, dy = px - bx, py - by
+    fx, fy = FACE.get(facing, (0, 0))
+    # (The hitboxes of the two are the same : their centres are as far as their positions)
+    ahead, aside, apart = -(dx * fx + dy * fy), abs(dx * fy) + abs(dy * fx), max(abs(dx), abs(dy))
+    wanted = True if apart < 30 or (0 < ahead < 60 and aside < 20) else False if apart > 76 or (ahead < 0 and apart > 34) else None
+    results[(way, got)] += 1
+    if wanted is not None and wanted != got:
+        wrong.append(f"WRONG {way} : at {dx},{dy}, facing {facing} : {'taken' if got else 'not taken'}")
+
+
+for k in "WSAD":
+    dx, dy = VEC[k]
+    start = (x - 2 * dx, y - 2 * dy)
+    attempt("straight", start, [(k, 60)])
+    attempt("far", (x - 3 * dx, y - 3 * dy), [(k, 2)])
+    attempt("back away", start, [(k, 60), (BACK[k], 14)])
+    for side in "AD" if k in "WS" else "WS":
+        for nudge in (1, 3, 5, 7, 9, 11, 13):
+            attempt("off its middle", start, [(side, nudge), (k, 40)])
+            attempt("turned against it", start, [(side, nudge), (k, 40), (BACK[side], 1)])
+            attempt("along it", start, [(side, nudge), (k, 40), (BACK[side], 6)])
+            attempt("past it", start, [(side, nudge), (k, 40), (BACK[side], 14)])
+for way in sorted({w for w, _ in results}):
+    print(f"{way:18} taken {results[(way, True)]:3} / {results[(way, True)] + results[(way, False)]}")
+print("\n".join(wrong) or "all as a player expects")
+game.speed(1)
+sys.exit(1 if wrong else 0)

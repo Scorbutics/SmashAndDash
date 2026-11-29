@@ -10,10 +10,88 @@ Map = import "bind:game.map"
 Party = import "bind:game.party"
 Battle = import "bind:game.battle"
 Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+
+# The puzzles (Floors.h). The lanterns of a room : the variable <dungeon>_lanterns_<room>, 1 + a bit by lantern lit (0 : as at
+# the start, args[7]) ; touching one changes it and its neighbours. All lit : <dungeon>_solved_<room>
+Lanterns = 5
+
+power = function(k: int) : int do
+	result = 1
+	for(i = 0
+	 i < k
+	 i = i + 1) do
+		result = result * 2
+	end
+	return result
+end
+
+isLit = function(state: int, k: int) : bool do
+	return (state / power(k)) % 2 == 1
+end
+
+flip = function(state: int, k: int) : int do
+	if k < 0 || k >= Lanterns
+		return state
+	end
+	if isLit(state, k)
+		return state - power(k)
+	end
+	return state + power(k)
+end
+
+touch = function(state: int, k: int) : int do
+	return flip(flip(flip(state, k - 1), k), k + 1)
+end
+
+lanterns = function(args: string[]) : int do
+	kept = Engine.variable(args[4] + "_lanterns_" + args[5])
+	if kept == 0
+		return (args[7]: int)
+	end
+	return kept - 1
+end
+
+lanternSprite = function(state: int, k: int) : int do
+	if isLit(state, k)
+		return -923
+	end
+	return -922
+end
+
+# The song : its notes (1 to 3) are the digits of a number, the first one first. What is picked so far : <dungeon>_song_<room>
+SongLength = 4
+
+note = function(song: int, k: int) : int do
+	rest = song
+	for(i = SongLength - 1
+	 i > k
+	 i = i - 1) do
+		rest = rest / 10
+	end
+	return rest % 10
+end
+
+# How many notes are right after one more, 0 : wrong, again from the start (it can be the first one again)
+follow = function(song: int, picked: int, played: int) : int do
+	if note(song, picked) == played
+		return picked + 1
+	end
+	if note(song, 0) == played
+		return 1
+	end
+	return 0
+end
 
 # The sprites (Sprites/Charsets/pnj<n>.png, tools/assets/dungeon3d.sh) ; a Pokemon : its own
 sprite = function(args: string[]) : int do
 	what = args[1]
+	if what == "flower"
+		return -924 - (args[6]: int)
+	end
+	if what == "lantern"
+		return lanternSprite(lanterns(args), (args[6]: int))
+	end
 	if ["nest", "champion", "boss"].contains(what)
 		return (args[6]: int)
 	end
@@ -32,8 +110,34 @@ sprite = function(args: string[]) : int do
 		when "gate" then -917
 		when "key" then -918
 		when "bosskey" then -919
+		when "trunk", "entrance" then -921
+		when "singer" then -927
+		when "lantern" then -922
+		when "flower" then -924
 		else -920
 	end
+end
+
+solved = function(args: string[]) : bool do
+	return Engine.variable(args[4] + "_solved_" + args[5]) != 0
+end
+
+# Several characters of a kind in a room : their number in their name
+name = function(args: string[]) : string do
+	if ["lantern", "flower"].contains(args[1])
+		return args[4] + "_" + args[1] + "_" + args[5] + "_" + args[6]
+	end
+	return args[4] + "_" + args[1] + "_" + args[5]
+end
+
+# The key of a room, caged until its puzzle is solved
+caged = function(args: string[]) : bool do
+	return solved(args) == false
+end
+
+solve = function(args: string[]) do
+	Engine.setVariable(args[4] + "_solved_" + args[5], 1)
+	GameDialog.message("Quelque chose se déverrouille dans la pièce !")
 end
 
 flag = function(args: string[]) : string do
@@ -92,6 +196,18 @@ end
 
 # A fight : true when it is won (not when it cannot start, the team K.O.)
 fight = function(args: string[], grade: string) : bool do
+	able = false
+	for(i = 0
+	 i < Party.size()
+	 i = i + 1) do
+		if Party.hp(i) > 0
+			able = true
+		end
+	end
+	if able == false
+		GameDialog.message("Votre équipe est K.O.¤La source près de l'entrée la remettrait sur pied.")
+		return false
+	end
 	return Battle.startGraded((args[6]: int), (args[7]: int), grade)
 end
 
@@ -102,6 +218,66 @@ use = function(args: string[]) do
 		if GameDialog.choice("Un arbre immense, creux. Quelque chose bouge à l'intérieur... Entrer ?")
 			Map.teleport(args[6], (args[7]: int), (args[8]: int))
 		end
+	else if what == "trunk"
+		return
+	else if what == "lantern"
+		if solved(args)
+			return
+		end
+		k = (args[6]: int)
+		state = touch(lanterns(args), k)
+		Engine.setVariable(args[4] + "_lanterns_" + args[5], state + 1)
+		for(i = k - 1
+		 i <= k + 1
+		 i = i + 1) do
+			if i >= 0 && i < Lanterns
+				Character.setSprite(Engine.entity(args[4] + "_lantern_" + args[5] + "_" + (i: string)), lanternSprite(state, i), false)
+			end
+		end
+		if state == power(Lanterns) - 1
+			solve(args)
+		end
+	else if what == "singer"
+		song = (args[6]: int)
+		if solved(args)
+			GameDialog.message("La fleur blanche dort, contente.")
+			return
+		end
+		GameDialog.message("La fleur blanche chante. Les autres s'ouvrent tour à tour...")
+		Engine.setVariable(args[4] + "_song_" + args[5], 0)
+		for(i = 0
+		 i < SongLength
+		 i = i + 1) do
+			k = note(song, i) - 1
+			entity = Engine.entity(args[4] + "_flower_" + args[5] + "_" + (k: string))
+			Character.setSprite(entity, -927, false)
+			Engine.wait(550)
+			Character.setSprite(entity, -924 - k, false)
+			Engine.wait(250)
+		end
+	else if what == "flower"
+		if solved(args)
+			return
+		end
+		song = (args[7]: int)
+		picked = Engine.variable(args[4] + "_song_" + args[5])
+		now = follow(song, picked, (args[6]: int) + 1)
+		Engine.setVariable(args[4] + "_song_" + args[5], now)
+		entity = Engine.entity(name(args))
+		Character.setSprite(entity, -927, false)
+		Engine.wait(300)
+		Character.setSprite(entity, sprite(args), false)
+		if now == 0
+			GameDialog.message("Fausse note... La fleur blanche connaît la chanson.")
+		else if now == SongLength
+			solve(args)
+		end
+	else if ["key", "bosskey"].contains(what) && caged(args)
+		hint = "Une cage de racines protège la petite clé.¤Les cinq lanternes de la pièce devraient toutes brûler."
+		if what == "bosskey"
+			hint = "Une cage de pétales protège la grande clé.¤Les fleurs attendent une chanson."
+		end
+		GameDialog.message(hint)
 	else if what == "key"
 		Engine.setVariable(dungeon + "_keys", Engine.variable(dungeon + "_keys") + 1)
 		finish(args)
@@ -142,9 +318,14 @@ use = function(args: string[]) do
 		end
 	else if what == "chest"
 		finish(args)
-		Bag.add(1, 2)
-		Bag.earn(300)
-		GameDialog.message("Le coffre contient 2 " + Bag.name(1) + " et 300 pièces !")
+		# (Carnet.claim : saved at once as the bag, a reload without saving does not fill it again)
+		if Carnet.claim(flag(args))
+			Bag.add(1, 2)
+			Bag.earn(300)
+			GameDialog.message("Le coffre contient 2 " + Bag.name(1) + " et 300 pièces !")
+		else
+			GameDialog.message("Le coffre est vide.")
+		end
 	else if what == "nest"
 		GameDialog.message("Un Pokémon garde son nid. Il vous défie !")
 		if fight(args, "ordinary")
@@ -164,9 +345,13 @@ use = function(args: string[]) do
 		if fight(args, "boss")
 			finish(args)
 			Engine.setVariable(dungeon + "_done", 1)
-			Bag.earn(5000)
-			Bag.add(2, 10)
-			GameDialog.message("L'arbre est en paix. Vous recevez 5000 pièces et 10 " + Bag.name(2) + " !")
+			if Carnet.claim(dungeon + "_done")
+				Bag.earn(5000)
+				Bag.add(2, 10)
+				GameDialog.message("L'arbre est en paix. Vous recevez 5000 pièces et 10 " + Bag.name(2) + " !")
+			else
+				GameDialog.message("L'arbre est en paix.")
+			end
 		end
 	end
 end
@@ -185,7 +370,7 @@ place = function(args: string[]) do
 	 i = i + 1) do
 		used = used + args[i]
 	end
-	entity = Character.addCharacter(sprite(args), (args[2]: int), (args[3]: int), flag(args), "Levels/dungeon.miniska", used)
+	entity = Character.addCharacter(sprite(args), (args[2]: int), (args[3]: int), name(args), "Levels/dungeon.miniska", used)
 	Character.anchor(entity)
 end
 

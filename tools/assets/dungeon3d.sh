@@ -7,6 +7,8 @@ work=build/dungeon3d
 rm -rf "$work"; mkdir -p Resources/Dungeon/arbre/Scripts
 node tools/render3d/render.mjs dungeon_tree --out "$work" >/dev/null
 touch Resources/Dungeon/arbre/scripts.txt Resources/Dungeon/arbre/Scripts/.keep
+node tools/render3d/render.mjs landmark_tree --out "$work" >/dev/null
+mkdir -p Menu/landmarks && cp "$work/landmark_tree.png" Menu/landmarks/arbre.png
 python3 - "$work" <<'PY'
 import sys
 from PIL import Image
@@ -41,8 +43,9 @@ for i, (name, solid, stands) in enumerate(TILES, 6):
                     mask.putpixel((i * 4 + cx, cy), (255, 255, 255))
 for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
     image.save(f"Resources/Dungeon/arbre.png{suffix}", "PNG")
-for n in range(910, 921):
-    frame = flat(Image.open(f"{work}/pnj{n}.png"))
+# (921 : nothing drawn, the trunk of the tree outside and its hollow, which block : the tree is a landmark, drawn over)
+for n in list(range(910, 928)):
+    frame = flat(Image.open(f"{work}/pnj{n}.png")) if n != 921 else Image.new("RGB", (72, 72), KEY)
     sheet = Image.new("RGB", (432, 576), KEY)
     for row in range(8):
         for column in range(6):

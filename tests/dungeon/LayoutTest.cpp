@@ -70,6 +70,29 @@ int main(int argc, char** argv) {
 		}
 		Expect(!dungeon::Check(theme, layout).empty(), "a key short, seed " + std::to_string(seed) + " : not seen");
 	}
+	// The puzzles : the lanterns can all be lit, never at the start nor in one touch ; the songs are SongLength notes, 1 to 3
+	auto songs = std::set<int>{};
+	for (auto seed = 0ULL; seed < 3000; seed++) {
+		const auto start = dungeon::LanternStart(seed, static_cast<int>(seed % 7));
+		auto least = 99;
+		for (auto touches = 0; touches < 32; touches++) {
+			auto lit = start;
+			auto count = 0;
+			for (auto i = 0; i < dungeon::Lanterns; i++) {
+				if ((touches >> i) & 1) {
+					lit ^= dungeon::Touch(i);
+					count++;
+				}
+			}
+			least = lit == 31 ? std::min(least, count) : least;
+		}
+		Expect(least >= 2 && least <= 5, "the lanterns of the seed " + std::to_string(seed) + " : " + std::to_string(least) + " touches");
+		const auto song = dungeon::Song(seed, 3);
+		songs.insert(song);
+		auto notes = std::to_string(song);
+		Expect(static_cast<int>(notes.size()) == dungeon::SongLength && notes.find_first_not_of("123") == std::string::npos && notes.find_first_not_of(notes[0]) != std::string::npos, "the song " + notes);
+	}
+	Expect(songs.size() > 30, "varied songs");
 	// The floors : a door walled up, a wall gone, are seen
 	{
 		const auto layout = dungeon::Generate(theme, 7);

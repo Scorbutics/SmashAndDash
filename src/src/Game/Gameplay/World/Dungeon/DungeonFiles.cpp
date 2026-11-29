@@ -35,7 +35,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 				continue;
 			}
 			auto ok = true;
-			for (auto j = -2; j <= 3 && ok; j++) {
+			for (auto j = -3; j <= 3 && ok; j++) {
 				for (auto i = -2; i <= 2 && ok; i++) {
 					ok = world.walk(x + i, y + j) && world.taken().count({ x + i, y + j }) == 0;
 				}
@@ -63,6 +63,10 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 }
 
 void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder) {
+	{
+		auto landmark = std::ofstream{ fs::path{ folder } / (site.place.id + ".landmark") };
+		landmark << site.x << " " << site.y << "\n";
+	}
 	for (const auto& floor : Build(site.layout, site.place)) {
 		const auto map = fs::path{ folder } / floor.name;
 		if (fs::exists(map / "scripts.data")) {
@@ -122,6 +126,11 @@ void dungeon::AddEntrance(const Site& site, const std::string& folder, const int
 	}
 	const auto [sx, sy] = Start(site.layout);
 	auto out = std::ofstream{ fs::path{ folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+	// The foot of the trunk around the hollow : blocks nothing shows (the tree is drawn by the game, Landmarks)
+	for (const auto& [dx, dy] : { std::pair{ -1, 0 }, std::pair{ 1, 0 }, std::pair{ -1, -1 }, std::pair{ 0, -1 }, std::pair{ 1, -1 } }) {
+		out << site.place.x + dx << " " << site.place.y - 1 + dy << " 0 Levels/dungeon.miniska, place, trunk, " << site.x + dx << ", " << site.y + dy << ", " << site.place.id << ", "
+			<< (dx + 1) + 3 * (dy + 1) << "\n";
+	}
 	out << site.place.x << " " << site.place.y - 1 << " 0 Levels/dungeon.miniska, place, entrance, " << site.x << ", " << site.y << ", " << site.place.id << ", 0, "
 		<< site.place.id << "_0, " << sx << ", " << sy << "\n";
 }

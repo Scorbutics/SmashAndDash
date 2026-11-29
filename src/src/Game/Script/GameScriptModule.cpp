@@ -141,7 +141,15 @@ DialogScriptModule::DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	m_builder.bindField("open", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ worldState.dialogOpen() || worldState.prompt().active };
 	});
-	m_builder.bindField("select", [&vm, &worldState](std::vector<ska::NodeValue> params) {
+	// Nobody answers in a battle the AI plays (SAD_BATTLE_AUTOPLAY, ex : "forget a move ?") : no
+	const auto unattended = [&worldState]() {
+		static const auto autoplay = std::getenv("SAD_BATTLE_AUTOPLAY") != nullptr;
+		return autoplay && worldState.battleStage() != nullptr;
+	};
+	m_builder.bindField("select", [&vm, &worldState, unattended](std::vector<ska::NodeValue> params) {
+		if (unattended()) {
+			return ska::NodeValue{ -1L };
+		}
 		auto& prompt = worldState.prompt();
 		prompt = ChoicePrompt{};
 		prompt.active = true;
@@ -165,7 +173,10 @@ DialogScriptModule::DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("choice", [&vm, &ged](std::vector<ska::NodeValue> params) {
+	m_builder.bindField("choice", [&vm, &ged, unattended](std::vector<ska::NodeValue> params) {
+		if (unattended()) {
+			return ska::NodeValue{ false };
+		}
 		auto answer = std::make_shared<std::optional<bool>>();
 		ShowDialog(ged, String(params[0]), true, [answer](bool validated) { *answer = validated; });
 		vm.suspendUntil([answer]() { return answer->has_value(); }, [answer]() { return ska::NodeValue{ answer->value_or(false) }; });
@@ -613,6 +624,35 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		return ska::NodeValue{ static_cast<long>(Team{ worldState.getSaveGame().getPathName() }.size()) };
 	});
 
+	m_builder.bindField("setLevel", [&vm, &worldState](std::vector<ska::NodeValue> params) {
+		const auto index = Int(params[0]);
+		const auto level = Int(params[1]);
+		return AfterStep(vm, [&worldState, index, level]() {
+			auto team = Team{ worldState.getSaveGame().getPathName() };
+			auto pokemon = team.member(index);
+			if (!pokemon.has_value() || level < 1 || level > 100) {
+				return ska::NodeValue{ false };
+			}
+			auto& rules = worldState.getBattleRules();
+			const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
+			const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
+			pokemon->experience = rules.levelExperience(level, needed);
+			// The first moves it learns, none forgotten for a later one (a player who says no ; the latest ones : a new Pokemon)
+			auto learned = LearnableSkills(data);
+			std::stable_sort(learned.begin(), learned.end(), [](const LearnableSkill& a, const LearnableSkill& b) { return a.level < b.level; });
+			pokemon->skills.clear();
+			for (const auto& skill : learned) {
+				if (skill.level <= level && pokemon->skills.size() < static_cast<std::size_t>(MovesetSize)) {
+					pokemon->skills.push_back(skill.index);
+				}
+			}
+			// (Its file keeps the slots it is not given : none there)
+			pokemon->skills.resize(static_cast<std::size_t>(MovesetSize), -1);
+			pokemon->hp = rules.maxHp(data.exists("BaseStats hp") ? data.get<int>("BaseStats hp") : 10, level);
+			team.setMember(index, *pokemon);
+			return ska::NodeValue{ true };
+		});
+	});
 	m_builder.bindField("hasType", [&worldState](std::vector<ska::NodeValue> params) {
 		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(Int(params[0]));
 		if (!pokemon.has_value()) {
@@ -828,6 +868,10 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 
 	// A battle against wild Pokemon (the first one, and the others of its group), the script waits for its end
 	auto prepareBattle = [&vm, &entityManager, &ged, &worldState](const std::vector<std::pair<int, unsigned int>>& monsters, bool canFlee, Grade grade = Grade::Ordinary) {
+		if (worldState.battleStage() != nullptr) {
+			SLOG_STATIC(ska::LogLevel::Error, GameScriptModule) << "Script : a battle cannot start during a battle";
+			return false;
+		}
 		if (monsters.empty()) {
 			throw std::runtime_error("a battle needs at least one wild pokemon");
 		}
@@ -1102,6 +1146,9 @@ CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 			species->push_back(ska::NodeValue{ static_cast<long>(id) });
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(species) } };
+	});
+	m_builder.bindField("claimed", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ worldState.getCarnet().claimed(*params[0].nodeval<ska::StringShared>()) };
 	});
 	m_builder.bindField("claim", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ worldState.getCarnet().claim(*params[0].nodeval<ska::StringShared>()) };

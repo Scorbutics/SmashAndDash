@@ -51,7 +51,7 @@ bool GridMovementSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 	return true;
 }
 
-bool GridMovementSystem::wallAhead(ska::EntityId entity, int direction, float shift) const {
+bool GridMovementSystem::wallAhead(ska::EntityId entity, int direction, float shift, const double cut) const {
 	if (!m_entities.hasComponent<ska::cp::HitboxComponent>(entity)) {
 		return false;
 	}
@@ -60,21 +60,20 @@ bool GridMovementSystem::wallAhead(ska::EntityId entity, int direction, float sh
 	// A strip along the side of the shape that faces the direction, "Probe" pixels deep, its ends cut off (a wall along
 	// the shape, touched by its sides, is not in front of it)
 	constexpr auto Probe = 2.;
-	constexpr auto Cut = 2.;
 	const auto vector = DirectionVector(direction);
 	const auto across = ska::Point<double>{ vector.y != 0.F ? shift : 0., vector.x != 0.F ? shift : 0. };
 	auto strip = cpBB{};
 	switch (direction) {
-	case 0: strip = cpBBNew(shape.l + Cut, shape.t, shape.r - Cut, shape.t + Probe); break;
-	case 1: strip = cpBBNew(shape.r, shape.b + Cut, shape.r + Probe, shape.t - Cut); break;
-	case 2: strip = cpBBNew(shape.l + Cut, shape.b - Probe, shape.r - Cut, shape.b); break;
-	default: strip = cpBBNew(shape.l - Probe, shape.b + Cut, shape.l, shape.t - Cut); break;
+	case 0: strip = cpBBNew(shape.l + cut, shape.t, shape.r - cut, shape.t + Probe); break;
+	case 1: strip = cpBBNew(shape.r, shape.b + cut, shape.r + Probe, shape.t - cut); break;
+	case 2: strip = cpBBNew(shape.l + cut, shape.b - Probe, shape.r - cut, shape.b); break;
+	default: strip = cpBBNew(shape.l - Probe, shape.b + cut, shape.l, shape.t - cut); break;
 	}
 	return space.staticShapeIn(cpBBNew(strip.l + across.x, strip.b + across.y, strip.r + across.x, strip.t + across.y));
 }
 
 int GridMovementSystem::cornerSide(ska::EntityId entity, int direction) const {
-	if (!wallAhead(entity, direction, 0.F)) {
+	if (!wallAhead(entity, direction, 0.F, CornerCut)) {
 		return 0;
 	}
 	const auto& space = m_worldState.getSpace();
@@ -88,7 +87,7 @@ int GridMovementSystem::cornerSide(ska::EntityId entity, int direction) const {
 			constexpr auto Inset = 1.;
 			const auto aside = cpBBNew(std::min(shape.l, shape.l + across.x) + Inset, std::min(shape.b, shape.b + across.y) + Inset,
 				std::max(shape.r, shape.r + across.x) - Inset, std::max(shape.t, shape.t + across.y) - Inset);
-			if (!wallAhead(entity, direction, static_cast<float>(offset)) && !space.staticShapeIn(aside)) {
+			if (!wallAhead(entity, direction, static_cast<float>(offset), CornerCut) && !space.staticShapeIn(aside)) {
 				return side;
 			}
 		}

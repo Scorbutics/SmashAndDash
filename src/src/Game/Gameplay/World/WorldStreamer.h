@@ -41,6 +41,7 @@ public:
 	// A step : the chunks to come around the player (its block in the world), the ones to leave
 	void update(ska::Point<int> block);
 	// A world was entered
+	bool outdoors() const { return m_grid.single.empty(); }
 	bool entered() const { return m_space != nullptr; }
 
 	const chunks::Grid& grid() const { return m_grid; }

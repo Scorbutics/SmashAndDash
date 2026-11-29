@@ -14,6 +14,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import Failure, Game  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUN = sys.argv[1]
 folder = subprocess.run([f"{ROOT}/external/ska/tools/ska-run", "path", RUN], capture_output=True, text=True).stdout.strip()
@@ -21,15 +24,14 @@ WORLD = glob.glob(f"{folder}/Saves/*/World")[0]
 SOLID = {(0, 0, 0)}
 
 
+GAME = Game(RUN)
+
+
 def console(*args, timeout=200):
-    out = subprocess.run([f"{ROOT}/external/ska/tools/ska-console", "--run", RUN, *args], capture_output=True, text=True, timeout=timeout)
     try:
-        reply = json.loads(out.stdout.strip().splitlines()[-1])
-    except Exception:
-        sys.exit(f"FAIL  console {args} : {out.stdout} {out.stderr}")
-    if not reply.get("ok"):
-        sys.exit(f"FAIL  console {args} : {reply}")
-    return reply.get("value", "")
+        return GAME.ask(*(os.path.join(folder, "shots", a + ".png") if k and args[0] == "shot" else a for k, a in enumerate(args)), timeout=timeout)["value"]
+    except Failure as e:
+        sys.exit(f"FAIL  {e}")
 
 
 def variable(name):
@@ -195,7 +197,11 @@ def grid_of(name):
 
 def align(x, y, axis, near=5):
     """In the middle of a column (axis 0) or of a row (1), to a few pixels : off it, the player slides around the thing."""
+    name = where()[2]
     for _ in range(25):
+        # (The map changed meanwhile : these blocks are not of this one)
+        if where()[2] != name:
+            return
         out = console("run", f"{ROOT}/external/ska/tools/agent/entities.miniska", "trainer")
         at = re.search(r"at \((-?\d+), ?(-?\d+)\)", out)
         off = (x, y)[axis] * 48 - int(at.group(axis + 1))
@@ -320,7 +326,8 @@ def play(ident, floors, things):
     def closed(what, kind=None):
         name, t = find(what, kind)
         go(name)
-        pushes(name, t[0], t[1])
+        if what in ("door", "bossdoor"):
+            pushes(name, t[0], t[1])
         if attempt(name, t[0], t[1], [f"{ident}_{what}_{t[4][5]}"], False, 0):
             fail(f"{what} opens before its time")
         print(f"ok    {what} {kind or ''} : closed", flush=True)
@@ -328,9 +335,55 @@ def play(ident, floors, things):
     if "--leave" in sys.argv:
         # (The dungeon is over, the doors are open)
         for name in floors:
-            gone.update((name, t[0], t[1]) for t in things[name] if t[4][1] != "chest")
+            gone.update((name, t[0], t[1]) for t in things[name] if t[4][1] not in ("chest", "lantern", "singer", "flower"))
         return leave(ident, floors, go)
+    def touch_thing(name, t, variables):
+        for _ in range(3):
+            if attempt(name, t[0], t[1], variables, False, 0) or attempt(name, t[0], t[1], variables, False, 1):
+                return
+        fail(f"{t[4][1]} {t[4][6:]} : nothing happened")
+
+    def lanterns():
+        name, key = find("key")
+        go(name)
+        room = key[4][5]
+        all_ = [t for t in things[name] if t[4][1] == "lantern" and t[4][5] == room]
+        state = int(all_[0][4][7])
+        flips = lambda k: sum(1 << i for i in (k - 1, k, k + 1) if 0 <= i < 5)
+        for mask in sorted(range(32), key=lambda m: bin(m).count("1")):
+            end = state
+            for k in range(5):
+                end ^= flips(k) if mask >> k & 1 else 0
+            if end == 31:
+                break
+        for t in all_:
+            if mask >> int(t[4][6]) & 1:
+                touch_thing(name, t, [f"{ident}_lanterns_{room}"])
+        if variable(f"{ident}_solved_{room}") != 1:
+            fail("the lanterns are not solved")
+        print(f"ok    the lanterns ({bin(mask).count('1')} touches)", flush=True)
+
+    def song():
+        name, key = find("bosskey")
+        go(name)
+        room = key[4][5]
+        singer = [t for t in things[name] if t[4][1] == "singer"][0]
+        face(name, singer[0], singer[1])
+        console("press", "Return", "4")
+        console("eval", 'Engine.wait(600)\nDev.reply("")')
+        close()
+        console("eval", 'Engine.wait(4500)\nDev.reply("")')
+        for note in singer[4][6]:
+            flower = [t for t in things[name] if t[4][1] == "flower" and t[4][6] == str(int(note) - 1)][0]
+            touch_thing(name, flower, [f"{ident}_song_{room}"])
+        close()
+        if variable(f"{ident}_solved_{room}") != 1:
+            fail("the song is not solved")
+        print(f"ok    the song ({singer[4][6]})", flush=True)
+
     closed("door")
+    closed("key")
+    lanterns()
     do("key")
     do("door")
     # The obstacles in the order they can be walked to
@@ -352,6 +405,8 @@ def play(ident, floors, things):
     close()
     gone.add((name, t[0], t[1]))
     closed("bossdoor")
+    closed("bosskey")
+    song()
     do("bosskey")
     do("bossdoor")
     do("boss", fight=True)
@@ -374,4 +429,12 @@ def leave(ident, floors, go):
     fail("not out")
 
 
-main()
+# Fast forward (the keys and the waits are in steps of the game : the same game)
+GAME.speed(int(os.environ.get("DUNGEON_SPEED", "20")))
+try:
+    main()
+finally:
+    try:
+        GAME.speed(1)
+    except Failure:
+        pass

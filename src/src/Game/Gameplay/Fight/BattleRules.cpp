@@ -177,9 +177,9 @@ unsigned int BattleRules::statusTickPeriod(const std::string& status) {
 	return static_cast<unsigned int>(std::max(0L, call(m_statusFile, "tickPeriod", { Text(status) }, fallback)));
 }
 
-int BattleRules::statusTickDamage(const std::string& status, int maxHp) {
-	const auto fallback = status == "poison" || status == "burn" || status == "leech" ? std::max(1, maxHp / 16) : 0;
-	return static_cast<int>(std::max(0L, call(m_statusFile, "tickDamage", { Text(status), ska::NodeValue{ static_cast<long>(maxHp) } }, fallback)));
+int BattleRules::statusTickDamage(const std::string& status, int maxHp, int sourceMaxHp) {
+	const auto fallback = status == "poison" || status == "burn" || status == "leech" ? std::max(1, std::min(maxHp, sourceMaxHp) / 16) : 0;
+	return static_cast<int>(std::max(0L, call(m_statusFile, "tickDamage", { Text(status), ska::NodeValue{ static_cast<long>(maxHp) }, ska::NodeValue{ static_cast<long>(sourceMaxHp) } }, fallback)));
 }
 
 bool BattleRules::statusLeech(const std::string& status) {

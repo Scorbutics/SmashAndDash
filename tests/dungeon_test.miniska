@@ -14,6 +14,16 @@ run = function(args: string[]) do
 	door = ["use", "door", "8", "12", "t", "d1"]
 	D.run(door)
 	Test.equal(last(), "La porte est fermée à clé.", "no key")
+	# The key is caged until the five lanterns are lit : 2 and 3 dark... each touch changes its neighbours too
+	D.run(["use", "key", "8", "4", "t", "3"])
+	Test.equal((Engine.variable("t_keys"): string), "0", "caged")
+	Test.equal((D.touch(0, 0): string), "3", "the first one and its neighbour")
+	Test.equal((D.touch(31, 2): string), "17", "the middle one and its two neighbours")
+	start = (D.touch(D.touch(31, 1), 4): string)
+	D.run(["use", "lantern", "6", "9", "t", "3", "1", start])
+	Test.equal((Engine.variable("t_solved_3"): string), "0", "not yet")
+	D.run(["use", "lantern", "12", "9", "t", "3", "4", start])
+	Test.equal((Engine.variable("t_solved_3"): string), "1", "all lit")
 	D.run(["use", "key", "8", "4", "t", "3"])
 	Test.equal((Engine.variable("t_keys"): string), "1", "a key")
 	D.run(door)
@@ -38,9 +48,26 @@ run = function(args: string[]) do
 
 	D.run(["use", "bossdoor", "8", "12", "t", "d4"])
 	Test.equal((Engine.variable("t_bossdoor_d4"): string), "0", "no big key")
+	# The big key : the flowers in the order of the song, 1 1 3 2
+	D.run(["use", "bosskey", "8", "4", "t", "9"])
+	Test.equal((Engine.variable("t_bigkey"): string), "0", "caged")
+	Test.equal((D.note(1132, 2): string), "3", "the third note")
+	Test.equal((D.follow(1132, 2, 1): string), "1", "wrong, but it is the first note again")
+	Test.equal((D.follow(1132, 2, 2): string), "0", "wrong")
+	["0", "0", "1", "0", "0", "2", "1"] | (k, i) do
+		D.run(["use", "flower", "4", "7", "t", "9", k, "1132"])
+	end
+	Test.equal((Engine.variable("t_solved_9"): string), "1", "sung, after a wrong note")
 	D.run(["use", "bosskey", "8", "4", "t", "9"])
 	D.run(["use", "bossdoor", "8", "12", "t", "d4"])
 	Test.equal((Engine.variable("t_bossdoor_d4"): string), "1", "open")
+
+	# A chest, once : emptied by a game not saved, it is empty
+	D.run(["use", "chest", "8", "4", "t", "6"])
+	Test.equal((Bag.count(1): string), "2", "its items")
+	Engine.setVariable("t_chest_6", 0)
+	D.run(["use", "chest", "8", "4", "t", "6"])
+	Test.equal((Bag.count(1): string), "2", "not again")
 
 	# A fight lost (the fake : startGraded answers false) changes nothing
 	D.run(["use", "boss", "8", "5", "t", "12", "3", "9"])
