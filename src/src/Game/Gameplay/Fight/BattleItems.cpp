@@ -46,13 +46,16 @@ int HealFighter(ska::EntityManager& entities, BattleStage& stage, Bag& bag, int 
 	return healed;
 }
 
-CaptureRoll RollCapture(ska::EntityManager& entities, WorldState& worldState, ska::EntityId target) {
+CaptureRoll RollCapture(ska::EntityManager& entities, WorldState& worldState, ska::EntityId target, const int item) {
 	const auto& bc = entities.getComponent<BattleComponent>(target);
 	const auto& fighter = entities.getComponent<FighterComponent>(target);
 	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(bc.monster) + ".ini" };
 	const auto rate = data.exists("Description capture_rate") ? data.get<int>("Description capture_rate") : 45;
 	auto result = CaptureRoll{};
 	result.chance = worldState.getBattleRules().captureChance(rate, bc.hp, bc.maxHp, StatusKey(fighter.status));
+	// (A better ball)
+	const auto ball = Bag::data(item);
+	result.chance = std::min(100, result.chance * (ball.has_value() ? ball->bonus : 100) / 100);
 	result.roll = ska::NumberUtils::random(0, 99);
 	result.caught = result.roll < result.chance;
 	result.shakes = result.caught ? 3 : (result.roll - result.chance < 15 ? 2 : (result.roll - result.chance < 40 ? 1 : 0));

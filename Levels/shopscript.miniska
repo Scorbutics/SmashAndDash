@@ -4,7 +4,6 @@ Shop = import "wd:Levels/shop"
 
 run = function(args: string[]) do
 	GameDialog.message("Bienvenue au magasin Pokémon !")
-	# Potion, Super Potion, Pokeball
-	Shop.sell(Shop.catalogue([0, 1, 2]))
+	Shop.sell(Shop.catalogue(Shop.stock()))
 	GameDialog.message("Merci, au revoir !")
 end

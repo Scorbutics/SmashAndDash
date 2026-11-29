@@ -3,6 +3,7 @@ Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 Map = import "bind:game.map"
 Party = import "bind:game.party"
+Carnet = import "bind:game.carnet"
 GameDialog = import "bind:game.dialog"
 
 # Block property of the water
@@ -57,9 +58,14 @@ carrier = function() : bool do
 	return false
 end
 
+# The boats of the Marees, for their companions (Levels/faction.miniska)
+ferry = function() : bool do
+	return Carnet.claimed("rang_3_2")
+end
+
 # Going onto the water needs a carrier ; leaving it, nothing (nobody is stranded on it)
 allowed = function(surfing: bool) : bool do
-	return surfing || carrier()
+	return surfing || carrier() || ferry()
 end
 
 dress = function(player: int, surfing: bool) do

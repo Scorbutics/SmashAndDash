@@ -35,6 +35,7 @@ paint = function(radius: int) : int do
 	return 100
 end
 painted = function() : int do return 0 end
+rarest = function() : int do return 7 end
 paintedBy = function() : int[] do return paints end
 current = 0
 season = function() : int do return current end

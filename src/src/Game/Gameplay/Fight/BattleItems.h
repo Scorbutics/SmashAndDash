@@ -27,7 +27,7 @@ struct CaptureRoll {
 	int chance = 0;
 	int roll = 0;
 };
-CaptureRoll RollCapture(ska::EntityManager& entities, WorldState& worldState, ska::EntityId target);
+CaptureRoll RollCapture(ska::EntityManager& entities, WorldState& worldState, ska::EntityId target, int item);
 
 // The wild Pokemon is captured : out of the fight, it joins the team (its level, its hit points left), the battle is won
 // by the capture when no other wild Pokemon stands (BattleDirectorSystem)

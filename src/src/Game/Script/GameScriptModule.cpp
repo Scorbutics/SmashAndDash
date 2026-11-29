@@ -509,6 +509,10 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	m_builder.bindField("paint", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ static_cast<long>(worldState.paint(Int(params[0]))) };
 	});
+	m_builder.bindField("rarest", [&vm, &worldState](std::vector<ska::NodeValue>) {
+		vm.suspendUntil([]() { return true; }, [&worldState]() { return ska::NodeValue{ static_cast<long>(worldState.rarest()) }; });
+		return ska::NodeValue{};
+	});
 	m_builder.bindField("painted", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<long>(worldState.paintedPercent()) };
 	});

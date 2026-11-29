@@ -15,6 +15,8 @@ struct ItemData {
 	int heal = 0;
 	// A pokeball ([Effect] action=capture) : thrown at a wild Pokemon in a battle
 	bool capture = false;
+	// Its chance, percents of the one of a pokeball ([Capture] bonus)
+	int bonus = 100;
 	// Usable by the trainer during a battle (TrainerItemSystem) : a healing item, a pokeball
 	bool battle() const { return heal > 0 || capture; }
 };

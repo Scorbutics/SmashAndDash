@@ -1046,17 +1046,7 @@ bool WorldState::shore(const ska::Point<int> block) {
 	return false;
 }
 
-int WorldState::drawSpecies(const int drawn, const int level, const ska::Point<int> block) {
-	const auto near = shore(block);
-	const auto seasonal = m_battleRules->seasonal(drawn, season(), rand() % 10000);
-	if (seasonal != drawn) {
-		// (A crab with nowhere to come out of gives its turn to the species of the place)
-		return m_battleRules->arrival(seasonal) == "water" && !near ? drawn : seasonal;
-	}
-	const auto biome = m_streamer->biomeAt(block);
-	if (biome < 0) {
-		return drawn;
-	}
+const std::vector<std::pair<int, int>>& WorldState::habitat(const int biome, const int level, const bool near) {
 	const auto key = std::make_tuple(biome, level, near);
 	auto found = m_habitats.find(key);
 	if (found == m_habitats.end()) {
@@ -1069,13 +1059,47 @@ int WorldState::drawSpecies(const int drawn, const int level, const ska::Point<i
 		}
 		found = m_habitats.emplace(key, std::move(list)).first;
 	}
+	return found->second;
+}
+
+int WorldState::rarest() {
+	const auto player = playerPosition();
+	if (!player || !outdoors()) {
+		return 0;
+	}
+	const auto size = static_cast<float>(m_world.getBlockSize());
+	const auto block = ska::Point<int>{ static_cast<int>(player->x / size), static_cast<int>(player->y / size) };
+	const auto biome = m_streamer->biomeAt(block);
+	auto best = std::make_pair(0, 0);
+	if (biome >= 0) {
+		for (const auto& [id, weight] : habitat(biome, std::max(1, zoneLevel()), shore(block))) {
+			if (best.first == 0 || weight < best.second) {
+				best = { id, weight };
+			}
+		}
+	}
+	return best.first;
+}
+
+int WorldState::drawSpecies(const int drawn, const int level, const ska::Point<int> block) {
+	const auto near = shore(block);
+	const auto seasonal = m_battleRules->seasonal(drawn, season(), rand() % 10000);
+	if (seasonal != drawn) {
+		// (A crab with nowhere to come out of gives its turn to the species of the place)
+		return m_battleRules->arrival(seasonal) == "water" && !near ? drawn : seasonal;
+	}
+	const auto biome = m_streamer->biomeAt(block);
+	if (biome < 0) {
+		return drawn;
+	}
+	const auto& species = habitat(biome, level, near);
 	// (None there : the species of its chunk)
 	auto weights = std::vector<int>{};
-	for (const auto& entry : found->second) {
+	for (const auto& entry : species) {
 		weights.push_back(entry.second);
 	}
 	const auto index = GetRandom(weights);
-	return index < 0 ? drawn : found->second[static_cast<std::size_t>(index)].first;
+	return index < 0 ? drawn : species[static_cast<std::size_t>(index)].first;
 }
 
 //TODO SRP

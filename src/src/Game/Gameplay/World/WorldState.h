@@ -226,6 +226,7 @@ public:
 	// Water or the burrows of a dry bed around a block ; the species that comes there in the place of the one drawn
 	bool shore(ska::Point<int> block);
 	int drawSpecies(int drawn, int level, ska::Point<int> block);
+	const std::vector<std::pair<int, int>>& habitat(int biome, int level, bool near);
 	// How often each species is met (its data read once)
 	std::map<int, int> m_commonness;
 	// The world painted, when it was saved last (ms)
@@ -260,6 +261,8 @@ public:
 	// The blocks around the player, or its region (<= 0), gain their colours : how much of the region is painted (percents)
 	int paint(int radius);
 	int paintedPercent();
+	// The species met the least often where the player is (0 : none) : asks the rules, not in a step of a script
+	int rarest();
 	// The season of the region of the player (0 spring .. 3 winter), -1 : none (a room, an old world). The one chosen for a
 	// region is the game variable season_<rx>_<ry> (1 + the season ; 0 : its own)
 	int season();

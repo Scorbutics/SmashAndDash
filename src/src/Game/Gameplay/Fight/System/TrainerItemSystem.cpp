@@ -126,7 +126,7 @@ bool TrainerItemSystem::throwBall(int item) {
 	m_worldState.getBag().remove(item, 1);
 
 	// The dice : the battle rolls them, the rules give the chance. Caught : 3 shakes ; else fewer the further it was
-	const auto dice = RollCapture(m_entities, m_worldState, target);
+	const auto dice = RollCapture(m_entities, m_worldState, target, item);
 	m_caught = dice.caught;
 	const auto from = center(*trainer);
 	const auto to = center(target);

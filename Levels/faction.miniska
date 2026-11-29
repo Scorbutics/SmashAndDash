@@ -185,10 +185,77 @@ complete = function(faction: int, place: string) do
 	promote(faction)
 end
 
+# What a rank opens, for good (the gifts of the ranks are marks) : a faction that minds later does not take it back
+opened = function(faction: int, rank: int) : bool do
+	return Carnet.claimed("rang_" + (faction: string) + "_" + (rank: string))
+end
+
+# The Forges are beaten : their best works can be bought (Levels/shop.miniska)
+Beaten = "forges_battues"
+
+# Their master takes a challenge from who they know well, or from who their rival does
+challenges = function() : bool do
+	return Carnet.claimed(Beaten) == false && (opened(2, 2) || opened(0, 2))
+end
+
+# The level of the master (a boss is 10 levels more), from the team's : about 1 fight in 2 won by the AI (tools/odds)
+masterLevel = function(level: int) : int do
+	if level < 35
+		return level * 11 / 20
+	end
+	return level * 13 / 20
+end
+
+# Who is too weak is not taken on
+Worthy = 25
+
+challenge = function() do
+	if Party.level(0) < Worthy
+		GameDialog.message("Le maître des Forges t'attendra : reviens avec un Pokémon de niveau " + (Worthy: string) + " en tête.")
+		return
+	end
+	if GameDialog.choice("Le maître des Forges te jauge : te mesurer à lui ?") == false
+		return
+	end
+	if Battle.startGraded(75, masterLevel(Party.level(0)), "boss")
+		if Carnet.claim(Beaten)
+			GameDialog.message("Le maître s'incline. Les Forges ouvrent leurs coffres : leurs plus belles pièces arrivent dans les magasins !")
+		end
+	else
+		GameDialog.message("Reviens quand tu seras plus fort.")
+	end
+end
+
+# What an envoy does for a friend, at each visit
+favour = function(faction: int) do
+	if faction == 0 && opened(0, 1)
+		if Map.painted() < 100
+			Map.paint(100)
+			GameDialog.message("Les Pinceaux déploient leurs couleurs autour de toi.")
+		end
+	end
+	if faction == 1 && opened(1, 1)
+		name = Party.speciesOf(Map.rarest())
+		if name.size() > 0
+			GameDialog.message("Les Racines murmurent : le plus rare, par ici, c'est " + name + ".")
+		end
+	end
+	if faction == 2 && opened(2, 1)
+		GameDialog.message("Les Forges envoient leurs Super Balls dans les magasins.")
+	end
+	if faction == 3 && opened(3, 2)
+		GameDialog.message("Les Marées te portent : leurs barques t'attendent sur toutes les rives.")
+	end
+end
+
 talk = function(map: string, faction: int, roll: int) do
 	prefix = "tache_" + map + "_"
 	done = marks(prefix)
 	GameDialog.message(NAMES[faction] + " : " + CREEDS[faction] + "¤(" + RANKS[rank(reputation(faction))] + ", réputation " + (reputation(faction): string) + ")")
+	favour(faction)
+	if faction == 2 && challenges()
+		challenge()
+	end
 	if done >= Tasks
 		GameDialog.message("Tu as tout fait pour nous ici. D'autres envoyés t'attendent ailleurs.")
 		return

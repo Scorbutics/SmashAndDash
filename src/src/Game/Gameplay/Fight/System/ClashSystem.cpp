@@ -429,7 +429,7 @@ void ClashSystem::actItem(const Action& action, unsigned int before) {
 				return;
 			}
 			m_worldState.getBag().remove(action.item, 1);
-			const auto dice = RollCapture(m_entities, m_worldState, action.target);
+			const auto dice = RollCapture(m_entities, m_worldState, action.target, action.item);
 			turn.caught = dice.caught;
 			turn.shakes = dice.shakes;
 			turn.message = "Tu lances une " + name + " !";

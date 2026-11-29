@@ -23,6 +23,10 @@ season = function() : int do return -1 end
 paint = function(radius: int) : int do return 0 end
 painted = function() : int do return 0 end
 
+# The species met the least often where the player is (its biome, its level, the water in sight ; 0 : none)
+# (It uses the battle rules, scripts : the script waits for the next update.)
+rarest = function() : int do return 0 end
+
 # The blocks are those of the world the player is in : outdoors, all the maps "w_<x>_<y>" make one world (the first block
 # of "w_5_4" is 200, 160). originX, originY : the block of the world of the first block of the map of the player
 originX = function() : int do return 0 end
