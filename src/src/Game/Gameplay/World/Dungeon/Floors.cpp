@@ -108,7 +108,7 @@ std::pair<int, int> dungeon::Start(const Layout& layout) {
 
 std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& place) {
 	// (The species of the tree, by the part of the dungeon ; its nests by their type)
-	static const std::vector<int> wild{ 10, 16, 11, 19, 12, 17 };
+	static const std::vector<int> wild{ 10, 16, 11, 19, 20, 17 };
 	const auto nest = [](const std::string& type) { return type == "Feu" ? 4 : type == "Eau" ? 7 : type == "Plante" ? 1 : 10; };
 	auto count = 0;
 	auto columns = 0;

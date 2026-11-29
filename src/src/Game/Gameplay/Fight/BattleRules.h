@@ -89,6 +89,9 @@ public:
 	std::string arrival(int monster);
 	// How often a species is met (1000 : the most common), from its capture rate
 	int commonness(int captureRate);
+	// The weight of a species in a place, where it comes from by its types (Data/Battle/encounters.miniska)
+	int habitat(int biome, const std::string& type1, const std::string& type2, int rate, int from, int level, bool shore);
+	std::string arrivalOfType(const std::string& type1, const std::string& type2, bool sea);
 	// The species a season (Map.season, -1 none) brings in its place, sometimes
 	int seasonal(int monster, int season, int roll);
 	// The name of a zone from its level (shown when the player comes into a zone of another name)

@@ -1,5 +1,8 @@
 #pragma once
 #include <map>
+#include <tuple>
+#include <vector>
+#include <string>
 #include "Chunks/Painted.h"
 #include <tuple>
 #include "../../Graphic/ScreenFade.h"
@@ -206,6 +209,21 @@ public:
 
 	bool spawnWildNow(int monster, int level, const std::string& grade);
 	std::vector<std::tuple<int, int, std::string>> m_wildToSpawn;
+	// The species that have data (Data/Monsters/<id>.ini), where they live (its data read once)
+	struct Species {
+		int id = 0;
+		std::string type1, type2;
+		// Its official rate (Data/Battle/spawns.ini, hundredths of a percent ; 0 : never met), the level it is found from
+		int rate = 0;
+		int from = 0;
+	};
+	const std::vector<Species>& species();
+	std::vector<Species> m_species;
+	// The species that live in a place beside the ones of its chunk, their weights : asked once (biome, level, shore)
+	std::map<std::tuple<int, int, bool>, std::vector<std::pair<int, int>>> m_habitats;
+	// Water or the burrows of a dry bed around a block ; the species that comes there in the place of the one drawn
+	bool shore(ska::Point<int> block);
+	int drawSpecies(int drawn, int level, ska::Point<int> block);
 	// How often each species is met (its data read once)
 	std::map<int, int> m_commonness;
 	// The world painted, when it was saved last (ms)

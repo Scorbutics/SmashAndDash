@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <set>
 #include <filesystem>
 #include <fstream>
 #include "Game/__internalConfig/LoggerConfig.h"
@@ -19,6 +21,8 @@
 #include "AI/IARandomMovementComponent.h"
 #include "AI/IADefinedMovementComponent.h"
 #include "WorldState.h"
+#include "../../Utils/ChargementImages.h"
+#include "Chunks/Season.h"
 #include "Generation/Region.h"
 #include "DevHooks.h"
 #include "../Control/GridMovementComponent.h"
@@ -825,7 +829,14 @@ bool WorldState::spawnOne(const int idMob, const int zoneLevel, const int pathTy
 	}
 	const auto level = std::min(100, zoneLevel + m_battleRules->gradeLevel(grade));
 	m_gradeScales[grade] = m_battleRules->gradeScale(grade);
-	const auto arrival = m_battleRules->arrival(idMob);
+	auto arrival = m_battleRules->arrival(idMob);
+	if (arrival == "walk") {
+		const auto found = std::find_if(species().begin(), species().end(), [idMob](const Species& s) { return s.id == idMob; });
+		if (found != species().end()) {
+			const auto here = ska::Point<int>{ near.x / blockSize, near.y / blockSize };
+			arrival = m_battleRules->arrivalOfType(found->type1, found->type2, m_streamer->biomeAt(here) == 4);
+		}
+	}
 	const auto attitude = Bearing(m_battleRules->attitude(idMob, level, teamLevel(), rand() % 100), GradeFromName(grade));
 	if (arrival != "walk") {
 		// It flies in, it comes out of a hideout : the script places it (Data/Battle/arrivals.miniska), the dice rolled here
@@ -969,6 +980,83 @@ bool WorldState::spawnWildNow(const int monster, const int level, const std::str
 	return false;
 }
 
+const std::vector<WorldState::Species>& WorldState::species() {
+	if (!m_species.empty()) {
+		return m_species;
+	}
+	const auto spawns = ska::IniReader{ "./Data/Battle/spawns.ini" };
+	auto error = std::error_code{};
+	for (const auto& entry : std::filesystem::directory_iterator{ "./Data/Monsters", error }) {
+		const auto name = entry.path().stem().string();
+		if (entry.path().extension() != ".ini" || name.empty() || name.find_first_not_of("0123456789") != std::string::npos) {
+			continue;
+		}
+		const auto data = ska::IniReader{ entry.path().string() };
+		const auto text = [&data](const std::string& key) { return data.exists(key) ? data.get<std::string>(key) : std::string{}; };
+		auto s = Species{};
+		s.id = std::stoi(name);
+		s.type1 = text("Description type1");
+		s.type2 = text("Description type2");
+		const auto spawn = [&spawns, &name](const std::string& key) { return spawns.exists(name + " " + key) ? spawns.get<int>(name + " " + key) : 0; };
+		s.rate = spawn("rate");
+		s.from = spawn("from");
+		// (Met in the water only : it lives there, whatever its type)
+		if (spawn("water") != 0) {
+			s.type1 = "Eau";
+		}
+		m_species.push_back(std::move(s));
+	}
+	std::sort(m_species.begin(), m_species.end(), [](const Species& a, const Species& b) { return a.id < b.id; });
+	return m_species;
+}
+
+bool WorldState::shore(const ska::Point<int> block) {
+	for (auto y = block.y - 3; y <= block.y + 3; y++) {
+		for (auto x = block.x - 6; x <= block.x + 6; x++) {
+			if (x < 0 || y < 0) {
+				continue;
+			}
+			const auto* tile = m_world.getCollisionProfile().getBlock(0, static_cast<std::size_t>(x), static_cast<std::size_t>(y));
+			if (tile != nullptr && (tile->properties.bitMask & (ska::TILE_PROPERTY_WATER | chunks::BurrowProperty)) != 0) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+int WorldState::drawSpecies(const int drawn, const int level, const ska::Point<int> block) {
+	const auto near = shore(block);
+	const auto seasonal = m_battleRules->seasonal(drawn, season(), rand() % 10000);
+	if (seasonal != drawn) {
+		// (A crab with nowhere to come out of gives its turn to the species of the place)
+		return m_battleRules->arrival(seasonal) == "water" && !near ? drawn : seasonal;
+	}
+	const auto biome = m_streamer->biomeAt(block);
+	if (biome < 0) {
+		return drawn;
+	}
+	const auto key = std::make_tuple(biome, level, near);
+	auto found = m_habitats.find(key);
+	if (found == m_habitats.end()) {
+		auto list = std::vector<std::pair<int, int>>{};
+		for (const auto& s : species()) {
+			const auto weight = s.rate > 0 ? m_battleRules->habitat(biome, s.type1, s.type2, s.rate, s.from, level, near) : 0;
+			if (weight > 0) {
+				list.emplace_back(s.id, weight);
+			}
+		}
+		found = m_habitats.emplace(key, std::move(list)).first;
+	}
+	// (None there : the species of its chunk)
+	auto weights = std::vector<int>{};
+	for (const auto& entry : found->second) {
+		weights.push_back(entry.second);
+	}
+	const auto index = GetRandom(weights);
+	return index < 0 ? drawn : found->second[static_cast<std::size_t>(index)].first;
+}
+
 //TODO SRP
 int WorldState::spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rmax, unsigned int nbrSpawns, ska::IniReader* dataSpawn) {
 	if (nbrSpawns == 0) {
@@ -995,7 +1083,7 @@ int WorldState::spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rma
 		const auto levelMin = dataSpawn->get<int>("Data level_min");
 		const auto levelMax = std::max(levelMin, dataSpawn->get<int>("Data level_max"));
 		const auto level = m_battleRules->wildLevel(rand() % (levelMax - levelMin + 1) + levelMin, distance, rand() % 100);
-		successfulSpawns += spawnOne(m_battleRules->seasonal(idMob, season(), rand() % 10000), level, pathType, { pos.x, pos.y }, angle, rmin, rmax, idBlocks) ? 1 : 0;
+		successfulSpawns += spawnOne(drawSpecies(idMob, level, { pos.x / blockSize, pos.y / blockSize }), level, pathType, { pos.x, pos.y }, angle, rmin, rmax, idBlocks) ? 1 : 0;
 		angle += static_cast<float>((2.0 * M_PI) / nbrSpawns);
 	}
 	return successfulSpawns;

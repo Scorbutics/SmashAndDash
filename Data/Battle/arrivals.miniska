@@ -213,6 +213,12 @@ run = function(args: string[]) do
 				return
 			end
 			if found.size() == 0
+				# (Nothing to come out on, the open sea : a Magicarpe takes its turn)
+				free = surfaces(px, py)
+				if free.size() > 0
+					k = (roll % (free.size() / 2)) * 2
+					Battle.emerge(129, level, attitude, free[k], free[k + 1], free[k], free[k + 1], Rustle, "splash")
+				end
 				return
 			end
 		end

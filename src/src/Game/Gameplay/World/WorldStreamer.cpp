@@ -162,6 +162,13 @@ std::optional<chunks::SeasonMix> WorldStreamer::seasonMix(const chunks::Coordina
 	return chunks::MixOf(around, worldgen::FloorMod(c.x, worldgen::RegionChunks), worldgen::FloorMod(c.y, worldgen::RegionChunks));
 }
 
+int WorldStreamer::biomeAt(const ska::Point<int> block) {
+	if (!m_seed || !m_grid.single.empty() || m_heights == nullptr) {
+		return -1;
+	}
+	return m_heights->continent(block.x, block.y) < 0.4 ? 4 : static_cast<int>(m_heights->baseBiome(block.x, block.y));
+}
+
 chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
 	// (The water of the terrain : below 0.40 ; the sea does not dry)
 	const auto height = m_heights->landHeight(x, y);

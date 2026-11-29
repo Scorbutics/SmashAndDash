@@ -271,6 +271,17 @@ int BattleRules::commonness(int captureRate) {
 	return std::max(1, static_cast<int>(call(m_encountersFile, "commonness", { ska::NodeValue{ static_cast<long>(captureRate) } }, 1000)));
 }
 
+int BattleRules::habitat(int biome, const std::string& type1, const std::string& type2, int rate, int from, int level, bool shore) {
+	return std::max(0, static_cast<int>(call(m_encountersFile, "habitat", { ska::NodeValue{ static_cast<long>(biome) }, ska::NodeValue{ std::make_shared<std::string>(type1) },
+		ska::NodeValue{ std::make_shared<std::string>(type2) }, ska::NodeValue{ static_cast<long>(rate) },
+		ska::NodeValue{ static_cast<long>(from) }, ska::NodeValue{ static_cast<long>(level) }, ska::NodeValue{ shore } }, 0)));
+}
+
+std::string BattleRules::arrivalOfType(const std::string& type1, const std::string& type2, bool sea) {
+	return callString(m_encountersFile, "arrivalOfType", { ska::NodeValue{ std::make_shared<std::string>(type1) }, ska::NodeValue{ std::make_shared<std::string>(type2) },
+		ska::NodeValue{ sea } }, "walk");
+}
+
 int BattleRules::seasonal(int monster, int season, int roll) {
 	return static_cast<int>(call(m_encountersFile, "seasonal", { ska::NodeValue{ static_cast<long>(monster) }, ska::NodeValue{ static_cast<long>(season) },
 		ska::NodeValue{ static_cast<long>(roll) } }, monster));

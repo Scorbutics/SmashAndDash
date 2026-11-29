@@ -82,8 +82,85 @@ end
 # chance in its biome. 1000 the most common (Roucool, Rattata : 255), 776 Krabby, 553 Pikachu (190), 30 the starters and the
 # last evolutions (45).
 commonness = function(rate: int) : int do
+	# The starters, the last evolutions : never a casual encounter
+	if rate <= 45
+		return 5
+	end
 	value = Math.clamp(rate, 1, 255)
 	return (value * value * 1000 + 32512) / 65025
+end
+
+# How much the Pokemon of a type live in a place (0 .. 100) : the biome (0 meadow, 1 woods, 2 snow, 3 desert, 4 sea), "shore" :
+# water (or the burrows of a dry bed) in sight
+affinity = function(biome: int, type: string, shore: bool) : int do
+	if type == "Eau"
+		if biome == 4
+			return 60
+		end
+		if shore
+			return 12
+		end
+		return 0
+	end
+	if biome == 4
+		if type == "Vol"
+			return 15
+		end
+		return 0
+	end
+	row = match type
+		when "Normal" then [40, 20, 20, 15]
+		when "Vol" then [40, 30, 15, 20]
+		when "Plante" then [30, 45, 0, 5]
+		when "Insecte" then [20, 60, 0, 5]
+		when "Poison" then [15, 35, 0, 25]
+		when "Electrique" then [30, 5, 20, 10]
+		when "Feu" then [5, 0, 0, 45]
+		when "Glace" then [0, 0, 60, 0]
+		when "Sol" then [10, 5, 5, 55]
+		when "Roche" then [5, 5, 25, 45]
+		when "Combat" then [15, 15, 15, 20]
+		when "Psy" then [15, 15, 15, 5]
+		when "Spectre" then [0, 20, 10, 5]
+		else [5, 5, 5, 5]
+	end
+	return row[biome]
+end
+
+# The weight of a species in a place : its types, its official rate (Data/Battle/spawns.ini, hundredths of a percent, 0 : never
+# met : the starters, the fossils, the legends) and the level it is found from. They replace the species its chunk lists.
+habitat = function(biome: int, type1: string, type2: string, rate: int, from: int, level: int, shore: bool) : int do
+	if rate <= 0 || level < from || biome < 0 || biome > 4
+		return 0
+	end
+	best = affinity(biome, type1, shore)
+	# (A Pokemon of the water stays by the water, whatever its other type)
+	if type1 != "Eau" && type2 != "" && type2 != "Aucun"
+		other = affinity(biome, type2, shore)
+		if other > best
+			best = other
+		end
+	end
+	return best * rate / 10
+end
+
+# Where a species with no arrival of its own comes from : its type
+arrivalOfType = function(type1: string, type2: string, sea: bool) : string do
+	if type1 == "Eau"
+		if sea
+			return "swim"
+		end
+		return "water"
+	end
+	if type1 == "Vol" || type2 == "Vol"
+		return "fly"
+	end
+	return match type1
+		when "Plante" then "grass"
+		when "Roche", "Sol" then "rock"
+		when "Poison" then "hideout"
+		else "walk"
+	end
 end
 
 # What a season adds to the land ("season" : 0 spring, 1 summer, 2 autumn, 3 winter) : a species, in how many of 10000 spawns,
