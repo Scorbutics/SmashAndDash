@@ -506,6 +506,9 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	});
 
 	// The block of the world of the first block of the map of the player (a block of it : the block of the world minus this)
+	m_builder.bindField("season", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ static_cast<long>(worldState.season()) };
+	});
 	m_builder.bindField("bossDirection", [&worldState](std::vector<ska::NodeValue>) {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		if (const auto boss = worldState.nearestBoss()) {

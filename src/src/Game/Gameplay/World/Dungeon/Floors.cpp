@@ -180,7 +180,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			break;
 		// (The levels of the guardians : what a team that fought its way to them is about, their grade adds to them : 8, 10
 		// Off the way to the door behind it : any of its sides can be entered)
-		case RoomKind::Champion: placed("champion", 10, 6, "12, " + S(std::max(1, level - 5))); break;
+		case RoomKind::Champion: placed("champion", 10, 6, "11, " + S(std::max(1, level - 3))); break;
 		// (The big key : once the flowers are picked in the order the white one sings)
 		case RoomKind::BossKey:
 			placed("bosskey", 8, 4);
@@ -189,7 +189,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 				placed("flower", 4 + k * 4, k == 1 ? 6 : 7, S(k) + ", " + S(Song(layout.seed, i)));
 			}
 			break;
-		case RoomKind::Boss: placed("boss", 8, 5, "3, " + S(std::max(1, level - 7))); break;
+		case RoomKind::Boss: placed("boss", 8, 5, "12, " + S(std::max(1, level - 8))); break;
 		}
 	}
 	for (auto d = 0; d < static_cast<int>(layout.doors.size()); d++) {

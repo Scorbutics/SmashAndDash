@@ -1,0 +1,58 @@
+# The seasons of the regions (Map.season, World/Chunks/Season.h) : a region lives in its own until it is changed, by the heart of
+# its tree once it is in peace (Levels/dungeon.miniska). The one chosen is the game variable season_<rx>_<ry> : 1 + the season.
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+
+Names = ["Printemps", "Été", "Automne", "Hiver"]
+# The blocks of a region
+Region = 320
+
+name = function(season: int) : string do
+	if season < 0 || season >= Names.size()
+		return ""
+	end
+	return Names[season]
+end
+
+variable = function(x: int, y: int) : string do
+	return "season_" + ((x / Region): string) + "_" + ((y / Region): string)
+end
+
+# What a season brings (the choice of the player)
+brings = function(season: int) : string do
+	return match season
+		when 0 then "Le printemps revient. Tout bourgeonne."
+		when 1 then "L'été s'installe. L'air est chaud."
+		when 2 then "L'automne dore la région."
+		else "L'hiver tombe. Les eaux gèlent : on peut marcher dessus !"
+	end
+end
+
+# The region of a block of the world changes its season : the map is entered again where the player is
+change = function(season: int) do
+	player = Engine.entity("trainer")
+	x = Map.blockX(player)
+	y = Map.blockY(player)
+	Engine.setVariable(variable(x, y), season + 1)
+	Map.teleport(Map.name(), x - Map.originX(), y - Map.originY())
+	Map.waitTransition()
+	GameDialog.message(brings(season))
+end
+
+# The player chooses (the last choice : nothing changes)
+choose = function() do
+	choices = []: string
+	Names | (n, i) do
+		if i == Map.season()
+			choices = choices + (n + " (maintenant)")
+		else
+			choices = choices + n
+		end
+	end
+	choices = choices + "Ne rien changer"
+	answer = GameDialog.select("Quelle saison pour cette région ?", choices)
+	if answer >= 0 && answer < Names.size() && answer != Map.season()
+		change(answer)
+	end
+end

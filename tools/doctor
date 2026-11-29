@@ -77,6 +77,12 @@ check "step" '"frames": 5' ska-console --run $RUN step 5
 check "resume" 'resumed' ska-console --run $RUN resume
 check "logs in the run folder" 'Random seed' ska-run logs $RUN --grep 'Random seed'
 check "Carnet.claim (a reward, once)" '"value": "true"' ska-console --run $RUN eval 'Carnet.claim("doctor")'
+# A season chosen (a game variable) is the one of the region when a map is entered, and after a reload
+check "season : outdoors again" 'w_254_245 (4,38)' ska-console --run $RUN run tools/agent/warp.miniska w_254_245 4 38
+check "season : its own" '"value": "0"' ska-console --run $RUN eval '(Map.season(): string)'
+check "season : winter chosen, saved" '"value": "saved"' ska-console --run $RUN eval 'Engine.setVariable("season_31_30", 4)
+Save.save()
+Dev.reply("saved")'
 check "sad-run down" '"exit": 0' tools/sad-run down $RUN
 
 # A reload : the save as that run left it, without Save.save ; the position of the trainer lost by the physics, repaired
@@ -87,6 +93,7 @@ check "reload : the reward is not given again" '"value": "false"' ska-console --
 check "SAD_DEV_LOSE : lost" '"ok": true' ska-console --run $AGAIN eval 'Engine.wait(5000)
 Dev.reply("waited")'
 check "SAD_DEV_LOSE : repaired once, for good" '^1$' sh -c "tools/sad-run logs $AGAIN --grep 'lost its position' --tail 0 --strip | grep -c stdout"
+check "reload : the season chosen" '"value": "3"' ska-console --run $AGAIN eval '(Map.season(): string)'
 check "reload : sad-run down" '"exit": 0' tools/sad-run down $AGAIN
 # The dungeon and its fights, in fast forward
 FAST=$RUN-fast

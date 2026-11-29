@@ -137,6 +137,38 @@ std::optional<ska::Point<int>> WorldStreamer::nearestBoss(const ska::Point<int> 
 	return best;
 }
 
+chunks::Season WorldStreamer::regionSeason(const int rx, const int ry) const {
+	const auto found = m_seasons.find({ rx, ry });
+	if (found != m_seasons.end()) {
+		return found->second;
+	}
+	const auto chosen = m_chosenSeason ? m_chosenSeason(rx, ry) : std::nullopt;
+	return m_seasons[{ rx, ry }] = chosen.value_or(chunks::NaturalSeason(rx, ry, *m_seed, m_startRegion.first, m_startRegion.second));
+}
+
+std::optional<chunks::SeasonMix> WorldStreamer::seasonMix(const chunks::Coordinates c) const {
+	if (!m_seed || !m_grid.single.empty()) {
+		return std::nullopt;
+	}
+	const auto rx = worldgen::FloorDiv(c.x, worldgen::RegionChunks);
+	const auto ry = worldgen::FloorDiv(c.y, worldgen::RegionChunks);
+	auto around = std::array<chunks::Season, 9>{};
+	for (auto j = 0; j < 3; j++) {
+		for (auto i = 0; i < 3; i++) {
+			around[static_cast<std::size_t>(j * 3 + i)] = regionSeason(rx + i - 1, ry + j - 1);
+		}
+	}
+	return chunks::MixOf(around, worldgen::FloorMod(c.x, worldgen::RegionChunks), worldgen::FloorMod(c.y, worldgen::RegionChunks));
+}
+
+std::optional<chunks::Season> WorldStreamer::seasonAt(const ska::Point<int> block) const {
+	if (!m_seed || !m_grid.single.empty()) {
+		return std::nullopt;
+	}
+	const auto region = worldgen::RegionOf(block.x, block.y);
+	return regionSeason(region.first, region.second);
+}
+
 ska::Rectangle WorldStreamer::blocksOf(const chunks::Coordinates c) const {
 	return { m_grid.originX(c), m_grid.originY(c), m_grid.chunkWidth, m_grid.chunkHeight };
 }
@@ -174,6 +206,7 @@ ska::Point<int> WorldStreamer::enter(const std::string& map, const ska::Point<in
 	m_grid = GridOf(map);
 	openGenerator();
 	m_paths.clear();
+	m_seasons.clear();
 	m_current = std::nullopt;
 	m_world.reset(WorldDirectory() + (m_grid.single.empty() ? "outdoors" : m_grid.single), m_grid.width, m_grid.height, m_grid.chunkWidth, m_grid.chunkHeight, 3);
 	const auto origin = originOf(map);
@@ -286,6 +319,14 @@ void WorldStreamer::openGenerator() {
 	if (m_generator != nullptr && m_generator->folder() == WorldDirectory()) {
 		return;
 	}
+	{
+		// The region of the first village (where the game starts)
+		auto infinite = worldgen::Infinite{ *seed };
+		const auto [i, j] = infinite.start();
+		const auto* village = infinite.village(i, j);
+		const auto center = village != nullptr ? village->v.center : worldgen::Block{ worldgen::Center, worldgen::Center };
+		m_startRegion = worldgen::RegionOf(center.first, center.second);
+	}
 	auto writer = chunks::TakeOver(WorldDirectory());
 	if (writer == nullptr) {
 		writer = std::make_unique<worldgen::InfiniteWriter>(*seed, WorldDirectory(), WorldDirectory());
@@ -333,6 +374,10 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 	if (!images.error.empty()) {
 		ska::ExceptionTrigger<ska::CorruptedFileException>("Chunk " + name + " : " + images.error);
 	}
+	const auto mix = seasonMix(c);
+	if (mix) {
+		chunks::Apply(images, *mix);
+	}
 	const auto tilesetName = TilesetName(pathsOf(c)[chunks::Chipset]);
 
 	const auto key = ska::Color{ ska::Texture::DEFAULT_T_RED, ska::Texture::DEFAULT_T_GREEN, ska::Texture::DEFAULT_T_BLUE, 255 };
@@ -341,7 +386,10 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 	const auto tilesetLoader = ska::TilesetLoaderImage{ tilesetName, Surface(images.image[chunks::Chipset], &key), Surface(images.image[chunks::Collisions]),
 		Surface(images.image[chunks::Properties]), Surface(images.image[chunks::Mask]) };
 	chunk->tileset = std::make_unique<ska::Tileset>(BlockSize, tilesetLoader, ska::TilesetEventLoaderText{ tilesetName });
-	MarkWater(*chunk->tileset);
+	// (Frozen, its water is ground)
+	if (!mix || !chunks::Frozen(*mix)) {
+		MarkWater(*chunk->tileset);
+	}
 	return { c, std::move(chunk), std::move(images) };
 }
 

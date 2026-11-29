@@ -22,6 +22,8 @@ SavegameManager::SavegameManager(ska::EntityManager& em, PokemonGameEventDispatc
 
 	m_pathname = filename;
 	loadTrainer();
+	// (The first map comes before loadGame : what the world is made of, ex the seasons, is known then)
+	loadVariables();
 }
 
 

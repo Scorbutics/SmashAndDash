@@ -65,6 +65,13 @@ WorldState::WorldState(CustomEntityManager& em, PokemonGameEventDispatcher& ed, 
 
 	m_chunkEntities = std::make_unique<ChunkEntities>(m_entityManager, *this);
 	m_streamer = std::make_unique<WorldStreamer>(m_world, m_correspondanceMapper, *m_chunkEntities);
+	m_streamer->setChosenSeasons([this](int rx, int ry) -> std::optional<chunks::Season> {
+		const auto chosen = m_saveManager.getGameVariable("season_" + std::to_string(rx) + "_" + std::to_string(ry));
+		if (chosen < 1 || chosen > chunks::SeasonCount) {
+			return std::nullopt;
+		}
+		return static_cast<chunks::Season>(chosen - 1);
+	});
 
 	m_scripts = std::make_unique<ska::scripting::ScriptVM>();
 	m_engineScriptModule = std::make_unique<ska::scripting::EngineModule>(*m_scripts, m_entityManager, m_entityLocator, m_entityHandles, &m_saveManager);
@@ -435,6 +442,16 @@ std::optional<ska::Point<int>> WorldState::nearestBoss() {
 	}
 	const auto blockSize = static_cast<float>(m_world.getBlockSize());
 	return m_streamer->nearestBoss({ static_cast<int>(player->x / blockSize), static_cast<int>(player->y / blockSize) });
+}
+
+int WorldState::season() {
+	const auto player = playerPosition();
+	if (!player || !outdoors()) {
+		return -1;
+	}
+	const auto blockSize = static_cast<float>(m_world.getBlockSize());
+	const auto season = m_streamer->seasonAt({ static_cast<int>(player->x / blockSize), static_cast<int>(player->y / blockSize) });
+	return season ? static_cast<int>(*season) : -1;
 }
 
 bool WorldState::outdoors() {

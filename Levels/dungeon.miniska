@@ -11,6 +11,7 @@ Party = import "bind:game.party"
 Battle = import "bind:game.battle"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
+Season = import "wd:Levels/season"
 
 # The puzzles (Floors.h). The lanterns of a room : the variable <dungeon>_lanterns_<room>, 1 + a bit by lantern lit (0 : as at
 # the start, args[7]) ; touching one changes it and its neighbours. All lit : <dungeon>_solved_<room>
@@ -215,6 +216,13 @@ use = function(args: string[]) do
 	what = args[1]
 	dungeon = args[4]
 	if what == "entrance"
+		# In peace, its heart changes the season of its region
+		if Engine.variable(dungeon + "_done") != 0
+			if GameDialog.choice("L'arbre est en paix. Son cœur bat au rythme des saisons... Les changer ?")
+				Season.choose()
+				return
+			end
+		end
 		if GameDialog.choice("Un arbre immense, creux. Quelque chose bouge à l'intérieur... Entrer ?")
 			Map.teleport(args[6], (args[7]: int), (args[8]: int))
 		end
@@ -334,7 +342,7 @@ use = function(args: string[]) do
 			GameDialog.message("Il vous respecte : il vous aidera dans cet arbre.¤(Type " + args[8] + ")")
 		end
 	else if what == "champion"
-		GameDialog.message("Le gardien de l'étage déploie ses ailes !")
+		GameDialog.message("Le gardien de l'étage se durcit !")
 		if fight(args, "champion")
 			Engine.setVariable(dungeon + "_champion", 1)
 			finish(args)

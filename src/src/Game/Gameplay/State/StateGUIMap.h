@@ -8,6 +8,7 @@
 #include "../../Graphic/GUI/ZoneBanner.h"
 #include "../../Graphic/GUI/CarnetNotice.h"
 #include "../../Graphic/GUI/Landmarks.h"
+#include "../../Graphic/GUI/SeasonAir.h"
 
 class Settings;
 class WorldState;
@@ -31,4 +32,5 @@ private:
 	ZoneBanner m_zone;
 	CarnetNotice m_carnet;
 	Landmarks m_landmarks;
+	SeasonAir m_air;
 };

@@ -215,6 +215,9 @@ public:
 	int zoneLevel();
 	// The player is in the world outdoors (not in a room, a floor of a dungeon)
 	bool outdoors();
+	// The season of the region of the player (0 spring .. 3 winter), -1 : none (a room, an old world). The one chosen for a
+	// region is the game variable season_<rx>_<ry> (1 + the season ; 0 : its own)
+	int season();
 	// From the player to the middle of the nearest region of a boss (WorldStreamer::nearestBoss), in blocks
 	std::optional<ska::Point<int>> nearestBoss();
 	// A block a wild Pokemon can stand on : no wall, nobody there, on land (water : the water, a swimmer)

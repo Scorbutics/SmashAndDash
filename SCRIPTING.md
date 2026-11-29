@@ -19,7 +19,7 @@ The scripts are checked during the build (`smash_and_dash_scripts_check` in `src
 | Engine (ska) | `Engine = import "bind:ska.engine"` | wait, log, random, origin (the entity that triggered the script), entity (by name), disableComponent / enableComponent, variable / setVariable (saved game variables), script |
 | Dialogs | `GameDialog = import "bind:game.dialog"` | message, choice (yes / no), cinematic |
 | Characters | `Character = import "bind:game.character"` | setMovement / movement (`walk`, `run`, `locked` for the player), move, step (whole blocks, through the obstacles), jumpOver (step in the air : a ledge), jump, direction / setDirection, setLayer, playAnimation, setSprite (another sheet, ex : surfing), place, remove, wander, patrol, addCharacter, anchor (nothing pushes it: an object, ex the item balls), follow (walks after another character, until `follow(entity, -1)`) |
-| Maps | `Map = import "bind:game.map"` | teleport (a block of the map given), blockX / blockY and the other block positions (blocks of the world: see "The chunks"), originX / originY, blockHasProperty, blockFree (no wall, no character), shake (camera), crumbling |
+| Maps | `Map = import "bind:game.map"` | teleport (a block of the map given), season (of the region; -1: none), blockX / blockY and the other block positions (blocks of the world: see "The chunks"), originX / originY, blockHasProperty, blockFree (no wall, no character), shake (camera), crumbling |
 | Team | `Party = import "bind:game.party"` | addPokemon, size, hp, level, heal, pokemonOut |
 | Interface | `Interface = import "bind:game.interface"` | hideInterface (buttons and windows, not the messages), shop |
 | Battles | `Battle = import "bind:game.battle"` | start, startWith, message, announce, wild, battles, lastWon, lastFled |
@@ -113,6 +113,10 @@ The player is `Engine.entity("trainer")`.
 - On the map, the bag button shows the bag, and the keys Z, X, C, V, B, N use the items at these places in the bag on the first Pokemon they heal.
 - In a battle, the item slot of the trainer (over the skills) holds one of the items usable in a battle (a healing item, a pokeball: `[Effect] action=capture`): E (the "Obj." button of the web pad) uses it, R (its "Suiv." button) chooses the next one (keys of their own: Return closes the dialogs), then a pause (`TrainerItemSystem`). A healing item heals the Pokemon fighting; a pokeball is thrown at its opponent: it shakes, then the wild Pokemon is captured (it joins the team, the battle is won by a capture when no other wild Pokemon stands: the steps get `"captured"`) or breaks free. The chance: `captureChance` of `Data/Battle/rules.miniska` (the capture rate of the Pokemon, its hit points, its status).
 - `Levels/shop.miniska`: `Shop.sell(Shop.catalogue([0, 1, 2]))` offers the items one by one (yes / no), the catalogue is a map (item -> price).
+
+## The seasons
+
+A region lives in a season (`World/Chunks/Season`, plain C++, `ctest -R sad_chunks`): its natural one (from the seed; the region of the start is in spring) or the one chosen, the game variable `season_<rx>_<ry>` (1 + the season: 0 spring, 1 summer, 2 autumn, 3 winter), saved with the game. The files of the world do not change: the generated world is the summer, and `WorldStreamer::stage` repaints the chipset of a chunk as it loads it (`chunks::Apply`; the chunks at the edge of a region take a part of the season of the next one). Where winter wins, the water is ice: ground to walk on, no surfing. The seasons are read when a map is entered: `Season.change` (`Levels/season.miniska`) sets the variable and enters the map again where the player is. The player chooses at the entrance of a dungeon that is over (`Season.choose`, `Levels/dungeon.miniska`). `Map.season()`: the one of the player (-1: none, indoors or in a finite world). The petals, the leaves and the snow are `Graphic/GUI/SeasonAir`; `ZoneBanner` names the season.
 
 ## The dungeons
 

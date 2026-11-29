@@ -9,7 +9,10 @@ key = function(x: int, y: int) : string do
 end
 
 name = function() : string do return "test" end
-teleport = function(map: string, x: int, y: int) do end
+teleports = []: string
+teleport = function(map: string, x: int, y: int) do
+	teleports = teleports + (map + " " + (x: string) + " " + (y: string))
+end
 waitTransition = function() do end
 blockX = function(entity: int) : int do return 0 end
 blockY = function(entity: int) : int do return 0 end
@@ -26,6 +29,10 @@ blockFree = function(x: int, y: int) : bool do
 	return !walls.has(key(x, y))
 end
 
+current = 0
+season = function() : int do return current end
+originX = function() : int do return 10120 end
+originY = function() : int do return 9880 end
 boss = []: int
 bossDirection = function() : int[] do return boss end
 
@@ -33,6 +40,9 @@ shake = function(duration: int, intensity: int) do end
 crumbling = function(duration: int) do end
 
 # Test controls (only in the fake)
+setSeason = function(value: int) do
+	current = value
+end
 # The direction bossDirection gives ([] : none)
 setBossDirection = function(direction: int[]) do
 	boss = direction
@@ -44,4 +54,8 @@ end
 # The properties of the tile of a layer at a block (a bit mask : one bit property tested)
 setProperty = function(layer: int, x: int, y: int, mask: int) do
 	properties[(layer: string) + " " + key(x, y)] = mask
+end
+
+teleported = function() : string[] do
+	return teleports
 end

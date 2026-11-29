@@ -21,12 +21,14 @@ void ZoneBanner::refresh(unsigned int ellapsedTime) {
 		return;
 	}
 	const auto name = m_worldState.getBattleRules().zoneName(level);
-	if (name.empty() || name == m_zone) {
+	const auto season = m_worldState.season();
+	if (name.empty() || (name == m_zone && (season == m_season || season < 0))) {
 		return;
 	}
 	SLOG(ska::LogLevel::Info) << "Zone : " << name << " (level " << level << ")";
 	m_zone = name;
 	m_level = level;
+	m_season = season;
 	m_age = 0;
 }
 
@@ -54,5 +56,6 @@ void ZoneBanner::render(Ui::Canvas& canvas) const {
 	line.size = 15;
 	line.color = Ui::Faded;
 	line.alpha = alpha;
-	canvas.text("Pokémon sauvages : niveau " + std::to_string(m_level) + " environ", line, box.x + box.w / 2, box.y + 42, Ui::Align::Center);
+	static const char* Seasons[] = { "Printemps", "Été", "Automne", "Hiver" };
+	canvas.text((m_season >= 0 && m_season < 4 ? std::string{ Seasons[m_season] } + "    " : std::string{}) + "Pokémon sauvages : niveau " + std::to_string(m_level) + " environ", line, box.x + box.w / 2, box.y + 42, Ui::Align::Center);
 }

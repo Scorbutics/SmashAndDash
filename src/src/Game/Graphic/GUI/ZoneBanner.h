@@ -30,6 +30,7 @@ private:
 	Ui::Layer m_layer;
 	std::string m_zone;
 	int m_level = 0;
+	int m_season = -1;
 	// Since it was shown (ms), Shown and more : hidden
 	unsigned int m_age = Shown;
 };

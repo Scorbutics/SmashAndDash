@@ -1,0 +1,24 @@
+# The seasons (Levels/season.miniska) : their names, the region of a block, the choice of the player
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Season = import "wd:Levels/season"
+
+run = function(args: string[]) do
+	Test.equal(Season.name(3), "Hiver", "a name")
+	Test.equal(Season.name(-1), "", "none in a room")
+	Test.equal(Season.variable(10133, 9891), "season_31_30", "the region of a block")
+	Map.setSeason(1)
+	GameDialog.choose(-1)
+	Season.choose()
+	Test.equal((Map.teleported().size(): string), "0", "nothing chosen : nothing changes")
+	GameDialog.choose(1)
+	Season.choose()
+	Test.equal((Map.teleported().size(): string), "0", "the season it has : nothing changes")
+	GameDialog.choose(3)
+	Season.choose()
+	Test.equal((Map.teleported().size(): string), "1", "the map is entered again")
+	all = GameDialog.messages()
+	Test.equal(all[all.size() - 1], Season.brings(3), "what the winter brings")
+end

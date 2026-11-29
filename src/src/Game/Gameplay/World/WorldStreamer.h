@@ -8,7 +8,9 @@
 #include "World/Tileset.h"
 #include "World/TilesetCorrespondanceMapper.h"
 #include "World/LightMap.h"
+#include <functional>
 #include "Chunks/ChunkGrid.h"
+#include "Chunks/Season.h"
 #include "Chunks/ChunkPrepareQueue.h"
 
 namespace ska {
@@ -51,6 +53,10 @@ public:
 	ska::Point<int> originOf(const std::string& map) const;
 	// The tileset of the chunk of a block, the one of the player when it is not there
 	const ska::Tileset& tilesetAt(ska::Point<int> block) const;
+	// The season of the region of a block (the infinite world : Chunks/Season.h) ; none elsewhere. The one chosen for a region
+	// ("chosen" : its x, y ; none : its own) is asked once, until the world is entered again
+	std::optional<chunks::Season> seasonAt(ska::Point<int> block) const;
+	void setChosenSeasons(std::function<std::optional<chunks::Season>(int, int)> chosen) { m_chosenSeason = std::move(chosen); }
 	// The level of the zone of a block (its chunk, the infinite world), 0 : none
 	int zoneAt(ska::Point<int> block) const;
 	// The infinite world : from a block to the middle of the nearest region where a boss guards its lair (worldgen
@@ -117,4 +123,10 @@ private:
 	std::optional<chunks::Coordinates> m_current;
 	std::unique_ptr<chunks::Generator> m_generator;
 	std::optional<std::int64_t> m_seed;
+	// The seasons of the regions, known
+	chunks::Season regionSeason(int rx, int ry) const;
+	std::optional<chunks::SeasonMix> seasonMix(chunks::Coordinates c) const;
+	std::function<std::optional<chunks::Season>(int, int)> m_chosenSeason;
+	mutable std::map<std::pair<int, int>, chunks::Season> m_seasons;
+	std::pair<int, int> m_startRegion{ 0, 0 };
 };
