@@ -83,7 +83,7 @@ int dungeon::Touch(const int lantern) {
 }
 
 int dungeon::Song(const std::uint64_t seed, const int room) {
-	auto value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 97ULL;
+	std::uint64_t value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 97ULL;
 	auto song = 0;
 	auto last = 0;
 	auto repeats = 0;
@@ -102,8 +102,53 @@ int dungeon::Song(const std::uint64_t seed, const int room) {
 	return song;
 }
 
+namespace {
+	int Roll(std::uint64_t& value, const int n) {
+		value = value * 6364136223846793005ULL + 1442695040888963407ULL;
+		return static_cast<int>((value >> 33U) % static_cast<std::uint64_t>(n));
+	}
+}
+
+int dungeon::DialCode(const std::uint64_t seed, const int room) {
+	std::uint64_t value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 389ULL;
+	auto code = 111;
+	while (code == 111) {
+		code = (1 + Roll(value, 4)) * 100;
+		code += (1 + Roll(value, 4)) * 10;
+		code += 1 + Roll(value, 4);
+	}
+	return code;
+}
+
+int dungeon::ShellPlan(const std::uint64_t seed, const int room) {
+	std::uint64_t value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 577ULL;
+	int shells[] = { 1, 1, 2, 2, 3, 3 };
+	for (auto i = 5; i > 0; i--) {
+		std::swap(shells[i], shells[Roll(value, i + 1)]);
+	}
+	auto plan = 0;
+	for (const auto shell : shells) {
+		plan = plan * 10 + shell;
+	}
+	return plan;
+}
+
+int dungeon::MixPlan(const std::uint64_t seed, const int room) {
+	std::uint64_t value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 769ULL;
+	auto plan = 0;
+	auto last = -1;
+	for (auto k = 0; k < 3; k++) {
+		auto mix = Roll(value, 3);
+		// (Not the same one twice in a row) ; 1 to 3 : no digit lost
+		mix = mix == last ? (mix + 1) % 3 : mix;
+		last = mix;
+		plan = plan * 10 + mix + 1;
+	}
+	return plan;
+}
+
 std::vector<int> dungeon::CratePlan(const std::uint64_t seed, const int room) {
-	auto value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 193ULL;
+	std::uint64_t value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 193ULL;
 	const auto next = [&value](const int n) {
 		value = value * 6364136223846793005ULL + 1442695040888963407ULL;
 		return static_cast<int>((value >> 33U) % static_cast<std::uint64_t>(n));
@@ -206,7 +251,27 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		case RoomKind::Nest: placed("nest", 8, 4, S(nest(room.type)) + ", " + S(level) + ", " + room.type); break;
 		// (The small key : once the lanterns are all lit, each one lights or puts out its neighbours too)
 		case RoomKind::Key:
-			placed("key", 8, 4);
+			placed("key", 8, 4, S(place.theme.faction));
+			if (place.theme.faction == 2) {
+				for (auto k = 0; k < 3; k++) {
+					placed("dial", 5 + k * 3, 8, S(k) + ", " + S(DialCode(layout.seed, i)));
+				}
+				placed("furnace", 3, 9, S(DialCode(layout.seed, i)));
+				break;
+			}
+			if (place.theme.faction == 3) {
+				for (auto k = 0; k < 6; k++) {
+					placed("shell", 4 + (k % 3) * 4, 6 + (k / 3) * 3, S(k) + ", " + S(ShellPlan(layout.seed, i)));
+				}
+				break;
+			}
+			if (place.theme.faction == 0) {
+				for (auto k = 0; k < 3; k++) {
+					placed("pot", 4 + k * 4, 8, S(k) + ", " + S(MixPlan(layout.seed, i)));
+				}
+				placed("swatch", 12, 5, S(MixPlan(layout.seed, i)));
+				break;
+			}
 			for (auto k = 0; k < Lanterns; k++) {
 				placed("lantern", 4 + k * 2, 9, S(k) + ", " + S(LanternStart(layout.seed, i)));
 			}

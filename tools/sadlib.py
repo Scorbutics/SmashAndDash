@@ -1,6 +1,8 @@
 """What the tools in Python share (dungeon-play, dungeon-ctl, odds) : a run started, its console (its socket, no process for each
 request), the dungeon of its start region (its floors, what stands there, the order it is played in)."""
+import collections
 import glob
+import itertools
 import json
 import os
 import re
@@ -141,6 +143,85 @@ class Thing:
         return f"{self.what:9} {self.room:4} {self.floor[-1]}:{self.x},{self.y} {' '.join(self.more)}"
 
 
+# The things a room has several of (their number in their name)
+NUMBERED = ("lantern", "flower", "crate", "basin", "canvas", "dial", "shell", "pot")
+SMALL = ("lantern", "dial", "furnace", "shell", "pot", "swatch")
+
+
+def puzzle_moves(things):
+    """What to talk to, in this order, to solve the puzzle of a theme : the thing, the key towards it, its block then."""
+    kind = things[0].what
+    test = next((t for t in things if t.what == "furnace"), None)
+    things = sorted((t for t in things if t.what in NUMBERED), key=lambda t: int(t.more[0]))
+    touch = lambda k: (things[k], "W", things[k].x, things[k].y)
+    if kind == "lantern":
+        flips = lambda k: sum(1 << i for i in (k - 1, k, k + 1) if 0 <= i < 5)
+        for mask in sorted(range(32), key=lambda m: bin(m).count("1")):
+            end = int(things[0].more[1])
+            for k in range(5):
+                end ^= flips(k) if mask >> k & 1 else 0
+            if end == 31:
+                return [touch(k) for k in range(5) if mask >> k & 1]
+    if things[0].what == "dial":
+        code = things[0].more[1]
+        return [touch(k) for k in range(3) for _ in range(int(code[k]) - 1)] + [(test, "W", test.x, test.y)]
+    if things[0].what == "shell":
+        plan = things[0].more[1]
+        return [touch(k) for v in "123" for k in range(6) if plan[k] == v]
+    if things[0].what == "pot":
+        return [touch(k) for left in things[0].more[1] for k in range(3) if k != int(left) - 1]
+    if kind == "basin":
+        room, goal = (8, 5, 3), int(things[0].more[1])
+        seen, queue = {(8, 0, 0): []}, collections.deque([(8, 0, 0)])
+        while queue:
+            s = queue.popleft()
+            if s[0] == goal:
+                return [(things[k], "W", things[k].x, things[k].y) for move in seen[s] for k in move]
+            for a in range(3):
+                for b in range(3):
+                    poured = min(s[a], room[b] - s[b]) if a != b else 0
+                    n = tuple(v - poured * (i == a) + poured * (i == b) for i, v in enumerate(s))
+                    if n not in seen:
+                        seen[n] = seen[s] + [(a, b)]
+                        queue.append(n)
+    if kind == "canvas":
+        def go(path):
+            if len(path) == 9:
+                return path
+            for k in range(9):
+                if k not in path and abs(k % 3 - path[-1] % 3) + abs(k // 3 - path[-1] // 3) == 1:
+                    found = go(path + [k])
+                    if found:
+                        return found
+        return [(things[k], "W", things[k].x, things[k].y) for k in go([int(things[0].more[1])])[1:]]
+    # The crates : the fewest pushes, the player anywhere between two
+    plates = [int(v) for v in things[0].more[1:]]
+    goal = frozenset(zip(plates[::2], plates[1::2]))
+    ox, oy = things[0].x // 17 * 17, things[0].y // 13 * 13
+    inside = lambda x, y: 2 <= x - ox <= 14 and 6 <= y - oy <= 9 and (x - ox, y - oy) != (8, 4)
+    # One crate after the other onto the plate it can go to, the others where they are
+    crates, moves = [(t.x, t.y) for t in things], []
+    for order in itertools.permutations(range(3)):
+        for targets in itertools.permutations(sorted(goal)):
+            now, out = list(crates), []
+            for k, target in zip(order, targets):
+                seen, queue, others = {now[k]: []}, collections.deque([now[k]]), {c for i, c in enumerate(now) if i != k}
+                while queue and target not in seen:
+                    x, y = queue.popleft()
+                    for key, dx, dy in (("D", 1, 0), ("A", -1, 0), ("S", 0, 1), ("W", 0, -1)):
+                        n, behind = (x + dx, y + dy), (x - dx, y - dy)
+                        if inside(*n) and n not in others and n not in seen and behind not in others and (behind[0] - ox, behind[1] - oy) != (8, 4):
+                            seen[n] = seen[(x, y)] + [(things[k], key, x, y)]
+                            queue.append(n)
+                if target not in seen:
+                    break
+                out += seen[target]
+                now[k] = target
+            else:
+                return out
+    raise Failure("no way to push the crates")
+
+
 class Dungeon:
     # The way to the boss : what is done, in this order (its walls and doors checked : sad_dungeon)
     ORDER = ["entrance", "lanterns", "key", "door", "nest1", "obstacle1", "nest2", "obstacle2", "champion", "gate", "song", "bosskey", "bossdoor", "boss", "exit"]
@@ -176,7 +257,8 @@ class Dungeon:
         self.steps.update({f"nest{k + 1}": nests[d.more[0]] for k, d in enumerate(doors)})
         for what in ("key", "door", "champion", "gate", "bosskey", "bossdoor", "boss"):
             self.steps[what] = next(t for t in self.things if t.what == what)
-        self.steps["lanterns"] = [t for t in self.things if t.what == "lantern"]
+        # (The puzzle of the small key, the one of the big key : lists of things ; the song : its singer)
+        self.steps["lanterns"] = sorted((t for t in self.things if t.what in SMALL), key=lambda t: t.what not in NUMBERED)
         self.steps["song"] = next((t for t in self.things if t.what == "singer"), None) or [t for t in self.things if t.what in ("crate", "basin", "canvas")]
 
     def _at(self, ident):
@@ -194,7 +276,7 @@ class Dungeon:
         if step in ("entrance", "exit"):
             return {}
         if step == "lanterns":
-            return {f"{self.id}_solved_{t[0].room}": 1, f"{self.id}_lanterns_{t[0].room}": 32}
+            return {f"{self.id}_solved_{t[0].room}": 1, **({f"{self.id}_lanterns_{t[0].room}": 32} if t[0].what == "lantern" else {})}
         if step == "song":
             return {f"{self.id}_solved_{(t[0] if isinstance(t, list) else t).room}": 1}
         out = {self.flag(t): 1}

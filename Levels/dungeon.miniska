@@ -179,6 +179,69 @@ inside = function(x: int, y: int) : bool do
 	return rx >= 2 && rx <= 14 && ry >= 6 && ry <= 9
 end
 
+# The small keys. A digit of a number, the first one first ("size" digits)
+digit = function(number: int, k: int, size: int) : int do
+	rest = number
+	for(i = size - 1
+	 i > k
+	 i = i - 1) do
+		rest = rest / 10
+	end
+	return rest % 10
+end
+
+# What a room keeps of its puzzle : <dungeon>_<what>_<room>, 1 + it (0 : as at the start)
+kept = function(args: string[], what: string, start: int) : int do
+	value = Engine.variable(args[4] + "_" + what + "_" + args[5])
+	if value == 0
+		return start
+	end
+	return value - 1
+end
+
+# The dials of the forge : one turned, 1 to 4 ; how many are as the code
+turn = function(dials: int, k: int) : int do
+	units = [100, 10, 1]
+	if digit(dials, k, 3) == 4
+		return dials - 3 * units[k]
+	end
+	return dials + units[k]
+end
+
+right = function(dials: int, code: int) : int do
+	count = 0
+	for(k = 0
+	 k < 3
+	 k = k + 1) do
+		if digit(dials, k, 3) == digit(code, k, 3)
+			count = count + 1
+		end
+	end
+	return count
+end
+
+# The shells of the cave : a bit each found, the open one (0 none, 1 + it) : bits * 8 + open
+shellOpen = function(state: int, k: int) : bool do
+	return isLit(state / 8, k) || state % 8 == k + 1
+end
+
+shellSprite = function(state: int, k: int, plan: int) : int do
+	if shellOpen(state, k)
+		return -950 - digit(plan, k, 6)
+	end
+	return -950
+end
+
+# The pots of the workshop : how many colours made, the pot chosen (0 none, 1 + it) : made * 10 + chosen. The sample to make : the
+# one without the pot left out
+swatchSprite = function(state: int, plan: int) : int do
+	made = state / 10
+	if made > 2
+		made = 2
+	end
+	return -957 - digit(plan, made, 3)
+end
+
 # The sprites (Sprites/Charsets/pnj<n>.png, tools/assets/dungeon3d.sh) ; a Pokemon : its own
 sprite = function(args: string[]) : int do
 	what = args[1]
@@ -196,6 +259,21 @@ sprite = function(args: string[]) : int do
 	end
 	if what == "crate"
 		return -942
+	end
+	if what == "dial"
+		return -944 - digit(kept(args, "dials", 111), (args[6]: int), 3)
+	end
+	if what == "furnace"
+		return -949
+	end
+	if what == "shell"
+		return shellSprite(kept(args, "shells", 0), (args[6]: int), (args[7]: int))
+	end
+	if what == "pot"
+		return -954 - (args[6]: int)
+	end
+	if what == "swatch"
+		return swatchSprite(kept(args, "mix", 0), (args[6]: int))
 	end
 	if ["nest", "champion", "boss"].contains(what)
 		return (args[6]: int)
@@ -233,7 +311,7 @@ end
 
 # Several characters of a kind in a room : their number in their name
 name = function(args: string[]) : string do
-	if ["lantern", "flower", "basin", "canvas", "crate"].contains(args[1])
+	if ["lantern", "flower", "basin", "canvas", "crate", "dial", "shell", "pot"].contains(args[1])
 		return args[4] + "_" + args[1] + "_" + args[5] + "_" + args[6]
 	end
 	return args[4] + "_" + args[1] + "_" + args[5]
@@ -476,6 +554,92 @@ use = function(args: string[]) do
 		if state == power(Lanterns) - 1
 			solve(args)
 		end
+	else if what == "dial"
+		if solved(args)
+			return
+		end
+		dials = turn(kept(args, "dials", 111), (args[6]: int))
+		Engine.setVariable(dungeon + "_dials_" + args[5], dials + 1)
+		Character.setSprite(Engine.entity(name(args)), -944 - digit(dials, (args[6]: int), 3), false)
+	else if what == "furnace"
+		if solved(args)
+			return
+		end
+		count = right(kept(args, "dials", 111), (args[6]: int))
+		if count == 3
+			solve(args)
+		else
+			GameDialog.message("Le fourneau gronde : " + (count: string) + " sur 3.")
+		end
+	else if what == "shell"
+		state = kept(args, "shells", 0)
+		k = (args[6]: int)
+		plan = (args[7]: int)
+		if solved(args) || shellOpen(state, k)
+			return
+		end
+		open = state % 8
+		if open == 0
+			state = state + k + 1
+			Engine.setVariable(dungeon + "_shells_" + args[5], state + 1)
+			Character.setSprite(Engine.entity(name(args)), shellSprite(state, k, plan), false)
+			return
+		end
+		# The second one, shown a moment : its pair, or both close
+		Character.setSprite(Engine.entity(name(args)), -950 - digit(plan, k, 6), false)
+		Engine.wait(700)
+		found = state / 8
+		if digit(plan, open - 1, 6) == digit(plan, k, 6)
+			found = found + power(open - 1) + power(k)
+		end
+		Engine.setVariable(dungeon + "_shells_" + args[5], found * 8 + 1)
+		for(i = 0
+		 i < 6
+		 i = i + 1) do
+			if Engine.exists(other(args, i))
+				Character.setSprite(other(args, i), shellSprite(found * 8, i, plan), false)
+			end
+		end
+		if found == 63
+			solve(args)
+		end
+	else if what == "swatch"
+		if solved(args) == false
+			GameDialog.message("L'échantillon : la couleur à obtenir.¤(" + ((kept(args, "mix", 0) / 10): string) + " sur 3)")
+		end
+	else if what == "pot"
+		if solved(args)
+			return
+		end
+		state = kept(args, "mix", 0)
+		k = (args[6]: int)
+		plan = (args[7]: int)
+		chosen = state % 10
+		made = state / 10
+		if chosen == 0
+			Engine.setVariable(dungeon + "_mix_" + args[5], made * 10 + k + 2)
+			GameDialog.message("Un premier pot... Et le second ?")
+			return
+		end
+		# (The pots : 0 + 1 + 2 = 3, what is left out is the rest)
+		good = k != chosen - 1 && 3 - k - (chosen - 1) == digit(plan, made, 3) - 1
+		if good
+			made = made + 1
+		else
+			made = 0
+		end
+		Engine.setVariable(dungeon + "_mix_" + args[5], made * 10 + 1)
+		swatch = Engine.entity(dungeon + "_swatch_" + args[5])
+		if Engine.exists(swatch)
+			Character.setSprite(swatch, swatchSprite(made * 10, plan), false)
+		end
+		if made == 3
+			solve(args)
+		else if good
+			GameDialog.message("La bonne couleur !")
+		else
+			GameDialog.message("Une bouillie grise... Tout est à refaire.")
+		end
 	else if what == "crate"
 		if solved(args) == false
 			push(args)
@@ -570,6 +734,14 @@ use = function(args: string[]) do
 			faction = (args[6]: int)
 		end
 		hint = "Une cage de racines protège la petite clé.¤Les cinq lanternes de la pièce devraient toutes brûler."
+		if what == "key"
+			hint = match faction
+				when 0 then "Un vernis épais retient la petite clé.¤L'échantillon montre une couleur : deux pots suffisent. Trois fois de suite."
+				when 2 then "Un verrou à trois cadrans retient la petite clé.¤Le fourneau sait combien sont justes."
+				when 3 then "Des coquillages gardent la petite clé.¤Chacun a son pareil."
+				else hint
+			end
+		end
 		if what == "bosskey"
 			hint = match faction
 				when 0 then "Une toile blanche retient la grande clé.¤Que tout soit peint d'un seul trait, de proche en proche !"

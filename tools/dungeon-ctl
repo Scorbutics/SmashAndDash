@@ -15,7 +15,7 @@ The run : --env SAD_BATTLE_AUTOPLAY=1. Fast forward while it works (the console 
 import sys
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
-from sadlib import Dungeon, Failure, Game  # noqa: E402
+from sadlib import NUMBERED, Dungeon, Failure, Game, puzzle_moves  # noqa: E402
 
 SPEED = 30
 
@@ -78,6 +78,8 @@ def at(game, dungeon, step, level=None):
     room = (puzzle[0] if isinstance(puzzle, list) else puzzle).room
     for name in ("song", "basins", "from", "canvas"):
         game.set(f"{dungeon.id}_{name}_{room}", 0)
+    for name in ("dials", "shells", "mix"):
+        game.set(f"{dungeon.id}_{name}_{dungeon.steps['lanterns'][0].room}", 0)
     if level:
         game.level(level)
     game.heal()
@@ -114,7 +116,7 @@ def refresh(game, dungeon, floor):
     for t in dungeon.things:
         if t.floor != floor or t.what == "wild":
             continue
-        name = f"{dungeon.id}_{t.what}_{t.room}" + (f"_{t.more[0]}" if t.what in ("lantern", "flower", "crate", "basin", "canvas") else "")
+        name = f"{dungeon.id}_{t.what}_{t.room}" + (f"_{t.more[0]}" if t.what in NUMBERED else "")
         args = "[" + ", ".join(f'"{a}"' for a in t.args) + "]"
         lines += [f'if Engine.exists(Engine.entity("{name}"))', f'Character.remove(Engine.entity("{name}"))', "end", f"D.place({args})"]
     # (Short scripts : a request is one line, and a step of the game each)
@@ -146,77 +148,6 @@ def use(game):
     settle(game)
 
 
-def flips(k):
-    return sum(1 << i for i in (k - 1, k, k + 1) if 0 <= i < 5)
-
-
-def touches(start):
-    for mask in sorted(range(32), key=lambda m: bin(m).count("1")):
-        end = start
-        for k in range(5):
-            end ^= flips(k) if mask >> k & 1 else 0
-        if end == 31:
-            return [k for k in range(5) if mask >> k & 1]
-
-
-def puzzle_moves(things):
-    """What to talk to, in this order, to solve the puzzle of a theme : the thing, the key towards it, its block then."""
-    from collections import deque
-    kind = things[0].what
-    things = sorted(things, key=lambda t: int(t.more[0]))
-    if kind == "basin":
-        room, goal = (8, 5, 3), int(things[0].more[1])
-        seen, queue = {(8, 0, 0): []}, deque([(8, 0, 0)])
-        while queue:
-            s = queue.popleft()
-            if s[0] == goal:
-                return [(things[k], "W", things[k].x, things[k].y) for move in seen[s] for k in move]
-            for a in range(3):
-                for b in range(3):
-                    poured = min(s[a], room[b] - s[b]) if a != b else 0
-                    n = tuple(v - poured * (i == a) + poured * (i == b) for i, v in enumerate(s))
-                    if n not in seen:
-                        seen[n] = seen[s] + [(a, b)]
-                        queue.append(n)
-    if kind == "canvas":
-        def go(path):
-            if len(path) == 9:
-                return path
-            for k in range(9):
-                if k not in path and abs(k % 3 - path[-1] % 3) + abs(k // 3 - path[-1] // 3) == 1:
-                    found = go(path + [k])
-                    if found:
-                        return found
-        return [(things[k], "W", things[k].x, things[k].y) for k in go([int(things[0].more[1])])[1:]]
-    # The crates : the fewest pushes, the player anywhere between two
-    plates = [int(v) for v in things[0].more[1:]]
-    goal = frozenset(zip(plates[::2], plates[1::2]))
-    ox, oy = things[0].x // 17 * 17, things[0].y // 13 * 13
-    inside = lambda x, y: 2 <= x - ox <= 14 and 6 <= y - oy <= 9 and (x - ox, y - oy) != (8, 4)
-    # One crate after the other onto the plate it can go to, the others where they are
-    crates, moves = [(t.x, t.y) for t in things], []
-    import itertools
-    for order in itertools.permutations(range(3)):
-        for targets in itertools.permutations(sorted(goal)):
-            now, out = list(crates), []
-            for k, target in zip(order, targets):
-                seen, queue, others = {now[k]: []}, deque([now[k]]), {c for i, c in enumerate(now) if i != k}
-                while queue and target not in seen:
-                    x, y = queue.popleft()
-                    for key, dx, dy in (("D", 1, 0), ("A", -1, 0), ("S", 0, 1), ("W", 0, -1)):
-                        n, behind = (x + dx, y + dy), (x - dx, y - dy)
-                        if inside(*n) and n not in others and n not in seen and behind not in others and (behind[0] - ox, behind[1] - oy) != (8, 4):
-                            seen[n] = seen[(x, y)] + [(things[k], key, x, y)]
-                            queue.append(n)
-                if target not in seen:
-                    break
-                out += seen[target]
-                now[k] = target
-            else:
-                return out
-    raise Failure("no way to push the crates")
-
-
 def play(game, dungeon, step, level):
     at(game, dungeon, step, level)
     if step == "entrance":
@@ -243,9 +174,8 @@ def play(game, dungeon, step, level):
             raise Failure(f"out, but at {x} {y}, the tree is at {dungeon.x} {dungeon.y}")
         return
     if step == "lanterns":
-        for k in touches(int(dungeon.steps[step][0].more[1])):
-            t = dungeon.steps[step][k]
-            in_front(game, t.floor, t.x, t.y)
+        for t, key, x, y in puzzle_moves(dungeon.steps[step]):
+            in_front(game, t.floor, x, y, key)
             use(game)
     elif step == "song" and isinstance(dungeon.steps[step], list):
         for t, key, x, y in puzzle_moves(dungeon.steps[step]):

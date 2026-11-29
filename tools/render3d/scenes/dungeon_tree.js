@@ -88,6 +88,19 @@ export function build(THREE, S, options = {}) {
 		box(g, 0, 0.64, 0.04, 0.76, 0.62, 0.08, "#8a7a60", 0.1); box(g, 0, 0.64, 0.1, 0.64, 0.5, 0.04, done ? "#f0c040" : "#f8f2e2", 0.05, { flat: true });
 		if (done) { ball(g, -0.14, 0.7, 0.16, 0.16, 0.1, 0.02, "#d8423a", { flat: true }); ball(g, 0.14, 0.58, 0.16, 0.16, 0.1, 0.02, "#4fa4e8", { flat: true }); ball(g, 0.06, 0.76, 0.16, 0.1, 0.07, 0.02, "#4e8f1c", { flat: true }); }
 	}
+	// The small keys of the other dungeons : a dial (1 to 4), the furnace, a shell (closed, three pearls), the pots, the samples
+	for (let n = 1; n <= 4; n++) {
+		const g = group(`pnj${944 + n}`); box(g, 0, 0.36, 0, 0.72, 0.72, 0.3, "#5a6470", 0.15); ball(g, 0, 0.4, 0.16, 0.28, 0.28, 0.04, "#f2e2bc", { flat: true });
+		const a = Math.PI / 2 - (n - 1) * Math.PI / 2; const hand = box(g, Math.cos(a) * 0.12, 0.42 + Math.sin(a) * 0.12, 0.24, 0.24, 0.07, 0.03, RED, 0.2, { flat: true }); hand.rotation.z = a;
+	}
+	const furnace = group("pnj949"); box(furnace, 0, 0.42, 0, 0.86, 0.8, 0.4, "#8a3c2c", 0.2, { pattern: "bricks", scale: 2, steps: 3 }); box(furnace, 0, 0.3, 0.2, 0.44, 0.34, 0.06, "#33262a", 0.3); box(furnace, 0, 0.26, 0.25, 0.3, 0.18, 0.04, "#f0a030", 0.3, { flat: true });
+	["", "#e8463c", "#4fa4e8", "#f0c830"].forEach((pearl, k) => {
+		const g = group(`pnj${950 + k}`); ball(g, 0, 0.14, 0, 0.36, 0.16, 0.26, "#f2c8b8");
+		if (pearl) { const lid = ball(g, 0, 0.42, -0.12, 0.36, 0.3, 0.08, "#f2c8b8"); lid.rotation.x = -0.2; ball(g, 0, 0.26, 0.08, 0.17, 0.17, 0.12, pearl, { flat: true }); } else ball(g, 0, 0.26, 0, 0.36, 0.16, 0.26, "#e0a890");
+	});
+	["#d8423a", "#f0c830", "#4fa4e8"].forEach((color, k) => { const g = group(`pnj${954 + k}`); ball(g, 0, 0.26, 0, 0.34, 0.3, 0.28, "#b8783c"); ball(g, 0, 0.5, 0.02, 0.28, 0.09, 0.2, color, { flat: true }); });
+	// (The sample without the red, without the yellow, without the blue)
+	["#4e8f1c", "#8a5ab8", "#e8843c"].forEach((color, k) => { const g = group(`pnj${958 + k}`); box(g, 0, 0.34, 0, 0.1, 0.68, 0.1, BARK, 0.3); box(g, 0, 0.72, 0.04, 0.66, 0.5, 0.08, "#f8f2e2", 0.1); box(g, 0, 0.72, 0.1, 0.5, 0.36, 0.04, color, 0.1, { flat: true }); });
 	const hollow = group("pnj920"); ball(hollow, 0, 0.5, -0.05, 0.62, 0.72, 0.36, BARK, { facets: true }); ball(hollow, 0, 0.34, 0.26, 0.26, 0.36, 0.1, "#1c1412", { flat: true }); ball(hollow, 0, 1.06, -0.1, 0.66, 0.34, 0.36, LEAF, { facets: true });
 	hollow.scale.setScalar(0.82);
 	S.ink(root);

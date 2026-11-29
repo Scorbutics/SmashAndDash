@@ -3,6 +3,8 @@
 to what opens each door, in the order of its plan, talks to it, fights (the AI plays : the run needs SAD_BATTLE_AUTOPLAY=1 ; the
 team healed before each fight), goes through the doors and the stairs on foot, to the boss and out. Before each door is
 opened, it is tried : it must be closed. Stops at the first thing that does not work (exit 1). "ok" lines, then "finished".
+--id w_forge_27_30 : another dungeon of the world (its region is written by going there).
+--level N : the team at a level first, with its moves (a save with its experience edited knows its old ones only).
 --leave : only the way out, from where the player stands in a dungeon that is over.
 It starts in front of the entrance (a warp), everything else on foot. A team too weak loses : sad-run up --from a stronger save.
 """
@@ -15,7 +17,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import Failure, Game  # noqa: E402
+from sadlib import NUMBERED, SMALL, Failure, Game, Thing, puzzle_moves  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUN = sys.argv[1]
@@ -68,13 +70,15 @@ def grid(name):
 
 KEYS = {(1, 0): "D", (-1, 0): "A", (0, 1): "S", (0, -1): "W"}
 gone = set()
+# The crates pushed : where they stood -> where they stand
+moved = {}
 
 
 def blocked(name):
     result = set()
     for x, y, trigger, _, args in events(name):
         if args and args[0] == "place" and trigger == 0 and (name, x, y) not in gone:
-            result.add((x, y))
+            result.add(moved.get((name, x, y), (x, y)))
         # (The stairs and the mat, unless they are the goal)
         if trigger == 2:
             result.add((x, y))
@@ -92,7 +96,7 @@ def check_walls(name):
     floor = grid_of(name)
     width, height = max(x for x, _ in floor) + 3, max(y for _, y in floor) + 2
     rows = console("run", f"{ROOT}/tools/agent/walls.miniska", str(width), str(height), "0", "0").split("\n")[1:]
-    things = {(x, y) for x, y, trigger, _, args in events(name) if args and args[0] == "place"} | {where()[:2]}
+    things = {moved.get((name, x, y), (x, y)) for x, y, trigger, _, args in events(name) if args and args[0] == "place"} | {where()[:2]}
     wrong = []
     for x, y in floor:
         if rows[y][x] == "#" and (x, y) not in things:
@@ -254,10 +258,17 @@ def attempt(name, x, y, variables, fight, first):
 
 
 def main():
+    ident = sys.argv[sys.argv.index("--id") + 1] if "--id" in sys.argv else None
+    if ident:
+        lx, ly = [int(v) for v in open(f"{WORLD}/{ident}.landmark").read().split()]
+        console("run", f"{ROOT}/tools/agent/warp.miniska", f"w_{lx // 40}_{ly // 40}", str(lx % 40), str(ly % 40 + 3))
+        console("eval", 'Engine.wait(1200)\nDev.reply("")')
+    if "--level" in sys.argv:
+        GAME.level(int(sys.argv[sys.argv.index("--level") + 1]))
     tree = None
     for f in glob.glob(f"{WORLD}/w_*/w_*E.txt"):
         for e in events(os.path.basename(f)[:-5]):
-            if len(e[4]) > 1 and e[4][0] == "place" and e[4][1] == "entrance":
+            if len(e[4]) > 1 and e[4][0] == "place" and e[4][1] == "entrance" and e[4][4] == (ident or e[4][4]):
                 tree = (os.path.basename(f)[:-5], e)
     if tree is None:
         floor = glob.glob(f"{WORLD}/w_arbre_*_0/w_arbre_*_0E.txt")
@@ -343,30 +354,56 @@ def play(ident, floors, things):
                 return
         fail(f"{t[4][1]} {t[4][6:]} : nothing happened")
 
+    def solve(name, room, kinds):
+        """The puzzle of a room : what is to be touched, in order (sadlib), on foot."""
+        all_ = [Thing(name, t[4]) for t in things[name] if t[4][1] in kinds and t[4][5] == room]
+        all_.sort(key=lambda t: t.what not in NUMBERED)
+        moves = puzzle_moves(all_)
+        for t, key, x, y in moves:
+            if t.what == "crate":
+                push(name, t, key, x, y)
+                continue
+            # (Nothing to read in some of them : the message or the change of what the room keeps)
+            keep = {"lantern": "lanterns", "dial": "dials", "shell": "shells", "pot": "mix", "basin": "basins", "canvas": "canvas"}.get(t.what)
+            variables = [f"{ident}_{keep}_{room}" if keep else f"{ident}_solved_{room}", f"{ident}_solved_{room}", f"{ident}_from_{room}"]
+            touch_thing(name, (x, y, 0, "", t.args), variables)
+            console("eval", 'Engine.wait(900)\nDev.reply("")')
+            close()
+        if variable(f"{ident}_solved_{room}") != 1:
+            fail(f"the puzzle of the room {room} is not solved ({all_[0].what})")
+        print(f"ok    the {all_[0].what}s ({len(moves)} moves)", flush=True)
+
+    def push(name, t, key, x, y):
+        """A crate pushed a block : from its other side, on foot."""
+        d = {v: k for k, v in KEYS.items()}[key]
+        behind = (x - d[0], y - d[1])
+        if not walk(behind):
+            fail(f"nothing walks behind the crate at {x} {y}")
+        align(x if d[0] == 0 else behind[0], y if d[1] == 0 else behind[1], 0 if d[0] == 0 else 1)
+        console("press", key, "10")
+        console("eval", 'Engine.wait(250)\nDev.reply("")')
+        entity = f"{ident}_crate_{t.room}_{t.more[0]}"
+        for _ in range(3):
+            console("press", "Return", "4")
+            console("eval", 'Engine.wait(350)\nDev.reply("")')
+            at = console("eval", f'e = Engine.entity("{entity}")\nDev.reply((Map.blockX(e): string) + " " + (Map.blockY(e): string))').split()
+            if [int(v) for v in at] == [x + d[0], y + d[1]]:
+                moved[(name, t.x, t.y)] = (x + d[0], y + d[1])
+                close()
+                return
+        fail(f"the crate at {x} {y} is not pushed {key} : at {at}")
+
     def lanterns():
         name, key = find("key")
         go(name)
-        room = key[4][5]
-        all_ = [t for t in things[name] if t[4][1] == "lantern" and t[4][5] == room]
-        state = int(all_[0][4][7])
-        flips = lambda k: sum(1 << i for i in (k - 1, k, k + 1) if 0 <= i < 5)
-        for mask in sorted(range(32), key=lambda m: bin(m).count("1")):
-            end = state
-            for k in range(5):
-                end ^= flips(k) if mask >> k & 1 else 0
-            if end == 31:
-                break
-        for t in all_:
-            if mask >> int(t[4][6]) & 1:
-                touch_thing(name, t, [f"{ident}_lanterns_{room}"])
-        if variable(f"{ident}_solved_{room}") != 1:
-            fail("the lanterns are not solved")
-        print(f"ok    the lanterns ({bin(mask).count('1')} touches)", flush=True)
+        solve(name, key[4][5], SMALL)
 
     def song():
         name, key = find("bosskey")
         go(name)
         room = key[4][5]
+        if not any(t[4][1] == "singer" for t in things[name]):
+            return solve(name, room, ("crate", "basin", "canvas"))
         singer = [t for t in things[name] if t[4][1] == "singer"][0]
         face(name, singer[0], singer[1])
         console("press", "Return", "4")

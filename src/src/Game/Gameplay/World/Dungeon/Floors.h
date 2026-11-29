@@ -60,6 +60,13 @@ namespace dungeon {
 	constexpr int Canvases = 9;
 	int FirstCanvas(std::uint64_t seed, int room);
 
+	// The room of the small key, in the other themes. The forge : three dials (1 to 4) to set, as the digits of a number, not 111 as
+	// they start ; the cave : six shells, three pairs (1 to 3), the digits from the first ; the workshop : three colours to mix, by the
+	// pot (0 red, 1 yellow, 2 blue) left out of each
+	int DialCode(std::uint64_t seed, int room);
+	int ShellPlan(std::uint64_t seed, int room);
+	int MixPlan(std::uint64_t seed, int room);
+
 	// The block the player comes in on, by the entrance (floor 0)
 	std::pair<int, int> Start(const Layout& layout);
 	std::vector<Floor> Build(const Layout& layout, const Place& place);

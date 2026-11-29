@@ -176,6 +176,20 @@ int main(int argc, char** argv) {
 			Expect(queue.size() == total, "the crates are never stuck : " + std::to_string(queue.size()) + " of " + std::to_string(total));
 		}
 	}
+	auto codes = std::set<int>{}, shells = std::set<int>{}, mixes = std::set<int>{};
+	for (auto seed = 0ULL; seed < 2000; seed++) {
+		const auto code = std::to_string(dungeon::DialCode(seed, 3));
+		Expect(code.size() == 3 && code != "111" && code.find_first_not_of("1234") == std::string::npos, "the dials " + code);
+		auto plan = std::to_string(dungeon::ShellPlan(seed, 3));
+		shells.insert(dungeon::ShellPlan(seed, 3));
+		std::sort(plan.begin(), plan.end());
+		Expect(plan == "112233", "the shells " + plan);
+		const auto mix = std::to_string(dungeon::MixPlan(seed, 3));
+		Expect(mix.size() == 3 && mix.find_first_not_of("123") == std::string::npos && mix[0] != mix[1] && mix[1] != mix[2], "the mixes " + mix);
+		codes.insert(dungeon::DialCode(seed, 3));
+		mixes.insert(dungeon::MixPlan(seed, 3));
+	}
+	Expect(codes.size() > 55 && shells.size() > 80 && mixes.size() == 12, "varied small keys");
 	for (auto seed = 0ULL; seed < 400; seed++) {
 		const auto goal = dungeon::BasinGoal(seed, 3);
 		auto reached = std::set<std::array<int, 3>>{ { 8, 0, 0 } };
