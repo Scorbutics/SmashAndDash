@@ -1,0 +1,205 @@
+# What stands in a dungeon (World/Dungeon/Floors.h : the floors, their doors) : map events, the first time a floor is loaded :
+#   Levels/dungeon.miniska, place, <what>, <x>, <y>, <dungeon>, <room or door>, ... : a character on its block, unless it is over
+# and what it does when the player talks to it : the same arguments, "use" first. The game variables of a dungeon :
+# <dungeon>_<what>_<room or door> (over), _keys (small keys held), _bigkey, _champion, _help_<type> (a Pokemon of a nest helps).
+# A nest : its Pokemon beaten, it clears the obstacles of its type (even if the team is full) ; a Pokemon of that type does too.
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Party = import "bind:game.party"
+Battle = import "bind:game.battle"
+Bag = import "bind:game.inventory"
+
+# The sprites (Sprites/Charsets/pnj<n>.png, tools/assets/dungeon3d.sh) ; a Pokemon : its own
+sprite = function(args: string[]) : int do
+	what = args[1]
+	if ["nest", "champion", "boss"].contains(what)
+		return (args[6]: int)
+	end
+	if what == "obstacle"
+		return match args[6]
+			when "Feu" then -912
+			when "Eau" then -913
+			when "Plante" then -914
+			else -915
+		end
+	end
+	return match what
+		when "door" then -910
+		when "bossdoor" then -911
+		when "chest" then -916
+		when "gate" then -917
+		when "key" then -918
+		when "bosskey" then -919
+		else -920
+	end
+end
+
+flag = function(args: string[]) : string do
+	return args[4] + "_" + args[1] + "_" + args[5]
+end
+
+over = function(args: string[]) : bool do
+	if args[1] == "gate"
+		return Engine.variable(args[4] + "_champion") != 0
+	end
+	return Engine.variable(flag(args)) != 0
+end
+
+# It is over : its character goes
+finish = function(args: string[]) do
+	Engine.setVariable(flag(args), 1)
+	entity = Engine.entity(flag(args))
+	if Engine.exists(entity)
+		Character.remove(entity)
+	end
+end
+
+# What an obstacle is, and how a Pokemon clears it
+obstacle = function(type: string) : string do
+	return match type
+		when "Feu" then "Des ronces sèches barrent le passage. Une flamme en viendrait à bout."
+		when "Eau" then "Des racines desséchées se sont refermées. Elles ont soif."
+		when "Plante" then "Une fleur géante dort en travers du passage. Une Plante saurait la réveiller."
+		else "Une toile épaisse barre le passage. Un Insecte saurait la défaire."
+	end
+end
+
+cleared = function(type: string) : string do
+	return match type
+		when "Feu" then "Les ronces partent en fumée !"
+		when "Eau" then "Les racines boivent, et s'écartent !"
+		when "Plante" then "La fleur s'ouvre et se retire !"
+		else "La toile se défait !"
+	end
+end
+
+# Who clears an obstacle of a type : a Pokemon of the team, the one of its nest ; "" : nobody yet
+helper = function(dungeon: string, type: string) : string do
+	for(i = 0
+	 i < Party.size()
+	 i = i + 1) do
+		if Party.hasType(i, type)
+			return Party.species(i)
+		end
+	end
+	if Engine.variable(dungeon + "_help_" + type) != 0
+		return "Le Pokémon du nid"
+	end
+	return ""
+end
+
+# A fight : true when it is won (not when it cannot start, the team K.O.)
+fight = function(args: string[], grade: string) : bool do
+	return Battle.startGraded((args[6]: int), (args[7]: int), grade)
+end
+
+use = function(args: string[]) do
+	what = args[1]
+	dungeon = args[4]
+	if what == "entrance"
+		if GameDialog.choice("Un arbre immense, creux. Quelque chose bouge à l'intérieur... Entrer ?")
+			Map.teleport(args[6], (args[7]: int), (args[8]: int))
+		end
+	else if what == "key"
+		Engine.setVariable(dungeon + "_keys", Engine.variable(dungeon + "_keys") + 1)
+		finish(args)
+		GameDialog.message("Vous trouvez une petite clé !")
+	else if what == "bosskey"
+		Engine.setVariable(dungeon + "_bigkey", 1)
+		finish(args)
+		GameDialog.message("Vous trouvez la grande clé !")
+	else if what == "door"
+		keys = Engine.variable(dungeon + "_keys")
+		if keys > 0
+			Engine.setVariable(dungeon + "_keys", keys - 1)
+			finish(args)
+			GameDialog.message("La petite clé ouvre la porte.")
+		else
+			GameDialog.message("La porte est fermée à clé.")
+		end
+	else if what == "bossdoor"
+		if Engine.variable(dungeon + "_bigkey") != 0
+			finish(args)
+			GameDialog.message("La grande clé tourne. Quelque chose d'énorme respire derrière...")
+		else
+			GameDialog.message("Une porte énorme. Il lui faut une grande clé.")
+		end
+	else if what == "gate"
+		if over(args)
+			GameDialog.message("Les lianes se sont relâchées : elles s'écartent.")
+		else
+			GameDialog.message("Des lianes serrées : le gardien de cet étage les retient.")
+		end
+	else if what == "obstacle"
+		who = helper(dungeon, args[6])
+		if who == ""
+			GameDialog.message(obstacle(args[6]))
+		else
+			GameDialog.message(who + " s'avance. " + cleared(args[6]))
+			finish(args)
+		end
+	else if what == "chest"
+		finish(args)
+		Bag.add(1, 2)
+		Bag.earn(300)
+		GameDialog.message("Le coffre contient 2 " + Bag.name(1) + " et 300 pièces !")
+	else if what == "nest"
+		GameDialog.message("Un Pokémon garde son nid. Il vous défie !")
+		if fight(args, "ordinary")
+			Engine.setVariable(dungeon + "_help_" + args[8], 1)
+			finish(args)
+			GameDialog.message("Il vous respecte : il vous aidera dans cet arbre.¤(Type " + args[8] + ")")
+		end
+	else if what == "champion"
+		GameDialog.message("Le gardien de l'étage déploie ses ailes !")
+		if fight(args, "champion")
+			Engine.setVariable(dungeon + "_champion", 1)
+			finish(args)
+			GameDialog.message("Les lianes du gardien se relâchent.")
+		end
+	else if what == "boss"
+		GameDialog.message("Le cœur de l'arbre s'éveille...")
+		if fight(args, "boss")
+			finish(args)
+			Engine.setVariable(dungeon + "_done", 1)
+			Bag.earn(5000)
+			Bag.add(2, 10)
+			GameDialog.message("L'arbre est en paix. Vous recevez 5000 pièces et 10 " + Bag.name(2) + " !")
+		end
+	end
+end
+
+place = function(args: string[]) do
+	if over(args)
+		return
+	end
+	if args[1] == "wild"
+		Battle.guard((args[6]: int), (args[7]: int), "ordinary", (args[2]: int), (args[3]: int))
+		return
+	end
+	used = ["use"]
+	for(i = 1
+	 i < args.size()
+	 i = i + 1) do
+		used = used + args[i]
+	end
+	entity = Character.addCharacter(sprite(args), (args[2]: int), (args[3]: int), flag(args), "Levels/dungeon.miniska", used)
+	Character.anchor(entity)
+end
+
+run = function(args: string[]) do
+	if args[0] == "place"
+		place(args)
+	else
+		use(args)
+		# The vines of the champion : gone once it is beaten
+		if args[1] == "gate" && over(args)
+			entity = Engine.entity(flag(args))
+			if Engine.exists(entity)
+				Character.remove(entity)
+			end
+		end
+	end
+end

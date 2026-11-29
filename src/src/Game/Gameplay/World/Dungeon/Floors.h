@@ -1,0 +1,47 @@
+#pragma once
+#include <string>
+#include <utility>
+#include <vector>
+#include "Layout.h"
+
+// The floors of a dungeon as maps (plain C++ : ctest -R sad_dungeon) : a map a floor, its rooms RoomWidth x RoomHeight blocks,
+// their walls, the openings of the doors (one block : what closes them is a character, Levels/dungeon.miniska), the stairs,
+// what stands in the rooms. Their chipset is not generated : Resources/Dungeon (tools/assets/dungeon3d.sh).
+namespace dungeon {
+	constexpr int RoomWidth = 17;
+	constexpr int RoomHeight = 13;
+
+	// A tile : its place in the chipset (Resources/Dungeon/arbre.png, a row, from FirstColumn)
+	enum class Tile { None = -1, Floor = 0, FloorKnot, WallTop, WallFace, Log, Up, Down, Mat, Spring, Mushroom };
+	constexpr int TileCount = 10;
+	// The first column of the tiles : the columns before are the water of every chipset (Generation/Chipset InWaterRegion), a
+	// wall there would be water for the game
+	constexpr int FirstColumn = 6;
+	// It blocks
+	bool Solid(Tile tile);
+
+	struct Floor {
+		std::string name;
+		int width = 0;
+		int height = 0;
+		std::vector<Tile> base, middle; // the walls in the middle one
+		std::vector<std::string> events;
+		bool walk(int x, int y) const;
+	};
+
+	// Where a dungeon is : its names (its maps <id>_<floor>, its game variables <id>_...), the level of its wild Pokemon, where
+	// its exit leads (a map, a block)
+	struct Place {
+		std::string id;
+		int level = 5;
+		std::string map;
+		int x = 0;
+		int y = 0;
+	};
+
+	// The block the player comes in on, by the entrance (floor 0)
+	std::pair<int, int> Start(const Layout& layout);
+	std::vector<Floor> Build(const Layout& layout, const Place& place);
+	// Every place a player goes to can be walked to, the doors open : empty, else what is wrong. Closed, each door is a wall
+	std::string CheckFloors(const Layout& layout, const std::vector<Floor>& floors);
+}

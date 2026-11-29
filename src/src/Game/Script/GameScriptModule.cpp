@@ -138,6 +138,9 @@ DialogScriptModule::DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	GameScriptModule(vm, "dialog") {
 	(void) entityManager;
 
+	m_builder.bindField("open", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ worldState.dialogOpen() || worldState.prompt().active };
+	});
 	m_builder.bindField("select", [&vm, &worldState](std::vector<ska::NodeValue> params) {
 		auto& prompt = worldState.prompt();
 		prompt = ChoicePrompt{};
@@ -610,6 +613,15 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		return ska::NodeValue{ static_cast<long>(Team{ worldState.getSaveGame().getPathName() }.size()) };
 	});
 
+	m_builder.bindField("hasType", [&worldState](std::vector<ska::NodeValue> params) {
+		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(Int(params[0]));
+		if (!pokemon.has_value()) {
+			return ska::NodeValue{ false };
+		}
+		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
+		const auto is = [&data, type = String(params[1])](const std::string& key) { return data.exists(key) && data.get<std::string>(key) == type; };
+		return ska::NodeValue{ is("Description type1") || is("Description type2") };
+	});
 	m_builder.bindField("species", [&worldState](std::vector<ska::NodeValue> params) {
 		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(Int(params[0]));
 		if (!pokemon.has_value()) {
@@ -815,7 +827,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	});
 
 	// A battle against wild Pokemon (the first one, and the others of its group), the script waits for its end
-	auto startBattle = [&vm, &entityManager, &ged, &worldState](const std::vector<std::pair<int, unsigned int>>& monsters, bool canFlee, Grade grade = Grade::Ordinary) {
+	auto prepareBattle = [&vm, &entityManager, &ged, &worldState](const std::vector<std::pair<int, unsigned int>>& monsters, bool canFlee, Grade grade = Grade::Ordinary) {
 		if (monsters.empty()) {
 			throw std::runtime_error("a battle needs at least one wild pokemon");
 		}
@@ -864,11 +876,17 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		fight.canFlee = canFlee;
 		entityManager.addComponent<FightComponent>(opponent, std::move(fight));
 
-		// The script goes on once the battle is over (the battle counter changed), with its result
-		const auto battles = worldState.battles();
 		if (!StartBattle(entityManager, ged, worldState, *trainer, opponent)) {
 			// No Pokemon of the team can fight : no battle, lost
 			worldState.removeCharacter(opponent);
+			return false;
+		}
+		return true;
+	};
+	// The script goes on once the battle is over (the battle counter changed), with its result
+	const auto startBattle = [&vm, &worldState, prepareBattle](const std::vector<std::pair<int, unsigned int>>& monsters, bool canFlee, Grade grade = Grade::Ordinary) {
+		const auto battles = worldState.battles();
+		if (!prepareBattle(monsters, canFlee, grade)) {
 			return ska::NodeValue{ false };
 		}
 		vm.suspendUntil([&worldState, battles]() { return worldState.battles() != battles; },
@@ -881,10 +899,29 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return startBattle({ { Int(params[0]), static_cast<unsigned int>(level < 1 ? 1 : level) } }, true);
 	});
 
-	m_builder.bindField("startGraded", [startBattle, &worldState](std::vector<ska::NodeValue> params) {
+	// (The rules of the grade are scripts : called out of the step of this one, then the battle is waited for)
+	m_builder.bindField("startGraded", [&vm, prepareBattle, &worldState](std::vector<ska::NodeValue> params) {
 		const auto grade = GradeFromName(String(params[2]));
-		const auto level = Int(params[1]) + worldState.getBattleRules().gradeLevel(GradeName(grade));
-		return startBattle({ { Int(params[0]), static_cast<unsigned int>(std::clamp(level, 1, 100)) } }, true, grade);
+		const auto monster = Int(params[0]);
+		const auto base = Int(params[1]);
+		if (!std::ifstream{ "./Data/Monsters/" + std::to_string(monster) + ".ini" }.good()) {
+			throw std::runtime_error("no data for the pokemon " + std::to_string(monster) + " (Data/Monsters)");
+		}
+		const auto battles = std::make_shared<std::optional<int>>();
+		const auto none = std::make_shared<bool>(false);
+		vm.suspendUntil([=, &worldState]() {
+			if (*none) {
+				return true;
+			}
+			if (!battles->has_value()) {
+				const auto level = base + worldState.getBattleRules().gradeLevel(GradeName(grade));
+				*battles = worldState.battles();
+				*none = !prepareBattle({ { monster, static_cast<unsigned int>(std::clamp(level, 1, 100)) } }, true, grade);
+				return *none;
+			}
+			return worldState.battles() != **battles;
+		}, [none, &worldState]() { return ska::NodeValue{ !*none && worldState.lastBattleWon() }; });
+		return ska::NodeValue{};
 	});
 
 	m_builder.bindField("startWith", [startBattle](std::vector<ska::NodeValue> params) {

@@ -22,8 +22,9 @@ namespace worldgen {
 	// the tiles (.png.mask : the walls are the solid parts of the tiles, not their whole blocks) ; 10 : the maps of the
 	// outdoors played as one (no teleport on their edges, the items placed on their blocks of the world) ; 11 : the infinite
 	// world (InfiniteFiles.h : its chunks written as the player comes near them) ; 12 : the zones (the level of a chunk in
-	// its .ini, its wild Pokemon at that level) ; 13 : the lairs (a champion in each region, a boss in some : their events)
-	constexpr int WorldVersion = 13;
+	// its .ini, its wild Pokemon at that level) ; 13 : the lairs (a champion in each region, a boss in some : their events) ;
+	// 14 : the dungeons (World/Dungeon : their floors, the event of their tree)
+	constexpr int WorldVersion = 14;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

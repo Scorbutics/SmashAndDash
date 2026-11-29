@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include "InfiniteFiles.h"
 #include "Png.h"
+#include "../Dungeon/DungeonFiles.h"
 
 namespace fs = std::filesystem;
 
@@ -25,6 +26,8 @@ struct worldgen::InfiniteWriter::Built {
 	std::unique_ptr<RegionBuilder> plan;
 	std::unique_ptr<World> world;
 	std::unique_ptr<TileImages> images;
+	// Its dungeon, when it has one
+	std::optional<dungeon::Site> dungeon;
 };
 
 std::optional<std::int64_t> worldgen::InfiniteSeed(const std::string& folder) {
@@ -119,6 +122,12 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	if (!fs::exists(fs::path{ m_folder } / "Chipsets" / (chipset + ".png"))) {
 		WriteRegionRooms(*built->world, *built->images, m_data->corr, m_resources.root + "/Chipsets/tile_scripts", m_folder, m_worldPath, chipset);
 	}
+	const auto from = start();
+	const auto at = from.map.find('_', 2);
+	built->dungeon = dungeon::SiteOf(*m_world, *built->world, rx, ry, { std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y });
+	if (built->dungeon) {
+		dungeon::Write(*built->dungeon, m_data->corr, m_folder);
+	}
 	m_regions.push_front(std::move(built));
 	return *m_regions.front();
 }
@@ -130,6 +139,9 @@ void worldgen::InfiniteWriter::plan(int rx, int ry) {
 void worldgen::InfiniteWriter::write(int cx, int cy) {
 	auto& built = region(FloorDiv(cx, RegionChunks), FloorDiv(cy, RegionChunks));
 	WriteRegionChunk(*built.world, *built.images, m_data->corr, m_resources.root + "/Chipsets/tile_scripts", m_folder, m_worldPath, cx, cy);
+	if (built.dungeon) {
+		dungeon::AddEntrance(*built.dungeon, m_folder, cx, cy);
+	}
 }
 
 worldgen::InfiniteWorldWriter::InfiniteWorldWriter(std::int64_t seed, std::string folder, std::string worldPath, Resources resources) :

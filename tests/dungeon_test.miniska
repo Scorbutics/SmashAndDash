@@ -1,0 +1,50 @@
+# What stands in a dungeon (Levels/dungeon.miniska) : the keys, the obstacles, the vines of the champion
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Bag = import "bind:game.inventory"
+D = import "wd:Levels/dungeon"
+
+last = function() : string do
+	all = GameDialog.messages()
+	return all[all.size() - 1]
+end
+
+run = function(args: string[]) do
+	door = ["use", "door", "8", "12", "t", "d1"]
+	D.run(door)
+	Test.equal(last(), "La porte est fermée à clé.", "no key")
+	D.run(["use", "key", "8", "4", "t", "3"])
+	Test.equal((Engine.variable("t_keys"): string), "1", "a key")
+	D.run(door)
+	Test.equal((Engine.variable("t_keys"): string), "0", "used up")
+	Test.equal((D.over(["place", "door", "8", "12", "t", "d1"]): string), "true", "open, for good")
+
+	# The team has a Plante : not a Feu. The Pokemon of the nest helps
+	Test.equal(D.helper("t", "Plante"), "Bulbizarre", "a Pokemon of the team")
+	fire = ["use", "obstacle", "8", "12", "t", "d2", "Feu"]
+	D.run(fire)
+	Test.equal((Engine.variable("t_obstacle_d2"): string), "0", "nobody can")
+	Engine.setVariable("t_help_Feu", 1)
+	D.run(fire)
+	Test.equal((Engine.variable("t_obstacle_d2"): string), "1", "the Pokemon of the nest does")
+	Test.equal(D.helper("other", "Feu"), "", "not in another dungeon")
+
+	gate = ["use", "gate", "8", "12", "t", "d3"]
+	D.run(gate)
+	Test.equal((D.over(gate): string), "false", "the champion holds them")
+	Engine.setVariable("t_champion", 1)
+	Test.equal((D.over(gate): string), "true", "beaten : open")
+
+	D.run(["use", "bossdoor", "8", "12", "t", "d4"])
+	Test.equal((Engine.variable("t_bossdoor_d4"): string), "0", "no big key")
+	D.run(["use", "bosskey", "8", "4", "t", "9"])
+	D.run(["use", "bossdoor", "8", "12", "t", "d4"])
+	Test.equal((Engine.variable("t_bossdoor_d4"): string), "1", "open")
+
+	# A fight lost (the fake : startGraded answers false) changes nothing
+	D.run(["use", "boss", "8", "5", "t", "12", "3", "9"])
+	Test.equal((Engine.variable("t_done"): string), "0", "not beaten")
+	D.run(["use", "nest", "8", "4", "t", "5", "7", "6", "Eau"])
+	Test.equal((Engine.variable("t_help_Eau"): string), "0", "no help")
+end

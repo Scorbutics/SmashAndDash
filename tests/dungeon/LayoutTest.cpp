@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <set>
 #include <string>
-#include "Dungeon/Layout.h"
+#include "Dungeon/Floors.h"
 
 static int failures = 0;
 static void Expect(bool ok, const std::string& what) {
@@ -26,6 +26,16 @@ int main(int argc, char** argv) {
 		const auto layout = dungeon::Generate(theme, seed);
 		const auto wrong = dungeon::Check(theme, layout);
 		Expect(wrong.empty(), "seed " + std::to_string(seed) + " : " + wrong);
+		if (seed % 40 == 0) {
+			const auto floors = dungeon::Build(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 });
+			const auto wall = dungeon::CheckFloors(layout, floors);
+			for (const auto& floor : floors) {
+				for (const auto tile : floor.base) {
+					Expect(!dungeon::Solid(tile), "a wall in the ground layer (it would not block)");
+				}
+			}
+			Expect(wall.empty(), "seed " + std::to_string(seed) + " : " + wall);
+		}
 		drawings.insert(dungeon::Draw(layout));
 		least = std::min(least, layout.rooms.size());
 		most = std::max(most, layout.rooms.size());
@@ -59,6 +69,23 @@ int main(int argc, char** argv) {
 			}
 		}
 		Expect(!dungeon::Check(theme, layout).empty(), "a key short, seed " + std::to_string(seed) + " : not seen");
+	}
+	// The floors : a door walled up, a wall gone, are seen
+	{
+		const auto layout = dungeon::Generate(theme, 7);
+		auto floors = dungeon::Build(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 });
+		for (auto& tile : floors[1].base) {
+			tile = tile == dungeon::Tile::Down ? dungeon::Tile::Floor : tile;
+		}
+		for (auto& tile : floors[0].base) {
+			tile = tile == dungeon::Tile::Up ? dungeon::Tile::Floor : tile;
+		}
+		Expect(!dungeon::CheckFloors(layout, floors).empty(), "no stairs : not seen");
+		floors = dungeon::Build(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 });
+		for (auto& tile : floors[0].middle) {
+			tile = dungeon::Tile::None;
+		}
+		Expect(!dungeon::CheckFloors(layout, floors).empty(), "no walls : not seen");
 	}
 	return failures == 0 ? 0 : 1;
 }

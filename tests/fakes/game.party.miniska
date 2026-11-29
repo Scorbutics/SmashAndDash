@@ -9,6 +9,8 @@ addPokemon = function(id: int) : bool do return false end
 size = function() : int do return 1 end
 move = function(from: int, to: int) : bool do return false end
 speciesName = "Bulbizarre"
+typeName = "Plante"
+hasType = function(index: int, type: string) : bool do return type == typeName end
 species = function(index: int) : string do return speciesName end
 hp = function(index: int) : int do return 10 end
 level = function(index: int) : int do return 5 end

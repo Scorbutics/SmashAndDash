@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# The inside of the giant tree (tools/render3d/scenes/dungeon_tree.js) : its chipset (Resources/Dungeon/arbre.png, .col, .mask,
+# .prop : a cell for each dungeon::Tile) and what stands in its rooms (Sprites/Charsets/pnj910 to 920.png)
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+work=build/dungeon3d
+rm -rf "$work"; mkdir -p Resources/Dungeon/arbre/Scripts
+node tools/render3d/render.mjs dungeon_tree --out "$work" >/dev/null
+touch Resources/Dungeon/arbre/scripts.txt Resources/Dungeon/arbre/Scripts/.keep
+python3 - "$work" <<'PY'
+import sys
+from PIL import Image
+work, KEY, COLUMNS, ROWS = sys.argv[1], (190, 151, 255), 30, 16
+TILES = [("floor", 0, 0), ("knot", 0, 0), ("walltop", 1, 0), ("wallface", 1, 0), ("log", 1, 1), ("up", 0, 0), ("down", 0, 0), ("mat", 0, 0), ("spring", 1, 1), ("mushroom", 1, 1)]
+def flat(image):
+    image = image.convert("RGBA")
+    out = Image.new("RGB", image.size, KEY)
+    for y in range(image.height):
+        for x in range(image.width):
+            r, g, b, a = image.getpixel((x, y))
+            if a >= 128:
+                out.putpixel((x, y), (188, 151, 255) if (r, g, b) == KEY else (r, g, b))
+    return out
+chip = Image.new("RGB", (COLUMNS * 48, ROWS * 48), KEY)
+col = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))
+mask = Image.new("RGB", (COLUMNS * 4, ROWS * 4), (0, 0, 0))
+prop = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))
+# (From the column 6 : the first ones are the water of every chipset, Floors.h FirstColumn)
+for i, (name, solid, stands) in enumerate(TILES, 6):
+    picture = flat(Image.open(f"{work}/tile_{name}.png"))
+    chip.paste(picture, (i * 48, 0))
+    col.putpixel((i, 0), (0, 0, 0) if solid else (255, 255, 255))
+    prop.putpixel((i, 0), (0, 1 if stands else 0, 0))   # an object that stands on its block (worldgen tile_base 0), else flat
+    if solid:
+        for cy in range(4):
+            for cx in range(4):
+                # A wall : its whole block ; an object : where it is drawn
+                cell = picture.crop((cx * 12, cy * 12, cx * 12 + 12, cy * 12 + 12))
+                drawn = sum(1 for y in range(12) for x in range(12) if cell.getpixel((x, y)) != KEY)
+                if not stands or drawn > 48:
+                    mask.putpixel((i * 4 + cx, cy), (255, 255, 255))
+for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
+    image.save(f"Resources/Dungeon/arbre.png{suffix}", "PNG")
+for n in range(910, 921):
+    frame = flat(Image.open(f"{work}/pnj{n}.png"))
+    sheet = Image.new("RGB", (432, 576), KEY)
+    for row in range(8):
+        for column in range(6):
+            sheet.paste(frame, (column * 72, row * 72))
+    sheet.save(f"Sprites/Charsets/pnj{n}.png")
+PY

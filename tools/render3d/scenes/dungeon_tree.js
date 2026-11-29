@@ -1,0 +1,61 @@
+// The inside of the giant tree (World/Dungeon/Floors.h) : its tiles (48 px a block, in the order of dungeon::Tile) and what
+// stands in its rooms (72 px, the feet on the row 64 : the characters of Levels/dungeon.miniska). tools/assets/dungeon3d.sh
+// packs them into Resources/Dungeon and Sprites/Charsets/pnj91*.png
+import { MATERIALS as M } from "./tones.js";
+
+const WOOD = "#c08a50", BARK = "#6e4a30", DARK = "#4a3226", LEAF = "#86c22c", GOLD = "#f0c830", RED = "#d8423a", BLUE = "#4fa4e8";
+
+export function build(THREE, S, options = {}) {
+	const root = new THREE.Group();
+	const groups = {};
+	const group = (name) => { const g = new THREE.Group(); groups[name] = g; root.add(g); return g; };
+	const box = (g, x, y, z, w, h, d, color, round = 0.3, opts = { steps: 3 }) => { const m = S.box(w, h, d, color, round, opts); m.position.set(x, y, z); g.add(m); return m; };
+	const ball = (g, x, y, z, rx, ry, rz, color, opts = {}) => { const m = S.blob(rx, ry, rz, color, opts); m.position.set(x, y, z); g.add(m); return m; };
+	const plane = (g, color, opts) => { const m = S.part(new THREE.PlaneGeometry(4, 4), color, opts); m.rotation.x = -Math.PI / 2; m.userData.noInk = true; g.add(m); return m; };
+	const planks = { pattern: "planks", scale: 2, period: 1, patches: false };
+	const ring = (g, r, color) => { const m = new THREE.Mesh(new THREE.RingGeometry(r - 0.025, r, 24), S.toon(color, { flat: true })); m.rotation.x = -Math.PI / 2; m.position.y = 0.01; m.userData.noInk = true; g.add(m); };
+
+	// The ground tiles
+	plane(group("floor"), WOOD, planks);
+	const knot = group("knot"); plane(knot, WOOD, planks); for (const r of [0.1, 0.2, 0.3]) ring(knot, r, "#96683a");
+	plane(group("walltop"), DARK, { pattern: "dirt", period: 1, patches: false });
+	// The face of a wall : bark, in ribs
+	const face = group("wallface"); plane(face, WOOD, planks);
+	for (let k = -6; k <= 6; k++) box(face, k / 4, 0.62, 0, 0.23, 1.25, 0.3, k % 2 ? BARK : "#7d563a", 0.35);
+	const log = group("log"); ball(log, 0, 0.32, 0.02, 0.4, 0.5, 0.3, BARK, { facets: true }); ball(log, 0, 0.7, 0.02, 0.3, 0.1, 0.22, "#d8a868");
+	for (const [name, up] of [["up", true], ["down", false]]) {
+		const g = group(name); plane(g, up ? WOOD : "#2a1c18", up ? planks : { flat: true });
+		for (let k = 0; k < 4; k++) box(g, 0, up ? 0.06 + k * 0.1 : 0.02 - k * 0.05, 0.36 - k * 0.22, 0.86, 0.12, 0.22, up ? ["#8a5a32", "#a8703f", "#c08a50", "#dcae74"][k] : ["#a8703f", "#8a5a32", "#6a4426", "#4a3020"][k], 0.2);
+	}
+	const mat = group("mat"); plane(mat, WOOD, planks); box(mat, 0, 0.02, 0, 0.86, 0.04, 0.8, "#f4e2a0", 0.4);
+	const spring = group("spring"); ball(spring, 0, 0.1, 0.02, 0.46, 0.2, 0.36, "#b8b0a0", { facets: true }); ball(spring, 0, 0.26, 0.02, 0.34, 0.06, 0.24, BLUE);
+	const shroom = group("mushroom"); box(shroom, 0, 0.18, 0.1, 0.2, 0.36, 0.18, "#f0e6d0", 0.45); ball(shroom, 0, 0.42, 0.08, 0.34, 0.2, 0.26, RED);
+	for (const x of [-0.14, 0.02, 0.18]) ball(shroom, x, 0.54, 0.16 - Math.abs(x) * 0.4, 0.05, 0.04, 0.05, "#fff6e8");
+
+	// What stands in the rooms
+	const door = group("pnj910"); box(door, 0, 0.5, 0, 0.94, 1, 0.24, "#a8703f", 0.2, { pattern: "planks", scale: 2, steps: 3 }); box(door, 0, 0.5, 0.15, 0.2, 0.28, 0.08, GOLD, 0.3); box(door, 0, 0.48, 0.2, 0.05, 0.12, 0.03, DARK, 0.3);
+	const big = group("pnj911"); box(big, 0, 0.56, 0, 1, 1.12, 0.28, "#5a3a2c", 0.2); box(big, 0, 0.56, 0.17, 0.44, 0.5, 0.08, RED, 0.45); box(big, 0, 0.56, 0.22, 0.12, 0.24, 0.05, GOLD, 0.4);
+	const brambles = group("pnj912"); for (let k = 0; k < 9; k++) { const b = box(brambles, (k % 3 - 1) * 0.28, 0.2 + Math.floor(k / 3) * 0.27, (k % 2) * 0.1, 0.5, 0.13, 0.13, k % 2 ? "#5e7a2c" : "#466024", 0.45); b.rotation.z = (k % 2 ? 0.7 : -0.7) + k * 0.08; }
+	for (let k = 0; k < 8; k++) { const t = S.part(new THREE.ConeGeometry(0.05, 0.16, 5), RED); t.position.set((k % 4 - 1.5) * 0.24, 0.3 + (k % 3) * 0.24, 0.16); t.rotation.x = 1.1; brambles.add(t); }
+	const dry = group("pnj913"); ball(dry, 0, 0.24, 0, 0.5, 0.32, 0.34, "#c8a878", { facets: true }); for (let k = 0; k < 5; k++) { const r = box(dry, (k - 2) * 0.2, 0.5, 0.02, 0.1, 0.7, 0.1, "#a88a68", 0.45); r.rotation.z = (k - 2) * -0.22; }
+	const bud = group("pnj914"); for (let k = 0; k < 6; k++) { const p = ball(bud, Math.sin(k * 1.05) * 0.22, 0.46, Math.cos(k * 1.05) * 0.16, 0.2, 0.42, 0.14, k % 2 ? "#e88ab0" : "#d86a98"); p.rotation.z = -Math.sin(k * 1.05) * 0.3; } for (const s of [-1, 1]) ball(bud, s * 0.34, 0.12, 0.1, 0.26, 0.08, 0.16, LEAF);
+	const web = group("pnj915"); for (let k = 0; k < 6; k++) { const s = box(web, 0, 0.5, 0, 1.15, 0.05, 0.05, "#f2f2ee", 0.4, { flat: true }); s.rotation.z = k * Math.PI / 6; } for (const r of [0.18, 0.32, 0.46]) { const t = S.part(new THREE.TorusGeometry(r, 0.022, 5, 12), "#f2f2ee", { flat: true }); t.position.set(0, 0.5, 0.04); web.add(t); }
+	const chest = group("pnj916"); box(chest, 0, 0.24, 0, 0.66, 0.42, 0.44, "#b8783c", 0.2); box(chest, 0, 0.52, 0, 0.7, 0.26, 0.48, "#d09048", 0.45); box(chest, 0, 0.42, 0.25, 0.14, 0.2, 0.06, GOLD, 0.3);
+	const gate = group("pnj917"); for (let k = -2; k <= 2; k++) { const v = box(gate, k * 0.21, 0.55, 0, 0.16, 1.1, 0.16, k % 2 ? "#4e8f1c" : "#3c6e18", 0.45); v.rotation.z = k * 0.1; } box(gate, 0, 0.5, 0.1, 0.96, 0.12, 0.1, BARK, 0.4);
+	const keyOf = (g, color, s) => { const t = S.part(new THREE.TorusGeometry(0.15 * s, 0.05 * s, 8, 16), color); t.position.set(0, 0.62, 0); g.add(t); box(g, 0, 0.32, 0, 0.09 * s, 0.4, 0.08, color, 0.3); box(g, 0.09 * s, 0.2, 0, 0.16 * s, 0.08, 0.08, color, 0.3); };
+	keyOf(group("pnj918"), GOLD, 1.1); keyOf(group("pnj919"), RED, 1.5);
+	// The way in, outside : the foot of the hollow tree
+	const hollow = group("pnj920"); ball(hollow, 0, 0.5, -0.05, 0.62, 0.72, 0.36, BARK, { facets: true }); ball(hollow, 0, 0.34, 0.26, 0.26, 0.36, 0.1, "#1c1412", { flat: true }); ball(hollow, 0, 1.06, -0.1, 0.66, 0.34, 0.36, LEAF, { facets: true });
+	hollow.scale.setScalar(0.82);
+	S.ink(root);
+
+	const views = [];
+	const tile = (name, part, extra = {}) => views.push({ name, part, size: [144, 144], oblique: 0.8, supersample: 4, target: [0, 0], ink: 0.8, brush: 1, wash: 0.4, crop: [48, 48, 48, 48], period: 48, ...extra });
+	["floor", "knot", "walltop"].forEach((name) => tile(`tile_${name}`, name));
+	tile("tile_wallface", "wallface", { target: [0, -0.5], shadows: 3 });
+	tile("tile_log", "log", { target: [0, -0.1] });
+	for (const name of ["up", "down", "mat"]) tile(`tile_${name}`, name);
+	for (const name of ["spring", "mushroom"]) tile(`tile_${name}`, name, { target: [0, -0.12] });
+	for (const name of Object.keys(groups).filter((n) => n.startsWith("pnj"))) views.push({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 });
+	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
+}

@@ -1,0 +1,27 @@
+#pragma once
+#include <cstdint>
+#include <optional>
+#include <string>
+#include "../Generation/Infinite.h"
+#include "../Generation/Layers.h"
+#include "../Generation/Png.h"
+#include "Floors.h"
+
+// The dungeons of the infinite world : the region of the start has one, and one region in each square of Square x Square.
+// Written by InfiniteWriter beside the files of the generator (which does not know them : its golden tests stay)
+namespace dungeon {
+	constexpr int Square = 3;
+	struct Site {
+		Place place;
+		// The block of the world of the tree
+		int x = 0;
+		int y = 0;
+		Layout layout;
+	};
+	// The dungeon of a region built (none : no dungeon there, or no room for its tree). "start" : the block where the game starts
+	std::optional<Site> SiteOf(worldgen::Infinite& infinite, const worldgen::World& world, int rx, int ry, std::pair<int, int> start);
+	// Its floors (maps of the world)
+	void Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder);
+	// The events of a chunk written : the tree, when it stands there
+	void AddEntrance(const Site& site, const std::string& folder, int cx, int cy);
+}

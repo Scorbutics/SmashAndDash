@@ -12,3 +12,6 @@ select = function(question: string, choices: string[]) : int do return 0 end
 
 # Cinematic : an animation with a text (only the text is shown in this version)
 cinematic = function(animation: int, text: string) do end
+
+# A message or a choice is on the screen (for the tools of the agents : what Return does)
+open = function() : bool do return false end

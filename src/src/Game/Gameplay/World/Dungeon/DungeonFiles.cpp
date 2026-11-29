@@ -1,0 +1,127 @@
+#include "DungeonFiles.h"
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
+#include <tuple>
+#include "../Generation/Noise.h"
+#include "../Generation/Region.h"
+
+namespace fs = std::filesystem;
+
+std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const worldgen::World& world, const int rx, const int ry, const std::pair<int, int> start) {
+	using namespace worldgen;
+	const auto seed = infinite.seed();
+	const auto home = RegionOf(start.first, start.second) == Cell2{ rx, ry };
+	const auto sx = FloorDiv(rx, Square);
+	const auto sy = FloorDiv(ry, Square);
+	const auto chosen = rx == sx * Square + static_cast<int>(H01(sx, sy, seed + 800) * Square) && ry == sy * Square + static_cast<int>(H01(sx, sy, seed + 801) * Square);
+	if (!home && !chosen) {
+		return std::nullopt;
+	}
+	// An open place, off what stands there, not on the edge of a chunk ; the one of the start : a short walk from the village
+	auto best = std::optional<std::tuple<double, int, int>>{};
+	for (auto y = ry * Region + 8; y < (ry + 1) * Region - 8; y++) {
+		for (auto x = rx * Region + 8; x < (rx + 1) * Region - 8; x++) {
+			if (FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4) {
+				continue;
+			}
+			const auto dx = std::abs(x - start.first);
+			const auto dy = std::abs(y - start.second);
+			if (home && (std::max(dx, dy) < 36 || std::max(dx, dy) > 70)) {
+				continue;
+			}
+			const auto key = std::make_tuple(H01(x, y, seed + 810), y, x);
+			if (best && !(key < *best)) {
+				continue;
+			}
+			auto ok = true;
+			for (auto j = -2; j <= 3 && ok; j++) {
+				for (auto i = -2; i <= 2 && ok; i++) {
+					ok = world.walk(x + i, y + j) && world.taken().count({ x + i, y + j }) == 0;
+				}
+			}
+			if (ok) {
+				best = key;
+			}
+		}
+	}
+	if (!best) {
+		return std::nullopt;
+	}
+	auto site = Site{};
+	site.y = std::get<1>(*best);
+	site.x = std::get<2>(*best);
+	const auto cx = FloorDiv(site.x, Chunk);
+	const auto cy = FloorDiv(site.y, Chunk);
+	site.place.id = "w_arbre_" + std::to_string(rx) + "_" + std::to_string(ry);
+	site.place.level = std::max(3, infinite.zoneLevel(cx, cy));
+	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	site.place.x = site.x - cx * Chunk;
+	site.place.y = site.y - cy * Chunk + 1;
+	site.layout = Generate(GiantTree(), static_cast<std::uint64_t>(seed) * 1000003ULL + static_cast<std::uint64_t>(rx) * 4099ULL + static_cast<std::uint64_t>(ry));
+	return site;
+}
+
+void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder) {
+	for (const auto& floor : Build(site.layout, site.place)) {
+		const auto map = fs::path{ folder } / floor.name;
+		if (fs::exists(map / "scripts.data")) {
+			continue;
+		}
+		fs::create_directories(map);
+		const auto text = [&map](const std::string& name, const std::string& content) {
+			auto out = std::ofstream{ map / name, std::ios::binary | std::ios::trunc };
+			if (!(out << content)) {
+				throw std::runtime_error{ "dungeon : cannot write " + (map / name).string() };
+			}
+		};
+		const std::pair<const std::vector<Tile>*, const char*> layers[] = { { &floor.base, "" }, { &floor.middle, "M" }, { nullptr, "T" } };
+		for (const auto& [tiles, suffix] : layers) {
+			auto image = worldgen::RgbImage{ floor.width, floor.height, 255, 255, 255 };
+			for (auto y = 0; tiles != nullptr && y < floor.height; y++) {
+				for (auto x = 0; x < floor.width; x++) {
+					const auto tile = (*tiles)[static_cast<std::size_t>(y * floor.width + x)];
+					if (tile != Tile::None) {
+						const auto* colour = corr.at(FirstColumn + static_cast<int>(tile), 0);
+						std::copy(colour, colour + 3, image.at(x, y));
+					}
+				}
+			}
+			worldgen::WriteFile((map / (floor.name + suffix + ".bmp")).string(), worldgen::EncodeBmp(image));
+		}
+		// The light : dim, warm, darker along the walls
+		auto light = worldgen::RgbImage{ floor.width + 1, floor.height + 1 };
+		for (auto y = 0; y <= floor.height; y++) {
+			for (auto x = 0; x <= floor.width; x++) {
+				auto open = 0;
+				for (const auto& [dx, dy] : { std::pair{ 0, 0 }, std::pair{ -1, 0 }, std::pair{ 0, -1 }, std::pair{ -1, -1 } }) {
+					open += floor.walk(x + dx, y + dy) ? 1 : 0;
+				}
+				const auto l = 190 + open * 11;
+				auto* p = light.at(x, y);
+				p[0] = static_cast<std::uint8_t>(l + 8);
+				p[1] = static_cast<std::uint8_t>(l);
+				p[2] = static_cast<std::uint8_t>(l - 18);
+			}
+		}
+		worldgen::WriteFile((map / (floor.name + "L.png")).string(), worldgen::EncodePng(light));
+		text(floor.name + ".ini", "[Chipset]\nfile=./Resources/Dungeon/arbre.png\n\n[Bgm]\nfile=./Music/Greencity.mp3\nvolume=1\n");
+		auto events = std::string{ "x y declenchement(1:presser espace||2:sous le hero||0:automatique au chargement de la map) parametresSupplementaires" };
+		for (const auto& event : floor.events) {
+			events += "\n" + event;
+		}
+		text(floor.name + "E.txt", events + "\n");
+		text("scripts.data", "");
+	}
+}
+
+void dungeon::AddEntrance(const Site& site, const std::string& folder, const int cx, const int cy) {
+	const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	if (name != site.place.map) {
+		return;
+	}
+	const auto [sx, sy] = Start(site.layout);
+	auto out = std::ofstream{ fs::path{ folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+	out << site.place.x << " " << site.place.y - 1 << " 0 Levels/dungeon.miniska, place, entrance, " << site.x << ", " << site.y << ", " << site.place.id << ", 0, "
+		<< site.place.id << "_0, " << sx << ", " << sy << "\n";
+}

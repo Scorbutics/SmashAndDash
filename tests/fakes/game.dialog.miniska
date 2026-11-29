@@ -47,3 +47,5 @@ end
 messages = function() : string[] do
 	return shown
 end
+
+open = function() : bool do return false end

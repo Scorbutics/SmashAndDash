@@ -1,0 +1,219 @@
+#include "Floors.h"
+#include <algorithm>
+#include <deque>
+#include <set>
+
+namespace {
+	using namespace dungeon;
+	constexpr int MiddleX = RoomWidth / 2;
+	constexpr int MiddleY = 7;
+	// The stairs of a room (up on its right, down on its left), against the back wall, closed ones between two logs : what closes them
+	// stands below
+	constexpr int UpX = 13;
+	constexpr int DownX = 3;
+	constexpr int StairsY = 2;
+
+	std::string S(int value) { return std::to_string(value); }
+
+	// The block where a door is closed
+	std::pair<int, int> Closing(const Layout& layout, const Door& door) {
+		const auto& a = layout.rooms[static_cast<std::size_t>(door.from)];
+		const auto& b = layout.rooms[static_cast<std::size_t>(door.to)];
+		const auto x = std::min(a.x, b.x) * RoomWidth;
+		const auto y = std::min(a.y, b.y) * RoomHeight;
+		if (door.stairs) {
+			return { a.x * RoomWidth + UpX, a.y * RoomHeight + StairsY + 1 };
+		}
+		return a.y == b.y ? std::make_pair(x + RoomWidth - 1, a.y * RoomHeight + MiddleY) : std::make_pair(a.x * RoomWidth + MiddleX, y + RoomHeight - 1);
+	}
+
+	struct FloorBuilder {
+		Floor& floor;
+		std::size_t at(int x, int y) const { return static_cast<std::size_t>(y * floor.width + x); }
+		// (What blocks is in the middle layer : the physics reads no wall in the ground)
+		void set(int x, int y, Tile base, Tile middle = Tile::None) {
+			if (Solid(base)) {
+				middle = base;
+				base = Tile::Floor;
+			}
+			floor.base[at(x, y)] = base;
+			floor.middle[at(x, y)] = middle;
+		}
+		void event(int x, int y, int trigger, const std::string& text) { floor.events.push_back(S(x) + " " + S(y) + " " + S(trigger) + " " + text); }
+	};
+}
+
+bool dungeon::Solid(Tile tile) {
+	return tile == Tile::WallTop || tile == Tile::WallFace || tile == Tile::Log || tile == Tile::Spring || tile == Tile::Mushroom;
+}
+
+bool dungeon::Floor::walk(int x, int y) const {
+	if (x < 0 || y < 0 || x >= width || y >= height) {
+		return false;
+	}
+	const auto i = static_cast<std::size_t>(y * width + x);
+	return base[i] != Tile::None && !Solid(base[i]) && !Solid(middle[i]);
+}
+
+std::pair<int, int> dungeon::Start(const Layout& layout) {
+	const auto& room = layout.rooms[static_cast<std::size_t>(layout.entrance)];
+	return { room.x * RoomWidth + MiddleX, room.y * RoomHeight + RoomHeight - 3 };
+}
+
+std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& place) {
+	// (The species of the tree, by the part of the dungeon ; its nests by their type)
+	static const std::vector<int> wild{ 10, 16, 11, 1, 12, 17 };
+	const auto nest = [](const std::string& type) { return type == "Feu" ? 4 : type == "Eau" ? 7 : type == "Plante" ? 1 : 10; };
+	auto count = 0;
+	auto columns = 0;
+	auto rows = 0;
+	for (const auto& room : layout.rooms) {
+		count = std::max(count, room.floor + 1);
+		columns = std::max(columns, room.x + 1);
+		rows = std::max(rows, room.y + 1);
+	}
+	auto floors = std::vector<Floor>(static_cast<std::size_t>(count));
+	for (auto f = 0; f < count; f++) {
+		auto& floor = floors[static_cast<std::size_t>(f)];
+		floor.name = place.id + "_" + S(f);
+		floor.width = columns * RoomWidth;
+		floor.height = rows * RoomHeight;
+		floor.base.assign(static_cast<std::size_t>(floor.width * floor.height), Tile::None);
+		floor.middle.assign(floor.base.size(), Tile::None);
+	}
+	const auto script = std::string{ "Levels/dungeon.miniska, " };
+	for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
+		const auto& room = layout.rooms[static_cast<std::size_t>(i)];
+		auto builder = FloorBuilder{ floors[static_cast<std::size_t>(room.floor)] };
+		const auto x0 = room.x * RoomWidth;
+		const auto y0 = room.y * RoomHeight;
+		for (auto y = 0; y < RoomHeight; y++) {
+			for (auto x = 0; x < RoomWidth; x++) {
+				const auto side = x == 0 || x == RoomWidth - 1;
+				const auto tile = side || y == 0 || y == RoomHeight - 1 ? Tile::WallTop : y == 1 ? Tile::WallFace : (x * 7 + y * 13 + i * 5) % 11 == 0 ? Tile::FloorKnot : Tile::Floor;
+				builder.set(x0 + x, y0 + y, tile);
+			}
+		}
+		const auto placed = [&](const std::string& what, int x, int y, const std::string& more = "") {
+			builder.event(x0 + x, y0 + y, 0, script + "place, " + what + ", " + S(x0 + x) + ", " + S(y0 + y) + ", " + place.id + ", " + S(i) + (more.empty() ? "" : ", " + more));
+		};
+		const auto level = place.level + room.part;
+		// Mushrooms, off the ways (the middle row and column, the stairs)
+		static const int corners[][2] = { { 4, 5 }, { 12, 5 }, { 4, 9 }, { 12, 9 }, { 2, 10 }, { 14, 10 } };
+		for (auto k = 0; k < 6; k++) {
+			if ((layout.seed / 7 + static_cast<std::uint64_t>(i * 31 + k * 17)) % 3 == 0) {
+				builder.set(x0 + corners[k][0], y0 + corners[k][1], Tile::Floor, Tile::Mushroom);
+			}
+		}
+		switch (room.kind) {
+		case RoomKind::Entrance:
+			builder.set(x0 + MiddleX, y0 + RoomHeight - 2, Tile::Mat);
+			builder.event(x0 + MiddleX, y0 + RoomHeight - 2, 2, "Levels/teleport.miniska, " + place.map + ", " + S(place.x) + ", " + S(place.y));
+			break;
+		case RoomKind::Fight:
+			placed("wild", 6, 5, S(wild[static_cast<std::size_t>(i) % wild.size()]) + ", " + S(level));
+			placed("wild", 10, 9, S(wild[static_cast<std::size_t>(i + room.part) % wild.size()]) + ", " + S(level));
+			break;
+		case RoomKind::Nest: placed("nest", 8, 4, S(nest(room.type)) + ", " + S(level) + ", " + room.type); break;
+		case RoomKind::Key: placed("key", 8, 4); break;
+		case RoomKind::Treasure: placed("chest", 8, 4); break;
+		case RoomKind::Rest:
+			builder.set(x0 + 8, y0 + 4, Tile::Floor, Tile::Spring);
+			builder.event(x0 + 8, y0 + 4, 1, "Levels/rest.miniska");
+			break;
+		// (Off the way to the door behind it : any of its sides can be entered)
+		case RoomKind::Champion: placed("champion", 10, 6, "12, " + S(level)); break;
+		case RoomKind::BossKey: placed("bosskey", 8, 4); break;
+		case RoomKind::Boss: placed("boss", 8, 5, "3, " + S(level)); break;
+		}
+	}
+	for (auto d = 0; d < static_cast<int>(layout.doors.size()); d++) {
+		const auto& door = layout.doors[static_cast<std::size_t>(d)];
+		const auto& a = layout.rooms[static_cast<std::size_t>(door.from)];
+		const auto& b = layout.rooms[static_cast<std::size_t>(door.to)];
+		auto builder = FloorBuilder{ floors[static_cast<std::size_t>(a.floor)] };
+		const auto [cx, cy] = Closing(layout, door);
+		if (door.stairs) {
+			const auto x0 = a.x * RoomWidth;
+			const auto y0 = a.y * RoomHeight;
+			auto upper = FloorBuilder{ floors[static_cast<std::size_t>(b.floor)] };
+			builder.set(x0 + UpX, y0 + StairsY, Tile::Up);
+			upper.set(x0 + DownX, y0 + StairsY, Tile::Down);
+			for (const auto side : { -1, 1 }) {
+				// (Only where what closes them could be walked around : between them the player has to be well in the middle)
+				if (door.lock != Lock::None) {
+					builder.set(x0 + UpX + side, y0 + StairsY, Tile::Floor, Tile::Log);
+				}
+			}
+			builder.event(x0 + UpX, y0 + StairsY, 2, "Levels/teleport.miniska, " + place.id + "_" + S(b.floor) + ", " + S(x0 + DownX) + ", " + S(y0 + StairsY + 1));
+			upper.event(x0 + DownX, y0 + StairsY, 2, "Levels/teleport.miniska, " + place.id + "_" + S(a.floor) + ", " + S(x0 + UpX) + ", " + S(y0 + StairsY + 2));
+		} else if (a.y == b.y) {
+			builder.set(cx, cy, Tile::Floor);
+			builder.set(cx + 1, cy, Tile::Floor);
+		} else {
+			for (auto y = cy; y < cy + 3; y++) {
+				builder.set(cx, y, Tile::Floor);
+			}
+		}
+		if (door.lock != Lock::None) {
+			const auto what = door.lock == Lock::Key ? "door" : door.lock == Lock::Type ? "obstacle" : door.lock == Lock::Champion ? "gate" : "bossdoor";
+			builder.event(cx, cy, 0, script + "place, " + what + ", " + S(cx) + ", " + S(cy) + ", " + place.id + ", d" + S(d) + (door.type.empty() ? "" : ", " + door.type));
+		}
+	}
+	return floors;
+}
+
+std::string dungeon::CheckFloors(const Layout& layout, const std::vector<Floor>& floors) {
+	// What is walked to from the start, through the stairs, some doors closed ; the blocks of characters block
+	const auto reach = [&](const std::set<int>& closed) {
+		auto walls = std::set<std::pair<int, std::pair<int, int>>>{};
+		for (const auto d : closed) {
+			walls.insert({ layout.rooms[static_cast<std::size_t>(layout.doors[static_cast<std::size_t>(d)].from)].floor, Closing(layout, layout.doors[static_cast<std::size_t>(d)]) });
+		}
+		auto rooms = std::set<int>{};
+		auto seen = std::set<std::pair<int, std::pair<int, int>>>{ { 0, Start(layout) } };
+		auto queue = std::deque<std::pair<int, std::pair<int, int>>>{ { 0, Start(layout) } };
+		while (!queue.empty()) {
+			const auto [f, block] = queue.front();
+			queue.pop_front();
+			const auto [x, y] = block;
+			const auto& floor = floors[static_cast<std::size_t>(f)];
+			for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
+				const auto& room = layout.rooms[static_cast<std::size_t>(i)];
+				// (In front of what stands at the top of the room, 8 4)
+				if (room.floor == f && x == room.x * RoomWidth + 8 && y == room.y * RoomHeight + 6) {
+					rooms.insert(i);
+				}
+			}
+			auto next = std::vector<std::pair<int, std::pair<int, int>>>{ { f, { x + 1, y } }, { f, { x - 1, y } }, { f, { x, y + 1 } }, { f, { x, y - 1 } } };
+			const auto tile = floor.base[static_cast<std::size_t>(y * floor.width + x)];
+			if (tile == Tile::Up) {
+				next.push_back({ f + 1, { x - UpX + DownX, y + 1 } });
+			} else if (tile == Tile::Down) {
+				next.push_back({ f - 1, { x - DownX + UpX, y + 2 } });
+			}
+			for (const auto& n : next) {
+				if (n.first >= 0 && n.first < static_cast<int>(floors.size()) && floors[static_cast<std::size_t>(n.first)].walk(n.second.first, n.second.second) && walls.count(n) == 0 && seen.insert(n).second) {
+					queue.push_back(n);
+				}
+			}
+		}
+		return rooms;
+	};
+	if (reach({}).size() != layout.rooms.size()) {
+		return "a room cannot be walked to";
+	}
+	for (auto d = 0; d < static_cast<int>(layout.doors.size()); d++) {
+		if (layout.doors[static_cast<std::size_t>(d)].lock != Lock::None && reach({ d }).count(layout.doors[static_cast<std::size_t>(d)].to) != 0) {
+			return "the closed door " + std::to_string(d) + " can be walked around";
+		}
+	}
+	for (const auto& floor : floors) {
+		for (auto x = 0; x < floor.width; x++) {
+			if (floor.walk(x, 0) || floor.walk(x, floor.height - 1)) {
+				return "an opening on the edge of a floor";
+			}
+		}
+	}
+	return "";
+}

@@ -1,0 +1,377 @@
+#!/usr/bin/env python3
+"""tools/dungeon-play <run> [--leave] : plays the dungeon of the start region in a live run, as a player : walks (real keys)
+to what opens each door, in the order of its plan, talks to it, fights (the AI plays : the run needs SAD_BATTLE_AUTOPLAY=1 ; the
+team healed before each fight), goes through the doors and the stairs on foot, to the boss and out. Before each door is
+opened, it is tried : it must be closed. Stops at the first thing that does not work (exit 1). "ok" lines, then "finished".
+--leave : only the way out, from where the player stands in a dungeon that is over.
+It starts in front of the entrance (a warp), everything else on foot. A team too weak loses : sad-run up --from a stronger save.
+"""
+import collections
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RUN = sys.argv[1]
+folder = subprocess.run([f"{ROOT}/external/ska/tools/ska-run", "path", RUN], capture_output=True, text=True).stdout.strip()
+WORLD = glob.glob(f"{folder}/Saves/*/World")[0]
+SOLID = {(0, 0, 0)}
+
+
+def console(*args, timeout=200):
+    out = subprocess.run([f"{ROOT}/external/ska/tools/ska-console", "--run", RUN, *args], capture_output=True, text=True, timeout=timeout)
+    try:
+        reply = json.loads(out.stdout.strip().splitlines()[-1])
+    except Exception:
+        sys.exit(f"FAIL  console {args} : {out.stdout} {out.stderr}")
+    if not reply.get("ok"):
+        sys.exit(f"FAIL  console {args} : {reply}")
+    return reply.get("value", "")
+
+
+def variable(name):
+    return int(console("eval", f'(Engine.variable("{name}"): string)'))
+
+
+def where():
+    x, y, name = console("eval", '(Map.blockX(Engine.entity("trainer")): string) + " " + (Map.blockY(Engine.entity("trainer")): string) + " " + Map.name()').split()
+    return int(x), int(y), name
+
+
+def fail(text):
+    console("shot", "dungeon_fail")
+    sys.exit(f"FAIL  {text} ; at {where()} ; {folder}/shots/dungeon_fail.png")
+
+
+def events(name):
+    result = []
+    for line in open(f"{WORLD}/{name}/{name}E.txt").read().splitlines()[1:]:
+        head, *rest = line.split(", ")
+        x, y, trigger, script = head.split(" ")
+        result.append((int(x), int(y), int(trigger), script, rest))
+    return result
+
+
+def grid(name):
+    from PIL import Image
+    corr = Image.open(f"{ROOT}/Resources/Chipsets/corr.png").convert("RGB")
+    solid = {corr.getpixel((6 + i, 0)) for i in (2, 3, 4, 8, 9)} | {(255, 255, 255)}
+    base, middle = (Image.open(f"{WORLD}/{name}/{name}{s}.bmp").convert("RGB") for s in ("", "M"))
+    return {(x, y) for x in range(base.width) for y in range(base.height)
+            if base.getpixel((x, y)) not in solid and (middle.getpixel((x, y)) == (255, 255, 255) or middle.getpixel((x, y)) not in solid)}
+
+
+KEYS = {(1, 0): "D", (-1, 0): "A", (0, 1): "S", (0, -1): "W"}
+gone = set()
+
+
+def blocked(name):
+    result = set()
+    for x, y, trigger, _, args in events(name):
+        if args and args[0] == "place" and trigger == 0 and (name, x, y) not in gone:
+            result.add((x, y))
+        # (The stairs and the mat, unless they are the goal)
+        if trigger == 2:
+            result.add((x, y))
+    return result
+
+
+checked = set()
+
+
+def check_walls(name):
+    """The walls of the map, as the physics sees them (a floor entered)."""
+    if name in checked:
+        return
+    checked.add(name)
+    floor = grid_of(name)
+    width, height = max(x for x, _ in floor) + 3, max(y for _, y in floor) + 2
+    rows = console("run", f"{ROOT}/tools/agent/walls.miniska", str(width), str(height), "0", "0").split("\n")[1:]
+    things = {(x, y) for x, y, trigger, _, args in events(name) if args and args[0] == "place"} | {where()[:2]}
+    wrong = []
+    for x, y in floor:
+        if rows[y][x] == "#" and (x, y) not in things:
+            wrong.append((x, y, "a wall the map does not have"))
+        for d in KEYS:
+            n = (x + d[0], y + d[1])
+            if n not in floor and n[0] >= 0 and n[1] >= 0 and n[1] < len(rows) and n[0] < len(rows[n[1]]) and rows[n[1]][n[0]] != "#":
+                wrong.append((*n, "no wall"))
+    # (A wild Pokemon wanders, a mushroom fills its block only in part)
+    missing = [w for w in wrong if w[2] == "no wall"]
+    if missing:
+        fail(f"{name} : {len(missing)} blocks do not block, ex {missing[:4]}")
+    print(f"ok    the walls of {name}", flush=True)
+
+
+def pushes(name, x, y):
+    """Against a closed door, its key held : it stays on its side."""
+    key = face(name, x, y)
+    beyond = {"W": (0, -2), "S": (0, 2), "A": (-2, 0), "D": (2, 0)}[key]
+    console("press", key, "70")
+    console("eval", 'Engine.wait(300)\nDev.reply("")')
+    after = where()
+    passed = (after[0] - x) * beyond[0] + (after[1] - y) * beyond[1] > 0
+    if passed or after[2] != name:
+        fail(f"the closed door at {x} {y} is walked through")
+
+
+def talking():
+    return console("eval", "(GameDialog.open(): string)") == "true"
+
+
+def close():
+    for _ in range(20):
+        if not talking():
+            # (Between two messages of a script)
+            console("eval", 'Engine.wait(300)\nDev.reply("")')
+            if not talking():
+                return
+        console("press", "Return", "3")
+        console("eval", 'Engine.wait(160)\nDev.reply("")')
+    fail("a message does not close")
+
+
+def walk(goal):
+    """Walks to a block of the map, on foot ; True once there. A wild Pokemon met on the way : its battle is played."""
+    last, stuck = None, 0
+    for _ in range(400):
+        x, y, name = where()
+        if (x, y) == goal:
+            return True
+        walls = blocked(name) - {goal}
+        floor = grid_of(name)
+        if (x, y) in walls or (x, y) not in floor:
+            # (Against a thing, its block : a step back)
+            for d in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+                if (x + d[0], y + d[1]) in floor and (x + d[0], y + d[1]) not in walls:
+                    console("press", KEYS[d], "10")
+                    console("eval", 'Engine.wait(150)\nDev.reply("")')
+                    if where()[:2] != (x, y):
+                        break
+            continue
+        came, queue = {(x, y): None}, collections.deque([(x, y)])
+        while queue and goal not in came:
+            c = queue.popleft()
+            for d in KEYS:
+                n = (c[0] + d[0], c[1] + d[1])
+                if n in floor and n not in walls and n not in came:
+                    came[n] = c
+                    queue.append(n)
+        if goal not in came:
+            return False
+        path = [goal]
+        while came[path[-1]] is not None:
+            path.append(came[path[-1]])
+        path.reverse()
+        step = (path[1][0] - x, path[1][1] - y)
+        if os.environ.get("DUNGEON_TRACE"):
+            print("step", (x, y), "->", path[1], "to", goal, "stuck", stuck, file=sys.stderr, flush=True)
+        console("press", KEYS[step], "8")
+        console("eval", 'Engine.wait(120)\nDev.reply("")')
+        stuck = stuck + 1 if (x, y) == last else 0
+        last = (x, y)
+        if stuck and where()[2] == name and not talking():
+            # (Against the edge of a doorway : back in the middle of its block, across the way)
+            align(x, y, 1 if step[0] else 0, 1)
+        if where()[2] != name:
+            return True
+        if stuck > 3:
+            close()
+            stuck = 0
+    return False
+
+
+grids = {}
+
+
+def grid_of(name):
+    if name not in grids:
+        grids[name] = grid(name)
+    return grids[name]
+
+
+def align(x, y, axis, near=5):
+    """In the middle of a column (axis 0) or of a row (1), to a few pixels : off it, the player slides around the thing."""
+    for _ in range(25):
+        out = console("run", f"{ROOT}/external/ska/tools/agent/entities.miniska", "trainer")
+        at = re.search(r"at \((-?\d+), ?(-?\d+)\)", out)
+        off = (x, y)[axis] * 48 - int(at.group(axis + 1))
+        if abs(off) <= near:
+            return
+        key = (("D", "A"), ("S", "W"))[axis][0 if off > 0 else 1]
+        console("press", key, "4" if abs(off) > 14 else "1")
+        console("eval", 'Engine.wait(150)\nDev.reply("")')
+
+
+def face(name, x, y, first=0):
+    """In front of a thing : below it, else another side that can be walked to."""
+    sides = ((0, 1), (1, 0), (-1, 0), (0, -1))
+    for d in sides[first:] + sides[:first]:
+        p = (x + d[0], y + d[1])
+        if p in grid_of(name) and p not in blocked(name) and walk(p):
+            align(x if d[0] == 0 else p[0], y if d[1] == 0 else p[1], 0 if d[0] == 0 else 1)
+            console("press", KEYS[(-d[0], -d[1])], "10")
+            console("eval", 'Engine.wait(250)\nDev.reply("")')
+            return KEYS[(-d[0], -d[1])]
+    fail(f"nothing walks to {x} {y} of {name}")
+
+
+def use(name, thing, variables, fight=False):
+    x, y, _, _, args = thing
+    for first in range(4):
+        if attempt(name, x, y, variables, fight, first):
+            return True
+    return False
+
+
+def attempt(name, x, y, variables, fight, first):
+    face(name, x, y, first)
+    if fight:
+        for i in range(6):
+            console("eval", f"Party.heal({i}, 999)")
+    before = [variable(v) for v in variables]
+    console("press", "Return", "4")
+    console("eval", 'Engine.wait(300)\nDev.reply("")')
+    spoke = talking()
+    for _ in range((400 if fight else 8) if spoke else 1):
+        console("eval", 'Engine.wait(400)\nDev.reply("")')
+        if talking():
+            console("press", "Return", "3")
+        if [variable(v) for v in variables] != before:
+            close()
+            return True
+    close()
+    return False
+
+
+def main():
+    tree = None
+    for f in glob.glob(f"{WORLD}/w_*/w_*E.txt"):
+        for e in events(os.path.basename(f)[:-5]):
+            if len(e[4]) > 1 and e[4][0] == "place" and e[4][1] == "entrance":
+                tree = (os.path.basename(f)[:-5], e)
+    if tree is None:
+        floor = glob.glob(f"{WORLD}/w_arbre_*_0/w_arbre_*_0E.txt")
+        out = [e for e in events(os.path.basename(floor[0])[:-5]) if e[2] == 2 and e[4] and e[4][0].count("_") == 2][0]
+        console("run", f"{ROOT}/tools/agent/warp.miniska", out[4][0], out[4][1], out[4][2])
+        return main()
+    chunk, e = tree
+    ident = e[4][4]
+    if "--leave" not in sys.argv:
+        enter(ident, chunk, e)
+    floors = sorted(os.path.basename(f) for f in glob.glob(f"{WORLD}/{ident}_*"))
+    things = {name: [t for t in events(name) if t[2] == 0] for name in floors}
+    play(ident, floors, things)
+
+
+def enter(ident, chunk, e):
+    console("run", f"{ROOT}/tools/agent/warp.miniska", chunk, str(e[0]), str(e[1] + 1))
+    console("press", "W", "12")
+    console("press", "Return", "4")
+    for _ in range(25):
+        console("eval", 'Engine.wait(400)\nDev.reply("")')
+        if where()[2].startswith(ident):
+            break
+        if talking():
+            console("press", "Return", "3")
+    else:
+        fail("the tree is not entered")
+    print("ok    the tree is entered", flush=True)
+
+
+def play(ident, floors, things):
+
+    def find(what, kind=None):
+        for name in floors:
+            for t in things[name]:
+                if t[4][1] == what and (name, t[0], t[1]) not in gone and (kind is None or t[4][-1] == kind):
+                    return name, t
+        fail(f"no {what} {kind or ''}")
+
+    def go(name):
+        check_walls(where()[2])
+        while where()[2] != name:
+            here = where()[2]
+            up = int(name[-1]) > int(here[-1])
+            stairs = [t for t in events(here) if t[2] == 2 and t[4][0] == f"{ident}_{int(here[-1]) + (1 if up else -1)}"]
+            for t in stairs:
+                if walk((t[0], t[1])):
+                    break
+            else:
+                fail(f"no way from {here} to {name}")
+            for _ in range(20):
+                console("eval", 'Engine.wait(200)\nDev.reply("")')
+                if where()[2] != here:
+                    break
+            check_walls(where()[2])
+
+    def do(what, kind=None, fight=False, extra=None):
+        name, t = find(what, kind)
+        go(name)
+        flag = f"{ident}_{what}_{t[4][5]}"
+        if not use(name, t, [flag] + (extra or []), fight):
+            fail(f"{what} {t[4][5]} : nothing happened")
+        gone.add((name, t[0], t[1]))
+        print(f"ok    {what} {kind or ''}", flush=True)
+
+    def closed(what, kind=None):
+        name, t = find(what, kind)
+        go(name)
+        pushes(name, t[0], t[1])
+        if attempt(name, t[0], t[1], [f"{ident}_{what}_{t[4][5]}"], False, 0):
+            fail(f"{what} opens before its time")
+        print(f"ok    {what} {kind or ''} : closed", flush=True)
+
+    if "--leave" in sys.argv:
+        # (The dungeon is over, the doors are open)
+        for name in floors:
+            gone.update((name, t[0], t[1]) for t in things[name] if t[4][1] != "chest")
+        return leave(ident, floors, go)
+    closed("door")
+    do("key")
+    do("door")
+    # The obstacles in the order they can be walked to
+    for _ in range(2):
+        for name in floors:
+            nests = [t for t in things[name] if t[4][1] == "nest" and (name, t[0], t[1]) not in gone]
+            if nests and name <= where()[2]:
+                kind = nests[0][4][-1]
+                break
+        else:
+            kind = [t for n in floors for t in things[n] if t[4][1] == "nest" and (n, t[0], t[1]) not in gone][0][4][-1]
+        do("nest", kind, fight=True)
+        do("obstacle", kind)
+    do("champion", fight=True)
+    name, t = find("gate")
+    go(name)
+    face(name, t[0], t[1])
+    console("press", "Return", "4")
+    close()
+    gone.add((name, t[0], t[1]))
+    closed("bossdoor")
+    do("bosskey")
+    do("bossdoor")
+    do("boss", fight=True)
+    if variable(f"{ident}_done") != 1:
+        fail("the boss is beaten, the dungeon is not done")
+    print("ok    the heart of the tree", flush=True)
+    leave(ident, floors, go)
+
+
+def leave(ident, floors, go):
+    go(floors[0])
+    out = [x for x in events(floors[0]) if x[2] == 2 and not x[4][0].startswith(ident)][0]
+    if not walk((out[0], out[1])):
+        fail("no way out")
+    for _ in range(20):
+        console("eval", 'Engine.wait(200)\nDev.reply("")')
+        if where()[2] == out[4][0]:
+            print("ok    out\nfinished", flush=True)
+            return
+    fail("not out")
+
+
+main()
