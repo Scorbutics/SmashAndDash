@@ -1,0 +1,378 @@
+#!/usr/bin/env python3
+"""tools/newgame-play [--minutes 60] [--games 4] [--seed 1] [--speed 20] : new games, from the title screen, played by a bot as a
+player would for that time of the game (several at once, a world each) : it walks with real keys (held along straight lines) to
+where it has not been, takes what it meets (items, leaves), reads the signs, talks to the envoys, goes back to the healing centre
+when it is hurt (on foot), the AI fights. What it lived : a line every 5 minutes, then what was slow, empty or unfair.
+It does not catch, buy, nor learn moves (the AI says no). The runs : new<k>."""
+import argparse
+import collections
+import concurrent.futures
+import glob
+import os
+import random
+import re
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import Failure, Game, down, up  # noqa: E402
+
+p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+p.add_argument("--minutes", type=int, default=60)
+p.add_argument("--games", type=int, default=4)
+p.add_argument("--seed", type=int, default=1)
+p.add_argument("--speed", type=int, default=20)
+p.add_argument("--limit", type=int, default=540, help="seconds of real time, at most")
+a = p.parse_args()
+KEYS = {(1, 0): "D", (-1, 0): "A", (0, 1): "S", (0, -1): "W"}
+STEPS = 60 * 60                                        # a minute of the game
+SIDE = 44
+STATE = '''n = ""
+for(i = 0
+ i < Party.size()
+ i = i + 1) do
+n = n + (Party.hp(i): string) + ","
+end
+Dev.reply((Dev.steps(): string) + " " + Map.name() + " " + (Map.blockX(Engine.entity("trainer")): string) + " " + (Map.blockY(Engine.entity("trainer")): string) + " " + n + " " + (Battle.battles(): string) + " " + (Map.painted(): string) + " " + (Bag.money(): string))'''
+
+
+class Player:
+    def __init__(self, k):
+        self.k, self.run, self.dice = k, f"new{k}", random.Random(a.seed * 100 + k)
+        self.log, self.notes = [], collections.Counter()
+        self.visited, self.tried, self.fights, self.lost = collections.Counter(), collections.Counter(), 0, 0
+        self.still, self.quiet, self.longest, self.level = 0, 0, 0, 1
+        self.home, self.where_lost = None, []
+
+    def say(self, text):
+        self.log.append(f"[{self.minute():5.1f} min] {text}")
+
+    def minute(self):
+        return (self.now - self.begin) / STEPS if hasattr(self, "begin") else 0
+
+    def look(self):
+        for _ in range(20):
+            out = self.g.eval(STATE).split()
+            if len(out) == 8:
+                break
+        self.now, self.map = int(out[0]), out[1]
+        self.x, self.y = int(out[2]), int(out[3])
+        self.hp = [int(v) for v in out[4].split(",") if v]
+        self.battles, self.painted, self.money = int(out[5]), int(out[6]), int(out[7])
+
+    def start(self):
+        up(self.run, "--title", "--seed", str(a.seed * 100 + self.k), "--env", "SAD_BATTLE_AUTOPLAY=1", "--env", f"SAD_WORLD_SEED={a.seed * 1000 + self.k}", "--env", "SKA_VSYNC=0")
+        self.g = Game(self.run)
+        # "Nouvelle partie" : the choices after the saves
+        before = set(glob.glob(f"{self.g.folder}/Saves/*"))
+        for _ in range(12):
+            self.g.press("Return", 3) if _ else [self.g.press("W", 3)]
+            time.sleep(1)
+            if set(glob.glob(f"{self.g.folder}/Saves/*")) - before:
+                break
+        end = time.time() + 90
+        while time.time() < end and "StateMap" not in self.g.ask("ping")["state"]:
+            time.sleep(.5)
+        new = set(glob.glob(f"{self.g.folder}/Saves/*")) - before
+        if not new:
+            raise Failure("the title screen made no new game")
+        self.save = new.pop()
+        time.sleep(1)
+        self.look()
+        self.begin = self.now
+        self.say(f"a new game : {os.path.basename(self.save)}, on {self.map} {self.x} {self.y}")
+        self.g.speed(a.speed)
+
+    def settle(self):
+        """The fight and the messages, to their end."""
+        fought, n = False, 0
+        for _ in range(900):
+            if self.g.fighting():
+                if not fought:
+                    self.level = int(self.g.eval("(Party.level(0): string)")) if not self.g.talking() else self.level
+                fought = True
+                self.g.wait(700)
+                if self.g.talking():
+                    self.g.press("Return", 3)
+            elif self.g.talking():
+                n += 1
+                self.g.press("Return", 3)
+                self.g.wait(200)
+            else:
+                break
+        if fought:
+            self.fights += 1
+            won, fled = self.g.eval('Dev.reply((Battle.lastWon(): string) + " " + (Battle.lastFled(): string))').split()
+            self.longest = max(self.longest, self.quiet)
+            self.quiet = 0
+            if fled == "true":
+                self.notes["fled"] += 1
+            elif won != "true":
+                self.lost += 1
+                self.look()
+                self.where_lost.append(f"{self.minute():.0f} min at level {self.level}")
+        return fought
+
+    def walls(self):
+        x0, y0 = self.x - SIDE // 2, self.y - SIDE // 2
+        rows = self.g.script("tools/agent/walls.miniska", SIDE, SIDE, max(0, x0), max(0, y0)).split("\n")[1:]
+        free = {(max(0, x0) + i, max(0, y0) + j) for j, row in enumerate(rows) for i, c in enumerate(row) if c == "."}
+        # (The water is free for the physics, it stops the walk)
+        if not hasattr(self, "wet"):
+            self.wet = set()
+        return (free | {(self.x, self.y)}) - self.wet
+
+    def path(self, free, goal):
+        came, queue = {(self.x, self.y): None}, collections.deque([(self.x, self.y)])
+        best, score = None, None
+        while queue:
+            c = queue.popleft()
+            s = goal(c, came)
+            if s is not None and (score is None or s > score):
+                best, score = c, s
+            for d in KEYS:
+                n = (c[0] + d[0], c[1] + d[1])
+                if n in free and n not in came:
+                    came[n] = c
+                    queue.append(n)
+        if best is None:
+            return []
+        out = [best]
+        while came[out[-1]] is not None:
+            out.append(came[out[-1]])
+        return out[::-1]
+
+    def follow(self, path, most=26):
+        """Straight lines, the key held ; False : a fight, a message or a wall on the way."""
+        i = 0
+        while i + 1 < len(path) and i < most:
+            d = (path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1])
+            j = i + 1
+            while j + 1 < len(path) and (path[j + 1][0] - path[j][0], path[j + 1][1] - path[j][1]) == d and j - i < 10:
+                j += 1
+            self.look()
+            map_, x, y, t = self.map, self.x, self.y, self.now
+            want = (path[j][0] - x) * d[0] + (path[j][1] - y) * d[1]
+            if abs((path[j][0] - x) * d[1]) + abs((path[j][1] - y) * d[0]) > 0 and i:
+                return True
+            self.g.press(KEYS[d], max(6, want * 14 - 4))
+            self.g.wait(60)
+            if self.g.fighting() or self.g.talking():
+                return False
+            self.look()
+            self.quiet += self.now - t
+            self.visited[(self.x // 6, self.y // 6)] += 1
+            if self.map != map_ and self.map.startswith("w_room") != map_.startswith("w_room"):
+                return False
+            moved = (self.x - x) * d[0] + (self.y - y) * d[1]
+            if moved <= 0:
+                self.wet.add((x + d[0], y + d[1]))
+                return False
+            if moved < want:
+                return True
+            i = j
+        return True
+
+    def things(self):
+        """What stands near : events of the chunk (signs, balls), the characters the game placed."""
+        out = []
+        name = self.map
+        f = f"{self.save}/World/{name}/{name}E.txt"
+        if not os.path.exists(f) or name.startswith("w_room"):
+            return out
+        cx, cy = [int(v) * 40 for v in name.split("_")[1:]]
+        for line in open(f, encoding="utf-8").read().splitlines()[1:]:
+            head, *rest = line.split(", ")
+            x, y, trigger, script = head.split(" ", 3)
+            if "sign" in script:
+                out.append(("sign", cx + int(x), cy + int(y)))
+            elif "item" in script and rest and rest[0] == "place":
+                out.append(("item", int(rest[2]), int(rest[3])))
+        for what in ("feuilles", "envoye", "fossile"):
+            at = self.g.eval(f'e = Engine.entity("{what}_{name}")\nr = "-"\nif Engine.exists(e)\nr = (Map.blockX(e): string) + " " + (Map.blockY(e): string)\nend\nDev.reply(r)')
+            if at != "-":
+                out.append((what, *[int(v) for v in at.split()]))
+        return [t for t in out if self.tried[t] < 2]
+
+    def go_to(self, what, x, y):
+        self.tried[(what, x, y)] += 1
+        free = self.walls()
+        sides = {(x + d[0], y + d[1]): d for d in KEYS}
+        path = self.path(free, lambda c, came: 1 if c in sides else None)
+        if not path:
+            return False
+        if not self.follow(path, 60):
+            return self.settle()
+        self.look()
+        if (self.x, self.y) not in sides:
+            return False
+        d = sides[(self.x, self.y)]
+        self.g.press(KEYS[(-d[0], -d[1])], 10)
+        self.g.wait(150)
+        self.g.press("Return", 4)
+        self.g.wait(300)
+        if self.g.talking():
+            self.notes[what] += 1
+            if self.notes[what] == 1:
+                self.say(f"the first {what}")
+            self.settle()
+            return True
+        return False
+
+    def exits(self):
+        """The blocks of the room that lead out."""
+        out = []
+        for line in open(f"{self.save}/World/{self.map}/{self.map}E.txt", encoding="utf-8").read().splitlines()[1:]:
+            head = line.split(", ")[0].split(" ")
+            if head[2] == "2" and "teleport" in head[3]:
+                out.append((int(head[0]), int(head[1])))
+        return out
+
+    def leave(self):
+        """Out of a room, on foot."""
+        for _ in range(8):
+            self.look()
+            if not self.map.startswith("w_room"):
+                return True
+            doors = self.exits()
+            path = self.path(self.walls() | set(doors), lambda c, came: 1 if c in doors else None)
+            if len(path) > 1:
+                self.follow(path, 60)
+            self.look()
+            if self.map.startswith("w_room") and doors:
+                d = min(((x - self.x, y - self.y) for x, y in doors), key=lambda v: abs(v[0]) + abs(v[1]))
+                key = KEYS[((d[0] > 0) - (d[0] < 0), 0)] if abs(d[0]) > abs(d[1]) else KEYS.get((0, (d[1] > 0) - (d[1] < 0)), "S")
+                self.g.press(key, 16)
+            self.g.wait(900)
+            self.settle()
+        return False
+
+    def heal(self):
+        """Back to the healing centre of the first village, on foot : its door, the counter."""
+        if self.home is None:
+            for f in glob.glob(f"{self.save}/World/w_room_*/w_room_*E.txt"):
+                for line in open(f, encoding="utf-8").read().splitlines():
+                    if "pokescript" in line:
+                        room = os.path.basename(f)[:-5]
+                        doors = [int(v) for v in room.split("_")[2:4]]
+                        if self.home is None or abs(doors[0] - self.x) + abs(doors[1] - self.y) < abs(self.home[1] - self.x) + abs(self.home[2] - self.y):
+                            self.home = (room, doors[0], doors[1], int(line.split()[0]), int(line.split()[1]))
+        if self.home is None:
+            return False
+        room, dx, dy, cx, cy = self.home
+        t = self.now
+        for _ in range(60):
+            self.look()
+            if self.map == room:
+                break
+            path = self.path(self.walls() | {(dx, dy)}, lambda c, came: -abs(c[0] - dx) - abs(c[1] - dy - 1) * 1.01 if c != (dx, dy) else 1e6)
+            if len(path) < 2 or not self.follow(path):
+                self.settle()
+                # (Against what the greedy way does not go around : somewhere else first)
+                away = self.path(self.walls(), lambda c, came: self.dice.random())
+                if len(path) < 2 and len(away) > 1:
+                    self.follow(away, 12)
+            self.look()
+            if self.map != room and (self.x, self.y) == (dx, dy + 1):
+                self.g.press("W", 24)
+                self.g.wait(900)
+            if sum(self.hp) == 0 and _ > 40:
+                break
+        self.look()
+        walked = self.map == room
+        if not walked:
+            self.notes["no way back to the centre"] += 1
+            self.g.warp(room, cx, cy + 2)
+        else:
+            path = self.path(self.walls(), lambda c, came: 1 if c == (cx, cy + 1) else None)
+            self.follow(path, 60)
+        self.g.press("W", 10)
+        self.g.press("Return", 4)
+        self.g.wait(400)
+        self.settle()
+        self.look()
+        if sum(self.hp) == 0:
+            self.notes["not healed by the counter"] += 1
+            self.g.heal()
+        self.notes["healed on foot" if walked else "healed by a warp"] += 1
+        self.notes["minutes walking back"] += round((self.now - t) / STEPS)
+        if self.leave():
+            return True
+        self.g.warp(f"w_{dx // 40}_{dy // 40}", dx % 40, dy % 40 + 1)
+        self.notes["could not walk out of the centre"] += 1
+        return True
+
+    def play(self):
+        self.start()
+        real, mark, mhp = time.time(), 5, None
+        heading = self.dice.choice(list(KEYS))
+        while time.time() - real < a.limit:
+            self.look()
+            if self.minute() >= a.minutes:
+                break
+            if self.minute() >= mark:
+                self.longest = max(self.longest, self.quiet)
+                seen = self.g.eval("(Carnet.count(1): string)")
+                self.level = int(self.g.eval("(Party.level(0): string)"))
+                self.say(f"level {self.level}, {self.fights} fights ({self.lost} lost), {seen} species seen, painted {self.painted} %, {self.money} coins, {len(self.visited)} places")
+                mark += 5
+            if self.g.fighting() or self.g.talking():
+                self.settle()
+                continue
+            mhp = [max(v) for v in zip(mhp or self.hp, self.hp)] if mhp and len(mhp) == len(self.hp) else list(self.hp)
+            if sum(self.hp) < 0.3 * sum(mhp):
+                self.heal()
+                continue
+            if self.map.startswith("w_room"):
+                if not self.leave():
+                    self.notes["stuck in a room"] += 1
+                    self.g.warp("w_" + "_".join(str(int(v) // 40) for v in self.map.split("_")[2:4]), 20, 20)
+                continue
+            near = [t for t in self.things() if abs(t[1] - self.x) + abs(t[2] - self.y) < 26]
+            if near:
+                self.go_to(*min(near, key=lambda t: abs(t[1] - self.x) + abs(t[2] - self.y)))
+                continue
+            # Where it has not been, on its way
+            free = self.walls()
+            score = lambda c, came: (c[0] - self.x) * heading[0] + (c[1] - self.y) * heading[1] - 6 * min(6, self.visited[(c[0] // 6, c[1] // 6)]) + self.dice.random() * 3
+            path = self.path(free, score)
+            before = (self.x, self.y)
+            if len(path) < 2 or not self.follow(path):
+                self.settle()
+            self.look()
+            if abs(self.x - before[0]) + abs(self.y - before[1]) < 3:
+                self.still += 1
+                heading = self.dice.choice(list(KEYS))
+                if self.still % 12 == 0:
+                    self.notes["blocked in place (12 tries)"] += 1
+                    self.wet.clear()
+            elif self.dice.random() < 0.06:
+                heading = self.dice.choice(list(KEYS))
+        self.look()
+        self.longest = max(self.longest, self.quiet)
+        errors = collections.Counter(re.sub(r"\x1b\[[0-9;]*m|^\[[\d:]+\]", "", line)[:150] for line in open(self.g.folder + "/stdout.log", errors="replace") if "Fight/6.png" not in line and "[Error" in re.sub(r"\x1b\[[0-9;]*m", "", line))
+        self.say(f"over : level {self.g.eval('(Party.level(0): string)')}, {self.fights} fights, {self.lost} lost {self.where_lost[:8]}, the longest time without one {self.longest / 60:.0f} s, painted {self.painted} %, real time {time.time() - real:.0f} s")
+        self.say(f"what happened : {dict(self.notes)}")
+        self.say(f"errors : {dict(errors) or 'none'}")
+        return self
+
+
+def one(k):
+    player = Player(k)
+    try:
+        player.play()
+    except Exception as e:  # noqa: BLE001 (a game that breaks is a result)
+        player.log.append(f"STOPPED : {e!r}"[:400])
+        try:
+            player.log.append("picture : " + player.g.shot("stopped"))
+        except Exception:  # noqa: BLE001
+            player.log.append("the game does not answer")
+    finally:
+        down(player.run)
+    return player
+
+
+with concurrent.futures.ThreadPoolExecutor(a.games) as pool:
+    for player in pool.map(one, range(a.games)):
+        print(f"== game {player.k} (world {a.seed * 1000 + player.k})")
+        print("\n".join(player.log), flush=True)
