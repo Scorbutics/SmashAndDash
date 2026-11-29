@@ -1041,9 +1041,19 @@ void TrainerMenu::renderCarnet(Ui::Canvas& canvas, const ska::Rectangle& area) c
 	// The pages : their names, their species sketched and painted
 	const auto listW = 210;
 	const auto pagesFocused = m_mode == Mode::Carnet;
-	for (auto i = 0; i < static_cast<int>(m_carnetPages.size()); i++) {
+	// (The pages that fit, around the one open)
+	const auto rows = std::max(1, (area.h - 16) / 62);
+	const auto all = static_cast<int>(m_carnetPages.size());
+	const auto first = std::clamp(m_carnetPage - rows / 2, 0, std::max(0, all - rows));
+	if (first > 0) {
+		canvas.text("^", Style(14, Soft), area.x + listW + 8, area.y + 14, Ui::Align::Left);
+	}
+	if (first + rows < all) {
+		canvas.text("v", Style(14, Soft), area.x + listW + 8, area.y + area.h - 34, Ui::Align::Left);
+	}
+	for (auto i = first; i < std::min(all, first + rows); i++) {
 		const auto& page = m_carnetPages[static_cast<std::size_t>(i)];
-		const auto row = ska::Rectangle{ area.x + 16, area.y + 16 + i * 62, listW, 54 };
+		const auto row = ska::Rectangle{ area.x + 16, area.y + 16 + (i - first) * 62, listW, 54 };
 		const auto selected = i == m_carnetPage;
 		canvas.panel(selected ? (pagesFocused ? "panel_small_teal.png" : "panel_small_dark.png") : "panel_small.png", row, 12, 240);
 		auto seen = 0;
@@ -1086,12 +1096,31 @@ void TrainerMenu::renderCarnet(Ui::Canvas& canvas, const ska::Rectangle& area) c
 			const auto side = static_cast<float>(std::min(cell.w, cell.h - 26));
 			const auto scale = side / static_cast<float>(std::max(1U, image->getWidth()));
 			canvas.image(*image, cell.x + cell.w / 2 - static_cast<int>(image->getWidth()) / 2, cell.y + (cell.h - 26) / 2 - static_cast<int>(image->getHeight()) / 2, nullptr, scale);
+		} else if (stage != Carnet::Stage::Unknown) {
+			renderSheet(canvas, id, ska::Rectangle{ cell.x, cell.y, cell.w, cell.h - 26 }, stage == Carnet::Stage::Caught);
 		} else {
 			canvas.text("?", Style(40, ska::Color{ 46, 40, 32, 90 }), cell.x + cell.w / 2, cell.y + (cell.h - 26) / 2 - 24, Ui::Align::Center);
 		}
 		canvas.text(stage == Carnet::Stage::Unknown ? "???" : SpeciesName(id), Style(14, Sumi), cell.x + cell.w / 2, cell.y + cell.h - 21, Ui::Align::Center);
 		m_hits.push_back(Hit{ cell, Mode::CarnetGrid, i });
 	}
+}
+
+void TrainerMenu::renderSheet(Ui::Canvas& canvas, const int id, const ska::Rectangle& box, const bool painted) const {
+	// No portrait : the species as it stands on the map, facing (faded : only sketched)
+	auto found = m_sheets.find(id);
+	if (found == m_sheets.end()) {
+		const auto path = "./Sprites/Charsets/" + std::to_string(id) + ".png";
+		found = m_sheets.emplace(id, std::ifstream{ path }.good() ? std::optional<ska::Texture>{ ska::Texture{ path } } : std::nullopt).first;
+	}
+	if (!found->second.has_value()) {
+		return;
+	}
+	constexpr auto Frame = 72;
+	const auto clip = ska::Rectangle{ Frame, FacingRow * Frame, Frame, Frame };
+	// (Its feet are on the row 64 of the frame : a whole number of times bigger, it stays sharp)
+	const auto scale = static_cast<float>(std::max(1, static_cast<int>(1.5F * static_cast<float>(std::min(box.w, box.h)) / Frame)));
+	canvas.image(*found->second, box.x + box.w / 2 - Frame / 2, box.y + box.h / 2 - Frame / 2 - static_cast<int>(8.F * scale), &clip, scale, painted ? 255 : 110);
 }
 
 void TrainerMenu::renderCarnetEntry(Ui::Canvas& canvas, const ska::Rectangle& area) const {
@@ -1110,6 +1139,10 @@ void TrainerMenu::renderCarnetEntry(Ui::Canvas& canvas, const ska::Rectangle& ar
 		const auto side = std::min(sheet.h - 60, sheet.w / 2 - 40);
 		const auto scale = static_cast<float>(side) / static_cast<float>(std::max(1U, image->getWidth()));
 		canvas.image(*image, sheet.x + 30 + side / 2 - static_cast<int>(image->getWidth()) / 2, sheet.y + 30 + side / 2 - static_cast<int>(image->getHeight()) / 2, nullptr, scale);
+	}
+	else {
+		const auto side = std::min(sheet.h - 60, sheet.w / 2 - 40);
+		renderSheet(canvas, id, ska::Rectangle{ sheet.x + 30, sheet.y + 30, side, side }, caught);
 	}
 	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(id) + ".ini" };
 	auto x = sheet.x + sheet.w / 2;

@@ -1,0 +1,20 @@
+# The rewards of a region painted (Levels/painted.miniska)
+Test = import "bind:std.native.test"
+Bag = import "bind:game.inventory"
+Map = import "bind:game.map"
+Painted = import "wd:Levels/painted"
+
+run = function(args: string[]) do
+	Painted.run(["31", "30", "24"])
+	Test.equal((Bag.count(2): string), "0", "not yet")
+	Painted.run(["31", "30", "26"])
+	Test.equal((Bag.count(2): string), "3", "a quarter")
+	Painted.run(["31", "30", "30"])
+	Test.equal((Bag.count(2): string), "3", "once")
+	Painted.run(["31", "30", "93"])
+	Test.equal((Bag.count(1): string), "3", "the half, on the way")
+	Test.equal((Bag.count(2): string), "13", "all of it")
+	Test.equal((Map.paintedBy()[0]: string), "0", "the rest of the region is painted")
+	Painted.run(["32", "30", "26"])
+	Test.equal((Bag.count(2): string), "16", "another region")
+end

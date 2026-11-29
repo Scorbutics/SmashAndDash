@@ -110,6 +110,8 @@ public:
 	// It walks in from out of the screen (no room for it : false)
 	bool walkIn(int monster, int level, const std::string& attitude);
 	// The script of the arrivals that do not walk in : the spawner starts it
+	static constexpr auto PaintedFile = "./Levels/painted.miniska";
+	static constexpr auto FactionFile = "./Levels/faction.miniska";
 	static constexpr auto FossilFile = "./Levels/fossil.miniska";
 	static constexpr auto LeavesFile = "./Levels/leaves.miniska";
 	static constexpr auto SurfFile = "./Levels/surf.miniska";
@@ -229,6 +231,11 @@ public:
 	// The world painted, when it was saved last (ms)
 	chunks::Painted m_painted;
 	unsigned int m_paintedAge = 0;
+	// The region the player is in, the share of it told to the script last, when it was counted (ms), changed since
+	std::pair<int, int> m_paintedRegion{ -1, -1 };
+	int m_paintedTold = 0;
+	unsigned int m_paintedCount = 0;
+	bool m_paintedChanged = false;
 	void updatePainted(unsigned int ellapsedTime);
 	void savePainted();
 	// The size of each grade met (percent)

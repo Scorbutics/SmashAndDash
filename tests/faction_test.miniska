@@ -1,0 +1,71 @@
+# The factions (Levels/faction.miniska) : their places, their tasks, the reputation, the ranks
+Test = import "bind:std.native.test"
+Bag = import "bind:game.inventory"
+Party = import "bind:game.party"
+GameDialog = import "bind:game.dialog"
+F = import "wd:Levels/faction"
+
+run = function(args: string[]) do
+	seen = [0, 0, 0, 0]
+	for(x = 20
+	 x < 44
+	 x = x + 1) do
+		for(y = 20
+		 y < 44
+		 y = y + 1) do
+			f = F.factionOf(x * 640, y * 640)
+			seen[f] = seen[f] + 1
+		end
+	end
+	seen | (n, k) do
+		Test.equal(((n > 70): string), "true", "every faction has its share of the world")
+	end
+	Test.equal((F.rival(F.rival(1)): string), "1", "rivals of each other")
+	Test.equal((F.rank(0): string) + (F.rank(3): string) + (F.rank(14): string) + (F.rank(15): string), "0123", "the ranks")
+	kinds = ""
+	for(k = 0
+	 k < 4
+	 k = k + 1) do
+		kinds = kinds + (F.task(23, k): string)
+	end
+	Test.equal(kinds, "0123", "an envoy asks for each kind")
+	# A Pokemon of their type : the team has a Plante, not a Feu
+	Test.equal((F.fulfil(1, 23, 0): string), "true", "a Plante")
+	Test.equal((F.fulfil(2, 23, 0): string), "false", "no Feu")
+	# Items : asked, given only on a yes
+	n = F.amount(23, 1)
+	Test.equal((F.fulfil(1, 23, 1): string), "false", "none to give")
+	Bag.add(1, n)
+	GameDialog.answer(false)
+	Test.equal((F.fulfil(1, 23, 1): string), "false", "kept on a no")
+	Test.equal((Bag.count(1): string), (n: string), "nothing taken")
+	GameDialog.answer(true)
+	Test.equal((F.fulfil(1, 23, 1): string), "true", "given")
+	Test.equal((Bag.count(1): string), "0", "taken")
+	# Three tasks : a friend, its gift once ; the rival minds
+	F.complete(3, "tache_a_0")
+	F.complete(3, "tache_a_1")
+	F.complete(3, "tache_a_2")
+	Test.equal((F.reputation(3): string), "3", "the rival has done nothing yet")
+	Test.equal((Bag.count(2): string), "4", "a friend : its gift")
+	F.complete(3, "tache_a_2")
+	Test.equal((F.reputation(3): string), "3", "a task counts once")
+	F.promote(3)
+	Test.equal((Bag.count(2): string), "4", "once")
+	for(k = 0
+	 k < 4
+	 k = k + 1) do
+		F.complete(1, "tache_b_" + (k: string))
+	end
+	Test.equal((F.reputation(3): string), "2", "helping its rival costs")
+	Test.equal((F.reputation(1): string), "3", "and the other way")
+	# An envoy has 4 tasks
+	for(k = 0
+	 k < 4
+	 k = k + 1) do
+		F.complete(0, "tache_c_" + (k: string))
+	end
+	F.talk("c", 0, 23)
+	all = GameDialog.messages()
+	Test.equal(all[all.size() - 1], "Tu as tout fait pour nous ici. D'autres envoyés t'attendent ailleurs.", "no more task here")
+end

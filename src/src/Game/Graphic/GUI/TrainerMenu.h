@@ -100,6 +100,10 @@ private:
 	void renderOptions(Ui::Canvas& canvas, const ska::Rectangle& area) const;
 	void renderCarnet(Ui::Canvas& canvas, const ska::Rectangle& area) const;
 	void renderCarnetEntry(Ui::Canvas& canvas, const ska::Rectangle& area) const;
+	// The sheet of a species that has no picture, in a box
+	void renderSheet(Ui::Canvas& canvas, int id, const ska::Rectangle& box, bool painted) const;
+	static constexpr int FacingRow = 6;
+	mutable std::map<int, std::optional<ska::Texture>> m_sheets;
 	// A picture of the Carnet (Menu/carnet : <id>.png painted, <id>_sketch.png), none when the file is not there
 	const ska::Texture* picture(const std::string& name) const;
 	// The species chosen in the Carnet (-1 : none)

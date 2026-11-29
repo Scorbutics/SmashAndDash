@@ -178,7 +178,7 @@ def moves(data, all_species):
 
 
 def skill_text(m):
-    damage, contact = max(5, min(30, round(m["power"] * 0.32))), m["physical"]
+    damage, contact = max(6, min(21, round(7 + m["power"] * 0.14))), m["physical"]
     sprite = SPRITES.get(m["type"], 1)
     return f"""[Description]
 name={m['name']}

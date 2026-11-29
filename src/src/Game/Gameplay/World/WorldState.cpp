@@ -168,7 +168,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	}
 	// The chunks come : what their season hides there
 	for (const auto& chunk : m_streamer->takeArrived()) {
-		for (const auto* file : { LeavesFile, FossilFile }) {
+		for (const auto* file : { LeavesFile, FossilFile, FactionFile }) {
 			auto context = ska::scripting::ScriptContext{};
 			context.name = file;
 			getScripts().start(file, { "arrive", chunk.name, std::to_string(chunk.blocks.x), std::to_string(chunk.blocks.y), std::to_string(static_cast<int>(chunk.season)),
@@ -501,7 +501,27 @@ void WorldState::updatePainted(const unsigned int ellapsedTime) {
 	const auto x = static_cast<int>((player->x + size / 2.F) / size);
 	const auto y = static_cast<int>((player->y + size / 2.F) / size);
 	// The place the game starts from is known
-	m_painted.paint(x, y, m_painted.empty() ? 20.F : 5.5F);
+	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() ? 20.F : 5.5F) > 0 || m_paintedChanged;
+	// A share reached : its reward (Levels/painted.miniska ; counted from time to time, not during a battle nor a message)
+	m_paintedCount += ellapsedTime;
+	const auto region = worldgen::RegionOf(x, y);
+	if (region != m_paintedRegion) {
+		m_paintedRegion = region;
+		m_paintedTold = 0;
+		m_paintedChanged = true;
+	}
+	if (m_paintedChanged && m_paintedCount >= 1500 && m_battleStage == nullptr && trainerControlled()) {
+		m_paintedCount = 0;
+		m_paintedChanged = false;
+		const auto percent = paintedPercent();
+		const auto step = percent >= 90 ? 3 : percent >= 50 ? 2 : percent >= 25 ? 1 : 0;
+		if (step > m_paintedTold) {
+			m_paintedTold = step;
+			auto context = ska::scripting::ScriptContext{};
+			context.name = PaintedFile;
+			getScripts().start(PaintedFile, { std::to_string(region.first), std::to_string(region.second), std::to_string(percent) }, context);
+		}
+	}
 }
 
 void WorldState::savePainted() {
@@ -534,6 +554,7 @@ int WorldState::paint(const int radius) {
 		const auto side = worldgen::RegionChunks * 40;
 		m_painted.paintAll(region.first * side, region.second * side, side, side);
 	}
+	m_paintedChanged = true;
 	savePainted();
 	return paintedPercent();
 }

@@ -1,0 +1,246 @@
+# The factions : procedural, no story. Four themes share the world, by squares of 2 x 2 regions ; some chunks have an outpost, an
+# envoy under a banner. An envoy asks for tasks, one after the other, made from its place (no list of quests) ; each done gives
+# reputation, its rival loses some ; the ranks of a faction give their gifts once, and better pay.
+# The game starts it when a chunk comes, as Levels/leaves.miniska : arrive, <map>, <x>, <y>, <season>, <roll>.
+# The envoy, when the player talks to it : talk, <map>, <faction>, <roll>.
+# All of it is Carnet.claim : saved at once, as the bag (a reload gives nothing twice).
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Party = import "bind:game.party"
+Battle = import "bind:game.battle"
+
+# The themes : their rival is the one across the list
+NAMES = ["Les Pinceaux", "Les Racines", "Les Forges", "Les Marées"]
+CREEDS = ["Le monde attend ses couleurs. Nous les lui rendons.", "Tout ce qui pousse nous écoute.", "La pierre et le feu ne mentent pas.", "L'eau finit toujours par passer."]
+TYPES = ["Normal", "Plante", "Feu", "Eau"]
+# Who fights for them : by strength
+CHAMPIONS = [[16, 17, 18], [43, 44, 45], [74, 75, 76], [60, 61, 62]]
+RANKS = ["Inconnu", "Ami", "Compagnon", "Gardien"]
+# The reputation of each rank
+STEPS = [0, 3, 8, 15]
+# Sprites/Charsets/pnj930 to 933.png (tools/assets/dungeon3d.sh)
+Sprite = 930
+Region = 320
+Chunk = 40
+Water = 1
+# The tasks of an envoy, at most
+Tasks = 4
+
+factionOf = function(x: int, y: int) : int do
+	cx = x / (Region * 2)
+	cy = y / (Region * 2)
+	return (cx * 7 + cy * 13 + (cx * cy) % 5) % 4
+end
+
+rival = function(faction: int) : int do
+	return (faction + 2) % 4
+end
+
+# 2 chunks in 100 have an outpost
+outpost = function(roll: int) : bool do
+	return roll % 50 == 23
+end
+
+# How many of a numbered list of marks are taken (the marks are taken in order)
+marks = function(prefix: string) : int do
+	n = 0
+	while Carnet.claimed(prefix + (n: string)) do
+		n = n + 1
+	end
+	return n
+end
+
+mark = function(prefix: string) do
+	Carnet.claim(prefix + (marks(prefix): string))
+end
+
+# What was earned, less what helping its rival cost (1 for 3 tasks)
+reputation = function(faction: int) : int do
+	value = marks("rep_" + (faction: string) + "_") - marks("rep_" + (rival(faction): string) + "_") / 3
+	if value < 0
+		return 0
+	end
+	return value
+end
+
+rank = function(reputation: int) : int do
+	r = 0
+	for(k = 1
+	 k < STEPS.size()
+	 k = k + 1) do
+		if reputation >= STEPS[k]
+			r = k
+		end
+	end
+	return r
+end
+
+# The task of an envoy, after "done" others : 0 a Pokemon of their type in the team, 1 items, 2 a duel, 3 the region painted
+task = function(roll: int, done: int) : int do
+	return (roll / 50 + done) % 4
+end
+
+# How many items, the share to paint
+amount = function(roll: int, done: int) : int do
+	return 1 + (roll / 7 + done) % 3
+end
+
+share = function(done: int) : int do
+	return 5 + done * 5
+end
+
+ask = function(faction: int, roll: int, done: int) : string do
+	what = task(roll, done)
+	if what == 0
+		return "Montre-nous un Pokémon de type " + TYPES[faction] + " dans ton équipe."
+	end
+	if what == 1
+		return "Il nous faut " + (amount(roll, done): string) + " " + Bag.name(roll % 2) + ". Peux-tu nous les donner ?"
+	end
+	if what == 2
+		return "Prouve ta valeur : affronte notre champion !"
+	end
+	return "Rends ses couleurs à " + (share(done): string) + " % de cette région, puis reviens."
+end
+
+ownsType = function(type: string) : bool do
+	for(i = 0
+	 i < Party.size()
+	 i = i + 1) do
+		if Party.hasType(i, type)
+			return true
+		end
+	end
+	return false
+end
+
+# A little below the first Pokemon of the team (a leader is 2 levels more)
+duelLevel = function(level: int) : int do
+	if level <= 3
+		return 1
+	end
+	return level - 2
+end
+
+# The champion sent, by the rank of the player
+champion = function(faction: int, rank: int) : int do
+	k = rank
+	if k > 2
+		k = 2
+	end
+	return CHAMPIONS[faction][k]
+end
+
+# The task is done (it takes what it asks, it fights) : true
+fulfil = function(faction: int, roll: int, done: int) : bool do
+	what = task(roll, done)
+	if what == 0
+		return ownsType(TYPES[faction])
+	end
+	if what == 1
+		if Bag.count(roll % 2) < amount(roll, done)
+			return false
+		end
+		if GameDialog.choice("Donner " + (amount(roll, done): string) + " " + Bag.name(roll % 2) + " ?") == false
+			return false
+		end
+		return Bag.remove(roll % 2, amount(roll, done))
+	end
+	if what == 2
+		if GameDialog.choice("Affronter leur champion maintenant ?") == false
+			return false
+		end
+		return Battle.startGraded(champion(faction, rank(reputation(faction))), duelLevel(Party.level(0)), "leader")
+	end
+	return Map.painted() >= share(done)
+end
+
+# The gifts of a rank reached, once
+promote = function(faction: int) do
+	reached = rank(reputation(faction))
+	for(k = 1
+	 k <= reached
+	 k = k + 1) do
+		if Carnet.claim("rang_" + (faction: string) + "_" + (k: string))
+			Bag.add(1, 2 * k)
+			Bag.add(2, 4 * k)
+			GameDialog.message(NAMES[faction] + " : te voilà " + RANKS[k] + " !¤Tu reçois " + ((2 * k): string) + " " + Bag.name(1) + " et " + ((4 * k): string) + " " + Bag.name(2) + ".")
+		end
+	end
+end
+
+# Reputation, pay
+complete = function(faction: int, place: string) do
+	if Carnet.claim(place) == false
+		return
+	end
+	mark("rep_" + (faction: string) + "_")
+	pay = 200 + 150 * rank(reputation(faction))
+	Bag.earn(pay)
+	GameDialog.message("Merci ! " + NAMES[faction] + " s'en souviendront. (+" + (pay: string) + " pièces)¤Réputation : " + (reputation(faction): string) + ". " + NAMES[rival(faction)] + " l'apprendront aussi...")
+	promote(faction)
+end
+
+talk = function(map: string, faction: int, roll: int) do
+	prefix = "tache_" + map + "_"
+	done = marks(prefix)
+	GameDialog.message(NAMES[faction] + " : " + CREEDS[faction] + "¤(" + RANKS[rank(reputation(faction))] + ", réputation " + (reputation(faction): string) + ")")
+	if done >= Tasks
+		GameDialog.message("Tu as tout fait pour nous ici. D'autres envoyés t'attendent ailleurs.")
+		return
+	end
+	GameDialog.message(ask(faction, roll, done))
+	if fulfil(faction, roll, done)
+		complete(faction, prefix + (done: string))
+	end
+end
+
+# A free block with free blocks around it, the nearest to the middle of the chunk ; [] : none
+place = function(x: int, y: int) : int[] do
+	for(k = 0
+	 k < 300
+	 k = k + 1) do
+		bx = x + 6 + (k * 11 + 14) % 28
+		by = y + 6 + (k * 17 + 14) % 28
+		free = true
+		for(dy = -1
+		 dy <= 1
+		 dy = dy + 1) do
+			for(dx = -1
+			 dx <= 1
+			 dx = dx + 1) do
+				if Map.blockFree(bx + dx, by + dy) == false || Map.blockHasProperty(0, bx + dx, by + dy, Water)
+					free = false
+				end
+			end
+		end
+		if free
+			return [bx, by]
+		end
+	end
+	return []: int
+end
+
+arrive = function(map: string, x: int, y: int, roll: int) do
+	name = "envoye_" + map
+	if outpost(roll) == false || Engine.exists(Engine.entity(name))
+		return
+	end
+	at = place(x, y)
+	if at.size() == 2
+		faction = factionOf(x, y)
+		Character.anchor(Character.addCharacter(-(Sprite + faction), at[0], at[1], name, "Levels/faction.miniska", ["talk", map, (faction: string), (roll: string)]))
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "arrive"
+		arrive(args[1], (args[2]: int), (args[3]: int), (args[5]: int))
+	else if args[0] == "talk"
+		talk(args[1], (args[2]: int), (args[3]: int))
+	end
+end

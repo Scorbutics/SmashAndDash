@@ -1,0 +1,59 @@
+# A region painted enough (25, 50, 90 percents) : its reward, once (Carnet.claim, saved at once). The game starts it when the
+# share goes past one (WorldState::updatePainted) : <rx>, <ry>, <percent>.
+GameDialog = import "bind:game.dialog"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Battle = import "bind:game.battle"
+Party = import "bind:game.party"
+Map = import "bind:game.map"
+
+# Species rarely met (never a starter, a fossil, a legend) : the visitor of a region all painted
+RARE = [113, 115, 123, 127, 128, 131, 133, 137, 143]
+
+visitor = function(x: int, y: int) : int do
+	return RARE[(x * 5 + y * 11) % RARE.size()]
+end
+
+# The step reached by a share : 0 none, 1, 2, 3
+step = function(percent: int) : int do
+	if percent >= 90
+		return 3
+	end
+	if percent >= 50
+		return 2
+	end
+	if percent >= 25
+		return 1
+	end
+	return 0
+end
+
+reward = function(x: int, y: int, reached: int) do
+	key = "peint_" + (x: string) + "_" + (y: string) + "_" + (reached: string)
+	if reached < 1 || Carnet.claim(key) == false
+		return
+	end
+	if reached == 1
+		Bag.add(2, 3)
+		GameDialog.message("Un quart de cette région a retrouvé ses couleurs.¤Vous recevez 3 " + Bag.name(2) + " !")
+	else if reached == 2
+		Bag.add(1, 3)
+		Bag.earn(1000)
+		GameDialog.message("La moitié de cette région est peinte.¤Vous recevez 3 " + Bag.name(1) + " et 1000 pièces !")
+	else
+		Map.paint(0)
+		Bag.add(2, 10)
+		Bag.earn(4000)
+		GameDialog.message("La région a retrouvé toutes ses couleurs ! Vous recevez 10 " + Bag.name(2) + " et 4000 pièces.¤Attiré par elles, un Pokémon rare s'approche...")
+		Battle.spawnGraded(visitor(x, y), Party.level(0), "alpha")
+	end
+end
+
+run = function(args: string[]) do
+	reached = step((args[2]: int))
+	for(k = 1
+	 k <= reached
+	 k = k + 1) do
+		reward((args[0]: int), (args[1]: int), k)
+	end
+end

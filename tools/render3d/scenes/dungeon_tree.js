@@ -59,6 +59,14 @@ export function build(THREE, S, options = {}) {
 	// A fossil (the dry beds : Levels/fossil.miniska) : a spiral shell in a slab
 	const fossil = group("pnj929"); ball(fossil, 0, 0.36, 0, 0.42, 0.4, 0.16, "#8e7a60", { facets: true });
 	for (let k = 0; k < 90; k++) { const a = k * 0.16, r = 0.02 + k * 0.0027, w = 0.016 + k * 0.0004; ball(fossil, Math.cos(a) * r, 0.5 + Math.sin(a) * r, 0.2, w, w, 0.02, "#f8ecc8", { flat: true }); }
+	// The envoys of the factions (Levels/faction.miniska) : a hooded robe, a banner
+	["#8a5ab8", "#4e8f1c", "#c8542c", "#3a78b8"].forEach((color, k) => {
+		const g = group(`pnj${930 + k}`);
+		const robe = S.part(new THREE.ConeGeometry(0.34, 0.8, 10), color); robe.position.set(-0.06, 0.4, -0.05); robe.scale.z = 0.45; g.add(robe);
+		ball(g, -0.06, 0.86, 0, 0.27, 0.27, 0.16, color); ball(g, -0.06, 0.94, 0.14, 0.17, 0.16, 0.05, "#f2c8a0", { flat: true });
+		for (const s of [-1, 1]) ball(g, -0.06 + s * 0.07, 0.97, 0.2, 0.025, 0.04, 0.02, "#241c18", { flat: true });
+		box(g, 0.36, 0.7, 0, 0.06, 1.4, 0.06, BARK, 0.3); box(g, 0.2, 1.18, 0.03, 0.34, 0.4, 0.04, "#f2e2bc", 0.1); ball(g, 0.2, 1.18, 0.08, 0.1, 0.12, 0.02, color, { flat: true });
+	});
 	const hollow = group("pnj920"); ball(hollow, 0, 0.5, -0.05, 0.62, 0.72, 0.36, BARK, { facets: true }); ball(hollow, 0, 0.34, 0.26, 0.26, 0.36, 0.1, "#1c1412", { flat: true }); ball(hollow, 0, 1.06, -0.1, 0.66, 0.34, 0.36, LEAF, { facets: true });
 	hollow.scale.setScalar(0.82);
 	S.ink(root);

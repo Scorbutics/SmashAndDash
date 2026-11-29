@@ -6,11 +6,12 @@ Carnet = import "bind:game.carnet"
 Pages = import "wd:Data/Carnet/carnet"
 
 run = function(args: string[]) do
-	Test.equal((Pages.pageCount(): string), "6", "six pages")
+	Test.equal((Pages.pageCount(): string), "29", "its pages")
 	Test.equal(Pages.pageName(0), "Les Prairies", "the first page")
 	Test.equal((Pages.pageSpecies(2, 0): string), "4", "Salamèche on the burnt lands")
 	Test.equal((Pages.pageSpecies(2, 3): string), "-1", "after the last")
 
+	Test.equal((Pages.reward(20, true)[0 + 1]: string), "15", "the later pages : the reward of the sixth")
 	# Seen : the page of the burnt lands, but Dracaufeu
 	Carnet.setStage(4, 1)
 	Carnet.setStage(5, 2)
