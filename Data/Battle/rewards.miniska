@@ -28,6 +28,15 @@ end
 
 # What a wild Pokemon of a grade K.O. leaves (the strongest of the battle ; "roll" : 0 .. 99) : item, amount, item,
 # amount..., then the money (the items : Data/Items, 0 Potion, 1 Super Potion, 2 Pokeball). Nothing for an ordinary one.
+# The coins of a fight won, whatever it was : from the experience it gave (a stronger Pokemon gives more), "roll" 0 .. 99
+coins = function(experience: int, roll: int) : int do
+	value = 15 + experience / 4 + roll / 5
+	if value > 400
+		return 400
+	end
+	return value
+end
+
 loot = function(grade: string, roll: int, outdoors: bool) : int[] do
 	if grade == "leader"
 		if roll < 50

@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdio>
 #include <functional>
+#include <map>
 #include <vector>
 #include <cstdlib>
 #include <set>
@@ -174,6 +175,25 @@ int main(int argc, char** argv) {
 			auto total = std::size_t{ 0 };
 			for (auto a = 0; a < n; a++) { for (auto b = a + 1; b < n; b++) { for (auto c = b + 1; c < n; c++) { total += inside(a % w, a / w) && inside(b % w, b / w) && inside(c % w, c / w) ? 1 : 0; } } }
 			Expect(queue.size() == total, "the crates are never stuck : " + std::to_string(queue.size()) + " of " + std::to_string(total));
+		}
+	}
+	// The rooms : varied inside ; the puzzles of a theme : all of them, rather its own
+	{
+		auto insides = std::set<std::vector<int>>{};
+		for (auto seed = 0ULL; seed < 4000; seed++) {
+			insides.insert(dungeon::Inside(seed, static_cast<int>(seed % 20)));
+		}
+		Expect(insides.size() > 300, "varied rooms : " + std::to_string(insides.size()));
+		for (auto faction = 0; faction < 4; faction++) {
+			auto small = std::map<int, int>{}, big = std::map<int, int>{};
+			auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, dungeon::ThemeOf(faction) };
+			for (auto seed = 0ULL; seed < 2000; seed++) {
+				small[dungeon::SmallPuzzle(place, seed)]++;
+				big[dungeon::BigPuzzle(place, seed)]++;
+			}
+			Expect(small.size() == 4 && big.size() == 4 && small[faction] > 900 && big[faction] > 900 && small[faction] < 1500, "the puzzles drawn");
+			place.first = true;
+			Expect(dungeon::SmallPuzzle(place, 77) == faction && dungeon::BigPuzzle(place, 78) == faction, "the first dungeon : its own");
 		}
 	}
 	auto codes = std::set<int>{}, shells = std::set<int>{}, mixes = std::set<int>{};

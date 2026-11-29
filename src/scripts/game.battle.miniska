@@ -39,6 +39,10 @@ evolve = function(index: int, into: int) : bool do return false end
 # tests. The script does not wait. False : no battle, or not fighting (its start, its end, a clash already)
 clash = function() : bool do return false end
 
+# An item of the bag used in the battle going on, as the trainer does (a ball, a potion) : the dev tools. The script does not wait.
+# False : no battle, or not fighting
+item = function(number: int) : bool do return false end
+
 # The wild Pokemon on the map, one line each : "<monster> <level> <block x> <block y> <attitude>" (attitude : aggressive,
 # fearful, passive : Data/Battle/encounters.miniska)
 wild = function() : string[] do return []: string end

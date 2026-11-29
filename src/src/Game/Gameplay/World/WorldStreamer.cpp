@@ -193,6 +193,10 @@ std::optional<ska::Point<int>> WorldStreamer::nearestEnvoy(const ska::Point<int>
 }
 
 int WorldStreamer::rollOf(const chunks::Coordinates c) const {
+	// (The chunk of the first village : an envoy, always ; nothing else hidden there)
+	if (c == m_startChunk) {
+		return 23;
+	}
 	return static_cast<int>(worldgen::H01(c.x, c.y, *m_seed + 930) * 10000);
 }
 
@@ -393,6 +397,7 @@ void WorldStreamer::openGenerator() {
 		const auto* village = infinite.village(i, j);
 		const auto center = village != nullptr ? village->v.center : worldgen::Block{ worldgen::Center, worldgen::Center };
 		m_startRegion = worldgen::RegionOf(center.first, center.second);
+		m_startChunk = { worldgen::FloorDiv(center.first, worldgen::Chunk), worldgen::FloorDiv(center.second, worldgen::Chunk) };
 	}
 	auto writer = chunks::TakeOver(WorldDirectory());
 	if (writer == nullptr) {

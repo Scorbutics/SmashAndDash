@@ -134,6 +134,13 @@ outro = function(args: string[]) do
 			evolve(args[2], (args[7]: int), (args[6]: int))
 		end
 	end
+	if args.size() > 9 && ["won", "captured"].contains(args[1]) && args[4] != "0"
+		purse = Rewards.coins((args[4]: int), (args[9]: int))
+		Bag.earn(purse)
+		if args[8] == "ordinary"
+			Battle.message("Vous ramassez " + (purse: string) + " pièces !")
+		end
+	end
 	if args.size() > 9 && ["won", "captured"].contains(args[1]) && args[8] != "ordinary"
 		loot(args[8], (args[9]: int))
 	end

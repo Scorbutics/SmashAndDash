@@ -182,6 +182,75 @@ int dungeon::FirstCanvas(const std::uint64_t seed, const int room) {
 	return static_cast<int>((seed / 13 + static_cast<std::uint64_t>(room)) % 5) * 2;
 }
 
+int dungeon::SmallPuzzle(const Place& place, const std::uint64_t seed) {
+	std::uint64_t value = seed * 2654435761ULL + 1009ULL;
+	const auto own = Roll(value, 2) == 0;
+	const auto drawn = Roll(value, 4);
+	return place.first || own ? place.theme.faction : drawn;
+}
+
+int dungeon::BigPuzzle(const Place& place, const std::uint64_t seed) {
+	std::uint64_t value = seed * 2654435761ULL + 2003ULL;
+	const auto own = Roll(value, 2) == 0;
+	const auto drawn = Roll(value, 4);
+	return place.first || own ? place.theme.faction : drawn;
+}
+
+std::vector<int> dungeon::Inside(const std::uint64_t seed, const int room) {
+	std::uint64_t value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 8191ULL + 31ULL;
+	// The ways : the cross of the doors, in front of the stairs, what stands there (8 4, the Pokemon 6 5 and 10 9, their sides)
+	const auto way = [](const int x, const int y) {
+		return std::abs(x - MiddleX) <= 1 || std::abs(y - MiddleY) <= 1 || (y <= 5 && (std::abs(x - UpX) <= 1 || std::abs(x - DownX) <= 1)) || (std::abs(x - 6) <= 1 && std::abs(y - 5) <= 1)
+			|| (std::abs(x - 10) <= 1 && std::abs(y - 9) <= 1) || x < 2 || x > RoomWidth - 3 || y < 3 || y > RoomHeight - 3;
+	};
+	auto blocks = std::set<int>{};
+	const auto shape = Roll(value, 5);
+	const auto add = [&](const int x, const int y) {
+		// (Both sides)
+		for (const auto mx : { x, RoomWidth - 1 - x }) {
+			if (!way(mx, y)) {
+				blocks.insert(mx + 100 * y);
+			}
+		}
+	};
+	const auto count = shape == 0 ? 0 : 2 + Roll(value, 3);
+	for (auto k = 0; k < count; k++) {
+		const auto x = 2 + Roll(value, 5);
+		const auto y = 4 + Roll(value, 6);
+		if (shape == 1) {
+			add(x, y);
+		} else if (shape == 2) {
+			add(x, y);
+			add(x + 1, y);
+		} else if (shape == 3) {
+			add(x, y);
+			add(x, y + 1);
+		} else {
+			add(x, y);
+			add(x + 1, y);
+			add(x, y + 1);
+		}
+	}
+	// Everything is walked to, else the room stays open
+	auto seen = std::set<int>{ MiddleX + 100 * MiddleY };
+	auto queue = std::deque<int>{ MiddleX + 100 * MiddleY };
+	while (!queue.empty()) {
+		const auto at = queue.front();
+		queue.pop_front();
+		for (const auto d : { 1, -1, 100, -100 }) {
+			const auto n = at + d;
+			const auto x = n % 100, y = n / 100;
+			if (x >= 1 && x <= RoomWidth - 2 && y >= 2 && y <= RoomHeight - 2 && blocks.count(n) == 0 && seen.insert(n).second) {
+				queue.push_back(n);
+			}
+		}
+	}
+	if (seen.size() + blocks.size() != static_cast<std::size_t>((RoomWidth - 2) * (RoomHeight - 3))) {
+		return {};
+	}
+	return { blocks.begin(), blocks.end() };
+}
+
 std::pair<int, int> dungeon::Start(const Layout& layout) {
 	const auto& room = layout.rooms[static_cast<std::size_t>(layout.entrance)];
 	return { room.x * RoomWidth + MiddleX, room.y * RoomHeight + RoomHeight - 3 };
@@ -210,6 +279,8 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		floor.base.assign(static_cast<std::size_t>(floor.width * floor.height), Tile::None);
 		floor.middle.assign(floor.base.size(), Tile::None);
 	}
+	const auto small = SmallPuzzle(place, layout.seed);
+	const auto big = BigPuzzle(place, layout.seed);
 	const auto script = std::string{ "Levels/dungeon.miniska, " };
 	for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
 		const auto& room = layout.rooms[static_cast<std::size_t>(i)];
@@ -235,6 +306,12 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 				builder.set(x0 + corners[k][0], y0 + corners[k][1], Tile::Floor, Tile::Mushroom);
 			}
 		}
+		if (!place.first && (room.kind == RoomKind::Fight || room.kind == RoomKind::Nest || room.kind == RoomKind::Treasure || room.kind == RoomKind::Rest)) {
+			for (const auto block : Inside(layout.seed, i)) {
+				// (A wall, its face below when the floor is there)
+				builder.set(x0 + block % 100, y0 + block / 100, Tile::Floor, Tile::Log);
+			}
+		}
 		switch (room.kind) {
 		case RoomKind::Entrance:
 			// (A spring : a team beaten comes back to it)
@@ -251,21 +328,21 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		case RoomKind::Nest: placed("nest", 8, 4, S(nest(room.type)) + ", " + S(level) + ", " + room.type); break;
 		// (The small key : once the lanterns are all lit, each one lights or puts out its neighbours too)
 		case RoomKind::Key:
-			placed("key", 8, 4, S(place.theme.faction));
-			if (place.theme.faction == 2) {
+			placed("key", 8, 4, S(small));
+			if (small == 2) {
 				for (auto k = 0; k < 3; k++) {
 					placed("dial", 5 + k * 3, 8, S(k) + ", " + S(DialCode(layout.seed, i)));
 				}
 				placed("furnace", 3, 9, S(DialCode(layout.seed, i)));
 				break;
 			}
-			if (place.theme.faction == 3) {
+			if (small == 3) {
 				for (auto k = 0; k < 6; k++) {
 					placed("shell", 4 + (k % 3) * 4, 6 + (k / 3) * 3, S(k) + ", " + S(ShellPlan(layout.seed, i)));
 				}
 				break;
 			}
-			if (place.theme.faction == 0) {
+			if (small == 0) {
 				for (auto k = 0; k < 3; k++) {
 					placed("pot", 4 + k * 4, 8, S(k) + ", " + S(MixPlan(layout.seed, i)));
 				}
@@ -286,8 +363,8 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		case RoomKind::Champion: placed("champion", 10, 6, S(place.theme.champion.species) + ", " + S(std::max(1, level - place.theme.champion.below))); break;
 		// (The big key : once the flowers are picked in the order the white one sings)
 		case RoomKind::BossKey:
-			placed("bosskey", 8, 4, S(place.theme.faction));
-			if (place.theme.faction == 2) {
+			placed("bosskey", 8, 4, S(big));
+			if (big == 2) {
 				const auto plan = CratePlan(layout.seed, i);
 				auto plates = std::string{};
 				for (auto k = Crates; k < 2 * Crates; k++) {
@@ -301,13 +378,13 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 				}
 				break;
 			}
-			if (place.theme.faction == 3) {
+			if (big == 3) {
 				for (auto k = 0; k < Basins; k++) {
 					placed("basin", 4 + k * 4, 8, S(k) + ", " + S(BasinGoal(layout.seed, i)));
 				}
 				break;
 			}
-			if (place.theme.faction == 0) {
+			if (big == 0) {
 				for (auto k = 0; k < Canvases; k++) {
 					placed("canvas", 4 + (k % 3) * 4, 6 + (k / 3) * 2, S(k) + ", " + S(FirstCanvas(layout.seed, i)));
 				}

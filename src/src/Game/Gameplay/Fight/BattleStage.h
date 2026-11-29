@@ -268,6 +268,8 @@ public:
 	std::optional<ska::EntityId> trainer;
 	BattleOutro outro;
 	BattleItemSlot itemSlot;
+	// An item asked by a script (Battle.item : the bots), -1 : none
+	int itemRequested = -1;
 	// The bond between the trainer and its Pokemon (0 .. BondFull : BondSystem), its cinematic
 	static constexpr int BondFull = 100;
 	int bond = 0;

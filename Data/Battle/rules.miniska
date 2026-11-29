@@ -48,6 +48,10 @@ experience = function(dropped: int, level: int, own: int) : int do
 		return base
 	end
 	value = base * numerator * numerator / (denominator * denominator)
+	# The first levels come faster (until the first dungeon)
+	if own < 12
+		value = value * 3 / 2
+	end
 	if value < 1
 		return 1
 	end

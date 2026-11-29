@@ -3,7 +3,8 @@
 player would for that time of the game (several at once, a world each) : it walks with real keys (held along straight lines) to
 where it has not been, takes what it meets (items, leaves), reads the signs, talks to the envoys, goes back to the healing centre
 when it is hurt (on foot), the AI fights. What it lived : a line every 5 minutes, then what was slow, empty or unfair.
-It does not catch, buy, nor learn moves (the AI says no). The runs : new<k>."""
+It throws balls (a species not caught, hurt), drinks potions, buys some where it is healed, follows the way to
+the nearest envoy the signs give. It does not forget a move for another (the AI says no). The runs : new<k>."""
 import argparse
 import collections
 import concurrent.futures
@@ -80,6 +81,7 @@ class Player:
         time.sleep(1)
         self.look()
         self.begin = self.now
+        self.file = open(self.g.folder + "/stdout.log", errors="replace")
         self.say(f"a new game : {os.path.basename(self.save)}, on {self.map} {self.x} {self.y}")
         self.g.speed(a.speed)
 
@@ -90,8 +92,11 @@ class Player:
             if self.g.fighting():
                 if not fought:
                     self.level = int(self.g.eval("(Party.level(0): string)")) if not self.g.talking() else self.level
+                    self.file.seek(0, 2)
+                    self.foe, self.own, self.foe_id, self.known, self.next_item = 1., 1., 0, False, 0
                 fought = True
-                self.g.wait(700)
+                self.g.wait(350)
+                self.items()
                 if self.g.talking():
                     self.g.press("Return", 3)
             elif self.g.talking():
@@ -112,6 +117,40 @@ class Player:
                 self.look()
                 self.where_lost.append(f"{self.minute():.0f} min at level {self.level}")
         return fought
+
+    def items(self):
+        """In a fight : what the log says of it, a ball or a potion."""
+        for line in self.file.read().splitlines():
+            m = re.search(r"Battle : the (wild pokemon|pokemon of the player) is hit, \d+ damage, (-?\d+) / (\d+)", line)
+            if m:
+                share = int(m.group(2)) / max(1, int(m.group(3)))
+                if m.group(1)[0] == "w":
+                    self.foe = share
+                else:
+                    self.own = share
+            m = re.search(r"Battle : pokemon (\d+) level", line)
+            if m:
+                self.foe_id, self.known = int(m.group(1)), False
+        if self.next_item > 0:
+            self.next_item -= 1
+            return
+        if not self.foe_id:
+            # (The fight began before the log was read : the last one named in it)
+            found = re.findall(r"against pokemon (\d+)", open(self.g.folder + "/stdout.log", errors="replace").read()[-60000:])
+            self.foe_id = int(found[-1]) if found else 0
+        bag = [int(v) for v in self.g.eval('n = ""\nBag.items() | (i, k) do\nn = n + (i: string) + ","\nend\nDev.reply(n)').split(",") if v]
+        usable = [v for v in bag if v in (0, 1, 2)]
+        wanted = self.foe_id and 0 < self.foe < 0.55 and len(self.hp) < 6 and int(self.g.eval(f"(Carnet.stage({self.foe_id}): string)")) < 3
+        item = 2 if wanted and 2 in usable else 0 if self.own < 0.35 and 0 in usable else None
+        if item is None:
+            return
+        before = self.g.eval(f"(Bag.count({item}): string)")
+        self.g.eval(f"(Battle.item({item}): string)")
+        self.g.wait(120)
+        if self.g.eval(f"(Bag.count({item}): string)") != before:
+            self.notes["balls thrown" if item == 2 else "potions drunk"] += 1
+            self.next_item = 5
+            self.own = 0.6 if item == 0 else self.own
 
     def walls(self):
         x0, y0 = self.x - SIDE // 2, self.y - SIDE // 2
@@ -194,6 +233,26 @@ class Player:
                 out.append((what, *[int(v) for v in at.split()]))
         return [t for t in out if self.tried[t] < 2]
 
+    def hunt(self):
+        found = []
+        for line in self.g.script("tools/agent/wild.miniska").split("\n"):
+            m = re.search(r"(\d+) level (\d+) at (\d+),? (\d+)|^(\d+) (\d+) (\d+) (\d+)", line.strip())
+            if m:
+                _, level, x, y = [int(v) for v in m.groups() if v]
+                d = abs(x - self.x) + abs(y - self.y)
+                if d < 12 and level <= self.level + 2 and self.tried[("wild", x, y, self.battles)] < 2:
+                    found.append((d, x, y))
+        if not found:
+            return False
+        _, x, y = min(found)
+        self.tried[("wild", x, y, self.battles)] += 1
+        path = self.path(self.walls() | {(x, y)}, lambda c, came: 1 if c == (x, y) else None)
+        if len(path) < 2:
+            return False
+        self.follow(path, 14)
+        self.g.wait(120)
+        return self.settle()
+
     def go_to(self, what, x, y):
         self.tried[(what, x, y)] += 1
         free = self.walls()
@@ -213,6 +272,8 @@ class Player:
         self.g.wait(300)
         if self.g.talking():
             self.notes[what] += 1
+            if what == "envoye" and not hasattr(self, "envoy"):
+                self.envoy = self.minute()
             if self.notes[what] == 1:
                 self.say(f"the first {what}")
             self.settle()
@@ -294,6 +355,13 @@ class Player:
         if sum(self.hp) == 0:
             self.notes["not healed by the counter"] += 1
             self.g.heal()
+        # (The shop of the village : the same prices ; two potions, two balls as long as it can)
+        for item, price, most in ((0, 300, 4), (2, 200, 6)):
+            for _ in range(2):
+                if int(self.g.eval(f"(Bag.count({item}): string)")) < most and self.money >= price + 400:
+                    self.g.eval(f'Bag.pay({price})\nBag.add({item}, 1)\nDev.reply("")')
+                    self.money -= price
+                    self.notes["bought"] += 1
         self.notes["healed on foot" if walked else "healed by a warp"] += 1
         self.notes["minutes walking back"] += round((self.now - t) / STEPS)
         if self.leave():
@@ -332,7 +400,16 @@ class Player:
             if near:
                 self.go_to(*min(near, key=lambda t: abs(t[1] - self.x) + abs(t[2] - self.y)))
                 continue
-            # Where it has not been, on its way
+            # A wild Pokemon in sight, not too strong : a fight
+            if sum(self.hp) > 0.5 * sum(mhp) and self.hunt():
+                continue
+            # Where it has not been, on its way ; the envoy a sign told of
+            if self.notes["sign"] and not self.notes["envoye"] and self.dice.random() < 0.5:
+                way = self.g.eval('d = Map.envoyDirection()\nr = "-"\nif d.size() == 2\nr = (d[0]: string) + " " + (d[1]: string)\nend\nDev.reply(r)')
+                if way != "-":
+                    dx, dy = [int(v) for v in way.split()]
+                    heading = ((dx > 0) - (dx < 0), 0) if abs(dx) > abs(dy) else (0, (dy > 0) - (dy < 0))
+                    heading = heading if heading in KEYS else self.dice.choice(list(KEYS))
             free = self.walls()
             score = lambda c, came: (c[0] - self.x) * heading[0] + (c[1] - self.y) * heading[1] - 6 * min(6, self.visited[(c[0] // 6, c[1] // 6)]) + self.dice.random() * 3
             path = self.path(free, score)
@@ -351,6 +428,10 @@ class Player:
         self.look()
         self.longest = max(self.longest, self.quiet)
         errors = collections.Counter(re.sub(r"\x1b\[[0-9;]*m|^\[[\d:]+\]", "", line)[:150] for line in open(self.g.folder + "/stdout.log", errors="replace") if "Fight/6.png" not in line and "[Error" in re.sub(r"\x1b\[[0-9;]*m", "", line))
+        self.top, self.caught = int(self.g.eval("(Party.level(0): string)")), int(self.g.eval("(Carnet.count(3): string)"))
+        self.g.eval("(Map.paint(1): string)")
+        painted = open(f"{self.save}/painted.txt").read().split("\n") if os.path.exists(f"{self.save}/painted.txt") else []
+        self.blocks = 4 * sum(400 if r.endswith("*") else sum(bin(int(c, 16)).count("1") for c in r.split()[2]) for r in painted if r)
         self.say(f"over : level {self.g.eval('(Party.level(0): string)')}, {self.fights} fights, {self.lost} lost {self.where_lost[:8]}, the longest time without one {self.longest / 60:.0f} s, painted {self.painted} %, real time {time.time() - real:.0f} s")
         self.say(f"what happened : {dict(self.notes)}")
         self.say(f"errors : {dict(errors) or 'none'}")
@@ -373,6 +454,13 @@ def one(k):
 
 
 with concurrent.futures.ThreadPoolExecutor(a.games) as pool:
-    for player in pool.map(one, range(a.games)):
-        print(f"== game {player.k} (world {a.seed * 1000 + player.k})")
-        print("\n".join(player.log), flush=True)
+    players = list(pool.map(one, range(a.games)))
+for player in players:
+    print(f"== game {player.k} (world {a.seed * 1000 + player.k})")
+    print("\n".join(player.log), flush=True)
+notes = sum((player.notes for player in players), collections.Counter())
+fights, lost = sum(player.fights for player in players), sum(player.lost for player in players)
+print(f"TOTAL : {fights} fights, {lost} lost ({100 * lost // max(1, fights)} %) ; levels {sorted(getattr(player, 'top', 0) for player in players)} ; "
+      f"species caught {sorted(getattr(player, 'caught', 0) for player in players)} ; coins {sorted(getattr(player, 'money', 0) for player in players)} ; "
+      f"painted blocks {sorted(getattr(player, 'blocks', 0) for player in players)} ; first envoy at {sorted(round(getattr(player, 'envoy', 99)) for player in players)} min ; "
+      f"longest without a fight {sorted(round(player.longest / 60) for player in players)} s ; {dict(notes)}")

@@ -501,7 +501,7 @@ void WorldState::updatePainted(const unsigned int ellapsedTime) {
 	const auto x = static_cast<int>((player->x + size / 2.F) / size);
 	const auto y = static_cast<int>((player->y + size / 2.F) / size);
 	// The place the game starts from is known
-	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() ? 20.F : 5.5F) > 0 || m_paintedChanged;
+	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() ? 20.F : 8.F) > 0 || m_paintedChanged;
 	// A share reached : its reward (Levels/painted.miniska ; counted from time to time, not during a battle nor a message)
 	m_paintedCount += ellapsedTime;
 	const auto region = worldgen::RegionOf(x, y);

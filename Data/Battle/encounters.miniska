@@ -194,6 +194,13 @@ end
 # mountains, the snow, the desert and the open sea), "distance" its blocks from the village where the game starts (the
 # zone counts it already), "roll" 0 .. 99 (the grades of the wild Pokemon decide the rest)
 wildLevel = function(level: int, distance: int, roll: int) : int do
+	# Around the first village : gentler, 2 levels less, then 1 (a new game has its first Pokemon at the level 3)
+	if distance < 80
+		return Math.clamp(level - 2, 1, 100)
+	end
+	if distance < 160
+		return Math.clamp(level - 1, 1, 100)
+	end
 	return Math.clamp(level, 1, 100)
 end
 

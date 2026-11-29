@@ -38,7 +38,16 @@ namespace dungeon {
 		int x = 0;
 		int y = 0;
 		Theme theme = GiantTree();
+		// The first one (the region of the start) : the lanterns and the song, its rooms open ; the others draw theirs
+		bool first = false;
 	};
+	// The puzzles of a dungeon, drawn from its seed : of the small key (0 the pots, 1 the lanterns, 2 the dials, 3 the shells), of the big
+	// key (0 the canvases, 1 the song, 2 the crates, 3 the basins) ; rather the ones of its theme (1 time in 2)
+	int SmallPuzzle(const Place& place, std::uint64_t seed);
+	int BigPuzzle(const Place& place, std::uint64_t seed);
+	// What stands in a room, its walls inside : the blocks (x + 100 y, of the room) that block, symmetrical ; never on the ways (the doors,
+	// the stairs, the middle), never a corner that cannot be walked to
+	std::vector<int> Inside(std::uint64_t seed, int room);
 
 	// The puzzles : the lanterns of a room (a bit each, lit), what touching one changes ; the song of the flowers (its notes,
 	// 1 to 3, as the digits of a number). Levels/dungeon.miniska plays them

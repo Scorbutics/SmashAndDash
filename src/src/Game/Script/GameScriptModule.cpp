@@ -1075,6 +1075,15 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return ska::NodeValue{};
 	});
 
+	m_builder.bindField("item", [&worldState](std::vector<ska::NodeValue> params) {
+		auto* stage = worldState.battleStage();
+		if (stage == nullptr || stage->phase() != BattlePhase::Fight || stage->turn.active()) {
+			return ska::NodeValue{ false };
+		}
+		stage->itemRequested = Int(params[0]);
+		return ska::NodeValue{ true };
+	});
+
 	m_builder.bindField("clash", [&worldState](std::vector<ska::NodeValue>) {
 		auto* stage = worldState.battleStage();
 		if (stage == nullptr || stage->phase() != BattlePhase::Fight || stage->turn.active()) {

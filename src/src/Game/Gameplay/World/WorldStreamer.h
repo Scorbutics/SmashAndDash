@@ -146,6 +146,7 @@ private:
 	std::function<std::optional<chunks::Season>(int, int)> m_chosenSeason;
 	mutable std::map<std::pair<int, int>, chunks::Season> m_seasons;
 	std::pair<int, int> m_startRegion{ 0, 0 };
+	chunks::Coordinates m_startChunk{ -1, -1 };
 	// The heights of the infinite world (the water a summer dries), the colours of the cells ; the chunks come since takeArrived
 	std::unique_ptr<worldgen::Infinite> m_heights;
 	worldgen::RgbImage m_corr;

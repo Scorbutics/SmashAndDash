@@ -1,6 +1,7 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "TrainerItemSystem.h"
 #include <algorithm>
+#include <cstdlib>
 #include "Base/IO/Readers/IniReader.h"
 #include "Base/Values/Numbers/NumberUtils.h"
 #include "Core/ECS/Basics/Graphic/AnimationComponent.h"
@@ -225,6 +226,14 @@ void TrainerItemSystem::updateBall() {
 void TrainerItemSystem::refresh(unsigned int) {
 	const auto delta = m_stage.delta();
 	m_cooldown = m_cooldown > delta ? m_cooldown - delta : 0;
+	if (m_stage.itemRequested >= 0) {
+		const auto usable = BattleItems(m_worldState.getBag());
+		if (m_stage.phase() == BattlePhase::Fight && !m_stage.turn.active() && !m_stage.cinematic.active && std::find(usable.begin(), usable.end(), m_stage.itemRequested) != usable.end()) {
+			m_item = m_stage.itemRequested;
+			use();
+		}
+		m_stage.itemRequested = -1;
+	}
 	updateBall();
 	// The battle ends during a capture (the Pokemon of the player K.O., or it fled) : the wild Pokemon comes out
 	if (m_stage.phase() != BattlePhase::Fight && m_stage.phase() != BattlePhase::KnockOut && m_ball.has_value() && !m_caught) {

@@ -54,6 +54,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 	const auto cx = FloorDiv(site.x, Chunk);
 	const auto cy = FloorDiv(site.y, Chunk);
 	// (The one of the start : the tree, whatever the faction there)
+	site.place.first = home;
 	site.place.theme = ThemeOf(home ? 1 : FactionOf(rx, ry));
 	site.place.id = "w_" + site.place.theme.kind + "_" + std::to_string(rx) + "_" + std::to_string(ry);
 	site.place.level = std::max(3, infinite.zoneLevel(cx, cy));

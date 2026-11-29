@@ -4,7 +4,8 @@ Encounters = import "wd:Data/Battle/encounters"
 Skills = import "wd:Data/Battle/skills"
 
 run = function(args: string[]) do
-	Test.equal((Encounters.wildLevel(3, 0, 50): string), "3", "the level of its zone")
+	Test.equal((Encounters.wildLevel(5, 0, 50): string) + (Encounters.wildLevel(5, 100, 50): string) + (Encounters.wildLevel(5, 200, 50): string), "345", "gentler around the first village")
+	Test.equal((Encounters.wildLevel(2, 0, 50): string), "1", "1 at least")
 	Test.equal((Encounters.wildLevel(13, 400, 2): string), "13", "far away : the zone counts the distance already")
 	Test.equal((Encounters.wildLevel(130, 0, 2): string), "100", "100 at most")
 	Test.equal(Encounters.zoneName(4), "Terres paisibles", "around the first village")
