@@ -11,9 +11,12 @@
 //            type lives in a room before it (Nest) : the dungeon is finished with any team
 //   Champion the door behind the champion : it opens once beaten
 //   Boss     the door of the boss : its big key
+//   Bar      a shortcut, barred : it is opened from the side of `to`, then it stays so
+// The story is drawn too : how many locks and in which order, where what opens them is, the floors (2 to 5), the wings (a treasure
+// behind an obstacle, not on the way), the shortcuts, the loops. The first dungeon of a world keeps the simple one.
 namespace dungeon {
 	enum class RoomKind { Entrance, Fight, Nest, Key, Treasure, Rest, Champion, BossKey, Boss };
-	enum class Lock { None, Key, Type, Champion, Boss };
+	enum class Lock { None, Key, Type, Champion, Boss, Bar };
 
 	struct Room {
 		int floor = 0;
@@ -24,6 +27,8 @@ namespace dungeon {
 		std::string type;
 		// The part of the dungeon it is in : 0 from the entrance, one more behind each lock of the way to the boss
 		int part = 0;
+		// Off the way to the boss
+		bool wing = false;
 	};
 
 	struct Door {
@@ -41,6 +46,9 @@ namespace dungeon {
 		std::vector<Door> doors;
 		int entrance = 0;
 		int boss = 0;
+		int floors = 0;
+		// The part of the boss
+		int parts = 0;
 	};
 
 	// What a theme asks for : its types of obstacles, its size
@@ -58,14 +66,11 @@ namespace dungeon {
 		int faction = 1;
 		// What is met in its rooms
 		std::vector<int> wild;
-		Guardian champion, boss;
+		// (Drawn from the seed)
+		std::vector<Guardian> champions, bosses;
 		std::vector<std::string> types;
-		int floors = 3;
 		int width = 4;
 		int height = 3;
-		// The rooms of each part, at least and at most
-		int partMin = 3;
-		int partMax = 4;
 	};
 	Theme GiantTree();
 	// The theme of a faction : the tree, the forge, the sea cave, the workshop
@@ -73,7 +78,11 @@ namespace dungeon {
 	// The faction of a region (the same as Levels/faction.miniska factionOf)
 	int FactionOf(int rx, int ry);
 
-	Layout Generate(const Theme& theme, std::uint64_t seed);
+	Guardian ChampionOf(const Theme& theme, std::uint64_t seed);
+	Guardian BossOf(const Theme& theme, std::uint64_t seed);
+
+	// first : the first dungeon of a world, the simple story (a key, two obstacles, a champion, three floors)
+	Layout Generate(const Theme& theme, std::uint64_t seed, bool first = false);
 
 	// Plays it with a team of no useful type, as a player who wanders : empty when the boss is reached whatever the doors the
 	// keys are used on (a dungeon is never stuck) and every room can be visited, else what is wrong

@@ -19,7 +19,7 @@ python3 - "$work" <<'PY'
 import sys
 from PIL import Image
 work, KEY, COLUMNS, ROWS = sys.argv[1], (190, 151, 255), 30, 16
-TILES = [("floor", 0, 0), ("knot", 0, 0), ("walltop", 1, 0), ("wallface", 1, 0), ("log", 1, 1), ("up", 0, 0), ("down", 0, 0), ("mat", 0, 0), ("spring", 1, 1), ("mushroom", 1, 1)]
+TILES = [("floor", 0, 0), ("knot", 0, 0), ("walltop", 1, 0), ("wallface", 1, 0), ("log", 1, 1), ("up", 0, 0), ("down", 0, 0), ("mat", 0, 0), ("spring", 1, 1), ("mushroom", 1, 1)] + [(f"edge{k}", 1, 0) for k in range(8)] + [(f"water{k}", 1, 0) for k in range(16)]
 def flat(image):
     image = image.convert("RGBA")
     out = Image.new("RGB", image.size, KEY)
@@ -35,11 +35,13 @@ for kind in ("arbre", "forge", "grotte", "atelier"):
     mask = Image.new("RGB", (COLUMNS * 4, ROWS * 4), (0, 0, 0))
     prop = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))
     # (From the column 6 : the first ones are the water of every chipset, Floors.h FirstColumn)
-    for i, (name, solid, stands) in enumerate(TILES, 6):
+    for k, (name, solid, stands) in enumerate(TILES):
+        # (Rows of 24)
+        row, i = k // 24, 6 + k % 24
         picture = flat(Image.open(f"{work}/{'' if kind == 'arbre' else kind + '/'}tile_{name}.png"))
-        chip.paste(picture, (i * 48, 0))
-        col.putpixel((i, 0), (0, 0, 0) if solid else (255, 255, 255))
-        prop.putpixel((i, 0), (0, 1 if stands else 0, 0))   # an object that stands on its block (worldgen tile_base 0), else flat
+        chip.paste(picture, (i * 48, row * 48))
+        col.putpixel((i, row), (0, 0, 0) if solid else (255, 255, 255))
+        prop.putpixel((i, row), (0, 1 if stands else 0, 0))   # an object that stands on its block (worldgen tile_base 0), else flat
         if solid:
             for cy in range(4):
                 for cx in range(4):
@@ -47,11 +49,11 @@ for kind in ("arbre", "forge", "grotte", "atelier"):
                     cell = picture.crop((cx * 12, cy * 12, cx * 12 + 12, cy * 12 + 12))
                     drawn = sum(1 for y in range(12) for x in range(12) if cell.getpixel((x, y)) != KEY)
                     if not stands or drawn > 48:
-                        mask.putpixel((i * 4 + cx, cy), (255, 255, 255))
+                        mask.putpixel((i * 4 + cx, row * 4 + cy), (255, 255, 255))
     for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
         image.save(f"Resources/Dungeon/{kind}.png{suffix}", "PNG")
 # (921 : nothing drawn, the trunk of the tree outside and its hollow, which block : the tree is a landmark, drawn over)
-for n in [n for n in range(910, 961) if n != 957]:
+for n in [n for n in range(910, 962) if n != 957]:
     frame = flat(Image.open(f"{work}/pnj{n}.png")) if n != 921 else Image.new("RGB", (72, 72), KEY)
     sheet = Image.new("RGB", (432, 576), KEY)
     for row in range(8):

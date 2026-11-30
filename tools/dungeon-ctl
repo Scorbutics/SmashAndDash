@@ -3,13 +3,14 @@
 
   status                 what stands where, what is done, the next step
   at <step> [--level N]  the player in front of a step, everything before it done, it and what follows not (the team at a
-                         level, healed). Steps : entrance lanterns key door nest1 obstacle1 nest2 obstacle2 champion gate song
-                         bosskey bossdoor boss exit
+                         level, healed). Steps, in the first dungeon : entrance lanterns key door nest1 obstacle1 nest2 obstacle2
+                         champion gate song bosskey bossdoor chest chest2 boss exit
   use [seconds]          the player talks to what is in front of it, its messages closed, its fight played : what changed
   step <step> [--level N]  "at", then "use" : ok, or FAIL (exit 1) when the step is not done by it
   all [--level N] [--from STEP]   each step so, one after another, without walking between them : a minute (dungeon-play walks)
   --id w_forge_30_33     another dungeon of the world, written (its <id>.landmark), not the nearest one
   shot <step>            a picture of a step, as "at" leaves it
+  (status lists the steps of the dungeon, in order : its story is drawn)
 The run : --env SAD_BATTLE_AUTOPLAY=1. Fast forward while it works (the console "speed"), back to the speed it had.
 """
 import sys
@@ -38,29 +39,9 @@ def in_front(game, floor, x, y, key="W", back=1):
     game.wait(250)
 
 
-def side(dungeon, thing):
-    """The side of a thing the player comes to it from : the room before a door."""
-    if thing.what in ("door", "obstacle", "gate", "bossdoor"):
-        x, y = thing.x % 17, thing.y % 13
-        if x == 16:
-            return "D" if before(dungeon, thing) else "A"
-        if y == 12:
-            return "S" if before(dungeon, thing) else "W"
-        return "W"
-    return "W"
-
-
-def before(dungeon, thing):
-    # The room the door comes from is the one the plan grew it from : the events tell it by the door's own block only, so the
-    # nearest thing done before says it
-    order = dungeon.ORDER
-    step = next(s for s, t in dungeon.steps.items() if t is thing)
-    for s in reversed(order[:order.index(step)]):
-        t = dungeon.steps.get(s)
-        t = t[0] if isinstance(t, list) else t
-        if t is not None and t.floor == thing.floor and t.what not in ("door", "obstacle", "gate", "bossdoor"):
-            return t.x <= thing.x if thing.x % 17 == 16 else t.y <= thing.y
-    return True
+def side(dungeon, step):
+    """The side the player comes to what is done at a step from : a door, before it."""
+    return dungeon.sides[step]
 
 
 def at(game, dungeon, step, level=None):
@@ -78,8 +59,10 @@ def at(game, dungeon, step, level=None):
     room = (puzzle[0] if isinstance(puzzle, list) else puzzle).room
     for name in ("song", "basins", "from", "canvas"):
         game.set(f"{dungeon.id}_{name}_{room}", 0)
-    for name in ("dials", "shells", "mix"):
-        game.set(f"{dungeon.id}_{name}_{dungeon.steps['lanterns'][0].room}", 0)
+    for other in dungeon.steps:
+        if other.startswith("lanterns"):
+            for name in ("dials", "shells", "mix"):
+                game.set(f"{dungeon.id}_{name}_{dungeon.steps[other][0].room}", 0)
     if level:
         game.level(level)
     game.heal()
@@ -105,7 +88,7 @@ def at(game, dungeon, step, level=None):
         return
     thing = things[0] if isinstance(things, list) else things
     refresh(game, dungeon, thing.floor)
-    in_front(game, thing.floor, thing.x, thing.y, side(dungeon, thing))
+    in_front(game, thing.floor, thing.x, thing.y, side(dungeon, step))
 
 
 def refresh(game, dungeon, floor):
@@ -173,7 +156,7 @@ def play(game, dungeon, step, level):
         if abs(x - dungeon.x) > 1 or abs(y - dungeon.y) > 3:
             raise Failure(f"out, but at {x} {y}, the tree is at {dungeon.x} {dungeon.y}")
         return
-    if step == "lanterns":
+    if step.startswith("lanterns"):
         for t, key, x, y in puzzle_moves(dungeon.steps[step]):
             in_front(game, t.floor, x, y, key)
             use(game)
@@ -192,6 +175,7 @@ def play(game, dungeon, step, level):
     else:
         use(game)
     now = dungeon.variables()
+    # (The small keys already used by a door : only what the step itself gives)
     missing = {k: v for k, v in dungeon.done(step).items() if step != "gate" and now[k] != v}
     if missing:
         raise Failure(f"not done : {missing} wanted, {({k: now[k] for k in missing})}")
@@ -210,6 +194,7 @@ def main():
     command, args = sys.argv[2], sys.argv[3:]
     dungeon = Dungeon(game, ident)
     if command == "status":
+        print(" ".join(dungeon.ORDER))
         print(f"{dungeon.id}, the tree at {dungeon.x} {dungeon.y}, the player at {game.where()} ; next : {dungeon.next()}")
         for t in dungeon.things:
             print("  " + str(t))

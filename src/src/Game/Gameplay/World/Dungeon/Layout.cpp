@@ -30,7 +30,7 @@ namespace {
 		std::map<std::tuple<int, int, int>, int> cells;
 
 		bool free(int floor, int x, int y) const {
-			return floor >= 0 && floor < theme.floors && x >= 0 && x < theme.width && y >= 0 && y < theme.height && cells.count({ floor, x, y }) == 0;
+			return floor >= 0 && floor < layout.floors && x >= 0 && x < theme.width && y >= 0 && y < theme.height && cells.count({ floor, x, y }) == 0;
 		}
 		int add(int floor, int x, int y, int part) {
 			auto room = Room{};
@@ -47,7 +47,7 @@ namespace {
 			auto choices = std::vector<std::array<int, 4>>{};
 			for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
 				const auto& room = layout.rooms[static_cast<std::size_t>(i)];
-				if (room.part != from || room.kind == RoomKind::Champion) {
+				if (room.part != from || room.kind == RoomKind::Champion || room.wing) {
 					continue;
 				}
 				if (up) {
@@ -80,7 +80,7 @@ namespace {
 			auto bestDoors = 99;
 			for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
 				const auto& room = layout.rooms[static_cast<std::size_t>(i)];
-				if (room.part != part || room.kind != RoomKind::Fight) {
+				if (room.part != part || room.kind != RoomKind::Fight || room.wing) {
 					continue;
 				}
 				const auto doors = static_cast<int>(std::count_if(layout.doors.begin(), layout.doors.end(), [i](const Door& d) { return d.from == i || d.to == i; }));
@@ -104,41 +104,101 @@ namespace {
 			return true;
 		}
 
-		bool build() {
-			// The way : entrance [key] part 1 [type, up] part 2 [type] part 3 : the champion [up] part 4 : the big key [boss]
-			auto types = theme.types;
-			const auto first = random.below(static_cast<int>(types.size()));
-			const auto second = (first + 1 + random.below(static_cast<int>(types.size()) - 1)) % static_cast<int>(types.size());
-			const std::array<Lock, 4> locks{ Lock::Key, Lock::Type, Lock::Type, Lock::Champion };
-			const std::array<std::string, 4> lockTypes{ "", types[static_cast<std::size_t>(first)], types[static_cast<std::size_t>(second)], "" };
+		bool tied(int a, int b) const {
+			return std::any_of(layout.doors.begin(), layout.doors.end(), [a, b](const Door& d) { return (d.from == a && d.to == b) || (d.from == b && d.to == a); });
+		}
+		struct Step {
+			Lock lock;
+			std::string type;
+			// To the floor above
+			bool up;
+		};
+		// The way : what closes each part
+		std::vector<Step> story(bool first) {
+			const auto& types = theme.types;
+			const auto one = random.below(static_cast<int>(types.size()));
+			const auto two = (one + 1 + random.below(static_cast<int>(types.size()) - 1)) % static_cast<int>(types.size());
+			const auto& a = types[static_cast<std::size_t>(one)];
+			const auto& b = types[static_cast<std::size_t>(two)];
+			if (first) {
+				layout.floors = 3;
+				return { { Lock::Key, "", false }, { Lock::Type, a, true }, { Lock::Type, b, false }, { Lock::Champion, "", true } };
+			}
+			auto steps = std::vector<Step>{ { Lock::Key, "", false }, { Lock::Type, a, false }, { Lock::Champion, "", false } };
+			const auto more = random.below(4);
+			if (more & 1) {
+				steps.push_back({ Lock::Key, "", false });
+			}
+			if (more & 2) {
+				steps.push_back({ Lock::Type, b, false });
+			}
+			const auto count = static_cast<int>(steps.size());
+			for (auto i = count - 1; i > 0; i--) {
+				std::swap(steps[static_cast<std::size_t>(i)], steps[static_cast<std::size_t>(random.below(i + 1))]);
+			}
+			layout.floors = 2 + random.below(std::min(4, count));
+			for (auto ups = layout.floors - 1; ups > 0;) {
+				auto& step = steps[static_cast<std::size_t>(random.below(count))];
+				ups -= step.up ? 0 : 1;
+				step.up = true;
+			}
+			return steps;
+		}
+		// What opens a lock, in its part or, at times, in one before : the player comes back to it
+		bool opener(const Step& step, int part, bool first) {
+			if (step.lock != Lock::Key && step.lock != Lock::Type) {
+				return true;
+			}
+			const auto kind = step.lock == Lock::Key ? RoomKind::Key : RoomKind::Nest;
+			if (!first && part > 0 && random.below(3) == 0 && place(random.below(part), kind, step.type)) {
+				return true;
+			}
+			return place(part, kind, step.type);
+		}
+		bool build(bool first) {
+			const auto steps = story(first);
+			const auto last = static_cast<int>(steps.size());
+			layout.parts = last + 1;
 			layout.entrance = add(0, theme.width / 2, theme.height - 1, 0);
 			layout.rooms[0].kind = RoomKind::Entrance;
-			for (auto part = 0; part <= 4; part++) {
-				const auto wanted = theme.partMin + random.below(theme.partMax - theme.partMin + 1);
+			for (auto part = 0; part <= last; part++) {
+				const auto wanted = first ? 3 + random.below(2) : 2 + random.below(3);
 				if (part > 0) {
-					const auto lock = locks[static_cast<std::size_t>(part - 1)];
-					// (The champion guards the stairs of the last floor : the door is in its room)
-					auto before = std::vector<RoomKind>{};
-					if (lock == Lock::Champion) {
+					const auto& step = steps[static_cast<std::size_t>(part - 1)];
+					if (step.lock == Lock::Champion) {
+						// (The champion guards the way on : the door is in its room)
 						const auto guard = empty(part - 1);
 						if (guard < 0) {
 							return false;
 						}
 						const auto r = layout.rooms[static_cast<std::size_t>(guard)];
-						if (!free(r.floor + 1, r.x, r.y)) {
+						auto cells = std::vector<std::array<int, 3>>{};
+						if (step.up) {
+							if (free(r.floor + 1, r.x, r.y)) {
+								cells.push_back({ r.floor + 1, r.x, r.y });
+							}
+						} else {
+							for (const auto& side : Sides) {
+								if (free(r.floor, r.x + side[0], r.y + side[1])) {
+									cells.push_back({ r.floor, r.x + side[0], r.y + side[1] });
+								}
+							}
+						}
+						if (cells.empty()) {
 							return false;
 						}
 						layout.rooms[static_cast<std::size_t>(guard)].kind = RoomKind::Champion;
+						const auto c = cells[static_cast<std::size_t>(random.below(static_cast<int>(cells.size())))];
 						auto door = Door{};
 						door.from = guard;
-						door.to = add(r.floor + 1, r.x, r.y, part);
-						door.stairs = true;
+						door.to = add(c[0], c[1], c[2], part);
+						door.stairs = step.up;
 						layout.doors.push_back(door);
-					} else if (grow(part - 1, part, part == 2) < 0) {
+					} else if (grow(part - 1, part, step.up) < 0) {
 						return false;
 					}
-					layout.doors.back().lock = lock;
-					layout.doors.back().type = lockTypes[static_cast<std::size_t>(part - 1)];
+					layout.doors.back().lock = step.lock;
+					layout.doors.back().type = step.type;
 				}
 				const auto have = [&]() { return static_cast<int>(std::count_if(layout.rooms.begin(), layout.rooms.end(), [part](const Room& r) { return r.part == part; })); };
 				while (have() < wanted + (part == 0 ? 1 : 0)) {
@@ -146,23 +206,87 @@ namespace {
 						return false;
 					}
 				}
-				// What opens the next lock is in this part
-				const auto ok = part == 0 ? place(0, RoomKind::Key)
-					: part == 1 ? place(1, RoomKind::Nest, lockTypes[1]) && place(1, RoomKind::Treasure)
-					: part == 2 ? place(2, RoomKind::Nest, lockTypes[2])
-					: part == 3 ? true : true;
-				if (!ok) {
+				if (part < last && !opener(steps[static_cast<std::size_t>(part)], part, first)) {
 					return false;
 				}
 			}
 			// The boss, behind its door ; its big key and a rest in the last part
-			layout.boss = grow(4, 5, false);
+			layout.boss = grow(last, last + 1, false);
 			if (layout.boss < 0) {
 				return false;
 			}
 			layout.rooms[static_cast<std::size_t>(layout.boss)].kind = RoomKind::Boss;
 			layout.doors.back().lock = Lock::Boss;
-			return place(4, RoomKind::BossKey) && place(4, RoomKind::Rest) && place(3, RoomKind::Treasure);
+			if (!place(last, RoomKind::BossKey) || !(first ? place(last, RoomKind::Rest) : place(last, RoomKind::Rest) || place(last - 1, RoomKind::Rest))) {
+				return false;
+			}
+			auto treasures = 0;
+			for (auto k = 0; k < 2; k++) {
+				treasures += place(first ? 1 + 2 * k : random.below(last + 1), RoomKind::Treasure) ? 1 : 0;
+			}
+			if (first) {
+				return treasures == 2;
+			}
+			wings(steps);
+			ties();
+			return treasures > 0;
+		}
+		// Off the way : one or two rooms behind an obstacle of the dungeon, a treasure at the end
+		void wings(const std::vector<Step>& steps) {
+			auto types = std::vector<std::string>{};
+			for (const auto& step : steps) {
+				if (step.lock == Lock::Type) {
+					types.push_back(step.type);
+				}
+			}
+			for (auto k = random.below(3); k > 0; k--) {
+				const auto room = grow(random.below(layout.parts), 0, false);
+				if (room < 0) {
+					continue;
+				}
+				auto& door = layout.doors.back();
+				door.lock = Lock::Type;
+				door.type = types[static_cast<std::size_t>(random.below(static_cast<int>(types.size())))];
+				const auto part = layout.rooms[static_cast<std::size_t>(door.from)].part;
+				layout.rooms[static_cast<std::size_t>(room)].part = part;
+				layout.rooms[static_cast<std::size_t>(room)].wing = true;
+				auto end = room;
+				const auto at = layout.rooms[static_cast<std::size_t>(room)];
+				const auto& side = Sides[static_cast<std::size_t>(random.below(4))];
+				if (random.below(2) == 0 && free(at.floor, at.x + side[0], at.y + side[1])) {
+					end = add(at.floor, at.x + side[0], at.y + side[1], part);
+					layout.rooms[static_cast<std::size_t>(end)].wing = true;
+					auto inner = Door{};
+					inner.from = room;
+					inner.to = end;
+					layout.doors.push_back(inner);
+				}
+				layout.rooms[static_cast<std::size_t>(end)].kind = RoomKind::Treasure;
+			}
+		}
+		// Between two rooms side by side : a loop in a part, a shortcut back to a part before (one or two)
+		void ties() {
+			auto bars = 1 + random.below(2);
+			for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
+				for (auto j = 0; j < static_cast<int>(layout.rooms.size()); j++) {
+					const auto& a = layout.rooms[static_cast<std::size_t>(i)];
+					const auto& b = layout.rooms[static_cast<std::size_t>(j)];
+					const auto guarded = [](const Room& r) { return r.wing || r.kind == RoomKind::Boss || r.kind == RoomKind::Champion; };
+					if (a.floor != b.floor || std::abs(a.x - b.x) + std::abs(a.y - b.y) != 1 || guarded(a) || guarded(b) || tied(i, j)) {
+						continue;
+					}
+					auto door = Door{};
+					door.from = i;
+					door.to = j;
+					if (a.part == b.part && i < j && random.below(3) == 0) {
+						layout.doors.push_back(door);
+					} else if (a.part < b.part && bars > 0 && random.below(2) == 0) {
+						door.lock = Lock::Bar;
+						layout.doors.push_back(door);
+						bars--;
+					}
+				}
+			}
 		}
 	};
 }
@@ -174,8 +298,8 @@ dungeon::Theme dungeon::GiantTree() {
 	theme.faction = 1;
 	theme.types = { "Feu", "Eau", "Plante", "Insecte" };
 	theme.wild = { 10, 16, 11, 19, 20, 17 };
-	theme.champion = { 11, 3 };
-	theme.boss = { 12, 8 };
+	theme.champions = { { 11, 3 }, { 14, 3 }, { 43, 7 }, { 46, 10 } };
+	theme.bosses = { { 12, 8 }, { 15, 12 } };
 	return theme;
 }
 
@@ -188,25 +312,25 @@ dungeon::Theme dungeon::ThemeOf(const int faction) {
 		theme.kind = "atelier";
 		theme.types = { "Psy", "Combat", "Insecte", "Electrique" };
 		theme.wild = { 16, 39, 52, 19, 63, 21 };
-		theme.champion = { 39, 5 };
-		theme.boss = { 96, 10 };
+		theme.champions = { { 39, 5 }, { 52, 6 }, { 108, 6 } };
+		theme.bosses = { { 96, 10 }, { 64, 13 }, { 122, 13 } };
 		break;
 	case 2:
 		theme.name = "La Forge engloutie";
 		theme.kind = "forge";
 		theme.types = { "Eau", "Combat", "Sol", "Electrique" };
 		theme.wild = { 74, 66, 27, 58, 100, 50 };
-		theme.champion = { 27, 5 };
+		theme.champions = { { 27, 5 }, { 66, 6 }, { 104, 5 } };
 		// (The level of the master follows the player : Levels/faction.miniska masterLevel)
-		theme.boss = { 75, 10 };
+		theme.bosses = { { 75, 10 } };
 		break;
 	case 3:
 		theme.name = "La Grotte des marées";
 		theme.kind = "grotte";
 		theme.types = { "Plante", "Electrique", "Combat", "Feu" };
 		theme.wild = { 60, 41, 54, 98, 79, 118 };
-		theme.champion = { 60, 3 };
-		theme.boss = { 61, 8 };
+		theme.champions = { { 60, 3 }, { 54, 6 }, { 98, 3 } };
+		theme.bosses = { { 61, 8 }, { 80, 12 }, { 99, 10 } };
 		break;
 	default: break;
 	}
@@ -219,12 +343,20 @@ int dungeon::FactionOf(const int rx, const int ry) {
 	return (cx * 7 + cy * 13 + (cx * cy) % 5) % 4;
 }
 
-dungeon::Layout dungeon::Generate(const Theme& theme, const std::uint64_t seed) {
+dungeon::Guardian dungeon::ChampionOf(const Theme& theme, const std::uint64_t seed) {
+	return theme.champions[static_cast<std::size_t>(Random{ seed ^ 0x5151ULL }.below(static_cast<int>(theme.champions.size())))];
+}
+
+dungeon::Guardian dungeon::BossOf(const Theme& theme, const std::uint64_t seed) {
+	return theme.bosses[static_cast<std::size_t>(Random{ seed ^ 0xB055ULL }.below(static_cast<int>(theme.bosses.size())))];
+}
+
+dungeon::Layout dungeon::Generate(const Theme& theme, const std::uint64_t seed, const bool first) {
 	// (A plan that does not fit its floors is drawn again from the next numbers : still a function of the seed)
 	auto random = Random{ seed };
 	for (;;) {
 		auto builder = Builder{ theme, Random{ random.next() }, {}, {} };
-		if (builder.build()) {
+		if (builder.build(first) && Check(theme, builder.layout).empty()) {
 			builder.layout.seed = seed;
 			return builder.layout;
 		}
@@ -238,7 +370,7 @@ std::string dungeon::Check(const Theme& theme, const Layout& layout) {
 	}
 	auto places = std::set<std::tuple<int, int, int>>{};
 	for (const auto& room : layout.rooms) {
-		if (room.floor < 0 || room.floor >= theme.floors || room.x < 0 || room.x >= theme.width || room.y < 0 || room.y >= theme.height) {
+		if (room.floor < 0 || room.floor >= layout.floors || room.x < 0 || room.x >= theme.width || room.y < 0 || room.y >= theme.height) {
 			return "a room out of its floor";
 		}
 		if (!places.insert({ room.floor, room.x, room.y }).second) {
@@ -279,7 +411,7 @@ std::string dungeon::Check(const Theme& theme, const Layout& layout) {
 			for (auto d = 0; d < static_cast<int>(layout.doors.size()); d++) {
 				const auto& door = layout.doors[static_cast<std::size_t>(d)];
 				const auto open = door.lock == Lock::None || (door.lock == Lock::Key && opened.count(d) != 0) || (door.lock == Lock::Type && types.count(door.type) != 0)
-					|| (door.lock == Lock::Champion && champion) || (door.lock == Lock::Boss && bossKey);
+					|| (door.lock == Lock::Champion && champion) || (door.lock == Lock::Boss && bossKey) || (door.lock == Lock::Bar && inside.count(door.to) != 0);
 				if (open && inside.count(door.from) != inside.count(door.to)) {
 					inside.insert(door.from);
 					inside.insert(door.to);
@@ -314,7 +446,7 @@ std::string dungeon::Check(const Theme& theme, const Layout& layout) {
 std::string dungeon::Draw(const Layout& layout) {
 	static const std::map<RoomKind, char> letters{ { RoomKind::Entrance, 'E' }, { RoomKind::Fight, '.' }, { RoomKind::Nest, 'N' }, { RoomKind::Key, 'k' },
 		{ RoomKind::Treasure, 't' }, { RoomKind::Rest, 'r' }, { RoomKind::Champion, 'C' }, { RoomKind::BossKey, 'K' }, { RoomKind::Boss, 'B' } };
-	const auto mark = [](const Door& door) { return door.lock == Lock::Key ? 'k' : door.lock == Lock::Type ? door.type[0] : door.lock == Lock::Champion ? 'C' : door.lock == Lock::Boss ? 'K' : door.stairs ? '^' : '-'; };
+	const auto mark = [](const Door& door) { return door.lock == Lock::Key ? 'k' : door.lock == Lock::Type ? door.type[0] : door.lock == Lock::Champion ? 'C' : door.lock == Lock::Boss ? 'K' : door.lock == Lock::Bar ? '=' : door.stairs ? '^' : '-'; };
 	auto floors = 0;
 	auto width = 0;
 	auto height = 0;

@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import NUMBERED, SMALL, Failure, Game, Thing, puzzle_moves  # noqa: E402
+from sadlib import NUMBERED, Dungeon, Failure, Game, puzzle_moves  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUN = sys.argv[1]
@@ -62,7 +62,7 @@ def events(name):
 def grid(name):
     from PIL import Image
     corr = Image.open(f"{ROOT}/Resources/Chipsets/corr.png").convert("RGB")
-    solid = {corr.getpixel((6 + i, 0)) for i in (2, 3, 4, 8, 9)} | {(255, 255, 255)}
+    solid = {corr.getpixel((6 + i % 24, i // 24)) for i in (2, 3, 4, *range(8, 34))} | {(255, 255, 255)}
     base, middle = (Image.open(f"{WORLD}/{name}/{name}{s}.bmp").convert("RGB") for s in ("", "M"))
     return {(x, y) for x in range(base.width) for y in range(base.height)
             if base.getpixel((x, y)) not in solid and (middle.getpixel((x, y)) == (255, 255, 255) or middle.getpixel((x, y)) not in solid)}
@@ -301,13 +301,6 @@ def enter(ident, chunk, e):
 
 def play(ident, floors, things):
 
-    def find(what, kind=None):
-        for name in floors:
-            for t in things[name]:
-                if t[4][1] == what and (name, t[0], t[1]) not in gone and (kind is None or t[4][-1] == kind):
-                    return name, t
-        fail(f"no {what} {kind or ''}")
-
     def go(name):
         check_walls(where()[2])
         while where()[2] != name:
@@ -325,23 +318,28 @@ def play(ident, floors, things):
                     break
             check_walls(where()[2])
 
-    def do(what, kind=None, fight=False, extra=None):
-        name, t = find(what, kind)
-        go(name)
-        flag = f"{ident}_{what}_{t[4][5]}"
-        if not use(name, t, [flag] + (extra or []), fight):
-            fail(f"{what} {t[4][5]} : nothing happened")
-        gone.add((name, t[0], t[1]))
-        print(f"ok    {what} {kind or ''}", flush=True)
+    def do(t, fight=False, extra=None):
+        go(t.floor)
+        flag = f"{ident}_{t.what}_{t.room}"
+        for _ in range(3):
+            done = use(t.floor, (t.x, t.y, 0, "", t.args), [flag] + (extra or []), fight)
+            if done or where()[2] == t.floor:
+                break
+            # (A wild Pokemon fought by the stairs : on them when it ended, the floor is not this one any more)
+            print(f"      back to {t.floor} from {where()}", flush=True)
+            go(t.floor)
+        if not done:
+            fail(f"{t.what} {t.room} : nothing happened")
+        gone.add((t.floor, t.x, t.y))
+        print(f"ok    {t}", flush=True)
 
-    def closed(what, kind=None):
-        name, t = find(what, kind)
-        go(name)
-        if what in ("door", "bossdoor"):
-            pushes(name, t[0], t[1])
-        if attempt(name, t[0], t[1], [f"{ident}_{what}_{t[4][5]}"], False, 0):
-            fail(f"{what} opens before its time")
-        print(f"ok    {what} {kind or ''} : closed", flush=True)
+    def closed(t):
+        go(t.floor)
+        if t.what != "key" and t.what != "bosskey":
+            pushes(t.floor, t.x, t.y)
+        if attempt(t.floor, t.x, t.y, [f"{ident}_{t.what}_{t.room}"], False, 0):
+            fail(f"{t} opens before its time")
+        print(f"ok    {t} : closed", flush=True)
 
     if "--leave" in sys.argv:
         # (The dungeon is over, the doors are open)
@@ -354,10 +352,10 @@ def play(ident, floors, things):
                 return
         fail(f"{t[4][1]} {t[4][6:]} : nothing happened")
 
-    def solve(name, room, kinds):
+    def solve(all_):
         """The puzzle of a room : what is to be touched, in order (sadlib), on foot."""
-        all_ = [Thing(name, t[4]) for t in things[name] if t[4][1] in kinds and t[4][5] == room]
-        all_.sort(key=lambda t: t.what not in NUMBERED)
+        name, room = all_[0].floor, all_[0].room
+        go(name)
         moves = puzzle_moves(all_)
         for t, key, x, y in moves:
             if t.what == "crate":
@@ -393,19 +391,13 @@ def play(ident, floors, things):
                 return
         fail(f"the crate at {x} {y} is not pushed {key} : at {at}")
 
-    def lanterns():
-        name, key = find("key")
+    def song(t):
+        if isinstance(t, list):
+            return solve(t)
+        name, room = t.floor, t.room
         go(name)
-        solve(name, key[4][5], SMALL)
-
-    def song():
-        name, key = find("bosskey")
-        go(name)
-        room = key[4][5]
-        if not any(t[4][1] == "singer" for t in things[name]):
-            return solve(name, room, ("crate", "basin", "canvas"))
-        singer = [t for t in things[name] if t[4][1] == "singer"][0]
-        face(name, singer[0], singer[1])
+        singer = (t.x, t.y, 0, "", t.args)
+        face(name, t.x, t.y)
         console("press", "Return", "4")
         console("eval", 'Engine.wait(600)\nDev.reply("")')
         close()
@@ -418,35 +410,23 @@ def play(ident, floors, things):
             fail("the song is not solved")
         print(f"ok    the song ({singer[4][6]})", flush=True)
 
-    closed("door")
-    closed("key")
-    lanterns()
-    do("key")
-    do("door")
-    # The obstacles in the order they can be walked to
-    for _ in range(2):
-        for name in floors:
-            nests = [t for t in things[name] if t[4][1] == "nest" and (name, t[0], t[1]) not in gone]
-            if nests and name <= where()[2]:
-                kind = nests[0][4][-1]
-                break
+    dungeon = Dungeon(GAME, ident)
+    print(f"      {ident} : {' '.join(dungeon.ORDER)}", flush=True)
+    for step in dungeon.ORDER[1:-1]:
+        t = dungeon.steps[step]
+        for d in dungeon.early[step]:
+            closed(d)
+        if step.startswith("lanterns") or step == "song":
+            closed(next(o for o in dungeon.things if o.what in ("key", "bosskey") and o.room == (t[0] if isinstance(t, list) else t).room))
+            song(t)
+        elif step == "gate":
+            go(t.floor)
+            face(t.floor, t.x, t.y)
+            console("press", "Return", "4")
+            close()
+            gone.add((t.floor, t.x, t.y))
         else:
-            kind = [t for n in floors for t in things[n] if t[4][1] == "nest" and (n, t[0], t[1]) not in gone][0][4][-1]
-        do("nest", kind, fight=True)
-        do("obstacle", kind)
-    do("champion", fight=True)
-    name, t = find("gate")
-    go(name)
-    face(name, t[0], t[1])
-    console("press", "Return", "4")
-    close()
-    gone.add((name, t[0], t[1]))
-    closed("bossdoor")
-    closed("bosskey")
-    song()
-    do("bosskey")
-    do("bossdoor")
-    do("boss", fight=True)
+            do(t, fight=t.what in ("nest", "champion", "boss"))
     if variable(f"{ident}_done") != 1:
         fail("the boss is beaten, the dungeon is not done")
     print("ok    the heart of the tree", flush=True)

@@ -46,6 +46,11 @@ run = function(args: string[]) do
 	Engine.setVariable("t_champion", 1)
 	Test.equal((D.over(gate): string), "true", "beaten : open")
 
+	# A shortcut : the player (at 0 0) is on its west, opened from the east, then from the west
+	D.run(["use", "bar", "16", "20", "t", "d8", "E"])
+	Test.equal((Engine.variable("t_bar_d8"): string), "0", "barred from this side")
+	D.run(["use", "bar", "16", "20", "t", "d8", "O"])
+	Test.equal((Engine.variable("t_bar_d8"): string), "1", "the bar lifted from its side")
 	D.run(["use", "bossdoor", "8", "12", "t", "d4"])
 	Test.equal((Engine.variable("t_bossdoor_d4"): string), "0", "no big key")
 	# The big key : the flowers in the order of the song, 1 1 3 2
@@ -113,7 +118,7 @@ run = function(args: string[]) do
 	Test.equal((Bag.count(1): string), "2", "not again")
 
 	# A fight lost (the fake : startGraded answers false) changes nothing
-	D.run(["use", "boss", "8", "5", "t", "12", "3", "9"])
+	D.run(["use", "boss", "8", "5", "t", "12", "3", "9", "1"])
 	Test.equal((Engine.variable("t_done"): string), "0", "not beaten")
 	D.run(["use", "nest", "8", "4", "t", "5", "7", "6", "Eau"])
 	Test.equal((Engine.variable("t_help_Eau"): string), "0", "no help")

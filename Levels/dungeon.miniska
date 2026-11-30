@@ -297,6 +297,7 @@ sprite = function(args: string[]) : int do
 		when "gate" then -917
 		when "key" then -918
 		when "bosskey" then -919
+		when "bar" then -961
 		when "trunk", "entrance" then -921
 		when "singer" then -927
 		when "lantern" then -922
@@ -424,13 +425,16 @@ OUTSIDE = ["Un atelier sans couleurs, sa porte entrouverte. Quelqu'un peint dans
 PEACE = ["L'atelier est en paix. Ses toiles battent", "L'arbre est en paix. Son cœur bat", "La forge est en paix. Ses braises battent", "La grotte est en paix. Ses vagues battent"]
 WAKES = ["Une ombre se détache de la toile...", "Le cœur de l'arbre s'éveille...", "Le maître des Forges pose son marteau.", "Les eaux se soulèvent..."]
 
-# The faction of a dungeon, by its boss
-factionOfBoss = function(species: int) : int do
-	return match species
-		when 96 then 0
-		when 75 then 2
-		when 61 then 3
-		else 1
+# A bar : a shortcut, opened from the side its way out is the opposite of (E : from the east)
+behind = function(args: string[]) : bool do
+	player = Engine.entity("trainer")
+	x = Map.blockX(player)
+	y = Map.blockY(player)
+	return match args[6]
+		when "E" then x > (args[2]: int)
+		when "O" then x < (args[2]: int)
+		when "S" then y > (args[3]: int)
+		else y < (args[3]: int)
 	end
 end
 
@@ -792,6 +796,13 @@ use = function(args: string[]) do
 			GameDialog.message(who + " s'avance. " + cleared(args[6]))
 			finish(args)
 		end
+	else if what == "bar"
+		if behind(args)
+			finish(args)
+			GameDialog.message("La barre est levée. Le passage restera ouvert.")
+		else
+			GameDialog.message("Le passage est barré, de l'autre côté.")
+		end
 	else if what == "chest"
 		finish(args)
 		# (Carnet.claim : saved at once as the bag, a reload without saving does not fill it again)
@@ -817,7 +828,7 @@ use = function(args: string[]) do
 			GameDialog.message("Le passage se libère.")
 		end
 	else if what == "boss"
-		faction = factionOfBoss((args[6]: int))
+		faction = (args[8]: int)
 		GameDialog.message(WAKES[faction])
 		won = false
 		# (The master of the Forges : its level follows the player)

@@ -99,7 +99,14 @@ class Game:
             elif not self.fighting():
                 break
             self.wait(250)
-        self.script("tools/agent/warp.miniska", name, x, y)
+        try:
+            self.script("tools/agent/warp.miniska", name, x, y)
+        except Failure as e:
+            # (One met since it was looked at)
+            if "during a battle" not in str(e):
+                raise
+            self.wait(250)
+            self.warp(name, x, y)
 
     def talking(self):
         return self.eval("(GameDialog.open(): string)") == "true"
@@ -146,6 +153,10 @@ class Thing:
 # The things a room has several of (their number in their name)
 NUMBERED = ("lantern", "flower", "crate", "basin", "canvas", "dial", "shell", "pot")
 SMALL = ("lantern", "dial", "furnace", "shell", "pot", "swatch")
+
+
+# The key towards a bar, by the side it is opened from
+BEHIND = {"E": "A", "O": "D", "S": "W", "N": "S"}
 
 
 def puzzle_moves(things):
@@ -223,9 +234,9 @@ def puzzle_moves(things):
 
 
 class Dungeon:
-    # The way to the boss : what is done, in this order (its walls and doors checked : sad_dungeon)
-    ORDER = ["entrance", "lanterns", "key", "door", "nest1", "obstacle1", "nest2", "obstacle2", "champion", "gate", "song", "bosskey", "bossdoor", "boss", "exit"]
-
+    # ORDER : the way to the boss and all the rest of it, what is done, in this order, found from its floors (its story is drawn : the
+    # first dungeon of a world is entrance lanterns key door nest1 obstacle1 nest2 obstacle2 champion gate song bosskey bossdoor boss,
+    # the chests and the rooms off the way between them, exit). A second key : lanterns2, key2, door2...
     def __init__(self, game, ident=None):
         self.game = game
         self.world = glob.glob(f"{game.folder}/Saves/*/World")[0]
@@ -250,16 +261,107 @@ class Dungeon:
                     self.things.append(Thing(floor, rest))
                 elif trigger == "2":
                     self.ways.append((floor, int(x), int(y), rest))
-        # The two obstacles in the order they are met : their part (the first one closes stairs or a room of the floor 0)
-        doors = sorted((t for t in self.things if t.what == "obstacle"), key=lambda t: int(t.room[1:]))
-        nests = {t.more[2]: t for t in self.things if t.what == "nest"}
-        self.steps = {f"obstacle{k + 1}": d for k, d in enumerate(doors)}
-        self.steps.update({f"nest{k + 1}": nests[d.more[0]] for k, d in enumerate(doors)})
-        for what in ("key", "door", "champion", "gate", "bosskey", "bossdoor", "boss"):
-            self.steps[what] = next(t for t in self.things if t.what == what)
-        # (The puzzle of the small key, the one of the big key : lists of things ; the song : its singer)
-        self.steps["lanterns"] = sorted((t for t in self.things if t.what in SMALL), key=lambda t: t.what not in NUMBERED)
-        self.steps["song"] = next((t for t in self.things if t.what == "singer"), None) or [t for t in self.things if t.what in ("crate", "basin", "canvas")]
+        self.steps, self.results, self.keys, self.sides, self.early = {}, {}, {}, {}, {}
+        self.ORDER = self._order()
+
+    def walkable(self, floor):
+        from PIL import Image
+        corr = Image.open(f"{ROOT}/Resources/Chipsets/corr.png").convert("RGB")
+        solid = {corr.getpixel((6 + i % 24, i // 24)) for i in (2, 3, 4, *range(8, 34))}
+        base, middle = (Image.open(f"{self.world}/{floor}/{floor}{s}.bmp").convert("RGB") for s in ("", "M"))
+        return {(x, y) for x in range(base.width) for y in range(base.height)
+                if base.getpixel((x, y)) != (255, 255, 255) and middle.getpixel((x, y)) not in solid}
+
+    def _order(self):
+        """The floors played : what can be walked to, done, again. What is done at each step, the side each thing is come to from,
+        the doors met closed before each step."""
+        walk = {f: self.walkable(f) for f in self.floors}
+        gone, order, keys, helps, champion, bigkey = set(), ["entrance"], 0, set(), False, False
+        stairs = {(f, x, y): (rest[0], int(rest[1]), int(rest[2])) for f, x, y, rest in self.ways if rest[0] in walk}
+        out = next((f, x, y) for f, x, y, rest in self.ways if rest[0] not in walk)
+        counts, met = collections.Counter(), set()
+
+        def near():
+            blocks = {(t.floor, t.x, t.y) for t in self.things if id(t) not in gone and t.what != "wild"}
+            seen, queue = {out}, collections.deque([out])
+            while queue:
+                f, x, y = queue.popleft()
+                nexts = [(f, x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))] + ([stairs[(f, x, y)]] if (f, x, y) in stairs else [])
+                for n in nexts:
+                    if n not in seen and n not in blocks and n[1:] in walk[n[0]]:
+                        seen.add(n)
+                        queue.append(n)
+            sides = {}
+            for t in self.things:
+                for key, dx, dy in (("W", 0, 1), ("A", 1, 0), ("D", -1, 0), ("S", 0, -1)):
+                    if id(t) not in gone and t.what != "wild" and (t.floor, t.x + dx, t.y + dy) in seen:
+                        # (A bar : the side it is opened from, once it can be)
+                        if t.what != "bar" or key == BEHIND[t.more[0]]:
+                            sides[id(t)] = sides[id(t)] if id(t) in sides and t.what != "bar" else key
+                        else:
+                            sides.setdefault(id(t), key)
+            return sides
+
+        def named(what):
+            counts[what] += 1
+            return what + (str(counts[what]) if counts[what] > 1 or what in ("nest", "obstacle") else "")
+
+        def add(name, things, result, t):
+            order.append(name)
+            self.steps[name], self.results[name], self.sides[name] = things, result, sides[id(t)]
+            self.early[name] = [d for d in self.things if id(d) in closed and id(d) not in met]
+            met.update(id(d) for d in self.early[name])
+
+        rank = ["bosskey", "bossdoor", "key", "nest", "champion", "gate", "door", "obstacle", "bar", "chest", "boss"]
+        while True:
+            sides = near()
+            ready = lambda t: {"door": keys > 0, "obstacle": t.what == "obstacle" and t.more[0] in helps, "gate": champion, "bossdoor": bigkey,
+                               "bar": t.what == "bar" and sides.get(id(t)) == BEHIND[t.more[0]]}.get(t.what, t.what in rank)
+            here = [t for t in self.things if id(t) in sides and id(t) not in gone and t.what in rank]
+            closed = {id(t) for t in here if t.what in ("door", "bossdoor", "bar") and not ready(t)}
+            can = sorted((t for t in here if ready(t)), key=lambda t: rank.index(t.what))
+            if not can:
+                break
+            t = can[0]
+            if t.what in ("key", "bosskey"):
+                solved = {f"{self.id}_solved_{t.room}": 1}
+                if t.what == "key":
+                    puzzle = sorted((o for o in self.things if o.what in SMALL and o.room == t.room), key=lambda o: o.what not in NUMBERED)
+                    if puzzle[0].what == "lantern":
+                        solved[f"{self.id}_lanterns_{t.room}"] = 32
+                    add(named("lanterns"), puzzle, solved, t)
+                else:
+                    puzzle = next((o for o in self.things if o.what == "singer"), None) or [o for o in self.things if o.what in ("crate", "basin", "canvas")]
+                    add("song", puzzle, solved, t)
+                # (Its key is out of its cage : the same place)
+                closed = set()
+            result = {self.flag(t): 1}
+            if t.what == "key":
+                keys += 1
+                result[f"{self.id}_keys"] = keys
+            elif t.what == "door":
+                keys -= 1
+                result[f"{self.id}_keys"] = keys
+            elif t.what == "nest":
+                helps.add(t.more[2])
+                result[f"{self.id}_help_{t.more[2]}"] = 1
+            elif t.what in ("champion", "gate"):
+                champion = True
+                result[f"{self.id}_champion"] = 1
+                if t.what == "gate":
+                    del result[self.flag(t)]
+            elif t.what == "bosskey":
+                bigkey = True
+                result[f"{self.id}_bigkey"] = 1
+            elif t.what == "boss":
+                result[f"{self.id}_done"] = 1
+            add(named(t.what), t, result, t)
+            gone.add(id(t))
+        left = [str(t) for t in self.things if t.what in rank and id(t) not in gone]
+        if left:
+            raise Failure(f"{self.id} cannot be finished : {left}")
+        # (The boss last, before the way out)
+        return [o for o in order if o != "boss"] + ["boss", "exit"]
 
     def _at(self, ident):
         return [int(v) for v in open(f"{self.world}/{ident}.landmark").read().split()]
@@ -272,27 +374,7 @@ class Dungeon:
 
     def done(self, step):
         """What the game remembers of a step done : variable -> value."""
-        t = self.steps.get(step)
-        if step in ("entrance", "exit"):
-            return {}
-        if step == "lanterns":
-            return {f"{self.id}_solved_{t[0].room}": 1, **({f"{self.id}_lanterns_{t[0].room}": 32} if t[0].what == "lantern" else {})}
-        if step == "song":
-            return {f"{self.id}_solved_{(t[0] if isinstance(t, list) else t).room}": 1}
-        out = {self.flag(t): 1}
-        if step == "key":
-            out[f"{self.id}_keys"] = 1
-        elif step == "door":
-            out[f"{self.id}_keys"] = 0
-        elif step.startswith("nest"):
-            out[f"{self.id}_help_{t.more[2]}"] = 1
-        elif step in ("champion", "gate"):
-            out[f"{self.id}_champion"] = 1
-        elif step == "bosskey":
-            out[f"{self.id}_bigkey"] = 1
-        elif step == "boss":
-            out[f"{self.id}_done"] = 1
-        return out
+        return self.results.get(step, {})
 
     def variables(self):
         out = {}

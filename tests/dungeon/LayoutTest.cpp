@@ -19,6 +19,29 @@ static void Expect(bool ok, const std::string& what) {
 
 int main(int argc, char** argv) {
 	const auto theme = dungeon::GiantTree();
+	// rooms <faction> <seed> : its floors, a letter a block
+	if (argc == 4 && std::string{ argv[1] } == "rooms") {
+		auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, dungeon::ThemeOf(std::atoi(argv[2])) };
+		for (const auto& floor : dungeon::Build(dungeon::Generate(place.theme, std::strtoull(argv[3], nullptr, 10)), place)) {
+			std::printf("%s\n", floor.name.c_str());
+			for (auto y = 0; y < floor.height; y++) {
+				auto line = std::string{};
+				for (auto x = 0; x < floor.width; x++) {
+					const auto i = static_cast<std::size_t>(y * floor.width + x);
+					const auto b = floor.base[i], m = floor.middle[i];
+					line += b == dungeon::Tile::None ? ' ' : dungeon::IsWater(m) ? '~' : m == dungeon::Tile::Log ? 'o' : m == dungeon::Tile::Mushroom ? '*' : m == dungeon::Tile::Spring ? 'S' : m == dungeon::Tile::WallFace ? '=' : m != dungeon::Tile::None ? '#' : b == dungeon::Tile::Up ? '^' : b == dungeon::Tile::Down ? 'v' : '.';
+				}
+				for (const auto& event : floor.events) {
+					auto x = 0, yy = 0;
+					if (std::sscanf(event.c_str(), "%d %d", &x, &yy) == 2 && yy == y && event.find("place, ") != std::string::npos) {
+						line[static_cast<std::size_t>(x)] = static_cast<char>(std::toupper(event[event.find("place, ") + 7]));
+					}
+				}
+				std::printf("  %s\n", line.c_str());
+			}
+		}
+		return 0;
+	}
 	if (argc == 3 && std::string{ argv[1] } == "draw") {
 		const auto layout = dungeon::Generate(theme, std::strtoull(argv[2], nullptr, 10));
 		const auto wrong = dungeon::Check(theme, layout);
@@ -28,7 +51,7 @@ int main(int argc, char** argv) {
 	auto drawings = std::set<std::string>{};
 	auto least = std::size_t{ 99 }, most = std::size_t{ 0 };
 	for (auto seed = 0ULL; seed < 20000; seed++) {
-		const auto layout = dungeon::Generate(theme, seed);
+		const auto layout = dungeon::Generate(theme, seed, true);
 		const auto wrong = dungeon::Check(theme, layout);
 		Expect(wrong.empty(), "seed " + std::to_string(seed) + " : " + wrong);
 		if (seed % 40 == 0) {
@@ -45,7 +68,7 @@ int main(int argc, char** argv) {
 		least = std::min(least, layout.rooms.size());
 		most = std::max(most, layout.rooms.size());
 		if (seed % 1000 == 0) {
-			Expect(dungeon::Draw(dungeon::Generate(theme, seed)) == dungeon::Draw(layout), "the same plan for the same seed");
+			Expect(dungeon::Draw(dungeon::Generate(theme, seed, true)) == dungeon::Draw(layout), "the same plan for the same seed");
 		}
 	}
 	Expect(drawings.size() > 19000, "varied plans");
@@ -66,7 +89,7 @@ int main(int argc, char** argv) {
 	}
 	// A key wasted : a second locked door, a closet, with one key only
 	for (auto seed = 0ULL; seed < 200; seed++) {
-		auto layout = dungeon::Generate(theme, seed);
+		auto layout = dungeon::Generate(theme, seed, true);
 		for (auto& door : layout.doors) {
 			if (door.lock == dungeon::Lock::None && layout.rooms[static_cast<std::size_t>(door.to)].part == 0) {
 				door.lock = dungeon::Lock::Key;
@@ -100,7 +123,7 @@ int main(int argc, char** argv) {
 	Expect(songs.size() > 30, "varied songs");
 	// The floors : a door walled up, a wall gone, are seen
 	{
-		const auto layout = dungeon::Generate(theme, 7);
+		const auto layout = dungeon::Generate(theme, 7, true);
 		auto floors = dungeon::Build(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 });
 		for (auto& tile : floors[1].base) {
 			tile = tile == dungeon::Tile::Down ? dungeon::Tile::Floor : tile;
@@ -117,13 +140,36 @@ int main(int argc, char** argv) {
 	}
 	// The themes : each one finished with any team, its own place
 	auto kinds = std::set<std::string>{};
+	auto stories = std::set<std::string>{};
+	auto floorsSeen = std::map<int, int>{}, locksSeen = std::map<int, int>{};
+	auto wings = 0, bars = 0, loops = 0, plans = 0;
 	for (auto faction = 0; faction < 4; faction++) {
 		const auto other = dungeon::ThemeOf(faction);
-		Expect(other.faction == faction && other.wild.size() >= 4 && other.champion.species > 0 && other.boss.species > 0, "the theme " + other.name);
+		Expect(other.faction == faction && other.wild.size() >= 4 && !other.champions.empty() && !other.bosses.empty(), "the theme " + other.name);
 		kinds.insert(other.kind);
 		for (auto seed = 0ULL; seed < 3000; seed++) {
 			const auto layout = dungeon::Generate(other, seed);
 			Expect(dungeon::Check(other, layout).empty(), other.name + ", seed " + std::to_string(seed));
+			auto story = std::string{};
+			auto locks = 0;
+			for (const auto& door : layout.doors) {
+				const auto wing = layout.rooms[static_cast<std::size_t>(door.to)].wing;
+				wings += wing && door.lock != dungeon::Lock::None ? 1 : 0;
+				bars += door.lock == dungeon::Lock::Bar ? 1 : 0;
+				if (!wing && door.lock != dungeon::Lock::None && door.lock != dungeon::Lock::Bar) {
+					story += static_cast<char>('0' + static_cast<int>(door.lock));
+					story += door.stairs ? "^" : "";
+					locks++;
+				}
+			}
+			loops += layout.doors.size() >= layout.rooms.size() ? 1 : 0;
+			stories.insert(story);
+			floorsSeen[layout.floors]++;
+			locksSeen[locks]++;
+			plans++;
+			least = std::min(least, layout.rooms.size());
+			most = std::max(most, layout.rooms.size());
+			Expect(other.faction != 2 || dungeon::BossOf(other, seed).species == 75, "the master of the Forges");
 			if (seed % 60 == 0) {
 				auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, other };
 				Expect(dungeon::CheckFloors(layout, dungeon::Build(layout, place)).empty(), other.name + ", floors, seed " + std::to_string(seed));
@@ -131,6 +177,21 @@ int main(int argc, char** argv) {
 		}
 	}
 	Expect(kinds.size() == 4, "four kinds");
+	for (auto faction = 0; faction < 4; faction++) {
+		const auto other = dungeon::ThemeOf(faction);
+		auto champions = std::set<int>{}, bosses = std::set<int>{};
+		for (auto seed = 0ULL; seed < 400; seed++) {
+			champions.insert(dungeon::ChampionOf(other, seed).species);
+			bosses.insert(dungeon::BossOf(other, seed).species);
+		}
+		Expect(champions.size() == other.champions.size() && bosses.size() == other.bosses.size(), "every guardian is met");
+	}
+	Expect(stories.size() > 60 && floorsSeen.size() == 4 && locksSeen.size() == 3, "varied stories");
+	std::printf("%d stories drawn, %zu different, %zu to %zu rooms ; floors", plans, stories.size(), least, most);
+	for (const auto& [n, count] : floorsSeen) { std::printf(" %d:%d", n, count); }
+	std::printf(" ; locks");
+	for (const auto& [n, count] : locksSeen) { std::printf(" %d:%d", n, count); }
+	std::printf(" ; wings %d, shortcuts %d, with a loop or a shortcut %d\n", wings, bars, loops);
 	// The crates : from anywhere they can be, pushed back onto the plates (a search from the plates, pulling ; the player walks
 	// around them by the walls). The canvases : one stroke from the first one ; the basins : poured to the goal
 	{
@@ -179,11 +240,26 @@ int main(int argc, char** argv) {
 	}
 	// The rooms : varied inside ; the puzzles of a theme : all of them, rather its own
 	{
-		auto insides = std::set<std::vector<int>>{};
-		for (auto seed = 0ULL; seed < 4000; seed++) {
-			insides.insert(dungeon::Inside(seed, static_cast<int>(seed % 20)));
+		auto shapes = std::set<std::vector<dungeon::Ground>>{};
+		auto rooms = 0, whole = 0;
+		for (auto seed = 0ULL; seed < 200; seed++) {
+			auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, dungeon::ThemeOf(static_cast<int>(seed % 4)) };
+			const auto layout = dungeon::Generate(place.theme, seed);
+			for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
+				const auto kind = layout.rooms[static_cast<std::size_t>(i)].kind;
+				if (kind != dungeon::RoomKind::Fight && kind != dungeon::RoomKind::Nest) {
+					continue;
+				}
+				const auto shape = dungeon::Shape(layout, place, i);
+				Expect(shape == dungeon::Shape(layout, place, i), "the same room for the same seed");
+				shapes.insert(shape);
+				rooms++;
+				whole += std::count(shape.begin(), shape.end(), dungeon::Ground::Floor) >= 15 * 10 - 6 ? 1 : 0;
+			}
 		}
-		Expect(insides.size() > 300, "varied rooms : " + std::to_string(insides.size()));
+		Expect(static_cast<int>(shapes.size()) > rooms * 9 / 10, "varied rooms : " + std::to_string(shapes.size()) + " of " + std::to_string(rooms));
+		Expect(whole < rooms / 5, "rooms left open : " + std::to_string(whole) + " of " + std::to_string(rooms));
+		std::printf("%d rooms, %zu shapes, %d nearly open\n", rooms, shapes.size(), whole);
 		for (auto faction = 0; faction < 4; faction++) {
 			auto small = std::map<int, int>{}, big = std::map<int, int>{};
 			auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, dungeon::ThemeOf(faction) };

@@ -61,7 +61,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 	site.place.x = site.x - cx * Chunk;
 	site.place.y = site.y - cy * Chunk + 1;
-	site.layout = Generate(site.place.theme, static_cast<std::uint64_t>(seed) * 1000003ULL + static_cast<std::uint64_t>(rx) * 4099ULL + static_cast<std::uint64_t>(ry));
+	site.layout = Generate(site.place.theme, static_cast<std::uint64_t>(seed) * 1000003ULL + static_cast<std::uint64_t>(rx) * 4099ULL + static_cast<std::uint64_t>(ry), home);
 	return site;
 }
 
@@ -89,7 +89,7 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 				for (auto x = 0; x < floor.width; x++) {
 					const auto tile = (*tiles)[static_cast<std::size_t>(y * floor.width + x)];
 					if (tile != Tile::None) {
-						const auto* colour = corr.at(FirstColumn + static_cast<int>(tile), 0);
+						const auto* colour = corr.at(FirstColumn + static_cast<int>(tile) % ChipsetTiles, static_cast<int>(tile) / ChipsetTiles);
 						std::copy(colour, colour + 3, image.at(x, y));
 					}
 				}

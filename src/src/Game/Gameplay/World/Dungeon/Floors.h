@@ -11,9 +11,14 @@ namespace dungeon {
 	constexpr int RoomWidth = 17;
 	constexpr int RoomHeight = 13;
 
-	// A tile : its place in the chipset (Resources/Dungeon/arbre.png, a row, from FirstColumn)
-	enum class Tile { None = -1, Floor = 0, FloorKnot, WallTop, WallFace, Log, Up, Down, Mat, Spring, Mushroom };
-	constexpr int TileCount = 10;
+	// A tile : its place in the chipset (Resources/Dungeon/arbre.png, rows of ChipsetTiles, from FirstColumn)
+	enum class Tile { None = -1, Floor = 0, FloorKnot, WallTop, WallFace, Log, Up, Down, Mat, Spring, Mushroom,
+		// The top of a wall, its edges inked (+ 1 the floor above, + 2 on the right, + 4 on the left) ; the water of the place (its
+		// banks : + 1 above, + 2 on the right, + 4 below, + 8 on the left)
+		Edge, Water = Edge + 8 };
+	constexpr int TileCount = static_cast<int>(Tile::Water) + 16;
+	constexpr int ChipsetTiles = 24; // a row
+	constexpr bool IsWater(Tile tile) { return tile >= Tile::Water; }
 	// The first column of the tiles : the columns before are the water of every chipset (Generation/Chipset InWaterRegion), a
 	// wall there would be water for the game
 	constexpr int FirstColumn = 6;
@@ -43,11 +48,18 @@ namespace dungeon {
 	};
 	// The puzzles of a dungeon, drawn from its seed : of the small key (0 the pots, 1 the lanterns, 2 the dials, 3 the shells), of the big
 	// key (0 the canvases, 1 the song, 2 the crates, 3 the basins) ; rather the ones of its theme (1 time in 2)
-	int SmallPuzzle(const Place& place, std::uint64_t seed);
+	// (nth : of the rooms of a small key, another one each)
+	int SmallPuzzle(const Place& place, std::uint64_t seed, int nth = 0);
 	int BigPuzzle(const Place& place, std::uint64_t seed);
-	// What stands in a room, its walls inside : the blocks (x + 100 y, of the room) that block, symmetrical ; never on the ways (the doors,
-	// the stairs, the middle), never a corner that cannot be walked to
-	std::vector<int> Inside(std::uint64_t seed, int room);
+
+	// The room inside its walls, a place for each block (RoomWidth x RoomHeight) : its shape is drawn (corners cut, corridors, a cave,
+	// a partition, a lake, colonnades), rather the ones of its theme ; the doors are somewhere along their walls, some of them wide. The
+	// rooms of the puzzles, of the guardians and the entrance stay open, their corners cut at most. Its ways and what stands in it can
+	// always be walked to
+	enum class Ground { Floor, Wall, Water, Pillar, Thing };
+	std::vector<Ground> Shape(const Layout& layout, const Place& place, int room);
+	// Where a thing stands in its room (the second one : of a fight)
+	std::pair<int, int> Spot(const Layout& layout, int room, int which = 0);
 
 	// The puzzles : the lanterns of a room (a bit each, lit), what touching one changes ; the song of the flowers (its notes,
 	// 1 to 3, as the digits of a number). Levels/dungeon.miniska plays them

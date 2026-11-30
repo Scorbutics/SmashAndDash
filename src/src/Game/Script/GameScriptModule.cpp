@@ -669,6 +669,11 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 			// The first moves it learns, none forgotten for a later one (a player who says no ; the latest ones : a new Pokemon)
 			auto learned = LearnableSkills(data);
 			std::stable_sort(learned.begin(), learned.end(), [](const LearnableSkill& a, const LearnableSkill& b) { return a.level < b.level; });
+			// (But the ones of the level 1, the first to be forgotten, once there are others)
+			const auto others = std::count_if(learned.begin(), learned.end(), [level](const LearnableSkill& s) { return s.level > 1 && s.level <= level; });
+			if (others >= MovesetSize) {
+				learned.erase(std::remove_if(learned.begin(), learned.end(), [](const LearnableSkill& s) { return s.level <= 1; }), learned.end());
+			}
 			pokemon->skills.clear();
 			for (const auto& skill : learned) {
 				if (skill.level <= level && pokemon->skills.size() < static_cast<std::size_t>(MovesetSize)) {
