@@ -150,6 +150,22 @@ export function build(THREE, S, options = {}) {
 		const c = group(`pnj${975 + k}`); for (const s of [-1, 1]) box(c, s * 0.24, 0.3, 0, 0.08, 0.7, 0.08, BARK, 0.3).rotation.z = s * 0.18; box(c, 0, 0.64, 0.04, 0.76, 0.62, 0.08, "#8a7a60", 0.1); box(c, 0, 0.64, 0.1, 0.64, 0.5, 0.04, color, 0.05, { flat: true });
 		const m = group(`pnj${978 + k}`); box(m, 0, 0.5, 0, 0.14, 1, 0.14, "#5a5348", 0.3); box(m, 0, 0.9, 0.06, 0.6, 0.44, 0.1, "#f0c830", 0.1); ball(m, 0, 0.9, 0.14, 0.2, 0.15, 0.04, color, { flat: true });
 	});
+	// The traps, by theme (the workshop, the tree, the forge, the cave), their states : asleep, about to spring, out ; and the ones that glide
+	for (let k = 0; k < 3; k++) {
+		// The ink : a blot, it bubbles, a spike of it
+		const ink = group(`trap0_${k}`); ball(ink, 0, 0.03, 0, 0.36 + k * 0.03, 0.05, 0.26, "#4a3a6a", { flat: true }); if (k === 1) for (const [x, z] of [[-0.14, 0.04], [0.12, -0.04], [0.02, 0.1]]) ball(ink, x, 0.12, z, 0.1, 0.1, 0.1, "#7a62a8"); if (k === 2) for (const [x, h] of [[-0.2, 0.6], [0, 0.95], [0.2, 0.7]]) ball(ink, x, h / 2, 0.02, 0.13, h / 2, 0.12, "#5a4688");
+		// The thorns : their buds, risen, out
+		const thorns = group(`trap1_${k}`); ball(thorns, 0, 0.03, 0, 0.36, 0.05, 0.26, "#4a5a30", { flat: true }); [[-0.24, 0.02], [-0.08, 0.08], [0.08, -0.04], [0.24, 0.04]].forEach(([x, z], n) => { const h = [0.08, 0.26, 0.82 - (n % 2) * 0.16][k]; const t = ball(thorns, x, h / 2, z, k === 2 ? 0.085 : 0.07, h / 2, 0.07, k === 2 ? "#39324a" : "#6a8a3a"); t.rotation.z = (n - 1.5) * 0.12; });
+		// The flames : a grate, it glows, a flame
+		const fire = group(`trap2_${k}`); box(fire, 0, 0.02, 0, 0.72, 0.05, 0.52, "#33262a", 0.1); for (let n = -2; n <= 2; n++) box(fire, n * 0.13, 0.05, 0, 0.05, 0.03, 0.46, k ? "#f0a030" : "#5a4a48", 0.1, { flat: true }); if (k === 1) ball(fire, 0, 0.12, 0, 0.14, 0.1, 0.1, "#f0c830", { flat: true }); if (k === 2) { ball(fire, 0, 0.42, 0, 0.28, 0.44, 0.2, "#e0561e"); ball(fire, -0.16, 0.3, 0.06, 0.14, 0.32, 0.12, "#e8742c"); ball(fire, 0.02, 0.34, 0.16, 0.15, 0.28, 0.08, "#f8d050", { flat: true }); }
+		// The jets : a hole, it drips, a jet
+		const jet = group(`trap3_${k}`); ball(jet, 0, 0.03, 0, 0.34, 0.05, 0.25, "#6a8a94", { flat: true }); ball(jet, 0, 0.06, 0, 0.18, 0.04, 0.13, "#24405a", { flat: true }); if (k === 1) for (const x of [-0.08, 0.1]) ball(jet, x, 0.18, 0.02, 0.06, 0.09, 0.06, "#8fd0ec"); if (k === 2) { ball(jet, 0, 0.48, 0, 0.17, 0.5, 0.15, "#4fa4e8"); for (const s of [-1, 1]) ball(jet, s * 0.17, 0.82, 0, 0.15, 0.12, 0.12, "#8fd0ec"); ball(jet, 0, 0.98, 0, 0.16, 0.12, 0.13, "#d8f0fa"); }
+	}
+	// Gliding : a drop of ink, a ball of brambles, an ember, a bubble
+	const drop0 = group("trap4_2"); ball(drop0, 0, 0.4, 0, 0.34, 0.36, 0.32, "#5a4688"); ball(drop0, 0, 0.76, 0, 0.13, 0.22, 0.12, "#5a4688"); ball(drop0, -0.12, 0.5, 0.28, 0.07, 0.09, 0.04, "#b8a8e0", { flat: true });
+	const bramble = group("trap5_2"); ball(bramble, 0, 0.4, 0, 0.32, 0.32, 0.3, "#4a5a30", { facets: true }); for (let n = 0; n < 10; n++) { const a = n * 0.628; ball(bramble, Math.cos(a) * 0.34, 0.4 + Math.sin(a) * 0.34, 0.06, 0.06, 0.06, 0.06, "#39324a"); }
+	const ember = group("trap6_2"); ball(ember, 0, 0.4, 0, 0.34, 0.34, 0.3, "#8a3c2c", { facets: true }); ball(ember, 0, 0.42, 0.22, 0.22, 0.22, 0.1, "#f0a030", { flat: true }); ball(ember, 0, 0.44, 0.3, 0.1, 0.1, 0.04, "#f8e080", { flat: true });
+	const bubble = group("trap7_2"); ball(bubble, 0, 0.44, 0, 0.36, 0.36, 0.32, "#4fa4e8"); ball(bubble, -0.12, 0.58, 0.28, 0.1, 0.08, 0.04, "#e8f6fc", { flat: true }); ball(bubble, 0.14, 0.3, 0.28, 0.05, 0.05, 0.03, "#b8e0f6", { flat: true });
 	const hollow = group("pnj920"); ball(hollow, 0, 0.5, -0.05, 0.62, 0.72, 0.36, BARK, { facets: true }); ball(hollow, 0, 0.34, 0.26, 0.26, 0.36, 0.1, "#1c1412", { flat: true }); ball(hollow, 0, 1.06, -0.1, 0.66, 0.34, 0.36, LEAF, { facets: true });
 	hollow.scale.setScalar(0.82);
 	S.ink(root);
@@ -163,6 +179,6 @@ export function build(THREE, S, options = {}) {
 	tile("tile_log", "log", { target: [0, -0.1] });
 	for (const name of ["up", "down", "mat"]) tile(`tile_${name}`, name);
 	for (const name of ["spring", "mushroom"]) tile(`tile_${name}`, name, { target: [0, -0.12] });
-	for (const name of Object.keys(groups).filter((n) => n.startsWith("pnj"))) views.push({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 });
+	for (const name of Object.keys(groups).filter((n) => n.startsWith("pnj") || n.startsWith("trap"))) views.push({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 });
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
 }

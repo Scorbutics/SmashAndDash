@@ -34,6 +34,9 @@ class Data(Dungeon):
             elif line.startswith("event "):
                 head, *rest = line[6:].split(", ")
                 ex, ey, trigger, script = head.split(" ")
+                if "trap.miniska" in script:
+                    # (Traps block nothing)
+                    continue
                 if rest and rest[0] == "room":
                     self.rooms[rest[5]] = (floor, int(rest[1]), int(rest[2]), int(rest[3]), int(rest[6]))
                 elif trigger == "0":

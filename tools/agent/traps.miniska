@@ -1,0 +1,35 @@
+# Traps across the room of a dungeon the player is in, at once : traps.miniska <theme : 0 the workshop, 1 the tree, 2 the forge, 3 the cave>
+# <seed> : two lines, the rows 5 and 8 (the scripts edited are read again first ; what the last ones placed goes) ; "clear" : only that
+Engine = import "bind:ska.engine"
+Dev = import "bind:ska.dev"
+Map = import "bind:game.map"
+Character = import "bind:game.character"
+
+run = function(args: string[]) do
+	Dev.reply(Dev.reload())
+	x = Map.blockX(Engine.entity("trainer")) / 17 * 17
+	y = Map.blockY(Engine.entity("trainer")) / 13 * 13
+	for(k = 0
+	 k < 17 * 13
+	 k = k + 1) do
+		entity = Engine.entity("trap_" + ((x + k % 17): string) + "_" + ((y + k / 17): string))
+		if Engine.exists(entity)
+			Character.remove(entity)
+		end
+	end
+	if args[0] != "clear"
+		lines = ["room", args[0], args[1], "2"]
+		[5, 8] | (row, n) do
+			lines = lines + "15"
+			for(k = 1
+			 k < 16
+			 k = k + 1) do
+				lines = lines + ((x + k): string)
+				lines = lines + ((y + row): string)
+			end
+		end
+		# (The ones removed are gone at the next update)
+		Engine.wait(60)
+		Engine.script("./Levels/trap.miniska", lines)
+	end
+end

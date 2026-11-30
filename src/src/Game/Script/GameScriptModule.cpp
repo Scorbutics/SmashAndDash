@@ -53,6 +53,7 @@
 #include "../Gameplay/Fight/FightComponent.h"
 #include "../Gameplay/Fight/BattleRules.h"
 #include "../Gameplay/Data/Team.h"
+#include "../Gameplay/Mobs/System/TrapSystem.h"
 #include "../Gameplay/Data/SaveSlots.h"
 #include "../Gameplay/Data/Storage.h"
 #include "../Gameplay/Data/ScreenModel.h"
@@ -593,6 +594,20 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ block != nullptr && (block->properties.bitMask & property) == property };
 	});
 
+	m_builder.bindField("trap", [&entityManager, &worldState](std::vector<ska::NodeValue> params) {
+		auto trap = TrapComponent{};
+		trap.from = { Int(params[1]), Int(params[2]) };
+		trap.to = { Int(params[3]), Int(params[4]) };
+		trap.period = static_cast<unsigned int>(std::max(100, Int(params[5])));
+		trap.out = static_cast<unsigned int>(std::max(0, Int(params[6])));
+		trap.soon = static_cast<unsigned int>(std::max(0, Int(params[7])));
+		trap.age = static_cast<unsigned int>(std::max(0, Int(params[8])));
+		const auto name = "trap_" + std::to_string(trap.from.x) + "_" + std::to_string(trap.from.y);
+		if (worldState.getEntityLocator().getEntityId(name) == nullptr) {
+			TrapSystem::place(entityManager, Int(params[0]), name, trap, worldState.getWorld().getBlockSize());
+		}
+		return ska::NodeValue{};
+	});
 	m_builder.bindField("paintedBlocks", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<long>(worldState.paintedBlocks()) };
 	});
@@ -673,6 +688,24 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 
 	m_builder.bindField("move", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ Team{ worldState.getSaveGame().getPathName() }.move(Int(params[0]), Int(params[1])) };
+	});
+
+	m_builder.bindField("hurt", [&vm, &worldState](std::vector<ska::NodeValue> params) {
+		const auto percent = Int(params[0]);
+		return AfterStep(vm, [&worldState, percent]() {
+			auto team = Team{ worldState.getSaveGame().getPathName() };
+			const auto index = team.firstAble();
+			if (index.has_value()) {
+				auto pokemon = *team.member(*index);
+				const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon.id) + ".ini" };
+				const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
+				auto& rules = worldState.getBattleRules();
+				const auto most = rules.maxHp(data.get<int>("BaseStats hp"), rules.level(pokemon.experience, needed));
+				pokemon.hp = std::max(1, pokemon.hp - std::max(1, most * percent / 100));
+				team.setMember(*index, pokemon);
+			}
+			return ska::NodeValue{};
+		});
 	});
 
 	m_builder.bindField("release", [&worldState](std::vector<ska::NodeValue> params) {

@@ -301,6 +301,32 @@ int main(int argc, char** argv) {
 			Expect(dungeon::SmallPuzzle(place, 77) == faction && dungeon::BigPuzzle(place, 78) == faction, "the first dungeon : its own");
 		}
 	}
+	{
+		// The traps : in about a room in 5 ; never against a way or what stands there, safe ground on both sides
+		auto rooms = 0, trapped = 0, lines = 0, dungeons = 0;
+		for (auto faction = 0; faction < 4; faction++) {
+			for (auto seed = 1ULL; seed <= 100; seed++) {
+				const auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, dungeon::ThemeOf(faction) };
+				const auto layout = dungeon::Generate(place.theme, seed * 7919ULL, false);
+				dungeons++;
+				for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
+					rooms++;
+					const auto traps = dungeon::Traps(layout, place, i);
+					trapped += traps.empty() ? 0 : 1;
+					const auto shape = dungeon::Shape(layout, place, i);
+					const auto [sx, sy] = dungeon::Spot(layout, place, i);
+					for (const auto& line : traps) {
+						lines++;
+						for (const auto& [x, y] : line) {
+							Expect(shape[static_cast<std::size_t>(y * dungeon::RoomWidth + x)] == dungeon::Ground::Floor && std::max(std::abs(x - sx), std::abs(y - sy)) > 1, "a trap on the floor, off what stands there");
+						}
+					}
+				}
+			}
+		}
+		std::printf("traps : %d rooms of %d, %d lines, %.1f a dungeon\n", trapped, rooms, lines, static_cast<double>(trapped) / dungeons);
+		Expect(trapped > dungeons, "a room of traps a dungeon at least");
+	}
 	auto codes = std::set<int>{}, shells = std::set<int>{}, mixes = std::set<int>{};
 	for (auto seed = 0ULL; seed < 2000; seed++) {
 		const auto code = std::to_string(dungeon::DialCode(seed, 3));

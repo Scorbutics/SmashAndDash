@@ -60,4 +60,12 @@ for n in [n for n in range(910, 981) if n != 957]:
         for column in range(6):
             sheet.paste(frame, (column * 72, row * 72))
     sheet.save(f"Sprites/Charsets/pnj{n}.png")
+# The traps (981 to 984 : their rows are their states ; 985 to 988, gliding : out) : Gameplay/Mobs/System/TrapSystem
+for k in range(8):
+    sheet = Image.new("RGB", (432, 576), KEY)
+    for row in range(8):
+        frame = flat(Image.open(f"{work}/trap{k}_{min(row, 2) if k < 4 else 2}.png"))
+        for column in range(6):
+            sheet.paste(frame, (column * 72, row * 72))
+    sheet.save(f"Sprites/Charsets/pnj{981 + k}.png")
 PY

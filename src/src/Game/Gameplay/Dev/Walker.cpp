@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "Walker.h"
+#include "Game/Gameplay/Mobs/System/TrapSystem.h"
 #include <algorithm>
 #include <cmath>
 #include <set>
@@ -268,6 +269,14 @@ void Walker::walk(const unsigned int elapsed) {
 				m_step = Step::Face;
 			}
 		}
+		return;
+	}
+	// A trap there, now or before it has crossed : it waits (on it already : it goes on)
+	constexpr auto Crossing = 900U;
+	const auto on = here();
+	if (!(on == target) && TrapSystem::dangerous(m_entityManager, target, Crossing) && !TrapSystem::dangerous(m_entityManager, on, 300U)) {
+		steer(0, 0);
+		m_stuck = 0;
 		return;
 	}
 	// Across first (in the middle of its way : it slides along nothing), then along it

@@ -1,0 +1,89 @@
+# The traps of the dungeons (src/src/Game/Gameplay/Mobs : TrapComponent, TrapSystem ; where : World/Dungeon/Floors Traps) : lines across
+# a room that spring in a wave, or one that glides along its line. Edit and come into the floor again (or tools/room traps:<seed>).
+# A floor, each time it is loaded : room, <theme : 0 the workshop, 1 the tree, 2 the forge, 3 the cave>, <seed>, <lines>, then of each line its
+# number of blocks, x, y, x, y...
+# The player touched (the game has put it back on safe ground) : hurt.
+Map = import "bind:game.map"
+Party = import "bind:game.party"
+
+# Sprites/Charsets/pnj981 to 984 (the lines : ink, thorns, flames, jets), 985 to 988 (the ones that glide)
+Line = 981
+Glider = 985
+# A turn of a line (ms), out at its end ; from a block to the next
+Turn = 2600
+Out = 900
+Soon = 600
+Wave = 160
+# A block of the way of a glider (ms)
+Pace = 420
+# What being touched costs to the first Pokemon able to fight (percents of its hit points, never the last one)
+Cost = 12
+
+turn = function(seed: int, line: int) : int do
+	return Turn + ((seed * 7 + line * 3) % 4) * 150
+end
+
+# A line long enough glides, 1 time in 2
+glides = function(seed: int, line: int, size: int) : bool do
+	return size >= 5 && (seed / 3 + line) % 2 == 0
+end
+
+# The wave : 0 from one end to the other, 1 from the middle, 2 every other block, 3 all at once
+shift = function(seed: int, line: int, k: int, size: int) : int do
+	way = (seed / 5 + line) % 4
+	if way == 0
+		return k * Wave
+	end
+	if way == 1
+		d = k * 2 - size + 1
+		if d < 0
+			d = 0 - d
+		end
+		return d * Wave / 2
+	end
+	if way == 2
+		return (k % 2) * Turn / 2
+	end
+	return 0
+end
+
+place = function(theme: int, seed: int, line: int, xs: int[], ys: int[]) do
+	size = xs.size()
+	if glides(seed, line, size)
+		Map.trap(0 - (Glider + theme), xs[0], ys[0], xs[size - 1], ys[size - 1], size * Pace * 2, 0, 0, seed * 37 % 1000)
+		return
+	end
+	period = turn(seed, line)
+	for(k = 0
+	 k < size
+	 k = k + 1) do
+		Map.trap(0 - (Line + theme), xs[k], ys[k], xs[k], ys[k], period, Out, Soon, (seed * 37 + shift(seed, line, k, size)) % period)
+	end
+end
+
+room = function(args: string[]) do
+	at = 4
+	for(line = 0
+	 line < (args[3]: int)
+	 line = line + 1) do
+		xs = []: int
+		ys = []: int
+		size = (args[at]: int)
+		for(k = 0
+		 k < size
+		 k = k + 1) do
+			xs = xs + (args[at + 1 + 2 * k]: int)
+			ys = ys + (args[at + 2 + 2 * k]: int)
+		end
+		place((args[1]: int), (args[2]: int), line, xs, ys)
+		at = at + 1 + 2 * size
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		room(args)
+	else
+		Party.hurt(Cost)
+	end
+end

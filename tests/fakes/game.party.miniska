@@ -23,6 +23,7 @@ end
 boxed = function() : bool do return isBoxed end
 boxSize = function() : int do return 0 end
 size = function() : int do return members end
+hurt = function(percent: int) do end
 release = function(index: int) : bool do
 	members = members - 1
 	return true

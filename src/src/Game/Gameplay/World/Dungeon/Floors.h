@@ -71,6 +71,12 @@ namespace dungeon {
 	// Where a thing stands in its room (the second one : of a fight)
 	std::pair<int, int> Spot(const Layout& layout, const Place& place, int room, int which = 0);
 
+	// The traps of a room (Levels/trap.miniska) : lines of blocks across it, between its ways, or between a way and what stands
+	// there : the safe ground goes on on both sides, a way or a thing never against one. In the rooms without a puzzle that do not
+	// close (a fight, a nest, a treasure) ; 2 lines at most, none when no line cuts the room
+	using Line = std::vector<std::pair<int, int>>;
+	std::vector<Line> Traps(const Layout& layout, const Place& place, int room);
+
 	// The puzzles : the lanterns of a room (a bit each, lit), what touching one changes ; the song of the flowers (its notes,
 	// 1 to 3, as the digits of a number). Levels/dungeon.miniska plays them
 	constexpr int Lanterns = 5;

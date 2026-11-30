@@ -50,6 +50,11 @@ blockHasProperty = function(layer: int, x: int, y: int, property: int) : bool do
 # no character (the water is free, blockHasProperty tells it). Out of the map : false
 blockFree = function(x: int, y: int) : bool do return false end
 
+# A trap (Levels/trap.miniska) : drawn with a sheet of the charsets (its rows : asleep, about to spring, out), on a block (to the same one : it
+# springs each "period" ms, out during "out", announced "soon" ms before) or gliding to another and back in "period" ms ; "shift" : its
+# place in its turn, ms. It blocks nothing ; who it touches is put back on safe ground, then Levels/trap.miniska is started : hurt
+trap = function(sprite: int, x: int, y: int, toX: int, toY: int, period: int, out: int, soon: int, shift: int) do end
+
 # Shakes the camera during "duration" milliseconds, up to "intensity" pixels (less and less). The script does not wait.
 shake = function(duration: int, intensity: int) do end
 

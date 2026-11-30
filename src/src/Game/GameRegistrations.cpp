@@ -17,6 +17,7 @@
 #include "Gameplay/Mobs/WildPokemonComponent.h"
 #include "Gameplay/World/ChunkOwnedComponent.h"
 #include "Gameplay/Mobs/ArrivalComponent.h"
+#include "Gameplay/Mobs/TrapComponent.h"
 
 SKA_DEFINE_COMPONENT(SkillsHolderComponent);
 SKA_DEFINE_COMPONENT(SkillComponent);
@@ -32,6 +33,7 @@ SKA_DEFINE_COMPONENT(MobSpawnAreaComponent);
 SKA_DEFINE_COMPONENT(WildPokemonComponent);
 SKA_DEFINE_COMPONENT(ChunkOwnedComponent);
 SKA_DEFINE_COMPONENT(ArrivalComponent);
+SKA_DEFINE_COMPONENT(TrapComponent);
 
 namespace ska {
 	SKA_DEFINE_GUI_EVENT(ska::ValueChangedEventListener<int>);

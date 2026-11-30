@@ -1,0 +1,28 @@
+# The traps of the dungeons (Levels/trap.miniska)
+Test = import "bind:std.native.test"
+Map = import "bind:game.map"
+T = import "wd:Levels/trap"
+
+run = function(args: string[]) do
+	gliding = 0
+	for(seed = 0
+	 seed < 60
+	 seed = seed + 1) do
+		if T.glides(seed, 0, 8)
+			gliding = gliding + 1
+		end
+		Test.equal((T.glides(seed, 0, 4): string), "false", "a short line does not glide")
+		# Between two springs of a line, the time to cross it
+		Test.equal(((T.turn(seed, 0) - T.Out - T.Soon >= 1000): string), "true", "time to cross")
+	end
+	Test.equal((gliding: string), "30", "1 time in 2")
+	# Two lines of a floor : one that springs (seed 3), a block each ; its times make sense
+	T.room(["room", "2", "3", "1", "3", "4", "9", "5", "9", "6", "9"])
+	placed = Map.traps()
+	Test.equal((placed.size(): string), "3", "a trap a block")
+	Test.equal(placed[0], "-983 4 9 4 9 true", "the flames of the forge")
+	T.room(["room", "3", "0", "1", "5", "1", "2", "2", "2", "3", "2", "4", "2", "5", "2"])
+	placed = Map.traps()
+	Test.equal((placed.size(): string), "4", "one for the line")
+	Test.equal(placed[3], "-988 1 2 5 2 true", "the bubble goes from an end to the other")
+end

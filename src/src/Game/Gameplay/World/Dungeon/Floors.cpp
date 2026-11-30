@@ -628,6 +628,17 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			builder.event(x0 + sx, y0 + sy, 0, "Levels/puzzle.miniska, room, " + S(puzzle) + ", " + S(x0) + ", " + S(y0) + ", " + place.id + ", " + S(i) + ", "
 				+ S(1 + static_cast<int>((layout.seed / 5 + static_cast<std::uint64_t>(i) * 7919) % 100000)));
 		};
+		// (The events read by the script : a room, its lines, the blocks of each)
+		if (const auto traps = Traps(layout, place, i); !traps.empty()) {
+			auto text = "Levels/trap.miniska, room, " + S(place.theme.faction) + ", " + S(static_cast<int>(layout.seed % 1000) + i * 7) + ", " + S(static_cast<int>(traps.size()));
+			for (const auto& line : traps) {
+				text += ", " + S(static_cast<int>(line.size()));
+				for (const auto& [tx, ty] : line) {
+					text += ", " + S(x0 + tx) + ", " + S(y0 + ty);
+				}
+			}
+			builder.event(x0 + traps.front().front().first, y0 + traps.front().front().second, 0, text);
+		}
 		switch (room.kind) {
 		case RoomKind::Entrance:
 			// (A spring : a team beaten comes back to it)
@@ -846,6 +857,87 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		}
 	}
 	return floors;
+}
+
+std::vector<dungeon::Line> dungeon::Traps(const Layout& layout, const Place& place, const int room) {
+	const auto kind = layout.rooms[static_cast<std::size_t>(room)].kind;
+	if ((kind != RoomKind::Fight && kind != RoomKind::Nest && kind != RoomKind::Treasure) || Locks(layout, room) || RoomPuzzle(layout, place, room) >= 0) {
+		return {};
+	}
+	const auto shape = Shape(layout, place, room);
+	const auto ways = Ways(layout, room);
+	auto things = std::vector<std::pair<int, int>>{ Spot(layout, place, room) };
+	if (kind == RoomKind::Fight) {
+		things.push_back(Spot(layout, place, room, 1));
+	}
+	const auto floor = [&shape](const int x, const int y) {
+		return x >= 0 && y >= 0 && x < RoomWidth && y < RoomHeight && shape[static_cast<std::size_t>(y * RoomWidth + x)] == Ground::Floor;
+	};
+	const auto near = [](const std::vector<std::pair<int, int>>& list, const int x, const int y) {
+		return std::any_of(list.begin(), list.end(), [x, y](const auto& p) { return std::abs(p.first - x) <= 1 && std::abs(p.second - y) <= 1; });
+	};
+	// The blocks walked to from one, without a line
+	const auto reach = [&floor](const std::pair<int, int> from, const std::set<std::pair<int, int>>& without) {
+		auto seen = std::set<std::pair<int, int>>{ from };
+		auto queue = std::deque<std::pair<int, int>>{ from };
+		while (!queue.empty()) {
+			const auto [x, y] = queue.front();
+			queue.pop_front();
+			for (const auto& [dx, dy] : { std::pair{ 1, 0 }, std::pair{ -1, 0 }, std::pair{ 0, 1 }, std::pair{ 0, -1 } }) {
+				if (floor(x + dx, y + dy) && without.count({ x + dx, y + dy }) == 0 && seen.insert({ x + dx, y + dy }).second) {
+					queue.push_back({ x + dx, y + dy });
+				}
+			}
+		}
+		return seen;
+	};
+	if (ways.empty() || !floor(ways.front().first, ways.front().second)) {
+		return {};
+	}
+	struct Candidate {
+		Line line;
+		bool column = false;
+		int at = 0;
+	};
+	auto candidates = std::vector<Candidate>{};
+	const auto consider = [&](const bool column, const int at) {
+		auto line = Line{};
+		for (auto k = 0; k < (column ? RoomHeight : RoomWidth); k++) {
+			const auto x = column ? at : k;
+			const auto y = column ? k : at;
+			if (floor(x, y)) {
+				if (near(ways, x, y) || near(things, x, y)) {
+					return;
+				}
+				line.emplace_back(x, y);
+			}
+		}
+		if (line.size() < 2) {
+			return;
+		}
+		const auto side = reach(ways.front(), { line.begin(), line.end() });
+		// (What stands there blocks : beside it)
+		const auto cut = std::any_of(ways.begin(), ways.end(), [&side](const auto& w) { return side.count(w) == 0; })
+			|| std::any_of(things.begin(), things.end(), [&](const auto& t) { return side.count({ t.first, t.second + 1 }) == 0; });
+		if (cut) {
+			candidates.push_back({ line, column, at });
+		}
+	};
+	for (auto x = 3; x <= RoomWidth - 4; x++) {
+		consider(true, x);
+	}
+	for (auto y = 4; y <= RoomHeight - 4; y++) {
+		consider(false, y);
+	}
+	auto value = Numbers(layout, room, 23);
+	auto result = std::vector<Line>{};
+	while (!candidates.empty() && result.size() < 2) {
+		const auto chosen = candidates[static_cast<std::size_t>(Roll(value, static_cast<int>(candidates.size())))];
+		result.push_back(chosen.line);
+		// (Two lines : the same way, two blocks of safe ground between them)
+		candidates.erase(std::remove_if(candidates.begin(), candidates.end(), [&chosen](const Candidate& c) { return c.column != chosen.column || std::abs(c.at - chosen.at) < 3; }), candidates.end());
+	}
+	return result;
 }
 
 std::string dungeon::CheckFloors(const Layout& layout, const Place& place, const std::vector<Floor>& floors) {

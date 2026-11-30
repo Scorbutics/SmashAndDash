@@ -33,5 +33,9 @@ run = function(args: string[]) do
 	end
 	Engine.setVariable("essai_cuts_0", 0)
 	Engine.setVariable("essai_lianas_0", 0)
+	# (-1 : the room emptied, nothing placed)
+	if args[0] == "-1"
+		return
+	end
 	Engine.script("./Levels/puzzle.miniska", ["room", args[0], (x: string), (y: string), "essai", "0", args[1]])
 end

@@ -78,3 +78,8 @@ teleported = function() : string[] do
 	return teleports
 end
 
+trapsPlaced = []: string
+trap = function(sprite: int, x: int, y: int, toX: int, toY: int, period: int, out: int, soon: int, shift: int) do
+	trapsPlaced = trapsPlaced + ((sprite: string) + " " + (x: string) + " " + (y: string) + " " + (toX: string) + " " + (toY: string) + " " + ((period > out + soon && shift < period): string))
+end
+traps = function() : string[] do return trapsPlaced end
