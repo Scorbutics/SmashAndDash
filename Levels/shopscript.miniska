@@ -1,9 +1,0 @@
-# Pokemon shop seller
-GameDialog = import "bind:game.dialog"
-Shop = import "wd:Levels/shop"
-
-run = function(args: string[]) do
-	GameDialog.message("Bienvenue au magasin Pokémon !")
-	Shop.sell(Shop.catalogue(Shop.stock()))
-	GameDialog.message("Merci, au revoir !")
-end

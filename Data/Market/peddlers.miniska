@@ -1,0 +1,164 @@
+# The peddlers (World/Peddlers : one a village, on its way) : what each sells, by its village and the season ; its prices ; what it
+# buys ; what it says (Levels/peddler.miniska). Kinds : 0 Garance, 1 Anselme, 2 Cuivre, 3 Pépin
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+
+Names = ["Garance", "Anselme", "Cuivre", "Pépin"]
+Garance = 0
+Anselme = 1
+Cuivre = 2
+Pepin = 3
+Pigments = [21, 22, 23, 24]
+Fiber = 20
+Drops = 7
+# What has no price of its own (Data/Items) : pigments, fiber, drops
+Ingredients = [21, 22, 23, 24, 20, 7, 8, 9, 10]
+# The works of the late game : sold by Cuivre once the Forges are beaten (Levels/faction.miniska), and nowhere else
+Late = [5, 6]
+
+# 0 .. 99, always the same for a thing of a village in a season
+dice = function(i: int, j: int, season: int, thing: int) : int do
+	value = (i + 5000) * 7919 + (j + 5000) * 6271 + (season + 1) * 3571 + (thing + 1) * 1277
+	value = (value % 9973) * (value % 9973) + thing * 37 + season * 11
+	return (value / 7) % 100
+end
+
+# The chance (percents) that a kind has a thing
+chance = function(kind: int, item: int) : int do
+	if kind == Garance
+		if Pigments.contains(item)
+			return 70
+		end
+		return match item
+			when 20 then 60
+			when 7, 8, 9, 10 then 35
+			else 0
+		end
+	end
+	if kind == Anselme
+		return match item
+			when 0 then 100
+			when 1 then 65
+			when 20 then 60
+			when 21 then 40
+			else 0
+		end
+	end
+	if kind == Cuivre
+		return match item
+			when 2 then 90
+			when 0 then 25
+			when 24 then 35
+			when 22 then 25
+			else 0
+		end
+	end
+	return match item
+		when 0 then 60
+		when 1 then 30
+		when 2 then 45
+		when 20 then 45
+		when 21, 22, 23, 24 then 30
+		else 15
+	end
+end
+
+# The first village (first) : a Potion, a Pokeball, always
+stock = function(kind: int, i: int, j: int, season: int, first: bool) : int[] do
+	result = []: int
+	[0, 1, 2, 20, 21, 22, 23, 24, 7, 8, 9, 10] | (item) do
+		if (first && (item == 0 || item == 2)) || dice(i, j, season, item) < chance(kind, item)
+			result = result + item
+		end
+	end
+	if kind == Cuivre
+		if Carnet.claimed("rang_2_1")
+			result = result + 4
+		end
+		if Carnet.claimed("forges_battues")
+			result = result + Late
+		end
+	end
+	# (Never nothing)
+	if result.size() == 0
+		result = result + [20, 0, 2, 0][kind]
+	end
+	return result
+end
+
+value = function(item: int) : int do
+	if Ingredients.contains(item) == false
+		return Bag.price(item)
+	end
+	if Pigments.contains(item)
+		return 80
+	end
+	if item == Fiber
+		return 50
+	end
+	return 160
+end
+
+# Pépin : up to 20 % more or less, a thing at a time
+price = function(kind: int, i: int, j: int, season: int, item: int) : int do
+	if kind == Pepin
+		return value(item) * (80 + dice(i, j, season, item + 100) * 40 / 99) / 100
+	end
+	return value(item)
+end
+
+# What it gives for a thing (0 : it does not want it) : the ingredients that grow again ; each its own taste
+offer = function(kind: int, item: int) : int do
+	if Ingredients.contains(item) == false
+		return 0
+	end
+	if kind == Pepin
+		return value(item) * 35 / 100
+	end
+	wants = match kind
+		when 0 then item != Fiber
+		when 1 then item == Fiber || item == 21 || item < Fiber
+		else item != Fiber && Pigments.contains(item)
+	end
+	if wants
+		return value(item) / 4
+	end
+	return 0
+end
+
+greeting = function(kind: int, season: int, visit: int) : string do
+	lines = match kind
+		when 0 then ["Bouge pas ! ... Non, trop tard. La lumière était parfaite.", "Tu as du bleu sur la joue. Ça te va bien, je te le compte pas.", "Toutes les couleurs du monde, et pas une seule Ball. J'attrape les reflets, moi."]
+		when 1 then ["Hmm ? Ah. Un client. Assieds-toi. Ou reste debout. Les plantes ne sont pas pressées, moi non plus.", "J'ai marché tout doucement depuis l'aube. On voit mieux les herbes.", "Des Balls ? Jamais. Une tisane, ça oui."]
+		when 2 then ["Vite, le métal refroidit ! Qu'est-ce qu'il te faut ?", "Touche pas au chaudron. La dernière personne a encore la marque.", "Frappé main, garanti une vie. La tienne, pas la mienne."]
+		else ["Attends, attends, attends ! J'ai EXACTEMENT ce qu'il te faut ! C'est... quoi, déjà ?", "Prix d'ami ! Enfin, prix d'aujourd'hui. Demain, on verra.", "J'ai couru tout le chemin ! J'ai perdu la moitié du stock, mais j'ai couru !"]
+	end
+	return lines[visit % lines.size()]
+end
+
+Bought = ["Fais-en quelque chose de beau.", "Prends soin de toi. Et des racines.", "Solide, hein ? Reviens l'abîmer.", "Merci merci merci ! Je file !"]
+Looked = ["Regarder, c'est gratuit. Profites-en.", "Rien ne presse.", "Le métal t'attendra. Moi, non !", "Quoi, rien ? Pas même un petit bout ?"]
+
+farewell = function(kind: int, traded: bool) : string do
+	if traded
+		return Bought[kind]
+	end
+	return Looked[kind]
+end
+
+# Where to find who is at the other end of its road
+gossip = function(kind: int, other: int, dx: int, dy: int) : string do
+	way = "au sud"
+	if dx * dx > dy * dy
+		way = "à l'ouest"
+		if dx > 0
+			way = "à l'est"
+		end
+	else if dy < 0
+		way = "au nord"
+	end
+	if kind == other
+		return "Ma route va " + way + ". Là-bas, quelqu'un de ma guilde tient l'autre moitié du chemin."
+	end
+	return "Ma route va " + way + ". Au bout, c'est le chemin de " + Names[other] + "."
+end

@@ -13,6 +13,8 @@ struct GridMovementComponent {
 	Mode mode = Mode::Keys;
 	std::vector<int> path;
 	std::size_t pathIndex = 0;
+	// Path : the ms of a step, 0 : those of everyone
+	unsigned int stepTime = 0;
 	// Time before the next step of a character not controlled by the player
 	unsigned int wait = 0;
 

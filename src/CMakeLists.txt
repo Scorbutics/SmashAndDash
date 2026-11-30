@@ -96,6 +96,7 @@ set(GAME_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 # Scripts only imported by the other scripts (no "run" function)
 set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Levels/season.miniska
+	${GAME_ROOT_DIR}/Levels/ground.miniska
 	${GAME_ROOT_DIR}/Levels/field.miniska
 	${GAME_ROOT_DIR}/Data/Craft/recipes.miniska
 	${GAME_ROOT_DIR}/Levels/material.miniska
@@ -108,7 +109,8 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Levels/revive.miniska
 	${GAME_ROOT_DIR}/Levels/dialog.miniska
 	${GAME_ROOT_DIR}/Levels/jump_wall.miniska
-	${GAME_ROOT_DIR}/Levels/shop.miniska
+	${GAME_ROOT_DIR}/Data/Market/peddlers.miniska
+	${GAME_ROOT_DIR}/Data/Ui/market.miniska
 	# The screens (game.screen)
 	${GAME_ROOT_DIR}/Data/Ui/ui.miniska
 	${GAME_ROOT_DIR}/Data/Ui/pc.miniska

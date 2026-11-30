@@ -6,7 +6,7 @@ GameDialog = import "bind:game.dialog"
 Carnet = import "bind:game.carnet"
 F = import "wd:Levels/faction"
 Dungeon = import "wd:Levels/dungeon"
-Shop = import "wd:Levels/shop"
+Peddlers = import "wd:Data/Market/peddlers"
 Surf = import "wd:Levels/surf"
 
 run = function(args: string[]) do
@@ -66,23 +66,23 @@ run = function(args: string[]) do
 	# What the ranks open, for good
 	Test.equal((F.opened(3, 1): string), "true", "a friend of the Marees, though their rival was helped since")
 	Test.equal((F.challenges(): string), "false", "the master of the Forges does not know the player")
-	Test.equal((Shop.stock().size(): string), "3", "the shops : the first items")
+	Test.equal((Peddlers.stock(2, 60, 60, 0, false).contains(4): string), "false", "the smith : the first items")
 	Carnet.claim("rang_2_1")
-	Test.equal((Shop.stock().contains(4): string), "true", "a friend of the Forges : the Super Ball")
-	Test.equal(((Shop.stock().contains(5) || Shop.stock().contains(6)): string), "false", "nothing of the late game")
+	Test.equal((Peddlers.stock(2, 60, 60, 0, false).contains(4): string), "true", "a friend of the Forges : the Super Ball")
+	Test.equal(((Peddlers.stock(2, 60, 60, 0, false).contains(5) || Peddlers.stock(2, 60, 60, 0, false).contains(6)): string), "false", "nothing of the late game")
 	Carnet.claim("rang_2_2")
 	Carnet.claim("rang_2_3")
-	Test.equal((Shop.stock().size(): string), "4", "not by the ranks either")
+	Test.equal((Peddlers.stock(2, 60, 60, 0, false).contains(6): string), "false", "not by the ranks either")
 	Test.equal((F.challenges(): string), "true", "their companion : the master accepts")
 	Test.equal((F.masterLevel(30): string) + " " + (F.masterLevel(40): string), "16 26", "its level")
-	Test.equal((Shop.stock().contains(5): string), "false", "nothing opened")
+	Test.equal((Peddlers.stock(2, 60, 60, 0, false).contains(5): string), "false", "nothing opened")
 	F.masterBeaten(0)
-	Test.equal((Shop.stock().contains(5): string), "false", "another master opens nothing there")
+	Test.equal((Peddlers.stock(2, 60, 60, 0, false).contains(5): string), "false", "another master opens nothing there")
 	Test.equal(Dungeon.closed(1), "", "the tree is open")
 	Test.equal(((Dungeon.closed(2).size() > 0): string), "true", "the forge : too weak a team (level 5)")
 	F.masterBeaten(2)
 	Test.equal(Dungeon.closed(2), "", "beaten : its forge stays open")
-	Test.equal((Shop.stock().size(): string), "6", "the Forges beaten : all of it")
+	Test.equal((Peddlers.stock(2, 60, 60, 0, false).contains(5): string) + (Peddlers.stock(2, 60, 60, 0, false).contains(6): string), "truetrue", "the Forges beaten : all of it")
 	Test.equal((F.challenges(): string), "false", "beaten once")
 	Test.equal((Surf.ferry(): string), "false", "no boat yet")
 	Carnet.claim("rang_3_2")

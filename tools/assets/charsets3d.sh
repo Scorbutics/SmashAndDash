@@ -2,7 +2,7 @@
 # The character sheets of the Pokemon in the look of the game (Sprites/Charsets/<id>.png) : the 3D scenes
 # tools/render3d/scenes/monsters/<id>.js rendered (tools/render3d/render.mjs, the Okami brush), the colour key around
 # them (and the pictures of their page in the Carnet : Menu/carnet, carnet_images.py), their feet on the row 64 of the frames (the standing frame of each direction ; the walk moved with it). The hero : scenes/hero.js (0.png) and hero_surf.js (1000.png).
-# The people (pnj1 to pnj7) : scenes/people.js ; the balls on the ground (pnj11, pnj900) : scenes/items.js.
+# The people (pnj1 to pnj7, the peddlers pnj1010 to 1013) : scenes/people.js ; the balls on the ground (pnj11, pnj900) : scenes/items.js.
 # Needs npm install --prefix tools/render3d.
 #   tools/assets/charsets3d.sh [id ...]   (default : every scene of monsters/, the people, the balls ; "hero" : the hero
 #   and its surfing sheet)
@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 ids=("$@")
 if [ ${#ids[@]} -eq 0 ]; then
-	ids=($(ls tools/render3d/scenes/monsters | sed -n 's/^\([0-9]*\)\.js$/\1/p' | sort -n) pnj{1..7} pnj11 pnj900)
+	ids=($(ls tools/render3d/scenes/monsters | sed -n 's/^\([0-9]*\)\.js$/\1/p' | sort -n) pnj{1..7} pnj{1010..1013} pnj11 pnj900)
 fi
 work=build/charsets3d
 for id in "${ids[@]}"; do

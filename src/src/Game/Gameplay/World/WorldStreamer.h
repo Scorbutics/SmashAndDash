@@ -70,6 +70,9 @@ public:
 	std::optional<ska::Point<int>> nearestEnvoy(ska::Point<int> block);
 	// The biome of a block (worldgen::Biome ; 4 : the open sea) ; -1 : not an infinite world, or indoors
 	int biomeAt(ska::Point<int> block);
+	// The plan of the infinite world ; none indoors, in another world
+	worldgen::Infinite* plan() const { return m_seed && m_grid.single.empty() ? m_heights.get() : nullptr; }
+	std::int64_t seed() const { return m_seed.value_or(0); }
 	// The chunks come since the last call (outdoors, in an infinite world) : their maps, their blocks in the world, their season,
 	// a number of their own (0 .. 9999)
 	struct Arrived {

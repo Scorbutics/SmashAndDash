@@ -36,8 +36,8 @@ buried = function(roll: int) : int[] do
 	if k < 13
 		return [11 + k % 4, 1]
 	end
-	if k < 16
-		return [4, 2]
+	if k < 14
+		return [4, 1]
 	end
 	if k < 19
 		return [7 + k % 4, 2]

@@ -1,0 +1,55 @@
+# What lies on the ground (the places of the generator : Levels/item.miniska ; the heaps of leaves) : what the recipes take. A thing that is
+# finished (a Potion, a Pokeball...) is a rare find. The same for a place of the world, always.
+Pigments = 21
+Fiber = 20
+Drops = 7
+# Out of 100 : the places that have something, what is found there
+Kept = 35
+Finished = 8
+Fibers = 46
+Colours = 38
+
+# 0 .. 99, by the block and a salt
+dice = function(x: int, y: int, salt: int) : int do
+	value = (x % 4093) * 7919 + (y % 4093) * 6271 + salt * 3571 + 17
+	value = (value % 9973) * (value % 9973) + x * 3 + y * 7
+	return (value / 7) % 100
+end
+
+# The places are too many : some stay empty
+kept = function(x: int, y: int) : bool do
+	return dice(x, y, 1) < Kept
+end
+
+# "finished" : what the place would give, rarely ; biome, season : -1 indoors
+found = function(x: int, y: int, biome: int, season: int, finished: int) : int do
+	roll = dice(x, y, 2)
+	if roll < Finished
+		return finished
+	end
+	if roll < Finished + Fibers
+		return Fiber
+	end
+	if roll < Finished + Fibers + Colours && biome >= 0 && biome < 4
+		return Pigments + biome
+	end
+	if season >= 0
+		return Drops + season
+	end
+	return Fiber
+end
+
+# Sprites/Charsets, as Character.addCharacter wants it : the finished things in a ball (pnj900), the others as they are (pnj1014 the fiber, 1015 to
+# 1018 the pigments, 1019 a drop)
+sprite = function(item: int) : int do
+	if item == Fiber
+		return -1014
+	end
+	if item >= Pigments && item < Pigments + 4
+		return -1015 - (item - Pigments)
+	end
+	if item >= Drops && item < Drops + 4
+		return -1019
+	end
+	return -900
+end

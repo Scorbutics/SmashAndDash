@@ -29,7 +29,7 @@ The scripts are checked during the build (`smash_and_dash_scripts_check` in `src
 
 The script templates in `src/scripts` declare these functions, with comments. The functions that wait (`wait`, `move`, `step`, `jumpOver`, `message`, `choice`, `cinematic`) suspend the script until the action is over, without blocking the game. The functions that use the battle rules (`Party.addPokemon`, `Party.level`, `Party.heal`, `Bag.use`) wait for the next update: the rules are scripts, and no script can be called during the step of another one.
 
-Some features of the old scripts do not exist in this version of the game. Their functions only log a warning: `crumbling`, `pokemonOut` and `Interface.shop` (the shops are scripts: `Levels/shop.miniska`).
+Some features of the old scripts do not exist in this version of the game. Their functions only log a warning: `crumbling`, `pokemonOut` and `Interface.shop` (the peddlers sell: `Data/Market`).
 
 ## Saving
 
@@ -99,7 +99,7 @@ The wild Pokemon of a map are `<map folder>/Monsters/0.ini` (written by the gene
 
 - `Levels/dialog.miniska`: `Dialog.say(text)`. The player cannot move during the message, and only one dialog runs at a time.
 - `Levels/surf.miniska`, `Levels/jump_wall.miniska`: water and ledges.
-- `Levels/shop.miniska` (with the seller `Levels/shopscript.miniska`), `Levels/pokescript.miniska` (heals the team and saves), `Levels/teleport.miniska`.
+- `Levels/pokescript.miniska` (heals the team and saves), `Levels/teleport.miniska`.
 
 The player is `Engine.entity("trainer")`.
 
@@ -116,7 +116,7 @@ The player is `Engine.entity("trainer")`.
 - `Bag.use(item, pokemon)` uses a healing item on a Pokemon of the team (false when it has no effect: the item is kept).
 - On the map, the bag button shows the bag, and the keys Z, X, C, V, B, N use the items at these places in the bag on the first Pokemon they heal.
 - In a battle, the item slot of the trainer (over the skills) holds one of the items usable in a battle (a healing item, a pokeball: `[Effect] action=capture`): E (the "Obj." button of the web pad) uses it, R (its "Suiv." button) chooses the next one (keys of their own: Return closes the dialogs), then a pause (`TrainerItemSystem`). A healing item heals the Pokemon fighting; a pokeball is thrown at its opponent: it shakes, then the wild Pokemon is captured (it joins the team, the battle is won by a capture when no other wild Pokemon stands: the steps get `"captured"`) or breaks free. The chance: `captureChance` of `Data/Battle/rules.miniska` (the capture rate of the Pokemon, its hit points, its status).
-- `Levels/shop.miniska`: `Shop.sell(Shop.catalogue([0, 1, 2]))` offers the items one by one (yes / no), the catalogue is a map (item -> price).
+- The peddlers (`World/Peddlers`, C++): one a village, who walks from its middle along the road to the nearest village and back (70 blocks, with stops); where it is follows the time played, so it is never kept with its chunk, and never appears in sight; it waits while the trainer is busy, and steps past what stands on its road. Four kinds, by the village (`pnj1010` to `1013`, `people.js`): Garance (pigments, drops; no balls), Anselme (potions, fiber; no balls), Cuivre (balls; alone with the Super Ball, and the late items once the Forges are beaten), Pépin (a bit of all, his own prices; always in the first village, with Potions and Pokéballs). What each sells, by its village and the season, its prices, what it buys (pigments, fiber, drops: never a material, never a crafted thing; always for less than anyone sells), what it says: `Data/Market/peddlers.miniska`; the talk `Levels/peddler.miniska`, the screen `Data/Ui/market.miniska`. `tools/peddlers` plays them.
 
 ## The water
 
@@ -144,6 +144,8 @@ What the other two tools find (`tools/finds` plays them). The shears (item 15): 
 
 A recipe is a small painting (`Data/Craft/recipes.miniska`: what it gives, what it takes, `-1` any pigment, `-2` any material of a dungeon, the most numerous first; only at the workshop or not; the mark of the Carnet that teaches it, shown as "???" with its hint until then). The screen is `Data/Ui/craft.miniska`: opened by the easel of the workshop (`Levels/easel.miniska`, placed by `Levels/start.miniska` once the start is over) and, the simple ones, by a lit brazier ("Peindre"). The basics (Pokéball, Potion, Super Potion; the Super Ball from the rank 2 of the Forges), a camp (item 25), a bait per season (26 to 29), a tinted ball per faction, at its rank 1 (30 to 33: `Items.tint`, twice the chance on its types, `Items.ball(item, type1, type2)`). Never a battle bonus, never a timer. What is used outdoors (`Items.outdoors`) is used from the bag once the menu is closed (`Levels/field.miniska`). A bait: the game variables `appat` (1 + the season) and `appat_reste` (the draws left, 25); in `WorldState::drawSpecies` 7 draws in 10 are those of its season, the uncommon species half as often again, never the starters, the fossils, the last evolutions (a rate of 45 at most).
 
+What lies on the ground is what the recipes take (`Levels/ground.miniska`): the places of the generator (`Levels/item.miniska`: 1 in 3 has something), the heaps of leaves. Fiber, the pigment of the biome, a drop of the season, drawn as they are (`pnj1014` to `1019`); a finished thing is 8 in 100, in a ball. Do not put a finished thing on the ground elsewhere.
+
 A Water type never leaves the water outdoors (`WorldState::waterOnly`: it only surfaces in it, it is gone when its water dries or freezes) unless its data says `lives=both` (the crabs, the turtles, the frogs...).
 
 ## The unpainted world
@@ -154,7 +156,7 @@ A region painted enough gives its rewards once (25, 50, 90 percents: `Levels/pai
 
 ## The factions
 
-Four factions, procedural, no story (`Levels/faction.miniska`): by squares of 2 x 2 regions (`factionOf`), each with its rival. 2 chunks in 100 have an outpost: an envoy (`pnj930` to `933`), placed as the chunk comes. It asks for 4 tasks made from its place (a Pokemon of their type, items, a duel with their champion, a share of the region painted); each gives reputation and coins, the ranks (3, 8, 15) their gifts once; 3 tasks done for a faction cost its rival 1. What the ranks open, for good: Les Pinceaux (1) paint 100 blocks at each visit, Les Racines (1) name the rarest species of the place (`Map.rarest`), Les Forges (1) sell the Super Ball, Les Marées (2) lend boats (surf with no Water Pokemon). The late game items (Hyper Ball, Hyper Potion: `shop.miniska` `Late`) are only sold once the master of the Forges is beaten (`forges_battues`): he waits at the bottom of a forge for a companion (2) of the Forges, or of their rival, whose first Pokemon is level 25; do not give these items anywhere else. A ball has its `[Capture] bonus`. All of it is kept as `Carnet.claim` marks (`rep_<faction>_<n>`, `tache_<map>_<n>`), counted in order: saved at once, as the bag.
+Four factions, procedural, no story (`Levels/faction.miniska`): by squares of 2 x 2 regions (`factionOf`), each with its rival. 2 chunks in 100 have an outpost: an envoy (`pnj930` to `933`), placed as the chunk comes. It asks for 4 tasks made from its place (a Pokemon of their type, items, a duel with their champion, a share of the region painted); each gives reputation and coins, the ranks (3, 8, 15) their gifts once; 3 tasks done for a faction cost its rival 1. What the ranks open, for good: Les Pinceaux (1) paint 100 blocks at each visit, Les Racines (1) name the rarest species of the place (`Map.rarest`), Les Forges (1) sell the Super Ball (Cuivre), Les Marées (2) lend boats (surf with no Water Pokemon). The late game items (Hyper Ball, Hyper Potion: `Data/Market/peddlers.miniska` `Late`) are only sold once the master of the Forges is beaten (`forges_battues`): he waits at the bottom of a forge for a companion (2) of the Forges, or of their rival, whose first Pokemon is level 25; do not give these items anywhere else. A ball has its `[Capture] bonus`. All of it is kept as `Carnet.claim` marks (`rep_<faction>_<n>`, `tache_<map>_<n>`), counted in order: saved at once, as the bag.
 
 ## The start
 

@@ -26,6 +26,7 @@
 #include "AI/IARandomMovementComponent.h"
 #include "AI/IADefinedMovementComponent.h"
 #include "WorldState.h"
+#include "Peddlers.h"
 #include "Game/Gameplay/Control/TrainerThings.h"
 #include "../../Utils/ChargementImages.h"
 #include "Chunks/Season.h"
@@ -91,6 +92,7 @@ WorldState::WorldState(CustomEntityManager& em, PokemonGameEventDispatcher& ed, 
 	// Scripts can hide a character (Engine.disableComponent(character, "GraphicComponent"))
 	m_engineScriptModule->registerComponent<ska::GraphicComponent>("GraphicComponent");
 	m_walker = std::make_unique<Walker>(m_entityManager, *this);
+	m_peddlers = std::make_unique<Peddlers>(m_entityManager, *this);
 	m_gameScriptModules = std::make_unique<GameScriptModules>(*m_scripts, m_entityManager, m_eventDispatcher, *this);
 	// The code sent to the development console (tools/ska-console eval) sees the game modules, under their usual names
 	for (const auto* prelude : { "GameDialog = import \"bind:game.dialog\"", "Character = import \"bind:game.character\"",
@@ -160,6 +162,7 @@ void WorldState::onGraphicUpdate(unsigned int ellapsedTime, ska::DrawableContain
 void WorldState::onEventUpdate(const unsigned int timeStep) {
 	DevHooks::update(*this, m_entityManager, timeStep);
 	m_walker->update(timeStep);
+	m_peddlers->update(m_streamer->entered() ? m_streamer->plan() : nullptr, m_streamer->seed(), m_chunkEntities->time(), timeStep);
 	// The wild Pokemon asked by the scripts (Battle.spawnWild), out of their run
 	auto wild = std::move(m_wildToSpawn);
 	m_wildToSpawn.clear();
@@ -881,6 +884,11 @@ void WorldState::takeOff(const ska::EntityId wild) {
 	arrivalDrawing(monster, std::move(arrival));
 	// The wild Pokemon leaves
 	removeCharacter(wild);
+}
+
+bool WorldState::playerFree() {
+	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
+	return trainer != nullptr && HasPlayerControls(m_entityManager, *trainer);
 }
 
 std::optional<ska::Point<float>> WorldState::playerPosition() {

@@ -3,6 +3,7 @@
 #include <cmath>
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "ChunkEntities.h"
+#include "Peddlers.h"
 #include "ChunkOwnedComponent.h"
 #include "WorldState.h"
 #include "Chunks/DespawnRules.h"
@@ -130,6 +131,10 @@ chunks::ChunkRecord ChunkEntities::record(const std::vector<std::pair<ska::Entit
 			if (e.monster == 0 || (!guardian && ++wilds > chunks::ChunkCap)) {
 				continue;
 			}
+		}
+		// (A peddler is where the time says : Peddlers)
+		if (e.name.rfind(Peddlers::Prefix, 0) == 0) {
+			continue;
 		}
 		result.entities.push_back(e);
 	}

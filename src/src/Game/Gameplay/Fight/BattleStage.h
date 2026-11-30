@@ -317,6 +317,8 @@ public:
 	int winnerTeam = -1;
 	// The trainer of the player (it throws the pokeball, the camera goes back to it at the end)
 	std::optional<ska::EntityId> trainer;
+	// Before the map goes on where it stands : it is not left closed in (StateFight)
+	std::function<void()> freeTrainer;
 	BattleOutro outro;
 	BattleItemSlot itemSlot;
 	// An item asked by a script (Battle.item : the bots), -1 : none

@@ -15,6 +15,14 @@ const PEOPLE = {
 	// A girl : a dark green bob, a red shirt, pale shorts
 	6: { skin: "skin", hair: "#4a5426", style: "bob", top: "#dc5448", front: null, legs: "#8cbccc", shoes: "#d8d0bc" },
 	// A scientist : long dark hair, glasses, a white coat, a red tie
+	// The peddlers (pnj1010 to 1013, Levels/peddler.miniska). Garance, the painter : a wide straw hat, a coral dress, a palette on her back
+	1010: { skin: "skin", hair: "#7a3424", style: "parted", top: "#e2704e", front: "#f6e7c4", legs: "skin", shoes: "#6a4630", skirt: "#e2704e", hat: ["#e8c872", "#4fa39a"], load: "palette" },
+	// Anselme, the herbalist : an old man in a moss hood, a bundle of plants
+	1011: { skin: "skin", hair: "#d9d4c4", style: "swept", top: "#5d7448", front: "#b98b52", legs: "#4d4232", shoes: "#3a2e24", coat: "#5d7448", hood: "#6c8652", beard: "#e6e1d2", load: "plants" },
+	// Cuivre, the smith : short red hair, a leather apron, a copper pot on her back
+	1012: { skin: "skin", hair: "#b4482c", style: "mop", top: "#39485c", front: "#8a5a34", legs: "#39485c", shoes: "#2c2622", coat: "#8a5a34", load: "pot", tall: 1.06 },
+	// Pépin, the boy : a patched poncho too big for him, a scarf, a lantern on a stick
+	1013: { skin: "skin", hair: "#3b4a78", style: "tousled", top: "#e0b13c", front: null, legs: "#4b6a78", shoes: "#8a3c2c", skirt: "#e0b13c", scarf: "#c2413a", load: "stick", tall: 0.94 },
 	7: { skin: "skin", hair: "#34345a", style: "long", top: "#f4f2ea", front: "#c0343c", legs: "#4a4658", shoes: "#8a2c30", coat: "#f4f2ea", glasses: true },
 };
 
@@ -103,6 +111,44 @@ export function build(THREE, S, options = {}) {
 			hair(0.56, 0.11, 0.12, [0, 0.19, 0.25]);
 			for (const side of [-1, 1]) hair(0.12, 0.54, 0.24, [side * 0.31, -0.11, -0.03]);
 			hair(0.54, 0.66, 0.18, [0, -0.24, -0.27], { round: 0.35 });
+			break;
+	}
+	if (o.hat) {
+		add(head, 1.0, 0.07, 0.94, o.hat[0], [0, 0.3, 0], { round: 0.5 });
+		add(head, 0.56, 0.22, 0.52, o.hat[0], [0, 0.4, 0], { round: 0.4 });
+		add(head, 0.58, 0.07, 0.54, o.hat[1], [0, 0.35, 0], { round: 0.4 });
+	}
+	if (o.hood) {
+		add(head, 0.72, 0.24, 0.66, o.hood, [0, 0.3, -0.03], { round: 0.4 });
+		add(head, 0.72, 0.62, 0.24, o.hood, [0, 0.02, -0.24], { round: 0.4 });
+		for (const side of [-1, 1]) add(head, 0.12, 0.54, 0.46, o.hood, [side * 0.33, 0.02, -0.06], { round: 0.4 });
+		add(head, 0.2, 0.2, 0.2, o.hood, [0, 0.44, -0.2], { round: 0.5, rx: -0.5 });
+	}
+	if (o.beard) add(head, 0.34, 0.2, 0.1, o.beard, [0, -0.22, 0.26], { round: 0.45 });
+	if (o.scarf) {
+		add(body, 0.4, 0.1, 0.34, o.scarf, [0, 0.52, 0], { round: 0.45 });
+		add(body, 0.1, 0.26, 0.06, o.scarf, [0.1, 0.42, -0.2], { round: 0.35, rz: 0.3 });
+		for (const [x, y, c] of [[-0.12, 0.28, "#5d8f9c"], [0.12, 0.36, "#b4583c"]]) add(body, 0.09, 0.09, 0.02, c, [x, y, 0.17], { flat: true });
+	}
+	switch (o.load) {
+		case "palette":
+			add(body, 0.5, 0.4, 0.06, "#b98b52", [0, 0.4, -0.22], { round: 0.5 });
+			for (const [x, y, c] of [[-0.14, 0.48, "#5a9a4a"], [0.0, 0.53, "#c8443c"], [0.14, 0.46, "#4a7cc0"], [0.1, 0.32, "#d29a3c"]]) add(body, 0.1, 0.09, 0.03, c, [x, y, -0.26], { round: 0.5, flat: true });
+			break;
+		case "plants":
+			add(body, 0.42, 0.34, 0.2, "#9a7444", [0, 0.4, -0.26], { round: 0.3 });
+			for (const [x, z, c] of [[-0.14, -0.24, "#6cae4c"], [0.02, -0.3, "#8cc25a"], [0.15, -0.24, "#4f8c3c"]]) add(body, 0.13, 0.26, 0.1, c, [x, 0.64, z], { round: 0.5, rz: -x });
+			break;
+		case "pot":
+			add(body, 0.44, 0.42, 0.22, "#c77b3e", [0, 0.42, -0.27], { round: 0.45 });
+			add(body, 0.5, 0.07, 0.28, "#e09a56", [0, 0.62, -0.27], { round: 0.45 });
+			add(body, 0.06, 0.44, 0.06, "#6a4a2c", [0.26, 0.52, -0.28], { rz: -0.35 });
+			add(body, 0.2, 0.12, 0.12, "#8f97a0", [0.34, 0.74, -0.28], { rz: -0.35, round: 0.25 });
+			break;
+		case "stick":
+			add(body, 0.05, 0.86, 0.05, "#7a5634", [-0.27, 0.6, -0.12], { rz: 0.35 });
+			add(body, 0.2, 0.22, 0.2, "#f2c84e", [-0.46, 0.86, -0.12], { round: 0.4 });
+			add(body, 0.22, 0.05, 0.22, "#6a4a2c", [-0.46, 0.99, -0.12], { round: 0.4 });
 			break;
 	}
 	// The glasses : a frame around each eye, the bridge between them

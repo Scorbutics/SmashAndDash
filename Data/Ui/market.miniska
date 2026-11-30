@@ -1,0 +1,158 @@
+# The wares of a peddler (Data/Market/peddlers.miniska) : what it sells, what it buys (A D). open : something was bought or sold
+Screen = import "bind:game.screen"
+Bag = import "bind:game.inventory"
+Math = import "bind:std.native.math"
+Ui = import "wd:Data/Ui/ui"
+Peddlers = import "wd:Data/Market/peddlers"
+
+RowHeight = 46
+# The peddler the screen is of
+kind = 0
+cellI = 0
+cellJ = 0
+season = 0
+first = false
+selling = false
+chosen = 0
+top = 0
+
+wares = function() : int[] do
+	if selling == false
+		return Peddlers.stock(kind, cellI, cellJ, season, first)
+	end
+	result = []: int
+	Bag.items() | (item) do
+		if Peddlers.offer(kind, item) > 0
+			result = result + item
+		end
+	end
+	return result
+end
+
+cost = function(item: int) : int do
+	if selling
+		return Peddlers.offer(kind, item)
+	end
+	return Peddlers.price(kind, cellI, cellJ, season, item)
+end
+
+build = function() do
+	w = Screen.width() - 64
+	h = Screen.height() - 150
+	listW = w * 9 / 20
+	Screen.clear()
+	Ui.shade()
+	title = Peddlers.Names[kind] + " vend"
+	if selling
+		title = Peddlers.Names[kind] + " achète"
+	end
+	Screen.text(0, title, 30, Ui.White, 3, "left", 36, 24)
+	Screen.text(0, "Argent : " + (Bag.money(): string), 22, Ui.Gold, 3, "right", Screen.width() - 36, 28)
+	area = Screen.panel(0, Ui.Panel, 16, 248, 32, 72, w, h)
+	items = wares()
+	chosen = Math.clamp(chosen, 0, Math.max(0, items.size() - 1))
+	if items.size() == 0
+		Screen.text(area, "Rien dans ton sac ne l'intéresse.", 20, Ui.Soft, 0, "center", w / 2, 40)
+	else
+		room = Math.max(1, (h - 32) / RowHeight)
+		if chosen < top
+			top = chosen
+		else if chosen >= top + room
+			top = chosen - room + 1
+		end
+		top = Math.clamp(top, 0, Math.max(0, items.size() - room))
+		items | (item, k) do
+			if k >= top && k < top + room
+				alpha = 235
+				if selling == false && cost(item) > Bag.money()
+					alpha = 130
+				end
+				row = Screen.item(area, (k: string), Ui.Dark, Ui.Teal, 10, alpha, 18, 18 + (k - top) * RowHeight, listW - 18, RowHeight - 6)
+				Screen.text(row, Bag.name(item), 18, Ui.White, 0, "left", 16, 9)
+				Screen.text(row, (cost(item): string), 16, Ui.Gold, 0, "right", listW - 32, 11)
+			end
+		end
+		item = items[chosen]
+		x = listW + 24
+		Screen.text(area, Bag.name(item), 24, Ui.Ink, 0, "left", x, 22)
+		lines = Screen.paragraph(area, Bag.description(item), (w - listW - 40) / 10, 24, 16, Ui.Soft, x, 60)
+		Screen.text(area, "Dans ton sac : " + (Bag.count(item): string), 17, Ui.Ink, 0, "left", x, 78 + lines * 24)
+	end
+	if selling
+		Ui.hint("W S : choisir    Entrée : vendre    A D : acheter    Échap : fermer")
+	else
+		Ui.hint("W S : choisir    Entrée : acheter    A D : vendre    Échap : fermer")
+	end
+end
+
+trade = function() : bool do
+	items = wares()
+	if chosen >= items.size()
+		return false
+	end
+	item = items[chosen]
+	if selling
+		gain = cost(item)
+		if Bag.remove(item, 1) == false
+			return false
+		end
+		Bag.earn(gain)
+		Screen.notice(Bag.name(item) + " : vendu, " + (gain: string) + " pièces.")
+		return true
+	end
+	if Bag.pay(cost(item)) == false
+		Screen.notice("Tu n'as pas assez d'argent.")
+		return false
+	end
+	Bag.add(item, 1)
+	Screen.notice("Acheté : " + Bag.name(item) + ".")
+	return true
+end
+
+open = function(who: int, i: int, j: int, now: int, isFirst: bool) : bool do
+	if Screen.open() == false
+		return false
+	end
+	kind = who
+	cellI = i
+	cellJ = j
+	season = now
+	first = isFirst
+	selling = false
+	chosen = 0
+	top = 0
+	traded = false
+	done = false
+	Screen.focus("0")
+	while done == false do
+		build()
+		event = Screen.wait()
+		count = Math.max(1, wares().size())
+		if event[0] == "focus"
+			chosen = (event[1]: int)
+		else if event[0] == "edge" && (event[1] == "left" || event[1] == "right")
+			selling = selling == false
+			chosen = 0
+			top = 0
+			Screen.focus("0")
+		else if event[0] == "edge" && event[1] == "down"
+			chosen = (chosen + 1) % count
+			Screen.focus((chosen: string))
+		else if event[0] == "edge" && event[1] == "up"
+			chosen = (chosen + count - 1) % count
+			Screen.focus((chosen: string))
+		else if event[0] == "choose"
+			chosen = (event[1]: int)
+			if trade()
+				traded = true
+			end
+			# (The last one sold : its row is gone)
+			chosen = Math.clamp(chosen, 0, Math.max(0, wares().size() - 1))
+			Screen.focus((chosen: string))
+		else if event[0] == "back" || event[0] == "closed"
+			done = true
+		end
+	end
+	Screen.close()
+	return traded
+end

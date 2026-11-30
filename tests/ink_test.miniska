@@ -27,7 +27,7 @@ run = function(args: string[]) do
 		Test.equal(((what[0] >= 4 && what[0] <= 24 && what[1] >= 1): string), "true", "an item")
 		kinds[(what[0]: string)] = 1
 	end
-	Test.equal((kinds.size(): string), "14", "every kind")
+	Test.equal((kinds.size(): string), "15", "every kind")
 	before = Bag.count(Ink.buried(3)[0])
 	Ink.dig(10, 10, 3)
 	Test.equal(((Bag.count(Ink.buried(3)[0]) - before): string), (Ink.buried(3)[1]: string), "dug")

@@ -1,0 +1,35 @@
+# What lies on the ground (Levels/ground.miniska)
+Test = import "bind:std.native.test"
+G = import "wd:Levels/ground"
+
+run = function(args: string[]) do
+	kept = 0
+	finished = 0
+	colours = 0
+	drops = 0
+	for(k = 0
+	 k < 1000
+	 k = k + 1) do
+		x = 10000 + (k % 40) * 13
+		y = 9800 + (k / 40) * 17
+		if G.kept(x, y)
+			kept = kept + 1
+		end
+		item = G.found(x, y, 1, 2, 0)
+		Test.check(item == 0 || item == 20 || item == 22 || item == 9, "what the recipes take, of the place and the season")
+		if item == 0
+			finished = finished + 1
+			Test.equal((G.sprite(item): string), "-900", "in a ball")
+		else if item == 22
+			colours = colours + 1
+			Test.equal((G.sprite(item): string), "-1016", "its colour")
+		else if item == 9
+			drops = drops + 1
+		end
+	end
+	Test.check(kept > 290 && kept < 410, "1 place in 3 : " + (kept: string))
+	Test.check(finished > 40 && finished < 120, "a finished thing is rare : " + (finished: string))
+	Test.check(colours > 300 && drops > 30, "colours, a few drops : " + (colours: string) + " " + (drops: string))
+	Test.check(G.found(10, 10, -1, -1, 2) == 20 || G.found(10, 10, -1, -1, 2) == 2, "no biome, no season")
+	Test.equal((G.found(123, 456, 0, 0, 1): string), (G.found(123, 456, 0, 0, 1): string), "always the same")
+end

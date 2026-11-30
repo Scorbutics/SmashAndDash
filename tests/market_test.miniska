@@ -1,0 +1,63 @@
+# The peddlers : their wares, their prices, their screen (Data/Market/peddlers.miniska, Data/Ui/market.miniska)
+Test = import "bind:std.native.test"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Screen = import "bind:game.screen"
+P = import "wd:Data/Market/peddlers"
+Market = import "wd:Data/Ui/market"
+
+run = function(args: string[]) do
+	# Many villages : each kind its wares, never nothing, not the same everywhere
+	balls = 0
+	none = 0
+	P.Names | (name, kind) do
+		sizes = [:]: int
+		for(k = 0
+		 k < 200
+		 k = k + 1) do
+			s = P.stock(kind, 60 + k % 20, 60 + k / 20, k % 4, false)
+			Test.check(s.size() > 0, "never nothing")
+			sizes[(s.size(): string)] = 1
+			if s.contains(2)
+				balls = balls + 1
+				Test.check(kind >= 2, "no balls from the painter, the herbalist")
+			else if kind >= 2
+				none = none + 1
+			end
+			Test.check((s.contains(4) || s.contains(5) || s.contains(6) || s.contains(11) || s.contains(25) || s.contains(30)) == false, "nothing of the Forges, no material, nothing crafted")
+			s | (item) do
+				Test.check(P.offer(3, item) < P.price(3, 60 + k % 20, 60 + k / 20, k % 4, item), "bought for less than it sells")
+				Test.check(P.offer(kind, item) < P.value(item) * 80 / 100, "whoever sold it")
+			end
+		end
+		Test.check(sizes.size() > 2, "not the same everywhere : " + name)
+	end
+	Test.check(balls > 180 && balls < 340, "balls, not always : " + (balls: string))
+	Test.check(none > 40, "some have none")
+	Test.check(P.stock(3, 63, 61, 0, true).contains(2) && P.stock(3, 63, 61, 0, true).contains(0), "the first village")
+	for(m = 11
+	 m < 15
+	 m = m + 1) do
+		Test.equal((P.offer(3, m): string), "0", "a material is not for sale")
+	end
+	# The Forges
+	Carnet.claim("rang_2_1")
+	Test.equal((P.stock(2, 60, 60, 0, false).contains(4): string) + (P.stock(3, 60, 60, 0, false).contains(4): string), "truefalse", "the Super Ball : Cuivre")
+	Carnet.claim("forges_battues")
+	Test.equal((P.stock(2, 60, 60, 0, false).contains(5): string) + (P.stock(1, 60, 60, 0, false).contains(6): string), "truefalse", "the late works : Cuivre")
+	# The screen : a Potion (Anselme's first, always), then no money ; then a fiber sold
+	Bag.earn(500)
+	Bag.add(20, 1)
+	Screen.does("choose", "0")
+	Screen.does("choose", "0")
+	Screen.does("edge", "right")
+	Screen.does("choose", "0")
+	Screen.does("back", "")
+	Test.check(Market.open(1, 60, 60, 0, false), "traded")
+	Test.equal((Bag.count(0): string) + " " + (Bag.count(20): string), "1 0", "a Potion, the fiber gone")
+	Test.equal((Bag.money(): string), "212", "500 - 300 + 12")
+	Test.equal(Screen.told()[1], "Tu n'as pas assez d'argent.", "told")
+	Screen.forget()
+	Screen.does("back", "")
+	Test.check(Market.open(1, 60, 60, 0, false) == false, "only looked")
+end

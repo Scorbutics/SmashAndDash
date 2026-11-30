@@ -7,6 +7,7 @@ GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
+Ground = import "wd:Levels/ground"
 
 # Sprites/Charsets/pnj928.png (tools/assets/dungeon3d.sh)
 HeapSprite = -928
@@ -19,15 +20,9 @@ hidden = function(roll: int) : bool do
 	return roll % 10 < 4
 end
 
-# Mostly a ball or a potion, a super potion 1 time in 6 (Data/Items)
-item = function(roll: int) : int do
-	if roll % 6 == 0
-		return 1
-	end
-	if roll % 2 == 0
-		return 0
-	end
-	return 2
+# What the recipes take, a thing that is finished rarely (Levels/ground.miniska)
+item = function(roll: int, x: int, y: int, biome: int) : int do
+	return Ground.found(x, y, biome, Autumn, [1, 0, 2][roll % 3])
 end
 
 flagOf = function(map: string) : string do
@@ -71,7 +66,7 @@ arrive = function(map: string, x: int, y: int, season: int, roll: int) do
 	if wanted && there == false
 		at = place(x, y, roll)
 		if at.size() == 2
-			Character.anchor(Character.addCharacter(HeapSprite, at[0], at[1], flag, "Levels/leaves.miniska", ["take", (item(roll): string), flag]))
+			Character.anchor(Character.addCharacter(HeapSprite, at[0], at[1], flag, "Levels/leaves.miniska", ["take", (item(roll, at[0], at[1], Map.biome(at[0], at[1])): string), flag]))
 		end
 	end
 end

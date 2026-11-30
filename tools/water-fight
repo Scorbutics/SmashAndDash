@@ -114,6 +114,41 @@ def main():
     g.wait(1500)
     x, y, where = g.where()
     check("a fight that ends on a doorstep : still outside", where == outside and (x, y) == tuple(door), (x, y, where))
+    # One that ends with the trainer closed in (it goes through what is around) : back where it was ; one that ends in the open : it stays there
+    def ends(px, py):
+        g.warp(f"w_{door[0] // 40}_{(door[1] + 4) // 40}", door[0] % 40, (door[1] + 4) % 40)
+        g.eval("Walker.settle()")
+        g.eval('Engine.script("./tools/agent/battle.miniska", ["129", "5"])\nDev.reply("")')
+        for _ in range(80):
+            g.wait(100)
+            if g.talking():
+                g.press("Return", 3)
+            if g.fighting():
+                break
+        fought = g.fighting()
+        placed = False
+        for _ in range(200):
+            # (The game moved it away : the fight is over, though its state is still closing)
+            if not g.fighting() or (placed and max(abs(g.where()[0] - px), abs(g.where()[1] - py)) > 1):
+                break
+            placed = True
+            g.eval(f'if Engine.exists(Engine.entity("trainer"))\nCharacter.place(Engine.entity("trainer"), {px}, {py})\nend\nDev.reply("")')
+            if g.talking():
+                g.press("Return", 3)
+            g.wait(120)
+        g.wait(800)
+        x, y, _ = g.where()
+        return fought and (x, y)
+
+    sx, sy = door[0], door[1] + 4
+    free = [(sx + dx, sy + dy) for dy in (0, 1, 2, -1) for dx in (3, -3, 4, -4) if g.eval(f"(Map.blockFree({sx + dx}, {sy + dy}): string)") == "true"]
+    px, py = free[0]
+    got = ends(px, py)
+    check("a fight that ends in the open : it stays there", got == (px, py), (got, (px, py)))
+    for k, (dx, dy) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
+        g.eval(f'Character.anchor(Character.addCharacter(-989, {px + dx}, {py + dy}, "cage_{k}", "", []: string))\nDev.reply("")')
+    got = ends(px, py)
+    check("closed in : back where it was", got and max(abs(got[0] - sx), abs(got[1] - sy)) <= 1, (got, (sx, sy)))
     errors = [l for l in open(g.folder + "/stdout.log", errors="replace") if "[Error" in l.replace("\x1b", "") and "Fight/6.png" not in l]
     check("no error", not errors, errors[:2])
     down(run)

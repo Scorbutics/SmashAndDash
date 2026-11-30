@@ -1,0 +1,30 @@
+# A peddler, when the player talks to it (World/Peddlers makes it walk) : talk, <i>, <j> (the cell of its village), <kind>, <1 : the first village>, <the
+# kind at the end of its road>, <dx>, <dy> (the way its road goes, in cells)
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Peddlers = import "wd:Data/Market/peddlers"
+Market = import "wd:Data/Ui/market"
+
+talk = function(i: int, j: int, kind: int, first: bool, other: int, dx: int, dy: int) do
+	entity = Engine.entity("colporteur_" + (i: string) + "_" + (j: string))
+	trainer = Engine.entity("trainer")
+	if Engine.exists(entity) && Engine.exists(trainer)
+		Character.setDirection(entity, (Character.facing(trainer) + 2) % 4)
+	end
+	season = Map.season()
+	if season < 0
+		season = 0
+	end
+	visits = "colporteur_visites_" + (kind: string)
+	visit = Engine.variable(visits)
+	Engine.setVariable(visits, visit + 1)
+	GameDialog.message(Peddlers.Names[kind] + " : " + Peddlers.greeting(kind, season, visit))
+	bought = Market.open(kind, i, j, season, first)
+	GameDialog.message(Peddlers.farewell(kind, bought) + "¤" + Peddlers.gossip(kind, other, dx, dy))
+end
+
+run = function(args: string[]) do
+	talk((args[1]: int), (args[2]: int), (args[3]: int), args[4] == "1", (args[5]: int), (args[6]: int), (args[7]: int))
+end

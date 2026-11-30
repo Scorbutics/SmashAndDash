@@ -1,4 +1,5 @@
 #include "Game/__internalConfig/LoggerConfig.h"
+#include <set>
 #include <algorithm>
 #include <cmath>
 #include "../System/TallGrassSystem.h"
@@ -180,6 +181,7 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 	// The fighters : the Pokemon of the player (keys, or the AI with SAD_BATTLE_AUTOPLAY), the wild Pokemon (AI)
 	m_stage.player = m_pokemonId;
 	m_stage.trainer = m_trainerId;
+	m_stage.freeTrainer = [this]() { freeTrainer(); };
 	m_stage.fighters = { m_pokemonId, m_opponentId };
 	auto pokemonState = FighterComponent{};
 	pokemonState.team = 0;
@@ -210,6 +212,10 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 	m_stage.canFlee = m_canFlee;
 	m_stage.setSoundPlayer([this](BattleSound sound) { m_sounds.play(sound); });
 	trainerBlocks(false);
+	if (m_entityManager.hasComponent<ska::PositionComponent>(m_trainerId)) {
+		const auto& position = m_entityManager.getComponent<ska::PositionComponent>(m_trainerId);
+		m_trainerStart = ska::Point<float>{ static_cast<float>(position.x), static_cast<float>(position.y) };
+	}
 
 	// The director first : it updates the time of the battle (hit stops) used by the others
 	addLogic(std::make_unique<BattleDirectorSystem>(m_entityManager, m_worldState, m_eventDispatcher, m_stage, m_pokemonTeamIndex));
@@ -465,6 +471,41 @@ void StateFight::createCompanions(BattleRules& rules) {
 		m_stage.fighters.push_back(companion);
 	}
 	SLOG(ska::LogLevel::Info) << "Battle : " << m_companions.size() << " other wild pokemon in the group";
+}
+
+void StateFight::freeTrainer() {
+	if (!m_trainerStart || !m_entityManager.hasComponent<ska::PositionComponent>(m_trainerId)) {
+		return;
+	}
+	const auto size = static_cast<float>(m_worldState.getWorld().getBlockSize());
+	const auto blockOf = [size](const float x, const float y) { return std::make_pair(static_cast<int>((x + size / 2.F) / size), static_cast<int>((y + size * 0.75F) / size)); };
+	const auto& position = m_entityManager.getComponent<ska::PositionComponent>(m_trainerId);
+	const auto start = blockOf(m_trainerStart->x, m_trainerStart->y);
+	const auto here = blockOf(static_cast<float>(position.x), static_cast<float>(position.y));
+	// (On the water, the boat : its own rules)
+	if (here == start || m_worldState.waterBlock(start.first, start.second)) {
+		return;
+	}
+	// From where it was to where it is, on foot, around here
+	constexpr auto Reach = 24;
+	auto seen = std::set<std::pair<int, int>>{ start };
+	auto open = std::vector<std::pair<int, int>>{ start };
+	while (!open.empty()) {
+		const auto at = open.back();
+		open.pop_back();
+		for (const auto& step : { std::make_pair(0, 1), std::make_pair(1, 0), std::make_pair(0, -1), std::make_pair(-1, 0) }) {
+			const auto next = std::make_pair(at.first + step.first, at.second + step.second);
+			if (next == here) {
+				return;
+			}
+			if (std::abs(next.first - start.first) <= Reach && std::abs(next.second - start.second) <= Reach && seen.count(next) == 0 && m_worldState.freeBlock(next.first, next.second)) {
+				seen.insert(next);
+				open.push_back(next);
+			}
+		}
+	}
+	SLOG(ska::LogLevel::Info) << "Battle over : the trainer was closed in at block " << here.first << ", " << here.second << ", back at " << start.first << ", " << start.second;
+	CustomEntityManager::place(m_entityManager, m_worldState.getSpace(), m_trainerId, *m_trainerStart);
 }
 
 void StateFight::trainerBlocks(bool blocks) {

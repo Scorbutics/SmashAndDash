@@ -28,6 +28,7 @@ public:
 	void leave(const std::string& name, const ska::Rectangle& blocks);
 
 	// The time played, which the records are dated with
+	long long time() const { return m_store.time; }
 	void tick(unsigned int ellapsedTime) { m_store.time += ellapsedTime; }
 
 private:

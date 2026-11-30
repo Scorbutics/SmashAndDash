@@ -1,4 +1,5 @@
-# An item to find on the map, in an item ball (placed by tools/worldgen).
+# An item to find on the map (placed by tools/worldgen ; Levels/ground.miniska : which places have one, what it is ; <item> : the finished
+# thing, a rare find, in a ball).
 # Map event, the first time the map is loaded : Levels/item.miniska, place, <item>, <x>, <y>, <flag> : the ball on the
 # block of the world (outdoors the maps make one world : Map.originX),
 # unless the item was taken (the game variable <flag> is set, or Carnet.claimed : saved at once, as the bag ; a game quit without
@@ -9,9 +10,8 @@ Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
-
-# Sprites/Charsets/pnj900.png (tools/worldgen)
-BallSprite = -900
+Map = import "bind:game.map"
+Ground = import "wd:Levels/ground"
 
 taken = function(flag: string) : bool do
 	return Engine.variable(flag) != 0 || Carnet.claimed(flag)
@@ -33,7 +33,13 @@ run = function(args: string[]) do
 	flag = args[args.size() - 1]
 	if args[0] == "place"
 		if taken(flag) == false
-			ball = Character.addCharacter(BallSprite, (args[2]: int), (args[3]: int), flag, "Levels/item.miniska", ["take", args[1], flag])
+			x = (args[2]: int)
+			y = (args[3]: int)
+			if Ground.kept(x, y) == false
+				return
+			end
+			item = Ground.found(x, y, Map.biome(x, y), Map.season(), (args[1]: int))
+			ball = Character.addCharacter(Ground.sprite(item), x, y, flag, "Levels/item.miniska", ["take", (item: string), flag])
 			# An object : it stays on its block (nothing pushes it, the player finds it in front of them)
 			Character.anchor(ball)
 		end
@@ -42,7 +48,7 @@ run = function(args: string[]) do
 	# (Taken in a game that was not saved : its ball came back, empty)
 	empty = taken(flag)
 	if empty
-		GameDialog.message("La Poké Ball est vide.")
+		GameDialog.message("Il n'y a plus rien ici.")
 	end
 	if take((args[1]: int), flag) || empty
 		ball = Engine.entity(flag)

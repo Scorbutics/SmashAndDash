@@ -43,6 +43,7 @@ namespace ska {
 }
 struct GameScriptModules;
 class Walker;
+class Peddlers;
 class BattleRules;
 class BattleStage;
 
@@ -210,6 +211,8 @@ public:
 	// A choice asked by a script (GameDialog.select), drawn by PromptBox
 	ChoicePrompt& prompt() { return m_prompt; }
 	// The player walked by the tools
+	// The trainer answers to the keys : no message, no menu, no fight
+	bool playerFree();
 	Walker& walker() { return *m_walker; }
 	// The screen described by a script (game.screen), drawn by ScriptScreen
 	Ui::ScreenModel& screen() { return m_screen; }
@@ -400,6 +403,7 @@ private:
 	std::unique_ptr<ska::scripting::EngineModule> m_engineScriptModule;
 	std::unique_ptr<GameScriptModules> m_gameScriptModules;
 	std::unique_ptr<Walker> m_walker;
+	std::unique_ptr<Peddlers> m_peddlers;
 	std::unique_ptr<BattleRules> m_battleRules;
 	unsigned int m_battles = 0;
 	bool m_lastBattleWon = false;

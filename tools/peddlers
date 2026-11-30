@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""tools/peddlers [--shot] : the peddlers, in the real game (save1) : the one of the first village found, walking its road and
+back, talked to, its wares ; its place after a warp far away and back. A line a check, about 30 s."""
+import argparse
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import Game, down, up  # noqa: E402
+
+CELL = 144
+failed = 0
+
+
+def check(what, ok, more=""):
+    global failed
+    failed += not ok
+    print(f"{'ok   ' if ok else 'FAIL '} {what} {more}", flush=True)
+
+
+def at(g, name):
+    out = g.eval(f'e = Engine.entity("{name}")\nr = "-"\nif Engine.exists(e)\nr = (Map.blockX(e): string) + " " + (Map.blockY(e): string)\nend\nDev.reply(r)')
+    return None if out == "-" else tuple(int(v) for v in out.split())
+
+
+def watch(g, name, times, ms=4000):
+    seen = []
+    for _ in range(times):
+        p = at(g, name)
+        if p:
+            seen.append(p)
+        g.close()
+        g.wait(ms)
+    return seen
+
+
+def main():
+    args = argparse.ArgumentParser()
+    args.add_argument("--shot", action="store_true")
+    args = args.parse_args()
+    run = "peddlers"
+    down(run)
+    up(run, "--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0", "--env", "SAD_PAPER=0")
+    g = Game(run)
+    g.speed(20)
+    g.eval("Walker.settle()")
+    g.eval('Party.setLevel(0, 90)\nBag.earn(3000)\nBag.add(20, 3)\nDev.reply("")')
+    x, y, start = g.where()
+    ci, cj = x // CELL, y // CELL
+    name = f"colporteur_{ci}_{cj}"
+    g.wait(3000)
+    seen = watch(g, name, 50)
+    away = max((abs(a - seen[0][0]) + abs(b - seen[0][1]) for a, b in seen), default=0)
+    print("     ", seen)
+    check("the peddler of the first village", bool(seen), name)
+    check("it walks its road", away > 20, away)
+    # (Where it stays the longest)
+    home = max(set(seen), key=seen.count) if seen else None
+    moved = [abs(a - home[0]) + abs(b - home[1]) for a, b in seen]
+    last = max(range(len(moved)), key=moved.__getitem__, default=0)
+    check("to and from where it stays", 0 < last and (min(moved[:last]) < 5 or min(moved[last:]) < 5), moved)
+    # Talked to : it stays, its wares
+    # (At home again)
+    last = None
+    for _ in range(150):
+        p = at(g, name)
+        if p and p == last == home:
+            break
+        last = p
+        g.wait(1500)
+    if p:
+        for dx, dy, key in ((0, 1, "w"), (-1, 0, "d"), (1, 0, "a"), (0, -1, "s")):
+            g.speed(20)
+            out = g.eval(f"Walker.to({p[0] + dx}, {p[1] + dy})", timeout=60)
+            if out == "arrived":
+                g.speed(1)
+                g.press(key, 4)
+                g.press("Return", 3)
+                g.wait(500)
+                break
+        check("it talks", g.talking(), (out, g.where(), at(g, name)))
+        if args.shot:
+            g.shot("talk")
+        for _ in range(8):
+            if not g.talking():
+                break
+            g.press("Return", 3)
+            g.wait(500)
+        g.wait(700)
+        if args.shot:
+            g.shot("wares")
+        money = int(g.eval("(Bag.money(): string)"))
+        g.press("Return", 3)
+        g.wait(400)
+        now = int(g.eval("(Bag.money(): string)"))
+        check("something bought", now < money, (money, now))
+        g.press("d", 3)
+        g.wait(500)
+        if args.shot:
+            g.shot("sell")
+        fibers = g.eval("(Bag.count(20): string)")
+        g.press("Escape", 3)
+        g.wait(700)
+        there = at(g, name)
+        check("it waited", there is not None and abs(there[0] - x) < 200, there)
+        g.close()
+    # Far and back : one, not two
+    g.speed(20)
+    g.warp(f"w_{x // 40 + 12}_{y // 40}", 20, 20)
+    check("far away : gone", at(g, name) is None)
+    g.warp(start, x % 40, y % 40)
+    g.wait(4000)
+    check("back : there", any(watch(g, name, 30)))
+    down(run)
+
+
+main()
+sys.exit(1 if failed else 0)

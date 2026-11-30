@@ -852,7 +852,7 @@ void GridMovementSystem::startAutomaticStep(ska::EntityId entity, GridMovementCo
 		const auto direction = grid.path[grid.pathIndex % grid.path.size()];
 		grid.facing = direction;
 		animation.state = direction;
-		if (step(entity, grid, direction, WalkStep)) {
+		if (step(entity, grid, direction, grid.stepTime > 0 ? grid.stepTime : WalkStep)) {
 			grid.pathIndex = (grid.pathIndex + 1) % grid.path.size();
 			if (grid.pathIndex == 0) {
 				grid.wait = 1000;
