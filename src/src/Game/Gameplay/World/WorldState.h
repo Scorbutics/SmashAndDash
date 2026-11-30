@@ -1,4 +1,5 @@
 #pragma once
+#include <utility>
 #include <map>
 #include <tuple>
 #include <vector>
@@ -164,6 +165,12 @@ public:
 	BattleStage* battleStage() { return m_battleStage; }
 	// A choice asked by a script (GameDialog.select), drawn by the menu of the trainer
 	ChoicePrompt& prompt() { return m_prompt; }
+	// The PC is asked for by a script (Interface.box) : the menu of the trainer opens it, once
+	void askBox() { m_boxAsked = true; }
+	bool takeBox() { return std::exchange(m_boxAsked, false); }
+	// The last Pokemon caught went to the PC, the team was full
+	void setBoxed(bool boxed) { m_boxed = boxed; }
+	bool boxed() const { return m_boxed; }
 	Settings& getSettings() { return m_settings; }
 	// The menu of the trainer is open (TrainerMenu), a dialog is shown (DialogBox) : they hold the controls of the trainer
 	// (HoldPlayerControls)
@@ -227,6 +234,8 @@ public:
 	bool shore(ska::Point<int> block);
 	int drawSpecies(int drawn, int level, ska::Point<int> block);
 	const std::vector<std::pair<int, int>>& habitat(int biome, int level, bool near);
+	// The few of them that are there in this season (Data/Battle/encounters.miniska castSize) : the same ones in all a square of 2 x 2 regions
+	std::vector<std::pair<int, int>> cast(ska::Point<int> block, int biome, int level, bool near);
 	// How often each species is met (its data read once)
 	std::map<int, int> m_commonness;
 	// The world painted, when it was saved last (ms)
@@ -348,6 +357,8 @@ private:
 
 	BattleStage* m_battleStage = nullptr;
 	ChoicePrompt m_prompt;
+	bool m_boxAsked = false;
+	bool m_boxed = false;
 	bool m_menuOpen = false;
 	bool m_dialogOpen = false;
 };

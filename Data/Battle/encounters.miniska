@@ -144,6 +144,24 @@ habitat = function(biome: int, type1: string, type2: string, rate: int, from: in
 	return best * rate / 10
 end
 
+# How many species a place has in a season, of those that could live there ("water" : of the water ; the square of regions and the
+# season choose them, WorldState cast) : few near the first village. Another season, another place : others
+castSize = function(level: int, water: bool) : int do
+	if water
+		if level < 20
+			return 2
+		end
+		return 3
+	end
+	if level < 10
+		return 4
+	end
+	if level < 25
+		return 5
+	end
+	return 6
+end
+
 # Where a species with no arrival of its own comes from : its type
 arrivalOfType = function(type1: string, type2: string, sea: bool) : string do
 	if type1 == "Eau"

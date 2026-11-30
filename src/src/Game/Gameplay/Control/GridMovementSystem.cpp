@@ -463,6 +463,20 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 	} else {
 		grid.bumpDirection = -1;
 	}
+	// Off the edge of a terrace
+	grid.edgePush = againstWall && controlled && grid.hopDuration == 0 ? grid.edgePush + ellapsedTime : 0;
+	if (grid.edgePush >= EdgePush) {
+		grid.edgePush = 0;
+		if (const auto blocks = edge(entity, direction); blocks > 0) {
+			grid.velocity = {};
+			grid.forcedSteps = blocks;
+			grid.forcedDirection = direction;
+			grid.forcedDuration = WalkStep * 3 / 4;
+			grid.hopDuration = static_cast<unsigned int>(blocks) * grid.forcedDuration;
+			grid.hopElapsed = 0;
+			grid.hopHeight = LedgeHopHeight;
+		}
+	}
 	if (controlled) {
 		// Stuck : against the wall, not sliding around its corner, on the ground
 		walkSounds(entity, gait == 2, againstWall && side == 0 && grid.hopDuration == 0, ellapsedTime);
@@ -537,6 +551,41 @@ void GridMovementSystem::touch(ska::EntityId entity, int direction) {
 	const auto collidable = ska::CollidableComponent{};
 	auto event = ska::CollisionEvent{ entity, &wcc, nullptr, collidable };
 	m_ged.ska::Observable<ska::CollisionEvent>::notifyObservers(event);
+}
+
+int GridMovementSystem::edge(ska::EntityId entity, int direction) {
+	// (Directions : 0 down, 1 right, 2 up, 3 left ; the bits of the cliffs : north, east, south, west)
+	constexpr unsigned int Down[4] = { 1024, 512, 256, 2048 };
+	const auto& world = m_worldState.getWorld();
+	const auto blockSize = static_cast<float>(world.getBlockSize());
+	const auto& position = m_componentAccessor.get<ska::PositionComponent>(entity);
+	const auto vector = DirectionVector(direction);
+	const auto bx = static_cast<int>(std::lround(static_cast<float>(position.x) / blockSize));
+	const auto by = static_cast<int>(std::lround(static_cast<float>(position.y) / blockSize));
+	const auto& profile = world.getCollisionProfile();
+	const auto tile = [&](const int k) {
+		const auto x = bx + k * static_cast<int>(vector.x), y = by + k * static_cast<int>(vector.y);
+		return x < 0 || y < 0 ? nullptr : profile.getBlock(0, static_cast<std::size_t>(x), static_cast<std::size_t>(y));
+	};
+	// The edge : the block it stands on, or the next one
+	for (auto k = 0; k <= 1; k++) {
+		const auto* cliff = tile(k);
+		if (cliff == nullptr || (cliff->properties.bitMask & Down[direction]) == 0) {
+			continue;
+		}
+		for (auto to = k + 1; to <= EdgeReach; to++) {
+			const auto* land = tile(to);
+			if (land == nullptr || (land->properties.bitMask & ska::TILE_PROPERTY_WATER) != 0) {
+				return 0;
+			}
+			// (Another edge right below : the next jump)
+			if (m_worldState.freeBlock(bx + to * static_cast<int>(vector.x), by + to * static_cast<int>(vector.y))) {
+				return to;
+			}
+		}
+		return 0;
+	}
+	return 0;
 }
 
 void GridMovementSystem::forcedStep(ska::EntityId entity, GridMovementComponent& grid) {

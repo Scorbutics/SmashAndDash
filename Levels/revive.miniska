@@ -7,7 +7,6 @@ Bag = import "bind:game.inventory"
 
 Fossil = 3
 Level = 10
-Places = 6
 # (Kabuto, Amonita)
 SPECIES = [140, 138]
 
@@ -22,7 +21,7 @@ ready = function(species: int[]) : int[] do
 	return found
 end
 
-# One species joins the team, for a fossil (kept when the team is full, or when the Pokemon cannot be added)
+# One species joins the team, for a fossil (kept when the Pokemon cannot be added)
 revive = function(id: int) : bool do
 	if Bag.count(Fossil) < 1
 		return false
@@ -31,6 +30,10 @@ revive = function(id: int) : bool do
 		return false
 	end
 	Bag.remove(Fossil, 1)
+	if Party.boxed()
+		GameDialog.message("La pierre se réchauffe, se fend... " + Party.speciesOf(id) + " s'éveille ! Ton équipe est complète : il t'attend au PC.")
+		return true
+	end
 	Party.setLevel(Party.size() - 1, Level)
 	GameDialog.message("La pierre se réchauffe, se fend... " + Party.speciesOf(id) + " s'éveille et rejoint ton équipe !")
 	return true
@@ -44,10 +47,6 @@ offer = function(species: int[]) do
 	found = ready(species)
 	if found.size() == 0
 		GameDialog.message("Un fossile ancien ! Je ne sais pas encore le ranimer. Garde-le bien.")
-		return
-	end
-	if Party.size() >= Places
-		GameDialog.message("Un fossile ancien ! Mais ton équipe est pleine : reviens avec une place libre.")
 		return
 	end
 	choices = []: string

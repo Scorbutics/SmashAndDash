@@ -25,6 +25,7 @@ namespace ska {
 // click opens them) ; Tab or M (Menu) opens the menu, Escape or Backspace goes back. W S A D move, Return chooses.
 //   Équipe   the Pokemon of the team (hit points, level, types) ; a Pokemon : its summary (its skills), or it is moved
 //            to another place (the first one able to fight follows the player and fights)
+//   PC       (Interface.box, at the healing centres) the team and the Pokemon kept : put, taken back, exchanged, released
 //   Sac      the items, their description, the money ; a healing item on a Pokemon of the team
 //   Carnet   the sketchbook of the Pokemon met (Data/Carnet.h) : its pages (Data/Carnet/carnet.miniska), each species
 //            unknown, sketched (seen), with its notes (fought) or painted (caught) ; a species : its page
@@ -45,7 +46,7 @@ public:
 	void graphicUpdate(ska::DrawableContainer& drawables);
 
 private:
-	enum class Mode { Closed, Tabs, Team, TeamActions, Summary, Moving, Bag, BagTarget, Carnet, CarnetGrid, CarnetEntry, Options };
+	enum class Mode { Closed, Tabs, Team, TeamActions, Summary, Moving, Bag, BagTarget, Carnet, CarnetGrid, CarnetEntry, Options, Box, BoxActions, BoxSwap, Release };
 	struct Member {
 		int index = 0;
 		int id = 0;
@@ -83,6 +84,7 @@ private:
 	void close();
 	// The team, the bag (read again : after a change, at the opening)
 	void reload();
+	Member load(const class Team& team, int index) const;
 	void notice(std::string text);
 	// A direction (W S A D) or a choice (Return), a back (Escape, Backspace)
 	void move(int dx, int dy);
@@ -90,6 +92,11 @@ private:
 	void back();
 	void option(int row, int direction);
 	void useItem(int teamIndex);
+	// The PC : what is chosen there (the team on the left, the PC on the right)
+	std::vector<std::string> boxActions() const;
+	void boxAction();
+	const Member* boxMember() const;
+	void release();
 
 	void render(Ui::Canvas& canvas) const;
 	void renderCards(Ui::Canvas& canvas) const;
@@ -97,6 +104,8 @@ private:
 	void renderTeam(Ui::Canvas& canvas, const ska::Rectangle& area) const;
 	void renderSummary(Ui::Canvas& canvas, const ska::Rectangle& area) const;
 	void renderBag(Ui::Canvas& canvas, const ska::Rectangle& area) const;
+	void renderBox(Ui::Canvas& canvas, const ska::Rectangle& area) const;
+	void renderRelease(Ui::Canvas& canvas, const ska::Rectangle& area) const;
 	void renderOptions(Ui::Canvas& canvas, const ska::Rectangle& area) const;
 	void renderCarnet(Ui::Canvas& canvas, const ska::Rectangle& area) const;
 	void renderCarnetEntry(Ui::Canvas& canvas, const ska::Rectangle& area) const;
@@ -143,6 +152,13 @@ private:
 	unsigned int m_noticeAge = 0;
 
 	std::vector<Member> m_team;
+	// The PC (read at its opening, after a change), the Pokemon chosen : of the team (m_boxSide 0) or of the PC (1)
+	std::vector<Member> m_box;
+	int m_boxSide = 0;
+	int m_boxCursor = 0;
+	int m_boxTeam = 0;
+	int m_releaseChoice = 0;
+	bool m_releaseFromBox = false;
 	std::vector<Item> m_items;
 	int m_money = 0;
 	// The first Pokemon of the team (the card of the team), read from time to time

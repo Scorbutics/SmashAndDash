@@ -42,7 +42,7 @@ class Player:
         self.k, self.run, self.dice = k, f"new{k}", random.Random(a.seed * 100 + k)
         self.log, self.notes = [], collections.Counter()
         self.visited, self.tried, self.fights, self.lost = collections.Counter(), collections.Counter(), 0, 0
-        self.still, self.quiet, self.longest, self.level = 0, 0, 0, 1
+        self.still, self.nowhere, self.quiet, self.longest, self.level = 0, 0, 0, 0, 1
         self.home, self.where_lost = None, []
 
     def say(self, text):
@@ -84,6 +84,24 @@ class Player:
         self.file = open(self.g.folder + "/stdout.log", errors="replace")
         self.say(f"a new game : {os.path.basename(self.save)}, on {self.map} {self.x} {self.y}")
         self.g.speed(a.speed)
+
+    def stuck(self):
+        """It gets nowhere : the bot (the walls it believes in), or the player trapped ? Keys at random, as a player would :
+        5 blocks away, it is the bot (True)."""
+        x, y, map_ = self.x, self.y, self.map
+        self.wet.clear()
+        for _ in range(40):
+            self.settle()
+            self.g.press(self.dice.choice("DASW"), self.dice.choice([20, 40, 90]))
+            self.g.wait(900)
+            self.look()
+            if abs(self.x - x) + abs(self.y - y) >= 5 or self.map.startswith("w_room") != map_.startswith("w_room"):
+                self.notes["lost, then out"] += 1
+                return True
+        self.notes["TRAPPED"] += 1
+        self.say(f"TRAPPED on {map_} {x} {y}, {self.g.ask('ping')['state']}, {self.g.shot('trapped')}")
+        self.say(self.g.script("tools/agent/walls.miniska", 24, 24, x - 12, y - 12))
+        return False
 
     def settle(self):
         """The fight and the messages, to their end."""
@@ -419,11 +437,18 @@ class Player:
             self.look()
             if abs(self.x - before[0]) + abs(self.y - before[1]) < 3:
                 self.still += 1
+                self.nowhere += 1
                 heading = self.dice.choice(list(KEYS))
                 if self.still % 12 == 0:
                     self.notes["blocked in place (12 tries)"] += 1
                     self.wet.clear()
-            elif self.dice.random() < 0.06:
+                if self.nowhere >= 8:
+                    self.nowhere = 0
+                    if not self.stuck():
+                        break
+            else:
+                self.nowhere = 0
+            if abs(self.x - before[0]) + abs(self.y - before[1]) >= 3 and self.dice.random() < 0.06:
                 heading = self.dice.choice(list(KEYS))
         self.look()
         self.longest = max(self.longest, self.quiet)

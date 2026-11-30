@@ -24,6 +24,10 @@ class Team {
 public:
 	static constexpr int MaxSize = 6;
 
+	// The Pokemon kept in the PC of the healing centres (<save>/Box/), the same way
+	static constexpr int BoxSize = 180;
+	static Team Box(const std::string& saveName);
+
 	explicit Team(std::string saveName);
 
 	int size() const;
@@ -33,10 +37,21 @@ public:
 	std::optional<int> add(const TeamMember& member);
 	// Moves the Pokemon at "from" to "to" (the others follow : 0 1 2 3, move(3, 1) : 0 3 1 2). False : out of the team
 	bool move(int from, int to);
+	// Its Pokemon goes at the end of the other one (every field with it). False : none there, no room
+	bool give(int index, Team& other);
+	// Its Pokemon takes the place of one of the other, and the reverse
+	bool exchange(int index, Team& other, int otherIndex);
+	// Gone for good, the next ones move up
+	bool remove(int index);
+	// Without this one, the team still has a Pokemon able to fight
+	bool spares(int index) const;
 	// First Pokemon able to fight (hit points left)
 	std::optional<int> firstAble() const;
 
 private:
 	std::string file(int index) const;
+	std::string read(int index) const;
+	void write(int index, const std::string& content) const;
 	std::string m_directory;
+	int m_max = MaxSize;
 };

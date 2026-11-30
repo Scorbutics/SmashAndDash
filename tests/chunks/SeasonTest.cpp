@@ -1,4 +1,5 @@
 #include <doctest.h>
+#include <cmath>
 #include <set>
 #include "Game/Gameplay/World/Chunks/Season.h"
 
@@ -33,50 +34,79 @@ TEST_CASE("[Season] a region has its own, the first one is the spring") {
 	CHECK(NaturalSeason(31, 30, 7, 31, 30) == Season::Spring);
 }
 
-TEST_CASE("[Season] the mix of a chunk") {
-	auto around = All(Season::Summer);
-	around[5] = Season::Winter; // the region on the right
-	for (auto lx = 0; lx < 8; lx++) {
-		for (auto ly = 0; ly < 8; ly++) {
-			const auto mix = MixOf(around, lx, ly);
-			CHECK(mix[0] + mix[1] + mix[2] + mix[3] == doctest::Approx(1.));
-			CHECK(!Frozen(mix));
+TEST_CASE("[Season] a border : from one to the other, wavy, the same seen from both sides") {
+	auto left = All(Season::Summer), right = All(Season::Winter);
+	left[2] = left[5] = left[8] = Season::Winter;
+	right[0] = right[3] = right[6] = Season::Summer;
+	for (auto y = 20; y < 300; y += 7) {
+		auto before = 0.F;
+		for (auto x = 280; x <= 360; x++) {
+			const auto a = MixAt(left, static_cast<float>(x), static_cast<float>(y), 9600. + x, 9600. + y);
+			const auto b = MixAt(right, static_cast<float>(x - 320), static_cast<float>(y), 9600. + x, 9600. + y);
+			CHECK(a[0] + a[1] + a[2] + a[3] == doctest::Approx(1.));
+			CHECK(a[3] == doctest::Approx(b[3]).epsilon(0.001));
+			// (No step : a line would show)
+			CHECK(std::abs(a[3] - before) < 0.16F);
+			before = a[3];
 		}
+		CHECK(before > 0.99F);
 	}
-	CHECK(MixOf(around, 3, 3)[3] == 0.F);
-	CHECK(MixOf(around, 7, 3)[3] == doctest::Approx(0.3));
-	// Seen from the other side of the border
-	auto other = All(Season::Winter);
-	other[3] = Season::Summer;
-	CHECK(MixOf(other, 0, 3)[3] == doctest::Approx(0.7));
-	CHECK(Frozen(MixOf(other, 0, 3)));
+	CHECK(MixAt(left, 200.F, 160.F, 9800., 9760.)[3] == 0.F);
+	// The corners two chunks share have the same colours
+	const auto a = SeasonsOf(left, 7, 3, 9600 + 280, 9600 + 120), b = SeasonsOf(left, 7, 4, 9600 + 280, 9600 + 160);
+	const auto winter = [](const ChunkSeasons& s, int x, int y) { return s.base == Season::Winter ? 255 - s.over.at(0).weights.at(static_cast<std::size_t>(y * 41 + x)) : s.over.at(0).weights.at(static_cast<std::size_t>(y * 41 + x)); };
+	for (auto x = 0; x <= 40; x++) {
+		CHECK(std::abs(winter(a, x, 40) - winter(b, x, 0)) <= 1);
+	}
+	CHECK(SeasonsOf(All(Season::Autumn), 7, 3, 9880, 9720).over.empty());
+	CHECK(SeasonsOf(left, 3, 3, 9720, 9720).over.empty());
 }
 
-TEST_CASE("[Season] the colours, the ice") {
+TEST_CASE("[Season] the colours") {
 	auto summer = Make();
-	Apply(summer, MixOf(All(Season::Summer), 3, 3));
+	Paint(summer.image[Chipset], Season::Summer);
 	CHECK(summer.image[Chipset].rgb == Make().image[Chipset].rgb);
 
 	auto autumn = Make();
-	Apply(autumn, MixOf(All(Season::Autumn), 3, 3));
+	Paint(autumn.image[Chipset], Season::Autumn);
 	CHECK(At(autumn, 8, 2)[0] > At(autumn, 8, 2)[1]);       // the grass is golden
 	CHECK(At(autumn, 0, 0) == At(summer, 0, 0));             // the water, the roof, the path stay
 	CHECK(At(autumn, 8, 3) == At(summer, 8, 3));
 	CHECK(At(autumn, 9, 3) == At(summer, 9, 3));
-	CHECK(autumn.image[Collisions].at(0, 0)[0] == 0);
 
 	auto winter = Make();
-	Apply(winter, MixOf(All(Season::Winter), 3, 3));
+	Paint(winter.image[Chipset], Season::Winter);
 	CHECK(At(winter, 8, 2)[2] > 215);                        // snow
-	CHECK(At(winter, 0, 0)[0] > 170);                        // ice
 	CHECK(At(winter, 8, 3)[0] < 150);                        // the blue roof is not ice
-	CHECK(winter.image[Collisions].at(0, 0)[0] == 255);      // walked on
-	CHECK(winter.image[Collisions].at(8, 2)[0] == 0);        // a wall stays a wall
-	CHECK(winter.image[Mask].at(0, 0)[0] == 0);
-	CHECK(winter.image[Mask].at(8 * 4, 2 * 4)[0] == 255);
 	// The colour key stays the colour key
 	const auto* key = winter.image[Chipset].at(0, 0);
 	CHECK((key[0] == 190 && key[1] == 151 && key[2] == 255));
+}
+
+TEST_CASE("[Season] the ice, block by block") {
+	auto corr = worldgen::RgbImage{ 30, 64 };
+	for (auto y = 0; y < 64; y++) {
+		for (auto x = 0; x < 30; x++) {
+			corr.at(x, y)[0] = static_cast<std::uint8_t>(x);
+			corr.at(x, y)[1] = static_cast<std::uint8_t>(y);
+			corr.at(x, y)[2] = 9;
+		}
+	}
+	auto images = Images{};
+	images.image[Chipset] = worldgen::RgbImage{ 30 * 48, 8 * 48, 79, 159, 208 };
+	images.image[Collisions] = worldgen::RgbImage{ 30, 8, 0, 0, 0 };
+	images.image[Mask] = worldgen::RgbImage{ 120, 32, 255, 255, 255 };
+	images.image[Properties] = worldgen::RgbImage{ 30, 8, 1, 1, 1 };
+	images.image[Ground] = worldgen::RgbImage{ 4, 1, 1, 4, 9 };  // water
+	images.image[Ground].at(0, 0)[0] = 8;                        // land
+	CHECK(Freeze(images, corr, [](int x, int) { return x < 2; }) == 1);
+	CHECK(images.image[Ground].at(0, 0)[0] == 8);
+	CHECK(images.image[Ground].at(1, 0)[1] == 8);                // the ice, in the row added
+	CHECK(images.image[Ground].at(1, 0)[0] == 2);                // the water east of it
+	CHECK(images.image[Ground].at(2, 0)[1] == 4);
+	CHECK(images.image[Collisions].at(2, 8)[0] == 255);          // walked on
+	CHECK(images.image[Mask].at(8, 32)[0] == 0);
+	CHECK(images.image[Chipset].at(24, 8 * 48 + 24)[0] > 170);   // ice
 }
 
 TEST_CASE("[Season] the summer dries the shallow water") {
@@ -109,6 +139,4 @@ TEST_CASE("[Season] the summer dries the shallow water") {
 	CHECK(images.image[Properties].at(16, 8)[0] == BedProperty + BurrowProperty);
 	CHECK(Dry(wet, corr, [](int, int) { return Depth::Deep; }) == 0);
 	CHECK(wet.image[Chipset].height == 8 * 48);
-	CHECK(Dried(MixOf(All(Season::Summer), 0, 0)));
-	CHECK(!Dried(MixOf(All(Season::Spring), 0, 0)));
 }

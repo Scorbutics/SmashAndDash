@@ -116,8 +116,8 @@ bool TrainerItemSystem::throwBall(int item) {
 	if (target == 0 || m_componentAccessor.get<FighterComponent>(target).team == 0) {
 		return false;
 	}
-	if (Team{ m_worldState.getSaveGame().getPathName() }.size() >= Team::MaxSize) {
-		MarkText(m_entities, m_stage, m_stage.player, "ÉQUIPE PLEINE", 2);
+	if (Team{ m_worldState.getSaveGame().getPathName() }.size() >= Team::MaxSize && Team::Box(m_worldState.getSaveGame().getPathName()).size() >= Team::BoxSize) {
+		MarkText(m_entities, m_stage, m_stage.player, "PC PLEIN", 2);
 		return false;
 	}
 	const auto trainer = m_stage.trainer;

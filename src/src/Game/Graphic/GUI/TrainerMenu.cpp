@@ -31,7 +31,7 @@ namespace {
 	const ska::Color Gold{ 255, 214, 90, 255 };
 	const char* TabNames[] = { "Équipe", "Sac", "Carnet", "Options", "Fermer" };
 	const char* TabDetails[] = { "Vos Pokémon", "Vos objets", "Vos rencontres", "Le son, l'affichage", "Retour au jeu" };
-	const char* ActionNames[] = { "Résumé", "Déplacer", "Retour" };
+	const char* ActionNames[] = { "Résumé", "Déplacer", "Relâcher", "Retour" };
 	const char* OptionNames[] = { "Volume général", "Musique", "Effets sonores", "Météo", "Brouillard" };
 	constexpr int Tabs = 5;
 	// The tabs
@@ -45,7 +45,11 @@ namespace {
 	// The ink of the Carnet
 	const ska::Color Sumi{ 46, 40, 32, 255 };
 	const ska::Color Parchment{ 246, 238, 214, 255 };
-	constexpr int Actions = 3;
+	constexpr int Actions = 4;
+	// The PC : a page
+	constexpr int BoxColumns = 6;
+	constexpr int BoxRows = 5;
+	constexpr int BoxPage = BoxColumns * BoxRows;
 	constexpr int Options = 5;
 
 	Ui::TextStyle Style(unsigned int size, ska::Color color, int outline = 0, float alpha = 255.F) {
@@ -131,8 +135,8 @@ void TrainerMenu::open(Mode mode) {
 		}
 		m_worldState.setMenuOpen(true);
 	}
-	reload();
 	m_mode = mode;
+	reload();
 	m_tab = mode == Mode::Bag ? BagTab : (mode == Mode::Options ? OptionsTab : (mode == Mode::Team ? TeamTab : (mode == Mode::Carnet ? CarnetTab : m_tab)));
 }
 
@@ -149,40 +153,58 @@ void TrainerMenu::close() {
 	m_worldState.setMenuOpen(false);
 }
 
+TrainerMenu::Member TrainerMenu::load(const Team& team, const int index) const {
+	auto& rules = m_worldState.getBattleRules();
+	const auto pokemon = team.member(index);
+	const auto moves = pokemon->skills;
+	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
+	auto member = Member{};
+	member.index = index;
+	member.id = pokemon->id;
+	member.name = data.exists("Description name") ? data.get<std::string>("Description name") : "?";
+	member.type1 = data.exists("Description type1") ? data.get<std::string>("Description type1") : "";
+	member.type2 = data.exists("Description type2") ? data.get<std::string>("Description type2") : "";
+	const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
+	member.level = rules.level(pokemon->experience, needed);
+	member.maxHp = std::max(1, rules.maxHp(data.exists("BaseStats hp") ? data.get<int>("BaseStats hp") : 10, member.level));
+	member.hp = std::clamp(pokemon->hp, 0, member.maxHp);
+	const auto start = rules.levelExperience(member.level, needed);
+	const auto next = rules.levelExperience(member.level + 1, needed);
+	member.experience = next > start ? std::clamp(static_cast<float>(pokemon->experience - start) / static_cast<float>(next - start), 0.F, 1.F) : 0.F;
+	const auto learnable = LearnableSkills(data);
+	for (const auto skill : moves) {
+		const auto found = std::find_if(learnable.begin(), learnable.end(), [skill](const LearnableSkill& s) { return s.index == skill; });
+		if (found == learnable.end()) {
+			continue;
+		}
+		member.skills.push_back(found->name);
+		auto reader = ska::IniReader{};
+		member.skillTypes.push_back(reader.load(found->file) && reader.exists("Description type") ? reader.get<std::string>("Description type") : "");
+	}
+	return member;
+}
+
 void TrainerMenu::reload() {
 	auto& rules = m_worldState.getBattleRules();
 	const auto team = Team{ m_worldState.getSaveGame().getPathName() };
 	m_team.clear();
 	for (auto index = 0; index < team.size(); index++) {
-		const auto pokemon = team.member(index);
-		if (!pokemon.has_value()) {
+		if (!team.member(index).has_value()) {
 			continue;
 		}
-		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
-		auto member = Member{};
-		member.index = index;
-		member.id = pokemon->id;
-		member.name = data.exists("Description name") ? data.get<std::string>("Description name") : "?";
-		member.type1 = data.exists("Description type1") ? data.get<std::string>("Description type1") : "";
-		member.type2 = data.exists("Description type2") ? data.get<std::string>("Description type2") : "";
-		const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
-		member.level = rules.level(pokemon->experience, needed);
-		member.maxHp = std::max(1, rules.maxHp(data.exists("BaseStats hp") ? data.get<int>("BaseStats hp") : 10, member.level));
-		member.hp = std::clamp(pokemon->hp, 0, member.maxHp);
-		const auto start = rules.levelExperience(member.level, needed);
-		const auto next = rules.levelExperience(member.level + 1, needed);
-		member.experience = next > start ? std::clamp(static_cast<float>(pokemon->experience - start) / static_cast<float>(next - start), 0.F, 1.F) : 0.F;
-		const auto learnable = LearnableSkills(data);
-		for (const auto skill : TeamMoveset(m_worldState, index)) {
-			const auto found = std::find_if(learnable.begin(), learnable.end(), [skill](const LearnableSkill& s) { return s.index == skill; });
-			if (found == learnable.end()) {
-				continue;
-			}
-			member.skills.push_back(found->name);
-			auto reader = ska::IniReader{};
-			member.skillTypes.push_back(reader.load(found->file) && reader.exists("Description type") ? reader.get<std::string>("Description type") : "");
+		// (Its moveset is chosen and saved, the first time)
+		TeamMoveset(m_worldState, index);
+		m_team.push_back(load(team, index));
+	}
+	m_box.clear();
+	if (m_mode == Mode::Box || m_mode == Mode::BoxActions || m_mode == Mode::BoxSwap || (m_mode == Mode::Release && m_releaseFromBox)) {
+		const auto box = Team::Box(m_worldState.getSaveGame().getPathName());
+		const auto count = box.size();
+		for (auto index = 0; index < count; index++) {
+			m_box.push_back(load(box, index));
 		}
-		m_team.push_back(std::move(member));
+		m_boxCursor = std::clamp(m_boxCursor, 0, std::max(0, count - 1));
+		m_boxTeam = std::clamp(m_boxTeam, 0, std::max(0, static_cast<int>(m_team.size()) - 1));
 	}
 	m_leadId = m_team.empty() ? -1 : m_team.front().id;
 	auto& bag = m_worldState.getBag();
@@ -220,6 +242,12 @@ void TrainerMenu::refresh(unsigned int ellapsedTime) {
 	// A battle (or a hidden interface) : the menu closes
 	if (m_mode != Mode::Closed && !available()) {
 		close();
+	}
+	// The PC, asked for by a script : once its messages are closed
+	if (m_mode == Mode::Closed && available() && !m_worldState.prompt().active && m_worldState.takeBox()) {
+		m_boxSide = 0;
+		m_boxCursor = m_boxTeam = 0;
+		open(Mode::Box);
 	}
 	// The card of the team : the first Pokemon (it changes : a capture, a script)
 	m_leadCheck += ellapsedTime;
@@ -383,6 +411,34 @@ bool TrainerMenu::onMouse(ska::InputMouseEvent& event) {
 				}
 			}
 			break;
+		case Mode::Box:
+			if (m_mode == Mode::Box && clicked) {
+				m_boxSide = hit.index >= 100 ? 1 : 0;
+				(m_boxSide == 1 ? m_boxCursor : m_boxTeam) = hit.index >= 100 ? hit.index - 100 : hit.index;
+				confirm();
+			} else if (m_mode == Mode::BoxSwap && hit.index < 100) {
+				m_boxTeam = hit.index;
+				if (clicked) {
+					confirm();
+				}
+			}
+			break;
+		case Mode::BoxActions:
+			if (m_mode == Mode::BoxActions) {
+				m_actionCursor = hit.index;
+				if (clicked) {
+					confirm();
+				}
+			}
+			break;
+		case Mode::Release:
+			m_releaseChoice = hit.index;
+			if (clicked) {
+				confirm();
+			}
+			break;
+		case Mode::BoxSwap:
+			break;
 		case Mode::Summary:
 		case Mode::CarnetEntry:
 			if (clicked) {
@@ -465,6 +521,34 @@ void TrainerMenu::move(int dx, int dy) {
 			break;
 		}
 		m_teamCursor = std::clamp(m_teamCursor + dx + 2 * dy, 0, count - 1);
+		break;
+	case Mode::Box: {
+		const auto boxed = static_cast<int>(m_box.size());
+		if (m_boxSide == 0) {
+			if (dx > 0) {
+				m_boxSide = 1;
+			} else if (count > 0) {
+				m_boxTeam = std::clamp(m_boxTeam + dy, 0, count - 1);
+			}
+		} else if (dx < 0 && (boxed == 0 || m_boxCursor % BoxColumns == 0)) {
+			m_boxSide = 0;
+		} else if (boxed > 0) {
+			m_boxCursor = std::clamp(m_boxCursor + dx + BoxColumns * dy, 0, boxed - 1);
+		}
+		break;
+	}
+	case Mode::BoxActions: {
+		const auto actions = static_cast<int>(boxActions().size());
+		m_actionCursor = (m_actionCursor + dy + actions) % actions;
+		break;
+	}
+	case Mode::BoxSwap:
+		if (count > 0) {
+			m_boxTeam = (m_boxTeam + dy + count) % count;
+		}
+		break;
+	case Mode::Release:
+		m_releaseChoice = 1 - m_releaseChoice;
 		break;
 	case Mode::TeamActions:
 		m_actionCursor = (m_actionCursor + dy + Actions) % Actions;
@@ -556,6 +640,14 @@ void TrainerMenu::confirm() {
 		} else if (m_actionCursor == 1 && m_team.size() > 1) {
 			m_mode = Mode::Moving;
 			m_movingFrom = m_teamCursor;
+		} else if (m_actionCursor == 2) {
+			if (Team{ m_worldState.getSaveGame().getPathName() }.spares(m_team[static_cast<std::size_t>(m_teamCursor)].index)) {
+				m_releaseFromBox = false;
+				m_releaseChoice = 0;
+				m_mode = Mode::Release;
+			} else {
+				notice("Il te faut un Pokémon en état de se battre.");
+			}
 		} else {
 			m_mode = Mode::Team;
 		}
@@ -570,6 +662,34 @@ void TrainerMenu::confirm() {
 		}
 		m_movingFrom = -1;
 		m_mode = Mode::Team;
+		break;
+	case Mode::Box:
+		if (boxMember() != nullptr) {
+			m_mode = Mode::BoxActions;
+			m_actionCursor = 0;
+		}
+		break;
+	case Mode::BoxActions:
+		boxAction();
+		break;
+	case Mode::BoxSwap: {
+		auto team = Team{ m_worldState.getSaveGame().getPathName() };
+		auto box = Team::Box(m_worldState.getSaveGame().getPathName());
+		const auto in = m_boxCursor < static_cast<int>(m_box.size()) ? m_box[static_cast<std::size_t>(m_boxCursor)] : Member{};
+		const auto& out = m_team[static_cast<std::size_t>(m_boxTeam)];
+		m_mode = Mode::Box;
+		if (in.hp <= 0 && !team.spares(out.index)) {
+			notice("Il te faut un Pokémon en état de se battre.");
+		} else if (box.exchange(m_boxCursor, team, out.index)) {
+			const auto text = in.name + " rejoint l'équipe, " + out.name + " va au PC.";
+			SLOG(ska::LogLevel::Info) << "PC : exchanged " << in.id << " and " << out.id;
+			reload();
+			notice(text);
+		}
+		break;
+	}
+	case Mode::Release:
+		release();
 		break;
 	case Mode::Summary:
 		m_mode = Mode::Team;
@@ -615,6 +735,16 @@ void TrainerMenu::back() {
 	case Mode::CarnetEntry:
 		m_mode = Mode::CarnetGrid;
 		break;
+	case Mode::Box:
+		close();
+		break;
+	case Mode::BoxActions:
+	case Mode::BoxSwap:
+		m_mode = Mode::Box;
+		break;
+	case Mode::Release:
+		m_mode = m_releaseFromBox ? Mode::Box : Mode::Team;
+		break;
 	case Mode::TeamActions:
 	case Mode::Summary:
 	case Mode::Moving:
@@ -627,6 +757,71 @@ void TrainerMenu::back() {
 	default:
 		break;
 	}
+}
+
+const TrainerMenu::Member* TrainerMenu::boxMember() const {
+	const auto& list = m_boxSide == 0 ? m_team : m_box;
+	const auto index = m_boxSide == 0 ? m_boxTeam : m_boxCursor;
+	return index >= 0 && index < static_cast<int>(list.size()) ? &list[static_cast<std::size_t>(index)] : nullptr;
+}
+
+std::vector<std::string> TrainerMenu::boxActions() const {
+	if (m_boxSide == 0) {
+		return { "Déposer", "Relâcher", "Retour" };
+	}
+	return { static_cast<int>(m_team.size()) < Team::MaxSize ? "Retirer" : "Échanger", "Relâcher", "Retour" };
+}
+
+void TrainerMenu::boxAction() {
+	const auto* member = boxMember();
+	if (member == nullptr || m_actionCursor == 2) {
+		m_mode = Mode::Box;
+		return;
+	}
+	auto team = Team{ m_worldState.getSaveGame().getPathName() };
+	auto box = Team::Box(m_worldState.getSaveGame().getPathName());
+	const auto name = member->name;
+	m_mode = Mode::Box;
+	if (m_boxSide == 0 && !team.spares(member->index)) {
+		notice("Il te faut un Pokémon en état de se battre.");
+	} else if (m_actionCursor == 1) {
+		m_releaseFromBox = true;
+		m_releaseChoice = 0;
+		m_mode = Mode::Release;
+	} else if (m_boxSide == 0) {
+		if (!team.give(member->index, box)) {
+			notice("Le PC est plein.");
+			return;
+		}
+		SLOG(ska::LogLevel::Info) << "PC : " << name << " is put there";
+		reload();
+		notice(name + " est au PC.");
+	} else if (static_cast<int>(m_team.size()) < Team::MaxSize) {
+		if (box.give(member->index, team)) {
+			SLOG(ska::LogLevel::Info) << "PC : " << name << " is taken back";
+			reload();
+			notice(name + " rejoint l'équipe !");
+		}
+	} else {
+		m_mode = Mode::BoxSwap;
+	}
+}
+
+void TrainerMenu::release() {
+	const auto fromTeam = !m_releaseFromBox || m_boxSide == 0;
+	const auto* member = m_releaseFromBox ? boxMember() : (m_teamCursor < static_cast<int>(m_team.size()) ? &m_team[static_cast<std::size_t>(m_teamCursor)] : nullptr);
+	const auto next = m_releaseFromBox ? Mode::Box : Mode::Team;
+	if (member == nullptr || m_releaseChoice == 0) {
+		m_mode = next;
+		return;
+	}
+	auto from = fromTeam ? Team{ m_worldState.getSaveGame().getPathName() } : Team::Box(m_worldState.getSaveGame().getPathName());
+	const auto name = member->name;
+	const auto done = (!fromTeam || from.spares(member->index)) && from.remove(member->index);
+	m_mode = next;
+	reload();
+	SLOG(ska::LogLevel::Info) << "Release : " << name << (done ? " is released" : " stays");
+	notice(done ? "Au revoir, " + name + " !" : "Il te faut un Pokémon en état de se battre.");
 }
 
 void TrainerMenu::useItem(int teamIndex) {
@@ -690,11 +885,14 @@ void TrainerMenu::render(Ui::Canvas& canvas) const {
 		canvas.fill(ska::Color{ 10, 14, 30, static_cast<unsigned char>(130.F * in) }, ska::Rectangle{ 0, 0, size.x, size.y });
 		const auto slide = static_cast<int>((1.F - in) * 40.F);
 		const auto tabs = ska::Rectangle{ 32 - slide, 72, 230, size.y - 150 };
-		const auto content = ska::Rectangle{ 280 + slide, 72, size.x - 312, size.y - 150 };
+		const auto inBox = m_mode == Mode::Box || m_mode == Mode::BoxActions || m_mode == Mode::BoxSwap || (m_mode == Mode::Release && m_releaseFromBox);
+		const auto content = inBox ? ska::Rectangle{ 32 + slide, 72, size.x - 64, size.y - 150 } : ska::Rectangle{ 280 + slide, 72, size.x - 312, size.y - 150 };
 		// The header : the trainer, its money
-		canvas.text("Menu du dresseur", Style(30, White, 3), 36, 24, Ui::Align::Left);
+		canvas.text(inBox ? "PC" : "Menu du dresseur", Style(30, White, 3), 36, 24, Ui::Align::Left);
 		canvas.text("Argent : " + std::to_string(m_money), Style(22, Gold, 3), size.x - 36, 28, Ui::Align::Right);
-		renderTabs(canvas, tabs);
+		if (!inBox) {
+			renderTabs(canvas, tabs);
+		}
 		canvas.panel("panel_small.png", content, 16, 245);
 		switch (m_mode) {
 		case Mode::Tabs:
@@ -715,6 +913,19 @@ void TrainerMenu::render(Ui::Canvas& canvas) const {
 		case Mode::TeamActions:
 		case Mode::Moving:
 			renderTeam(canvas, content);
+			break;
+		case Mode::Box:
+		case Mode::BoxActions:
+		case Mode::BoxSwap:
+			renderBox(canvas, content);
+			break;
+		case Mode::Release:
+			if (m_releaseFromBox) {
+				renderBox(canvas, content);
+			} else {
+				renderTeam(canvas, content);
+			}
+			renderRelease(canvas, content);
 			break;
 		case Mode::Summary:
 			renderSummary(canvas, content);
@@ -851,7 +1062,7 @@ void TrainerMenu::renderTeam(Ui::Canvas& canvas, const ska::Rectangle& area) con
 		const auto i = m_teamCursor;
 		const auto cardX = area.x + pad + (i % 2) * (cardW + pad);
 		const auto cardY = area.y + pad + (i / 2) * (cardH + pad);
-		const auto menu = ska::Rectangle{ std::min(cardX + cardW - 60, area.x + area.w - 200), std::min(cardY + 20, area.y + area.h - 170), 190, 150 };
+		const auto menu = ska::Rectangle{ std::min(cardX + cardW - 60, area.x + area.w - 200), std::min(cardY + 20, area.y + area.h - 214), 190, 194 };
 		canvas.panel("panel_small.png", menu, 14, 250);
 		for (auto k = 0; k < Actions; k++) {
 			const auto row = ska::Rectangle{ menu.x + 10, menu.y + 12 + k * 44, menu.w - 20, 38 };
@@ -922,6 +1133,100 @@ void TrainerMenu::renderSummary(Ui::Canvas& canvas, const ska::Rectangle& area) 
 	if (member.skills.empty()) {
 		canvas.text("Aucune capacité connue.", Style(16, Soft), x, y, Ui::Align::Left);
 	}
+}
+
+void TrainerMenu::renderBox(Ui::Canvas& canvas, const ska::Rectangle& area) const {
+	// The team on the left
+	const auto left = ska::Rectangle{ area.x + 16, area.y + 16, 290, area.h - 32 };
+	canvas.text("Équipe", Style(20, Ink), left.x + 6, left.y, Ui::Align::Left);
+	const auto rowH = (left.h - 34) / Team::MaxSize;
+	for (auto i = 0; i < Team::MaxSize; i++) {
+		const auto box = ska::Rectangle{ left.x, left.y + 32 + i * rowH, left.w, rowH - 6 };
+		const auto chosen = i == m_boxTeam && (m_boxSide == 0 || m_mode == Mode::BoxSwap);
+		canvas.panel(chosen ? "panel_small_teal.png" : "panel_small_dark.png", box, 12, i < static_cast<int>(m_team.size()) ? 240 : 90);
+		if (i >= static_cast<int>(m_team.size())) {
+			continue;
+		}
+		const auto& member = m_team[static_cast<std::size_t>(i)];
+		pokemon(canvas, member.id, box.x + 34, box.y + box.h + 2, 1.F);
+		canvas.text(member.name, Style(17, White), box.x + 72, box.y + box.h / 2 - 18, Ui::Align::Left);
+		canvas.text("N. " + std::to_string(member.level) + (member.hp <= 0 ? "   K.O." : ""), Style(13, Gold), box.x + 72, box.y + box.h / 2 + 4, Ui::Align::Left);
+		m_hits.push_back(Hit{ box, Mode::Box, i });
+	}
+	// The PC, a page of it
+	const auto right = ska::Rectangle{ left.x + left.w + 20, area.y + 16, area.w - left.w - 52, area.h - 32 };
+	const auto page = m_boxCursor / BoxPage;
+	const auto pages = std::max(1, (static_cast<int>(m_box.size()) + BoxPage - 1) / BoxPage);
+	canvas.text("PC : " + std::to_string(m_box.size()) + " / " + std::to_string(Team::BoxSize), Style(20, Ink), right.x + 6, right.y, Ui::Align::Left);
+	if (pages > 1) {
+		canvas.text("Page " + std::to_string(page + 1) + " / " + std::to_string(pages), Style(15, Soft), right.x + right.w - 6, right.y + 4, Ui::Align::Right);
+	}
+	const auto cellW = right.w / BoxColumns;
+	const auto cellH = (right.h - 80) / BoxRows;
+	for (auto k = 0; k < BoxPage; k++) {
+		const auto index = page * BoxPage + k;
+		const auto cell = ska::Rectangle{ right.x + (k % BoxColumns) * cellW, right.y + 32 + (k / BoxColumns) * cellH, cellW - 6, cellH - 6 };
+		const auto here = index < static_cast<int>(m_box.size());
+		const auto chosen = m_boxSide == 1 && here && index == m_boxCursor;
+		canvas.panel(chosen ? "panel_small_teal.png" : "panel_small_dark.png", cell, 10, here ? 235 : 60);
+		if (here) {
+			const auto& member = m_box[static_cast<std::size_t>(index)];
+			pokemon(canvas, member.id, cell.x + cell.w / 2, cell.y + cell.h + 2, 1.F);
+			canvas.text(std::to_string(member.level), Style(12, Gold, 2), cell.x + cell.w - 8, cell.y + 4, Ui::Align::Right);
+			m_hits.push_back(Hit{ cell, Mode::Box, 100 + index });
+		}
+	}
+	// Who is chosen
+	const auto* member = boxMember();
+	if (member != nullptr) {
+		const auto y = right.y + right.h - 38;
+		canvas.text(member->name + "   N. " + std::to_string(member->level) + "   " + std::to_string(member->hp) + " / " + std::to_string(member->maxHp) + " PV", Style(17, Ink), right.x + 6, y, Ui::Align::Left);
+		auto px = right.x + right.w - 190;
+		px += TypePill(canvas, member->type1, px, y);
+		TypePill(canvas, member->type2, px, y);
+	} else {
+		canvas.text("Aucun Pokémon ici.", Style(16, Soft), right.x + 6, right.y + right.h - 38, Ui::Align::Left);
+	}
+	if (m_mode == Mode::BoxActions) {
+		const auto actions = boxActions();
+		const auto menu = ska::Rectangle{ area.x + area.w / 2 - 95, area.y + area.h / 2 - 75, 190, 24 + static_cast<int>(actions.size()) * 44 };
+		canvas.panel("panel_small.png", menu, 14, 252);
+		for (auto k = 0; k < static_cast<int>(actions.size()); k++) {
+			const auto row = ska::Rectangle{ menu.x + 10, menu.y + 12 + k * 44, menu.w - 20, 38 };
+			const auto selected = k == m_actionCursor;
+			if (selected) {
+				canvas.panel("panel_small_teal.png", row, 10, 255);
+			}
+			canvas.text(actions[static_cast<std::size_t>(k)], Style(18, selected ? White : Ink), row.x + 16, row.y + 8, Ui::Align::Left);
+			m_hits.push_back(Hit{ row, Mode::BoxActions, k });
+		}
+	}
+	if (m_mode == Mode::Release) {
+		return;
+	}
+	hint(canvas, m_mode == Mode::BoxSwap ? "W S : contre qui l'échanger    Entrée : valider    Échap : retour"
+		: m_mode == Mode::BoxActions ? "W S : choisir    Entrée : valider    Échap : retour" : "W S A D : choisir    Entrée : actions    Échap : fermer");
+}
+
+void TrainerMenu::renderRelease(Ui::Canvas& canvas, const ska::Rectangle& area) const {
+	const auto* member = m_releaseFromBox ? boxMember() : (m_teamCursor < static_cast<int>(m_team.size()) ? &m_team[static_cast<std::size_t>(m_teamCursor)] : nullptr);
+	if (member == nullptr) {
+		return;
+	}
+	m_hits.clear();
+	const auto box = ska::Rectangle{ area.x + area.w / 2 - 230, area.y + area.h / 2 - 80, 460, 160 };
+	canvas.panel("panel_small.png", box, 16, 255);
+	canvas.text("Relâcher " + member->name + " (N. " + std::to_string(member->level) + ") ?", Style(21, Ink), box.x + box.w / 2, box.y + 20, Ui::Align::Center);
+	canvas.text("Il partira pour toujours.", Style(16, Soft), box.x + box.w / 2, box.y + 54, Ui::Align::Center);
+	const char* names[] = { "Le garder", "Le relâcher" };
+	for (auto k = 0; k < 2; k++) {
+		const auto row = ska::Rectangle{ box.x + 24 + k * 214, box.y + 96, 198, 44 };
+		const auto selected = k == m_releaseChoice;
+		canvas.panel(selected ? (k == 1 ? "panel_small_red.png" : "panel_small_teal.png") : "panel_small_dark.png", row, 10, 255);
+		canvas.text(names[k], Style(18, White), row.x + row.w / 2, row.y + 11, Ui::Align::Center);
+		m_hits.push_back(Hit{ row, Mode::Release, k });
+	}
+	hint(canvas, "A D : choisir    Entrée : valider    Échap : annuler");
 }
 
 void TrainerMenu::renderBag(Ui::Canvas& canvas, const ska::Rectangle& area) const {

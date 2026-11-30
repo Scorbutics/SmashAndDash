@@ -21,5 +21,5 @@ run = function(args: string[]) do
 	Test.equal((Bag.count(3): string), "1", "for one fossil")
 	Party.setSize(6)
 	Revive.offer([1, 7])
-	Test.equal((Bag.count(3): string), "1", "a full team : the fossil is kept")
+	Test.equal((Bag.count(3): string), "1", "nowhere to put it (the team and the PC full) : the fossil is kept")
 end

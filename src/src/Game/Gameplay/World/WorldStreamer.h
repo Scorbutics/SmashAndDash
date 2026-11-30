@@ -77,6 +77,8 @@ public:
 		ska::Rectangle blocks;
 		chunks::Season season;
 		int roll;
+		// The door of the first healing centre, in its chunk
+		std::optional<ska::Point<int>> door;
 	};
 	std::vector<Arrived> takeArrived();
 	// The chunks loaded : their maps and their blocks in the world
@@ -142,11 +144,14 @@ private:
 	std::optional<std::int64_t> m_seed;
 	// The seasons of the regions, known
 	chunks::Season regionSeason(int rx, int ry) const;
-	std::optional<chunks::SeasonMix> seasonMix(chunks::Coordinates c) const;
+	std::optional<chunks::ChunkSeasons> seasonsOf(chunks::Coordinates c) const;
+	std::array<chunks::Season, 9> seasonsAround(int rx, int ry) const;
 	std::function<std::optional<chunks::Season>(int, int)> m_chosenSeason;
 	mutable std::map<std::pair<int, int>, chunks::Season> m_seasons;
 	std::pair<int, int> m_startRegion{ 0, 0 };
 	chunks::Coordinates m_startChunk{ -1, -1 };
+	// The door of its healing centre (an envoy stands beside it)
+	ska::Point<int> m_startDoor{ -1, -1 };
 	// The heights of the infinite world (the water a summer dries), the colours of the cells ; the chunks come since takeArrived
 	std::unique_ptr<worldgen::Infinite> m_heights;
 	worldgen::RgbImage m_corr;

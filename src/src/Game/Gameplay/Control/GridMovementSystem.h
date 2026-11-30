@@ -70,6 +70,10 @@ public:
 	static constexpr unsigned int SetOffTime = 90;
 	static constexpr unsigned int PushOffTime = 120;
 	static constexpr unsigned int BrakeTime = 180;
+	// Pushing this long (ms) against the edge of a terrace, from above, the player jumps off it (a block lower, up to EdgeReach blocks
+	// further)
+	static constexpr unsigned int EdgePush = 220;
+	static constexpr int EdgeReach = 4;
 	// The free walk slides around the corner of a wall it misses by this much (pixels)
 	static constexpr int CornerSlide = 18;
 	// A character that reacts to another one (GridMovementComponent::reaction) stops this long when it notices it
@@ -112,6 +116,8 @@ private:
 	bool react(ska::EntityId entity, GridMovementComponent& grid, unsigned int ellapsedTime);
 	// The wall in a direction is touched (as the physics does : the touch scripts of its block)
 	void touch(ska::EntityId entity, int direction);
+	// The blocks to jump over off the edge in front of it ; 0 : none, or nowhere to land
+	int edge(ska::EntityId entity, int direction);
 	bool step(ska::EntityId entity, GridMovementComponent& grid, int direction, unsigned int duration);
 	// The sounds of the free walk of the player : its steps when it runs, the bump of the wall it is stuck against
 	void walkSounds(ska::EntityId entity, bool running, bool stuck, unsigned int ellapsedTime);

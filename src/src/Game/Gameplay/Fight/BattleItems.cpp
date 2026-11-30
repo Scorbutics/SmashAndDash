@@ -78,9 +78,12 @@ void CaptureFighter(ska::EntityManager& entities, PokemonGameEventDispatcher& ge
 	member.experience = worldState.getBattleRules().levelExperience(bc.level, needed);
 	member.hp = std::max(1, bc.hp);
 	auto team = Team{ worldState.getSaveGame().getPathName() };
+	worldState.setBoxed(false);
 	if (team.add(member).has_value()) {
 		auto loadEvent = EntityLoadEvent{ data, static_cast<unsigned int>(bc.monster), static_cast<unsigned int>(member.hp) };
 		ged.ska::Observable<EntityLoadEvent>::notifyObservers(loadEvent);
+	} else if (Team::Box(worldState.getSaveGame().getPathName()).add(member).has_value()) {
+		worldState.setBoxed(true);
 	}
 	stage.captured = true;
 	stage.capturedName = data.exists("Description name") ? data.get<std::string>("Description name") : std::string{ "?" };

@@ -16,6 +16,12 @@ end
 setSize = function(value: int) do
 	members = value
 end
+isBoxed = false
+setBoxed = function(value: bool) do
+	isBoxed = value
+end
+boxed = function() : bool do return isBoxed end
+boxSize = function() : int do return 0 end
 size = function() : int do return members end
 # (Only the species 1 and 7 have data)
 speciesOf = function(id: int) : string do

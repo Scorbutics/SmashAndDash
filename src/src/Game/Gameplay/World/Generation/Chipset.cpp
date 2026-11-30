@@ -578,8 +578,9 @@ worldgen::Chipset::Chipset(TileImages& images, const std::set<TileUse>& usedTile
 	prop = RgbImage{ ChipColumns, rows, 0, 0, 0 };
 	for (const auto& [cell, properties] : bases) {
 		if (cell.second < rows) {
-			prop.at(cell.first, cell.second)[0] = static_cast<std::uint8_t>(properties.second);
+			prop.at(cell.first, cell.second)[0] = static_cast<std::uint8_t>(properties.second & 255);
 			prop.at(cell.first, cell.second)[1] = static_cast<std::uint8_t>(properties.first + 1);
+			prop.at(cell.first, cell.second)[2] = static_cast<std::uint8_t>(properties.second >> 8);
 		}
 	}
 }

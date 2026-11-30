@@ -2,6 +2,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <vector>
 #include "ChunkImages.h"
 
 // The seasons of the infinite world (plain C++, no engine : ctest -R sad_chunks) : each region lives in its own. A season is the
@@ -15,15 +16,33 @@ namespace chunks {
 
 	// The season of a region before anyone changes it ; the region of the start : the spring
 	Season NaturalSeason(int rx, int ry, std::int64_t seed, int startRx, int startRy);
-	// From the seasons of the region of a chunk and of its 8 neighbours ("around" by rows, the region in the middle) ; "lx", "ly" :
-	// the chunk in its region (0 .. 7)
-	SeasonMix MixOf(const std::array<Season, 9>& around, int lx, int ly);
-	// A chunk where the winter is the most of it : its water is ice
-	bool Frozen(const SeasonMix& mix);
-	// The images of a chunk : the colours of its chipset ; frozen, the cells of its water walked on
-	void Apply(Images& images, const SeasonMix& mix);
-	// A chunk where the summer is the most of it : its shallow water dries
-	bool Dried(const SeasonMix& mix);
+	// How much of each season a point of a region has, in blocks from its corner (it may be a few out of it) : "around" the seasons of
+	// the region and of its 8 neighbours, by rows. Near a border (Fade blocks on both sides) one goes into the other ; the border is
+	// wavy (Wave blocks at most, "worldX", "worldY" : the point in the world, the same wave seen from both sides)
+	constexpr float Fade = 18.F;
+	constexpr float Wave = 14.F;
+	SeasonMix MixAt(const std::array<Season, 9>& around, float x, float y, double worldX, double worldY);
+	// The season there is the most of
+	Season Main(const SeasonMix& mix);
+	// The seasons of a chunk : the one drawn under, the others over it, each with the weight (0 .. 255) it covers the ones before with,
+	// for each corner of its 40 x 40 blocks
+	struct ChunkSeasons {
+		Season base = Season::Summer;
+		struct Over {
+			Season season;
+			std::vector<std::uint8_t> weights;
+		};
+		std::vector<Over> over;
+		// Of each block
+		std::vector<Season> blocks;
+	};
+	constexpr int ChunkSide = 40;
+	ChunkSeasons SeasonsOf(const std::array<Season, 9>& around, int lx, int ly, int originX, int originY);
+	// The colours of a chipset in a season
+	void Paint(worldgen::RgbImage& chipset, Season season);
+	// The water of the blocks where "frozen" is ice, walked on : cells added below its chipset, the ground drawn with them (as Dry). How
+	// many blocks froze
+	int Freeze(Images& images, const worldgen::RgbImage& corr, const std::function<bool(int, int)>& frozen);
 	// What the water of a block (of the chunk, -1 and 40 too : its neighbours) is to the summer
 	enum class Depth { Land, Shallow, Deep };
 	// The shallow water of a chunk becomes its bed, walked on : cells added below its chipset (the bed, the waves of the deep water

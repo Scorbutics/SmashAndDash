@@ -143,3 +143,11 @@ The Carnet of the trainer is a sketchbook of the Pokemon met (`Gameplay/Data/Car
 ## Text
 
 The texts are UTF-8 (the scripts, the data files). In a message, `¤` is a line break.
+
+## The PC, the edges, the drops of paint
+
+- The PC (`Data/Team.h` `Team::Box`, `<save>/Box/`, 180 places): a Pokemon caught or added with a full team goes there (`Party.boxed`, `Party.boxSize`). `Interface.box()` opens its screen (`TrainerMenu`): put, taken back, exchanged, released; the nurse offers it. Releasing is in the menu of the team too. The team always keeps a Pokemon able to fight (`Team::spares`).
+- The edges: pushing against the edge of a terrace from above, the player jumps off it (`GridMovementSystem::edge`), never up. The sides a cliff goes down by are its properties 256 (north), 512, 1024, 2048 (`tile_flags`, the blue of the `.prop`).
+- A season border: each chunk draws the other seasons over its own with a weight a corner of block (`chunks::SeasonsOf`, ska `TilesetBlend`), wavy; the ice (`chunks::Freeze`) and the dry beds follow it block by block.
+- The species: a square of 2 x 2 regions has few of them in a season (`WorldState::cast`, `encounters.miniska` `castSize`). Nosferapti and Nosferalto are never outside (`CAVES` of `tools/species/import_pokeapi.py`).
+- The drops of paint (`Data/Items/7.ini` to `10.ini`, spring to winter): a resource, given with the shares of a region painted (`painted.miniska`: 2, 4, 10).

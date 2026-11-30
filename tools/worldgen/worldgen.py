@@ -548,7 +548,7 @@ class Chipset:
         self.col = Image.new("RGB", (CHIP_COLS, CHIP_ROWS), BLOCK)
         # The collision masks of the tiles (tile_mask) : 4 x 4 pixels a cell, white a solid part
         self.mask = Image.new("RGB", (CHIP_COLS * MASK_CELLS, CHIP_ROWS * MASK_CELLS), (0, 0, 0))
-        # red : the properties of a tile (tile_flags) ; green : its base + 1 (0 flat)
+        # red : the properties of a tile (tile_flags) ; green : its base + 1 (0 flat) ; blue : its properties from 256
         self.prop = Image.new("RGB", (CHIP_COLS, CHIP_ROWS), (0, 0, 0))
         self.cells, self.water = {}, []
         taken = set(WATER_REGION)
@@ -577,7 +577,7 @@ class Chipset:
                 self.col.putpixel(slot, WALK_ANIMATED if tiles.walkable[tid] else BLOCK_ANIMATED)
                 for f in range(len(frames)):
                     self.put_mask((slot[0], slot[1] + f), tiles.mask[tid])
-                self.prop.putpixel(slot, (tiles.flags[tid], tiles.base[tid] + 1, 0))
+                self.prop.putpixel(slot, (tiles.flags[tid] & 255, tiles.base[tid] + 1, tiles.flags[tid] >> 8))
                 by_image[sig] = slot
             self.cells[(tid, pal)] = by_image[sig]
         free = [(x, y) for y in range(CHIP_ROWS) for x in range(CHIP_COLS) if (x, y) not in taken]
@@ -594,7 +594,7 @@ class Chipset:
                 self.image.paste(im, (c[0] * T, c[1] * T))
                 self.col.putpixel(c, WALK if tiles.walkable[tid] else BLOCK)
                 self.put_mask(c, tiles.mask[tid])
-                self.prop.putpixel(c, (tiles.flags[tid], tiles.base[tid] + 1, 0))
+                self.prop.putpixel(c, (tiles.flags[tid] & 255, tiles.base[tid] + 1, tiles.flags[tid] >> 8))
                 by_image[sig] = c
             self.cells[(tid, pal)] = by_image[sig]
         # As high as needed (a multiple of 4 rows, 16 at least)
@@ -708,6 +708,8 @@ HIDEOUT = 2
 GRASS = 4
 CANOPY = 8
 ROCK = 16
+# (The bits from 256 : the blue of the .prop)
+CLIFF_DOWN = 256
 HIDEOUTS = {"bin", "barrel", "log seat", "bush"}
 _STAMP_ROWS = {}
 
@@ -725,6 +727,9 @@ def tile_flags(key):
         # The leaves : its canopy and its top rows (a Chenipan drops from the canopy, onto a block with no leaves over it)
         leaves = style != "cactus" and any(part in ("canopy", "top") and part_row == row for _, part_row, part in parts)
         return CANOPY if leaves else 0
+    if key[0] == "cliff":
+        # The sides it goes down by (north, east, south, west) : the player jumps off them
+        return sum(CLIFF_DOWN << k for k in range(4) if key[1][k])
     if key[0] == "boulder":
         return ROCK
     return HIDEOUT if key[0] in HIDEOUTS else 0

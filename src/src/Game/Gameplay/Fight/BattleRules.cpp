@@ -277,6 +277,10 @@ int BattleRules::habitat(int biome, const std::string& type1, const std::string&
 		ska::NodeValue{ static_cast<long>(from) }, ska::NodeValue{ static_cast<long>(level) }, ska::NodeValue{ shore } }, 0)));
 }
 
+int BattleRules::castSize(int level, bool water) {
+	return std::max(1, static_cast<int>(call(m_encountersFile, "castSize", { ska::NodeValue{ static_cast<long>(level) }, ska::NodeValue{ water } }, 5)));
+}
+
 std::string BattleRules::arrivalOfType(const std::string& type1, const std::string& type2, bool sea) {
 	return callString(m_encountersFile, "arrivalOfType", { ska::NodeValue{ std::make_shared<std::string>(type1) }, ska::NodeValue{ std::make_shared<std::string>(type2) },
 		ska::NodeValue{ sea } }, "walk");

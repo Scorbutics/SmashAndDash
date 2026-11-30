@@ -1,3 +1,4 @@
+#include <filesystem>
 #include <vector>
 #include <iterator>
 #include "Game/__internalConfig/LoggerConfig.h"
@@ -13,20 +14,85 @@ Team::Team(std::string saveName) :
 	m_directory(SaveDirectory() + std::move(saveName) + "/Team/") {
 }
 
+Team Team::Box(const std::string& saveName) {
+	auto box = Team{ saveName };
+	box.m_directory = SaveDirectory() + saveName + "/Box/";
+	box.m_max = BoxSize;
+	return box;
+}
+
+std::string Team::read(int index) const {
+	auto in = std::ifstream{ file(index), std::ios::binary };
+	return std::string{ std::istreambuf_iterator<char>{ in }, std::istreambuf_iterator<char>{} };
+}
+
+void Team::write(int index, const std::string& content) const {
+	// (Beside, then in its place : a game stopped meanwhile loses no Pokemon)
+	ska::FileUtils::createDirectory(m_directory);
+	const auto path = file(index);
+	{
+		auto out = std::ofstream{ path + ".new", std::ios::binary | std::ios::trunc };
+		out << content;
+	}
+	auto error = std::error_code{};
+	std::filesystem::rename(path + ".new", path, error);
+}
+
+bool Team::give(int index, Team& other) {
+	const auto to = other.size();
+	if (!member(index).has_value() || to >= other.m_max) {
+		return false;
+	}
+	other.write(to, read(index));
+	return other.member(to).has_value() && remove(index);
+}
+
+bool Team::exchange(int index, Team& other, int otherIndex) {
+	if (!member(index).has_value() || !other.member(otherIndex).has_value()) {
+		return false;
+	}
+	const auto mine = read(index);
+	write(index, other.read(otherIndex));
+	other.write(otherIndex, mine);
+	return true;
+}
+
+bool Team::remove(int index) {
+	const auto count = size();
+	if (index < 0 || index >= count) {
+		return false;
+	}
+	for (auto i = index; i + 1 < count; i++) {
+		write(i, read(i + 1));
+	}
+	auto error = std::error_code{};
+	return std::filesystem::remove(file(count - 1), error);
+}
+
+bool Team::spares(int index) const {
+	for (auto i = 0; i < size(); i++) {
+		const auto pokemon = member(i);
+		if (i != index && pokemon.has_value() && pokemon->hp > 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
 std::string Team::file(int index) const {
 	return m_directory + std::to_string(index) + ".ini";
 }
 
 int Team::size() const {
 	auto index = 0;
-	while (index < MaxSize && std::ifstream{ file(index) }.good()) {
+	while (index < m_max && std::ifstream{ file(index) }.good()) {
 		index++;
 	}
 	return index;
 }
 
 std::optional<TeamMember> Team::member(int index) const {
-	if (index < 0 || index >= size()) {
+	if (index < 0 || index >= m_max || !std::ifstream{ file(index) }.good()) {
 		return {};
 	}
 	const auto reader = ska::IniReader{ file(index) };
@@ -57,7 +123,7 @@ void Team::setMember(int index, const TeamMember& member) {
 
 std::optional<int> Team::add(const TeamMember& member) {
 	const auto index = size();
-	if (index >= MaxSize) {
+	if (index >= m_max) {
 		return {};
 	}
 	ska::FileUtils::createDirectory(m_directory);

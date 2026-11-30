@@ -36,7 +36,7 @@ namespace {
 	}
 
 	// A colour in a season (the summer : as it is)
-	void Paint(chunks::Season season, const std::uint8_t* from, const Hsv& c, float* out) {
+	void Tint(chunks::Season season, const std::uint8_t* from, const Hsv& c, float* out) {
 		const auto green = Green(c);
 		auto target = c;
 		switch (season) {
@@ -82,15 +82,16 @@ chunks::Season chunks::NaturalSeason(int rx, int ry, std::int64_t seed, int star
 	return static_cast<Season>(std::min(SeasonCount - 1, static_cast<int>(worldgen::H01(rx, ry, seed + 900) * SeasonCount)));
 }
 
-chunks::SeasonMix chunks::MixOf(const std::array<Season, 9>& around, int lx, int ly) {
-	// The chunks along a border : some of the other side
-	const auto share = [](int l, int side) {
-		const auto from = side < 0 ? l : 7 - l;
-		return from == 0 ? 0.3F : 0.F;
+chunks::SeasonMix chunks::MixAt(const std::array<Season, 9>& around, const float x, const float y, const double worldX, const double worldY) {
+	constexpr auto Side = 320.F;
+	const auto wave = [worldX, worldY](const std::int64_t salt) {
+		return static_cast<float>(worldgen::ValueNoise(worldX / 23., worldY / 23., salt) + 0.5 * worldgen::ValueNoise(worldX / 9., worldY / 9., salt + 1) - 0.75) / 0.75F * Wave;
 	};
+	const auto share = [](const float before) { return Smooth(-Fade, Fade, before); };
+	const auto px = x + wave(931), py = y + wave(941);
+	const float wx[3] = { share(-px), 1.F - share(-px) - share(px - Side), share(px - Side) };
+	const float wy[3] = { share(-py), 1.F - share(-py) - share(py - Side), share(py - Side) };
 	auto mix = SeasonMix{};
-	const float wx[3] = { share(lx, -1), 1.F - share(lx, -1) - share(lx, 1), share(lx, 1) };
-	const float wy[3] = { share(ly, -1), 1.F - share(ly, -1) - share(ly, 1), share(ly, 1) };
 	for (auto j = 0; j < 3; j++) {
 		for (auto i = 0; i < 3; i++) {
 			mix[static_cast<std::size_t>(around[static_cast<std::size_t>(j * 3 + i)])] += wx[i] * wy[j];
@@ -99,20 +100,63 @@ chunks::SeasonMix chunks::MixOf(const std::array<Season, 9>& around, int lx, int
 	return mix;
 }
 
-bool chunks::Frozen(const SeasonMix& mix) {
-	return mix[static_cast<std::size_t>(Season::Winter)] > 0.5F;
+chunks::Season chunks::Main(const SeasonMix& mix) {
+	return static_cast<Season>(std::max_element(mix.begin(), mix.end()) - mix.begin());
+}
+
+chunks::ChunkSeasons chunks::SeasonsOf(const std::array<Season, 9>& around, const int lx, const int ly, const int originX, const int originY) {
+	auto result = ChunkSeasons{};
+	const auto at = [&](const float x, const float y) {
+		return MixAt(around, static_cast<float>(lx * ChunkSide) + x, static_cast<float>(ly * ChunkSide) + y, originX + static_cast<double>(x), originY + static_cast<double>(y));
+	};
+	constexpr auto Line = ChunkSide + 1;
+	auto corners = std::vector<SeasonMix>{};
+	corners.reserve(Line * Line);
+	auto sum = SeasonMix{};
+	for (auto y = 0; y < Line; y++) {
+		for (auto x = 0; x < Line; x++) {
+			corners.push_back(at(static_cast<float>(x), static_cast<float>(y)));
+			for (auto s = 0U; s < sum.size(); s++) {
+				sum[s] += corners.back()[s];
+			}
+		}
+	}
+	result.base = Main(sum);
+	result.blocks.reserve(ChunkSide * ChunkSide);
+	for (auto y = 0; y < ChunkSide; y++) {
+		for (auto x = 0; x < ChunkSide; x++) {
+			result.blocks.push_back(Main(corners[static_cast<std::size_t>(y * Line + x)]));
+		}
+	}
+	// Each one covers the ones before by its part of the sum so far
+	auto before = std::vector<float>(corners.size());
+	for (auto i = 0U; i < corners.size(); i++) {
+		before[i] = corners[i][static_cast<std::size_t>(result.base)];
+	}
+	for (auto s = 0; s < SeasonCount; s++) {
+		if (static_cast<Season>(s) == result.base || sum[static_cast<std::size_t>(s)] < 0.004F) {
+			continue;
+		}
+		auto over = ChunkSeasons::Over{ static_cast<Season>(s), {} };
+		over.weights.reserve(corners.size());
+		for (auto i = 0U; i < corners.size(); i++) {
+			const auto w = corners[i][static_cast<std::size_t>(s)];
+			before[i] += w;
+			over.weights.push_back(before[i] > 0.0001F ? static_cast<std::uint8_t>(std::lround(std::clamp(w / before[i], 0.F, 1.F) * 255.F)) : 0);
+		}
+		result.over.push_back(std::move(over));
+	}
+	return result;
 }
 
 bool chunks::WaterCell(int column, int row) {
 	return (column < 6 && row < 4) || (column < 3 && row >= 4 && row < 8);
 }
 
-void chunks::Apply(Images& images, const SeasonMix& mix) {
-	auto& chipset = images.image[Chipset];
-	if (mix[static_cast<std::size_t>(Season::Summer)] > 0.999F || chipset.width == 0) {
+void chunks::Paint(worldgen::RgbImage& chipset, const Season season) {
+	if (season == Season::Summer || chipset.width == 0) {
 		return;
 	}
-	const auto frozen = Frozen(mix);
 	// (The painted tiles have few colours next to one another : the last one kept)
 	auto last = std::array<std::uint8_t, 3>{ 190, 151, 255 };
 	auto lastOut = last;
@@ -132,58 +176,20 @@ void chunks::Apply(Images& images, const SeasonMix& mix) {
 			std::copy(p, p + 3, last.begin());
 			lastWater = water;
 			const auto c = ToHsv(p);
-			auto sum = std::array<float, 3>{};
-			const auto blue = c.h > 170.F && c.h < 240.F;
-			for (auto s = 0; s < SeasonCount; s++) {
-				const auto weight = mix[static_cast<std::size_t>(s)];
-				if (weight <= 0.F) {
-					continue;
-				}
-				float out[3] = { p[0] / 255.F, p[1] / 255.F, p[2] / 255.F };
-				if (water && blue) {
-					if (frozen && static_cast<Season>(s) == Season::Winter) {
-						Ice(c, out);
-					}
-				} else {
-					Paint(static_cast<Season>(s), p, c, out);
-				}
+			if (!water || c.h <= 170.F || c.h >= 240.F) {
+				float out[3];
+				Tint(season, p, c, out);
 				for (auto k = 0U; k < 3U; k++) {
-					sum[k] += weight * out[k];
+					p[k] = static_cast<std::uint8_t>(std::clamp(out[k] * 255.F + 0.5F, 0.F, 255.F));
 				}
-			}
-			for (auto k = 0U; k < 3U; k++) {
-				p[k] = static_cast<std::uint8_t>(std::clamp(sum[k] * 255.F + 0.5F, 0.F, 255.F));
-			}
-			// (Never the colour key by chance)
-			if (p[0] == 190 && p[1] == 151 && p[2] == 255) {
-				p[0] = 189;
+				// (Never the colour key by chance)
+				if (p[0] == 190 && p[1] == 151 && p[2] == 255) {
+					p[0] = 189;
+				}
 			}
 			std::copy(p, p + 3, lastOut.begin());
 		}
 	}
-	if (frozen) {
-		auto& col = images.image[Collisions];
-		auto& mask = images.image[Mask];
-		for (auto y = 0; y < std::min(8, col.height); y++) {
-			for (auto x = 0; x < std::min(6, col.width); x++) {
-				if (!WaterCell(x, y)) {
-					continue;
-				}
-				// (Walked on, its frames still : 0xAA an animated tile walked on)
-				auto* p = col.at(x, y);
-				const auto animated = p[0] != 0;
-				p[0] = p[1] = p[2] = animated ? 0xAA : 0xFF;
-				for (auto m = 0; m < 16 && mask.width >= (x + 1) * 4 && mask.height >= (y + 1) * 4; m++) {
-					auto* q = mask.at(x * 4 + m % 4, y * 4 + m / 4);
-					q[0] = q[1] = q[2] = 0;
-				}
-			}
-		}
-	}
-}
-
-bool chunks::Dried(const SeasonMix& mix) {
-	return mix[static_cast<std::size_t>(Season::Summer)] > 0.5F;
 }
 
 namespace {
@@ -334,4 +340,71 @@ int chunks::Dry(Images& images, const worldgen::RgbImage& corr, const std::funct
 		}
 	}
 	return dried;
+}
+
+int chunks::Freeze(Images& images, const worldgen::RgbImage& corr, const std::function<bool(int, int)>& frozen) {
+	auto& chipset = images.image[Chipset];
+	auto& ground = images.image[Ground];
+	const auto row = chipset.height / Tile;
+	constexpr auto Cells = 16;
+	if (chipset.height == 0 || images.image[Collisions].height != row || row >= corr.height || chipset.width < Cells * Tile || corr.width < Cells) {
+		return 0;
+	}
+	auto waterCell = std::pair<int, int>{ -1, -1 };
+	const auto isWater = [&](const std::uint8_t* p) {
+		for (auto y = 0; y < 8; y++) {
+			for (auto x = 0; x < 6; x++) {
+				const auto* q = corr.at(x, y);
+				if (WaterCell(x, y) && p[0] == q[0] && p[1] == q[1] && p[2] == q[2]) {
+					waterCell = waterCell.first < 0 ? std::make_pair(x, y) : waterCell;
+					return true;
+				}
+			}
+		}
+		return false;
+	};
+	auto count = 0;
+	for (auto y = 0; y < ground.height; y++) {
+		for (auto x = 0; x < ground.width; x++) {
+			auto* p = ground.at(x, y);
+			if (!frozen(x, y) || !isWater(p)) {
+				continue;
+			}
+			// (Its sides where the water is not ice)
+			const auto wet = (frozen(x, y - 1) ? 0 : 1) + (frozen(x + 1, y) ? 0 : 2) + (frozen(x, y + 1) ? 0 : 4) + (frozen(x - 1, y) ? 0 : 8);
+			std::copy(corr.at(wet, row), corr.at(wet, row) + 3, p);
+			count++;
+		}
+	}
+	if (count == 0) {
+		return 0;
+	}
+	AddRow(chipset, Tile, 0);
+	AddRow(images.image[Collisions], 1, 255);
+	AddRow(images.image[Properties], 1, 0);
+	AddRow(images.image[Mask], 4, 0);
+	for (auto wet = 0; wet < Cells; wet++) {
+		for (auto y = 0; y < Tile; y++) {
+			for (auto x = 0; x < Tile; x++) {
+				const auto wave = [](int along) { return 6.F + 2.F * std::sin(static_cast<float>(along) * 6.2831853F / 24.F); };
+				auto inside = 99.F;
+				if ((wet & 1) != 0) { inside = std::min(inside, static_cast<float>(y) - wave(x)); }
+				if ((wet & 2) != 0) { inside = std::min(inside, static_cast<float>(Tile - 1 - x) - wave(y)); }
+				if ((wet & 4) != 0) { inside = std::min(inside, static_cast<float>(Tile - 1 - y) - wave(x)); }
+				if ((wet & 8) != 0) { inside = std::min(inside, static_cast<float>(x) - wave(y)); }
+				const auto* from = chipset.at(waterCell.first * Tile + x, waterCell.second * Tile + y);
+				auto* p = chipset.at(wet * Tile + x, row * Tile + y);
+				if (inside < 0.F) {
+					std::copy(from, from + 3, p);
+				} else {
+					float out[3];
+					Ice(ToHsv(from), out);
+					for (auto k = 0; k < 3; k++) {
+						p[k] = inside < 3.F ? static_cast<std::uint8_t>(248 - 6 * (2 - k)) : static_cast<std::uint8_t>(std::clamp(out[k] * 255.F, 0.F, 255.F));
+					}
+				}
+			}
+		}
+	}
+	return count;
 }

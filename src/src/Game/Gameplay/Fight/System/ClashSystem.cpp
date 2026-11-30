@@ -423,9 +423,9 @@ void ClashSystem::actItem(const Action& action, unsigned int before) {
 		turn.shakes = 0;
 		turn.messageAge = 0;
 		if (turn.ball) {
-			if (Team{ m_worldState.getSaveGame().getPathName() }.size() >= Team::MaxSize || !standing(action.target)) {
+			if ((Team{ m_worldState.getSaveGame().getPathName() }.size() >= Team::MaxSize && Team::Box(m_worldState.getSaveGame().getPathName()).size() >= Team::BoxSize) || !standing(action.target)) {
 				turn.ball = false;
-				turn.message = "Ton équipe est pleine !";
+				turn.message = "Ton PC est plein !";
 				return;
 			}
 			m_worldState.getBag().remove(action.item, 1);

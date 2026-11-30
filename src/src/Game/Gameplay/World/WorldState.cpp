@@ -1,3 +1,4 @@
+#include "Generation/Noise.h"
 #include <algorithm>
 #include <set>
 #include <filesystem>
@@ -172,7 +173,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 			auto context = ska::scripting::ScriptContext{};
 			context.name = file;
 			getScripts().start(file, { "arrive", chunk.name, std::to_string(chunk.blocks.x), std::to_string(chunk.blocks.y), std::to_string(static_cast<int>(chunk.season)),
-				std::to_string(chunk.roll) }, context);
+				std::to_string(chunk.roll), std::to_string(chunk.door ? chunk.door->x : -1), std::to_string(chunk.door ? chunk.door->y : -1) }, context);
 		}
 	}
 	updatePainted(timeStep);
@@ -314,15 +315,22 @@ void WorldState::carnetFight(const int species, const int level) {
 }
 
 void WorldState::carnetSyncTeam() {
-	const auto team = Team{ m_saveManager.getPathName() };
-	for (auto index = 0; index < team.size(); index++) {
-		const auto member = team.member(index);
+	const auto sync = [this](const std::optional<TeamMember>& member) {
 		if (member.has_value() && m_carnet.stage(member->id) != Carnet::Stage::Caught) {
 			m_carnet.caught(member->id);
 			if (m_carnet.mark(member->id, Carnet::Stage::Caught)) {
 				carnetChanged(member->id, Carnet::Stage::Caught);
 			}
 		}
+	};
+	const auto team = Team{ m_saveManager.getPathName() };
+	for (auto index = 0; index < team.size(); index++) {
+		sync(team.member(index));
+	}
+	// (The last one sent to the PC)
+	const auto box = Team::Box(m_saveManager.getPathName());
+	if (const auto count = box.size(); count > 0) {
+		sync(box.member(count - 1));
 	}
 }
 
@@ -1062,6 +1070,30 @@ const std::vector<std::pair<int, int>>& WorldState::habitat(const int biome, con
 	return found->second;
 }
 
+std::vector<std::pair<int, int>> WorldState::cast(const ska::Point<int> block, const int biome, const int level, const bool near) {
+	// Drawn with their weights, a number of its own for each species : a species that joins them (a higher level) changes no other one
+	const auto region = worldgen::RegionOf(block.x, block.y);
+	const auto season = m_streamer->seasonAt(block);
+	const auto place = static_cast<std::int64_t>(worldgen::FloorDiv(region.first, 2)) * 8191 + worldgen::FloorDiv(region.second, 2) * 131 + biome * 17 + (season ? static_cast<int>(*season) : 0);
+	const auto water = [this](const int id) {
+		const auto found = std::find_if(species().begin(), species().end(), [id](const Species& s) { return s.id == id; });
+		return found != species().end() && found->type1 == "Eau";
+	};
+	auto keyed = std::vector<std::pair<double, std::pair<int, int>>>{};
+	for (const auto& entry : habitat(biome, level, near)) {
+		keyed.emplace_back(-std::log(std::max(1e-9, worldgen::H01(entry.first, place, 951))) / entry.second, entry);
+	}
+	std::sort(keyed.begin(), keyed.end());
+	int left[2] = { m_battleRules->castSize(level, false), m_battleRules->castSize(level, true) };
+	auto result = std::vector<std::pair<int, int>>{};
+	for (const auto& [key, entry] : keyed) {
+		if (left[water(entry.first) ? 1 : 0]-- > 0) {
+			result.push_back(entry);
+		}
+	}
+	return result;
+}
+
 std::optional<ska::Point<int>> WorldState::nearestEnvoy() {
 	const auto player = playerPosition();
 	if (!player || !outdoors()) {
@@ -1081,7 +1113,7 @@ int WorldState::rarest() {
 	const auto biome = m_streamer->biomeAt(block);
 	auto best = std::make_pair(0, 0);
 	if (biome >= 0) {
-		for (const auto& [id, weight] : habitat(biome, std::max(1, zoneLevel()), shore(block))) {
+		for (const auto& [id, weight] : cast(block, biome, std::max(1, zoneLevel()), shore(block))) {
 			if (best.first == 0 || weight < best.second) {
 				best = { id, weight };
 			}
@@ -1101,7 +1133,7 @@ int WorldState::drawSpecies(const int drawn, const int level, const ska::Point<i
 	if (biome < 0) {
 		return drawn;
 	}
-	const auto& species = habitat(biome, level, near);
+	const auto species = cast(block, biome, level, near);
 	// (None there : the species of its chunk)
 	auto weights = std::vector<int>{};
 	for (const auto& entry : species) {

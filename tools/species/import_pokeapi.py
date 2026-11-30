@@ -28,6 +28,8 @@ REFERENCES = (("yellow",), ("firered", "leafgreen"), ("red", "blue"))
 MAX_MOVES = 14
 NO_LEVEL = 30                             # an evolution by a stone or a trade
 STARTERS, FOSSILS = set(range(1, 10)), {138, 139, 140, 141, 142}
+# (Never outside : the caves, the dungeons)
+CAVES = {41, 42}
 # (The single Pokemon of a place are not encounters)
 WALK = {"walk"}
 WATER = {"surf", "old-rod", "good-rod", "super-rod"}
@@ -140,7 +142,7 @@ def encounters(data, all_species):
     print("encounters :", ", ".join(f"{sum(1 for b in best.values() if b == k)} species from {' / '.join(g)}" for k, g in enumerate(REFERENCES)))
     out = {}
     for n, s in all_species.items():
-        wild = n not in STARTERS and s["first"] not in STARTERS and n not in FOSSILS and not s["legend"]
+        wild = n not in STARTERS and s["first"] not in STARTERS and n not in FOSSILS and n not in CAVES and not s["legend"]
         if not wild:
             out[n] = (0, 0, 0)
         elif n in share:

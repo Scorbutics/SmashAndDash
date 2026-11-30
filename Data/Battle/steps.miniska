@@ -30,12 +30,20 @@ banner = function(args: string[]) : string do
 	end
 end
 
+# Caught : in the team, or in the PC when it is full
+caughtLine = function(name: string) : string do
+	if Party.boxed()
+		return name + " est envoyé au PC !¤(Votre équipe est complète.)"
+	end
+	return name + " rejoint votre équipe !"
+end
+
 # The line of a dialog of the battle : "intro" (it appears), "won", "captured", "lost", "fled" ; name : the wild Pokemon
 message = function(step: string, name: string) : string do
 	return match step
 		when "intro" then "Un " + name + " sauvage apparaît !"
 		when "won" then "Le " + name + " a été battu."
-		when "captured" then name + " rejoint votre équipe !"
+		when "captured" then caughtLine(name)
 		when "fled" then "Vous prenez la fuite !"
 		else "Votre Pokémon est K.O."
 	end

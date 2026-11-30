@@ -17,4 +17,5 @@ run = function(args: string[]) do
 	Test.equal((Map.paintedBy()[0]: string), "0", "the rest of the region is painted")
 	Painted.run(["32", "30", "26"])
 	Test.equal((Bag.count(2): string), "16", "another region")
+	Test.equal((Bag.count(7): string), "18", "the drops of the spring : 2, 4, 10, then 2 of the other region")
 end

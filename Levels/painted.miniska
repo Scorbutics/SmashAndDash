@@ -14,6 +14,19 @@ visitor = function(x: int, y: int) : int do
 	return RARE[(x * 5 + y * 11) % RARE.size()]
 end
 
+# The drops of paint (Data/Items/7.ini to 10.ini, a colour a season : a resource) : what a share of a region gives
+Drops = 7
+Amounts = [0, 2, 4, 10]
+
+drops = function(reached: int) : string do
+	season = Map.season()
+	if season < 0 || reached < 1 || reached > 3
+		return ""
+	end
+	Bag.add(Drops + season, Amounts[reached])
+	return (Amounts[reached]: string) + " " + Bag.name(Drops + season)
+end
+
 # The step reached by a share : 0 none, 1, 2, 3
 step = function(percent: int) : int do
 	if percent >= 90
@@ -33,6 +46,7 @@ reward = function(x: int, y: int, reached: int) do
 	if reached < 1 || Carnet.claim(key) == false
 		return
 	end
+	paint = drops(reached)
 	if reached == 1
 		Bag.add(2, 3)
 		GameDialog.message("Un quart de cette région a retrouvé ses couleurs.¤Vous recevez 3 " + Bag.name(2) + " !")
@@ -46,6 +60,9 @@ reward = function(x: int, y: int, reached: int) do
 		Bag.earn(4000)
 		GameDialog.message("La région a retrouvé toutes ses couleurs ! Vous recevez 10 " + Bag.name(2) + " et 4000 pièces.¤Attiré par elles, un Pokémon rare s'approche...")
 		Battle.spawnGraded(visitor(x, y), Party.level(0), "alpha")
+	end
+	if paint.size() > 0
+		GameDialog.message("La couleur perle sur votre pinceau : " + paint + " !")
 	end
 end
 

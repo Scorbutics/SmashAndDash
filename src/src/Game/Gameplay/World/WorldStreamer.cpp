@@ -147,19 +147,22 @@ chunks::Season WorldStreamer::regionSeason(const int rx, const int ry) const {
 	return m_seasons[{ rx, ry }] = chosen.value_or(chunks::NaturalSeason(rx, ry, *m_seed, m_startRegion.first, m_startRegion.second));
 }
 
-std::optional<chunks::SeasonMix> WorldStreamer::seasonMix(const chunks::Coordinates c) const {
-	if (!m_seed || !m_grid.single.empty()) {
-		return std::nullopt;
-	}
-	const auto rx = worldgen::FloorDiv(c.x, worldgen::RegionChunks);
-	const auto ry = worldgen::FloorDiv(c.y, worldgen::RegionChunks);
+std::array<chunks::Season, 9> WorldStreamer::seasonsAround(const int rx, const int ry) const {
 	auto around = std::array<chunks::Season, 9>{};
 	for (auto j = 0; j < 3; j++) {
 		for (auto i = 0; i < 3; i++) {
 			around[static_cast<std::size_t>(j * 3 + i)] = regionSeason(rx + i - 1, ry + j - 1);
 		}
 	}
-	return chunks::MixOf(around, worldgen::FloorMod(c.x, worldgen::RegionChunks), worldgen::FloorMod(c.y, worldgen::RegionChunks));
+	return around;
+}
+
+std::optional<chunks::ChunkSeasons> WorldStreamer::seasonsOf(const chunks::Coordinates c) const {
+	if (!m_seed || !m_grid.single.empty()) {
+		return std::nullopt;
+	}
+	const auto around = seasonsAround(worldgen::FloorDiv(c.x, worldgen::RegionChunks), worldgen::FloorDiv(c.y, worldgen::RegionChunks));
+	return chunks::SeasonsOf(around, worldgen::FloorMod(c.x, worldgen::RegionChunks), worldgen::FloorMod(c.y, worldgen::RegionChunks), m_grid.originX(c), m_grid.originY(c));
 }
 
 std::optional<ska::Point<int>> WorldStreamer::nearestEnvoy(const ska::Point<int> block) {
@@ -175,7 +178,7 @@ std::optional<ska::Point<int>> WorldStreamer::nearestEnvoy(const ska::Point<int>
 				if (std::max(std::abs(dx), std::abs(dy)) != ring || !m_grid.contains(c) || rollOf(c) % 50 != 23) {
 					continue;
 				}
-				const auto middle = ska::Point<int>{ m_grid.originX(c) + m_grid.chunkWidth / 2, m_grid.originY(c) + m_grid.chunkHeight / 2 };
+				const auto middle = c == m_startChunk ? m_startDoor : ska::Point<int>{ m_grid.originX(c) + m_grid.chunkWidth / 2, m_grid.originY(c) + m_grid.chunkHeight / 2 };
 				if (biomeAt(middle) == 4) {
 					continue;
 				}
@@ -222,7 +225,7 @@ std::vector<WorldStreamer::Arrived> WorldStreamer::takeArrived() {
 		const auto blocks = blocksOf(c);
 		const auto season = seasonAt({ blocks.x, blocks.y });
 		if (m_chunks.count(c) != 0 && season) {
-			result.push_back({ m_grid.name(c), blocks, *season, rollOf(c) });
+			result.push_back({ m_grid.name(c), blocks, *season, rollOf(c), c == m_startChunk ? std::optional{ m_startDoor } : std::nullopt });
 		}
 	}
 	m_arrived.clear();
@@ -397,7 +400,13 @@ void WorldStreamer::openGenerator() {
 		const auto* village = infinite.village(i, j);
 		const auto center = village != nullptr ? village->v.center : worldgen::Block{ worldgen::Center, worldgen::Center };
 		m_startRegion = worldgen::RegionOf(center.first, center.second);
-		m_startChunk = { worldgen::FloorDiv(center.first, worldgen::Chunk), worldgen::FloorDiv(center.second, worldgen::Chunk) };
+		m_startDoor = { center.first, center.second };
+		for (const auto& building : village != nullptr ? village->v.buildings : std::vector<worldgen::Building>{}) {
+			if (building.kind == "center") {
+				m_startDoor = { building.x0 + building.door, building.y0 + building.doorRow };
+			}
+		}
+		m_startChunk = { worldgen::FloorDiv(m_startDoor.x, worldgen::Chunk), worldgen::FloorDiv(m_startDoor.y, worldgen::Chunk) };
 	}
 	auto writer = chunks::TakeOver(WorldDirectory());
 	if (writer == nullptr) {
@@ -446,21 +455,42 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 	if (!images.error.empty()) {
 		ska::ExceptionTrigger<ska::CorruptedFileException>("Chunk " + name + " : " + images.error);
 	}
-	const auto mix = seasonMix(c);
-	if (mix) {
-		if (chunks::Dried(*mix) && m_heights != nullptr) {
-			const auto begin = std::chrono::steady_clock::now();
-			const auto count = chunks::Dry(images, m_corr, [this, c](int x, int y) { return depthAt(m_grid.originX(c) + x, m_grid.originY(c) + y); },
-				m_grid.originX(c), m_grid.originY(c));
-			if (count > 0) {
-				SLOG(ska::LogLevel::Info) << "Chunk " << name << " dried : " << count << " blocks, "
-					<< std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
+	const auto seasons = seasonsOf(c);
+	auto over = std::vector<std::pair<const chunks::ChunkSeasons::Over*, worldgen::RgbImage>>{};
+	if (seasons) {
+		const auto begin = std::chrono::steady_clock::now();
+		// (The blocks around the chunk too : asked to the region)
+		const auto originX = m_grid.originX(c), originY = m_grid.originY(c);
+		const auto around = seasonsAround(worldgen::FloorDiv(c.x, worldgen::RegionChunks), worldgen::FloorDiv(c.y, worldgen::RegionChunks));
+		const auto season = [&](const int x, const int y) {
+			if (x >= 0 && y >= 0 && x < chunks::ChunkSide && y < chunks::ChunkSide) {
+				return seasons->blocks[static_cast<std::size_t>(y * chunks::ChunkSide + x)];
 			}
+			return chunks::Main(chunks::MixAt(around, static_cast<float>(worldgen::FloorMod(c.x, worldgen::RegionChunks) * chunks::ChunkSide + x),
+				static_cast<float>(worldgen::FloorMod(c.y, worldgen::RegionChunks) * chunks::ChunkSide + y), originX + x, originY + y));
+		};
+		const auto has = [&](const chunks::Season s) { return std::find(seasons->blocks.begin(), seasons->blocks.end(), s) != seasons->blocks.end(); };
+		auto dried = 0, frozen = 0;
+		if (has(chunks::Season::Summer) && m_heights != nullptr) {
+			// (Out of the summer the shallow water stays : it is deep for it)
+			dried = chunks::Dry(images, m_corr, [&](int x, int y) {
+				const auto depth = depthAt(originX + x, originY + y);
+				return depth == chunks::Depth::Shallow && season(x, y) != chunks::Season::Summer ? chunks::Depth::Deep : depth;
+			}, originX, originY);
 			if (m_heights->cached() > 400000) {
 				m_heights->forget();
 			}
 		}
-		chunks::Apply(images, *mix);
+		if (has(chunks::Season::Winter)) {
+			frozen = chunks::Freeze(images, m_corr, [&](int x, int y) { return season(x, y) == chunks::Season::Winter; });
+		}
+		for (const auto& o : seasons->over) {
+			over.emplace_back(&o, images.image[chunks::Chipset]);
+			chunks::Paint(over.back().second, o.season);
+		}
+		chunks::Paint(images.image[chunks::Chipset], seasons->base);
+		SLOG(ska::LogLevel::Info) << "Chunk " << name << " seasons : " << (1 + over.size()) << ", " << dried << " blocks dried, " << frozen << " frozen, "
+			<< std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
 	}
 	const auto tilesetName = TilesetName(pathsOf(c)[chunks::Chipset]);
 
@@ -470,10 +500,18 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 	const auto tilesetLoader = ska::TilesetLoaderImage{ tilesetName, Surface(images.image[chunks::Chipset], &key), Surface(images.image[chunks::Collisions]),
 		Surface(images.image[chunks::Properties]), Surface(images.image[chunks::Mask]) };
 	chunk->tileset = std::make_unique<ska::Tileset>(BlockSize, tilesetLoader, ska::TilesetEventLoaderText{ tilesetName });
-	// (Frozen, its water is ground)
-	if (!mix || !chunks::Frozen(*mix)) {
-		MarkWater(*chunk->tileset);
+	if (!over.empty()) {
+		auto blend = std::make_unique<ska::TilesetBlend>();
+		blend->blocksX = m_grid.chunkWidth;
+		blend->blocksY = m_grid.chunkHeight;
+		for (auto& [o, image] : over) {
+			auto texture = ska::Texture{};
+			texture.load(tilesetName + ".png@" + std::to_string(static_cast<int>(o->season)), Surface(image, &key));
+			blend->images.push_back({ std::move(texture), o->weights });
+		}
+		chunk->tileset->setBlend(std::move(blend));
 	}
+	MarkWater(*chunk->tileset);
 	return { c, std::move(chunk), std::move(images) };
 }
 

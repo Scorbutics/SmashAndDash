@@ -634,8 +634,14 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		auto member = TeamMember{};
 		member.id = id;
 		member.hp = static_cast<int>(hp);
+		worldState.setBoxed(false);
+		if (team.size() >= Team::MaxSize && Team::Box(worldState.getSaveGame().getPathName()).add(member).has_value()) {
+			worldState.setBoxed(true);
+			worldState.carnetSyncTeam();
+			return ska::NodeValue{ true };
+		}
 		if (!team.add(member).has_value()) {
-			SLOG_STATIC(ska::LogLevel::Warn, GameScriptModule) << "Script : the team is full, the pokemon " << id << " is not added";
+			SLOG_STATIC(ska::LogLevel::Warn, GameScriptModule) << "Script : the team and the PC are full, the pokemon " << id << " is not added";
 			return ska::NodeValue{ false };
 		}
 		auto loadEvent = EntityLoadEvent{ details, static_cast<unsigned int>(id), hp };
@@ -649,6 +655,10 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		return ska::NodeValue{ Team{ worldState.getSaveGame().getPathName() }.move(Int(params[0]), Int(params[1])) };
 	});
 
+	m_builder.bindField("boxed", [&worldState](std::vector<ska::NodeValue>) { return ska::NodeValue{ worldState.boxed() }; });
+	m_builder.bindField("boxSize", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ static_cast<long>(Team::Box(worldState.getSaveGame().getPathName()).size()) };
+	});
 	m_builder.bindField("size", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<long>(Team{ worldState.getSaveGame().getPathName() }.size()) };
 	});
@@ -847,6 +857,10 @@ InterfaceScriptModule::InterfaceScriptModule(ska::scripting::ScriptVM& vm, Custo
 		return ska::NodeValue{};
 	});
 
+	m_builder.bindField("box", [&worldState](std::vector<ska::NodeValue>) {
+		worldState.askBox();
+		return ska::NodeValue{};
+	});
 	m_builder.bindField("shop", [](std::vector<ska::NodeValue>) { NotAvailable("shop"); return ska::NodeValue{}; });
 
 	

@@ -290,12 +290,35 @@ place = function(x: int, y: int) : int[] do
 	return []: int
 end
 
-arrive = function(map: string, x: int, y: int, roll: int) do
+# Beside the door of the first healing centre, where everyone goes (never in front of it) ; [] : no room there
+beside = function(x: int, y: int, doorX: int, doorY: int) : int[] do
+	# (Level with the door last : it can be on the last row of its chunk)
+	dxs = [2, -2, 3, -3, 2, -2, 3, -3, 4, -4, 3, -3, 4, -4, 5, -5]
+	dys = [1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 0]
+	for(k = 0
+	 k < dxs.size()
+	 k = k + 1) do
+		bx = doorX + dxs[k]
+		by = doorY + dys[k]
+		if bx >= x && bx < x + 40 && by >= y && by < y + 40 && Map.blockFree(bx, by) && (by + 1 == y + 40 || Map.blockFree(bx, by + 1)) && Map.blockHasProperty(0, bx, by, Water) == false
+			return [bx, by]
+		end
+	end
+	return []: int
+end
+
+arrive = function(map: string, x: int, y: int, roll: int, doorX: int, doorY: int) do
 	name = "envoye_" + map
 	if outpost(roll) == false || Engine.exists(Engine.entity(name))
 		return
 	end
-	at = place(x, y)
+	at = []: int
+	if doorX >= 0
+		at = beside(x, y, doorX, doorY)
+	end
+	if at.size() == 0
+		at = place(x, y)
+	end
 	if at.size() == 2
 		faction = factionOf(x, y)
 		Character.anchor(Character.addCharacter(-(Sprite + faction), at[0], at[1], name, "Levels/faction.miniska", ["talk", map, (faction: string), (roll: string)]))
@@ -304,7 +327,7 @@ end
 
 run = function(args: string[]) do
 	if args[0] == "arrive"
-		arrive(args[1], (args[2]: int), (args[3]: int), (args[5]: int))
+		arrive(args[1], (args[2]: int), (args[3]: int), (args[5]: int), (args[6]: int), (args[7]: int))
 	else if args[0] == "talk"
 		talk(args[1], (args[2]: int), (args[3]: int))
 	end

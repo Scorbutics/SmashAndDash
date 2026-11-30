@@ -60,6 +60,9 @@ struct GridMovementComponent {
 	bool forcedGhost = false;
 	bool savedGhost = false;
 
+	// Pushing against the edge of a cliff, the ms since : it jumps off it after EdgePush
+	unsigned int edgePush = 0;
+
 	// A hop (the jump key, the jump over a ledge) : the height of the character follows an arc, from the ground to
 	// "hopHeight" (pixels) and back, over "hopDuration" ms. Not the physics : the same height whatever the frame rate.
 	unsigned int hopDuration = 0;

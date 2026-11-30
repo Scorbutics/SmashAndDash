@@ -96,4 +96,7 @@ run = function(args: string[]) do
 	F.talk("c", 0, 23)
 	all = GameDialog.messages()
 	Test.equal(all[all.size() - 1], "Tu as tout fait pour nous ici. D'autres envoyés t'attendent ailleurs.", "no more task here")
+	Test.equal((F.beside(100, 100, 110, 110)[0]: string) + " " + (F.beside(100, 100, 110, 110)[1]: string), "112 111", "the first envoy : beside the door of the centre")
+	Test.equal((F.beside(100, 100, 139, 110)[0]: string), "137", "in its chunk")
+	Test.equal((F.beside(100, 100, 110, 139)[0]: string) + " " + (F.beside(100, 100, 110, 139)[1]: string), "113 139", "the door on the last row")
 end

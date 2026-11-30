@@ -91,6 +91,7 @@ public:
 	int commonness(int captureRate);
 	// The weight of a species in a place, where it comes from by its types (Data/Battle/encounters.miniska)
 	int habitat(int biome, const std::string& type1, const std::string& type2, int rate, int from, int level, bool shore);
+	int castSize(int level, bool water);
 	std::string arrivalOfType(const std::string& type1, const std::string& type2, bool sea);
 	// The species a season (Map.season, -1 none) brings in its place, sometimes
 	int seasonal(int monster, int season, int roll);

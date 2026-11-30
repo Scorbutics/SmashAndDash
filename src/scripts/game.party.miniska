@@ -1,10 +1,14 @@
 # Pokemon team of the player : Party = import "bind:game.party"
 
-# Adds a pokemon to the team of the player : false if it could not (no data for this pokemon, full team)
+# Adds a pokemon to the team of the player, or to its PC when the team is full (boxed) : false if it could not (no data for this
+# pokemon, all full)
 # (It uses the battle rules, scripts : the script waits for the next update.)
 addPokemon = function(id: int) : bool do return false end
 
 # The team is saved as it changes. "index" : the place of a Pokemon in the team (0 to 5)
+# The last Pokemon caught or added went to the PC (the team was full) ; how many are there
+boxed = function() : bool do return false end
+boxSize = function() : int do return 0 end
 # Number of Pokemon in the team
 size = function() : int do return 0 end
 # Moves the Pokemon at "from" to the place "to" (the others follow : the first able to fight follows the player and

@@ -62,4 +62,5 @@ run = function(args: string[]) do
 	Test.equal((Skills.knownCount(levels, 9, 4): string), "4", "four at most")
 	Test.equal((Skills.known(levels, 9, 4, 0): string), "3", "the last four learned : level 3 first")
 	Test.equal((Skills.known(levels, 9, 4, 3): string), "4", "the one of level 9 last")
+	Test.equal((Encounters.castSize(3, false): string) + (Encounters.castSize(15, false): string) + (Encounters.castSize(40, false): string) + (Encounters.castSize(3, true): string), "4562", "few species near the first village")
 end

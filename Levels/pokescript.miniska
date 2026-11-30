@@ -3,6 +3,7 @@ GameDialog = import "bind:game.dialog"
 Party = import "bind:game.party"
 Revive = import "wd:Levels/revive"
 Save = import "bind:game.save"
+Interface = import "bind:game.interface"
 
 run = function(args: string[]) do
 	GameDialog.message("Bienvenue au centre Pokémon !")
@@ -17,5 +18,9 @@ run = function(args: string[]) do
 	# The Pokemon center is where the game is saved
 	if Save.save()
 		GameDialog.message("Ta partie a été sauvegardée.")
+	end
+	# (The first choice : who presses the key through the messages goes on)
+	if GameDialog.select("Veux-tu consulter ton PC ? (" + (Party.boxSize(): string) + " Pokémon)", ["Pas maintenant", "Ouvrir le PC"]) == 1
+		Interface.box()
 	end
 end
