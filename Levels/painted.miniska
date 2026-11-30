@@ -1,5 +1,5 @@
-# A region painted enough (25, 50, 90 percents) : its reward, once (Carnet.claim, saved at once). The game starts it when the
-# share goes past one (WorldState::updatePainted) : <rx>, <ry>, <percent>.
+# A region painted enough (step : 25, 50, 90 percents) : its reward, once (Carnet.claim, saved at once). The game asks "step" as
+# a region gets painted, and starts the script when a new one is reached (WorldState::updatePainted) : <rx>, <ry>, <percent>.
 GameDialog = import "bind:game.dialog"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
