@@ -1,0 +1,43 @@
+# The braziers (Levels/brazier.miniska)
+Test = import "bind:std.native.test"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+B = import "wd:Levels/brazier"
+
+run = function(args: string[]) do
+	count = 0
+	for(k = 0
+	 k < 10000
+	 k = k + 1) do
+		if B.stands(k)
+			count = count + 1
+		end
+	end
+	Test.equal((count: string), "417", "1 chunk in 24")
+	Test.equal((B.blocks("10158_9900")[0]: string) + " " + (B.blocks("10158_9900")[1]: string), "10158 9900", "read")
+	Test.equal((B.blocks("chose").size(): string), "0", "not a place")
+	Test.equal(B.heading(100, 10) + B.heading(-5, -100) + B.heading(50, 50) + B.heading(-40, 60), "à l'estau nordau sud-estau sud-ouest", "where")
+	# No bellows : cold
+	B.use(100, 100)
+	Test.equal((Carnet.claimed("feu_100_100"): string), "false", "cold")
+	Bag.add(16, 1)
+	B.use(100, 100)
+	Test.equal((Carnet.claimed("feu_100_100"): string), "true", "lit")
+	Test.equal((Map.teleported().size(): string), "0", "alone : nowhere to go")
+	# The nearest first ; free ; a choice goes there, in front of it
+	Carnet.claim("feu_500_100")
+	Carnet.claim("feu_100_180")
+	Carnet.claim("feu_100_900")
+	found = B.others(100, 100)
+	Test.equal((found[1]: string) + " " + (found[2]: string) + " " + (found[5]: string), "180 500 900", "the nearest first")
+	GameDialog.choose(0)
+	B.use(100, 100)
+	Test.equal(Map.teleported()[0], "w_2_4 20 21", "there")
+	GameDialog.choose(3)
+	B.use(100, 100)
+	Test.equal((Map.teleported().size(): string), "1", "stays")
+	# The one lit of a chunk keeps its place
+	Test.equal((B.kept(80, 160)[1]: string) + " " + (B.kept(0, 0).size(): string), "180 0", "kept")
+end

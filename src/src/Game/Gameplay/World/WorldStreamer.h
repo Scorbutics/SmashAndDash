@@ -155,6 +155,8 @@ private:
 	// The door of its healing centre (an envoy stands beside it)
 	ska::Point<int> m_startDoor{ -1, -1 };
 	ska::Point<int> m_atelier{ -1, -1 };
+	// The moats of the regions asked, their middle (their file in the world)
+	std::map<std::pair<int, int>, std::optional<ska::Point<int>>> m_moats;
 	std::string m_atelierMap;
 	// The heights of the infinite world (the water a summer dries), the colours of the cells ; the chunks come since takeArrived
 	std::unique_ptr<worldgen::Infinite> m_heights;

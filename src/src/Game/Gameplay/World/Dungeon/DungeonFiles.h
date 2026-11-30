@@ -24,5 +24,7 @@ namespace dungeon {
 	// Its floors (maps of the world)
 	void Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder);
 	// The events of a chunk written : the tree, when it stands there
+	// The old stone on the bank of a moat (Levels/seed.miniska)
+	void AddStone(const worldgen::Block& moat, const std::string& folder, int cx, int cy);
 	void AddEntrance(const Site& site, const std::string& folder, int cx, int cy);
 }

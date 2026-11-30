@@ -863,7 +863,9 @@ use = function(args: string[]) do
 			if Carnet.claim(dungeon + "_done")
 				Bag.earn(5000)
 				Bag.add(2, 10)
+				Bag.add(19, 1)
 				GameDialog.message("Le lieu est en paix. Vous recevez 5000 pièces et 10 " + Bag.name(2) + " !")
+				GameDialog.message("Au creux du lieu, son coeur vous confie une " + Bag.name(19) + " : plantée n'importe où, elle change la saison de toute une région.")
 				Faction.masterBeaten(faction)
 			else
 				GameDialog.message("Le lieu est en paix.")

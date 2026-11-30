@@ -1,0 +1,70 @@
+# The seeds of season (Data/Items/19.ini) : the heart of a dungeon gives one the first time it is in peace (Levels/dungeon.miniska). Planted
+# anywhere outdoors (the bag : Data/Ui/menu.miniska, plant ; the old stone of a moat), it changes the season of the region, once.
+# The moat of a cave (World/Dungeon/Moat) is dry in summer, ice in winter, a boat crosses it. Its stone, as its chunk is loaded : place, <x>, <y>
+# (blocks of the world) ; when the player talks to it : use.
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Season = import "wd:Levels/season"
+
+Seed = 19
+# Sprites/Charsets/pnj991.png
+Stone = 991
+Summer = 1
+Winter = 3
+
+# One is planted where the player is : false, none was (indoors, none left, the player thought again)
+plant = function() : bool do
+	if Map.season() < 0
+		GameDialog.message("Aucune terre où la planter ici.")
+		return false
+	end
+	if Bag.count(Seed) == 0
+		return false
+	end
+	if GameDialog.choice("Planter une graine de saison ? Toute cette région changera.") == false
+		return false
+	end
+	if Season.choose() == false
+		return false
+	end
+	Bag.remove(Seed, 1)
+	return true
+end
+
+use = function() do
+	season = Map.season()
+	if season == Summer
+		GameDialog.message("La pierre est chaude. Autour de l'île, l'eau s'en est allée.")
+		return
+	end
+	if season == Winter
+		GameDialog.message("La pierre est givrée. Autour de l'île, l'eau porte qui veut passer.")
+		return
+	end
+	GameDialog.message("Une vieille pierre, au bord de l'eau : « L'été boit ce que l'hiver fige. »")
+	if Bag.count(Seed) == 0
+		GameDialog.message("Plus bas, une graine est gravée. Le coeur d'un lieu apaisé en donne une...")
+		return
+	end
+	plant()
+end
+
+place = function(x: int, y: int) do
+	name = "pierre_" + (x: string) + "_" + (y: string)
+	if Engine.exists(Engine.entity(name)) == false
+		Character.anchor(Character.addCharacter(0 - Stone, x, y, name, "Levels/seed.miniska", ["use"]))
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "place"
+		place((args[1]: int), (args[2]: int))
+	else if args[0] == "plant"
+		plant()
+	else
+		use()
+	end
+end

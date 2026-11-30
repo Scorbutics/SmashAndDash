@@ -1,0 +1,21 @@
+#pragma once
+#include <optional>
+#include <string>
+#include <utility>
+#include "../Generation/Infinite.h"
+
+// The moats : the entrance of a cave stands on an island, a ring of shallow water around it. It dries in summer, freezes in winter, a
+// boat crosses it ; the region of a cave is in spring or autumn until it is changed (a seed of season : Levels/seed.miniska). Open
+// ground off the roads and the villages ; none when there is no such place. The game only (the Python reference does not know it)
+namespace dungeon {
+	// The island, the water, the flat ground around (blocks from the middle)
+	constexpr int MoatIsland = 4;
+	constexpr int MoatWater = 8;
+	constexpr int MoatGround = 11;
+	// The middle of the moat of a region (the block of the entrance), from a world as the seed makes it (no ford, no moat : "plain")
+	std::optional<worldgen::Block> MoatOf(worldgen::Infinite& plain, int rx, int ry);
+	// The cave of a region, not the dungeon of the start
+	bool CaveRegion(worldgen::Infinite& plain, int rx, int ry);
+	// Where the world keeps it, for the seasons (World/WorldStreamer)
+	std::string MoatFile(int rx, int ry);
+}

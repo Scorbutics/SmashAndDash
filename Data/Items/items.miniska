@@ -10,6 +10,11 @@ kind = function(item: int) : string do
 	end
 end
 
+# It is planted, outdoors (Levels/seed.miniska)
+planted = function(item: int) : bool do
+	return item == 19
+end
+
 # The hit points an item gives to a Pokemon that has "hp" of its "maxHp" (0 : none)
 heal = function(item: int, hp: int, maxHp: int) : int do
 	return match item

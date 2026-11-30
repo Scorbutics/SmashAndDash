@@ -37,6 +37,26 @@ claim = function(reward: string) : bool do
 	return true
 end
 
+claims = function(prefix: string) : string[] do
+	result = []: string
+	taken.keys() | (key, index) do
+		begin = ""
+		rest = ""
+		for(k = 0
+		 k < key.size()
+		 k = k + 1) do
+			if k < prefix.size()
+				begin = begin + key[k]
+			else
+				rest = rest + key[k]
+			end
+		end
+		if begin == prefix
+			result = result + rest
+		end
+	end
+	return result
+end
 zone = function(species: int) : int do return 0 end
 highest = function(species: int) : int do return 0 end
 battles = function(species: int) : int do return 0 end

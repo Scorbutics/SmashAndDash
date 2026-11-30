@@ -40,8 +40,8 @@ change = function(season: int) do
 	GameDialog.message(brings(season))
 end
 
-# The player chooses (the last choice : nothing changes)
-choose = function() do
+# The player chooses (the last choice : nothing changes) : true, it changed
+choose = function() : bool do
 	choices = []: string
 	Names | (n, i) do
 		if i == Map.season()
@@ -54,5 +54,7 @@ choose = function() do
 	answer = GameDialog.select("Quelle saison pour cette région ?", choices)
 	if answer >= 0 && answer < Names.size() && answer != Map.season()
 		change(answer)
+		return true
 	end
+	return false
 end

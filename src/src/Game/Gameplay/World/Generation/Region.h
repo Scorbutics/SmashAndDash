@@ -28,6 +28,7 @@ namespace worldgen {
 		// The reefs of the terrain known (rocks out of the water)
 		int reefs() const { return m_reefs; }
 		// The door of the workshop of the start
+		void setClear(std::vector<std::pair<int, int>> blocks) { m_options.clear = std::move(blocks); }
 		void setAtelier(Block door) { m_options.atelier = door; }
 		// The world of the region (its tiles)
 		std::unique_ptr<World> build(const Shapes& shapes, const std::vector<RoomTemplate>& templates) const;

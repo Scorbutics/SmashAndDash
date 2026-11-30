@@ -53,7 +53,7 @@ for kind in ("arbre", "forge", "grotte", "atelier"):
     for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
         image.save(f"Resources/Dungeon/{kind}.png{suffix}", "PNG")
 # (921 : nothing drawn, the trunk of the tree outside and its hollow, which block : the tree is a landmark, drawn over)
-for n in [n for n in range(910, 981) if n != 957]:
+for n in [n for n in range(910, 981) if n != 957] + [989, 990, 991]:
     frame = flat(Image.open(f"{work}/pnj{n}.png")) if n != 921 else Image.new("RGB", (72, 72), KEY)
     sheet = Image.new("RGB", (432, 576), KEY)
     for row in range(8):

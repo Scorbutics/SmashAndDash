@@ -3,6 +3,7 @@
 #include <fstream>
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "WorldStreamer.h"
+#include "Dungeon/Moat.h"
 #include "WorldImpl.h"
 #include "ChunkEntities.h"
 #include "WorldLoader.h"
@@ -144,7 +145,12 @@ chunks::Season WorldStreamer::regionSeason(const int rx, const int ry) const {
 		return found->second;
 	}
 	const auto chosen = m_chosenSeason ? m_chosenSeason(rx, ry) : std::nullopt;
-	return m_seasons[{ rx, ry }] = chosen.value_or(chunks::NaturalSeason(rx, ry, *m_seed, m_startRegion.first, m_startRegion.second));
+	auto natural = chunks::NaturalSeason(rx, ry, *m_seed, m_startRegion.first, m_startRegion.second);
+	// (The region of a cave : its moat is water until a season is chosen there)
+	if (m_heights != nullptr && (natural == chunks::Season::Summer || natural == chunks::Season::Winter) && dungeon::CaveRegion(*m_heights, rx, ry)) {
+		natural = natural == chunks::Season::Summer ? chunks::Season::Spring : chunks::Season::Autumn;
+	}
+	return m_seasons[{ rx, ry }] = chosen.value_or(natural);
 }
 
 std::array<chunks::Season, 9> WorldStreamer::seasonsAround(const int rx, const int ry) const {
@@ -212,6 +218,20 @@ int WorldStreamer::biomeAt(const ska::Point<int> block) {
 
 chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
 	// (The water of the terrain : below 0.40 ; the sea does not dry)
+	// (The moat of a cave : shallow, whatever the terrain)
+	const auto region = worldgen::RegionOf(x, y);
+	auto moat = m_moats.find(region);
+	if (moat == m_moats.end()) {
+		auto in = std::ifstream{ WorldDirectory() + dungeon::MoatFile(region.first, region.second) };
+		auto at = ska::Point<int>{};
+		moat = m_moats.emplace(region, in >> at.x >> at.y ? std::optional{ at } : std::nullopt).first;
+	}
+	if (moat->second) {
+		const auto dx = x - moat->second->x, dy = y - moat->second->y, d = dx * dx + dy * dy;
+		if (d <= dungeon::MoatWater * dungeon::MoatWater + dungeon::MoatWater) {
+			return d <= dungeon::MoatIsland * dungeon::MoatIsland + dungeon::MoatIsland ? chunks::Depth::Land : chunks::Depth::Shallow;
+		}
+	}
 	const auto height = m_heights->landHeight(x, y);
 	if (height >= 0.40) {
 		return chunks::Depth::Land;

@@ -6,6 +6,7 @@
 #include "../Generation/Noise.h"
 #include "../Generation/Region.h"
 #include "Ford.h"
+#include "Moat.h"
 
 namespace fs = std::filesystem;
 
@@ -19,7 +20,9 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 	}
 	// An open place, off what stands there, not on the edge of a chunk ; the one of the start : a short walk from the village
 	auto best = std::optional<std::tuple<double, int, int>>{};
-	constexpr auto Near = 14;
+	// (On the island of its moat : its middle)
+	const auto moated = near && infinite.moat(near->first, near->second) == 1;
+	const auto Near = moated ? 0 : 14;
 	for (auto y = ry * Region + 8; y < (ry + 1) * Region - 8; y++) {
 		for (auto x = rx * Region + 8; x < (rx + 1) * Region - 8; x++) {
 			if (FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4) {
@@ -38,9 +41,9 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 				continue;
 			}
 			auto ok = true;
-			for (auto j = -3; j <= 3 && ok; j++) {
+			for (auto j = moated ? -2 : -3; j <= (moated ? 2 : 3) && ok; j++) {
 				for (auto i = -2; i <= 2 && ok; i++) {
-					ok = world.walk(x + i, y + j) && world.taken().count({ x + i, y + j }) == 0;
+					ok = world.walk(x + i, y + j) && (moated || world.taken().count({ x + i, y + j }) == 0);
 				}
 			}
 			if (ok) {
@@ -126,6 +129,17 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 		text(floor.name + "E.txt", events + "\n");
 		text("scripts.data", "");
 	}
+}
+
+void dungeon::AddStone(const worldgen::Block& moat, const std::string& folder, const int cx, const int cy) {
+	const auto x = moat.first;
+	const auto y = moat.second + MoatWater + 2;
+	if (worldgen::FloorDiv(x, worldgen::Chunk) != cx || worldgen::FloorDiv(y, worldgen::Chunk) != cy) {
+		return;
+	}
+	const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	auto out = std::ofstream{ fs::path{ folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+	out << x - cx * worldgen::Chunk << " " << y - cy * worldgen::Chunk << " 0 Levels/seed.miniska, place, " << x << ", " << y << "\n";
 }
 
 void dungeon::AddEntrance(const Site& site, const std::string& folder, const int cx, const int cy) {

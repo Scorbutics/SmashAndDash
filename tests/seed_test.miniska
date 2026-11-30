@@ -1,0 +1,33 @@
+# The seeds of season, the stone of a moat (Levels/seed.miniska)
+Test = import "bind:std.native.test"
+Bag = import "bind:game.inventory"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Seed = import "wd:Levels/seed"
+Items = import "wd:Data/Items/items"
+
+last = function() : string do
+	all = GameDialog.messages()
+	return all[all.size() - 1]
+end
+
+run = function(args: string[]) do
+	Test.equal((Items.planted(19): string) + Items.kind(19), "true", "planted, not used in a fight")
+	Map.setSeason(0)
+	Seed.use()
+	Test.equal(last(), "Plus bas, une graine est gravée. Le coeur d'un lieu apaisé en donne une...", "where they come from")
+	Test.equal((Seed.plant(): string), "false", "none")
+	Bag.add(19, 2)
+	Map.setSeason(-1)
+	Test.equal((Seed.plant(): string), "false", "not indoors")
+	Map.setSeason(0)
+	GameDialog.answer(true)
+	GameDialog.choose(-1)
+	Test.equal((Seed.plant(): string) + (Bag.count(19): string), "false2", "thought again : kept")
+	GameDialog.answer(true)
+	GameDialog.choose(1)
+	Test.equal((Seed.plant(): string) + (Bag.count(19): string), "true1", "planted")
+	Map.setSeason(1)
+	Seed.use()
+	Test.equal((Bag.count(19): string), "1", "dry already : nothing to plant")
+end

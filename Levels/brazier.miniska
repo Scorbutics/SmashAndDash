@@ -1,0 +1,274 @@
+# The braziers : 1 chunk in 24 has one, cold, and the first village. The bellows (the guardian of a forge : Levels/material.miniska) light
+# one for good ; from a lit one the player goes to any other lit one, free.
+# The game starts it when a chunk comes, as Levels/faction.miniska : arrive, <map>, <x>, <y>, <season>, <roll>, <doorX>, <doorY>.
+# A brazier, when the player talks to it : use, <x>, <y> (its block of the world). Lit : Carnet.claim feu_<x>_<y> (saved at once).
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+
+# Sprites/Charsets : cold, lit
+Cold = 989
+Lit = 990
+Bellows = 16
+Water = 1
+Chunk = 40
+Prefix = "feu_"
+# The choices of a page
+Page = 5
+HEADINGS = ["à l'est", "au sud-est", "au sud", "au sud-ouest", "à l'ouest", "au nord-ouest", "au nord", "au nord-est"]
+
+# 1 chunk in 24
+stands = function(roll: int) : bool do
+	return roll % 24 == 11
+end
+
+mark = function(x: int, y: int) : string do
+	return Prefix + (x: string) + "_" + (y: string)
+end
+
+# The one of the chunk of a block
+named = function(x: int, y: int) : string do
+	return "brasero_" + ((x / Chunk): string) + "_" + ((y / Chunk): string)
+end
+
+# "123_456" : 123, 456 ; [] : not that
+blocks = function(text: string) : int[] do
+	first = ""
+	second = ""
+	after = false
+	for(k = 0
+	 k < text.size()
+	 k = k + 1) do
+		if text[k] == "_"
+			after = true
+		else if after
+			second = second + text[k]
+		else
+			first = first + text[k]
+		end
+	end
+	if first == "" || second == ""
+		return []: int
+	end
+	return [(first: int), (second: int)]
+end
+
+size = function(a: int) : int do
+	if a < 0
+		return 0 - a
+	end
+	return a
+end
+
+# How far, without a root : the longer side and 2 fifths of the other
+far = function(dx: int, dy: int) : int do
+	a = size(dx)
+	b = size(dy)
+	if a > b
+		return a + b * 2 / 5
+	end
+	return b + a * 2 / 5
+end
+
+heading = function(dx: int, dy: int) : string do
+	a = size(dx)
+	b = size(dy)
+	k = 0
+	if b * 5 < a * 2
+		k = 0
+		if dx < 0
+			k = 4
+		end
+	else if a * 5 < b * 2
+		k = 2
+		if dy < 0
+			k = 6
+		end
+	else if dx > 0
+		k = 1
+		if dy < 0
+			k = 7
+		end
+	else
+		k = 3
+		if dy < 0
+			k = 5
+		end
+	end
+	return HEADINGS[k]
+end
+
+# The lit ones but this one, the nearest first : x, y, x, y...
+others = function(x: int, y: int) : int[] do
+	found = []: int
+	Carnet.claims(Prefix) | (text, k) do
+		at = blocks(text)
+		if at.size() == 2 && (at[0] != x || at[1] != y)
+			# (Its place among the others)
+			d = far(at[0] - x, at[1] - y)
+			next = []: int
+			put = false
+			for(i = 0
+			 i < found.size()
+			 i = i + 2) do
+				if put == false && d < far(found[i] - x, found[i + 1] - y)
+					next = next + at[0]
+					next = next + at[1]
+					put = true
+				end
+				next = next + found[i]
+				next = next + found[i + 1]
+			end
+			if put == false
+				next = next + at[0]
+				next = next + at[1]
+			end
+			found = next
+		end
+	end
+	return found
+end
+
+label = function(dx: int, dy: int) : string do
+	return "Le feu " + heading(dx, dy) + ", à " + (far(dx, dy): string) + " pas"
+end
+
+# The flame carries the player in front of another one
+travel = function(x: int, y: int) do
+	map = "w_" + ((x / Chunk): string) + "_" + ((y / Chunk): string)
+	Map.teleport(map, x - x / Chunk * Chunk, y - y / Chunk * Chunk + 1)
+	Map.waitTransition()
+end
+
+# Where to : the place of the choice in "found", -1 : nowhere
+choose = function(x: int, y: int, found: int[]) : int do
+	count = found.size() / 2
+	from = 0
+	while true do
+		choices = []: string
+		for(k = from
+		 k < count && k < from + Page
+		 k = k + 1) do
+			choices = choices + label(found[k * 2] - x, found[k * 2 + 1] - y)
+		end
+		shown = choices.size()
+		more = count > Page
+		if more
+			choices = choices + "Les autres feux"
+		end
+		choices = choices + "Rester ici"
+		answer = GameDialog.select("Le feu t'appelle vers...", choices)
+		if answer >= 0 && answer < shown
+			return from + answer
+		end
+		if more && answer == shown
+			from = from + Page
+			if from >= count
+				from = 0
+			end
+		else
+			return -1
+		end
+	end
+	return -1
+end
+
+use = function(x: int, y: int) do
+	if Carnet.claimed(mark(x, y)) == false
+		if Bag.count(Bellows) == 0
+			GameDialog.message("Un brasero froid. Les cendres sont anciennes : il faudrait un souffle de forge pour le ranimer.")
+			return
+		end
+		Carnet.claim(mark(x, y))
+		Map.shake(300, 3)
+		entity = Engine.entity(named(x, y))
+		if Engine.exists(entity)
+			Character.setSprite(entity, 0 - Lit, true)
+		end
+		Engine.wait(400)
+		GameDialog.message("Le soufflet gonfle, les braises rougissent : le feu est rallumé, pour toujours.")
+	end
+	found = others(x, y)
+	if found.size() == 0
+		GameDialog.message("Il brûle seul. Rallume un autre brasero : les feux se parlent, et te porteront de l'un à l'autre.")
+		return
+	end
+	k = choose(x, y, found)
+	if k >= 0
+		travel(found[k * 2], found[k * 2 + 1])
+	end
+end
+
+# A free block with free blocks around it, the nearest to the middle of the chunk tried first ; [] : none
+place = function(x: int, y: int) : int[] do
+	for(k = 0
+	 k < 300
+	 k = k + 1) do
+		bx = x + 5 + (k * 13 + 15) % 30
+		by = y + 5 + (k * 7 + 15) % 30
+		free = true
+		for(dy = -1
+		 dy <= 1 && free
+		 dy = dy + 1) do
+			for(dx = -1
+			 dx <= 1 && free
+			 dx = dx + 1) do
+				if Map.blockFree(bx + dx, by + dy) == false || Map.blockHasProperty(0, bx + dx, by + dy, Water)
+					free = false
+				end
+			end
+		end
+		if free
+			return [bx, by]
+		end
+	end
+	return []: int
+end
+
+# The lit one of this chunk (its place is kept, whatever stands around now) ; [] : none
+kept = function(x: int, y: int) : int[] do
+	result = []: int
+	Carnet.claims(Prefix) | (text, k) do
+		at = blocks(text)
+		if at.size() == 2 && at[0] >= x && at[0] < x + Chunk && at[1] >= y && at[1] < y + Chunk
+			result = at
+		end
+	end
+	return result
+end
+
+arrive = function(x: int, y: int, roll: int, doorX: int) do
+	if stands(roll) == false && doorX < 0
+		return
+	end
+	at = kept(x, y)
+	sprite = Lit
+	if at.size() != 2
+		sprite = Cold
+		at = place(x, y)
+	end
+	if at.size() != 2
+		return
+	end
+	# (Back with its chunk : one a chunk)
+	name = named(at[0], at[1])
+	if Engine.exists(Engine.entity(name))
+		return
+	end
+	entity = Character.addCharacter(0 - sprite, at[0], at[1], name, "Levels/brazier.miniska", ["use", (at[0]: string), (at[1]: string)])
+	Character.anchor(entity)
+	if sprite == Lit
+		Character.setSprite(entity, 0 - Lit, true)
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "arrive"
+		arrive((args[2]: int), (args[3]: int), (args[5]: int), (args[6]: int))
+	else
+		use((args[1]: int), (args[2]: int))
+	end
+end

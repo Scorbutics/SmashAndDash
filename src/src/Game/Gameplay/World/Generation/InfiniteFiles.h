@@ -48,6 +48,8 @@ namespace worldgen {
 		std::string m_folder, m_worldPath;
 		Resources m_resources;
 		std::unique_ptr<Infinite> m_world;
+		// The world as the seed makes it (no ford, no moat : where they go is found in it)
+		std::unique_ptr<Infinite> m_plain;
 		std::optional<dungeon::Ford> m_ford;
 		struct Data;
 		std::unique_ptr<Data> m_data;

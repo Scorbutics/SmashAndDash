@@ -19,5 +19,7 @@ types = function(species: int) : string[] do return []: string end
 claim = function(reward: string) : bool do return false end
 # It was taken
 claimed = function(reward: string) : bool do return false end
+# What was taken that begins so (claim), without its beginning
+claims = function(prefix: string) : string[] do return []: string end
 # A species seen (ex : shown by a script)
 see = function(species: int) do end

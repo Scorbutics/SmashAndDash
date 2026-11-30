@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -83,6 +84,12 @@ namespace worldgen {
 		double height(int x, int y);
 		double landHeight(int x, int y);
 		Sea ocean(int x, int y);
+		// The moats of the regions : the middle of the one of a region (World/Dungeon/Moat : the game only)
+		using Moats = std::function<std::optional<Block>(int rx, int ry)>;
+		void setMoats(Moats moats) { m_moats = std::move(moats); m_moat.clear(); }
+		// 0 none there, 1 its island, 2 its water, 3 the flat ground around
+		int moat(int x, int y);
+		const std::optional<Block>& moatOf(int rx, int ry);
 		// The blocks of water that are sand (World/Dungeon/Ford : the game only)
 		void setFord(std::unordered_set<std::uint64_t> blocks) { m_ford = std::move(blocks); }
 
@@ -135,6 +142,8 @@ namespace worldgen {
 		std::map<Cell2, std::unordered_set<std::uint64_t>> m_cellRoads;
 		std::map<Cell2, std::vector<Cell2>> m_nearest;
 		std::unordered_set<std::uint64_t> m_ford;
+		Moats m_moats;
+		std::map<Cell2, std::optional<Block>> m_moat;
 		std::optional<Cell2> m_start;
 	};
 }

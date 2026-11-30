@@ -176,7 +176,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	}
 	// The chunks come : what their season hides there
 	for (const auto& chunk : m_streamer->takeArrived()) {
-		for (const auto* file : { StartFile, LeavesFile, FossilFile, FactionFile }) {
+		for (const auto* file : { StartFile, LeavesFile, FossilFile, FactionFile, BrazierFile }) {
 			auto context = ska::scripting::ScriptContext{};
 			context.name = file;
 			getScripts().start(file, { "arrive", chunk.name, std::to_string(chunk.blocks.x), std::to_string(chunk.blocks.y), std::to_string(static_cast<int>(chunk.season)),

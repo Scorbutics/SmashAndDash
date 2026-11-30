@@ -4,6 +4,7 @@
 #include "InfiniteFiles.h"
 #include "Png.h"
 #include "../Dungeon/DungeonFiles.h"
+#include "../Dungeon/Moat.h"
 
 namespace fs = std::filesystem;
 
@@ -43,7 +44,7 @@ std::optional<std::int64_t> worldgen::InfiniteSeed(const std::string& folder) {
 
 worldgen::InfiniteWriter::InfiniteWriter(std::int64_t seed, std::string folder, std::string worldPath, Resources resources) :
 	m_seed(seed), m_folder(std::move(folder)), m_worldPath(std::move(worldPath)), m_resources(std::move(resources)),
-	m_world(std::make_unique<Infinite>(seed)) {
+	m_world(std::make_unique<Infinite>(seed)), m_plain(std::make_unique<Infinite>(seed)) {
 }
 
 worldgen::InfiniteWriter::~InfiniteWriter() = default;
@@ -70,9 +71,10 @@ void worldgen::InfiniteWriter::prepare() {
 	}
 	const auto kept = m_ford.has_value();
 	if (!kept) {
-		m_ford = dungeon::FindFord(*m_world).value_or(dungeon::Ford{});
+		m_ford = dungeon::FindFord(*m_plain).value_or(dungeon::Ford{});
 	}
 	m_world->setFord(m_ford->sand);
+	m_world->setMoats([this](int rx, int ry) { return dungeon::MoatOf(*m_plain, rx, ry); });
 	auto data = std::make_unique<Data>();
 	const auto root = m_resources.root + "/Worldgen";
 	auto shapesFile = std::ifstream{ root + "/shapes.txt" };
@@ -148,6 +150,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	prepare();
 	if (m_world->cached() > CacheMax) {
 		m_world->forget();
+		m_plain->forget();
 	}
 	while (m_regions.size() >= KeptRegions) {
 		m_regions.pop_back();
@@ -160,6 +163,21 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	if (const auto* village = m_world->village(vi, vj); village != nullptr) {
 		built->plan->setAtelier(AtelierDoor(village->v));
 	}
+	// (The moats that can be in its window : their islands, their stones)
+	auto clear = std::vector<std::pair<int, int>>{};
+	for (auto j = -1; j <= 1; j++) {
+		for (auto i = -1; i <= 1; i++) {
+			if (const auto middle = m_world->moatOf(rx + i, ry + j); middle) {
+				for (auto dy = -dungeon::MoatIsland; dy <= dungeon::MoatIsland; dy++) {
+					for (auto dx = -dungeon::MoatIsland; dx <= dungeon::MoatIsland; dx++) {
+						clear.emplace_back(middle->first + dx, middle->second + dy);
+						clear.emplace_back(middle->first + dx / 2, middle->second + dungeon::MoatWater + 2 + dy / 4);
+					}
+				}
+			}
+		}
+	}
+	built->plan->setClear(std::move(clear));
 	built->world = built->plan->build(m_data->shapes, m_data->templates);
 	built->images = std::make_unique<TileImages>(*m_data->atlas, built->world->tiles());
 	// The rooms of the region (their doors are in its chunks : entered once one of them is written)
@@ -167,9 +185,16 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	if (!fs::exists(fs::path{ m_folder } / "Chipsets" / (chipset + ".png"))) {
 		WriteRegionRooms(*built->world, *built->images, m_data->corr, m_resources.root + "/Chipsets/tile_scripts", m_folder, m_worldPath, chipset);
 	}
+	// (Its moat : the seasons read it, WorldStreamer ; its entrance stands on its island. Without one : at the end of the ford)
+	const auto moat = m_world->moatOf(rx, ry);
+	if (moat) {
+		auto out = std::ofstream{ (fs::path{ m_folder } / dungeon::MoatFile(rx, ry)).string() };
+		out << moat->first << " " << moat->second << "\n";
+	}
+	const auto near = moat ? moat : m_ford && m_ford->water > 0 && m_ford->region == std::pair<int, int>{ rx, ry } ? std::optional{ m_ford->end } : std::nullopt;
 	const auto from = start();
 	const auto at = from.map.find('_', 2);
-	built->dungeon = dungeon::SiteOf(*m_world, *built->world, rx, ry, { std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y }, m_ford && m_ford->water > 0 && m_ford->region == std::pair<int, int>{ rx, ry } ? std::optional{ m_ford->end } : std::nullopt);
+	built->dungeon = dungeon::SiteOf(*m_world, *built->world, rx, ry, { std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y }, near);
 	if (built->dungeon) {
 		dungeon::Write(*built->dungeon, m_data->corr, m_folder);
 	}
@@ -186,6 +211,9 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	WriteRegionChunk(*built.world, *built.images, m_data->corr, m_resources.root + "/Chipsets/tile_scripts", m_folder, m_worldPath, cx, cy);
 	if (built.dungeon) {
 		dungeon::AddEntrance(*built.dungeon, m_folder, cx, cy);
+	}
+	if (const auto moat = m_world->moatOf(FloorDiv(cx, RegionChunks), FloorDiv(cy, RegionChunks)); moat) {
+		dungeon::AddStone(*moat, m_folder, cx, cy);
 	}
 }
 

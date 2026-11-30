@@ -4,6 +4,7 @@
 #include <string>
 #include <tuple>
 #include "Infinite.h"
+#include "../Dungeon/Moat.h"
 #include "Noise.h"
 
 namespace {
@@ -800,7 +801,33 @@ int worldgen::Infinite::zoneLevel(int cx, int cy) {
 
 // ---------------------------------------------------------------- the terrain
 
+const std::optional<worldgen::Block>& worldgen::Infinite::moatOf(int rx, int ry) {
+	auto found = m_moat.find({ rx, ry });
+	if (found == m_moat.end()) {
+		found = m_moat.emplace(Cell2{ rx, ry }, m_moats ? m_moats(rx, ry) : std::nullopt).first;
+	}
+	return found->second;
+}
+
+int worldgen::Infinite::moat(int x, int y) {
+	if (!m_moats) {
+		return 0;
+	}
+	const auto& middle = moatOf(FloorDiv(x, Region), FloorDiv(y, Region));
+	if (!middle) {
+		return 0;
+	}
+	const auto dx = x - middle->first;
+	const auto dy = y - middle->second;
+	const auto d = dx * dx + dy * dy;
+	const auto within = [d](int radius) { return d <= radius * radius + radius; };
+	return within(dungeon::MoatIsland) ? 1 : within(dungeon::MoatWater) ? 2 : within(dungeon::MoatGround) ? 3 : 0;
+}
+
 worldgen::Cell worldgen::Infinite::classify(int x, int y) {
+	if (const auto kind = moat(x, y); kind != 0) {
+		return { kind == 2 ? Ground::Water : Ground::Grass, 0 };
+	}
 	const auto* v = villageOf(x, y);
 	if (v != nullptr) {
 		const auto b = Block{ x, y };

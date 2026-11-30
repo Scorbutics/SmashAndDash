@@ -62,6 +62,14 @@ void Carnet::save() const {
 	reader.save(path);
 }
 
+std::vector<std::string> Carnet::claims(const std::string& prefix) const {
+	auto result = std::vector<std::string>{};
+	for (auto it = m_claimed.lower_bound(prefix); it != m_claimed.end() && it->compare(0, prefix.size(), prefix) == 0; ++it) {
+		result.push_back(it->substr(prefix.size()));
+	}
+	return result;
+}
+
 bool Carnet::claim(const std::string& reward) {
 	if (!m_claimed.insert(reward).second) {
 		return false;

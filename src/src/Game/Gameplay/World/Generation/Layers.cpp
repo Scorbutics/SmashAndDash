@@ -289,6 +289,11 @@ worldgen::World::World(const Terrain& terrain, const Shapes& shapes, const std::
 	}
 	m_walk.assign(size, 1);
 	build();
+	if (region != nullptr) {
+		for (const auto& [x, y] : region->clear) {
+			take(x, y);
+		}
+	}
 	if (m_region) {
 		placeSea();
 	}

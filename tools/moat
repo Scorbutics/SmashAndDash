@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""tools/moat [--shot] : the moat of a cave (World/Dungeon/Moat, Levels/seed.miniska) in the real game, save1 : closed on foot in its natural
+season, the stone and its seed, then dry (summer) and frozen (winter) : walked to the entrance, in. A line a check, about 20 s."""
+import glob
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import Failure, Game, down, up  # noqa: E402
+
+failed = 0
+
+
+def check(what, ok, more=""):
+    global failed
+    failed += not ok
+    print(f"{'ok   ' if ok else 'FAIL '} {what} {more if not ok else ''}", flush=True)
+
+
+def bank(g, x, y):
+    g.warp(f"w_{x // 40}_{(y + 11) // 40}", x % 40, (y + 11) % 40)
+    g.eval("Walker.settle()")
+
+
+def picture(g, name):
+    if "--shot" in sys.argv:
+        g.speed(1)
+        time.sleep(1.2)
+        g.shot(name)
+        g.speed(20)
+
+
+def main():
+    run = "moat"
+    down(run)
+    up(run, "--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0", "--env", "SAD_PAPER=0")
+    g = Game(run)
+    g.speed(20)
+    g.eval('Walker.settle()')
+    g.eval('Party.setLevel(0, 90)\nDev.reply("")')
+    # (The cave of save1 : its region is written by the warp)
+    g.warp("w_252_236", 20, 20)
+    files = glob.glob(f"{g.folder}/Saves/save1/World/moat_*.txt")
+    check("a cave has its moat", bool(files))
+    if not files:
+        return
+    x, y = [int(v) for v in open(files[0]).read().split()]
+    rx, ry = x // 320, y // 320
+    var = f"season_{rx}_{ry}"
+    mark = [open(p).read().split() for p in glob.glob(f"{g.folder}/Saves/save1/World/w_grotte_*.landmark")]
+    check("its entrance is on the island", [str(x), str(y)] in mark, (mark, x, y))
+    bank(g, x, y)
+    season = g.eval("(Map.season(): string)")
+    check("its region is in spring or autumn", season in ("0", "2"), season)
+    picture(g, "water")
+    way = lambda: g.eval(f"Walker.to({x}, {y + 2})", timeout=60)
+    out = way()
+    check("closed on foot", out.startswith("no way"), out)
+    stone = f"pierre_{x}_{y + 10}"
+    g.eval(f'Walker.useNamed("{stone}", -1)')
+    check("the stone, without a seed", g.eval("(Map.season(): string)") == season)
+    # A seed : the choices are the seasons, the first one under the cursor (spring)
+    g.eval('Bag.add(19, 1)\nDev.reply("")')
+    for target, name in ((1, "summer"), (3, "winter")):
+        g.eval(f'Engine.setVariable("{var}", {target + 1})\nDev.reply("")')
+        g.warp("w_room_10127_9882", 11, 8)
+        bank(g, x, y)
+        picture(g, name)
+        check(f"{name} : the season", g.eval("(Map.season(): string)") == str(target))
+        out = way()
+        check(f"{name} : walked to the island", out == "arrived", out)
+        picture(g, name + "_island")
+        out = g.eval(f"Walker.use({x}, {y}, 0)", timeout=60)
+        check(f"{name} : the cave is entered", g.where()[2].startswith("w_grotte"), (out, g.where()))
+    # The seed planted by the player : its choices with the keys
+    g.eval(f'Engine.setVariable("{var}", 1)\nDev.reply("")')
+    g.warp("w_room_10127_9882", 11, 8)
+    bank(g, x, y)
+    g.eval('Engine.script("./Levels/seed.miniska", ["plant"])\nDev.reply("")')
+    g.wait(400)
+    g.press("Return", 3)
+    g.wait(500)
+    g.press("S", 4)
+    g.wait(200)
+    g.press("Return", 3)
+    for _ in range(30):
+        g.wait(300)
+        if g.talking():
+            g.press("Return", 3)
+    g.eval("Walker.settle()")
+    check("a seed planted : summer, and it is gone", g.eval('(Map.season(): string) + " " + (Bag.count(19): string)') == "1 0", g.eval('(Map.season(): string) + " " + (Bag.count(19): string)'))
+    errors = [l for l in open(g.folder + "/stdout.log", errors="replace") if "[Error" in l.replace("\x1b", "")]
+    check("no error", not errors, errors[:2])
+    down(run)
+
+
+try:
+    main()
+except Failure as e:
+    check(str(e), False)
+sys.exit(1 if failed else 0)

@@ -118,6 +118,7 @@ public:
 	// The script of the arrivals that do not walk in : the spawner starts it
 	static constexpr auto PaintedFile = "./Levels/painted.miniska";
 	static constexpr auto StartFile = "./Levels/start.miniska";
+	static constexpr auto BrazierFile = "./Levels/brazier.miniska";
 	static constexpr auto FactionFile = "./Levels/faction.miniska";
 	static constexpr auto FossilFile = "./Levels/fossil.miniska";
 	static constexpr auto LeavesFile = "./Levels/leaves.miniska";

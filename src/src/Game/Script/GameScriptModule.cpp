@@ -1333,6 +1333,13 @@ CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	m_builder.bindField("claimed", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ worldState.getCarnet().claimed(*params[0].nodeval<ska::StringShared>()) };
 	});
+	m_builder.bindField("claims", [&worldState](std::vector<ska::NodeValue> params) {
+		auto values = std::make_shared<ska::NodeValueArrayRaw>();
+		for (const auto& text : worldState.getCarnet().claims(*params[0].nodeval<ska::StringShared>())) {
+			values->push_back(ska::NodeValue{ std::make_shared<std::string>(text) });
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(values) } };
+	});
 	m_builder.bindField("claim", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ worldState.getCarnet().claim(*params[0].nodeval<ska::StringShared>()) };
 	});

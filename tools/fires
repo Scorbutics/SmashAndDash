@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""tools/fires [--shot] : the braziers (Levels/brazier.miniska) in the real game, save1 : the one of the first village, cold without the
+bellows, lit with them ; another one found around, lit ; the travel both ways ; what a reload keeps. A line a check, about 20 s."""
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import Failure, Game, down, up  # noqa: E402
+
+failed = 0
+
+
+def check(what, ok, more=""):
+    global failed
+    failed += not ok
+    print(f"{'ok   ' if ok else 'FAIL '} {what} {more if not ok else ''}", flush=True)
+
+
+def at(g, cx, cy):
+    """The brazier of a chunk : its block, None."""
+    out = g.eval(f'e = Engine.entity("brasero_{cx}_{cy}")\nr = "-"\nif Engine.exists(e)\nr = (Map.blockX(e): string) + " " + (Map.blockY(e): string)\nend\nDev.reply(r)')
+    return None if out == "-" else tuple(int(v) for v in out.split())
+
+
+def beside(g, b):
+    g.warp(f"w_{b[0] // 40}_{b[1] // 40}", b[0] % 40, b[1] % 40 + 1)
+    g.eval("Walker.settle()")
+
+
+def near(g, b):
+    x, y, _ = g.where()
+    return max(abs(x - b[0]), abs(y - b[1])) <= 2
+
+
+def main():
+    run, shots = "fires", "--shot" in sys.argv
+    down(run)
+    up(run, "--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0", "--env", "SAD_PAPER=0")
+    g = Game(run)
+    g.speed(20)
+    g.eval("Walker.settle()")
+    g.eval('Party.setLevel(0, 60)\nDev.reply("")')
+    x, y, _ = g.where()
+    found = {}
+    # The chunks around, the ones loaded with the player
+    for r in range(0, 5):
+        for dx in range(-r, r + 1):
+            for dy in range(-r, r + 1):
+                if max(abs(dx), abs(dy)) != r or len(found) >= 2 or (dx % 2 or dy % 2):
+                    continue
+                cx, cy = x // 40 + dx * 1, y // 40 + dy * 1
+                if r:
+                    g.warp(f"w_{cx}_{cy}", 20, 20)
+                for i in range(-1, 2):
+                    for j in range(-1, 2):
+                        b = at(g, cx + i, cy + j)
+                        if b:
+                            found[(cx + i, cy + j)] = b
+    check("two braziers near the first village", len(found) >= 2, found)
+    if len(found) < 2:
+        return
+    a, b = list(found.values())[:2]
+    mark = lambda p: g.eval(f'(Carnet.claimed("feu_{p[0]}_{p[1]}"): string)') == "true"
+    beside(g, a)
+    if shots:
+        g.shot("cold")
+    g.eval(f"Walker.use({a[0]}, {a[1]}, 0)")
+    check("without the bellows : cold", not mark(a))
+    g.eval('Bag.add(16, 1)\nDev.reply("")')
+    g.eval(f"Walker.use({a[0]}, {a[1]}, 0)")
+    g.wait(900)
+    g.eval("Walker.settle()")
+    check("with them : lit, it burns alone", mark(a) and near(g, a))
+    if shots:
+        g.shot("lit")
+    beside(g, b)
+    # (The walker chooses the first choice of a list : it travels at once)
+    g.eval(f"Walker.use({b[0]}, {b[1]}, 0)")
+    for _ in range(30):
+        if near(g, a):
+            break
+        g.wait(400)
+        if g.talking():
+            g.press("Return", 3)
+    check("the second one lit, and there to the first", mark(b) and near(g, a), (g.where(), a, b))
+    g.eval("Walker.settle()")
+    g.eval(f"Walker.use({a[0]}, {a[1]}, 0)")
+    for _ in range(30):
+        if near(g, b):
+            break
+        g.wait(400)
+        if g.talking():
+            g.press("Return", 3)
+    check("and back", near(g, b), (g.where(), b))
+    g.eval("Walker.settle()")
+    g.eval('(Save.save(): string)')
+    down(run)
+    up(run + "2", "--from", run, "--env", "SKA_VSYNC=0")
+    g = Game(run + "2")
+    g.speed(20)
+    g.wait(1500)
+    again = at(g, b[0] // 40, b[1] // 40)
+    check("a reload : lit, at its place", again == b and g.eval(f'(Carnet.claimed("feu_{b[0]}_{b[1]}"): string)') == "true", again)
+    errors = [l for l in open(g.folder + "/stdout.log", errors="replace") if "[Error" in l.replace("\x1b", "")]
+    check("no error", not errors, errors[:2])
+    down(run + "2")
+
+
+try:
+    main()
+except Failure as e:
+    check(str(e), False)
+sys.exit(1 if failed else 0)

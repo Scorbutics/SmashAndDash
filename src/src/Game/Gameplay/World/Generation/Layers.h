@@ -102,6 +102,8 @@ namespace worldgen {
 		bool bossLair = false;
 		// The door of the workshop of the start (the game only, the reference does not know it : its room is an atelier_*.txt)
 		std::optional<std::pair<int, int>> atelier;
+		// The blocks nothing is placed on (the islands of the moats : the game only)
+		std::vector<std::pair<int, int>> clear;
 		// The sea of the blocks built, by rows : SeaNone, SeaReef (a rock out of the water), SeaDeep (darker waves)
 		std::vector<std::uint8_t> sea;
 		static constexpr std::uint8_t SeaNone = 0, SeaReef = 1, SeaDeep = 2;

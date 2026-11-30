@@ -9,6 +9,7 @@
 #include "../Generation/Noise.h"
 #include "../Generation/Region.h"
 #include "DungeonFiles.h"
+#include "Moat.h"
 #include "Layout.h"
 
 namespace {
@@ -39,6 +40,7 @@ std::optional<dungeon::Ford> dungeon::FindFord(worldgen::Infinite& infinite) {
 	const auto home = RegionOf(from.first, from.second);
 	using Node = std::pair<int, int>;
 	const auto start = Node{ FloorDiv(from.first, Step), FloorDiv(from.second, Step) };
+	auto moats = std::map<Cell2, std::optional<Block>>{};
 	auto wetness = std::map<Node, bool>{};
 	const auto wet = [&](const Node& n) {
 		const auto found = wetness.find(n);
@@ -68,20 +70,17 @@ std::optional<dungeon::Ford> dungeon::FindFord(worldgen::Infinite& infinite) {
 				continue;
 			}
 			const auto region = RegionOf(x * Step, y * Step);
-			const auto inside = [&](const int v, const int r) { return v * Step >= r * Region + 32 && v * Step < (r + 1) * Region - 32; };
-			if (region != home && FactionOf(region.first, region.second) == Cave && Chosen(region.first, region.second, infinite.seed()) && inside(x, region.first) && inside(y, region.second)) {
-				// (A land wide enough for its entrance)
-				auto land = true;
-				for (auto dy = -1; dy <= 1 && land; dy++) {
-					for (auto dx = -1; dx <= 1 && land; dx++) {
-						land = !wet({ x + dx, y + dy });
-					}
-				}
-				if (land) {
-					return Node{ x, y };
-				}
+				// (Beside its entrance : the middle of its moat)
+		if (region != home && FactionOf(region.first, region.second) == Cave && Chosen(region.first, region.second, infinite.seed())) {
+			auto found = moats.find(region);
+			if (found == moats.end()) {
+				found = moats.emplace(region, MoatOf(infinite, region.first, region.second)).first;
 			}
-			for (const auto& [dx, dy] : { Node{ 1, 0 }, Node{ -1, 0 }, Node{ 0, 1 }, Node{ 0, -1 } }) {
+			if (found->second && std::abs(x * Step - found->second->first) <= Step && std::abs(y * Step - found->second->second) <= Step && !wet({ x, y })) {
+				return Node{ x, y };
+			}
+		}
+		for (const auto& [dx, dy] : { Node{ 1, 0 }, Node{ -1, 0 }, Node{ 0, 1 }, Node{ 0, -1 } }) {
 				const auto n = Node{ x + dx, y + dy };
 				if (std::abs(n.first - start.first) > reach || std::abs(n.second - start.second) > reach) {
 					continue;

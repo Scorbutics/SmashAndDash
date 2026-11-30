@@ -150,6 +150,16 @@ export function build(THREE, S, options = {}) {
 		const c = group(`pnj${975 + k}`); for (const s of [-1, 1]) box(c, s * 0.24, 0.3, 0, 0.08, 0.7, 0.08, BARK, 0.3).rotation.z = s * 0.18; box(c, 0, 0.64, 0.04, 0.76, 0.62, 0.08, "#8a7a60", 0.1); box(c, 0, 0.64, 0.1, 0.64, 0.5, 0.04, color, 0.05, { flat: true });
 		const m = group(`pnj${978 + k}`); box(m, 0, 0.5, 0, 0.14, 1, 0.14, "#5a5348", 0.3); box(m, 0, 0.9, 0.06, 0.6, 0.44, 0.1, "#f0c830", 0.1); ball(m, 0, 0.9, 0.14, 0.2, 0.15, 0.04, color, { flat: true });
 	});
+	// The braziers outside (Levels/brazier.miniska) : cold, lit
+	for (const lit of [0, 1]) {
+		const g = group(`pnj${989 + lit}`);
+		for (const s of [-1, 0, 1]) { const leg = box(g, s * 0.2, 0.24, s ? 0.06 : -0.14, 0.09, 0.5, 0.09, "#4a4650", 0.3); leg.rotation.z = s * -0.22; }
+		ball(g, 0, 0.54, 0, 0.38, 0.2, 0.3, "#5a6470"); ball(g, 0, 0.66, 0, 0.32, 0.06, 0.22, lit ? "#e0561e" : "#33262a", { flat: true });
+		if (lit) { ball(g, 0, 0.92, 0, 0.22, 0.34, 0.18, "#e8742c"); ball(g, -0.14, 0.82, 0.06, 0.11, 0.22, 0.1, "#e0561e"); ball(g, 0.15, 0.8, 0.04, 0.1, 0.2, 0.1, "#e0561e"); ball(g, 0.01, 0.84, 0.16, 0.12, 0.22, 0.06, "#f8d050", { flat: true }); }
+		else for (const [x, z] of [[-0.12, 0.06], [0.1, 0.02], [0, 0.12]]) ball(g, x, 0.7, z, 0.09, 0.05, 0.07, "#8a8478", { facets: true });
+	}
+	// The old stone of a moat (Levels/seed.miniska)
+	{ const s = group("pnj991"); box(s, 0, 0.46, 0, 0.62, 0.92, 0.3, "#8f988f", 0.35, { pattern: "cobbles", scale: 2, steps: 3 }); ball(s, 0, 0.92, 0, 0.3, 0.16, 0.16, "#9aa49a"); ball(s, 0, 0.58, 0.17, 0.13, 0.17, 0.03, "#4e5a4e", { flat: true }); ball(s, 0.08, 0.76, 0.17, 0.09, 0.05, 0.03, "#86c22c", { flat: true }); ball(s, -0.26, 0.1, 0.14, 0.16, 0.12, 0.12, LEAF); ball(s, 0.28, 0.08, 0.12, 0.14, 0.1, 0.1, LEAF); }
 	// The round boat of the Marees (tools/assets/dungeon3d.sh) : whole, its front half
 	for (const front of [0, 1]) {
 		const boat = group(`boat${front}`);

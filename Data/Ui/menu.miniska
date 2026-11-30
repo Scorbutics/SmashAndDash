@@ -2,6 +2,7 @@
 # run(["menu" or "team", "bag", "carnet", "options"]).
 # The tabs on the left, the page of the one that has the focus on the right ; the keys stay in one of the two (the groups of
 # the items), the script moves from one to the other.
+Engine = import "bind:ska.engine"
 Screen = import "bind:game.screen"
 Storage = import "bind:game.storage"
 Party = import "bind:game.party"
@@ -13,6 +14,7 @@ Ui = import "wd:Data/Ui/ui"
 Items = import "wd:Data/Items/items"
 Pages = import "wd:Data/Carnet/carnet"
 Encounters = import "wd:Data/Battle/encounters"
+Seed = import "wd:Levels/seed"
 
 TeamTab = 0
 BagTab = 1
@@ -43,6 +45,8 @@ tab = 0
 page = 0
 moving = -1
 closing = false
+# A seed is planted once the menu is closed
+planting = false
 # A view with its own hint is over the menu : the menu shows none
 covered = false
 
@@ -165,6 +169,8 @@ bagPage = function(area: int, w: int, h: int, chosen: int) do
 		use = "Soigne un Pokémon de l'équipe."
 	else if Items.kind(item) == "ball"
 		use = "Se lance sur un Pokémon sauvage, en combat."
+	else if Items.planted(item)
+		use = "Se plante dehors : la saison de la région change."
 	end
 	Screen.text(area, use, 15, Ui.Ink, 0, "left", x, 74 + lines * 24)
 end
@@ -615,6 +621,9 @@ useBag = function(index: int) do
 		end
 	else if Items.kind(item) == "ball"
 		Screen.notice("Elle se lance pendant un combat.")
+	else if Items.planted(item)
+		planting = true
+		closing = true
 	else
 		Screen.notice("Ce n'est pas le moment de l'utiliser.")
 	end
@@ -802,6 +811,7 @@ open = function(start: string) do
 	page = 0
 	moving = -1
 	closing = false
+	planting = false
 	entries = [:]: Entry()
 	focusOn("tab", tab)
 	if start != "menu"
@@ -832,6 +842,11 @@ open = function(start: string) do
 		end
 	end
 	Screen.close()
+	# (The screen is gone, the map answers again)
+	if planting
+		Engine.wait(200)
+		Seed.plant()
+	end
 end
 
 run = function(args: string[]) do
