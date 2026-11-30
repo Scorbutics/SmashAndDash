@@ -5,21 +5,21 @@
 #include <tuple>
 #include "../Generation/Noise.h"
 #include "../Generation/Region.h"
+#include "Ford.h"
 
 namespace fs = std::filesystem;
 
-std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const worldgen::World& world, const int rx, const int ry, const std::pair<int, int> start) {
+std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const worldgen::World& world, const int rx, const int ry, const std::pair<int, int> start, const std::optional<std::pair<int, int>> near) {
 	using namespace worldgen;
 	const auto seed = infinite.seed();
 	const auto home = RegionOf(start.first, start.second) == Cell2{ rx, ry };
-	const auto sx = FloorDiv(rx, Square);
-	const auto sy = FloorDiv(ry, Square);
-	const auto chosen = rx == sx * Square + static_cast<int>(H01(sx, sy, seed + 800) * Square) && ry == sy * Square + static_cast<int>(H01(sx, sy, seed + 801) * Square);
+	const auto chosen = Chosen(rx, ry, seed);
 	if (!home && !chosen) {
 		return std::nullopt;
 	}
 	// An open place, off what stands there, not on the edge of a chunk ; the one of the start : a short walk from the village
 	auto best = std::optional<std::tuple<double, int, int>>{};
+	constexpr auto Near = 14;
 	for (auto y = ry * Region + 8; y < (ry + 1) * Region - 8; y++) {
 		for (auto x = rx * Region + 8; x < (rx + 1) * Region - 8; x++) {
 			if (FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4) {
@@ -28,6 +28,9 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 			const auto dx = std::abs(x - start.first);
 			const auto dy = std::abs(y - start.second);
 			if (home && (std::max(dx, dy) < 36 || std::max(dx, dy) > 70)) {
+				continue;
+			}
+			if (near && std::max(std::abs(x - near->first), std::abs(y - near->second)) > Near) {
 				continue;
 			}
 			const auto key = std::make_tuple(H01(x, y, seed + 810), y, x);
@@ -44,6 +47,9 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 				best = key;
 			}
 		}
+	}
+	if (!best && near) {
+		return SiteOf(infinite, world, rx, ry, start);
 	}
 	if (!best) {
 		return std::nullopt;

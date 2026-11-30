@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GUIBattle.h"
+#include "../../Gameplay/World/WorldState.h"
 #include "../../Gameplay/Mobs/Grade.h"
 #include <algorithm>
 #include <cctype>
@@ -78,6 +79,7 @@ GUIBattle::GUIBattle(ska::EntityManager& em, BattleStage& stage, const BattleSys
 	m_impact("./Sprites/Fight/impact.png"),
 	m_screenShader("./Shaders/battle", true),
 	m_arena(em, stage, camera, worldState, [this](int id) -> const ska::Texture& { return skillSprite(id); }, m_impact) {
+	m_worldState = &worldState;
 	m_groundLayer.setPriority(GroundPriority);
 	m_worldOverlayLayer.setPriority(WorldOverlayPriority);
 	// Under the dialogs (GUI)
@@ -231,7 +233,55 @@ void GUIBattle::renderArena(ska::Renderer& renderer) const {
 	canvas.fill(edge, ska::Rectangle{ x + w - thick + 1, y + h - corner + 1, thick, corner });
 }
 
+// The deck of the boat over the water of the arena : it unrolls from its middle at the start, rolls back at the end
+void GUIBattle::renderDeck(ska::Renderer& renderer) const {
+	if (!m_stage.deck || m_stage.arena.w <= 0) {
+		return;
+	}
+	if (!m_deckLoaded) {
+		m_deck.load("./Resources/Dungeon/arbre.png");
+		m_deckLoaded = true;
+		m_deckTime = m_time;
+	}
+	constexpr auto Size = 48;
+	constexpr auto Unroll = 700.F;
+	const auto over = m_stage.phase() == BattlePhase::Outro || m_stage.phase() == BattlePhase::Over;
+	m_deckOpen = std::clamp(m_deckOpen + (over ? -1.F : 1.F) * static_cast<float>(m_time - m_deckTime) / Unroll, 0.F, 1.F);
+	m_deckTime = m_time;
+	const auto& arena = m_stage.arena;
+	const auto x0 = static_cast<int>(std::floor(static_cast<float>(arena.x) / Size)), y0 = static_cast<int>(std::floor(static_cast<float>(arena.y) / Size));
+	const auto x1 = (arena.x + arena.w + Size - 1) / Size, y1 = (arena.y + arena.h + Size - 1) / Size;
+	const auto canvas = Ui::Canvas{ renderer };
+	const auto mx = static_cast<float>(x0 + x1 - 1) / 2.F, my = static_cast<float>(y0 + y1 - 1) / 2.F;
+	const auto reach = m_deckOpen * (2.F - m_deckOpen) * (std::max(mx - static_cast<float>(x0), my - static_cast<float>(y0)) + 1.F);
+	const auto laid = [&](const int x, const int y) {
+		return x >= x0 && x < x1 && y >= y0 && y < y1 && std::abs(static_cast<float>(x) - mx) <= reach && std::abs(static_cast<float>(y) - my) <= reach && m_worldState->waterBlock(x, y);
+	};
+	// (The plank floor of the giant tree, its place in its chipset)
+	const auto clip = ska::Rectangle{ 6 * Size, 0, Size, Size };
+	for (auto y = y0; y < y1; y++) {
+		for (auto x = x0; x < x1; x++) {
+			if (!laid(x, y)) {
+				continue;
+			}
+			const auto at = toScreen(ska::Point<float>{ static_cast<float>(x * Size), static_cast<float>(y * Size) });
+			renderer.render(m_deck, at.x, at.y, &clip, 0., nullptr);
+			// Its rim, in ink ; its side over the water
+			const auto ink = ska::Color{ 52, 36, 26, 255 };
+			if (!laid(x, y - 1)) { canvas.fill(ink, ska::Rectangle{ at.x, at.y, Size, 4 }); }
+			if (!laid(x - 1, y)) { canvas.fill(ink, ska::Rectangle{ at.x, at.y, 4, Size }); }
+			if (!laid(x + 1, y)) { canvas.fill(ink, ska::Rectangle{ at.x + Size - 4, at.y, 4, Size }); }
+			if (!laid(x, y + 1)) {
+				canvas.fill(ska::Color{ 118, 78, 48, 255 }, ska::Rectangle{ at.x, at.y + Size, Size, 12 });
+				canvas.fill(ink, ska::Rectangle{ at.x, at.y + Size - 3, Size, 3 });
+				canvas.fill(ink, ska::Rectangle{ at.x, at.y + Size + 11, Size, 3 });
+			}
+		}
+	}
+}
+
 void GUIBattle::renderGround(ska::Renderer& renderer) const {
+	renderDeck(renderer);
 	const auto canvas = Ui::Canvas{ renderer };
 	// The battle is over : the map again
 	if (m_stage.phase() == BattlePhase::Outro) {

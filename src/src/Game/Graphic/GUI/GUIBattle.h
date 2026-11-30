@@ -51,6 +51,12 @@ private:
 	Sprite sprite(ska::EntityId fighter) const;
 	ska::Point<int> toScreen(ska::Point<float> world) const;
 
+	void renderDeck(ska::Renderer& renderer) const;
+	WorldState* m_worldState = nullptr;
+	mutable ska::Texture m_deck;
+	mutable bool m_deckLoaded = false;
+	mutable float m_deckOpen = 0.F;
+	mutable unsigned int m_deckTime = 0;
 	void renderArena(ska::Renderer& renderer) const;
 	// The panel of a fighter : on the left for the side of the player, on the right for the other one, "slot" : its rank
 	// on its side (the panels are stacked)

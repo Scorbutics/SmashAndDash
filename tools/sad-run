@@ -37,7 +37,17 @@ while [ $# -gt 0 ]; do
 done
 COPY="--copy"
 COPY_ARG="Data/Saves/$SAVE:Saves/$SAVE"
-if [ ! -d "$ROOT/Data/Saves/$SAVE" ]; then         # a new game : nothing to copy
+# A fixture (save1, save2) : as git has it, whatever is in Data/Saves (the saves of who plays here ; gone, played on : the same runs)
+if git -C "$ROOT" cat-file -e "HEAD:Data/Saves/$SAVE" 2>/dev/null; then
+	TREE=$(git -C "$ROOT" rev-parse "HEAD:Data/Saves/$SAVE")
+	FIXTURE="$ROOT/build/fixtures/$SAVE-$TREE"
+	if [ ! -d "$FIXTURE" ]; then
+		mkdir -p "$FIXTURE.$$"
+		git -C "$ROOT" archive "$TREE" | tar x -C "$FIXTURE.$$"
+		mv -T "$FIXTURE.$$" "$FIXTURE" 2>/dev/null || rm -rf "$FIXTURE.$$"   # (another run made it meanwhile)
+	fi
+	COPY_ARG="$FIXTURE:Saves/$SAVE"
+elif [ ! -d "$ROOT/Data/Saves/$SAVE" ]; then         # a new game : nothing to copy
 	COPY="--env"
 	COPY_ARG="SAD_NEW_GAME=$SAVE"
 fi

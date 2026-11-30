@@ -391,7 +391,7 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 	const auto straight = moving && (dx == 0 || dy == 0);
 	const auto direction = !straight ? -1 : (dx > 0 ? 1 : dx < 0 ? 3 : dy > 0 ? 0 : 2);
 
-	const auto speed = blockSize * 1000.F / static_cast<float>(running ? RunStep : WalkStep);
+	const auto speed = blockSize * 1000.F / static_cast<float>(running ? RunStep : WalkStep) * grid.pace;
 	auto target = ska::Point<float>{ static_cast<float>(dx), static_cast<float>(dy) };
 	if (dx != 0 && dy != 0) {
 		target.x *= 0.7071F;

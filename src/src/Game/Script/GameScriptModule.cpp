@@ -439,6 +439,11 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 	});
 
 	// Movement modes of a character controlled by the player : the powers of its normal walk are kept
+	m_builder.bindField("pace", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
+		const auto entity = Entity(handles, entityManager, params[0]);
+		Require<GridMovementComponent>(entityManager, entity, "change its pace").pace = static_cast<float>(std::clamp(static_cast<int>(Int(params[1])), 10, 400)) / 100.F;
+		return ska::NodeValue{};
+	});
 	m_builder.bindField("give", [&worldState](std::vector<ska::NodeValue> params) {
 		const auto& thing = String(params[0]);
 		if (thing != "brush" && thing != "carnet") {

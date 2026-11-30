@@ -38,7 +38,9 @@ check_fails() {
 	fi
 }
 cd "$ROOT"
-saves_before=$(find Data/Saves -type f -exec md5sum {} + | sort)
+# (The fixtures and what is not being played : a game of who works here can be going on)
+saves() { find Data/Saves -type f -not -path '*/partie*' -exec md5sum {} + | sort; }
+saves_before=$(saves)
 trap 'tools/sad-run down $RUN >/dev/null 2>&1 || true' EXIT
 
 check "sad-run up (save1)" '"ready_ms"' tools/sad-run up $RUN --save save1 --build "$BUILD"
@@ -156,9 +158,10 @@ check "new game : sad-run down" '"exit": 0' tools/sad-run down $NEW
 trap - EXIT
 tools/sad-run rm $NEW >/dev/null 2>&1 || true
 
+check "water-fight (who fights on the water)" "ok    no error" tools/water-fight
 check "start-play (the start, on foot)" '1 of 1 starts' tools/start-play --seeds 8
 
-if [ "$(find Data/Saves -type f -exec md5sum {} + | sort)" = "$saves_before" ]; then
+if [ "$(saves)" = "$saves_before" ]; then
 	echo "ok    the saves of the repository are untouched"
 else
 	echo "FAIL  the run wrote into Data/Saves"

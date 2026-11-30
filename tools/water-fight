@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""tools/water-fight [--shot] : the fights on the water, in one warm game (save1, the sea of w_252_251) : who fights on a Pokemon (a swimmer, a
+flyer, nobody else), from the boat of the Marees (everyone, on its deck), who may go onto the water ;
+a fight that ends on a doorstep. A line a case, about 15 s."""
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import Failure, Game, down, up  # noqa: E402
+
+SEA = ("w_252_251", 32, 9)
+# Their species : a Plante, a swimmer, a flyer
+LAND, SWIM, FLY = 43, 60, 16
+failed = 0
+
+
+def check(what, ok, more=""):
+    global failed
+    failed += not ok
+    print(f"{'ok   ' if ok else 'FAIL '} {what} {more if not ok else ''}", flush=True)
+
+
+def team(g, *species):
+    g.eval('for(i = 0\n i < 6\n i = i + 1) do\nParty.release(0)\nend\nDev.reply("")')
+    for k, s in enumerate(species):
+        g.eval(f'Party.addPokemon({s})\nParty.setLevel({k}, 30)\nDev.reply("")')
+
+
+def fight(g, picture=None):
+    """A wild Pokemon of the sea : the species that comes out (0 : no fight)."""
+    log = open(g.folder + "/stdout.log", errors="replace")
+    log.seek(0, 2)
+    g.warp(*SEA)
+    g.eval('Engine.script("./tools/agent/battle.miniska", ["129", "20"])\nDev.reply("")')
+    text, shown = "", False
+    for _ in range(120):
+        g.wait(250)
+        text += log.read()
+        if g.talking():
+            g.press("Return", 3)
+        if picture and not shown and "step start" in text and g.fighting():
+            # (Drawn a while : the deck unrolls frame by frame, the banner goes)
+            g.speed(1)
+            time.sleep(2.6)
+            g.shot(picture)
+            g.speed(20)
+            shown = True
+        if ("Battle won" in text or "Battle lost" in text or "Battle over" in text) and not g.fighting():
+            break
+        if "no pokemon of the team can fight" in text:
+            break
+    for _ in range(40):
+        if not g.fighting():
+            break
+        g.wait(300)
+    g.eval("Walker.settle()")
+    i = text.find("Battle : pokemon ")
+    return int(text[i + 17:].split(" ")[0]) if i >= 0 else 0
+
+
+def main():
+    run = "waterfight"
+    down(run)
+    up(run, "--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0")
+    g = Game(run)
+    g.speed(20)
+    g.eval("Walker.settle()")
+    shots = "--shot" in sys.argv
+    allowed = lambda: g.eval('S = import "wd:Levels/surf"\nDev.reply((S.allowed(false): string))')
+    team(g, SWIM)
+    check("a swimmer without its harness : not onto the water", allowed() == "false")
+    g.eval('Bag.add(17, 1)\nDev.reply("")')
+    check("a swimmer and the harness", allowed() == "true")
+    team(g, LAND)
+    check("the harness alone : no", allowed() == "false")
+    g.warp(*SEA)
+    got = fight(g)
+    check("nobody swims nor flies : no fight", got == 0, got)
+    team(g, LAND, SWIM)
+    got = fight(g, "swim" if shots else None)
+    check("the swimmer fights, not the first one", got == SWIM, got)
+    team(g, LAND, FLY)
+    got = fight(g, "fly" if shots else None)
+    check("the flyer fights", got == FLY, got)
+    g.eval('(Carnet.claim("rang_3_2"): string)')
+    team(g, LAND, SWIM)
+    check("the boat : anyone goes", allowed() == "true")
+    got = fight(g, "deck" if shots else None)
+    check("the boat : the first one fights, on the deck", got == LAND, got)
+    if shots:
+        g.shot("boat")
+    # A fight on the ground that ends with the trainer on a doorstep (it follows its Pokemon) : it does not go in
+    team(g, FLY)
+    door = next(v for v in sorted(os.listdir(f"{g.folder}/Saves/save1/World")) if v.startswith("w_room_")).split("_")[2:4]
+    door = [int(v) for v in door]
+    g.warp(f"w_{door[0] // 40}_{(door[1] + 1) // 40}", door[0] % 40, (door[1] + 1) % 40)
+    g.eval("Walker.settle()")
+    outside = g.where()[2]
+    g.eval('Engine.script("./tools/agent/battle.miniska", ["129", "5"])\nDev.reply("")')
+    for _ in range(80):
+        g.wait(100)
+        if g.talking():
+            g.press("Return", 3)
+        if g.fighting():
+            break
+    for _ in range(200):
+        if not g.fighting():
+            break
+        g.eval(f'if Engine.exists(Engine.entity("trainer"))\nCharacter.place(Engine.entity("trainer"), {door[0]}, {door[1]})\nend\nDev.reply("")')
+        if g.talking():
+            g.press("Return", 3)
+        g.wait(120)
+    g.wait(1500)
+    x, y, where = g.where()
+    check("a fight that ends on a doorstep : still outside", where == outside and (x, y) == tuple(door), (x, y, where))
+    errors = [l for l in open(g.folder + "/stdout.log", errors="replace") if "[Error" in l.replace("\x1b", "") and "Fight/6.png" not in l]
+    check("no error", not errors, errors[:2])
+    down(run)
+
+
+try:
+    main()
+except Failure as e:
+    check(str(e), False)
+sys.exit(1 if failed else 0)

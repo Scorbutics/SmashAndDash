@@ -54,6 +54,9 @@ wander = function(entity: int) do end
 # "g" : left. Ex : "bdhg"). It waits 1 second at the end of the path, and while the next block is not free
 patrol = function(entity: int, path: string) do end
 
+# The speed of a character that walks freely (the player), percents of its own : the boat
+pace = function(entity: int, percent: int) do end
+
 # The trainer is given something, its own for good once the start of its game says so (Levels/start.miniska, TrainerThings.h) :
 # "brush" (the world gains its colours where it goes), "carnet" (the Pokemon it meets are noted)
 give = function(thing: string) do end

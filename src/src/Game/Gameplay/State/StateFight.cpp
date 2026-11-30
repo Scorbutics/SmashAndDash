@@ -29,6 +29,7 @@
 #include "../Fight/System/BattleSystem.h"
 #include "../Fight/BattleRules.h"
 #include "../Control/MovementModeComponent.h"
+#include "Core/ECS/Basics/Script/ScriptAwareComponent.h"
 #include "../Control/WalkFeelSystem.h"
 #include "../Control/FollowerSystem.h"
 #include "../Fight/System/SkillHitSystem.h"
@@ -185,6 +186,11 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 	pokemonState.opponent = m_opponentId;
 	pokemonState.player = true;
 	pokemonState.controlledByAI = std::getenv("SAD_BATTLE_AUTOPLAY") != nullptr;
+	m_stage.deck = m_worldState.boating();
+	if (m_worldState.afloat() && !m_stage.deck) {
+		pokemonState.swims = WorldState::swims(m_pokemonScriptId);
+		pokemonState.hovers = !pokemonState.swims && WorldState::flies(m_pokemonScriptId);
+	}
 	m_entityManager.addComponent<FighterComponent>(m_pokemonId, std::move(pokemonState));
 	auto opponentState = FighterComponent{};
 	opponentState.team = 1;
@@ -345,6 +351,13 @@ void StateFight::beforeUnload() {
 	auto finalTask = std::make_unique<ska::Task>([&](ska::Task&) {
 		m_loadState = 0;
 		m_entityManager.release<ska::InputComponent>(m_trainerId);
+		// (It followed the fight : the block it stands on now was not walked onto, stairs or a doorstep would take it away)
+		auto* aware = m_entityManager.find<ska::ScriptAwareComponent>(m_trainerId);
+		const auto blockSize = static_cast<int>(m_worldState.getWorld().getBlockSize());
+		if (aware != nullptr && blockSize > 0 && m_entityManager.hasComponent<ska::PositionComponent>(m_trainerId) && m_entityManager.hasComponent<ska::HitboxComponent>(m_trainerId)) {
+			const auto center = ska::PositionComponent::getCenterPosition(m_entityManager.getComponent<ska::PositionComponent>(m_trainerId), m_entityManager.getComponent<ska::HitboxComponent>(m_trainerId));
+			aware->enteredBlock = ska::Point<int>{ static_cast<int>(center.x) / blockSize, static_cast<int>(center.y) / blockSize };
+		}
 		SLOG(ska::LogLevel::Info) << "Battle over : the player controls the trainer again";
 		// (A report : where the trainer and the camera are when the map goes on ; a lost position shows here)
 		if (m_entityManager.hasComponent<ska::PositionComponent>(m_trainerId)) {

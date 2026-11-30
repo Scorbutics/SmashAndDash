@@ -21,7 +21,8 @@ bool StartBattle(CustomEntityManager& cem, PokemonGameEventDispatcher& ged, Worl
 	auto& fc = cem.getComponent<FightComponent>(opponent);
 	// The Pokemon of the player : the first of its team able to fight
 	const auto team = Team{ ws.getSaveGame().getPathName() };
-	const auto teamIndex = team.firstAble();
+	// (On the water : one that swims or flies)
+	const auto teamIndex = ws.fighterIndex();
 	if (!teamIndex.has_value()) {
 		SLOG_STATIC(ska::LogLevel::Info, FightStartSystem) << "Battle : no pokemon of the team can fight";
 		return false;

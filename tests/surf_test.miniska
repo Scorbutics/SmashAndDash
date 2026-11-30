@@ -1,6 +1,8 @@
 # Surfing (Levels/surf.miniska) : a Water Pokemon of the team to go on the water, nothing to leave it
 Test = import "bind:std.native.test"
 Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
 Party = import "bind:game.party"
 Engine = import "bind:ska.engine"
 Surf = import "wd:Levels/surf"
@@ -10,7 +12,13 @@ run = function(args: string[]) do
 	Test.equal((Surf.allowed(false): string), "false", "not onto the water")
 	Test.equal((Surf.allowed(true): string), "true", "always out of it")
 	Party.setType("Eau")
-	Test.equal((Surf.allowed(false): string), "true", "a Water Pokemon carries")
+	Test.equal((Surf.allowed(false): string), "false", "no harness")
+	Bag.add(17, 1)
+	Test.equal((Surf.allowed(false): string), "true", "a Water Pokemon in its harness carries")
+	Party.setType("Plante")
+	Test.equal((Surf.allowed(false): string), "false", "a harness alone")
+	Carnet.claim("rang_3_2")
+	Test.equal((Surf.allowed(false): string), "true", "the boat")
 	# A reload on the water
 	Map.setProperty(0, 0, 0, 1)
 	Test.equal((Surf.onWater(0): string), "true", "the block tells it")

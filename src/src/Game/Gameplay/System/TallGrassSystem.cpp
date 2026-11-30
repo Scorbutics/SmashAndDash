@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include "../World/WorldState.h"
+#include "../Fight/BattleStage.h"
 
 TallGrassSystem::TallGrassSystem(ska::EntityManager& entityManager, WorldState& worldState) :
 	System(entityManager),
@@ -42,7 +43,9 @@ void TallGrassSystem::refresh(unsigned int) {
 		// Its footprint : a block wide and high, its bottom where its drawing ends (its feet), centred on its drawing. From
 		// its logic position (drawnPosition belongs to the drawing : sampled here, it would break its smoothing)
 		const auto& position = m_componentAccessor.get<ska::PositionComponent>(entity);
-		const auto swims = m_componentPossibleAccessor.get<WildPokemonComponent>(entity) != nullptr;
+		const auto* fighter = m_componentPossibleAccessor.get<FighterComponent>(entity);
+		const auto* stage = m_worldState.battleStage();
+		const auto swims = (stage == nullptr || !stage->deck) && (m_componentPossibleAccessor.get<WildPokemonComponent>(entity) != nullptr || (fighter != nullptr && (fighter->swims || fighter->team != 0)));
 		const auto origin = graphic.spriteOrigin(position.x, position.y, hitbox);
 		const auto width = static_cast<int>(graphic.animatedSprites[0].getWidth());
 		const auto height = static_cast<int>(graphic.animatedSprites[0].getHeight());

@@ -83,6 +83,8 @@ namespace worldgen {
 		double height(int x, int y);
 		double landHeight(int x, int y);
 		Sea ocean(int x, int y);
+		// The blocks of water that are sand (World/Dungeon/Ford : the game only)
+		void setFord(std::unordered_set<std::uint64_t> blocks) { m_ford = std::move(blocks); }
 
 		// The villages : the site of a cell and its biome, the cell of the first village, the village of a cell, of the
 		// cell of a block (nullptr : none)
@@ -132,6 +134,7 @@ namespace worldgen {
 		std::map<std::pair<Cell2, Cell2>, RoadEntry> m_roads;
 		std::map<Cell2, std::unordered_set<std::uint64_t>> m_cellRoads;
 		std::map<Cell2, std::vector<Cell2>> m_nearest;
+		std::unordered_set<std::uint64_t> m_ford;
 		std::optional<Cell2> m_start;
 	};
 }

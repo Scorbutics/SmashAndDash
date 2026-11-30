@@ -52,6 +52,27 @@ void worldgen::InfiniteWriter::prepare() {
 	if (m_data != nullptr) {
 		return;
 	}
+	// The way on foot to a cave, known before any region is built
+	// (Looked for once, kept in the world)
+	const auto fordFile = (fs::path{ m_folder } / "ford.txt").string();
+	{
+		auto in = std::ifstream{ fordFile };
+		auto ford = dungeon::Ford{};
+		auto count = std::size_t{ 0 };
+		if (in >> ford.region.first >> ford.region.second >> ford.end.first >> ford.end.second >> ford.water >> count) {
+			for (auto key = std::uint64_t{ 0 }; in >> key;) {
+				ford.sand.insert(key);
+			}
+			if (ford.sand.size() == count) {
+				m_ford = std::move(ford);
+			}
+		}
+	}
+	const auto kept = m_ford.has_value();
+	if (!kept) {
+		m_ford = dungeon::FindFord(*m_world).value_or(dungeon::Ford{});
+	}
+	m_world->setFord(m_ford->sand);
 	auto data = std::make_unique<Data>();
 	const auto root = m_resources.root + "/Worldgen";
 	auto shapesFile = std::ifstream{ root + "/shapes.txt" };
@@ -75,6 +96,13 @@ void worldgen::InfiniteWriter::prepare() {
 	data->corr = ReadPng(m_resources.root + "/Chipsets/corr.png");
 	m_data = std::move(data);
 	fs::create_directories(fs::path{ m_folder } / "Chipsets");
+	if (!kept) {
+		auto out = std::ofstream{ fordFile };
+		out << m_ford->region.first << " " << m_ford->region.second << " " << m_ford->end.first << " " << m_ford->end.second << " " << m_ford->water << " " << m_ford->sand.size() << "\n";
+		for (const auto key : m_ford->sand) {
+			out << key << "\n";
+		}
+	}
 	auto out = std::ofstream{ (fs::path{ m_folder } / InfiniteFile).string() };
 	out << "[World]\nseed=" << m_seed << "\nchunks=" << WorldChunks << "\n";
 }
@@ -141,7 +169,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	}
 	const auto from = start();
 	const auto at = from.map.find('_', 2);
-	built->dungeon = dungeon::SiteOf(*m_world, *built->world, rx, ry, { std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y });
+	built->dungeon = dungeon::SiteOf(*m_world, *built->world, rx, ry, { std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y }, m_ford && m_ford->water > 0 && m_ford->region == std::pair<int, int>{ rx, ry } ? std::optional{ m_ford->end } : std::nullopt);
 	if (built->dungeon) {
 		dungeon::Write(*built->dungeon, m_data->corr, m_folder);
 	}

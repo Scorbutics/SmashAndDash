@@ -1,4 +1,5 @@
 #pragma once
+#include "../Dungeon/Ford.h"
 #include <cstdint>
 #include <list>
 #include <memory>
@@ -47,6 +48,7 @@ namespace worldgen {
 		std::string m_folder, m_worldPath;
 		Resources m_resources;
 		std::unique_ptr<Infinite> m_world;
+		std::optional<dungeon::Ford> m_ford;
 		struct Data;
 		std::unique_ptr<Data> m_data;
 		// The regions kept, the last used first

@@ -149,6 +149,14 @@ public:
 	// What the trainer holds (TrainerThings.h) : given now, or as its save says (a trainer just created)
 	void give(const std::string& thing);
 	void equipTrainer();
+	// The player is on the water ; in the boat of the Marees (Levels/surf.miniska), not on a Pokemon
+	bool afloat();
+	bool boating();
+	// The Pokemon of the team that fights now (its place) : the first able one ; on the water, without the boat, the first able one that
+	// swims or flies (none : no fight)
+	std::optional<int> fighterIndex();
+	static bool swims(int species);
+	static bool flies(int species);
 	bool holdsCarnet();
 	bool holdsBrush();
 	// The new stages since the last call (the notices to show)

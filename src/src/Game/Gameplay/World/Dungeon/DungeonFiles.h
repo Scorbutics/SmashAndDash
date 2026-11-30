@@ -18,8 +18,9 @@ namespace dungeon {
 		int y = 0;
 		Layout layout;
 	};
-	// The dungeon of a region built (none : no dungeon there, or no room for its tree). "start" : the block where the game starts
-	std::optional<Site> SiteOf(worldgen::Infinite& infinite, const worldgen::World& world, int rx, int ry, std::pair<int, int> start);
+	// "near" : its entrance is near this block (the end of the ford : Ford.h). The dungeon of a region built (none : no dungeon there, or no room for its tree). "start" : the block where the game starts
+	std::optional<Site> SiteOf(worldgen::Infinite& infinite, const worldgen::World& world, int rx, int ry, std::pair<int, int> start,
+		std::optional<std::pair<int, int>> near = {});
 	// Its floors (maps of the world)
 	void Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder);
 	// The events of a chunk written : the tree, when it stands there

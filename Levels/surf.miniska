@@ -4,6 +4,7 @@ Character = import "bind:game.character"
 Map = import "bind:game.map"
 Party = import "bind:game.party"
 Carnet = import "bind:game.carnet"
+Bag = import "bind:game.inventory"
 GameDialog = import "bind:game.dialog"
 
 # Block property of the water
@@ -12,6 +13,11 @@ Water = 1
 # tools/assets/charsets3d.sh hero (tools/render3d/scenes/hero.js, hero_surf.js)
 HeroSprite = 0
 SurfSprite = 1000
+# In the round boat of the Marees (tools/assets/dungeon3d.sh), its speed (percents)
+BoatSprite = 1001
+BoatPace = 160
+# What the guardian of a cave gives (Levels/material.miniska)
+Harness = 17
 
 # The last sprite given is the surfing one (a game variable)
 Riding = "surfing"
@@ -63,19 +69,30 @@ ferry = function() : bool do
 	return Carnet.claimed("rang_3_2")
 end
 
-# Going onto the water needs a carrier ; leaving it, nothing (nobody is stranded on it)
+harness = function() : bool do
+	return Bag.count(Harness) > 0
+end
+
+# Going onto the water needs a carrier with its harness, or the boat (Marees, companions) ; leaving it, nothing (nobody is stranded on it)
 allowed = function(surfing: bool) : bool do
-	return surfing || carrier() || ferry()
+	return surfing || (carrier() && harness()) || ferry()
 end
 
 dress = function(player: int, surfing: bool) do
 	if surfing
 		Character.setLayer(player, 0)
-		Character.setSprite(player, SurfSprite, true)
+		if ferry()
+			Character.setSprite(player, BoatSprite, true)
+			Character.pace(player, BoatPace)
+		else
+			Character.setSprite(player, SurfSprite, true)
+			Character.pace(player, 100)
+		end
 		Engine.setVariable(Riding, 1)
 	else
 		Character.setLayer(player, 1)
 		Character.setSprite(player, HeroSprite, false)
+		Character.pace(player, 100)
 		Engine.setVariable(Riding, 0)
 	end
 end
@@ -103,7 +120,13 @@ enter = function(player: int, direction: int) do
 	if allowed(surfing) == false
 		if told == false
 			told = true
-			GameDialog.message("L'eau est profonde... Il faudrait un Pokémon de type Eau pour la traverser.")
+			if carrier()
+				GameDialog.message("Ton Pokémon pourrait te porter, mais il lui faudrait un harnais. On dit qu'un gardien, au fond d'une grotte, en garde un...")
+			else if harness()
+				GameDialog.message("Le harnais est prêt. Il manque un Pokémon de type Eau pour le porter.")
+			else
+				GameDialog.message("L'eau est profonde... Il faudrait un Pokémon de type Eau, et un harnais pour le monter. Ou une barque.")
+			end
 		end
 		return
 	end

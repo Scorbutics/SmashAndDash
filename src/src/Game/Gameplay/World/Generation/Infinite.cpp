@@ -440,6 +440,9 @@ double worldgen::Infinite::landHeight(int x, int y) {
 }
 
 worldgen::Sea worldgen::Infinite::ocean(int x, int y) {
+	if (!m_ford.empty() && m_ford.count(Key(x, y)) > 0) {
+		return Sea::Bar;
+	}
 	const auto land = continent(x, y);
 	if (land > 0.6) {
 		return Sea::None;

@@ -56,6 +56,9 @@ public:
 	// Its side : 0 the player, 1 the wild Pokemon. It fights the nearest fighter of the other side still standing
 	int team = 0;
 	ska::EntityId opponent = 0;
+	// On the water : its lower body is in it, or it hovers over it
+	bool swims = false;
+	bool hovers = false;
 	// Played by the player (keys), else by the battle AI
 	bool player = false;
 	bool controlledByAI = false;

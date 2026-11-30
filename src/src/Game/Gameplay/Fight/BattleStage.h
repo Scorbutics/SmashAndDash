@@ -271,6 +271,8 @@ public:
 	std::vector<ska::EntityId> fighters;
 	// The area of the battle (world pixels) : the AI stays in it, the player flees a wild Pokemon by leaving it
 	ska::Rectangle arena{};
+	// A battle on the water from the boat : its deck covers the water of the arena (nobody swims)
+	bool deck = false;
 	bool canFlee = true;
 	// The side that won (-1 : none yet)
 	int winnerTeam = -1;

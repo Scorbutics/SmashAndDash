@@ -150,6 +150,12 @@ export function build(THREE, S, options = {}) {
 		const c = group(`pnj${975 + k}`); for (const s of [-1, 1]) box(c, s * 0.24, 0.3, 0, 0.08, 0.7, 0.08, BARK, 0.3).rotation.z = s * 0.18; box(c, 0, 0.64, 0.04, 0.76, 0.62, 0.08, "#8a7a60", 0.1); box(c, 0, 0.64, 0.1, 0.64, 0.5, 0.04, color, 0.05, { flat: true });
 		const m = group(`pnj${978 + k}`); box(m, 0, 0.5, 0, 0.14, 1, 0.14, "#5a5348", 0.3); box(m, 0, 0.9, 0.06, 0.6, 0.44, 0.1, "#f0c830", 0.1); ball(m, 0, 0.9, 0.14, 0.2, 0.15, 0.04, color, { flat: true });
 	});
+	// The round boat of the Marees (tools/assets/dungeon3d.sh) : whole, its front half
+	for (const front of [0, 1]) {
+		const boat = group(`boat${front}`);
+		if (!front) { ball(boat, 0, 0.3, 0, 0.6, 0.34, 0.44, "#6e4a30"); ball(boat, 0, 0.5, 0, 0.5, 0.1, 0.34, "#3a281c", { flat: true }); }
+		else { for (let k = 0; k <= 12; k++) { const a = Math.PI * k / 12; box(boat, Math.cos(a) * 0.54, 0.34, Math.sin(a) * 0.36, 0.2, 0.36, 0.14, k % 2 ? "#8a5c38" : "#a06c42", 0.35); } for (let k = 0; k <= 12; k++) { const a = Math.PI * k / 12; ball(boat, Math.cos(a) * 0.58, 0.54, Math.sin(a) * 0.4, 0.11, 0.07, 0.09, "#4fa4e8"); } }
+	}
 	// The traps, by theme (the workshop, the tree, the forge, the cave), their states : asleep, about to spring, out ; and the ones that glide
 	for (let k = 0; k < 3; k++) {
 		// The ink : a blot, it bubbles, a spike of it
@@ -179,6 +185,6 @@ export function build(THREE, S, options = {}) {
 	tile("tile_log", "log", { target: [0, -0.1] });
 	for (const name of ["up", "down", "mat"]) tile(`tile_${name}`, name);
 	for (const name of ["spring", "mushroom"]) tile(`tile_${name}`, name, { target: [0, -0.12] });
-	for (const name of Object.keys(groups).filter((n) => n.startsWith("pnj") || n.startsWith("trap"))) views.push({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 });
+	for (const name of Object.keys(groups).filter((n) => n.startsWith("pnj") || n.startsWith("trap") || n.startsWith("boat"))) views.push({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 });
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
 }

@@ -1,6 +1,7 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "FighterSystem.h"
 #include <algorithm>
+#include "Core/Utils/TimeUtils.h"
 #include <cmath>
 #include "Core/Inputs/InputContextManager.h"
 #include "Core/Utils/RectangleUtils.h"
@@ -372,6 +373,10 @@ void FighterSystem::draw(ska::EntityId entity, FighterComponent& fighter) {
 		const auto progress = static_cast<float>(fighter.release) / static_cast<float>(ReleaseDuration);
 		effect.scaleX = 1.F - 0.12F * progress;
 		effect.scaleY = 1.F + 0.16F * progress;
+	}
+	// Over the water : it hovers
+	if (fighter.hovers) {
+		effect.offsetY -= 12 + static_cast<int>(std::lround(3.F * std::sin(static_cast<float>(ska::TimeUtils::getTicks()) / 220.F)));
 	}
 }
 

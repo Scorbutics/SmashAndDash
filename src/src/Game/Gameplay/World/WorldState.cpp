@@ -326,6 +326,49 @@ void WorldState::equipTrainer() {
 	}
 }
 
+bool WorldState::afloat() {
+	const auto player = playerPosition();
+	if (!player || m_world.getBlockSize() == 0) {
+		return false;
+	}
+	const auto size = static_cast<float>(m_world.getBlockSize());
+	return waterBlock(static_cast<int>((player->x + size / 2.F) / size), static_cast<int>((player->y + size / 2.F) / size));
+}
+
+bool WorldState::boating() {
+	return afloat() && m_carnet.claimed("rang_3_2");
+}
+
+namespace {
+	bool OfType(const int species, const std::string& type) {
+		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(species) + ".ini" };
+		for (const auto* key : { "Description type1", "Description type2" }) {
+			if (data.exists(key) && data.get<std::string>(key) == type) {
+				return true;
+			}
+		}
+		return false;
+	}
+}
+
+bool WorldState::swims(const int species) { return OfType(species, "Eau"); }
+
+bool WorldState::flies(const int species) { return OfType(species, "Vol"); }
+
+std::optional<int> WorldState::fighterIndex() {
+	const auto team = Team{ m_saveManager.getPathName() };
+	if (!afloat() || boating()) {
+		return team.firstAble();
+	}
+	for (auto index = 0; index < team.size(); index++) {
+		const auto pokemon = team.member(index);
+		if (pokemon && pokemon->hp > 0 && (swims(pokemon->id) || flies(pokemon->id))) {
+			return index;
+		}
+	}
+	return std::nullopt;
+}
+
 bool WorldState::holdsCarnet() {
 	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
 	return trainer != nullptr && m_entityManager.hasComponent<CarnetComponent>(*trainer);
