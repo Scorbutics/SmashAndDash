@@ -206,6 +206,18 @@
 		}
 		return error && error.message ? error.message : String(error);
 	};
+	// The published page (tools/web/site.sh) names the folder of its version : an old page kept by the browser asks files
+	// that are gone. The page is then read again from the server (once a minute at most : not in a loop)
+	function reloadOutdated() {
+		if (!document.querySelector("base") || Date.now() - Number(sessionStorage.getItem("reloaded") || 0) < 60000) return false;
+		sessionStorage.setItem("reloaded", String(Date.now()));
+		status.textContent = "Mise à jour du jeu…";
+		fetch(location.href, { cache: "reload" }).then(() => location.reload());
+		return true;
+	}
+	// (A script that cannot be read : its error does not bubble ; the other files : a rejection "404: <address>")
+	window.addEventListener("error", (event) => { if (event.target.tagName === "SCRIPT") reloadOutdated(); }, true);
+	window.addEventListener("unhandledrejection", (event) => { if (/\b404\b/.test(String(event.reason))) reloadOutdated(); });
 	window.addEventListener("error", (event) => { status.textContent = "Erreur : " + (event.error !== undefined ? describe(event.error) : event.message); });
 	window.addEventListener("unhandledrejection", (event) => { status.textContent = "Erreur : " + describe(event.reason); });
 </script>

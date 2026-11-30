@@ -43,10 +43,7 @@ jobs:
         run: EMSDK="$HOME/emsdk" tools/web/build.sh build-web
 
       - name: Page
-        run: |
-          mkdir -p site
-          cp build-web/game/bin/index.html build-web/game/bin/index.js build-web/game/bin/index.wasm build-web/game/bin/index.data site/
-          touch site/.nojekyll
+        run: tools/web/site.sh build-web site
 
       - uses: actions/upload-pages-artifact@v3
         with:
