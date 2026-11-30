@@ -612,6 +612,13 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{};
 	});
+	m_builder.bindField("paintedAt", [&worldState](std::vector<ska::NodeValue> params) {
+		const auto* painted = worldState.painted();
+		return ska::NodeValue{ painted == nullptr || painted->painted(Int(params[0]), Int(params[1])) };
+	});
+	m_builder.bindField("biome", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<long>(worldState.biome(Int(params[0]), Int(params[1]))) };
+	});
 	m_builder.bindField("paintedBlocks", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<long>(worldState.paintedBlocks()) };
 	});

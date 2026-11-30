@@ -21,6 +21,10 @@ envoyDirection = function() : int[] do return []: int end
 # (a room, a dungeon). Levels/season.miniska changes it
 season = function() : int do return -1 end
 
+# A block of the world has its colours (true : indoors, another world)
+paintedAt = function(x: int, y: int) : bool do return true end
+# The biome of a block of the world : 0 meadow, 1 woods, 2 snow, 3 desert, 4 sea ; -1 : indoors, another world
+biome = function(x: int, y: int) : int do return -1 end
 # The infinite world is a sketch, it gains its colours where the player goes : "radius" blocks around the player are painted,
 # its whole region (0). How much of the region is painted then (percents ; 0 in a room, in another world)
 paint = function(radius: int) : int do return 0 end

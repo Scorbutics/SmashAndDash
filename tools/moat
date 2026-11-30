@@ -57,6 +57,17 @@ def main():
     way = lambda: g.eval(f"Walker.to({x}, {y + 2})", timeout=60)
     out = way()
     check("closed on foot", out.startswith("no way"), out)
+    # Who lives in the water : there with it, gone with it ; a crab is at home on the bed
+    count = lambda n: sum(1 for l in g.eval('n = ""\nBattle.wild() | (w, k) do\nn = n + w + ";"\nend\nDev.reply(n)').split(";") if l.startswith(f"{n} "))
+    def send(n):
+        for _ in range(12):
+            g.eval(f'(Battle.spawnWild({n}, 5): string)')
+            g.wait(2500)
+            if count(n):
+                return True
+            g.eval("Walker.settle()")
+        return False
+    check("a Magicarpe surfaces in the moat", send(129))
     stone = f"pierre_{x}_{y + 10}"
     g.eval(f'Walker.useNamed("{stone}", -1)')
     check("the stone, without a seed", g.eval("(Map.season(): string)") == season)
@@ -66,6 +77,12 @@ def main():
         g.eval(f'Engine.setVariable("{var}", {target + 1})\nDev.reply("")')
         g.warp("w_room_10127_9882", 11, 8)
         bank(g, x, y)
+        check(f"{name} : no Magicarpe out of the water", count(129) == 0 and not send(129))
+        if name == "summer":
+            # (On the bed, its burrows around)
+            g.warp(f"w_{x // 40}_{(y + 6) // 40}", x % 40, (y + 6) % 40)
+            check("summer : a Krabby", send(98))
+            bank(g, x, y)
         picture(g, name)
         check(f"{name} : the season", g.eval("(Map.season(): string)") == str(target))
         out = way()

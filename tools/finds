@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""tools/finds [--shot] : what the tools of the guardians find outside, in the real game (save1) : a dye shrub (Levels/shrub.miniska : without
+the shears, cut, at rest), a mark of invisible ink (Levels/ink.miniska : none without the lantern, shown over the sketch, dug once ; none where
+it is painted already). A line a check, about 20 s."""
+import os
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import Failure, Game, down, up  # noqa: E402
+
+failed = 0
+
+
+def check(what, ok, more=""):
+    global failed
+    failed += not ok
+    print(f"{'ok   ' if ok else 'FAIL '} {what} {more if not ok else ''}", flush=True)
+
+
+def named(g, what, cx, cy):
+    out = g.eval(f'e = Engine.entity("{what}_{cx}_{cy}")\nr = "-"\nif Engine.exists(e)\nr = (Map.blockX(e): string) + " " + (Map.blockY(e): string)\nend\nDev.reply(r)')
+    return None if out == "-" else tuple(int(v) for v in out.split())
+
+
+def look(g, what, x, y, reach, skip=0):
+    """The first one of a kind, the chunks around a place."""
+    for r in range(skip, reach):
+        for dx in range(-r, r + 1):
+            for dy in range(-r, r + 1):
+                if max(abs(dx), abs(dy)) != r:
+                    continue
+                cx, cy = x // 40 + dx * 2, y // 40 + dy * 2
+                g.warp(f"w_{cx}_{cy}", 20, 20)
+                for i in range(-1, 2):
+                    for j in range(-1, 2):
+                        b = named(g, what, cx + i, cy + j)
+                        if b:
+                            return (cx + i, cy + j), b
+    return None, None
+
+
+def main():
+    run, shots = "finds", "--shot" in sys.argv
+    down(run)
+    up(run, "--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0")
+    g = Game(run)
+    g.speed(20)
+    g.eval("Walker.settle()")
+    g.eval('Party.setLevel(0, 80)\nDev.reply("")')
+    x, y, _ = g.where()
+    chunk, b = look(g, "arbuste", x, y, 4)
+    check("a dye shrub around", b is not None)
+    if b:
+        cut = lambda: g.eval('n = 0\nCarnet.claims("taille_") | (t, k) do\nn = n + 1\nend\nDev.reply((n: string))')
+        g.warp(f"w_{chunk[0]}_{chunk[1]}", b[0] % 40, b[1] % 40 + 1)
+        g.eval(f"Walker.use({b[0]}, {b[1]}, -1)")
+        check("without the shears : nothing", cut() == "0")
+        if shots:
+            g.shot("shrub")
+        g.eval('Bag.add(15, 1)\nDev.reply("")')
+        g.eval(f"Walker.use({b[0]}, {b[1]}, -1)")
+        check("with them : a cutting", cut() == "1")
+        g.eval(f"Walker.use({b[0]}, {b[1]}, -1)")
+        check("it rests", cut() == "1")
+        if shots:
+            g.shot("cut")
+    # The ink : far from here, where nothing was painted
+    chunk, b = look(g, "encre", x + 2000, y, 2)
+    check("no mark without the lantern", b is None, b)
+    g.eval('Bag.add(18, 1)\nDev.reply("")')
+    chunk, b = look(g, "encre", x - 2000, y, 4)
+    check("a mark with it, where the world is a sketch", b is not None)
+    if b:
+        if shots:
+            g.warp(f"w_{chunk[0]}_{chunk[1]}", max(2, b[0] % 40 - 12), b[1] % 40)
+            g.eval("Walker.settle()")
+            g.speed(1)
+            time.sleep(1.5)
+            g.shot("ink")
+            g.warp(f"w_{chunk[0]}_{chunk[1]}", max(2, b[0] % 40 - 6), b[1] % 40)
+            time.sleep(1.5)
+            g.shot("near")
+            g.speed(20)
+        g.warp(f"w_{chunk[0]}_{chunk[1]}", b[0] % 40, b[1] % 40 + 1)
+        g.eval(f"Walker.use({b[0]}, {b[1]}, -1)")
+        dug = g.eval(f'(Carnet.claimed("creuse_{chunk[0]}_{chunk[1]}"): string)') == "true"
+        check("dug, it is gone", dug and named(g, "encre", *chunk) is None)
+        g.warp("w_room_10127_9882", 11, 8)
+        g.warp(f"w_{chunk[0]}_{chunk[1]}", b[0] % 40, b[1] % 40 + 1)
+        g.wait(800)
+        check("for good", named(g, "encre", *chunk) is None)
+    errors = [l for l in open(g.folder + "/stdout.log", errors="replace") if "[Error" in l.replace("\x1b", "") and "Fight/6.png" not in l]
+    check("no error", not errors, errors[:2])
+    down(run)
+
+
+try:
+    main()
+except Failure as e:
+    check(str(e), False)
+sys.exit(1 if failed else 0)

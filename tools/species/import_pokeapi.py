@@ -210,10 +210,15 @@ show_sprite=1
 """
 
 
-def species_text(s, known):
+# The Water types that live on the land too (the others never leave the water : WorldState::waterOnly)
+AMPHIBIOUS = {7, 8, 9, 54, 55, 60, 61, 62, 79, 80, 86, 87, 98, 99, 134, 140, 141}
+
+
+def species_text(n, s, known):
     types, b = s["types"], s["stats"]
     kind = s.get("genus", "Pokémon")
     lines = ["[Description]", f"name={s['name']}", f"type1={types['1']}", f"type2={types.get('2', 'Aucun')}",
+             *(["lives=both"] if int(n) in AMPHIBIOUS else []),
              f"pokedex={kind}.", f"capture_rate={s['rate']}", "class=mob", "", "[BaseStats]"]
     lines += [f"{k}={b[k]}" for k in ("hp", "attack", "defense", "spe_attack", "spe_defense", "speed")]
     lines += [f"hp_max={2 * b['hp'] + 141}"] + [f"{k}_max={2 * b[k] + 36}" for k in ("attack", "defense", "spe_attack", "spe_defense", "speed")]
@@ -292,7 +297,7 @@ def main():
                     out.write(skill_text(m))
             for n in new:
                 with open(f"{ROOT}/Data/Monsters/{n}.ini", "w", encoding="utf-8") as out:
-                    out.write(species_text(everyone[n], known[n]))
+                    out.write(species_text(n, everyone[n], known[n]))
             with open(f"{ROOT}/Data/Battle/spawns.ini", "w", encoding="utf-8") as out:
                 for n, (rate, level, water) in sorted(rates.items()):
                     out.write(f"[{n}]\nrate={rate}\nfrom={level}\nwater={water}\n")

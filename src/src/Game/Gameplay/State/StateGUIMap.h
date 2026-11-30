@@ -10,6 +10,7 @@
 #include "../../Graphic/GUI/ZoneBanner.h"
 #include "../../Graphic/GUI/CarnetNotice.h"
 #include "../../Graphic/GUI/Landmarks.h"
+#include "../../Graphic/GUI/InkMarks.h"
 #include "../../Graphic/GUI/SeasonAir.h"
 
 class WorldState;
@@ -35,5 +36,6 @@ private:
 	ZoneBanner m_zone;
 	CarnetNotice m_carnet;
 	Landmarks m_landmarks;
+	InkMarks m_ink;
 	SeasonAir m_air;
 };

@@ -53,13 +53,14 @@ for kind in ("arbre", "forge", "grotte", "atelier"):
     for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
         image.save(f"Resources/Dungeon/{kind}.png{suffix}", "PNG")
 # (921 : nothing drawn, the trunk of the tree outside and its hollow, which block : the tree is a landmark, drawn over)
-for n in [n for n in range(910, 981) if n != 957] + [989, 990, 991]:
+for n in [n for n in range(910, 981) if n != 957] + list(range(989, 998)):
     frame = flat(Image.open(f"{work}/pnj{n}.png")) if n != 921 else Image.new("RGB", (72, 72), KEY)
     sheet = Image.new("RGB", (432, 576), KEY)
     for row in range(8):
         for column in range(6):
             sheet.paste(frame, (column * 72, row * 72))
     sheet.save(f"Sprites/Charsets/pnj{n}.png")
+Image.open(f"{work}/trapink.png").convert("RGBA").save("Menu/ink.png")
 # The round boat of the Marees, around the hero as it is (0.png) : 1001
 hero = Image.open("Sprites/Charsets/0.png").convert("RGB")
 back, front = (Image.open(f"{work}/boat{k}.png").convert("RGBA") for k in range(2))

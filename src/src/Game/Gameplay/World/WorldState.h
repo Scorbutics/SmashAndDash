@@ -119,6 +119,8 @@ public:
 	static constexpr auto PaintedFile = "./Levels/painted.miniska";
 	static constexpr auto StartFile = "./Levels/start.miniska";
 	static constexpr auto BrazierFile = "./Levels/brazier.miniska";
+	static constexpr auto ShrubFile = "./Levels/shrub.miniska";
+	static constexpr auto InkFile = "./Levels/ink.miniska";
 	static constexpr auto FactionFile = "./Levels/faction.miniska";
 	static constexpr auto FossilFile = "./Levels/fossil.miniska";
 	static constexpr auto LeavesFile = "./Levels/leaves.miniska";
@@ -151,6 +153,10 @@ public:
 	void give(const std::string& thing);
 	void equipTrainer();
 	// The player is on the water ; in the boat of the Marees (Levels/surf.miniska), not on a Pokemon
+	// The characters of the chunks whose name begins so : their names, their positions
+	std::vector<std::pair<std::string, ska::Point<float>>> charactersNamed(const std::string& prefix);
+	// The biome of a block : 0 meadow, 1 woods, 2 snow, 3 desert, 4 sea ; -1 : indoors, another world
+	int biome(int x, int y);
 	bool afloat();
 	bool boating();
 	// The Pokemon of the team that fights now (its place) : the first able one ; on the water, without the boat, the first able one that
@@ -158,6 +164,8 @@ public:
 	std::optional<int> fighterIndex();
 	static bool swims(int species);
 	static bool flies(int species);
+	// It never leaves the water : a Water type ([Description] lives=both : on the land too)
+	static bool waterOnly(int species);
 	bool holdsCarnet();
 	bool holdsBrush();
 	// The new stages since the last call (the notices to show)

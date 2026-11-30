@@ -83,3 +83,11 @@ trap = function(sprite: int, x: int, y: int, toX: int, toY: int, period: int, ou
 	trapsPlaced = trapsPlaced + ((sprite: string) + " " + (x: string) + " " + (y: string) + " " + (toX: string) + " " + (toY: string) + " " + ((period > out + soon && shift < period): string))
 end
 traps = function() : string[] do return trapsPlaced end
+
+biome = function(x: int, y: int) : int do return 0 end
+
+paintedBlock = false
+paintedAt = function(x: int, y: int) : bool do return paintedBlock end
+setPaintedAt = function(value: bool) do
+	paintedBlock = value
+end

@@ -164,6 +164,11 @@ void ChunkEntities::arrive(const std::string& name, const ska::Rectangle& blocks
 		if (e.kind == chunks::EntityRecord::Kind::Wild && forgotten && SplitBearing(e.attitude).grade < Grade::Champion) {
 			continue;
 		}
+		// (Its water dried or froze meanwhile)
+		if (e.kind == chunks::EntityRecord::Kind::Wild && m_worldState.outdoors() && SplitBearing(e.attitude).grade < Grade::Champion && WorldState::waterOnly(e.monster)
+			&& !m_worldState.waterBlock(blocks.x + e.x, blocks.y + e.y)) {
+			continue;
+		}
 		restore(e, { blocks.x + e.x, blocks.y + e.y });
 		restored++;
 	}

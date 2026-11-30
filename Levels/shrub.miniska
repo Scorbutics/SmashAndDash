@@ -1,0 +1,174 @@
+# The dye shrubs : 1 chunk in 9 has one, of its biome. The shears (the guardian of a tree : Levels/material.miniska) take a cutting : what it
+# gives is of the biome and of the season. Cut, it rests : it grows again once Rest others were cut (no clock : the way to more is farther).
+# The game starts it when a chunk comes, as Levels/faction.miniska : arrive, <map>, <x>, <y>, <season>, <roll>.
+# A shrub, when the player talks to it : use, <cx>, <cy> (its chunk), <biome>. A cutting : Carnet.claim taille_<n>, coupe_<cx>_<cy>_<n> (n : how
+# many were taken before ; saved at once).
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+
+# Sprites/Charsets : by biome (0 meadow, 1 woods, 2 snow, 3 desert) ; cut
+Shrub = 992
+Cut = 996
+Shears = 15
+# The items : a pigment by biome, the fiber, the drops of paint (by season)
+Pigment = 21
+Fiber = 20
+Drops = 7
+Rest = 5
+Water = 1
+Chunk = 40
+
+stands = function(roll: int) : bool do
+	return roll % 9 == 4
+end
+
+# How many cuttings were taken
+taken = function() : int do
+	return Carnet.claims("taille_").size()
+end
+
+# The last cutting of a shrub : how many were taken before it, -1 : never
+last = function(cx: int, cy: int) : int do
+	best = -1
+	Carnet.claims("coupe_" + (cx: string) + "_" + (cy: string) + "_") | (text, k) do
+		n = (text: int)
+		if n > best
+			best = n
+		end
+	end
+	return best
+end
+
+rests = function(cx: int, cy: int) : bool do
+	at = last(cx, cy)
+	return at >= 0 && taken() - at - 1 < Rest
+end
+
+# What a season gives : pigment, fiber, drops
+pigment = function(season: int) : int do
+	return match season
+		when 0 then 2
+		when 3 then 0
+		else 1
+	end
+end
+fiber = function(season: int) : int do
+	return match season
+		when 2 then 2
+		when 3 then 2
+		else 0
+	end
+end
+drops = function(season: int) : int do
+	if season == 1
+		return 1
+	end
+	return 0
+end
+
+gives = function(biome: int, season: int) : string do
+	text = ""
+	ids = [Pigment + biome, Fiber, Drops + season]
+	counts = []: int
+	counts = counts + pigment(season)
+	counts = counts + fiber(season)
+	counts = counts + drops(season)
+	ids | (id, k) do
+		if counts[k] > 0
+			Bag.add(id, counts[k])
+			if text != ""
+				text = text + ", "
+			end
+			text = text + (counts[k]: string) + " " + Bag.name(id)
+		end
+	end
+	return text
+end
+
+use = function(cx: int, cy: int, biome: int) do
+	season = Map.season()
+	if season < 0 || biome < 0 || biome > 3
+		return
+	end
+	if rests(cx, cy)
+		GameDialog.message("L'arbuste se repose. Il repoussera quand tu en auras taillé " + ((Rest - taken() + last(cx, cy) + 1): string) + " autre(s).")
+		return
+	end
+	if Bag.count(Shears) == 0
+		GameDialog.message("Un arbuste à teinture, aux tiges trop dures pour la main. Il faudrait de bons ciseaux.")
+		return
+	end
+	n = taken()
+	Carnet.claim("taille_" + (n: string))
+	Carnet.claim("coupe_" + (cx: string) + "_" + (cy: string) + "_" + (n: string))
+	entity = Engine.entity("arbuste_" + (cx: string) + "_" + (cy: string))
+	if Engine.exists(entity)
+		Character.setSprite(entity, 0 - Cut, false)
+	end
+	GameDialog.message("Clac ! Une bouture. Tu obtiens : " + gives(biome, season) + ".")
+end
+
+# A free block with free blocks around it ; [] : none
+place = function(x: int, y: int) : int[] do
+	for(k = 0
+	 k < 300
+	 k = k + 1) do
+		bx = x + 4 + (k * 19 + 3) % 32
+		by = y + 4 + (k * 11 + 23) % 32
+		free = true
+		for(dy = -1
+		 dy <= 1 && free
+		 dy = dy + 1) do
+			for(dx = -1
+			 dx <= 1 && free
+			 dx = dx + 1) do
+				if Map.blockFree(bx + dx, by + dy) == false || Map.blockHasProperty(0, bx + dx, by + dy, Water)
+					free = false
+				end
+			end
+		end
+		if free
+			return [bx, by]
+		end
+	end
+	return []: int
+end
+
+arrive = function(x: int, y: int, roll: int) do
+	if stands(roll) == false
+		return
+	end
+	cx = x / Chunk
+	cy = y / Chunk
+	name = "arbuste_" + (cx: string) + "_" + (cy: string)
+	biome = Map.biome(x + Chunk / 2, y + Chunk / 2)
+	if biome < 0 || biome > 3
+		return
+	end
+	sprite = Shrub + biome
+	if rests(cx, cy)
+		sprite = Cut
+	end
+	old = Engine.entity(name)
+	if Engine.exists(old)
+		# (Back with its chunk : it may have grown again)
+		Character.setSprite(old, 0 - sprite, false)
+		return
+	end
+	at = place(x, y)
+	if at.size() == 2
+		Character.anchor(Character.addCharacter(0 - sprite, at[0], at[1], name, "Levels/shrub.miniska", ["use", (cx: string), (cy: string), (biome: string)]))
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "arrive"
+		arrive((args[2]: int), (args[3]: int), (args[5]: int))
+	else
+		use((args[1]: int), (args[2]: int), (args[3]: int))
+	end
+end

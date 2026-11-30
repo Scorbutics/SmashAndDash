@@ -176,7 +176,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	}
 	// The chunks come : what their season hides there
 	for (const auto& chunk : m_streamer->takeArrived()) {
-		for (const auto* file : { StartFile, LeavesFile, FossilFile, FactionFile, BrazierFile }) {
+		for (const auto* file : { StartFile, LeavesFile, FossilFile, FactionFile, BrazierFile, ShrubFile, InkFile }) {
 			auto context = ska::scripting::ScriptContext{};
 			context.name = file;
 			getScripts().start(file, { "arrive", chunk.name, std::to_string(chunk.blocks.x), std::to_string(chunk.blocks.y), std::to_string(static_cast<int>(chunk.season)),
@@ -326,6 +326,24 @@ void WorldState::equipTrainer() {
 	}
 }
 
+std::vector<std::pair<std::string, ska::Point<float>>> WorldState::charactersNamed(const std::string& prefix) {
+	auto result = std::vector<std::pair<std::string, ska::Point<float>>>{};
+	for (const auto entity : m_entityManager.entities()) {
+		if (m_entityManager.hasComponent<ChunkOwnedComponent>(entity) && m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
+			const auto& name = m_entityManager.getComponent<ChunkOwnedComponent>(entity).name;
+			if (name.compare(0, prefix.size(), prefix) == 0) {
+				const auto& position = m_entityManager.getComponent<ska::PositionComponent>(entity);
+				result.emplace_back(name, ska::Point<float>{ static_cast<float>(position.x), static_cast<float>(position.y) });
+			}
+		}
+	}
+	return result;
+}
+
+int WorldState::biome(const int x, const int y) {
+	return outdoors() ? m_streamer->biomeAt({ x, y }) : -1;
+}
+
 bool WorldState::afloat() {
 	const auto player = playerPosition();
 	if (!player || m_world.getBlockSize() == 0) {
@@ -354,6 +372,16 @@ namespace {
 bool WorldState::swims(const int species) { return OfType(species, "Eau"); }
 
 bool WorldState::flies(const int species) { return OfType(species, "Vol"); }
+
+bool WorldState::waterOnly(const int species) {
+	const auto file = "./Data/Monsters/" + std::to_string(species) + ".ini";
+	if (!std::ifstream{ file }.good()) {
+		return false;
+	}
+	const auto data = ska::IniReader{ file };
+	const auto text = [&data](const std::string& key) { return data.exists(key) ? data.get<std::string>(key) : std::string{}; };
+	return text("Description type1") == "Eau" && text("Description lives") != "both";
+}
 
 std::optional<int> WorldState::fighterIndex() {
 	const auto team = Team{ m_saveManager.getPathName() };
@@ -809,6 +837,10 @@ void WorldState::wildArrived(const ArrivalComponent& arrival) {
 		createWild(arrival.monster, arrival.level, arrival.pathType, arrival.attitude, block, arrival.stay);
 		return;
 	}
+	if (outdoors() && waterOnly(arrival.monster)) {
+		SLOG(ska::LogLevel::Debug) << "Wild pokemon " << arrival.monster << " : no water there, it does not come";
+		return;
+	}
 	// Someone came there meanwhile : the nearest free block
 	if (!freeBlock(block.x, block.y)) {
 		const auto& hc = ska::Rectangle{ block.x * blockSize, block.y * blockSize, blockSize, blockSize };
@@ -976,6 +1008,11 @@ bool WorldState::spawnOne(const int idMob, const int zoneLevel, const int pathTy
 			arrival = m_battleRules->arrivalOfType(found->type1, found->type2, m_streamer->biomeAt(here) == 4);
 		}
 	}
+	// (It stays in the water)
+	if (arrival != "swim" && outdoors() && waterOnly(idMob)) {
+		arrival = "swim";
+	}
+
 	const auto attitude = Bearing(m_battleRules->attitude(idMob, level, teamLevel(), rand() % 100), GradeFromName(grade));
 	if (arrival != "walk") {
 		// It flies in, it comes out of a hideout : the script places it (Data/Battle/arrivals.miniska), the dice rolled here
@@ -993,6 +1030,10 @@ bool WorldState::spawnOne(const int idMob, const int zoneLevel, const int pathTy
 
 bool WorldState::walkInAt(const int idMob, const int level, const int pathType, const std::string& attitude, const ska::Point<int> near, const float angle, const unsigned int rmin, const unsigned int rmax, const std::vector<unsigned int>& idBlocks, ska::EntityId* created) {
 	const auto blockSize = m_world.getBlockSize();
+	// (Who lives in the water only does not walk)
+	if (outdoors() && waterOnly(idMob)) {
+		return false;
+	}
 	// It walks in : out of the screen
 	const auto radius = rmin + rand() % (rmax - rmin + 1);
 	auto dest = ska::Point<int>{ static_cast<int>(radius * ska::NumberUtils::cosinus(angle) + near.x), static_cast<int>(radius * ska::NumberUtils::sinus(angle) + near.y) };

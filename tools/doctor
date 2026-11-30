@@ -160,6 +160,7 @@ tools/sad-run rm $NEW >/dev/null 2>&1 || true
 
 check "fires (the braziers)" "ok    no error" tools/fires
 check "moat (a cave, its seasons, a seed)" "ok    no error" tools/moat
+check "finds (the shrubs, the ink)" "ok    no error" tools/finds
 check "water-fight (who fights on the water)" "ok    no error" tools/water-fight
 check "start-play (the start, on foot)" '1 of 1 starts' tools/start-play --seeds 8
 

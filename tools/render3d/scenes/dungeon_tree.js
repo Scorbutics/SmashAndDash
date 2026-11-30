@@ -160,6 +160,17 @@ export function build(THREE, S, options = {}) {
 	}
 	// The old stone of a moat (Levels/seed.miniska)
 	{ const s = group("pnj991"); box(s, 0, 0.46, 0, 0.62, 0.92, 0.3, "#8f988f", 0.35, { pattern: "cobbles", scale: 2, steps: 3 }); ball(s, 0, 0.92, 0, 0.3, 0.16, 0.16, "#9aa49a"); ball(s, 0, 0.58, 0.17, 0.13, 0.17, 0.03, "#4e5a4e", { flat: true }); ball(s, 0.08, 0.76, 0.17, 0.09, 0.05, 0.03, "#86c22c", { flat: true }); ball(s, -0.26, 0.1, 0.14, 0.16, 0.12, 0.12, LEAF); ball(s, 0.28, 0.08, 0.12, 0.14, 0.1, 0.1, LEAF); }
+	// A mark of the invisible ink (Levels/ink.miniska) : the trace on the ground, the glow over the sketch (Menu/ink.png)
+	{ const s = group("pnj997"); for (const a of [-0.7, 0.7]) { const b = box(s, 0, 0.05, 0, 0.5, 0.04, 0.12, "#3f7fb8", 0.4, { flat: true }); b.rotation.y = a; } ball(s, 0.2, 0.04, 0.14, 0.05, 0.03, 0.04, "#3f7fb8", { flat: true }); }
+	{ const s = group("trapink"); const ringed = S.part(new THREE.TorusGeometry(0.42, 0.06, 8, 28), "#35c8e8", { flat: true }); ringed.position.set(0, 0.5, 0); s.add(ringed); for (const a of [-0.78, 0.78]) { const b = box(s, 0, 0.5, 0.04, 0.5, 0.1, 0.06, "#8ff0ff", 0.5, { flat: true }); b.rotation.z = a; } for (const [x, y] of [[-0.5, 0.95], [0.52, 0.9], [0.5, 0.08]]) ball(s, x, y, 0, 0.06, 0.06, 0.05, "#35c8e8", { flat: true }); }
+	// The dye shrubs (Levels/shrub.miniska) : of the meadow, the woods, the snow, the desert ; cut
+	[["#6aa838", "#f0c830"], ["#c8602c", "#d8423a"], ["#8fb0b8", "#4f7fd0"], ["#a8a058", "#d89a3c"], null].forEach((tones, k) => {
+		const g = group(`pnj${992 + k}`);
+		for (const s of [-1, 0, 1]) { const stem = box(g, s * 0.16, 0.2, 0, 0.07, 0.42, 0.07, "#6e4a30", 0.3); stem.rotation.z = s * -0.35; }
+		if (!tones) { ball(g, -0.2, 0.36, 0.02, 0.13, 0.1, 0.11, "#7a8a5a", { facets: true }); ball(g, 0.18, 0.3, 0.04, 0.1, 0.08, 0.09, "#7a8a5a", { facets: true }); return; }
+		for (const [x, y, z, r] of [[0, 0.62, 0, 0.34], [-0.26, 0.46, 0.04, 0.24], [0.26, 0.46, 0.04, 0.24], [0, 0.42, 0.14, 0.24]]) ball(g, x, y, z, r, r * 0.86, r * 0.8, tones[0], { facets: true });
+		for (const [x, y, z] of [[-0.14, 0.72, 0.24], [0.16, 0.66, 0.26], [0, 0.5, 0.36], [-0.32, 0.5, 0.22], [0.33, 0.48, 0.22], [0.02, 0.86, 0.14]]) ball(g, x, y, z, 0.075, 0.075, 0.06, tones[1]);
+	});
 	// The round boat of the Marees (tools/assets/dungeon3d.sh) : whole, its front half
 	for (const front of [0, 1]) {
 		const boat = group(`boat${front}`);

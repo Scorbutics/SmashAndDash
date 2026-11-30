@@ -1,0 +1,112 @@
+# The invisible ink : with the lantern (the guardian of a workshop : Levels/material.miniska), 1 chunk in 7 that is a sketch where it comes shows a
+# mark (a glow over the sketch : Graphic/GUI/InkMarks) ; something is buried under it, found once. Painted before it was seen : never. Seen, it
+# stays, whatever is painted after.
+# The game starts it when a chunk comes, as Levels/faction.miniska : arrive, <map>, <x>, <y>, <season>, <roll>.
+# A mark, when the player talks to it : dig, <cx>, <cy>, <roll>. Carnet.claim encre_<cx>_<cy> (seen), creuse_<cx>_<cy> (dug).
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+
+# Sprites/Charsets/pnj997.png
+Mark = 997
+Lantern = 18
+Water = 1
+Chunk = 40
+
+stands = function(roll: int) : bool do
+	return roll % 7 == 3
+end
+
+key = function(what: string, cx: int, cy: int) : string do
+	return what + "_" + (cx: string) + "_" + (cy: string)
+end
+
+# What is buried : an item, how many (a pigment, a fiber, a material, balls, drops of paint)
+buried = function(roll: int) : int[] do
+	k = (roll / 7) % 20
+	if k < 5
+		return [21 + k % 4, 3]
+	end
+	if k < 8
+		return [20, 4]
+	end
+	if k < 13
+		return [11 + k % 4, 1]
+	end
+	if k < 16
+		return [4, 2]
+	end
+	if k < 19
+		return [7 + k % 4, 2]
+	end
+	return [19, 1]
+end
+
+dig = function(cx: int, cy: int, roll: int) do
+	if Carnet.claim(key("creuse", cx, cy)) == false
+		return
+	end
+	what = buried(roll)
+	Bag.add(what[0], what[1])
+	entity = Engine.entity(key("encre", cx, cy))
+	if Engine.exists(entity)
+		Character.remove(entity)
+	end
+	GameDialog.message("Sous la marque d'encre, la terre est meuble...¤Tu déterres : " + (what[1]: string) + " " + Bag.name(what[0]) + " !")
+end
+
+# A free block with free blocks around it ; [] : none
+place = function(x: int, y: int) : int[] do
+	for(k = 0
+	 k < 300
+	 k = k + 1) do
+		bx = x + 6 + (k * 17 + 9) % 28
+		by = y + 6 + (k * 5 + 18) % 28
+		free = true
+		for(dy = -1
+		 dy <= 1 && free
+		 dy = dy + 1) do
+			for(dx = -1
+			 dx <= 1 && free
+			 dx = dx + 1) do
+				if Map.blockFree(bx + dx, by + dy) == false || Map.blockHasProperty(0, bx + dx, by + dy, Water)
+					free = false
+				end
+			end
+		end
+		if free
+			return [bx, by]
+		end
+	end
+	return []: int
+end
+
+arrive = function(x: int, y: int, roll: int) do
+	cx = x / Chunk
+	cy = y / Chunk
+	if stands(roll) == false || Bag.count(Lantern) == 0 || Carnet.claimed(key("creuse", cx, cy)) || Engine.exists(Engine.entity(key("encre", cx, cy)))
+		return
+	end
+	at = place(x, y)
+	if at.size() != 2
+		return
+	end
+	if Carnet.claimed(key("encre", cx, cy)) == false
+		if Map.paintedAt(at[0], at[1])
+			return
+		end
+		Carnet.claim(key("encre", cx, cy))
+	end
+	Character.anchor(Character.addCharacter(0 - Mark, at[0], at[1], key("encre", cx, cy), "Levels/ink.miniska", ["dig", (cx: string), (cy: string), (roll: string)]))
+end
+
+run = function(args: string[]) do
+	if args[0] == "arrive"
+		arrive((args[2]: int), (args[3]: int), (args[5]: int))
+	else
+		dig((args[1]: int), (args[2]: int), (args[3]: int))
+	end
+end

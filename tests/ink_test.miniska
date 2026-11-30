@@ -1,0 +1,36 @@
+# The invisible ink (Levels/ink.miniska)
+Test = import "bind:std.native.test"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Map = import "bind:game.map"
+Ink = import "wd:Levels/ink"
+
+run = function(args: string[]) do
+	# (The roll of a chunk with a mark)
+	Ink.arrive(400, 400, 3)
+	Test.equal((Carnet.claimed("encre_10_10"): string), "false", "no lantern")
+	Bag.add(18, 1)
+	Map.setPaintedAt(true)
+	Ink.arrive(400, 400, 3)
+	Test.equal((Carnet.claimed("encre_10_10"): string), "false", "painted before it was seen")
+	Map.setPaintedAt(false)
+	Ink.arrive(400, 400, 4)
+	Test.equal((Carnet.claimed("encre_10_10"): string), "false", "not this chunk")
+	Ink.arrive(400, 400, 3)
+	Test.equal((Carnet.claimed("encre_10_10"): string), "true", "seen")
+	# What is buried : items that are, each kind somewhere
+	kinds = [:]: int
+	for(r = 3
+	 r < 1400
+	 r = r + 7) do
+		what = Ink.buried(r)
+		Test.equal(((what[0] >= 4 && what[0] <= 24 && what[1] >= 1): string), "true", "an item")
+		kinds[(what[0]: string)] = 1
+	end
+	Test.equal((kinds.size(): string), "14", "every kind")
+	before = Bag.count(Ink.buried(3)[0])
+	Ink.dig(10, 10, 3)
+	Test.equal(((Bag.count(Ink.buried(3)[0]) - before): string), (Ink.buried(3)[1]: string), "dug")
+	Ink.dig(10, 10, 3)
+	Test.equal(((Bag.count(Ink.buried(3)[0]) - before): string), (Ink.buried(3)[1]: string), "once")
+end

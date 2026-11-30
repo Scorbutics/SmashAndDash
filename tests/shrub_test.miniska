@@ -1,0 +1,50 @@
+# The dye shrubs (Levels/shrub.miniska)
+Test = import "bind:std.native.test"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+S = import "wd:Levels/shrub"
+
+run = function(args: string[]) do
+	count = 0
+	for(k = 0
+	 k < 9000
+	 k = k + 1) do
+		if S.stands(k)
+			count = count + 1
+		end
+	end
+	Test.equal((count: string), "1000", "1 chunk in 9")
+	Map.setSeason(0)
+	S.use(1, 1, 0)
+	Test.equal((Bag.count(21): string), "0", "no shears")
+	Bag.add(15, 1)
+	S.use(1, 1, 0)
+	Test.equal((Bag.count(21): string), "2", "spring : its pigment")
+	S.use(1, 1, 0)
+	Test.equal((Bag.count(21): string), "2", "it rests")
+	# The seasons, the biomes
+	Map.setSeason(1)
+	S.use(2, 1, 3)
+	Test.equal((Bag.count(24): string) + " " + (Bag.count(8): string), "1 1", "summer in the desert : ochre, a drop of paint")
+	Map.setSeason(2)
+	S.use(3, 1, 1)
+	Test.equal((Bag.count(22): string) + " " + (Bag.count(20): string), "1 2", "autumn in the woods")
+	Map.setSeason(3)
+	S.use(4, 1, 2)
+	Test.equal((Bag.count(23): string) + " " + (Bag.count(20): string), "0 4", "winter : fiber only")
+	S.use(5, 1, 0)
+	Test.equal((S.rests(1, 1): string), "true", "4 others cut : not yet")
+	S.use(6, 1, 0)
+	Test.equal((S.rests(1, 1): string), "false", "5 others cut : grown again")
+	Map.setSeason(0)
+	S.use(1, 1, 0)
+	Test.equal((Bag.count(21): string) + " " + (S.rests(1, 1): string), "4 true", "cut again")
+	# (A chunk named as the beginning of another)
+	S.use(1, 11, 0)
+	Test.equal((S.last(1, 1): string), "6", "its own cuttings only")
+	Map.setSeason(-1)
+	S.use(9, 9, 0)
+	Test.equal((S.last(9, 9): string), "-1", "outdoors only")
+end

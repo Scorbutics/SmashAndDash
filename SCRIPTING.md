@@ -136,6 +136,12 @@ The entrance of a cave stands on an island, a ring of shallow water around it (`
 
 `Levels/brazier.miniska` (started with each chunk): 1 chunk in 24 and the one of the first village have a brazier, cold; the bellows (item 16) light it for good (`Carnet.claim feu_<x>_<y>`, listed by `Carnet.claims`), then the player travels free from a lit one to any other. `tools/fires` plays it.
 
+## The shrubs and the ink
+
+What the other two tools find (`tools/finds` plays them). The shears (item 15): a dye shrub in 1 chunk in 9 (`Levels/shrub.miniska`, its look and its pigment by the biome, `Map.biome`): a cutting gives a pigment, fiber, a drop of paint by the season; cut, it rests until 5 others were cut. The lantern (item 18): in 1 chunk in 7 that is still a sketch as it comes (`Map.paintedAt`), a mark of invisible ink (`Levels/ink.miniska`), something buried under it, once; painted before it was seen: never a mark. `Graphic/GUI/InkMarks` draws their glow over the sketch (with the interface), on the edge of the screen when they are out of it, 26 blocks away at most.
+
+A Water type never leaves the water outdoors (`WorldState::waterOnly`: it only surfaces in it, it is gone when its water dries or freezes) unless its data says `lives=both` (the crabs, the turtles, the frogs...).
+
 ## The unpainted world
 
 The infinite world is an ink sketch on parchment; it gains its colours where the player goes (`World/Chunks/Painted`, plain C++, cells of 2 x 2 blocks, `<save>/painted.txt`, saved as it changes; `ctest -R sad_chunks`): 8 blocks around the player, `Map.paint(radius)` (a sign: 26; a champion or a boss beaten outdoors: 50; `Map.paint(0)`: the whole region, at the entrance of its dungeon once over). `Map.painted()`: the percents of the region painted (the zone banner). Drawn by `PaperLook`: `Mask` writes what is painted in the alpha of the picture of the world (ska `Renderer::drawAlphaRect`), `Shaders/paper` makes the sketch from it. Not in the rooms, the dungeons, the battles; without the shaders (`SAD_PAPER=0`, no gpu renderer) the world is all in colours.
