@@ -32,13 +32,12 @@ struct SkillEffect {
 void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, const SkillDescriptor& skill, ska::EntityId user, ska::EntityId target,
 	std::vector<SkillEffect>* report = nullptr);
 // The message of an effect, as in the first games ("name" : the Pokemon it changed, "Rattata sauvage")
-std::string SkillEffectMessage(const SkillEffect& effect, const std::string& name);
+std::string SkillEffectMessage(BattleRules& rules, const SkillEffect& effect, const std::string& name);
 // The name of a status for the rules ("none", "poison"...)
 const char* StatusKey(FighterStatus status);
 // A boss at half of its hit points : its second phase, enraged (its attack and its speed raised for the rest of the battle)
 void Enrage(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, ska::EntityId fighter);
 // A word over a fighter ("tone" : 0 neutral, 1 good for it, 2 bad for it)
 void MarkText(ska::EntityManager& entities, BattleStage& stage, ska::EntityId fighter, std::string text, int tone);
-// The name of a status (shown when it is given) and its short name (the bar of the fighter)
-std::string StatusName(FighterStatus status);
+// The short name of a status (the bar of the fighter)
 std::string StatusShortName(FighterStatus status);

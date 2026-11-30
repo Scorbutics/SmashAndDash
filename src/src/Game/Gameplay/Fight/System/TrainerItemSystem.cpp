@@ -99,7 +99,7 @@ void TrainerItemSystem::use() {
 }
 
 bool TrainerItemSystem::heal(int item, int amount) {
-	return standing(m_stage.player) && HealFighter(m_entities, m_stage, m_worldState.getBag(), item, amount, m_stage.player) > 0;
+	return standing(m_stage.player) && HealFighter(m_entities, m_stage, m_worldState.getBattleRules(), m_worldState.getBag(), item, amount, m_stage.player) > 0;
 }
 bool TrainerItemSystem::throwBall(int item) {
 	// At the opponent of the Pokemon of the player (else the first wild Pokemon standing)
@@ -117,7 +117,7 @@ bool TrainerItemSystem::throwBall(int item) {
 		return false;
 	}
 	if (Team{ m_worldState.getSaveGame().getPathName() }.size() >= Team::MaxSize && Team::Box(m_worldState.getSaveGame().getPathName()).size() >= Team::BoxSize) {
-		MarkText(m_entities, m_stage, m_stage.player, "PC PLEIN", 2);
+		MarkText(m_entities, m_stage, m_stage.player, m_worldState.getBattleRules().mark("boxFull"), 2);
 		return false;
 	}
 	const auto trainer = m_stage.trainer;
@@ -159,7 +159,7 @@ void TrainerItemSystem::release(ska::EntityId target) {
 	fighter.inBall = false;
 	fighter.recall = -1;
 	fighter.appear = 0;
-	MarkText(m_entities, m_stage, target, "LIBÉRÉ !", 1);
+	MarkText(m_entities, m_stage, target, m_worldState.getBattleRules().mark("released"), 1);
 	SLOG(ska::LogLevel::Info) << "Battle : the wild pokemon breaks free";
 }
 

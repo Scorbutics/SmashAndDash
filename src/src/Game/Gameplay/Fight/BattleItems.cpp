@@ -29,19 +29,19 @@ std::vector<int> BattleItems(const Bag& bag) {
 	return usable;
 }
 
-int HealFighter(ska::EntityManager& entities, BattleStage& stage, Bag& bag, int item, int amount, ska::EntityId fighter) {
+int HealFighter(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, Bag& bag, int item, int amount, ska::EntityId fighter) {
 	if (amount <= 0 || !entities.hasComponent<BattleComponent>(fighter)) {
 		return 0;
 	}
 	auto& bc = entities.getComponent<BattleComponent>(fighter);
 	const auto healed = std::min(amount, bc.maxHp - bc.hp);
 	if (healed <= 0 || bc.hp <= 0) {
-		MarkText(entities, stage, fighter, "AUCUN EFFET", 0);
+		MarkText(entities, stage, fighter, rules.mark("noEffect"), 0);
 		return 0;
 	}
 	bc.hp += healed;
 	bag.remove(item, 1);
-	MarkText(entities, stage, fighter, "+" + std::to_string(healed) + " PV", 1);
+	MarkText(entities, stage, fighter, rules.mark("heal", healed), 1);
 	stage.sound(BattleSound::Status);
 	return healed;
 }

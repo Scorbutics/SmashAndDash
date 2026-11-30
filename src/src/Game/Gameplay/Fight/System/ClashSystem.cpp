@@ -475,7 +475,7 @@ void ClashSystem::actItem(const Action& action, unsigned int before) {
 		turn.hitAge = 0;
 		const auto data = Bag::data(action.item);
 		if (data.has_value() && data->heal > 0 && standing(action.attacker)) {
-			turn.healed = HealFighter(m_entities, m_stage, m_worldState.getBag(), action.item, data->heal, action.attacker);
+			turn.healed = HealFighter(m_entities, m_stage, m_rules, m_worldState.getBag(), action.item, data->heal, action.attacker);
 		}
 		if (turn.healed <= 0) {
 			turn.message = "Ça n'a aucun effet...";
@@ -535,7 +535,7 @@ void ClashSystem::hit(const Action& action) {
 			battleHit.effectiveness = &effectiveness;
 			ApplyBattleHit(m_entities, m_ged, m_rules, m_stage, battleHit);
 		} else if (guarded) {
-			MarkText(m_entities, m_stage, action.target, "BLOQUÉ", 1);
+			MarkText(m_entities, m_stage, action.target, m_rules.mark("blocked"), 1);
 			m_stage.sound(BattleSound::Guard);
 		} else {
 			ApplySkillEffects(m_entities, m_stage, m_rules, skill, action.attacker, action.target, &effects);
@@ -563,7 +563,7 @@ void ClashSystem::hit(const Action& action) {
 			m_flinched = effect.fighter;
 			continue;
 		}
-		const auto message = SkillEffectMessage(effect, named(effect.fighter));
+		const auto message = SkillEffectMessage(m_rules, effect, named(effect.fighter));
 		if (!message.empty()) {
 			m_followUps.push_back(message);
 		}

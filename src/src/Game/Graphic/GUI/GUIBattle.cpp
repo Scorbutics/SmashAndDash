@@ -707,7 +707,7 @@ void GUIBattle::renderCinematic(ska::Renderer& renderer) const {
 			const auto fade = static_cast<uint8_t>(255.F * std::clamp(1.F - age / 300.F, 0.F, 1.F));
 			const auto color = cinematic.perfect ? ska::Color{ 255, 230, 90, fade } : ska::Color{ 200, 200, 220, fade };
 			circle(inner + age * 0.15F, color, 6);
-			canvas.text(cinematic.perfect ? "PARFAIT !" : "BIEN", Style(30, color, true, 1.F, fade), static_cast<int>(cx), static_cast<int>(cy - inner - 56.F), Ui::Align::Center);
+			canvas.text(cinematic.verdict, Style(30, color, true, 1.F, fade), static_cast<int>(cx), static_cast<int>(cy - inner - 56.F), Ui::Align::Center);
 		}
 	}
 

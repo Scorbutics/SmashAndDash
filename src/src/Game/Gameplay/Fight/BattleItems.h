@@ -7,6 +7,7 @@ namespace ska {
 	class EntityManager;
 }
 class Bag;
+class BattleRules;
 class BattleStage;
 class WorldState;
 
@@ -17,7 +18,7 @@ class WorldState;
 std::vector<int> BattleItems(const Bag& bag);
 
 // A healing item on a fighter : the hit points given (0 : no effect, the item is kept ; else it is used)
-int HealFighter(ska::EntityManager& entities, BattleStage& stage, Bag& bag, int item, int amount, ska::EntityId fighter);
+int HealFighter(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, Bag& bag, int item, int amount, ska::EntityId fighter);
 
 // A pokeball thrown at a wild Pokemon : the dice (rolled by the battle), the chance (the battle rules), the shakes of the
 // ball (3 : caught ; fewer the further the roll was)

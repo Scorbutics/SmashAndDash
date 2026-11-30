@@ -73,7 +73,7 @@ bool BattleSystem::useSkill(unsigned int index, ska::EntityId from, bool anyway)
 	const auto failOdds = fighter.status == FighterStatus::None || anyway ? 0 : m_rules.statusFailOdds(StatusKey(fighter.status));
 	if (failOdds > 0 && ska::NumberUtils::random(0, failOdds - 1) == 0) {
 		fighter.stun = std::max(fighter.stun, m_rules.statusStun(StatusKey(fighter.status)));
-		MarkText(m_customEM, m_stage, from, "PARALYSÉ", 2);
+		MarkText(m_customEM, m_stage, from, m_rules.mark("paralyzed"), 2);
 		return true;
 	}
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
@@ -491,9 +491,9 @@ void BattleSystem::area(unsigned int index, ska::EntityId entity, FighterCompone
 		} else {
 			auto& target = m_componentAccessor.get<FighterComponent>(other);
 			if (target.invulnerable > 0) {
-				MarkText(m_customEM, m_stage, other, "ESQUIVE", 1);
+				MarkText(m_customEM, m_stage, other, m_rules.mark("dodge"), 1);
 			} else if (target.guard > 0) {
-				MarkText(m_customEM, m_stage, other, "BLOQUÉ", 1);
+				MarkText(m_customEM, m_stage, other, m_rules.mark("blocked"), 1);
 			} else {
 				ApplySkillEffects(m_customEM, m_stage, m_rules, skill, entity, other);
 			}

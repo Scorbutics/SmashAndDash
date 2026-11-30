@@ -1,0 +1,107 @@
+# The words of the battles : what is written over the fighters, the messages of the turns as in the classic battles, the
+# banners. The battle asks them when something happens (it cannot wait) ; "" : nothing is written.
+
+# The word over a fighter ("value" : the hit points of "heal")
+mark = function(event: string, value: int) : string do
+	return match event
+		when "dodge" then "ESQUIVE"
+		when "blocked" then "BLOQUÉ"
+		when "noEffect" then "AUCUN EFFET"
+		when "super" then "SUPER EFFICACE !"
+		when "weak" then "PEU EFFICACE..."
+		when "paralyzed" then "PARALYSÉ"
+		when "flinch" then "APEURÉ"
+		when "guard" then "ABRI"
+		when "enraged" then "Enragé !"
+		when "perfect" then "PARFAIT !"
+		when "boxFull" then "PC PLEIN"
+		when "released" then "LIBÉRÉ !"
+		when "heal" then "+" + (value: string) + " PV"
+		else ""
+	end
+end
+
+# The word over a fighter that gets a status ("poison", "burn", "paralysis", "sleep", "leech")
+status = function(name: string) : string do
+	return match name
+		when "poison" then "POISON"
+		when "burn" then "BRÛLURE"
+		when "paralysis" then "PARALYSIE"
+		when "sleep" then "SOMMEIL"
+		when "leech" then "VAMPIGRAINE"
+		else ""
+	end
+end
+
+# Over a fighter whose statistic changes (0 attack, 1 defense, 2 speed ; "up" : it rises)
+statMark = function(stat: int, up: bool) : string do
+	short = match stat
+		when 0 then "ATQ"
+		when 1 then "DEF"
+		else "VIT"
+	end
+	if up
+		return short + " +"
+	end
+	return short + " -"
+end
+
+# The message of a change of a statistic : "name" the Pokemon, "change" the stages asked (+1, -2...), "changed" false at its
+# limit
+statChange = function(name: string, stat: int, change: int, changed: bool) : string do
+	subject = match stat
+		when 0 then "L'Attaque"
+		when 1 then "La Défense"
+		else "La Vitesse"
+	end
+	subject = subject + " de " + name
+	if changed == false
+		if change > 0
+			return subject + " ne peut plus augmenter !"
+		end
+		return subject + " ne peut plus baisser !"
+	end
+	verb = " baisse"
+	if change > 0
+		verb = " augmente"
+	end
+	if change >= 2 || change <= -2
+		verb = verb + " beaucoup"
+	end
+	return subject + verb + " !"
+end
+
+# The message of a status given
+statusGiven = function(name: string, status: string) : string do
+	return match status
+		when "poison" then name + " est empoisonné !"
+		when "burn" then name + " est brûlé !"
+		when "paralysis" then name + " est paralysé ! Il aura du mal à attaquer !"
+		when "sleep" then name + " s'endort !"
+		when "leech" then name + " est infecté par Vampigraine !"
+		else ""
+	end
+end
+
+flinched = function(name: string) : string do
+	return name + " est apeuré !"
+end
+guards = function(name: string) : string do
+	return name + " se protège !"
+end
+
+# A banner over the battle (big, in the middle of the screen)
+banner = function(event: string) : string do
+	return match event
+		when "enrage" then "LE BOSS S'ENRAGE !"
+		else ""
+	end
+end
+
+# Under the ring of the bond, once pressed
+verdict = function(perfect: bool) : string do
+	if perfect
+		return "PARFAIT !"
+	end
+	return "BIEN"
+end

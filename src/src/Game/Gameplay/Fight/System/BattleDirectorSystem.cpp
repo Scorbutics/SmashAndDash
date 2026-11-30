@@ -173,7 +173,7 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 				if (!fighter.knockedOut && !fighter.enraged && static_cast<Grade>(battle.grade) == Grade::Boss && battle.hp * 2 <= battle.maxHp) {
 					fighter.enraged = true;
 					Enrage(m_entities, m_stage, m_worldState.getBattleRules(), entity);
-					m_stage.announce("LE BOSS S'ENRAGE !");
+					m_stage.announce(m_worldState.getBattleRules().banner("enrage"));
 					m_stage.shake(400, 9);
 					SLOG(ska::LogLevel::Info) << "Battle : the boss is enraged";
 				}

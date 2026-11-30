@@ -19,7 +19,7 @@ public:
 		std::string encountersFile = "./Data/Battle/encounters.miniska", std::string skillsFile = "./Data/Battle/skills.miniska",
 		std::string rewardsFile = "./Data/Battle/rewards.miniska", std::string linesFile = "./Data/Battle/lines.miniska",
 		std::string bondFile = "./Data/Battle/bond.miniska", std::string clashFile = "./Data/Battle/clash.miniska",
-		std::string dashFile = "./Data/Battle/dash.miniska");
+		std::string dashFile = "./Data/Battle/dash.miniska", std::string textsFile = "./Data/Battle/texts.miniska");
 
 	// Statistic of a Pokemon at a level, from its base statistic ([BaseStats] of Data/Monsters/<id>.ini)
 	int stat(int base, int level);
@@ -146,6 +146,18 @@ public:
 	int dashAngle(int roll);
 	unsigned int dashDelay(int roll, unsigned int window);
 
+	// The words of the battles (Data/Battle/texts.miniska ; "" : nothing is written) : over a fighter (an event, a status given,
+	// a statistic changed), the messages of the effects, the banners, the verdict of the bond
+	std::string mark(const std::string& event, int value = 0);
+	std::string statusMark(const std::string& status);
+	std::string statMark(int stat, bool up);
+	std::string statChangeMessage(const std::string& name, int stat, int change, bool changed);
+	std::string statusMessage(const std::string& name, const std::string& status);
+	std::string flinchMessage(const std::string& name);
+	std::string guardMessage(const std::string& name);
+	std::string banner(const std::string& event);
+	std::string bondVerdict(bool perfect);
+
 	static constexpr auto DefaultRulesFile = "./Data/Battle/rules.miniska";
 
 private:
@@ -165,6 +177,7 @@ private:
 	std::string m_bondFile;
 	std::string m_clashFile;
 	std::string m_dashFile;
+	std::string m_textsFile;
 	std::unordered_set<std::string> m_reported;
 	int m_difficulty = Easy;
 };

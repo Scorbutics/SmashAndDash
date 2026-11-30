@@ -79,9 +79,6 @@ void BondSystem::start() {
 	cinematic.pokemon = data.exists("Description name") ? data.get<std::string>("Description name") : "?";
 	cinematic.skill = skill.name;
 	cinematic.line = m_worldState.getBattleRules().line("bond", cinematic.pokemon, cinematic.skill, 0, ska::NumberUtils::random(0, 999));
-	if (cinematic.line.empty()) {
-		cinematic.line = cinematic.pokemon + ", " + cinematic.skill + " !";
-	}
 	m_stage.bond = 0;
 	m_stage.hitStop(BondCinematic::Release);
 	m_stage.sound(BattleSound::BondStart);
@@ -93,6 +90,7 @@ void BondSystem::press(bool perfect) {
 	cinematic.pressed = true;
 	cinematic.pressedAt = cinematic.time;
 	cinematic.perfect = perfect;
+	cinematic.verdict = m_worldState.getBattleRules().bondVerdict(perfect);
 	m_stage.sound(perfect ? BattleSound::BondPerfect : BattleSound::Guard);
 }
 
@@ -108,7 +106,7 @@ void BondSystem::release() {
 		return;
 	}
 	if (cinematic.perfect) {
-		MarkText(m_entities, m_stage, m_stage.player, "PARFAIT !", 1);
+		MarkText(m_entities, m_stage, m_stage.player, m_worldState.getBattleRules().mark("perfect"), 1);
 	}
 	m_stage.shake(260, 6);
 	m_stage.sound(BattleSound::BondRelease);

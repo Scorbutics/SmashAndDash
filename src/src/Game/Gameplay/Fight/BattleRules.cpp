@@ -3,7 +3,7 @@
 #include <algorithm>
 #include "Scripting/ScriptVM.h"
 
-BattleRules::BattleRules(ska::scripting::ScriptVM& vm, std::string rulesFile, std::string aiFile, std::string statusFile, std::string stagesFile, std::string encountersFile, std::string skillsFile, std::string rewardsFile, std::string linesFile, std::string bondFile, std::string clashFile, std::string dashFile) :
+BattleRules::BattleRules(ska::scripting::ScriptVM& vm, std::string rulesFile, std::string aiFile, std::string statusFile, std::string stagesFile, std::string encountersFile, std::string skillsFile, std::string rewardsFile, std::string linesFile, std::string bondFile, std::string clashFile, std::string dashFile, std::string textsFile) :
 	m_vm(vm),
 	m_rulesFile(std::move(rulesFile)),
 	m_aiFile(std::move(aiFile)),
@@ -15,7 +15,8 @@ BattleRules::BattleRules(ska::scripting::ScriptVM& vm, std::string rulesFile, st
 	m_linesFile(std::move(linesFile)),
 	m_bondFile(std::move(bondFile)),
 	m_clashFile(std::move(clashFile)),
-	m_dashFile(std::move(dashFile)) {
+	m_dashFile(std::move(dashFile)),
+	m_textsFile(std::move(textsFile)) {
 }
 
 long BattleRules::call(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, long fallback) {
@@ -412,4 +413,40 @@ int BattleRules::clashPick(const std::vector<int>& powers, int roll) {
 	const auto best = static_cast<long>(std::max_element(powers.begin(), powers.end()) - powers.begin());
 	const auto index = call(m_clashFile, "pick", { ska::NodeValue{ ska::NodeValueArray{ std::move(values) } }, ska::NodeValue{ static_cast<long>(roll) } }, best);
 	return index >= 0 && index < static_cast<long>(powers.size()) ? static_cast<int>(index) : static_cast<int>(best);
+}
+
+std::string BattleRules::mark(const std::string& event, int value) {
+	return callString(m_textsFile, "mark", { Text(event), ska::NodeValue{ static_cast<long>(value) } }, "");
+}
+
+std::string BattleRules::statusMark(const std::string& status) {
+	return callString(m_textsFile, "status", { Text(status) }, "");
+}
+
+std::string BattleRules::statMark(int stat, bool up) {
+	return callString(m_textsFile, "statMark", { ska::NodeValue{ static_cast<long>(stat) }, ska::NodeValue{ up } }, "");
+}
+
+std::string BattleRules::statChangeMessage(const std::string& name, int stat, int change, bool changed) {
+	return callString(m_textsFile, "statChange", { Text(name), ska::NodeValue{ static_cast<long>(stat) }, ska::NodeValue{ static_cast<long>(change) }, ska::NodeValue{ changed } }, "");
+}
+
+std::string BattleRules::statusMessage(const std::string& name, const std::string& status) {
+	return callString(m_textsFile, "statusGiven", { Text(name), Text(status) }, "");
+}
+
+std::string BattleRules::flinchMessage(const std::string& name) {
+	return callString(m_textsFile, "flinched", { Text(name) }, "");
+}
+
+std::string BattleRules::guardMessage(const std::string& name) {
+	return callString(m_textsFile, "guards", { Text(name) }, "");
+}
+
+std::string BattleRules::banner(const std::string& event) {
+	return callString(m_textsFile, "banner", { Text(event) }, "");
+}
+
+std::string BattleRules::bondVerdict(bool perfect) {
+	return callString(m_textsFile, "verdict", { ska::NodeValue{ perfect } }, "");
 }

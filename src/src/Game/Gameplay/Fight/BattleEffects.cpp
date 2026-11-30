@@ -20,14 +20,6 @@ namespace {
 		return FighterStatus::None;
 	}
 
-	const char* StatShortName(int stat) {
-		switch (stat) {
-		case StatAttack: return "ATQ";
-		case StatDefense: return "DEF";
-		default: return "VIT";
-		}
-	}
-
 	void ChangeStages(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, ska::EntityId entity, const std::array<int, 3>& changes, unsigned int duration,
 		std::vector<SkillEffect>* report) {
 		auto& fighter = entities.getComponent<FighterComponent>(entity);
@@ -44,7 +36,7 @@ namespace {
 			fighter.stageMultipliers[static_cast<std::size_t>(stat)] = rules.stageMultiplier(value);
 			fighter.stageTime[static_cast<std::size_t>(stat)] = rules.stageDuration(duration);
 			const auto up = change > 0;
-			MarkText(entities, stage, entity, std::string{ StatShortName(stat) } + (up ? " +" : " -"), up ? 1 : 2);
+			MarkText(entities, stage, entity, rules.statMark(stat, up), up ? 1 : 2);
 			if (value != before) {
 				rose = rose || up;
 				fell = fell || !up;
@@ -67,52 +59,20 @@ namespace {
 		}
 	}
 
-	const char* StatFullName(int stat) {
-		switch (stat) {
-		case StatAttack: return "L'Attaque";
-		case StatDefense: return "La Défense";
-		default: return "La Vitesse";
-		}
-	}
 }
 
-std::string SkillEffectMessage(const SkillEffect& effect, const std::string& name) {
+std::string SkillEffectMessage(BattleRules& rules, const SkillEffect& effect, const std::string& name) {
 	switch (effect.kind) {
-	case SkillEffect::Kind::Stat: {
-		const auto up = effect.change > 0;
-		const auto subject = std::string{ StatFullName(effect.stat) } + " de " + name;
-		if (!effect.changed) {
-			return subject + (up ? " ne peut plus augmenter !" : " ne peut plus baisser !");
-		}
-		const auto strong = effect.change >= 2 || effect.change <= -2;
-		return subject + (up ? (strong ? " augmente beaucoup !" : " augmente !") : (strong ? " baisse beaucoup !" : " baisse !"));
-	}
+	case SkillEffect::Kind::Stat:
+		return rules.statChangeMessage(name, effect.stat, effect.change, effect.changed);
 	case SkillEffect::Kind::Status:
-		switch (effect.status) {
-		case FighterStatus::Poison: return name + " est empoisonné !";
-		case FighterStatus::Burn: return name + " est brûlé !";
-		case FighterStatus::Paralysis: return name + " est paralysé ! Il aura du mal à attaquer !";
-		case FighterStatus::Sleep: return name + " s'endort !";
-		case FighterStatus::Leech: return name + " est infecté par Vampigraine !";
-		default: return "";
-		}
+		return rules.statusMessage(name, StatusKey(effect.status));
 	case SkillEffect::Kind::Flinch:
-		return name + " est apeuré !";
+		return rules.flinchMessage(name);
 	case SkillEffect::Kind::Guard:
-		return name + " se protège !";
+		return rules.guardMessage(name);
 	}
 	return "";
-}
-
-std::string StatusName(FighterStatus status) {
-	switch (status) {
-	case FighterStatus::Poison: return "POISON";
-	case FighterStatus::Burn: return "BRÛLURE";
-	case FighterStatus::Paralysis: return "PARALYSIE";
-	case FighterStatus::Sleep: return "SOMMEIL";
-	case FighterStatus::Leech: return "VAMPIGRAINE";
-	default: return "";
-	}
 }
 
 std::string StatusShortName(FighterStatus status) {
@@ -127,7 +87,7 @@ std::string StatusShortName(FighterStatus status) {
 }
 
 void MarkText(ska::EntityManager& entities, BattleStage& stage, ska::EntityId fighter, std::string text, int tone) {
-	if (!entities.hasComponent<ska::PositionComponent>(fighter) || !entities.hasComponent<ska::HitboxComponent>(fighter)) {
+	if (text.empty() || !entities.hasComponent<ska::PositionComponent>(fighter) || !entities.hasComponent<ska::HitboxComponent>(fighter)) {
 		return;
 	}
 	const auto& hitbox = entities.getComponent<ska::HitboxComponent>(fighter);
@@ -185,7 +145,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 					fighter.flinchGuard = rules.statusImmunity("flinch");
 					fighter.windUp = 0;
 					fighter.pendingSkill = -1;
-					MarkText(entities, stage, target, "APEURÉ", 2);
+					MarkText(entities, stage, target, rules.mark("flinch"), 2);
 					reported(SkillEffect::Kind::Flinch, target, FighterStatus::None);
 				}
 			} else {
@@ -207,7 +167,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 						fighter.pendingSkill = -1;
 					}
 					fighter.statusBurst = FighterComponent::StatusBurstDuration;
-					MarkText(entities, stage, target, StatusName(status), 2);
+					MarkText(entities, stage, target, rules.statusMark(StatusKey(status)), 2);
 					stage.sound(BattleSound::Status);
 					reported(SkillEffect::Kind::Status, target, status);
 				}
@@ -220,7 +180,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 		if (skill.status == "guard") {
 			auto& fighter = entities.getComponent<FighterComponent>(user);
 			fighter.guard = std::min(skill.effectDuration, 1500u);
-			MarkText(entities, stage, user, "ABRI", 1);
+			MarkText(entities, stage, user, rules.mark("guard"), 1);
 			reported(SkillEffect::Kind::Guard, user, FighterStatus::None);
 		}
 	}
@@ -229,5 +189,5 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 void Enrage(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, ska::EntityId fighter) {
 	// For the rest of the battle (a long duration : the rules clamp it)
 	ChangeStages(entities, stage, rules, fighter, { 1, 0, 1 }, 600000, nullptr);
-	MarkText(entities, stage, fighter, "Enragé !", 1);
+	MarkText(entities, stage, fighter, rules.mark("enraged"), 1);
 }

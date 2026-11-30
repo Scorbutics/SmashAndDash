@@ -108,6 +108,8 @@ struct BondCinematic {
 	bool pressed = false;
 	unsigned int pressedAt = 0;
 	bool perfect = false;
+	// What is written under the ring once pressed
+	std::string verdict;
 	bool released = false;
 };
 

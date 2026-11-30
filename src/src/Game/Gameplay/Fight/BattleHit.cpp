@@ -21,12 +21,12 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	auto& fighter = entities.getComponent<FighterComponent>(hit.target);
 	// Dodging (the start of its dash) : nothing touches it
 	if (fighter.invulnerable > 0) {
-		MarkText(entities, stage, hit.target, "ESQUIVE", 1);
+		MarkText(entities, stage, hit.target, rules.mark("dodge"), 1);
 		return -1;
 	}
 	// Protected : the hit does nothing
 	if (fighter.guard > 0) {
-		MarkText(entities, stage, hit.target, "BLOQUÉ", 1);
+		MarkText(entities, stage, hit.target, rules.mark("blocked"), 1);
 		stage.hitStop(40);
 		stage.sound(BattleSound::Guard);
 		return 0;
@@ -72,11 +72,11 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 		<< damage << " damage, " << defender.hp << " / " << defender.maxHp << " hit points left (effectiveness " << effectiveness << "%)";
 	if (skill.power > 0 || skill.fixedDamage > 0) {
 		if (effectiveness == 0) {
-			MarkText(entities, stage, hit.target, "AUCUN EFFET", 0);
+			MarkText(entities, stage, hit.target, rules.mark("noEffect"), 0);
 		} else if (effectiveness > 100) {
-			MarkText(entities, stage, hit.target, "SUPER EFFICACE !", 2);
+			MarkText(entities, stage, hit.target, rules.mark("super"), 2);
 		} else if (effectiveness < 100) {
-			MarkText(entities, stage, hit.target, "PEU EFFICACE...", 1);
+			MarkText(entities, stage, hit.target, rules.mark("weak"), 1);
 		}
 	}
 	// The trainer of the player comments it

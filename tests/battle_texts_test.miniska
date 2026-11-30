@@ -1,0 +1,18 @@
+# The words of the battles (Data/Battle/texts.miniska)
+Test = import "bind:std.native.test"
+Texts = import "wd:Data/Battle/texts"
+
+run = function(args: string[]) do
+	Test.equal(Texts.mark("heal", 20), "+20 PV", "the hit points healed")
+	Test.equal(Texts.mark("unknown", 0), "", "an unknown event : nothing")
+	Test.equal(Texts.statMark(0, true), "ATQ +", "the attack rises")
+	Test.equal(Texts.statMark(2, false), "VIT -", "the speed falls")
+	Test.equal(Texts.statChange("Rattata sauvage", 0, -1, true), "L'Attaque de Rattata sauvage baisse !", "a stage lost")
+	Test.equal(Texts.statChange("Pikachu", 2, 2, true), "La Vitesse de Pikachu augmente beaucoup !", "two stages")
+	Test.equal(Texts.statChange("Pikachu", 1, 1, false), "La Défense de Pikachu ne peut plus augmenter !", "at its limit")
+	Test.equal(Texts.statChange("Pikachu", 1, -1, false), "La Défense de Pikachu ne peut plus baisser !", "at the other")
+	Test.equal(Texts.statusGiven("Pikachu", "sleep"), "Pikachu s'endort !", "asleep")
+	Test.equal(Texts.statusGiven("Pikachu", "none"), "", "no status")
+	Test.equal(Texts.status("burn"), "BRÛLURE", "over the fighter")
+	Test.equal(Texts.verdict(false), "BIEN", "not perfect")
+end
