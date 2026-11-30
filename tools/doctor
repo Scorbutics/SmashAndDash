@@ -158,6 +158,10 @@ check "new game : sad-run down" '"exit": 0' tools/sad-run down $NEW
 trap - EXIT
 tools/sad-run rm $NEW >/dev/null 2>&1 || true
 
+check "the items have their names" '^named$' python3 -c '
+import glob, re
+bad = [f for f in glob.glob("Data/Items/*.ini") if not re.search(r"^name=\S", open(f, encoding="utf-8").read(), re.M)]
+print("named" if not bad else f"no name : {bad}")'
 check "fires (the braziers)" "ok    no error" tools/fires
 check "moat (a cave, its seasons, a seed)" "ok    no error" tools/moat
 check "finds (the shrubs, the ink)" "ok    no error" tools/finds
