@@ -47,6 +47,8 @@ class Player:
 
     def say(self, text):
         self.log.append(f"[{self.minute():5.1f} min] {text}")
+        if os.environ.get("NEWGAME_TRACE"):
+            print(f"{time.time() % 10000:.0f} {self.k} {self.log[-1][:150]}", file=sys.stderr, flush=True)
 
     def minute(self):
         return (self.now - self.begin) / STEPS if hasattr(self, "begin") else 0

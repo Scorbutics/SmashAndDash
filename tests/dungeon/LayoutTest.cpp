@@ -56,7 +56,7 @@ int main(int argc, char** argv) {
 		Expect(wrong.empty(), "seed " + std::to_string(seed) + " : " + wrong);
 		if (seed % 40 == 0) {
 			const auto floors = dungeon::Build(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 });
-			const auto wall = dungeon::CheckFloors(layout, floors);
+			const auto wall = dungeon::CheckFloors(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 }, floors);
 			for (const auto& floor : floors) {
 				for (const auto tile : floor.base) {
 					Expect(!dungeon::Solid(tile), "a wall in the ground layer (it would not block)");
@@ -131,12 +131,12 @@ int main(int argc, char** argv) {
 		for (auto& tile : floors[0].base) {
 			tile = tile == dungeon::Tile::Up ? dungeon::Tile::Floor : tile;
 		}
-		Expect(!dungeon::CheckFloors(layout, floors).empty(), "no stairs : not seen");
+		Expect(!dungeon::CheckFloors(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 }, floors).empty(), "no stairs : not seen");
 		floors = dungeon::Build(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 });
 		for (auto& tile : floors[0].middle) {
 			tile = dungeon::Tile::None;
 		}
-		Expect(!dungeon::CheckFloors(layout, floors).empty(), "no walls : not seen");
+		Expect(!dungeon::CheckFloors(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 }, floors).empty(), "no walls : not seen");
 	}
 	// The themes : each one finished with any team, its own place
 	auto kinds = std::set<std::string>{};
@@ -172,7 +172,7 @@ int main(int argc, char** argv) {
 			Expect(other.faction != 2 || dungeon::BossOf(other, seed).species == 75, "the master of the Forges");
 			if (seed % 60 == 0) {
 				auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, other };
-				Expect(dungeon::CheckFloors(layout, dungeon::Build(layout, place)).empty(), other.name + ", floors, seed " + std::to_string(seed));
+				Expect(dungeon::CheckFloors(layout, place, dungeon::Build(layout, place)).empty(), other.name + ", floors, seed " + std::to_string(seed));
 			}
 		}
 	}

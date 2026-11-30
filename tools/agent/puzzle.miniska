@@ -1,0 +1,31 @@
+# A puzzle in the room of a dungeon the player is in, at once : puzzle.miniska <kind : 0 the hedges, 1 the lianas> <seed>
+# (the scripts edited are read again first ; what the last one placed goes)
+Engine = import "bind:ska.engine"
+Dev = import "bind:ska.dev"
+Map = import "bind:game.map"
+Character = import "bind:game.character"
+
+run = function(args: string[]) do
+	Dev.reply(Dev.reload())
+	x = Map.blockX(Engine.entity("trainer")) / 17 * 17
+	y = Map.blockY(Engine.entity("trainer")) / 13 * 13
+	["cut", "curtain", "wall", "liana"] | (what) do
+		for(k = 0
+		 k < 1500
+		 k = k + 1) do
+			name = "essai_" + what + "_0_" + (k: string)
+			if Engine.exists(Engine.entity(name))
+				Character.remove(Engine.entity(name))
+			end
+			if what == "cut" && Engine.variable(name) != 0
+				Engine.setVariable(name, 0)
+			end
+		end
+	end
+	if Engine.exists(Engine.entity("essai_stump_0"))
+		Character.remove(Engine.entity("essai_stump_0"))
+	end
+	Engine.setVariable("essai_cuts_0", 0)
+	Engine.setVariable("essai_lianas_0", 0)
+	Engine.script("./Levels/puzzle.miniska", ["room", args[0], (x: string), (y: string), "essai", "0", args[1]])
+end

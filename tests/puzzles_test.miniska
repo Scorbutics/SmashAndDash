@@ -1,0 +1,27 @@
+# The puzzles of the dungeons (Levels/puzzles) : each seed has one that can be solved
+Test = import "bind:std.native.test"
+Hedges = import "wd:Levels/puzzles/hedges"
+Lianas = import "wd:Levels/puzzles/lianas"
+
+run = function(args: string[]) do
+	for(seed = 1
+	 seed < 25
+	 seed = seed + 1) do
+		cells = Hedges.layout(seed * 131)
+		cuts = Hedges.solution(seed * 131)
+		Test.equal((cuts.size(): string), (Hedges.budget(cells): string), "the hedges " + (seed: string) + " : the cuts of the best way")
+		# Cut : no more cut to the chest
+		cuts | (c) do
+			cells[Hedges.index(c % 100, c / 100)] = 0
+		end
+		Test.equal((Hedges.budget(cells): string), "0", "the hedges " + (seed: string) + " : a way to the chest")
+	end
+	for(seed = 1
+	 seed < 7
+	 seed = seed + 1) do
+		p = Lianas.layout(seed * 131)
+		pulled = Lianas.pulls(p)
+		Test.equal(((pulled.size() >= 4 && pulled.size() <= 8): string), "true", "the lianas " + (seed: string) + " : neither too short nor too long")
+		Test.equal((Lianas.safe(p): string), "true", "the lianas : never stuck")
+	end
+end

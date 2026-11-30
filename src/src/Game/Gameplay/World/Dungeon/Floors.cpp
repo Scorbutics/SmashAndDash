@@ -252,7 +252,27 @@ int dungeon::BigPuzzle(const Place& place, const std::uint64_t seed) {
 	return place.first || own ? place.theme.faction : drawn;
 }
 
-std::pair<int, int> dungeon::Spot(const Layout& layout, const int room, const int which) {
+int dungeon::RoomPuzzle(const Layout& layout, const Place& place, const int room) {
+	if (place.theme.faction != 1 || layout.rooms[static_cast<std::size_t>(room)].kind != RoomKind::Treasure) {
+		return -1;
+	}
+	for (const auto& door : layout.doors) {
+		if (door.stairs && (door.from == room || door.to == room)) {
+			return -1;
+		}
+	}
+	// (One after the other)
+	auto before = 0;
+	for (auto i = 0; i < room; i++) {
+		before += RoomPuzzle(layout, place, i) >= 0 ? 1 : 0;
+	}
+	return static_cast<int>((layout.seed / 3 + static_cast<std::uint64_t>(before)) % 2);
+}
+
+std::pair<int, int> dungeon::Spot(const Layout& layout, const Place& place, const int room, const int which) {
+	if (const auto puzzle = RoomPuzzle(layout, place, room); puzzle >= 0) {
+		return { 8, puzzle == 0 ? 7 : 5 };
+	}
 	switch (layout.rooms[static_cast<std::size_t>(room)].kind) {
 	case RoomKind::Fight:
 	case RoomKind::Nest:
@@ -291,9 +311,9 @@ std::vector<dungeon::Ground> dungeon::Shape(const Layout& layout, const Place& p
 	const auto ways = Ways(layout, room);
 	kept.insert(ways.begin(), ways.end());
 	const auto fight = here.kind == RoomKind::Fight;
-	auto things = std::vector<std::pair<int, int>>{ Spot(layout, room) };
+	auto things = std::vector<std::pair<int, int>>{ Spot(layout, place, room) };
 	if (fight) {
-		things.push_back(Spot(layout, room, 1));
+		things.push_back(Spot(layout, place, room, 1));
 	}
 	for (const auto& [tx, ty] : things) {
 		for (auto dy = -1; dy <= 2; dy++) {
@@ -301,6 +321,9 @@ std::vector<dungeon::Ground> dungeon::Shape(const Layout& layout, const Place& p
 				kept.insert({ tx + dx, ty + dy });
 			}
 		}
+	}
+	if (RoomPuzzle(layout, place, room) >= 0) {
+		return open;
 	}
 	const auto drawn = fight || here.kind == RoomKind::Nest || here.kind == RoomKind::Treasure || here.kind == RoomKind::Rest;
 	auto value = Numbers(layout, room, 11);
@@ -566,7 +589,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		};
 		// (Five levels from the entrance to the boss, however many parts)
 		const auto level = place.level + room.part * 5 / layout.parts;
-		const auto [sx, sy] = Spot(layout, i);
+		const auto [sx, sy] = Spot(layout, place, i);
 		switch (room.kind) {
 		case RoomKind::Entrance:
 			// (A spring : a team beaten comes back to it)
@@ -578,7 +601,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			break;
 		case RoomKind::Fight:
 			placed("wild", sx, sy, S(wild[static_cast<std::size_t>(i) % wild.size()]) + ", " + S(level));
-			placed("wild", Spot(layout, i, 1).first, Spot(layout, i, 1).second, S(wild[static_cast<std::size_t>(i + room.part + 1) % wild.size()]) + ", " + S(level));
+			placed("wild", Spot(layout, place, i, 1).first, Spot(layout, place, i, 1).second, S(wild[static_cast<std::size_t>(i + room.part + 1) % wild.size()]) + ", " + S(level));
 			break;
 		case RoomKind::Nest: placed("nest", sx, sy, S(nest(room.type)) + ", " + S(level) + ", " + room.type); break;
 		// (The small key : once the lanterns are all lit, each one lights or puts out its neighbours too)
@@ -610,7 +633,13 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			}
 			break;
 		}
-		case RoomKind::Treasure: placed("chest", sx, sy); break;
+		case RoomKind::Treasure:
+			placed("chest", sx, sy);
+			if (const auto puzzle = RoomPuzzle(layout, place, i); puzzle >= 0) {
+				builder.event(x0 + sx, y0 + sy, 0, "Levels/puzzle.miniska, room, " + S(puzzle) + ", " + S(x0) + ", " + S(y0) + ", " + place.id + ", " + S(i) + ", "
+					+ S(1 + static_cast<int>((layout.seed / 5 + static_cast<std::uint64_t>(i) * 7919) % 100000)));
+			}
+			break;
 		case RoomKind::Rest:
 			builder.set(x0 + sx, y0 + sy, Tile::Floor, Tile::Spring);
 			builder.event(x0 + sx, y0 + sy, 1, "Levels/rest.miniska");
@@ -726,7 +755,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 	return floors;
 }
 
-std::string dungeon::CheckFloors(const Layout& layout, const std::vector<Floor>& floors) {
+std::string dungeon::CheckFloors(const Layout& layout, const Place& place, const std::vector<Floor>& floors) {
 	// What is walked to from the start, through the stairs, some doors closed ; the blocks of characters block
 	const auto reach = [&](const std::set<int>& closed) {
 		auto walls = std::set<std::pair<int, std::pair<int, int>>>{};
@@ -744,7 +773,7 @@ std::string dungeon::CheckFloors(const Layout& layout, const std::vector<Floor>&
 			for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
 				const auto& room = layout.rooms[static_cast<std::size_t>(i)];
 				// (In front of what stands there)
-				const auto [sx, sy] = Spot(layout, i);
+				const auto [sx, sy] = Spot(layout, place, i);
 				if (room.floor == f && x == room.x * RoomWidth + sx && y == room.y * RoomHeight + sy + 1) {
 					rooms.insert(i);
 				}

@@ -1,0 +1,201 @@
+# The puzzles of the rooms of the dungeons, all of them scripts (Levels/puzzles) : edit one while the game runs (SKA_SCRIPT_RELOAD=1,
+# or Dev.reload), come into the floor again (or tools/agent/puzzle.miniska), and it is the new one.
+# A room, the first time its floor is loaded : Levels/puzzle.miniska, room, <kind>, <x0>, <y0>, <dungeon>, <room>, <seed> (x0 y0 : its first
+# block). What stands there, when the player talks to it : use, <what>, <dungeon>, <room>, ...
+# What is done of it : game variables <dungeon>_<what>_<room>...
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Hedges = import "wd:Levels/puzzles/hedges"
+Lianas = import "wd:Levels/puzzles/lianas"
+
+# The kinds
+HedgesKind = 0
+LianasKind = 1
+
+# The sprites : a hedge, thorns, the stump of the shears, a curtain of lianas, a liana to pull
+Hedge = -962
+Thorns = -963
+Stump = -964
+Curtain = -965
+Liana = -966
+
+Script = "Levels/puzzle.miniska"
+
+stand = function(sprite: int, x: int, y: int, name: string, args: string[]) do
+	if Engine.exists(Engine.entity(name))
+		return
+	end
+	Character.anchor(Character.addCharacter(sprite, x, y, name, Script, args))
+end
+
+gone = function(name: string) do
+	entity = Engine.entity(name)
+	if Engine.exists(entity)
+		Character.remove(entity)
+	end
+end
+
+# ---- the hedges
+cutName = function(dungeon: string, room: string, k: int) : string do
+	return dungeon + "_cut_" + room + "_" + (k: string)
+end
+
+hedges = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	cells = Hedges.layout(seed)
+	budget = (Hedges.budget(cells): string)
+	cells | (cell, k) do
+		x = x0 + Hedges.Left + k % Hedges.Width
+		y = y0 + Hedges.Top + k / Hedges.Width
+		name = cutName(dungeon, room, k)
+		if cell == 2 && (k == Hedges.index(Hedges.ChestX, Hedges.ChestY)) == false
+			stand(Thorns, x, y, name, ["use", "thorns", dungeon, room])
+		else if cell == 1 && Engine.variable(name) == 0
+			stand(Hedge, x, y, name, ["use", "hedge", dungeon, room, (k: string), budget])
+		end
+	end
+	stand(Stump, x0 + Hedges.Stump % 100, y0 + Hedges.Stump / 100, dungeon + "_stump_" + room, ["use", "stump", dungeon, room, budget, (x0: string), (y0: string), (seed: string)])
+end
+
+cut = function(dungeon: string, room: string, k: int, budget: int) do
+	used = Engine.variable(dungeon + "_cuts_" + room)
+	if used >= budget
+		GameDialog.message("Le sécateur est émoussé. Sa souche le rendra comme neuf, et tout repoussera.")
+		return
+	end
+	Engine.setVariable(dungeon + "_cuts_" + room, used + 1)
+	Engine.setVariable(cutName(dungeon, room, k), 1)
+	gone(cutName(dungeon, room, k))
+	Map.shake(90, 1)
+end
+
+regrow = function(dungeon: string, room: string, budget: int, x0: int, y0: int, seed: int) do
+	left = budget - Engine.variable(dungeon + "_cuts_" + room)
+	if GameDialog.select("Le sécateur du jardinier : il reste " + (left: string) + " coupes sur " + (budget: string) + ". Les ronces à fleurs lui résistent.", ["Continuer", "Laisser tout repousser"]) == 1
+		Engine.setVariable(dungeon + "_cuts_" + room, 0)
+		for(k = 0
+		 k < Hedges.Width * Hedges.Height
+		 k = k + 1) do
+			if Engine.variable(cutName(dungeon, room, k)) != 0
+				Engine.setVariable(cutName(dungeon, room, k), 0)
+			end
+		end
+		hedges(x0, y0, dungeon, room, seed)
+	end
+end
+
+# ---- the lianas
+curtainName = function(dungeon: string, room: string, k: int) : string do
+	return dungeon + "_curtain_" + room + "_" + (k: string)
+end
+
+# The state kept : 1 + the curtains open (0 : as at the start)
+curtains = function(dungeon: string, room: string, start: int) : int do
+	kept = Engine.variable(dungeon + "_lianas_" + room)
+	if kept == 0
+		return start
+	end
+	return kept - 1
+end
+
+hang = function(x0: int, y0: int, dungeon: string, room: string, passages: int[], state: int) do
+	passages | (passage, k) do
+		name = curtainName(dungeon, room, k)
+		if Lianas.has(state, k)
+			gone(name)
+		else
+			stand(Curtain, x0 + passage % 100, y0 + passage / 100, name, ["use", "curtain", dungeon, room])
+		end
+	end
+end
+
+lianas = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	# (A try a step : the game goes on meanwhile)
+	dice = Lianas.start(seed)
+	p = []: int
+	while p.size() == 0 do
+		p = Lianas.attempt(dice)
+		Engine.wait(1)
+	end
+	passages = []: int
+	for(k = 0
+	 k < Lianas.Curtains
+	 k = k + 1) do
+		passages = passages + Lianas.PASSAGES[p[k]][2]
+	end
+	# The walls of the cells, all but the passages
+	for(y = 4
+	 y <= 10
+	 y = y + 1) do
+		for(x = 2
+		 x <= 14
+		 x = x + 1) do
+			if (x % 4 == 2 || y % 3 == 1) && passages.contains(x + 100 * y) == false
+				stand(Thorns, x0 + x, y0 + y, dungeon + "_wall_" + room + "_" + ((x + 100 * y): string), ["use", "thorns", dungeon, room])
+			end
+		end
+	end
+	start = p[Lianas.Curtains + 2 * Lianas.Pulls]
+	for(k = 0
+	 k < Lianas.Pulls
+	 k = k + 1) do
+		at = Lianas.PULLS[p[Lianas.Curtains + k]]
+		args = ["use", "liana", dungeon, room, (p[Lianas.Curtains + Lianas.Pulls + k]: string), (start: string), (x0: string), (y0: string)]
+		passages | (passage) do
+			args = args + (passage: string)
+		end
+		stand(Liana, x0 + at % 100, y0 + at / 100, dungeon + "_liana_" + room + "_" + (k: string), args)
+	end
+	hang(x0, y0, dungeon, room, passages, curtains(dungeon, room, start))
+end
+
+pull = function(args: string[]) do
+	state = Lianas.toggle(curtains(args[2], args[3], (args[5]: int)), (args[4]: int))
+	Engine.setVariable(args[2] + "_lianas_" + args[3], state + 1)
+	passages = []: int
+	for(k = 8
+	 k < args.size()
+	 k = k + 1) do
+		passages = passages + (args[k]: int)
+	end
+	Map.shake(140, 1)
+	hang((args[6]: int), (args[7]: int), args[2], args[3], passages, state)
+end
+
+# What is to be touched to solve a room, in order (the blocks of the room x + 100 y : tools/dungeon-play)
+solution = function(kind: int, seed: int) : int[] do
+	if kind == HedgesKind
+		return Hedges.solution(seed)
+	end
+	p = Lianas.layout(seed)
+	result = []: int
+	Lianas.pulls(p) | (k) do
+		result = result + Lianas.PULLS[p[Lianas.Curtains + k]]
+	end
+	return result
+end
+
+place = function(kind: int, x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	if kind == HedgesKind
+		hedges(x0, y0, dungeon, room, seed)
+	else
+		lianas(x0, y0, dungeon, room, seed)
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), (args[3]: int), args[4], args[5], (args[6]: int))
+	else if args[1] == "hedge"
+		cut(args[2], args[3], (args[4]: int), (args[5]: int))
+	else if args[1] == "stump"
+		regrow(args[2], args[3], (args[4]: int), (args[5]: int), (args[6]: int), (args[7]: int))
+	else if args[1] == "liana"
+		pull(args)
+	else if args[1] == "curtain"
+		GameDialog.message("Un rideau de lianes, tendu. Quelque chose doit le retenir.")
+	else
+		GameDialog.message("Des ronces à fleurs, dures comme du fer.")
+	end
+end

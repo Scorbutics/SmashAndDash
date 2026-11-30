@@ -52,6 +52,10 @@ namespace dungeon {
 	int SmallPuzzle(const Place& place, std::uint64_t seed, int nth = 0);
 	int BigPuzzle(const Place& place, std::uint64_t seed);
 
+	// The puzzle of a room with a treasure (Levels/puzzle.miniska : 0 the hedges, 1 the lianas ; the tree for now), -1 : none. Not where
+	// there are stairs : it fills the room
+	int RoomPuzzle(const Layout& layout, const Place& place, int room);
+
 	// The room inside its walls, a place for each block (RoomWidth x RoomHeight) : its shape is drawn (corners cut, corridors, a cave,
 	// a partition, a lake, colonnades), rather the ones of its theme ; the doors are somewhere along their walls, some of them wide. The
 	// rooms of the puzzles, of the guardians and the entrance stay open, their corners cut at most. Its ways and what stands in it can
@@ -59,7 +63,7 @@ namespace dungeon {
 	enum class Ground { Floor, Wall, Water, Pillar, Thing };
 	std::vector<Ground> Shape(const Layout& layout, const Place& place, int room);
 	// Where a thing stands in its room (the second one : of a fight)
-	std::pair<int, int> Spot(const Layout& layout, int room, int which = 0);
+	std::pair<int, int> Spot(const Layout& layout, const Place& place, int room, int which = 0);
 
 	// The puzzles : the lanterns of a room (a bit each, lit), what touching one changes ; the song of the flowers (its notes,
 	// 1 to 3, as the digits of a number). Levels/dungeon.miniska plays them
@@ -92,5 +96,5 @@ namespace dungeon {
 	std::pair<int, int> Start(const Layout& layout);
 	std::vector<Floor> Build(const Layout& layout, const Place& place);
 	// Every place a player goes to can be walked to, the doors open : empty, else what is wrong. Closed, each door is a wall
-	std::string CheckFloors(const Layout& layout, const std::vector<Floor>& floors);
+	std::string CheckFloors(const Layout& layout, const Place& place, const std::vector<Floor>& floors);
 }

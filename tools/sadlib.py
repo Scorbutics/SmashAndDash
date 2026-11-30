@@ -68,7 +68,8 @@ class Game:
         self.eval(f'Engine.wait({ms})\nDev.reply("")')
 
     def speed(self, n):
-        self.ask("speed", n)
+        # (Fast : driven, the steps its requests ask for, at full speed, nothing drawn but the pictures)
+        self.ask("drive", 1 if n > 1 else 0)
 
     def shot(self, name):
         path = os.path.join(self.folder, "shots", name + ".png")
@@ -252,12 +253,15 @@ class Dungeon:
         self.id = ident or self.id
         self.x, self.y = self._at(self.id)
         self.floors = sorted(os.path.basename(f) for f in glob.glob(f"{self.world}/{self.id}_*") if os.path.isdir(f))
-        self.things, self.ways = [], []
+        self.things, self.ways, self.rooms = [], [], {}
         for floor in self.floors:
             for line in open(f"{self.world}/{floor}/{floor}E.txt").read().splitlines()[1:]:
                 head, *rest = line.split(", ")
                 x, y, trigger, _ = head.split(" ")
-                if trigger == "0":
+                if rest and rest[0] == "room":
+                    # (A puzzle that fills its room : Levels/puzzle.miniska)
+                    self.rooms[rest[5]] = (floor, int(rest[1]), int(rest[2]), int(rest[3]), int(rest[6]))
+                elif trigger == "0":
                     self.things.append(Thing(floor, rest))
                 elif trigger == "2":
                     self.ways.append((floor, int(x), int(y), rest))

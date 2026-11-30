@@ -127,6 +127,14 @@ export function build(THREE, S, options = {}) {
 	["#4e8f1c", "#8a5ab8", "#e8843c"].forEach((color, k) => { const g = group(`pnj${958 + k}`); box(g, 0, 0.34, 0, 0.1, 0.68, 0.1, BARK, 0.3); box(g, 0, 0.72, 0.04, 0.66, 0.5, 0.08, "#f8f2e2", 0.1); box(g, 0, 0.72, 0.1, 0.5, 0.36, 0.04, color, 0.1, { flat: true }); });
 	// A bar : a shortcut, closed from the other side
 	const bar = group("pnj961"); box(bar, 0, 0.5, -0.08, 0.96, 1, 0.16, "#8a6a48", 0.1, { pattern: "planks", scale: 2, steps: 3 }); box(bar, 0, 0.56, 0.1, 1.06, 0.2, 0.14, "#c08a50", 0.3); for (const x of [-0.36, 0.36]) box(bar, x, 0.56, 0.16, 0.12, 0.32, 0.12, "#4a4650", 0.2);
+	// The puzzles of the tree (Levels/puzzle.miniska) : a hedge, thorns in flower, the stump of the shears, a curtain of lianas, a liana
+	const hedge = group("pnj962"); ball(hedge, 0, 0.34, 0, 0.5, 0.42, 0.34, "#5f9a2c", { facets: true }); ball(hedge, -0.2, 0.56, 0.06, 0.26, 0.2, 0.2, "#7fb83a", { facets: true }); ball(hedge, 0.22, 0.5, 0.1, 0.24, 0.2, 0.2, "#6faa32", { facets: true });
+	const thorn = group("pnj963"); for (let k = 0; k < 8; k++) { const b = box(thorn, ((k * 3) % 8 - 3.5) * 0.11, 0.3 + (k % 3) * 0.16, (k % 2) * 0.12, 0.62, 0.1, 0.1, k % 2 ? "#4a4058" : "#39324a", 0.45); b.rotation.z = (k % 2 ? 0.8 : -0.7) + k * 0.1; }
+	for (const [x, y] of [[-0.26, 0.62], [0.2, 0.72], [0.02, 0.34], [0.34, 0.32]]) { ball(thorn, x, y, 0.2, 0.1, 0.1, 0.06, "#d86a98", { flat: true }); ball(thorn, x, y, 0.25, 0.035, 0.035, 0.02, "#f8e0a0", { flat: true }); }
+	const stump = group("pnj964"); ball(stump, 0, 0.2, 0, 0.42, 0.26, 0.32, BARK, { facets: true }); ball(stump, 0, 0.4, 0, 0.34, 0.06, 0.24, "#d8a868", { flat: true });
+	for (const s of [-1, 1]) { const blade = box(stump, s * 0.09, 0.78, 0.06, 0.08, 0.5, 0.04, "#c8d0d8", 0.3); blade.rotation.z = s * 0.28; const ring = S.part(new THREE.TorusGeometry(0.1, 0.035, 6, 12), RED); ring.position.set(-s * 0.13, 0.5, 0.1); stump.add(ring); }
+	const curtain = group("pnj965"); for (let k = 0; k < 7; k++) { box(curtain, (k - 3) * 0.14, 0.62, (k % 2) * 0.07, 0.1, 1.2, 0.08, k % 2 ? "#3c7a2a" : "#4e9a34", 0.45); ball(curtain, (k - 3) * 0.14, 0.26 + (k % 3) * 0.3, 0.12, 0.1, 0.07, 0.04, "#86c22c"); }
+	const liana = group("pnj966"); box(liana, 0, 0.8, 0, 0.1, 1.1, 0.1, "#4e9a34", 0.45); ball(liana, 0, 0.3, 0.06, 0.17, 0.17, 0.15, "#f0c830"); for (const s of [-1, 1]) ball(liana, s * 0.18, 0.6, 0.04, 0.18, 0.06, 0.1, LEAF); box(liana, 0, 0.06, 0, 0.3, 0.1, 0.24, BARK, 0.4);
 	const hollow = group("pnj920"); ball(hollow, 0, 0.5, -0.05, 0.62, 0.72, 0.36, BARK, { facets: true }); ball(hollow, 0, 0.34, 0.26, 0.26, 0.36, 0.1, "#1c1412", { flat: true }); ball(hollow, 0, 1.06, -0.1, 0.66, 0.34, 0.36, LEAF, { facets: true });
 	hollow.scale.setScalar(0.82);
 	S.ink(root);

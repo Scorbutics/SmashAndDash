@@ -157,37 +157,45 @@ void chunks::Paint(worldgen::RgbImage& chipset, const Season season) {
 	if (season == Season::Summer || chipset.width == 0) {
 		return;
 	}
-	// (The painted tiles have few colours next to one another : the last one kept)
-	auto last = std::array<std::uint8_t, 3>{ 190, 151, 255 };
-	auto lastOut = last;
-	auto lastWater = false;
+	// (The same colours come back all over : what each one becomes is kept, in its place by its bits)
+	constexpr auto Bits = 15U;
+	struct Known {
+		std::uint32_t from = 0xFFFFFFFFU;
+		std::array<std::uint8_t, 3> to{};
+	};
+	// (A table a season, kept from a chunk to the next)
+	static auto tables = std::array<std::vector<Known>, SeasonCount>{};
+	auto& table = tables[static_cast<std::size_t>(season)];
+	table.resize(std::size_t{ 1 } << Bits);
 	for (auto y = 0; y < chipset.height; y++) {
 		for (auto x = 0; x < chipset.width; x++) {
 			auto* p = chipset.at(x, y);
+			const auto colour = (static_cast<std::uint32_t>(p[0]) << 16U) | (static_cast<std::uint32_t>(p[1]) << 8U) | p[2];
 			// The colour key stays
-			if (p[0] == 190 && p[1] == 151 && p[2] == 255) {
+			if (colour == ((190U << 16U) | (151U << 8U) | 255U)) {
 				continue;
 			}
 			const auto water = WaterCell(x / Tile, y / Tile);
-			if (p[0] == last[0] && p[1] == last[1] && p[2] == last[2] && water == lastWater) {
-				std::copy(lastOut.begin(), lastOut.end(), p);
-				continue;
+			if (water) {
+				const auto c = ToHsv(p);
+				if (c.h > 170.F && c.h < 240.F) {
+					continue;
+				}
 			}
-			std::copy(p, p + 3, last.begin());
-			lastWater = water;
-			const auto c = ToHsv(p);
-			if (!water || c.h <= 170.F || c.h >= 240.F) {
+			auto& known = table[(colour * 2654435761U) >> (32U - Bits)];
+			if (known.from != colour) {
 				float out[3];
-				Tint(season, p, c, out);
+				Tint(season, p, ToHsv(p), out);
+				known.from = colour;
 				for (auto k = 0U; k < 3U; k++) {
-					p[k] = static_cast<std::uint8_t>(std::clamp(out[k] * 255.F + 0.5F, 0.F, 255.F));
+					known.to[k] = static_cast<std::uint8_t>(std::clamp(out[k] * 255.F + 0.5F, 0.F, 255.F));
 				}
 				// (Never the colour key by chance)
-				if (p[0] == 190 && p[1] == 151 && p[2] == 255) {
-					p[0] = 189;
+				if (known.to[0] == 190 && known.to[1] == 151 && known.to[2] == 255) {
+					known.to[0] = 189;
 				}
 			}
-			std::copy(p, p + 3, lastOut.begin());
+			std::copy(known.to.begin(), known.to.end(), p);
 		}
 	}
 }

@@ -82,9 +82,22 @@ def blocked(name):
         # (The stairs and the mat, unless they are the goal)
         if trigger == 2:
             result.add((x, y))
+    # The rooms a puzzle fills : what is there now
+    for floor, _, x0, y0, _ in rooms.values():
+        if floor == name:
+            rows = console("run", f"{ROOT}/tools/agent/walls.miniska", "17", "13", str(x0), str(y0)).split("\n")[1:]
+            px, py, _ = where()
+            now = {(x0 + i, y0 + j) for j, row in enumerate(rows) for i, c in enumerate(row) if c == "#" and 2 <= i <= 14 and 4 <= j <= 10}
+            # (Beside the player, its own body : as it was before)
+            near = {n for n in now if abs(n[0] - px) + abs(n[1] - py) <= 1}
+            now = (now - near) | (near & seen.get((name, x0, y0), set()))
+            seen[(name, x0, y0)] = now
+            result |= now - {(px, py)}
     return result
 
 
+# The puzzles that fill a room (sadlib Dungeon.rooms)
+rooms, seen = {}, {}
 checked = set()
 
 
@@ -98,7 +111,10 @@ def check_walls(name):
     rows = console("run", f"{ROOT}/tools/agent/walls.miniska", str(width), str(height), "0", "0").split("\n")[1:]
     things = {moved.get((name, x, y), (x, y)) for x, y, trigger, _, args in events(name) if args and args[0] == "place"} | {where()[:2]}
     wrong = []
+    filled = [(x0, y0) for f, _, x0, y0, _ in rooms.values() if f == name]
     for x, y in floor:
+        if any(0 <= x - x0 < 17 and 0 <= y - y0 < 13 for x0, y0 in filled):
+            continue
         if rows[y][x] == "#" and (x, y) not in things:
             wrong.append((x, y, "a wall the map does not have"))
         for d in KEYS:
@@ -251,6 +267,8 @@ def attempt(name, x, y, variables, fight, first):
         if talking():
             console("press", "Return", "3")
         if [variable(v) for v in variables] != before:
+            for walls in seen.values():
+                walls.discard((x, y))
             close()
             return True
     close()
@@ -411,6 +429,7 @@ def play(ident, floors, things):
         print(f"ok    the song ({singer[4][6]})", flush=True)
 
     dungeon = Dungeon(GAME, ident)
+    rooms.update(dungeon.rooms)
     print(f"      {ident} : {' '.join(dungeon.ORDER)}", flush=True)
     for step in dungeon.ORDER[1:-1]:
         t = dungeon.steps[step]
@@ -426,6 +445,18 @@ def play(ident, floors, things):
             close()
             gone.add((t.floor, t.x, t.y))
         else:
+            if t.what == "chest" and t.room in rooms:
+                go(t.floor)
+                floor, kind, x0, y0, seed = rooms[t.room]
+                moves = console("eval", f'P = import "wd:Levels/puzzle"\nfor(k = 0\n k < 1\n k = k + 1) do\nP.solution({kind}, {seed}) | (m) do\nDev.reply((m: string))\nend\nend').split()
+                walk((x0 + 8, y0 + 11))
+                console("eval", 'Engine.wait(2500)\nDev.reply("")')
+                for m in moves:
+                    x, y = x0 + int(m) % 100, y0 + int(m) // 100
+                    variables = [f"{ident}_cuts_{t.room}"] if kind == 0 else [f"{ident}_lianas_{t.room}"]
+                    if not any(attempt(floor, x, y, variables, False, first) for first in range(4)):
+                        fail(f"the puzzle {kind} of the room {t.room} : {x} {y} does nothing")
+                print(f"ok    the puzzle {kind} of the room {t.room} ({len(moves)} moves)", flush=True)
             do(t, fight=t.what in ("nest", "champion", "boss"))
     if variable(f"{ident}_done") != 1:
         fail("the boss is beaten, the dungeon is not done")

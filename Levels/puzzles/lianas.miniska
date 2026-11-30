@@ -1,0 +1,253 @@
+# The lianas (the tree) : six cells of thorns, curtains of lianas between them, four lianas to pull : each opens the curtains that are
+# closed and closes the ones that are open, among its own. The chest is in the middle cell at the top. Never stuck : from everything
+# that can be done the chest can still be reached.
+# The cells : 0 1 2 above 3 4 5, 6 the ring around them (the doors). A block of the room : x + 100 y.
+Dice = import "wd:Levels/puzzles/dice"
+
+Cells = 7
+Outside = 6
+Goal = 1
+Curtains = 6
+Pulls = 4
+States = 64
+# The passages : the two cells, the block of the curtain
+PASSAGES = [[0, 1, 506], [1, 2, 510], [3, 4, 806], [4, 5, 810], [0, 3, 704], [1, 4, 708], [2, 5, 712], [6, 0, 404], [6, 3, 1004], [6, 4, 1008], [6, 2, 412], [6, 5, 1012], [6, 0, 502], [6, 2, 514], [6, 3, 802], [6, 5, 814]]
+# (The ones between two cells are the first of them)
+Inner = 7
+# Where a liana hangs in a cell, in the ring
+PULLS = [603, 607, 611, 903, 907, 911, 202]
+
+BITS = [1, 2, 4, 8, 16, 32]
+
+bit = function(k: int) : int do
+	return BITS[k]
+end
+
+has = function(mask: int, k: int) : bool do
+	return (mask / BITS[k]) % 2 == 1
+end
+
+# The curtains of a mask, the other way
+toggle = function(state: int, mask: int) : int do
+	result = state
+	BITS | (b) do
+		if (mask / b) % 2 == 1
+			if (result / b) % 2 == 1
+				result = result - b
+			else
+				result = result + b
+			end
+		end
+	end
+	return result
+end
+
+# A puzzle : [the passages of its curtains x 6, the cell of each liana x 4, the curtains of each liana x 4 (a mask), open at the start (a mask)]
+draw = function(dice: int[]) : int[] do
+	p = []: int
+	while p.size() < Curtains do
+		# (Two ways in from the ring, the rest between the cells)
+		k = Dice.roll(dice, Inner)
+		if p.size() < 2
+			k = Inner + Dice.roll(dice, PASSAGES.size() - Inner)
+		end
+		if p.contains(k) == false
+			p = p + k
+		end
+	end
+	cells = [Outside]
+	while cells.size() < Pulls do
+		c = Dice.roll(dice, Outside)
+		if c != Goal && cells.contains(c) == false
+			cells = cells + c
+		end
+	end
+	p = p + cells
+	for(k = 0
+	 k < Pulls
+	 k = k + 1) do
+		a = Dice.roll(dice, Curtains)
+		b = (a + 1 + Dice.roll(dice, Curtains - 1)) % Curtains
+		p = p + (bit(a) + bit(b))
+	end
+	return p + Dice.roll(dice, States)
+end
+
+# Where one step leads, a state : its cell + Cells x its curtains. First the cell goes, then the lianas
+next = function(p: int[], at: int) : int[] do
+	cell = at % Cells
+	state = at / Cells
+	result = []: int
+	for(k = 0
+	 k < Curtains
+	 k = k + 1) do
+		if has(state, k)
+			a = PASSAGES[p[k]][0]
+			b = PASSAGES[p[k]][1]
+			if a == cell
+				result = result + (b + Cells * state)
+			else if b == cell
+				result = result + (a + Cells * state)
+			end
+		end
+	end
+	for(k = 0
+	 k < Pulls
+	 k = k + 1) do
+		if p[Curtains + k] == cell
+			result = result + (cell + Cells * toggle(state, p[Curtains + Pulls + k]))
+		end
+	end
+	return result
+end
+
+# The states reached from the start, each with the one before it : [state, its place in the list before it, ...]
+search = function(p: int[]) : int[] do
+	start = Outside + Cells * p[Curtains + 2 * Pulls]
+	list = [start]
+	from = [-1]
+	seen = []: bool
+	for(k = 0
+	 k < Cells * States
+	 k = k + 1) do
+		seen = seen + false
+	end
+	seen[start] = true
+	i = 0
+	while i < list.size() do
+		next(p, list[i]) | (n) do
+			if seen[n] == false
+				seen[n] = true
+				list = list + n
+				from = from + i
+			end
+		end
+		i = i + 1
+	end
+	return list + from
+end
+
+# The lianas to pull, in order ([] : no way)
+pullsOf = function(p: int[], found: int[]) : int[] do
+	size = found.size() / 2
+	end_ = -1
+	for(i = size - 1
+	 i >= 0
+	 i = i - 1) do
+		if found[i] % Cells == Goal
+			end_ = i
+		end
+	end
+	result = []: int
+	i = end_
+	while i > 0 do
+		before = found[size + i]
+		if found[i] % Cells == found[before] % Cells
+			for(k = 0
+			 k < Pulls
+			 k = k + 1) do
+				if p[Curtains + k] == found[i] % Cells && toggle(found[before] / Cells, p[Curtains + Pulls + k]) == found[i] / Cells
+					result = [k] + result
+				end
+			end
+		end
+		i = before
+	end
+	return result
+end
+
+# From every state reached, the chest can still be reached
+safeOf = function(found: int[], p: int[]) : bool do
+	size = found.size() / 2
+	good = []: bool
+	for(k = 0
+	 k < Cells * States
+	 k = k + 1) do
+		good = good + false
+	end
+	count = 0
+	changed = true
+	while changed do
+		changed = false
+		for(i = size - 1
+		 i >= 0
+		 i = i - 1) do
+			at = found[i]
+			if good[at] == false
+				ok = at % Cells == Goal
+				if ok == false
+					next(p, at) | (n) do
+						if good[n]
+							ok = true
+						end
+					end
+				end
+				if ok
+					good[at] = true
+					count = count + 1
+					changed = true
+				end
+			end
+		end
+	end
+	return count == size
+end
+
+pulls = function(p: int[]) : int[] do
+	return pullsOf(p, search(p))
+end
+
+safe = function(p: int[]) : bool do
+	return safeOf(search(p), p)
+end
+
+# Worth a search : a curtain leads to the chest, to each cell of a liana ; a liana in the ring or behind a curtain of the ring
+plausible = function(p: int[]) : bool do
+	for(c = 0
+	 c < Pulls + 1
+	 c = c + 1) do
+		cell = Goal
+		if c < Pulls
+			cell = p[Curtains + c]
+		end
+		led = cell == Outside
+		for(k = 0
+		 k < Curtains
+		 k = k + 1) do
+			if PASSAGES[p[k]][0] == cell || PASSAGES[p[k]][1] == cell
+				led = true
+			end
+		end
+		if led == false
+			return false
+		end
+	end
+	return true
+end
+
+start = function(seed: int) : int[] do
+	return Dice.from(seed)
+end
+
+# A draw : the puzzle when it is a good one, else [] (the game asks for a few at each step)
+attempt = function(dice: int[]) : int[] do
+	p = draw(dice)
+	if plausible(p) == false
+		return []: int
+	end
+	found = search(p)
+	count = pullsOf(p, found).size()
+	if count >= 4 && count <= 8 && safeOf(found, p)
+		return p
+	end
+	return []: int
+end
+
+layout = function(seed: int) : int[] do
+	dice = Dice.from(seed)
+	p = []: int
+	while p.size() == 0 do
+		p = attempt(dice)
+	end
+	return p
+end

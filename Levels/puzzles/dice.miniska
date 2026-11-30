@@ -1,0 +1,10 @@
+# The dice of the puzzles : the same numbers for the same seed. A box of one number, its state : dice = Dice.from(seed)
+from = function(seed: int) : int[] do
+	return [(seed * 7919 + 104729) % 2147483647]
+end
+
+# 0 .. n - 1
+roll = function(dice: int[], n: int) : int do
+	dice[0] = (dice[0] * 48271) % 2147483647
+	return (dice[0] / 13) % n
+end

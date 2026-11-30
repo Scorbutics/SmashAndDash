@@ -1,0 +1,153 @@
+# The hedges (the tree) : a chest in the middle of a thicket, a few cuts. The hedges can be cut, the thorns cannot ; the cuts are just
+# enough for the best way. The stump of the shears grows all of it again.
+# A block of the room : x + 100 y. The thicket : Width x Height from Left, Top ; a ring around it stays free (the doors).
+Dice = import "wd:Levels/puzzles/dice"
+
+Left = 3
+Top = 4
+Width = 11
+Height = 7
+# The chest, the stump
+ChestX = 8
+ChestY = 7
+Stump = 1002
+# A cut, and a step, in the cost of a way (the fewest cuts, then the shortest)
+Cut = 100
+Far = 99999
+
+index = function(x: int, y: int) : int do
+	return (y - Top) * Width + x - Left
+end
+
+inside = function(x: int, y: int) : bool do
+	return x >= Left && x < Left + Width && y >= Top && y < Top + Height
+end
+
+# The cost of the best way from the ring to each block of the thicket (Far : no way)
+costs = function(cells: int[]) : int[] do
+	cost = []: int
+	for(k = 0
+	 k < Width * Height
+	 k = k + 1) do
+		cost = cost + Far
+	end
+	changed = true
+	while changed do
+		changed = false
+		for(k = 0
+		 k < Width * Height
+		 k = k + 1) do
+			if cells[k] != 2
+				x = k % Width
+				y = k / Width
+				best = Far
+				if x == 0 || y == 0 || x == Width - 1 || y == Height - 1
+					best = 0
+				end
+				if x > 0 && cost[k - 1] < best
+					best = cost[k - 1]
+				end
+				if x < Width - 1 && cost[k + 1] < best
+					best = cost[k + 1]
+				end
+				if y > 0 && cost[k - Width] < best
+					best = cost[k - Width]
+				end
+				if y < Height - 1 && cost[k + Width] < best
+					best = cost[k + Width]
+				end
+				best = best + 1 + Cut * cells[k]
+				if best < cost[k]
+					cost[k] = best
+					changed = true
+				end
+			end
+		end
+	end
+	return cost
+end
+
+# The least cuts to stand beside the chest
+budget = function(cells: int[]) : int do
+	cost = costs(cells)
+	chest = index(ChestX, ChestY)
+	best = Far
+	[1, -1, Width, 0 - Width] | (d) do
+		if cost[chest + d] < best
+			best = cost[chest + d]
+		end
+	end
+	if best >= Far
+		return Far
+	end
+	return best / Cut
+end
+
+# 0 open, 1 a hedge, 2 thorns (the chest is one for the ways)
+draw = function(dice: int[]) : int[] do
+	cells = []: int
+	for(k = 0
+	 k < Width * Height
+	 k = k + 1) do
+		r = Dice.roll(dice, 100)
+		cell = 1
+		if r < 22
+			cell = 0
+		else if r < 52
+			cell = 2
+		end
+		cells = cells + cell
+	end
+	chest = index(ChestX, ChestY)
+	cells[chest] = 2
+	# (Who comes to the chest stands below it)
+	cells[chest + Width] = 0
+	return cells
+end
+
+layout = function(seed: int) : int[] do
+	dice = Dice.from(seed)
+	cells = draw(dice)
+	cuts = budget(cells)
+	while cuts < 3 || cuts > 5 do
+		cells = draw(dice)
+		cuts = budget(cells)
+	end
+	return cells
+end
+
+# The blocks to cut, in order, from the ring to the chest
+solution = function(seed: int) : int[] do
+	cells = layout(seed)
+	cost = costs(cells)
+	chest = index(ChestX, ChestY)
+	at = chest + 1
+	[1, -1, Width, 0 - Width] | (d) do
+		if cost[chest + d] < cost[at]
+			at = chest + d
+		end
+	end
+	path = []: int
+	# (Back to the ring : the cost of each block is the one before it, and its own)
+	while at >= 0 do
+		if cells[at] == 1
+			path = [at % Width + Left + 100 * (at / Width + Top)] + path
+		end
+		x = at % Width
+		y = at / Width
+		before = cost[at] - 1 - Cut * cells[at]
+		here = at
+		at = -1
+		if before > 0
+			[1, -1, Width, 0 - Width] | (d) do
+				n = here + d
+				if at < 0 && n >= 0 && n < Width * Height && (d == Width || d == 0 - Width || n / Width == y)
+					if cells[n] != 2 && cost[n] == before
+						at = n
+					end
+				end
+			end
+		end
+	end
+	return path
+end
