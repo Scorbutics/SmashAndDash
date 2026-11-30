@@ -151,7 +151,7 @@ struct TurnBackdrop {
 	std::array<std::uint8_t, 4> sun{ 214, 96, 70, 215 };
 	float sunSize = 0.12F;
 	float sunHeight = 0.09F;
-	// The land far away : "hills", "forest", "peaks", "dunes", "sea", "cave", "room", "" none ; its far and near washes, what
+	// The land far away : "hills", "forest", "peaks", "dunes", "sea", walls ("cave", "room", "hollow", "forge", "workshop"), "" none ; its far and near washes, what
 	// is on its tops (snow, foam, light)
 	std::string land;
 	std::array<std::uint8_t, 4> far{ 0, 0, 0, 0 };

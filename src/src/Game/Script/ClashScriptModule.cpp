@@ -178,7 +178,8 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	m_builder.bindField("biome", [&worldState](std::vector<ska::NodeValue>) { return Value(static_cast<long>(worldState.biome())); });
 	m_builder.bindField("season", [&worldState](std::vector<ska::NodeValue>) { return Value(static_cast<long>(worldState.season())); });
 	m_builder.bindField("place", [&worldState](std::vector<ska::NodeValue>) {
-		return Value(std::string{ worldState.dungeon() ? "dungeon" : (worldState.outdoors() ? "outdoors" : "indoors") });
+		const auto dungeon = worldState.dungeonKind();
+		return Value(!dungeon.empty() ? dungeon : std::string{ worldState.outdoors() ? "outdoors" : "indoors" });
 	});
 	const auto colour = [](const ska::NodeValue& value) {
 		const auto c = Ui::ParseColor(*value.nodeval<ska::StringShared>());
@@ -203,8 +204,9 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	});
 	backdrop("land", [colour](TurnBackdrop& b, const std::vector<ska::NodeValue>& p) {
 		const auto& kind = *p[0].nodeval<ska::StringShared>();
-		if (kind != "" && kind != "hills" && kind != "forest" && kind != "peaks" && kind != "dunes" && kind != "sea" && kind != "cave" && kind != "room") {
-			throw std::runtime_error("unknown land \"" + kind + "\" (hills, forest, peaks, dunes, sea, cave, room)");
+		if (kind != "" && kind != "hills" && kind != "forest" && kind != "peaks" && kind != "dunes" && kind != "sea" && kind != "cave" && kind != "room" && kind != "hollow" &&
+			kind != "forge" && kind != "workshop") {
+			throw std::runtime_error("unknown land \"" + kind + "\" (hills, forest, peaks, dunes, sea, cave, room, hollow, forge, workshop)");
 		}
 		b.land = kind;
 		b.far = colour(p[1]);
@@ -213,8 +215,8 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	});
 	backdrop("air", [colour](TurnBackdrop& b, const std::vector<ska::NodeValue>& p) {
 		const auto& kind = *p[0].nodeval<ska::StringShared>();
-		if (kind != "" && kind != "petals" && kind != "leaves" && kind != "snow" && kind != "motes" && kind != "clouds") {
-			throw std::runtime_error("unknown air \"" + kind + "\" (petals, leaves, snow, motes, clouds)");
+		if (kind != "" && kind != "petals" && kind != "leaves" && kind != "snow" && kind != "motes" && kind != "clouds" && kind != "embers" && kind != "drops") {
+			throw std::runtime_error("unknown air \"" + kind + "\" (petals, leaves, snow, motes, clouds, embers, drops)");
 		}
 		b.air = kind;
 		b.airColor = colour(p[1]);

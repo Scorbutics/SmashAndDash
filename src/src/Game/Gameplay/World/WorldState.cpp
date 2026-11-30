@@ -1067,6 +1067,16 @@ std::vector<cpBB> WorldState::postsNear(const cpBB& box) {
 	return posts;
 }
 
+std::string WorldState::dungeonKind() const {
+	for (const auto faction : { 0, 1, 2, 3 }) {
+		const auto kind = dungeon::ThemeOf(faction).kind;
+		if (m_mapName.compare(0, kind.size() + 3, "w_" + kind + "_") == 0) {
+			return kind;
+		}
+	}
+	return {};
+}
+
 bool WorldState::dungeon() const {
 	for (const auto faction : { 0, 1, 2, 3 }) {
 		static const auto kinds = std::array<std::string, 4>{ "w_" + dungeon::ThemeOf(0).kind + "_", "w_" + dungeon::ThemeOf(1).kind + "_", "w_" + dungeon::ThemeOf(2).kind + "_", "w_" + dungeon::ThemeOf(3).kind + "_" };

@@ -1067,6 +1067,76 @@ void ClashArena::renderLand(Ui::Canvas& canvas, float alpha, ska::Point<int> off
 		const auto s = f * f * (3.F - 2.F * f);
 		return Lerp(Hash(i, seed), Hash(i + 1, seed), s);
 	};
+	if (b.land == "hollow") {
+		// Inside a great trunk : the wood up to the top, its ridges, holes where the light comes, roots at the foot
+		canvas.fill(Wash(b.far, alpha), ska::Rectangle{ 0, 0, screen.x, bottom });
+		for (auto x = 0; x < screen.x; x += Step) {
+			const auto u = static_cast<float>(x) - static_cast<float>(offset.x) / 3.F;
+			const auto ridge = noise(u / 22.F + 2.F * noise(u / 140.F, 110), 111);
+			if (ridge > 0.58F) {
+				canvas.fill(Wash(b.near, alpha * Clamp01((ridge - 0.58F) * 4.F)), ska::Rectangle{ x, 0, Step, bottom });
+			}
+		}
+		for (auto i = 0; i < 4; i++) {
+			const auto cx = w * (0.12F + 0.25F * static_cast<float>(i) + 0.1F * Hash(i, 112)) + static_cast<float>(offset.x) / 3.F;
+			const auto cy = horizon - h * (0.14F + 0.2F * Hash(i, 113));
+			const auto rx = w * (0.018F + 0.022F * Hash(i, 114));
+			Ellipse(canvas, cx, cy, rx * 1.45F, rx * 1.9F, Wash(b.near, alpha));
+			Ellipse(canvas, cx, cy, rx, rx * 1.4F, Wash(b.crest, alpha));
+		}
+		for (auto x = 0; x < screen.x; x += Step) {
+			const auto u = static_cast<float>(x) - static_cast<float>(offset.x) / 2.F;
+			const auto root = std::abs(std::sin(u / 46.F + 3.F * noise(u / 120.F, 115)));
+			column(x, horizon - h * (0.015F + 0.09F * std::pow(root, 3.F) * noise(u / 90.F, 116) + 0.02F * noise(u / 30.F, 117)), b.near);
+		}
+		return;
+	}
+	if (b.land == "forge" || b.land == "workshop") {
+		canvas.fill(Wash(b.far, alpha), ska::Rectangle{ 0, 0, screen.x, bottom });
+		const auto shift = offset.x / 3;
+		if (b.land == "forge") {
+			// Courses of bricks, then the mouths of the furnaces that breathe
+			for (auto row = 0; row * 26 < bottom; row++) {
+				canvas.fill(Wash(b.near, alpha), ska::Rectangle{ 0, row * 26, screen.x, 3 });
+				for (auto x = (row % 2) * 34 - 68; x < screen.x + 68; x += 68) {
+					canvas.fill(Wash(b.near, alpha), ska::Rectangle{ x + shift, row * 26, 3, 26 });
+				}
+			}
+			for (auto i = 0; i < 3; i++) {
+				const auto cx = w * (0.2F + 0.3F * static_cast<float>(i)) + static_cast<float>(shift);
+				const auto glow = 0.7F + 0.3F * std::sin(static_cast<float>(m_time) / (260.F + 90.F * static_cast<float>(i)) + static_cast<float>(i) * 2.F);
+				const auto rx = w * 0.055F;
+				const auto top = horizon - h * 0.13F;
+				Ellipse(canvas, cx, top, rx * 1.35F, rx * 1.05F, Wash(b.near, alpha));
+				canvas.fill(Wash(b.near, alpha), ska::Rectangle{ static_cast<int>(cx - rx * 1.35F), static_cast<int>(top), static_cast<int>(rx * 2.7F), bottom - static_cast<int>(top) });
+				Ellipse(canvas, cx, top, rx, rx * 0.75F, Wash(b.crest, alpha * glow));
+				canvas.fill(Wash(b.crest, alpha * glow), ska::Rectangle{ static_cast<int>(cx - rx), static_cast<int>(top), static_cast<int>(2.F * rx), bottom - static_cast<int>(top) - static_cast<int>(h * 0.03F) });
+			}
+			return;
+		}
+		// The workshop : tall windows, a rail, the splashes of the colours that are left
+		for (auto i = 0; i < 4; i++) {
+			const auto x = static_cast<int>(w * (0.08F + 0.25F * static_cast<float>(i))) + shift;
+			const auto top = static_cast<int>(horizon - h * 0.34F);
+			const auto width = static_cast<int>(w * 0.09F);
+			const auto height = static_cast<int>(h * 0.24F);
+			canvas.fill(Wash(b.near, alpha), ska::Rectangle{ x - 6, top - 6, width + 12, height + 12 });
+			canvas.fill(Wash(b.crest, alpha), ska::Rectangle{ x, top, width, height });
+			canvas.fill(Wash(b.near, alpha), ska::Rectangle{ x + width / 2 - 2, top, 4, height });
+			canvas.fill(Wash(b.near, alpha), ska::Rectangle{ x, top + height / 2 - 2, width, 4 });
+		}
+		canvas.fill(Wash(b.near, alpha), ska::Rectangle{ 0, static_cast<int>(horizon - h * 0.05F), screen.x, bottom });
+		const std::array<ska::Color, 4> paints{ Seal(150.F * alpha), Jade(150.F * alpha), Ochre(160.F * alpha), Rgba(90, 120, 190, 140.F * alpha) };
+		for (auto i = 0; i < 9; i++) {
+			const auto cx = Hash(i, 120) * w + static_cast<float>(shift);
+			const auto cy = horizon - h * (0.02F + 0.36F * Hash(i, 121));
+			const auto r = 6.F + 12.F * Hash(i, 122);
+			Ellipse(canvas, cx, cy, r, r * 0.7F, paints[static_cast<std::size_t>(i % 4)]);
+			// (A drip)
+			canvas.fill(paints[static_cast<std::size_t>(i % 4)], ska::Rectangle{ static_cast<int>(cx), static_cast<int>(cy), 3, static_cast<int>(r * (1.2F + 1.6F * Hash(i, 123))) });
+		}
+		return;
+	}
 	if (b.land == "cave" || b.land == "room") {
 		// A wall up to the top of the screen
 		canvas.fill(Wash(b.far, alpha), ska::Rectangle{ 0, 0, screen.x, bottom });
@@ -1169,23 +1239,42 @@ void ClashArena::renderAir(Ui::Canvas& canvas, float alpha, ska::Point<int> offs
 	if (b.air.empty()) {
 		return;
 	}
-	// What falls (petals, leaves, snow), what floats (motes), over the sky and the far ground
+	if (b.air == "drops") {
+		// Water falling from the vault, a ring where it lands
+		for (auto i = 0; i < 16; i++) {
+			const auto period = 1300.F + 1500.F * Hash(i, 130);
+			const auto p = std::fmod(time + Hash(i, 131) * period, period) / period;
+			const auto x = Hash(i, 132) * w + static_cast<float>(offset.x) / 2.F;
+			const auto land = horizon * (0.9F + 0.1F * Hash(i, 133));
+			if (p < 0.75F) {
+				const auto fall = (p / 0.75F) * (p / 0.75F);
+				canvas.fill(Wash(b.airColor, alpha), ska::Rectangle{ static_cast<int>(x), static_cast<int>(fall * land), 2, 4 + static_cast<int>(fall * 10.F) });
+			} else {
+				const auto spread = (p - 0.75F) / 0.25F;
+				const auto half = static_cast<int>(3.F + 14.F * spread);
+				canvas.fill(Wash(b.airColor, alpha * (1.F - spread)), ska::Rectangle{ static_cast<int>(x) - half, static_cast<int>(land), 2 * half, 2 });
+			}
+		}
+		return;
+	}
+	// What falls (petals, leaves, snow), what floats (motes), what rises (embers), over the sky and the far ground
+	const auto embers = b.air == "embers";
 	const auto snow = b.air == "snow";
 	const auto motes = b.air == "motes";
-	const auto count = snow ? 90 : (motes ? 36 : 34);
+	const auto count = snow ? 90 : (motes ? 36 : (embers ? 48 : 34));
 	for (auto i = 0; i < count; i++) {
-		const auto speed = motes ? -0.008F - 0.012F * Hash(i, 101) : (snow ? 0.035F : 0.05F) + 0.04F * Hash(i, 101);
+		const auto speed = embers ? -0.05F - 0.07F * Hash(i, 101) : (motes ? -0.008F - 0.012F * Hash(i, 101) : (snow ? 0.035F : 0.05F) + 0.04F * Hash(i, 101));
 		const auto area = h * 0.78F;
 		auto y = std::fmod(time * speed + Hash(i, 102) * area, area);
 		y = y < 0.F ? y + area : y;
 		const auto sway = std::sin(time / (500.F + 400.F * Hash(i, 103)) + static_cast<float>(i)) * (snow ? 14.F : 28.F);
-		const auto drift = time * (snow || motes ? 0.006F : 0.03F);
+		const auto drift = time * (snow || motes || embers ? 0.006F : 0.03F);
 		const auto x = std::fmod(Hash(i, 104) * w + drift, w) + sway + static_cast<float>(offset.x) / 2.F;
 		const auto size = 3 + static_cast<int>(Hash(i, 105) * (snow ? 4.F : 5.F));
-		const auto twinkle = motes ? 0.4F + 0.6F * std::abs(std::sin(time / 400.F + static_cast<float>(i))) : 1.F;
+		const auto twinkle = motes || embers ? 0.4F + 0.6F * std::abs(std::sin(time / 400.F + static_cast<float>(i))) : 1.F;
 		// (A petal, a leaf turns : wider, then thinner)
-		const auto turn = snow || motes ? 1.F : 0.3F + 0.7F * std::abs(std::sin(time / 260.F + static_cast<float>(i)));
-		canvas.fill(Wash(b.airColor, alpha * twinkle), ska::Rectangle{ static_cast<int>(x), static_cast<int>(y), std::max(2, static_cast<int>(static_cast<float>(size) * (snow || motes ? 1.F : 1.7F) * turn)), size });
+		const auto turn = snow || motes || embers ? 1.F : 0.3F + 0.7F * std::abs(std::sin(time / 260.F + static_cast<float>(i)));
+		canvas.fill(Wash(b.airColor, alpha * twinkle), ska::Rectangle{ static_cast<int>(x), static_cast<int>(y), std::max(2, static_cast<int>(static_cast<float>(size) * (snow || motes || embers ? 1.F : 1.7F) * turn)), size });
 	}
 }
 
