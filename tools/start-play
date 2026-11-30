@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""tools/start-play [--seeds 1-4] [--jobs 4] [--shot] : the start of a new game (Levels/start.miniska) played on foot in the real game, a
+world a seed : the four masters and their lessons, then the last stroke on a canvas. A line a world : what it woke, in how long ; what is wrong. The exit code : the number of worlds where it went wrong."""
+import argparse
+import concurrent.futures
+import os
+import random
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import ROOT, Failure, Game, down, up  # noqa: E402
+
+p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+p.add_argument("--seeds", default="1-4")
+p.add_argument("--jobs", type=int, default=4)
+p.add_argument("--shot", action="store_true")
+p.add_argument("--places", action="store_true", help="only : do the four canvases have their place (3 s a world)")
+p.add_argument("--keep", action="store_true", help="a game where it went wrong stays up (start<seed>), to be asked")
+a = p.parse_args()
+first, _, last = a.seeds.partition("-")
+SEEDS = range(int(first), int(last or first) + 1)
+
+
+def follow(g, name):
+    out = g.eval(f'Walker.useNamed("{name}", -1)', timeout=60)
+    if out != "done":
+        raise Failure(f"{name} : {out}")
+    # (A script can wait a little between two messages)
+    g.wait(1000)
+    g.eval("Walker.settle()")
+
+
+def claimed(g, what):
+    return g.eval(f'(Carnet.claimed("{what}"): string)') == "true"
+
+
+def places(g, seed):
+    at = []
+    for _ in range(14):
+        g.wait(1500)
+        at = [k for k in range(4) if g.eval(f'(Engine.exists(Engine.entity("depart_maitre_{k}")): string)') == "true"]
+        if at:
+            break
+    if len(at) < 4:
+        raise Failure(f"places : {at}")
+    return "4 places"
+
+
+def play(g, seed):
+    if a.places:
+        return places(g, seed)
+    if a.shot:
+        g.wait(3000)
+        g.shot("wake")
+    # (The places can wait for the chunks around ; the words when the game begins)
+    for _ in range(14):
+        g.wait(1500)
+        if g.talking():
+            break
+    g.eval("Walker.settle()")
+    if g.eval("(Party.size(): string)") != "0" or not claimed(g, "depart_ouvert"):
+        raise Failure("the start does not begin")
+    for k in range(4):
+        follow(g, f"depart_toile_{k}")
+    if claimed(g, "depart_fini") or g.eval("(Carnet.count(1): string)") != "0":
+        raise Failure("the Carnet before it is given, or the start over")
+    if a.shot:
+        g.shot("canvases")
+    # (The painting last : what the others asked was walked meanwhile)
+    for k in (0, 1, 2):
+        for _ in range(6):
+            follow(g, f"depart_maitre_{k}")
+            if claimed(g, ["depart_pinceau", "depart_filet", "depart_poing"][k] + "_su") or k == 0:
+                break
+        else:
+            raise Failure(f"the lesson {k} is not learned")
+    follow(g, "depart_maitre_3")
+    # The counter of the healing centre, by its door
+    x, y, outside = g.where()
+    at = g.eval('Dev.reply((Map.blockX(Engine.entity("depart_toile_0")): string) + " " + (Map.blockY(Engine.entity("depart_toile_0")): string))')
+    folder = f"{g.folder}/Saves/start_{seed}/World"
+    cx, cy = [int(v) for v in at.split()]
+    rooms = []
+    for name in os.listdir(folder):
+        if name.startswith("w_room_"):
+            for line in open(f"{folder}/{name}/{name}E.txt", encoding="utf-8"):
+                if "pokescript" in line:
+                    bx, by = [int(v) for v in name.split("_")[2:4]]
+                    rooms.append((abs(bx - cx) + abs(by - cy), name, [int(v) for v in line.split()[:2]]))
+    room, counter = min(rooms)[1:] if rooms else (None, None)
+    if room is None:
+        raise Failure("no healing centre")
+    dx, dy = [int(v) for v in room.split("_")[2:4]]
+    out = g.eval(f"Walker.to({dx}, {dy})", timeout=60)
+    if not out.startswith("map"):
+        raise Failure(f"the door : {out}")
+    out = g.eval(f"Walker.use({counter[0]}, {counter[1]}, -1)", timeout=60)
+    if not claimed(g, "depart_soin"):
+        raise Failure(f"the counter : {out}")
+    exits = []
+    for line in open(f"{folder}/{room}/{room}E.txt", encoding="utf-8"):
+        head = line.split(", ")[0].split(" ")
+        if len(head) > 3 and head[2] == "2" and "teleport" in head[3]:
+            exits.append((int(head[0]), int(head[1])))
+    out = g.eval(f"Walker.to({exits[0][0]}, {exits[0][1]})", timeout=60)
+    if not out.startswith("map"):
+        raise Failure(f"the way out : {out}")
+    follow(g, "depart_maitre_3")
+    # A walk : what is painted counts by percents (on the open ground around, what the walls show free)
+    dice = random.Random(seed)
+    for _ in range(16):
+        follow(g, "depart_maitre_0")
+        if claimed(g, "depart_pinceau_su"):
+            break
+        rows = g.script("tools/agent/walls.miniska", 80, 80, dx - 40, dy - 40).split("\n")[1:]
+        open_ = [(dx - 40 + i, dy - 40 + j) for j, row in enumerate(rows[1:-1], 1) for i in range(1, len(row) - 1)
+                 if all(r[i - 1:i + 2] == "..." for r in rows[j - 1:j + 2]) and 14 < abs(i - 40) + abs(j - 40) < 40]
+        for x, y in dice.sample(open_, min(3, len(open_))):
+            g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40)
+        g.warp(f"w_{dx // 40}_{(dy + 1) // 40}", dx % 40, (dy + 1) % 40)
+    else:
+        raise Failure("the walk does not paint enough")
+    if a.shot:
+        g.shot("painted")
+    follow(g, f"depart_toile_{seed % 4}")
+    if not claimed(g, "depart_fini"):
+        raise Failure("the canvas does not wake")
+    state = g.eval('Dev.reply((Party.size(): string) + " " + (Party.level(0): string) + " " + Party.species(0) + " " + (Bag.count(2): string) + " " + (Bag.count(0): string) + " " + (Carnet.count(3): string) + " " + (Carnet.count(1): string))')
+    if not state.startswith("1 5 ") or " 5 3 1 " not in state:
+        raise Failure(f"it starts with : {state}")
+    if a.shot:
+        g.wait(1500)
+        g.shot("awake")
+    return f"{state.split()[2]} woke"
+
+
+def one(seed):
+    run, began, ok = f"start{seed}", time.time(), False
+    try:
+        down(run)
+        up(run, "--save", f"start_{seed}", "--env", f"SAD_WORLD_SEED={seed}", "--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0")
+        g = Game(run)
+        g.speed(20)
+        t = int(g.ask("ping")["step"]) if "step" in g.ask("ping") else 0
+        text = play(g, seed)
+        if t:
+            text += f" ; {(int(g.ask('ping')['step']) - t) / 3600:.1f} min of the game"
+        ok = True
+        return True, f"seed {seed} : ok, {text} ({time.time() - began:.0f} s)"
+    except Exception as e:  # noqa: BLE001 (a game that breaks is a result)
+        picture = ""
+        try:
+            g = Game(run)
+            picture = f" {g.where()} {g.shot('wrong')}"
+        except Exception:  # noqa: BLE001
+            pass
+        return False, f"seed {seed} : WRONG, {e}"[:400] + picture
+    finally:
+        if ok or not a.keep:
+            down(run)
+        # (A world each : the disk)
+        if ok and not a.shot:
+            subprocess.run([f"{ROOT}/tools/sad-run", "rm", run], capture_output=True, timeout=60)
+
+
+with concurrent.futures.ThreadPoolExecutor(a.jobs) as pool:
+    results = list(pool.map(one, SEEDS))
+print("\n".join(text for _, text in results))
+print(f"{sum(ok for ok, _ in results)} of {len(results)} starts played")
+sys.exit(sum(not ok for ok, _ in results))

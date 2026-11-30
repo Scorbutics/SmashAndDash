@@ -54,6 +54,10 @@ wander = function(entity: int) do end
 # "g" : left. Ex : "bdhg"). It waits 1 second at the end of the path, and while the next block is not free
 patrol = function(entity: int, path: string) do end
 
+# The trainer is given something, its own for good once the start of its game says so (Levels/start.miniska, TrainerThings.h) :
+# "brush" (the world gains its colours where it goes), "carnet" (the Pokemon it meets are noted)
+give = function(thing: string) do end
+
 # Movement mode of a character controlled by the player : "walk" (normal), "run" (faster), "locked" (it does not move nor
 # jump with the keys, ex : during a cutscene). An error for a character not controlled by the player, or an unknown mode.
 setMovement = function(entity: int, mode: string) do end

@@ -225,7 +225,7 @@ std::vector<WorldStreamer::Arrived> WorldStreamer::takeArrived() {
 		const auto blocks = blocksOf(c);
 		const auto season = seasonAt({ blocks.x, blocks.y });
 		if (m_chunks.count(c) != 0 && season) {
-			result.push_back({ m_grid.name(c), blocks, *season, rollOf(c), c == m_startChunk ? std::optional{ m_startDoor } : std::nullopt });
+			result.push_back({ m_grid.name(c), blocks, *season, rollOf(c), std::abs(c.x - m_startChunk.x) <= 1 && std::abs(c.y - m_startChunk.y) <= 1 ? std::optional{ m_startDoor } : std::nullopt });
 		}
 	}
 	m_arrived.clear();
@@ -406,7 +406,9 @@ void WorldStreamer::openGenerator() {
 				m_startDoor = { building.x0 + building.door, building.y0 + building.doorRow };
 			}
 		}
-		m_startChunk = { worldgen::FloorDiv(m_startDoor.x, worldgen::Chunk), worldgen::FloorDiv(m_startDoor.y, worldgen::Chunk) };
+		// (The ground in front of the door, where everyone stands : the door can be on the last row of its chunk)
+		constexpr auto Before = 6;
+		m_startChunk = { worldgen::FloorDiv(m_startDoor.x, worldgen::Chunk), worldgen::FloorDiv(m_startDoor.y + Before, worldgen::Chunk) };
 	}
 	auto writer = chunks::TakeOver(WorldDirectory());
 	if (writer == nullptr) {

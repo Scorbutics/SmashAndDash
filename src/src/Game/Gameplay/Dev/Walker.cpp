@@ -160,6 +160,13 @@ bool Walker::plan() {
 		}
 		return true;
 	};
+	// From a block to the next : nothing thin between them (the rim of a cliff, on their edge)
+	const auto open = [&](const ska::Point<int> a, const ska::Point<int> b) {
+		constexpr auto Inset = 6.;
+		const auto x = std::min(a.x, b.x) * Block, y = std::min(a.y, b.y) * Block;
+		const auto w = std::abs(a.x - b.x) * Block, h = std::abs(a.y - b.y) * Block;
+		return m_worldState.dungeon() || a == from || !space.staticShapeIn(cpBBNew(x + left + Inset, y + top + Inset, x + w + left + width - Inset, y + h + top + height - Inset));
+	};
 	// (Held low or high in a doorway, its nearest block can be the wall : the free one it stands on)
 	{
 		const auto start = from;
@@ -233,7 +240,7 @@ bool Walker::plan() {
 			if (at == from && leaning && (DX[d] != 0 ? static_cast<double>(DX[d]) * away.first : static_cast<double>(DY[d]) * away.second) <= 0.) {
 				continue;
 			}
-			if (std::abs(n.x - from.x) <= Reach && std::abs(n.y - from.y) <= Reach && before.count({ n.x, n.y }) == 0 && free(n)) {
+			if (std::abs(n.x - from.x) <= Reach && std::abs(n.y - from.y) <= Reach && before.count({ n.x, n.y }) == 0 && free(n) && open(at, n)) {
 				before[{ n.x, n.y }] = at;
 				queue.push_back(n);
 			}
@@ -325,7 +332,10 @@ void Walker::update(const unsigned int elapsed) {
 	switch (m_step) {
 	case Step::Walk:
 		if (m_path.empty() || m_next >= m_path.size()) {
-			if (!plan()) {
+			// (No way : it looks again from time to time, a flood of the place is slow)
+			constexpr auto Again = 400U;
+			const auto look = m_noWay % Again < elapsed || m_noWay == 0;
+			if (!look || !plan()) {
 				steer(0, 0);
 				m_noWay += elapsed;
 				if (m_noWay > Patience) {

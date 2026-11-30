@@ -11,6 +11,8 @@ boxed = function() : bool do return false end
 boxSize = function() : int do return 0 end
 # Number of Pokemon in the team
 size = function() : int do return 0 end
+# A Pokemon of the team is gone for good (lent : Levels/start.miniska), the next ones move up. False : none there
+release = function(index: int) : bool do return false end
 # Moves the Pokemon at "from" to the place "to" (the others follow : the first able to fight follows the player and
 # fights). False : out of the team. The window of the team shows it at its next load
 move = function(from: int, to: int) : bool do return false end

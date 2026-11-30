@@ -3,10 +3,16 @@ GameDialog = import "bind:game.dialog"
 Party = import "bind:game.party"
 Revive = import "wd:Levels/revive"
 Save = import "bind:game.save"
+Start = import "wd:Levels/start"
 Interface = import "bind:game.interface"
 
 run = function(args: string[]) do
 	GameDialog.message("Bienvenue au centre Pokémon !")
+	Start.visited()
+	if Party.size() == 0
+		GameDialog.message("Tu n'as pas encore de Pokémon ? Quand tu en auras, je les soignerai ici. Le PC garde ceux que ton équipe ne peut pas porter.")
+		return
+	end
 	GameDialog.message("Je vais soigner tes Pokémon.")
 	for(i = 0
 	 i < 6

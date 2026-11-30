@@ -1,0 +1,82 @@
+# The start of a new game (Levels/start.miniska)
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Party = import "bind:game.party"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+S = import "wd:Levels/start"
+Faction = import "wd:Levels/faction"
+
+run = function(args: string[]) do
+	# What the canvases hide : never a first starter, another world another draw
+	seen = [:]: int
+	for(k = 0
+	 k < 200
+	 k = k + 1) do
+		for(f = 0
+		 f < 4
+		 f = f + 1) do
+			species = S.speciesOf(f, 10000 + k * 37, 9900 + k * 11)
+			Test.equal(((species > 9 && species != 25): string), "true", "no first starter")
+			seen[(f: string) + " " + (species: string)] = 1
+		end
+	end
+	Test.equal((seen.size(): string), "18", "every species of the lists is drawn somewhere")
+	# An old save : a team, no start
+	Test.equal((S.going(): string), "false", "an old save")
+	S.visited()
+	Test.equal((Carnet.claimed("depart_soin"): string), "false", "nothing learned out of a start")
+	Party.setSize(0)
+	Test.equal((S.going(): string), "true", "a new game")
+	# The places : four, reached from the door, apart
+	at = S.places(0, 0, 20, 10, 1)
+	Test.equal((at.size(): string), "8", "four places")
+	for(k = 0
+	 k < 4
+	 k = k + 1) do
+		Test.equal(((at[k * 2] >= 0 && at[k * 2 + 1] >= 0 && at[k * 2] < 40 && at[k * 2 + 1] < 40): string), "true", "in the chunk")
+	end
+	Map.setWall(20, 12)
+	Map.setWall(19, 11)
+	Map.setWall(21, 11)
+	Map.setWall(20, 10)
+	Test.equal((S.places(0, 0, 20, 10, 1).size(): string), "0", "never where the player cannot go")
+	# The lessons
+	Test.equal((S.teach(3): string), "false", "the centre first")
+	S.visited()
+	Test.equal((S.teach(3): string), "true", "seen")
+	Test.equal((S.teach(0): string), "false", "the brush given")
+	Test.equal((Carnet.claimed("depart_pinceau"): string), "true", "the trainer paints")
+	Test.equal((S.teach(0): string), "false", "nothing painted yet")
+	GameDialog.answer(true)
+	Test.equal((S.teach(1): string), "false", "missed once")
+	Test.equal((Party.size(): string), "0", "the Pokemon lent went back")
+	GameDialog.answer(true)
+	Test.equal((S.teach(1): string), "true", "missed twice : learned")
+	GameDialog.answer(true)
+	Test.equal((S.teach(2): string), "false", "the fight is lost")
+	Test.equal((Party.size(): string), "0", "given back")
+	["0", "1", "2", "3"] | (n, k) do
+		Engine.setEntity("depart_maitre_" + n, 10 + k)
+	end
+	# A canvas before the lessons ; the last stroke
+	S.canvas(1, 43)
+	Test.equal((Party.size(): string), "0", "not yet")
+	S.LESSONS | (lesson, k) do
+		Carnet.claim(lesson + "_su")
+	end
+	GameDialog.answer(false)
+	S.canvas(1, 43)
+	Test.equal((Party.size(): string), "0", "thinking")
+	GameDialog.answer(true)
+	S.canvas(1, 43)
+	Test.equal((Party.size(): string), "1", "awake")
+	Test.equal((Bag.count(2): string) + " " + (Bag.count(0): string) + " " + (Bag.count(7): string), "5 3 1", "what it starts with")
+	Test.equal((Faction.reputation(1): string), "1", "its faction")
+	GameDialog.answer(true)
+	S.canvas(2, 66)
+	Test.equal((Party.size(): string), "1", "one only")
+	Test.equal((S.going(): string), "false", "over")
+end

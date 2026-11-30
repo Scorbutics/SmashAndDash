@@ -53,6 +53,7 @@
 #include "../Gameplay/Fight/FightComponent.h"
 #include "../Gameplay/Fight/BattleRules.h"
 #include "../Gameplay/Data/Team.h"
+#include "../Gameplay/Data/SaveSlots.h"
 #include "../Gameplay/Data/Bag.h"
 #include "../Gameplay/Data/ItemUse.h"
 #include "ScriptConstants.h"
@@ -432,6 +433,14 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 	});
 
 	// Movement modes of a character controlled by the player : the powers of its normal walk are kept
+	m_builder.bindField("give", [&worldState](std::vector<ska::NodeValue> params) {
+		const auto& thing = String(params[0]);
+		if (thing != "brush" && thing != "carnet") {
+			throw std::runtime_error("unknown thing \"" + thing + "\" (things : brush, carnet)");
+		}
+		worldState.give(thing);
+		return ska::NodeValue{};
+	});
 	m_builder.bindField("setMovement", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
 		const auto entity = Entity(handles, entityManager, params[0]);
 		const auto& mode = String(params[1]);
@@ -578,6 +587,9 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ block != nullptr && (block->properties.bitMask & property) == property };
 	});
 
+	m_builder.bindField("areaFree", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ worldState.areaFree(Int(params[0]), Int(params[1]), Int(params[2]), Int(params[3])) };
+	});
 	m_builder.bindField("blockFree", [&worldState](std::vector<ska::NodeValue> params) {
 		const auto& world = worldState.getWorld();
 		const auto x = Int(params[0]);
@@ -655,6 +667,10 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 
 	m_builder.bindField("move", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ Team{ worldState.getSaveGame().getPathName() }.move(Int(params[0]), Int(params[1])) };
+	});
+
+	m_builder.bindField("release", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ Team{ worldState.getSaveGame().getPathName() }.remove(Int(params[0])) };
 	});
 
 	m_builder.bindField("boxed", [&worldState](std::vector<ska::NodeValue>) { return ska::NodeValue{ worldState.boxed() }; });
@@ -1148,6 +1164,9 @@ SaveScriptModule::SaveScriptModule(ska::scripting::ScriptVM& vm, CustomEntityMan
 	GameScriptModule(vm, "save") {
 	(void) ged;
 
+	m_builder.bindField("knows", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ SaveSlots::Started(worldState.getSaveGame().getPathName()) };
+	});
 	m_builder.bindField("save", [&entityManager, &worldState](std::vector<ska::NodeValue>) {
 		const auto* trainer = worldState.getEntityLocator().getEntityId(SCRIPT_ENTITY_TRAINER);
 		if (trainer == nullptr || !entityManager.hasComponent<ska::PositionComponent>(*trainer)) {

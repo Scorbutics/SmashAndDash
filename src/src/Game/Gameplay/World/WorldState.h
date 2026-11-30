@@ -116,6 +116,7 @@ public:
 	bool walkIn(int monster, int level, const std::string& attitude);
 	// The script of the arrivals that do not walk in : the spawner starts it
 	static constexpr auto PaintedFile = "./Levels/painted.miniska";
+	static constexpr auto StartFile = "./Levels/start.miniska";
 	static constexpr auto FactionFile = "./Levels/faction.miniska";
 	static constexpr auto FossilFile = "./Levels/fossil.miniska";
 	static constexpr auto LeavesFile = "./Levels/leaves.miniska";
@@ -144,6 +145,13 @@ public:
 	void carnetSee(int species, int level);
 	void carnetFight(int species, int level);
 	void carnetSyncTeam();
+	// What the trainer holds (TrainerThings.h) : given now, or as its save says (a trainer just created)
+	void give(const std::string& thing);
+	void equipTrainer();
+	bool holdsCarnet();
+	bool holdsBrush();
+	// A rectangle of blocks is all open ground : no wall at all in it, even thin (the rim of a cliff), no character, no water
+	bool areaFree(int x, int y, int width, int height);
 	// The new stages since the last call (the notices to show)
 	std::vector<std::pair<int, Carnet::Stage>> takeCarnetNews();
 	ska::cp::Space& getSpace();

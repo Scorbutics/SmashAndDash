@@ -72,3 +72,18 @@ end
 teleported = function() : string[] do
 	return teleports
 end
+
+areaFree = function(x: int, y: int, width: int, height: int) : bool do
+	for(by = y
+	 by < y + height
+	 by = by + 1) do
+		for(bx = x
+		 bx < x + width
+		 bx = bx + 1) do
+			if blockFree(bx, by) == false || blockHasProperty(0, bx, by, 1)
+				return false
+			end
+		end
+	end
+	return true
+end

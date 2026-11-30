@@ -28,7 +28,7 @@ a = p.parse_args()
 KEYS = {(1, 0): "D", (-1, 0): "A", (0, 1): "S", (0, -1): "W"}
 STEPS = 60 * 60                                        # a minute of the game
 SIDE = 44
-STATE = '''n = ""
+STATE = '''n = ","
 for(i = 0
  i < Party.size()
  i = i + 1) do
@@ -86,6 +86,18 @@ class Player:
         self.file = open(self.g.folder + "/stdout.log", errors="replace")
         self.say(f"a new game : {os.path.basename(self.save)}, on {self.map} {self.x} {self.y}")
         self.g.speed(a.speed)
+        # The start (Levels/start.miniska ; tools/start-play plays its lessons) : one canvas at once
+        self.g.eval('Walker.settle()')
+        self.g.wait(9000)
+        self.g.eval('Walker.settle()')
+        self.g.eval('["depart_pinceau_su", "depart_filet_su", "depart_poing_su", "depart_soin_su"] | (lesson, k) do\nCarnet.claim(lesson)\nend\nDev.reply("")')
+        self.g.eval(f'Walker.useNamed("depart_toile_{self.k % 4}", -1)')
+        self.g.wait(1500)
+        self.g.eval('Walker.settle()')
+        if self.g.eval("(Party.size(): string)") != "1":
+            raise Failure("the start : no Pokemon")
+        self.look()
+        self.say(f"it woke {self.g.eval('Party.species(0)')}")
 
     def stuck(self):
         """It gets nowhere : the bot (the walls it believes in), or the player trapped ? Keys at random, as a player would :

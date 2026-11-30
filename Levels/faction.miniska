@@ -312,6 +312,10 @@ arrive = function(map: string, x: int, y: int, roll: int, doorX: int, doorY: int
 	if outpost(roll) == false || Engine.exists(Engine.entity(name))
 		return
 	end
+	# (The four masters of the start stand there : Levels/start.miniska)
+	if doorX >= 0 && Carnet.claimed("depart_ouvert") && Carnet.claimed("depart_fini") == false
+		return
+	end
 	at = []: int
 	if doorX >= 0
 		at = beside(x, y, doorX, doorY)

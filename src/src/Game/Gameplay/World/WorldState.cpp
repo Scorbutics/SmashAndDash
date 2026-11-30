@@ -26,6 +26,7 @@
 #include "AI/IARandomMovementComponent.h"
 #include "AI/IADefinedMovementComponent.h"
 #include "WorldState.h"
+#include "Game/Gameplay/Control/TrainerThings.h"
 #include "../../Utils/ChargementImages.h"
 #include "Chunks/Season.h"
 #include "Generation/Region.h"
@@ -175,7 +176,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	}
 	// The chunks come : what their season hides there
 	for (const auto& chunk : m_streamer->takeArrived()) {
-		for (const auto* file : { LeavesFile, FossilFile, FactionFile }) {
+		for (const auto* file : { StartFile, LeavesFile, FossilFile, FactionFile }) {
 			auto context = ska::scripting::ScriptContext{};
 			context.name = file;
 			getScripts().start(file, { "arrive", chunk.name, std::to_string(chunk.blocks.x), std::to_string(chunk.blocks.y), std::to_string(static_cast<int>(chunk.season)),
@@ -295,9 +296,55 @@ void WorldState::afterLoad(ska::State* lastState) {
 	m_saveManager.loadGame(DefaultSaveName());
 	m_bag.load(m_saveManager.getPathName());
 	m_carnet.load(m_saveManager.getPathName());
-	carnetSyncTeam();
-	// (The Pokemon of the team at the start are in the Carnet without a notice)
-	m_carnetNews.clear();
+}
+
+void WorldState::give(const std::string& thing) {
+	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
+	if (trainer == nullptr) {
+		return;
+	}
+	if (thing == "brush" && !m_entityManager.hasComponent<BrushComponent>(*trainer)) {
+		m_entityManager.addComponent<BrushComponent>(*trainer, BrushComponent{});
+	} else if (thing == "carnet" && !m_entityManager.hasComponent<CarnetComponent>(*trainer)) {
+		m_entityManager.addComponent<CarnetComponent>(*trainer, CarnetComponent{});
+		carnetSyncTeam();
+	}
+}
+
+void WorldState::equipTrainer() {
+	// (A new game, its start not over : Levels/start.miniska ; the saves from before it have a team)
+	const auto starting = !m_carnet.claimed("depart_fini") && (m_carnet.claimed("depart_ouvert") || Team{ m_saveManager.getPathName() }.size() == 0);
+	if (!starting || m_carnet.claimed("depart_pinceau")) {
+		give("brush");
+	}
+	if (!starting) {
+		give("carnet");
+		// (The Pokemon of the team at the start are in the Carnet without a notice)
+		m_carnetNews.clear();
+	}
+}
+
+bool WorldState::holdsCarnet() {
+	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
+	return trainer != nullptr && m_entityManager.hasComponent<CarnetComponent>(*trainer);
+}
+
+bool WorldState::holdsBrush() {
+	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
+	return trainer != nullptr && m_entityManager.hasComponent<BrushComponent>(*trainer);
+}
+
+bool WorldState::areaFree(const int x, const int y, const int width, const int height) {
+	for (auto by = y; by < y + height; by++) {
+		for (auto bx = x; bx < x + width; bx++) {
+			if (!freeBlock(bx, by, false)) {
+				return false;
+			}
+		}
+	}
+	const auto size = static_cast<double>(m_world.getBlockSize());
+	constexpr auto Margin = 4.;
+	return !getSpace().shapeIn(cpBBNew(x * size + Margin, y * size + Margin, (x + width) * size - Margin, (y + height) * size - Margin));
 }
 
 void WorldState::carnetChanged(const int species, const Carnet::Stage stage) {
@@ -308,12 +355,15 @@ void WorldState::carnetChanged(const int species, const Carnet::Stage stage) {
 }
 
 void WorldState::carnetSee(const int species, const int level) {
-	if (m_carnet.mark(species, Carnet::Stage::Seen, zoneLevel(), level)) {
+	if (holdsCarnet() && m_carnet.mark(species, Carnet::Stage::Seen, zoneLevel(), level)) {
 		carnetChanged(species, Carnet::Stage::Seen);
 	}
 }
 
 void WorldState::carnetFight(const int species, const int level) {
+	if (!holdsCarnet()) {
+		return;
+	}
 	m_carnet.fought(species, level);
 	if (m_carnet.mark(species, Carnet::Stage::Fought, zoneLevel(), level)) {
 		carnetChanged(species, Carnet::Stage::Fought);
@@ -321,6 +371,9 @@ void WorldState::carnetFight(const int species, const int level) {
 }
 
 void WorldState::carnetSyncTeam() {
+	if (!holdsCarnet()) {
+		return;
+	}
 	const auto sync = [this](const std::optional<TeamMember>& member) {
 		if (member.has_value() && m_carnet.stage(member->id) != Carnet::Stage::Caught) {
 			m_carnet.caught(member->id);
@@ -514,6 +567,10 @@ void WorldState::updatePainted(const unsigned int ellapsedTime) {
 	const auto size = static_cast<float>(WorldStreamer::BlockSize);
 	const auto x = static_cast<int>((player->x + size / 2.F) / size);
 	const auto y = static_cast<int>((player->y + size / 2.F) / size);
+	// The start of a new game : all sketch, until the trainer has its brush
+	if (!holdsBrush()) {
+		return;
+	}
 	// The place the game starts from is known
 	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() ? 20.F : 8.F) > 0 || m_paintedChanged;
 	// A share reached : its reward (Levels/painted.miniska ; counted from time to time, not during a battle nor a message)
@@ -1207,7 +1264,8 @@ int WorldState::drawSpecies(const int drawn, const int level, const ska::Point<i
 
 //TODO SRP
 int WorldState::spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rmax, unsigned int nbrSpawns, ska::IniReader* dataSpawn) {
-	if (nbrSpawns == 0) {
+	// (No Pokemon in the team : the blank page of the start, nothing lives there yet)
+	if (nbrSpawns == 0 || Team{ m_saveManager.getPathName() }.size() == 0) {
 		return 0;
 	}
 	std::vector<unsigned int> idBlocks;
@@ -1277,6 +1335,7 @@ ska::Point<int> WorldState::reinit(const std::string& map, const std::optional<s
 		player = CustomEntityManager::createTrainerNG(m_entityManager, m_spaceSystem->getSpace(), block, WorldStreamer::BlockSize);
 		auto& pShape = m_spaceSystem->getSpace().getShape(m_entityManager.getComponent<ska::cp::HitboxComponent>(player).shapeIndex);
 		pShape.setBounciness(0.F);
+		equipTrainer();
 	} else {
 		player = *trainerId;
 		CustomEntityManager::fillTrainer(m_entityManager, m_spaceSystem->getSpace(), player);

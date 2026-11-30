@@ -10,6 +10,7 @@
 #include "Gameplay/Fight/BattleComponent.h"
 #include "Gameplay/Fight/FighterComponent.h"
 #include "Gameplay/Control/MovementModeComponent.h"
+#include "Gameplay/Control/TrainerThings.h"
 #include "Gameplay/Control/GridMovementComponent.h"
 #include "Gameplay/PokeballComponent.h"
 #include "Gameplay/Mobs/MobSpawnAreaComponent.h"
@@ -23,6 +24,8 @@ SKA_DEFINE_COMPONENT(FightComponent);
 SKA_DEFINE_COMPONENT(BattleComponent);
 SKA_DEFINE_COMPONENT(FighterComponent);
 SKA_DEFINE_COMPONENT(MovementModeComponent);
+SKA_DEFINE_COMPONENT(BrushComponent);
+SKA_DEFINE_COMPONENT(CarnetComponent);
 SKA_DEFINE_COMPONENT(GridMovementComponent);
 SKA_DEFINE_COMPONENT(PokeballComponent);
 SKA_DEFINE_COMPONENT(MobSpawnAreaComponent);

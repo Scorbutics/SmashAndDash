@@ -3,3 +3,6 @@
 # Saves the game : the map and the position of the player, the game variables (Engine.setVariable).
 # The team is saved as it changes. Returns false when the game could not be saved (no player on the map).
 save = function() : bool do return false end
+
+# Another save of this player has finished the start of its game (Levels/start.miniska)
+knows = function() : bool do return false end

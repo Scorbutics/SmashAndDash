@@ -48,6 +48,9 @@ blockHasProperty = function(layer: int, x: int, y: int, property: int) : bool do
 # no character (the water is free, blockHasProperty tells it). Out of the map : false
 blockFree = function(x: int, y: int) : bool do return false end
 
+# A rectangle of blocks is all open ground : no wall at all in it, even thin (the rim of a cliff), no character, no water
+areaFree = function(x: int, y: int, width: int, height: int) : bool do return false end
+
 # Shakes the camera during "duration" milliseconds, up to "intensity" pixels (less and less). The script does not wait.
 shake = function(duration: int, intensity: int) do end
 
