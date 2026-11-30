@@ -900,7 +900,7 @@ BALL_SPRITE = 900
 # (stone pillars around an item), a rest house (its bed heals the team). Their size in blocks ; blocks between them
 POI_KINDS = ["camp", "ruins", "rest"]
 POI_SIZE = {"camp": (6, 5), "ruins": (7, 7), "rest": (6, 6)}
-POI_SPACING = 35                                   # Sprites/Charsets/pnj900.png (Levels/item.miniska)
+POI_SPACING = 35                                   # Sprites/Charsets/pnj900.png (Levels/item.miniska, tools/assets/charsets3d.sh)
 
 
 class Village:
@@ -2080,7 +2080,6 @@ class World:
         chip_path = f"./Data/Worlds/{world}/Chipsets"
         self.stats = {}
         g.use_biome("meadow")
-        g.item_ball_charset().convert("RGB").save(f"{root}/Sprites/Charsets/pnj{BALL_SPRITE}.png")
         header = "x y declenchement(1:presser espace||2:sous le hero||0:automatique au chargement de la map) " \
                  "parametresSupplementaires"
         for cx, cy in self.chunks():

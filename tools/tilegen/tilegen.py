@@ -754,32 +754,6 @@ def pillar(broken=False):
     return s.render()
 
 
-def item_ball_charset():
-    """A sheet of character frames (6 x 8 frames of 72 px, as Sprites/Charsets) : an item ball in each frame, on the
-    ground of the frame (the feet of a character)."""
-    v = Scene(24, 24)
-    for y in range(20, 23):
-        for x in range(7, 17):
-            if ((x + 0.5 - 12) / 5) ** 2 + ((y + 0.5 - 21.5) / 1.3) ** 2 <= 1:
-                v.put(x, y, "ink", 0, 1, 0)
-    pid = v.ellipsoid(12, 16.5, 5.2, 5.0, "roofr", 5.0)
-    for y in range(v.h):
-        for x in range(v.w):
-            if v.pid[y][x] == pid and y >= 17:
-                v.mat[y][x] = "white"
-            if v.pid[y][x] == pid and y in (16, 17):
-                v.mat[y][x], v.tone[y][x] = "ink", 0
-    for x, y in ((11, 16), (12, 16), (11, 17), (12, 17)):
-        v.mat[y][x], v.tone[y][x] = "white", 3
-    ink_outline(v)
-    frame = v.render()
-    sheet = Image.new("RGBA", (6 * 72, 8 * 72), KEY + (255,))
-    for row in range(8):
-        for col in range(6):
-            sheet.paste(frame, (col * 72, row * 72))
-    return sheet
-
-
 def healing_center():
     """5 x 5 tiles : row 0 the top of the roof (over the characters), the sliding door in column 2 of row 4."""
     W, H = 5 * N, 5 * N
