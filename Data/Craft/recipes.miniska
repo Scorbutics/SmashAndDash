@@ -1,10 +1,19 @@
 # The recipes : what is painted at the easel of the workshop and, the simple ones, at a lit brazier (Data/Ui/craft.miniska shows them). A
-# recipe : what it gives, what it takes (item, amount, item, amount... ; -1 any pigment, -2 any material of a dungeon), where, who teaches it.
+# recipe : what it gives, what it takes (item, amount, item, amount... ; -1 any pigment, -2 any material of a dungeon, -3 pigments of one
+# colour), where, who teaches it.
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 
 AnyPigment = -1
 AnyMaterial = -2
+OneColour = -3
+# Once ; a species at a time, not an item of the bag
+Brush = 35
+Memory = 36
+# Who taught the last ones : the guardian of a workshop, by its tool
+Lantern = 18
+Master = "outil_18"
+MasterHint = "Le gardien d'un Atelier en garde le secret."
 Pigments = [21, 22, 23, 24]
 Materials = [11, 12, 13, 14]
 
@@ -19,7 +28,7 @@ Recipe = function(result: int, amount: int, takes: int[], workshop: bool, taught
 	}
 end
 
-count = function() : int do return 13 end
+count = function() : int do return 17 end
 
 # 0 Potion, 1 Super Potion, 2 Pokeball, 4 Super Ball ; 20 the fiber ; 25 the camp, 26 .. 29 the baits, 30 .. 33 the tinted balls
 at = function(k: int) : Recipe() do
@@ -36,12 +45,16 @@ at = function(k: int) : Recipe() do
 		when 9 then Recipe(30, 1, [21, 1, AnyMaterial, 1, 2, 1], true, "rang_0_1", "Les Pinceaux l'enseignent à leurs amis.")
 		when 10 then Recipe(31, 1, [22, 1, AnyMaterial, 1, 2, 1], true, "rang_1_1", "Les Racines l'enseignent à leurs amis.")
 		when 11 then Recipe(33, 1, [24, 1, AnyMaterial, 1, 2, 1], true, "rang_2_1", "Les Forges l'enseignent à leurs amis.")
+		when 13 then Recipe(34, 1, [12, 3, 20, 4], true, Master, MasterHint)
+		when 14 then Recipe(19, 1, [7, 1, 8, 1, 9, 1, 10, 1, AnyMaterial, 1], true, Master, MasterHint)
+		when 15 then Recipe(Brush, 1, [21, 5, 22, 5, 23, 5, 24, 5, 11, 1, 12, 1, 13, 1, 14, 1], true, Master, MasterHint)
+		when 16 then Recipe(Memory, 1, [OneColour, 3, AnyMaterial, 1], true, Master, MasterHint)
 		else Recipe(32, 1, [23, 1, AnyMaterial, 1, 2, 1], true, "rang_3_1", "Les Marées l'enseignent à leurs amis.")
 	end
 end
 
 group = function(item: int) : int[] do
-	if item == AnyPigment
+	if item == AnyPigment || item == OneColour
 		return Pigments
 	end
 	if item == AnyMaterial
@@ -54,6 +67,9 @@ name = function(item: int) : string do
 	if item == AnyPigment
 		return "Pigment (au choix)"
 	end
+	if item == OneColour
+		return "Pigment d'une couleur"
+	end
 	if item == AnyMaterial
 		return "Matière de donjon"
 	end
@@ -63,6 +79,14 @@ end
 # How many of an ingredient are there
 owned = function(item: int) : int do
 	total = 0
+	if item == OneColour
+		Pigments | (id, k) do
+			if Bag.count(id) > total
+				total = Bag.count(id)
+			end
+		end
+		return total
+	end
 	group(item) | (id, k) do
 		total = total + Bag.count(id)
 	end
@@ -71,7 +95,7 @@ end
 
 known = function(k: int) : bool do
 	taught = at(k).taught
-	return taught == "" || Carnet.claimed(taught)
+	return taught == "" || Carnet.claimed(taught) || (taught == Master && Bag.count(Lantern) > 0)
 end
 
 # An ingredient named takes first, what is left is for "any" of them
@@ -102,6 +126,9 @@ refused = function(k: int, workshop: bool) : string do
 	if known(k) == false
 		return at(k).hint
 	end
+	if at(k).result == Brush && Carnet.claimed("grand_pinceau")
+		return "Tu le tiens déjà."
+	end
 	if at(k).workshop && workshop == false
 		return "Elle se peint à l'atelier."
 	end
@@ -113,6 +140,16 @@ end
 
 # Takes an ingredient ("any" : the most numerous first)
 spend = function(item: int, amount: int) do
+	if item == OneColour
+		most = Pigments[0]
+		Pigments | (id, k) do
+			if Bag.count(id) > Bag.count(most)
+				most = id
+			end
+		end
+		Bag.remove(most, amount)
+		return
+	end
 	for(n = 0
 	 n < amount
 	 n = n + 1) do
@@ -126,13 +163,9 @@ spend = function(item: int, amount: int) do
 	end
 end
 
-# Painted : true
-paint = function(k: int, workshop: bool) : bool do
-	if refused(k, workshop) != ""
-		return false
-	end
-	recipe = at(k)
-	takes = recipe.takes
+# Takes what a recipe takes
+pay = function(k: int) do
+	takes = at(k).takes
 	# (The named ones first)
 	for(i = 0
 	 i < takes.size()
@@ -148,6 +181,30 @@ paint = function(k: int, workshop: bool) : bool do
 			spend(takes[i], takes[i + 1])
 		end
 	end
+end
+
+# Painted : true
+paint = function(k: int, workshop: bool) : bool do
+	if refused(k, workshop) != ""
+		return false
+	end
+	recipe = at(k)
+	if recipe.result == Memory
+		return false
+	end
+	pay(k)
+	if recipe.result == Brush
+		Carnet.claim("grand_pinceau")
+	end
 	Bag.add(recipe.result, recipe.amount)
+	return true
+end
+
+# A memory canvas : a species, once
+remember = function(k: int, species: int, workshop: bool) : bool do
+	if refused(k, workshop) != "" || Carnet.claim("toile_" + (species: string)) == false
+		return false
+	end
+	pay(k)
 	return true
 end

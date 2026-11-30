@@ -1,0 +1,9 @@
+# A memory canvas on the wall of the workshop (Levels/start.miniska places them) : the gallery
+GameDialog = import "bind:game.dialog"
+Party = import "bind:game.party"
+Gallery = import "wd:Data/Ui/gallery"
+
+run = function(args: string[]) do
+	GameDialog.message("Une toile de ta main : " + Party.speciesOf((args[0]: int)) + ".")
+	Gallery.show()
+end

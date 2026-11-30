@@ -159,6 +159,15 @@ fulfil = function(faction: int, roll: int, done: int) : bool do
 	return Map.painted() >= share(done)
 end
 
+# What a rank teaches at the easel (Data/Craft/recipes.miniska)
+lesson = function(faction: int, rank: int) do
+	if rank == 1
+		GameDialog.message(NAMES[faction] + " t'apprennent une peinture : " + Bag.name([30, 31, 33, 32][faction]) + ".")
+	else if rank == 2 && faction == 2
+		GameDialog.message(NAMES[faction] + " t'apprennent une peinture : " + Bag.name(4) + ".")
+	end
+end
+
 # The gifts of a rank reached, once
 promote = function(faction: int) do
 	reached = rank(reputation(faction))
@@ -168,6 +177,7 @@ promote = function(faction: int) do
 		if Carnet.claim("rang_" + (faction: string) + "_" + (k: string))
 			Bag.add(1, 2 * k)
 			Bag.add(2, 4 * k)
+			lesson(faction, k)
 			GameDialog.message(NAMES[faction] + " : te voilà " + RANKS[k] + " !¤Tu reçois " + ((2 * k): string) + " " + Bag.name(1) + " et " + ((4 * k): string) + " " + Bag.name(2) + ".")
 		end
 	end

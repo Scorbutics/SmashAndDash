@@ -20,6 +20,7 @@ Party = import "bind:game.party"
 Battle = import "bind:game.battle"
 Save = import "bind:game.save"
 Faction = import "wd:Levels/faction"
+Gallery = import "wd:Data/Ui/gallery"
 
 # First stages that evolve, of about the same strength, by faction (never the same type twice : no type is in two lists)
 SPECIES = [[52, 63, 96], [43, 69, 46, 48], [37, 58, 66, 74, 81, 104], [60, 54, 116, 98, 86]]
@@ -46,6 +47,8 @@ COLUMNS = [1, 5, 9, 13]
 Row = 3
 # The column of the easel, against the wall
 Easel = 7
+# Those of the gallery
+WALL = [10, 4, 11, 3, 12, 2]
 SIDES = [1, -1]
 # The Pokemon lent (the catching, the fight) and who they meet
 Lent = 16
@@ -242,8 +245,26 @@ talk = function(faction: int) do
 	end
 end
 
+# The start over : the easel (Levels/easel.miniska), six of the memory canvases along the wall (Levels/gallery.miniska)
+furnish = function(ox: int, oy: int) do
+	list = Gallery.painted()
+	WALL | (column, k) do
+		name = "galerie_" + (k: string)
+		if k < list.size() && Engine.exists(Engine.entity(name)) == false
+			Character.anchor(Character.addCharacter(0 - Done, ox + column, oy + Row - 1, name, "Levels/gallery.miniska", [(list[k]: string)]))
+		end
+	end
+	if Engine.exists(Engine.entity("chevalet")) == false
+		Character.anchor(Character.addCharacter(0 - White, ox + Easel, oy + Row - 1, "chevalet", "Levels/easel.miniska", []: string))
+	end
+end
+
 # The masters leave, only the canvas painted stays
 leave = function(chosen: int) do
+	mine = Engine.entity(canvasName(chosen))
+	if Engine.exists(mine)
+		furnish(Map.blockX(mine) - COLUMNS[chosen], Map.blockY(mine) - Row)
+	end
 	for(k = 0
 	 k < 4
 	 k = k + 1) do
@@ -337,9 +358,8 @@ enter = function(doorX: int, doorY: int, ox: int, oy: int) do
 			Character.anchor(Character.addCharacter(0 - (Faction.Sprite + k), x + 2, oy + Row, masterName(k), "Levels/start.miniska", ["talk", (k: string)]))
 		end
 	end
-	# The easel, once the start is over (an old save too) : Levels/easel.miniska
-	if on == false && Engine.exists(Engine.entity("chevalet")) == false
-		Character.anchor(Character.addCharacter(0 - White, ox + Easel, oy + Row - 1, "chevalet", "Levels/easel.miniska", []: string))
+	if on == false
+		furnish(ox, oy)
 	end
 	if on && Carnet.claim("depart_entree")
 		# (The trainer walks in, off the mat : a message would hold it there)

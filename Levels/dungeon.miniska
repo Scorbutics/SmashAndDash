@@ -845,6 +845,9 @@ use = function(args: string[]) do
 			if Carnet.claim("outil_" + (Material.tool(dungeon): string))
 				Bag.add(Material.tool(dungeon), 1)
 				GameDialog.message("Le gardien laisse tomber son outil : " + Bag.name(Material.tool(dungeon)) + " !")
+				if Material.tool(dungeon) == 18
+					GameDialog.message("À sa lumière, des esquisses apparaissent : de nouvelles peintures t'attendent au chevalet.")
+				end
 			end
 		end
 	else if what == "boss"

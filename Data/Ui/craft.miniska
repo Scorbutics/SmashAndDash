@@ -4,6 +4,7 @@ Screen = import "bind:game.screen"
 Bag = import "bind:game.inventory"
 Ui = import "wd:Data/Ui/ui"
 Recipes = import "wd:Data/Craft/recipes"
+Gallery = import "wd:Data/Ui/gallery"
 
 RowHeight = 46
 chosen = 0
@@ -46,6 +47,9 @@ build = function(workshop: bool) do
 		end
 		Screen.text(row, label, 18, Ui.White, 0, "left", 16, 9)
 		have = Bag.count(Recipes.at(k).result)
+		if Recipes.at(k).result == Recipes.Memory
+			have = Gallery.painted().size()
+		end
 		if Recipes.known(k) && have > 0
 			Screen.text(row, "x " + (have: string), 14, Ui.Gold, 0, "right", listW - 32, 12)
 		end
@@ -104,7 +108,17 @@ open = function(workshop: bool) do
 		else if event[0] == "choose"
 			chosen = (event[1]: int)
 			label = Bag.name(Recipes.at(chosen).result)
-			if Recipes.paint(chosen, workshop)
+			if Recipes.at(chosen).result == Recipes.Memory && Recipes.refused(chosen, workshop) == ""
+				if Gallery.left().size() == 0
+					Screen.notice("Tous ceux que tu as attrapés sont déjà peints.")
+				else
+					species = Gallery.pick()
+					if species >= 0 && Recipes.remember(chosen, species, workshop)
+						Screen.notice("C'est peint ! La toile t'attend au mur de l'atelier.")
+					end
+				end
+				Screen.focus((chosen: string))
+			else if Recipes.paint(chosen, workshop)
 				Screen.notice("C'est peint : " + label + " !")
 			else
 				Screen.notice(Recipes.refused(chosen, workshop))

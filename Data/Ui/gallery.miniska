@@ -1,0 +1,112 @@
+# The memory canvases : a grid of portraits, the Pokemon caught, to paint one (pick) ; those painted, the gallery of the workshop (show)
+Screen = import "bind:game.screen"
+Carnet = import "bind:game.carnet"
+Party = import "bind:game.party"
+Math = import "bind:std.native.math"
+Ui = import "wd:Data/Ui/ui"
+
+Columns = 6
+Rows = 3
+Page = 18
+Prefix = "toile_"
+Parchment = "#efe4c8"
+Frame = "#7a5634"
+
+# The species painted, by their number
+painted = function() : int[] do
+	result = []: int
+	Carnet.species() | (id, k) do
+		if Carnet.claimed(Prefix + (id: string))
+			result = result + id
+		end
+	end
+	return result
+end
+
+# Caught, not painted yet
+left = function() : int[] do
+	result = []: int
+	Carnet.species() | (id, k) do
+		if Carnet.stage(id) >= 3 && Carnet.claimed(Prefix + (id: string)) == false
+			result = result + id
+		end
+	end
+	return result
+end
+
+build = function(title: string, list: int[], page: int, hint: string) do
+	w = Screen.width() - 64
+	h = Screen.height() - 150
+	Screen.clear()
+	Ui.shade()
+	Screen.text(0, title, 30, Ui.White, 3, "left", 36, 24)
+	Screen.text(0, (list.size(): string), 22, Ui.Gold, 3, "right", Screen.width() - 36, 28)
+	area = Screen.panel(0, Ui.Panel, 16, 248, 32, 72, w, h)
+	gap = 12
+	cellW = (w - 24 - (Columns + 1) * gap) / Columns
+	cellH = (h - 24 - (Rows + 1) * gap) / Rows
+	for(k = 0
+	 k < Page && page * Page + k < list.size()
+	 k = k + 1) do
+		id = list[page * Page + k]
+		x = 12 + gap + (k % Columns) * (cellW + gap)
+		y = 12 + gap + (k / Columns) * (cellH + gap)
+		cell = Screen.item(area, (k: string), Ui.Dark, Ui.Teal, 10, 235, x, y, cellW, cellH)
+		side = Math.min(cellW - 24, cellH - 42)
+		edge = (cellW - side) / 2
+		Screen.fill(cell, Frame, edge - 5, 5, side + 10, side + 10)
+		Screen.fill(cell, Parchment, edge, 10, side, side)
+		file = "./Menu/carnet/" + (id: string) + ".png"
+		if Screen.exists(file)
+			Screen.image(cell, file, edge, 10, side, side)
+		end
+		Screen.text(cell, Party.speciesOf(id), 14, Ui.White, 0, "center", cellW / 2, cellH - 24)
+	end
+	more = ""
+	if list.size() > Page
+		more = "    A D : page " + ((page + 1): string) + " / " + (((list.size() - 1) / Page + 1): string)
+	end
+	Ui.hint("W S A D : choisir    " + hint + more + "    Échap : fermer")
+end
+
+# The place chosen in the list, -1 : none ; the screen is open. "only" : nothing is chosen
+browse = function(title: string, list: int[], hint: string, only: bool) : int do
+	page = 0
+	last = Math.max(0, (list.size() - 1) / Page)
+	answer = -2
+	Screen.focus("0")
+	while answer == -2 do
+		build(title, list, page, hint)
+		event = Screen.wait()
+		if event[0] == "edge" && event[1] == "right" && page < last
+			page = page + 1
+			Screen.focus("0")
+		else if event[0] == "edge" && event[1] == "left" && page > 0
+			page = page - 1
+			Screen.focus("0")
+		else if event[0] == "choose" && only == false
+			answer = page * Page + (event[1]: int)
+		else if event[0] == "back" || event[0] == "closed"
+			answer = -1
+		end
+	end
+	return answer
+end
+
+# The species to paint, over the easel (its screen is open) ; -1 : none
+pick = function() : int do
+	list = left()
+	k = browse("De qui te souviens-tu ?", list, "Entrée : peindre", false)
+	if k < 0 || k >= list.size()
+		return -1
+	end
+	return list[k]
+end
+
+show = function() do
+	if Screen.open() == false
+		return
+	end
+	browse("La galerie", painted(), "", true)
+	Screen.close()
+end

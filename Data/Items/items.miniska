@@ -10,9 +10,9 @@ kind = function(item: int) : string do
 	end
 end
 
-# It is used outdoors, the menu closed (Levels/field.miniska) : a seed of season, a camp, a bait
+# It is used outdoors, the menu closed (Levels/field.miniska) : a seed of season, a camp, a bait, a brazier
 outdoors = function(item: int) : bool do
-	return item == 19 || (item >= 25 && item <= 29)
+	return item == 19 || item == 34 || (item >= 25 && item <= 29)
 end
 
 # The hit points an item gives to a Pokemon that has "hp" of its "maxHp" (0 : none)

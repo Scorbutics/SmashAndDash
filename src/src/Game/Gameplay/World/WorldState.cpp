@@ -312,11 +312,15 @@ void WorldState::give(const std::string& thing) {
 		m_entityManager.addComponent<BrushComponent>(*trainer, BrushComponent{});
 	} else if (thing == "carnet" && !m_entityManager.hasComponent<CarnetComponent>(*trainer)) {
 		m_entityManager.addComponent<CarnetComponent>(*trainer, CarnetComponent{});
-		carnetSyncTeam();
+		carnetSyncTeam(true);
 	}
 }
 
 void WorldState::equipTrainer() {
+	// (The first map is entered before the save is read whole : what was claimed first)
+	if (m_carnet.saveName() != m_saveManager.getPathName()) {
+		m_carnet.load(m_saveManager.getPathName());
+	}
 	// (A new game, its start not over : Levels/start.miniska ; the saves from before it have a team)
 	const auto starting = !m_carnet.claimed("depart_fini") && (m_carnet.claimed("depart_ouvert") || Team{ m_saveManager.getPathName() }.size() == 0);
 	if (!starting || m_carnet.claimed("depart_pinceau")) {
@@ -433,8 +437,9 @@ void WorldState::carnetFight(const int species, const int level) {
 	}
 }
 
-void WorldState::carnetSyncTeam() {
-	if (!holdsCarnet()) {
+void WorldState::carnetSyncTeam(const bool given) {
+	// (Just given : its component is there from the next update)
+	if (!given && !holdsCarnet()) {
 		return;
 	}
 	const auto sync = [this](const std::optional<TeamMember>& member) {
@@ -644,7 +649,8 @@ void WorldState::updatePainted(const unsigned int ellapsedTime) {
 		return;
 	}
 	// The place the game starts from is known
-	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() ? 20.F : 8.F) > 0 || m_paintedChanged;
+	// (The big brush : Data/Craft/recipes.miniska)
+	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() ? 20.F : (m_carnet.claimed("grand_pinceau") ? 11.F : 8.F)) > 0 || m_paintedChanged;
 	// A share reached : its reward (Levels/painted.miniska ; counted from time to time, not during a battle nor a message)
 	m_paintedCount += ellapsedTime;
 	const auto region = worldgen::RegionOf(x, y);

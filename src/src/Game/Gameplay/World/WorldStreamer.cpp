@@ -552,7 +552,9 @@ void WorldStreamer::commit(Staged staged) {
 
 	const auto loader = BuildWorldLoader(m_mapper, directory, Surface(images.image[chunks::Ground]), Surface(images.image[chunks::Middle]), Surface(images.image[chunks::Top]));
 	// The loading events of a chunk run the first time only : its entities are kept after that
-	m_world.addChunk({ c.x, c.y }, loader, *chunk->tileset, !m_entities.known(name));
+	// (The workshop : each time, Levels/start.miniska looks at what is there already)
+	const auto atelier = name == "w_room_" + std::to_string(m_atelier.x) + "_" + std::to_string(m_atelier.y);
+	m_world.addChunk({ c.x, c.y }, loader, *chunk->tileset, atelier || !m_entities.known(name));
 
 	const auto& light = images.image[chunks::Light];
 	if (light.width == m_grid.chunkWidth + 1 && light.height == m_grid.chunkHeight + 1) {

@@ -149,7 +149,7 @@ public:
 	Carnet& getCarnet() { return m_carnet; }
 	void carnetSee(int species, int level);
 	void carnetFight(int species, int level);
-	void carnetSyncTeam();
+	void carnetSyncTeam(bool given = false);
 	// What the trainer holds (TrainerThings.h) : given now, or as its save says (a trainer just created)
 	void give(const std::string& thing);
 	void equipTrainer();

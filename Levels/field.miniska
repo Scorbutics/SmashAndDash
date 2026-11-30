@@ -1,4 +1,4 @@
-# The items used outdoors, from the bag (Data/Ui/menu.miniska, the menu closed) : a seed of season, a camp, a bait
+# The items used outdoors, from the bag (Data/Ui/menu.miniska, the menu closed) : a seed of season, a camp, a bait, a brazier
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
@@ -6,12 +6,16 @@ Bag = import "bind:game.inventory"
 Party = import "bind:game.party"
 Seed = import "wd:Levels/seed"
 Season = import "wd:Levels/season"
+Character = import "bind:game.character"
+Brazier = import "wd:Levels/brazier"
 
 SeedItem = 19
 Camp = 25
 # The baits, by season ; how many wild Pokemon one draws
 Bait = 26
 Drawn = 25
+Fire = 34
+Water = 1
 
 camp = function() : bool do
 	if Map.season() < 0
@@ -52,6 +56,44 @@ bait = function(season: int) : bool do
 	return true
 end
 
+# A brazier for good, two blocks in front of the player : free ground all around (it closes no passage), one a chunk
+fire = function() : bool do
+	if Map.season() < 0
+		GameDialog.message("Un feu ici ? Mieux vaut dehors.")
+		return false
+	end
+	trainer = Engine.entity("trainer")
+	facing = Character.facing(trainer)
+	x = Map.blockX(trainer) + [0, 2, 0, -2][facing]
+	y = Map.blockY(trainer) + [2, 0, -2, 0][facing]
+	free = true
+	for(dy = -1
+	 dy <= 1
+	 dy = dy + 1) do
+		for(dx = -1
+		 dx <= 1
+		 dx = dx + 1) do
+			if Map.blockFree(x + dx, y + dy) == false || Map.blockHasProperty(0, x + dx, y + dy, Water)
+				free = false
+			end
+		end
+	end
+	if free == false
+		GameDialog.message("Il lui faut de la place : un sol libre, devant toi.")
+		return false
+	end
+	if GameDialog.choice("Poser le brasero ici ? Il y restera pour toujours.") == false
+		return false
+	end
+	if Brazier.put(x, y) == false
+		GameDialog.message("Un brasero veille déjà tout près d'ici.")
+		return false
+	end
+	Bag.remove(Fire, 1)
+	GameDialog.message("Les braises prennent. Les autres feux savent maintenant que tu es passé ici.")
+	return true
+end
+
 use = function(item: int) : bool do
 	if item == SeedItem
 		return Seed.plant()
@@ -61,6 +103,9 @@ use = function(item: int) : bool do
 	end
 	if item == Camp
 		return camp()
+	end
+	if item == Fire
+		return fire()
 	end
 	if item >= Bait && item < Bait + 4
 		return bait(item - Bait)

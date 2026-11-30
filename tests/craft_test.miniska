@@ -9,6 +9,8 @@ Map = import "bind:game.map"
 Recipes = import "wd:Data/Craft/recipes"
 Craft = import "wd:Data/Ui/craft"
 Field = import "wd:Levels/field"
+Gallery = import "wd:Data/Ui/gallery"
+Brazier = import "wd:Levels/brazier"
 
 counts = function(a: int, b: int, c: int) : string do
 	return (Bag.count(a): string) + " " + (Bag.count(b): string) + " " + (Bag.count(c): string)
@@ -44,7 +46,7 @@ run = function(args: string[]) do
 	Screen.does("focus", "0")
 	Screen.does("edge", "up")
 	Craft.open(false)
-	Test.equal((Bag.count(25): string) + " " + Screen.focused() + (Screen.opened(): string), "1 12false", "the camp, the last one, closed")
+	Test.equal((Bag.count(25): string) + " " + Screen.focused() + (Screen.opened(): string), "1 16false", "the camp, the last one, closed")
 	Test.check(Screen.shown().contains("???"), "not learned : a sketch")
 	# Used outdoors
 	Map.setSeason(-1)
@@ -59,4 +61,44 @@ run = function(args: string[]) do
 	Test.check(Field.use(29), "the bait")
 	Test.equal((Engine.variable("appat"): string) + " " + (Engine.variable("appat_reste"): string), "4 25", "of the winter")
 	Test.check(Field.use(29) == false && Bag.count(29) == 1, "one at a time")
+	# Of the guardian of a workshop : the big brush, once
+	Test.equal(Recipes.refused(13, true), Recipes.MasterHint, "not learned")
+	Bag.add(18, 1)
+	[21, 22, 23, 24] | (id, k) do
+		Bag.add(id, 8)
+	end
+	[11, 12, 13, 14] | (id, k) do
+		Bag.add(id, 2)
+	end
+	Test.check(Recipes.paint(15, true) && Carnet.claimed("grand_pinceau"), "the big brush")
+	Test.equal(Recipes.refused(15, true), "Tu le tiens déjà.", "once")
+	# The seed : a drop of each season
+	[7, 8, 9, 10] | (id, k) do
+		Bag.add(id, 1)
+	end
+	Test.check(Recipes.paint(14, true) && Bag.count(19) == 1, "the seed")
+	Test.check(Recipes.paint(14, true) == false, "no drop left")
+	# A memory canvas : a species caught, once ; 3 of one colour
+	Carnet.setStage(25, 3)
+	Carnet.setStage(16, 2)
+	Test.equal((Gallery.left().size(): string), "1", "the one caught")
+	colour = Recipes.owned(-3)
+	Screen.forget()
+	Screen.does("choose", "16")
+	Screen.does("choose", "0")
+	Screen.does("back", "")
+	Craft.open(true)
+	Test.check(Carnet.claimed("toile_25") && Gallery.left().size() == 0 && Gallery.painted()[0] == 25, "remembered")
+	Test.check(Recipes.owned(-3) <= colour, "paid")
+	Test.check(Recipes.remember(16, 25, true) == false, "once")
+	# The brazier : in front, one a chunk, for good
+	Bag.add(34, 2)
+	Map.setSeason(-1)
+	Test.check(Field.use(34) == false, "not indoors")
+	Map.setSeason(0)
+	Map.setWall(1, 2)
+	Test.check(Field.use(34) == false && Bag.count(34) == 2, "no room")
+	Test.check(Brazier.put(205, 85), "put")
+	Test.check(Carnet.claimed("feu_205_85") && Brazier.put(210, 90) == false, "one a chunk")
+	Test.equal((Brazier.kept(200, 80)[0]: string), "205", "kept with its chunk")
 end

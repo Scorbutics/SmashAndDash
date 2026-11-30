@@ -249,11 +249,28 @@ kept = function(x: int, y: int) : int[] do
 	return result
 end
 
+# Lit for good where the player puts it : false, there is one in this chunk already
+put = function(x: int, y: int) : bool do
+	name = named(x, y)
+	if Engine.exists(Engine.entity(name)) || kept(x / Chunk * Chunk, y / Chunk * Chunk).size() == 2
+		return false
+	end
+	if Carnet.claim(mark(x, y)) == false
+		return false
+	end
+	entity = Character.addCharacter(0 - Lit, x, y, name, "Levels/brazier.miniska", ["use", (x: string), (y: string)])
+	Character.anchor(entity)
+	Character.setSprite(entity, 0 - Lit, true)
+	Map.shake(300, 3)
+	return true
+end
+
 arrive = function(x: int, y: int, roll: int, doorX: int) do
-	if stands(roll) == false && doorX < 0
+	at = kept(x, y)
+	# (Or one the player put there : Levels/field.miniska)
+	if at.size() != 2 && stands(roll) == false && doorX < 0
 		return
 	end
-	at = kept(x, y)
 	sprite = Lit
 	if at.size() != 2
 		sprite = Cold

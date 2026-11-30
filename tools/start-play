@@ -131,6 +131,25 @@ def play(g, seed):
         raise Failure(f"it starts with : {state}")
     if a.shot:
         g.shot("awake")
+    easel = lambda: g.eval('(Engine.exists(Engine.entity("chevalet")): string)')
+    if easel() != "true":
+        raise Failure("no easel once the start is over")
+    through(g, *exit_of(folder, atelier))
+    # Back : what is there is there once (a save that has no easel in its records gets it)
+    through(g, ax, ay)
+    g.eval('e = Engine.entity("chevalet")\nif Engine.exists(e)\nCharacter.remove(e)\nend\nDev.reply("")')
+    through(g, *exit_of(folder, atelier))
+    through(g, ax, ay)
+    g.wait(800)
+    if easel() != "true":
+        raise Failure("no easel for a workshop visited before")
+    # (Nothing twice : its entities were kept, and the script ran again)
+    through(g, *exit_of(folder, atelier))
+    through(g, ax, ay)
+    g.wait(800)
+    g.eval('Save.save()\nDev.reply("")')
+    if len(open(g.folder + "/Saves/" + f"start_{seed}" + "/Chunks.txt", encoding="utf-8").read().split("chevalet")) > 3:
+        raise Failure("two easels")
     through(g, *exit_of(folder, atelier))
     return f"{state.split()[2]} woke"
 

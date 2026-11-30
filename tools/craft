@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """tools/craft [--shot] : the crafting, in the real game (save1) : the easel of the workshop (reached, its screen), a painting, the camp, a
-bait in the draws of the wild Pokemon, the bag that scrolls. A line a check, about 20 s."""
+bait in the draws of the wild Pokemon, a brazier put down, a memory canvas and its wall, the big brush. A line a check, about 70 s."""
 import os
 import sys
 
@@ -106,6 +106,108 @@ def main():
         g.wait(1500)
     check("the wild Pokemon of the bait come", g.variable("appat_reste") < placed, placed)
     g.speed(1)
+    # A brazier put down, for good : it stands there after its chunk was away, another one refuses to be beside it ; the fires lead to it
+    g.speed(20)
+    g.eval('Party.setLevel(0, 90)\nBag.add(34, 2)\nDev.reply("")')
+    spot = None
+    for cx, cy in ((x // 40 + 2, y // 40), (x // 40, y // 40 + 2), (x // 40 - 2, y // 40), (x // 40, y // 40 - 2), (x // 40 + 3, y // 40 + 3)):
+        for bx, by in ((20, 20), (10, 10), (30, 12), (12, 30), (28, 28), (20, 8), (8, 20)):
+            g.warp(f"w_{cx}_{cy}", bx, by)
+            wx, wy = cx * 40 + bx, cy * 40 + by
+            if g.eval(f'free = Engine.exists(Engine.entity("brasero_{cx}_{cy}")) == false\nfor(dy = 0\n dy < 4\n dy = dy + 1) do\nfor(dx = -1\n dx < 2\n dx = dx + 1) do\nif (dx != 0 || dy != 0) && (Map.blockFree({wx} + dx, {wy} + dy) == false || Map.blockHasProperty(0, {wx} + dx, {wy} + dy, 1))\nfree = false\nend\nend\nend\nDev.reply((free: string))') == "true":
+                spot = (cx, cy, wx, wy)
+                break
+        if spot:
+            break
+    check("a free place for a brazier", spot is not None)
+    if spot:
+        cx, cy, wx, wy = spot
+
+        def use(item):
+            g.speed(1)
+            g.close()
+            row = int(g.eval(f'n = 0\nBag.items() | (i) do\nif i < {item}\nn = n + 1\nend\nend\nDev.reply((n: string))'))
+            g.press("Tab", 3)
+            g.wait(900)
+            g.press("s", 3)
+            g.wait(300)
+            g.press("Return", 3)
+            g.wait(400)
+            for _ in range(row):
+                g.wait(120)
+                g.press("s", 3)
+            g.wait(300)
+            g.press("Return", 3)
+            g.wait(700)
+            for _ in range(8):
+                if not g.talking():
+                    g.wait(600)
+                    if not g.talking():
+                        break
+                g.press("Return", 3)
+                g.wait(400)
+            g.speed(20)
+
+        g.eval(f"Walker.to({wx}, {wy})")
+        g.eval('Character.setDirection(Engine.entity("trainer"), 0)\nDev.reply("")')
+        use(34)
+        there = lambda: at(f"brasero_{cx}_{cy}")
+        lit = g.eval('n = 0\nCarnet.claims("feu_") | (t, k) do\nn = n + 1\nend\nDev.reply((n: string))')
+        check("a brazier put down, lit", there() is not None and lit == "1" and count(34) == 1, (there(), lit, count(34)))
+        if shots:
+            g.shot("fire")
+        use(34)
+        check("not a second one beside it", count(34) == 1, count(34))
+        put = there()
+        g.warp(f"w_{cx + 12}_{cy}", 20, 20)
+        g.warp(f"w_{cx}_{cy}", wx % 40, wy % 40)
+        check("still there once its chunk was away", put is not None and there() == put, (put, there()))
+    # A memory canvas, then the gallery
+    g.eval('Carnet.see(16)\nBag.add(18, 1)\nDev.reply("")')
+    caught = g.eval('n = 0\nCarnet.species() | (id, k) do\nif Carnet.stage(id) >= 3\nn = n + 1\nend\nend\nDev.reply((n: string))')
+    g.warp(room, *ENTRY)
+    g.wait(1500)
+    ex, ey = (int(v) for v in at("chevalet").split())
+    g.eval(f"Walker.to({ex}, {ey + 1})", timeout=60)
+    g.speed(1)
+    g.eval('for(i = 11\n i < 25\n i = i + 1) do\nBag.add(i, 6)\nend\nDev.reply("")')
+    g.press("w", 4)
+    g.press("Return", 3)
+    g.wait(1200)
+    while g.talking():
+        g.press("Return", 3)
+        g.wait(500)
+    # (The last but one of the list from its top : the list turns round)
+    g.press("w", 3)
+    g.wait(300)
+    if shots:
+        g.shot("memory")
+    g.press("Return", 3)
+    g.wait(600)
+    if shots:
+        g.shot("pick")
+    g.press("Return", 3)
+    g.wait(600)
+    n = g.eval('n = 0\nCarnet.claims("toile_") | (t, k) do\nn = n + 1\nend\nDev.reply((n: string))')
+    check("the team is in the Carnet", int(caught) >= 2, caught)
+    check("a memory canvas painted", n == "1", (n, "caught", caught))
+    # The big brush, just above
+    g.press("w", 3)
+    g.wait(300)
+    g.press("Return", 3)
+    g.wait(400)
+    check("the big brush", g.eval('(Carnet.claimed("grand_pinceau"): string)') == "true")
+    g.press("Escape", 3)
+    g.wait(800)
+    g.speed(20)
+    g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40 + 1)
+    g.warp(room, *ENTRY)
+    g.wait(1500)
+    check("the canvas is on the wall", at("galerie_0") not in (None, "-"))
+    if shots:
+        g.shot("wall")
+    errors = [l for l in open(g.folder + "/stdout.log", errors="replace") if "[Error" in l.replace("\x1b", "")]
+    check("no error", not errors, errors[:2])
     down(run)
 
 
