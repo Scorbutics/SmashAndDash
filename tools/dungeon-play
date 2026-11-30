@@ -40,8 +40,12 @@ def fail(text):
 
 
 def walker(order, *values):
+    here = game.where()[2]
     answer = game.eval(f"Walker.{order}({', '.join(str(v) for v in values)})", timeout=100)
     if answer.startswith("no way"):
+        # (A fight ended beside the stairs, its next step took them : it looked for a block of the other floor)
+        if game.where()[2] != here:
+            return f"map {game.where()[2]}"
         raise Failure(answer)
     return answer
 

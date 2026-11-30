@@ -112,10 +112,10 @@ run = function(args: string[]) do
 	Test.equal((D.inside(17 + 2, 13 + 6): string) + (D.inside(17 + 1, 13 + 5): string) + (D.inside(17 + 14, 13 + 10): string), "truefalsefalse", "where they go")
 	# A chest, once : emptied by a game not saved, it is empty
 	D.run(["use", "chest", "8", "4", "t", "6"])
-	Test.equal((Bag.count(1): string), "2", "its items")
+	Test.equal((Bag.money(): string), "300", "its coins")
 	Engine.setVariable("t_chest_6", 0)
 	D.run(["use", "chest", "8", "4", "t", "6"])
-	Test.equal((Bag.count(1): string), "2", "not again")
+	Test.equal((Bag.money(): string), "300", "not again")
 
 	# A fight lost (the fake : startGraded answers false) changes nothing
 	D.run(["use", "boss", "8", "5", "t", "12", "3", "9", "1"])

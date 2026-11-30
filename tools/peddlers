@@ -70,14 +70,19 @@ def main():
         last = p
         g.wait(1500)
     if p:
-        for dx, dy, key in ((0, 1, "w"), (-1, 0, "d"), (1, 0, "a"), (0, -1, "s")):
-            g.speed(20)
-            out = g.eval(f"Walker.to({p[0] + dx}, {p[1] + dy})", timeout=60)
-            if out == "arrived":
-                g.speed(1)
-                g.press(key, 4)
-                g.press("Return", 3)
-                g.wait(500)
+        # (It may have gone on while the player came : again, where it is now)
+        for _ in range(6):
+            p = at(g, name) or p
+            for dx, dy, key in ((0, 1, "w"), (-1, 0, "d"), (1, 0, "a"), (0, -1, "s")):
+                g.speed(20)
+                out = g.eval(f"Walker.to({p[0] + dx}, {p[1] + dy})", timeout=60)
+                if out == "arrived":
+                    g.speed(1)
+                    g.press(key, 4)
+                    g.press("Return", 3)
+                    g.wait(500)
+                    break
+            if g.talking():
                 break
         check("it talks", g.talking(), (out, g.where(), at(g, name)))
         if args.shot:

@@ -71,7 +71,14 @@ def main():
     x, y = sign
     g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40 + 1)
     g.wait(800)
-    for item in (25, 29):
+    for item in (25, 29, 25, 29):
+        # (The second time : what passed by the first one, a wild Pokemon, a fight)
+        for _ in range(60):
+            if not g.fighting():
+                break
+            g.wait(1000)
+        if count(item) == 0:
+            continue
         # (From the bag, with the keys)
         g.close()
         row = int(g.eval(f'n = 0\nBag.items() | (i) do\nif i < {item}\nn = n + 1\nend\nend\nDev.reply((n: string))'))
@@ -150,7 +157,13 @@ def main():
 
         g.eval(f"Walker.to({wx}, {wy})")
         g.eval('Character.setDirection(Engine.entity("trainer"), 0)\nDev.reply("")')
-        use(34)
+        # (A wild Pokemon where it would stand : refused, later)
+        for _ in range(5):
+            use(34)
+            if count(34) == 1:
+                break
+            g.eval(f"Walker.to({wx}, {wy})")
+            g.eval('Character.setDirection(Engine.entity("trainer"), 0)\nDev.reply("")')
         there = lambda: at(f"brasero_{cx}_{cy}")
         lit = g.eval('n = 0\nCarnet.claims("feu_") | (t, k) do\nn = n + 1\nend\nDev.reply((n: string))')
         check("a brazier put down, lit", there() is not None and lit == "1" and count(34) == 1, (there(), lit, count(34)))

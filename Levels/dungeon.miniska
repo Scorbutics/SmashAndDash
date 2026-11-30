@@ -14,6 +14,7 @@ Carnet = import "bind:game.carnet"
 Season = import "wd:Levels/season"
 Faction = import "wd:Levels/faction"
 Material = import "wd:Levels/material"
+Loot = import "wd:Levels/loot"
 
 # The puzzles (Floors.h). The lanterns of a room : the variable <dungeon>_lanterns_<room>, 1 + a bit by lantern lit (0 : as at
 # the start, args[7]) ; touching one changes it and its neighbours. All lit : <dungeon>_solved_<room>
@@ -818,16 +819,12 @@ use = function(args: string[]) do
 			GameDialog.message("Le coffre est vide.")
 			return
 		end
-		amount = 3
 		if args.size() > 7 && args[7] == "small"
-			amount = 2
+			Loot.give(Loot.small(dungeon, (args[5]: int)), "Le petit coffre contient :")
 		else
-			Bag.add(1, 2)
 			Bag.earn(300)
-			GameDialog.message("Le coffre contient 2 " + Bag.name(1) + " et 300 pièces !")
+			Loot.give(Loot.big(dungeon), "Le coffre contient 300 pièces et :")
 		end
-		Bag.add(Material.of(dungeon), amount)
-		GameDialog.message("Vous trouvez " + (amount: string) + " " + Bag.name(Material.of(dungeon)) + " !")
 	else if what == "nest"
 		GameDialog.message("Un Pokémon garde son nid. Il vous défie !")
 		if fight(args, "ordinary")
@@ -848,6 +845,8 @@ use = function(args: string[]) do
 				if Material.tool(dungeon) == 18
 					GameDialog.message("À sa lumière, des esquisses apparaissent : de nouvelles peintures t'attendent au chevalet.")
 				end
+			else if Carnet.claim(flag(args))
+				Loot.give(Loot.champion(dungeon), "Le gardien laisse derrière lui :")
 			end
 		end
 	else if what == "boss"
@@ -865,9 +864,8 @@ use = function(args: string[]) do
 			Engine.setVariable(dungeon + "_done", 1)
 			if Carnet.claim(dungeon + "_done")
 				Bag.earn(5000)
-				Bag.add(2, 10)
 				Bag.add(19, 1)
-				GameDialog.message("Le lieu est en paix. Vous recevez 5000 pièces et 10 " + Bag.name(2) + " !")
+				Loot.give(Loot.heart(dungeon), "Le lieu est en paix. Vous recevez 5000 pièces et :")
 				GameDialog.message("Au creux du lieu, son coeur vous confie une " + Bag.name(19) + " : plantée n'importe où, elle change la saison de toute une région.")
 				Faction.masterBeaten(faction)
 			else

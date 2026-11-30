@@ -10,7 +10,7 @@ Map = import "bind:game.map"
 Battle = import "bind:game.battle"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
-Material = import "wd:Levels/material"
+Loot = import "wd:Levels/loot"
 
 Bars = -917
 Width = 17
@@ -87,10 +87,9 @@ enter = function(args: string[]) do
 		Engine.setVariable(args[1] + "_clear_" + args[2], 1)
 		open(args)
 		Bag.earn(20 + 10 * (args[5]: int))
-		# (A material, the first time)
+		# (Something, the first time)
 		if Carnet.claim(args[1] + "_clear_" + args[2])
-			Bag.add(Material.of(args[1]), 1)
-			GameDialog.message("La salle est vide. Vous ramassez : " + Bag.name(Material.of(args[1])) + ".")
+			Loot.give(Loot.cleared(args[1], (args[2]: int)), "La salle est vide. Vous ramassez :")
 		end
 	else
 		open(args)

@@ -143,8 +143,18 @@ def main():
     sx, sy = door[0], door[1] + 4
     free = [(sx + dx, sy + dy) for dy in (0, 1, 2, -1) for dx in (3, -3, 4, -4) if g.eval(f"(Map.blockFree({sx + dx}, {sy + dy}): string)") == "true"]
     px, py = free[0]
+    # (What the game says : the trainer follows its Pokemon, the block is not always the one it was put on)
+    def moved():
+        return [l.strip() for l in open(g.folder + "/stdout.log", errors="replace") if "the trainer was closed in" in l]
+
+    before = len(moved())
     got = ends(px, py)
-    check("a fight that ends in the open : it stays there", got == (px, py), (got, (px, py)))
+    check("a fight that ends in the open : it is not moved", got and len(moved()) == before, (got, (px, py), moved()[before:]))
+    # In a wall beside a free block (the one of the house) : it could not move
+    wx, wy = next((door[0] + d, door[1]) for d in (1, -1, 2, -2)
+                  if g.eval(f"(Map.blockFree({door[0] + d}, {door[1]}): string)") == "false" and g.eval(f"(Map.blockFree({door[0] + d}, {door[1] + 1}): string)") == "true")
+    got = ends(wx, wy)
+    check("a fight that ends in a wall : not left there", got and len(moved()) > before and g.eval(f"Walker.to({px}, {py})", timeout=60) == "arrived", (got, (wx, wy)))
     for k, (dx, dy) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
         g.eval(f'Character.anchor(Character.addCharacter(-989, {px + dx}, {py + dy}, "cage_{k}", "", []: string))\nDev.reply("")')
     got = ends(px, py)

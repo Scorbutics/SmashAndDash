@@ -100,6 +100,7 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Levels/field.miniska
 	${GAME_ROOT_DIR}/Data/Craft/recipes.miniska
 	${GAME_ROOT_DIR}/Levels/material.miniska
+	${GAME_ROOT_DIR}/Levels/loot.miniska
 	${GAME_ROOT_DIR}/Levels/puzzles/dice.miniska
 	${GAME_ROOT_DIR}/Levels/puzzles/hedges.miniska
 	${GAME_ROOT_DIR}/Levels/puzzles/lianas.miniska

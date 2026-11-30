@@ -1,0 +1,141 @@
+# What the dungeons give, besides their material (Levels/material.miniska) : a list [item, amount, item, amount...]. What is found has the colour
+# of the place (its pigment, its tinted ball) ; nothing here helps in a battle that cannot be painted or bought.
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+GameDialog = import "bind:game.dialog"
+Material = import "wd:Levels/material"
+
+SuperPotion = 1
+Drops = 7
+Fiber = 20
+Camp = 25
+Baits = 26
+Brazier = 34
+# By kind : the tree, the forge, the cave, the workshop
+PIGMENTS = [22, 24, 23, 21]
+BALLS = [31, 33, 32, 30]
+DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+Lots = 6
+
+pigment = function(dungeon: string) : int do
+	return PIGMENTS[Material.kind(dungeon)]
+end
+
+tinted = function(dungeon: string) : int do
+	return BALLS[Material.kind(dungeon)]
+end
+
+# A number of a dungeon (the digits of its name, where it is) and of a salt : the same always
+number = function(dungeon: string, salt: int) : int do
+	value = 17 + salt * 3571
+	for(i = 0
+	 i < dungeon.size()
+	 i = i + 1) do
+		letter = dungeon[i] + ""
+		DIGITS | (d, k) do
+			if d == letter
+				value = (value * 31 + k * 7 + 3) % 9973
+			end
+		end
+	end
+	return ((value % 9973) * (value % 9973) + salt * 7) % 9973 / 7
+end
+
+two = function(a: int, many: int, b: int, more: int) : int[] do
+	return [a, many, b, more]
+end
+
+one = function(a: int, many: int) : int[] do
+	return [a, many]
+end
+
+# The lots of the big chests. The travel brazier : the workshop teaches it, a chest may have one before
+lot = function(dungeon: string, k: int) : int[] do
+	season = number(dungeon, 50 + k) % 4
+	return match k % Lots
+		when 0 then two(pigment(dungeon), 4, Drops + season, 1)
+		when 1 then two(tinted(dungeon), 2, Baits + season, 1)
+		when 2 then two(Camp, 1, SuperPotion, 1) + one(Fiber, 3)
+		when 3 then two(Drops + season, 1, Drops + (season + 1) % 4, 1) + one(Fiber, 2)
+		when 4 then two(Baits + season, 1, Baits + (season + 2) % 4, 1)
+		else one(Brazier, 1)
+	end
+end
+
+# The next lot of a dungeon, its first one drawn : never the same twice in it, whatever the chest opened first
+next = function(dungeon: string) : int[] do
+	first = number(dungeon, 1)
+	for(k = 0
+	 k < Lots
+	 k = k + 1) do
+		if Carnet.claim(dungeon + "_lot_" + (k: string))
+			return lot(dungeon, first + k)
+		end
+	end
+	return [SuperPotion, 2]
+end
+
+big = function(dungeon: string) : int[] do
+	return one(Material.of(dungeon), 3) + next(dungeon)
+end
+
+# The chest of a puzzle off the way
+small = function(dungeon: string, room: int) : int[] do
+	base = one(Material.of(dungeon), 1)
+	return match number(dungeon, 100 + room) % 4
+		when 0 then base + one(pigment(dungeon), 2)
+		when 1 then base + one(Fiber, 3)
+		when 2 then base + one(Drops + number(dungeon, 200 + room) % 4, 1)
+		else one(Material.of(dungeon), 2)
+	end
+end
+
+# A room cleared : one thing
+cleared = function(dungeon: string, room: int) : int[] do
+	return match number(dungeon, 300 + room) % 4
+		when 0 then one(pigment(dungeon), 1)
+		when 1 then one(Fiber, 2)
+		else one(Material.of(dungeon), 1)
+	end
+end
+
+# A guardian whose tool the player has already
+champion = function(dungeon: string) : int[] do
+	return two(tinted(dungeon), 2, Material.of(dungeon), 2)
+end
+
+# The heart of a place in peace, with its coins and its seed
+heart = function(dungeon: string) : int[] do
+	return one(2, 5) + two(tinted(dungeon), 3, Material.of(dungeon), 3)
+end
+
+# "3 Sève d'ambre, 1 Goutte d'été"
+text = function(found: int[]) : string do
+	result = ""
+	for(i = 0
+	 i < found.size()
+	 i = i + 2) do
+		if i > 0
+			result = result + ", "
+		end
+		result = result + (found[i + 1]: string) + " " + Bag.name(found[i])
+	end
+	return result
+end
+
+# In the bag, told
+give = function(found: int[], title: string) do
+	lines = title
+	for(i = 0
+	 i < found.size()
+	 i = i + 2) do
+		Bag.add(found[i], found[i + 1])
+		# (Four lines at most : two things on a line when there are many)
+		if found.size() > 6 && i % 4 != 0
+			lines = lines + ", " + text([found[i], found[i + 1]])
+		else
+			lines = lines + "¤" + text([found[i], found[i + 1]])
+		end
+	end
+	GameDialog.message(lines)
+end

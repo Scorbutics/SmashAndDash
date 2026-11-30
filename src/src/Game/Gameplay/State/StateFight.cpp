@@ -490,7 +490,9 @@ void StateFight::freeTrainer() {
 	constexpr auto Reach = 24;
 	auto seen = std::set<std::pair<int, int>>{ start };
 	auto open = std::vector<std::pair<int, int>>{ start };
-	while (!open.empty()) {
+	// (In a wall, however close to a free block : it could not move)
+	const auto inWall = m_worldState.getWorld().getCollisionProfile().collide(1, static_cast<std::size_t>(here.first), static_cast<std::size_t>(here.second));
+	while (!open.empty() && !inWall) {
 		const auto at = open.back();
 		open.pop_back();
 		for (const auto& step : { std::make_pair(0, 1), std::make_pair(1, 0), std::make_pair(0, -1), std::make_pair(-1, 0) }) {

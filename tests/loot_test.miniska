@@ -1,0 +1,54 @@
+# The loot of the dungeons (Levels/loot.miniska)
+Test = import "bind:std.native.test"
+Bag = import "bind:game.inventory"
+Loot = import "wd:Levels/loot"
+GameDialog = import "bind:game.dialog"
+
+run = function(args: string[]) do
+	places = ["w_arbre_31_30", "w_forge_27_30", "w_grotte_31_29", "w_atelier_34_29"]
+	places | (p, k) do
+		# The lots of a dungeon : all of them, each once, then potions
+		seen = []: string
+		for(i = 0
+		 i < Loot.Lots
+		 i = i + 1) do
+			found = Loot.next(p)
+			Test.check(found.size() % 2 == 0, "an item, an amount")
+			Test.check(seen.contains(Loot.text(found) + (found[0]: string) + (found.size(): string)) == false, "not twice")
+			seen = seen + (Loot.text(found) + (found[0]: string) + (found.size(): string))
+		end
+		Test.equal((Loot.next(p)[0]: string), "1", "nothing left : potions")
+		Test.equal((Loot.big(p)[0]: string), ((11 + k): string), "its material")
+		Test.equal((Loot.heart(p)[2]: string), (Loot.tinted(p): string), "its ball")
+	end
+	# The same always, and not the same everywhere
+	Test.equal((Loot.number("w_arbre_31_30", 3): string), (Loot.number("w_arbre_31_30", 3): string), "the same")
+	counts = [0, 0, 0, 0, 0, 0]
+	rooms = [0, 0, 0, 0]
+	for(x = 0
+	 x < 20
+	 x = x + 1) do
+		for(y = 0
+		 y < 15
+		 y = y + 1) do
+			name = "w_forge_" + ((x: string) + "_" + (y: string))
+			k = Loot.number(name, 1) % 6
+			counts[k] = counts[k] + 1
+			r = Loot.number(name, 300 + x) % 4
+			rooms[r] = rooms[r] + 1
+		end
+	end
+	# (300 dungeons : 50 a lot, 75 a room)
+	counts | (n, k) do
+		Test.check(n > 25 && n < 80, "a lot as often as another : " + (n: string))
+	end
+	rooms | (n, k) do
+		Test.check(n > 45 && n < 110, "a room as often : " + (n: string))
+	end
+	before = Bag.count(20)
+	Loot.give([20, 3, 21, 1], "Voici :")
+	Test.equal(((Bag.count(20) - before): string), "3", "in the bag")
+	Loot.give([20, 3, 21, 1, 7, 1, 25, 1], "Beaucoup :")
+	all = GameDialog.messages()
+	Test.equal(all[all.size() - 1], "Beaucoup :¤3 , 1 ¤1 , 1 ", "two on a line")
+end
