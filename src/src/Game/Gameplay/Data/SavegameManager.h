@@ -31,7 +31,6 @@ private:
 	void prepareSave();
 	void loadTrainer();
 	void saveTrainer(const std::string& mapName, int blockX, int blockY);
-	void loadPokemonTeam();
 	void loadVariables();
 	void saveVariables() const;
 

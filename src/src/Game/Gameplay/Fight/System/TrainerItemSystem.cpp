@@ -10,7 +10,6 @@
 #include "../BattleItems.h"
 #include "../BattleRules.h"
 #include "../../Data/Bag.h"
-#include "../../Data/EntityLoadEvent.h"
 #include "../../Data/Team.h"
 #include "../../PokeballComponent.h"
 #include "../../System/PokeballSystem.h"

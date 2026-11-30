@@ -35,7 +35,6 @@
 #include "../Gameplay/Control/GridMovementSystem.h"
 #include "Physic/Body.h"
 #include "Physic/Vect.h"
-#include "../Gameplay/Data/EntityLoadEvent.h"
 #include <cstdlib>
 #include "../Gameplay/Mobs/System/MobSpawningSystem.h"
 #include "../Gameplay/Fight/FightComponent.h"
@@ -651,10 +650,11 @@ namespace {
 PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
 	GameScriptModule(vm, "party") {
 	(void) entityManager;
+	(void) ged;
 
-	m_builder.bindField("addPokemon", [&vm, &ged, &worldState](std::vector<ska::NodeValue> params) {
+	m_builder.bindField("addPokemon", [&vm, &worldState](std::vector<ska::NodeValue> params) {
 		const auto id = Int(params[0]);
-		return AfterStep(vm, [&ged, &worldState, id]() {
+		return AfterStep(vm, [&worldState, id]() {
 		const auto dataFile = "./Data/Monsters/" + std::to_string(id) + ".ini";
 		if (!std::ifstream{ dataFile }.good()) {
 			SLOG_STATIC(ska::LogLevel::Warn, GameScriptModule) << "Script : no data for the pokemon " << id << " (" << dataFile << ")";
@@ -679,8 +679,6 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 			SLOG_STATIC(ska::LogLevel::Warn, GameScriptModule) << "Script : the team and the PC are full, the pokemon " << id << " is not added";
 			return ska::NodeValue{ false };
 		}
-		auto loadEvent = EntityLoadEvent{ details, static_cast<unsigned int>(id), hp };
-		ged.ska::Observable<EntityLoadEvent>::notifyObservers(loadEvent);
 		worldState.carnetSyncTeam();
 		return ska::NodeValue{ true };
 		});

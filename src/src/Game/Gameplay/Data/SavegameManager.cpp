@@ -9,7 +9,7 @@
 #include "../../Utils/ChargementImages.h"
 #include "Base/Values/Strings/StringUtils.h"
 #include "Base/IO/Files/FileUtils.h"
-#include "../../Gameplay/Data/Statistics.h"
+#include "Base/IO/Readers/IniReader.h"
 #include "Logging/Logger.h"
 #include "Core/ECS/EntityManager.h"
 #include "Game/Gameplay/World/Generation/InfiniteFiles.h"
@@ -62,7 +62,6 @@ std::string SavegameManager::getSaveName() const {
 void SavegameManager::loadGame(const std::string& pathname) {
 	m_pathname = pathname;
 	loadTrainer();
-	loadPokemonTeam();
 	loadVariables();
 
 	std::ofstream tmpScriptList((SaveDirectory() + m_pathname + "/tmpscripts.data").c_str(), std::ios::trunc);
@@ -105,33 +104,6 @@ void SavegameManager::saveVariables() const {
 	for (const auto& name : names) {
 		file << name << "=" << m_game_variables.at(name) << "\n";
 	}
-}
-
-void SavegameManager::loadPokemonTeam() {
-	ska::IniReader pkmnReader;
-	unsigned int index = 0;
-
-	const auto basePath = SaveDirectory() + m_pathname + "/Team/";
-
-	do {
-		const std::string& id = ska::StringUtils::intToStr(index);
-		pkmnReader.load(basePath + id + ".ini");
-		if(pkmnReader.isLoaded()) {
-
-
-			const auto charId = pkmnReader.get<int>("Data id");
-			const auto charExp = pkmnReader.get<unsigned int>("Data experience");
-			const auto charHp = pkmnReader.get<unsigned int>("Stats hp");
-
-			const auto pokemonDBPath = "./Data/Monsters/" + ska::StringUtils::intToStr(charId) + ".ini";
-			ska::IniReader detailsReader(pokemonDBPath);
-			EntityLoadEvent ele(detailsReader, charId, charHp);
-			ele.stats->setExperience(charExp);
-			m_ged.ska::Observable<EntityLoadEvent>::notifyObservers(ele);
-		}
-		index++;
-	} while (pkmnReader.isLoaded());
-
 }
 
 const std::string& SavegameManager::getStartChipsetName() {
