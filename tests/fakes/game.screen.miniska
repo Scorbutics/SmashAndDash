@@ -4,6 +4,8 @@ next = 0
 isOpen = false
 current = ""
 texts = []: string
+# All the texts since "forget", whatever was built after
+all = []: string
 keys = []: string
 notices = []: string
 
@@ -14,6 +16,13 @@ end
 close = function() do
 	isOpen = false
 end
+openBattle = function() : bool do
+	isOpen = true
+	return true
+end
+limit = function(time: int) do end
+track = function(node: int, name: string) do end
+hotkey = function(item: int, key: int) do end
 width = function() : int do return 1280 end
 height = function() : int do return 720 end
 below = []: string
@@ -44,6 +53,7 @@ item = function(parent: int, key: string, image: string, focusedImage: string, c
 end
 text = function(parent: int, value: string, size: int, color: string, outline: int, align: string, x: int, y: int) : int do
 	texts = texts + value
+	all = all + value
 	return 1
 end
 sprite = function(parent: int, monster: int, scale: float, x: int, y: int) : int do return 1 end
@@ -97,3 +107,10 @@ shown = function() : string[] do return texts end
 items = function() : string[] do return keys end
 told = function() : string[] do return notices end
 opened = function() : bool do return isOpen end
+written = function() : string[] do return all end
+# The events not taken and what was written are forgotten
+forget = function() do
+	all = []: string
+	events = []: string[]
+	next = 0
+end

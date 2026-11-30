@@ -32,7 +32,7 @@ ScriptScreen::ScriptScreen(CustomEntityManager& em, PokemonGameEventDispatcher& 
 	ska::SubObserver<InterfaceEvent>(std::bind(&ScriptScreen::onInterface, this, std::placeholders::_1), ged),
 	m_entities(em),
 	m_worldState(worldState),
-	m_layer([this](Ui::Canvas& canvas) { render(canvas); }, GUI_DEFAULT_DISPLAY_PRIORITY - 2) {
+	m_layer([this](Ui::Canvas& canvas) { render(canvas); }, GUI_DEFAULT_DISPLAY_PRIORITY) {
 }
 
 bool ScriptScreen::onInterface(InterfaceEvent& event) {
@@ -48,28 +48,70 @@ void ScriptScreen::refresh(unsigned int ellapsedTime) {
 	auto& screen = m_worldState.screen();
 	const auto* trainer = m_worldState.getEntityLocator().getEntityId(SCRIPT_ENTITY_TRAINER);
 	m_time += ellapsedTime;
-	if (screen.active() && (m_closing || screen.orphan() || m_hidden || m_worldState.battleStage() != nullptr || trainer == nullptr)) {
+	// (One over a battle goes with the battle, not with the interface of the map it hides)
+	const auto gone = screen.battle() ? m_worldState.battleStage() == nullptr : m_hidden || m_worldState.battleStage() != nullptr || trainer == nullptr;
+	if (screen.active() && (m_closing || screen.orphan() || gone)) {
 		if (screen.orphan()) {
 			SLOG(ska::LogLevel::Info) << "Screen : its script is over, it closes";
 		}
 		screen.close();
 	}
 	m_closing = false;
-	if (screen.active() && !m_shown) {
-		// The trainer waits (the menu does the same)
+	const auto holds = screen.active() && !screen.battle();
+	if (holds && !m_heldTrainer.has_value()) {
+		// The trainer waits
 		HoldPlayerControls(m_entities, *trainer);
 		m_heldTrainer = *trainer;
 		m_worldState.setMenuOpen(true);
-	} else if (!screen.active() && m_shown) {
-		if (m_heldTrainer.has_value()) {
-			ReleasePlayerControls(m_entities, *m_heldTrainer);
-			m_heldTrainer.reset();
-		}
+	} else if (!holds && m_heldTrainer.has_value()) {
+		ReleasePlayerControls(m_entities, *m_heldTrainer);
+		m_heldTrainer.reset();
 		m_worldState.setMenuOpen(false);
 	}
 	m_shown = screen.active();
 	const auto size = m_worldState.getCamera().getScreenSize();
 	screen.update(ellapsedTime, size.x, size.y);
+	track(ellapsedTime);
+}
+
+void ScriptScreen::track(unsigned int ellapsedTime) {
+	const auto& screen = m_worldState.screen();
+	if (!screen.active()) {
+		m_tracked.clear();
+		return;
+	}
+	const auto step = static_cast<float>(ellapsedTime) / 1000.F;
+	for (const auto& layer : screen.layers()) {
+		for (const auto& node : layer.nodes) {
+			if (node.track.empty()) {
+				continue;
+			}
+			auto& shown = m_tracked[node.track];
+			if (node.kind == Ui::NodeKind::Text) {
+				if (shown.text != node.text) {
+					shown.text = node.text;
+					shown.age = 0;
+				} else {
+					shown.age += ellapsedTime;
+				}
+			} else if (!shown.seen) {
+				shown.value = shown.trail = node.ratio;
+			} else if (node.ratio < shown.value) {
+				// What is lost : the bar goes there, the part lost stays a moment then follows
+				shown.value = std::max(node.ratio, shown.value - 1.4F * step);
+				shown.hold = 450;
+			} else {
+				shown.value = std::min(node.ratio, shown.value + 0.9F * step);
+				if (shown.hold > ellapsedTime) {
+					shown.hold -= ellapsedTime;
+				} else {
+					shown.trail = std::max(shown.value, shown.trail - 0.7F * step);
+				}
+				shown.trail = std::max(shown.trail, shown.value);
+			}
+			shown.seen = true;
+		}
+	}
 }
 
 void ScriptScreen::graphicUpdate(ska::DrawableContainer& drawables) {
@@ -87,7 +129,16 @@ bool ScriptScreen::onKey(ska::InputKeyEvent& event) {
 		auto& screen = m_worldState.screen();
 		const auto dx = (pressed(ska::MoveRight) ? 1 : 0) - (pressed(ska::MoveLeft) ? 1 : 0);
 		const auto dy = (pressed(ska::MoveDown) ? 1 : 0) - (pressed(ska::MoveUp) ? 1 : 0);
-		if (menu && !m_lastMenu) {
+		const ska::InputAction hotkeys[] = { ska::InputAction::ShotSkill1, ska::InputAction::ShotSkill2, ska::InputAction::ShotSkill3, ska::InputAction::ShotSkill4 };
+		auto hotkey = 0;
+		for (auto i = 0; i < 4; i++) {
+			if (actions[hotkeys[i]] && !m_lastHotkeys[static_cast<std::size_t>(i)]) {
+				hotkey = i + 1;
+			}
+		}
+		if (hotkey > 0) {
+			screen.press(hotkey);
+		} else if (menu && !m_lastMenu && !screen.battle()) {
 			// (At the next update : the menu does not see the same key open it)
 			m_closing = true;
 		} else if (back && !m_lastBack) {
@@ -97,6 +148,10 @@ bool ScriptScreen::onKey(ska::InputKeyEvent& event) {
 		} else if (dx != 0 || dy != 0) {
 			screen.move(dx, dx != 0 ? 0 : dy);
 		}
+	}
+	const ska::InputAction held[] = { ska::InputAction::ShotSkill1, ska::InputAction::ShotSkill2, ska::InputAction::ShotSkill3, ska::InputAction::ShotSkill4 };
+	for (auto i = std::size_t{ 0 }; i < 4; i++) {
+		m_lastHotkeys[i] = actions[held[i]];
 	}
 	m_lastToggles = toggles;
 	m_lastConfirm = confirm;
@@ -199,7 +254,16 @@ void ScriptScreen::render(Ui::Canvas& canvas) const {
 				style.size = static_cast<unsigned int>(node.size);
 				style.color = Colour(focused ? node.focusedColor : node.color);
 				style.outline = node.outline;
-				canvas.text(node.text, style, box.x, box.y, node.align == "center" ? Ui::Align::Center : (node.align == "right" ? Ui::Align::Right : Ui::Align::Left));
+				auto text = node.text;
+				if (const auto found = m_tracked.find(node.track); !node.track.empty() && found != m_tracked.end()) {
+					// Letter by letter (UTF-8 : not in the middle of a letter)
+					auto letters = std::min(text.size(), static_cast<std::size_t>(found->second.age / 20));
+					while (letters < text.size() && (static_cast<unsigned char>(text[letters]) & 0xC0) == 0x80) {
+						letters++;
+					}
+					text.resize(letters);
+				}
+				canvas.text(text, style, box.x, box.y, node.align == "center" ? Ui::Align::Center : (node.align == "right" ? Ui::Align::Right : Ui::Align::Left));
 				break;
 			}
 			case Ui::NodeKind::Sprite:
@@ -219,6 +283,10 @@ void ScriptScreen::render(Ui::Canvas& canvas) const {
 				auto bar = Ui::Bar{};
 				bar.ratio = node.ratio;
 				bar.trail = node.ratio;
+				if (const auto found = m_tracked.find(node.track); !node.track.empty() && found != m_tracked.end()) {
+					bar.ratio = found->second.value;
+					bar.trail = found->second.trail;
+				}
 				bar.fill = Colour(node.color);
 				canvas.bar(box, bar);
 				break;

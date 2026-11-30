@@ -62,6 +62,11 @@ namespace Ui {
 		// Shown only when its item has the focus ; it moves a little then
 		bool onlyFocused = false;
 		bool bob = false;
+		// A bar that goes to its value over a moment (the part lost stays a while), a text that appears letter by letter : by
+		// a name of their own, kept while the screen is built again
+		std::string track;
+		// The key 1 to 4 that chooses it (0 : none)
+		int hotkey = 0;
 		// Where it comes from when its layer appears, pixels
 		int slideX = 0;
 		int slideY = 0;
@@ -82,7 +87,9 @@ namespace Ui {
 	class ScreenModel {
 	public:
 		// False : another script has a screen open. "owner" : the life of the script, the screen closes with it
-		bool open(std::weak_ptr<void> owner, int width, int height);
+		bool open(std::weak_ptr<void> owner, int width, int height, bool battle = false);
+		// Over a battle : it stays during it (the trainer is held by the battle already)
+		bool battle() const { return m_battle; }
 		void close();
 		bool active() const { return m_active; }
 		bool orphan() const { return m_active && m_owner.expired(); }
@@ -115,7 +122,12 @@ namespace Ui {
 		// Where the slider was clicked last, percent
 		int slid() const { return m_slid; }
 
-		// What the script waits for : ["slide", key], ["focus", key], ["choose", key], ["edge", left right up down], ["back", ""], ["resize", ""],
+		// An event "timeout" after that long without another one being waited for (0 : none)
+		void limit(unsigned int time) { m_limit = time; }
+		// The key of an item
+		void press(int hotkey);
+
+		// What the script waits for : ["timeout", ""], ["slide", key], ["focus", key], ["choose", key], ["edge", left right up down], ["back", ""], ["resize", ""],
 		// ["closed", ""]
 		bool ready() const { return !m_active || !m_events.empty(); }
 		ScreenEvent next();
@@ -131,6 +143,8 @@ namespace Ui {
 		const ScreenNode* focusedNode() const;
 
 		bool m_active = false;
+		bool m_battle = false;
+		unsigned int m_limit = 0;
 		std::weak_ptr<void> m_owner;
 		int m_width = 0;
 		int m_height = 0;

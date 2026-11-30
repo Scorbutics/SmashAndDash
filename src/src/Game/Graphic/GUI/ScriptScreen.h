@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <map>
 #include <optional>
 #include <string>
@@ -60,8 +61,20 @@ private:
 	bool m_lastConfirm = true;
 	bool m_lastBack = true;
 	bool m_lastMenu = true;
+	std::array<bool, 4> m_lastHotkeys{ true, true, true, true };
 	bool m_lastClick = true;
 	ska::Point<int> m_mouse{};
 	mutable std::map<int, std::optional<ska::Texture>> m_charsets;
 	mutable std::map<std::string, std::optional<ska::Texture>> m_pictures;
+	// By their names : the bars on their way to their value (and the part lost), the texts being written
+	struct Shown {
+		float value = 0.F;
+		float trail = 0.F;
+		unsigned int hold = 0;
+		std::string text;
+		unsigned int age = 0;
+		bool seen = false;
+	};
+	std::map<std::string, Shown> m_tracked;
+	void track(unsigned int ellapsedTime);
 };

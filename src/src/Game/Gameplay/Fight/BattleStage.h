@@ -1,6 +1,7 @@
 #pragma once
 #include <functional>
 #include <optional>
+#include <array>
 #include <string>
 #include <vector>
 #include "Core/ECS/ECSDefines.h"
@@ -129,11 +130,22 @@ struct BattleEvolution {
 	int to = 0;
 };
 
-// A clash as in a cross-over of the classic battles and the fighting games (ClashSystem, drawn by ClashArena) : the battle
-// stops, the camera dives on the two Pokemon, the map around them breaks tile by tile, a screen "VS", a battleground is
-// rebuilt from those tiles (seen from behind the Pokemon of the player, the opponent in front of it), then rounds as in
-// the first games : the menu of the skills, each skill with its message and its hit. Then the tiles go back, the real time
-// goes on. Its times are real time (ms).
+// What an effect of a skill did in a turn, for the script of the turn (Clash.effect...) : "stat", "status", "flinch",
+// "guard" ; the side of the fighter (0 the player, 1 the opponent)
+struct TurnEffect {
+	std::string kind;
+	int side = 0;
+	int stat = 0;
+	int change = 0;
+	bool changed = true;
+	std::string status;
+};
+
+// A turn as in a cross-over of the classic battles and the fighting games, over the real time battle : the battle stops, the
+// camera dives on the two Pokemon, the map around them breaks tile by tile, a screen "VS", a battleground is rebuilt from
+// those tiles (seen from behind the Pokemon of the player, the opponent in front of it), then rounds as in the first games.
+// Then the tiles go back, the real time goes on. Its script (Data/Battle/turn.miniska) gives the orders (game.clash),
+// ClashSystem plays them, ClashArena draws them, the script draws the interface (a screen). Its times are real time (ms).
 struct BattleTurn {
 	// A clash (both attacked at once : both act), an opening (a dodge at the last moment : the player acts alone in the
 	// first round)
@@ -147,11 +159,9 @@ struct BattleTurn {
 	// "ROUND 1", then "FIGHT !"
 	static constexpr unsigned int RoundDuration = 1400;
 	static constexpr unsigned int FightAt = 750;
-	static constexpr unsigned int MenuDuration = 10000;
-	// An action : its message, the wind up, the hit, then the next one
+	// An action : the wind up, the hit, then the next one
 	static constexpr unsigned int HitDelay = 700;
 	static constexpr unsigned int ActionDuration = 1600;
-	static constexpr unsigned int RoundEndDuration = 600;
 	static constexpr unsigned int KnockOutDuration = 2000;
 	static constexpr unsigned int ReturnDuration = 1000;
 	// The battleground is shown from the step Versus to the step Return
@@ -172,12 +182,6 @@ struct BattleTurn {
 	ska::Point<float> center;
 	std::string pokemon;
 	std::string opponentName;
-	std::vector<std::string> skills;
-	std::vector<std::string> skillTypes;
-	std::size_t selected = 0;
-	// The message of the round (it appears letter by letter), since when
-	std::string message;
-	unsigned int messageAge = 0;
 	// The action played : who, on whom, the skill (its sprite : Sprites/Fight/<id>.png), its hit (the damage, since when)
 	ska::EntityId attacker = 0;
 	ska::EntityId target = 0;
@@ -186,11 +190,6 @@ struct BattleTurn {
 	bool hit = false;
 	unsigned int hitAge = 0;
 	int damage = 0;
-	// The bag of the menu (after the skills : "SAC") : open, its items (the bag : their ids, names, amounts)
-	bool bag = false;
-	std::vector<int> itemIds;
-	std::vector<std::string> items;
-	std::vector<int> itemCounts;
 	// The action played is an item of the bag (-1 : a skill) : a healing item (the hit points given), a pokeball thrown at
 	// the opponent (its shakes, caught). The ball : it flies, the Pokemon goes in, the ball drops, then each shake
 	int item = -1;
@@ -209,8 +208,34 @@ struct BattleTurn {
 	bool tick = false;
 	// The hits in a row of the Pokemon of the player ("2 COUPS !")
 	int combo = 0;
-	// The Pokemon K.O. in the turn
+	// The Pokemon K.O. in the turn, what is written then
 	ska::EntityId knockedOut = 0;
+	std::string knockOutLine;
+
+	// The order of the script : given (a new serial), "busy" until the part it waits for is played
+	enum class Order { None, Intro, Round, Menu, Act, Settle, Hurt, Item, Wear, KnockOut, Leave };
+	struct Command {
+		Order order = Order::None;
+		int side = 0;
+		// A skill, an item, a round and their number, the time that passes
+		int value = 0;
+		int other = 0;
+		std::string text;
+	};
+	Command command;
+	unsigned int serial = 0;
+	unsigned int taken = 0;
+	bool busy = false;
+	// The time the action played lasts
+	unsigned int length = ActionDuration;
+	// What the orders gave : the effectiveness of the hit (percents), whether it hit a protected Pokemon, whether the skill
+	// takes hit points, its effects ; what an item did ("healed", "none", "caught", "free") ; what wore off on each side
+	int effectiveness = 100;
+	bool guarded = false;
+	bool damaging = false;
+	std::vector<TurnEffect> effects;
+	std::string result;
+	std::array<std::vector<std::string>, 2> worn;
 	bool active() const { return kind != Kind::None; }
 };
 

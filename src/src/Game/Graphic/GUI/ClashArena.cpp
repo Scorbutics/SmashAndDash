@@ -89,21 +89,13 @@ namespace {
 		return ska::Color{ Byte(static_cast<float>(r)), Byte(static_cast<float>(g)), Byte(static_cast<float>(b)), Byte(alpha) };
 	}
 
-	// The colours of the types of the skills (as their data names them)
-	ska::Color TypeColor(const std::string& type) {
-		if (type == "Feu") { return Rgba(236, 92, 48); }
-		if (type == "Eau") { return Rgba(64, 130, 236); }
-		if (type == "Plante") { return Rgba(78, 178, 76); }
-		if (type == "Electrique") { return Rgba(232, 190, 30); }
-		if (type == "Vol") { return Rgba(120, 150, 230); }
-		if (type == "Poison") { return Rgba(160, 70, 170); }
-		if (type == "Sol") { return Rgba(190, 150, 70); }
-		if (type == "Insecte") { return Rgba(150, 180, 40); }
-		if (type == "Tenebres") { return Rgba(90, 70, 80); }
-		if (type == "Dragon") { return Rgba(100, 60, 220); }
-		if (type == "Acier") { return Rgba(150, 160, 180); }
-		return Rgba(150, 140, 120);
-	}
+	// The colours of the theme (tools/tilegen/ui.py) : sumi ink on parchment, the red of a seal, the teal of what is chosen,
+	// ochre
+	ska::Color Sumi(float alpha = 255.F) { return Rgba(27, 23, 18, alpha); }
+	ska::Color Paper(float alpha = 255.F) { return Rgba(246, 238, 214, alpha); }
+	ska::Color Seal(float alpha = 255.F) { return Rgba(196, 74, 60, alpha); }
+	ska::Color Jade(float alpha = 255.F) { return Rgba(72, 190, 170, alpha); }
+	ska::Color Ochre(float alpha = 255.F) { return Rgba(232, 178, 70, alpha); }
 
 	Ui::TextStyle Style(unsigned int size, ska::Color color, int outline, ska::Color outlineColor, float scale = 1.F, float alpha = 255.F) {
 		auto style = Ui::TextStyle{};
@@ -116,14 +108,14 @@ namespace {
 		return style;
 	}
 
-	// A big text of the fighting games : its centre at x y, a drop shadow, a thick outline
+	// A big word, brushed : its centre at x y, a wash of ink under it, a thick outline
 	void Shout(const Ui::Canvas& canvas, const std::string& text, unsigned int size, ska::Color color, ska::Color outline, float x, float y, float scale, float alpha) {
 		if (alpha <= 0.F || text.empty()) {
 			return;
 		}
 		const auto top = static_cast<int>(y - static_cast<float>(size) * 0.62F);
 		const auto shadow = std::max(2, static_cast<int>(static_cast<float>(size) / 16.F));
-		canvas.text(text, Style(size, Rgba(0, 0, 0), 0, Rgba(0, 0, 0), scale, alpha * 0.6F), static_cast<int>(x) + shadow, top + shadow, Ui::Align::Center);
+		canvas.text(text, Style(size, Sumi(), 0, Sumi(), scale, alpha * 0.45F), static_cast<int>(x) + shadow, top + shadow, Ui::Align::Center);
 		canvas.text(text, Style(size, color, std::max(2, static_cast<int>(size) / 18), outline, scale, alpha), static_cast<int>(x), top, Ui::Align::Center);
 	}
 
@@ -715,34 +707,26 @@ void ClashArena::render(ska::Renderer& renderer) const {
 		break;
 	case Step::Rebuild:
 		renderScene(canvas, t, -1.F);
-		renderHud(canvas, Clamp01((t - 900.F) / 200.F));
 		// The flash of the end of the screen "VS"
 		canvas.fill(Rgba(255, 255, 255, 255.F * (1.F - Clamp01(t / 260.F))), all);
 		break;
 	case Step::Round:
 		renderScene(canvas, 1e6F, -1.F);
-		renderHud(canvas, 1.F);
 		renderRound(canvas);
 		break;
 	case Step::Menu:
 		renderScene(canvas, 1e6F, -1.F);
-		renderHud(canvas, 1.F);
-		renderMenu(canvas);
 		break;
 	case Step::Acting:
 	case Step::RoundEnd:
 		renderScene(canvas, 1e6F, -1.F);
-		renderHud(canvas, 1.F);
-		renderMessage(canvas, 1.F);
 		break;
 	case Step::KnockOut:
 		renderScene(canvas, 1e6F, -1.F);
-		renderHud(canvas, 1.F);
 		renderKnockOut(canvas);
 		break;
 	case Step::Return:
 		renderScene(canvas, 1e6F, t);
-		renderHud(canvas, 1.F - Clamp01(t / 250.F));
 		canvas.fill(Rgba(255, 255, 255, 230.F * (1.F - Clamp01(t / 160.F))), all);
 		break;
 	}
@@ -764,7 +748,7 @@ void ClashArena::renderImpact(Ui::Canvas& canvas) const {
 	for (auto i = 0; i < 12; i++) {
 		const auto band = w * 0.014F;
 		const auto inset = static_cast<int>(static_cast<float>(i) * band);
-		const auto color = Rgba(0, 0, 0, (16.F + 10.F * zoom) * vignette);
+		const auto color = Sumi((16.F + 10.F * zoom) * vignette);
 		const auto thick = static_cast<int>(band) + 1;
 		canvas.fill(color, ska::Rectangle{ 0, inset, screen.x, thick });
 		canvas.fill(color, ska::Rectangle{ 0, screen.y - inset - thick, screen.x, thick });
@@ -779,7 +763,7 @@ void ClashArena::renderImpact(Ui::Canvas& canvas) const {
 		const auto inner = (0.30F + 0.16F * Hash(i, frame)) * w * 0.5F * (1.F - 0.35F * zoom);
 		const auto dx = std::cos(angle);
 		const auto dy = std::sin(angle);
-		Line(canvas, Rgba(255, 255, 255, linesAlpha * (0.5F + 0.5F * Hash(i, frame, 1))), focus.x + dx * inner, focus.y + dy * inner, focus.x + dx * w * 1.5F, focus.y + dy * w * 1.5F, 1 + static_cast<int>(Hash(i, 9) * 3.F));
+		Line(canvas, Paper(linesAlpha * (0.5F + 0.5F * Hash(i, frame, 1))), focus.x + dx * inner, focus.y + dy * inner, focus.x + dx * w * 1.5F, focus.y + dy * w * 1.5F, 1 + static_cast<int>(Hash(i, 9) * 3.F));
 	}
 
 	// The energies of the two Pokemon meet : bolts, a shock wave, sparks
@@ -788,7 +772,7 @@ void ClashArena::renderImpact(Ui::Canvas& canvas) const {
 		const auto fade = 255.F * (1.F - Clamp01((total - 300.F) / 220.F));
 		for (auto i = 0; i < 8; i++) {
 			const auto angle = static_cast<float>(i) * 2.F * Pi / 8.F + Hash(i, frame / 2) * 0.5F;
-			const auto glow = i % 2 == 0 ? Rgba(80, 170, 255) : Rgba(255, 80, 60);
+			const auto glow = i % 2 == 0 ? Jade() : Seal();
 			Bolt(canvas, focus.x, focus.y, focus.x + std::cos(angle) * reach, focus.y + std::sin(angle) * reach, 18.F, i * 31 + frame, glow, fade);
 		}
 	}
@@ -797,7 +781,7 @@ void ClashArena::renderImpact(Ui::Canvas& canvas) const {
 		const auto alpha = 230.F * (1.F - total / 600.F);
 		for (auto i = 0; i < 72; i++) {
 			const auto angle = static_cast<float>(i) * 2.F * Pi / 72.F;
-			canvas.fill(Rgba(255, 240, 200, alpha), ska::Rectangle{ static_cast<int>(focus.x + std::cos(angle) * radius) - 3, static_cast<int>(focus.y + std::sin(angle) * radius * 0.8F) - 3, 6, 6 });
+			canvas.fill(Paper(alpha), ska::Rectangle{ static_cast<int>(focus.x + std::cos(angle) * radius) - 3, static_cast<int>(focus.y + std::sin(angle) * radius * 0.8F) - 3, 6, 6 });
 		}
 	}
 	if (total < 800.F) {
@@ -807,7 +791,7 @@ void ClashArena::renderImpact(Ui::Canvas& canvas) const {
 			const auto x = focus.x + std::cos(angle) * speed * total;
 			const auto y = focus.y + std::sin(angle) * speed * total + 0.0011F * total * total;
 			const auto size = static_cast<int>(8.F * (1.F - total / 800.F)) + 1;
-			const auto color = i % 3 == 0 ? Rgba(255, 255, 255) : Rgba(255, 220, 80);
+			const auto color = i % 3 == 0 ? Paper() : Ochre();
 			canvas.fill(color, ska::Rectangle{ static_cast<int>(x), static_cast<int>(y), size, size });
 		}
 	}
@@ -816,11 +800,11 @@ void ClashArena::renderImpact(Ui::Canvas& canvas) const {
 	if (turn.step == Step::Zoom) {
 		const auto beat = [&](float at) { const auto d = static_cast<float>(turn.time) - at; return d >= 0.F && d < 160.F ? 1.F - d / 160.F : 0.F; };
 		const auto pulse = std::max(beat(0.F), beat(280.F));
-		canvas.fill(Rgba(200, 20, 30, 80.F * pulse), ska::Rectangle{ 0, 0, screen.x, screen.y });
+		canvas.fill(Seal(70.F * pulse), ska::Rectangle{ 0, 0, screen.x, screen.y });
 	}
 	const auto bars = static_cast<int>(EaseOut((total - 250.F) / 350.F) * h * 0.09F);
-	canvas.fill(Rgba(0, 0, 0), ska::Rectangle{ 0, 0, screen.x, bars });
-	canvas.fill(Rgba(0, 0, 0), ska::Rectangle{ 0, screen.y - bars, screen.x, bars });
+	canvas.fill(Sumi(), ska::Rectangle{ 0, 0, screen.x, bars });
+	canvas.fill(Sumi(), ska::Rectangle{ 0, screen.y - bars, screen.x, bars });
 
 	// "CLASH !" stamped, then it goes up
 	if (total >= 60.F) {
@@ -828,7 +812,7 @@ void ClashArena::renderImpact(Ui::Canvas& canvas) const {
 		const auto y = h * 0.2F - EaseIn(zoom) * h * 0.3F;
 		const auto alpha = 255.F * Clamp01((total - 60.F) / 60.F) * (1.F - Clamp01((zoom - 0.6F) / 0.4F));
 		const auto wiggle = total < 400.F ? std::sin(total * 0.08F) * 6.F * (1.F - total / 400.F) : 0.F;
-		Shout(canvas, opening ? "OUVERTURE !" : "CLASH !", 72, opening ? Rgba(110, 235, 255) : Rgba(255, 220, 60), opening ? Rgba(10, 40, 100) : Rgba(140, 20, 10), w / 2.F + wiggle, y, stamp, alpha);
+		Shout(canvas, opening ? "OUVERTURE !" : "CLASH !", 72, opening ? Jade() : Seal(), Paper(), w / 2.F + wiggle, y, stamp, alpha);
 	}
 
 	// The flash of the impact
@@ -847,7 +831,7 @@ void ClashArena::renderShatter(Ui::Canvas& canvas) const {
 	const auto size = blockSize * zoom;
 	const auto night = [h](float y) {
 		const auto u = Clamp01(y / h);
-		return Rgba(static_cast<int>(Lerp(14.F, 52.F, u)), static_cast<int>(Lerp(8.F, 18.F, u)), static_cast<int>(Lerp(34.F, 64.F, u)));
+		return Rgba(static_cast<int>(Lerp(27.F, 82.F, u)), static_cast<int>(Lerp(23.F, 66.F, u)), static_cast<int>(Lerp(18.F, 48.F, u)));
 	};
 
 	// The blocks break away from the middle outwards : the night behind them
@@ -922,7 +906,7 @@ void ClashArena::renderShatter(Ui::Canvas& canvas) const {
 		const auto top = toScreen(ska::Point<float>{ static_cast<float>(origin.x), static_cast<float>(origin.y) - static_cast<float>(drawn.z) });
 		const auto feetX = top.x + sw * zoom / 2.F;
 		const auto feetY = top.y + sh * zoom;
-		const auto glow = entity == turn.player ? Rgba(80, 160, 255, 90.F) : Rgba(255, 80, 60, 90.F);
+		const auto glow = entity == turn.player ? Jade(90.F) : Seal(90.F);
 		Ellipse(canvas, feetX, feetY - 4.F, sw * zoom * 0.45F, sw * zoom * 0.14F, glow);
 		auto effect = ska::RenderEffect{};
 		effect.scaleX = zoom;
@@ -936,8 +920,8 @@ void ClashArena::renderShatter(Ui::Canvas& canvas) const {
 
 	// The black bars stay
 	const auto bars = static_cast<int>(h * 0.09F);
-	canvas.fill(Rgba(0, 0, 0), ska::Rectangle{ 0, 0, screen.x, bars });
-	canvas.fill(Rgba(0, 0, 0), ska::Rectangle{ 0, screen.y - bars, screen.x, bars });
+	canvas.fill(Sumi(), ska::Rectangle{ 0, 0, screen.x, bars });
+	canvas.fill(Sumi(), ska::Rectangle{ 0, screen.y - bars, screen.x, bars });
 	// The light grows before the screen "VS"
 	canvas.fill(Rgba(255, 255, 255, 255.F * EaseIn((t - 700.F) / 200.F)), ska::Rectangle{ 0, 0, screen.x, screen.y });
 }
@@ -953,32 +937,35 @@ void ClashArena::renderVersus(Ui::Canvas& canvas) const {
 	const auto ox = static_cast<float>(offset.x);
 	const auto oy = static_cast<float>(offset.y);
 
-	canvas.fill(Rgba(10, 6, 20), ska::Rectangle{ 0, 0, screen.x, screen.y });
-	// The two sides slide in, split by a diagonal
+	canvas.fill(Paper(), ska::Rectangle{ 0, 0, screen.x, screen.y });
+	// The two sides slide in, a wash of colour each, split by a diagonal
 	const auto slide = 1.F - EaseOut(t / 260.F);
 	for (auto y = 0; y < screen.y; y += 4) {
 		const auto u = static_cast<float>(y) / h;
 		const auto split = Lerp(w * 0.60F, w * 0.40F, u) + ox;
 		const auto left = -slide * w;
 		const auto right = slide * w;
-		canvas.fill(Rgba(static_cast<int>(20.F + 40.F * u), static_cast<int>(60.F + 30.F * u), static_cast<int>(200.F - 60.F * u)), ska::Rectangle{ static_cast<int>(left), y, static_cast<int>(split - left), 4 });
-		canvas.fill(Rgba(static_cast<int>(150.F + 80.F * u), 30, static_cast<int>(50.F - 20.F * u)), ska::Rectangle{ static_cast<int>(split + right), y, static_cast<int>(w - split + 4.F), 4 });
+		canvas.fill(Jade(80.F + 90.F * u), ska::Rectangle{ static_cast<int>(left), y, static_cast<int>(split - left), 4 });
+		canvas.fill(Seal(80.F + 90.F * u), ska::Rectangle{ static_cast<int>(split + right), y, static_cast<int>(w - split + 4.F), 4 });
 	}
-	// Speed lines in each side
+	// Dry strokes of the brush in each side
 	for (auto i = 0; i < 16; i++) {
 		const auto y = Hash(i, 40) * h;
 		const auto speed = 1.2F + Hash(i, 41) * 1.6F;
 		const auto run = std::fmod(static_cast<float>(m_time) * speed + Hash(i, 42) * w, w + 300.F) - 150.F;
 		const auto length = 80.F + Hash(i, 43) * 160.F;
-		if (y > h * 0.5F) {
-			Line(canvas, Rgba(200, 230, 255, 70.F), run, y, run + length, y, 2);
-		} else {
-			Line(canvas, Rgba(255, 220, 200, 70.F), w - run, y, w - run - length, y, 2);
-		}
+		const auto x = y > h * 0.5F ? run : w - run - length;
+		Line(canvas, Sumi(34.F), x, y, x + length, y, 2);
 	}
-	// The lightning between the two sides
+	// The stroke of ink between the two sides, drawn from the top : thick in its middle, ragged
 	if (t > 200.F) {
-		Bolt(canvas, w * 0.60F + ox, -10.F, w * 0.40F + ox, h + 10.F, 22.F, static_cast<int>(m_time / 50), Rgba(255, 220, 90), 255.F * Clamp01((t - 200.F) / 100.F));
+		const auto drawn = EaseOut((t - 200.F) / 220.F) * (h + 20.F);
+		for (auto y = -10.F; y < drawn - 10.F; y += 3.F) {
+			const auto u = Clamp01((y + 10.F) / (h + 20.F));
+			const auto x = Lerp(w * 0.60F, w * 0.40F, u) + ox + (Hash(static_cast<int>(y), 44) - 0.5F) * 7.F;
+			const auto half = 5.F + 14.F * std::sin(u * Pi) + 4.F * Hash(static_cast<int>(y / 9.F), 45);
+			canvas.fill(Sumi(235.F), ska::Rectangle{ static_cast<int>(x - half), static_cast<int>(y), static_cast<int>(2.F * half), 3 });
+		}
 	}
 
 	// The two Pokemon, big, their silhouettes then a flash (each faces the other)
@@ -1004,22 +991,22 @@ void ClashArena::renderVersus(Ui::Canvas& canvas) const {
 	// Their names
 	const auto level = [this](ska::EntityId entity) { return m_entities.hasComponent<BattleComponent>(entity) ? m_entities.getComponent<BattleComponent>(entity).level : 1; };
 	const auto names = EaseOut((t - 300.F) / 300.F);
-	canvas.text(Upper(turn.pokemon), Style(54, Rgba(255, 255, 255), 4, Rgba(10, 30, 110), 1.F, 255.F * names), static_cast<int>(w * 0.05F - (1.F - names) * 300.F), static_cast<int>(h * 0.04F), Ui::Align::Left);
-	canvas.text("N." + std::to_string(level(turn.player)), Style(26, Rgba(190, 220, 255), 3, Rgba(10, 30, 110), 1.F, 255.F * names), static_cast<int>(w * 0.05F - (1.F - names) * 300.F), static_cast<int>(h * 0.04F) + 64, Ui::Align::Left);
-	canvas.text(Upper(turn.opponentName), Style(54, Rgba(255, 255, 255), 4, Rgba(110, 10, 10), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F), Ui::Align::Right);
-	canvas.text("N." + std::to_string(level(turn.opponent)), Style(26, Rgba(255, 210, 200), 3, Rgba(110, 10, 10), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F) - 34, Ui::Align::Right);
+	canvas.text(Upper(turn.pokemon), Style(54, Sumi(), 4, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.05F - (1.F - names) * 300.F), static_cast<int>(h * 0.04F), Ui::Align::Left);
+	canvas.text("N." + std::to_string(level(turn.player)), Style(26, Sumi(), 3, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.05F - (1.F - names) * 300.F), static_cast<int>(h * 0.04F) + 64, Ui::Align::Left);
+	canvas.text(Upper(turn.opponentName), Style(54, Sumi(), 4, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F), Ui::Align::Right);
+	canvas.text("N." + std::to_string(level(turn.opponent)), Style(26, Sumi(), 3, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F) - 34, Ui::Align::Right);
 	// A wild Pokemon of a grade (Mobs/Grade.h) : its grade over its level, in gold
 	const auto grade = m_entities.hasComponent<BattleComponent>(turn.opponent) ? static_cast<Grade>(m_entities.getComponent<BattleComponent>(turn.opponent).grade) : Grade::Ordinary;
 	const auto gradeLabel = grade == Grade::Leader ? "MENEUR" : grade == Grade::Alpha ? "ALPHA" : grade == Grade::Champion ? "CHAMPION" : grade == Grade::Boss ? "BOSS" : "";
 	if (*gradeLabel != '\0') {
-		canvas.text(gradeLabel, Style(grade == Grade::Boss ? 40 : 30, Rgba(255, 214, 90), 4, Rgba(110, 10, 10), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F) - (grade == Grade::Boss ? 84 : 72), Ui::Align::Right);
+		canvas.text(gradeLabel, Style(grade == Grade::Boss ? 40 : 30, Seal(), 4, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F) - (grade == Grade::Boss ? 84 : 72), Ui::Align::Right);
 	}
 
 	// "VS" lands
 	if (t >= 380.F) {
 		const auto stamp = 1.F + 4.F * (1.F - EaseOutBack((t - 380.F) / 200.F));
 		const auto pulse = 1.F + 0.05F * std::sin(static_cast<float>(m_time) / 90.F);
-		Shout(canvas, "VS", 96, Rgba(255, 210, 50), Rgba(130, 20, 10), w / 2.F + ox, h * 0.45F + oy, 1.6F * stamp * pulse, 255.F);
+		Shout(canvas, "VS", 96, Seal(), Paper(), w / 2.F + ox, h * 0.45F + oy, 1.6F * stamp * pulse, 255.F);
 	}
 	// The flash out
 	canvas.fill(Rgba(255, 255, 255, 255.F * EaseIn((t - 1250.F) / 250.F)), ska::Rectangle{ 0, 0, screen.x, screen.y });
@@ -1030,44 +1017,30 @@ void ClashArena::renderSky(Ui::Canvas& canvas, float alpha, ska::Point<int> offs
 	const auto w = static_cast<float>(screen.x);
 	const auto h = static_cast<float>(screen.y);
 	const auto horizon = view().horizon + static_cast<float>(offset.y);
-	// A sunset of the fighting games : violet, pink, orange
+	// A watercolour sky : pale blue washed down to the parchment at the horizon
 	for (auto y = 0; y < static_cast<int>(horizon) + 4; y += 4) {
 		const auto u = Clamp01(static_cast<float>(y) / horizon);
-		const auto r = u < 0.6F ? Lerp(30.F, 170.F, u / 0.6F) : Lerp(170.F, 255.F, (u - 0.6F) / 0.4F);
-		const auto g = u < 0.6F ? Lerp(18.F, 50.F, u / 0.6F) : Lerp(50.F, 160.F, (u - 0.6F) / 0.4F);
-		const auto b = u < 0.6F ? Lerp(80.F, 120.F, u / 0.6F) : Lerp(120.F, 80.F, (u - 0.6F) / 0.4F);
-		canvas.fill(Rgba(static_cast<int>(r), static_cast<int>(g), static_cast<int>(b), 255.F * alpha), ska::Rectangle{ 0, y, screen.x, 4 });
+		canvas.fill(Rgba(static_cast<int>(Lerp(150.F, 246.F, u)), static_cast<int>(Lerp(190.F, 234.F, u)), static_cast<int>(Lerp(196.F, 204.F, u)), 255.F * alpha), ska::Rectangle{ 0, y, screen.x, 4 });
 	}
-	// Stars that twinkle
-	for (auto i = 0; i < 46; i++) {
-		const auto x = Hash(i, 60) * w;
-		const auto y = Hash(i, 61) * horizon * 0.5F;
-		const auto twinkle = 0.5F + 0.5F * std::sin(static_cast<float>(m_time) / (180.F + Hash(i, 62) * 300.F) + static_cast<float>(i));
-		const auto size = 1 + static_cast<int>(Hash(i, 63) * 2.F);
-		canvas.fill(Rgba(255, 255, 230, 220.F * twinkle * alpha), ska::Rectangle{ static_cast<int>(x) + offset.x / 3, static_cast<int>(y), size, size });
-	}
-	// The sun, cut by stripes
-	const auto radius = h * 0.13F;
+	// A red sun, as stamped
+	const auto radius = h * 0.12F;
 	const auto sunX = w * 0.63F + static_cast<float>(offset.x) / 2.F;
-	const auto sunY = horizon - h * 0.07F;
+	const auto sunY = horizon - h * 0.09F;
 	for (auto dy = -radius; dy <= radius; dy += 2.F) {
-		const auto v = (dy + radius) / (2.F * radius);
 		const auto y = sunY + dy;
 		if (y > horizon) {
 			break;
 		}
-		const auto stripe = v > 0.5F && static_cast<int>((v - 0.5F) * 30.F + static_cast<float>(m_time) / 400.F) % 2 == 0;
-		if (stripe) {
-			continue;
-		}
 		const auto half = radius * std::sqrt(std::max(0.F, 1.F - (dy / radius) * (dy / radius)));
-		canvas.fill(Rgba(255, static_cast<int>(Lerp(240.F, 120.F, v)), static_cast<int>(Lerp(140.F, 70.F, v)), 255.F * alpha), ska::Rectangle{ static_cast<int>(sunX - half), static_cast<int>(y), static_cast<int>(2.F * half), 2 });
+		canvas.fill(Rgba(214, 96, 70, 215.F * alpha), ska::Rectangle{ static_cast<int>(sunX - half), static_cast<int>(y), static_cast<int>(2.F * half), 2 });
 	}
-	// Streaks in the wind
+	// Long strokes of cloud that drift
 	for (auto i = 0; i < 7; i++) {
 		const auto y = horizon * (0.15F + 0.7F * Hash(i, 70));
-		const auto run = std::fmod(static_cast<float>(m_time) * (0.08F + 0.1F * Hash(i, 71)) + Hash(i, 72) * w, w + 400.F) - 200.F;
-		canvas.fill(Rgba(255, 220, 240, 50.F * alpha), ska::Rectangle{ static_cast<int>(w - run), static_cast<int>(y), 180 + static_cast<int>(Hash(i, 73) * 200.F), 2 });
+		const auto run = std::fmod(static_cast<float>(m_time) * (0.02F + 0.03F * Hash(i, 71)) + Hash(i, 72) * w, w + 400.F) - 200.F;
+		const auto length = 180.F + Hash(i, 73) * 200.F;
+		canvas.fill(Paper(150.F * alpha), ska::Rectangle{ static_cast<int>(w - run), static_cast<int>(y), static_cast<int>(length), 6 });
+		canvas.fill(Paper(90.F * alpha), ska::Rectangle{ static_cast<int>(w - run + 40.F), static_cast<int>(y) + 6, static_cast<int>(length * 0.7F), 4 });
 	}
 }
 
@@ -1153,7 +1126,7 @@ void ClashArena::renderPlatform(Ui::Canvas& canvas, ska::Point<float> center, fl
 	const auto y = center.y - (1.F - Bounce(drop)) * h * 0.4F;
 	const auto spread = 1.F + 0.25F * (1.F - Clamp01(drop * 1.4F));
 	Ellipse(canvas, center.x, y + ry * 0.35F, rx * 1.08F * spread, ry * 1.1F, Rgba(0, 0, 0, 90.F * alpha));
-	Ellipse(canvas, center.x, y, rx * spread, ry, Rgba(40, 30, 50, 150.F * alpha));
+	Ellipse(canvas, center.x, y, rx * spread, ry, Rgba(60, 48, 36, 150.F * alpha));
 	Ellipse(canvas, center.x, y - ry * 0.12F, rx * 0.86F * spread, ry * 0.76F, Rgba(255, 245, 220, 46.F * alpha));
 	Ellipse(canvas, center.x, y - ry * 0.18F, rx * 0.6F * spread, ry * 0.5F, Rgba(255, 255, 255, 30.F * alpha));
 	// The dust of its landing
@@ -1354,7 +1327,7 @@ void ClashArena::renderHit(Ui::Canvas& canvas, ska::Point<int> offset) const {
 		if (age < 1000.F && turn.damage > 0) {
 			const auto pop = 1.F + 0.6F * (1.F - EaseOut(age / 140.F));
 			const auto alpha = 255.F * (1.F - Clamp01((age - 650.F) / 350.F));
-			Shout(canvas, "-" + std::to_string(turn.damage), 40, Rgba(230, 170, 255), Rgba(60, 10, 80), cx + 40.F, cy - 40.F * target.scale / 3.F - age * 0.06F, pop, alpha);
+			Shout(canvas, "-" + std::to_string(turn.damage), 40, Rgba(140, 70, 160), Paper(), cx + 40.F, cy - 40.F * target.scale / 3.F - age * 0.06F, pop, alpha);
 		}
 		return;
 	}
@@ -1421,14 +1394,14 @@ void ClashArena::renderHit(Ui::Canvas& canvas, ska::Point<int> offset) const {
 	if (age < 1000.F) {
 		const auto pop = 1.F + 0.9F * (1.F - EaseOut(age / 140.F));
 		const auto alpha = 255.F * (1.F - Clamp01((age - 650.F) / 350.F));
-		Shout(canvas, "-" + std::to_string(turn.damage), 46, Rgba(255, 235, 90), Rgba(120, 20, 0), cx + 40.F, cy - 40.F * target.scale / 3.F - age * 0.06F, pop, alpha);
+		Shout(canvas, "-" + std::to_string(turn.damage), 46, Seal(), Paper(), cx + 40.F, cy - 40.F * target.scale / 3.F - age * 0.06F, pop, alpha);
 	}
 	// The hits in a row of the Pokemon of the player
 	if (turn.combo >= 2 && turn.attacker == turn.player && age < 1100.F) {
 		const auto pop = 1.F + 1.2F * (1.F - EaseOutBack(age / 220.F));
 		const auto alpha = 255.F * (1.F - Clamp01((age - 850.F) / 250.F));
-		Shout(canvas, std::to_string(turn.combo) + " COUPS !", 44, Rgba(255, 190, 40), Rgba(110, 10, 10), w * 0.14F, h * 0.36F, pop, alpha);
-		canvas.text("COMBO", Style(20, Rgba(255, 255, 255), 2, Rgba(110, 10, 10), 1.F, alpha), static_cast<int>(w * 0.14F), static_cast<int>(h * 0.36F) + 26, Ui::Align::Center);
+		Shout(canvas, std::to_string(turn.combo) + " COUPS !", 44, Ochre(), Sumi(), w * 0.14F, h * 0.36F, pop, alpha);
+		canvas.text("COMBO", Style(20, Paper(), 2, Sumi(), 1.F, alpha), static_cast<int>(w * 0.14F), static_cast<int>(h * 0.36F) + 26, Ui::Align::Center);
 	}
 	// The screen flashes
 	canvas.fill(Rgba(255, 255, 255, 170.F * (1.F - Clamp01(age / 90.F))), ska::Rectangle{ 0, 0, screen.x, screen.y });
@@ -1443,7 +1416,7 @@ void ClashArena::renderScene(Ui::Canvas& canvas, float build, float scatter) con
 	const auto v = view();
 	// The night under it while it is built, the world again when it breaks
 	const auto shown = scatter < 0.F ? 1.F : 1.F - Clamp01((scatter - 260.F) / 600.F);
-	canvas.fill(Rgba(12, 8, 24, 255.F * shown), ska::Rectangle{ 0, 0, screen.x, screen.y });
+	canvas.fill(Sumi(255.F * shown), ska::Rectangle{ 0, 0, screen.x, screen.y });
 	renderSky(canvas, Clamp01(build / 260.F) * shown, offset);
 	// Under the ground, its rows across the whole screen (beyond the blocks : the horizon), then its tiles
 	auto& renderer = canvas.renderer();
@@ -1462,7 +1435,7 @@ void ClashArena::renderScene(Ui::Canvas& canvas, float build, float scatter) con
 	const auto haze = Clamp01(build / 500.F) * shown;
 	for (auto i = 0; i < 14; i++) {
 		const auto y = static_cast<int>(v.horizon) + offset.y + i * static_cast<int>(h * 0.01F);
-		canvas.fill(Rgba(255, 160, 110, 140.F * (1.F - static_cast<float>(i) / 14.F) * haze), ska::Rectangle{ 0, y, screen.x, static_cast<int>(h * 0.01F) + 1 });
+		canvas.fill(Paper(150.F * (1.F - static_cast<float>(i) / 14.F) * haze), ska::Rectangle{ 0, y, screen.x, static_cast<int>(h * 0.01F) + 1 });
 	}
 	const auto player = fighter(turn.player);
 	const auto opponent = fighter(turn.opponent);
@@ -1509,7 +1482,7 @@ void ClashArena::renderItem(Ui::Canvas& canvas, ska::Point<int> offset) const {
 			canvas.fill(i % 3 == 0 ? Rgba(255, 255, 255, 230.F * (1.F - phase)) : Rgba(120, 255, 150, 230.F * (1.F - phase)), ska::Rectangle{ static_cast<int>(x), static_cast<int>(y), size, size });
 		}
 		const auto alpha = 255.F * (1.F - Clamp01((age - 700.F) / 300.F));
-		Shout(canvas, "+" + std::to_string(turn.healed) + " PV", 44, Rgba(140, 255, 150), Rgba(0, 70, 20), who.feet.x + ox + 60.F, who.feet.y + oy - who.scale * 30.F - age * 0.05F, 1.F + 0.8F * (1.F - EaseOut(age / 140.F)), alpha);
+		Shout(canvas, "+" + std::to_string(turn.healed) + " PV", 44, Rgba(60, 140, 80), Paper(), who.feet.x + ox + 60.F, who.feet.y + oy - who.scale * 30.F - age * 0.05F, 1.F + 0.8F * (1.F - EaseOut(age / 140.F)), alpha);
 		return;
 	}
 	// A pokeball : thrown from behind the camera, it swallows the opponent in its light, drops, shakes, then it clicks or
@@ -1581,10 +1554,10 @@ void ClashArena::renderItem(Ui::Canvas& canvas, ska::Point<int> offset) const {
 				const auto a = -Pi / 2.F + (static_cast<float>(i) - 1.F) * 0.7F;
 				const auto r = target.scale * (10.F + since * 0.05F);
 				const auto alpha = 255.F * (1.F - Clamp01((since - 500.F) / 400.F));
-				Shout(canvas, "*", 34, Rgba(255, 240, 120), Rgba(120, 80, 0), x + std::cos(a) * r, y + std::sin(a) * r, 1.F, alpha);
+				Shout(canvas, "*", 34, Ochre(), Sumi(), x + std::cos(a) * r, y + std::sin(a) * r, 1.F, alpha);
 			}
 			const auto pop = 1.F + 2.F * (1.F - EaseOutBack(since / 220.F));
-			Shout(canvas, "GOTCHA !", 80, Rgba(255, 220, 60), Rgba(140, 20, 0), w / 2.F, h * 0.3F, pop, 255.F * (1.F - Clamp01((since - 1300.F) / 300.F)));
+			Shout(canvas, "GOTCHA !", 80, Ochre(), Sumi(), w / 2.F, h * 0.3F, pop, 255.F * (1.F - Clamp01((since - 1300.F) / 300.F)));
 		} else {
 			// It bursts open
 			const auto p = Clamp01(since / 350.F);
@@ -1614,124 +1587,6 @@ void ClashArena::renderItem(Ui::Canvas& canvas, ska::Point<int> offset) const {
 	renderer.render(m_ballTexture, static_cast<int>(x) - frameSize / 2, static_cast<int>(y) - frameSize / 2, &clip, angle, nullptr);
 	renderer.setEffect(nullptr);
 }
-void ClashArena::renderBar(Ui::Canvas& canvas, ska::EntityId entity, bool left, float shown) const {
-	if (!m_entities.hasComponent<BattleComponent>(entity)) {
-		return;
-	}
-	const auto screen = screenSize();
-	const auto w = static_cast<float>(screen.x);
-	const auto& battle = m_entities.getComponent<BattleComponent>(entity);
-	const auto* state = m_entities.hasComponent<FighterComponent>(entity) ? &m_entities.getComponent<FighterComponent>(entity) : nullptr;
-	const auto maxHp = static_cast<float>(std::max(1, battle.maxHp));
-	const auto ratio = Clamp01(static_cast<float>(battle.hp) / maxHp);
-	const auto trail = std::max(ratio, Clamp01((state != nullptr ? state->shownHp : static_cast<float>(battle.hp)) / maxHp));
-	const auto slide = (1.F - EaseOut(shown)) * -140.F;
-	const auto y = 30.F + slide;
-	const auto portrait = 78.F;
-	const auto x0 = left ? 24.F + portrait : w / 2.F + 62.F;
-	const auto x1 = left ? w / 2.F - 62.F : w - 24.F - portrait;
-	const auto barH = 26.F;
-	const auto width = x1 - x0;
-	// The frame, the groove
-	Slanted(canvas, x0 - 5.F, y - 5.F, width + 10.F, barH + 10.F, left ? 8.F : -8.F, Rgba(10, 10, 20, 230.F));
-	canvas.fill(Rgba(90, 10, 10), ska::Rectangle{ static_cast<int>(x0), static_cast<int>(y), static_cast<int>(width), static_cast<int>(barH) });
-	// The part just lost (red), the hit points (yellow, orange when low) : the bars empty towards the outside
-	const auto low = ratio < 0.25F;
-	const auto pulse = 0.5F + 0.5F * std::sin(static_cast<float>(m_time) / 90.F);
-	const auto fill = low ? Rgba(255, static_cast<int>(110.F + 60.F * pulse), 30) : Rgba(255, 214, 40);
-	const auto trailW = width * trail;
-	const auto keptW = width * ratio;
-	if (left) {
-		canvas.fill(Rgba(230, 40, 30), ska::Rectangle{ static_cast<int>(x1 - trailW), static_cast<int>(y), static_cast<int>(trailW), static_cast<int>(barH) });
-		canvas.fill(fill, ska::Rectangle{ static_cast<int>(x1 - keptW), static_cast<int>(y), static_cast<int>(keptW), static_cast<int>(barH) });
-		canvas.fill(Rgba(255, 255, 255, 120.F), ska::Rectangle{ static_cast<int>(x1 - keptW), static_cast<int>(y) + 3, static_cast<int>(keptW), 5 });
-	} else {
-		canvas.fill(Rgba(230, 40, 30), ska::Rectangle{ static_cast<int>(x0), static_cast<int>(y), static_cast<int>(trailW), static_cast<int>(barH) });
-		canvas.fill(fill, ska::Rectangle{ static_cast<int>(x0), static_cast<int>(y), static_cast<int>(keptW), static_cast<int>(barH) });
-		canvas.fill(Rgba(255, 255, 255, 120.F), ska::Rectangle{ static_cast<int>(x0), static_cast<int>(y) + 3, static_cast<int>(keptW), 5 });
-	}
-	// Its portrait (from the front), its name, its hit points
-	const auto px = left ? 18.F : w - 18.F - portrait;
-	const auto frameColor = left ? Rgba(60, 140, 255) : Rgba(255, 70, 60);
-	canvas.fill(Rgba(10, 10, 20, 230.F), ska::Rectangle{ static_cast<int>(px) - 3, static_cast<int>(y) - 9, static_cast<int>(portrait) + 6, static_cast<int>(portrait) + 6 });
-	canvas.fill(frameColor, ska::Rectangle{ static_cast<int>(px), static_cast<int>(y) - 6, static_cast<int>(portrait), static_cast<int>(portrait) });
-	canvas.fill(Rgba(20, 20, 40), ska::Rectangle{ static_cast<int>(px) + 3, static_cast<int>(y) - 3, static_cast<int>(portrait) - 6, static_cast<int>(portrait) - 6 });
-	pokemon(canvas.renderer(), monster(entity), left ? 7 : 6, 0, px + portrait / 2.F, y + portrait - 12.F, 1.25F, 255, 0, 0, low ? Byte(180.F + 75.F * pulse) : 255);
-	const auto& name = left ? m_stage.turn.pokemon : m_stage.turn.opponentName;
-	canvas.text(Upper(name), Style(22, Rgba(255, 255, 255), 2, Rgba(0, 0, 0)), static_cast<int>(left ? x0 : x1), static_cast<int>(y + barH + 8.F), left ? Ui::Align::Left : Ui::Align::Right);
-	canvas.text(std::to_string(std::max(0, battle.hp)) + " / " + std::to_string(battle.maxHp), Style(16, Rgba(255, 230, 160), 2, Rgba(0, 0, 0)), static_cast<int>(left ? x1 : x0), static_cast<int>(y + barH + 10.F), left ? Ui::Align::Right : Ui::Align::Left);
-	if (state == nullptr) {
-		return;
-	}
-	// Its status (a pill of its colour, as in the first games) and the changes of its statistics
-	auto tagX = left ? x0 : x1;
-	const auto tagY = y + barH + 40.F;
-	const auto pill = [&](const std::string& text, const ska::Color& color) {
-		const auto width = 12.F + 11.F * static_cast<float>(text.size());
-		const auto from = left ? tagX : tagX - width;
-		canvas.fill(Rgba(10, 10, 20, 220.F), ska::Rectangle{ static_cast<int>(from) - 2, static_cast<int>(tagY) - 2, static_cast<int>(width) + 4, 26 });
-		canvas.fill(color, ska::Rectangle{ static_cast<int>(from), static_cast<int>(tagY), static_cast<int>(width), 22 });
-		canvas.text(text, Style(16, Rgba(255, 255, 255), 2, Rgba(0, 0, 0)), static_cast<int>(from + width / 2.F), static_cast<int>(tagY) + 1, Ui::Align::Center);
-		tagX += left ? width + 8.F : -(width + 8.F);
-	};
-	if (state->status != FighterStatus::None) {
-		const auto color = [&]() {
-			switch (state->status) {
-			case FighterStatus::Poison: return Rgba(160, 70, 200);
-			case FighterStatus::Burn: return Rgba(235, 110, 40);
-			case FighterStatus::Paralysis: return Rgba(220, 180, 20);
-			case FighterStatus::Sleep: return Rgba(110, 120, 160);
-			default: return Rgba(70, 170, 70);
-			}
-		}();
-		pill(StatusShortName(state->status), color);
-	}
-	const char* stats[] = { "ATQ", "DEF", "VIT" };
-	for (std::size_t stat = 0; stat < state->stages.size(); stat++) {
-		const auto stage = state->stages[stat];
-		if (stage != 0) {
-			pill(std::string{ stats[stat] } + (stage > 0 ? std::string(static_cast<std::size_t>(stage), '+') : std::string(static_cast<std::size_t>(-stage), '-')),
-				stage > 0 ? Rgba(200, 70, 60) : Rgba(60, 110, 210));
-		}
-	}
-	if (state->guard > 0) {
-		pill("ABRI", Rgba(70, 150, 220));
-	}
-}
-
-void ClashArena::renderHud(Ui::Canvas& canvas, float shown) const {
-	if (shown <= 0.F) {
-		return;
-	}
-	const auto& turn = m_stage.turn;
-	const auto screen = screenSize();
-	const auto w = static_cast<float>(screen.x);
-	renderBar(canvas, turn.player, true, shown);
-	renderBar(canvas, turn.opponent, false, shown);
-	// The timer (the time left to choose), the rounds
-	const auto slide = (1.F - EaseOut(shown)) * -140.F;
-	const auto box = ska::Rectangle{ static_cast<int>(w / 2.F) - 50, static_cast<int>(14.F + slide), 100, 70 };
-	canvas.fill(Rgba(10, 10, 20, 235.F), box);
-	canvas.fill(Rgba(255, 200, 60), ska::Rectangle{ box.x, box.y, box.w, 3 });
-	canvas.fill(Rgba(255, 200, 60), ska::Rectangle{ box.x, box.y + box.h - 3, box.w, 3 });
-	if (turn.step == Step::Menu) {
-		const auto left = static_cast<int>(std::ceil(static_cast<float>(BattleTurn::MenuDuration - std::min(turn.time, BattleTurn::MenuDuration)) / 1000.F));
-		const auto urgent = left <= 3;
-		const auto beat = urgent ? 1.F + 0.15F * std::max(0.F, std::sin(static_cast<float>(m_time) / 80.F)) : 1.F;
-		Shout(canvas, std::to_string(left), 50, urgent ? Rgba(255, 80, 60) : Rgba(255, 255, 255), Rgba(0, 0, 0), w / 2.F, static_cast<float>(box.y) + 34.F, beat, 255.F);
-	} else {
-		Shout(canvas, std::to_string(turn.round) + "/" + std::to_string(turn.rounds), 34, Rgba(255, 220, 120), Rgba(0, 0, 0), w / 2.F, static_cast<float>(box.y) + 34.F, 1.F, 255.F);
-	}
-	// A mark for each round : played, playing, to come
-	for (auto r = 1; r <= turn.rounds; r++) {
-		const auto x = static_cast<int>(w / 2.F) + (r - 1 - (turn.rounds - 1) / 2) * 22 - (turn.rounds % 2 == 0 ? 11 : 0) - 7;
-		const auto y = box.y + box.h + 8;
-		const auto color = r < turn.round ? Rgba(255, 200, 60) : (r == turn.round ? Rgba(255, 255, 255, 140.F + 115.F * std::sin(static_cast<float>(m_time) / 120.F)) : Rgba(70, 70, 90));
-		canvas.fill(Rgba(0, 0, 0, 200.F), ska::Rectangle{ x - 2, y - 2, 18, 18 });
-		canvas.fill(color, ska::Rectangle{ x, y, 14, 14 });
-	}
-}
-
 void ClashArena::renderRound(Ui::Canvas& canvas) const {
 	const auto& turn = m_stage.turn;
 	const auto screen = screenSize();
@@ -1740,119 +1595,25 @@ void ClashArena::renderRound(Ui::Canvas& canvas) const {
 	const auto t = static_cast<float>(turn.time);
 	const auto fightAt = static_cast<float>(BattleTurn::FightAt);
 	const auto out = 1.F - Clamp01((t - 1200.F) / 200.F);
-	// Two bands cross the screen
+	// A strip of parchment unrolls across the screen
 	const auto band = EaseOut(t / 200.F);
 	const auto y = h * 0.42F;
-	Slanted(canvas, -w + band * w, y - 62.F, w, 124.F, 30.F, Rgba(0, 0, 0, 170.F * out));
-	canvas.fill(Rgba(230, 40, 30, 255.F * out), ska::Rectangle{ static_cast<int>(w - band * w), static_cast<int>(y) - 66, screen.x, 4 });
-	canvas.fill(Rgba(230, 40, 30, 255.F * out), ska::Rectangle{ static_cast<int>(-w + band * w), static_cast<int>(y) + 62, screen.x, 4 });
+	Slanted(canvas, -w + band * w - 40.F, y - 62.F, w + 80.F, 124.F, 30.F, Paper(235.F * out));
+	canvas.fill(Sumi(255.F * out), ska::Rectangle{ static_cast<int>(w - band * w), static_cast<int>(y) - 68, screen.x, 6 });
+	canvas.fill(Sumi(255.F * out), ska::Rectangle{ static_cast<int>(-w + band * w), static_cast<int>(y) + 62, screen.x, 6 });
 	if (t < fightAt) {
 		const auto stamp = 1.F + 2.2F * (1.F - EaseOutBack((t - 80.F) / 220.F));
 		const auto alpha = 255.F * Clamp01((t - 80.F) / 80.F) * (1.F - Clamp01((t - fightAt + 80.F) / 80.F));
 		const auto last = turn.round == turn.rounds && turn.rounds > 1;
-		Shout(canvas, last ? "ROUND FINAL" : "ROUND " + std::to_string(turn.round), 72, Rgba(255, 255, 255), Rgba(160, 20, 20), w / 2.F, y, stamp, alpha);
+		Shout(canvas, last ? "ROUND FINAL" : "ROUND " + std::to_string(turn.round), 72, Sumi(), Paper(), w / 2.F, y, stamp, alpha);
 	} else {
 		const auto since = t - fightAt;
 		const auto stamp = 1.1F + 2.6F * (1.F - EaseOutBack(since / 180.F)) + 0.06F * std::sin(since / 50.F);
-		Shout(canvas, "FIGHT !", 88, Rgba(255, 190, 40), Rgba(140, 20, 0), w / 2.F, y, stamp, 255.F * out);
-		canvas.fill(Rgba(255, 255, 255, 200.F * (1.F - Clamp01(since / 140.F))), ska::Rectangle{ 0, 0, screen.x, screen.y });
+		Shout(canvas, "FIGHT !", 88, Seal(), Paper(), w / 2.F, y, stamp, 255.F * out);
+		canvas.fill(Paper(200.F * (1.F - Clamp01(since / 140.F))), ska::Rectangle{ 0, 0, screen.x, screen.y });
 	}
 }
 
-void ClashArena::renderMessage(Ui::Canvas& canvas, float shown) const {
-	const auto& turn = m_stage.turn;
-	if (turn.message.empty() || shown <= 0.F) {
-		return;
-	}
-	const auto screen = screenSize();
-	const auto w = static_cast<float>(screen.x);
-	const auto h = static_cast<float>(screen.y);
-	const auto in = EaseOut(static_cast<float>(turn.messageAge) / 160.F) * shown;
-	const auto height = 84.F;
-	const auto y = h - height * in;
-	Slanted(canvas, -40.F, y, w + 80.F, height, 24.F, Rgba(10, 8, 30, 225.F));
-	canvas.fill(Rgba(255, 200, 60), ska::Rectangle{ 0, static_cast<int>(y), screen.x, 3 });
-	// Letter by letter (UTF-8 : not in the middle of a letter)
-	auto letters = std::min(turn.message.size(), static_cast<std::size_t>(turn.messageAge / 24));
-	while (letters < turn.message.size() && (static_cast<unsigned char>(turn.message[letters]) & 0xC0) == 0x80) {
-		letters++;
-	}
-	canvas.text(turn.message.substr(0, letters), Style(28, Rgba(255, 255, 255), 2, Rgba(0, 0, 0)), 48, static_cast<int>(y) + 24, Ui::Align::Left);
-}
-
-void ClashArena::renderMenu(Ui::Canvas& canvas) const {
-	const auto& turn = m_stage.turn;
-	const auto screen = screenSize();
-	const auto w = static_cast<float>(screen.x);
-	const auto h = static_cast<float>(screen.y);
-	const auto in = EaseOut(static_cast<float>(turn.time) / 200.F);
-	const auto height = 168.F;
-	const auto y = h - height * in;
-	Slanted(canvas, -40.F, y, w + 80.F, height, 30.F, Rgba(10, 8, 30, 230.F));
-	canvas.fill(Rgba(255, 200, 60), ska::Rectangle{ 0, static_cast<int>(y), screen.x, 3 });
-	// The question, letter by letter
-	auto letters = std::min(turn.message.size(), static_cast<std::size_t>(turn.messageAge / 24));
-	while (letters < turn.message.size() && (static_cast<unsigned char>(turn.message[letters]) & 0xC0) == 0x80) {
-		letters++;
-	}
-	canvas.text(turn.message.substr(0, letters), Style(26, Rgba(255, 255, 255), 2, Rgba(0, 0, 0)), 44, static_cast<int>(y) + 30, Ui::Align::Left);
-	canvas.text(turn.bag ? "W S Entrée" : "W S Entrée  ou  1 - 4", Style(16, Rgba(190, 190, 220), 2, Rgba(0, 0, 0)), 44, static_cast<int>(y) + 72, Ui::Align::Left);
-
-	// A box of the menu : its colour, its key, its name, its detail (the type of a skill, the amount of an item)
-	const auto boxW = std::min(250.F, w * 0.2F);
-	const auto boxH = 58.F;
-	const auto gap = 12.F;
-	const auto x0 = w - 2.F * boxW - gap - 48.F;
-	const auto box = [&](std::size_t i, float x, float by, ska::Color color, const std::string& key, const std::string& name, const std::string& detail) {
-		const auto selected = i == turn.selected;
-		const auto pop = EaseOutBack((static_cast<float>(turn.time) - 60.F * static_cast<float>(i)) / 240.F);
-		x += (1.F - pop) * 400.F;
-		if (selected) {
-			by -= 5.F + 2.F * std::sin(static_cast<float>(m_time) / 110.F);
-		} else {
-			color = Rgba(color.r * 6 / 10, color.g * 6 / 10, color.b * 6 / 10);
-		}
-		if (selected) {
-			Slanted(canvas, x - 4.F, by - 4.F, boxW + 8.F, boxH + 8.F, 14.F, Rgba(255, 255, 255, 200.F + 55.F * std::sin(static_cast<float>(m_time) / 90.F)));
-		}
-		Slanted(canvas, x, by, boxW, boxH, 14.F, color);
-		canvas.fill(Rgba(255, 255, 255, selected ? 90.F : 40.F), ska::Rectangle{ static_cast<int>(x) + 14, static_cast<int>(by) + 3, static_cast<int>(boxW) - 8, 6 });
-		if (!key.empty()) {
-			canvas.fill(Rgba(10, 10, 20, 230.F), ska::Rectangle{ static_cast<int>(x) + 14, static_cast<int>(by) + 16, 26, 26 });
-			canvas.text(key, Style(18, Rgba(255, 220, 120), 0, Rgba(0, 0, 0)), static_cast<int>(x) + 27, static_cast<int>(by) + 17, Ui::Align::Center);
-		}
-		canvas.text(Upper(name), Style(21, Rgba(255, 255, 255), 2, Rgba(0, 0, 0)), static_cast<int>(x) + (key.empty() ? 24 : 50), static_cast<int>(by) + 8, Ui::Align::Left);
-		canvas.text(Upper(detail), Style(13, Rgba(255, 255, 255, 220.F), 1, Rgba(0, 0, 0)), static_cast<int>(x + boxW) - 10, static_cast<int>(by + boxH) - 20, Ui::Align::Right);
-		if (selected) {
-			const auto nudge = static_cast<int>(4.F * std::sin(static_cast<float>(m_time) / 100.F));
-			Shout(canvas, ">", 30, Rgba(255, 220, 60), Rgba(0, 0, 0), x - 16.F + static_cast<float>(nudge), by + boxH / 2.F, 1.F, 255.F);
-		}
-	};
-	if (turn.bag) {
-		// The items, two by two, then back
-		const auto count = turn.items.size() + 1;
-		const auto rows = (count + 1) / 2;
-		const auto rowH = std::min(boxH + gap, (height - 26.F) / static_cast<float>(std::max<std::size_t>(rows, 2)));
-		for (auto i = std::size_t{ 0 }; i < count; i++) {
-			const auto x = x0 + static_cast<float>(i % 2) * (boxW + gap);
-			const auto by = y + 14.F + static_cast<float>(i / 2) * rowH;
-			if (i < turn.items.size()) {
-				box(i, x, by, Rgba(70, 150, 110), "", turn.items[i], "x" + std::to_string(i < turn.itemCounts.size() ? turn.itemCounts[i] : 0));
-			} else {
-				box(i, x, by, Rgba(110, 110, 130), "", "Retour", "");
-			}
-		}
-		return;
-	}
-	// The skills : two by two, the colour of their type ; the bag after them
-	for (auto i = std::size_t{ 0 }; i < turn.skills.size() && i < 4; i++) {
-		const auto x = x0 + static_cast<float>(i % 2) * (boxW + gap);
-		const auto by = y + 20.F + static_cast<float>(i / 2) * (boxH + gap);
-		const auto type = i < turn.skillTypes.size() ? turn.skillTypes[i] : std::string{};
-		box(i, x, by, TypeColor(type), std::to_string(i + 1), turn.skills[i], type);
-	}
-	box(turn.skills.size(), x0 - boxW * 0.62F - gap - 24.F, y + 20.F + boxH + gap, Rgba(200, 120, 50), "", "Sac", "objets");
-}
 void ClashArena::renderKnockOut(Ui::Canvas& canvas) const {
 	const auto& turn = m_stage.turn;
 	const auto screen = screenSize();
@@ -1862,16 +1623,15 @@ void ClashArena::renderKnockOut(Ui::Canvas& canvas) const {
 	// Red and white flashes
 	if (t < 480.F) {
 		const auto red = (turn.time / 80) % 2 == 0;
-		canvas.fill(red ? Rgba(230, 20, 20, 160.F * (1.F - t / 480.F)) : Rgba(255, 255, 255, 160.F * (1.F - t / 480.F)), ska::Rectangle{ 0, 0, screen.x, screen.y });
+		canvas.fill(red ? Seal(170.F * (1.F - t / 480.F)) : Paper(170.F * (1.F - t / 480.F)), ska::Rectangle{ 0, 0, screen.x, screen.y });
 	}
 	// Black bars
 	const auto bars = static_cast<int>(EaseOut(t / 300.F) * h * 0.1F);
-	canvas.fill(Rgba(0, 0, 0), ska::Rectangle{ 0, 0, screen.x, bars });
-	canvas.fill(Rgba(0, 0, 0), ska::Rectangle{ 0, screen.y - bars, screen.x, bars });
+	canvas.fill(Sumi(), ska::Rectangle{ 0, 0, screen.x, bars });
+	canvas.fill(Sumi(), ska::Rectangle{ 0, screen.y - bars, screen.x, bars });
 	const auto stamp = 1.4F + 3.F * (1.F - EaseOut(t / 160.F));
 	const auto alpha = 255.F * (1.F - Clamp01((t - 1600.F) / 400.F));
-	Shout(canvas, "K.O.", 110, Rgba(235, 30, 25), Rgba(255, 220, 60), w / 2.F, h * 0.4F, stamp, alpha);
-	const auto won = turn.knockedOut != turn.player;
+	Shout(canvas, "K.O.", 110, Seal(), Paper(), w / 2.F, h * 0.4F, stamp, alpha);
 	const auto line = Clamp01((t - 500.F) / 250.F);
-	canvas.text(won ? Upper(turn.pokemon) + " GAGNE !" : Upper(turn.pokemon) + " EST K.O. !", Style(32, Rgba(255, 255, 255), 3, Rgba(0, 0, 0), 1.F, 255.F * line * alpha / 255.F), static_cast<int>(w / 2.F), static_cast<int>(h * 0.4F) + 84, Ui::Align::Center);
+	canvas.text(Upper(turn.knockOutLine), Style(32, Paper(), 3, Sumi(), 1.F, 255.F * line * alpha / 255.F), static_cast<int>(w / 2.F), static_cast<int>(h * 0.4F) + 84, Ui::Align::Center);
 }

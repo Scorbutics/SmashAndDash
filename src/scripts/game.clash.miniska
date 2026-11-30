@@ -1,0 +1,73 @@
+# The turns as in the classic battles : Clash = import "bind:game.clash"
+# The script of a turn (Data/Battle/turn.miniska) gives the orders, the game plays them. A side : 0 the Pokemon of the
+# player, 1 its opponent. Out of a turn, nothing is done and nothing waits.
+
+active = function() : bool do return false end
+# The turn is an opening (the opponent does not act in the first round)
+opening = function() : bool do return false end
+# The Pokemon of the player is played by the AI
+autoplay = function() : bool do return false end
+
+name = function(side: int) : string do return "" end
+standing = function(side: int) : bool do return false end
+monster = function(side: int) : int do return 0 end
+level = function(side: int) : int do return 0 end
+hp = function(side: int) : int do return 0 end
+maxHp = function(side: int) : int do return 0 end
+speed = function(side: int) : int do return 0 end
+# "none", "poison", "burn", "paralysis", "sleep", "leech" ; it takes hit points at the end of the rounds
+status = function(side: int) : string do return "none" end
+hurts = function(side: int) : bool do return false end
+# The stages of its statistics (0 attack, 1 defense, 2 speed) ; its shield is up
+stage = function(side: int, stat: int) : int do return 0 end
+protected = function(side: int) : bool do return false end
+# Its skills : their names, their types, what they hit with (0 : they do not hit)
+skills = function(side: int) : string[] do return []: string end
+types = function(side: int) : string[] do return []: string end
+powers = function(side: int) : int[] do return []: int end
+# A roll 0 .. max - 1 of the dice of the battle
+roll = function(max: int) : int do return 0 end
+# A place is left for a captured Pokemon
+room = function() : bool do return false end
+# Its status shows (it cannot act)
+stumble = function(side: int) do end
+# "cursor", "select"
+sound = function(name: string) do end
+
+# The orders : the script waits until they are played
+# The impact, the dive, the screen "VS", the battleground
+intro = function() do end
+# "ROUND n", "FIGHT !" (the last one of "total" : the final round)
+round = function(number: int, total: int) do end
+# The choice of the player starts (the camera waits)
+menu = function() do end
+# The skill goes : back when it hits. What it did : blocked, effectiveness (percents), damaging, effects
+act = function(side: int, skill: int) do end
+# The end of the animation of the action or of the item
+settle = function() do end
+# Its status takes hit points : how many
+hurt = function(side: int) : int do return 0 end
+# An item of the bag (a healing item on the Pokemon of the player, a ball at the opponent) : back when it is known what it
+# did : "healed", "none", "caught", "free"
+useItem = function(item: int) : string do return "none" end
+# The time of a round passes (ms) : what wore off on each side (worn)
+wear = function(time: int) do end
+# The statuses gone ("poison"...), "stats" : the statistics back to normal
+worn = function(side: int) : string[] do return []: string end
+# A Pokemon is K.O. : the big words, the line under them
+knockOut = function(side: int, line: string) do end
+# The battleground breaks, the real time goes on
+leave = function() do end
+
+blocked = function() : bool do return false end
+effectiveness = function() : int do return 100 end
+damaging = function() : bool do return false end
+# The effects of the last skill : how many, and each one : "stat", "status", "flinch", "guard" ; whose ; the statistic, the
+# stages asked, whether they changed ; the status given
+effects = function() : int do return 0 end
+effectKind = function(index: int) : string do return "" end
+effectSide = function(index: int) : int do return 0 end
+effectStat = function(index: int) : int do return 0 end
+effectChange = function(index: int) : int do return 0 end
+effectChanged = function(index: int) : bool do return false end
+effectStatus = function(index: int) : string do return "none" end

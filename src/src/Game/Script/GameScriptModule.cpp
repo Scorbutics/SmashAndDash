@@ -1281,7 +1281,8 @@ GameScriptModules::GameScriptModules(ska::scripting::ScriptVM& vm, CustomEntityM
 	walker(vm, entityManager, ged, worldState),
 	screen(vm, worldState),
 	storage(vm, worldState),
-	settings(vm, worldState) {
+	settings(vm, worldState),
+	clash(vm, entityManager, worldState) {
 }
 
 CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
@@ -1408,6 +1409,22 @@ ScreenScriptModule::ScreenScriptModule(ska::scripting::ScriptVM& vm, WorldState&
 		const auto size = worldState.getCamera().getScreenSize();
 		const auto available = worldState.battleStage() == nullptr && !worldState.menuOpen();
 		return ska::NodeValue{ available && screen.open(vm.context().life, size.x, size.y) };
+	});
+	m_builder.bindField("openBattle", [&vm, &worldState, &screen](std::vector<ska::NodeValue>) {
+		const auto size = worldState.getCamera().getScreenSize();
+		return ska::NodeValue{ worldState.battleStage() != nullptr && screen.open(vm.context().life, size.x, size.y, true) };
+	});
+	m_builder.bindField("limit", [&screen](std::vector<ska::NodeValue> params) {
+		screen.limit(static_cast<unsigned int>(std::max(0, Int(params[0]))));
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("track", [find](std::vector<ska::NodeValue> params) {
+		const auto name = String(params[1]);
+		return find(params[0], [&name](Ui::ScreenNode& n) { n.track = name; });
+	});
+	m_builder.bindField("hotkey", [find](std::vector<ska::NodeValue> params) {
+		const auto key = Int(params[1]);
+		return find(params[0], [key](Ui::ScreenNode& n) { n.hotkey = key; });
 	});
 	m_builder.bindField("close", [&screen](std::vector<ska::NodeValue>) { screen.close(); return ska::NodeValue{}; });
 	m_builder.bindField("width", [&screen](std::vector<ska::NodeValue>) { return ska::NodeValue{ static_cast<long>(screen.width()) }; });

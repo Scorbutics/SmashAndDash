@@ -13,12 +13,14 @@ Ui::Color4 Ui::ParseColor(const std::string& text) {
 }
 
 namespace Ui {
-bool ScreenModel::open(std::weak_ptr<void> owner, int width, int height) {
+bool ScreenModel::open(std::weak_ptr<void> owner, int width, int height, bool battle) {
 	if (m_active && !orphan()) {
 		return false;
 	}
 	close();
 	m_active = true;
+	m_battle = battle;
+	m_limit = 0;
 	m_owner = std::move(owner);
 	m_width = width;
 	m_height = height;
@@ -148,6 +150,12 @@ void ScreenModel::update(unsigned int elapsed, int width, int height) {
 	for (auto& layer : m_layers) {
 		layer.age += elapsed;
 	}
+	if (m_limit > 0) {
+		m_limit = m_limit > elapsed ? m_limit - elapsed : 0;
+		if (m_limit == 0) {
+			event("timeout", "");
+		}
+	}
 	if (width != m_width || height != m_height) {
 		m_width = width;
 		m_height = height;
@@ -207,6 +215,20 @@ void ScreenModel::choose() {
 	const auto key = focused();
 	if (m_active && !key.empty()) {
 		event("choose", key);
+	}
+}
+
+void ScreenModel::press(int hotkey) {
+	if (!m_active || hotkey <= 0) {
+		return;
+	}
+	for (const auto& node : m_layers.back().nodes) {
+		if (node.kind == NodeKind::Item && node.hotkey == hotkey) {
+			const auto key = node.key;
+			setFocus(key);
+			event("choose", key);
+			return;
+		}
 	}
 }
 
