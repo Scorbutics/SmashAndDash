@@ -52,6 +52,11 @@ namespace dungeon {
 	int SmallPuzzle(const Place& place, std::uint64_t seed, int nth = 0);
 	int BigPuzzle(const Place& place, std::uint64_t seed);
 
+	// A room that closes on the player until its wild Pokemon are beaten (Levels/room.miniska) : 1 room of them in 2
+	bool Locks(const Layout& layout, int room);
+	// The species of a dungeon : a few of its theme
+	std::vector<int> WildOf(const Place& place, std::uint64_t seed);
+
 	// The puzzle of a room with a treasure (Levels/puzzle.miniska : 0 the hedges, 1 the lianas ; the tree for now), -1 : none. Not where
 	// there are stairs : it fills the room
 	int RoomPuzzle(const Layout& layout, const Place& place, int room);

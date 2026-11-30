@@ -84,10 +84,18 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 		return;
 	}
 	const auto* trainerGrid = m_cem.hasComponent<GridMovementComponent>(*trainer) ? &m_cem.getComponent<GridMovementComponent>(*trainer) : nullptr;
+	// (A floor of a dungeon : the time to step off the stairs)
+	constexpr auto StairsTicks = 1500U;
 	// Not right after the map appeared, nor while the player does not play (a cutscene, a map change)
-	const auto ready = ska::TimeUtils::getTicks() - m_t0 >= BATTLE_START_TICKS && m_cem.hasComponent<ska::InputComponent>(*trainer) &&
+	const auto ready = ska::TimeUtils::getTicks() - m_t0 >= BATTLE_START_TICKS + (m_worldScene.dungeon() ? StairsTicks : 0U) && m_cem.hasComponent<ska::InputComponent>(*trainer) &&
 		!m_worldScene.getFade().running();
 
+	const auto dungeon = m_worldScene.dungeon();
+	const auto beside = [this, trainer](const ska::EntityId wild) {
+		const auto& here = m_cem.getComponent<ska::PositionComponent>(wild);
+		const auto& there = m_cem.getComponent<ska::PositionComponent>(*trainer);
+		return std::hypot(static_cast<float>(here.x - there.x), static_cast<float>(here.y - there.y)) < 72.F;
+	};
 	auto leaving = std::vector<ska::EntityId>{};
 	for (const auto entityId : getEntities()) {
 		auto& wild = m_componentAccessor.get<WildPokemonComponent>(entityId);
@@ -95,6 +103,18 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 		auto* grid = m_componentPossibleAccessor.get<GridMovementComponent>(entityId);
 		if (grid != nullptr) {
 			ReactToPlayer(*grid, wild.calm > 0 ? WildPokemonComponent::Attitude::Passive : wild.attitude, *trainer);
+			grid->around = dungeon;
+			// (In a dungeon : the player, as far as the room goes ; from another room, not at all)
+			if (dungeon && grid->reaction != GridMovementComponent::Reaction::None) {
+				const auto& here = m_cem.getComponent<ska::PositionComponent>(entityId);
+				const auto& there = m_cem.getComponent<ska::PositionComponent>(*trainer);
+				const auto a = WorldState::RoomOf(static_cast<float>(here.x) + 24.F, static_cast<float>(here.y) + 36.F);
+				const auto b = WorldState::RoomOf(static_cast<float>(there.x) + 24.F, static_cast<float>(there.y) + 36.F);
+				grid->sight = a.x == b.x && a.y == b.y ? 24 : 0;
+				if (grid->sight == 0) {
+					grid->reaction = GridMovementComponent::Reaction::None;
+				}
+			}
 		}
 		// A bird flies away when its stay is over, a fearful one as soon as it sees the player (while the player plays)
 		if (wild.stay.has_value()) {
@@ -109,7 +129,9 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 			continue;
 		}
 		const auto touched = (trainerGrid != nullptr && trainerGrid->touched == std::optional<ska::EntityId>{ entityId }) ||
-			(grid != nullptr && grid->touched == std::optional<ska::EntityId>{ *trainer });
+			(grid != nullptr && grid->touched == std::optional<ska::EntityId>{ *trainer }) ||
+			// (In a dungeon, one that charges : beside the player, by a corner too)
+			(dungeon && grid != nullptr && grid->reaction == GridMovementComponent::Reaction::Approach && grid->seeing && !grid->stepping && beside(entityId));
 		if (!touched) {
 			continue;
 		}

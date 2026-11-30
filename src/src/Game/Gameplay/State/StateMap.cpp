@@ -18,6 +18,7 @@
 #include "../World/WorldState.h"
 #include "StateMap.h"
 #include "../../Graphic/PaperLook.h"
+#include "../../Graphic/RoomShade.h"
 #include "Base/IO/Files/FileUtils.h"
 #include "World/System/ScriptWorldTriggerSystem.h"
 #include "../CustomEntityManager.h"
@@ -89,6 +90,7 @@ void StateMap::beforeLoad(ska::State* lastState) {
 	addLogic(std::move(arrivals));
 	m_wildMarks = std::make_unique<WildPokemonMarks>(m_entityManager, m_worldState.getCamera(), arrivalSystem);
 	m_paper = std::make_shared<PaperLook>(m_worldState);
+	m_shade = std::make_shared<RoomShade>(m_worldState);
 }
 
 void StateMap::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawables) {
@@ -97,6 +99,9 @@ void StateMap::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawables) 
 	}
 	if (m_wildMarks != nullptr) {
 		m_wildMarks->graphicUpdate(drawables);
+	}
+	if (m_shade != nullptr) {
+		m_shade->graphicUpdate(drawables);
 	}
 	if (m_paper != nullptr) {
 		m_paper->graphicUpdate(drawables);
@@ -119,7 +124,7 @@ void StateMap::afterLoad(ska::State * lastState){
 	} else {
 		m_entityManager.refreshEntities();
 	}
-	m_worldState.getCamera().setZoom(WorldState::MapZoom);
+	m_worldState.getCamera().setZoom(m_worldState.mapZoom());
 	// The player walks on the map (GridMovementSystem)
 	if (auto* trainer = m_worldState.getEntityLocator().getEntityId(SCRIPT_ENTITY_TRAINER); trainer != nullptr) {
 		// A new map : no step in progress (ex : a step interrupted by a cutscene that teleported the player)

@@ -526,10 +526,11 @@ use = function(args: string[]) do
 				Map.paint(0)
 				GameDialog.message("Le lieu respire. Autour de lui, les couleurs reviennent jusqu'aux confins de la région !")
 			end
-			if GameDialog.choice(PEACE[faction] + " au rythme des saisons... Les changer ?")
+			# (Over, it is closed for good)
+			if GameDialog.choice(PEACE[faction] + " au rythme des saisons, et sa porte s'est refermée. Changer la saison ?")
 				Season.choose()
-				return
 			end
+			return
 		end
 		why = closed(faction)
 		if why.size() > 0
@@ -857,7 +858,7 @@ place = function(args: string[]) do
 		return
 	end
 	if args[1] == "wild"
-		Battle.guard((args[6]: int), (args[7]: int), "ordinary", (args[2]: int), (args[3]: int))
+		Battle.ambush((args[6]: int), (args[7]: int), "ordinary", "aggressive", (args[2]: int), (args[3]: int))
 		return
 	end
 	used = ["use"]

@@ -80,7 +80,7 @@ def blocked(name):
         if args and args[0] == "place" and trigger == 0 and (name, x, y) not in gone:
             result.add(moved.get((name, x, y), (x, y)))
         # (The stairs and the mat, unless they are the goal)
-        if trigger == 2:
+        if trigger == 2 and args and 'enter' not in args[0]:
             result.add((x, y))
     # The rooms a puzzle fills : what is there now
     for floor, _, x0, y0, _ in rooms.values():
@@ -97,7 +97,7 @@ def blocked(name):
 
 
 # The puzzles that fill a room (sadlib Dungeon.rooms)
-rooms, seen = {}, {}
+rooms, seen, GO = {}, {}, []
 checked = set()
 
 
@@ -160,6 +160,8 @@ def walk(goal):
     """Walks to a block of the map, on foot ; True once there. A wild Pokemon met on the way : its battle is played."""
     last, stuck = None, 0
     for _ in range(400):
+        x, y, name = where()
+        GAME.unlock()
         x, y, name = where()
         if (x, y) == goal:
             return True
@@ -236,6 +238,11 @@ def face(name, x, y, first=0):
     """In front of a thing : below it, else another side that can be walked to."""
     sides = ((0, 1), (1, 0), (-1, 0), (0, -1))
     for d in sides[first:] + sides[:first]:
+        # (A fight ended on the stairs : another floor)
+        if where()[2] != name and GO:
+            print(f"      back to {name} from {where()}", flush=True)
+            GO[0](name)
+            console("eval", 'Engine.wait(1200)\nDev.reply("")')
         p = (x + d[0], y + d[1])
         if p in grid_of(name) and p not in blocked(name) and walk(p):
             align(x if d[0] == 0 else p[0], y if d[1] == 0 else p[1], 0 if d[0] == 0 else 1)
@@ -247,8 +254,10 @@ def face(name, x, y, first=0):
 
 def use(name, thing, variables, fight=False):
     x, y, _, _, args = thing
+    before = [variable(v) for v in variables]
     for first in range(4):
-        if attempt(name, x, y, variables, fight, first):
+        # (Done between two tries, its messages closed : a key more than it thought)
+        if attempt(name, x, y, variables, fight, first) or [variable(v) for v in variables] != before:
             return True
     return False
 
@@ -335,6 +344,8 @@ def play(ident, floors, things):
                 if where()[2] != here:
                     break
             check_walls(where()[2])
+
+    GO[:] = [go]
 
     def do(t, fight=False, extra=None):
         go(t.floor)
@@ -466,7 +477,7 @@ def play(ident, floors, things):
 
 def leave(ident, floors, go):
     go(floors[0])
-    out = [x for x in events(floors[0]) if x[2] == 2 and not x[4][0].startswith(ident)][0]
+    out = [x for x in events(floors[0]) if x[2] == 2 and x[4][0] != 'enter' and not x[4][0].startswith(ident)][0]
     if not walk((out[0], out[1])):
         fail("no way out")
     for _ in range(20):

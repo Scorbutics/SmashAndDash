@@ -345,7 +345,7 @@ void BattleDirectorSystem::end() {
 	const auto& pc = m_entities.getComponent<ska::PositionComponent>(trainer != nullptr && m_entities.hasComponent<ska::PositionComponent>(*trainer) ? *trainer : m_stage.player);
 	me.position = pc;
 	me.resume = true;
-	m_worldState.getCamera().changeStrategy(std::make_unique<ExploreCameraStrategy>(m_entities));
-	m_worldState.getCamera().setZoom(WorldState::MapZoom);
+	m_worldState.getCamera().changeStrategy(std::make_unique<ExploreCameraStrategy>(m_entities, m_worldState));
+	m_worldState.getCamera().setZoom(m_worldState.mapZoom());
 	m_ged.ska::Observable<MapEvent>::notifyObservers(me);
 }

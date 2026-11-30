@@ -20,6 +20,16 @@ wild = function() : string[] do return []: string end
 spawnWild = function(monster: int, level: int) : bool do return false end
 spawnGraded = function(monster: int, level: int, grade: string) : bool do return false end
 arrived = []: string
+ambush = function(monster: int, level: int, grade: string, attitude: string, x: int, y: int) do
+	arrived = arrived + ("ambush " + (monster: string) + " " + attitude)
+end
+left = 0
+clear = true
+setClear = function(value: bool) do
+	clear = value
+end
+wildIn = function(x: int, y: int, width: int, height: int) : int do return left end
+waitClear = function(x: int, y: int, width: int, height: int) : bool do return clear end
 guard = function(monster: int, level: int, grade: string, x: int, y: int) do
 	arrived = arrived + ("guard " + (monster: string) + " " + grade + " " + (x: string) + " " + (y: string))
 end

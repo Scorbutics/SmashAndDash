@@ -270,6 +270,9 @@ public:
 	BattleItemSlot itemSlot;
 	// An item asked by a script (Battle.item : the bots), -1 : none
 	int itemRequested = -1;
+	// What the camera goes back to at the end : the zoom of the map, the middle of the room in a dungeon
+	float mapZoom = 4.F / 3.F;
+	std::optional<ska::Point<float>> mapCenter;
 	// The bond between the trainer and its Pokemon (0 .. BondFull : BondSystem), its cinematic
 	static constexpr int BondFull = 100;
 	int bond = 0;

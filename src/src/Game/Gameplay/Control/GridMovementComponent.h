@@ -48,6 +48,8 @@ struct GridMovementComponent {
 	// It sees the character it reacts to : since "seen" ms (the mark over it when it notices it)
 	bool seeing = false;
 	unsigned int seen = 0;
+	// It goes around the walls of its room (a dungeon) to the one it approaches
+	bool around = false;
 	// Wander on a leash : farther than "leash" blocks from "leader" (the leader of its pack), its steps go back to it
 	std::optional<ska::EntityId> leader;
 	int leash = 0;
@@ -60,6 +62,9 @@ struct GridMovementComponent {
 	bool forcedGhost = false;
 	bool savedGhost = false;
 
+	// Walking and not moving, nothing in front (a pixel in the edge of a wall) : since, and where
+	unsigned int caught = 0;
+	ska::Point<long> caughtAt;
 	// Pushing against the edge of a cliff, the ms since : it jumps off it after EdgePush
 	unsigned int edgePush = 0;
 

@@ -128,7 +128,10 @@ void BattleCameraSystem::refresh(unsigned int ellapsedTime) {
 		if (m_stage.trainer.has_value() && m_entities.hasComponent<ska::PositionComponent>(*m_stage.trainer) && m_entities.hasComponent<ska::HitboxComponent>(*m_stage.trainer)) {
 			target = ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(*m_stage.trainer), m_entities.getComponent<ska::HitboxComponent>(*m_stage.trainer));
 		}
-		zoom = WorldState::MapZoom;
+		zoom = m_stage.mapZoom;
+		if (m_stage.mapCenter.has_value()) {
+			target = *m_stage.mapCenter;
+		}
 		speed = 2.4F;
 		break;
 	default:

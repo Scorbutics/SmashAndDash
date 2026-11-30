@@ -900,6 +900,33 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		worldState.guard(Int(params[0]), Int(params[1]), String(params[2]), { Int(params[3]), Int(params[4]) });
 		return ska::NodeValue{};
 	});
+	m_builder.bindField("ambush", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.ambush(Int(params[0]), Int(params[1]), String(params[2]), String(params[3]), { Int(params[4]), Int(params[5]) });
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("wildIn", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<long>(worldState.wildIn({ Int(params[0]), Int(params[1]), Int(params[2]), Int(params[3]) })) };
+	});
+	m_builder.bindField("waitClear", [&vm, &worldState](std::vector<ska::NodeValue> params) {
+		const auto blocks = ska::Rectangle{ Int(params[0]), Int(params[1]), Int(params[2]), Int(params[3]) };
+		const auto map = worldState.getMapName();
+		// 1 : clear, -1 : the team beaten, the player gone
+		const auto state = [&worldState, blocks, map]() {
+			if (worldState.battleStage() != nullptr) {
+				return 0;
+			}
+			const auto player = worldState.playerPosition();
+			const auto x = player ? static_cast<int>(std::lround(player->x / 48.F)) : -1, y = player ? static_cast<int>(std::lround(player->y / 48.F)) : -1;
+			// (In its walls : in a doorway, it is out)
+			if (worldState.getMapName() != map || x <= blocks.x || y <= blocks.y || x >= blocks.x + blocks.w - 1 || y >= blocks.y + blocks.h - 1
+				|| !Team{ worldState.getSaveGame().getPathName() }.firstAble().has_value()) {
+				return -1;
+			}
+			return worldState.wildIn(blocks) == 0 ? 1 : 0;
+		};
+		vm.suspendUntil([state]() { return state() != 0; }, [state]() { return ska::NodeValue{ state() == 1 }; });
+		return ska::NodeValue{};
+	});
 	m_builder.bindField("spawnGraded", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ worldState.spawnWild(Int(params[0]), Int(params[1]), String(params[2])) };
 	});

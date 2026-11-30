@@ -98,6 +98,8 @@ public:
 	// A guardian of a lair (Battle.guard : Levels/lair.miniska) : a wild Pokemon of a grade on its block, passive, it stays
 	// there (it never leaves the map : DespawnSystem, ChunkEntities) ; its level the level given plus the levels of its grade
 	void guard(int monster, int level, const std::string& grade, ska::Point<int> block);
+	// The same, of an attitude (Battle.ambush)
+	void ambush(int monster, int level, const std::string& grade, const std::string& attitude, ska::Point<int> block);
 	// The verbs of the arrivals (Data/Battle/arrivals.miniska ; Battle.land, Battle.emerge, Battle.walkIn). False : no player.
 	// A bird flies in from out of the screen (beyond the block, seen from the player) and lands on the block ; it flies away
 	// after "stay" ms (0 : it stays)
@@ -151,6 +153,17 @@ public:
 	// Zoom of the camera on the map : close to the player, as the classic games (about 17 x 10 blocks). 4 / 3 : a pixel of
 	// the 16 px tiles (enlarged 3 times in the 48 px chipsets) is 4 pixels of the screen, all of the same size
 	static constexpr float MapZoom = 4.F / 3.F;
+	// The map is a floor of a dungeon (World/Dungeon) : the camera holds on its rooms, the room the player is in as high as the screen
+	bool dungeon() const;
+	float mapZoom() const;
+	// The room of a dungeon a point is in (pixels), the one the camera shows (between two of them while it goes)
+	static constexpr int RoomPixelsX = 17 * 48;
+	static constexpr int RoomPixelsY = 13 * 48;
+	static ska::Point<int> RoomOf(float x, float y) { return { static_cast<int>(x) / RoomPixelsX * RoomPixelsX, static_cast<int>(y) / RoomPixelsY * RoomPixelsY }; }
+	ska::Rectangle roomArea() const { return m_roomArea; }
+	void setRoomArea(const ska::Rectangle& area) { m_roomArea = area; }
+	// The wild Pokemon in a rectangle of blocks
+	int wildIn(const ska::Rectangle& blocks);
 	// The fade of the map changes
 	ScreenFade& getFade() { return m_fade; }
 	// Battle rules and AI (scripts)
@@ -250,7 +263,8 @@ public:
 	void savePainted();
 	// The size of each grade met (percent)
 	std::map<std::string, int> m_gradeScales;
-	struct Guard { int monster; int level; std::string grade; ska::Point<int> block; };
+	struct Guard { int monster; int level; std::string grade; ska::Point<int> block; std::string attitude = "passive"; };
+	ska::Rectangle m_roomArea{};
 	std::vector<Guard> m_guardsToPlace;
 	// One wild Pokemon near a point (the player) : as its arrival wants it (the script of the arrivals) ; walking in, between
 	// rmin and rmax pixels away

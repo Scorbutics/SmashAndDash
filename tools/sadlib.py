@@ -108,6 +108,22 @@ class Game:
                 raise
             self.wait(250)
             self.warp(name, x, y)
+        self.wait(300)
+        self.unlock()
+
+    def unlock(self, limit=900):
+        """A room of a dungeon closed on the player (Levels/room.miniska) : until it opens, the AI fights, the team healed."""
+        m = re.match(r"(w_[a-z]+_\d+_\d+)_\d$", self.where()[2])
+        for _ in range(limit if m else 0):
+            if self.variable(m.group(1) + "_locked") == 0:
+                return
+            if self.talking():
+                self.press("Return", 3)
+            elif not self.fighting():
+                self.heal()
+            self.wait(400)
+        if m:
+            raise Failure("a room does not open")
 
     def talking(self):
         return self.eval("(GameDialog.open(): string)") == "true"
@@ -263,7 +279,7 @@ class Dungeon:
                     self.rooms[rest[5]] = (floor, int(rest[1]), int(rest[2]), int(rest[3]), int(rest[6]))
                 elif trigger == "0":
                     self.things.append(Thing(floor, rest))
-                elif trigger == "2":
+                elif trigger == "2" and "teleport" in line:
                     self.ways.append((floor, int(x), int(y), rest))
         self.steps, self.results, self.keys, self.sides, self.early = {}, {}, {}, {}, {}
         self.ORDER = self._order()

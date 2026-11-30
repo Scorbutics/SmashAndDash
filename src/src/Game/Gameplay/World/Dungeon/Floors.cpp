@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <deque>
 #include <set>
+#include <tuple>
 
 namespace {
 	using namespace dungeon;
@@ -250,6 +251,28 @@ int dungeon::BigPuzzle(const Place& place, const std::uint64_t seed) {
 	const auto own = Roll(value, 2) == 0;
 	const auto drawn = Roll(value, 4);
 	return place.first || own ? place.theme.faction : drawn;
+}
+
+bool dungeon::Locks(const Layout& layout, const int room) {
+	if (layout.rooms[static_cast<std::size_t>(room)].kind != RoomKind::Fight) {
+		return false;
+	}
+	auto before = 0;
+	for (auto i = 0; i < room; i++) {
+		before += layout.rooms[static_cast<std::size_t>(i)].kind == RoomKind::Fight ? 1 : 0;
+	}
+	return (before + static_cast<int>(layout.seed % 2)) % 2 == 0;
+}
+
+std::vector<int> dungeon::WildOf(const Place& place, const std::uint64_t seed) {
+	auto list = place.theme.wild;
+	std::uint64_t value = seed * 2654435761ULL + 4001ULL;
+	const auto count = place.first ? std::size_t{ 2 } : std::size_t{ 3 };
+	while (list.size() > count) {
+		// (The first one of its theme is always there)
+		list.erase(list.begin() + 1 + Roll(value, static_cast<int>(list.size()) - 1));
+	}
+	return list;
 }
 
 int dungeon::RoomPuzzle(const Layout& layout, const Place& place, const int room) {
@@ -545,7 +568,7 @@ std::pair<int, int> dungeon::Start(const Layout& layout) {
 }
 
 std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& place) {
-	const auto& wild = place.theme.wild;
+	const auto wild = WildOf(place, layout.seed);
 	// The Pokemon of a nest, by its type
 	const auto nest = [](const std::string& type) {
 		return type == "Feu" ? 37 : type == "Eau" ? 60 : type == "Plante" ? 43 : type == "Combat" ? 66 : type == "Sol" ? 27 : type == "Electrique" ? 100 : type == "Psy" ? 63 : 10;
@@ -600,6 +623,57 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			builder.event(x0 + MiddleX, y0 + RoomHeight - 2, 2, "Levels/teleport.miniska, " + place.map + ", " + S(place.x) + ", " + S(place.y + 1));
 			break;
 		case RoomKind::Fight:
+			if (Locks(layout, i)) {
+				// Two of them, a third one further (a pack : its leader) ; on a floor far from the entrance, rather
+				const auto pack = room.part >= 2 && (layout.seed / 11 + static_cast<std::uint64_t>(i)) % 2 == 0;
+				auto mobs = std::vector<std::tuple<int, int, std::string, int, int>>{};
+				const auto species = wild[static_cast<std::size_t>(i) % wild.size()];
+				mobs.emplace_back(species, level, pack ? "leader" : "ordinary", sx, sy);
+				mobs.emplace_back(pack ? species : wild[static_cast<std::size_t>(i + 1) % wild.size()], level, "ordinary", Spot(layout, place, i, 1).first, Spot(layout, place, i, 1).second);
+				if (pack) {
+					mobs.emplace_back(species, std::max(1, level - 1), "ordinary", sx + (sx < MiddleX ? 1 : -1), sy + 1);
+				}
+				auto ways = std::string{};
+				auto wayCount = 0;
+				auto text = std::string{ "Levels/room.miniska, enter, " + place.id + ", " + S(i) + ", " + S(x0) + ", " + S(y0) + ", " + S(static_cast<int>(mobs.size())) };
+				auto wilds = std::string{};
+				for (const auto& [id, mobLevel, grade, mx, my] : mobs) {
+					wilds += ", " + S(id) + ", " + S(mobLevel) + ", " + grade + ", " + S(x0 + mx) + ", " + S(y0 + my);
+				}
+				auto triggers = std::vector<std::pair<int, int>>{};
+				for (auto d = 0; d < static_cast<int>(layout.doors.size()); d++) {
+					const auto& door = layout.doors[static_cast<std::size_t>(d)];
+					if (door.from != i && door.to != i) {
+						continue;
+					}
+					const auto& there = layout.rooms[static_cast<std::size_t>(door.from == i ? door.to : door.from)];
+					const auto [along, wide] = Along(layout, d);
+					if (door.stairs) {
+						const auto x = there.floor > room.floor ? UpX : DownX;
+						ways += ", " + S(x0 + x) + ", " + S(y0 + StairsY);
+						wayCount++;
+						triggers.emplace_back(x, StairsY + 2);
+						continue;
+					}
+					for (auto k = -(wide / 2); k <= wide / 2; k++) {
+						wayCount++;
+						if (there.y == room.y) {
+							const auto right = there.x > room.x;
+							ways += ", " + S(x0 + (right ? RoomWidth - 1 : 0)) + ", " + S(y0 + along + k);
+							triggers.emplace_back(right ? RoomWidth - 3 : 2, along + k);
+						} else {
+							const auto below = there.y > room.y;
+							ways += ", " + S(x0 + along + k) + ", " + S(y0 + (below ? RoomHeight - 1 : 1));
+							triggers.emplace_back(along + k, below ? RoomHeight - 3 : 3);
+						}
+					}
+				}
+				text += ", " + S(wayCount) + wilds + ways;
+				for (const auto& [tx, ty] : triggers) {
+					builder.event(x0 + tx, y0 + ty, 2, text);
+				}
+				break;
+			}
 			placed("wild", sx, sy, S(wild[static_cast<std::size_t>(i) % wild.size()]) + ", " + S(level));
 			placed("wild", Spot(layout, place, i, 1).first, Spot(layout, place, i, 1).second, S(wild[static_cast<std::size_t>(i + room.part + 1) % wild.size()]) + ", " + S(level));
 			break;

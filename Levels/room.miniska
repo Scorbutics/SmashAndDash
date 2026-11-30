@@ -1,0 +1,105 @@
+# The rooms of a dungeon that close on the player : its ways out are barred, wild Pokemon come, it opens once they are all beaten (or
+# the team is). Event under the player, just inside each of its ways (World/Dungeon/Floors.cpp) :
+# Levels/room.miniska, enter, <dungeon>, <room>, <x0>, <y0>, <wilds>, <ways>, (<species>, <level>, <grade>, <x>, <y>) x wilds, (<x>, <y>) x ways.
+# A bar, touched : check, <the same>. (The event adds the blocks of the step after them.) Game variables : <dungeon>_clear_<room>, <dungeon>_wild_<room> (they came), <dungeon>_locked (1 :
+# a room is closed now)
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Battle = import "bind:game.battle"
+Bag = import "bind:game.inventory"
+
+Bars = -917
+Width = 17
+Height = 13
+
+barName = function(args: string[], k: int) : string do
+	return args[1] + "_bars_" + args[2] + "_" + (k: string)
+end
+
+# The first argument of the ways
+ways = function(args: string[]) : int do
+	return 7 + 5 * (args[5]: int)
+end
+
+close = function(args: string[]) do
+	Engine.setVariable(args[1] + "_locked", 1)
+	used = ["check"]
+	for(i = 1
+	 i < args.size()
+	 i = i + 1) do
+		used = used + args[i]
+	end
+	k = 0
+	for(i = ways(args)
+	 i < ways(args) + 2 * (args[6]: int)
+	 i = i + 2) do
+		x = (args[i]: int)
+		y = (args[i + 1]: int)
+		# (A door still closed stays as it is)
+		if Engine.exists(Engine.entity(barName(args, k))) == false && Map.blockFree(x, y)
+			Character.anchor(Character.addCharacter(Bars, x, y, barName(args, k), "Levels/room.miniska", used))
+		end
+		k = k + 1
+	end
+	Map.shake(160, 2)
+end
+
+open = function(args: string[]) do
+	Engine.setVariable(args[1] + "_locked", 0)
+	for(k = 0
+	 k < (args[6]: int)
+	 k = k + 1) do
+		entity = Engine.entity(barName(args, k))
+		if Engine.exists(entity)
+			Character.remove(entity)
+		end
+	end
+	Map.shake(120, 1)
+end
+
+# The wild Pokemon of the room, once : aggressive
+come = function(args: string[]) do
+	if Engine.variable(args[1] + "_wild_" + args[2]) != 0
+		return
+	end
+	Engine.setVariable(args[1] + "_wild_" + args[2], 1)
+	for(k = 0
+	 k < (args[5]: int)
+	 k = k + 1) do
+		at = 7 + 5 * k
+		Battle.ambush((args[at]: int), (args[at + 1]: int), args[at + 2], "aggressive", (args[at + 3]: int), (args[at + 4]: int))
+	end
+end
+
+enter = function(args: string[]) do
+	if Engine.variable(args[1] + "_clear_" + args[2]) != 0
+		return
+	end
+	close(args)
+	come(args)
+	# (They are there from the next step)
+	Engine.wait(200)
+	if Battle.waitClear((args[3]: int), (args[4]: int), Width, Height)
+		Engine.setVariable(args[1] + "_clear_" + args[2], 1)
+		open(args)
+		Bag.earn(20 + 10 * (args[5]: int))
+	else
+		open(args)
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "enter"
+		enter(args)
+	else
+		# (Closed with nobody left : a game saved there)
+		if Battle.wildIn((args[3]: int), (args[4]: int), Width, Height) == 0
+			Engine.setVariable(args[1] + "_clear_" + args[2], 1)
+			open(args)
+		else
+			GameDialog.message("Le passage est barré. Il ne s'ouvrira qu'une fois la salle vidée.")
+		end
+	end
+end

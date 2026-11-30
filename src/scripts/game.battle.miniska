@@ -60,6 +60,16 @@ spawnGraded = function(monster: int, level: int, grade: string) : bool do return
 # given plus the levels of its grade
 guard = function(monster: int, level: int, grade: string, x: int, y: int) do end
 
+# A wild Pokemon on the block (x, y) of the world, from the next frame, of an attitude ("aggressive" : it charges the player)
+ambush = function(monster: int, level: int, grade: string, attitude: string, x: int, y: int) do end
+
+# How many wild Pokemon stand in a rectangle of blocks
+wildIn = function(x: int, y: int, width: int, height: int) : int do return 0 end
+
+# Waits until no wild Pokemon stands in a rectangle of blocks the player is in (its battles over) : true ; false : the team is beaten,
+# or the player is not there any more
+waitClear = function(x: int, y: int, width: int, height: int) : bool do return true end
+
 # The arrivals of the wild Pokemon (Data/Battle/arrivals.miniska ; the script does not wait, the wild Pokemon is in
 # Battle.wild() once arrived). False : no player on the map. Attitude : "aggressive", "fearful", "passive".
 # A bird flies in from out of the screen (beyond the block, seen from the player), lands on the block, flies away after

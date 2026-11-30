@@ -3,6 +3,7 @@
 #include <cmath>
 #include <vector>
 #include <algorithm>
+#include <array>
 #include "Core/Inputs/InputContextManager.h"
 #include "Core/Utils/TimeUtils.h"
 #include "Core/ECS/Basics/Physic/CollidableComponent.h"
@@ -381,6 +382,39 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 		}
 	}
 
+	// Caught by the edge of a wall along its way (a pixel in it), nothing in front : off it
+	{
+		const auto& at = m_componentAccessor.get<ska::PositionComponent>(entity);
+		const auto still = straight && std::abs(at.x - grid.caughtAt.x) + std::abs(at.y - grid.caughtAt.y) <= 1;
+		grid.caught = still ? grid.caught + ellapsedTime : 0;
+		if (!still) {
+			grid.caughtAt = { static_cast<long>(at.x), static_cast<long>(at.y) };
+		}
+		if (grid.caught >= CaughtTime && side == 0 && m_entities.hasComponent<ska::cp::HitboxComponent>(entity)) {
+			grid.caught = 0;
+			const auto shape = m_worldState.getSpace().shapeBox(m_entities.getComponent<ska::cp::HitboxComponent>(entity).shapeIndex);
+			// The nearest place aside where the whole of it is free, and the way in front of it too
+			// (Only from the edge of a wall, and with nobody in front : a closed door is not squeezed past)
+			auto moved = !m_worldState.getSpace().staticShapeIn(shape);
+			const auto front = cpBBNew(shape.l + dx * 8. - 8., shape.b + dy * 8. - 8., shape.r + dx * 8. + 8., shape.t + dy * 8. + 8.);
+			for (const auto other : m_occupants.getEntities()) {
+				moved = moved || (other != entity && cpBBIntersects(front, m_worldState.getSpace().shapeBox(m_entities.getComponent<ska::cp::HitboxComponent>(other).shapeIndex)));
+			}
+			for (auto shift = 1; shift <= 6 && !moved; shift++) {
+				for (const auto s : { -1, 1 }) {
+					const auto ox = dx == 0 ? static_cast<double>(s * shift) : 0., oy = dx == 0 ? 0. : static_cast<double>(s * shift);
+					const auto ahead = 6.;
+					const auto box = cpBBNew(shape.l + ox + std::min(0., dx * ahead), shape.b + oy + std::min(0., dy * ahead), shape.r + ox + std::max(0., dx * ahead), shape.t + oy + std::max(0., dy * ahead));
+					if (!m_worldState.getSpace().staticShapeIn(box)) {
+						CustomEntityManager::place(m_entities, m_worldState.getSpace(), entity, ska::Point<float>{ static_cast<float>(at.x) + static_cast<float>(ox), static_cast<float>(at.y) + static_cast<float>(oy) });
+						moved = true;
+						break;
+					}
+				}
+			}
+		}
+	}
+
 	// Its velocity goes towards the one of the keys in a few frames
 	const auto dt = static_cast<float>(ellapsedTime);
 	const auto rate = 1.F - std::exp(-dt / (moving ? Accel : Decel));
@@ -553,6 +587,35 @@ void GridMovementSystem::touch(ska::EntityId entity, int direction) {
 	m_ged.ska::Observable<ska::CollisionEvent>::notifyObservers(event);
 }
 
+int GridMovementSystem::wayTo(const ska::Point<int> from, const ska::Point<int> to) const {
+	constexpr int W = 17, H = 13;
+	const auto x0 = from.x / W * W, y0 = from.y / H * H;
+	const auto index = [&](const int x, const int y) { return static_cast<std::size_t>((y - y0) * W + x - x0); };
+	const auto inside = [&](const int x, const int y) { return x >= x0 && y >= y0 && x < x0 + W && y < y0 + H; };
+	if (!inside(to.x, to.y)) {
+		return -1;
+	}
+	// (Down, right, up, left ; from the goal to it : the step it takes is the reverse)
+	constexpr int DX[4] = { 0, 1, 0, -1 }, DY[4] = { 1, 0, -1, 0 };
+	auto seen = std::array<bool, static_cast<std::size_t>(W * H)>{};
+	auto queue = std::vector<ska::Point<int>>{ to };
+	seen[index(to.x, to.y)] = true;
+	for (auto i = std::size_t{ 0 }; i < queue.size(); i++) {
+		const auto at = queue[i];
+		for (auto d = 0; d < 4; d++) {
+			const auto nx = at.x + DX[d], ny = at.y + DY[d];
+			if (nx == from.x && ny == from.y) {
+				return (d + 2) % 4;
+			}
+			if (inside(nx, ny) && !seen[index(nx, ny)] && m_worldState.freeBlock(nx, ny)) {
+				seen[index(nx, ny)] = true;
+				queue.push_back({ nx, ny });
+			}
+		}
+	}
+	return -1;
+}
+
 int GridMovementSystem::edge(ska::EntityId entity, int direction) {
 	// (Directions : 0 down, 1 right, 2 up, 3 left ; the bits of the cliffs : north, east, south, west)
 	constexpr unsigned int Down[4] = { 1024, 512, 256, 2048 };
@@ -671,6 +734,12 @@ bool GridMovementSystem::react(ska::EntityId entity, GridMovementComponent& grid
 	if (grid.reaction == GridMovementComponent::Reaction::Approach) {
 		// Along the longest way first ; next to it, it walks into it (the step is refused : it touches it)
 		const auto first = std::abs(dx) >= std::abs(dy) ? (dx != 0 ? towardsX : towardsY) : towardsY;
+		const auto here = ska::Point<int>{ static_cast<int>(std::lround(static_cast<float>(position.x) / blockSize)), static_cast<int>(std::lround(static_cast<float>(position.y) / blockSize)) };
+		if (grid.around && std::abs(dx) + std::abs(dy) > 1) {
+			if (const auto way = wayTo(here, { here.x + dx, here.y + dy }); way >= 0) {
+				directions.push_back(way);
+			}
+		}
 		directions.push_back(first);
 		if (dx != 0 && dy != 0) {
 			directions.push_back(first == towardsX ? towardsY : towardsX);

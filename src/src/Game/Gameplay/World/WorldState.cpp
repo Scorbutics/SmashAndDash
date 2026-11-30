@@ -1,3 +1,5 @@
+#include "Dungeon/Layout.h"
+#include <array>
 #include "Generation/Noise.h"
 #include <algorithm>
 #include <set>
@@ -165,7 +167,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	for (const auto& guard : guards) {
 		const auto grade = GradeFromName(guard.grade);
 		const auto level = std::min(100, guard.level + m_battleRules->gradeLevel(guard.grade));
-		createWild(guard.monster, level, 2, Bearing("passive", grade), guard.block, std::nullopt);
+		createWild(guard.monster, level, guard.attitude == "passive" ? 2 : 1, Bearing(guard.attitude, grade), guard.block, std::nullopt);
 	}
 	// The chunks come : what their season hides there
 	for (const auto& chunk : m_streamer->takeArrived()) {
@@ -204,7 +206,7 @@ bool WorldState::onGameEvent(ska::GameEvent& ge) {
 void WorldState::beforeLoad(ska::State* lastState) {
 	m_firstState = lastState == nullptr;
 
-	auto cameraSystem = std::make_unique<ska::CameraSystem>(m_entityManager, m_eventDispatcher, std::make_unique<ExploreCameraStrategy>(m_entityManager), m_screenSize.x, m_screenSize.y);
+	auto cameraSystem = std::make_unique<ska::CameraSystem>(m_entityManager, m_eventDispatcher, std::make_unique<ExploreCameraStrategy>(m_entityManager, *this), m_screenSize.x, m_screenSize.y);
 	m_cameraSystem = cameraSystem.get();
 	addLogic(std::move(cameraSystem));
 
@@ -975,6 +977,42 @@ bool WorldState::spawnPack(const int idMob, const int zoneLevel, const int size,
 	}
 	SLOG(ska::LogLevel::Info) << "Wild pokemon " << idMob << " : a pack of " << (members + 1) << " (level " << leaderLevel << " its leader)";
 	return true;
+}
+
+void WorldState::ambush(const int monster, const int level, const std::string& grade, const std::string& attitude, const ska::Point<int> block) {
+	m_guardsToPlace.push_back({ monster, level, grade, block, attitude });
+}
+
+bool WorldState::dungeon() const {
+	for (const auto faction : { 0, 1, 2, 3 }) {
+		static const auto kinds = std::array<std::string, 4>{ "w_" + dungeon::ThemeOf(0).kind + "_", "w_" + dungeon::ThemeOf(1).kind + "_", "w_" + dungeon::ThemeOf(2).kind + "_", "w_" + dungeon::ThemeOf(3).kind + "_" };
+		if (m_mapName.compare(0, kinds[static_cast<std::size_t>(faction)].size(), kinds[static_cast<std::size_t>(faction)]) == 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
+float WorldState::mapZoom() const {
+	if (!dungeon() || m_cameraSystem == nullptr) {
+		return MapZoom;
+	}
+	const auto screen = m_cameraSystem->getScreenSize();
+	return std::max(0.4F, std::min(static_cast<float>(screen.x) / RoomPixelsX, static_cast<float>(screen.y) / RoomPixelsY));
+}
+
+int WorldState::wildIn(const ska::Rectangle& blocks) {
+	const auto size = static_cast<float>(m_world.getBlockSize());
+	auto count = 0;
+	for (const auto entity : m_entityManager.entities()) {
+		if (!m_entityManager.hasComponent<WildPokemonComponent>(entity) || !m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
+			continue;
+		}
+		const auto& position = m_entityManager.getComponent<ska::PositionComponent>(entity);
+		const auto x = static_cast<int>(std::lround(static_cast<float>(position.x) / size)) - blocks.x, y = static_cast<int>(std::lround(static_cast<float>(position.y) / size)) - blocks.y;
+		count += x >= 0 && y >= 0 && x < blocks.w && y < blocks.h ? 1 : 0;
+	}
+	return count;
 }
 
 void WorldState::guard(const int monster, const int level, const std::string& grade, const ska::Point<int> block) {

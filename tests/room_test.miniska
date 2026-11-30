@@ -1,0 +1,19 @@
+# The rooms of the dungeons that close (Levels/room.miniska)
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+Battle = import "bind:game.battle"
+Room = import "wd:Levels/room"
+
+run = function(args: string[]) do
+	room = ["enter", "t", "4", "17", "13", "2", "2", "10", "5", "ordinary", "22", "18", "16", "5", "ordinary", "26", "20", "33", "18", "25", "14"]
+	Test.equal((Room.ways(room): string), "17", "its ways are after its wild Pokemon")
+	Battle.setClear(false)
+	Room.run(room)
+	Test.equal((Engine.variable("t_clear_4"): string), "0", "the team beaten : not clear")
+	Test.equal((Engine.variable("t_locked"): string), "0", "and it opens")
+	Test.equal((Engine.variable("t_wild_4"): string), "1", "they came")
+	Battle.setClear(true)
+	Room.run(room)
+	Test.equal((Engine.variable("t_clear_4"): string), "1", "clear")
+	Test.equal((Engine.variable("t_locked"): string), "0", "open")
+end
