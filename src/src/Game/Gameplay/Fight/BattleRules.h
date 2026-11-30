@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <vector>
 #include "Runtime/Value/NodeValue.h"
@@ -19,7 +20,7 @@ public:
 		std::string encountersFile = "./Data/Battle/encounters.miniska", std::string skillsFile = "./Data/Battle/skills.miniska",
 		std::string rewardsFile = "./Data/Battle/rewards.miniska", std::string linesFile = "./Data/Battle/lines.miniska",
 		std::string bondFile = "./Data/Battle/bond.miniska", std::string clashFile = "./Data/Battle/clash.miniska",
-		std::string dashFile = "./Data/Battle/dash.miniska", std::string textsFile = "./Data/Battle/texts.miniska");
+		std::string dashFile = "./Data/Battle/dash.miniska", std::string textsFile = "./Data/Battle/texts.miniska", std::string itemsFile = "./Data/Items/items.miniska");
 
 	// Statistic of a Pokemon at a level, from its base statistic ([BaseStats] of Data/Monsters/<id>.ini)
 	int stat(int base, int level);
@@ -158,6 +159,12 @@ public:
 	std::string banner(const std::string& event);
 	std::string bondVerdict(bool perfect);
 
+	// The items (Data/Items/items.miniska) : what one is ("heal", "ball", "" : neither ; kept, asked each frame in a battle),
+	// the hit points it gives, the chance of a ball (percents of a pokeball)
+	const std::string& itemKind(int item);
+	int itemHeal(int item, int hp, int maxHp);
+	int itemBall(int item);
+
 	static constexpr auto DefaultRulesFile = "./Data/Battle/rules.miniska";
 
 private:
@@ -178,6 +185,8 @@ private:
 	std::string m_clashFile;
 	std::string m_dashFile;
 	std::string m_textsFile;
+	std::string m_itemsFile;
+	std::unordered_map<int, std::string> m_itemKinds;
 	std::unordered_set<std::string> m_reported;
 	int m_difficulty = Easy;
 };

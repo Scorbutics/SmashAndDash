@@ -1,0 +1,22 @@
+# What the items do (Data/Items/items.miniska)
+Test = import "bind:std.native.test"
+Items = import "wd:Data/Items/items"
+
+run = function(args: string[]) do
+	Test.equal(Items.kind(0), "heal", "a potion heals")
+	Test.equal(Items.kind(5), "ball", "a Hyper Ball is thrown")
+	Test.equal(Items.kind(3), "", "a fossil : nothing to use")
+	Test.equal((Items.heal(1, 1, 100): string), "40", "a Super Potion")
+	Test.equal((Items.heal(2, 1, 100): string), "0", "a ball does not heal")
+	Test.equal((Items.ball(4): string), "150", "a better ball")
+	Test.equal((Items.ball(0): string), "0", "a potion is not a ball")
+	# What a kind promises
+	i = 0
+	while i < 20 do
+		if Items.kind(i) == "heal"
+			Test.check(Items.heal(i, 1, 100) > 0, "what heals gives hit points")
+		end
+		Test.check((Items.kind(i) == "ball") == (Items.ball(i) > 0), "the balls have a chance")
+		i = i + 1
+	end
+end

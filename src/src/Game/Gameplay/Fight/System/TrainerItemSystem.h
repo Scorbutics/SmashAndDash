@@ -39,7 +39,7 @@ private:
 	void updateSlot();
 	void next();
 	void use();
-	bool heal(int item, int amount);
+	bool heal(int item);
 	bool throwBall(int item);
 	void updateBall();
 	// The wild Pokemon in the ball breaks free / is captured

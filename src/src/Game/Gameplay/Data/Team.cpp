@@ -166,9 +166,13 @@ std::optional<int> Team::firstAble() const {
 }
 
 int HealTeamMember(const std::string& saveName, int index, int amount, BattleRules& rules) {
+	return HealTeamMember(saveName, index, rules, [amount](int, int) { return amount; });
+}
+
+int HealTeamMember(const std::string& saveName, int index, BattleRules& rules, const std::function<int(int, int)>& amount) {
 	auto team = Team{ saveName };
 	auto pokemon = team.member(index);
-	if (!pokemon.has_value() || amount <= 0) {
+	if (!pokemon.has_value()) {
 		return 0;
 	}
 	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
@@ -180,7 +184,11 @@ int HealTeamMember(const std::string& saveName, int index, int amount, BattleRul
 	if (before >= maxHp) {
 		return 0;
 	}
-	pokemon->hp = std::min(maxHp, before + amount);
+	const auto given = amount(before, maxHp);
+	if (given <= 0) {
+		return 0;
+	}
+	pokemon->hp = std::min(maxHp, before + given);
 	team.setMember(index, *pokemon);
 	return std::max(0, pokemon->hp - before);
 }

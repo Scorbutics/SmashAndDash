@@ -3,7 +3,7 @@
 #include <algorithm>
 #include "Scripting/ScriptVM.h"
 
-BattleRules::BattleRules(ska::scripting::ScriptVM& vm, std::string rulesFile, std::string aiFile, std::string statusFile, std::string stagesFile, std::string encountersFile, std::string skillsFile, std::string rewardsFile, std::string linesFile, std::string bondFile, std::string clashFile, std::string dashFile, std::string textsFile) :
+BattleRules::BattleRules(ska::scripting::ScriptVM& vm, std::string rulesFile, std::string aiFile, std::string statusFile, std::string stagesFile, std::string encountersFile, std::string skillsFile, std::string rewardsFile, std::string linesFile, std::string bondFile, std::string clashFile, std::string dashFile, std::string textsFile, std::string itemsFile) :
 	m_vm(vm),
 	m_rulesFile(std::move(rulesFile)),
 	m_aiFile(std::move(aiFile)),
@@ -16,7 +16,8 @@ BattleRules::BattleRules(ska::scripting::ScriptVM& vm, std::string rulesFile, st
 	m_bondFile(std::move(bondFile)),
 	m_clashFile(std::move(clashFile)),
 	m_dashFile(std::move(dashFile)),
-	m_textsFile(std::move(textsFile)) {
+	m_textsFile(std::move(textsFile)),
+	m_itemsFile(std::move(itemsFile)) {
 }
 
 long BattleRules::call(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, long fallback) {
@@ -449,4 +450,29 @@ std::string BattleRules::banner(const std::string& event) {
 
 std::string BattleRules::bondVerdict(bool perfect) {
 	return callString(m_textsFile, "verdict", { ska::NodeValue{ perfect } }, "");
+}
+
+const std::string& BattleRules::itemKind(int item) {
+	static const auto None = std::string{};
+	auto found = m_itemKinds.find(item);
+	if (found == m_itemKinds.end()) {
+		try {
+			// (Only what the script says is kept : asked again after a failure)
+			found = m_itemKinds.emplace(item, m_vm.call<std::string>(m_itemsFile, "kind", { ska::NodeValue{ static_cast<long>(item) } })).first;
+		} catch (std::exception& e) {
+			if (m_reported.insert(m_itemsFile + "kind").second) {
+				SLOG_STATIC(ska::LogLevel::Error, BattleRules) << "Items : " << e.what();
+			}
+			return None;
+		}
+	}
+	return found->second;
+}
+
+int BattleRules::itemHeal(int item, int hp, int maxHp) {
+	return static_cast<int>(std::max(0L, call(m_itemsFile, "heal", { ska::NodeValue{ static_cast<long>(item) }, ska::NodeValue{ static_cast<long>(hp) }, ska::NodeValue{ static_cast<long>(maxHp) } }, 0L)));
+}
+
+int BattleRules::itemBall(int item) {
+	return static_cast<int>(std::max(0L, call(m_itemsFile, "ball", { ska::NodeValue{ static_cast<long>(item) } }, 100L)));
 }

@@ -332,7 +332,7 @@ void ClashSystem::openBag() {
 	turn.itemIds.clear();
 	turn.items.clear();
 	turn.itemCounts.clear();
-	for (const auto item : BattleItems(bag)) {
+	for (const auto item : BattleItems(bag, m_rules)) {
 		const auto data = Bag::data(item);
 		turn.itemIds.push_back(item);
 		turn.items.push_back(data.has_value() ? data->name : "?");
@@ -418,12 +418,12 @@ void ClashSystem::actItem(const Action& action, unsigned int before) {
 		turn.hit = false;
 		turn.damage = 0;
 		turn.healed = 0;
-		turn.ball = data.has_value() && data->capture;
+		turn.ball = m_rules.itemKind(action.item) == "ball";
 		turn.caught = false;
 		turn.shakes = 0;
 		turn.messageAge = 0;
 		if (turn.ball) {
-			if ((Team{ m_worldState.getSaveGame().getPathName() }.size() >= Team::MaxSize && Team::Box(m_worldState.getSaveGame().getPathName()).size() >= Team::BoxSize) || !standing(action.target)) {
+			if (!RoomForAnother(m_worldState) || !standing(action.target)) {
 				turn.ball = false;
 				turn.message = "Ton PC est plein !";
 				return;
@@ -473,9 +473,8 @@ void ClashSystem::actItem(const Action& action, unsigned int before) {
 	} else if (!turn.hit && turn.time >= BattleTurn::HitDelay) {
 		turn.hit = true;
 		turn.hitAge = 0;
-		const auto data = Bag::data(action.item);
-		if (data.has_value() && data->heal > 0 && standing(action.attacker)) {
-			turn.healed = HealFighter(m_entities, m_stage, m_rules, m_worldState.getBag(), action.item, data->heal, action.attacker);
+		if (m_rules.itemKind(action.item) == "heal" && standing(action.attacker)) {
+			turn.healed = HealFighter(m_entities, m_stage, m_rules, m_worldState.getBag(), action.item, action.attacker);
 		}
 		if (turn.healed <= 0) {
 			turn.message = "Ça n'a aucun effet...";

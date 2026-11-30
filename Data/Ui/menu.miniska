@@ -10,6 +10,7 @@ Carnet = import "bind:game.carnet"
 Settings = import "bind:game.settings"
 Math = import "bind:std.native.math"
 Ui = import "wd:Data/Ui/ui"
+Items = import "wd:Data/Items/items"
 Pages = import "wd:Data/Carnet/carnet"
 Encounters = import "wd:Data/Battle/encounters"
 
@@ -160,9 +161,9 @@ bagPage = function(area: int, w: int, h: int, chosen: int) do
 	Screen.text(area, Bag.name(item), 24, Ui.Ink, 0, "left", x, 22)
 	lines = Screen.paragraph(area, Bag.description(item), Math.max(12, detail / 10), 24, 16, Ui.Soft, x, 62)
 	use = ""
-	if Bag.heals(item)
+	if Items.kind(item) == "heal"
 		use = "Soigne un Pokémon de l'équipe."
-	else if Bag.captures(item)
+	else if Items.kind(item) == "ball"
 		use = "Se lance sur un Pokémon sauvage, en combat."
 	end
 	Screen.text(area, use, 15, Ui.Ink, 0, "left", x, 74 + lines * 24)
@@ -603,7 +604,7 @@ end
 useBag = function(index: int) do
 	items = Bag.items()
 	item = items[index]
-	if Bag.heals(item)
+	if Items.kind(item) == "heal"
 		useItem(item)
 		# (The item used up : the one that took its place)
 		left = Bag.items().size()
@@ -612,7 +613,7 @@ useBag = function(index: int) do
 		else
 			focusOn("bag", Math.min(index, left - 1))
 		end
-	else if Bag.captures(item)
+	else if Items.kind(item) == "ball"
 		Screen.notice("Elle se lance pendant un combat.")
 	else
 		Screen.notice("Ce n'est pas le moment de l'utiliser.")

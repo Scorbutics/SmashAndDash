@@ -17,23 +17,22 @@ namespace {
 	class BattleItemsLog {};
 }
 
-std::vector<int> BattleItems(const Bag& bag) {
+std::vector<int> BattleItems(const Bag& bag, BattleRules& rules) {
 	auto usable = std::vector<int>{};
 	for (const auto item : bag.items()) {
-		const auto data = Bag::data(item);
-		if (data.has_value() && data->battle() && bag.count(item) > 0) {
+		if (bag.count(item) > 0 && !rules.itemKind(item).empty()) {
 			usable.push_back(item);
 		}
 	}
 	return usable;
 }
 
-int HealFighter(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, Bag& bag, int item, int amount, ska::EntityId fighter) {
-	if (amount <= 0 || !entities.hasComponent<BattleComponent>(fighter)) {
+int HealFighter(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, Bag& bag, int item, ska::EntityId fighter) {
+	if (!entities.hasComponent<BattleComponent>(fighter)) {
 		return 0;
 	}
 	auto& bc = entities.getComponent<BattleComponent>(fighter);
-	const auto healed = std::min(amount, bc.maxHp - bc.hp);
+	const auto healed = std::min(rules.itemHeal(item, bc.hp, bc.maxHp), bc.maxHp - bc.hp);
 	if (healed <= 0 || bc.hp <= 0) {
 		MarkText(entities, stage, fighter, rules.mark("noEffect"), 0);
 		return 0;
@@ -53,13 +52,17 @@ CaptureRoll RollCapture(ska::EntityManager& entities, WorldState& worldState, sk
 	auto result = CaptureRoll{};
 	result.chance = worldState.getBattleRules().captureChance(rate, bc.hp, bc.maxHp, StatusKey(fighter.status));
 	// (A better ball)
-	const auto ball = Bag::data(item);
-	result.chance = std::min(100, result.chance * (ball.has_value() ? ball->bonus : 100) / 100);
+	result.chance = std::min(100, result.chance * worldState.getBattleRules().itemBall(item) / 100);
 	result.roll = ska::NumberUtils::random(0, 99);
 	result.caught = result.roll < result.chance;
 	result.shakes = result.caught ? 3 : (result.roll - result.chance < 15 ? 2 : (result.roll - result.chance < 40 ? 1 : 0));
 	SLOG_STATIC(ska::LogLevel::Info, BattleItemsLog) << "Battle : a pokeball at the wild pokemon " << bc.monster << " (chance " << result.chance << "%, roll " << result.roll << ")";
 	return result;
+}
+
+bool RoomForAnother(WorldState& worldState) {
+	const auto save = worldState.getSaveGame().getPathName();
+	return Team{ save }.size() < Team::MaxSize || Team::Box(save).size() < Team::BoxSize;
 }
 
 void CaptureFighter(ska::EntityManager& entities, PokemonGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, ska::EntityId target) {

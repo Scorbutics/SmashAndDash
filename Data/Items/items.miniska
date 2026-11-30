@@ -1,0 +1,31 @@
+# What the items do (their names, descriptions and prices : Data/Items/<id>.ini). One place for the menu of the trainer, the
+# shortcuts of the map, the real time battle and the turns as in the classic battles. The game asks when something happens
+# (it cannot wait). A new item : its data file, its line here.
+# What an item is : "heal" (on a Pokemon of the trainer), "ball" (thrown at a wild Pokemon), "" (neither : nothing to use)
+kind = function(item: int) : string do
+	return match item
+		when 0, 1, 6 then "heal"
+		when 2, 4, 5 then "ball"
+		else ""
+	end
+end
+
+# The hit points an item gives to a Pokemon that has "hp" of its "maxHp" (0 : none)
+heal = function(item: int, hp: int, maxHp: int) : int do
+	return match item
+		when 0 then 20
+		when 1 then 40
+		when 6 then 100
+		else 0
+	end
+end
+
+# The chance of a ball, percents of the one of a Pokeball (0 : not a ball)
+ball = function(item: int) : int do
+	return match item
+		when 2 then 100
+		when 4 then 150
+		when 5 then 200
+		else 0
+	end
+end

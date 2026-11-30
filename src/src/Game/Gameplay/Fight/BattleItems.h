@@ -15,10 +15,13 @@ class WorldState;
 // clash (ClashSystem : the bag of its menu)
 
 // The items of the bag usable in a battle (a healing item, a pokeball), in the order of the bag
-std::vector<int> BattleItems(const Bag& bag);
+std::vector<int> BattleItems(const Bag& bag, BattleRules& rules);
 
 // A healing item on a fighter : the hit points given (0 : no effect, the item is kept ; else it is used)
-int HealFighter(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, Bag& bag, int item, int amount, ska::EntityId fighter);
+int HealFighter(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, Bag& bag, int item, ska::EntityId fighter);
+
+// A Pokemon can still join the trainer : a place in the team or in the PC
+bool RoomForAnother(WorldState& worldState);
 
 // A pokeball thrown at a wild Pokemon : the dice (rolled by the battle), the chance (the battle rules), the shakes of the
 // ball (3 : caught ; fewer the further the roll was)

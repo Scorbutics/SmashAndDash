@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -18,6 +19,8 @@ class BattleRules;
 
 // Gives hit points to a Pokemon of the team, up to its hit points at its level (battle rules) : the hit points given
 int HealTeamMember(const std::string& saveName, int index, int amount, BattleRules& rules);
+// The same, the hit points given asked for what it has and what it can have
+int HealTeamMember(const std::string& saveName, int index, BattleRules& rules, const std::function<int(int hp, int maxHp)>& amount);
 
 // The team of the player : the files of the save are the reference (up to 6 Pokemon)
 class Team {

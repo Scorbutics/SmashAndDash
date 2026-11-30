@@ -40,7 +40,7 @@ bool TrainerItemSystem::standing(ska::EntityId entity) const {
 
 void TrainerItemSystem::updateSlot() {
 	auto& bag = m_worldState.getBag();
-	const auto usable = BattleItems(bag);
+	const auto usable = BattleItems(bag, m_worldState.getBattleRules());
 	if (std::find(usable.begin(), usable.end(), m_item) == usable.end()) {
 		// The item chosen ran out : the first one usable (in the order of the bag)
 		m_item = usable.empty() ? -1 : usable.front();
@@ -53,7 +53,7 @@ void TrainerItemSystem::updateSlot() {
 	slot.cooldown = m_ball.has_value() ? 1.F : static_cast<float>(m_cooldown) / static_cast<float>(Cooldown);
 }
 void TrainerItemSystem::next() {
-	const auto usable = BattleItems(m_worldState.getBag());
+	const auto usable = BattleItems(m_worldState.getBag(), m_worldState.getBattleRules());
 	if (usable.empty()) {
 		return;
 	}
@@ -88,17 +88,18 @@ void TrainerItemSystem::use() {
 	if (!data.has_value() || m_worldState.getBag().count(m_item) <= 0) {
 		return;
 	}
-	const auto used = data->capture ? throwBall(m_item) : heal(m_item, data->heal);
+	const auto ball = m_worldState.getBattleRules().itemKind(m_item) == "ball";
+	const auto used = ball ? throwBall(m_item) : heal(m_item);
 	if (used) {
 		m_cooldown = Cooldown;
-		m_stage.cue(BattleCue{ data->capture ? "ball" : "potion", data->name });
+		m_stage.cue(BattleCue{ ball ? "ball" : "potion", data->name });
 		SLOG(ska::LogLevel::Info) << "Battle : the trainer uses the item " << m_item << " (" << data->name << ")";
 	}
 	updateSlot();
 }
 
-bool TrainerItemSystem::heal(int item, int amount) {
-	return standing(m_stage.player) && HealFighter(m_entities, m_stage, m_worldState.getBattleRules(), m_worldState.getBag(), item, amount, m_stage.player) > 0;
+bool TrainerItemSystem::heal(int item) {
+	return standing(m_stage.player) && HealFighter(m_entities, m_stage, m_worldState.getBattleRules(), m_worldState.getBag(), item, m_stage.player) > 0;
 }
 bool TrainerItemSystem::throwBall(int item) {
 	// At the opponent of the Pokemon of the player (else the first wild Pokemon standing)
@@ -115,7 +116,7 @@ bool TrainerItemSystem::throwBall(int item) {
 	if (target == 0 || m_componentAccessor.get<FighterComponent>(target).team == 0) {
 		return false;
 	}
-	if (Team{ m_worldState.getSaveGame().getPathName() }.size() >= Team::MaxSize && Team::Box(m_worldState.getSaveGame().getPathName()).size() >= Team::BoxSize) {
+	if (!RoomForAnother(m_worldState)) {
 		MarkText(m_entities, m_stage, m_stage.player, m_worldState.getBattleRules().mark("boxFull"), 2);
 		return false;
 	}
@@ -226,7 +227,7 @@ void TrainerItemSystem::refresh(unsigned int) {
 	const auto delta = m_stage.delta();
 	m_cooldown = m_cooldown > delta ? m_cooldown - delta : 0;
 	if (m_stage.itemRequested >= 0) {
-		const auto usable = BattleItems(m_worldState.getBag());
+		const auto usable = BattleItems(m_worldState.getBag(), m_worldState.getBattleRules());
 		if (m_stage.phase() == BattlePhase::Fight && !m_stage.turn.active() && !m_stage.cinematic.active && std::find(usable.begin(), usable.end(), m_stage.itemRequested) != usable.end()) {
 			m_item = m_stage.itemRequested;
 			use();

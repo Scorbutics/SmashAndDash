@@ -1232,14 +1232,6 @@ InventoryScriptModule::InventoryScriptModule(ska::scripting::ScriptVM& vm, Custo
 		const auto data = Bag::data(Int(params[0]));
 		return ska::NodeValue{ std::make_shared<std::string>(data.has_value() ? data->description : "") };
 	});
-	m_builder.bindField("heals", [](std::vector<ska::NodeValue> params) {
-		const auto data = Bag::data(Int(params[0]));
-		return ska::NodeValue{ data.has_value() && data->heal > 0 };
-	});
-	m_builder.bindField("captures", [](std::vector<ska::NodeValue> params) {
-		const auto data = Bag::data(Int(params[0]));
-		return ska::NodeValue{ data.has_value() && data->capture };
-	});
 	m_builder.bindField("add", [&bag](std::vector<ska::NodeValue> params) {
 		bag.add(Int(params[0]), Int(params[1]));
 		return ska::NodeValue{};

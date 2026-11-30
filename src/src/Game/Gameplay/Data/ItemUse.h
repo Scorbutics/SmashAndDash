@@ -6,7 +6,7 @@
 class WorldState;
 class Bag;
 
-// Uses an item of the bag on a Pokemon of the team (index) : a healing item gives hit points (battle rules).
+// Uses an item of the bag on a Pokemon of the team (index) : a healing item gives hit points (Data/Items/items.miniska).
 // false (the item is kept) when it has no effect : no such item in the bag, not a healing item, the Pokemon is not hurt.
 bool UseItem(WorldState& worldState, Bag& bag, int item, int teamIndex);
 

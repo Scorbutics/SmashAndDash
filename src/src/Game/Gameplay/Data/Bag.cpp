@@ -129,9 +129,5 @@ std::optional<ItemData> Bag::data(int item) {
 	result.name = reader.exists("Description name") ? reader.get<std::string>("Description name") : "?";
 	result.description = reader.exists("Description description") ? reader.get<std::string>("Description description") : "";
 	result.price = reader.exists("Shop price") ? reader.get<int>("Shop price") : 0;
-	const auto isBuff = reader.exists("Effect style") && reader.get<std::string>("Effect style") == "Buff";
-	result.heal = isBuff && reader.exists("Buffs hp") ? reader.get<int>("Buffs hp") : 0;
-	result.bonus = reader.exists("Capture bonus") ? reader.get<int>("Capture bonus") : 100;
-	result.capture = reader.exists("Effect action") && reader.get<std::string>("Effect action") == "capture";
 	return result;
 }

@@ -9,11 +9,12 @@
 #include "Core/Inputs/InputContextManager.h"
 
 bool UseItem(WorldState& worldState, Bag& bag, int item, int teamIndex) {
-	const auto data = Bag::data(item);
-	if (bag.count(item) <= 0 || !data.has_value() || data->heal <= 0) {
+	auto& rules = worldState.getBattleRules();
+	if (bag.count(item) <= 0 || rules.itemKind(item) != "heal") {
 		return false;
 	}
-	if (HealTeamMember(worldState.getSaveGame().getPathName(), teamIndex, data->heal, worldState.getBattleRules()) <= 0) {
+	const auto amount = [&rules, item](int hp, int maxHp) { return rules.itemHeal(item, hp, maxHp); };
+	if (HealTeamMember(worldState.getSaveGame().getPathName(), teamIndex, rules, amount) <= 0) {
 		return false;
 	}
 	bag.remove(item, 1);
