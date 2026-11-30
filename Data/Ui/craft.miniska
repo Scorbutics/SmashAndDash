@@ -1,0 +1,121 @@
+# The easel : the recipes on the left (Data/Craft/recipes.miniska ; the ones not learned as "???"), the one that has the focus on the right.
+# open(true) : the workshop ; open(false) : a brazier.
+Screen = import "bind:game.screen"
+Bag = import "bind:game.inventory"
+Ui = import "wd:Data/Ui/ui"
+Recipes = import "wd:Data/Craft/recipes"
+
+RowHeight = 46
+chosen = 0
+# The first one shown : it moves only when the one chosen leaves the list
+top = 0
+
+build = function(workshop: bool) do
+	w = Screen.width() - 64
+	h = Screen.height() - 150
+	listW = w * 9 / 20
+	Screen.clear()
+	Ui.shade()
+	title = "Le brasero"
+	if workshop
+		title = "Le chevalet"
+	end
+	Screen.text(0, title, 30, Ui.White, 3, "left", 36, 24)
+	area = Screen.panel(0, Ui.Panel, 16, 248, 32, 72, w, h)
+	Screen.slide(area, 40, 0)
+	# As many as there is room for, around the one chosen
+	room = (h - 32) / RowHeight
+	if chosen < top
+		top = chosen
+	else if chosen >= top + room
+		top = chosen - room + 1
+	end
+	first = top
+	for(k = first
+	 k < Recipes.count() && k < first + room
+	 k = k + 1) do
+		image = Ui.Dark
+		alpha = 235
+		if Recipes.refused(k, workshop) != ""
+			alpha = 130
+		end
+		row = Screen.item(area, (k: string), image, Ui.Teal, 10, alpha, 18, 18 + (k - first) * RowHeight, listW - 18, RowHeight - 6)
+		label = "???"
+		if Recipes.known(k)
+			label = Bag.name(Recipes.at(k).result)
+		end
+		Screen.text(row, label, 18, Ui.White, 0, "left", 16, 9)
+		have = Bag.count(Recipes.at(k).result)
+		if Recipes.known(k) && have > 0
+			Screen.text(row, "x " + (have: string), 14, Ui.Gold, 0, "right", listW - 32, 12)
+		end
+	end
+	x = listW + 24
+	detail = w - listW - 40
+	recipe = Recipes.at(chosen)
+	if Recipes.known(chosen) == false
+		Screen.text(area, "???", 28, Ui.Ink, 0, "left", x, 22)
+		Screen.paragraph(area, recipe.hint, detail / 10, 24, 16, Ui.Soft, x, 70)
+	else
+		Screen.text(area, Bag.name(recipe.result), 24, Ui.Ink, 0, "left", x, 22)
+		lines = Screen.paragraph(area, Bag.description(recipe.result), detail / 10, 24, 16, Ui.Soft, x, 60)
+		y = 78 + lines * 24
+		takes = recipe.takes
+		for(i = 0
+		 i < takes.size()
+		 i = i + 2) do
+			have = Recipes.owned(takes[i])
+			color = "#3c8a4a"
+			if have < takes[i + 1]
+				color = "#c4463c"
+			end
+			Screen.text(area, Recipes.name(takes[i]), 18, Ui.Ink, 0, "left", x, y)
+			Screen.text(area, (have: string) + " / " + (takes[i + 1]: string), 18, color, 0, "right", w - 24, y)
+			y = y + 32
+		end
+		why = Recipes.refused(chosen, workshop)
+		if why != ""
+			Screen.paragraph(area, why, detail / 10, 24, 16, "#c4463c", x, y + 12)
+		end
+	end
+	Ui.hint("W S : choisir    Entrée : peindre    Échap : fermer")
+end
+
+open = function(workshop: bool) do
+	if Screen.open() == false
+		return
+	end
+	chosen = 0
+	top = 0
+	done = false
+	Screen.focus("0")
+	while done == false do
+		build(workshop)
+		event = Screen.wait()
+		if event[0] == "focus"
+			chosen = (event[1]: int)
+		else if event[0] == "edge"
+			if event[1] == "down"
+				chosen = (chosen + 1) % Recipes.count()
+			else if event[1] == "up"
+				chosen = (chosen + Recipes.count() - 1) % Recipes.count()
+			end
+			Screen.focus((chosen: string))
+		else if event[0] == "choose"
+			chosen = (event[1]: int)
+			label = Bag.name(Recipes.at(chosen).result)
+			if Recipes.paint(chosen, workshop)
+				Screen.notice("C'est peint : " + label + " !")
+			else
+				Screen.notice(Recipes.refused(chosen, workshop))
+			end
+		else if event[0] == "back" || event[0] == "closed"
+			done = true
+		end
+	end
+	Screen.close()
+end
+
+run = function(args: string[]) do
+	open(args.size() > 0 && args[0] == "workshop")
+end

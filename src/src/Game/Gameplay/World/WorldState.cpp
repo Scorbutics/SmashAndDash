@@ -1287,10 +1287,10 @@ const std::vector<std::pair<int, int>>& WorldState::habitat(const int biome, con
 	return found->second;
 }
 
-std::vector<std::pair<int, int>> WorldState::cast(const ska::Point<int> block, const int biome, const int level, const bool near) {
+std::vector<std::pair<int, int>> WorldState::cast(const ska::Point<int> block, const int biome, const int level, const bool near, const std::optional<chunks::Season> as) {
 	// Drawn with their weights, a number of its own for each species : a species that joins them (a higher level) changes no other one
 	const auto region = worldgen::RegionOf(block.x, block.y);
-	const auto season = m_streamer->seasonAt(block);
+	const auto season = as ? as : m_streamer->seasonAt(block);
 	const auto place = static_cast<std::int64_t>(worldgen::FloorDiv(region.first, 2)) * 8191 + worldgen::FloorDiv(region.second, 2) * 131 + biome * 17 + (season ? static_cast<int>(*season) : 0);
 	const auto water = [this](const int id) {
 		const auto found = std::find_if(species().begin(), species().end(), [id](const Species& s) { return s.id == id; });
@@ -1341,7 +1341,15 @@ int WorldState::rarest() {
 
 int WorldState::drawSpecies(const int drawn, const int level, const ska::Point<int> block) {
 	const auto near = shore(block);
-	const auto seasonal = m_battleRules->seasonal(drawn, season(), rand() % 10000);
+	// A bait (Levels/field.miniska) : most of the ones that come are of its season, the rare ones a little more often
+	constexpr auto Baited = 70;
+	const auto left = m_saveManager.getGameVariable("appat_reste");
+	const auto baited = left > 0 && rand() % 100 < Baited;
+	const auto bait = baited ? std::optional{ static_cast<chunks::Season>(std::clamp(m_saveManager.getGameVariable("appat") - 1, 0, 3)) } : std::nullopt;
+	if (left > 0) {
+		m_saveManager.setGameVariable("appat_reste", left - 1);
+	}
+	const auto seasonal = m_battleRules->seasonal(drawn, bait ? static_cast<int>(*bait) : season(), rand() % 10000);
 	if (seasonal != drawn) {
 		// (A crab with nowhere to come out of gives its turn to the species of the place)
 		return m_battleRules->arrival(seasonal) == "water" && !near ? drawn : seasonal;
@@ -1350,11 +1358,22 @@ int WorldState::drawSpecies(const int drawn, const int level, const ska::Point<i
 	if (biome < 0) {
 		return drawn;
 	}
-	const auto species = cast(block, biome, level, near);
+	const auto species = cast(block, biome, level, near, bait);
 	// (None there : the species of its chunk)
 	auto weights = std::vector<int>{};
 	for (const auto& entry : species) {
 		weights.push_back(entry.second);
+	}
+	if (bait) {
+		// (Half as often again ; never the starters, the fossils, the last evolutions : a rate of 45 at most)
+		constexpr auto Rarest = 45;
+		constexpr auto Common = 190;
+		for (auto i = std::size_t{ 0 }; i < weights.size(); i++) {
+			const auto found = std::find_if(this->species().begin(), this->species().end(), [&](const Species& s) { return s.id == species[i].first; });
+			if (found != this->species().end() && found->rate > Rarest && found->rate < Common) {
+				weights[i] += (weights[i] + 1) / 2;
+			}
+		}
 	}
 	const auto index = GetRandom(weights);
 	return index < 0 ? drawn : species[static_cast<std::size_t>(index)].first;

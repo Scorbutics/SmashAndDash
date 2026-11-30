@@ -44,6 +44,8 @@ Level = 5
 # The room : the column of each canvas, their row (its master 2 blocks on its right) ; beside the door
 COLUMNS = [1, 5, 9, 13]
 Row = 3
+# The column of the easel, against the wall
+Easel = 7
 SIDES = [1, -1]
 # The Pokemon lent (the catching, the fight) and who they meet
 Lent = 16
@@ -334,6 +336,10 @@ enter = function(doorX: int, doorY: int, ox: int, oy: int) do
 		if on && Engine.exists(Engine.entity(masterName(k))) == false
 			Character.anchor(Character.addCharacter(0 - (Faction.Sprite + k), x + 2, oy + Row, masterName(k), "Levels/start.miniska", ["talk", (k: string)]))
 		end
+	end
+	# The easel, once the start is over (an old save too) : Levels/easel.miniska
+	if on == false && Engine.exists(Engine.entity("chevalet")) == false
+		Character.anchor(Character.addCharacter(0 - White, ox + Easel, oy + Row - 1, "chevalet", "Levels/easel.miniska", []: string))
 	end
 	if on && Carnet.claim("depart_entree")
 		# (The trainer walks in, off the mat : a message would hold it there)

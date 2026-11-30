@@ -14,7 +14,7 @@ Ui = import "wd:Data/Ui/ui"
 Items = import "wd:Data/Items/items"
 Pages = import "wd:Data/Carnet/carnet"
 Encounters = import "wd:Data/Battle/encounters"
-Seed = import "wd:Levels/seed"
+Field = import "wd:Levels/field"
 
 TeamTab = 0
 BagTab = 1
@@ -45,8 +45,10 @@ tab = 0
 page = 0
 moving = -1
 closing = false
-# A seed is planted once the menu is closed
-planting = false
+# An item used outdoors, once the menu is closed (-1 : none)
+planting = -1
+# The first item of the bag shown
+bagTop = 0
 # A view with its own hint is over the menu : the menu shows none
 covered = false
 
@@ -153,10 +155,18 @@ bagPage = function(area: int, w: int, h: int, chosen: int) do
 		Screen.text(area, "Le sac est vide.", 20, Ui.Soft, 0, "center", listW / 2, 40)
 		return
 	end
+	# (As many as there is room for, around the one chosen)
+	room = Math.max(1, (h - 32) / 52)
+	# (One more is shown on each side of it : the focus always has where to go)
+	bagTop = Math.max(Math.min(bagTop, Math.max(0, chosen - 1)), Math.min(chosen + 2, items.size()) - room)
+	bagTop = Math.clamp(bagTop, 0, Math.max(0, items.size() - room))
+	first = bagTop
 	items | (item, i) do
-		row = add("bag", i, area, Ui.Dark, 18, 18 + i * 52, listW - 18, 44)
-		Screen.text(row, Bag.name(item), 18, Ui.White, 0, "left", 18, 10)
-		Screen.text(row, "x " + (Bag.count(item): string), 16, Ui.Gold, 0, "right", listW - 34, 12)
+		if i >= first && i < first + room
+			row = add("bag", i, area, Ui.Dark, 18, 18 + (i - first) * 52, listW - 18, 44)
+			Screen.text(row, Bag.name(item), 18, Ui.White, 0, "left", 18, 10)
+			Screen.text(row, "x " + (Bag.count(item): string), 16, Ui.Gold, 0, "right", listW - 34, 12)
+		end
 	end
 	# The item chosen : its description
 	item = items[Math.clamp(chosen, 0, items.size() - 1)]
@@ -169,8 +179,8 @@ bagPage = function(area: int, w: int, h: int, chosen: int) do
 		use = "Soigne un Pokémon de l'équipe."
 	else if Items.kind(item) == "ball"
 		use = "Se lance sur un Pokémon sauvage, en combat."
-	else if Items.planted(item)
-		use = "Se plante dehors : la saison de la région change."
+	else if Items.outdoors(item)
+		use = "S'utilise dehors."
 	end
 	Screen.text(area, use, 15, Ui.Ink, 0, "left", x, 74 + lines * 24)
 end
@@ -621,8 +631,8 @@ useBag = function(index: int) do
 		end
 	else if Items.kind(item) == "ball"
 		Screen.notice("Elle se lance pendant un combat.")
-	else if Items.planted(item)
-		planting = true
+	else if Items.outdoors(item)
+		planting = item
 		closing = true
 	else
 		Screen.notice("Ce n'est pas le moment de l'utiliser.")
@@ -811,7 +821,7 @@ open = function(start: string) do
 	page = 0
 	moving = -1
 	closing = false
-	planting = false
+	planting = -1
 	entries = [:]: Entry()
 	focusOn("tab", tab)
 	if start != "menu"
@@ -843,9 +853,9 @@ open = function(start: string) do
 	end
 	Screen.close()
 	# (The screen is gone, the map answers again)
-	if planting
+	if planting >= 0
 		Engine.wait(200)
-		Seed.plant()
+		Field.use(planting)
 	end
 end
 

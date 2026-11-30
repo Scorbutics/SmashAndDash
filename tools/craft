@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""tools/craft [--shot] : the crafting, in the real game (save1) : the easel of the workshop (reached, its screen), a painting, the camp, a
+bait in the draws of the wild Pokemon, the bag that scrolls. A line a check, about 20 s."""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import Game, down, up  # noqa: E402
+
+failed = 0
+# Where the player comes in
+ENTRY = (8, 8)
+
+
+def check(what, ok, more=""):
+    global failed
+    failed += not ok
+    print(f"{'ok   ' if ok else 'FAIL '} {what} {more if not ok else ''}", flush=True)
+
+
+def main():
+    run, shots = "craft", "--shot" in sys.argv
+    down(run)
+    up(run, "--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0", "--env", "SAD_PAPER=0")
+    g = Game(run)
+    g.speed(10)
+    g.eval("Walker.settle()")
+    g.eval('for(i = 0\n i < 25\n i = i + 1) do\nBag.add(i, 5)\nend\nDev.reply("")')
+    count = lambda i: int(g.eval(f"(Bag.count({i}): string)"))
+    at = lambda name: g.eval(f'e = Engine.entity("{name}")\nr = "-"\nif Engine.exists(e)\nr = (Map.blockX(e): string) + " " + (Map.blockY(e): string)\nend\nDev.reply(r)')
+    # The workshop : the canvas beside its door
+    sign = [int(v) for v in at("depart_enseigne").split()]
+    world = f"{g.folder}/Saves/save1/World"
+    room = next(r for r in (f"w_room_{sign[0] + d}_{sign[1] - 1}" for d in (-1, 1)) if os.path.isdir(f"{world}/{r}"))
+    g.warp(room, *ENTRY)
+    g.wait(1500)
+    g.eval("Walker.settle()")
+    where = at("chevalet")
+    check("the easel", where != "-", room)
+    if shots:
+        g.shot("room")
+    ex, ey = (int(v) for v in where.split())
+    g.speed(1)
+    g.eval(f"Walker.to({ex}, {ey + 1})", timeout=60)
+    g.press("w", 4)
+    g.press("Return", 3)
+    g.wait(800)
+    while g.talking():
+        g.press("Return", 3)
+        g.wait(500)
+    g.wait(800)
+    if shots:
+        g.shot("easel")
+    balls = count(2)
+    g.press("Return", 3)
+    g.wait(500)
+    check("a Pokeball painted, from its ingredients", count(2) == balls + 1 and count(20) == 3, (count(2), count(20)))
+    for _ in range(9):
+        g.press("s", 3)
+        g.wait(120)
+    if shots:
+        g.shot("list")
+    g.press("Escape", 3)
+    g.wait(500)
+    # Outdoors : the camp, then a bait
+    hp = lambda: int(g.eval("(Party.hp(0): string)"))
+    tired = 0
+    print("      hp at first", hp())
+    g.eval('Bag.add(25, 1)\nBag.add(29, 1)\nParty.hurt(1)\nDev.reply("")')
+    tired = hp()
+    x, y = sign
+    g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40 + 1)
+    g.wait(800)
+    for item in (25, 29):
+        # (From the bag, with the keys)
+        g.close()
+        row = int(g.eval(f'n = 0\nBag.items() | (i) do\nif i < {item}\nn = n + 1\nend\nend\nDev.reply((n: string))'))
+        g.press("Tab", 3)
+        g.wait(900)
+        g.press("s", 3)
+        g.wait(300)
+        g.press("Return", 3)
+        g.wait(400)
+        for _ in range(row):
+            g.wait(150)
+            g.press("s", 3)
+        g.wait(300)
+        if shots:
+            g.shot(f"bag{item}")
+        g.press("Return", 3)
+        g.wait(600)
+        for _ in range(12):
+            if not g.talking():
+                g.wait(700)
+                if not g.talking():
+                    break
+            g.press("Return", 3)
+            g.wait(400)
+    check("the camp, used once, the team healed", count(25) == 0 and hp() > max(0, tired), (tired, hp()))
+    check("the bait, used once", count(29) == 0)
+    placed = g.variable("appat_reste")
+    g.speed(20)
+    for _ in range(40):
+        if g.variable("appat_reste") < placed:
+            break
+        g.wait(1500)
+    check("the wild Pokemon of the bait come", g.variable("appat_reste") < placed, placed)
+    g.speed(1)
+    down(run)
+
+
+main()
+sys.exit(1 if failed else 0)

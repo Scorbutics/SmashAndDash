@@ -8,6 +8,7 @@ GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
+Craft = import "wd:Data/Ui/craft"
 
 # Sprites/Charsets : cold, lit
 Cold = 989
@@ -190,6 +191,14 @@ use = function(x: int, y: int) do
 		end
 		Engine.wait(400)
 		GameDialog.message("Le soufflet gonfle, les braises rougissent : le feu est rallumé, pour toujours.")
+	end
+	answer = GameDialog.select("Le feu crépite.", ["Voyager", "Peindre", "S'en aller"])
+	if answer == 1
+		Craft.open(false)
+		return
+	end
+	if answer != 0
+		return
 	end
 	found = others(x, y)
 	if found.size() == 0

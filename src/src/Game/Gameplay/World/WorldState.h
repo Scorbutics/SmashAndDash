@@ -280,7 +280,7 @@ public:
 	int drawSpecies(int drawn, int level, ska::Point<int> block);
 	const std::vector<std::pair<int, int>>& habitat(int biome, int level, bool near);
 	// The few of them that are there in this season (Data/Battle/encounters.miniska castSize) : the same ones in all a square of 2 x 2 regions
-	std::vector<std::pair<int, int>> cast(ska::Point<int> block, int biome, int level, bool near);
+	std::vector<std::pair<int, int>> cast(ska::Point<int> block, int biome, int level, bool near, std::optional<chunks::Season> as = {});
 	// How often each species is met (its data read once)
 	std::map<int, int> m_commonness;
 	// The world painted, when it was saved last (ms)

@@ -1,0 +1,62 @@
+# The recipes, the easel, what they make (Data/Craft/recipes.miniska, Data/Ui/craft.miniska, Levels/field.miniska)
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Screen = import "bind:game.screen"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Recipes = import "wd:Data/Craft/recipes"
+Craft = import "wd:Data/Ui/craft"
+Field = import "wd:Levels/field"
+
+counts = function(a: int, b: int, c: int) : string do
+	return (Bag.count(a): string) + " " + (Bag.count(b): string) + " " + (Bag.count(c): string)
+end
+
+run = function(args: string[]) do
+	for(k = 0
+	 k < Recipes.count()
+	 k = k + 1) do
+		Test.check(Recipes.at(k).takes.size() % 2 == 0, "an item, an amount")
+		Test.check(Recipes.known(k) == (Recipes.at(k).hint == ""), "what is not known has a hint")
+	end
+	# A Pokeball : the most numerous pigment
+	Test.check(Recipes.paint(0, false) == false, "nothing to paint with")
+	Bag.add(20, 2)
+	Bag.add(21, 1)
+	Bag.add(23, 3)
+	Test.check(Recipes.paint(0, false), "a Pokeball")
+	Test.equal(counts(2, 20, 21) + " " + (Bag.count(23): string), "1 0 1 2", "paid")
+	Test.check(Recipes.paint(0, false) == false, "no fiber left : nothing taken")
+	Test.equal(counts(2, 20, 21), "1 0 1", "untouched")
+	# A tinted ball : learned, at the workshop
+	Bag.add(13, 1)
+	Test.equal(Recipes.refused(9, true), "Les Pinceaux l'enseignent à leurs amis.", "not learned")
+	Carnet.claim("rang_0_1")
+	Test.equal(Recipes.refused(9, false), "Elle se peint à l'atelier.", "not at a brazier")
+	Test.check(Recipes.paint(9, true), "painted")
+	Test.equal(counts(30, 13, 2), "1 0 0", "its material, its ball")
+	# The screen : the one under the focus ; round the list
+	Bag.add(20, 4)
+	Screen.does("focus", "4")
+	Screen.does("choose", "4")
+	Screen.does("focus", "0")
+	Screen.does("edge", "up")
+	Craft.open(false)
+	Test.equal((Bag.count(25): string) + " " + Screen.focused() + (Screen.opened(): string), "1 12false", "the camp, the last one, closed")
+	Test.check(Screen.shown().contains("???"), "not learned : a sketch")
+	# Used outdoors
+	Map.setSeason(-1)
+	Test.check(Field.use(25) == false && Bag.count(25) == 1, "no camp indoors")
+	Map.setSeason(0)
+	GameDialog.answer(false)
+	Test.check(Field.use(25) == false && Bag.count(25) == 1, "kept")
+	GameDialog.answer(true)
+	Test.check(Field.use(25) && Bag.count(25) == 0, "the camp, once")
+	Bag.add(29, 2)
+	GameDialog.answer(true)
+	Test.check(Field.use(29), "the bait")
+	Test.equal((Engine.variable("appat"): string) + " " + (Engine.variable("appat_reste"): string), "4 25", "of the winter")
+	Test.check(Field.use(29) == false && Bag.count(29) == 1, "one at a time")
+end

@@ -451,6 +451,6 @@ int BattleRules::itemHeal(int item, int hp, int maxHp) {
 	return static_cast<int>(std::max(0L, call(m_itemsFile, "heal", { ska::NodeValue{ static_cast<long>(item) }, ska::NodeValue{ static_cast<long>(hp) }, ska::NodeValue{ static_cast<long>(maxHp) } }, 0L)));
 }
 
-int BattleRules::itemBall(int item) {
-	return static_cast<int>(std::max(0L, call(m_itemsFile, "ball", { ska::NodeValue{ static_cast<long>(item) } }, 100L)));
+int BattleRules::itemBall(int item, const std::string& type1, const std::string& type2) {
+	return static_cast<int>(std::max(0L, call(m_itemsFile, "ball", { ska::NodeValue{ static_cast<long>(item) }, Text(type1), Text(type2) }, 100L)));
 }

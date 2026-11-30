@@ -12,7 +12,7 @@ last = function() : string do
 end
 
 run = function(args: string[]) do
-	Test.equal((Items.planted(19): string) + Items.kind(19), "true", "planted, not used in a fight")
+	Test.equal((Items.outdoors(19): string) + Items.kind(19), "true", "planted, not used in a fight")
 	Map.setSeason(0)
 	Seed.use()
 	Test.equal(last(), "Plus bas, une graine est gravée. Le coeur d'un lieu apaisé en donne une...", "where they come from")

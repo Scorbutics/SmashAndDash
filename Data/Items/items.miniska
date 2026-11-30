@@ -5,14 +5,14 @@
 kind = function(item: int) : string do
 	return match item
 		when 0, 1, 6 then "heal"
-		when 2, 4, 5 then "ball"
+		when 2, 4, 5, 30, 31, 32, 33 then "ball"
 		else ""
 	end
 end
 
-# It is planted, outdoors (Levels/seed.miniska)
-planted = function(item: int) : bool do
-	return item == 19
+# It is used outdoors, the menu closed (Levels/field.miniska) : a seed of season, a camp, a bait
+outdoors = function(item: int) : bool do
+	return item == 19 || (item >= 25 && item <= 29)
 end
 
 # The hit points an item gives to a Pokemon that has "hp" of its "maxHp" (0 : none)
@@ -25,8 +25,25 @@ heal = function(item: int, hp: int, maxHp: int) : int do
 	end
 end
 
-# The chance of a ball, percents of the one of a Pokeball (0 : not a ball)
-ball = function(item: int) : int do
+# The types a tinted ball is made for (Data/Craft/recipes.miniska)
+tint = function(item: int) : string[] do
+	return match item
+		when 30 then ["Plante", "Insecte"]
+		when 31 then ["Normal", "Poison", "Spectre"]
+		when 32 then ["Glace", "Eau", "Psy"]
+		when 33 then ["Feu", "Sol", "Roche", "Combat"]
+		else []: string
+	end
+end
+
+# The chance of a ball, percents of the one of a Pokeball (0 : not a ball), thrown at a Pokemon of these types
+ball = function(item: int, type1: string, type2: string) : int do
+	if item >= 30 && item <= 33
+		if tint(item).contains(type1) || tint(item).contains(type2)
+			return 200
+		end
+		return 100
+	end
 	return match item
 		when 2 then 100
 		when 4 then 150

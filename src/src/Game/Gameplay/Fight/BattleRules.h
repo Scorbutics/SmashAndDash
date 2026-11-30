@@ -157,7 +157,7 @@ public:
 	// the hit points it gives, the chance of a ball (percents of a pokeball)
 	const std::string& itemKind(int item);
 	int itemHeal(int item, int hp, int maxHp);
-	int itemBall(int item);
+	int itemBall(int item, const std::string& type1, const std::string& type2);
 
 	static constexpr auto DefaultRulesFile = "./Data/Battle/rules.miniska";
 

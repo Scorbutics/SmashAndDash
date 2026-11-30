@@ -8,15 +8,17 @@ run = function(args: string[]) do
 	Test.equal(Items.kind(3), "", "a fossil : nothing to use")
 	Test.equal((Items.heal(1, 1, 100): string), "40", "a Super Potion")
 	Test.equal((Items.heal(2, 1, 100): string), "0", "a ball does not heal")
-	Test.equal((Items.ball(4): string), "150", "a better ball")
-	Test.equal((Items.ball(0): string), "0", "a potion is not a ball")
+	Test.equal((Items.ball(4, "Eau", ""): string), "150", "a better ball")
+	Test.equal((Items.ball(0, "Eau", ""): string), "0", "a potion is not a ball")
+	Test.equal((Items.ball(30, "Feu", "Insecte"): string) + " " + (Items.ball(30, "Feu", "Vol"): string), "200 100", "a tinted ball, by a type of the target")
+	Test.equal(Items.kind(25) + Items.kind(26), "", "a camp, a bait : not in a fight")
 	# What a kind promises
 	i = 0
-	while i < 20 do
+	while i < 34 do
 		if Items.kind(i) == "heal"
 			Test.check(Items.heal(i, 1, 100) > 0, "what heals gives hit points")
 		end
-		Test.check((Items.kind(i) == "ball") == (Items.ball(i) > 0), "the balls have a chance")
+		Test.check((Items.kind(i) == "ball") == (Items.ball(i, "Eau", "") > 0), "the balls have a chance")
 		i = i + 1
 	end
 end
