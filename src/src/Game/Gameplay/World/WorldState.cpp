@@ -527,6 +527,15 @@ int WorldState::commonness(const int monster) {
 	return m_commonness[monster] = m_battleRules->commonness(rate);
 }
 
+int WorldState::biome() {
+	const auto player = playerPosition();
+	if (!player || !outdoors()) {
+		return -1;
+	}
+	const auto blockSize = static_cast<float>(m_world.getBlockSize());
+	return m_streamer->biomeAt({ static_cast<int>(player->x / blockSize), static_cast<int>(player->y / blockSize) });
+}
+
 int WorldState::season() {
 	const auto player = playerPosition();
 	if (!player || !outdoors()) {

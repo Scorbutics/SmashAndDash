@@ -9,6 +9,7 @@
 #include "../Gameplay/Fight/BattleEffects.h"
 #include "../Gameplay/Fight/BattleItems.h"
 #include "../Gameplay/Fight/BattleStage.h"
+#include "../Gameplay/Data/ScreenModel.h"
 #include "../Gameplay/Fight/FighterComponent.h"
 #include "../Gameplay/Fight/SkillsHolderComponent.h"
 #include "../Gameplay/World/WorldState.h"
@@ -171,6 +172,52 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 			worldState.battleStage()->sound(name == "cursor" ? BattleSound::ClashCursor : BattleSound::ClashSelect);
 		}
 		return ska::NodeValue{};
+	});
+
+	// Where the turn is, what is behind its battleground
+	m_builder.bindField("biome", [&worldState](std::vector<ska::NodeValue>) { return Value(static_cast<long>(worldState.biome())); });
+	m_builder.bindField("season", [&worldState](std::vector<ska::NodeValue>) { return Value(static_cast<long>(worldState.season())); });
+	m_builder.bindField("place", [&worldState](std::vector<ska::NodeValue>) {
+		return Value(std::string{ worldState.dungeon() ? "dungeon" : (worldState.outdoors() ? "outdoors" : "indoors") });
+	});
+	const auto colour = [](const ska::NodeValue& value) {
+		const auto c = Ui::ParseColor(*value.nodeval<ska::StringShared>());
+		return std::array<std::uint8_t, 4>{ c.r, c.g, c.b, c.a };
+	};
+	const auto backdrop = [this, turn](const std::string& field, std::function<void(TurnBackdrop&, const std::vector<ska::NodeValue>&)> set) {
+		m_builder.bindField(field, [turn, set](std::vector<ska::NodeValue> params) {
+			if (auto* current = turn()) {
+				set(current->backdrop, params);
+			}
+			return ska::NodeValue{};
+		});
+	};
+	backdrop("sky", [colour](TurnBackdrop& b, const std::vector<ska::NodeValue>& p) {
+		b.skyTop = colour(p[0]);
+		b.skyHorizon = colour(p[1]);
+	});
+	backdrop("sun", [colour](TurnBackdrop& b, const std::vector<ska::NodeValue>& p) {
+		b.sun = colour(p[0]);
+		b.sunSize = static_cast<float>(std::clamp(Number(p[1]), 0, 40)) / 100.F;
+		b.sunHeight = static_cast<float>(std::clamp(Number(p[2]), -10, 60)) / 100.F;
+	});
+	backdrop("land", [colour](TurnBackdrop& b, const std::vector<ska::NodeValue>& p) {
+		const auto& kind = *p[0].nodeval<ska::StringShared>();
+		if (kind != "" && kind != "hills" && kind != "forest" && kind != "peaks" && kind != "dunes" && kind != "sea" && kind != "cave" && kind != "room") {
+			throw std::runtime_error("unknown land \"" + kind + "\" (hills, forest, peaks, dunes, sea, cave, room)");
+		}
+		b.land = kind;
+		b.far = colour(p[1]);
+		b.near = colour(p[2]);
+		b.crest = colour(p[3]);
+	});
+	backdrop("air", [colour](TurnBackdrop& b, const std::vector<ska::NodeValue>& p) {
+		const auto& kind = *p[0].nodeval<ska::StringShared>();
+		if (kind != "" && kind != "petals" && kind != "leaves" && kind != "snow" && kind != "motes" && kind != "clouds") {
+			throw std::runtime_error("unknown air \"" + kind + "\" (petals, leaves, snow, motes, clouds)");
+		}
+		b.air = kind;
+		b.airColor = colour(p[1]);
 	});
 
 	m_builder.bindField("intro", [order, command](std::vector<ska::NodeValue>) { return order(command(BattleTurn::Order::Intro)); });

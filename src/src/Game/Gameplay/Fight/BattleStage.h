@@ -2,6 +2,7 @@
 #include <functional>
 #include <optional>
 #include <array>
+#include <cstdint>
 #include <string>
 #include <vector>
 #include "Core/ECS/ECSDefines.h"
@@ -141,6 +142,26 @@ struct TurnEffect {
 	std::string status;
 };
 
+// What is behind the battleground of a turn, as its script asks it (Data/Battle/backdrop.miniska : the place, the season) ;
+// the colours "#rrggbb" or "#rrggbbaa"
+struct TurnBackdrop {
+	std::array<std::uint8_t, 4> skyTop{ 150, 190, 196, 255 };
+	std::array<std::uint8_t, 4> skyHorizon{ 246, 234, 204, 255 };
+	// The sun (or the moon) : its size and its height above the horizon, parts of the screen height (size 0 : none)
+	std::array<std::uint8_t, 4> sun{ 214, 96, 70, 215 };
+	float sunSize = 0.12F;
+	float sunHeight = 0.09F;
+	// The land far away : "hills", "forest", "peaks", "dunes", "sea", "cave", "room", "" none ; its far and near washes, what
+	// is on its tops (snow, foam, light)
+	std::string land;
+	std::array<std::uint8_t, 4> far{ 0, 0, 0, 0 };
+	std::array<std::uint8_t, 4> near{ 0, 0, 0, 0 };
+	std::array<std::uint8_t, 4> crest{ 0, 0, 0, 0 };
+	// What drifts in the air : "petals", "leaves", "snow", "motes", "clouds", "" nothing
+	std::string air = "clouds";
+	std::array<std::uint8_t, 4> airColor{ 246, 238, 214, 150 };
+};
+
 // A turn as in a cross-over of the classic battles and the fighting games, over the real time battle : the battle stops, the
 // camera dives on the two Pokemon, the map around them breaks tile by tile, a screen "VS", a battleground is rebuilt from
 // those tiles (seen from behind the Pokemon of the player, the opponent in front of it), then rounds as in the first games.
@@ -226,6 +247,7 @@ struct BattleTurn {
 	unsigned int serial = 0;
 	unsigned int taken = 0;
 	bool busy = false;
+	TurnBackdrop backdrop;
 	// The time the action played lasts
 	unsigned int length = ActionDuration;
 	// What the orders gave : the effectiveness of the hit (percents), whether it hit a protected Pokemon, whether the skill

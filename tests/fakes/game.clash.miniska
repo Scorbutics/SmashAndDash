@@ -100,6 +100,32 @@ effectChange = function(index: int) : int do return -1 end
 effectChanged = function(index: int) : bool do return true end
 effectStatus = function(index: int) : string do return "sleep" end
 
+where = "outdoors"
+biome = function() : int do return 0 end
+season = function() : int do return 0 end
+place = function() : string do return where end
+# What was asked behind the battleground
+skies = []: string
+lands = []: string
+airs = []: string
+sky = function(top: string, horizon: string) do
+	skies = skies + (top + " " + horizon)
+end
+sun = function(color: string, size: int, height: int) do end
+land = function(kind: string, far: string, near: string, crest: string) do
+	lands = lands + kind
+end
+air = function(kind: string, color: string) do
+	airs = airs + kind
+end
+asked = function(what: string) : string[] do
+	return match what
+		when "sky" then skies
+		when "land" then lands
+		else airs
+	end
+end
+
 # Test controls (only in the fake)
 orders = function() : string[] do return log end
 reset = function() do

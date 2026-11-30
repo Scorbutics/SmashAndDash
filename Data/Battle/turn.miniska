@@ -12,6 +12,7 @@ Texts = import "wd:Data/Battle/texts"
 Rules = import "wd:Data/Battle/clash"
 Statuses = import "wd:Data/Battle/status"
 Items = import "wd:Data/Items/items"
+Backdrop = import "wd:Data/Battle/backdrop"
 
 # How long a message stays, the choice of the player (seconds), the AI's pause
 Said = 1300
@@ -513,6 +514,7 @@ run = function(args: string[]) do
 	if Screen.openBattle() == false
 		return
 	end
+	Backdrop.paint(Clash.place(), Clash.biome(), Clash.season())
 	Clash.intro()
 	total = Rules.rounds()
 	current = 1

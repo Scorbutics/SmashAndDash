@@ -302,6 +302,8 @@ public:
 	int rarest();
 	// From the player to the nearest envoy, in blocks
 	std::optional<ska::Point<int>> nearestEnvoy();
+	// The biome the player is in (0 meadow, 1 woods, 2 snow, 3 desert, 4 sea ; -1 : indoors)
+	int biome();
 	// The season of the region of the player (0 spring .. 3 winter), -1 : none (a room, an old world). The one chosen for a
 	// region is the game variable season_<rx>_<ry> (1 + the season ; 0 : its own)
 	int season();

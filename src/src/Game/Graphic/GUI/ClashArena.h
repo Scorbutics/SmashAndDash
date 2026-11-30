@@ -115,7 +115,10 @@ private:
 	void renderVersus(Ui::Canvas& canvas) const;
 	// The battleground : "build" ms since it is rebuilt, "scatter" ms since it breaks (< 0 : not yet)
 	void renderScene(Ui::Canvas& canvas, float build, float scatter) const;
+	// The backdrop of the turn (BattleTurn::backdrop) : the sky and its sun, the land far away, what drifts in the air
 	void renderSky(Ui::Canvas& canvas, float alpha, ska::Point<int> offset) const;
+	void renderLand(Ui::Canvas& canvas, float alpha, ska::Point<int> offset, float horizon) const;
+	void renderAir(Ui::Canvas& canvas, float alpha, ska::Point<int> offset, float horizon) const;
 	// The pieces from "from" (included) to "to" blocks in front
 	void renderPieces(Ui::Canvas& canvas, const std::vector<Piece>& pieces, float build, float scatter, ska::Point<int> offset, float from, float to) const;
 	void renderPlatform(Ui::Canvas& canvas, ska::Point<float> center, float rx, float ry, float drop, float alpha) const;

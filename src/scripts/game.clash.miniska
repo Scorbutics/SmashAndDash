@@ -34,6 +34,20 @@ stumble = function(side: int) do end
 # "cursor", "select"
 sound = function(name: string) do end
 
+# Where the turn is : the biome (0 meadow, 1 woods, 2 snow, 3 desert, 4 sea, -1 indoors), the season (0 spring, 1 summer,
+# 2 autumn, 3 winter, -1 indoors), "outdoors", "indoors" or "dungeon"
+biome = function() : int do return 0 end
+season = function() : int do return 0 end
+place = function() : string do return "outdoors" end
+# What is behind the battleground (colours "#rrggbb" or "#rrggbbaa") : the sky from its top to the horizon ; the sun, its
+# size and height above the horizon (percents of the screen height, size 0 : none) ; the land far away ("hills", "forest",
+# "peaks", "dunes", "sea", "cave", "room", "") : its far and near washes, what is on its tops ; what drifts in the air
+# ("petals", "leaves", "snow", "motes", "clouds", "")
+sky = function(top: string, horizon: string) do end
+sun = function(color: string, size: int, height: int) do end
+land = function(kind: string, far: string, near: string, crest: string) do end
+air = function(kind: string, color: string) do end
+
 # The orders : the script waits until they are played
 # The impact, the dive, the screen "VS", the battleground
 intro = function() do end
