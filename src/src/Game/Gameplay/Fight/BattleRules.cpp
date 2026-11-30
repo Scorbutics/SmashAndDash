@@ -369,8 +369,16 @@ int BattleRules::bondPower(bool perfect) {
 	return static_cast<int>(std::max(100L, call(m_bondFile, "power", { ska::NodeValue{ perfect } }, perfect ? 300L : 200L)));
 }
 
-bool BattleRules::clashes(int distance, int roll) {
-	return callBool(m_clashFile, "clash", { ska::NodeValue{ static_cast<long>(distance) }, ska::NodeValue{ static_cast<long>(roll) } }, distance <= 2 && roll < 60);
+int BattleRules::clashTension(int distance) {
+	return static_cast<int>(std::clamp(call(m_clashFile, "tension", { ska::NodeValue{ static_cast<long>(distance) } }, distance <= 2 ? 20L : 0L), 0L, 100L));
+}
+
+int BattleRules::clashTurning(const std::string& grade) {
+	return static_cast<int>(std::clamp(call(m_clashFile, "turning", { Text(grade) }, grade == "ordinary" ? 0L : 50L), 0L, 100L));
+}
+
+int BattleRules::clashPower(int same, bool prepared) {
+	return static_cast<int>(std::clamp(call(m_clashFile, "power", { ska::NodeValue{ static_cast<long>(same) }, ska::NodeValue{ prepared } }, 100L), 10L, 400L));
 }
 
 int BattleRules::dashAngle(int roll) {
@@ -392,7 +400,7 @@ bool BattleRules::playerFirst(int speed, int other, int roll) {
 }
 
 unsigned int BattleRules::turnCooldown() {
-	return static_cast<unsigned int>(std::max(0L, call(m_clashFile, "cooldown", {}, 15000L)));
+	return static_cast<unsigned int>(std::max(0L, call(m_clashFile, "cooldown", {}, 4000L)));
 }
 
 int BattleRules::clashRounds() {

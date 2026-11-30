@@ -231,6 +231,7 @@ void WorldState::beforeLoad(ska::State* lastState) {
 	auto spaceSystem = std::make_unique<ska::cp::SpaceSystem>(m_entityManager);
 	m_spaceSystem = spaceSystem.get();
 	addLogic(std::move(spaceSystem));
+	addLogic(DevHooks::lose(*this, m_entityManager));
 
 	addLogic(std::make_unique<ska::cp::MovementSystem>(m_entityManager, m_spaceSystem->getSpace()));
 	addLogic(std::make_unique<ska::InputSystem>(m_entityManager, m_eventDispatcher));

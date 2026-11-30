@@ -51,13 +51,16 @@ namespace {
 		const auto name = std::string{ what };
 		const auto& hitbox = entities.getComponent<ska::cp::HitboxComponent>(*trainer);
 		auto& space = worldState.getSpace();
-		const auto lost = cpVect{ NAN, NAN };
-		// (Not cpBodySetPosition : it checks it in Debug)
+		// (Not cpBodySetPosition : it checks it in Debug ; its transform, which its position is read from, too)
+		const auto lose = [](cpBody& body) {
+			body.p = cpVect{ NAN, NAN };
+			body.transform.tx = body.transform.ty = NAN;
+		};
 		if (name == "body" || name == "both") {
-			space.getBody(hitbox.bodyIndex).body().p = lost;
+			lose(space.getBody(hitbox.bodyIndex).body());
 		}
 		if (name == "control" || name == "both") {
-			space.getBody(hitbox.controlBodyIndex).body().p = lost;
+			lose(space.getBody(hitbox.controlBodyIndex).body());
 		}
 		std::cout << "Dev : the position of the trainer is lost (" << name << ")" << std::endl;
 	}
@@ -65,5 +68,20 @@ namespace {
 
 void DevHooks::update(WorldState& worldState, CustomEntityManager& entities, const unsigned int ellapsedTime) {
 	Console(worldState);
-	Lose(worldState, entities, ellapsedTime);
+}
+
+namespace {
+	class LoseSystem : public ska::ISystem {
+	public:
+		LoseSystem(WorldState& worldState, CustomEntityManager& entities) : m_worldState(worldState), m_entities(entities) {}
+		~LoseSystem() override = default;
+		void update(unsigned int ellapsedTime) override { Lose(m_worldState, m_entities, ellapsedTime); }
+	private:
+		WorldState& m_worldState;
+		CustomEntityManager& m_entities;
+	};
+}
+
+std::unique_ptr<ska::ISystem> DevHooks::lose(WorldState& worldState, CustomEntityManager& entities) {
+	return std::make_unique<LoseSystem>(worldState, entities);
 }

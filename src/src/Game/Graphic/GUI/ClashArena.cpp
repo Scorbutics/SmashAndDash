@@ -733,6 +733,7 @@ void ClashArena::render(ska::Renderer& renderer) const {
 	case Step::RoundEnd:
 		renderScene(canvas, 1e6F, -1.F);
 		renderHud(canvas, 1.F);
+		renderChain(canvas);
 		renderMessage(canvas, 1.F);
 		break;
 	case Step::KnockOut:
@@ -757,7 +758,6 @@ void ClashArena::renderImpact(Ui::Canvas& canvas) const {
 	const auto zoom = turn.step == Step::Zoom ? static_cast<float>(turn.time) / static_cast<float>(BattleTurn::ZoomDuration) : 0.F;
 	const auto focus = toScreen(turn.center);
 	const auto frame = static_cast<int>(m_time / 45);
-	const auto opening = turn.kind == BattleTurn::Kind::Opening;
 
 	// The vignette closes, black bars (the zoom)
 	const auto vignette = Clamp01(total / 300.F);
@@ -828,7 +828,7 @@ void ClashArena::renderImpact(Ui::Canvas& canvas) const {
 		const auto y = h * 0.2F - EaseIn(zoom) * h * 0.3F;
 		const auto alpha = 255.F * Clamp01((total - 60.F) / 60.F) * (1.F - Clamp01((zoom - 0.6F) / 0.4F));
 		const auto wiggle = total < 400.F ? std::sin(total * 0.08F) * 6.F * (1.F - total / 400.F) : 0.F;
-		Shout(canvas, opening ? "OUVERTURE !" : "CLASH !", 72, opening ? Rgba(110, 235, 255) : Rgba(255, 220, 60), opening ? Rgba(10, 40, 100) : Rgba(140, 20, 10), w / 2.F + wiggle, y, stamp, alpha);
+		Shout(canvas, "CLASH !", 72, Rgba(255, 220, 60), Rgba(140, 20, 10), w / 2.F + wiggle, y, stamp, alpha);
 	}
 
 	// The flash of the impact
@@ -1749,8 +1749,7 @@ void ClashArena::renderRound(Ui::Canvas& canvas) const {
 	if (t < fightAt) {
 		const auto stamp = 1.F + 2.2F * (1.F - EaseOutBack((t - 80.F) / 220.F));
 		const auto alpha = 255.F * Clamp01((t - 80.F) / 80.F) * (1.F - Clamp01((t - fightAt + 80.F) / 80.F));
-		const auto last = turn.round == turn.rounds && turn.rounds > 1;
-		Shout(canvas, last ? "ROUND FINAL" : "ROUND " + std::to_string(turn.round), 72, Rgba(255, 255, 255), Rgba(160, 20, 20), w / 2.F, y, stamp, alpha);
+		Shout(canvas, "CLASH", 72, Rgba(255, 255, 255), Rgba(160, 20, 20), w / 2.F, y, stamp, alpha);
 	} else {
 		const auto since = t - fightAt;
 		const auto stamp = 1.1F + 2.6F * (1.F - EaseOutBack(since / 180.F)) + 0.06F * std::sin(since / 50.F);
@@ -1828,6 +1827,20 @@ void ClashArena::renderMenu(Ui::Canvas& canvas) const {
 			Shout(canvas, ">", 30, Rgba(255, 220, 60), Rgba(0, 0, 0), x - 16.F + static_cast<float>(nudge), by + boxH / 2.F, 1.F, 255.F);
 		}
 	};
+	// The chain so far, over the menu ; what the opponent does first
+	for (auto k = 0; k < turn.rounds; k++) {
+		const auto chosen = static_cast<std::size_t>(k) < turn.plan.size();
+		const auto next = static_cast<std::size_t>(k) == turn.plan.size();
+		const auto sx = 44.F + static_cast<float>(k) * 176.F;
+		const auto beat = next ? 40.F + 40.F * std::sin(static_cast<float>(m_time) / 110.F) : 0.F;
+		Slanted(canvas, sx, y - 56.F, 160.F, 40.F, 12.F, chosen ? Rgba(255, 190, 40, 235.F) : Rgba(40.F + beat, 36.F + beat, 70.F + beat, 220.F));
+		canvas.text(chosen ? Upper(turn.plan[static_cast<std::size_t>(k)]) : std::to_string(k + 1), Style(18, Rgba(255, 255, 255), 2, Rgba(0, 0, 0)), static_cast<int>(sx) + 86, static_cast<int>(y) - 48, Ui::Align::Center);
+	}
+	if (!turn.foreseen.empty()) {
+		const auto fw = 330.F;
+		Slanted(canvas, w - fw - 30.F, y - 56.F, fw, 40.F, 12.F, TypeColor(turn.foreseenType));
+		canvas.text(turn.opponentName + " prépare " + turn.foreseen, Style(18, Rgba(255, 255, 255), 2, Rgba(0, 0, 0)), static_cast<int>(w) - 30 - static_cast<int>(fw / 2.F), static_cast<int>(y) - 48, Ui::Align::Center);
+	}
 	if (turn.bag) {
 		// The items, two by two, then back
 		const auto count = turn.items.size() + 1;
@@ -1851,8 +1864,33 @@ void ClashArena::renderMenu(Ui::Canvas& canvas) const {
 		const auto type = i < turn.skillTypes.size() ? turn.skillTypes[i] : std::string{};
 		box(i, x, by, TypeColor(type), std::to_string(i + 1), turn.skills[i], type);
 	}
-	box(turn.skills.size(), x0 - boxW * 0.62F - gap - 24.F, y + 20.F + boxH + gap, Rgba(200, 120, 50), "", "Sac", "objets");
+	box(turn.skills.size(), x0 - boxW - gap - 30.F, y + 20.F + boxH + gap, Rgba(200, 120, 50), "", "Sac", "objets");
 }
+// The chain being played : its three places, the one going on ; the skill of who acts, a word on it
+void ClashArena::renderChain(Ui::Canvas& canvas) const {
+	const auto& turn = m_stage.turn;
+	const auto screen = screenSize();
+	const auto h = static_cast<float>(screen.y);
+	if (turn.item < 0 && turn.message.empty()) {
+		for (auto k = 0U; k < turn.plan.size(); k++) {
+			const auto now = static_cast<int>(k) + 1 == turn.round;
+			const auto done = static_cast<int>(k) + 1 < turn.round;
+			const auto x = 40.F + static_cast<float>(k) * 190.F;
+			Slanted(canvas, x, h - (now ? 62.F : 54.F), 174.F, 42.F, 12.F, now ? Rgba(255, 170, 30, 240.F) : done ? Rgba(30, 28, 50, 150.F) : Rgba(60, 54, 100, 220.F));
+			canvas.text(Upper(turn.plan[k]), Style(19, Rgba(255, 255, 255, done ? 120.F : 255.F), 2, Rgba(0, 0, 0)), static_cast<int>(x) + 92, static_cast<int>(h) - (now ? 54 : 46), Ui::Align::Center);
+		}
+	}
+	if (turn.attacker == 0 || turn.item >= 0) {
+		return;
+	}
+	const auto f = fighter(turn.attacker);
+	const auto up = 26.F * f.scale;
+	Shout(canvas, Upper(turn.skillName), 30, turn.attacker == turn.player ? Rgba(255, 230, 120) : Rgba(255, 150, 130), Rgba(20, 10, 40), f.feet.x, f.feet.y - up - 24.F, 1.F, 255.F);
+	if (!turn.tag.empty() && turn.hit) {
+		Shout(canvas, turn.tag, 34, turn.tag[0] == 'P' ? Rgba(120, 255, 170) : Rgba(200, 200, 210), Rgba(10, 30, 30), f.feet.x, f.feet.y - up + 12.F, 1.F + 0.6F * (1.F - EaseOut(static_cast<float>(turn.hitAge) / 160.F)), 255.F);
+	}
+}
+
 void ClashArena::renderKnockOut(Ui::Canvas& canvas) const {
 	const auto& turn = m_stage.turn;
 	const auto screen = screenSize();

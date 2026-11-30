@@ -74,6 +74,10 @@ Battles are real time (C++), played like a fighting game: the bars of the two fi
   - `status`: `poison`, `burn` (damage over time; a burn halves the physical damage), `paralysis` (slower, 1 attack in 4 fails), `sleep` (no action, a hit wakes it up), `leech` (damage over time healing the Pokemon that used it), `flinch` (a short stun), `guard` (on itself: blocks the hits). `status_chance` (percentage, 100 by default), for `duration` milliseconds.
   - `fixed_damage`: damage that does not depend on the statistics (Draco-Rage).
 
+## The clashes
+
+`Data/Battle/clash.miniska` decides, `ClashSystem` plays, `ClashArena` draws. One a fight at most: the attacks that meet raise a hidden tension (`tension`; at 100 that meeting is a clash, about 1 ordinary fight in 10 with the AI on both sides), a strong one (leader, alpha, champion, boss) has its clash at half its hit points (`turning`). The player chooses three skills (or items) in 5 s, the first move of the opponent shown; then all is played in one go without texts. The order counts (`power`): a skill used again is weaker, one that does not hit prepares the next. An opening (a dodge at the last moment, `opening`, every 4 s at most) has no screen: slow motion, the opponent stunned. `eval 'Battle.clash()'`: one now.
+
 ## The chunks
 
 Outdoors, the maps `w_<x>_<y>` are the chunks of one map: the player walks from one to the next without a transition. Only the chunks around the player are loaded (`WorldStreamer`: a chunk comes within 20 blocks, leaves past 28; the screen shows about 9). Their images are prepared away from the game (a thread; on the web a worker, `chunk_worker.js`; at once with `--fixed-step`), then put on the map in two frames. A room is a world of one chunk; going through a door leaves a world and enters another, behind the fade.

@@ -1,17 +1,45 @@
-# The clashes in the real time battle (ClashSystem) : the battle stops, a battleground as in the first games, rounds of
-# the menu of the skills played as in those games ("Bulbizarre utilise Charge !"), then the real time goes on. Two ways
-# to get one :
-#   a clash : the Pokemon of the player and its opponent attack each other at once, close : both act, the faster first
-#   an opening : the Pokemon of the player dodges an attack at the last moment : it acts alone in the first round, its
-#   hits cannot miss
+# The clashes in the real time battle (ClashSystem), rare : one a fight at most. The battle stops, a battleground as in the first games,
+# a chain of skills chosen at once and played in one go, then the real time goes on. Two ways to get one :
+#   the tension : the attacks of the Pokemon of the player and its opponent that meet, close, raise it ; at 100, that meeting is a clash
+#   a strong one (an alpha, a champion, a boss, a leader : a pack, a duel) : at its turning point, once
+# An opening (the Pokemon of the player dodges an attack at the last moment) : a moment of slow motion, its opponent is stunned.
 # Called by the battle (it cannot wait) ; the dice are rolled by the battle (roll : 0 .. 99).
 
-# Two attacks at once, "distance" blocks apart : a clash ?
-clash = function(distance: int, roll: int) : bool do
-	if distance > 2
-		return false
+# What two attacks that meet, "distance" blocks apart, add to the tension (about 1 ordinary fight in 8 has its clash)
+Meeting = 17
+
+tension = function(distance: int) : int do
+	if distance > 5
+		return 0
 	end
-	return roll < 60
+	if distance > 2
+		return Meeting / 2
+	end
+	return Meeting
+end
+
+# The share of its hit points (percents) at which a strong one has its clash ; 0 : none of its own
+turning = function(grade: string) : int do
+	if grade == "ordinary"
+		return 0
+	end
+	return 50
+end
+
+# The damage of a skill in the chain (percents) : used "same" times in a row just before, after a skill that does not hit (it prepares
+# this one)
+power = function(same: int, prepared: bool) : int do
+	percent = 100
+	if same == 1
+		percent = 70
+	end
+	if same >= 2
+		percent = 50
+	end
+	if prepared
+		percent = percent * 140 / 100
+	end
+	return percent
 end
 
 # A dodge when the attack of the opponent was "left" milliseconds from going (its startup) : an opening ?
@@ -28,12 +56,12 @@ first = function(speed: int, other: int, roll: int) : bool do
 	return speed > other
 end
 
-# The least time between two turns (milliseconds of battle) : they stay rare
+# The least time between two openings (milliseconds of battle)
 cooldown = function() : int do
-	return 15000
+	return 4000
 end
 
-# The rounds of a clash (a K.O. ends it sooner)
+# The skills of a chain (a K.O. ends it sooner)
 rounds = function() : int do
 	return 3
 end

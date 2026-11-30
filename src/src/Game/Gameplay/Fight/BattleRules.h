@@ -132,7 +132,12 @@ public:
 	// The turns of the classic battles (Data/Battle/clash.miniska) : two attacks at once "distance" blocks apart make a
 	// clash, a dodge "left" ms before the attack goes makes an opening, the Pokemon of the player acts first in a clash,
 	// the least time between two turns (battle ms)
-	bool clashes(int distance, int roll);
+	// Two attacks meet : what it adds to the tension (a clash at 100) ; a grade has its clash at that share of its hit points
+	// (percents, 0 : none of its own) ; the damage of a skill in a chain (percents) : used "same" times in a row before, after a
+	// skill that prepares
+	int clashTension(int distance);
+	int clashTurning(const std::string& grade);
+	int clashPower(int same, bool prepared);
 	bool opening(int left);
 	bool playerFirst(int speed, int other, int roll);
 	unsigned int turnCooldown();

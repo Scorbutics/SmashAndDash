@@ -127,6 +127,7 @@ private:
 	void renderBar(Ui::Canvas& canvas, ska::EntityId entity, bool left, float shown) const;
 	void renderRound(Ui::Canvas& canvas) const;
 	void renderMenu(Ui::Canvas& canvas) const;
+	void renderChain(Ui::Canvas& canvas) const;
 	void renderMessage(Ui::Canvas& canvas, float shown) const;
 	void renderKnockOut(Ui::Canvas& canvas) const;
 

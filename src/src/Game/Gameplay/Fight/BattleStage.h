@@ -135,9 +135,7 @@ struct BattleEvolution {
 // the first games : the menu of the skills, each skill with its message and its hit. Then the tiles go back, the real time
 // goes on. Its times are real time (ms).
 struct BattleTurn {
-	// A clash (both attacked at once : both act), an opening (a dodge at the last moment : the player acts alone in the
-	// first round)
-	enum class Kind { None, Clash, Opening };
+	enum class Kind { None, Clash };
 	enum class Step { Impact, Zoom, Shatter, Versus, Rebuild, Round, Menu, Acting, RoundEnd, KnockOut, Return };
 	static constexpr unsigned int ImpactDuration = 500;
 	static constexpr unsigned int ZoomDuration = 650;
@@ -147,11 +145,14 @@ struct BattleTurn {
 	// "ROUND 1", then "FIGHT !"
 	static constexpr unsigned int RoundDuration = 1400;
 	static constexpr unsigned int FightAt = 750;
-	static constexpr unsigned int MenuDuration = 10000;
+	// The time to choose the whole chain
+	static constexpr unsigned int MenuDuration = 5000;
+	// The chain is played faster than an action alone (its animations are on "time")
+	static constexpr float ChainSpeed = 1.8F;
 	// An action : its message, the wind up, the hit, then the next one
 	static constexpr unsigned int HitDelay = 700;
 	static constexpr unsigned int ActionDuration = 1600;
-	static constexpr unsigned int RoundEndDuration = 600;
+	static constexpr unsigned int RoundEndDuration = 120;
 	static constexpr unsigned int KnockOutDuration = 2000;
 	static constexpr unsigned int ReturnDuration = 1000;
 	// The battleground is shown from the step Versus to the step Return
@@ -175,6 +176,13 @@ struct BattleTurn {
 	std::vector<std::string> skills;
 	std::vector<std::string> skillTypes;
 	std::size_t selected = 0;
+	// The chain chosen so far (the names, a round each), what the opponent is about to do first (seen before choosing), a short
+	// word on the action played ("PRÉPARÉ !")
+	std::vector<std::string> plan;
+	std::string foreseen;
+	std::string foreseenType;
+	std::string tag;
+	std::string skillName;
 	// The message of the round (it appears letter by letter), since when
 	std::string message;
 	unsigned int messageAge = 0;

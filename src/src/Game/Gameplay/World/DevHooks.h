@@ -1,4 +1,6 @@
 #pragma once
+#include <memory>
+#include "Core/ECS/ISystem.h"
 
 class WorldState;
 class CustomEntityManager;
@@ -11,4 +13,6 @@ class CustomEntityManager;
 namespace DevHooks {
 	// At each update of the world, before its systems
 	void update(WorldState& worldState, CustomEntityManager& entities, unsigned int ellapsedTime);
+	// SAD_DEV_LOSE, where the physics would lose it : right after its step
+	std::unique_ptr<ska::ISystem> lose(WorldState& worldState, CustomEntityManager& entities);
 }

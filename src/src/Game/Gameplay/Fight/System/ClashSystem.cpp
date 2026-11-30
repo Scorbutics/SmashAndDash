@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "ClashSystem.h"
+#include <algorithm>
 #include <cmath>
 #include "Base/IO/Readers/IniReader.h"
 #include "Base/Values/Numbers/NumberUtils.h"
@@ -11,6 +12,7 @@
 #include "../../Data/Bag.h"
 #include "../../Data/Team.h"
 #include "../BattleRules.h"
+#include "../../Mobs/Grade.h"
 #include "../SkillsHolderComponent.h"
 #include "../../World/WorldState.h"
 
@@ -140,7 +142,7 @@ void ClashSystem::watch() {
 	if (m_stage.clashRequested) {
 		m_stage.clashRequested = false;
 		if (standing(opponent)) {
-			start(BattleTurn::Kind::Clash, opponent, strongest(opponent));
+			start(opponent, strongest(opponent));
 			return;
 		}
 	}
@@ -161,31 +163,74 @@ void ClashSystem::watch() {
 			const auto toPlayer = center(player) - center(entity);
 			const auto left = enemy.lunge > 0 ? 0 : static_cast<int>(enemy.windUp);
 			if (std::sqrt(toPlayer.x * toPlayer.x + toPlayer.y * toPlayer.y) <= reach && m_rules.opening(left)) {
-				m_dashing = dashing;
-				start(BattleTurn::Kind::Opening, entity, -1);
-				return;
+				open(entity);
+				break;
 			}
 		}
 	}
 	m_dashing = dashing;
 
-	// A clash : both attack each other at once (decided once for these two attacks)
+	// Two attacks at once, close : the tension rises (once for these two attacks)
 	const auto mine = attacking(player);
 	const auto theirs = standing(opponent) ? attacking(opponent) : -1;
 	const auto both = mine >= 0 && theirs >= 0 && m_componentAccessor.get<FighterComponent>(opponent).opponent == player;
-	if (both && !m_bothAttacking && ready) {
+	const auto meets = both && !m_bothAttacking;
+	m_bothAttacking = both;
+	if (m_clashed || !standing(opponent)) {
+		return;
+	}
+	// A strong one : at its turning point
+	const auto& strong = m_componentAccessor.get<BattleComponent>(opponent);
+	if (strong.grade > 0 && strong.maxHp > 0) {
+		if (m_turningGrade != strong.grade) {
+			m_turningGrade = strong.grade;
+			m_turning = m_rules.clashTurning(GradeName(static_cast<Grade>(strong.grade)));
+		}
+		if (strong.hp * 100 <= strong.maxHp * m_turning) {
+			start(opponent, theirs >= 0 ? theirs : opponentSkillOf(opponent));
+		}
+		return;
+	}
+	if (meets) {
 		const auto between = center(opponent) - center(player);
 		const auto distance = static_cast<int>(std::sqrt(between.x * between.x + between.y * between.y) / m_blockSize);
-		if (m_rules.clashes(distance, ska::NumberUtils::random(0, 99))) {
-			m_bothAttacking = both;
-			start(BattleTurn::Kind::Clash, opponent, theirs);
-			return;
+		// (At its top : this meeting)
+		m_tension += m_rules.clashTension(distance);
+		SLOG(ska::LogLevel::Info) << "Battle : two attacks meet, " << distance << " blocks apart, tension " << m_tension;
+		if (m_tension >= 100) {
+			start(opponent, theirs);
 		}
 	}
-	m_bothAttacking = both;
 }
 
-void ClashSystem::start(BattleTurn::Kind kind, ska::EntityId opponent, int opponentSkill) {
+int ClashSystem::opponentSkillOf(ska::EntityId opponent) {
+	m_opponent = opponent;
+	return opponentPick();
+}
+
+void ClashSystem::open(ska::EntityId enemy) {
+	auto& fighter = m_componentAccessor.get<FighterComponent>(enemy);
+	fighter.windUp = 0;
+	fighter.pendingSkill = -1;
+	fighter.lunge = 0;
+	fighter.dashAttack = {};
+	// (In battle time : longer on the screen, the motion is slow)
+	constexpr auto Stunned = 700U;
+	fighter.stun = std::max(fighter.stun, Stunned);
+	m_stage.slowMotion(0.35F, 500);
+	m_stage.sound(BattleSound::ClashShine);
+	m_stage.shake(120, 4);
+	MarkText(m_entities, m_stage, enemy, "Ouverture !", 2);
+	m_stage.cue(BattleCue{ "opening", "" });
+	m_lastTurn = m_time;
+	m_hadTurn = true;
+	SLOG(ska::LogLevel::Info) << "Battle : an opening";
+}
+
+void ClashSystem::start(ska::EntityId opponent, int opponentSkill) {
+	m_clashed = true;
+	m_plan.clear();
+	m_used[0] = m_used[1] = Used{};
 	m_opponent = opponent;
 	m_opponentSkill = opponentSkill;
 	m_actions.clear();
@@ -204,7 +249,7 @@ void ClashSystem::start(BattleTurn::Kind kind, ska::EntityId opponent, int oppon
 	}
 	auto& turn = m_stage.turn;
 	turn = BattleTurn{};
-	turn.kind = kind;
+	turn.kind = BattleTurn::Kind::Clash;
 	turn.id = ++m_turns;
 	turn.player = m_stage.player;
 	turn.opponent = opponent;
@@ -222,6 +267,11 @@ void ClashSystem::start(BattleTurn::Kind kind, ska::EntityId opponent, int oppon
 			}
 		}
 	}
+	if (opponentSkill >= 0 && m_entities.hasComponent<SkillsHolderComponent>(opponent)) {
+		const auto& skill = m_entities.getComponent<SkillsHolderComponent>(opponent).skills[static_cast<std::size_t>(opponentSkill)];
+		turn.foreseen = skill.name;
+		turn.foreseenType = skill.type;
+	}
 	m_choice = Ui::ChoiceList{};
 	m_choice.setCount(turn.skills.size() + 1);
 	step(BattleTurn::Step::Impact);
@@ -230,8 +280,8 @@ void ClashSystem::start(BattleTurn::Kind kind, ska::EntityId opponent, int oppon
 	m_stage.sound(BattleSound::ClashImpact);
 	m_stage.sound(BattleSound::StrongHit);
 	m_stage.shake(320, 9);
-	m_stage.cue(BattleCue{ kind == BattleTurn::Kind::Clash ? "clash" : "opening", "" });
-	SLOG(ska::LogLevel::Info) << "Battle : " << (kind == BattleTurn::Kind::Clash ? "a clash" : "an opening") << ", " << turn.rounds << " rounds as in the classic battles";
+	m_stage.cue(BattleCue{ "clash", "" });
+	SLOG(ska::LogLevel::Info) << "Battle : " << "a clash, a chain of " << turn.rounds;
 }
 
 void ClashSystem::step(BattleTurn::Step next) {
@@ -257,7 +307,7 @@ void ClashSystem::step(BattleTurn::Step next) {
 		turn.message.clear();
 		break;
 	case BattleTurn::Step::Menu:
-		turn.message = "Que doit faire " + turn.pokemon + " ?";
+		turn.message = "L'enchaînement de " + turn.pokemon + " ?";
 		turn.messageAge = 0;
 		break;
 	case BattleTurn::Step::KnockOut:
@@ -322,8 +372,8 @@ void ClashSystem::choose(std::size_t index) {
 		return;
 	}
 	turn.selected = index;
-	play(Action{ m_stage.player, m_opponent, static_cast<int>(index), -1 }, false);
-	SLOG(ska::LogLevel::Info) << "Battle : the clash, round " << turn.round << ", the player chooses " << turn.skills[index];
+	SLOG(ska::LogLevel::Info) << "Battle : the clash, round " << m_plan.size() + 1 << ", the player chooses " << turn.skills[index];
+	plan(Action{ m_stage.player, m_opponent, static_cast<int>(index), -1 });
 }
 
 void ClashSystem::openBag() {
@@ -333,10 +383,15 @@ void ClashSystem::openBag() {
 	turn.items.clear();
 	turn.itemCounts.clear();
 	for (const auto item : BattleItems(bag, m_rules)) {
+		// (What the chain takes already)
+		const auto left = bag.count(item) - static_cast<int>(std::count_if(m_plan.begin(), m_plan.end(), [item](const Action& a) { return a.item == item; }));
+		if (left <= 0) {
+			continue;
+		}
 		const auto data = Bag::data(item);
 		turn.itemIds.push_back(item);
 		turn.items.push_back(data.has_value() ? data->name : "?");
-		turn.itemCounts.push_back(bag.count(item));
+		turn.itemCounts.push_back(left);
 	}
 	turn.bag = true;
 	turn.selected = 0;
@@ -353,7 +408,7 @@ void ClashSystem::closeBag() {
 	m_choice = Ui::ChoiceList{};
 	m_choice.setCount(turn.skills.size() + 1);
 	turn.selected = turn.skills.size();
-	turn.message = "Que doit faire " + turn.pokemon + " ?";
+	turn.message = "L'enchaînement de " + turn.pokemon + " ?";
 	turn.messageAge = 0;
 	m_stage.sound(BattleSound::ClashCursor);
 }
@@ -369,38 +424,58 @@ void ClashSystem::chooseItem(std::size_t index) {
 		return;
 	}
 	turn.bag = false;
-	SLOG(ska::LogLevel::Info) << "Battle : the clash, round " << turn.round << ", the player uses " << turn.items[index];
-	// An item goes first (as in the first games)
-	play(Action{ m_stage.player, m_opponent, -1, turn.itemIds[index] }, true);
+	SLOG(ska::LogLevel::Info) << "Battle : the clash, round " << m_plan.size() + 1 << ", the player uses " << turn.items[index];
+	m_choice = Ui::ChoiceList{};
+	m_choice.setCount(turn.skills.size() + 1);
+	turn.selected = 0;
+	plan(Action{ m_stage.player, m_opponent, -1, turn.itemIds[index] });
 }
 
-void ClashSystem::play(const Action& mine, bool first) {
+void ClashSystem::plan(const Action& mine) {
 	auto& turn = m_stage.turn;
 	m_stage.sound(BattleSound::ClashSelect);
-	// The first round : the skill the opponent was attacking with (a clash), none (an opening) ; then its choice
-	auto theirsSkill = turn.round == 1 ? m_opponentSkill : opponentPick();
-	if (turn.round == 1 && turn.kind == BattleTurn::Kind::Opening) {
-		theirsSkill = -1;
+	m_plan.push_back(mine);
+	const auto data = mine.item >= 0 ? Bag::data(mine.item) : std::nullopt;
+	turn.plan.push_back(mine.item >= 0 ? (data.has_value() ? data->name : "?") : turn.skills[static_cast<std::size_t>(mine.skill)]);
+	if (static_cast<int>(m_plan.size()) >= turn.rounds) {
+		play();
 	}
-	if (theirsSkill >= 0 && standing(m_opponent)) {
-		const auto theirs = Action{ m_opponent, m_stage.player, theirsSkill, -1 };
-		const auto& speed = m_componentAccessor.get<BattleComponent>(m_stage.player).speed;
-		const auto& other = m_componentAccessor.get<BattleComponent>(m_opponent).speed;
-		if (first || m_rules.playerFirst(speed, other, ska::NumberUtils::random(0, 99))) {
-			m_actions = { mine, theirs };
-		} else {
-			m_actions = { theirs, mine };
-		}
+}
+
+void ClashSystem::play() {
+	auto& turn = m_stage.turn;
+	const auto& mine = m_plan[std::min(m_plan.size() - 1, static_cast<std::size_t>(turn.round - 1))];
+	// The first round : the skill the opponent was attacking with (it was shown) ; then its choice
+	const auto theirsSkill = turn.round == 1 && m_opponentSkill >= 0 ? m_opponentSkill : opponentPick();
+	const auto theirs = Action{ m_opponent, m_stage.player, theirsSkill, -1 };
+	const auto& speed = m_componentAccessor.get<BattleComponent>(m_stage.player).speed;
+	const auto& other = m_componentAccessor.get<BattleComponent>(m_opponent).speed;
+	// (An item goes first)
+	if (mine.item >= 0 || m_rules.playerFirst(speed, other, ska::NumberUtils::random(0, 99))) {
+		m_actions = { mine, theirs };
 	} else {
-		m_actions = { mine };
+		m_actions = { theirs, mine };
 	}
 	turn.step = BattleTurn::Step::Acting;
 	turn.time = 0;
 	turn.message.clear();
+	turn.tag.clear();
 	m_action = 0;
 	m_announced = false;
 	m_roundEnd = 0;
 	m_flinched = 0;
+}
+
+int ClashSystem::chained(const Action& action) {
+	auto& turn = m_stage.turn;
+	auto& used = m_used[action.attacker == m_stage.player ? 0 : 1];
+	const auto& skill = m_entities.getComponent<SkillsHolderComponent>(action.attacker).skills[static_cast<std::size_t>(action.skill)];
+	const auto damaging = skill.power > 0 || skill.fixedDamage > 0;
+	const auto times = used.skill == action.skill ? used.times : 0;
+	const auto percent = damaging ? m_rules.clashPower(times, used.prepared) : 100;
+	turn.tag = percent > 100 ? "PRÉPARÉ !" : percent < 100 ? "ENCORE..." : "";
+	used = Used{ action.skill, times + 1, !damaging };
+	return percent;
 }
 
 void ClashSystem::actItem(const Action& action, unsigned int before) {
@@ -483,6 +558,7 @@ void ClashSystem::actItem(const Action& action, unsigned int before) {
 	}
 	if (turn.time >= duration) {
 		const auto captured = turn.ball && turn.caught;
+		turn.tag.clear();
 		m_action++;
 		m_announced = false;
 		turn.time = 0;
@@ -508,6 +584,8 @@ void ClashSystem::hit(const Action& action) {
 	// The whole skill at once (no particles to share its power), it cannot miss
 	auto skill = m_entities.getComponent<SkillsHolderComponent>(action.attacker).skills[static_cast<std::size_t>(action.skill)];
 	skill.particleNumber = 1;
+	const auto percent = chained(action);
+	skill.power = skill.power > 0 ? std::max(1, skill.power * percent / 100) : 0;
 	m_stage.sound(BattleSound::ClashHit);
 	// What it did, said after the hit as in the first games
 	auto effects = std::vector<SkillEffect>{};
@@ -642,8 +720,7 @@ void ClashSystem::act(unsigned int before) {
 		m_announced = true;
 		m_blocked = false;
 		m_followUps.clear();
-		m_extra = 0;
-		turn.attacker = 0;
+			turn.attacker = 0;
 		turn.target = 0;
 		turn.skillSprite = -1;
 		turn.contact = false;
@@ -671,7 +748,9 @@ void ClashSystem::act(unsigned int before) {
 				m_stage.sound(BattleSound::Status);
 			} else {
 				const auto& skill = m_entities.getComponent<SkillsHolderComponent>(action.attacker).skills[static_cast<std::size_t>(action.skill)];
-				turn.message = named(action.attacker) + " utilise " + skill.name + " !";
+				turn.message.clear();
+				turn.tag.clear();
+				turn.skillName = skill.name;
 				turn.attacker = action.attacker;
 				turn.target = action.target;
 				turn.skillSprite = skill.id;
@@ -692,7 +771,7 @@ void ClashSystem::act(unsigned int before) {
 		turn.message.clear();
 	};
 	if (m_blocked) {
-		if (turn.time >= NoticeDuration) {
+		if (turn.time >= NoticeDuration || !action.notice.empty()) {
 			next();
 		}
 		return;
@@ -710,15 +789,8 @@ void ClashSystem::act(unsigned int before) {
 			hit(action);
 		}
 	}
-	if (turn.time >= BattleTurn::ActionDuration + m_extra) {
-		// Its effectiveness, its effects : a message each
-		if (!m_followUps.empty()) {
-			turn.message = m_followUps.front();
-			turn.messageAge = 0;
-			m_followUps.erase(m_followUps.begin());
-			m_extra += FollowUpDuration;
-			return;
-		}
+	if (turn.time >= BattleTurn::ActionDuration) {
+		// (A chain : no message, the marks over the Pokemon tell it)
 		if (turn.knockedOut != 0) {
 			step(BattleTurn::Step::KnockOut);
 			return;
@@ -844,7 +916,9 @@ void ClashSystem::refresh(unsigned int ellapsedTime) {
 		return;
 	}
 	const auto before = turn.time;
-	turn.time += ellapsedTime;
+	// (The skills of the chain : faster ; an item keeps its time)
+	const auto chain = turn.step == BattleTurn::Step::Acting && m_action < m_actions.size() && m_actions[m_action].item < 0;
+	turn.time += chain ? static_cast<unsigned int>(static_cast<float>(ellapsedTime) * BattleTurn::ChainSpeed) : ellapsedTime;
 	turn.total += ellapsedTime;
 	turn.messageAge += ellapsedTime;
 	turn.hitAge += ellapsedTime;
@@ -885,11 +959,17 @@ void ClashSystem::refresh(unsigned int ellapsedTime) {
 		break;
 	case BattleTurn::Step::Menu:
 		if (ai && turn.time >= 900) {
-			choose(static_cast<std::size_t>(strongest(m_stage.player)));
+			// (Its strongest, its next one, its strongest : a skill used again is weaker)
+			const auto best = static_cast<std::size_t>(strongest(m_stage.player));
+			const auto other = turn.skills.size() > 1 ? (best + 1) % turn.skills.size() : best;
+			choose(m_plan.size() == 1 ? other : best);
 		} else if (turn.time >= BattleTurn::MenuDuration) {
 			// The time is up : the skill chosen (in the bag : the first skill)
 			turn.bag = false;
-			choose(turn.selected < turn.skills.size() ? turn.selected : 0);
+			const auto index = turn.selected < turn.skills.size() ? turn.selected : 0;
+			while (turn.step == BattleTurn::Step::Menu) {
+				choose(index);
+			}
 		}
 		break;
 	case BattleTurn::Step::Acting:
@@ -899,10 +979,7 @@ void ClashSystem::refresh(unsigned int ellapsedTime) {
 		if (turn.time >= BattleTurn::RoundEndDuration) {
 			if (turn.round < turn.rounds && standing(m_stage.player) && standing(m_opponent)) {
 				turn.round++;
-				m_choice = Ui::ChoiceList{};
-				m_choice.setCount(turn.skills.size() + 1);
-				turn.bag = false;
-				step(BattleTurn::Step::Round);
+				play();
 			} else {
 				step(BattleTurn::Step::Return);
 			}

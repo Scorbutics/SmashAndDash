@@ -3,9 +3,18 @@ Test = import "bind:std.native.test"
 Clash = import "wd:Data/Battle/clash"
 
 run = function(args: string[]) do
-	Test.equal((Clash.clash(1, 59): string), "true", "close, under the chance : a clash")
-	Test.equal((Clash.clash(1, 60): string), "false", "at the chance : none")
-	Test.equal((Clash.clash(3, 0): string), "false", "too far : none")
+	Test.equal(((Clash.tension(1) > 0): string), "true", "attacks that meet, close : the tension rises")
+	Test.equal(((Clash.tension(1) < 100): string), "true", "never at the first meeting")
+	Test.equal((Clash.tension(3): string), "8", "farther : half")
+	Test.equal((Clash.tension(6): string), "0", "too far : no")
+	Test.equal((Clash.turning("ordinary"): string), "0", "an ordinary one has no clash of its own")
+	["leader", "alpha", "champion", "boss"] | (grade, k) do
+		Test.equal((Clash.turning(grade): string), "50", "a strong one, at half its hit points")
+	end
+	Test.equal((Clash.power(0, false): string), "100", "a skill")
+	Test.equal((Clash.power(1, false): string), "70", "again : weaker")
+	Test.equal((Clash.power(2, false): string), "50", "and again")
+	Test.equal((Clash.power(0, true): string), "140", "prepared : stronger")
 	Test.equal((Clash.opening(200): string), "true", "a dodge at the last moment")
 	Test.equal((Clash.opening(400): string), "false", "a dodge too early")
 	Test.equal((Clash.first(30, 20, 99): string), "true", "the faster first")
