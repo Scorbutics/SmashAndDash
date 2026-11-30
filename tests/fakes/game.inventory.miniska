@@ -66,6 +66,10 @@ price = function(item: int) : int do
 	return 0
 end
 
+description = function(item: int) : string do return "Un objet." end
+heals = function(item: int) : bool do return item < 2 end
+captures = function(item: int) : bool do return item == 2 end
+
 use = function(item: int, pokemon: int) : bool do
 	return remove(item, 1)
 end

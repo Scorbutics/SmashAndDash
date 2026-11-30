@@ -1,0 +1,8 @@
+# Opens the PC, wherever the player is : it replies at once, the screen stays (press Escape)
+Dev = import "bind:ska.dev"
+Pc = import "wd:Data/Ui/pc"
+
+run = function(args: string[]) do
+	Dev.reply("opened")
+	Pc.open()
+end

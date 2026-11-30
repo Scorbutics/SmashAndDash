@@ -1,0 +1,111 @@
+# The screen of the PC (Data/Ui/pc.miniska)
+Test = import "bind:std.native.test"
+Screen = import "bind:game.screen"
+Storage = import "bind:game.storage"
+Pc = import "wd:Data/Ui/pc"
+
+last = function() : string do
+	told = Screen.told()
+	if told.size() == 0
+		return ""
+	end
+	return told[told.size() - 1]
+end
+
+run = function(args: string[]) do
+	# Put
+	Storage.set(["A", "B"], []: string)
+	Screen.does("choose", "t0")
+	Screen.does("choose", "0")
+	Pc.open()
+	Test.equal(Storage.names(false), "B ", "A is put")
+	Test.equal(Storage.names(true), "A ", "in the PC")
+	Test.equal(last(), "A est au PC.", "it is told")
+	Test.check(Screen.opened() == false, "the screen is closed")
+
+	# The last able one stays, the one that cannot fight goes
+	Storage.set(["B", "!C"], []: string)
+	Screen.does("choose", "t0")
+	Screen.does("choose", "0")
+	Pc.open()
+	Test.equal(Storage.names(false), "B !C ", "nothing is done")
+	Test.equal(last(), "Il te faut un Pokémon en état de se battre.", "it is told why")
+	Screen.does("choose", "t1")
+	Screen.does("choose", "0")
+	Pc.open()
+	Test.equal(Storage.names(false), "B ", "a knocked out one is put")
+
+	# Taken back
+	Storage.set(["A"], ["X", "Y"])
+	Screen.does("choose", "b1")
+	Screen.does("choose", "0")
+	Pc.open()
+	Test.equal(Storage.names(false), "A Y ", "Y is taken back")
+
+	# Exchanged, the team full ; only the team can be chosen then
+	Storage.set(["A", "B", "C", "D", "E", "F"], ["X"])
+	Screen.does("choose", "b0")
+	Screen.does("choose", "0")
+	Screen.does("choose", "t2")
+	Pc.open()
+	Test.equal(Storage.names(false), "A B X D E F ", "X for C")
+	Test.equal(Storage.names(true), "C ", "C in the PC")
+	Screen.does("choose", "b0")
+	Screen.does("choose", "0")
+	Pc.open()
+	Test.check(Screen.items().contains("b0") == false, "the PC is not chosen in an exchange")
+	# Given up : back goes back, it does not close
+	Screen.does("choose", "b0")
+	Screen.does("choose", "0")
+	Screen.does("back", "")
+	Screen.does("focus", "b0")
+	Pc.open()
+	Test.equal(Storage.names(true), "C ", "nothing is exchanged")
+	Test.check(Screen.items().contains("b0"), "the PC can be chosen again")
+	# A knocked out one for the only able one
+	Storage.set(["A", "!B", "!C", "!D", "!E", "!F"], ["!X"])
+	Screen.does("choose", "b0")
+	Screen.does("choose", "0")
+	Screen.does("choose", "t0")
+	Pc.open()
+	Test.equal(Storage.names(true), "!X ", "the only able one is not exchanged for it")
+
+	# Released : asked first
+	Storage.set(["A", "B"], ["X", "Y"])
+	Screen.does("choose", "b0")
+	Screen.does("choose", "1")
+	Screen.does("choose", "no")
+	Screen.does("choose", "b0")
+	Screen.does("choose", "1")
+	Screen.does("back", "")
+	Pc.open()
+	Test.equal(Storage.names(true), "X Y ", "kept")
+	Screen.does("choose", "b0")
+	Screen.does("choose", "1")
+	Screen.does("choose", "yes")
+	Pc.open()
+	Test.equal(Storage.names(true), "Y ", "X is released")
+
+	# The pages : the last one empties
+	many = []: string
+	i = 0
+	while i < 31 do
+		many = many + (i: string)
+		i = i + 1
+	end
+	Storage.set(["A"], many)
+	Screen.focus("b29")
+	Screen.does("edge", "down")
+	Screen.does("focus", "b30")
+	Pc.open()
+	Test.check(Screen.items().contains("b30"), "the second page")
+	Test.check(Screen.items().contains("b29") == false, "not the first one")
+	Screen.focus("b29")
+	Screen.does("edge", "down")
+	Screen.does("choose", "b30")
+	Screen.does("choose", "0")
+	Screen.does("focus", "b0")
+	Pc.open()
+	Test.equal(Storage.names(false), "A 30 ", "taken back from the second page")
+	Test.check(Screen.items().contains("b0"), "its page is gone, the first one is shown")
+end

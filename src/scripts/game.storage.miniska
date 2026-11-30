@@ -1,0 +1,30 @@
+# The team and the PC, for a screen : Storage = import "bind:game.storage"
+# "box" : true for the Pokemon kept in the PC, false for the team ; "index" : the place there. What is done is saved at once.
+# The team always keeps a Pokemon able to fight : what would leave it without is refused (false)
+
+# Reads some Pokemon (what the functions below tell of them) : again after a change
+# (It uses the battle rules, scripts : the script waits for the next update.)
+load = function(box: bool, from: int, count: int) do end
+monster = function(box: bool, index: int) : int do return 0 end
+name = function(box: bool, index: int) : string do return "" end
+level = function(box: bool, index: int) : int do return 0 end
+hp = function(box: bool, index: int) : int do return 0 end
+maxHp = function(box: bool, index: int) : int do return 0 end
+types = function(box: bool, index: int) : string[] do return []: string end
+
+# The part of its next level it has (0 to 1) ; the names of its skills and their types, in the same order
+experience = function(box: bool, index: int) : float do return 0.0 end
+skills = function(box: bool, index: int) : string[] do return []: string end
+skillTypes = function(box: bool, index: int) : string[] do return []: string end
+
+size = function(box: bool) : int do return 0 end
+capacity = function(box: bool) : int do return 0 end
+# The team can do without this one, without this one for that one of the PC
+spares = function(team: int) : bool do return false end
+canExchange = function(team: int, boxed: int) : bool do return false end
+
+deposit = function(team: int) : bool do return false end
+withdraw = function(boxed: int) : bool do return false end
+exchange = function(team: int, boxed: int) : bool do return false end
+# Gone for good
+release = function(box: bool, index: int) : bool do return false end

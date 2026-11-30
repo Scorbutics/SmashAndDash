@@ -6,6 +6,7 @@
 //       IndexedDB saves), the SAD_... environment in the URL ; --mobile : a phone (412 x 915, touch, 2.6 pixels a point) ; ready once the game has drawn N frames (default 60)
 //   tools/web/sad-web shot <id> <name>            the page's canvas as <run>/shots/<name>.png
 //   tools/web/sad-web press <id> <key> [ms]       a key of the keyboard (Playwright names : Enter, KeyW, Digit1, Space...)
+//   tools/web/sad-web click <id> <x> <y>         a click (a tap with --mobile) at a point of the canvas, in pixels of the page
 //   tools/web/sad-web console <id> [--grep RE] [--tail N]   the console of the page (the game's logs, errors)
 //   tools/web/sad-web skalang <id> '<code>'      skalang in the game, as ska-console eval (up with --env SAD_WEB_CONSOLE=1, a save played)
 //   tools/web/sad-web resize <id> <width> <height>   the size of the page (a phone : its address bar, turned, full screen)
@@ -105,6 +106,24 @@ async function daemon(id, options) {
 					await page.waitForTimeout(message.ms || 100);
 					await page.keyboard.up(message.key);
 					answer = { ok: true, pressed: message.key };
+				} else if (message.action === "click") {
+					// On the canvas, from its top left, pixels of the page : a tap on a phone
+					const box = await page.locator("#canvas").boundingBox();
+					const x = box.x + message.x, y = box.y + message.y;
+					if (options.mobile) {
+						// A finger stays a moment (a tap pressed and released within a frame is not seen by the game)
+						const cdp = await context.newCDPSession(page);
+						await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+						await page.waitForTimeout(150);
+						await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+						await cdp.detach();
+					} else {
+						await page.mouse.move(x, y, { steps: 3 });
+						await page.mouse.down();
+						await page.waitForTimeout(120);
+						await page.mouse.up();
+					}
+					answer = { ok: true, x: message.x, y: message.y, canvas: box };
 				} else if (message.action === "resize") {
 					await page.setViewportSize({ width: message.width, height: message.height });
 					answer = { ok: true, width: message.width, height: message.height };
@@ -206,6 +225,7 @@ async function main() {
 		: action === "press" ? { action, key: rest[0], ms: Number(rest[1] || 100) }
 		: action === "eval" ? { action, code: rest.join(" ") }
 		: action === "skalang" ? { action, code: rest.join(" ") }
+		: action === "click" ? { action, x: Number(rest[0]), y: Number(rest[1]) }
 		: action === "resize" ? { action, width: Number(rest[0]), height: Number(rest[1]) }
 		: { action };
 	if (action === "down") {

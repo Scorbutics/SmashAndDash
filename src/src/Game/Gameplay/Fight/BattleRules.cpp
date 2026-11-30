@@ -248,25 +248,6 @@ std::string BattleRules::zoneName(int level) {
 	return callString(m_encountersFile, "zoneName", { ska::NodeValue{ static_cast<long>(level) } }, "");
 }
 
-std::vector<BattleRules::CarnetPage> BattleRules::carnetPages() {
-	static constexpr auto file = "./Data/Carnet/carnet.miniska";
-	auto pages = std::vector<CarnetPage>{};
-	const auto count = std::clamp(call(file, "pageCount", {}, 0L), 0L, 40L);
-	for (auto page = 0L; page < count; page++) {
-		auto entry = CarnetPage{};
-		entry.name = callString(file, "pageName", { ska::NodeValue{ page } }, "?");
-		for (auto index = 0L; index < 40; index++) {
-			const auto species = call(file, "pageSpecies", { ska::NodeValue{ page }, ska::NodeValue{ index } }, -1L);
-			if (species < 0) {
-				break;
-			}
-			entry.species.push_back(static_cast<int>(species));
-		}
-		pages.push_back(std::move(entry));
-	}
-	return pages;
-}
-
 int BattleRules::commonness(int captureRate) {
 	return std::max(1, static_cast<int>(call(m_encountersFile, "commonness", { ska::NodeValue{ static_cast<long>(captureRate) } }, 1000)));
 }

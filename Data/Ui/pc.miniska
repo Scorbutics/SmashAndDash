@@ -1,0 +1,281 @@
+# The PC of the healing centres : the team on the left, the Pokemon kept on the right, put, taken back, exchanged, released.
+# Pc = import "wd:Data/Ui/pc", Pc.open()
+Screen = import "bind:game.screen"
+Storage = import "bind:game.storage"
+Bag = import "bind:game.inventory"
+Ui = import "wd:Data/Ui/ui"
+
+Columns = 6
+Rows = 5
+PageSize = Columns * Rows
+NeedsOne = "Il te faut un Pokémon en état de se battre."
+
+# The items of the screen : their side and place
+Cell = function(inBox: bool, at: int): var do
+	return {
+		box = inBox
+		index = at
+	}
+end
+
+# The page of the PC shown, the Pokemon of the PC waiting for one of the team in exchange (-1 : none)
+page = 0
+exchanged = -1
+cells = [:]: Cell()
+
+lastPage = function() : int do
+	count = Storage.size(true)
+	if count == 0
+		return 0
+	end
+	return (count - 1) / PageSize
+end
+
+drawTeam = function(area: int, height: int) do
+	team = Storage.size(false)
+	places = Storage.capacity(false)
+	rowHeight = (height - 66) / places
+	Screen.text(area, "Équipe", 20, Ui.Ink, 0, "left", 22, 16)
+	i = 0
+	while i < places do
+		y = 48 + i * rowHeight
+		h = rowHeight - 6
+		if i < team
+			key = "t" + (i: string)
+			cells[key] = Cell(false, i)
+			row = Screen.item(area, key, Ui.Dark, Ui.Teal, 12, 240, 16, y, 290, h)
+			state = "N. " + (Storage.level(false, i): string)
+			if Storage.hp(false, i) <= 0
+				state = state + "   K.O."
+			end
+			Screen.sprite(row, Storage.monster(false, i), 1.0, 34, h + 2)
+			Screen.text(row, Storage.name(false, i), 17, Ui.White, 0, "left", 72, h / 2 - 18)
+			Screen.text(row, state, 13, Ui.Gold, 0, "left", 72, h / 2 + 4)
+		else
+			Screen.panel(area, Ui.Dark, 12, 90, 16, y, 290, h)
+		end
+		i = i + 1
+	end
+end
+
+drawBox = function(area: int, width: int, height: int) do
+	count = Storage.size(true)
+	left = 326
+	w = width - 342
+	Screen.text(area, "PC : " + (count: string) + " / " + (Storage.capacity(true): string), 20, Ui.Ink, 0, "left", left + 6, 16)
+	if lastPage() > 0
+		number = page + 1
+		total = lastPage() + 1
+		Screen.text(area, "Page " + (number: string) + " / " + (total: string), 15, Ui.Soft, 0, "right", left + w - 6, 20)
+	end
+	cellWidth = w / Columns
+	cellHeight = (height - 112) / Rows
+	k = 0
+	while k < PageSize do
+		index = page * PageSize + k
+		x = left + (k % Columns) * cellWidth
+		y = 48 + (k / Columns) * cellHeight
+		cw = cellWidth - 6
+		ch = cellHeight - 6
+		if index < count
+			key = "b" + (index: string)
+			cell = 0
+			# (In an exchange, only the team is chosen)
+			if exchanged < 0
+				cells[key] = Cell(true, index)
+				cell = Screen.item(area, key, Ui.Dark, Ui.Teal, 10, 235, x, y, cw, ch)
+			else if exchanged == index
+				cell = Screen.panel(area, Ui.Teal, 10, 235, x, y, cw, ch)
+			else
+				cell = Screen.panel(area, Ui.Dark, 10, 140, x, y, cw, ch)
+			end
+			Screen.sprite(cell, Storage.monster(true, index), 1.0, cw / 2, ch + 2)
+			Screen.text(cell, (Storage.level(true, index): string), 12, Ui.Gold, 2, "right", cw - 8, 4)
+		else
+			Screen.panel(area, Ui.Dark, 10, 60, x, y, cw, ch)
+		end
+		k = k + 1
+	end
+end
+
+# The Pokemon that has the focus, at the bottom
+describe = function(area: int, width: int, height: int) do
+	key = Screen.focused()
+	y = height - 54
+	if cells.has(key) == false
+		Screen.text(area, "Aucun Pokémon ici.", 16, Ui.Soft, 0, "left", 332, y)
+		return
+	end
+	cell = cells[key]
+	b = cell.box
+	i = cell.index
+	life = (Storage.hp(b, i): string) + " / " + (Storage.maxHp(b, i): string) + " PV"
+	Screen.text(area, Storage.name(b, i) + "   N. " + (Storage.level(b, i): string) + "   " + life, 17, Ui.Ink, 0, "left", 332, y)
+	Ui.pills(area, Storage.types(b, i), width - 206, y)
+end
+
+# The whole screen, from what "load" read
+build = function() do
+	width = Screen.width() - 64
+	height = Screen.height() - 150
+	cells = [:]: Cell()
+	Screen.clear()
+	Ui.shade()
+	Screen.text(0, "PC", 30, Ui.White, 3, "left", 36, 24)
+	Screen.text(0, "Argent : " + (Bag.money(): string), 22, Ui.Gold, 3, "right", Screen.width() - 36, 28)
+	area = Screen.panel(0, Ui.Panel, 16, 245, 32, 72, width, height)
+	Screen.slide(area, 40, 0)
+	drawTeam(area, height)
+	drawBox(area, width, height)
+	describe(area, width, height)
+	if exchanged < 0
+		Ui.hint("W S A D : choisir    Entrée : actions    Échap : fermer")
+	else
+		Ui.hint("W S : contre qui l'échanger    Entrée : valider    Échap : retour")
+	end
+end
+
+load = function() do
+	last = lastPage()
+	if page > last
+		page = last
+	end
+	Storage.load(false, 0, Storage.capacity(false))
+	Storage.load(true, page * PageSize, PageSize)
+end
+
+refresh = function() do
+	load()
+	build()
+end
+
+release = function(box: bool, index: int) do
+	name = Storage.name(box, index)
+	if Ui.confirm("Relâcher " + name + " (N. " + (Storage.level(box, index): string) + ") ?", "Il partira pour toujours.", "Le garder", "Le relâcher")
+		if Storage.release(box, index)
+			Screen.notice("Au revoir, " + name + " !")
+		end
+	end
+end
+
+teamActions = function(index: int) do
+	choice = Ui.menu(["Déposer", "Relâcher", "Retour"])
+	if choice != 0 && choice != 1
+		return
+	end
+	if Storage.spares(index) == false
+		Screen.notice(NeedsOne)
+		return
+	end
+	if choice == 1
+		release(false, index)
+		return
+	end
+	if Storage.deposit(index)
+		Screen.notice(Storage.name(false, index) + " est au PC.")
+	else
+		Screen.notice("Le PC est plein.")
+	end
+end
+
+boxActions = function(index: int) do
+	full = Storage.size(false) >= Storage.capacity(false)
+	take = "Retirer"
+	if full
+		take = "Échanger"
+	end
+	choice = Ui.menu([take, "Relâcher", "Retour"])
+	if choice == 1
+		release(true, index)
+	else if choice == 0 && full
+		exchanged = index
+		Screen.focus("t0")
+	else if choice == 0
+		if Storage.withdraw(index)
+			Screen.notice(Storage.name(true, index) + " rejoint l'équipe !")
+		end
+	end
+end
+
+exchange = function(index: int) do
+	back = exchanged
+	exchanged = -1
+	Screen.focus("b" + (back: string))
+	if Storage.canExchange(index, back) == false
+		Screen.notice(NeedsOne)
+		return
+	end
+	if Storage.exchange(index, back)
+		Screen.notice(Storage.name(true, back) + " rejoint l'équipe, " + Storage.name(false, index) + " va au PC.")
+	end
+end
+
+choose = function(key: string) do
+	if cells.has(key) == false
+		return
+	end
+	cell = cells[key]
+	if exchanged >= 0
+		exchange(cell.index)
+	else if cell.box
+		boxActions(cell.index)
+	else
+		teamActions(cell.index)
+	end
+	refresh()
+end
+
+# Out of the grid : the page before, the page after
+turn = function(direction: string) do
+	if cells.has(Screen.focused()) == false
+		return
+	end
+	if cells[Screen.focused()].box == false
+		return
+	end
+	if direction == "up" && page > 0
+		page = page - 1
+		last = page * PageSize + PageSize - 1
+		load()
+		Screen.focus("b" + (last: string))
+		build()
+	else if (direction == "down" || direction == "right") && page < lastPage()
+		page = page + 1
+		first = page * PageSize
+		load()
+		Screen.focus("b" + (first: string))
+		build()
+	end
+end
+
+open = function() do
+	if Screen.open() == false
+		return
+	end
+	page = 0
+	exchanged = -1
+	refresh()
+	done = false
+	while done == false do
+		event = Screen.wait()
+		kind = event[0]
+		if kind == "closed"
+			done = true
+		else if kind == "back" && exchanged < 0
+			done = true
+		else if kind == "back"
+			back = exchanged
+			exchanged = -1
+			Screen.focus("b" + (back: string))
+			build()
+		else if kind == "choose"
+			choose(event[1])
+		else if kind == "edge"
+			turn(event[1])
+		else
+			# The focus, the size of the screen
+			build()
+		end
+	end
+	Screen.close()
+end

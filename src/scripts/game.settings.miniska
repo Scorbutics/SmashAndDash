@@ -1,0 +1,9 @@
+# The settings of the player : Settings = import "bind:game.settings"
+# Saved at each change.
+
+# Percent : "master" (everything), "music", "sound"
+volume = function(name: string) : int do return 0 end
+setVolume = function(name: string, percent: int) do end
+# "weather", "fog"
+active = function(name: string) : bool do return false end
+setActive = function(name: string, value: bool) do end

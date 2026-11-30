@@ -1,0 +1,66 @@
+# Screens laid out by the scripts : Screen = import "bind:game.screen"
+# The script describes its screen once (nodes, in pixels from their parent node ; 0 : the screen), then waits for what the
+# player does. The game draws it, animates it, moves the focus between the items (keys, mouse) : no script runs each frame.
+# The colours : "#rrggbb" or "#rrggbbaa". The images : those of Menu/default_theme.
+
+# Opens the screen of this script, with one empty layer (it closes with the script). False : another one is open, a battle
+open = function() : bool do return false end
+close = function() do end
+# The size of the screen
+width = function() : int do return 0 end
+height = function() : int do return 0 end
+
+# A layer over the others : it alone takes the keys and the mouse, until it is removed
+push = function() do end
+pop = function() do end
+# Forgets the nodes of the last layer, to build it again (its focus is kept, on the item of the same key)
+clear = function() do end
+
+fill = function(parent: int, color: string, x: int, y: int, w: int, h: int) : int do return 0 end
+# A panel (9 slices, its corner in pixels), alpha 0 to 255
+panel = function(parent: int, image: string, corner: int, alpha: int, x: int, y: int, w: int, h: int) : int do return 0 end
+# What can be chosen : its key (one of its kind in the layer), its image without and with the focus ("" : none)
+item = function(parent: int, key: string, image: string, focusedImage: string, corner: int, alpha: int, x: int, y: int, w: int, h: int) : int do return 0 end
+# A text, its outline in pixels, aligned "left", "center" or "right" on x ; y : its top
+text = function(parent: int, value: string, size: int, color: string, outline: int, align: string, x: int, y: int) : int do return 0 end
+# A Pokemon from the front, walking on the spot ; its feet at x y
+sprite = function(parent: int, monster: int, scale: float, x: int, y: int) : int do return 0 end
+
+# A bar of the theme, filled to "ratio" (0 to 1) ; x y w h : the inside of its groove
+bar = function(parent: int, ratio: float, color: string, x: int, y: int, w: int, h: int) : int do return 0 end
+# A picture (a file), as wide as w, in the middle of its box ; a file that is there
+image = function(parent: int, file: string, x: int, y: int, w: int, h: int) : int do return 0 end
+exists = function(file: string) : bool do return false end
+# A Pokemon as it stands on the map, facing, still : x y the top left of its frame of 72 pixels, scaled around its centre
+sheet = function(parent: int, monster: int, scale: float, alpha: int, x: int, y: int) : int do return 0 end
+# A text cut in lines of "letters" letters at most : the number of lines
+paragraph = function(parent: int, value: string, letters: int, lineHeight: int, size: int, color: string, x: int, y: int) : int do return 0 end
+
+# The keys move between the items of one group (by default : none) ; an item of another one : ["edge", ...], the script moves
+# the focus
+group = function(item: int, name: string) do end
+# Left and right on this item are for the script : ["edge", "left" or "right"]
+adjustable = function(item: int) do end
+# A bar in an item : a click on it gives ["slide", key], and "slid" the place clicked (percent)
+slider = function(bar: int) do end
+slid = function() : int do return 0 end
+# A node of an item shown only when the item has the focus ; moving a little when it has it
+whenFocused = function(node: int) do end
+bob = function(node: int) do end
+
+setText = function(node: int, value: string) do end
+# The colour of a text when the item it is in has the focus
+focusColor = function(node: int, color: string) do end
+# Where a node (and the nodes put in it after) comes from when its layer appears
+slide = function(node: int, dx: int, dy: int) do end
+
+# The item that has the focus (by its key, "" : none). "focus" gives no event
+focus = function(key: string) do end
+focused = function() : string do return "" end
+# A short message over the screen
+notice = function(value: string) do end
+
+# Waits for what happens, two texts : ["focus", key], ["choose", key], ["slide", key], ["edge", "left" "right" "up" or "down"] (no item that
+# way), ["back", ""], ["resize", ""] (build it again), ["closed", ""] (by the game : the script ends its screen)
+# A click beside the items of a layer put over the others is ["back", ""] too
+wait = function() : string[] do return ["closed", ""] end

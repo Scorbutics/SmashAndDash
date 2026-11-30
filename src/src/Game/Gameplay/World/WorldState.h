@@ -33,6 +33,7 @@
 #include "../Data/Bag.h"
 #include "../Data/Carnet.h"
 #include "../Data/ChoicePrompt.h"
+#include "../Data/ScreenModel.h"
 
 namespace ska {
 	namespace scripting {
@@ -187,18 +188,17 @@ public:
 	// The battle going on (StateFight), else nullptr : the scripts act on it (Battle.announce)
 	void setBattleStage(BattleStage* stage) { m_battleStage = stage; }
 	BattleStage* battleStage() { return m_battleStage; }
-	// A choice asked by a script (GameDialog.select), drawn by the menu of the trainer
+	// A choice asked by a script (GameDialog.select), drawn by PromptBox
 	ChoicePrompt& prompt() { return m_prompt; }
 	// The player walked by the tools
 	Walker& walker() { return *m_walker; }
-	// The PC is asked for by a script (Interface.box) : the menu of the trainer opens it, once
-	void askBox() { m_boxAsked = true; }
-	bool takeBox() { return std::exchange(m_boxAsked, false); }
+	// The screen described by a script (game.screen), drawn by ScriptScreen
+	Ui::ScreenModel& screen() { return m_screen; }
 	// The last Pokemon caught went to the PC, the team was full
 	void setBoxed(bool boxed) { m_boxed = boxed; }
 	bool boxed() const { return m_boxed; }
 	Settings& getSettings() { return m_settings; }
-	// The menu of the trainer is open (TrainerMenu), a dialog is shown (DialogBox) : they hold the controls of the trainer
+	// A screen is open (ScriptScreen), a dialog is shown (DialogBox) : they hold the controls of the trainer
 	// (HoldPlayerControls)
 	void setMenuOpen(bool open) { m_menuOpen = open; }
 	bool menuOpen() const { return m_menuOpen; }
@@ -386,7 +386,7 @@ private:
 
 	BattleStage* m_battleStage = nullptr;
 	ChoicePrompt m_prompt;
-	bool m_boxAsked = false;
+	Ui::ScreenModel m_screen;
 	bool m_boxed = false;
 	bool m_menuOpen = false;
 	bool m_dialogOpen = false;

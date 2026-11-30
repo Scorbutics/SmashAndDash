@@ -1,0 +1,136 @@
+# The menu of the trainer (Data/Ui/menu.miniska)
+Test = import "bind:std.native.test"
+Screen = import "bind:game.screen"
+Storage = import "bind:game.storage"
+Party = import "bind:game.party"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Settings = import "bind:game.settings"
+Menu = import "wd:Data/Ui/menu"
+
+last = function() : string do
+	told = Screen.told()
+	if told.size() == 0
+		return ""
+	end
+	return told[told.size() - 1]
+end
+shows = function(value: string) : bool do
+	return Screen.shown().contains(value)
+end
+
+run = function(args: string[]) do
+	Storage.set(["A", "B", "C"], []: string)
+
+	# The tabs : the page follows the focus ; back closes
+	Menu.open("menu")
+	Test.check(Screen.opened() == false, "closed")
+	Test.check(Screen.items().contains("team2"), "the team is shown")
+	Screen.does("edge", "down")
+	Screen.does("edge", "down")
+	Screen.does("edge", "down")
+	Menu.open("menu")
+	Test.equal(Screen.focused(), "tab3", "down the tabs")
+	Test.check(Screen.items().contains("option4"), "the options are shown")
+	Screen.does("edge", "up")
+	Menu.open("menu")
+	Test.equal(Screen.focused(), "tab4", "around the tabs")
+
+	# Into a page and out of it
+	Screen.does("edge", "right")
+	Screen.does("edge", "left")
+	Menu.open("menu")
+	Test.equal(Screen.focused(), "tab0", "back to the tab of the page")
+	Menu.open("team")
+	Test.equal(Screen.focused(), "team0", "a card of the map opens its page")
+	Screen.does("back", "")
+	Menu.open("team")
+	Test.equal(Screen.focused(), "tab0", "back : the tab, the menu stays")
+
+	# A Pokemon moved ; given up
+	Screen.does("choose", "team2")
+	Screen.does("choose", "1")
+	Screen.does("choose", "team0")
+	Menu.open("team")
+	Test.equal(Party.moved(), "2>0 ", "moved")
+	# While it is moved, the tabs wait
+	Screen.does("choose", "team0")
+	Screen.does("choose", "1")
+	Menu.open("team")
+	Test.check(Screen.items().contains("tab0") == false, "the tabs wait")
+	Menu.open("team")
+	Test.check(Screen.items().contains("tab0"), "the tabs are back")
+
+	# Released
+	Storage.set(["A", "B"], []: string)
+	Screen.does("choose", "team0")
+	Screen.does("choose", "2")
+	Screen.does("choose", "yes")
+	Menu.open("team")
+	Test.equal(Storage.names(false), "B ", "A is released")
+	Test.equal(last(), "Au revoir, A !", "told")
+	Screen.does("choose", "team0")
+	Screen.does("choose", "2")
+	Menu.open("team")
+	Test.equal(Storage.names(false), "B ", "the last able one stays")
+	Test.equal(last(), "Il te faut un Pokémon en état de se battre.", "told why")
+
+	# The summary : A D the others
+	Storage.set(["A", "B"], []: string)
+	Screen.does("choose", "team0")
+	Screen.does("choose", "0")
+	Screen.does("edge", "right")
+	Screen.does("back", "")
+	Menu.open("team")
+	Test.equal(Screen.focused(), "team1", "the one last seen")
+
+	# The bag : a healing item on a Pokemon, used up
+	Bag.add(0, 1)
+	Bag.add(2, 3)
+	Screen.does("choose", "bag0")
+	Screen.does("choose", "1")
+	Menu.open("bag")
+	Test.equal((Bag.count(0): string), "0", "used")
+	Test.check(last().size() > 0, "told")
+	Test.check(Screen.items().contains("bag0"), "the item that took its place")
+	Screen.does("choose", "bag0")
+	Menu.open("bag")
+	Test.equal(last(), "Elle se lance pendant un combat.", "a ball is not used here")
+	Test.equal((Bag.count(2): string), "3", "kept")
+
+	# The options : A D, Return, a click on a slider
+	Screen.does("edge", "left")
+	Screen.does("edge", "left")
+	Screen.does("choose", "option3")
+	Menu.open("options")
+	Test.equal((Settings.volume("master"): string), "40", "two steps less")
+	Test.check(Settings.active("weather"), "the weather")
+	Screen.slideTo(83)
+	Screen.does("slide", "option1")
+	Menu.open("options")
+	Test.equal((Settings.volume("music"): string), "83", "the volume where it is clicked")
+
+	# The Carnet : its pages, a species met
+	Carnet.setStage(16, 3)
+	Screen.does("choose", "page0")
+	Screen.does("choose", "cell0")
+	Screen.does("edge", "right")
+	Screen.does("back", "")
+	Menu.open("carnet")
+	Test.equal(Screen.focused(), "cell1", "the species last seen")
+	Screen.does("choose", "page0")
+	Screen.does("choose", "cell2")
+	Menu.open("carnet")
+	Test.equal(Screen.focused(), "cell2", "an unknown species has no page")
+	Test.check(shows("???"), "unknown")
+	Screen.does("edge", "up")
+	Menu.open("carnet")
+	Test.equal(Screen.focused(), "page28", "around the pages")
+	Test.check(Screen.items().contains("page0") == false, "the pages that fit")
+
+	# Close
+	Screen.does("choose", "tab4")
+	Screen.does("choose", "tab4")
+	Menu.open("menu")
+	Test.check(Screen.opened() == false, "closed by its tab")
+end

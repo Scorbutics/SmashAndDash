@@ -93,6 +93,24 @@ public:
 	CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
 };
 
+// The screens laid out by the scripts (Data/ScreenModel.h) : Screen = import "bind:game.screen"
+class ScreenScriptModule : public GameScriptModule {
+public:
+	ScreenScriptModule(ska::scripting::ScriptVM& vm, WorldState& worldState);
+};
+
+// The team and the PC, for a screen (Data/Storage.h) : Storage = import "bind:game.storage"
+class StorageScriptModule : public GameScriptModule {
+public:
+	StorageScriptModule(ska::scripting::ScriptVM& vm, WorldState& worldState);
+};
+
+// The settings of the player (volumes, weather, fog) : Settings = import "bind:game.settings"
+class SettingsScriptModule : public GameScriptModule {
+public:
+	SettingsScriptModule(ska::scripting::ScriptVM& vm, WorldState& worldState);
+};
+
 // All the game functions given to the scripts.
 // "worldState" : current map (world, physics space), when the functions are called
 struct GameScriptModules {
@@ -108,4 +126,7 @@ struct GameScriptModules {
 	InventoryScriptModule inventory;
 	CarnetScriptModule carnet;
 	WalkerScriptModule walker;
+	ScreenScriptModule screen;
+	StorageScriptModule storage;
+	SettingsScriptModule settings;
 };

@@ -1,0 +1,11 @@
+# Fake of the settings for the headless script tests
+volumes = [:]: int
+actives = [:]: bool
+volume = function(name: string) : int do return volumes.get(name, 50) end
+setVolume = function(name: string, percent: int) do
+	volumes[name] = percent
+end
+active = function(name: string) : bool do return actives.get(name, false) end
+setActive = function(name: string, value: bool) do
+	actives[name] = value
+end

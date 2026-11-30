@@ -18,6 +18,11 @@ pay = function(amount: int) : bool do return false end
 name = function(item: int) : string do return "" end
 price = function(item: int) : int do return 0 end
 
+# What an item says of itself ; it heals a Pokemon, it is thrown in a battle to capture one
+description = function(item: int) : string do return "" end
+heals = function(item: int) : bool do return false end
+captures = function(item: int) : bool do return false end
+
 # Uses an item of the bag on a Pokemon of the team (index) : a healing item gives hit points.
 # false (the item is kept) when it has no effect (no such item in the bag, not a healing item, the Pokemon is not hurt)
 # (It uses the battle rules, scripts : the script waits for the next update.)

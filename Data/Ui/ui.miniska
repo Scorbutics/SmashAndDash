@@ -1,0 +1,107 @@
+# What the screens share (Data/Ui) : the colours, the pieces, the small menus : Ui = import "wd:Data/Ui/ui"
+Screen = import "bind:game.screen"
+
+Ink = "#1b1712"
+White = "#ffffff"
+Soft = "#606878"
+Gold = "#ffd65a"
+
+Panel = "panel_small.png"
+Dark = "panel_small_dark.png"
+Teal = "panel_small_teal.png"
+Red = "panel_small_red.png"
+
+typeColor = function(type: string) : string do
+	return match type
+		when "Feu" then "#ec5c30"
+		when "Eau" then "#4082ec"
+		when "Plante" then "#4eb24c"
+		when "Electrique" then "#deb414"
+		when "Vol" then "#7896e6"
+		when "Poison" then "#a046aa"
+		when "Sol" then "#be9646"
+		when "Insecte" then "#96b428"
+		when "Tenebres" then "#5a4650"
+		when "Dragon" then "#643cdc"
+		when "Acier" then "#96a0b4"
+		else "#968c78"
+	end
+end
+
+# The types as pills, in a row
+pills = function(parent: int, types: string[], x: int, y: int) do
+	at = x
+	types | (type) do
+		width = 16 + type.size() * 8
+		Screen.fill(parent, typeColor(type), at, y, width, 20)
+		Screen.fill(parent, "#ffffff3c", at, y, width, 6)
+		Screen.text(parent, type, 12, White, 0, "center", at + width / 2, y + 3)
+		at = at + width + 6
+	end
+end
+
+# The map darkened behind a screen
+shade = function() do
+	Screen.fill(0, "#0a0e1e82", 0, 0, Screen.width(), Screen.height())
+end
+
+hint = function(value: string) do
+	Screen.text(0, value, 15, White, 2, "center", Screen.width() / 2, Screen.height() - 30)
+end
+
+# A small menu over the screen : the place of the choice, -1 when the player goes back
+menu = function(choices: string[]) : int do
+	rowHeight = 44
+	Screen.push()
+	w = 190
+	h = 24 + choices.size() * rowHeight
+	box = Screen.panel(0, Panel, 14, 252, Screen.width() / 2 - w / 2, Screen.height() / 2 - h / 2, w, h)
+	places = [:]: int
+	choices | (label, i) do
+		key = (i: string)
+		places[key] = i
+		row = Screen.item(box, key, "", Teal, 10, 255, 10, 12 + i * rowHeight, w - 20, rowHeight - 6)
+		Screen.focusColor(Screen.text(row, label, 18, Ink, 0, "left", 16, 8), White)
+	end
+	answer = -2
+	while answer == -2 do
+		event = Screen.wait()
+		if event[0] == "choose"
+			answer = places[event[1]]
+		else if event[0] == "edge" && event[1] == "down"
+			Screen.focus("0")
+		else if event[0] == "edge" && event[1] == "up"
+			last = choices.size() - 1
+			Screen.focus((last: string))
+		else if event[0] == "back" || event[0] == "resize" || event[0] == "closed"
+			answer = -1
+		end
+	end
+	Screen.pop()
+	return answer
+end
+
+# A question with a choice that cannot be undone (the second one, red) : true when it is chosen
+confirm = function(question: string, detail: string, no: string, yes: string) : bool do
+	Screen.push()
+	box = Screen.panel(0, Panel, 16, 255, Screen.width() / 2 - 230, Screen.height() / 2 - 80, 460, 160)
+	Screen.text(box, question, 21, Ink, 0, "center", 230, 20)
+	Screen.text(box, detail, 16, Soft, 0, "center", 230, 54)
+	left = Screen.item(box, "no", Dark, Teal, 10, 255, 24, 96, 198, 44)
+	Screen.text(left, no, 18, White, 0, "center", 99, 11)
+	right = Screen.item(box, "yes", Dark, Red, 10, 255, 238, 96, 198, 44)
+	Screen.text(right, yes, 18, White, 0, "center", 99, 11)
+	done = false
+	accepted = false
+	while done == false do
+		event = Screen.wait()
+		if event[0] == "choose"
+			accepted = event[1] == "yes"
+			done = true
+		else if event[0] == "back" || event[0] == "resize" || event[0] == "closed"
+			done = true
+		end
+	end
+	Screen.pop()
+	return accepted
+end

@@ -1,0 +1,99 @@
+# Fake of the screens for the headless script tests : the events are given by the test, the texts and the items built are kept.
+events = []: string[]
+next = 0
+isOpen = false
+current = ""
+texts = []: string
+keys = []: string
+notices = []: string
+
+open = function() : bool do
+	isOpen = true
+	return true
+end
+close = function() do
+	isOpen = false
+end
+width = function() : int do return 1280 end
+height = function() : int do return 720 end
+below = []: string
+push = function() do
+	below = below + current
+end
+pop = function() do
+	if below.size() > 0
+		current = below[below.size() - 1]
+		old = below
+		below = []: string
+		old | (key, i) do
+			if i < old.size() - 1
+				below = below + key
+			end
+		end
+	end
+end
+clear = function() do
+	texts = []: string
+	keys = []: string
+end
+fill = function(parent: int, color: string, x: int, y: int, w: int, h: int) : int do return 1 end
+panel = function(parent: int, image: string, corner: int, alpha: int, x: int, y: int, w: int, h: int) : int do return 1 end
+item = function(parent: int, key: string, image: string, focusedImage: string, corner: int, alpha: int, x: int, y: int, w: int, h: int) : int do
+	keys = keys + key
+	return 1
+end
+text = function(parent: int, value: string, size: int, color: string, outline: int, align: string, x: int, y: int) : int do
+	texts = texts + value
+	return 1
+end
+sprite = function(parent: int, monster: int, scale: float, x: int, y: int) : int do return 1 end
+setText = function(node: int, value: string) do end
+focusColor = function(node: int, color: string) do end
+slide = function(node: int, dx: int, dy: int) do end
+focus = function(key: string) do
+	current = key
+end
+focused = function() : string do return current end
+notice = function(value: string) do
+	notices = notices + value
+end
+wait = function() : string[] do
+	if next >= events.size()
+		return ["closed", ""]
+	end
+	next = next + 1
+	event = events[next - 1]
+	# (As in the game : what is chosen, clicked, pointed at has the focus)
+	if event[0] == "choose" || event[0] == "slide" || event[0] == "focus"
+		current = event[1]
+	end
+	return event
+end
+
+bar = function(parent: int, ratio: float, color: string, x: int, y: int, w: int, h: int) : int do return 1 end
+image = function(parent: int, file: string, x: int, y: int, w: int, h: int) : int do return 1 end
+exists = function(file: string) : bool do return false end
+sheet = function(parent: int, monster: int, scale: float, alpha: int, x: int, y: int) : int do return 1 end
+paragraph = function(parent: int, value: string, letters: int, lineHeight: int, size: int, color: string, x: int, y: int) : int do
+	texts = texts + value
+	return 1
+end
+group = function(item: int, name: string) do end
+adjustable = function(item: int) do end
+slider = function(bar: int) do end
+slidAt = 0
+slid = function() : int do return slidAt end
+whenFocused = function(node: int) do end
+bob = function(node: int) do end
+
+# Test controls (only in the fake)
+slideTo = function(percent: int) do
+	slidAt = percent
+end
+does = function(kind: string, value: string) do
+	events = events + [[kind, value]]
+end
+shown = function() : string[] do return texts end
+items = function() : string[] do return keys end
+told = function() : string[] do return notices end
+opened = function() : bool do return isOpen end

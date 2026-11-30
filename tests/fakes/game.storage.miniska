@@ -1,0 +1,131 @@
+# Fake of the PC for the headless script tests : two lists of names, "!" first when it cannot fight
+team = ["A", "B"]
+kept = []: string
+
+side = function(box: bool) : string[] do
+	if box
+		return kept
+	end
+	return team
+end
+without = function(list: string[], index: int) : string[] do
+	result = []: string
+	list | (value, i) do
+		if i != index
+			result = result + value
+		end
+	end
+	return result
+end
+able = function(value: string) : bool do
+	if value.size() == 0
+		return false
+	end
+	return value[0] != "!"
+end
+
+# The names as "load" read them, as in the game
+readTeam = []: string
+readBox = []: string
+readFrom = 0
+load = function(box: bool, from: int, count: int) do
+	result = []: string
+	side(box) | (value, i) do
+		if i >= from && i < from + count
+			result = result + value
+		end
+	end
+	if box
+		readBox = result
+		readFrom = from
+	else
+		readTeam = result
+	end
+end
+name = function(box: bool, index: int) : string do
+	if box
+		return readBox[index - readFrom]
+	end
+	return readTeam[index]
+end
+monster = function(box: bool, index: int) : int do return 1 end
+level = function(box: bool, index: int) : int do return 5 end
+hp = function(box: bool, index: int) : int do
+	if able(name(box, index))
+		return 10
+	end
+	return 0
+end
+maxHp = function(box: bool, index: int) : int do return 10 end
+types = function(box: bool, index: int) : string[] do return ["Plante"] end
+
+experience = function(box: bool, index: int) : float do return 0.5 end
+skills = function(box: bool, index: int) : string[] do return ["Charge"] end
+skillTypes = function(box: bool, index: int) : string[] do return ["Plante"] end
+
+size = function(box: bool) : int do return side(box).size() end
+capacity = function(box: bool) : int do
+	if box
+		return 180
+	end
+	return 6
+end
+spares = function(index: int) : bool do
+	others = 0
+	team | (value, i) do
+		if i != index && able(value)
+			others = others + 1
+		end
+	end
+	return others > 0
+end
+canExchange = function(index: int, boxed: int) : bool do return able(kept[boxed]) || spares(index) end
+deposit = function(index: int) : bool do
+	if spares(index) == false || kept.size() >= 180
+		return false
+	end
+	kept = kept + team[index]
+	team = without(team, index)
+	return true
+end
+withdraw = function(index: int) : bool do
+	if team.size() >= 6
+		return false
+	end
+	team = team + kept[index]
+	kept = without(kept, index)
+	return true
+end
+exchange = function(index: int, boxed: int) : bool do
+	if canExchange(index, boxed) == false
+		return false
+	end
+	mine = team[index]
+	team[index] = kept[boxed]
+	kept[boxed] = mine
+	return true
+end
+release = function(box: bool, index: int) : bool do
+	if box
+		kept = without(kept, index)
+		return true
+	end
+	if spares(index) == false
+		return false
+	end
+	team = without(team, index)
+	return true
+end
+
+# Test controls (only in the fake)
+set = function(inTeam: string[], inBox: string[]) do
+	team = inTeam
+	kept = inBox
+end
+names = function(box: bool) : string do
+	result = ""
+	side(box) | (value) do
+		result = result + value + " "
+	end
+	return result
+end

@@ -37,7 +37,12 @@ speciesOf = function(id: int) : string do
 	end
 	return ""
 end
-move = function(from: int, to: int) : bool do return false end
+moves = ""
+move = function(from: int, to: int) : bool do
+	moves = moves + (from: string) + ">" + (to: string) + " "
+	return true
+end
+moved = function() : string do return moves end
 speciesName = "Bulbizarre"
 setLevel = function(index: int, level: int) : bool do return false end
 typeName = "Plante"

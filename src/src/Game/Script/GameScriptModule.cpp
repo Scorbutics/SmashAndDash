@@ -54,6 +54,12 @@
 #include "../Gameplay/Fight/BattleRules.h"
 #include "../Gameplay/Data/Team.h"
 #include "../Gameplay/Data/SaveSlots.h"
+#include "../Gameplay/Data/Storage.h"
+#include "../Gameplay/Data/ScreenModel.h"
+#include "../Gameplay/Data/Settings.h"
+#include "../Graphic/GUI/Canvas.h"
+#include <cmath>
+#include "Graphic/System/CameraSystem.h"
 #include "../Gameplay/Data/Bag.h"
 #include "../Gameplay/Data/ItemUse.h"
 #include "ScriptConstants.h"
@@ -875,10 +881,6 @@ InterfaceScriptModule::InterfaceScriptModule(ska::scripting::ScriptVM& vm, Custo
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("box", [&worldState](std::vector<ska::NodeValue>) {
-		worldState.askBox();
-		return ska::NodeValue{};
-	});
 	m_builder.bindField("shop", [](std::vector<ska::NodeValue>) { NotAvailable("shop"); return ska::NodeValue{}; });
 
 	
@@ -1195,6 +1197,18 @@ InventoryScriptModule::InventoryScriptModule(ska::scripting::ScriptVM& vm, Custo
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(items) } };
 	});
+	m_builder.bindField("description", [](std::vector<ska::NodeValue> params) {
+		const auto data = Bag::data(Int(params[0]));
+		return ska::NodeValue{ std::make_shared<std::string>(data.has_value() ? data->description : "") };
+	});
+	m_builder.bindField("heals", [](std::vector<ska::NodeValue> params) {
+		const auto data = Bag::data(Int(params[0]));
+		return ska::NodeValue{ data.has_value() && data->heal > 0 };
+	});
+	m_builder.bindField("captures", [](std::vector<ska::NodeValue> params) {
+		const auto data = Bag::data(Int(params[0]));
+		return ska::NodeValue{ data.has_value() && data->capture };
+	});
 	m_builder.bindField("add", [&bag](std::vector<ska::NodeValue> params) {
 		bag.add(Int(params[0]), Int(params[1]));
 		return ska::NodeValue{};
@@ -1241,7 +1255,10 @@ GameScriptModules::GameScriptModules(ska::scripting::ScriptVM& vm, CustomEntityM
 	save(vm, entityManager, ged, worldState),
 	inventory(vm, entityManager, ged, worldState),
 	carnet(vm, entityManager, ged, worldState),
-	walker(vm, entityManager, ged, worldState) {
+	walker(vm, entityManager, ged, worldState),
+	screen(vm, worldState),
+	storage(vm, worldState),
+	settings(vm, worldState) {
 }
 
 CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
@@ -1260,6 +1277,29 @@ CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 			species->push_back(ska::NodeValue{ static_cast<long>(id) });
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(species) } };
+	});
+	// The notes of a species (0 : none) : the level of the zone it was seen first in, the highest level met, its battles
+	m_builder.bindField("zone", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<long>(worldState.getCarnet().entry(Int(params[0])).zone) };
+	});
+	m_builder.bindField("highest", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<long>(worldState.getCarnet().entry(Int(params[0])).level) };
+	});
+	m_builder.bindField("battles", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<long>(worldState.getCarnet().entry(Int(params[0])).fought) };
+	});
+	m_builder.bindField("types", [](std::vector<ska::NodeValue> params) {
+		auto values = std::make_shared<ska::NodeValueArrayRaw>();
+		const auto file = "./Data/Monsters/" + std::to_string(Int(params[0])) + ".ini";
+		if (std::ifstream{ file }.good()) {
+			const auto data = ska::IniReader{ file };
+			for (const auto* key : { "Description type1", "Description type2" }) {
+				if (data.exists(key) && data.get<std::string>(key) != "Aucun") {
+					values->push_back(ska::NodeValue{ std::make_shared<std::string>(data.get<std::string>(key)) });
+				}
+			}
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(values) } };
 	});
 	m_builder.bindField("claimed", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ worldState.getCarnet().claimed(*params[0].nodeval<ska::StringShared>()) };
@@ -1311,6 +1351,295 @@ WalkerScriptModule::WalkerScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	m_builder.bindField("settle", [order](std::vector<ska::NodeValue>) { return order([](Walker& walker) { walker.settle(); }); });
 	m_builder.bindField("care", [&worldState](std::vector<ska::NodeValue> params) {
 		worldState.walker().care(params[0].nodeval<bool>());
+		return ska::NodeValue{};
+	});
+	m_builder.generate();
+}
+
+ScreenScriptModule::ScreenScriptModule(ska::scripting::ScriptVM& vm, WorldState& worldState) :
+	GameScriptModule(vm, "screen") {
+	auto& screen = worldState.screen();
+	const auto node = [&screen](Ui::NodeKind kind, const ska::NodeValue& parent) {
+		auto made = Ui::ScreenNode{};
+		made.kind = kind;
+		made.parent = Int(parent);
+		return made;
+	};
+	const auto add = [&screen](Ui::ScreenNode made) {
+		return ska::NodeValue{ static_cast<long>(screen.add(std::move(made))) };
+	};
+	const auto box = [](const std::vector<ska::NodeValue>& params, std::size_t from) {
+		return Ui::ScreenBox{ Int(params[from]), Int(params[from + 1]), Int(params[from + 2]), Int(params[from + 3]) };
+	};
+	const auto find = [&screen](const ska::NodeValue& id, const std::function<void(Ui::ScreenNode&)>& change) {
+		auto* found = screen.find(Int(id));
+		if (found != nullptr) {
+			change(*found);
+		} else if (screen.active()) {
+			throw std::runtime_error("no node " + std::to_string(Int(id)) + " on the screen");
+		}
+		return ska::NodeValue{};
+	};
+
+	m_builder.bindField("open", [&vm, &worldState, &screen](std::vector<ska::NodeValue>) {
+		const auto size = worldState.getCamera().getScreenSize();
+		const auto available = worldState.battleStage() == nullptr && !worldState.menuOpen();
+		return ska::NodeValue{ available && screen.open(vm.context().life, size.x, size.y) };
+	});
+	m_builder.bindField("close", [&screen](std::vector<ska::NodeValue>) { screen.close(); return ska::NodeValue{}; });
+	m_builder.bindField("width", [&screen](std::vector<ska::NodeValue>) { return ska::NodeValue{ static_cast<long>(screen.width()) }; });
+	m_builder.bindField("height", [&screen](std::vector<ska::NodeValue>) { return ska::NodeValue{ static_cast<long>(screen.height()) }; });
+	m_builder.bindField("push", [&screen](std::vector<ska::NodeValue>) { screen.push(); return ska::NodeValue{}; });
+	m_builder.bindField("pop", [&screen](std::vector<ska::NodeValue>) { screen.pop(); return ska::NodeValue{}; });
+	m_builder.bindField("clear", [&screen](std::vector<ska::NodeValue>) { screen.clear(); return ska::NodeValue{}; });
+
+	m_builder.bindField("fill", [node, add, box](std::vector<ska::NodeValue> params) {
+		auto made = node(Ui::NodeKind::Fill, params[0]);
+		made.color = Ui::ParseColor(String(params[1]));
+		made.box = box(params, 2);
+		return add(std::move(made));
+	});
+	m_builder.bindField("panel", [node, add, box](std::vector<ska::NodeValue> params) {
+		auto made = node(Ui::NodeKind::Panel, params[0]);
+		made.image = String(params[1]);
+		made.corner = Int(params[2]);
+		made.alpha = std::clamp(Int(params[3]), 0, 255);
+		made.box = box(params, 4);
+		return add(std::move(made));
+	});
+	m_builder.bindField("item", [node, add, box](std::vector<ska::NodeValue> params) {
+		auto made = node(Ui::NodeKind::Item, params[0]);
+		made.key = String(params[1]);
+		made.image = String(params[2]);
+		made.focusedImage = String(params[3]);
+		made.corner = Int(params[4]);
+		made.alpha = std::clamp(Int(params[5]), 0, 255);
+		made.box = box(params, 6);
+		return add(std::move(made));
+	});
+	m_builder.bindField("text", [node, add](std::vector<ska::NodeValue> params) {
+		auto made = node(Ui::NodeKind::Text, params[0]);
+		made.text = String(params[1]);
+		made.size = std::clamp(Int(params[2]), 6, 96);
+		made.color = made.focusedColor = Ui::ParseColor(String(params[3]));
+		made.outline = Int(params[4]);
+		made.align = String(params[5]);
+		if (made.align != "left" && made.align != "center" && made.align != "right") {
+			throw std::runtime_error("\"" + made.align + "\" is not an alignment (left, center, right)");
+		}
+		made.box = Ui::ScreenBox{ Int(params[6]), Int(params[7]), 0, 0 };
+		return add(std::move(made));
+	});
+	m_builder.bindField("sprite", [node, add](std::vector<ska::NodeValue> params) {
+		auto made = node(Ui::NodeKind::Sprite, params[0]);
+		made.monster = Int(params[1]);
+		made.scale = static_cast<float>(params[2].nodeval<double>());
+		made.box = Ui::ScreenBox{ Int(params[3]), Int(params[4]), 0, 0 };
+		return add(std::move(made));
+	});
+	m_builder.bindField("bar", [node, add, box](std::vector<ska::NodeValue> params) {
+		auto made = node(Ui::NodeKind::Bar, params[0]);
+		made.ratio = static_cast<float>(params[1].nodeval<double>());
+		made.color = Ui::ParseColor(String(params[2]));
+		made.box = box(params, 3);
+		return add(std::move(made));
+	});
+	m_builder.bindField("image", [node, add, box](std::vector<ska::NodeValue> params) {
+		auto made = node(Ui::NodeKind::Image, params[0]);
+		made.file = String(params[1]);
+		made.box = box(params, 2);
+		return add(std::move(made));
+	});
+	m_builder.bindField("sheet", [node, add](std::vector<ska::NodeValue> params) {
+		auto made = node(Ui::NodeKind::Sheet, params[0]);
+		made.monster = Int(params[1]);
+		made.scale = static_cast<float>(params[2].nodeval<double>());
+		made.alpha = std::clamp(Int(params[3]), 0, 255);
+		made.box = Ui::ScreenBox{ Int(params[4]), Int(params[5]), 0, 0 };
+		return add(std::move(made));
+	});
+	m_builder.bindField("exists", [](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ std::ifstream{ String(params[0]) }.good() };
+	});
+	m_builder.bindField("paragraph", [node, add](std::vector<ska::NodeValue> params) {
+		const auto lines = Ui::Wrap(String(params[1]), static_cast<std::size_t>(std::max(1, Int(params[2]))));
+		for (auto i = 0; i < static_cast<int>(lines.size()); i++) {
+			auto made = node(Ui::NodeKind::Text, params[0]);
+			made.text = lines[static_cast<std::size_t>(i)];
+			made.size = std::clamp(Int(params[4]), 6, 96);
+			made.color = made.focusedColor = Ui::ParseColor(String(params[5]));
+			made.align = "left";
+			made.box = Ui::ScreenBox{ Int(params[6]), Int(params[7]) + i * Int(params[3]), 0, 0 };
+			add(std::move(made));
+		}
+		return ska::NodeValue{ static_cast<long>(lines.size()) };
+	});
+	m_builder.bindField("group", [find](std::vector<ska::NodeValue> params) {
+		const auto group = String(params[1]);
+		return find(params[0], [&group](Ui::ScreenNode& n) { n.group = group; });
+	});
+	m_builder.bindField("adjustable", [find](std::vector<ska::NodeValue> params) {
+		return find(params[0], [](Ui::ScreenNode& n) { n.adjustable = true; });
+	});
+	m_builder.bindField("slider", [find](std::vector<ska::NodeValue> params) {
+		return find(params[0], [](Ui::ScreenNode& n) { n.slider = true; });
+	});
+	m_builder.bindField("whenFocused", [find](std::vector<ska::NodeValue> params) {
+		return find(params[0], [](Ui::ScreenNode& n) { n.onlyFocused = true; });
+	});
+	m_builder.bindField("bob", [find](std::vector<ska::NodeValue> params) {
+		return find(params[0], [](Ui::ScreenNode& n) { n.bob = true; });
+	});
+	m_builder.bindField("slid", [&screen](std::vector<ska::NodeValue>) { return ska::NodeValue{ static_cast<long>(screen.slid()) }; });
+	m_builder.bindField("setText", [find](std::vector<ska::NodeValue> params) {
+		const auto text = String(params[1]);
+		return find(params[0], [&text](Ui::ScreenNode& n) { n.text = text; });
+	});
+	m_builder.bindField("focusColor", [find](std::vector<ska::NodeValue> params) {
+		const auto color = Ui::ParseColor(String(params[1]));
+		return find(params[0], [&color](Ui::ScreenNode& n) { n.focusedColor = color; });
+	});
+	m_builder.bindField("slide", [find](std::vector<ska::NodeValue> params) {
+		const auto x = Int(params[1]);
+		const auto y = Int(params[2]);
+		return find(params[0], [x, y](Ui::ScreenNode& n) { n.slideX = x; n.slideY = y; });
+	});
+	m_builder.bindField("focus", [&screen](std::vector<ska::NodeValue> params) { screen.focus(String(params[0])); return ska::NodeValue{}; });
+	m_builder.bindField("focused", [&screen](std::vector<ska::NodeValue>) { return ska::NodeValue{ std::make_shared<std::string>(screen.focused()) }; });
+	m_builder.bindField("notice", [&screen](std::vector<ska::NodeValue> params) { screen.notice(String(params[0])); return ska::NodeValue{}; });
+
+	m_builder.bindField("wait", [&vm, &screen](std::vector<ska::NodeValue>) {
+		vm.suspendUntil([&screen]() { return screen.ready(); }, [&screen]() {
+			auto event = screen.next();
+			auto values = std::make_shared<ska::NodeValueArrayRaw>();
+			values->push_back(ska::NodeValue{ std::make_shared<std::string>(std::move(event.kind)) });
+			values->push_back(ska::NodeValue{ std::make_shared<std::string>(std::move(event.value)) });
+			return ska::NodeValue{ ska::NodeValueArray{ std::move(values) } };
+		});
+		return ska::NodeValue{};
+	});
+	m_builder.generate();
+}
+
+StorageScriptModule::StorageScriptModule(ska::scripting::ScriptVM& vm, WorldState& worldState) :
+	GameScriptModule(vm, "storage") {
+	const auto storage = [&worldState]() { return Storage{ worldState.getSaveGame().getPathName() }; };
+	// What "load" read : a side (the team, the PC), from a place
+	struct Loaded {
+		std::vector<TeamSheet> sheets[2];
+		int from[2] = { 0, 0 };
+	};
+	auto loaded = std::make_shared<Loaded>();
+	m_builder.bindField("load", [&vm, &worldState, loaded, storage](std::vector<ska::NodeValue> params) {
+		const auto box = params[0].nodeval<bool>();
+		const auto from = std::max(0, Int(params[1]));
+		const auto count = Int(params[2]);
+		return AfterStep(vm, [&worldState, loaded, storage, box, from, count]() {
+			const auto kept = storage();
+			const auto& team = box ? kept.box() : kept.team();
+			auto& sheets = loaded->sheets[box ? 1 : 0];
+			sheets.clear();
+			loaded->from[box ? 1 : 0] = from;
+			for (auto index = from; index < std::min(team.size(), from + count); index++) {
+				// (The moveset of a Pokemon of the team is chosen and saved, the first time)
+				if (!box) {
+					TeamMoveset(worldState, index);
+				}
+				sheets.push_back(LoadTeamSheet(worldState, team, index));
+			}
+			return ska::NodeValue{};
+		});
+	});
+	const auto field = [this, loaded](const std::string& name, std::function<ska::NodeValue(const TeamSheet&)> value) {
+		m_builder.bindField(name, [loaded, name, value](std::vector<ska::NodeValue> params) {
+			const auto side = params[0].nodeval<bool>() ? 1 : 0;
+			const auto at = Int(params[1]) - loaded->from[side];
+			if (at < 0 || at >= static_cast<int>(loaded->sheets[side].size())) {
+				throw std::runtime_error("Storage." + name + " : the place " + std::to_string(Int(params[1])) + " is not loaded (Storage.load)");
+			}
+			return value(loaded->sheets[side][static_cast<std::size_t>(at)]);
+		});
+	};
+	const auto number = [](int value) { return ska::NodeValue{ static_cast<long>(value) }; };
+	const auto text = [](const std::string& value) { return ska::NodeValue{ std::make_shared<std::string>(value) }; };
+	field("monster", [number](const TeamSheet& s) { return number(s.id); });
+	field("name", [text](const TeamSheet& s) { return text(s.name); });
+	field("level", [number](const TeamSheet& s) { return number(s.level); });
+	field("hp", [number](const TeamSheet& s) { return number(s.hp); });
+	field("maxHp", [number](const TeamSheet& s) { return number(s.maxHp); });
+	field("types", [](const TeamSheet& s) {
+		auto values = std::make_shared<ska::NodeValueArrayRaw>();
+		for (const auto& type : { s.type1, s.type2 }) {
+			if (!type.empty() && type != "Aucun") {
+				values->push_back(ska::NodeValue{ std::make_shared<std::string>(type) });
+			}
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(values) } };
+	});
+
+	const auto texts = [](const std::vector<std::string>& list) {
+		auto values = std::make_shared<ska::NodeValueArrayRaw>();
+		for (const auto& value : list) {
+			values->push_back(ska::NodeValue{ std::make_shared<std::string>(value) });
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(values) } };
+	};
+	field("experience", [](const TeamSheet& s) { return ska::NodeValue{ static_cast<double>(s.experience) }; });
+	field("skills", [texts](const TeamSheet& s) { return texts(s.skills); });
+	field("skillTypes", [texts](const TeamSheet& s) { return texts(s.skillTypes); });
+
+	m_builder.bindField("size", [storage, number](std::vector<ska::NodeValue> params) {
+		const auto kept = storage();
+		return number(params[0].nodeval<bool>() ? kept.box().size() : kept.team().size());
+	});
+	m_builder.bindField("capacity", [number](std::vector<ska::NodeValue> params) { return number(params[0].nodeval<bool>() ? Team::BoxSize : Team::MaxSize); });
+	m_builder.bindField("spares", [storage](std::vector<ska::NodeValue> params) { return ska::NodeValue{ storage().team().spares(Int(params[0])) }; });
+	m_builder.bindField("canExchange", [storage](std::vector<ska::NodeValue> params) { return ska::NodeValue{ storage().canExchange(Int(params[0]), Int(params[1])) }; });
+	const auto done = [](const char* what, bool ok) {
+		SLOG_STATIC(ska::LogLevel::Info, GameScriptModule) << "PC : " << what << (ok ? "" : " refused");
+		return ska::NodeValue{ ok };
+	};
+	m_builder.bindField("deposit", [storage, done](std::vector<ska::NodeValue> params) { return done("put", storage().deposit(Int(params[0]))); });
+	m_builder.bindField("withdraw", [storage, done](std::vector<ska::NodeValue> params) { return done("taken back", storage().withdraw(Int(params[0]))); });
+	m_builder.bindField("exchange", [storage, done](std::vector<ska::NodeValue> params) { return done("exchanged", storage().exchange(Int(params[0]), Int(params[1]))); });
+	m_builder.bindField("release", [storage, done](std::vector<ska::NodeValue> params) { return done("released", storage().release(params[0].nodeval<bool>(), Int(params[1]))); });
+	m_builder.generate();
+}
+
+SettingsScriptModule::SettingsScriptModule(ska::scripting::ScriptVM& vm, WorldState& worldState) :
+	GameScriptModule(vm, "settings") {
+	auto& settings = worldState.getSettings();
+	const auto unknown = [](const std::string& name) { return std::runtime_error("unknown setting \"" + name + "\""); };
+	const auto volume = [&settings, unknown](const std::string& name) {
+		if (name == "master") { return settings.getMasterVolume(); }
+		if (name == "music") { return settings.getMusicVolume(); }
+		if (name == "sound") { return settings.getSoundVolume(); }
+		throw unknown(name);
+	};
+	m_builder.bindField("volume", [volume](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ std::lround(volume(String(params[0]))) };
+	});
+	m_builder.bindField("setVolume", [&settings, unknown](std::vector<ska::NodeValue> params) {
+		const auto& name = String(params[0]);
+		const auto value = static_cast<float>(std::clamp(Int(params[1]), 0, 100)) / 100.F;
+		if (name == "master") { settings.setMasterVolume(value); }
+		else if (name == "music") { settings.setMusicVolume(value); }
+		else if (name == "sound") { settings.setSoundVolume(value); }
+		else { throw unknown(name); }
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("active", [&settings, unknown](std::vector<ska::NodeValue> params) {
+		const auto& name = String(params[0]);
+		if (name == "weather") { return ska::NodeValue{ settings.getWeatherActive() }; }
+		if (name == "fog") { return ska::NodeValue{ settings.getFogActive() }; }
+		throw unknown(name);
+	});
+	m_builder.bindField("setActive", [&settings, unknown](std::vector<ska::NodeValue> params) {
+		const auto& name = String(params[0]);
+		const auto value = params[1].nodeval<bool>();
+		if (name == "weather") { settings.setWeather(value); }
+		else if (name == "fog") { settings.setFog(value); }
+		else { throw unknown(name); }
 		return ska::NodeValue{};
 	});
 	m_builder.generate();

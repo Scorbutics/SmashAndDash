@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The pictures of the Carnet (TrainerMenu, Data/Carnet.h) : for a species, its portrait painted (caught) and its ink
+"""The pictures of the Carnet (Data/Ui/menu.miniska, Data/Carnet.h) : for a species, its portrait painted (caught) and its ink
 sketch (seen), from the big view of its 3D scene (tools/render3d/scenes/monsters/<id>.js, rendered by charsets3d.sh).
 
 The sketch : the ink of the outlines kept, sumi ; the shading a grey wash, lighter where the painting is light ; no colour.

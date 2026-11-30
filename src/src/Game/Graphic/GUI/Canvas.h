@@ -17,7 +17,7 @@ namespace ska {
 // The screens that draw themselves each frame (the title, the battle) : immediate drawing with the theme of the
 // interface (Theme : the images of Menu/default_theme), no widget tree. What changes every frame (bars, shakes, banners
 // that scale and fade, marks that follow the fighters, the render effects) is drawn from the state as it is now.
-// The menu of the trainer (TrainerMenu : the team, the bag, the options), the dialogs (DialogBox) and the debug panel
+// The screens of the scripts (ScriptScreen), the dialogs (DialogBox) and the debug panel
 // (DebugPanel) too : the game uses no ska_gui window.
 namespace Ui {
 	// The colours of the theme : the ink of the tiles on the light panels, white on the coloured pills

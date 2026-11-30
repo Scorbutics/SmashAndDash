@@ -2,7 +2,7 @@
 # A page is sketched when all its species are seen, painted when all are caught : each gives its reward once (Carnet.claim :
 # <page>_sketched, <page>_painted, saved with the Carnet).
 # The game starts this script at each new stage of a species : "stage", <species>, <seen|fought|caught>.
-# pageCount, pageName and pageSpecies give the pages to the Carnet of the menu (TrainerMenu).
+# pageCount, pageName and pageSpecies give the pages to the Carnet of the menu (Data/Ui/menu.miniska).
 GameDialog = import "bind:game.dialog"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"

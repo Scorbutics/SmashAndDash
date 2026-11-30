@@ -4,7 +4,7 @@ Party = import "bind:game.party"
 Revive = import "wd:Levels/revive"
 Save = import "bind:game.save"
 Start = import "wd:Levels/start"
-Interface = import "bind:game.interface"
+Pc = import "wd:Data/Ui/pc"
 
 run = function(args: string[]) do
 	GameDialog.message("Bienvenue au centre Pokémon !")
@@ -27,6 +27,6 @@ run = function(args: string[]) do
 	end
 	# (The first choice : who presses the key through the messages goes on)
 	if GameDialog.select("Veux-tu consulter ton PC ? (" + (Party.boxSize(): string) + " Pokémon)", ["Pas maintenant", "Ouvrir le PC"]) == 1
-		Interface.box()
+		Pc.open()
 	end
 end

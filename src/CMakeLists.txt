@@ -107,6 +107,10 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Levels/dialog.miniska
 	${GAME_ROOT_DIR}/Levels/jump_wall.miniska
 	${GAME_ROOT_DIR}/Levels/shop.miniska
+	# The screens (game.screen)
+	${GAME_ROOT_DIR}/Data/Ui/ui.miniska
+	${GAME_ROOT_DIR}/Data/Ui/pc.miniska
+	${GAME_ROOT_DIR}/Data/Carnet/carnet.miniska
 	# Called by the battles (BattleRules)
 	${GAME_ROOT_DIR}/Data/Battle/rules.miniska
 	${GAME_ROOT_DIR}/Data/Battle/ai.miniska
@@ -127,6 +131,8 @@ list(APPEND GAME_SCRIPTS ${AGENT_SCRIPTS})
 list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Battle/steps.miniska)
 # The arrivals of the wild Pokemon flying in or out of a hideout : a script started by the spawner (WorldState)
 list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Battle/arrivals.miniska)
+# The menu of the trainer : started by its cards (MapCards)
+list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Ui/menu.miniska)
 list(REMOVE_ITEM GAME_SCRIPTS ${GAME_SCRIPT_MODULES})
 skalang_check_scripts(smash_and_dash_scripts_check
 	SCRIPTS ${GAME_SCRIPTS}
@@ -152,6 +158,12 @@ add_executable(sad_dungeon_test ${GAME_ROOT_DIR}/tests/dungeon/LayoutTest.cpp ${
 target_include_directories(sad_dungeon_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World)
 target_compile_features(sad_dungeon_test PRIVATE cxx_std_17)
 add_test(NAME sad_dungeon COMMAND sad_dungeon_test)
+
+# The screens of the scripts (Gameplay/Data/ScreenModel.h, plain C++)
+add_executable(sad_screen_test ${GAME_ROOT_DIR}/tests/screen/ScreenModelTest.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/Data/ScreenModel.cpp)
+target_include_directories(sad_screen_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${GAME_ROOT_DIR}/external/ska/external/doctest)
+target_compile_features(sad_screen_test PRIVATE cxx_std_17)
+add_test(NAME sad_screen COMMAND sad_screen_test)
 
 # Headless script tests (ctest, no window) : the scripts run with the templates of the engine and game functions (their
 # default bodies), and the fakes of tests/fakes (ex : an engine keeping the game variables)

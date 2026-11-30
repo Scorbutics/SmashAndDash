@@ -4,21 +4,22 @@
 #include "../PokemonGameEventDispatcher.h"
 #include "../../Graphic/GUI/DebugPanel.h"
 #include "../../Graphic/GUI/DialogBox.h"
-#include "../../Graphic/GUI/TrainerMenu.h"
+#include "../../Graphic/GUI/MapCards.h"
+#include "../../Graphic/GUI/PromptBox.h"
+#include "../../Graphic/GUI/ScriptScreen.h"
 #include "../../Graphic/GUI/ZoneBanner.h"
 #include "../../Graphic/GUI/CarnetNotice.h"
 #include "../../Graphic/GUI/Landmarks.h"
 #include "../../Graphic/GUI/SeasonAir.h"
 
-class Settings;
 class WorldState;
 
 // The interface over the map and the battles, drawn with Ui::Canvas : the dialogs (DialogBox), the menu of the trainer
-// (TrainerMenu), the panel of the developers (DebugPanel), the name of the zone the player comes into (ZoneBanner), the new pages of the Carnet (CarnetNotice), the landmarks (Landmarks)
+// (a screen of the scripts, opened by its cards : MapCards), the screens of the scripts (ScriptScreen), the choices they ask (PromptBox), the panel of the developers (DebugPanel), the name of the zone the player comes into (ZoneBanner), the new pages of the Carnet (CarnetNotice), the landmarks (Landmarks)
 class StateGUIMap :
 	public ska::StateBase {
 public:
-	StateGUIMap(CustomEntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState, Settings& settings);
+	StateGUIMap(CustomEntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState);
     virtual ~StateGUIMap() = default;
 
 protected:
@@ -27,7 +28,9 @@ protected:
 
 private:
 	DialogBox m_dialogs;
-	TrainerMenu m_menu;
+	ScriptScreen m_screen;
+	MapCards m_cards;
+	PromptBox m_prompt;
 	DebugPanel m_debug;
 	ZoneBanner m_zone;
 	CarnetNotice m_carnet;

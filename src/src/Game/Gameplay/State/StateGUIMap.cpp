@@ -2,9 +2,11 @@
 #include "StateGUIMap.h"
 #include "Core/Draw/DrawableContainer.h"
 
-StateGUIMap::StateGUIMap(CustomEntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState, Settings& settings) :
+StateGUIMap::StateGUIMap(CustomEntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState) :
 	m_dialogs(em, ged, worldState),
-	m_menu(em, ged, worldState, settings),
+	m_screen(em, ged, worldState),
+	m_cards(ged, worldState),
+	m_prompt(ged, worldState),
 	m_debug(ged, worldState),
 	m_zone(worldState),
 	m_carnet(worldState),
@@ -14,7 +16,9 @@ StateGUIMap::StateGUIMap(CustomEntityManager& em, PokemonGameEventDispatcher& ge
 
 void StateGUIMap::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawables) {
 	m_dialogs.graphicUpdate(drawables);
-	m_menu.graphicUpdate(drawables);
+	m_screen.graphicUpdate(drawables);
+	m_cards.graphicUpdate(drawables);
+	m_prompt.graphicUpdate(drawables);
 	m_debug.graphicUpdate(drawables);
 	m_zone.graphicUpdate(drawables);
 	m_carnet.graphicUpdate(drawables);
@@ -24,7 +28,9 @@ void StateGUIMap::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawable
 
 void StateGUIMap::onEventUpdate(unsigned int ellapsedTime) {
 	m_dialogs.refresh(ellapsedTime);
-	m_menu.refresh(ellapsedTime);
+	m_screen.refresh(ellapsedTime);
+	m_cards.refresh(ellapsedTime);
+	m_prompt.refresh(ellapsedTime);
 	m_debug.refresh(ellapsedTime);
 	m_zone.refresh(ellapsedTime);
 	m_carnet.refresh(ellapsedTime);
