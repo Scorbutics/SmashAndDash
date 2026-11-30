@@ -25,6 +25,8 @@ struct GridMovementComponent {
 	ska::Point<float> to;
 	unsigned int elapsed = 0;
 	unsigned int duration = 0;
+	// The way it is walked by the tools (Gameplay/Dev/Walker), as if by the keys ; 0 0 : the keys
+	ska::Point<int> autopilot;
 	// The player (Keys) walks freely, not block by block : its velocity (pixels per second), towards the keys held
 	ska::Point<float> velocity;
 	// Its gait : 0 still, 1 walking, 2 running ; a pose between two gaits (AnimationComponent::pose : setting off, pushing

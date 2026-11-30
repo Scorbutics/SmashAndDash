@@ -174,6 +174,18 @@ $ tools/web/sad-web down w1
 **Permission:** allow; `tools/web/serve.sh` (all interfaces) denied for agents.
 **Verified:** demoed — 2026-11-23: up (72 frames, 2.7 s), the shot of greencity, `KeyD` moved the hero from block 14 to 16, no console error, down; in `tools/doctor` (skipped there when `build-web` or Playwright is absent : the CI job has neither — the web is checked locally).
 
+### `walker` — ingress · B1 Human UI · act, check · reach in at journey · cost M
+
+**Status:** `delivered` (2026-11-30). `eval 'Walker.use(33, 30, -1)'` → `done`. **Is:** `Gameplay/Dev/Walker` (C++), the way on the physics, the body walked by `GridMovementComponent::autopilot`; one order, one answer. **Fence:** throws without the development console. **Verified:** demoed — 30 dungeons of 30 walked whole; it found two ways past closed doors, a bar that did not open.
+
+### `room` — lab · B3 Runtime · steer, check, see · bring out at piece · cost S
+
+**Status:** `delivered` (2026-11-30). `tools/room tides:5` → `ok    tides:5  0.2 s`. **Is:** a pool of warm runs (`warm1`...), an empty room, the scripts reloaded, the puzzle solved by the walker. **Parallel:** a run a job. **Verified:** demoed — 150 puzzles in 9 s; it found a lever in the way, fails on two mutations.
+
+### `dungeon-lab` — lab · B5 State stores · check · bring out at operation · cost M
+
+**Status:** `delivered` (2026-11-30). `tools/dungeon-lab --seeds 1-200` → `1000 dungeons in 17.8 s, 0 wrong`. **Is:** the floors of the generator (`sad_dungeon_test dump`) played as a graph by `sadlib Dungeon`. **Verified:** tested — fails on a mutation (the logs of the closed stairs).
+
 ## Candidate handles (not built)
 
 (none : the four proposed cards are delivered)

@@ -9,10 +9,16 @@ GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Hedges = import "wd:Levels/puzzles/hedges"
 Lianas = import "wd:Levels/puzzles/lianas"
+Tides = import "wd:Levels/puzzles/tides"
+Crucible = import "wd:Levels/puzzles/crucible"
+Mosaic = import "wd:Levels/puzzles/mosaic"
 
 # The kinds
 HedgesKind = 0
 LianasKind = 1
+TidesKind = 2
+CrucibleKind = 3
+MosaicKind = 4
 
 # The sprites : a hedge, thorns, the stump of the shears, a curtain of lianas, a liana to pull
 Hedge = -962
@@ -20,6 +26,17 @@ Thorns = -963
 Stump = -964
 Curtain = -965
 Liana = -966
+# The water of a basin, a beached log, a rock, a valve ; the crucible, its mould, slag, the lever ; the canvases and the models : 3 colours
+Water = -967
+Log = -968
+Rock = -969
+Valve = -970
+CruciblePot = -971
+Mould = -972
+Slag = -973
+Lever = -974
+Canvas = -975
+Model = -978
 
 Script = "Levels/puzzle.miniska"
 
@@ -111,13 +128,7 @@ hang = function(x0: int, y0: int, dungeon: string, room: string, passages: int[]
 end
 
 lianas = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
-	# (A try a step : the game goes on meanwhile)
-	dice = Lianas.start(seed)
-	p = []: int
-	while p.size() == 0 do
-		p = Lianas.attempt(dice)
-		Engine.wait(1)
-	end
+	p = Lianas.layout(seed)
 	passages = []: int
 	for(k = 0
 	 k < Lianas.Curtains
@@ -163,10 +174,231 @@ pull = function(args: string[]) do
 	hang((args[6]: int), (args[7]: int), args[2], args[3], passages, state)
 end
 
+# The puzzle of a room solved : its chest opens (Levels/dungeon.miniska)
+solved = function(dungeon: string, room: string) : bool do
+	return Engine.variable(dungeon + "_solved_" + room) != 0
+end
+
+solve = function(dungeon: string, room: string) do
+	Engine.setVariable(dungeon + "_solved_" + room, 1)
+	GameDialog.message("Quelque chose se déverrouille dans la pièce !")
+end
+
+# ---- the tides
+# The cells as numbers, 10 in each (in the arguments of a valve)
+pack = function(cells: int[]) : string[] do
+	result = []: string
+	k = 0
+	while k < Tides.Cells do
+		value = 0
+		for(i = 9
+		 i >= 0
+		 i = i - 1) do
+			if k + i < Tides.Cells
+				value = value * 5 + cells[k + i]
+			else
+				value = value * 5
+			end
+		end
+		result = result + (value: string)
+		k = k + 10
+	end
+	return result
+end
+
+unpack = function(args: string[], first: int) : int[] do
+	cells = []: int
+	for(k = first
+	 k < first + 8
+	 k = k + 1) do
+		value = (args[k]: int)
+		for(i = 0
+		 i < 10
+		 i = i + 1) do
+			if cells.size() < Tides.Cells
+				cells = cells + (value % 5)
+			end
+			value = value / 5
+		end
+	end
+	return cells
+end
+
+tideName = function(dungeon: string, room: string, k: int) : string do
+	return dungeon + "_tide_" + room + "_" + (k: string)
+end
+
+# What is under water, what floats, at a level
+flood = function(x0: int, y0: int, dungeon: string, room: string, cells: int[], level: int) do
+	for(k = 0
+	 k < Tides.Cells
+	 k = k + 1) do
+		cell = cells[k]
+		if cell > 0 && cell < 4
+			b = Tides.block(k)
+			if Tides.blocks(cell, level)
+				if cell == 3
+					stand(Log, x0 + b % 100, y0 + b / 100, tideName(dungeon, room, k), ["use", "log", dungeon, room])
+				else
+					stand(Water, x0 + b % 100, y0 + b / 100, tideName(dungeon, room, k), ["use", "water", dungeon, room])
+				end
+			else
+				gone(tideName(dungeon, room, k))
+			end
+		end
+	end
+end
+
+tides = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	p = Tides.layout(seed)
+	packed = pack(p)
+	valves = [Tides.block(p[Tides.Cells]), Tides.block(p[Tides.Cells + 1]), 1002]
+	solids = [Tides.index(Tides.ChestX, Tides.ChestY), p[Tides.Cells], p[Tides.Cells + 1]]
+	for(k = 0
+	 k < Tides.Cells
+	 k = k + 1) do
+		if p[k] == 4 && solids.contains(k) == false
+			b = Tides.block(k)
+			stand(Rock, x0 + b % 100, y0 + b / 100, tideName(dungeon, room, k), ["use", "rock", dungeon, room])
+		end
+	end
+	valves | (b, v) do
+		args = ["use", "valve", dungeon, room, (p[Tides.Cells + 2 + v]: string), (x0: string), (y0: string)] + packed
+		stand(Valve, x0 + b % 100, y0 + b / 100, dungeon + "_valve_" + room + "_" + (v: string), args)
+	end
+	level = p[Tides.Cells + 5]
+	if Engine.variable(dungeon + "_water_" + room) != 0
+		level = Engine.variable(dungeon + "_water_" + room) - 1
+	end
+	flood(x0, y0, dungeon, room, p, level)
+end
+
+turn = function(args: string[]) do
+	level = (args[4]: int)
+	Engine.setVariable(args[2] + "_water_" + args[3], level + 1)
+	Map.shake(200, 2)
+	flood((args[5]: int), (args[6]: int), args[2], args[3], unpack(args, 7), level)
+end
+
+# ---- the crucible
+crucible = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	p = Crucible.layout(seed)
+	for(k = 0
+	 k < Crucible.Cells
+	 k = k + 1) do
+		if p[k] == 1
+			b = Crucible.block(k)
+			stand(Slag, x0 + b % 100, y0 + b / 100, dungeon + "_slag_" + room + "_" + (k: string), ["use", "slag", dungeon, room])
+		end
+	end
+	a = Crucible.block(p[Crucible.Cells])
+	m = Crucible.block(p[Crucible.Cells + 1])
+	where = [(x0: string), (y0: string), (a: string), (m: string)]
+	stand(Mould, x0 + m % 100, y0 + m / 100, dungeon + "_mould_" + room, ["use", "mould", dungeon, room] + where)
+	if solved(dungeon, room) == false
+		stand(CruciblePot, x0 + a % 100, y0 + a / 100, dungeon + "_crucible_" + room, ["use", "crucible", dungeon, room] + where)
+	end
+	# (In the corner : the player pushes it from the ring)
+	stand(Lever, x0 + 1, y0 + 11, dungeon + "_lever_" + room, ["use", "lever", dungeon, room] + where)
+end
+
+pushed = function(args: string[]) do
+	pot = Engine.entity(args[2] + "_crucible_" + args[3])
+	x0 = (args[4]: int)
+	y0 = (args[5]: int)
+	mould = (args[7]: int)
+	d = Character.facing(Engine.entity("trainer"))
+	x = Map.blockX(pot) - x0
+	y = Map.blockY(pot) - y0
+	caught = false
+	going = true
+	while going do
+		nx = x + Crucible.DX[d]
+		ny = y + Crucible.DY[d]
+		if nx + 100 * ny == mould
+			caught = true
+			going = false
+			x = nx
+			y = ny
+		else if Crucible.inside(nx - Crucible.Left, ny - Crucible.Top) == false || Map.blockFree(x0 + nx, y0 + ny) == false
+			going = false
+		else
+			x = nx
+			y = ny
+			Character.place(pot, x0 + x, y0 + y)
+			Engine.wait(45)
+		end
+	end
+	Engine.setVariable(args[2] + "_crucible_" + args[3], 1 + x + 100 * y)
+	Map.shake(120, 2)
+	if caught
+		gone(args[2] + "_crucible_" + args[3])
+		solve(args[2], args[3])
+	end
+end
+
+recall = function(args: string[]) do
+	pot = Engine.entity(args[2] + "_crucible_" + args[3])
+	if Engine.exists(pot) == false
+		return
+	end
+	at = (args[6]: int)
+	if GameDialog.select("Un levier sur des rails. Ramener le creuset ?", ["Non", "Oui"]) == 1
+		Character.place(pot, (args[4]: int) + at % 100, (args[5]: int) + at / 100)
+		Engine.setVariable(args[2] + "_crucible_" + args[3], 1 + at)
+	end
+end
+
+# ---- the mosaic
+mosaicState = function(dungeon: string, room: string, seed: int) : int do
+	kept = Engine.variable(dungeon + "_mosaic_" + room)
+	if kept == 0
+		return Mosaic.layout(seed)
+	end
+	return kept - 1
+end
+
+mosaic = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	state = mosaicState(dungeon, room, seed)
+	for(k = 0
+	 k < Mosaic.Canvases
+	 k = k + 1) do
+		b = Mosaic.at(k)
+		stand(Canvas - Mosaic.colour(state, k), x0 + b % 100, y0 + b / 100, dungeon + "_mosaic_" + room + "_" + (k: string), ["use", "mosaic", dungeon, room, (k: string), (seed: string)])
+	end
+	stand(Model - Mosaic.model(seed), x0 + 2, y0 + 10, dungeon + "_model_" + room, ["use", "model", dungeon, room])
+end
+
+paint = function(args: string[]) do
+	if solved(args[2], args[3])
+		return
+	end
+	seed = (args[5]: int)
+	state = Mosaic.touch(mosaicState(args[2], args[3], seed), (args[4]: int))
+	Engine.setVariable(args[2] + "_mosaic_" + args[3], state + 1)
+	for(k = 0
+	 k < Mosaic.Canvases
+	 k = k + 1) do
+		Character.setSprite(Engine.entity(args[2] + "_mosaic_" + args[3] + "_" + (k: string)), Canvas - Mosaic.colour(state, k), false)
+	end
+	if Mosaic.done(state, Mosaic.model(seed))
+		solve(args[2], args[3])
+	end
+end
+
 # What is to be touched to solve a room, in order (the blocks of the room x + 100 y : tools/dungeon-play)
 solution = function(kind: int, seed: int) : int[] do
 	if kind == HedgesKind
 		return Hedges.solution(seed)
+	end
+	if kind == TidesKind
+		return Tides.solution(seed)
+	end
+	if kind == CrucibleKind
+		return Crucible.solution(seed)
+	end
+	if kind == MosaicKind
+		return Mosaic.solution(seed)
 	end
 	p = Lianas.layout(seed)
 	result = []: int
@@ -179,6 +411,12 @@ end
 place = function(kind: int, x0: int, y0: int, dungeon: string, room: string, seed: int) do
 	if kind == HedgesKind
 		hedges(x0, y0, dungeon, room, seed)
+	else if kind == TidesKind
+		tides(x0, y0, dungeon, room, seed)
+	else if kind == CrucibleKind
+		crucible(x0, y0, dungeon, room, seed)
+	else if kind == MosaicKind
+		mosaic(x0, y0, dungeon, room, seed)
 	else
 		lianas(x0, y0, dungeon, room, seed)
 	end
@@ -187,12 +425,47 @@ end
 run = function(args: string[]) do
 	if args[0] == "room"
 		place((args[1]: int), (args[2]: int), (args[3]: int), args[4], args[5], (args[6]: int))
+		# (For the tools : tools/room)
+		if args[4] == "essai"
+			Engine.setVariable("essai_placed", 1)
+		end
 	else if args[1] == "hedge"
 		cut(args[2], args[3], (args[4]: int), (args[5]: int))
 	else if args[1] == "stump"
 		regrow(args[2], args[3], (args[4]: int), (args[5]: int), (args[6]: int), (args[7]: int))
 	else if args[1] == "liana"
 		pull(args)
+	else if args[1] == "valve"
+		turn(args)
+	else if args[1] == "crucible"
+		pushed(args)
+	else if args[1] == "lever"
+		recall(args)
+	else if args[1] == "mosaic"
+		paint(args)
+	else if args[1] == "model"
+		GameDialog.message("Un modèle. Toutes les toiles de la pièce devraient avoir sa couleur.")
+	else if args[1] == "mould"
+		# (The crucible between them, the player against it : it is what they push)
+		pot = Engine.entity(args[2] + "_crucible_" + args[3])
+		player = Engine.entity("trainer")
+		if Engine.exists(pot)
+			dx = Map.blockX(pot) - Map.blockX(player)
+			dy = Map.blockY(pot) - Map.blockY(player)
+			if dx * dx + dy * dy <= 1
+				pushed(args)
+				return
+			end
+		end
+		GameDialog.message("Un moule vide, encore chaud. Il attend son creuset.")
+	else if args[1] == "slag"
+		GameDialog.message("Des scories. Un creuset s'y arrêterait net.")
+	else if args[1] == "water"
+		GameDialog.message("Le bassin est plein. À marée basse, on passerait.")
+	else if args[1] == "log"
+		GameDialog.message("Un tronc échoué barre le passage. Il flotterait, avec plus d'eau.")
+	else if args[1] == "rock"
+		GameDialog.message("Un rocher, couvert de coquillages.")
 	else if args[1] == "curtain"
 		GameDialog.message("Un rideau de lianes, tendu. Quelque chose doit le retenir.")
 	else

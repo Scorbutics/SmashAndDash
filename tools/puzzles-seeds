@@ -1,0 +1,41 @@
+#!/usr/bin/env python3
+"""tools/puzzles-seeds [count] : the seeds whose first draw is a good puzzle, for the puzzles searched (Levels/puzzles/<kind>.miniska : their SEEDS
+line is written again). After a change of the rules of one of them. Runs the scripts headless (skalang_check), a process a kind."""
+import concurrent.futures
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+COUNT = int(sys.argv[1]) if len(sys.argv) > 1 else 60
+
+
+def seeds(kind):
+    script = ROOT / "build" / "tmp" / f"seeds_{kind}.miniska"
+    script.write_text(f'''P = import "wd:Levels/puzzles/{kind}"
+Log = import "bind:std.native.io.log"
+run = function(args: string[]) do
+	found = 0
+	seed = 1
+	while found < {COUNT} do
+		if P.attempt(P.start(seed)).size() > 0
+			found = found + 1
+			Log.print("SEED " + (seed: string))
+		end
+		seed = seed + 1
+	end
+end
+''')
+    out = subprocess.run([str(ROOT / "build/bin/skalang_check"), "--run", "--wd", str(ROOT), str(script)], capture_output=True, text=True, timeout=580)
+    found = re.findall(r"SEED (\d+)", out.stdout + out.stderr)
+    if len(found) < COUNT:
+        return kind, None, (out.stdout + out.stderr)[-400:]
+    path = ROOT / f"Levels/puzzles/{kind}.miniska"
+    path.write_text(re.sub(r"SEEDS = \[.*\]", "SEEDS = [" + ", ".join(found) + "]", path.read_text()))
+    return kind, len(found), max(map(int, found))
+
+
+with concurrent.futures.ThreadPoolExecutor() as pool:
+    for result in pool.map(seeds, ["lianas", "tides", "crucible"]):
+        print(*result)

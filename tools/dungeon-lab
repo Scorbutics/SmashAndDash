@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""tools/dungeon-lab [--theme arbre|forge|grotte|atelier] [--seeds 1-200] [--jobs 8] : dungeons played as data, without the game : their floors (the
+code of the generator, sad_dungeon_test dump), what stands there, the order it is done in. Each one : everything can be done (doors, keys,
+nests, obstacles, bars, chests, the boss), from everywhere the player can come back to the entrance, what closes a way closes it (no way
+around, the diagonals too), nothing stands on the ways of a puzzle (its ring), each event is on a block that can be walked to.
+The puzzles themselves : ctest -R puzzles (all their seeds). What only the physics can tell : tools/room, tools/dungeon-play."""
+import collections
+import concurrent.futures
+import os
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import ROOT, Dungeon, Failure, Thing  # noqa: E402
+
+FACTIONS = {"atelier": 0, "arbre": 1, "forge": 2, "grotte": 3}
+CLOSING = ("door", "obstacle", "gate", "bossdoor")
+
+
+def option(name, default):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+
+
+class Data(Dungeon):
+    """A dungeon from its data."""
+    def __init__(self, lines):
+        self.id, self.things, self.ways, self.rooms, self.walk, self.other = "w_x_0_0", [], [], {}, {}, []
+        floor, y = None, 0
+        for line in lines:
+            if line.startswith("floor "):
+                floor, y = line.split()[1], 0
+                self.walk[floor] = set()
+            elif line.startswith("event "):
+                head, *rest = line[6:].split(", ")
+                ex, ey, trigger, script = head.split(" ")
+                if rest and rest[0] == "room":
+                    self.rooms[rest[5]] = (floor, int(rest[1]), int(rest[2]), int(rest[3]), int(rest[6]))
+                elif trigger == "0":
+                    self.things.append(Thing(floor, rest))
+                elif trigger == "2" and "teleport" in script:
+                    self.ways.append((floor, int(ex), int(ey), rest))
+                else:
+                    self.other.append((floor, int(ex), int(ey)))
+            else:
+                self.walk[floor] |= {(x, y) for x, c in enumerate(line) if c == "."}
+                y += 1
+        self.floors = sorted(self.walk)
+        # What a puzzle fills is closed, its chest apart : what is inside is proven by the puzzles themselves
+        self.inner = {}
+        for room, (f, kind, x0, y0, _) in self.rooms.items():
+            # (The ring around it : x 1 2 14 15, y 2 3 11 ; the lianas one more line)
+            self.inner[room] = {(f, x0 + x, y0 + y) for x in range(3, 14) for y in range(4, 11)} | ({(f, x0 + x, y0 + y) for x in (2, 14) for y in range(4, 11)} if kind == 1 else set())
+        self.steps, self.results, self.keys, self.sides, self.early = {}, {}, {}, {}, {}
+
+    def walkable(self, floor):
+        return self.walk[floor]
+
+
+def flood(d, closed, diagonals=False):
+    stairs = {(f, x, y): (r[0], int(r[1]), int(r[2])) for f, x, y, r in d.ways if r[0] in d.walk}
+    out = next((f, x, y) for f, x, y, r in d.ways if r[0] not in d.walk)
+    inner = set().union(*d.inner.values()) if d.inner else set()
+    seen, queue = {out}, collections.deque([out])
+    moves = [(1, 0), (-1, 0), (0, 1), (0, -1)] + ([(1, 1), (1, -1), (-1, 1), (-1, -1)] if diagonals else [])
+    while queue:
+        f, x, y = queue.popleft()
+        for n in [(f, x + dx, y + dy) for dx, dy in moves] + ([stairs[(f, x, y)]] if (f, x, y) in stairs else []):
+            if n[0] == f and n[1] != x and n[2] != y and all((f, *c) in closed or (f, *c) in inner or c not in d.walk[f] for c in ((n[1], y), (x, n[2]))):
+                # (Between two blocks that touch by a corner : no body passes)
+                continue
+            if n not in seen and n not in closed and n not in inner and n[1:] in d.walk[n[0]]:
+                seen.add(n)
+                queue.append(n)
+    return seen
+
+
+def check(lines):
+    d = Data(lines)
+    wrong = []
+    try:
+        d.ORDER = d._order()
+    except (Failure, StopIteration, KeyError) as e:
+        return [f"the order : {e}"]
+    solid = {(t.floor, t.x, t.y) for t in d.things if t.what not in ("wild",) + CLOSING + ("bar",)}
+    open_ = flood(d, solid)
+    beside = lambda t: any((t.floor, t.x + dx, t.y + dy) in open_ for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    for t in d.things:
+        inside = t.room in d.rooms and t.what == "chest" and (t.floor, t.x, t.y) in d.inner[t.room]
+        if t.what != "wild" and not inside and not beside(t):
+            wrong.append(f"{t} : nobody comes beside it, all open")
+    for f, x, y in d.other:
+        if (f, x, y) not in open_ and not any((f, x + dx, y + dy) in open_ for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            wrong.append(f"an event that cannot be reached : {f} {x} {y}")
+    # Each closed thing closes : with it (and the bars) closed, what is behind it is not reached, the diagonals too
+    bars = {(t.floor, t.x, t.y) for t in d.things if t.what == "bar"}
+    for t in d.things:
+        if t.what in CLOSING:
+            step = next(s for s in d.steps if d.steps[s] is t)
+            dx, dy = {"W": (0, -1), "S": (0, 1), "A": (-1, 0), "D": (1, 0)}[d.sides[step]]
+            if (t.floor, t.x + dx, t.y + dy) in flood(d, {(t.floor, t.x, t.y)} | bars, True):
+                wrong.append(f"{t} can be walked around")
+    # A room that a puzzle fills : what stands on its ring bars its ways
+    for room, (f, kind, x0, y0, _) in d.rooms.items():
+        for t in d.things:
+            if t.floor == f and x0 < t.x < x0 + 16 and y0 < t.y < y0 + 12 and t.room != room:
+                wrong.append(f"{t} in the room {room} of a puzzle")
+    return wrong
+
+
+def batch(job):
+    theme, first, count, start = job
+    out = subprocess.run([f"{ROOT}/build/bin/sad_dungeon_test", "dump", str(FACTIONS[theme]), str(first), str(count)] + (["first"] if start else []), capture_output=True, text=True, timeout=300).stdout
+    result, current, seed = [], [], None
+    for line in out.split("\n") + ["dungeon -1"]:
+        if line.startswith("dungeon "):
+            if seed is not None:
+                result += [(theme, seed, start, w) for w in check([c for c in current if c])]
+            seed, current = int(line.split()[1]), []
+        else:
+            current.append(line)
+    return count, result
+
+
+def main():
+    first, _, last = option("--seeds", "1-200").partition("-")
+    first, last = int(first), int(last or first)
+    themes = [option("--theme", "")] if "--theme" in sys.argv else list(FACTIONS)
+    jobs = []
+    for theme in themes:
+        for start in ([False, True] if theme == "arbre" else [False]):
+            for seed in range(first, last + 1, 25):
+                jobs.append((theme, seed, min(25, last + 1 - seed), start))
+    begin = time.time()
+    total, wrong = 0, []
+    with concurrent.futures.ProcessPoolExecutor(int(option("--jobs", os.cpu_count() or 4))) as pool:
+        for count, result in pool.map(batch, jobs):
+            total += count
+            wrong += result
+    for theme, seed, start, text in wrong[:20]:
+        print(f"FAIL  {theme} {seed}{' (the first one)' if start else ''} : {text}")
+    print(f"{total} dungeons in {time.time() - begin:.1f} s, {len({w[:3] for w in wrong})} wrong")
+    return 1 if wrong else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

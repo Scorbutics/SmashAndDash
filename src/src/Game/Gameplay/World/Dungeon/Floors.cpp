@@ -276,7 +276,8 @@ std::vector<int> dungeon::WildOf(const Place& place, const std::uint64_t seed) {
 }
 
 int dungeon::RoomPuzzle(const Layout& layout, const Place& place, const int room) {
-	if (place.theme.faction != 1 || layout.rooms[static_cast<std::size_t>(room)].kind != RoomKind::Treasure) {
+	const auto kind = layout.rooms[static_cast<std::size_t>(room)].kind;
+	if (kind != RoomKind::Treasure && (kind != RoomKind::Fight || Locks(layout, room))) {
 		return -1;
 	}
 	for (const auto& door : layout.doors) {
@@ -284,17 +285,25 @@ int dungeon::RoomPuzzle(const Layout& layout, const Place& place, const int room
 			return -1;
 		}
 	}
-	// (One after the other)
-	auto before = 0;
-	for (auto i = 0; i < room; i++) {
-		before += RoomPuzzle(layout, place, i) >= 0 ? 1 : 0;
+	// (Its theme : 0 the workshop, the mosaic ; the tree, the hedges and the lianas ; the forge, the crucible ; the cave, the tides)
+	switch (place.theme.faction) {
+	case 0: return 4;
+	case 2: return 3;
+	case 3: return 2;
+	default: {
+		// (One after the other)
+		auto before = 0;
+		for (auto i = 0; i < room; i++) {
+			before += RoomPuzzle(layout, place, i) >= 0 ? 1 : 0;
+		}
+		return static_cast<int>((layout.seed / 3 + static_cast<std::uint64_t>(before)) % 2);
 	}
-	return static_cast<int>((layout.seed / 3 + static_cast<std::uint64_t>(before)) % 2);
+	}
 }
 
 std::pair<int, int> dungeon::Spot(const Layout& layout, const Place& place, const int room, const int which) {
 	if (const auto puzzle = RoomPuzzle(layout, place, room); puzzle >= 0) {
-		return { 8, puzzle == 0 ? 7 : 5 };
+		return puzzle >= 3 ? std::make_pair(13, 2) : std::make_pair(8, puzzle == 1 ? 5 : 7);
 	}
 	switch (layout.rooms[static_cast<std::size_t>(room)].kind) {
 	case RoomKind::Fight:
@@ -613,6 +622,12 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		// (Five levels from the entrance to the boss, however many parts)
 		const auto level = place.level + room.part * 5 / layout.parts;
 		const auto [sx, sy] = Spot(layout, place, i);
+		// A puzzle that fills the room (Levels/puzzle.miniska), its chest
+		const auto puzzled = [&](const int puzzle, const std::string& more) {
+			placed("chest", sx, sy, S(puzzle) + more);
+			builder.event(x0 + sx, y0 + sy, 0, "Levels/puzzle.miniska, room, " + S(puzzle) + ", " + S(x0) + ", " + S(y0) + ", " + place.id + ", " + S(i) + ", "
+				+ S(1 + static_cast<int>((layout.seed / 5 + static_cast<std::uint64_t>(i) * 7919) % 100000)));
+		};
 		switch (room.kind) {
 		case RoomKind::Entrance:
 			// (A spring : a team beaten comes back to it)
@@ -623,6 +638,10 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			builder.event(x0 + MiddleX, y0 + RoomHeight - 2, 2, "Levels/teleport.miniska, " + place.map + ", " + S(place.x) + ", " + S(place.y + 1));
 			break;
 		case RoomKind::Fight:
+			if (const auto puzzle = RoomPuzzle(layout, place, i); puzzle >= 0) {
+				puzzled(puzzle, ", small");
+				break;
+			}
 			if (Locks(layout, i)) {
 				// Two of them, a third one further (a pack : its leader) ; on a floor far from the entrance, rather
 				const auto pack = room.part >= 2 && (layout.seed / 11 + static_cast<std::uint64_t>(i)) % 2 == 0;
@@ -708,10 +727,10 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			break;
 		}
 		case RoomKind::Treasure:
-			placed("chest", sx, sy);
-			if (const auto puzzle = RoomPuzzle(layout, place, i); puzzle >= 0) {
-				builder.event(x0 + sx, y0 + sy, 0, "Levels/puzzle.miniska, room, " + S(puzzle) + ", " + S(x0) + ", " + S(y0) + ", " + place.id + ", " + S(i) + ", "
-					+ S(1 + static_cast<int>((layout.seed / 5 + static_cast<std::uint64_t>(i) * 7919) % 100000)));
+			if (const auto puzzle = RoomPuzzle(layout, place, i); puzzle < 0) {
+				placed("chest", sx, sy);
+			} else {
+				puzzled(puzzle, "");
 			}
 			break;
 		case RoomKind::Rest:

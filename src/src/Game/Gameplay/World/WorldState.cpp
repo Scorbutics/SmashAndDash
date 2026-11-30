@@ -7,6 +7,8 @@
 #include <fstream>
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "Game/Gameplay/Data/SavePaths.h"
+#include <chipmunk/chipmunk.h>
+#include "../Dev/Walker.h"
 #include <cmath>
 #include "Graphic/System/GraphicSystem.h"
 #include "Graphic/Texture.h"
@@ -87,11 +89,12 @@ WorldState::WorldState(CustomEntityManager& em, PokemonGameEventDispatcher& ed, 
 	m_engineScriptModule = std::make_unique<ska::scripting::EngineModule>(*m_scripts, m_entityManager, m_entityLocator, m_entityHandles, &m_saveManager);
 	// Scripts can hide a character (Engine.disableComponent(character, "GraphicComponent"))
 	m_engineScriptModule->registerComponent<ska::GraphicComponent>("GraphicComponent");
+	m_walker = std::make_unique<Walker>(m_entityManager, *this);
 	m_gameScriptModules = std::make_unique<GameScriptModules>(*m_scripts, m_entityManager, m_eventDispatcher, *this);
 	// The code sent to the development console (tools/ska-console eval) sees the game modules, under their usual names
 	for (const auto* prelude : { "GameDialog = import \"bind:game.dialog\"", "Character = import \"bind:game.character\"",
 		"Map = import \"bind:game.map\"", "Party = import \"bind:game.party\"", "Interface = import \"bind:game.interface\"",
-		"Battle = import \"bind:game.battle\"", "Save = import \"bind:game.save\"", "Bag = import \"bind:game.inventory\"", "Carnet = import \"bind:game.carnet\"" }) {
+		"Battle = import \"bind:game.battle\"", "Save = import \"bind:game.save\"", "Bag = import \"bind:game.inventory\"", "Carnet = import \"bind:game.carnet\"", "Walker = import \"bind:game.walker\"" }) {
 		m_scripts->addConsolePrelude(prelude);
 	}
 	m_battleRules = std::make_unique<BattleRules>(*m_scripts);
@@ -155,6 +158,7 @@ void WorldState::onGraphicUpdate(unsigned int ellapsedTime, ska::DrawableContain
 
 void WorldState::onEventUpdate(const unsigned int timeStep) {
 	DevHooks::update(*this, m_entityManager, timeStep);
+	m_walker->update(timeStep);
 	// The wild Pokemon asked by the scripts (Battle.spawnWild), out of their run
 	auto wild = std::move(m_wildToSpawn);
 	m_wildToSpawn.clear();
@@ -981,6 +985,26 @@ bool WorldState::spawnPack(const int idMob, const int zoneLevel, const int size,
 
 void WorldState::ambush(const int monster, const int level, const std::string& grade, const std::string& attitude, const ska::Point<int> block) {
 	m_guardsToPlace.push_back({ monster, level, grade, block, attitude });
+}
+
+std::vector<cpBB> WorldState::postsNear(const cpBB& box) {
+	auto posts = std::vector<cpBB>{};
+	if (!dungeon()) {
+		return posts;
+	}
+	for (const auto entity : m_entityManager.entities()) {
+		if (!m_entityManager.hasComponent<ChunkOwnedComponent>(entity) || !m_entityManager.getComponent<ChunkOwnedComponent>(entity).anchored
+			|| !m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
+			continue;
+		}
+		const auto& position = m_entityManager.getComponent<ska::PositionComponent>(entity);
+		const auto x = std::round(static_cast<double>(position.x) / 48.) * 48., y = std::round(static_cast<double>(position.y) / 48.) * 48.;
+		const auto post = cpBBNew(x + 5., y + 3., x + 43., y + 47.);
+		if (post.l < box.r + 96. && post.r > box.l - 96. && post.b < box.t + 96. && post.t > box.b - 96.) {
+			posts.push_back(post);
+		}
+	}
+	return posts;
 }
 
 bool WorldState::dungeon() const {

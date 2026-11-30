@@ -1,0 +1,15 @@
+# The player walked by the tools : Walker = import "bind:game.walker" (the agent scripts and the console only, not game content ; nothing
+# without the development console). Each waits for its answer. It walks with the physics, on the way it finds around the walls ; the
+# fights on the way are played (SAD_BATTLE_AUTOPLAY=1), the messages closed.
+
+# To a block of the map : "arrived", "map <name>" (a door, stairs), "no way : <why>"
+to = function(x: int, y: int) : string do return "" end
+# To what stands on a block, then the action key : "done" (its messages, its fight over), "map <name>", "no way : <why>". "side" :
+# where it comes from, 0 below it, 1 on its right, 2 above it, 3 on its left ; -1 any
+use = function(x: int, y: int, side: int) : string do return "" end
+# The same, what is named (an entity)
+useNamed = function(name: string, side: int) : string do return "" end
+# Until nothing happens
+settle = function() : string do return "" end
+# The team is healed whenever no fight is going on
+care = function(active: bool) do end

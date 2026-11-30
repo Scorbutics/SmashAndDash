@@ -46,10 +46,10 @@ run = function(args: string[]) do
 	Engine.setVariable("t_champion", 1)
 	Test.equal((D.over(gate): string), "true", "beaten : open")
 
-	# A shortcut : the player (at 0 0) is on its west, opened from the east, then from the west
+	# A shortcut : the player faces down, opened from the east, then from the north
 	D.run(["use", "bar", "16", "20", "t", "d8", "E"])
 	Test.equal((Engine.variable("t_bar_d8"): string), "0", "barred from this side")
-	D.run(["use", "bar", "16", "20", "t", "d8", "O"])
+	D.run(["use", "bar", "16", "20", "t", "d8", "N"])
 	Test.equal((Engine.variable("t_bar_d8"): string), "1", "the bar lifted from its side")
 	D.run(["use", "bossdoor", "8", "12", "t", "d4"])
 	Test.equal((Engine.variable("t_bossdoor_d4"): string), "0", "no big key")

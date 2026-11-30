@@ -1,0 +1,293 @@
+# The tides (the cave) : three valves, each sets the level of the water (0 low, 1 middle, 2 high). A low basin is under water from the
+# level 1, a high one from the level 2 ; a beached log bars the way until the water is at the level 1, it floats away. The chest is in the
+# middle. Never stuck : from everything that can be done the chest can still be reached.
+# The cells : Width x Height from Left, Top, the ring around them stays free. 0 sand, 1 a low basin, 2 a high one, 3 a log, 4 a rock.
+# A block of the room : x + 100 y
+Dice = import "wd:Levels/puzzles/dice"
+
+# The seeds whose first draw is a good one (tools/puzzles-seeds)
+SEEDS = [45, 393, 449, 491, 543, 795, 954, 1172, 1225, 1228, 1238, 1803, 2147, 2274, 2320, 2707, 2828, 2953, 3040, 3167, 3190, 3211, 3273, 3854, 4219, 4383, 4492, 4548, 4575, 4592, 4957, 5016, 5036, 5048, 5339, 5463, 5550, 5641, 5665, 5686, 5941, 6080, 6095, 6144, 6242, 6278, 6382, 6398, 6514, 6814, 7287, 7308, 7360, 7417, 7444, 7483, 7562, 8126, 8216, 8369]
+
+Left = 3
+Top = 4
+Width = 11
+Height = 7
+Cells = 77
+Ring = 77
+Nodes = 78
+Levels = 3
+ChestX = 8
+ChestY = 7
+
+index = function(x: int, y: int) : int do
+	return (y - Top) * Width + x - Left
+end
+
+block = function(k: int) : int do
+	return k % Width + Left + 100 * (k / Width + Top)
+end
+
+# It blocks the way at a level
+blocks = function(cell: int, level: int) : bool do
+	if cell == 4
+		return true
+	end
+	if cell == 3
+		return level == 0
+	end
+	return cell > 0 && level >= cell
+end
+
+# The cells beside one, -1 for the ring
+around = function(k: int) : int[] do
+	x = k % Width
+	y = k / Width
+	result = []: int
+	if x > 0
+		result = result + (k - 1)
+	else
+		result = result + Ring
+	end
+	if x < Width - 1
+		result = result + (k + 1)
+	else
+		result = result + Ring
+	end
+	if y > 0
+		result = result + (k - Width)
+	else
+		result = result + Ring
+	end
+	if y < Height - 1
+		result = result + (k + Width)
+	else
+		result = result + Ring
+	end
+	return result
+end
+
+border = function(k: int) : bool do
+	return k % Width == 0 || k % Width == Width - 1 || k < Width || k >= Cells - Width
+end
+
+# A puzzle : [its cells x 77, the cells of the two valves inside (the third one is in the ring), the levels of the three (the one of the
+# ring last), the level at the start]
+draw = function(dice: int[]) : int[] do
+	p = []: int
+	for(k = 0
+	 k < Cells
+	 k = k + 1) do
+		r = Dice.roll(dice, 100)
+		cell = 0
+		if r < 22
+			cell = 1
+		else if r < 40
+			cell = 2
+		else if r < 54
+			cell = 3
+		else if r < 74
+			cell = 4
+		end
+		p = p + cell
+	end
+	# The chest, the valves : a rock for the ways, sand below (who stands there stays dry), nothing that moves beside
+	solids = [index(ChestX, ChestY)]
+	while solids.size() < 3 do
+		k = Width * (1 + Dice.roll(dice, Height - 2)) + 1 + Dice.roll(dice, Width - 2)
+		apart = true
+		solids | (s) do
+			dx = s % Width - k % Width
+			dy = s / Width - k / Width
+			if dx * dx + dy * dy < 6
+				apart = false
+			end
+		end
+		if apart
+			solids = solids + k
+		end
+	end
+	solids | (s) do
+		p[s] = 4
+		p[s - 1] = 4
+		p[s + 1] = 4
+		p[s - Width] = 4
+		p[s + Width] = 0
+	end
+	levels = [0, 1, 2]
+	a = Dice.roll(dice, 3)
+	b = (a + 1 + Dice.roll(dice, 2)) % 3
+	p = p + solids[1] + solids[2] + levels[a] + levels[b] + levels[3 - a - b]
+	return p + Dice.roll(dice, 3)
+end
+
+# The states reached : [state..., the place before each...] ; a state : its node + Nodes x its level
+search = function(p: int[]) : int[] do
+	start = Ring + Nodes * p[Cells + 5]
+	list = [start]
+	from = [-1]
+	seen = []: bool
+	for(k = 0
+	 k < Nodes * Levels
+	 k = k + 1) do
+		seen = seen + false
+	end
+	seen[start] = true
+	i = 0
+	while i < list.size() do
+		node = list[i] % Nodes
+		level = list[i] / Nodes
+		nexts = []: int
+		if node == Ring
+			nexts = nexts + (Ring + Nodes * p[Cells + 4])
+			for(k = 0
+			 k < Cells
+			 k = k + 1) do
+				if border(k) && blocks(p[k], level) == false
+					nexts = nexts + (k + Nodes * level)
+				end
+			end
+		else
+			around(node) | (n) do
+				if n == Ring || blocks(p[n], level) == false
+					nexts = nexts + (n + Nodes * level)
+				end
+			end
+			for(v = 0
+			 v < 2
+			 v = v + 1) do
+				if node == p[Cells + v] + Width
+					nexts = nexts + (node + Nodes * p[Cells + 2 + v])
+				end
+			end
+		end
+		nexts | (n) do
+			if seen[n] == false
+				seen[n] = true
+				list = list + n
+				from = from + i
+			end
+		end
+		i = i + 1
+	end
+	return list + from
+end
+
+goal = function() : int do
+	return index(ChestX, ChestY + 1)
+end
+
+# The blocks of the valves to turn, in order
+turnsOf = function(p: int[], found: int[]) : int[] do
+	size = found.size() / 2
+	at = -1
+	for(i = size - 1
+	 i >= 0
+	 i = i - 1) do
+		if found[i] % Nodes == goal()
+			at = i
+		end
+	end
+	result = []: int
+	while at > 0 do
+		before = found[size + at]
+		if found[at] / Nodes != found[before] / Nodes
+			node = found[at] % Nodes
+			valve = 1002
+			for(v = 0
+			 v < 2
+			 v = v + 1) do
+				if node == p[Cells + v] + Width
+					valve = block(p[Cells + v])
+				end
+			end
+			result = [valve] + result
+		end
+		at = before
+	end
+	return result
+end
+
+# From every state reached, the chest can be : a search back from it
+leads = function(p: int[], found: int[], target: int) : bool do
+	size = found.size() / 2
+	good = []: bool
+	for(k = 0
+	 k < Nodes * Levels
+	 k = k + 1) do
+		good = good + false
+	end
+	count = 0
+	changed = true
+	while changed do
+		changed = false
+		for(i = size - 1
+		 i >= 0
+		 i = i - 1) do
+			at = found[i]
+			if good[at] == false
+				node = at % Nodes
+				level = at / Nodes
+				ok = node == target
+				if node == Ring && ok == false
+					if good[Ring + Nodes * p[Cells + 4]]
+						ok = true
+					end
+					for(k = 0
+					 k < Cells
+					 k = k + 1) do
+						if ok == false && border(k) && good[k + Nodes * level]
+							ok = true
+						end
+					end
+				else if ok == false
+					around(node) | (n) do
+						if good[n + Nodes * level] && (n == Ring || blocks(p[n], level) == false)
+							ok = true
+						end
+					end
+					for(v = 0
+					 v < 2
+					 v = v + 1) do
+						if node == p[Cells + v] + Width && good[node + Nodes * p[Cells + 2 + v]]
+							ok = true
+						end
+					end
+				end
+				if ok
+					good[at] = true
+					count = count + 1
+					changed = true
+				end
+			end
+		end
+	end
+	return count == size
+end
+
+# The chest, and the ring again after it
+safeOf = function(p: int[], found: int[]) : bool do
+	return leads(p, found, goal()) && leads(p, found, Ring)
+end
+
+start = function(seed: int) : int[] do
+	return Dice.from(seed)
+end
+
+attempt = function(dice: int[]) : int[] do
+	p = draw(dice)
+	found = search(p)
+	turns = turnsOf(p, found).size()
+	if turns >= 2 && turns <= 6 && safeOf(p, found)
+		return p
+	end
+	return []: int
+end
+
+layout = function(seed: int) : int[] do
+	return draw(Dice.from(SEEDS[seed % SEEDS.size()]))
+end
+
+solution = function(seed: int) : int[] do
+	p = layout(seed)
+	return turnsOf(p, search(p))
+end

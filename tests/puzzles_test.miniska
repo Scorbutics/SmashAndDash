@@ -2,6 +2,9 @@
 Test = import "bind:std.native.test"
 Hedges = import "wd:Levels/puzzles/hedges"
 Lianas = import "wd:Levels/puzzles/lianas"
+Tides = import "wd:Levels/puzzles/tides"
+Crucible = import "wd:Levels/puzzles/crucible"
+Mosaic = import "wd:Levels/puzzles/mosaic"
 
 run = function(args: string[]) do
 	for(seed = 1
@@ -23,5 +26,29 @@ run = function(args: string[]) do
 		pulled = Lianas.pulls(p)
 		Test.equal(((pulled.size() >= 4 && pulled.size() <= 8): string), "true", "the lianas " + (seed: string) + " : neither too short nor too long")
 		Test.equal((Lianas.safe(p): string), "true", "the lianas : never stuck")
+	end
+	for(seed = 1
+	 seed < 7
+	 seed = seed + 1) do
+		turns = Tides.solution(seed * 131)
+		Test.equal(((turns.size() >= 2 && turns.size() <= 6): string), "true", "the tides " + (seed: string))
+		# The crucible : each push from where the last one left it, to the mould
+		c = Crucible.layout(seed * 131)
+		at = c[Crucible.Cells]
+		Crucible.pushes(c) | (m) do
+			Test.equal(((m % 1000): string), (at: string), "the crucible " + (seed: string))
+			at = Crucible.slide(c, at, m / 1000)
+		end
+		Test.equal((at: string), (c[Crucible.Cells + 1]: string), "the crucible in its mould")
+	end
+	for(seed = 1
+	 seed < 30
+	 seed = seed + 1) do
+		state = Mosaic.layout(seed * 131)
+		Test.equal((Mosaic.done(state, Mosaic.model(seed * 131)): string), "false", "the mosaic is not done at the start")
+		Mosaic.solution(seed * 131) | (m) do
+			state = Mosaic.touch(state, (m % 100 - 4) / 4 + 3 * ((m / 100 - 5) / 2))
+		end
+		Test.equal((Mosaic.done(state, Mosaic.model(seed * 131)): string), "true", "the mosaic " + (seed: string))
 	end
 end

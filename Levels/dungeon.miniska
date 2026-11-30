@@ -13,6 +13,7 @@ Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Season = import "wd:Levels/season"
 Faction = import "wd:Levels/faction"
+Material = import "wd:Levels/material"
 
 # The puzzles (Floors.h). The lanterns of a room : the variable <dungeon>_lanterns_<room>, 1 + a bit by lantern lit (0 : as at
 # the start, args[7]) ; touching one changes it and its neighbours. All lit : <dungeon>_solved_<room>
@@ -427,14 +428,13 @@ WAKES = ["Une ombre se détache de la toile...", "Le cœur de l'arbre s'éveille
 
 # A bar : a shortcut, opened from the side its way out is the opposite of (E : from the east)
 behind = function(args: string[]) : bool do
-	player = Engine.entity("trainer")
-	x = Map.blockX(player)
-	y = Map.blockY(player)
+	# (Where the player faces : close to it, the block they stand on can be the one of the bar)
+	facing = Character.facing(Engine.entity("trainer"))
 	return match args[6]
-		when "E" then x > (args[2]: int)
-		when "O" then x < (args[2]: int)
-		when "S" then y > (args[3]: int)
-		else y < (args[3]: int)
+		when "E" then facing == 3
+		when "O" then facing == 1
+		when "S" then facing == 2
+		else facing == 0
 	end
 end
 
@@ -805,15 +805,29 @@ use = function(args: string[]) do
 			GameDialog.message("Le passage est barré, de l'autre côté.")
 		end
 	else if what == "chest"
+		# (args[6] : the puzzle of its room, if it has one ; args[7] : "small", the chest of a room with a puzzle, off the way)
+		if args.size() > 6
+			if (args[6] == "3" || args[6] == "4") && solved(args) == false
+				GameDialog.message("Le coffre est scellé. Quelque chose dans la pièce doit le retenir.")
+				return
+			end
+		end
 		finish(args)
 		# (Carnet.claim : saved at once as the bag, a reload without saving does not fill it again)
-		if Carnet.claim(flag(args))
+		if Carnet.claim(flag(args)) == false
+			GameDialog.message("Le coffre est vide.")
+			return
+		end
+		amount = 3
+		if args.size() > 7 && args[7] == "small"
+			amount = 2
+		else
 			Bag.add(1, 2)
 			Bag.earn(300)
 			GameDialog.message("Le coffre contient 2 " + Bag.name(1) + " et 300 pièces !")
-		else
-			GameDialog.message("Le coffre est vide.")
 		end
+		Bag.add(Material.of(dungeon), amount)
+		GameDialog.message("Vous trouvez " + (amount: string) + " " + Bag.name(Material.of(dungeon)) + " !")
 	else if what == "nest"
 		GameDialog.message("Un Pokémon garde son nid. Il vous défie !")
 		if fight(args, "ordinary")
@@ -827,6 +841,11 @@ use = function(args: string[]) do
 			Engine.setVariable(dungeon + "_champion", 1)
 			finish(args)
 			GameDialog.message("Le passage se libère.")
+			# (Its tool, once : what it opens outside comes later)
+			if Carnet.claim("outil_" + (Material.tool(dungeon): string))
+				Bag.add(Material.tool(dungeon), 1)
+				GameDialog.message("Le gardien laisse tomber son outil : " + Bag.name(Material.tool(dungeon)) + " !")
+			end
 		end
 	else if what == "boss"
 		faction = (args[8]: int)

@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""tools/room [<kind>[:<seed>]]... [--seeds N] [--jobs N] [--shot] [--theme arbre|forge|grotte|atelier] [--down] : the puzzles of the rooms (Levels/puzzles), at
+once, in games kept warm (runs warm1, warm2... : started the first time, or when the game was built again ; the scripts are read again each
+time). Each puzzle is put in an empty room, solved on foot (bind:game.walker) as its own solution says, its goal reached, and the player comes back
+out. A line each ; exit 1 when one fails. Kinds : hedges lianas tides crucible mosaic (none : all of them, --seeds of each, default 6).
+--shot : a picture of each, before. --down : the warm games stop."""
+import concurrent.futures
+import glob
+import os
+import queue
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import ROOT, Failure, Game, down, up  # noqa: E402
+
+KINDS = ["hedges", "lianas", "tides", "crucible", "mosaic"]
+THEMES = ["arbre", "arbre", "grotte", "forge", "atelier"]
+# Where the player stands once it is solved (the block in front of the chest) ; none : the room itself tells it
+GOALS = [(8, 8), (8, 6), (8, 8), None, None]
+KEEP = ["cuts", "lianas", "water", "crucible", "mosaic"]
+
+
+def option(name, default=None):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+
+
+def lab(game):
+    """The empty rooms, a map for each theme, in the world of a run."""
+    from PIL import Image
+    world = glob.glob(f"{game.folder}/Saves/*/World")[0]
+    corr = Image.open(f"{ROOT}/Resources/Chipsets/corr.png").convert("RGB")
+    tile = lambda t: corr.getpixel((6 + t, 0))
+    for theme in set(THEMES):
+        name = f"w_{theme}_0_0_0"
+        os.makedirs(f"{world}/{name}", exist_ok=True)
+        base, middle = Image.new("RGB", (17, 13), tile(0)), Image.new("RGB", (17, 13), (255, 255, 255))
+        for x in range(17):
+            for y in range(13):
+                if x in (0, 16) or y in (0, 1, 12):
+                    middle.putpixel((x, y), tile(3 if y == 1 and 0 < x < 16 else 2))
+        base.save(f"{world}/{name}/{name}.bmp")
+        middle.save(f"{world}/{name}/{name}M.bmp")
+        Image.new("RGB", (17, 13), (255, 255, 255)).save(f"{world}/{name}/{name}T.bmp")
+        Image.new("RGB", (18, 14), (236, 230, 214)).save(f"{world}/{name}/{name}L.png")
+        open(f"{world}/{name}/{name}.ini", "w").write(f"[Chipset]\nfile=./Resources/Dungeon/{theme}.png\n\n[Bgm]\nfile=./Music/Greencity.mp3\nvolume=1\n")
+        open(f"{world}/{name}/{name}E.txt", "w").write("x y trigger\n")
+        open(f"{world}/{name}/scripts.data", "w").close()
+
+
+def warm(k):
+    """The warm game k : as it is when it is up and the game was not built since."""
+    run = f"warm{k}"
+    game = Game(run)
+    try:
+        game.ask("ping", timeout=5)
+        stamp = os.path.getmtime(f"{game.folder}/lab.stamp")
+        if max(os.path.getmtime(p) for p in glob.glob(f"{ROOT}/build/lib/*") + [f"{ROOT}/build/bin/ska_main"]) < stamp:
+            return game
+    except (Failure, OSError):
+        pass
+    down(run)
+    up(run, "--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0")
+    game = Game(run)
+    lab(game)
+    open(f"{game.folder}/lab.stamp", "w").close()
+    return game
+
+
+def check(game, kind, seed):
+    """One puzzle : "" when it works, else what does not."""
+    k = KINDS.index(kind)
+    floor = f"w_{THEMES[k]}_0_0_0"
+    if game.where()[2] != floor:
+        game.warp(floor, 8, 11)
+    else:
+        game.script("tools/agent/warp.miniska", floor, 8, 11)
+    answer = game.script("tools/agent/puzzle.miniska", k, seed)
+    if answer.startswith("not reloaded"):
+        return answer
+    for _ in range(40):
+        game.wait(100)
+        if game.eval('(Map.blockFree(8, 11): string)') and int(game.eval(f'(Engine.variable("essai_placed"): string)')) == 1:
+            break
+    if "--shot" in sys.argv:
+        print("      " + game.shot(f"{kind}_{seed}"))
+    moves = [int(m) for m in game.eval(f'P = import "wd:Levels/puzzle"\nP.solution({k}, {seed}) | (m) do\nDev.reply((m: string))\nend').split()]
+    if not moves:
+        return "no solution"
+
+    def play(moves):
+        for n, m in enumerate(moves):
+            side = {0: 2, 1: 3, 2: 0, 3: 1}[m // 10000] if k == 3 else -1
+            before = [game.variable(f"essai_{KEEP[k]}_0"), game.variable("essai_solved_0")]
+            answer = game.eval(f"Walker.use({m % 100}, {m % 10000 // 100}, {side})")
+            if answer.startswith("no way"):
+                return f"move {n + 1} of {len(moves)} : {answer}"
+            for wait in (0, 800):
+                game.wait(wait) if wait else None
+                if [game.variable(f"essai_{KEEP[k]}_0"), game.variable("essai_solved_0")] != before:
+                    break
+            else:
+                return f"move {n + 1} of {len(moves)} : nothing happened at {m % 100} {m % 10000 // 100}"
+        return ""
+    wrong = play(moves)
+    if wrong:
+        return wrong
+    if GOALS[k] is None:
+        if game.variable("essai_solved_0") != 1:
+            return "not solved"
+    else:
+        answer = game.eval(f"Walker.to({GOALS[k][0]}, {GOALS[k][1]})")
+        if answer != "arrived":
+            return f"the chest : {answer}"
+    # And out
+    if k == 1:
+        wrong = play(moves[::-1])
+    elif k == 2:
+        wrong = "" if game.eval("Walker.to(8, 11)") == "arrived" else out_by_valves(game)
+    if wrong:
+        return f"out : {wrong}"
+    answer = game.eval("Walker.to(8, 11)")
+    return "" if answer == "arrived" else f"out : {answer}"
+
+
+def out_by_valves(game):
+    """The water where it is, a valve can be needed to come back : those it can reach."""
+    for v in range(3):
+        if game.eval(f'Walker.useNamed("essai_valve_0_{v}", -1)') == "done" and game.eval("Walker.to(8, 11)") == "arrived":
+            return ""
+    return "shut in by the water"
+
+
+def main():
+    if "--down" in sys.argv:
+        for k in range(1, 9):
+            down(f"warm{k}")
+        return 0
+    wanted = [a for i, a in enumerate(sys.argv[1:], 1) if a.split(":")[0] in KINDS and not sys.argv[i - 1].startswith("--")]
+    count = int(option("--seeds", 6))
+    cases = []
+    for w in wanted or KINDS:
+        kind, _, seed = w.partition(":")
+        cases += [(kind, int(seed))] if seed else [(kind, 1 + 131 * k) for k in range(count)]
+    jobs = min(int(option("--jobs", 3)), len(cases))
+    begin = time.time()
+    with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
+        games = list(pool.map(warm, range(1, jobs + 1)))
+        ready = time.time()
+        todo = queue.Queue()
+        # (By theme : a map less to change)
+        for case in sorted(cases, key=lambda c: THEMES[KINDS.index(c[0])]):
+            todo.put(case)
+        failures = []
+
+        def work(game):
+            game.speed(20)
+            try:
+                while True:
+                    kind, seed = todo.get_nowait()
+                    t = time.time()
+                    try:
+                        wrong = check(game, kind, seed)
+                    except Failure as e:
+                        wrong = str(e)
+                    if wrong:
+                        failures.append((kind, seed))
+                        print(f"FAIL  {kind}:{seed}  {wrong} ; {game.shot(f'{kind}_{seed}_fail')}", flush=True)
+                    else:
+                        print(f"ok    {kind}:{seed}  {time.time() - t:.1f} s", flush=True)
+            except queue.Empty:
+                pass
+        list(pool.map(work, games))
+    print(f"{len(cases) - len(failures)} of {len(cases)} in {time.time() - ready:.1f} s (the games : {ready - begin:.1f} s)")
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (Failure, subprocess.SubprocessError) as e:
+        sys.exit(f"FAIL  {e}")

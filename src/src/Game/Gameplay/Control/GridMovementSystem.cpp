@@ -74,10 +74,36 @@ bool GridMovementSystem::wallAhead(ska::EntityId entity, int direction, float sh
 }
 
 int GridMovementSystem::cornerSide(ska::EntityId entity, int direction) const {
-	if (!wallAhead(entity, direction, 0.F, CornerCut)) {
+	// (The characters that never move are walls here : a hedge, a rock of a puzzle)
+	const auto& space = m_worldState.getSpace();
+	const auto shape0 = space.shapeBox(m_entities.getComponent<ska::cp::HitboxComponent>(entity).shapeIndex);
+	auto posts = std::vector<cpBB>{};
+	for (const auto other : m_occupants.getEntities()) {
+		if (other != entity && !m_entities.hasComponent<GridMovementComponent>(other)) {
+			const auto box = space.shapeBox(m_entities.getComponent<ska::cp::HitboxComponent>(other).shapeIndex);
+			if (box.l < shape0.r + 48. && box.r > shape0.l - 48. && box.b < shape0.t + 48. && box.t > shape0.b - 48.) {
+				posts.push_back(box);
+			}
+		}
+	}
+	for (const auto& whole : m_worldState.postsNear(shape0)) {
+		posts.push_back(whole);
+	}
+	const auto post = [&posts](const cpBB& box) { return std::any_of(posts.begin(), posts.end(), [&box](const cpBB& p) { return cpBBIntersects(p, box); }); };
+	const auto ahead = [&](const float shift) {
+		if (wallAhead(entity, direction, shift, CornerCut)) {
+			return true;
+		}
+		const auto v = DirectionVector(direction);
+		const auto ox = v.y != 0.F ? static_cast<double>(shift) : 0., oy = v.x != 0.F ? static_cast<double>(shift) : 0.;
+		const auto cut = static_cast<double>(CornerCut);
+		const auto strip = v.x > 0.F ? cpBBNew(shape0.r, shape0.b + cut, shape0.r + 2., shape0.t - cut) : v.x < 0.F ? cpBBNew(shape0.l - 2., shape0.b + cut, shape0.l, shape0.t - cut)
+			: v.y > 0.F ? cpBBNew(shape0.l + cut, shape0.t, shape0.r - cut, shape0.t + 2.) : cpBBNew(shape0.l + cut, shape0.b - 2., shape0.r - cut, shape0.b);
+		return post(cpBBNew(strip.l + ox, strip.b + oy, strip.r + ox, strip.t + oy));
+	};
+	if (!ahead(0.F)) {
 		return 0;
 	}
-	const auto& space = m_worldState.getSpace();
 	const auto shape = space.shapeBox(m_entities.getComponent<ska::cp::HitboxComponent>(entity).shapeIndex);
 	const auto vector = DirectionVector(direction);
 	// The nearest side first : the way in front is free there, and the way aside to it too
@@ -88,7 +114,7 @@ int GridMovementSystem::cornerSide(ska::EntityId entity, int direction) const {
 			constexpr auto Inset = 1.;
 			const auto aside = cpBBNew(std::min(shape.l, shape.l + across.x) + Inset, std::min(shape.b, shape.b + across.y) + Inset,
 				std::max(shape.r, shape.r + across.x) - Inset, std::max(shape.t, shape.t + across.y) - Inset);
-			if (!wallAhead(entity, direction, static_cast<float>(offset), CornerCut) && !space.staticShapeIn(aside)) {
+			if (!ahead(static_cast<float>(offset)) && !space.staticShapeIn(aside) && !post(aside)) {
 				return side;
 			}
 		}
@@ -349,6 +375,10 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 		dx = (m_toggles[ska::MoveRight] ? 1 : 0) - (m_toggles[ska::MoveLeft] ? 1 : 0);
 		dy = (m_toggles[ska::MoveDown] ? 1 : 0) - (m_toggles[ska::MoveUp] ? 1 : 0);
 	}
+	if (controlled && (grid.autopilot.x != 0 || grid.autopilot.y != 0)) {
+		dx = grid.autopilot.x;
+		dy = grid.autopilot.y;
+	}
 	const auto moving = dx != 0 || dy != 0;
 	// One of the 4 directions : the one it faces while it is still held (a diagonal keeps it), else the one held
 	if (moving) {
@@ -436,6 +466,31 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 		}
 		if ((grid.velocity.y < 0.F && shape.b + grid.velocity.y * seconds < 0.) || (grid.velocity.y > 0.F && shape.t + grid.velocity.y * seconds > height)) {
 			grid.velocity.y = 0.F;
+		}
+	}
+
+	// What stands anchored in a dungeon is a whole block for it : never further into one
+	if (m_entities.hasComponent<ska::cp::HitboxComponent>(entity) && (grid.velocity.x != 0.F || grid.velocity.y != 0.F)) {
+		const auto shape = m_worldState.getSpace().shapeBox(m_entities.getComponent<ska::cp::HitboxComponent>(entity).shapeIndex);
+		const auto overlap = [](const cpBB& a, const cpBB& b) {
+			const auto w = std::min(a.r, b.r) - std::max(a.l, b.l), h = std::min(a.t, b.t) - std::max(a.b, b.b);
+			// (How deep ; a pixel or two, along its side, is nothing)
+			return w > 0. && h > 0. ? std::max(0., std::min(w, h) - 2.5) : 0.;
+		};
+		const auto seconds = static_cast<double>(dt) / 1000.;
+		for (const auto& post : m_worldState.postsNear(shape)) {
+			const auto now = overlap(shape, post);
+			const auto mx = grid.velocity.x * seconds, my = grid.velocity.y * seconds;
+			if (overlap(cpBBNew(shape.l + mx, shape.b, shape.r + mx, shape.t), post) > now) {
+				grid.velocity.x = 0.F;
+			}
+			if (overlap(cpBBNew(shape.l, shape.b + my, shape.r, shape.t + my), post) > now) {
+				grid.velocity.y = 0.F;
+			}
+			const auto kx = grid.velocity.x * seconds, ky = grid.velocity.y * seconds;
+			if (kx != 0. && ky != 0. && overlap(cpBBNew(shape.l + kx, shape.b + ky, shape.r + kx, shape.t + ky), post) > now) {
+				grid.velocity.x = 0.F;
+			}
 		}
 	}
 

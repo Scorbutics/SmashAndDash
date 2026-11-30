@@ -1,4 +1,5 @@
 #pragma once
+#include <chipmunk/chipmunk.h>
 #include <utility>
 #include <map>
 #include <tuple>
@@ -40,6 +41,7 @@ namespace ska {
 	}
 }
 struct GameScriptModules;
+class Walker;
 class BattleRules;
 class BattleStage;
 
@@ -156,6 +158,9 @@ public:
 	// The map is a floor of a dungeon (World/Dungeon) : the camera holds on its rooms, the room the player is in as high as the screen
 	bool dungeon() const;
 	float mapZoom() const;
+	// What stands anchored there (a door, a hedge, a rock), as a whole block (its body is its feet only : one would walk above it in a
+	// doorway), around a box (pixels)
+	std::vector<cpBB> postsNear(const cpBB& box);
 	// The room of a dungeon a point is in (pixels), the one the camera shows (between two of them while it goes)
 	static constexpr int RoomPixelsX = 17 * 48;
 	static constexpr int RoomPixelsY = 13 * 48;
@@ -178,6 +183,8 @@ public:
 	BattleStage* battleStage() { return m_battleStage; }
 	// A choice asked by a script (GameDialog.select), drawn by the menu of the trainer
 	ChoicePrompt& prompt() { return m_prompt; }
+	// The player walked by the tools
+	Walker& walker() { return *m_walker; }
 	// The PC is asked for by a script (Interface.box) : the menu of the trainer opens it, once
 	void askBox() { m_boxAsked = true; }
 	bool takeBox() { return std::exchange(m_boxAsked, false); }
@@ -364,6 +371,7 @@ private:
 	std::unique_ptr<ska::scripting::ScriptVM> m_scripts;
 	std::unique_ptr<ska::scripting::EngineModule> m_engineScriptModule;
 	std::unique_ptr<GameScriptModules> m_gameScriptModules;
+	std::unique_ptr<Walker> m_walker;
 	std::unique_ptr<BattleRules> m_battleRules;
 	unsigned int m_battles = 0;
 	bool m_lastBattleWon = false;

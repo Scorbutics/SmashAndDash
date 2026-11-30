@@ -81,6 +81,12 @@ public:
 	InventoryScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
 };
 
+// The player walked by the tools (Gameplay/Dev/Walker.h) : Walker = import "bind:game.walker"
+class WalkerScriptModule : public GameScriptModule {
+public:
+	WalkerScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+};
+
 // The Carnet of the trainer (Data/Carnet.h) : Carnet = import "bind:game.carnet"
 class CarnetScriptModule : public GameScriptModule {
 public:
@@ -101,4 +107,5 @@ struct GameScriptModules {
 	SaveScriptModule save;
 	InventoryScriptModule inventory;
 	CarnetScriptModule carnet;
+	WalkerScriptModule walker;
 };

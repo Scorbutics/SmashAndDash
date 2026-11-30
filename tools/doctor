@@ -128,6 +128,9 @@ check_fails "dungeon-ctl : a step that fails is seen" 'FAIL  boss' tools/dungeon
 check "reach-sweep (an object is taken by the action key)" "all as a player expects" tools/reach-sweep $FAST w_arbre_31_30_0 42 32
 check "speed : sad-run down" '"exit": 0' tools/sad-run down $FAST
 check "odds" 'won   4 /   4' tools/odds 19:2 --team 40 --times 4 --jobs 4
+check "dungeon-lab (200 dungeons as data)" '0 wrong' tools/dungeon-lab --seeds 1-40
+check "room (a puzzle of each kind, on foot)" '5 of 5' tools/room --seeds 1 --jobs 2
+tools/room --down >/dev/null 2>&1 || true
 check "dungeon : a plan" 'L.Arbre creux, seed 7' tools/dungeon 7
 trap - EXIT
 tools/sad-run rm $RUN >/dev/null 2>&1 || true

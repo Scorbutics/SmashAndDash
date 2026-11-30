@@ -1,0 +1,186 @@
+# The crucible (the forge) : pushed, it slides until a block of slag or the edge of the rails stops it ; it has to come into its mould (it
+# is caught by it as it passes). The lever brings it back. Its solution can be walked : the player can go behind it at each push.
+# The cells : Width x Height from Left, Top ; 0 free, 1 slag. The ring around them is free, for the player only
+Dice = import "wd:Levels/puzzles/dice"
+
+# The seeds whose first draw is a good one (tools/puzzles-seeds)
+SEEDS = [1, 4, 11, 16, 19, 25, 31, 47, 50, 55, 57, 60, 77, 78, 91, 92, 100, 109, 114, 120, 141, 145, 151, 156, 157, 160, 163, 165, 167, 168, 172, 174, 178, 182, 189, 190, 192, 194, 199, 203, 205, 207, 221, 243, 254, 256, 258, 267, 271, 272, 276, 281, 286, 295, 300, 301, 303, 307, 308, 314]
+
+Left = 3
+Top = 4
+Width = 11
+Height = 7
+Cells = 77
+# Down, right, up, left (the facing of the player)
+DX = [0, 1, 0, -1]
+DY = [1, 0, -1, 0]
+
+index = function(x: int, y: int) : int do
+	return (y - Top) * Width + x - Left
+end
+
+block = function(k: int) : int do
+	return k % Width + Left + 100 * (k / Width + Top)
+end
+
+inside = function(x: int, y: int) : bool do
+	return x >= 0 && x < Width && y >= 0 && y < Height
+end
+
+# Where it stops, pushed from a cell in a direction (the cell itself : it does not move)
+slide = function(p: int[], from: int, d: int) : int do
+	x = from % Width
+	y = from / Width
+	going = true
+	while going do
+		nx = x + DX[d]
+		ny = y + DY[d]
+		if inside(nx, ny) == false || p[ny * Width + nx] == 1
+			going = false
+		else
+			x = nx
+			y = ny
+			if y * Width + x == p[Cells + 1]
+				going = false
+			end
+		end
+	end
+	return y * Width + x
+end
+
+# The cells the player walks to from the ring, the crucible at "at" (the mould blocks too)
+walked = function(p: int[], at: int) : bool[] do
+	seen = []: bool
+	list = []: int
+	for(k = 0
+	 k < Cells
+	 k = k + 1) do
+		ok = p[k] == 0 && k != at && k != p[Cells + 1] && (k % Width == 0 || k % Width == Width - 1 || k < Width || k >= Cells - Width)
+		seen = seen + ok
+		if ok
+			list = list + k
+		end
+	end
+	i = 0
+	while i < list.size() do
+		x = list[i] % Width
+		y = list[i] / Width
+		for(d = 0
+		 d < 4
+		 d = d + 1) do
+			if inside(x + DX[d], y + DY[d])
+				n = (y + DY[d]) * Width + x + DX[d]
+				if seen[n] == false && p[n] == 0 && n != at && n != p[Cells + 1]
+					seen[n] = true
+					list = list + n
+				end
+			end
+		end
+		i = i + 1
+	end
+	return seen
+end
+
+# The player can be behind it, to push it in a direction
+behind = function(seen: bool[], at: int, d: int) : bool do
+	x = at % Width - DX[d]
+	y = at / Width - DY[d]
+	if inside(x, y) == false
+		return true
+	end
+	return seen[y * Width + x]
+end
+
+# A puzzle : [its cells x 77, the crucible, the mould]
+draw = function(dice: int[]) : int[] do
+	p = []: int
+	for(k = 0
+	 k < Cells
+	 k = k + 1) do
+		cell = 0
+		if Dice.roll(dice, 100) < 17
+			cell = 1
+		end
+		p = p + cell
+	end
+	a = Width * (1 + Dice.roll(dice, Height - 2)) + 1 + Dice.roll(dice, Width - 2)
+	b = Width * (1 + Dice.roll(dice, Height - 2)) + 1 + Dice.roll(dice, Width - 2)
+	p[a] = 0
+	p[b] = 0
+	return p + a + b
+end
+
+# The pushes, in order : the cell of the crucible + 1000 x the direction ; [] : no way
+pushes = function(p: int[]) : int[] do
+	if p[Cells] == p[Cells + 1]
+		return []: int
+	end
+	list = [p[Cells]]
+	from = [-1]
+	way = [-1]
+	seen = []: bool
+	for(k = 0
+	 k < Cells
+	 k = k + 1) do
+		seen = seen + false
+	end
+	seen[p[Cells]] = true
+	found = -1
+	i = 0
+	while i < list.size() && found < 0 do
+		ground = walked(p, list[i])
+		for(d = 0
+		 d < 4
+		 d = d + 1) do
+			if behind(ground, list[i], d)
+				n = slide(p, list[i], d)
+				if seen[n] == false
+					# (And back to the ring after it)
+					after = walked(p, n)
+					if n == p[Cells + 1] || behind(after, list[i], d)
+						seen[n] = true
+						list = list + n
+						from = from + i
+						way = way + d
+						if n == p[Cells + 1]
+							found = list.size() - 1
+						end
+					end
+				end
+			end
+		end
+		i = i + 1
+	end
+	result = []: int
+	while found > 0 do
+		result = [list[from[found]] + 1000 * way[found]] + result
+		found = from[found]
+	end
+	return result
+end
+
+start = function(seed: int) : int[] do
+	return Dice.from(seed)
+end
+
+attempt = function(dice: int[]) : int[] do
+	p = draw(dice)
+	count = pushes(p).size()
+	if count >= 4 && count <= 8
+		return p
+	end
+	return []: int
+end
+
+layout = function(seed: int) : int[] do
+	return draw(Dice.from(SEEDS[seed % SEEDS.size()]))
+end
+
+# The blocks of the crucible + 10000 x the direction
+solution = function(seed: int) : int[] do
+	result = []: int
+	pushes(layout(seed)) | (m) do
+		result = result + (block(m % 1000) + 10000 * (m / 1000))
+	end
+	return result
+end

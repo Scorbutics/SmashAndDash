@@ -57,7 +57,8 @@ namespace dungeon {
 	// The species of a dungeon : a few of its theme
 	std::vector<int> WildOf(const Place& place, std::uint64_t seed);
 
-	// The puzzle of a room with a treasure (Levels/puzzle.miniska : 0 the hedges, 1 the lianas ; the tree for now), -1 : none. Not where
+	// The puzzle of a room (its treasure, or a fight room that does not close : Levels/puzzle.miniska : 0 the hedges, 1 the lianas, 2 the
+	// tides, 3 the crucible, 4 the mosaic), -1 : none. Not where
 	// there are stairs : it fills the room
 	int RoomPuzzle(const Layout& layout, const Place& place, int room);
 

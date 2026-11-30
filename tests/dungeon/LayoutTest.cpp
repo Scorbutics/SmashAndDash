@@ -42,6 +42,31 @@ int main(int argc, char** argv) {
 		}
 		return 0;
 	}
+	// dump <faction> <first seed> <count> [first] : floors as data (tools/dungeon-lab) : "dungeon", its floors, a letter a block (# it blocks, ^ v
+	// stairs, . free), its events
+	if (argc >= 5 && std::string{ argv[1] } == "dump") {
+		const auto from = std::strtoull(argv[3], nullptr, 10), many = std::strtoull(argv[4], nullptr, 10);
+		for (auto seed = from; seed < from + many; seed++) {
+			auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, dungeon::ThemeOf(std::atoi(argv[2])) };
+			place.first = argc > 5;
+			const auto layout = dungeon::Generate(place.theme, seed, place.first);
+			std::printf("dungeon %llu\n", static_cast<unsigned long long>(seed));
+			for (const auto& floor : dungeon::Build(layout, place)) {
+				std::printf("floor %s %d %d\n", floor.name.c_str(), floor.width, floor.height);
+				for (auto y = 0; y < floor.height; y++) {
+					auto line = std::string{};
+					for (auto x = 0; x < floor.width; x++) {
+						line += floor.walk(x, y) ? '.' : '#';
+					}
+					std::printf("%s\n", line.c_str());
+				}
+				for (const auto& event : floor.events) {
+					std::printf("event %s\n", event.c_str());
+				}
+			}
+		}
+		return 0;
+	}
 	if (argc == 3 && std::string{ argv[1] } == "draw") {
 		const auto layout = dungeon::Generate(theme, std::strtoull(argv[2], nullptr, 10));
 		const auto wrong = dungeon::Check(theme, layout);
@@ -248,6 +273,10 @@ int main(int argc, char** argv) {
 			for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
 				const auto kind = layout.rooms[static_cast<std::size_t>(i)].kind;
 				if (kind != dungeon::RoomKind::Fight && kind != dungeon::RoomKind::Nest) {
+					continue;
+				}
+				// (A puzzle fills it)
+				if (dungeon::RoomPuzzle(layout, place, i) >= 0) {
 					continue;
 				}
 				const auto shape = dungeon::Shape(layout, place, i);

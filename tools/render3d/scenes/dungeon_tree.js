@@ -135,6 +135,21 @@ export function build(THREE, S, options = {}) {
 	for (const s of [-1, 1]) { const blade = box(stump, s * 0.09, 0.78, 0.06, 0.08, 0.5, 0.04, "#c8d0d8", 0.3); blade.rotation.z = s * 0.28; const ring = S.part(new THREE.TorusGeometry(0.1, 0.035, 6, 12), RED); ring.position.set(-s * 0.13, 0.5, 0.1); stump.add(ring); }
 	const curtain = group("pnj965"); for (let k = 0; k < 7; k++) { box(curtain, (k - 3) * 0.14, 0.62, (k % 2) * 0.07, 0.1, 1.2, 0.08, k % 2 ? "#3c7a2a" : "#4e9a34", 0.45); ball(curtain, (k - 3) * 0.14, 0.26 + (k % 3) * 0.3, 0.12, 0.1, 0.07, 0.04, "#86c22c"); }
 	const liana = group("pnj966"); box(liana, 0, 0.8, 0, 0.1, 1.1, 0.1, "#4e9a34", 0.45); ball(liana, 0, 0.3, 0.06, 0.17, 0.17, 0.15, "#f0c830"); for (const s of [-1, 1]) ball(liana, s * 0.18, 0.6, 0.04, 0.18, 0.06, 0.1, LEAF); box(liana, 0, 0.06, 0, 0.3, 0.1, 0.24, BARK, 0.4);
+	// The tides : the water of a basin, a beached log, a rock, a valve
+	const pool = group("pnj967"); ball(pool, 0, 0.02, 0, 0.5, 0.1, 0.4, "#2f7fc0", { flat: true }); for (const [x, z] of [[-0.16, -0.1], [0.18, 0.04], [-0.06, 0.18]]) ball(pool, x, 0.1, z, 0.14, 0.03, 0.04, "#8fd0ec", { flat: true });
+	const beached = group("pnj968"); box(beached, 0, 0.26, 0, 1, 0.42, 0.42, "#8a6a48", 0.45, { pattern: "planks", scale: 2, steps: 3 }); ball(beached, 0.5, 0.26, 0.02, 0.08, 0.2, 0.2, "#d8a868", { flat: true }); box(beached, -0.1, 0.5, 0.1, 0.12, 0.22, 0.12, "#6e4a30", 0.4);
+	const shellrock = group("pnj969"); ball(shellrock, 0, 0.36, 0, 0.5, 0.44, 0.36, "#6a8a94", { facets: true }); for (const [x, y] of [[-0.2, 0.3], [0.18, 0.46], [0.04, 0.18]]) ball(shellrock, x, y, 0.32, 0.09, 0.07, 0.05, "#f2c8b8");
+	const valve = group("pnj970"); box(valve, 0, 0.34, 0, 0.2, 0.68, 0.2, "#4a6470", 0.2); { const w = S.part(new THREE.TorusGeometry(0.26, 0.06, 8, 18), "#d8423a"); w.position.set(0, 0.72, 0.14); valve.add(w); } box(valve, 0, 0.72, 0.14, 0.5, 0.06, 0.05, "#d8423a", 0.3); box(valve, 0, 0.72, 0.14, 0.06, 0.5, 0.05, "#d8423a", 0.3);
+	// The forge : the crucible, its mould, slag, the lever
+	const pot = group("pnj971"); ball(pot, 0, 0.36, 0, 0.42, 0.38, 0.34, "#3e3a44"); ball(pot, 0, 0.64, 0, 0.32, 0.08, 0.24, "#f0a030", { flat: true }); for (const s of [-1, 1]) box(pot, s * 0.42, 0.5, 0, 0.12, 0.16, 0.12, "#5a6470", 0.3);
+	const mould = group("pnj972"); box(mould, 0, 0.16, 0, 0.9, 0.3, 0.6, "#7a6a60", 0.2); box(mould, 0, 0.32, 0, 0.66, 0.04, 0.4, "#33262a", 0.2, { flat: true }); box(mould, 0, 0.35, 0, 0.3, 0.02, 0.16, "#8a3c2c", 0.3, { flat: true });
+	const slag = group("pnj973"); ball(slag, 0, 0.28, 0, 0.46, 0.36, 0.34, "#4a4046", { facets: true }); ball(slag, 0.16, 0.36, 0.26, 0.1, 0.06, 0.04, "#e8742c", { flat: true }); ball(slag, -0.2, 0.22, 0.28, 0.08, 0.05, 0.04, "#e8742c", { flat: true });
+	const lever = group("pnj974"); box(lever, 0, 0.14, 0, 0.56, 0.28, 0.4, "#5a6470", 0.2); { const h = box(lever, 0.12, 0.56, 0, 0.08, 0.62, 0.08, "#8d98a4", 0.3); h.rotation.z = -0.4; } ball(lever, 0.26, 0.84, 0, 0.11, 0.11, 0.1, RED);
+	// The mosaic : a canvas, a model, of each colour
+	["#d8423a", "#f0c830", "#4fa4e8"].forEach((color, k) => {
+		const c = group(`pnj${975 + k}`); for (const s of [-1, 1]) box(c, s * 0.24, 0.3, 0, 0.08, 0.7, 0.08, BARK, 0.3).rotation.z = s * 0.18; box(c, 0, 0.64, 0.04, 0.76, 0.62, 0.08, "#8a7a60", 0.1); box(c, 0, 0.64, 0.1, 0.64, 0.5, 0.04, color, 0.05, { flat: true });
+		const m = group(`pnj${978 + k}`); box(m, 0, 0.5, 0, 0.14, 1, 0.14, "#5a5348", 0.3); box(m, 0, 0.9, 0.06, 0.6, 0.44, 0.1, "#f0c830", 0.1); ball(m, 0, 0.9, 0.14, 0.2, 0.15, 0.04, color, { flat: true });
+	});
 	const hollow = group("pnj920"); ball(hollow, 0, 0.5, -0.05, 0.62, 0.72, 0.36, BARK, { facets: true }); ball(hollow, 0, 0.34, 0.26, 0.26, 0.36, 0.1, "#1c1412", { flat: true }); ball(hollow, 0, 1.06, -0.1, 0.66, 0.34, 0.36, LEAF, { facets: true });
 	hollow.scale.setScalar(0.82);
 	S.ink(root);

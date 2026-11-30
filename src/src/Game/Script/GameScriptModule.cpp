@@ -3,6 +3,8 @@
 #include "Game/Gameplay/World/Generation/InfiniteFiles.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GameScriptModule.h"
+#include "../Gameplay/Dev/Walker.h"
+#include "Core/Dev/DevConsole.h"
 #include "../Gameplay/World/ChunkOwnedComponent.h"
 #include <limits>
 #include <algorithm>
@@ -1219,7 +1221,8 @@ GameScriptModules::GameScriptModules(ska::scripting::ScriptVM& vm, CustomEntityM
 	battle(vm, entityManager, ged, worldState),
 	save(vm, entityManager, ged, worldState),
 	inventory(vm, entityManager, ged, worldState),
-	carnet(vm, entityManager, ged, worldState) {
+	carnet(vm, entityManager, ged, worldState),
+	walker(vm, entityManager, ged, worldState) {
 }
 
 CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
@@ -1247,6 +1250,48 @@ CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	});
 	m_builder.bindField("see", [&worldState](std::vector<ska::NodeValue> params) {
 		worldState.carnetSee(Int(params[0]), 0);
+		return ska::NodeValue{};
+	});
+	m_builder.generate();
+}
+
+WalkerScriptModule::WalkerScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+	GameScriptModule(vm, "walker") {
+	(void) ged;
+	// Nothing without the development console : a game played does not walk by itself
+	const auto order = [&vm, &worldState](const std::function<void(Walker&)>& give) {
+		if (!ska::DevConsole::get().opened()) {
+			throw std::runtime_error("Walker : only with the development console (SKA_CONSOLE)");
+		}
+		if (worldState.walker().busy()) {
+			throw std::runtime_error("Walker : an order is already going on");
+		}
+		give(worldState.walker());
+		vm.suspendUntil([&worldState]() { return !worldState.walker().busy(); }, [&worldState]() { return ska::NodeValue{ std::make_shared<std::string>(worldState.walker().answer()) }; });
+		return ska::NodeValue{};
+	};
+	m_builder.bindField("to", [order](std::vector<ska::NodeValue> params) {
+		const auto block = ska::Point<int>{ Int(params[0]), Int(params[1]) };
+		return order([block](Walker& walker) { walker.to(block); });
+	});
+	m_builder.bindField("use", [order](std::vector<ska::NodeValue> params) {
+		const auto block = ska::Point<int>{ Int(params[0]), Int(params[1]) };
+		const auto side = Int(params[2]);
+		return order([block, side](Walker& walker) { walker.use(block, side); });
+	});
+	m_builder.bindField("useNamed", [order, &entityManager, &worldState](std::vector<ska::NodeValue> params) {
+		const auto* entity = worldState.getEntityLocator().getEntityId(String(params[0]));
+		if (entity == nullptr || !entityManager.hasComponent<ska::PositionComponent>(*entity)) {
+			throw std::runtime_error("Walker : no \"" + String(params[0]) + "\" on the map");
+		}
+		const auto& position = entityManager.getComponent<ska::PositionComponent>(*entity);
+		const auto block = ska::Point<int>{ static_cast<int>(std::lround(static_cast<float>(position.x) / 48.F)), static_cast<int>(std::lround(static_cast<float>(position.y) / 48.F)) };
+		const auto side = Int(params[1]);
+		return order([block, side](Walker& walker) { walker.use(block, side); });
+	});
+	m_builder.bindField("settle", [order](std::vector<ska::NodeValue>) { return order([](Walker& walker) { walker.settle(); }); });
+	m_builder.bindField("care", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.walker().care(params[0].nodeval<bool>());
 		return ska::NodeValue{};
 	});
 	m_builder.generate();

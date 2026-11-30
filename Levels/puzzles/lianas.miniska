@@ -4,6 +4,9 @@
 # The cells : 0 1 2 above 3 4 5, 6 the ring around them (the doors). A block of the room : x + 100 y.
 Dice = import "wd:Levels/puzzles/dice"
 
+# The seeds whose first draw is a good one (tools/puzzles-seeds)
+SEEDS = [247, 702, 2971, 3053, 3184, 4187, 4857, 6120, 6326, 6618, 8725, 9218, 9677, 10174, 10901, 13044, 14880, 15727, 16323, 16324, 17103, 17391, 17760, 19236, 19249, 19916, 19925, 20801, 20817, 22084, 22147, 23772, 23823, 24719, 26066, 26070, 26330, 27364, 28166, 28605, 29028, 29663, 30042, 30739, 31622, 32480, 32749, 33811, 34898, 35086, 35192, 35701, 36236, 36977, 37128, 38336, 38688, 38833, 39009, 39503]
+
 Cells = 7
 Outside = 6
 Goal = 1
@@ -157,7 +160,8 @@ pullsOf = function(p: int[], found: int[]) : int[] do
 end
 
 # From every state reached, the chest can still be reached
-safeOf = function(found: int[], p: int[]) : bool do
+# From every state reached, a cell can still be
+leads = function(found: int[], p: int[], target: int) : bool do
 	size = found.size() / 2
 	good = []: bool
 	for(k = 0
@@ -174,7 +178,7 @@ safeOf = function(found: int[], p: int[]) : bool do
 		 i = i - 1) do
 			at = found[i]
 			if good[at] == false
-				ok = at % Cells == Goal
+				ok = at % Cells == target
 				if ok == false
 					next(p, at) | (n) do
 						if good[n]
@@ -191,6 +195,11 @@ safeOf = function(found: int[], p: int[]) : bool do
 		end
 	end
 	return count == size
+end
+
+# The chest, and the ring again after it
+safeOf = function(found: int[], p: int[]) : bool do
+	return leads(found, p, Goal) && leads(found, p, Outside)
 end
 
 pulls = function(p: int[]) : int[] do
@@ -244,10 +253,5 @@ attempt = function(dice: int[]) : int[] do
 end
 
 layout = function(seed: int) : int[] do
-	dice = Dice.from(seed)
-	p = []: int
-	while p.size() == 0 do
-		p = attempt(dice)
-	end
-	return p
+	return draw(Dice.from(SEEDS[seed % SEEDS.size()]))
 end

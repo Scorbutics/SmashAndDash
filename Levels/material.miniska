@@ -1,0 +1,24 @@
+# What the dungeons give (Data/Items) : a material each, for the crafting to come (their chests, their rooms cleared), a tool (from their
+# guardian, once) : the tree 11, 15 ; the forge 12, 16 ; the cave 13, 17 ; the workshop 14, 18. The loot of a place is changed here.
+# The kind of a dungeon, by its name (w_<kind>_<rx>_<ry>) : 0 the tree, 1 the forge, 2 the cave, 3 the workshop
+kind = function(dungeon: string) : int do
+	if dungeon.size() < 4
+		return 0
+	end
+	# (w_arbre_, w_forge_, w_grotte_, w_atelier_ : arbre and atelier by their second letter)
+	first = dungeon[2] + dungeon[3]
+	return match first
+		when "fo" then 1
+		when "gr" then 2
+		when "at" then 3
+		else 0
+	end
+end
+
+of = function(dungeon: string) : int do
+	return 11 + kind(dungeon)
+end
+
+tool = function(dungeon: string) : int do
+	return 15 + kind(dungeon)
+end
