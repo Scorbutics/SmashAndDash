@@ -8,6 +8,7 @@ does not work (exit 1). "ok" lines, then "finished".
 --time : how long each step took. DUNGEON_SPEED=1 : to watch it."""
 import glob
 import os
+import shutil
 import re
 import sys
 import time
@@ -255,7 +256,21 @@ except Failure as e:
         picture = "" if ".png" in str(e) else f" ; at {game.where()} ; {game.shot('dungeon_fail')}"
     except Failure:
         picture = ""
-    sys.exit(f"FAIL  {e}{picture}")
+    # (What it left, kept : the run folder is made again by the next one)
+    kept = os.path.join(os.path.dirname(os.path.abspath(game.folder)), "..", "failed", time.strftime("%d-%Hh%Mm%S-") + os.path.basename(game.folder))
+    try:
+        os.makedirs(kept, exist_ok=True)
+        for name in ("stdout.log", "shots/dungeon_fail.png"):
+            if os.path.exists(f"{game.folder}/{name}"):
+                shutil.copy(f"{game.folder}/{name}", kept)
+        shutil.copytree(f"{game.folder}/Saves", f"{kept}/Saves", ignore=shutil.ignore_patterns("World"), dirs_exist_ok=True)
+        with open(f"{kept}/walls.txt", "w") as out:
+            x, y, _ = game.where()
+            out.write(str(e) + "\n" + game.script("tools/agent/walls.miniska", 60, 60, max(0, x - 30), max(0, y - 30)))
+            out.write("\n" + game.script("external/ska/tools/agent/entities.miniska", "trainer"))
+    except (OSError, Failure) as error:
+        print(f"(not all kept : {error})")
+    sys.exit(f"FAIL  {e}{picture} ; kept in {os.path.normpath(kept)}")
 finally:
     try:
         game.eval('Walker.care(false)\nDev.reply("")')

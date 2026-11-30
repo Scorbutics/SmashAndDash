@@ -88,14 +88,20 @@ class Player:
         self.g.speed(a.speed)
         # The start (Levels/start.miniska ; tools/start-play plays its lessons) : one canvas at once
         self.g.eval('Walker.settle()')
-        self.g.wait(9000)
+        self.g.wait(3000)
         self.g.eval('Walker.settle()')
         self.g.eval('["depart_pinceau_su", "depart_filet_su", "depart_poing_su", "depart_soin_su"] | (lesson, k) do\nCarnet.claim(lesson)\nend\nDev.reply("")')
+        self.look()
+        door = (self.x, self.y - 1)
+        self.g.eval(f"Walker.to({door[0]}, {door[1]})")
+        self.g.wait(2500)
+        self.g.eval('Walker.settle()')
         self.g.eval(f'Walker.useNamed("depart_toile_{self.k % 4}", -1)')
         self.g.wait(1500)
         self.g.eval('Walker.settle()')
         if self.g.eval("(Party.size(): string)") != "1":
             raise Failure("the start : no Pokemon")
+        self.g.warp(f"w_{door[0] // 40}_{(door[1] + 1) // 40}", door[0] % 40, (door[1] + 1) % 40)
         self.look()
         self.say(f"it woke {self.g.eval('Party.species(0)')}")
 

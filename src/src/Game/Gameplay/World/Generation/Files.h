@@ -25,7 +25,7 @@ namespace worldgen {
 	// its .ini, its wild Pokemon at that level) ; 13 : the lairs (a champion in each region, a boss in some : their events) ;
 	// 14 : the dungeons (World/Dungeon : their floors, the event of their tree) ;
 	// 15 : their tree a landmark, their puzzles, the levels of their guardians
-	constexpr int WorldVersion = 27;
+	constexpr int WorldVersion = 28;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village
@@ -33,6 +33,10 @@ namespace worldgen {
 		std::string map;
 		int x = 0;
 		int y = 0;
+		// Where a new game begins ("" : there)
+		std::string spawnMap;
+		int spawnX = 0;
+		int spawnY = 0;
 	};
 
 	// The light of a room, one value per block corner : the shade of the back wall and of the furniture

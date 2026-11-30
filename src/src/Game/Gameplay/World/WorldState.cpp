@@ -180,7 +180,8 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 			auto context = ska::scripting::ScriptContext{};
 			context.name = file;
 			getScripts().start(file, { "arrive", chunk.name, std::to_string(chunk.blocks.x), std::to_string(chunk.blocks.y), std::to_string(static_cast<int>(chunk.season)),
-				std::to_string(chunk.roll), std::to_string(chunk.door ? chunk.door->x : -1), std::to_string(chunk.door ? chunk.door->y : -1) }, context);
+				std::to_string(chunk.roll), std::to_string(chunk.door ? chunk.door->x : -1), std::to_string(chunk.door ? chunk.door->y : -1),
+				std::to_string(chunk.atelier ? chunk.atelier->x : -1), std::to_string(chunk.atelier ? chunk.atelier->y : -1) }, context);
 		}
 	}
 	updatePainted(timeStep);
@@ -332,19 +333,6 @@ bool WorldState::holdsCarnet() {
 bool WorldState::holdsBrush() {
 	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
 	return trainer != nullptr && m_entityManager.hasComponent<BrushComponent>(*trainer);
-}
-
-bool WorldState::areaFree(const int x, const int y, const int width, const int height) {
-	for (auto by = y; by < y + height; by++) {
-		for (auto bx = x; bx < x + width; bx++) {
-			if (!freeBlock(bx, by, false)) {
-				return false;
-			}
-		}
-	}
-	const auto size = static_cast<double>(m_world.getBlockSize());
-	constexpr auto Margin = 4.;
-	return !getSpace().shapeIn(cpBBNew(x * size + Margin, y * size + Margin, (x + width) * size - Margin, (y + height) * size - Margin));
 }
 
 void WorldState::carnetChanged(const int species, const Carnet::Stage stage) {

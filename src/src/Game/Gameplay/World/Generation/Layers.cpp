@@ -258,6 +258,9 @@ std::vector<worldgen::RoomTemplate> worldgen::LoadRoomTemplates(const std::strin
 worldgen::World::World(const Terrain& terrain, const Shapes& shapes, const std::vector<RoomTemplate>& rooms, const RegionOptions* region) :
 	m_terrain(terrain), m_shapes(shapes), m_seed(terrain.plan().seed()), m_tiles(region != nullptr) {
 	if (region != nullptr) {
+		m_atelier = region->atelier;
+	}
+	if (region != nullptr) {
 		m_x0 = region->x0;
 		m_y0 = region->y0;
 		m_width = region->width;
@@ -1113,9 +1116,10 @@ void worldgen::World::placeRooms(const std::vector<RoomTemplate>& templates) {
 		if (m_region && !(m_regionX0 <= doorX && doorX < m_regionX0 + m_regionSize && m_regionY0 <= doorY && doorY < m_regionY0 + m_regionSize)) {
 			continue;
 		}
+		const auto atelier = m_atelier && *m_atelier == std::pair<int, int>{ doorX, doorY };
 		auto choices = std::vector<const RoomTemplate*>{};
 		for (const auto& t : templates) {
-			if (t.name.rfind(kind + "_", 0) == 0) {
+			if (t.name.rfind((atelier ? "atelier" : kind) + "_", 0) == 0) {
 				choices.push_back(&t);
 			}
 		}
@@ -1249,6 +1253,9 @@ void worldgen::World::placeRooms(const std::vector<RoomTemplate>& templates) {
 		}
 		for (const auto& [x, y] : counter) {
 			room.events.push_back(std::to_string(x + ox) + " " + std::to_string(y + oy) + " 1 Levels/pokescript.miniska");
+		}
+		if (atelier) {
+			room.events.push_back("0 0 0 Levels/start.miniska, room, " + std::to_string(doorX) + ", " + std::to_string(doorY) + ", " + std::to_string(ox) + ", " + std::to_string(oy));
 		}
 		if (kind == "rest") {
 			for (const auto& [x, y] : beds) {

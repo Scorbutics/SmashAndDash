@@ -150,8 +150,6 @@ public:
 	void equipTrainer();
 	bool holdsCarnet();
 	bool holdsBrush();
-	// A rectangle of blocks is all open ground : no wall at all in it, even thin (the rim of a cliff), no character, no water
-	bool areaFree(int x, int y, int width, int height);
 	// The new stages since the last call (the notices to show)
 	std::vector<std::pair<int, Carnet::Stage>> takeCarnetNews();
 	ska::cp::Space& getSpace();
@@ -299,6 +297,7 @@ public:
 	// The blocks around the player, or its region (<= 0), gain their colours : how much of the region is painted (percents)
 	int paint(int radius);
 	int paintedPercent();
+	int paintedBlocks() const { return m_painted.blocks(); }
 	// The species met the least often where the player is (0 : none) : asks the rules, not in a step of a script
 	int rarest();
 	// From the player to the nearest envoy, in blocks

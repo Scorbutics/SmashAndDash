@@ -30,6 +30,8 @@ namespace worldgen {
 		void prepare();
 		// Where the player starts : the block below the centre of the first village
 		Start start();
+		// Where a new game begins there : in front of the workshop
+		void spawn(Start& start);
 		// The files of a chunk are there
 		bool written(int cx, int cy) const;
 		// The region of a chunk planned and built (kept : its chunks are then written quickly)

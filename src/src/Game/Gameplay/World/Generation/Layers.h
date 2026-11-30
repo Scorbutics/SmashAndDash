@@ -100,6 +100,8 @@ namespace worldgen {
 		int regionX0 = 0, regionY0 = 0, regionSize = 0;
 		// Its lair : a boss (else a champion : infinite.py place_lairs)
 		bool bossLair = false;
+		// The door of the workshop of the start (the game only, the reference does not know it : its room is an atelier_*.txt)
+		std::optional<std::pair<int, int>> atelier;
 		// The sea of the blocks built, by rows : SeaNone, SeaReef (a rock out of the water), SeaDeep (darker waves)
 		std::vector<std::uint8_t> sea;
 		static constexpr std::uint8_t SeaNone = 0, SeaReef = 1, SeaDeep = 2;
@@ -175,6 +177,7 @@ namespace worldgen {
 		double top(int x, int y) const;
 
 		const Terrain& m_terrain;
+		std::optional<std::pair<int, int>> m_atelier;
 		const Shapes& m_shapes;
 		std::int64_t m_seed;
 		int m_x0 = 0, m_y0 = 0, m_width = 0, m_height = 0;

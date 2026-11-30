@@ -65,6 +65,14 @@ void chunks::Painted::update(const unsigned int elapsed) {
 	}
 }
 
+int chunks::Painted::blocks() const {
+	auto count = std::size_t{ 0 };
+	for (const auto& [at, bits] : m_chunks) {
+		count += bits.count();
+	}
+	return static_cast<int>(count) * Cell * Cell;
+}
+
 bool chunks::Painted::painted(const int blockX, const int blockY) const {
 	return get(FloorDiv(blockX, Cell), FloorDiv(blockY, Cell));
 }

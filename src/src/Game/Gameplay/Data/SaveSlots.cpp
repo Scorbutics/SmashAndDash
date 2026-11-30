@@ -146,9 +146,9 @@ void SaveSlots::WorldGenerated(const std::string& name, std::int64_t seed, const
 	// The entities of the chunks were of the world before
 	std::remove((SaveDirectory() + name + "/Chunks.txt").c_str());
 	if (fresh || other) { // a world generated again (the same seed, the same world) : the trainer stays where it was
-		reader.set("Trainer start_map_name", start.map);
-		reader.set("Trainer start_posx", start.x);
-		reader.set("Trainer start_posy", start.y);
+		reader.set("Trainer start_map_name", start.spawnMap.empty() ? start.map : start.spawnMap);
+		reader.set("Trainer start_posx", start.spawnMap.empty() ? start.x : start.spawnX);
+		reader.set("Trainer start_posy", start.spawnMap.empty() ? start.y : start.spawnY);
 	}
 	reader.save(Trainer(name));
 }

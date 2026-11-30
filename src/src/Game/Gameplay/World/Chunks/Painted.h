@@ -30,6 +30,8 @@ namespace chunks {
 		float at(float x, float y) const;
 		// How much of a rectangle of blocks is painted, percents
 		int percent(int blockX, int blockY, int width, int height) const;
+		// The blocks painted, everywhere
+		int blocks() const;
 		bool empty() const { return m_chunks.empty(); }
 
 		// Changed since the last save

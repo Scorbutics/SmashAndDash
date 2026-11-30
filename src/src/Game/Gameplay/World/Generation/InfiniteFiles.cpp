@@ -91,6 +91,19 @@ worldgen::Start worldgen::InfiniteWriter::start() {
 	return *m_start;
 }
 
+void worldgen::InfiniteWriter::spawn(Start& start) {
+	const auto [i, j] = m_world->start();
+	if (const auto* v = m_world->village(i, j); v != nullptr) {
+		const auto [x, y] = AtelierDoor(v->v);
+		// (Right in front of it, where its way out leads)
+		const auto cx = x / Chunk;
+		const auto cy = (y + 1) / Chunk;
+		start.spawnMap = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		start.spawnX = x - cx * Chunk;
+		start.spawnY = y + 1 - cy * Chunk;
+	}
+}
+
 bool worldgen::InfiniteWriter::written(int cx, int cy) const {
 	const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 	// (its last file : a chunk being written, or left half written, is not)
@@ -115,6 +128,10 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	built->rx = rx;
 	built->ry = ry;
 	built->plan = std::make_unique<RegionBuilder>(*m_world, rx, ry);
+	const auto [vi, vj] = m_world->start();
+	if (const auto* village = m_world->village(vi, vj); village != nullptr) {
+		built->plan->setAtelier(AtelierDoor(village->v));
+	}
 	built->world = built->plan->build(m_data->shapes, m_data->templates);
 	built->images = std::make_unique<TileImages>(*m_data->atlas, built->world->tiles());
 	// The rooms of the region (their doors are in its chunks : entered once one of them is written)
@@ -177,6 +194,7 @@ bool worldgen::InfiniteWorldWriter::step() {
 		m_writer->prepare();
 	} else if (m_step == 1) {
 		m_start = m_writer->start();
+		m_writer->spawn(m_start);
 		const auto at = m_start.map.find('_', 2);
 		m_cx = std::stoi(m_start.map.substr(2, at - 2));
 		m_cy = std::stoi(m_start.map.substr(at + 1));

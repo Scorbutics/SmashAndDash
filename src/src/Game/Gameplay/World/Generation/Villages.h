@@ -61,6 +61,10 @@ namespace worldgen {
 		std::string name; // UTF-8
 	};
 
+	// The house of the village that is the workshop of the start (the game : the first village), the nearest to its healing centre :
+	// the block of its door ; the centre of the village without a house
+	Block AtelierDoor(const Village& village);
+
 	// The distance (blocks, 4 neighbours) to the nearest of the cells, up to limit
 	std::map<Block, int> DistanceTo(const Blocks& cells, int limit);
 

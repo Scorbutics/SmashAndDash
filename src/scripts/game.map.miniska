@@ -25,6 +25,8 @@ season = function() : int do return -1 end
 # its whole region (0). How much of the region is painted then (percents ; 0 in a room, in another world)
 paint = function(radius: int) : int do return 0 end
 painted = function() : int do return 0 end
+# How many blocks are painted, in the whole world (known in a room too)
+paintedBlocks = function() : int do return 0 end
 
 # The species met the least often where the player is (its biome, its level, the water in sight ; 0 : none)
 # (It uses the battle rules, scripts : the script waits for the next update.)
@@ -47,9 +49,6 @@ blockHasProperty = function(layer: int, x: int, y: int, property: int) : bool do
 # Nothing at a block position where a character stands on it (the middle of its lower half) : no solid part of a tile,
 # no character (the water is free, blockHasProperty tells it). Out of the map : false
 blockFree = function(x: int, y: int) : bool do return false end
-
-# A rectangle of blocks is all open ground : no wall at all in it, even thin (the rim of a cliff), no character, no water
-areaFree = function(x: int, y: int, width: int, height: int) : bool do return false end
 
 # Shakes the camera during "duration" milliseconds, up to "intensity" pixels (less and less). The script does not wait.
 shake = function(duration: int, intensity: int) do end

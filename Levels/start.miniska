@@ -1,12 +1,15 @@
-# The start of a new game : the blank page. The trainer wakes in a world all sketch, no Carnet, no brush, no Pokemon. Around the healing
-# centre of the first village, four masters (one a faction), each by its unfinished canvas : each teaches one thing (painting,
-# catching, fighting, the healing centre). Their lessons done, the last stroke on one canvas wakes the fossil set in it : the first
-# Pokemon, the first reputation of that faction. What each canvas hides is drawn from the world (the block of the door of the centre).
+# The start of a new game : the blank page. The trainer wakes in a world all sketch, no Carnet, no brush, no Pokemon, in front of the
+# workshop : a house of the first village (worldgen AtelierDoor, its room Resources/Worldgen/rooms/atelier_a.txt). Inside, four
+# masters (one a faction), each by its unfinished canvas : each teaches one thing (painting, catching, fighting, the healing
+# centre). Their lessons done, the last stroke on one canvas wakes the fossil set in it : the first Pokemon, the first reputation
+# of that faction. What each canvas hides is drawn from the world (the block of the door), its name is not told, only a hint.
 # Who has finished a start in another save (Save.knows) can choose a canvas at once.
-# The game starts it when a chunk comes, as Levels/faction.miniska : arrive, <map>, <x>, <y>, <season>, <roll>, <doorX>, <doorY>.
-# A master : talk, <faction>, <species>. A canvas : canvas, <faction>, <species>.
+# The game starts it when a chunk comes, as Levels/faction.miniska : arrive, <map>, <x>, <y>, <season>, <roll>, <doorX>, <doorY>,
+# <atelierX>, <atelierY> (-1 : not this chunk). Its room, as it loads : room, <doorX>, <doorY>, <ox>, <oy> (its top left corner).
+# A master : talk, <faction>. A canvas : canvas, <faction>, <species>. The painted canvas at its door : sign.
 # All of it is Carnet.claim : saved at once. Before the first Pokemon the team is empty, but in the fight of a lesson (a Pokemon
-# lent : a game stopped then is cleaned when the chunk comes back). depart_pinceau : the trainer has its brush ; depart_fini : its Carnet (TrainerThings.h).
+# lent : a game stopped then is cleaned when the room or the chunk comes back). depart_pinceau : the trainer has its brush ;
+# depart_fini : its Carnet (TrainerThings.h)
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
@@ -24,8 +27,9 @@ LESSONS = ["depart_pinceau", "depart_filet", "depart_poing", "depart_soin"]
 MASTERS = ["La maîtresse des Pinceaux", "Le maître des Racines", "Le maître d'armes des Forges", "La maîtresse des Marées"]
 Opened = "depart_ouvert"
 Over = "depart_fini"
-Painted = "depart_peint"
-Place = "depart_lieu_"
+Chosen = "depart_choix_"
+# The blocks to paint for the lesson (the first stroke paints about 1250)
+Wanted = 2000
 # (A fight of a lesson goes on)
 Fight = "depart_combat"
 # The sprites : the envoys, a canvas white, a canvas painted
@@ -37,11 +41,29 @@ Drops = 7
 Balls = 5
 Potions = 3
 Level = 5
+# The room : the column of each canvas, their row (its master 2 blocks on its right) ; beside the door
+COLUMNS = [1, 5, 9, 13]
+Row = 3
+SIDES = [1, -1]
 # The Pokemon lent (the catching, the fight) and who they meet
 Lent = 16
 LentLevel = 6
 Wild = 19
 WildLevel = 2
+
+# What a canvas lets guess
+HINTED = [52, 63, 96, 43, 69, 46, 48, 37, 58, 66, 74, 81, 104, 60, 54, 116, 98, 86]
+HINTS = ["des moustaches, et quelque chose qui brille au front", "quelqu'un d'assis, les yeux clos, qui ne dort pas vraiment", "un long nez, et une envie de bâiller en la regardant", "quelques feuilles en bouquet, et rien d'autre au-dessus du sol", "une tige si fine qu'elle plie au moindre souffle", "des pinces, sous deux chapeaux de sous-bois", "un duvet rond, et des yeux immenses", "une fourrure rousse, des queues qui s'enroulent", "une crinière claire, et des oreilles qui guettent", "des épaules larges, des poings serrés", "un caillou, peut-être. Un caillou avec des bras", "un oeil, deux aimants, et un léger bourdonnement", "un crâne trop grand, un os tenu bien fort", "une spirale, et une queue qui frétille", "une tête trop lourde, tenue à deux mains", "un museau en trompette, une queue enroulée", "deux pinces, dont une plus fière que l'autre", "une corne courte, un sourire, de l'eau froide"]
+
+hintOf = function(species: int) : string do
+	text = ""
+	HINTED | (id, k) do
+		if id == species
+			text = HINTS[k]
+		end
+	end
+	return text
+end
 
 speciesOf = function(faction: int, doorX: int, doorY: int) : int do
 	list = SPECIES[faction]
@@ -59,8 +81,7 @@ end
 lessons = function() : int do
 	n = 0
 	LESSONS | (lesson, k) do
-		# (A master that had no room : nothing to learn from it)
-		if Carnet.claimed(lesson + "_su") || Engine.exists(Engine.entity(masterName(k))) == false
+		if Carnet.claimed(lesson + "_su")
 			n = n + 1
 		end
 	end
@@ -113,18 +134,15 @@ end
 
 painting = function() : bool do
 	if Carnet.claimed(LESSONS[0]) == false
-		GameDialog.message("Le monde n'est qu'un croquis. Tiens, prends ce pinceau.")
-		Engine.setVariable(Painted, 0)
+		GameDialog.message("Dehors, le monde n'est qu'un croquis. Tiens, prends ce pinceau.")
 		Carnet.claim(LESSONS[0])
 		Character.give("brush")
-		Engine.wait(600)
-		Engine.setVariable(Painted, Map.painted())
-		GameDialog.message("Vois : où tu marches, la couleur revient. Ce que tu peins reste peint.")
-		GameDialog.message("Va te promener : reviens quand la région sera peinte à " + ((Map.painted() + 1): string) + " %.")
+		GameDialog.message("Sors : où tu marcheras, la couleur reviendra. Ce que tu peins reste peint.")
+		GameDialog.message("Promène-toi un peu autour du village, puis reviens me voir.")
 		return false
 	end
-	if Map.painted() <= Engine.variable(Painted)
-		GameDialog.message("La région est peinte à " + (Map.painted(): string) + " % : il en faut " + ((Engine.variable(Painted) + 1): string) + ". Marche, peins, reviens.")
+	if Map.paintedBlocks() < Wanted
+		GameDialog.message("Il reste trop de blanc autour du village (" + ((Map.paintedBlocks() * 100 / Wanted): string) + " % de ce que j'attends). Marche, peins, reviens.")
 		return false
 	end
 	GameDialog.message("Les couleurs te suivent ! Une région bien peinte te le rendra.")
@@ -170,7 +188,7 @@ end
 
 healing = function() : bool do
 	if Carnet.claimed(LESSONS[3]) == false
-		GameDialog.message("Vois-tu le centre, juste là ? Entre et parle à l'infirmière, au comptoir.")
+		GameDialog.message("Le centre est tout près, sous son enseigne orange. Entre et parle à l'infirmière, au comptoir.")
 		GameDialog.message("Elle soigne ton équipe, garde tes Pokémon dans le PC, et sauvegarde. Puis reviens.")
 		return false
 	end
@@ -252,6 +270,7 @@ wake = function(faction: int, species: int) : bool do
 	if Carnet.claim(Over) == false
 		return false
 	end
+	Carnet.claim(Chosen + (faction: string))
 	Carnet.claim(LESSONS[0])
 	Character.give("brush")
 	Character.give("carnet")
@@ -260,6 +279,9 @@ wake = function(faction: int, species: int) : bool do
 	season = Map.season()
 	if season >= 0
 		Bag.add(Drops + season, 1)
+	else
+		# (In the workshop : no season there)
+		Bag.add(Drops, 1)
 	end
 	Faction.mark("rep_" + (faction: string) + "_")
 	return true
@@ -270,7 +292,7 @@ canvas = function(faction: int, species: int) do
 		GameDialog.message("La toile est achevée. La couleur y est encore fraîche.")
 		return
 	end
-	GameDialog.message("Une toile inachevée (" + Faction.NAMES[faction] + "). Un fossile y est serti ; une silhouette l'entoure : " + Party.speciesOf(species) + ".")
+	GameDialog.message("Une toile inachevée (" + Faction.NAMES[faction] + "). Un fossile y est serti ; autour, quelques traits : " + hintOf(species) + ".")
 	if ready() == false
 		GameDialog.message("Il manque une main sûre pour la finir. Les maîtres ont des choses à t'apprendre (" + (lessons(): string) + " / 4).")
 		return
@@ -283,171 +305,77 @@ canvas = function(faction: int, species: int) do
 	if wake(faction, species) == false
 		return
 	end
-	Map.paint(24)
 	leave(faction)
 	GameDialog.message("La pierre se fend, la couleur coule... " + Party.speciesOf(species) + " s'éveille et te rejoint !")
 	GameDialog.message(Faction.NAMES[faction] + " n'oublieront pas ton choix. Tu reçois " + (Balls: string) + " " + Bag.name(Ball) + " et " + (Potions: string) + " " + Bag.name(Potion) + ".")
 	GameDialog.message("On te confie ton Carnet : sa première page est déjà peinte. Le reste est à toi.")
 end
 
-# Room for a canvas (bx, by) and its master, 2 blocks on its right (who a fight leaves between them can walk out) : all free around
-# (a door, a lane are never closed). "wide" : one more block on the right and below (-1 : its blocks and the row below, at the worst)
-room = function(bx: int, by: int, wide: int) : bool do
-	if wide < 0
-		return Map.areaFree(bx, by, 3, 2)
-	end
-	return Map.areaFree(bx - 1, by - 1, 5 + wide, 3 + wide)
-end
-
-distance = function(a: int) : int do
-	if a < 0
-		return 0 - a
-	end
-	return a
-end
-
-# Not on the way out of the centre, nor against another
-apart = function(bx: int, by: int, taken: int[], doorX: int, doorY: int) : bool do
-	if by - doorY <= 4 && bx <= doorX && bx + 2 >= doorX
-		return false
+# The workshop, as it loads : "ox, oy" the top left corner of its room. A start going on : the canvases and their masters ; over :
+# the canvas painted ; an old save : an empty workshop
+enter = function(doorX: int, doorY: int, ox: int, oy: int) do
+	on = going()
+	if on && Engine.variable(Fight) == 0
+		giveBack()
 	end
 	for(k = 0
-	 k + 1 < taken.size()
-	 k = k + 2) do
-		if distance(bx - taken[k]) < 5 && distance(by - taken[k + 1]) < 3
-			return false
-		end
-	end
-	return true
-end
-
-# The four places, the nearest to the door that can be walked to from it : x, y, x, y... (fewer : no room)
-places = function(x: int, y: int, doorX: int, doorY: int, wide: int) : int[] do
-	seen = [:]: int
-	walkX = [doorX]
-	walkY = [doorY + 1]
-	seen[(doorX: string) + " " + ((doorY + 1): string)] = 1
-	taken = []: int
-	DX = [1, -1, 0, 0]
-	DY = [0, 0, 1, -1]
-	for(k = 0
-	 k < walkX.size() && k < 1200 && taken.size() < 8
+	 k < 4
 	 k = k + 1) do
-		at = [walkX[k], walkY[k]]
-		if at[0] >= x && at[1] >= y && at[0] + 2 < x + 40 && at[1] < y + 40 && room(at[0], at[1], wide) && apart(at[0], at[1], taken, doorX, doorY)
-			taken = taken + at[0]
-			taken = taken + at[1]
+		species = speciesOf(k, doorX, doorY)
+		painted = Carnet.claimed(Chosen + (k: string))
+		x = ox + COLUMNS[k]
+		if (on || painted) && Engine.exists(Engine.entity(canvasName(k))) == false
+			sprite = White
+			if painted
+				sprite = Done
+			end
+			Character.anchor(Character.addCharacter(0 - sprite, x, oy + Row, canvasName(k), "Levels/start.miniska", ["canvas", (k: string), (species: string)]))
 		end
-		for(d = 0
-		 d < 4
-		 d = d + 1) do
-			bx = at[0] + DX[d]
-			by = at[1] + DY[d]
-			key = (bx: string) + " " + (by: string)
-			if distance(bx - doorX) < 24 && distance(by - doorY) < 24 && seen.has(key) == false
-				seen[key] = 1
-				if Map.areaFree(bx, by, 1, 1)
-					walkX = walkX + bx
-					walkY = walkY + by
-				end
+		if on && Engine.exists(Engine.entity(masterName(k))) == false
+			Character.anchor(Character.addCharacter(0 - (Faction.Sprite + k), x + 2, oy + Row, masterName(k), "Levels/start.miniska", ["talk", (k: string)]))
+		end
+	end
+	if on && Carnet.claim("depart_entree")
+		# (The trainer walks in, off the mat : a message would hold it there)
+		Engine.wait(1200)
+		GameDialog.message("Ici, les couleurs n'ont pas quitté les murs. Quatre maîtres, quatre toiles inachevées.")
+		GameDialog.message("Parle à chacun, dans l'ordre que tu veux.")
+	end
+end
+
+# The chunk of the workshop : a painted canvas beside its door, a word when the game begins
+arrive = function(doorX: int, doorY: int) do
+	if doorX < 0
+		return
+	end
+	on = going()
+	if on && Engine.variable(Fight) == 0
+		giveBack()
+	end
+	if Engine.exists(Engine.entity("depart_enseigne")) == false
+		SIDES | (side, k) do
+			if Engine.exists(Engine.entity("depart_enseigne")) == false && Map.blockFree(doorX + side, doorY + 1)
+				Character.anchor(Character.addCharacter(0 - Done, doorX + side, doorY + 1, "depart_enseigne", "Levels/start.miniska", ["sign"]))
 			end
 		end
 	end
-	return taken
-end
-
-# The canvases and their masters, in that chunk
-settle = function(x: int, y: int, doorX: int, doorY: int, at: int[]) do
-	for(k = 0
-	 k < 4 && k * 2 + 1 < at.size()
-	 k = k + 1) do
-		species = speciesOf(k, doorX, doorY)
-		Character.anchor(Character.addCharacter(-White, at[k * 2], at[k * 2 + 1], canvasName(k), "Levels/start.miniska", ["canvas", (k: string), (species: string)]))
-		Character.anchor(Character.addCharacter(-(Faction.Sprite + k), at[k * 2] + 2, at[k * 2 + 1], masterName(k), "Levels/start.miniska", ["talk", (k: string), (species: string)]))
-	end
-end
-
-# The chunk of the door, or the one around it that has room (Place + its name is kept : theirs for good)
-arrive = function(map: string, x: int, y: int, doorX: int, doorY: int) do
-	if doorX < 0 || going() == false
-		return
-	end
-	# (Not during the fight of a lesson)
-	if Engine.variable(Fight) == 0
-		giveBack()
-	end
-	home = doorX >= x && doorX < x + 40 && doorY + 6 >= y && doorY + 6 < y + 40
-	mine = Carnet.claimed(Place + map)
-	# (At once, once they have their place : the masters do not answer while this file waits)
-	if mine == false && Carnet.claimed(Place)
-		return
-	end
-	if mine == false
-		# (The way to them can be on a chunk not come yet ; the chunk of the door first)
-		if home
-			Engine.wait(500)
-		else
-			Engine.wait(3500)
-		end
-		if Carnet.claimed(Place)
-			return
-		end
-	end
-	if Engine.exists(Engine.entity(canvasName(0)))
-		return
-	end
-	at = []: int
-	for(wide = 1
-	 wide >= -1 && at.size() < 8
-	 wide = wide - 1) do
-		at = places(x, y, doorX, doorY, wide)
-		if at.size() < 8 && (home || mine)
-			Engine.wait(700)
-		end
-	end
-	if home && mine == false && at.size() < 8
-		# The chunks around try ; none : what there is
-		Engine.wait(4000)
-		if Carnet.claimed(Place)
-			return
-		end
-		Engine.log("The start : no room for the four canvases (" + (at.size(): string) + ")")
-	else if at.size() < 8 && mine == false
-		return
-	end
-	if Carnet.claimed(Over) || Engine.exists(Engine.entity(canvasName(0)))
-		return
-	end
-	if mine == false
-		Carnet.claim(Place)
-		Carnet.claim(Place + map)
-	end
-	settle(x, y, doorX, doorY, at)
-	# (No room at all : it still begins)
-	if at.size() == 0
-		wake(1, speciesOf(1, doorX, doorY))
-	end
-end
-
-# A word when the game begins, once
-welcome = function(doorX: int) do
-	if doorX < 0 || Carnet.claimed(Over) || Carnet.claimed(Opened) == false
-		return
-	end
-	if Carnet.claim("depart_reveil")
+	if on && Carnet.claim("depart_reveil")
 		Engine.wait(1200)
 		GameDialog.message("Une page blanche. Le monde n'est qu'un trait, et tu n'as rien dans les mains.")
-		GameDialog.message("Quatre maîtres attendent près du centre, chacun devant une toile inachevée. Parle-leur.")
+		GameDialog.message("Un chevalet, devant une porte : on t'attend à l'intérieur.")
 	end
 end
 
 run = function(args: string[]) do
 	if args[0] == "arrive"
-		arrive(args[1], (args[2]: int), (args[3]: int), (args[6]: int), (args[7]: int))
-		welcome((args[6]: int))
+		arrive((args[8]: int), (args[9]: int))
+	else if args[0] == "room"
+		enter((args[1]: int), (args[2]: int), (args[3]: int), (args[4]: int))
 	else if args[0] == "talk"
 		talk((args[1]: int))
 	else if args[0] == "canvas"
 		canvas((args[1]: int), (args[2]: int))
+	else if args[0] == "sign"
+		GameDialog.message("L'atelier des quatre maîtres.")
 	end
 end

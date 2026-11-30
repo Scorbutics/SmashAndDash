@@ -254,6 +254,26 @@ std::string worldgen::Village::buildingsRepr() const {
 	return out.str();
 }
 
+worldgen::Block worldgen::AtelierDoor(const Village& village) {
+	auto from = village.center;
+	for (const auto& b : village.buildings) {
+		if (b.kind == "center") {
+			from = { b.x0 + b.door, b.y0 + b.doorRow };
+		}
+	}
+	auto best = village.center;
+	auto distance = -1;
+	for (const auto& b : village.buildings) {
+		const auto door = Block{ b.x0 + b.door, b.y0 + b.doorRow };
+		const auto d = std::abs(door.first - from.first) + std::abs(door.second - from.second);
+		if (b.kind == "house" && (distance < 0 || d < distance)) {
+			best = door;
+			distance = d;
+		}
+	}
+	return best;
+}
+
 std::map<worldgen::Block, int> worldgen::DistanceTo(const Blocks& cells, int limit) {
 	auto dist = std::map<Block, int>{};
 	auto front = std::vector<Block>{};

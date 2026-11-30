@@ -225,7 +225,7 @@ std::vector<WorldStreamer::Arrived> WorldStreamer::takeArrived() {
 		const auto blocks = blocksOf(c);
 		const auto season = seasonAt({ blocks.x, blocks.y });
 		if (m_chunks.count(c) != 0 && season) {
-			result.push_back({ m_grid.name(c), blocks, *season, rollOf(c), std::abs(c.x - m_startChunk.x) <= 1 && std::abs(c.y - m_startChunk.y) <= 1 ? std::optional{ m_startDoor } : std::nullopt });
+			result.push_back({ m_grid.name(c), blocks, *season, rollOf(c), c == m_startChunk ? std::optional{ m_startDoor } : std::nullopt, m_grid.name(c) == m_atelierMap ? std::optional{ m_atelier } : std::nullopt });
 		}
 	}
 	m_arrived.clear();
@@ -401,6 +401,9 @@ void WorldStreamer::openGenerator() {
 		const auto center = village != nullptr ? village->v.center : worldgen::Block{ worldgen::Center, worldgen::Center };
 		m_startRegion = worldgen::RegionOf(center.first, center.second);
 		m_startDoor = { center.first, center.second };
+		const auto atelier = village != nullptr ? worldgen::AtelierDoor(village->v) : center;
+		m_atelier = { atelier.first, atelier.second };
+		m_atelierMap = "w_" + std::to_string(worldgen::FloorDiv(m_atelier.x, worldgen::Chunk)) + "_" + std::to_string(worldgen::FloorDiv(m_atelier.y + 1, worldgen::Chunk));
 		for (const auto& building : village != nullptr ? village->v.buildings : std::vector<worldgen::Building>{}) {
 			if (building.kind == "center") {
 				m_startDoor = { building.x0 + building.door, building.y0 + building.doorRow };

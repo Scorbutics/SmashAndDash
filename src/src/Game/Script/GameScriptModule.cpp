@@ -587,8 +587,8 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ block != nullptr && (block->properties.bitMask & property) == property };
 	});
 
-	m_builder.bindField("areaFree", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.areaFree(Int(params[0]), Int(params[1]), Int(params[2]), Int(params[3])) };
+	m_builder.bindField("paintedBlocks", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ static_cast<long>(worldState.paintedBlocks()) };
 	});
 	m_builder.bindField("blockFree", [&worldState](std::vector<ska::NodeValue> params) {
 		const auto& world = worldState.getWorld();

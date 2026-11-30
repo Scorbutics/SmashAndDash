@@ -79,6 +79,8 @@ public:
 		int roll;
 		// The door of the first healing centre, in its chunk
 		std::optional<ska::Point<int>> door;
+		// The door of the workshop of the start (Levels/start.miniska), in the chunk of the block in front of it
+		std::optional<ska::Point<int>> atelier;
 	};
 	std::vector<Arrived> takeArrived();
 	// The chunks loaded : their maps and their blocks in the world
@@ -152,6 +154,8 @@ private:
 	chunks::Coordinates m_startChunk{ -1, -1 };
 	// The door of its healing centre (an envoy stands beside it)
 	ska::Point<int> m_startDoor{ -1, -1 };
+	ska::Point<int> m_atelier{ -1, -1 };
+	std::string m_atelierMap;
 	// The heights of the infinite world (the water a summer dries), the colours of the cells ; the chunks come since takeArrived
 	std::unique_ptr<worldgen::Infinite> m_heights;
 	worldgen::RgbImage m_corr;

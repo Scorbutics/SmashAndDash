@@ -35,6 +35,11 @@ paint = function(radius: int) : int do
 	return 100
 end
 painted = function() : int do return 0 end
+blocksPainted = 0
+paintedBlocks = function() : int do return blocksPainted end
+setPaintedBlocks = function(value: int) do
+	blocksPainted = value
+end
 rarest = function() : int do return 7 end
 paintedBy = function() : int[] do return paints end
 current = 0
@@ -73,17 +78,3 @@ teleported = function() : string[] do
 	return teleports
 end
 
-areaFree = function(x: int, y: int, width: int, height: int) : bool do
-	for(by = y
-	 by < y + height
-	 by = by + 1) do
-		for(bx = x
-		 bx < x + width
-		 bx = bx + 1) do
-			if blockFree(bx, by) == false || blockHasProperty(0, bx, by, 1)
-				return false
-			end
-		end
-	end
-	return true
-end
