@@ -1,0 +1,52 @@
+# What is behind the battleground of a turn (Data/Battle/backdrop.miniska)
+Test = import "bind:std.native.test"
+Clash = import "bind:game.clash"
+Backdrop = import "wd:Data/Battle/backdrop"
+
+last = function(what: string) : string do
+	asked = Clash.asked(what)
+	return asked[asked.size() - 1]
+end
+
+run = function(args: string[]) do
+	Backdrop.paint("outdoors", 0, 0)
+	Test.equal(last("land"), "hills", "a meadow")
+	Test.equal(last("air"), "petals", "in spring")
+	spring = last("sky")
+	Backdrop.paint("outdoors", 0, 3)
+	Test.equal(last("air"), "snow", "in winter")
+	Test.check(last("sky") != spring, "another sky")
+	Backdrop.paint("outdoors", 1, 2)
+	Test.equal(last("land"), "forest", "the woods")
+	Test.equal(last("air"), "leaves", "in autumn")
+	Backdrop.paint("outdoors", 2, 0)
+	Test.equal(last("land"), "peaks", "the heights")
+	Test.equal(last("air"), "snow", "snow stays there")
+	Backdrop.paint("outdoors", 3, 3)
+	Test.equal(last("land"), "dunes", "the desert")
+	Test.equal(last("air"), "motes", "no snow in the desert")
+	Backdrop.paint("outdoors", 4, 1)
+	Test.equal(last("land"), "sea", "the sea")
+	Backdrop.paint("arbre", -1, -1)
+	Test.equal(last("land"), "hollow", "the great tree")
+	Backdrop.paint("grotte", -1, -1)
+	Test.equal(last("land"), "cave", "the cave of the tides")
+	Test.equal(last("air"), "drops", "water drips")
+	Backdrop.paint("forge", -1, -1)
+	Test.equal(last("land"), "forge", "the forge")
+	Test.equal(last("air"), "embers", "its embers")
+	Backdrop.paint("atelier", -1, -1)
+	Test.equal(last("land"), "workshop", "the workshop")
+	Backdrop.paint("indoors", -1, -1)
+	Test.equal(last("land"), "room", "a room")
+	# Every place, every season, an unknown one
+	biome = -1
+	while biome < 5 do
+		season = -1
+		while season < 4 do
+			Backdrop.paint("outdoors", biome, season)
+			season = season + 1
+		end
+		biome = biome + 1
+	end
+end

@@ -172,6 +172,8 @@ public:
 	static constexpr float MapZoom = 4.F / 3.F;
 	// The map is a floor of a dungeon (World/Dungeon) : the camera holds on its rooms, the room the player is in as high as the screen
 	bool dungeon() const;
+	// Which one ("arbre", "grotte", "forge", "atelier" : World/Dungeon), "" : not in a dungeon
+	std::string dungeonKind() const;
 	float mapZoom() const;
 	// What stands anchored there (a door, a hedge, a rock), as a whole block (its body is its feet only : one would walk above it in a
 	// doorway), around a box (pixels)
@@ -310,6 +312,8 @@ public:
 	int rarest();
 	// From the player to the nearest envoy, in blocks
 	std::optional<ska::Point<int>> nearestEnvoy();
+	// The biome the player is in (0 meadow, 1 woods, 2 snow, 3 desert, 4 sea ; -1 : indoors)
+	int biome();
 	// The season of the region of the player (0 spring .. 3 winter), -1 : none (a room, an old world). The one chosen for a
 	// region is the game variable season_<rx>_<ry> (1 + the season ; 0 : its own)
 	int season();

@@ -105,3 +105,103 @@ verdict = function(perfect: bool) : string do
 	end
 	return "BIEN"
 end
+
+# ---- The turns as in the classic battles (turn.miniska) ----
+
+# A Pokemon in the messages ("wild" : the opponent)
+named = function(name: string, wild: bool) : string do
+	if wild
+		return name + " sauvage"
+	end
+	return name
+end
+
+ask = function(name: string) : string do
+	return "L'enchaînement de " + name + " ?"
+end
+
+usesSkill = function(name: string, skill: string) : string do
+	return name + " utilise " + skill + " !"
+end
+
+# Why it does not act
+asleep = function(name: string) : string do
+	return name + " dort profondément..."
+end
+scared = function(name: string) : string do
+	return name + " a peur ! Il ne peut pas attaquer !"
+end
+cannotMove = function(name: string) : string do
+	return name + " est paralysé ! Il ne peut pas attaquer !"
+end
+
+# What a hit did : "blocked", "noEffect", "super", "weak", "nothing" (a skill that changed nothing)
+outcome = function(what: string, name: string) : string do
+	return match what
+		when "blocked" then name + " est protégé !"
+		when "noEffect" then "Ça n'affecte pas " + name + "..."
+		when "super" then "C'est super efficace !"
+		when "weak" then "Ce n'est pas très efficace..."
+		else "Mais cela échoue !"
+	end
+end
+
+# The status that takes hit points
+suffers = function(name: string, status: string) : string do
+	return match status
+		when "leech" then "Vampigraine draine l'énergie de " + name + " !"
+		when "burn" then name + " souffre de sa brûlure !"
+		else name + " souffre du poison !"
+	end
+end
+
+# What wore off ("stats" : the statistics)
+wornOff = function(name: string, what: string) : string do
+	return match what
+		when "sleep" then name + " se réveille !"
+		when "poison" then name + " n'est plus empoisonné."
+		when "burn" then "La brûlure de " + name + " est guérie."
+		when "paralysis" then name + " n'est plus paralysé."
+		when "leech" then "Vampigraine se dissipe."
+		when "stats" then "Les statistiques de " + name + " reviennent à la normale."
+		else ""
+	end
+end
+
+# The items
+throws = function(item: string) : string do
+	return "Tu lances une " + item + " !"
+end
+uses = function(item: string) : string do
+	return "Tu utilises " + item + " !"
+end
+# What the item did : "caught", "free", "none", "full" (no room for another Pokemon)
+itemDid = function(what: string, name: string) : string do
+	return match what
+		when "caught" then "Gotcha ! " + name + " est capturé !"
+		when "free" then "Oh non ! " + name + " s'est libéré !"
+		when "full" then "Ton PC est plein !"
+		when "none" then "Ça n'a aucun effet..."
+		else ""
+	end
+end
+
+# Under "K.O." : "name" the Pokemon of the player
+knockOutLine = function(name: string, won: bool) : string do
+	if won
+		return name + " GAGNE !"
+	end
+	return name + " EST K.O. !"
+end
+
+# The short word of a status on a health panel
+statusShort = function(status: string) : string do
+	return match status
+		when "poison" then "PSN"
+		when "burn" then "BRL"
+		when "paralysis" then "PAR"
+		when "sleep" then "SOM"
+		when "leech" then "VMP"
+		else ""
+	end
+end

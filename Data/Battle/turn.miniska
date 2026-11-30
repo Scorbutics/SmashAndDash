@@ -1,0 +1,653 @@
+# A clash, over the real time battle (Data/Battle/clash.miniska) : a chain of three skills (or items) chosen at once, the first move of
+# the opponent shown, then played in one go without texts. Who acts first, the bag, the statuses, and its interface, a screen of the theme
+# over the battleground. It gives the orders (game.clash), the game plays them (ClashSystem) and draws the battleground (ClashArena).
+# The game starts it : "clash", then the skill the opponent was attacking with (-1 : none).
+Clash = import "bind:game.clash"
+Screen = import "bind:game.screen"
+Engine = import "bind:ska.engine"
+Bag = import "bind:game.inventory"
+Math = import "bind:std.native.math"
+Ui = import "wd:Data/Ui/ui"
+Texts = import "wd:Data/Battle/texts"
+Rules = import "wd:Data/Battle/clash"
+Statuses = import "wd:Data/Battle/status"
+Items = import "wd:Data/Items/items"
+Backdrop = import "wd:Data/Battle/backdrop"
+
+# How long a message stays, the choice of the player (seconds), the AI's pause
+Said = 1300
+MenuSeconds = 5
+Thinking = 900
+# The chain is played faster than its animations (percents) ; how long a status that stops an action shows
+Pace = 180
+Stopped = 500
+
+# What the interface shows : "" (the panels only), "message", "menu", "bag" ; the message, the seconds left to choose, the
+# round
+shown = ""
+message = ""
+seconds = 0
+current = 1
+total = 3
+# The Pokemon that flinched in this round (it loses its action), -1 : none
+flinched = -1
+captured = false
+# The chain : a skill, or -1 and an item ; what the opponent does first (-1 : unknown)
+planSkill = []: int
+planItem = []: int
+foreseen = -1
+# Who acts ("" : nobody), with what, a word on it
+acting = -1
+doing = ""
+word = ""
+# The skill each side used last, how many times in a row, whether it prepares the next one
+lastSkill = [-1, -1]
+times = [0, 0]
+prepared = [false, false]
+
+Pick = function(skillIndex: int, itemId: int): var do
+	return {
+		skill = skillIndex
+		item = itemId
+	}
+end
+
+# The items of the bag that can be used
+usable = function(): int[] do
+	list = []: int
+	Bag.items() | (item) do
+		# (What the chain takes already)
+		left = Bag.count(item)
+		planItem | (taken) do
+			if taken == item
+				left = left - 1
+			end
+		end
+		if Items.kind(item) != "" && left > 0
+			list = list + item
+		end
+	end
+	return list
+end
+
+named = function(side: int): string do
+	return Texts.named(Clash.name(side), side == 1)
+end
+
+statusColor = function(status: string): string do
+	return match status
+		when "poison" then "#a046c8"
+		when "burn" then "#eb6e28"
+		when "paralysis" then "#c8a014"
+		when "sleep" then "#6e78a0"
+		else "#46a046"
+	end
+end
+
+tag = function(parent: int, label: string, color: string, x: int, y: int): int do
+	width = 14 + label.size() * 9
+	Screen.fill(parent, color, x, y, width, 20)
+	Screen.text(parent, label, 13, Ui.White, 0, "center", x + width / 2, y + 2)
+	return x + width + 6
+end
+
+# The panel of a Pokemon, at the top : left the player's, right its opponent
+health = function(side: int) do
+	width = Math.min(420, Screen.width() / 2 - 70)
+	x = 16
+	if side == 1
+		x = Screen.width() - 16 - width
+	end
+	box = Screen.panel(0, Ui.Panel, 16, 245, x, 14, width, 104)
+	Screen.slide(box, 0, -130)
+	portrait = Screen.panel(box, Ui.Dark, 10, 255, 10, 12, 80, 80)
+	Screen.sprite(portrait, Clash.monster(side), 1.25, 40, 76)
+	Screen.text(box, Clash.name(side), 20, Ui.Ink, 0, "left", 102, 10)
+	Screen.text(box, "N. " + (Clash.level(side): string), 15, Ui.Soft, 0, "right", width - 14, 14)
+	most = Math.max(1, Clash.maxHp(side))
+	ratio = (Clash.hp(side): float) / (most: float)
+	color = "#5ad26e"
+	if ratio < 0.25
+		color = "#e6463c"
+	else if ratio < 0.5
+		color = "#f0c83c"
+	end
+	bar = Screen.bar(box, ratio, color, 106, 44, width - 124, 14)
+	Screen.track(bar, "turn.hp" + (side: string))
+	Screen.text(box, (Clash.hp(side): string) + " / " + (Clash.maxHp(side): string), 14, Ui.Ink, 0, "right", width - 14, 70)
+	# Its status, the changes of its statistics, its shield
+	at = 102
+	if Clash.status(side) != "none"
+		at = tag(box, Texts.statusShort(Clash.status(side)), statusColor(Clash.status(side)), at, 70)
+	end
+	stat = 0
+	while stat < 3 do
+		stage = Clash.stage(side, stat)
+		if stage != 0
+			short = match stat
+				when 0 then "ATQ"
+				when 1 then "DEF"
+				else "VIT"
+			end
+			mark = "+"
+			tint = "#c4463c"
+			if stage < 0
+				mark = "-"
+				tint = "#3c6ec8"
+			end
+			i = 0
+			while i < Math.abs(stage) do
+				short = short + mark
+				i = i + 1
+			end
+			at = tag(box, short, tint, at, 70)
+		end
+		stat = stat + 1
+	end
+	if Clash.protected(side)
+		at = tag(box, "ABRI", "#4696dc", at, 70)
+	end
+end
+
+# Between the panels : the time left to choose, else the round
+counter = function() do
+	box = Screen.panel(0, Ui.Dark, 12, 245, Screen.width() / 2 - 42, 22, 84, 66)
+	Screen.slide(box, 0, -130)
+	if shown == "menu" || shown == "bag"
+		color = Ui.White
+		if seconds <= 3
+			color = "#ff6e5a"
+		end
+		Screen.text(box, (seconds: string), 38, color, 2, "center", 42, 9)
+	else
+		Screen.text(box, (current: string) + " / " + (total: string), 28, Ui.Gold, 2, "center", 42, 15)
+	end
+end
+
+messageBox = function() do
+	box = Screen.panel(0, Ui.Panel, 16, 250, 24, Screen.height() - 108, Screen.width() - 48, 92)
+	line = Screen.text(box, message, 26, Ui.Ink, 0, "left", 32, 28)
+	Screen.track(line, "turn.message")
+end
+
+# A box of the menu : the colour of what it is on its side
+choiceBox = function(parent: int, key: string, label: string, detail: string, color: string, x: int, y: int, w: int, h: int): int do
+	box = Screen.item(parent, key, Ui.Dark, Ui.Teal, 12, 250, x, y, w, h)
+	Screen.fill(box, color, 6, 6, 8, h - 12)
+	Screen.text(box, label, 19, Ui.White, 0, "left", 24, h / 2 - 20)
+	Screen.text(box, detail, 13, Ui.Gold, 0, "left", 24, h / 2 + 4)
+	return box
+end
+
+planned = function(k: int): string do
+	if planItem[k] >= 0
+		return Bag.name(planItem[k])
+	end
+	skills = Clash.skills(0)
+	return skills[planSkill[k]]
+end
+
+# The places of the chain, above "y" : chosen, the one going on, to come
+chain = function(y: int) do
+	k = 0
+	while k < total do
+		x = 24 + k * 180
+		image = Ui.Dark
+		label = ((k + 1): string)
+		if k < planSkill.size()
+			label = planned(k)
+			if shown == "menu" || shown == "bag" || k == current - 1
+				image = Ui.Teal
+			end
+		end
+		alpha = 235
+		if shown == "chain" && k < current - 1
+			alpha = 110
+		end
+		box = Screen.panel(0, image, 12, alpha, x, y, 170, 42)
+		Screen.text(box, label, 18, Ui.White, 0, "center", 85, 10)
+		k = k + 1
+	end
+end
+
+# What the opponent does first, seen before choosing
+warning = function(y: int) do
+	skills = Clash.skills(1)
+	if foreseen < 0 || foreseen >= skills.size()
+		return
+	end
+	types = Clash.types(1)
+	color = "#968c78"
+	if foreseen < types.size()
+		color = Ui.typeColor(types[foreseen])
+	end
+	width = 340
+	box = Screen.panel(0, Ui.Dark, 12, 245, Screen.width() - width - 24, y, width, 42)
+	Screen.fill(box, color, 6, 6, 8, 30)
+	Screen.text(box, Clash.name(1) + " prépare " + skills[foreseen], 18, Ui.White, 0, "center", width / 2 + 6, 10)
+end
+
+# Who acts, with what, a word on it : under its panel
+action = function() do
+	if acting < 0 || doing == ""
+		return
+	end
+	width = 250
+	x = 16
+	if acting == 1
+		x = Screen.width() - 16 - width
+	end
+	box = Screen.panel(0, Ui.Dark, 12, 240, x, 128, width, 44)
+	Screen.text(box, doing, 20, Ui.Gold, 0, "center", width / 2, 10)
+	if word != ""
+		Screen.text(0, word, 26, Ui.White, 2, "center", x + width / 2, 176)
+	end
+end
+
+# The question on the left, the skills two by two, the bag beside them ; or the items of the bag and "Retour"
+menuBox = function() do
+	height = 164
+	width = Screen.width() - 48
+	box = Screen.panel(0, Ui.Panel, 16, 250, 24, Screen.height() - height - 14, width, height)
+	Screen.slide(box, 0, 180)
+	boxW = Math.min(250, Screen.width() * 21 / 100)
+	boxH = 62
+	gap = 10
+	left = width - 2 * boxW - gap - 16
+	line = Screen.text(box, message, 22, Ui.Ink, 0, "left", 24, 28)
+	Screen.track(line, "turn.question")
+	hint = "W S A D : choisir    Entrée"
+	if shown == "menu"
+		hint = "Entrée  ou  1 - 4"
+	end
+	Screen.text(box, hint, 14, Ui.Soft, 0, "left", 24, 70)
+	if shown == "menu"
+		skills = Clash.skills(0)
+		types = Clash.types(0)
+		skills | (skill, i) do
+			if i < 4
+				type = ""
+				if i < types.size()
+					type = types[i]
+				end
+				number = i + 1
+				item = choiceBox(box, "s" + (i: string), (number: string) + "  " + skill, type, Ui.typeColor(type), left + (i % 2) * (boxW + gap), 14 + (i / 2) * (boxH + gap), boxW, boxH)
+				Screen.hotkey(item, number)
+			end
+		end
+		bagW = 110
+		choiceBox(box, "bag", "Sac", "objets", "#c87832", left - bagW - gap, 14 + boxH + gap, bagW, boxH)
+	else
+		items = usable()
+		count = items.size() + 1
+		rows = Math.max(2, (count + 1) / 2)
+		rowH = Math.min(boxH + gap, (height - 20) / rows)
+		items | (item, k) do
+			choiceBox(box, "i" + (item: string), Bag.name(item), "x" + (Bag.count(item): string), "#46966e", left + (k % 2) * (boxW + gap), 10 + (k / 2) * rowH, boxW, rowH - 6)
+		end
+		k = items.size()
+		choiceBox(box, "return", "Retour", "", "#6e6e82", left + (k % 2) * (boxW + gap), 10 + (k / 2) * rowH, boxW, rowH - 6)
+	end
+end
+
+build = function() do
+	Screen.clear()
+	health(0)
+	health(1)
+	counter()
+	if shown == "message"
+		messageBox()
+	else if shown == "menu" || shown == "bag"
+		menuBox()
+		chain(Screen.height() - 226)
+		warning(Screen.height() - 226)
+	else if shown == "chain"
+		chain(Screen.height() - 58)
+		action()
+	end
+end
+
+show = function(text: string) do
+	shown = "message"
+	message = text
+	build()
+end
+
+# A message that stays a moment ("" : none)
+say = function(text: string) do
+	if text != "" && Clash.active()
+		show(text)
+		Engine.wait(Said)
+	end
+end
+
+strongest = function(side: int): int do
+	powers = Clash.powers(side)
+	best = 0
+	powers | (power, i) do
+		if power > powers[best]
+			best = i
+		end
+	end
+	return best
+end
+
+# One of the chain : a skill, or an item (the time up : the skill that has the focus, else the first one ; the seconds are those of the
+# whole chain)
+ask = function(): Pick() do
+	shown = "menu"
+	message = Texts.ask(Clash.name(0))
+	if Clash.autoplay()
+		build()
+		best = strongest(0)
+		# (Its strongest, another one, its strongest : a skill used again is weaker)
+		if planSkill.size() == 1
+			skillCount = Clash.skills(0).size()
+			return Pick((best + 1) % skillCount, -1)
+		end
+		if planSkill.size() == 0
+			Engine.wait(Thinking)
+		end
+		return Pick(best, -1)
+	end
+	Screen.focus("s0")
+	build()
+	Screen.limit(1000)
+	chosen = Pick(0, -1)
+	done = false
+	while done == false && Clash.active() do
+		event = Screen.wait()
+		kind = event[0]
+		key = event[1]
+		if kind == "timeout"
+			if seconds > 0
+				seconds = seconds - 1
+			end
+			if seconds <= 0
+				done = true
+				at = Screen.focused()
+				i = 1
+				while i < 4 do
+					if at == "s" + (i: string)
+						chosen = Pick(i, -1)
+					end
+					i = i + 1
+				end
+			else
+				Screen.limit(1000)
+				build()
+			end
+		else if kind == "focus"
+			Clash.sound("cursor")
+		else if kind == "closed"
+			done = true
+		else if kind == "back" && shown == "bag"
+			Clash.sound("cursor")
+			shown = "menu"
+			message = Texts.ask(Clash.name(0))
+			Screen.focus("bag")
+			build()
+		else if kind == "choose" && key == "bag"
+			Clash.sound("select")
+			shown = "bag"
+			items = usable()
+			message = "Quel objet utiliser ?"
+			first = "return"
+			if items.size() == 0
+				message = "Le sac est vide..."
+			else
+				first = "i" + (items[0]: string)
+			end
+			Screen.focus(first)
+			build()
+		else if kind == "choose" && key == "return"
+			Clash.sound("cursor")
+			shown = "menu"
+			message = Texts.ask(Clash.name(0))
+			Screen.focus("bag")
+			build()
+		else if kind == "choose"
+			skills = Clash.skills(0)
+			skills | (skill, i) do
+				if key == "s" + (i: string)
+					chosen = Pick(i, -1)
+					done = true
+				end
+			end
+			usable() | (item) do
+				if key == "i" + (item: string)
+					chosen = Pick(-1, item)
+					done = true
+				end
+			end
+			if done
+				Clash.sound("select")
+			end
+		else if kind != "edge"
+			build()
+		end
+	end
+	Screen.limit(0)
+	return chosen
+end
+
+# The chain, chosen at once
+choose = function() do
+	planSkill = []: int
+	planItem = []: int
+	seconds = MenuSeconds
+	Clash.menu()
+	while planSkill.size() < total && Clash.active() do
+		pick = ask()
+		planSkill = planSkill + pick.skill
+		planItem = planItem + pick.item
+	end
+end
+
+# Why it cannot act this time ("" : it acts) ; a status makes it fail 1 time in "failOdds"
+stopped = function(side: int): string do
+	if Clash.status(side) == "sleep"
+		return Texts.asleep(named(side))
+	end
+	if flinched == side
+		return Texts.scared(named(side))
+	end
+	odds = Statuses.failOdds(Clash.status(side))
+	if Clash.status(side) != "none" && odds > 0
+		if Clash.roll(odds) == 0
+			return Texts.cannotMove(named(side))
+		end
+	end
+	return ""
+end
+
+# What the last skill did that changes the round (the marks over the Pokemon tell the rest)
+tell = function() do
+	i = 0
+	while i < Clash.effects() do
+		if Clash.effectKind(i) == "flinch"
+			# It loses its action of this round (when it has not played yet)
+			flinched = Clash.effectSide(i)
+		end
+		i = i + 1
+	end
+end
+
+# The damage of a skill at its place in the chain (percents)
+chained = function(side: int, skill: int): int do
+	hits = Clash.hits(side, skill)
+	same = 0
+	if lastSkill[side] == skill
+		same = times[side]
+	end
+	percent = 100
+	if hits
+		percent = Rules.power(same, prepared[side])
+	end
+	lastSkill[side] = skill
+	times[side] = same + 1
+	prepared[side] = hits == false
+	return percent
+end
+
+attack = function(side: int, skill: int) do
+	skills = Clash.skills(side)
+	if skill < 0 || skill >= skills.size()
+		return
+	end
+	shown = "chain"
+	acting = side
+	doing = skills[skill]
+	word = ""
+	reason = stopped(side)
+	if reason != ""
+		word = reason
+		Clash.stumble(side)
+		build()
+		Engine.wait(Stopped)
+		return
+	end
+	percent = chained(side, skill)
+	if percent > 100
+		word = "PRÉPARÉ !"
+	else if percent < 100
+		word = "ENCORE..."
+	end
+	build()
+	Clash.act(side, skill, percent)
+	build()
+	Clash.settle()
+	tell()
+	acting = -1
+end
+
+item = function(id: int) do
+	label = Bag.name(id)
+	ball = Items.kind(id) == "ball"
+	if ball && Clash.room() == false
+		say(Texts.itemDid("full", ""))
+		return
+	end
+	if ball
+		show(Texts.throws(label))
+	else
+		show(Texts.uses(label))
+	end
+	result = Clash.useItem(id)
+	if result == "healed"
+		build()
+	else
+		show(Texts.itemDid(result, Clash.name(1)))
+	end
+	Clash.settle()
+	captured = result == "caught"
+end
+
+down = function(): bool do
+	return Clash.standing(0) == false || Clash.standing(1) == false
+end
+
+# A Pokemon K.O. : the turn is over
+knockOut = function() do
+	loser = 1
+	if Clash.standing(0) == false
+		loser = 0
+	end
+	shown = ""
+	build()
+	Clash.knockOut(loser, Texts.knockOutLine(Clash.name(0), loser == 1))
+end
+
+# The statuses that hurt, then the time of the round passes
+roundEnd = function() do
+	side = 0
+	while side < 2 && down() == false do
+		if Clash.hurts(side)
+			Clash.hurt(side)
+			build()
+			Clash.settle()
+		end
+		side = side + 1
+	end
+	if down()
+		return
+	end
+	Clash.wear(Rules.roundTime())
+end
+
+# One round of the chain : the actions in their order
+round = function() do
+	flinched = -1
+	acting = -1
+	shown = "chain"
+	build()
+	mine = planSkill[current - 1]
+	taken = planItem[current - 1]
+	opponent = foreseen
+	if current > 1 || opponent < 0
+		opponent = Rules.pick(Clash.powers(1), Clash.roll(100))
+	end
+	# An item goes first, else the faster one
+	playerFirst = true
+	if taken < 0
+		playerFirst = Rules.first(Clash.speed(0), Clash.speed(1), Clash.roll(100))
+	end
+	order = [0, 1]
+	if playerFirst == false
+		order = [1, 0]
+	end
+	order | (side) do
+		if captured == false && down() == false
+			if side == 0 && taken >= 0
+				item(taken)
+				shown = "chain"
+			else if side == 0
+				attack(0, mine)
+			else
+				attack(1, opponent)
+			end
+		end
+	end
+	if captured == false && down() == false
+		roundEnd()
+	end
+end
+
+run = function(args: string[]) do
+	# (The skill it was attacking with, for the first round)
+	foreseen = (args[1]: int)
+	captured = false
+	lastSkill = [-1, -1]
+	times = [0, 0]
+	prepared = [false, false]
+	planSkill = []: int
+	planItem = []: int
+	if Screen.openBattle() == false
+		return
+	end
+	Backdrop.paint(Clash.place(), Clash.biome(), Clash.season())
+	Clash.pace(Pace)
+	Clash.intro()
+	total = Rules.rounds()
+	current = 1
+	shown = ""
+	build()
+	Clash.round(current, total)
+	choose()
+	done = planSkill.size() < total
+	while done == false && Clash.active() do
+		round()
+		if captured
+			done = true
+		else if down()
+			knockOut()
+			done = true
+		else if current >= total
+			done = true
+		else
+			current = current + 1
+		end
+	end
+	Screen.close()
+	Clash.leave()
+end

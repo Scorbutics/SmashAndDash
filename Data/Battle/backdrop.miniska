@@ -1,0 +1,160 @@
+# What is behind the battleground of a turn (a clash : turn.miniska) : by the place (the land far away, or the walls of a
+# dungeon, of a room), outdoors by the season (the
+# sky, the sun, what drifts in the air, the colours). The battleground itself is the map around the Pokemon. The game draws
+# it (ClashArena) ; the colours "#rrggbb" or "#rrggbbaa".
+Clash = import "bind:game.clash"
+
+Spring = 0
+Summer = 1
+Autumn = 2
+Winter = 3
+# The biomes (-1 : none known, a meadow)
+Meadow = 0
+Woods = 1
+Snow = 2
+Desert = 3
+Sea = 4
+
+# The sky and the sun of a season
+skyOf = function(season: int) do
+	if season == Spring
+		Clash.sky("#9fc3d8", "#f8e6dc")
+		Clash.sun("#e07868d7", 11, 12)
+	else if season == Summer
+		Clash.sky("#6fa8c8", "#f6ecc8")
+		Clash.sun("#e8a038e6", 9, 20)
+	else if season == Autumn
+		Clash.sky("#b98a86", "#f4d49c")
+		Clash.sun("#cc5230e6", 14, 5)
+	else
+		Clash.sky("#8c9cb0", "#e6e8e8")
+		Clash.sun("#fdf8eac8", 8, 16)
+	end
+end
+
+# The land far away of a biome, in the colours of a season : the far range, the near one, what is on their tops
+landOf = function(biome: int, season: int) do
+	if biome == Woods
+		if season == Spring
+			Clash.land("forest", "#8fb08cd2", "#5f8c62e6", "#c8e0a0a0")
+		else if season == Summer
+			Clash.land("forest", "#6f9c78d2", "#3f7250e6", "#8cbc78a0")
+		else if season == Autumn
+			Clash.land("forest", "#c4885cd2", "#9c4e34e6", "#e8b45cb4")
+		else
+			Clash.land("forest", "#9ca4a8d2", "#66707ae6", "#f4f6f8dc")
+		end
+	else if biome == Snow
+		if season == Summer
+			Clash.land("peaks", "#8ea6bcd2", "#5c7890e6", "#f4f8fae6")
+		else if season == Autumn
+			Clash.land("peaks", "#9c96a4d2", "#6c6478e6", "#f6ece4e6")
+		else
+			Clash.land("peaks", "#a4b8ccd2", "#7890aae6", "#fdfefff0")
+		end
+	else if biome == Desert
+		if season == Winter
+			Clash.land("dunes", "#d8c4a8d2", "#c0a486e6", "#f4ece0b4")
+		else if season == Autumn
+			Clash.land("dunes", "#d8a070d2", "#bc7448e6", "#f4cc90b4")
+		else
+			Clash.land("dunes", "#e4bc80d2", "#cc9456e6", "#f8e0a8b4")
+		end
+	else if biome == Sea
+		if season == Winter
+			Clash.land("sea", "#78848cd2", "#6c8c9cf0", "#e8eef0b4")
+		else if season == Autumn
+			Clash.land("sea", "#7c6c64d2", "#5c7c80f0", "#f4dcb4b4")
+		else
+			Clash.land("sea", "#6c9078d2", "#4c9cb0f0", "#f0fafac8")
+		end
+	else
+		if season == Spring
+			Clash.land("hills", "#a8c4a0d2", "#80a870e6", "#d8ecb0a0")
+		else if season == Summer
+			Clash.land("hills", "#90b088d2", "#689450e6", "#c0d878a0")
+		else if season == Autumn
+			Clash.land("hills", "#cca878d2", "#a87c48e6", "#ecd08ca0")
+		else
+			Clash.land("hills", "#bcc8d4d2", "#98a8bae6", "#fafcfedc")
+		end
+	end
+end
+
+# What drifts : the season's, except where the place has its own (snow stays on the heights, sand flies in the desert)
+airOf = function(biome: int, season: int) do
+	if biome == Snow && season != Summer
+		Clash.air("snow", "#ffffffd2")
+	else if biome == Desert
+		Clash.air("motes", "#f8e4b0b4")
+	else if season == Winter
+		Clash.air("snow", "#ffffffd2")
+	else if biome == Sea
+		Clash.air("clouds", "#f6f2e496")
+	else if season == Spring
+		Clash.air("petals", "#f4b4c0dc")
+	else if season == Autumn
+		Clash.air("leaves", "#c8641edc")
+	else if biome == Woods
+		Clash.air("motes", "#f4f0a0b4")
+	else
+		Clash.air("clouds", "#f6eed696")
+	end
+end
+
+# Inside a dungeon : its walls, its light, what drifts there. True : "place" is one
+dungeon = function(place: string) : bool do
+	if place == "arbre"
+		# The hollow of the great tree : warm wood, the light of its holes, leaves that fall
+		Clash.sky("#4a2e1c", "#8a5c34")
+		Clash.land("hollow", "#80522eff", "#4e3020ff", "#d8e89ce6")
+		Clash.air("leaves", "#a8c850c8")
+	else if place == "grotte"
+		# The cave of the tides : blue rock, glints of shells, water that drips
+		Clash.sky("#0e2430", "#24586a")
+		Clash.land("cave", "#1e4454f0", "#102832ff", "#7ce8dcd2")
+		Clash.air("drops", "#a8f0ecd2")
+	else if place == "forge"
+		# The sunken forge : dark bricks, the furnaces, embers that rise
+		Clash.sky("#1c1210", "#4c241a")
+		Clash.land("forge", "#4a2a22ff", "#24140eff", "#f4822ceb")
+		Clash.air("embers", "#ffb446e6")
+	else if place == "atelier"
+		# The workshop without colours : grey walls, pale windows, the last splashes of paint
+		Clash.sky("#a8a8a6", "#d4d2cc")
+		Clash.land("workshop", "#b8b6b0ff", "#76746eff", "#eeeee8ff")
+		Clash.air("motes", "#ffffff96")
+	else
+		return false
+	end
+	Clash.sun("#00000000", 0, 0)
+	return true
+end
+
+# "place" : "outdoors", "indoors", or a dungeon ("arbre", "grotte", "forge", "atelier") ; biome, season : -1 indoors
+paint = function(place: string, biome: int, season: int) do
+	if dungeon(place)
+		return
+	end
+	if place == "indoors"
+		Clash.sky("#6c5440", "#b4946c")
+		Clash.sun("#00000000", 0, 0)
+		Clash.land("room", "#c4a47cff", "#7c5c40ff", "#f8ecc4e6")
+		Clash.air("motes", "#fcf0c878")
+		return
+	end
+	year = season
+	if year < Spring || year > Winter
+		year = Summer
+	end
+	skyOf(year)
+	# (The desert : a hot sky ; the heights : a cold one)
+	if biome == Desert && year != Winter
+		Clash.sky("#8cb4bc", "#f8dca4")
+	end
+	if biome == Snow && year == Winter
+		Clash.sky("#7488a4", "#dce4ec")
+	end
+	landOf(biome, year)
+	airOf(biome, year)
+end

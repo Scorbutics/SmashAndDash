@@ -29,10 +29,11 @@ namespace ska {
 //   Versus   the screen "VS" : the two sides slide in, the two Pokemon big, their names, "VS" lands
 //   Rebuild  a battleground of those tiles flies in : the sky, the scenery (the trees, the houses of the map north of
 //            the Pokemon of the player), the ground in perspective (seen from behind the Pokemon of the player), the two platforms land
-//   Round    the Pokemon of the player from behind, the opponent in front, the bars of the fighting games, "ROUND 1",
-//            "FIGHT !"
-//   Menu     the skills as in the first games, a timer as in the fighting games
-//   Acting   the message, the wind up, the charge or the projectile, the hit (flash, shake, sparks, the damage)
+//   Round    the Pokemon of the player from behind, the opponent in front, "ROUND 1", "FIGHT !"
+//   Menu     the battleground waits
+//   Acting   the wind up, the charge or the projectile, the hit (flash, shake, sparks, the damage)
+// The interface of the turn (the panels of the Pokemon, the messages, the menu) is a screen of its script
+// (Data/Battle/turn.miniska)
 //   KnockOut "K.O." : the Pokemon sinks
 //   Return   the battleground breaks, the map is there again
 // The tiles are those of the map (the tileset, the three layers), the Pokemon their character sheets. The battleground is
@@ -114,7 +115,10 @@ private:
 	void renderVersus(Ui::Canvas& canvas) const;
 	// The battleground : "build" ms since it is rebuilt, "scatter" ms since it breaks (< 0 : not yet)
 	void renderScene(Ui::Canvas& canvas, float build, float scatter) const;
+	// The backdrop of the turn (BattleTurn::backdrop) : the sky and its sun, the land far away, what drifts in the air
 	void renderSky(Ui::Canvas& canvas, float alpha, ska::Point<int> offset) const;
+	void renderLand(Ui::Canvas& canvas, float alpha, ska::Point<int> offset, float horizon) const;
+	void renderAir(Ui::Canvas& canvas, float alpha, ska::Point<int> offset, float horizon) const;
 	// The pieces from "from" (included) to "to" blocks in front
 	void renderPieces(Ui::Canvas& canvas, const std::vector<Piece>& pieces, float build, float scatter, ska::Point<int> offset, float from, float to) const;
 	void renderPlatform(Ui::Canvas& canvas, ska::Point<float> center, float rx, float ry, float drop, float alpha) const;
@@ -123,12 +127,7 @@ private:
 	void renderHit(Ui::Canvas& canvas, ska::Point<int> offset) const;
 	// An item of the bag in a round : the healing, the pokeball (its course, its shakes, caught or open)
 	void renderItem(Ui::Canvas& canvas, ska::Point<int> offset) const;
-	void renderHud(Ui::Canvas& canvas, float shown) const;
-	void renderBar(Ui::Canvas& canvas, ska::EntityId entity, bool left, float shown) const;
 	void renderRound(Ui::Canvas& canvas) const;
-	void renderMenu(Ui::Canvas& canvas) const;
-	void renderChain(Ui::Canvas& canvas) const;
-	void renderMessage(Ui::Canvas& canvas, float shown) const;
 	void renderKnockOut(Ui::Canvas& canvas) const;
 
 	// A tile of the tileset, its centre at x y, its size, turned, faded, tinted

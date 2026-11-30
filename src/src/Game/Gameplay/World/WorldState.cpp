@@ -571,6 +571,15 @@ int WorldState::commonness(const int monster) {
 	return m_commonness[monster] = m_battleRules->commonness(rate);
 }
 
+int WorldState::biome() {
+	const auto player = playerPosition();
+	if (!player || !outdoors()) {
+		return -1;
+	}
+	const auto blockSize = static_cast<float>(m_world.getBlockSize());
+	return m_streamer->biomeAt({ static_cast<int>(player->x / blockSize), static_cast<int>(player->y / blockSize) });
+}
+
 int WorldState::season() {
 	const auto player = playerPosition();
 	if (!player || !outdoors()) {
@@ -1100,6 +1109,16 @@ std::vector<cpBB> WorldState::postsNear(const cpBB& box) {
 		}
 	}
 	return posts;
+}
+
+std::string WorldState::dungeonKind() const {
+	for (const auto faction : { 0, 1, 2, 3 }) {
+		const auto kind = dungeon::ThemeOf(faction).kind;
+		if (m_mapName.compare(0, kind.size() + 3, "w_" + kind + "_") == 0) {
+			return kind;
+		}
+	}
+	return {};
 }
 
 bool WorldState::dungeon() const {

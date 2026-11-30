@@ -1,0 +1,147 @@
+# A turn as in the classic battles (Data/Battle/turn.miniska)
+Test = import "bind:std.native.test"
+Clash = import "bind:game.clash"
+Screen = import "bind:game.screen"
+Bag = import "bind:game.inventory"
+Turn = import "wd:Data/Battle/turn"
+
+orders = function() : string do
+	result = ""
+	Clash.orders() | (order) do
+		result = result + order + ", "
+	end
+	return result
+end
+said = function(text: string) : bool do
+	return Screen.written().contains(text)
+end
+# The player chooses "key" in each round
+chooses = function(key: string) do
+	Screen.forget()
+	i = 0
+	while i < 3 do
+		Screen.does("choose", key)
+		i = i + 1
+	end
+end
+
+percents = function() : string do
+	result = ""
+	Clash.powersGiven() | (p) do
+		result = result + (p: string) + " "
+	end
+	return result
+end
+
+run = function(args: string[]) do
+	# The three chosen at once, then played : the faster first, the time passes
+	chooses("s0")
+	Turn.run(["clash", "0"])
+	Test.equal(orders(), "intro, round 1, act 0 0, act 1 0, wear 2000, act 0 0, act 1 0, wear 2000, act 0 0, act 1 0, wear 2000, leave, ", "a chain")
+	Test.equal(percents(), "100 100 70 70 50 50 ", "the same again : weaker, on both sides")
+	Test.check(said("Rattata prépare Charge"), "its first move is shown")
+	Test.check(said("Bulbizarre utilise Charge !") == false, "no text")
+	Test.check(Screen.opened() == false, "the screen is closed")
+	# A skill that does not hit prepares the next one
+	Clash.reset()
+	Screen.forget()
+	Screen.does("choose", "s1")
+	Screen.does("choose", "s0")
+	Screen.does("choose", "s1")
+	Turn.run(["clash", "0"])
+	Test.equal((Clash.powersGiven()[2]: string), "140", "prepared")
+
+	# The slower one second
+	Clash.reset()
+	Clash.setSpeed(1, 50)
+	chooses("s0")
+	Turn.run(["clash", "0"])
+	Test.check(orders().size() > 0 && Clash.orders()[2] == "act 1 0", "the faster opponent first")
+
+	# A K.O. ends it : the other one does not act
+	Clash.reset()
+	Clash.setPoints(1, 5)
+	chooses("s0")
+	Turn.run(["clash", "0"])
+	Test.equal(orders(), "intro, round 1, act 0 0, ko 1 Bulbizarre GAGNE !, leave, ", "a knock out")
+	Clash.reset()
+	Clash.setPoints(0, 5)
+	chooses("s1")
+	Turn.run(["clash", "0"])
+	Test.equal(orders(), "intro, round 1, act 0 1, act 1 0, ko 0 Bulbizarre EST K.O. !, leave, ", "the player's")
+
+	# An item goes first ; a ball that catches ends it ; none without room
+	Clash.reset()
+	Clash.setSpeed(1, 50)
+	Clash.setBall("caught")
+	Bag.add(2, 1)
+	Screen.forget()
+	Screen.does("choose", "bag")
+	Screen.does("choose", "i2")
+	Screen.does("choose", "s0")
+	Screen.does("choose", "s0")
+	Turn.run(["clash", "0"])
+	Test.equal(orders(), "intro, round 1, item 2, leave, ", "caught")
+	Test.check(said("Gotcha ! Rattata est capturé !"), "told")
+	Clash.reset()
+	Clash.setRoom(false)
+	Screen.forget()
+	Screen.does("choose", "bag")
+	Screen.does("choose", "i2")
+	Screen.does("choose", "s0")
+	Screen.does("choose", "s0")
+	Turn.run(["clash", "0"])
+	Test.equal(Clash.orders()[2], "act 1 0", "no room : the ball is not thrown")
+	Test.check(said("Ton PC est plein !"), "told why")
+	# The only ball is taken by the chain : not offered again (the choice is refused, then a skill)
+	Clash.reset()
+	Clash.setBall("free")
+	Screen.forget()
+	Screen.does("choose", "bag")
+	Screen.does("choose", "i2")
+	Screen.does("choose", "bag")
+	Screen.does("choose", "i2")
+	Screen.does("choose", "return")
+	Screen.does("choose", "s0")
+	Screen.does("choose", "s0")
+	Turn.run(["clash", "0"])
+	Test.equal((Clash.orders().contains("item 2"): string) + " " + Clash.orders()[2], "true item 2", "once")
+	# Out of the bag : back to the skills
+	Clash.reset()
+	Screen.forget()
+	Screen.does("choose", "bag")
+	Screen.does("back", "")
+	Screen.does("choose", "s0")
+	Screen.does("choose", "s0")
+	Screen.does("choose", "s0")
+	Turn.run(["clash", "0"])
+	Test.equal(Clash.orders()[2], "act 0 0", "a skill after the bag")
+
+	# The time of the chain up : the rest is the skill that has the focus
+	Clash.reset()
+	Screen.forget()
+	Screen.does("focus", "s1")
+	i = 0
+	while i < 10 do
+		Screen.does("timeout", "")
+		i = i + 1
+	end
+	Turn.run(["clash", "0"])
+	Test.equal(Clash.orders()[2], "act 0 1", "the time up")
+
+	# Asleep : it does not act ; poisoned : hurt at the end of the round
+	Clash.reset()
+	Clash.setStatus(0, "sleep")
+	Clash.setStatus(1, "poison")
+	chooses("s0")
+	Turn.run(["clash", "0"])
+	Test.equal(Clash.orders()[2], "stumble 0", "asleep")
+	Test.check(Clash.orders().contains("hurt 1"), "the poison")
+
+	# A flinch takes the action of the round
+	Clash.reset()
+	Clash.setEffects(["flinch"])
+	chooses("s0")
+	Turn.run(["clash", "0"])
+	Test.equal(Clash.orders()[3], "stumble 1", "flinched")
+end

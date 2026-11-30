@@ -1,0 +1,168 @@
+# Fake of a turn for the headless script tests : two Pokemon, what their skills do given by the test, the orders recorded
+log = []: string
+points = [30, 30]
+statuses = ["none", "none"]
+speeds = [10, 5]
+# The hit points each side loses to the skills it is hit by
+losses = [5, 5]
+isActive = true
+isRoom = true
+ball = "free"
+healing = "healed"
+# The effects of the next skill : "kind side stat change"
+nextEffects = []: string
+count = 0
+effectiveNess = 100
+nothing = []: string
+wears = [nothing, nothing]
+rolls = 0
+
+active = function() : bool do return isActive end
+pace = function(percent: int) do end
+percents = []: int
+autoplay = function() : bool do return false end
+name = function(side: int) : string do
+	if side == 0
+		return "Bulbizarre"
+	end
+	return "Rattata"
+end
+standing = function(side: int) : bool do return points[side] > 0 end
+monster = function(side: int) : int do return side + 1 end
+level = function(side: int) : int do return 5 end
+hp = function(side: int) : int do return points[side] end
+maxHp = function(side: int) : int do return 30 end
+speed = function(side: int) : int do return speeds[side] end
+status = function(side: int) : string do return statuses[side] end
+hurts = function(side: int) : bool do return statuses[side] == "poison" end
+stage = function(side: int, stat: int) : int do return 0 end
+protected = function(side: int) : bool do return false end
+skills = function(side: int) : string[] do return ["Charge", "Rugissement"] end
+types = function(side: int) : string[] do return ["Normal", "Normal"] end
+powers = function(side: int) : int[] do return [40, 0] end
+hits = function(side: int, skill: int) : bool do return skill == 0 end
+roll = function(max: int) : int do
+	rolls = rolls + 1
+	return 0
+end
+room = function() : bool do return isRoom end
+stumble = function(side: int) do
+	log = log + ("stumble " + (side: string))
+end
+sound = function(name: string) do end
+
+intro = function() do
+	log = log + "intro"
+end
+round = function(number: int, total: int) do
+	log = log + ("round " + (number: string))
+end
+menu = function() do end
+act = function(side: int, skill: int, percent: int) do
+	percents = percents + percent
+	log = log + ("act " + (side: string) + " " + (skill: string))
+	count = nextEffects.size()
+	if skill == 0
+		other = 1 - side
+		points[other] = points[other] - losses[other]
+	end
+end
+settle = function() do end
+hurt = function(side: int) : int do
+	log = log + ("hurt " + (side: string))
+	points[side] = points[side] - 3
+	return 3
+end
+useItem = function(item: int) : string do
+	log = log + ("item " + (item: string))
+	if item == 2
+		return ball
+	end
+	return healing
+end
+wear = function(time: int) do
+	log = log + ("wear " + (time: string))
+end
+worn = function(side: int) : string[] do return wears[side] end
+knockOut = function(side: int, line: string) do
+	log = log + ("ko " + (side: string) + " " + line)
+end
+leave = function() do
+	log = log + "leave"
+end
+
+blocked = function() : bool do return false end
+effectiveness = function() : int do return effectiveNess end
+damaging = function() : bool do return true end
+effects = function() : int do return count end
+effectKind = function(index: int) : string do return nextEffects[index] end
+effectSide = function(index: int) : int do return 1 end
+effectStat = function(index: int) : int do return 0 end
+effectChange = function(index: int) : int do return -1 end
+effectChanged = function(index: int) : bool do return true end
+effectStatus = function(index: int) : string do return "sleep" end
+
+where = "outdoors"
+biome = function() : int do return 0 end
+season = function() : int do return 0 end
+place = function() : string do return where end
+# What was asked behind the battleground
+skies = []: string
+lands = []: string
+airs = []: string
+sky = function(top: string, horizon: string) do
+	skies = skies + (top + " " + horizon)
+end
+sun = function(color: string, size: int, height: int) do end
+land = function(kind: string, far: string, near: string, crest: string) do
+	lands = lands + kind
+end
+air = function(kind: string, color: string) do
+	airs = airs + kind
+end
+asked = function(what: string) : string[] do
+	return match what
+		when "sky" then skies
+		when "land" then lands
+		else airs
+	end
+end
+
+# Test controls (only in the fake)
+orders = function() : string[] do return log end
+reset = function() do
+	log = []: string
+	points = [30, 30]
+	statuses = ["none", "none"]
+	speeds = [10, 5]
+	losses = [5, 5]
+	isActive = true
+	percents = []: int
+	isRoom = true
+	ball = "free"
+	nextEffects = []: string
+	count = 0
+	effectiveNess = 100
+end
+setPoints = function(side: int, value: int) do
+	points[side] = value
+end
+setStatus = function(side: int, value: string) do
+	statuses[side] = value
+end
+setSpeed = function(side: int, value: int) do
+	speeds[side] = value
+end
+powersGiven = function() : int[] do return percents end
+setBall = function(value: string) do
+	ball = value
+end
+setRoom = function(value: bool) do
+	isRoom = value
+end
+setEffects = function(list: string[]) do
+	nextEffects = list
+end
+setEffectiveness = function(value: int) do
+	effectiveNess = value
+end

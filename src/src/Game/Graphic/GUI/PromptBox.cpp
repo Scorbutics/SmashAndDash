@@ -22,7 +22,7 @@ PromptBox::PromptBox(PokemonGameEventDispatcher& ged, WorldState& worldState) :
 	ska::SubObserver<ska::InputKeyEvent>(std::bind(&PromptBox::onKey, this, std::placeholders::_1), ged),
 	ska::SubObserver<ska::InputMouseEvent>(std::bind(&PromptBox::onMouse, this, std::placeholders::_1), ged),
 	m_worldState(worldState),
-	m_layer([this](Ui::Canvas& canvas) { render(canvas); }, GUI_DEFAULT_DISPLAY_PRIORITY - 1) {
+	m_layer([this](Ui::Canvas& canvas) { render(canvas); }, GUI_DEFAULT_DISPLAY_PRIORITY + 4) {
 }
 
 void PromptBox::refresh(unsigned int ellapsedTime) {

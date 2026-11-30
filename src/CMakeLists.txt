@@ -124,7 +124,8 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Data/Battle/clash.miniska
 	${GAME_ROOT_DIR}/Data/Battle/dash.miniska
 	${GAME_ROOT_DIR}/Data/Battle/texts.miniska
-	${GAME_ROOT_DIR}/Data/Items/items.miniska)
+	${GAME_ROOT_DIR}/Data/Items/items.miniska
+	${GAME_ROOT_DIR}/Data/Battle/backdrop.miniska)
 file(GLOB_RECURSE GAME_SCRIPTS CONFIGURE_DEPENDS ${GAME_ROOT_DIR}/Levels/*.miniska ${GAME_ROOT_DIR}/Resources/*.miniska)
 # The agent scripts (run by tools/ska-console : tools/agent of the game and of the engine)
 file(GLOB AGENT_SCRIPTS CONFIGURE_DEPENDS ${GAME_ROOT_DIR}/tools/agent/*.miniska ${GAME_ROOT_DIR}/external/ska/tools/agent/*.miniska)
@@ -133,6 +134,8 @@ list(APPEND GAME_SCRIPTS ${AGENT_SCRIPTS})
 list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Battle/steps.miniska)
 # The arrivals of the wild Pokemon flying in or out of a hideout : a script started by the spawner (WorldState)
 list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Battle/arrivals.miniska)
+# The turns as in the classic battles : started by ClashSystem
+list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Battle/turn.miniska)
 # The menu of the trainer : started by its cards (MapCards)
 list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Ui/menu.miniska)
 list(REMOVE_ITEM GAME_SCRIPTS ${GAME_SCRIPT_MODULES})

@@ -76,7 +76,7 @@ Battles are real time (C++), played like a fighting game: the bars of the two fi
 
 ## The clashes
 
-`Data/Battle/clash.miniska` decides, `ClashSystem` plays, `ClashArena` draws. One a fight at most: the attacks that meet raise a hidden tension (`tension`; at 100 that meeting is a clash, about 1 ordinary fight in 10 with the AI on both sides), a strong one (leader, alpha, champion, boss) has its clash at half its hit points (`turning`). The player chooses three skills (or items) in 5 s, the first move of the opponent shown; then all is played in one go without texts. The order counts (`power`): a skill used again is weaker, one that does not hit prepares the next. An opening (a dodge at the last moment, `opening`, every 4 s at most) has no screen: slow motion, the opponent stunned. `eval 'Battle.clash()'`: one now.
+`Data/Battle/clash.miniska` decides, `turn.miniska` writes (above), `ClashSystem` plays, `ClashArena` draws. One a fight at most: the attacks that meet raise a hidden tension (`tension`; at 100 that meeting is a clash, about 1 ordinary fight in 10 with the AI on both sides), a strong one (leader, alpha, champion, boss) has its clash at half its hit points (`turning`). The player chooses three skills (or items) in 5 s, the first move of the opponent shown; then all is played in one go without texts. The order counts (`power`): a skill used again is weaker, one that does not hit prepares the next. An opening (a dodge at the last moment, `opening`, every 4 s at most) has no screen: slow motion, the opponent stunned. `eval 'Battle.clash()'`: one now.
 
 ## The chunks
 
@@ -185,4 +185,10 @@ A screen is a script of `Data/Ui`: it decides its layout and its content; the ga
 - A click beside the items of a layer put over the others is `back`. A rebuild keeps what the player did meanwhile: a tap is a focus and a choice in the same frame.
 - The menu of the trainer is `Data/Ui/menu.miniska`, started by the cards of the map, Tab or M (`MapCards`); `bind:game.settings` gives it the options. Test: `tests/menu_test.miniska`. On the web, by mouse or touch: `tools/web/sad-web click` (`up --mobile`).
 - `Data/Ui/ui.miniska`: the colours, the pills of the types, the menus. Test a screen with the fakes of `game.screen` (`Screen.does("choose", "t0")`) and of `game.storage`: `tests/pc_test.miniska`.
+- A screen over a battle (`Screen.openBattle`) stays during it. `Screen.track` makes a bar slide to its value and a text appear letter by letter, `Screen.limit` gives a `timeout` event, `Screen.hotkey` ties the keys 1 to 4 to items.
 - In a run: `ska-console run tools/agent/pc.miniska` opens the PC anywhere.
+
+## The turns as in the classic battles
+
+A clash (when: "The clashes") is a turn written in `Data/Battle/turn.miniska`: the chain chosen at once, who acts first, the bag, the statuses, and the interface (a screen of the theme: the panels of the two Pokemon, the messages, the menu). It gives orders with `bind:game.clash` (`act`, `settle`, `hurt`, `useItem`, `wear`, `knockOut`, `leave`), which the game plays: animations, sounds, hits (`ClashSystem`), and the battleground (`ClashArena`, with the colours of the theme: sumi ink, parchment, seal red, teal). The words are in `Data/Battle/texts.miniska`. What is behind the battleground is `Data/Battle/backdrop.miniska`: by the place (the biome: hills, forest, peaks, dunes, sea; each dungeon its walls: the great tree, the cave, the forge, the workshop; a house) and the season (the sky, the sun, petals, leaves, snow), asked with `Clash.sky`, `sun`, `land`, `air` (`ClashArena` draws it). In a clash, `Backdrop.paint("forge", -1, -1)` from the console shows one. Its dice are the battle's (`Clash.roll`): a replay stays the same. A turn whose script fails ends, the real time goes on. Test: `tests/turn_test.miniska` (the fake `game.clash`). In a run: `eval 'Battle.clash()'` during a battle.
+

@@ -111,6 +111,12 @@ public:
 	SettingsScriptModule(ska::scripting::ScriptVM& vm, WorldState& worldState);
 };
 
+// The turns as in the classic battles (Data/Battle/turn.miniska) : Clash = import "bind:game.clash"
+class ClashScriptModule : public GameScriptModule {
+public:
+	ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, WorldState& worldState);
+};
+
 // All the game functions given to the scripts.
 // "worldState" : current map (world, physics space), when the functions are called
 struct GameScriptModules {
@@ -129,4 +135,5 @@ struct GameScriptModules {
 	ScreenScriptModule screen;
 	StorageScriptModule storage;
 	SettingsScriptModule settings;
+	ClashScriptModule clash;
 };

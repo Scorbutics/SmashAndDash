@@ -377,10 +377,6 @@ int BattleRules::clashTurning(const std::string& grade) {
 	return static_cast<int>(std::clamp(call(m_clashFile, "turning", { Text(grade) }, grade == "ordinary" ? 0L : 50L), 0L, 100L));
 }
 
-int BattleRules::clashPower(int same, bool prepared) {
-	return static_cast<int>(std::clamp(call(m_clashFile, "power", { ska::NodeValue{ static_cast<long>(same) }, ska::NodeValue{ prepared } }, 100L), 10L, 400L));
-}
-
 int BattleRules::dashAngle(int roll) {
 	return static_cast<int>(std::clamp(call(m_dashFile, "angle", { ska::NodeValue{ static_cast<long>(roll) } }, roll < 50 ? -60L : 60L), -180L, 180L));
 }
@@ -394,34 +390,8 @@ bool BattleRules::opening(int left) {
 	return callBool(m_clashFile, "opening", { ska::NodeValue{ static_cast<long>(left) } }, left <= 220);
 }
 
-bool BattleRules::playerFirst(int speed, int other, int roll) {
-	return callBool(m_clashFile, "first", { ska::NodeValue{ static_cast<long>(speed) }, ska::NodeValue{ static_cast<long>(other) }, ska::NodeValue{ static_cast<long>(roll) } },
-		speed == other ? roll < 50 : speed > other);
-}
-
 unsigned int BattleRules::turnCooldown() {
 	return static_cast<unsigned int>(std::max(0L, call(m_clashFile, "cooldown", {}, 4000L)));
-}
-
-int BattleRules::clashRounds() {
-	return static_cast<int>(std::clamp(call(m_clashFile, "rounds", {}, 3L), 1L, 9L));
-}
-
-unsigned int BattleRules::clashRoundTime() {
-	return static_cast<unsigned int>(std::clamp(call(m_clashFile, "roundTime", {}, 2000L), 0L, 60000L));
-}
-
-int BattleRules::clashPick(const std::vector<int>& powers, int roll) {
-	if (powers.empty()) {
-		return 0;
-	}
-	auto values = std::make_shared<ska::NodeValueArrayRaw>();
-	for (const auto value : powers) {
-		values->push_back(ska::NodeValue{ static_cast<long>(value) });
-	}
-	const auto best = static_cast<long>(std::max_element(powers.begin(), powers.end()) - powers.begin());
-	const auto index = call(m_clashFile, "pick", { ska::NodeValue{ ska::NodeValueArray{ std::move(values) } }, ska::NodeValue{ static_cast<long>(roll) } }, best);
-	return index >= 0 && index < static_cast<long>(powers.size()) ? static_cast<int>(index) : static_cast<int>(best);
 }
 
 std::string BattleRules::mark(const std::string& event, int value) {

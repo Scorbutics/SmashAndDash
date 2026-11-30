@@ -6,6 +6,14 @@
 # Opens the screen of this script, with one empty layer (it closes with the script). False : another one is open, a battle
 open = function() : bool do return false end
 close = function() do end
+# The screen over a battle : it stays during it, until the battle is over
+openBattle = function() : bool do return false end
+# An event ["timeout", ""] in "time" milliseconds (0 : none) : a choice that does not wait for ever
+limit = function(time: int) do end
+# A bar that goes to its value over a moment, a text written letter by letter : by a name, kept as the screen is built again
+track = function(node: int, name: string) do end
+# The key 1 to 4 that chooses an item
+hotkey = function(item: int, key: int) do end
 # The size of the screen
 width = function() : int do return 0 end
 height = function() : int do return 0 end

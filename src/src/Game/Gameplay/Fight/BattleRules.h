@@ -129,24 +129,13 @@ public:
 	// the damage of the skill unleashed (percents), more for a perfect timing
 	int bondGain(const std::string& event);
 	int bondPower(bool perfect);
-	// The turns of the classic battles (Data/Battle/clash.miniska) : two attacks at once "distance" blocks apart make a
-	// clash, a dodge "left" ms before the attack goes makes an opening, the Pokemon of the player acts first in a clash,
-	// the least time between two turns (battle ms)
-	// Two attacks meet : what it adds to the tension (a clash at 100) ; a grade has its clash at that share of its hit points
-	// (percents, 0 : none of its own) ; the damage of a skill in a chain (percents) : used "same" times in a row before, after a
-	// skill that prepares
+	// The turns (Data/Battle/clash.miniska, their script : turn.miniska) : two attacks meet, what it adds to the tension (a clash at
+	// 100) ; a grade has its clash at that share of its hit points (percents, 0 : none of its own) ; a dodge "left" ms before the
+	// attack goes makes an opening, the least time between two openings (battle ms)
 	int clashTension(int distance);
 	int clashTurning(const std::string& grade);
-	int clashPower(int same, bool prepared);
 	bool opening(int left);
-	bool playerFirst(int speed, int other, int roll);
 	unsigned int turnCooldown();
-	// The rounds of a clash, the skill of the opponent after the first one (the power of each of its skills : its index)
-	int clashRounds();
-	// The battle time a round of a clash stands for (ms) : the statuses and the changes of statistics wear off by it, the
-	// statuses that hurt hurt once at its end
-	unsigned int clashRoundTime();
-	int clashPick(const std::vector<int>& powers, int roll);
 	// The dash skills (Data/Battle/dash.miniska), for the dashes the keys do not aim : the angle of a dash to place itself
 	// (degrees from the opponent), when the AI asks for the next one (milliseconds, within the window)
 	int dashAngle(int roll);

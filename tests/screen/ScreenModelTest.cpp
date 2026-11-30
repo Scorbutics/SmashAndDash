@@ -169,3 +169,26 @@ TEST_CASE_FIXTURE(Fixture, "A click beside the items of a layer over the others 
 	screen.pointAt(500, 500, false, true);
 	CHECK(next() == "back ");
 }
+
+TEST_CASE_FIXTURE(Fixture, "A time limit gives an event once, a key of an item chooses it") {
+	auto node = Ui::ScreenNode{};
+	node.kind = Ui::NodeKind::Item;
+	node.key = "a";
+	screen.add(node);
+	node.key = "b";
+	node.hotkey = 2;
+	node.box = { 100, 0, 10, 10 };
+	screen.add(node);
+	screen.limit(100);
+	screen.update(60, 1280, 720);
+	CHECK_FALSE(screen.ready());
+	screen.update(60, 1280, 720);
+	CHECK(next() == "timeout ");
+	screen.update(600, 1280, 720);
+	CHECK_FALSE(screen.ready());
+	screen.press(3);
+	CHECK_FALSE(screen.ready());
+	screen.press(2);
+	CHECK(next() == "focus b");
+	CHECK(next() == "choose b");
+}
