@@ -1,0 +1,7 @@
+#!/bin/sh
+# tools/roof-view [x y [season 0..3]] : what is seen from the roof of a tower there (in the world of the ready save), build/tmp/roof_view.png, without
+# the game. Default : a block whose chunks are written.
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+WORLD=$(ls -d "${SKA_RUNS_DIR:-$ROOT/build/ska-runs}"/*/Saves/save1/World | head -1)/
+mkdir -p "$ROOT/build/tmp"
+"$ROOT/build/bin/sad_roof_view" "$WORLD" "$ROOT/Resources/Chipsets/corr.png" "${1:-10620}" "${2:-9900}" "${3:-2}" "$ROOT/build/tmp/roof_view.png" && echo "$ROOT/build/tmp/roof_view.png"

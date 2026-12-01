@@ -177,7 +177,7 @@ target_include_directories(sad_worldgen_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 add_test(NAME sad_worldgen COMMAND sad_worldgen_test WORKING_DIRECTORY ${GAME_ROOT_DIR})
 
 # The pure C++ of the chunks of the world (World/Chunks)
-add_executable(sad_chunks_test ${GAME_ROOT_DIR}/tests/chunks/ChunksTest.cpp ${GAME_ROOT_DIR}/tests/chunks/SeasonTest.cpp ${GAME_ROOT_DIR}/tests/chunks/PaintedTest.cpp ${GAME_ROOT_DIR}/tests/chunks/StormTest.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+add_executable(sad_chunks_test ${GAME_ROOT_DIR}/tests/chunks/ChunksTest.cpp ${GAME_ROOT_DIR}/tests/chunks/SeasonTest.cpp ${GAME_ROOT_DIR}/tests/chunks/PaintedTest.cpp ${GAME_ROOT_DIR}/tests/chunks/StormTest.cpp ${GAME_ROOT_DIR}/tests/chunks/RoofTest.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 target_include_directories(sad_chunks_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${GAME_ROOT_DIR}/external/ska/external/doctest)
 find_package(Threads REQUIRED)
 target_link_libraries(sad_chunks_test Threads::Threads)
@@ -195,6 +195,17 @@ if(NOT EMSCRIPTEN)
 	target_include_directories(sad_dungeon_put PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_dungeon_put PRIVATE cxx_std_17)
 	target_link_libraries(sad_dungeon_put Threads::Threads)
+	# tools/roof-view : what is seen from the roof of a tower
+	# tools/dungeon-sites : the entrances of the dungeons of a world
+	add_executable(sad_dungeon_sites ${GAME_ROOT_DIR}/tests/dungeon/Sites.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	target_include_directories(sad_dungeon_sites PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+	target_compile_features(sad_dungeon_sites PRIVATE cxx_std_17)
+	target_link_libraries(sad_dungeon_sites Threads::Threads)
+
+	add_executable(sad_roof_view ${GAME_ROOT_DIR}/tests/dungeon/RoofView.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	target_include_directories(sad_roof_view PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+	target_compile_features(sad_roof_view PRIVATE cxx_std_17)
+	target_link_libraries(sad_roof_view Threads::Threads)
 endif()
 
 # The screens of the scripts (Gameplay/Data/ScreenModel.h, plain C++)

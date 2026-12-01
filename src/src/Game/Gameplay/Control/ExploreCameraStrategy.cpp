@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "ExploreCameraStrategy.h"
+#include "Game/Gameplay/World/Roof.h"
 #include <algorithm>
 #include <cmath>
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
@@ -56,7 +57,7 @@ std::pair<ska::Rectangle, const ska::EntityId*> ExploreCameraStrategy::focus(con
 	m_lead.x += (target.x - m_lead.x) * rate;
 	m_lead.y += (target.y - m_lead.y) * rate;
 
-	return { ska::Rectangle{ static_cast<int>(position.x + std::lround(m_lead.x)), static_cast<int>(position.y + std::lround(m_lead.y)), 0, 0 }, &entity };
+	return { ska::Rectangle{ static_cast<int>(position.x + std::lround(m_lead.x)), static_cast<int>(position.y + std::lround(m_lead.y - m_worldState.roofView().gaze() * Roof::LookUp)), 0, 0 }, &entity };
 }
 
 bool ExploreCameraStrategy::bounded() const {

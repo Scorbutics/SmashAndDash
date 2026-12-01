@@ -10,7 +10,7 @@ layout(set = 2, binding = 0) uniform sampler2D u_texture;
 layout(set = 3, binding = 0) uniform Uniforms {
 	// x : grain, y : pooling at the edges, z : warm wash, w : vignette (0 .. 1 each)
 	vec4 u_paper;
-	// x, y : size of the screen (pixels), z : the seed of the paper
+	// x, y : size of the screen (pixels), z : the seed of the paper, w : what is vivid keeps its colours in the storm (0 .. 1)
 	vec4 u_screen;
 	// x, y : where the world seen starts (pixels of the world)
 	// z : the light of a strike (0 .. 1)
@@ -96,7 +96,10 @@ void main() {
 		float far = length((s - u_storm.yz) * vec2(1.0, 1.15)) / max(u_storm.w, 1.0) + (billow - 0.5) * 0.45;
 		float fog = smoothstep(0.7, 1.25, far) * u_storm.x * (1.0 - 0.8 * u_world.z);
 		float grey = dot(rgb, vec3(0.3, 0.59, 0.11));
-		rgb = mix(rgb, vec3(grey) * vec3(0.72, 0.76, 0.88), 0.55 * u_storm.x * (1.0 - 0.6 * u_world.z));
+		// (On the roof of a tower what is vivid stays so : u_screen.w)
+		float vivid = smoothstep(0.28, 0.55, max(rgb.r, max(rgb.g, rgb.b)) - min(rgb.r, min(rgb.g, rgb.b))) * u_screen.w;
+		fog *= 1.0 - 0.75 * vivid;
+		rgb = mix(rgb, vec3(grey) * vec3(0.72, 0.76, 0.88), 0.55 * u_storm.x * (1.0 - 0.6 * u_world.z) * (1.0 - vivid));
 		rgb = mix(rgb, vec3(0.105, 0.10, 0.135) * (0.8 + 0.4 * billow) + 0.05 * grey, 0.97 * fog);
 		rgb += vec3(0.10, 0.11, 0.14) * u_world.z * u_storm.x;
 	}

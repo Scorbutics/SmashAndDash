@@ -57,6 +57,10 @@ void BattleDirectorSystem::start() {
 	x = std::max(0, std::min(x, worldWidth - width));
 	y = std::max(0, std::min(y, worldHeight - height));
 	m_stage.arena = ska::Rectangle{ x, y, width, height };
+	// (On the roof of a tower : all of it, its parapet around)
+	if (m_worldState.roof()) {
+		m_stage.arena = ska::Rectangle{ 3 * blockSize - blockSize / 2, blockSize / 4, 12 * blockSize, 10 * blockSize + blockSize / 2 };
+	}
 
 	// The camera of the battle : BattleCameraSystem
 
@@ -155,6 +159,27 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 			std::array<int, 2> standing{ 0, 0 };
 			for (const auto entity : getEntities()) {
 				auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
+				// A master does not fall at once : it kneels, time to catch it (not from a ball : it waits)
+				if (fighter.team == 1 && !fighter.knockedOut && !fighter.captured) {
+					auto& kneeling = m_componentAccessor.get<BattleComponent>(entity);
+					if (fighter.kneel < 0 && kneeling.hp <= 0) {
+						fighter.kneel = m_worldState.getBattleRules().kneel(kneeling.monster, GradeName(static_cast<Grade>(kneeling.grade)));
+						if (fighter.kneel > 0) {
+							m_stage.announce(m_worldState.getBattleRules().banner("kneel"));
+							m_stage.hitStop(220);
+							m_stage.shake(350, 8);
+							SLOG(ska::LogLevel::Info) << "Battle : a wild pokemon kneels";
+						}
+					}
+					if (fighter.kneel > 0) {
+						fighter.kneel = fighter.inBall ? fighter.kneel : std::max(0, fighter.kneel - static_cast<int>(ellapsedTime));
+						kneeling.hp = fighter.kneel > 0 ? 1 : 0;
+						fighter.stun = std::max(fighter.stun, 250U);
+						fighter.windUp = 0;
+						fighter.pendingSkill = -1;
+						fighter.dashAttack = {};
+					}
+				}
 				if (!fighter.knockedOut && m_componentAccessor.get<BattleComponent>(entity).hp <= 0) {
 					fighter.knockedOut = true;
 					fighter.knockedOutTime = 0;

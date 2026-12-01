@@ -451,6 +451,14 @@ int BattleRules::itemHeal(int item, int hp, int maxHp) {
 	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_itemsFile, "heal", { ska::NodeValue{ static_cast<ska::Integer>(item) }, ska::NodeValue{ static_cast<ska::Integer>(hp) }, ska::NodeValue{ static_cast<ska::Integer>(maxHp) } }, ska::Integer{ 0 })));
 }
 
+int BattleRules::itemMaster(int item, int monster) {
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_itemsFile, "master", { ska::NodeValue{ static_cast<ska::Integer>(item) }, ska::NodeValue{ static_cast<ska::Integer>(monster) } }, ska::Integer{ 100 })));
+}
+
+int BattleRules::kneel(int monster, const std::string& grade) {
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rulesFile, "kneel", { ska::NodeValue{ static_cast<ska::Integer>(monster) }, Text(grade) }, ska::Integer{ 0 })));
+}
+
 int BattleRules::itemBall(int item, const std::string& type1, const std::string& type2) {
 	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_itemsFile, "ball", { ska::NodeValue{ static_cast<ska::Integer>(item) }, Text(type1), Text(type2) }, ska::Integer{ 100 })));
 }

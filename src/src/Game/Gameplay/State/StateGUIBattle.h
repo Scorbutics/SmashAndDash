@@ -3,6 +3,8 @@
 #include "../CustomEntityManager.h"
 #include "../PokemonGameEventDispatcher.h"
 #include "../../Graphic/GUI/GUIBattle.h"
+#include "../../Graphic/RoofView.h"
+#include "../../Graphic/TowerLight.h"
 
 class Settings;
 
@@ -20,4 +22,6 @@ protected:
 
 private:
 	GUIBattle m_gui;
+	RoofView m_roof;
+	TowerLight m_tower;
 };

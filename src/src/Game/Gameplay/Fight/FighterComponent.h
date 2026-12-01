@@ -113,6 +113,8 @@ public:
 	std::array<int, 3> stages{};
 	// A boss : its second phase began (at half of its hit points : enraged, its attack and its speed raised)
 	bool enraged = false;
+	// It kneels instead of being K.O. (Data/Battle/rules.miniska kneel), its last hit point left, milliseconds left ; -1 : not yet, 0 : it did
+	int kneel = -1;
 	// The factors of the stages (Data/Battle/stages.miniska), asked when a stage changes : read by the hits and the
 	// speed (every frame)
 	std::array<float, 3> stageMultipliers{ 1.F, 1.F, 1.F };

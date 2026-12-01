@@ -29,6 +29,14 @@ def down(run):
 
 
 class Game:
+    def last_words(self):
+        """What the log of the game ends with."""
+        try:
+            with open(os.path.join(self.folder, "stdout.log"), errors="replace") as log:
+                return " | ".join(re.sub(r"\x1b\[[0-9;]*m", "", line.strip()) for line in log.readlines()[-2:])
+        except OSError as e:
+            return str(e)
+
     def __init__(self, run):
         self.run = run
         self.folder = subprocess.run([f"{ROOT}/external/ska/tools/ska-run", "path", run], capture_output=True, text=True).stdout.strip()
@@ -47,9 +55,11 @@ class Game:
                     if not part:
                         break
                     data += part
+            if not data:
+                raise Failure(f"{self.run} : {fields[0]} : the game stopped : {self.last_words()}")
             reply = json.loads(data)
         except (OSError, ValueError) as e:
-            raise Failure(f"{self.run} : {fields[0]} : {e!r}")
+            raise Failure(f"{self.run} : {fields[0]} : {e!r} : {self.last_words()}")
         if not reply.get("ok"):
             raise Failure(f"{self.run} : {fields} : {reply.get('error')}")
         return reply
@@ -155,6 +165,11 @@ class Game:
         out = self.script("tools/agent/battle.miniska", monster, level, grade, timeout=limit)
         m = re.match(r"won=(\w+) fled=(\w+) hp=(-?\d+)", out)
         return m.group(1) == "true", m.group(2) == "true", int(m.group(3))
+
+
+def nothing_to_do(event):
+    """An event of a dungeon a bot leaves alone : the traps, the lift and the roof of a tower."""
+    return any(name in event for name in ("trap.miniska", "socket.miniska", "roof.miniska"))
 
 
 class Thing:
@@ -268,14 +283,15 @@ class Dungeon:
             self.id = here[:-2]
         self.id = ident or self.id
         self.x, self.y = self._at(self.id)
-        self.floors = sorted(os.path.basename(f) for f in glob.glob(f"{self.world}/{self.id}_*") if os.path.isdir(f))
+        # (Not the roof of a tower)
+        self.floors = sorted(os.path.basename(f) for f in glob.glob(f"{self.world}/{self.id}_*") if os.path.isdir(f) and not f.endswith("_9"))
         self.things, self.ways, self.rooms = [], [], {}
         for floor in self.floors:
             for line in open(f"{self.world}/{floor}/{floor}E.txt").read().splitlines()[1:]:
                 head, *rest = line.split(", ")
                 x, y, trigger, _ = head.split(" ")
-                # (The traps of a room : nothing to do there)
-                if "trap.miniska" in head:
+                # (The traps of a room, the lift and the roof of a tower : nothing to do there)
+                if nothing_to_do(head):
                     continue
                 if rest and rest[0] == "room" and "puzzle.miniska" in head:
                     # (A puzzle that fills its room : Levels/puzzle.miniska)
@@ -290,7 +306,7 @@ class Dungeon:
     def walkable(self, floor):
         from PIL import Image
         corr = Image.open(f"{ROOT}/Resources/Chipsets/corr.png").convert("RGB")
-        solid = {corr.getpixel((6 + i % 24, i // 24)) for i in (2, 3, 4, *range(8, 34))}
+        solid = {corr.getpixel((6 + i % 24, i // 24)) for i in (2, 3, 4, *range(8, 34), *range(39, 45))}
         base, middle = (Image.open(f"{self.world}/{floor}/{floor}{s}.bmp").convert("RGB") for s in ("", "M"))
         return {(x, y) for x in range(base.width) for y in range(base.height)
                 if base.getpixel((x, y)) != (255, 255, 255) and middle.getpixel((x, y)) not in solid}

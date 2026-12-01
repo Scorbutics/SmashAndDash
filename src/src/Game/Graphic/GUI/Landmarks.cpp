@@ -14,6 +14,7 @@
 
 Landmarks::Landmarks(WorldState& worldState) :
 	m_worldState(worldState),
+	m_groundLayer([this](Ui::Canvas& canvas) { renderGround(canvas); }, 0),
 	m_treeLayer([this](Ui::Canvas& canvas) { renderTree(canvas); }, 0),
 	m_beaconLayer([this](Ui::Canvas& canvas) { renderBeacon(canvas); }, GUI_DEFAULT_DISPLAY_PRIORITY + 1) {
 }
@@ -66,25 +67,51 @@ void Landmarks::graphicUpdate(ska::DrawableContainer& drawables) {
 		// Sorted with the world by its foot : the bottom of its block
 		m_treeLayer.setPriority((m_near->y + 1) * static_cast<int>(WorldStreamer::BlockSize) - 4 - camera.y + ska::DepthPriority);
 		drawables.add(m_treeLayer);
+		// (On the ground : under all that stands from its far edge on)
+		m_groundLayer.setPriority((m_near->y - 11) * static_cast<int>(WorldStreamer::BlockSize) - camera.y + ska::DepthPriority);
+		drawables.add(m_groundLayer);
 	}
 	if (m_far.has_value() && m_worldState.battleStage() == nullptr && !m_worldState.menuOpen()) {
 		drawables.add(m_beaconLayer);
 	}
 }
 
-void Landmarks::renderTree(Ui::Canvas& canvas) const {
-	const auto from = m_near->id.find('_') + 1;
-	const auto kind = m_near->id.substr(from, m_near->id.find('_', from) - from);
-	auto found = m_pictures.find(kind);
+const ska::Texture* Landmarks::picture(const std::string& name) const {
+	auto found = m_pictures.find(name);
 	if (found == m_pictures.end()) {
-		found = m_pictures.emplace(kind, ska::Texture{ "./Menu/landmarks/" + kind + ".png" }).first;
+		const auto path = "./Menu/landmarks/" + name + ".png";
+		found = m_pictures.emplace(name, std::ifstream{ path }.good() ? ska::Texture{ path } : ska::Texture{}).first;
 	}
-	const auto& picture = found->second;
+	return &found->second;
+}
+
+namespace {
+	std::string Kind(const std::string& id) {
+		const auto from = id.find('_') + 1;
+		return id.substr(from, id.find('_', from) - from);
+	}
+	// The tower : where the threshold of its gate is in its two pictures (tools/render3d/scenes/tower_gate.js)
+	constexpr auto GateFoot = 48, GroundFoot = 519;
+}
+
+void Landmarks::renderTree(Ui::Canvas& canvas) const {
+	const auto kind = Kind(m_near->id);
+	const auto& shown = *picture(kind);
 	const auto& camera = m_worldState.getCamera().getDisplay();
 	const auto size = static_cast<int>(WorldStreamer::BlockSize);
-	const auto x = m_near->x * size + size / 2 - camera.x - static_cast<int>(picture.getWidth()) / 2;
-	const auto y = (m_near->y + 1) * size - camera.y - static_cast<int>(picture.getHeight());
-	canvas.image(picture, x, y);
+	const auto x = m_near->x * size + size / 2 - camera.x - static_cast<int>(shown.getWidth()) / 2;
+	const auto y = (m_near->y + 1) * size - camera.y - static_cast<int>(shown.getHeight()) + (kind == "fleche" ? GateFoot : 0);
+	canvas.image(shown, x, y);
+}
+
+void Landmarks::renderGround(Ui::Canvas& canvas) const {
+	const auto& camera = m_worldState.getCamera().getDisplay();
+	const auto size = static_cast<int>(WorldStreamer::BlockSize);
+	if (Kind(m_near->id) != "fleche") {
+		return;
+	}
+	const auto& shown = *picture("fleche_ground");
+	canvas.image(shown, m_near->x * size + size / 2 - camera.x - static_cast<int>(shown.getWidth()) / 2, (m_near->y + 1) * size - camera.y - GroundFoot);
 }
 
 void Landmarks::renderBeacon(Ui::Canvas& canvas) const {

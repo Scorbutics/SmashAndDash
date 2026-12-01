@@ -109,6 +109,9 @@ namespace {
 }
 
 bool dungeon::Solid(Tile tile) {
+	if (tile >= Tile::Tower) {
+		return tile >= Tile::TowerFace && tile <= Tile::TowerVoid;
+	}
 	return tile >= Tile::Edge || tile == Tile::WallTop || tile == Tile::WallFace || tile == Tile::Log || tile == Tile::Spring || tile == Tile::Mushroom;
 }
 
@@ -274,6 +277,46 @@ std::vector<int> dungeon::WildOf(const Place& place, const std::uint64_t seed) {
 		list.erase(list.begin() + 1 + Roll(value, static_cast<int>(list.size()) - 1));
 	}
 	return list;
+}
+
+std::vector<int> dungeon::TowerDesigns(const Layout& layout, const Place& place) {
+	enum { Eye, Coils, Bolt, Star, Spiral, Traces, Frieze, Ruin, Moon, Wheel, Ring, Banks };
+	auto result = std::vector<int>{};
+	for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
+		const auto& room = layout.rooms[static_cast<std::size_t>(i)];
+		if (room.kind == RoomKind::Boss) {
+			result.push_back(Eye);
+		} else if (room.kind == RoomKind::Champion) {
+			result.push_back(Star);
+		} else if (room.kind == RoomKind::Rest) {
+			result.push_back(Moon);
+		} else if (room.kind == RoomKind::Entrance) {
+			result.push_back(Wheel);
+		} else if (room.kind == RoomKind::BossKey || RoomPuzzle(layout, place, i) >= 0) {
+			// (In turn)
+			const auto same = std::count_if(result.begin(), result.end(), [](const int d) { return d == Frieze || d == Ring || d == Banks; });
+			constexpr int Own[] = { Frieze, Ring, Banks };
+			result.push_back(Own[(static_cast<std::size_t>(same) + layout.seed) % 3]);
+		} else {
+			// (The least seen so far, not next to the same one ; the ruin, where nobody goes : a wing)
+			auto best = -1;
+			auto score = 0.;
+			for (const auto design : { Coils, Bolt, Spiral, Traces, Ruin, Wheel }) {
+				auto s = static_cast<double>(((layout.seed + 77) * 2654435761ULL + static_cast<std::uint64_t>(i) * 40503ULL * 7919ULL + static_cast<std::uint64_t>(design) * 104729ULL * 613ULL) % 997ULL) / 1108. + (design == Ruin ? (room.wing ? -0.6 : 0.6) : 0.);
+				for (auto j = 0; j < i; j++) {
+					const auto& other = layout.rooms[static_cast<std::size_t>(j)];
+					const auto beside = other.floor == room.floor && std::abs(other.x - room.x) <= 1 && std::abs(other.y - room.y) <= 1;
+					s += result[static_cast<std::size_t>(j)] == static_cast<int>(design) ? (beside ? 100. : 1.) : 0.;
+				}
+				if (best < 0 || s < score) {
+					best = static_cast<int>(design);
+					score = s;
+				}
+			}
+			result.push_back(best);
+		}
+	}
+	return result;
 }
 
 int dungeon::RoomPuzzle(const Layout& layout, const Place& place, const int room) {
@@ -654,6 +697,10 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			builder.set(x0 + 11, y0 + 9, Tile::Floor, Tile::Spring);
 			builder.event(x0 + 11, y0 + 9, 1, "Levels/rest.miniska");
 			builder.set(x0 + MiddleX, y0 + RoomHeight - 2, Tile::Mat);
+			// (The lift to the roof of a tower, once it is in peace)
+			if (place.theme.faction == 4) {
+				builder.event(x0 + 5, y0 + 9, 0, "Levels/socket.miniska, lift, " + place.id + ", " + S(x0 + 5) + ", " + S(y0 + 9));
+			}
 			// (A block further : the player comes from the block behind its arrival, which is not to be the hollow, that blocks)
 			builder.event(x0 + MiddleX, y0 + RoomHeight - 2, 2, "Levels/teleport.miniska, " + place.map + ", " + S(place.x) + ", " + S(place.y + 1));
 			break;
@@ -865,7 +912,60 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			}
 		}
 	}
+	// The tower : its floors and its walls are not all the same (a pipe goes on along its wall)
+	if (place.theme.faction == 4) {
+		for (auto& floor : floors) {
+			for (auto y = 0; y < floor.height; y++) {
+				for (auto x = 0; x < floor.width; x++) {
+					const auto i = static_cast<std::size_t>(y * floor.width + x);
+					const auto roll = static_cast<int>((static_cast<std::uint64_t>(x) * 7919U + static_cast<std::uint64_t>(y) * 6271U + layout.seed * 31U + static_cast<std::uint64_t>(x * y) * 131U) % 97U);
+					// (The floor is a picture, DungeonFiles : what lies on it, a stair, a mat, goes over it)
+					if (floor.base[i] == Tile::Up || floor.base[i] == Tile::Down || floor.base[i] == Tile::Mat) {
+						floor.middle[i] = floor.base[i];
+					}
+					if (floor.base[i] != Tile::None) {
+						floor.base[i] = Tile::Tower;
+					}
+					if (floor.middle[i] == Tile::WallFace) {
+						floor.middle[i] = roll < 48 ? Tile::WallFace : static_cast<Tile>(static_cast<int>(Tile::TowerFace) + (roll < 60 ? 0 : roll < 72 ? 1 : roll < 82 ? 2 : roll < 89 ? 3 : 4));
+					}
+				}
+			}
+		}
+	}
 	return floors;
+}
+
+dungeon::Floor dungeon::Roof(const Layout& layout, const Place& place) {
+	auto floor = Floor{};
+	floor.name = place.id + "_" + S(RoofFloor);
+	floor.width = RoomWidth;
+	floor.height = RoomHeight;
+	floor.base.assign(static_cast<std::size_t>(floor.width * floor.height), Tile::None);
+	floor.middle.assign(floor.base.size(), Tile::None);
+	// (Its crown is one painting, Graphic/RoofView : the tiles only say where one walks)
+	const auto inside = [](const int x, const int y) {
+		const auto dx = (static_cast<float>(x) - 8.F) / 5.5F, dy = (static_cast<float>(y) - 5.F) / 5.2F;
+		return dx * dx + dy * dy <= 1.F;
+	};
+	for (auto y = 0; y < floor.height; y++) {
+		for (auto x = 0; x < floor.width; x++) {
+			const auto i = static_cast<std::size_t>(y * floor.width + x);
+			floor.base[i] = Tile::TowerClear;
+			floor.middle[i] = inside(x, y) ? Tile::None : Tile::TowerVoid;
+		}
+	}
+	// (The forks of copper)
+	for (const auto& [x, y] : { std::pair{ 4, 3 }, std::pair{ 12, 3 }, std::pair{ 4, 7 }, std::pair{ 12, 7 } }) {
+		floor.middle[static_cast<std::size_t>(y * floor.width + x)] = Tile::TowerVoid;
+	}
+	// (Down to the room of the boss, the block in front of it)
+	const auto& room = layout.rooms[static_cast<std::size_t>(layout.boss)];
+	floor.events.push_back(S(RoofX) + " " + S(RoofY) + " 2 Levels/socket.miniska, down, " + place.id + "_" + S(room.floor) + ", " + S(room.x * RoomWidth + 8) + ", " + S(room.y * RoomHeight + 8));
+	for (const auto x : { 7, 8, 9 }) {
+		floor.events.push_back(S(x) + " 6 2 Levels/roof.miniska, rise, " + place.id + ", " + S(place.level + 15));
+	}
+	return floor;
 }
 
 std::vector<dungeon::Line> dungeon::Traps(const Layout& layout, const Place& place, const int room) {

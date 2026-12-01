@@ -21,4 +21,5 @@ run = function(args: string[]) do
 		Test.check((Items.kind(i) == "ball") == (Items.ball(i, "Eau", "") > 0), "the balls have a chance")
 		i = i + 1
 	end
+	Test.equal((Items.master(45, 145): string) + " " + (Items.master(45, 25): string) + " " + (Items.master(2, 145): string), "1000 100 100", "the ball of the master of the storms")
 end

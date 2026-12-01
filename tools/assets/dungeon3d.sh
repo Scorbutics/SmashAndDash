@@ -11,7 +11,8 @@ node tools/render3d/render.mjs landmark_tree --out "$work" >/dev/null
 mkdir -p Menu/landmarks && cp "$work/landmark_tree.png" Menu/landmarks/arbre.png
 node tools/render3d/render.mjs landmarks --out "$work" >/dev/null
 for kind in forge grotte atelier fleche; do
-	cp "$work/landmark_$kind.png" "Menu/landmarks/$kind.png"
+	# (The tower : tools/assets/tower3d.sh)
+	if [ "$kind" != fleche ]; then cp "$work/landmark_$kind.png" "Menu/landmarks/$kind.png"; fi
 	node tools/render3d/render.mjs dungeon_tree --option theme=$kind --out "$work/$kind" >/dev/null
 	mkdir -p "Resources/Dungeon/$kind/Scripts"; touch "Resources/Dungeon/$kind/scripts.txt" "Resources/Dungeon/$kind/Scripts/.keep"
 done
@@ -35,10 +36,11 @@ for kind in ("arbre", "forge", "grotte", "atelier", "fleche"):
     mask = Image.new("RGB", (COLUMNS * 4, ROWS * 4), (0, 0, 0))
     prop = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))
     # (From the column 6 : the first ones are the water of every chipset, Floors.h FirstColumn)
-    for k, (name, solid, stands) in enumerate(TILES):
+    own = [(f"t{k}", k >= 5, 0) for k in range(10)] + [("void", 1, 0), ("clear", 0, 0)] if kind == "fleche" else []
+    for k, (name, solid, stands) in enumerate(TILES + own):
         # (Rows of 24)
         row, i = k // 24, 6 + k % 24
-        picture = flat(Image.open(f"{work}/{'' if kind == 'arbre' else kind + '/'}tile_{name}.png"))
+        picture = Image.new('RGB', (48, 48), KEY) if name in ('void', 'clear') else flat(Image.open(f"{work}/{'' if kind == 'arbre' else kind + '/'}tile_{name}.png"))
         chip.paste(picture, (i * 48, row * 48))
         col.putpixel((i, row), (0, 0, 0) if solid else (255, 255, 255))
         prop.putpixel((i, row), (0, 1 if stands else 0, 0))   # an object that stands on its block (worldgen tile_base 0), else flat
@@ -53,7 +55,7 @@ for kind in ("arbre", "forge", "grotte", "atelier", "fleche"):
     for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
         image.save(f"Resources/Dungeon/{kind}.png{suffix}", "PNG")
 # (921 : nothing drawn, the trunk of the tree outside and its hollow, which block : the tree is a landmark, drawn over)
-for n in [n for n in range(910, 981) if n != 957] + list(range(989, 998)) + list(range(1014, 1042)) + [1043, 1044]:
+for n in [n for n in range(910, 981) if n != 957] + list(range(989, 998)) + list(range(1014, 1042)) + list(range(1043, 1048)):
     frame = flat(Image.open(f"{work}/pnj{n}.png")) if n != 921 else Image.new("RGB", (72, 72), KEY)
     sheet = Image.new("RGB", (432, 576), KEY)
     for row in range(8):

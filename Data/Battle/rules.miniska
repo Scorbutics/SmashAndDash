@@ -166,3 +166,12 @@ captureChance = function(rate: int, hp: int, maxHp: int, status: string) : int d
 	end
 	return Math.clamp(odds, 1, 100)
 end
+
+# How long a wild Pokemon kneels at its last hit point before it is K.O. (ms, 0 : it does not) : the master of the storms (Levels/roof.miniska),
+# so it can be caught
+kneel = function(monster: int, grade: string) : int do
+	if monster == 145 && grade == "boss"
+		return 10000
+	end
+	return 0
+end

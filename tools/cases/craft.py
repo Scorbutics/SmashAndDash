@@ -30,7 +30,14 @@ def storm_seed(g, t):
     t.check("not there yet", _num(g, "Map.stormRing()") == 0)
     plant()
     t.check("one at a time", _num(g, "Bag.count(43)") == have - 1)
-    t.check("there a minute after", _until(g, lambda: _num(g, "Map.stormRing()") > 0, 90000, 2000))
+    # (The fights move the player, the storm goes a block in 6 s : it is put back where it called it)
+    at = g.where()[:2]
+
+    def there():
+        if g.where()[:2] != at and not g.fighting():
+            g.eval(f'Character.place(Engine.entity("trainer"), {at[0]}, {at[1]})\nDev.reply("")')
+        return _num(g, "Map.stormRing()") > 0
+    t.check("there a minute after", _until(g, there, 90000, 2000))
     _scene(g, t.seed)
     g.warp("w_253_247", 20, 20)
     g.wait(400)

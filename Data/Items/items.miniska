@@ -52,3 +52,11 @@ ball = function(item: int, type1: string, type2: string) : int do
 		else 0
 	end
 end
+
+# What a ball adds against the one it was made for (percents) : the storm ball, the master of the storms
+master = function(item: int, monster: int) : int do
+	if item == 45 && monster == 145
+		return 1000
+	end
+	return 100
+end

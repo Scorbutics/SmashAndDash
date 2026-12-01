@@ -62,6 +62,35 @@ export function build(THREE, S, options = {}) {
 	else { box(shroom, 0, 0.18, 0.1, 0.2, 0.36, 0.18, "#f0e6d0", 0.45); ball(shroom, 0, 0.42, 0.08, 0.34, 0.2, 0.26, RED);
 	for (const x of [-0.14, 0.02, 0.18]) ball(shroom, x, 0.54, 0.16 - Math.abs(x) * 0.4, 0.05, 0.04, 0.05, "#fff6e8"); }
 
+	// The tower : its own tiles (Floors.h, Tile::Tower) : slabs of slate, some cracked, inlaid with copper, a rune ; walls with runes, pipes, a coil, riveted plates
+	if (options.theme === "fleche") {
+		const SLATES = ["#5d6a9e", "#54608f", "#6672a6", "#4c588c"], EDGE = "#232a5a", COPPER = "#b87a44", BRIGHT = "#e8b070", LIGHT = "#fff2a8", DIM = "#8f9cd0";
+		const at = (g, w, d, x, z, color, y = 0.01, turn = 0) => { const m = S.part(new THREE.PlaneGeometry(w, d), color, { flat: true }); m.rotation.x = -Math.PI / 2; m.rotation.z = turn; m.position.set(x, y, z); m.userData.noInk = true; g.add(m); return m; };
+		const again = (name) => { const g = groups[name] ?? group(name); g.clear(); return g; };
+		// (Drawn 3 x 3 : what goes past its tile is not seen)
+		const slabs = (g, seed) => { at(g, 4, 4, 0, 0, EDGE, 0); for (let i = -2; i <= 2; i++) for (let k = -2; k <= 2; k++) { const t = SLATES[(i * 3 + k * 5 + seed + 40) % 4]; at(g, 0.46, 0.45, i * 0.5 + 0.25 - 0.5, k * 0.5 + 0.25 - 0.5, t, 0.004); } };
+		const big = (g, t) => { at(g, 4, 4, 0, 0, EDGE, 0); at(g, 0.95, 0.94, 0, 0, SLATES[t], 0.004); at(g, 0.82, 0.8, 0, 0, SLATES[(t + 2) % 4], 0.006); };
+		slabs(again("floor"), 0);
+		{ const g = again("knot"); big(g, 0); [-0.24, -0.12, 0, 0.12, 0.24].forEach((x, k) => at(g, 0.05, 0.5 - Math.abs(x) * 0.5, x, 0, k === 4 ? LIGHT : DIM, 0.012, (k - 2) * 0.06)); }
+		slabs(again("t0"), 1);
+		{ const g = again("t1"); big(g, 1); for (const [x, z, r] of [[-0.2, -0.2, 0.5], [0, 0.02, 1.1], [0.22, 0.2, 0.4]]) at(g, 0.035, 0.3, x, z, EDGE, 0.012, r); }
+		{ const g = again("t2"); slabs(g, 2); at(g, 4, 0.11, 0, 0, "#6a4630", 0.01); at(g, 4, 0.06, 0, -0.01, BRIGHT, 0.012); }
+		{ const g = again("t3"); big(g, 3); const ring = new THREE.Mesh(new THREE.RingGeometry(0.26, 0.31, 28), S.toon(COPPER, { flat: true })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; ring.userData.noInk = true; g.add(ring); at(g, 0.06, 0.3, 0, 0, LIGHT, 0.014, 0.3); }
+		{ const g = again("t4"); at(g, 4, 4, 0, 0, "#12142c", 0); for (let k = -3; k <= 3; k++) at(g, 0.07, 0.9, k * 0.15, 0, "#6a7088", 0.006); for (const z of [-0.43, 0.43]) at(g, 1, 0.08, 0, z, "#8a90a8", 0.008); for (const [x, z] of [[-0.42, -0.42], [0.42, -0.42], [-0.42, 0.42], [0.42, 0.42]]) at(g, 0.07, 0.06, x, z, BRIGHT, 0.01); }
+		// The faces : bricks of slate, a base and a head of darker stone
+		const wall = (name, more) => { const g = again(name); at(g, 4, 4, 0, 0, EDGE, 0); for (let r = 0; r < 5; r++) for (let i = -4; i <= 4; i++) box(g, i * 0.34 + (r % 2) * 0.17, 0.14 + r * 0.25, 0, 0.32, 0.235, 0.3, SLATES[(i * 3 + r * 5 + 60) % 4], 0.08); box(g, 0, 1.22, 0.04, 4, 0.14, 0.34, "#2c336a", 0.08); box(g, 0, 0.05, 0.06, 4, 0.12, 0.36, "#2c336a", 0.08); more?.(g); };
+		const stroke = (g, x, y, h, color, r) => { const m = box(g, x, y, 0.17, 0.07, h, 0.05, color, 0.2, { flat: true }); m.rotation.z = r; m.userData.noInk = true; };
+		wall("wallface");
+		wall("t5", (g) => stroke(g, 0, 0.62, 0.62, LIGHT, 0.08));
+		wall("t6", (g) => { stroke(g, -0.13, 0.62, 0.56, DIM, -0.05); stroke(g, 0.13, 0.62, 0.56, DIM, 0.1); });
+		wall("t7", (g) => { for (const x of [-0.2, 0.06]) { box(g, x, 0.6, 0.2, 0.12, 1.2, 0.12, COPPER, 0.4); for (const y of [0.3, 0.86]) box(g, x, y, 0.22, 0.19, 0.08, 0.16, BRIGHT, 0.3); } });
+		wall("t8", (g) => { box(g, 0, 0.6, 0.16, 0.6, 0.86, 0.08, "#12142c", 0.2, { flat: true }); for (let k = 0; k < 4; k++) ball(g, 0, 0.34 + k * 0.15, 0.24, 0.2, 0.065, 0.14, k % 2 ? BRIGHT : COPPER); ball(g, 0, 0.94, 0.24, 0.11, 0.1, 0.1, LIGHT); });
+		wall("t9", (g) => { box(g, 0, 0.6, 0.17, 0.86, 0.8, 0.06, "#6a7088", 0.1); for (const [x, y] of [[-0.34, 0.3], [0.34, 0.3], [-0.34, 0.9], [0.34, 0.9]]) ball(g, x, y, 0.22, 0.05, 0.05, 0.03, "#a8aec4", { flat: true }); box(g, 0.08, 0.56, 0.21, 0.04, 0.42, 0.02, "#b5603c", 0.1, { flat: true }); });
+		// A pillar, bound with copper ; the grate of the way out ; the stairs
+		{ const g = again("log"); box(g, 0, 0.1, 0.02, 0.7, 0.2, 0.5, "#2c336a", 0.12); box(g, 0, 0.56, 0.02, 0.5, 0.8, 0.36, SLATES[0], 0.14); box(g, 0, 0.42, 0.03, 0.55, 0.11, 0.4, COPPER, 0.12); box(g, 0, 0.98, 0.02, 0.64, 0.16, 0.46, "#2c336a", 0.12); stroke(g, 0, 0.7, 0.26, DIM, 0.06); }
+		{ const g = again("mat"); slabs(g, 0); box(g, 0, 0.02, 0, 0.86, 0.05, 0.8, COPPER, 0.15); at(g, 0.66, 0.6, 0, 0, "#e0a860", 0.06); at(g, 0.08, 0.4, 0, 0, LIGHT, 0.07, 0.1); }
+		for (const [name, up] of [["up", true], ["down", false]]) { const g = again(name); up ? slabs(g, 0) : at(g, 4, 4, 0, 0, "#0e1026", 0); for (let k = 0; k < 4; k++) { box(g, 0, up ? 0.06 + k * 0.1 : 0.02 - k * 0.05, 0.36 - k * 0.22, 0.86, 0.12, 0.22, up ? ["#3c4680", "#4c588c", "#5d6a9e", "#7684bc"][k] : ["#4c588c", "#3c4680", "#2c336a", "#1c2050"][k], 0.12); } }
+	}
 	// What stands in the rooms
 	const door = group("pnj910"); box(door, 0, 0.5, 0, 0.94, 1, 0.24, "#a8703f", 0.2, { pattern: "planks", scale: 2, steps: 3 }); box(door, 0, 0.5, 0.15, 0.2, 0.28, 0.08, GOLD, 0.3); box(door, 0, 0.48, 0.2, 0.05, 0.12, 0.03, DARK, 0.3);
 	const big = group("pnj911"); box(big, 0, 0.56, 0, 1, 1.12, 0.28, "#5a3a2c", 0.2); box(big, 0, 0.56, 0.17, 0.44, 0.5, 0.08, RED, 0.45); box(big, 0, 0.56, 0.22, 0.12, 0.24, 0.05, GOLD, 0.4);
@@ -191,6 +220,10 @@ export function build(THREE, S, options = {}) {
 	{ const g = group("pnj1043"); box(g, 0, 0.5, 0, 0.56, 1, 0.42, "#565b80", 0.14); box(g, 0, 0.06, 0, 0.74, 0.14, 0.54, "#3e4260", 0.2); box(g, 0, 1.0, 0, 0.7, 0.14, 0.5, "#3e4260", 0.2); } }
 	// The lightning rod, planted : a stem of copper, its fork, a light
 	{ const g = group("pnj1044"); ball(g, 0, 0.06, 0, 0.26, 0.08, 0.2, "#4a4454", { facets: true }); box(g, 0, 0.6, 0, 0.1, 1.1, 0.1, "#c08a50", 0.4); for (const s of [-1, 1]) { const f = box(g, s * 0.13, 1.1, 0, 0.08, 0.36, 0.08, "#e0a860", 0.4); f.rotation.z = -s * 0.5; } ball(g, 0, 1.24, 0, 0.11, 0.11, 0.1, "#fff2a8"); }
+	// The roof of the tower : a socket of copper, the stairs up to it, the lift
+	{ const g = group("pnj1045"); ball(g, 0, 0.05, 0, 0.4, 0.07, 0.3, "#2c2e48"); for (let k = 0; k < 10; k++) { const a = k * 0.6283; box(g, Math.cos(a) * 0.3, 0.12, Math.sin(a) * 0.22, 0.16, 0.14, 0.12, k % 2 ? "#e0a860" : "#b87a44", 0.3); } ball(g, 0, 0.13, 0, 0.16, 0.05, 0.12, "#12142c", { flat: true }); }
+	{ const g = group("pnj1046"); for (let k = 0; k < 5; k++) box(g, 0, 0.12 + k * 0.2, 0.28 - k * 0.14, 0.82, 0.24 + k * 0.03, 0.2, k % 2 ? "#505e96" : "#5d6a9e", 0.12); for (const s of [-1, 1]) { box(g, s * 0.46, 0.56, 0, 0.1, 1.12, 0.6, "#b87a44", 0.2); ball(g, s * 0.46, 1.18, 0.1, 0.1, 0.1, 0.1, "#fff2a8"); } }
+	{ const g = group("pnj1047"); box(g, 0, 0.08, 0, 0.86, 0.16, 0.66, "#505e96", 0.2); box(g, 0, 0.18, 0, 0.6, 0.04, 0.44, "#e0a860", 0.2, { flat: true }); for (const [x, z] of [[-0.38, -0.26], [0.38, -0.26], [-0.38, 0.26], [0.38, 0.26]]) box(g, x, 0.62, z, 0.07, 1.1, 0.07, "#b87a44", 0.3); box(g, 0, 1.18, 0, 0.86, 0.1, 0.62, "#4c588c", 0.2); ball(g, 0, 1.3, 0, 0.14, 0.12, 0.14, "#fff2a8"); }
 	// The round boat of the Marees (tools/assets/dungeon3d.sh) : whole, its front half
 	for (const front of [0, 1]) {
 		const boat = group(`boat${front}`);
@@ -220,6 +253,7 @@ export function build(THREE, S, options = {}) {
 	const views = [];
 	const tile = (name, part, extra = {}) => views.push({ name, part, size: [144, 144], oblique: 0.8, supersample: 4, target: [0, 0], ink: 0.8, brush: 1, wash: 0.4, crop: [48, 48, 48, 48], period: 48, ...extra });
 	["floor", "knot", "walltop"].forEach((name) => tile(`tile_${name}`, name));
+	if (options.theme === "fleche") for (let k = 0; k < 10; k++) tile(`tile_t${k}`, `t${k}`, k < 5 ? {} : { target: [0, -0.5], shadows: 3 });
 	for (let k = 0; k < 8; k++) tile(`tile_edge${k}`, `edge${k}`);
 	for (let k = 0; k < 16; k++) tile(`tile_water${k}`, `water${k}`);
 	tile("tile_wallface", "wallface", { target: [0, -0.5], shadows: 3 });

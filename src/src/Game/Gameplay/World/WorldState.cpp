@@ -28,6 +28,7 @@
 #include "WorldState.h"
 #include "Peddlers.h"
 #include "Storm.h"
+#include "Roof.h"
 #include "Game/Gameplay/Control/TrainerThings.h"
 #include "../../Utils/ChargementImages.h"
 #include "Chunks/Season.h"
@@ -95,6 +96,7 @@ WorldState::WorldState(CustomEntityManager& em, PokemonGameEventDispatcher& ed, 
 	m_walker = std::make_unique<Walker>(m_entityManager, *this);
 	m_peddlers = std::make_unique<Peddlers>(m_entityManager, *this);
 	m_storm = std::make_unique<Storm>(m_entityManager, *this);
+	m_roof = std::make_unique<Roof>(m_entityManager, *this);
 	m_gameScriptModules = std::make_unique<GameScriptModules>(*m_scripts, m_entityManager, m_eventDispatcher, *this);
 	// The code sent to the development console (tools/ska-console eval) sees the game modules, under their usual names
 	for (const auto* prelude : { "GameDialog = import \"bind:game.dialog\"", "Character = import \"bind:game.character\"",
@@ -166,6 +168,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	m_walker->update(timeStep);
 	m_peddlers->update(m_streamer->entered() ? m_streamer->plan() : nullptr, m_streamer->seed(), m_chunkEntities->time(), timeStep);
 	m_storm->update(m_streamer->entered() ? m_chunkEntities->time() : -1, timeStep);
+	m_roof->update(timeStep);
 	// The wild Pokemon asked by the scripts (Battle.spawnWild), out of their run
 	auto wild = std::move(m_wildToSpawn);
 	m_wildToSpawn.clear();
@@ -1185,6 +1188,10 @@ std::string WorldState::dungeonKind() const {
 	return {};
 }
 
+bool WorldState::roof() const {
+	return m_mapName.size() > 2 && m_mapName.compare(m_mapName.size() - 2, 2, "_9") == 0 && dungeonKind() == "fleche";
+}
+
 bool WorldState::dungeon() const {
 	for (const auto faction : { 0, 1, 2, 3, 4 }) {
 		static const auto kinds = std::array<std::string, 5>{ "w_" + dungeon::ThemeOf(0).kind + "_", "w_" + dungeon::ThemeOf(1).kind + "_", "w_" + dungeon::ThemeOf(2).kind + "_", "w_" + dungeon::ThemeOf(3).kind + "_", "w_" + dungeon::ThemeOf(4).kind + "_" };
@@ -1200,7 +1207,9 @@ float WorldState::mapZoom() const {
 		return MapZoom;
 	}
 	const auto screen = m_cameraSystem->getScreenSize();
-	return std::max(0.4F, std::min(static_cast<float>(screen.x) / RoomPixelsX, static_cast<float>(screen.y) / RoomPixelsY));
+	// (From the roof of a tower, wider : what is around it)
+	const auto wide = roof() ? 0.76F : 1.F;
+	return std::max(0.4F, wide * std::min(static_cast<float>(screen.x) / RoomPixelsX, static_cast<float>(screen.y) / RoomPixelsY));
 }
 
 int WorldState::wildIn(const ska::Rectangle& blocks) {

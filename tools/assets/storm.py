@@ -23,6 +23,17 @@ cloud = cloud.filter(ImageFilter.GaussianBlur(S * 1.2))
 d = ImageDraw.Draw(cloud)
 d.polygon([(x * S, y * S) for x, y in ((50, 42), (38, 60), (47, 60), (42, 76), (60, 54), (50, 54), (57, 42))], fill=(255, 246, 205, 255), outline=(27, 23, 18, 255))
 cloud.resize((96, 80), Image.LANCZOS).save("Menu/storm_cloud.png")
+# The clouds seen from above (the roof of a tower) : white, and those of the storm
+for name, tone, alpha in (("roof_cloud", (246, 244, 238), 150), ("roof_storm", (44, 42, 64), 190)):
+    top = Image.new("RGBA", (300 * S, 170 * S), (*tone, 0))
+    d = ImageDraw.Draw(top)
+    for k in range(30):
+        x, y = 150 + random.gauss(0, 56), 86 + random.gauss(0, 18)
+        r = 34 * max(0.35, 1 - abs(x - 150) / 160)
+        shade = random.randint(-12, 12)
+        d.ellipse(((x - r) * S, (y - r * 0.66) * S, (x + r) * S, (y + r * 0.66) * S), fill=(*(max(0, min(255, c + shade)) for c in tone), alpha))
+    top.filter(ImageFilter.GaussianBlur(S * 7)).resize((300, 170), Image.LANCZOS).save(f"Menu/{name}.png")
+random.seed(6)
 RATE, low, mid = 22050, 0.0, 0.0
 with wave.open("Sounds/storm_thunder.wav", "wb") as out:
     out.setnchannels(1), out.setsampwidth(2), out.setframerate(RATE)

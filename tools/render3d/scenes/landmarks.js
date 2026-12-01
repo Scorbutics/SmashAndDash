@@ -34,18 +34,7 @@ export function build(THREE, S, options = {}) {
 	const brush = put(shop, S.box(0.2, 3, 0.2, "#8a6a48", 0.3), 2.7, 2.2, 0); brush.position.y += 0.3; brush.rotation.z = -0.18; put(shop, S.blob(0.24, 0.5, 0.2, "#2c261f"), 2.96, 3.8, 0);
 	for (const x of [-1.65, 1.65]) put(shop, S.box(0.7, 0.8, 0.1, "#c9bd9e", 0.15), x, 1.8, -0.2);
 	hollow(shop, line, null);
-
-	// The tower of the storms : a needle of slate on a bare rock, broken at its side, its tip a fork of copper that holds a light
-	const tower = group("fleche"); const slate = { pattern: "bricks", scale: 1.6 };
-	for (const [x, y, s] of [[-2.2, 0.3, 1.1], [2.1, 0.35, 1.2], [0, 0.4, 1.8], [-1.2, 0.5, 1.1], [1.1, 0.5, 1.1]]) put(tower, S.blob(s, s * 0.55, s * 0.6, "#4a4c64", { facets: true }), x, y, -0.9);
-	[[2.9, 1.9, 1.4], [2.5, 2, 3.3], [2.1, 2, 5.2], [1.6, 1.7, 6.9], [1.1, 1.3, 8.2]].forEach(([w, h, y], k) => { put(tower, S.box(w, h, 1.6, k % 2 ? "#4c5074" : "#565b80", 0.14, slate), (k % 2) * 0.1, y, -1.1); put(tower, S.box(w + 0.25, 0.22, 1.8, "#2c2e48", 0.2), 0, y + h / 2, -1.1); });
-	for (const [x, y, r] of [[1.5, 4.6, 0.5], [-1.1, 6.6, -0.4], [1.0, 7.6, 0.3]]) { const b = put(tower, S.box(0.7, 0.5, 0.5, "#3e4260", 0.2), x, y, -0.5); b.rotation.z = r; }
-	for (const [y, on] of [[2.9, 0], [4.7, 0], [6.4, 0], [7.8, 1]]) put(tower, S.box(0.34, 0.6, 0.1, on ? "#fff2a8" : "#16182a", 0.3, { flat: true }), 0, y, -0.22);
-	[-0.5, -0.25, 0, 0.25, 0.5].forEach((x, k) => { put(tower, S.box(0.09, 0.5, 0.08, k === 4 ? "#fff2a8" : "#8a8ca4", 0.2, { flat: true }), x, 1.98, -0.2); });
-	for (const s of [-1, 1]) { const f = put(tower, S.box(0.14, 1.2, 0.14, "#c08a50", 0.3), s * 0.34, 9.4, -1); f.rotation.z = -s * 0.3; } put(tower, S.box(0.16, 0.9, 0.16, "#c08a50", 0.3), 0, 8.9, -1);
-	put(tower, S.blob(0.26, 0.26, 0.22, "#fff2a8"), 0, 9.75, -0.95);
-	hollow(tower, "#2c2e48", "#fff2a8");
 	S.ink(root);
-	const views = ["forge", "grotte", "atelier", "fleche"].map((name) => ({ name: `landmark_${name}`, part: name, size: [480, 528], tile: 48, oblique: 0.8, supersample: 3, target: [0, -5.3], ink: 1.6, brush: 1 }));
+	const views = ["forge", "grotte", "atelier"].map((name) => ({ name: `landmark_${name}`, part: name, size: [480, 528], tile: 48, oblique: 0.8, supersample: 3, target: [0, -5.3], ink: 1.6, brush: 1 }));
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
 }

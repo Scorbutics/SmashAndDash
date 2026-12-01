@@ -1,4 +1,5 @@
 #include "DungeonFiles.h"
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -37,18 +38,30 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 			if (near && std::max(std::abs(x - near->first), std::abs(y - near->second)) > Near) {
 				continue;
 			}
-			const auto key = std::make_tuple(H01(x, y, seed + 810), y, x);
+			const auto roll = H01(x, y, seed + 810);
+			const auto key = std::make_tuple(roll, y, x);
 			if (best && !(key < *best)) {
 				continue;
 			}
 			auto ok = true;
-			for (auto j = moated ? -2 : -3; j <= (moated ? 2 : 3) && ok; j++) {
-				for (auto i = -2; i <= 2 && ok; i++) {
+			// (The tower is wider, and stands on its plaza)
+			for (auto j = moated ? -2 : tower ? -7 : -3; j <= (moated ? 2 : 3) && ok; j++) {
+				for (auto i = tower ? -4 : -2; i <= (tower ? 4 : 2) && ok; i++) {
 					ok = world.walk(x + i, y + j) && (moated || world.taken().count({ x + i, y + j }) == 0);
 				}
 			}
-			if (ok) {
-				best = key;
+			// (A tower : rather where its plaza is free of what is not cut, a cliff, a house, the water)
+			auto worse = 0;
+			if (ok && tower) {
+				for (auto j = -12; j <= 8; j++) {
+					for (auto i = -9; i <= 9; i++) {
+						worse += world.walk(x + i, y + j) ? 0 : 1;
+					}
+				}
+			}
+			const auto rated = std::make_tuple(roll + static_cast<double>(worse / 6), y, x);
+			if (ok && (!best || rated < *best)) {
+				best = rated;
 			}
 		}
 	}
@@ -77,12 +90,32 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 	return site;
 }
 
+std::vector<std::pair<int, int>> dungeon::Surroundings(const Site& site) {
+	// (An ellipse : the plaza of the tower, as it is drawn ; the foot of the others ; the way to its door)
+	const auto tower = site.place.theme.faction == 4;
+	const auto wide = tower ? 9 : 6, up = tower ? 12 : 5, down = tower ? 8 : 6;
+	auto result = std::vector<std::pair<int, int>>{};
+	for (auto y = -up; y <= down; y++) {
+		for (auto x = -wide; x <= wide; x++) {
+			const auto v = static_cast<double>(y) / (y < 0 ? up + 0.5 : down + 0.5), u = static_cast<double>(x) / (wide + 0.5);
+			if (u * u + v * v <= 1. || std::abs(x) <= 1) {
+				result.emplace_back(site.x + x, site.y + y);
+			}
+		}
+	}
+	return result;
+}
+
 void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder) {
 	{
 		auto landmark = std::ofstream{ fs::path{ folder } / (site.place.id + ".landmark") };
 		landmark << site.x << " " << site.y << "\n";
 	}
-	for (const auto& floor : Build(site.layout, site.place)) {
+	auto floors = Build(site.layout, site.place);
+	if (site.place.theme.faction == 4) {
+		floors.push_back(Roof(site.layout, site.place));
+	}
+	for (const auto& floor : floors) {
 		const auto map = fs::path{ folder } / floor.name;
 		if (fs::exists(map / "scripts.data")) {
 			continue;
@@ -108,6 +141,31 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 			}
 			worldgen::WriteFile((map / (floor.name + suffix + ".bmp")).string(), worldgen::EncodeBmp(image));
 		}
+		// The tower : the floor of each room is a picture (ska GroundPictures), under the walls
+		if (site.place.theme.faction == 4) {
+			const auto designs = TowerDesigns(site.layout, site.place);
+			auto pictures = std::string{};
+			for (auto r = std::size_t{ 0 }; r < designs.size(); r++) {
+				const auto& room = site.layout.rooms[r];
+				if (floor.name == site.place.id + "_" + std::to_string(room.floor)) {
+					pictures += std::to_string(room.x * RoomWidth) + " " + std::to_string(room.y * RoomHeight) + " ./Menu/tower_floor_" + std::to_string(designs[r]) + ".png\n";
+				}
+			}
+			if (!pictures.empty()) {
+				text("ground.txt", pictures);
+				// (Its coils and its lamps on the walls : TowerLight)
+				auto coils = std::string{};
+				for (auto y = 0; y < floor.height; y++) {
+					for (auto x = 0; x < floor.width; x++) {
+						const auto face = static_cast<int>(floor.middle[static_cast<std::size_t>(y * floor.width + x)]) - static_cast<int>(Tile::TowerFace);
+						if (face == 2 || face == 3) {
+							coils += std::to_string(x) + " " + std::to_string(y) + " " + std::to_string(face) + "\n";
+						}
+					}
+				}
+				text("coils.txt", coils);
+			}
+		}
 		// The light : dim, warm, darker along the walls
 		auto light = worldgen::RgbImage{ floor.width + 1, floor.height + 1 };
 		for (auto y = 0; y <= floor.height; y++) {
@@ -116,13 +174,18 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 				for (const auto& [dx, dy] : { std::pair{ 0, 0 }, std::pair{ -1, 0 }, std::pair{ 0, -1 }, std::pair{ -1, -1 } }) {
 					open += floor.walk(x + dx, y + dy) ? 1 : 0;
 				}
+				const auto roof = floor.name == site.place.id + "_" + std::to_string(RoofFloor);
 				const auto l = 190 + open * 11;
 				auto* p = light.at(x, y);
 				// (The tower : the light of the bolts, cold)
 				const auto cold = site.place.theme.faction == 4;
-				p[0] = static_cast<std::uint8_t>(cold ? l - 44 : l + 8);
-				p[1] = static_cast<std::uint8_t>(cold ? l - 24 : l);
-				p[2] = static_cast<std::uint8_t>(cold ? l + 14 : l - 18);
+				p[0] = static_cast<std::uint8_t>(cold ? l - 10 : l + 8);
+				p[1] = static_cast<std::uint8_t>(cold ? l - 8 : l);
+				p[2] = static_cast<std::uint8_t>(cold ? l + 12 : l - 18);
+				// (The roof : the light of the day)
+				if (roof) {
+					std::fill(p, p + 3, std::uint8_t{ 255 });
+				}
 			}
 		}
 		worldgen::WriteFile((map / (floor.name + "L.png")).string(), worldgen::EncodePng(light));
@@ -158,6 +221,19 @@ void dungeon::AddEntrance(const Site& site, const std::string& folder, const int
 	for (const auto& [dx, dy] : { std::pair{ -1, 0 }, std::pair{ 1, 0 }, std::pair{ -1, -1 }, std::pair{ 0, -1 }, std::pair{ 1, -1 } }) {
 		out << site.place.x + dx << " " << site.place.y - 1 + dy << " 0 Levels/dungeon.miniska, place, trunk, " << site.x + dx << ", " << site.y + dy << ", " << site.place.id << ", "
 			<< (dx + 1) + 3 * (dy + 1) << "\n";
+	}
+	// (The foot of the tower)
+	if (site.place.theme.faction == 4) {
+		for (auto dy = -5; dy <= 0; dy++) {
+			for (auto dx = -3; dx <= 3; dx++) {
+				const auto trunk = (std::abs(dx) == 1 && dy == 0) || (std::abs(dx) <= 1 && dy == -1);
+				if (trunk || (dx == 0 && dy == 0) || std::abs(dx) + std::max(0, -2 - dy) > 4) {
+					continue;
+				}
+				out << site.place.x + dx << " " << site.place.y - 1 + dy << " 0 Levels/dungeon.miniska, place, trunk, " << site.x + dx << ", " << site.y + dy << ", " << site.place.id << ", "
+					<< 100 + (dx + 3) + 7 * (dy + 5) << "\n";
+			}
+		}
 	}
 	out << site.place.x << " " << site.place.y - 1 << " 0 Levels/dungeon.miniska, place, entrance, " << site.x << ", " << site.y << ", " << site.place.id << ", 0, "
 		<< site.place.id << "_0, " << sx << ", " << sy << ", " << site.place.theme.faction << "\n";

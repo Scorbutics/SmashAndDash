@@ -45,6 +45,7 @@ struct GameScriptModules;
 class Walker;
 class Peddlers;
 class Storm;
+class Roof;
 class BattleRules;
 class BattleStage;
 
@@ -326,6 +327,9 @@ public:
 	// The same one, changed by the storms
 	chunks::Painted& paintedWorld() { return m_painted; }
 	Storm& storm() { return *m_storm; }
+	Roof& roofView() { return *m_roof; }
+	// The roof of a tower (World/Roof)
+	bool roof() const;
 	worldgen::Infinite* plan();
 	int paintedBlocks() const { return m_painted.blocks(); }
 	// The species met the least often where the player is (0 : none) : asks the rules, not in a step of a script
@@ -413,6 +417,7 @@ private:
 	std::unique_ptr<Walker> m_walker;
 	std::unique_ptr<Peddlers> m_peddlers;
 	std::unique_ptr<Storm> m_storm;
+	std::unique_ptr<Roof> m_roof;
 	std::unique_ptr<BattleRules> m_battleRules;
 	unsigned int m_battles = 0;
 	bool m_lastBattleWon = false;

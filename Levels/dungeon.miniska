@@ -15,6 +15,7 @@ Season = import "wd:Levels/season"
 Faction = import "wd:Levels/faction"
 Material = import "wd:Levels/material"
 Loot = import "wd:Levels/loot"
+Roof = import "wd:Levels/roof"
 
 # The puzzles (Floors.h). The lanterns of a room : the variable <dungeon>_lanterns_<room>, 1 + a bit by lantern lit (0 : as at
 # the start, args[7]) ; touching one changes it and its neighbours. All lit : <dungeon>_solved_<room>
@@ -913,12 +914,19 @@ use = function(args: string[]) do
 			else
 				GameDialog.message("Le lieu est en paix.")
 			end
+			if faction == Tower
+				GameDialog.message("Derrière lui, un escalier monte vers le ciel. La foudre tombe, là-haut.")
+				Roof.run(["stairs", dungeon, args[2], args[3]])
+			end
 		end
 	end
 end
 
 place = function(args: string[]) do
 	if over(args)
+		if args[1] == "boss" && args[8] == (Tower: string)
+			Roof.run(["stairs", args[4], args[2], args[3]])
+		end
 		return
 	end
 	if args[1] == "wild"

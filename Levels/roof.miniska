@@ -1,0 +1,252 @@
+# The roof of a tower (World/Roof) : its master, seen and caught nowhere else. place, each time the player comes to it ; rise, <tower>, <level>,
+# under the player on the middle of it : the intro, then three acts : the waves, the great bolts (the rod in the sockets), the duel. act, <1 .. 3>,
+# <tower>, <level> : from that one (the tools). (What is touched meanwhile : socket.miniska.) hit, greatHit, grounded, missed : the bolts (World/Roof).
+# stairs, <tower>, <x>, <y> : the way up, once the tower is in peace (Levels/dungeon.miniska).
+# The variables : electhor_parti, electhor_orage (when it flew away : gone until the next storm) ; toit (1 : the fight is on).
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Character = import "bind:game.character"
+Party = import "bind:game.party"
+Map = import "bind:game.map"
+Battle = import "bind:game.battle"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Storm = import "wd:Levels/storm"
+
+Master = 145
+Guard = 125
+Rod = 44
+Ball = 45
+Socket = -1045
+Stairs = -1046
+# The grate over the way down, while it lasts
+Hatch = "toit_grille"
+Grate = -917
+# What a great bolt costs (percents)
+Great = 25
+# The sockets (chunks::RoofBolts), where the waves come
+SX = [8, 5, 11, 6, 10]
+SY = [2, 5, 5, 8, 8]
+WX = [6, 10, 8, 5, 11]
+WY = [3, 3, 4, 6, 6]
+
+caught = function() : bool do return Carnet.stage(Master) == 3 end
+
+# It flew away : it comes back with the next storm, on any tower
+gone = function() : bool do
+	if Engine.variable("electhor_parti") == 0
+		return false
+	end
+	if Engine.variable("orage") != 0
+		return Engine.variable("orage_debut") == Engine.variable("electhor_orage")
+	end
+	return Engine.variable("orage_dernier") + 2 == Engine.variable("electhor_parti")
+end
+
+flown = function() do
+	Engine.setVariable("electhor_parti", Engine.variable("orage_dernier") + 2)
+	Engine.setVariable("electhor_orage", Engine.variable("orage_debut"))
+end
+
+able = function() : bool do return Storm.first() >= 0 end
+
+socketName = function(k: int) : string do return "douille_" + (k: string) end
+
+# What is left of the fight : the sockets, the state
+removeSockets = function() do
+	for(k = 0
+	 k < SX.size()
+	 k = k + 1) do
+		e = Engine.entity(socketName(k))
+		if Engine.exists(e)
+			Character.remove(e)
+		end
+	end
+end
+
+clear = function() do
+	removeSockets()
+	e = Engine.entity(Hatch)
+	if Engine.exists(e)
+		Character.remove(e)
+	end
+	Map.roofAct(0, 0)
+	Engine.setVariable("toit", 0)
+end
+
+# Of the waves : three, then three and an alpha
+wave = function(level: int, count: int, last: bool) do
+	for(k = 0
+	 k < count
+	 k = k + 1) do
+		Battle.ambush(Storm.wave(2, level, Engine.random(100)), level, "ordinary", "aggressive", WX[k], WY[k])
+	end
+	if last
+		Battle.ambush(Guard, level, "alpha", "aggressive", WX[2], WY[2])
+	end
+	Engine.wait(300)
+end
+
+waves = function(level: int) : bool do
+	GameDialog.message("L'orage lâche les siens.")
+	Map.roofAct(1, Engine.random(100000))
+	wave(level - 20, 3, false)
+	if Battle.waitClear(-2, -2, 21, 17) == false
+		return false
+	end
+	GameDialog.message("Une autre vague ! Au milieu, quelque chose de plus gros...")
+	wave(level - 18, 2, true)
+	return Battle.waitClear(-2, -2, 21, 17)
+end
+
+grounding = function() : bool do
+	GameDialog.message("Il tourne au-dessus de toi, hors d'atteinte. Il se charge.")
+	GameDialog.message("Les douilles de cuivre ! Là où sa foudre va tomber, plante le paratonnerre, et sors du cercle.")
+	for(k = 0
+	 k < SX.size()
+	 k = k + 1) do
+		if Engine.exists(Engine.entity(socketName(k))) == false
+			Character.anchor(Character.addCharacter(Socket, SX[k], SY[k], socketName(k), "Levels/socket.miniska", ["plant", (k: string)]))
+		end
+	end
+	Map.roofAct(2, Engine.random(100000))
+	return Map.roofGrounded()
+end
+
+unplant = function() do
+	for(k = 0
+	 k < SX.size()
+	 k = k + 1) do
+		e = Engine.entity(socketName(k))
+		if Engine.exists(e)
+			Character.setSprite(e, Socket, false)
+		end
+	end
+end
+
+# Its end : caught, or beaten
+over = function() do
+	clear()
+	Map.roofBurst()
+	Map.paint(1)
+	if caught()
+		GameDialog.message("L'orage n'a plus de maître. Le ciel s'ouvre, et rend au pays tout ce qu'il avait bu.")
+	else
+		flown()
+		GameDialog.message("D'un coup d'aile, il perce les nuages. Le ciel s'ouvre, et rend au pays tout ce qu'il avait bu.")
+		GameDialog.message("Il reviendra avec le prochain orage, en haut d'une Flèche : n'importe laquelle.")
+	end
+end
+
+duel = function(level: int) do
+	removeSockets()
+	Map.roofAct(0, 0)
+	GameDialog.message("La foudre le cloue au sol. Il se relève : c'est toi qu'il regarde.")
+	# (A boss : 10 levels more, 10 above its tower. The whole team can face it, one after the other)
+	again = true
+	while again do
+		won = Battle.startGraded(Master, level - 15, "boss")
+		if won || caught()
+			over()
+			return
+		end
+		again = Battle.lastFled() == false && able()
+		if again
+			again = GameDialog.choice("Électhor te regarde, sans bouger. Envoyer " + Party.species(Storm.first()) + " ?")
+		end
+	end
+	clear()
+	GameDialog.message("Il remonte dans ses nuages. L'orage gronde encore : il t'attend.")
+end
+
+acts = function(from: int, level: int) do
+	Engine.setVariable("toit", 1)
+	# (Nobody runs down the stairs by mistake)
+	if Engine.exists(Engine.entity(Hatch)) == false
+		Character.anchor(Character.addCharacter(Grate, 8, 9, Hatch, "Levels/socket.miniska", ["shut"]))
+	end
+	if from <= 1
+		if waves(level) == false
+			clear()
+			return
+		end
+	end
+	if from <= 2
+		if grounding() == false
+			clear()
+			return
+		end
+	end
+	duel(level)
+end
+
+rise = function(args: string[]) do
+	if Engine.variable("toit") != 0 || able() == false
+		return
+	end
+	level = (args[2]: int)
+	if caught()
+		if Carnet.claim(args[1] + "_toit")
+			GameDialog.message("Le vent est tombé. Quelqu'un garde encore l'endroit.")
+			Battle.startGraded(Guard, level - 10, "alpha")
+		end
+		return
+	end
+	if gone()
+		return
+	end
+	if Bag.count(Rod) == 0
+		GameDialog.message("La foudre tourne au-dessus de toi. Sans paratonnerre, mieux vaut ne pas rester là.")
+		return
+	end
+	Engine.setVariable("toit", 1)
+	Map.roofIntro(Carnet.claim("electhor_vu"))
+	acts(1, level)
+end
+
+# A bolt on the player
+hurt = function(percent: int) do
+	index = Storm.first()
+	if index < 0 || Party.hasType(index, "Electrique")
+		return
+	end
+	price = percent
+	if Party.hasType(index, "Sol")
+		price = percent / 2
+	end
+	who = Party.species(index)
+	Party.strike(price)
+	if Party.hp(index) == 0
+		GameDialog.message("La foudre ! " + who + " est K.O. !")
+		if able() == false
+			GameDialog.message("Plus personne ne tient debout. Tu redescends à l'abri.")
+		end
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "place"
+		Engine.setVariable("toit", 0)
+		Map.roofCalm(caught() || gone())
+	else if args[0] == "rise"
+		rise(args)
+	else if args[0] == "act"
+		acts((args[1]: int), (args[3]: int))
+	else if args[0] == "hit"
+		hurt(Storm.Cost)
+	else if args[0] == "greatHit"
+		hurt(Great)
+	else if args[0] == "grounded"
+		unplant()
+		left = 3 - (args[1]: int)
+		if left > 0
+			GameDialog.message("La foudre court dans le cuivre, et remonte le frapper ! Il vacille. (encore " + (left: string) + ")")
+		else
+			GameDialog.message("La foudre remonte une dernière fois. Il tombe !")
+		end
+	else if args[0] == "missed"
+		unplant()
+	else if args[0] == "stairs"
+		Character.anchor(Character.addCharacter(Stairs, (args[2]: int), (args[3]: int), args[1] + "_escalier", "Levels/socket.miniska", ["up", args[1]]))
+	end
+end
