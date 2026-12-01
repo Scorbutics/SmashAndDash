@@ -17,9 +17,7 @@ namespace dungeon {
 		// banks : + 1 above, + 2 on the right, + 4 below, + 8 on the left)
 		Edge, Water = Edge + 8,
 		// Its own tiles, the tower only (Resources/Dungeon/fleche.png) : floors, faces of walls ; nothing drawn, it blocks, or it does not (its roof)
-		Tower = Water + 16, TowerFace = Tower + 5, TowerVoid = TowerFace + 5, TowerClear = TowerVoid + 1,
-		// The floor of a room, one design : the tile of each of its blocks, by rows (17 x 13 of them)
-		TowerRoom = TowerClear + 1 };
+		Tower = Water + 16, TowerFace = Tower + 5, TowerVoid = TowerFace + 5, TowerClear = TowerVoid + 1 };
 	constexpr int TileCount = static_cast<int>(Tile::Water) + 16;
 	constexpr int ChipsetTiles = 24; // a row
 	constexpr bool IsWater(Tile tile) { return tile >= Tile::Water && tile < Tile::Tower; }
@@ -66,7 +64,7 @@ namespace dungeon {
 	// there are stairs : it fills the room
 	int RoomPuzzle(const Layout& layout, const Place& place, int room);
 
-	// The tower : the design of the floor of each room (Menu/tower_floor_<k>.png, tools/render3d/scenes/tower_floor.js). The guardians, the
+	// The tower : the design of the floor of each room (Menu/tower_floor_<k>.png, a picture of the ground, tools/render3d/scenes/tower_floor.js). The guardians, the
 	// rest rooms, the entrance and the puzzles have theirs ; the others : never the one of a neighbour
 	std::vector<int> TowerDesigns(const Layout& layout, const Place& place);
 

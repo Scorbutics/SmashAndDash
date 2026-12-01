@@ -29,6 +29,14 @@ def down(run):
 
 
 class Game:
+    def last_words(self):
+        """What the log of the game ends with."""
+        try:
+            with open(os.path.join(self.folder, "stdout.log"), errors="replace") as log:
+                return " | ".join(re.sub(r"\x1b\[[0-9;]*m", "", line.strip()) for line in log.readlines()[-2:])
+        except OSError as e:
+            return str(e)
+
     def __init__(self, run):
         self.run = run
         self.folder = subprocess.run([f"{ROOT}/external/ska/tools/ska-run", "path", run], capture_output=True, text=True).stdout.strip()
@@ -47,6 +55,8 @@ class Game:
                     if not part:
                         break
                     data += part
+            if not data:
+                raise Failure(f"{self.run} : {fields[0]} : the game stopped : {self.last_words()}")
             reply = json.loads(data)
         except (OSError, ValueError) as e:
             raise Failure(f"{self.run} : {fields[0]} : {e!r}")

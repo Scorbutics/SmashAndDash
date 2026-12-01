@@ -73,3 +73,39 @@ def in_a_nook(g, t):
     _quiet(g)
     t.check("not sent back", not t.logs("the trainer was closed in"), (nook, [l[-110:] for l in t.logs("closed in")]))
     g.warp(*PLACE)
+
+
+def in_a_door(g, t):
+    """A fight that leaves the trainer in a closed door : back on the side it came from (else it is stuck, or past the door)."""
+    import subprocess
+    from sadlib import ROOT, Failure
+    out = subprocess.run([f"{ROOT}/tools/dungeon-put", "fleche:3", "--level", "10", "--run", g.run], capture_output=True, text=True).stdout
+    m = re.search(r"(w_fleche_\S+) :", out)
+    if not m:
+        raise Failure(out)
+    floor = f"{m.group(1)}_1"
+    events = open(f"{g.folder}/Saves/save1/World/{floor}/{floor}E.txt").read()
+    x, y = map(int, re.search(r"place, door, (\d+), (\d+)", events).groups())
+    g.speed(10)
+    _team(g, BIRD, FIRE)
+    # (From its right ; left a little on its left, in it)
+    g.warp(floor, x + 1, y)
+    _quiet(g)
+    g.eval('Engine.script("./tools/agent/battle.miniska", ["129", "40"])\nDev.reply("")')
+    for _ in range(80):
+        g.wait(100)
+        if g.talking():
+            g.press("Return", 3)
+        if g.fighting():
+            break
+    for _ in range(400):
+        if not g.fighting():
+            break
+        g.eval(f'if Engine.exists(Engine.entity("trainer"))\nCharacter.place(Engine.entity("trainer"), {x}, {y})\nend\nDev.reply("")')
+        if g.talking():
+            g.press("Return", 3)
+        g.wait(120)
+    _quiet(g)
+    at = g.where()
+    t.check("on its side of the door", at[0] > x and at[1] == y, (at, (x, y)))
+    g.warp(*PLACE)

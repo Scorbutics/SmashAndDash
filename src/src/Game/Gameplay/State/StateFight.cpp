@@ -517,7 +517,6 @@ void StateFight::freeTrainer() {
 	const auto size = static_cast<float>(m_worldState.getWorld().getBlockSize());
 	const auto blockOf = [size](const float x, const float y) { return std::make_pair(static_cast<int>((x + size / 2.F) / size), static_cast<int>((y + size * 0.75F) / size)); };
 	const auto& position = m_entityManager.getComponent<ska::PositionComponent>(m_trainerId);
-	auto start = blockOf(m_trainerStart->x, m_trainerStart->y);
 	// (Leaning on a door, its feet are on the block of the door : the block it stood on is the nearest one beside it, else both sides of
 	// the door would be where it was)
 	auto posts = std::set<std::pair<int, int>>{};
@@ -541,23 +540,35 @@ void StateFight::freeTrainer() {
 		const auto x = static_cast<double>(block.first) * size, y = static_cast<double>(block.second) * size;
 		return !m_worldState.getSpace().staticShapeIn(cpBBNew(x + size / 4. + Margin, y + size / 2. + Margin, x + 3. * size / 4. - Margin, y + size - Margin));
 	};
-	if (occupied(start)) {
-		const auto fx = m_trainerStart->x + size / 2.F, fy = m_trainerStart->y + size * 0.75F;
-		auto best = start;
+	const auto footing = [&](const float px, const float py) {
+		const auto at = blockOf(px, py);
+		if (!occupied(at)) {
+			return at;
+		}
+		const auto fx = px + size / 2.F, fy = py + size * 0.75F;
+		auto best = at;
 		auto least = 1e9F;
 		for (const auto& step : { std::make_pair(0, 1), std::make_pair(1, 0), std::make_pair(0, -1), std::make_pair(-1, 0) }) {
-			const auto block = std::make_pair(start.first + step.first, start.second + step.second);
+			const auto block = std::make_pair(at.first + step.first, at.second + step.second);
 			const auto far = std::hypot((static_cast<float>(block.first) + 0.5F) * size - fx, (static_cast<float>(block.second) + 0.5F) * size - fy);
 			if (far < least && open(block)) {
 				least = far;
 				best = block;
 			}
 		}
-		start = best;
-	}
-	const auto here = blockOf(static_cast<float>(position.x), static_cast<float>(position.y));
+		return best;
+	};
+	const auto start = footing(m_trainerStart->x, m_trainerStart->y);
+	const auto standsOn = blockOf(static_cast<float>(position.x), static_cast<float>(position.y));
+	const auto here = footing(static_cast<float>(position.x), static_cast<float>(position.y));
+	// In a door, a thing that stands there (not beside it) : it could not move, or it would come out on the other side ; leaning on one, its
+	// feet in the wall too
+	constexpr auto Margin = 4.;
+	const auto px = static_cast<double>(position.x), py = static_cast<double>(position.y);
+	const auto inThing = occupied(standsOn) && ((std::abs(px - standsOn.first * size) < 18. && std::abs(py - standsOn.second * size) < 18.)
+		|| m_worldState.getSpace().staticShapeIn(cpBBNew(px + size / 4. + Margin, py + size / 2. + Margin, px + 3. * size / 4. - Margin, py + size - Margin)));
 	// (On the water, the boat : its own rules)
-	if (here == start || m_worldState.waterBlock(start.first, start.second)) {
+	if ((here == start && !inThing) || m_worldState.waterBlock(start.first, start.second)) {
 		return;
 	}
 	// From where it was to where it is, on foot, around here
@@ -565,8 +576,8 @@ void StateFight::freeTrainer() {
 	auto seen = std::set<std::pair<int, int>>{ start };
 	auto queue = std::vector<std::pair<int, int>>{ start };
 	// (In a wall, however close to a free block : it could not move)
-	const auto inWall = m_worldState.getWorld().getCollisionProfile().collide(1, static_cast<std::size_t>(here.first), static_cast<std::size_t>(here.second));
-	while (!queue.empty() && !inWall) {
+	const auto inWall = m_worldState.getWorld().getCollisionProfile().collide(1, static_cast<std::size_t>(standsOn.first), static_cast<std::size_t>(standsOn.second));
+	while (!queue.empty() && !inWall && !inThing) {
 		const auto at = queue.back();
 		queue.pop_back();
 		for (const auto& step : { std::make_pair(0, 1), std::make_pair(1, 0), std::make_pair(0, -1), std::make_pair(-1, 0) }) {

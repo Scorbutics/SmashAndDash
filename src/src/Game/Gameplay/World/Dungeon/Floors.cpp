@@ -915,9 +915,12 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 				for (auto x = 0; x < floor.width; x++) {
 					const auto i = static_cast<std::size_t>(y * floor.width + x);
 					const auto roll = static_cast<int>((static_cast<std::uint64_t>(x) * 7919U + static_cast<std::uint64_t>(y) * 6271U + layout.seed * 31U + static_cast<std::uint64_t>(x * y) * 131U) % 97U);
-					// (One design, each block its part of it)
-					if (floor.base[i] == Tile::Floor || floor.base[i] == Tile::FloorKnot) {
-						floor.base[i] = static_cast<Tile>(static_cast<int>(Tile::TowerRoom) + y % RoomHeight * RoomWidth + x % RoomWidth);
+					// (The floor is a picture, DungeonFiles : what lies on it, a stair, a mat, goes over it)
+					if (floor.base[i] == Tile::Up || floor.base[i] == Tile::Down || floor.base[i] == Tile::Mat) {
+						floor.middle[i] = floor.base[i];
+					}
+					if (floor.base[i] != Tile::None) {
+						floor.base[i] = Tile::Tower;
 					}
 					if (floor.middle[i] == Tile::WallFace) {
 						floor.middle[i] = roll < 48 ? Tile::WallFace : static_cast<Tile>(static_cast<int>(Tile::TowerFace) + (roll < 60 ? 0 : roll < 72 ? 1 : roll < 82 ? 2 : roll < 89 ? 3 : 4));
