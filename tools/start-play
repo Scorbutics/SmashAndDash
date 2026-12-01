@@ -5,6 +5,7 @@ import argparse
 import concurrent.futures
 import os
 import random
+import shutil
 import subprocess
 import sys
 import time
@@ -24,6 +25,16 @@ SEEDS = range(int(first), int(last or first) + 1)
 
 def follow(g, name):
     out = g.eval(f'Walker.useNamed("{name}", -1)', timeout=60)
+    if out.startswith("map"):
+        # (A fight left it beside the mat, it stepped out : back in, as a player ; nothing of the start is lost, no Pokemon lent is kept)
+        g.wait(1500)
+        g.eval("Walker.settle()")
+        if g.eval("(Party.size(): string)") != "0":
+            raise Failure("out of the workshop with a Pokemon lent")
+        x, y, _ = g.where()
+        through(g, x, y - 1)
+        g.wait(1500)
+        out = g.eval(f'Walker.useNamed("{name}", -1)', timeout=60)
     if out != "done":
         raise Failure(f"{name} : {out}")
     # (A script can wait a little between two messages)
@@ -52,6 +63,12 @@ def exit_of(folder, room):
 
 def play(g, seed):
     folder = f"{g.folder}/Saves/start_{seed}/World"
+    # Another save of the player, its start over : it changes nothing to this one (no lesson skipped)
+    other = f"{g.folder}/Saves/finished"
+    os.makedirs(other, exist_ok=True)
+    shutil.copy(f"{ROOT}/Data/Saves/new_game/trainer.ini", other)
+    with open(f"{other}/carnet.ini", "w", encoding="utf-8") as carnet:
+        carnet.write("[Rewards]\nlist=depart_fini\n")
     if a.shot:
         g.wait(3000)
         g.shot("wake")

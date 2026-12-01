@@ -27,8 +27,6 @@ namespace SaveSlots {
 	std::string NewName();
 	// The seed of a new world : SAD_WORLD_SEED (environment), else drawn
 	std::int64_t NewSeed();
-	// Another save has finished the start of its game (Levels/start.miniska)
-	bool Started(const std::string& besides);
 	// Makes the save from Data/Saves/new_game, its world to generate from the seed
 	void Create(const std::string& name, std::int64_t seed);
 	// The seed of the world to generate of a save (a new one, or one not there anymore : a save of before names

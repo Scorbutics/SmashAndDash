@@ -3,7 +3,7 @@
 # masters (one a faction), each by its unfinished canvas : each teaches one thing (painting, catching, fighting, the healing
 # centre). Their lessons done, the last stroke on one canvas wakes the fossil set in it : the first Pokemon, the first reputation
 # of that faction. What each canvas hides is drawn from the world (the block of the door), its name is not told, only a hint.
-# Who has finished a start in another save (Save.knows) can choose a canvas at once.
+# Every new game goes through it, whatever the player's other saves : the four masters, then the choice of a canvas.
 # The game starts it when a chunk comes, as Levels/faction.miniska : arrive, <map>, <x>, <y>, <season>, <roll>, <doorX>, <doorY>,
 # <atelierX>, <atelierY> (-1 : not this chunk). Its room, as it loads : room, <doorX>, <doorY>, <ox>, <oy> (its top left corner).
 # A master : talk, <faction>. A canvas : canvas, <faction>, <species>. The painted canvas at its door : sign.
@@ -18,7 +18,6 @@ Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Party = import "bind:game.party"
 Battle = import "bind:game.battle"
-Save = import "bind:game.save"
 Faction = import "wd:Levels/faction"
 Gallery = import "wd:Data/Ui/gallery"
 
@@ -222,7 +221,7 @@ teach = function(faction: int) : bool do
 end
 
 ready = function() : bool do
-	return lessons() >= 4 || Save.knows()
+	return lessons() >= 4
 end
 
 talk = function(faction: int) do
@@ -236,9 +235,7 @@ talk = function(faction: int) do
 		end
 	end
 	left = 4 - lessons()
-	if Save.knows()
-		GameDialog.message("Tu as déjà réveillé un monde : choisis ta toile quand tu veux.")
-	else if left == 0
+	if left == 0
 		GameDialog.message("Tu es prêt. Un dernier coup de pinceau sur l'une des quatre toiles, et ce qui y dort s'éveillera.")
 	else if Carnet.claimed(LESSONS[faction] + "_su")
 		GameDialog.message("Encore " + (left: string) + " leçon(s) auprès des autres maîtres.")

@@ -54,7 +54,6 @@
 #include "../Gameplay/Data/Team.h"
 #include "../Gameplay/World/Storm.h"
 #include "../Gameplay/Mobs/System/TrapSystem.h"
-#include "../Gameplay/Data/SaveSlots.h"
 #include "../Gameplay/Data/Storage.h"
 #include "../Gameplay/Data/Palette.h"
 #include "../Gameplay/Data/ScreenModel.h"
@@ -1276,9 +1275,6 @@ SaveScriptModule::SaveScriptModule(ska::scripting::ScriptVM& vm, CustomEntityMan
 	GameScriptModule(vm, "save") {
 	(void) ged;
 
-	m_builder.bindField("knows", [&worldState](std::vector<ska::NodeValue>) {
-		return ska::NodeValue{ SaveSlots::Started(worldState.getSaveGame().getPathName()) };
-	});
 	m_builder.bindField("save", [&entityManager, &worldState](std::vector<ska::NodeValue>) {
 		const auto* trainer = worldState.getEntityLocator().getEntityId(SCRIPT_ENTITY_TRAINER);
 		if (trainer == nullptr || !entityManager.hasComponent<ska::PositionComponent>(*trainer)) {
