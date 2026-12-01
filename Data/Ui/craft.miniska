@@ -69,9 +69,9 @@ build = function(workshop: bool) do
 		 i < takes.size()
 		 i = i + 2) do
 			have = Recipes.owned(takes[i])
-			color = "#3c8a4a"
+			color = "enough"
 			if have < takes[i + 1]
-				color = "#c4463c"
+				color = "missing"
 			end
 			Screen.text(area, Recipes.name(takes[i]), 18, Ui.Ink, 0, "left", x, y)
 			Screen.text(area, (have: string) + " / " + (takes[i + 1]: string), 18, color, 0, "right", w - 24, y)
@@ -79,7 +79,7 @@ build = function(workshop: bool) do
 		end
 		why = Recipes.refused(chosen, workshop)
 		if why != ""
-			Screen.paragraph(area, why, detail / 10, 24, 16, "#c4463c", x, y + 12)
+			Screen.paragraph(area, why, detail / 10, 24, 16, "missing", x, y + 12)
 		end
 	end
 	Ui.hint("W S : choisir    Entrée : peindre    Échap : fermer")

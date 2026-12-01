@@ -91,11 +91,11 @@ namespace {
 
 	// The colours of the theme (tools/tilegen/ui.py) : sumi ink on parchment, the red of a seal, the teal of what is chosen,
 	// ochre
-	ska::Color Sumi(float alpha = 255.F) { return Rgba(27, 23, 18, alpha); }
-	ska::Color Paper(float alpha = 255.F) { return Rgba(246, 238, 214, alpha); }
-	ska::Color Seal(float alpha = 255.F) { return Rgba(196, 74, 60, alpha); }
-	ska::Color Jade(float alpha = 255.F) { return Rgba(72, 190, 170, alpha); }
-	ska::Color Ochre(float alpha = 255.F) { return Rgba(232, 178, 70, alpha); }
+	ska::Color Sumi(float alpha = 255.F) { return Theme::color("ink", Byte(alpha)); }
+	ska::Color Paper(float alpha = 255.F) { return Theme::color("carnet.page", Byte(alpha)); }
+	ska::Color Seal(float alpha = 255.F) { return Theme::color("cinnabar", Byte(alpha)); }
+	ska::Color Jade(float alpha = 255.F) { return Theme::color("teal", Byte(alpha)); }
+	ska::Color Ochre(float alpha = 255.F) { return Theme::color("ochre", Byte(alpha)); }
 
 	ska::Color Wash(const std::array<std::uint8_t, 4>& c, float alpha) {
 		return ska::Color{ c[0], c[1], c[2], Byte(static_cast<float>(c[3]) * alpha) };

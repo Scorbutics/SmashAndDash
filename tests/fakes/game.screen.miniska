@@ -114,3 +114,18 @@ forget = function() do
 	events = []: string[]
 	next = 0
 end
+
+part = function(image: int, x: int, y: int, w: int, h: int) do end
+fromRight = function(bar: int) do end
+health = function(bar: int) do end
+pulse = function(node: int, color: string) do end
+swell = function(node: int, by: float) do end
+
+bindText = function(node: int, name: string) do end
+bindRatio = function(bar: int, name: string) do end
+bindTrail = function(bar: int, name: string) do end
+bindWidth = function(node: int, name: string) do end
+bindScale = function(node: int, name: string) do end
+bindShown = function(node: int, name: string) do end
+bindX = function(node: int, name: string) do end
+bindY = function(node: int, name: string) do end

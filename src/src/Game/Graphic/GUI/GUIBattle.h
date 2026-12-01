@@ -3,6 +3,7 @@
 #include <map>
 #include <string>
 #include "Canvas.h"
+#include "ScreenOverlay.h"
 #include "ClashArena.h"
 #include "Core/ECS/ECSDefines.h"
 #include "Core/Point.h"
@@ -58,23 +59,26 @@ private:
 	mutable float m_deckOpen = 0.F;
 	mutable unsigned int m_deckTime = 0;
 	void renderArena(ska::Renderer& renderer) const;
-	// The panel of a fighter : on the left for the side of the player, on the right for the other one, "slot" : its rank
-	// on its side (the panels are stacked)
-	void renderPanel(ska::Renderer& renderer, ska::EntityId entity, bool left, int slot) const;
+	// The pieces of the interface (Data/Ui/hud/battle.miniska), laid out again when who fights, the skills or the item change,
+	// and their values of this frame
+	void layOut();
+	void feedFighter(const std::string& key, ska::EntityId entity);
+	void feedSlot(const std::string& key, float cooldown);
+	void feedOutro();
+	ScreenOverlay m_hud;
+	ScreenOverlay m_outroCard;
+	std::string m_laid;
+	bool m_outroShown = false;
 	const std::string& name(ska::EntityId entity) const;
 	// The sprite of a skill (Sprites/Fight/<id>.png : 2 x 2 frames), loaded at its first use
 	const ska::Texture& skillSprite(int id) const;
 	// The state of a fighter, nullptr when it does not fight (anymore)
 	const FighterComponent* fighter(ska::EntityId entity) const;
-	void renderSkills(ska::Renderer& renderer) const;
 	void renderBanner(ska::Renderer& renderer) const;
 	// What the trainer says : a speech balloon over it (BattleStage::speech)
 	void renderSpeech(ska::Renderer& renderer) const;
-	// The gauge of the bond between the trainer and its Pokemon, the cinematic of the skill it unleashes
-	void renderBond(ska::Renderer& renderer) const;
+	// The cinematic of the skill the bond unleashes
 	void renderCinematic(ska::Renderer& renderer) const;
-	// The end of the battle : the experience won (BattleStage::outro)
-	void renderOutro(ska::Renderer& renderer) const;
 	// The evolution of a Pokemon of the team over the battle (BattleStage::evolution)
 	void renderEvolution(ska::Renderer& renderer) const;
 	const ska::Texture& charset(int monster) const;

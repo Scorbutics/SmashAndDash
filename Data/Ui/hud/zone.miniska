@@ -1,0 +1,27 @@
+# The banner of a zone (ZoneBanner) : the name, the season (-1 : none), the level of its Pokemon, how much is painted (-1 : no such world)
+Screen = import "bind:game.screen"
+Math = import "bind:std.native.math"
+
+seasonName = function(season: int) : string do
+	return match season
+		when 0 then "Printemps    "
+		when 1 then "Été    "
+		when 2 then "Automne    "
+		when 3 then "Hiver    "
+		else ""
+	end
+end
+
+build = function(name: string, season: int, level: int, painted: int) : bool do
+	wide = 440
+	line = seasonName(season) + "Pokémon sauvages : niveau " + (level: string) + " environ"
+	if painted >= 0
+		wide = 540
+		line = line + "    peint à " + (painted: string) + " %"
+	end
+	w = Math.min(Screen.width() - 64, wide)
+	box = Screen.panel(0, "paper", 18, 255, (Screen.width() - w) / 2, 18, w, 70)
+	Screen.text(box, name, 24, "ink", 0, "center", w / 2, 10)
+	Screen.text(box, line, 15, "faded", 0, "center", w / 2, 42)
+	return true
+end

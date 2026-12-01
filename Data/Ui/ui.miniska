@@ -1,30 +1,30 @@
 # What the screens share (Data/Ui) : the colours, the pieces, the small menus : Ui = import "wd:Data/Ui/ui"
 Screen = import "bind:game.screen"
 
-Ink = "#1b1712"
-White = "#ffffff"
-Soft = "#606878"
-Gold = "#ffd65a"
+Ink = "ink"
+White = "white"
+Soft = "soft"
+Gold = "gold"
 
-Panel = "panel_small.png"
-Dark = "panel_small_dark.png"
-Teal = "panel_small_teal.png"
-Red = "panel_small_red.png"
+Panel = "paper"
+Dark = "dark"
+Teal = "focus"
+Red = "danger"
 
 typeColor = function(type: string) : string do
 	return match type
-		when "Feu" then "#ec5c30"
-		when "Eau" then "#4082ec"
-		when "Plante" then "#4eb24c"
-		when "Electrique" then "#deb414"
-		when "Vol" then "#7896e6"
-		when "Poison" then "#a046aa"
-		when "Sol" then "#be9646"
-		when "Insecte" then "#96b428"
-		when "Tenebres" then "#5a4650"
-		when "Dragon" then "#643cdc"
-		when "Acier" then "#96a0b4"
-		else "#968c78"
+		when "Feu" then "type.feu"
+		when "Eau" then "type.eau"
+		when "Plante" then "type.plante"
+		when "Electrique" then "type.electrique"
+		when "Vol" then "type.vol"
+		when "Poison" then "type.poison"
+		when "Sol" then "type.sol"
+		when "Insecte" then "type.insecte"
+		when "Tenebres" then "type.tenebres"
+		when "Dragon" then "type.dragon"
+		when "Acier" then "type.acier"
+		else "type.normal"
 	end
 end
 
@@ -34,7 +34,7 @@ pills = function(parent: int, types: string[], x: int, y: int) do
 	types | (type) do
 		width = 16 + type.size() * 8
 		Screen.fill(parent, typeColor(type), at, y, width, 20)
-		Screen.fill(parent, "#ffffff3c", at, y, width, 6)
+		Screen.fill(parent, "pill.light", at, y, width, 6)
 		Screen.text(parent, type, 12, White, 0, "center", at + width / 2, y + 3)
 		at = at + width + 6
 	end
@@ -42,7 +42,7 @@ end
 
 # The map darkened behind a screen
 shade = function() do
-	Screen.fill(0, "#0a0e1e82", 0, 0, Screen.width(), Screen.height())
+	Screen.fill(0, "shade", 0, 0, Screen.width(), Screen.height())
 end
 
 hint = function(value: string) do

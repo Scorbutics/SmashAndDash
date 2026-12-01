@@ -1,6 +1,8 @@
 // The screens described by the scripts : ctest -R sad_screen
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "doctest.h"
+#include <sstream>
+#include "Game/Gameplay/Data/Palette.h"
 #include "Game/Gameplay/Data/ScreenModel.h"
 
 namespace {
@@ -191,4 +193,38 @@ TEST_CASE_FIXTURE(Fixture, "A time limit gives an event once, a key of an item c
 	screen.press(2);
 	CHECK(next() == "focus b");
 	CHECK(next() == "choose b");
+}
+
+TEST_CASE("The theme : its colours and its panels by name") {
+	auto file = std::istringstream{ "; a comment\n[Color]\nink = #1b1712\nshade = #00000080\n\n[Panel]\npaper = panel_small.png\n" };
+	auto theme = Ui::Palette{};
+	theme.read(file);
+	CHECK(theme.color("ink").r == 0x1b);
+	CHECK(theme.panel("paper") == "panel_small.png");
+	CHECK(theme.parse("ink/50").a == 127);
+	CHECK(theme.parse("shade").a == 0x80);
+	CHECK(theme.parse("#ffffff").g == 255);
+	CHECK_THROWS(theme.parse("nothing"));
+	CHECK_THROWS(theme.parse("ink/"));
+	CHECK_THROWS(theme.panel("ink"));
+	auto twice = std::istringstream{ "[Color]\nink = #000000\n" };
+	CHECK_THROWS(theme.read(twice));
+}
+
+TEST_CASE("What the game gives to a screen is kept when it is built again, and goes to the nodes put in it") {
+	auto screen = Ui::ScreenModel{};
+	screen.open({}, 100, 100);
+	screen.set("hp", 0.5F);
+	auto parent = Ui::ScreenNode{};
+	parent.kind = Ui::NodeKind::Item;
+	parent.key = "box";
+	parent.bindShown = "hp";
+	auto child = Ui::ScreenNode{};
+	child.parent = screen.add(parent);
+	CHECK(screen.find(screen.add(child))->bindShown == "hp");
+	CHECK(screen.itemBox("box") != nullptr);
+	screen.clear();
+	CHECK(screen.itemBox("box") == nullptr);
+	CHECK(screen.value("hp", 0.F) == 0.5F);
+	CHECK(screen.value("other", 2.F) == 2.F);
 }

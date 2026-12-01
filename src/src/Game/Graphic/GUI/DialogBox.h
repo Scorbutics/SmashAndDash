@@ -9,6 +9,7 @@
 #include "Core/ECS/Basics/Script/ScriptSleepComponent.h"
 #include "Core/Inputs/InputToggle.h"
 #include "Canvas.h"
+#include "ScreenOverlay.h"
 #include "../../Gameplay/PokemonGameEventDispatcher.h"
 
 class CustomEntityManager;
@@ -59,12 +60,20 @@ private:
 	std::size_t letters() const;
 	bool written() const;
 	void render(Ui::Canvas& canvas) const;
-	ska::Rectangle box(int lines) const;
+	void layOut(std::size_t lines, bool question);
 
 	CustomEntityManager& m_entities;
 	PokemonGameEventDispatcher& m_ged;
 	WorldState& m_worldState;
 	Ui::Layer m_layer;
+	ScreenOverlay m_piece;
+	// What it was laid out for
+	std::size_t m_laidLines = 0;
+	bool m_laidQuestion = false;
+	// How many letters a line holds, for this width of the screen : asked before (a message is shown by a script : no other one
+	// can be called then)
+	std::size_t m_letters = 80;
+	int m_lettersFor = 0;
 
 	std::optional<Shown> m_current;
 	std::deque<Shown> m_waiting;
@@ -86,8 +95,5 @@ private:
 	bool m_lastConfirm = true;
 	bool m_lastBack = true;
 	bool m_lastClick = true;
-	mutable ska::Rectangle m_box{};
-	mutable ska::Rectangle m_yes{};
-	mutable ska::Rectangle m_no{};
 	const bool m_instant;
 };

@@ -5,6 +5,7 @@
 #include "Core/Data/Events/InputMouseEvent.h"
 #include "Core/Rectangle.h"
 #include "Canvas.h"
+#include "ScreenOverlay.h"
 #include "../../Gameplay/PokemonGameEventDispatcher.h"
 
 class WorldState;
@@ -38,5 +39,5 @@ private:
 	bool m_shown = false;
 	bool m_lastBack = true;
 	unsigned int m_time = 0;
-	mutable std::vector<ska::Rectangle> m_boxes;
+	ScreenOverlay m_piece;
 };

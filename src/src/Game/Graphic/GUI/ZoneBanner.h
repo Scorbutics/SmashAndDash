@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include "Canvas.h"
+#include "ScreenOverlay.h"
 
 namespace ska {
 	class DrawableContainer;
@@ -28,6 +29,7 @@ private:
 
 	WorldState& m_worldState;
 	Ui::Layer m_layer;
+	ScreenOverlay m_piece;
 	std::string m_zone;
 	int m_level = 0;
 	int m_season = -1;

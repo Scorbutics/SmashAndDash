@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""ui-shots : every piece of the interface, shown in the same game (seeded, paused, stepped : the same pictures each time).
+  tools/ui-shots <folder> [scene...]            the pictures, <folder>/<scene>.png
+  tools/ui-shots --compare <before> <after>     the pixels that differ, per scene ; fails when there are some
+"""
+import os
+import shutil
+import sys
+import threading
+import time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sadlib
+
+RUN = "uishots%d" % (os.getpid() % 1000)
+
+
+class Film:
+    def __init__(self, folder, wanted):
+        self.folder, self.wanted, self.threads = folder, wanted, []
+        os.makedirs(folder, exist_ok=True)
+
+    def up(self, *args):
+        sadlib.up(RUN, *args)
+        self.game = sadlib.Game(RUN)
+
+    def step(self, n):
+        self.game.ask("step", n)
+
+    def shot(self, name):
+        if self.wanted and name not in self.wanted:
+            return
+        path = self.game.shot(name)
+        shutil.copy(path, os.path.join(self.folder, name + ".png"))
+        print(name, flush=True)
+
+    def key(self, key, after=12):
+        # (Paused : the key waits for the steps)
+        t = threading.Thread(target=lambda: self.game.press(key, 3), daemon=True)
+        t.start()
+        time.sleep(0.15)
+        self.step(3 + after)
+        t.join(5)
+
+    def later(self, code):
+        """A script that waits (a message, a battle) : it goes on as the game is stepped."""
+        def go():
+            try:
+                self.game.ask("eval", code, timeout=60)
+            except sadlib.Failure:
+                pass
+        t = threading.Thread(target=go, daemon=True)
+        t.start()
+        time.sleep(0.25)
+
+    def now(self, code):
+        self.later(code)
+        self.step(4)
+
+
+def play(film):
+    film.up("--save", "save1", "--seed", "7", "--fixed-step", "--pause-at", "160", "--env", "SAD_PAPER=0")
+    try:
+        film.now("Map.scene(7)")
+        film.now('Engine.setVariable("item_0", 5)\nParty.setLevel(0, 12)\nParty.setLevel(1, 9)')
+        film.shot("zone")
+        film.step(300)
+        film.shot("cards")
+        film.now("Carnet.stage(4)")
+        film.now("Carnet.see(4)")
+        film.step(30)
+        film.shot("notice")
+        film.step(220)
+        film.key("Tab", 40)
+        for name in ("menu_team", "menu_bag", "menu_carnet", "menu_options"):
+            film.shot(name)
+            film.key("S", 20)
+        film.key("W", 20)
+        film.key("W", 20)
+        film.key("W", 20)
+        film.key("W", 20)
+        film.key("Return", 20)
+        film.shot("menu_inside")
+        film.key("Return", 20)
+        film.shot("menu_member")
+        for _ in range(4):
+            film.key("Escape", 14)
+        film.later('GameDialog.message("Un premier message, assez long pour tenir sur plus d\'une seule ligne de la boite, si elle est assez large pour cela.")')
+        film.step(20)
+        film.shot("dialog_writing")
+        film.step(400)
+        film.shot("dialog")
+        film.key("Return", 30)
+        film.later('GameDialog.choice("Une question ?")')
+        film.step(60)
+        film.shot("question")
+        film.key("D", 10)
+        film.shot("question_no")
+        film.key("Return", 30)
+        film.later('GameDialog.select("Que choisir ?", ["Le premier", "Le second", "Rien du tout"])')
+        film.step(30)
+        film.key("S", 10)
+        film.shot("prompt")
+        film.key("Escape", 30)
+        film.key("F3", 10)
+        film.shot("debug")
+        film.key("F3", 10)
+        film.later("Battle.start(25, 8)")
+        film.step(60)
+        for _ in range(3):
+            film.key("Return", 20)
+        film.step(120)
+        film.shot("battle_start")
+        film.key("2", 30)
+        film.shot("battle")
+        film.step(120)
+        film.shot("battle_hit")
+        film.now("Battle.clash()")
+        film.step(260)
+        film.shot("clash")
+    finally:
+        sadlib.down(RUN)
+
+
+def title(film):
+    film.up("--title")
+    try:
+        film.game.ask("pause")
+        film.shot("title")
+        film.key("S", 6)
+        film.shot("title_new")
+        film.key("W", 6)
+        film.key("Backspace", 20)
+        film.shot("title_confirm")
+    finally:
+        sadlib.down(RUN)
+
+
+def compare(before, after):
+    from PIL import Image, ImageChops
+    bad = 0
+    for name in sorted(set(os.listdir(before)) | set(os.listdir(after))):
+        paths = [os.path.join(d, name) for d in (before, after)]
+        if not all(os.path.exists(p) for p in paths):
+            print(f"MISSING {name}")
+            bad += 1
+            continue
+        a, b = (Image.open(p).convert("RGB") for p in paths)
+        diff = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > 2 else 0)
+        # (What is not of the steps : the clouds of the title drift, the frames per second of the debug panel)
+        for scene, box in (("title", (0, 0, 1120, 230)), ("debug", (140, 60, 260, 80))):
+            if name.startswith(scene):
+                diff.paste(0, box)
+        count = diff.histogram()[255]
+        print(f"{'same' if not count else 'DIFF'} {name} {count} {diff.getbbox() or ''}")
+        bad += count > 0
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) == 4 and sys.argv[1] == "--compare":
+        compare(sys.argv[2], sys.argv[3])
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    film = Film(sys.argv[1], sys.argv[2:])
+    if not film.wanted or any(not w.startswith("title") for w in film.wanted):
+        play(film)
+    if not film.wanted or any(w.startswith("title") for w in film.wanted):
+        title(film)

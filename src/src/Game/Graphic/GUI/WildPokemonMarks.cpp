@@ -33,18 +33,18 @@ void WildPokemonMarks::render(Ui::Canvas& canvas) {
 				const auto y = y0 + 10 - static_cast<int>(22.F * 4.F * phase * (1.F - phase));
 				// Leaves and dust (a bush, a bin, tall grass, a tree) ; dust and pebbles (a rock) ; drops and foam (the water)
 				const auto first = i % 3 != 0;
-				auto colour = first ? ska::Color{ 70, 150, 60, 255 } : ska::Color{ 200, 190, 160, 255 };
+				auto colour = first ? Theme::color("burst.leaf.1") : Theme::color("burst.leaf.2");
 				if (rustle.effect == ArrivalComponent::Effect::Dust) {
-					colour = first ? ska::Color{ 150, 140, 130, 255 } : ska::Color{ 205, 195, 175, 255 };
+					colour = first ? Theme::color("burst.rock.1") : Theme::color("burst.rock.2");
 				} else if (rustle.effect == ArrivalComponent::Effect::Splash) {
-					colour = first ? ska::Color{ 120, 190, 245, 255 } : ska::Color{ 240, 250, 255, 255 };
+					colour = first ? Theme::color("burst.water.1") : Theme::color("burst.water.2");
 				}
 				canvas.fill(colour, ska::Rectangle{ x, y, first ? 4 : 3, 3 });
 			}
 		}
 		// The silk threads of the Pokemon coming down from the trees
 		for (const auto& thread : m_arrivals->threads()) {
-			canvas.fill(ska::Color{ 235, 235, 225, 220 }, ska::Rectangle{ thread.x - camera.x, thread.top - camera.y, 1, thread.bottom - thread.top });
+			canvas.fill(Theme::color("thread"), ska::Rectangle{ thread.x - camera.x, thread.top - camera.y, 1, thread.bottom - thread.top });
 		}
 	}
 	for (const auto entity : getEntities()) {
@@ -67,10 +67,10 @@ void WildPokemonMarks::render(Ui::Canvas& canvas) {
 			label.outline = 2;
 			auto text = std::string{ "Meneur" };
 			switch (wild.grade) {
-			case Grade::Alpha: text = "Alpha"; label.color = ska::Color{ 255, 170, 60, 255 }; break;
-			case Grade::Champion: text = "Champion"; label.color = ska::Color{ 200, 130, 255, 255 }; break;
-			case Grade::Boss: text = "BOSS"; label.color = ska::Color{ 255, 70, 70, 255 }; break;
-			default: label.color = ska::Color{ 240, 230, 160, 255 }; break;
+			case Grade::Alpha: text = "Alpha"; label.color = Theme::color("grade.alpha"); break;
+			case Grade::Champion: text = "Champion"; label.color = Theme::color("grade.champion"); break;
+			case Grade::Boss: text = "BOSS"; label.color = Theme::color("grade.boss"); break;
+			default: label.color = Theme::color("grade.leader"); break;
 			}
 			const auto top = y + height - static_cast<int>(static_cast<float>(height) * graphic.effect.scaleY);
 			canvas.text(text, label, x, top - 4, Ui::Align::Center);
@@ -92,7 +92,7 @@ void WildPokemonMarks::render(Ui::Canvas& canvas) {
 		const auto aggressive = wild.attitude == WildPokemonComponent::Attitude::Aggressive;
 		auto style = Ui::TextStyle{};
 		style.size = 22;
-		style.color = aggressive ? ska::Color{ 255, 80, 60, 255 } : ska::Color{ 120, 200, 255, 255 };
+		style.color = aggressive ? Theme::color("wild.aggressive") : Theme::color("wild.shy");
 		style.outline = 2;
 		style.scale = scale;
 		style.alpha = alpha;

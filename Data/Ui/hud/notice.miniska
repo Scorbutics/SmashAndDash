@@ -1,0 +1,26 @@
+# A new stage of a species in the Carnet (CarnetNotice) : 1 seen, 2 fought, 3 caught
+Screen = import "bind:game.screen"
+
+build = function(species: int, name: string, stage: int) : bool do
+	x = Screen.width() - 300
+	file = "./Menu/carnet/" + (species: string)
+	title = "Carnet : nouvelle esquisse"
+	if stage == 2
+		title = "Carnet : nouvelles notes"
+	else if stage == 3
+		title = "Carnet : page peinte !"
+	end
+	if stage == 3
+		file = file + ".png"
+	else
+		file = file + "_sketch.png"
+	end
+	Screen.fill(0, "carnet.ink", x - 3, 107, 286, 90)
+	box = Screen.fill(0, "carnet.page", x, 110, 280, 84)
+	if Screen.exists(file)
+		Screen.image(box, file, 4, 4, 76, 76)
+	end
+	Screen.text(box, title, 13, "cinnabar", 0, "left", 88, 14)
+	Screen.text(box, name, 22, "carnet.ink", 0, "left", 88, 38)
+	return true
+end

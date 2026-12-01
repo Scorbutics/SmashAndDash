@@ -217,6 +217,9 @@ public:
 	Walker& walker() { return *m_walker; }
 	// The screen described by a script (game.screen), drawn by ScriptScreen
 	Ui::ScreenModel& screen() { return m_screen; }
+	// What the verbs of game.screen act on : the screen of the scripts, a piece of the interface while its script lays it out
+	Ui::ScreenModel& screenTarget() { return m_screenTarget != nullptr ? *m_screenTarget : m_screen; }
+	void setScreenTarget(Ui::ScreenModel* target) { m_screenTarget = target; }
 	// The last Pokemon caught went to the PC, the team was full
 	void setBoxed(bool boxed) { m_boxed = boxed; }
 	bool boxed() const { return m_boxed; }
@@ -418,6 +421,7 @@ private:
 	BattleStage* m_battleStage = nullptr;
 	ChoicePrompt m_prompt;
 	Ui::ScreenModel m_screen;
+	Ui::ScreenModel* m_screenTarget = nullptr;
 	bool m_boxed = false;
 	bool m_menuOpen = false;
 	bool m_dialogOpen = false;

@@ -5,6 +5,18 @@
 #include "GUI/GUI.h"
 #include "Graphic/Texture.h"
 #include "Core/Draw/Renderer.h"
+#include "../../Gameplay/Data/Palette.h"
+
+ska::Color Theme::color(const std::string& name) {
+	const auto& found = Ui::GamePalette().color(name);
+	return ska::Color{ found.r, found.g, found.b, found.a };
+}
+
+ska::Color Theme::color(const std::string& name, unsigned char alpha) {
+	auto found = color(name);
+	found.a = alpha;
+	return found;
+}
 
 const ska::Texture& Theme::image(const std::string& name) {
 	static auto images = std::map<std::string, ska::Texture>{};
@@ -40,7 +52,7 @@ void Theme::panel(ska::Renderer& renderer, const std::string& name, const ska::R
 	if (box.w <= 0 || box.h <= 0) {
 		return;
 	}
-	const auto& texture = image(name);
+	const auto& texture = image(Ui::GamePalette().panel(name));
 	const auto width = static_cast<int>(texture.getWidth());
 	const auto height = static_cast<int>(texture.getHeight());
 	const auto c = std::max(1, std::min({ corner, box.w / 2, box.h / 2, width / 2, height / 2 }));

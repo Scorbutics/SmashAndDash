@@ -114,15 +114,15 @@ void Landmarks::renderBeacon(Ui::Canvas& canvas) const {
 	const auto alpha = (170.F + 80.F * near) * (0.8F + 0.2F * std::sin(static_cast<float>(m_time) / 380.F));
 	for (auto ring = 4; ring >= 1; ring--) {
 		const auto r = 12 + ring * 7;
-		canvas.fill(ska::Color{ 236, 240, 150, static_cast<unsigned char>(alpha * 0.26F) }, ska::Rectangle{ x - r, y - r / 2, r * 2, r });
-		canvas.fill(ska::Color{ 236, 240, 150, static_cast<unsigned char>(alpha * 0.26F) }, ska::Rectangle{ x - r / 2, y - r, r, r * 2 });
+		canvas.fill(Theme::color("landmark.halo", static_cast<unsigned char>(alpha * 0.26F)), ska::Rectangle{ x - r, y - r / 2, r * 2, r });
+		canvas.fill(Theme::color("landmark.halo", static_cast<unsigned char>(alpha * 0.26F)), ska::Rectangle{ x - r / 2, y - r, r, r * 2 });
 	}
-	canvas.fill(ska::Color{ 134, 194, 44, static_cast<unsigned char>(alpha) }, ska::Rectangle{ x - 16, y - 10, 32, 20 });
-	canvas.fill(ska::Color{ 134, 194, 44, static_cast<unsigned char>(alpha) }, ska::Rectangle{ x - 10, y - 16, 20, 32 });
+	canvas.fill(Theme::color("landmark", static_cast<unsigned char>(alpha)), ska::Rectangle{ x - 16, y - 10, 32, 20 });
+	canvas.fill(Theme::color("landmark", static_cast<unsigned char>(alpha)), ska::Rectangle{ x - 10, y - 16, 20, 32 });
 	auto style = Ui::TextStyle{};
 	style.size = 17;
 	style.outline = 2;
-	style.color = Ui::White;
+	style.color = Theme::color("white");
 	style.alpha = static_cast<unsigned char>(alpha);
 	// (Under it, over it at the bottom of the screen)
 	canvas.text(std::to_string(steps), style, x, y > screen.y - 80 ? y - 46 : y + 20, Ui::Align::Center);

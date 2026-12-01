@@ -26,9 +26,9 @@ TabDetails = ["Vos Pokémon", "Vos objets", "Vos rencontres", "Le son, l'afficha
 SettingNames = ["Volume général", "Musique", "Effets sonores", "Météo", "Brouillard"]
 Settable = ["master", "music", "sound", "weather", "fog"]
 Columns = 4
-Sumi = "#2e2820"
-Parchment = "#f6eed6"
-Red = "#c44a3c"
+Sumi = "carnet.ink"
+Parchment = "carnet.page"
+Red = "cinnabar"
 NeedsOne = "Il te faut un Pokémon en état de se battre."
 
 # An item of the screen : what it is, its place
@@ -83,12 +83,12 @@ end
 
 hpColor = function(ratio: float): string do
 	if ratio > 0.5
-		return "#5ad26e"
+		return "hp.menu.high"
 	end
 	if ratio > 0.2
-		return "#f0c83c"
+		return "hp.menu.middle"
 	end
-	return "#e6463c"
+	return "hp.menu.low"
 end
 
 hpRatio = function(index: int): float do
@@ -187,7 +187,7 @@ end
 
 # ---- The Carnet ----
 
-stageColor = "#786850"
+stageColor = "carnet.stage"
 
 # A species as it stands on the map, when it has no picture : in a square, faded when only sketched
 standing = function(parent: int, species: int, painted: bool, x: int, y: int, w: int, h: int) do
@@ -257,13 +257,13 @@ carnetPage = function(area: int, w: int, h: int) do
 		if i == page
 			image = Ui.Dark
 			ink = Ui.White
-			small = "#dcf0f0"
+			small = "detail.focus"
 		end
 		row = add("page", i, area, image, 16, 16 + (i - first) * 62, listW, 54)
 		Screen.focusColor(Screen.text(row, Pages.pageName(i), 17, ink, 0, "left", 14, 6), Ui.White)
 		total = species.size()
 		counts = "esquisses " + (seen: string) + "/" + (total: string) + "   peints " + (caught: string) + "/" + (total: string)
-		Screen.focusColor(Screen.text(row, counts, 12, small, 0, "left", 14, 31), "#dcf0f0")
+		Screen.focusColor(Screen.text(row, counts, 12, small, 0, "left", 14, 31), "detail.focus")
 		if caught == total
 			Screen.text(row, "*", 22, Ui.Gold, 2, "left", listW - 22, 12)
 		end
@@ -285,10 +285,10 @@ carnetPage = function(area: int, w: int, h: int) do
 		Screen.group(cell, "cells")
 		Screen.whenFocused(Screen.fill(cell, Red, -3, -3, cellW + 6, cellH + 6))
 		Screen.whenFocused(Screen.fill(cell, Parchment, 0, 0, cellW, cellH))
-		Screen.fill(cell, "#2e28201e", 0, cellH - 24, cellW, 1)
+		Screen.fill(cell, "carnet.rule", 0, cellH - 24, cellW, 1)
 		label = "???"
 		if Carnet.stage(id) == 0
-			Screen.text(cell, "?", 40, "#2e28205a", 0, "center", cellW / 2, (cellH - 26) / 2 - 24)
+			Screen.text(cell, "?", 40, "carnet.unknown", 0, "center", cellW / 2, (cellH - 26) / 2 - 24)
 		else
 			label = Party.speciesOf(id)
 			side = Math.min(cellW, cellH - 26)
@@ -312,10 +312,10 @@ optionsPage = function(area: int, w: int) do
 			Screen.slider(slider)
 			Screen.text(row, (value: string) + " %", 17, Ui.White, 0, "right", rowW - 16, 15)
 		else
-			color = "#78788c"
+			color = "switch.off"
 			label = "NON"
 			if Settings.active(Settable[i])
-				color = "#5ac878"
+				color = "switch.on"
 				label = "OUI"
 			end
 			Screen.fill(row, color, rowW - 110, 12, 92, 30)
@@ -371,7 +371,7 @@ build = function() do
 		if i == tab
 			image = Ui.Dark
 			ink = Ui.White
-			small = "#dcf0f0"
+			small = "detail.focus"
 		end
 		y = 72 + i * 74
 		box = 0
@@ -386,7 +386,7 @@ build = function() do
 		end
 		Screen.slide(box, -40, 0)
 		Screen.focusColor(Screen.text(box, TabNames[i], 22, ink, 0, "left", 20, 8), Ui.White)
-		Screen.focusColor(Screen.text(box, TabDetails[i], 13, small, 0, "left", 20, 38), "#dcf0f0")
+		Screen.focusColor(Screen.text(box, TabDetails[i], 13, small, 0, "left", 20, 38), "detail.focus")
 		i = i + 1
 	end
 	w = width - 312
@@ -476,7 +476,7 @@ summary = function(start: int) do
 		leftW = w * 2 / 5
 		leftH = h - 40
 		left = Screen.item(area, "close", Ui.Dark, Ui.Dark, 16, 240, 20, 20, leftW, leftH)
-		Screen.fill(left, "#ffffff1e", 30, leftH - 90, leftW - 60, 24)
+		Screen.fill(left, "member.ground", 30, leftH - 90, leftW - 60, 24)
 		Screen.sprite(left, Storage.monster(false, index), 4.2, leftW / 2, leftH - 40)
 		Screen.text(left, Storage.name(false, index), 28, Ui.White, 0, "center", leftW / 2, 16)
 		Screen.text(left, "N. " + (Storage.level(false, index): string), 18, Ui.Gold, 0, "center", leftW / 2, 54)
@@ -488,7 +488,7 @@ summary = function(start: int) do
 		ratio = hpRatio(index)
 		Screen.bar(area, ratio, hpColor(ratio), x, 90, width, 12)
 		Screen.text(area, "Expérience", 15, Ui.Soft, 0, "left", x, 118)
-		Screen.bar(area, Storage.experience(false, index), "#50aaf0", x, 142, width, 8)
+		Screen.bar(area, Storage.experience(false, index), "experience.menu", x, 142, width, 8)
 		Screen.text(area, "Capacités", 20, Ui.Ink, 0, "left", x, 172)
 		skills = Storage.skills(false, index)
 		types = Storage.skillTypes(false, index)
@@ -499,7 +499,7 @@ summary = function(start: int) do
 			end
 			y = 206 + k * 50
 			Screen.fill(area, Ui.typeColor(type), x, y, width, 42)
-			Screen.fill(area, "#ffffff32", x, y, width, 8)
+			Screen.fill(area, "skill.light", x, y, width, 8)
 			Screen.text(area, skill, 18, Ui.White, 2, "left", x + 14, y + 10)
 			Screen.text(area, type, 13, Ui.White, 2, "right", x + width - 12, y + 13)
 		end
@@ -584,7 +584,7 @@ useItem = function(item: int) do
 		while i < count do
 			row = Screen.item(box, (i: string), "", Ui.Teal, 10, 255, 10, 38 + i * 48, w - 20, 42)
 			Screen.focusColor(Screen.text(row, Storage.name(false, i), 16, Ui.Ink, 0, "left", 12, 4), Ui.White)
-			Screen.bar(row, hpRatio(i), "#5ad26e", 12, 28, (w - 20) / 2, 6)
+			Screen.bar(row, hpRatio(i), "hp.menu.high", 12, 28, (w - 20) / 2, 6)
 			Screen.focusColor(Screen.text(row, life(i), 13, Ui.Soft, 0, "right", w - 30, 20), Ui.White)
 			i = i + 1
 		end
@@ -657,7 +657,7 @@ speciesPage = function(start: int) do
 		paper(sheet, 0, 0, sw, sh)
 		stage = Carnet.stage(id)
 		if stage == 0
-			Screen.text(sheet, "?", 40, "#2e28205a", 0, "center", sw / 4, sh / 2 - 24)
+			Screen.text(sheet, "?", 40, "carnet.unknown", 0, "center", sw / 4, sh / 2 - 24)
 			Screen.text(sheet, "???", 30, Sumi, 0, "left", sw / 2, 24)
 		else
 			side = Math.min(sh - 60, sw / 2 - 40)

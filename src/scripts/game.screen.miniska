@@ -1,7 +1,7 @@
 # Screens laid out by the scripts : Screen = import "bind:game.screen"
 # The script describes its screen once (nodes, in pixels from their parent node ; 0 : the screen), then waits for what the
 # player does. The game draws it, animates it, moves the focus between the items (keys, mouse) : no script runs each frame.
-# The colours : "#rrggbb" or "#rrggbbaa". The images : those of Menu/default_theme.
+# The colours and the panels : their names in the theme (Data/Ui/theme.ini : "ink", "ink/50" half seen, "paper").
 
 # Opens the screen of this script, with one empty layer (it closes with the script). False : another one is open, a battle
 open = function() : bool do return false end
@@ -72,3 +72,22 @@ notice = function(value: string) do end
 # way), ["back", ""], ["resize", ""] (build it again), ["closed", ""] (by the game : the script ends its screen)
 # A click beside the items of a layer put over the others is ["back", ""] too
 wait = function() : string[] do return ["closed", ""] end
+
+# A part of an image (pixels of its file) ; a bar filled from its right ; a bar coloured by what it holds (hp.high, hp.middle, hp.low)
+part = function(image: int, x: int, y: int, w: int, h: int) do end
+fromRight = function(bar: int) do end
+health = function(bar: int) do end
+# The colour of a node goes to another one and back, a text grows and back
+pulse = function(node: int, color: string) do end
+swell = function(node: int, by: float) do end
+
+# The pieces over the map and the battles (Data/Ui/hud) : what the game gives each frame, by name. A text, the ratio of a bar (and
+# the part it just lost), how much of its width, its scale ; with the nodes put in it after : it is shown, moved in pixels
+bindText = function(node: int, name: string) do end
+bindRatio = function(bar: int, name: string) do end
+bindTrail = function(bar: int, name: string) do end
+bindWidth = function(node: int, name: string) do end
+bindScale = function(node: int, name: string) do end
+bindShown = function(node: int, name: string) do end
+bindX = function(node: int, name: string) do end
+bindY = function(node: int, name: string) do end

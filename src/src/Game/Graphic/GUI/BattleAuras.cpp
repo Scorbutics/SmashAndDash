@@ -122,9 +122,9 @@ namespace {
 			const auto y = feet.y - body * 1.05F - t * body * 0.8F;
 			auto style = Ui::TextStyle{};
 			style.size = static_cast<unsigned int>(std::max(10.F, 9.F * px));
-			style.color = ska::Color{ 235, 240, 255, 255 };
+			style.color = Theme::color("sleep.text");
 			style.outline = std::max(1, static_cast<int>(px * 0.7F));
-			style.outlineColor = ska::Color{ 60, 70, 140, 255 };
+			style.outlineColor = Theme::color("sleep.outline");
 			style.scale = 0.6F + 0.8F * t;
 			style.alpha = Byte(255.F * std::min(1.F, t * 5.F) * (1.F - std::max(0.F, (t - 0.7F) / 0.3F)));
 			canvas.text("Z", style, static_cast<int>(x), static_cast<int>(y), Ui::Align::Center);

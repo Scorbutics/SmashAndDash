@@ -76,11 +76,11 @@ end
 
 statusColor = function(status: string): string do
 	return match status
-		when "poison" then "#a046c8"
-		when "burn" then "#eb6e28"
-		when "paralysis" then "#c8a014"
-		when "sleep" then "#6e78a0"
-		else "#46a046"
+		when "poison" then "status.poison"
+		when "burn" then "status.burn"
+		when "paralysis" then "status.paralysis"
+		when "sleep" then "status.sleep"
+		else "status.other"
 	end
 end
 
@@ -106,11 +106,11 @@ health = function(side: int) do
 	Screen.text(box, "N. " + (Clash.level(side): string), 15, Ui.Soft, 0, "right", width - 14, 14)
 	most = Math.max(1, Clash.maxHp(side))
 	ratio = (Clash.hp(side): float) / (most: float)
-	color = "#5ad26e"
+	color = "hp.menu.high"
 	if ratio < 0.25
-		color = "#e6463c"
+		color = "hp.menu.low"
 	else if ratio < 0.5
-		color = "#f0c83c"
+		color = "hp.menu.middle"
 	end
 	bar = Screen.bar(box, ratio, color, 106, 44, width - 124, 14)
 	Screen.track(bar, "turn.hp" + (side: string))
@@ -130,10 +130,10 @@ health = function(side: int) do
 				else "VIT"
 			end
 			mark = "+"
-			tint = "#c4463c"
+			tint = "stat.down"
 			if stage < 0
 				mark = "-"
-				tint = "#3c6ec8"
+				tint = "stat.up"
 			end
 			i = 0
 			while i < Math.abs(stage) do
@@ -145,7 +145,7 @@ health = function(side: int) do
 		stat = stat + 1
 	end
 	if Clash.protected(side)
-		at = tag(box, "ABRI", "#4696dc", at, 70)
+		at = tag(box, "ABRI", "guard", at, 70)
 	end
 end
 
@@ -156,7 +156,7 @@ counter = function() do
 	if shown == "menu" || shown == "bag"
 		color = Ui.White
 		if seconds <= 3
-			color = "#ff6e5a"
+			color = "turn.foe"
 		end
 		Screen.text(box, (seconds: string), 38, color, 2, "center", 42, 9)
 	else
@@ -217,7 +217,7 @@ warning = function(y: int) do
 		return
 	end
 	types = Clash.types(1)
-	color = "#968c78"
+	color = "type.normal"
 	if foreseen < types.size()
 		color = Ui.typeColor(types[foreseen])
 	end
@@ -276,17 +276,17 @@ menuBox = function() do
 			end
 		end
 		bagW = 110
-		choiceBox(box, "bag", "Sac", "objets", "#c87832", left - bagW - gap, 14 + boxH + gap, bagW, boxH)
+		choiceBox(box, "bag", "Sac", "objets", "turn.bag", left - bagW - gap, 14 + boxH + gap, bagW, boxH)
 	else
 		items = usable()
 		count = items.size() + 1
 		rows = Math.max(2, (count + 1) / 2)
 		rowH = Math.min(boxH + gap, (height - 20) / rows)
 		items | (item, k) do
-			choiceBox(box, "i" + (item: string), Bag.name(item), "x" + (Bag.count(item): string), "#46966e", left + (k % 2) * (boxW + gap), 10 + (k / 2) * rowH, boxW, rowH - 6)
+			choiceBox(box, "i" + (item: string), Bag.name(item), "x" + (Bag.count(item): string), "turn.item", left + (k % 2) * (boxW + gap), 10 + (k / 2) * rowH, boxW, rowH - 6)
 		end
 		k = items.size()
-		choiceBox(box, "return", "Retour", "", "#6e6e82", left + (k % 2) * (boxW + gap), 10 + (k / 2) * rowH, boxW, rowH - 6)
+		choiceBox(box, "return", "Retour", "", "turn.back", left + (k % 2) * (boxW + gap), 10 + (k / 2) * rowH, boxW, rowH - 6)
 	end
 end
 

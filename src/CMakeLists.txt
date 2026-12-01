@@ -116,6 +116,13 @@ set(GAME_SCRIPT_MODULES
 	# The screens (game.screen)
 	${GAME_ROOT_DIR}/Data/Ui/ui.miniska
 	${GAME_ROOT_DIR}/Data/Ui/pc.miniska
+	# The pieces over the map and the battles (ScreenOverlay)
+	${GAME_ROOT_DIR}/Data/Ui/hud/zone.miniska
+	${GAME_ROOT_DIR}/Data/Ui/hud/notice.miniska
+	${GAME_ROOT_DIR}/Data/Ui/hud/cards.miniska
+	${GAME_ROOT_DIR}/Data/Ui/hud/prompt.miniska
+	${GAME_ROOT_DIR}/Data/Ui/hud/dialog.miniska
+	${GAME_ROOT_DIR}/Data/Ui/hud/battle.miniska
 	${GAME_ROOT_DIR}/Data/Carnet/carnet.miniska
 	# Called by the battles (BattleRules)
 	${GAME_ROOT_DIR}/Data/Battle/rules.miniska
@@ -171,10 +178,15 @@ target_compile_features(sad_dungeon_test PRIVATE cxx_std_17)
 add_test(NAME sad_dungeon COMMAND sad_dungeon_test)
 
 # The screens of the scripts (Gameplay/Data/ScreenModel.h, plain C++)
-add_executable(sad_screen_test ${GAME_ROOT_DIR}/tests/screen/ScreenModelTest.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/Data/ScreenModel.cpp)
+add_executable(sad_screen_test ${GAME_ROOT_DIR}/tests/screen/ScreenModelTest.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/Data/ScreenModel.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/Data/Palette.cpp)
 target_include_directories(sad_screen_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${GAME_ROOT_DIR}/external/ska/external/doctest)
 target_compile_features(sad_screen_test PRIVATE cxx_std_17)
 add_test(NAME sad_screen COMMAND sad_screen_test)
+# The interface takes its colours from the theme (Data/Ui/theme.ini)
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+	add_test(NAME sad_theme COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tools/ui-theme ${GAME_ROOT_DIR})
+endif()
 
 # Headless script tests (ctest, no window) : the scripts run with the templates of the engine and game functions (their
 # default bodies), and the fakes of tests/fakes (ex : an engine keeping the game variables)

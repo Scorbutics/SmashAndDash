@@ -68,6 +68,9 @@ int ScreenModel::add(ScreenNode node) {
 		node.box.x += parent->box.x;
 		node.box.y += parent->box.y;
 		node.item = parent->kind == NodeKind::Item ? parent->id : parent->item;
+		node.bindShown = parent->bindShown;
+		node.bindX = parent->bindX;
+		node.bindY = parent->bindY;
 		node.slideX += parent->slideX;
 		node.slideY += parent->slideY;
 	}
@@ -95,6 +98,27 @@ ScreenNode* ScreenModel::find(int id) {
 		for (auto& node : layer.nodes) {
 			if (node.id == id) {
 				return &node;
+			}
+		}
+	}
+	return nullptr;
+}
+
+float ScreenModel::value(const std::string& name, float fallback) const {
+	const auto found = m_values.find(name);
+	return found == m_values.end() ? fallback : found->second;
+}
+
+std::string ScreenModel::text(const std::string& name) const {
+	const auto found = m_texts.find(name);
+	return found == m_texts.end() ? std::string{} : found->second;
+}
+
+const ScreenBox* ScreenModel::itemBox(const std::string& key) const {
+	for (const auto& layer : m_layers) {
+		for (const auto& node : layer.nodes) {
+			if (node.kind == NodeKind::Item && node.key == key) {
+				return &node.box;
 			}
 		}
 	}

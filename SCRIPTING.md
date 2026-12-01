@@ -216,6 +216,14 @@ A screen is a script of `Data/Ui`: it decides its layout and its content; the ga
 - A screen over a battle (`Screen.openBattle`) stays during it. `Screen.track` makes a bar slide to its value and a text appear letter by letter, `Screen.limit` gives a `timeout` event, `Screen.hotkey` ties the keys 1 to 4 to items.
 - In a run: `ska-console run tools/agent/pc.miniska` opens the PC anywhere.
 
+### The theme
+
+The colours and the panels of the interface are in `Data/Ui/theme.ini`, by name, and nowhere else: a screen says `"ink"`, `"ink/50"` (half seen), `"paper"`; the C++ `Theme::color("ink")`, `canvas.panel("paper", ...)`. `tools/ui-theme` (`ctest -R sad_theme`) fails on a colour written in a screen, on a name that is not in the theme, on one nobody uses. What is not the interface (the weather, the battleground of a clash) keeps its own.
+
+### The pieces over the map and the battles
+
+The banner of a zone, the notices of the Carnet, the cards, the messages, the choices, the panels of the battles are laid out by `Data/Ui/hud/*.miniska` (`Graphic/GUI/ScreenOverlay`): the game calls a function when what is shown changes (never each frame), it adds the nodes with `game.screen`. What changes each frame is given by the game by name: `Screen.bindText(node, "f0.name")`, `bindRatio`, `bindTrail`, `bindWidth`, `bindScale`; `bindShown`, `bindX`, `bindY` are for the nodes put in it after too. Such a function cannot wait, and cannot be called while a script runs (a message is shown by one). The title stays in C++: no script runs before a save is played. Test: `tests/hud_test.miniska`.
+
 ## The turns as in the classic battles
 
 A clash (when: "The clashes") is a turn written in `Data/Battle/turn.miniska`: the chain chosen at once, who acts first, the bag, the statuses, and the interface (a screen of the theme: the panels of the two Pokemon, the messages, the menu). It gives orders with `bind:game.clash` (`act`, `settle`, `hurt`, `useItem`, `wear`, `knockOut`, `leave`), which the game plays: animations, sounds, hits (`ClashSystem`), and the battleground (`ClashArena`, with the colours of the theme: sumi ink, parchment, seal red, teal). The words are in `Data/Battle/texts.miniska`. What is behind the battleground is `Data/Battle/backdrop.miniska`: by the place (the biome: hills, forest, peaks, dunes, sea; each dungeon its walls: the great tree, the cave, the forge, the workshop; a house) and the season (the sky, the sun, petals, leaves, snow), asked with `Clash.sky`, `sun`, `land`, `air` (`ClashArena` draws it). In a clash, `Backdrop.paint("forge", -1, -1)` from the console shows one. Its dice are the battle's (`Clash.roll`): a replay stays the same. A turn whose script fails ends, the real time goes on. Test: `tests/turn_test.miniska` (the fake `game.clash`). In a run: `eval 'Battle.clash()'` during a battle.

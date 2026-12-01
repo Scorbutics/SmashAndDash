@@ -1,0 +1,150 @@
+# The interface of the real time battles (GUIBattle), built again when who fights, the skills or the item change. What changes each
+# frame is given by the game under the name of its piece : "f0.hp"...
+Screen = import "bind:game.screen"
+Math = import "bind:std.native.math"
+
+Margin = 14
+PanelH = 84
+SlotH = 44
+Gap = 10
+
+# The panel of a fighter : on the left for the side of the player, "slot" its rank there (they are stacked)
+panel = function(key: string, player: bool, left: bool, slot: int) : bool do
+	w = Math.min(440, Screen.width() / 2 - 70)
+	x = Margin
+	if !left
+		x = Screen.width() - Margin - w
+	end
+	box = Screen.panel(0, "paper", 16, 240, x, Margin + slot * (PanelH + 8), w, PanelH)
+	Screen.bindX(box, key + ".shake")
+
+	# Who it is
+	tag = "SAUVAGE"
+	tagW = 92
+	color = "danger"
+	if player
+		tag = "VOUS"
+		tagW = 62
+		color = "focus"
+	end
+	tagX = 12
+	nameX = 12 + tagW + 10
+	side = "left"
+	tagsX = 14
+	if !left
+		tagX = w - 12 - tagW
+		nameX = tagX - 10
+		side = "right"
+		tagsX = w - 14
+	end
+	pill = Screen.panel(box, color, 8, 255, tagX, 9, tagW, 24)
+	Screen.text(pill, tag, 14, "white", 0, "center", tagW / 2, 2)
+	Screen.bindText(Screen.text(box, "", 18, "ink", 0, side, nameX, 9), key + ".name")
+
+	# The hit points : they go towards the middle of the screen, what is lost stays a moment
+	life = Screen.bar(box, 1.0, "hp.high", 14, 40, w - 28, 18)
+	Screen.health(life)
+	Screen.bindRatio(life, key + ".hp")
+	Screen.bindTrail(life, key + ".trail")
+	if !left
+		Screen.fromRight(life)
+	end
+	if player
+		Screen.bindText(Screen.text(box, "", 14, "white", 2, "right", w - 20, 41), key + ".life")
+	end
+	# Its status, the changes of its statistics
+	Screen.bindText(Screen.text(box, "", 13, "battle.tags", 0, side, tagsX, 64), key + ".tags")
+
+	# Out of the arena : the time left before it fled
+	if player
+		flee = Screen.panel(box, "dark", 8, 255, 0, PanelH + 4, w / 2, 30)
+		Screen.bindShown(flee, "flee")
+		Screen.bindWidth(Screen.fill(flee, "battle.flee", 6, 22, w / 2 - 12, 4), "flee")
+		Screen.text(flee, "FUITE...", 16, "white", 0, "left", 12, 3)
+	end
+	return true
+end
+
+# Where the row of the skills starts : in the middle of the room left by the cards of the map
+rowX = function(skills: int) : int do
+	return Math.max(Margin, (Screen.width() - 300) / 2 - (skills * 176 + skills * Gap + 132) / 2)
+end
+
+# A panel, its key in a pill, the cooldown a shade shrinking over it
+slot = function(key: string, hint: string, label: string, x: int, y: int, w: int, hintW: int) do
+	box = Screen.panel(0, "paper", 16, 240, x, y, w, SlotH)
+	Screen.bindShown(Screen.panel(box, "focus", 8, 255, 5, 5, hintW, SlotH - 10), key + ".ready")
+	Screen.bindShown(Screen.panel(box, "dark", 8, 255, 5, 5, hintW, SlotH - 10), key + ".wait")
+	if hint.size() > 1
+		Screen.text(box, hint, 15, "white", 0, "center", 5 + hintW / 2, 13)
+	else
+		Screen.text(box, hint, 20, "white", 0, "center", 5 + hintW / 2, 10)
+	end
+	Screen.bindShown(Screen.text(box, label, 15, "ink", 0, "left", hintW + 14, 13), key + ".ready")
+	Screen.bindShown(Screen.text(box, label, 15, "faded", 0, "left", hintW + 14, 13), key + ".wait")
+	Screen.bindWidth(Screen.fill(box, "battle.cooldown", hintW + 8, 5, w - hintW - 14, SlotH - 10), key + ".cooldown")
+end
+
+# The skills : their keys and their names ; the dodge
+skills = function(keys: string[], names: string[]) : bool do
+	x = rowX(keys.size())
+	y = Screen.height() - SlotH - Margin
+	keys | (key, i) do
+		slot("s" + key, key, names[i], x + i * (176 + Gap), y, 176, 30)
+	end
+	slot("dodge", "ESP", "ESQUIVE", x + keys.size() * (176 + Gap), y, 132, 46)
+	return true
+end
+
+# The item of the trainer, over the skills
+item = function(label: string, count: int) : bool do
+	x = rowX(count)
+	y = Screen.height() - 2 * SlotH - Margin - Gap
+	slot("item", "E", label, x, y, 214, 30)
+	Screen.text(0, "R : OBJET SUIVANT", 13, "white", 2, "left", x + 224, y + 14)
+	return true
+end
+
+# The bond of the trainer and its Pokemon, under the panel of the player
+bond = function() : bool do
+	pill = Screen.panel(0, "focus", 8, 230, 26, 106, 62, 24)
+	Screen.bindShown(pill, "bond.filling")
+	Screen.text(pill, "LIEN", 14, "white", 0, "center", 31, 2)
+	gauge = Screen.bar(pill, 0.0, "bond", 76, 7, 170, 10)
+	Screen.bindRatio(gauge, "bond")
+
+	full = Screen.panel(0, "danger", 8, 230, 26, 106, 62, 24)
+	Screen.bindShown(full, "bond.full")
+	Screen.text(full, "LIEN", 14, "white", 0, "center", 31, 2)
+	whole = Screen.bar(full, 1.0, "bond.full", 76, 7, 170, 10)
+	Screen.bindRatio(whole, "bond")
+	Screen.pulse(whole, "bond.full.high")
+	call = Screen.text(0, "F : LIEN !", 16, "bond.ready", 2, "left", 288, 107)
+	Screen.bindShown(call, "bond.call")
+	Screen.swell(call, 0.08)
+	return true
+end
+
+versus = function() : bool do
+	Screen.text(0, "VS", 26, "white", 2, "center", Screen.width() / 2, 28)
+	return true
+end
+
+# The end : the experience won, the card comes from the top ("y"), the bar fills
+outro = function(experience: int) : bool do
+	w = 460
+	h = 92
+	box = Screen.panel(0, "paper", 16, 240, Screen.width() / 2 - w / 2, 0, w, h)
+	Screen.bindY(box, "y")
+	pill = Screen.panel(box, "focus", 8, 255, 12, 9, 62, 24)
+	Screen.text(pill, "EXP", 14, "white", 0, "center", 31, 2)
+	Screen.bindText(Screen.text(box, "", 18, "ink", 0, "left", 84, 9), "name")
+	if experience > 0
+		Screen.text(box, "+" + (experience: string) + " EXP", 18, "experience.text", 0, "right", w - 14, 9)
+	end
+	Screen.bindRatio(Screen.bar(box, 0.0, "experience", 14, 44, w - 28, 16), "experience")
+	level = Screen.text(box, "NIVEAU SUPÉRIEUR !", 30, "banner", 2, "center", w / 2, h + 10)
+	Screen.bindShown(level, "level")
+	Screen.bindScale(level, "level.scale")
+	return true
+end

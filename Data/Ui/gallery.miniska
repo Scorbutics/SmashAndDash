@@ -9,8 +9,8 @@ Columns = 6
 Rows = 3
 Page = 18
 Prefix = "toile_"
-Parchment = "#efe4c8"
-Frame = "#7a5634"
+Parchment = "gallery.page"
+Frame = "gallery.frame"
 
 # The species painted, by their number
 painted = function() : int[] do

@@ -1,0 +1,21 @@
+# A choice asked by a script (PromptBox) : the items are the places of the choices
+Screen = import "bind:game.screen"
+
+build = function(question: string, choices: string[]) : bool do
+	count = choices.size()
+	h = 80 + count * 48
+	left = Screen.width() / 2 - 260
+	top = Screen.height() / 2 - h / 2
+	Screen.fill(0, "shade.prompt", 0, 0, Screen.width(), Screen.height())
+	box = Screen.panel(0, "paper", 16, 252, left, top, 520, h)
+	Screen.text(box, question, 20, "ink", 0, "center", 260, 16)
+	choices | (label, i) do
+		row = Screen.item(box, (i: string), "dark", "focus", 10, 245, 20, 56 + i * 48, 480, 42)
+		Screen.text(row, label, 18, "white", 0, "left", 18, 10)
+		arrow = Screen.text(row, ">", 20, "white", 0, "left", 452, 9)
+		Screen.whenFocused(arrow)
+		Screen.bob(arrow)
+	end
+	Screen.text(0, "W S : choisir    Entrée : valider    Échap : annuler", 15, "white", 2, "center", Screen.width() / 2, top + h + 14)
+	return true
+end

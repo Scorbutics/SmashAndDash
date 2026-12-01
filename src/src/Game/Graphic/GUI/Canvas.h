@@ -7,6 +7,7 @@
 #include "Core/Point.h"
 #include "Core/Inputs/InputToggle.h"
 #include "Core/Draw/Color.h"
+#include "Theme.h"
 
 namespace ska {
 	class Renderer;
@@ -20,20 +21,14 @@ namespace ska {
 // The screens of the scripts (ScriptScreen), the dialogs (DialogBox) and the debug panel
 // (DebugPanel) too : the game uses no ska_gui window.
 namespace Ui {
-	// The colours of the theme : the ink of the tiles on the light panels, white on the coloured pills
-	const ska::Color Ink{ 27, 23, 18, 255 };
-	const ska::Color White{ 255, 255, 255, 255 };
-	const ska::Color Faded{ 130, 134, 144, 255 };
-	const ska::Color Teal{ 72, 190, 170, 255 };
-
 	enum class Align { Left, Center, Right };
 
 	struct TextStyle {
 		unsigned int size = 16;
-		ska::Color color = Ink;
+		ska::Color color = Theme::color("ink");
 		// An outline (readable over the map) : its thickness in pixels (0 : none) and colour
 		int outline = 0;
-		ska::Color outlineColor{ 0, 0, 0, 255 };
+		ska::Color outlineColor = Theme::color("black");
 		float scale = 1.F;
 		unsigned char alpha = 255;
 	};
@@ -43,8 +38,8 @@ namespace Ui {
 	struct Bar {
 		float ratio = 0.F;
 		float trail = 0.F;
-		ska::Color fill = Teal;
-		ska::Color trailColor{ 255, 236, 200, 255 };
+		ska::Color fill = Theme::color("teal");
+		ska::Color trailColor = Theme::color("bar.trail");
 		bool fromRight = false;
 	};
 

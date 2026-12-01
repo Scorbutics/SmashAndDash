@@ -105,7 +105,7 @@ void Ui::Canvas::panel(const std::string& image, const ska::Rectangle& box, int 
 }
 
 void Ui::Canvas::bar(const ska::Rectangle& box, const Bar& bar) const {
-	panel("panel_small_dark.png", ska::Rectangle{ box.x - 4, box.y - 4, box.w + 8, box.h + 8 }, 8);
+	panel("dark", ska::Rectangle{ box.x - 4, box.y - 4, box.w + 8, box.h + 8 }, 8);
 	const auto width = [&box](float ratio) { return static_cast<int>(static_cast<float>(box.w) * std::clamp(ratio, 0.F, 1.F)); };
 	const auto kept = width(bar.ratio);
 	const auto trail = width(std::max(bar.ratio, bar.trail));
@@ -115,8 +115,8 @@ void Ui::Canvas::bar(const ska::Rectangle& box, const Bar& bar) const {
 	// Lit from the top, as the tiles
 	const auto light = std::max(1, (box.h * 5 + 17) / 18);
 	const auto shade = std::max(1, box.h * 4 / 18);
-	fill(ska::Color{ 255, 255, 255, 110 }, ska::Rectangle{ from(kept), box.y, kept, light });
-	fill(ska::Color{ 0, 0, 0, 50 }, ska::Rectangle{ from(kept), box.y + box.h - shade, kept, shade });
+	fill(Theme::color("bar.light"), ska::Rectangle{ from(kept), box.y, kept, light });
+	fill(Theme::color("bar.shade"), ska::Rectangle{ from(kept), box.y + box.h - shade, kept, shade });
 }
 
 void Ui::Canvas::image(const ska::Texture& texture, int x, int y, const ska::Rectangle* clip, float scale, unsigned char alpha, bool anchorBottom) const {
