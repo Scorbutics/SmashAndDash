@@ -86,6 +86,15 @@ def brambles(g, t):
     g.warp(*PLACE)
 
 
+def _both(g, a, b, steps):
+    """Two keys held together."""
+    import threading
+    other = threading.Thread(target=lambda: g.ask("press", b, steps))
+    other.start()
+    g.ask("press", a, steps)
+    other.join()
+
+
 def barred(g, t):
     """The bars of a fight, on the stairs themselves (beside logs or not, what closes them standing or not) : no way onto them, by the pixel and by the keys."""
     import random
@@ -113,6 +122,15 @@ def barred(g, t):
                 for _ in range(8):
                     g.press(dice.choice("AD"), dice.choice((2, 4, 7, 12, 20)))
                     g.press(dice.choice("WWS"), dice.choice((4, 10, 20)))
+                # (Two keys at once : in the corner between what closes the stairs and what stands beside it)
+                for side in "AD":
+                    g.script("tools/agent/warp.miniska", floor, *b)
+                    g.press(side, dice.choice((1, 5)))
+                    for _ in range(4):
+                        _both(g, "W", side, 10)
+                    if g.where()[2] != floor:
+                        break
+                g.wait(350)
                 here = g.where()[2]
                 t.check(f"{floor} stairs {x} {y} by the keys from {b}", here == floor, here)
                 if here != floor:
