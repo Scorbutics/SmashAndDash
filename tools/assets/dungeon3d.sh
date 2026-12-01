@@ -10,8 +10,10 @@ touch Resources/Dungeon/arbre/scripts.txt Resources/Dungeon/arbre/Scripts/.keep
 node tools/render3d/render.mjs landmark_tree --out "$work" >/dev/null
 mkdir -p Menu/landmarks && cp "$work/landmark_tree.png" Menu/landmarks/arbre.png
 node tools/render3d/render.mjs landmarks --out "$work" >/dev/null
+node tools/render3d/render.mjs tower_floor --out "$work" >/dev/null
 for kind in forge grotte atelier fleche; do
-	cp "$work/landmark_$kind.png" "Menu/landmarks/$kind.png"
+	# (The tower : tools/assets/tower3d.sh)
+	if [ "$kind" != fleche ]; then cp "$work/landmark_$kind.png" "Menu/landmarks/$kind.png"; fi
 	node tools/render3d/render.mjs dungeon_tree --option theme=$kind --out "$work/$kind" >/dev/null
 	mkdir -p "Resources/Dungeon/$kind/Scripts"; touch "Resources/Dungeon/$kind/scripts.txt" "Resources/Dungeon/$kind/Scripts/.keep"
 done
@@ -29,17 +31,19 @@ def flat(image):
             if a >= 128:
                 out.putpixel((x, y), (188, 151, 255) if (r, g, b) == KEY else (r, g, b))
     return out
+# The floor of the rooms of the tower (tools/render3d/scenes/tower_floor.js)
+room = Image.open(f"{work}/floor_floor.png").convert("RGB")
 for kind in ("arbre", "forge", "grotte", "atelier", "fleche"):
     chip = Image.new("RGB", (COLUMNS * 48, ROWS * 48), KEY)
     col = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))
     mask = Image.new("RGB", (COLUMNS * 4, ROWS * 4), (0, 0, 0))
     prop = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))
     # (From the column 6 : the first ones are the water of every chipset, Floors.h FirstColumn)
-    own = [(f"t{k}", k >= 5, 0) for k in range(10)] + [("void", 1, 0), ("clear", 0, 0)] if kind == "fleche" else []
+    own = [(f"t{k}", k >= 5, 0) for k in range(10)] + [("void", 1, 0), ("clear", 0, 0)] + [(f"room{k}", 0, 0) for k in range(17 * 13)] if kind == "fleche" else []
     for k, (name, solid, stands) in enumerate(TILES + own):
         # (Rows of 24)
         row, i = k // 24, 6 + k % 24
-        picture = Image.new('RGB', (48, 48), KEY) if name in ('void', 'clear') else flat(Image.open(f"{work}/{'' if kind == 'arbre' else kind + '/'}tile_{name}.png"))
+        picture = Image.new('RGB', (48, 48), KEY) if name in ('void', 'clear') else room.crop((int(name[4:]) % 17 * 48, int(name[4:]) // 17 * 48, int(name[4:]) % 17 * 48 + 48, int(name[4:]) // 17 * 48 + 48)) if name.startswith('room') else flat(Image.open(f"{work}/{'' if kind == 'arbre' else kind + '/'}tile_{name}.png"))
         chip.paste(picture, (i * 48, row * 48))
         col.putpixel((i, row), (0, 0, 0) if solid else (255, 255, 255))
         prop.putpixel((i, row), (0, 1 if stands else 0, 0))   # an object that stands on its block (worldgen tile_base 0), else flat

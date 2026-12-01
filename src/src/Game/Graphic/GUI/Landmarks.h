@@ -35,11 +35,15 @@ private:
 		bool over = false;
 	};
 	void renderTree(Ui::Canvas& canvas) const;
+	// What lies on the ground around it (Menu/landmarks/<kind>_ground.png, when there is one)
+	void renderGround(Ui::Canvas& canvas) const;
+	const ska::Texture* picture(const std::string& name) const;
 	void renderBeacon(Ui::Canvas& canvas) const;
 
 	WorldState& m_worldState;
 	// The picture of each kind of dungeon (Menu/landmarks/<kind>.png : w_<kind>_<rx>_<ry>)
 	mutable std::map<std::string, ska::Texture> m_pictures;
+	Ui::Layer m_groundLayer;
 	Ui::Layer m_treeLayer;
 	Ui::Layer m_beaconLayer;
 	std::vector<Landmark> m_all;

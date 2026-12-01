@@ -3,6 +3,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 #include "Chunks/LandView.h"
 
 class CustomEntityManager;
@@ -25,6 +26,10 @@ public:
 	const worldgen::RgbImage& picture() const { return m_picture; }
 	int version() const { return m_version; }
 	unsigned int time() const { return m_time; }
+	// Near a tower, outside : 0 far .. 1 before its gate. The camera goes back and looks up
+	float gaze() const { return m_gaze; }
+	// How far it looks up (pixels of the world), how much it goes back
+	static constexpr float LookUp = 400.F, GoBack = 0.47F;
 	const std::string& tower() const { return m_tower; }
 
 private:
@@ -35,6 +40,12 @@ private:
 	int m_season = 1;
 	worldgen::RgbImage m_picture;
 	std::string m_tower;
+	void look(unsigned int ellapsedTime);
+
+	float m_gaze = 0.F;
+	// The towers around, read now and then (blocks)
+	std::vector<std::pair<int, int>> m_towers;
+	unsigned int m_age = 5000;
 	int m_version = 0;
 	bool m_there = false;
 	unsigned int m_time = 0;

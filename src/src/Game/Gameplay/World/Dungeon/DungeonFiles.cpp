@@ -43,8 +43,9 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 				continue;
 			}
 			auto ok = true;
-			for (auto j = moated ? -2 : -3; j <= (moated ? 2 : 3) && ok; j++) {
-				for (auto i = -2; i <= 2 && ok; i++) {
+			// (The tower is wider, and stands on its plaza)
+			for (auto j = moated ? -2 : tower ? -7 : -3; j <= (moated ? 2 : 3) && ok; j++) {
+				for (auto i = tower ? -4 : -2; i <= (tower ? 4 : 2) && ok; i++) {
 					ok = world.walk(x + i, y + j) && (moated || world.taken().count({ x + i, y + j }) == 0);
 				}
 			}
@@ -168,6 +169,19 @@ void dungeon::AddEntrance(const Site& site, const std::string& folder, const int
 	for (const auto& [dx, dy] : { std::pair{ -1, 0 }, std::pair{ 1, 0 }, std::pair{ -1, -1 }, std::pair{ 0, -1 }, std::pair{ 1, -1 } }) {
 		out << site.place.x + dx << " " << site.place.y - 1 + dy << " 0 Levels/dungeon.miniska, place, trunk, " << site.x + dx << ", " << site.y + dy << ", " << site.place.id << ", "
 			<< (dx + 1) + 3 * (dy + 1) << "\n";
+	}
+	// (The foot of the tower)
+	if (site.place.theme.faction == 4) {
+		for (auto dy = -5; dy <= 0; dy++) {
+			for (auto dx = -3; dx <= 3; dx++) {
+				const auto trunk = (std::abs(dx) == 1 && dy == 0) || (std::abs(dx) <= 1 && dy == -1);
+				if (trunk || (dx == 0 && dy == 0) || std::abs(dx) + std::max(0, -2 - dy) > 4) {
+					continue;
+				}
+				out << site.place.x + dx << " " << site.place.y - 1 + dy << " 0 Levels/dungeon.miniska, place, trunk, " << site.x + dx << ", " << site.y + dy << ", " << site.place.id << ", "
+					<< 100 + (dx + 3) + 7 * (dy + 5) << "\n";
+			}
+		}
 	}
 	out << site.place.x << " " << site.place.y - 1 << " 0 Levels/dungeon.miniska, place, entrance, " << site.x << ", " << site.y << ", " << site.place.id << ", 0, "
 		<< site.place.id << "_0, " << sx << ", " << sy << ", " << site.place.theme.faction << "\n";

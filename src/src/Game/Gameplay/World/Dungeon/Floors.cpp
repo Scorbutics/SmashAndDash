@@ -875,11 +875,9 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 				for (auto x = 0; x < floor.width; x++) {
 					const auto i = static_cast<std::size_t>(y * floor.width + x);
 					const auto roll = static_cast<int>((static_cast<std::uint64_t>(x) * 7919U + static_cast<std::uint64_t>(y) * 6271U + layout.seed * 31U + static_cast<std::uint64_t>(x * y) * 131U) % 97U);
-					if (floor.base[i] == Tile::Floor) {
-						// (Along the middle of the rooms, the line of copper)
-						const auto line = y % RoomHeight == 6 && roll < 80;
-						floor.base[i] = line ? static_cast<Tile>(static_cast<int>(Tile::Tower) + 2) : roll < 52 ? Tile::Floor : roll < 80 ? Tile::Tower
-							: roll < 90 ? static_cast<Tile>(static_cast<int>(Tile::Tower) + 1) : roll < 93 ? static_cast<Tile>(static_cast<int>(Tile::Tower) + 3) : static_cast<Tile>(static_cast<int>(Tile::Tower) + 4);
+					// (One design, each block its part of it)
+					if (floor.base[i] == Tile::Floor || floor.base[i] == Tile::FloorKnot) {
+						floor.base[i] = static_cast<Tile>(static_cast<int>(Tile::TowerRoom) + y % RoomHeight * RoomWidth + x % RoomWidth);
 					}
 					if (floor.middle[i] == Tile::WallFace) {
 						floor.middle[i] = roll < 48 ? Tile::WallFace : static_cast<Tile>(static_cast<int>(Tile::TowerFace) + (roll < 60 ? 0 : roll < 72 ? 1 : roll < 82 ? 2 : roll < 89 ? 3 : 4));
@@ -900,7 +898,7 @@ dungeon::Floor dungeon::Roof(const Layout& layout, const Place& place) {
 	floor.middle.assign(floor.base.size(), Tile::None);
 	// (Its crown is one painting, Graphic/RoofView : the tiles only say where one walks)
 	const auto inside = [](const int x, const int y) {
-		const auto dx = (static_cast<float>(x) - 8.F) / 5.5F, dy = (static_cast<float>(y) - 5.F) / 4.3F;
+		const auto dx = (static_cast<float>(x) - 8.F) / 5.5F, dy = (static_cast<float>(y) - 5.F) / 5.2F;
 		return dx * dx + dy * dy <= 1.F;
 	};
 	for (auto y = 0; y < floor.height; y++) {
