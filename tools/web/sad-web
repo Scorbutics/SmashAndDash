@@ -233,7 +233,7 @@ async function main() {
 		if (!fs.existsSync(file)) fail(`no run ${id}`);
 		const { pid } = JSON.parse(fs.readFileSync(file));
 		try { await request(id, message, 10000); } catch (e) { if (alive(pid)) process.kill(pid, "SIGTERM"); }
-		for (let i = 0; i < 50 && alive(pid); i++) await new Promise((r) => setTimeout(r, 100));
+		for (let i = 0; i < 200 && alive(pid); i++) await new Promise((r) => setTimeout(r, 100));
 		console.log(JSON.stringify({ run: id, stopped: !alive(pid) }));
 		return;
 	}
