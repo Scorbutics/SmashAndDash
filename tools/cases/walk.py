@@ -43,7 +43,9 @@ def shore(g, t):
                 g.press(first, 6)
             for _ in range(2):
                 _hold(g, keys, 10)
-                on = g.eval('p = Engine.entity("trainer")\nDev.reply((Map.blockHasProperty(0, Map.blockX(p), Map.blockY(p), 1): string))') == "true"
+                # (The middle of its drawing's hitbox : what was once taken for where it stands)
+                at = g.position()
+                on = g.eval(f"(Map.blockHasProperty(0, {(at[0] + 36) // 48}, {(at[1] + 24) // 48}, 1): string)") == "true"
                 over += on
                 if on:
                     g.eval('Engine.script("./Levels/surf.miniska", []: string)\nDev.reply("")')
@@ -53,4 +55,62 @@ def shore(g, t):
             g.set("surfing", 0)
             g.eval('Character.setLayer(Engine.entity("trainer"), 1)\nDev.reply("")')
     t.check("its feet were over it", over > 3, over)
+    g.warp(*PLACE)
+
+
+
+def aimed(g, t):
+    """Two things side by side : the action key is for the one the player stands before, wherever on its block."""
+    g.warp("w_room_10127_9882", 11, 8)
+    x, y = g.where()[0] - 4, g.where()[1]
+    for k in (0, 1):
+        g.eval(f'Character.anchor(Character.addCharacter(-922, {x + k}, {y}, "essai_{k}", "./tools/agent/touched.miniska", ["{k + 1}"]))\nDev.reply("")')
+    g.wait(150)
+    wrong, seen = [], set()
+    for k in (0, 1):
+        for aside in range(-20, 21, 4):
+            g.set("essai_touche", 0)
+            g.eval(f'Character.placeAt(Engine.entity("trainer"), {(x + k) * 48 + aside}, {(y + 1) * 48})\nDev.reply("")')
+            g.wait(60)
+            g.eval('Character.setDirection(Engine.entity("trainer"), 2)\nDev.reply("")')
+            g.press("Return", 2)
+            g.wait(120)
+            seen.add(g.variable("essai_touche"))
+            if g.variable("essai_touche") != 1 + k:
+                wrong.append((k, aside, g.variable("essai_touche")))
+    for k in (0, 1):
+        g.eval(f'Character.remove(Engine.entity("essai_{k}"))\nDev.reply("")')
+    t.check("the one before it", not wrong, wrong)
+    t.check("both", seen >= {1, 2}, seen)
+    g.warp(*PLACE)
+
+
+def after_fight(g, t):
+    """A fight that ends with the trainer on a doorstep, wherever on it : the door is not taken."""
+    door = [int(v) for v in "w_room_10127_9882".split("_")[2:]]
+    went = []
+    for aside in (-20, -14, 0, 14, 20):
+        g.warp(f"w_{door[0] // 40}_{(door[1] + 2) // 40}", door[0] % 40, (door[1] + 2) % 40)
+        _quiet(g)
+        outside = g.where()[2]
+        _scene(g, t.seed)
+        g.eval('Engine.script("./tools/agent/battle.miniska", ["129", "5"])\nDev.reply("")')
+        for _ in range(100):
+            g.wait(60)
+            if g.fighting():
+                break
+            if g.talking():
+                g.press("Return", 3)
+        fought = g.fighting()
+        for _ in range(300):
+            if not g.fighting():
+                break
+            g.eval(f'if Engine.exists(Engine.entity("trainer"))\nCharacter.placeAt(Engine.entity("trainer"), {door[0] * 48 + aside}, {door[1] * 48})\nend\nDev.reply("")')
+            if g.talking():
+                g.press("Return", 3)
+            g.wait(60)
+        g.wait(1200)
+        if not fought or g.where()[2] != outside:
+            went.append((aside, fought, g.where()))
+    t.check("still outside", not went, went)
     g.warp(*PLACE)

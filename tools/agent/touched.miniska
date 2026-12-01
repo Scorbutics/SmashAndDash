@@ -1,0 +1,6 @@
+# A thing the action key is for (tools/cases/walk.py) : the last one touched, in the variable "essai_touche". Usage : touched.miniska <number>
+Engine = import "bind:ska.engine"
+
+run = function(args: string[]) do
+	Engine.setVariable("essai_touche", (args[0]: int))
+end

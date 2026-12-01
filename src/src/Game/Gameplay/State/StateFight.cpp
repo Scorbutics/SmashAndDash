@@ -364,7 +364,7 @@ void StateFight::beforeUnload() {
 		const auto blockSize = static_cast<int>(m_worldState.getWorld().getBlockSize());
 		if (aware != nullptr && blockSize > 0 && m_entityManager.hasComponent<ska::PositionComponent>(m_trainerId) && m_entityManager.hasComponent<ska::HitboxComponent>(m_trainerId)) {
 			const auto center = ska::PositionComponent::getCenterPosition(m_entityManager.getComponent<ska::PositionComponent>(m_trainerId), m_entityManager.getComponent<ska::HitboxComponent>(m_trainerId));
-			aware->enteredBlock = ska::Point<int>{ static_cast<int>(center.x) / blockSize, static_cast<int>(center.y) / blockSize };
+			aware->enteredBlock = ska::Point<int>{ (static_cast<int>(center.x) + aware->standsAside) / blockSize, static_cast<int>(center.y) / blockSize };
 		}
 		SLOG(ska::LogLevel::Info) << "Battle over : the player controls the trainer again";
 		// (A report : where the trainer and the camera are when the map goes on ; a lost position shows here)

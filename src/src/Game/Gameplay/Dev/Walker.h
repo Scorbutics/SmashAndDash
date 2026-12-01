@@ -54,6 +54,8 @@ private:
 	std::string m_answer;
 	std::vector<ska::Point<int>> m_path;
 	std::size_t m_next = 0;
+	// The block it set off to, past the traps
+	std::optional<ska::Point<int>> m_setOff;
 	// Since nothing happens ; since the next block of the way is no nearer ; since there is no way ; since the order
 	unsigned int m_quiet = 0, m_stuck = 0, m_noWay = 0, m_time = 0, m_key = 0, m_stepTime = 0;
 	int m_replans = 0;

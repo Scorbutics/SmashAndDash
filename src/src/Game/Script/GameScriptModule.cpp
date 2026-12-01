@@ -699,16 +699,24 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.originOf(worldState.getMapName()).y) };
 	});
 
-	m_builder.bindField("blockX", [&entityManager, &worldState, &handles](std::vector<ska::NodeValue> params) {
-		const auto& world = worldState.getWorld();
-		const auto entity = Entity(handles, entityManager, params[0]);
-		return ska::NodeValue{ static_cast<ska::Integer>(CenterPosition(entityManager, entity).x / world.getBlockSize()) };
+	// The block its feet are on : the middle of its physics shape. (The one of the hitbox of its drawing is 12 pixels on its right : over
+	// the block beside, a wall, the water it stands against)
+	const auto feetBlock = [&entityManager, &worldState, &handles](const ska::NodeValue& of) {
+		const auto entity = Entity(handles, entityManager, of);
+		const auto size = static_cast<float>(worldState.getWorld().getBlockSize());
+		auto feet = CenterPosition(entityManager, entity);
+		if (entityManager.hasComponent<ska::cp::HitboxComponent>(entity)) {
+			const auto box = worldState.getSpace().shapeBox(entityManager.getComponent<ska::cp::HitboxComponent>(entity).shapeIndex);
+			feet = { static_cast<float>((box.l + box.r) / 2.), static_cast<float>((box.b + box.t) / 2.) };
+		}
+		return ska::Point<int>{ static_cast<int>(feet.x / size), static_cast<int>(feet.y / size) };
+	};
+	m_builder.bindField("blockX", [feetBlock](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<ska::Integer>(feetBlock(params[0]).x) };
 	});
 
-	m_builder.bindField("blockY", [&entityManager, &worldState, &handles](std::vector<ska::NodeValue> params) {
-		const auto& world = worldState.getWorld();
-		const auto entity = Entity(handles, entityManager, params[0]);
-		return ska::NodeValue{ static_cast<ska::Integer>(CenterPosition(entityManager, entity).y / world.getBlockSize()) };
+	m_builder.bindField("blockY", [feetBlock](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<ska::Integer>(feetBlock(params[0]).y) };
 	});
 
 	m_builder.bindField("blockHasProperty", [&worldState](std::vector<ska::NodeValue> params) {
@@ -722,20 +730,6 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		const auto* block = world.getCollisionProfile().getBlock(static_cast<std::size_t>(layer), static_cast<std::size_t>(x), static_cast<std::size_t>(y));
 		return ska::NodeValue{ block != nullptr && (block->properties.bitMask & property) == property };
-	});
-
-	// (The middle of its physics shape : the one of its drawing's hitbox is beside it, over a wall or the water it stands against)
-	const auto feetBlock = [&entityManager, &worldState, &handles](const ska::NodeValue& of) {
-		const auto entity = Entity(handles, entityManager, of);
-		const auto box = worldState.getSpace().shapeBox(Require<ska::cp::HitboxComponent>(entityManager, entity, "stand on a block (no physics)").shapeIndex);
-		const auto size = static_cast<double>(worldState.getWorld().getBlockSize());
-		return ska::Point<int>{ static_cast<int>((box.l + box.r) / 2. / size), static_cast<int>((box.b + box.t) / 2. / size) };
-	};
-	m_builder.bindField("feetX", [feetBlock](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(feetBlock(params[0]).x) };
-	});
-	m_builder.bindField("feetY", [feetBlock](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(feetBlock(params[0]).y) };
 	});
 
 	m_builder.bindField("trap", [&entityManager, &worldState](std::vector<ska::NodeValue> params) {

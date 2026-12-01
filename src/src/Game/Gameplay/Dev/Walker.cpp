@@ -239,6 +239,7 @@ bool Walker::plan() {
 			m_path.insert(m_path.begin(), from);
 			// (The block it stands on counts when it is the only one)
 			m_next = m_path.size() > 1 ? 1 : 0;
+			m_setOff.reset();
 			m_stuck = 0;
 			m_best = 1e9F;
 			if (m_order == Order::Use) {
@@ -271,6 +272,7 @@ void Walker::walk(const unsigned int elapsed) {
 	const auto ex = static_cast<float>(target.x * Block) - static_cast<float>(position.x), ey = static_cast<float>(target.y * Block) - static_cast<float>(position.y);
 	const auto last = m_next + 1 == m_path.size();
 	if (std::abs(ex) <= Near && std::abs(ey) <= Near) {
+		m_setOff.reset();
 		m_next++;
 		m_stuck = 0;
 		m_best = 1e9F;
@@ -289,11 +291,13 @@ void Walker::walk(const unsigned int elapsed) {
 	// A trap there, now or before it has crossed : it waits (on it already : it goes on)
 	constexpr auto Crossing = 900U;
 	const auto on = here();
-	if (!(on == target) && TrapSystem::dangerous(m_entityManager, target, Crossing) && !TrapSystem::dangerous(m_entityManager, on, 300U)) {
+	// (Once it has set off it goes on : stopped half way, it would stand in its reach)
+	if (!(on == target) && !(m_setOff && *m_setOff == target) && TrapSystem::dangerous(m_entityManager, target, Crossing) && !TrapSystem::dangerous(m_entityManager, on, 300U)) {
 		steer(0, 0);
 		m_stuck = 0;
 		return;
 	}
+	m_setOff = target;
 	// Across first (in the middle of its way : it slides along nothing), then along it
 	const auto previous = m_next > 0 ? m_path[m_next - 1] : target;
 	const auto horizontal = previous.x != target.x;
