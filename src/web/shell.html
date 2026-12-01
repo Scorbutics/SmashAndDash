@@ -90,12 +90,24 @@
 			});
 		}],
 		onRuntimeInitialized: () => {
-			// The first time, the saves of the game ; then the game reads and writes the stored ones
+			// The game reads and writes the stored saves. The one the new games are made from (new_game) is always the one of this version
+			// of the game : never the one stored by a visit before
 			const fs = Module.FS;
-			if (!fs.analyzePath(STORED_SAVES).exists) {
-				copyTree(fs, SAVES, STORED_SAVES);
-				storeSaves();
+			fs.mkdirTree(STORED_SAVES);
+			if (fs.analyzePath(STORED_SAVES + "/new_game").exists) removeTree(fs, STORED_SAVES + "/new_game");
+			copyTree(fs, SAVES + "/new_game", STORED_SAVES + "/new_game");
+			// The saves of the tests (save1, save2), given to the players by the versions before : gone when never played (no world)
+			for (const name of ["save1", "save2"]) {
+				const save = STORED_SAVES + "/" + name;
+				if (fs.analyzePath(save).exists && !fs.analyzePath(save + "/World").exists) removeTree(fs, save);
 			}
+			// (Those a test brings : tools/web/sad-web)
+			for (const [file, text] of Object.entries(window.sadFixtures || {})) {
+				const path = STORED_SAVES + "/" + file;
+				fs.mkdirTree(path.slice(0, path.lastIndexOf("/")));
+				fs.writeFile(path, text);
+			}
+			storeSaves();
 			removeTree(fs, SAVES);
 			fs.symlink(STORED_SAVES, SAVES);
 			setInterval(storeSaves, 5000);

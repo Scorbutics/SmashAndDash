@@ -2,11 +2,11 @@
 # sad-run : runs Smash & Dash unattended (the engine's ska-run, with the game's options), from a copy of a save.
 #
 #   tools/sad-run up <id> [--save NAME] [--build DIR] [ska-run options : --seed N --fixed-step --env K=V --display ...]
-#       --save NAME   the save it starts from, copied in the run folder (default save1 ; new_game, fixtures/<name>...) :
+#       --save NAME   the save it starts from, copied in the run folder (default save1 ; one of tests/saves, else of Data/Saves) :
 #                     the saves of the repository (Data/Saves) are never written. A name with no save there : a new
 #                     game (the game makes it from new_game and generates its world ; --env SAD_WORLD_SEED=N : its seed)
 #       --from ID     the save as another run (down) left it : what a reload keeps
-#       --title       the title screen : no save given (the saves of the repository copied in the run folder)
+#       --title       the title screen : no save given (the saves of the tests copied in the run folder)
 #       --build DIR   the build directory (default build)
 #   Ready once the game plays the save (WorldState : a world to generate is generated before, on the loading screen),
 #   or once it is paused (--pause-at), or at the title screen (--title).
@@ -37,9 +37,9 @@ while [ $# -gt 0 ]; do
 done
 COPY="--copy"
 COPY_ARG="Data/Saves/$SAVE:Saves/$SAVE"
-# A fixture (save1, save2) : as git has it, whatever is in Data/Saves (the saves of who plays here ; gone, played on : the same runs)
-if git -C "$ROOT" cat-file -e "HEAD:Data/Saves/$SAVE" 2>/dev/null; then
-	TREE=$(git -C "$ROOT" rev-parse "HEAD:Data/Saves/$SAVE")
+# A fixture (tests/saves : save1, save2) : as git has it (Data/Saves : the saves of who plays here)
+if git -C "$ROOT" cat-file -e "HEAD:tests/saves/$SAVE" 2>/dev/null; then
+	TREE=$(git -C "$ROOT" rev-parse "HEAD:tests/saves/$SAVE")
 	FIXTURE="$ROOT/build/fixtures/$SAVE-$TREE"
 	if [ ! -d "$FIXTURE" ]; then
 		mkdir -p "$FIXTURE.$$"
@@ -62,7 +62,7 @@ fi
 eval "set -- $REST"
 if [ "$TITLE" = 1 ]; then
 	COPY="--copy"
-	COPY_ARG="Data/Saves:Saves"
+	COPY_ARG="tests/saves:Saves"
 	SAVE_ENV="SAD_TITLE=1"
 	READY=ping                                     # no script VM before a save is played
 else

@@ -39,7 +39,7 @@ check_fails() {
 }
 cd "$ROOT"
 # (The fixtures and what is not being played : a game of who works here can be going on)
-saves() { find Data/Saves -type f -not -path '*/partie*' -exec md5sum {} + | sort; }
+saves() { find Data/Saves tests/saves -type f -not -path '*/partie*' -exec md5sum {} + | sort; }
 saves_before=$(saves)
 trap 'tools/sad-run down $RUN >/dev/null 2>&1 || true' EXIT
 
