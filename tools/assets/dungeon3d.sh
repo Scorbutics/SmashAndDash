@@ -31,8 +31,8 @@ def flat(image):
             if a >= 128:
                 out.putpixel((x, y), (188, 151, 255) if (r, g, b) == KEY else (r, g, b))
     return out
-# The floor of the rooms of the tower (tools/render3d/scenes/tower_floor.js)
-room = Image.open(f"{work}/floor_floor.png").convert("RGB")
+# The floor of the rooms of the tower (its first design : the game draws the one of each room over it, Graphic/TowerLight)
+room = Image.open(f"{work}/floor0_floor.png").convert("RGB")
 for kind in ("arbre", "forge", "grotte", "atelier", "fleche"):
     chip = Image.new("RGB", (COLUMNS * 48, ROWS * 48), KEY)
     col = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))

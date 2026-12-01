@@ -114,6 +114,27 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 			}
 			worldgen::WriteFile((map / (floor.name + suffix + ".bmp")).string(), worldgen::EncodeBmp(image));
 		}
+		// The tower : the design drawn under each block (a letter ; TowerLight), where the floor is bare
+		if (site.place.theme.faction == 4) {
+			const auto designs = TowerDesigns(site.layout, site.place);
+			auto rows = std::string{};
+			for (auto y = 0; y < floor.height; y++) {
+				for (auto x = 0; x < floor.width; x++) {
+					auto letter = '.';
+					// (It goes under a pillar, not over a wall)
+					const auto middle = floor.middle[static_cast<std::size_t>(y * floor.width + x)];
+					for (auto r = std::size_t{ 0 }; r < designs.size() && floor.base[static_cast<std::size_t>(y * floor.width + x)] >= Tile::TowerRoom && (!Solid(middle) || middle == Tile::Log || middle == Tile::Spring || middle == Tile::Mushroom); r++) {
+						const auto& room = site.layout.rooms[r];
+						if (floor.name == site.place.id + "_" + std::to_string(room.floor) && room.x == x / RoomWidth && room.y == y / RoomHeight) {
+							letter = static_cast<char>('a' + designs[r]);
+						}
+					}
+					rows += letter;
+				}
+				rows += "\n";
+			}
+			text("floors.txt", rows);
+		}
 		// The light : dim, warm, darker along the walls
 		auto light = worldgen::RgbImage{ floor.width + 1, floor.height + 1 };
 		for (auto y = 0; y <= floor.height; y++) {

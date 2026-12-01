@@ -168,6 +168,23 @@ int main(int argc, char** argv) {
 	auto stories = std::set<std::string>{};
 	auto floorsSeen = std::map<int, int>{}, locksSeen = std::map<int, int>{};
 	auto wings = 0, bars = 0, loops = 0, plans = 0;
+	// The floors of the tower : two rooms side by side (neither a puzzle nor a guardian's) have not the same design
+	for (auto seed = std::uint64_t{ 1 }; seed <= 1000; seed++) {
+		const auto place = dungeon::Place{ "w_fleche_0_0", 35, "w_0_0", 1, 2, dungeon::ThemeOf(4) };
+		const auto layout = dungeon::Generate(place.theme, seed);
+		const auto designs = dungeon::TowerDesigns(layout, place);
+		Expect(designs.size() == layout.rooms.size(), "a design a room");
+		for (auto i = std::size_t{ 0 }; i < designs.size(); i++) {
+			const auto& a = layout.rooms[i];
+			Expect(designs[i] >= 0 && designs[i] < 12 && (a.kind == dungeon::RoomKind::Boss) == (designs[i] == 0), "the eye is the master's, seed " + std::to_string(seed));
+			for (auto j = std::size_t{ 0 }; j < i; j++) {
+				const auto& b = layout.rooms[j];
+				const auto beside = a.floor == b.floor && std::abs(a.x - b.x) + std::abs(a.y - b.y) == 1;
+				const auto plain = [&](const std::size_t k) { return designs[k] == 1 || designs[k] == 2 || designs[k] == 4 || designs[k] == 5 || designs[k] == 7; };
+				Expect(!beside || designs[i] != designs[j] || !plain(i), "two floors alike side by side, seed " + std::to_string(seed));
+			}
+		}
+	}
 	for (auto faction = 0; faction < 4; faction++) {
 		const auto other = dungeon::ThemeOf(faction);
 		Expect(other.faction == faction && other.wild.size() >= 4 && !other.champions.empty() && !other.bosses.empty(), "the theme " + other.name);

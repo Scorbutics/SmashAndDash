@@ -279,6 +279,46 @@ std::vector<int> dungeon::WildOf(const Place& place, const std::uint64_t seed) {
 	return list;
 }
 
+std::vector<int> dungeon::TowerDesigns(const Layout& layout, const Place& place) {
+	enum { Eye, Coils, Bolt, Star, Spiral, Traces, Frieze, Ruin, Moon, Wheel, Ring, Banks };
+	auto result = std::vector<int>{};
+	for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
+		const auto& room = layout.rooms[static_cast<std::size_t>(i)];
+		if (room.kind == RoomKind::Boss) {
+			result.push_back(Eye);
+		} else if (room.kind == RoomKind::Champion) {
+			result.push_back(Star);
+		} else if (room.kind == RoomKind::Rest) {
+			result.push_back(Moon);
+		} else if (room.kind == RoomKind::Entrance) {
+			result.push_back(Wheel);
+		} else if (room.kind == RoomKind::BossKey || RoomPuzzle(layout, place, i) >= 0) {
+			// (In turn)
+			const auto same = std::count_if(result.begin(), result.end(), [](const int d) { return d == Frieze || d == Ring || d == Banks; });
+			constexpr int Own[] = { Frieze, Ring, Banks };
+			result.push_back(Own[(static_cast<std::size_t>(same) + layout.seed) % 3]);
+		} else {
+			// (The least seen so far, not next to the same one ; the ruin, where nobody goes : a wing)
+			auto best = -1;
+			auto score = 0.;
+			for (const auto design : { Coils, Bolt, Spiral, Traces, Ruin, Wheel }) {
+				auto s = static_cast<double>(((layout.seed + 77) * 2654435761ULL + static_cast<std::uint64_t>(i) * 40503ULL * 7919ULL + static_cast<std::uint64_t>(design) * 104729ULL * 613ULL) % 997ULL) / 1108. + (design == Ruin ? (room.wing ? -0.6 : 0.6) : 0.);
+				for (auto j = 0; j < i; j++) {
+					const auto& other = layout.rooms[static_cast<std::size_t>(j)];
+					const auto beside = other.floor == room.floor && std::abs(other.x - room.x) <= 1 && std::abs(other.y - room.y) <= 1;
+					s += result[static_cast<std::size_t>(j)] == static_cast<int>(design) ? (beside ? 100. : 1.) : 0.;
+				}
+				if (best < 0 || s < score) {
+					best = static_cast<int>(design);
+					score = s;
+				}
+			}
+			result.push_back(best);
+		}
+	}
+	return result;
+}
+
 int dungeon::RoomPuzzle(const Layout& layout, const Place& place, const int room) {
 	const auto kind = layout.rooms[static_cast<std::size_t>(room)].kind;
 	if (kind != RoomKind::Treasure && (kind != RoomKind::Fight || Locks(layout, room))) {

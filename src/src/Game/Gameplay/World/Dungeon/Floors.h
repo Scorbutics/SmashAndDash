@@ -66,6 +66,10 @@ namespace dungeon {
 	// there are stairs : it fills the room
 	int RoomPuzzle(const Layout& layout, const Place& place, int room);
 
+	// The tower : the design of the floor of each room (Menu/tower_floor_<k>.png, tools/render3d/scenes/tower_floor.js). The guardians, the
+	// rest rooms, the entrance and the puzzles have theirs ; the others : never the one of a neighbour
+	std::vector<int> TowerDesigns(const Layout& layout, const Place& place);
+
 	// The room inside its walls, a place for each block (RoomWidth x RoomHeight) : its shape is drawn (corners cut, corridors, a cave,
 	// a partition, a lake, colonnades), rather the ones of its theme ; the doors are somewhere along their walls, some of them wide. The
 	// rooms of the puzzles, of the guardians and the entrance stay open, their corners cut at most. Its ways and what stands in it can
