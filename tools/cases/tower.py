@@ -72,3 +72,32 @@ def outside(g, t):
         t.check("its entrance", g.eval(f'(Engine.exists(Engine.entity("{name}_entrance_0")): string)') == "true")
         t.shot("tower")
     g.warp(*PLACE)
+
+
+def again(g, t):
+    """Back on a floor, its pits and its traps are there as the first time."""
+    import re
+    import subprocess
+    from sadlib import ROOT, Failure
+    out = subprocess.run([f"{ROOT}/tools/dungeon-put", "fleche:3", "--run", g.run], capture_output=True, text=True).stdout
+    m = re.search(r"(w_fleche_\S+) :", out)
+    if not m:
+        raise Failure(out)
+
+    def there(floor):
+        return int(g.eval('n = 0\nfor(x = 0\n x < 68\n x = x + 1) do\nfor(y = 0\n y < 52\n y = y + 1) do\n'
+                          'if Engine.exists(Engine.entity("trap_" + (x: string) + "_" + (y: string)))\nn = n + 1\nend\nend\nend\nDev.reply((n: string))'))
+    g.speed(10)
+    some = 0
+    for f in range(3):
+        counts = []
+        for _ in range(3):
+            g.warp(f"{m.group(1)}_{f}", 8, 11)
+            g.wait(400)
+            _quiet(g)
+            counts.append(there(f))
+            g.warp(*PLACE)
+            g.wait(200)
+        some += counts[0]
+        t.check(f"floor {f}, the second time, the third", counts[0] == counts[1] == counts[2], counts)
+    t.check("there are some", some > 0)

@@ -1,8 +1,11 @@
 #include <fstream>
 #include <algorithm>
 #include <cmath>
+#include <sstream>
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "ChunkEntities.h"
+#include "../Data/SavePaths.h"
+#include "Scripting/ScriptVM.h"
 #include "Peddlers.h"
 #include "Storm.h"
 #include "ChunkOwnedComponent.h"
@@ -182,8 +185,39 @@ void ChunkEntities::arrive(const std::string& name, const ska::Rectangle& blocks
 		restore(e, { blocks.x + e.x, blocks.y + e.y });
 		restored++;
 	}
+	placeTraps(name);
 	if (!entities.empty()) {
 		SLOG_STATIC(ska::LogLevel::Info, ChunkEntities) << "Chunk " << name << " : " << restored << " of " << entities.size() << " entities back";
+	}
+}
+
+// The traps of a floor (the pits of a puzzle, its slabs) are drawings, not kept with its entities : placed again each time
+void ChunkEntities::placeTraps(const std::string& name) {
+	auto events = std::ifstream{ MapDirectory(name) + "/" + name + "E.txt" };
+	for (auto line = std::string{}; std::getline(events, line);) {
+		// "x y trigger script, arguments" : those of the loading (0)
+		auto in = std::istringstream{ line };
+		auto x = 0, y = 0, trigger = -1;
+		auto call = std::string{};
+		if (!(in >> x >> y >> trigger) || trigger != 0 || !std::getline(in >> std::ws, call)) {
+			continue;
+		}
+		auto parts = std::vector<std::string>{};
+		for (auto at = std::size_t{ 0 }; at <= call.size();) {
+			const auto end = std::min(call.find(", ", at), call.size());
+			parts.push_back(call.substr(at, end - at));
+			at = end + 2;
+		}
+		const auto script = parts.front();
+		const auto traps = script == "Levels/trap.miniska";
+		// (The flash, the charge : Levels/puzzle.miniska)
+		const auto pits = script == "Levels/puzzle.miniska" && parts.size() > 2 && parts[1] == "room" && (parts[2] == "7" || parts[2] == "9");
+		if (traps || pits) {
+			parts.erase(parts.begin());
+			auto context = ska::scripting::ScriptContext{};
+			context.name = "./" + script;
+			m_worldState.getScripts().start(context.name, parts, context);
+		}
 	}
 }
 

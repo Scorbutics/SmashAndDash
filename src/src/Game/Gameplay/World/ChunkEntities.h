@@ -35,6 +35,7 @@ private:
 	// The entities of the map standing in the blocks, with their records
 	std::vector<std::pair<ska::EntityId, chunks::EntityRecord>> capture(const ska::Rectangle& blocks) const;
 	chunks::ChunkRecord record(const std::vector<std::pair<ska::EntityId, chunks::EntityRecord>>& entities) const;
+	void placeTraps(const std::string& name);
 	void restore(const chunks::EntityRecord& record, ska::Point<int> block);
 
 	CustomEntityManager& m_entityManager;
