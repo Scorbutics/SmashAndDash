@@ -84,3 +84,67 @@ def brambles(g, t):
         t.check("what is open is walked", open_ <= reached | things, sorted(open_ - reached)[:6])
     t.check("some", found)
     g.warp(*PLACE)
+
+
+def barred(g, t):
+    """The bars of a fight, on the stairs themselves (beside logs or not, what closes them standing or not) : no way onto them, by the pixel and by the keys."""
+    import random
+    kind = KINDS[(t.seed - 1) % len(KINDS)]
+    _, floors = _put(g, kind, 2 + t.seed)
+    dice = random.Random(t.seed)
+    # (The rooms that close on the player are over : their fights are not what is asked)
+    for floor, text in floors:
+        for ident, room in set(re.findall(r"room.miniska, enter, (\S+), (\d+)", text)):
+            g.set(f"{ident}_clear_{room}", 1)
+    for floor, text in floors:
+        for k, (x, y) in enumerate((int(a), int(b)) for a, b in re.findall(r"^(\d+) (\d+) 2 Levels/teleport\.miniska, w_" + kind, text, re.M)):
+            g.warp(floor, x, y + 2)
+            g.wait(250)
+            # (Nothing wild of the floor either)
+            _scene(g, t.seed)
+            g.eval(f'Character.anchor(Character.addCharacter(-961, {x}, {y}, "essai_bars_{k}", "", []: string))\nDev.reply("")')
+            g.wait(100)
+            around = [b for b in ((x, y + 2), (x - 2, y), (x + 2, y), (x - 1, y + 1), (x + 1, y + 1)) if g.eval(f"(Map.blockFree({b[0]}, {b[1]}): string)") in ("1", "true")]
+            for b in around:
+                t.check(f"{floor} stairs {x} {y} from {b}", (x, y) not in _walked(g, *b, x - 3, y - 2, 7, 6))
+            # (Pushed at from everywhere : along the wall, at their sides, from below)
+            for b in around:
+                g.script("tools/agent/warp.miniska", floor, *b)
+                for _ in range(8):
+                    g.press(dice.choice("AD"), dice.choice((2, 4, 7, 12, 20)))
+                    g.press(dice.choice("WWS"), dice.choice((4, 10, 20)))
+                here = g.where()[2]
+                t.check(f"{floor} stairs {x} {y} by the keys from {b}", here == floor, here)
+                if here != floor:
+                    break
+    g.warp(*PLACE)
+
+
+def leaning(g, t):
+    """Leant on a row of brambles, the keys along it : it walks on, no joint of the row holds it (nor sinks it in)."""
+    floor, x, y, c = "w_arbre_0_0_0", 5, 9, 48
+    import runpy
+    import sys
+    argv, sys.argv = sys.argv, ["room"]
+    try:
+        runpy.run_path(f"{__import__('sadlib').ROOT}/tools/room", run_name="lab")["lab"](g)
+    finally:
+        sys.argv = argv
+    g.warp(floor, x, y)
+    for k in range(2, 14):
+        g.eval(f'Character.anchor(Character.addCharacter(-963, {k}, {y + 1}, "essai_row_{k}", "", []: string))\nDev.reply("")')
+    g.wait(200)
+    for key, other in (("A", "D"), ("D", "A")):
+        held = []
+        for n in range(1 + t.seed % 2, 24, 2):
+            g.script("tools/agent/warp.miniska", floor, 8, y)
+            g.press(other, n)
+            g.press("S", 30)
+            a = g.position()
+            g.press(key, 30)
+            b = g.position()
+            # (30 steps : more than a block, the time it comes off it too)
+            if abs(b[0] - a[0]) < c or a[1] > y * c + 13:
+                held.append((a, b))
+        t.check(f"along it, {key}", not held, held[:4])
+    g.warp(*PLACE)

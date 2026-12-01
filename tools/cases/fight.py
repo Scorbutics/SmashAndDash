@@ -178,7 +178,7 @@ def around(g, t):
     g.warp(*PLACE)
     _quiet(g)
     _scene(g, t.seed)
-    g.eval('Engine.script("./tools/agent/battle.miniska", ["100", "16"])\nDev.reply("")')
+    g.eval('Engine.script("./tools/agent/battle.miniska", ["100", "45"])\nDev.reply("")')
     for _ in range(200):
         if t.logs("fight in the arena"):
             break

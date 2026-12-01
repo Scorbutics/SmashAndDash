@@ -107,6 +107,10 @@ private:
 	// the physics stops it on a corner a pixel inside, the slide has to see it too
 	static constexpr double WallCut = 2.;
 	static constexpr double CornerCut = 0.4;
+	// Sunk into the side of what stands there (pixels : a touch is less) : it comes off it at this speed (pixels a second)
+	static constexpr double SunkLeast = 2.5;
+	static constexpr double SunkMost = 14.;
+	static constexpr float SunkOut = 90.F;
 	// Against a wall in a direction : the side (-1, 1 : along the axis across) where its corner is near, 0 : none
 	int cornerSide(ska::EntityId entity, int direction) const;
 	// Position (PositionComponent) of the next block in a direction, when it can be walked to

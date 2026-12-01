@@ -475,10 +475,20 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 		const auto overlap = [](const cpBB& a, const cpBB& b) {
 			const auto w = std::min(a.r, b.r) - std::max(a.l, b.l), h = std::min(a.t, b.t) - std::max(a.b, b.b);
 			// (How deep ; a pixel or two, along its side, is nothing)
-			return w > 0. && h > 0. ? std::max(0., std::min(w, h) - 2.5) : 0.;
+			return w > 0. && h > 0. ? std::max(0., std::min(w, h) - SunkLeast) : 0.;
 		};
 		const auto seconds = static_cast<double>(dt) / 1000.;
 		for (const auto& post : m_worldState.postsNear(shape)) {
+			// Sunk into its side (it leaned on it : the body of a thing is smaller than its block), walking along it : off it, else the next one
+			// of the row holds it
+			const auto w = std::min(shape.r, post.r) - std::max(shape.l, post.l), h = std::min(shape.t, post.t) - std::max(shape.b, post.b);
+			if (straight && w > 0. && h > 0. && (dx != 0 ? h : w) > SunkLeast && (dx != 0 ? h : w) < SunkMost) {
+				if (dx != 0) {
+					grid.velocity.y = (shape.b + shape.t < post.b + post.t ? -1.F : 1.F) * SunkOut;
+				} else {
+					grid.velocity.x = (shape.l + shape.r < post.l + post.r ? -1.F : 1.F) * SunkOut;
+				}
+			}
 			const auto now = overlap(shape, post);
 			const auto mx = grid.velocity.x * seconds, my = grid.velocity.y * seconds;
 			if (overlap(cpBBNew(shape.l + mx, shape.b, shape.r + mx, shape.t), post) > now) {

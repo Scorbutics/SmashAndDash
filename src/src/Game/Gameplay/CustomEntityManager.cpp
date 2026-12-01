@@ -8,6 +8,7 @@
 #include "Core/ECS/Basics/Physic/MovementComponent.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "Core/ECS/Basics/Physic/HitboxComponent.h"
+#include "Core/ECS/Basics/Script/ScriptAwareComponent.h"
 #include "Core/ECS/Basics/Physic/ForceComponent.h"
 #include "Core/ECS/Basics/Physic/CollidableComponent.h"
 #include "Core//Utils/SpritePath.h"
@@ -124,7 +125,10 @@ ska::EntityId CustomEntityManager::createMovingCharacterNG(CustomEntityManager& 
 ska::EntityId CustomEntityManager::createTrainerNG(CustomEntityManager & em, ska::cp::Space& space, const ska::Point<int> startBlockPos, const unsigned int worldBlockSize, const std::string& name) {
 	const auto trainer = em.createTrainer(startBlockPos, worldBlockSize);
 	fillTrainer(em, space, trainer);
-	
+	// (On the block its feet are on, not the middle of its drawing : beside a closed way, it would already be on the block of it)
+	const auto& hitbox = em.getComponent<ska::HitboxComponent>(trainer);
+	em.getComponent<ska::ScriptAwareComponent>(trainer).standsAside = static_cast<int>(worldBlockSize) / 2 - static_cast<int>(hitbox.xOffset + hitbox.width / 2);
+
 	return trainer;
 }
 
