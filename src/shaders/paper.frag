@@ -13,7 +13,10 @@ layout(set = 3, binding = 0) uniform Uniforms {
 	// x, y : size of the screen (pixels), z : the seed of the paper
 	vec4 u_screen;
 	// x, y : where the world seen starts (pixels of the world)
+	// z : the light of a strike (0 .. 1)
 	vec4 u_world;
+	// The storm : x : how thick its fog is (0 : none), y, z : where the player is on the screen, w : how far is seen (pixels of the world)
+	vec4 u_storm;
 };
 
 float hash(vec2 p) {
@@ -25,6 +28,18 @@ float noise(vec2 p) {
 	vec2 f = fract(p);
 	vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+// (For the storm : no sine, its lattice stays small : no seam far in the world)
+float mist(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+	vec4 x = mod(vec4(i.x, i.x + 1.0, i.x, i.x + 1.0), 251.0);
+	vec4 y = mod(vec4(i.y, i.y, i.y + 1.0, i.y + 1.0), 241.0);
+	vec4 h = fract((x * 0.1031 + 0.17) * (y * 0.1137 + 0.31) * 7.13 + x * 0.3719 + y * 0.7193);
+	h = fract(h * (h + 19.19) * 3.7);
+	return mix(mix(h.x, h.y, u.x), mix(h.z, h.w, u.x), u.y);
 }
 
 void main() {
@@ -69,6 +84,21 @@ void main() {
 		// The wash gathers at the edge of the paint
 		float rim = painted * (1.0 - painted) * 4.0;
 		rgb = mix(sketch, rgb, painted) * (1.0 - 0.18 * rim);
+	}
+
+	// The storm (World/Storm) : the colours fade, beyond what is seen all is ink ; a strike lights it for a moment
+	if (u_storm.x > 0.0) {
+		vec2 s = v_uv * vec2(textureSize(u_texture, 0));
+		// (Turned and bent, as the sketch)
+		vec2 b = mat2(0.80, 0.60, -0.60, 0.80) * (s + u_world.xy);
+		b += 30.0 * vec2(mist(b / 71.0 + 2.3) - 0.5, mist(b.yx / 63.0 + 9.1) - 0.5);
+		float billow = mist(b / 57.0) * 0.5 + mist(mat2(0.6, -0.8, 0.8, 0.6) * b / 29.0) * 0.3 + mist(b.yx / 11.0) * 0.2;
+		float far = length((s - u_storm.yz) * vec2(1.0, 1.15)) / max(u_storm.w, 1.0) + (billow - 0.5) * 0.45;
+		float fog = smoothstep(0.7, 1.25, far) * u_storm.x * (1.0 - 0.8 * u_world.z);
+		float grey = dot(rgb, vec3(0.3, 0.59, 0.11));
+		rgb = mix(rgb, vec3(grey) * vec3(0.72, 0.76, 0.88), 0.55 * u_storm.x * (1.0 - 0.6 * u_world.z));
+		rgb = mix(rgb, vec3(0.105, 0.10, 0.135) * (0.8 + 0.4 * billow) + 0.05 * grey, 0.97 * fog);
+		rgb += vec3(0.10, 0.11, 0.14) * u_world.z * u_storm.x;
 	}
 
 	// The paper : its fine grain, its fibres, an uneven wash, fixed to the screen

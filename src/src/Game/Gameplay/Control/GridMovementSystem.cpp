@@ -643,16 +643,18 @@ void GridMovementSystem::touch(ska::EntityId entity, int direction) {
 }
 
 int GridMovementSystem::wayTo(const ska::Point<int> from, const ska::Point<int> to) const {
-	constexpr int W = 17, H = 13;
-	const auto x0 = from.x / W * W, y0 = from.y / H * H;
+	// Its room ; outdoors (a wave of a storm) : around the two of them
+	const auto room = m_worldState.dungeon();
+	const int W = room ? 17 : 31, H = room ? 13 : 31;
+	const auto x0 = room ? from.x / W * W : (from.x + to.x) / 2 - W / 2, y0 = room ? from.y / H * H : (from.y + to.y) / 2 - H / 2;
 	const auto index = [&](const int x, const int y) { return static_cast<std::size_t>((y - y0) * W + x - x0); };
 	const auto inside = [&](const int x, const int y) { return x >= x0 && y >= y0 && x < x0 + W && y < y0 + H; };
-	if (!inside(to.x, to.y)) {
+	if (!inside(to.x, to.y) || !inside(from.x, from.y)) {
 		return -1;
 	}
 	// (Down, right, up, left ; from the goal to it : the step it takes is the reverse)
 	constexpr int DX[4] = { 0, 1, 0, -1 }, DY[4] = { 1, 0, -1, 0 };
-	auto seen = std::array<bool, static_cast<std::size_t>(W * H)>{};
+	auto seen = std::vector<bool>(static_cast<std::size_t>(W * H), false);
 	auto queue = std::vector<ska::Point<int>>{ to };
 	seen[index(to.x, to.y)] = true;
 	for (auto i = std::size_t{ 0 }; i < queue.size(); i++) {

@@ -4,6 +4,7 @@
 #include "DespawnSystem.h"
 #include "../../Control/GridMovementComponent.h"
 #include "../../World/WorldState.h"
+#include "../../World/Storm.h"
 #include "../../World/Chunks/DespawnRules.h"
 #include "Graphic/System/CameraSystem.h"
 
@@ -29,7 +30,7 @@ void DespawnSystem::refresh(const unsigned int ellapsedTime) {
 	auto staying = std::vector<std::pair<float, ska::EntityId>>{};
 	for (const auto entity : wilds) {
 		// A guardian of a lair (a champion, a boss) stays in its lair
-		if (m_componentAccessor.get<WildPokemonComponent>(entity).grade >= Grade::Champion) {
+		if (m_componentAccessor.get<WildPokemonComponent>(entity).grade >= Grade::Champion || m_componentAccessor.get<WildPokemonComponent>(entity).pack == Storm::HeartPack) {
 			continue;
 		}
 		const auto& position = m_componentAccessor.get<ska::PositionComponent>(entity);

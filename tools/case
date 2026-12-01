@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""tools/case [<part>[:<seed>]]... [--jobs N] [--seeds N] [--shot] [--list] [--down] : the cases of tools/cases/*.py, each alone, on its own
+state and its own dice, several at once in warm games (tools/warm.py). <part> : those whose name has it (storm, storm.heart...) ; none : all.
+A case : def name(g, t) in tools/cases/<family>.py ; t.check(what, ok, more) ; its family can have a setup(g, t), played before each.
+--seeds N : each with N seeds (default 1 : the seed 1). --down : the warm games stop. A failure replays with <name>:<seed>."""
+import concurrent.futures
+import glob
+import importlib.util
+import os
+import queue
+import subprocess
+import sys
+import time
+import traceback
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import ROOT, Failure, down  # noqa: E402
+from warm import ready, warm  # noqa: E402
+
+MAX = 6
+
+
+def option(name, default):
+    return int(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else default
+
+
+class Case:
+    def __init__(self, name, seed, play, setup):
+        self.name, self.seed, self.play, self.setup, self.wrong, self.game = name, seed, play, setup, [], None
+        self.shots = "--shot" in sys.argv
+
+    def check(self, what, ok, more=""):
+        if not ok:
+            self.wrong.append(f"{what} {more}")
+        return ok
+
+    def shot(self, name):
+        return self.game.shot(f"{self.name}_{name}") if self.shots else None
+
+    def logs(self, text):
+        """What the game logged since the case began."""
+        with open(f"{self.game.folder}/stdout.log", errors="replace") as f:
+            f.seek(self.mark)
+            return [line for line in f if text in line]
+
+    def run(self, game):
+        self.game = game
+        self.mark = os.path.getsize(f"{game.folder}/stdout.log")
+        try:
+            if self.setup:
+                self.setup(game, self)
+            self.play(game, self)
+        except Failure as e:
+            self.wrong.append(str(e)[:300])
+        except Exception:
+            self.wrong.append(traceback.format_exc(limit=-2))
+        for line in self.logs("Error"):
+            if "[Error" in line and "Fight/6.png" not in line:
+                self.wrong.append(line.strip()[:200])
+
+
+def cases():
+    out = []
+    for path in sorted(glob.glob(f"{ROOT}/tools/cases/*.py")):
+        family = os.path.basename(path)[:-3]
+        spec = importlib.util.spec_from_file_location(family, path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for name, f in vars(module).items():
+            if callable(f) and getattr(f, "__module__", "") == family and f.__code__.co_varnames[:2] == ("g", "t") and name != "setup" and name[0] != "_":
+                out.append((f"{family}.{name}", f, getattr(module, "setup", None)))
+    return out
+
+
+def main():
+    if "--down" in sys.argv:
+        for k in range(1, MAX + 1):
+            down(f"case{k}")
+        return 0
+    known = cases()
+    if "--list" in sys.argv:
+        print("\n".join(f"{n}  {(f.__doc__ or '').strip()}" for n, f, _ in known))
+        return 0
+    wanted = [a for k, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[k - 1] not in ("--jobs", "--seeds")]
+    todo = []
+    for w in wanted or [""]:
+        part, _, seed = w.partition(":")
+        for name, play, setup in known:
+            if part in name:
+                todo += [Case(name, s, play, setup) for s in ([int(seed)] if seed else range(1, option("--seeds", 1) + 1))]
+    if not todo:
+        sys.exit("no such case (--list)")
+    jobs = min(option("--jobs", MAX), MAX, len(todo))
+    begin = time.time()
+    base = ready()
+    with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
+        games = list(pool.map(lambda k: warm(f"case{k}", base), range(1, jobs + 1)))
+        up = time.time()
+        line = queue.Queue()
+        for c in todo:
+            line.put(c)
+        failed = []
+
+        def work(game):
+            while True:
+                try:
+                    c = line.get_nowait()
+                except queue.Empty:
+                    return
+                t = time.time()
+                c.run(game)
+                if c.wrong:
+                    failed.append(c)
+                    picture = ""
+                    try:
+                        picture = game.shot(f"{c.name}_fail")
+                    except Failure:
+                        pass
+                    print(f"FAIL  {c.name}:{c.seed}  {time.time() - t:.1f} s  {' | '.join(c.wrong)} ; {picture}", flush=True)
+                else:
+                    print(f"ok    {c.name}:{c.seed}  {time.time() - t:.1f} s", flush=True)
+        list(pool.map(work, games))
+    print(f"{len(todo) - len(failed)} of {len(todo)} in {time.time() - up:.1f} s (the games : {up - begin:.1f} s)")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (Failure, subprocess.SubprocessError) as e:
+        sys.exit(f"FAIL  {e}")

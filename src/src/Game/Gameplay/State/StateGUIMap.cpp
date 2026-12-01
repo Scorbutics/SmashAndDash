@@ -12,7 +12,8 @@ StateGUIMap::StateGUIMap(CustomEntityManager& em, PokemonGameEventDispatcher& ge
 	m_carnet(worldState),
 	m_landmarks(worldState),
 	m_ink(worldState),
-	m_air(worldState) {
+	m_air(worldState),
+	m_storm(worldState) {
 }
 
 void StateGUIMap::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawables) {
@@ -26,6 +27,7 @@ void StateGUIMap::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawable
 	m_landmarks.graphicUpdate(drawables);
 	m_ink.graphicUpdate(drawables);
 	m_air.graphicUpdate(drawables);
+	m_storm.graphicUpdate(drawables);
 }
 
 void StateGUIMap::onEventUpdate(unsigned int ellapsedTime) {
@@ -39,4 +41,5 @@ void StateGUIMap::onEventUpdate(unsigned int ellapsedTime) {
 	m_landmarks.refresh(ellapsedTime);
 	m_ink.refresh(ellapsedTime);
 	m_air.refresh(ellapsedTime);
+	m_storm.refresh(ellapsedTime);
 }

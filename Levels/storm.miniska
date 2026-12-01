@@ -1,0 +1,130 @@
+# The storms (World/Storm) : what they say and cost. The game starts it : announce, <where it comes from, as HEADINGS> ; hit (the lightning
+# falls on the player) ; over, <1 : it goes with what it took>. A fulgurite, when the player talks to it : take.
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Character = import "bind:game.character"
+Party = import "bind:game.party"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+
+Fulgurite = 37
+# What a strike costs to the first Pokemon able to fight (percents of its hit points)
+Cost = 12
+HEADINGS = ["À l'est", "Au sud-est", "Au sud", "Au sud-ouest", "À l'ouest", "Au nord-ouest", "Au nord", "Au nord-est"]
+
+first = function() : int do
+	result = -1
+	for(i = 0
+	 i < Party.size()
+	 i = i + 1) do
+		if result < 0 && Party.hp(i) > 0
+			result = i
+		end
+	end
+	return result
+end
+
+# An electric Pokemon feels nothing, one of the ground half of it
+cost = function(index: int) : int do
+	if index < 0 || Party.hasType(index, "Electrique")
+		return 0
+	end
+	if Party.hasType(index, "Sol")
+		return Cost / 2
+	end
+	return Cost
+end
+
+hit = function() do
+	index = first()
+	price = cost(index)
+	if price == 0
+		return
+	end
+	who = Party.species(index)
+	Party.strike(price)
+	if Party.hp(index) == 0
+		GameDialog.message("La foudre ! " + who + " est K.O. !")
+	end
+end
+
+# Who the heart calls, by the ring (1 its edge, 2 its middle, 3 its heart), the level, a roll (0 .. 99) : 25 and 26 everywhere, the others in the
+# storms only
+wave = function(ring: int, level: int, roll: int) : int do
+	big = level >= 30
+	if ring >= 3 && roll < 15 && level >= 20
+		return 125
+	end
+	if ring == 1
+		if roll < 50
+			if big && roll < 20
+				return 26
+			end
+			return 25
+		end
+		if big
+			return 101
+		end
+		return 100
+	end
+	if roll < 65
+		if big
+			return 82
+		end
+		return 81
+	end
+	if big
+		return 101
+	end
+	return 100
+end
+
+# The heart itself
+heart = function(level: int, roll: int) : int do
+	if level >= 20 && roll < 25
+		return 125
+	end
+	if level < 25
+		if roll < 60
+			return 81
+		end
+		return 100
+	end
+	if roll < 60
+		return 82
+	end
+	return 101
+end
+
+# What the heart leaves
+Burst = 3
+
+run = function(args: string[]) do
+	if args[0] == "announce"
+		heading = (args[1]: int) % HEADINGS.size()
+		GameDialog.message(HEADINGS[heading] + ", le ciel s'encre. Un orage vient : il boit les couleurs du monde.")
+	else if args[0] == "hit"
+		hit()
+	else if args[0] == "over"
+		if args[1] == "1"
+			GameDialog.message("L'orage s'éloigne, et emporte les couleurs qu'il a bues.")
+		else
+			GameDialog.message("L'orage s'éloigne, le ciel est vide.")
+		end
+	else if args[0] == "burst"
+		Bag.add(Fulgurite, Burst)
+		GameDialog.message("Le coeur de l'orage éclate : les couleurs reviennent !")
+		GameDialog.message("Il laisse " + (Burst: string) + " " + Bag.name(Fulgurite) + " derrière lui.")
+	else if args[0] == "take"
+		# (Saved at once as the bag : a reload does not give it again)
+		if Carnet.claim(args[1])
+			Bag.add(Fulgurite, 1)
+			GameDialog.message("Encore tiède : une " + Bag.name(Fulgurite) + ".")
+		end
+		entity = Engine.entity(args[1])
+		if Engine.exists(entity)
+			Character.remove(entity)
+		end
+	end
+end

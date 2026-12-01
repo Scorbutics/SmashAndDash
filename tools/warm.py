@@ -1,0 +1,62 @@
+"""Warm games and ready saves (tools/case) : games that stay up between two checks (started again when the game was built since), from a save
+whose regions are written already (made again when the generator changes)."""
+import glob
+import hashlib
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import ROOT, Failure, Game, down, up  # noqa: E402
+
+# Where the checks are played : outdoors, out of the region of the start (save1)
+PLACE = ("w_265_247", 20, 20)
+ROOM = ("w_room_10127_9882", 11, 8)
+ENV = ["--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0"]
+
+
+def key():
+    """What the written regions depend on."""
+    h = hashlib.sha1()
+    for d in ("src/src/Game/Gameplay/World/Generation", "src/src/Game/Gameplay/World/Dungeon"):
+        for p in sorted(glob.glob(f"{ROOT}/{d}/*")):
+            h.update(open(p, "rb").read())
+    for p in sorted(glob.glob(f"{ROOT}/Resources/Worldgen/*.png") + glob.glob(f"{ROOT}/Resources/Worldgen/*.txt")):
+        h.update(f"{p} {os.path.getsize(p)} {os.path.getmtime(p)}".encode())
+    return h.hexdigest()[:10]
+
+
+def ready():
+    """The run whose save has its regions written."""
+    run = f"ready-{key()}"
+    folder = os.path.join(os.environ.get("SKA_RUNS_DIR", f"/tmp/ska-runs-{os.getuid()}"), run)
+    if os.path.exists(f"{folder}/ready.stamp"):
+        return run
+    down(run)
+    up(run, *ENV)
+    g = Game(run)
+    g.eval("Walker.settle()")
+    g.warp(*PLACE)
+    g.warp(*ROOM)
+    g.wait(500)
+    down(run)
+    open(f"{folder}/ready.stamp", "w").close()
+    return run
+
+
+def warm(name, base):
+    """The warm game of this name, as it is when the game was not built since ; its scripts read again."""
+    g = Game(name)
+    try:
+        g.ask("ping", timeout=5)
+        stamp = os.path.getmtime(f"{g.folder}/warm.stamp")
+        if max(os.path.getmtime(p) for p in glob.glob(f"{ROOT}/build/lib/*") + [f"{ROOT}/build/bin/ska_main"]) < stamp:
+            g.eval('Dev.reload()\nDev.reply("")')
+            return g
+    except (Failure, OSError):
+        pass
+    down(name)
+    up(name, "--from", base, *ENV)
+    g = Game(name)
+    open(f"{g.folder}/warm.stamp", "w").close()
+    g.eval("Walker.settle()")
+    return g

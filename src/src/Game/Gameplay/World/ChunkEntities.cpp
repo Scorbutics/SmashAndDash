@@ -4,6 +4,7 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "ChunkEntities.h"
 #include "Peddlers.h"
+#include "Storm.h"
 #include "ChunkOwnedComponent.h"
 #include "WorldState.h"
 #include "Chunks/DespawnRules.h"
@@ -128,6 +129,10 @@ chunks::ChunkRecord ChunkEntities::record(const std::vector<std::pair<ska::Entit
 			// (A drawing flying away has no Pokemon)
 			// (A guardian of a lair : always kept)
 			const auto guardian = SplitBearing(e.attitude).grade >= Grade::Champion;
+			// (Those of a storm : World/Storm)
+			if (Storm::Mine(SplitBearing(e.attitude).pack)) {
+				continue;
+			}
 			if (e.monster == 0 || (!guardian && ++wilds > chunks::ChunkCap)) {
 				continue;
 			}

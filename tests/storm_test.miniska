@@ -1,0 +1,16 @@
+# The storms (Levels/storm.miniska)
+Test = import "bind:std.native.test"
+Bag = import "bind:game.inventory"
+Party = import "bind:game.party"
+GameDialog = import "bind:game.dialog"
+S = import "wd:Levels/storm"
+
+run = function(args: string[]) do
+	S.run(["take", "fulgurite_1_2_3"])
+	S.run(["take", "fulgurite_1_2_3"])
+	Test.equal((Bag.count(37): string), "1", "taken once")
+	Test.equal((S.cost(-1): string), "0", "nobody")
+	S.run(["announce", "2"])
+	all = GameDialog.messages()
+	Test.equal(all[all.size() - 1], "Au sud, le ciel s'encre. Un orage vient : il boit les couleurs du monde.", "where from")
+end

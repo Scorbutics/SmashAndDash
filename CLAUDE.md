@@ -25,6 +25,14 @@ Linux CI: `.github/workflows/linux.yml` (Debug and Release builds and the script
 
 Shaders: GLSL fragment shaders in `src/shaders/*.frag`, compiled during the build to `Shaders/<name>.frag.spv` (ska `ska_compile_shaders`, needs `glslangValidator`), loaded with `ska::Shader{ "./Shaders/<name>" }` (ska README "Shaders"). They need the SDL3 `gpu` renderer natively; on the web ska converts them to GLSL ES 1.00 (`cmake/SkaShaderEs.cmake`: `<name>.frag.es`, packed with the page) and draws the world and the screen through them with WebGL (`SDLRenderer::drawThroughWeb`; not the shaders of single drawings). Ex: `battle.frag`, the post-processing of the battles (`GUIBattle`).
 
+## Tools before the work, and when it gets slow
+
+- **Before a big or unusual feature, the tools first.** Work backwards from the loop its development will repeat: change it, reach the state it is about, see the result, know whether it is right. For each step, name the command and time it once. A step with no command, more than about 10 s long, or that depends on luck (its dice, the time of the game, a wild Pokemon passing by) is a missing tool: say so in the plan, build it (or extend `tools/case`, `tools/room`, a lab in plain C++) before the feature, and only what this loop needs.
+- **While working, slowness is a signal.** Pause when a command runs more than 2 minutes, when the same check runs for the 3rd time without a new reason, when a check fails by chance, or when a small part cannot be tried without replaying the whole. Do not wait nor run it again: measure where the time goes, ask which tool is missing, then build it when it pays back within the task, else note it and tell the human.
+- **A check that fails by chance is fixed, never repeated to be sure:** give it its dice (`Map.scene(seed)`) or put it in its state.
+- **The check matches the change** (a script: its ctest and its cases; a rule: its lab). The full checks and the CI run in the background, once, before a push; never wait in front of them.
+- A long run is split so that its first failure shows at once and is replayed alone. Say what is running and how long it should take; past twice that, look at why.
+
 ## Scripts
 
 Read [SCRIPTING.md](SCRIPTING.md) (where scripts start, the functions given to them) and `external/ska/external/skalang/doc/LANGUAGE.md` (the language) before writing a script. The syntax differs from Ruby, JavaScript and Python. Keep skalang's rules: strong static typing, no implicit conversion, no null value.
@@ -39,6 +47,7 @@ Read [SCRIPTING.md](SCRIPTING.md) (where scripts start, the functions given to t
 - The peddlers (`World/Peddlers`, `Data/Market`, `Levels/peddler.miniska`): SCRIPTING.md "Bag and shops".
 - The traps of the dungeons: `TrapComponent`/`TrapSystem` (`Gameplay/Mobs`), `Levels/trap.miniska` (SCRIPTING.md "The traps").
 - The seasons (`World/Chunks/Season`, SCRIPTING.md "The seasons"): a region has one, the chipsets are repainted as the chunks load (the generated world is the summer, no file changes), the water of a winter is ice (no `MarkWater`), the shallow water of a summer its bed (`chunks::Dry`), the autumn hides items (`Levels/leaves.miniska`); surfing needs a Water Pokemon and the harness, or the boat (`Levels/surf.miniska`, SCRIPTING.md "The water"; `World/Dungeon/Ford`: a cave can always be walked to). The variables of the save are read before the first map is entered (`SavegameManager`): the chunks need them.
+- The storms: `World/Storm`, `Levels/storm.miniska` (SCRIPTING.md "The storms").
 - The unpainted world (SCRIPTING.md "The unpainted world"): `World/Chunks/Painted`, `PaperLook::Mask`, `paper.frag`; the alpha of the picture of the world is the mask: a drawing in the world must leave it at 255.
 - The start of a new game: `Levels/start.miniska` (SCRIPTING.md "The start"); what the trainer holds (its brush, its Carnet) are components (`Gameplay/Control/TrainerThings.h`).
 - The factions: `Levels/faction.miniska` (SCRIPTING.md "The factions"); the rewards of the painted regions: `Levels/painted.miniska`.

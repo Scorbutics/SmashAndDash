@@ -175,6 +175,8 @@ export function build(THREE, S, options = {}) {
 	{ const g = group("pnj1014"); [[-0.16, 0.3, 0.35], [-0.07, 0.42, 0.14], [0.02, 0.46, -0.04], [0.11, 0.4, -0.2], [0.18, 0.28, -0.4]].forEach(([x, h, r], k) => { const b = box(g, x, h / 2 + 0.02, 0, 0.07, h, 0.06, k % 2 ? "#c9b060" : "#a89a48", 0.4); b.rotation.z = r; }); box(g, 0, 0.14, 0.02, 0.28, 0.07, 0.14, "#7a5634", 0.4); }
 	["#5a9a4a", "#c8443c", "#4a7cc0", "#d29a3c"].forEach((tone, k) => { const g = group(`pnj${1015 + k}`); ball(g, -0.09, 0.14, 0.02, 0.19, 0.15, 0.15, tone, { facets: true }); ball(g, 0.13, 0.1, 0.04, 0.13, 0.11, 0.11, tone, { facets: true }); ball(g, 0.02, 0.09, 0.15, 0.09, 0.08, 0.08, tone, { facets: true }); });
 	{ const g = group("pnj1019"); ball(g, 0, 0.17, 0, 0.17, 0.17, 0.15, "#b98be0"); box(g, 0, 0.33, 0, 0.09, 0.2, 0.09, "#b98be0", 0.5); ball(g, -0.06, 0.22, 0.14, 0.04, 0.05, 0.03, "#f6ecff", { flat: true }); }
+	// A fulgurite (Levels/storm.miniska) : the light of a strike, caught in glass, in the sand it melted
+	{ const g = group("pnj1020"); ball(g, 0, 0.05, 0, 0.3, 0.06, 0.2, "#4a4454", { flat: true }); [[0, 0.5, 0], [-0.13, 0.3, 0.5], [0.14, 0.36, -0.42]].forEach(([x, h, r]) => { const b = box(g, x, h / 2, 0, 0.12, h, 0.12, "#f4ecc0", 0.3); b.rotation.z = r; }); ball(g, 0, 0.5, 0.04, 0.08, 0.1, 0.06, "#ffffff", { flat: true }); }
 	// The round boat of the Marees (tools/assets/dungeon3d.sh) : whole, its front half
 	for (const front of [0, 1]) {
 		const boat = group(`boat${front}`);

@@ -27,6 +27,7 @@
 #include "AI/IADefinedMovementComponent.h"
 #include "WorldState.h"
 #include "Peddlers.h"
+#include "Storm.h"
 #include "Game/Gameplay/Control/TrainerThings.h"
 #include "../../Utils/ChargementImages.h"
 #include "Chunks/Season.h"
@@ -93,6 +94,7 @@ WorldState::WorldState(CustomEntityManager& em, PokemonGameEventDispatcher& ed, 
 	m_engineScriptModule->registerComponent<ska::GraphicComponent>("GraphicComponent");
 	m_walker = std::make_unique<Walker>(m_entityManager, *this);
 	m_peddlers = std::make_unique<Peddlers>(m_entityManager, *this);
+	m_storm = std::make_unique<Storm>(m_entityManager, *this);
 	m_gameScriptModules = std::make_unique<GameScriptModules>(*m_scripts, m_entityManager, m_eventDispatcher, *this);
 	// The code sent to the development console (tools/ska-console eval) sees the game modules, under their usual names
 	for (const auto* prelude : { "GameDialog = import \"bind:game.dialog\"", "Character = import \"bind:game.character\"",
@@ -163,6 +165,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	DevHooks::update(*this, m_entityManager, timeStep);
 	m_walker->update(timeStep);
 	m_peddlers->update(m_streamer->entered() ? m_streamer->plan() : nullptr, m_streamer->seed(), m_chunkEntities->time(), timeStep);
+	m_storm->update(m_streamer->entered() ? m_chunkEntities->time() : -1, timeStep);
 	// The wild Pokemon asked by the scripts (Battle.spawnWild), out of their run
 	auto wild = std::move(m_wildToSpawn);
 	m_wildToSpawn.clear();
@@ -650,7 +653,7 @@ void WorldState::updatePainted(const unsigned int ellapsedTime) {
 	}
 	// The place the game starts from is known
 	// (The big brush : Data/Craft/recipes.miniska)
-	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() ? 20.F : (m_carnet.claimed("grand_pinceau") ? 11.F : 8.F)) > 0 || m_paintedChanged;
+	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() ? 20.F : m_storm->brushWeak() ? 2.F : (m_carnet.claimed("grand_pinceau") ? 11.F : 8.F)) > 0 || m_paintedChanged;
 	// A share reached : its reward (Levels/painted.miniska ; counted from time to time, not during a battle nor a message)
 	m_paintedCount += ellapsedTime;
 	const auto region = worldgen::RegionOf(x, y);
@@ -686,6 +689,8 @@ void WorldState::savePainted() {
 	{
 		auto file = std::ofstream{ path + ".new", std::ios::trunc };
 		m_painted.save(file);
+		// (What the storm holds, with what it took)
+		m_storm->save();
 	}
 	auto error = std::error_code{};
 	std::filesystem::rename(path + ".new", path, error);
@@ -723,6 +728,10 @@ int WorldState::paintedPercent() {
 	const auto region = worldgen::RegionOf(static_cast<int>(player->x / size), static_cast<int>(player->y / size));
 	const auto side = worldgen::RegionChunks * 40;
 	return m_painted.percent(region.first * side, region.second * side, side, side);
+}
+
+worldgen::Infinite* WorldState::plan() {
+	return m_streamer != nullptr && m_streamer->entered() ? m_streamer->plan() : nullptr;
 }
 
 bool WorldState::outdoors() {
@@ -1312,6 +1321,10 @@ std::vector<std::pair<int, int>> WorldState::cast(const ska::Point<int> block, c
 	};
 	auto keyed = std::vector<std::pair<double, std::pair<int, int>>>{};
 	for (const auto& entry : habitat(biome, level, near)) {
+		// (Met in the storms only)
+		if (Storm::Only(entry.first)) {
+			continue;
+		}
 		keyed.emplace_back(-std::log(std::max(1e-9, worldgen::H01(entry.first, place, 951))) / entry.second, entry);
 	}
 	std::sort(keyed.begin(), keyed.end());
@@ -1355,6 +1368,10 @@ int WorldState::rarest() {
 
 int WorldState::drawSpecies(const int drawn, const int level, const ska::Point<int> block) {
 	const auto near = shore(block);
+	// Under a storm (Levels/storm.miniska) : those it brings, often
+	if (m_storm->ring() > 0 && rand() % 100 < Storm::Brought && !waterBlock(block.x, block.y)) {
+		return level >= 30 && rand() % 3 == 0 ? 26 : 25;
+	}
 	// A bait (Levels/field.miniska) : most of the ones that come are of its season, the rare ones a little more often
 	constexpr auto Baited = 70;
 	const auto left = m_saveManager.getGameVariable("appat_reste");
@@ -1433,6 +1450,7 @@ ska::Point<int> WorldState::reinit(const std::string& map, const std::optional<s
 		m_recordsLoaded = true;
 		auto file = std::ifstream{ SaveDirectory() + m_saveManager.getPathName() + "/painted.txt" };
 		m_painted.load(file);
+		m_storm->load();
 	}
 	//DEBUT CLEAN UP
 	// The chunks of the world left keep their entities

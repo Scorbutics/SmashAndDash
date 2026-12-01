@@ -20,10 +20,14 @@ namespace chunks {
 		int paint(int blockX, int blockY, float radius);
 		// The blocks of a rectangle, all of them
 		int paintAll(int blockX, int blockY, int width, int height);
+		// The cell of a block loses its colours : which one
+		std::pair<int, int> wash(int blockX, int blockY);
+		// A cell gets them back
+		void restore(std::pair<int, int> cell);
 		// The time goes (ms) : the new cells gain their colours
 		void update(unsigned int elapsed);
 		// Nothing is gaining its colours
-		bool still() const { return m_fresh.empty(); }
+		bool still() const { return m_fresh.empty() && m_washed.empty(); }
 
 		bool painted(int blockX, int blockY) const;
 		// The colours at a point of the world, in blocks : 0 a sketch .. 1 painted, smooth between the cells
@@ -48,6 +52,8 @@ namespace chunks {
 		std::map<std::pair<int, int>, Bits> m_chunks;
 		// The cells gaining their colours : the time since (ms)
 		std::map<std::pair<int, int>, unsigned int> m_fresh;
+		// The cells losing their colours : the time left (ms)
+		std::map<std::pair<int, int>, unsigned int> m_washed;
 		bool m_dirty = false;
 	};
 }

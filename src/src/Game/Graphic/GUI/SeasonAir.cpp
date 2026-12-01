@@ -4,6 +4,7 @@
 #include <cmath>
 #include "Core/Draw/DrawableContainer.h"
 #include "Graphic/System/CameraSystem.h"
+#include "../../Gameplay/World/Storm.h"
 #include "../../Gameplay/World/WorldState.h"
 #include "../../Utils/IDs.h"
 
@@ -15,7 +16,7 @@ SeasonAir::SeasonAir(WorldState& worldState) :
 void SeasonAir::refresh(const unsigned int ellapsedTime) {
 	m_time += ellapsedTime;
 	const auto season = m_worldState.season();
-	const auto shown = season == m_season && season >= 0 && season != 1;
+	const auto shown = season == m_season && season >= 0 && season != 1 && m_worldState.storm().fog() < 0.3F;
 	m_amount = std::clamp(m_amount + (shown ? 1.F : -1.F) * static_cast<float>(ellapsedTime) / 1500.F, 0.F, 1.F);
 	if (m_amount <= 0.F) {
 		m_season = season;

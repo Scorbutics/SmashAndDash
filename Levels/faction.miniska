@@ -156,7 +156,10 @@ fulfil = function(faction: int, roll: int, done: int) : bool do
 		end
 		return Battle.startGraded(champion(faction, rank(reputation(faction))), duelLevel(Party.level(0)), "leader")
 	end
-	return Map.painted() >= share(done)
+	# (What a storm took back does not count against the player : World/Storm)
+	trainer = Engine.entity("trainer")
+	best = Engine.variable("peint_max_" + ((Map.blockX(trainer) / 320): string) + "_" + ((Map.blockY(trainer) / 320): string))
+	return Map.painted() >= share(done) || best >= share(done)
 end
 
 # What a rank teaches at the easel (Data/Craft/recipes.miniska)

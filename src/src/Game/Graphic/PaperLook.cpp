@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include "Core/Draw/Renderer.h"
 #include "../Gameplay/World/WorldState.h"
+#include "../Gameplay/World/Storm.h"
 #include "../Utils/IDs.h"
 #include "Graphic/System/CameraSystem.h"
 
@@ -43,12 +44,20 @@ void PaperLook::Hook::render(ska::Renderer& renderer) const {
 	m_look.m_renderer = &renderer;
 	const auto s = m_look.m_strength;
 	const auto screen = m_look.m_camera.getScreenSize();
+	// (A battle, a room : no storm on the screen)
+	auto& weather = m_look.m_worldState.storm();
+	const auto player = m_look.m_worldState.playerPosition();
+	const auto there = weather.shown() && player && m_look.m_worldState.battleStage() == nullptr;
+	const auto px = there ? player->x + 24.F - static_cast<float>(m_look.m_camera.getDisplay().x) : 0.F;
+	const auto py = there ? player->y + 24.F - static_cast<float>(m_look.m_camera.getDisplay().y) : 0.F;
 	struct {
 		float paper[4];
 		float screen[4];
 		float world[4];
+		float storm[4];
 	} uniforms{ { s, s, s, s }, { static_cast<float>(screen.x), static_cast<float>(screen.y), 7.13F, 0.F },
-		{ static_cast<float>(m_look.m_camera.getDisplay().x % 48000), static_cast<float>(m_look.m_camera.getDisplay().y % 48000), 0.F, 0.F } };
+		{ static_cast<float>(m_look.m_camera.getDisplay().x % 48000), static_cast<float>(m_look.m_camera.getDisplay().y % 48000), there ? weather.light() : 0.F, 0.F },
+		{ there ? weather.fog() : 0.F, px, py, weather.sight() * 48.F } };
 	m_look.m_shader.setUniforms(uniforms);
 	renderer.setWorldShader(&m_look.m_shader);
 }

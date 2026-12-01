@@ -52,6 +52,7 @@
 #include "../Gameplay/Fight/FightComponent.h"
 #include "../Gameplay/Fight/BattleRules.h"
 #include "../Gameplay/Data/Team.h"
+#include "../Gameplay/World/Storm.h"
 #include "../Gameplay/Mobs/System/TrapSystem.h"
 #include "../Gameplay/Data/SaveSlots.h"
 #include "../Gameplay/Data/Storage.h"
@@ -550,6 +551,39 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	m_builder.bindField("painted", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<long>(worldState.paintedPercent()) };
 	});
+	m_builder.bindField("callStorm", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ worldState.storm().call(std::max(0, Int(params[0]))) };
+	});
+	m_builder.bindField("placeStorm", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.storm().place(static_cast<float>(Int(params[0])));
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("scene", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ worldState.storm().scene(Int(params[0])) };
+	});
+	m_builder.bindField("stormHeart", [&worldState](std::vector<ska::NodeValue>) {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		if (const auto at = worldState.storm().heartAt()) {
+			result->push_back(ska::NodeValue{ static_cast<long>(std::lround(at->first / 48.F)) });
+			result->push_back(ska::NodeValue{ static_cast<long>(std::lround(at->second / 48.F)) });
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
+	});
+	m_builder.bindField("stormWild", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ static_cast<long>(worldState.storm().wavesAlive()) };
+	});
+	m_builder.bindField("stormRing", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ static_cast<long>(worldState.storm().ring()) };
+	});
+	m_builder.bindField("storm", [&worldState](std::vector<ska::NodeValue>) {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		if (const auto center = worldState.storm().center()) {
+			result->push_back(ska::NodeValue{ static_cast<long>(center->first) });
+			result->push_back(ska::NodeValue{ static_cast<long>(center->second) });
+			result->push_back(ska::NodeValue{ static_cast<long>(worldState.storm().held().size()) });
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
+	});
 	m_builder.bindField("season", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<long>(worldState.season()) };
 	});
@@ -716,6 +750,29 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 				auto& rules = worldState.getBattleRules();
 				const auto most = rules.maxHp(data.get<int>("BaseStats hp"), rules.level(pokemon.experience, needed));
 				pokemon.hp = std::max(1, pokemon.hp - std::max(1, most * percent / 100));
+				team.setMember(*index, pokemon);
+			}
+			return ska::NodeValue{};
+		});
+	});
+
+	m_builder.bindField("strike", [&vm, &worldState](std::vector<ska::NodeValue> params) {
+		const auto percent = Int(params[0]);
+		return AfterStep(vm, [&worldState, percent]() {
+			auto team = Team{ worldState.getSaveGame().getPathName() };
+			const auto index = team.firstAble();
+			if (index.has_value()) {
+				auto pokemon = *team.member(*index);
+				const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon.id) + ".ini" };
+				const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
+				auto& rules = worldState.getBattleRules();
+				const auto most = rules.maxHp(data.get<int>("BaseStats hp"), rules.level(pokemon.experience, needed));
+				// (The last one standing keeps a breath)
+				auto standing = 0;
+				for (auto i = 0; i < static_cast<int>(team.size()); i++) {
+					standing += team.member(i)->hp > 0 ? 1 : 0;
+				}
+				pokemon.hp = std::max(standing > 1 ? 0 : 1, pokemon.hp - std::max(1, most * percent / 100));
 				team.setMember(*index, pokemon);
 			}
 			return ska::NodeValue{};

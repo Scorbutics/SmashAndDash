@@ -319,7 +319,7 @@ dungeon::Theme dungeon::ThemeOf(const int faction) {
 		theme.name = "La Forge engloutie";
 		theme.kind = "forge";
 		theme.types = { "Eau", "Combat", "Sol", "Electrique" };
-		theme.wild = { 74, 66, 27, 58, 100, 50 };
+		theme.wild = { 74, 66, 27, 58, 111, 50 };
 		theme.champions = { { 27, 5 }, { 66, 6 }, { 104, 5 } };
 		// (The level of the master follows the player : Levels/faction.miniska masterLevel)
 		theme.bosses = { { 75, 10 } };

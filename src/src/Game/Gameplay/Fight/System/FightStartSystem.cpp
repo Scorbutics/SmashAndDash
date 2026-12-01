@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "FightStartSystem.h"
+#include "Game/Gameplay/World/Storm.h"
 #include <cmath>
 #include "../../../Utils/IDs.h"
 #include "Core/Utils/RectangleUtils.h"
@@ -105,6 +106,11 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 		if (grid != nullptr) {
 			ReactToPlayer(*grid, wild.calm > 0 ? WildPokemonComponent::Attitude::Passive : wild.attitude, *trainer);
 			grid->around = dungeon;
+			// (Called by the heart of a storm : it sees the player through its fog)
+			if (wild.pack > Storm::HeartPack && Storm::Mine(wild.pack)) {
+				grid->sight = Storm::WaveSight;
+				grid->around = true;
+			}
 			// (In a dungeon : the player, as far as the room goes ; from another room, not at all)
 			if (dungeon && grid->reaction != GridMovementComponent::Reaction::None) {
 				const auto& here = m_cem.getComponent<ska::PositionComponent>(entityId);
@@ -132,7 +138,7 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 		const auto touched = (trainerGrid != nullptr && trainerGrid->touched == std::optional<ska::EntityId>{ entityId }) ||
 			(grid != nullptr && grid->touched == std::optional<ska::EntityId>{ *trainer }) ||
 			// (In a dungeon, one that charges : beside the player, by a corner too)
-			(dungeon && grid != nullptr && grid->reaction == GridMovementComponent::Reaction::Approach && grid->seeing && !grid->stepping && beside(entityId));
+			((dungeon || (wild.pack > Storm::HeartPack && Storm::Mine(wild.pack))) && grid != nullptr && grid->reaction == GridMovementComponent::Reaction::Approach && grid->seeing && !grid->stepping && beside(entityId));
 		if (!touched) {
 			continue;
 		}

@@ -12,6 +12,7 @@
 #include "../../Graphic/GUI/Landmarks.h"
 #include "../../Graphic/GUI/InkMarks.h"
 #include "../../Graphic/GUI/SeasonAir.h"
+#include "../../Graphic/GUI/StormAir.h"
 
 class WorldState;
 
@@ -38,4 +39,5 @@ private:
 	Landmarks m_landmarks;
 	InkMarks m_ink;
 	SeasonAir m_air;
+	StormAir m_storm;
 };

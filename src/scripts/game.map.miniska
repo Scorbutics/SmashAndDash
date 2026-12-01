@@ -21,6 +21,22 @@ envoyDirection = function() : int[] do return []: int end
 # (a room, a dungeon). Levels/season.miniska changes it
 season = function() : int do return -1 end
 
+# The storms (SCRIPTING.md "The storms"). One comes, announced "seconds" before ; false : not here (the winter, the region of the start,
+# indoors, one there already)
+callStorm = function(seconds: int) : bool do return false end
+# Where the player is in it : 0 out of it, 1 its edge, 2 its middle, 3 its heart
+stormRing = function() : int do return 0 end
+# The block of its middle, and how many cells of colours it holds ; [] : none
+storm = function() : int[] do return []: int end
+
+# The block of its heart, [] : not there ; how many of those it called are around
+stormHeart = function() : int[] do return []: int end
+stormWild = function() : int do return 0 end
+# The tools of the agents (tools/case) : one is there, its middle "distance" blocks from the player (its way leads away) ; no storm, nothing
+# wild around, the dice as given
+placeStorm = function(distance: int) do end
+scene = function(seed: int) : bool do return true end
+
 # A block of the world has its colours (true : indoors, another world)
 paintedAt = function(x: int, y: int) : bool do return true end
 # The biome of a block of the world : 0 meadow, 1 woods, 2 snow, 3 desert, 4 sea ; -1 : indoors, another world

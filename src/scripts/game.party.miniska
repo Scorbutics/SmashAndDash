@@ -16,6 +16,8 @@ release = function(index: int) : bool do return false end
 # The first Pokemon able to fight loses a share of its hit points (percents), never the last one : the traps
 # (It uses the battle rules, scripts : the script waits for the next update.)
 hurt = function(percent: int) do end
+# The same, the lightning : it can knock it out (the last one standing keeps 1 hit point)
+strike = function(percent: int) do end
 # Moves the Pokemon at "from" to the place "to" (the others follow : the first able to fight follows the player and
 # fights). False : out of the team. The window of the team shows it at its next load
 move = function(from: int, to: int) : bool do return false end

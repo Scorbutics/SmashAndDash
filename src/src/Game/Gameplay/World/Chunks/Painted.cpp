@@ -58,7 +58,30 @@ int chunks::Painted::paintAll(const int blockX, const int blockY, const int widt
 	return count;
 }
 
+std::pair<int, int> chunks::Painted::wash(const int blockX, const int blockY) {
+	const auto cell = std::make_pair(FloorDiv(blockX, Cell), FloorDiv(blockY, Cell));
+	const auto found = m_chunks.find({ FloorDiv(cell.first, Side), FloorDiv(cell.second, Side) });
+	if (found != m_chunks.end() && found->second[Index(cell.first, cell.second)]) {
+		found->second[Index(cell.first, cell.second)] = false;
+		m_fresh.erase(cell);
+		m_washed[cell] = FadeTime;
+		m_dirty = true;
+	}
+	return cell;
+}
+
+void chunks::Painted::restore(const std::pair<int, int> cell) {
+	if (set(cell.first, cell.second)) {
+		m_washed.erase(cell);
+		m_fresh[cell] = 0;
+	}
+}
+
 void chunks::Painted::update(const unsigned int elapsed) {
+	for (auto it = m_washed.begin(); it != m_washed.end();) {
+		it->second -= std::min(it->second, elapsed);
+		it = it->second == 0 ? m_washed.erase(it) : std::next(it);
+	}
 	for (auto it = m_fresh.begin(); it != m_fresh.end();) {
 		it->second += elapsed;
 		it = it->second >= FadeTime ? m_fresh.erase(it) : std::next(it);
@@ -79,7 +102,8 @@ bool chunks::Painted::painted(const int blockX, const int blockY) const {
 
 float chunks::Painted::value(const int cellX, const int cellY) const {
 	if (!get(cellX, cellY)) {
-		return 0.F;
+		const auto washed = m_washed.find({ cellX, cellY });
+		return washed == m_washed.end() ? 0.F : static_cast<float>(washed->second) / FadeTime;
 	}
 	const auto fresh = m_fresh.find({ cellX, cellY });
 	return fresh == m_fresh.end() ? 1.F : static_cast<float>(fresh->second) / FadeTime;
@@ -129,6 +153,7 @@ void chunks::Painted::save(std::ostream& out) {
 void chunks::Painted::load(std::istream& in) {
 	m_chunks.clear();
 	m_fresh.clear();
+	m_washed.clear();
 	m_dirty = false;
 	auto x = 0, y = 0;
 	auto text = std::string{};
