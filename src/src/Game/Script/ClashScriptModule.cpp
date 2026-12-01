@@ -16,9 +16,9 @@
 
 namespace {
 	int Number(const ska::NodeValue& value) {
-		return static_cast<int>(value.nodeval<long>());
+		return static_cast<int>(value.nodeval<ska::Integer>());
 	}
-	ska::NodeValue Value(long value) {
+	ska::NodeValue Value(ska::Integer value) {
 		return ska::NodeValue{ value };
 	}
 	ska::NodeValue Value(const std::string& value) {
@@ -83,7 +83,7 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		return ska::NodeValue{};
 	});
 	m_builder.bindField("autoplay", [fighter, &entityManager](std::vector<ska::NodeValue>) {
-		const auto player = fighter(Value(0L));
+		const auto player = fighter(Value(ska::Integer{ 0 }));
 		return ska::NodeValue{ player && entityManager.getComponent<FighterComponent>(*player).controlledByAI };
 	});
 	m_builder.bindField("name", [turn](std::vector<ska::NodeValue> params) {
@@ -97,17 +97,17 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		const auto& state = entityManager.getComponent<FighterComponent>(*entity);
 		return ska::NodeValue{ !state.knockedOut && !state.inBall && entityManager.getComponent<BattleComponent>(*entity).hp > 0 };
 	});
-	const auto battle = [this, fighter, &entityManager](const std::string& field, std::function<long(const BattleComponent&)> read) {
+	const auto battle = [this, fighter, &entityManager](const std::string& field, std::function<ska::Integer(const BattleComponent&)> read) {
 		m_builder.bindField(field, [fighter, &entityManager, read](std::vector<ska::NodeValue> params) {
 			const auto entity = fighter(params[0]);
-			return Value(entity ? read(entityManager.getComponent<BattleComponent>(*entity)) : 0L);
+			return Value(entity ? read(entityManager.getComponent<BattleComponent>(*entity)) : ska::Integer{ 0 });
 		});
 	};
-	battle("monster", [](const BattleComponent& b) { return static_cast<long>(b.monster); });
-	battle("level", [](const BattleComponent& b) { return static_cast<long>(b.level); });
-	battle("hp", [](const BattleComponent& b) { return static_cast<long>(std::max(0, b.hp)); });
-	battle("maxHp", [](const BattleComponent& b) { return static_cast<long>(b.maxHp); });
-	battle("speed", [](const BattleComponent& b) { return static_cast<long>(b.speed); });
+	battle("monster", [](const BattleComponent& b) { return static_cast<ska::Integer>(b.monster); });
+	battle("level", [](const BattleComponent& b) { return static_cast<ska::Integer>(b.level); });
+	battle("hp", [](const BattleComponent& b) { return static_cast<ska::Integer>(std::max(0, b.hp)); });
+	battle("maxHp", [](const BattleComponent& b) { return static_cast<ska::Integer>(b.maxHp); });
+	battle("speed", [](const BattleComponent& b) { return static_cast<ska::Integer>(b.speed); });
 	m_builder.bindField("status", [fighter, &entityManager](std::vector<ska::NodeValue> params) {
 		const auto entity = fighter(params[0]);
 		return Value(std::string{ entity ? StatusKey(entityManager.getComponent<FighterComponent>(*entity).status) : "none" });
@@ -115,7 +115,7 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	m_builder.bindField("stage", [fighter, &entityManager](std::vector<ska::NodeValue> params) {
 		const auto entity = fighter(params[0]);
 		const auto stat = Number(params[1]);
-		return Value(entity && stat >= 0 && stat < 3 ? static_cast<long>(entityManager.getComponent<FighterComponent>(*entity).stages[static_cast<std::size_t>(stat)]) : 0L);
+		return Value(entity && stat >= 0 && stat < 3 ? static_cast<ska::Integer>(entityManager.getComponent<FighterComponent>(*entity).stages[static_cast<std::size_t>(stat)]) : ska::Integer{ 0 });
 	});
 	m_builder.bindField("protected", [fighter, &entityManager](std::vector<ska::NodeValue> params) {
 		const auto entity = fighter(params[0]);
@@ -152,7 +152,7 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	// What a skill hits with, 0 : none, or one that does not hit
 	m_builder.bindField("powers", [skills](std::vector<ska::NodeValue> params) {
 		return List(skills(params[0]), [](const SkillDescriptor& s) {
-			return Value(static_cast<long>(!s.name.empty() && s.particleNumber > 0 ? std::max({ s.power, s.fixedDamage, 1 }) : 0));
+			return Value(static_cast<ska::Integer>(!s.name.empty() && s.particleNumber > 0 ? std::max({ s.power, s.fixedDamage, 1 }) : 0));
 		});
 	});
 	m_builder.bindField("hits", [skills](std::vector<ska::NodeValue> params) {
@@ -164,7 +164,7 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	// (The dice of the battle : the replays of a battle stay the same)
 	m_builder.bindField("roll", [](std::vector<ska::NodeValue> params) {
 		const auto most = std::max(1, Number(params[0]));
-		return Value(static_cast<long>(ska::NumberUtils::random(0, most - 1)));
+		return Value(static_cast<ska::Integer>(ska::NumberUtils::random(0, most - 1)));
 	});
 	m_builder.bindField("room", [&worldState](std::vector<ska::NodeValue>) { return ska::NodeValue{ RoomForAnother(worldState) }; });
 	m_builder.bindField("stumble", [fighter, &entityManager, &worldState](std::vector<ska::NodeValue> params) {
@@ -186,8 +186,8 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	});
 
 	// Where the turn is, what is behind its battleground
-	m_builder.bindField("biome", [&worldState](std::vector<ska::NodeValue>) { return Value(static_cast<long>(worldState.biome())); });
-	m_builder.bindField("season", [&worldState](std::vector<ska::NodeValue>) { return Value(static_cast<long>(worldState.season())); });
+	m_builder.bindField("biome", [&worldState](std::vector<ska::NodeValue>) { return Value(static_cast<ska::Integer>(worldState.biome())); });
+	m_builder.bindField("season", [&worldState](std::vector<ska::NodeValue>) { return Value(static_cast<ska::Integer>(worldState.season())); });
 	m_builder.bindField("place", [&worldState](std::vector<ska::NodeValue>) {
 		const auto dungeon = worldState.dungeonKind();
 		return Value(!dungeon.empty() ? dungeon : std::string{ worldState.outdoors() ? "outdoors" : "indoors" });
@@ -243,7 +243,7 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	});
 	m_builder.bindField("settle", [order, command](std::vector<ska::NodeValue>) { return order(command(BattleTurn::Order::Settle)); });
 	m_builder.bindField("hurt", [order, command](std::vector<ska::NodeValue> params) {
-		return order(command(BattleTurn::Order::Hurt, Number(params[0])), [](const BattleTurn* now) { return Value(static_cast<long>(now != nullptr ? now->damage : 0)); });
+		return order(command(BattleTurn::Order::Hurt, Number(params[0])), [](const BattleTurn* now) { return Value(static_cast<ska::Integer>(now != nullptr ? now->damage : 0)); });
 	});
 	m_builder.bindField("useItem", [order, command](std::vector<ska::NodeValue> params) {
 		return order(command(BattleTurn::Order::Item, 0, Number(params[0])), [](const BattleTurn* now) { return Value(now != nullptr ? now->result : std::string{ "none" }); });
@@ -260,10 +260,10 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		const auto list = turn() == nullptr ? std::vector<std::string>{} : turn()->worn[Number(params[0]) == 0 ? 0 : 1];
 		return List(list, [](const std::string& s) { return Value(s); });
 	});
-	m_builder.bindField("effectiveness", [turn](std::vector<ska::NodeValue>) { return Value(static_cast<long>(turn() != nullptr ? turn()->effectiveness : 100)); });
+	m_builder.bindField("effectiveness", [turn](std::vector<ska::NodeValue>) { return Value(static_cast<ska::Integer>(turn() != nullptr ? turn()->effectiveness : 100)); });
 	m_builder.bindField("blocked", [turn](std::vector<ska::NodeValue>) { return ska::NodeValue{ turn() != nullptr && turn()->guarded }; });
 	m_builder.bindField("damaging", [turn](std::vector<ska::NodeValue>) { return ska::NodeValue{ turn() != nullptr && turn()->damaging }; });
-	m_builder.bindField("effects", [turn](std::vector<ska::NodeValue>) { return Value(static_cast<long>(turn() != nullptr ? turn()->effects.size() : 0)); });
+	m_builder.bindField("effects", [turn](std::vector<ska::NodeValue>) { return Value(static_cast<ska::Integer>(turn() != nullptr ? turn()->effects.size() : 0)); });
 	const auto effect = [this, turn](const std::string& field, std::function<ska::NodeValue(const TurnEffect&)> read) {
 		m_builder.bindField(field, [turn, read, field](std::vector<ska::NodeValue> params) {
 			const auto index = Number(params[0]);
@@ -275,9 +275,9 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		});
 	};
 	effect("effectKind", [](const TurnEffect& e) { return Value(e.kind); });
-	effect("effectSide", [](const TurnEffect& e) { return Value(static_cast<long>(e.side)); });
-	effect("effectStat", [](const TurnEffect& e) { return Value(static_cast<long>(e.stat)); });
-	effect("effectChange", [](const TurnEffect& e) { return Value(static_cast<long>(e.change)); });
+	effect("effectSide", [](const TurnEffect& e) { return Value(static_cast<ska::Integer>(e.side)); });
+	effect("effectStat", [](const TurnEffect& e) { return Value(static_cast<ska::Integer>(e.stat)); });
+	effect("effectChange", [](const TurnEffect& e) { return Value(static_cast<ska::Integer>(e.change)); });
 	effect("effectChanged", [](const TurnEffect& e) { return ska::NodeValue{ e.changed }; });
 	effect("effectStatus", [](const TurnEffect& e) { return Value(e.status); });
 	m_builder.generate();

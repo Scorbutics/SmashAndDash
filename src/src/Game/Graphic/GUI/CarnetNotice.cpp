@@ -43,7 +43,7 @@ void CarnetNotice::graphicUpdate(ska::DrawableContainer& drawables) {
 		if (!m_piece.built() || m_piece.stale()) {
 			const auto stage = m_shown->second == Carnet::Stage::Seen ? 1L : (m_shown->second == Carnet::Stage::Fought ? 2L : 3L);
 			m_piece.begin();
-			m_piece.call("build", { ska::NodeValue{ static_cast<long>(m_shown->first) }, ska::NodeValue{ std::make_shared<std::string>(m_name) }, ska::NodeValue{ stage } });
+			m_piece.call("build", { ska::NodeValue{ static_cast<ska::Integer>(m_shown->first) }, ska::NodeValue{ std::make_shared<std::string>(m_name) }, ska::NodeValue{ static_cast<ska::Integer>(stage) } });
 		}
 		drawables.add(m_layer);
 	}

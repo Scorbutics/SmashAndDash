@@ -62,7 +62,7 @@ void DialogBox::layOut(std::size_t lines, bool question) {
 	m_laidLines = lines;
 	m_laidQuestion = question;
 	m_piece.begin();
-	m_piece.call("build", { ska::NodeValue{ static_cast<long>(lines) }, ska::NodeValue{ question } });
+	m_piece.call("build", { ska::NodeValue{ static_cast<ska::Integer>(lines) }, ska::NodeValue{ question } });
 }
 
 bool DialogBox::onDialog(DialogEvent& event) {

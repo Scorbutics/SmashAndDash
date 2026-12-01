@@ -402,12 +402,12 @@ void GUIBattle::layOut() {
 		m_laid = signature;
 		m_hud.begin();
 		for (auto i = std::size_t{ 0 }; i < shown.size(); i++) {
-			m_hud.call("panel", { text("f" + std::to_string(i)), ska::NodeValue{ shown[i].player }, ska::NodeValue{ shown[i].left }, ska::NodeValue{ static_cast<long>(shown[i].slot) } });
+			m_hud.call("panel", { text("f" + std::to_string(i)), ska::NodeValue{ shown[i].player }, ska::NodeValue{ shown[i].left }, ska::NodeValue{ static_cast<ska::Integer>(shown[i].slot) } });
 		}
 		if (played) {
 			m_hud.call("skills", { texts(keys), texts(names), texts(types) });
 			if (!label.empty()) {
-				m_hud.call("item", { text(label), ska::NodeValue{ static_cast<long>(keys.size()) } });
+				m_hud.call("item", { text(label), ska::NodeValue{ static_cast<ska::Integer>(keys.size()) } });
 			}
 		}
 		m_hud.call("bond");
@@ -634,7 +634,7 @@ void GUIBattle::feedOutro() {
 	m_outroShown = true;
 	if (!m_outroCard.built() || m_outroCard.stale()) {
 		m_outroCard.begin();
-		m_outroCard.call("outro", { ska::NodeValue{ static_cast<long>(outro.experience) } });
+		m_outroCard.call("outro", { ska::NodeValue{ static_cast<ska::Integer>(outro.experience) } });
 	}
 	// The card slides in from the top, the bar fills (towards the next level, again for each level won)
 	constexpr auto Height = 92.F;

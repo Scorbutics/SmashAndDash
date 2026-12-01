@@ -53,7 +53,7 @@ bool ScreenOverlay::call(const std::string& function, std::vector<ska::NodeValue
 int ScreenOverlay::ask(const std::string& function, std::vector<ska::NodeValue> arguments, int fallback) {
 	const auto target = Target{ m_worldState, m_model };
 	try {
-		return static_cast<int>(m_worldState.getScripts().call<long>(m_file, function, std::move(arguments)));
+		return static_cast<int>(m_worldState.getScripts().call<ska::Integer>(m_file, function, std::move(arguments)));
 	} catch (std::exception& e) {
 		if (!m_failed) {
 			SLOG(ska::LogLevel::Error) << "Interface \"" << function << "\" (" << m_file << ") : " << e.what();

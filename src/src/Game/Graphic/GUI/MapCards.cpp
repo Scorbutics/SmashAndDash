@@ -67,7 +67,7 @@ void MapCards::graphicUpdate(ska::DrawableContainer& drawables) {
 	if (!m_piece.built() || m_piece.stale() || m_leadId != m_leadShown) {
 		m_leadShown = m_leadId;
 		m_piece.begin();
-		m_piece.call("build", { ska::NodeValue{ static_cast<long>(m_leadId) } });
+		m_piece.call("build", { ska::NodeValue{ static_cast<ska::Integer>(m_leadId) } });
 	}
 	drawables.add(m_layer);
 }
