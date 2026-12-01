@@ -13,7 +13,7 @@ chipset of the tiles it uses (Data/Worlds/<world>/Chipsets/chipset_<map>.png ; c
   tools/worldgen/worldgen.py [--seed N] [--chunks 8x8] [--world NAME] [--root .] [--save NAME]... [--preview out.png]
 
   The world goes in Data/Worlds/<world> (default seed<N> ; not kept in git : the reference of the C++ port, a look at
-  it) ; each --save NAME (repeatable) is a save starting in its village (Data/Saves/NAME, made from new_game), whose
+  it) ; each --save NAME (repeatable) is a save starting in its village (tests/saves/NAME, made from new_game), whose
   world the game generates from the seed ([World] generate, seed : the C++ port of this generator). Ex : --seed 7
   --save save1 ; --seed 42 --save save2
   --preview     the whole world in one image (the 3 layers, the colour key transparent)
@@ -2166,10 +2166,10 @@ class World:
             open(f"{folder}/scripts.data", "w").close()
 
     def write_save(self, root, name, world):
-        """A save that starts in the village of the world : Data/Saves/<name> (made from new_game when it does not
+        """A save that starts in the village of the world : tests/saves/<name> (made from new_game when it does not
         exist ; new_game itself : the new game), its trainer.ini pointing to the world ([World] directory)."""
         cx, cy = self.town[0] // CHUNK, self.town[1] // CHUNK
-        dest = f"{root}/Data/Saves/{name}"
+        dest = f"{root}/Data/Saves/new_game" if name == "new_game" else f"{root}/tests/saves/{name}"
         if name != "new_game":
             if os.path.exists(dest):
                 shutil.rmtree(dest)
@@ -2280,7 +2280,7 @@ def main():
     ap.add_argument("--root", default=".")
     ap.add_argument("--world", help="the folder of the world in Data/Worlds (default : seed<N>)")
     ap.add_argument("--save", action="append", default=[],
-                    help="a save starting in this world (Data/Saves/<NAME> ; new_game : the new game) ; repeatable")
+                    help="a save starting in this world (tests/saves/<NAME> ; new_game : the new game) ; repeatable")
     ap.add_argument("--preview")
     a = ap.parse_args()
     cw, ch = (int(v) for v in a.chunks.split("x"))

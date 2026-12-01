@@ -78,6 +78,16 @@ async function daemon(id, options) {
 	const page = await context.newPage();
 	page.on("console", (m) => consoleLog.write(`[${m.type()}] ${m.text()}\n`));
 	page.on("pageerror", (e) => consoleLog.write(`[pageerror] ${e.message}\n`));
+	// SAD_SAVE=save1 : the save of the tests (tests/saves), which the page does not have
+	const fixture = path.join(ROOT, "tests/saves", path.basename(new URLSearchParams(query).get("SAD_SAVE") || "-"));
+	if (fs.existsSync(fixture)) {
+		const files = {};
+		for (const name of fs.readdirSync(fixture, { recursive: true })) {
+			const file = path.join(fixture, name);
+			if (fs.statSync(file).isFile()) files[`${path.basename(fixture)}/${name}`] = fs.readFileSync(file, "utf8");
+		}
+		await page.addInitScript((given) => { window.sadFixtures = given; }, files);
+	}
 	await page.goto(pageUrl);
 
 	const stop = async () => {
