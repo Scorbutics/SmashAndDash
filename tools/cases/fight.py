@@ -15,20 +15,32 @@ def setup(g, t):
 
 
 def in_a_wall(g, t):
-    """A wild Pokemon left in a wall is back on free ground once a fight is over."""
-    px, py, _ = g.where()
-    wall = next(((px + dx, py + dy) for dy in range(-6, 7) for dx in range(-6, 7)
-                 if g.eval(f"(Map.blockFree({px + dx}, {py + dy}): string)") == "false" and abs(dx) + abs(dy) > 2
-                 and any(g.eval(f"(Map.blockFree({px + dx + a}, {py + dy + b}): string)") == "true" for a, b in ((1, 0), (-1, 0), (0, 1)))), None)
-    if not t.check("a wall near", wall):
-        return
-    g.eval(f'Battle.ambush(43, 3, "ordinary", "passive", {wall[0]}, {wall[1]})\nDev.reply("")')
-    g.wait(300)
+    """No wild Pokemon stays in a wall once a fight is over (put in pillars of a dungeon, where the physics leaves them)."""
+    import subprocess
+    from PIL import Image
+    from sadlib import ROOT, Failure
+    out = subprocess.run([f"{ROOT}/tools/dungeon-put", "forge:27", "--level", "10", "--run", g.run], capture_output=True, text=True).stdout
+    m = re.search(r"(w_forge_\S+) :", out)
+    if not m:
+        raise Failure(out)
+    floor = f"{m.group(1)}_1"
+    world = f"{g.folder}/Saves/save1/World"
+    middle = Image.open(f"{world}/{floor}/{floor}M.bmp").convert("RGB")
+    log = Image.open(f"{ROOT}/Resources/Chipsets/corr.png").convert("RGB").getpixel((6 + 4, 0))
+    logs = [(x, y) for y in range(2, middle.height - 3) for x in range(2, middle.width - 3) if middle.getpixel((x, y)) == log]
+    x, y = logs[0]
+    near = [p for p in logs if p[0] // 17 == x // 17 and p[1] // 13 == y // 13][:4]
+    g.speed(10)
+    g.warp(floor, x, y + 1)
     _quiet(g)
+    for px, py in near:
+        g.eval(f'Battle.ambush(66, 3, "ordinary", "passive", {px}, {py})\nDev.reply("")')
+    g.wait(200)
     g.fight(19, 3)
     _quiet(g)
-    g.wait(300)
-    out = t.logs("a wild pokemon was in a wall")
-    m = re.search(r"at block (\d+), (\d+), now at (\d+), (\d+)", out[0]) if out else None
-    if t.check("moved", m, (wall, out, g.script("tools/agent/wild.miniska"))):
-        t.check("onto free ground beside", abs(int(m.group(3)) - wall[0]) + abs(int(m.group(4)) - wall[1]) <= 6, m.groups())
+    g.wait(200)
+    there = {tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l}
+    moved = t.logs("a wild pokemon was in a wall")
+    t.check("none in a pillar", not there & set(near), (near, there))
+    t.check("some were", moved)
+    g.warp(*PLACE)
