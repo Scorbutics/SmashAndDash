@@ -11,6 +11,9 @@ width = function() : int do
 end
 # How many letters a line holds
 letters = function() : int do
+	if Screen.large()
+		return Math.max(20, (width() - 60) / 15)
+	end
 	return Math.max(20, (width() - 60) / 11)
 end
 
@@ -25,11 +28,15 @@ end
 
 build = function(lines: int, question: bool) : bool do
 	w = width()
-	h = Math.max(128, 58 + lines * LineHeight)
+	line = LineHeight
+	if Screen.large()
+		line = LineHeight + 8
+	end
+	h = Math.max(128, 58 + lines * line)
 	box = Screen.item(0, "box", "sheet", "sheet", 40, 255, (Screen.width() - w) / 2, Screen.height() - h - 8, w, h)
 	i = 0
 	while i < lines do
-		Screen.bindText(Screen.text(box, "", 22, "ink", 0, "left", 34, 26 + i * LineHeight), "line" + (i: string))
+		Screen.bindText(Screen.text(box, "", 22, "ink", 0, "left", 34, 26 + i * line), "line" + (i: string))
 		i = i + 1
 	end
 	if question

@@ -50,6 +50,7 @@ private:
 	Ui::Layer m_layer;
 	std::optional<ska::EntityId> m_heldTrainer;
 	bool m_shown = false;
+	bool m_toldMenu = false;
 	bool m_hidden = false;
 	bool m_closing = false;
 	unsigned int m_time = 0;

@@ -72,9 +72,23 @@ panel = function(key: string, player: bool, left: bool, slot: int) : bool do
 	return true
 end
 
+# The width of a skill, of the dodge (bigger with the big texts)
+slotW = function() : int do
+	if Screen.large()
+		return 212
+	end
+	return 178
+end
+dodgeW = function() : int do
+	if Screen.large()
+		return 160
+	end
+	return 136
+end
+
 # Where the row of the skills starts : in the middle of the room left by the cards of the map
 rowX = function(skills: int) : int do
-	return Math.max(8, (Screen.width() - 300) / 2 - (skills * 178 + skills * Gap + 136) / 2)
+	return Math.max(8, (Screen.width() - 300) / 2 - (skills * slotW() + skills * Gap + dodgeW()) / 2)
 end
 
 # A scrap of paper : its key painted in its colour, dried up while it waits
@@ -104,9 +118,9 @@ skills = function(keys: string[], names: string[], types: string[]) : bool do
 	x = rowX(keys.size())
 	y = Screen.height() - SlotH - 12
 	keys | (key, i) do
-		slot("s" + key, key, names[i], Ui.typeColor(types[i]), x + i * (178 + Gap), y, 178, 34)
+		slot("s" + key, key, names[i], Ui.typeColor(types[i]), x + i * (slotW() + Gap), y, slotW(), 34)
 	end
-	slot("dodge", "Esp", "Esquive", "graphite", x + keys.size() * (178 + Gap), y, 136, 46)
+	slot("dodge", "Esp", "Esquive", "graphite", x + keys.size() * (slotW() + Gap), y, dodgeW(), 46)
 	return true
 end
 
@@ -114,9 +128,9 @@ end
 item = function(label: string, count: int) : bool do
 	x = rowX(count)
 	y = Screen.height() - 2 * SlotH - 12 - Gap
-	slot("item", "E", label, "ochre.deep", x, y, 178, 34)
-	next = Screen.panel(0, "scrap", 24, 255, x + 178 + Gap, y + 6, 142, 38)
-	note(next, "R : objet suivant", 15, "ink", "center", 71, 8)
+	slot("item", "E", label, "ochre.deep", x, y, slotW(), 34)
+	next = Screen.panel(0, "scrap", 24, 255, x + slotW() + Gap, y + 6, dodgeW() + 30, 38)
+	note(next, "R : objet suivant", 15, "ink", "center", dodgeW() / 2 + 15, 8)
 	return true
 end
 

@@ -11,13 +11,21 @@ card = function(place: int, key: string, label: string) : int do
 	return Screen.item(0, key, "scrap", "scrap", 24, 255, x, y, Card, Card)
 end
 name = function(box: int, label: string) do
-	Ui.note(box, label, 16, "ink", "center", Card / 2, Card - 31)
+	size = 16
+	if Screen.large()
+		size = 14
+	end
+	Ui.note(box, label, size, "ink", "center", Card / 2, Card - 31)
 end
 
 build = function(lead: int) : bool do
 
-	hint = Screen.panel(0, "scrap", 24, 255, Screen.width() - 110 - 8, Screen.height() - Card - 40, 110, 38)
-	Ui.note(hint, "Tab : menu", 15, "ink", "center", 55, 7)
+	w = 110
+	if Screen.large()
+		w = 142
+	end
+	hint = Screen.panel(0, "scrap", 24, 255, Screen.width() - w - 8, Screen.height() - Card - 40, w, 38)
+	Ui.note(hint, "Tab : menu", 15, "ink", "center", w / 2, 7)
 
 	team = card(0, "team", "Équipe")
 	if lead >= 0

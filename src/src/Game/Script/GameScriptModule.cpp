@@ -58,6 +58,7 @@
 #include "../Gameplay/Data/Storage.h"
 #include "../Gameplay/Data/Palette.h"
 #include "../Gameplay/Data/ScreenModel.h"
+#include "../Graphic/GUI/LargeText.h"
 #include "../Gameplay/Data/Settings.h"
 #include "../Graphic/GUI/Canvas.h"
 #include <cmath>
@@ -1584,14 +1585,18 @@ ScreenScriptModule::ScreenScriptModule(ska::scripting::ScriptVM& vm, WorldState&
 		return ska::NodeValue{ std::ifstream{ String(params[0]) }.good() };
 	});
 	m_builder.bindField("paragraph", [node, add](std::vector<ska::NodeValue> params) {
-		const auto lines = Ui::Wrap(String(params[1]), static_cast<std::size_t>(std::max(1, Int(params[2]))));
+		// (The big texts : fewer letters a line, higher lines)
+		const auto large = Ui::LargeText();
+		const auto letters = std::max(1, Int(params[2]));
+		const auto lines = Ui::Wrap(String(params[1]), static_cast<std::size_t>(large ? std::max(1, letters * 10 / 13) : letters));
+		const auto lineHeight = large ? Int(params[3]) * 5 / 4 : Int(params[3]);
 		for (auto i = 0; i < static_cast<int>(lines.size()); i++) {
 			auto made = node(Ui::NodeKind::Text, params[0]);
 			made.text = lines[static_cast<std::size_t>(i)];
 			made.size = std::clamp(Int(params[4]), 6, 96);
 			made.color = made.focusedColor = Ui::GamePalette().parse(String(params[5]));
 			made.align = "left";
-			made.box = Ui::ScreenBox{ Int(params[6]), Int(params[7]) + i * Int(params[3]), 0, 0 };
+			made.box = Ui::ScreenBox{ Int(params[6]), Int(params[7]) + i * lineHeight, 0, 0 };
 			add(std::move(made));
 		}
 		return ska::NodeValue{ static_cast<long>(lines.size()) };
@@ -1648,6 +1653,7 @@ ScreenScriptModule::ScreenScriptModule(ska::scripting::ScriptVM& vm, WorldState&
 		}
 		return find(params[0], [&name](Ui::ScreenNode& n) { n.font = name == "title" ? 1 : (name == "note" ? 2 : 0); });
 	});
+	m_builder.bindField("large", [](std::vector<ska::NodeValue>) { return ska::NodeValue{ Ui::LargeText() }; });
 	m_builder.bindField("part", [find, box](std::vector<ska::NodeValue> params) {
 		const auto part = box(params, 1);
 		return find(params[0], [&part](Ui::ScreenNode& n) { n.part = part; });

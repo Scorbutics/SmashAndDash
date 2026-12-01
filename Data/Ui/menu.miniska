@@ -122,9 +122,43 @@ typeNames = function(parent: int, types: string[], right: int, y: int) do
 	end
 end
 
+# The team in one column (the big texts)
+teamList = function(area: int, w: int, h: int) do
+	count = Storage.size(false)
+	cellW = w - 58
+	cellH = (h - 92) / 6
+	i = 0
+	while i < Storage.capacity(false) do
+		y = 66 + i * cellH
+		if i >= count
+			Screen.panel(area, "pencil", 24, 100, 32, y + 5, cellW - 8, cellH - 10)
+		else
+			knocked = Storage.hp(false, i) <= 0
+			card = add("team", i, area, "", "", 28, y, cellW, cellH)
+			Ui.wet(card, cellW, cellH - 2)
+			picture(card, Storage.monster(false, i), knocked, 12, 6, cellH - 14)
+			Ui.title(card, Storage.name(false, i), 20, "ink", "left", cellH + 12, 8)
+			word = "N. " + (Storage.level(false, i): string)
+			if knocked
+				word = "K.O."
+			end
+			if i == moving
+				word = "à déplacer"
+			end
+			Ui.note(card, word, 17, "graphite", "right", cellW - 18, 11)
+			lifeBar(card, i, cellH + 12, cellH - 30, cellW - cellH - 30, 14)
+		end
+		i = i + 1
+	end
+end
+
 # The left page : the team, an empty place is a frame of pencil. The one that has the focus is on a wash
 teamPage = function(area: int, w: int, h: int) do
 	count = Storage.size(false)
+	if Screen.large()
+		teamList(area, w, h)
+		return
+	end
 	cellW = (w - 70) / 2
 	cellH = (h - 92) / 3
 	i = 0
@@ -638,7 +672,7 @@ useItem = function(item: int) do
 			row = Screen.item(box, (i: string), "", "", 10, 255, 16, 50 + i * 48, w - 16, 46)
 			Ui.wet(row, w - 16, 46)
 			Ui.title(row, Storage.name(false, i), 17, "ink", "left", 14, 3)
-			Ui.lifeBar(row, hpRatio(i), 14, 27, (w - 20) / 2, 11)
+			Ui.lifeBar(row, hpRatio(i), 14, 29, (w - 20) / 2, 11)
 			Screen.text(row, life(i), 14, "ink", 0, "right", w - 32, 22)
 			i = i + 1
 		end

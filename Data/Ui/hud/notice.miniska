@@ -3,7 +3,11 @@ Screen = import "bind:game.screen"
 Ui = import "wd:Data/Ui/ui"
 
 build = function(species: int, name: string, stage: int) : bool do
-	x = Screen.width() - 300
+	w = 292
+	if Screen.large()
+		w = 366
+	end
+	x = Screen.width() - w - 8
 	file = "./Menu/carnet/" + (species: string)
 	title = "Carnet : nouvelle esquisse"
 	if stage == 2
@@ -16,7 +20,7 @@ build = function(species: int, name: string, stage: int) : bool do
 	else
 		file = file + "_sketch.png"
 	end
-	box = Screen.panel(0, "sheet", 40, 255, x, 104, 292, 100)
+	box = Screen.panel(0, "sheet", 40, 255, x, 104, w, 100)
 	if Screen.exists(file)
 		Screen.image(box, file, 14, 12, 76, 76)
 	end

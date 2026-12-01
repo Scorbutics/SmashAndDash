@@ -97,3 +97,6 @@ bindY = function(node: int, name: string) do end
 stretch = function(parent: int, image: string, color: string, x: int, y: int, w: int, h: int) : int do return 0 end
 tint = function(panel: int, color: string) do end
 font = function(text: int, name: string) do end
+
+# The texts are drawn bigger (an upright phone) : the screen makes room
+large = function() : bool do return false end

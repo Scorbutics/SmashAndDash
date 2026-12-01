@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "DialogBox.h"
+#include "LargeText.h"
 #include <algorithm>
 #include <cstdlib>
 #include "Core/Data/Events/ScriptEvent.h"
@@ -142,8 +143,8 @@ void DialogBox::close(bool validated) {
 void DialogBox::refresh(unsigned int ellapsedTime) {
 	m_time += ellapsedTime;
 	m_age += ellapsedTime;
-	if (const auto width = m_worldState.getCamera().getScreenSize().x; width != m_lettersFor) {
-		m_lettersFor = width;
+	if (const auto width = m_worldState.getCamera().getScreenSize().x; width * (Ui::LargeText() ? -1 : 1) != m_lettersFor) {
+		m_lettersFor = width * (Ui::LargeText() ? -1 : 1);
 		m_piece.begin();
 		m_letters = static_cast<std::size_t>(std::max(20, m_piece.ask("letters", {}, 80)));
 		m_piece.clear();

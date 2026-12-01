@@ -143,7 +143,10 @@ namespace Ui {
 		bool hasFocus(const ScreenLayer& layer, const ScreenNode& node) const;
 
 		// What the player does (each frame, the game)
-		void update(unsigned int elapsed, int width, int height);
+		// (large : the big texts, LargeText.h ; laid out again when it changes, as when the size of the screen does)
+		void update(unsigned int elapsed, int width, int height, bool large = false);
+		bool large() const { return m_large; }
+		void setLarge(bool large) { m_large = large; }
 		void move(int dx, int dy);
 		void choose();
 		void back();
@@ -178,6 +181,7 @@ namespace Ui {
 		bool m_battle = false;
 		unsigned int m_limit = 0;
 		std::weak_ptr<void> m_owner;
+		bool m_large = false;
 		int m_width = 0;
 		int m_height = 0;
 		int m_nextId = 1;

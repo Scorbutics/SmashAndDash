@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "ScriptScreen.h"
+#include "LargeText.h"
 #include <algorithm>
 #include <cmath>
 #include "Core/Draw/DrawableContainer.h"
@@ -63,7 +64,12 @@ void ScriptScreen::refresh(unsigned int ellapsedTime) {
 	}
 	m_shown = screen.active();
 	const auto size = m_worldState.getCamera().getScreenSize();
-	screen.update(ellapsedTime, size.x, size.y);
+	screen.update(ellapsedTime, size.x, size.y, Ui::LargeText());
+	const auto menu = m_shown && !screen.battle();
+	if (menu != m_toldMenu) {
+		m_toldMenu = menu;
+		Ui::TellMenu(menu);
+	}
 	track(ellapsedTime);
 }
 

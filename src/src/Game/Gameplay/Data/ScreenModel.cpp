@@ -166,7 +166,7 @@ bool ScreenModel::hasFocus(const ScreenLayer& layer, const ScreenNode& node) con
 	return std::any_of(layer.nodes.begin(), layer.nodes.end(), [&](const ScreenNode& n) { return n.id == id && n.key == layer.focus; });
 }
 
-void ScreenModel::update(unsigned int elapsed, int width, int height) {
+void ScreenModel::update(unsigned int elapsed, int width, int height, bool large) {
 	if (!m_active) {
 		return;
 	}
@@ -180,7 +180,8 @@ void ScreenModel::update(unsigned int elapsed, int width, int height) {
 			event("timeout", "");
 		}
 	}
-	if (width != m_width || height != m_height) {
+	if (width != m_width || height != m_height || large != m_large) {
+		m_large = large;
 		m_width = width;
 		m_height = height;
 		event("resize", "");

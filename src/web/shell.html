@@ -26,6 +26,8 @@
 	#buttons button { width: 54px; height: 54px; border-radius: 50%; padding: 0; font-size: 16px; font-weight: bold;
 		background: rgba(255, 255, 255, 0.15); color: rgba(255, 255, 255, 0.8); border: 2px solid rgba(255, 255, 255, 0.3); }
 	#buttons button.on { background: rgba(255, 255, 255, 0.45); }
+	/* A menu : only what it uses */
+	body.menu #buttons button:not([data-key=Enter]):not([data-key=Backspace]):not([data-key=m]) { visibility: hidden; }
 	#buttons .skill { background: rgba(255, 170, 60, 0.25); }
 </style>
 </head>
@@ -142,6 +144,12 @@
 	document.addEventListener("click", () => canvas.focus());
 	// The whole page in full screen : the pad stays visible
 	document.getElementById("fullscreen").addEventListener("click", () => document.documentElement.requestFullscreen());
+
+	// An upright phone : the game is small, its texts are drawn bigger (LargeText.cpp)
+	const upright = matchMedia("(pointer: coarse) and (orientation: portrait)");
+	const tellUpright = () => { window.sadUpright = upright.matches; };
+	upright.addEventListener("change", tellUpright);
+	tellUpright();
 
 	// The pad : each of its keys is sent to the game as a key of the keyboard (SDL reads its "code")
 	const KEYS = {

@@ -20,6 +20,9 @@ build = function(name: string, season: int, level: int, painted: int) : bool do
 		wide = 560
 		line = line + "    peint à " + (painted: string) + " %"
 	end
+	if Screen.large()
+		wide = wide + 130
+	end
 	w = Math.min(Screen.width() - 64, wide)
 	box = Screen.panel(0, "sheet", 40, 255, (Screen.width() - w) / 2, 10, w, 92)
 	Ui.title(box, name, 27, "ink", "center", w / 2, 12)

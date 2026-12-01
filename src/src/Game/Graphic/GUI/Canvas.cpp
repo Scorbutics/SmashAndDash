@@ -4,6 +4,7 @@
 #include <unordered_map>
 #include <SDL3/SDL.h>
 #include "Canvas.h"
+#include "LargeText.h"
 #include "Theme.h"
 #include "Core/Draw/Renderer.h"
 #include "Core/Inputs/InputContextManager.h"
@@ -78,7 +79,10 @@ int Ui::Canvas::text(const std::string& value, const TextStyle& style, int x, in
 		return 0;
 	}
 	const auto profiled = ska::Profiler::Scope{ TextPart };
-	const auto& texture = Text(style.font * ska::SDLFont::FAMILY + style.size, value, style.color);
+	// (Bigger : around the middle of its line)
+	const auto size = TextSize(style.size);
+	y -= static_cast<int>(size - style.size) * 6 / 10;
+	const auto& texture = Text(style.font * ska::SDLFont::FAMILY + size, value, style.color);
 	const auto width = static_cast<int>(texture.getWidth());
 	const auto left = align == Align::Left ? x : (align == Align::Center ? x - width / 2 : x - width);
 	auto effect = ska::RenderEffect{};
@@ -88,7 +92,7 @@ int Ui::Canvas::text(const std::string& value, const TextStyle& style, int x, in
 	effect.alpha = style.alpha;
 	m_renderer.setEffect(&effect);
 	if (style.outline > 0) {
-		const auto& outline = Text(style.font * ska::SDLFont::FAMILY + style.size, value, style.outlineColor);
+		const auto& outline = Text(style.font * ska::SDLFont::FAMILY + size, value, style.outlineColor);
 		const auto t = style.outline;
 		const int offsets[][2] = { { -t, 0 }, { t, 0 }, { 0, -t }, { 0, t }, { t, t } };
 		for (const auto& offset : offsets) {

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include "StateTitle.h"
+#include "../../Graphic/GUI/LargeText.h"
 #include "Core/Draw/DrawableContainer.h"
 #include "Core/Draw/Renderer.h"
 #include "Core/Inputs/InputContextManager.h"
@@ -253,10 +254,11 @@ void StateTitle::renderBackground(Ui::Canvas& canvas) const {
 	canvas.image(m_hero, w / 2 - 250 - static_cast<int>(m_hero.getWidth()) / 2, h - 120 - static_cast<int>(m_hero.getHeight()) - bob, nullptr, 0.8F, 255, true);
 	// The title
 	const auto top = h * 7 / 100;
+	const auto motto = Ui::LargeText() ? 490 : 390;
 	canvas.stretch("stroke.banner", ska::Rectangle{ w / 2 - 370, top - 8, 740, 132 }, Theme::color("ink", 240));
 	canvas.text("Smash & Dash", Style(82, Theme::color("paper.sheet"), 1), w / 2, top - 2, Ui::Align::Center);
 	canvas.stretch("stroke.line", ska::Rectangle{ w / 2 - 190, top + 100, 380, 10 }, Theme::color("seal"));
-	canvas.panel("scrap", ska::Rectangle{ w / 2 - 195, top + 122, 390, 46 });
+	canvas.panel("scrap", ska::Rectangle{ w / 2 - motto / 2, top + 122, motto, 46 });
 	canvas.text("Un monde nouveau à chaque partie", Style(21, Theme::color("ink"), 2), w / 2, top + 129, Ui::Align::Center);
 }
 

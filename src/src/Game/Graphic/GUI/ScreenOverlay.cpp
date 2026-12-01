@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "ScreenOverlay.h"
+#include "LargeText.h"
 #include "Graphic/System/CameraSystem.h"
 #include "Scripting/ScriptVM.h"
 #include "../../Gameplay/World/WorldState.h"
@@ -25,14 +26,15 @@ void ScreenOverlay::begin() {
 	const auto focus = m_model.focused();
 	m_model.close();
 	m_model.open({}, size.x, size.y);
+	m_model.setLarge(Ui::LargeText());
 	m_model.focus(focus);
 	// (It is there at once : the game fades it and moves it)
-	m_model.update(1000, size.x, size.y);
+	m_model.update(1000, size.x, size.y, m_model.large());
 }
 
 bool ScreenOverlay::stale() const {
 	const auto size = m_worldState.getCamera().getScreenSize();
-	return m_model.width() != size.x || m_model.height() != size.y;
+	return m_model.width() != size.x || m_model.height() != size.y || m_model.large() != Ui::LargeText();
 }
 
 bool ScreenOverlay::call(const std::string& function, std::vector<ska::NodeValue> arguments) {
