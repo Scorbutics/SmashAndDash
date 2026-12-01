@@ -33,8 +33,9 @@ PaperLook::~PaperLook() {
 void PaperLook::graphicUpdate(ska::DrawableContainer& drawables) {
 	if (m_strength > 0.F) {
 		drawables.add(m_hook);
+		m_sketch = std::clamp(m_sketch + (m_worldState.menuOpen() ? 0.12F : -0.12F), 0.F, 1.F);
 		// (A battle is in colours)
-		if (m_worldState.painted() != nullptr && m_worldState.battleStage() == nullptr) {
+		if ((m_worldState.painted() != nullptr || m_sketch > 0.F) && m_worldState.battleStage() == nullptr) {
 			drawables.add(m_mask);
 		}
 	}
@@ -64,7 +65,10 @@ void PaperLook::Hook::render(ska::Renderer& renderer) const {
 
 void PaperLook::Mask::render(ska::Renderer& renderer) const {
 	const auto* painted = m_look.m_worldState.painted();
+	const auto kept = 1.F - m_look.m_sketch;
 	if (painted == nullptr) {
+		const auto size = m_look.m_camera.getScreenSize();
+		renderer.drawAlphaRect(static_cast<unsigned char>(kept * 255.F), ska::Rectangle{ 0, 0, size.x, size.y });
 		return;
 	}
 	const auto& display = m_look.m_camera.getDisplay();
@@ -73,7 +77,7 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 	// Squares of 2 blocks, cut in smaller ones where the colours fade
 	constexpr auto Parts = 8;
 	constexpr auto Part = Cell / Parts;
-	const auto alpha = [&](const float x, const float y) { return painted->at(x / Block, y / Block); };
+	const auto alpha = [&](const float x, const float y) { return painted->at(x / Block, y / Block) * kept; };
 	const auto left = display.x / Cell * Cell - Cell / 2, top = display.y / Cell * Cell - Cell / 2;
 	for (auto y = top; y < display.y + display.h + Cell; y += Cell) {
 		for (auto x = left; x < display.x + display.w + Cell; x += Cell) {

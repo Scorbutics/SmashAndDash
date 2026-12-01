@@ -25,6 +25,8 @@ namespace Ui {
 
 	struct TextStyle {
 		unsigned int size = 16;
+		// The family of its font : 0 the texts, 1 the titles, 2 the notes (GameLibraryEntry)
+		unsigned int font = 0;
 		ska::Color color = Theme::color("ink");
 		// An outline (readable over the map) : its thickness in pixels (0 : none) and colour
 		int outline = 0;
@@ -53,7 +55,11 @@ namespace Ui {
 		// A text (UTF-8, as the texts of the game) at x (its left, centre or right), y its top ; its width
 		int text(const std::string& value, const TextStyle& style, int x, int y, Align align = Align::Left) const;
 		// A 9-slice panel of the theme (Theme::panel)
-		void panel(const std::string& image, const ska::Rectangle& box, int corner = 16, unsigned char alpha = 255) const;
+		void panel(const std::string& image, const ska::Rectangle& box, int corner = 16, unsigned char alpha = 255, const ska::Color* tint = nullptr) const;
+		// A bar painted with a brush over the pencil of what is empty : its stroke runs dry where it stops
+		void brushBar(const ska::Rectangle& box, const Bar& bar, unsigned char alpha = 255) const;
+		// An image of the theme stretched over a rectangle (a stroke, a fold, a rule), tinted
+		void stretch(const std::string& image, const ska::Rectangle& box, const ska::Color& tint, unsigned char alpha = 255) const;
 		// A bar in the groove of the theme : box is the inside of the groove
 		void bar(const ska::Rectangle& box, const Bar& bar) const;
 		// An image (or a part of it), scaled around its centre or its bottom centre, faded

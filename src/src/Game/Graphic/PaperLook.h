@@ -46,5 +46,7 @@ private:
 	ska::Shader m_shader;
 	Hook m_hook;
 	Mask m_mask;
+	// The menu is open : the world goes back to its sketch (0 .. 1), fades over its frames
+	float m_sketch = 0.F;
 	mutable ska::Renderer* m_renderer = nullptr;
 };

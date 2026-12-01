@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <stdexcept>
 #include "Palette.h"
@@ -28,7 +29,10 @@ void Ui::Palette::read(std::istream& file) {
 		}
 		const auto name = Trim(line.substr(0, equal));
 		const auto value = Trim(line.substr(equal + 1));
-		const auto added = section == "[Color]" ? m_colors.emplace(name, ParseColor(value)).second : m_panels.emplace(name, value).second;
+		if (const auto space = section == "[Panel]" ? value.find(' ') : std::string::npos; space != std::string::npos) {
+			m_corners[name] = std::atoi(value.c_str() + space);
+		}
+		const auto added = section == "[Color]" ? m_colors.emplace(name, ParseColor(value)).second : m_panels.emplace(name, value.substr(0, value.find(' '))).second;
 		if (!added) {
 			throw std::runtime_error("theme : \"" + name + "\" is there twice");
 		}
@@ -49,6 +53,11 @@ const std::string& Ui::Palette::panel(const std::string& name) const {
 		throw std::runtime_error("no panel \"" + name + "\" in the theme (Data/Ui/theme.ini)");
 	}
 	return found->second;
+}
+
+int Ui::Palette::corner(const std::string& name) const {
+	const auto found = m_corners.find(name);
+	return found == m_corners.end() ? 0 : found->second;
 }
 
 Ui::Color4 Ui::Palette::parse(const std::string& text) const {

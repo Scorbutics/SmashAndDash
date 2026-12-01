@@ -53,15 +53,18 @@ end
 menu = function(choices: string[]) : int do
 	rowHeight = 44
 	Screen.push()
-	w = 190
-	h = 24 + choices.size() * rowHeight
-	box = Screen.panel(0, Panel, 14, 252, Screen.width() / 2 - w / 2, Screen.height() / 2 - h / 2, w, h)
+	w = 216
+	h = 40 + choices.size() * rowHeight
+	box = Screen.panel(0, "sheet", 40, 255, Screen.width() / 2 - w / 2, Screen.height() / 2 - h / 2, w, h)
 	places = [:]: int
 	choices | (label, i) do
 		key = (i: string)
 		places[key] = i
-		row = Screen.item(box, key, "", Teal, 10, 255, 10, 12 + i * rowHeight, w - 20, rowHeight - 6)
-		Screen.focusColor(Screen.text(row, label, 18, Ink, 0, "left", 16, 8), White)
+		row = Screen.item(box, key, "", "", 10, 255, 16, 18 + i * rowHeight, w - 32, rowHeight - 4)
+		wet = Screen.panel(row, "wash", 24, 190, 0, 0, w - 32, rowHeight - 4)
+		Screen.tint(wet, "ochre.deep")
+		Screen.whenFocused(wet)
+		Screen.font(Screen.text(row, label, 20, Ink, 0, "left", 20, 6), "title")
 	end
 	answer = -2
 	while answer == -2 do

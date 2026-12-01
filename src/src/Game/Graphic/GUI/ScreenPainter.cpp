@@ -96,13 +96,15 @@ void Ui::ScreenPainter::render(Canvas& canvas, const ScreenModel& screen, unsign
 			case NodeKind::Item: {
 				const auto& image = focused && node.kind == NodeKind::Item ? node.focusedImage : node.image;
 				if (!image.empty()) {
-					canvas.panel(image, box, node.corner, fade(static_cast<unsigned char>(node.alpha)));
+					const auto tint = Colour(paint);
+					canvas.panel(image, box, node.corner, fade(static_cast<unsigned char>(node.alpha)), node.tinted ? &tint : nullptr);
 				}
 				break;
 			}
 			case NodeKind::Text: {
 				auto style = TextStyle{};
 				style.size = static_cast<unsigned int>(node.size);
+				style.font = static_cast<unsigned int>(node.font);
 				style.color = Colour(paint);
 				style.alpha = alpha;
 				style.scale = (node.bindScale.empty() ? 1.F : screen.value(node.bindScale, 1.F)) + node.swell * wave;
@@ -119,6 +121,9 @@ void Ui::ScreenPainter::render(Canvas& canvas, const ScreenModel& screen, unsign
 				canvas.text(text, style, box.x, box.y, node.align == "center" ? Align::Center : (node.align == "right" ? Align::Right : Align::Left));
 				break;
 			}
+			case NodeKind::Stretch:
+				canvas.stretch(node.image, box, Colour(paint), alpha);
+				break;
 			case NodeKind::Sprite:
 				sprite(canvas, node.monster, box.x, box.y, node.scale, alpha, time);
 				break;
@@ -150,7 +155,12 @@ void Ui::ScreenPainter::render(Canvas& canvas, const ScreenModel& screen, unsign
 					bar.trail = screen.value(node.bindTrail, bar.ratio);
 				}
 				bar.fromRight = node.fromRight;
-				bar.fill = node.health ? Theme::color(bar.ratio > 0.5F ? "hp.high" : (bar.ratio > 0.25F ? "hp.middle" : "hp.low")) : Colour(paint);
+				bar.fill = node.health ? (node.brush ? Theme::color(bar.ratio > 0.5F ? "hp.paint.high" : (bar.ratio > 0.25F ? "hp.paint.middle" : "hp.paint.low"))
+					: Theme::color(bar.ratio > 0.5F ? "hp.high" : (bar.ratio > 0.25F ? "hp.middle" : "hp.low"))) : Colour(paint);
+				if (node.brush) {
+					canvas.brushBar(box, bar, alpha);
+					break;
+				}
 				canvas.bar(box, bar);
 				break;
 			}

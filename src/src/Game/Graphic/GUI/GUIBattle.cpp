@@ -134,12 +134,12 @@ const std::string& GUIBattle::name(ska::EntityId entity) const {
 		const auto& bc = m_entities.getComponent<BattleComponent>(entity);
 		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(bc.monster) + ".ini" };
 		// A wild Pokemon of a grade : its grade after its name (Mobs/Grade.h)
-		auto label = Upper(data.exists("Description name") ? data.get<std::string>("Description name") : "?");
+		auto label = data.exists("Description name") ? data.get<std::string>("Description name") : std::string{ "?" };
 		switch (static_cast<Grade>(bc.grade)) {
-		case Grade::Leader: label += " (MENEUR)"; break;
-		case Grade::Alpha: label += " (ALPHA)"; break;
-		case Grade::Champion: label += " (CHAMPION)"; break;
-		case Grade::Boss: label += " (BOSS)"; break;
+		case Grade::Leader: label += ", meneur"; break;
+		case Grade::Alpha: label += ", alpha"; break;
+		case Grade::Champion: label += ", champion"; break;
+		case Grade::Boss: label += ", boss"; break;
 		default: break;
 		}
 		found = m_names.emplace(entity, std::move(label)).first;
@@ -313,7 +313,8 @@ void GUIBattle::feedFighter(const std::string& key, ska::EntityId entity) {
 	auto& model = m_hud.model();
 	// The panel shakes after a hit
 	model.set(key + ".shake", state.barShake > 0 ? static_cast<float>(static_cast<int>((state.barShake / 25) % 2 == 0 ? 1 : -1) * static_cast<int>(1 + state.barShake / 80)) : 0.F);
-	model.setText(key + ".name", name(entity) + "  Nv." + std::to_string(bc.level) + (state.captured ? "  CAPTURÉ" : (state.knockedOut ? "  K.O." : "")));
+	model.setText(key + ".name", name(entity));
+	model.setText(key + ".level", state.captured ? "capturé" : (state.knockedOut ? "K.O." : "N. " + std::to_string(bc.level)));
 	const auto maxHp = static_cast<float>(std::max(1, bc.maxHp));
 	const auto hp = std::max(0.F, static_cast<float>(bc.hp));
 	model.set(key + ".hp", hp / maxHp);
@@ -379,19 +380,21 @@ void GUIBattle::layOut() {
 	const auto played = player != nullptr && !player->controlledByAI && m_entities.hasComponent<SkillsHolderComponent>(m_stage.player);
 	auto keys = std::vector<std::string>{};
 	auto names = std::vector<std::string>{};
+	auto types = std::vector<std::string>{};
 	if (played) {
 		const auto& skills = m_entities.getComponent<SkillsHolderComponent>(m_stage.player).skills;
 		for (auto index = std::size_t{ 0 }; index < skills.size(); index++) {
 			if (skills[index].particleNumber > 0) {
 				keys.push_back(std::to_string(index + 1));
-				names.push_back(Upper(skills[index].name));
+				names.push_back(skills[index].name);
+				types.push_back(skills[index].type);
 				signature += keys.back() + names.back() + "\n";
 			}
 		}
 	}
 	// E (the "Obj." of the pad) uses the item, R (the "Suiv." of the pad) chooses the next one
 	const auto& item = m_stage.itemSlot;
-	const auto label = played && item.item >= 0 ? Upper(item.name) + " x" + std::to_string(item.amount) : std::string{};
+	const auto label = played && item.item >= 0 ? item.name + " x" + std::to_string(item.amount) : std::string{};
 	signature += (played ? "played " : "") + label;
 	if (!m_hud.built() || m_hud.stale() || signature != m_laid) {
 		m_laid = signature;
@@ -400,7 +403,7 @@ void GUIBattle::layOut() {
 			m_hud.call("panel", { text("f" + std::to_string(i)), ska::NodeValue{ shown[i].player }, ska::NodeValue{ shown[i].left }, ska::NodeValue{ static_cast<long>(shown[i].slot) } });
 		}
 		if (played) {
-			m_hud.call("skills", { texts(keys), texts(names) });
+			m_hud.call("skills", { texts(keys), texts(names), texts(types) });
 			if (!label.empty()) {
 				m_hud.call("item", { text(label), ska::NodeValue{ static_cast<long>(keys.size()) } });
 			}
@@ -450,7 +453,14 @@ void GUIBattle::renderBanner(ska::Renderer& renderer) const {
 	}
 	const auto color = banner == "K.O. !" ? Theme::color("banner.ko") : (banner == "FUITE !" ? Theme::color("white") : Theme::color("banner"));
 	const auto screen = m_camera.getScreenSize();
-	canvas.text(banner, Style(64, color, true, scale, alpha), screen.x / 2, screen.y / 2 - 80, Ui::Align::Center);
+	// A stroke of the brush, laid from the left, and its word
+	const auto laid = age < 160 ? static_cast<float>(age) / 160.F : 1.F;
+	const auto width = 620;
+	const auto top = screen.y / 2 - 100;
+	canvas.stretch("stroke.banner", ska::Rectangle{ screen.x / 2 - width / 2, top, static_cast<int>(static_cast<float>(width) * laid), 112 }, Theme::color("ink", 235), alpha);
+	auto style = Style(58, color, false, scale, alpha);
+	style.font = 1;
+	canvas.text(banner, style, screen.x / 2, top + 14, Ui::Align::Center);
 }
 
 const ska::Texture& GUIBattle::skillSprite(int id) const {
@@ -641,7 +651,7 @@ void GUIBattle::feedOutro() {
 		ratio = outro.progressAfter;
 	}
 
-	model.setText("name", Upper(outro.pokemon) + "  Nv." + std::to_string(level));
+	model.setText("name", outro.pokemon + "  N. " + std::to_string(level));
 	model.set("experience", std::clamp(ratio, 0.F, 1.F));
 	// A level won : it pops over the card
 	model.set("level", level > outro.levelBefore ? 1.F : 0.F);

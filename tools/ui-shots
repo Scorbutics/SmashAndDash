@@ -58,7 +58,7 @@ class Film:
 
 
 def play(film):
-    film.up("--save", "save1", "--seed", "7", "--fixed-step", "--pause-at", "160", "--env", "SAD_PAPER=0")
+    film.up("--save", "save1", "--seed", "7", "--fixed-step", "--pause-at", "160", "--env", "SAD_PAPER=" + os.environ.get("SAD_PAPER", "0"))
     try:
         film.now("Map.scene(7)")
         film.now('Engine.setVariable("item_0", 5)\nParty.setLevel(0, 12)\nParty.setLevel(1, 9)')

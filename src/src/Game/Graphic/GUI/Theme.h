@@ -20,5 +20,9 @@ namespace Theme {
 
 	// A panel of the theme by its name (Data/Ui/theme.ini, "paper"), a 9-slice image over a rectangle : its corners ("corner" pixels) as they are, its edges and its centre
 	// repeated. "alpha" : its opacity
-	void panel(ska::Renderer& renderer, const std::string& name, const ska::Rectangle& box, int corner, unsigned char alpha = 255);
+	void panel(ska::Renderer& renderer, const std::string& name, const ska::Rectangle& box, int corner, unsigned char alpha = 255, const ska::Color* tint = nullptr);
+
+	// A part of an image of the theme (by its name) stretched over a rectangle, tinted
+	void stretch(ska::Renderer& renderer, const std::string& name, const ska::Rectangle& part, const ska::Rectangle& box, const ska::Color& tint, unsigned char alpha = 255);
+	const ska::Texture& picture(const std::string& name);
 }

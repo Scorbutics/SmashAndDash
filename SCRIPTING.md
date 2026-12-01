@@ -222,6 +222,10 @@ A screen is a script of `Data/Ui`: it decides its layout and its content; the ga
 
 The colours and the panels of the interface are in `Data/Ui/theme.ini`, by name, and nowhere else: a screen says `"ink"`, `"ink/50"` (half seen), `"paper"`; the C++ `Theme::color("ink")`, `canvas.panel("paper", ...)`. `tools/ui-theme` (`ctest -R sad_theme`) fails on a colour written in a screen, on a name that is not in the theme, on one nobody uses. What is not the interface (the weather, the battleground of a clash) keeps its own.
 
+### The sketchbook
+
+The look: papyrus, pencil, washes of watercolour, strokes of the brush; pencil is what is empty or K.O., paint what is alive. The images are made by `tools/tilegen/ui_paper.py` from the colours of the theme (what is tinted when drawn is white); a panel of the theme has its own corners (`sheet = paper_sheet.png 40`). Verbs: `Screen.tint(panel, color)` (a wash), `Screen.brush(bar)`, `Screen.stretch(parent, image, color, x, y, w, h)` (a stroke, a rule, a fold), `Screen.font(text, "title" or "note")`. The menu open, the world goes back to its sketch (`PaperLook`). Done: the menu (its frame, the team), the battles; the other screens still have the old panels.
+
 ### The pieces over the map and the battles
 
 The banner of a zone, the notices of the Carnet, the cards, the messages, the choices, the panels of the battles are laid out by `Data/Ui/hud/*.miniska` (`Graphic/GUI/ScreenOverlay`): the game calls a function when what is shown changes (never each frame), it adds the nodes with `game.screen`. What changes each frame is given by the game by name: `Screen.bindText(node, "f0.name")`, `bindRatio`, `bindTrail`, `bindWidth`, `bindScale`; `bindShown`, `bindX`, `bindY` are for the nodes put in it after too. Such a function cannot wait, and cannot be called while a script runs (a message is shown by one). The title stays in C++: no script runs before a save is played. Test: `tests/hud_test.miniska`.

@@ -26,7 +26,7 @@ namespace Ui {
 		int h = 0;
 	};
 
-	enum class NodeKind { Fill, Panel, Item, Text, Sprite, Bar, Image, Sheet };
+	enum class NodeKind { Fill, Panel, Item, Text, Sprite, Bar, Image, Sheet, Stretch };
 
 	struct ScreenNode {
 		int id = 0;
@@ -68,6 +68,10 @@ namespace Ui {
 		std::string track;
 		// The key 1 to 4 that chooses it (0 : none)
 		int hotkey = 0;
+		// A panel, a stretched image : tinted by its colour. A bar painted with a brush. A text : its font (0 text, 1 title, 2 note)
+		bool tinted = false;
+		bool brush = false;
+		int font = 0;
 		// A bar filled from its right ; its colour after its ratio (theme : hp.high, hp.middle, hp.low)
 		bool fromRight = false;
 		bool health = false;

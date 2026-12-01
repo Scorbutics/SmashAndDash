@@ -23,6 +23,8 @@ namespace {
 SKA_GAME_EXPORT void init() {
 	// The game resources are in the game directory, not in the ska "resources" one
 	ska::SDLFont::DEFAULT_FONT_FILE = "Fonts/FiraSans-Medium.ttf";
+	// The titles, the notes (Ui::TextStyle::font)
+	ska::SDLFont::FAMILIES = { "Fonts/GenBkBasB.ttf", "Fonts/GenBkBasBI.ttf" };
 	ska::GUI::MENU_DEFAULT_THEME_PATH = "Menu/default_theme/";
 	Game() = ska::GameApp::instantiate();
 }

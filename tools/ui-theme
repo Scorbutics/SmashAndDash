@@ -59,16 +59,19 @@ for path in files("Data/Ui/**/*.miniska", "Data/Battle/turn.miniska"):
         if re.search(r'"#[0-9a-fA-F]{6}', code):
             errors.append(f"{where} : a colour out of the theme : {line.strip()[:90]}")
         # (The colour and the image are the second argument of most of the verbs)
-        for verb, args in re.findall(r"Screen\.(fill|pulse|focusColor|panel)\((.*)", code):
-            place = {"fill": 1, "pulse": 1, "focusColor": -1, "panel": 1}[verb]
+        for verb, args in re.findall(r"Screen\.(fill|pulse|focusColor|panel|tint)\((.*)", code):
+            place = {"fill": 1, "pulse": 1, "focusColor": -1, "panel": 1, "tint": -1}[verb]
             name = re.findall(r'"([^"]*)"', args)
             if verb in ("fill", "panel") and len(args.split(",")) > place and re.fullmatch(r'\s*"[^"]*"\s*', args.split(",")[place]):
                 wants("Panel" if verb == "panel" else "Color", args.split(",")[place].strip(" \"").split("/")[0], where)
-            elif verb in ("pulse", "focusColor") and name and re.search(r'"\s*\)\s*$', code):
+            elif verb in ("pulse", "focusColor", "tint") and name and re.search(r'"\s*\)\s*$', code):
                 wants("Color", name[-1].split("/")[0], where)
         for name in re.findall(r'"([^"]*)"', code):
             if name.split("/")[0] in theme["Color"] | theme["Panel"]:
                 used.add(name.split("/")[0])
+
+# The images made from it
+used.update(re.findall(r'c\["([^"]+)"\]', read("tools/tilegen/ui_paper.py")))
 
 for name in sorted(theme["Color"] - used):
     errors.append(f"Data/Ui/theme.ini : nobody uses the colour \"{name}\"")

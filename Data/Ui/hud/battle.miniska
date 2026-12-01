@@ -2,131 +2,147 @@
 # frame is given by the game under the name of its piece : "f0.hp"...
 Screen = import "bind:game.screen"
 Math = import "bind:std.native.math"
+Ui = import "wd:Data/Ui/ui"
 
 Margin = 14
-PanelH = 84
-SlotH = 44
-Gap = 10
+PanelH = 78
+SlotH = 46
+Gap = 8
 
-# The panel of a fighter : on the left for the side of the player, "slot" its rank there (they are stacked)
+title = function(parent: int, value: string, size: int, color: string, align: string, x: int, y: int) : int do
+	node = Screen.text(parent, value, size, color, 0, align, x, y)
+	Screen.font(node, "title")
+	return node
+end
+note = function(parent: int, value: string, size: int, color: string, align: string, x: int, y: int) : int do
+	node = Screen.text(parent, value, size, color, 0, align, x, y)
+	Screen.font(node, "note")
+	return node
+end
+
+# The panel of a fighter, a scrap of paper : on the left for the side of the player, "slot" its rank there (they are stacked)
 panel = function(key: string, player: bool, left: bool, slot: int) : bool do
-	w = Math.min(440, Screen.width() / 2 - 70)
-	x = Margin
+	w = Math.min(404, Screen.width() / 2 - 70)
+	x = 8
 	if !left
-		x = Screen.width() - Margin - w
+		x = Screen.width() - 8 - w
 	end
-	box = Screen.panel(0, "paper", 16, 240, x, Margin + slot * (PanelH + 8), w, PanelH)
+	box = Screen.panel(0, "scrap", 24, 255, x, 6 + slot * PanelH, w, PanelH + 8)
 	Screen.bindX(box, key + ".shake")
-
-	# Who it is
-	tag = "SAUVAGE"
-	tagW = 92
-	color = "danger"
+	# Who it is : its name towards the edge of the screen, its level towards the middle
+	ink = "seal"
 	if player
-		tag = "VOUS"
-		tagW = 62
-		color = "focus"
+		ink = "indigo"
 	end
-	tagX = 12
-	nameX = 12 + tagW + 10
-	side = "left"
-	tagsX = 14
+	side = 13
 	if !left
-		tagX = w - 12 - tagW
-		nameX = tagX - 10
-		side = "right"
-		tagsX = w - 14
+		side = w - 17
 	end
-	pill = Screen.panel(box, color, 8, 255, tagX, 9, tagW, 24)
-	Screen.text(pill, tag, 14, "white", 0, "center", tagW / 2, 2)
-	Screen.bindText(Screen.text(box, "", 18, "ink", 0, side, nameX, 9), key + ".name")
+	Screen.fill(box, ink + "/85", side, 12, 4, PanelH - 16)
+	if left
+		Screen.bindText(title(box, "", 22, "ink", "left", 28, 8), key + ".name")
+		Screen.bindText(note(box, "", 17, "graphite", "right", w - 22, 13), key + ".level")
+	else
+		Screen.bindText(title(box, "", 22, "ink", "right", w - 22, 8), key + ".name")
+		Screen.bindText(note(box, "", 17, "graphite", "left", 28, 13), key + ".level")
+	end
 
 	# The hit points : they go towards the middle of the screen, what is lost stays a moment
-	life = Screen.bar(box, 1.0, "hp.high", 14, 40, w - 28, 18)
+	life = Screen.bar(box, 1.0, "hp.paint.high", 28, 38, w - 50, 17)
+	Screen.brush(life)
 	Screen.health(life)
 	Screen.bindRatio(life, key + ".hp")
 	Screen.bindTrail(life, key + ".trail")
 	if !left
 		Screen.fromRight(life)
 	end
-	if player
-		Screen.bindText(Screen.text(box, "", 14, "white", 2, "right", w - 20, 41), key + ".life")
+	# Its status, the changes of its statistics ; what is left of its life
+	if left
+		Screen.bindText(Screen.text(box, "", 13, "seal", 0, "left", 28, 58), key + ".tags")
+	else
+		Screen.bindText(Screen.text(box, "", 13, "seal", 0, "right", w - 22, 58), key + ".tags")
 	end
-	# Its status, the changes of its statistics
-	Screen.bindText(Screen.text(box, "", 13, "battle.tags", 0, side, tagsX, 64), key + ".tags")
-
-	# Out of the arena : the time left before it fled
 	if player
-		flee = Screen.panel(box, "dark", 8, 255, 0, PanelH + 4, w / 2, 30)
+		Screen.bindText(Screen.text(box, "", 13, "ink", 0, "right", w - 22, 58), key + ".life")
+		# Out of the arena : the time left before it fled
+		flee = Screen.panel(box, "scrap", 24, 255, 0, PanelH + 34, 150, 42)
 		Screen.bindShown(flee, "flee")
-		Screen.bindWidth(Screen.fill(flee, "battle.flee", 6, 22, w / 2 - 12, 4), "flee")
-		Screen.text(flee, "FUITE...", 16, "white", 0, "left", 12, 3)
+		Screen.bindWidth(Screen.fill(flee, "seal", 16, 31, 118, 3), "flee")
+		note(flee, "Fuite...", 17, "seal", "left", 18, 8)
 	end
 	return true
 end
 
 # Where the row of the skills starts : in the middle of the room left by the cards of the map
 rowX = function(skills: int) : int do
-	return Math.max(Margin, (Screen.width() - 300) / 2 - (skills * 176 + skills * Gap + 132) / 2)
+	return Math.max(8, (Screen.width() - 300) / 2 - (skills * 178 + skills * Gap + 136) / 2)
 end
 
-# A panel, its key in a pill, the cooldown a shade shrinking over it
-slot = function(key: string, hint: string, label: string, x: int, y: int, w: int, hintW: int) do
-	box = Screen.panel(0, "paper", 16, 240, x, y, w, SlotH)
-	Screen.bindShown(Screen.panel(box, "focus", 8, 255, 5, 5, hintW, SlotH - 10), key + ".ready")
-	Screen.bindShown(Screen.panel(box, "dark", 8, 255, 5, 5, hintW, SlotH - 10), key + ".wait")
+# A scrap of paper : its key painted in its colour, dried up while it waits
+slot = function(key: string, hint: string, label: string, color: string, x: int, y: int, w: int, hintW: int) do
+	box = Screen.panel(0, "scrap", 24, 255, x, y, w, SlotH + 4)
+	ready = Screen.panel(box, "wash", 24, 255, 7, 6, hintW, SlotH - 9)
+	Screen.tint(ready, color)
+	Screen.bindShown(ready, key + ".ready")
+	dry = Screen.panel(box, "wash.thin", 24, 120, 7, 6, hintW, SlotH - 9)
+	Screen.tint(dry, "graphite")
+	Screen.bindShown(dry, key + ".wait")
 	if hint.size() > 1
-		Screen.text(box, hint, 15, "white", 0, "center", 5 + hintW / 2, 13)
+		note(box, hint, 16, "ink", "center", 7 + hintW / 2, 12)
 	else
-		Screen.text(box, hint, 20, "white", 0, "center", 5 + hintW / 2, 10)
+		title(box, hint, 22, "ink", "center", 7 + hintW / 2, 7)
 	end
-	Screen.bindShown(Screen.text(box, label, 15, "ink", 0, "left", hintW + 14, 13), key + ".ready")
-	Screen.bindShown(Screen.text(box, label, 15, "faded", 0, "left", hintW + 14, 13), key + ".wait")
-	Screen.bindWidth(Screen.fill(box, "battle.cooldown", hintW + 8, 5, w - hintW - 14, SlotH - 10), key + ".cooldown")
+	Screen.bindShown(Screen.text(box, label, 15, "ink", 0, "left", hintW + 16, 13), key + ".ready")
+	wait = Screen.text(box, label, 15, "faded.ink/75", 0, "left", hintW + 16, 13)
+	Screen.bindShown(wait, key + ".wait")
+	# What is left to wait : a stroke that shortens under its name
+	line = Screen.fill(box, "graphite/80", hintW + 16, SlotH - 10, w - hintW - 32, 2)
+	Screen.bindWidth(line, key + ".cooldown")
 end
 
-# The skills : their keys and their names ; the dodge
-skills = function(keys: string[], names: string[]) : bool do
+# The skills : their keys, their names, their types ; the dodge
+skills = function(keys: string[], names: string[], types: string[]) : bool do
 	x = rowX(keys.size())
-	y = Screen.height() - SlotH - Margin
+	y = Screen.height() - SlotH - 12
 	keys | (key, i) do
-		slot("s" + key, key, names[i], x + i * (176 + Gap), y, 176, 30)
+		slot("s" + key, key, names[i], Ui.typeColor(types[i]), x + i * (178 + Gap), y, 178, 34)
 	end
-	slot("dodge", "ESP", "ESQUIVE", x + keys.size() * (176 + Gap), y, 132, 46)
+	slot("dodge", "Esp", "Esquive", "graphite", x + keys.size() * (178 + Gap), y, 136, 46)
 	return true
 end
 
 # The item of the trainer, over the skills
 item = function(label: string, count: int) : bool do
 	x = rowX(count)
-	y = Screen.height() - 2 * SlotH - Margin - Gap
-	slot("item", "E", label, x, y, 214, 30)
-	Screen.text(0, "R : OBJET SUIVANT", 13, "white", 2, "left", x + 224, y + 14)
+	y = Screen.height() - 2 * SlotH - 12 - Gap
+	slot("item", "E", label, "ochre.deep", x, y, 178, 34)
+	next = Screen.panel(0, "scrap", 24, 255, x + 178 + Gap, y + 6, 142, 38)
+	note(next, "R : objet suivant", 15, "ink", "center", 71, 8)
 	return true
 end
 
 # The bond of the trainer and its Pokemon, under the panel of the player
 bond = function() : bool do
-	pill = Screen.panel(0, "focus", 8, 230, 26, 106, 62, 24)
-	Screen.bindShown(pill, "bond.filling")
-	Screen.text(pill, "LIEN", 14, "white", 0, "center", 31, 2)
-	gauge = Screen.bar(pill, 0.0, "bond", 76, 7, 170, 10)
+	box = Screen.panel(0, "scrap", 24, 255, 8, PanelH + 8, 236, 36)
+	Screen.bindShown(box, "bond.filling")
+	note(box, "Lien", 16, "ink", "left", 20, 6)
+	gauge = Screen.bar(box, 0.0, "ochre.deep", 64, 12, 152, 11)
+	Screen.brush(gauge)
 	Screen.bindRatio(gauge, "bond")
 
-	full = Screen.panel(0, "danger", 8, 230, 26, 106, 62, 24)
+	full = Screen.panel(0, "scrap", 24, 255, 8, PanelH + 8, 320, 36)
 	Screen.bindShown(full, "bond.full")
-	Screen.text(full, "LIEN", 14, "white", 0, "center", 31, 2)
-	whole = Screen.bar(full, 1.0, "bond.full", 76, 7, 170, 10)
+	note(full, "Lien", 16, "seal", "left", 20, 6)
+	whole = Screen.bar(full, 1.0, "seal", 64, 12, 152, 11)
+	Screen.brush(whole)
 	Screen.bindRatio(whole, "bond")
-	Screen.pulse(whole, "bond.full.high")
-	call = Screen.text(0, "F : LIEN !", 16, "bond.ready", 2, "left", 288, 107)
+	Screen.pulse(whole, "ochre.deep")
+	call = note(full, "F : Lien !", 17, "seal", "left", 230, 5)
 	Screen.bindShown(call, "bond.call")
-	Screen.swell(call, 0.08)
 	return true
 end
 
 versus = function() : bool do
-	Screen.text(0, "VS", 26, "white", 2, "center", Screen.width() / 2, 28)
 	return true
 end
 
@@ -134,16 +150,18 @@ end
 outro = function(experience: int) : bool do
 	w = 460
 	h = 92
-	box = Screen.panel(0, "paper", 16, 240, Screen.width() / 2 - w / 2, 0, w, h)
+	box = Screen.panel(0, "scrap", 24, 255, Screen.width() / 2 - w / 2, 0, w, h)
 	Screen.bindY(box, "y")
-	pill = Screen.panel(box, "focus", 8, 255, 12, 9, 62, 24)
-	Screen.text(pill, "EXP", 14, "white", 0, "center", 31, 2)
-	Screen.bindText(Screen.text(box, "", 18, "ink", 0, "left", 84, 9), "name")
+	Screen.bindText(title(box, "", 22, "ink", "left", 26, 10), "name")
 	if experience > 0
-		Screen.text(box, "+" + (experience: string) + " EXP", 18, "experience.text", 0, "right", w - 14, 9)
+		note(box, "+" + (experience: string) + " exp.", 18, "indigo", "right", w - 26, 14)
 	end
-	Screen.bindRatio(Screen.bar(box, 0.0, "experience", 14, 44, w - 28, 16), "experience")
-	level = Screen.text(box, "NIVEAU SUPÉRIEUR !", 30, "banner", 2, "center", w / 2, h + 10)
+	bar = Screen.bar(box, 0.0, "indigo", 26, 50, w - 52, 17)
+	Screen.brush(bar)
+	Screen.bindRatio(bar, "experience")
+	paint = Screen.stretch(box, "stroke.banner", "ink", w / 2 - 180, h + 2, 360, 56)
+	Screen.bindShown(paint, "level")
+	level = title(box, "Niveau supérieur !", 28, "banner", "center", w / 2, h + 9)
 	Screen.bindShown(level, "level")
 	Screen.bindScale(level, "level.scale")
 	return true

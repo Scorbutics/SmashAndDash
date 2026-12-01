@@ -1629,6 +1629,27 @@ ScreenScriptModule::ScreenScriptModule(ska::scripting::ScriptVM& vm, WorldState&
 	m_builder.bindField("focused", [screen](std::vector<ska::NodeValue>) { return ska::NodeValue{ std::make_shared<std::string>(screen().focused()) }; });
 	m_builder.bindField("notice", [screen](std::vector<ska::NodeValue> params) { screen().notice(String(params[0])); return ska::NodeValue{}; });
 
+	m_builder.bindField("stretch", [node, add, box](std::vector<ska::NodeValue> params) {
+		auto made = node(Ui::NodeKind::Stretch, params[0]);
+		made.image = String(params[1]);
+		made.color = Ui::GamePalette().parse(String(params[2]));
+		made.box = box(params, 3);
+		return add(std::move(made));
+	});
+	m_builder.bindField("tint", [find](std::vector<ska::NodeValue> params) {
+		const auto color = Ui::GamePalette().parse(String(params[1]));
+		return find(params[0], [&color](Ui::ScreenNode& n) { n.tinted = true; n.color = n.focusedColor = color; });
+	});
+	m_builder.bindField("brush", [find](std::vector<ska::NodeValue> params) {
+		return find(params[0], [](Ui::ScreenNode& n) { n.brush = true; });
+	});
+	m_builder.bindField("font", [find](std::vector<ska::NodeValue> params) {
+		const auto name = String(params[1]);
+		if (name != "text" && name != "title" && name != "note") {
+			throw std::runtime_error("\"" + name + "\" is not a font (text, title, note)");
+		}
+		return find(params[0], [&name](Ui::ScreenNode& n) { n.font = name == "title" ? 1 : (name == "note" ? 2 : 0); });
+	});
 	m_builder.bindField("part", [find, box](std::vector<ska::NodeValue> params) {
 		const auto part = box(params, 1);
 		return find(params[0], [&part](Ui::ScreenNode& n) { n.part = part; });

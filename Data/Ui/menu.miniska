@@ -61,10 +61,10 @@ focused = function(): Entry() do
 end
 
 # An item, remembered
-add = function(kind: string, index: int, parent: int, image: string, x: int, y: int, w: int, h: int): int do
+add = function(kind: string, index: int, parent: int, image: string, focusedImage: string, x: int, y: int, w: int, h: int): int do
 	key = kind + (index: string)
 	entries[key] = Entry(kind, index)
-	node = Screen.item(parent, key, image, Ui.Teal, 12, 240, x, y, w, h)
+	node = Screen.item(parent, key, image, focusedImage, 12, 240, x, y, w, h)
 	if kind != "tab"
 		Screen.group(node, "content")
 	end
@@ -106,43 +106,144 @@ end
 
 # ---- The team ----
 
+title = function(parent: int, value: string, size: int, color: string, align: string, x: int, y: int): int do
+	node = Screen.text(parent, value, size, color, 0, align, x, y)
+	Screen.font(node, "title")
+	return node
+end
+note = function(parent: int, value: string, size: int, color: string, align: string, x: int, y: int): int do
+	node = Screen.text(parent, value, size, color, 0, align, x, y)
+	Screen.font(node, "note")
+	return node
+end
+
+# Its picture of the Carnet : painted, a sketch when it cannot fight anymore
+picture = function(parent: int, monster: int, knocked: bool, x: int, y: int, side: int) do
+	file = "./Menu/carnet/" + (monster: string)
+	if knocked
+		file = file + "_sketch"
+	end
+	file = file + ".png"
+	if Screen.exists(file)
+		Screen.image(parent, file, x, y, side, side)
+	else
+		Screen.sprite(parent, monster, 1.7, x + side / 2, y + side)
+	end
+end
+
+lifeBar = function(parent: int, index: int, x: int, y: int, w: int, h: int) do
+	bar = Screen.bar(parent, hpRatio(index), "hp.paint.high", x, y, w, h)
+	Screen.brush(bar)
+	Screen.health(bar)
+end
+
+# The types : their names over a wash of their colour
+typeNames = function(parent: int, types: string[], right: int, y: int) do
+	at = right
+	types | (type) do
+		w = 26 + type.size() * 8
+		at = at - w
+		Screen.tint(Screen.panel(parent, "wash", 24, 215, at, y, w, 30), Ui.typeColor(type))
+		note(parent, type, 16, "ink", "center", at + w / 2, y + 3)
+	end
+end
+
+# The left page : the team, an empty place is a frame of pencil. The one that has the focus is on a wash
 teamPage = function(area: int, w: int, h: int) do
 	count = Storage.size(false)
-	if count == 0
-		Screen.text(area, "Aucun Pokémon dans l'équipe.", 20, Ui.Soft, 0, "center", w / 2, 40)
-		return
-	end
-	pad = 18
-	cardW = (w - 3 * pad) / 2
-	cardH = (h - 4 * pad - 40) / 3
+	cellW = (w - 70) / 2
+	cellH = (h - 92) / 3
 	i = 0
-	while i < count do
-		x = pad + (i % 2) * (cardW + pad)
-		y = pad + (i / 2) * (cardH + pad)
-		knocked = Storage.hp(false, i) <= 0
-		image = Ui.Dark
-		if knocked
-			image = Ui.Red
-		end
-		card = add("team", i, area, image, x, y, cardW, cardH)
-		Screen.sprite(card, Storage.monster(false, i), 1.7, 54, cardH + 6)
-		Screen.text(card, Storage.name(false, i), 20, Ui.White, 0, "left", 110, 10)
-		Screen.text(card, "N. " + (Storage.level(false, i): string), 16, Ui.Gold, 0, "right", cardW - 14, 12)
-		ratio = hpRatio(i)
-		Screen.bar(card, ratio, hpColor(ratio), 110, 42, cardW - 128, 10)
-		state = life(i) + " PV"
-		if knocked
-			state = "K.O."
-		end
-		Screen.text(card, state, 13, Ui.White, 0, "left", 110, 58)
-		Ui.pills(card, Storage.types(false, i), 110, cardH - 30)
-		if i == 0
-			Screen.text(card, "EN TÊTE", 11, Ui.Gold, 0, "right", cardW - 14, cardH - 24)
-		end
-		if i == moving
-			Screen.text(card, "À DÉPLACER", 13, Ui.Gold, 2, "center", cardW / 2, cardH / 2 - 8)
+	while i < Storage.capacity(false) do
+		x = 28 + (i % 2) * (cellW + 12)
+		y = 66 + (i / 2) * cellH
+		if i >= count
+			Screen.panel(area, "pencil", 24, 110, x + 8, y + 8, cellW - 16, cellH - 18)
+		else
+			knocked = Storage.hp(false, i) <= 0
+			card = add("team", i, area, "", "", x, y, cellW, cellH)
+			wet = Screen.panel(card, "wash", 24, 190, 0, 0, cellW, cellH - 4)
+			Screen.tint(wet, "ochre.deep")
+			Screen.whenFocused(wet)
+			side = Math.min(cellH - 40, 78)
+			picture(card, Storage.monster(false, i), knocked, 6, (cellH - side) / 2 - 2, side)
+			tx = side + 14
+			name = Storage.name(false, i)
+			size = 20
+			if name.size() > 8
+				size = 17
+			end
+			title(card, name, size, "ink", "left", tx, 14)
+			note(card, "Niveau " + (Storage.level(false, i): string), 16, "graphite", "left", tx, 42)
+			lifeBar(card, i, tx, 70, cellW - tx - 14, 13)
+			state = life(i)
+			if knocked
+				state = "K.O."
+			end
+			if i == moving
+				state = "à déplacer"
+			end
+			Screen.text(card, state, 13, "ink", 0, "left", tx, 88)
+			if i == 0
+				note(card, "en tête", 15, "seal", "right", cellW - 12, 85)
+			end
 		end
 		i = i + 1
+	end
+end
+
+# The right page : one of the team
+memberPage = function(area: int, x: int, w: int, h: int, index: int) do
+	if index >= Storage.size(false)
+		note(area, "Aucun Pokémon dans l'équipe.", 20, "graphite", "center", x + w / 2, h / 2)
+		return
+	end
+	types = Storage.types(false, index)
+	color = "type.normal"
+	if types.size() > 0
+		color = Ui.typeColor(types[0])
+	end
+	knocked = Storage.hp(false, index) <= 0
+	left = x + 26
+	inner = w - 60
+	top = h * 2 / 5
+	ground = Screen.panel(area, "wash.thin", 24, 255, left, 30, inner, top - 22)
+	if knocked
+		Screen.tint(ground, "graphite")
+	else
+		Screen.tint(ground, color)
+	end
+	Screen.panel(area, "pencil", 24, 200, left - 4, 26, inner + 8, top - 14)
+	side = top - 34
+	picture(area, Storage.monster(false, index), knocked, left + (inner - side) / 2, 36, side)
+
+	y = top + 22
+	title(area, Storage.name(false, index), 32, "ink", "left", left, y)
+	typeNames(area, types, left + inner, y + 8)
+	y = y + 44
+	Screen.stretch(area, "stroke.line", "ink", left, y, inner * 3 / 5, 7)
+	y = y + 14
+	note(area, "Niveau " + (Storage.level(false, index): string), 18, "graphite", "left", left, y)
+	Screen.text(area, life(index) + " PV", 15, "ink", 0, "right", left + inner, y + 3)
+	y = y + 28
+	lifeBar(area, index, left, y, inner, 17)
+	y = y + 25
+	experience = Screen.bar(area, Storage.experience(false, index), "indigo", left, y, inner, 8)
+	Screen.brush(experience)
+	y = y + 22
+	skills = Storage.skills(false, index)
+	kinds = Storage.skillTypes(false, index)
+	row = Math.min(38, (h - y - 24) / 4)
+	skills | (skill, k) do
+		kind = ""
+		if k < kinds.size()
+			kind = kinds[k]
+		end
+		at = y + k * row
+		Screen.tint(Screen.panel(area, "wash", 24, 255, left, at + 3, 24, 24), Ui.typeColor(kind))
+		Screen.text(area, skill, 17, "ink", 0, "left", left + 36, at + 4)
+		note(area, kind, 15, "graphite", "right", left + inner, at + 6)
+		Screen.stretch(area, "rule", "white", left, at + row - 6, inner, 5)
 	end
 end
 
@@ -163,7 +264,7 @@ bagPage = function(area: int, w: int, h: int, chosen: int) do
 	first = bagTop
 	items | (item, i) do
 		if i >= first && i < first + room
-			row = add("bag", i, area, Ui.Dark, 18, 18 + (i - first) * 52, listW - 18, 44)
+			row = add("bag", i, area, Ui.Dark, Ui.Teal, 18, 18 + (i - first) * 52, listW - 18, 44)
 			Screen.text(row, Bag.name(item), 18, Ui.White, 0, "left", 18, 10)
 			Screen.text(row, "x " + (Bag.count(item): string), 16, Ui.Gold, 0, "right", listW - 34, 12)
 		end
@@ -259,7 +360,7 @@ carnetPage = function(area: int, w: int, h: int) do
 			ink = Ui.White
 			small = "detail.focus"
 		end
-		row = add("page", i, area, image, 16, 16 + (i - first) * 62, listW, 54)
+		row = add("page", i, area, image, Ui.Teal, 16, 16 + (i - first) * 62, listW, 54)
 		Screen.focusColor(Screen.text(row, Pages.pageName(i), 17, ink, 0, "left", 14, 6), Ui.White)
 		total = species.size()
 		counts = "esquisses " + (seen: string) + "/" + (total: string) + "   peints " + (caught: string) + "/" + (total: string)
@@ -281,7 +382,7 @@ carnetPage = function(area: int, w: int, h: int) do
 	pageSpecies(page) | (id, k) do
 		x = sx + gap + (k % Columns) * (cellW + gap)
 		y = 60 + (k / Columns) * (cellH + gap)
-		cell = add("cell", k, area, "", x, y, cellW, cellH)
+		cell = add("cell", k, area, "", Ui.Teal, x, y, cellW, cellH)
 		Screen.group(cell, "cells")
 		Screen.whenFocused(Screen.fill(cell, Red, -3, -3, cellW + 6, cellH + 6))
 		Screen.whenFocused(Screen.fill(cell, Parchment, 0, 0, cellW, cellH))
@@ -302,7 +403,7 @@ end
 
 optionsPage = function(area: int, w: int) do
 	SettingNames | (name, i) do
-		row = add("option", i, area, Ui.Dark, 18, 18 + i * 64, w - 36, 54)
+		row = add("option", i, area, Ui.Dark, Ui.Teal, 18, 18 + i * 64, w - 36, 54)
 		Screen.adjustable(row)
 		rowW = w - 36
 		Screen.text(row, name, 19, Ui.White, 0, "left", 18, 14)
@@ -360,52 +461,71 @@ build = function() do
 	end
 	entries = [:]: Entry()
 	Screen.clear()
-	Ui.shade()
-	Screen.text(0, "Menu du dresseur", 30, Ui.White, 3, "left", 36, 24)
-	Screen.text(0, "Argent : " + (Bag.money(): string), 22, Ui.Gold, 3, "right", width - 36, 28)
+	# The world went back to its sketch (PaperLook) ; the book over it
+	Screen.fill(0, "paper.sheet/38", 0, 0, width, height)
+	bookX = 196
+	bookY = 28
+	w = width - bookX - 24
+	h = height - bookY - 44
 	i = 0
 	while i < TabNames.size() do
-		image = Ui.Panel
-		ink = Ui.Ink
-		small = Ui.Soft
+		x = 40
+		image = "tab"
 		if i == tab
-			image = Ui.Dark
-			ink = Ui.White
-			small = "detail.focus"
+			x = 22
+			image = "sheet"
 		end
-		y = 72 + i * 74
+		y = bookY + 34 + i * 82
 		box = 0
 		# (A Pokemon being moved : the tabs wait)
 		if moving < 0
-			box = add("tab", i, 0, image, 32, y, 230, 64)
-			arrow = Screen.text(box, ">", 24, Ui.White, 0, "left", 202, 16)
-			Screen.whenFocused(arrow)
-			Screen.bob(arrow)
+			box = add("tab", i, 0, image, image, x, y, bookX - x + 26, 70)
 		else
-			box = Screen.panel(0, image, 12, 240, 32, y, 230, 64)
+			box = Screen.panel(0, image, 24, 255, x, y, bookX - x + 26, 70)
 		end
-		Screen.slide(box, -40, 0)
-		Screen.focusColor(Screen.text(box, TabNames[i], 22, ink, 0, "left", 20, 8), Ui.White)
-		Screen.focusColor(Screen.text(box, TabDetails[i], 13, small, 0, "left", 20, 38), "detail.focus")
+		Screen.slide(box, 60, 0)
+		wet = Screen.panel(box, "wash.thin", 24, 255, 10, 8, bookX - x - 4, 52)
+		Screen.tint(wet, "ochre.deep")
+		Screen.whenFocused(wet)
+		if i == tab
+			Screen.stretch(box, "stroke.line", "seal", 18, 41, 118, 8)
+		end
+		title(box, TabNames[i], 24, "ink", "left", 22, 12)
 		i = i + 1
 	end
-	w = width - 312
-	h = height - 150
-	area = Screen.panel(0, Ui.Panel, 16, 245, 280, 72, w, h)
-	Screen.slide(area, 40, 0)
 	if tab == TeamTab
-		teamPage(area, w, h)
-	else if tab == BagTab
-		bagPage(area, w, h, chosen)
-	else if tab == CarnetTab
-		carnetPage(area, w, h)
-	else if tab == OptionsTab
-		optionsPage(area, w)
+		# An open book : the team, the one looked at
+		half = w / 2
+		book = Screen.panel(0, "sheet", 40, 255, bookX, bookY, half + 8, h)
+		Screen.panel(0, "sheet", 40, 255, bookX + half - 8, bookY, w - half + 8, h)
+		Screen.stretch(0, "fold", "white", bookX + half - 36, bookY + 8, 72, h - 18)
+		title(book, "Équipe", 30, "ink", "left", 34, 20)
+		note(book, (Bag.money(): string) + " pièces", 18, "graphite", "right", half - 34, 30)
+		teamPage(book, half, h)
+		looked = 0
+		if current.kind == "team"
+			looked = current.index
+		end
+		memberPage(book, half, w - half, h, looked)
 	else
-		Screen.text(area, "À bientôt !", 26, Ui.Soft, 0, "center", w / 2, h / 2 - 16)
+		sheet = Screen.panel(0, "sheet", 40, 255, bookX, bookY, w, h)
+		title(sheet, TabNames[tab], 30, "ink", "left", 34, 20)
+		note(sheet, (Bag.money(): string) + " pièces", 18, "graphite", "right", w - 34, 30)
+		areaW = w - 36
+		areaH = h - 80
+		area = Screen.fill(sheet, "white/0", 18, 60, areaW, areaH)
+		if tab == BagTab
+			bagPage(area, areaW, areaH, chosen)
+		else if tab == CarnetTab
+			carnetPage(area, areaW, areaH)
+		else if tab == OptionsTab
+			optionsPage(area, areaW)
+		else
+			note(area, "À bientôt !", 28, "graphite", "center", areaW / 2, areaH / 2 - 30)
+		end
 	end
 	if covered == false
-		Ui.hint(hintFor(current.kind))
+		note(0, hintFor(current.kind), 17, "ink", "center", bookX + w / 2, height - 36)
 	end
 end
 
@@ -468,45 +588,13 @@ summary = function(start: int) do
 	done = false
 	while done == false do
 		count = Storage.size(false)
-		w = Screen.width() - 312
-		h = Screen.height() - 150
+		# One sheet over the book : the whole page of the one looked at
+		w = Math.min(Screen.width() - 64, 560)
+		h = Screen.height() - 64
 		Screen.clear()
-		area = Screen.panel(0, Ui.Panel, 16, 255, 280, 72, w, h)
-		# Its portrait, big, on a lit floor
-		leftW = w * 2 / 5
-		leftH = h - 40
-		left = Screen.item(area, "close", Ui.Dark, Ui.Dark, 16, 240, 20, 20, leftW, leftH)
-		Screen.fill(left, "member.ground", 30, leftH - 90, leftW - 60, 24)
-		Screen.sprite(left, Storage.monster(false, index), 4.2, leftW / 2, leftH - 40)
-		Screen.text(left, Storage.name(false, index), 28, Ui.White, 0, "center", leftW / 2, 16)
-		Screen.text(left, "N. " + (Storage.level(false, index): string), 18, Ui.Gold, 0, "center", leftW / 2, 54)
-		x = leftW + 44
-		width = w - 24 - x
-		Ui.pills(area, Storage.types(false, index), x, 26)
-		Screen.text(area, "Points de vie", 15, Ui.Soft, 0, "left", x, 66)
-		Screen.text(area, life(index), 15, Ui.Ink, 0, "right", x + width, 66)
-		ratio = hpRatio(index)
-		Screen.bar(area, ratio, hpColor(ratio), x, 90, width, 12)
-		Screen.text(area, "Expérience", 15, Ui.Soft, 0, "left", x, 118)
-		Screen.bar(area, Storage.experience(false, index), "experience.menu", x, 142, width, 8)
-		Screen.text(area, "Capacités", 20, Ui.Ink, 0, "left", x, 172)
-		skills = Storage.skills(false, index)
-		types = Storage.skillTypes(false, index)
-		skills | (skill, k) do
-			type = ""
-			if k < types.size()
-				type = types[k]
-			end
-			y = 206 + k * 50
-			Screen.fill(area, Ui.typeColor(type), x, y, width, 42)
-			Screen.fill(area, "skill.light", x, y, width, 8)
-			Screen.text(area, skill, 18, Ui.White, 2, "left", x + 14, y + 10)
-			Screen.text(area, type, 13, Ui.White, 2, "right", x + width - 12, y + 13)
-		end
-		if skills.size() == 0
-			Screen.text(area, "Aucune capacité connue.", 16, Ui.Soft, 0, "left", x, 206)
-		end
-		Ui.hint("A D : autre Pokémon    Échap : retour")
+		area = Screen.item(0, "close", "sheet", "sheet", 40, 255, (Screen.width() - w) / 2, 20, w, h)
+		memberPage(area, 0, w, h, index)
+		note(0, "A D : autre Pokémon    Échap : retour", 17, "ink", "center", Screen.width() / 2, Screen.height() - 36)
 		event = Screen.wait()
 		if event[0] == "edge" && (event[1] == "left" || event[1] == "up")
 			index = (index + count - 1) % count
