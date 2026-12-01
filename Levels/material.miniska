@@ -11,14 +11,22 @@ kind = function(dungeon: string) : int do
 		when "fo" then 1
 		when "gr" then 2
 		when "at" then 3
+		when "fl" then 4
 		else 0
 	end
 end
 
 of = function(dungeon: string) : int do
+	# (The tower : the fulgurites)
+	if kind(dungeon) == 4
+		return 37
+	end
 	return 11 + kind(dungeon)
 end
 
 tool = function(dungeon: string) : int do
+	if kind(dungeon) == 4
+		return 44
+	end
 	return 15 + kind(dungeon)
 end

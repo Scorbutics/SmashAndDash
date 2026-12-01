@@ -1,8 +1,10 @@
 """Warm games and ready saves (tools/case) : games that stay up between two checks (started again when the game was built since), from a save
 whose regions are written already (made again when the generator changes)."""
+import fcntl
 import glob
 import hashlib
 import os
+import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -26,12 +28,20 @@ def key():
 
 
 def ready():
-    """The run whose save has its regions written."""
+    """The run whose save has its regions written (made once, whoever asks first)."""
+    with open(f"{ROOT}/build/ready.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _ready()
+
+
+def _ready():
     run = f"ready-{key()}"
     folder = os.path.join(os.environ.get("SKA_RUNS_DIR", f"/tmp/ska-runs-{os.getuid()}"), run)
     if os.path.exists(f"{folder}/ready.stamp"):
         return run
-    down(run)
+    for old in glob.glob(f"{os.path.dirname(folder)}/ready-*"):
+        down(os.path.basename(old))
+        shutil.rmtree(old, ignore_errors=True)
     up(run, *ENV)
     g = Game(run)
     g.eval("Walker.settle()")

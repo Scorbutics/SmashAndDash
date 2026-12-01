@@ -332,6 +332,16 @@ dungeon::Theme dungeon::ThemeOf(const int faction) {
 		theme.champions = { { 60, 3 }, { 54, 6 }, { 98, 3 } };
 		theme.bosses = { { 61, 8 }, { 80, 12 }, { 99, 10 } };
 		break;
+	// The tower of the storms : nobody's (an old civilization's)
+	case 4:
+		theme.name = "La Flèche";
+		theme.kind = "fleche";
+		theme.types = { "Electrique", "Sol", "Psy", "Combat" };
+		theme.wild = { 81, 100, 25, 92, 63, 101 };
+		// (Measured : a team of four at 40, its types neutral, wins 3 times in 4 ; of the ground, always)
+		theme.champions = { { 82, 12 }, { 101, 11 } };
+		theme.bosses = { { 125, 17 } };
+		break;
 	default: break;
 	}
 	return theme;

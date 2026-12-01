@@ -136,6 +136,21 @@ bool Walker::plan() {
 			bodies.push_back(cpBBNew(x + 5., y + 3., x + 43., y + 47.));
 		}
 	}
+	// (A pit nobody sees : it knows them)
+	for (const auto entity : m_entityManager.entities()) {
+		if (m_entityManager.hasComponent<TrapComponent>(entity) && m_entityManager.getComponent<TrapComponent>(entity).hidden) {
+			const auto& at = m_entityManager.getComponent<TrapComponent>(entity).from;
+			bodies.push_back(cpBBNew(at.x * Block + 18., at.y * Block + 22., at.x * Block + 30., at.y * Block + 40.));
+		}
+	}
+	// (A line of traps is crossed, not walked along)
+	auto lines = std::vector<TrapComponent>{};
+	for (const auto entity : m_entityManager.entities()) {
+		if (m_entityManager.hasComponent<TrapComponent>(entity) && !m_entityManager.getComponent<TrapComponent>(entity).hidden) {
+			lines.push_back(m_entityManager.getComponent<TrapComponent>(entity));
+		}
+	}
+	const auto trapped = [&lines](const ska::Point<int> b) { return std::any_of(lines.begin(), lines.end(), [&b](const TrapComponent& t) { return t.covers(b); }); };
 	auto from = here();
 	const auto free = [&](const ska::Point<int> b) {
 		if (b == from) {
@@ -241,7 +256,7 @@ bool Walker::plan() {
 			if (at == from && leaning && (DX[d] != 0 ? static_cast<double>(DX[d]) * away.first : static_cast<double>(DY[d]) * away.second) <= 0.) {
 				continue;
 			}
-			if (std::abs(n.x - from.x) <= Reach && std::abs(n.y - from.y) <= Reach && before.count({ n.x, n.y }) == 0 && free(n) && open(at, n)) {
+			if (std::abs(n.x - from.x) <= Reach && std::abs(n.y - from.y) <= Reach && before.count({ n.x, n.y }) == 0 && free(n) && open(at, n) && !(at == from ? false : trapped(at) && trapped(n))) {
 				before[{ n.x, n.y }] = at;
 				queue.push_back(n);
 			}

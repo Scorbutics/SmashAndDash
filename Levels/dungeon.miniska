@@ -423,9 +423,9 @@ finish = function(args: string[]) do
 end
 
 # The places, by their faction (0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees) : outside, in peace, to the player
-OUTSIDE = ["Un atelier sans couleurs, sa porte entrouverte. Quelqu'un peint dans le noir...", "Un arbre immense, creux. Quelque chose bouge à l'intérieur...", "Une forge engloutie. Ses feux brûlent encore...", "Une grotte que la marée découvre. L'eau y chante..."]
-PEACE = ["L'atelier est en paix. Ses toiles battent", "L'arbre est en paix. Son cœur bat", "La forge est en paix. Ses braises battent", "La grotte est en paix. Ses vagues battent"]
-WAKES = ["Une ombre se détache de la toile...", "Le cœur de l'arbre s'éveille...", "Le maître des Forges pose son marteau.", "Les eaux se soulèvent..."]
+OUTSIDE = ["Un atelier sans couleurs, sa porte entrouverte. Quelqu'un peint dans le noir...", "Un arbre immense, creux. Quelque chose bouge à l'intérieur...", "Une forge engloutie. Ses feux brûlent encore...", "Une grotte que la marée découvre. L'eau y chante...", "La Flèche. Là-haut, la foudre tourne en rond..."]
+PEACE = ["L'atelier est en paix. Ses toiles battent", "L'arbre est en paix. Son cœur bat", "La forge est en paix. Ses braises battent", "La grotte est en paix. Ses vagues battent", "La Flèche est en paix. Sa lumière bat"]
+WAKES = ["Une ombre se détache de la toile...", "Le cœur de l'arbre s'éveille...", "Le maître des Forges pose son marteau.", "Les eaux se soulèvent...", "L'air se fige. Tout ce qui est en fer se tourne vers lui."]
 
 # A bar : a shortcut, opened from the side its way out is the opposite of (E : from the east)
 behind = function(args: string[]) : bool do
@@ -451,6 +451,32 @@ closed = function(faction: int) : string do
 		return "La chaleur te repousse. Il te faudrait un Pokémon de niveau " + (Faction.Worthy: string) + " en tête."
 	end
 	return ""
+end
+
+# The tower of the storms : nobody's
+Tower = 4
+Prism = 42
+
+opened = function(dungeon: string) : string do
+	return dungeon + "_foudre"
+end
+
+# Its door : no lock, a socle
+knock = function(dungeon: string) do
+	if Bag.count(Prism) == 0
+		GameDialog.message("Une porte sans serrure. Dans la pierre, un socle à quatre faces, vide.")
+		GameDialog.message("Au-dessus, cinq traits gravés : quatre usés, un blanc.")
+		return
+	end
+	if Map.stormRing() == 0
+		GameDialog.message("Le Prisme s'ajuste au socle, et reste sombre. Le ciel est trop calme.")
+		return
+	end
+	GameDialog.message("Le Prisme s'ajuste au socle. Au-dessus, le ciel se tend...")
+	Map.shake(700, 9)
+	Engine.wait(700)
+	Carnet.claim(opened(dungeon))
+	GameDialog.message("La foudre tombe dans le Prisme. Les quatre traits usés s'allument l'un après l'autre, puis le blanc : la porte s'ouvre, pour toujours.")
 end
 
 # What an obstacle is, and how a Pokemon clears it
@@ -531,6 +557,11 @@ use = function(args: string[]) do
 			if GameDialog.choice(PEACE[faction] + " au rythme des saisons, et sa porte s'est refermée. Changer la saison ?")
 				Season.choose()
 			end
+			return
+		end
+		# (The tower : the Prism on its door, the lightning on the Prism ; open for good)
+		if faction == Tower && Carnet.claimed(opened(dungeon)) == false
+			knock(dungeon)
 			return
 		end
 		why = closed(faction)
@@ -808,7 +839,7 @@ use = function(args: string[]) do
 	else if what == "chest"
 		# (args[6] : the puzzle of its room, if it has one ; args[7] : "small", the chest of a room with a puzzle, off the way)
 		if args.size() > 6
-			if (args[6] == "3" || args[6] == "4") && solved(args) == false
+			if ["3", "4", "5", "6"].contains(args[6]) && solved(args) == false
 				GameDialog.message("Le coffre est scellé. Quelque chose dans la pièce doit le retenir.")
 				return
 			end
@@ -867,10 +898,15 @@ use = function(args: string[]) do
 				Bag.add(19, 1)
 				Loot.give(Loot.heart(dungeon), "Le lieu est en paix. Vous recevez 5000 pièces et :")
 				GameDialog.message("Au creux du lieu, son coeur vous confie une " + Bag.name(19) + " : plantée n'importe où, elle change la saison de toute une région.")
+				if faction == Tower
+					GameDialog.message("Au fond, une fresque immense : des gens qui peignent le ciel. Leur écriture, cinq traits, partout. Vous ne savez pas la lire. Pas encore.")
+				end
 				if Loot.shard(Material.kind(dungeon))
 					GameDialog.message("Le coeur se fend : un " + Bag.name(Loot.Shards + Material.kind(dungeon)) + " tombe à vos pieds.")
 				end
-				Faction.masterBeaten(faction)
+				if faction != Tower
+					Faction.masterBeaten(faction)
+				end
 			else
 				GameDialog.message("Le lieu est en paix.")
 			end

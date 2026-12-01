@@ -68,7 +68,7 @@ void TrapSystem::refresh(const unsigned int ellapsedTime) {
 		auto& animation = m_componentAccessor.get<ska::AnimationComponent>(entity);
 		// (The rows of a sheet are its directions : up, right, down)
 		static const int rows[] = { 2, 1, 0 };
-		animation.state = rows[static_cast<int>(trap.stateIn(0))];
+		animation.state = rows[static_cast<int>(trap.shownIn(0))];
 		touched = touched || (there && trap.touches(who, 0));
 		covered = covered || (there && trap.covers(block));
 	}

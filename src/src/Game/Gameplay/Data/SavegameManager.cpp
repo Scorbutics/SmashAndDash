@@ -159,6 +159,11 @@ void SavegameManager::loadTrainer() {
 	if (!world.empty() && world.back() != '/') {
 		world += '/';
 	}
+	// (A save copied, its world with it : its own, not the one it was copied from)
+	const auto own = SaveDirectory() + getPathName() + "/World/";
+	if (world != own && world.size() > 7 && world.compare(world.size() - 7, 7, "/World/") == 0 && worldgen::InfiniteSeed(own)) {
+		world = own;
+	}
 	WorldDirectoryRef() = world;
 	// An infinite world : the chunk of the trainer written (the game reads its map now ; a world written again keeps the
 	// trainer where it was)

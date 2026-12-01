@@ -644,6 +644,7 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		trap.out = static_cast<unsigned int>(std::max(0, Int(params[6])));
 		trap.soon = static_cast<unsigned int>(std::max(0, Int(params[7])));
 		trap.age = static_cast<unsigned int>(std::max(0, Int(params[8])));
+		trap.hidden = trap.out > trap.period;
 		const auto name = "trap_" + std::to_string(trap.from.x) + "_" + std::to_string(trap.from.y);
 		if (worldState.getEntityLocator().getEntityId(name) == nullptr) {
 			TrapSystem::place(entityManager, Int(params[0]), name, trap, worldState.getWorld().getBlockSize());

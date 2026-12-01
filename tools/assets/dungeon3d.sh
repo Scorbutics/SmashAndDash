@@ -10,7 +10,7 @@ touch Resources/Dungeon/arbre/scripts.txt Resources/Dungeon/arbre/Scripts/.keep
 node tools/render3d/render.mjs landmark_tree --out "$work" >/dev/null
 mkdir -p Menu/landmarks && cp "$work/landmark_tree.png" Menu/landmarks/arbre.png
 node tools/render3d/render.mjs landmarks --out "$work" >/dev/null
-for kind in forge grotte atelier; do
+for kind in forge grotte atelier fleche; do
 	cp "$work/landmark_$kind.png" "Menu/landmarks/$kind.png"
 	node tools/render3d/render.mjs dungeon_tree --option theme=$kind --out "$work/$kind" >/dev/null
 	mkdir -p "Resources/Dungeon/$kind/Scripts"; touch "Resources/Dungeon/$kind/scripts.txt" "Resources/Dungeon/$kind/Scripts/.keep"
@@ -29,7 +29,7 @@ def flat(image):
             if a >= 128:
                 out.putpixel((x, y), (188, 151, 255) if (r, g, b) == KEY else (r, g, b))
     return out
-for kind in ("arbre", "forge", "grotte", "atelier"):
+for kind in ("arbre", "forge", "grotte", "atelier", "fleche"):
     chip = Image.new("RGB", (COLUMNS * 48, ROWS * 48), KEY)
     col = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))
     mask = Image.new("RGB", (COLUMNS * 4, ROWS * 4), (0, 0, 0))
@@ -53,7 +53,7 @@ for kind in ("arbre", "forge", "grotte", "atelier"):
     for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
         image.save(f"Resources/Dungeon/{kind}.png{suffix}", "PNG")
 # (921 : nothing drawn, the trunk of the tree outside and its hollow, which block : the tree is a landmark, drawn over)
-for n in [n for n in range(910, 981) if n != 957] + list(range(989, 998)) + list(range(1014, 1021)):
+for n in [n for n in range(910, 981) if n != 957] + list(range(989, 998)) + list(range(1014, 1042)) + [1043]:
     frame = flat(Image.open(f"{work}/pnj{n}.png")) if n != 921 else Image.new("RGB", (72, 72), KEY)
     sheet = Image.new("RGB", (432, 576), KEY)
     for row in range(8):
@@ -88,4 +88,9 @@ for k in range(8):
         for column in range(6):
             sheet.paste(frame, (column * 72, row * 72))
     sheet.save(f"Sprites/Charsets/pnj{981 + k}.png")
+# The pits of the tower (1042) : nothing, then seen (its second row)
+sheet = Image.new("RGB", (432, 576), KEY)
+for column in range(6):
+    sheet.paste(flat(Image.open(f"{work}/pit1.png")), (column * 72, 72))
+sheet.save("Sprites/Charsets/pnj1042.png")
 PY

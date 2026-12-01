@@ -32,6 +32,29 @@ bool dungeon::Chosen(const int rx, const int ry, const std::int64_t seed) {
 	return rx == sx * Square + static_cast<int>(H01(sx, sy, seed + 800) * Square) && ry == sy * Square + static_cast<int>(H01(sx, sy, seed + 801) * Square);
 }
 
+bool dungeon::Tower(worldgen::Infinite& infinite, const int rx, const int ry, const std::pair<int, int> home) {
+	using namespace worldgen;
+	const auto sx = FloorDiv(rx, TowerSquare);
+	const auto sy = FloorDiv(ry, TowerSquare);
+	const auto first = static_cast<int>(H01(sx, sy, infinite.seed() + 820) * TowerSquare * TowerSquare);
+	// (The first of its square, from the one drawn, that can have it)
+	for (auto k = 0; k < TowerSquare * TowerSquare; k++) {
+		const auto n = (first + k * 7) % (TowerSquare * TowerSquare);
+		const auto x = sx * TowerSquare + n % TowerSquare, y = sy * TowerSquare + n / TowerSquare;
+		if (Chosen(x, y, infinite.seed()) || std::max(std::abs(x - home.first), std::abs(y - home.second)) < TowerFar) {
+			continue;
+		}
+		auto land = 0;
+		for (auto i = 0; i < 25; i++) {
+			land += infinite.ocean(x * 320 + 32 + 64 * (i % 5), y * 320 + 32 + 64 * (i / 5)) == Sea::None ? 1 : 0;
+		}
+		if (land >= 15) {
+			return x == rx && y == ry;
+		}
+	}
+	return false;
+}
+
 std::optional<dungeon::Ford> dungeon::FindFord(worldgen::Infinite& infinite) {
 	using namespace worldgen;
 	const auto [vi, vj] = infinite.start();

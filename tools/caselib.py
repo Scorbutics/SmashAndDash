@@ -56,3 +56,9 @@ def _scene(g, seed):
             return
         g.wait(250)
     raise Failure("the player is not free")
+
+
+def _place(g, distance):
+    g.eval(f'Map.placeStorm({distance})\nDev.reply("")')
+    g.wait(300)
+    _quiet(g)

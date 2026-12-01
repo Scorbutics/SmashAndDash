@@ -1,0 +1,93 @@
+# The flash (the tower) : a floor of pits around a chest, seen only when the lightning lights the room. One way is safe, from the edge to the block
+# in front of the chest. The cells : as the crucible's.
+Dice = import "wd:Levels/puzzles/dice"
+Crucible = import "wd:Levels/puzzles/crucible"
+
+ChestX = 8
+ChestY = 7
+# A turn of the light (ms), lit during the last of it
+Turn = 4200
+Light = 700
+
+goal = function() : int do
+	return Crucible.index(ChestX, ChestY + 1)
+end
+
+# The safe cells, from the one in front of the chest to the edge : a walk that never touches itself
+way = function(dice: int[]) : int[] do
+	chest = Crucible.index(ChestX, ChestY)
+	result = []: int
+	# (Drawn again until it is long enough)
+	while result.size() < 7 || result.size() > 16 do
+		cells = [goal()]
+		going = true
+		while going do
+			at = cells[cells.size() - 1]
+			d = Dice.roll(dice, 4)
+			found = -1
+			for(k = 0
+			 k < 4 && found < 0
+			 k = k + 1) do
+				x = at % Crucible.Width + Crucible.DX[(d + k) % 4]
+				y = at / Crucible.Width + Crucible.DY[(d + k) % 4]
+				if Crucible.inside(x, y)
+					n = y * Crucible.Width + x
+					# (Beside no other cell of the way than the last one, nor the chest)
+					near = 0
+					for(j = 0
+					 j < 4
+					 j = j + 1) do
+						if Crucible.inside(x + Crucible.DX[j], y + Crucible.DY[j])
+							if cells.contains((y + Crucible.DY[j]) * Crucible.Width + x + Crucible.DX[j])
+								near = near + 1
+							end
+						end
+					end
+					if n != chest && cells.contains(n) == false && near == 1
+						found = n
+					end
+				end
+			end
+			if found < 0
+				going = false
+				cells = []: int
+			else
+				cells = cells + (found + 0)
+				x = found % Crucible.Width
+				y = found / Crucible.Width
+				if x == 0 || y == 0 || x == Crucible.Width - 1 || y == Crucible.Height - 1
+					going = false
+				end
+			end
+		end
+		result = cells
+	end
+	return result
+end
+
+layout = function(seed: int) : int[] do
+	return way(Dice.from(seed))
+end
+
+# The pits : every other cell
+pits = function(seed: int) : int[] do
+	safe = layout(seed)
+	result = []: int
+	for(k = 0
+	 k < Crucible.Cells
+	 k = k + 1) do
+		if safe.contains(k) == false && k != Crucible.index(ChestX, ChestY)
+			result = result + k
+		end
+	end
+	return result
+end
+
+# The blocks to walk on, from the edge to the chest
+solution = function(seed: int) : int[] do
+	result = []: int
+	layout(seed) | (k) do
+		result = [Crucible.block(k)] + result
+	end
+	return result
+end

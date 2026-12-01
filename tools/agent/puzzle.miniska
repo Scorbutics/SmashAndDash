@@ -1,4 +1,5 @@
-# A puzzle in the room of a dungeon the player is in, at once : puzzle.miniska <kind : 0 the hedges, 1 the lianas, 2 the tides, 3 the crucible, 4 the mosaic> <seed>
+# A puzzle in the room of a dungeon the player is in, at once : puzzle.miniska <kind : 0 the hedges, 1 the lianas, 2 the tides, 3 the crucible, 4 the mosaic,
+# 5 the circuit, 6 the magnets, 7 the flash> <seed>
 # (the scripts edited are read again first ; what the last one placed goes)
 Engine = import "bind:ska.engine"
 Dev = import "bind:ska.dev"
@@ -9,16 +10,16 @@ run = function(args: string[]) do
 	Dev.reply(Dev.reload())
 	x = Map.blockX(Engine.entity("trainer")) / 17 * 17
 	y = Map.blockY(Engine.entity("trainer")) / 13 * 13
-	["crucible", "mould", "lever", "stump", "model"] | (what) do
+	["crucible", "mould", "lever", "stump", "model", "source", "lamp", "iron", "plate"] | (what) do
 		if Engine.exists(Engine.entity("essai_" + what + "_0"))
 			Character.remove(Engine.entity("essai_" + what + "_0"))
 		end
 	end
-	["solved", "water", "crucible", "mosaic", "placed"] | (what) do
+	["solved", "water", "crucible", "mosaic", "circuit", "magnets", "placed"] | (what) do
 		Engine.setVariable("essai_" + what + "_0", 0)
 	end
 	Engine.setVariable("essai_placed", 0)
-	["cut", "curtain", "wall", "liana", "tide", "valve", "slag", "mosaic"] | (what) do
+	["cut", "curtain", "wall", "liana", "tide", "valve", "slag", "mosaic", "circuit", "pillar", "pole"] | (what) do
 		for(k = 0
 		 k < 1500 && (k < 100 || what == "wall")
 		 k = k + 1) do

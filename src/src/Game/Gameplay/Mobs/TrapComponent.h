@@ -16,15 +16,25 @@ struct TrapComponent {
 	unsigned int out = 800;
 	unsigned int soon = 600;
 	unsigned int age = 0;
+	// A pit in the dark (Levels/puzzles/flash) : always there, seen during "soon" ms of each turn only
+	bool hidden = false;
 
 	bool glides() const { return from.x != to.x || from.y != to.y; }
 
 	State stateIn(unsigned int later) const {
+		if (hidden) {
+			return State::Out;
+		}
 		if (glides()) {
 			return State::Out;
 		}
 		const auto t = (age + later) % period;
 		return t >= period - out ? State::Out : t + soon >= period - out ? State::Soon : State::Asleep;
+	}
+
+	// How it is drawn
+	State shownIn(unsigned int later) const {
+		return !hidden ? stateIn(later) : (age + later) % period + soon >= period ? State::Soon : State::Asleep;
 	}
 
 	// In blocks
@@ -37,7 +47,7 @@ struct TrapComponent {
 
 	// It hurts who stands there (in blocks)
 	bool touches(ska::Point<float> who, unsigned int later) const {
-		constexpr auto Reach = 0.58F;
+		const auto Reach = hidden ? 0.4F : 0.58F;
 		const auto at = positionIn(later);
 		return stateIn(later) == State::Out && std::abs(who.x - at.x) < Reach && std::abs(who.y - at.y) < Reach;
 	}

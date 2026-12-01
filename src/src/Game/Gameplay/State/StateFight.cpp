@@ -9,6 +9,7 @@
 #include "Graphic/System/CameraFixedStrategy.h"
 #include "../World/WorldState.h"
 #include "StateFight.h"
+#include "../World/ChunkOwnedComponent.h"
 #include "StateGUIBattle.h"
 #include "Base/Task/Task.h"
 #include "Base/Task/CompoundTask.h"
@@ -480,7 +481,34 @@ void StateFight::freeTrainer() {
 	const auto size = static_cast<float>(m_worldState.getWorld().getBlockSize());
 	const auto blockOf = [size](const float x, const float y) { return std::make_pair(static_cast<int>((x + size / 2.F) / size), static_cast<int>((y + size * 0.75F) / size)); };
 	const auto& position = m_entityManager.getComponent<ska::PositionComponent>(m_trainerId);
-	const auto start = blockOf(m_trainerStart->x, m_trainerStart->y);
+	auto start = blockOf(m_trainerStart->x, m_trainerStart->y);
+	// (Leaning on a door, its feet are on the block of the door : the block it stood on is the nearest one beside it, else both sides of
+	// the door would be where it was)
+	const auto occupied = [this, size](const std::pair<int, int> block) {
+		for (const auto entity : m_entityManager.entities()) {
+			if (m_entityManager.hasComponent<ChunkOwnedComponent>(entity) && m_entityManager.getComponent<ChunkOwnedComponent>(entity).anchored && m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
+				const auto& at = m_entityManager.getComponent<ska::PositionComponent>(entity);
+				if (std::lround(static_cast<float>(at.x) / size) == block.first && std::lround(static_cast<float>(at.y) / size) == block.second) {
+					return true;
+				}
+			}
+		}
+		return false;
+	};
+	if (occupied(start)) {
+		const auto fx = m_trainerStart->x + size / 2.F, fy = m_trainerStart->y + size * 0.75F;
+		auto best = start;
+		auto least = 1e9F;
+		for (const auto& step : { std::make_pair(0, 1), std::make_pair(1, 0), std::make_pair(0, -1), std::make_pair(-1, 0) }) {
+			const auto block = std::make_pair(start.first + step.first, start.second + step.second);
+			const auto far = std::hypot((static_cast<float>(block.first) + 0.5F) * size - fx, (static_cast<float>(block.second) + 0.5F) * size - fy);
+			if (far < least && !occupied(block) && m_worldState.freeBlock(block.first, block.second)) {
+				least = far;
+				best = block;
+			}
+		}
+		start = best;
+	}
 	const auto here = blockOf(static_cast<float>(position.x), static_cast<float>(position.y));
 	// (On the water, the boat : its own rules)
 	if (here == start || m_worldState.waterBlock(start.first, start.second)) {

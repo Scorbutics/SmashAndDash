@@ -1,7 +1,7 @@
 """The storms (World/Storm, Levels/storm.miniska)."""
 import re
 
-from caselib import PLACE, ROOM, FIRE, BIRD, SPARK, GROUND, _num, _list, _quiet, _wait, _until, _team, _scene  # noqa: E402
+from caselib import _place, PLACE, ROOM, FIRE, BIRD, SPARK, GROUND, _num, _list, _quiet, _wait, _until, _team, _scene  # noqa: E402
 
 
 def setup(g, t):
@@ -15,12 +15,6 @@ def setup(g, t):
     _quiet(g)
     _scene(g, t.seed)
     g.set("orage_dernier", 100000)
-
-
-def _place(g, distance):
-    g.eval(f'Map.placeStorm({distance})\nDev.reply("")')
-    g.wait(300)
-    _quiet(g)
 
 
 def called(g, t):

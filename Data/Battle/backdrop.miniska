@@ -119,6 +119,11 @@ dungeon = function(place: string) : bool do
 		Clash.sky("#1c1210", "#4c241a")
 		Clash.land("forge", "#4a2a22ff", "#24140eff", "#f4822ceb")
 		Clash.air("embers", "#ffb446e6")
+	else if place == "fleche"
+		# The tower of the storms : dark slate, the light of the bolts, sparks that rise
+		Clash.sky("#12121e", "#2c2c48")
+		Clash.land("forge", "#34344aff", "#181824ff", "#f4ecb4eb")
+		Clash.air("embers", "#f4f0c8e6")
 	else if place == "atelier"
 		# The workshop without colours : grey walls, pale windows, the last splashes of paint
 		Clash.sky("#a8a8a6", "#d4d2cc")

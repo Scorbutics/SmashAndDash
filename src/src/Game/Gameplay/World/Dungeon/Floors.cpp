@@ -243,14 +243,15 @@ int dungeon::SmallPuzzle(const Place& place, const std::uint64_t seed, const int
 	std::uint64_t value = seed * 2654435761ULL + 1009ULL;
 	const auto own = Roll(value, 2) == 0;
 	const auto drawn = Roll(value, 4);
-	return ((place.first || own ? place.theme.faction : drawn) + nth * (1 + static_cast<int>(seed % 3))) % 4;
+	// (The tower has none of its own)
+	return ((place.first || (own && place.theme.faction < 4) ? place.theme.faction : drawn) + nth * (1 + static_cast<int>(seed % 3))) % 4;
 }
 
 int dungeon::BigPuzzle(const Place& place, const std::uint64_t seed) {
 	std::uint64_t value = seed * 2654435761ULL + 2003ULL;
 	const auto own = Roll(value, 2) == 0;
 	const auto drawn = Roll(value, 4);
-	return place.first || own ? place.theme.faction : drawn;
+	return place.first || (own && place.theme.faction < 4) ? place.theme.faction : drawn;
 }
 
 bool dungeon::Locks(const Layout& layout, const int room) {
@@ -290,6 +291,14 @@ int dungeon::RoomPuzzle(const Layout& layout, const Place& place, const int room
 	case 0: return 4;
 	case 2: return 3;
 	case 3: return 2;
+	case 4: {
+		// (The circuit, the magnets, the flash, one after the other)
+		auto before = 0;
+		for (auto i = 0; i < room; i++) {
+			before += RoomPuzzle(layout, place, i) >= 0 ? 1 : 0;
+		}
+		return 5 + static_cast<int>((layout.seed / 3 + static_cast<std::uint64_t>(before)) % 3);
+	}
 	default: {
 		// (One after the other)
 		auto before = 0;
@@ -303,7 +312,7 @@ int dungeon::RoomPuzzle(const Layout& layout, const Place& place, const int room
 
 std::pair<int, int> dungeon::Spot(const Layout& layout, const Place& place, const int room, const int which) {
 	if (const auto puzzle = RoomPuzzle(layout, place, room); puzzle >= 0) {
-		return puzzle >= 3 ? std::make_pair(13, 2) : std::make_pair(8, puzzle == 1 ? 5 : 7);
+		return puzzle >= 3 && puzzle != 7 ? std::make_pair(13, 2) : std::make_pair(8, puzzle == 1 ? 5 : 7);
 	}
 	switch (layout.rooms[static_cast<std::size_t>(room)].kind) {
 	case RoomKind::Fight:
@@ -417,7 +426,7 @@ std::vector<dungeon::Ground> dungeon::Shape(const Layout& layout, const Place& p
 	if (drawn) {
 		enum Style { Corners, Corridors, Cave, Partition, Lake, Colonnade };
 		static const std::vector<Style> styles[] = { { Colonnade, Partition, Corners, Lake, Colonnade, Corridors }, { Cave, Corners, Corridors, Lake, Cave, Partition },
-			{ Corridors, Partition, Colonnade, Corners, Lake, Corridors }, { Cave, Lake, Corners, Lake, Corridors, Cave } };
+			{ Corridors, Partition, Colonnade, Corners, Lake, Corridors }, { Cave, Lake, Corners, Lake, Corridors, Cave }, { Colonnade, Corridors, Partition, Colonnade, Corners, Lake } };
 		const auto style = styles[static_cast<std::size_t>(place.theme.faction)][static_cast<std::size_t>(Roll(value, 6))];
 		switch (style) {
 		case Corners: corners(5, 4); break;
@@ -630,7 +639,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		};
 		// (The events read by the script : a room, its lines, the blocks of each)
 		if (const auto traps = Traps(layout, place, i); !traps.empty()) {
-			auto text = "Levels/trap.miniska, room, " + S(place.theme.faction) + ", " + S(static_cast<int>(layout.seed % 1000) + i * 7) + ", " + S(static_cast<int>(traps.size()));
+			auto text = "Levels/trap.miniska, room, " + S(place.theme.faction % 4) + ", " + S(static_cast<int>(layout.seed % 1000) + i * 7) + ", " + S(static_cast<int>(traps.size()));
 			for (const auto& line : traps) {
 				text += ", " + S(static_cast<int>(line.size()));
 				for (const auto& [tx, ty] : line) {
@@ -919,7 +928,18 @@ std::vector<dungeon::Line> dungeon::Traps(const Layout& layout, const Place& pla
 		// (What stands there blocks : beside it)
 		const auto cut = std::any_of(ways.begin(), ways.end(), [&side](const auto& w) { return side.count(w) == 0; })
 			|| std::any_of(things.begin(), things.end(), [&](const auto& t) { return side.count({ t.first, t.second + 1 }) == 0; });
-		if (cut) {
+		// (Crossed straight : never walked along, as in a narrow passage it fills)
+		auto along = std::set<std::pair<int, int>>{};
+		for (const auto& [x, y] : line) {
+			const auto dx = column ? 1 : 0, dy = column ? 0 : 1;
+			if (!floor(x - dx, y - dy) || !floor(x + dx, y + dy)) {
+				along.insert({ x, y });
+			}
+		}
+		const auto crossed = reach(ways.front(), along);
+		const auto straight = std::all_of(ways.begin(), ways.end(), [&crossed](const auto& w) { return crossed.count(w) != 0; })
+			&& std::all_of(things.begin(), things.end(), [&](const auto& t) { return crossed.count({ t.first, t.second + 1 }) != 0; });
+		if (cut && straight) {
 			candidates.push_back({ line, column, at });
 		}
 	};

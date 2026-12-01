@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""tools/dungeon-put <kind>[:<seed>] [--level N] [--run NAME] [--shot] : a dungeon in a warm game (tools/warm.py), its player at its entrance, in about 2 s :
+no region is generated. Its floors : w_<kind>_<n>_<seed>_<floor> (printed). Kinds : arbre forge grotte atelier fleche. --shot : a picture of each room (all its
+things there), in one sheet. Then : tools/dungeon-ctl <run> all --id <its name> (run : "case1" by default).
+tools/dungeon-put --sheet <kind> : what it is drawn with, without the game : its tiles, its first floors, the things of its rooms."""
+import glob
+import os
+import re
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import ROOT, Failure  # noqa: E402
+from warm import PLACE, ready, warm  # noqa: E402
+
+KINDS = {"atelier": 0, "arbre": 1, "forge": 2, "grotte": 3, "fleche": 4}
+
+
+def option(name, default):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+
+
+def put(kind, seed, level, world):
+    """Its first floor, its entrance, how many floors."""
+    exe = next(p for p in (f"{ROOT}/build/bin/sad_dungeon_put", f"{ROOT}/build/tmp/sad_dungeon_put") if os.path.exists(p))
+    # (A name of its own each time : the variables of a game kept warm)
+    ident = f"w_{kind}_{int(time.time() * 10) % 1000000}_{seed}"
+    for d in glob.glob(f"{world}/w_{kind}_*_{seed}_*"):
+        subprocess.run(["rm", "-rf", d])
+    out = subprocess.run([exe, str(KINDS[kind]), str(seed), str(level), ident, PLACE[0], str(PLACE[1]), str(PLACE[2]), f"{ROOT}/Resources/Chipsets/corr.png", world],
+                         capture_output=True, text=True)
+    if out.returncode:
+        raise Failure(f"sad_dungeon_put : {out.stderr}")
+    floor, x, y, floors = out.stdout.split()
+    return floor, int(x), int(y), int(floors)
+
+
+def sheet(kind):
+    from PIL import Image
+    key = (190, 151, 255)
+    chip = Image.open(f"{ROOT}/Resources/Dungeon/{kind}.png").convert("RGB")
+    corr = Image.open(f"{ROOT}/Resources/Chipsets/corr.png").convert("RGB")
+    cells = {corr.getpixel((x, y)): (x, y) for y in range(chip.height // 48) for x in range(chip.width // 48)}
+    work = f"{ROOT}/build/tmp/sheet"
+    subprocess.run(["rm", "-rf", work])
+    os.makedirs(work)
+    parts = []
+    for seed in (1, 2):
+        floor, *_ = put(kind, seed, 30, work)
+        base = Image.open(f"{work}/{floor}/{floor}.bmp").convert("RGB")
+        middle = Image.open(f"{work}/{floor}/{floor}M.bmp").convert("RGB")
+        out = Image.new("RGB", (base.width * 24, base.height * 24), (20, 18, 24))
+        for layer in (base, middle):
+            for y in range(base.height):
+                for x in range(base.width):
+                    at = cells.get(layer.getpixel((x, y)))
+                    if at and layer.getpixel((x, y)) != (255, 255, 255):
+                        tile = chip.crop((at[0] * 48, at[1] * 48, at[0] * 48 + 48, at[1] * 48 + 48)).resize((24, 24))
+                        mask = tile.convert("RGB").point(lambda v: v)
+                        m = Image.new("L", tile.size, 255)
+                        m.putdata([0 if abs(p[0] - key[0]) + abs(p[1] - key[1]) + abs(p[2] - key[2]) < 60 else 255 for p in mask.getdata()])
+                        out.paste(tile, (x * 24, y * 24), m)
+        parts.append(out)
+    # The things of the rooms (Sprites/Charsets) : those of the dungeons, 12 a row
+    ids = [n for n in list(range(910, 998)) + list(range(1021, 1060)) if os.path.exists(f"{ROOT}/Sprites/Charsets/pnj{n}.png")]
+    things = Image.new("RGB", (16 * 56, (len(ids) + 15) // 16 * 56), (110, 104, 120))
+    for k, n in enumerate(ids):
+        f = Image.open(f"{ROOT}/Sprites/Charsets/pnj{n}.png").convert("RGB").crop((0, 0, 72, 72))
+        m = Image.new("L", f.size, 255)
+        m.putdata([0 if p == key else 255 for p in f.getdata()])
+        things.paste(f.resize((56, 56)), (k % 16 * 56, k // 16 * 56), m.resize((56, 56)))
+    tiles = chip.crop((0, 0, chip.width, 48 * 3))
+    width = max([tiles.width] + [p.width for p in parts] + [things.width])
+    out = Image.new("RGB", (width, tiles.height + sum(p.height + 8 for p in parts) + things.height + 8), (20, 18, 24))
+    y = 0
+    for p in [tiles] + parts + [things]:
+        out.paste(p, (0, y))
+        y += p.height + 8
+    path = f"{ROOT}/build/tmp/sheet_{kind}.png"
+    out.save(path)
+    return path
+
+
+def main():
+    if "--sheet" in sys.argv:
+        print(sheet(option("--sheet", "arbre")))
+        return 0
+    kind, _, seed = (sys.argv[1] if len(sys.argv) > 1 else "").partition(":")
+    if kind not in KINDS:
+        sys.exit(__doc__)
+    run = option("--run", "case1")
+    g = warm(run, ready())
+    g.speed(10)
+    for _ in range(60):
+        if not g.talking() and not g.fighting():
+            break
+        g.press("Return", 3) if g.talking() else g.wait(500)
+    world = f"{g.folder}/Saves/save1/World"
+    floor, x, y, floors = put(kind, int(seed or 1), int(option("--level", 30)), world)
+    # (Its entrance outside, as the generator puts it)
+    bx, by = (int(v) for v in open(f"{world}/{floor[:-2]}.landmark").read().split())
+    g.warp(*PLACE[:1], PLACE[1], PLACE[2] + 2)
+    g.eval(f'e = Engine.entity("{floor[:-2]}_entrance_0")\nif Engine.exists(e)\nCharacter.remove(e)\nend\nDev.reply("")')
+    g.eval(f'Engine.script("./Levels/dungeon.miniska", ["place", "entrance", "{bx}", "{by}", "{floor[:-2]}", "0", "{floor}", "{x}", "{y}", "{KINDS[kind]}"])\nDev.reply("")')
+    if kind == "fleche" and "--closed" not in sys.argv:
+        g.eval(f'Carnet.claim("{floor[:-2]}_foudre")\nDev.reply("")')
+    g.wait(200)
+    g.warp(floor, x, y - 1)
+    print(f"{run} {floor[:-2]} : {floors} floors, at {g.where()}")
+    if "--shot" in sys.argv:
+        from PIL import Image as I
+        shots = []
+        for f in range(floors):
+            name = f"{floor[:-1]}{f}"
+            base = I.open(f"{world}/{name}/{name}.bmp").convert("RGB")
+            w, h = base.size
+            for ry in range(h // 13):
+                for rx in range(w // 17):
+                    # (A room, or nothing there)
+                    if base.getpixel((rx * 17 + 8, ry * 13 + 9)) == (255, 255, 255):
+                        continue
+                    g.warp(name, rx * 17 + 8, ry * 13 + 9)
+                    g.wait(250)
+                    shots.append(I.open(g.shot(f"room_{f}_{rx}_{ry}")).convert("RGB").resize((420, 240)))
+        out = I.new("RGB", (4 * 420, (len(shots) + 3) // 4 * 240))
+        for k, s in enumerate(shots):
+            out.paste(s, (k % 4 * 420, k // 4 * 240))
+        out.save(f"{ROOT}/build/tmp/rooms_{kind}.png")
+        print(f"{ROOT}/build/tmp/rooms_{kind}.png")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Failure as e:
+        sys.exit(f"FAIL  {e}")
