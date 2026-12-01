@@ -270,7 +270,13 @@ def rod(g, t):
     t.shot("rod")
     x, y, _ = _list(g, "Map.storm()")
     struck = len(t.logs("the player is struck"))
-    _wait(g, 40000)
+    # (The fights move the player : against the rod, it would be struck with it)
+    at = g.where()[:2]
+    for _ in range(80):
+        g.wait(500)
+        _quiet(g)
+        if g.where()[:2] != at and not g.fighting():
+            g.eval(f'Character.place(Engine.entity("trainer"), {at[0]}, {at[1]})\nDev.reply("")')
     a, b, _ = _list(g, "Map.storm()")
     t.check("it stays", abs(a - x) + abs(b - y) <= 1, (x, y, a, b))
     t.check("the strikes fall on it", len(t.logs("the player is struck")) == struck)

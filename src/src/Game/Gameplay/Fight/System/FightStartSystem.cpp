@@ -98,8 +98,15 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 		const auto& there = m_cem.getComponent<ska::PositionComponent>(*trainer);
 		return std::hypot(static_cast<float>(here.x - there.x), static_cast<float>(here.y - there.y)) < 72.F;
 	};
+	// (The systems learn at the end of a step what was removed in it : until then it is in their list, its number perhaps already another's)
+	const auto there = [this](const ska::EntityId entity) {
+		return m_cem.hasComponent<WildPokemonComponent>(entity) && m_cem.hasComponent<FightComponent>(entity) && m_cem.hasComponent<ska::PositionComponent>(entity);
+	};
 	auto leaving = std::vector<ska::EntityId>{};
 	for (const auto entityId : getEntities()) {
+		if (!there(entityId)) {
+			continue;
+		}
 		auto& wild = m_componentAccessor.get<WildPokemonComponent>(entityId);
 		wild.calm = wild.calm > ellapsedTime ? wild.calm - ellapsedTime : 0;
 		auto* grid = m_componentPossibleAccessor.get<GridMovementComponent>(entityId);
@@ -155,7 +162,7 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 			const auto& own = m_componentAccessor.get<ska::PositionComponent>(entityId);
 			const auto reach = 8.F * static_cast<float>(m_worldScene.getWorld().getBlockSize());
 			for (const auto other : getEntities()) {
-				if (other == entityId || joining.size() >= 3) {
+				if (other == entityId || joining.size() >= 3 || !there(other)) {
 					continue;
 				}
 				const auto& otherWild = m_componentAccessor.get<WildPokemonComponent>(other);

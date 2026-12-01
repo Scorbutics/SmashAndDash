@@ -109,3 +109,27 @@ def in_a_door(g, t):
     at = g.where()
     t.check("on its side of the door", at[0] > x and at[1] == y, (at, (x, y)))
     g.warp(*PLACE)
+
+
+def gone(g, t):
+    """A wild Pokemon removed in the very step its fight would start (a second after the map appears), another arriving in that step : no
+    fight with what is not there any more (it froze the game)."""
+    for wait in range(715 + t.seed % 5, 770, 5):
+        _scene(g, t.seed)
+        g.warp(PLACE[0], PLACE[1], PLACE[2] + (wait // 10) % 2)
+        x, y, _ = g.where()
+        g.eval(f'Battle.ambush(100, 13, "ordinary", "aggressive", {x}, {y - 1})\nBattle.ambush(100, 13, "ordinary", "aggressive", {x + 1}, {y})\nEngine.wait({wait + 1})\n'
+               f'Map.scene(1)\nBattle.land(16, 5, "passive", {x + 6}, {y + 3}, 0)\nBattle.land(16, 5, "passive", {x + 7}, {y + 3}, 0)\nDev.reply("")')
+        g.wait(300)
+        for _ in range(60):
+            if not g.fighting():
+                break
+            if g.talking():
+                g.press("Return", 3)
+            g.wait(500)
+        if g.fighting():
+            t.check("a fight with what is gone", False, wait)
+            # (Nothing more can be played there)
+            g.down = True
+            return
+    t.check("no fight with what is gone", True)
