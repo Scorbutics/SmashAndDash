@@ -84,15 +84,17 @@ def finished_region(g, t):
 def still_or_walking(g, t):
     """Who stands still is struck, who walks hardly."""
     def struck(move):
-        begin = len(t.logs("the player is struck"))
-        fallen = len(t.logs("the player is struck"))
-        for k in range(30):
+        before = len(t.logs("the player is struck"))
+        # (A strike each 6 s, 6 in 10 of them on the player : none in 30 s, once in 100 ; who stands still waits for it, 90 s at most)
+        for k in range(30 if move else 90):
             if move:
                 g.press("d" if k % 2 else "a", 55)
                 _quiet(g)
             else:
                 _wait(g, 1000)
-        return len(t.logs("the player is struck")) - fallen if begin is not None else 0
+                if k >= 29 and len(t.logs("the player is struck")) > before:
+                    break
+        return len(t.logs("the player is struck")) - before
     _place(g, 22)
     still = struck(False)
     _place(g, 22) if not _list(g, "Map.storm()") else None
