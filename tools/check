@@ -171,7 +171,7 @@ def main():
         os._exit(130)
     signal.signal(signal.SIGINT, stop)
     signal.signal(signal.SIGTERM, stop)
-    while any(s.state in ("waiting", "running") for s in todo):
+    while running or any(s.state in ("waiting", "running") for s in todo):
         for name, (s, thread) in list(running.items()):
             if not thread.is_alive():
                 del running[name]
