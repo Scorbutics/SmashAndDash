@@ -217,7 +217,7 @@ void RoofView::back(ska::Renderer& renderer) const {
 	if (showing) {
 		m_intro.floor(renderer, mx, my);
 	}
-	if (roof.bolts().act() != chunks::RoofBolts::Act::None) {
+	if (roof.bolts().act() != chunks::RoofBolts::Act::None && m_worldState.battleStage() == nullptr) {
 		rings(renderer);
 	}
 	// The mist that climbs along the shaft
@@ -246,9 +246,9 @@ void RoofView::front(ska::Renderer& renderer) const {
 		const auto a = static_cast<float>(i) * 6.2831853F / Clouds * 2.F + t * (outer ? 0.16F : 0.27F);
 		const auto r = outer ? 1.06F : 0.86F + 0.05F * std::sin(t * 0.7F + static_cast<float>(i));
 		const auto out = r * (1.F + 1.6F * away * away);
-		cloud(renderer, m_storm, cx + std::cos(a) * cx * out, cy + std::sin(a) * cy * out, outer ? 2.3F : 1.25F, (outer ? 0.95F : 0.55F) * (1.F - away));
+		cloud(renderer, m_storm, cx + std::cos(a) * cx * out, cy + std::sin(a) * cy * out, outer ? 2.3F : 1.25F, (outer ? 0.95F : 0.55F) * (1.F - away) * (m_worldState.battleStage() == nullptr ? 1.F : outer ? 0.4F : 0.F));
 	}
-	if (roof.bolts().act() != chunks::RoofBolts::Act::None) {
+	if (roof.bolts().act() != chunks::RoofBolts::Act::None && m_worldState.battleStage() == nullptr) {
 		strikes(renderer);
 	}
 	if (roof.bolts().act() == chunks::RoofBolts::Act::Grounding && m_worldState.battleStage() == nullptr) {

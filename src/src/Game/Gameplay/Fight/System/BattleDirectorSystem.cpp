@@ -57,6 +57,10 @@ void BattleDirectorSystem::start() {
 	x = std::max(0, std::min(x, worldWidth - width));
 	y = std::max(0, std::min(y, worldHeight - height));
 	m_stage.arena = ska::Rectangle{ x, y, width, height };
+	// (On the roof of a tower : all of it, its parapet around)
+	if (m_worldState.roof()) {
+		m_stage.arena = ska::Rectangle{ 3 * blockSize - blockSize / 2, blockSize / 4, 12 * blockSize, 10 * blockSize + blockSize / 2 };
+	}
 
 	// The camera of the battle : BattleCameraSystem
 

@@ -143,11 +143,18 @@ duel = function(level: int) do
 	removeSockets()
 	Map.roofAct(0, 0)
 	GameDialog.message("La foudre le cloue au sol. Il se relève : c'est toi qu'il regarde.")
-	# (A boss : 10 levels more)
-	won = Battle.startGraded(Master, level - 10, "boss")
-	if won || caught()
-		over()
-		return
+	# (A boss : 10 levels more, 10 above its tower. The whole team can face it, one after the other)
+	again = true
+	while again do
+		won = Battle.startGraded(Master, level - 15, "boss")
+		if won || caught()
+			over()
+			return
+		end
+		again = Battle.lastFled() == false && able()
+		if again
+			again = GameDialog.choice("Électhor te regarde, sans bouger. Envoyer " + Party.species(Storm.first()) + " ?")
+		end
 	end
 	clear()
 	GameDialog.message("Il remonte dans ses nuages. L'orage gronde encore : il t'attend.")
