@@ -1,0 +1,56 @@
+# The spark (Levels/puzzles/spark) : each seed has one, done by its pushes, walked to, not done before
+Test = import "bind:std.native.test"
+Spark = import "wd:Levels/puzzles/spark"
+Crucible = import "wd:Levels/puzzles/crucible"
+Log = import "bind:std.native.io.log"
+run = function(args: string[]) do
+	total = 0
+	least = 99
+	for(seed = 1
+	 seed <= 30
+	 seed = seed + 1) do
+		name = " " + (seed: string)
+		p = Spark.layout(seed * 131)
+		cells = Spark.now(p, 0)
+		coil = p[Spark.Pillars]
+		lamp = p[Spark.Pillars + 1]
+		Test.check(Spark.done(cells, coil, lamp) == false, "not done at the start" + name)
+		Test.equal((Spark.state(Spark.now(p, Spark.state(cells))): string), (Spark.state(cells): string), "the state kept" + name)
+		# (No single push does it)
+		for(w = 0
+		 w < Spark.Moving
+		 w = w + 1) do
+			for(d = 0
+			 d < 4
+			 d = d + 1) do
+				n = Spark.pushed(cells, w, d)
+				if n >= 0 && Spark.behind(Spark.walked(cells), cells[w], d, coil, lamp)
+					after = Spark.now(p, 0)
+					after[w] = n
+					Test.check(Spark.done(after, coil, lamp) == false, "a single push" + name)
+				end
+			end
+		end
+		count = p.size() - Spark.Pillars - 2
+		total = total + count
+		if count < least
+			least = count
+		end
+		for(k = Spark.Pillars + 2
+		 k < p.size()
+		 k = k + 1) do
+			which = p[k] % 10
+			d = p[k] / 10
+			Test.check(Spark.done(cells, coil, lamp) == false, "not before its last push" + name)
+			Test.check(Spark.behind(Spark.walked(cells), cells[which], d, coil, lamp), "the player comes behind it" + name)
+			n = Spark.pushed(cells, which, d)
+			Test.check(n >= 0, "it goes" + name)
+			cells[which] = n
+			# (Never shut in, never lost : the lever is on the ring)
+			seen = Spark.walked(cells)
+			Test.check(seen.contains(true), "the ring" + name)
+		end
+		Test.check(Spark.done(cells, coil, lamp), "its end" + name)
+	end
+	Log.print("SPARK pushes " + (total: string) + " in 30, the least " + (least: string))
+end

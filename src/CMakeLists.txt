@@ -118,6 +118,8 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Levels/puzzles/mosaic.miniska
 	${GAME_ROOT_DIR}/Levels/puzzles/circuit.miniska
 	${GAME_ROOT_DIR}/Levels/puzzles/magnets.miniska
+	${GAME_ROOT_DIR}/Levels/puzzles/spark.miniska
+	${GAME_ROOT_DIR}/Levels/puzzles/charge.miniska
 	${GAME_ROOT_DIR}/Levels/puzzles/flash.miniska
 	${GAME_ROOT_DIR}/Levels/revive.miniska
 	${GAME_ROOT_DIR}/Levels/dialog.miniska

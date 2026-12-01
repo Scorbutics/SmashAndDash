@@ -1,0 +1,308 @@
+# The spark (the tower) : it jumps from the coil (left) to the lamp (right), from pillar to pillar, less than 3 blocks at a time. Two pillars of the
+# chain are fixed, three are pushed, a cell at a time ; the lever puts them back. Drawn from its end : a finished chain, the pillars drawn back by
+# pushes played backwards, so it can always be done. The cells : as the crucible's ; the ring around them is the player's.
+Dice = import "wd:Levels/puzzles/dice"
+Crucible = import "wd:Levels/puzzles/crucible"
+
+# The seeds whose shortest way is of 4 pushes at least (tools/spark-lab --write)
+SEEDS = [2, 6, 8, 12, 14, 16, 33, 41, 51, 67, 75, 82, 90, 91, 93, 97, 101, 108, 110, 112, 118, 123, 129, 145, 146, 149, 151, 153, 156, 162, 164, 165, 169, 171, 174, 177, 185, 202, 209, 210, 211, 212, 215, 223, 229, 230, 233, 234, 235, 237, 240, 241, 246, 253, 256, 263, 264, 271, 272, 277]
+
+Moving = 3
+Fixed = 5
+# The columns of the coil and of the lamp (blocks)
+CoilX = 2
+LampX = 14
+# The squared distance a jump is less than (3 blocks)
+Jump = 9
+# How many pushes away from its end
+Fewest = 5
+Most = 9
+
+near = function(ax: int, ay: int, bx: int, by: int) : bool do
+	return (ax - bx) * (ax - bx) + (ay - by) * (ay - by) < Jump
+end
+
+# The pillars the spark comes to, from the coil (the indexes in "cells") ; -1 at the end : the lamp too. coil, lamp : their rows (cells)
+reached = function(cells: int[], coil: int, lamp: int) : int[] do
+	result = []: int
+	done = []: bool
+	cells | (c) do
+		done = done + false
+	end
+	xs = [CoilX - Crucible.Left]
+	ys = [coil + 0]
+	end_ = false
+	i = 0
+	while i < xs.size() do
+		for(k = 0
+		 k < cells.size()
+		 k = k + 1) do
+			if done[k] == false && near(xs[i], ys[i], cells[k] % Crucible.Width, cells[k] / Crucible.Width)
+				done[k] = true
+				result = result + k
+				xs = xs + (cells[k] % Crucible.Width)
+				ys = ys + (cells[k] / Crucible.Width)
+			end
+		end
+		if near(xs[i], ys[i], LampX - Crucible.Left, lamp)
+			end_ = true
+		end
+		i = i + 1
+	end
+	if end_
+		return result + (0 - 1)
+	end
+	return result
+end
+
+done = function(cells: int[], coil: int, lamp: int) : bool do
+	return reached(cells, coil, lamp).contains(0 - 1)
+end
+
+# The cells the player walks to from the ring, the pillars where they are
+walked = function(cells: int[]) : bool[] do
+	seen = []: bool
+	list = []: int
+	for(k = 0
+	 k < Crucible.Cells
+	 k = k + 1) do
+		x = k % Crucible.Width
+		y = k / Crucible.Width
+		ok = cells.contains(k) == false && (x == 0 || y == 0 || x == Crucible.Width - 1 || y == Crucible.Height - 1)
+		seen = seen + ok
+		if ok
+			list = list + k
+		end
+	end
+	i = 0
+	while i < list.size() do
+		for(d = 0
+		 d < 4
+		 d = d + 1) do
+			x = list[i] % Crucible.Width + Crucible.DX[d]
+			y = list[i] / Crucible.Width + Crucible.DY[d]
+			if Crucible.inside(x, y)
+				n = y * Crucible.Width + x
+				if seen[n] == false && cells.contains(n) == false
+					seen[n] = true
+					list = list + n
+				end
+			end
+		end
+		i = i + 1
+	end
+	return seen
+end
+
+# The player can be behind a pillar, to push it in a direction (not where the coil, the lamp stand)
+behind = function(seen: bool[], at: int, d: int, coil: int, lamp: int) : bool do
+	x = at % Crucible.Width - Crucible.DX[d]
+	y = at / Crucible.Width - Crucible.DY[d]
+	if (x == CoilX - Crucible.Left && y == coil) || (x == LampX - Crucible.Left && y == lamp)
+		return false
+	end
+	return Crucible.behind(seen, at, d)
+end
+
+# Where a pillar goes, pushed in a direction : -1, it does not (the edge, another one, or the player would be shut in behind it)
+pushed = function(cells: int[], which: int, d: int) : int do
+	x = cells[which] % Crucible.Width + Crucible.DX[d]
+	y = cells[which] / Crucible.Width + Crucible.DY[d]
+	if Crucible.inside(x, y) == false
+		return 0 - 1
+	end
+	n = y * Crucible.Width + x
+	if cells.contains(n)
+		return 0 - 1
+	end
+	from = cells[which] + 0
+	after = []: int
+	cells | (c, k) do
+		if k == which
+			after = after + n
+		else
+			after = after + (c + 0)
+		end
+	end
+	# (Where the player ends : where the pillar was)
+	seen = walked(after)
+	if seen[from] == false
+		return 0 - 1
+	end
+	return n
+end
+
+# A puzzle : [the cells of the pillars, those that move first ; the rows of the coil, of the lamp ; then the pushes that solve it, in order : the
+# pillar + 10 x the direction] ; [] : this draw is not a good one
+draw = function(dice: int[]) : int[] do
+	coil = 1 + Dice.roll(dice, Crucible.Height - 2)
+	y = coil + 0
+	chain = []: int
+	for(x = 1
+	 x <= 9
+	 x = x + 2) do
+		y = y + Dice.roll(dice, 5) - 2
+		if y < 1
+			y = 1
+		end
+		if y > Crucible.Height - 2
+			y = Crucible.Height - 2
+		end
+		chain = chain + (y * Crucible.Width + x)
+	end
+	lamp = y + Dice.roll(dice, 3) - 1
+	if lamp < 1
+		lamp = 1
+	end
+	if lamp > Crucible.Height - 2
+		lamp = Crucible.Height - 2
+	end
+	# Three of them move, not the same each time
+	a = Dice.roll(dice, 5)
+	b = (a + 1 + Dice.roll(dice, 4)) % 5
+	moving = []: int
+	fixed = []: int
+	chain | (c, k) do
+		if k == a || k == b
+			fixed = fixed + (c + 0)
+		else
+			moving = moving + (c + 0)
+		end
+	end
+	# Pillars of slate : the spark jumps on them too, they are in the way
+	tries = 0
+	while fixed.size() < Fixed && tries < 60 do
+		tries = tries + 1
+		c = Dice.roll(dice, Crucible.Cells)
+		if moving.contains(c) == false && fixed.contains(c) == false && c % Crucible.Width > 0 && c % Crucible.Width < Crucible.Width - 1
+			fixed = fixed + c
+		end
+	end
+	if fixed.size() < Fixed
+		return []: int
+	end
+	cells = moving + fixed
+	if done(cells, coil, lamp) == false
+		return []: int
+	end
+	# Backwards : a pillar drawn back towards where the player pushed from
+	pushes = []: int
+	tries = 0
+	while tries < 90 && pushes.size() < Most do
+		tries = tries + 1
+		which = Dice.roll(dice, Moving)
+		d = Dice.roll(dice, 4)
+		x = cells[which] % Crucible.Width - Crucible.DX[d]
+		y = cells[which] / Crucible.Width - Crucible.DY[d]
+		if Crucible.inside(x, y)
+			n = y * Crucible.Width + x
+			if cells.contains(n) == false
+				# (Pushed again, it must go back there, the player behind it)
+				before = []: int
+				cells | (c, k) do
+					if k == which
+						before = before + n
+					else
+						before = before + (c + 0)
+					end
+				end
+				seen = walked(before)
+				if behind(seen, n, d, coil, lamp) && pushed(before, which, d) == cells[which]
+					cells = before
+					pushes = [which + 10 * d] + pushes
+				end
+			end
+		end
+	end
+	if pushes.size() < Fewest
+		return []: int
+	end
+	# The way to its end lights the lamp at its last push only, and not at once
+	walk = []: int
+	cells | (c) do
+		walk = walk + (c + 0)
+	end
+	count = 0
+	early = 0 - 1
+	pushes | (p) do
+		if early < 0
+			if done(walk, coil, lamp)
+				early = count + 0
+			end
+			n = pushed(walk, p % 10, p / 10)
+			walk[p % 10] = n
+			count = count + 1
+		end
+	end
+	if early >= 0 && early < Fewest
+		return []: int
+	end
+	kept = []: int
+	pushes | (p, k) do
+		if early < 0 || k < early
+			kept = kept + (p + 0)
+		end
+	end
+	return cells + coil + lamp + kept
+end
+
+start = function(seed: int) : int[] do
+	return Dice.from(seed)
+end
+
+attempt = function(dice: int[]) : int[] do
+	return draw(dice)
+end
+
+Pillars = 8
+
+# [the 8 pillars, the coil, the lamp, the pushes]
+first = function(seed: int) : int[] do
+	dice = Dice.from(seed)
+	p = []: int
+	while p.size() == 0 do
+		p = draw(dice)
+	end
+	return p
+end
+
+layout = function(seed: int) : int[] do
+	return first(SEEDS[seed % SEEDS.size()])
+end
+
+# The pillars as the state says (0 : as at the start) : the three that move, a number of 2 digits each
+now = function(p: int[], state: int) : int[] do
+	cells = []: int
+	left = state + 0
+	for(k = 0
+	 k < Pillars
+	 k = k + 1) do
+		if state > 0 && k < Moving
+			cells = cells + (left % 100)
+			left = left / 100
+		else
+			cells = cells + (p[k] + 0)
+		end
+	end
+	return cells
+end
+
+state = function(cells: int[]) : int do
+	return cells[0] + 100 * cells[1] + 10000 * cells[2]
+end
+
+# The blocks of the pillars pushed + 10000 x the direction
+solution = function(seed: int) : int[] do
+	p = layout(seed)
+	cells = now(p, 0)
+	result = []: int
+	for(k = Pillars + 2
+	 k < p.size()
+	 k = k + 1) do
+		which = p[k] % 10
+		d = p[k] / 10
+		result = result + (Crucible.block(cells[which]) + 10000 * d)
+		cells[which] = pushed(cells, which, d)
+	end
+	return result
+end

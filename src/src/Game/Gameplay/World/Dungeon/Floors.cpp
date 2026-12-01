@@ -335,12 +335,12 @@ int dungeon::RoomPuzzle(const Layout& layout, const Place& place, const int room
 	case 2: return 3;
 	case 3: return 2;
 	case 4: {
-		// (The circuit, the magnets, the flash, one after the other)
+		// (The circuit, the magnets, the flash, the spark, the charge, one after the other)
 		auto before = 0;
 		for (auto i = 0; i < room; i++) {
 			before += RoomPuzzle(layout, place, i) >= 0 ? 1 : 0;
 		}
-		return 5 + static_cast<int>((layout.seed / 3 + static_cast<std::uint64_t>(before)) % 3);
+		return 5 + static_cast<int>((layout.seed / 3 + static_cast<std::uint64_t>(before)) % 5);
 	}
 	default: {
 		// (One after the other)

@@ -29,6 +29,7 @@
 #include "Peddlers.h"
 #include "Storm.h"
 #include "Roof.h"
+#include "Charge.h"
 #include "Game/Gameplay/Control/TrainerThings.h"
 #include "../../Utils/ChargementImages.h"
 #include "Chunks/Season.h"
@@ -97,6 +98,7 @@ WorldState::WorldState(CustomEntityManager& em, PokemonGameEventDispatcher& ed, 
 	m_peddlers = std::make_unique<Peddlers>(m_entityManager, *this);
 	m_storm = std::make_unique<Storm>(m_entityManager, *this);
 	m_roof = std::make_unique<Roof>(m_entityManager, *this);
+	m_charge = std::make_unique<Charge>(*this);
 	m_gameScriptModules = std::make_unique<GameScriptModules>(*m_scripts, m_entityManager, m_eventDispatcher, *this);
 	// The code sent to the development console (tools/ska-console eval) sees the game modules, under their usual names
 	for (const auto* prelude : { "GameDialog = import \"bind:game.dialog\"", "Character = import \"bind:game.character\"",
@@ -169,6 +171,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	m_peddlers->update(m_streamer->entered() ? m_streamer->plan() : nullptr, m_streamer->seed(), m_chunkEntities->time(), timeStep);
 	m_storm->update(m_streamer->entered() ? m_chunkEntities->time() : -1, timeStep);
 	m_roof->update(timeStep);
+	m_charge->update();
 	// The wild Pokemon asked by the scripts (Battle.spawnWild), out of their run
 	auto wild = std::move(m_wildToSpawn);
 	m_wildToSpawn.clear();
@@ -1186,6 +1189,23 @@ std::string WorldState::dungeonKind() const {
 		}
 	}
 	return {};
+}
+
+std::vector<ska::Point<float>> WorldState::litPillars() {
+	// (Their sprites, lit : Levels/puzzle.miniska)
+	auto result = std::vector<ska::Point<float>>{};
+	for (const auto entity : m_entityManager.entities()) {
+		if (!m_entityManager.hasComponent<ChunkOwnedComponent>(entity) || !m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
+			continue;
+		}
+		const auto sprite = m_entityManager.getComponent<ChunkOwnedComponent>(entity).sprite;
+		if (sprite == -1048 || sprite == -1050 || sprite == -1052 || sprite == -1055) {
+			const auto& position = m_entityManager.getComponent<ska::PositionComponent>(entity);
+			result.push_back({ static_cast<float>(position.x) + 24.F, static_cast<float>(position.y) + 24.F });
+		}
+	}
+	std::sort(result.begin(), result.end(), [](const auto& a, const auto& b) { return a.x != b.x ? a.x < b.x : a.y < b.y; });
+	return result;
 }
 
 bool WorldState::roof() const {

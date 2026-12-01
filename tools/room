@@ -2,7 +2,7 @@
 """tools/room [<kind>[:<seed>]]... [--seeds N] [--jobs N] [--shot] [--theme arbre|forge|grotte|atelier] [--down] : the puzzles of the rooms (Levels/puzzles), at
 once, in games kept warm (runs warm1, warm2... : started the first time, or when the game was built again ; the scripts are read again each
 time). Each puzzle is put in an empty room, solved on foot (bind:game.walker) as its own solution says, its goal reached, and the player comes back
-out. A line each ; exit 1 when one fails. Kinds : hedges lianas tides crucible mosaic circuit magnets flash traps (none : all of them, --seeds of each, default 6).
+out. A line each ; exit 1 when one fails. Kinds : hedges lianas tides crucible mosaic circuit magnets flash spark charge traps (none : all of them, --seeds of each, default 6).
 --shot : a picture of each, before. --down : the warm games stop."""
 import concurrent.futures
 import glob
@@ -15,11 +15,11 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sadlib import ROOT, Failure, Game, down, up  # noqa: E402
 
-KINDS = ["hedges", "lianas", "tides", "crucible", "mosaic", "circuit", "magnets", "flash", "traps"]
-THEMES = ["arbre", "arbre", "grotte", "forge", "atelier", "fleche", "fleche", "fleche", "arbre"]
+KINDS = ["hedges", "lianas", "tides", "crucible", "mosaic", "circuit", "magnets", "flash", "spark", "charge", "traps"]
+THEMES = ["arbre", "arbre", "grotte", "forge", "atelier", "fleche", "fleche", "fleche", "fleche", "fleche", "arbre"]
 # Where the player stands once it is solved (the block in front of the chest) ; none : the room itself tells it
-GOALS = [(8, 8), (8, 6), (8, 8), None, None, None, None, (8, 8)]
-KEEP = ["cuts", "lianas", "water", "crucible", "mosaic", "circuit", "magnets", ""]
+GOALS = [(8, 8), (8, 6), (8, 8), None, None, None, None, (8, 8), None, None]
+KEEP = ["cuts", "lianas", "water", "crucible", "mosaic", "circuit", "magnets", "", "spark", "solved"]
 
 
 def option(name, default=None):
@@ -94,7 +94,7 @@ def check(game, kind, seed):
 
     def play(moves):
         for n, m in enumerate(moves):
-            side = {0: 2, 1: 3, 2: 0, 3: 1}[m // 10000] if k == 3 else -1
+            side = {0: 2, 1: 3, 2: 0, 3: 1}[m // 10000] if k in (3, 8) else -1
             before = [game.variable(f"essai_{KEEP[k]}_0"), game.variable("essai_solved_0")]
             answer = game.eval(f"Walker.use({m % 100}, {m % 10000 // 100}, {side})")
             if answer.startswith("no way"):
@@ -106,7 +106,7 @@ def check(game, kind, seed):
             else:
                 return f"move {n + 1} of {len(moves)} : nothing happened at {m % 100} {m % 10000 // 100}"
         return ""
-    wrong = flash(game, moves) if k == 7 else play(moves)
+    wrong = flash(game, moves) if k == 7 else charge(game, moves) if k == 9 else play(moves)
     if wrong:
         return wrong
     if k == 7:
@@ -127,6 +127,28 @@ def check(game, kind, seed):
         return f"out : {wrong}"
     answer = game.eval("Walker.to(8, 11)")
     return "" if answer == "arrived" else f"out : {answer}"
+
+
+def charge(game, moves):
+    """The charge taken, the best way walked block by block, the lamp ; before it, the same walk without a charge lights nothing."""
+    coil, way, lamp = moves[0], moves[1:-1], moves[-1]
+    game.eval(f"Walker.use({lamp % 100}, {lamp // 100}, -1)")
+    game.close()
+    if game.variable("essai_solved_0"):
+        return "the lamp, without a charge"
+    game.eval(f"Walker.to({way[0] % 100}, {way[0] // 100})")
+    game.eval(f"Walker.use({coil % 100}, {coil // 100}, 1)")
+    game.close()
+    for m in way:
+        answer = game.eval(f"Walker.to({m % 100}, {m // 100})")
+        if answer != "arrived":
+            return f"the way, {m % 100} {m // 100} : {answer}"
+        if int(game.eval("(Map.charged(): string)")) <= 0:
+            return f"lost on the way, {m % 100} {m // 100}"
+    side = {(0, 1): 0, (1, 0): 1, (0, -1): 2, (-1, 0): 3}[(way[-1] % 100 - lamp % 100, way[-1] // 100 - lamp // 100)]
+    game.eval(f"Walker.use({lamp % 100}, {lamp // 100}, {side})")
+    game.close()
+    return "" if game.variable("essai_solved_0") else "the lamp is not lit"
 
 
 def flash(game, moves):

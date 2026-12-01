@@ -224,6 +224,13 @@ export function build(THREE, S, options = {}) {
 	{ const g = group("pnj1045"); ball(g, 0, 0.05, 0, 0.4, 0.07, 0.3, "#2c2e48"); for (let k = 0; k < 10; k++) { const a = k * 0.6283; box(g, Math.cos(a) * 0.3, 0.12, Math.sin(a) * 0.22, 0.16, 0.14, 0.12, k % 2 ? "#e0a860" : "#b87a44", 0.3); } ball(g, 0, 0.13, 0, 0.16, 0.05, 0.12, "#12142c", { flat: true }); }
 	{ const g = group("pnj1046"); for (let k = 0; k < 5; k++) box(g, 0, 0.12 + k * 0.2, 0.28 - k * 0.14, 0.82, 0.24 + k * 0.03, 0.2, k % 2 ? "#505e96" : "#5d6a9e", 0.12); for (const s of [-1, 1]) { box(g, s * 0.46, 0.56, 0, 0.1, 1.12, 0.6, "#b87a44", 0.2); ball(g, s * 0.46, 1.18, 0.1, 0.1, 0.1, 0.1, "#fff2a8"); } }
 	{ const g = group("pnj1047"); box(g, 0, 0.08, 0, 0.86, 0.16, 0.66, "#505e96", 0.2); box(g, 0, 0.18, 0, 0.6, 0.04, 0.44, "#e0a860", 0.2, { flat: true }); for (const [x, z] of [[-0.38, -0.26], [0.38, -0.26], [-0.38, 0.26], [0.38, 0.26]]) box(g, x, 0.62, z, 0.07, 1.1, 0.07, "#b87a44", 0.3); box(g, 0, 1.18, 0, 0.86, 0.1, 0.62, "#4c588c", 0.2); ball(g, 0, 1.3, 0, 0.14, 0.12, 0.14, "#fff2a8"); }
+	// The spark : its coil, the pillars (pushed : a column on a sled ; of slate), dark, lit, its lamp ; the charge : a slab, its coil
+	{ const g = group("pnj1048"); box(g, 0, 0.1, 0, 0.64, 0.2, 0.5, "#2c2e48", 0.2); for (let k = 0; k < 5; k++) ball(g, 0, 0.28 + k * 0.13, 0, 0.25 - k * 0.015, 0.07, 0.2, k % 2 ? "#e0a860" : "#a8703f"); ball(g, 0, 0.98, 0, 0.16, 0.16, 0.15, "#fff2a8"); }
+	for (const on of [0, 1]) { const g = group(`pnj${1049 + on}`); box(g, 0, 0.07, 0, 0.8, 0.14, 0.6, "#6a4630", 0.3); for (const s of [-1, 1]) box(g, s * 0.34, 0.05, 0, 0.1, 0.16, 0.66, "#3a2c28", 0.3); box(g, 0, 0.5, 0, 0.36, 0.72, 0.32, on ? "#d89c60" : "#a8703f", 0.24); for (const y of [0.3, 0.7]) box(g, 0, y, 0, 0.44, 0.08, 0.38, "#e0a860", 0.2); ball(g, 0, 0.94, 0, 0.17, 0.16, 0.15, on ? "#fff2a8" : "#5c6488"); }
+	for (const on of [0, 1]) { const g = group(`pnj${1051 + on}`); box(g, 0, 0.06, 0, 0.74, 0.14, 0.54, "#3e4260", 0.2); box(g, 0, 0.46, 0, 0.5, 0.84, 0.4, on ? "#6a78ac" : "#565b80", 0.14); box(g, 0.02, 0.5, 0.21, 0.06, 0.4, 0.02, on ? "#fff2a8" : "#8f9cd0", 0.1, { flat: true }); ball(g, 0, 0.96, 0, 0.15, 0.13, 0.13, on ? "#fff2a8" : "#5c6488"); }
+	{ const g = group("slab1"); box(g, 0, 0.03, 0, 0.88, 0.05, 0.86, "#7fb8c8", 0.12); box(g, 0, 0.06, 0, 0.72, 0.02, 0.7, "#a8dce4", 0.12, { flat: true }); box(g, -0.12, 0.075, 0.02, 0.1, 0.01, 0.46, "#dff6f8", 0.2, { flat: true }); }
+	for (const on of [0, 1]) { const g = group(`pnj${1054 + on}`); box(g, 0, 0.08, 0, 0.5, 0.16, 0.4, "#2c2e48", 0.2); box(g, 0, 0.34, 0, 0.12, 0.4, 0.12, "#565b80", 0.3); ball(g, 0, 0.74, 0, 0.28, 0.32, 0.24, on ? "#fff2a8" : "#5c6488"); for (const s of [-1, 1]) { const f = box(g, s * 0.2, 0.5, 0, 0.06, 0.3, 0.06, "#e0a860", 0.4); f.rotation.z = s * 0.5; } if (on) ball(g, 0, 0.74, 0.19, 0.14, 0.17, 0.06, "#ffffff", { flat: true }); }
+	{ const g = group("pnj1056"); box(g, 0, 0.1, 0, 0.7, 0.2, 0.54, "#2c2e48", 0.2); for (let k = 0; k < 4; k++) ball(g, 0, 0.3 + k * 0.15, 0, 0.18 + k * 0.03, 0.08, 0.16 + k * 0.02, k % 2 ? "#a8dce4" : "#5fa08c"); ball(g, 0, 0.98, 0, 0.2, 0.18, 0.18, "#fff2a8"); }
 	// The round boat of the Marees (tools/assets/dungeon3d.sh) : whole, its front half
 	for (const front of [0, 1]) {
 		const boat = group(`boat${front}`);
@@ -260,6 +267,6 @@ export function build(THREE, S, options = {}) {
 	tile("tile_log", "log", { target: [0, -0.1] });
 	for (const name of ["up", "down", "mat"]) tile(`tile_${name}`, name);
 	for (const name of ["spring", "mushroom"]) tile(`tile_${name}`, name, { target: [0, -0.12] });
-	for (const name of Object.keys(groups).filter((n) => n.startsWith("pnj") || n.startsWith("trap") || n.startsWith("pit") || n.startsWith("boat"))) views.push({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 });
+	for (const name of Object.keys(groups).filter((n) => n.startsWith("pnj") || n.startsWith("trap") || n.startsWith("pit") || n.startsWith("slab") || n.startsWith("boat"))) views.push({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 });
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
 }

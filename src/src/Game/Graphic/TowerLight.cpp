@@ -8,6 +8,8 @@
 #include "World/TileWorldLoaderAggregate.h"
 #include "Graphic/System/CameraSystem.h"
 #include "../Gameplay/World/Roof.h"
+#include "../Gameplay/World/Charge.h"
+#include "../Utils/IDs.h"
 #include "../Gameplay/World/WorldState.h"
 #include "../Gameplay/Data/SavePaths.h"
 
@@ -22,6 +24,8 @@ void TowerLight::graphicUpdate(ska::DrawableContainer& drawables) {
 		drawables.add(*this);
 		m_walls.setPriority(ska::DepthPriority - 100);
 		drawables.add(m_walls);
+		m_puzzles.setPriority(WorldOverlayPriority - 10);
+		drawables.add(m_puzzles);
 	}
 }
 
@@ -128,6 +132,62 @@ void TowerLight::sparks(ska::Renderer& renderer, const std::vector<Channel>& cha
 				}
 				left -= l;
 			}
+		}
+	}
+}
+
+// An arc between two points, never the same ; its glow along it
+void TowerLight::arc(ska::Renderer& renderer, const ska::Point<float> a, const ska::Point<float> b, unsigned int seed) const {
+	const auto length = std::hypot(b.x - a.x, b.y - a.y);
+	const auto steps = std::max(3, static_cast<int>(length / 9.F));
+	auto roll = seed;
+	auto px = a.x, py = a.y;
+	for (auto k = 1; k <= steps; k++) {
+		roll = roll * 1103515245U + 12345U;
+		const auto u = static_cast<float>(k) / static_cast<float>(steps);
+		const auto off = k == steps ? 0.F : static_cast<float>(static_cast<int>((roll >> 16U) % 15U) - 7);
+		const auto nx = a.x + (b.x - a.x) * u - (b.y - a.y) / length * off, ny = a.y + (b.y - a.y) * u + (b.x - a.x) / length * off;
+		const auto dots = std::max(1, static_cast<int>(std::max(std::abs(nx - px), std::abs(ny - py)) / 2.F));
+		for (auto n = 0; n <= dots; n++) {
+			const auto t = static_cast<float>(n) / static_cast<float>(dots);
+			renderer.drawColorRect(ska::Color(255, 250, 214, 255), ska::Rectangle{ static_cast<int>(px + (nx - px) * t) - 1, static_cast<int>(py + (ny - py) * t) - 1, 3, 3 });
+		}
+		if (k % 2 == 0) {
+			spark(renderer, nx, ny, 0.55F, 0.5F);
+		}
+		px = nx;
+		py = ny;
+	}
+}
+
+// The spark, from pillar to pillar (Levels/puzzles/spark) ; the charge around the player (World/Charge)
+void TowerLight::puzzles(ska::Renderer& renderer) const {
+	const auto& display = m_worldState.getCamera().getDisplay();
+	const auto time = m_worldState.roofView().time();
+	const auto lit = m_worldState.litPillars();
+	constexpr auto Jump = 3.F * 48.F;
+	for (auto i = std::size_t{ 0 }; i < lit.size(); i++) {
+		for (auto j = i + 1; j < lit.size(); j++) {
+			// (The squared distances of the puzzle : strictly less than 3 blocks)
+			if (std::hypot(lit[i].x - lit[j].x, lit[i].y - lit[j].y) < Jump - 2.F) {
+				const auto up = 30.F;
+				arc(renderer, { lit[i].x - static_cast<float>(display.x), lit[i].y - up - static_cast<float>(display.y) }, { lit[j].x - static_cast<float>(display.x), lit[j].y - up - static_cast<float>(display.y) },
+					(time / 70U) * 2654435761U + static_cast<unsigned int>(i * 97 + j * 31));
+			}
+		}
+	}
+	auto& charge = m_worldState.charge();
+	const auto player = m_worldState.playerPosition();
+	if (charge.left() > 0 && player) {
+		const auto left = static_cast<float>(charge.left()) / static_cast<float>(charge.budget());
+		const auto x = player->x + 24.F - static_cast<float>(display.x), y = player->y + 12.F - static_cast<float>(display.y);
+		const auto beat = 1.F + 0.08F * std::sin(static_cast<float>(time) / (left < 0.3F ? 45.F : 110.F));
+		spark(renderer, x, y, (0.8F + 3.0F * left) * beat, 0.55F);
+		// (Its lights around : one a tenth of what it holds)
+		const auto count = static_cast<int>(std::ceil(left * 10.F));
+		for (auto k = 0; k < count; k++) {
+			const auto a = static_cast<float>(k) * 6.2831853F / 10.F + static_cast<float>(time) / 380.F;
+			spark(renderer, x + std::cos(a) * 38.F, y + std::sin(a) * 22.F, 0.7F, 1.F);
 		}
 	}
 }

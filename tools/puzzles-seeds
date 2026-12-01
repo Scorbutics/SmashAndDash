@@ -37,5 +37,5 @@ end
 
 
 with concurrent.futures.ThreadPoolExecutor() as pool:
-    for result in pool.map(seeds, [a for a in sys.argv[2:]] or ["lianas", "tides", "crucible", "magnets"]):
+    for result in pool.map(seeds, [a for a in sys.argv[2:]] or ["lianas", "tides", "crucible", "magnets", "charge"]):
         print(*result)

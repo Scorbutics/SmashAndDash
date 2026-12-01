@@ -50,6 +50,7 @@
 #include "../Gameplay/Data/DialogEvent.h"
 #include "../Gameplay/World/WorldState.h"
 #include "../Gameplay/World/Roof.h"
+#include "../Gameplay/World/Charge.h"
 #include "../Gameplay/Fight/FightComponent.h"
 #include "../Gameplay/Fight/BattleRules.h"
 #include "../Gameplay/Data/Team.h"
@@ -601,6 +602,25 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 			return worldState.roofView().bursting() < 0.F;
 		});
 		return ska::NodeValue{};
+	});
+	m_builder.bindField("charge", [&worldState](std::vector<ska::NodeValue> params) {
+		const auto blocks = [&params](const std::size_t index) {
+			const auto& list = params[index].nodeval<ska::NodeValueArray>();
+			auto result = std::set<std::pair<int, int>>{};
+			for (std::size_t k = 0; list != nullptr && k + 1 < list->size(); k += 2) {
+				result.emplace(Int((*list)[k]), Int((*list)[k + 1]));
+			}
+			return result;
+		};
+		if (Int(params[0]) > 0) {
+			worldState.charge().take(Int(params[0]), blocks(1), blocks(2));
+		} else {
+			worldState.charge().drop();
+		}
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("charged", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.charge().left()) };
 	});
 	m_builder.bindField("roofMoment", [&worldState](std::vector<ska::NodeValue> params) {
 		worldState.roofView().freezeIntro(static_cast<float>(Int(params[0])));

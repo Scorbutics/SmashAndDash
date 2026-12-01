@@ -101,3 +101,106 @@ def again(g, t):
         some += counts[0]
         t.check(f"floor {f}, the second time, the third", counts[0] == counts[1] == counts[2], counts)
     t.check("there are some", some > 0)
+
+
+def _puzzle(g, kind):
+    """A tower with that puzzle : its floor, the corner of its room, its name, its room, its seed ; the player there."""
+    import glob
+    import re
+    import subprocess
+    from sadlib import ROOT, Failure
+    for seed in range(3, 14):
+        out = subprocess.run([f"{ROOT}/tools/dungeon-put", f"fleche:{seed}", "--run", g.run], capture_output=True, text=True).stdout
+        name = re.search(r"(w_fleche_\S+) :", out).group(1)
+        for path in sorted(glob.glob(f"{g.folder}/Saves/save1/World/{name}_?/{name}_?E.txt")):
+            m = re.search(rf"puzzle.miniska, room, {kind}, (\d+), (\d+), \S+, (\d+), (\d+)", open(path).read())
+            if m:
+                floor = path.split("/")[-2]
+                g.speed(10)
+                g.warp(floor, int(m.group(1)) + 8, int(m.group(2)) + 11)
+                g.wait(400)
+                moves = [int(v) for v in g.eval(f'P = import "wd:Levels/puzzle"\nP.solution({kind}, {m.group(4)}) | (m) do\nDev.reply((m: string))\nend').split()]
+                return floor, int(m.group(1)), int(m.group(2)), name, m.group(3), moves
+    raise Failure(f"no tower with the puzzle {kind}")
+
+
+def spark(g, t):
+    """Its pillars are where they were left, its spark too ; the lever puts them back ; solved, for good."""
+    floor, x, y, name, room, moves = _puzzle(g, 8)
+    sides = {0: 2, 1: 3, 2: 0, 3: 1}
+
+    def push(m):
+        g.eval(f"Walker.use({x + m % 100}, {y + m % 10000 // 100}, {sides[m // 10000]})")
+
+    def where():
+        return [g.eval(f'e = Engine.entity("{name}_spark_{room}_{k}")\nDev.reply((Map.blockX(e): string) + " " + (Map.blockY(e): string))') for k in range(8)]
+    first = where()
+    for m in moves[:3]:
+        push(m)
+    left = where()
+    t.check("pushed", left != first, left)
+    g.warp(*PLACE)
+    g.warp(floor, x + 8, y + 11)
+    g.wait(300)
+    t.check("where they were left", where() == left, (left, where()))
+    g.eval(f'Dev.reply(Walker.useNamed("{name}_lever_{room}", -1))')
+    for _ in range(12):
+        if not g.talking() and where() == first:
+            break
+        g.press("S", 3)
+        g.wait(120)
+        g.press("Return", 3)
+        g.wait(200)
+    t.check("the lever", where() == first, where())
+    for m in moves:
+        push(m)
+    _quiet(g)
+    t.check("solved", g.variable(f"{name}_solved_{room}") == 1)
+    g.warp(*PLACE)
+    g.warp(floor, x + 8, y + 11)
+    g.wait(300)
+    before = where()
+    push(moves[0])
+    t.check("solved : nothing moves", where() == before)
+    g.warp(*PLACE)
+
+
+def charge(g, t):
+    """Too far, it is lost ; on another map, gone ; by its way, the lamp."""
+    floor, x, y, name, room, moves = _puzzle(g, 9)
+    spot = lambda m: (x + m % 100, y + m // 100)
+
+    def take():
+        a, b = spot(moves[1])
+        g.eval(f"Walker.to({a}, {b})")
+        a, b = spot(moves[0])
+        g.eval(f"Walker.use({a}, {b}, 1)")
+        _quiet(g)
+        return _num(g, "Map.charged()")
+    full = take()
+    t.check("taken", full > 10, full)
+    # (Along the ring : the bare floor)
+    for a, b in ((x + 1, y + 11), (x + 15, y + 11), (x + 15, y + 3)):
+        g.eval(f"Walker.to({a}, {b})")
+        _quiet(g)
+    t.check("lost on the bare floor", _num(g, "Map.charged()") == 0 and t.logs("Charge : lost"))
+    g.warp(*PLACE)
+    g.warp(floor, x + 8, y + 11)
+    g.wait(300)
+    t.check("taken again", take() == full)
+    g.warp(*PLACE)
+    g.wait(200)
+    t.check("gone on another map", _num(g, "Map.charged()") == 0)
+    g.warp(floor, x + 8, y + 11)
+    g.wait(300)
+    take()
+    for m in moves[1:-1]:
+        a, b = spot(m)
+        g.eval(f"Walker.to({a}, {b})")
+    side = {(0, 1): 0, (1, 0): 1, (0, -1): 2, (-1, 0): 3}[(moves[-2] % 100 - moves[-1] % 100, moves[-2] // 100 - moves[-1] // 100)]
+    a, b = spot(moves[-1])
+    g.eval(f"Walker.use({a}, {b}, {side})")
+    _quiet(g)
+    t.check("the lamp", g.variable(f"{name}_solved_{room}") == 1)
+    t.check("no more charge", _num(g, "Map.charged()") == 0)
+    g.warp(*PLACE)

@@ -46,6 +46,7 @@ class Walker;
 class Peddlers;
 class Storm;
 class Roof;
+class Charge;
 class BattleRules;
 class BattleStage;
 
@@ -328,6 +329,9 @@ public:
 	chunks::Painted& paintedWorld() { return m_painted; }
 	Storm& storm() { return *m_storm; }
 	Roof& roofView() { return *m_roof; }
+	Charge& charge() { return *m_charge; }
+	// The pillars, the coils the spark is at (Levels/puzzles/spark) : the middle of their blocks (pixels)
+	std::vector<ska::Point<float>> litPillars();
 	// The roof of a tower (World/Roof)
 	bool roof() const;
 	worldgen::Infinite* plan();
@@ -418,6 +422,7 @@ private:
 	std::unique_ptr<Peddlers> m_peddlers;
 	std::unique_ptr<Storm> m_storm;
 	std::unique_ptr<Roof> m_roof;
+	std::unique_ptr<Charge> m_charge;
 	std::unique_ptr<BattleRules> m_battleRules;
 	unsigned int m_battles = 0;
 	bool m_lastBattleWon = false;

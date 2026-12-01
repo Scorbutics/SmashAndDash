@@ -15,6 +15,8 @@ Mosaic = import "wd:Levels/puzzles/mosaic"
 Circuit = import "wd:Levels/puzzles/circuit"
 Magnets = import "wd:Levels/puzzles/magnets"
 Flash = import "wd:Levels/puzzles/flash"
+Spark = import "wd:Levels/puzzles/spark"
+Charge = import "wd:Levels/puzzles/charge"
 
 # The kinds
 HedgesKind = 0
@@ -25,6 +27,8 @@ MosaicKind = 4
 CircuitKind = 5
 MagnetsKind = 6
 FlashKind = 7
+SparkKind = 8
+ChargeKind = 9
 
 # The sprites : a hedge, thorns, the stump of the shears, a curtain of lianas, a liana to pull
 Hedge = -962
@@ -55,6 +59,17 @@ Plate = -1037
 Pole = -1038
 Pit = 1042
 Pillar = -1043
+# The spark : its coil ; a pillar that is pushed, one of slate, dark then lit (the arcs between those that are lit : WorldState litPillars) ; its lamp,
+# dark, lit. The charge : its coil, a slab
+SparkCoil = -1048
+Pushed = -1049
+PushedLit = -1050
+Slate = -1051
+SlateLit = -1052
+Slab = 1053
+SparkLamp = -1054
+SparkLampLit = -1055
+ChargeCoil = -1056
 
 Script = "Levels/puzzle.miniska"
 
@@ -587,6 +602,205 @@ flash = function(x0: int, y0: int, seed: int) do
 	end
 end
 
+# ---- the spark
+sparkState = function(dungeon: string, room: string) : int do
+	kept = Engine.variable(dungeon + "_spark_" + room)
+	if kept == 0
+		return 0
+	end
+	return kept - 1
+end
+
+sparkName = function(dungeon: string, room: string, k: int) : string do
+	return dungeon + "_spark_" + room + "_" + (k: string)
+end
+
+sparkSprite = function(k: int, lit: bool) : int do
+	if k < Spark.Moving
+		if lit
+			return PushedLit
+		end
+		return Pushed
+	end
+	if lit
+		return SlateLit
+	end
+	return Slate
+end
+
+# Each pillar as the spark comes to it or not
+sparkShow = function(dungeon: string, room: string, cells: int[], coil: int, lamp: int) do
+	on = Spark.reached(cells, coil, lamp)
+	for(k = 0
+	 k < cells.size()
+	 k = k + 1) do
+		e = Engine.entity(sparkName(dungeon, room, k))
+		if Engine.exists(e)
+			Character.setSprite(e, sparkSprite(k, on.contains(k)), false)
+		end
+	end
+	e = Engine.entity(dungeon + "_sparklamp_" + room)
+	if Engine.exists(e) && on.contains(0 - 1)
+		Character.setSprite(e, SparkLampLit, false)
+	end
+end
+
+spark = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	p = Spark.layout(seed)
+	cells = Spark.now(p, sparkState(dungeon, room))
+	coil = p[Spark.Pillars]
+	lamp = p[Spark.Pillars + 1]
+	on = Spark.reached(cells, coil, lamp)
+	cells | (c, k) do
+		b = Crucible.block(c)
+		# (What it needs, in its arguments : drawn once)
+		args = ["use", "spark", dungeon, room, (k: string), (x0: string), (y0: string)]
+		for(i = 0
+		 i < Spark.Pillars + 2
+		 i = i + 1) do
+			args = args + (p[i]: string)
+		end
+		stand(sparkSprite(k, on.contains(k)), x0 + b % 100, y0 + b / 100, sparkName(dungeon, room, k), args)
+	end
+	stand(SparkCoil, x0 + Spark.CoilX, y0 + Crucible.Top + coil, dungeon + "_sparkcoil_" + room, ["use", "sparkcoil", dungeon, room])
+	sprite = SparkLamp
+	if solved(dungeon, room)
+		sprite = SparkLampLit
+	end
+	stand(sprite, x0 + Spark.LampX, y0 + Crucible.Top + lamp, dungeon + "_sparklamp_" + room, ["use", "lamp", dungeon, room])
+	levers = ["use", "unspark", dungeon, room, (x0: string), (y0: string)]
+	for(i = 0
+	 i < Spark.Pillars + 2
+	 i = i + 1) do
+		levers = levers + (p[i]: string)
+	end
+	stand(Lever, x0 + 1, y0 + 11, dungeon + "_lever_" + room, levers)
+end
+
+# The layout, from the arguments
+sparkOf = function(args: string[], at: int) : int[] do
+	p = []: int
+	for(i = 0
+	 i < Spark.Pillars + 2
+	 i = i + 1) do
+		p = p + (args[at + i]: int)
+	end
+	return p
+end
+
+pushPillar = function(args: string[]) do
+	k = (args[4]: int)
+	if k >= Spark.Moving
+		GameDialog.message("Un pilier d'ardoise scellé dans le sol. L'étincelle pourrait y sauter.")
+		return
+	end
+	if solved(args[2], args[3])
+		return
+	end
+	x0 = (args[5]: int)
+	y0 = (args[6]: int)
+	p = sparkOf(args, 7)
+	cells = Spark.now(p, sparkState(args[2], args[3]))
+	d = Character.facing(Engine.entity("trainer"))
+	n = Spark.pushed(cells, k, d)
+	e = Engine.entity(sparkName(args[2], args[3], k))
+	b = 0
+	if n >= 0
+		b = Crucible.block(n)
+	end
+	# (Nothing else where it goes : the player's Pokemon is a drawing, a wild one is not)
+	if n < 0 || Map.blockFree(x0 + b % 100, y0 + b / 100) == false
+		Map.shake(60, 1)
+		return
+	end
+	cells[k] = n
+	Engine.setVariable(args[2] + "_spark_" + args[3], 1 + Spark.state(cells))
+	Character.place(e, x0 + b % 100, y0 + b / 100)
+	Map.shake(90, 1)
+	sparkShow(args[2], args[3], cells, p[Spark.Pillars], p[Spark.Pillars + 1])
+	if Spark.done(cells, p[Spark.Pillars], p[Spark.Pillars + 1])
+		Map.shake(260, 4)
+		solve(args[2], args[3])
+	end
+end
+
+unspark = function(args: string[]) do
+	if solved(args[2], args[3])
+		return
+	end
+	if GameDialog.select("Un levier. Remettre les piliers où ils étaient ?", ["Non", "Oui"]) == 1
+		p = sparkOf(args, 6)
+		cells = Spark.now(p, 0)
+		Engine.setVariable(args[2] + "_spark_" + args[3], 0)
+		for(k = 0
+		 k < Spark.Moving
+		 k = k + 1) do
+			b = Crucible.block(cells[k])
+			Character.place(Engine.entity(sparkName(args[2], args[3], k)), (args[4]: int) + b % 100, (args[5]: int) + b / 100)
+		end
+		sparkShow(args[2], args[3], cells, p[Spark.Pillars], p[Spark.Pillars + 1])
+	end
+end
+
+# ---- the charge
+charge = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	p = Charge.layout(seed)
+	Charge.things(p, 1) | (b) do
+		stand(Pillar, x0 + b % 100, y0 + b / 100, dungeon + "_pillar_" + room + "_" + (b: string), ["use", "chargepillar", dungeon, room])
+	end
+	# (A drawing that never springs)
+	Charge.things(p, 2) | (b) do
+		Map.trap(0 - Slab, x0 + b % 100, y0 + b / 100, x0 + b % 100, y0 + b / 100, 100000, 0, 0, 0)
+	end
+	c = Charge.coilAt(p)
+	l = Charge.lampAt(p)
+	stand(ChargeCoil, x0 + c % 100, y0 + c / 100, dungeon + "_chargecoil_" + room, ["use", "chargecoil", dungeon, room, (seed: string), (x0: string), (y0: string)])
+	lamp = Lamp
+	if solved(dungeon, room)
+		lamp = LampLit
+	end
+	stand(lamp, x0 + l % 100, y0 + l / 100, dungeon + "_lamp_" + room, ["use", "chargelamp", dungeon, room])
+end
+
+takeCharge = function(args: string[]) do
+	if solved(args[2], args[3])
+		GameDialog.message("La bobine ronronne : la lampe est allumée.")
+		return
+	end
+	p = Charge.layout((args[4]: int))
+	blocks = []: int
+	Charge.things(p, 2) | (b) do
+		blocks = blocks + ((args[5]: int) + b % 100)
+		blocks = blocks + ((args[6]: int) + b / 100)
+	end
+	closed = []: int
+	solids = Charge.things(p, 1) + (Charge.coilAt(p) + 0) + (Charge.lampAt(p) + 0)
+	solids | (b) do
+		closed = closed + ((args[5]: int) + b % 100)
+		closed = closed + ((args[6]: int) + b / 100)
+	end
+	if Engine.variable("charge_dite") == 0
+		Engine.setVariable("charge_dite", 1)
+		GameDialog.message("La bobine te confie une charge. Le sol nu la boit, le verre presque pas.")
+	end
+	Map.charge(Charge.budget(p), blocks, closed)
+	Map.shake(90, 1)
+end
+
+lightLamp = function(args: string[]) do
+	if solved(args[2], args[3])
+		return
+	end
+	if Map.charged() <= 0
+		GameDialog.message("Une lampe de verre, éteinte. Il lui faudrait une charge.")
+		return
+	end
+	Map.charge(0, []: int, []: int)
+	Character.setSprite(Engine.entity(args[2] + "_lamp_" + args[3]), LampLit, false)
+	Map.shake(220, 3)
+	solve(args[2], args[3])
+end
+
 # What is to be touched to solve a room, in order (the blocks of the room x + 100 y : tools/dungeon-play)
 solution = function(kind: int, seed: int) : int[] do
 	if kind == HedgesKind
@@ -609,6 +823,12 @@ solution = function(kind: int, seed: int) : int[] do
 	end
 	if kind == FlashKind
 		return Flash.solution(seed)
+	end
+	if kind == SparkKind
+		return Spark.solution(seed)
+	end
+	if kind == ChargeKind
+		return Charge.solution(seed)
 	end
 	p = Lianas.layout(seed)
 	result = []: int
@@ -633,6 +853,10 @@ place = function(kind: int, x0: int, y0: int, dungeon: string, room: string, see
 		magnets(x0, y0, dungeon, room, seed)
 	else if kind == FlashKind
 		flash(x0, y0, seed)
+	else if kind == SparkKind
+		spark(x0, y0, dungeon, room, seed)
+	else if kind == ChargeKind
+		charge(x0, y0, dungeon, room, seed)
 	else
 		lianas(x0, y0, dungeon, room, seed)
 	end
@@ -665,6 +889,20 @@ run = function(args: string[]) do
 		drawn(args)
 	else if args[1] == "unmagnet"
 		unmagnet(args)
+	else if args[1] == "spark"
+		pushPillar(args)
+	else if args[1] == "unspark"
+		unspark(args)
+	else if args[1] == "chargecoil"
+		takeCharge(args)
+	else if args[1] == "chargelamp"
+		lightLamp(args)
+	else if args[1] == "lost"
+		GameDialog.message("La charge s'éteint dans le sol.")
+	else if args[1] == "sparkcoil"
+		GameDialog.message("Une bobine. L'étincelle saute au pilier le plus proche, à moins de trois pas.")
+	else if args[1] == "chargepillar"
+		GameDialog.message("Un pilier d'ardoise.")
 	else if args[1] == "source"
 		GameDialog.message("Une bobine ancienne, encore vive. L'encre des conduits voudrait la suivre.")
 	else if args[1] == "lamp"

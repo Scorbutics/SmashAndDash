@@ -1,0 +1,268 @@
+# The charge (the tower) : taken at the coil (left), carried to the lamp (right), it empties as the player walks : a slab of glass takes 1, the bare
+# floor 3 (the ring around too), pillars are in the way. What it holds is the cost of the best way, and a little more : the straight line empties
+# it. The cells : as the crucible's. World/Charge follows the player.
+Dice = import "wd:Levels/puzzles/dice"
+Crucible = import "wd:Levels/puzzles/crucible"
+
+# The whole room inside its walls (blocks 1 to 15, 2 to 11) : the ways around count too
+Columns = 15
+Rows = 10
+CoilX = 2
+LampX = 14
+Slab = 1
+Bare = 3
+# More than the best way
+Margin = 3
+
+# The seeds that are good ones (tools/puzzles-seeds)
+SEEDS = [8, 28, 57, 58, 67, 73, 85, 90, 91, 92, 97, 109, 116, 123, 128, 133, 135, 147, 150, 162, 180, 182, 189, 191, 243, 245, 259, 275, 295, 363, 365, 368, 372, 388, 401, 408, 411, 413, 428, 431, 438, 451, 453, 468, 472, 485, 497, 533, 589, 596, 599, 608, 621, 634, 643, 652, 657, 665, 666, 676]
+
+# The cells of the field : 0 bare, 1 a pillar, 2 a slab ; then the rows of the coil, of the lamp (cells)
+draw = function(dice: int[]) : int[] do
+	cells = []: int
+	for(k = 0
+	 k < Crucible.Cells
+	 k = k + 1) do
+		roll = Dice.roll(dice, 100)
+		kind = 0
+		if roll < 16
+			kind = 1
+		else if roll < 30
+			kind = 2
+		end
+		cells = cells + kind
+	end
+	coil = 1 + Dice.roll(dice, Crucible.Height - 2)
+	lamp = 1 + Dice.roll(dice, Crucible.Height - 2)
+	# Ways of slabs that wander from one side to the other
+	for(w = 0
+	 w < 2
+	 w = w + 1) do
+		x = 0
+		y = Dice.roll(dice, Crucible.Height)
+		if w == 0
+			y = coil + 0
+		end
+		while x < Crucible.Width do
+			cells[y * Crucible.Width + x] = 2
+			step = Dice.roll(dice, 5)
+			if step < 2
+				x = x + 1
+			else if step == 2 && y > 0
+				y = y - 1
+			else if step == 3 && y < Crucible.Height - 1
+				y = y + 1
+			else
+				x = x + 1
+			end
+		end
+	end
+	# (Gaps in them)
+	for(g = 0
+	 g < 5
+	 g = g + 1) do
+		k = Dice.roll(dice, Crucible.Cells)
+		if cells[k] == 2
+			cells[k] = Dice.roll(dice, 2)
+		end
+	end
+	return cells + coil + lamp
+end
+
+# What a block of the room takes (x 1 .. 15, y 2 .. 11), 0 : it is closed
+cost = function(p: int[], x: int, y: int) : int do
+	if x < 1 || y < 2 || x > Columns || y > Rows + 1
+		return 0
+	end
+	if (x == CoilX && y == p[Crucible.Cells] + Crucible.Top) || (x == LampX && y == p[Crucible.Cells + 1] + Crucible.Top)
+		return 0
+	end
+	if Crucible.inside(x - Crucible.Left, y - Crucible.Top)
+		kind = p[Crucible.index(x, y)]
+		if kind == 1
+			return 0
+		end
+		if kind == 2
+			return Slab
+		end
+	end
+	return Bare
+end
+
+# From the block in front of the coil, what it costs to be on each block (its own block costs nothing), by the one it comes from :
+# [the costs x 150, the blocks before x 150] ; -1 : not reached
+# (each step : "more" added to it ; 1000 : the fewest steps first, the cheapest of them)
+costs = function(p: int[], more: int) : int[] do
+	best = []: int
+	from = []: int
+	for(k = 0
+	 k < Columns * Rows
+	 k = k + 1) do
+		best = best + (0 - 1)
+		from = from + (0 - 1)
+	end
+	a = (p[Crucible.Cells] + Crucible.Top - 2) * Columns + CoilX
+	best[a] = 0
+	# By costs, from the least : lists of what is at each one
+	list = [a]
+	i = 0
+	while i < list.size() do
+		at = list[i]
+		here = best[at]
+		for(d = 0
+		 d < 4
+		 d = d + 1) do
+			x = at % Columns + 1 + Crucible.DX[d]
+			y = at / Columns + 2 + Crucible.DY[d]
+			c = cost(p, x, y)
+			if c > 0
+				c = c + more
+				n = (y - 2) * Columns + x - 1
+				if best[n] < 0 || here + c < best[n]
+					best[n] = here + c
+					from[n] = at + 0
+					list = list + n
+				end
+			end
+		end
+		i = i + 1
+	end
+	return best + from
+end
+
+# The block in front of the lamp it is best brought to : its left, its sides ; its cost (-1 : none)
+goal = function(p: int[], reach: int[]) : int do
+	result = 0 - 1
+	ly = p[Crucible.Cells + 1] + Crucible.Top
+	for(d = 0
+	 d < 4
+	 d = d + 1) do
+		x = LampX + Crucible.DX[d]
+		y = ly + Crucible.DY[d]
+		if cost(p, x, y) > 0
+			n = (y - 2) * Columns + x - 1
+			if reach[n] >= 0 && (result < 0 || reach[n] < reach[result])
+				result = n
+			end
+		end
+	end
+	return result
+end
+
+# The cost of going straight : along the row of the coil, then the column of the lamp, whatever is there (a pillar : gone around, as bare)
+straight = function(p: int[]) : int do
+	result = 0
+	y = p[Crucible.Cells] + Crucible.Top
+	ly = p[Crucible.Cells + 1] + Crucible.Top
+	for(x = CoilX + 1
+	 x < LampX
+	 x = x + 1) do
+		c = cost(p, x, y)
+		if c == 0
+			c = 3 * Bare
+		end
+		result = result + c
+	end
+	while y != ly do
+		if y < ly
+			y = y + 1
+		else
+			y = y - 1
+		end
+		c = cost(p, LampX - 1, y)
+		if c == 0
+			c = 3 * Bare
+		end
+		result = result + c
+	end
+	return result
+end
+
+# Where the player stands against the coil : its right, else another side
+budget = function(p: int[]) : int do
+	reach = costs(p, 0)
+	at = goal(p, reach)
+	if at < 0
+		return 0
+	end
+	return reach[at] + Margin
+end
+
+start = function(seed: int) : int[] do
+	return Dice.from(seed)
+end
+
+# A good one : the straight line empties it well before the lamp, the best way turns
+attempt = function(dice: int[]) : int[] do
+	p = draw(dice)
+	if cost(p, CoilX + 1, p[Crucible.Cells] + Crucible.Top) == 0
+		return []: int
+	end
+	reach = costs(p, 0)
+	at = goal(p, reach)
+	if at < 0
+		return []: int
+	end
+	if reach[at] < 16 || reach[at] > 30 || straight(p) < reach[at] + Margin + 5
+		return []: int
+	end
+	# Who takes the shortest way, the best of them, has none left
+	short = costs(p, 1000)
+	if short[goal(p, short)] % 1000 <= reach[at] + Margin
+		return []: int
+	end
+	# The way itself : long enough, it turns
+	turns = 0
+	before = 0
+	n = at + 0
+	while reach[n + Columns * Rows] >= 0 do
+		d = n - reach[n + Columns * Rows]
+		if before != 0 && d != before
+			turns = turns + 1
+		end
+		before = d
+		n = reach[n + Columns * Rows]
+	end
+	if turns < 5
+		return []: int
+	end
+	return p
+end
+
+layout = function(seed: int) : int[] do
+	return draw(Dice.from(SEEDS[seed % SEEDS.size()]))
+end
+
+coilAt = function(p: int[]) : int do
+	return CoilX + 100 * (p[Crucible.Cells] + Crucible.Top)
+end
+
+lampAt = function(p: int[]) : int do
+	return LampX + 100 * (p[Crucible.Cells + 1] + Crucible.Top)
+end
+
+# The slabs, the pillars : blocks
+things = function(p: int[], kind: int) : int[] do
+	result = []: int
+	for(k = 0
+	 k < Crucible.Cells
+	 k = k + 1) do
+		if p[k] == kind
+			result = result + Crucible.block(k)
+		end
+	end
+	return result
+end
+
+# The blocks to walk on from the coil, then the lamp
+solution = function(seed: int) : int[] do
+	p = layout(seed)
+	reach = costs(p, 0)
+	n = goal(p, reach)
+	result = [lampAt(p) + 0]
+	while n >= 0 do
+		result = [n % Columns + 1 + 100 * (n / Columns + 2)] + result
+		n = reach[n + Columns * Rows]
+	end
+	return [coilAt(p) + 0] + result
+end

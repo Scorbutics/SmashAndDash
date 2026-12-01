@@ -51,9 +51,11 @@ struct TrapComponent {
 		const auto at = positionIn(later);
 		return stateIn(later) == State::Out && std::abs(who.x - at.x) < Reach && std::abs(who.y - at.y) < Reach;
 	}
+	// A drawing of the floor (a slab of the charge) : it never springs
+	bool harmless() const { return !hidden && !glides() && out == 0; }
 	// It can be there, sooner or later
 	bool covers(ska::Point<int> block) const {
-		return block.x >= std::min(from.x, to.x) && block.x <= std::max(from.x, to.x) && block.y >= std::min(from.y, to.y) && block.y <= std::max(from.y, to.y);
+		return !harmless() && block.x >= std::min(from.x, to.x) && block.x <= std::max(from.x, to.x) && block.y >= std::min(from.y, to.y) && block.y <= std::max(from.y, to.y);
 	}
 };
 

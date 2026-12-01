@@ -55,7 +55,7 @@ for kind in ("arbre", "forge", "grotte", "atelier", "fleche"):
     for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
         image.save(f"Resources/Dungeon/{kind}.png{suffix}", "PNG")
 # (921 : nothing drawn, the trunk of the tree outside and its hollow, which block : the tree is a landmark, drawn over)
-for n in [n for n in range(910, 981) if n != 957] + list(range(989, 998)) + list(range(1014, 1042)) + list(range(1043, 1048)):
+for n in [n for n in range(910, 981) if n != 957] + list(range(989, 998)) + list(range(1014, 1042)) + list(range(1043, 1053)) + [1054, 1055, 1056]:
     frame = flat(Image.open(f"{work}/pnj{n}.png")) if n != 921 else Image.new("RGB", (72, 72), KEY)
     sheet = Image.new("RGB", (432, 576), KEY)
     for row in range(8):
@@ -95,4 +95,10 @@ sheet = Image.new("RGB", (432, 576), KEY)
 for column in range(6):
     sheet.paste(flat(Image.open(f"{work}/pit1.png")), (column * 72, 72))
 sheet.save("Sprites/Charsets/pnj1042.png")
+# The slabs of the charge (1053)
+sheet = Image.new("RGB", (432, 576), KEY)
+for row in range(8):
+    for column in range(6):
+        sheet.paste(flat(Image.open(f"{work}/slab1.png")), (column * 72, row * 72))
+sheet.save("Sprites/Charsets/pnj1053.png")
 PY

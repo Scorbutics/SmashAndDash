@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""tools/spark-lab [seeds] [--write] : the spark (Levels/puzzles/spark) checked without the game, by another program than the one that draws it :
+its layouts read, their shortest way searched. --write : the 60 first seeds whose shortest way is of 4 to 8 pushes (SEEDS of the script)."""
+import collections
+import concurrent.futures
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+W, H = 11, 7
+D = [(0, 1), (1, 0), (0, -1), (-1, 0)]
+Fewest, Most, Count = 4, 8, 60
+
+
+def layouts(function, seeds):
+    os.makedirs(f"{ROOT}/build/tmp", exist_ok=True)
+    script = f"{ROOT}/build/tmp/spark_{os.getpid()}.miniska"
+    open(script, "w").write('S = import "wd:Levels/puzzles/spark"\nLog = import "bind:std.native.io.log"\nrun = function(args: string[]) do\n'
+                            f'for(seed = {seeds[0]}\n seed <= {seeds[-1]}\n seed = seed + 1) do\nt = "LAYOUT"\nS.{function}(seed) | (v) do\nt = t + " " + (v: string)\nend\nLog.print(t)\nend\nend\n')
+    out = subprocess.run([f"{ROOT}/build/bin/skalang_check", "--run", "--wd", ROOT, script], capture_output=True, text=True, timeout=500)
+    os.remove(script)
+    found = [list(map(int, line.split())) for line in re.findall(r"LAYOUT ([\d ]+)", out.stdout + out.stderr)]
+    if len(found) != len(seeds):
+        sys.exit((out.stdout + out.stderr)[-400:])
+    return found
+
+
+def lit(cells, coil, lamp):
+    points, seen = [(-1, coil)], set()
+    for x0, y0 in points:
+        for k, p in enumerate(cells):
+            if k not in seen and (p % W - x0) ** 2 + (p // W - y0) ** 2 < 9:
+                seen.add(k)
+                points.append((p % W, p // W))
+        if (x0 - W) ** 2 + (y0 - lamp) ** 2 < 9:
+            return True
+    return False
+
+
+def walked(cells):
+    seen = {(x, y) for x in range(W) for y in range(H) if (x in (0, W - 1) or y in (0, H - 1)) and y * W + x not in cells}
+    queue = list(seen)
+    for x, y in queue:
+        for dx, dy in D:
+            n = (x + dx, y + dy)
+            if 0 <= n[0] < W and 0 <= n[1] < H and n not in seen and n[1] * W + n[0] not in cells:
+                seen.add(n)
+                queue.append(n)
+    return seen
+
+
+def shortest(v):
+    """The pushes of its shortest way, 99 : none of Most or less."""
+    cells, coil, lamp = v[:8], v[8], v[9]
+    fixed = frozenset(cells[3:])
+    seen, queue = {frozenset(cells[:3])}, collections.deque([(tuple(cells[:3]), 0)])
+    while queue:
+        moving, n = queue.popleft()
+        if lit(list(moving) + list(fixed), coil, lamp):
+            return n
+        if n >= Most:
+            continue
+        ground = walked(fixed | set(moving))
+        for k in range(3):
+            x, y = moving[k] % W, moving[k] // W
+            for dx, dy in D:
+                a, b = (x + dx, y + dy), (x - dx, y - dy)
+                if not (0 <= a[0] < W and 0 <= a[1] < H) or (0 <= b[0] < W and 0 <= b[1] < H and b not in ground):
+                    continue
+                # (Where the coil, the lamp stand)
+                if b in ((-1, coil), (W, lamp)):
+                    continue
+                z = a[1] * W + a[0]
+                if z in moving or z in fixed:
+                    continue
+                t = moving[:k] + (z,) + moving[k + 1:]
+                if frozenset(t) not in seen and (x, y) in walked(fixed | set(t)):
+                    seen.add(frozenset(t))
+                    queue.append((t, n + 1))
+    return 99
+
+
+def main():
+    write = "--write" in sys.argv
+    count = next((int(a) for a in sys.argv[1:] if a.isdigit()), 600 if write else 60)
+    seeds = list(range(1, count + 1))
+    with concurrent.futures.ProcessPoolExecutor() as pool:
+        found = list(pool.map(shortest, layouts("first" if write else "layout", seeds), chunksize=4))
+    print("the shortest way : " + ", ".join(f"{n} pushes x {c}" for n, c in sorted(collections.Counter(found).items())))
+    if write:
+        good = [s for s, n in zip(seeds, found) if Fewest <= n <= Most][:Count]
+        if len(good) < Count:
+            sys.exit(f"{len(good)} good ones of {count} : more seeds")
+        path = f"{ROOT}/Levels/puzzles/spark.miniska"
+        text = re.sub(r"SEEDS = \[.*\]", "SEEDS = [" + ", ".join(map(str, good)) + "]", open(path).read())
+        open(path, "w").write(text)
+        return 0
+    wrong = [s for s, n in zip(seeds, found) if not Fewest <= n <= Most]
+    print(f"{count} seeds, {len(wrong)} wrong {wrong[:8]}")
+    return 1 if wrong else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,39 @@
+# The charge (Levels/puzzles/charge) : the best way fits in what it holds, the straight line does not ; its solution is a walk
+Test = import "bind:std.native.test"
+Charge = import "wd:Levels/puzzles/charge"
+Crucible = import "wd:Levels/puzzles/crucible"
+Log = import "bind:std.native.io.log"
+run = function(args: string[]) do
+	total = 0
+	for(seed = 1
+	 seed <= 30
+	 seed = seed + 1) do
+		name = " " + (seed: string)
+		p = Charge.layout(seed * 131)
+		holds = Charge.budget(p)
+		total = total + holds
+		short = Charge.costs(p, 1000)
+		Test.check(short[Charge.goal(p, short)] % 1000 > holds, "the shortest way empties it" + name)
+		Test.check(Charge.straight(p) > holds + 4, "the straight line empties it" + name)
+		moves = Charge.solution(seed * 131)
+		Test.equal((moves[0]: string), (Charge.coilAt(p): string), "from the coil" + name)
+		Test.equal((moves[moves.size() - 1]: string), (Charge.lampAt(p): string), "to the lamp" + name)
+		left = holds + 0
+		for(k = 1
+		 k < moves.size() - 1
+		 k = k + 1) do
+			dx = moves[k] % 100 - moves[k - 1] % 100
+			dy = moves[k] / 100 - moves[k - 1] / 100
+			Test.check(dx * dx + dy * dy == 1, "a block at a time" + name)
+			c = Charge.cost(p, moves[k] % 100, moves[k] / 100)
+			Test.check(c > 0, "free" + name)
+			if k > 1
+				left = left - c
+			end
+		end
+		Test.equal((left: string), (Charge.Margin: string), "what is left" + name)
+		# (Each slab, each pillar where it says)
+		Test.check(Charge.things(p, 2).size() > 10, "slabs" + name)
+	end
+	Log.print("CHARGE holds " + ((total / 30): string))
+end

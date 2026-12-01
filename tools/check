@@ -65,7 +65,7 @@ def steps():
         Step("build", "cmake --build build -j10", 12, 1500),
         Step("tests", "cd build && ctest -j4 --output-on-failure", 4, 400, "0 tests failed", ["build"]),
         Step("cases", "tools/case --seeds 3 && tools/craft; code=$?; tools/case --down >/dev/null 2>&1; exit $code", 4, 400, "ok    no error", ["build"]),
-        Step("rooms", "tools/room --seeds 2 --jobs 3; code=$?; tools/room --down >/dev/null 2>&1; exit $code", 3, 200, "18 of 18", ["build"]),
+        Step("rooms", "tools/room --seeds 2 --jobs 3; code=$?; tools/room --down >/dev/null 2>&1; exit $code", 3, 200, "22 of 22", ["build"]),
         Step("starts", "tools/start-play --seeds 1-6 --jobs 3", 3, 300, "6 of 6 starts", ["build"]),
         Step("newgames", "tools/newgame-play --minutes 4 --games 2 --limit 60", 2, 200, "TOTAL", ["build"]),
     ]

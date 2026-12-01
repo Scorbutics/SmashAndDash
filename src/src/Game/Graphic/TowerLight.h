@@ -56,4 +56,15 @@ private:
 		const TowerLight& m_light;
 	};
 	Walls m_walls{ *this };
+	void arc(ska::Renderer& renderer, ska::Point<float> a, ska::Point<float> b, unsigned int seed) const;
+	void puzzles(ska::Renderer& renderer) const;
+	// What passes over what stands : the arcs, the charge
+	class Puzzles : public ska::DrawableFixedPriority {
+	public:
+		explicit Puzzles(const TowerLight& light) : m_light(light) {}
+		void render(ska::Renderer& renderer) const override { m_light.puzzles(renderer); }
+	private:
+		const TowerLight& m_light;
+	};
+	Puzzles m_puzzles{ *this };
 };

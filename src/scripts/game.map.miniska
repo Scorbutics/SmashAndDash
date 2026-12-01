@@ -50,6 +50,10 @@ roofGrounded = function() : bool do return true end
 roofCalm = function(calm: bool) do end
 roofStorm = function() : bool do return false end
 roofBurst = function() do end
+# The charge of the tower (World/Charge, Levels/puzzles/charge) : the player carries it from where they stand, it empties as they walk, 1 on the
+# slabs (x, y, x, y... : blocks of the map), nothing on what is closed (leaning on it), 3 elsewhere ; 0 : no more. What is left of it (0 : none)
+charge = function(budget: int, slabs: int[], closed: int[]) do end
+charged = function() : int do return 0 end
 # The tools : the intro of the roof frozen at a moment (ms ; -1 : none), the clock of the roof (a bolt : 3400 * n)
 roofMoment = function(moment: int) do end
 roofTime = function(time: int) do end
