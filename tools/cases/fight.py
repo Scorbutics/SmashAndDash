@@ -111,6 +111,44 @@ def in_a_door(g, t):
     g.warp(*PLACE)
 
 
+def behind_bars(g, t):
+    """A fight that leaves the trainer in the block of a closed door, against its frame, at every depth : back on the side it came from."""
+    import subprocess
+    from sadlib import ROOT, Failure
+    out = subprocess.run([f"{ROOT}/tools/dungeon-put", "fleche:3", "--level", "10", "--run", g.run], capture_output=True, text=True).stdout
+    m = re.search(r"(w_fleche_\S+) :", out)
+    if not m:
+        raise Failure(out)
+    floor = f"{m.group(1)}_1"
+    events = open(f"{g.folder}/Saves/save1/World/{floor}/{floor}E.txt").read()
+    x, y = map(int, re.search(r"place, door, (\d+), (\d+)", events).groups())
+    g.speed(10)
+    _team(g, BIRD, FIRE)
+    for dx, dy in ((8, -18), (0, -22), (-8, -14), (-18, 0), (-14, -18), (0, 0), (-26, -8), (14, -18), (16, -20)):
+        # (From its right ; left there, by the pixel : above its middle, beyond it)
+        g.warp(floor, x + 1, y)
+        _quiet(g)
+        g.eval('Engine.script("./tools/agent/battle.miniska", ["129", "40"])\nDev.reply("")')
+        for _ in range(80):
+            g.wait(100)
+            if g.talking():
+                g.press("Return", 3)
+            if g.fighting():
+                break
+        for _ in range(400):
+            if not g.fighting():
+                break
+            g.eval(f'if Engine.exists(Engine.entity("trainer"))\nCharacter.placeAt(Engine.entity("trainer"), {x * 48 + dx}, {y * 48 + dy})\nend\nDev.reply("")')
+            if g.talking():
+                g.press("Return", 3)
+            g.wait(120)
+        _quiet(g)
+        g.wait(100)
+        at = g.where()
+        t.check(f"on its side, from {dx} {dy}", at[0] > x and at[1] == y, (at, (x, y)))
+    g.warp(*PLACE)
+
+
 def gone(g, t):
     """A wild Pokemon removed in the very step its fight would start (a second after the map appears), another arriving in that step : no
     fight with what is not there any more (it froze the game)."""

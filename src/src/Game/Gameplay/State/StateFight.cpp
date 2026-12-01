@@ -561,11 +561,15 @@ void StateFight::freeTrainer() {
 	const auto start = footing(m_trainerStart->x, m_trainerStart->y);
 	const auto standsOn = blockOf(static_cast<float>(position.x), static_cast<float>(position.y));
 	const auto here = footing(static_cast<float>(position.x), static_cast<float>(position.y));
-	// In a door, a thing that stands there (not beside it) : it could not move, or it would come out on the other side ; leaning on one, its
-	// feet in the wall too
+	// In a door, a thing that stands there (not beside it) : it could not move, or it would come out on the other side ; against its frame, its feet
+	// in the wall ; beyond it, seen from the free block it is said to stand on (between bars and the wall behind them)
 	constexpr auto Margin = 4.;
 	const auto px = static_cast<double>(position.x), py = static_cast<double>(position.y);
-	const auto inThing = occupied(standsOn) && ((std::abs(px - standsOn.first * size) < 18. && std::abs(py - standsOn.second * size) < 18.)
+	const auto offX = px - standsOn.first * size, offY = py - standsOn.second * size;
+	const auto towards = offX * (here.first - standsOn.first) + offY * (here.second - standsOn.second);
+	// (Beside a thing : clear of it that way, two bodies half wide apart, near enough)
+	constexpr auto Clear = 17.;
+	const auto inThing = occupied(standsOn) && (here == standsOn || towards < Clear || (std::abs(offX) < 18. && std::abs(offY) < 18.)
 		|| m_worldState.getSpace().staticShapeIn(cpBBNew(px + size / 4. + Margin, py + size / 2. + Margin, px + 3. * size / 4. - Margin, py + size - Margin)));
 	// (On the water, the boat : its own rules)
 	if ((here == start && !inThing) || m_worldState.waterBlock(start.first, start.second)) {

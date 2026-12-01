@@ -39,6 +39,8 @@ setLayer = function(entity: int, layer: int) do end
 
 # Puts an entity at a block position of the current map
 place = function(entity: int, x: int, y: int) do end
+# (The tools : by the pixel)
+placeAt = function(entity: int, x: int, y: int) do end
 
 # Removes an entity from the map
 remove = function(entity: int) do end

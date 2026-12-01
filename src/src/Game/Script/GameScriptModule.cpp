@@ -397,6 +397,11 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		return ska::NodeValue{};
 	});
 
+	// (The tools : where it is, by the pixel)
+	m_builder.bindField("placeAt", [&worldState, &entityManager, &handles](std::vector<ska::NodeValue> params) {
+		CustomEntityManager::place(entityManager, worldState.getSpace(), Entity(handles, entityManager, params[0]), ska::Point<float>{ static_cast<float>(Int(params[1])), static_cast<float>(Int(params[2])) });
+		return ska::NodeValue{};
+	});
 	m_builder.bindField("place", [&entityManager, &worldState, &handles](std::vector<ska::NodeValue> params) {
 		const auto entity = Entity(handles, entityManager, params[0]);
 		const auto blockSize = static_cast<float>(worldState.getWorld().getBlockSize());
