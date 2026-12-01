@@ -99,6 +99,7 @@ roofStorm = function() : bool do return false end
 roofBurst = function() do end
 charge = function(budget: int, slabs: int[], closed: int[]) do end
 charged = function() : int do return 0 end
+walked = function(x: int, y: int, left: int, top: int, width: int, height: int) : int[] do return []: int end
 roofMoment = function(moment: int) do end
 roofTime = function(time: int) do end
 scene = function(seed: int) : bool do return true end

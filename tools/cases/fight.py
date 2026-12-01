@@ -15,7 +15,7 @@ def setup(g, t):
 
 
 def in_a_wall(g, t):
-    """No wild Pokemon stays in a wall once a fight is over (put in pillars of a dungeon, where the physics leaves them)."""
+    """No wild Pokemon stays in a wall once a fight is over (put in the mushrooms of a dungeon, the braziers of the forge, where the physics leaves them)."""
     import subprocess
     from PIL import Image
     from sadlib import ROOT, Failure
@@ -26,7 +26,8 @@ def in_a_wall(g, t):
     floor = f"{m.group(1)}_1"
     world = f"{g.folder}/Saves/save1/World"
     middle = Image.open(f"{world}/{floor}/{floor}M.bmp").convert("RGB")
-    log = Image.open(f"{ROOT}/Resources/Chipsets/corr.png").convert("RGB").getpixel((6 + 4, 0))
+    # (Something solid in its middle only, as a pillar once was)
+    log = Image.open(f"{ROOT}/Resources/Chipsets/corr.png").convert("RGB").getpixel((6 + 9, 0))
     logs = [(x, y) for y in range(2, middle.height - 3) for x in range(2, middle.width - 3) if middle.getpixel((x, y)) == log]
     x, y = logs[0]
     near = [p for p in logs if p[0] // 17 == x // 17 and p[1] // 13 == y // 13][:4]
@@ -41,7 +42,7 @@ def in_a_wall(g, t):
     g.wait(200)
     there = {tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l}
     moved = t.logs("a wild pokemon was in a wall")
-    t.check("none in a pillar", not there & set(near), (near, there))
+    t.check("none in them", not there & set(near), (near, there))
     t.check("some were", moved)
     g.warp(*PLACE)
 

@@ -111,9 +111,13 @@ void CustomEntityManager::fill(CustomEntityManager& em, ska::cp::Space& space, s
 	em.addComponent(character, std::move(bc));
 }
 
-ska::EntityId CustomEntityManager::createMovingCharacterNG(CustomEntityManager& em, ska::cp::Space& space, const ska::Point<int> startBlockPos, const int id, const unsigned int worldBlockSize, const std::string& name) {
+void CustomEntityManager::fillClosing(CustomEntityManager& em, ska::cp::Space& space, ska::EntityId thing) {
+	fill(em, space, thing, DEFAULT_FRICTION, DEFAULT_ROTATION_FRICTION, ska::Point<int>{ ClosingShape, ClosingShape });
+}
+
+ska::EntityId CustomEntityManager::createMovingCharacterNG(CustomEntityManager& em, ska::cp::Space& space, const ska::Point<int> startBlockPos, const int id, const unsigned int worldBlockSize, const std::string& name, const bool closing) {
 	const auto character = em.createCharacter(startBlockPos, id, worldBlockSize, name);
-	fillCharacter(em, space, character);
+	closing ? fillClosing(em, space, character) : fillCharacter(em, space, character);
 	return character;
 }
 

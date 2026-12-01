@@ -332,6 +332,9 @@ public:
 	Charge& charge() { return *m_charge; }
 	// The pillars, the coils the spark is at (Levels/puzzles/spark) : the middle of their blocks (pixels)
 	std::vector<ska::Point<float>> litPillars();
+	// The tools : the blocks of an area the feet of the player can be on, from a block, by the pixel as the physics lets it (nothing pushed, no
+	// block rounded : through a gap, if there is one)
+	std::vector<ska::Point<int>> walkedBlocks(ska::Point<int> from, const ska::Rectangle& area);
 	// The roof of a tower (World/Roof)
 	bool roof() const;
 	worldgen::Infinite* plan();

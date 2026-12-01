@@ -507,8 +507,22 @@ void WorldState::saveGame() {
 	SLOG(ska::LogLevel::Info) << "Game saved (" << map << ", " << block.x - origin.x << ", " << block.y - origin.y << ")";
 }
 
+namespace {
+	// What closes a way, by its drawing (Levels/dungeon.miniska, puzzle.miniska, room.miniska) : known again when a map comes back
+	bool Closes(const int sprite) {
+		static const auto closing = std::set<int>{
+			// The doors, the obstacles of the types, the gates and the bars, a shortcut's
+			910, 911, 912, 913, 914, 915, 917, 934, 935, 936, 937, 961,
+			// The hedges, the brambles, the curtains of lianas, the water of a basin, a log, a rock, the slag
+			962, 963, 965, 967, 968, 969, 973,
+			// The pillars of the tower (its puzzles : what is drawn of them is walked around by the block)
+			1043, 1049, 1050, 1051, 1052 };
+		return closing.count(-sprite) != 0;
+	}
+}
+
 ska::EntityId WorldState::addCharacter(const int sprite, const ska::Point<int> block, const std::string& name, const std::string& script, std::vector<std::string> arguments) {
-	const auto character = CustomEntityManager::createMovingCharacterNG(m_entityManager, getSpace(), block, sprite, WorldStreamer::BlockSize, name);
+	const auto character = CustomEntityManager::createMovingCharacterNG(m_entityManager, getSpace(), block, sprite, WorldStreamer::BlockSize, name, Closes(sprite));
 	if (!script.empty()) {
 		auto sleeping = ska::ScriptSleepComponent{};
 		sleeping.name = script;
@@ -1189,6 +1203,73 @@ std::string WorldState::dungeonKind() const {
 		}
 	}
 	return {};
+}
+
+std::vector<ska::Point<int>> WorldState::walkedBlocks(const ska::Point<int> from, const ska::Rectangle& area) {
+	// (A step of the search, pixels ; what the solver lets a body sink into another)
+	constexpr auto Step = 1;
+	constexpr auto Slop = 0.6;
+	const auto size = static_cast<int>(m_world.getBlockSize());
+	constexpr auto Feet = CustomEntityManager::TrainerShape;
+	const auto offset = CustomEntityManager::physicsShapeOffset({ Feet, Feet }, size);
+	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
+	const auto columns = area.w * size / Step, rows = area.h * size / Step;
+	// What a place of its feet (their corner) meets : the characters (not itself), the walls
+	auto closed = std::vector<char>(static_cast<std::size_t>(columns * rows), 0);
+	const auto close = [&](const cpBB& box) {
+		const auto x0 = static_cast<int>(std::floor((box.l - Feet + Slop - area.x * size) / Step)) + 1, x1 = static_cast<int>(std::ceil((box.r - Slop - area.x * size) / Step)) - 1;
+		const auto y0 = static_cast<int>(std::floor((box.b - Feet + Slop - area.y * size) / Step)) + 1, y1 = static_cast<int>(std::ceil((box.t - Slop - area.y * size) / Step)) - 1;
+		for (auto y = std::max(0, y0); y <= std::min(rows - 1, y1); y++) {
+			for (auto x = std::max(0, x0); x <= std::min(columns - 1, x1); x++) {
+				closed[static_cast<std::size_t>(y * columns + x)] = 1;
+			}
+		}
+	};
+	for (const auto entity : m_entityManager.entities()) {
+		if ((trainer != nullptr && entity == *trainer) || !m_entityManager.hasComponent<ska::cp::HitboxComponent>(entity)) {
+			continue;
+		}
+		const auto shape = m_entityManager.getComponent<ska::cp::HitboxComponent>(entity).shapeIndex;
+		if (!cpShapeGetSensor(&getSpace().getShape(shape).shape())) {
+			close(getSpace().shapeBox(shape));
+		}
+	}
+	// (The walls by small squares : those of a tile are of 12 pixels)
+	constexpr auto Cell = 4;
+	for (auto y = 0; y < area.h * size; y += Cell) {
+		for (auto x = 0; x < area.w * size; x += Cell) {
+			const auto l = static_cast<double>(area.x * size + x), b = static_cast<double>(area.y * size + y);
+			if (getSpace().staticShapeIn(cpBBNew(l + 1., b + 1., l + Cell - 1., b + Cell - 1.))) {
+				close(cpBBNew(l, b, l + Cell, b + Cell));
+			}
+		}
+	}
+	auto seen = std::vector<char>(closed.size(), 0);
+	auto queue = std::vector<int>{};
+	const auto start = ((from.y - area.y) * size + offset.y) / Step * columns + ((from.x - area.x) * size + offset.x) / Step;
+	if (start < 0 || start >= static_cast<int>(closed.size()) || closed[static_cast<std::size_t>(start)]) {
+		return {};
+	}
+	queue.push_back(start);
+	seen[static_cast<std::size_t>(start)] = 1;
+	auto blocks = std::set<std::pair<int, int>>{};
+	for (auto i = std::size_t{ 0 }; i < queue.size(); i++) {
+		const auto x = queue[i] % columns, y = queue[i] / columns;
+		blocks.emplace((area.y * size + y * Step + Feet / 2) / size, (area.x * size + x * Step + Feet / 2) / size);
+		for (const auto& [dx, dy] : { std::pair{ 1, 0 }, std::pair{ -1, 0 }, std::pair{ 0, 1 }, std::pair{ 0, -1 } }) {
+			const auto nx = x + dx, ny = y + dy;
+			const auto n = static_cast<std::size_t>(ny * columns + nx);
+			if (nx >= 0 && ny >= 0 && nx < columns && ny < rows && !closed[n] && !seen[n]) {
+				seen[n] = 1;
+				queue.push_back(static_cast<int>(n));
+			}
+		}
+	}
+	auto result = std::vector<ska::Point<int>>{};
+	for (const auto& [y, x] : blocks) {
+		result.push_back({ x, y });
+	}
+	return result;
 }
 
 std::vector<ska::Point<float>> WorldState::litPillars() {

@@ -50,7 +50,8 @@ for kind in ("arbre", "forge", "grotte", "atelier", "fleche"):
                     # A wall : its whole block ; an object : where it is drawn
                     cell = picture.crop((cx * 12, cy * 12, cx * 12 + 12, cy * 12 + 12))
                     drawn = sum(1 for y in range(12) for x in range(12) if cell.getpixel((x, y)) != KEY)
-                    if not stands or drawn > 48:
+                    # (A log : it closes its block, what is beside it closes the way with it : nobody slips between them)
+                    if not stands or drawn > 48 or (name == 'log' and not (cy == 0 and cx in (0, 3))):
                         mask.putpixel((i * 4 + cx, row * 4 + cy), (255, 255, 255))
     for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
         image.save(f"Resources/Dungeon/{kind}.png{suffix}", "PNG")

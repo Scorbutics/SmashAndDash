@@ -608,6 +608,14 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		});
 		return ska::NodeValue{};
 	});
+	m_builder.bindField("walked", [&worldState](std::vector<ska::NodeValue> params) {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		for (const auto& block : worldState.walkedBlocks({ Int(params[0]), Int(params[1]) }, ska::Rectangle{ Int(params[2]), Int(params[3]), Int(params[4]), Int(params[5]) })) {
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(block.x) });
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(block.y) });
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
+	});
 	m_builder.bindField("charge", [&worldState](std::vector<ska::NodeValue> params) {
 		const auto blocks = [&params](const std::size_t index) {
 			const auto& list = params[index].nodeval<ska::NodeValueArray>();

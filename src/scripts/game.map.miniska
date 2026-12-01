@@ -54,6 +54,8 @@ roofBurst = function() do end
 # slabs (x, y, x, y... : blocks of the map), nothing on what is closed (leaning on it), 3 elsewhere ; 0 : no more. What is left of it (0 : none)
 charge = function(budget: int, slabs: int[], closed: int[]) do end
 charged = function() : int do return 0 end
+# The tools : the blocks of an area (x, y, width, height) the player's feet can be on from a block, by the pixel as the physics has it : x, y, x, y...
+walked = function(x: int, y: int, left: int, top: int, width: int, height: int) : int[] do return []: int end
 # The tools : the intro of the roof frozen at a moment (ms ; -1 : none), the clock of the roof (a bolt : 3400 * n)
 roofMoment = function(moment: int) do end
 roofTime = function(time: int) do end
