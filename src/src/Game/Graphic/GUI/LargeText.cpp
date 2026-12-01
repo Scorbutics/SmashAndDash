@@ -5,7 +5,7 @@
 #include <emscripten.h>
 
 EM_JS(int, sadUpright, (), { return window.sadUpright ? 1 : 0; });
-EM_JS(void, sadMenu, (int open), { document.body.classList.toggle("menu", open !== 0); });
+EM_JS(void, sadPad, (int pad), { if (window.sadPad) window.sadPad(pad); });
 #endif
 
 bool Ui::LargeText() {
@@ -27,10 +27,10 @@ unsigned int Ui::TextSize(unsigned int size) {
 	return size >= 24 ? size + 4 : size + (size * 3 + 9) / 10;
 }
 
-void Ui::TellMenu(bool open) {
+void Ui::TellPad(Pad pad) {
 #ifdef __EMSCRIPTEN__
-	sadMenu(open ? 1 : 0);
+	sadPad(static_cast<int>(pad));
 #else
-	static_cast<void>(open);
+	static_cast<void>(pad);
 #endif
 }
