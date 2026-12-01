@@ -588,6 +588,9 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		worldState.roofView().setCalm(params[0].nodeval<bool>());
 		return ska::NodeValue{};
 	});
+	m_builder.bindField("roofStorm", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ worldState.roofView().storm() };
+	});
 	m_builder.bindField("roofBurst", [&vm, &worldState](std::vector<ska::NodeValue>) {
 		vm.suspendUntil([&worldState, begun = false]() mutable {
 			if (!begun) {

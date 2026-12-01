@@ -95,6 +95,7 @@ roofPlant = function(socket: int) : bool do return false end
 roofTarget = function() : int do return -1 end
 roofGrounded = function() : bool do return true end
 roofCalm = function(calm: bool) do end
+roofStorm = function() : bool do return false end
 roofBurst = function() do end
 roofMoment = function(moment: int) do end
 roofTime = function(time: int) do end

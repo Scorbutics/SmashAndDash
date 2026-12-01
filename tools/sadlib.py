@@ -285,8 +285,8 @@ class Dungeon:
             for line in open(f"{self.world}/{floor}/{floor}E.txt").read().splitlines()[1:]:
                 head, *rest = line.split(", ")
                 x, y, trigger, _ = head.split(" ")
-                # (The traps of a room : nothing to do there)
-                if "trap.miniska" in head:
+                # (The traps of a room, the lift and the roof of a tower : nothing to do there)
+                if any(name in head for name in ("trap.miniska", "socket.miniska", "roof.miniska")):
                     continue
                 if rest and rest[0] == "room" and "puzzle.miniska" in head:
                     # (A puzzle that fills its room : Levels/puzzle.miniska)

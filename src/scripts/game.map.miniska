@@ -48,6 +48,7 @@ roofPlant = function(socket: int) : bool do return false end
 roofTarget = function() : int do return -1 end
 roofGrounded = function() : bool do return true end
 roofCalm = function(calm: bool) do end
+roofStorm = function() : bool do return false end
 roofBurst = function() do end
 # The tools : the intro of the roof frozen at a moment (ms ; -1 : none), the clock of the roof (a bolt : 3400 * n)
 roofMoment = function(moment: int) do end

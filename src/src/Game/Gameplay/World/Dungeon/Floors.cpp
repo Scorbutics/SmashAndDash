@@ -699,7 +699,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			builder.set(x0 + MiddleX, y0 + RoomHeight - 2, Tile::Mat);
 			// (The lift to the roof of a tower, once it is in peace)
 			if (place.theme.faction == 4) {
-				builder.event(x0 + 5, y0 + 9, 0, "Levels/roof.miniska, lift, " + place.id + ", " + S(x0 + 5) + ", " + S(y0 + 9));
+				builder.event(x0 + 5, y0 + 9, 0, "Levels/socket.miniska, lift, " + place.id + ", " + S(x0 + 5) + ", " + S(y0 + 9));
 			}
 			// (A block further : the player comes from the block behind its arrival, which is not to be the hollow, that blocks)
 			builder.event(x0 + MiddleX, y0 + RoomHeight - 2, 2, "Levels/teleport.miniska, " + place.map + ", " + S(place.x) + ", " + S(place.y + 1));
@@ -965,7 +965,6 @@ dungeon::Floor dungeon::Roof(const Layout& layout, const Place& place) {
 	for (const auto x : { 7, 8, 9 }) {
 		floor.events.push_back(S(x) + " 6 2 Levels/roof.miniska, rise, " + place.id + ", " + S(place.level + 15));
 	}
-	floor.events.push_back(S(8) + " " + S(6) + " 0 Levels/roof.miniska, place, " + place.id + ", " + S(place.level + 15));
 	return floor;
 }
 

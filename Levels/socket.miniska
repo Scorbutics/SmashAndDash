@@ -1,5 +1,6 @@
 # What is touched on the roof of a tower during its fight (Levels/roof.miniska, which runs meanwhile : one instance of a file from the keys) :
-# plant, <socket> ; shut (the grate over the way down) ; down, <map>, <x>, <y> : the way down
+# plant, <socket> ; shut (the grate over the way down) ; down, <map>, <x>, <y> : the way down ; lift, <tower>, <x>, <y> : the one of the entrance, that goes up
+# once the tower is in peace ; up, <tower>
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Character = import "bind:game.character"
@@ -7,6 +8,7 @@ Map = import "bind:game.map"
 
 # The rod, planted
 RodSprite = -1044
+Lift = -1047
 
 run = function(args: string[]) do
 	if args[0] == "plant"
@@ -17,6 +19,14 @@ run = function(args: string[]) do
 		# (Leaning on the grate, the feet of the player are on the block of the stairs)
 		if Engine.variable("toit") == 0
 			Map.teleport(args[1], (args[2]: int), (args[3]: int))
+		end
+	else if args[0] == "lift"
+		Character.anchor(Character.addCharacter(Lift, (args[2]: int), (args[3]: int), args[1] + "_nacelle", "Levels/socket.miniska", ["up", args[1]]))
+	else if args[0] == "up"
+		if Engine.variable(args[1] + "_done") != 0
+			Map.teleport(args[1] + "_9", 8, 8)
+		else
+			GameDialog.message("Une nacelle de cuivre. Son câble se perd tout en haut : rien ne la retient là-haut pour l'instant.")
 		end
 	else if args[0] == "shut"
 		GameDialog.message("La grille s'est abattue : plus de retraite.")

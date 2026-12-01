@@ -19,7 +19,14 @@ Roof::Roof(CustomEntityManager& entityManager, WorldState& worldState) :
 
 void Roof::update(const unsigned int ellapsedTime) {
 	m_time += ellapsedTime;
+	const auto came = !m_there;
 	m_there = m_worldState.roof();
+	// (The events of a map run the first time only : its script is asked each time)
+	if (came && m_there) {
+		auto context = ska::scripting::ScriptContext{};
+		context.name = "./Levels/roof.miniska";
+		m_worldState.getScripts().start(context.name, { "place" }, context);
+	}
 	if (!m_there) {
 		skipIntro();
 		m_bolts.stop();
