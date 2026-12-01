@@ -11,6 +11,7 @@
 #include <set>
 #include <memory>
 #include <optional>
+#include <random>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -24,6 +25,11 @@
 #include "Game/Gameplay/World/Generation/Files.h"
 
 namespace {
+	// (Two runs at once, of two worktrees : not in the same files)
+	std::filesystem::path OwnFolder(const std::string& name) {
+		return std::filesystem::temp_directory_path() / ("sad_worldgen_test_" + name + "_" + std::to_string(std::random_device{}()));
+	}
+
 	std::uint64_t Fnv(const std::vector<unsigned char>& data) {
 		auto h = 0xcbf29ce484222325ULL;
 		for (const auto b : data) {
@@ -624,7 +630,7 @@ TEST_CASE("the files of a world are those of the Python generator (seed 7)") {
 		}
 	}
 	REQUIRE(!expected.empty());
-	const auto folder = std::filesystem::temp_directory_path() / "sad_worldgen_test_seed7";
+	const auto folder = OwnFolder("seed7");
 	const auto begin = std::chrono::steady_clock::now();
 	const auto start = worldgen::GenerateWorld(7, folder.string(), "./Data/Worlds/seed7/");
 	MESSAGE("seed 7 generated and written in " << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count() << " ms");
@@ -937,7 +943,7 @@ void CheckRegion(const std::vector<std::vector<std::string>>& golden) {
 	CHECK(pois == terrain.pois().size());
 
 	// The files of the region
-	const auto folder = std::filesystem::temp_directory_path() / "sad_worldgen_test_region";
+	const auto folder = OwnFolder("region");
 	std::filesystem::remove_all(folder);
 	auto images = worldgen::TileImages{ TheAtlas(), world->tiles() };
 	const auto corr = worldgen::ReadPng("Resources/Chipsets/corr.png");

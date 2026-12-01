@@ -6,25 +6,39 @@ import hashlib
 import os
 import shutil
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sadlib import ROOT, Failure, Game, down, up  # noqa: E402
 
 # Where the checks are played : outdoors, out of the region of the start (save1)
 PLACE = ("w_265_247", 20, 20)
+# (Where some cases go : written once too, not by each game)
+FAR = (("w_250_253", 7, 33), ("w_276_276", 20, 20))
 ROOM = ("w_room_10127_9882", 11, 8)
 ENV = ["--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0"]
 
 
 def key():
     """What the written regions depend on."""
-    h = hashlib.sha1()
+    h = hashlib.sha1(repr((FAR, PLACE, ROOM)).encode())
     for d in ("src/src/Game/Gameplay/World/Generation", "src/src/Game/Gameplay/World/Dungeon"):
         for p in sorted(glob.glob(f"{ROOT}/{d}/*")):
             h.update(open(p, "rb").read())
     for p in sorted(glob.glob(f"{ROOT}/Resources/Worldgen/*.png") + glob.glob(f"{ROOT}/Resources/Worldgen/*.txt")):
         h.update(f"{p} {os.path.getsize(p)} {os.path.getmtime(p)}".encode())
     return h.hexdigest()[:10]
+
+
+def _written(world, quiet=3, limit=90):
+    """The chunks around are written (by a thread of the game) : nothing new for a while. Else each warm game writes them, on a core each."""
+    begun = changed = time.time()
+    last = None
+    while time.time() - changed < quiet and time.time() - begun < limit:
+        time.sleep(0.2)
+        now = {e.name: e.stat().st_mtime for e in os.scandir(world)}
+        if now != last:
+            last, changed = now, time.time()
 
 
 def ready():
@@ -45,7 +59,9 @@ def _ready():
     up(run, *ENV)
     g = Game(run)
     g.eval("Walker.settle()")
-    g.warp(*PLACE)
+    for place in (*FAR, PLACE):
+        g.warp(*place)
+        _written(f"{folder}/Saves/save1/World")
     g.warp(*ROOM)
     g.wait(500)
     down(run)
@@ -68,5 +84,7 @@ def warm(name, base):
     up(name, "--from", base, *ENV)
     g = Game(name)
     open(f"{g.folder}/warm.stamp", "w").close()
+    # (Not driven, it draws without end : a core)
+    g.speed(10)
     g.eval("Walker.settle()")
     return g

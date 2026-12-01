@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """tools/craft [--shot] : the crafting, in the real game (save1) : the easel of the workshop (reached, its screen), a painting, the camp, a
-bait in the draws of the wild Pokemon, a brazier put down, a memory canvas and its wall, the big brush. A line a check, about 70 s."""
+bait in the draws of the wild Pokemon, a brazier put down, a memory canvas and its wall, the big brush. A line a check, about 20 s."""
 import os
 import sys
 
@@ -40,7 +40,7 @@ def main():
     if shots:
         g.shot("room")
     ex, ey = (int(v) for v in where.split())
-    g.speed(1)
+    g.speed(20)
     g.eval(f"Walker.to({ex}, {ey + 1})", timeout=60)
     g.press("w", 4)
     g.press("Return", 3)
@@ -105,7 +105,7 @@ def main():
             g.wait(400)
     check("the camp, used once, the team healed", count(25) == 0 and hp() > max(0, tired), (tired, hp()))
     # (The bait : tools/case craft.bait)
-    g.speed(1)
+    g.speed(20)
     # A brazier put down, for good : it stands there after its chunk was away, another one refuses to be beside it ; the fires lead to it
     g.speed(20)
     g.eval('Party.setLevel(0, 90)\nBag.add(34, 2)\nDev.reply("")')
@@ -124,7 +124,7 @@ def main():
         cx, cy, wx, wy = spot
 
         def use(item):
-            g.speed(1)
+            g.speed(20)
             g.close()
             row = int(g.eval(f'n = 0\nBag.items() | (i) do\nif i < {item}\nn = n + 1\nend\nend\nDev.reply((n: string))'))
             g.press("Tab", 3)
@@ -175,7 +175,7 @@ def main():
     g.wait(1500)
     ex, ey = (int(v) for v in at("chevalet").split())
     g.eval(f"Walker.to({ex}, {ey + 1})", timeout=60)
-    g.speed(1)
+    g.speed(20)
     g.eval('for(i = 11\n i < 25\n i = i + 1) do\nBag.add(i, 6)\nend\nDev.reply("")')
     g.press("w", 4)
     g.press("Return", 3)

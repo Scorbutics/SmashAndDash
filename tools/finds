@@ -23,6 +23,10 @@ def named(g, what, cx, cy):
     return None if out == "-" else tuple(int(v) for v in out.split())
 
 
+# A mark of save1, where the search begins : seen with the lantern only
+INK = (8142, 9751)
+
+
 def look(g, what, x, y, reach, skip=0):
     """The first one of a kind, the chunks around a place."""
     for r in range(skip, reach):
@@ -65,11 +69,11 @@ def main():
         check("it rests", cut() == "1")
         if shots:
             g.shot("cut")
-    # The ink : far from here, where nothing was painted
-    chunk, b = look(g, "encre", x + 2000, y, 2)
+    # The ink : far from here, where nothing was painted (a mark of save1 ; else the nearest)
+    chunk, b = look(g, "encre", *INK, 1)
     check("no mark without the lantern", b is None, b)
     g.eval('Bag.add(18, 1)\nDev.reply("")')
-    chunk, b = look(g, "encre", x - 2000, y, 4)
+    chunk, b = look(g, "encre", *INK, 4)
     check("a mark with it, where the world is a sketch", b is not None)
     if b:
         if shots:
