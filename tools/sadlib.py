@@ -59,7 +59,7 @@ class Game:
                 raise Failure(f"{self.run} : {fields[0]} : the game stopped : {self.last_words()}")
             reply = json.loads(data)
         except (OSError, ValueError) as e:
-            raise Failure(f"{self.run} : {fields[0]} : {e!r}")
+            raise Failure(f"{self.run} : {fields[0]} : {e!r} : {self.last_words()}")
         if not reply.get("ok"):
             raise Failure(f"{self.run} : {fields} : {reply.get('error')}")
         return reply

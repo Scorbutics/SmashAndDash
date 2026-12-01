@@ -2,6 +2,7 @@
 #include "Core/Draw/DrawableContainer.h"
 #include "Core/Draw/DrawableFixedPriority.h"
 #include "Graphic/Texture.h"
+#include "RoofIntro.h"
 
 class WorldState;
 namespace ska {
@@ -33,6 +34,7 @@ private:
 	void bolt(ska::Renderer& renderer, float x, float y, int seed, float left) const;
 
 	WorldState& m_worldState;
+	RoofIntro m_intro;
 	Layer m_back, m_front;
 	mutable ska::Texture m_land, m_cloud, m_storm, m_crown, m_parapet;
 	mutable int m_shown = 0;

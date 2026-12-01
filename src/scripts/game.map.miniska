@@ -38,6 +38,9 @@ stormWild = function() : int do return 0 end
 # wild around, the dice as given
 placeStorm = function(distance: int) do end
 scene = function(seed: int) : bool do return true end
+# The tools : the intro of the roof frozen at a moment (ms ; -1 : none), the clock of the roof (a bolt : 3400 * n)
+roofMoment = function(moment: int) do end
+roofTime = function(time: int) do end
 
 # A block of the world has its colours (true : indoors, another world)
 paintedAt = function(x: int, y: int) : bool do return true end

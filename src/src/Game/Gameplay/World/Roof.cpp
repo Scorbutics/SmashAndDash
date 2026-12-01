@@ -17,6 +17,15 @@ Roof::Roof(CustomEntityManager& entityManager, WorldState& worldState) :
 void Roof::update(const unsigned int ellapsedTime) {
 	m_time += ellapsedTime;
 	m_there = m_worldState.roof();
+	if (!m_there) {
+		skipIntro();
+	} else if (m_intro >= 0.F && !m_frozen) {
+		m_intro += static_cast<float>(ellapsedTime);
+		if (m_intro >= Intro::End) {
+			skipIntro();
+		}
+	}
+	m_blown += static_cast<float>(ellapsedTime) * wind();
 	if (m_worldState.outdoors()) {
 		look(ellapsedTime);
 		if (const auto season = m_worldState.season(); season >= 0) {
@@ -53,6 +62,24 @@ void Roof::update(const unsigned int ellapsedTime) {
 		m_version = 1;
 		SLOG(ska::LogLevel::Info) << "Roof : the land around " << m_tower << " is drawn, " << m_view->missing() << " chunks not written";
 	}
+}
+
+float Roof::gloom() const {
+	constexpr auto Usual = 0.55F;
+	if (intro() < 0.F) {
+		return Usual;
+	}
+	const auto up = std::clamp((intro() - 400.F) / 2200.F, 0.F, 1.F), down = std::clamp((intro() - Intro::Name) / 1800.F, 0.F, 1.F);
+	return Usual + (1.F - Usual) * up * (1.F - 0.7F * down);
+}
+
+float Roof::lit() const {
+	if (intro() >= 0.F) {
+		const auto since = intro() - Intro::Flash;
+		return since < 0.F ? 0.F : std::clamp(1.F - since / 2200.F, 0.F, 1.F);
+	}
+	const auto strike = m_time % Strike;
+	return storm() && strike < Light ? 1.F - static_cast<float>(strike) / static_cast<float>(Light) : 0.F;
 }
 
 void Roof::look(const unsigned int ellapsedTime) {

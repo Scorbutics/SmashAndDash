@@ -126,6 +126,17 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 			}
 			if (!pictures.empty()) {
 				text("ground.txt", pictures);
+				// (Its coils and its lamps on the walls : TowerLight)
+				auto coils = std::string{};
+				for (auto y = 0; y < floor.height; y++) {
+					for (auto x = 0; x < floor.width; x++) {
+						const auto face = static_cast<int>(floor.middle[static_cast<std::size_t>(y * floor.width + x)]) - static_cast<int>(Tile::TowerFace);
+						if (face == 2 || face == 3) {
+							coils += std::to_string(x) + " " + std::to_string(y) + " " + std::to_string(face) + "\n";
+						}
+					}
+				}
+				text("coils.txt", coils);
 			}
 		}
 		// The light : dim, warm, darker along the walls
@@ -141,9 +152,9 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 				auto* p = light.at(x, y);
 				// (The tower : the light of the bolts, cold)
 				const auto cold = site.place.theme.faction == 4;
-				p[0] = static_cast<std::uint8_t>(cold ? l - 44 : l + 8);
-				p[1] = static_cast<std::uint8_t>(cold ? l - 24 : l);
-				p[2] = static_cast<std::uint8_t>(cold ? l + 14 : l - 18);
+				p[0] = static_cast<std::uint8_t>(cold ? l - 10 : l + 8);
+				p[1] = static_cast<std::uint8_t>(cold ? l - 8 : l);
+				p[2] = static_cast<std::uint8_t>(cold ? l + 12 : l - 18);
 				// (The roof : the light of the day)
 				if (roof) {
 					std::fill(p, p + 3, std::uint8_t{ 255 });

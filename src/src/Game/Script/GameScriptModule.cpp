@@ -49,6 +49,7 @@
 #include "../Gameplay/Data/MapEvent.h"
 #include "../Gameplay/Data/DialogEvent.h"
 #include "../Gameplay/World/WorldState.h"
+#include "../Gameplay/World/Roof.h"
 #include "../Gameplay/Fight/FightComponent.h"
 #include "../Gameplay/Fight/BattleRules.h"
 #include "../Gameplay/Data/Team.h"
@@ -558,6 +559,14 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	});
 	m_builder.bindField("placeStorm", [&worldState](std::vector<ska::NodeValue> params) {
 		worldState.storm().place(static_cast<float>(Int(params[0])));
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("roofMoment", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.roofView().freezeIntro(static_cast<float>(Int(params[0])));
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("roofTime", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.roofView().setTime(static_cast<unsigned int>(std::max(0, Int(params[0]))));
 		return ska::NodeValue{};
 	});
 	m_builder.bindField("scene", [&worldState](std::vector<ska::NodeValue> params) {

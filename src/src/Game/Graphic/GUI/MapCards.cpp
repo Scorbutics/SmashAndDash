@@ -11,6 +11,7 @@
 #include "../../Gameplay/Data/ScreenModel.h"
 #include "../../Gameplay/Data/Team.h"
 #include "../../Gameplay/World/WorldState.h"
+#include "../../Gameplay/World/Roof.h"
 #include "../../Script/ScriptConstants.h"
 #include "../../Utils/IDs.h"
 
@@ -28,7 +29,7 @@ MapCards::MapCards(PokemonGameEventDispatcher& ged, WorldState& worldState) :
 }
 
 bool MapCards::available() const {
-	return !m_hidden && !m_worldState.screen().active() && m_worldState.battleStage() == nullptr && !m_worldState.dialogOpen() &&
+	return !m_hidden && m_worldState.roofView().intro() < 0.F && !m_worldState.screen().active() && m_worldState.battleStage() == nullptr && !m_worldState.dialogOpen() &&
 		!m_worldState.prompt().active && m_worldState.getEntityLocator().getEntityId(SCRIPT_ENTITY_TRAINER) != nullptr;
 }
 

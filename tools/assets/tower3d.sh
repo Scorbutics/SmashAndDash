@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 work=build/tower3d
 mkdir -p "$work"
 for k in 0 1 2 3 4 5 6 7 8 9 10 11; do node tools/render3d/render.mjs tower_floor --option design=$k --out "$work" >/dev/null; done
-for scene in tower_roof tower_gate; do node tools/render3d/render.mjs $scene --out "$work" >/dev/null; done
+for scene in tower_roof tower_gate roof_master; do node tools/render3d/render.mjs $scene --out "$work" >/dev/null; done
 python3 - "$work" <<'PY'
 import sys
 from PIL import Image
@@ -33,4 +33,16 @@ for k in range(12):
 Image.open(f"{sys.argv[1]}/gate_tower.png").save("Menu/landmarks/fleche.png")
 Image.open(f"{sys.argv[1]}/gate_ground.png").save("Menu/landmarks/fleche_ground.png")
 Image.open(f"{sys.argv[1]}/roof_front.png").convert("RGBA").save("Menu/roof_front.png")
+# The master of the roof, its shadow (soft)
+master = Image.new("RGBA", (3 * 480, 480))
+shadow = Image.new("RGBA", (3 * 256, 256))
+for k in range(3):
+    master.paste(Image.open(f"{sys.argv[1]}/front_{k}.png").convert("RGBA"), (k * 480, 0))
+    above = Image.open(f"{sys.argv[1]}/above_{k}.png").convert("RGBA").resize((256, 256)).getchannel("A").filter(ImageFilter.GaussianBlur(3))
+    dark = Image.new("RGBA", (256, 256), (16, 18, 40, 0)); dark.putalpha(above)
+    shadow.paste(dark, (k * 256, 0))
+master.save("Menu/roof_master.png")
+shadow.save("Menu/roof_shadow.png")
 PY
+# (The sparks of the channels ; Menu/tower_spark.png : a round light, drawn once)
+node tools/render3d/paths.mjs > Menu/tower_paths.txt

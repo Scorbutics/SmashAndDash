@@ -25,7 +25,8 @@ export function build(THREE, S, options = {}) {
 	// (hexagons, their points up)
 	const hexagons = (r) => { const w = r * Math.sqrt(3); for (let z = -10; z <= 10; z++) for (let x = -11; x <= 11; x++) { const px = (x + (Math.abs(z) % 2) * 0.5) * w, pz = z * r * 1.5; poly(floor, r - 0.045, 6, Math.PI / 6, tone(), 0.004, px, pz); if (Math.abs(px) < 9 && Math.abs(pz) < 7) worn(px, pz); } };
 	// A channel : a groove, its edges of copper, its light ("dead" : it carries nothing any more)
-	const path = (points, width = 0.2, main = true, dead = false) => { for (let i = 0; i + 1 < points.length; i++) { const [x0, z0] = points[i], [x1, z1] = points[i + 1], dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) + width, t = -Math.atan2(dz, dx), x = (x0 + x1) / 2, z = (z0 + z1) / 2; bar(floor, l, width + 0.16, x, z, t, dead ? "#4a4250" : main ? COPPER : "#6a4630", 0.008); bar(floor, l, width, x, z, t, GROOVE, 0.01); if (dead) continue; bar(floor, l, width * 0.34, x, z, t, "#8c8452", 0.012); bar(glow, l, width * 0.5, x, z, t, LIGHT, 0.012); } };
+	const paths = [];
+	const path = (points, width = 0.2, main = true, dead = false) => { if (!dead) paths.push({ points, main }); for (let i = 0; i + 1 < points.length; i++) { const [x0, z0] = points[i], [x1, z1] = points[i + 1], dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz) + width, t = -Math.atan2(dz, dx), x = (x0 + x1) / 2, z = (z0 + z1) / 2; bar(floor, l, width + 0.16, x, z, t, dead ? "#4a4250" : main ? COPPER : "#6a4630", 0.008); bar(floor, l, width, x, z, t, GROOVE, 0.01); if (dead) continue; bar(floor, l, width * 0.34, x, z, t, "#8c8452", 0.012); bar(glow, l, width * 0.5, x, z, t, LIGHT, 0.012); } };
 	const socket = (x, z, r = 0.3, on = true) => { ring(floor, 0, r, COPPER, 0.018, x, z); ring(floor, 0, r * 0.62, GROOVE, 0.019, x, z); ring(floor, 0, r * 0.3, on ? "#b8ac70" : "#3a3a50", 0.02, x, z); if (on) ring(glow, 0, r * 0.4, LIGHT, 0.02, x, z); };
 	const hoop = (r, w, x = 0, z = 0, color = COPPER) => { ring(floor, r - w - 0.03, r + w + 0.03, JOINT, 0.013, x, z); ring(floor, r - w, r + w, color, 0.014, x, z); };
 	const signs = [[[0, 0, 0.5, 0], [0.12, 0.1, 0.24, 0.7]], [[-0.08, 0, 0.46, 0.12], [0.08, 0, 0.46, -0.12]], [[0, 0, 0.5, 0], [0, 0.14, 0.22, 1.57]], [[-0.1, 0, 0.34, 0], [0.02, 0, 0.5, 0], [0.14, 0, 0.34, 0]], [[0, 0, 0.5, 0.3], [0, 0, 0.5, -0.3]], [[0, -0.05, 0.42, 0], [0.1, 0.12, 0.2, -0.8], [-0.1, 0.12, 0.2, 0.8]]];
@@ -63,5 +64,5 @@ export function build(THREE, S, options = {}) {
 	designs[design % designs.length]();
 	S.ink(root);
 	const views = ["floor", "glow"].map((name) => ({ name: `floor${design}_${name}`, part: name, size: [816, 624], tile: 48, oblique: 0.8, supersample: 2, target: [0, 0], ink: 1, brush: 1, wash: name === "floor" ? 0.5 : 0 }));
-	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
+	return { root, views, paths, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
 }
