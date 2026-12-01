@@ -50,6 +50,10 @@ public:
 	// Else the skill throws its particles (style Projectile)
 	bool contact = false;
 	SkillKind kind = SkillKind::Projectile;
+	// A close one (a hit, a dash, a blow around it) : using one makes the others wait (BattleRules::closeWait)
+	bool close() const {
+		return kind == SkillKind::Contact || kind == SkillKind::Dash || (kind == SkillKind::Area && power > 0);
+	}
 	DashDescriptor dash;
 	// Effects ([Effects]) : changes of the statistics of the target and of the Pokemon (attack, defense, speed : -3 to 3),
 	// a status given to the target ("poison", "burn", "paralysis", "sleep", "leech", "flinch") or to the Pokemon ("guard")

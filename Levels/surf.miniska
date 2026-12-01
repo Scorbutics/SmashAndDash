@@ -29,27 +29,27 @@ moving = false
 # The block next to the player in a direction (0 down, 1 right, 2 up, 3 left), on one axis
 nextX = function(player: int, direction: int) : int do
 	if direction == 1
-		return Map.blockX(player) + 1
+		return Map.feetX(player) + 1
 	end
 	if direction == 3
-		return Map.blockX(player) - 1
+		return Map.feetX(player) - 1
 	end
-	return Map.blockX(player)
+	return Map.feetX(player)
 end
 
 nextY = function(player: int, direction: int) : int do
 	if direction == 0
-		return Map.blockY(player) + 1
+		return Map.feetY(player) + 1
 	end
 	if direction == 2
-		return Map.blockY(player) - 1
+		return Map.feetY(player) - 1
 	end
-	return Map.blockY(player)
+	return Map.feetY(player)
 end
 
 # The player is on the water : the block they stand on tells it (after a reload, a teleport, a thaw too)
 onWater = function(player: int) : bool do
-	return Map.blockHasProperty(0, Map.blockX(player), Map.blockY(player), Water)
+	return Map.blockHasProperty(0, Map.feetX(player), Map.feetY(player), Water)
 end
 
 # A Pokemon of the team can carry the player : a Water one
@@ -71,6 +71,11 @@ end
 
 harness = function() : bool do
 	return Bag.count(Harness) > 0
+end
+
+# On its Pokemon or in its boat : what it was put on tells it, not what it stands against
+riding = function() : bool do
+	return Engine.variable(Riding) != 0
 end
 
 # Going onto the water needs a carrier with its harness, or the boat (Marees, companions) ; leaving it, nothing (nobody is stranded on it)
@@ -100,7 +105,7 @@ end
 # A map is entered (the game starts this script) : as the block the player is on wants it
 arrive = function(player: int) do
 	surfing = onWater(player)
-	if surfing || Engine.variable(Riding) != 0
+	if surfing || riding()
 		dress(player, surfing)
 	end
 end
@@ -110,7 +115,7 @@ enter = function(player: int, direction: int) do
 	if moving || direction < 0 || direction > 3
 		return
 	end
-	surfing = onWater(player)
+	surfing = riding()
 	# The block in front : free (no wall, no character), and the ground when leaving the water
 	x = nextX(player, direction)
 	y = nextY(player, direction)

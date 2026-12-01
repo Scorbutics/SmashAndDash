@@ -522,8 +522,20 @@ helper = function(dungeon: string, type: string) : string do
 	return ""
 end
 
+# Its character, on its block (args[0] : what it was started with)
+stand = function(args: string[]) do
+	used = ["use"]
+	for(i = 1
+	 i < args.size()
+	 i = i + 1) do
+		used = used + args[i]
+	end
+	entity = Character.addCharacter(sprite(args), (args[2]: int), (args[3]: int), name(args), "Levels/dungeon.miniska", used)
+	Character.anchor(entity)
+end
+
 # A fight : true when it is won (not when it cannot start, the team K.O.)
-fight = function(args: string[], grade: string) : bool do
+fight = function(args: string[], grade: string, level: int) : bool do
 	able = false
 	for(i = 0
 	 i < Party.size()
@@ -536,7 +548,27 @@ fight = function(args: string[], grade: string) : bool do
 		GameDialog.message("Votre équipe est K.O.¤La source près de l'entrée la remettrait sur pied.")
 		return false
 	end
-	return Battle.startGraded((args[6]: int), (args[7]: int), grade)
+	# Its character on the map is the one fought : there once
+	x = (args[2]: int)
+	y = (args[3]: int)
+	map = Map.name()
+	entity = Engine.entity(flag(args))
+	if Engine.exists(entity)
+		Character.remove(entity)
+	end
+	won = Battle.startFrom((args[6]: int), level, grade, x, y)
+	if won
+		return true
+	end
+	# (Fled, lost : it is back there, once the player is not on it)
+	player = Engine.entity("trainer")
+	while Map.name() == map && Engine.exists(player) && Map.blockX(player) > x - 2 && Map.blockX(player) < x + 2 && Map.blockY(player) > y - 2 && Map.blockY(player) < y + 2 && Engine.exists(Engine.entity(flag(args))) == false do
+		Engine.wait(200)
+	end
+	if Map.name() == map && Engine.exists(Engine.entity(flag(args))) == false
+		stand(args)
+	end
+	return false
 end
 
 use = function(args: string[]) do
@@ -859,14 +891,14 @@ use = function(args: string[]) do
 		end
 	else if what == "nest"
 		GameDialog.message("Un Pokémon garde son nid. Il vous défie !")
-		if fight(args, "ordinary")
+		if fight(args, "ordinary", (args[7]: int))
 			Engine.setVariable(dungeon + "_help_" + args[8], 1)
 			finish(args)
 			GameDialog.message("Il vous respecte : il vous aidera ici.¤(Type " + args[8] + ")")
 		end
 	else if what == "champion"
 		GameDialog.message("Le gardien de l'étage se durcit !")
-		if fight(args, "champion")
+		if fight(args, "champion", (args[7]: int))
 			Engine.setVariable(dungeon + "_champion", 1)
 			finish(args)
 			GameDialog.message("Le passage se libère.")
@@ -890,9 +922,9 @@ use = function(args: string[]) do
 		won = false
 		# (The master of the Forges : its level follows the player)
 		if faction == 2
-			won = fight(["use", what, args[2], args[3], dungeon, args[5], args[6], (Faction.masterLevel(Party.level(0)): string)], "boss")
+			won = fight(args, "boss", Faction.masterLevel(Party.level(0)))
 		else
-			won = fight(args, "boss")
+			won = fight(args, "boss", (args[7]: int))
 		end
 		if won
 			finish(args)
@@ -933,14 +965,7 @@ place = function(args: string[]) do
 		Battle.ambush((args[6]: int), (args[7]: int), "ordinary", "aggressive", (args[2]: int), (args[3]: int))
 		return
 	end
-	used = ["use"]
-	for(i = 1
-	 i < args.size()
-	 i = i + 1) do
-		used = used + args[i]
-	end
-	entity = Character.addCharacter(sprite(args), (args[2]: int), (args[3]: int), name(args), "Levels/dungeon.miniska", used)
-	Character.anchor(entity)
+	stand(args)
 end
 
 run = function(args: string[]) do

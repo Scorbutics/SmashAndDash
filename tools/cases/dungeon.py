@@ -166,3 +166,48 @@ def leaning(g, t):
                 held.append((a, b))
         t.check(f"along it, {key}", not held, held[:4])
     g.warp(*PLACE)
+
+
+def once(g, t):
+    """A guardian, a master : one of them on the screen while it is fought, there again when it is not beaten, gone when it is."""
+    t.spent = True
+    kind = KINDS[(t.seed - 1) % len(KINDS)]
+    _, floors = _put(g, kind, 2 + t.seed)
+    seen = wins = 0
+    for floor, text in floors:
+        for what, rest in re.findall(r"Levels/dungeon\.miniska, place, (champion|boss), (.*)$", text, re.M):
+            args = [a.strip() for a in rest.split(",")]
+            x, y, name = int(args[0]), int(args[1]), f"{args[2]}_{what}_{args[3]}"
+            there = lambda: g.eval(f'(Engine.exists(Engine.entity("{name}")): string)') == "true"
+            given = ", ".join(f'"{a}"' for a in ["use", what, *args])
+            for level in (1, 100):
+                _team(g, FIRE, level=level)
+                g.warp(floor, x, y + 2)
+                _quiet(g)
+                g.eval("Party.heal(0, 999)")
+                t.check(f"{what} : there before", there())
+                g.eval(f'Engine.script("./Levels/dungeon.miniska", [{given}])\nDev.reply("")')
+                begun, beaten = 0, len(t.logs("Battle won"))
+                for _ in range(200):
+                    if g.fighting():
+                        begun = 1
+                        break
+                    if g.talking():
+                        g.press("Return", 3)
+                    g.wait(60)
+                t.check(f"{what} : a fight", begun)
+                seen += 1
+                t.check(f"{what} : fought, its character is not on the map too", not there())
+                t.shot(f"{what}_{level}")
+                _quiet(g)
+                g.wait(600)
+                _quiet(g)
+                # (Away from where it stood : it does not come back on the player)
+                g.warp(floor, x, y + 3)
+                _quiet(g)
+                g.wait(800)
+                won = bool(t.logs("Battle won")[beaten:])
+                t.check(f"{what} : {'gone, beaten' if won else 'there again, not beaten'}", there() != won, (g.where(), level))
+                wins += won
+    t.check("some", seen >= 4 and 0 < wins < seen, (seen, wins))
+    g.warp(*PLACE)

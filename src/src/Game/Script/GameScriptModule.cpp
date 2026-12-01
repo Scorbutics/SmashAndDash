@@ -724,6 +724,20 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ block != nullptr && (block->properties.bitMask & property) == property };
 	});
 
+	// (The middle of its physics shape : the one of its drawing's hitbox is beside it, over a wall or the water it stands against)
+	const auto feetBlock = [&entityManager, &worldState, &handles](const ska::NodeValue& of) {
+		const auto entity = Entity(handles, entityManager, of);
+		const auto box = worldState.getSpace().shapeBox(Require<ska::cp::HitboxComponent>(entityManager, entity, "stand on a block (no physics)").shapeIndex);
+		const auto size = static_cast<double>(worldState.getWorld().getBlockSize());
+		return ska::Point<int>{ static_cast<int>((box.l + box.r) / 2. / size), static_cast<int>((box.b + box.t) / 2. / size) };
+	};
+	m_builder.bindField("feetX", [feetBlock](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<ska::Integer>(feetBlock(params[0]).x) };
+	});
+	m_builder.bindField("feetY", [feetBlock](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<ska::Integer>(feetBlock(params[0]).y) };
+	});
+
 	m_builder.bindField("trap", [&entityManager, &worldState](std::vector<ska::NodeValue> params) {
 		auto trap = TrapComponent{};
 		trap.from = { Int(params[1]), Int(params[2]) };
@@ -1163,7 +1177,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	});
 
 	// A battle against wild Pokemon (the first one, and the others of its group), the script waits for its end
-	auto prepareBattle = [&vm, &entityManager, &ged, &worldState](const std::vector<std::pair<int, unsigned int>>& monsters, bool canFlee, Grade grade = Grade::Ordinary) {
+	auto prepareBattle = [&vm, &entityManager, &ged, &worldState](const std::vector<std::pair<int, unsigned int>>& monsters, bool canFlee, Grade grade = Grade::Ordinary, std::optional<ska::Point<int>> from = std::nullopt) {
 		if (worldState.battleStage() != nullptr) {
 			SLOG_STATIC(ska::LogLevel::Error, GameScriptModule) << "Script : a battle cannot start during a battle";
 			return false;
@@ -1189,8 +1203,15 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		const auto px = static_cast<int>(position.x) / blockSize;
 		const auto py = static_cast<int>(position.y) / blockSize;
 		auto place = ska::Point<int>{ px + 3, py };
+		// (From a block : what stood there is what is fought)
+		if (from) {
+			place = *from;
+		}
 		for (const auto distance : { 3, 2, 4 }) {
-			auto found = false;
+			auto found = from.has_value();
+			if (found) {
+				break;
+			}
 			for (const auto& side : { ska::Point<int>{ 1, 0 }, ska::Point<int>{ -1, 0 }, ska::Point<int>{ 0, 1 }, ska::Point<int>{ 0, -1 } }) {
 				if (worldState.freeBlock(px + side.x * distance, py + side.y * distance)) {
 					place = { px + side.x * distance, py + side.y * distance };
@@ -1240,7 +1261,8 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	});
 
 	// (The rules of the grade are scripts : called out of the step of this one, then the battle is waited for)
-	m_builder.bindField("startGraded", [&vm, prepareBattle, &worldState](std::vector<ska::NodeValue> params) {
+	const auto startGraded = [&vm, prepareBattle, &worldState](std::vector<ska::NodeValue> params) {
+		const auto from = params.size() > 4 ? std::make_optional(ska::Point<int>{ Int(params[3]), Int(params[4]) }) : std::nullopt;
 		const auto grade = GradeFromName(String(params[2]));
 		const auto monster = Int(params[0]);
 		const auto base = Int(params[1]);
@@ -1256,13 +1278,15 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 			if (!battles->has_value()) {
 				const auto level = base + worldState.getBattleRules().gradeLevel(GradeName(grade));
 				*battles = worldState.battles();
-				*none = !prepareBattle({ { monster, static_cast<unsigned int>(std::clamp(level, 1, 100)) } }, true, grade);
+				*none = !prepareBattle({ { monster, static_cast<unsigned int>(std::clamp(level, 1, 100)) } }, true, grade, from);
 				return *none;
 			}
 			return worldState.battles() != **battles;
 		}, [none, &worldState]() { return ska::NodeValue{ !*none && worldState.lastBattleWon() }; });
 		return ska::NodeValue{};
-	});
+	};
+	m_builder.bindField("startGraded", startGraded);
+	m_builder.bindField("startFrom", startGraded);
 
 	m_builder.bindField("startWith", [startBattle](std::vector<ska::NodeValue> params) {
 		const auto& monsters = params[0].nodeval<ska::NodeValueArray>();

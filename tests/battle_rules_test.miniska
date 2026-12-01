@@ -47,4 +47,7 @@ run = function(args: string[]) do
 	Test.equal((Rules.captureChance(255, 30, 30, "sleep"): string), "66", "asleep : twice")
 	Test.equal((Rules.captureChance(255, 30, 30, "poison"): string), "49", "another status : one and a half")
 	Test.equal((Rules.captureChance(3, 30, 30, "none"): string), "1", "the lowest rate : 1% at least")
+	# Griffe (2200) and Charge (1600), about 670 ms each : not one as the other ends
+	Test.check(Rules.closeWait(2200) >= 670 + 600 && Rules.closeWait(2200) < 2200, "after Griffe, Charge waits")
+	Test.check(Rules.closeWait(1600) >= 670 + 400 && Rules.closeWait(1600) < 1600, "after Charge, Griffe waits")
 end

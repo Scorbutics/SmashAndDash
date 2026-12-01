@@ -26,5 +26,6 @@ run = function(args: string[]) do
 	Test.equal((Engine.variable("surfing"): string), "1", "on its Pokemon again")
 	Map.setProperty(0, 0, 0, 0)
 	Surf.arrive(0)
+	Test.equal((Surf.riding(): string), "false", "down from it")
 	Test.equal((Engine.variable("surfing"): string), "0", "on the ground again")
 end

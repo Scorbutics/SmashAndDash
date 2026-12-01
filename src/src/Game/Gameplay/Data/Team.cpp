@@ -118,6 +118,10 @@ void Team::setMember(int index, const TeamMember& member) {
 	for (auto slot = std::size_t{ 0 }; slot < member.skills.size(); slot++) {
 		reader.set("Skills " + std::to_string(slot), member.skills[slot]);
 	}
+	// (The slots it has not any more : they would come back as the skills of another species, or as one it knows already)
+	for (auto slot = member.skills.size(); reader.exists("Skills " + std::to_string(slot)); slot++) {
+		reader.set("Skills " + std::to_string(slot), -1);
+	}
 	reader.save(file(index));
 }
 

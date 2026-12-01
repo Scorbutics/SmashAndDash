@@ -89,6 +89,9 @@ public:
 	unsigned long nextDecision = 0;
 	// Battle time of the last use of each skill (0 : never used) : the cooldowns
 	std::array<unsigned long, 4> lastUses {};
+	// After a close skill, the other ones wait (battle times : since, until)
+	unsigned long closeSince = 0;
+	unsigned long closeUntil = 0;
 
 	// Milliseconds left : stunned after a hit (no control), white flash
 	unsigned int stun = 0;

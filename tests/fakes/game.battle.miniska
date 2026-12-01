@@ -4,6 +4,7 @@ said = []: string
 
 start = function(monster: int, level: int) : bool do return false end
 startGraded = function(monster: int, level: int, grade: string) : bool do return false end
+startFrom = function(monster: int, level: int, grade: string, x: int, y: int) : bool do return false end
 startWith = function(monsters: int[], levels: int[], canFlee: bool) : bool do return false end
 announce = function(text: string) do
 	shown = shown + text

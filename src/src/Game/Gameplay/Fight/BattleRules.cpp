@@ -394,6 +394,11 @@ unsigned int BattleRules::turnCooldown() {
 	return static_cast<unsigned int>(std::max(ska::Integer{ 0 }, call(m_clashFile, "cooldown", {}, ska::Integer{ 4000 })));
 }
 
+unsigned int BattleRules::closeWait(const unsigned int cooldown) {
+	const auto own = static_cast<ska::Integer>(cooldown);
+	return static_cast<unsigned int>(std::max(ska::Integer{ 0 }, call(m_rulesFile, "closeWait", { ska::NodeValue{ own } }, own * 3 / 4)));
+}
+
 std::string BattleRules::mark(const std::string& event, int value) {
 	return callString(m_textsFile, "mark", { Text(event), ska::NodeValue{ static_cast<ska::Integer>(value) } }, "");
 }

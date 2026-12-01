@@ -136,6 +136,8 @@ public:
 	int clashTurning(const std::string& grade);
 	bool opening(int left);
 	unsigned int turnCooldown();
+	// After a close skill (its cooldown), how long the other close ones wait
+	unsigned int closeWait(unsigned int cooldown);
 	// The dash skills (Data/Battle/dash.miniska), for the dashes the keys do not aim : the angle of a dash to place itself
 	// (degrees from the opponent), when the AI asks for the next one (milliseconds, within the window)
 	int dashAngle(int roll);

@@ -47,6 +47,9 @@ bool BattleSystem::skillReady(unsigned int index, ska::EntityId from) const {
 	}
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
 	const auto lastUse = m_componentAccessor.get<FighterComponent>(from).lastUses[index];
+	if (skill.close() && m_time < m_componentAccessor.get<FighterComponent>(from).closeUntil) {
+		return false;
+	}
 	return skill.particleNumber > 0 && (lastUse == 0 || m_time - lastUse >= skill.cooldown);
 }
 
@@ -56,10 +59,16 @@ float BattleSystem::cooldown(unsigned int index, ska::EntityId from) const {
 	}
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
 	const auto lastUse = m_componentAccessor.get<FighterComponent>(from).lastUses[index];
-	if (lastUse == 0 || skill.cooldown == 0 || m_time - lastUse >= skill.cooldown) {
+	// Its own one, or the wait after another close one : the one that ends last
+	const auto ownUntil = lastUse == 0 ? 0UL : lastUse + skill.cooldown;
+	const auto& fighter = m_componentAccessor.get<FighterComponent>(from);
+	const auto shared = skill.close() && fighter.closeUntil > ownUntil;
+	const auto since = shared ? fighter.closeSince : lastUse;
+	const auto until = shared ? fighter.closeUntil : ownUntil;
+	if (m_time >= until || until <= since) {
 		return 0.F;
 	}
-	return 1.F - static_cast<float>(m_time - lastUse) / static_cast<float>(skill.cooldown);
+	return 1.F - static_cast<float>(m_time - since) / static_cast<float>(until - since);
 }
 
 bool BattleSystem::useSkill(unsigned int index, ska::EntityId from, bool anyway) {
@@ -69,6 +78,10 @@ bool BattleSystem::useSkill(unsigned int index, ska::EntityId from, bool anyway)
 	auto& fighter = m_componentAccessor.get<FighterComponent>(from);
 	// 0 means "never used"
 	fighter.lastUses[index] = m_time == 0 ? 1 : m_time;
+	if (const auto& used = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index]; used.close()) {
+		fighter.closeSince = m_time;
+		fighter.closeUntil = m_time + m_rules.closeWait(used.cooldown);
+	}
 	// A status makes it fail a skill sometimes (the cooldown is lost) : 1 time in "failOdds" (Data/Battle/status.miniska)
 	const auto failOdds = fighter.status == FighterStatus::None || anyway ? 0 : m_rules.statusFailOdds(StatusKey(fighter.status));
 	if (failOdds > 0 && ska::NumberUtils::random(0, failOdds - 1) == 0) {

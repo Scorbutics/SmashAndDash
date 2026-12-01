@@ -209,3 +209,50 @@ def around(g, t):
     t.check("it goes around", came)
     _quiet(g)
     g.warp(*PLACE)
+
+
+def charge_once(g, t):
+    """A Pokemon that knows Charge has it once (every Pokemon has it, the basic one : not a second time)."""
+    _team(g, 143, level=3)
+    _scene(g, t.seed)
+    for _ in range(3):
+        g.eval('Party.heal(0, 999)')
+        g.fight(143, 5)
+        _quiet(g)
+    slots = {}
+    for line in t.logs("the pokemon of the player uses its skill"):
+        m = re.search(r"uses its skill (\d) \((.*?)\)", line)
+        slots.setdefault(m.group(2), set()).add(m.group(1))
+    t.check("Charge, once", len(slots.get("Charge", ())) == 1, slots)
+
+
+def close_waits(g, t):
+    """The close skills of a Pokemon are not played one as the other ends : after one, the others wait too."""
+    _team(g, 53, level=40)
+    _scene(g, t.seed)
+    for _ in range(3):
+        g.eval('Party.heal(0, 999)')
+        g.fight(143, 60)
+        _quiet(g)
+    from sadlib import ROOT
+    import glob
+    skills = {}
+    for path in glob.glob(f"{ROOT}/Data/Skills/*.ini"):
+        d = dict(line.strip().split("=", 1) for line in open(path) if "=" in line)
+        skills[d["name"]] = (int(d["cooldown"]), "Contact" in (d["style_1"], d["style_2"]) or d["style_2"] == "Dash" or (d["style_2"] == "Area" and int(d.get("damage", 0)) > 0))
+    last, seen, short = {}, 0, []
+    for line in t.logs("Battle"):
+        # (Another fight ; a clash : the blow it gives does not wait)
+        if "step start" in line or "Sound clash_" in line:
+            last = {}
+        m = re.search(r"Battle t=(\d+) : the (\S+) pokemon.*uses its skill \d \((.*?)\)", line) or re.search(r"Battle t=(\d+) : the (pokemon) of the player uses its skill \d \((.*?)\)", line)
+        if not m or not skills[m.group(3)][1]:
+            continue
+        at, who, name = int(m.group(1)), m.group(2), m.group(3)
+        if who in last and at > last[who][0]:
+            seen += 1
+            if at - last[who][0] < skills[last[who][1]][0] * 3 // 4:
+                short.append((who, last[who][1], name, at - last[who][0]))
+        last[who] = (at, name)
+    t.check("one after the other", seen > 5, seen)
+    t.check("with a wait", not short, short[:4])

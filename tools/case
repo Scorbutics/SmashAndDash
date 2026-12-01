@@ -29,6 +29,8 @@ def option(name, default):
 class Case:
     def __init__(self, name, seed, play, setup):
         self.name, self.seed, self.play, self.setup, self.wrong, self.game = name, seed, play, setup, [], None
+        # Set by a case that leaves marks the others read (a master beaten, its gifts) : the next one has a fresh game
+        self.spent = False
         self.shots = "--shot" in sys.argv
 
     def check(self, what, ok, more=""):
@@ -124,6 +126,10 @@ def main():
                     return
                 t = time.time()
                 c.run(game)
+                # (Spent : it left what the next case would find done)
+                if c.spent and not c.wrong:
+                    down(game.run)
+                    game = warm(game.run, base)
                 if c.wrong:
                     failed.append(c)
                     picture = ""

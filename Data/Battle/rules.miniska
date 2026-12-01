@@ -175,3 +175,9 @@ kneel = function(monster: int, grade: string) : int do
 	end
 	return 0
 end
+
+# After a close skill (a hit, a dash, a blow around it ; its cooldown, ms), how long the other close ones wait : two of them
+# are not played in a loop, one ready as the other ends
+closeWait = function(cooldown: int) : int do
+	return cooldown * 3 / 4
+end
