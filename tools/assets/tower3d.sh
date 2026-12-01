@@ -43,6 +43,12 @@ for k in range(3):
     shadow.paste(dark, (k * 256, 0))
 master.save("Menu/roof_master.png")
 shadow.save("Menu/roof_shadow.png")
+# (Light to download : 256 colours)
+import glob
+for f in glob.glob("Menu/tower_floor_*.png"):
+    Image.open(f).convert("RGB").quantize(255, dither=Image.Dither.NONE).save(f, optimize=True)
+for f in glob.glob("Menu/tower_glow_*.png") + ["Menu/landmarks/fleche.png", "Menu/landmarks/fleche_ground.png"]:
+    Image.open(f).convert("RGBA").quantize(256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(f, optimize=True)
 PY
 # (The sparks of the channels ; Menu/tower_spark.png : a round light, drawn once)
 node tools/render3d/paths.mjs > Menu/tower_paths.txt

@@ -3,6 +3,7 @@
 #include "Core/Draw/DrawableFixedPriority.h"
 #include "Graphic/Texture.h"
 #include "RoofIntro.h"
+#include "RoofSounds.h"
 
 class WorldState;
 namespace ska {
@@ -37,6 +38,7 @@ private:
 
 	WorldState& m_worldState;
 	RoofIntro m_intro;
+	RoofSounds m_sounds;
 	Layer m_back, m_front;
 	mutable ska::Texture m_land, m_landBefore, m_ring, m_spark, m_cloud, m_storm, m_crown, m_parapet;
 	mutable int m_shown = 0, m_shownBefore = 0;

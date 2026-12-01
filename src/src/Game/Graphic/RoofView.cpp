@@ -30,12 +30,14 @@ void RoofView::Layer::render(ska::Renderer& renderer) const {
 RoofView::RoofView(WorldState& worldState) :
 	m_worldState(worldState),
 	m_intro(worldState),
+	m_sounds(worldState),
 	m_back(*this, false, -999999),
 	m_front(*this, true, WorldInterfacePriority - 3) {
 }
 
 void RoofView::graphicUpdate(ska::DrawableContainer& drawables) {
 	if (m_worldState.roof()) {
+		m_sounds.refresh();
 		drawables.add(m_back);
 		drawables.add(m_front);
 		m_intro.graphicUpdate(drawables);

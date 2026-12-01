@@ -176,8 +176,7 @@ void RoofIntro::over(ska::Renderer& renderer, const float middleX, const float m
 		const auto since = at - I::Flash;
 		const auto white = 1.F - Part(since, 500.F, 1500.F);
 		// (A light, textures only : nothing half transparent is filled)
-		light(renderer, w / 2.F, h * 0.42F, 46.F * std::min(1.F, since / 90.F), white);
-		light(renderer, w / 2.F, h * 0.42F, 30.F * std::min(1.F, since / 90.F), white);
+		light(renderer, w / 2.F, h * 0.42F, 40.F * std::min(1.F, since / 90.F), white);
 		light(renderer, middleX, middleY - 200.F, 9.F, 0.85F);
 		// In ink, then in its colours
 		const auto beat = static_cast<int>(since / 200.F) % 4;
