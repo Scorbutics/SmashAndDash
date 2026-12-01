@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""tools/check [--only NAME,...] [--jobs N] [--list] [--push] : all the checks, side by side (each with its own games), before a push.
+A failure shows at once, with what replays it alone ; the logs : build/check/<name>.log. A step is played once, with its dice : one that
+fails by chance is fixed, never repeated. --push : everything green, the commit checked still the one here and over master : the engine
+(when it has something new) then the game. Nothing is pushed otherwise, nor with --only."""
+import argparse
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LOGS = f"{ROOT}/build/check"
+
+
+class Step:
+    def __init__(self, name, command, weight, limit, has="", after=()):
+        # weight : the threads it takes ; limit (s) : past it, it failed ; has : what its output must have ; after : the steps it needs
+        self.name, self.command, self.weight, self.limit, self.has, self.after = name, command, weight, limit, has, after
+        self.state, self.time, self.why, self.process = "waiting", 0.0, "", None
+
+    def run(self):
+        begun = time.time()
+        with open(f"{LOGS}/{self.name}.log", "w") as log:
+            # (A group of its own : stopped, its games are too)
+            self.process = subprocess.Popen(["bash", "-c", self.command], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+            try:
+                code = self.process.wait(timeout=self.limit)
+                self.why = f"exit {code}" if code else ""
+            except subprocess.TimeoutExpired:
+                self.stop()
+                self.why = f"more than {self.limit} s"
+        text = open(f"{LOGS}/{self.name}.log", errors="replace").read()
+        if not self.why and self.has not in text:
+            self.why = f"no \"{self.has}\" in what it says"
+        self.time = time.time() - begun
+        self.state = "failed" if self.why else "ok"
+
+    def stop(self):
+        if self.process is not None and self.process.poll() is None:
+            os.killpg(self.process.pid, signal.SIGTERM)
+            try:
+                self.process.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                os.killpg(self.process.pid, signal.SIGKILL)
+
+
+def dungeon(run, id="", save="save1"):
+    """A dungeon on foot, whole, in a game of its own."""
+    where = ""
+    if id:
+        rx, ry = id.split("_")[2:]
+        where = f"timeout 100 external/ska/tools/ska-console --run {run} run tools/agent/warp.miniska w_{int(rx) * 8 + 4}_{int(ry) * 8 + 4} 20 20 &&"
+    return (f"trap 'tools/sad-run down {run} >/dev/null 2>&1; tools/sad-run rm {run} >/dev/null 2>&1' EXIT; "
+            f"tools/sad-run down {run} >/dev/null 2>&1; tools/sad-run up {run} --save {save} --env SAD_BATTLE_AUTOPLAY=1 --env SKA_VSYNC=0 && "
+            f"external/ska/tools/ska-console --run {run} eval 'Dev.reply((Carnet.claim(\"rang_2_2\"): string))' && {where} "
+            f"timeout 150 tools/dungeon-play {run} --level 64 --time" + (f" --id {id}" if id else ""))
+
+
+def steps():
+    emsdk = os.environ.get("EMSDK") or os.path.expanduser("~/emsdk")
+    result = [
+        Step("build", "cmake --build build -j10", 12, 1500),
+        Step("tests", "cd build && ctest -j4 --output-on-failure", 4, 400, "0 tests failed", ["build"]),
+        Step("cases", "tools/case --seeds 3 && tools/craft; code=$?; tools/case --down >/dev/null 2>&1; exit $code", 4, 400, "ok    no error", ["build"]),
+        Step("rooms", "tools/room --seeds 2 --jobs 3; code=$?; tools/room --down >/dev/null 2>&1; exit $code", 3, 200, "18 of 18", ["build"]),
+        Step("starts", "tools/start-play --seeds 1-6 --jobs 3", 3, 300, "6 of 6 starts", ["build"]),
+        Step("newgames", "tools/newgame-play --minutes 4 --games 2 --limit 60", 2, 200, "TOTAL", ["build"]),
+    ]
+    for name, limit in (("game", 400), ("fast", 400), ("lab", 200), ("title", 100), ("new", 150), ("fires", 200), ("moat", 200), ("finds", 250), ("water", 200)):
+        result.append(Step(f"doctor-{name}", f"tools/doctor --only {name}" + (",data" if name == "title" else ""), 4 if name == "lab" else 1, limit, "untouched", ["build"]))
+    for name, id, save in (("tree", "", "save1"), ("cave", "w_grotte_31_29", "save1"), ("forge", "w_forge_27_30", "save1"), ("workshop", "w_atelier_34_29", "save1"), ("tree2", "", "save2")):
+        result.append(Step(f"dungeon-{name}", dungeon(f"check_{name}", id, save), 1, 300, "finished", ["build"]))
+    if os.path.exists(f"{emsdk}/emsdk_env.sh"):
+        result.append(Step("web-build", f"source {emsdk}/emsdk_env.sh >/dev/null 2>&1; tools/web/build.sh", 4, 1500, "", ["build"]))
+        result.append(Step("web-page", "tools/doctor --only web", 1, 200, "ok    sad-web down", ["web-build"]))
+    return result
+
+
+def say(text):
+    print(text, flush=True)
+
+
+def failure(step):
+    say(f"FAIL  {step.name}  {step.time:.0f} s : {step.why} ; build/check/{step.name}.log ; alone : tools/check --only {step.name}")
+    lines = open(f"{LOGS}/{step.name}.log", errors="replace").read().splitlines()
+    told = [line for line in lines if "FAIL" in line or "no way" in line] or lines[-6:]
+    for line in told[:6]:
+        say(f"      {line[:220]}")
+
+
+def git(*args, at=ROOT):
+    return subprocess.run(["git", "-C", at, *args], capture_output=True, text=True, timeout=120)
+
+
+def state():
+    """What is checked : the commit, what is changed and not in it (.gitignore may be : it plays no part)."""
+    changed = [line for line in git("status", "--porcelain", "--untracked-files=no").stdout.splitlines() if not line.endswith(" .gitignore")]
+    return git("rev-parse", "HEAD").stdout.strip(), changed
+
+
+def push(commit):
+    now, changed = state()
+    if now != commit or changed:
+        return f"what is here is not what was checked ({commit[:8]}, now {now[:8]}, {len(changed)} files changed)"
+    git("fetch", "-q", "origin", "master")
+    if git("merge-base", "--is-ancestor", "origin/master", commit).returncode:
+        return "master has something new : merge it, check again"
+    engine = f"{ROOT}/external/ska"
+    head = git("rev-parse", "HEAD", at=engine).stdout.strip()
+    git("fetch", "-q", "origin", "master", at=engine)
+    if git("merge-base", "--is-ancestor", head, "origin/master", at=engine).returncode:
+        sent = git("push", "-q", "origin", f"{head}:master", at=engine)
+        if sent.returncode:
+            return f"the engine : {sent.stderr.strip()}"
+        say(f"PUSHED the engine {head[:8]}")
+    sent = git("push", "-q", "origin", f"{commit}:master")
+    if sent.returncode:
+        return f"the game : {sent.stderr.strip()}"
+    say(f"PUSHED {commit[:8]}")
+    return ""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", default="")
+    parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    parser.add_argument("--list", action="store_true")
+    parser.add_argument("--push", action="store_true")
+    options = parser.parse_args()
+    todo = steps()
+    if options.list:
+        for s in todo:
+            say(f"{s.name:18} weight {s.weight:2}  {s.command[:120]}")
+        return 0
+    if options.only:
+        names = options.only.split(",")
+        unknown = set(names) - {s.name for s in todo}
+        if unknown:
+            sys.exit(f"no step {sorted(unknown)} : tools/check --list")
+        todo = [s for s in todo if s.name in names]
+        for s in todo:
+            s.after = [n for n in s.after if n in names]
+    if options.push and options.only:
+        sys.exit("--push needs all the checks")
+    commit, changed = state()
+    if options.push and changed:
+        sys.exit("not committed : " + ", ".join(changed[:5]))
+    os.makedirs(LOGS, exist_ok=True)
+    # (Its runs are its own ; nothing in /tmp, shared and small)
+    os.environ.setdefault("SKA_RUNS_DIR", f"{ROOT}/build/ska-runs")
+    os.environ.setdefault("SAD_WEB_RUNS", f"{ROOT}/build/sad-web-runs")
+    os.environ.setdefault("TMPDIR", f"{ROOT}/build/tmp")
+    for folder in ("SKA_RUNS_DIR", "SAD_WEB_RUNS", "TMPDIR"):
+        os.makedirs(os.environ[folder], exist_ok=True)
+    begun = time.time()
+    by_name = {s.name: s for s in todo}
+    running = {}
+
+    def stop(*_):
+        for s, _thread in list(running.values()):
+            s.stop()
+        say("stopped : nothing pushed")
+        os._exit(130)
+    signal.signal(signal.SIGINT, stop)
+    signal.signal(signal.SIGTERM, stop)
+    while any(s.state in ("waiting", "running") for s in todo):
+        for name, (s, thread) in list(running.items()):
+            if not thread.is_alive():
+                del running[name]
+                failure(s) if s.state != "ok" else say(f"ok    {s.name}  {s.time:.0f} s")
+        # (The heaviest first : what is left over is filled by the light ones)
+        for s in sorted((s for s in todo if s.state == "waiting"), key=lambda s: -s.weight):
+            needs = [by_name[n].state for n in s.after]
+            if any(n in ("failed", "skipped") for n in needs):
+                s.state, s.why = "skipped", "what it needs failed"
+                say(f"FAIL  {s.name} : not run, what it needs failed")
+            elif all(n == "ok" for n in needs) and (not running or sum(r.weight for r, _ in running.values()) + s.weight <= options.jobs):
+                s.state = "running"
+                thread = threading.Thread(target=s.run, daemon=True)
+                running[s.name] = (s, thread)
+                thread.start()
+        time.sleep(0.1)
+    bad = [s.name for s in todo if s.state != "ok"]
+    say(f"{len(todo) - len(bad)} of {len(todo)} in {time.time() - begun:.0f} s" + (f" : {' '.join(bad)}" if bad else ""))
+    if options.push:
+        why = f"{' '.join(bad)} failed" if bad else push(commit)
+        if why:
+            say(f"NOT PUSHED : {why}")
+            return 1
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
