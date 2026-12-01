@@ -38,15 +38,20 @@ done
 COPY="--copy"
 COPY_ARG="Data/Saves/$SAVE:Saves/$SAVE"
 # A fixture (tests/saves : save1, save2) : as git has it (Data/Saves : the saves of who plays here)
-if git -C "$ROOT" cat-file -e "HEAD:tests/saves/$SAVE" 2>/dev/null; then
-	TREE=$(git -C "$ROOT" rev-parse "HEAD:tests/saves/$SAVE")
+# (A folder of another user, in a container : git refuses to read it, unless told)
+repo() { git -c safe.directory="$ROOT" -C "$ROOT" "$@"; }
+if repo cat-file -e "HEAD:tests/saves/$SAVE" 2>/dev/null; then
+	TREE=$(repo rev-parse "HEAD:tests/saves/$SAVE")
 	FIXTURE="$ROOT/build/fixtures/$SAVE-$TREE"
 	if [ ! -d "$FIXTURE" ]; then
 		mkdir -p "$FIXTURE.$$"
-		git -C "$ROOT" archive "$TREE" | tar x -C "$FIXTURE.$$"
+		repo archive "$TREE" | tar x -C "$FIXTURE.$$"
 		mv -T "$FIXTURE.$$" "$FIXTURE" 2>/dev/null || rm -rf "$FIXTURE.$$"   # (another run made it meanwhile)
 	fi
 	COPY_ARG="$FIXTURE:Saves/$SAVE"
+elif [ -d "$ROOT/tests/saves/$SAVE" ]; then           # (git cannot say : never a new game instead)
+	echo "sad-run: git cannot read tests/saves/$SAVE here" >&2
+	exit 2
 elif [ ! -d "$ROOT/Data/Saves/$SAVE" ]; then         # a new game : nothing to copy
 	COPY="--env"
 	COPY_ARG="SAD_NEW_GAME=$SAVE"
