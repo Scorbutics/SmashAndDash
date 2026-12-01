@@ -571,6 +571,11 @@ void WorldState::releaseBodies(const ska::EntityId entity) {
 }
 
 void WorldState::removeCharacter(const ska::EntityId entity) {
+	// (Touched, the fight not there yet)
+	if (m_challenged == std::optional<ska::EntityId>{ entity } && m_battleStage == nullptr) {
+		SLOG(ska::LogLevel::Warn) << "The wild pokemon " << entity << " is about to be fought : it stays";
+		return;
+	}
 	releaseBodies(entity);
 	m_entityManager.removeEntity(entity);
 }

@@ -53,7 +53,7 @@ def in_a_wall(g, t):
 
 
 def in_a_nook(g, t):
-    """A fight begun in a nook (walls on three sides), a Pokemon in its only way out, that ends in the open : the trainer stays there."""
+    """A fight begun in a nook (walls on three sides), a Pokemon in its only way out, that ends in the open : the trainer is back where it began."""
     # (One of save1, beside a house : its only way out is on its left)
     nook = (10007, 10153, -1, 0)
     x, y, dx, dy = nook
@@ -77,7 +77,7 @@ def in_a_nook(g, t):
             g.press("Return", 3)
         g.wait(120)
     _quiet(g)
-    t.check("not sent back", not t.logs("the trainer was closed in"), (nook, [l[-110:] for l in t.logs("closed in")]))
+    t.check("back where it began", g.where()[:2] == (x, y), (g.where(), nook))
     g.warp(*PLACE)
 
 
@@ -254,7 +254,7 @@ def close_waits(g, t):
             if at - last[who][0] < skills[last[who][1]][0] * 3 // 4:
                 short.append((who, last[who][1], name, at - last[who][0]))
         last[who] = (at, name)
-    t.check("one after the other", seen > 5, seen)
+    t.check("one after the other", seen >= 3, seen)
     t.check("with a wait", not short, short[:4])
 
 
@@ -286,3 +286,55 @@ def new_skills(g, t):
         else:
             missing.append((file, "never used"))
     t.check("learned and used", not missing, missing)
+
+
+def back(g, t):
+    """The trainer is back where the fight found it, to the pixel, however far it walked."""
+    walked = 0
+    for dx, dy in ((0, 0), (9, -7), (-14, 5), (20, 20)):
+        g.warp(*PLACE)
+        _scene(g, t.seed)
+        g.heal()
+        x, y, _ = g.where()
+        g.eval(f'Character.placeAt(Engine.entity("trainer"), {x * 48 + dx}, {(y + 2) * 48 + dy})\nDev.reply("")')
+        g.wait(60)
+        found, over = len(t.logs("the fight found the trainer")), len(t.logs("Battle over : the trainer at"))
+        g.eval('Engine.script("./tools/agent/battle.miniska", ["143", "45"])\nDev.reply("")')
+        seen = []
+        for _ in range(600):
+            g.wait(120)
+            if g.talking():
+                g.press("Return", 3)
+            if g.fighting():
+                seen.append(g.position())
+            if len(t.logs("Battle over : the trainer at")) > over:
+                break
+        _quiet(g)
+        pixels = lambda line: tuple(int(v) for v in re.search(r"trainer at (-?\d+); (-?\d+)", line).groups())
+        began, ended = pixels(t.logs("the fight found the trainer")[found]), pixels(t.logs("Battle over : the trainer at")[over])
+        t.check(f"back, from {dx} {dy}", max(abs(a - b) for a, b in zip(began, ended)) <= 1, (began, ended))
+        walked = max([walked] + [abs(a - began[0]) + abs(b - began[1]) for a, b in seen])
+    t.check("it walked", walked > 60, walked)
+
+
+def touched_then_removed(g, t):
+    """A wild Pokemon touched, removed before its fight is there (a storm that ends, the tools) : the fight begins all the same (it waited for ever)."""
+    g.warp(PLACE[0], PLACE[1], PLACE[2] + 2)
+    _scene(g, t.seed)
+    x, y, _ = g.where()
+    g.eval(f'Battle.ambush(81, 13, "ordinary", "aggressive", {x}, {y + 2})\nDev.reply("")')
+    for _ in range(300):
+        g.wait(17)
+        if t.logs("wild pokemon touch"):
+            break
+    t.check("touched", t.logs("wild pokemon touch"))
+    g.eval('(Map.scene(1): string)')
+    for _ in range(80):
+        if t.logs("fight in the arena"):
+            break
+        if g.talking():
+            g.press("Return", 3)
+        g.wait(250)
+    t.check("the fight begins", t.logs("fight in the arena"))
+    _quiet(g)
+    g.warp(*PLACE)

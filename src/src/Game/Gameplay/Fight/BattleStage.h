@@ -319,6 +319,10 @@ public:
 	std::optional<ska::EntityId> trainer;
 	// Before the map goes on where it stands : it is not left closed in (StateFight)
 	std::function<void()> freeTrainer;
+	// Where the fight found the trainer : it walks back there once its Pokemon is recalled (TrainerCoachSystem), the fight is over once it is
+	std::optional<ska::Point<float>> trainerHome;
+	bool trainerReturns = false;
+	bool trainerBack = true;
 	BattleOutro outro;
 	BattleItemSlot itemSlot;
 	// An item asked by a script (Battle.item : the bots), -1 : none

@@ -342,7 +342,11 @@ void BattleDirectorSystem::updateOutro() {
 	}
 	const auto ballBack = m_recallThrown && (!m_recallBall.has_value() || !m_entities.hasComponent<PokeballComponent>(*m_recallBall) ||
 		m_stage.phaseTime() - m_recallThrownAt >= RecallBallTimeout);
-	if (ballBack && m_stage.phaseTime() >= OutroDuration && stepDone()) {
+	if (ballBack && !m_stage.trainerReturns && m_stage.trainerHome) {
+		m_stage.trainerReturns = true;
+		m_stage.trainerBack = false;
+	}
+	if (ballBack && m_stage.phaseTime() >= OutroDuration && stepDone() && m_stage.trainerBack) {
 		end();
 	}
 }

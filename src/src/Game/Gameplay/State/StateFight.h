@@ -76,7 +76,6 @@ private:
 	// Where the pokeball of the intro opened (world pixels)
 	ska::Point<float> m_landing;
 	// Where the trainer was as the battle began
-	std::optional<ska::Point<float>> m_trainerStart;
 
 	SkillFactory m_skillFactory;
 	StateFightLoading m_loader;

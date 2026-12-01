@@ -710,7 +710,7 @@ void Storm::scatter(const bool gone) {
 		one.pack = 0;
 	}
 	for (const auto entity : wild(HeartPack, HeartPack)) {
-		if (gone) {
+		if (gone && m_worldState.challenged() != std::optional<ska::EntityId>{ entity }) {
 			m_worldState.removeCharacter(entity);
 		} else {
 			auto& one = m_entityManager.getComponent<WildPokemonComponent>(entity);
@@ -795,7 +795,7 @@ void Storm::place(const float distance) {
 }
 
 bool Storm::scene(const int seed) {
-	if (m_worldState.battleStage() != nullptr || !m_worldState.playerFree() || m_worldState.getFade().running()) {
+	if (m_worldState.battleStage() != nullptr || m_worldState.challenged() || !m_worldState.playerFree() || m_worldState.getFade().running()) {
 		return false;
 	}
 	m_random.seed(static_cast<unsigned int>(std::max(1, seed)));

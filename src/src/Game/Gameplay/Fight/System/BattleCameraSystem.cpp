@@ -124,9 +124,13 @@ void BattleCameraSystem::refresh(unsigned int ellapsedTime) {
 		speed = 2.F;
 		break;
 	case BattlePhase::Outro:
-		// Back to the trainer, as the map shows it : the map goes on from there
+		// Back to the trainer (where it goes back to), as the map shows it : the map goes on from there
 		if (m_stage.trainer.has_value() && m_entities.hasComponent<ska::PositionComponent>(*m_stage.trainer) && m_entities.hasComponent<ska::HitboxComponent>(*m_stage.trainer)) {
 			target = ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(*m_stage.trainer), m_entities.getComponent<ska::HitboxComponent>(*m_stage.trainer));
+		}
+		if (m_stage.trainerHome && m_stage.trainer.has_value() && m_entities.hasComponent<ska::PositionComponent>(*m_stage.trainer)) {
+			const auto& at = m_entities.getComponent<ska::PositionComponent>(*m_stage.trainer);
+			target = ska::Point<float>{ target.x + m_stage.trainerHome->x - static_cast<float>(at.x), target.y + m_stage.trainerHome->y - static_cast<float>(at.y) };
 		}
 		zoom = m_stage.mapZoom;
 		if (m_stage.mapCenter.has_value()) {

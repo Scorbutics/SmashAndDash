@@ -64,6 +64,7 @@ bool StartBattle(CustomEntityManager& cem, PokemonGameEventDispatcher& ged, Worl
 	fc.fighterOpponent = opponent;
 	SLOG_STATIC(ska::LogLevel::Info, FightStartSystem) << "Battle : pokemon " << fc.pokemonScriptId << " against pokemon " << fc.opponentScriptId << " level " << fc.level;
 
+	ws.setChallenged(opponent);
 	MapEvent me(MapEventType::Switch_Battle);
 	me.fightComponent = &fc;
 	me.position = pcPlayer;

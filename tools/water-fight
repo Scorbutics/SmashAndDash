@@ -113,8 +113,8 @@ def main():
         g.wait(120)
     g.wait(1500)
     x, y, where = g.where()
-    check("a fight that ends on a doorstep : still outside", where == outside and (x, y) == tuple(door), (x, y, where))
-    # One that ends with the trainer closed in (it goes through what is around) : back where it was ; one that ends in the open : it stays there
+    check("a fight that ends on a doorstep : back outside, where it began", where == outside and (x, y) == (door[0], door[1] + 1), (x, y, where))
+    # In the open, in a wall, closed in : back where it began
     def ends(px, py):
         g.warp(f"w_{door[0] // 40}_{(door[1] + 4) // 40}", door[0] % 40, (door[1] + 4) % 40)
         g.eval("Walker.settle()")
@@ -143,22 +143,18 @@ def main():
     sx, sy = door[0], door[1] + 4
     free = [(sx + dx, sy + dy) for dy in (0, 1, 2, -1) for dx in (3, -3, 4, -4) if g.eval(f"(Map.blockFree({sx + dx}, {sy + dy}): string)") == "true"]
     px, py = free[0]
-    # (What the game says : the trainer follows its Pokemon, the block is not always the one it was put on)
-    def moved():
-        return [l.strip() for l in open(g.folder + "/stdout.log", errors="replace") if "the trainer was closed in" in l]
-
-    before = len(moved())
+    home = lambda got: got and max(abs(got[0] - sx), abs(got[1] - sy)) <= 0
     got = ends(px, py)
-    check("a fight that ends in the open : it is not moved", got and len(moved()) == before, (got, (px, py), moved()[before:]))
+    check("a fight that ends in the open : back where it began", home(got), (got, (sx, sy)))
     # In a wall beside a free block (the one of the house) : it could not move
     wx, wy = next((door[0] + d, door[1]) for d in (1, -1, 2, -2)
                   if g.eval(f"(Map.blockFree({door[0] + d}, {door[1]}): string)") == "false" and g.eval(f"(Map.blockFree({door[0] + d}, {door[1] + 1}): string)") == "true")
     got = ends(wx, wy)
-    check("a fight that ends in a wall : not left there", got and len(moved()) > before and g.eval(f"Walker.to({px}, {py})", timeout=60) == "arrived", (got, (wx, wy)))
+    check("a fight that ends in a wall : not left there", home(got) and g.eval(f"Walker.to({px}, {py})", timeout=60) == "arrived", (got, (wx, wy)))
     for k, (dx, dy) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
         g.eval(f'Character.anchor(Character.addCharacter(-989, {px + dx}, {py + dy}, "cage_{k}", "", []: string))\nDev.reply("")')
     got = ends(px, py)
-    check("closed in : back where it was", got and max(abs(got[0] - sx), abs(got[1] - sy)) <= 1, (got, (sx, sy)))
+    check("closed in : back where it was", home(got), (got, (sx, sy)))
     errors = [l for l in open(g.folder + "/stdout.log", errors="replace") if "[Error" in l.replace("\x1b", "") and "Fight/6.png" not in l]
     check("no error", not errors, errors[:2])
     down(run)

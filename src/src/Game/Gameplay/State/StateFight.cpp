@@ -216,7 +216,8 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 	trainerBlocks(false);
 	if (m_entityManager.hasComponent<ska::PositionComponent>(m_trainerId)) {
 		const auto& position = m_entityManager.getComponent<ska::PositionComponent>(m_trainerId);
-		m_trainerStart = ska::Point<float>{ static_cast<float>(position.x), static_cast<float>(position.y) };
+		m_stage.trainerHome = ska::Point<float>{ static_cast<float>(position.x), static_cast<float>(position.y) };
+		SLOG(ska::LogLevel::Info) << "Battle : the fight found the trainer at " << position.x << "; " << position.y;
 	}
 
 	// The director first : it updates the time of the battle (hit stops) used by the others
@@ -480,6 +481,7 @@ void StateFight::freeWild() {
 	const auto& profile = m_worldState.getWorld().getCollisionProfile();
 	const auto size = static_cast<float>(m_worldState.getWorld().getBlockSize());
 	constexpr auto Near = 3;
+	const auto home = m_stage.trainerHome ? std::make_optional(ska::Point<int>{ static_cast<int>(std::lround(m_stage.trainerHome->x / size)), static_cast<int>(std::lround(m_stage.trainerHome->y / size)) }) : std::nullopt;
 	for (const auto entity : m_entityManager.entities()) {
 		if (!m_entityManager.hasComponent<WildPokemonComponent>(entity) || !m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
 			continue;
@@ -488,7 +490,8 @@ void StateFight::freeWild() {
 		const auto x = static_cast<int>(std::lround(static_cast<float>(position.x) / size)), y = static_cast<int>(std::lround(static_cast<float>(position.y) / size));
 		// (The parked ones, those in the water)
 		if (x < 0 || y < 0 || static_cast<std::size_t>(x) >= m_worldState.getWorld().getBlocksX() || static_cast<std::size_t>(y) >= m_worldState.getWorld().getBlocksY()
-			|| m_worldState.waterBlock(x, y) || !profile.collide(1, static_cast<std::size_t>(x), static_cast<std::size_t>(y))) {
+			// (On the block of the trainer too : it is the one moved)
+			|| m_worldState.waterBlock(x, y) || (!profile.collide(1, static_cast<std::size_t>(x), static_cast<std::size_t>(y)) && !(home && home->x == x && home->y == y))) {
 			continue;
 		}
 		auto best = std::optional<std::pair<int, int>>{};
@@ -496,7 +499,7 @@ void StateFight::freeWild() {
 		for (auto by = y - Near; by <= y + Near; by++) {
 			for (auto bx = x - Near; bx <= x + Near; bx++) {
 				const auto far = std::hypot(static_cast<float>(bx - x), static_cast<float>(by - y));
-				if (far < least && m_worldState.freeBlock(bx, by)) {
+				if (far < least && !(home && home->x == bx && home->y == by) && m_worldState.freeBlock(bx, by)) {
 					least = far;
 					best = std::make_pair(bx, by);
 				}
@@ -510,93 +513,11 @@ void StateFight::freeWild() {
 }
 
 void StateFight::freeTrainer() {
+	// Back where the fight found it, whatever the fight walked it onto (TrainerCoachSystem walked it there ; a fight cut short : at once)
+	if (m_stage.trainerHome && m_entityManager.hasComponent<ska::PositionComponent>(m_trainerId)) {
+		CustomEntityManager::place(m_entityManager, m_worldState.getSpace(), m_trainerId, *m_stage.trainerHome);
+	}
 	freeWild();
-	if (!m_trainerStart || !m_entityManager.hasComponent<ska::PositionComponent>(m_trainerId)) {
-		return;
-	}
-	const auto size = static_cast<float>(m_worldState.getWorld().getBlockSize());
-	const auto blockOf = [size](const float x, const float y) { return std::make_pair(static_cast<int>((x + size / 2.F) / size), static_cast<int>((y + size * 0.75F) / size)); };
-	const auto& position = m_entityManager.getComponent<ska::PositionComponent>(m_trainerId);
-	// (Leaning on a door, its feet are on the block of the door : the block it stood on is the nearest one beside it, else both sides of
-	// the door would be where it was)
-	auto posts = std::set<std::pair<int, int>>{};
-	for (const auto entity : m_entityManager.entities()) {
-		if (m_entityManager.hasComponent<ChunkOwnedComponent>(entity) && m_entityManager.getComponent<ChunkOwnedComponent>(entity).anchored && m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
-			const auto& at = m_entityManager.getComponent<ska::PositionComponent>(entity);
-			posts.insert({ static_cast<int>(std::lround(static_cast<float>(at.x) / size)), static_cast<int>(std::lround(static_cast<float>(at.y) / size)) });
-		}
-	}
-	const auto occupied = [&posts](const std::pair<int, int> block) { return posts.count(block) != 0; };
-	// What closes a way for good : a wall, a thing that stands there ; not the Pokemon (the two that fought stand beside the trainer : in the
-	// open, it would be closed in by them)
-	const auto open = [this, &occupied, size](const std::pair<int, int> block) {
-		const auto& world = m_worldState.getWorld();
-		if (block.first < 0 || block.second < 0 || static_cast<std::size_t>(block.first) >= world.getBlocksX() || static_cast<std::size_t>(block.second) >= world.getBlocksY()
-			|| m_worldState.waterBlock(block.first, block.second) || occupied(block)
-			|| m_worldState.getWorld().getCollisionProfile().collide(1, static_cast<std::size_t>(block.first), static_cast<std::size_t>(block.second))) {
-			return false;
-		}
-		constexpr auto Margin = 2.;
-		const auto x = static_cast<double>(block.first) * size, y = static_cast<double>(block.second) * size;
-		return !m_worldState.getSpace().staticShapeIn(cpBBNew(x + size / 4. + Margin, y + size / 2. + Margin, x + 3. * size / 4. - Margin, y + size - Margin));
-	};
-	const auto footing = [&](const float px, const float py) {
-		const auto at = blockOf(px, py);
-		if (!occupied(at)) {
-			return at;
-		}
-		const auto fx = px + size / 2.F, fy = py + size * 0.75F;
-		auto best = at;
-		auto least = 1e9F;
-		for (const auto& step : { std::make_pair(0, 1), std::make_pair(1, 0), std::make_pair(0, -1), std::make_pair(-1, 0) }) {
-			const auto block = std::make_pair(at.first + step.first, at.second + step.second);
-			const auto far = std::hypot((static_cast<float>(block.first) + 0.5F) * size - fx, (static_cast<float>(block.second) + 0.5F) * size - fy);
-			if (far < least && open(block)) {
-				least = far;
-				best = block;
-			}
-		}
-		return best;
-	};
-	const auto start = footing(m_trainerStart->x, m_trainerStart->y);
-	const auto standsOn = blockOf(static_cast<float>(position.x), static_cast<float>(position.y));
-	const auto here = footing(static_cast<float>(position.x), static_cast<float>(position.y));
-	// In a door, a thing that stands there (not beside it) : it could not move, or it would come out on the other side ; against its frame, its feet
-	// in the wall ; beyond it, seen from the free block it is said to stand on (between bars and the wall behind them)
-	constexpr auto Margin = 4.;
-	const auto px = static_cast<double>(position.x), py = static_cast<double>(position.y);
-	const auto offX = px - standsOn.first * size, offY = py - standsOn.second * size;
-	const auto towards = offX * (here.first - standsOn.first) + offY * (here.second - standsOn.second);
-	// (Beside a thing : clear of it that way, two bodies half wide apart, near enough)
-	constexpr auto Clear = 17.;
-	const auto inThing = occupied(standsOn) && (here == standsOn || towards < Clear || (std::abs(offX) < 18. && std::abs(offY) < 18.)
-		|| m_worldState.getSpace().staticShapeIn(cpBBNew(px + size / 4. + Margin, py + size / 2. + Margin, px + 3. * size / 4. - Margin, py + size - Margin)));
-	// (On the water, the boat : its own rules)
-	if ((here == start && !inThing) || m_worldState.waterBlock(start.first, start.second)) {
-		return;
-	}
-	// From where it was to where it is, on foot, around here
-	constexpr auto Reach = 24;
-	auto seen = std::set<std::pair<int, int>>{ start };
-	auto queue = std::vector<std::pair<int, int>>{ start };
-	// (In a wall, however close to a free block : it could not move)
-	const auto inWall = m_worldState.getWorld().getCollisionProfile().collide(1, static_cast<std::size_t>(standsOn.first), static_cast<std::size_t>(standsOn.second));
-	while (!queue.empty() && !inWall && !inThing) {
-		const auto at = queue.back();
-		queue.pop_back();
-		for (const auto& step : { std::make_pair(0, 1), std::make_pair(1, 0), std::make_pair(0, -1), std::make_pair(-1, 0) }) {
-			const auto next = std::make_pair(at.first + step.first, at.second + step.second);
-			if (next == here) {
-				return;
-			}
-			if (std::abs(next.first - start.first) <= Reach && std::abs(next.second - start.second) <= Reach && seen.count(next) == 0 && open(next)) {
-				seen.insert(next);
-				queue.push_back(next);
-			}
-		}
-	}
-	SLOG(ska::LogLevel::Info) << "Battle over : the trainer was closed in at block " << here.first << ", " << here.second << ", back at " << start.first << ", " << start.second;
-	CustomEntityManager::place(m_entityManager, m_worldState.getSpace(), m_trainerId, *m_trainerStart);
 }
 
 void StateFight::trainerBlocks(bool blocks) {

@@ -209,7 +209,10 @@ public:
 	// world is generated ; an older save : the middle of the world) : the farther from it, the stronger the wild Pokemon
 	ska::Point<int> townBlock();
 	// The battle going on (StateFight), else nullptr : the scripts act on it (Battle.announce)
-	void setBattleStage(BattleStage* stage) { m_battleStage = stage; }
+	void setBattleStage(BattleStage* stage) { m_battleStage = stage; m_challenged = stage == nullptr ? std::nullopt : m_challenged; }
+	// The one a fight is about to be against, or is against : nothing takes it off the map (a fight against nobody never starts)
+	void setChallenged(ska::EntityId opponent) { m_challenged = opponent; }
+	std::optional<ska::EntityId> challenged() const { return m_challenged; }
 	BattleStage* battleStage() { return m_battleStage; }
 	// A choice asked by a script (GameDialog.select), drawn by PromptBox
 	ChoicePrompt& prompt() { return m_prompt; }
@@ -389,6 +392,7 @@ private:
 	ska::WalkAnimationStateMachine* m_walkASM = nullptr;
 	
 	ska::EntityLocator m_entityLocator;
+	std::optional<ska::EntityId> m_challenged;
 	ska::scripting::EntityHandles m_entityHandles;
 
 	ska::TilesetCorrespondanceMapper m_correspondanceMapper;

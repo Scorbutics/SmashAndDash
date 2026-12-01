@@ -114,3 +114,20 @@ def after_fight(g, t):
             went.append((aside, fought, g.where()))
     t.check("still outside", not went, went)
     g.warp(*PLACE)
+
+
+def at_once(g, t):
+    """A character put on a block is on it at once, for the script that put it there (the crates of the dungeons), and after."""
+    g.warp("w_room_10127_9882", 11, 8)
+    block = '(Map.blockX(e): string) + " " + (Map.blockY(e): string)'
+    for sprite in (-922, -953, 143):
+        made = g.eval(f'e = Character.addCharacter({sprite}, 8, 8, "essai", "", []: string)\nCharacter.anchor(e)\nDev.reply({block})')
+        g.wait(100)
+        stays = g.eval(f'e = Engine.entity("essai")\nDev.reply({block})')
+        moved = g.eval(f'e = Engine.entity("essai")\nCharacter.place(e, 9, 8)\nDev.reply({block})')
+        g.wait(100)
+        after = g.eval(f'e = Engine.entity("essai")\nDev.reply({block})')
+        g.eval('Character.remove(Engine.entity("essai"))\nDev.reply("")')
+        g.wait(60)
+        t.check(f"{sprite}", (made, stays, moved, after) == ("8 8", "8 8", "9 8", "9 8"), (made, stays, moved, after))
+    g.warp(*PLACE)

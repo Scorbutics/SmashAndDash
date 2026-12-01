@@ -162,6 +162,35 @@ void TrainerCoachSystem::walk(ska::EntityId trainer, unsigned int ellapsedTime) 
 	}
 }
 
+void TrainerCoachSystem::goHome(ska::EntityId trainer, unsigned int ellapsedTime) {
+	if (m_stage.trainerBack || !m_stage.trainerHome) {
+		m_stage.trainerBack = true;
+		return;
+	}
+	// Straight, through what is there (it does not block, it was free where it began), fast enough when it is far
+	constexpr auto Longest = 0.9F;
+	auto& position = m_entities.getComponent<ska::PositionComponent>(trainer);
+	if (!m_exact || m_homeSpeed <= 0.F) {
+		m_exact = ska::Point<float>{ static_cast<float>(position.x), static_cast<float>(position.y) };
+		m_homeSpeed = std::max(Speed, std::hypot(m_stage.trainerHome->x - m_exact->x, m_stage.trainerHome->y - m_exact->y) / Longest);
+	}
+	const auto dx = m_stage.trainerHome->x - m_exact->x, dy = m_stage.trainerHome->y - m_exact->y;
+	const auto distance = std::hypot(dx, dy);
+	const auto step = m_homeSpeed * static_cast<float>(ellapsedTime) / 1000.F;
+	m_stage.trainerBack = distance <= step;
+	m_exact = m_stage.trainerBack ? *m_stage.trainerHome : ska::Point<float>{ m_exact->x + dx / distance * step, m_exact->y + dy / distance * step };
+	CustomEntityManager::place(m_entities, m_worldState.getSpace(), trainer, *m_exact);
+	if (m_entities.hasComponent<ska::AnimationComponent>(trainer)) {
+		auto& animation = m_entities.getComponent<ska::AnimationComponent>(trainer);
+		animation.drivenUntil = ska::TimeUtils::getTicks() + 150;
+		animation.walking = !m_stage.trainerBack;
+		animation.walkDelay = 160;
+		if (distance > 4.F) {
+			animation.state = Facing(dx, dy);
+		}
+	}
+}
+
 void TrainerCoachSystem::comment(const std::string& event, const std::string& detail) {
 	// The bond between the trainer and its Pokemon grows with the battle (Data/Battle/bond.miniska)
 	feel(event);
@@ -254,6 +283,10 @@ void TrainerCoachSystem::refresh(unsigned int ellapsedTime) {
 	// cinematic of the bond
 	if (m_stage.cinematic.active) {
 		m_target.reset();
+	}
+	if (m_stage.phase() == BattlePhase::Outro && m_stage.trainerReturns) {
+		goHome(*trainer, ellapsedTime);
+		return;
 	}
 	if (m_stage.phase() != BattlePhase::Fight) {
 		m_target.reset();

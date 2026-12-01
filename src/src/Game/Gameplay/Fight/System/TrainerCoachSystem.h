@@ -43,6 +43,8 @@ private:
 	// Where it stands now : behind its Pokemon, away from the opponent, in the arena (none : it stays)
 	std::optional<ska::Point<float>> plan(ska::EntityId trainer);
 	void walk(ska::EntityId trainer, unsigned int ellapsedTime);
+	// Back where the fight found it
+	void goHome(ska::EntityId trainer, unsigned int ellapsedTime);
 	// What the battle did since the last frame : the lines of the trainer
 	void watch();
 	void comment(const std::string& event, const std::string& detail = "");
@@ -58,6 +60,7 @@ private:
 	unsigned int m_planTime = PlanPeriod;
 	// Its exact position (the positions of the entities are integers)
 	std::optional<ska::Point<float>> m_exact;
+	float m_homeSpeed = 0.F;
 	// Real time since its last line
 	unsigned int m_quiet = 0;
 	bool m_spoke = false;

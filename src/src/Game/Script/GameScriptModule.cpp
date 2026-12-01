@@ -699,17 +699,16 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.originOf(worldState.getMapName()).y) };
 	});
 
-	// The block its feet are on : the middle of its physics shape. (The one of the hitbox of its drawing is 12 pixels on its right : over
-	// the block beside, a wall, the water it stands against)
+	// The block its feet are on : the middle of its block across, as its physics shape (the hitbox of its drawing is 12 pixels on the right of
+	// it : over the block beside, a wall, the water it stands against). From its position, not the shape, which follows at the next step
+	// only : a script that has just placed it (a crate) asks for it at once
 	const auto feetBlock = [&entityManager, &worldState, &handles](const ska::NodeValue& of) {
 		const auto entity = Entity(handles, entityManager, of);
 		const auto size = static_cast<float>(worldState.getWorld().getBlockSize());
-		auto feet = CenterPosition(entityManager, entity);
-		if (entityManager.hasComponent<ska::cp::HitboxComponent>(entity)) {
-			const auto box = worldState.getSpace().shapeBox(entityManager.getComponent<ska::cp::HitboxComponent>(entity).shapeIndex);
-			feet = { static_cast<float>((box.l + box.r) / 2.), static_cast<float>((box.b + box.t) / 2.) };
-		}
-		return ska::Point<int>{ static_cast<int>(feet.x / size), static_cast<int>(feet.y / size) };
+		const auto center = CenterPosition(entityManager, entity);
+		const auto physics = entityManager.hasComponent<ska::cp::HitboxComponent>(entity);
+		const auto x = physics ? static_cast<float>(entityManager.getComponent<ska::PositionComponent>(entity).x) + size / 2.F : center.x;
+		return ska::Point<int>{ static_cast<int>(x / size), static_cast<int>(center.y / size) };
 	};
 	m_builder.bindField("blockX", [feetBlock](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ static_cast<ska::Integer>(feetBlock(params[0]).x) };
