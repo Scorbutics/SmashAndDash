@@ -54,6 +54,8 @@ namespace {
 		style.size = size;
 		style.color = color;
 		style.outline = outlined ? 2 : 0;
+		style.outlineColor = Theme::color("ink");
+		style.font = outlined ? 1 : 0;
 		style.scale = scale;
 		style.alpha = alpha;
 		return style;
@@ -545,7 +547,7 @@ void GUIBattle::renderMarks(ska::Renderer& renderer) const {
 			const auto alpha = mark.age > 800 ? static_cast<unsigned char>(255 * (1100 - std::min(1100u, mark.age)) / 300) : static_cast<unsigned char>(255);
 			const auto color = mark.value == 1 ? Theme::color("mark.weak") : (mark.value == 2 ? Theme::color("mark.strong") : Theme::color("white"));
 			const auto scale = mark.age < 100 ? 1.4F - 0.4F * static_cast<float>(mark.age) / 100.F : 1.F;
-			canvas.text(mark.text, Style(16, color, true, scale, alpha), position.x, position.y - static_cast<int>(24.F * progress), Ui::Align::Center);
+			canvas.text(mark.text, Style(20, color, true, scale, alpha), position.x, position.y - static_cast<int>(24.F * progress), Ui::Align::Center);
 			continue;
 		}
 		if (mark.kind == BattleMark::Kind::Wave) {
@@ -776,14 +778,15 @@ void GUIBattle::renderSpeech(ska::Renderer& renderer) const {
 	measure.loadFromText(TextSize, speech, Theme::color("ink"));
 	const auto textWidth = static_cast<int>(measure.getWidth());
 	const auto textHeight = static_cast<int>(measure.getHeight());
-	// The tail of the balloon (Menu/default_theme/balloon.png, its bottom left) points at the head
+	// The tail of the balloon points at the head
 	constexpr auto Tail = 16;
 	const auto width = std::max(60, textWidth + 28);
 	const auto height = std::max(48, textHeight + 26);
 	const auto screen = m_camera.getScreenSize();
 	const auto x = std::clamp(headX - Tail, 4, std::max(4, screen.x - width - 4));
 	const auto y = std::max(4, headY - height - 2 + rise);
-	canvas.panel("balloon", ska::Rectangle{ x, y, width, height }, 24, alpha);
+	canvas.panel("scrap", ska::Rectangle{ x - 6, y - 4, width + 12, height + 2 }, 24, alpha);
+	canvas.stretch("tail", ska::Rectangle{ x + 10, y + height - 10, 22, 18 }, Theme::color("white"), alpha);
 	canvas.text(speech, Style(TextSize, Theme::color("ink"), false, 1.F, alpha), x + width / 2, y + (height - 6 - textHeight) / 2, Ui::Align::Center);
 }
 

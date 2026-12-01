@@ -179,12 +179,13 @@ void ScriptScreen::render(Ui::Canvas& canvas) const {
 	});
 	if (!screen.noticeText().empty() && screen.noticeAge() < NoticeTime) {
 		const auto alpha = static_cast<unsigned char>(255.F * std::min(1.F, static_cast<float>(NoticeTime - screen.noticeAge()) / 400.F));
-		const auto box = ska::Rectangle{ screen.width() / 2 - 260, screen.height() - 142, 520, 46 };
-		canvas.panel("focus", box, 12, alpha);
+		const auto box = ska::Rectangle{ screen.width() / 2 - 330, screen.height() - 148, 660, 58 };
+		canvas.stretch("stroke.banner", box, Theme::color("ink", 240), alpha);
 		auto style = Ui::TextStyle{};
 		style.size = 18;
-		style.color = Theme::color("white");
+		style.font = 1;
+		style.color = Theme::color("paper.sheet");
 		style.alpha = alpha;
-		canvas.text(screen.noticeText(), style, box.x + box.w / 2, box.y + 12, Ui::Align::Center);
+		canvas.text(screen.noticeText(), style, box.x + box.w / 2, box.y + 15, Ui::Align::Center);
 	}
 }

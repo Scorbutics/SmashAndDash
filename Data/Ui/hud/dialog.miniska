@@ -2,6 +2,7 @@
 # written, or the answers ("ask"). The item "box" : what is clicked to go on, and slides in and out
 Screen = import "bind:game.screen"
 Math = import "bind:std.native.math"
+Ui = import "wd:Data/Ui/ui"
 
 LineHeight = 31
 
@@ -14,33 +15,29 @@ letters = function() : int do
 end
 
 answer = function(box: int, key: string, label: string, x: int) do
-	pill = Screen.item(box, key, "paper", "focus", 12, 250, x, 0 - 52, 116, 44)
+	pill = Screen.item(box, key, "scrap", "scrap", 24, 255, x, 0 - 50, 124, 56)
 	Screen.bindShown(pill, "ask")
-	Screen.focusColor(Screen.text(pill, label, 19, "ink", 0, "center", 58, 9), "white")
-	arrow = Screen.text(pill, ">", 19, "white", 0, "left", 12, 9)
-	Screen.whenFocused(arrow)
-	Screen.bob(arrow)
+	stain = Screen.panel(pill, "wash", 24, 210, 5, 5, 114, 44)
+	Screen.tint(stain, "ochre.deep")
+	Screen.whenFocused(stain)
+	Ui.title(pill, label, 21, "ink", "center", 62, 12)
 end
 
 build = function(lines: int, question: bool) : bool do
 	w = width()
-	h = Math.max(118, 46 + lines * LineHeight)
-	box = Screen.item(0, "box", "paper", "paper", 18, 250, (Screen.width() - w) / 2, Screen.height() - h - 22, w, h)
-	Screen.fill(box, "teal", 18, 6, w - 36, 3)
+	h = Math.max(128, 58 + lines * LineHeight)
+	box = Screen.item(0, "box", "sheet", "sheet", 40, 255, (Screen.width() - w) / 2, Screen.height() - h - 8, w, h)
 	i = 0
 	while i < lines do
-		Screen.bindText(Screen.text(box, "", 22, "ink", 0, "left", 30, 22 + i * LineHeight), "line" + (i: string))
+		Screen.bindText(Screen.text(box, "", 22, "ink", 0, "left", 34, 26 + i * LineHeight), "line" + (i: string))
 		i = i + 1
 	end
 	if question
-		answer(box, "yes", "Oui", w - 250)
-		answer(box, "no", "Non", w - 126)
+		answer(box, "yes", "Oui", w - 272)
+		answer(box, "no", "Non", w - 142)
 	else
-		row = 0
-		while row < 6 do
-			Screen.bindShown(Screen.fill(box, "ink", w - 40 + row, h - 26 + row, 12 - 2 * row, 1), "more")
-			row = row + 1
-		end
+		# A short stroke : it is all written
+		Screen.bindShown(Screen.stretch(box, "stroke.line", "seal", w - 92, h - 34, 56, 9), "more")
 	end
 	return true
 end

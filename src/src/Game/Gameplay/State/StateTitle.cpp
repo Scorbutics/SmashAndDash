@@ -12,9 +12,9 @@
 #include "../World/Chunks/ChunkGenerator.h"
 
 namespace {
-	constexpr int EntryWidth = 420;
-	constexpr int EntryHeight = 52;
-	constexpr int EntryGap = 10;
+	constexpr int EntryWidth = 460;
+	constexpr int EntryHeight = 66;
+	constexpr int EntryGap = 2;
 	constexpr std::size_t MaxSaves = 4;
 	constexpr int RemoveWidth = 108;
 	constexpr std::size_t ConfirmChoices = 2;
@@ -26,13 +26,22 @@ namespace {
 		return position.x >= box.x && position.x < box.x + box.w && position.y >= box.y && position.y < box.y + box.h;
 	}
 
-	Ui::TextStyle Style(unsigned int size, ska::Color color, int outline = 0) {
+	// The fonts : 0 the texts, 1 the titles, 2 the notes
+	Ui::TextStyle Style(unsigned int size, ska::Color color, unsigned int font = 0) {
 		auto style = Ui::TextStyle{};
 		style.size = size;
 		style.color = color;
-		style.outline = outline;
-		style.outlineColor = Theme::color("title.outline");
+		style.font = font;
 		return style;
+	}
+
+	// A sheet of papyrus, on a wash when it is chosen
+	void Sheet(Ui::Canvas& canvas, const ska::Rectangle& box, bool selected) {
+		canvas.panel("scrap", box);
+		if (selected) {
+			const auto tint = Theme::color("ochre.deep");
+			canvas.panel("wash", ska::Rectangle{ box.x + 6, box.y + 5, box.w - 12, box.h - 14 }, 24, 190, &tint);
+		}
 	}
 }
 
@@ -243,45 +252,46 @@ void StateTitle::renderBackground(Ui::Canvas& canvas) const {
 	const auto bob = (m_time / 400) % 2 == 0 ? 0 : 3;
 	canvas.image(m_hero, w / 2 - 250 - static_cast<int>(m_hero.getWidth()) / 2, h - 120 - static_cast<int>(m_hero.getHeight()) - bob, nullptr, 0.8F, 255, true);
 	// The title
-	canvas.text("Smash & Dash", Style(76, Theme::color("white"), 3), w / 2, h * 9 / 100, Ui::Align::Center);
-	canvas.text("Un monde nouveau à chaque partie", Style(24, Theme::color("title.motto"), 3), w / 2, h * 9 / 100 + 100, Ui::Align::Center);
+	const auto top = h * 7 / 100;
+	canvas.stretch("stroke.banner", ska::Rectangle{ w / 2 - 370, top - 8, 740, 132 }, Theme::color("ink", 240));
+	canvas.text("Smash & Dash", Style(82, Theme::color("paper.sheet"), 1), w / 2, top - 2, Ui::Align::Center);
+	canvas.stretch("stroke.line", ska::Rectangle{ w / 2 - 190, top + 100, 380, 10 }, Theme::color("seal"));
+	canvas.panel("scrap", ska::Rectangle{ w / 2 - 195, top + 122, 390, 46 });
+	canvas.text("Un monde nouveau à chaque partie", Style(21, Theme::color("ink"), 2), w / 2, top + 129, Ui::Align::Center);
 }
 
 void StateTitle::renderMenu(Ui::Canvas& canvas) const {
 	for (auto i = 0u; i < m_entries.size(); i++) {
 		const auto box = entryBox(i);
 		const auto selected = i == m_choices.selected();
-		canvas.panel(selected ? "focus" : "paper", box, 16, selected ? 255 : 235);
-		canvas.text(m_entries[i].label, Style(20, selected ? Theme::color("white") : Theme::color("ink")), box.x + 20, box.y + 6, Ui::Align::Left);
-		canvas.text(m_entries[i].detail, Style(14, selected ? Theme::color("title.detail.focus") : Theme::color("soft.title")), box.x + 20, box.y + 30, Ui::Align::Left);
+		Sheet(canvas, box, selected);
+		canvas.text(m_entries[i].label, Style(22, Theme::color("ink"), 1), box.x + 22, box.y + 7, Ui::Align::Left);
+		canvas.text(m_entries[i].detail, Style(16, Theme::color("graphite"), 2), box.x + 22, box.y + 34, Ui::Align::Left);
 		if (!m_entries[i].save.empty()) {
 			const auto button = removeBox(i);
-			canvas.panel("dark", button, 10, 235);
-			canvas.text("Supprimer", Style(14, Theme::color("white")), button.x + button.w / 2, button.y + 7, Ui::Align::Center);
-		} else if (selected) {
-			canvas.text(">", Style(24, Theme::color("white")), box.x + box.w - 30, box.y + 12, Ui::Align::Left);
+			canvas.panel("pencil", button);
+			canvas.text("Supprimer", Style(16, Theme::color("seal"), 2), button.x + button.w / 2, button.y + button.h / 2 - 12, Ui::Align::Center);
 		}
 	}
 	if (!m_notice.empty()) {
-		canvas.text(m_notice, Style(16, Theme::color("white"), 3), m_screen.x / 2 + 90, m_screen.y - 56, Ui::Align::Center);
+		canvas.text(m_notice, Style(18, Theme::color("seal"), 2), m_screen.x / 2 + 90, m_screen.y - 58, Ui::Align::Center);
 	}
-	canvas.text("W / S : choisir    Entrée : valider    Retour arrière : supprimer", Style(14, Theme::color("white"), 3), m_screen.x / 2 + 90, m_screen.y - 32, Ui::Align::Center);
+	canvas.text("W / S : choisir    Entrée : valider    Retour arrière : supprimer", Style(17, Theme::color("ink"), 2), m_screen.x / 2 + 90, m_screen.y - 34, Ui::Align::Center);
 }
 
 void StateTitle::renderConfirm(Ui::Canvas& canvas) const {
 	const auto first = confirmBox(0);
 	const auto question = ska::Rectangle{ first.x, first.y - 96, first.w, 82 };
-	canvas.panel("paper", question, 16, 245);
-	canvas.text("Supprimer la partie " + m_removed + " ?", Style(22, Theme::color("ink")), question.x + question.w / 2, question.y + 14, Ui::Align::Center);
-	canvas.text("Son monde et sa progression seront perdus", Style(14, Theme::color("warning")), question.x + question.w / 2, question.y + 50, Ui::Align::Center);
+	canvas.panel("scrap", question);
+	canvas.text("Supprimer la partie " + m_removed + " ?", Style(23, Theme::color("ink"), 1), question.x + question.w / 2, question.y + 10, Ui::Align::Center);
+	canvas.text("Son monde et sa progression seront perdus", Style(17, Theme::color("seal"), 2), question.x + question.w / 2, question.y + 44, Ui::Align::Center);
 	const char* labels[ConfirmChoices] = { "Non, la garder", "Oui, la supprimer" };
 	for (auto i = 0u; i < ConfirmChoices; i++) {
 		const auto box = confirmBox(i);
-		const auto selected = i == m_confirm.selected();
-		canvas.panel(selected ? "focus" : "paper", box, 16, selected ? 255 : 235);
-		canvas.text(labels[i], Style(20, selected ? Theme::color("white") : Theme::color("ink")), box.x + 20, box.y + 14, Ui::Align::Left);
+		Sheet(canvas, box, i == m_confirm.selected());
+		canvas.text(labels[i], Style(21, Theme::color("ink"), 1), box.x + 22, box.y + 16, Ui::Align::Left);
 	}
-	canvas.text("W / S : choisir    Entrée : valider    Échap : annuler", Style(14, Theme::color("white"), 3), m_screen.x / 2 + 90, m_screen.y - 32, Ui::Align::Center);
+	canvas.text("W / S : choisir    Entrée : valider    Échap : annuler", Style(17, Theme::color("ink"), 2), m_screen.x / 2 + 90, m_screen.y - 34, Ui::Align::Center);
 }
 
 void StateTitle::renderLoading(Ui::Canvas& canvas) const {
@@ -289,16 +299,16 @@ void StateTitle::renderLoading(Ui::Canvas& canvas) const {
 	const auto h = 132;
 	const auto x = (m_screen.x - w) / 2 + 90;
 	const auto y = m_screen.y * 50 / 100;
-	canvas.panel("paper", ska::Rectangle{ x, y, w, h }, 16, 245);
+	canvas.panel("sheet", ska::Rectangle{ x, y, w, h });
 	if (m_mode == Mode::Failed) {
-		canvas.text("Le monde n'a pas pu être généré", Style(20, Theme::color("warning")), x + w / 2, y + 22, Ui::Align::Center);
-		canvas.text(m_error.substr(0, 70), Style(14, Theme::color("soft.title")), x + w / 2, y + 60, Ui::Align::Center);
+		canvas.text("Le monde n'a pas pu être généré", Style(22, Theme::color("seal"), 1), x + w / 2, y + 22, Ui::Align::Center);
+		canvas.text(m_error.substr(0, 70), Style(17, Theme::color("graphite"), 2), x + w / 2, y + 60, Ui::Align::Center);
 		return;
 	}
 	const auto generating = m_writer != nullptr;
-	canvas.text(generating ? "Génération du monde" : "Chargement", Style(22, Theme::color("ink")), x + w / 2, y + 16, Ui::Align::Center);
+	canvas.text(generating ? "Génération du monde" : "Chargement", Style(25, Theme::color("ink"), 1), x + w / 2, y + 14, Ui::Align::Center);
 	if (generating) {
-		canvas.text("Graine " + std::to_string(m_seed) + " · " + m_writer->stage(), Style(14, Theme::color("soft.title")), x + w / 2, y + 50, Ui::Align::Center);
+		canvas.text("Graine " + std::to_string(m_seed) + " · " + m_writer->stage(), Style(17, Theme::color("graphite"), 2), x + w / 2, y + 48, Ui::Align::Center);
 	}
 	// The progress bar
 	auto bar = Ui::Bar{};

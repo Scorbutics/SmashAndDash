@@ -37,24 +37,20 @@ cost = function(item: int) : int do
 end
 
 build = function() do
-	w = Screen.width() - 64
-	h = Screen.height() - 150
+	w = Ui.sheetWidth()
+	h = Ui.sheetHeight()
 	listW = w * 9 / 20
-	Screen.clear()
-	Ui.shade()
-	title = Peddlers.Names[kind] + " vend"
+	name = Peddlers.Names[kind] + " vend"
 	if selling
-		title = Peddlers.Names[kind] + " achète"
+		name = Peddlers.Names[kind] + " achète"
 	end
-	Screen.text(0, title, 30, Ui.White, 3, "left", 36, 24)
-	Screen.text(0, "Argent : " + (Bag.money(): string), 22, Ui.Gold, 3, "right", Screen.width() - 36, 28)
-	area = Screen.panel(0, Ui.Panel, 16, 248, 32, 72, w, h)
+	area = Ui.sheet(name, (Bag.money(): string) + " pièces")
 	items = wares()
 	chosen = Math.clamp(chosen, 0, Math.max(0, items.size() - 1))
 	if items.size() == 0
-		Screen.text(area, "Rien dans ton sac ne l'intéresse.", 20, Ui.Soft, 0, "center", w / 2, 40)
+		Ui.note(area, "Rien dans ton sac ne l'intéresse.", 20, "graphite", "center", w / 2, 40)
 	else
-		room = Math.max(1, (h - 32) / RowHeight)
+		room = Math.max(1, (h - 8) / RowHeight)
 		if chosen < top
 			top = chosen
 		else if chosen >= top + room
@@ -63,20 +59,16 @@ build = function() do
 		top = Math.clamp(top, 0, Math.max(0, items.size() - room))
 		items | (item, k) do
 			if k >= top && k < top + room
-				alpha = 235
-				if selling == false && cost(item) > Bag.money()
-					alpha = 130
-				end
-				row = Screen.item(area, (k: string), Ui.Dark, Ui.Teal, 10, alpha, 18, 18 + (k - top) * RowHeight, listW - 18, RowHeight - 6)
-				Screen.text(row, Bag.name(item), 18, Ui.White, 0, "left", 16, 9)
-				Screen.text(row, (cost(item): string), 16, Ui.Gold, 0, "right", listW - 32, 11)
+				dear = selling == false && cost(item) > Bag.money()
+				Ui.row(area, (k: string), Bag.name(item), (cost(item): string), dear, 12, 4 + (k - top) * RowHeight, listW - 12, RowHeight)
 			end
 		end
 		item = items[chosen]
 		x = listW + 24
-		Screen.text(area, Bag.name(item), 24, Ui.Ink, 0, "left", x, 22)
-		lines = Screen.paragraph(area, Bag.description(item), (w - listW - 40) / 10, 24, 16, Ui.Soft, x, 60)
-		Screen.text(area, "Dans ton sac : " + (Bag.count(item): string), 17, Ui.Ink, 0, "left", x, 78 + lines * 24)
+		Ui.title(area, Bag.name(item), 26, "ink", "left", x, 10)
+		Screen.stretch(area, "stroke.line", "ink", x, 48, (w - listW - 40) * 3 / 5, 7)
+		lines = Screen.paragraph(area, Bag.description(item), (w - listW - 40) / 10, 24, 16, "ink", x, 66)
+		Ui.note(area, "Dans ton sac : " + (Bag.count(item): string), 18, "graphite", "left", x, 84 + lines * 24)
 	end
 	if selling
 		Ui.hint("W S : choisir    Entrée : vendre    A D : acheter    Échap : fermer")

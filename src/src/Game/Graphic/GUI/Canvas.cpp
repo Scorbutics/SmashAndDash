@@ -105,28 +105,13 @@ void Ui::Canvas::panel(const std::string& image, const ska::Rectangle& box, int 
 	Theme::panel(m_renderer, image, box, corner, alpha, tint);
 }
 
-void Ui::Canvas::bar(const ska::Rectangle& box, const Bar& bar) const {
-	panel("dark", ska::Rectangle{ box.x - 4, box.y - 4, box.w + 8, box.h + 8 }, 8);
-	const auto width = [&box](float ratio) { return static_cast<int>(static_cast<float>(box.w) * std::clamp(ratio, 0.F, 1.F)); };
-	const auto kept = width(bar.ratio);
-	const auto trail = width(std::max(bar.ratio, bar.trail));
-	const auto from = [&](int w) { return bar.fromRight ? box.x + box.w - w : box.x; };
-	fill(bar.trailColor, ska::Rectangle{ from(trail), box.y, trail, box.h });
-	fill(bar.fill, ska::Rectangle{ from(kept), box.y, kept, box.h });
-	// Lit from the top, as the tiles
-	const auto light = std::max(1, (box.h * 5 + 17) / 18);
-	const auto shade = std::max(1, box.h * 4 / 18);
-	fill(Theme::color("bar.light"), ska::Rectangle{ from(kept), box.y, kept, light });
-	fill(Theme::color("bar.shade"), ska::Rectangle{ from(kept), box.y + box.h - shade, kept, shade });
-}
-
 void Ui::Canvas::stretch(const std::string& image, const ska::Rectangle& box, const ska::Color& tint, unsigned char alpha) const {
 	const auto profiled = ska::Profiler::Scope{ PanelPart };
 	const auto& texture = Theme::picture(image);
 	Theme::stretch(m_renderer, image, ska::Rectangle{ 0, 0, static_cast<int>(texture.getWidth()), static_cast<int>(texture.getHeight()) }, box, tint, alpha);
 }
 
-void Ui::Canvas::brushBar(const ska::Rectangle& box, const Bar& bar, unsigned char alpha) const {
+void Ui::Canvas::bar(const ska::Rectangle& box, const Bar& bar, unsigned char alpha) const {
 	const auto profiled = ska::Profiler::Scope{ PanelPart };
 	const auto white = Theme::color("white");
 	// What is empty : the pencil

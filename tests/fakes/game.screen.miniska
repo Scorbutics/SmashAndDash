@@ -132,5 +132,4 @@ bindY = function(node: int, name: string) do end
 
 stretch = function(parent: int, image: string, color: string, x: int, y: int, w: int, h: int) : int do return 1 end
 tint = function(panel: int, color: string) do end
-brush = function(bar: int) do end
 font = function(text: int, name: string) do end

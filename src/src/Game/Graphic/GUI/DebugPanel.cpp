@@ -90,9 +90,9 @@ void DebugPanel::render(Ui::Canvas& canvas) const {
 	const auto x = 12;
 	const auto y = 12;
 	canvas.fill(Theme::color("debug.back"), ska::Rectangle{ x, y, width, height });
-	canvas.fill(Theme::color("teal"), ska::Rectangle{ x, y, width, 3 });
-	canvas.text("DEBUG", Style(14, Theme::color("teal")), x + 12, y + 8, Ui::Align::Left);
-	canvas.text("F3 : masquer", Style(12, Theme::color("faded")), x + width - 12, y + 10, Ui::Align::Right);
+	canvas.fill(Theme::color("seal"), ska::Rectangle{ x, y, width, 3 });
+	canvas.text("DEBUG", Style(14, Theme::color("paper.tab")), x + 12, y + 8, Ui::Align::Left);
+	canvas.text("F3 : masquer", Style(12, Theme::color("paper.tab")), x + width - 12, y + 10, Ui::Align::Right);
 	for (auto i = std::size_t{ 0 }; i < rows.size(); i++) {
 		const auto rowY = y + 32 + static_cast<int>(i) * RowHeight;
 		canvas.text(rows[i].first, Style(13, Theme::color("debug.label")), x + 12, rowY, Ui::Align::Left);

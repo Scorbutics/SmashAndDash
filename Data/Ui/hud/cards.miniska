@@ -1,50 +1,49 @@
 # The cards of the map (MapCards) : the first Pokemon of the team (-1 : none). Their keys are the pages of the menu they open
 Screen = import "bind:game.screen"
+Ui = import "wd:Data/Ui/ui"
 
-Card = 76
-Gap = 10
+Card = 82
+Gap = 2
 
 card = function(place: int, key: string, label: string) : int do
-	x = Screen.width() - 4 * Card - 3 * Gap - 16 + place * (Card + Gap)
-	y = Screen.height() - Card - 16
-	return Screen.item(0, key, "paper", "paper", 12, 235, x, y, Card, Card)
+	x = Screen.width() - 4 * Card - 3 * Gap - 8 + place * (Card + Gap)
+	y = Screen.height() - Card - 6
+	return Screen.item(0, key, "scrap", "scrap", 24, 255, x, y, Card, Card)
 end
 name = function(box: int, label: string) do
-	Screen.text(box, label, 13, "ink", 0, "center", Card / 2, Card - 22)
+	Ui.note(box, label, 16, "ink", "center", Card / 2, Card - 31)
 end
 
 build = function(lead: int) : bool do
-	left = Screen.width() - 4 * Card - 3 * Gap - 16
-	Screen.text(0, "Tab : menu", 13, "white", 2, "center", left + (4 * Card + 3 * Gap) / 2, Screen.height() - Card - 38)
+
+	hint = Screen.panel(0, "scrap", 24, 255, Screen.width() - 110 - 8, Screen.height() - Card - 40, 110, 38)
+	Ui.note(hint, "Tab : menu", 15, "ink", "center", 55, 7)
 
 	team = card(0, "team", "Équipe")
 	if lead >= 0
-		Screen.sprite(team, lead, 0.75, Card / 2, Card - 14)
+		Screen.sprite(team, lead, 0.75, Card / 2, Card - 28)
 	end
 	name(team, "Équipe")
 
 	bag = card(1, "bag", "Sac")
-	Screen.part(Screen.image(bag, "./Sprites/Fight/pokeball.png", Card / 2 - 19, 7, 38, 38), 0, 0, 16, 16)
+	Screen.part(Screen.image(bag, "./Sprites/Fight/pokeball.png", Card / 2 - 17, 13, 34, 34), 0, 0, 16, 16)
 	name(bag, "Sac")
 
-	# A sketchbook, its open pages and an ink line
+	# A sketchbook : its open pages, lines of pencil, a first wash
 	carnet = card(2, "carnet", "Carnet")
-	w = Card - 32
-	Screen.fill(carnet, "carnet.ink", 14, 10, w + 4, 38)
-	Screen.fill(carnet, "carnet.page", 16, 12, w, 34)
-	Screen.fill(carnet, "carnet.ink", 16 + w / 2 - 1, 12, 2, 34)
-	Screen.fill(carnet, "carnet.line", 21, 20, w / 2 - 10, 2)
-	Screen.fill(carnet, "carnet.line", 21, 28, w / 2 - 10, 2)
-	Screen.fill(carnet, "carnet.line", 21, 36, w / 2 - 10, 2)
-	Screen.fill(carnet, "cinnabar", 16 + w / 2 + 8, 21, w / 2 - 16, 16)
+	Screen.panel(carnet, "pencil", 24, 255, 14, 9, 28, 40)
+	Screen.panel(carnet, "pencil", 24, 255, 39, 9, 28, 40)
+	Ui.rule(carnet, 20, 18, 17)
+	Ui.rule(carnet, 20, 25, 17)
+	Ui.rule(carnet, 20, 32, 17)
+	Ui.wash(carnet, "seal", 255, 41, 13, 24, 30)
 	name(carnet, "Carnet")
 
-	# Three sliders
+	# Three strokes
 	options = card(3, "options", "Options")
-	[20, 57, 94] | (at, k) do
-		y = 16 + k * 12
-		Screen.fill(options, "soft", 18, y, Card - 36, 3)
-		Screen.fill(options, "teal", 18 + (Card - 44) * at / 100, y - 3, 8, 9)
+	colors = ["indigo", "seal", "ochre.deep"]
+	[44, 32, 38] | (w, k) do
+		Screen.stretch(options, "stroke.line", colors[k], 19, 14 + k * 11, w, 8)
 	end
 	name(options, "Options")
 	return true

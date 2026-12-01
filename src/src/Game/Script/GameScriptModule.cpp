@@ -1641,9 +1641,6 @@ ScreenScriptModule::ScreenScriptModule(ska::scripting::ScriptVM& vm, WorldState&
 		const auto color = Ui::GamePalette().parse(String(params[1]));
 		return find(params[0], [&color](Ui::ScreenNode& n) { n.tinted = true; n.color = n.focusedColor = color; });
 	});
-	m_builder.bindField("brush", [find](std::vector<ska::NodeValue> params) {
-		return find(params[0], [](Ui::ScreenNode& n) { n.brush = true; });
-	});
 	m_builder.bindField("font", [find](std::vector<ska::NodeValue> params) {
 		const auto name = String(params[1]);
 		if (name != "text" && name != "title" && name != "note") {

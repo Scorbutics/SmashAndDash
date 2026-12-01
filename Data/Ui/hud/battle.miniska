@@ -49,7 +49,6 @@ panel = function(key: string, player: bool, left: bool, slot: int) : bool do
 
 	# The hit points : they go towards the middle of the screen, what is lost stays a moment
 	life = Screen.bar(box, 1.0, "hp.paint.high", 28, 38, w - 50, 17)
-	Screen.brush(life)
 	Screen.health(life)
 	Screen.bindRatio(life, key + ".hp")
 	Screen.bindTrail(life, key + ".trail")
@@ -127,14 +126,12 @@ bond = function() : bool do
 	Screen.bindShown(box, "bond.filling")
 	note(box, "Lien", 16, "ink", "left", 20, 6)
 	gauge = Screen.bar(box, 0.0, "ochre.deep", 64, 12, 152, 11)
-	Screen.brush(gauge)
 	Screen.bindRatio(gauge, "bond")
 
 	full = Screen.panel(0, "scrap", 24, 255, 8, PanelH + 8, 320, 36)
 	Screen.bindShown(full, "bond.full")
 	note(full, "Lien", 16, "seal", "left", 20, 6)
 	whole = Screen.bar(full, 1.0, "seal", 64, 12, 152, 11)
-	Screen.brush(whole)
 	Screen.bindRatio(whole, "bond")
 	Screen.pulse(whole, "ochre.deep")
 	call = note(full, "F : Lien !", 17, "seal", "left", 230, 5)
@@ -157,7 +154,6 @@ outro = function(experience: int) : bool do
 		note(box, "+" + (experience: string) + " exp.", 18, "indigo", "right", w - 26, 14)
 	end
 	bar = Screen.bar(box, 0.0, "indigo", 26, 50, w - 52, 17)
-	Screen.brush(bar)
 	Screen.bindRatio(bar, "experience")
 	paint = Screen.stretch(box, "stroke.banner", "ink", w / 2 - 180, h + 2, 360, 56)
 	Screen.bindShown(paint, "level")

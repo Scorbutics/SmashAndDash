@@ -141,19 +141,6 @@ def panel(w, h, px=3, frame="frame", body="body", radius=3, border=2, light=0.0,
     return out
 
 
-def balloon():
-    """The speech balloon (96 x 96, 9-slice) : a panel with a tail at the bottom left."""
-    img = panel(96, 90, background=CLEAR)
-    out = Image.new("RGBA", (96, 96), CLEAR)
-    out.paste(img, (0, 0))
-    pix = out.load()
-    for j in range(8):                               # the tail, under the bottom left part
-        for i in range(9 - j):
-            x, y = 15 + i, 84 + j
-            pix[x, y] = INK if i in (0, 8 - j) or j == 7 else tone("body", 1.6)
-    return out
-
-
 def field(w, h, border="frame", light=0.0):
     """A text field, a list : a cream body sunk in a frame (the shade at its top)."""
     return panel(w, h, px=1, radius=3, border=2, light=light, frame=border)
@@ -374,7 +361,6 @@ def write(root):
     theme = os.path.join(root, "Menu", "default_theme")
     files = {
         "menu.png": panel(96, 96),
-        "balloon.png": balloon(),
         "button.png": button(),
         "button_hover.png": button(0.5),
         "button_pressed.png": button(-0.6),
@@ -406,11 +392,6 @@ def write(root):
         "inventory_square_highlight.png": slot(True),
         "hpbar.png": hpbar(),
         "hpbarcontent.png": hpbar_content(),
-        # Small panels (48 x 48, 9-slice of 16 px parts) for the screens that draw themselves (the battle : Theme)
-        "panel_small.png": panel(48, 48, px=2, radius=3, border=1),
-        "panel_small_teal.png": panel(48, 48, px=2, radius=3, border=1, body="frame", light=0.3),
-        "panel_small_red.png": panel(48, 48, px=2, radius=3, border=1, frame="red", body="red"),
-        "panel_small_dark.png": panel(48, 48, px=2, radius=3, border=1, frame="dark", body="dark", light=0.2),
         "mouse_cursor.png": cursor(),
         "mouse_cursor_grab.png": cursor(True),
     }

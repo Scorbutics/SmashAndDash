@@ -65,11 +65,13 @@ void WildPokemonMarks::render(Ui::Canvas& canvas) {
 			auto label = Ui::TextStyle{};
 			label.size = wild.grade >= Grade::Champion ? 15 : 13;
 			label.outline = 2;
+			label.outlineColor = Theme::color("ink");
+			label.font = 1;
 			auto text = std::string{ "Meneur" };
 			switch (wild.grade) {
 			case Grade::Alpha: text = "Alpha"; label.color = Theme::color("grade.alpha"); break;
 			case Grade::Champion: text = "Champion"; label.color = Theme::color("grade.champion"); break;
-			case Grade::Boss: text = "BOSS"; label.color = Theme::color("grade.boss"); break;
+			case Grade::Boss: text = "Boss"; label.color = Theme::color("grade.boss"); break;
 			default: label.color = Theme::color("grade.leader"); break;
 			}
 			const auto top = y + height - static_cast<int>(static_cast<float>(height) * graphic.effect.scaleY);
@@ -94,6 +96,8 @@ void WildPokemonMarks::render(Ui::Canvas& canvas) {
 		style.size = 22;
 		style.color = aggressive ? Theme::color("wild.aggressive") : Theme::color("wild.shy");
 		style.outline = 2;
+		style.outlineColor = Theme::color("ink");
+		style.font = 1;
 		style.scale = scale;
 		style.alpha = alpha;
 		canvas.text(aggressive ? "!" : "?!", style, x, y - 26 - jump, Ui::Align::Center);

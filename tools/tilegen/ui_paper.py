@@ -292,6 +292,16 @@ def fold(w, h, ink):
     return Image.merge("RGBA", [Image.new("L", (w, h), c) for c in ink] + [img.resize((w, h))])
 
 
+def tail(w, h, color, ink):
+    """The tail of a balloon : it hangs from the scrap over it."""
+    img = Image.new("RGBA", (w * SS, h * SS))
+    points = [(SS, 0), (w * SS - SS, 0), (w * SS * 0.22, h * SS - SS)]
+    draw = ImageDraw.Draw(img)
+    draw.polygon(points, fill=color + (255,))
+    draw.line([points[0], points[2], points[1]], fill=ink + (190,), width=3)
+    return img.resize((w, h), Image.LANCZOS)
+
+
 def write(root):
     random.seed(4)
     c = theme(root)
@@ -312,6 +322,7 @@ def write(root):
         "hatch": hatch(512, 24, graphite, 6),
         "rule": rule(512, 6, graphite, 8),
         "fold": fold(72, 8, ink),
+        "tail": tail(22, 18, sheet, ink),
     }
     for name, img in files.items():
         img.save(os.path.join(out, name + ".png"), optimize=True)

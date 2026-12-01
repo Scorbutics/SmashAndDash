@@ -73,6 +73,9 @@ for path in files("Data/Ui/**/*.miniska", "Data/Battle/turn.miniska"):
 # The images made from it
 used.update(re.findall(r'c\["([^"]+)"\]', read("tools/tilegen/ui_paper.py")))
 
+for name in re.findall(r"@ui\.([a-z.]+)@", read("src/web/shell.html")):
+    wants("Color", name, "src/web/shell.html")
+
 for name in sorted(theme["Color"] - used):
     errors.append(f"Data/Ui/theme.ini : nobody uses the colour \"{name}\"")
 print("\n".join(errors) or f"the theme : {len(theme['Color'])} colours, all the interface is linked to it")

@@ -35,13 +35,12 @@ namespace Ui {
 		unsigned char alpha = 255;
 	};
 
-	// A bar of the theme in its dark groove : the part kept ("ratio"), the part just lost ("trail", >= ratio : it stays
+	// A bar painted over the pencil of what is empty : the part kept ("ratio"), the part just lost ("trail", >= ratio : it stays
 	// a moment), filled from the left or from the right
 	struct Bar {
 		float ratio = 0.F;
 		float trail = 0.F;
-		ska::Color fill = Theme::color("teal");
-		ska::Color trailColor = Theme::color("bar.trail");
+		ska::Color fill = Theme::color("indigo");
 		bool fromRight = false;
 	};
 
@@ -57,11 +56,9 @@ namespace Ui {
 		// A 9-slice panel of the theme (Theme::panel)
 		void panel(const std::string& image, const ska::Rectangle& box, int corner = 16, unsigned char alpha = 255, const ska::Color* tint = nullptr) const;
 		// A bar painted with a brush over the pencil of what is empty : its stroke runs dry where it stops
-		void brushBar(const ska::Rectangle& box, const Bar& bar, unsigned char alpha = 255) const;
+		void bar(const ska::Rectangle& box, const Bar& bar, unsigned char alpha = 255) const;
 		// An image of the theme stretched over a rectangle (a stroke, a fold, a rule), tinted
 		void stretch(const std::string& image, const ska::Rectangle& box, const ska::Color& tint, unsigned char alpha = 255) const;
-		// A bar in the groove of the theme : box is the inside of the groove
-		void bar(const ska::Rectangle& box, const Bar& bar) const;
 		// An image (or a part of it), scaled around its centre or its bottom centre, faded
 		void image(const ska::Texture& texture, int x, int y, const ska::Rectangle* clip = nullptr, float scale = 1.F, unsigned char alpha = 255, bool anchorBottom = false) const;
 

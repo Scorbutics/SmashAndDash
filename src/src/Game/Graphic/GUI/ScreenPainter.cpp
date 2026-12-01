@@ -155,13 +155,8 @@ void Ui::ScreenPainter::render(Canvas& canvas, const ScreenModel& screen, unsign
 					bar.trail = screen.value(node.bindTrail, bar.ratio);
 				}
 				bar.fromRight = node.fromRight;
-				bar.fill = node.health ? (node.brush ? Theme::color(bar.ratio > 0.5F ? "hp.paint.high" : (bar.ratio > 0.25F ? "hp.paint.middle" : "hp.paint.low"))
-					: Theme::color(bar.ratio > 0.5F ? "hp.high" : (bar.ratio > 0.25F ? "hp.middle" : "hp.low"))) : Colour(paint);
-				if (node.brush) {
-					canvas.brushBar(box, bar, alpha);
-					break;
-				}
-				canvas.bar(box, bar);
+				bar.fill = node.health ? Theme::color(bar.ratio > 0.5F ? "hp.paint.high" : (bar.ratio > 0.25F ? "hp.paint.middle" : "hp.paint.low")) : Colour(paint);
+				canvas.bar(box, bar, alpha);
 				break;
 			}
 			}
