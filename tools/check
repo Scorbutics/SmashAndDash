@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""tools/check [--only NAME,...] [--jobs N] [--list] [--push] : all the checks, side by side (each with its own games), before a push.
-A failure shows at once, with what replays it alone ; the logs : build/check/<name>.log. A step is played once, with its dice : one that
-fails by chance is fixed, never repeated. --push : everything green, the commit checked still the one here and over master : the engine
-(when it has something new) then the game. Nothing is pushed otherwise, nor with --only."""
+"""tools/check [--changed] [--only NAME,...] [--jobs N] [--list] [--push [--all]] : the checks, side by side (each with its own games).
+Alone : all of them. --changed : those of the files changed since origin/master (RULES ; a file no rule knows : all of them). --push : those
+too (--all : all of them), then, everything green, the commit checked still the one here and over master : the engine (when it has something
+new) then the game. Nothing is pushed otherwise, nor with --only. A failure shows at once, with what replays it alone ; the logs :
+build/check/<name>.log. A step is played once, with its dice : one that fails by chance is fixed, never repeated."""
 import argparse
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -59,15 +61,60 @@ def dungeon(run, id="", save="save1"):
             f"timeout 150 tools/dungeon-play {run} --level 64 --time" + (f" --id {id}" if id else ""))
 
 
-def steps():
+# What each changed file asks for : the first rule whose pattern matches it. A step ("dungeon-*" : all of them), "cases:<part>,..." : only
+# those cases. A file that no rule knows asks for everything : a gap here costs time, it lets nothing through
+DUNGEON = ("build", "tests", "rooms", "dungeon-*", "doctor-moat", "cases:fight,roof,tower")
+RULES = (
+    # (Read by nobody but people)
+    (r".*\.md|docs/.*|toolsmith/.*", ()),
+    # The page of the web and its tool (its colours : the theme)
+    (r"src/web/.*|tools/web/.*", ("build", "theme", "web-build", "web-page")),
+    # The dungeons : their C++ (in the new games, in the web worker), then their data and their scripts
+    (r"src/src/Game/Gameplay/World/Dungeon/.*|tests/dungeon/.*", DUNGEON + ("starts", "web-build")),
+    (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),
+    # The start of a new game
+    (r"Levels/start\.miniska|tools/(start-play|newgame-play)", ("build", "tests", "starts", "newgames", "doctor-new")),
+)
+
+
+def select(files):
+    """The checks of these files : (None, the file that asks for everything), else ({step : the parts of its cases, empty : whole}, "")."""
+    wanted = {}
+    for file in files:
+        rule = next((asked for pattern, asked in RULES if re.fullmatch(pattern, file)), None)
+        if rule is None:
+            return None, file
+        for entry in rule:
+            name, _, parts = entry.partition(":")
+            # ("" : all of them, whatever the other files ask)
+            wanted.setdefault(name, set()).update(parts.split(","))
+    return wanted, ""
+
+
+def changed_files():
+    """What is not on origin/master : committed or not (.gitignore plays no part). None : git cannot tell."""
+    base = git("merge-base", "origin/master", "HEAD")
+    if base.returncode:
+        return None
+    changed = git("diff", "--name-only", "--no-renames", base.stdout.strip())
+    new = git("ls-files", "--others", "--exclude-standard")
+    if changed.returncode or new.returncode:
+        return None
+    return sorted(set(changed.stdout.splitlines() + new.stdout.splitlines()) - {".gitignore"})
+
+
+def steps(parts=()):
+    """"parts" : the cases to play, none : all of them (and the crafting)."""
     emsdk = os.environ.get("EMSDK") or os.path.expanduser("~/emsdk")
     result = [
         Step("build", "cmake --build build -j10", 12, 1500),
         Step("tests", "cd build && ctest -j4 --output-on-failure", 4, 400, "0 tests failed", ["build"]),
-        Step("cases", "tools/case --seeds 3 && tools/craft; code=$?; tools/case --down >/dev/null 2>&1; exit $code", 4, 400, "ok    no error", ["build"]),
+        Step("cases", (f"tools/case {' '.join(sorted(parts))} --seeds 3" if parts else "tools/case --seeds 3 && tools/craft")
+             + "; code=$?; tools/case --down >/dev/null 2>&1; exit $code", 4, 400, "ok    no error", ["build"]),
         Step("rooms", "tools/room --seeds 2 --jobs 3; code=$?; tools/room --down >/dev/null 2>&1; exit $code", 3, 200, "22 of 22", ["build"]),
         Step("starts", "tools/start-play --seeds 1-6 --jobs 3", 3, 300, "6 of 6 starts", ["build"]),
         Step("newgames", "tools/newgame-play --minutes 4 --games 2 --limit 60", 2, 200, "TOTAL", ["build"]),
+        Step("theme", "tools/ui-theme .", 1, 60),
     ]
     for name, limit in (("game", 400), ("fast", 400), ("lab", 200), ("title", 100), ("new", 150), ("fires", 200), ("moat", 200), ("finds", 250), ("water", 200)):
         result.append(Step(f"doctor-{name}", f"tools/doctor --only {name}" + (",data" if name == "title" else ""), 4 if name == "lab" else 1, limit, "untouched", ["build"]))
@@ -131,11 +178,27 @@ def push(commit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", default="")
+    parser.add_argument("--changed", action="store_true")
+    parser.add_argument("--all", action="store_true")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--push", action="store_true")
     options = parser.parse_args()
+    if options.only and (options.changed or options.all):
+        sys.exit("--only chooses the checks : not with --changed or --all")
+    if options.push and options.only:
+        sys.exit("--push needs the checks of all that changed : not --only")
     todo = steps()
+    if options.changed or (options.push and not options.all):
+        if git("fetch", "-q", "origin", "master").returncode:
+            say("origin cannot be read : compared with what was last seen of it")
+        files = changed_files()
+        wanted, why = (None, "git cannot tell what changed") if files is None else select(files)
+        if wanted is None:
+            say(f"everything is checked : {why}")
+        else:
+            todo = [s for s in steps(() if "" in wanted.get("cases", ()) else wanted.get("cases", ())) if s.name in wanted or ("dungeon-*" in wanted and s.name.startswith("dungeon-"))]
+            say(f"{len(files)} files changed, {len(todo)} checks : {' '.join(s.name for s in todo) or 'none'}")
     if options.list:
         for s in todo:
             say(f"{s.name:18} weight {s.weight:2}  {s.command[:120]}")
@@ -148,8 +211,6 @@ def main():
         todo = [s for s in todo if s.name in names]
         for s in todo:
             s.after = [n for n in s.after if n in names]
-    if options.push and options.only:
-        sys.exit("--push needs all the checks")
     commit, changed = state()
     if options.push and changed:
         sys.exit("not committed : " + ", ".join(changed[:5]))
