@@ -8,6 +8,8 @@ import glob
 import importlib.util
 import os
 import queue
+import re
+import shutil
 import subprocess
 import sys
 import time
@@ -57,6 +59,19 @@ class Case:
         for line in self.logs("Error"):
             if "[Error" in line and "Fight/6.png" not in line:
                 self.wrong.append(line.strip()[:200])
+
+    def keep(self):
+        """What it failed with, kept (the games stop, their logs are gone) : its part of the log, its picture : build/failed/<case>."""
+        folder = f"{ROOT}/build/failed/{self.name}_{self.seed}"
+        os.makedirs(folder, exist_ok=True)
+        with open(f"{self.game.folder}/stdout.log", errors="replace") as log, open(f"{folder}/log.txt", "w") as out:
+            log.seek(self.mark)
+            out.writelines(re.sub(r"\x1b\[[0-9;]*m", "", line) for line in log)
+        try:
+            shutil.copy(self.game.shot("fail"), f"{folder}/fail.png")
+        except (Failure, OSError):
+            pass
+        return folder
 
 
 def cases():
@@ -112,11 +127,11 @@ def main():
                 if c.wrong:
                     failed.append(c)
                     picture = ""
-                    try:
-                        picture = game.shot(f"{c.name}_fail")
-                    except Failure:
-                        pass
-                    print(f"FAIL  {c.name}:{c.seed}  {time.time() - t:.1f} s  {' | '.join(c.wrong)} ; {picture}", flush=True)
+                    kept = c.keep()
+                    # (What a failed case leaves is not given to the next one : a fresh game)
+                    down(game.run)
+                    game = warm(game.run, base)
+                    print(f"FAIL  {c.name}:{c.seed}  {time.time() - t:.1f} s  {' | '.join(c.wrong)} ; {kept}", flush=True)
                 else:
                     print(f"ok    {c.name}:{c.seed}  {time.time() - t:.1f} s", flush=True)
         list(pool.map(work, games))

@@ -121,15 +121,14 @@ def gone(g, t):
         g.eval(f'Battle.ambush(100, 13, "ordinary", "aggressive", {x}, {y - 1})\nBattle.ambush(100, 13, "ordinary", "aggressive", {x + 1}, {y})\nEngine.wait({wait + 1})\n'
                f'Map.scene(1)\nBattle.land(16, 5, "passive", {x + 6}, {y + 3}, 0)\nBattle.land(16, 5, "passive", {x + 7}, {y + 3}, 0)\nDev.reply("")')
         g.wait(300)
-        for _ in range(60):
+        # (A real fight can be long ; frozen, it never begins : no arena)
+        for k in range(400):
             if not g.fighting():
                 break
+            if k == 40 and len(t.logs("fight in the arena")) < len(t.logs("against pokemon")):
+                t.check("a fight with what is gone", False, wait)
+                return
             if g.talking():
                 g.press("Return", 3)
             g.wait(500)
-        if g.fighting():
-            t.check("a fight with what is gone", False, wait)
-            # (Nothing more can be played there)
-            g.down = True
-            return
     t.check("no fight with what is gone", True)

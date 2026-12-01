@@ -110,9 +110,14 @@ def push(commit):
         return "master has something new : merge it, check again"
     engine = f"{ROOT}/external/ska"
     head = git("rev-parse", "HEAD", at=engine).stdout.strip()
-    git("fetch", "-q", "origin", "master", at=engine)
-    if git("merge-base", "--is-ancestor", head, "origin/master", at=engine).returncode:
-        sent = git("push", "-q", "origin", f"{head}:master", at=engine)
+    # (Where the players' builds take it from, not the copy a worktree may have as its origin)
+    url = git("config", "-f", ".gitmodules", "submodule.external/ska.url").stdout.strip()
+    if git("fetch", "-q", url, "master", at=engine).returncode:
+        return f"the engine : cannot read {url}"
+    if git("merge-base", "--is-ancestor", head, "FETCH_HEAD", at=engine).returncode:
+        if git("merge-base", "--is-ancestor", "FETCH_HEAD", head, at=engine).returncode:
+            return "the engine has something new : merge it, check again"
+        sent = git("push", "-q", url, f"{head}:master", at=engine)
         if sent.returncode:
             return f"the engine : {sent.stderr.strip()}"
         say(f"PUSHED the engine {head[:8]}")
