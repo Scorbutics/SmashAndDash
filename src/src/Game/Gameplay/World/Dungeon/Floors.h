@@ -44,7 +44,7 @@ namespace dungeon {
 		std::string map;
 		int x = 0;
 		int y = 0;
-		Theme theme = GiantTree();
+		Theme theme;
 		// The first one (the region of the start) : the lanterns and the song, its rooms open ; the others draw theirs
 		bool first = false;
 	};

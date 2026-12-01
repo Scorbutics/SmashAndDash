@@ -24,7 +24,7 @@ namespace {
 }
 
 // The data of the generator : "world" (its seed, a line, then the folder of the world as the maps name it) and the files
-// of Resources (their paths from the game : "Resources/Worldgen/tiles.png"...)
+// of Resources and Data/Dungeons (their paths from the game : "Resources/Worldgen/tiles.png"...)
 extern "C" EMSCRIPTEN_KEEPALIVE void setupWorld(char* data, int size) {
 	try {
 		auto files = chunks::UnpackBundle(reinterpret_cast<const std::uint8_t*>(data), static_cast<std::size_t>(size));
@@ -42,7 +42,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void setupWorld(char* data, int size) {
 			}
 		}
 		chunks::WriteBundle(resources, "/");
-		Writer = std::make_unique<worldgen::InfiniteWriter>(seed, Folder, worldPath, worldgen::Resources{ "/Resources" });
+		Writer = std::make_unique<worldgen::InfiniteWriter>(seed, Folder, worldPath, worldgen::Resources{ "/Resources", "/Data/Dungeons" });
 		Writer->prepare();
 		std::filesystem::remove_all(Folder);
 		Respond({});

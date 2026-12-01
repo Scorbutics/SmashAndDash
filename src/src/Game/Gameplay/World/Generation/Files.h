@@ -9,9 +9,10 @@
 // Pokemon), a chipset per map (Chipsets), as the game reads them (SCRIPTING.md, "The world").
 namespace worldgen {
 	// Where the generator finds its data : Resources/Worldgen (shapes.txt, tiles.png, tiles.txt, rooms),
-	// Resources/Chipsets (corr.png, tile_scripts)
+	// Resources/Chipsets (corr.png, tile_scripts) ; Data/Dungeons (what lives in them : Dungeon/Catalog.h)
 	struct Resources {
 		std::string root = "./Resources";
+		std::string dungeons = "./Data/Dungeons";
 	};
 
 	// The format of the generated worlds : a save whose world is older is generated again (the same seed, SaveSlots).

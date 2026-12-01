@@ -1,13 +1,17 @@
 // The plans of the dungeons : ctest -R sad_dungeon ; `sad_dungeon_test draw <seed>` draws one (tools/dungeon)
 #include <algorithm>
+#include <filesystem>
 #include <array>
 #include <cstdio>
+#include <fstream>
+#include <stdexcept>
 #include <functional>
 #include <map>
 #include <vector>
 #include <cstdlib>
 #include <set>
 #include <string>
+#include "Dungeon/Catalog.h"
 #include "Dungeon/Floors.h"
 
 static int failures = 0;
@@ -17,11 +21,73 @@ static void Expect(bool ok, const std::string& what) {
 	}
 }
 
+// The data of the game (SAD_DUNGEONS : Data/Dungeons)
+static const dungeon::Catalog& Dungeons() {
+	static const auto catalog = dungeon::LoadCatalog(SAD_DUNGEONS);
+	return catalog;
+}
+
+// A place of the hollow tree
+static dungeon::Place Tree() {
+	return { "w_arbre_0_0", 5, "w_0_0", 1, 2, Dungeons().of(1) };
+}
+
+// Each species of the data is one of Data/Monsters, the one of a nest of its type
+static void CheckSpecies() {
+	const auto read = [](const int species) {
+		auto in = std::ifstream{ std::string{ SAD_DUNGEONS } + "/../Monsters/" + std::to_string(species) + ".ini" };
+		auto types = std::set<std::string>{};
+		for (auto line = std::string{}; std::getline(in, line);) {
+			if (line.rfind("type1=", 0) == 0 || line.rfind("type2=", 0) == 0) {
+				types.insert(line.substr(6, line.find_last_not_of(" \r") - 5));
+			}
+		}
+		return types;
+	};
+	for (const auto& theme : Dungeons().themes) {
+		auto species = theme.wild;
+		for (const auto& guardians : { theme.champions, theme.bosses }) {
+			for (const auto& guardian : guardians) {
+				species.push_back(guardian.species);
+			}
+		}
+		for (const auto id : species) {
+			Expect(!read(id).empty(), theme.kind + ".ini : no species " + std::to_string(id) + " in Data/Monsters");
+		}
+	}
+	for (const auto& [type, id] : Dungeons().of(0).nests) {
+		Expect(read(id).count(type) != 0, "nests.ini : the species " + std::to_string(id) + " is not of the type " + type);
+	}
+}
+
+// A mistake in the data : its file, its line
+static void CheckErrors() {
+	const auto folder = std::filesystem::temp_directory_path() / "sad_dungeon_data";
+	const auto fails = [&folder](const std::string& file, const std::string& more, const std::string& expected) {
+		std::filesystem::remove_all(folder);
+		std::filesystem::copy(SAD_DUNGEONS, folder);
+		std::ofstream{ folder / file, std::ios::app } << more;
+		auto error = std::string{};
+		try {
+			dungeon::LoadCatalog(folder.string());
+		} catch (const std::runtime_error& e) {
+			error = e.what();
+		}
+		Expect(error.find(file) != std::string::npos && error.find(expected) != std::string::npos, "the error of " + more + " : " + error);
+	};
+	fails("forge.ini", "wlid=3\n", "unknown key");
+	fails("forge.ini", "wild=3\n", "a second time");
+	fails("nests.ini", "Vol=abc\n", "is not a number");
+	std::filesystem::remove_all(folder);
+}
+
 int main(int argc, char** argv) {
-	const auto theme = dungeon::GiantTree();
+	CheckSpecies();
+	CheckErrors();
+	const auto theme = Dungeons().of(1);
 	// rooms <faction> <seed> : its floors, a letter a block
 	if (argc == 4 && std::string{ argv[1] } == "rooms") {
-		auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, dungeon::ThemeOf(std::atoi(argv[2])) };
+		auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, Dungeons().of(std::atoi(argv[2])) };
 		for (const auto& floor : dungeon::Build(dungeon::Generate(place.theme, std::strtoull(argv[3], nullptr, 10)), place)) {
 			std::printf("%s\n", floor.name.c_str());
 			for (auto y = 0; y < floor.height; y++) {
@@ -47,7 +113,7 @@ int main(int argc, char** argv) {
 	if (argc >= 5 && std::string{ argv[1] } == "dump") {
 		const auto from = std::strtoull(argv[3], nullptr, 10), many = std::strtoull(argv[4], nullptr, 10);
 		for (auto seed = from; seed < from + many; seed++) {
-			auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, dungeon::ThemeOf(std::atoi(argv[2])) };
+			auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, Dungeons().of(std::atoi(argv[2])) };
 			place.first = argc > 5;
 			const auto layout = dungeon::Generate(place.theme, seed, place.first);
 			std::printf("dungeon %llu\n", static_cast<unsigned long long>(seed));
@@ -80,8 +146,8 @@ int main(int argc, char** argv) {
 		const auto wrong = dungeon::Check(theme, layout);
 		Expect(wrong.empty(), "seed " + std::to_string(seed) + " : " + wrong);
 		if (seed % 40 == 0) {
-			const auto floors = dungeon::Build(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 });
-			const auto wall = dungeon::CheckFloors(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 }, floors);
+			const auto floors = dungeon::Build(layout, Tree());
+			const auto wall = dungeon::CheckFloors(layout, Tree(), floors);
 			for (const auto& floor : floors) {
 				for (const auto tile : floor.base) {
 					Expect(!dungeon::Solid(tile), "a wall in the ground layer (it would not block)");
@@ -149,19 +215,19 @@ int main(int argc, char** argv) {
 	// The floors : a door walled up, a wall gone, are seen
 	{
 		const auto layout = dungeon::Generate(theme, 7, true);
-		auto floors = dungeon::Build(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 });
+		auto floors = dungeon::Build(layout, Tree());
 		for (auto& tile : floors[1].base) {
 			tile = tile == dungeon::Tile::Down ? dungeon::Tile::Floor : tile;
 		}
 		for (auto& tile : floors[0].base) {
 			tile = tile == dungeon::Tile::Up ? dungeon::Tile::Floor : tile;
 		}
-		Expect(!dungeon::CheckFloors(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 }, floors).empty(), "no stairs : not seen");
-		floors = dungeon::Build(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 });
+		Expect(!dungeon::CheckFloors(layout, Tree(), floors).empty(), "no stairs : not seen");
+		floors = dungeon::Build(layout, Tree());
 		for (auto& tile : floors[0].middle) {
 			tile = dungeon::Tile::None;
 		}
-		Expect(!dungeon::CheckFloors(layout, { "w_arbre_0_0", 5, "w_0_0", 1, 2 }, floors).empty(), "no walls : not seen");
+		Expect(!dungeon::CheckFloors(layout, Tree(), floors).empty(), "no walls : not seen");
 	}
 	// The themes : each one finished with any team, its own place
 	auto kinds = std::set<std::string>{};
@@ -170,7 +236,7 @@ int main(int argc, char** argv) {
 	auto wings = 0, bars = 0, loops = 0, plans = 0;
 	// The floors of the tower : two rooms side by side (neither a puzzle nor a guardian's) have not the same design
 	for (auto seed = std::uint64_t{ 1 }; seed <= 1000; seed++) {
-		const auto place = dungeon::Place{ "w_fleche_0_0", 35, "w_0_0", 1, 2, dungeon::ThemeOf(4) };
+		const auto place = dungeon::Place{ "w_fleche_0_0", 35, "w_0_0", 1, 2, Dungeons().of(4) };
 		const auto layout = dungeon::Generate(place.theme, seed);
 		const auto designs = dungeon::TowerDesigns(layout, place);
 		Expect(designs.size() == layout.rooms.size(), "a design a room");
@@ -186,7 +252,7 @@ int main(int argc, char** argv) {
 		}
 	}
 	for (auto faction = 0; faction < 4; faction++) {
-		const auto other = dungeon::ThemeOf(faction);
+		const auto other = Dungeons().of(faction);
 		Expect(other.faction == faction && other.wild.size() >= 4 && !other.champions.empty() && !other.bosses.empty(), "the theme " + other.name);
 		kinds.insert(other.kind);
 		for (auto seed = 0ULL; seed < 3000; seed++) {
@@ -220,7 +286,7 @@ int main(int argc, char** argv) {
 	}
 	Expect(kinds.size() == 4, "four kinds");
 	for (auto faction = 0; faction < 4; faction++) {
-		const auto other = dungeon::ThemeOf(faction);
+		const auto other = Dungeons().of(faction);
 		auto champions = std::set<int>{}, bosses = std::set<int>{};
 		for (auto seed = 0ULL; seed < 400; seed++) {
 			champions.insert(dungeon::ChampionOf(other, seed).species);
@@ -285,7 +351,7 @@ int main(int argc, char** argv) {
 		auto shapes = std::set<std::vector<dungeon::Ground>>{};
 		auto rooms = 0, whole = 0;
 		for (auto seed = 0ULL; seed < 200; seed++) {
-			auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, dungeon::ThemeOf(static_cast<int>(seed % 4)) };
+			auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, Dungeons().of(static_cast<int>(seed % 4)) };
 			const auto layout = dungeon::Generate(place.theme, seed);
 			for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
 				const auto kind = layout.rooms[static_cast<std::size_t>(i)].kind;
@@ -308,7 +374,7 @@ int main(int argc, char** argv) {
 		std::printf("%d rooms, %zu shapes, %d nearly open\n", rooms, shapes.size(), whole);
 		for (auto faction = 0; faction < 4; faction++) {
 			auto small = std::map<int, int>{}, big = std::map<int, int>{};
-			auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, dungeon::ThemeOf(faction) };
+			auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, Dungeons().of(faction) };
 			for (auto seed = 0ULL; seed < 2000; seed++) {
 				small[dungeon::SmallPuzzle(place, seed)]++;
 				big[dungeon::BigPuzzle(place, seed)]++;
@@ -323,7 +389,7 @@ int main(int argc, char** argv) {
 		auto rooms = 0, trapped = 0, lines = 0, dungeons = 0;
 		for (auto faction = 0; faction < 4; faction++) {
 			for (auto seed = 1ULL; seed <= 100; seed++) {
-				const auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, dungeon::ThemeOf(faction) };
+				const auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, Dungeons().of(faction) };
 				const auto layout = dungeon::Generate(place.theme, seed * 7919ULL, false);
 				dungeons++;
 				for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
