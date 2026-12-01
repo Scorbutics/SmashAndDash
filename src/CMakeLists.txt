@@ -195,6 +195,11 @@ if(NOT EMSCRIPTEN)
 	target_include_directories(sad_dungeon_put PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_dungeon_put PRIVATE cxx_std_17)
 	target_link_libraries(sad_dungeon_put Threads::Threads)
+	# tools/roof-view : what is seen from the roof of a tower
+	add_executable(sad_roof_view ${GAME_ROOT_DIR}/tests/dungeon/RoofView.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	target_include_directories(sad_roof_view PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+	target_compile_features(sad_roof_view PRIVATE cxx_std_17)
+	target_link_libraries(sad_roof_view Threads::Threads)
 endif()
 
 # The screens of the scripts (Gameplay/Data/ScreenModel.h, plain C++)

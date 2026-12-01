@@ -1,0 +1,8 @@
+# The roof of a tower (World/Roof) : place, <tower>, <level> as its map is loaded.
+Engine = import "bind:ska.engine"
+
+run = function(args: string[]) do
+	if args[0] == "place"
+		return
+	end
+end

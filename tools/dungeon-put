@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""tools/dungeon-put <kind>[:<seed>] [--level N] [--run NAME] [--shot] : a dungeon in a warm game (tools/warm.py), its player at its entrance, in about 2 s :
-no region is generated. Its floors : w_<kind>_<n>_<seed>_<floor> (printed). Kinds : arbre forge grotte atelier fleche. --shot : a picture of each room (all its
+"""tools/dungeon-put <kind>[:<seed>] [--level N] [--run NAME] [--roof] [--shot] : a dungeon in a warm game (tools/warm.py), its player at its entrance, in about 2 s :
+no region is generated (--roof : on the roof of a tower). Its floors : w_<kind>_<n>_<seed>_<floor> (printed). Kinds : arbre forge grotte atelier fleche. --shot : a picture of each room (all its
 things there), in one sheet. Then : tools/dungeon-ctl <run> all --id <its name> (run : "case1" by default).
 tools/dungeon-put --sheet <kind> : what it is drawn with, without the game : its tiles, its first floors, the things of its rooms."""
 import glob
@@ -106,7 +106,14 @@ def main():
     if kind == "fleche" and "--closed" not in sys.argv:
         g.eval(f'Carnet.claim("{floor[:-2]}_foudre")\nDev.reply("")')
     g.wait(200)
-    g.warp(floor, x, y - 1)
+    if "--roof" in sys.argv:
+        # (What a player would have painted on its way)
+        for dx, dy, r in ((0, 0, 40), (70, -30, 26), (-60, 34, 30), (-20, -52, 18)):
+            g.warp(f"w_{(bx + dx) // 40}_{(by + dy) // 40}", (bx + dx) % 40, (by + dy) % 40)
+            g.eval(f'Map.paint({r})\nDev.reply("")')
+        g.wait(1200)
+        floor, x, y = f"{floor[:-1]}9", 8, 7
+    g.warp(floor, x, y if "--roof" in sys.argv else y - 1)
     print(f"{run} {floor[:-2]} : {floors} floors, at {g.where()}")
     if "--shot" in sys.argv:
         from PIL import Image as I

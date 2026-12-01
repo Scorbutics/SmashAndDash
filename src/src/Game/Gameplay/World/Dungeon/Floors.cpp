@@ -868,6 +868,37 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 	return floors;
 }
 
+dungeon::Floor dungeon::Roof(const Layout& layout, const Place& place) {
+	auto floor = Floor{};
+	floor.name = place.id + "_" + S(RoofFloor);
+	floor.width = RoomWidth;
+	floor.height = RoomHeight;
+	floor.base.assign(static_cast<std::size_t>(floor.width * floor.height), Tile::None);
+	floor.middle.assign(floor.base.size(), Tile::None);
+	const auto inside = [](const int x, const int y) {
+		const auto dx = (static_cast<float>(x) - 8.F) / 6.1F, dy = (static_cast<float>(y) - 6.F) / 4.4F;
+		return dx * dx + dy * dy <= 1.F;
+	};
+	for (auto y = 0; y < floor.height; y++) {
+		for (auto x = 0; x < floor.width; x++) {
+			const auto i = static_cast<std::size_t>(y * floor.width + x);
+			if (inside(x, y)) {
+				const auto edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+				floor.base[i] = (x * 5 + y * 3) % 17 == 0 && !edge ? Tile::FloorKnot : Tile::Floor;
+				// (Its parapet : boulders of slate, side by side)
+				floor.middle[i] = edge ? Tile::Log : Tile::None;
+			}
+		}
+	}
+	const auto stairs = static_cast<std::size_t>(RoofY * floor.width + RoofX);
+	floor.base[stairs] = Tile::Down;
+	// (Down to the room of the boss, the block in front of it)
+	const auto& room = layout.rooms[static_cast<std::size_t>(layout.boss)];
+	floor.events.push_back(S(RoofX) + " " + S(RoofY) + " 2 Levels/teleport.miniska, " + place.id + "_" + S(room.floor) + ", " + S(room.x * RoomWidth + 8) + ", " + S(room.y * RoomHeight + 8));
+	floor.events.push_back(S(8) + " " + S(6) + " 0 Levels/roof.miniska, place, " + place.id + ", " + S(place.level + 15));
+	return floor;
+}
+
 std::vector<dungeon::Line> dungeon::Traps(const Layout& layout, const Place& place, const int room) {
 	const auto kind = layout.rooms[static_cast<std::size_t>(room)].kind;
 	if ((kind != RoomKind::Fight && kind != RoomKind::Nest && kind != RoomKind::Treasure) || Locks(layout, room) || RoomPuzzle(layout, place, room) >= 0) {

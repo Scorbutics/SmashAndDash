@@ -20,6 +20,7 @@
 #include "StateMap.h"
 #include "../../Graphic/PaperLook.h"
 #include "../../Graphic/RoomShade.h"
+#include "../../Graphic/RoofView.h"
 #include "Base/IO/Files/FileUtils.h"
 #include "World/System/ScriptWorldTriggerSystem.h"
 #include "../CustomEntityManager.h"
@@ -94,6 +95,7 @@ void StateMap::beforeLoad(ska::State* lastState) {
 	m_wildMarks = std::make_unique<WildPokemonMarks>(m_entityManager, m_worldState.getCamera(), arrivalSystem);
 	m_paper = std::make_shared<PaperLook>(m_worldState);
 	m_shade = std::make_shared<RoomShade>(m_worldState);
+	m_roofView = std::make_shared<RoofView>(m_worldState);
 }
 
 void StateMap::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawables) {
@@ -102,6 +104,9 @@ void StateMap::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawables) 
 	}
 	if (m_wildMarks != nullptr) {
 		m_wildMarks->graphicUpdate(drawables);
+	}
+	if (m_roofView != nullptr) {
+		m_roofView->graphicUpdate(drawables);
 	}
 	if (m_shade != nullptr) {
 		m_shade->graphicUpdate(drawables);

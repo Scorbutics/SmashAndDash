@@ -1,4 +1,5 @@
 #include "DungeonFiles.h"
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -82,7 +83,11 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 		auto landmark = std::ofstream{ fs::path{ folder } / (site.place.id + ".landmark") };
 		landmark << site.x << " " << site.y << "\n";
 	}
-	for (const auto& floor : Build(site.layout, site.place)) {
+	auto floors = Build(site.layout, site.place);
+	if (site.place.theme.faction == 4) {
+		floors.push_back(Roof(site.layout, site.place));
+	}
+	for (const auto& floor : floors) {
 		const auto map = fs::path{ folder } / floor.name;
 		if (fs::exists(map / "scripts.data")) {
 			continue;
@@ -116,6 +121,7 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 				for (const auto& [dx, dy] : { std::pair{ 0, 0 }, std::pair{ -1, 0 }, std::pair{ 0, -1 }, std::pair{ -1, -1 } }) {
 					open += floor.walk(x + dx, y + dy) ? 1 : 0;
 				}
+				const auto roof = floor.name == site.place.id + "_" + std::to_string(RoofFloor);
 				const auto l = 190 + open * 11;
 				auto* p = light.at(x, y);
 				// (The tower : the light of the bolts, cold)
@@ -123,6 +129,10 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 				p[0] = static_cast<std::uint8_t>(cold ? l - 44 : l + 8);
 				p[1] = static_cast<std::uint8_t>(cold ? l - 24 : l);
 				p[2] = static_cast<std::uint8_t>(cold ? l + 14 : l - 18);
+				// (The roof : the light of the day)
+				if (roof) {
+					std::fill(p, p + 3, std::uint8_t{ 255 });
+				}
 			}
 		}
 		worldgen::WriteFile((map / (floor.name + "L.png")).string(), worldgen::EncodePng(light));

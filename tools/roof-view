@@ -1,0 +1,6 @@
+#!/bin/sh
+# tools/roof-view [seed x y [painted.txt|-] [player|all|none]] : what is seen from the roof of a tower, build/tmp/roof_view.png, without the game
+# (- : a walk is painted). Default : the tower of save1's world (seed 7).
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+mkdir -p "$ROOT/build/tmp"
+"$ROOT/build/bin/sad_roof_view" "${1:-7}" "${2:-11050}" "${3:-11050}" "${4:--}" "$ROOT/build/tmp/roof_view.png" "${5:-player}" && echo "$ROOT/build/tmp/roof_view.png"

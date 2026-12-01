@@ -19,6 +19,7 @@ namespace ska {
 
 class PaperLook;
 class RoomShade;
+class RoofView;
 
 class StateMap :
 	public ska::StateBase,
@@ -61,6 +62,7 @@ private:
 	// The world painted on paper (Shaders/paper)
 	// (shared : its deleter is made where it is complete, StateMap.cpp)
 	std::shared_ptr<PaperLook> m_paper;
+	std::shared_ptr<RoofView> m_roofView;
 	std::shared_ptr<RoomShade> m_shade;
 	// Owned by the logic of the state
 	WalkFeelSystem* m_walkFeel = nullptr;
