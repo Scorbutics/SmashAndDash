@@ -69,6 +69,12 @@ public:
 	int pulse() const { return m_pulse; }
 	bool bursting() const { return m_burst; }
 
+	// The lightning rod planted there : the strikes near it fall on it, the storm stays where it is ; once a storm ; false : not now
+	static constexpr int RodTime = 60000;
+	static constexpr float RodReach = 10.F;
+	bool plant(float x, float y);
+	bool rod() const { return m_rodLeft > 0; }
+
 	// The tools of the agents : one is there at once, its middle so far from the player ; none, nothing wild around, its dice as given
 	void place(float distance);
 	// (false : a fight, a message, a map coming)
@@ -129,6 +135,9 @@ private:
 	unsigned int m_heartWait = 0;
 	// The fight going on : 0 none, 1 against the heart, 2 it came with one of its guards, 3 another one
 	int m_fought = 0;
+	float m_rodX = 0.F, m_rodY = 0.F;
+	int m_rodLeft = 0;
+	bool m_rodUsed = false;
 	int m_wave = 0, m_waves = 0, m_pulse = -1;
 	// The region of the start
 	std::pair<int, int> m_home;

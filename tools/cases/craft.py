@@ -65,8 +65,8 @@ def easel(g, t):
         g.press("Return", 3)
     if first:
         t.check("the four shards", [_num(g, f"Bag.count({k})") for k in (38, 39, 40, 41)] == [1, 1, 1, 1], [_num(g, f"Bag.count({k})") for k in (38, 39, 40, 41)])
-        # (The last but one of the list, from its top : it turns round)
-        for _ in range(2):
+        # (The third from the end of the list, from its top : it turns round)
+        for _ in range(3):
             g.press("w", 3)
             g.wait(250)
         t.shot("list")

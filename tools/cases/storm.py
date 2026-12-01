@@ -251,3 +251,33 @@ def not_saved(g, t):
     back = _num(b, "Map.paintedBlocks()")
     sadlib.down(second)
     t.check("given back", less < full - 200 and back >= full - 60, (full, less, back))
+
+
+def rod(g, t):
+    """The lightning rod : the storm stays, the strikes fall on it, a minute ; once a storm."""
+    plant = 'Engine.script("./tools/agent/field.miniska", ["44"])\nDev.reply("")'
+    g.eval('Bag.add(44, 1)\nDev.reply("")') if not _num(g, "Bag.count(44)") else None
+    _place(g, 14)
+    for d in range(4):
+        g.eval(f'Character.setDirection(Engine.entity("trainer"), {d})\nDev.reply("")')
+        g.eval(plant)
+        g.wait(400)
+        _quiet(g)
+        if t.logs("the rod is planted"):
+            break
+    if not t.check("planted", t.logs("the rod is planted")):
+        return
+    t.shot("rod")
+    x, y, _ = _list(g, "Map.storm()")
+    struck = len(t.logs("the player is struck"))
+    _wait(g, 40000)
+    a, b, _ = _list(g, "Map.storm()")
+    t.check("it stays", abs(a - x) + abs(b - y) <= 1, (x, y, a, b))
+    t.check("the strikes fall on it", len(t.logs("the player is struck")) == struck)
+    there = 'Dev.reply((Engine.exists(Engine.entity("paratonnerre")): string))'
+    t.check("over after a minute", _until(g, lambda: g.eval(there) == "false", 60000))
+    n = len(t.logs("the rod is planted"))
+    g.eval(plant)
+    g.wait(400)
+    _quiet(g)
+    t.check("once a storm", len(t.logs("the rod is planted")) == n)

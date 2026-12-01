@@ -97,6 +97,32 @@ fire = function() : bool do
 	return true
 end
 
+# The lightning rod : two blocks in front, under a storm, once a storm ; a minute (World/Storm). It stays the player's
+RodItem = 44
+RodSprite = 1044
+
+rod = function() : bool do
+	if Map.stormRing() == 0
+		GameDialog.message("Le ciel est trop calme : elle n'appellerait rien.")
+		return false
+	end
+	trainer = Engine.entity("trainer")
+	facing = Character.facing(trainer)
+	x = Map.blockX(trainer) + [0, 2, 0, -2][facing]
+	y = Map.blockY(trainer) + [2, 0, -2, 0][facing]
+	if Map.blockFree(x, y) == false || Map.blockHasProperty(0, x, y, Water)
+		GameDialog.message("Il lui faut un sol libre, devant toi.")
+		return false
+	end
+	if Map.plantRod(x, y) == false
+		GameDialog.message("Cet orage la connaît déjà : il ne s'y laissera plus prendre.")
+		return false
+	end
+	Character.anchor(Character.addCharacter(0 - RodSprite, x, y, "paratonnerre", "Levels/storm.miniska", ["rod"]))
+	GameDialog.message("La tige vibre. L'orage s'arrête au-dessus d'elle : pour une minute, il est à toi.")
+	return true
+end
+
 # A storm is called : not in winter, not in the region of the start (Map.callStorm : false)
 storm = function() : bool do
 	if Map.season() < 0
@@ -127,6 +153,9 @@ use = function(item: int) : bool do
 	end
 	if item == Camp
 		return camp()
+	end
+	if item == RodItem
+		return rod()
 	end
 	if item == StormSeed
 		return storm()

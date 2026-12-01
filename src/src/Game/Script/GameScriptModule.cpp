@@ -569,6 +569,9 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
 	});
+	m_builder.bindField("plantRod", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ worldState.storm().plant(static_cast<float>(Int(params[0])) + 0.5F, static_cast<float>(Int(params[1])) + 0.5F) };
+	});
 	m_builder.bindField("stormWild", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<long>(worldState.storm().wavesAlive()) };
 	});

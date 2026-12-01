@@ -97,6 +97,9 @@ heart = function(level: int, roll: int) : int do
 	return 101
 end
 
+# The lightning rod, planted (Levels/field.miniska)
+Rod = "paratonnerre"
+
 # What the heart leaves
 Burst = 3
 
@@ -111,6 +114,12 @@ run = function(args: string[]) do
 			GameDialog.message("L'orage s'éloigne, et emporte les couleurs qu'il a bues.")
 		else
 			GameDialog.message("L'orage s'éloigne, le ciel est vide.")
+		end
+	else if args[0] == "unplant" || args[0] == "rod"
+		rod = Engine.entity(Rod)
+		if Engine.exists(rod)
+			Character.remove(rod)
+			GameDialog.message("La tige est brûlante. Tu la ramasses.")
 		end
 	else if args[0] == "burst"
 		Bag.add(Fulgurite, Burst)

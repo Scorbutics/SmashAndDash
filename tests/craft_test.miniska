@@ -48,7 +48,7 @@ run = function(args: string[]) do
 	Screen.does("focus", "0")
 	Screen.does("edge", "up")
 	Craft.open(false)
-	Test.equal((Bag.count(25): string) + " " + Screen.focused() + (Screen.opened(): string), "1 18false", "the camp, the last one, closed")
+	Test.equal((Bag.count(25): string) + " " + Screen.focused() + (Screen.opened(): string), "1 19false", "the camp, the last one, closed")
 	Test.check(Screen.shown().contains("???"), "not learned : a sketch")
 	# Used outdoors
 	Map.setSeason(-1)
@@ -129,4 +129,10 @@ run = function(args: string[]) do
 	Test.check(Field.use(43) == false && Bag.count(43) == 1, "thought again")
 	GameDialog.answer(true)
 	Test.check(Field.use(43) && Bag.count(43) == 0, "planted")
+	Test.check(Recipes.known(19) == false, "the storm ball : of the guardian of a tower")
+	Carnet.claim("outil_44")
+	Bag.add(37, 1)
+	Bag.add(20, 1)
+	Bag.add(2, 1)
+	Test.check(Recipes.paint(19, true) && Bag.count(45) == 1, "the storm ball")
 end

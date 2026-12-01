@@ -873,6 +873,9 @@ use = function(args: string[]) do
 			if Carnet.claim("outil_" + (Material.tool(dungeon): string))
 				Bag.add(Material.tool(dungeon), 1)
 				GameDialog.message("Le gardien laisse tomber son outil : " + Bag.name(Material.tool(dungeon)) + " !")
+				if Material.tool(dungeon) == 44
+					GameDialog.message("Dans le cuivre, une esquisse gravée : une nouvelle peinture t'attend au chevalet.")
+				end
 				if Material.tool(dungeon) == 18
 					GameDialog.message("À sa lumière, des esquisses apparaissent : de nouvelles peintures t'attendent au chevalet.")
 				end

@@ -189,6 +189,8 @@ export function build(THREE, S, options = {}) {
 	[[0, 0.16], [0.22, 0], [0, -0.16], [-0.22, 0]].forEach(([x, z], k) => { const g = group(`pnj${1038 + k}`); box(g, 0, 0.1, 0, 0.7, 0.2, 0.5, "#2c2e48", 0.2); box(g, 0, 0.4, 0, 0.36, 0.5, 0.3, k % 2 ? "#4a6cc0" : "#c84a40", 0.25); const m = S.part(new THREE.ConeGeometry(0.16, 0.3, 4), "#fff2a8", { flat: true }); m.position.set(x * 1.3, 0.78 - z * 1.2, 0.1); m.rotation.z = [Math.PI, -Math.PI / 2, 0, Math.PI / 2][k]; g.add(m); });
 	{ const g = group("pit1"); ball(g, 0, 0.03, 0, 0.46, 0.03, 0.34, "#0c0c16", { flat: true }); for (let k = 0; k < 6; k++) { const a = k * 1.05; box(g, Math.cos(a) * 0.43, 0.04, Math.sin(a) * 0.31, 0.14, 0.05, 0.08, "#fff2a8", 0.2, { flat: true }); } }
 	{ const g = group("pnj1043"); box(g, 0, 0.5, 0, 0.56, 1, 0.42, "#565b80", 0.14); box(g, 0, 0.06, 0, 0.74, 0.14, 0.54, "#3e4260", 0.2); box(g, 0, 1.0, 0, 0.7, 0.14, 0.5, "#3e4260", 0.2); } }
+	// The lightning rod, planted : a stem of copper, its fork, a light
+	{ const g = group("pnj1044"); ball(g, 0, 0.06, 0, 0.26, 0.08, 0.2, "#4a4454", { facets: true }); box(g, 0, 0.6, 0, 0.1, 1.1, 0.1, "#c08a50", 0.4); for (const s of [-1, 1]) { const f = box(g, s * 0.13, 1.1, 0, 0.08, 0.36, 0.08, "#e0a860", 0.4); f.rotation.z = -s * 0.5; } ball(g, 0, 1.24, 0, 0.11, 0.11, 0.1, "#fff2a8"); }
 	// The round boat of the Marees (tools/assets/dungeon3d.sh) : whole, its front half
 	for (const front of [0, 1]) {
 		const boat = group(`boat${front}`);

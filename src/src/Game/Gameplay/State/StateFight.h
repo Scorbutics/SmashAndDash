@@ -97,6 +97,7 @@ private:
 	void trainerBlocks(bool blocks);
 	// It followed the fight, through the walls : closed in where it stands, back where it was
 	void freeTrainer();
+	void freeWild();
 	// The intro : the points of the throw of the pokeball, from the trainer to the block next to the wild Pokemon
 	std::pair<ska::Point<float>, ska::Point<float>> throwPath();
 	// An entity removed after the battle : its physics body goes away first (the space keeps the bodies of the removed

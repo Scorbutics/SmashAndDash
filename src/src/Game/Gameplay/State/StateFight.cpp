@@ -9,6 +9,7 @@
 #include "Graphic/System/CameraFixedStrategy.h"
 #include "../World/WorldState.h"
 #include "StateFight.h"
+#include <optional>
 #include "../World/ChunkOwnedComponent.h"
 #include "StateGUIBattle.h"
 #include "Base/Task/Task.h"
@@ -474,7 +475,42 @@ void StateFight::createCompanions(BattleRules& rules) {
 	SLOG(ska::LogLevel::Info) << "Battle : " << m_companions.size() << " other wild pokemon in the group";
 }
 
+void StateFight::freeWild() {
+	// (Pushed by a fight into a wall, a pillar : it could not move any more)
+	const auto& profile = m_worldState.getWorld().getCollisionProfile();
+	const auto size = static_cast<float>(m_worldState.getWorld().getBlockSize());
+	constexpr auto Near = 3;
+	for (const auto entity : m_entityManager.entities()) {
+		if (!m_entityManager.hasComponent<WildPokemonComponent>(entity) || !m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
+			continue;
+		}
+		const auto& position = m_entityManager.getComponent<ska::PositionComponent>(entity);
+		const auto x = static_cast<int>(std::lround(static_cast<float>(position.x) / size)), y = static_cast<int>(std::lround(static_cast<float>(position.y) / size));
+		// (The parked ones, those in the water)
+		if (x < 0 || y < 0 || static_cast<std::size_t>(x) >= m_worldState.getWorld().getBlocksX() || static_cast<std::size_t>(y) >= m_worldState.getWorld().getBlocksY()
+			|| m_worldState.waterBlock(x, y) || !profile.collide(1, static_cast<std::size_t>(x), static_cast<std::size_t>(y))) {
+			continue;
+		}
+		auto best = std::optional<std::pair<int, int>>{};
+		auto least = 1e9F;
+		for (auto by = y - Near; by <= y + Near; by++) {
+			for (auto bx = x - Near; bx <= x + Near; bx++) {
+				const auto far = std::hypot(static_cast<float>(bx - x), static_cast<float>(by - y));
+				if (far < least && m_worldState.freeBlock(bx, by)) {
+					least = far;
+					best = std::make_pair(bx, by);
+				}
+			}
+		}
+		if (best) {
+			SLOG(ska::LogLevel::Info) << "Battle over : a wild pokemon was in a wall at block " << x << ", " << y << ", now at " << best->first << ", " << best->second;
+			CustomEntityManager::place(m_entityManager, m_worldState.getSpace(), entity, { static_cast<float>(best->first) * size, static_cast<float>(best->second) * size });
+		}
+	}
+}
+
 void StateFight::freeTrainer() {
+	freeWild();
 	if (!m_trainerStart || !m_entityManager.hasComponent<ska::PositionComponent>(m_trainerId)) {
 		return;
 	}

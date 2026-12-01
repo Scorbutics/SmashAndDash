@@ -144,6 +144,8 @@ void Storm::begin(const float x, const float y, const long long warning) {
 	m_drain.clear();
 	m_whole.clear();
 	m_burst = false;
+	m_rodUsed = false;
+	m_rodLeft = 0;
 	m_heartBorn = false;
 	m_heartWait = 0;
 	m_wave = FirstWave;
@@ -169,6 +171,10 @@ bool Storm::call(const int seconds) {
 
 void Storm::end() {
 	SLOG(ska::LogLevel::Info) << "Storm : over, it took " << m_drain.held().size() << " cells";
+	if (m_rodLeft > 0) {
+		m_rodLeft = 0;
+		start({ "unplant" });
+	}
 	// (Its colours still on their way back : at once)
 	while (m_drain.releasing()) {
 		m_drain.rush(m_worldState.paintedWorld(), 1000);
@@ -197,6 +203,8 @@ void Storm::update(const long long time, const unsigned int ellapsedTime) {
 		m_ring = 0;
 		return;
 	}
+	// (The time played since : it does not go during a message)
+	const auto played = m_time > 0 && time > m_time && time - m_time < 1000 ? time - m_time : 0;
 	m_time = time;
 	m_shown = false;
 	m_fog = 0.F;
@@ -249,6 +257,16 @@ void Storm::update(const long long time, const unsigned int ellapsedTime) {
 		}
 		end();
 		return;
+	}
+	// (Held by the rod : its time does not go)
+	if (m_rodLeft > 0) {
+		m_path->start += played;
+		m_rodLeft -= static_cast<int>(played);
+		if (m_rodLeft <= 0) {
+			m_rodLeft = 0;
+			m_worldState.getSaveGame().setGameVariable("orage_debut", static_cast<int>(m_path->start / 1000));
+			start({ "unplant" });
+		}
 	}
 	m_firesAge += ellapsedTime;
 	if (m_firesAge >= 1000) {
@@ -407,6 +425,10 @@ void Storm::strike(const float px, const float py, const unsigned int ellapsedTi
 	const auto away = aimed ? 0.F : 2.F + 5.F * random();
 	s.x = px + std::cos(angle) * away;
 	s.y = py + std::sin(angle) * away;
+	if (m_rodLeft > 0 && std::hypot(s.x - m_rodX, s.y - m_rodY) < RodReach) {
+		s.x = m_rodX;
+		s.y = m_rodY;
+	}
 	if (!sheltered(s.x, s.y)) {
 		m_strikes.push_back(s);
 	}
@@ -639,6 +661,25 @@ void Storm::fight() {
 		}
 	}
 	m_heartThere = heartEntity().has_value();
+}
+
+bool Storm::plant(const float x, const float y) {
+	if (!m_path || m_burst || m_ring == 0 || m_rodUsed) {
+		return false;
+	}
+	m_rodX = x;
+	m_rodY = y;
+	m_rodLeft = RodTime;
+	m_rodUsed = true;
+	// (Those announced already)
+	for (auto& s : m_strikes) {
+		if (!s.fallen && std::hypot(s.x - x, s.y - y) < RodReach) {
+			s.x = x;
+			s.y = y;
+		}
+	}
+	SLOG(ska::LogLevel::Info) << "Storm : the rod is planted at " << x << " " << y;
+	return true;
 }
 
 void Storm::burst() {

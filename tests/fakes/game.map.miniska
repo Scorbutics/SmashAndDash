@@ -86,6 +86,7 @@ traps = function() : string[] do return trapsPlaced end
 
 callStorm = function(seconds: int) : bool do return true end
 stormHeart = function() : int[] do return []: int end
+plantRod = function(x: int, y: int) : bool do return true end
 stormWild = function() : int do return 0 end
 placeStorm = function(distance: int) do end
 scene = function(seed: int) : bool do return true end
