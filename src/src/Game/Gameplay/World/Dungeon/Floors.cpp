@@ -697,6 +697,10 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			builder.set(x0 + 11, y0 + 9, Tile::Floor, Tile::Spring);
 			builder.event(x0 + 11, y0 + 9, 1, "Levels/rest.miniska");
 			builder.set(x0 + MiddleX, y0 + RoomHeight - 2, Tile::Mat);
+			// (The lift to the roof of a tower, once it is in peace)
+			if (place.theme.faction == 4) {
+				builder.event(x0 + 5, y0 + 9, 0, "Levels/roof.miniska, lift, " + place.id + ", " + S(x0 + 5) + ", " + S(y0 + 9));
+			}
 			// (A block further : the player comes from the block behind its arrival, which is not to be the hollow, that blocks)
 			builder.event(x0 + MiddleX, y0 + RoomHeight - 2, 2, "Levels/teleport.miniska, " + place.map + ", " + S(place.x) + ", " + S(place.y + 1));
 			break;
@@ -957,7 +961,10 @@ dungeon::Floor dungeon::Roof(const Layout& layout, const Place& place) {
 	}
 	// (Down to the room of the boss, the block in front of it)
 	const auto& room = layout.rooms[static_cast<std::size_t>(layout.boss)];
-	floor.events.push_back(S(RoofX) + " " + S(RoofY) + " 2 Levels/teleport.miniska, " + place.id + "_" + S(room.floor) + ", " + S(room.x * RoomWidth + 8) + ", " + S(room.y * RoomHeight + 8));
+	floor.events.push_back(S(RoofX) + " " + S(RoofY) + " 2 Levels/socket.miniska, down, " + place.id + "_" + S(room.floor) + ", " + S(room.x * RoomWidth + 8) + ", " + S(room.y * RoomHeight + 8));
+	for (const auto x : { 7, 8, 9 }) {
+		floor.events.push_back(S(x) + " 6 2 Levels/roof.miniska, rise, " + place.id + ", " + S(place.level + 15));
+	}
 	floor.events.push_back(S(8) + " " + S(6) + " 0 Levels/roof.miniska, place, " + place.id + ", " + S(place.level + 15));
 	return floor;
 }

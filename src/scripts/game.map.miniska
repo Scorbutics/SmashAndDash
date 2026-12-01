@@ -38,6 +38,17 @@ stormWild = function() : int do return 0 end
 # wild around, the dice as given
 placeStorm = function(distance: int) do end
 scene = function(seed: int) : bool do return true end
+# The roof of a tower (World/Roof, Levels/roof.miniska). The intro of its master, whole or from its flash (the script waits) ; the bolts of an act
+# (0 none, 1 the waves, 2 the great bolts) with their dice ; the rod planted in a socket (false : nothing comes down there) ; the socket the great
+# bolt comes to (-1 : none) ; waits for the master to be down : false, the team is beaten or the player gone ; no storm there (any more) ; the
+# storm bursts, the colours rush back over the land (the script waits)
+roofIntro = function(whole: bool) do end
+roofAct = function(act: int, seed: int) do end
+roofPlant = function(socket: int) : bool do return false end
+roofTarget = function() : int do return -1 end
+roofGrounded = function() : bool do return true end
+roofCalm = function(calm: bool) do end
+roofBurst = function() do end
 # The tools : the intro of the roof frozen at a moment (ms ; -1 : none), the clock of the roof (a bolt : 3400 * n)
 roofMoment = function(moment: int) do end
 roofTime = function(time: int) do end

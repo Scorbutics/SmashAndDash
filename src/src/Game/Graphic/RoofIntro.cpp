@@ -196,6 +196,38 @@ void RoofIntro::over(ska::Renderer& renderer, const float middleX, const float m
 	}
 }
 
+void RoofIntro::hovering(ska::Renderer& renderer, const float middleX, const float middleY, const bool shadow) const {
+	load();
+	const auto& roof = m_worldState.roofView();
+	const auto& bolts = roof.bolts();
+	const auto t = static_cast<float>(roof.time()) / 1000.F;
+	const auto charge = bolts.charge();
+	// (It circles ; down, hurt, at each bolt it took)
+	const auto x = middleX + 150.F * std::cos(t * 0.7F), y = middleY - 40.F + 70.F * std::sin(t * 0.7F);
+	const auto beat = static_cast<int>(roof.time() / (bolts.done() ? 420U : 190U)) % 4;
+	auto effect = ska::RenderEffect{};
+	effect.anchorBottom = false;
+	if (shadow) {
+		const auto clip = ska::Rectangle{ (beat == 3 ? 1 : beat) * 256, 0, 256, 256 };
+		effect.alpha = 120;
+		effect.scaleX = effect.scaleY = 0.75F;
+		renderer.setEffect(&effect);
+		renderer.render(m_shadow, static_cast<int>(x) - 128, static_cast<int>(y) - 128, &clip, 0., nullptr);
+	} else {
+		const auto clip = ska::Rectangle{ (beat == 3 ? 1 : beat) * 480, 0, 480, 480 };
+		const auto high = 190.F - 30.F * static_cast<float>(bolts.grounded());
+		effect.scaleX = effect.scaleY = 0.52F;
+		// (It shines more and more as the bolt comes)
+		effect.flash = static_cast<unsigned char>(150.F * charge * charge * (0.6F + 0.4F * std::sin(static_cast<float>(roof.time()) / 45.F)));
+		renderer.setEffect(&effect);
+		renderer.render(m_master, static_cast<int>(x) - 240, static_cast<int>(y - high + 10.F * std::sin(t * 3.F)) - 240, &clip, 0., nullptr);
+	}
+	renderer.setEffect(nullptr);
+	if (!shadow && charge > 0.F) {
+		light(renderer, x, y - 190.F + 30.F * static_cast<float>(bolts.grounded()), 1.2F + 3.5F * charge, 0.5F * charge);
+	}
+}
+
 void RoofIntro::name(Ui::Canvas& canvas) const {
 	load();
 	using I = Roof::Intro;

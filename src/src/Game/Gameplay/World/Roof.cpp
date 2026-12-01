@@ -7,7 +7,10 @@
 #include "Graphic/System/CameraSystem.h"
 #include "Game/Gameplay/CustomEntityManager.h"
 #include "Game/Gameplay/Data/SavePaths.h"
+#include "Game/Gameplay/Control/PlayerControls.h"
 #include "Game/Gameplay/World/WorldState.h"
+#include "Game/Script/ScriptConstants.h"
+#include "Scripting/ScriptVM.h"
 
 Roof::Roof(CustomEntityManager& entityManager, WorldState& worldState) :
 	m_entityManager(entityManager),
@@ -19,10 +22,37 @@ void Roof::update(const unsigned int ellapsedTime) {
 	m_there = m_worldState.roof();
 	if (!m_there) {
 		skipIntro();
+		m_bolts.stop();
+		m_burst = -1.F;
 	} else if (m_intro >= 0.F && !m_frozen) {
 		m_intro += static_cast<float>(ellapsedTime);
 		if (m_intro >= Intro::End) {
 			skipIntro();
+		}
+	}
+	// (A fight, a message, a menu : the bolts wait)
+	if (const auto player = m_worldState.playerPosition(); m_there && player && m_worldState.battleStage() == nullptr && m_worldState.playerFree()) {
+		const auto events = m_bolts.update(static_cast<int>(std::min(ellapsedTime, 100U)), player->x / 48.F + 0.5F, player->y / 48.F + 0.75F);
+		const auto tell = [this](const char* what) {
+			auto context = ska::scripting::ScriptContext{};
+			context.name = "./Levels/roof.miniska";
+			m_worldState.getScripts().start(context.name, { what, std::to_string(m_bolts.grounded()) }, context);
+		};
+		if (events.fell) {
+			m_worldState.getCamera().shake(events.grounded || events.missed ? 380 : 150, events.grounded || events.missed ? 11 : 3);
+		}
+		if (events.hit || events.greatHit) {
+			tell(events.greatHit ? "greatHit" : "hit");
+		}
+		if (events.grounded || events.missed) {
+			SLOG(ska::LogLevel::Info) << "Roof : the great bolt " << (events.grounded ? "falls in the rod, " : "misses the rod, ") << m_bolts.grounded();
+			tell(events.grounded ? "grounded" : "missed");
+		}
+	}
+	if (m_burst >= 0.F) {
+		m_burst += static_cast<float>(ellapsedTime);
+		if (m_burst >= BurstEnd) {
+			m_burst = -1.F;
 		}
 	}
 	m_blown += static_cast<float>(ellapsedTime) * wind();
@@ -50,6 +80,7 @@ void Roof::update(const unsigned int ellapsedTime) {
 			return;
 		}
 		m_tower = tower;
+		m_foot = { x, y };
 		m_version = 0;
 		m_view = std::make_unique<chunks::LandView>(WorldDirectory(), "./Resources/Chipsets/corr.png", std::make_pair(x, y), static_cast<chunks::Season>(m_season));
 	}
@@ -62,6 +93,40 @@ void Roof::update(const unsigned int ellapsedTime) {
 		m_version = 1;
 		SLOG(ska::LogLevel::Info) << "Roof : the land around " << m_tower << " is drawn, " << m_view->missing() << " chunks not written";
 	}
+}
+
+void Roof::startIntro(const bool whole) {
+	skipIntro();
+	m_intro = whole ? 0.F : Intro::Flash - 900.F;
+	m_frozen = false;
+	if (const auto* trainer = m_worldState.getEntityLocator().getEntityId(SCRIPT_ENTITY_TRAINER); trainer != nullptr) {
+		m_held = *trainer;
+		HoldPlayerControls(m_entityManager, *m_held);
+	}
+}
+
+void Roof::skipIntro() {
+	m_intro = -1.F;
+	m_frozen = false;
+	if (m_held) {
+		ReleasePlayerControls(m_entityManager, *m_held);
+		m_held.reset();
+	}
+}
+
+void Roof::burst() {
+	m_bolts.stop();
+	m_calm = true;
+	m_burst = 0.F;
+	if (m_view == nullptr || !m_view->ready()) {
+		return;
+	}
+	// (What is seen from here, all of it)
+	constexpr auto Wide = 104, High = 66;
+	m_worldState.paintedWorld().paintAll(m_foot.first - Wide / 2, m_foot.second - High / 2, Wide, High);
+	m_before = m_picture;
+	m_picture = m_view->shown(m_worldState.paintedWorld());
+	m_version++;
 }
 
 float Roof::gloom() const {
@@ -77,6 +142,9 @@ float Roof::lit() const {
 	if (intro() >= 0.F) {
 		const auto since = intro() - Intro::Flash;
 		return since < 0.F ? 0.F : std::clamp(1.F - since / 2200.F, 0.F, 1.F);
+	}
+	if (m_bolts.act() != chunks::RoofBolts::Act::None) {
+		return m_bolts.light();
 	}
 	const auto strike = m_time % Strike;
 	return storm() && strike < Light ? 1.F - static_cast<float>(strike) / static_cast<float>(Light) : 0.F;

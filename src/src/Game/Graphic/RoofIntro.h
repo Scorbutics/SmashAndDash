@@ -20,6 +20,8 @@ public:
 	void below(ska::Renderer& renderer, float middleX, float middleY) const;
 	void floor(ska::Renderer& renderer, float middleX, float middleY) const;
 	void over(ska::Renderer& renderer, float middleX, float middleY) const;
+	// The master, charging over the roof (the second act) : its shadow on the floor, itself
+	void hovering(ska::Renderer& renderer, float middleX, float middleY, bool shadow) const;
 
 private:
 	void load() const;

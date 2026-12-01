@@ -53,7 +53,7 @@ CaptureRoll RollCapture(ska::EntityManager& entities, WorldState& worldState, sk
 	result.chance = worldState.getBattleRules().captureChance(rate, bc.hp, bc.maxHp, StatusKey(fighter.status));
 	// (A better ball)
 	const auto type = [&data](const std::string& key) { return data.exists(key) ? data.get<std::string>(key) : std::string{}; };
-	result.chance = std::min(100, result.chance * worldState.getBattleRules().itemBall(item, type("Description type1"), type("Description type2")) / 100);
+	result.chance = std::min(100, result.chance * worldState.getBattleRules().itemBall(item, type("Description type1"), type("Description type2")) / 100 * worldState.getBattleRules().itemMaster(item, bc.monster) / 100);
 	result.roll = ska::NumberUtils::random(0, 99);
 	result.caught = result.roll < result.chance;
 	result.shakes = result.caught ? 3 : (result.roll - result.chance < 15 ? 2 : (result.roll - result.chance < 40 ? 1 : 0));

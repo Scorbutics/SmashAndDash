@@ -561,6 +561,45 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		worldState.storm().place(static_cast<float>(Int(params[0])));
 		return ska::NodeValue{};
 	});
+	m_builder.bindField("roofIntro", [&vm, &worldState](std::vector<ska::NodeValue> params) {
+		worldState.roofView().startIntro(params[0].nodeval<bool>());
+		vm.suspendUntil([&worldState]() { return worldState.roofView().intro() < 0.F; });
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("roofAct", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.roofView().act(std::clamp(Int(params[0]), 0, 2), static_cast<unsigned int>(std::max(0, Int(params[1]))));
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("roofPlant", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ worldState.roofView().plant(Int(params[0])) };
+	});
+	m_builder.bindField("roofTarget", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ static_cast<long>(worldState.roofView().bolts().target()) };
+	});
+	m_builder.bindField("roofGrounded", [&vm, &worldState](std::vector<ska::NodeValue>) {
+		// 1 : down, -1 : the team beaten, the player gone
+		const auto state = [&worldState]() {
+			const auto& roof = worldState.roofView();
+			return !roof.there() || roof.bolts().act() != chunks::RoofBolts::Act::Grounding || !Team{ worldState.getSaveGame().getPathName() }.firstAble().has_value() ? -1 : roof.bolts().done() ? 1 : 0;
+		};
+		vm.suspendUntil([state]() { return state() != 0; }, [state]() { return ska::NodeValue{ state() == 1 }; });
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("roofCalm", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.roofView().setCalm(params[0].nodeval<bool>());
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("roofBurst", [&vm, &worldState](std::vector<ska::NodeValue>) {
+		vm.suspendUntil([&worldState, begun = false]() mutable {
+			if (!begun) {
+				begun = true;
+				worldState.roofView().burst();
+				return false;
+			}
+			return worldState.roofView().bursting() < 0.F;
+		});
+		return ska::NodeValue{};
+	});
 	m_builder.bindField("roofMoment", [&worldState](std::vector<ska::NodeValue> params) {
 		worldState.roofView().freezeIntro(static_cast<float>(Int(params[0])));
 		return ska::NodeValue{};

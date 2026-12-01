@@ -5,7 +5,9 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "Core/ECS/ECSDefines.h"
 #include "Chunks/LandView.h"
+#include "Chunks/RoofBolts.h"
 
 class CustomEntityManager;
 class WorldState;
@@ -20,7 +22,17 @@ public:
 	// The player is on it
 	bool there() const { return m_there; }
 	// The storm is over it
-	bool storm() const { return m_there; }
+	bool storm() const { return m_there && !m_calm; }
+	void setCalm(bool calm) { m_calm = calm; }
+	// The two first acts of the fight of its master (chunks::RoofBolts), what they cost : Levels/roof.miniska
+	const chunks::RoofBolts& bolts() const { return m_bolts; }
+	void act(int act, unsigned int seed) { m_bolts.begin(static_cast<chunks::RoofBolts::Act>(act), seed); }
+	bool plant(int socket) { return m_bolts.plant(socket); }
+	// The storm bursts : the colours rush back over the land, seen from above (ms, less than 0 : no). The land before
+	void burst();
+	float bursting() const { return m_there ? m_burst : -1.F; }
+	static constexpr float BurstEnd = 6500.F;
+	const worldgen::RgbImage& before() const { return m_before; }
 	// The middle of its floor (pixels of its map)
 	static constexpr float MiddleX = 8.5F * 48.F, MiddleY = 5.5F * 48.F;
 	// The view, once it is drawn (the picture changes with "version")
@@ -32,9 +44,10 @@ public:
 		static constexpr float Strokes = 1500.F, Stroke = 620.F, Threads = 4700.F, Shadow = 6600.F, Flash = 9300.F, Name = 10100.F, End = 13600.F;
 	};
 	// It starts ; "moment" : frozen there (the tools of the agents), less than 0 : no more
-	void startIntro() { m_intro = 0.F; m_frozen = false; }
+	// (From its flash : it was already seen)
+	void startIntro(bool whole);
 	void freezeIntro(float moment) { m_intro = moment; m_frozen = moment >= 0.F; }
-	void skipIntro() { m_intro = -1.F; m_frozen = false; }
+	void skipIntro();
 	// Where it is, less than 0 : none
 	float intro() const { return m_there ? m_intro : -1.F; }
 	// The wind, 1 : as the storm makes it .. 0 : none ; how far it blew (ms)
@@ -64,6 +77,13 @@ private:
 	std::string m_tower;
 	void look(unsigned int ellapsedTime);
 
+	chunks::RoofBolts m_bolts;
+	bool m_calm = false;
+	float m_burst = -1.F;
+	worldgen::RgbImage m_before;
+	// Where its tower stands
+	std::pair<int, int> m_foot;
+	std::optional<ska::EntityId> m_held;
 	float m_intro = -1.F;
 	bool m_frozen = false;
 	float m_blown = 0.F;

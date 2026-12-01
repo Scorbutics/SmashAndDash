@@ -158,6 +158,10 @@ public:
 	const std::string& itemKind(int item);
 	int itemHeal(int item, int hp, int maxHp);
 	int itemBall(int item, const std::string& type1, const std::string& type2);
+	// What a ball made for a species adds (percents)
+	int itemMaster(int item, int monster);
+	// How long it kneels before it is K.O. (ms, 0 : it does not)
+	int kneel(int monster, const std::string& grade);
 
 	static constexpr auto DefaultRulesFile = "./Data/Battle/rules.miniska";
 

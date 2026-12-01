@@ -94,6 +94,7 @@ end
 banner = function(event: string) : string do
 	return match event
 		when "enrage" then "LE BOSS S'ENRAGE !"
+		when "kneel" then "IL PLIE !"
 		else ""
 	end
 end

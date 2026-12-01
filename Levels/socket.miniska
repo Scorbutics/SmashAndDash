@@ -1,0 +1,24 @@
+# What is touched on the roof of a tower during its fight (Levels/roof.miniska, which runs meanwhile : one instance of a file from the keys) :
+# plant, <socket> ; shut (the grate over the way down) ; down, <map>, <x>, <y> : the way down
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Character = import "bind:game.character"
+Map = import "bind:game.map"
+
+# The rod, planted
+RodSprite = -1044
+
+run = function(args: string[]) do
+	if args[0] == "plant"
+		if Map.roofPlant((args[1]: int))
+			Character.setSprite(Engine.entity("douille_" + args[1]), RodSprite, false)
+		end
+	else if args[0] == "down"
+		# (Leaning on the grate, the feet of the player are on the block of the stairs)
+		if Engine.variable("toit") == 0
+			Map.teleport(args[1], (args[2]: int), (args[3]: int))
+		end
+	else if args[0] == "shut"
+		GameDialog.message("La grille s'est abattue : plus de retraite.")
+	end
+end

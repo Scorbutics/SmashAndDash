@@ -31,12 +31,14 @@ private:
 	void back(ska::Renderer& renderer) const;
 	void front(ska::Renderer& renderer) const;
 	void cloud(ska::Renderer& renderer, const ska::Texture& texture, float x, float y, float scale, float alpha) const;
+	void rings(ska::Renderer& renderer) const;
+	void strikes(ska::Renderer& renderer) const;
 	void bolt(ska::Renderer& renderer, float x, float y, int seed, float left) const;
 
 	WorldState& m_worldState;
 	RoofIntro m_intro;
 	Layer m_back, m_front;
-	mutable ska::Texture m_land, m_cloud, m_storm, m_crown, m_parapet;
-	mutable int m_shown = 0;
+	mutable ska::Texture m_land, m_landBefore, m_ring, m_spark, m_cloud, m_storm, m_crown, m_parapet;
+	mutable int m_shown = 0, m_shownBefore = 0;
 	mutable bool m_loaded = false;
 };

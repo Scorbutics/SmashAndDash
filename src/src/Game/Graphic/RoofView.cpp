@@ -84,8 +84,58 @@ void RoofView::bolt(ska::Renderer& renderer, const float x, const float y, const
 	}
 }
 
+// Where the bolts come : their rings close ; the one of a great bolt, wide, its sparks
+void RoofView::rings(ska::Renderer& renderer) const {
+	const auto& display = m_worldState.getCamera().getDisplay();
+	const auto& bolts = m_worldState.roofView().bolts();
+	const auto t = static_cast<float>(m_worldState.roofView().time()) / 1000.F;
+	if (bolts.act() == chunks::RoofBolts::Act::Grounding && m_worldState.battleStage() == nullptr) {
+		m_intro.hovering(renderer, Roof::MiddleX - static_cast<float>(display.x), Roof::MiddleY - static_cast<float>(display.y), true);
+	}
+	for (const auto& b : bolts.bolts()) {
+		if (b.fallen) {
+			continue;
+		}
+		const auto x = b.x * 48.F - static_cast<float>(display.x), y = b.y * 48.F - static_cast<float>(display.y);
+		const auto p = std::clamp(static_cast<float>(b.age) / static_cast<float>(b.announced), 0.F, 1.F);
+		const auto great = b.socket >= 0;
+		const auto wide = 2.F * 48.F * (great ? chunks::RoofBolts::GreatTouched : chunks::RoofBolts::Touched) / static_cast<float>(std::max(1U, m_ring.getWidth()));
+		cloud(renderer, m_ring, x, y, wide * (1.45F - 0.45F * p), 0.45F + 0.55F * p);
+		if (!great) {
+			continue;
+		}
+		cloud(renderer, m_ring, x, y, wide, 0.9F);
+		cloud(renderer, m_spark, x, y, 5.F * p, bolts.planted() ? 0.75F : 0.45F * p);
+		const auto count = 18;
+		for (auto k = 0; k < count; k++) {
+			const auto a = static_cast<float>(k) * 6.2831853F / count + t * (bolts.planted() ? 4.F : 1.6F);
+			const auto r = 48.F * chunks::RoofBolts::GreatTouched * (bolts.planted() ? 1.F - std::fmod(t * 1.4F + static_cast<float>(k) * 0.37F, 1.F) : 1.F);
+			cloud(renderer, m_spark, x + std::cos(a) * r, y + std::sin(a) * r * 0.92F, 0.75F, 0.95F);
+		}
+	}
+}
+
+void RoofView::strikes(ska::Renderer& renderer) const {
+	const auto& display = m_worldState.getCamera().getDisplay();
+	for (const auto& b : m_worldState.roofView().bolts().bolts()) {
+		const auto left = 1.F - static_cast<float>(b.age - b.announced) / chunks::RoofBolts::Light;
+		if (!b.fallen || left <= 0.F) {
+			continue;
+		}
+		const auto x = b.x * 48.F - static_cast<float>(display.x), y = b.y * 48.F - static_cast<float>(display.y);
+		const auto great = b.socket >= 0;
+		const auto seed = static_cast<int>(b.x * 3100.F + b.y * 1700.F);
+		for (auto k = 0; k < (great ? 4 : 1); k++) {
+			bolt(renderer, x + static_cast<float>(k * 7 - (great ? 10 : 0)), y - static_cast<float>((k % 2) * 8), seed + k * 17 + b.age / 90, left);
+		}
+		cloud(renderer, m_spark, x, y, (great ? 7.F : 2.6F) * (0.6F + 0.4F * left), left);
+	}
+}
+
 void RoofView::back(ska::Renderer& renderer) const {
 	if (!m_loaded) {
+		m_ring.load("./Menu/storm_ring.png");
+		m_spark.load("./Menu/tower_spark.png");
 		m_cloud.load("./Menu/roof_cloud.png");
 		m_storm.load("./Menu/roof_storm.png");
 		m_crown.load("./Menu/roof_back.png");
@@ -110,7 +160,35 @@ void RoofView::back(ska::Renderer& renderer) const {
 		// (The foot of the tower is under its shaft : the land is seen from its top)
 		const auto w = static_cast<int>(m_land.getWidth()), h = static_cast<int>(m_land.getHeight());
 		const auto x = (display.w - w) / 2 - static_cast<int>(px * Slide + 10.F * std::sin(t * 0.21F)), y = (display.h - h) / 2 - static_cast<int>(py * Slide + 6.F * std::sin(t * 0.17F));
-		renderer.render(m_land, x, y, nullptr, 0., nullptr);
+		const auto burst = roof.bursting();
+		if (burst < 0.F) {
+			renderer.render(m_land, x, y, nullptr, 0., nullptr);
+		} else {
+			// The colours rush back : a circle from the tower, over the land as it was
+			if (m_shownBefore != roof.version()) {
+				auto surface = ska::SDLSurface{};
+				surface.loadFromRgb(roof.before().rgb.data(), roof.before().width, roof.before().height);
+				m_landBefore = ska::Texture{};
+				m_landBefore.load("roofBefore:" + roof.tower() + ":" + std::to_string(roof.time()), std::move(surface));
+				m_shownBefore = roof.version();
+			}
+			renderer.render(m_landBefore, x, y, nullptr, 0., nullptr);
+			const auto u = std::clamp((burst - 700.F) / 3600.F, 0.F, 1.F);
+			const auto reach = u * u * (3.F - 2.F * u) * std::hypot(static_cast<float>(w), static_cast<float>(h)) / 2.F * 1.15F;
+			constexpr auto Row = 4;
+			for (auto row = 0; row < h; row += Row) {
+				const auto dy = static_cast<float>(row + Row / 2 - h / 2);
+				// (Its edge is wet paint)
+				const auto soak = 16.F * std::sin(static_cast<float>(row) * 0.061F) + 11.F * std::sin(static_cast<float>(row) * 0.173F + 1.F) + 5.F * std::sin(static_cast<float>(row) * 0.41F);
+				const auto own = reach + soak * std::min(1.F, reach / 120.F);
+				if (own <= std::abs(dy)) {
+					continue;
+				}
+				const auto half = std::min(w / 2, static_cast<int>(std::sqrt(own * own - dy * dy)));
+				const auto clip = ska::Rectangle{ w / 2 - half, row, 2 * half, std::min(Row, h - row) };
+				renderer.render(m_land, x + clip.x, y + clip.y, &clip, 0., nullptr);
+			}
+		}
 	} else {
 		m_shown = 0;
 	}
@@ -139,6 +217,9 @@ void RoofView::back(ska::Renderer& renderer) const {
 	if (showing) {
 		m_intro.floor(renderer, mx, my);
 	}
+	if (roof.bolts().act() != chunks::RoofBolts::Act::None) {
+		rings(renderer);
+	}
 	// The mist that climbs along the shaft
 	for (auto i = 0; i < 7; i++) {
 		const auto u = std::fmod(wind * 0.05F + static_cast<float>(i) / 7.F, 1.F);
@@ -157,12 +238,21 @@ void RoofView::front(ska::Renderer& renderer) const {
 	// The eye of the storm : its clouds turn around the tower, two rings, the far one slower
 	const auto t = roof.blown() / 1000.F;
 	const auto cx = static_cast<float>(display.w) / 2.F, cy = static_cast<float>(display.h) / 2.F;
+	// (The burst throws them away)
+	const auto away = roof.storm() ? 0.F : roof.bursting() < 0.F ? 1.F : std::min(1.F, roof.bursting() / 2600.F);
 	constexpr auto Clouds = 34;
-	for (auto i = 0; i < Clouds && roof.storm(); i++) {
+	for (auto i = 0; i < Clouds && (roof.storm() || away < 1.F); i++) {
 		const auto outer = i % 2 == 0;
 		const auto a = static_cast<float>(i) * 6.2831853F / Clouds * 2.F + t * (outer ? 0.16F : 0.27F);
 		const auto r = outer ? 1.06F : 0.86F + 0.05F * std::sin(t * 0.7F + static_cast<float>(i));
-		cloud(renderer, m_storm, cx + std::cos(a) * cx * r, cy + std::sin(a) * cy * r, outer ? 2.3F : 1.25F, outer ? 0.95F : 0.55F);
+		const auto out = r * (1.F + 1.6F * away * away);
+		cloud(renderer, m_storm, cx + std::cos(a) * cx * out, cy + std::sin(a) * cy * out, outer ? 2.3F : 1.25F, (outer ? 0.95F : 0.55F) * (1.F - away));
+	}
+	if (roof.bolts().act() != chunks::RoofBolts::Act::None) {
+		strikes(renderer);
+	}
+	if (roof.bolts().act() == chunks::RoofBolts::Act::Grounding && m_worldState.battleStage() == nullptr) {
+		m_intro.hovering(renderer, mx, my, false);
 	}
 	if (roof.intro() >= 0.F) {
 		m_intro.over(renderer, mx, my);

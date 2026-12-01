@@ -220,6 +220,10 @@ export function build(THREE, S, options = {}) {
 	{ const g = group("pnj1043"); box(g, 0, 0.5, 0, 0.56, 1, 0.42, "#565b80", 0.14); box(g, 0, 0.06, 0, 0.74, 0.14, 0.54, "#3e4260", 0.2); box(g, 0, 1.0, 0, 0.7, 0.14, 0.5, "#3e4260", 0.2); } }
 	// The lightning rod, planted : a stem of copper, its fork, a light
 	{ const g = group("pnj1044"); ball(g, 0, 0.06, 0, 0.26, 0.08, 0.2, "#4a4454", { facets: true }); box(g, 0, 0.6, 0, 0.1, 1.1, 0.1, "#c08a50", 0.4); for (const s of [-1, 1]) { const f = box(g, s * 0.13, 1.1, 0, 0.08, 0.36, 0.08, "#e0a860", 0.4); f.rotation.z = -s * 0.5; } ball(g, 0, 1.24, 0, 0.11, 0.11, 0.1, "#fff2a8"); }
+	// The roof of the tower : a socket of copper, the stairs up to it, the lift
+	{ const g = group("pnj1045"); ball(g, 0, 0.05, 0, 0.4, 0.07, 0.3, "#2c2e48"); for (let k = 0; k < 10; k++) { const a = k * 0.6283; box(g, Math.cos(a) * 0.3, 0.12, Math.sin(a) * 0.22, 0.16, 0.14, 0.12, k % 2 ? "#e0a860" : "#b87a44", 0.3); } ball(g, 0, 0.13, 0, 0.16, 0.05, 0.12, "#12142c", { flat: true }); }
+	{ const g = group("pnj1046"); for (let k = 0; k < 5; k++) box(g, 0, 0.12 + k * 0.2, 0.28 - k * 0.14, 0.82, 0.24 + k * 0.03, 0.2, k % 2 ? "#505e96" : "#5d6a9e", 0.12); for (const s of [-1, 1]) { box(g, s * 0.46, 0.56, 0, 0.1, 1.12, 0.6, "#b87a44", 0.2); ball(g, s * 0.46, 1.18, 0.1, 0.1, 0.1, 0.1, "#fff2a8"); } }
+	{ const g = group("pnj1047"); box(g, 0, 0.08, 0, 0.86, 0.16, 0.66, "#505e96", 0.2); box(g, 0, 0.18, 0, 0.6, 0.04, 0.44, "#e0a860", 0.2, { flat: true }); for (const [x, z] of [[-0.38, -0.26], [0.38, -0.26], [-0.38, 0.26], [0.38, 0.26]]) box(g, x, 0.62, z, 0.07, 1.1, 0.07, "#b87a44", 0.3); box(g, 0, 1.18, 0, 0.86, 0.1, 0.62, "#4c588c", 0.2); ball(g, 0, 1.3, 0, 0.14, 0.12, 0.14, "#fff2a8"); }
 	// The round boat of the Marees (tools/assets/dungeon3d.sh) : whole, its front half
 	for (const front of [0, 1]) {
 		const boat = group(`boat${front}`);
