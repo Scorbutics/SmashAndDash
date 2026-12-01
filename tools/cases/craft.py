@@ -76,3 +76,27 @@ def easel(g, t):
     g.press("Escape", 3)
     g.wait(600)
     g.warp(*PLACE)
+
+
+def bait(g, t):
+    """A bait, used once : the wild Pokemon drawn after it are counted ; not twice at once."""
+    use = 'Engine.script("./tools/agent/field.miniska", ["29"])\nDev.reply("")'
+    g.set("appat_reste", 0)
+    g.eval('Bag.add(29, 2)\nDev.reply("")')
+    have = _num(g, "Bag.count(29)")
+    g.eval(use)
+    for _ in range(20):
+        g.wait(250)
+        if g.talking():
+            g.press("Return", 3)
+        elif g.variable("appat_reste") > 0:
+            break
+    _quiet(g)
+    t.check("used", _num(g, "Bag.count(29)") == have - 1 and g.variable("appat_reste") > 0, (have, _num(g, "Bag.count(29)"), g.variable("appat_reste")))
+    g.eval(use)
+    g.wait(400)
+    _quiet(g)
+    t.check("one at a time", _num(g, "Bag.count(29)") == have - 1)
+    left = g.variable("appat_reste")
+    t.check("they come", _until(g, lambda: g.variable("appat_reste") < left, 120000, 2000), left)
+    g.set("appat_reste", 0)

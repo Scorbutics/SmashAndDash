@@ -44,3 +44,32 @@ def in_a_wall(g, t):
     t.check("none in a pillar", not there & set(near), (near, there))
     t.check("some were", moved)
     g.warp(*PLACE)
+
+
+def in_a_nook(g, t):
+    """A fight begun in a nook (walls on three sides), a Pokemon in its only way out, that ends in the open : the trainer stays there."""
+    # (One of save1, beside a house : its only way out is on its left)
+    nook = (10007, 10153, -1, 0)
+    x, y, dx, dy = nook
+    to = (x + dx * 3, y + dy * 3)
+    g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40)
+    _quiet(g)
+    g.eval(f'Battle.ambush(43, 3, "ordinary", "passive", {x + dx}, {y + dy})\nDev.reply("")')
+    g.wait(150)
+    g.eval('Engine.script("./tools/agent/battle.miniska", ["129", "40"])\nDev.reply("")')
+    for _ in range(80):
+        g.wait(100)
+        if g.talking():
+            g.press("Return", 3)
+        if g.fighting():
+            break
+    for _ in range(400):
+        if not g.fighting():
+            break
+        g.eval(f'if Engine.exists(Engine.entity("trainer"))\nCharacter.place(Engine.entity("trainer"), {to[0]}, {to[1]})\nend\nDev.reply("")')
+        if g.talking():
+            g.press("Return", 3)
+        g.wait(120)
+    _quiet(g)
+    t.check("not sent back", not t.logs("the trainer was closed in"), (nook, [l[-110:] for l in t.logs("closed in")]))
+    g.warp(*PLACE)
