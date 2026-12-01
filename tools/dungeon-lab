@@ -12,7 +12,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import ROOT, Dungeon, Failure, Thing  # noqa: E402
+from sadlib import ROOT, Dungeon, Failure, Thing, nothing_to_do  # noqa: E402
 
 FACTIONS = {"atelier": 0, "arbre": 1, "forge": 2, "grotte": 3, "fleche": 4}
 CLOSING = ("door", "obstacle", "gate", "bossdoor")
@@ -27,6 +27,7 @@ class Data(Dungeon):
     def __init__(self, lines):
         self.id, self.things, self.ways, self.rooms, self.walk, self.other = "w_x_0_0", [], [], {}, {}, []
         floor, y = None, 0
+        self.lifts = []
         for line in lines:
             if line.startswith("floor "):
                 floor, y = line.split()[1], 0
@@ -34,8 +35,10 @@ class Data(Dungeon):
             elif line.startswith("event "):
                 head, *rest = line[6:].split(", ")
                 ex, ey, trigger, script = head.split(" ")
-                if "trap.miniska" in script:
-                    # (Traps block nothing)
+                if nothing_to_do(script):
+                    # (The traps block nothing ; the lift of a tower is a wall)
+                    if rest and rest[0] == "lift":
+                        self.lifts.append((floor, int(rest[2]), int(rest[3])))
                     continue
                 if rest and rest[0] == "room":
                     self.rooms[rest[5]] = (floor, int(rest[1]), int(rest[2]), int(rest[3]), int(rest[6]))
@@ -48,6 +51,9 @@ class Data(Dungeon):
             else:
                 self.walk[floor] |= {(x, y) for x, c in enumerate(line) if c == "."}
                 y += 1
+        self.off = [l for l in self.lifts if l[1:] not in self.walk[l[0]]]
+        for f, x, y in self.lifts:
+            self.walk[f].discard((x, y))
         self.floors = sorted(self.walk)
         # What a puzzle fills is closed, its chest apart : what is inside is proven by the puzzles themselves
         self.inner = {}
@@ -92,6 +98,9 @@ def check(lines):
         inside = t.room in d.rooms and t.what == "chest" and (t.floor, t.x, t.y) in d.inner[t.room]
         if t.what != "wild" and not inside and not beside(t):
             wrong.append(f"{t} : nobody comes beside it, all open")
+    for f, x, y in d.lifts:
+        if (f, x, y) in d.off or not any((f, x + dx, y + dy) in open_ for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            wrong.append(f"the lift cannot be reached : {f} {x} {y}")
     for f, x, y in d.other:
         if (f, x, y) not in open_ and not any((f, x + dx, y + dy) in open_ for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
             wrong.append(f"an event that cannot be reached : {f} {x} {y}")

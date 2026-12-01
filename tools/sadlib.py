@@ -167,6 +167,11 @@ class Game:
         return m.group(1) == "true", m.group(2) == "true", int(m.group(3))
 
 
+def nothing_to_do(event):
+    """An event of a dungeon a bot leaves alone : the traps, the lift and the roof of a tower."""
+    return any(name in event for name in ("trap.miniska", "socket.miniska", "roof.miniska"))
+
+
 class Thing:
     """What stands in a dungeon : Levels/dungeon.miniska, place, <what>, <x>, <y>, <dungeon>, <room>, ..."""
     def __init__(self, floor, args):
@@ -286,7 +291,7 @@ class Dungeon:
                 head, *rest = line.split(", ")
                 x, y, trigger, _ = head.split(" ")
                 # (The traps of a room, the lift and the roof of a tower : nothing to do there)
-                if any(name in head for name in ("trap.miniska", "socket.miniska", "roof.miniska")):
+                if nothing_to_do(head):
                     continue
                 if rest and rest[0] == "room" and "puzzle.miniska" in head:
                     # (A puzzle that fills its room : Levels/puzzle.miniska)
