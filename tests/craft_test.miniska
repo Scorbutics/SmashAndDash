@@ -10,6 +10,8 @@ Recipes = import "wd:Data/Craft/recipes"
 Craft = import "wd:Data/Ui/craft"
 Field = import "wd:Levels/field"
 Gallery = import "wd:Data/Ui/gallery"
+Loot = import "wd:Levels/loot"
+Easel = import "wd:Levels/easel"
 Brazier = import "wd:Levels/brazier"
 
 counts = function(a: int, b: int, c: int) : string do
@@ -46,7 +48,7 @@ run = function(args: string[]) do
 	Screen.does("focus", "0")
 	Screen.does("edge", "up")
 	Craft.open(false)
-	Test.equal((Bag.count(25): string) + " " + Screen.focused() + (Screen.opened(): string), "1 16false", "the camp, the last one, closed")
+	Test.equal((Bag.count(25): string) + " " + Screen.focused() + (Screen.opened(): string), "1 18false", "the camp, the last one, closed")
 	Test.check(Screen.shown().contains("???"), "not learned : a sketch")
 	# Used outdoors
 	Map.setSeason(-1)
@@ -101,4 +103,30 @@ run = function(args: string[]) do
 	Test.check(Brazier.put(205, 85), "put")
 	Test.check(Carnet.claimed("feu_205_85") && Brazier.put(210, 90) == false, "one a chunk")
 	Test.equal((Brazier.kept(200, 80)[0]: string), "205", "kept with its chunk")
+	# The shards : one a kind, once ; those of the dungeons over before, at the easel ; the Prism, once, then the storm seed
+	Test.equal(Recipes.refused(17, true), Recipes.ShardsHint, "no shard yet")
+	Carnet.claim("w_grotte_31_29_lot_0")
+	Test.check(Loot.over(2) == false, "a chest of it is not its end")
+	Carnet.claim("w_grotte_31_29_done")
+	Test.check(Loot.over(2) && Loot.over(1) == false, "over")
+	Easel.owed()
+	Easel.owed()
+	Test.equal(counts(38, 39, 40), "0 0 1", "the one owed, once")
+	Test.check(Loot.shard(2) == false && Loot.shard(0) && Loot.shard(1), "one a kind")
+	Test.check(Recipes.paint(17, true) == false, "three are not enough")
+	Loot.shard(3)
+	Test.check(Recipes.refused(17, false) != "" && Recipes.known(18) == false, "at the workshop")
+	Test.check(Recipes.paint(17, true) && Bag.count(42) == 1 && Bag.count(41) == 0, "the Prism")
+	Test.check(Recipes.paint(17, true) == false, "one only")
+	Bag.add(37, 3)
+	Bag.add(8, 1)
+	Bag.add(19, 1)
+	Test.check(Recipes.paint(18, true) && Bag.count(43) == 1, "the storm seed, learned")
+	Map.setSeason(-1)
+	Test.check(Field.use(43) == false, "outdoors")
+	Map.setSeason(1)
+	GameDialog.answer(false)
+	Test.check(Field.use(43) == false && Bag.count(43) == 1, "thought again")
+	GameDialog.answer(true)
+	Test.check(Field.use(43) && Bag.count(43) == 0, "planted")
 end

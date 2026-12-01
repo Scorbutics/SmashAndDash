@@ -867,6 +867,9 @@ use = function(args: string[]) do
 				Bag.add(19, 1)
 				Loot.give(Loot.heart(dungeon), "Le lieu est en paix. Vous recevez 5000 pièces et :")
 				GameDialog.message("Au creux du lieu, son coeur vous confie une " + Bag.name(19) + " : plantée n'importe où, elle change la saison de toute une région.")
+				if Loot.shard(Material.kind(dungeon))
+					GameDialog.message("Le coeur se fend : un " + Bag.name(Loot.Shards + Material.kind(dungeon)) + " tombe à vos pieds.")
+				end
 				Faction.masterBeaten(faction)
 			else
 				GameDialog.message("Le lieu est en paix.")

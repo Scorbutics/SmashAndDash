@@ -119,7 +119,18 @@ void StormAir::render(Ui::Canvas& canvas) const {
 		for (auto i = 0; i < count; i++) {
 			const auto a = t * (1.1F + 0.05F * static_cast<float>(i % 4)) + static_cast<float>(i) * 6.2831853F / static_cast<float>(count);
 			const auto r = (34.F + 9.F * std::sin(t * 2.F + static_cast<float>(i) * 1.9F)) * zoom;
-			canvas.fill(tones[i % 5], ska::Rectangle{ static_cast<int>(hx + std::cos(a) * r) - 3, static_cast<int>(hy + std::sin(a) * r * 0.6F) - 3, 6, 6 });
+			// (A drop : a glow, rounded by its rows)
+			const auto dx = static_cast<int>(hx + std::cos(a) * r), dy = static_cast<int>(hy + std::sin(a) * r * 0.6F);
+			auto glow = tones[i % 5];
+			glow.a = 45;
+			for (auto row = -7; row <= 7; row += 2) {
+				const auto half = static_cast<int>(std::sqrt(static_cast<float>(64 - row * row)));
+				canvas.fill(glow, ska::Rectangle{ dx - half, dy + row, 2 * half, 2 });
+			}
+			for (auto row = -4; row < 4; row += 2) {
+				const auto half = row == -4 || row == 2 ? 2 : 4;
+				canvas.fill(tones[i % 5], ska::Rectangle{ dx - half, dy + row, 2 * half, 2 });
+			}
 		}
 	}
 	// Its pulse : a ring of light over the land, from it (its burst : of all the colours)

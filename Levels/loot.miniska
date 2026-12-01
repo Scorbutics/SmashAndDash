@@ -109,6 +109,34 @@ heart = function(dungeon: string) : int[] do
 	return one(2, 5) + two(tinted(dungeon), 3, Material.of(dungeon), 3)
 end
 
+# The shard of the heart of a place : one a kind, once (a dungeon over before there were any : the easel gives it, Levels/easel.miniska)
+Shards = 38
+KINDS = ["w_arbre_", "w_forge_", "w_grotte_", "w_atelier_"]
+
+# The shard of this kind is the player's now : false, it had it already
+shard = function(k: int) : bool do
+	if Carnet.claim("eclat_" + (k: string)) == false
+		return false
+	end
+	Carnet.claim("eclats")
+	Bag.add(Shards + k, 1)
+	return true
+end
+
+# A dungeon of this kind is over
+over = function(k: int) : bool do
+	result = false
+	Carnet.claims(KINDS[k]) | (text, i) do
+		n = text.size()
+		if n > 5
+			if text[n - 5] + text[n - 4] + text[n - 3] + text[n - 2] + text[n - 1] == "_done"
+				result = true
+			end
+		end
+	end
+	return result
+end
+
 # "3 Sève d'ambre, 1 Goutte d'été"
 text = function(found: int[]) : string do
 	result = ""
