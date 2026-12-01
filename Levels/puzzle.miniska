@@ -12,6 +12,9 @@ Lianas = import "wd:Levels/puzzles/lianas"
 Tides = import "wd:Levels/puzzles/tides"
 Crucible = import "wd:Levels/puzzles/crucible"
 Mosaic = import "wd:Levels/puzzles/mosaic"
+Circuit = import "wd:Levels/puzzles/circuit"
+Magnets = import "wd:Levels/puzzles/magnets"
+Flash = import "wd:Levels/puzzles/flash"
 
 # The kinds
 HedgesKind = 0
@@ -19,6 +22,9 @@ LianasKind = 1
 TidesKind = 2
 CrucibleKind = 3
 MosaicKind = 4
+CircuitKind = 5
+MagnetsKind = 6
+FlashKind = 7
 
 # The sprites : a hedge, thorns, the stump of the shears, a curtain of lianas, a liana to pull
 Hedge = -962
@@ -37,6 +43,18 @@ Slag = -973
 Lever = -974
 Canvas = -975
 Model = -978
+# The tower : the conduits (straight : across, along ; the corners), dark then lit ; the source, the lamp dark, lit ; a pillar, the iron block, its
+# plate, the poles (down, right, up, left) ; a pit, its rows as a trap
+Conduit = -1021
+Lit = -1027
+Source = -1033
+Lamp = -1034
+LampLit = -1035
+Iron = -1036
+Plate = -1037
+Pole = -1038
+Pit = 1042
+Pillar = -1043
 
 Script = "Levels/puzzle.miniska"
 
@@ -386,6 +404,189 @@ paint = function(args: string[]) do
 	end
 end
 
+# ---- the circuit
+CORNERS = [3, 6, 12, 9]
+
+conduit = function(sides: int, on: bool) : int do
+	k = 0
+	if sides == 5
+		k = 1
+	else if sides != 10
+		CORNERS | (c, i) do
+			if c == sides
+				k = 2 + i
+			end
+		end
+	end
+	if on
+		return Lit - k
+	end
+	return Conduit - k
+end
+
+circuitState = function(dungeon: string, room: string) : int do
+	kept = Engine.variable(dungeon + "_circuit_" + room)
+	if kept == 0
+		return 0
+	end
+	return kept - 1
+end
+
+circuit = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	p = Circuit.layout(seed)
+	sides = Circuit.now(p, circuitState(dungeon, room))
+	on = Circuit.lit(sides, p[Circuit.Count])
+	sides | (s, k) do
+		b = Circuit.at(k)
+		stand(conduit(s, on.contains(k)), x0 + b % 100, y0 + b / 100, dungeon + "_circuit_" + room + "_" + (k: string), ["use", "conduit", dungeon, room, (k: string), (seed: string)])
+	end
+	stand(Source, x0 + 2, y0 + 5 + 2 * p[Circuit.Count], dungeon + "_source_" + room, ["use", "source", dungeon, room])
+	lamp = Lamp
+	if solved(dungeon, room)
+		lamp = LampLit
+	end
+	stand(lamp, x0 + 14, y0 + 5 + 2 * p[Circuit.Count + 1], dungeon + "_lamp_" + room, ["use", "lamp", dungeon, room])
+end
+
+turnConduit = function(args: string[]) do
+	if solved(args[2], args[3])
+		return
+	end
+	k = (args[4]: int)
+	p = Circuit.layout((args[5]: int))
+	state = circuitState(args[2], args[3])
+	place = 1
+	for(i = 0
+	 i < k
+	 i = i + 1) do
+		place = place * 4
+	end
+	digit = (state / place) % 4
+	state = state + place * ((digit + 1) % 4 - digit)
+	Engine.setVariable(args[2] + "_circuit_" + args[3], state + 1)
+	sides = Circuit.now(p, state)
+	on = Circuit.lit(sides, p[Circuit.Count])
+	sides | (s, i) do
+		Character.setSprite(Engine.entity(args[2] + "_circuit_" + args[3] + "_" + (i: string)), conduit(s, on.contains(i)), false)
+	end
+	if Circuit.done(sides, p[Circuit.Count], p[Circuit.Count + 1])
+		Character.setSprite(Engine.entity(args[2] + "_lamp_" + args[3]), LampLit, false)
+		Map.shake(200, 3)
+		solve(args[2], args[3])
+	end
+end
+
+# ---- the magnets
+magnets = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	p = Magnets.layout(seed)
+	poles = []: int
+	Magnets.POLES | (at, d) do
+		poles = poles + Crucible.index(at % 100, at / 100)
+	end
+	for(k = 0
+	 k < Crucible.Cells
+	 k = k + 1) do
+		if p[k] == 1 && poles.contains(k) == false
+			b = Crucible.block(k)
+			stand(Pillar, x0 + b % 100, y0 + b / 100, dungeon + "_pillar_" + room + "_" + (k: string), ["use", "pillar", dungeon, room])
+		end
+	end
+	at = p[Crucible.Cells]
+	if Engine.variable(dungeon + "_magnets_" + room) != 0
+		at = Engine.variable(dungeon + "_magnets_" + room) - 1
+	end
+	a = Crucible.block(at)
+	m = Crucible.block(p[Crucible.Cells + 1])
+	stand(Plate, x0 + m % 100, y0 + m / 100, dungeon + "_plate_" + room, ["use", "plate", dungeon, room])
+	if solved(dungeon, room) == false
+		stand(Iron, x0 + a % 100, y0 + a / 100, dungeon + "_iron_" + room, ["use", "iron", dungeon, room])
+	end
+	Magnets.POLES | (b, d) do
+		stand(Pole - d, x0 + b % 100, y0 + b / 100, dungeon + "_pole_" + room + "_" + (d: string), ["use", "pole", dungeon, room, (d: string), (seed: string), (x0: string), (y0: string)])
+	end
+	stand(Lever, x0 + 1, y0 + 11, dungeon + "_lever_" + room, ["use", "unmagnet", dungeon, room, (seed: string), (x0: string), (y0: string)])
+end
+
+# The iron stopped on the player, or against them : they stand aside, in the middle of a block
+aside = function(p: int[], iron: int, x0: int, y0: int) do
+	player = Engine.entity("trainer")
+	px = Map.blockX(player) - x0
+	py = Map.blockY(player) - y0
+	dx = px - iron % 100
+	dy = py - iron / 100
+	if dx * dx + dy * dy > 2
+		return
+	end
+	# (Against a pole, they can stand on its block : where they are, else beside)
+	tries = [0, 1, 0, -1, 0]
+	ways = [0, 0, 1, 0, -1]
+	done = false
+	for(k = 0
+	 k < 5 && done == false
+	 k = k + 1) do
+		x = px + tries[k]
+		y = py + ways[k]
+		good = x >= 1 && x <= 15 && y >= 2 && y <= 11 && (x == iron % 100 && y == iron / 100) == false
+		if good && Crucible.inside(x - Crucible.Left, y - Crucible.Top)
+			cell = Crucible.index(x, y)
+			good = p[cell] == 0 && cell != p[Crucible.Cells + 1]
+		end
+		if good
+			Character.place(player, x0 + x, y0 + y)
+			done = true
+		end
+	end
+end
+
+# The iron goes to its side ; the player in its way is passed (it is light, or they are : never stuck)
+drawn = function(args: string[]) do
+	iron = Engine.entity(args[2] + "_iron_" + args[3])
+	if Engine.exists(iron) == false
+		GameDialog.message("Un pôle. Il ronronne, satisfait.")
+		return
+	end
+	p = Magnets.layout((args[5]: int))
+	at = p[Crucible.Cells]
+	if Engine.variable(args[2] + "_magnets_" + args[3]) != 0
+		at = Engine.variable(args[2] + "_magnets_" + args[3]) - 1
+	end
+	d = (args[4]: int)
+	goal = Crucible.slide(p, at, d)
+	while at != goal do
+		at = at + Crucible.DX[d] + Crucible.Width * Crucible.DY[d]
+		b = Crucible.block(at)
+		Character.place(iron, (args[6]: int) + b % 100, (args[7]: int) + b / 100)
+		Engine.wait(45)
+	end
+	Engine.setVariable(args[2] + "_magnets_" + args[3], at + 1)
+	aside(p, Crucible.block(at), (args[6]: int), (args[7]: int))
+	Map.shake(120, 2)
+	if at == p[Crucible.Cells + 1]
+		gone(args[2] + "_iron_" + args[3])
+		solve(args[2], args[3])
+	end
+end
+
+unmagnet = function(args: string[]) do
+	iron = Engine.entity(args[2] + "_iron_" + args[3])
+	if Engine.exists(iron) == false
+		return
+	end
+	if GameDialog.select("Un interrupteur. Couper les pôles ? Le fer retombera où il était.", ["Non", "Oui"]) == 1
+		b = Crucible.block(Magnets.layout((args[4]: int))[Crucible.Cells])
+		Engine.setVariable(args[2] + "_magnets_" + args[3], 0)
+		Character.place(iron, (args[5]: int) + b % 100, (args[6]: int) + b / 100)
+	end
+end
+
+# ---- the flash
+flash = function(x0: int, y0: int, seed: int) do
+	Flash.pits(seed) | (k) do
+		b = Crucible.block(k)
+		Map.trap(0 - Pit, x0 + b % 100, y0 + b / 100, x0 + b % 100, y0 + b / 100, Flash.Turn, Flash.Turn + 1, Flash.Light, 0)
+	end
+end
+
 # What is to be touched to solve a room, in order (the blocks of the room x + 100 y : tools/dungeon-play)
 solution = function(kind: int, seed: int) : int[] do
 	if kind == HedgesKind
@@ -399,6 +600,15 @@ solution = function(kind: int, seed: int) : int[] do
 	end
 	if kind == MosaicKind
 		return Mosaic.solution(seed)
+	end
+	if kind == CircuitKind
+		return Circuit.solution(seed)
+	end
+	if kind == MagnetsKind
+		return Magnets.solution(seed)
+	end
+	if kind == FlashKind
+		return Flash.solution(seed)
 	end
 	p = Lianas.layout(seed)
 	result = []: int
@@ -417,6 +627,12 @@ place = function(kind: int, x0: int, y0: int, dungeon: string, room: string, see
 		crucible(x0, y0, dungeon, room, seed)
 	else if kind == MosaicKind
 		mosaic(x0, y0, dungeon, room, seed)
+	else if kind == CircuitKind
+		circuit(x0, y0, dungeon, room, seed)
+	else if kind == MagnetsKind
+		magnets(x0, y0, dungeon, room, seed)
+	else if kind == FlashKind
+		flash(x0, y0, seed)
 	else
 		lianas(x0, y0, dungeon, room, seed)
 	end
@@ -443,6 +659,22 @@ run = function(args: string[]) do
 		recall(args)
 	else if args[1] == "mosaic"
 		paint(args)
+	else if args[1] == "conduit"
+		turnConduit(args)
+	else if args[1] == "pole"
+		drawn(args)
+	else if args[1] == "unmagnet"
+		unmagnet(args)
+	else if args[1] == "source"
+		GameDialog.message("Une bobine ancienne, encore vive. L'encre des conduits voudrait la suivre.")
+	else if args[1] == "lamp"
+		GameDialog.message("Une lampe de verre. Cinq traits sur son pied.")
+	else if args[1] == "iron"
+		GameDialog.message("Un bloc de fer, trop lourd pour être poussé. Il vibre.")
+	else if args[1] == "plate"
+		GameDialog.message("Une plaque de cuivre, de la taille d'un bloc.")
+	else if args[1] == "pillar"
+		GameDialog.message("Un pilier d'ardoise. Le fer s'y arrêterait net.")
 	else if args[1] == "model"
 		GameDialog.message("Un modèle. Toutes les toiles de la pièce devraient avoir sa couleur.")
 	else if args[1] == "mould"

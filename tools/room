@@ -2,7 +2,7 @@
 """tools/room [<kind>[:<seed>]]... [--seeds N] [--jobs N] [--shot] [--theme arbre|forge|grotte|atelier] [--down] : the puzzles of the rooms (Levels/puzzles), at
 once, in games kept warm (runs warm1, warm2... : started the first time, or when the game was built again ; the scripts are read again each
 time). Each puzzle is put in an empty room, solved on foot (bind:game.walker) as its own solution says, its goal reached, and the player comes back
-out. A line each ; exit 1 when one fails. Kinds : hedges lianas tides crucible mosaic traps (none : all of them, --seeds of each, default 6).
+out. A line each ; exit 1 when one fails. Kinds : hedges lianas tides crucible mosaic circuit magnets flash traps (none : all of them, --seeds of each, default 6).
 --shot : a picture of each, before. --down : the warm games stop."""
 import concurrent.futures
 import glob
@@ -15,11 +15,11 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sadlib import ROOT, Failure, Game, down, up  # noqa: E402
 
-KINDS = ["hedges", "lianas", "tides", "crucible", "mosaic", "traps"]
-THEMES = ["arbre", "arbre", "grotte", "forge", "atelier", "arbre"]
+KINDS = ["hedges", "lianas", "tides", "crucible", "mosaic", "circuit", "magnets", "flash", "traps"]
+THEMES = ["arbre", "arbre", "grotte", "forge", "atelier", "fleche", "fleche", "fleche", "arbre"]
 # Where the player stands once it is solved (the block in front of the chest) ; none : the room itself tells it
-GOALS = [(8, 8), (8, 6), (8, 8), None, None]
-KEEP = ["cuts", "lianas", "water", "crucible", "mosaic"]
+GOALS = [(8, 8), (8, 6), (8, 8), None, None, None, None, (8, 8)]
+KEEP = ["cuts", "lianas", "water", "crucible", "mosaic", "circuit", "magnets", ""]
 
 
 def option(name, default=None):
@@ -106,9 +106,11 @@ def check(game, kind, seed):
             else:
                 return f"move {n + 1} of {len(moves)} : nothing happened at {m % 100} {m % 10000 // 100}"
         return ""
-    wrong = play(moves)
+    wrong = flash(game, moves) if k == 7 else play(moves)
     if wrong:
         return wrong
+    if k == 7:
+        game.script("tools/agent/traps.miniska", "clear")
     if GOALS[k] is None:
         if game.variable("essai_solved_0") != 1:
             return "not solved"
@@ -125,6 +127,26 @@ def check(game, kind, seed):
         return f"out : {wrong}"
     answer = game.eval("Walker.to(8, 11)")
     return "" if answer == "arrived" else f"out : {answer}"
+
+
+def flash(game, moves):
+    """The safe way walked block by block, untouched ; a pit beside it touches."""
+    game.eval("Walker.care(false)")
+    game.heal()
+    full = game.eval("(Party.hp(0): string)")
+    for m in moves:
+        answer = game.eval(f"Walker.to({m % 100}, {m // 100})")
+        if answer != "arrived":
+            return f"the way, {m % 100} {m // 100} : {answer}"
+    if game.eval("(Party.hp(0): string)") != full:
+        return "touched on the safe way"
+    x, y, _ = game.where()
+    game.press("S", 30)
+    game.wait(400)
+    if moves[-2] != x + 100 * (y + 1) and game.eval("(Party.hp(0): string)") == full and game.where()[1] == y + 1:
+        return "a pit does not touch"
+    game.eval(f"Walker.care(true)")
+    return ""
 
 
 def traps(game, seed):

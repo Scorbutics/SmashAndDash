@@ -264,7 +264,7 @@ class Dungeon:
         start = [int(v) for v in game.eval("(Map.originX(): string) + \" \" + (Map.originY(): string)").split()]
         self.id = min((os.path.basename(p)[:-9] for p in landmarks), key=lambda i: sum(abs(a - b) for a, b in zip(self._at(i), start)) if start != [0, 0] else i)
         here = game.where()[2]
-        if re.match(r"w_(arbre|forge|grotte|atelier)_\d+_\d+_\d$", here):
+        if re.match(r"w_(arbre|forge|grotte|atelier|fleche)_\d+_\d+_\d$", here):
             self.id = here[:-2]
         self.id = ident or self.id
         self.x, self.y = self._at(self.id)
@@ -274,7 +274,10 @@ class Dungeon:
             for line in open(f"{self.world}/{floor}/{floor}E.txt").read().splitlines()[1:]:
                 head, *rest = line.split(", ")
                 x, y, trigger, _ = head.split(" ")
-                if rest and rest[0] == "room":
+                # (The traps of a room : nothing to do there)
+                if "trap.miniska" in head:
+                    continue
+                if rest and rest[0] == "room" and "puzzle.miniska" in head:
                     # (A puzzle that fills its room : Levels/puzzle.miniska)
                     self.rooms[rest[5]] = (floor, int(rest[1]), int(rest[2]), int(rest[3]), int(rest[6]))
                 elif trigger == "0":

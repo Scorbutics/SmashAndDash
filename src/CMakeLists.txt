@@ -107,6 +107,9 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Levels/puzzles/tides.miniska
 	${GAME_ROOT_DIR}/Levels/puzzles/crucible.miniska
 	${GAME_ROOT_DIR}/Levels/puzzles/mosaic.miniska
+	${GAME_ROOT_DIR}/Levels/puzzles/circuit.miniska
+	${GAME_ROOT_DIR}/Levels/puzzles/magnets.miniska
+	${GAME_ROOT_DIR}/Levels/puzzles/flash.miniska
 	${GAME_ROOT_DIR}/Levels/revive.miniska
 	${GAME_ROOT_DIR}/Levels/dialog.miniska
 	${GAME_ROOT_DIR}/Levels/jump_wall.miniska
@@ -176,6 +179,14 @@ add_executable(sad_dungeon_test ${GAME_ROOT_DIR}/tests/dungeon/LayoutTest.cpp ${
 target_include_directories(sad_dungeon_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World)
 target_compile_features(sad_dungeon_test PRIVATE cxx_std_17)
 add_test(NAME sad_dungeon COMMAND sad_dungeon_test)
+
+# tools/dungeon-put : a dungeon written in the world of a run
+if(NOT EMSCRIPTEN)
+	add_executable(sad_dungeon_put ${GAME_ROOT_DIR}/tests/dungeon/PutDungeon.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	target_include_directories(sad_dungeon_put PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+	target_compile_features(sad_dungeon_put PRIVATE cxx_std_17)
+	target_link_libraries(sad_dungeon_put Threads::Threads)
+endif()
 
 # The screens of the scripts (Gameplay/Data/ScreenModel.h, plain C++)
 add_executable(sad_screen_test ${GAME_ROOT_DIR}/tests/screen/ScreenModelTest.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/Data/ScreenModel.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/Data/Palette.cpp)

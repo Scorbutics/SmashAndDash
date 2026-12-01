@@ -1,0 +1,180 @@
+# The circuit (the tower) : conduits of ink, 5 x 3. A touch turns one a quarter. From the source on the left to the lamp on the right, all of
+# them joined : the lamp is lit. A conduit : the sides it opens on (1 up, 2 right, 4 down, 8 left). The state : a digit of base 4 a conduit (how
+# many quarters it was turned)
+Dice = import "wd:Levels/puzzles/dice"
+
+Width = 5
+Height = 3
+Count = 15
+DX = [0, 1, 0, -1]
+DY = [-1, 0, 1, 0]
+SIDES = [1, 2, 4, 8]
+
+# A quarter of a turn, clockwise
+turned = function(sides: int, quarters: int) : int do
+	result = sides
+	for(k = 0
+	 k < quarters % 4
+	 k = k + 1) do
+		result = result * 2 % 16 + result / 8
+	end
+	return result
+end
+
+has = function(sides: int, d: int) : bool do
+	return (sides / SIDES[d]) % 2 == 1
+end
+
+# The way of the light, drawn : its cells, from the left column to the right one
+way = function(dice: int[]) : int[] do
+	cell = Width * Dice.roll(dice, Height)
+	cells = []: int
+	cells = cells + (cell + 0)
+	while cell % Width < Width - 1 do
+		row = cell / Width
+		# (Along its column for a while, never back, then to the right)
+		target = Dice.roll(dice, Height)
+		while row != target do
+			if row < target
+				row = row + 1
+			else
+				row = row - 1
+			end
+			cells = cells + (row * Width + cell % Width)
+		end
+		cell = row * Width + cell % Width + 1
+		cells = cells + (cell + 0)
+	end
+	return cells
+end
+
+# The side of a cell towards another one
+towards = function(from: int, to: int) : int do
+	if to == from + 1
+		return 1
+	end
+	if to == from - 1
+		return 3
+	end
+	if to > from
+		return 2
+	end
+	return 0
+end
+
+# [the sides of each as it is at the start x 15, the row of the source, the row of the lamp, the quarters each is to be turned x 15]
+layout = function(seed: int) : int[] do
+	dice = Dice.from(seed)
+	cells = way(dice)
+	good = []: int
+	for(k = 0
+	 k < Count
+	 k = k + 1) do
+		shape = 5
+		if Dice.roll(dice, 2) == 0
+			shape = 3
+		end
+		good = good + turned(shape, Dice.roll(dice, 4))
+	end
+	quarters = []: int
+	for(k = 0
+	 k < Count
+	 k = k + 1) do
+		quarters = quarters + 0
+	end
+	total = 0
+	cells | (cell, n) do
+		into = 3
+		if n > 0
+			into = towards(cell, cells[n - 1])
+		end
+		out = 1
+		if n < cells.size() - 1
+			out = towards(cell, cells[n + 1])
+		end
+		good[cell] = SIDES[into] + SIDES[out]
+		back = Dice.roll(dice, 4)
+		# (A straight one is the same after two)
+		if good[cell] == 5 || good[cell] == 10
+			back = back % 2
+		end
+		# (The first two are never as they should be)
+		if n < 2 && back == 0
+			back = 1
+		end
+		quarters[cell] = back
+		total = total + back
+	end
+	result = []: int
+	good | (sides, k) do
+		result = result + turned(sides, (4 - quarters[k]) % 4)
+	end
+	return result + (cells[0] / Width) + (cells[cells.size() - 1] / Width) + quarters
+end
+
+# Which ones the light reaches, from the source (their places)
+lit = function(sides: int[], source: int) : int[] do
+	first = source * Width
+	if has(sides[first], 3) == false
+		return []: int
+	end
+	list = []: int
+	list = list + (first + 0)
+	i = 0
+	while i < list.size() do
+		x = list[i] % Width
+		y = list[i] / Width
+		for(d = 0
+		 d < 4
+		 d = d + 1) do
+			nx = x + DX[d]
+			ny = y + DY[d]
+			if has(sides[list[i]], d) && nx >= 0 && nx < Width && ny >= 0 && ny < Height
+				n = ny * Width + nx
+				if has(sides[n], (d + 2) % 4) && list.contains(n) == false
+					list = list + n
+				end
+			end
+		end
+		i = i + 1
+	end
+	return list
+end
+
+# The conduits after the touches kept in a state
+now = function(p: int[], state: int) : int[] do
+	result = []: int
+	rest = state
+	for(k = 0
+	 k < Count
+	 k = k + 1) do
+		result = result + turned(p[k], rest % 4)
+		rest = rest / 4
+	end
+	return result
+end
+
+done = function(sides: int[], source: int, lamp: int) : bool do
+	last = lamp * Width + Width - 1
+	return lit(sides, source).contains(last) && has(sides[last], 1)
+end
+
+# Where one stands (x + 100 y)
+at = function(k: int) : int do
+	return 4 + (k % Width) * 2 + 100 * (5 + (k / Width) * 2)
+end
+
+solution = function(seed: int) : int[] do
+	p = layout(seed)
+	result = []: int
+	for(k = 0
+	 k < Count
+	 k = k + 1) do
+		for(n = 0
+		 n < p[Count + 2 + k]
+		 n = n + 1) do
+			result = result + at(k)
+		end
+	end
+	return result
+end

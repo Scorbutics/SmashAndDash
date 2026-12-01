@@ -5,7 +5,7 @@
 kind = function(item: int) : string do
 	return match item
 		when 0, 1, 6 then "heal"
-		when 2, 4, 5, 30, 31, 32, 33 then "ball"
+		when 2, 4, 5, 30, 31, 32, 33, 45 then "ball"
 		else ""
 	end
 end
@@ -32,13 +32,14 @@ tint = function(item: int) : string[] do
 		when 31 then ["Normal", "Poison", "Spectre"]
 		when 32 then ["Glace", "Eau", "Psy"]
 		when 33 then ["Feu", "Sol", "Roche", "Combat"]
+		when 45 then ["Electrique", "Vol", "Dragon"]
 		else []: string
 	end
 end
 
 # The chance of a ball, percents of the one of a Pokeball (0 : not a ball), thrown at a Pokemon of these types
 ball = function(item: int, type1: string, type2: string) : int do
-	if item >= 30 && item <= 33
+	if (item >= 30 && item <= 33) || item == 45
 		if tint(item).contains(type1) || tint(item).contains(type2)
 			return 200
 		end

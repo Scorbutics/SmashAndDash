@@ -55,6 +55,10 @@ def at(game, dungeon, step, level=None):
         wanted.update(dungeon.done(s))
     for name, value in wanted.items():
         game.set(name, value)
+    # (A chest its puzzle seals : solved, the puzzles have their own checks)
+    t = dungeon.steps.get(step)
+    if getattr(t, "what", "") == "chest" and t.room in dungeon.rooms:
+        game.set(f"{dungeon.id}_solved_{t.room}", 1)
     puzzle = dungeon.steps["song"]
     room = (puzzle[0] if isinstance(puzzle, list) else puzzle).room
     for name in ("song", "basins", "from", "canvas"):

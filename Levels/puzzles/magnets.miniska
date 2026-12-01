@@ -1,0 +1,144 @@
+# The magnets (the tower) : four poles ; one that is touched draws the iron block to its side until something stops it. It has to come onto its
+# plate (it is caught by it as it passes). The cells : as the crucible's, 0 free, 1 a pillar (the poles are some).
+Dice = import "wd:Levels/puzzles/dice"
+Crucible = import "wd:Levels/puzzles/crucible"
+
+# The seeds whose first draw is a good one (tools/puzzles-seeds)
+SEEDS = [1, 6, 8, 10, 12, 14, 16, 18, 25, 32, 35, 38, 43, 46, 49, 50, 53, 55, 56, 57, 60, 61, 63, 66, 75, 77, 78, 79, 91, 92, 95, 97, 99, 112, 115, 119, 135, 143, 148, 149, 160, 161, 163, 178, 180, 181, 189, 191, 194, 196, 205, 217, 222, 228, 231, 234, 238, 243, 244, 254]
+
+# The poles : down, right, up, left (the direction they draw to)
+POLES = [1008, 713, 408, 703]
+
+# A puzzle : [its cells x 77, the block, the plate]
+draw = function(dice: int[]) : int[] do
+	p = []: int
+	for(k = 0
+	 k < Crucible.Cells
+	 k = k + 1) do
+		cell = 0
+		if Dice.roll(dice, 100) < 14
+			cell = 1
+		end
+		p = p + cell
+	end
+	a = Crucible.Width * (1 + Dice.roll(dice, Crucible.Height - 2)) + 1 + Dice.roll(dice, Crucible.Width - 2)
+	b = Crucible.Width * (1 + Dice.roll(dice, Crucible.Height - 2)) + 1 + Dice.roll(dice, Crucible.Width - 2)
+	p[a] = 0
+	p[b] = 0
+	POLES | (at, d) do
+		p[Crucible.index(at % 100, at / 100)] = 1
+	end
+	return p + a + b
+end
+
+# The poles to touch, in order : their directions ; [] : no way
+pulls = function(p: int[]) : int[] do
+	if p[Crucible.Cells] == p[Crucible.Cells + 1]
+		return []: int
+	end
+	list = [p[Crucible.Cells]]
+	from = [-1]
+	how = [-1]
+	found = -1
+	i = 0
+	while i < list.size() && found < 0 do
+		for(d = 0
+		 d < 4 && found < 0
+		 d = d + 1) do
+			n = Crucible.slide(p, list[i], d)
+			if list.contains(n) == false
+				list = list + n
+				from = from + i
+				how = how + d
+				if n == p[Crucible.Cells + 1]
+					found = list.size() - 1
+				end
+			end
+		end
+		i = i + 1
+	end
+	result = []: int
+	while found > 0 do
+		result = [how[found]] + result
+		found = from[found]
+	end
+	return result
+end
+
+# Each pole can be walked to : a free cell beside it that reaches the edge
+open = function(p: int[]) : bool do
+	seen = Crucible.walked(p, p[Crucible.Cells])
+	result = true
+	POLES | (at, d) do
+		k = Crucible.index(at % 100, at / 100)
+		near = false
+		for(n = 0
+		 n < 4
+		 n = n + 1) do
+			x = k % Crucible.Width + Crucible.DX[n]
+			y = k / Crucible.Width + Crucible.DY[n]
+			# (The poles are on the edge of the cells : the ring beside them)
+			if Crucible.inside(x, y) == false
+				near = true
+			else if seen[y * Crucible.Width + x]
+				near = true
+			end
+		end
+		if near == false
+			result = false
+		end
+	end
+	return result
+end
+
+# Wherever the iron stops, no free cell is shut in (the player could be there)
+airy = function(p: int[]) : bool do
+	stops = [p[Crucible.Cells]]
+	i = 0
+	result = true
+	while i < stops.size() && result do
+		seen = Crucible.walked(p, stops[i])
+		for(k = 0
+		 k < Crucible.Cells
+		 k = k + 1) do
+			if p[k] == 0 && k != stops[i] && k != p[Crucible.Cells + 1] && seen[k] == false
+				result = false
+			end
+		end
+		for(d = 0
+		 d < 4
+		 d = d + 1) do
+			n = Crucible.slide(p, stops[i], d)
+			if n != p[Crucible.Cells + 1] && stops.contains(n) == false
+				stops = stops + n
+			end
+		end
+		i = i + 1
+	end
+	return result
+end
+
+start = function(seed: int) : int[] do
+	return Dice.from(seed)
+end
+
+attempt = function(dice: int[]) : int[] do
+	p = draw(dice)
+	count = pulls(p).size()
+	if count >= 4 && count <= 8 && open(p) && airy(p)
+		return p
+	end
+	return []: int
+end
+
+layout = function(seed: int) : int[] do
+	return draw(Dice.from(SEEDS[seed % SEEDS.size()]))
+end
+
+solution = function(seed: int) : int[] do
+	result = []: int
+	pulls(layout(seed)) | (d) do
+		result = result + POLES[d]
+	end
+	return result
+end

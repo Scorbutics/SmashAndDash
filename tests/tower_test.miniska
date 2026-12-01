@@ -1,0 +1,37 @@
+# The puzzles of the tower (Levels/puzzles) : each seed has one that can be solved
+Test = import "bind:std.native.test"
+Circuit = import "wd:Levels/puzzles/circuit"
+Magnets = import "wd:Levels/puzzles/magnets"
+Flash = import "wd:Levels/puzzles/flash"
+Crucible = import "wd:Levels/puzzles/crucible"
+run = function(args: string[]) do
+	for(seed = 1
+	 seed < 40
+	 seed = seed + 1) do
+		p = Circuit.layout(seed * 131)
+		sides = Circuit.now(p, 0)
+		Test.check(Circuit.done(sides, p[15], p[16]) == false, "the circuit is not done at the start " + (seed: string))
+		moves = Circuit.solution(seed * 131)
+		Test.check(moves.size() >= 2 && moves.size() <= 30, "its touches " + (moves.size(): string))
+		moves | (m) do
+			k = (m % 100 - 4) / 2 + 5 * ((m / 100 - 5) / 2)
+			sides[k] = Circuit.turned(sides[k], 1)
+		end
+		Test.check(Circuit.done(sides, p[15], p[16]), "the circuit " + (seed: string))
+		walk = Flash.layout(seed * 131)
+		Test.check(walk.size() >= 7 && walk.size() <= 16 && walk[0] == Flash.goal(), "the flash")
+		Test.check(Flash.pits(seed * 131).size() == 76 - walk.size(), "its pits")
+	end
+	for(seed = 1
+	 seed < 7
+	 seed = seed + 1) do
+		m = Magnets.layout(seed * 131)
+		at = m[77]
+		moves = Magnets.pulls(m)
+		Test.check(moves.size() >= 4 && moves.size() <= 8, "the magnets " + (moves.size(): string))
+		moves | (d) do
+			at = Crucible.slide(m, at, d)
+		end
+		Test.equal((at: string), (m[78]: string), "the block on its plate")
+	end
+end

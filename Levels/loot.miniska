@@ -12,8 +12,8 @@ Camp = 25
 Baits = 26
 Brazier = 34
 # By kind : the tree, the forge, the cave, the workshop
-PIGMENTS = [22, 24, 23, 21]
-BALLS = [31, 33, 32, 30]
+PIGMENTS = [22, 24, 23, 21, 37]
+BALLS = [31, 33, 32, 30, 45]
 DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
 Lots = 6
 
@@ -115,6 +115,9 @@ KINDS = ["w_arbre_", "w_forge_", "w_grotte_", "w_atelier_"]
 
 # The shard of this kind is the player's now : false, it had it already
 shard = function(k: int) : bool do
+	if k >= KINDS.size()
+		return false
+	end
 	if Carnet.claim("eclat_" + (k: string)) == false
 		return false
 	end

@@ -15,7 +15,8 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 	const auto seed = infinite.seed();
 	const auto home = RegionOf(start.first, start.second) == Cell2{ rx, ry };
 	const auto chosen = Chosen(rx, ry, seed);
-	if (!home && !chosen) {
+	const auto tower = !home && !chosen && Tower(infinite, rx, ry, RegionOf(start.first, start.second));
+	if (!home && !chosen && !tower) {
 		return std::nullopt;
 	}
 	// An open place, off what stands there, not on the edge of a chunk ; the one of the start : a short walk from the village
@@ -64,9 +65,11 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 	const auto cy = FloorDiv(site.y, Chunk);
 	// (The one of the start : the tree, whatever the faction there)
 	site.place.first = home;
-	site.place.theme = ThemeOf(home ? 1 : FactionOf(rx, ry));
+	site.place.theme = ThemeOf(home ? 1 : tower ? 4 : FactionOf(rx, ry));
 	site.place.id = "w_" + site.place.theme.kind + "_" + std::to_string(rx) + "_" + std::to_string(ry);
-	site.place.level = std::max(3, infinite.zoneLevel(cx, cy));
+	// (The tower : for who beat the four others)
+	constexpr auto TowerLevel = 35;
+	site.place.level = std::max(tower ? TowerLevel : 3, infinite.zoneLevel(cx, cy));
 	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 	site.place.x = site.x - cx * Chunk;
 	site.place.y = site.y - cy * Chunk + 1;
@@ -115,9 +118,11 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 				}
 				const auto l = 190 + open * 11;
 				auto* p = light.at(x, y);
-				p[0] = static_cast<std::uint8_t>(l + 8);
-				p[1] = static_cast<std::uint8_t>(l);
-				p[2] = static_cast<std::uint8_t>(l - 18);
+				// (The tower : the light of the bolts, cold)
+				const auto cold = site.place.theme.faction == 4;
+				p[0] = static_cast<std::uint8_t>(cold ? l - 44 : l + 8);
+				p[1] = static_cast<std::uint8_t>(cold ? l - 24 : l);
+				p[2] = static_cast<std::uint8_t>(cold ? l + 14 : l - 18);
 			}
 		}
 		worldgen::WriteFile((map / (floor.name + "L.png")).string(), worldgen::EncodePng(light));

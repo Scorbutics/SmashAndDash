@@ -22,7 +22,7 @@ if not args:
 game = Game(args[0])
 world = glob.glob(f"{game.folder}/Saves/*/World")[0]
 SIDES = {"W": 0, "A": 1, "S": 2, "D": 3}
-KEEP = ["cuts", "lianas", "water", "crucible", "mosaic"]
+KEEP = ["cuts", "lianas", "water", "crucible", "mosaic", "circuit", "magnets", ""]
 begin = time.time()
 
 
@@ -44,7 +44,7 @@ def walker(order, *values):
     answer = game.eval(f"Walker.{order}({', '.join(str(v) for v in values)})", timeout=100)
     if answer.startswith("no way"):
         # (A fight ended beside the stairs, its next step took them : it looked for a block of the other floor)
-        if game.where()[2] != here:
+        if game.where()[2] != here or not re.match(r"w_[a-z]+_", game.where()[2]):
             return f"map {game.where()[2]}"
         raise Failure(answer)
     return answer
@@ -69,10 +69,21 @@ class Play:
                 self.walls(here)
             if here == floor:
                 return
+            if here not in self.d.floors:
+                # (A fight beside the way out : it stepped out)
+                x, y = next((x, y) for f, x, y, rest in self.d.ways if f == self.d.floors[0] and rest[0] not in self.d.floors)
+                game.warp(self.d.floors[0], x, y - 2)
+                continue
             up = int(floor[-1]) > int(here[-1])
             wanted = f"{self.d.id}_{int(here[-1]) + (1 if up else -1)}"
             x, y = next((x, y) for f, x, y, rest in self.d.ways if f == here and rest[0] == wanted)
-            answer = to(x, y)
+            try:
+                answer = to(x, y)
+            except Failure:
+                # (A fight that ended on another map)
+                if game.where()[2] == here:
+                    raise
+                continue
             if not answer.startswith("map"):
                 game.wait(900)
         fail(f"no way to {floor}")
@@ -126,9 +137,18 @@ class Play:
         ox, oy = t.x * 48 - px, t.y * 48 - py
         key = ("D" if ox > 0 else "A") if abs(ox) > abs(oy) else ("S" if oy > 0 else "W")
         dx, dy = {"S": (0, 1), "W": (0, -1), "D": (1, 0), "A": (-1, 0)}[key]
+        # (Beside a door in front of the stairs : the key slides along it, the player is not on its way)
+        step = next((s for s in self.d.steps if self.d.steps[s] is t), None)
+        if step is None or key != self.d.sides.get(step):
+            return
+        fights = lambda: open(f"{game.folder}/stdout.log", errors="replace").read().count("Battle over")
+        fought = fights()
         game.press(key, 70)
         game.wait(300)
         x, y, now = game.where()
+        # (A fight moves the player)
+        if fights() != fought or game.fighting():
+            return
         if now != name or (x - t.x) * dx + (y - t.y) * dy > 0:
             fail(f"the closed {t} is walked through")
 
@@ -173,6 +193,9 @@ class Play:
         """The puzzle that fills a room (Levels/puzzle.miniska) ; what brings back out of it."""
         floor, kind, x0, y0, seed = self.d.rooms[room]
         self.go(floor)
+        if kind == 7:
+            # (The flash : the walker knows its pits, it goes to the chest by the safe way ; the player off its traps from here)
+            return []
         moves = [int(m) for m in game.eval(f'P = import "wd:Levels/puzzle"\nP.solution({kind}, {seed}) | (m) do\nDev.reply((m: string))\nend').split()]
         self.moves(room, moves)
         ok(f"the puzzle {kind} of the room {room} ({len(moves)} moves)")
@@ -224,7 +247,9 @@ class Play:
 
 def main():
     ident = option("--id")
-    if ident:
+    # (Already in it : tools/dungeon-put)
+    inside = bool(ident) and game.where()[2].startswith(ident + "_")
+    if ident and not inside:
         x, y = [int(v) for v in open(f"{world}/{ident}.landmark").read().split()]
         game.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40 + 3)
         game.wait(1200)
@@ -234,9 +259,10 @@ def main():
     play = Play(ident)
     if "--leave" not in sys.argv:
         chunk, x, y = play.d.chunk()
-        game.warp(chunk, x, y + 3)
-        game.wait(1200)
-        for _ in range(3):
+        if not inside:
+            game.warp(chunk, x, y + 3)
+            game.wait(1200)
+        for _ in range(0 if inside else 3):
             if walker("use", play.d.x, play.d.y, 0).startswith("map") or game.where()[2].startswith(play.d.id):
                 break
         if not game.where()[2].startswith(play.d.id):

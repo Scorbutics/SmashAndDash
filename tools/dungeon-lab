@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/dungeon-lab [--theme arbre|forge|grotte|atelier] [--seeds 1-200] [--jobs 8] : dungeons played as data, without the game : their floors (the
+"""tools/dungeon-lab [--theme arbre|forge|grotte|atelier|fleche] [--seeds 1-200] [--jobs 8] : dungeons played as data, without the game : their floors (the
 code of the generator, sad_dungeon_test dump), what stands there, the order it is done in. Each one : everything can be done (doors, keys,
 nests, obstacles, bars, chests, the boss), from everywhere the player can come back to the entrance, what closes a way closes it (no way
 around, the diagonals too), nothing stands on the ways of a puzzle (its ring), each event is on a block that can be walked to.
@@ -14,7 +14,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sadlib import ROOT, Dungeon, Failure, Thing  # noqa: E402
 
-FACTIONS = {"atelier": 0, "arbre": 1, "forge": 2, "grotte": 3}
+FACTIONS = {"atelier": 0, "arbre": 1, "forge": 2, "grotte": 3, "fleche": 4}
 CLOSING = ("door", "obstacle", "gate", "bossdoor")
 
 
