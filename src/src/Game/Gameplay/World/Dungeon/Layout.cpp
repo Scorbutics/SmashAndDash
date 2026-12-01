@@ -291,60 +291,9 @@ namespace {
 	};
 }
 
-dungeon::Theme dungeon::GiantTree() {
-	auto theme = Theme{};
-	theme.name = "L'Arbre creux";
-	theme.kind = "arbre";
-	theme.faction = 1;
-	theme.types = { "Feu", "Eau", "Plante", "Insecte" };
-	theme.wild = { 10, 16, 11, 19, 20, 17 };
-	theme.champions = { { 11, 3 }, { 14, 3 }, { 43, 7 }, { 46, 10 } };
-	theme.bosses = { { 12, 8 }, { 15, 12 } };
-	return theme;
-}
-
-dungeon::Theme dungeon::ThemeOf(const int faction) {
-	auto theme = GiantTree();
-	theme.faction = faction;
-	switch (faction) {
-	case 0:
-		theme.name = "L'Atelier sans couleurs";
-		theme.kind = "atelier";
-		theme.types = { "Psy", "Combat", "Insecte", "Electrique" };
-		theme.wild = { 16, 39, 52, 19, 63, 21 };
-		theme.champions = { { 39, 5 }, { 52, 6 }, { 108, 6 } };
-		theme.bosses = { { 96, 10 }, { 64, 13 }, { 122, 13 } };
-		break;
-	case 2:
-		theme.name = "La Forge engloutie";
-		theme.kind = "forge";
-		theme.types = { "Eau", "Combat", "Sol", "Electrique" };
-		theme.wild = { 74, 66, 27, 58, 111, 50 };
-		theme.champions = { { 27, 5 }, { 66, 6 }, { 104, 5 } };
-		// (The level of the master follows the player : Levels/faction.miniska masterLevel)
-		theme.bosses = { { 75, 10 } };
-		break;
-	case 3:
-		theme.name = "La Grotte des marées";
-		theme.kind = "grotte";
-		theme.types = { "Plante", "Electrique", "Combat", "Feu" };
-		theme.wild = { 60, 41, 54, 98, 79, 118 };
-		theme.champions = { { 60, 3 }, { 54, 6 }, { 98, 3 } };
-		theme.bosses = { { 61, 8 }, { 80, 12 }, { 99, 10 } };
-		break;
-	// The tower of the storms : nobody's (an old civilization's)
-	case 4:
-		theme.name = "La Flèche";
-		theme.kind = "fleche";
-		theme.types = { "Electrique", "Sol", "Psy", "Combat" };
-		theme.wild = { 81, 100, 25, 92, 63, 101 };
-		// (Measured : a team of four at 40, its types neutral, wins 3 times in 4 ; of the ground, always)
-		theme.champions = { { 82, 12 }, { 101, 11 } };
-		theme.bosses = { { 125, 17 } };
-		break;
-	default: break;
-	}
-	return theme;
+const char* dungeon::KindOf(const int faction) {
+	static constexpr const char* Kinds[Factions] = { "atelier", "arbre", "forge", "grotte", "fleche" };
+	return Kinds[faction];
 }
 
 int dungeon::FactionOf(const int rx, const int ry) {

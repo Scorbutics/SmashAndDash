@@ -75,6 +75,7 @@ void worldgen::InfiniteWriter::prepare() {
 	}
 	m_world->setFord(m_ford->sand);
 	m_world->setMoats([this](int rx, int ry) { return dungeon::MoatOf(*m_plain, rx, ry); });
+	m_dungeons = dungeon::LoadCatalog(m_resources.dungeons);
 	auto data = std::make_unique<Data>();
 	const auto root = m_resources.root + "/Worldgen";
 	auto shapesFile = std::ifstream{ root + "/shapes.txt" };
@@ -186,7 +187,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		const auto near = moat ? moat : m_ford && m_ford->water > 0 && m_ford->region == std::pair<int, int>{ rx, ry } ? std::optional{ m_ford->end } : std::nullopt;
 		const auto from = start();
 		const auto at = from.map.find('_', 2);
-		built->dungeon = dungeon::SiteOf(*m_world, *built->world, rx, ry, { std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y }, near);
+		built->dungeon = dungeon::SiteOf(*m_dungeons, *m_world, *built->world, rx, ry, { std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y }, near);
 		if (built->dungeon && !moat) {
 			const auto around = dungeon::Surroundings(*built->dungeon);
 			clear.insert(clear.end(), around.begin(), around.end());

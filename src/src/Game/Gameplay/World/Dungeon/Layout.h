@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -51,19 +52,25 @@ namespace dungeon {
 		int parts = 0;
 	};
 
-	// What a theme asks for : its types of obstacles, its size
 	// A guardian : its species, the levels it stands below the ones of its place (its grade adds its own : 8 a champion, 10 a boss)
 	struct Guardian {
 		int species = 0;
 		int below = 0;
 	};
 
+	constexpr int Factions = 5;
+	// The kind of the theme of a faction : the workshop, the tree, the forge, the sea cave, the tower
+	const char* KindOf(int faction);
+
+	// What a theme asks for : its types of obstacles, its size ; its content is data (Catalog.h)
 	struct Theme {
 		std::string name;
 		// Its maps w_<kind>_<rx>_<ry>_<floor>, its chipset Resources/Dungeon/<kind>.png, its landmark Menu/landmarks/<kind>.png
 		std::string kind;
 		// Its faction (Levels/faction.miniska) : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees ; 4 : the tower, nobody's
 		int faction = 1;
+		// The species of the nest of each type
+		std::map<std::string, int> nests;
 		// What is met in its rooms
 		std::vector<int> wild;
 		// (Drawn from the seed)
@@ -72,9 +79,6 @@ namespace dungeon {
 		int width = 4;
 		int height = 3;
 	};
-	Theme GiantTree();
-	// The theme of a faction : the tree, the forge, the sea cave, the workshop
-	Theme ThemeOf(int faction);
 	// The faction of a region (the same as Levels/faction.miniska factionOf)
 	int FactionOf(int rx, int ry);
 

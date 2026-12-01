@@ -4,7 +4,7 @@
 //   tools/web/sad-web up <id> [--env SAD_X=1]... [--build build-web] [--frames N] [--timeout S] [--mobile]
 //       serves <build>/game/bin on 127.0.0.1 (a free port), opens it in headless Chromium (a fresh profile : its own
 //       IndexedDB saves), the SAD_... environment in the URL ; --mobile : a phone (412 x 915, touch, 2.6 pixels a point) ; ready once the game has drawn N frames (default 60)
-//   tools/web/sad-web shot <id> <name>            the page's canvas as <run>/shots/<name>.png
+//   tools/web/sad-web shot <id> <name> [--page]   the page's canvas as <run>/shots/<name>.png (--page : the whole page, with its pad)
 //   tools/web/sad-web press <id> <key> [ms]       a key of the keyboard (Playwright names : Enter, KeyW, Digit1, Space...)
 //   tools/web/sad-web click <id> <x> <y>         a click (a tap with --mobile) at a point of the canvas, in pixels of the page
 //   tools/web/sad-web console <id> [--grep RE] [--tail N]   the console of the page (the game's logs, errors)
@@ -108,7 +108,7 @@ async function daemon(id, options) {
 					answer = { ok: true, url: pageUrl, frames: await page.evaluate(() => (window.Module && Module.skaFrames) || 0) };
 				} else if (message.action === "shot") {
 					const file = path.join(folder, "shots", `${message.name.replace(/\.png$/, "")}.png`);
-					await page.locator("#canvas").screenshot({ path: file });
+					await (message.page ? page : page.locator("#canvas")).screenshot({ path: file });
 					answer = { ok: true, path: file, frames: await page.evaluate(() => (window.Module && Module.skaFrames) || 0) };
 				} else if (message.action === "press") {
 					await page.locator("#canvas").focus();
@@ -231,7 +231,7 @@ async function main() {
 		console.log(lines.length ? lines.join("\n") : "(no lines)");
 		return;
 	}
-	const message = action === "shot" ? { action, name: rest[0] || "shot" }
+	const message = action === "shot" ? { action, name: rest[0] || "shot", page: rest.includes("--page") }
 		: action === "press" ? { action, key: rest[0], ms: Number(rest[1] || 100) }
 		: action === "eval" ? { action, code: rest.join(" ") }
 		: action === "skalang" ? { action, code: rest.join(" ") }

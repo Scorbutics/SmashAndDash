@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
 		for (auto rx = hx - around; rx <= hx + around; rx++) {
 			auto plan = RegionBuilder{ infinite, rx, ry };
 			auto world = plan.build(shapes, templates);
-			const auto site = dungeon::SiteOf(infinite, *world, rx, ry, { center.first, center.second }, infinite.moatOf(rx, ry));
+			const auto site = dungeon::SiteOf(dungeon::LoadCatalog(SAD_DUNGEONS), infinite, *world, rx, ry, { center.first, center.second }, infinite.moatOf(rx, ry));
 			if (!site || infinite.moatOf(rx, ry)) {
 				continue;
 			}

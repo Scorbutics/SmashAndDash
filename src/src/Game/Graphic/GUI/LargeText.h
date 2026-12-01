@@ -6,6 +6,7 @@ namespace Ui {
 	bool LargeText();
 	// The size a text of the interface is drawn at
 	unsigned int TextSize(unsigned int size);
-	// The page hides what a menu does not need (the buttons of the skills of its pad)
-	void TellMenu(bool open);
+	// The page shows the buttons of its pad that apply (shell.html : the same numbers)
+	enum class Pad { Map = 0, Battle = 1, Menu = 2 };
+	void TellPad(Pad pad);
 }

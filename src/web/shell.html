@@ -22,16 +22,40 @@
 	#dpad span.on { background: rgba(255, 255, 255, 0.45); }
 	#dpad [data-key=w] { left: 52px; top: 4px; } #dpad [data-key=s] { left: 52px; bottom: 4px; }
 	#dpad [data-key=a] { left: 4px; top: 52px; } #dpad [data-key=d] { right: 4px; top: 52px; }
-	#buttons { display: grid; grid-template-columns: repeat(3, 54px); gap: 8px; }
-	#buttons button { width: 54px; height: 54px; border-radius: 50%; padding: 0; font-size: 16px; font-weight: bold;
-		background: rgba(255, 255, 255, 0.15); color: rgba(255, 255, 255, 0.8); border: 2px solid rgba(255, 255, 255, 0.3); }
+	/* The buttons under the right thumb : those that apply (body data-pad, told by the game), each at its place from the bottom right corner,
+		the main one the biggest, in the corner */
+	#buttons { position: relative; width: 210px; height: 150px; pointer-events: none; }
+	#pad #buttons { pointer-events: none; }
+	#buttons button { position: absolute; display: none; width: 54px; height: 54px; border-radius: 50%; padding: 0; font-size: 12px; font-weight: bold;
+		background: rgba(255, 255, 255, 0.15); color: rgba(255, 255, 255, 0.85); border: 2px solid rgba(255, 255, 255, 0.3); }
 	#buttons button.on { background: rgba(255, 255, 255, 0.45); }
-	/* A menu : only what it uses */
-	body.menu #buttons button:not([data-key=Enter]):not([data-key=Backspace]):not([data-key=m]) { visibility: hidden; }
-	#buttons .skill { background: rgba(255, 170, 60, 0.25); }
+	body:not([data-pad=battle]) .in-battle, body[data-pad=battle] .on-map { display: none; }
+	#buttons .skill { background: rgba(255, 170, 60, 0.25); font-size: 18px; }
+	body[data-pad=map] [data-for~=map], body[data-pad=battle] [data-for~=battle], body[data-pad=menu] [data-for~=menu] { display: block !important; }
+	/* The map : A, the jump beside it, the run above ; the menu apart */
+	body[data-pad=map] #buttons [data-key=Enter] { right: 0; bottom: 0; width: 84px; height: 84px; font-size: 24px; }
+	body[data-pad=map] #buttons [data-key=" "] { right: 96px; bottom: 0; width: 66px; height: 66px; }
+	body[data-pad=map] #buttons [data-key=Shift] { right: 15px; bottom: 96px; }
+	body[data-pad=map] #buttons [data-key=m] { right: 108px; bottom: 96px; }
+	/* A battle : the dodge, the skills around it, the rest above */
+	body[data-pad=battle] #buttons { height: 242px; }
+	body[data-pad=battle] #buttons [data-key=" "] { right: 0; bottom: 0; width: 84px; height: 84px; font-size: 14px; }
+	body[data-pad=battle] #buttons .skill { width: 50px; height: 50px; }
+	body[data-pad=battle] #buttons [data-key="1"] { right: 119px; bottom: 6px; }
+	body[data-pad=battle] #buttons [data-key="2"] { right: 104px; bottom: 67px; }
+	body[data-pad=battle] #buttons [data-key="3"] { right: 65px; bottom: 108px; }
+	body[data-pad=battle] #buttons [data-key="4"] { right: 4px; bottom: 123px; }
+	body[data-pad=battle] #buttons [data-key=e], body[data-pad=battle] #buttons [data-key=r], body[data-pad=battle] #buttons [data-key=f],
+	body[data-pad=battle] #buttons [data-key=Enter] { bottom: 192px; width: 46px; height: 46px; font-size: 11px; }
+	body[data-pad=battle] #buttons [data-key=e] { right: 156px; } body[data-pad=battle] #buttons [data-key=r] { right: 104px; }
+	body[data-pad=battle] #buttons [data-key=f] { right: 52px; } body[data-pad=battle] #buttons [data-key=Enter] { right: 0; font-size: 18px; }
+	/* A menu, a message, the title : A and B */
+	body[data-pad=menu] #buttons [data-key=Enter] { right: 0; bottom: 0; width: 84px; height: 84px; font-size: 24px; }
+	body[data-pad=menu] #buttons [data-key=Backspace] { right: 96px; bottom: 0; width: 66px; height: 66px; font-size: 20px; }
+	body[data-pad=menu] #buttons [data-key=m] { right: 108px; bottom: 96px; }
 </style>
 </head>
-<body>
+<body data-pad="menu">
 <main>
 	<canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
 	<div id="status">Chargement…</div>
@@ -41,10 +65,14 @@
 <div id="pad">
 	<div id="dpad"><span data-key="w">▲</span><span data-key="a">◀</span><span data-key="s">▼</span><span data-key="d">▶</span></div>
 	<div id="buttons">
-		<button class="skill" data-key="1">1</button><button class="skill" data-key="2">2</button><button data-key="Enter">A</button>
-		<button class="skill" data-key="3">3</button><button class="skill" data-key="4">4</button><button data-key="Backspace">B</button>
-		<button data-key="e" style="font-size: 11px">Obj.</button><button data-key="r" style="font-size: 11px">Suiv.</button><button data-key="f" style="font-size: 11px">Lien</button><button data-key="m" style="font-size: 11px">Menu</button>
-		<button data-key="Shift" data-toggle style="font-size: 11px">Courir</button>
+		<button data-key="Enter" data-for="map battle menu">A</button>
+		<button data-key="Backspace" data-for="menu">B</button>
+		<button data-key=" " data-for="map battle"><span class="on-map">Saut</span><span class="in-battle">Esquive</span></button>
+		<button data-key="Shift" data-for="map" data-toggle>Courir</button>
+		<button data-key="m" data-for="map menu">Menu</button>
+		<button class="skill" data-key="1" data-for="battle">1</button><button class="skill" data-key="2" data-for="battle">2</button>
+		<button class="skill" data-key="3" data-for="battle">3</button><button class="skill" data-key="4" data-for="battle">4</button>
+		<button data-key="e" data-for="battle">Objet</button><button data-key="r" data-for="battle">Suiv.</button><button data-key="f" data-for="battle">Lien</button>
 	</div>
 </div>
 <script>
@@ -152,6 +180,8 @@
 		}
 		setTimeout(() => { event.target.textContent = "Copier le journal"; }, 2000);
 	});
+	// Asked to keep what the page stores (the saves, the package of the game) when the phone runs short of space : the browser decides
+	if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 	// The keys go to the game when the page is clicked
 	document.addEventListener("click", () => canvas.focus());
 	// The whole page in full screen : the pad stays visible
@@ -168,7 +198,7 @@
 		w: { key: "w", code: "KeyW" }, a: { key: "a", code: "KeyA" }, s: { key: "s", code: "KeyS" }, d: { key: "d", code: "KeyD" },
 		1: { key: "1", code: "Digit1" }, 2: { key: "2", code: "Digit2" }, 3: { key: "3", code: "Digit3" }, 4: { key: "4", code: "Digit4" },
 		e: { key: "e", code: "KeyE" }, r: { key: "r", code: "KeyR" }, f: { key: "f", code: "KeyF" }, m: { key: "m", code: "KeyM" },
-		Enter: { key: "Enter", code: "Enter" }, Backspace: { key: "Backspace", code: "Backspace" }, Shift: { key: "Shift", code: "ShiftLeft", location: 1 },
+		" ": { key: " ", code: "Space" }, Enter: { key: "Enter", code: "Enter" }, Backspace: { key: "Backspace", code: "Backspace" }, Shift: { key: "Shift", code: "ShiftLeft", location: 1 },
 	};
 	function sendKey(name, down) {
 		window.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", Object.assign({ bubbles: true, cancelable: true }, KEYS[name])));
@@ -215,6 +245,17 @@
 		button.addEventListener("contextmenu", (event) => event.preventDefault());
 	}
 	dpad.addEventListener("contextmenu", (event) => event.preventDefault());
+	// What the player can do (the game : LargeText.h Ui::Pad). A button that goes away under a finger is released ; "Courir" stays as it is
+	window.sadPad = (pad) => {
+		const name = ["map", "battle", "menu"][pad];
+		document.body.dataset.pad = name;
+		for (const button of document.querySelectorAll("#buttons button.on:not([data-toggle])")) {
+			if (!button.dataset.for.split(" ").includes(name)) {
+				button.classList.remove("on");
+				sendKey(button.dataset.key, false);
+			}
+		}
+	};
 	// An uncaught C++ exception : its type and its message (SkaWeb.cmake : EXCEPTION_STACK_TRACES), its stack in the console
 	const describe = (error) => {
 		if (typeof WebAssembly !== "undefined" && WebAssembly.Exception && error instanceof WebAssembly.Exception && Module.getExceptionMessage) {

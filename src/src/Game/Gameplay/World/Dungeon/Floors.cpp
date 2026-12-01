@@ -630,10 +630,6 @@ std::pair<int, int> dungeon::Start(const Layout& layout) {
 
 std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& place) {
 	const auto wild = WildOf(place, layout.seed);
-	// The Pokemon of a nest, by its type
-	const auto nest = [](const std::string& type) {
-		return type == "Feu" ? 37 : type == "Eau" ? 60 : type == "Plante" ? 43 : type == "Combat" ? 66 : type == "Sol" ? 27 : type == "Electrique" ? 100 : type == "Psy" ? 63 : 10;
-	};
 	auto count = 0;
 	auto columns = 0;
 	auto rows = 0;
@@ -763,7 +759,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			placed("wild", sx, sy, S(wild[static_cast<std::size_t>(i) % wild.size()]) + ", " + S(level));
 			placed("wild", Spot(layout, place, i, 1).first, Spot(layout, place, i, 1).second, S(wild[static_cast<std::size_t>(i + room.part + 1) % wild.size()]) + ", " + S(level));
 			break;
-		case RoomKind::Nest: placed("nest", sx, sy, S(nest(room.type)) + ", " + S(level) + ", " + room.type); break;
+		case RoomKind::Nest: placed("nest", sx, sy, S(place.theme.nests.at(room.type)) + ", " + S(level) + ", " + room.type); break;
 		// (The small key : once the lanterns are all lit, each one lights or puts out its neighbours too)
 		case RoomKind::Key: {
 			const auto small = SmallPuzzle(place, layout.seed, keys++);

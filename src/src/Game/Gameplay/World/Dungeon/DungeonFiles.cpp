@@ -11,7 +11,7 @@
 
 namespace fs = std::filesystem;
 
-std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const worldgen::World& world, const int rx, const int ry, const std::pair<int, int> start, const std::optional<std::pair<int, int>> near) {
+std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const int rx, const int ry, const std::pair<int, int> start, const std::optional<std::pair<int, int>> near) {
 	using namespace worldgen;
 	const auto seed = infinite.seed();
 	const auto home = RegionOf(start.first, start.second) == Cell2{ rx, ry };
@@ -66,7 +66,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 		}
 	}
 	if (!best && near) {
-		return SiteOf(infinite, world, rx, ry, start);
+		return SiteOf(catalog, infinite, world, rx, ry, start);
 	}
 	if (!best) {
 		return std::nullopt;
@@ -78,7 +78,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 	const auto cy = FloorDiv(site.y, Chunk);
 	// (The one of the start : the tree, whatever the faction there)
 	site.place.first = home;
-	site.place.theme = ThemeOf(home ? 1 : tower ? 4 : FactionOf(rx, ry));
+	site.place.theme = catalog.of(home ? 1 : tower ? 4 : FactionOf(rx, ry));
 	site.place.id = "w_" + site.place.theme.kind + "_" + std::to_string(rx) + "_" + std::to_string(ry);
 	// (The tower : for who beat the four others)
 	constexpr auto TowerLevel = 35;

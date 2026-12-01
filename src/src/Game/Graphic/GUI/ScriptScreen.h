@@ -11,6 +11,7 @@
 #include "Core/Point.h"
 #include "Graphic/Texture.h"
 #include "Canvas.h"
+#include "LargeText.h"
 #include "ScreenPainter.h"
 #include "../../Gameplay/PokemonGameEventDispatcher.h"
 
@@ -50,7 +51,8 @@ private:
 	Ui::Layer m_layer;
 	std::optional<ska::EntityId> m_heldTrainer;
 	bool m_shown = false;
-	bool m_toldMenu = false;
+	// (The page starts with the one of a menu : the title)
+	Ui::Pad m_toldPad = Ui::Pad::Menu;
 	bool m_hidden = false;
 	bool m_closing = false;
 	unsigned int m_time = 0;

@@ -1,4 +1,5 @@
 #pragma once
+#include "../Dungeon/Catalog.h"
 #include "../Dungeon/Ford.h"
 #include <cstdint>
 #include <list>
@@ -51,6 +52,7 @@ namespace worldgen {
 		// The world as the seed makes it (no ford, no moat : where they go is found in it)
 		std::unique_ptr<Infinite> m_plain;
 		std::optional<dungeon::Ford> m_ford;
+		std::optional<dungeon::Catalog> m_dungeons;
 		struct Data;
 		std::unique_ptr<Data> m_data;
 		// The regions kept, the last used first

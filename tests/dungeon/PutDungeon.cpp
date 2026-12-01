@@ -9,7 +9,7 @@ int main(int argc, char** argv) {
 		return 2;
 	}
 	auto site = dungeon::Site{};
-	site.place.theme = dungeon::ThemeOf(std::atoi(argv[1]));
+	site.place.theme = dungeon::LoadCatalog(SAD_DUNGEONS).of(std::atoi(argv[1]));
 	site.place.level = std::atoi(argv[3]);
 	site.place.id = argv[4];
 	site.place.map = argv[5];

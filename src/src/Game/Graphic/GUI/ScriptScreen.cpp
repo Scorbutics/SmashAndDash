@@ -65,10 +65,12 @@ void ScriptScreen::refresh(unsigned int ellapsedTime) {
 	m_shown = screen.active();
 	const auto size = m_worldState.getCamera().getScreenSize();
 	screen.update(ellapsedTime, size.x, size.y, Ui::LargeText());
-	const auto menu = m_shown && !screen.battle();
-	if (menu != m_toldMenu) {
-		m_toldMenu = menu;
-		Ui::TellMenu(menu);
+	// What the player can do now : a choice to make, else a battle, else a screen or a message, else the map
+	const auto pad = m_worldState.prompt().active ? Ui::Pad::Menu : m_worldState.battleStage() != nullptr ? Ui::Pad::Battle :
+		(m_shown && !screen.battle()) || m_worldState.dialogOpen() ? Ui::Pad::Menu : Ui::Pad::Map;
+	if (pad != m_toldPad) {
+		m_toldPad = pad;
+		Ui::TellPad(pad);
 	}
 	track(ellapsedTime);
 }

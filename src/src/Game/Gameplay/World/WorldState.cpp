@@ -1197,7 +1197,7 @@ std::vector<cpBB> WorldState::postsNear(const cpBB& box) {
 
 std::string WorldState::dungeonKind() const {
 	for (const auto faction : { 0, 1, 2, 3, 4 }) {
-		const auto kind = dungeon::ThemeOf(faction).kind;
+		const std::string kind = dungeon::KindOf(faction);
 		if (m_mapName.compare(0, kind.size() + 3, "w_" + kind + "_") == 0) {
 			return kind;
 		}
@@ -1295,7 +1295,7 @@ bool WorldState::roof() const {
 
 bool WorldState::dungeon() const {
 	for (const auto faction : { 0, 1, 2, 3, 4 }) {
-		static const auto kinds = std::array<std::string, 5>{ "w_" + dungeon::ThemeOf(0).kind + "_", "w_" + dungeon::ThemeOf(1).kind + "_", "w_" + dungeon::ThemeOf(2).kind + "_", "w_" + dungeon::ThemeOf(3).kind + "_", "w_" + dungeon::ThemeOf(4).kind + "_" };
+		static const auto kinds = std::array<std::string, 5>{ std::string{ "w_" } + dungeon::KindOf(0) + "_", std::string{ "w_" } + dungeon::KindOf(1) + "_", std::string{ "w_" } + dungeon::KindOf(2) + "_", std::string{ "w_" } + dungeon::KindOf(3) + "_", std::string{ "w_" } + dungeon::KindOf(4) + "_" };
 		if (m_mapName.compare(0, kinds[static_cast<std::size_t>(faction)].size(), kinds[static_cast<std::size_t>(faction)]) == 0) {
 			return true;
 		}
