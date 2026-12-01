@@ -162,6 +162,30 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 		}
 	}
 
+	// The AI does not get there (a tree, a wall between them) : it goes aside a moment, then on the other side, longer each time (no dice : a
+	// replay stays the same)
+	if (canMove && fighter.controlledByAI) {
+		constexpr auto Stuck = 450U, First = 350U, Longer = 220U;
+		constexpr auto Moved = 14.F;
+		if (fighter.detour > 0) {
+			fighter.detour = Decrease(fighter.detour, delta);
+			const auto side = fighter.detours % 2 == 0 ? 1.F : -1.F;
+			move = Normalized(ska::Point<float>{ -toOpponent.y * side - toOpponent.x * 0.25F, toOpponent.x * side - toOpponent.y * 0.25F });
+			fighter.held = 0;
+			fighter.heldAt = position;
+		} else if (fighter.intent != FighterIntent::Approach || std::hypot(position.x - fighter.heldAt.x, position.y - fighter.heldAt.y) > Moved) {
+			fighter.held = 0;
+			fighter.heldAt = position;
+		} else {
+			fighter.held += delta;
+			if (fighter.held >= Stuck) {
+				fighter.detours++;
+				fighter.detour = First + Longer * static_cast<unsigned int>(std::min(fighter.detours, 8));
+				fighter.held = 0;
+			}
+		}
+	}
+
 	// The AI (and a player that cannot flee) stays in the arena : near an edge, it goes back inside. A player pushed out
 	// of it (by a hit) that does not walk goes back inside too
 	if (fighting && (fighter.controlledByAI || !m_stage.canFlee || (!inside && !walking))) {

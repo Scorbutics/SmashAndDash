@@ -78,6 +78,12 @@ public:
 	bool inBall = false;
 	bool captured = false;
 
+	// The AI against an obstacle : since when it wants to move and does not (ms, where it was), the detour it makes (ms left, its side, how many)
+	ska::Point<float> heldAt;
+	unsigned int held = 0;
+	unsigned int detour = 0;
+	int detours = 0;
+
 	FighterIntent intent = FighterIntent::Hold;
 	// Battle time of its next AI decision
 	unsigned long nextDecision = 0;

@@ -170,3 +170,36 @@ def gone(g, t):
                 g.press("Return", 3)
             g.wait(500)
     t.check("no fight with what is gone", True)
+
+
+def around(g, t):
+    """A trunk between the wild Pokemon and the player's, held there : it goes around it (two of them once pushed against a trunk for ever)."""
+    g.warp(*PLACE)
+    _quiet(g)
+    _scene(g, t.seed)
+    g.eval('Engine.script("./tools/agent/battle.miniska", ["100", "16"])\nDev.reply("")')
+    for _ in range(200):
+        if t.logs("fight in the arena"):
+            break
+        if g.talking():
+            g.press("Return", 3)
+        g.wait(30)
+    # (Level with the trunk of the block 10620 9900, on its left ; the player's far on its right)
+    hold = 'Dev.reply((Battle.put(0, 510040, 475218): string))'
+    g.eval('Dev.reply((Battle.put(1, 509764, 475212): string))')
+    g.eval(hold)
+    came = False
+    g.wait(200)
+    before = len(t.logs("wild at"))
+    for _ in range(120):
+        g.wait(100)
+        if not g.fighting():
+            break
+        seen = [int(m.group(1)) for m in (re.search(r"wild at (\d+), \d+ distance", line) for line in t.logs("wild at")[before:][-1:]) if m]
+        if seen and seen[0] > 509850:
+            came = True
+            break
+        g.eval(hold)
+    t.check("it goes around", came)
+    _quiet(g)
+    g.warp(*PLACE)

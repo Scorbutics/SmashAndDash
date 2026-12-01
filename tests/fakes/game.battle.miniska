@@ -69,3 +69,4 @@ end
 arrivals = function() : string[] do
 	return arrived
 end
+put = function(fighter: int, x: int, y: int) : bool do return false end

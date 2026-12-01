@@ -1270,6 +1270,20 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return startBattle(group, params[2].nodeval<bool>());
 	});
 
+	// (The tools : a fighter of the battle going on, its middle at a pixel ; 0 the player's, 1 the first wild one)
+	m_builder.bindField("put", [&entityManager, &worldState](std::vector<ska::NodeValue> params) {
+		auto* stage = worldState.battleStage();
+		const auto index = static_cast<std::size_t>(std::max(0, Int(params[0])));
+		if (stage == nullptr || index >= stage->fighters.size() || !entityManager.hasComponent<ska::PositionComponent>(stage->fighters[index]) || !entityManager.hasComponent<ska::HitboxComponent>(stage->fighters[index])) {
+			return ska::NodeValue{ false };
+		}
+		const auto fighter = stage->fighters[index];
+		const auto& position = entityManager.getComponent<ska::PositionComponent>(fighter);
+		const auto middle = ska::PositionComponent::getCenterPosition(position, entityManager.getComponent<ska::HitboxComponent>(fighter));
+		CustomEntityManager::place(entityManager, worldState.getSpace(), fighter,
+			ska::Point<float>{ static_cast<float>(position.x) + static_cast<float>(Int(params[1])) - middle.x, static_cast<float>(position.y) + static_cast<float>(Int(params[2])) - middle.y });
+		return ska::NodeValue{ true };
+	});
 	m_builder.bindField("battles", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.battles()) };
 	});
