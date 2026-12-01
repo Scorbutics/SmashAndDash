@@ -166,7 +166,7 @@ public:
 	static constexpr auto DefaultRulesFile = "./Data/Battle/rules.miniska";
 
 private:
-	long call(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, long fallback);
+	ska::Integer call(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, ska::Integer fallback);
 	std::string callString(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, std::string fallback);
 	bool callBool(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, bool fallback);
 

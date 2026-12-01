@@ -505,13 +505,13 @@ std::optional<std::pair<float, float>> Storm::heartAt() const {
 int Storm::wavesAlive() const { return static_cast<int>(wild(HeartPack + 1, HeartPack + 10000).size()); }
 
 // Its species and levels are the script's
-int Storm::ask(const char* what, const std::vector<long>& args, const int otherwise) const {
+int Storm::ask(const char* what, const std::vector<ska::Integer>& args, const int otherwise) const {
 	try {
 		auto values = std::vector<ska::NodeValue>{};
 		for (const auto v : args) {
 			values.emplace_back(v);
 		}
-		return static_cast<int>(m_worldState.getScripts().call<long>(File, what, std::move(values)));
+		return static_cast<int>(m_worldState.getScripts().call<ska::Integer>(File, what, std::move(values)));
 	} catch (std::exception& e) {
 		SLOG(ska::LogLevel::Error) << "Storm : " << what << " (" << e.what() << ")";
 		return otherwise;
@@ -576,7 +576,7 @@ void Storm::heart(const float px, const float py, const bool outdoors, const uns
 			return;
 		}
 		const auto level = std::max(2, m_worldState.zoneLevel());
-		const auto roll = static_cast<long>(m_random() % 100);
+		const auto roll = static_cast<ska::Integer>(m_random() % 100);
 		const auto species = ask("heart", { level, roll }, 81);
 		const auto born = m_worldState.createWild(species, std::min(100, level + m_worldState.getBattleRules().gradeLevel("alpha")), 1, Bearing("passive", Grade::Alpha, HeartPack), *place, std::nullopt);
 		if (m_entityManager.hasComponent<GridMovementComponent>(born)) {
@@ -588,7 +588,7 @@ void Storm::heart(const float px, const float py, const bool outdoors, const uns
 		if (!m_heartBorn) {
 			for (auto k = 0; k < 2; k++) {
 				if (const auto beside = freeNear(static_cast<float>(place->x + (k == 0 ? -2 : 2)), static_cast<float>(place->y), 2)) {
-					const auto guard = ask("wave", { 2, level, static_cast<long>(m_random() % 100) }, 81);
+					const auto guard = ask("wave", { 2, level, static_cast<ska::Integer>(m_random() % 100) }, 81);
 					m_worldState.createWild(guard, std::min(100, level + 2), 1, Bearing("aggressive", Grade::Ordinary, HeartPack), *beside, std::nullopt);
 				}
 			}
@@ -765,7 +765,7 @@ void Storm::wave(const float px, const float py) {
 				continue;
 			}
 			const auto leader = k == 0 && m_waves % 3 == 0;
-			const auto species = ask("wave", { m_ring, level, static_cast<long>(m_random() % 100) }, 25);
+			const auto species = ask("wave", { m_ring, level, static_cast<ska::Integer>(m_random() % 100) }, 25);
 			m_worldState.createWild(species, std::min(100, level + (leader ? m_worldState.getBattleRules().gradeLevel("leader") : 0)), 1,
 				Bearing("aggressive", leader ? Grade::Leader : Grade::Ordinary, pack), *place, std::nullopt);
 			come++;

@@ -20,9 +20,9 @@ BattleRules::BattleRules(ska::scripting::ScriptVM& vm, std::string rulesFile, st
 	m_itemsFile(std::move(itemsFile)) {
 }
 
-long BattleRules::call(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, long fallback) {
+ska::Integer BattleRules::call(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, ska::Integer fallback) {
 	try {
-		return m_vm.call<long>(file, function, std::move(arguments));
+		return m_vm.call<ska::Integer>(file, function, std::move(arguments));
 	} catch (std::exception& e) {
 		if (m_reported.insert(file + function).second) {
 			SLOG_STATIC(ska::LogLevel::Error, BattleRules) << "Battle rule \"" << function << "\" (" << file << ") : " << e.what() << " : a default value is used";
@@ -43,63 +43,63 @@ std::string BattleRules::callString(const std::string& file, const std::string& 
 }
 
 int BattleRules::stat(int base, int level) {
-	return static_cast<int>(call(m_rulesFile, "stat", { ska::NodeValue{ static_cast<long>(base) }, ska::NodeValue{ static_cast<long>(level) } },
+	return static_cast<int>(call(m_rulesFile, "stat", { ska::NodeValue{ static_cast<ska::Integer>(base) }, ska::NodeValue{ static_cast<ska::Integer>(level) } },
 		base * level / 50 + 5));
 }
 
 int BattleRules::maxHp(int baseHp, int level) {
-	return std::max(1, static_cast<int>(call(m_rulesFile, "maxHp", { ska::NodeValue{ static_cast<long>(baseHp) }, ska::NodeValue{ static_cast<long>(level) } },
+	return std::max(1, static_cast<int>(call(m_rulesFile, "maxHp", { ska::NodeValue{ static_cast<ska::Integer>(baseHp) }, ska::NodeValue{ static_cast<ska::Integer>(level) } },
 		baseHp * level / 50 + level + 10)));
 }
 
 int BattleRules::level(int experience, int experienceNeeded) {
 	// (The fallback : the curve of Data/Battle/rules.miniska)
-	auto fallback = 1L;
+	auto fallback = ska::Integer{ 1 };
 	while (experienceNeeded > 0 && fallback < 100) {
 		const auto steps = fallback;
-		if (static_cast<long>(experienceNeeded) * steps * steps * steps / 8 > experience) {
+		if (static_cast<ska::Integer>(experienceNeeded) * steps * steps * steps / 8 > experience) {
 			break;
 		}
 		fallback++;
 	}
-	return std::max(1, static_cast<int>(call(m_rulesFile, "level", { ska::NodeValue{ static_cast<long>(experience) }, ska::NodeValue{ static_cast<long>(experienceNeeded) } },
+	return std::max(1, static_cast<int>(call(m_rulesFile, "level", { ska::NodeValue{ static_cast<ska::Integer>(experience) }, ska::NodeValue{ static_cast<ska::Integer>(experienceNeeded) } },
 		fallback)));
 }
 
 int BattleRules::levelExperience(int level, int experienceNeeded) {
-	return std::max(0, static_cast<int>(call(m_rulesFile, "levelExperience", { ska::NodeValue{ static_cast<long>(level) }, ska::NodeValue{ static_cast<long>(experienceNeeded) } },
-		static_cast<long>(std::max(0, experienceNeeded)) * std::max(0, level - 1) * std::max(0, level - 1) * std::max(0, level - 1) / 8)));
+	return std::max(0, static_cast<int>(call(m_rulesFile, "levelExperience", { ska::NodeValue{ static_cast<ska::Integer>(level) }, ska::NodeValue{ static_cast<ska::Integer>(experienceNeeded) } },
+		static_cast<ska::Integer>(std::max(0, experienceNeeded)) * std::max(0, level - 1) * std::max(0, level - 1) * std::max(0, level - 1) / 8)));
 }
 
 int BattleRules::experience(int dropped, int level, int own) {
-	const auto numerator = 2L * level + 10;
-	const auto denominator = std::max(1L, static_cast<long>(level) + own + 10);
-	const auto fallback = std::max(1L, 4L * dropped * level * numerator * numerator / (denominator * denominator));
-	return std::max(0, static_cast<int>(call(m_rulesFile, "experience", { ska::NodeValue{ static_cast<long>(dropped) }, ska::NodeValue{ static_cast<long>(level) },
-		ska::NodeValue{ static_cast<long>(own) } }, fallback)));
+	const auto numerator = ska::Integer{ 2 } * level + 10;
+	const auto denominator = std::max(ska::Integer{ 1 }, static_cast<ska::Integer>(level) + own + 10);
+	const auto fallback = std::max(ska::Integer{ 1 }, ska::Integer{ 4 } * dropped * level * numerator * numerator / (denominator * denominator));
+	return std::max(0, static_cast<int>(call(m_rulesFile, "experience", { ska::NodeValue{ static_cast<ska::Integer>(dropped) }, ska::NodeValue{ static_cast<ska::Integer>(level) },
+		ska::NodeValue{ static_cast<ska::Integer>(own) } }, fallback)));
 }
 
 int BattleRules::wildLevel(int level, int distance, int roll) {
-	return std::clamp(static_cast<int>(call(m_encountersFile, "wildLevel", { ska::NodeValue{ static_cast<long>(level) }, ska::NodeValue{ static_cast<long>(distance) },
-		ska::NodeValue{ static_cast<long>(roll) } }, level)), 1, 100);
+	return std::clamp(static_cast<int>(call(m_encountersFile, "wildLevel", { ska::NodeValue{ static_cast<ska::Integer>(level) }, ska::NodeValue{ static_cast<ska::Integer>(distance) },
+		ska::NodeValue{ static_cast<ska::Integer>(roll) } }, level)), 1, 100);
 }
 
 int BattleRules::damage(int power, int attack, int defense, int level, int effectiveness, bool stab) {
 	const auto fallback = power <= 0 || effectiveness <= 0 ? 0 : std::max(1, power * effectiveness / 100);
-	return std::max(0, static_cast<int>(call(m_rulesFile, "damage", { ska::NodeValue{ static_cast<long>(power) }, ska::NodeValue{ static_cast<long>(attack) },
-		ska::NodeValue{ static_cast<long>(defense) }, ska::NodeValue{ static_cast<long>(level) }, ska::NodeValue{ static_cast<long>(effectiveness) }, ska::NodeValue{ stab } }, fallback)));
+	return std::max(0, static_cast<int>(call(m_rulesFile, "damage", { ska::NodeValue{ static_cast<ska::Integer>(power) }, ska::NodeValue{ static_cast<ska::Integer>(attack) },
+		ska::NodeValue{ static_cast<ska::Integer>(defense) }, ska::NodeValue{ static_cast<ska::Integer>(level) }, ska::NodeValue{ static_cast<ska::Integer>(effectiveness) }, ska::NodeValue{ stab } }, fallback)));
 }
 
 int BattleRules::wildDamage(int damage) {
 	const auto fallback = damage <= 0 ? 0 : std::max(1, damage * 3 / 4);
-	return std::max(0, static_cast<int>(call(m_rulesFile, "wildDamage", { ska::NodeValue{ static_cast<long>(damage) } }, fallback)));
+	return std::max(0, static_cast<int>(call(m_rulesFile, "wildDamage", { ska::NodeValue{ static_cast<ska::Integer>(damage) } }, fallback)));
 }
 
 int BattleRules::captureChance(int rate, int hp, int maxHp, const std::string& status) {
 	const auto max = std::max(1, maxHp);
 	const auto fallback = std::clamp((3 * max - 2 * std::clamp(hp, 0, max)) * std::clamp(rate, 1, 255) * 100 / (3 * max * 255), 1, 100);
-	return std::clamp(static_cast<int>(call(m_rulesFile, "captureChance", { ska::NodeValue{ static_cast<long>(rate) }, ska::NodeValue{ static_cast<long>(hp) },
-		ska::NodeValue{ static_cast<long>(maxHp) }, ska::NodeValue{ std::make_shared<std::string>(status) } }, fallback)), 0, 100);
+	return std::clamp(static_cast<int>(call(m_rulesFile, "captureChance", { ska::NodeValue{ static_cast<ska::Integer>(rate) }, ska::NodeValue{ static_cast<ska::Integer>(hp) },
+		ska::NodeValue{ static_cast<ska::Integer>(maxHp) }, ska::NodeValue{ std::make_shared<std::string>(status) } }, fallback)), 0, 100);
 }
 
 int BattleRules::effectiveness(const std::string& skillType, const std::string& type1, const std::string& type2) {
@@ -107,13 +107,13 @@ int BattleRules::effectiveness(const std::string& skillType, const std::string& 
 }
 
 bool BattleRules::dodge(int monster, int startupLeft, int hp, int maxHp) {
-	return callBool(m_aiFile, "dodge", { ska::NodeValue{ static_cast<long>(monster) }, ska::NodeValue{ static_cast<long>(startupLeft) },
-		ska::NodeValue{ static_cast<long>(hp) }, ska::NodeValue{ static_cast<long>(maxHp) }, ska::NodeValue{ static_cast<long>(m_difficulty) } }, false);
+	return callBool(m_aiFile, "dodge", { ska::NodeValue{ static_cast<ska::Integer>(monster) }, ska::NodeValue{ static_cast<ska::Integer>(startupLeft) },
+		ska::NodeValue{ static_cast<ska::Integer>(hp) }, ska::NodeValue{ static_cast<ska::Integer>(maxHp) }, ska::NodeValue{ static_cast<ska::Integer>(m_difficulty) } }, false);
 }
 
 unsigned int BattleRules::pause() {
-	const auto fallback = m_difficulty == Easy ? 700L : (m_difficulty == Hard ? 300L : 450L);
-	return static_cast<unsigned int>(std::max(100L, call(m_aiFile, "pause", { ska::NodeValue{ static_cast<long>(m_difficulty) } }, fallback)));
+	const auto fallback = m_difficulty == Easy ? ska::Integer{ 700 } : (m_difficulty == Hard ? ska::Integer{ 300 } : ska::Integer{ 450 });
+	return static_cast<unsigned int>(std::max(ska::Integer{ 100 }, call(m_aiFile, "pause", { ska::NodeValue{ static_cast<ska::Integer>(m_difficulty) } }, fallback)));
 }
 
 bool BattleRules::callBool(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, bool fallback) {
@@ -133,18 +133,18 @@ int BattleRules::decide(int monster, int distanceBlocks, int hp, int maxHp, cons
 		readyValues->push_back(ska::NodeValue{ static_cast<bool>(skillReady) });
 	}
 	const auto firstReady = std::find(ready.begin(), ready.end(), true);
-	const auto fallback = firstReady == ready.end() ? -1L : static_cast<long>(firstReady - ready.begin());
-	const auto decision = call(m_aiFile, "decide", { ska::NodeValue{ static_cast<long>(monster) }, ska::NodeValue{ static_cast<long>(distanceBlocks) },
-		ska::NodeValue{ static_cast<long>(hp) }, ska::NodeValue{ static_cast<long>(maxHp) }, ska::NodeValue{ ska::NodeValueArray{ std::move(readyValues) } },
-		ska::NodeValue{ static_cast<long>(m_difficulty) } }, fallback);
-	return decision >= 0 && decision < static_cast<long>(ready.size()) && ready[static_cast<std::size_t>(decision)] ? static_cast<int>(decision) : -1;
+	const auto fallback = firstReady == ready.end() ? -ska::Integer{ 1 } : static_cast<ska::Integer>(firstReady - ready.begin());
+	const auto decision = call(m_aiFile, "decide", { ska::NodeValue{ static_cast<ska::Integer>(monster) }, ska::NodeValue{ static_cast<ska::Integer>(distanceBlocks) },
+		ska::NodeValue{ static_cast<ska::Integer>(hp) }, ska::NodeValue{ static_cast<ska::Integer>(maxHp) }, ska::NodeValue{ ska::NodeValueArray{ std::move(readyValues) } },
+		ska::NodeValue{ static_cast<ska::Integer>(m_difficulty) } }, fallback);
+	return decision >= 0 && decision < static_cast<ska::Integer>(ready.size()) && ready[static_cast<std::size_t>(decision)] ? static_cast<int>(decision) : -1;
 }
 
 int BattleRules::move(int monster, int distance, int reach, int hp, int maxHp) {
-	const auto fallback = reach > 0 && distance > reach ? 1L : 0L;
-	const auto movement = call(m_aiFile, "move", { ska::NodeValue{ static_cast<long>(monster) }, ska::NodeValue{ static_cast<long>(distance) },
-		ska::NodeValue{ static_cast<long>(reach) }, ska::NodeValue{ static_cast<long>(hp) }, ska::NodeValue{ static_cast<long>(maxHp) },
-		ska::NodeValue{ static_cast<long>(m_difficulty) } }, fallback);
+	const auto fallback = reach > 0 && distance > reach ? ska::Integer{ 1 } : ska::Integer{ 0 };
+	const auto movement = call(m_aiFile, "move", { ska::NodeValue{ static_cast<ska::Integer>(monster) }, ska::NodeValue{ static_cast<ska::Integer>(distance) },
+		ska::NodeValue{ static_cast<ska::Integer>(reach) }, ska::NodeValue{ static_cast<ska::Integer>(hp) }, ska::NodeValue{ static_cast<ska::Integer>(maxHp) },
+		ska::NodeValue{ static_cast<ska::Integer>(m_difficulty) } }, fallback);
 	return movement >= 0 && movement <= 4 ? static_cast<int>(movement) : 0;
 }
 
@@ -156,32 +156,32 @@ namespace {
 
 bool BattleRules::statusLands(const std::string& status, int chance, int roll, const std::string& current) {
 	const auto fallback = !status.empty() && status != "guard" && roll < chance && (status == "flinch" || current == "none");
-	return callBool(m_statusFile, "lands", { Text(status), ska::NodeValue{ static_cast<long>(chance) }, ska::NodeValue{ static_cast<long>(roll) }, Text(current) }, fallback);
+	return callBool(m_statusFile, "lands", { Text(status), ska::NodeValue{ static_cast<ska::Integer>(chance) }, ska::NodeValue{ static_cast<ska::Integer>(roll) }, Text(current) }, fallback);
 }
 
 unsigned int BattleRules::statusDuration(const std::string& status, unsigned int effect) {
 	const auto fallback = status == "sleep" ? std::min(effect, 3500u) : effect;
-	return static_cast<unsigned int>(std::max(0L, call(m_statusFile, "duration", { Text(status), ska::NodeValue{ static_cast<long>(effect) } }, static_cast<long>(fallback))));
+	return static_cast<unsigned int>(std::max(ska::Integer{ 0 }, call(m_statusFile, "duration", { Text(status), ska::NodeValue{ static_cast<ska::Integer>(effect) } }, static_cast<ska::Integer>(fallback))));
 }
 
 unsigned int BattleRules::statusStun(const std::string& status) {
-	const auto fallback = status == "flinch" ? 450L : (status == "paralysis" ? 500L : 0L);
-	return static_cast<unsigned int>(std::max(0L, call(m_statusFile, "stun", { Text(status) }, fallback)));
+	const auto fallback = status == "flinch" ? ska::Integer{ 450 } : (status == "paralysis" ? ska::Integer{ 500 } : ska::Integer{ 0 });
+	return static_cast<unsigned int>(std::max(ska::Integer{ 0 }, call(m_statusFile, "stun", { Text(status) }, fallback)));
 }
 
 unsigned int BattleRules::statusImmunity(const std::string& status) {
-	const auto fallback = status == "flinch" ? 2500L : 0L;
-	return static_cast<unsigned int>(std::max(0L, call(m_statusFile, "immunity", { Text(status) }, fallback)));
+	const auto fallback = status == "flinch" ? ska::Integer{ 2500 } : ska::Integer{ 0 };
+	return static_cast<unsigned int>(std::max(ska::Integer{ 0 }, call(m_statusFile, "immunity", { Text(status) }, fallback)));
 }
 
 unsigned int BattleRules::statusTickPeriod(const std::string& status) {
-	const auto fallback = status == "poison" || status == "burn" || status == "leech" ? 1000L : 0L;
-	return static_cast<unsigned int>(std::max(0L, call(m_statusFile, "tickPeriod", { Text(status) }, fallback)));
+	const auto fallback = status == "poison" || status == "burn" || status == "leech" ? ska::Integer{ 1000 } : ska::Integer{ 0 };
+	return static_cast<unsigned int>(std::max(ska::Integer{ 0 }, call(m_statusFile, "tickPeriod", { Text(status) }, fallback)));
 }
 
 int BattleRules::statusTickDamage(const std::string& status, int maxHp, int sourceMaxHp) {
 	const auto fallback = status == "poison" || status == "burn" || status == "leech" ? std::max(1, std::min(maxHp, sourceMaxHp) / 16) : 0;
-	return static_cast<int>(std::max(0L, call(m_statusFile, "tickDamage", { Text(status), ska::NodeValue{ static_cast<long>(maxHp) }, ska::NodeValue{ static_cast<long>(sourceMaxHp) } }, fallback)));
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_statusFile, "tickDamage", { Text(status), ska::NodeValue{ static_cast<ska::Integer>(maxHp) }, ska::NodeValue{ static_cast<ska::Integer>(sourceMaxHp) } }, fallback)));
 }
 
 bool BattleRules::statusLeech(const std::string& status) {
@@ -189,79 +189,79 @@ bool BattleRules::statusLeech(const std::string& status) {
 }
 
 int BattleRules::statusSpeedPercent(const std::string& status) {
-	return static_cast<int>(std::max(0L, call(m_statusFile, "speedPercent", { Text(status) }, status == "paralysis" ? 60L : 100L)));
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_statusFile, "speedPercent", { Text(status) }, status == "paralysis" ? ska::Integer{ 60 } : ska::Integer{ 100 })));
 }
 
 int BattleRules::statusFailOdds(const std::string& status) {
-	return static_cast<int>(std::max(0L, call(m_statusFile, "failOdds", { Text(status) }, status == "paralysis" ? 4L : 0L)));
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_statusFile, "failOdds", { Text(status) }, status == "paralysis" ? ska::Integer{ 4 } : ska::Integer{ 0 })));
 }
 
 int BattleRules::statusAttackPercent(const std::string& status, bool special) {
-	return static_cast<int>(std::max(0L, call(m_statusFile, "attackPercent", { Text(status), ska::NodeValue{ special } }, status == "burn" && !special ? 50L : 100L)));
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_statusFile, "attackPercent", { Text(status), ska::NodeValue{ special } }, status == "burn" && !special ? ska::Integer{ 50 } : ska::Integer{ 100 })));
 }
 
 bool BattleRules::statusWakes(const std::string& status, int damage) {
-	return callBool(m_statusFile, "wakes", { Text(status), ska::NodeValue{ static_cast<long>(damage) } }, status == "sleep" && damage > 0);
+	return callBool(m_statusFile, "wakes", { Text(status), ska::NodeValue{ static_cast<ska::Integer>(damage) } }, status == "sleep" && damage > 0);
 }
 
 int BattleRules::stage(int current, int change) {
-	return static_cast<int>(call(m_stagesFile, "stage", { ska::NodeValue{ static_cast<long>(current) }, ska::NodeValue{ static_cast<long>(change) } },
+	return static_cast<int>(call(m_stagesFile, "stage", { ska::NodeValue{ static_cast<ska::Integer>(current) }, ska::NodeValue{ static_cast<ska::Integer>(change) } },
 		std::max(-3, std::min(3, current + change))));
 }
 
 unsigned int BattleRules::stageDuration(unsigned int effect) {
-	return static_cast<unsigned int>(std::max(0L, call(m_stagesFile, "duration", { ska::NodeValue{ static_cast<long>(effect) } }, static_cast<long>(effect))));
+	return static_cast<unsigned int>(std::max(ska::Integer{ 0 }, call(m_stagesFile, "duration", { ska::NodeValue{ static_cast<ska::Integer>(effect) } }, static_cast<ska::Integer>(effect))));
 }
 
 float BattleRules::stageMultiplier(int stage) {
 	// numerator / denominator : the same float as the formula of before ((2 + stage) / 2, 2 / (2 - stage))
-	const auto numerator = call(m_stagesFile, "numerator", { ska::NodeValue{ static_cast<long>(stage) } }, stage >= 0 ? 2L + stage : 2L);
-	const auto denominator = call(m_stagesFile, "denominator", { ska::NodeValue{ static_cast<long>(stage) } }, stage >= 0 ? 2L : 2L - stage);
+	const auto numerator = call(m_stagesFile, "numerator", { ska::NodeValue{ static_cast<ska::Integer>(stage) } }, stage >= 0 ? ska::Integer{ 2 } + stage : ska::Integer{ 2 });
+	const auto denominator = call(m_stagesFile, "denominator", { ska::NodeValue{ static_cast<ska::Integer>(stage) } }, stage >= 0 ? ska::Integer{ 2 } : ska::Integer{ 2 } - stage);
 	return denominator <= 0 ? 1.F : static_cast<float>(numerator) / static_cast<float>(denominator);
 }
 
 std::string BattleRules::attitude(int monster, int level, int teamLevel, int roll) {
-	return callString(m_encountersFile, "attitude", { ska::NodeValue{ static_cast<long>(monster) }, ska::NodeValue{ static_cast<long>(level) },
-		ska::NodeValue{ static_cast<long>(teamLevel) }, ska::NodeValue{ static_cast<long>(roll) } }, "passive");
+	return callString(m_encountersFile, "attitude", { ska::NodeValue{ static_cast<ska::Integer>(monster) }, ska::NodeValue{ static_cast<ska::Integer>(level) },
+		ska::NodeValue{ static_cast<ska::Integer>(teamLevel) }, ska::NodeValue{ static_cast<ska::Integer>(roll) } }, "passive");
 }
 
 std::string BattleRules::grade(int monster, int level, int roll) {
-	return callString(m_encountersFile, "grade", { ska::NodeValue{ static_cast<long>(monster) }, ska::NodeValue{ static_cast<long>(level) },
-		ska::NodeValue{ static_cast<long>(roll) } }, "ordinary");
+	return callString(m_encountersFile, "grade", { ska::NodeValue{ static_cast<ska::Integer>(monster) }, ska::NodeValue{ static_cast<ska::Integer>(level) },
+		ska::NodeValue{ static_cast<ska::Integer>(roll) } }, "ordinary");
 }
 
 int BattleRules::gradeLevel(const std::string& grade) {
-	return static_cast<int>(std::max(0L, call(m_encountersFile, "gradeLevel", { Text(grade) }, 0L)));
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_encountersFile, "gradeLevel", { Text(grade) }, ska::Integer{ 0 })));
 }
 
 int BattleRules::gradeScale(const std::string& grade) {
-	return static_cast<int>(std::clamp(call(m_encountersFile, "gradeScale", { Text(grade) }, 100L), 50L, 300L));
+	return static_cast<int>(std::clamp(call(m_encountersFile, "gradeScale", { Text(grade) }, ska::Integer{ 100 }), ska::Integer{ 50 }, ska::Integer{ 300 }));
 }
 
 int BattleRules::gradeStats(const std::string& grade) {
-	return static_cast<int>(std::clamp(call(m_encountersFile, "gradeStats", { Text(grade) }, 100L), 50L, 500L));
+	return static_cast<int>(std::clamp(call(m_encountersFile, "gradeStats", { Text(grade) }, ska::Integer{ 100 }), ska::Integer{ 50 }, ska::Integer{ 500 }));
 }
 
 int BattleRules::gradeExperience(const std::string& grade) {
-	return static_cast<int>(std::clamp(call(m_rewardsFile, "gradeExperience", { Text(grade) }, 100L), 0L, 5000L));
+	return static_cast<int>(std::clamp(call(m_rewardsFile, "gradeExperience", { Text(grade) }, ska::Integer{ 100 }), ska::Integer{ 0 }, ska::Integer{ 5000 }));
 }
 
 std::string BattleRules::zoneName(int level) {
-	return callString(m_encountersFile, "zoneName", { ska::NodeValue{ static_cast<long>(level) } }, "");
+	return callString(m_encountersFile, "zoneName", { ska::NodeValue{ static_cast<ska::Integer>(level) } }, "");
 }
 
 int BattleRules::commonness(int captureRate) {
-	return std::max(1, static_cast<int>(call(m_encountersFile, "commonness", { ska::NodeValue{ static_cast<long>(captureRate) } }, 1000)));
+	return std::max(1, static_cast<int>(call(m_encountersFile, "commonness", { ska::NodeValue{ static_cast<ska::Integer>(captureRate) } }, 1000)));
 }
 
 int BattleRules::habitat(int biome, const std::string& type1, const std::string& type2, int rate, int from, int level, bool shore) {
-	return std::max(0, static_cast<int>(call(m_encountersFile, "habitat", { ska::NodeValue{ static_cast<long>(biome) }, ska::NodeValue{ std::make_shared<std::string>(type1) },
-		ska::NodeValue{ std::make_shared<std::string>(type2) }, ska::NodeValue{ static_cast<long>(rate) },
-		ska::NodeValue{ static_cast<long>(from) }, ska::NodeValue{ static_cast<long>(level) }, ska::NodeValue{ shore } }, 0)));
+	return std::max(0, static_cast<int>(call(m_encountersFile, "habitat", { ska::NodeValue{ static_cast<ska::Integer>(biome) }, ska::NodeValue{ std::make_shared<std::string>(type1) },
+		ska::NodeValue{ std::make_shared<std::string>(type2) }, ska::NodeValue{ static_cast<ska::Integer>(rate) },
+		ska::NodeValue{ static_cast<ska::Integer>(from) }, ska::NodeValue{ static_cast<ska::Integer>(level) }, ska::NodeValue{ shore } }, 0)));
 }
 
 int BattleRules::castSize(int level, bool water) {
-	return std::max(1, static_cast<int>(call(m_encountersFile, "castSize", { ska::NodeValue{ static_cast<long>(level) }, ska::NodeValue{ water } }, 5)));
+	return std::max(1, static_cast<int>(call(m_encountersFile, "castSize", { ska::NodeValue{ static_cast<ska::Integer>(level) }, ska::NodeValue{ water } }, 5)));
 }
 
 std::string BattleRules::arrivalOfType(const std::string& type1, const std::string& type2, bool sea) {
@@ -270,41 +270,41 @@ std::string BattleRules::arrivalOfType(const std::string& type1, const std::stri
 }
 
 int BattleRules::seasonal(int monster, int season, int roll) {
-	return static_cast<int>(call(m_encountersFile, "seasonal", { ska::NodeValue{ static_cast<long>(monster) }, ska::NodeValue{ static_cast<long>(season) },
-		ska::NodeValue{ static_cast<long>(roll) } }, monster));
+	return static_cast<int>(call(m_encountersFile, "seasonal", { ska::NodeValue{ static_cast<ska::Integer>(monster) }, ska::NodeValue{ static_cast<ska::Integer>(season) },
+		ska::NodeValue{ static_cast<ska::Integer>(roll) } }, monster));
 }
 
 std::string BattleRules::arrival(int monster) {
-	return callString(m_encountersFile, "arrival", { ska::NodeValue{ static_cast<long>(monster) } }, "walk");
+	return callString(m_encountersFile, "arrival", { ska::NodeValue{ static_cast<ska::Integer>(monster) } }, "walk");
 }
 
 int BattleRules::groupOdds() {
-	return static_cast<int>(std::max(0L, call(m_encountersFile, "groupOdds", {}, 0L)));
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_encountersFile, "groupOdds", {}, ska::Integer{ 0 })));
 }
 
 int BattleRules::pack(int monster, int zone, int roll, int roll2) {
-	return static_cast<int>(std::clamp(call(m_encountersFile, "pack", { ska::NodeValue{ static_cast<long>(monster) }, ska::NodeValue{ static_cast<long>(zone) },
-		ska::NodeValue{ static_cast<long>(roll) }, ska::NodeValue{ static_cast<long>(roll2) } }, 0L), 0L, 5L));
+	return static_cast<int>(std::clamp(call(m_encountersFile, "pack", { ska::NodeValue{ static_cast<ska::Integer>(monster) }, ska::NodeValue{ static_cast<ska::Integer>(zone) },
+		ska::NodeValue{ static_cast<ska::Integer>(roll) }, ska::NodeValue{ static_cast<ska::Integer>(roll2) } }, ska::Integer{ 0 }), ska::Integer{ 0 }, ska::Integer{ 5 }));
 }
 
 int BattleRules::groupSize() {
-	return static_cast<int>(std::max(0L, std::min(3L, call(m_encountersFile, "groupSize", {}, 1L))));
+	return static_cast<int>(std::max(ska::Integer{ 0 }, std::min(ska::Integer{ 3 }, call(m_encountersFile, "groupSize", {}, ska::Integer{ 1 }))));
 }
 
 int BattleRules::levelSpread() {
-	return static_cast<int>(std::max(0L, call(m_encountersFile, "levelSpread", {}, 1L)));
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_encountersFile, "levelSpread", {}, ska::Integer{ 1 })));
 }
 
 int BattleRules::companionLevel(int level, int offset) {
-	return static_cast<int>(std::max(1L, call(m_encountersFile, "companionLevel", { ska::NodeValue{ static_cast<long>(level) }, ska::NodeValue{ static_cast<long>(offset) } },
-		std::max(1L, static_cast<long>(level + offset)))));
+	return static_cast<int>(std::max(ska::Integer{ 1 }, call(m_encountersFile, "companionLevel", { ska::NodeValue{ static_cast<ska::Integer>(level) }, ska::NodeValue{ static_cast<ska::Integer>(offset) } },
+		std::max(ska::Integer{ 1 }, static_cast<ska::Integer>(level + offset)))));
 }
 
 std::vector<int> BattleRules::knownSkills(const std::vector<int>& levels, int level, int slots) {
 	auto levelValues = [&levels]() {
 		auto values = std::make_shared<ska::NodeValueArrayRaw>();
 		for (const auto value : levels) {
-			values->push_back(ska::NodeValue{ static_cast<long>(value) });
+			values->push_back(ska::NodeValue{ static_cast<ska::Integer>(value) });
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(values) } };
 	};
@@ -320,14 +320,14 @@ std::vector<int> BattleRules::knownSkills(const std::vector<int>& levels, int le
 	if (static_cast<int>(fallback.size()) > slots) {
 		fallback.erase(fallback.begin(), fallback.end() - slots);
 	}
-	const auto count = call(m_skillsFile, "knownCount", { levelValues(), ska::NodeValue{ static_cast<long>(level) }, ska::NodeValue{ static_cast<long>(slots) } }, -1L);
+	const auto count = call(m_skillsFile, "knownCount", { levelValues(), ska::NodeValue{ static_cast<ska::Integer>(level) }, ska::NodeValue{ static_cast<ska::Integer>(slots) } }, -ska::Integer{ 1 });
 	if (count < 0) {
 		return fallback;
 	}
 	auto known = std::vector<int>{};
-	for (auto k = 0L; k < std::min(count, static_cast<long>(slots)); k++) {
-		const auto index = call(m_skillsFile, "known", { levelValues(), ska::NodeValue{ static_cast<long>(level) }, ska::NodeValue{ static_cast<long>(slots) }, ska::NodeValue{ k } }, -1L);
-		if (index < 0 || index >= static_cast<long>(levels.size())) {
+	for (auto k = ska::Integer{ 0 }; k < std::min(count, static_cast<ska::Integer>(slots)); k++) {
+		const auto index = call(m_skillsFile, "known", { levelValues(), ska::NodeValue{ static_cast<ska::Integer>(level) }, ska::NodeValue{ static_cast<ska::Integer>(slots) }, ska::NodeValue{ k } }, -ska::Integer{ 1 });
+		if (index < 0 || index >= static_cast<ska::Integer>(levels.size())) {
 			return fallback;
 		}
 		known.push_back(static_cast<int>(index));
@@ -339,63 +339,63 @@ int BattleRules::rewardExperience(const std::vector<int>& dropped, const std::ve
 	auto values = [](const std::vector<int>& list) {
 		auto array = std::make_shared<ska::NodeValueArrayRaw>();
 		for (const auto value : list) {
-			array->push_back(ska::NodeValue{ static_cast<long>(value) });
+			array->push_back(ska::NodeValue{ static_cast<ska::Integer>(value) });
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(array) } };
 	};
 	// The fallback : the experience rule for each wild Pokemon K.O.
-	auto fallback = 0L;
+	auto fallback = ska::Integer{ 0 };
 	for (auto i = 0u; i < dropped.size() && i < levels.size(); i++) {
 		fallback += experience(dropped[i], levels[i], own);
 	}
-	return static_cast<int>(std::max(0L, call(m_rewardsFile, "experience", { values(dropped), values(levels), ska::NodeValue{ static_cast<long>(own) }, ska::NodeValue{ won },
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rewardsFile, "experience", { values(dropped), values(levels), ska::NodeValue{ static_cast<ska::Integer>(own) }, ska::NodeValue{ won },
 		ska::NodeValue{ fled } }, fallback)));
 }
 
 std::string BattleRules::line(const std::string& event, const std::string& pokemon, const std::string& detail, int roll, int pick) {
-	return callString(m_linesFile, "line", { Text(event), Text(pokemon), Text(detail), ska::NodeValue{ static_cast<long>(roll) }, ska::NodeValue{ static_cast<long>(pick) } }, "");
+	return callString(m_linesFile, "line", { Text(event), Text(pokemon), Text(detail), ska::NodeValue{ static_cast<ska::Integer>(roll) }, ska::NodeValue{ static_cast<ska::Integer>(pick) } }, "");
 }
 
 unsigned int BattleRules::linePause(const std::string& event) {
-	return static_cast<unsigned int>(std::max(0L, call(m_linesFile, "pause", { Text(event) }, 2800L)));
+	return static_cast<unsigned int>(std::max(ska::Integer{ 0 }, call(m_linesFile, "pause", { Text(event) }, ska::Integer{ 2800 })));
 }
 
 int BattleRules::bondGain(const std::string& event) {
-	const auto fallback = event == "super" ? 12L : (event == "low" ? 25L : (event == "dodge" ? 10L : (event == "hurt" ? 9L : (event == "hit" ? 6L : (event == "encourage" ? 5L : (event == "weak" ? 3L : 0L))))));
-	return static_cast<int>(std::clamp(call(m_bondFile, "gain", { Text(event) }, fallback), 0L, 100L));
+	const auto fallback = event == "super" ? ska::Integer{ 12 } : (event == "low" ? ska::Integer{ 25 } : (event == "dodge" ? ska::Integer{ 10 } : (event == "hurt" ? ska::Integer{ 9 } : (event == "hit" ? ska::Integer{ 6 } : (event == "encourage" ? ska::Integer{ 5 } : (event == "weak" ? ska::Integer{ 3 } : ska::Integer{ 0 }))))));
+	return static_cast<int>(std::clamp(call(m_bondFile, "gain", { Text(event) }, fallback), ska::Integer{ 0 }, ska::Integer{ 100 }));
 }
 
 int BattleRules::bondPower(bool perfect) {
-	return static_cast<int>(std::max(100L, call(m_bondFile, "power", { ska::NodeValue{ perfect } }, perfect ? 300L : 200L)));
+	return static_cast<int>(std::max(ska::Integer{ 100 }, call(m_bondFile, "power", { ska::NodeValue{ perfect } }, perfect ? ska::Integer{ 300 } : ska::Integer{ 200 })));
 }
 
 int BattleRules::clashTension(int distance) {
-	return static_cast<int>(std::clamp(call(m_clashFile, "tension", { ska::NodeValue{ static_cast<long>(distance) } }, distance <= 2 ? 20L : 0L), 0L, 100L));
+	return static_cast<int>(std::clamp(call(m_clashFile, "tension", { ska::NodeValue{ static_cast<ska::Integer>(distance) } }, distance <= 2 ? ska::Integer{ 20 } : ska::Integer{ 0 }), ska::Integer{ 0 }, ska::Integer{ 100 }));
 }
 
 int BattleRules::clashTurning(const std::string& grade) {
-	return static_cast<int>(std::clamp(call(m_clashFile, "turning", { Text(grade) }, grade == "ordinary" ? 0L : 50L), 0L, 100L));
+	return static_cast<int>(std::clamp(call(m_clashFile, "turning", { Text(grade) }, grade == "ordinary" ? ska::Integer{ 0 } : ska::Integer{ 50 }), ska::Integer{ 0 }, ska::Integer{ 100 }));
 }
 
 int BattleRules::dashAngle(int roll) {
-	return static_cast<int>(std::clamp(call(m_dashFile, "angle", { ska::NodeValue{ static_cast<long>(roll) } }, roll < 50 ? -60L : 60L), -180L, 180L));
+	return static_cast<int>(std::clamp(call(m_dashFile, "angle", { ska::NodeValue{ static_cast<ska::Integer>(roll) } }, roll < 50 ? -ska::Integer{ 60 } : ska::Integer{ 60 }), -ska::Integer{ 180 }, ska::Integer{ 180 }));
 }
 
 unsigned int BattleRules::dashDelay(int roll, unsigned int window) {
-	return static_cast<unsigned int>(std::clamp(call(m_dashFile, "delay", { ska::NodeValue{ static_cast<long>(roll) }, ska::NodeValue{ static_cast<long>(window) } },
-		static_cast<long>(window / 2)), 0L, static_cast<long>(window)));
+	return static_cast<unsigned int>(std::clamp(call(m_dashFile, "delay", { ska::NodeValue{ static_cast<ska::Integer>(roll) }, ska::NodeValue{ static_cast<ska::Integer>(window) } },
+		static_cast<ska::Integer>(window / 2)), ska::Integer{ 0 }, static_cast<ska::Integer>(window)));
 }
 
 bool BattleRules::opening(int left) {
-	return callBool(m_clashFile, "opening", { ska::NodeValue{ static_cast<long>(left) } }, left <= 220);
+	return callBool(m_clashFile, "opening", { ska::NodeValue{ static_cast<ska::Integer>(left) } }, left <= 220);
 }
 
 unsigned int BattleRules::turnCooldown() {
-	return static_cast<unsigned int>(std::max(0L, call(m_clashFile, "cooldown", {}, 4000L)));
+	return static_cast<unsigned int>(std::max(ska::Integer{ 0 }, call(m_clashFile, "cooldown", {}, ska::Integer{ 4000 })));
 }
 
 std::string BattleRules::mark(const std::string& event, int value) {
-	return callString(m_textsFile, "mark", { Text(event), ska::NodeValue{ static_cast<long>(value) } }, "");
+	return callString(m_textsFile, "mark", { Text(event), ska::NodeValue{ static_cast<ska::Integer>(value) } }, "");
 }
 
 std::string BattleRules::statusMark(const std::string& status) {
@@ -403,11 +403,11 @@ std::string BattleRules::statusMark(const std::string& status) {
 }
 
 std::string BattleRules::statMark(int stat, bool up) {
-	return callString(m_textsFile, "statMark", { ska::NodeValue{ static_cast<long>(stat) }, ska::NodeValue{ up } }, "");
+	return callString(m_textsFile, "statMark", { ska::NodeValue{ static_cast<ska::Integer>(stat) }, ska::NodeValue{ up } }, "");
 }
 
 std::string BattleRules::statChangeMessage(const std::string& name, int stat, int change, bool changed) {
-	return callString(m_textsFile, "statChange", { Text(name), ska::NodeValue{ static_cast<long>(stat) }, ska::NodeValue{ static_cast<long>(change) }, ska::NodeValue{ changed } }, "");
+	return callString(m_textsFile, "statChange", { Text(name), ska::NodeValue{ static_cast<ska::Integer>(stat) }, ska::NodeValue{ static_cast<ska::Integer>(change) }, ska::NodeValue{ changed } }, "");
 }
 
 std::string BattleRules::statusMessage(const std::string& name, const std::string& status) {
@@ -436,7 +436,7 @@ const std::string& BattleRules::itemKind(int item) {
 	if (found == m_itemKinds.end()) {
 		try {
 			// (Only what the script says is kept : asked again after a failure)
-			found = m_itemKinds.emplace(item, m_vm.call<std::string>(m_itemsFile, "kind", { ska::NodeValue{ static_cast<long>(item) } })).first;
+			found = m_itemKinds.emplace(item, m_vm.call<std::string>(m_itemsFile, "kind", { ska::NodeValue{ static_cast<ska::Integer>(item) } })).first;
 		} catch (std::exception& e) {
 			if (m_reported.insert(m_itemsFile + "kind").second) {
 				SLOG_STATIC(ska::LogLevel::Error, BattleRules) << "Items : " << e.what();
@@ -448,17 +448,17 @@ const std::string& BattleRules::itemKind(int item) {
 }
 
 int BattleRules::itemHeal(int item, int hp, int maxHp) {
-	return static_cast<int>(std::max(0L, call(m_itemsFile, "heal", { ska::NodeValue{ static_cast<long>(item) }, ska::NodeValue{ static_cast<long>(hp) }, ska::NodeValue{ static_cast<long>(maxHp) } }, 0L)));
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_itemsFile, "heal", { ska::NodeValue{ static_cast<ska::Integer>(item) }, ska::NodeValue{ static_cast<ska::Integer>(hp) }, ska::NodeValue{ static_cast<ska::Integer>(maxHp) } }, ska::Integer{ 0 })));
 }
 
 int BattleRules::itemMaster(int item, int monster) {
-	return static_cast<int>(std::max(0L, call(m_itemsFile, "master", { ska::NodeValue{ static_cast<long>(item) }, ska::NodeValue{ static_cast<long>(monster) } }, 100L)));
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_itemsFile, "master", { ska::NodeValue{ static_cast<ska::Integer>(item) }, ska::NodeValue{ static_cast<ska::Integer>(monster) } }, ska::Integer{ 100 })));
 }
 
 int BattleRules::kneel(int monster, const std::string& grade) {
-	return static_cast<int>(std::max(0L, call(m_rulesFile, "kneel", { ska::NodeValue{ static_cast<long>(monster) }, Text(grade) }, 0L)));
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rulesFile, "kneel", { ska::NodeValue{ static_cast<ska::Integer>(monster) }, Text(grade) }, ska::Integer{ 0 })));
 }
 
 int BattleRules::itemBall(int item, const std::string& type1, const std::string& type2) {
-	return static_cast<int>(std::max(0L, call(m_itemsFile, "ball", { ska::NodeValue{ static_cast<long>(item) }, Text(type1), Text(type2) }, 100L)));
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_itemsFile, "ball", { ska::NodeValue{ static_cast<ska::Integer>(item) }, Text(type1), Text(type2) }, ska::Integer{ 100 })));
 }

@@ -670,9 +670,9 @@ void WorldState::updatePainted(const unsigned int ellapsedTime) {
 		m_paintedChanged = false;
 		const auto percent = paintedPercent();
 		// (The shares that reward are the script's)
-		auto step = 0L;
+		auto step = ska::Integer{ 0 };
 		try {
-			step = getScripts().call<long>(PaintedFile, "step", { ska::NodeValue{ static_cast<long>(percent) } });
+			step = getScripts().call<ska::Integer>(PaintedFile, "step", { ska::NodeValue{ static_cast<ska::Integer>(percent) } });
 		} catch (std::exception& e) {
 			SLOG(ska::LogLevel::Error) << "Painted : no step for " << percent << "% (" << e.what() << ")";
 		}

@@ -1,4 +1,5 @@
 #pragma once
+#include "Runtime/Value/Integer.h"
 #include <cstdlib>
 #include <map>
 #include <optional>
@@ -93,7 +94,7 @@ private:
 	void start(const std::vector<std::string>& args);
 	std::vector<ska::EntityId> wild(int from, int to) const;
 	std::optional<ska::EntityId> heartEntity() const;
-	int ask(const char* what, const std::vector<long>& args, int otherwise) const;
+	int ask(const char* what, const std::vector<ska::Integer>& args, int otherwise) const;
 	std::optional<ska::Point<int>> freeNear(float x, float y, int reach, const std::set<std::pair<int, int>>* among = nullptr) const;
 	std::set<std::pair<int, int>> walkable(float px, float py, int reach) const;
 	void heart(float px, float py, bool outdoors, unsigned int ellapsedTime);
