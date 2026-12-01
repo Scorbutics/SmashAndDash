@@ -46,6 +46,24 @@ bool SaveSlots::Exists(const std::string& name) {
 	return fs::exists(Trainer(name));
 }
 
+bool SaveSlots::Remove(const std::string& name) {
+	if (name.empty() || name == "new_game" || fs::path{ name }.filename() != name || !Exists(name)) {
+		return false;
+	}
+	auto error = std::error_code{};
+	// First what makes it a save : one erased in part is not listed
+	fs::remove(Trainer(name), error);
+	if (!error) {
+		fs::remove_all(SaveDirectory() + name, error);
+	}
+	if (error) {
+		SLOG_STATIC(ska::LogLevel::Error, SaveSlotsLog) << "Savegame : " << name << " cannot be removed : " << error.message();
+		return false;
+	}
+	SLOG_STATIC(ska::LogLevel::Info, SaveSlotsLog) << "Savegame : " << name << " removed";
+	return true;
+}
+
 bool SaveSlots::Started(const std::string& besides) {
 	for (const auto& slot : List()) {
 		auto carnet = Carnet{};

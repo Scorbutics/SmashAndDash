@@ -20,7 +20,8 @@ namespace worldgen {
 
 // The title screen : continue a save (the most recent first) or start a new game ; the loading screen of a world being
 // generated (a step of the generator per frame : the progress is drawn, on the web too). Then the game plays the save
-// (start). Keys : up / down (W S, the arrows), Return or Space ; the mouse.
+// (start). A save can be removed (Backspace on it, or its button), once confirmed. Keys : up / down (W S, the arrows),
+// Return or Space, Escape or Backspace to go back ; the mouse.
 class StateTitle :
 	public ska::StateBase,
 	public ska::SubObserver<ska::InputKeyEvent>,
@@ -40,24 +41,36 @@ private:
 		std::string detail;
 		std::string save; // empty : a new game
 	};
-	enum class Mode { Menu, Loading, Started, Failed };
+	enum class Mode { Menu, Confirm, Loading, Started, Failed };
 
 	bool onKey(ska::InputKeyEvent& event);
 	bool onMouse(ska::InputMouseEvent& event);
 	bool onGameEvent(ska::GameEvent& event);
 	void choose(const Entry& entry);
+	void listEntries();
+	// The removal of a save : asked, then answered (0 : kept, 1 : removed)
+	void askRemoval(const std::string& save);
+	void answerRemoval(bool remove);
 	void play(const std::string& save);
 	ska::Rectangle entryBox(std::size_t index) const;
+	ska::Rectangle removeBox(std::size_t index) const;
+	ska::Rectangle confirmBox(std::size_t index) const;
 
 	void render(Ui::Canvas& canvas) const;
 	void renderBackground(Ui::Canvas& canvas) const;
 	void renderMenu(Ui::Canvas& canvas) const;
+	void renderConfirm(Ui::Canvas& canvas) const;
 	void renderLoading(Ui::Canvas& canvas) const;
 
 	std::function<void(const std::string&)> m_start;
 	Mode m_mode = Mode::Menu;
 	std::vector<Entry> m_entries;
 	Ui::ChoiceList m_choices;
+	Ui::ChoiceList m_confirm;
+	std::string m_removed; // the save whose removal is asked
+	std::string m_notice;  // why a save could not be removed
+	bool m_lastBack = true;
+	unsigned int m_askedAt = 0;
 
 	std::string m_save;
 	long long m_seed = 0;

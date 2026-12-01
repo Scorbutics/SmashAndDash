@@ -20,6 +20,9 @@ namespace SaveSlots {
 	// The saves (not new_game), the most recent first
 	std::vector<Slot> List();
 	bool Exists(const std::string& name);
+	// Erases the save, its world with it, for good ; false when there is no such save (new_game is not one) or a file of it
+	// cannot be erased
+	bool Remove(const std::string& name);
 	// A free name for a new save : "partie1", "partie2"...
 	std::string NewName();
 	// The seed of a new world : SAD_WORLD_SEED (environment), else drawn
