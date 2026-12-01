@@ -6,7 +6,6 @@
 #include <random>
 #include "SaveSlots.h"
 #include "SavePaths.h"
-#include "Carnet.h"
 #include "Base/IO/Readers/IniReader.h"
 #include "Game/Gameplay/World/Generation/Files.h"
 #include "Game/Gameplay/World/Generation/Climate.h"
@@ -62,19 +61,6 @@ bool SaveSlots::Remove(const std::string& name) {
 	}
 	SLOG_STATIC(ska::LogLevel::Info, SaveSlotsLog) << "Savegame : " << name << " removed";
 	return true;
-}
-
-bool SaveSlots::Started(const std::string& besides) {
-	for (const auto& slot : List()) {
-		auto carnet = Carnet{};
-		if (slot.name != besides) {
-			carnet.load(slot.name);
-			if (carnet.claimed("depart_fini")) {
-				return true;
-			}
-		}
-	}
-	return false;
 }
 
 std::string SaveSlots::NewName() {
