@@ -1,0 +1,18 @@
+# A choice asked by a script (PromptBox) : the items are the places of the choices
+Screen = import "bind:game.screen"
+Ui = import "wd:Data/Ui/ui"
+
+build = function(question: string, choices: string[]) : bool do
+	count = choices.size()
+	h = 96 + count * 48
+	left = Screen.width() / 2 - 270
+	top = Screen.height() / 2 - h / 2
+	Screen.fill(0, "paper.sheet/45", 0, 0, Screen.width(), Screen.height())
+	box = Screen.panel(0, "sheet", 40, 255, left, top, 540, h)
+	Ui.title(box, question, 23, "ink", "center", 270, 20)
+	choices | (label, i) do
+		Ui.row(box, (i: string), label, "", false, 24, 64 + i * 48, 492, 46)
+	end
+	Ui.note(0, "W S : choisir    Entrée : valider    Échap : annuler", 17, "ink", "center", Screen.width() / 2, top + h + 6)
+	return true
+end

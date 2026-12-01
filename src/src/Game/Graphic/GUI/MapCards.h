@@ -6,6 +6,7 @@
 #include "Core/Rectangle.h"
 #include "Graphic/Texture.h"
 #include "Canvas.h"
+#include "ScreenOverlay.h"
 #include "../../Gameplay/PokemonGameEventDispatcher.h"
 
 class WorldState;
@@ -46,8 +47,6 @@ private:
 	// The first Pokemon of the team (the card of the team), read from time to time
 	int m_leadId = -1;
 	unsigned int m_leadCheck = 1500;
-	mutable std::vector<ska::Rectangle> m_boxes;
-	mutable std::optional<ska::Texture> m_lead;
-	mutable int m_leadShown = -1;
-	ska::Texture m_ball;
+	ScreenOverlay m_piece;
+	int m_leadShown = -1;
 };

@@ -34,25 +34,27 @@ end
 drawTeam = function(area: int, height: int) do
 	team = Storage.size(false)
 	places = Storage.capacity(false)
-	rowHeight = (height - 66) / places
-	Screen.text(area, "Équipe", 20, Ui.Ink, 0, "left", 22, 16)
+	rowHeight = (height - 46) / places
+	Ui.title(area, "Équipe", 22, "ink", "left", 22, 6)
 	i = 0
 	while i < places do
-		y = 48 + i * rowHeight
-		h = rowHeight - 6
+		y = 40 + i * rowHeight
+		h = rowHeight - 4
 		if i < team
 			key = "t" + (i: string)
 			cells[key] = Cell(false, i)
-			row = Screen.item(area, key, Ui.Dark, Ui.Teal, 12, 240, 16, y, 290, h)
+			row = Screen.item(area, key, "", "", 12, 255, 16, y, 290, h)
+			Ui.wet(row, 290, h)
 			state = "N. " + (Storage.level(false, i): string)
 			if Storage.hp(false, i) <= 0
 				state = state + "   K.O."
 			end
-			Screen.sprite(row, Storage.monster(false, i), 1.0, 34, h + 2)
-			Screen.text(row, Storage.name(false, i), 17, Ui.White, 0, "left", 72, h / 2 - 18)
-			Screen.text(row, state, 13, Ui.Gold, 0, "left", 72, h / 2 + 4)
+			Screen.sprite(row, Storage.monster(false, i), 1.0, 36, h - 2)
+			Ui.title(row, Storage.name(false, i), 18, "ink", "left", 74, h / 2 - 22)
+			Ui.note(row, state, 16, "graphite", "left", 74, h / 2)
+			Ui.rule(row, 10, h - 4, 270)
 		else
-			Screen.panel(area, Ui.Dark, 12, 90, 16, y, 290, h)
+			Screen.panel(area, "pencil", 24, 100, 16, y, 290, h - 4)
 		end
 		i = i + 1
 	end
@@ -62,19 +64,19 @@ drawBox = function(area: int, width: int, height: int) do
 	count = Storage.size(true)
 	left = 326
 	w = width - 342
-	Screen.text(area, "PC : " + (count: string) + " / " + (Storage.capacity(true): string), 20, Ui.Ink, 0, "left", left + 6, 16)
+	Ui.title(area, "PC : " + (count: string) + " / " + (Storage.capacity(true): string), 22, "ink", "left", left + 6, 6)
 	if lastPage() > 0
 		number = page + 1
 		total = lastPage() + 1
-		Screen.text(area, "Page " + (number: string) + " / " + (total: string), 15, Ui.Soft, 0, "right", left + w - 6, 20)
+		Ui.note(area, "Page " + (number: string) + " / " + (total: string), 17, "graphite", "right", left + w - 6, 10)
 	end
 	cellWidth = w / Columns
-	cellHeight = (height - 112) / Rows
+	cellHeight = (height - 94) / Rows
 	k = 0
 	while k < PageSize do
 		index = page * PageSize + k
 		x = left + (k % Columns) * cellWidth
-		y = 48 + (k / Columns) * cellHeight
+		y = 40 + (k / Columns) * cellHeight
 		cw = cellWidth - 6
 		ch = cellHeight - 6
 		if index < count
@@ -83,16 +85,18 @@ drawBox = function(area: int, width: int, height: int) do
 			# (In an exchange, only the team is chosen)
 			if exchanged < 0
 				cells[key] = Cell(true, index)
-				cell = Screen.item(area, key, Ui.Dark, Ui.Teal, 10, 235, x, y, cw, ch)
+				cell = Screen.item(area, key, "", "", 10, 255, x, y, cw, ch)
+				Ui.wet(cell, cw, ch)
 			else if exchanged == index
-				cell = Screen.panel(area, Ui.Teal, 10, 235, x, y, cw, ch)
+				cell = Ui.wash(area, "seal", 190, x, y, cw, ch)
 			else
-				cell = Screen.panel(area, Ui.Dark, 10, 140, x, y, cw, ch)
+				cell = Screen.fill(area, "white/0", x, y, cw, ch)
 			end
-			Screen.sprite(cell, Storage.monster(true, index), 1.0, cw / 2, ch + 2)
-			Screen.text(cell, (Storage.level(true, index): string), 12, Ui.Gold, 2, "right", cw - 8, 4)
+			Screen.panel(cell, "pencil", 24, 170, 0, 0, cw, ch)
+			Screen.sprite(cell, Storage.monster(true, index), 1.0, cw / 2, ch - 2)
+			Ui.note(cell, (Storage.level(true, index): string), 16, "ink", "right", cw - 12, 5)
 		else
-			Screen.panel(area, Ui.Dark, 10, 60, x, y, cw, ch)
+			Screen.panel(area, "pencil", 24, 80, x, y, cw, ch)
 		end
 		k = k + 1
 	end
@@ -101,30 +105,25 @@ end
 # The Pokemon that has the focus, at the bottom
 describe = function(area: int, width: int, height: int) do
 	key = Screen.focused()
-	y = height - 54
+	y = height - 42
 	if cells.has(key) == false
-		Screen.text(area, "Aucun Pokémon ici.", 16, Ui.Soft, 0, "left", 332, y)
+		Ui.note(area, "Aucun Pokémon ici.", 18, "graphite", "left", 332, y)
 		return
 	end
 	cell = cells[key]
 	b = cell.box
 	i = cell.index
 	life = (Storage.hp(b, i): string) + " / " + (Storage.maxHp(b, i): string) + " PV"
-	Screen.text(area, Storage.name(b, i) + "   N. " + (Storage.level(b, i): string) + "   " + life, 17, Ui.Ink, 0, "left", 332, y)
+	Screen.text(area, Storage.name(b, i) + "   N. " + (Storage.level(b, i): string) + "   " + life, 17, "ink", 0, "left", 332, y)
 	Ui.pills(area, Storage.types(b, i), width - 206, y)
 end
 
 # The whole screen, from what "load" read
 build = function() do
-	width = Screen.width() - 64
-	height = Screen.height() - 150
+	width = Ui.sheetWidth()
+	height = Ui.sheetHeight()
 	cells = [:]: Cell()
-	Screen.clear()
-	Ui.shade()
-	Screen.text(0, "PC", 30, Ui.White, 3, "left", 36, 24)
-	Screen.text(0, "Argent : " + (Bag.money(): string), 22, Ui.Gold, 3, "right", Screen.width() - 36, 28)
-	area = Screen.panel(0, Ui.Panel, 16, 245, 32, 72, width, height)
-	Screen.slide(area, 40, 0)
+	area = Ui.sheet("PC", (Bag.money(): string) + " pièces")
 	drawTeam(area, height)
 	drawBox(area, width, height)
 	describe(area, width, height)

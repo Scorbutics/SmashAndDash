@@ -5,6 +5,7 @@
 #include <string>
 #include <utility>
 #include "Canvas.h"
+#include "ScreenOverlay.h"
 #include "Graphic/Texture.h"
 #include "../../Gameplay/Data/Carnet.h"
 
@@ -32,9 +33,9 @@ private:
 
 	WorldState& m_worldState;
 	Ui::Layer m_layer;
+	ScreenOverlay m_piece;
 	std::deque<std::pair<int, Carnet::Stage>> m_waiting;
 	std::optional<std::pair<int, Carnet::Stage>> m_shown;
 	std::string m_name;
-	std::optional<ska::Texture> m_picture;
 	unsigned int m_age = 0;
 };

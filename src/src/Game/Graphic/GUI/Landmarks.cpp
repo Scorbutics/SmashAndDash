@@ -112,18 +112,15 @@ void Landmarks::renderBeacon(Ui::Canvas& canvas) const {
 	// Nearer, brighter ; it breathes
 	const auto near = 1.F - std::min(1.F, static_cast<float>(steps) / static_cast<float>(Sight));
 	const auto alpha = (170.F + 80.F * near) * (0.8F + 0.2F * std::sin(static_cast<float>(m_time) / 380.F));
-	for (auto ring = 4; ring >= 1; ring--) {
-		const auto r = 12 + ring * 7;
-		canvas.fill(ska::Color{ 236, 240, 150, static_cast<unsigned char>(alpha * 0.26F) }, ska::Rectangle{ x - r, y - r / 2, r * 2, r });
-		canvas.fill(ska::Color{ 236, 240, 150, static_cast<unsigned char>(alpha * 0.26F) }, ska::Rectangle{ x - r / 2, y - r, r, r * 2 });
-	}
-	canvas.fill(ska::Color{ 134, 194, 44, static_cast<unsigned char>(alpha) }, ska::Rectangle{ x - 16, y - 10, 32, 20 });
-	canvas.fill(ska::Color{ 134, 194, 44, static_cast<unsigned char>(alpha) }, ska::Rectangle{ x - 10, y - 16, 20, 32 });
+	// A scrap of papyrus, a wash on it, how far it is
+	const auto fade = static_cast<unsigned char>(alpha);
+	const auto tint = Theme::color("landmark");
+	canvas.panel("scrap", ska::Rectangle{ x - 34, y - 34, 68, 68 }, 24, fade);
+	canvas.panel("wash", ska::Rectangle{ x - 28, y - 28, 56, 54 }, 24, fade, &tint);
 	auto style = Ui::TextStyle{};
-	style.size = 17;
-	style.outline = 2;
-	style.color = Ui::White;
-	style.alpha = static_cast<unsigned char>(alpha);
-	// (Under it, over it at the bottom of the screen)
-	canvas.text(std::to_string(steps), style, x, y > screen.y - 80 ? y - 46 : y + 20, Ui::Align::Center);
+	style.size = 24;
+	style.font = 1;
+	style.color = Theme::color("ink");
+	style.alpha = fade;
+	canvas.text(std::to_string(steps), style, x, y - 19, Ui::Align::Center);
 }

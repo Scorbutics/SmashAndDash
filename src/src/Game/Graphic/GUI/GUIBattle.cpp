@@ -54,15 +54,13 @@ namespace {
 		style.size = size;
 		style.color = color;
 		style.outline = outlined ? 2 : 0;
+		style.outlineColor = Theme::color("ink");
+		style.font = outlined ? 1 : 0;
 		style.scale = scale;
 		style.alpha = alpha;
 		return style;
 	}
 
-	const ska::Color PlayerColor{ 60, 150, 255, 255 };
-	const ska::Color OpponentColor{ 255, 70, 60, 255 };
-	const auto& Ink = Ui::Ink;
-	const auto& White = Ui::White;
 }
 
 GUIBattle::GUIBattle(ska::EntityManager& em, BattleStage& stage, const BattleSystem& battle, ska::CameraSystem& camera, WorldState& worldState) :
@@ -73,6 +71,8 @@ GUIBattle::GUIBattle(ska::EntityManager& em, BattleStage& stage, const BattleSys
 	m_groundLayer([this](Ui::Canvas& canvas) { renderGround(canvas.renderer()); }),
 	m_worldOverlayLayer([this](Ui::Canvas& canvas) { renderWorldOverlay(canvas.renderer()); }),
 	m_overlayLayer([this](Ui::Canvas& canvas) { renderOverlay(canvas.renderer()); }),
+	m_hud(worldState, "./Data/Ui/hud/battle.miniska"),
+	m_outroCard(worldState, "./Data/Ui/hud/battle.miniska"),
 	m_ringPlayer("./Sprites/Fight/ring-player.png"),
 	m_ringOpponent("./Sprites/Fight/ring-opponent.png"),
 	m_arrow("./Sprites/Fight/arrow-player.png"),
@@ -136,12 +136,12 @@ const std::string& GUIBattle::name(ska::EntityId entity) const {
 		const auto& bc = m_entities.getComponent<BattleComponent>(entity);
 		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(bc.monster) + ".ini" };
 		// A wild Pokemon of a grade : its grade after its name (Mobs/Grade.h)
-		auto label = Upper(data.exists("Description name") ? data.get<std::string>("Description name") : "?");
+		auto label = data.exists("Description name") ? data.get<std::string>("Description name") : std::string{ "?" };
 		switch (static_cast<Grade>(bc.grade)) {
-		case Grade::Leader: label += " (MENEUR)"; break;
-		case Grade::Alpha: label += " (ALPHA)"; break;
-		case Grade::Champion: label += " (CHAMPION)"; break;
-		case Grade::Boss: label += " (BOSS)"; break;
+		case Grade::Leader: label += ", meneur"; break;
+		case Grade::Alpha: label += ", alpha"; break;
+		case Grade::Champion: label += ", champion"; break;
+		case Grade::Boss: label += ", boss"; break;
 		default: break;
 		}
 		found = m_names.emplace(entity, std::move(label)).first;
@@ -155,6 +155,12 @@ void GUIBattle::graphicUpdate(unsigned int ellapsedTime, ska::DrawableContainer&
 	// Before the fight and after its end (back to the map) : nothing
 	if (m_stage.phase() == BattlePhase::Intro || m_stage.phase() == BattlePhase::Over) {
 		return;
+	}
+	if (m_stage.phase() == BattlePhase::Outro) {
+		feedOutro();
+	} else if (!m_stage.turn.active()) {
+		m_outroCard.clear();
+		layOut();
 	}
 	drawables.add(m_groundLayer);
 	drawables.add(m_worldOverlayLayer);
@@ -205,8 +211,8 @@ void GUIBattle::renderArena(ska::Renderer& renderer) const {
 	const auto* player = fighter(m_stage.player);
 	const auto leaving = player != nullptr && player->outside > 0;
 	const auto pulse = static_cast<int>(60.F + 60.F * std::sin(static_cast<float>(m_time) / 120.F));
-	const auto edge = leaving ? ska::Color{ 255, 80, 60, static_cast<uint8_t>(140 + pulse) } : ska::Color{ 255, 255, 255, 150 };
-	const auto floor = leaving ? ska::Color{ 255, 60, 40, 26 } : ska::Color{ 255, 255, 255, 20 };
+	const auto edge = leaving ? Theme::color("arena.edge.leaving", static_cast<uint8_t>(140 + pulse)) : Theme::color("arena.edge");
+	const auto floor = leaving ? Theme::color("arena.floor.leaving") : Theme::color("arena.floor");
 
 	canvas.fill(floor, ska::Rectangle{ x, y, w, h });
 	// Dashed edges : an overlay, not a wall
@@ -267,12 +273,12 @@ void GUIBattle::renderDeck(ska::Renderer& renderer) const {
 			const auto at = toScreen(ska::Point<float>{ static_cast<float>(x * Size), static_cast<float>(y * Size) });
 			renderer.render(m_deck, at.x, at.y, &clip, 0., nullptr);
 			// Its rim, in ink ; its side over the water
-			const auto ink = ska::Color{ 52, 36, 26, 255 };
+			const auto ink = Theme::color("deck.ink");
 			if (!laid(x, y - 1)) { canvas.fill(ink, ska::Rectangle{ at.x, at.y, Size, 4 }); }
 			if (!laid(x - 1, y)) { canvas.fill(ink, ska::Rectangle{ at.x, at.y, 4, Size }); }
 			if (!laid(x + 1, y)) { canvas.fill(ink, ska::Rectangle{ at.x + Size - 4, at.y, 4, Size }); }
 			if (!laid(x, y + 1)) {
-				canvas.fill(ska::Color{ 118, 78, 48, 255 }, ska::Rectangle{ at.x, at.y + Size, Size, 12 });
+				canvas.fill(Theme::color("deck.side"), ska::Rectangle{ at.x, at.y + Size, Size, 12 });
 				canvas.fill(ink, ska::Rectangle{ at.x, at.y + Size - 3, Size, 3 });
 				canvas.fill(ink, ska::Rectangle{ at.x, at.y + Size + 11, Size, 3 });
 			}
@@ -303,127 +309,127 @@ void GUIBattle::renderGround(ska::Renderer& renderer) const {
 	}
 }
 
-void GUIBattle::renderPanel(ska::Renderer& renderer, ska::EntityId entity, bool left, int slot) const {
-	const auto canvas = Ui::Canvas{ renderer };
-	const auto* state = fighter(entity);
-	if (state == nullptr || !m_entities.hasComponent<BattleComponent>(entity)) {
-		return;
-	}
-	const auto& fighter = *state;
+void GUIBattle::feedFighter(const std::string& key, ska::EntityId entity) {
+	const auto& state = *fighter(entity);
 	const auto& bc = m_entities.getComponent<BattleComponent>(entity);
-	const auto screen = m_camera.getScreenSize();
-	const auto margin = 14;
-	const auto width = std::min(440, screen.x / 2 - 70);
-	const auto height = 84;
-	// The bar shakes after a hit
-	const auto shake = fighter.barShake > 0 ? static_cast<int>((fighter.barShake / 25) % 2 == 0 ? 1 : -1) * static_cast<int>(1 + fighter.barShake / 80) : 0;
-	const auto x = (left ? margin : screen.x - margin - width) + shake;
-	const auto y = margin + slot * (height + 8);
-
-	// A panel of the theme
-	canvas.panel("panel_small.png", ska::Rectangle{ x, y, width, height }, 16, 240);
-
-	// Who it is : the tag (a pill of its side) and the name
-	const auto tag = fighter.player ? std::string{ "VOUS" } : std::string{ "SAUVAGE" };
-	const auto label = name(entity) + "  Nv." + std::to_string(bc.level) + (fighter.captured ? "  CAPTURÉ" : (fighter.knockedOut ? "  K.O." : ""));
-	const auto tagWidth = fighter.player ? 62 : 92;
-	const auto tagX = left ? x + 12 : x + width - 12 - tagWidth;
-	canvas.panel(fighter.player ? "panel_small_teal.png" : "panel_small_red.png", ska::Rectangle{ tagX, y + 9, tagWidth, 24 }, 8);
-	canvas.text(tag, Style(14, White, false), tagX + tagWidth / 2, y + 11, Ui::Align::Center);
-	canvas.text(label, Style(18, Ink, false), left ? tagX + tagWidth + 10 : tagX - 10, y + 9, left ? Ui::Align::Left : Ui::Align::Right);
-
-	// The hit points : a bar in the dark groove of the theme ; it empties towards the middle of the screen, the lost part
-	// stays a moment
-	const auto barX = x + 14;
-	const auto barY = y + 40;
-	const auto barWidth = width - 28;
-	const auto barHeight = 18;
+	auto& model = m_hud.model();
+	// The panel shakes after a hit
+	model.set(key + ".shake", state.barShake > 0 ? static_cast<float>(static_cast<int>((state.barShake / 25) % 2 == 0 ? 1 : -1) * static_cast<int>(1 + state.barShake / 80)) : 0.F);
+	model.setText(key + ".name", name(entity));
+	model.setText(key + ".level", state.captured ? "capturé" : (state.knockedOut ? "K.O." : "N. " + std::to_string(bc.level)));
 	const auto maxHp = static_cast<float>(std::max(1, bc.maxHp));
 	const auto hp = std::max(0.F, static_cast<float>(bc.hp));
-	const auto ratio = hp / maxHp;
-	auto bar = Ui::Bar{};
-	bar.ratio = ratio;
-	bar.trail = std::max(hp, fighter.shownHp) / maxHp;
-	bar.fill = ratio > 0.5F ? ska::Color{ 76, 200, 96, 255 } : (ratio > 0.25F ? ska::Color{ 240, 196, 52, 255 } : ska::Color{ 226, 64, 56, 255 });
-	bar.fromRight = !left;
-	canvas.bar(ska::Rectangle{ barX, barY, barWidth, barHeight }, bar);
-	if (fighter.player) {
-		canvas.text(std::to_string(std::max(0, bc.hp)) + " / " + std::to_string(bc.maxHp), Style(14, White), barX + barWidth - 6, barY + 1, Ui::Align::Right);
-	}
-
+	model.set(key + ".hp", hp / maxHp);
+	model.set(key + ".trail", std::max(hp, state.shownHp) / maxHp);
+	model.setText(key + ".life", std::to_string(std::max(0, bc.hp)) + " / " + std::to_string(bc.maxHp));
 	// Its status and the changes of its statistics
-	auto tags = StatusShortName(fighter.status);
+	auto tags = StatusShortName(state.status);
 	const char* stats[] = { "ATQ", "DEF", "VIT" };
-	for (std::size_t stat = 0; stat < fighter.stages.size(); stat++) {
-		const auto stage = fighter.stages[stat];
+	for (std::size_t stat = 0; stat < state.stages.size(); stat++) {
+		const auto stage = state.stages[stat];
 		if (stage != 0) {
 			tags += (tags.empty() ? "" : "  ") + std::string{ stats[stat] } + (stage > 0 ? std::string(static_cast<std::size_t>(stage), '+') : std::string(static_cast<std::size_t>(-stage), '-'));
 		}
 	}
-	if (fighter.guard > 0) {
+	if (state.guard > 0) {
 		tags += (tags.empty() ? "" : "  ") + std::string{ "ABRI" };
 	}
-	if (!tags.empty()) {
-		canvas.text(tags, Style(13, ska::Color{ 168, 74, 24, 255 }, false), left ? barX : barX + barWidth, barY + barHeight + 6, left ? Ui::Align::Left : Ui::Align::Right);
-	}
-
+	model.setText(key + ".tags", tags);
 	// Fleeing : the time left outside of the arena
-	if (fighter.player && fighter.outside > 0 && m_stage.phase() == BattlePhase::Fight) {
-		const auto progress = std::min(1.F, static_cast<float>(fighter.outside) / static_cast<float>(BattleStage::FleeDelay));
-		canvas.panel("panel_small_dark.png", ska::Rectangle{ x, y + height + 4, width / 2, 30 }, 8);
-		canvas.fill(ska::Color{ 255, 90, 60, 255 }, ska::Rectangle{ x + 6, y + height + 26, static_cast<int>(static_cast<float>(width / 2 - 12) * progress), 4 });
-		canvas.text("FUITE...", Style(16, White, false), x + 12, y + height + 7, Ui::Align::Left);
+	if (state.player) {
+		model.set("flee", state.outside > 0 && m_stage.phase() == BattlePhase::Fight ? std::min(1.F, static_cast<float>(state.outside) / static_cast<float>(BattleStage::FleeDelay)) : 0.F);
 	}
 }
 
-void GUIBattle::renderSkills(ska::Renderer& renderer) const {
-	const auto canvas = Ui::Canvas{ renderer };
-	const auto* player = fighter(m_stage.player);
-	if (player == nullptr || !m_entities.hasComponent<SkillsHolderComponent>(m_stage.player) || player->controlledByAI) {
-		return;
-	}
-	const auto& skills = m_entities.getComponent<SkillsHolderComponent>(m_stage.player).skills;
-	const auto screen = m_camera.getScreenSize();
-	const auto slotWidth = 176;
-	const auto slotHeight = 44;
-	const auto gap = 10;
-	auto count = 0;
-	for (const auto& skill : skills) {
-		count += skill.particleNumber > 0 ? 1 : 0;
-	}
-	// Centred in the room left by the action buttons of the map (bottom right)
-	auto x = (screen.x - 300) / 2 - (count * slotWidth + count * gap + 132) / 2;
-	x = std::max(14, x);
-	const auto rowX = x;
-	auto y = screen.y - slotHeight - 14;
-	// A slot of the theme : a panel, its key in a pill (teal : ready), the cooldown a shade shrinking over it
-	auto slotPanel = [&](int sx, int width, int keyWidth, const std::string& key, const std::string& label, float cooldown) {
-		const auto ready = cooldown <= 0.F;
-		canvas.panel("panel_small.png", ska::Rectangle{ sx, y, width, slotHeight }, 16, 240);
-		canvas.panel(ready ? "panel_small_teal.png" : "panel_small_dark.png", ska::Rectangle{ sx + 5, y + 5, keyWidth, slotHeight - 10 }, 8);
-		canvas.text(key, Style(key.size() > 1 ? 15 : 20, White, false), sx + 5 + keyWidth / 2, y + (key.size() > 1 ? 13 : 10), Ui::Align::Center);
-		canvas.text(label, Style(15, ready ? Ink : ska::Color{ 130, 134, 144, 255 }, false), sx + keyWidth + 14, y + 13, Ui::Align::Left);
-		canvas.fill(ska::Color{ 34, 40, 54, 90 }, ska::Rectangle{ sx + keyWidth + 8, y + 5, static_cast<int>(static_cast<float>(width - keyWidth - 14) * cooldown), slotHeight - 10 });
+void GUIBattle::feedSlot(const std::string& key, float cooldown) {
+	auto& model = m_hud.model();
+	model.set(key + ".ready", cooldown <= 0.F ? 1.F : 0.F);
+	model.set(key + ".wait", cooldown <= 0.F ? 0.F : 1.F);
+	model.set(key + ".cooldown", cooldown);
+}
+
+void GUIBattle::layOut() {
+	const auto text = [](const std::string& value) { return ska::NodeValue{ std::make_shared<std::string>(value) }; };
+	const auto texts = [&text](const std::vector<std::string>& list) {
+		auto values = std::make_shared<ska::NodeValueArrayRaw>();
+		for (const auto& value : list) {
+			values->push_back(text(value));
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(values) } };
 	};
-	for (auto index = 0u; index < skills.size(); index++) {
-		const auto& skill = skills[index];
-		if (skill.particleNumber <= 0) {
+	// What is shown : its signature, built again when it is not the same
+	struct Side {
+		ska::EntityId entity;
+		bool player;
+		bool left;
+		int slot;
+	};
+	auto shown = std::vector<Side>{};
+	auto signature = std::string{};
+	auto slots = std::array<int, 2>{ 0, 0 };
+	for (const auto entity : m_stage.fighters) {
+		const auto* state = fighter(entity);
+		if (state == nullptr || state->team < 0 || state->team > 1) {
 			continue;
 		}
-		slotPanel(x, slotWidth, 30, std::to_string(index + 1), Upper(skill.name), m_battle.cooldown(index, m_stage.player));
-		x += slotWidth + gap;
+		const auto slot = slots[static_cast<std::size_t>(state->team)]++;
+		if (m_entities.hasComponent<BattleComponent>(entity)) {
+			shown.push_back({ entity, state->player, state->team == 0, slot });
+			signature += (state->player ? "p" : "f") + std::to_string(state->team) + std::to_string(slot) + " ";
+		}
 	}
-	// The dodge (space key)
-	slotPanel(x, 132, 46, "ESP", "ESQUIVE", static_cast<float>(player->dashCooldown) / static_cast<float>(FighterSystem::DashCooldown));
-	// The item of the trainer (TrainerItemSystem), over the skills : E (the "Obj." of the pad) uses it, R (the "Suiv." of
-	// the pad) chooses the next one
+	const auto* player = fighter(m_stage.player);
+	const auto played = player != nullptr && !player->controlledByAI && m_entities.hasComponent<SkillsHolderComponent>(m_stage.player);
+	auto keys = std::vector<std::string>{};
+	auto names = std::vector<std::string>{};
+	auto types = std::vector<std::string>{};
+	if (played) {
+		const auto& skills = m_entities.getComponent<SkillsHolderComponent>(m_stage.player).skills;
+		for (auto index = std::size_t{ 0 }; index < skills.size(); index++) {
+			if (skills[index].particleNumber > 0) {
+				keys.push_back(std::to_string(index + 1));
+				names.push_back(skills[index].name);
+				types.push_back(skills[index].type);
+				signature += keys.back() + names.back() + "\n";
+			}
+		}
+	}
+	// E (the "Obj." of the pad) uses the item, R (the "Suiv." of the pad) chooses the next one
 	const auto& item = m_stage.itemSlot;
-	if (item.item >= 0) {
-		y -= slotHeight + 10;
-		const auto label = Upper(item.name) + " x" + std::to_string(item.amount);
-		slotPanel(rowX, 214, 30, "E", label, item.cooldown);
-		canvas.text("R : OBJET SUIVANT", Style(13, White, true), rowX + 224, y + 14, Ui::Align::Left);
+	const auto label = played && item.item >= 0 ? item.name + " x" + std::to_string(item.amount) : std::string{};
+	signature += (played ? "played " : "") + label;
+	if (!m_hud.built() || m_hud.stale() || signature != m_laid) {
+		m_laid = signature;
+		m_hud.begin();
+		for (auto i = std::size_t{ 0 }; i < shown.size(); i++) {
+			m_hud.call("panel", { text("f" + std::to_string(i)), ska::NodeValue{ shown[i].player }, ska::NodeValue{ shown[i].left }, ska::NodeValue{ static_cast<long>(shown[i].slot) } });
+		}
+		if (played) {
+			m_hud.call("skills", { texts(keys), texts(names), texts(types) });
+			if (!label.empty()) {
+				m_hud.call("item", { text(label), ska::NodeValue{ static_cast<long>(keys.size()) } });
+			}
+		}
+		m_hud.call("bond");
+		m_hud.call("versus");
 	}
+	for (auto i = std::size_t{ 0 }; i < shown.size(); i++) {
+		feedFighter("f" + std::to_string(i), shown[i].entity);
+	}
+	if (played) {
+		for (const auto& key : keys) {
+			feedSlot("s" + key, m_battle.cooldown(static_cast<unsigned int>(std::stoi(key) - 1), m_stage.player));
+		}
+		feedSlot("dodge", static_cast<float>(player->dashCooldown) / static_cast<float>(FighterSystem::DashCooldown));
+		feedSlot("item", item.cooldown);
+	}
+	auto& model = m_hud.model();
+	const auto standing = player != nullptr && !player->knockedOut;
+	const auto full = m_stage.bond >= BattleStage::BondFull;
+	model.set("bond", static_cast<float>(m_stage.bond) / static_cast<float>(BattleStage::BondFull));
+	model.set("bond.filling", standing && !full ? 1.F : 0.F);
+	model.set("bond.full", standing && full ? 1.F : 0.F);
+	model.set("bond.call", standing && full && !m_stage.cinematic.active ? 1.F : 0.F);
 }
 
 void GUIBattle::renderBanner(ska::Renderer& renderer) const {
@@ -447,9 +453,16 @@ void GUIBattle::renderBanner(ska::Renderer& renderer) const {
 	if (m_stage.phase() == BattlePhase::Outro) {
 		alpha = static_cast<unsigned char>(255 * (300 - m_stage.phaseTime()) / 300);
 	}
-	const auto color = banner == "K.O. !" ? ska::Color{ 255, 70, 50, 255 } : (banner == "FUITE !" ? ska::Color{ 255, 255, 255, 255 } : ska::Color{ 255, 215, 60, 255 });
+	const auto color = banner == "K.O. !" ? Theme::color("banner.ko") : (banner == "FUITE !" ? Theme::color("white") : Theme::color("banner"));
 	const auto screen = m_camera.getScreenSize();
-	canvas.text(banner, Style(64, color, true, scale, alpha), screen.x / 2, screen.y / 2 - 80, Ui::Align::Center);
+	// A stroke of the brush, laid from the left, and its word
+	const auto laid = age < 160 ? static_cast<float>(age) / 160.F : 1.F;
+	const auto width = 620;
+	const auto top = screen.y / 2 - 100;
+	canvas.stretch("stroke.banner", ska::Rectangle{ screen.x / 2 - width / 2, top, static_cast<int>(static_cast<float>(width) * laid), 112 }, Theme::color("ink", 235), alpha);
+	auto style = Style(58, color, false, scale, alpha);
+	style.font = 1;
+	canvas.text(banner, style, screen.x / 2, top + 14, Ui::Align::Center);
 }
 
 const ska::Texture& GUIBattle::skillSprite(int id) const {
@@ -532,9 +545,9 @@ void GUIBattle::renderMarks(ska::Renderer& renderer) const {
 			// A word (effectiveness, status, statistics) : it rises and fades
 			const auto progress = std::min(1.F, static_cast<float>(mark.age) / 1100.F);
 			const auto alpha = mark.age > 800 ? static_cast<unsigned char>(255 * (1100 - std::min(1100u, mark.age)) / 300) : static_cast<unsigned char>(255);
-			const auto color = mark.value == 1 ? ska::Color{ 130, 230, 255, 255 } : (mark.value == 2 ? ska::Color{ 255, 140, 210, 255 } : ska::Color{ 255, 255, 255, 255 });
+			const auto color = mark.value == 1 ? Theme::color("mark.weak") : (mark.value == 2 ? Theme::color("mark.strong") : Theme::color("white"));
 			const auto scale = mark.age < 100 ? 1.4F - 0.4F * static_cast<float>(mark.age) / 100.F : 1.F;
-			canvas.text(mark.text, Style(16, color, true, scale, alpha), position.x, position.y - static_cast<int>(24.F * progress), Ui::Align::Center);
+			canvas.text(mark.text, Style(20, color, true, scale, alpha), position.x, position.y - static_cast<int>(24.F * progress), Ui::Align::Center);
 			continue;
 		}
 		if (mark.kind == BattleMark::Kind::Wave) {
@@ -542,7 +555,7 @@ void GUIBattle::renderMarks(ska::Renderer& renderer) const {
 			const auto progress = std::min(1.F, static_cast<float>(mark.age) / 350.F);
 			const auto radius = static_cast<float>(mark.value) * (0.25F + 0.75F * progress);
 			const auto alpha = static_cast<uint8_t>(220.F * (1.F - progress));
-			const auto color = mark.onPlayer ? ska::Color{ 120, 190, 255, alpha } : ska::Color{ 255, 140, 110, alpha };
+			const auto color = mark.onPlayer ? Theme::color("mark.wave.player", alpha) : Theme::color("mark.wave", alpha);
 			renderer.setRenderDrawBlendMode(SDL_BLENDMODE_BLEND);
 			constexpr auto segments = 48;
 			for (auto ring = 0; ring < 3; ring++) {
@@ -562,7 +575,7 @@ void GUIBattle::renderMarks(ska::Renderer& renderer) const {
 		const auto rise = static_cast<int>(46.F * (1.F - (1.F - progress) * (1.F - progress)));
 		const auto scale = mark.age < 120 ? 1.8F - 0.8F * static_cast<float>(mark.age) / 120.F : 1.F;
 		const auto alpha = mark.age > 600 ? static_cast<unsigned char>(255 * (900 - std::min(900u, mark.age)) / 300) : static_cast<unsigned char>(255);
-		const auto color = mark.onPlayer ? ska::Color{ 255, 100, 90, 255 } : ska::Color{ 255, 225, 80, 255 };
+		const auto color = mark.onPlayer ? Theme::color("mark.damage.player") : Theme::color("mark.damage");
 		canvas.text(mark.value > 0 ? std::to_string(mark.value) : std::string{ "0" }, Style(mark.value >= 8 ? 34 : 28, color, true, scale, alpha), position.x, position.y - 20 - rise, Ui::Align::Center);
 	}
 }
@@ -608,8 +621,8 @@ void GUIBattle::renderWorldOverlay(ska::Renderer& renderer) const {
 	renderMarks(renderer);
 }
 
-void GUIBattle::renderOutro(ska::Renderer& renderer) const {
-	const auto canvas = Ui::Canvas{ renderer };
+void GUIBattle::feedOutro() {
+	m_outroShown = false;
 	const auto& outro = m_stage.outro;
 	if (outro.experience <= 0 && outro.levelAfter == outro.levelBefore) {
 		return;
@@ -618,14 +631,16 @@ void GUIBattle::renderOutro(ska::Renderer& renderer) const {
 	if (time < OutroCardDelay) {
 		return;
 	}
+	m_outroShown = true;
+	if (!m_outroCard.built() || m_outroCard.stale()) {
+		m_outroCard.begin();
+		m_outroCard.call("outro", { ska::NodeValue{ static_cast<long>(outro.experience) } });
+	}
 	// The card slides in from the top, the bar fills (towards the next level, again for each level won)
-	const auto screen = m_camera.getScreenSize();
-	const auto width = 460;
-	const auto height = 92;
+	constexpr auto Height = 92.F;
+	auto& model = m_outroCard.model();
 	const auto slide = std::min(1.F, static_cast<float>(time - OutroCardDelay) / 260.F);
-	const auto x = screen.x / 2 - width / 2;
-	const auto y = static_cast<int>(-static_cast<float>(height) + (14.F + static_cast<float>(height)) * (1.F - (1.F - slide) * (1.F - slide)));
-	canvas.panel("panel_small.png", ska::Rectangle{ x, y, width, height }, 16, 240);
+	model.set("y", static_cast<float>(static_cast<int>(-Height + (14.F + Height) * (1.F - (1.F - slide) * (1.F - slide)))));
 
 	const auto fill = std::clamp(static_cast<float>(static_cast<int>(time) - static_cast<int>(OutroBarDelay)) / static_cast<float>(OutroBarDuration), 0.F, 1.F);
 	const auto eased = 1.F - (1.F - fill) * (1.F - fill);
@@ -638,47 +653,15 @@ void GUIBattle::renderOutro(ska::Renderer& renderer) const {
 		ratio = outro.progressAfter;
 	}
 
-	canvas.panel("panel_small_teal.png", ska::Rectangle{ x + 12, y + 9, 62, 24 }, 8);
-	canvas.text("EXP", Style(14, White, false), x + 12 + 31, y + 11, Ui::Align::Center);
-	canvas.text(Upper(outro.pokemon) + "  Nv." + std::to_string(level), Style(18, Ink, false), x + 84, y + 9, Ui::Align::Left);
-	if (outro.experience > 0) {
-		canvas.text("+" + std::to_string(outro.experience) + " EXP", Style(18, ska::Color{ 196, 132, 20, 255 }, false), x + width - 14, y + 9, Ui::Align::Right);
-	}
-	auto bar = Ui::Bar{};
-	bar.ratio = std::clamp(ratio, 0.F, 1.F);
-	bar.trail = bar.ratio;
-	bar.fill = ska::Color{ 80, 160, 255, 255 };
-	canvas.bar(ska::Rectangle{ x + 14, y + 44, width - 28, 16 }, bar);
-
+	model.setText("name", outro.pokemon + "  N. " + std::to_string(level));
+	model.set("experience", std::clamp(ratio, 0.F, 1.F));
 	// A level won : it pops over the card
+	model.set("level", level > outro.levelBefore ? 1.F : 0.F);
 	if (level > outro.levelBefore) {
 		const auto levelUpAt = OutroBarDelay + static_cast<unsigned int>(static_cast<float>(OutroBarDuration) * std::clamp((static_cast<float>(outro.levelBefore + 1) - before) / std::max(0.001F, after - before), 0.F, 1.F));
 		const auto age = time > levelUpAt ? time - levelUpAt : 0u;
 		const auto scale = age < 160 ? 1.8F - 0.8F * static_cast<float>(age) / 160.F : 1.F + 0.04F * std::sin(static_cast<float>(m_time) / 90.F);
-		canvas.text("NIVEAU SUPÉRIEUR !", Style(30, ska::Color{ 255, 215, 60, 255 }, true, scale), screen.x / 2, y + height + 10, Ui::Align::Center);
-	}
-}
-
-void GUIBattle::renderBond(ska::Renderer& renderer) const {
-	const auto* player = fighter(m_stage.player);
-	if (player == nullptr || player->knockedOut) {
-		return;
-	}
-	const auto canvas = Ui::Canvas{ renderer };
-	// Under the panel of the Pokemon of the player : the gauge of the bond with its trainer
-	const auto x = 14 + 12;
-	const auto y = 14 + 84 + 8;
-	const auto full = m_stage.bond >= BattleStage::BondFull;
-	const auto pulse = 0.5F + 0.5F * std::sin(static_cast<float>(m_time) / 110.F);
-	canvas.panel(full ? "panel_small_red.png" : "panel_small_teal.png", ska::Rectangle{ x, y, 62, 24 }, 8, 230);
-	canvas.text("LIEN", Style(14, White, false), x + 31, y + 2, Ui::Align::Center);
-	auto bar = Ui::Bar{};
-	bar.ratio = static_cast<float>(m_stage.bond) / static_cast<float>(BattleStage::BondFull);
-	bar.trail = bar.ratio;
-	bar.fill = full ? ska::Color{ 255, static_cast<uint8_t>(150 + 90 * pulse), 60, 255 } : ska::Color{ 255, 180, 70, 255 };
-	canvas.bar(ska::Rectangle{ x + 76, y + 7, 170, 10 }, bar);
-	if (full && !m_stage.cinematic.active) {
-		canvas.text("F : LIEN !", Style(16, ska::Color{ 255, 230, 120, 255 }, true, 1.F + 0.08F * pulse), x + 262, y + 1, Ui::Align::Left);
+		model.set("level.scale", scale);
 	}
 }
 
@@ -697,10 +680,10 @@ void GUIBattle::renderCinematic(ska::Renderer& renderer) const {
 	const auto shown = std::min(in, out);
 
 	// The world darker, black bars
-	canvas.fill(ska::Color{ 0, 0, 0, static_cast<uint8_t>(80.F * shown) }, ska::Rectangle{ 0, 0, screen.x, screen.y });
+	canvas.fill(Theme::color("black", static_cast<uint8_t>(80.F * shown)), ska::Rectangle{ 0, 0, screen.x, screen.y });
 	const auto bars = static_cast<int>(70.F * shown);
-	canvas.fill(ska::Color{ 0, 0, 0, 255 }, ska::Rectangle{ 0, 0, screen.x, bars });
-	canvas.fill(ska::Color{ 0, 0, 0, 255 }, ska::Rectangle{ 0, screen.y - bars, screen.x, bars });
+	canvas.fill(Theme::color("black"), ska::Rectangle{ 0, 0, screen.x, bars });
+	canvas.fill(Theme::color("black"), ska::Rectangle{ 0, screen.y - bars, screen.x, bars });
 
 	// The cut-in : a band slides in, the trainer calls the skill
 	const auto bandIn = ease((t - 120.F) / 260.F);
@@ -710,8 +693,8 @@ void GUIBattle::renderCinematic(ska::Renderer& renderer) const {
 		const auto bandY = screen.y - bars - bandHeight - 30;
 		const auto slide = static_cast<int>(static_cast<float>(screen.x) * (1.F - bandIn)) - static_cast<int>(static_cast<float>(screen.x) * (1.F - bandOut));
 		const auto alpha = static_cast<uint8_t>(225.F * std::min(bandIn, bandOut));
-		const ska::Color gold{ 255, 200, 70, alpha };
-		canvas.fill(ska::Color{ 18, 22, 46, alpha }, ska::Rectangle{ -slide, bandY, screen.x, bandHeight });
+		const auto gold = Theme::color("gold.bright", alpha);
+		canvas.fill(Theme::color("bond.band", alpha), ska::Rectangle{ -slide, bandY, screen.x, bandHeight });
 		canvas.fill(gold, ska::Rectangle{ -slide, bandY, screen.x, 3 });
 		canvas.fill(gold, ska::Rectangle{ -slide, bandY + bandHeight - 3, screen.x, 3 });
 		// The trainer, big (its sprite as the map draws it : it faces the camera)
@@ -729,7 +712,7 @@ void GUIBattle::renderCinematic(ska::Renderer& renderer) const {
 				renderer.setEffect(nullptr);
 			}
 		}
-		canvas.text(cinematic.line, Style(22, White, true, 1.F, alpha), 170 - slide, bandY + 18, Ui::Align::Left);
+		canvas.text(cinematic.line, Style(22, Theme::color("white"), true, 1.F, alpha), 170 - slide, bandY + 18, Ui::Align::Left);
 		canvas.text(Upper(cinematic.skill), Style(40, gold, true, 1.F, alpha), 170 - slide, bandY + 52, Ui::Align::Left);
 	}
 
@@ -748,14 +731,14 @@ void GUIBattle::renderCinematic(ska::Renderer& renderer) const {
 				canvas.fill(color, ska::Rectangle{ static_cast<int>(cx + std::cos(angle) * radius) - dot / 2, static_cast<int>(cy + std::sin(angle) * radius) - dot / 2, dot, dot });
 			}
 		};
-		circle(inner, ska::Color{ 255, 255, 255, 170 }, 4);
+		circle(inner, Theme::color("bond.ring"), 4);
 		if (!cinematic.pressed) {
 			const auto radius = std::max(inner * 0.5F, inner + (190.F - inner) * (1.F - progress));
-			circle(radius, ska::Color{ 255, 200, 70, 255 }, 6);
+			circle(radius, Theme::color("gold.bright"), 6);
 		} else {
 			const auto age = t - static_cast<float>(cinematic.pressedAt);
 			const auto fade = static_cast<uint8_t>(255.F * std::clamp(1.F - age / 300.F, 0.F, 1.F));
-			const auto color = cinematic.perfect ? ska::Color{ 255, 230, 90, fade } : ska::Color{ 200, 200, 220, fade };
+			const auto color = cinematic.perfect ? Theme::color("bond.perfect", fade) : Theme::color("bond.missed", fade);
 			circle(inner + age * 0.15F, color, 6);
 			canvas.text(cinematic.verdict, Style(30, color, true, 1.F, fade), static_cast<int>(cx), static_cast<int>(cy - inner - 56.F), Ui::Align::Center);
 		}
@@ -766,7 +749,7 @@ void GUIBattle::renderCinematic(ska::Renderer& renderer) const {
 		const auto age = t - static_cast<float>(BondCinematic::Release);
 		const auto flash = std::clamp(1.F - age / 220.F, 0.F, 1.F);
 		if (flash > 0.F) {
-			canvas.fill(ska::Color{ 255, 255, 255, static_cast<uint8_t>(200.F * flash) }, ska::Rectangle{ 0, 0, screen.x, screen.y });
+			canvas.fill(Theme::color("white", static_cast<uint8_t>(200.F * flash)), ska::Rectangle{ 0, 0, screen.x, screen.y });
 		}
 	}
 }
@@ -792,22 +775,23 @@ void GUIBattle::renderSpeech(ska::Renderer& renderer) const {
 
 	constexpr auto TextSize = 18U;
 	auto measure = ska::Texture{};
-	measure.loadFromText(TextSize, speech, Ink);
+	measure.loadFromText(TextSize, speech, Theme::color("ink"));
 	const auto textWidth = static_cast<int>(measure.getWidth());
 	const auto textHeight = static_cast<int>(measure.getHeight());
-	// The tail of the balloon (Menu/default_theme/balloon.png, its bottom left) points at the head
+	// The tail of the balloon points at the head
 	constexpr auto Tail = 16;
 	const auto width = std::max(60, textWidth + 28);
 	const auto height = std::max(48, textHeight + 26);
 	const auto screen = m_camera.getScreenSize();
 	const auto x = std::clamp(headX - Tail, 4, std::max(4, screen.x - width - 4));
 	const auto y = std::max(4, headY - height - 2 + rise);
-	canvas.panel("balloon.png", ska::Rectangle{ x, y, width, height }, 24, alpha);
-	canvas.text(speech, Style(TextSize, Ink, false, 1.F, alpha), x + width / 2, y + (height - 6 - textHeight) / 2, Ui::Align::Center);
+	canvas.panel("scrap", ska::Rectangle{ x - 6, y - 4, width + 12, height + 2 }, 24, alpha);
+	canvas.stretch("tail", ska::Rectangle{ x + 10, y + height - 10, 22, 18 }, Theme::color("white"), alpha);
+	canvas.text(speech, Style(TextSize, Theme::color("ink"), false, 1.F, alpha), x + width / 2, y + (height - 6 - textHeight) / 2, Ui::Align::Center);
 }
 
 void GUIBattle::renderOverlay(ska::Renderer& renderer) const {
-	const auto canvas = Ui::Canvas{ renderer };
+	auto canvas = Ui::Canvas{ renderer };
 	updateScreenShader(renderer);
 	// A clash : its own screens (ClashArena) instead of the interface of the battle
 	if (m_stage.turn.active()) {
@@ -815,26 +799,16 @@ void GUIBattle::renderOverlay(ska::Renderer& renderer) const {
 		return;
 	}
 	if (m_stage.phase() == BattlePhase::Outro) {
-		renderOutro(renderer);
+		if (m_outroShown) {
+			m_outroCard.render(canvas, m_time);
+		}
 		renderBanner(renderer);
 		renderEvolution(renderer);
 		return;
 	}
 
-	// The side of the player on the left, the wild Pokemon on the right
-	std::array<int, 2> slots{ 0, 0 };
-	for (const auto entity : m_stage.fighters) {
-		const auto* state = fighter(entity);
-		if (state == nullptr || state->team < 0 || state->team > 1) {
-			continue;
-		}
-		renderPanel(renderer, entity, state->team == 0, slots[static_cast<std::size_t>(state->team)]++);
-	}
-	renderSkills(renderer);
-	renderBond(renderer);
+	m_hud.render(canvas, m_time);
 	renderSpeech(renderer);
-	const auto screen = m_camera.getScreenSize();
-	canvas.text("VS", Style(26, ska::Color{ 255, 255, 255, 255 }), screen.x / 2, 28, Ui::Align::Center);
 	renderBanner(renderer);
 	renderCinematic(renderer);
 }
@@ -864,13 +838,13 @@ void GUIBattle::renderEvolution(ska::Renderer& renderer) const {
 
 	// The night falls on the battle ; rays of light turn around the Pokemon
 	const auto dark = clamp01(t / 500.F);
-	canvas.fill(ska::Color{ 8, 10, 30, byte(235.F * dark) }, ska::Rectangle{ 0, 0, screen.x, screen.y });
+	canvas.fill(Theme::color("night", byte(235.F * dark)), ska::Rectangle{ 0, 0, screen.x, screen.y });
 	renderer.setRenderDrawBlendMode(SDL_BLENDMODE_BLEND);
 	const auto charge = clamp01((t - static_cast<float>(BattleEvolution::Glow)) / 3000.F);
 	for (auto ray = 0; ray < 16; ray++) {
 		const auto angle = static_cast<float>(ray) * 6.2832F / 16.F + t / 2400.F;
 		const auto length = h * (0.3F + 0.4F * charge);
-		const auto color = ska::Color{ 255, 240, 200, byte(40.F * dark + 50.F * charge) };
+		const auto color = Theme::color("night.ray", byte(40.F * dark + 50.F * charge));
 		for (auto k = -2; k <= 2; k++) {
 			const auto side = 0.012F * static_cast<float>(k);
 			renderer.drawColorLine(color, ska::Point<int>{ static_cast<int>(cx), static_cast<int>(cy) },
@@ -938,6 +912,6 @@ void GUIBattle::renderEvolution(ska::Renderer& renderer) const {
 	if (t >= static_cast<float>(BattleEvolution::Flash)) {
 		const auto f = t < static_cast<float>(BattleEvolution::Reveal) ? clamp01((t - static_cast<float>(BattleEvolution::Flash)) / 250.F) :
 			1.F - clamp01((t - static_cast<float>(BattleEvolution::Reveal)) / 700.F);
-		canvas.fill(ska::Color{ 255, 255, 255, byte(255.F * f) }, ska::Rectangle{ 0, 0, screen.x, screen.y });
+		canvas.fill(Theme::color("white", byte(255.F * f)), ska::Rectangle{ 0, 0, screen.x, screen.y });
 	}
 }

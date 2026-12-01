@@ -4,12 +4,14 @@
 #include <unordered_map>
 #include <SDL3/SDL.h>
 #include "Canvas.h"
+#include "LargeText.h"
 #include "Theme.h"
 #include "Core/Draw/Renderer.h"
 #include "Core/Inputs/InputContextManager.h"
 #include "Core/Inputs/InputAction.h"
 #include "Core/Inputs/InputRange.h"
 #include "Graphic/Texture.h"
+#include "Graphic/SDLFont.h"
 #include "Core/Dev/Profiler.h"
 
 namespace {
@@ -77,7 +79,10 @@ int Ui::Canvas::text(const std::string& value, const TextStyle& style, int x, in
 		return 0;
 	}
 	const auto profiled = ska::Profiler::Scope{ TextPart };
-	const auto& texture = Text(style.size, value, style.color);
+	// (Bigger : around the middle of its line)
+	const auto size = TextSize(style.size);
+	y -= static_cast<int>(size - style.size) * 6 / 10;
+	const auto& texture = Text(style.font * ska::SDLFont::FAMILY + size, value, style.color);
 	const auto width = static_cast<int>(texture.getWidth());
 	const auto left = align == Align::Left ? x : (align == Align::Center ? x - width / 2 : x - width);
 	auto effect = ska::RenderEffect{};
@@ -87,7 +92,7 @@ int Ui::Canvas::text(const std::string& value, const TextStyle& style, int x, in
 	effect.alpha = style.alpha;
 	m_renderer.setEffect(&effect);
 	if (style.outline > 0) {
-		const auto& outline = Text(style.size, value, style.outlineColor);
+		const auto& outline = Text(style.font * ska::SDLFont::FAMILY + size, value, style.outlineColor);
 		const auto t = style.outline;
 		const int offsets[][2] = { { -t, 0 }, { t, 0 }, { 0, -t }, { 0, t }, { t, t } };
 		for (const auto& offset : offsets) {
@@ -99,24 +104,61 @@ int Ui::Canvas::text(const std::string& value, const TextStyle& style, int x, in
 	return width;
 }
 
-void Ui::Canvas::panel(const std::string& image, const ska::Rectangle& box, int corner, unsigned char alpha) const {
+void Ui::Canvas::panel(const std::string& image, const ska::Rectangle& box, int corner, unsigned char alpha, const ska::Color* tint) const {
 	const auto profiled = ska::Profiler::Scope{ PanelPart };
-	Theme::panel(m_renderer, image, box, corner, alpha);
+	Theme::panel(m_renderer, image, box, corner, alpha, tint);
 }
 
-void Ui::Canvas::bar(const ska::Rectangle& box, const Bar& bar) const {
-	panel("panel_small_dark.png", ska::Rectangle{ box.x - 4, box.y - 4, box.w + 8, box.h + 8 }, 8);
-	const auto width = [&box](float ratio) { return static_cast<int>(static_cast<float>(box.w) * std::clamp(ratio, 0.F, 1.F)); };
-	const auto kept = width(bar.ratio);
-	const auto trail = width(std::max(bar.ratio, bar.trail));
-	const auto from = [&](int w) { return bar.fromRight ? box.x + box.w - w : box.x; };
-	fill(bar.trailColor, ska::Rectangle{ from(trail), box.y, trail, box.h });
-	fill(bar.fill, ska::Rectangle{ from(kept), box.y, kept, box.h });
-	// Lit from the top, as the tiles
-	const auto light = std::max(1, (box.h * 5 + 17) / 18);
-	const auto shade = std::max(1, box.h * 4 / 18);
-	fill(ska::Color{ 255, 255, 255, 110 }, ska::Rectangle{ from(kept), box.y, kept, light });
-	fill(ska::Color{ 0, 0, 0, 50 }, ska::Rectangle{ from(kept), box.y + box.h - shade, kept, shade });
+void Ui::Canvas::stretch(const std::string& image, const ska::Rectangle& box, const ska::Color& tint, unsigned char alpha) const {
+	const auto profiled = ska::Profiler::Scope{ PanelPart };
+	const auto& texture = Theme::picture(image);
+	Theme::stretch(m_renderer, image, ska::Rectangle{ 0, 0, static_cast<int>(texture.getWidth()), static_cast<int>(texture.getHeight()) }, box, tint, alpha);
+}
+
+void Ui::Canvas::bar(const ska::Rectangle& box, const Bar& bar, unsigned char alpha) const {
+	const auto profiled = ska::Profiler::Scope{ PanelPart };
+	const auto white = Theme::color("white");
+	// What is empty : the pencil
+	const auto hatchW = static_cast<int>(Theme::picture("hatch").getWidth());
+	const auto hatchH = static_cast<int>(Theme::picture("hatch").getHeight());
+	for (auto x = 0; x < box.w; x += hatchW) {
+		const auto w = std::min(hatchW, box.w - x);
+		const auto h = std::min(hatchH, box.h);
+		Theme::stretch(m_renderer, "hatch", ska::Rectangle{ 0, 0, w, h }, ska::Rectangle{ box.x + x, box.y, w, h }, white, static_cast<unsigned char>(alpha * 3 / 4));
+	}
+	const auto line = Theme::color("graphite", static_cast<unsigned char>(alpha * 7 / 10));
+	fill(line, ska::Rectangle{ box.x, box.y, box.w, 1 });
+	fill(line, ska::Rectangle{ box.x, box.y + box.h - 1, box.w, 1 });
+	fill(line, ska::Rectangle{ box.x, box.y, 1, box.h });
+	fill(line, ska::Rectangle{ box.x + box.w - 1, box.y, 1, box.h });
+	// The strokes : its body, then the end that runs dry (as long as the stroke is)
+	const auto paint = [&](float ratio, const ska::Color& color) {
+		const auto length = static_cast<int>(static_cast<float>(box.w) * std::clamp(ratio, 0.F, 1.F));
+		if (length <= 0) {
+			return;
+		}
+		const std::string name = bar.fromRight ? "stroke.bar.left" : "stroke.bar";
+		const auto tw = static_cast<int>(Theme::picture(name).getWidth());
+		const auto th = static_cast<int>(Theme::picture(name).getHeight());
+		// (Full : it does not run dry)
+		const auto tail = ratio > 0.99F ? 0 : std::min(44, length);
+		const auto body = length - tail;
+		const auto part = std::min(body, tw - 44);
+		const auto y = box.y - 1;
+		const auto h = box.h + 2;
+		if (bar.fromRight) {
+			const auto right = box.x + box.w;
+			Theme::stretch(m_renderer, name, ska::Rectangle{ tw - part, 0, part, th }, ska::Rectangle{ right - body, y, body, h }, color, alpha);
+			Theme::stretch(m_renderer, name, ska::Rectangle{ 0, 0, tail, th }, ska::Rectangle{ right - length, y, tail, h }, color, alpha);
+		} else {
+			Theme::stretch(m_renderer, name, ska::Rectangle{ 0, 0, part, th }, ska::Rectangle{ box.x, y, body, h }, color, alpha);
+			Theme::stretch(m_renderer, name, ska::Rectangle{ tw - tail, 0, tail, th }, ska::Rectangle{ box.x + body, y, tail, h }, color, alpha);
+		}
+	};
+	if (bar.trail > bar.ratio) {
+		paint(bar.trail, Theme::color("hp.paint.lost"));
+	}
+	paint(bar.ratio, bar.fill);
 }
 
 void Ui::Canvas::image(const ska::Texture& texture, int x, int y, const ska::Rectangle* clip, float scale, unsigned char alpha, bool anchorBottom) const {

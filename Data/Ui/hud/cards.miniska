@@ -1,0 +1,58 @@
+# The cards of the map (MapCards) : the first Pokemon of the team (-1 : none). Their keys are the pages of the menu they open
+Screen = import "bind:game.screen"
+Ui = import "wd:Data/Ui/ui"
+
+Card = 82
+Gap = 2
+
+card = function(place: int, key: string, label: string) : int do
+	x = Screen.width() - 4 * Card - 3 * Gap - 8 + place * (Card + Gap)
+	y = Screen.height() - Card - 6
+	return Screen.item(0, key, "scrap", "scrap", 24, 255, x, y, Card, Card)
+end
+name = function(box: int, label: string) do
+	size = 16
+	if Screen.large()
+		size = 14
+	end
+	Ui.note(box, label, size, "ink", "center", Card / 2, Card - 31)
+end
+
+build = function(lead: int) : bool do
+
+	w = 110
+	if Screen.large()
+		w = 142
+	end
+	hint = Screen.panel(0, "scrap", 24, 255, Screen.width() - w - 8, Screen.height() - Card - 40, w, 38)
+	Ui.note(hint, "Tab : menu", 15, "ink", "center", w / 2, 7)
+
+	team = card(0, "team", "Équipe")
+	if lead >= 0
+		Screen.sprite(team, lead, 0.75, Card / 2, Card - 28)
+	end
+	name(team, "Équipe")
+
+	bag = card(1, "bag", "Sac")
+	Screen.part(Screen.image(bag, "./Sprites/Fight/pokeball.png", Card / 2 - 17, 13, 34, 34), 0, 0, 16, 16)
+	name(bag, "Sac")
+
+	# A sketchbook : its open pages, lines of pencil, a first wash
+	carnet = card(2, "carnet", "Carnet")
+	Screen.panel(carnet, "pencil", 24, 255, 14, 9, 28, 40)
+	Screen.panel(carnet, "pencil", 24, 255, 39, 9, 28, 40)
+	Ui.rule(carnet, 20, 18, 17)
+	Ui.rule(carnet, 20, 25, 17)
+	Ui.rule(carnet, 20, 32, 17)
+	Ui.wash(carnet, "seal", 255, 41, 13, 24, 30)
+	name(carnet, "Carnet")
+
+	# Three strokes
+	options = card(3, "options", "Options")
+	colors = ["indigo", "seal", "ochre.deep"]
+	[44, 32, 38] | (w, k) do
+		Screen.stretch(options, "stroke.line", colors[k], 19, 14 + k * 11, w, 8)
+	end
+	name(options, "Options")
+	return true
+end

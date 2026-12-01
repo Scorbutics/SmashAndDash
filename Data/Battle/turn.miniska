@@ -76,18 +76,18 @@ end
 
 statusColor = function(status: string): string do
 	return match status
-		when "poison" then "#a046c8"
-		when "burn" then "#eb6e28"
-		when "paralysis" then "#c8a014"
-		when "sleep" then "#6e78a0"
-		else "#46a046"
+		when "poison" then "status.poison"
+		when "burn" then "status.burn"
+		when "paralysis" then "status.paralysis"
+		when "sleep" then "status.sleep"
+		else "status.other"
 	end
 end
 
 tag = function(parent: int, label: string, color: string, x: int, y: int): int do
 	width = 14 + label.size() * 9
-	Screen.fill(parent, color, x, y, width, 20)
-	Screen.text(parent, label, 13, Ui.White, 0, "center", x + width / 2, y + 2)
+	Ui.wash(parent, color, 235, x, y - 3, width + 6, 27)
+	Screen.text(parent, label, 13, "ink", 0, "center", x + width / 2 + 3, y + 2)
 	return x + width + 6
 end
 
@@ -98,25 +98,23 @@ health = function(side: int) do
 	if side == 1
 		x = Screen.width() - 16 - width
 	end
-	box = Screen.panel(0, Ui.Panel, 16, 245, x, 14, width, 104)
+	box = Screen.panel(0, "scrap", 24, 255, x, 8, width, 112)
 	Screen.slide(box, 0, -130)
-	portrait = Screen.panel(box, Ui.Dark, 10, 255, 10, 12, 80, 80)
-	Screen.sprite(portrait, Clash.monster(side), 1.25, 40, 76)
-	Screen.text(box, Clash.name(side), 20, Ui.Ink, 0, "left", 102, 10)
-	Screen.text(box, "N. " + (Clash.level(side): string), 15, Ui.Soft, 0, "right", width - 14, 14)
-	most = Math.max(1, Clash.maxHp(side))
-	ratio = (Clash.hp(side): float) / (most: float)
-	color = "#5ad26e"
-	if ratio < 0.25
-		color = "#e6463c"
-	else if ratio < 0.5
-		color = "#f0c83c"
+	Screen.panel(box, "pencil", 24, 220, 12, 12, 84, 84)
+	ground = "indigo"
+	if side == 1
+		ground = "seal"
 	end
-	bar = Screen.bar(box, ratio, color, 106, 44, width - 124, 14)
+	Ui.wash(box, ground, 120, 14, 14, 80, 80)
+	Screen.sprite(box, Clash.monster(side), 1.2, 54, 90)
+	Ui.title(box, Clash.name(side), 22, "ink", "left", 108, 12)
+	Ui.note(box, "N. " + (Clash.level(side): string), 17, "graphite", "right", width - 22, 17)
+	most = Math.max(1, Clash.maxHp(side))
+	bar = Ui.lifeBar(box, (Clash.hp(side): float) / (most: float), 108, 46, width - 132, 17)
 	Screen.track(bar, "turn.hp" + (side: string))
-	Screen.text(box, (Clash.hp(side): string) + " / " + (Clash.maxHp(side): string), 14, Ui.Ink, 0, "right", width - 14, 70)
+	Screen.text(box, (Clash.hp(side): string) + " / " + (Clash.maxHp(side): string), 14, "ink", 0, "right", width - 22, 74)
 	# Its status, the changes of its statistics, its shield
-	at = 102
+	at = 106
 	if Clash.status(side) != "none"
 		at = tag(box, Texts.statusShort(Clash.status(side)), statusColor(Clash.status(side)), at, 70)
 	end
@@ -130,10 +128,10 @@ health = function(side: int) do
 				else "VIT"
 			end
 			mark = "+"
-			tint = "#c4463c"
+			tint = "stat.down"
 			if stage < 0
 				mark = "-"
-				tint = "#3c6ec8"
+				tint = "stat.up"
 			end
 			i = 0
 			while i < Math.abs(stage) do
@@ -145,37 +143,39 @@ health = function(side: int) do
 		stat = stat + 1
 	end
 	if Clash.protected(side)
-		at = tag(box, "ABRI", "#4696dc", at, 70)
+		at = tag(box, "ABRI", "guard", at, 70)
 	end
 end
 
 # Between the panels : the time left to choose, else the round
 counter = function() do
-	box = Screen.panel(0, Ui.Dark, 12, 245, Screen.width() / 2 - 42, 22, 84, 66)
+	box = Screen.panel(0, "scrap", 24, 255, Screen.width() / 2 - 46, 10, 92, 76)
 	Screen.slide(box, 0, -130)
 	if shown == "menu" || shown == "bag"
-		color = Ui.White
+		color = "ink"
 		if seconds <= 3
-			color = "#ff6e5a"
+			color = "seal"
 		end
-		Screen.text(box, (seconds: string), 38, color, 2, "center", 42, 9)
+		Ui.title(box, (seconds: string), 38, color, "center", 46, 10)
 	else
-		Screen.text(box, (current: string) + " / " + (total: string), 28, Ui.Gold, 2, "center", 42, 15)
+		Ui.title(box, (current: string) + " / " + (total: string), 28, "ink", "center", 46, 17)
 	end
 end
 
 messageBox = function() do
-	box = Screen.panel(0, Ui.Panel, 16, 250, 24, Screen.height() - 108, Screen.width() - 48, 92)
-	line = Screen.text(box, message, 26, Ui.Ink, 0, "left", 32, 28)
+	box = Screen.panel(0, "sheet", 40, 255, 18, Screen.height() - 118, Screen.width() - 36, 110)
+	line = Screen.text(box, message, 26, "ink", 0, "left", 38, 36)
 	Screen.track(line, "turn.message")
 end
 
 # A box of the menu : the colour of what it is on its side
 choiceBox = function(parent: int, key: string, label: string, detail: string, color: string, x: int, y: int, w: int, h: int): int do
-	box = Screen.item(parent, key, Ui.Dark, Ui.Teal, 12, 250, x, y, w, h)
-	Screen.fill(box, color, 6, 6, 8, h - 12)
-	Screen.text(box, label, 19, Ui.White, 0, "left", 24, h / 2 - 20)
-	Screen.text(box, detail, 13, Ui.Gold, 0, "left", 24, h / 2 + 4)
+	box = Screen.item(parent, key, "", "", 12, 255, x, y, w, h)
+	Screen.panel(box, "pencil", 24, 200, 0, 0, w, h)
+	Ui.wet(box, w, h)
+	Ui.wash(box, color, 255, 7, 5, 26, h - 10)
+	Screen.text(box, label, 18, "ink", 0, "left", 42, h / 2 - 22)
+	Ui.note(box, detail, 15, "graphite", "left", 42, h / 2 + 2)
 	return box
 end
 
@@ -191,21 +191,24 @@ end
 chain = function(y: int) do
 	k = 0
 	while k < total do
-		x = 24 + k * 180
-		image = Ui.Dark
+		x = 24 + k * 190
+		now = false
 		label = ((k + 1): string)
 		if k < planSkill.size()
 			label = planned(k)
 			if shown == "menu" || shown == "bag" || k == current - 1
-				image = Ui.Teal
+				now = true
 			end
 		end
 		alpha = 235
 		if shown == "chain" && k < current - 1
 			alpha = 110
 		end
-		box = Screen.panel(0, image, 12, alpha, x, y, 170, 42)
-		Screen.text(box, label, 18, Ui.White, 0, "center", 85, 10)
+		box = Screen.panel(0, "scrap", 24, alpha, x - 6, y - 5, 180, 54)
+		if now
+			Ui.wash(box, "ochre.deep", 190, 5, 4, 170, 43)
+		end
+		Ui.title(box, label, 18, "ink", "center", 90, 12)
 		k = k + 1
 	end
 end
@@ -217,14 +220,14 @@ warning = function(y: int) do
 		return
 	end
 	types = Clash.types(1)
-	color = "#968c78"
+	color = "type.normal"
 	if foreseen < types.size()
 		color = Ui.typeColor(types[foreseen])
 	end
 	width = 340
-	box = Screen.panel(0, Ui.Dark, 12, 245, Screen.width() - width - 24, y, width, 42)
-	Screen.fill(box, color, 6, 6, 8, 30)
-	Screen.text(box, Clash.name(1) + " prépare " + skills[foreseen], 18, Ui.White, 0, "center", width / 2 + 6, 10)
+	box = Screen.panel(0, "scrap", 24, 255, Screen.width() - width - 18, y - 5, width, 54)
+	Ui.wash(box, color, 255, 7, 6, 26, 38)
+	Ui.note(box, Clash.name(1) + " prépare " + skills[foreseen], 18, "ink", "center", width / 2 + 14, 13)
 end
 
 # Who acts, with what, a word on it : under its panel
@@ -237,10 +240,11 @@ action = function() do
 	if acting == 1
 		x = Screen.width() - 16 - width
 	end
-	box = Screen.panel(0, Ui.Dark, 12, 240, x, 128, width, 44)
-	Screen.text(box, doing, 20, Ui.Gold, 0, "center", width / 2, 10)
+	box = Screen.panel(0, "scrap", 24, 255, x, 120, width, 54)
+	Ui.title(box, doing, 20, "ink", "center", width / 2, 11)
 	if word != ""
-		Screen.text(0, word, 26, Ui.White, 2, "center", x + width / 2, 176)
+		Screen.stretch(0, "stroke.banner", "ink/90", x + width / 2 - 130, 176, 260, 46)
+		Ui.title(0, word, 22, "paper.sheet", "center", x + width / 2, 183)
 	end
 end
 
@@ -248,19 +252,19 @@ end
 menuBox = function() do
 	height = 164
 	width = Screen.width() - 48
-	box = Screen.panel(0, Ui.Panel, 16, 250, 24, Screen.height() - height - 14, width, height)
+	box = Screen.panel(0, "sheet", 40, 255, 18, Screen.height() - height - 20, width + 12, height + 16)
 	Screen.slide(box, 0, 180)
 	boxW = Math.min(250, Screen.width() * 21 / 100)
 	boxH = 62
 	gap = 10
 	left = width - 2 * boxW - gap - 16
-	line = Screen.text(box, message, 22, Ui.Ink, 0, "left", 24, 28)
+	line = Screen.text(box, message, 22, "ink", 0, "left", 32, 32)
 	Screen.track(line, "turn.question")
 	hint = "W S A D : choisir    Entrée"
 	if shown == "menu"
 		hint = "Entrée  ou  1 - 4"
 	end
-	Screen.text(box, hint, 14, Ui.Soft, 0, "left", 24, 70)
+	Ui.note(box, hint, 16, "graphite", "left", 32, 76)
 	if shown == "menu"
 		skills = Clash.skills(0)
 		types = Clash.types(0)
@@ -276,17 +280,17 @@ menuBox = function() do
 			end
 		end
 		bagW = 110
-		choiceBox(box, "bag", "Sac", "objets", "#c87832", left - bagW - gap, 14 + boxH + gap, bagW, boxH)
+		choiceBox(box, "bag", "Sac", "objets", "turn.bag", left - bagW - gap, 14 + boxH + gap, bagW, boxH)
 	else
 		items = usable()
 		count = items.size() + 1
 		rows = Math.max(2, (count + 1) / 2)
 		rowH = Math.min(boxH + gap, (height - 20) / rows)
 		items | (item, k) do
-			choiceBox(box, "i" + (item: string), Bag.name(item), "x" + (Bag.count(item): string), "#46966e", left + (k % 2) * (boxW + gap), 10 + (k / 2) * rowH, boxW, rowH - 6)
+			choiceBox(box, "i" + (item: string), Bag.name(item), "x" + (Bag.count(item): string), "turn.item", left + (k % 2) * (boxW + gap), 10 + (k / 2) * rowH, boxW, rowH - 6)
 		end
 		k = items.size()
-		choiceBox(box, "return", "Retour", "", "#6e6e82", left + (k % 2) * (boxW + gap), 10 + (k / 2) * rowH, boxW, rowH - 6)
+		choiceBox(box, "return", "Retour", "", "turn.back", left + (k % 2) * (boxW + gap), 10 + (k / 2) * rowH, boxW, rowH - 6)
 	end
 end
 

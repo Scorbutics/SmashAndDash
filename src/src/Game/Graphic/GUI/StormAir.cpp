@@ -103,7 +103,7 @@ void StormAir::render(Ui::Canvas& canvas) const {
 		const auto near = 0.6F + 0.4F * static_cast<float>((i * 37) % 10) / 10.F;
 		const auto x = Wrap(static_cast<float>(i * 179) - t * 150.F * near - static_cast<float>(camera.x % 100000) * near, w) - 30.F;
 		const auto y = Wrap(static_cast<float>(i * 97) + t * 780.F * near - static_cast<float>(camera.y % 100000) * near, h) - 30.F;
-		const auto color = ska::Color{ 150, 160, 190, static_cast<unsigned char>(120.F * near) };
+		const auto color = Theme::color("storm.rain", static_cast<unsigned char>(120.F * near));
 		for (auto k = 0; k < 3; k++) {
 			canvas.fill(color, ska::Rectangle{ static_cast<int>(x) - k * 2, static_cast<int>(y) + k * 7, 2, 8 });
 		}
@@ -142,7 +142,7 @@ void StormAir::render(Ui::Canvas& canvas) const {
 			const auto a = static_cast<float>(i) * 6.2831853F / Points;
 			const auto x = static_cast<int>(hx + std::cos(a) * r), y = static_cast<int>(hy + std::sin(a) * r * 0.7F);
 			if (x > -20 && y > -20 && x < screen.x + 20 && y < screen.y + 20) {
-				canvas.fill(ska::Color{ 255, 244, 190, 170 }, ska::Rectangle{ x - 4, y - 3, 9, 6 });
+				canvas.fill(Theme::color("storm.spark"), ska::Rectangle{ x - 4, y - 3, 9, 6 });
 			}
 		}
 	}
@@ -172,8 +172,8 @@ void StormAir::render(Ui::Canvas& canvas) const {
 			for (auto n = 0; n <= steps; n++) {
 				const auto u = static_cast<float>(n) / static_cast<float>(steps);
 				const auto lx = static_cast<int>(x0 + (x1 - x0) * u), ly = static_cast<int>(y0 + (y1 - y0) * u);
-				canvas.fill(ska::Color{ 190, 205, 255, static_cast<unsigned char>(alpha / 5) }, ska::Rectangle{ lx - wide - 2, ly - 2, 2 * wide + 4, 5 });
-				canvas.fill(ska::Color{ 255, 253, 240, alpha }, ska::Rectangle{ lx - wide / 2, ly - 2, wide, 5 });
+				canvas.fill(Theme::color("storm.halo", static_cast<unsigned char>(alpha / 5)), ska::Rectangle{ lx - wide - 2, ly - 2, 2 * wide + 4, 5 });
+				canvas.fill(Theme::color("storm.light", alpha), ska::Rectangle{ lx - wide / 2, ly - 2, wide, 5 });
 			}
 		};
 		auto bx = x, by = y;

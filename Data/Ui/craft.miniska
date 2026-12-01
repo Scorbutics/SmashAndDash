@@ -12,20 +12,16 @@ chosen = 0
 top = 0
 
 build = function(workshop: bool) do
-	w = Screen.width() - 64
-	h = Screen.height() - 150
+	w = Ui.sheetWidth()
+	h = Ui.sheetHeight()
 	listW = w * 9 / 20
-	Screen.clear()
-	Ui.shade()
-	title = "Le brasero"
+	name = "Le brasero"
 	if workshop
-		title = "Le chevalet"
+		name = "Le chevalet"
 	end
-	Screen.text(0, title, 30, Ui.White, 3, "left", 36, 24)
-	area = Screen.panel(0, Ui.Panel, 16, 248, 32, 72, w, h)
-	Screen.slide(area, 40, 0)
+	area = Ui.sheet(name, (Bag.money(): string) + " pièces")
 	# As many as there is room for, around the one chosen
-	room = (h - 32) / RowHeight
+	room = (h - 8) / RowHeight
 	if chosen < top
 		top = chosen
 	else if chosen >= top + room
@@ -35,51 +31,48 @@ build = function(workshop: bool) do
 	for(k = first
 	 k < Recipes.count() && k < first + room
 	 k = k + 1) do
-		image = Ui.Dark
-		alpha = 235
-		if Recipes.refused(k, workshop) != ""
-			alpha = 130
-		end
-		row = Screen.item(area, (k: string), image, Ui.Teal, 10, alpha, 18, 18 + (k - first) * RowHeight, listW - 18, RowHeight - 6)
 		label = "???"
 		if Recipes.known(k)
 			label = Bag.name(Recipes.at(k).result)
 		end
-		Screen.text(row, label, 18, Ui.White, 0, "left", 16, 9)
 		have = Bag.count(Recipes.at(k).result)
 		if Recipes.at(k).result == Recipes.Memory
 			have = Gallery.painted().size()
 		end
+		count = ""
 		if Recipes.known(k) && have > 0
-			Screen.text(row, "x " + (have: string), 14, Ui.Gold, 0, "right", listW - 32, 12)
+			count = "x " + (have: string)
 		end
+		Ui.row(area, (k: string), label, count, Recipes.refused(k, workshop) != "", 12, 4 + (k - first) * RowHeight, listW - 12, RowHeight)
 	end
 	x = listW + 24
 	detail = w - listW - 40
 	recipe = Recipes.at(chosen)
 	if Recipes.known(chosen) == false
-		Screen.text(area, "???", 28, Ui.Ink, 0, "left", x, 22)
-		Screen.paragraph(area, recipe.hint, detail / 10, 24, 16, Ui.Soft, x, 70)
+		Ui.title(area, "???", 28, "ink", "left", x, 10)
+		Screen.paragraph(area, recipe.hint, detail / 10, 24, 16, "ink", x, 66)
 	else
-		Screen.text(area, Bag.name(recipe.result), 24, Ui.Ink, 0, "left", x, 22)
-		lines = Screen.paragraph(area, Bag.description(recipe.result), detail / 10, 24, 16, Ui.Soft, x, 60)
-		y = 78 + lines * 24
+		Ui.title(area, Bag.name(recipe.result), 26, "ink", "left", x, 10)
+		Screen.stretch(area, "stroke.line", "ink", x, 48, detail * 3 / 5, 7)
+		lines = Screen.paragraph(area, Bag.description(recipe.result), detail / 10, 24, 16, "ink", x, 66)
+		y = 84 + lines * 24
 		takes = recipe.takes
 		for(i = 0
 		 i < takes.size()
 		 i = i + 2) do
 			have = Recipes.owned(takes[i])
-			color = "#3c8a4a"
+			color = "hp.paint.high"
 			if have < takes[i + 1]
-				color = "#c4463c"
+				color = "seal"
 			end
-			Screen.text(area, Recipes.name(takes[i]), 18, Ui.Ink, 0, "left", x, y)
+			Screen.text(area, Recipes.name(takes[i]), 18, "ink", 0, "left", x, y)
+			Ui.rule(area, x, y + 24, w - 24 - x)
 			Screen.text(area, (have: string) + " / " + (takes[i + 1]: string), 18, color, 0, "right", w - 24, y)
-			y = y + 32
+			y = y + 34
 		end
 		why = Recipes.refused(chosen, workshop)
 		if why != ""
-			Screen.paragraph(area, why, detail / 10, 24, 16, "#c4463c", x, y + 12)
+			Screen.paragraph(area, why, detail / 10, 24, 16, "seal", x, y + 12)
 		end
 	end
 	Ui.hint("W S : choisir    Entrée : peindre    Échap : fermer")

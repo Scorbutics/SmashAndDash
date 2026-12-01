@@ -1,5 +1,6 @@
 #pragma once
 #include <deque>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -25,7 +26,7 @@ namespace Ui {
 		int h = 0;
 	};
 
-	enum class NodeKind { Fill, Panel, Item, Text, Sprite, Bar, Image, Sheet };
+	enum class NodeKind { Fill, Panel, Item, Text, Sprite, Bar, Image, Sheet, Stretch };
 
 	struct ScreenNode {
 		int id = 0;
@@ -67,6 +68,28 @@ namespace Ui {
 		std::string track;
 		// The key 1 to 4 that chooses it (0 : none)
 		int hotkey = 0;
+		// A panel, a stretched image : tinted by its colour. A text : its font (0 text, 1 title, 2 note)
+		bool tinted = false;
+		int font = 0;
+		// A bar filled from its right ; its colour after its ratio (theme : hp.high, hp.middle, hp.low)
+		bool fromRight = false;
+		bool health = false;
+		// A part of an image (w 0 : all of it), x y w h in it
+		ScreenBox part;
+		// What the game gives each frame, by name (ScreenModel::set) : a text, the ratio of a bar (and what it just lost), a part of
+		// its width, its scale ; with the nodes in it : it is shown (a value over 0), moved
+		std::string bindText;
+		std::string bindRatio;
+		std::string bindTrail;
+		std::string bindWidth;
+		std::string bindScale;
+		std::string bindShown;
+		std::string bindX;
+		std::string bindY;
+		// Its colour goes to another one and back, its scale grows and back
+		bool pulses = false;
+		Color4 pulseColor;
+		float swell = 0.F;
 		// Where it comes from when its layer appears, pixels
 		int slideX = 0;
 		int slideY = 0;
@@ -107,13 +130,23 @@ namespace Ui {
 		// Adds a node to the last layer (its box is from its parent) : its id, 0 when the screen is closed
 		int add(ScreenNode node);
 		ScreenNode* find(int id);
+		// What the game gives to its nodes (bind...), kept when it is built again
+		void set(const std::string& name, float value) { m_values[name] = value; }
+		void setText(const std::string& name, std::string text) { m_texts[name] = std::move(text); }
+		float value(const std::string& name, float fallback) const;
+		std::string text(const std::string& name) const;
+		// The box of an item ("" : none), nullptr when there is none
+		const ScreenBox* itemBox(const std::string& key) const;
 		// The focus, on an item of the last layer ("" when there is none)
 		void focus(const std::string& key);
 		std::string focused() const;
 		bool hasFocus(const ScreenLayer& layer, const ScreenNode& node) const;
 
 		// What the player does (each frame, the game)
-		void update(unsigned int elapsed, int width, int height);
+		// (large : the big texts, LargeText.h ; laid out again when it changes, as when the size of the screen does)
+		void update(unsigned int elapsed, int width, int height, bool large = false);
+		bool large() const { return m_large; }
+		void setLarge(bool large) { m_large = large; }
 		void move(int dx, int dy);
 		void choose();
 		void back();
@@ -138,6 +171,8 @@ namespace Ui {
 		unsigned int noticeAge() const { return m_noticeAge; }
 
 	private:
+		std::map<std::string, float> m_values;
+		std::map<std::string, std::string> m_texts;
 		void event(std::string kind, std::string value);
 		void setFocus(const std::string& key);
 		const ScreenNode* focusedNode() const;
@@ -146,6 +181,7 @@ namespace Ui {
 		bool m_battle = false;
 		unsigned int m_limit = 0;
 		std::weak_ptr<void> m_owner;
+		bool m_large = false;
 		int m_width = 0;
 		int m_height = 0;
 		int m_nextId = 1;

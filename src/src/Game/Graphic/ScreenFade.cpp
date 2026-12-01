@@ -3,6 +3,7 @@
 #include <SDL3/SDL.h>
 #include "ScreenFade.h"
 #include "Core/Draw/Renderer.h"
+#include "GUI/Theme.h"
 
 ScreenFade::ScreenFade() {
 	// Over the interface too (the mouse cursor excepted)
@@ -65,6 +66,6 @@ void ScreenFade::render(ska::Renderer& renderer) const {
 	}
 	renderer.setRenderDrawBlendMode(SDL_BLENDMODE_BLEND);
 	const auto alpha = static_cast<uint8_t>(std::clamp(m_darkness, 0.F, 1.F) * 255.F);
-	renderer.drawColorRect(ska::Color{ 0, 0, 0, alpha }, ska::Rectangle{ 0, 0, m_screenSize.x, m_screenSize.y });
+	renderer.drawColorRect(Theme::color("black", alpha), ska::Rectangle{ 0, 0, m_screenSize.x, m_screenSize.y });
 	renderer.setRenderDrawBlendMode(SDL_BLENDMODE_NONE);
 }

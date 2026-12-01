@@ -1,0 +1,26 @@
+# The pieces over the map and the battles (Data/Ui/hud)
+Test = import "bind:std.native.test"
+Screen = import "bind:game.screen"
+Zone = import "wd:Data/Ui/hud/zone"
+Cards = import "wd:Data/Ui/hud/cards"
+Prompt = import "wd:Data/Ui/hud/prompt"
+Dialog = import "wd:Data/Ui/hud/dialog"
+Battle = import "wd:Data/Ui/hud/battle"
+Notice = import "wd:Data/Ui/hud/notice"
+
+run = function(args: string[]) do
+	# (1280 wide)
+	Test.check(Zone.build("Terres paisibles", 1, 4, 12), "a piece is laid out as wanted")
+	Test.check(Screen.shown().contains("Été    Pokémon sauvages : niveau 4 environ    peint à 12 %"), "a piece is laid out as wanted")
+	Screen.clear()
+	Zone.build("Terres paisibles", 0 - 1, 4, 0 - 1)
+	Test.check(Screen.shown().contains("Pokémon sauvages : niveau 4 environ"), "a piece is laid out as wanted")
+	Test.check(Dialog.letters() == 81, "a piece is laid out as wanted")
+	Test.check(Dialog.build(2, true), "a piece is laid out as wanted")
+	Test.check(Cards.build(0 - 1), "a piece is laid out as wanted")
+	Test.check(Prompt.build("Que choisir ?", ["a", "b"]), "a piece is laid out as wanted")
+	Test.check(Notice.build(4, "Salameche", 3), "a piece is laid out as wanted")
+	Test.check(Battle.panel("f0", true, true, 0) && Battle.panel("f1", false, false, 0), "a piece is laid out as wanted")
+	Test.check(Battle.skills(["1", "3"], ["Charge", "Vrille"], ["Normal", "Plante"]) && Battle.item("POTION x7", 2), "a piece is laid out as wanted")
+	Test.check(Battle.bond() && Battle.versus() && Battle.outro(0) && Battle.outro(12), "a piece is laid out as wanted")
+end

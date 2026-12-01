@@ -11,6 +11,7 @@
 #include "Core/Point.h"
 #include "Graphic/Texture.h"
 #include "Canvas.h"
+#include "ScreenPainter.h"
 #include "../../Gameplay/PokemonGameEventDispatcher.h"
 
 class WorldState;
@@ -43,17 +44,13 @@ private:
 	// It takes the keys : not under a message, nor a choice
 	bool listens() const;
 	void render(Ui::Canvas& canvas) const;
-	void sprite(Ui::Canvas& canvas, int monster, int x, int y, float scale) const;
-	// Its frame of the map, facing, still : x y the top left of the frame, bigger around its centre
-	void sheet(Ui::Canvas& canvas, int monster, int x, int y, float scale, unsigned char alpha) const;
-	const ska::Texture* charset(int monster) const;
-	const ska::Texture* picture(const std::string& file) const;
 
 	CustomEntityManager& m_entities;
 	WorldState& m_worldState;
 	Ui::Layer m_layer;
 	std::optional<ska::EntityId> m_heldTrainer;
 	bool m_shown = false;
+	bool m_toldMenu = false;
 	bool m_hidden = false;
 	bool m_closing = false;
 	unsigned int m_time = 0;
@@ -64,17 +61,8 @@ private:
 	std::array<bool, 4> m_lastHotkeys{ true, true, true, true };
 	bool m_lastClick = true;
 	ska::Point<int> m_mouse{};
-	mutable std::map<int, std::optional<ska::Texture>> m_charsets;
-	mutable std::map<std::string, std::optional<ska::Texture>> m_pictures;
+	Ui::ScreenPainter m_painter;
 	// By their names : the bars on their way to their value (and the part lost), the texts being written
-	struct Shown {
-		float value = 0.F;
-		float trail = 0.F;
-		unsigned int hold = 0;
-		std::string text;
-		unsigned int age = 0;
-		bool seen = false;
-	};
-	std::map<std::string, Shown> m_tracked;
+	std::map<std::string, Ui::ScreenPainter::Tracked> m_tracked;
 	void track(unsigned int ellapsedTime);
 };

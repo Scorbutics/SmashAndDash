@@ -68,6 +68,9 @@ int ScreenModel::add(ScreenNode node) {
 		node.box.x += parent->box.x;
 		node.box.y += parent->box.y;
 		node.item = parent->kind == NodeKind::Item ? parent->id : parent->item;
+		node.bindShown = parent->bindShown;
+		node.bindX = parent->bindX;
+		node.bindY = parent->bindY;
 		node.slideX += parent->slideX;
 		node.slideY += parent->slideY;
 	}
@@ -95,6 +98,27 @@ ScreenNode* ScreenModel::find(int id) {
 		for (auto& node : layer.nodes) {
 			if (node.id == id) {
 				return &node;
+			}
+		}
+	}
+	return nullptr;
+}
+
+float ScreenModel::value(const std::string& name, float fallback) const {
+	const auto found = m_values.find(name);
+	return found == m_values.end() ? fallback : found->second;
+}
+
+std::string ScreenModel::text(const std::string& name) const {
+	const auto found = m_texts.find(name);
+	return found == m_texts.end() ? std::string{} : found->second;
+}
+
+const ScreenBox* ScreenModel::itemBox(const std::string& key) const {
+	for (const auto& layer : m_layers) {
+		for (const auto& node : layer.nodes) {
+			if (node.kind == NodeKind::Item && node.key == key) {
+				return &node.box;
 			}
 		}
 	}
@@ -142,7 +166,7 @@ bool ScreenModel::hasFocus(const ScreenLayer& layer, const ScreenNode& node) con
 	return std::any_of(layer.nodes.begin(), layer.nodes.end(), [&](const ScreenNode& n) { return n.id == id && n.key == layer.focus; });
 }
 
-void ScreenModel::update(unsigned int elapsed, int width, int height) {
+void ScreenModel::update(unsigned int elapsed, int width, int height, bool large) {
 	if (!m_active) {
 		return;
 	}
@@ -156,7 +180,8 @@ void ScreenModel::update(unsigned int elapsed, int width, int height) {
 			event("timeout", "");
 		}
 	}
-	if (width != m_width || height != m_height) {
+	if (width != m_width || height != m_height || large != m_large) {
+		m_large = large;
 		m_width = width;
 		m_height = height;
 		event("resize", "");

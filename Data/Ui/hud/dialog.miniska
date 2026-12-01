@@ -1,0 +1,50 @@
+# A message (DialogBox) : the game writes its lines letter by letter ("line0", "line1"...), shows the arrow ("more") when it is all
+# written, or the answers ("ask"). The item "box" : what is clicked to go on, and slides in and out
+Screen = import "bind:game.screen"
+Math = import "bind:std.native.math"
+Ui = import "wd:Data/Ui/ui"
+
+LineHeight = 31
+
+width = function() : int do
+	return Math.min(Screen.width() - 64, 960)
+end
+# How many letters a line holds
+letters = function() : int do
+	if Screen.large()
+		return Math.max(20, (width() - 60) / 15)
+	end
+	return Math.max(20, (width() - 60) / 11)
+end
+
+answer = function(box: int, key: string, label: string, x: int) do
+	pill = Screen.item(box, key, "scrap", "scrap", 24, 255, x, 0 - 50, 124, 56)
+	Screen.bindShown(pill, "ask")
+	stain = Screen.panel(pill, "wash", 24, 210, 5, 5, 114, 44)
+	Screen.tint(stain, "ochre.deep")
+	Screen.whenFocused(stain)
+	Ui.title(pill, label, 21, "ink", "center", 62, 12)
+end
+
+build = function(lines: int, question: bool) : bool do
+	w = width()
+	line = LineHeight
+	if Screen.large()
+		line = LineHeight + 8
+	end
+	h = Math.max(128, 58 + lines * line)
+	box = Screen.item(0, "box", "sheet", "sheet", 40, 255, (Screen.width() - w) / 2, Screen.height() - h - 8, w, h)
+	i = 0
+	while i < lines do
+		Screen.bindText(Screen.text(box, "", 22, "ink", 0, "left", 34, 26 + i * line), "line" + (i: string))
+		i = i + 1
+	end
+	if question
+		answer(box, "yes", "Oui", w - 272)
+		answer(box, "no", "Non", w - 142)
+	else
+		# A short stroke : it is all written
+		Screen.bindShown(Screen.stretch(box, "stroke.line", "seal", w - 92, h - 34, 56, 9), "more")
+	end
+	return true
+end

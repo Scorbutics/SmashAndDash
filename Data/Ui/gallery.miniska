@@ -9,8 +9,8 @@ Columns = 6
 Rows = 3
 Page = 18
 Prefix = "toile_"
-Parchment = "#efe4c8"
-Frame = "#7a5634"
+Parchment = "gallery.page"
+Frame = "gallery.frame"
 
 # The species painted, by their number
 painted = function() : int[] do
@@ -35,13 +35,9 @@ left = function() : int[] do
 end
 
 build = function(title: string, list: int[], page: int, hint: string) do
-	w = Screen.width() - 64
-	h = Screen.height() - 150
-	Screen.clear()
-	Ui.shade()
-	Screen.text(0, title, 30, Ui.White, 3, "left", 36, 24)
-	Screen.text(0, (list.size(): string), 22, Ui.Gold, 3, "right", Screen.width() - 36, 28)
-	area = Screen.panel(0, Ui.Panel, 16, 248, 32, 72, w, h)
+	w = Ui.sheetWidth()
+	h = Ui.sheetHeight()
+	area = Ui.sheet(title, (list.size(): string))
 	gap = 12
 	cellW = (w - 24 - (Columns + 1) * gap) / Columns
 	cellH = (h - 24 - (Rows + 1) * gap) / Rows
@@ -51,7 +47,8 @@ build = function(title: string, list: int[], page: int, hint: string) do
 		id = list[page * Page + k]
 		x = 12 + gap + (k % Columns) * (cellW + gap)
 		y = 12 + gap + (k / Columns) * (cellH + gap)
-		cell = Screen.item(area, (k: string), Ui.Dark, Ui.Teal, 10, 235, x, y, cellW, cellH)
+		cell = Screen.item(area, (k: string), "", "", 10, 255, x, y, cellW, cellH)
+		Ui.wet(cell, cellW, cellH)
 		side = Math.min(cellW - 24, cellH - 42)
 		edge = (cellW - side) / 2
 		Screen.fill(cell, Frame, edge - 5, 5, side + 10, side + 10)
@@ -60,7 +57,7 @@ build = function(title: string, list: int[], page: int, hint: string) do
 		if Screen.exists(file)
 			Screen.image(cell, file, edge, 10, side, side)
 		end
-		Screen.text(cell, Party.speciesOf(id), 14, Ui.White, 0, "center", cellW / 2, cellH - 24)
+		Ui.note(cell, Party.speciesOf(id), 16, "ink", "center", cellW / 2, cellH - 26)
 	end
 	more = ""
 	if list.size() > Page

@@ -1,67 +1,126 @@
 # What the screens share (Data/Ui) : the colours, the pieces, the small menus : Ui = import "wd:Data/Ui/ui"
 Screen = import "bind:game.screen"
 
-Ink = "#1b1712"
-White = "#ffffff"
-Soft = "#606878"
-Gold = "#ffd65a"
+Ink = "ink"
 
-Panel = "panel_small.png"
-Dark = "panel_small_dark.png"
-Teal = "panel_small_teal.png"
-Red = "panel_small_red.png"
+
 
 typeColor = function(type: string) : string do
 	return match type
-		when "Feu" then "#ec5c30"
-		when "Eau" then "#4082ec"
-		when "Plante" then "#4eb24c"
-		when "Electrique" then "#deb414"
-		when "Vol" then "#7896e6"
-		when "Poison" then "#a046aa"
-		when "Sol" then "#be9646"
-		when "Insecte" then "#96b428"
-		when "Tenebres" then "#5a4650"
-		when "Dragon" then "#643cdc"
-		when "Acier" then "#96a0b4"
-		else "#968c78"
+		when "Feu" then "type.feu"
+		when "Eau" then "type.eau"
+		when "Plante" then "type.plante"
+		when "Electrique" then "type.electrique"
+		when "Vol" then "type.vol"
+		when "Poison" then "type.poison"
+		when "Sol" then "type.sol"
+		when "Insecte" then "type.insecte"
+		when "Tenebres" then "type.tenebres"
+		when "Dragon" then "type.dragon"
+		when "Acier" then "type.acier"
+		else "type.normal"
 	end
 end
 
-# The types as pills, in a row
+title = function(parent: int, value: string, size: int, color: string, align: string, x: int, y: int) : int do
+	node = Screen.text(parent, value, size, color, 0, align, x, y)
+	Screen.font(node, "title")
+	return node
+end
+note = function(parent: int, value: string, size: int, color: string, align: string, x: int, y: int) : int do
+	node = Screen.text(parent, value, size, color, 0, align, x, y)
+	Screen.font(node, "note")
+	return node
+end
+
+# A wash of colour
+wash = function(parent: int, color: string, alpha: int, x: int, y: int, w: int, h: int) : int do
+	node = Screen.panel(parent, "wash", 24, alpha, x, y, w, h)
+	Screen.tint(node, color)
+	return node
+end
+# The wash of what has the focus : under an item, before what is written on it
+wet = function(item: int, w: int, h: int) do
+	Screen.whenFocused(wash(item, "ochre.deep", 190, 0, 0, w, h))
+end
+rule = function(parent: int, x: int, y: int, w: int) do
+	Screen.stretch(parent, "rule", "white", x, y, w, 5)
+end
+
+# A line of a list : on a wash when it has the focus, a rule under it ; "faded" : it cannot be chosen now
+row = function(parent: int, key: string, label: string, detail: string, faded: bool, x: int, y: int, w: int, h: int) : int do
+	item = Screen.item(parent, key, "", "", 10, 255, x, y, w, h)
+	wet(item, w, h)
+	ink = Ink
+	if faded
+		ink = "faded.ink"
+	end
+	Screen.text(item, label, 18, ink, 0, "left", 20, h / 2 - 12)
+	note(item, detail, 17, "graphite", "right", w - 20, h / 2 - 11)
+	rule(item, 10, h - 4, w - 20)
+	return item
+end
+
+# The types : their names over a wash of their colour, in a row
+typeWidth = function(type: string) : int do
+	return 26 + type.size() * 8
+end
 pills = function(parent: int, types: string[], x: int, y: int) do
 	at = x
 	types | (type) do
-		width = 16 + type.size() * 8
-		Screen.fill(parent, typeColor(type), at, y, width, 20)
-		Screen.fill(parent, "#ffffff3c", at, y, width, 6)
-		Screen.text(parent, type, 12, White, 0, "center", at + width / 2, y + 3)
-		at = at + width + 6
+		w = typeWidth(type)
+		wash(parent, typeColor(type), 215, at, y - 4, w, 30)
+		note(parent, type, 16, Ink, "center", at + w / 2, y - 1)
+		at = at + w
 	end
 end
 
-# The map darkened behind a screen
+lifeBar = function(parent: int, ratio: float, x: int, y: int, w: int, h: int) : int do
+	bar = Screen.bar(parent, ratio, "hp.paint.high", x, y, w, h)
+	Screen.health(bar)
+	return bar
+end
+
+# The map behind a screen : its sketch (PaperLook), paler
 shade = function() do
-	Screen.fill(0, "#0a0e1e82", 0, 0, Screen.width(), Screen.height())
+	Screen.fill(0, "paper.sheet/38", 0, 0, Screen.width(), Screen.height())
 end
 
 hint = function(value: string) do
-	Screen.text(0, value, 15, White, 2, "center", Screen.width() / 2, Screen.height() - 30)
+	note(0, value, 17, Ink, "center", Screen.width() / 2, Screen.height() - 36)
+end
+
+# A sheet over the map, its title, a word at its right : what is on it starts at (0, 0) of the node, sheetWidth x sheetHeight
+sheetWidth = function() : int do
+	return Screen.width() - 100
+end
+sheetHeight = function() : int do
+	return Screen.height() - 152
+end
+sheet = function(name: string, word: string) : int do
+	Screen.clear()
+	shade()
+	page = Screen.panel(0, "sheet", 40, 255, 32, 26, Screen.width() - 64, Screen.height() - 70)
+	Screen.slide(page, 0, 40)
+	title(page, name, 30, Ink, "left", 36, 18)
+	note(page, word, 18, "graphite", "right", Screen.width() - 100, 28)
+	return Screen.fill(page, "white/0", 18, 64, sheetWidth(), sheetHeight())
 end
 
 # A small menu over the screen : the place of the choice, -1 when the player goes back
 menu = function(choices: string[]) : int do
 	rowHeight = 44
 	Screen.push()
-	w = 190
-	h = 24 + choices.size() * rowHeight
-	box = Screen.panel(0, Panel, 14, 252, Screen.width() / 2 - w / 2, Screen.height() / 2 - h / 2, w, h)
+	w = 216
+	h = 40 + choices.size() * rowHeight
+	box = Screen.panel(0, "sheet", 40, 255, Screen.width() / 2 - w / 2, Screen.height() / 2 - h / 2, w, h)
 	places = [:]: int
 	choices | (label, i) do
 		key = (i: string)
 		places[key] = i
-		row = Screen.item(box, key, "", Teal, 10, 255, 10, 12 + i * rowHeight, w - 20, rowHeight - 6)
-		Screen.focusColor(Screen.text(row, label, 18, Ink, 0, "left", 16, 8), White)
+		line = Screen.item(box, key, "", "", 10, 255, 16, 18 + i * rowHeight, w - 32, rowHeight - 4)
+		wet(line, w - 32, rowHeight - 4)
+		title(line, label, 20, Ink, "left", 20, 6)
 	end
 	answer = -2
 	while answer == -2 do
@@ -84,13 +143,17 @@ end
 # A question with a choice that cannot be undone (the second one, red) : true when it is chosen
 confirm = function(question: string, detail: string, no: string, yes: string) : bool do
 	Screen.push()
-	box = Screen.panel(0, Panel, 16, 255, Screen.width() / 2 - 230, Screen.height() / 2 - 80, 460, 160)
-	Screen.text(box, question, 21, Ink, 0, "center", 230, 20)
-	Screen.text(box, detail, 16, Soft, 0, "center", 230, 54)
-	left = Screen.item(box, "no", Dark, Teal, 10, 255, 24, 96, 198, 44)
-	Screen.text(left, no, 18, White, 0, "center", 99, 11)
-	right = Screen.item(box, "yes", Dark, Red, 10, 255, 238, 96, 198, 44)
-	Screen.text(right, yes, 18, White, 0, "center", 99, 11)
+	box = Screen.panel(0, "sheet", 40, 255, Screen.width() / 2 - 250, Screen.height() / 2 - 94, 500, 188)
+	title(box, question, 21, Ink, "center", 250, 24)
+	note(box, detail, 17, "seal", "center", 250, 60)
+	left = Screen.item(box, "no", "", "", 10, 255, 34, 108, 206, 48)
+	wet(left, 206, 48)
+	Screen.panel(left, "pencil", 24, 190, 0, 0, 206, 48)
+	title(left, no, 18, Ink, "center", 103, 11)
+	right = Screen.item(box, "yes", "", "", 10, 255, 260, 108, 206, 48)
+	Screen.whenFocused(wash(right, "seal", 215, 0, 0, 206, 48))
+	Screen.panel(right, "pencil", 24, 190, 0, 0, 206, 48)
+	title(right, yes, 18, Ink, "center", 103, 11)
 	done = false
 	accepted = false
 	while done == false do

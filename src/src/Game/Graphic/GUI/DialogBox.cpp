@@ -1,7 +1,7 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "DialogBox.h"
+#include "LargeText.h"
 #include <algorithm>
-#include <cmath>
 #include <cstdlib>
 #include "Core/Data/Events/ScriptEvent.h"
 #include "Core/Draw/DrawableContainer.h"
@@ -17,17 +17,6 @@
 #include "../../Utils/IDs.h"
 
 namespace {
-	constexpr unsigned int TextSize = 22;
-	constexpr int LineHeight = 31;
-
-	Ui::TextStyle Style(unsigned int size, ska::Color color, float alpha = 255.F) {
-		auto style = Ui::TextStyle{};
-		style.size = size;
-		style.color = color;
-		style.alpha = static_cast<unsigned char>(std::clamp(alpha, 0.F, 255.F));
-		return style;
-	}
-
 	bool Inside(const ska::Rectangle& box, const ska::Point<int>& point) {
 		return box.w > 0 && point.x >= box.x && point.x < box.x + box.w && point.y >= box.y && point.y < box.y + box.h;
 	}
@@ -61,15 +50,19 @@ DialogBox::DialogBox(CustomEntityManager& em, PokemonGameEventDispatcher& ged, W
 	m_ged(ged),
 	m_worldState(worldState),
 	m_layer([this](Ui::Canvas& canvas) { render(canvas); }, GUI_DEFAULT_DISPLAY_PRIORITY + 5),
+	m_piece(worldState, "./Data/Ui/hud/dialog.miniska"),
 	// Nobody reads with SAD_BATTLE_AUTOPLAY : the text is written at once (the dialogs close by themselves)
 	m_instant(std::getenv("SAD_BATTLE_AUTOPLAY") != nullptr) {
 }
 
-ska::Rectangle DialogBox::box(int lines) const {
-	const auto screen = m_worldState.getCamera().getScreenSize();
-	const auto width = std::min(screen.x - 64, 960);
-	const auto height = std::max(118, 46 + lines * LineHeight);
-	return ska::Rectangle{ (screen.x - width) / 2, screen.y - height - 22, width, height };
+void DialogBox::layOut(std::size_t lines, bool question) {
+	if (m_piece.built() && !m_piece.stale() && m_laidLines == lines && m_laidQuestion == question) {
+		return;
+	}
+	m_laidLines = lines;
+	m_laidQuestion = question;
+	m_piece.begin();
+	m_piece.call("build", { ska::NodeValue{ static_cast<long>(lines) }, ska::NodeValue{ question } });
 }
 
 bool DialogBox::onDialog(DialogEvent& event) {
@@ -90,8 +83,7 @@ bool DialogBox::onDialog(DialogEvent& event) {
 }
 
 void DialogBox::show(Shown dialog, bool chained) {
-	const auto width = static_cast<std::size_t>(std::max(20, (box(1).w - 60) / 11));
-	m_lines = Ui::Wrap(dialog.text, width);
+	m_lines = Ui::Wrap(dialog.text, m_letters);
 	m_current = std::move(dialog);
 	m_age = 0;
 	m_complete = m_instant;
@@ -151,6 +143,12 @@ void DialogBox::close(bool validated) {
 void DialogBox::refresh(unsigned int ellapsedTime) {
 	m_time += ellapsedTime;
 	m_age += ellapsedTime;
+	if (const auto width = m_worldState.getCamera().getScreenSize().x; width * (Ui::LargeText() ? -1 : 1) != m_lettersFor) {
+		m_lettersFor = width * (Ui::LargeText() ? -1 : 1);
+		m_piece.begin();
+		m_letters = static_cast<std::size_t>(std::max(20, m_piece.ask("letters", {}, 80)));
+		m_piece.clear();
+	}
 	if (m_closedAge.has_value()) {
 		*m_closedAge += ellapsedTime;
 		// No dialog after it : the trainer moves again, the box slides out
@@ -169,6 +167,25 @@ void DialogBox::refresh(unsigned int ellapsedTime) {
 }
 
 void DialogBox::graphicUpdate(ska::DrawableContainer& drawables) {
+	const auto shown = m_current.has_value();
+	if (!shown && !m_closedAge.has_value()) {
+		return;
+	}
+	const auto& lines = shown ? m_lines : m_closedLines;
+	const auto ended = shown && written();
+	layOut(lines.size(), shown && m_current->question);
+	// The text, letter by letter
+	auto left = !shown || ended ? std::size_t{ 1000000 } : static_cast<std::size_t>(m_age / LetterTime);
+	auto& model = m_piece.model();
+	for (auto i = std::size_t{ 0 }; i < lines.size(); i++) {
+		const auto count = Count(lines[i]);
+		model.setText("line" + std::to_string(i), left >= count ? lines[i] : Letters(lines[i], left));
+		left = left >= count ? left - count : 0;
+	}
+	model.set("ask", ended ? 1.F : 0.F);
+	// The arrow : more to read
+	model.set("more", ended && (m_time / 350) % 2 == 0 ? 1.F : 0.F);
+	model.focus(m_answer == 0 ? "yes" : "no");
 	drawables.add(m_layer);
 }
 
@@ -210,13 +227,13 @@ bool DialogBox::onMouse(ska::InputMouseEvent& event) {
 	}
 	const auto at = ska::Point<int>{ static_cast<int>(position.x), static_cast<int>(position.y) };
 	if (m_current->question && written()) {
-		if (Inside(m_yes, at)) {
+		if (Inside(m_piece.item("yes"), at)) {
 			m_answer = 0;
-		} else if (Inside(m_no, at)) {
+		} else if (Inside(m_piece.item("no"), at)) {
 			m_answer = 1;
 		}
 	}
-	if (clicked && (Inside(m_box, at) || Inside(m_yes, at) || Inside(m_no, at))) {
+	if (clicked && (Inside(m_piece.item("box"), at) || Inside(m_piece.item("yes"), at) || Inside(m_piece.item("no"), at))) {
 		if (!written()) {
 			m_complete = true;
 		} else {
@@ -227,15 +244,10 @@ bool DialogBox::onMouse(ska::InputMouseEvent& event) {
 }
 
 void DialogBox::render(Ui::Canvas& canvas) const {
-	m_box = {};
-	m_yes = {};
-	m_no = {};
 	const auto shown = m_current.has_value();
-	const auto& lines = shown ? m_lines : m_closedLines;
 	if (!shown && !m_closedAge.has_value()) {
 		return;
 	}
-	auto area = box(static_cast<int>(lines.size()));
 	// It slides in (not after another one), out (no other one after it)
 	auto slide = 0.F;
 	if (shown && !m_chained) {
@@ -244,44 +256,5 @@ void DialogBox::render(Ui::Canvas& canvas) const {
 		slide = std::min(1.F, static_cast<float>(*m_closedAge - ChainDelay) / static_cast<float>(SlideTime));
 	}
 	const auto ease = slide * slide;
-	area.y += static_cast<int>(ease * static_cast<float>(area.h + 30));
-	canvas.panel("panel_small.png", area, 18, 250);
-	canvas.fill(Ui::Teal, ska::Rectangle{ area.x + 18, area.y + 6, area.w - 36, 3 });
-	m_box = area;
-
-	// The text, letter by letter
-	auto left = shown ? (written() ? std::size_t{ 1000000 } : static_cast<std::size_t>(m_age / LetterTime)) : std::size_t{ 1000000 };
-	for (auto i = std::size_t{ 0 }; i < lines.size(); i++) {
-		const auto count = Count(lines[i]);
-		const auto part = left >= count ? lines[i] : Letters(lines[i], left);
-		left = left >= count ? left - count : 0;
-		canvas.text(part, Style(TextSize, Ui::Ink), area.x + 30, area.y + 22 + static_cast<int>(i) * LineHeight, Ui::Align::Left);
-	}
-	if (!shown || !written()) {
-		return;
-	}
-	if (m_current->question) {
-		// Oui / Non, over the right of the box
-		const auto pill = [&](const ska::Rectangle& r, const std::string& label, bool selected) {
-			canvas.panel(selected ? "panel_small_teal.png" : "panel_small.png", r, 12, 250);
-			canvas.text(label, Style(19, selected ? Ui::White : Ui::Ink), r.x + r.w / 2, r.y + 9, Ui::Align::Center);
-			if (selected) {
-				const auto bob = static_cast<int>(3.F * std::sin(static_cast<float>(m_time) / 120.F));
-				canvas.text(">", Style(19, Ui::White), r.x + 12 + bob, r.y + 9, Ui::Align::Left);
-			}
-		};
-		m_yes = ska::Rectangle{ area.x + area.w - 250, area.y - 52, 116, 44 };
-		m_no = ska::Rectangle{ area.x + area.w - 126, area.y - 52, 116, 44 };
-		pill(m_yes, "Oui", m_answer == 0);
-		pill(m_no, "Non", m_answer == 1);
-		return;
-	}
-	// The arrow : more to read
-	if ((m_time / 350) % 2 == 0) {
-		const auto x = area.x + area.w - 40;
-		const auto y = area.y + area.h - 26;
-		for (auto row = 0; row < 6; row++) {
-			canvas.fill(Ui::Ink, ska::Rectangle{ x + row, y + row, 12 - 2 * row, 1 });
-		}
-	}
+	m_piece.render(canvas, m_time, 255, 0, static_cast<int>(ease * static_cast<float>(m_piece.item("box").h + 30)));
 }
