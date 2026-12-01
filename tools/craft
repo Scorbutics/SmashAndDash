@@ -191,8 +191,9 @@ def main():
         g.press("Return", 3)
         g.wait(500)
     # (The last but one of the list from its top : the list turns round)
-    g.press("w", 3)
-    g.wait(300)
+    for _ in range(3):
+        g.press("w", 3)
+        g.wait(300)
     if shots:
         g.shot("memory")
     g.press("Return", 3)

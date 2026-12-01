@@ -3,10 +3,26 @@ Craft = import "wd:Data/Ui/craft"
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Carnet = import "bind:game.carnet"
+Bag = import "bind:game.inventory"
+Loot = import "wd:Levels/loot"
+
+# The shards of the dungeons that were over before
+owed = function() do
+	for(k = 0
+	 k < 4
+	 k = k + 1) do
+		if Loot.over(k)
+			if Loot.shard(k)
+				GameDialog.message("Sur le bord du chevalet, quelqu'un a laissé un " + Bag.name(Loot.Shards + k) + ".")
+			end
+		end
+	end
+end
 
 run = function(args: string[]) do
 	if Carnet.claim("chevalet_vu")
 		GameDialog.message("Un chevalet libre. Pigments, fibres, matières des donjons : ici, ce que tu ramasses devient ce que tu peins.")
 	end
+	owed()
 	Craft.open(true)
 end

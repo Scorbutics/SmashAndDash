@@ -10,6 +10,12 @@ OneColour = -3
 # Once ; a species at a time, not an item of the bag
 Brush = 35
 Memory = 36
+# Once, from the four shards ; the one who paints it learns to call the storms
+Prism = 42
+Storm = 43
+Shards = "eclats"
+ShardsHint = "Quatre lieux gardent chacun un éclat de lumière, au creux de leur coeur."
+Painted = "prisme"
 # Who taught the last ones : the guardian of a workshop, by its tool
 Lantern = 18
 Master = "outil_18"
@@ -28,7 +34,7 @@ Recipe = function(result: int, amount: int, takes: int[], workshop: bool, taught
 	}
 end
 
-count = function() : int do return 17 end
+count = function() : int do return 19 end
 
 # 0 Potion, 1 Super Potion, 2 Pokeball, 4 Super Ball ; 20 the fiber ; 25 the camp, 26 .. 29 the baits, 30 .. 33 the tinted balls
 at = function(k: int) : Recipe() do
@@ -49,6 +55,8 @@ at = function(k: int) : Recipe() do
 		when 14 then Recipe(19, 1, [7, 1, 8, 1, 9, 1, 10, 1, AnyMaterial, 1], true, Master, MasterHint)
 		when 15 then Recipe(Brush, 1, [21, 5, 22, 5, 23, 5, 24, 5, 11, 1, 12, 1, 13, 1, 14, 1], true, Master, MasterHint)
 		when 16 then Recipe(Memory, 1, [OneColour, 3, AnyMaterial, 1], true, Master, MasterHint)
+		when 17 then Recipe(Prism, 1, [38, 1, 39, 1, 40, 1, 41, 1], true, Shards, ShardsHint)
+		when 18 then Recipe(Storm, 1, [37, 3, 8, 1, 19, 1], true, Painted, "Qui tiendra le Prisme saura appeler l'orage.")
 		else Recipe(32, 1, [23, 1, AnyMaterial, 1, 2, 1], true, "rang_3_1", "Les Marées l'enseignent à leurs amis.")
 	end
 end
@@ -129,6 +137,9 @@ refused = function(k: int, workshop: bool) : string do
 	if at(k).result == Brush && Carnet.claimed("grand_pinceau")
 		return "Tu le tiens déjà."
 	end
+	if at(k).result == Prism && Carnet.claimed(Painted)
+		return "Il n'y en a qu'un, et tu le tiens."
+	end
 	if at(k).workshop && workshop == false
 		return "Elle se peint à l'atelier."
 	end
@@ -195,6 +206,9 @@ paint = function(k: int, workshop: bool) : bool do
 	pay(k)
 	if recipe.result == Brush
 		Carnet.claim("grand_pinceau")
+	end
+	if recipe.result == Prism
+		Carnet.claim(Painted)
 	end
 	Bag.add(recipe.result, recipe.amount)
 	return true

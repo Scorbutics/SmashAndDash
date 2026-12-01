@@ -1,0 +1,6 @@
+# Uses an item outdoors, as the bag does once its menu is closed. Usage : Engine.script("./tools/agent/field.miniska", ["<item>"])
+Field = import "wd:Levels/field"
+
+run = function(args: string[]) do
+	Field.use((args[0]: int))
+end

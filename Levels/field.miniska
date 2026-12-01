@@ -15,6 +15,9 @@ Camp = 25
 Bait = 26
 Drawn = 25
 Fire = 34
+StormSeed = 43
+# Seconds before it is there
+Forming = 60
 Water = 1
 
 camp = function() : bool do
@@ -94,6 +97,27 @@ fire = function() : bool do
 	return true
 end
 
+# A storm is called : not in winter, not in the region of the start (Map.callStorm : false)
+storm = function() : bool do
+	if Map.season() < 0
+		GameDialog.message("Elle a besoin du ciel.")
+		return false
+	end
+	if Map.storm().size() > 0
+		GameDialog.message("Un orage marche déjà sur le pays.")
+		return false
+	end
+	if GameDialog.choice("Planter la graine d'orage ? Il sera là dans une minute, et il boira les couleurs.") == false
+		return false
+	end
+	if Map.callStorm(Forming) == false
+		GameDialog.message("La graine reste froide : pas d'orage ici en cette saison, ni si près de chez toi.")
+		return false
+	end
+	Bag.remove(StormSeed, 1)
+	return true
+end
+
 use = function(item: int) : bool do
 	if item == SeedItem
 		return Seed.plant()
@@ -103,6 +127,9 @@ use = function(item: int) : bool do
 	end
 	if item == Camp
 		return camp()
+	end
+	if item == StormSeed
+		return storm()
 	end
 	if item == Fire
 		return fire()

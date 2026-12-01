@@ -1,0 +1,78 @@
+"""The shards, the Prism, the storm seed (Levels/easel, Levels/loot, Data/Craft/recipes, Levels/field), in the real game."""
+from caselib import BIRD, FIRE, PLACE, _list, _num, _quiet, _scene, _team, _until
+
+
+def setup(g, t):
+    g.speed(10)
+    _scene(g, t.seed)
+    if g.where()[2] != PLACE[0]:
+        g.warp(*PLACE)
+    _team(g, BIRD, FIRE)
+    _scene(g, t.seed)
+    g.set("orage_dernier", 100000)
+
+
+def storm_seed(g, t):
+    """Planted from the bag : a storm a minute after, the seed gone ; not twice, not in the region of the start."""
+    def plant():
+        g.eval('Engine.script("./tools/agent/field.miniska", ["43"])\nDev.reply("")')
+        for _ in range(12):
+            g.wait(250)
+            if g.talking():
+                g.press("Return", 3)
+            elif _list(g, "Map.storm()"):
+                break
+        _quiet(g)
+    g.eval('Bag.add(43, 2)\nDev.reply("")')
+    have = _num(g, "Bag.count(43)")
+    plant()
+    t.check("called", len(_list(g, "Map.storm()")) == 3 and _num(g, "Bag.count(43)") == have - 1, (_list(g, "Map.storm()"), have, _num(g, "Bag.count(43)")))
+    t.check("not there yet", _num(g, "Map.stormRing()") == 0)
+    plant()
+    t.check("one at a time", _num(g, "Bag.count(43)") == have - 1)
+    t.check("there a minute after", _until(g, lambda: _num(g, "Map.stormRing()") > 0, 90000, 2000))
+    _scene(g, t.seed)
+    g.warp("w_253_247", 20, 20)
+    g.wait(400)
+    plant()
+    t.check("not near home", _num(g, "Bag.count(43)") == have - 1 and not _list(g, "Map.storm()"))
+
+
+def easel(g, t):
+    """A dungeon over before : its shard at the easel, once ; the four : the Prism, painted."""
+    g.warp("w_253_247", 20, 20)
+    g.wait(600)
+    sign = g.eval('e = Engine.entity("depart_enseigne")\nDev.reply((Map.blockX(e): string) + " " + (Map.blockY(e): string))').split()
+    import os
+    world = f"{g.folder}/Saves/save1/World"
+    room = next(r for r in (f"w_room_{int(sign[0]) + d}_{int(sign[1]) - 1}" for d in (-1, 1)) if os.path.isdir(f"{world}/{r}"))
+    for kind in ("arbre_91_91", "forge_92_91", "grotte_93_91", "atelier_94_91"):
+        g.eval(f'Carnet.claim("w_{kind}_done")\nDev.reply("")')
+    g.warp(room, 8, 8)
+    g.wait(800)
+    x, y = g.eval('e = Engine.entity("chevalet")\nDev.reply((Map.blockX(e): string) + " " + (Map.blockY(e): string))').split()
+    first = g.eval('(Carnet.claimed("eclat_0"): string)') == "false"
+    g.eval(f"Walker.to({x}, {int(y) + 1})", timeout=60)
+    g.press("w", 6)
+    g.press("Return", 3)
+    for _ in range(40):
+        g.wait(250)
+        if not g.talking():
+            g.wait(400)
+            if not g.talking():
+                break
+        t.shot("shard")
+        g.press("Return", 3)
+    if first:
+        t.check("the four shards", [_num(g, f"Bag.count({k})") for k in (38, 39, 40, 41)] == [1, 1, 1, 1], [_num(g, f"Bag.count({k})") for k in (38, 39, 40, 41)])
+        # (The last but one of the list, from its top : it turns round)
+        for _ in range(2):
+            g.press("w", 3)
+            g.wait(250)
+        t.shot("list")
+        g.press("Return", 3)
+        g.wait(500)
+    t.check("the Prism", _num(g, "Bag.count(42)") == 1, _num(g, "Bag.count(42)"))
+    g.press("Escape", 3)
+    g.wait(600)
+    g.warp(*PLACE)
