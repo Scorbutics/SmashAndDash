@@ -9,7 +9,7 @@ Without --write : a preview, nothing is written. What it makes, for the species 
   Data/Battle/spawns.ini   the official rates of the wild encounters (Yellow, else FireRed and LeafGreen) : the mean share of a species in the
                            places it is met (a hundredth of a percent), the lowest level, if only met in the water
 The Pokedex texts of the dataset are not copied (a line from the kind of the species instead). Then it checks every file of
-Data/Monsters and Data/Skills (--check : only that)."""
+Data/Monsters and Data/Skills (--check : only that, exit 1 when there is one)."""
 import argparse
 import collections
 import csv
@@ -237,6 +237,10 @@ def species_text(n, s, known):
     return "\n".join(lines) + "\n"
 
 
+# Listed, waiting for an effect the battles do not have (healing itself, a weather, the move of another...) : passed over
+WAITING = {"soucigraine", "synthese", "atterrissage", "mimique", "dansepluie", "effort"}
+
+
 def check():
     """What is missing or wrong in the files : a line each."""
     problems = []
@@ -262,7 +266,7 @@ def check():
             problems.append(f"Data/Monsters/{name}.ini : no sheet Sprites/Charsets/{name}.png")
         known = [k for k in s if re.fullmatch(r"Skills \d+", k)]
         there = [k for k in known if os.path.basename(s[k]) in skills]
-        missing = [os.path.basename(s[k])[:-4] for k in known if k not in there]
+        missing = [os.path.basename(s[k])[:-4] for k in known if k not in there and os.path.basename(s[k])[:-4] not in WAITING]
         if missing:
             problems.append(f"Data/Monsters/{name}.ini : no skill {', '.join(missing)}")
         if not any(int(s.get(k + "_level", "1")) <= 1 for k in there):
@@ -308,6 +312,8 @@ def main():
     print(f"checked : {count} species, {skills} skills, {len(problems)} problems")
     for line in problems:
         print("  " + line)
+    return 1 if problems else 0
 
 
-main()
+if __name__ == "__main__":
+    sys.exit(main())

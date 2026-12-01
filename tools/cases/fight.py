@@ -256,3 +256,33 @@ def close_waits(g, t):
         last[who] = (at, name)
     t.check("one after the other", seen > 5, seen)
     t.check("with a wait", not short, short[:4])
+
+
+def new_skills(g, t):
+    """The skills of the starters and of the first wild ones, each used in a fight, by its name ; each learned at its level."""
+    from sadlib import ROOT
+    wanted = {"hydroqueue": 7, "murdefer": 7, "hydrocanon": 7, "canongraine": 1, "rebondifeu": 4, "lanceflammes": 4, "danseflammes": 4, "feudenfer": 4, "cruailes": 16, "hate": 16,
+              "ventarriere": 16, "lamedair": 16, "ventviolent": 16, "crocfatal": 19, "ruse": 25, "coupdjus": 25, "murlumiere": 25}
+    names = {f: re.search(r"(?m)^name=(.*)", open(f"{ROOT}/Data/Skills/{f}.ini").read()).group(1).strip() for f in wanted}
+    missing = []
+    for file, species in list(wanted.items())[t.seed % 3::3]:
+        data = open(f"{ROOT}/Data/Monsters/{species}.ini").read()
+        index = int(re.search(rf"(?m)^(\d+)=\./Data/Skills/{file}\.ini", data).group(1))
+        level = int(re.search(rf"(?m)^{index}_level=(\d+)", data).group(1))
+        _team(g, species, level=1)
+        learnable = g.eval(f'r = ""\nParty.learnable(0, {level - 1}, {level}) | (v, k) do\nr = r + Party.skillName(0, v) + ";"\nend\nDev.reply(r)').split(";")
+        if names[file] not in learnable:
+            missing.append((file, "not learned", learnable))
+        g.eval(f'(Party.setLevel(0, 60): string)')
+        for slot in range(4):
+            g.eval(f'(Party.learn(0, {index}, {slot}): string)')
+        g.eval(f'Party.learn(0, {index}, 0)\nDev.reply("")')
+        for _ in range(4):
+            g.eval('Party.heal(0, 999)')
+            g.fight(143, 40)
+            _quiet(g)
+            if any(f"({names[file]})" in l for l in t.logs("the pokemon of the player uses its skill")):
+                break
+        else:
+            missing.append((file, "never used"))
+    t.check("learned and used", not missing, missing)

@@ -115,6 +115,7 @@ def steps(parts=()):
         Step("starts", "tools/start-play --seeds 1-6 --jobs 3", 3, 300, "6 of 6 starts", ["build"]),
         Step("newgames", "tools/newgame-play --minutes 4 --games 2 --limit 60", 2, 200, "TOTAL", ["build"]),
         Step("theme", "tools/ui-theme .", 1, 60),
+        Step("species", "python3 -I tools/species/import_pokeapi.py --check", 1, 60, " 0 problems"),
     ]
     for name, limit in (("game", 400), ("fast", 400), ("lab", 200), ("title", 100), ("new", 150), ("fires", 200), ("moat", 200), ("finds", 250), ("water", 200)):
         result.append(Step(f"doctor-{name}", f"tools/doctor --only {name}" + (",data" if name == "title" else ""), 4 if name == "lab" else 1, limit, "untouched", ["build"]))
