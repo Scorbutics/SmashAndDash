@@ -30,20 +30,25 @@ def in_a_wall(g, t):
     log = Image.open(f"{ROOT}/Resources/Chipsets/corr.png").convert("RGB").getpixel((6 + 9, 0))
     logs = [(x, y) for y in range(2, middle.height - 3) for x in range(2, middle.width - 3) if middle.getpixel((x, y)) == log]
     x, y = logs[0]
-    near = [p for p in logs if p[0] // 17 == x // 17 and p[1] // 13 == y // 13][:4]
     g.speed(10)
     g.warp(floor, x, y + 1)
+    # (The fight in another room : beside it, one that lasts pushes it out of there before its end)
+    rows = g.script("tools/agent/walls.miniska", str(middle.width), str(middle.height), "0", "0").split("\n")[-middle.height:]
+    open_ = [(cx, cy) for cy in range(2, middle.height - 2) for cx in range(2, middle.width - 2)
+             if (cx // 17, cy // 13) != (x // 17, y // 13) and all(row[cx - 2:cx + 3] == "....." for row in rows[cy - 2:cy + 3])]
+    if not open_:
+        raise Failure("no room to fight in")
+    g.warp(floor, *max(open_, key=lambda p: abs(p[0] - x) + abs(p[1] - y)))
     _quiet(g)
-    for px, py in near:
-        g.eval(f'Battle.ambush(66, 3, "ordinary", "passive", {px}, {py})\nDev.reply("")')
+    g.eval(f'Battle.ambush(66, 3, "ordinary", "passive", {x}, {y})\nDev.reply("")')
     g.wait(200)
     g.fight(19, 3)
     _quiet(g)
     g.wait(200)
     there = {tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l}
     moved = t.logs("a wild pokemon was in a wall")
-    t.check("none in them", not there & set(near), (near, there))
-    t.check("some were", moved)
+    t.check("none in them", (x, y) not in there, (x, y, there))
+    t.check("it was", len(moved) == 1 and f"at block {x}, {y}," in moved[0], moved)
     g.warp(*PLACE)
 
 
