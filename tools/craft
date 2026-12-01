@@ -71,7 +71,7 @@ def main():
     x, y = sign
     g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40 + 1)
     g.wait(800)
-    for item in (25, 29, 25, 29):
+    for item in (25, 25):
         # (The second time : what passed by the first one, a wild Pokemon, a fight)
         for _ in range(60):
             if not g.fighting():
@@ -104,14 +104,7 @@ def main():
             g.press("Return", 3)
             g.wait(400)
     check("the camp, used once, the team healed", count(25) == 0 and hp() > max(0, tired), (tired, hp()))
-    check("the bait, used once", count(29) == 0)
-    placed = g.variable("appat_reste")
-    g.speed(20)
-    for _ in range(40):
-        if g.variable("appat_reste") < placed:
-            break
-        g.wait(1500)
-    check("the wild Pokemon of the bait come", g.variable("appat_reste") < placed, placed)
+    # (The bait : tools/case craft.bait)
     g.speed(1)
     # A brazier put down, for good : it stands there after its chunk was away, another one refuses to be beside it ; the fires lead to it
     g.speed(20)

@@ -520,16 +520,26 @@ void StateFight::freeTrainer() {
 	auto start = blockOf(m_trainerStart->x, m_trainerStart->y);
 	// (Leaning on a door, its feet are on the block of the door : the block it stood on is the nearest one beside it, else both sides of
 	// the door would be where it was)
-	const auto occupied = [this, size](const std::pair<int, int> block) {
-		for (const auto entity : m_entityManager.entities()) {
-			if (m_entityManager.hasComponent<ChunkOwnedComponent>(entity) && m_entityManager.getComponent<ChunkOwnedComponent>(entity).anchored && m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
-				const auto& at = m_entityManager.getComponent<ska::PositionComponent>(entity);
-				if (std::lround(static_cast<float>(at.x) / size) == block.first && std::lround(static_cast<float>(at.y) / size) == block.second) {
-					return true;
-				}
-			}
+	auto posts = std::set<std::pair<int, int>>{};
+	for (const auto entity : m_entityManager.entities()) {
+		if (m_entityManager.hasComponent<ChunkOwnedComponent>(entity) && m_entityManager.getComponent<ChunkOwnedComponent>(entity).anchored && m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
+			const auto& at = m_entityManager.getComponent<ska::PositionComponent>(entity);
+			posts.insert({ static_cast<int>(std::lround(static_cast<float>(at.x) / size)), static_cast<int>(std::lround(static_cast<float>(at.y) / size)) });
 		}
-		return false;
+	}
+	const auto occupied = [&posts](const std::pair<int, int> block) { return posts.count(block) != 0; };
+	// What closes a way for good : a wall, a thing that stands there ; not the Pokemon (the two that fought stand beside the trainer : in the
+	// open, it would be closed in by them)
+	const auto open = [this, &occupied, size](const std::pair<int, int> block) {
+		const auto& world = m_worldState.getWorld();
+		if (block.first < 0 || block.second < 0 || static_cast<std::size_t>(block.first) >= world.getBlocksX() || static_cast<std::size_t>(block.second) >= world.getBlocksY()
+			|| m_worldState.waterBlock(block.first, block.second) || occupied(block)
+			|| m_worldState.getWorld().getCollisionProfile().collide(1, static_cast<std::size_t>(block.first), static_cast<std::size_t>(block.second))) {
+			return false;
+		}
+		constexpr auto Margin = 2.;
+		const auto x = static_cast<double>(block.first) * size, y = static_cast<double>(block.second) * size;
+		return !m_worldState.getSpace().staticShapeIn(cpBBNew(x + size / 4. + Margin, y + size / 2. + Margin, x + 3. * size / 4. - Margin, y + size - Margin));
 	};
 	if (occupied(start)) {
 		const auto fx = m_trainerStart->x + size / 2.F, fy = m_trainerStart->y + size * 0.75F;
@@ -538,7 +548,7 @@ void StateFight::freeTrainer() {
 		for (const auto& step : { std::make_pair(0, 1), std::make_pair(1, 0), std::make_pair(0, -1), std::make_pair(-1, 0) }) {
 			const auto block = std::make_pair(start.first + step.first, start.second + step.second);
 			const auto far = std::hypot((static_cast<float>(block.first) + 0.5F) * size - fx, (static_cast<float>(block.second) + 0.5F) * size - fy);
-			if (far < least && !occupied(block) && m_worldState.freeBlock(block.first, block.second)) {
+			if (far < least && open(block)) {
 				least = far;
 				best = block;
 			}
@@ -553,20 +563,20 @@ void StateFight::freeTrainer() {
 	// From where it was to where it is, on foot, around here
 	constexpr auto Reach = 24;
 	auto seen = std::set<std::pair<int, int>>{ start };
-	auto open = std::vector<std::pair<int, int>>{ start };
+	auto queue = std::vector<std::pair<int, int>>{ start };
 	// (In a wall, however close to a free block : it could not move)
 	const auto inWall = m_worldState.getWorld().getCollisionProfile().collide(1, static_cast<std::size_t>(here.first), static_cast<std::size_t>(here.second));
-	while (!open.empty() && !inWall) {
-		const auto at = open.back();
-		open.pop_back();
+	while (!queue.empty() && !inWall) {
+		const auto at = queue.back();
+		queue.pop_back();
 		for (const auto& step : { std::make_pair(0, 1), std::make_pair(1, 0), std::make_pair(0, -1), std::make_pair(-1, 0) }) {
 			const auto next = std::make_pair(at.first + step.first, at.second + step.second);
 			if (next == here) {
 				return;
 			}
-			if (std::abs(next.first - start.first) <= Reach && std::abs(next.second - start.second) <= Reach && seen.count(next) == 0 && m_worldState.freeBlock(next.first, next.second)) {
+			if (std::abs(next.first - start.first) <= Reach && std::abs(next.second - start.second) <= Reach && seen.count(next) == 0 && open(next)) {
 				seen.insert(next);
-				open.push_back(next);
+				queue.push_back(next);
 			}
 		}
 	}
