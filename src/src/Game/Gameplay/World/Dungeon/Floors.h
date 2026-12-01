@@ -15,10 +15,12 @@ namespace dungeon {
 	enum class Tile { None = -1, Floor = 0, FloorKnot, WallTop, WallFace, Log, Up, Down, Mat, Spring, Mushroom,
 		// The top of a wall, its edges inked (+ 1 the floor above, + 2 on the right, + 4 on the left) ; the water of the place (its
 		// banks : + 1 above, + 2 on the right, + 4 below, + 8 on the left)
-		Edge, Water = Edge + 8 };
+		Edge, Water = Edge + 8,
+		// Its own tiles, the tower only (Resources/Dungeon/fleche.png) : floors, faces of walls ; nothing drawn, it blocks, or it does not (its roof)
+		Tower = Water + 16, TowerFace = Tower + 5, TowerVoid = TowerFace + 5, TowerClear = TowerVoid + 1 };
 	constexpr int TileCount = static_cast<int>(Tile::Water) + 16;
 	constexpr int ChipsetTiles = 24; // a row
-	constexpr bool IsWater(Tile tile) { return tile >= Tile::Water; }
+	constexpr bool IsWater(Tile tile) { return tile >= Tile::Water && tile < Tile::Tower; }
 	// The first column of the tiles : the columns before are the water of every chipset (Generation/Chipset InWaterRegion), a
 	// wall there would be water for the game
 	constexpr int FirstColumn = 6;
@@ -110,7 +112,7 @@ namespace dungeon {
 	// The roof of a tower (its map <id>_9), a room of its own : round, its parapet all around, nothing beyond (World/Roof shows the land
 	// down there). Where the player comes in on it (the stairs down)
 	constexpr int RoofFloor = 9;
-	constexpr int RoofX = 8, RoofY = 9;
+	constexpr int RoofX = 8, RoofY = 8;
 	Floor Roof(const Layout& layout, const Place& place);
 	// Every place a player goes to can be walked to, the doors open : empty, else what is wrong. Closed, each door is a wall
 	std::string CheckFloors(const Layout& layout, const Place& place, const std::vector<Floor>& floors);

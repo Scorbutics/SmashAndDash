@@ -268,7 +268,8 @@ class Dungeon:
             self.id = here[:-2]
         self.id = ident or self.id
         self.x, self.y = self._at(self.id)
-        self.floors = sorted(os.path.basename(f) for f in glob.glob(f"{self.world}/{self.id}_*") if os.path.isdir(f))
+        # (Not the roof of a tower)
+        self.floors = sorted(os.path.basename(f) for f in glob.glob(f"{self.world}/{self.id}_*") if os.path.isdir(f) and not f.endswith("_9"))
         self.things, self.ways, self.rooms = [], [], {}
         for floor in self.floors:
             for line in open(f"{self.world}/{floor}/{floor}E.txt").read().splitlines()[1:]:
@@ -290,7 +291,7 @@ class Dungeon:
     def walkable(self, floor):
         from PIL import Image
         corr = Image.open(f"{ROOT}/Resources/Chipsets/corr.png").convert("RGB")
-        solid = {corr.getpixel((6 + i % 24, i // 24)) for i in (2, 3, 4, *range(8, 34))}
+        solid = {corr.getpixel((6 + i % 24, i // 24)) for i in (2, 3, 4, *range(8, 34), *range(39, 45))}
         base, middle = (Image.open(f"{self.world}/{floor}/{floor}{s}.bmp").convert("RGB") for s in ("", "M"))
         return {(x, y) for x in range(base.width) for y in range(base.height)
                 if base.getpixel((x, y)) != (255, 255, 255) and middle.getpixel((x, y)) not in solid}

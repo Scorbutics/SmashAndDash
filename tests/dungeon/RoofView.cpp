@@ -1,35 +1,26 @@
-// tools/roof-view : what is seen from the roof of a tower, as pictures, without the game.
-// sad_roof_view <seed> <x> <y> <painted.txt or -> <out.png> [player|all|none]
+// tools/roof-view : what is seen from the roof of a tower, as a picture, without the game.
+// sad_roof_view <world folder/> <corr.png> <x> <y> <season> <out.png> : a walk is painted
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
-#include <fstream>
 #include <string>
-#include "Game/Gameplay/World/Chunks/Panorama.h"
+#include "Game/Gameplay/World/Chunks/LandView.h"
 
 int main(int argc, char** argv) {
-	if (argc < 6) {
+	if (argc != 7) {
 		return 2;
 	}
-	auto plan = worldgen::Infinite{ std::stoll(argv[1]) };
+	const auto x = std::stoi(argv[3]), y = std::stoi(argv[4]);
 	auto painted = chunks::Painted{};
-	const auto x = std::stoi(argv[2]), y = std::stoi(argv[3]);
-	if (std::string{ argv[4] } != "-") {
-		auto in = std::ifstream{ argv[4] };
-		painted.load(in);
-	} else {
-		// (A walk : what a player would have painted)
-		for (auto k = 0; k < 420; k++) {
-			painted.paint(x - 150 + k * 2 / 3, y + 110 - k / 3 + (k / 40 % 2) * 14, 13.F);
-		}
-		painted.paint(x - 60, y - 40, 55.F);
-		painted.update(5000);
+	for (auto k = 0; k < 100; k++) {
+		painted.paint(x - 60 + k, y + 26 - k / 3 + (k / 20 % 2) * 5, 8.F);
 	}
-	const auto what = std::string{ argc > 6 ? argv[6] : "player" };
+	painted.paint(x + 22, y - 12, 14.F);
+	painted.update(5000);
 	using Clock = std::chrono::steady_clock;
 	const auto ms = [](const Clock::time_point& from) { return std::chrono::duration<double, std::milli>(Clock::now() - from).count(); };
 	const auto begin = Clock::now();
-	auto view = chunks::Panorama{ plan, { x, y } };
+	auto view = chunks::LandView{ argv[1], argv[2], { x, y }, static_cast<chunks::Season>(std::stoi(argv[5])) };
 	auto steps = 0;
 	auto worst = 0.;
 	for (auto more = true; more; steps++) {
@@ -39,8 +30,8 @@ int main(int argc, char** argv) {
 	}
 	const auto drawn = ms(begin);
 	const auto together = Clock::now();
-	const auto image = what == "all" ? view.colours() : what == "none" ? view.sketch() : view.shown(painted);
-	std::printf("%d x %d : %.0f ms in %d steps, the longest %.1f ms ; put together %.0f ms\n", image.width, image.height, drawn, steps, worst, ms(together));
-	worldgen::WriteFile(argv[5], worldgen::EncodePng(image));
+	const auto image = view.shown(painted);
+	std::printf("%d x %d : %.0f ms, %d chunks (%d not written), the longest %.0f ms ; put together %.0f ms\n", image.width, image.height, drawn, steps, view.missing(), worst, ms(together));
+	worldgen::WriteFile(argv[6], worldgen::EncodePng(image));
 	return 0;
 }

@@ -35,10 +35,11 @@ for kind in ("arbre", "forge", "grotte", "atelier", "fleche"):
     mask = Image.new("RGB", (COLUMNS * 4, ROWS * 4), (0, 0, 0))
     prop = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))
     # (From the column 6 : the first ones are the water of every chipset, Floors.h FirstColumn)
-    for k, (name, solid, stands) in enumerate(TILES):
+    own = [(f"t{k}", k >= 5, 0) for k in range(10)] + [("void", 1, 0), ("clear", 0, 0)] if kind == "fleche" else []
+    for k, (name, solid, stands) in enumerate(TILES + own):
         # (Rows of 24)
         row, i = k // 24, 6 + k % 24
-        picture = flat(Image.open(f"{work}/{'' if kind == 'arbre' else kind + '/'}tile_{name}.png"))
+        picture = Image.new('RGB', (48, 48), KEY) if name in ('void', 'clear') else flat(Image.open(f"{work}/{'' if kind == 'arbre' else kind + '/'}tile_{name}.png"))
         chip.paste(picture, (i * 48, row * 48))
         col.putpixel((i, row), (0, 0, 0) if solid else (255, 255, 255))
         prop.putpixel((i, row), (0, 1 if stands else 0, 0))   # an object that stands on its block (worldgen tile_base 0), else flat

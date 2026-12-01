@@ -109,6 +109,9 @@ namespace {
 }
 
 bool dungeon::Solid(Tile tile) {
+	if (tile >= Tile::Tower) {
+		return tile >= Tile::TowerFace && tile <= Tile::TowerVoid;
+	}
 	return tile >= Tile::Edge || tile == Tile::WallTop || tile == Tile::WallFace || tile == Tile::Log || tile == Tile::Spring || tile == Tile::Mushroom;
 }
 
@@ -865,6 +868,26 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			}
 		}
 	}
+	// The tower : its floors and its walls are not all the same (a pipe goes on along its wall)
+	if (place.theme.faction == 4) {
+		for (auto& floor : floors) {
+			for (auto y = 0; y < floor.height; y++) {
+				for (auto x = 0; x < floor.width; x++) {
+					const auto i = static_cast<std::size_t>(y * floor.width + x);
+					const auto roll = static_cast<int>((static_cast<std::uint64_t>(x) * 7919U + static_cast<std::uint64_t>(y) * 6271U + layout.seed * 31U + static_cast<std::uint64_t>(x * y) * 131U) % 97U);
+					if (floor.base[i] == Tile::Floor) {
+						// (Along the middle of the rooms, the line of copper)
+						const auto line = y % RoomHeight == 6 && roll < 80;
+						floor.base[i] = line ? static_cast<Tile>(static_cast<int>(Tile::Tower) + 2) : roll < 52 ? Tile::Floor : roll < 80 ? Tile::Tower
+							: roll < 90 ? static_cast<Tile>(static_cast<int>(Tile::Tower) + 1) : roll < 93 ? static_cast<Tile>(static_cast<int>(Tile::Tower) + 3) : static_cast<Tile>(static_cast<int>(Tile::Tower) + 4);
+					}
+					if (floor.middle[i] == Tile::WallFace) {
+						floor.middle[i] = roll < 48 ? Tile::WallFace : static_cast<Tile>(static_cast<int>(Tile::TowerFace) + (roll < 60 ? 0 : roll < 72 ? 1 : roll < 82 ? 2 : roll < 89 ? 3 : 4));
+					}
+				}
+			}
+		}
+	}
 	return floors;
 }
 
@@ -875,23 +898,22 @@ dungeon::Floor dungeon::Roof(const Layout& layout, const Place& place) {
 	floor.height = RoomHeight;
 	floor.base.assign(static_cast<std::size_t>(floor.width * floor.height), Tile::None);
 	floor.middle.assign(floor.base.size(), Tile::None);
+	// (Its crown is one painting, Graphic/RoofView : the tiles only say where one walks)
 	const auto inside = [](const int x, const int y) {
-		const auto dx = (static_cast<float>(x) - 8.F) / 6.1F, dy = (static_cast<float>(y) - 6.F) / 4.4F;
+		const auto dx = (static_cast<float>(x) - 8.F) / 5.5F, dy = (static_cast<float>(y) - 5.F) / 4.3F;
 		return dx * dx + dy * dy <= 1.F;
 	};
 	for (auto y = 0; y < floor.height; y++) {
 		for (auto x = 0; x < floor.width; x++) {
 			const auto i = static_cast<std::size_t>(y * floor.width + x);
-			if (inside(x, y)) {
-				const auto edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
-				floor.base[i] = (x * 5 + y * 3) % 17 == 0 && !edge ? Tile::FloorKnot : Tile::Floor;
-				// (Its parapet : boulders of slate, side by side)
-				floor.middle[i] = edge ? Tile::Log : Tile::None;
-			}
+			floor.base[i] = Tile::TowerClear;
+			floor.middle[i] = inside(x, y) ? Tile::None : Tile::TowerVoid;
 		}
 	}
-	const auto stairs = static_cast<std::size_t>(RoofY * floor.width + RoofX);
-	floor.base[stairs] = Tile::Down;
+	// (The forks of copper)
+	for (const auto& [x, y] : { std::pair{ 4, 3 }, std::pair{ 12, 3 }, std::pair{ 4, 7 }, std::pair{ 12, 7 } }) {
+		floor.middle[static_cast<std::size_t>(y * floor.width + x)] = Tile::TowerVoid;
+	}
 	// (Down to the room of the boss, the block in front of it)
 	const auto& room = layout.rooms[static_cast<std::size_t>(layout.boss)];
 	floor.events.push_back(S(RoofX) + " " + S(RoofY) + " 2 Levels/teleport.miniska, " + place.id + "_" + S(room.floor) + ", " + S(room.x * RoomWidth + 8) + ", " + S(room.y * RoomHeight + 8));

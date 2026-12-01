@@ -5,6 +5,7 @@
 #include "Core/Draw/Renderer.h"
 #include "../Gameplay/World/WorldState.h"
 #include "../Gameplay/World/Storm.h"
+#include "../Gameplay/World/Roof.h"
 #include "../Utils/IDs.h"
 #include "Graphic/System/CameraSystem.h"
 
@@ -58,7 +59,8 @@ void PaperLook::Hook::render(ska::Renderer& renderer) const {
 		float storm[4];
 	} uniforms{ { s, s, s, s }, { static_cast<float>(screen.x), static_cast<float>(screen.y), 7.13F, 0.F },
 		{ static_cast<float>(m_look.m_camera.getDisplay().x % 48000), static_cast<float>(m_look.m_camera.getDisplay().y % 48000), there ? weather.light() : 0.F, 0.F },
-		{ there ? weather.fog() : 0.F, px, py, weather.sight() * 48.F } };
+		// (In the eye of the storm, on the roof of a tower : its light, hardly its fog)
+		{ there ? weather.fog() : m_look.m_worldState.roofView().storm() ? 0.55F : 0.F, there ? px : static_cast<float>(m_look.m_camera.getDisplay().w) / 2.F, there ? py : static_cast<float>(m_look.m_camera.getDisplay().h) / 2.F, there ? weather.sight() * 48.F : 900.F } };
 	m_look.m_shader.setUniforms(uniforms);
 	renderer.setWorldShader(&m_look.m_shader);
 }

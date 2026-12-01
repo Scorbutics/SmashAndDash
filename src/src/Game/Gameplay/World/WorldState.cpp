@@ -1207,7 +1207,9 @@ float WorldState::mapZoom() const {
 		return MapZoom;
 	}
 	const auto screen = m_cameraSystem->getScreenSize();
-	return std::max(0.4F, std::min(static_cast<float>(screen.x) / RoomPixelsX, static_cast<float>(screen.y) / RoomPixelsY));
+	// (From the roof of a tower, wider : what is around it)
+	const auto wide = roof() ? 0.76F : 1.F;
+	return std::max(0.4F, wide * std::min(static_cast<float>(screen.x) / RoomPixelsX, static_cast<float>(screen.y) / RoomPixelsY));
 }
 
 int WorldState::wildIn(const ska::Rectangle& blocks) {

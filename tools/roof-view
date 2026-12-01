@@ -1,6 +1,7 @@
 #!/bin/sh
-# tools/roof-view [seed x y [painted.txt|-] [player|all|none]] : what is seen from the roof of a tower, build/tmp/roof_view.png, without the game
-# (- : a walk is painted). Default : the tower of save1's world (seed 7).
+# tools/roof-view [x y [season 0..3]] : what is seen from the roof of a tower there (in the world of the ready save), build/tmp/roof_view.png, without
+# the game. Default : a block whose chunks are written.
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+WORLD=$(ls -d "${SKA_RUNS_DIR:-$ROOT/build/ska-runs}"/*/Saves/save1/World | head -1)/
 mkdir -p "$ROOT/build/tmp"
-"$ROOT/build/bin/sad_roof_view" "${1:-7}" "${2:-11050}" "${3:-11050}" "${4:--}" "$ROOT/build/tmp/roof_view.png" "${5:-player}" && echo "$ROOT/build/tmp/roof_view.png"
+"$ROOT/build/bin/sad_roof_view" "$WORLD" "$ROOT/Resources/Chipsets/corr.png" "${1:-10620}" "${2:-9900}" "${3:-2}" "$ROOT/build/tmp/roof_view.png" && echo "$ROOT/build/tmp/roof_view.png"

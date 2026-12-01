@@ -3,12 +3,12 @@
 #include <optional>
 #include <string>
 #include <utility>
-#include "Chunks/Panorama.h"
+#include "Chunks/LandView.h"
 
 class CustomEntityManager;
 class WorldState;
 
-// The roof of a tower (the map <id>_9) : the land around it, down there (chunks::Panorama, begun as the player comes into the tower, drawn a
+// The roof of a tower (the map <id>_9) : the land around it, down there (chunks::LandView, begun as the player comes into the tower, drawn a
 // little each update), drawn by Graphic/RoofView.
 class Roof {
 public:
@@ -17,8 +17,11 @@ public:
 
 	// The player is on it
 	bool there() const { return m_there; }
-	// The view, once it is drawn (the pictures change with "version")
-	const chunks::Panorama* view() const { return m_view != nullptr && m_view->ready() ? m_view.get() : nullptr; }
+	// The storm is over it
+	bool storm() const { return m_there; }
+	// The middle of its floor (pixels of its map)
+	static constexpr float MiddleX = 8.5F * 48.F, MiddleY = 5.5F * 48.F;
+	// The view, once it is drawn (the picture changes with "version")
 	const worldgen::RgbImage& picture() const { return m_picture; }
 	int version() const { return m_version; }
 	unsigned int time() const { return m_time; }
@@ -27,9 +30,9 @@ public:
 private:
 	CustomEntityManager& m_entityManager;
 	WorldState& m_worldState;
-	std::unique_ptr<chunks::Panorama> m_view;
-	// The plan of its own : the one of the world forgets
-	std::unique_ptr<worldgen::Infinite> m_plan;
+	std::unique_ptr<chunks::LandView> m_view;
+	// The season of the land (known outdoors)
+	int m_season = 1;
 	worldgen::RgbImage m_picture;
 	std::string m_tower;
 	int m_version = 0;
