@@ -177,24 +177,34 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 	}
-	built->plan->setClear(std::move(clear));
+	built->plan->setClear(clear);
 	built->world = built->plan->build(m_data->shapes, m_data->templates);
+	// Its dungeon (its moat : its entrance stands on its island ; without one : at the end of the ford). Around it nothing grows : built
+	// again, the place cleared
+	const auto moat = m_world->moatOf(rx, ry);
+	{
+		const auto near = moat ? moat : m_ford && m_ford->water > 0 && m_ford->region == std::pair<int, int>{ rx, ry } ? std::optional{ m_ford->end } : std::nullopt;
+		const auto from = start();
+		const auto at = from.map.find('_', 2);
+		built->dungeon = dungeon::SiteOf(*m_world, *built->world, rx, ry, { std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y }, near);
+		if (built->dungeon && !moat) {
+			const auto around = dungeon::Surroundings(*built->dungeon);
+			clear.insert(clear.end(), around.begin(), around.end());
+			built->plan->setClear(std::move(clear));
+			built->world = built->plan->build(m_data->shapes, m_data->templates);
+		}
+	}
 	built->images = std::make_unique<TileImages>(*m_data->atlas, built->world->tiles());
 	// The rooms of the region (their doors are in its chunks : entered once one of them is written)
 	const auto chipset = "chipset_rooms_" + std::to_string(rx) + "_" + std::to_string(ry);
 	if (!fs::exists(fs::path{ m_folder } / "Chipsets" / (chipset + ".png"))) {
 		WriteRegionRooms(*built->world, *built->images, m_data->corr, m_resources.root + "/Chipsets/tile_scripts", m_folder, m_worldPath, chipset);
 	}
-	// (Its moat : the seasons read it, WorldStreamer ; its entrance stands on its island. Without one : at the end of the ford)
-	const auto moat = m_world->moatOf(rx, ry);
+	// (Its moat : the seasons read it, WorldStreamer)
 	if (moat) {
 		auto out = std::ofstream{ (fs::path{ m_folder } / dungeon::MoatFile(rx, ry)).string() };
 		out << moat->first << " " << moat->second << "\n";
 	}
-	const auto near = moat ? moat : m_ford && m_ford->water > 0 && m_ford->region == std::pair<int, int>{ rx, ry } ? std::optional{ m_ford->end } : std::nullopt;
-	const auto from = start();
-	const auto at = from.map.find('_', 2);
-	built->dungeon = dungeon::SiteOf(*m_world, *built->world, rx, ry, { std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y }, near);
 	if (built->dungeon) {
 		dungeon::Write(*built->dungeon, m_data->corr, m_folder);
 	}

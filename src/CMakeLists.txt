@@ -196,6 +196,12 @@ if(NOT EMSCRIPTEN)
 	target_compile_features(sad_dungeon_put PRIVATE cxx_std_17)
 	target_link_libraries(sad_dungeon_put Threads::Threads)
 	# tools/roof-view : what is seen from the roof of a tower
+	# tools/dungeon-sites : the entrances of the dungeons of a world
+	add_executable(sad_dungeon_sites ${GAME_ROOT_DIR}/tests/dungeon/Sites.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	target_include_directories(sad_dungeon_sites PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+	target_compile_features(sad_dungeon_sites PRIVATE cxx_std_17)
+	target_link_libraries(sad_dungeon_sites Threads::Threads)
+
 	add_executable(sad_roof_view ${GAME_ROOT_DIR}/tests/dungeon/RoofView.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 	target_include_directories(sad_roof_view PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_roof_view PRIVATE cxx_std_17)

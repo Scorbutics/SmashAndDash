@@ -38,7 +38,8 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 			if (near && std::max(std::abs(x - near->first), std::abs(y - near->second)) > Near) {
 				continue;
 			}
-			const auto key = std::make_tuple(H01(x, y, seed + 810), y, x);
+			const auto roll = H01(x, y, seed + 810);
+			const auto key = std::make_tuple(roll, y, x);
 			if (best && !(key < *best)) {
 				continue;
 			}
@@ -49,8 +50,18 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 					ok = world.walk(x + i, y + j) && (moated || world.taken().count({ x + i, y + j }) == 0);
 				}
 			}
-			if (ok) {
-				best = key;
+			// (A tower : rather where its plaza is free of what is not cut, a cliff, a house, the water)
+			auto worse = 0;
+			if (ok && tower) {
+				for (auto j = -12; j <= 8; j++) {
+					for (auto i = -9; i <= 9; i++) {
+						worse += world.walk(x + i, y + j) ? 0 : 1;
+					}
+				}
+			}
+			const auto rated = std::make_tuple(roll + static_cast<double>(worse / 6), y, x);
+			if (ok && (!best || rated < *best)) {
+				best = rated;
 			}
 		}
 	}
@@ -77,6 +88,22 @@ std::optional<dungeon::Site> dungeon::SiteOf(worldgen::Infinite& infinite, const
 	site.place.y = site.y - cy * Chunk + 1;
 	site.layout = Generate(site.place.theme, static_cast<std::uint64_t>(seed) * 1000003ULL + static_cast<std::uint64_t>(rx) * 4099ULL + static_cast<std::uint64_t>(ry), home);
 	return site;
+}
+
+std::vector<std::pair<int, int>> dungeon::Surroundings(const Site& site) {
+	// (An ellipse : the plaza of the tower, as it is drawn ; the foot of the others ; the way to its door)
+	const auto tower = site.place.theme.faction == 4;
+	const auto wide = tower ? 9 : 6, up = tower ? 12 : 5, down = tower ? 8 : 6;
+	auto result = std::vector<std::pair<int, int>>{};
+	for (auto y = -up; y <= down; y++) {
+		for (auto x = -wide; x <= wide; x++) {
+			const auto v = static_cast<double>(y) / (y < 0 ? up + 0.5 : down + 0.5), u = static_cast<double>(x) / (wide + 0.5);
+			if (u * u + v * v <= 1. || std::abs(x) <= 1) {
+				result.emplace_back(site.x + x, site.y + y);
+			}
+		}
+	}
+	return result;
 }
 
 void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder) {
