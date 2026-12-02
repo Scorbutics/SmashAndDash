@@ -92,8 +92,11 @@ def play(g, seed):
         raise Failure("the canvas of the workshop is not in colours")
     # Without the brush nor a Pokemon : the edge of the village holds, and says why
     village = lambda px, py: g.eval(f"(Map.village({px}, {py}): string)") == "true"
-    # (A side where the way to the edge and past it is dry ground : a pond, a wall would stop the walk before it)
-    dry = lambda px, py: g.eval(f"(Map.blockFree({px}, {py}): string)") == "true" and g.eval(f"(Map.blockHasProperty(0, {px}, {py}, 1): string)") == "false"
+    # (A side where the way to the edge and past it is dry ground : a pond, a wall, the rim of a terrace (its cliff : the bits 256 to 2048 of
+    # its properties) would stop the walk before it)
+    rim = lambda px, py: any(g.eval(f"(Map.blockHasProperty(0, {px}, {py}, {bit}): string)") == "true" for bit in (256, 512, 1024, 2048))
+    dry = lambda px, py: g.eval(f"(Map.blockFree({px}, {py}): string)") == "true" and g.eval(f"(Map.blockHasProperty(0, {px}, {py}, 1): string)") == "false" \
+        and not rim(px, py)
     told = len(said(g))
     for key, dx, dy in (("S", 0, 1), ("D", 1, 0), ("A", -1, 0), ("W", 0, -1)):
         edge = next(k for k in range(1, 80) if not village(x + dx * k, y + dy * k))
