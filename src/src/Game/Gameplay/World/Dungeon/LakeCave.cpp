@@ -75,7 +75,7 @@ std::vector<dungeon::Floor> dungeon::LakeFloors(const lake::Plan& plan, const in
 						// (A character : Levels/lake.miniska places it as the floor comes)
 						event(x, y, 0, "Levels/lake.miniska, stone, " + S(f) + ", " + S(x) + ", " + S(y) + ", " + region);
 					} else if (cell == lake::Cell::Goal) {
-						event(x, y, 0, "Levels/lake.miniska, goal, " + S(x) + ", " + S(y) + ", " + S(level));
+						event(x, y, 0, "Levels/lake.miniska, goal, " + S(x) + ", " + S(y) + ", " + S(level) + ", " + S(season));
 					}
 				}
 			}

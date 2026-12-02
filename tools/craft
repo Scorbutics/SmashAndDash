@@ -183,8 +183,9 @@ def main():
     while g.talking():
         g.press("Return", 3)
         g.wait(500)
-    # (The last but one of the list from its top : the list turns round)
-    for _ in range(4):
+    # (The memory canvas : the fifth from the end of the list, from its top : the list turns round ; after it the wax, the Prism, the storm seed,
+    # the storm ball, Data/Craft/recipes.miniska)
+    for _ in range(5):
         g.press("w", 3)
         g.wait(300)
     if shots:

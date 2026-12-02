@@ -19,6 +19,10 @@ Painted = "prisme"
 # The storm ball : the guardian of a tower teaches it, with its rod
 Rod = "outil_44"
 RodHint = "Le gardien de la Flèche en garde le secret."
+# The wax of the frozen lake : seen the outline asleep under its ice (Levels/lake.miniska)
+Wax = 46
+Ice = "lac_glace"
+IceHint = "Sous la glace d'un lac gelé, une couleur qui ne tiendrait pas."
 # Who taught the last ones : the guardian of a workshop, by its tool
 Lantern = 18
 Master = "outil_18"
@@ -37,9 +41,9 @@ Recipe = function(result: int, amount: int, takes: int[], workshop: bool, taught
 	}
 end
 
-count = function() : int do return 20 end
+count = function() : int do return 21 end
 
-# 0 Potion, 1 Super Potion, 2 Pokeball, 4 Super Ball ; 20 the fiber ; 25 the camp, 26 .. 29 the baits, 30 .. 33 the tinted balls
+# 0 Potion, 1 Super Potion, 2 Pokeball, 4 Super Ball ; 20 the fiber ; 25 the camp, 26 .. 29 the baits, 30 .. 33 the tinted balls ; 46 the wax
 at = function(k: int) : Recipe() do
 	return match k
 		when 0 then Recipe(2, 1, [AnyPigment, 1, 20, 2], false, "", "")
@@ -58,9 +62,10 @@ at = function(k: int) : Recipe() do
 		when 14 then Recipe(19, 1, [7, 1, 8, 1, 9, 1, 10, 1, AnyMaterial, 1], true, Master, MasterHint)
 		when 15 then Recipe(Brush, 1, [21, 5, 22, 5, 23, 5, 24, 5, 11, 1, 12, 1, 13, 1, 14, 1], true, Master, MasterHint)
 		when 16 then Recipe(Memory, 1, [OneColour, 3, AnyMaterial, 1], true, Master, MasterHint)
-		when 17 then Recipe(Prism, 1, [38, 1, 39, 1, 40, 1, 41, 1], true, Shards, ShardsHint)
-		when 18 then Recipe(Storm, 1, [37, 3, 8, 1, 19, 1], true, Painted, "Qui tiendra le Prisme saura appeler l'orage.")
-		when 19 then Recipe(45, 1, [37, 1, 20, 1, 2, 1], true, Rod, RodHint)
+		when 17 then Recipe(Wax, 1, [11, 1, 10, 1, 20, 1], false, Ice, IceHint)
+		when 18 then Recipe(Prism, 1, [38, 1, 39, 1, 40, 1, 41, 1], true, Shards, ShardsHint)
+		when 19 then Recipe(Storm, 1, [37, 3, 8, 1, 19, 1], true, Painted, "Qui tiendra le Prisme saura appeler l'orage.")
+		when 20 then Recipe(45, 1, [37, 1, 20, 1, 2, 1], true, Rod, RodHint)
 		else Recipe(32, 1, [23, 1, AnyMaterial, 1, 2, 1], true, "rang_3_1", "Les Marées l'enseignent à leurs amis.")
 	end
 end

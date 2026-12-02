@@ -2,7 +2,7 @@
 # a season (w_lac_<floor>_<season>), the season the one of the lake above : the variable season_<rx>_<ry> of its region (1 + the season ;
 # 0 : its own, the winter). Its stones change it (the map of that season entered again where the trainer stands).
 # As a floor comes : floor, <floor>, <season>, <level>, <seed>, <x>, <y>... (the middle of its chambers : their guards) ; stone, <floor>, <x>,
-# <y>, <rx>, <ry> ; goal, <x>, <y>, <level> (its frozen pool, its master : the boss before it) ; champion, <x>, <y>, <level> (before the stairs to the last floor). Under the trainer : go, <floor>,
+# <y>, <rx>, <ry> ; goal, <x>, <y>, <level>, <season> (its frozen pool, its master : the boss before it) ; champion, <x>, <y>, <level> (before the stairs to the last floor). Under the trainer : go, <floor>,
 # <x>, <y>, <rx>, <ry> (the stairs) ; out, <map>, <x>, <y>, <rx>, <ry> (the way out : not in winter, the ice up there too thin).
 # Outdoors (World/Generation/InfiniteFiles) : enter, <x>, <y>, <rx>, <ry> (the mouth on its islet, under the trainer : the first floor
 # in the season of the lake, on that block) ; bank, <x>, <y>, <rx>, <ry> (its stone on the bank : shore, <rx>, <ry>, talked to : the
@@ -17,6 +17,7 @@ Battle = import "bind:game.battle"
 Party = import "bind:game.party"
 Season = import "wd:Levels/season"
 Carnet = import "bind:game.carnet"
+Bag = import "bind:game.inventory"
 
 # Sprites/Charsets : the old stone
 Stone = 991
@@ -25,6 +26,13 @@ Winter = 3
 WILD = [86, 90, 120, 60, 72]
 Champion = 87
 Boss = 131
+# Its master, asleep under the ice of the bottom : its outline (Sprites/Charsets/pnj1060 : tools/assets/sketch_sprite.py 144 1060)
+Master = 144
+Outline = "lac_artikodin"
+Flown = "artikodin_parti"
+# The wax (Data/Craft/recipes.miniska : taught by the outline seen, lac_glace)
+Wax = 46
+Ice = "lac_glace"
 
 variable = function(rx: string, ry: string) : string do
 	return "season_" + rx + "_" + ry
@@ -43,7 +51,15 @@ mapOf = function(floor: int, s: int) : string do
 	return "w_lac_" + (floor: string) + "_" + (s: string)
 end
 
+# The lake in another season than the winter : its master, flown away, comes back with the next one
+changed = function(s: int) do
+	if s != Winter
+		Engine.setVariable(Flown, 0)
+	end
+end
+
 set = function(s: int, floor: int, rx: string, ry: string) do
+	changed(s)
 	Engine.setVariable(variable(rx, ry), s + 1)
 	player = Engine.entity("trainer")
 	Map.teleport(mapOf(floor, s), Map.blockX(player) - Map.originX(), Map.blockY(player) - Map.originY())
@@ -98,6 +114,7 @@ shore = function(rx: string, ry: string) do
 		return
 	end
 	s = seasons[answer]
+	changed(s)
 	Engine.setVariable(variable(rx, ry), s + 1)
 	player = Engine.entity("trainer")
 	Map.teleport(Map.name(), Map.blockX(player) - Map.originX(), Map.blockY(player) - Map.originY())
@@ -169,9 +186,46 @@ champion = function(x: int, y: int, level: int) do
 	guard("champion", Champion, level, "champion", x, y)
 end
 
-# The bottom : its pool, the boss before it, the champion on the way (the chamber of the stairs of the last floor)
-goal = function(x: int, y: int, level: int) do
+# The bottom : its pool, the boss before it ; in winter, its master asleep under the ice, a line without colour (pnj1060) : not caught, not
+# flown away (artikodin_parti : until the lake is in another season)
+goal = function(x: int, y: int, level: int, s: int) do
 	guard("boss", Boss, level, "boss", x, y + 3)
+	if s == Winter && Carnet.stage(Master) != 3 && Engine.variable(Flown) == 0
+		placed(Outline, 0 - 1060, x, y, ["wake", (level: string)])
+	end
+end
+
+# Its master : the conditions (SCRIPTING.md "The frozen lake") : the lake in winter (its pool frozen, the only way to it), its boss beaten,
+# the wax, its outline painted
+wake = function(level: int) do
+	if Carnet.claim(Ice)
+		GameDialog.message("Sous la glace, le contour d'un grand oiseau, sans une couleur. Il dort.¤La peinture se diluerait dans l'eau, dessous : il faudrait de quoi la fixer. De la cire...")
+	end
+	if Engine.variable("lac_boss") == 0
+		GameDialog.message("Quelque chose veille encore sur ce sommeil, tout près.")
+		return
+	end
+	if Bag.count(Wax) == 0
+		GameDialog.message("Le contour attend sa couleur. Sans cire, elle se diluerait dans l'eau sous la glace.")
+		return
+	end
+	if GameDialog.choice("Peindre le contour, la couleur fixée à la cire ?") == false
+		return
+	end
+	Bag.remove(Wax, 1)
+	outline = Engine.entity(Outline)
+	if Engine.exists(outline)
+		Character.remove(outline)
+	end
+	GameDialog.message("La couleur prend et ne s'en va plus. Sous la glace, l'oiseau ouvre les yeux.")
+	Carnet.see(Master)
+	Battle.startGraded(Master, level, "boss")
+	if Carnet.stage(Master) == 3
+		GameDialog.message("Artikodin a rejoint ton équipe. Le lac tout entier semble respirer.")
+		return
+	end
+	Engine.setVariable(Flown, 1)
+	GameDialog.message("Artikodin s'envole à travers la glace et disparaît.¤Il ne reviendra pas tant que l'hiver n'aura pas quitté le lac, puis ne l'aura repris.")
 end
 
 run = function(args: string[]) do
@@ -200,8 +254,10 @@ run = function(args: string[]) do
 		Map.teleport(args[1], (args[2]: int), (args[3]: int))
 	else if what == "champion"
 		champion((args[1]: int), (args[2]: int), (args[3]: int))
+	else if what == "wake"
+		wake((args[1]: int))
 	else if what == "goal"
-		goal((args[1]: int), (args[2]: int), (args[3]: int))
+		goal((args[1]: int), (args[2]: int), (args[3]: int), (args[4]: int))
 	else if what == "fight"
 		fight(args[1], (args[2]: int), (args[3]: int), args[4], (args[5]: int), (args[6]: int))
 	end

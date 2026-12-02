@@ -5,7 +5,7 @@ import glob
 import shutil
 import subprocess
 
-from caselib import _num, _quiet, _scene, _warp
+from caselib import _num, _quiet, _scene, _team, _warp
 from sadlib import ROOT, Failure
 
 SEEDS = 6
@@ -69,8 +69,9 @@ def way(g, t):
             g.wait(1200)
             t.check(f"down or up the stairs ({step})", not _map(g).startswith(f"w_lac_{f}_"), _map(g))
         else:
+            # (Its middle : the outline of its master asleep there ; beside it)
             x, y = map(int, words[1:])
-            t.check("the frozen pool, in winter", _map(g).endswith("_3") and _to(g, x, y) == "arrived", (_map(g), step))
+            t.check("the frozen pool, in winter", _map(g).endswith("_3") and _to(g, x, y + 1) == "arrived", (_map(g), step))
             t.shot("pool")
 
 
@@ -130,3 +131,47 @@ def above(g, t):
     _quiet(g)
     t.check("out : on the islet", _map(g).startswith("w_2") and g.eval('p = Engine.entity("trainer")\nDev.reply((Map.blockX(p): string) + " " + (Map.blockY(p): string))') == f"{mx} {my + 1}",
             (_map(g), g.eval('p = Engine.entity("trainer")\nDev.reply((Map.blockX(p): string) + " " + (Map.blockY(p): string))')))
+
+
+def master(g, t):
+    """Artikodin, asleep under the ice of the bottom (its outline, pnj1060), only in winter : its boss there, nothing ; no wax, nothing ;
+    the wax, its outline painted : the duel. Not caught, it flies away ; back once the lake was in another season, then winter again."""
+    _inside(g, t)
+    _team(g, *[25] * 3, level=70)
+    goal = next(step for step in t.data if step.startswith("goal")).split()
+    x, y = int(goal[1]), int(goal[2])
+    g.set("artikodin_parti", 0)
+    g.set("lac_boss", 0)
+    g.eval('Bag.remove(46, 99)\nDev.reply("")')
+    g.warp("w_lac_2_3", x, y + 1)
+    g.wait(800)
+    _quiet(g)
+    t.check("its outline, in winter", g.eval('Dev.reply((Engine.exists(Engine.entity("lac_artikodin")): string))') == "true")
+    _use(g, x, y)
+    t.check("its boss there : nothing", bool(t.logs("veille encore")) and not t.logs("Battle : ") and _outline(g))
+    g.set("lac_boss", 1)
+    _use(g, x, y)
+    t.check("no wax : nothing", bool(t.logs("Sans cire")) and _outline(g))
+    g.eval('Bag.add(46, 1)\nDev.reply("")')
+    _use(g, x, y)
+    t.check("the wax, painted : the duel", bool(t.logs("ouvre les yeux")) and _num(g, "Bag.count(46)") == 0)
+    t.check("not caught : flown away, gone", _num(g, 'Engine.variable("artikodin_parti")') == 1 and not _outline(g))
+    g.warp("w_lac_2_3", x, y + 1)
+    g.wait(800)
+    t.check("still gone in winter", not _outline(g))
+    g.eval('Engine.script("./Levels/lake.miniska", ["set", "0", "2", "900", "900"])\nDev.reply("")')
+    g.wait(1200)
+    g.eval('Engine.script("./Levels/lake.miniska", ["set", "3", "2", "900", "900"])\nDev.reply("")')
+    g.wait(1200)
+    t.check("another season, then winter : back", _outline(g))
+
+
+def _outline(g):
+    return g.eval('Dev.reply((Engine.exists(Engine.entity("lac_artikodin")): string))') == "true"
+
+
+def _use(g, x, y):
+    _quiet(g)
+    got = g.eval(f"Dev.reply(Walker.use({x}, {y}, -1))", timeout=180)
+    _quiet(g)
+    return got
