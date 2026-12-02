@@ -92,11 +92,19 @@ def play(g, seed):
         raise Failure("the canvas of the workshop is not in colours")
     # Without the brush nor a Pokemon : the edge of the village holds, and says why
     village = lambda px, py: g.eval(f"(Map.village({px}, {py}): string)") == "true"
-    edge = next(k for k in range(1, 80) if not village(x, y + k))
+    # (A side where the way to the edge and past it is dry ground : a pond, a wall would stop the walk before it)
+    dry = lambda px, py: g.eval(f"(Map.blockFree({px}, {py}): string)") == "true" and g.eval(f"(Map.blockHasProperty(0, {px}, {py}, 1): string)") == "false"
     told = len(said(g))
-    g.warp(f"w_{x // 40}_{(y + edge - 2) // 40}", x % 40, (y + edge - 2) % 40)
+    for key, dx, dy in (("S", 0, 1), ("D", 1, 0), ("A", -1, 0), ("W", 0, -1)):
+        edge = next(k for k in range(1, 80) if not village(x + dx * k, y + dy * k))
+        if all(dry(x + dx * k, y + dy * k) for k in range(edge - 2, edge + 3)):
+            break
+    else:
+        raise Failure("no dry way out of the village to try")
+    sx, sy = x + dx * (edge - 2), y + dy * (edge - 2)
+    g.warp(f"w_{sx // 40}_{sy // 40}", sx % 40, sy % 40)
     g.eval("Walker.settle()")
-    g.press("S", 120)
+    g.press(key, 120)
     if not village(*g.where()[:2]):
         raise Failure(f"out of the village before the start is over : {g.where()}")
     if not [line for line in said(g)[told:] if "maîtres" in line]:
