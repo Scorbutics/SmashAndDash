@@ -3,7 +3,7 @@
 // paper (a run with --env SAD_PAPER=0, Interface.hideInterface(true), ska-console shot), in headless Chromium (WebGL, GLSL ES 1.00 :
 // lab.html), before the shader of the game (src/shaders/paper.frag) is changed.
 //   node tools/paper-lab/lab.mjs <raw.png> <out.png> [--option key=value ...]
-//   options : style 0 1 2 (the edge : vignette, torn, frame), edgeX, edgeAngle (radians), paintX, paintY, paintR (pixels), block (48)
+//   options : style 0 1 2 (the edge : vignette, torn, frame ; 3 : a crossing, crossWidth crossY crossHalf), edgeX, edgeAngle (radians), paintX, paintY, paintR (pixels), block (48)
 // Needs the modules of tools/render3d (npm install --prefix tools/render3d).
 import fs from "node:fs";
 import path from "node:path";
