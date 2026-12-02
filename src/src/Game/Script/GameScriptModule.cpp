@@ -556,6 +556,15 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		vm.suspendUntil([]() { return true; }, [&worldState]() { return ska::NodeValue{ static_cast<ska::Integer>(worldState.rarest()) }; });
 		return ska::NodeValue{};
 	});
+	m_builder.bindField("homeMap", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ std::make_shared<std::string>(worldState.homeMap()) };
+	});
+	m_builder.bindField("homeX", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.homeBlock().x) };
+	});
+	m_builder.bindField("homeY", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.homeBlock().y) };
+	});
 	m_builder.bindField("painted", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.paintedPercent()) };
 	});

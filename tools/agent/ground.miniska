@@ -1,0 +1,41 @@
+# The ground of an area as a walker meets it, a line per row of blocks : "#" a wall or a character, "~" water, "." free, or the edges it
+# jumps down from (tools/pits) : a letter "a" + the sides (1 north, 2 east, 4 south, 8 west : the cliffs it goes down by, GridMovementSystem::edge).
+# Usage : ska-console run tools/agent/ground.miniska <width> <height> <x> <y>  (the blocks of the world ; a chunk not loaded is walls)
+Dev = import "bind:ska.dev"
+Map = import "bind:game.map"
+
+SIDES = [256, 512, 1024, 2048]
+WEIGHTS = [1, 2, 4, 8]
+LETTERS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p"]
+
+run = function(args: string[]) do
+	width = (args[0]: int)
+	height = (args[1]: int)
+	x0 = (args[2]: int)
+	y0 = (args[3]: int)
+	y = y0
+	while y < y0 + height do
+		row = ""
+		x = x0
+		while x < x0 + width do
+			sides = 0
+			SIDES | (bit, k) do
+				if Map.blockHasProperty(0, x, y, bit)
+					sides = sides + WEIGHTS[k]
+				end
+			end
+			if Map.blockHasProperty(0, x, y, 1)
+				row = row + "~"
+			else if Map.blockFree(x, y) == false
+				row = row + "#"
+			else if sides > 0
+				row = row + LETTERS[sides]
+			else
+				row = row + "."
+			end
+			x = x + 1
+		end
+		Dev.reply(row)
+		y = y + 1
+	end
+end

@@ -89,6 +89,8 @@ public:
 	};
 	int paperKind(int x, int y) const;
 	int paperAlpha(int x, int y, int i, int j) const;
+	// The block in front of the door of the workshop of the start village (the way home : Levels/home.miniska) ; none : no infinite world
+	std::optional<ska::Point<int>> home() const;
 	const borders::Borders* borders() const { return m_seed && m_grid.single.empty() ? m_borders.get() : nullptr; }
 	worldgen::Infinite* plan() const { return m_seed && m_grid.single.empty() ? m_heights.get() : nullptr; }
 	std::int64_t seed() const { return m_seed.value_or(0); }

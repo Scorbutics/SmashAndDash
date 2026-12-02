@@ -521,6 +521,13 @@ bool WorldStreamer::crossingOpen(const int k) const {
 	return painted > 0 && (tints & (tints - 1)) == 0 && (tints & (1 << (painted - 1))) != 0;
 }
 
+std::optional<ska::Point<int>> WorldStreamer::home() const {
+	if (!m_seed || m_atelier.x < 0) {
+		return std::nullopt;
+	}
+	return ska::Point<int>{ m_atelier.x, m_atelier.y + 1 };
+}
+
 const WorldStreamer::ChunkPaper* WorldStreamer::paperOf(const int x, const int y) const {
 	const auto c = chunks::Coordinates{ worldgen::FloorDiv(x, chunks::ChunkSide), worldgen::FloorDiv(y, chunks::ChunkSide) };
 	const auto found = m_chunks.find(c);

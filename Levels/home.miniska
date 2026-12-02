@@ -1,0 +1,25 @@
+# The way home : free, from anywhere, from the start of the game : back in front of the workshop of the start village (Map.homeMap). What
+# the world can do wrong (a pit the trainer jumped into, a way closed behind it) never keeps it there. From the menu of the trainer
+# (Data/Ui/menu.miniska, the options), once the menu is closed. Not during the fight on the roof of a tower : its grate is there for that.
+# Home = import "wd:Levels/home"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Engine = import "bind:ska.engine"
+
+# The trainer goes home : false, it did not (none here, it thought again)
+go = function() : bool do
+	if Map.homeMap() == ""
+		GameDialog.message("Aucun chemin vers le village d'ici.")
+		return false
+	end
+	if Engine.variable("toit") != 0
+		GameDialog.message("La grille est tombée : pas de retraite pendant ce combat.")
+		return false
+	end
+	if GameDialog.choice("Rentrer à l'atelier du village ?") == false
+		return false
+	end
+	Map.teleport(Map.homeMap(), Map.homeX(), Map.homeY())
+	Map.waitTransition()
+	return true
+end
