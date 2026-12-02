@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -22,8 +23,9 @@ namespace dungeon {
 	// "near" : its entrance is near this block (the end of the ford : Ford.h). The dungeon of a region built (none : no dungeon there, or no room for its tree). "start" : the block where the game starts
 	// The blocks around its entrance where nothing grows nor stands (its plaza, what would hide it)
 	std::vector<std::pair<int, int>> Surroundings(const Site& site);
+	// "open" : the blocks where it may stand (World/Borders : away from the paper ; none : everywhere)
 	std::optional<Site> SiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, int rx, int ry, std::pair<int, int> start,
-		std::optional<std::pair<int, int>> near = {});
+		std::optional<std::pair<int, int>> near = {}, const std::function<bool(int, int)>& open = {});
 	// Its floors (maps of the world)
 	void Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder);
 	// The events of a chunk written : the tree, when it stands there

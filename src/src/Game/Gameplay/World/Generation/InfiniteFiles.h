@@ -1,6 +1,7 @@
 #pragma once
 #include "../Dungeon/Catalog.h"
 #include "../Dungeon/Ford.h"
+#include "../Borders/Borders.h"
 #include <cstdint>
 #include <list>
 #include <memory>
@@ -52,6 +53,8 @@ namespace worldgen {
 		// The world as the seed makes it (no ford, no moat : where they go is found in it)
 		std::unique_ptr<Infinite> m_plain;
 		std::optional<dungeon::Ford> m_ford;
+		// The borders of the painted world (none : a world they do not fit) : no dungeon stands near the paper
+		std::unique_ptr<borders::Borders> m_borders;
 		std::optional<dungeon::Catalog> m_dungeons;
 		struct Data;
 		std::unique_ptr<Data> m_data;

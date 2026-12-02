@@ -1,5 +1,6 @@
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
 #include "InfiniteFiles.h"
 #include "../Borders/Borders.h"
@@ -43,6 +44,11 @@ std::optional<std::int64_t> worldgen::InfiniteSeed(const std::string& folder) {
 	return std::nullopt;
 }
 
+namespace {
+	// A dungeon stands this many blocks from the paper at least (its plaza, its tree)
+	constexpr double AwayFromPaper = 6.;
+}
+
 worldgen::InfiniteWriter::InfiniteWriter(std::int64_t seed, std::string folder, std::string worldPath, Resources resources) :
 	m_seed(seed), m_folder(std::move(folder)), m_worldPath(std::move(worldPath)), m_resources(std::move(resources)),
 	m_world(std::make_unique<Infinite>(seed)), m_plain(std::make_unique<Infinite>(seed)) {
@@ -74,6 +80,7 @@ void worldgen::InfiniteWriter::prepare() {
 	fs::create_directories(fs::path{ m_folder });
 	if (const auto plan = borders::LoadOrFit(m_folder, *m_plain)) {
 		m_world->setStart(plan->village);
+		m_borders = std::make_unique<borders::Borders>(*plan, m_seed);
 	}
 	const auto kept = m_ford.has_value();
 	if (!kept) {
@@ -193,7 +200,8 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		const auto near = moat ? moat : m_ford && m_ford->water > 0 && m_ford->region == std::pair<int, int>{ rx, ry } ? std::optional{ m_ford->end } : std::nullopt;
 		const auto from = start();
 		const auto at = from.map.find('_', 2);
-		built->dungeon = dungeon::SiteOf(*m_dungeons, *m_world, *built->world, rx, ry, { std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y }, near);
+		built->dungeon = dungeon::SiteOf(*m_dungeons, *m_world, *built->world, rx, ry, { std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y }, near,
+			[this](int x, int y) { return m_borders == nullptr || m_borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper; });
 		if (built->dungeon && !moat) {
 			const auto around = dungeon::Surroundings(*built->dungeon);
 			clear.insert(clear.end(), around.begin(), around.end());
@@ -226,6 +234,33 @@ void worldgen::InfiniteWriter::plan(int rx, int ry) {
 void worldgen::InfiniteWriter::write(int cx, int cy) {
 	auto& built = region(FloorDiv(cx, RegionChunks), FloorDiv(cy, RegionChunks));
 	WriteRegionChunk(*built.world, *built.images, m_data->corr, m_resources.root + "/Chipsets/tile_scripts", m_folder, m_worldPath, cx, cy);
+	// Nothing stands on the paper (World/Borders) : the events of its blocks are not kept (an item, a sign, a lair)
+	if (m_borders != nullptr) {
+		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		const auto path = (fs::path{ m_folder } / name / (name + "E.txt")).string();
+		auto kept = std::string{};
+		auto dropped = 0;
+		{
+			auto in = std::ifstream{ path };
+			for (auto line = std::string{}; std::getline(in, line);) {
+				auto words = std::istringstream{ line };
+				auto x = 0, y = 0;
+				const auto bx = cx * Chunk, by = cy * Chunk;
+				if (words >> x >> y && m_borders->landAt(bx + x, by + y) == borders::Land::Paper && m_borders->crossingAt(bx + x, by + y) < 0) {
+					dropped++;
+					continue;
+				}
+				kept += line + "\n";
+			}
+		}
+		if (dropped > 0) {
+			{
+				auto out = std::ofstream{ path + ".part" };
+				out << kept;
+			}
+			fs::rename(path + ".part", path);
+		}
+	}
 	if (built.dungeon) {
 		dungeon::AddEntrance(*built.dungeon, m_folder, cx, cy);
 	}

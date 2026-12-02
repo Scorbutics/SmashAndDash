@@ -11,7 +11,7 @@
 
 namespace fs = std::filesystem;
 
-std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const int rx, const int ry, const std::pair<int, int> start, const std::optional<std::pair<int, int>> near) {
+std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const int rx, const int ry, const std::pair<int, int> start, const std::optional<std::pair<int, int>> near, const std::function<bool(int, int)>& open) {
 	using namespace worldgen;
 	const auto seed = infinite.seed();
 	const auto home = RegionOf(start.first, start.second) == Cell2{ rx, ry };
@@ -43,6 +43,9 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 			if (best && !(key < *best)) {
 				continue;
 			}
+			if (open && !open(x, y)) {
+				continue;
+			}
 			auto ok = true;
 			// (The tower is wider, and stands on its plaza)
 			for (auto j = moated ? -2 : tower ? -7 : -3; j <= (moated ? 2 : 3) && ok; j++) {
@@ -66,7 +69,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 		}
 	}
 	if (!best && near) {
-		return SiteOf(catalog, infinite, world, rx, ry, start);
+		return SiteOf(catalog, infinite, world, rx, ry, start, {}, open);
 	}
 	if (!best) {
 		return std::nullopt;
