@@ -325,6 +325,9 @@ public:
 	bool outdoors();
 	// What is painted of the infinite world, nullptr : all of it is (a room, a dungeon, a world that is not infinite)
 	const chunks::Painted* painted();
+	// The bare paper (World/Borders) of a block of the world, as drawn : WorldStreamer::paperKind, paperAlpha
+	int paperKind(int x, int y) const;
+	int paperAlpha(int x, int y, int i, int j) const;
 	// The blocks around the player, or its region (<= 0), gain their colours : how much of the region is painted (percents)
 	int paint(int radius);
 	int paintedPercent();

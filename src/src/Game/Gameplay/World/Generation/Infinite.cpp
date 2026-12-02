@@ -542,6 +542,14 @@ worldgen::Cell2 worldgen::Infinite::start() {
 	return *m_start;
 }
 
+void worldgen::Infinite::setStart(const Cell2 cell) {
+	m_start = cell;
+	m_villages.clear();
+	m_roads.clear();
+	m_cellRoads.clear();
+	m_nearest.clear();
+}
+
 const worldgen::CellVillage* worldgen::Infinite::village(int i, int j) {
 	const auto key = Cell2{ i, j };
 	if (const auto found = m_villages.find(key); found != m_villages.end()) {

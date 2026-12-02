@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include "Core/Draw/Renderer.h"
 #include "../Gameplay/World/WorldState.h"
+#include "../Gameplay/World/WorldStreamer.h"
 #include "../Gameplay/World/Storm.h"
 #include "../Gameplay/World/Roof.h"
 #include "../Utils/IDs.h"
@@ -65,12 +66,22 @@ void PaperLook::Hook::render(ska::Renderer& renderer) const {
 	renderer.setWorldShader(&m_look.m_shader);
 }
 
+// The alpha of the world, read by the shader (src/shaders/paper.frag) : the world from Sketch (a sketch) to 255 (painted) ; the bare paper
+// (World/Borders) from 0 (its edge) to Blank (as far in as PaperDeep blocks)
+namespace {
+	constexpr float Sketch = 128.F;
+	constexpr float Blank = 76.F;
+	unsigned char WorldAlpha(const float painted) {
+		return static_cast<unsigned char>(Sketch + painted * (255.F - Sketch));
+	}
+}
+
 void PaperLook::Mask::render(ska::Renderer& renderer) const {
 	const auto* painted = m_look.m_worldState.painted();
 	const auto kept = 1.F - m_look.m_sketch;
 	if (painted == nullptr) {
 		const auto size = m_look.m_camera.getScreenSize();
-		renderer.drawAlphaRect(static_cast<unsigned char>(kept * 255.F), ska::Rectangle{ 0, 0, size.x, size.y });
+		renderer.drawAlphaRect(WorldAlpha(kept), ska::Rectangle{ 0, 0, size.x, size.y });
 		return;
 	}
 	const auto& display = m_look.m_camera.getDisplay();
@@ -88,7 +99,7 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 			const float a = alpha(fx, fy), b = alpha(fx + Cell, fy), c = alpha(fx, fy + Cell), d = alpha(fx + Cell, fy + Cell);
 			if (a == b && a == c && a == d) {
 				if (a < 1.F) {
-					renderer.drawAlphaRect(static_cast<unsigned char>(a * 255.F), ska::Rectangle{ x - display.x, y - display.y, Cell, Cell });
+					renderer.drawAlphaRect(WorldAlpha(a), ska::Rectangle{ x - display.x, y - display.y, Cell, Cell });
 				}
 				continue;
 			}
@@ -97,7 +108,28 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 				for (auto i = 0; i < Parts; i++) {
 					const auto u = (static_cast<float>(i) + 0.5F) / Parts;
 					const auto value = (a * (1.F - u) + b * u) * (1.F - v) + (c * (1.F - u) + d * u) * v;
-					renderer.drawAlphaRect(static_cast<unsigned char>(value * 255.F), ska::Rectangle{ x + i * Part - display.x, y + j * Part - display.y, Part, Part });
+					renderer.drawAlphaRect(WorldAlpha(value), ska::Rectangle{ x + i * Part - display.x, y + j * Part - display.y, Part, Part });
+				}
+			}
+		}
+	}
+	// The bare paper : a block all paper at once (how far in it is), a block its edge goes through by its parts (World/Borders, WorldStreamer)
+	const auto& world = m_look.m_worldState;
+	constexpr auto Pieces = WorldStreamer::PaperParts;
+	constexpr auto Small = Block / Pieces;
+	for (auto by = display.y / Block - 1; by <= (display.y + display.h) / Block + 1; by++) {
+		for (auto bx = display.x / Block - 1; bx <= (display.x + display.w) / Block + 1; bx++) {
+			const auto kind = world.paperKind(bx, by);
+			if (kind == 2) {
+				renderer.drawAlphaRect(static_cast<unsigned char>(world.paperAlpha(bx, by, Pieces / 2, Pieces / 2)), ska::Rectangle{ bx * Block - display.x, by * Block - display.y, Block, Block });
+			} else if (kind == 1) {
+				for (auto j = 0; j < Pieces; j++) {
+					for (auto i = 0; i < Pieces; i++) {
+						const auto alpha = world.paperAlpha(bx, by, i, j);
+						if (alpha < 255) {
+							renderer.drawAlphaRect(static_cast<unsigned char>(alpha), ska::Rectangle{ bx * Block + i * Small - display.x, by * Block + j * Small - display.y, Small, Small });
+						}
+					}
 				}
 			}
 		}

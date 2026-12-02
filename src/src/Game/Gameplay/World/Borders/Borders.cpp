@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <fstream>
 #include <map>
 #include <set>
 #include <tuple>
@@ -181,6 +183,35 @@ borders::Land borders::Borders::landAt(const int x, const int y) const {
 		}
 	}
 	return Around[static_cast<std::size_t>(sector)];
+}
+
+double borders::Borders::paperAt(const double x, const double y) const {
+	// (The blocks are named by their corner : landAt(x, y) looks at the corner, so does this)
+	const auto dx = x - m_plan.start.first, dy = y - m_plan.start.second;
+	const auto r = std::sqrt(dx * dx + dy * dy);
+	const auto a = std::atan2(dy, dx);
+	constexpr auto Half = Paper / 2.;
+	const auto v = r - valleyAt(a);
+	auto in = Half - std::abs(v);
+	if (v > 0.) {
+		const auto o = r - outerAt(a);
+		in = std::max(in, Half - std::abs(o));
+		if (o < 0.) {
+			for (auto k = 0; k < Lands; k++) {
+				const auto d = Signed(a - rayAt(k, r));
+				if (std::abs(d) < Quarter) {
+					in = std::max(in, Half - r * std::abs(std::sin(d)));
+				}
+			}
+		}
+	}
+	if (in > 0.) {
+		const auto bx = static_cast<int>(std::floor(x)), by = static_cast<int>(std::floor(y));
+		if (crossingAt(bx, by) >= 0) {
+			return -1.;
+		}
+	}
+	return in;
 }
 
 bool borders::Borders::inCrossing(const Crossing& c, const int x, const int y) const {
@@ -538,11 +569,103 @@ std::vector<worldgen::Cell2> borders::StartCandidates(worldgen::Infinite& world,
 std::optional<borders::Plan> borders::Fit(worldgen::Infinite& world) {
 	const auto candidates = StartCandidates(world, Tries);
 	for (auto n = 0u; n < candidates.size(); n++) {
+		// (The first village is larger : the one tried is the first one)
+		world.setStart(candidates[n]);
 		auto plan = Borders{ world, candidates[n] }.plan();
 		if (plan.refused.empty()) {
 			plan.moved = static_cast<int>(n);
 			return plan;
 		}
 	}
+	world.setStart(candidates.front());
 	return std::nullopt;
+}
+
+borders::Borders::Borders(Plan plan, const std::int64_t seed) : m_plan(std::move(plan)), m_seed(seed) {
+}
+
+void borders::Save(const Plan& plan, std::ostream& out) {
+	out.precision(17);
+	out << "borders 1\n";
+	out << "start " << plan.start.first << " " << plan.start.second << " " << plan.village.first << " " << plan.village.second << " " << plan.moved << "\n";
+	out << "shape " << plan.valley << " " << plan.outer << " " << plan.rotation << "\n";
+	out << "bends " << plan.bends.size() << "\n";
+	for (const auto& b : plan.bends) {
+		out << b.line << " " << b.at << " " << b.width << " " << b.amount << "\n";
+	}
+	out << "crossings " << plan.crossings.size() << "\n";
+	for (const auto& c : plan.crossings) {
+		out << static_cast<int>(c.a) << " " << static_cast<int>(c.b) << " " << c.at.first << " " << c.at.second << " " << c.stoneA.first << " " << c.stoneA.second << " "
+			<< c.stoneB.first << " " << c.stoneB.second << " " << c.tints << " " << (c.road ? 1 : 0) << " " << c.line << " " << c.param << "\n";
+	}
+}
+
+std::optional<borders::Plan> borders::Load(std::istream& in) {
+	auto plan = Plan{};
+	auto word = std::string{};
+	auto version = 0;
+	auto count = std::size_t{ 0 };
+	if (!(in >> word >> version) || word != "borders" || version != 1) {
+		return std::nullopt;
+	}
+	if (!(in >> word >> plan.start.first >> plan.start.second >> plan.village.first >> plan.village.second >> plan.moved) || word != "start") {
+		return std::nullopt;
+	}
+	if (!(in >> word >> plan.valley >> plan.outer >> plan.rotation) || word != "shape") {
+		return std::nullopt;
+	}
+	if (!(in >> word >> count) || word != "bends") {
+		return std::nullopt;
+	}
+	for (auto k = std::size_t{ 0 }; k < count; k++) {
+		auto b = Plan::Bend{};
+		if (!(in >> b.line >> b.at >> b.width >> b.amount)) {
+			return std::nullopt;
+		}
+		plan.bends.push_back(b);
+	}
+	if (!(in >> word >> count) || word != "crossings") {
+		return std::nullopt;
+	}
+	for (auto k = std::size_t{ 0 }; k < count; k++) {
+		auto c = Crossing{};
+		auto a = 0, b = 0, road = 0;
+		if (!(in >> a >> b >> c.at.first >> c.at.second >> c.stoneA.first >> c.stoneA.second >> c.stoneB.first >> c.stoneB.second >> c.tints >> road >> c.line >> c.param)) {
+			return std::nullopt;
+		}
+		c.a = static_cast<Land>(a);
+		c.b = static_cast<Land>(b);
+		c.road = road != 0;
+		plan.crossings.push_back(c);
+	}
+	return plan;
+}
+
+std::optional<borders::Plan> borders::LoadOrFit(const std::string& folder, worldgen::Infinite& world) {
+	const auto path = folder + "/" + File;
+	{
+		auto in = std::ifstream{ path };
+		auto word = std::string{};
+		if (in >> word && word == "none") {
+			return std::nullopt;
+		}
+		in.clear();
+		in.seekg(0);
+		if (auto plan = Load(in)) {
+			world.setStart(plan->village);
+			return plan;
+		}
+	}
+	const auto plan = Fit(world);
+	// (Written aside, then put in its place : a reader never sees half of it)
+	{
+		auto out = std::ofstream{ path + ".part" };
+		if (plan) {
+			Save(*plan, out);
+		} else {
+			out << "none\n";
+		}
+	}
+	std::rename((path + ".part").c_str(), path.c_str());
+	return plan;
 }

@@ -12,6 +12,7 @@
 #include "Chunks/ChunkGrid.h"
 #include "Chunks/Season.h"
 #include "Generation/Infinite.h"
+#include "Borders/Borders.h"
 #include "Chunks/ChunkPrepareQueue.h"
 
 namespace ska {
@@ -71,6 +72,19 @@ public:
 	// The biome of a block (worldgen::Biome ; 4 : the open sea) ; -1 : not an infinite world, or indoors
 	int biomeAt(ska::Point<int> block);
 	// The plan of the infinite world ; none indoors, in another world
+	// The bare paper (World/Borders), as PaperLook draws it in the alpha of the world : a block is not paper (0), its edge goes through
+	// it (1 : a value each of its PaperParts x PaperParts parts), all paper (2) ; the alpha of a part : 255 not paper, from 0 at the edge
+	// to PaperAlpha PaperFar blocks in
+	static constexpr int PaperParts = 4;
+	static constexpr double PaperAlpha = 76.;
+	static constexpr double PaperFar = 6.;
+	struct ChunkPaper {
+		std::vector<std::uint8_t> kind;
+		std::vector<std::uint8_t> alpha;
+	};
+	int paperKind(int x, int y) const;
+	int paperAlpha(int x, int y, int i, int j) const;
+	const borders::Borders* borders() const { return m_seed && m_grid.single.empty() ? m_borders.get() : nullptr; }
 	worldgen::Infinite* plan() const { return m_seed && m_grid.single.empty() ? m_heights.get() : nullptr; }
 	std::int64_t seed() const { return m_seed.value_or(0); }
 	// The chunks come since the last call (outdoors, in an infinite world) : their maps, their blocks in the world, their season,
@@ -99,8 +113,10 @@ private:
 		ska::LightMap light;
 		std::vector<std::size_t> walls;
 		std::vector<std::size_t> water;
+		ChunkPaper paper;
 	};
 
+	const ChunkPaper* paperOf(int x, int y) const;
 	// Kept once found (a chunk's map is read to know its chipset)
 	const chunks::Paths& pathsOf(chunks::Coordinates c);
 	ska::Rectangle blocksOf(chunks::Coordinates c) const;
@@ -163,6 +179,8 @@ private:
 	std::string m_atelierMap;
 	// The heights of the infinite world (the water a summer dries), the colours of the cells ; the chunks come since takeArrived
 	std::unique_ptr<worldgen::Infinite> m_heights;
+	// The borders of the painted world (none : a world before them, a room)
+	std::unique_ptr<borders::Borders> m_borders;
 	worldgen::RgbImage m_corr;
 	std::vector<chunks::Coordinates> m_arrived;
 	chunks::Depth depthAt(int x, int y);

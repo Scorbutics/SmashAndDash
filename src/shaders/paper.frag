@@ -42,6 +42,15 @@ float mist(vec2 p) {
 	return mix(mix(h.x, h.y, u.x), mix(h.z, h.w, u.x), u.y);
 }
 
+// The paint of the alpha of the world (a sketch 0 .. 1 painted)
+float paint(float a) {
+	return clamp((a - 0.5) * 2.0, 0.0, 1.0);
+}
+
+float fbm(vec2 p) {
+	return noise(p) * 0.5 + noise(p * 2.03 + 1.7) * 0.27 + noise(p * 4.1 + 5.3) * 0.15 + noise(p * 8.3 + 2.1) * 0.08;
+}
+
 void main() {
 	vec2 texel = 1.0 / vec2(textureSize(u_texture, 0));
 	vec4 color = texture(u_texture, v_uv);
@@ -56,14 +65,20 @@ void main() {
 	float edge = clamp(length(rgb - around * 0.25) * 1.8, 0.0, 1.0);
 	rgb *= 1.0 - 0.14 * edge * u_paper.y;
 
-	// What is not painted yet (the alpha of the world : PaperLook::Mask) : an ink sketch on parchment, its edge soaks like
-	// wet paint, fixed to the world
-	// (Its steps smoothed)
+	// The alpha of the world (PaperLook::Mask) : from 0.5 a sketch to 1 painted ; below 0.4 the bare paper (World/Borders : the edge of
+	// the painting), from 0 at its edge to 0.3 as far in as it is said
+	// What is not painted yet : an ink sketch on parchment, its edge soaks like wet paint, fixed to the world
+	// (Its steps smoothed, from what is not paper around)
 	vec2 far = 9.0 * texel;
-	float mask = (color.a * 2.0 + texture(u_texture, v_uv + vec2(far.x, 0.0)).a + texture(u_texture, v_uv - vec2(far.x, 0.0)).a
-		+ texture(u_texture, v_uv + vec2(0.0, far.y)).a + texture(u_texture, v_uv - vec2(0.0, far.y)).a) / 6.0;
+	float a1 = texture(u_texture, v_uv + vec2(far.x, 0.0)).a, a2 = texture(u_texture, v_uv - vec2(far.x, 0.0)).a;
+	float a3 = texture(u_texture, v_uv + vec2(0.0, far.y)).a, a4 = texture(u_texture, v_uv - vec2(0.0, far.y)).a;
+	vec4 taps = vec4(a1, a2, a3, a4);
+	vec4 onWorld = step(0.4, taps);
+	float centre = step(0.4, color.a);
+	float shares = 2.0 * centre + dot(onWorld, vec4(1.0));
+	float mask = shares > 0.0 ? (2.0 * centre * paint(color.a) + dot(onWorld, clamp((taps - 0.5) * 2.0, 0.0, 1.0))) / shares : 1.0;
+	vec2 w = v_uv * vec2(textureSize(u_texture, 0)) + u_world.xy;
 	if (mask < 0.998) {
-		vec2 w = v_uv * vec2(textureSize(u_texture, 0)) + u_world.xy;
 		// (Turned and bent : the lattice of the noise does not show)
 		vec2 t = mat2(0.80, 0.60, -0.60, 0.80) * w;
 		t += 16.0 * vec2(noise(w / 41.0 + 3.7) - 0.5, noise(w / 37.0 + 11.3) - 0.5);
@@ -84,6 +99,39 @@ void main() {
 		// The wash gathers at the edge of the paint
 		float rim = painted * (1.0 - painted) * 4.0;
 		rgb = mix(sketch, rgb, painted) * (1.0 - 0.18 * rim);
+	}
+
+	// The edge of the painting (World/Borders) : the sheet of the world torn, a white fibrous lip, its soft shadow on the bare paper
+	// below, a pencil grid on it (the blocks, as a painter squares a sheet up) fading away from the edge. Where it is near : the
+	// share of paper around (two rings, 12 and 24 pixels) places the tear
+	// (The edge comes in squares of 12 pixels : two rings round them off)
+	float nearPaper = 1.0 - centre * step(0.4, texture(u_texture, v_uv + vec2(26.0, 0.0) * texel).a) * step(0.4, texture(u_texture, v_uv - vec2(26.0, 0.0) * texel).a)
+		* step(0.4, texture(u_texture, v_uv + vec2(0.0, 26.0) * texel).a) * step(0.4, texture(u_texture, v_uv - vec2(0.0, 26.0) * texel).a);
+	if (nearPaper > 0.0) {
+		float blank = 2.0 * (1.0 - centre);
+		for (int k = 0; k < 8; k++) {
+			float angle = float(k) * 0.785398 + 0.39;
+			vec2 d = vec2(cos(angle), sin(angle));
+			blank += 1.0 - step(0.4, texture(u_texture, v_uv + d * 8.0 * texel).a);
+			blank += 1.0 - step(0.4, texture(u_texture, v_uv + d * 16.0 * texel).a);
+			blank += 1.0 - step(0.4, texture(u_texture, v_uv + d.yx * 24.0 * texel).a);
+		}
+		blank /= 26.0;
+		float tear = (blank - 0.5) * 44.0 + 12.0 * (fbm(w / 13.0) - 0.5) + 4.0 * (noise(w / 3.0) - 0.5);
+		float present = step(tear, 0.0);
+		float lip = smoothstep(-11.0 - 6.0 * noise(w / 17.0), -1.5, tear) * present;
+		vec3 core = vec3(0.99, 0.985, 0.965) * (0.97 + 0.03 * noise(w / 4.0));
+		float grain = fbm(w / 3.0);
+		float fibres = smoothstep(0.62, 0.7, noise(vec2(w.x / 2.0, w.y / 38.0) + noise(w / 90.0) * 6.0)) * 0.5;
+		vec3 bare = vec3(0.972, 0.952, 0.905) * (0.965 + 0.06 * grain) - 0.025 * fibres;
+		vec2 cell = abs(fract(w / 48.0 + 0.5) - 0.5) * 48.0;
+		float grid = smoothstep(1.3, 0.2, min(cell.x, cell.y) + (noise(w / 23.0) - 0.5) * 1.2) * (0.55 + 0.45 * noise(w / 11.0));
+		// (How far in : the alpha of the paper, 0 at its edge)
+		float gridFade = 1.0 - smoothstep(0.0, 0.3, (1.0 - centre) * color.a);
+		float shadow = smoothstep(16.0, -4.0, tear) * (1.0 - present);
+		vec3 sheet = mix(rgb, core, lip);
+		rgb = mix(bare * (1.0 - 0.30 * shadow), sheet, present);
+		rgb = mix(rgb, vec3(0.40, 0.40, 0.45), 0.18 * grid * gridFade * (1.0 - present) * (1.0 - shadow));
 	}
 
 	// The storm (World/Storm) : the colours fade, beyond what is seen all is ink ; a strike lights it for a moment

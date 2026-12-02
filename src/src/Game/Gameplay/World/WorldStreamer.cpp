@@ -1,9 +1,11 @@
 #include <algorithm>
 #include <chrono>
+#include <filesystem>
 #include <fstream>
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "WorldStreamer.h"
 #include "Dungeon/Moat.h"
+#include "Chunks/Blank.h"
 #include "WorldImpl.h"
 #include "ChunkEntities.h"
 #include "WorldLoader.h"
@@ -416,6 +418,12 @@ void WorldStreamer::openGenerator() {
 		m_heights = std::make_unique<worldgen::Infinite>(*seed);
 		m_corr = worldgen::ReadPng("./Resources/Chipsets/corr.png");
 		auto& infinite = *m_heights;
+		// The borders of the painted world (World/Borders) : the start may be another village ; fitted the first time (1 to 6 s), then read
+		std::filesystem::create_directories(WorldDirectory());
+		const auto plan = borders::LoadOrFit(WorldDirectory(), infinite);
+		m_borders = plan ? std::make_unique<borders::Borders>(*plan, *seed) : nullptr;
+		SLOG(ska::LogLevel::Info) << "Borders : " << (plan ? "the start at village " + std::to_string(plan->village.first) + " " + std::to_string(plan->village.second)
+			+ " (moved " + std::to_string(plan->moved) + "), valley " + std::to_string(plan->valley) + ", outer " + std::to_string(plan->outer) : std::string{ "none" });
 		const auto [i, j] = infinite.start();
 		const auto* village = infinite.village(i, j);
 		const auto center = village != nullptr ? village->v.center : worldgen::Block{ worldgen::Center, worldgen::Center };
@@ -475,10 +483,81 @@ void WorldStreamer::loadNow(const chunks::Coordinates c) {
 	commit(stage(c, chunks::Decode(chunks::Read(pathsOf(c)))));
 }
 
+const WorldStreamer::ChunkPaper* WorldStreamer::paperOf(const int x, const int y) const {
+	const auto c = chunks::Coordinates{ worldgen::FloorDiv(x, chunks::ChunkSide), worldgen::FloorDiv(y, chunks::ChunkSide) };
+	const auto found = m_chunks.find(c);
+	return found == m_chunks.end() || found->second == nullptr || found->second->paper.kind.empty() ? nullptr : &found->second->paper;
+}
+
+int WorldStreamer::paperKind(const int x, const int y) const {
+	const auto* paper = paperOf(x, y);
+	return paper == nullptr ? 0 : paper->kind[static_cast<std::size_t>(worldgen::FloorMod(y, chunks::ChunkSide) * chunks::ChunkSide + worldgen::FloorMod(x, chunks::ChunkSide))];
+}
+
+int WorldStreamer::paperAlpha(const int x, const int y, const int i, const int j) const {
+	const auto* paper = paperOf(x, y);
+	if (paper == nullptr) {
+		return 255;
+	}
+	const auto lx = worldgen::FloorMod(x, chunks::ChunkSide), ly = worldgen::FloorMod(y, chunks::ChunkSide);
+	return paper->alpha[(static_cast<std::size_t>(ly * PaperParts + j) * chunks::ChunkSide + lx) * PaperParts + i];
+}
+
 WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::Images images) {
 	const auto name = m_grid.name(c);
 	if (!images.error.empty()) {
 		ska::ExceptionTrigger<ska::CorruptedFileException>("Chunk " + name + " : " + images.error);
+	}
+	// The bare paper (World/Borders) : before the seasons (their copies of the chipset have its cells). Its walls are the blocks the
+	// borders say (landAt) ; the edge drawn is smooth (paperAt) : a value each quarter of a block where it goes through
+	auto paper = ChunkPaper{};
+	if (const auto* edges = borders(); edges != nullptr) {
+		const auto begin = std::chrono::steady_clock::now();
+		const auto originX = m_grid.originX(c), originY = m_grid.originY(c);
+		const auto blank = chunks::Blank(images, m_corr, [&](const int x, const int y) {
+			return edges->landAt(originX + x, originY + y) == borders::Land::Paper && edges->crossingAt(originX + x, originY + y) < 0;
+		});
+		constexpr auto Side = chunks::ChunkSide;
+		const auto alphaOf = [](const double in) { return static_cast<std::uint8_t>(in <= 0. ? 255 : PaperAlpha * std::min(in, PaperFar) / PaperFar); };
+		auto any = false;
+		paper.kind.assign(static_cast<std::size_t>(Side) * Side, 0);
+		paper.alpha.assign(static_cast<std::size_t>(Side) * Side * PaperParts * PaperParts, 255);
+		for (auto y = 0; y < Side; y++) {
+			for (auto x = 0; x < Side; x++) {
+				const auto middle = edges->paperAt(originX + x + 0.5, originY + y + 0.5);
+				const auto k = static_cast<std::size_t>(y * Side + x);
+				const auto at = [&](const int i, const int j) -> std::uint8_t& { return paper.alpha[(static_cast<std::size_t>(y * PaperParts + j) * Side + x) * PaperParts + i]; };
+				if (middle < -1.2) {
+					continue;
+				}
+				any = true;
+				if (middle > 1.2) {
+					paper.kind[k] = 2;
+					for (auto j = 0; j < PaperParts; j++) {
+						for (auto i = 0; i < PaperParts; i++) {
+							at(i, j) = alphaOf(middle);
+						}
+					}
+					continue;
+				}
+				auto parts = 0;
+				for (auto j = 0; j < PaperParts; j++) {
+					for (auto i = 0; i < PaperParts; i++) {
+						const auto in = edges->paperAt(originX + x + (i + 0.5) / PaperParts, originY + y + (j + 0.5) / PaperParts);
+						at(i, j) = alphaOf(in);
+						parts += in > 0. ? 1 : 0;
+					}
+				}
+				paper.kind[k] = parts == 0 ? 0 : parts == PaperParts * PaperParts ? 2 : 1;
+			}
+		}
+		if (!any) {
+			paper = ChunkPaper{};
+		}
+		if (blank > 0 || any) {
+			SLOG(ska::LogLevel::Info) << "Chunk " << name << " : " << blank << " blocks of paper, "
+				<< std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
+		}
 	}
 	const auto seasons = seasonsOf(c);
 	auto over = std::vector<std::pair<const chunks::ChunkSeasons::Over*, worldgen::RgbImage>>{};
@@ -522,6 +601,7 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 	const auto key = ska::Color{ ska::Texture::DEFAULT_T_RED, ska::Texture::DEFAULT_T_GREEN, ska::Texture::DEFAULT_T_BLUE, 255 };
 	auto chunk = std::make_unique<Chunk>();
 	chunk->name = name;
+	chunk->paper = std::move(paper);
 	const auto tilesetLoader = ska::TilesetLoaderImage{ tilesetName, Surface(images.image[chunks::Chipset], &key), Surface(images.image[chunks::Collisions]),
 		Surface(images.image[chunks::Properties]), Surface(images.image[chunks::Mask]) };
 	chunk->tileset = std::make_unique<ska::Tileset>(BlockSize, tilesetLoader, ska::TilesetEventLoaderText{ tilesetName });

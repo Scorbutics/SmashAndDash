@@ -2,6 +2,7 @@
 #include <fstream>
 #include <stdexcept>
 #include "InfiniteFiles.h"
+#include "../Borders/Borders.h"
 #include "Png.h"
 #include "../Dungeon/DungeonFiles.h"
 #include "../Dungeon/Moat.h"
@@ -68,6 +69,11 @@ void worldgen::InfiniteWriter::prepare() {
 				m_ford = std::move(ford);
 			}
 		}
+	}
+	// The borders of the painted world : the village of the start may be another one (World/Borders), before anything asks for it
+	fs::create_directories(fs::path{ m_folder });
+	if (const auto plan = borders::LoadOrFit(m_folder, *m_plain)) {
+		m_world->setStart(plan->village);
 	}
 	const auto kept = m_ford.has_value();
 	if (!kept) {

@@ -97,6 +97,8 @@ namespace worldgen {
 		// cell of a block (nullptr : none)
 		std::optional<std::pair<Block, Biome>> site(int i, int j);
 		Cell2 start();
+		// Another village is the first one (World/Borders : the game only) : what was kept of the villages and the roads is forgotten
+		void setStart(Cell2 cell);
 		const CellVillage* village(int i, int j);
 		const CellVillage* villageOf(int x, int y) { return village(FloorDiv(x, VillageCell), FloorDiv(y, VillageCell)); }
 

@@ -4,6 +4,7 @@
 //   sad_border_lab check <first> <last> [jobs]     each world : its plan, then what can be reached on foot (any ground, the water
 //                                                  too : only the paper stops) with no tint, each one, all : a line a world
 //   sad_border_lab leak <seed> <out.png>           draw with no tint : all that is lit beyond the valley is a leak
+//   sad_border_lab land <seed> <x> <y> <w> <h>      the land of each block of a window (# paper, = crossing, . valley, R F P M, ~ beyond)
 //   sad_border_lab test <first> <last>             check, and fails (exit 1) on a leak, a land unreached, a broken crossing unseen, fewer than 80 % accepted
 #include <algorithm>
 #include <array>
@@ -15,10 +16,12 @@
 #include <cstdlib>
 #include <fstream>
 #include <mutex>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
 #include "Game/Gameplay/World/Borders/Borders.h"
+#include "Game/Gameplay/World/Generation/Noise.h"
 #include "Game/Gameplay/World/Generation/Png.h"
 
 namespace {
@@ -139,6 +142,26 @@ namespace {
 		const auto b = Borders{ world, plan->village };
 		const auto g = Make(b, &world);
 		auto problems = std::string{};
+		// The plan as the game reads it back (borders.txt) : the same land everywhere
+		{
+			auto text = std::stringstream{};
+			Save(*plan, text);
+			const auto read = Load(text);
+			if (!read) {
+				problems += " PLAN NOT READ BACK";
+				r.leak = true;
+			} else {
+				const auto again = Borders{ *read, seed };
+				for (auto k = 0; k < 4000; k++) {
+					const auto x = g.sx - Reach + static_cast<int>(worldgen::H01(k, 1, seed) * 2 * Reach), y = g.sy - Reach + static_cast<int>(worldgen::H01(k, 2, seed) * 2 * Reach);
+					if (again.landAt(x, y) != b.landAt(x, y) || again.crossingAt(x, y) != b.crossingAt(x, y)) {
+						problems += " PLAN READ BACK DIFFERS at " + std::to_string(x) + "," + std::to_string(y);
+						r.leak = true;
+						break;
+					}
+				}
+			}
+		}
 		// No tint : the valley only
 		const auto none = Flood(b, g, 0, false);
 		for (const auto l : { Land::Pinceaux, Land::Racines, Land::Forges, Land::Marees, Land::Beyond }) {
@@ -341,6 +364,22 @@ int main(int argc, char** argv) {
 	if ((mode == "check" || mode == "test") && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
 		return Checks(std::atoll(argv[2]), std::atoll(argv[3]), jobs, mode == "test");
+	}
+	if (mode == "land" && argc >= 7) {
+		// The land of each block of a window : # paper, = a crossing, . the valley, R F P M the lands, ~ beyond (as walls.miniska prints them)
+		auto world = worldgen::Infinite{ std::atoll(argv[2]) };
+		const auto plan = Fit(world);
+		const auto b = plan ? Borders{ *plan, world.seed() } : Borders{ world };
+		const auto x0 = std::atoi(argv[3]), y0 = std::atoi(argv[4]), w = std::atoi(argv[5]), h = std::atoi(argv[6]);
+		for (auto y = y0; y < y0 + h; y++) {
+			auto line = std::string{};
+			for (auto x = x0; x < x0 + w; x++) {
+				const auto l = b.landAt(x, y);
+				line += b.crossingAt(x, y) >= 0 ? '=' : l == Land::Paper ? '#' : l == Land::Valley ? '.' : l == Land::Beyond ? '~' : "PRFM"[static_cast<int>(l)];
+			}
+			std::printf("%s\n", line.c_str());
+		}
+		return 0;
 	}
 	if ((mode == "draw" || mode == "leak") && argc >= 4) {
 		auto world = worldgen::Infinite{ std::atoll(argv[2]) };

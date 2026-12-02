@@ -1,0 +1,90 @@
+#include "Blank.h"
+#include <algorithm>
+#include <cstdint>
+#include <map>
+
+namespace {
+	constexpr int Tile = 48;
+	constexpr unsigned char Empty[3] = { 255, 255, 255 };
+
+	void AddRow(worldgen::RgbImage& image, const int size, const std::uint8_t value) {
+		if (image.width == 0) {
+			return;
+		}
+		image.height += size;
+		image.rgb.resize(static_cast<std::size_t>(image.width) * static_cast<std::size_t>(image.height) * 3, value);
+	}
+
+	std::uint32_t Key(const std::uint8_t* p) {
+		return static_cast<std::uint32_t>(p[0]) << 16U | static_cast<std::uint32_t>(p[1]) << 8U | p[2];
+	}
+}
+
+int chunks::Blank(Images& images, const worldgen::RgbImage& corr, const std::function<bool(int, int)>& paper) {
+	auto& chipset = images.image[Chipset];
+	auto& ground = images.image[Ground];
+	const auto perRow = chipset.width / Tile;
+	const auto firstRow = chipset.height / Tile;
+	if (chipset.height == 0 || perRow == 0 || images.image[Collisions].height != firstRow || corr.width < perRow) {
+		return 0;
+	}
+	// The cell of each colour of the map (corr : the colour of each cell)
+	auto cellOf = std::map<std::uint32_t, std::pair<int, int>>{};
+	for (auto y = 0; y < corr.height; y++) {
+		for (auto x = 0; x < corr.width; x++) {
+			cellOf.emplace(Key(corr.at(x, y)), std::make_pair(x, y));
+		}
+	}
+	// The cells of the ground of the paper, and their solid copy (their order of first use)
+	auto copyOf = std::map<std::pair<int, int>, int>{};
+	auto blocks = std::vector<std::pair<int, int>>{};
+	for (auto y = 0; y < ground.height; y++) {
+		for (auto x = 0; x < ground.width; x++) {
+			if (!paper(x, y)) {
+				continue;
+			}
+			const auto found = cellOf.find(Key(ground.at(x, y)));
+			if (found == cellOf.end() || found->second.second >= firstRow) {
+				continue;
+			}
+			const auto copy = copyOf.emplace(found->second, static_cast<int>(copyOf.size())).first->second;
+			const auto row = firstRow + copy / perRow;
+			if (row >= corr.height) {
+				continue;
+			}
+			blocks.emplace_back(x, y);
+			std::copy(corr.at(copy % perRow, row), corr.at(copy % perRow, row) + 3, ground.at(x, y));
+		}
+	}
+	if (blocks.empty()) {
+		return 0;
+	}
+	const auto rows = (static_cast<int>(copyOf.size()) + perRow - 1) / perRow;
+	AddRow(chipset, Tile * rows, 0);
+	AddRow(images.image[Collisions], rows, 255);
+	AddRow(images.image[Properties], rows, 0);
+	auto& mask = images.image[Mask];
+	AddRow(mask, 4 * rows, 0);
+	for (const auto& [cell, copy] : copyOf) {
+		const auto cx = copy % perRow, cy = firstRow + copy / perRow;
+		for (auto y = 0; y < Tile; y++) {
+			std::copy(chipset.at(cell.first * Tile, cell.second * Tile + y), chipset.at(cell.first * Tile, cell.second * Tile + y) + Tile * 3, chipset.at(cx * Tile, cy * Tile + y));
+		}
+		std::fill(images.image[Collisions].at(cx, cy), images.image[Collisions].at(cx, cy) + 3, 0);
+		if (mask.width >= (cx + 1) * 4) {
+			for (auto y = 0; y < 4; y++) {
+				std::fill(mask.at(cx * 4, cy * 4 + y), mask.at(cx * 4, cy * 4 + y) + 12, 255);
+			}
+		}
+	}
+	// Nothing stands on the paper
+	for (const auto& [x, y] : blocks) {
+		for (const auto layer : { Middle, Top }) {
+			auto& image = images.image[layer];
+			if (x < image.width && y < image.height) {
+				std::copy(Empty, Empty + 3, image.at(x, y));
+			}
+		}
+	}
+	return static_cast<int>(blocks.size());
+}

@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <iosfwd>
 #include <optional>
 #include <string>
 #include <vector>
@@ -74,9 +75,14 @@ namespace borders {
 	public:
 		// The borders of a world : "start" (a village cell), else the first village of the generator ; Fit moves it
 		Borders(worldgen::Infinite& world, std::optional<worldgen::Cell2> village = std::nullopt);
+		// Those of a plan made before (Load)
+		Borders(Plan plan, std::int64_t seed);
 
 		const Plan& plan() const { return m_plan; }
 		Land landAt(int x, int y) const;
+		// How far in the paper a point is (blocks, its block's middle at x + 0.5) : > 0 in it (up to Paper / 2), < 0 out of it, as far ;
+		// in the way through a crossing : out of it. Smooth : the edge drawn (PaperLook), when the walls are the blocks (landAt)
+		double paperAt(double x, double y) const;
 		// The crossing a block is in (its way through the paper), -1 : none
 		int crossingAt(int x, int y) const;
 		// The player, with these tints (a bit each) and those crossings opened (a bit each), may stand on this block
@@ -106,9 +112,17 @@ namespace borders {
 	};
 
 	// The first village (by the order of the generator, nearest to the middle of the world first) whose borders are good, from the
-	// first one : a world given by its seed keeps its seed, its start moves (std::nullopt : none of the Tries)
+	// first one : a world given by its seed keeps its seed, its start moves (world.setStart ; std::nullopt : none of the Tries, the
+	// start as it was)
 	constexpr int Tries = 8;
 	std::optional<Plan> Fit(worldgen::Infinite& world);
+	// A plan as text (the file of a world : what a load reads instead of fitting it again) ; std::nullopt : not a plan
+	void Save(const Plan& plan, std::ostream& out);
+	std::optional<Plan> Load(std::istream& in);
+	// The plan of the world of a folder (<folder>/borders.txt), fitted and written there the first time (setStart on "world" when there is
+	// one) ; std::nullopt : the world has no borders (none fits it)
+	constexpr const char* File = "borders.txt";
+	std::optional<Plan> LoadOrFit(const std::string& folder, worldgen::Infinite& world);
 	// The villages a start may be moved to, the first village first
 	std::vector<worldgen::Cell2> StartCandidates(worldgen::Infinite& world, int count);
 }

@@ -654,6 +654,14 @@ int WorldState::season() {
 	return season ? static_cast<int>(*season) : -1;
 }
 
+int WorldState::paperKind(const int x, const int y) const {
+	return m_streamer != nullptr ? m_streamer->paperKind(x, y) : 0;
+}
+
+int WorldState::paperAlpha(const int x, const int y, const int i, const int j) const {
+	return m_streamer != nullptr ? m_streamer->paperAlpha(x, y, i, j) : 255;
+}
+
 const chunks::Painted* WorldState::painted() {
 	return outdoors() && m_streamer->infinite() ? &m_painted : nullptr;
 }
