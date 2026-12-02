@@ -124,7 +124,7 @@ Going onto the water (`Levels/surf.miniska`): a Water Pokemon of the team and th
 
 The cave can always be walked to (`World/Dungeon/Ford`, plain C++, the game only): when the land does not lead to one (about 6 worlds in 100), the blocks of water of the way to the one that takes the least of it are sand, and its entrance is at its end; kept in `<world>/ford.txt`.
 
-A fight walks the trainer around; at its end, its Pokémon recalled, the trainer walks back to where the fight found it (`TrainerCoachSystem::goHome`): no fight leaves it anywhere else (a wall, a doorstep, beyond a door). A wild Pokémon still on that block is the one moved. From the touch to the fight, nothing takes the one challenged off the map (`WorldState::challenged`).
+No fleeing in a dungeon nor against a trainer (`FightComponent::trainerBattle`, for the trainer battles to come), nor when the script of the battle says so: the rule `flee` of `Data/Battle/encounters.miniska`, asked as each battle begins; walking against the edge of the arena then shows "Fuite impossible !". A fight walks the trainer around; at its end, its Pokémon recalled, the trainer walks back to where the fight found it (`TrainerCoachSystem::goHome`): no fight leaves it anywhere else (a wall, a doorstep, beyond a door). A wild Pokémon still on that block is the one moved. From the touch to the fight, nothing takes the one challenged off the map (`WorldState::challenged`).
 
 ## The seasons
 

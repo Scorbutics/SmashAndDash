@@ -338,3 +338,50 @@ def touched_then_removed(g, t):
     t.check("the fight begins", t.logs("fight in the arena"))
     _quiet(g)
     g.warp(*PLACE)
+
+
+def _flee(g, t, outdoors):
+    """Walks the player's Pokemon out of the arena, by the keys : fled or not."""
+    g.heal()
+    begun = len(t.logs("fight in the arena"))
+    # (Sturdy : the fight lasts while it walks away)
+    g.eval('Engine.script("./tools/agent/battle.miniska", ["143", "60"])\nDev.reply("")')
+    for _ in range(300):
+        if g.eval('(Battle.keys(true): string)') == "true" and len(t.logs("fight in the arena")) > begun:
+            break
+        if g.talking():
+            g.press("Return", 3)
+        g.wait(20)
+    fled, told = len(t.logs("the player flees")), len(t.logs("cannot flee this one"))
+    # (Against an edge of the arena, away from the wild one : it walks out of it at once)
+    x, y, w, h = (int(v) for v in re.search(r"arena (-?\d+), (-?\d+) \((\d+) x (\d+)\)", t.logs("fight in the arena")[-1]).groups())
+    for key, px, py in (("A", x + 30, y + h // 2), ("W", x + w // 2, y + 30), ("D", x + w - 30, y + h // 2), ("S", x + w // 2, y + h - 30)):
+        g.eval(f'Dev.reply((Battle.put(0, {px}, {py}): string))')
+        g.press(key, 80)
+        if len(t.logs("the player flees")) > fled or len(t.logs("cannot flee this one")) > told:
+            t.shot("outdoors" if outdoors else "dungeon")
+            g.press(key, 80)
+            break
+    result = len(t.logs("the player flees")) > fled, len(t.logs("cannot flee this one")) > told
+    g.eval('(Battle.keys(false): string)')
+    _quiet(g)
+    return result
+
+
+def no_flee(g, t):
+    """Outdoors a wild Pokemon is fled from by leaving the arena ; not in a dungeon : the player is told so."""
+    g.warp(*PLACE)
+    _scene(g, t.seed)
+    fled, told = _flee(g, t, True)
+    t.check("outdoors : fled", fled and not told, (fled, told))
+    import subprocess
+    from sadlib import ROOT, Failure
+    out = subprocess.run([f"{ROOT}/tools/dungeon-put", ["arbre", "forge", "grotte", "atelier", "fleche"][t.seed % 5] + ":3", "--level", "60", "--run", g.run], capture_output=True, text=True).stdout
+    m = re.search(r"(w_\S+) :", out)
+    if not m:
+        raise Failure(out)
+    g.warp(f"{m.group(1)}_0", 8, 8)
+    _quiet(g)
+    fled, told = _flee(g, t, False)
+    t.check("in a dungeon : not fled, told", not fled and told, (fled, told))
+    g.warp(*PLACE)

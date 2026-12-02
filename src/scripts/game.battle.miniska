@@ -20,6 +20,9 @@ startFrom = function(monster: int, level: int, grade: string, x: int, y: int) : 
 # Starts a battle against a group of wild Pokemon : "monsters" (Data/Monsters/<monster>.ini) and their "levels" (one each).
 # They all fight the Pokemon of the player ; the battle is won when they are all K.O. "canFlee" : false for a story
 # battle (the arena cannot be left). The script waits as with start.
+# (The tools) the Pokemon of the player played by the keys in the battle going on (on), by the AI (off) ; false : no battle
+keys = function(on: bool) : bool do return false end
+
 startWith = function(monsters: int[], levels: int[], canFlee: bool) : bool do return false end
 # The difficulty of the AI of the next battle started by a script (0 easy, as the wild Pokemon ; 1 normal ; 2 hard : a
 # trainer that is a challenge, a gym leader). Back to easy at the end of the battle

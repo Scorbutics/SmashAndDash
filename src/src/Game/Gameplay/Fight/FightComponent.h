@@ -36,8 +36,11 @@ public:
 	std::vector<std::pair<int, unsigned int>> companions;
 	// Their grades (the leader of a pack ; missing : ordinary)
 	std::vector<Grade> companionGrades;
-	// The player can flee (leave the arena) : not in a story battle
+	// The player can flee (leave the arena) : not in a story battle. Asked of the rules too (BattleRules::canFlee : not in a dungeon, not
+	// against a trainer)
 	bool canFlee = true;
+	// A battle against a trainer (not a wild Pokemon)
+	bool trainerBattle = false;
 	// The grade of the wild Pokemon (its stats, its rewards)
 	Grade grade = Grade::Ordinary;
 };

@@ -32,6 +32,11 @@ attitude = function(monster: int, level: int, teamLevel: int, roll: int) : strin
 	return "passive"
 end
 
+# The player can flee a battle (it leaves the arena) : not in a dungeon, not against a trainer, not when its script says so ("asked")
+flee = function(dungeon: bool, trainer: bool, asked: bool) : bool do
+	return asked && dungeon == false && trainer == false
+end
+
 # The wild Pokemon is not alone : 1 time in "groupOdds", "groupSize" others of its kind join it when the battle starts
 # (0 : never ; the packs on the map replace them : "pack")
 groupOdds = function() : int do

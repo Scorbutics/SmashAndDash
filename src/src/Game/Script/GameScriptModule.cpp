@@ -37,6 +37,7 @@
 #include "Physic/Vect.h"
 #include <cstdlib>
 #include "../Gameplay/Mobs/System/MobSpawningSystem.h"
+#include "../Gameplay/Fight/FighterComponent.h"
 #include "../Gameplay/Fight/FightComponent.h"
 #include "../Gameplay/Fight/Moveset.h"
 #include "Core/Utils/TimeUtils.h"
@@ -1280,6 +1281,16 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	};
 	m_builder.bindField("startGraded", startGraded);
 	m_builder.bindField("startFrom", startGraded);
+
+	// (The tools : the Pokemon of the player played by the keys in the battle going on, not by the AI of SAD_BATTLE_AUTOPLAY)
+	m_builder.bindField("keys", [&entityManager, &worldState](std::vector<ska::NodeValue> params) {
+		auto* stage = worldState.battleStage();
+		if (stage == nullptr || !entityManager.hasComponent<FighterComponent>(stage->player)) {
+			return ska::NodeValue{ false };
+		}
+		entityManager.getComponent<FighterComponent>(stage->player).controlledByAI = !params[0].nodeval<bool>();
+		return ska::NodeValue{ true };
+	});
 
 	m_builder.bindField("startWith", [startBattle](std::vector<ska::NodeValue> params) {
 		const auto& monsters = params[0].nodeval<ska::NodeValueArray>();

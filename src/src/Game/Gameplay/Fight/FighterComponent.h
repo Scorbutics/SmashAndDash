@@ -175,6 +175,8 @@ public:
 	unsigned int barShake = 0;
 	// Time spent outside of the arena (leaving it for 1 s : the player flees)
 	unsigned int outside = 0;
+	// It walks against the edge of an arena it cannot leave (no fleeing) : milliseconds left to show it
+	unsigned int heldIn = 0;
 	// Its last position out of the walls (a fast push can cross the outline of a wall : it goes back there)
 	ska::Point<float> lastFree;
 	bool hasLastFree = false;
