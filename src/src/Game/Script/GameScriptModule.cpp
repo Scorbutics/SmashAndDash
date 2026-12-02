@@ -1649,7 +1649,10 @@ ScreenScriptModule::ScreenScriptModule(ska::scripting::ScriptVM& vm, WorldState&
 	m_builder.bindField("open", [&vm, &worldState, screen](std::vector<ska::NodeValue>) {
 		const auto size = worldState.getCamera().getScreenSize();
 		const auto available = worldState.battleStage() == nullptr && !worldState.menuOpen();
-		return ska::NodeValue{ available && screen().open(vm.context().life, size.x, size.y) };
+		const auto opened = available && screen().open(vm.context().life, size.x, size.y);
+		// (The tools read it)
+		SLOG_STATIC(ska::LogLevel::Info, GameScriptModule) << "Screen : " << (opened ? "opened" : "not opened") << " by " << vm.context().name;
+		return ska::NodeValue{ opened };
 	});
 	m_builder.bindField("openBattle", [&vm, &worldState, screen](std::vector<ska::NodeValue>) {
 		const auto size = worldState.getCamera().getScreenSize();

@@ -92,7 +92,7 @@ run = function(args: string[]) do
 	Screen.does("choose", "s0")
 	Turn.run(["clash", "0"])
 	Test.equal(Clash.orders()[2], "act 1 0", "no room : the ball is not thrown")
-	Test.check(said("Ton PC est plein !"), "told why")
+	Test.check(said("Plus une toile de libre !"), "told why")
 	# The only ball is taken by the chain : not offered again (the choice is refused, then a skill)
 	Clash.reset()
 	Clash.setBall("free")

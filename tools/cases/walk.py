@@ -208,8 +208,7 @@ def canvases(g, t):
     x, y = (int(v) for v in rack.split())
     out = g.eval(f"Walker.use({x}, {y}, -1)", timeout=60)
     g.wait(300)
-    opened = g.ask("ping")["state"]
-    t.check("its canvases open", "Screen" in opened or g.eval("(GameDialog.open(): string)") == "true" or t.logs("Starting script \"./Data/Ui/pc"), (out, opened))
+    t.check("its canvases open", [line for line in t.logs("Screen : opened by") if "rack" in line], (out, t.logs("Screen :")))
     t.shot("canvases")
     for _ in range(6):
         g.press("Escape", 3)
