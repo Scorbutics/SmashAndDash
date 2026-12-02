@@ -1,4 +1,5 @@
-# A fossil (Data/Items/3.ini) brought back to life, at the healing centre (Levels/pokescript.miniska).
+# A fossil (Data/Items/3.ini) brought back to life with a pigment, at the easel of the workshop (Levels/easel.miniska ; the nurse sends
+# there, Levels/pokescript.miniska) : its colours painted back on the stone.
 # What it can become : the species of SPECIES (their number), those with data (Data/Monsters/<id>.ini), at Level. A species
 # is added by its data file and its number here. Only the fossils give them : the wild Pokemon are listed elsewhere.
 GameDialog = import "bind:game.dialog"
@@ -7,6 +8,8 @@ Bag = import "bind:game.inventory"
 
 Fossil = 3
 Level = 10
+# (The pigments : the one there is the most of is used)
+Pigments = [21, 22, 23, 24]
 # (Kabuto, Amonita)
 SPECIES = [140, 138]
 
@@ -21,21 +24,37 @@ ready = function(species: int[]) : int[] do
 	return found
 end
 
-# One species joins the team, for a fossil (kept when the Pokemon cannot be added)
+pigment = function() : int do
+	best = -1
+	Pigments | (id) do
+		if Bag.count(id) > 0 && (best < 0 || Bag.count(id) > Bag.count(best))
+			best = id
+		end
+	end
+	return best
+end
+
+# One species joins the team, for a fossil and a pigment (kept when the Pokemon cannot be added)
 revive = function(id: int) : bool do
 	if Bag.count(Fossil) < 1
+		return false
+	end
+	colour = pigment()
+	if colour < 0
+		GameDialog.message("Sur la pierre, une forme se devine. Sans un pigment pour la peindre, elle reste pierre.")
 		return false
 	end
 	if Party.addPokemon(id) == false
 		return false
 	end
 	Bag.remove(Fossil, 1)
+	Bag.remove(colour, 1)
 	if Party.boxed()
-		GameDialog.message("La pierre se réchauffe, se fend... " + Party.speciesOf(id) + " s'éveille ! Ton équipe est complète : il t'attend dans les toiles du centre.")
+		GameDialog.message("Le pigment prend sur la pierre, la réchauffe, la fend... " + Party.speciesOf(id) + " s'éveille ! Ton équipe est complète : il t'attend dans les toiles du centre.")
 		return true
 	end
 	Party.setLevel(Party.size() - 1, Level)
-	GameDialog.message("La pierre se réchauffe, se fend... " + Party.speciesOf(id) + " s'éveille et rejoint ton équipe !")
+	GameDialog.message("Le pigment prend sur la pierre, la réchauffe, la fend... " + Party.speciesOf(id) + " s'éveille et rejoint ton équipe !")
 	return true
 end
 
@@ -46,7 +65,7 @@ offer = function(species: int[]) do
 	end
 	found = ready(species)
 	if found.size() == 0
-		GameDialog.message("Un fossile ancien ! Je ne sais pas encore le ranimer. Garde-le bien.")
+		GameDialog.message("Un fossile ancien. Aucune couleur ne lui revient encore : garde-le bien.")
 		return
 	end
 	choices = []: string
@@ -54,7 +73,7 @@ offer = function(species: int[]) do
 		choices = choices + Party.speciesOf(id)
 	end
 	choices = choices + "Pas maintenant"
-	answer = GameDialog.select("Un fossile ancien ! Le ranimer ?", choices)
+	answer = GameDialog.select("Un fossile ancien. Lui repeindre ses couleurs (un pigment) ?", choices)
 	if answer >= 0 && answer < found.size()
 		revive(found[answer])
 	end

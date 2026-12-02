@@ -1,10 +1,12 @@
-# The easel of the workshop of the first village, once the start is over (Levels/start.miniska places it) : the recipes
+# The easel of the workshop of the first village, once the start is over (Levels/start.miniska places it) : the recipes ; the fossils
+# brought back to life (Levels/revive.miniska)
 Craft = import "wd:Data/Ui/craft"
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Carnet = import "bind:game.carnet"
 Bag = import "bind:game.inventory"
 Loot = import "wd:Levels/loot"
+Revive = import "wd:Levels/revive"
 
 # The shards of the dungeons that were over before
 owed = function() do
@@ -24,5 +26,7 @@ run = function(args: string[]) do
 		GameDialog.message("Un chevalet libre. Pigments, fibres, matières des donjons : ici, ce que tu ramasses devient ce que tu peins.")
 	end
 	owed()
+	# (A fossil : its colours painted back, Levels/revive.miniska)
+	Revive.offer(Revive.SPECIES)
 	Craft.open(true)
 end

@@ -1,4 +1,4 @@
-# The fossils brought back to life (Levels/revive.miniska)
+# The fossils brought back to life with a pigment (Levels/revive.miniska, at the easel)
 Test = import "bind:std.native.test"
 GameDialog = import "bind:game.dialog"
 Party = import "bind:game.party"
@@ -17,8 +17,13 @@ run = function(args: string[]) do
 	Test.equal((Bag.count(3): string), "2", "not now")
 	GameDialog.choose(1)
 	Revive.offer([1, 7])
+	Test.equal((Party.size(): string) + " " + (Bag.count(3): string), "1 2", "no pigment : the fossil stays stone")
+	Bag.add(21, 1)
+	Bag.add(23, 2)
+	GameDialog.choose(1)
+	Revive.offer([1, 7])
 	Test.equal((Party.size(): string), "2", "it joins the team")
-	Test.equal((Bag.count(3): string), "1", "for one fossil")
+	Test.equal((Bag.count(3): string) + " " + (Bag.count(21): string) + " " + (Bag.count(23): string), "1 1 1", "for one fossil and a pigment, the most numerous")
 	Party.setSize(6)
 	Revive.offer([1, 7])
 	Test.equal((Bag.count(3): string), "1", "nowhere to put it (the team and the PC full) : the fossil is kept")

@@ -5,6 +5,7 @@ Revive = import "wd:Levels/revive"
 Save = import "bind:game.save"
 Start = import "wd:Levels/start"
 Carnet = import "bind:game.carnet"
+Bag = import "bind:game.inventory"
 
 run = function(args: string[]) do
 	GameDialog.message("Bienvenue au centre Pokémon !")
@@ -20,7 +21,10 @@ run = function(args: string[]) do
 		Party.heal(i, 999)
 	end
 	GameDialog.message("Tes Pokémon sont soignés. Merci de ton attente !")
-	Revive.offer(Revive.SPECIES)
+	# (The fossils : at the easel of the workshop, Levels/revive.miniska)
+	if Bag.count(Revive.Fossil) > 0 && Carnet.claim("fossile_montre")
+		GameDialog.message("Un fossile ? Ici on soigne les vivants. Au chevalet de l'atelier, un pigment lui rendrait ses couleurs.")
+	end
 	# The Pokemon center is where the game is saved
 	if Save.save()
 		GameDialog.message("Ta partie a été sauvegardée.")
