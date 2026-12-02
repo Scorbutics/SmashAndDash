@@ -72,6 +72,8 @@ RULES = (
     # The dungeons : their C++ (in the new games, in the web worker), then their data and their scripts
     (r"src/src/Game/Gameplay/World/Dungeon/.*|tests/dungeon/.*", DUNGEON + ("starts", "web-build")),
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),
+    # The way home (and the audit of the pits it gets the trainer out of)
+    (r"Levels/home\.miniska|tools/cases/home\.py|tools/pits|tools/agent/ground\.miniska", ("build", "tests", "cases:home")),
     # The start of a new game
     (r"Levels/start\.miniska|tools/(start-play|newgame-play)", ("build", "tests", "starts", "newgames", "doctor-new")),
 )

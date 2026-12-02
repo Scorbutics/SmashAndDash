@@ -759,6 +759,16 @@ int WorldState::season() {
 	return season ? static_cast<int>(*season) : -1;
 }
 
+std::string WorldState::homeMap() const {
+	const auto home = m_streamer != nullptr ? m_streamer->home() : std::nullopt;
+	return home ? "w_" + std::to_string(worldgen::FloorDiv(home->x, worldgen::Chunk)) + "_" + std::to_string(worldgen::FloorDiv(home->y, worldgen::Chunk)) : std::string{};
+}
+
+ska::Point<int> WorldState::homeBlock() const {
+	const auto home = m_streamer != nullptr ? m_streamer->home() : std::nullopt;
+	return home ? ska::Point<int>{ worldgen::FloorMod(home->x, worldgen::Chunk), worldgen::FloorMod(home->y, worldgen::Chunk) } : ska::Point<int>{};
+}
+
 const chunks::Painted* WorldState::painted() {
 	return outdoors() && m_streamer->infinite() ? &m_painted : nullptr;
 }

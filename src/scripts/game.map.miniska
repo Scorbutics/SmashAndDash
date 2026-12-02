@@ -81,6 +81,11 @@ paintedBlocks = function() : int do return 0 end
 # The species met the least often where the player is (its biome, its level, the water in sight ; 0 : none)
 # (It uses the battle rules, scripts : the script waits for the next update.)
 rarest = function() : int do return 0 end
+# The way home (Levels/home.miniska) : the map in front of the door of the workshop of the start village ("" : none, no infinite world),
+# its block in that map (for teleport)
+homeMap = function() : string do return "" end
+homeX = function() : int do return 0 end
+homeY = function() : int do return 0 end
 
 # The blocks are those of the world the player is in : outdoors, all the maps "w_<x>_<y>" make one world (the first block
 # of "w_5_4" is 200, 160). originX, originY : the block of the world of the first block of the map of the player

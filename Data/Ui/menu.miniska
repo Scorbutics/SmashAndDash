@@ -15,6 +15,7 @@ Items = import "wd:Data/Items/items"
 Pages = import "wd:Data/Carnet/carnet"
 Encounters = import "wd:Data/Battle/encounters"
 Field = import "wd:Levels/field"
+Home = import "wd:Levels/home"
 
 TeamTab = 0
 BagTab = 1
@@ -22,7 +23,7 @@ CarnetTab = 2
 OptionsTab = 3
 CloseTab = 4
 TabNames = ["Équipe", "Sac", "Carnet", "Options", "Fermer"]
-TabDetails = ["Vos Pokémon", "Vos objets", "Vos rencontres", "Le son, l'affichage", "Retour au jeu"]
+TabDetails = ["Vos Pokémon", "Vos objets", "Vos rencontres", "Le son, l'affichage, rentrer", "Retour au jeu"]
 SettingNames = ["Volume général", "Musique", "Effets sonores", "Météo", "Brouillard"]
 Settable = ["master", "music", "sound", "weather", "fog"]
 Columns = 4
@@ -44,6 +45,8 @@ moving = -1
 closing = false
 # An item used outdoors, once the menu is closed (-1 : none)
 planting = -1
+# The trainer goes home once the menu is closed (the last option : Levels/home.miniska)
+goingHome = false
 # The first item of the bag shown
 bagTop = 0
 # A view with its own hint is over the menu : the menu shows none
@@ -422,6 +425,13 @@ optionsPage = function(area: int, w: int) do
 		end
 		Ui.rule(row, 10, 56, rowW - 20)
 	end
+	# The way home, free, always (Levels/home.miniska)
+	home = Settable.size()
+	rowW = w - 24
+	row = add("option", home, area, "", "", 12, 10 + home * 64, rowW, 60)
+	Ui.wet(row, rowW, 58)
+	Ui.title(row, "Rentrer à l'atelier", 20, "ink", "left", 20, 14)
+	Ui.note(row, "Gratuit, d'où que vous soyez", 18, "graphite", "right", rowW - 20, 17)
 end
 
 # ---- The whole screen ----
@@ -435,6 +445,7 @@ hintFor = function(kind: string): string do
 		when "team" then "W S A D : choisir    Entrée : actions    Échap : retour"
 		when "bag" then "W S : choisir    Entrée : utiliser    Échap : retour"
 		when "option" then "W S : choisir    A D : régler    Échap : retour"
+		when "home" then "W S : choisir    Entrée : rentrer    Échap : retour"
 		when "page" then "W S : une page    D / Entrée : ses Pokémon    Échap : retour"
 		when "cell" then "W S A D : choisir    Entrée : sa page    Échap : retour"
 		else ""
@@ -524,7 +535,11 @@ build = function() do
 		end
 	end
 	if covered == false
-		Ui.note(0, hintFor(current.kind), 17, "ink", "center", bookX + w / 2, height - 36)
+		hinted = current.kind
+		if hinted == "option" && current.index >= Settable.size()
+			hinted = "home"
+		end
+		Ui.note(0, hintFor(hinted), 17, "ink", "center", bookX + w / 2, height - 36)
 	end
 end
 
@@ -800,6 +815,11 @@ end
 # ---- What the player does ----
 
 adjust = function(index: int, direction: int) do
+	if index >= Settable.size()
+		goingHome = true
+		closing = true
+		return
+	end
 	name = Settable[index]
 	if index < 3
 		Settings.setVolume(name, Math.clamp(Settings.volume(name) + 5 * direction, 0, 100))
@@ -863,14 +883,15 @@ edge = function(direction: string) do
 		else if direction == "right"
 			enter()
 		end
-	else if entry.kind == "option" && vertical == 0
+	else if entry.kind == "option" && vertical == 0 && entry.index < Settable.size()
 		step = 1
 		if direction == "left"
 			step = -1
 		end
 		adjust(entry.index, step)
 	else if entry.kind == "option" || entry.kind == "bag"
-		count = Settable.size()
+		# (The options, then the way home)
+		count = Settable.size() + 1
 		if entry.kind == "bag"
 			count = Bag.items().size()
 		end
@@ -945,6 +966,11 @@ open = function(start: string) do
 	if planting >= 0
 		Engine.wait(200)
 		Field.use(planting)
+	end
+	if goingHome
+		goingHome = false
+		Engine.wait(200)
+		Home.go()
 	end
 end
 

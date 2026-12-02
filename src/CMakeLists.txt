@@ -109,6 +109,7 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Levels/season.miniska
 	${GAME_ROOT_DIR}/Levels/ground.miniska
 	${GAME_ROOT_DIR}/Levels/field.miniska
+	${GAME_ROOT_DIR}/Levels/home.miniska
 	${GAME_ROOT_DIR}/Data/Craft/recipes.miniska
 	${GAME_ROOT_DIR}/Levels/material.miniska
 	${GAME_ROOT_DIR}/Levels/loot.miniska

@@ -341,6 +341,10 @@ public:
 	bool outdoors();
 	// What is painted of the infinite world, nullptr : all of it is (a room, a dungeon, a world that is not infinite)
 	const chunks::Painted* painted();
+	// The way home (Levels/home.miniska) : the chunk and the block in it, in front of the door of the workshop of the start village ; ""
+	// when there is none (no infinite world)
+	std::string homeMap() const;
+	ska::Point<int> homeBlock() const;
 	// The blocks around the player, or its region (<= 0), gain their colours : how much of the region is painted (percents)
 	int paint(int radius);
 	int paintedPercent();

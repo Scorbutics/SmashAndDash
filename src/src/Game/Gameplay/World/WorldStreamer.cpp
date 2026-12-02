@@ -710,3 +710,10 @@ void WorldStreamer::graphicUpdate(const ska::Rectangle& camera, ska::DrawableCon
 		}
 	}
 }
+
+std::optional<ska::Point<int>> WorldStreamer::home() const {
+	if (!m_seed || m_atelier.x < 0) {
+		return std::nullopt;
+	}
+	return ska::Point<int>{ m_atelier.x, m_atelier.y + 1 };
+}

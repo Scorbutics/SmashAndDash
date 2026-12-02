@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""tools/pits [--run ID] [--chunks N] [--at MAP] : can a player walk or jump somewhere it cannot come back from ? The ground of N x N chunks
+around a chunk (tools/agent/ground.miniska : the walls, the water, the edges jumped down from), then the moves of a walker : to a free
+neighbour, both ways ; off an edge, one way (GridMovementSystem::edge : the first free block within 4 below it). From the middle, what is
+reached and has no way back is a pit : a line each (its blocks, one of them, the edge that leads in). The edge of what is read is a way out
+(no false pit there) ; the water is a wall (a player with no swimmer). Exit 1 when there are."""
+import argparse
+import collections
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sadlib import Game, Failure  # noqa: E402
+
+p = argparse.ArgumentParser(description=__doc__)
+p.add_argument("--run", default="case1")
+p.add_argument("--chunks", type=int, default=5)
+p.add_argument("--at", default="w_253_247")
+p.add_argument("--verify", action="store_true", help="each pit explored with real keys from inside : trapped for real, or the way out found")
+a = p.parse_args()
+g = Game(a.run)
+g.speed(10)
+cx, cy = (int(v) for v in a.at.split("_")[1:3])
+half = a.chunks // 2
+grid = {}
+for j in range(cy - half, cy + half + 1):
+    for i in range(cx - half, cx + half + 1):
+        g.script("tools/agent/warp.miniska", f"w_{i}_{j}", 20, 20)
+        rows = g.script("tools/agent/ground.miniska", 40, 40, i * 40, j * 40).split("\n")
+        for dy, row in enumerate(rows[-40:]):
+            for dx, c in enumerate(row):
+                grid[(i * 40 + dx, j * 40 + dy)] = c
+x0, y0 = (cx - half) * 40, (cy - half) * 40
+x1, y1 = (cx + half + 1) * 40 - 1, (cy + half + 1) * 40 - 1
+free = lambda b: grid.get(b, "#") not in "#~"
+# Moves : (block -> blocks), walking and jumping
+DIRS = ((0, 1, 4), (1, 0, 2), (0, -1, 1), (-1, 0, 8))   # down : the south side, right : east, up : north, left : west
+moves, jumps = collections.defaultdict(set), {}
+for b, c in grid.items():
+    if not free(b):
+        continue
+    for dx, dy, side in DIRS:
+        n = (b[0] + dx, b[1] + dy)
+        if free(n):
+            moves[b].add(n)
+        # (The edge : its block or the next one, then the first free block below it)
+        for k in (0, 1):
+            e = grid.get((b[0] + dx * k, b[1] + dy * k), "#")
+            if e not in "#~." and (ord(e) - ord("a")) & side:
+                for to in range(k + 1, 5):
+                    land = (b[0] + dx * to, b[1] + dy * to)
+                    if grid.get(land, "#") == "~":
+                        break
+                    if free(land):
+                        moves[b].add(land)
+                        jumps[(b, land)] = True
+                        break
+                break
+# The edge of what was read : a way out
+OUT = "out"
+for b in list(moves):
+    if b[0] in (x0, x1) or b[1] in (y0, y1):
+        moves[b].add(OUT)
+start = next((b for r in range(0, 40) for b in [(cx * 40 + 20 + r, cy * 40 + 20)] if free(b)), None)
+reached, todo = {start}, [start]
+while todo:
+    b = todo.pop()
+    for n in moves[b]:
+        if n != OUT and n not in reached:
+            reached.add(n)
+            todo.append(n)
+back = collections.defaultdict(set)
+for b, ns in moves.items():
+    for n in ns:
+        back[n].add(b)
+home, todo = {start, OUT}, [start, OUT]
+while todo:
+    b = todo.pop()
+    for n in back[b]:
+        if n not in home:
+            home.add(n)
+            todo.append(n)
+trapped = reached - home
+pits, seen = [], set()
+for b in sorted(trapped):
+    if b in seen:
+        continue
+    part, todo = {b}, [b]
+    while todo:
+        c = todo.pop()
+        for n in moves[c]:
+            if n in trapped and n not in part:
+                part.add(n)
+                todo.append(n)
+    seen |= part
+    way = next(((f, t) for (f, t) in jumps if t in part and f not in part), None)
+    pits.append((len(part), min(part), way))
+print(f"{len(reached)} blocks reached from {start}, {len(trapped)} with no way back, {len(pits)} pits")
+
+
+def explore(inside, limit=160):
+    """With real keys from a block : the blocks reached, until one that walks home (escaped) or nothing new."""
+    import threading
+    other = Game.__new__(Game)
+    other.run, other.folder = g.run, g.folder
+    seen, todo = {inside}, [inside]
+    while todo and len(seen) < limit:
+        b = todo.pop(0)
+        for keys in ("W", "S", "A", "D", "WA", "WD", "SA", "SD"):
+            g.script("tools/agent/warp.miniska", f"w_{b[0] // 40}_{b[1] // 40}", b[0] % 40, b[1] % 40)
+            thread = threading.Thread(target=other.press, args=(keys[1], 40)) if len(keys) > 1 else None
+            if thread:
+                thread.start()
+            g.press(keys[0], 40)
+            if thread:
+                thread.join()
+            g.wait(200)
+            n = g.where()[:2]
+            if n in home and n not in trapped:
+                return seen, n
+            if n not in seen:
+                seen.add(n)
+                todo.append(n)
+    return seen, None
+
+
+real = 0
+for size, b, way in sorted(pits, reverse=True)[:30]:
+    line = f"pit of {size} blocks at {b} (w_{b[0] // 40}_{b[1] // 40} {b[0] % 40} {b[1] % 40}), jumped in from {way}"
+    if a.verify:
+        seen, out = explore(b)
+        line += f" : the way out at {out} (the model missed it)" if out else f" : TRAPPED, {len(seen)} blocks reached with the keys"
+        real += out is None
+    print(line)
+sys.exit(1 if (real if a.verify else pits) else 0)
