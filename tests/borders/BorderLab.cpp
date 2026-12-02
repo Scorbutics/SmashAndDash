@@ -26,6 +26,8 @@
 #include "Game/Gameplay/World/Borders/Borders.h"
 #include "Game/Gameplay/World/Dungeon/Places.h"
 #include "Game/Gameplay/World/Generation/Region.h"
+#include "Game/Gameplay/World/Dungeon/Ford.h"
+#include "Game/Gameplay/World/Dungeon/Layout.h"
 #include "Game/Gameplay/World/Generation/Noise.h"
 #include "Game/Gameplay/World/Generation/Png.h"
 
@@ -628,6 +630,57 @@ int main(int argc, char** argv) {
 	}
 	if (mode == "etudes" && argc >= 4) {
 		return Etudes(std::atoll(argv[2]), std::atoll(argv[3]));
+	}
+	if (mode == "sites" && argc >= 3) {
+		// The dungeons of a world, by kind and by land : the region of the start (the tree), one region in each square of
+		// dungeon::Square (the dungeon of its faction : FactionOf), a tower in each square of TowerSquare. A region counted when it has
+		// land (5 of 25 of its points out of the sea) and its middle is not the paper : the game may still find no place in one
+		// (dungeon::SiteOf, the region built)
+		auto world = worldgen::Infinite{ std::atoll(argv[2]) };
+		const auto plan = Fit(world);
+		const auto b = plan ? Borders{ *plan, world.seed() } : Borders{ world };
+		const auto start = b.plan().start;
+		const auto home = std::pair<int, int>{ worldgen::FloorDiv(start.first, worldgen::Region), worldgen::FloorDiv(start.second, worldgen::Region) };
+		constexpr auto Regions = worldgen::WorldChunks / worldgen::RegionChunks;
+		const char* kinds[] = { "atelier (Pinceaux)", "arbre (Racines)", "forge (Forges)", "grotte (Marees)", "fleche (tower)", "arbre (the start)" };
+		const char* lands[] = { "Pinceaux", "Racines", "Forges", "Marees", "valley", "beyond", "paper" };
+		int count[6][7] = {}, sea[6] = {};
+		for (auto ry = 0; ry < Regions; ry++) {
+			for (auto rx = 0; rx < Regions; rx++) {
+				const auto first = std::pair<int, int>{ rx, ry } == home;
+				const auto chosen = !first && dungeon::Chosen(rx, ry, world.seed());
+				const auto tower = !first && !chosen && dungeon::Tower(world, rx, ry, home);
+				if (!first && !chosen && !tower) {
+					continue;
+				}
+				const auto kind = first ? 5 : tower ? 4 : dungeon::FactionOf(rx, ry);
+				auto land = 0;
+				for (auto i = 0; i < 25; i++) {
+					land += world.ocean(rx * worldgen::Region + 32 + 64 * (i % 5), ry * worldgen::Region + 32 + 64 * (i / 5)) == worldgen::Sea::None ? 1 : 0;
+				}
+				if (land < 5) {
+					sea[kind]++;
+					continue;
+				}
+				count[kind][static_cast<int>(b.landAt(rx * worldgen::Region + worldgen::Region / 2, ry * worldgen::Region + worldgen::Region / 2))]++;
+			}
+		}
+		std::printf("seed %s : %d x %d regions, the start in region (%d, %d), valley radius %d, outer %d\n", argv[2], Regions, Regions, home.first, home.second, b.plan().valley, b.plan().outer);
+		auto all = 0;
+		for (auto k = 0; k < 6; k++) {
+			auto total = 0;
+			auto line = std::string{};
+			for (auto l = 0; l < 7; l++) {
+				total += count[k][l];
+				if (count[k][l] > 0) {
+					line += std::string{ " " } + lands[l] + " " + std::to_string(count[k][l]);
+				}
+			}
+			all += total;
+			std::printf("%-20s %4d  (%s ) ; %d more at sea\n", kinds[k], total, line.c_str(), sea[k]);
+		}
+		std::printf("all %d\n", all);
+		return 0;
 	}
 	if (mode == "etude" && argc >= 8) {
 		// The Etude of the crossing k (Borders::etudeCell), in a state (the season painted, -1 none ; its lever ; done) : . out, = a deck (its
