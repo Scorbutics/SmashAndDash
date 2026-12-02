@@ -560,9 +560,10 @@ fight = function(args: string[], grade: string, level: int) : bool do
 	if won
 		return true
 	end
-	# (Fled, lost : it is back there, once the player is not on it)
+	# (Fled, lost : it is back there at once, unless the player stands on its block : then once they leave it. The fight walked them back
+	# where it found them : beside it)
 	player = Engine.entity("trainer")
-	while Map.name() == map && Engine.exists(player) && Map.blockX(player) > x - 2 && Map.blockX(player) < x + 2 && Map.blockY(player) > y - 2 && Map.blockY(player) < y + 2 && Engine.exists(Engine.entity(flag(args))) == false do
+	while Map.name() == map && Engine.exists(player) && Map.blockX(player) == x && Map.blockY(player) == y && Engine.exists(Engine.entity(flag(args))) == false do
 		Engine.wait(200)
 	end
 	if Map.name() == map && Engine.exists(Engine.entity(flag(args))) == false
