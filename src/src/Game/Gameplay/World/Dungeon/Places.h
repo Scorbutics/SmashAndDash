@@ -3,10 +3,7 @@
 #include <optional>
 #include <utility>
 #include "../Borders/Borders.h"
-
-namespace worldgen {
-	class Infinite;
-}
+#include "../Generation/Infinite.h"
 
 // Where the dungeons are (World/Dungeon/DungeonFiles SiteOf, the moats, the ford of the first cave) : in the painted world (World/Borders),
 // the valley has the Tree (the region of the start : SiteOf), each land but the Racines its masterpiece (the Tree is theirs : the Pinceaux
@@ -27,10 +24,15 @@ namespace dungeon {
 		bool stands(int rx, int ry, int x, int y) const;
 		// The masterpieces of the lands : their regions, their faction
 		const std::map<std::pair<int, int>, int>& masterpieces() const { return m_masterpieces; }
+		// The frozen lake (SCRIPTING.md "The frozen lake") : in the Beyond, the nearest region to the start that has room for it ; no other
+		// dungeon in its region. None without borders
+		const std::optional<worldgen::Pond>& lake() const { return m_lake; }
+		std::optional<std::pair<int, int>> lakeRegion() const;
 
 	private:
 		bool inside(int rx, int ry) const;
 		const borders::Borders* m_borders = nullptr;
 		std::map<std::pair<int, int>, int> m_masterpieces;
+		std::optional<worldgen::Pond> m_lake;
 	};
 }

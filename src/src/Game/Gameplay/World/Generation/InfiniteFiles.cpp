@@ -8,6 +8,7 @@
 #include "Png.h"
 #include "../Dungeon/DungeonFiles.h"
 #include "../Dungeon/Moat.h"
+#include "../Dungeon/LakeCave.h"
 #include "../Dungeon/Croquis.h"
 #include "../Dungeon/Cave.h"
 
@@ -95,6 +96,7 @@ void worldgen::InfiniteWriter::prepare() {
 	}
 	m_world->setFord(m_ford->sand);
 	m_world->setMoats([this](int rx, int ry) { return dungeon::MoatOf(*m_plain, m_places, rx, ry); });
+	m_world->setLake(m_places.lake());
 	m_dungeons = dungeon::LoadCatalog(m_resources.dungeons);
 	auto data = std::make_unique<Data>();
 	const auto root = m_resources.root + "/Worldgen";
@@ -200,6 +202,15 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 	}
+	// (The frozen lake : its islet, its stone)
+	if (const auto& lake = m_places.lake(); lake && std::abs(RegionOf(lake->middle.first, lake->middle.second).first - rx) <= 1 && std::abs(RegionOf(lake->middle.first, lake->middle.second).second - ry) <= 1) {
+		for (auto dy = -lake->island; dy <= lake->island; dy++) {
+			for (auto dx = -lake->island; dx <= lake->island; dx++) {
+				clear.emplace_back(lake->middle.first + dx, lake->middle.second + dy);
+				clear.emplace_back(lake->middle.first + dx / 2, lake->middle.second + lake->water + 2 + dy / 4);
+			}
+		}
+	}
 	built->plan->setClear(clear);
 	built->world = built->plan->build(m_data->shapes, m_data->templates);
 	checkStop();
@@ -265,6 +276,15 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 					write(1 + static_cast<int>(land), *site);
 				}
 			}
+		}
+	}
+	// The frozen lake : its cave, with its region (its way out : the block before its mouth, on its islet)
+	if (const auto region = m_places.lakeRegion(); region && *region == Cell2{ rx, ry }) {
+		const auto [mx, my] = m_places.lake()->middle;
+		const auto mouth = dungeon::Mouth{ "w_" + std::to_string(FloorDiv(mx, Chunk)) + "_" + std::to_string(FloorDiv(my + 1, Chunk)), FloorMod(mx, Chunk), FloorMod(my + 1, Chunk) };
+		const auto level = m_world->zoneLevel(FloorDiv(mx, Chunk), FloorDiv(my, Chunk)) + 5;
+		for (const auto& floor : dungeon::LakeFloors(dungeon::LakePlan(static_cast<std::uint64_t>(m_seed)), level, mouth, rx, ry)) {
+			dungeon::WriteFloor(floor, "lac", false, false, m_data->corr, m_folder);
 		}
 	}
 	// The haunted cave (the Etude of the Forges and the Pinceaux) : its rooms, with the region of the middle of its crossing
@@ -409,6 +429,21 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	}
 	if (const auto moat = m_world->moatOf(FloorDiv(cx, RegionChunks), FloorDiv(cy, RegionChunks)); moat) {
 		dungeon::AddStone(*moat, m_folder, cx, cy);
+	}
+	// The frozen lake : the mouth of its cave (under the trainer : in, the map of the season of the lake), the stone on its bank
+	if (const auto& lake = m_places.lake(); lake) {
+		const auto [mx, my] = lake->middle;
+		const auto [rx, ry] = RegionOf(mx, my);
+		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		const auto line = [&](const int x, const int y, const int trigger, const std::string& text) {
+			if (FloorDiv(x, Chunk) == cx && FloorDiv(y, Chunk) == cy) {
+				auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+				out << x - cx * Chunk << " " << y - cy * Chunk << " " << trigger << " " << text << "\n";
+			}
+		};
+		const auto entry = dungeon::LakeEntry(dungeon::LakePlan(static_cast<std::uint64_t>(m_seed)), 0);
+		line(mx, my, 2, "Levels/lake.miniska, enter, " + entry.substr(entry.find(',') + 2) + ", " + std::to_string(rx) + ", " + std::to_string(ry));
+		line(mx, my + lake->water + 2, 0, "Levels/lake.miniska, bank, " + std::to_string(mx) + ", " + std::to_string(my + lake->water + 2) + ", " + std::to_string(rx) + ", " + std::to_string(ry));
 	}
 }
 

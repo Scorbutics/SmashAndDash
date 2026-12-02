@@ -148,6 +148,10 @@ chunks::Season WorldStreamer::regionSeason(const int rx, const int ry) const {
 	}
 	const auto chosen = m_chosenSeason ? m_chosenSeason(rx, ry) : std::nullopt;
 	auto natural = chunks::NaturalSeason(rx, ry, *m_seed, m_startRegion.first, m_startRegion.second);
+	// (The frozen lake : the winter, until a season is painted on its stone)
+	if (m_places.lakeRegion() == std::make_pair(rx, ry)) {
+		natural = chunks::Season::Winter;
+	}
 	// (The region of a cave : its moat is water until a season is chosen there)
 	if (m_heights != nullptr && (natural == chunks::Season::Summer || natural == chunks::Season::Winter) && dungeon::CaveRegion(*m_heights, m_places, rx, ry)) {
 		natural = natural == chunks::Season::Summer ? chunks::Season::Spring : chunks::Season::Autumn;
@@ -222,6 +226,13 @@ chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
 	// (The water of the terrain : below 0.40 ; the sea does not dry)
 	// (The moat of a cave : shallow, whatever the terrain)
 	const auto region = worldgen::RegionOf(x, y);
+	// (The frozen lake : shallow, its bed in summer)
+	if (const auto& lake = m_places.lake(); lake) {
+		const auto dx = x - lake->middle.first, dy = y - lake->middle.second, d = dx * dx + dy * dy;
+		if (d <= lake->water * lake->water + lake->water) {
+			return d <= lake->island * lake->island + lake->island ? chunks::Depth::Land : chunks::Depth::Shallow;
+		}
+	}
 	auto moat = m_moats.find(region);
 	if (moat == m_moats.end()) {
 		auto in = std::ifstream{ WorldDirectory() + dungeon::MoatFile(region.first, region.second) };
@@ -618,6 +629,28 @@ void WorldStreamer::stageEtude(chunks::Images& images, const chunks::Coordinates
 	chunks::Obstacle(images, m_corr, obstacleDrawing(969), [&](int x, int y) { return at(x, y) == What::Rocks; });
 }
 
+void WorldStreamer::stageLake(chunks::Images& images, const chunks::Coordinates c) {
+	const auto& lake = m_places.lake();
+	if (!lake) {
+		return;
+	}
+	const auto originX = m_grid.originX(c), originY = m_grid.originY(c);
+	const auto [mx, my] = lake->middle;
+	if (mx + lake->water < originX || mx - lake->water >= originX + chunks::ChunkSide || my + lake->water < originY || my - lake->water >= originY + chunks::ChunkSide) {
+		return;
+	}
+	const auto within = [&](const int x, const int y, const int radius) {
+		const auto dx = originX + x - mx, dy = originY + y - my;
+		return dx * dx + dy * dy <= radius * radius + radius;
+	};
+	// (Its mouth : on the middle of its islet, its season whatever)
+	chunks::Floor(images, m_corr, etudeDrawing("cave_mouth"), 1, 4, [&](int x, int y) { return originX + x == mx && originY + y == my; });
+	const auto [rx, ry] = worldgen::RegionOf(mx, my);
+	if (regionSeason(rx, ry) == chunks::Season::Winter) {
+		chunks::Floor(images, m_corr, etudeDrawing("lake_thin_ice"), 1, 4, [&](int x, int y) { return within(x, y, lake->water) && !within(x, y, lake->island); }, true);
+	}
+}
+
 bool WorldStreamer::crossingOpen(const int k) const {
 	if (m_borders == nullptr || k < 0 || static_cast<std::size_t>(k) >= m_borders->plan().crossings.size() || !m_crossingSeason) {
 		return false;
@@ -743,6 +776,7 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 				stageEtude(images, c, static_cast<int>(k));
 			}
 		}
+		stageLake(images, c);
 		drawn.second = images.image[chunks::Chipset].height / static_cast<int>(BlockSize);
 		constexpr auto Side = chunks::ChunkSide;
 		const auto alphaOf = [](const double in) { return static_cast<std::uint8_t>(in <= 0. ? 255 : PaperAlpha * std::min(in, PaperFar) / PaperFar); };

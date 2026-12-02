@@ -822,6 +822,13 @@ const std::optional<worldgen::Block>& worldgen::Infinite::moatOf(int rx, int ry)
 }
 
 int worldgen::Infinite::moat(int x, int y) {
+	if (m_lake) {
+		const auto dx = x - m_lake->middle.first, dy = y - m_lake->middle.second, d = dx * dx + dy * dy;
+		const auto within = [d](int radius) { return d <= radius * radius + radius; };
+		if (within(m_lake->ground)) {
+			return within(m_lake->island) ? 1 : within(m_lake->water) ? 2 : 3;
+		}
+	}
 	if (!m_moats) {
 		return 0;
 	}

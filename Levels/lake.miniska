@@ -4,6 +4,9 @@
 # As a floor comes : floor, <floor>, <season>, <level>, <seed>, <x>, <y>... (the middle of its chambers : their guards) ; stone, <floor>, <x>,
 # <y>, <rx>, <ry> ; goal, <x>, <y>, <level> (its frozen pool, its master : the boss before it) ; champion, <x>, <y>, <level> (before the stairs to the last floor). Under the trainer : go, <floor>,
 # <x>, <y>, <rx>, <ry> (the stairs) ; out, <map>, <x>, <y>, <rx>, <ry> (the way out : not in winter, the ice up there too thin).
+# Outdoors (World/Generation/InfiniteFiles) : enter, <x>, <y>, <rx>, <ry> (the mouth on its islet, under the trainer : the first floor
+# in the season of the lake, on that block) ; bank, <x>, <y>, <rx>, <ry> (its stone on the bank : shore, <rx>, <ry>, talked to : the
+# seasons whose tint the trainer knows, the winter always).
 # Talked to : use, <floor>, <rx>, <ry> (a stone) ; fight, <name>, <species>, <level>, <grade>, <x>, <y>. The tools : set, <season>, <rx>,
 # <floor>, <rx>, <ry> (as a stone sets it, the trainer on that floor).
 Engine = import "bind:ska.engine"
@@ -13,6 +16,7 @@ Map = import "bind:game.map"
 Battle = import "bind:game.battle"
 Party = import "bind:game.party"
 Season = import "wd:Levels/season"
+Carnet = import "bind:game.carnet"
 
 # Sprites/Charsets : the old stone
 Stone = 991
@@ -68,6 +72,41 @@ use = function(floor: int, rx: string, ry: string) do
 		when 1 then "L'été boit le lac : les bassins peu profonds s'assèchent."
 		when 2 then "L'automne descend jusqu'ici : les feuilles s'amassent sur les chenaux."
 		else "L'hiver prend le lac : tout gèle, jusqu'aux bassins profonds. Les cascades se figent."
+	end
+	GameDialog.message(told)
+end
+
+# The stone on the bank : the seasons it knows (the tints of the trainer ; the winter, the lake's own)
+shore = function(rx: string, ry: string) do
+	now = season(rx, ry)
+	GameDialog.message("Une vieille pierre au bord du lac gelé. Ses quatre faces attendent une couleur.")
+	choices = []: string
+	seasons = []: int
+	Season.Names | (n, i) do
+		if i == Winter || Carnet.claimed("teinte_" + (i: string))
+			seasons = seasons + i
+			if i == now
+				choices = choices + (n + " (maintenant)")
+			else
+				choices = choices + n
+			end
+		end
+	end
+	choices = choices + "Ne rien changer"
+	answer = GameDialog.select("Quelle saison pour le lac ?", choices)
+	if answer < 0 || answer >= seasons.size() || seasons[answer] == now
+		return
+	end
+	s = seasons[answer]
+	Engine.setVariable(variable(rx, ry), s + 1)
+	player = Engine.entity("trainer")
+	Map.teleport(Map.name(), Map.blockX(player) - Map.originX(), Map.blockY(player) - Map.originY())
+	Map.waitTransition()
+	told = match s
+		when 0 then "Le printemps délie le lac : l'eau libre, jusqu'à l'îlot."
+		when 1 then "L'été boit le lac : son lit à sec mène à l'îlot."
+		when 2 then "L'automne ride le lac : l'eau libre, jusqu'à l'îlot."
+		else "Le lac regèle : une glace trop fine pour qui que ce soit."
 	end
 	GameDialog.message(told)
 end
@@ -145,6 +184,12 @@ run = function(args: string[]) do
 		use((args[1]: int), args[2], args[3])
 	else if what == "set"
 		set((args[1]: int), (args[2]: int), args[3], args[4])
+	else if what == "enter"
+		Map.teleport(mapOf(0, season(args[3], args[4])), (args[1]: int), (args[2]: int))
+	else if what == "bank"
+		placed("lac_rive", 0 - Stone, (args[1]: int), (args[2]: int), ["shore", args[3], args[4]])
+	else if what == "shore"
+		shore(args[1], args[2])
 	else if what == "go"
 		Map.teleport(mapOf((args[1]: int), season(args[4], args[5])), (args[2]: int), (args[3]: int))
 	else if what == "out"

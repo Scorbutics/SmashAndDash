@@ -5,6 +5,7 @@
 #include "../Generation/Region.h"
 #include "Ford.h"
 #include "Layout.h"
+#include "Moat.h"
 
 namespace {
 	constexpr int RegionSide = 320;
@@ -53,10 +54,28 @@ dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borde
 			m_masterpieces[std::get<2>(*best)] = static_cast<int>(land);
 		}
 	}
+	// The frozen lake : the Beyond, ring after ring around the start (the nearest first, then the first along a ring), away from the paper
+	const auto keep = [borders](const int x, const int y) { return borders->landAt(x, y) == borders::Land::Beyond && borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper; };
+	for (auto ring = 1; ring <= reach + 3 && !m_lake; ring++) {
+		for (auto j = -ring; j <= ring && !m_lake; j++) {
+			for (auto i = -ring; i <= ring && !m_lake; i++) {
+				if (std::max(std::abs(i), std::abs(j)) == ring && !inside(home.first + i, home.second + j)) {
+					m_lake = LakeSite(plain, home.first + i, home.second + j, keep);
+				}
+			}
+		}
+	}
+}
+
+std::optional<std::pair<int, int>> dungeon::Places::lakeRegion() const {
+	if (!m_lake) {
+		return std::nullopt;
+	}
+	return worldgen::RegionOf(m_lake->middle.first, m_lake->middle.second);
 }
 
 std::optional<int> dungeon::Places::at(worldgen::Infinite& plain, const int rx, const int ry, const std::pair<int, int> home) const {
-	if (std::make_pair(rx, ry) == home) {
+	if (std::make_pair(rx, ry) == home || lakeRegion() == std::make_pair(rx, ry)) {
 		return std::nullopt;
 	}
 	if (inside(rx, ry)) {

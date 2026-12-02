@@ -63,6 +63,13 @@ namespace worldgen {
 		const Cell& at(int x, int y) const { return terrain[static_cast<std::size_t>(y - y0) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x - x0)]; }
 	};
 
+	// The frozen lake (World/Dungeon/Places, the game only : the Python reference does not know it) : its middle, the radius of its islet,
+	// of its water, of the flat ground around
+	struct Pond {
+		Block middle;
+		int island = 0, water = 0, ground = 0;
+	};
+
 	class Infinite {
 	public:
 		explicit Infinite(std::int64_t seed);
@@ -87,7 +94,10 @@ namespace worldgen {
 		// The moats of the regions : the middle of the one of a region (World/Dungeon/Moat : the game only)
 		using Moats = std::function<std::optional<Block>(int rx, int ry)>;
 		void setMoats(Moats moats) { m_moats = std::move(moats); m_moat.clear(); }
-		// 0 none there, 1 its island, 2 its water, 3 the flat ground around
+		// The frozen lake, as a moat : its islet, its water, its ground
+		void setLake(std::optional<Pond> lake) { m_lake = std::move(lake); }
+		const std::optional<Pond>& lake() const { return m_lake; }
+		// 0 none there, 1 its island, 2 its water, 3 the flat ground around (a moat or the lake)
 		int moat(int x, int y);
 		const std::optional<Block>& moatOf(int rx, int ry);
 		// The blocks of water that are sand (World/Dungeon/Ford : the game only)
@@ -146,6 +156,7 @@ namespace worldgen {
 		std::unordered_set<std::uint64_t> m_ford;
 		Moats m_moats;
 		std::map<Cell2, std::optional<Block>> m_moat;
+		std::optional<Pond> m_lake;
 		std::optional<Cell2> m_start;
 	};
 }

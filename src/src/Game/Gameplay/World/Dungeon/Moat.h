@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <optional>
 #include <string>
 #include <utility>
@@ -19,4 +20,11 @@ namespace dungeon {
 	bool CaveRegion(worldgen::Infinite& plain, const Places& places, int rx, int ry);
 	// Where the world keeps it, for the seasons (World/WorldStreamer)
 	std::string MoatFile(int rx, int ry);
+	// The frozen lake (SCRIPTING.md "The frozen lake") : an islet (the mouth of its cave), its water, the flat ground around
+	constexpr int LakeIsland = 3;
+	constexpr int LakeWater = 14;
+	constexpr int LakeGround = 17;
+	// Its place in a region : open ground off the roads and the villages, "keep" says yes to each block of it (the Beyond, away from the
+	// paper) ; none when there is no such place
+	std::optional<worldgen::Pond> LakeSite(worldgen::Infinite& plain, int rx, int ry, const std::function<bool(int, int)>& keep);
 }

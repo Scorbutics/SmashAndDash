@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The chipset of the cave under the frozen lake (Resources/Dungeon/lac.png, .col, .mask, .prop) : the cave of the Marees (grotte.png, its
-# cells as they are) and the tiles of the lake (tools/render3d/scenes/lake.js : dungeon::Tile LakeIce .. LakeIceWall, from the cell 46)
+# cells as they are) and the tiles of the lake (tools/render3d/scenes/lake.js : dungeon::Tile LakeIce .. LakeIceWall, from the cell 46) ;
+# the thin ice of the lake above (Resources/Etude/lake_thin_ice.png)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 work=build/lake3d
@@ -34,5 +35,7 @@ for name, k, solid in TILES:
             mask.putpixel((i * 4 + cx, row * 4 + cy), (255, 255, 255) if solid else (0, 0, 0))
 for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
     image.save(f"Resources/Dungeon/lac.png{suffix}", "PNG")
+# The lake above in winter : a cell of the Etudes (World/WorldStreamer stageLake)
+Image.open(f"{work}/thinice.png").convert("RGB").save("Resources/Etude/lake_thin_ice.png")
 PY
 echo "Resources/Dungeon/lac.png"

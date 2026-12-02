@@ -182,6 +182,8 @@ private:
 	std::function<int(const std::string&)> m_variable;
 	// An Etude (a crossing between two lands : borders::EtudeOf) : its blocks as the chunk comes, by its stones, its lever, done
 	void stageEtude(chunks::Images& images, chunks::Coordinates c, int k);
+	// The frozen lake (World/Dungeon/Places lake) : the mouth of its cave on its islet ; its water too thin an ice to walk on in winter
+	void stageLake(chunks::Images& images, chunks::Coordinates c);
 	// The drawings of the obstacles of the crossings (a sheet of Sprites/Charsets : its first frame as a cell of the chipsets)
 	std::map<int, worldgen::RgbImage> m_obstacles;
 	const worldgen::RgbImage& obstacleDrawing(int sheet);

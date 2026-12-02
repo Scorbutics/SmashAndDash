@@ -417,6 +417,11 @@ int main(int argc, char** argv) {
 			}
 		}
 		std::printf("around the start (13 x 13 regions) : %d inside, %d in the Beyond, and the Tree\n", inside, beyond);
+		if (const auto& lake = places.lake()) {
+			std::printf("frozen lake at %d %d (region %d %d)\n", lake->middle.first, lake->middle.second, places.lakeRegion()->first, places.lakeRegion()->second);
+		} else {
+			std::printf("no frozen lake\n");
+		}
 		// The Blank islands around (their middle)
 		const auto sx = worldgen::FloorDiv(plan->start.first, 320 * BlankSquare), sy = worldgen::FloorDiv(plan->start.second, 320 * BlankSquare);
 		for (auto j = sy - 2; j <= sy + 2; j++) {

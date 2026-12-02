@@ -5,24 +5,31 @@ import glob
 import shutil
 import subprocess
 
-from caselib import _num, _quiet, _scene
+from caselib import _num, _quiet, _scene, _warp
 from sadlib import ROOT, Failure
 
 SEEDS = 6
 REGION = "900, 900"
+# (World/Dungeon/Moat.h LakeWater)
+LAKE_WATER = 14
 
 
-def setup(g, t):
-    g.speed(10)
+def _put(g, seed, mouth=("w_253_247", 20, 20), region=(900, 900)):
+    """Its maps written (this seed's, those of a case before gone) : the block the trainer comes in on, the way of the plan."""
     world = f"{g.folder}/Saves/save1/World"
-    # (Its maps : this seed's, those of a case before gone ; its variables as at the start)
     for old in glob.glob(f"{world}/w_lac_*"):
         shutil.rmtree(old)
-    out = subprocess.run([f"{ROOT}/build/bin/sad_lake_put", str(t.seed), "20", "w_253_247", "20", "20", "900", "900", f"{ROOT}/Resources/Chipsets/corr.png", world],
+    out = subprocess.run([f"{ROOT}/build/bin/sad_lake_put", str(seed), "20", *map(str, mouth), *map(str, region), f"{ROOT}/Resources/Chipsets/corr.png", world],
                          capture_output=True, text=True)
     if out.returncode:
         raise Failure(f"sad_lake_put : {out.stderr}")
-    lines = out.stdout.strip().split("\n")
+    return out.stdout.strip().split("\n")
+
+
+def _inside(g, t):
+    """The cave of the seed of the case, the trainer at its way in, in spring ; its guards beaten."""
+    g.speed(10)
+    lines = _put(g, t.seed)
     g.set("season_900_900", 1)
     for name in ["lac_champion", "lac_boss"] + [f"lac_{f}_{k}" for f in range(3) for k in range(6)]:
         g.set(name, 1)
@@ -46,6 +53,7 @@ def _to(g, x, y):
 
 def way(g, t):
     """The way of the plan, from spring : each stone, each stairs, then the frozen pool, in winter."""
+    _inside(g, t)
     t.check("a way", len(t.data) >= 4 and t.data[-1].startswith("goal"), t.data)
     for step in t.data:
         words = step.split()
@@ -68,6 +76,7 @@ def way(g, t):
 
 def out(g, t):
     """The way out : in winter the ice of the lake up there is too thin (a message, the trainer stays) ; in another season, out."""
+    _inside(g, t)
     entry = g.eval('p = Engine.entity("trainer")\nDev.reply((Map.blockX(p): string) + " " + (Map.blockY(p): string))').split()
     x, y = int(entry[0]), int(entry[1])
     # (The mat : 2 blocks below where the trainer came in)
@@ -84,3 +93,40 @@ def out(g, t):
     g.wait(1500)
     _quiet(g)
     t.check("summer : out", _map(g).startswith("w_2"), _map(g))
+
+
+def _lake():
+    """save1's lake (tools/border-lab places 7) : its middle, its region."""
+    out = subprocess.run([f"{ROOT}/tools/border-lab", "places", "7"], capture_output=True, text=True, timeout=60).stdout
+    line = next((line for line in out.split("\n") if line.startswith("frozen lake at")), None)
+    if line is None:
+        raise Failure("no frozen lake")
+    words = line.replace("(", "").replace(")", "").split()
+    return (int(words[3]), int(words[4])), (int(words[6]), int(words[7]))
+
+
+def above(g, t):
+    """The lake of save1 : winter, its thin ice neither walked on (its islet out of reach) ; painted summer, its bed walked to the islet,
+    the mouth : the first floor of the cave in summer ; out of it, back on the islet."""
+    (mx, my), (rx, ry) = _lake()
+    g.speed(10)
+    # (Its cave as the world writes it with its region : the plan of the seed of the world, its way out before the mouth)
+    _put(g, 7, (f"w_{mx // 40}_{(my + 1) // 40}", mx % 40, (my + 1) % 40), (rx, ry))
+    g.set(f"season_{rx}_{ry}", 0)
+    _warp(g, mx, my + LAKE_WATER + 4)
+    t.check("winter, of itself", _num(g, "Map.season()") == 3, _num(g, "Map.season()"))
+    t.check("the thin ice : no way to the islet", _to(g, mx, my + 1) != "arrived")
+    t.shot("winter")
+    g.set(f"season_{rx}_{ry}", 2)
+    _warp(g, mx, my + LAKE_WATER + 4)
+    t.check("summer : its bed to the islet", _to(g, mx, my + 1) == "arrived", _map(g))
+    t.shot("summer")
+    _to(g, mx, my)
+    g.wait(1200)
+    t.check("the mouth : the cave in summer", _map(g) == "w_lac_0_1", _map(g))
+    entry = g.eval('p = Engine.entity("trainer")\nDev.reply((Map.blockX(p): string) + " " + (Map.blockY(p): string))').split()
+    _to(g, int(entry[0]), int(entry[1]) + 2)
+    g.wait(1500)
+    _quiet(g)
+    t.check("out : on the islet", _map(g).startswith("w_2") and g.eval('p = Engine.entity("trainer")\nDev.reply((Map.blockX(p): string) + " " + (Map.blockY(p): string))') == f"{mx} {my + 1}",
+            (_map(g), g.eval('p = Engine.entity("trainer")\nDev.reply((Map.blockX(p): string) + " " + (Map.blockY(p): string))')))

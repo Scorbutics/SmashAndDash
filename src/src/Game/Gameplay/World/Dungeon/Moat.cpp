@@ -59,3 +59,40 @@ std::optional<worldgen::Block> dungeon::MoatOf(worldgen::Infinite& plain, const 
 	}
 	return std::nullopt;
 }
+
+std::optional<worldgen::Pond> dungeon::LakeSite(worldgen::Infinite& plain, const int rx, const int ry, const std::function<bool(int, int)>& keep) {
+	using namespace worldgen;
+	constexpr auto Margin = 48;
+	constexpr auto Tries = 120;
+	const auto seed = plain.seed();
+	for (auto k = 0; k < Tries; k++) {
+		const auto x = rx * Region + Margin + static_cast<int>(H01(rx * 1000 + k, ry, seed + 840) * (Region - 2 * Margin));
+		const auto y = ry * Region + Margin + static_cast<int>(H01(rx * 1000 + k, ry, seed + 841) * (Region - 2 * Margin));
+		// (Its islet in the middle of a chunk : the mouth and the block before it of one chunk)
+		const auto lx = FloorMod(x, Chunk), ly = FloorMod(y, Chunk);
+		if (lx < 4 || lx > Chunk - 5 || ly < 5 || ly > Chunk - 5) {
+			continue;
+		}
+		auto ok = true;
+		for (auto dy = -LakeGround - 3; dy <= LakeGround + 3 && ok; dy += 3) {
+			for (auto dx = -LakeGround - 3; dx <= LakeGround + 3 && ok; dx += 3) {
+				ok = plain.ocean(x + dx, y + dy) == Sea::None && plain.height(x + dx, y + dy) >= 0.42 && keep(x + dx, y + dy);
+			}
+		}
+		for (auto dy = -LakeGround - 1; dy <= LakeGround + 1 && ok; dy++) {
+			for (auto dx = -LakeGround - 1; dx <= LakeGround + 1 && ok; dx++) {
+				ok = !plain.onRoad(x + dx, y + dy);
+			}
+		}
+		for (const auto dy : { -30, 0, 30 }) {
+			for (const auto dx : { -30, 0, 30 }) {
+				const auto* v = ok ? plain.villageOf(x + dx, y + dy) : nullptr;
+				ok = ok && (v == nullptr || std::max(std::abs(v->v.center.first - x), std::abs(v->v.center.second - y)) > 60);
+			}
+		}
+		if (ok) {
+			return Pond{ Block{ x, y }, LakeIsland, LakeWater, LakeGround };
+		}
+	}
+	return std::nullopt;
+}

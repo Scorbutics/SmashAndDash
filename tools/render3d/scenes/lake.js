@@ -6,6 +6,8 @@
 //   lily     the water of spring up to a ledge, lily pads packed over it (walked on)
 //   leaves   a channel of autumn, its leaves heaped over the water (walked on)
 //   icewall  a cascade frozen in winter : columns of ice from the rock (a wall)
+//   thinice  the lake above in winter (Resources/Etude/lake_thin_ice.png, World/WorldStreamer stageLake) : a skin of ice, the dark water
+//            under it, its cracks and holes (a wall : neither walked on nor sailed)
 export function build(THREE, S, options = {}) {
 	const root = new THREE.Group();
 	const rand = S.random(31);
@@ -60,7 +62,21 @@ export function build(THREE, S, options = {}) {
 		part(icewall, column, -0.4 + k * 0.16, h / 2, -0.15 + (rand() - 0.5) * 0.2);
 	}
 
-	const groups = { ice, bed, lily, leaves, icewall };
+	const thinice = new THREE.Group();
+	part(thinice, S.box(1.02, 0.03, 1.02, "#2f6f94", 0.01, { flat: true }), 0, 0, 0);
+	part(thinice, S.box(1.0, 0.02, 1.0, "#9cc9df", 0.01, { flat: true }), 0, 0.03, 0);
+	for (let k = 0; k < 3; k++) {
+		const hole = S.blob(0.08 + rand() * 0.06, 0.01, 0.06 + rand() * 0.05, "#1f5576", { flat: true });
+		part(thinice, hole, -0.3 + rand() * 0.6, 0.045, -0.3 + rand() * 0.6);
+	}
+	for (let k = 0; k < 7; k++) {
+		const crack = S.box(0.25 + rand() * 0.35, 0.012, 0.02, "#2a5d7c", 0.01, { flat: true });
+		crack.rotation.y = rand() * Math.PI;
+		crack.userData.noInk = true;
+		part(thinice, crack, -0.35 + rand() * 0.7, 0.05, -0.35 + rand() * 0.7);
+	}
+
+	const groups = { ice, bed, lily, leaves, icewall, thinice };
 	for (const g of Object.values(groups)) {
 		S.ink(g);
 		root.add(g);
