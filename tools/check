@@ -99,7 +99,7 @@ RULES = (
     (r"Levels/start\.miniska|tools/(start-play|newgame-play)", ("build", "tests", "starts", "newgames", "doctor-new")),
     # The script tests and their fakes ; the tools of the assets (their outputs have rules of their own) ; the labs
     (r"tests/[a-z_]+_test\.miniska|tests/fakes/.*", ("build", "tests")),
-    (r"tools/(assets|render3d|species|tilegen)/.*|tools/(ghost-lab|border-lab)", ()),
+    (r"tools/(assets|render3d|species|tilegen)/.*|tools/(ghost-lab|border-lab|lake-lab)", ()),
     (r"tools/agent/.*\.miniska", ("build",)),
     # What the cases run on : all of them
     (r"tools/(case|caselib\.py|sadlib\.py|warm\.py)", ("build", "cases")),

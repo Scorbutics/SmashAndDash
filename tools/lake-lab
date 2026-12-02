@@ -1,0 +1,7 @@
+#!/bin/sh
+# tools/lake-lab : the cave under the frozen lake (World/Dungeon/Lake : the plan the game writes), without the game
+#   draw <seed> [season]     its floors (0 spring .. 3 winter ; all four : none given), its way of fewest changes from each season
+#   seeds <first> <last>     each seed : the changes it asks for, come in by spring, summer, autumn
+#   test <first> <last>      exit 1 when a plan asks for fewer than 3 changes, or its blocks do not agree with its plan
+cd "$(dirname "$0")/.." || exit 2
+exec build/bin/sad_lake_lab "$@"
