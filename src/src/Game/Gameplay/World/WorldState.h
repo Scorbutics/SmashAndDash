@@ -172,6 +172,8 @@ public:
 	static bool waterOnly(int species);
 	bool holdsCarnet();
 	bool holdsBrush();
+	// The trainer runs (its RunnerComponent : TrainerThings.h)
+	bool trainerRuns();
 	// The new stages since the last call (the notices to show)
 	std::vector<std::pair<int, Carnet::Stage>> takeCarnetNews();
 	ska::cp::Space& getSpace();

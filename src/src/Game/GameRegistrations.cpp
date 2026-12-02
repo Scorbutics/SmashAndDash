@@ -27,6 +27,7 @@ SKA_DEFINE_COMPONENT(FighterComponent);
 SKA_DEFINE_COMPONENT(MovementModeComponent);
 SKA_DEFINE_COMPONENT(BrushComponent);
 SKA_DEFINE_COMPONENT(CarnetComponent);
+SKA_DEFINE_COMPONENT(RunnerComponent);
 SKA_DEFINE_COMPONENT(GridMovementComponent);
 SKA_DEFINE_COMPONENT(PokeballComponent);
 SKA_DEFINE_COMPONENT(MobSpawnAreaComponent);

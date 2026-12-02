@@ -459,8 +459,8 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 	});
 	m_builder.bindField("give", [&worldState](std::vector<ska::NodeValue> params) {
 		const auto& thing = String(params[0]);
-		if (thing != "brush" && thing != "carnet") {
-			throw std::runtime_error("unknown thing \"" + thing + "\" (things : brush, carnet)");
+		if (thing != "brush" && thing != "carnet" && thing != "run") {
+			throw std::runtime_error("unknown thing \"" + thing + "\" (things : brush, carnet, run)");
 		}
 		worldState.give(thing);
 		return ska::NodeValue{};

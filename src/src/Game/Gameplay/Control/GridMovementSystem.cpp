@@ -288,7 +288,8 @@ void GridMovementSystem::refresh(unsigned int ellapsedTime) {
 		}
 
 		const auto locked = mode != nullptr && mode->mode == "locked";
-		const auto running = (mode != nullptr && mode->mode == "run") || m_toggles[ska::Run];
+		// (The run key : a trainer that runs ; a script makes anyone run)
+		const auto running = (mode != nullptr && mode->mode == "run") || (m_toggles[ska::Run] && m_worldState.trainerRuns());
 		const auto blockSize = static_cast<float>(m_worldState.getWorld().getBlockSize());
 
 		auto finished = false;

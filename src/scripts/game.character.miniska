@@ -60,7 +60,8 @@ patrol = function(entity: int, path: string) do end
 pace = function(entity: int, percent: int) do end
 
 # The trainer is given something, its own for good once the start of its game says so (Levels/start.miniska, TrainerThings.h) :
-# "brush" (the world gains its colours where it goes), "carnet" (the Pokemon it meets are noted)
+# "brush" (the world gains its colours where it goes), "carnet" (the Pokemon it meets are noted), "run" (it runs : its own for good with the
+# Carnet mark "course", Levels/painted.miniska)
 give = function(thing: string) do end
 
 # Movement mode of a character controlled by the player : "walk" (normal), "run" (faster), "locked" (it does not move nor

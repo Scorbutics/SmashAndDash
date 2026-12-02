@@ -324,6 +324,8 @@ void WorldState::give(const std::string& thing) {
 	} else if (thing == "carnet" && !m_entityManager.hasComponent<CarnetComponent>(*trainer)) {
 		m_entityManager.addComponent<CarnetComponent>(*trainer, CarnetComponent{});
 		carnetSyncTeam(true);
+	} else if (thing == "run" && !m_entityManager.hasComponent<RunnerComponent>(*trainer)) {
+		m_entityManager.addComponent<RunnerComponent>(*trainer, RunnerComponent{});
 	}
 }
 
@@ -336,6 +338,10 @@ void WorldState::equipTrainer() {
 	const auto starting = !m_carnet.claimed("depart_fini") && (m_carnet.claimed("depart_ouvert") || Team{ m_saveManager.getPathName() }.size() == 0);
 	if (!starting || m_carnet.claimed("depart_pinceau")) {
 		give("brush");
+	}
+	// (The run : earned ; the saves from before the start had it)
+	if (m_carnet.claimed("course") || (!m_carnet.claimed("depart_ouvert") && Team{ m_saveManager.getPathName() }.size() > 0)) {
+		give("run");
 	}
 	if (!starting) {
 		give("carnet");
@@ -418,6 +424,11 @@ std::optional<int> WorldState::fighterIndex() {
 bool WorldState::holdsCarnet() {
 	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
 	return trainer != nullptr && m_entityManager.hasComponent<CarnetComponent>(*trainer);
+}
+
+bool WorldState::trainerRuns() {
+	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
+	return trainer != nullptr && m_entityManager.hasComponent<RunnerComponent>(*trainer);
 }
 
 bool WorldState::holdsBrush() {
@@ -841,7 +852,7 @@ ska::EntityId WorldState::createWild(const int monster, const int level, const i
 		grid.mode = GridMovementComponent::Mode::Wander;
 		grid.wait = static_cast<unsigned int>(500 + rand() % 1500);
 		const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
-		ReactToPlayer(grid, wild.attitude, trainer == nullptr ? 0 : *trainer);
+		ReactToPlayer(grid, wild.attitude, trainer == nullptr ? 0 : *trainer, trainerRuns());
 		m_entityManager.addComponent<GridMovementComponent>(mob, std::move(grid));
 	}
 	m_entityManager.addComponent<WildPokemonComponent>(mob, std::move(wild));
