@@ -140,7 +140,8 @@ worldgen::RgbImage chunks::CellOfSheet(const worldgen::RgbImage& sheet) {
 	return cell;
 }
 
-int chunks::Floor(Images& images, const worldgen::RgbImage& corr, const worldgen::RgbImage& drawing, const int column, const int row, const std::function<bool(int, int)>& there) {
+int chunks::Floor(Images& images, const worldgen::RgbImage& corr, const worldgen::RgbImage& drawing, const int column, const int row, const std::function<bool(int, int)>& there,
+	const bool solid) {
 	auto& chipset = images.image[Chipset];
 	auto& ground = images.image[Ground];
 	const auto added = chipset.height / Tile;
@@ -179,6 +180,15 @@ int chunks::Floor(Images& images, const worldgen::RgbImage& corr, const worldgen
 	}
 	AddRow(images.image[Collisions], 1, 255);
 	AddRow(images.image[Properties], 1, 0);
-	AddRow(images.image[Mask], 4, 0);
+	auto& mask = images.image[Mask];
+	AddRow(mask, 4, 0);
+	if (solid) {
+		std::fill(images.image[Collisions].at(0, added), images.image[Collisions].at(0, added) + 3, 0);
+		if (mask.width >= 4) {
+			for (auto y = 0; y < 4; y++) {
+				std::fill(mask.at(0, added * 4 + y), mask.at(0, added * 4 + y) + 12, 255);
+			}
+		}
+	}
 	return count;
 }

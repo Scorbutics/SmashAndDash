@@ -1,0 +1,76 @@
+# The charcoal kiln : the Etude of the Racines and the Forges, the crossing between their lands (Levels/etude.miniska ; its blocks :
+# WorldStreamer::stageEtude ; SCRIPTING.md "The Etudes"). On the side of the Racines a ravine, vines grown across it when its stones are
+# painted spring ; on the side of the Forges a thicket of brambles. The kiln on its crest, lit when the stones are painted winter (its lever
+# etude_<k> : 1 lit) : the brambles burn to ashes, the vines too (the way back cut until it is put out, or crossed).
+# The generator places it (InfiniteWriter::write) : place, <k>, <x>, <y>.
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Etude = import "wd:Levels/etude"
+
+# Sprites/Charsets : the brazier, cold and lit (Levels/brazier.miniska)
+Cold = 989
+Lit = 990
+Winter = 3
+
+lit = function(k: int) : bool do
+	return Engine.variable(Etude.variable(k)) == 1
+end
+
+named = function(k: int) : string do
+	return "four_" + (k: string)
+end
+
+use = function(k: int) do
+	if Etude.done(k)
+		GameDialog.message("Le four couve doucement : les cendres gardent le passage ouvert.")
+		return
+	end
+	if lit(k)
+		if GameDialog.choice("Étouffer le feu du four ? Les ronces repousseront.") == false
+			return
+		end
+		Engine.setVariable(Etude.variable(k), 0)
+		Character.setSprite(Engine.entity(named(k)), 0 - Cold, false)
+		Etude.reload()
+		GameDialog.message("Le feu s'éteint sous la terre. Les ronces reprennent leur place.")
+		return
+	end
+	# (The season painted on the stones : passage_<k>, 1 + the season)
+	if Engine.variable("passage_" + (k: string)) != Winter + 1
+		GameDialog.message("Le bois est vert et le four ne prend pas.¤Il lui faudrait le froid sec des Forges.")
+		return
+	end
+	if GameDialog.choice("Allumer le four ? Le feu gagnera les ronces... et tout ce qui brûle.") == false
+		return
+	end
+	Engine.setVariable(Etude.variable(k), 1)
+	Character.setSprite(Engine.entity(named(k)), 0 - Lit, true)
+	Map.shake(400, 3)
+	Etude.reload()
+	GameDialog.message("Le four ronfle. Les ronces des Forges s'embrasent et tombent en cendres.")
+end
+
+place = function(k: int, x: int, y: int) do
+	if Engine.exists(Engine.entity(named(k)))
+		return
+	end
+	sprite = Cold
+	if lit(k) || Etude.done(k)
+		sprite = Lit
+	end
+	entity = Character.addCharacter(0 - sprite, x, y, named(k), "Levels/kiln.miniska", ["use", (k: string)])
+	Character.anchor(entity)
+	if sprite == Lit
+		Character.setSprite(entity, 0 - Lit, true)
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "place"
+		place((args[1]: int), (args[2]: int), (args[3]: int))
+	else if args[0] == "use"
+		use((args[1]: int))
+	end
+end

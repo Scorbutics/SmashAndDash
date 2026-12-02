@@ -43,10 +43,28 @@ namespace borders {
 		double param = 0.;
 	};
 
-	// The crossing between the Racines and the Marees : their Etude, the dam (spring and summer : Levels/dam.miniska, WorldStreamer::stageDam)
-	inline bool Dam(const Crossing& c) {
+	// The Etudes : the crossings between two neighbouring lands, a puzzle each (SCRIPTING.md "The Etudes" ; their blocks :
+	// WorldStreamer::stageEtude, their scripts : Levels/etude.miniska and one of their own). The Racines and the Marees : the dam (spring and
+	// summer : Levels/dam.miniska) ; the Racines and the Forges : the charcoal kiln (spring and winter : Levels/kiln.miniska)
+	enum class Etude { None, Dam, Kiln };
+	// Where a block is in an Etude : out of it, its landings (a deck 2 blocks onto each bank), its band (the crest, each land its side)
+	enum class EtudePart { Out, Landing, Band };
+	constexpr double EtudeLanding = 2.;
+	// What a block of an Etude is (WorldStreamer::stageEtude draws it : its floors walked on, its walls)
+	enum class EtudeCell { Out, Water, Bed, Lily, Rocks, Deck, Ravine, Vines, Thicket, Ashes };
+	// The state of an Etude : the season painted on its stones (-1 none), its lever (etude_<k> : the dam, the basin of the Racines high ;
+	// the kiln, lit), crossed once (etude_<k>_fini : open for good)
+	struct EtudeState {
+		int season = -1;
+		bool lever = false;
+		bool done = false;
+	};
+	inline Etude EtudeOf(const Crossing& c) {
 		const auto a = static_cast<int>(c.a), b = static_cast<int>(c.b);
-		return std::min(a, b) == static_cast<int>(Land::Racines) && std::max(a, b) == static_cast<int>(Land::Marees);
+		if (std::min(a, b) != static_cast<int>(Land::Racines)) {
+			return Etude::None;
+		}
+		return std::max(a, b) == static_cast<int>(Land::Marees) ? Etude::Dam : std::max(a, b) == static_cast<int>(Land::Forges) ? Etude::Kiln : Etude::None;
 	}
 
 	struct Plan {
@@ -92,6 +110,10 @@ namespace borders {
 		double paperAt(double x, double y, bool crossings = true) const;
 		// Where a point is in the way through a crossing (blocks) : along the border (0 its middle), across it (0 on the line of the border)
 		std::pair<double, double> crossingFrame(int k, double x, double y) const;
+		// The part of the Etude of the crossing k a block is in (EtudeOf : it is one)
+		EtudePart etudePart(int k, int x, int y) const;
+		// What a block of the Etude of the crossing k is, in that state (its landings and its crest a deck, each land its side : its rules)
+		EtudeCell etudeCell(int k, int x, int y, const EtudeState& state) const;
 		// The crossing a block is in (its way through the paper), -1 : none
 		int crossingAt(int x, int y) const;
 		// The player, with these tints (a bit each) and those crossings opened (a bit each), may stand on this block

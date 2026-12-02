@@ -291,10 +291,10 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		const auto inChunk = [cx, cy](const Block& b) { return FloorDiv(b.first, Chunk) == cx && FloorDiv(b.second, Chunk) == cy; };
 		for (auto k = 0u; k < crossings.size(); k++) {
 			const auto& crossing = crossings[k];
-			const auto dam = borders::Dam(crossing);
-			// (The dam : a third stone on its crest)
+			const auto etude = borders::EtudeOf(crossing);
+			// (An Etude : a third stone on its crest)
 			auto stones = std::vector<std::pair<int, Block>>{ { 0, crossing.stoneA }, { 1, crossing.stoneB } };
-			if (dam) {
+			if (etude != borders::Etude::None) {
 				stones.emplace_back(2, crossing.at);
 			}
 			for (const auto& [side, stone] : stones) {
@@ -304,21 +304,34 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 				}
 				// (The dam : its handwheel beside the stone of each bank)
 				const auto wheel = Block{ stone.first + 1, stone.second };
-				if (dam && side < 2 && inChunk(wheel)) {
+				if (etude == borders::Etude::Dam && side < 2 && inChunk(wheel)) {
 					out << wheel.first - cx * Chunk << " " << wheel.second - cy * Chunk << " 0 Levels/dam.miniska, wheel, " << k << ", " << wheel.first << ", " << wheel.second << "\n";
 				}
 			}
-			// The dam : the ends of its way, where the trainer comes onto it from a bank (crossed from a bank to the other : done)
-			if (dam) {
-				for (auto y = cy * Chunk; y < (cy + 1) * Chunk; y++) {
-					for (auto x = cx * Chunk; x < (cx + 1) * Chunk; x++) {
-						if (m_borders->crossingAt(x, y) != static_cast<int>(k) || m_borders->paperAt(x + 0.5, y + 0.5, false) < -0.5) {
-							continue;
-						}
-						const auto t = m_borders->crossingFrame(static_cast<int>(k), x + 0.5, y + 0.5).second;
-						if (std::abs(t) >= 6. && std::abs(t) < 7.5) {
-							out << x - cx * Chunk << " " << y - cy * Chunk << " 2 Levels/dam.miniska, reach, " << k << ", " << (t < 0. ? 0 : 1) << "\n";
-						}
+			if (etude == borders::Etude::None) {
+				continue;
+			}
+			// (The kiln : on its crest, 2 blocks aside from its stone, across the way)
+			if (etude == borders::Etude::Kiln) {
+				const auto u = [&](const int dx, const int dy) { return m_borders->crossingFrame(static_cast<int>(k), crossing.at.first + dx + 0.5, crossing.at.second + dy + 0.5).first; };
+				const auto alongX = std::abs(u(1, 0) - u(0, 0)) >= std::abs(u(0, 1) - u(0, 0));
+				const auto kiln = alongX ? Block{ crossing.at.first + 2, crossing.at.second } : Block{ crossing.at.first, crossing.at.second + 2 };
+				if (inChunk(kiln)) {
+					out << kiln.first - cx * Chunk << " " << kiln.second - cy * Chunk << " 0 Levels/kiln.miniska, place, " << k << ", " << kiln.first << ", " << kiln.second << "\n";
+				}
+			}
+			// The ends of its way, where the trainer comes onto it from a bank (crossed from a bank to the other : done, the stroke of its two
+			// lands, the Carnet mark trait_<a>_<b>)
+			const auto stroke = "trait_" + std::to_string(std::min(static_cast<int>(crossing.a), static_cast<int>(crossing.b))) + "_"
+				+ std::to_string(std::max(static_cast<int>(crossing.a), static_cast<int>(crossing.b)));
+			for (auto y = cy * Chunk; y < (cy + 1) * Chunk; y++) {
+				for (auto x = cx * Chunk; x < (cx + 1) * Chunk; x++) {
+					if (m_borders->crossingAt(x, y) != static_cast<int>(k) || m_borders->paperAt(x + 0.5, y + 0.5, false) < -0.5) {
+						continue;
+					}
+					const auto t = m_borders->crossingFrame(static_cast<int>(k), x + 0.5, y + 0.5).second;
+					if (std::abs(t) >= 6. && std::abs(t) < 7.5) {
+						out << x - cx * Chunk << " " << y - cy * Chunk << " 2 Levels/etude.miniska, reach, " << k << ", " << (t < 0. ? 0 : 1) << ", " << stroke << "\n";
 					}
 				}
 			}

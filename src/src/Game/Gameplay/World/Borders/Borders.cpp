@@ -226,6 +226,67 @@ std::pair<double, double> borders::Borders::crossingFrame(const int k, const dou
 	return { r - c.param, r * std::sin(Signed(a - rayAt(c.line - 2, r))) };
 }
 
+borders::EtudePart borders::Borders::etudePart(const int k, const int x, const int y) const {
+	const auto wx = x + 0.5, wy = y + 0.5;
+	const auto [u, t] = crossingFrame(k, wx, wy);
+	constexpr auto Half = Paper / 2.;
+	// (A bank lower than the way, the rim of its terrace : never climbed)
+	if (std::abs(u) <= CrossingWidth / 2. && std::abs(t) >= Half && std::abs(t) < Half + EtudeLanding && landAt(x, y) != Land::Paper) {
+		return EtudePart::Landing;
+	}
+	// (Its band all of it : a block of land inside it too, an island the edge of the paper left there)
+	const auto inside = std::abs(u) <= CrossingWidth / 2. + 0.5 && std::abs(t) < Half;
+	if (inside || (crossingAt(x, y) == k && paperAt(wx, wy, false) >= -0.5)) {
+		return EtudePart::Band;
+	}
+	return EtudePart::Out;
+}
+
+namespace {
+	// The way through the basin, the ravine of the Racines : a band about 3 blocks wide that wanders across
+	bool Path(const double u, const double t) {
+		return std::abs(u - 1.1 * std::sin(t * 0.6)) < 1.5;
+	}
+
+	// A block of the band of an Etude, out of its crest, on the side of the land "land"
+	borders::EtudeCell EtudeSide(const borders::Etude etude, const borders::Land land, const double u, const double t, const borders::EtudeState& s) {
+		const auto racines = land == borders::Land::Racines;
+		switch (etude) {
+		case borders::Etude::Dam:
+			// The Racines : their lilies, the basin high and in spring ; the Marees : their bed, low (the one of the Racines high) and in summer
+			if (racines) {
+				return (s.done || (s.lever && s.season == 0)) && Path(u, t) ? borders::EtudeCell::Lily : s.lever || s.done ? borders::EtudeCell::Water : borders::EtudeCell::Rocks;
+			}
+			return s.done || (s.lever && s.season == 1) ? borders::EtudeCell::Bed : borders::EtudeCell::Water;
+		case borders::Etude::Kiln:
+			// The Racines : a ravine, the vines grown across it in spring (the kiln lit burns them) ; the Forges : a thicket, burnt by the kiln lit
+			// (painted winter on the crest to light it)
+			if (racines) {
+				return (s.done || (s.season == 0 && !s.lever)) && Path(u, t) ? borders::EtudeCell::Vines : borders::EtudeCell::Ravine;
+			}
+			return s.done || s.lever ? borders::EtudeCell::Ashes : borders::EtudeCell::Thicket;
+		case borders::Etude::None:
+			break;
+		}
+		return borders::EtudeCell::Out;
+	}
+}
+
+borders::EtudeCell borders::Borders::etudeCell(const int k, const int x, const int y, const EtudeState& state) const {
+	const auto part = etudePart(k, x, y);
+	if (part == EtudePart::Out) {
+		return EtudeCell::Out;
+	}
+	if (part == EtudePart::Landing) {
+		return EtudeCell::Deck;
+	}
+	// The crest across the middle ; each land its side
+	// (Ways about 3 blocks wide : a way of 1 or 2 between two waters, the trainer brushes the water all along, the surf stops it)
+	const auto& crossing = m_plan.crossings[static_cast<std::size_t>(k)];
+	const auto [u, t] = crossingFrame(k, x + 0.5, y + 0.5);
+	return std::abs(t) < 1.25 ? EtudeCell::Deck : EtudeSide(EtudeOf(crossing), t < 0. ? crossing.a : crossing.b, u, t, state);
+}
+
 bool borders::Borders::inCrossing(const Crossing& c, const int x, const int y) const {
 	const auto dx = static_cast<double>(x - m_plan.start.first), dy = static_cast<double>(y - m_plan.start.second);
 	const auto r = std::sqrt(dx * dx + dy * dy);

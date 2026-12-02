@@ -1,4 +1,6 @@
 """What the cases share (tools/case, tools/cases/*.py) : where they are played, the player free, a team, no storm."""
+import math
+
 from sadlib import Failure
 
 PLACE = ("w_265_247", 20, 20)
@@ -62,3 +64,56 @@ def _place(g, distance):
     g.eval(f'Map.placeStorm({distance})\nDev.reply("")')
     g.wait(300)
     _quiet(g)
+
+
+def _etude(g, first, second):
+    """The Etude between two lands (the crossing of the borders, tools/cases dam, kiln) : its index, its middle, the stones of their banks."""
+    lines = open(f"{g.folder}/Saves/save1/World/borders.txt").read().split("\n")
+    top = next(i for i, line in enumerate(lines) if line.startswith("crossings")) + 1
+    for k, line in enumerate(lines[top:top + int(lines[top - 1].split()[1])]):
+        a, b, ax, ay, sax, say, sbx, sby = map(int, line.split()[:8])
+        if {a, b} == {first, second}:
+            stones = {a: (sax, say), b: (sbx, sby)}
+            return k, (ax, ay), stones[first], stones[second]
+    raise Failure(f"no Etude between {first} and {second}")
+
+
+def _free(g, x, y):
+    for r in range(0, 5):
+        for j in range(-r, r + 1):
+            for i in range(-r, r + 1):
+                if max(abs(i), abs(j)) == r and g.eval(f"Dev.reply((Map.blockFree({x + i}, {y + j}): string))") == "true" \
+                        and g.eval(f"Dev.reply((Map.blockHasProperty(0, {x + i}, {y + j}, 1): string))") == "false":
+                    return x + i, y + j
+    return x, y
+
+
+def _etude_end(g, middle, stone, other):
+    """The bank of a stone, on the way through : beyond its end (the way runs from a stone to the other)."""
+    dx, dy = stone[0] - other[0], stone[1] - other[1]
+    n = math.hypot(dx, dy) or 1
+    return _free(g, round(middle[0] + dx / n * 11), round(middle[1] + dy / n * 11))
+
+
+def _warp(g, x, y, seed=1):
+    g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40)
+    g.wait(400)
+    _scene(g, seed)
+
+
+def _walk(g, x, y):
+    # (Along the water, the trainer brushes it : the message of the surf, once a game (Levels/surf.miniska told), holds it ; closed, on)
+    for _ in range(3):
+        _quiet(g)
+        got = g.eval(f"Dev.reply(Walker.to({x}, {y}))", timeout=120)
+        if got == "arrived" or not g.talking():
+            break
+    _quiet(g)
+    return got
+
+
+def _use(g, x, y):
+    _quiet(g)
+    got = g.eval(f"Dev.reply(Walker.use({x}, {y}, -1))", timeout=120)
+    _quiet(g)
+    return got

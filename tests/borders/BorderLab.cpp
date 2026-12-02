@@ -382,6 +382,28 @@ int main(int argc, char** argv) {
 		}
 		return 0;
 	}
+	if (mode == "etude" && argc >= 8) {
+		// The Etude of the crossing k (Borders::etudeCell), in a state (the season painted, -1 none ; its lever ; done) : . out, = a deck (its
+		// landings, its crest), ~ water, _ a bed, o lilies, r rocks, # the ravine, v vines, t the thicket, , ashes ; in capitals : a block of
+		// land in its band (an island the edge of the paper left)
+		auto world = worldgen::Infinite{ std::atoll(argv[2]) };
+		const auto plan = Fit(world);
+		const auto b = plan ? Borders{ *plan, world.seed() } : Borders{ world };
+		const auto k = std::atoi(argv[3]);
+		const auto x0 = std::atoi(argv[4]), y0 = std::atoi(argv[5]), w = std::atoi(argv[6]), h = std::atoi(argv[7]);
+		const auto state = EtudeState{ argc > 8 ? std::atoi(argv[8]) : -1, argc > 9 && std::atoi(argv[9]) != 0, argc > 10 && std::atoi(argv[10]) != 0 };
+		constexpr auto Letters = ".~_or=#vt,";
+		for (auto y = y0; y < y0 + h; y++) {
+			auto line = std::string{};
+			for (auto x = x0; x < x0 + w; x++) {
+				const auto cell = b.etudeCell(k, x, y, state);
+				const auto letter = Letters[static_cast<int>(cell)];
+				line += cell != EtudeCell::Out && b.etudePart(k, x, y) == EtudePart::Band && b.landAt(x, y) != Land::Paper ? static_cast<char>(std::toupper(letter)) : letter;
+			}
+			std::printf("%s\n", line.c_str());
+		}
+		return 0;
+	}
 	if ((mode == "draw" || mode == "leak") && argc >= 4) {
 		auto world = worldgen::Infinite{ std::atoll(argv[2]) };
 		const auto plan = Fit(world);

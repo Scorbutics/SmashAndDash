@@ -1,0 +1,46 @@
+# The Etudes : the crossings between two neighbouring lands, a puzzle each (World/Borders EtudeOf ; their blocks : WorldStreamer::stageEtude ;
+# SCRIPTING.md "The Etudes"). What they share : the variable etude_<k> (the lever of each : Levels/dam.miniska its handwheel, Levels/kiln.miniska
+# its fire) ; crossed from a bank to the other, open for good (etude_<k>_fini) and the stroke of its two lands (the Carnet mark
+# trait_<a>_<b> : what their masterpieces ask for).
+# The generator places them (InfiniteWriter::write) : reach, <k>, <side>, <stroke> (the ends of its way, 0 and 1).
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Carnet = import "bind:game.carnet"
+
+variable = function(k: int) : string do
+	return "etude_" + (k: string)
+end
+
+done = function(k: int) : bool do
+	return Engine.variable(variable(k) + "_fini") != 0
+end
+
+# The place again, where the trainer is : the Etude as it is now (as Levels/crossing.miniska)
+reload = function() do
+	player = Engine.entity("trainer")
+	Map.teleport(Map.name(), Map.blockX(player) - Map.originX(), Map.blockY(player) - Map.originY())
+	Map.waitTransition()
+end
+
+# The trainer comes onto the way from a bank : from the other one before, it crossed
+reach = function(k: int, side: int, stroke: string) do
+	if done(k)
+		return
+	end
+	from = Engine.variable(variable(k) + "_depuis")
+	if from != 0 && from != side + 1
+		Engine.setVariable(variable(k) + "_fini", 1)
+		Carnet.claim(stroke)
+		GameDialog.message("L'Étude est franchie : désormais le passage reste ouvert.¤Les deux terres te reconnaissent un trait.")
+		reload()
+		return
+	end
+	Engine.setVariable(variable(k) + "_depuis", side + 1)
+end
+
+run = function(args: string[]) do
+	if args[0] == "reach"
+		reach((args[1]: int), (args[2]: int), args[3])
+	end
+end

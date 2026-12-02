@@ -12,8 +12,10 @@ namespace chunks {
 	// added below the chipset, on the middle layer of those blocks, a wall all over. How many blocks
 	int Obstacle(Images& images, const worldgen::RgbImage& corr, const worldgen::RgbImage& drawing, const std::function<bool(int, int)>& there);
 	// A floor on the blocks "there" : walked on, nothing over it, the ground a new cell : "drawing" (Tile x Tile, the colour key around it) over
-	// the cell (column, row) of the chipset (a lily over the water, the deck of a dam). How many blocks
-	int Floor(Images& images, const worldgen::RgbImage& corr, const worldgen::RgbImage& drawing, int column, int row, const std::function<bool(int, int)>& there);
+	// the cell (column, row) of the chipset (a lily over the water, the deck of a dam). Solid : a wall all over (a ravine ; a ground cell
+	// replaced, its object with it : an object standing on the ground cell is drawn over the middle layer). How many blocks
+	int Floor(Images& images, const worldgen::RgbImage& corr, const worldgen::RgbImage& drawing, int column, int row, const std::function<bool(int, int)>& there,
+		bool solid = false);
 	// The first frame of a sheet of the characters (Sprites/Charsets : frames of Frame pixels) as a cell
 	constexpr int Frame = 72;
 	worldgen::RgbImage CellOfSheet(const worldgen::RgbImage& sheet);

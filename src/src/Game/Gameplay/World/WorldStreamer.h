@@ -63,7 +63,7 @@ public:
 	void setCrossingSeasons(std::function<int(int)> painted) { m_crossingSeason = std::move(painted); }
 	// A crossing lets the player through : the season painted on its stones is one it needs, and it needs only one (the others : later)
 	bool crossingOpen(int k) const;
-	// The variables of the game (the dam of a crossing : its handwheel, done : Levels/dam.miniska)
+	// The variables of the game (the Etudes : etude_<k>, its lever ; etude_<k>_fini, done : Levels/etude.miniska)
 	void setVariables(std::function<int(const std::string&)> variable) { m_variable = std::move(variable); }
 	// The level of the zone of a block (its chunk, the infinite world), 0 : none
 	int zoneAt(ska::Point<int> block) const;
@@ -179,14 +179,14 @@ private:
 	std::function<std::optional<chunks::Season>(int, int)> m_chosenSeason;
 	std::function<int(int)> m_crossingSeason;
 	std::function<int(const std::string&)> m_variable;
-	// The dam of the crossing between the Racines and the Marees (their Etude) : its blocks as the chunk comes, by its stone, its handwheel
-	void stageDam(chunks::Images& images, chunks::Coordinates c, int k);
+	// An Etude (a crossing between two lands : borders::EtudeOf) : its blocks as the chunk comes, by its stones, its lever, done
+	void stageEtude(chunks::Images& images, chunks::Coordinates c, int k);
 	// The drawings of the obstacles of the crossings (a sheet of Sprites/Charsets : its first frame as a cell of the chipsets)
 	std::map<int, worldgen::RgbImage> m_obstacles;
 	const worldgen::RgbImage& obstacleDrawing(int sheet);
-	// The cells of the dam (Resources/Dam, tools/render3d scenes/dam.js : lily, deck)
-	std::map<std::string, worldgen::RgbImage> m_damDrawings;
-	const worldgen::RgbImage& damDrawing(const std::string& name);
+	// The cells of the Etudes (Resources/Etude, tools/render3d scenes/dam.js : lily, deck ; kiln.js : ravine, vines, ashes)
+	std::map<std::string, worldgen::RgbImage> m_etudeDrawings;
+	const worldgen::RgbImage& etudeDrawing(const std::string& name);
 	// The water cells of a chipset (its first 6 columns, 8 rows) : a chunk with no water of its own has none drawn ; a crossing, a dam
 	// flooding it copies them there (Resources/Chipsets/water.png)
 	worldgen::RgbImage m_water;
