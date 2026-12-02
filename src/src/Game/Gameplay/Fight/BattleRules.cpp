@@ -290,9 +290,17 @@ int BattleRules::groupOdds() {
 	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_encountersFile, "groupOdds", {}, ska::Integer{ 0 })));
 }
 
-int BattleRules::pack(int monster, int zone, int roll, int roll2) {
+int BattleRules::pack(int monster, int zone, int teamLevel, int roll, int roll2) {
 	return static_cast<int>(std::clamp(call(m_encountersFile, "pack", { ska::NodeValue{ static_cast<ska::Integer>(monster) }, ska::NodeValue{ static_cast<ska::Integer>(zone) },
-		ska::NodeValue{ static_cast<ska::Integer>(roll) }, ska::NodeValue{ static_cast<ska::Integer>(roll2) } }, ska::Integer{ 0 }), ska::Integer{ 0 }, ska::Integer{ 5 }));
+		ska::NodeValue{ static_cast<ska::Integer>(teamLevel) }, ska::NodeValue{ static_cast<ska::Integer>(roll) }, ska::NodeValue{ static_cast<ska::Integer>(roll2) } }, ska::Integer{ 0 }), ska::Integer{ 0 }, ska::Integer{ 5 }));
+}
+
+int BattleRules::sight(const int gap) {
+	return static_cast<int>(std::clamp(call(m_encountersFile, "sight", { ska::NodeValue{ static_cast<ska::Integer>(gap) } }, ska::Integer{ 5 }), ska::Integer{ 1 }, ska::Integer{ 12 }));
+}
+
+unsigned int BattleRules::fleeTime(const int gap) {
+	return static_cast<unsigned int>(std::clamp(call(m_encountersFile, "fleeTime", { ska::NodeValue{ static_cast<ska::Integer>(gap) } }, ska::Integer{ 1000 }), ska::Integer{ 300 }, ska::Integer{ 10000 }));
 }
 
 int BattleRules::groupSize() {

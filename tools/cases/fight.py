@@ -387,6 +387,43 @@ def no_flee(g, t):
     g.warp(*PLACE)
 
 
+def flee_longer(g, t):
+    """Fleeing a wild Pokemon far above the player's takes longer out of the arena than one at its level (a run past the zones is a risk)."""
+    g.warp(*PLACE)
+    _scene(g, t.seed)
+    found = {}
+    # (A sturdy Pokemon alone, its fight under the keys : no companion nor skill of its own ends the fight before it is fled.
+    # A rat at its level (60), one far above it)
+    _team(g, 143, level=60)
+    for monster, level in (("19", "60"), ("20", "80")):
+        g.heal()
+        begun = len(t.logs("fight in the arena"))
+        g.eval(f'Engine.script("./tools/agent/battle.miniska", ["{monster}", "{level}"])\nDev.reply("")')
+        for _ in range(300):
+            if g.eval('(Battle.keys(true): string)') == "true" and len(t.logs("fight in the arena")) > begun:
+                break
+            if g.talking():
+                g.press("Return", 3)
+            g.wait(20)
+        delay = int(re.search(r"fleeing takes (\d+) ms", t.logs("fleeing takes")[-1]).group(1))
+        fled = len(t.logs("the player flees"))
+        x, y, w, h = (int(v) for v in re.search(r"arena (-?\d+), (-?\d+) \((\d+) x (\d+)\)", t.logs("fight in the arena")[-1]).groups())
+        # (Walked out of it by the keys at an edge, as pack_back does, long enough for 4 s out)
+        for key, px, py in (("A", x + 30, y + h // 2), ("W", x + w // 2, y + 30), ("D", x + w - 30, y + h // 2), ("S", x + w // 2, y + h - 30)):
+            g.eval(f'Battle.put(1, {x + w // 2}, {y + h // 2})\nDev.reply((Battle.put(0, {px}, {py}): string))')
+            g.press(key, 400)
+            if len(t.logs("the player flees")) > fled:
+                break
+        g.eval('(Battle.keys(false): string)')
+        _quiet(g)
+        out = t.logs("the player flees")[fled:]
+        found[monster] = (delay, int(re.search(r"(\d+) ms out", out[0]).group(1)) if out else None)
+    t.check("fled both", found["19"][1] is not None and found["20"][1] is not None, found)
+    t.check("the rule : longer far above", found["19"][0] < found["20"][0], found)
+    t.check("in the game : that long out of the arena", all(v[1] is None or v[0] <= v[1] < v[0] + 500 for v in found.values()), found)
+    g.warp(*PLACE)
+
+
 def _pack(g):
     """The wild Pokemon of the map : (monster, level, x, y, attitude)."""
     return [tuple(l.split()[:5]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l]

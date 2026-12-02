@@ -338,7 +338,7 @@ void GUIBattle::feedFighter(const std::string& key, ska::EntityId entity) {
 	// Fleeing : the time left outside of the arena
 	if (state.player) {
 		model.set("noflee", state.heldIn > 0 && m_stage.phase() == BattlePhase::Fight ? 1.F : 0.F);
-		model.set("flee", state.outside > 0 && m_stage.phase() == BattlePhase::Fight ? std::min(1.F, static_cast<float>(state.outside) / static_cast<float>(BattleStage::FleeDelay)) : 0.F);
+		model.set("flee", state.outside > 0 && m_stage.phase() == BattlePhase::Fight ? std::min(1.F, static_cast<float>(state.outside) / static_cast<float>(m_stage.fleeDelay)) : 0.F);
 	}
 }
 

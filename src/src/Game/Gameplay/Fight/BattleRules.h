@@ -114,7 +114,12 @@ public:
 	// The player can flee this battle : in a dungeon, against a trainer ("asked" : what its script allows)
 	bool canFlee(bool dungeon, bool trainer, bool asked);
 	// A pack : how many of them (0 : alone) ; "zone" the level of the zone, the rolls 0 .. 99
-	int pack(int monster, int zone, int roll, int roll2);
+	// A pack : its size (0 : alone) ; "teamLevel" : the zone above the team, more often
+	int pack(int monster, int zone, int teamLevel, int roll, int roll2);
+	// How far an aggressive wild Pokemon sees the player (blocks), "gap" : its level minus the team's
+	int sight(int gap);
+	// How long the player stays out of the arena to flee (ms), "gap" : the level of the wild Pokemon minus its Pokemon's
+	unsigned int fleeTime(int gap);
 	int groupSize();
 	int levelSpread();
 	int companionLevel(int level, int offset);

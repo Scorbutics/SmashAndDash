@@ -274,3 +274,38 @@ def subprocess_rm(run):
     import subprocess
     from sadlib import ROOT
     subprocess.run([f"{ROOT}/tools/sad-run", "rm", run], capture_output=True, timeout=60)
+
+
+def spawn_ahead(g, t):
+    """Running somewhere, the wild Pokemon come ahead and as often as the blocks walked (one each 20 blocks at least), not only every 5 s
+    anywhere around (a runner left them behind)."""
+    import math
+    import re
+    g.warp(*PLACE)
+    _scene(g, t.seed)
+    g.eval('Character.setMovement(Engine.entity("trainer"), "run")\nDev.reply("")')
+    # (The first way open 40 blocks : another case may have put something there, a tower)
+    for dx, dy in ((60, 0), (-60, 0), (0, 60), (0, -60)):
+        x0, y0, _ = g.where()
+        before = len(t.logs("Spawn : "))
+        g.eval(f"Walker.to({x0 + dx}, {y0 + dy})", timeout=120)
+        x1, y1, _ = g.where()
+        if abs(x1 - x0) + abs(y1 - y0) > 40:
+            break
+    g.eval('Character.setMovement(Engine.entity("trainer"), "walk")\nDev.reply("")')
+    walked = abs(x1 - x0) + abs(y1 - y0)
+    way = math.degrees(math.atan2(y1 - y0, x1 - x0))
+    spawns = t.logs("Spawn : ")[before:]
+    # (Ahead of the way it was going then : the walker goes around what is in its way. From the block of the spawn before)
+    off, last = [], None
+    for l in spawns:
+        bx, by = (int(v) for v in re.search(r"around block \((-?\d+), (-?\d+)\)", l).groups())
+        m = re.search(r"heading (-?\d+)", l)
+        if m and last and abs(bx - last[0]) + abs(by - last[1]) >= 3:
+            going = math.degrees(math.atan2(by - last[1], bx - last[0]))
+            off.append(abs((int(m.group(1)) - going + 180) % 360 - 180))
+        last = (bx, by)
+    t.check("it went somewhere", walked > 40, (x0, y0, x1, y1))
+    t.check("as often as the blocks walked", len(spawns) >= walked // 20 - 1, (len(spawns), walked))
+    t.check("ahead", off and sum(1 for o in off if o <= 60) >= len(off) * 3 // 4, (way, off))
+    g.warp(*PLACE)

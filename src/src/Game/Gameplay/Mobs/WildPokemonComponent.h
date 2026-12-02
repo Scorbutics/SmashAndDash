@@ -20,6 +20,8 @@ struct WildPokemonComponent {
 	Grade grade = Grade::Ordinary;
 	// Its pack (a number, 0 : none ; its leader : Grade::Leader) : touched, it fights with others of its pack
 	int pack = 0;
+	// How far it sees the player (blocks), an aggressive one : farther in the zones above the team (encounters.miniska sight)
+	int sight = 5;
 
 	static Attitude FromName(const std::string& name) {
 		if (name == "aggressive") {
@@ -33,15 +35,15 @@ struct WildPokemonComponent {
 };
 
 // Its walk towards the player (GridMovementComponent::reaction) for an attitude : it charges a little faster than the
-// walk of the player (running, the player gets away ; a trainer that cannot run yet : a little slower than its walk), it runs away
-// hesitating (the player can catch it)
-inline void ReactToPlayer(GridMovementComponent& grid, WildPokemonComponent::Attitude attitude, ska::EntityId trainer, bool runs) {
+// walk of the player (running, the player gets away ; a trainer that cannot run here : a little slower than its walk), it runs away
+// hesitating (the player can catch it) ; "sight" : how far it sees the trainer (blocks : Data/Battle/encounters sight)
+inline void ReactToPlayer(GridMovementComponent& grid, WildPokemonComponent::Attitude attitude, ska::EntityId trainer, bool runs, int sight = 5) {
 	grid.reaction = GridMovementComponent::Reaction::None;
 	grid.reactTo = trainer;
 	switch (attitude) {
 	case WildPokemonComponent::Attitude::Aggressive:
 		grid.reaction = GridMovementComponent::Reaction::Approach;
-		grid.sight = 5;
+		grid.sight = sight;
 		grid.reactStep = runs ? 230 : 280;
 		break;
 	case WildPokemonComponent::Attitude::Fearful:

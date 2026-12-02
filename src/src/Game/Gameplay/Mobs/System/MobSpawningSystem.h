@@ -1,5 +1,6 @@
 #pragma once
 #include <unordered_set>
+#include <unordered_map>
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "../MobSpawnAreaComponent.h"
 #include "../WildPokemonComponent.h"
@@ -42,6 +43,21 @@ private:
 	int around();
 
 	unsigned int m_t0, m_duration, m_rmin, m_rmax, m_spawnNum;
+	// The way the player goes (blocks) : where it was at the last arrival, its last place, how far it went straight, its speed (blocks / s)
+	struct Way {
+		ska::Point<float> from;
+		ska::Point<float> last;
+		bool known = false;
+		float walked = 0.F;
+		float speed = 0.F;
+	};
+	std::unordered_map<ska::EntityId, Way> m_ways;
+public:
+	// A wild Pokemon every "delay" ms, or every Every blocks walked (the faster the player, the more it meets) ; ahead of it when it
+	// goes somewhere, a little farther when it runs (they have the time to see it)
+	static constexpr float Every = 20.F;
+	static constexpr float Running = 5.5F;
+private:
 	ska::EntityManager& m_entities;
 	WildPokemons m_wild;
 	ArrivingPokemons m_arriving;

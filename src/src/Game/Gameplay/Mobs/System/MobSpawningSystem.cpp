@@ -22,16 +22,55 @@ MobSpawningSystem::MobSpawningSystem(ska::EntityManager& entityManager, MobSpawn
 	m_spawnNum = 1;
 }
 
-void MobSpawningSystem::refresh(unsigned int) {
-	if (ska::TimeUtils::getTicks() - m_t0 >= m_duration && around() < chunks::SpawnCap) {
+void MobSpawningSystem::refresh(unsigned int ellapsedTime) {
+	// How far each area went since the last arrival (the trainer : it carries one), straight : its zigzags around what stands in its way do not
+	// count ; its way from there, its speed
+	auto walked = 0.F;
+	auto heading = std::optional<float>{};
+	auto running = false;
+	for (const auto entityId : getEntities()) {
+		const auto& pc = m_componentAccessor.get<ska::PositionComponent>(entityId);
+		auto& way = m_ways[entityId];
+		const auto now = ska::Point<float>{ static_cast<float>(pc.x) / TAILLEBLOC, static_cast<float>(pc.y) / TAILLEBLOC };
+		if (!way.known) {
+			way.from = now;
+			way.last = now;
+			way.known = true;
+		}
+		const auto step = std::hypot(now.x - way.last.x, now.y - way.last.y);
+		// (A warp, a teleport : it starts from there)
+		if (step > 3.F) {
+			way.from = now;
+		} else if (ellapsedTime > 0) {
+			way.speed = way.speed * 0.95F + step * 1000.F / static_cast<float>(ellapsedTime) * 0.05F;
+		}
+		way.last = now;
+		const auto dx = now.x - way.from.x, dy = now.y - way.from.y;
+		way.walked = std::hypot(dx, dy);
+		walked = std::max(walked, way.walked);
+		if (way.walked > 4.F && way.speed > 1.F) {
+			heading = std::atan2(dy, dx);
+			running = way.speed > Running;
+		}
+	}
+	const auto due = ska::TimeUtils::getTicks() - m_t0 >= m_duration || walked >= Every;
+	if (due && around() < chunks::SpawnCap) {
 		ska::IniReader* reader = GetRandomMobSettings(m_mobSpawner);
 		if (reader != nullptr) {
 			const auto& processed = getEntities();
 			for (ska::EntityId entityId : processed) {
 				ska::PositionComponent& pc = m_componentAccessor.get<ska::PositionComponent>(entityId);
-				m_mobSpawner.spawnMob(ska::Rectangle{static_cast<int>(pc.x), static_cast<int>(pc.y), 0, 0}, m_rmin, m_rmax, m_spawnNum, reader);
+				const auto rmin = running ? m_rmin + 4 * TAILLEBLOC : m_rmin + TAILLEBLOC;
+				const auto rmax = running ? m_rmax + 5 * TAILLEBLOC : m_rmax + TAILLEBLOC;
+				m_mobSpawner.spawnMob(ska::Rectangle{static_cast<int>(pc.x), static_cast<int>(pc.y), 0, 0}, rmin, rmax, m_spawnNum, reader, heading);
 			}
 		}
+		m_t0 = ska::TimeUtils::getTicks();
+		for (auto& [entity, way] : m_ways) {
+			way.from = way.last;
+			way.walked = 0.F;
+		}
+	} else if (due) {
 		m_t0 = ska::TimeUtils::getTicks();
 	}
 }
