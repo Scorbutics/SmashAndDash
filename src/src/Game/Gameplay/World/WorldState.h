@@ -347,6 +347,9 @@ public:
 	void linkPack(ska::EntityId wild);
 	bool spawnPack(int idMob, int zoneLevel, int size, ska::Point<int> near, float angle, unsigned int rmin, unsigned int rmax, const std::vector<unsigned int>& idBlocks);
 	std::optional<ska::Point<float>> playerPosition();
+	// The invariant of the borders : the trainer never stays where it may not stand (WorldStreamer::standable) : whatever brought it there (a
+	// warp, a jump, a script), it is put back on the last block it stood on
+	void keepStanding();
 	// The level of the zone of the player (the chunk it is in, the infinite world), 0 : none (a room, an old world)
 	int zoneLevel();
 	// The player is in the world outdoors (not in a room, a floor of a dungeon)
@@ -456,6 +459,7 @@ private:
 	
 	WorldImpl m_world;
 	std::unique_ptr<ChunkEntities> m_chunkEntities;
+	std::optional<ska::Point<int>> m_standing;
 public:
 	// The tools : the kept entities of the maps whose name starts so forgotten (Map.forget : maps written again under a game)
 	void forgetMaps(const std::string& prefix) { m_chunkEntities->forget(prefix); }

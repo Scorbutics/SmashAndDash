@@ -180,3 +180,27 @@ def borders(g, t):
         g.set("bords_dessines", 0)
         g.warp("w_room_10127_9882", 11, 8)
         g.wait(500)
+
+
+def invariant(g, t):
+    """The invariant of the borders (WorldState::keepStanding) : warped onto the paper (save1, east of the start : tools/border-lab land
+    7 10280 9900 120 1), the trainer is put back where it stood ; the borders drawn on, it stays."""
+    g.speed(10)
+    where = lambda: tuple(int(v) for v in g.eval('p = Engine.entity("trainer")\nDev.reply((Map.blockX(p): string) + " " + (Map.blockY(p): string))').split())
+    g.set("bords_dessines", 0)
+    _warp(g, 10316, 9900, t.seed)
+    before = where()
+    g.warp(f"w_{10330 // 40}_{9900 // 40}", 10330 % 40, 9900 % 40)
+    g.wait(600)
+    t.check("on the paper : put back", where() == before and bool(t.logs("Invariant : the trainer on the paper")), (before, where()))
+    try:
+        g.set("bords_dessines", 1)
+        g.warp("w_room_10127_9882", 11, 8)
+        g.wait(500)
+        g.warp(f"w_{10330 // 40}_{9900 // 40}", 10330 % 40, 9900 % 40)
+        g.wait(600)
+        t.check("the borders drawn on : it stays", where() == (10330, 9900), where())
+    finally:
+        g.set("bords_dessines", 0)
+        g.warp("w_room_10127_9882", 11, 8)
+        g.wait(500)

@@ -91,6 +91,10 @@ public:
 		std::vector<std::uint8_t> alpha;
 	};
 	int paperKind(int x, int y) const;
+	// May the trainer stand on this block of the world : the paper of the borders (and of a crossing still closed) is a wall
+	// (chunks::Blank), none once the borders are drawn on (bords_dessines). The one question every way of moving answers (WorldState
+	// keepStanding : put back where it stood)
+	bool standable(int x, int y) const;
 	int paperAlpha(int x, int y, int i, int j) const;
 	// The block in front of the door of the workshop of the start village (the way home : Levels/home.miniska) ; none : no infinite world
 	std::optional<ska::Point<int>> home() const;

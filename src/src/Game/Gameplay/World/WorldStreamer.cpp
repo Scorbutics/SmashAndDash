@@ -665,6 +665,20 @@ void WorldStreamer::stageLake(chunks::Images& images, const chunks::Coordinates 
 	}
 }
 
+bool WorldStreamer::standable(const int x, const int y) const {
+	const auto* edges = borders();
+	if (edges == nullptr || (m_variable && m_variable("bords_dessines") != 0)) {
+		return true;
+	}
+	const auto k = edges->crossingAt(x, y);
+	if (k < 0) {
+		return edges->landAt(x, y) != borders::Land::Paper;
+	}
+	// (A crossing that needs more than one tint, between two lands, out of them : paper still ; the Etudes are their own blocks)
+	const auto& crossing = edges->plan().crossings[static_cast<std::size_t>(k)];
+	return OneTint(crossing) || borders::EtudeOf(crossing) != borders::Etude::None;
+}
+
 bool WorldStreamer::crossingOpen(const int k) const {
 	if (m_borders == nullptr || k < 0 || static_cast<std::size_t>(k) >= m_borders->plan().crossings.size() || !m_crossingSeason) {
 		return false;
@@ -724,13 +738,7 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 		};
 		// (The end of the game : the borders drawn on, Levels/white.miniska ; their paper is a sketch of the land under it, walked on)
 		const auto drawnOn = m_variable && m_variable("bords_dessines") != 0;
-		const auto blank = chunks::Blank(images, m_corr, [&](const int x, const int y) {
-			if (drawnOn) {
-				return false;
-			}
-			const auto k = crossingOf(x, y);
-			return k < 0 ? edges->landAt(originX + x, originY + y) == borders::Land::Paper : closedPaper(x, y);
-		});
+		const auto blank = chunks::Blank(images, m_corr, [&](const int x, const int y) { return !standable(originX + x, originY + y); });
 		auto flooded = 0, bed = 0, obstacles = 0;
 		{
 			auto& ground = images.image[chunks::Ground];

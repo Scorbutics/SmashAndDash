@@ -208,6 +208,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 		}
 	}
 	updatePainted(timeStep);
+	keepStanding();
 	m_streamer->updateAnimations();
 	m_fade.update(timeStep);
 	m_debugDrawer.eventUpdate(timeStep);
@@ -827,6 +828,26 @@ const std::map<std::pair<int, int>, int>& WorldState::paperBlocks() const {
 
 const chunks::Painted* WorldState::painted() {
 	return outdoors() && m_streamer->infinite() ? &m_painted : nullptr;
+}
+
+void WorldState::keepStanding() {
+	const auto player = playerPosition();
+	if (!player || !outdoors() || m_streamer == nullptr || !m_streamer->entered() || battleStage() != nullptr) {
+		m_standing.reset();
+		return;
+	}
+	const auto size = static_cast<float>(WorldStreamer::BlockSize);
+	const auto here = ska::Point<int>{ static_cast<int>((player->x + size / 2.F) / size), static_cast<int>((player->y + size * 0.75F) / size) };
+	if (m_streamer->standable(here.x, here.y)) {
+		m_standing = here;
+		return;
+	}
+	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
+	if (!m_standing || trainer == nullptr) {
+		return;
+	}
+	SLOG(ska::LogLevel::Info) << "Invariant : the trainer on the paper at block (" << here.x << ", " << here.y << "), put back on (" << m_standing->x << ", " << m_standing->y << ")";
+	CustomEntityManager::place(m_entityManager, getSpace(), *trainer, ska::Point<float>{ m_standing->x * size, m_standing->y * size });
 }
 
 void WorldState::updatePainted(const unsigned int ellapsedTime) {
