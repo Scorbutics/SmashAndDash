@@ -131,6 +131,7 @@ public:
 	static constexpr auto FossilFile = "./Levels/fossil.miniska";
 	static constexpr auto LeavesFile = "./Levels/leaves.miniska";
 	static constexpr auto SurfFile = "./Levels/surf.miniska";
+	static constexpr auto RackFile = "./Levels/rack.miniska";
 	static constexpr auto ArrivalsFile = "./Data/Battle/arrivals.miniska";
 	static constexpr auto CarnetFile = "./Data/Carnet/carnet.miniska";
 	// An arrival is over (ArrivalSystem) : the wild Pokemon on its block
@@ -171,6 +172,8 @@ public:
 	bool holds(const std::string& thing);
 	// The start of a new game goes on (Levels/start.miniska : depart_ouvert, not yet depart_fini ; the saves from before it have a team)
 	bool starting();
+	// A healing centre entered : its rack of canvases (Levels/rack.miniska)
+	void placeRack();
 	// The share of the safe area of the village of a block that is painted (percents ; -1 : not in a village)
 	int villagePainted(int x, int y);
 	// Paints around a block of the world (outdoors), at once

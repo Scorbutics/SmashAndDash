@@ -4,13 +4,13 @@ Party = import "bind:game.party"
 Revive = import "wd:Levels/revive"
 Save = import "bind:game.save"
 Start = import "wd:Levels/start"
-Pc = import "wd:Data/Ui/pc"
+Carnet = import "bind:game.carnet"
 
 run = function(args: string[]) do
 	GameDialog.message("Bienvenue au centre Pokémon !")
 	Start.visited()
 	if Party.size() == 0
-		GameDialog.message("Tu n'as pas encore de Pokémon ? Quand tu en auras, je les soignerai ici. Le PC garde ceux que ton équipe ne peut pas porter.")
+		GameDialog.message("Tu n'as pas encore de Pokémon ? Quand tu en auras, je les soignerai ici. Les toiles, là-bas, gardent ceux que ton équipe ne peut pas porter.")
 		return
 	end
 	GameDialog.message("Je vais soigner tes Pokémon.")
@@ -25,8 +25,8 @@ run = function(args: string[]) do
 	if Save.save()
 		GameDialog.message("Ta partie a été sauvegardée.")
 	end
-	# (The first choice : who presses the key through the messages goes on)
-	if GameDialog.select("Veux-tu consulter ton PC ? (" + (Party.boxSize(): string) + " Pokémon)", ["Pas maintenant", "Ouvrir le PC"]) == 1
-		Pc.open()
+	# (The Pokemon that do not travel wait in the canvases of the centre : Levels/rack.miniska)
+	if Party.boxSize() > 0 && Carnet.claim("toiles_montrees")
+		GameDialog.message("Ceux qui ne voyagent pas avec toi attendent dans les toiles, là-bas, près du comptoir.")
 	end
 end

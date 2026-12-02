@@ -1,0 +1,57 @@
+# The rack of the canvases of a healing centre : the Pokemon that do not travel with the trainer wait there, each in its painting (the
+# screen : Data/Ui/pc.miniska). The game places it as the centre is entered (WorldState::placeRack) : place, <the blocks of the counter of the
+# nurse : x0, y0, x1, y1>. Used : use.
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Party = import "bind:game.party"
+Pc = import "wd:Data/Ui/pc"
+
+Name = "toiles_du_centre"
+# A painted canvas on its easel (Sprites/Charsets/pnj944)
+Sprite = 944
+
+# Beside the counter, along the wall : the first free block on its right, else on its left
+place = function(x0: int, y0: int, x1: int, y1: int) do
+	if Engine.exists(Engine.entity(Name))
+		return
+	end
+	for(k = 2
+	 k < 6
+	 k = k + 1) do
+		for(side = 0
+		 side < 2
+		 side = side + 1) do
+			x = x1 + k
+			if side == 1
+				x = x0 - k
+			end
+			if Engine.exists(Engine.entity(Name)) == false && Map.blockFree(x, y0) && Map.blockFree(x, y0 + 1)
+				Character.anchor(Character.addCharacter(0 - Sprite, x, y0, Name, "Levels/rack.miniska", ["use"]))
+			end
+		end
+	end
+end
+
+use = function() do
+	if Party.size() == 0
+		GameDialog.message("Des toiles vierges, posées les unes contre les autres. Les Pokémon qui ne voyagent pas avec toi y attendront.")
+		return
+	end
+	count = Party.boxSize()
+	if count == 0
+		GameDialog.message("Des toiles vierges. Un Pokémon de ton équipe pourrait s'y reposer.")
+	else
+		GameDialog.message("Des toiles posées les unes contre les autres : " + (count: string) + " Pokémon y attendent.")
+	end
+	Pc.open()
+end
+
+run = function(args: string[]) do
+	if args[0] == "place"
+		place((args[1]: int), (args[2]: int), (args[3]: int), (args[4]: int))
+	else
+		use()
+	end
+end

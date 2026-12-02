@@ -18,6 +18,10 @@ blockX = function(entity: int) : int do return 0 end
 blockY = function(entity: int) : int do return 0 end
 
 village = function(x: int, y: int) : bool do return false end
+# The way home : none here (no infinite world)
+homeMap = function() : string do return "" end
+homeX = function() : int do return 0 end
+homeY = function() : int do return 0 end
 villagePainted = function() : int do return -1 end
 paintAt = function(x: int, y: int, radius: int) do end
 
@@ -45,10 +49,6 @@ setPaintedBlocks = function(value: int) do
 	blocksPainted = value
 end
 rarest = function() : int do return 7 end
-# The way home : none here (no infinite world)
-homeMap = function() : string do return "" end
-homeX = function() : int do return 0 end
-homeY = function() : int do return 0 end
 paintedBy = function() : int[] do return paints end
 current = 0
 season = function() : int do return current end

@@ -642,11 +642,14 @@ void Storm::fight() {
 	if (m_worldState.battleStage() != nullptr) {
 		const auto entity = heartEntity();
 		if (m_fought == 0 && m_worldState.battleStage()->phase() != BattlePhase::Over) {
-			// (Come with a guard : it left the map)
+			// (Come with a guard : set aside during the battle, FightComponent::joined)
 			m_fought = !entity ? (m_heartThere ? 2 : 3) : 3;
 			if (entity) {
 				for (const auto fighter : m_worldState.battleStage()->fighters) {
 					m_fought = fighter == *entity ? 1 : m_fought;
+				}
+				for (const auto member : m_worldState.battleStage()->joined) {
+					m_fought = member == *entity ? 1 : m_fought;
 				}
 			}
 		}

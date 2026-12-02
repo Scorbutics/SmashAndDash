@@ -36,6 +36,9 @@ public:
 	std::vector<std::pair<int, unsigned int>> companions;
 	// Their grades (the leader of a pack ; missing : ordinary)
 	std::vector<Grade> companionGrades;
+	// The members of its pack on the map that joined it (the companions, in their order), set aside during the battle, and where they stood :
+	// back there when it is not won (StateFight)
+	std::vector<std::pair<ska::EntityId, ska::Point<float>>> joined;
 	// The player can flee (leave the arena) : not in a story battle. Asked of the rules too (BattleRules::canFlee : not in a dungeon, not
 	// against a trainer)
 	bool canFlee = true;

@@ -193,13 +193,21 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 		}
 		// A wild Pokemon : the easy AI
 		rules.setDifficulty(BattleRules::Easy);
+		// The members of its pack : set aside, not removed (not won, they are back where they stood : StateFight). Before the battle
+		// starts : it takes its data then
+		fc.joined.clear();
+		for (const auto member : joining) {
+			const auto& at = m_componentAccessor.get<ska::PositionComponent>(member);
+			fc.joined.emplace_back(member, ska::Point<float>{ static_cast<float>(at.x), static_cast<float>(at.y) });
+			CustomEntityManager::place(m_cem, m_worldScene.getSpace(), member, ska::Point<float>{ -100000.F - static_cast<float>(fc.joined.size()) * 200.F, -100000.F });
+		}
 		if (!StartBattle(m_cem, m_ged, m_worldScene, *trainer, entityId)) {
-			// No Pokemon of the team can fight : it leaves the player alone for a while
+			// No Pokemon of the team can fight : it leaves the player alone for a while ; its pack back at once
 			wild.calm = CalmAfterBattle;
-		} else {
-			for (const auto member : joining) {
-				m_worldScene.removeCharacter(member);
+			for (const auto& [member, at] : fc.joined) {
+				CustomEntityManager::place(m_cem, m_worldScene.getSpace(), member, at);
 			}
+			fc.joined.clear();
 		}
 		break;
 	}

@@ -1028,3 +1028,4 @@ void WorldStreamer::graphicUpdate(const ska::Rectangle& camera, ska::DrawableCon
 		}
 	}
 }
+

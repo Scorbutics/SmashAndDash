@@ -1,4 +1,4 @@
-# The PC of the healing centres : the team on the left, the Pokemon kept on the right, put, taken back, exchanged, released.
+# The canvases of the healing centres (the PC ; Levels/rack.miniska) : the team on the left, the Pokemon kept on the right, put, taken back, exchanged, released.
 # Pc = import "wd:Data/Ui/pc", Pc.open()
 Screen = import "bind:game.screen"
 Storage = import "bind:game.storage"
@@ -60,11 +60,29 @@ drawTeam = function(area: int, height: int) do
 	end
 end
 
+# The painting of a species in a cell, as large as it fits ; its sprite when it has none
+canvas = function(cell: int, monster: int, knocked: bool, cw: int, ch: int) do
+	file = "./Menu/carnet/" + (monster: string)
+	if knocked
+		file = file + "_sketch"
+	end
+	file = file + ".png"
+	side = ch - 8
+	if cw - 8 < side
+		side = cw - 8
+	end
+	if Screen.exists(file)
+		Screen.image(cell, file, (cw - side) / 2, (ch - side) / 2, side, side)
+	else
+		Screen.sprite(cell, monster, 1.0, cw / 2, ch - 2)
+	end
+end
+
 drawBox = function(area: int, width: int, height: int) do
 	count = Storage.size(true)
 	left = 326
 	w = width - 342
-	Ui.title(area, "PC : " + (count: string) + " / " + (Storage.capacity(true): string), 22, "ink", "left", left + 6, 6)
+	Ui.title(area, "Toiles : " + (count: string) + " / " + (Storage.capacity(true): string), 22, "ink", "left", left + 6, 6)
 	if lastPage() > 0
 		number = page + 1
 		total = lastPage() + 1
@@ -93,7 +111,8 @@ drawBox = function(area: int, width: int, height: int) do
 				cell = Screen.fill(area, "white/0", x, y, cw, ch)
 			end
 			Screen.panel(cell, "pencil", 24, 170, 0, 0, cw, ch)
-			Screen.sprite(cell, Storage.monster(true, index), 1.0, cw / 2, ch - 2)
+			# (Each rests in its painting, the one of the Carnet : a sketch when it cannot fight)
+			canvas(cell, Storage.monster(true, index), Storage.hp(true, index) <= 0, cw, ch)
 			Ui.note(cell, (Storage.level(true, index): string), 16, "ink", "right", cw - 12, 5)
 		else
 			Screen.panel(area, "pencil", 24, 80, x, y, cw, ch)
@@ -123,7 +142,7 @@ build = function() do
 	width = Ui.sheetWidth()
 	height = Ui.sheetHeight()
 	cells = [:]: Cell()
-	area = Ui.sheet("PC", (Bag.money(): string) + " pièces")
+	area = Ui.sheet("Les toiles", (Bag.money(): string) + " pièces")
 	drawTeam(area, height)
 	drawBox(area, width, height)
 	describe(area, width, height)
@@ -171,9 +190,9 @@ teamActions = function(index: int) do
 		return
 	end
 	if Storage.deposit(index)
-		Screen.notice(Storage.name(false, index) + " est au PC.")
+		Screen.notice(Storage.name(false, index) + " se repose dans une toile.")
 	else
-		Screen.notice("Le PC est plein.")
+		Screen.notice("Plus une toile de libre.")
 	end
 end
 
@@ -205,7 +224,7 @@ exchange = function(index: int) do
 		return
 	end
 	if Storage.exchange(index, back)
-		Screen.notice(Storage.name(true, back) + " rejoint l'équipe, " + Storage.name(false, index) + " va au PC.")
+		Screen.notice(Storage.name(true, back) + " rejoint l'équipe, " + Storage.name(false, index) + " va se reposer dans une toile.")
 	end
 end
 

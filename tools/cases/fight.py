@@ -385,3 +385,67 @@ def no_flee(g, t):
     fled, told = _flee(g, t, False)
     t.check("in a dungeon : not fled, told", not fled and told, (fled, told))
     g.warp(*PLACE)
+
+
+def _pack(g):
+    """The wild Pokemon of the map : (monster, level, x, y, attitude)."""
+    return [tuple(l.split()[:5]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l]
+
+
+def pack_back(g, t):
+    """A pack fought, then fled (or lost) : all its Pokemon are on the map again, not only its leader."""
+    g.warp(*PLACE)
+    _scene(g, t.seed)
+    g.heal()
+    g.eval('(Battle.spawnGraded(19, 3, "pack"): string)')
+    for _ in range(40):
+        g.wait(250)
+        if len(_pack(g)) >= 4:
+            break
+    before = _pack(g)
+    t.check("a pack of 4", len(before) >= 4, before)
+    if len(before) < 4:
+        return
+    # One of them touched (any : the pack joins), where it is now
+    for _ in range(12):
+        if t.logs("fight in the arena"):
+            break
+        _, _, x, y, _ = _pack(g)[0]
+        g.eval(f'Character.place(Engine.entity("trainer"), {x}, {int(y) + 1})\nDev.reply("")')
+        g.press("W", 12)
+        for _ in range(20):
+            if t.logs("fight in the arena"):
+                break
+            if g.talking():
+                g.press("Return", 1)
+            g.wait(100)
+    t.check("a fight", t.logs("fight in the arena"))
+    t.check("its pack joins it", t.logs("others of its pack join it"))
+    fled, told = _flee_now(g, t)
+    t.check("fled", fled, told)
+    _quiet(g)
+    # (Near : one set aside far away and forgotten there would be counted, then leave ; after the despawns had their say)
+    g.wait(4000)
+    hx, hy, _ = g.where()
+    after = [w for w in _pack(g) if abs(int(w[2]) - hx) + abs(int(w[3]) - hy) < 30]
+    # (Those K.O. or caught in the fight do not come back)
+    beaten = len(t.logs("a wild pokemon is K.O.")) + len(t.logs("is captured"))
+    t.check("all of them back on the map, near", len(after) == len(before) - beaten, (before, _pack(g), (hx, hy), beaten))
+    g.warp(*PLACE)
+
+
+def _flee_now(g, t):
+    """The fight going on, left by the keys at an edge of its arena."""
+    for _ in range(100):
+        if g.eval('(Battle.keys(true): string)') == "true":
+            break
+        g.wait(20)
+    fled, told = len(t.logs("the player flees")), len(t.logs("cannot flee this one"))
+    x, y, w, h = (int(v) for v in re.search(r"arena (-?\d+), (-?\d+) \((\d+) x (\d+)\)", t.logs("fight in the arena")[-1]).groups())
+    for key, px, py in (("A", x + 30, y + h // 2), ("W", x + w // 2, y + 30), ("D", x + w - 30, y + h // 2), ("S", x + w // 2, y + h - 30)):
+        g.eval(f'Dev.reply((Battle.put(0, {px}, {py}): string))')
+        g.press(key, 80)
+        if len(t.logs("the player flees")) > fled:
+            break
+    g.eval('(Battle.keys(false): string)')
+    return len(t.logs("the player flees")) > fled, len(t.logs("cannot flee this one")) > told

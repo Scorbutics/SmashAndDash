@@ -50,7 +50,7 @@ CMakeCache.txt
 
 # The build (cmake -S . -B build) and the web build (tools/web/build.sh)
 /build/
-/build-web/
+/build-*/
 
 # tools/web/sad-web (npm install --prefix tools/web)
 /tools/web/node_modules/

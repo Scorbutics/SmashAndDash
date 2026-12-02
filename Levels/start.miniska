@@ -196,7 +196,7 @@ end
 healing = function() : bool do
 	if Carnet.claimed(LESSONS[3]) == false
 		GameDialog.message("Le centre est tout près, sous son enseigne orange. Entre et parle à l'infirmière, au comptoir.")
-		GameDialog.message("Elle soigne ton équipe, garde tes Pokémon dans le PC, et sauvegarde. Puis reviens.")
+		GameDialog.message("Elle soigne ton équipe et sauvegarde ; près du comptoir, des toiles gardent les Pokémon qui ne voyagent pas avec toi. Puis reviens.")
 		return false
 	end
 	GameDialog.message("Tu connais le chemin. Aucune blessure ne résiste à l'eau, ni à l'infirmière.")

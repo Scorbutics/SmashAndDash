@@ -20,7 +20,7 @@ run = function(args: string[]) do
 	Pc.open()
 	Test.equal(Storage.names(false), "B ", "A is put")
 	Test.equal(Storage.names(true), "A ", "in the PC")
-	Test.equal(last(), "A est au PC.", "it is told")
+	Test.equal(last(), "A se repose dans une toile.", "it is told")
 	Test.check(Screen.opened() == false, "the screen is closed")
 
 	# The last able one stays, the one that cannot fight goes

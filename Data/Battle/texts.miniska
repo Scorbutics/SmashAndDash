@@ -14,7 +14,7 @@ mark = function(event: string, value: int) : string do
 		when "guard" then "ABRI"
 		when "enraged" then "Enragé !"
 		when "perfect" then "PARFAIT !"
-		when "boxFull" then "PC PLEIN"
+		when "boxFull" then "TOILES PLEINES"
 		when "released" then "LIBÉRÉ !"
 		when "heal" then "+" + (value: string) + " PV"
 		else ""
@@ -181,7 +181,7 @@ itemDid = function(what: string, name: string) : string do
 	return match what
 		when "caught" then "Gotcha ! " + name + " est capturé !"
 		when "free" then "Oh non ! " + name + " s'est libéré !"
-		when "full" then "Ton PC est plein !"
+		when "full" then "Plus une toile de libre !"
 		when "none" then "Ça n'a aucun effet..."
 		else ""
 	end
