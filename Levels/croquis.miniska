@@ -1,53 +1,87 @@
-# The first Croquis, "la passerelle" (World/Dungeon/Croquis : its room, the plan of its gaps and of its bridges ; SCRIPTING.md "The Croquis") :
-# gaps of bare paper across a room, bridges sketched over them (sketched : not there, who walks on one is put back), painted with the strokes of
-# the brush the trainer has. A stroke at the start ; a pot of paint gives two, on an island the first bridge leads to. The canvas beyond the
-# two other bridges : the Croquis finished, the trainer runs (TrainerThings.h RunnerComponent). Out of strokes : started again.
-# Its room as it comes : Levels/croquis_room.miniska. Outdoors, as the chunk comes : entrance, <x>, <y> (a white canvas, a short walk from the
-# village). Talked to : enter ; use, <k> (an easel) ; take (the pot) ; finish (the canvas).
+# The Croquis (World/Dungeon/Croquis : their rooms, the plans of their gaps and of their bridges ; SCRIPTING.md "The Croquis") : gaps of bare
+# paper across a room, bridges sketched over them (sketched : not there, who walks on one is put back), painted with the strokes of the brush the
+# trainer has ; pots of paint give some back. The canvas beyond : the Croquis finished. The first one, in the valley ("la passerelle") : the
+# trainer runs (TrainerThings.h RunnerComponent) ; one in each land : the tint of the next land around the valley. Out of strokes : started again.
+# Their rooms as they come : Levels/croquis_room.miniska. Outdoors, as the chunk comes : entrance, <x>, <y>, <id>, <strokes>, <bridges>, <pots>,
+# <door x>, <door y>, <what it teaches> (-1 : the run ; a season : its tint) (a white canvas). Talked to : enter, <id> ; use, <id>, <k> (an
+# easel) ; take, <id>, <n>, <refill> (a pot) ; finish, <id> (the canvas).
+# Their variables (<id> 0, the valley's : croquis_traits, croquis_pont_<k>, croquis_pot, the Carnet croquis_1 ; the others croquis<id>_...,
+# croquis_terre_<id>) ; what each one is : croquis<id>_conf_... (from its canvas outdoors).
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Carnet = import "bind:game.carnet"
+Season = import "wd:Levels/season"
 
-Room = "w_croquis"
-StartX = 8
-StartY = 10
-Strokes = 1
-Refill = 2
 # Sprites/Charsets : an easel, its canvas white ; painted ; a pot of paint
 White = 943
 Painted = 943 + 1
 Pot = 954
-# The Carnet : finished ; the run (Levels/painted.miniska gave it before there was a Croquis)
-Done = "croquis_1"
 Run = "course"
 
-strokes = function() : int do
-	return Engine.variable("croquis_traits")
-end
-
-painted = function(k: int) : bool do
-	return Engine.variable("croquis_pont_" + (k: string)) != 0
-end
-
-# All as it was : a stroke, the bridges sketched, the pot back ; the trainer at the door
-reset = function() do
-	Engine.setVariable("croquis_traits", Strokes)
-	Engine.setVariable("croquis_pot", 0)
-	for(k = 0
-	 k < 3
-	 k = k + 1) do
-		Engine.setVariable("croquis_pont_" + (k: string), 0)
+# Its names : of its variables, its characters, its room
+prefix = function(id: int) : string do
+	if id == 0
+		return "croquis_"
 	end
-	Map.teleport(Room, StartX, StartY)
+	return "croquis" + (id: string) + "_"
+end
+
+room = function(id: int) : string do
+	if id == 0
+		return "w_croquis"
+	end
+	return "w_croquis_" + (id: string)
+end
+
+done = function(id: int) : string do
+	if id == 0
+		return "croquis_1"
+	end
+	return "croquis_terre_" + (id: string)
+end
+
+conf = function(id: int, what: string) : int do
+	return Engine.variable(prefix(id) + "conf_" + what)
+end
+
+strokes = function(id: int) : int do
+	return Engine.variable(prefix(id) + "traits")
+end
+
+painted = function(id: int, k: int) : bool do
+	return Engine.variable(prefix(id) + "pont_" + (k: string)) != 0
+end
+
+potName = function(id: int, n: int) : string do
+	if n == 0
+		return prefix(id) + "pot"
+	end
+	return prefix(id) + "pot_" + (n: string)
+end
+
+# All as it was : its strokes, the bridges sketched, the pots back ; the trainer at the door
+reset = function(id: int) do
+	Engine.setVariable(prefix(id) + "traits", conf(id, "traits"))
+	for(n = 0
+	 n < conf(id, "pots")
+	 n = n + 1) do
+		Engine.setVariable(potName(id, n), 0)
+	end
+	for(k = 0
+	 k < conf(id, "ponts")
+	 k = k + 1) do
+		Engine.setVariable(prefix(id) + "pont_" + (k: string), 0)
+	end
+	Map.teleport(room(id), conf(id, "x"), conf(id, "y"))
 	Map.waitTransition()
 end
 
 # The room again, where the trainer is : its bridges as they are now
-reload = function() do
+reload = function(id: int) do
 	player = Engine.entity("trainer")
-	Map.teleport(Room, Map.blockX(player) - Map.originX(), Map.blockY(player) - Map.originY())
+	Map.teleport(room(id), Map.blockX(player) - Map.originX(), Map.blockY(player) - Map.originY())
 	Map.waitTransition()
 end
 
@@ -57,8 +91,8 @@ placed = function(name: string, sprite: int, x: int, y: int, args: string[]) do
 	end
 end
 
-enter = function() do
-	if Carnet.claimed(Done)
+enter = function(id: int) do
+	if Carnet.claimed(done(id))
 		GameDialog.message("La toile est peinte. Le croquis s'est fait paysage.")
 		return
 	end
@@ -66,77 +100,94 @@ enter = function() do
 	if GameDialog.choice("Entrer dans le croquis ?") == false
 		return
 	end
-	reset()
-	GameDialog.message("Le blanc ne porte personne. Une passerelle esquissée non plus : peins-la, et elle sera là.¤Il te reste " + (strokes(): string) + " trait de pinceau.")
+	reset(id)
+	GameDialog.message("Le blanc ne porte personne. Une passerelle esquissée non plus : peins-la, et elle sera là.¤Il te reste " + (strokes(id): string) + " trait(s) de pinceau.")
 end
 
-use = function(k: int) do
-	if painted(k)
+use = function(id: int, k: int) do
+	if painted(id, k)
 		GameDialog.message("La passerelle est peinte. Elle tient.")
 		return
 	end
-	left = strokes()
+	left = strokes(id)
 	if left == 0
 		GameDialog.message("Le pinceau est sec : plus un trait.")
 		if GameDialog.choice("Recommencer le croquis ?")
-			reset()
+			reset(id)
 		end
 		return
 	end
 	if GameDialog.choice("Peindre cette passerelle ? (" + (left: string) + " trait(s) de pinceau)") == false
 		return
 	end
-	Engine.setVariable("croquis_traits", left - 1)
-	Engine.setVariable("croquis_pont_" + (k: string), 1)
-	reload()
-	GameDialog.message("La couleur prend : la passerelle est là. Il te reste " + (strokes(): string) + " trait(s).")
+	Engine.setVariable(prefix(id) + "traits", left - 1)
+	Engine.setVariable(prefix(id) + "pont_" + (k: string), 1)
+	reload(id)
+	GameDialog.message("La couleur prend : la passerelle est là. Il te reste " + (strokes(id): string) + " trait(s).")
 end
 
-take = function() do
-	if Engine.variable("croquis_pot") != 0
+take = function(id: int, n: int, refill: int) do
+	if Engine.variable(potName(id, n)) != 0
 		return
 	end
-	Engine.setVariable("croquis_pot", 1)
-	Engine.setVariable("croquis_traits", strokes() + Refill)
-	pot = Engine.entity("croquis_pot")
+	Engine.setVariable(potName(id, n), 1)
+	Engine.setVariable(prefix(id) + "traits", strokes(id) + refill)
+	pot = Engine.entity(potName(id, n))
 	if Engine.exists(pot)
 		Character.remove(pot)
 	end
-	GameDialog.message("Un pot de peinture, encore frais : de quoi " + (Refill: string) + " traits de plus. Il t'en reste " + (strokes(): string) + ".")
+	GameDialog.message("Un pot de peinture, encore frais : de quoi " + (refill: string) + " trait(s) de plus. Il t'en reste " + (strokes(id): string) + ".")
 end
 
-finish = function() do
-	if Carnet.claimed(Done)
+finish = function(id: int) do
+	if Carnet.claimed(done(id))
 		GameDialog.message("La toile est peinte.")
 		return
 	end
-	Carnet.claim(Done)
-	canvas = Engine.entity("croquis_toile_fin")
+	Carnet.claim(done(id))
+	canvas = Engine.entity(prefix(id) + "toile_fin")
 	if Engine.exists(canvas)
 		Character.setSprite(canvas, 0 - Painted, false)
 	end
 	GameDialog.message("Le dernier trait : la toile s'emplit de couleurs.")
-	if Carnet.claim(Run)
-		Character.give("run")
-		GameDialog.message("Tes pas se font plus sûrs : tu peux courir (Maj).")
+	teaches = conf(id, "teinte")
+	if teaches < 0
+		if Carnet.claim(Run)
+			Character.give("run")
+			GameDialog.message("Tes pas se font plus sûrs : tu peux courir (Maj).")
+		end
+	else if Carnet.claim("teinte_" + (teaches: string))
+		GameDialog.message("Dans le dernier trait, une couleur que tu ne connaissais pas : " + Season.Names[teaches] + ".¤Les pierres des passages la prendront désormais.")
 	end
+end
+
+# Its canvas outdoors, as its chunk comes : what it is kept (its room needs it before it comes)
+entrance = function(args: string[]) do
+	id = (args[3]: int)
+	Engine.setVariable(prefix(id) + "conf_traits", (args[4]: int))
+	Engine.setVariable(prefix(id) + "conf_ponts", (args[5]: int))
+	Engine.setVariable(prefix(id) + "conf_pots", (args[6]: int))
+	Engine.setVariable(prefix(id) + "conf_x", (args[7]: int))
+	Engine.setVariable(prefix(id) + "conf_y", (args[8]: int))
+	Engine.setVariable(prefix(id) + "conf_teinte", (args[9]: int))
+	sprite = White
+	if Carnet.claimed(done(id))
+		sprite = Painted
+	end
+	placed(prefix(id) + "toile", sprite, (args[1]: int), (args[2]: int), ["enter", args[3]])
 end
 
 run = function(args: string[]) do
 	what = args[0]
 	if what == "entrance"
-		sprite = White
-		if Carnet.claimed(Done)
-			sprite = Painted
-		end
-		placed("croquis_toile", sprite, (args[1]: int), (args[2]: int), ["enter"])
+		entrance(args)
 	else if what == "enter"
-		enter()
+		enter((args[1]: int))
 	else if what == "use"
-		use((args[1]: int))
+		use((args[1]: int), (args[2]: int))
 	else if what == "take"
-		take()
+		take((args[1]: int), (args[2]: int), (args[3]: int))
 	else if what == "finish"
-		finish()
+		finish((args[1]: int))
 	end
 end

@@ -245,6 +245,8 @@ add_test(NAME sad_screen COMMAND sad_screen_test)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
 	add_test(NAME sad_theme COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tools/ui-theme ${GAME_ROOT_DIR})
+	# The plans of the Croquis (World/Dungeon/Croquis.cpp) : each one a way, a dead end at least
+	add_test(NAME sad_croquis COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tools/croquis/solve.py)
 endif()
 
 # Headless script tests (ctest, no window) : the scripts run with the templates of the engine and game functions (their

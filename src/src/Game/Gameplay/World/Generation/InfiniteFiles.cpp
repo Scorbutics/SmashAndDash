@@ -34,8 +34,9 @@ struct worldgen::InfiniteWriter::Built {
 	std::unique_ptr<TileImages> images;
 	// Its dungeon, when it has one
 	std::optional<dungeon::Site> dungeon;
-	// The first Croquis (the region of the start only) : where its canvas stands
-	std::optional<Block> croquis;
+	// The Croquis of the region (the first one : the region of the start ; one in each land : the region where the valley comes in) : their
+	// id, where their canvas stands
+	std::vector<std::pair<int, Block>> croquis;
 };
 
 std::optional<std::int64_t> worldgen::InfiniteSeed(const std::string& folder) {
@@ -234,17 +235,35 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	if (built->dungeon) {
 		dungeon::Write(*built->dungeon, m_data->corr, m_folder);
 	}
-	// The first Croquis : in the region of the start, its canvas a short walk from the village, its room (dungeon::WriteFloor)
+	// The Croquis (dungeon::WriteFloor their rooms) : the first one in the region of the start, its canvas a short walk from the village ;
+	// one in each land, in the region its way from the valley comes in (the bank of its crossing), a short walk from it, in the land
 	{
 		const auto from = start();
 		const auto at = from.map.find('_', 2);
 		const auto home = std::pair<int, int>{ std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y };
+		const auto away = [this](int x, int y) { return m_borders == nullptr || m_borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper; };
+		const auto write = [&](const int id, const Block& site) {
+			built->croquis.emplace_back(id, site);
+			const auto [x, y] = site;
+			dungeon::WriteFloor(dungeon::CroquisRoom(id, "w_" + std::to_string(FloorDiv(x, Chunk)) + "_" + std::to_string(FloorDiv(y + 1, Chunk)), FloorMod(x, Chunk), FloorMod(y + 1, Chunk)),
+				"atelier", false, false, m_data->corr, m_folder);
+		};
 		if (RegionOf(home.first, home.second) == Cell2{ rx, ry }) {
-			built->croquis = dungeon::CroquisSite(*built->world, m_seed, rx, ry, home, [this](int x, int y) { return m_borders == nullptr || m_borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper; });
-			if (built->croquis) {
-				const auto [x, y] = *built->croquis;
-				dungeon::WriteFloor(dungeon::CroquisRoom("w_" + std::to_string(FloorDiv(x, Chunk)) + "_" + std::to_string(FloorDiv(y + 1, Chunk)), FloorMod(x, Chunk), FloorMod(y + 1, Chunk)),
-					"atelier", false, false, m_data->corr, m_folder);
+			if (const auto site = dungeon::CroquisSite(*built->world, m_seed, rx, ry, home, away)) {
+				write(0, *site);
+			}
+		}
+		if (m_borders != nullptr) {
+			for (const auto& c : m_borders->plan().crossings) {
+				if (c.line != 0 || RegionOf(c.stoneB.first, c.stoneB.second) != Cell2{ rx, ry }) {
+					continue;
+				}
+				const auto land = c.b;
+				const auto site = dungeon::CroquisSiteNear(*built->world, m_seed, rx, ry, c.stoneB,
+					[&](int x, int y) { return away(x, y) && m_borders->landAt(x, y) == land; });
+				if (site) {
+					write(1 + static_cast<int>(land), *site);
+				}
 			}
 		}
 	}
@@ -378,8 +397,8 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 			}
 		}
 	}
-	if (built.croquis) {
-		if (const auto line = dungeon::CroquisEntrance(*built.croquis, cx, cy); !line.empty()) {
+	for (const auto& [id, site] : built.croquis) {
+		if (const auto line = dungeon::CroquisEntrance(id, site, cx, cy); !line.empty()) {
 			const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 			out << line << "\n";

@@ -1,7 +1,29 @@
-"""The first Croquis, "la passerelle" (World/Dungeon/Croquis, Levels/croquis.miniska, Levels/croquis_room.miniska) : its room as at the start
-(a stroke, the bridges sketched, the pot there), its gaps hold, solved in its order (the pot first), a wrong order started again. The trainer
-walked by the game (Walker), the easels talked to."""
+"""The Croquis (World/Dungeon/Croquis, Levels/croquis.miniska, Levels/croquis_room.miniska). The first one, "la passerelle" : its room as at
+the start (a stroke, the bridges sketched, the pot there), its gaps hold, solved in its order (the pot first), a wrong order started again.
+The one of each land : solved by the way tools/croquis/solve.py finds, its tint taught. The trainer walked by the game (Walker), the easels
+talked to."""
+import os
+import sys
+
 from caselib import _quiet, _scene
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "croquis"))
+import solve  # noqa: E402
+
+SEASONS = {0: "Pinceaux", 1: "Racines", 2: "Forges", 3: "Marees"}
+
+
+def _conf(g, ident):
+    """What its canvas outdoors keeps (Levels/croquis.miniska entrance) : as the game writes it, from its plan."""
+    plan = solve.plans()[ident]
+    rows = plan["plan"]
+    door = next((x, y) for y, r in enumerate(rows) for x, c in enumerate(r) if c == "D")
+    start = next(((door[0] + dx, door[1] + dy) for dx, dy in ((0, -1), (-1, 0), (1, 0)) if rows[door[1] + dy][door[0] + dx] == "."), door)
+    pre = "croquis_" if ident == 0 else f"croquis{ident}_"
+    teaches = {0: -1, 1: 1, 2: 3, 3: 2, 4: 0}[ident]
+    for name, value in (("traits", plan["strokes"]), ("ponts", len(plan["easels"])), ("pots", len(plan["pots"])), ("x", start[0]), ("y", start[1]), ("teinte", teaches)):
+        g.set(f"{pre}conf_{name}", value)
+    return plan, start, pre
 
 # The room : where it is entered, the easels of the bridges A, B, C, the pot, the canvas (World/Dungeon/Croquis Plan)
 START = (8, 10)
@@ -21,6 +43,7 @@ def setup(g, t):
     # As at the start : a stroke, the bridges sketched, the pot there ; in the room, at its door
     for name, value in (("croquis_traits", 1), ("croquis_pot", 0), ("croquis_pont_0", 0), ("croquis_pont_1", 0), ("croquis_pont_2", 0)):
         g.set(name, value)
+    _conf(g, 0)
     g.warp("w_croquis", *START)
     g.wait(400)
     _quiet(g)
@@ -57,3 +80,55 @@ def wrong_order(g, t):
     _use(g, EASELS[1])
     t.check("started again", _state(g) == "1 000 0", _state(g))
     t.check("at the door", g.where()[:2] == START, g.where())
+
+
+def _land(g, t, ident):
+    """The Croquis of a land : its region written (the bank of its crossing from the valley), its room as at the start, its way played."""
+    land = ident - 1
+    lines = open(f"{g.folder}/Saves/save1/World/borders.txt").read().split("\n")
+    top = next(i for i, line in enumerate(lines) if line.startswith("crossings")) + 1
+    bank = None
+    for line in lines[top:top + int(lines[top - 1].split()[1])]:
+        v = [int(float(n)) for n in line.split()]
+        if v[10] == 0 and v[1] == land:
+            bank = (v[6], v[7])
+    t.check("its crossing from the valley", bank is not None)
+    g.warp(f"w_{bank[0] // 40}_{bank[1] // 40}", bank[0] % 40, bank[1] % 40)
+    g.wait(400)
+    _quiet(g)
+    plan, start, pre = _conf(g, ident)
+    g.set(f"{pre}traits", plan["strokes"])
+    for k in range(len(plan["easels"])):
+        g.set(f"{pre}pont_{k}", 0)
+    for n in range(len(plan["pots"])):
+        g.set(f"{pre}pot" if n == 0 else f"{pre}pot_{n}", 0)
+    room = f"w_croquis_{ident}"
+    t.check("its room written", os.path.isdir(f"{g.folder}/Saves/save1/World/{room}"))
+    g.warp(room, *start)
+    g.wait(400)
+    _quiet(g)
+    t.shot("room")
+    wins, _ = solve.solve(**plan)
+    for step in wins[0]:
+        what, at = step.split(" ", 1)
+        target = plan["easels"][at] if what == "paint" else tuple(int(v) for v in at.split(","))
+        _use(g, target)
+    t.check("the canvas reached", _use(g, plan["canvas"]) == "done", wins[0])
+    taught = {1: 1, 2: 3, 3: 2, 4: 0}[ident]
+    t.check(f"finished, its tint taught ({taught})", g.eval(f'Dev.reply((Carnet.claimed("croquis_terre_{ident}"): string) + " " + (Carnet.claimed("teinte_{taught}"): string))') == "true true")
+
+
+def pinceaux(g, t):
+    _land(g, t, 1)
+
+
+def racines(g, t):
+    _land(g, t, 2)
+
+
+def forges(g, t):
+    _land(g, t, 3)
+
+
+def marees(g, t):
+    _land(g, t, 4)

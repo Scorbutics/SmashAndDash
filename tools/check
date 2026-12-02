@@ -85,7 +85,7 @@ RULES = (
     # The haunted cave (its ghosts : World/Haunt, World/Dungeon/Ghosts, Cave ; its scripts, its sheets)
     (r"Levels/cave(_room|_mouth)?\.miniska|tools/cases/(cave|haunted)\.py|src/src/Game/Gameplay/World/Haunt\..*|src/src/Game/Gameplay/World/Dungeon/(Ghosts|Cave)\..*|tests/dungeon/(GhostLab|PutCave)\.cpp|tools/assets/ghosts\.py|tools/render3d/scenes/cave\.js", ("build", "tests", "cases:cave,haunted")),
     # The Croquis : their rooms (World/Dungeon/Croquis), their scripts
-    (r"Levels/croquis(_room)?\.miniska|tools/cases/croquis\.py", ("build", "tests", "cases:croquis")),
+    (r"Levels/croquis(_room)?\.miniska|tools/cases/croquis\.py|tools/croquis/.*", ("build", "tests", "cases:croquis")),
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),
     # The borders of the painted world : their plan (World/Borders, its lab), the stones of the crossings
     (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|Levels/crossing\.miniska|tools/cases/crossing\.py", ("build", "tests", "cases:crossing,dam,kiln,gallery,haunted,island")),
