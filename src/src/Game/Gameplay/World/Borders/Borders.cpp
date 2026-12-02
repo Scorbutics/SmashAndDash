@@ -265,6 +265,16 @@ namespace {
 				return (s.done || (s.season == 0 && !s.lever)) && Path(u, t) ? borders::EtudeCell::Vines : borders::EtudeCell::Ravine;
 			}
 			return s.done || s.lever ? borders::EtudeCell::Ashes : borders::EtudeCell::Thicket;
+		case borders::Etude::Gallery:
+			// The Pinceaux : the water of the gallery, the leaves of the autumn a raft along the way ; the Marees : drained in summer, its bed,
+			// its canvases standing off the way
+			if (land == borders::Land::Pinceaux) {
+				return (s.done || s.season == 2) && Path(u, t) ? borders::EtudeCell::Raft : borders::EtudeCell::Water;
+			}
+			if (!(s.done || s.season == 1)) {
+				return borders::EtudeCell::Water;
+			}
+			return Path(u, t) || (static_cast<int>(std::floor(u)) + static_cast<int>(std::floor(t))) % 2 != 0 ? borders::EtudeCell::Bed : borders::EtudeCell::Canvas;
 		case borders::Etude::Cave:
 			// (Its rock all over the band, its mouths : etudeCell)
 			return borders::EtudeCell::Rock;

@@ -78,7 +78,8 @@ RULES = (
     # The Etudes (the crossings between two lands : WorldStreamer::stageEtude, their scripts, their cells) : the dam, the kiln
     (r"Levels/dam\.miniska|tools/cases/dam\.py|tools/render3d/scenes/dam\.js", ("build", "tests", "cases:dam")),
     (r"Levels/kiln\.miniska|tools/cases/kiln\.py|tools/render3d/scenes/kiln\.js", ("build", "tests", "cases:kiln")),
-    (r"Levels/etude\.miniska|Resources/Etude/.*", ("build", "tests", "cases:dam,kiln")),
+    (r"Levels/etude\.miniska|Resources/Etude/.*", ("build", "tests", "cases:dam,kiln,gallery,haunted")),
+    (r"tools/render3d/scenes/gallery\.js", ("build", "tests", "cases:gallery")),
     # The run (earned, then by region : WorldState::trainerRuns)
     (r"tools/cases/run\.py", ("build", "tests", "cases:run")),
     # The haunted cave (its ghosts : World/Haunt, World/Dungeon/Ghosts, Cave ; its scripts, its sheets)
@@ -87,7 +88,7 @@ RULES = (
     (r"Levels/croquis(_room)?\.miniska|tools/cases/croquis\.py", ("build", "tests", "cases:croquis")),
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),
     # The borders of the painted world : their plan (World/Borders, its lab), the stones of the crossings
-    (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|Levels/crossing\.miniska|tools/cases/crossing\.py", ("build", "tests", "cases:crossing,dam,kiln")),
+    (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|Levels/crossing\.miniska|tools/cases/crossing\.py", ("build", "tests", "cases:crossing,dam,kiln,gallery,haunted")),
     # The way home (and the audit of the pits it gets the trainer out of)
     (r"Levels/home\.miniska|tools/cases/home\.py|tools/pits|tools/agent/ground\.miniska", ("build", "tests", "cases:home")),
     # (Its tool of the look : nobody's game)

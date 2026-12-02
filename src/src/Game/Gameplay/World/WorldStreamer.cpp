@@ -577,7 +577,7 @@ void WorldStreamer::stageEtude(chunks::Images& images, const chunks::Coordinates
 		return;
 	}
 	// The dam : the water first, all of it, nothing over it ; then the beds dried. The others : their own ground, nothing over it
-	const auto wet = borders::EtudeOf(crossing) == borders::Etude::Dam;
+	const auto wet = borders::EtudeOf(crossing) == borders::Etude::Dam || borders::EtudeOf(crossing) == borders::Etude::Gallery;
 	if (wet) {
 		ensureWater(images);
 	}
@@ -600,17 +600,17 @@ void WorldStreamer::stageEtude(chunks::Images& images, const chunks::Coordinates
 	if (wet) {
 		chunks::Dry(images, m_corr, [&](const int x, const int y) {
 			const auto w = at(x, y);
-			return w == What::Bed || w == What::Rocks ? chunks::Depth::Shallow : w == What::Out ? chunks::Depth::Land : chunks::Depth::Deep;
+			return w == What::Bed || w == What::Rocks || w == What::Canvas ? chunks::Depth::Shallow : w == What::Out ? chunks::Depth::Land : chunks::Depth::Deep;
 		}, originX, originY);
 	}
 	// The floors, walked on ; the walls
 	for (const auto& [cell, name] : { std::pair{ What::Lily, "lily" }, std::pair{ What::Deck, "deck" }, std::pair{ What::Vines, "vines" }, std::pair{ What::Ashes, "ashes" },
-			 std::pair{ What::Mouth, "cave_mouth" }, std::pair{ What::Ice, "cave_ice" }, std::pair{ What::CaveFloor, "cave_floor" } }) {
+			 std::pair{ What::Mouth, "cave_mouth" }, std::pair{ What::Ice, "cave_ice" }, std::pair{ What::CaveFloor, "cave_floor" }, std::pair{ What::Raft, "gallery_raft" } }) {
 		chunks::Floor(images, m_corr, etudeDrawing(name), 1, 4, [&, cell = cell](int x, int y) { return at(x, y) == cell; });
 	}
 	// (The walls of the kiln : their ground replaced, as the floors : an object on a ground cell is drawn over the middle layer)
 	for (const auto& [cell, name] : { std::pair{ What::Ravine, "ravine" }, std::pair{ What::Thicket, "thicket" }, std::pair{ What::Rock, "cave_rock" },
-			 std::pair{ What::Curtain, "cave_curtain" }, std::pair{ What::Chasm, "cave_chasm" } }) {
+			 std::pair{ What::Curtain, "cave_curtain" }, std::pair{ What::Chasm, "cave_chasm" }, std::pair{ What::Canvas, "gallery_canvas" } }) {
 		chunks::Floor(images, m_corr, etudeDrawing(name), 1, 4, [&, cell = cell](int x, int y) { return at(x, y) == cell; }, true);
 	}
 	chunks::Obstacle(images, m_corr, obstacleDrawing(969), [&](int x, int y) { return at(x, y) == What::Rocks; });
