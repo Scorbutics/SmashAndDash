@@ -201,6 +201,14 @@ def canvases(g, t):
     and asks nothing more."""
     g.warp("w_room_10127_9882", 11, 8)
     g.wait(400)
+    # The nurse first, away from the rack
+    asked = len(t.logs("Prompt :"))
+    g.eval('Engine.script("./Levels/pokescript.miniska", []: string)\nDev.reply("")')
+    for _ in range(30):
+        if g.eval("(GameDialog.open(): string)") == "true":
+            g.press("Return", 1)
+        g.wait(120)
+    t.check("the nurse asks nothing", len(t.logs("Prompt :")) == asked, t.logs("Prompt :")[asked:])
     rack = g.eval('e = Engine.entity("toiles_du_centre")\nr = "-"\nif Engine.exists(e)\nr = (Map.blockX(e): string) + " " + (Map.blockY(e): string)\nend\nDev.reply(r)')
     t.check("the rack beside the counter", rack != "-", rack)
     if rack == "-":
@@ -210,17 +218,13 @@ def canvases(g, t):
     g.wait(300)
     t.check("its canvases open", [line for line in t.logs("Screen : opened by") if "rack" in line], (out, t.logs("Screen :")))
     t.shot("canvases")
-    for _ in range(6):
+    # Closed : the trainer is free again
+    for _ in range(10):
+        if g.eval("(Map.scene(1): string)") == "true":
+            break
         g.press("Escape", 3)
-        g.wait(200)
-    _quiet(g)
-    asked = len(t.logs("Prompt :"))
-    g.eval('Engine.script("./Levels/pokescript.miniska", []: string)\nDev.reply("")')
-    for _ in range(30):
-        if g.eval("(GameDialog.open(): string)") == "true":
-            g.press("Return", 1)
-        g.wait(120)
-    t.check("the nurse asks nothing", len(t.logs("Prompt :")) == asked, t.logs("Prompt :")[asked:])
+        g.wait(250)
+    t.check("closed, the trainer is free", g.eval("(Map.scene(1): string)") == "true")
     g.warp(*PLACE)
 
 
