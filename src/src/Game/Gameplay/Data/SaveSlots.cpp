@@ -1,7 +1,9 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
+#include <tuple>
 #include <filesystem>
 #include <random>
 #include "SaveSlots.h"
@@ -16,6 +18,21 @@ namespace {
 
 	std::string Trainer(const std::string& name) {
 		return SaveDirectory() + name + "/trainer.ini";
+	}
+
+	// Where a map of the world is outdoors : a chunk (w_<cx>_<cy>) itself, a room (w_room_<x>_<y>, its door at that block of the world)
+	// the block below its door, another map (a dungeon) the start
+	std::tuple<std::string, int, int> Outdoors(const std::string& map, const worldgen::Start& start) {
+		auto a = 0, b = 0, end = 0;
+		if (std::sscanf(map.c_str(), "w_room_%d_%d%n", &a, &b, &end) == 2 && end == static_cast<int>(map.size())) {
+			const auto cx = a >= 0 ? a / worldgen::Chunk : (a - worldgen::Chunk + 1) / worldgen::Chunk;
+			const auto cy = b >= 0 ? b / worldgen::Chunk : (b - worldgen::Chunk + 1) / worldgen::Chunk;
+			return { "w_" + std::to_string(cx) + "_" + std::to_string(cy), a - cx * worldgen::Chunk, b - cy * worldgen::Chunk + 1 };
+		}
+		if (std::sscanf(map.c_str(), "w_%d_%d%n", &a, &b, &end) == 2 && end == static_cast<int>(map.size())) {
+			return { map, 0, 0 };
+		}
+		return { start.map, start.x, start.y };
 	}
 }
 
@@ -153,6 +170,17 @@ void SaveSlots::WorldGenerated(const std::string& name, std::int64_t seed, const
 		reader.set("Trainer start_map_name", start.spawnMap.empty() ? start.map : start.spawnMap);
 		reader.set("Trainer start_posx", start.spawnMap.empty() ? start.x : start.spawnX);
 		reader.set("Trainer start_posy", start.spawnMap.empty() ? start.y : start.spawnY);
+	} else {
+		// ... but a room (a dungeon) is written with its region, as the player comes near it : not yet there. In front of the door of
+		// its room (where leaving it puts the player : the chunk outdoors is written as it is entered), else at the start
+		const auto map = reader.exists("Trainer start_map_name") ? reader.get<std::string>("Trainer start_map_name") : std::string{};
+		const auto [where, x, y] = Outdoors(map, start);
+		if (!map.empty() && !fs::exists(WorldPath(name) + map + "/" + map + ".ini") && where != map) {
+			SLOG_STATIC(ska::LogLevel::Info, SaveSlotsLog) << "Savegame : " << map << " is not written yet in the world generated again : the trainer at " << where << " " << x << " " << y;
+			reader.set("Trainer start_map_name", where);
+			reader.set("Trainer start_posx", x);
+			reader.set("Trainer start_posy", y);
+		}
 	}
 	reader.save(Trainer(name));
 }

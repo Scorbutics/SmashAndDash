@@ -176,8 +176,18 @@ check "new game : its world generated (loading screen)" 'is generated' ska-run l
 check "new game : it starts in the village" '"value": "w_257_257"' ska-console --run $NEW eval 'Map.name()'
 check "new game : no team, no brush" '"value": "0 false"' ska-console --run $NEW eval '(Party.size(): string) + " " + (Carnet.claimed("depart_pinceau"): string)'
 check "new game : sad-run down" '"exit": 0' tools/sad-run down $NEW
+# Left in a room of a region not written yet, its world generated again (an older version) : in front of the door of that room (the
+# rooms are written with their region : it was not there, the game could not start)
+AGAIN=doctor-again-$$
+TRAINER="$(ska-run path $NEW)/Saves/doctor_new_game/trainer.ini"
+sed -i 's/^start_map_name=.*/start_map_name=w_room_10577_9538/; s/^version=.*/version=38/' "$TRAINER"
+trap 'tools/sad-run down $NEW >/dev/null 2>&1 || true; tools/sad-run down $AGAIN >/dev/null 2>&1 || true' EXIT
+check "a world generated again, the trainer in a room not written : sad-run up" '"ready_ms"' tools/sad-run up $AGAIN --from $NEW --save doctor_new_game --build "$BUILD" --timeout 180
+check "a world generated again : in front of the door of its room" '"value": "w_264_238 10577 9539"' ska-console --run $AGAIN eval '(Map.name(): string) + " " + (Map.blockX(Engine.entity("trainer")): string) + " " + (Map.blockY(Engine.entity("trainer")): string)'
+check "a world generated again : sad-run down" '"exit": 0' tools/sad-run down $AGAIN
 trap - EXIT
 tools/sad-run rm $NEW >/dev/null 2>&1 || true
+tools/sad-run rm $AGAIN >/dev/null 2>&1 || true
 fi
 
 if part data; then
