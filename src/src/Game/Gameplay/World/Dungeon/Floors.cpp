@@ -108,6 +108,27 @@ namespace {
 	};
 }
 
+void dungeon::FinishWalls(Floor& floor) {
+	// The face of the walls with the floor below, the edges of the others ; the banks of the water
+	const auto tile = [&floor](const int x, const int y) { return x < 0 || y < 0 || x >= floor.width || y >= floor.height ? Tile::WallTop : floor.middle[static_cast<std::size_t>(y * floor.width + x)]; };
+	const auto wall = [](const Tile t) { return t == Tile::WallTop || t == Tile::WallFace || (t >= Tile::Edge && t < Tile::Water); };
+	const auto ground = [&](const int x, const int y) {
+		return x >= 0 && y >= 0 && x < floor.width && y < floor.height && floor.base[static_cast<std::size_t>(y * floor.width + x)] != Tile::None && !wall(tile(x, y));
+	};
+	for (auto y = 0; y < floor.height; y++) {
+		for (auto x = 0; x < floor.width; x++) {
+			auto& here = floor.middle[static_cast<std::size_t>(y * floor.width + x)];
+			if (here == Tile::WallTop) {
+				const auto edges = (ground(x, y - 1) ? 1 : 0) + (ground(x + 1, y) ? 2 : 0) + (ground(x - 1, y) ? 4 : 0);
+				here = ground(x, y + 1) ? Tile::WallFace : edges == 0 ? Tile::WallTop : static_cast<Tile>(static_cast<int>(Tile::Edge) + edges);
+			} else if (IsWater(here)) {
+				const auto bank = [&](const int dx, const int dy, const int bit) { return IsWater(tile(x + dx, y + dy)) ? 0 : bit; };
+				here = static_cast<Tile>(static_cast<int>(Tile::Water) + bank(0, -1, 1) + bank(1, 0, 2) + bank(0, 1, 4) + bank(-1, 0, 8));
+			}
+		}
+	}
+}
+
 bool dungeon::Solid(Tile tile) {
 	if (tile >= Tile::Tower) {
 		return tile >= Tile::TowerFace && tile <= Tile::TowerVoid;
@@ -888,25 +909,9 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			builder.event(cx, cy, 0, script + "place, " + what + ", " + S(cx) + ", " + S(cy) + ", " + place.id + ", d" + S(d) + (door.type.empty() ? "" : ", " + door.type) + from);
 		}
 	}
-	// The walls, once all of them stand : the face of the ones with the floor below, the edges of the others ; the banks of the water
+	// The walls, once all of them stand
 	for (auto& floor : floors) {
-		const auto tile = [&floor](const int x, const int y) { return x < 0 || y < 0 || x >= floor.width || y >= floor.height ? Tile::WallTop : floor.middle[static_cast<std::size_t>(y * floor.width + x)]; };
-		const auto wall = [](const Tile t) { return t == Tile::WallTop || t == Tile::WallFace || (t >= Tile::Edge && t < Tile::Water); };
-		const auto ground = [&](const int x, const int y) {
-			return x >= 0 && y >= 0 && x < floor.width && y < floor.height && floor.base[static_cast<std::size_t>(y * floor.width + x)] != Tile::None && !wall(tile(x, y));
-		};
-		for (auto y = 0; y < floor.height; y++) {
-			for (auto x = 0; x < floor.width; x++) {
-				auto& here = floor.middle[static_cast<std::size_t>(y * floor.width + x)];
-				if (here == Tile::WallTop) {
-					const auto edges = (ground(x, y - 1) ? 1 : 0) + (ground(x + 1, y) ? 2 : 0) + (ground(x - 1, y) ? 4 : 0);
-					here = ground(x, y + 1) ? Tile::WallFace : edges == 0 ? Tile::WallTop : static_cast<Tile>(static_cast<int>(Tile::Edge) + edges);
-				} else if (IsWater(here)) {
-					const auto bank = [&](const int dx, const int dy, const int bit) { return IsWater(tile(x + dx, y + dy)) ? 0 : bit; };
-					here = static_cast<Tile>(static_cast<int>(Tile::Water) + bank(0, -1, 1) + bank(1, 0, 2) + bank(0, 1, 4) + bank(-1, 0, 8));
-				}
-			}
-		}
+		FinishWalls(floor);
 	}
 	// The tower : its floors and its walls are not all the same (a pipe goes on along its wall)
 	if (place.theme.faction == 4) {

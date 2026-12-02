@@ -763,6 +763,21 @@ ska::Point<int> WorldState::homeBlock() const {
 	return home ? ska::Point<int>{ worldgen::FloorMod(home->x, worldgen::Chunk), worldgen::FloorMod(home->y, worldgen::Chunk) } : ska::Point<int>{};
 }
 
+void WorldState::setPaperBlock(const int x, const int y, const int state) {
+	auto& blocks = m_paperBlocks[getMapName()];
+	if (state <= 0) {
+		blocks.erase({ x, y });
+	} else {
+		blocks[{ x, y }] = state;
+	}
+}
+
+const std::map<std::pair<int, int>, int>& WorldState::paperBlocks() const {
+	static const auto none = std::map<std::pair<int, int>, int>{};
+	const auto found = m_paperBlocks.find(getMapName());
+	return found == m_paperBlocks.end() ? none : found->second;
+}
+
 const chunks::Painted* WorldState::painted() {
 	return outdoors() && m_streamer->infinite() ? &m_painted : nullptr;
 }

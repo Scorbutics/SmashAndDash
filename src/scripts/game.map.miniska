@@ -109,6 +109,9 @@ blockFree = function(x: int, y: int) : bool do return false end
 # springs each "period" ms, out during "out", announced "soon" ms before) or gliding to another and back in "period" ms ; "shift" : its
 # place in its turn, ms ; "out" more than "period" : a pit always there, seen during "soon" of each turn. It blocks nothing ; who it touches is put back on safe ground, then Levels/trap.miniska is started : hurt
 trap = function(sprite: int, x: int, y: int, toX: int, toY: int, period: int, out: int, soon: int, shift: int) do end
+# A block of a room drawn as the world (0), a sketch (1 : it is not there, nothing stands on it), the bare paper (2 : a gap) ; not the world :
+# who walks there is put back, unhurt (a trap, Map.trap). Kept by map, placed again by its script as it comes (Levels/croquis.miniska)
+paperBlock = function(x: int, y: int, state: int) do end
 
 # Shakes the camera during "duration" milliseconds, up to "intensity" pixels (less and less). The script does not wait.
 shake = function(duration: int, intensity: int) do end

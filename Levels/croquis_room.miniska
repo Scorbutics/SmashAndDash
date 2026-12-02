@@ -1,0 +1,40 @@
+# The room of the first Croquis as it comes, each time (World/Dungeon/Croquis writes its lines ; ChunkEntities::placeTraps runs them again at
+# each load) : its gaps, its bridges as they are, what stands there. Its own file : Levels/croquis.miniska may still run as the room comes
+# (entered from its canvas, a bridge painted : the room comes again), one instance of a file at a time.
+# gap, <x>, <y> ; bridge, <k>, <x>, <y> ; easel, <k>, <x>, <y> ; pot, <x>, <y> ; canvas, <x>, <y>
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+Map = import "bind:game.map"
+Carnet = import "bind:game.carnet"
+Croquis = import "wd:Levels/croquis"
+
+run = function(args: string[]) do
+	what = args[0]
+	if what == "gap"
+		Map.paperBlock((args[1]: int), (args[2]: int), 2)
+	else if what == "bridge"
+		state = 1
+		if Croquis.painted((args[1]: int))
+			state = 0
+		end
+		Map.paperBlock((args[2]: int), (args[3]: int), state)
+	else if what == "easel"
+		sprite = Croquis.White
+		if Croquis.painted((args[1]: int))
+			sprite = Croquis.Painted
+		end
+		name = "croquis_chevalet_" + args[1]
+		Croquis.placed(name, sprite, (args[2]: int), (args[3]: int), ["use", args[1]])
+		Character.setSprite(Engine.entity(name), 0 - sprite, false)
+	else if what == "pot"
+		if Engine.variable("croquis_pot") == 0
+			Croquis.placed("croquis_pot", Croquis.Pot, (args[1]: int), (args[2]: int), ["take"])
+		end
+	else if what == "canvas"
+		sprite = Croquis.White
+		if Carnet.claimed(Croquis.Done)
+			sprite = Croquis.Painted
+		end
+		Croquis.placed("croquis_toile_fin", sprite, (args[1]: int), (args[2]: int), ["finish"])
+	end
+end

@@ -28,6 +28,9 @@ namespace dungeon {
 		std::optional<std::pair<int, int>> near = {}, const std::function<bool(int, int)>& open = {});
 	// Its floors (maps of the world)
 	void Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder);
+	// One floor as a map of the world (<folder>/<its name>) : its layers, its light, its chipset (Resources/Dungeon/<kind>.png), its events ;
+	// false : written already. "cold" : the light of a tower ; "roof" : the light of the day
+	bool WriteFloor(const Floor& floor, const std::string& kind, bool cold, bool roof, const worldgen::RgbImage& corr, const std::string& folder);
 	// The events of a chunk written : the tree, when it stands there
 	// The old stone on the bank of a moat (Levels/seed.miniska)
 	void AddStone(const worldgen::Block& moat, const std::string& folder, int cx, int cy);

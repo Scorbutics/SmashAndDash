@@ -55,7 +55,7 @@ void TrapSystem::refresh(const unsigned int ellapsedTime) {
 	const auto there = trainer != nullptr && player.has_value() && size > 0.F;
 	const auto who = there ? ska::Point<float>{ player->x / size, player->y / size } : ska::Point<float>{};
 	const auto block = ska::Point<int>{ static_cast<int>(std::lround(who.x)), static_cast<int>(std::lround(who.y)) };
-	auto touched = false;
+	auto touched = false, hurt = false;
 	auto covered = false;
 	for (const auto entity : getEntities()) {
 		auto& trap = m_componentAccessor.get<TrapComponent>(entity);
@@ -69,7 +69,9 @@ void TrapSystem::refresh(const unsigned int ellapsedTime) {
 		// (The rows of a sheet are its directions : up, right, down)
 		static const int rows[] = { 2, 1, 0 };
 		animation.state = rows[static_cast<int>(trap.shownIn(0))];
-		touched = touched || (there && trap.touches(who, 0));
+		const auto touches = there && trap.touches(who, 0);
+		touched = touched || touches;
+		hurt = hurt || (touches && trap.hurts);
 		covered = covered || (there && trap.covers(block));
 	}
 	// (A map just changed : a blink going on stays in the drawing)
@@ -92,9 +94,11 @@ void TrapSystem::refresh(const unsigned int ellapsedTime) {
 		if (m_safe.has_value()) {
 			CustomEntityManager::place(m_cem, m_worldState.getSpace(), *trainer, { static_cast<float>(m_safe->x) * size, static_cast<float>(m_safe->y) * size });
 		}
-		SLOG(ska::LogLevel::Info) << "Trap : the player is touched on " << block.x << " " << block.y;
-		auto context = ska::scripting::ScriptContext{};
-		context.name = File;
-		m_worldState.getScripts().start(File, { "hurt" }, context);
+		SLOG(ska::LogLevel::Info) << "Trap : the player is touched on " << block.x << " " << block.y << (hurt ? "" : " (put back only)");
+		if (hurt) {
+			auto context = ska::scripting::ScriptContext{};
+			context.name = File;
+			m_worldState.getScripts().start(File, { "hurt" }, context);
+		}
 	}
 }

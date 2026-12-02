@@ -340,6 +340,10 @@ public:
 	bool outdoors();
 	// What is painted of the infinite world, nullptr : all of it is (a room, a dungeon, a world that is not infinite)
 	const chunks::Painted* painted();
+	// A block of a room drawn as the world (0), a sketch (1), the bare paper (2) : Map.paperBlock (Levels/croquis.miniska), PaperLook ; kept by
+	// map (its script places them again as it comes)
+	void setPaperBlock(int x, int y, int state);
+	const std::map<std::pair<int, int>, int>& paperBlocks() const;
 	// The way home (Levels/home.miniska) : the chunk and the block in it, in front of the door of the workshop of the start village ; ""
 	// when there is none (no infinite world)
 	std::string homeMap() const;
@@ -429,6 +433,7 @@ private:
 	WorldImpl m_world;
 	std::unique_ptr<ChunkEntities> m_chunkEntities;
 	std::unique_ptr<WorldStreamer> m_streamer;
+	std::map<std::string, std::map<std::pair<int, int>, int>> m_paperBlocks;
 	// The records of the entities were read from the save
 	bool m_recordsLoaded = false;
 	// The bodies to free : queued at this step, at the step before

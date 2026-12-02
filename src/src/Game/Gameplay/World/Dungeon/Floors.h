@@ -113,6 +113,8 @@ namespace dungeon {
 	// The block the player comes in on, by the entrance (floor 0)
 	std::pair<int, int> Start(const Layout& layout);
 	std::vector<Floor> Build(const Layout& layout, const Place& place);
+	// The walls of a floor drawn (its middle tiles WallTop, its water Water) : their faces, their edges, the banks
+	void FinishWalls(Floor& floor);
 	// The roof of a tower (its map <id>_9), a room of its own : round, its parapet all around, nothing beyond (World/Roof shows the land
 	// down there). Where the player comes in on it (the stairs down)
 	constexpr int RoofFloor = 9;

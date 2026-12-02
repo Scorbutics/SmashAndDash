@@ -209,7 +209,8 @@ void ChunkEntities::placeTraps(const std::string& name) {
 			at = end + 2;
 		}
 		const auto script = parts.front();
-		const auto traps = script == "Levels/trap.miniska";
+		// (A Croquis : its gaps, its bridges as they are, Levels/croquis_room.miniska)
+		const auto traps = script == "Levels/trap.miniska" || script == "Levels/croquis_room.miniska";
 		// (The flash, the charge : Levels/puzzle.miniska)
 		const auto pits = script == "Levels/puzzle.miniska" && parts.size() > 2 && parts[1] == "room" && (parts[2] == "7" || parts[2] == "9");
 		if (traps || pits) {

@@ -109,96 +109,108 @@ std::vector<std::pair<int, int>> dungeon::Surroundings(const Site& site) {
 	return result;
 }
 
+bool dungeon::WriteFloor(const Floor& floor, const std::string& kind, const bool cold, const bool roof, const worldgen::RgbImage& corr, const std::string& folder) {
+	const auto map = fs::path{ folder } / floor.name;
+	if (fs::exists(map / "scripts.data")) {
+		return false;
+	}
+	fs::create_directories(map);
+	const auto text = [&map](const std::string& name, const std::string& content) {
+		auto out = std::ofstream{ map / name, std::ios::binary | std::ios::trunc };
+		if (!(out << content)) {
+			throw std::runtime_error{ "dungeon : cannot write " + (map / name).string() };
+		}
+	};
+	const std::pair<const std::vector<Tile>*, const char*> layers[] = { { &floor.base, "" }, { &floor.middle, "M" }, { nullptr, "T" } };
+	for (const auto& [tiles, suffix] : layers) {
+		auto image = worldgen::RgbImage{ floor.width, floor.height, 255, 255, 255 };
+		for (auto y = 0; tiles != nullptr && y < floor.height; y++) {
+			for (auto x = 0; x < floor.width; x++) {
+				const auto tile = (*tiles)[static_cast<std::size_t>(y * floor.width + x)];
+				if (tile != Tile::None) {
+					const auto* colour = corr.at(FirstColumn + static_cast<int>(tile) % ChipsetTiles, static_cast<int>(tile) / ChipsetTiles);
+					std::copy(colour, colour + 3, image.at(x, y));
+				}
+			}
+		}
+		worldgen::WriteFile((map / (floor.name + suffix + ".bmp")).string(), worldgen::EncodeBmp(image));
+	}
+	// The light : dim, warm, darker along the walls
+	auto light = worldgen::RgbImage{ floor.width + 1, floor.height + 1 };
+	for (auto y = 0; y <= floor.height; y++) {
+		for (auto x = 0; x <= floor.width; x++) {
+			auto open = 0;
+			for (const auto& [dx, dy] : { std::pair{ 0, 0 }, std::pair{ -1, 0 }, std::pair{ 0, -1 }, std::pair{ -1, -1 } }) {
+				open += floor.walk(x + dx, y + dy) ? 1 : 0;
+			}
+			const auto l = 190 + open * 11;
+			auto* p = light.at(x, y);
+			// (The tower : the light of the bolts, cold)
+			p[0] = static_cast<std::uint8_t>(cold ? l - 10 : l + 8);
+			p[1] = static_cast<std::uint8_t>(cold ? l - 8 : l);
+			p[2] = static_cast<std::uint8_t>(cold ? l + 12 : l - 18);
+			// (The roof : the light of the day)
+			if (roof) {
+				std::fill(p, p + 3, std::uint8_t{ 255 });
+			}
+		}
+	}
+	worldgen::WriteFile((map / (floor.name + "L.png")).string(), worldgen::EncodePng(light));
+	text(floor.name + ".ini", "[Chipset]\nfile=./Resources/Dungeon/" + kind + ".png\n\n[Bgm]\nfile=./Music/Greencity.mp3\nvolume=1\n");
+	auto events = std::string{ "x y declenchement(1:presser espace||2:sous le hero||0:automatique au chargement de la map) parametresSupplementaires" };
+	for (const auto& event : floor.events) {
+		events += "\n" + event;
+	}
+	text(floor.name + "E.txt", events + "\n");
+	text("scripts.data", "");
+	return true;
+}
+
 void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder) {
 	{
 		auto landmark = std::ofstream{ fs::path{ folder } / (site.place.id + ".landmark") };
 		landmark << site.x << " " << site.y << "\n";
 	}
 	auto floors = Build(site.layout, site.place);
-	if (site.place.theme.faction == 4) {
+	const auto tower = site.place.theme.faction == 4;
+	if (tower) {
 		floors.push_back(Roof(site.layout, site.place));
 	}
 	for (const auto& floor : floors) {
-		const auto map = fs::path{ folder } / floor.name;
-		if (fs::exists(map / "scripts.data")) {
+		const auto roof = floor.name == site.place.id + "_" + std::to_string(RoofFloor);
+		if (!WriteFloor(floor, site.place.theme.kind, tower, roof, corr, folder) || !tower) {
 			continue;
 		}
-		fs::create_directories(map);
+		// The tower : the floor of each room is a picture (ska GroundPictures), under the walls
+		const auto map = fs::path{ folder } / floor.name;
 		const auto text = [&map](const std::string& name, const std::string& content) {
 			auto out = std::ofstream{ map / name, std::ios::binary | std::ios::trunc };
 			if (!(out << content)) {
 				throw std::runtime_error{ "dungeon : cannot write " + (map / name).string() };
 			}
 		};
-		const std::pair<const std::vector<Tile>*, const char*> layers[] = { { &floor.base, "" }, { &floor.middle, "M" }, { nullptr, "T" } };
-		for (const auto& [tiles, suffix] : layers) {
-			auto image = worldgen::RgbImage{ floor.width, floor.height, 255, 255, 255 };
-			for (auto y = 0; tiles != nullptr && y < floor.height; y++) {
+		const auto designs = TowerDesigns(site.layout, site.place);
+		auto pictures = std::string{};
+		for (auto r = std::size_t{ 0 }; r < designs.size(); r++) {
+			const auto& room = site.layout.rooms[r];
+			if (floor.name == site.place.id + "_" + std::to_string(room.floor)) {
+				pictures += std::to_string(room.x * RoomWidth) + " " + std::to_string(room.y * RoomHeight) + " ./Menu/tower_floor_" + std::to_string(designs[r]) + ".png\n";
+			}
+		}
+		if (!pictures.empty()) {
+			text("ground.txt", pictures);
+			// (Its coils and its lamps on the walls : TowerLight)
+			auto coils = std::string{};
+			for (auto y = 0; y < floor.height; y++) {
 				for (auto x = 0; x < floor.width; x++) {
-					const auto tile = (*tiles)[static_cast<std::size_t>(y * floor.width + x)];
-					if (tile != Tile::None) {
-						const auto* colour = corr.at(FirstColumn + static_cast<int>(tile) % ChipsetTiles, static_cast<int>(tile) / ChipsetTiles);
-						std::copy(colour, colour + 3, image.at(x, y));
+					const auto face = static_cast<int>(floor.middle[static_cast<std::size_t>(y * floor.width + x)]) - static_cast<int>(Tile::TowerFace);
+					if (face == 2 || face == 3) {
+						coils += std::to_string(x) + " " + std::to_string(y) + " " + std::to_string(face) + "\n";
 					}
 				}
 			}
-			worldgen::WriteFile((map / (floor.name + suffix + ".bmp")).string(), worldgen::EncodeBmp(image));
+			text("coils.txt", coils);
 		}
-		// The tower : the floor of each room is a picture (ska GroundPictures), under the walls
-		if (site.place.theme.faction == 4) {
-			const auto designs = TowerDesigns(site.layout, site.place);
-			auto pictures = std::string{};
-			for (auto r = std::size_t{ 0 }; r < designs.size(); r++) {
-				const auto& room = site.layout.rooms[r];
-				if (floor.name == site.place.id + "_" + std::to_string(room.floor)) {
-					pictures += std::to_string(room.x * RoomWidth) + " " + std::to_string(room.y * RoomHeight) + " ./Menu/tower_floor_" + std::to_string(designs[r]) + ".png\n";
-				}
-			}
-			if (!pictures.empty()) {
-				text("ground.txt", pictures);
-				// (Its coils and its lamps on the walls : TowerLight)
-				auto coils = std::string{};
-				for (auto y = 0; y < floor.height; y++) {
-					for (auto x = 0; x < floor.width; x++) {
-						const auto face = static_cast<int>(floor.middle[static_cast<std::size_t>(y * floor.width + x)]) - static_cast<int>(Tile::TowerFace);
-						if (face == 2 || face == 3) {
-							coils += std::to_string(x) + " " + std::to_string(y) + " " + std::to_string(face) + "\n";
-						}
-					}
-				}
-				text("coils.txt", coils);
-			}
-		}
-		// The light : dim, warm, darker along the walls
-		auto light = worldgen::RgbImage{ floor.width + 1, floor.height + 1 };
-		for (auto y = 0; y <= floor.height; y++) {
-			for (auto x = 0; x <= floor.width; x++) {
-				auto open = 0;
-				for (const auto& [dx, dy] : { std::pair{ 0, 0 }, std::pair{ -1, 0 }, std::pair{ 0, -1 }, std::pair{ -1, -1 } }) {
-					open += floor.walk(x + dx, y + dy) ? 1 : 0;
-				}
-				const auto roof = floor.name == site.place.id + "_" + std::to_string(RoofFloor);
-				const auto l = 190 + open * 11;
-				auto* p = light.at(x, y);
-				// (The tower : the light of the bolts, cold)
-				const auto cold = site.place.theme.faction == 4;
-				p[0] = static_cast<std::uint8_t>(cold ? l - 10 : l + 8);
-				p[1] = static_cast<std::uint8_t>(cold ? l - 8 : l);
-				p[2] = static_cast<std::uint8_t>(cold ? l + 12 : l - 18);
-				// (The roof : the light of the day)
-				if (roof) {
-					std::fill(p, p + 3, std::uint8_t{ 255 });
-				}
-			}
-		}
-		worldgen::WriteFile((map / (floor.name + "L.png")).string(), worldgen::EncodePng(light));
-		text(floor.name + ".ini", "[Chipset]\nfile=./Resources/Dungeon/" + site.place.theme.kind + ".png\n\n[Bgm]\nfile=./Music/Greencity.mp3\nvolume=1\n");
-		auto events = std::string{ "x y declenchement(1:presser espace||2:sous le hero||0:automatique au chargement de la map) parametresSupplementaires" };
-		for (const auto& event : floor.events) {
-			events += "\n" + event;
-		}
-		text(floor.name + "E.txt", events + "\n");
-		text("scripts.data", "");
 	}
 }
 

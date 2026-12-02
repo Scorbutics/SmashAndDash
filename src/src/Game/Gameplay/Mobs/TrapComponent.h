@@ -18,6 +18,8 @@ struct TrapComponent {
 	unsigned int age = 0;
 	// A pit in the dark (Levels/puzzles/flash) : always there, seen during "soon" ms of each turn only
 	bool hidden = false;
+	// Who it touches is put back on safe ground, and hurt (Levels/trap.miniska) ; false : only put back (a gap of bare paper : Levels/croquis)
+	bool hurts = true;
 
 	bool glides() const { return from.x != to.x || from.y != to.y; }
 

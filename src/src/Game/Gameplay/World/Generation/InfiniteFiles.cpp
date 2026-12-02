@@ -7,6 +7,7 @@
 #include "Png.h"
 #include "../Dungeon/DungeonFiles.h"
 #include "../Dungeon/Moat.h"
+#include "../Dungeon/Croquis.h"
 
 namespace fs = std::filesystem;
 
@@ -31,6 +32,8 @@ struct worldgen::InfiniteWriter::Built {
 	std::unique_ptr<TileImages> images;
 	// Its dungeon, when it has one
 	std::optional<dungeon::Site> dungeon;
+	// The first Croquis (the region of the start only) : where its canvas stands
+	std::optional<Block> croquis;
 };
 
 std::optional<std::int64_t> worldgen::InfiniteSeed(const std::string& folder) {
@@ -228,6 +231,20 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	if (built->dungeon) {
 		dungeon::Write(*built->dungeon, m_data->corr, m_folder);
 	}
+	// The first Croquis : in the region of the start, its canvas a short walk from the village, its room (dungeon::WriteFloor)
+	{
+		const auto from = start();
+		const auto at = from.map.find('_', 2);
+		const auto home = std::pair<int, int>{ std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y };
+		if (RegionOf(home.first, home.second) == Cell2{ rx, ry }) {
+			built->croquis = dungeon::CroquisSite(*built->world, m_seed, rx, ry, home, [this](int x, int y) { return m_borders == nullptr || m_borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper; });
+			if (built->croquis) {
+				const auto [x, y] = *built->croquis;
+				dungeon::WriteFloor(dungeon::CroquisRoom("w_" + std::to_string(FloorDiv(x, Chunk)) + "_" + std::to_string(FloorDiv(y + 1, Chunk)), FloorMod(x, Chunk), FloorMod(y + 1, Chunk)),
+					"atelier", false, false, m_data->corr, m_folder);
+			}
+		}
+	}
 	m_regions.push_front(std::move(built));
 	return *m_regions.front();
 }
@@ -278,6 +295,13 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 						<< stone.first << ", " << stone.second << ", " << crossings[k].tints << "\n";
 				}
 			}
+		}
+	}
+	if (built.croquis) {
+		if (const auto line = dungeon::CroquisEntrance(*built.croquis, cx, cy); !line.empty()) {
+			const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+			out << line << "\n";
 		}
 	}
 	if (built.dungeon) {

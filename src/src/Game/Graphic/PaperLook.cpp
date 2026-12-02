@@ -37,7 +37,8 @@ void PaperLook::graphicUpdate(ska::DrawableContainer& drawables) {
 		drawables.add(m_hook);
 		m_sketch = std::clamp(m_sketch + (m_worldState.menuOpen() ? 0.12F : -0.12F), 0.F, 1.F);
 		// (A battle is in colours)
-		if ((m_worldState.painted() != nullptr || m_sketch > 0.F) && m_worldState.battleStage() == nullptr) {
+		// (A room : its blocks of sketch and of paper, a Croquis)
+		if ((m_worldState.painted() != nullptr || m_sketch > 0.F || !m_worldState.paperBlocks().empty()) && m_worldState.battleStage() == nullptr) {
 			drawables.add(m_mask);
 		}
 	}
@@ -71,6 +72,8 @@ void PaperLook::Hook::render(ska::Renderer& renderer) const {
 namespace {
 	constexpr float Sketch = 128.F;
 	constexpr float Blank = 76.F;
+	// The bare paper of a room (a gap of a Croquis) : as far in as the paper of the borders a few blocks in
+	constexpr int RoomPaper = 40;
 	unsigned char WorldAlpha(const float painted) {
 		return static_cast<unsigned char>(Sketch + painted * (255.F - Sketch));
 	}
@@ -82,6 +85,13 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 	if (painted == nullptr) {
 		const auto size = m_look.m_camera.getScreenSize();
 		renderer.drawAlphaRect(WorldAlpha(kept), ska::Rectangle{ 0, 0, size.x, size.y });
+		// A room : its blocks drawn as a sketch, as the bare paper (Map.paperBlock : a Croquis)
+		const auto& display = m_look.m_camera.getDisplay();
+		constexpr auto Block = 48;
+		for (const auto& [block, state] : m_look.m_worldState.paperBlocks()) {
+			const auto alpha = state == 1 ? WorldAlpha(0.F) : static_cast<unsigned char>(RoomPaper);
+			renderer.drawAlphaRect(alpha, ska::Rectangle{ block.first * Block - display.x, block.second * Block - display.y, Block, Block });
+		}
 		return;
 	}
 	const auto& display = m_look.m_camera.getDisplay();

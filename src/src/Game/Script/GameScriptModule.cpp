@@ -74,6 +74,11 @@
 #include "Game/Gameplay/Fight/BattleStage.h"
 
 namespace {
+	// The sprite of a gap of bare paper : nothing drawn (Sprites/Charsets/pnj921 ; the shader draws the paper : PaperLook)
+	constexpr int PaperGapSprite = -921;
+}
+
+namespace {
 	// Entity of a script entity handle (an error when the entity was removed)
 	ska::EntityId Entity(const ska::scripting::EntityHandles& handles, ska::EntityManager& entityManager, const ska::NodeValue& value) {
 		const auto entity = handles.entity(value.nodeval<ska::Integer>());
@@ -772,6 +777,26 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		const auto name = "trap_" + std::to_string(trap.from.x) + "_" + std::to_string(trap.from.y);
 		if (worldState.getEntityLocator().getEntityId(name) == nullptr) {
 			TrapSystem::place(entityManager, Int(params[0]), name, trap, worldState.getWorld().getBlockSize());
+		}
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("paperBlock", [&entityManager, &worldState](std::vector<ska::NodeValue> params) {
+		const auto x = Int(params[0]), y = Int(params[1]), state = Int(params[2]);
+		worldState.setPaperBlock(x, y, state);
+		// (Not the world : it cannot be stood on, who walks there is put back, unhurt)
+		const auto name = "trap_" + std::to_string(x) + "_" + std::to_string(y);
+		const auto* placed = worldState.getEntityLocator().getEntityId(name);
+		if (state > 0 && placed == nullptr) {
+			auto gap = TrapComponent{};
+			gap.from = gap.to = { x, y };
+			gap.period = 1000;
+			gap.out = 2000;
+			gap.soon = 0;
+			gap.hidden = true;
+			gap.hurts = false;
+			TrapSystem::place(entityManager, PaperGapSprite, name, gap, worldState.getWorld().getBlockSize());
+		} else if (state <= 0 && placed != nullptr) {
+			worldState.removeCharacter(*placed);
 		}
 		return ska::NodeValue{};
 	});
