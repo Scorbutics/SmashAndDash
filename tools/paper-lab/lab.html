@@ -25,6 +25,8 @@ uniform float u_style;
 // The crossing (style 3) : how wide the paper is, the middle of the way through it (y on the screen), half its width (pixels)
 uniform vec3 u_cross;
 uniform float u_block;
+// Style 4 : a picture says what is where (red : the bare paper, green : a sketch ; blurred, its edges soft)
+uniform sampler2D u_mask;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + 7.0) * 43758.5453); }
 float noise(vec2 p) {
@@ -103,7 +105,18 @@ void main() {
 	vec3 rgb;
 	vec2 along = vec2(-n.y, n.x);
 	float t = dot(w, along);
-	if (u_style > 2.5) {
+	if (u_style > 3.5) {
+		// Drawn from a mask : the world painted, a sketch where green, the bare paper torn where red (as the borders, style 1)
+		vec4 m = texture2D(u_mask, v_uv);
+		vec3 drawn = world(v_uv, 1.0 - smoothstep(0.35, 0.65, m.g), w);
+		float tear = (m.r - 0.5) * 60.0 + 22.0 * (fbm(w / 11.0) - 0.5) + 6.0 * (noise(w / 2.6) - 0.5);
+		float present = step(tear, 0.0);
+		float lip = smoothstep(-11.0 - 6.0 * noise(w / 17.0), -1.5, tear) * present;
+		vec3 core = vec3(0.99, 0.985, 0.965) * (0.97 + 0.03 * noise(w / 4.0));
+		float shadow = smoothstep(20.0, -4.0, tear) * (1.0 - present);
+		rgb = mix(bare * (1.0 - 0.38 * shadow), mix(drawn, core, lip), present);
+		rgb = mix(rgb, vec3(0.40, 0.40, 0.45), 0.18 * grid * (1.0 - present) * (1.0 - shadow));
+	} else if (u_style > 2.5) {
 		// The crossing : the world goes on across the tear in a strip, faded (no season of its own) ; a stone on each bank
 		float b = blankField(p);
 		float present = step(b, 0.0);
@@ -200,10 +213,13 @@ void main() {
 	gl_FragColor = vec4(rgb, 1.0);
 }`;
 
-window.render = async (image, options) => {
+window.render = async (image, options, maskImage) => {
 	const picture = new Image();
 	picture.src = image;
 	await picture.decode();
+	const mask = new Image();
+	mask.src = maskImage ?? image;
+	await mask.decode();
 	const canvas = document.getElementById("c");
 	canvas.width = picture.width;
 	canvas.height = picture.height;
@@ -233,7 +249,18 @@ window.render = async (image, options) => {
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
 	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+	const maskTexture = gl.createTexture();
+	gl.activeTexture(gl.TEXTURE1);
+	gl.bindTexture(gl.TEXTURE_2D, maskTexture);
+	gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask);
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+	gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+	gl.activeTexture(gl.TEXTURE0);
 	const u = (name) => gl.getUniformLocation(program, name);
+	gl.uniform1i(u("u_texture"), 0);
+	gl.uniform1i(u("u_mask"), 1);
 	gl.uniform2f(u("u_size"), picture.width, picture.height);
 	gl.uniform2f(u("u_world"), options.worldX, options.worldY);
 	gl.uniform3f(u("u_paint"), options.paintX, options.paintY, options.paintR);

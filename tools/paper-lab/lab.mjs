@@ -3,7 +3,8 @@
 // paper (a run with --env SAD_PAPER=0, Interface.hideInterface(true), ska-console shot), in headless Chromium (WebGL, GLSL ES 1.00 :
 // lab.html), before the shader of the game (src/shaders/paper.frag) is changed.
 //   node tools/paper-lab/lab.mjs <raw.png> <out.png> [--option key=value ...]
-//   options : style 0 1 2 (the edge : vignette, torn, frame ; 3 : a crossing, crossWidth crossY crossHalf), edgeX, edgeAngle (radians), paintX, paintY, paintR (pixels), block (48)
+//   options : style 0 1 2 (the edge : vignette, torn, frame ; 3 : a crossing, crossWidth crossY crossHalf ; 4 : drawn from --mask <png> : red the
+//   bare paper, green a sketch), edgeX, edgeAngle (radians), paintX, paintY, paintR (pixels), block (48)
 // Needs the modules of tools/render3d (npm install --prefix tools/render3d).
 import fs from "node:fs";
 import path from "node:path";
@@ -22,8 +23,11 @@ if (!input || !output) {
 	process.exit(2);
 }
 const options = { style: 0, edgeX: 760, edgeAngle: 0.25, paintX: 556, paintY: 310, paintR: 420, block: 48, worldX: 487000, worldY: 474800 };
+let maskPath = null;
 for (let i = 0; i < rest.length; i++) {
-	if (rest[i] === "--option") {
+	if (rest[i] === "--mask") {
+		maskPath = rest[++i];
+	} else if (rest[i] === "--option") {
 		const [k, v] = rest[++i].split("=");
 		options[k] = Number(v);
 	}
@@ -35,7 +39,9 @@ try {
 	await page.goto("file://" + path.join(here, "lab.html"));
 	await page.waitForFunction(() => window.ready === true);
 	const image = "data:image/png;base64," + fs.readFileSync(input).toString("base64");
-	const data = await page.evaluate(([i, o]) => window.render(i, o), [image, options]);
+	// (Style 4 : the picture of its mask, --mask <png>)
+	const mask = maskPath ? "data:image/png;base64," + fs.readFileSync(maskPath).toString("base64") : null;
+	const data = await page.evaluate(([i, o, m]) => window.render(i, o, m), [image, options, mask]);
 	fs.writeFileSync(output, Buffer.from(data.split(",")[1], "base64"));
 	console.log(output);
 } finally {
