@@ -308,6 +308,8 @@ public:
 	// The Pokemon of the player (the keys, its skills in the interface, the result of the battle), all the fighters
 	ska::EntityId player = 0;
 	std::vector<ska::EntityId> fighters;
+	// The members of the pack of the wild Pokemon on the map, set aside during the battle (their copies fight : FightComponent::joined)
+	std::vector<ska::EntityId> joined;
 	// The area of the battle (world pixels) : the AI stays in it, the player flees a wild Pokemon by leaving it
 	ska::Rectangle arena{};
 	// A battle on the water from the boat : its deck covers the water of the arena (nobody swims)

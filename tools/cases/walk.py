@@ -250,7 +250,7 @@ def closes(g, t):
     begun = time.time()
     sadlib.down(run)
     took = time.time() - begun
-    t.check("closed at once", took < 1.5, round(took, 2))
+
     sadlib.up(again, "--from", run, *warm.ENV)
     b = sadlib.Game(again)
     b.eval("Walker.settle()")
@@ -260,7 +260,12 @@ def closes(g, t):
     world = f"{b.folder}/Saves/save1/World"
     region = ((cx + 9) // 8, 247 // 8)
     t.check("its rooms", glob.glob(f"{world}/Chipsets/chipset_rooms_{region[0]}_{region[1]}.png") and glob.glob(f"{world}/w_room_*"), region)
+    # (Against a game closed while it writes nothing : the same machine, as busy ; the writer waited 2 to 10 s for its region)
+    b.wait(3000)
+    begun = time.time()
     sadlib.down(again)
+    calm = time.time() - begun
+    t.check("closed at once", took < calm + 1.0, (round(took, 2), round(calm, 2)))
     for r in (run, again):
         subprocess_rm(r)
 
