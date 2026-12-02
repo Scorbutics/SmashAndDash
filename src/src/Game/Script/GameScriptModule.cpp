@@ -688,6 +688,9 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.placeAt(static_cast<int>((player->x + 24.F) / 48.F), static_cast<int>((player->y + 36.F) / 48.F))) };
 	});
+	m_builder.bindField("placeAt", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.placeAt(Int(params[0]), Int(params[1]))) };
+	});
 	m_builder.bindField("quiet", [&worldState](std::vector<ska::NodeValue> params) {
 		worldState.holdSpawns(params[0].nodeval<bool>());
 		return ska::NodeValue{};

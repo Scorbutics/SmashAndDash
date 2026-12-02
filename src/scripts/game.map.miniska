@@ -132,3 +132,5 @@ crumbling = function(duration: int) do end
 quiet = function(held: bool) do end
 # Where the trainer is (WorldState::Place) : 0 the valley, 1 a land (a room too), 2 the Beyond, 3 a Blank island
 place = function() : int do return 1 end
+# The place of a block of the world (the same numbers)
+placeAt = function(x: int, y: int) : int do return 1 end

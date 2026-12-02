@@ -127,6 +127,7 @@ public:
 	static constexpr auto BrazierFile = "./Levels/brazier.miniska";
 	static constexpr auto ShrubFile = "./Levels/shrub.miniska";
 	static constexpr auto InkFile = "./Levels/ink.miniska";
+	static constexpr auto CrackFile = "./Levels/crack.miniska";
 	static constexpr auto FactionFile = "./Levels/faction.miniska";
 	static constexpr auto FossilFile = "./Levels/fossil.miniska";
 	static constexpr auto LeavesFile = "./Levels/leaves.miniska";

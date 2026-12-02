@@ -1,0 +1,121 @@
+# The cracks in the paint (SCRIPTING.md "The ending") : in the Beyond, 1 chunk in 9 has a place where its paint dried and cracked ; the lantern
+# shows it (the guardian of a workshop), on painted ground only (paint over paint). The scraper (item 47 : Data/Craft/recipes.miniska) lifts
+# its paint : under it, an older painting, a fragment of the fresco of the ancients (Carnet fresque_<cx>_<cy>) ; its lines told in order.
+# The fourth : the trainer knows where the white tower stands (Carnet tour_blanche : the end of the world, Levels/white.miniska).
+# The game starts it when a chunk comes, as Levels/ink.miniska : arrive, <map>, <x>, <y>, <season>, <roll>. Talked to : scrape, <cx>, <cy>.
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+
+# Sprites/Charsets/pnj1061.png (tools/assets/crack_sprite.py)
+Crack = 1061
+Lantern = 18
+Scraper = 47
+Water = 1
+Chunk = 40
+Beyond = 2
+Blank = 3
+Known = "tour_blanche"
+Needed = 4
+# What the fresco shows, a fragment after another
+FRESCO = [
+	"Sous la couleur, une autre couleur, plus ancienne. Un ciel d'orage, peint à grands traits.",
+	"Des silhouettes au pied d'une tour toute blanche. Elles tiennent des pinceaux plus grands qu'elles.",
+	"Au sommet de la tour, elles peignent un être qui n'avait jamais existé. Il ouvre les yeux.",
+	"Puis elles grattent leur toile, jusqu'au papier. La couleur arrachée s'enroule et devient orage."
+]
+
+stands = function(roll: int) : bool do
+	return roll % 9 == 5
+end
+
+key = function(what: string, cx: int, cy: int) : string do
+	return what + "_" + (cx: string) + "_" + (cy: string)
+end
+
+fragments = function() : int do
+	return Carnet.claims("fresque_").size()
+end
+
+scrape = function(cx: int, cy: int) do
+	if Carnet.claimed(key("fresque", cx, cy))
+		return
+	end
+	if Bag.count(Scraper) == 0
+		GameDialog.message("La peinture a séché et craquelé. Dessous, une autre couleur affleure.¤Il faudrait une lame pour soulever ce qui la couvre.")
+		return
+	end
+	if GameDialog.choice("Soulever la peinture craquelée au grattoir ?") == false
+		return
+	end
+	Carnet.claim(key("fresque", cx, cy))
+	entity = Engine.entity(key("craquelure", cx, cy))
+	if Engine.exists(entity)
+		Character.remove(entity)
+	end
+	n = fragments()
+	if n <= FRESCO.size()
+		GameDialog.message(FRESCO[n - 1])
+	else
+		GameDialog.message("Un fragment de plus de la fresque des anciens. Le même ciel d'orage, la même tour blanche.")
+	end
+	Bag.add(7 + n % 4, 1)
+	if n >= Needed && Carnet.claim(Known)
+		GameDialog.message("Les fragments se répondent : la tour blanche se dresse là où il ne reste que le papier.¤Ton Carnet en garde la direction.")
+	end
+end
+
+# A free block with free blocks around it ; [] : none
+place = function(x: int, y: int) : int[] do
+	for(k = 0
+	 k < 300
+	 k = k + 1) do
+		bx = x + 6 + (k * 13 + 5) % 28
+		by = y + 6 + (k * 7 + 11) % 28
+		free = true
+		for(dy = -1
+		 dy <= 1 && free
+		 dy = dy + 1) do
+			for(dx = -1
+			 dx <= 1 && free
+			 dx = dx + 1) do
+				if Map.blockFree(bx + dx, by + dy) == false || Map.blockHasProperty(0, bx + dx, by + dy, Water)
+					free = false
+				end
+			end
+		end
+		if free
+			return [bx, by]
+		end
+	end
+	return []: int
+end
+
+# (Painted ground, in the Beyond or on a Blank island ; the lantern ; not scraped yet)
+arrive = function(x: int, y: int, roll: int) do
+	cx = x / Chunk
+	cy = y / Chunk
+	if stands(roll) == false || Bag.count(Lantern) == 0 || Carnet.claimed(key("fresque", cx, cy)) || Engine.exists(Engine.entity(key("craquelure", cx, cy)))
+		return
+	end
+	where = Map.placeAt(x + Chunk / 2, y + Chunk / 2)
+	if where != Beyond && where != Blank
+		return
+	end
+	at = place(x, y)
+	if at.size() != 2 || Map.paintedAt(at[0], at[1]) == false
+		return
+	end
+	Character.anchor(Character.addCharacter(0 - Crack, at[0], at[1], key("craquelure", cx, cy), "Levels/crack.miniska", ["scrape", (cx: string), (cy: string)]))
+end
+
+run = function(args: string[]) do
+	if args[0] == "arrive"
+		arrive((args[2]: int), (args[3]: int), (args[5]: int))
+	else if args[0] == "scrape"
+		scrape((args[1]: int), (args[2]: int))
+	end
+end

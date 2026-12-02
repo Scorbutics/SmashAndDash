@@ -146,7 +146,7 @@ def master(g, t):
     x, y = int(goal[1]), int(goal[2])
     g.set("artikodin_parti", 0)
     g.set("lac_boss", 0)
-    g.eval('Bag.remove(46, 99)\nDev.reply("")')
+    g.eval('Bag.remove(46, Bag.count(46))\nDev.reply("")')
     g.warp("w_lac_2_3", x, y + 1)
     g.wait(800)
     _quiet(g)

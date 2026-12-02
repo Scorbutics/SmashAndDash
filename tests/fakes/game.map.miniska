@@ -133,3 +133,5 @@ forget = function(prefix: string) do end
 hauntSolve = function() : bool do return false end
 quiet = function(held: bool) do end
 place = function() : int do return 1 end
+# The place of a block of the world (the same numbers)
+placeAt = function(x: int, y: int) : int do return 1 end

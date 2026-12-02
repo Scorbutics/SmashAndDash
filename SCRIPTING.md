@@ -208,6 +208,13 @@ Small places of the painted world: one room, one idea, 2 to 3 minutes. Gaps of b
 - The first one, "la passerelle", in the region of the start, a short walk from the village (`CroquisSite`, its room `w_croquis`): it teaches the run (`course`).
 - One in each land (`CroquisSiteNear`: in the region where the way from the valley comes in, a short walk from the bank of that crossing, in the land; their rooms `w_croquis_<1 + land>`): each teaches the tint of the next land around the valley (Racines: winter, the Forges; Forges: autumn, the Pinceaux; Pinceaux: summer, the Marees; Marees: spring, the Racines). From the tint of its starting canvas, the player opens a land, its Croquis the next one, and so on round the valley.
 - `Levels/croquis.miniska` (the canvas outdoors: `entrance` keeps what its room is, `croquis<id>_conf_...`; what is talked to), `Levels/croquis_room.miniska` (a room as it comes, each time: `ChunkEntities::placeTraps`; its own file, the other one may still run then). `tools/case croquis` (each one played on foot by its way).
+## The ending
+
+The ancients of la Flèche painted a being that never existed, then scraped their canvas down to the paper: the colours torn away became the storms, the Blank is what is left. Their original tower, the white tower, stands on a Blank island (to come); the trainer finds it from the fresco under the paint of the Beyond.
+
+- The scraper (item 47, `Grattoir`: `Data/Craft/recipes.miniska`, at the workshop; its blade forged at a Forge, sharpened at a Workshop: taught once their two shards are in the Carnet, `eclat_1` and `eclat_3`).
+- The cracks (`Levels/crack.miniska`, started as each chunk comes, as the ink): in the Beyond and on the Blank islands (`Map.placeAt`), 1 chunk in 9 has a place where its paint dried and cracked (`pnj1061`, `tools/assets/crack_sprite.py`); the lantern shows it, on painted ground only (paint over paint). The scraper lifts its paint: under it, a fragment of the fresco of the ancients (`fresque_<cx>_<cy>`), its lines told in order; the fourth: where the white tower stands is known (`tour_blanche`). `tools/case ending`.
+
 ## The way home
 
 From anywhere, free, from the start of the game: the menu of the trainer, the options, its last row (`Levels/home.miniska`): back in front of the workshop of the start village (`Map.homeMap`, `homeX`, `homeY`). What the world can do wrong never keeps the trainer there (a pit a jump led into: `tools/pits` finds them). Not during the fight on the roof of a tower. `tools/case home`.
