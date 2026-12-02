@@ -12,8 +12,12 @@ Map = import "bind:game.map"
 Battle = import "bind:game.battle"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
+Party = import "bind:game.party"
 
 Scraper = 47
+# The grate over the way down of a roof, while the duel lasts (Levels/roof.miniska)
+Hatch = "toit_grille"
+Grate = -917
 Storms = 145
 Painted = 150
 Last = 151
@@ -21,6 +25,20 @@ Fought = 2
 Caught = 3
 # The reward : the paper of the borders a sketch, walked on (World/WorldStreamer stage)
 Borders = "bords_dessines"
+
+# The first of the team able to fight, -1 : none
+first = function() : int do
+	for(i = 0
+	 i < Party.size()
+	 i = i + 1) do
+		if Party.hp(i) > 0
+			return i
+		end
+	end
+	return -1
+end
+
+able = function() : bool do return first() >= 0 end
 
 white = function(dungeon: string) : bool do
 	return Engine.variable(dungeon + "_blanche") != 0
@@ -69,16 +87,38 @@ rise = function(dungeon: string, level: int) do
 		return
 	end
 	Engine.setVariable("toit", 1)
+	# (Nobody runs down the stairs by mistake : the grate of the roofs, Levels/socket.miniska)
+	if Engine.exists(Engine.entity(Hatch)) == false
+		Character.anchor(Character.addCharacter(Grate, 8, 9, Hatch, "Levels/socket.miniska", ["shut"]))
+	end
 	if Carnet.claim("mewtwo_vu")
 		GameDialog.message("Au milieu de la couronne, une silhouette peinte d'un seul trait. Elle n'a jamais existé avant les anciens.¤Elle se retourne.")
 	end
 	Carnet.see(Painted)
-	won = Battle.startGraded(Painted, level, "boss")
+	# (A boss, the whole team one after the other : as the master of the storms on its roofs)
+	again = true
+	won = false
+	while again do
+		won = Battle.startGraded(Painted, level, "boss")
+		again = won == false && Carnet.stage(Painted) != Caught && Battle.lastFled() == false && able()
+		if again
+			again = GameDialog.choice("Mewtwo attend, immobile. Envoyer " + Party.species(first()) + " ?")
+		end
+	end
 	Engine.setVariable("toit", 0)
+	hatch = Engine.entity(Hatch)
+	if Engine.exists(hatch)
+		Character.remove(hatch)
+	end
+	if won || Carnet.stage(Painted) == Caught
+		# (The colours the ancients scraped away rush back over the land seen from here)
+		Map.roofBurst()
+		Map.paint(1)
+	end
 	if Carnet.stage(Painted) == Caught
-		GameDialog.message("Mewtwo a rejoint ton équipe. La couronne de la tour reprend ses couleurs, une à une.")
+		GameDialog.message("Mewtwo a rejoint ton équipe. Tout ce que les anciens avaient gratté revient, couleur après couleur, jusqu'à l'horizon.")
 	else if won
-		GameDialog.message("Mewtwo vacille, puis se redresse. Il t'attend toujours là-haut.")
+		GameDialog.message("Mewtwo vacille. Autour de la tour, les couleurs reviennent jusqu'à l'horizon.¤Lui se redresse, et t'attend toujours là-haut.")
 	else
 		GameDialog.message("Mewtwo te regarde partir. Il t'attend.")
 	end
