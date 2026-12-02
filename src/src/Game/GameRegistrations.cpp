@@ -1,5 +1,6 @@
 // Type registrations required by ska for the game types : ECS components and GUI events
 // (their identifiers are defined once, in the game library).
+#include "Gameplay/Control/CharacterMarkComponent.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "Core/ECS/Component.h"
 #include "GUI/Utils/WidgetMaskHelper.h"
@@ -26,6 +27,7 @@ SKA_DEFINE_COMPONENT(BattleComponent);
 SKA_DEFINE_COMPONENT(FighterComponent);
 SKA_DEFINE_COMPONENT(MovementModeComponent);
 SKA_DEFINE_COMPONENT(BrushComponent);
+SKA_DEFINE_COMPONENT(CharacterMarkComponent);
 SKA_DEFINE_COMPONENT(CarnetComponent);
 SKA_DEFINE_COMPONENT(RunnerComponent);
 SKA_DEFINE_COMPONENT(GridMovementComponent);

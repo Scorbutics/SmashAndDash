@@ -37,6 +37,8 @@
 #include "Physic/Vect.h"
 #include <cstdlib>
 #include "../Gameplay/Mobs/System/MobSpawningSystem.h"
+#include "../Gameplay/Fight/FighterComponent.h"
+#include "../Gameplay/Control/CharacterMarkComponent.h"
 #include "../Gameplay/Fight/FightComponent.h"
 #include "../Gameplay/Fight/Moveset.h"
 #include "Core/Utils/TimeUtils.h"
@@ -167,6 +169,7 @@ DialogScriptModule::DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		prompt = ChoicePrompt{};
 		prompt.active = true;
 		prompt.question = String(params[0]);
+		SLOG_STATIC(ska::LogLevel::Info, GameScriptModule) << "Prompt : \"" << prompt.question << "\"";
 		for (const auto& choice : *params[1].nodeval<ska::NodeValueArray>()) {
 			prompt.choices.push_back(String(choice));
 		}
@@ -465,6 +468,23 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		worldState.give(thing);
 		return ska::NodeValue{};
 	});
+	m_builder.bindField("has", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ worldState.holds(String(params[0])) };
+	});
+	m_builder.bindField("mark", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
+		const auto entity = Entity(handles, entityManager, params[0]);
+		const auto& text = String(params[1]);
+		if (text.empty()) {
+			if (entityManager.hasComponent<CharacterMarkComponent>(entity)) {
+				entityManager.removeComponent<CharacterMarkComponent>(entity);
+			}
+		} else if (entityManager.hasComponent<CharacterMarkComponent>(entity)) {
+			entityManager.getComponent<CharacterMarkComponent>(entity).text = text;
+		} else {
+			entityManager.addComponent<CharacterMarkComponent>(entity, CharacterMarkComponent{ text });
+		}
+		return ska::NodeValue{};
+	});
 	m_builder.bindField("setMovement", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
 		const auto entity = Entity(handles, entityManager, params[0]);
 		const auto& mode = String(params[1]);
@@ -758,6 +778,20 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	m_builder.bindField("paintedAt", [&worldState](std::vector<ska::NodeValue> params) {
 		const auto* painted = worldState.painted();
 		return ska::NodeValue{ painted == nullptr || painted->painted(Int(params[0]), Int(params[1])) };
+	});
+	m_builder.bindField("paintAt", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.paintAt(Int(params[0]), Int(params[1]), static_cast<float>(Int(params[2])));
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("villagePainted", [&entityManager, &worldState](std::vector<ska::NodeValue>) {
+		const auto player = worldState.playerPosition();
+		if (!player) {
+			return ska::NodeValue{ -ska::Integer{ 1 } };
+		}
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.villagePainted(static_cast<int>((player->x + 24.F) / 48.F), static_cast<int>((player->y + 24.F) / 48.F))) };
+	});
+	m_builder.bindField("village", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ worldState.inVillage(Int(params[0]), Int(params[1])) };
 	});
 	m_builder.bindField("biome", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.biome(Int(params[0]), Int(params[1]))) };
@@ -1289,6 +1323,16 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	};
 	m_builder.bindField("startGraded", startGraded);
 	m_builder.bindField("startFrom", startGraded);
+
+	// (The tools : the Pokemon of the player played by the keys in the battle going on, not by the AI of SAD_BATTLE_AUTOPLAY)
+	m_builder.bindField("keys", [&entityManager, &worldState](std::vector<ska::NodeValue> params) {
+		auto* stage = worldState.battleStage();
+		if (stage == nullptr || !entityManager.hasComponent<FighterComponent>(stage->player)) {
+			return ska::NodeValue{ false };
+		}
+		entityManager.getComponent<FighterComponent>(stage->player).controlledByAI = !params[0].nodeval<bool>();
+		return ska::NodeValue{ true };
+	});
 
 	m_builder.bindField("startWith", [startBattle](std::vector<ska::NodeValue> params) {
 		const auto& monsters = params[0].nodeval<ska::NodeValueArray>();

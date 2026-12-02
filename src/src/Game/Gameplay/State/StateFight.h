@@ -88,6 +88,7 @@ private:
 	const std::vector<std::pair<int, unsigned int>> m_companionsData;
 	std::vector<ska::EntityId> m_companions;
 	const bool m_canFlee;
+	const bool m_trainerBattle;
 	// The grade of the wild Pokemon (Mobs/Grade.h)
 	const Grade m_opponentGrade;
 	const std::vector<Grade> m_companionGrades;

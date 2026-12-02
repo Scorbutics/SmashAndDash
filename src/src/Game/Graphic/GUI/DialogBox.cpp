@@ -66,6 +66,8 @@ void DialogBox::layOut(std::size_t lines, bool question) {
 }
 
 bool DialogBox::onDialog(DialogEvent& event) {
+	// (What is said : the tools read it)
+	SLOG(ska::LogLevel::Info) << "Dialog : \"" << event.message << "\"";
 	auto dialog = Shown{};
 	dialog.text = event.message;
 	dialog.question = event.question;

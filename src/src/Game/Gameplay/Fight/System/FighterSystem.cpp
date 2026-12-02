@@ -144,6 +144,19 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 	if (fighter.player && !fighter.controlledByAI && m_stage.canFlee) {
 		fighter.outside = inside || !fighting ? 0 : (walking ? fighter.outside + ellapsedTime : fighter.outside);
 	}
+	// (No fleeing : walking out against its edge, it is told)
+	fighter.heldIn = fighter.heldIn > ellapsedTime ? fighter.heldIn - ellapsedTime : 0;
+	if (fighter.player && !fighter.controlledByAI && !m_stage.canFlee && fighting && walking) {
+		constexpr auto Edge = 40.F;
+		const auto out = (keys.x < 0.F && position.x < arena.x + Edge) || (keys.x > 0.F && position.x > arena.x + arena.w - Edge) ||
+			(keys.y < 0.F && position.y < arena.y + Edge) || (keys.y > 0.F && position.y > arena.y + arena.h - Edge);
+		if (out) {
+			if (fighter.heldIn == 0) {
+				SLOG(ska::LogLevel::Info) << "Battle : the player cannot flee this one";
+			}
+			fighter.heldIn = 1200;
+		}
+	}
 
 	auto move = ska::Point<float>{};
 	if (canMove) {

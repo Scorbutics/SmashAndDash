@@ -63,6 +63,10 @@ pace = function(entity: int, percent: int) do end
 # "brush" (the world gains its colours where it goes), "carnet" (the Pokemon it meets are noted), "run" (it runs : its own for good with the
 # Carnet mark "course", Levels/painted.miniska)
 give = function(thing: string) do end
+# The trainer holds that thing ("brush", "carnet")
+has = function(thing: string) : bool do return false end
+# A mark floating over a character (what is still to be done there) ; "" : none
+mark = function(entity: int, text: string) do end
 
 # Movement mode of a character controlled by the player : "walk" (normal), "run" (faster), "locked" (it does not move nor
 # jump with the keys, ex : during a cutscene). An error for a character not controlled by the player, or an unknown mode.

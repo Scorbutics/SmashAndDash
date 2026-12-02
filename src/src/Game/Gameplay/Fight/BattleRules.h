@@ -108,6 +108,11 @@ public:
 	int gradeExperience(const std::string& grade);
 	// 1 time in "groupOdds" a hidden group joins the battle (0 : never)
 	int groupOdds();
+	// The margin around a village where no wild Pokemon appears nor walks (blocks)
+	int villageMargin();
+	static constexpr int VillageMargin = 4;
+	// The player can flee this battle : in a dungeon, against a trainer ("asked" : what its script allows)
+	bool canFlee(bool dungeon, bool trainer, bool asked);
 	// A pack : how many of them (0 : alone) ; "zone" the level of the zone, the rolls 0 .. 99
 	int pack(int monster, int zone, int roll, int roll2);
 	int groupSize();

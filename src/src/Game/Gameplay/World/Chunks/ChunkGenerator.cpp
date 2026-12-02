@@ -1,10 +1,12 @@
 #include <algorithm>
+#include <atomic>
 #include <deque>
 #include <fstream>
 #include <iostream>
 #include <iterator>
 #include "ChunkGenerator.h"
 #include "../Generation/InfiniteFiles.h"
+#include "../Generation/Stop.h"
 #include "FileBundle.h"
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
@@ -35,17 +37,22 @@ struct chunks::Generator::State {
 	std::condition_variable changed;
 	std::thread thread;
 	bool stop = false;
+	// (Read by the writer while it builds, without the lock)
+	std::atomic<bool> stopping{ false };
 #endif
 
-	// A chunk written (an error : told once, the chunk counted as written, its map is then missing)
-	void write(Coordinates c) {
+	// A chunk written (an error : told once, the chunk counted as written, its map is then missing) ; false : stopped before it was
+	bool write(Coordinates c) {
 		try {
 			if (!writer->written(c.x, c.y)) {
 				writer->write(c.x, c.y);
 			}
+		} catch (worldgen::InfiniteWriter::Stopped&) {
+			return false;
 		} catch (std::exception& e) {
 			std::cerr << "Chunk generator : the chunk " << c.x << " " << c.y << " cannot be written : " << e.what() << std::endl;
 		}
+		return true;
 	}
 };
 
@@ -62,6 +69,8 @@ chunks::Generator::Generator(std::unique_ptr<worldgen::InfiniteWriter> writer, b
 	m_state->synchronous = synchronous;
 	if (!synchronous) {
 		m_state->thread = std::thread{ [state = m_state] {
+			// (The game closes : the region being built stops, worldgen/Stop.h)
+			worldgen::StopFlag = &state->stopping;
 			auto lock = std::unique_lock<std::mutex>{ state->mutex };
 			while (true) {
 				state->changed.wait(lock, [&state] { return state->stop || !state->urgent.empty() || !state->wishes.empty(); });
@@ -75,8 +84,11 @@ chunks::Generator::Generator(std::unique_ptr<worldgen::InfiniteWriter> writer, b
 					continue;
 				}
 				lock.unlock();
-				state->write(c);
+				const auto done = state->write(c);
 				lock.lock();
+				if (!done) {
+					return;
+				}
 				state->written.insert(c);
 				state->changed.notify_all();
 			}
@@ -97,6 +109,7 @@ chunks::Generator::~Generator() {
 			auto lock = std::lock_guard<std::mutex>{ m_state->mutex };
 			m_state->stop = true;
 		}
+		m_state->stopping = true;
 		m_state->changed.notify_all();
 		m_state->thread.join();
 	}

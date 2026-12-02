@@ -21,6 +21,11 @@ talk = function(i: int, j: int, kind: int, first: bool, other: int, dx: int, dy:
 	visit = Engine.variable(visits)
 	Engine.setVariable(visits, visit + 1)
 	GameDialog.message(Peddlers.Names[kind] + " : " + Peddlers.greeting(kind, season, visit))
+	# (A new game, no brush yet : nothing to sell to who cannot paint)
+	if Character.has("brush") == false
+		GameDialog.message("Mes couleurs ne te serviraient à rien sans pinceau. Va voir les maîtres de l'atelier, je repasserai.")
+		return
+	end
 	bought = Market.open(kind, i, j, season, first)
 	GameDialog.message(Peddlers.farewell(kind, bought) + "¤" + Peddlers.gossip(kind, other, dx, dy))
 end

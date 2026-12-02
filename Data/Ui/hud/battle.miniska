@@ -68,6 +68,10 @@ panel = function(key: string, player: bool, left: bool, slot: int) : bool do
 		Screen.bindShown(flee, "flee")
 		Screen.bindWidth(Screen.fill(flee, "seal", 16, 31, 118, 3), "flee")
 		note(flee, "Fuite...", 17, "seal", "left", 18, 8)
+		# Against the edge of an arena it cannot leave (a dungeon, a trainer)
+		held = Screen.panel(box, "scrap", 24, 255, 0, PanelH + 34, 190, 42)
+		Screen.bindShown(held, "noflee")
+		note(held, "Fuite impossible !", 17, "seal", "left", 18, 8)
 	end
 	return true
 end

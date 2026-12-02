@@ -47,14 +47,14 @@ distance = function(x: int, y: int, px: int, py: int) : int do
 	return dx + dy
 end
 
-# A block a wild Pokemon can stand on : no wall, nobody there, no water
+# A block a wild Pokemon can stand on : no wall, nobody there, no water, not in a village
 standable = function(x: int, y: int) : bool do
-	return Map.blockFree(x, y) && !Map.blockHasProperty(0, x, y, Water)
+	return Map.blockFree(x, y) && !Map.blockHasProperty(0, x, y, Water) && !Map.village(x, y)
 end
 
-# A block a swimmer can surface on : free water (no rock in it, nobody there)
+# A block a swimmer can surface on : free water (no rock in it, nobody there), not in a village (its pond)
 swimmable = function(x: int, y: int) : bool do
-	return Map.blockFree(x, y) && Map.blockHasProperty(0, x, y, Water)
+	return Map.blockFree(x, y) && Map.blockHasProperty(0, x, y, Water) && !Map.village(x, y)
 end
 
 # The free water blocks seen around the player : x, y, x, y...

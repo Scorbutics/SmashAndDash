@@ -114,6 +114,7 @@ StateFight::StateFight(CustomEntityManager& em, PokemonGameEventDispatcher& ged,
 	m_fightPos(fightPos),
 	m_companionsData(fc.companions),
 	m_canFlee(fc.canFlee),
+	m_trainerBattle(fc.trainerBattle),
 	m_opponentGrade(fc.grade),
 	m_companionGrades(fc.companionGrades) {
 	// The Carnet : the wild Pokemon fought (their notes)
@@ -211,7 +212,8 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 			m_entityManager.getComponent<ska::GraphicComponent>(fighter).sortStep = 0;
 		}
 	}
-	m_stage.canFlee = m_canFlee;
+	// (Here, not when the battle is asked : a script can ask for it, the rules are scripts too)
+	m_stage.canFlee = rules.canFlee(m_worldState.dungeon(), m_trainerBattle, m_canFlee);
 	m_stage.setSoundPlayer([this](BattleSound sound) { m_sounds.play(sound); });
 	trainerBlocks(false);
 	if (m_entityManager.hasComponent<ska::PositionComponent>(m_trainerId)) {

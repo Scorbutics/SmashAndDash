@@ -131,3 +131,111 @@ def at_once(g, t):
         g.wait(60)
         t.check(f"{sprite}", (made, stays, moved, after) == ("8 8", "8 8", "9 8", "9 8"), (made, stays, moved, after))
     g.warp(*PLACE)
+
+
+def _village(g):
+    """The safe area of the village of the start, as the game has it : its box (the blocks of the world)."""
+    g.warp("w_253_247", 20, 20)
+    x, y, _ = g.where()
+    inside = lambda a, b: g.eval(f"(Map.village({a}, {b}): string)") == "true"
+    if not inside(x, y):
+        return None
+    edge = lambda dx, dy: next(k for k in range(1, 80) if not inside(x + dx * k, y + dy * k))
+    return x - edge(-1, 0) + 1, y - edge(0, -1) + 1, x + edge(1, 0) - 1, y + edge(0, 1) - 1
+
+
+def village(g, t):
+    """No wild Pokemon appears in a village nor walks in : called around the player there, the ones that walk, fly in, come out of a hideout."""
+    box = _village(g)
+    t.check("the village of the start is safe", box is not None)
+    if not box:
+        return
+    x0, y0, x1, y1 = box
+    _scene(g, t.seed)
+    # (Called in its middle : the places 8 to 13 blocks around fall in it or beside it)
+    for monster in (16, 19, 10, 43, 1, 21) * 4:
+        g.eval(f'(Battle.spawnWild({monster}, 3): string)')
+        g.wait(120)
+    g.wait(4000)
+    _quiet(g)
+    wild = [tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l]
+    t.check("some came", len(wild) >= 4, wild)
+    t.check("none in it", not [w for w in wild if x0 <= w[0] <= x1 and y0 <= w[1] <= y1], (box, wild))
+    # Wandering at its edge, outside : they stay out
+    _scene(g, t.seed)
+    for k in range(6):
+        g.eval(f'Battle.ambush(19, 3, "ordinary", "passive", {x0 - 1}, {y0 + 2 + k * 3})\nDev.reply("")')
+    g.warp("w_253_247", 20, 20)
+    for _ in range(8):
+        g.wait(5000)
+        t.check("none walked in", not [w for w in [tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l] if x0 <= w[0] <= x1 and y0 <= w[1] <= y1])
+    wild = [tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l]
+    t.check("they wander around it", len(wild) >= 3, (box, wild))
+    t.check("the wanderers stay out", not [w for w in wild if x0 <= w[0] <= x1 and y0 <= w[1] <= y1], (box, wild))
+    t.shot("village")
+
+
+def prompt_holds(g, t):
+    """A choice asked (the PC of the healing centre) : the trainer waits, as during a message (it walked out of the centre)."""
+    g.warp("w_room_10127_9882", 11, 8)
+    g.wait(300)
+    g.eval('Engine.script("./Levels/pokescript.miniska", []: string)\nDev.reply("")')
+    for _ in range(80):
+        if t.logs("Prompt : \"Veux-tu consulter ton PC"):
+            break
+        if g.eval("(GameDialog.open(): string)") == "true":
+            g.press("Return", 1)
+        g.wait(120)
+    t.check("the PC is offered", t.logs("Prompt : \"Veux-tu consulter ton PC"))
+    g.wait(300)
+    before = g.position()
+    g.press("S", 40)
+    t.check("asked, it waits", g.position() == before and g.where()[2] == "w_room_10127_9882", (before, g.position(), g.where()))
+    g.press("Escape", 3)
+    g.wait(400)
+    g.press("S", 20)
+    t.check("answered, it walks", g.position() != before, (before, g.position()))
+    g.warp(*PLACE)
+
+
+def closes(g, t):
+    """Closed while a new region is being written : the game stops at once (it waited for the region, 2 to 10 s) ; read again, that
+    region is written whole (its chunk, its rooms). Its own games, 40 s : once, whatever the seeds asked."""
+    if t.seed > 1:
+        return
+    import time
+    import sadlib
+    import warm
+    run, again = f"closes{t.seed}", f"closes{t.seed}_again"
+    for r in (run, again):
+        sadlib.down(r)
+    sadlib.up(run, "--from", warm.ready(), *warm.ENV)
+    a = sadlib.Game(run)
+    a.eval("Walker.settle()")
+    # (A region far away, a new one each seed : it is written as the player arrives next to it)
+    cx = 253 + 8 * (3 + t.seed)
+    a.script("tools/agent/warp.miniska", f"w_{cx}_247", 20, 20)
+    a.script("tools/agent/warp.miniska", f"w_{cx + 7}_247", 30, 20)
+    time.sleep(0.2)
+    begun = time.time()
+    sadlib.down(run)
+    took = time.time() - begun
+    t.check("closed at once", took < 1.5, round(took, 2))
+    sadlib.up(again, "--from", run, *warm.ENV)
+    b = sadlib.Game(again)
+    b.eval("Walker.settle()")
+    out = b.script("tools/agent/warp.miniska", f"w_{cx + 9}_247", 20, 20)
+    t.check("the next region, read again", f"w_{cx + 9}_247" in out, out)
+    import glob
+    world = f"{b.folder}/Saves/save1/World"
+    region = ((cx + 9) // 8, 247 // 8)
+    t.check("its rooms", glob.glob(f"{world}/Chipsets/chipset_rooms_{region[0]}_{region[1]}.png") and glob.glob(f"{world}/w_room_*"), region)
+    sadlib.down(again)
+    for r in (run, again):
+        subprocess_rm(r)
+
+
+def subprocess_rm(run):
+    import subprocess
+    from sadlib import ROOT
+    subprocess.run([f"{ROOT}/tools/sad-run", "rm", run], capture_output=True, timeout=60)

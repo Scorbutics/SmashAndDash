@@ -29,8 +29,10 @@ MASTERS = ["La maîtresse des Pinceaux", "Le maître des Racines", "Le maître d
 Opened = "depart_ouvert"
 Over = "depart_fini"
 Chosen = "depart_choix_"
-# The blocks to paint for the lesson (the first stroke paints about 1250)
-Wanted = 2000
+# The share of the village to paint for the lesson (percents of its safe area : Map.villagePainted ; the trainer stays in it during the start)
+Wanted = 70
+# The share of the village painted (the game keeps it while the trainer paints : WorldState::updatePainted)
+Share = "depart_village_peint"
 # (A fight of a lesson goes on)
 Fight = "depart_combat"
 # The sprites : the envoys, a canvas white, a canvas painted
@@ -143,11 +145,11 @@ painting = function() : bool do
 		Carnet.claim(LESSONS[0])
 		Character.give("brush")
 		GameDialog.message("Sors : où tu marcheras, la couleur reviendra. Ce que tu peins reste peint.")
-		GameDialog.message("Promène-toi un peu autour du village, puis reviens me voir.")
+		GameDialog.message("Rends ses couleurs au village, de bout en bout, puis reviens me voir.")
 		return false
 	end
-	if Map.paintedBlocks() < Wanted
-		GameDialog.message("Il reste trop de blanc autour du village (" + ((Map.paintedBlocks() * 100 / Wanted): string) + " % de ce que j'attends). Marche, peins, reviens.")
+	if Engine.variable(Share) < Wanted
+		GameDialog.message("Il reste trop de blanc dans le village (" + (Engine.variable(Share): string) + " % peint, j'en attends " + (Wanted: string) + "). Marche, peins, reviens.")
 		return false
 	end
 	GameDialog.message("Les couleurs te suivent ! Une région bien peinte te le rendra.")
@@ -225,6 +227,30 @@ ready = function() : bool do
 	return lessons() >= 4
 end
 
+# A mark over each master whose lesson is still to learn ; once they are all learned, over the canvases
+marks = function() do
+	for(k = 0
+	 k < 4
+	 k = k + 1) do
+		master = Engine.entity(masterName(k))
+		if Engine.exists(master)
+			if Carnet.claimed(LESSONS[k] + "_su") || Carnet.claimed(Over)
+				Character.mark(master, "")
+			else
+				Character.mark(master, "!")
+			end
+		end
+		canvas = Engine.entity(canvasName(k))
+		if Engine.exists(canvas)
+			if ready() && Carnet.claimed(Over) == false
+				Character.mark(canvas, "!")
+			else
+				Character.mark(canvas, "")
+			end
+		end
+	end
+end
+
 talk = function(faction: int) do
 	if Carnet.claimed(Over)
 		return
@@ -235,6 +261,7 @@ talk = function(faction: int) do
 			Carnet.claim(LESSONS[faction] + "_su")
 		end
 	end
+	marks()
 	left = 4 - lessons()
 	if left == 0
 		GameDialog.message("Tu es prêt. Un dernier coup de pinceau sur l'une des quatre toiles, et ce qui y dort s'éveillera.")
@@ -330,6 +357,7 @@ canvas = function(faction: int, species: int) do
 		return
 	end
 	leave(faction)
+	marks()
 	GameDialog.message("La pierre se fend, la couleur coule... " + Party.speciesOf(species) + " s'éveille et te rejoint !")
 	GameDialog.message(Faction.NAMES[faction] + " n'oublieront pas ton choix. Tu reçois " + (Balls: string) + " " + Bag.name(Ball) + " et " + (Potions: string) + " " + Bag.name(Potion) + ".")
 	GameDialog.message("On te confie ton Carnet : sa première page est déjà peinte. Le reste est à toi.")
@@ -362,6 +390,7 @@ enter = function(doorX: int, doorY: int, ox: int, oy: int) do
 	if on == false
 		furnish(ox, oy)
 	end
+	marks()
 	if on && Carnet.claim("depart_entree")
 		# (The trainer walks in, off the mat : a message would hold it there)
 		Engine.wait(1200)
@@ -386,10 +415,25 @@ arrive = function(doorX: int, doorY: int) do
 			end
 		end
 	end
+	# The canvas at its door, in colours in the sketch : the workshop (and the share of the village, for the lesson of the brush)
+	if on && Carnet.claim("depart_tableau")
+		Map.paintAt(doorX, doorY + 1, 2)
+	end
 	if on && Carnet.claim("depart_reveil")
 		Engine.wait(1200)
 		GameDialog.message("Une page blanche. Le monde n'est qu'un trait, et tu n'as rien dans les mains.")
 		GameDialog.message("Un chevalet, devant une porte : on t'attend à l'intérieur.")
+	end
+end
+
+# The edge of the village : the trainer stays in it until the start is over (GridMovementSystem)
+fence = function() do
+	if Carnet.claimed(LESSONS[0]) == false
+		GameDialog.message("Sans pinceau ni Pokémon, le croquis s'arrête ici. Les quatre maîtres t'attendent à l'atelier, près du tableau.")
+	else if ready() == false
+		GameDialog.message("Pas encore : il te reste " + ((4 - lessons()): string) + " leçon(s) auprès des maîtres de l'atelier.")
+	else
+		GameDialog.message("Un dernier coup de pinceau sur une toile de l'atelier, et ton premier Pokémon partira avec toi.")
 	end
 end
 
@@ -402,6 +446,8 @@ run = function(args: string[]) do
 		talk((args[1]: int))
 	else if args[0] == "canvas"
 		canvas((args[1]: int), (args[2]: int))
+	else if args[0] == "fence"
+		fence()
 	else if args[0] == "sign"
 		GameDialog.message("L'atelier des quatre maîtres.")
 	end
