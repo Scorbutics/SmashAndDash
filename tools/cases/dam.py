@@ -45,8 +45,12 @@ def _warp(g, x, y, seed=1):
 
 
 def _walk(g, x, y):
-    _quiet(g)
-    got = g.eval(f"Dev.reply(Walker.to({x}, {y}))", timeout=120)
+    # (Along the water, the trainer brushes it : the message of the surf, once a game (Levels/surf.miniska told), holds it ; closed, on)
+    for _ in range(3):
+        _quiet(g)
+        got = g.eval(f"Dev.reply(Walker.to({x}, {y}))", timeout=120)
+        if got == "arrived" or not g.talking():
+            break
     _quiet(g)
     return got
 
@@ -79,8 +83,9 @@ def crossed(g, t):
     t.check("the basin of the Racines high", _num(g, f'Engine.variable("barrage_{k}")') == 1)
     _use(g, *racines)
     t.check("the stone painted spring", _num(g, f'Engine.variable("passage_{k}")') == 1)
-    # (The crest : its deck around its stone, the nearest free block on foot)
+    # (The crest : its deck around its stone, the nearest free block on foot ; from the end of the way, as who comes from the bank)
     crest = _free(g, *middle)
+    _warp(g, *start)
     t.check("across the lilies to the crest", _walk(g, *crest) == "arrived", crest)
     _use(g, *middle)
     t.check("the stone of the crest painted summer", _num(g, f'Engine.variable("passage_{k}")') == 2)

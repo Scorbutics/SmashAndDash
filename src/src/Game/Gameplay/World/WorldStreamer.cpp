@@ -547,6 +547,7 @@ void WorldStreamer::ensureWater(chunks::Images& images) {
 }
 
 void WorldStreamer::stageDam(chunks::Images& images, const chunks::Coordinates c, const int k) {
+	constexpr auto Landing = 2.;
 	const auto* edges = borders();
 	const auto& crossing = edges->plan().crossings[static_cast<std::size_t>(k)];
 	const auto originX = m_grid.originX(c), originY = m_grid.originY(c);
@@ -569,20 +570,31 @@ void WorldStreamer::stageDam(chunks::Images& images, const chunks::Coordinates c
 	for (auto y = 0; y < ground.height; y++) {
 		for (auto x = 0; x < ground.width; x++) {
 			const auto wx = originX + x + 0.5, wy = originY + y + 0.5;
+			const auto [u, t] = edges->crossingFrame(k, wx, wy);
+			// Its landings : a deck 2 blocks onto each bank, whatever was there (a bank lower than the way, the rim of its terrace : never
+			// climbed)
+			constexpr auto Half = borders::Paper / 2.;
+			if (std::abs(u) <= borders::CrossingWidth / 2. && std::abs(t) >= Half && std::abs(t) < Half + Landing
+				&& edges->landAt(originX + x, originY + y) != borders::Land::Paper) {
+				what[static_cast<std::size_t>(y * ground.width + x)] = What::Deck;
+				any = true;
+				continue;
+			}
 			if (edges->crossingAt(originX + x, originY + y) != k || edges->paperAt(wx, wy, false) < -0.5) {
 				continue;
 			}
-			const auto [u, t] = edges->crossingFrame(k, wx, wy);
 			// The crest across the middle ; the basin of each land on its side (the Racines : the lilies, high and in spring ; the Marees :
 			// their bed, low and in summer)
 			auto& here = what[static_cast<std::size_t>(y * ground.width + x)];
-			if (std::abs(t) < 0.75) {
+			// (Ways about 3 blocks wide : a way of 1 or 2 between two waters, the trainer brushes the water all along, the surf stops it)
+			if (std::abs(t) < 1.25) {
 				here = What::Deck;
 			} else if ((t < 0. ? crossing.a : crossing.b) == borders::Land::Racines) {
-				const auto lilies = std::abs(u - 1.6 * std::sin(t * 0.9)) < 0.9;
+				const auto lilies = std::abs(u - 1.1 * std::sin(t * 0.6)) < 1.5;
 				here = (done || (racinesHigh && season == 0)) && lilies ? What::Lily : racinesHigh || done ? What::Water : What::Rocks;
 			} else {
-				here = done || (!racinesHigh && season == 1) ? What::Bed : What::Water;
+				// (The basin of the Marees is low when the one of the Racines is high)
+				here = done || (racinesHigh && season == 1) ? What::Bed : What::Water;
 			}
 			any = true;
 		}
