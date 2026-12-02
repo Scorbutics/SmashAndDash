@@ -42,6 +42,11 @@ def follow(g, name):
     g.eval("Walker.settle()")
 
 
+def said(g):
+    """The messages shown so far (the game logs them)."""
+    return [line for line in open(f"{g.folder}/stdout.log", errors="replace") if "Dialog : " in line]
+
+
 def claimed(g, what):
     return g.eval(f'(Carnet.claimed("{what}"): string)') == "true"
 
@@ -82,6 +87,22 @@ def play(g, seed):
     # Asleep in front of the workshop : its door just above
     x, y, _ = g.where()
     ax, ay = x, y - 1
+    # Its canvas in colours in the sketch : the workshop is the one
+    if g.eval(f"(Map.paintedAt({ax + 1}, {ay + 1}): string)") != "true" and g.eval(f"(Map.paintedAt({ax - 1}, {ay + 1}): string)") != "true":
+        raise Failure("the canvas of the workshop is not in colours")
+    # Without the brush nor a Pokemon : the edge of the village holds, and says why
+    village = lambda px, py: g.eval(f"(Map.village({px}, {py}): string)") == "true"
+    edge = next(k for k in range(1, 80) if not village(x, y + k))
+    told = len(said(g))
+    g.warp(f"w_{x // 40}_{(y + edge - 2) // 40}", x % 40, (y + edge - 2) % 40)
+    g.eval("Walker.settle()")
+    g.press("S", 120)
+    if not village(*g.where()[:2]):
+        raise Failure(f"out of the village before the start is over : {g.where()}")
+    if not [line for line in said(g)[told:] if "maîtres" in line]:
+        raise Failure("held at the edge of the village, not told why")
+    g.close()
+    g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40)
     through(g, ax, ay)
     atelier = g.where()[2]
     if atelier != f"w_room_{ax}_{ay}":
@@ -121,19 +142,22 @@ def play(g, seed):
     if not claimed(g, "depart_soin"):
         raise Failure(f"the counter : {out}")
     through(g, *exit_of(folder, room))
-    # A walk : what is painted counts (on the open ground around, what the walls show free)
-    dice = random.Random(seed)
-    for _ in range(16):
-        if int(g.eval("(Map.paintedBlocks(): string)")) >= 2000:
+    # A walk : the village is painted, from one end to the other (its share : depart_village_peint, kept by the game)
+    g.warp(f"w_{ax // 40}_{(ay + 1) // 40}", ax % 40, (ay + 1) % 40)
+    village = lambda px, py: g.eval(f"(Map.village({px}, {py}): string)") == "true"
+    x0 = ax - next(k for k in range(1, 90) if not village(ax - k, ay + 1)) + 1
+    x1 = ax + next(k for k in range(1, 90) if not village(ax + k, ay + 1)) - 1
+    y0 = ay + 1 - next(k for k in range(1, 90) if not village(ax, ay + 1 - k)) + 1
+    y1 = ay + 1 + next(k for k in range(1, 90) if not village(ax, ay + 1 + k)) - 1
+    rows = g.script("tools/agent/walls.miniska", x1 - x0 + 1, y1 - y0 + 1, x0, y0).split("\n")[1:]
+    spots = [(x0 + i, y0 + j) for j, row in enumerate(rows) for i, c in enumerate(row) if c == "." and i % 7 == 3 and j % 7 == 3]
+    for px, py in spots:
+        if g.variable("depart_village_peint") >= 70:
             break
-        g.warp(f"w_{ax // 40}_{(ay + 1) // 40}", ax % 40, (ay + 1) % 40)
-        rows = g.script("tools/agent/walls.miniska", 80, 80, dx - 40, dy - 40).split("\n")[1:]
-        open_ = [(dx - 40 + i, dy - 40 + j) for j, row in enumerate(rows[1:-1], 1) for i in range(1, len(row) - 1)
-                 if all(r[i - 1:i + 2] == "..." for r in rows[j - 1:j + 2]) and 14 < abs(i - 40) + abs(j - 40) < 40]
-        for x, y in dice.sample(open_, min(3, len(open_))):
-            g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40)
-    else:
-        raise Failure("the walk does not paint enough")
+        g.warp(f"w_{px // 40}_{py // 40}", px % 40, py % 40)
+        g.wait(150)
+    if g.variable("depart_village_peint") < 70:
+        raise Failure(f"the walk does not paint the village : {g.variable('depart_village_peint')} %")
     g.warp(f"w_{ax // 40}_{(ay + 1) // 40}", ax % 40, (ay + 1) % 40)
     if a.shot:
         g.shot("painted")

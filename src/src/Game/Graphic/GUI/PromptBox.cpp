@@ -6,6 +6,9 @@
 #include "Graphic/System/CameraSystem.h"
 #include "../../Gameplay/World/WorldState.h"
 #include "../../Utils/IDs.h"
+#include "../../Gameplay/Control/PlayerControls.h"
+#include "../../Gameplay/CustomEntityManager.h"
+#include "../../Script/ScriptConstants.h"
 
 PromptBox::PromptBox(PokemonGameEventDispatcher& ged, WorldState& worldState) :
 	ska::SubObserver<ska::InputKeyEvent>(std::bind(&PromptBox::onKey, this, std::placeholders::_1), ged),
@@ -18,6 +21,17 @@ PromptBox::PromptBox(PokemonGameEventDispatcher& ged, WorldState& worldState) :
 void PromptBox::refresh(unsigned int ellapsedTime) {
 	m_time += ellapsedTime;
 	const auto& prompt = m_worldState.prompt();
+	// (The trainer waits while a choice is asked, as during a dialog : DialogBox)
+	if (prompt.active && !m_heldTrainer.has_value()) {
+		if (const auto* trainer = m_worldState.getEntityLocator().getEntityId(SCRIPT_ENTITY_TRAINER); trainer != nullptr) {
+			HoldPlayerControls(m_worldState.entities(), *trainer);
+			m_heldTrainer = *trainer;
+			SLOG(ska::LogLevel::Info) << "Prompt : the trainer waits";
+		}
+	} else if (!prompt.active && m_heldTrainer.has_value()) {
+		ReleasePlayerControls(m_worldState.entities(), *m_heldTrainer);
+		m_heldTrainer.reset();
+	}
 	if (prompt.active && !m_shown) {
 		m_shown = true;
 		m_choice = Ui::ChoiceList{};

@@ -329,17 +329,58 @@ void WorldState::give(const std::string& thing) {
 	}
 }
 
+bool WorldState::starting() {
+	// (A new game, its start not over : Levels/start.miniska ; the saves from before it have a team)
+	return !m_carnet.claimed("depart_fini") && (m_carnet.claimed("depart_ouvert") || Team{ m_saveManager.getPathName() }.size() == 0);
+}
+
+int WorldState::villagePainted(const int x, const int y) {
+	if (!inVillage(x, y) || painted() == nullptr) {
+		return -1;
+	}
+	// (The box of the village of that block : inVillage, cached)
+	for (const auto& [cell, area] : m_villageAreas) {
+		if (!area || x < (*area)[0] || y < (*area)[1] || x > (*area)[2] || y > (*area)[3]) {
+			continue;
+		}
+		auto all = 0, done = 0;
+		for (auto by = (*area)[1]; by <= (*area)[3]; by++) {
+			for (auto bx = (*area)[0]; bx <= (*area)[2]; bx++) {
+				all++;
+				done += m_painted.painted(bx, by) ? 1 : 0;
+			}
+		}
+		return all > 0 ? done * 100 / all : -1;
+	}
+	return -1;
+}
+
+bool WorldState::holds(const std::string& thing) {
+	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
+	if (trainer == nullptr) {
+		return false;
+	}
+	return thing == "brush" ? m_entityManager.hasComponent<BrushComponent>(*trainer) : thing == "carnet" && m_entityManager.hasComponent<CarnetComponent>(*trainer);
+}
+
+void WorldState::paintAt(const int x, const int y, const float radius) {
+	if (painted() == nullptr) {
+		return;
+	}
+	m_painted.paint(x, y, std::min(radius, 160.F));
+	m_paintedChanged = true;
+	savePainted();
+}
+
 void WorldState::equipTrainer() {
 	// (The first map is entered before the save is read whole : what was claimed first)
 	if (m_carnet.saveName() != m_saveManager.getPathName()) {
 		m_carnet.load(m_saveManager.getPathName());
 	}
-	// (A new game, its start not over : Levels/start.miniska ; the saves from before it have a team)
-	const auto starting = !m_carnet.claimed("depart_fini") && (m_carnet.claimed("depart_ouvert") || Team{ m_saveManager.getPathName() }.size() == 0);
-	if (!starting || m_carnet.claimed("depart_pinceau")) {
+	if (!starting() || m_carnet.claimed("depart_pinceau")) {
 		give("brush");
 	}
-	if (!starting) {
+	if (!starting()) {
 		give("carnet");
 		// (The Pokemon of the team at the start are in the Carnet without a notice)
 		m_carnetNews.clear();
@@ -709,13 +750,21 @@ void WorldState::updatePainted(const unsigned int ellapsedTime) {
 	const auto size = static_cast<float>(WorldStreamer::BlockSize);
 	const auto x = static_cast<int>((player->x + size / 2.F) / size);
 	const auto y = static_cast<int>((player->y + size / 2.F) / size);
-	// The start of a new game : all sketch, until the trainer has its brush
+	// The start of a new game : all sketch, until the trainer has its brush (then its village is its lesson : no big first stroke)
 	if (!holdsBrush()) {
 		return;
 	}
 	// The place the game starts from is known
 	// (The big brush : Data/Craft/recipes.miniska)
-	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() ? 20.F : m_storm->brushWeak() ? 2.F : (m_carnet.claimed("grand_pinceau") ? 11.F : 8.F)) > 0 || m_paintedChanged;
+	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() && !starting() ? 20.F : m_storm->brushWeak() ? 2.F : (m_carnet.claimed("grand_pinceau") ? 11.F : 8.F)) > 0 || m_paintedChanged;
+	// The start of a new game : the share of its village painted, for the lesson of the brush (Levels/start.miniska, depart_village_peint)
+	m_villageCount += ellapsedTime;
+	if (m_paintedChanged && m_villageCount >= 500 && starting()) {
+		m_villageCount = 0;
+		if (const auto share = villagePainted(x, y); share >= 0) {
+			m_saveManager.setGameVariable("depart_village_peint", share);
+		}
+	}
 	// A share reached : its reward (Levels/painted.miniska ; counted from time to time, not during a battle nor a message)
 	m_paintedCount += ellapsedTime;
 	const auto region = worldgen::RegionOf(x, y);

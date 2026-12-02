@@ -1,5 +1,6 @@
 # A sign : its text (placed by tools/worldgen). Map event, action key : Levels/sign.miniska, <text>
 # In the infinite world, a rumour after it : the way to the nearest boss (Map.bossDirection : its region, not its lair)
+Carnet = import "bind:game.carnet"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 
@@ -76,8 +77,10 @@ envoy = function(direction: int[]) : string do
 end
 
 run = function(args: string[]) do
-	# It tells the place : it gains its colours around
-	Map.paint(26)
+	# It tells the place : it gains its colours around (not during the start of a new game : its village is the lesson of the brush)
+	if Carnet.claimed("depart_ouvert") == false || Carnet.claimed("depart_fini")
+		Map.paint(26)
+	end
 	GameDialog.message(args[0])
 	hint = rumour(Map.bossDirection())
 	if hint.size() > 0

@@ -5,6 +5,7 @@ Carnet = import "bind:game.carnet"
 Party = import "bind:game.party"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
+Engine = import "bind:ska.engine"
 S = import "wd:Levels/start"
 Faction = import "wd:Levels/faction"
 
@@ -43,7 +44,10 @@ run = function(args: string[]) do
 	Test.equal((S.teach(0): string), "false", "the brush given")
 	Test.equal((Carnet.claimed("depart_pinceau"): string), "true", "the trainer paints")
 	Test.equal((S.teach(0): string), "false", "nothing painted yet")
-	Map.setPaintedBlocks(2000)
+	# (The game keeps the share of the village painted : WorldState::updatePainted)
+	Engine.setVariable("depart_village_peint", 40)
+	Test.equal((S.teach(0): string), "false", "not enough of the village")
+	Engine.setVariable("depart_village_peint", 75)
 	Test.equal((S.teach(0): string), "true", "painted")
 	GameDialog.answer(true)
 	Test.equal((S.teach(1): string), "false", "missed once")

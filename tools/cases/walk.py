@@ -173,3 +173,26 @@ def village(g, t):
     t.check("they wander around it", len(wild) >= 3, (box, wild))
     t.check("the wanderers stay out", not [w for w in wild if x0 <= w[0] <= x1 and y0 <= w[1] <= y1], (box, wild))
     t.shot("village")
+
+
+def prompt_holds(g, t):
+    """A choice asked (the PC of the healing centre) : the trainer waits, as during a message (it walked out of the centre)."""
+    g.warp("w_room_10127_9882", 11, 8)
+    g.wait(300)
+    g.eval('Engine.script("./Levels/pokescript.miniska", []: string)\nDev.reply("")')
+    for _ in range(80):
+        if t.logs("Prompt : \"Veux-tu consulter ton PC"):
+            break
+        if g.eval("(GameDialog.open(): string)") == "true":
+            g.press("Return", 1)
+        g.wait(120)
+    t.check("the PC is offered", t.logs("Prompt : \"Veux-tu consulter ton PC"))
+    g.wait(300)
+    before = g.position()
+    g.press("S", 40)
+    t.check("asked, it waits", g.position() == before and g.where()[2] == "w_room_10127_9882", (before, g.position(), g.where()))
+    g.press("Escape", 3)
+    g.wait(400)
+    g.press("S", 20)
+    t.check("answered, it walks", g.position() != before, (before, g.position()))
+    g.warp(*PLACE)

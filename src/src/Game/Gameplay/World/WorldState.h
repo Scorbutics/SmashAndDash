@@ -165,6 +165,15 @@ public:
 	// In the safe area of a village (outdoors : the box of its buildings and yards, a margin around ; encounters.miniska villageMargin) :
 	// no wild Pokemon appears there nor walks in
 	bool inVillage(int x, int y);
+	CustomEntityManager& entities() { return m_entityManager; }
+	// The trainer holds that thing ("brush", "carnet" : TrainerThings.h)
+	bool holds(const std::string& thing);
+	// The start of a new game goes on (Levels/start.miniska : depart_ouvert, not yet depart_fini ; the saves from before it have a team)
+	bool starting();
+	// The share of the safe area of the village of a block that is painted (percents ; -1 : not in a village)
+	int villagePainted(int x, int y);
+	// Paints around a block of the world (outdoors), at once
+	void paintAt(int x, int y, float radius);
 	bool afloat();
 	bool boating();
 	// The Pokemon of the team that fights now (its place) : the first able one ; on the water, without the boat, the first able one that
@@ -400,6 +409,7 @@ private:
 	// The safe areas of the villages by their cell (x0, y0, x1, y1 ; none : no village there), the margin
 	std::map<std::pair<int, int>, std::optional<std::array<int, 4>>> m_villageAreas;
 	std::optional<int> m_villageMargin;
+	unsigned int m_villageCount = 0;
 	ska::scripting::EntityHandles m_entityHandles;
 
 	ska::TilesetCorrespondanceMapper m_correspondanceMapper;

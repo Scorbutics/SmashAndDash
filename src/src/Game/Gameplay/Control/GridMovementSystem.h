@@ -150,6 +150,9 @@ private:
 	float m_runDistance = -1.F;
 	bool m_runFoot = false;
 	int m_stuckTime = -1;
+	// The start of a new game : the edge of the village told, not before this many ms again
+	unsigned int m_fenceTold = 0;
+	static constexpr unsigned int FenceRepeat = 4000;
 	// Seeded from the engine seed (SKA_SEED : the same moves at each run)
 	std::mt19937 m_random { ska::NumberUtils::newSeed() };
 };

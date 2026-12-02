@@ -18,6 +18,8 @@ blockX = function(entity: int) : int do return 0 end
 blockY = function(entity: int) : int do return 0 end
 
 village = function(x: int, y: int) : bool do return false end
+villagePainted = function() : int do return -1 end
+paintAt = function(x: int, y: int, radius: int) do end
 
 blockHasProperty = function(layer: int, x: int, y: int, property: int) : bool do
 	k = (layer: string) + " " + key(x, y)

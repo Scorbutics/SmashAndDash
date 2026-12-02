@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <vector>
 #include "Base/Patterns/SubObserver.h"
 #include "Core/Data/Events/InputKeyEvent.h"
@@ -37,6 +38,8 @@ private:
 	Ui::Layer m_layer;
 	Ui::ChoiceList m_choice;
 	bool m_shown = false;
+	// The trainer whose controls are held while the choice is asked
+	std::optional<ska::EntityId> m_heldTrainer;
 	bool m_lastBack = true;
 	unsigned int m_time = 0;
 	ScreenOverlay m_piece;

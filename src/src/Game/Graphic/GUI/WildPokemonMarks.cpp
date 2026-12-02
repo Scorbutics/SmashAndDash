@@ -5,9 +5,11 @@
 #include "Core/Draw/DrawableContainer.h"
 #include "Graphic/System/CameraSystem.h"
 #include "../../Utils/IDs.h"
+#include "../../Gameplay/Control/CharacterMarkComponent.h"
 
 WildPokemonMarks::WildPokemonMarks(ska::EntityManager& entityManager, ska::CameraSystem& camera, const ArrivalSystem* arrivals) :
 	System(entityManager),
+	m_entities(entityManager),
 	m_camera(camera),
 	m_arrivals(arrivals),
 	m_layer([this](Ui::Canvas& canvas) { render(canvas); }, WorldOverlayPriority) {
@@ -19,6 +21,26 @@ void WildPokemonMarks::graphicUpdate(ska::DrawableContainer& drawables) {
 
 void WildPokemonMarks::render(Ui::Canvas& canvas) {
 	const auto& camera = m_camera.getDisplay();
+	// What is still to be done there : a mark that bobs over the character
+	m_time += 16;
+	for (const auto entity : m_entities.entities()) {
+		if (!m_entities.hasComponent<CharacterMarkComponent>(entity) || !m_entities.hasComponent<ska::GraphicComponent>(entity) || !m_entities.hasComponent<ska::PositionComponent>(entity)
+			|| !m_entities.hasComponent<ska::HitboxComponent>(entity)) {
+			continue;
+		}
+		auto& graphic = m_entities.getComponent<ska::GraphicComponent>(entity);
+		const auto drawn = graphic.drawnPosition(m_entities.getComponent<ska::PositionComponent>(entity));
+		const auto width = graphic.animatedSprites.empty() ? 0 : static_cast<int>(graphic.animatedSprites[0].getWidth());
+		const auto origin = graphic.spriteOrigin(std::lround(drawn.x), std::lround(drawn.y), m_entities.getComponent<ska::HitboxComponent>(entity));
+		auto style = Ui::TextStyle{};
+		style.size = 22;
+		style.color = Theme::color("mark.todo");
+		style.outline = 2;
+		style.outlineColor = Theme::color("ink");
+		style.font = 1;
+		const auto bob = static_cast<int>(std::lround(3.F * std::sin(static_cast<float>(m_time % 1200) / 1200.F * 6.2832F)));
+		canvas.text(m_entities.getComponent<CharacterMarkComponent>(entity).text, style, origin.x - camera.x + width / 2, origin.y - camera.y - 22 + bob, Ui::Align::Center);
+	}
 	if (m_arrivals != nullptr) {
 		// A hideout rustles : bits of leaves and dust jump out of its top, more and more
 		constexpr auto blockSize = 48;

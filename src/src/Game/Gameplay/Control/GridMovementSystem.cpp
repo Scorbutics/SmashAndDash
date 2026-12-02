@@ -1,6 +1,7 @@
-#include "../Mobs/WildPokemonComponent.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GridMovementSystem.h"
+#include "Scripting/ScriptVM.h"
+#include "../Mobs/WildPokemonComponent.h"
 #include <cmath>
 #include <vector>
 #include <algorithm>
@@ -472,6 +473,33 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 		}
 		if ((grid.velocity.y < 0.F && shape.b + grid.velocity.y * seconds < 0.) || (grid.velocity.y > 0.F && shape.t + grid.velocity.y * seconds > height)) {
 			grid.velocity.y = 0.F;
+		}
+	}
+
+	// The start of a new game : the trainer stays in its village (its lessons are there ; Levels/start.miniska says why, now and then)
+	if (controlled && m_entities.hasComponent<ska::cp::HitboxComponent>(entity) && (grid.velocity.x != 0.F || grid.velocity.y != 0.F) && m_worldState.starting()) {
+		const auto shape = m_worldState.getSpace().shapeBox(m_entities.getComponent<ska::cp::HitboxComponent>(entity).shapeIndex);
+		const auto seconds = static_cast<double>(dt) / 1000.;
+		const auto fx = (shape.l + shape.r) / 2., fy = (shape.b + shape.t) / 2.;
+		const auto inside = [this, blockSize](const double px, const double py) { return m_worldState.inVillage(static_cast<int>(px / blockSize), static_cast<int>(py / blockSize)); };
+		// (Only from inside : one put out of it by a script, a warp, walks back freely)
+		if (inside(fx, fy)) {
+			auto held = false;
+			if (!inside(fx + grid.velocity.x * seconds + (grid.velocity.x > 0.F ? 8. : -8.), fy)) {
+				grid.velocity.x = 0.F;
+				held = true;
+			}
+			if (!inside(fx, fy + grid.velocity.y * seconds + (grid.velocity.y > 0.F ? 8. : -8.))) {
+				grid.velocity.y = 0.F;
+				held = true;
+			}
+			m_fenceTold = m_fenceTold > ellapsedTime ? m_fenceTold - ellapsedTime : 0;
+			if (held && m_fenceTold == 0 && !m_worldState.dialogOpen()) {
+				m_fenceTold = FenceRepeat;
+				auto context = ska::scripting::ScriptContext{};
+				context.name = "./Levels/start.miniska";
+				m_worldState.getScripts().start(context.name, { "fence" }, context);
+			}
 		}
 	}
 
