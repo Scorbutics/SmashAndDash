@@ -8,8 +8,8 @@ namespace {
 // (tools/ghost-lab seeds 1 60 2 18 34 : solved from both doors, 18 to 34 actions)
 const std::vector<std::uint32_t> dungeon::CaveRoomSeeds = { 5, 7, 10, 11, 13, 14, 15, 16, 17, 18, 19, 21, 23, 24, 25, 28, 30, 31, 32, 33, 34, 36, 37, 38, 39, 41, 42,
 	43, 44, 45, 47, 48, 50, 52, 55, 57, 58 };
-// (tools/ghost-lab seeds 1 40 3 20 60 : 3 ghosts, solved from both doors, 20 actions at least)
-const std::vector<std::uint32_t> dungeon::CaveHeartSeeds = { 18, 39 };
+// (tools/ghost-lab seeds 1 120 3 20 60 : 3 ghosts, solved from both doors within its bound, 20 actions at least : 8 of 120)
+const std::vector<std::uint32_t> dungeon::CaveHeartSeeds = { 18, 39, 53, 54, 83, 100, 104, 119 };
 
 dungeon::Floor dungeon::GhostFloor(const std::uint32_t seed, const int count, const std::string& name, const std::string& bottom, const std::string& top, const int level,
 	const bool heart, const std::vector<std::string>& more) {
@@ -87,9 +87,10 @@ std::vector<dungeon::Floor> dungeon::HauntedCave(const int k, const std::uint64_
 		const auto top = n == CaveRooms - 1 ? out(1, 1, pinceaux) : through(1, inside(n + 1, false));
 		auto more = std::vector<std::string>{};
 		if (n == 1) {
-			// Its stone : on the wall left of its bottom door (talked to from the block above it)
+			// Its stone : on its bottom wall, 2 blocks left of its door (talked to from the block above it : always floor, nothing starts
+			// there, ghosts::Make keeps its rocks, outlines and ghosts further from the doors ; not beside the door, walked onto to use it)
 			const auto room = ghosts::Make(seeds[1], counts[1]);
-			more.push_back(S(room.bottom.x - 1) + " " + S(room.height - 1) + " 0 Levels/crossing.miniska, place, " + S(k) + ", 2, " + S(room.bottom.x - 1) + ", " + S(room.height - 1) + ", " + S(tints));
+			more.push_back(S(room.bottom.x - 2) + " " + S(room.height - 1) + " 0 Levels/crossing.miniska, place, " + S(k) + ", 2, " + S(room.bottom.x - 2) + ", " + S(room.height - 1) + ", " + S(tints));
 		}
 		floors.push_back(GhostFloor(seeds[static_cast<std::size_t>(n)], counts[static_cast<std::size_t>(n)], CaveRoom(k, n), bottom, top, level, n == 1, more));
 	}

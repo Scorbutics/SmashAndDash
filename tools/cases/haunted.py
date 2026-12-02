@@ -27,6 +27,8 @@ def setup(g, t):
 
 def _clear(g, t, n):
     """The room the trainer is in, cleared by its shortest way."""
+    # (What a run before left in it, a game kept warm : the Pokemon its painted ghosts became)
+    _scene(g, t.seed, quiet=True)
     t.check(f"room {n} : a way", g.eval("Dev.reply((Map.hauntSolve(): string))") == "true", g.where())
     for _ in range(80):
         g.wait(500)
@@ -87,8 +89,8 @@ def crossed(g, t):
     t.check("into its heart", g.where()[2] == f"w_hantee_{k}_1", g.where())
     _clear(g, t, 1)
     t.shot("heart")
-    # Its stone (left of its bottom door) : autumn
-    _use(g, 4, 8)
+    # Its stone (2 blocks left of its bottom door) : autumn
+    _use(g, 3, 8)
     t.check("the stone of its heart painted autumn", _num(g, f'Engine.variable("passage_{k}")') == AUTUMN + 1)
     _through(g, True)
     t.check("into the room of the Pinceaux", g.where()[2] == f"w_hantee_{k}_2", g.where())
