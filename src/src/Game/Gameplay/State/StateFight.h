@@ -87,6 +87,8 @@ private:
 	// The other wild Pokemon of the battle (a group) : created for the battle, removed after it
 	const std::vector<std::pair<int, unsigned int>> m_companionsData;
 	std::vector<ska::EntityId> m_companions;
+	// The members of the pack set aside during the battle (FightComponent::joined)
+	std::vector<std::pair<ska::EntityId, ska::Point<float>>> m_joined;
 	const bool m_canFlee;
 	const bool m_trainerBattle;
 	// The grade of the wild Pokemon (Mobs/Grade.h)

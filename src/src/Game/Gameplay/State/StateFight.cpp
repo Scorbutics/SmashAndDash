@@ -116,7 +116,8 @@ StateFight::StateFight(CustomEntityManager& em, PokemonGameEventDispatcher& ged,
 	m_canFlee(fc.canFlee),
 	m_trainerBattle(fc.trainerBattle),
 	m_opponentGrade(fc.grade),
-	m_companionGrades(fc.companionGrades) {
+	m_companionGrades(fc.companionGrades),
+	m_joined(fc.joined) {
 	// The Carnet : the wild Pokemon fought (their notes)
 	m_worldState.carnetFight(fc.opponentScriptId, static_cast<int>(fc.level));
 	for (const auto& [monster, level] : fc.companions) {
@@ -358,8 +359,11 @@ void StateFight::beforeUnload() {
 	if (m_clash != nullptr) {
 		m_clash->leave();
 	}
+	// (Read before the unloading takes its fight away)
+	const auto* opponentFighter = m_entityManager.find<FighterComponent>(m_opponentId);
+	const auto opponentBeaten = opponentFighter != nullptr && opponentFighter->knockedOut;
 	// The end of the battle was played in the battle (BattlePhase::Outro) : the player plays again, on the map as it is
-	auto finalTask = std::make_unique<ska::Task>([&](ska::Task&) {
+	auto finalTask = std::make_unique<ska::Task>([&, opponentBeaten](ska::Task&) {
 		m_loadState = 0;
 		m_entityManager.release<ska::InputComponent>(m_trainerId);
 		// (It followed the fight : the block it stands on now was not walked onto, stairs or a doorstep would take it away)
@@ -379,6 +383,25 @@ void StateFight::beforeUnload() {
 		}
 		m_ic = nullptr;
 		m_worldState.removeCharacter(m_pokemonId);
+		// The members of its pack set aside : not won, back where they stood (not those K.O. or caught in it), leaving the player alone a while
+		const auto won = m_worldState.lastBattleWon();
+		for (auto k = std::size_t{ 0 }; k < m_joined.size(); k++) {
+			const auto [member, at] = m_joined[k];
+			if (!m_entityManager.hasComponent<ska::PositionComponent>(member)) {
+				continue;
+			}
+			const auto* fighter = k < m_companions.size() ? m_entityManager.find<FighterComponent>(m_companions[k]) : nullptr;
+			const auto beaten = fighter != nullptr && (fighter->knockedOut || fighter->captured);
+			if (won || beaten) {
+				m_worldState.removeCharacter(member);
+				continue;
+			}
+			CustomEntityManager::place(m_entityManager, m_worldState.getSpace(), member, at);
+			if (m_entityManager.hasComponent<WildPokemonComponent>(member)) {
+				m_entityManager.getComponent<WildPokemonComponent>(member).calm = FightStartSystem::CalmAfterBattle;
+			}
+		}
+		m_joined.clear();
 		// The other wild Pokemon of the group existed for the battle only
 		for (const auto companion : m_companions) {
 			m_worldState.removeCharacter(companion);
@@ -394,6 +417,10 @@ void StateFight::beforeUnload() {
 		// A wild Pokemon made for the battle (a script : Battle.start), still there (the player fled, or lost) : gone with it
 		if (!m_entityManager.hasComponent<WildPokemonComponent>(m_opponentId) && m_entityManager.hasComponent<ska::PositionComponent>(m_opponentId) &&
 			m_entityManager.hasComponent<FightComponent>(m_opponentId)) {
+			m_worldState.removeCharacter(m_opponentId);
+		}
+		// The wild Pokemon K.O. in a battle not won (the player fled from its pack, or lost to it) : beaten, it does not come back
+		if (opponentBeaten && !won && m_entityManager.hasComponent<WildPokemonComponent>(m_opponentId)) {
 			m_worldState.removeCharacter(m_opponentId);
 		}
 		// The wild Pokemon still there (the player fled, or lost) : it stands still, and leaves the player alone a while
