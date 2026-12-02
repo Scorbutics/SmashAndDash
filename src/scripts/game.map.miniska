@@ -63,6 +63,9 @@ roofTime = function(time: int) do end
 # A block of the world has its colours (true : indoors, another world)
 paintedAt = function(x: int, y: int) : bool do return true end
 # The biome of a block of the world : 0 meadow, 1 woods, 2 snow, 3 desert, 4 sea ; -1 : indoors, another world
+# In the safe area of a village (outdoors) : no wild Pokemon appears there nor walks in
+village = function(x: int, y: int) : bool do return false end
+
 biome = function(x: int, y: int) : int do return -1 end
 # The infinite world is a sketch, it gains its colours where the player goes : "radius" blocks around the player are painted,
 # its whole region (0). How much of the region is painted then (percents ; 0 in a room, in another world)

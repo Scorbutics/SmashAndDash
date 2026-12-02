@@ -1,6 +1,7 @@
 #pragma once
 #include <chipmunk/chipmunk.h>
 #include <utility>
+#include <array>
 #include <map>
 #include <tuple>
 #include <vector>
@@ -161,6 +162,9 @@ public:
 	std::vector<std::pair<std::string, ska::Point<float>>> charactersNamed(const std::string& prefix);
 	// The biome of a block : 0 meadow, 1 woods, 2 snow, 3 desert, 4 sea ; -1 : indoors, another world
 	int biome(int x, int y);
+	// In the safe area of a village (outdoors : the box of its buildings and yards, a margin around ; encounters.miniska villageMargin) :
+	// no wild Pokemon appears there nor walks in
+	bool inVillage(int x, int y);
 	bool afloat();
 	bool boating();
 	// The Pokemon of the team that fights now (its place) : the first able one ; on the water, without the boat, the first able one that
@@ -393,6 +397,9 @@ private:
 	
 	ska::EntityLocator m_entityLocator;
 	std::optional<ska::EntityId> m_challenged;
+	// The safe areas of the villages by their cell (x0, y0, x1, y1 ; none : no village there), the margin
+	std::map<std::pair<int, int>, std::optional<std::array<int, 4>>> m_villageAreas;
+	std::optional<int> m_villageMargin;
 	ska::scripting::EntityHandles m_entityHandles;
 
 	ska::TilesetCorrespondanceMapper m_correspondanceMapper;

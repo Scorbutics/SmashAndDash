@@ -37,6 +37,11 @@ flee = function(dungeon: bool, trainer: bool, asked: bool) : bool do
 	return asked && dungeon == false && trainer == false
 end
 
+# The villages are safe : no wild Pokemon appears in one nor walks in, nor this many blocks around the box of its buildings and yards
+villageMargin = function() : int do
+	return 4
+end
+
 # The wild Pokemon is not alone : 1 time in "groupOdds", "groupSize" others of its kind join it when the battle starts
 # (0 : never ; the packs on the map replace them : "pack")
 groupOdds = function() : int do

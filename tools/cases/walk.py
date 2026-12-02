@@ -131,3 +131,45 @@ def at_once(g, t):
         g.wait(60)
         t.check(f"{sprite}", (made, stays, moved, after) == ("8 8", "8 8", "9 8", "9 8"), (made, stays, moved, after))
     g.warp(*PLACE)
+
+
+def _village(g):
+    """The safe area of the village of the start, as the game has it : its box (the blocks of the world)."""
+    g.warp("w_253_247", 20, 20)
+    x, y, _ = g.where()
+    inside = lambda a, b: g.eval(f"(Map.village({a}, {b}): string)") == "true"
+    if not inside(x, y):
+        return None
+    edge = lambda dx, dy: next(k for k in range(1, 80) if not inside(x + dx * k, y + dy * k))
+    return x - edge(-1, 0) + 1, y - edge(0, -1) + 1, x + edge(1, 0) - 1, y + edge(0, 1) - 1
+
+
+def village(g, t):
+    """No wild Pokemon appears in a village nor walks in : called around the player there, the ones that walk, fly in, come out of a hideout."""
+    box = _village(g)
+    t.check("the village of the start is safe", box is not None)
+    if not box:
+        return
+    x0, y0, x1, y1 = box
+    _scene(g, t.seed)
+    # (Called in its middle : the places 8 to 13 blocks around fall in it or beside it)
+    for monster in (16, 19, 10, 43, 1, 21) * 4:
+        g.eval(f'(Battle.spawnWild({monster}, 3): string)')
+        g.wait(120)
+    g.wait(4000)
+    _quiet(g)
+    wild = [tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l]
+    t.check("some came", len(wild) >= 4, wild)
+    t.check("none in it", not [w for w in wild if x0 <= w[0] <= x1 and y0 <= w[1] <= y1], (box, wild))
+    # Wandering at its edge, outside : they stay out
+    _scene(g, t.seed)
+    for k in range(6):
+        g.eval(f'Battle.ambush(19, 3, "ordinary", "passive", {x0 - 1}, {y0 + 2 + k * 3})\nDev.reply("")')
+    g.warp("w_253_247", 20, 20)
+    for _ in range(8):
+        g.wait(5000)
+        t.check("none walked in", not [w for w in [tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l] if x0 <= w[0] <= x1 and y0 <= w[1] <= y1])
+    wild = [tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l]
+    t.check("they wander around it", len(wild) >= 3, (box, wild))
+    t.check("the wanderers stay out", not [w for w in wild if x0 <= w[0] <= x1 and y0 <= w[1] <= y1], (box, wild))
+    t.shot("village")

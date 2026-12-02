@@ -282,6 +282,10 @@ bool BattleRules::canFlee(const bool dungeon, const bool trainer, const bool ask
 	return callBool(m_encountersFile, "flee", { ska::NodeValue{ dungeon }, ska::NodeValue{ trainer }, ska::NodeValue{ asked } }, asked && !dungeon && !trainer);
 }
 
+int BattleRules::villageMargin() {
+	return static_cast<int>(call(m_encountersFile, "villageMargin", {}, ska::Integer{ VillageMargin }));
+}
+
 int BattleRules::groupOdds() {
 	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_encountersFile, "groupOdds", {}, ska::Integer{ 0 })));
 }

@@ -1,3 +1,4 @@
+#include "../Mobs/WildPokemonComponent.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GridMovementSystem.h"
 #include <cmath>
@@ -155,6 +156,11 @@ std::optional<ska::Point<float>> GridMovementSystem::nextBlock(ska::EntityId ent
 	const auto& world = m_worldState.getWorld();
 	const auto next = ska::Point<int>{ static_cast<int>(block.x + vector.x), static_cast<int>(block.y + vector.y) };
 	if (next.x < 0 || next.y < 0 || static_cast<std::size_t>(next.x) >= world.getBlocksX() || static_cast<std::size_t>(next.y) >= world.getBlocksY()) {
+		m_bumped = true;
+		return {};
+	}
+	// A wild Pokemon does not walk into a village (one in it walks out)
+	if (m_entities.hasComponent<WildPokemonComponent>(entity) && m_worldState.inVillage(next.x, next.y) && !m_worldState.inVillage(static_cast<int>(block.x), static_cast<int>(block.y))) {
 		m_bumped = true;
 		return {};
 	}

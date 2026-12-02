@@ -166,6 +166,10 @@ void WorldState::onGraphicUpdate(unsigned int ellapsedTime, ska::DrawableContain
 }
 
 void WorldState::onEventUpdate(const unsigned int timeStep) {
+	if (!m_villageMargin) {
+		m_villageMargin = std::max(0, m_battleRules->villageMargin());
+		m_villageAreas.clear();
+	}
 	DevHooks::update(*this, m_entityManager, timeStep);
 	m_walker->update(timeStep);
 	m_peddlers->update(m_streamer->entered() ? m_streamer->plan() : nullptr, m_streamer->seed(), m_chunkEntities->time(), timeStep);
@@ -354,6 +358,39 @@ std::vector<std::pair<std::string, ska::Point<float>>> WorldState::charactersNam
 		}
 	}
 	return result;
+}
+
+bool WorldState::inVillage(const int x, const int y) {
+	auto* infinite = plan();
+	if (infinite == nullptr || !outdoors()) {
+		return false;
+	}
+	// (Asked in the step of the game, not in a script that asks for a block : onEventUpdate)
+	const auto margin = m_villageMargin.value_or(BattleRules::VillageMargin);
+	// (A village can reach over the edge of its cell : the cells around too)
+	const auto ci = worldgen::FloorDiv(x, worldgen::VillageCell), cj = worldgen::FloorDiv(y, worldgen::VillageCell);
+	for (auto j = cj - 1; j <= cj + 1; j++) {
+		for (auto i = ci - 1; i <= ci + 1; i++) {
+			auto found = m_villageAreas.find({ i, j });
+			if (found == m_villageAreas.end()) {
+				auto area = std::optional<std::array<int, 4>>{};
+				if (const auto* village = infinite->village(i, j); village != nullptr) {
+					auto box = std::array<int, 4>{ village->v.center.first, village->v.center.second, village->v.center.first, village->v.center.second };
+					for (const auto* blocks : { &village->v.footprint, &village->v.yard, &village->v.cells, &village->v.road, &village->v.pondRing }) {
+						for (const auto& [bx, by] : *blocks) {
+							box = { std::min(box[0], bx), std::min(box[1], by), std::max(box[2], bx), std::max(box[3], by) };
+						}
+					}
+					area = std::array<int, 4>{ box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin };
+				}
+				found = m_villageAreas.emplace(std::make_pair(i, j), area).first;
+			}
+			if (const auto& a = found->second; a && x >= (*a)[0] && y >= (*a)[1] && x <= (*a)[2] && y <= (*a)[3]) {
+				return true;
+			}
+		}
+	}
+	return false;
 }
 
 int WorldState::biome(const int x, const int y) {
@@ -858,6 +895,11 @@ ska::EntityId WorldState::arrivalDrawing(const int monster, ArrivalComponent arr
 void WorldState::wildArrived(const ArrivalComponent& arrival) {
 	const auto blockSize = static_cast<int>(m_world.getBlockSize());
 	auto block = ska::Point<int>{ static_cast<int>(std::lround(arrival.to.x)) / blockSize, static_cast<int>(std::lround(arrival.to.y)) / blockSize };
+	// (Never in a village : the arrivals choose elsewhere, Data/Battle/arrivals.miniska)
+	if (inVillage(block.x, block.y)) {
+		SLOG(ska::LogLevel::Debug) << "Wild pokemon " << arrival.monster << " : a village, it does not come";
+		return;
+	}
 	// A swimmer (it surfaced in the water) : someone came there meanwhile, the nearest free water (2 blocks at most), else it
 	// does not come
 	if (waterBlock(block.x, block.y)) {
@@ -1094,7 +1136,8 @@ bool WorldState::walkInAt(const int idMob, const int level, const int pathType, 
 	// Not in a wall, nor on the blocks excluded by the data (on_blockid_<i>)
 	const auto bX = dest.x / static_cast<int>(blockSize);
 	const auto bY = dest.y / static_cast<int>(blockSize);
-	auto spawnAllowed = static_cast<std::size_t>(bX) < m_world.getBlocksX() && static_cast<std::size_t>(bY) < m_world.getBlocksY() && !m_world.getCollisionProfile().collide(1, bX, bY);
+	auto spawnAllowed = static_cast<std::size_t>(bX) < m_world.getBlocksX() && static_cast<std::size_t>(bY) < m_world.getBlocksY() && !m_world.getCollisionProfile().collide(1, bX, bY)
+		&& !inVillage(bX, bY);
 	if (spawnAllowed) {
 		const auto* block = m_world.getCollisionProfile().getBlock(0, bX, bY);
 		for (const auto idBlock : idBlocks) {
@@ -1163,7 +1206,7 @@ bool WorldState::spawnPack(const int idMob, const int zoneLevel, const int size,
 	for (auto r = 1; r <= 3 && members < size - 1; r++) {
 		for (auto dy = -r; dy <= r && members < size - 1; dy++) {
 			for (auto dx = -r; dx <= r && members < size - 1; dx++) {
-				if (std::max(std::abs(dx), std::abs(dy)) != r || !freeBlock(lx + dx, ly + dy)) {
+				if (std::max(std::abs(dx), std::abs(dy)) != r || !freeBlock(lx + dx, ly + dy) || inVillage(lx + dx, ly + dy)) {
 					continue;
 				}
 				const auto level = m_battleRules->companionLevel(zoneLevel, rand() % 3 - 1);
