@@ -442,8 +442,9 @@ behind = function(args: string[]) : bool do
 end
 
 # The masterpieces opened by the strokes of their faction (2 of their 3 Etudes : Levels/etude.miniska) : those whose Etudes are built
-# (the Racines : the dam, the kiln ; the Forges : the kiln, the haunted cave ; the others : open until theirs are)
-STROKED = [false, true, true, false]
+# (the Racines : the dam, the kiln ; the Forges : the kiln, the haunted cave ; the Pinceaux : the cave, the drowned gallery ; the Marees :
+# the dam, the gallery : all of them)
+STROKED = [true, true, true, true]
 Strokes = 2
 UNFINISHED = ["Un atelier à peine esquissé : sa porte n'est qu'un trait de crayon.", "Un arbre immense, à peine esquissé : sa porte n'est qu'un trait de crayon.", "Une forge à peine esquissée : sa porte n'est qu'un trait de crayon.", "Une grotte à peine esquissée : son entrée n'est qu'un trait de crayon."]
 NEIGHBOURS = ["des Pinceaux", "des Racines", "des Forges", "des Marées"]
