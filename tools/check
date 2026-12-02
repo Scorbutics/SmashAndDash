@@ -84,6 +84,8 @@ RULES = (
     (r"tools/cases/run\.py", ("build", "tests", "cases:run")),
     # The haunted cave (its ghosts : World/Haunt, World/Dungeon/Ghosts, Cave ; its scripts, its sheets)
     (r"Levels/cave(_room|_mouth)?\.miniska|tools/cases/(cave|haunted)\.py|src/src/Game/Gameplay/World/Haunt\..*|src/src/Game/Gameplay/World/Dungeon/(Ghosts|Cave)\..*|tests/dungeon/(GhostLab|PutCave)\.cpp|tools/assets/ghosts\.py|tools/render3d/scenes/cave\.js", ("build", "tests", "cases:cave,haunted")),
+    # The frozen lake : the plan of its cave (World/Dungeon/Lake, its lab), its floors, its script, its tiles
+    (r"Levels/lake\.miniska|tools/cases/lake\.py|src/src/Game/Gameplay/World/Dungeon/(Lake|LakeCave)\..*|tests/dungeon/(LakeLab|PutLake)\.cpp|tools/render3d/scenes/lake\.js|tools/assets/lake3d\.sh|Resources/Dungeon/lac.*", ("build", "tests", "cases:lake")),
     # The Croquis : their rooms (World/Dungeon/Croquis), their scripts
     (r"Levels/croquis(_room)?\.miniska|tools/cases/croquis\.py|tools/croquis/.*", ("build", "tests", "cases:croquis")),
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),

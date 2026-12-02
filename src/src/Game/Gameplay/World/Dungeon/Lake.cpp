@@ -256,7 +256,8 @@ lake::Spot lake::StoneSpot(const Plan& plan, const int chamber) {
 
 lake::Spot lake::StairsSpot(const Plan& plan, const int chamber, const bool down) {
 	const auto o = Corner(plan.chambers[static_cast<std::size_t>(chamber)]);
-	return down ? Spot{ o.x + 2, o.y + 1 } : Spot{ o.x + ChamberWidth - 3, o.y + 1 };
+	// (In the rock of its top wall, a recess : walked onto from the chamber only, never on the way elsewhere)
+	return down ? Spot{ o.x + 2, o.y - 1 } : Spot{ o.x + ChamberWidth - 3, o.y - 1 };
 }
 
 lake::Blocks lake::Draw(const Plan& plan, const int floor) {
@@ -325,60 +326,104 @@ lake::Blocks lake::Draw(const Plan& plan, const int floor) {
 	return blocks;
 }
 
-int lake::SolveBlocks(const Plan& plan, const int start) {
-	auto floors = std::vector<Blocks>{};
-	for (auto f = 0; f < Floors; f++) floors.push_back(Draw(plan, f));
-	// The stairs : a block of a floor to the one of the next (and back)
-	auto stairs = std::map<std::tuple<int, int, int>, std::tuple<int, int, int>>{};
-	for (const auto& pass : plan.passes) {
-		if (pass.stairs) {
-			const auto down = StairsSpot(plan, pass.a, true), up = StairsSpot(plan, pass.b, false);
-			const auto fa = plan.chambers[static_cast<std::size_t>(pass.a)].floor, fb = plan.chambers[static_cast<std::size_t>(pass.b)].floor;
-			stairs[{ fa, down.x, down.y }] = { fb, up.x, up.y };
-			stairs[{ fb, up.x, up.y }] = { fa, down.x, down.y };
-		}
-	}
-	const auto key = [](const int f, const int x, const int y, const int s) { return ((f * FloorHeight + y) * FloorWidth + x) * Seasons + s; };
-	auto cost = std::vector<Cost>(static_cast<std::size_t>(Floors * FloorWidth * FloorHeight * Seasons), Cost{ 1 << 20, 0 });
-	using Item = std::pair<Cost, std::array<int, 4>>;
-	auto queue = std::priority_queue<Item, std::vector<Item>, std::greater<>>{};
-	const auto entry = Corner(plan.chambers[static_cast<std::size_t>(plan.entry)]);
-	const auto push = [&](const Cost& c, const int f, const int x, const int y, const int s) {
-		auto& here = cost[static_cast<std::size_t>(key(f, x, y, s))];
-		if (c < here) {
-			here = c;
-			queue.push({ c, { f, x, y, s } });
-		}
-	};
-	push({}, 0, entry.x + ChamberWidth / 2, entry.y + ChamberHeight - 1, start);
-	constexpr std::array<std::pair<int, int>, 4> Sides = { { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } };
-	while (!queue.empty()) {
-		const auto [c, at] = queue.top();
-		queue.pop();
-		const auto [f, x, y, s] = at;
-		if (cost[static_cast<std::size_t>(key(f, x, y, s))] < c) {
-			continue;
-		}
-		const auto& blocks = floors[static_cast<std::size_t>(f)];
-		if (blocks.at(x, y) == Cell::Goal) {
-			return c.changes;
-		}
-		if (const auto found = stairs.find({ f, x, y }); found != stairs.end()) {
-			const auto [g, u, v] = found->second;
-			push({ c.changes, c.steps + 1 }, g, u, v, s);
-		}
-		for (const auto& [dx, dy] : Sides) {
-			const auto cell = blocks.at(x + dx, y + dy);
-			if (cell == Cell::Stone) {
-				for (auto t = 0; t < Seasons; t++) {
-					if (t != s) push({ c.changes + 1, c.steps }, f, x, y, t);
-				}
-			} else if (Walk(cell, s)) {
-				push({ c.changes, c.steps + 1 }, f, x + dx, y + dy, s);
+namespace {
+	// The way on the blocks : its states (floor, x, y, season) from the entry to the goal ; empty : none
+	using State = std::array<int, 4>;
+	std::vector<State> PathBlocks(const lake::Plan& plan, const int start) {
+		using namespace lake;
+		auto floors = std::vector<Blocks>{};
+		for (auto f = 0; f < Floors; f++) floors.push_back(Draw(plan, f));
+		// The stairs : a block of a floor to the one of the next (and back)
+		auto stairs = std::map<std::tuple<int, int, int>, std::tuple<int, int, int>>{};
+		for (const auto& pass : plan.passes) {
+			if (pass.stairs) {
+				const auto down = StairsSpot(plan, pass.a, true), up = StairsSpot(plan, pass.b, false);
+				const auto fa = plan.chambers[static_cast<std::size_t>(pass.a)].floor, fb = plan.chambers[static_cast<std::size_t>(pass.b)].floor;
+				stairs[{ fa, down.x, down.y }] = { fb, up.x, up.y };
+				stairs[{ fb, up.x, up.y }] = { fa, down.x, down.y };
 			}
 		}
+		const auto key = [](const int f, const int x, const int y, const int s) { return ((f * FloorHeight + y) * FloorWidth + x) * Seasons + s; };
+		const auto size = static_cast<std::size_t>(Floors * FloorWidth * FloorHeight * Seasons);
+		auto cost = std::vector<Cost>(size, Cost{ 1 << 20, 0 });
+		auto parent = std::vector<int>(size, -1);
+		using Item = std::pair<Cost, State>;
+		auto queue = std::priority_queue<Item, std::vector<Item>, std::greater<>>{};
+		const auto entry = Corner(plan.chambers[static_cast<std::size_t>(plan.entry)]);
+		const auto push = [&](const Cost& c, const int from, const int f, const int x, const int y, const int s) {
+			const auto k = static_cast<std::size_t>(key(f, x, y, s));
+			if (c < cost[k]) {
+				cost[k] = c;
+				parent[k] = from;
+				queue.push({ c, { f, x, y, s } });
+			}
+		};
+		push({}, -1, 0, entry.x + ChamberWidth / 2, entry.y + ChamberHeight - 1, start);
+		constexpr std::array<std::pair<int, int>, 4> Sides = { { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } };
+		while (!queue.empty()) {
+			const auto [c, at] = queue.top();
+			queue.pop();
+			const auto [f, x, y, s] = at;
+			const auto here = key(f, x, y, s);
+			if (cost[static_cast<std::size_t>(here)] < c) {
+				continue;
+			}
+			const auto& blocks = floors[static_cast<std::size_t>(f)];
+			if (blocks.at(x, y) == Cell::Goal) {
+				auto path = std::vector<State>{};
+				for (auto k = here; k >= 0; k = parent[static_cast<std::size_t>(k)]) {
+					const auto season = k % Seasons, rest = k / Seasons;
+					path.push_back({ rest / (FloorWidth * FloorHeight), rest % FloorWidth, (rest / FloorWidth) % FloorHeight, season });
+				}
+				std::reverse(path.begin(), path.end());
+				return path;
+			}
+			if (const auto found = stairs.find({ f, x, y }); found != stairs.end()) {
+				const auto [g, u, v] = found->second;
+				push({ c.changes, c.steps + 1 }, here, g, u, v, s);
+			}
+			for (const auto& [dx, dy] : Sides) {
+				const auto cell = blocks.at(x + dx, y + dy);
+				if (cell == Cell::Stone) {
+					for (auto t = 0; t < Seasons; t++) {
+						if (t != s) push({ c.changes + 1, c.steps }, here, f, x, y, t);
+					}
+				} else if (Walk(cell, s)) {
+					push({ c.changes, c.steps + 1 }, here, f, x + dx, y + dy, s);
+				}
+			}
+		}
+		return {};
 	}
-	return -1;
+}
+
+int lake::SolveBlocks(const Plan& plan, const int start) {
+	const auto path = PathBlocks(plan, start);
+	if (path.empty()) {
+		return -1;
+	}
+	auto changes = 0;
+	for (auto k = 1u; k < path.size(); k++) changes += path[k][3] != path[k - 1][3] ? 1 : 0;
+	return changes;
+}
+
+std::vector<std::string> lake::WayBlocks(const Plan& plan, const int start) {
+	const auto path = PathBlocks(plan, start);
+	auto way = std::vector<std::string>{};
+	const auto S = [](const int v) { return std::to_string(v); };
+	for (auto k = 1u; k < path.size(); k++) {
+		const auto& a = path[k - 1];
+		const auto& b = path[k];
+		if (b[3] != a[3]) {
+			way.push_back("stone " + S(a[0]) + " " + S(a[1]) + " " + S(a[2]) + " " + S(b[3]));
+		} else if (b[0] != a[0]) {
+			way.push_back("stairs " + S(a[0]) + " " + S(a[1]) + " " + S(a[2]));
+		}
+	}
+	if (!path.empty()) {
+		way.push_back("goal " + S(path.back()[1]) + " " + S(path.back()[2]));
+	}
+	return way;
 }
 
 std::string lake::Text(const Plan& plan, const int floor, const int season) {

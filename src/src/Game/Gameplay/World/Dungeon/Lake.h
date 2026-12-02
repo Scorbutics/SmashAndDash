@@ -76,6 +76,9 @@ namespace lake {
 
 	// The same way on the blocks (each floor, its stairs, its stones) : the fewest changes of season, -1 never ; it must agree with Solve
 	int SolveBlocks(const Plan& plan, int start);
+	// That way, as what a player does (the tools : tools/case lake) : "stone <floor> <x> <y> <season>" (the block beside a stone, walked to,
+	// then the season set there), "stairs <floor> <x> <y>" (walked onto), "goal <x> <y>" (on the last floor) ; empty : no way
+	std::vector<std::string> WayBlocks(const Plan& plan, int start);
 	// A floor in a season, as text (the letters of Cell, the walked ones as '.', the others '#' ; Look : ~ water, = ice, , bed)
 	std::string Text(const Plan& plan, int floor, int season);
 }

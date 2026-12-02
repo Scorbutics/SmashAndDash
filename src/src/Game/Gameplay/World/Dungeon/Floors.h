@@ -17,7 +17,10 @@ namespace dungeon {
 		// banks : + 1 above, + 2 on the right, + 4 below, + 8 on the left)
 		Edge, Water = Edge + 8,
 		// Its own tiles, the tower only (Resources/Dungeon/fleche.png) : floors, faces of walls ; nothing drawn, it blocks, or it does not (its roof)
-		Tower = Water + 16, TowerFace = Tower + 5, TowerVoid = TowerFace + 5, TowerClear = TowerVoid + 1 };
+		Tower = Water + 16, TowerFace = Tower + 5, TowerVoid = TowerFace + 5, TowerClear = TowerVoid + 1,
+		// Its own tiles, the cave under the frozen lake only (Resources/Dungeon/lac.png, tools/assets/lake3d.sh ; World/Dungeon/Lake : what the
+		// season makes of its water) : ice, the dry bed, the lilies of the spring, the leaves of the autumn (walked on), a frozen cascade (it blocks)
+		LakeIce = TowerClear + 1, LakeBed, LakeLily, LakeLeaves, LakeIceWall };
 	constexpr int TileCount = static_cast<int>(Tile::Water) + 16;
 	constexpr int ChipsetTiles = 24; // a row
 	constexpr bool IsWater(Tile tile) { return tile >= Tile::Water && tile < Tile::Tower; }

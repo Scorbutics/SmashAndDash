@@ -1,0 +1,163 @@
+# The cave under the frozen lake (World/Dungeon/LakeCave, its plan World/Dungeon/Lake ; SCRIPTING.md "The frozen lake") : each floor a map
+# a season (w_lac_<floor>_<season>), the season the one of the lake above : the variable season_<rx>_<ry> of its region (1 + the season ;
+# 0 : its own, the winter). Its stones change it (the map of that season entered again where the trainer stands).
+# As a floor comes : floor, <floor>, <season>, <level>, <seed>, <x>, <y>... (the middle of its chambers : their guards) ; stone, <floor>, <x>,
+# <y>, <rx>, <ry> ; goal, <x>, <y>, <level> (its frozen pool, its master : the boss before it) ; champion, <x>, <y>, <level> (before the stairs to the last floor). Under the trainer : go, <floor>,
+# <x>, <y>, <rx>, <ry> (the stairs) ; out, <map>, <x>, <y>, <rx>, <ry> (the way out : not in winter, the ice up there too thin).
+# Talked to : use, <floor>, <rx>, <ry> (a stone) ; fight, <name>, <species>, <level>, <grade>, <x>, <y>. The tools : set, <season>, <rx>,
+# <floor>, <rx>, <ry> (as a stone sets it, the trainer on that floor).
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Character = import "bind:game.character"
+Map = import "bind:game.map"
+Battle = import "bind:game.battle"
+Party = import "bind:game.party"
+Season = import "wd:Levels/season"
+
+# Sprites/Charsets : the old stone
+Stone = 991
+Winter = 3
+# Met in its chambers : Otaria, Kokiyas, Stari, Ptitard, Tentacool ; its champion Lamantine, its boss Lokhlass
+WILD = [86, 90, 120, 60, 72]
+Champion = 87
+Boss = 131
+
+variable = function(rx: string, ry: string) : string do
+	return "season_" + rx + "_" + ry
+end
+
+# Its season : the lake's, the winter until it is changed
+season = function(rx: string, ry: string) : int do
+	v = Engine.variable(variable(rx, ry))
+	if v == 0
+		return Winter
+	end
+	return v - 1
+end
+
+mapOf = function(floor: int, s: int) : string do
+	return "w_lac_" + (floor: string) + "_" + (s: string)
+end
+
+set = function(s: int, floor: int, rx: string, ry: string) do
+	Engine.setVariable(variable(rx, ry), s + 1)
+	player = Engine.entity("trainer")
+	Map.teleport(mapOf(floor, s), Map.blockX(player) - Map.originX(), Map.blockY(player) - Map.originY())
+	Map.waitTransition()
+end
+
+use = function(floor: int, rx: string, ry: string) do
+	now = season(rx, ry)
+	GameDialog.message("Une vieille pierre, ses faces usées par l'eau. On y devine les quatre saisons du lac.")
+	choices = []: string
+	Season.Names | (n, i) do
+		if i == now
+			choices = choices + (n + " (maintenant)")
+		else
+			choices = choices + n
+		end
+	end
+	choices = choices + "Ne rien changer"
+	answer = GameDialog.select("Quelle saison pour le lac ?", choices)
+	if answer < 0 || answer >= Season.Names.size() || answer == now
+		return
+	end
+	set(answer, floor, rx, ry)
+	told = match answer
+		when 0 then "Le lac se gonfle des eaux du printemps : les nénuphars montent jusqu'aux corniches."
+		when 1 then "L'été boit le lac : les bassins peu profonds s'assèchent."
+		when 2 then "L'automne descend jusqu'ici : les feuilles s'amassent sur les chenaux."
+		else "L'hiver prend le lac : tout gèle, jusqu'aux bassins profonds. Les cascades se figent."
+	end
+	GameDialog.message(told)
+end
+
+placed = function(name: string, sprite: int, x: int, y: int, args: string[]) do
+	if Engine.exists(Engine.entity(name)) == false
+		Character.anchor(Character.addCharacter(sprite, x, y, name, "Levels/lake.miniska", args))
+	end
+end
+
+# A guard of a chamber, the champion, the boss : there until beaten (lac_<name>)
+guard = function(name: string, species: int, level: int, grade: string, x: int, y: int) do
+	if Engine.variable("lac_" + name) == 0
+		placed("lac_" + name, species, x, y, ["fight", name, (species: string), (level: string), grade, (x: string), (y: string)])
+	end
+end
+
+fight = function(name: string, species: int, level: int, grade: string, x: int, y: int) do
+	able = false
+	for(i = 0
+	 i < Party.size()
+	 i = i + 1) do
+		if Party.hp(i) > 0
+			able = true
+		end
+	end
+	if able == false
+		GameDialog.message("Ton équipe est K.O.")
+		return
+	end
+	entity = Engine.entity("lac_" + name)
+	if Engine.exists(entity)
+		Character.remove(entity)
+	end
+	map = Map.name()
+	if Battle.startFrom(species, level, grade, x, y)
+		Engine.setVariable("lac_" + name, 1)
+	else if Map.name() == map
+		guard(name, species, level, grade, x, y)
+	end
+end
+
+floor = function(args: string[]) do
+	f = (args[1]: int)
+	level = (args[3]: int)
+	seed = (args[4]: int)
+	k = 0
+	for(i = 5
+	 i + 1 < args.size()
+	 i = i + 2) do
+		# (2 chambers in 3 : beside their middle)
+		if (seed + f * 7 + k * 3) % 3 != 0
+			guard((f: string) + "_" + (k: string), WILD[(seed + f + k) % WILD.size()], level, "ordinary", (args[i]: int) + 2, (args[i + 1]: int) - 1)
+		end
+		k = k + 1
+	end
+end
+
+champion = function(x: int, y: int, level: int) do
+	guard("champion", Champion, level, "champion", x, y)
+end
+
+# The bottom : its pool, the boss before it, the champion on the way (the chamber of the stairs of the last floor)
+goal = function(x: int, y: int, level: int) do
+	guard("boss", Boss, level, "boss", x, y + 3)
+end
+
+run = function(args: string[]) do
+	what = args[0]
+	if what == "floor"
+		floor(args)
+	else if what == "stone"
+		placed("lac_pierre_" + args[2] + "_" + args[3], 0 - Stone, (args[2]: int), (args[3]: int), ["use", args[1], args[4], args[5]])
+	else if what == "use"
+		use((args[1]: int), args[2], args[3])
+	else if what == "set"
+		set((args[1]: int), (args[2]: int), args[3], args[4])
+	else if what == "go"
+		Map.teleport(mapOf((args[1]: int), season(args[4], args[5])), (args[2]: int), (args[3]: int))
+	else if what == "out"
+		if season(args[4], args[5]) == Winter
+			GameDialog.message("Là-haut, le lac a gelé : une glace trop fine pour te porter. Une pierre d'ici changerait sa saison.")
+			return
+		end
+		Map.teleport(args[1], (args[2]: int), (args[3]: int))
+	else if what == "champion"
+		champion((args[1]: int), (args[2]: int), (args[3]: int))
+	else if what == "goal"
+		goal((args[1]: int), (args[2]: int), (args[3]: int))
+	else if what == "fight"
+		fight(args[1], (args[2]: int), (args[3]: int), args[4], (args[5]: int), (args[6]: int))
+	end
+end
