@@ -1,0 +1,12 @@
+#!/bin/sh
+# tools/border-lab : the borders of the painted world (World/Borders, without the game ; ctest -R sad_borders)
+#   draw <seed> [out.png] [tints]   a picture of the start of a world (2 blocks a pixel ; tints : the bits of the seasons, what they reach lit)
+#   check <first> <last> [jobs]     each world : its plan, what can be reached with no tint, each one, all of them (only the paper stops)
+#   leak <seed> [out.png]           the picture with no tint : all that is lit beyond the valley is a leak
+#   test <first> <last>             check, exit 1 on a leak, a land unreached, a crossing broken on purpose unseen, fewer than 80 % of the worlds accepted
+cd "$(dirname "$0")/.." || exit 2
+mode=$1; shift
+case $mode in
+	draw|leak) seed=$1; out=${2:-build/borders/$mode$seed.png}; shift; [ $# -gt 0 ] && shift; mkdir -p "$(dirname "$out")"; exec build/bin/sad_border_lab "$mode" "$seed" "$out" "$@" ;;
+	*) exec build/bin/sad_border_lab "$mode" "$@" ;;
+esac

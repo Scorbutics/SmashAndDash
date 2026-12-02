@@ -1,0 +1,360 @@
+// tools/border-lab : the borders of the painted world (World/Borders), without the game.
+//   sad_border_lab draw <seed> <out.png> [tints]   a picture of the start of the world, 2 blocks a pixel (tints : the bits of the
+//                                                  seasons ; what they reach is lit, the rest dimmed)
+//   sad_border_lab check <first> <last> [jobs]     each world : its plan, then what can be reached on foot (any ground, the water
+//                                                  too : only the paper stops) with no tint, each one, all : a line a world
+//   sad_border_lab leak <seed> <out.png>           draw with no tint : all that is lit beyond the valley is a leak
+//   sad_border_lab test <first> <last>             check, and fails (exit 1) on a leak, a land unreached, a broken crossing unseen, fewer than 80 % accepted
+#include <algorithm>
+#include <array>
+#include <optional>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+#include "Game/Gameplay/World/Borders/Borders.h"
+#include "Game/Gameplay/World/Generation/Png.h"
+
+namespace {
+	using namespace borders;
+	// The grid of the flood : a cell each Step blocks, out to Reach blocks from the start
+	constexpr int Step = 2;
+	constexpr int Reach = 740;
+	constexpr int Side = 2 * Reach / Step + 1;
+	// What a cell is : its land (Land), or a crossing (Crossing + its index)
+	constexpr std::uint8_t CrossingCell = 32;
+
+	struct Grid {
+		std::vector<std::uint8_t> cell;
+		std::vector<std::uint8_t> dry;
+		int sx = 0, sy = 0;
+		int x(int i) const { return sx - Reach + i * Step; }
+		int y(int j) const { return sy - Reach + j * Step; }
+	};
+
+	Grid Make(const Borders& b, worldgen::Infinite* world, const bool drawn = false) {
+		auto g = Grid{};
+		g.sx = b.plan().start.first;
+		g.sy = b.plan().start.second;
+		g.cell.assign(static_cast<std::size_t>(Side) * Side, 0);
+		if (world != nullptr) {
+			g.dry.assign(g.cell.size(), 0);
+		}
+		for (auto j = 0; j < Side; j++) {
+			for (auto i = 0; i < Side; i++) {
+				const auto x = g.x(i), y = g.y(j);
+				const auto land = b.landAt(x, y);
+				const auto c = land == Land::Paper ? b.crossingAt(x, y) : -1;
+				const auto k = static_cast<std::size_t>(j) * Side + i;
+				g.cell[k] = c >= 0 ? static_cast<std::uint8_t>(CrossingCell + c) : static_cast<std::uint8_t>(land);
+				// (The ground : the valley walked, the picture)
+				if (world != nullptr && (land == Land::Valley || drawn)) {
+					g.dry[k] = world->ocean(x, y) == worldgen::Sea::None && world->height(x, y) >= 0.40 ? 1 : 0;
+				}
+			}
+		}
+		return g;
+	}
+
+	// The cells reached from the start with these tints ; "dryOnly" : on the land only (the valley walked, before any Pokemon)
+	// ("broken" : that crossing needs no tint, as a mistake would : the check must see it)
+	std::vector<int> Flood(const Borders& b, const Grid& g, const int tints, const bool dryOnly, std::vector<int>* from = nullptr, const int broken = -1) {
+		auto seen = std::vector<int>(g.cell.size(), -2);
+		const auto open = [&](const std::size_t k) {
+			const auto c = g.cell[k];
+			if (dryOnly && g.dry[k] == 0) {
+				return false;
+			}
+			if (c >= CrossingCell) {
+				const auto need = c - CrossingCell == broken ? 0 : b.plan().crossings[c - CrossingCell].tints;
+				return (tints & need) == need;
+			}
+			return static_cast<Land>(c) != Land::Paper;
+		};
+		const auto first = static_cast<std::size_t>(Side / 2) * Side + Side / 2;
+		auto stack = std::vector<std::size_t>{ first };
+		seen[first] = -1;
+		while (!stack.empty()) {
+			const auto k = stack.back();
+			stack.pop_back();
+			const auto i = static_cast<int>(k % Side), j = static_cast<int>(k / Side);
+			for (auto dj = -1; dj <= 1; dj++) {
+				for (auto di = -1; di <= 1; di++) {
+					const auto ni = i + di, nj = j + dj;
+					if (ni < 0 || nj < 0 || ni >= Side || nj >= Side) {
+						continue;
+					}
+					const auto n = static_cast<std::size_t>(nj) * Side + ni;
+					if (seen[n] != -2 || !open(n)) {
+						continue;
+					}
+					seen[n] = static_cast<int>(k);
+					stack.push_back(n);
+				}
+			}
+		}
+		if (from != nullptr) {
+			*from = seen;
+		}
+		auto reached = std::vector<int>(8, 0);
+		for (auto k = 0u; k < g.cell.size(); k++) {
+			if (seen[k] != -2) {
+				const auto c = g.cell[k];
+				reached[c >= CrossingCell ? 7 : c]++;
+			}
+		}
+		return reached;
+	}
+
+	struct Result {
+		std::string line;
+		bool accepted = false, leak = false, unreached = false;
+	};
+
+	const char* Name(const Land l) {
+		static const char* names[] = { "Pinceaux", "Racines", "Forges", "Marees", "Valley", "Beyond", "Paper" };
+		return names[static_cast<int>(l)];
+	}
+
+	Result Check(const std::int64_t seed) {
+		auto world = worldgen::Infinite{ seed };
+		const auto begin = std::chrono::steady_clock::now();
+		const auto plan = Fit(world);
+		auto r = Result{};
+		char buffer[1024];
+		if (!plan) {
+			const auto first = Borders{ world };
+			std::snprintf(buffer, sizeof buffer, "%lld refused : %s", static_cast<long long>(seed), first.plan().refused.c_str());
+			r.line = buffer;
+			return r;
+		}
+		const auto fitted = std::chrono::steady_clock::now();
+		r.accepted = true;
+		const auto b = Borders{ world, plan->village };
+		const auto g = Make(b, &world);
+		auto problems = std::string{};
+		// No tint : the valley only
+		const auto none = Flood(b, g, 0, false);
+		for (const auto l : { Land::Pinceaux, Land::Racines, Land::Forges, Land::Marees, Land::Beyond }) {
+			if (none[static_cast<int>(l)] > 0) {
+				r.leak = true;
+				problems += std::string{ " LEAK into " } + Name(l);
+			}
+		}
+		// One tint : the valley and its land
+		for (auto k = 0; k < Lands; k++) {
+			const auto land = static_cast<Land>(k);
+			const auto got = Flood(b, g, 1 << TintOf[static_cast<std::size_t>(k)], false);
+			for (auto o = 0; o < Lands; o++) {
+				if (o == k && got[o] == 0) {
+					r.unreached = true;
+					problems += std::string{ " " } + Name(land) + " unreached with its tint";
+				}
+				if (o != k && got[o] > 0) {
+					r.leak = true;
+					problems += std::string{ " LEAK into " } + Name(static_cast<Land>(o)) + " with the tint of " + Name(land);
+				}
+			}
+			if (got[static_cast<int>(Land::Beyond)] > 0) {
+				r.leak = true;
+				problems += std::string{ " LEAK beyond with the tint of " } + Name(land);
+			}
+		}
+		// All of them : everything (and back : the ways are both ways)
+		const auto all = Flood(b, g, 15, false);
+		for (const auto l : { Land::Pinceaux, Land::Racines, Land::Forges, Land::Marees, Land::Beyond }) {
+			if (all[static_cast<int>(l)] == 0) {
+				r.unreached = true;
+				problems += std::string{ " " } + Name(l) + " unreached with all tints";
+			}
+		}
+		// The valley on foot, on the land
+		const auto walked = Flood(b, g, 0, true);
+		auto valleyDry = 0;
+		for (auto k = 0u; k < g.cell.size(); k++) {
+			valleyDry += g.cell[k] == static_cast<std::uint8_t>(Land::Valley) && g.dry[k] != 0 ? 1 : 0;
+		}
+		const auto walkedShare = valleyDry == 0 ? 0 : 100 * walked[static_cast<int>(Land::Valley)] / valleyDry;
+		auto roads = 0;
+		for (const auto& c : plan->crossings) {
+			roads += c.road ? 1 : 0;
+		}
+		const auto ms = [](auto a, auto b) { return static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count()); };
+		std::snprintf(buffer, sizeof buffer, "%lld ok start+%d valley %d (land %d%%, walked %d%%, %d villages) outer %d lands R%d%%/%dv F%d%%/%dv P%d%%/%dv M%d%%/%dv crossings %zu (roads %d) fit %lld ms (last start : shape %lld, crossings %lld) check %lld ms%s",
+			static_cast<long long>(seed), plan->moved, plan->valley, plan->valleyLand, walkedShare, plan->valleyVillages, plan->outer,
+			plan->land[1], plan->villages[1], plan->land[2], plan->villages[2], plan->land[0], plan->villages[0], plan->land[3], plan->villages[3],
+			plan->crossings.size(), roads, ms(begin, fitted), plan->chooseMs, plan->placeMs, ms(fitted, std::chrono::steady_clock::now()), problems.c_str());
+		r.line = buffer;
+		return r;
+	}
+
+	std::array<std::uint8_t, 3> Colour(const Land l, const bool dry) {
+		static const std::array<std::array<std::uint8_t, 3>, 6> lands = { {
+			{ 196, 120, 200 }, // Pinceaux
+			{ 110, 180, 90 },  // Racines
+			{ 220, 120, 70 },  // Forges
+			{ 90, 150, 220 },  // Marees
+			{ 235, 215, 150 }, // Valley
+			{ 160, 160, 160 }, // Beyond
+		} };
+		if (l == Land::Paper) {
+			return { 250, 246, 232 };
+		}
+		auto c = lands[static_cast<std::size_t>(l)];
+		if (!dry) {
+			for (auto& v : c) {
+				v = static_cast<std::uint8_t>(v * 0.45);
+			}
+		}
+		return c;
+	}
+
+	// The seasons : spring, summer, autumn, winter
+	const std::array<std::array<std::uint8_t, 3>, 4> Seasons = { { { 255, 120, 180 }, { 255, 220, 0 }, { 200, 90, 0 }, { 0, 230, 255 } } };
+
+	void Draw(worldgen::Infinite& world, const Borders& b, const Grid& g, const std::string& out, const int tints) {
+		auto image = worldgen::RgbImage{ Side, Side };
+		auto reached = std::vector<int>{};
+		if (tints >= 0) {
+			Flood(b, g, tints, false, &reached);
+		}
+		for (auto j = 0; j < Side; j++) {
+			for (auto i = 0; i < Side; i++) {
+				const auto k = static_cast<std::size_t>(j) * Side + i;
+				const auto c = g.cell[k];
+				auto colour = std::array<std::uint8_t, 3>{};
+				if (c >= CrossingCell) {
+					const auto& crossing = b.plan().crossings[c - CrossingCell];
+					auto season = 0;
+					while (season < 3 && (crossing.tints & (1 << season)) == 0) {
+						season++;
+					}
+					// (Two tints : striped)
+					auto second = season + 1;
+					while (second < 4 && (crossing.tints & (1 << second)) == 0) {
+						second++;
+					}
+					const auto striped = second < 4 && crossing.tints != 15 && ((i + j) / 2) % 2 == 1;
+					colour = crossing.tints == 15 ? std::array<std::uint8_t, 3>{ 40, 40, 40 } : Seasons[static_cast<std::size_t>(striped ? second : season)];
+				} else {
+					colour = Colour(static_cast<Land>(c), g.dry[k] != 0);
+				}
+				if (tints >= 0 && reached[k] == -2 && static_cast<Land>(c) != Land::Paper) {
+					for (auto& v : colour) {
+						v = static_cast<std::uint8_t>(v / 3);
+					}
+				}
+				const auto x = g.x(i), y = g.y(j);
+				if (world.onRoad(x, y)) {
+					colour = { 120, 70, 30 };
+				}
+				std::copy(colour.begin(), colour.end(), image.at(i, j));
+			}
+		}
+		const auto dot = [&](const int x, const int y, const int radius, std::array<std::uint8_t, 3> colour) {
+			const auto ci = (x - g.sx + Reach) / Step, cj = (y - g.sy + Reach) / Step;
+			for (auto dj = -radius; dj <= radius; dj++) {
+				for (auto di = -radius; di <= radius; di++) {
+					if (ci + di >= 0 && cj + dj >= 0 && ci + di < Side && cj + dj < Side && di * di + dj * dj <= radius * radius) {
+						std::copy(colour.begin(), colour.end(), image.at(ci + di, cj + dj));
+					}
+				}
+			}
+		};
+		// The villages, the stones, the start
+		const auto ci = worldgen::FloorDiv(g.sx, worldgen::VillageCell), cj = worldgen::FloorDiv(g.sy, worldgen::VillageCell);
+		for (auto j = cj - 7; j <= cj + 7; j++) {
+			for (auto i = ci - 7; i <= ci + 7; i++) {
+				if (const auto* v = world.village(i, j)) {
+					dot(v->v.center.first, v->v.center.second, 5, { 30, 30, 30 });
+				}
+			}
+		}
+		for (const auto& c : b.plan().crossings) {
+			dot(c.stoneA.first, c.stoneA.second, 2, { 0, 0, 0 });
+			dot(c.stoneB.first, c.stoneB.second, 2, { 0, 0, 0 });
+		}
+		dot(g.sx, g.sy, 7, { 230, 0, 0 });
+		worldgen::WriteFile(out, worldgen::EncodePng(image));
+	}
+
+	int Checks(const std::int64_t first, const std::int64_t last, const int jobs, const bool test) {
+		auto next = std::atomic<std::int64_t>{ first };
+		auto lock = std::mutex{};
+		auto accepted = 0, leaks = 0, unreached = 0, total = 0, moved = 0;
+		auto workers = std::vector<std::thread>{};
+		for (auto w = 0; w < jobs; w++) {
+			workers.emplace_back([&]() {
+				for (auto seed = next++; seed <= last; seed = next++) {
+					const auto r = Check(seed);
+					auto guard = std::lock_guard{ lock };
+					std::printf("%s\n", r.line.c_str());
+					std::fflush(stdout);
+					total++;
+					accepted += r.accepted ? 1 : 0;
+					moved += r.accepted && r.line.find(" ok start+0 ") == std::string::npos ? 1 : 0;
+					leaks += r.leak ? 1 : 0;
+					unreached += r.unreached ? 1 : 0;
+				}
+			});
+		}
+		for (auto& w : workers) {
+			w.join();
+		}
+		// The check can fail : in the first world accepted, each crossing out of the valley opened with no tint must leak into its land
+		auto caught = 0, broken = 0;
+		for (auto seed = first; seed <= last && broken == 0; seed++) {
+			auto world = worldgen::Infinite{ seed };
+			const auto plan = Fit(world);
+			if (!plan) {
+				continue;
+			}
+			const auto b = Borders{ world, plan->village };
+			const auto g = Make(b, &world);
+			for (auto k = 0u; k < plan->crossings.size(); k++) {
+				const auto& c = plan->crossings[k];
+				if (c.a != Land::Valley) {
+					continue;
+				}
+				broken++;
+				caught += Flood(b, g, 0, false, nullptr, static_cast<int>(k))[static_cast<int>(c.b)] > 0 ? 1 : 0;
+			}
+		}
+		std::printf("crossings opened by mistake : %d of %d seen\n", caught, broken);
+		std::printf("worlds %d : accepted %d (%d with the start moved), refused %d ; leaks %d, unreached %d\n", total, accepted, moved, total - accepted, leaks, unreached);
+		if (!test) {
+			return 0;
+		}
+		// (The worlds of a random seed are drawn again : a few refused cost a few tries)
+		return leaks == 0 && unreached == 0 && accepted * 100 >= total * 80 && broken > 0 && caught == broken ? 0 : 1;
+	}
+}
+
+int main(int argc, char** argv) {
+	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
+	if ((mode == "check" || mode == "test") && argc >= 4) {
+		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
+		return Checks(std::atoll(argv[2]), std::atoll(argv[3]), jobs, mode == "test");
+	}
+	if ((mode == "draw" || mode == "leak") && argc >= 4) {
+		auto world = worldgen::Infinite{ std::atoll(argv[2]) };
+		const auto plan = Fit(world);
+		const auto b = plan ? Borders{ world, plan->village } : Borders{ world };
+		std::printf("start (%d, %d) moved %d valley %d outer %d rotation %.2f%s%s\n", b.plan().start.first, b.plan().start.second, plan ? plan->moved : -1, b.plan().valley, b.plan().outer,
+			b.plan().rotation, b.plan().refused.empty() ? "" : " refused : ", b.plan().refused.c_str());
+		for (const auto& c : b.plan().crossings) {
+			std::printf("crossing %s - %s at (%d, %d) tints %d%s\n", Name(c.a), Name(c.b), c.at.first, c.at.second, c.tints, c.road ? " road" : "");
+		}
+		const auto g = Make(b, &world, true);
+		Draw(world, b, g, argv[3], mode == "leak" ? 0 : (argc > 4 ? std::atoi(argv[4]) : -1));
+		return 0;
+	}
+	std::fprintf(stderr, "sad_border_lab draw <seed> <out.png> [tints] | check <first> <last> [jobs] | leak <seed> <out.png> | test <first> <last>\n");
+	return 2;
+}

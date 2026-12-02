@@ -12,7 +12,7 @@ include_directories(src)
 
 # The world generator (plain C++, no engine) : compiled once, for the game and for its test (sad_worldgen_test)
 # (With the pure C++ of the chunks : their images, their entity records)
-file(GLOB WORLDGEN_SOURCES CONFIGURE_DEPENDS src/Game/Gameplay/World/Generation/*.cpp src/Game/Gameplay/World/Chunks/*.cpp src/Game/Gameplay/World/Dungeon/*.cpp)
+file(GLOB WORLDGEN_SOURCES CONFIGURE_DEPENDS src/Game/Gameplay/World/Generation/*.cpp src/Game/Gameplay/World/Chunks/*.cpp src/Game/Gameplay/World/Dungeon/*.cpp src/Game/Gameplay/World/Borders/*.cpp)
 list(REMOVE_ITEM SOURCES ${WORLDGEN_SOURCES})
 # The web worker of the chunks : a module of its own (below)
 file(GLOB CHUNK_WORKER_SOURCES CONFIGURE_DEPENDS src/Game/Gameplay/World/ChunkWorker/*.cpp)
@@ -208,6 +208,13 @@ if(NOT EMSCRIPTEN)
 	target_compile_features(sad_dungeon_sites PRIVATE cxx_std_17)
 	target_link_libraries(sad_dungeon_sites Threads::Threads)
 	target_compile_definitions(sad_dungeon_sites PRIVATE SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")
+
+	# tools/border-lab : the borders of the painted world (World/Borders), without the game
+	add_executable(sad_border_lab ${GAME_ROOT_DIR}/tests/borders/BorderLab.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	target_include_directories(sad_border_lab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+	target_compile_features(sad_border_lab PRIVATE cxx_std_17)
+	target_link_libraries(sad_border_lab Threads::Threads)
+	add_test(NAME sad_borders COMMAND sad_border_lab test 1 24)
 
 	add_executable(sad_roof_view ${GAME_ROOT_DIR}/tests/dungeon/RoofView.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 	target_include_directories(sad_roof_view PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

@@ -1,0 +1,114 @@
+#pragma once
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+#include "../Generation/Infinite.h"
+
+// The borders of the painted world (plain C++, the game only : the Python reference does not know them ; tools/border-lab,
+// ctest -R sad_borders). A painting has edges : around the start, the valley ; around it, four lands, one a faction ; between them and
+// around them, the bare paper (the Blank : no ground, over the sea too), crossed only at the faded places (Crossing). Beyond the lands :
+// the rest of the world. Everything is a pure function of the seed (and of the start, moved when the world does not fit : Fit).
+//
+// The shapes are polar around the start : the valley inside a wavy circle (radius Plan::valley), the lands between it and another one
+// (Plan::outer), cut by four wavy rays ; the paper a band Paper blocks wide along each of these lines.
+namespace borders {
+	// Where a block is. The lands in the order of the factions of Levels/faction.miniska (0 Pinceaux, 1 Racines, 2 Forges, 3 Marees)
+	enum class Land : std::uint8_t { Pinceaux = 0, Racines = 1, Forges = 2, Marees = 3, Valley = 4, Beyond = 5, Paper = 6 };
+	constexpr int Lands = 4;
+	// The season (chunks::Season : 0 spring, 1 summer, 2 autumn, 3 winter) that opens the way into a land, its tint
+	constexpr std::array<int, Lands> TintOf = { 2, 0, 3, 1 };
+	// The lands around the valley, turning (the pairs of neighbours meet at a crossing of both tints : their Etude ; the other two
+	// pairs, Pinceaux-Racines and Forges-Marees, are of the second ring)
+	constexpr std::array<Land, Lands> Around = { Land::Racines, Land::Forges, Land::Pinceaux, Land::Marees };
+
+	constexpr int Paper = 16;
+	// The faded place of a crossing : how wide its way through the paper is
+	constexpr int CrossingWidth = 7;
+
+	struct Crossing {
+		// The two sides (Valley and a land, two lands, a land and Beyond)
+		Land a, b;
+		// The middle of the way through, on the line of the border ; the stones, on each bank (a block of a land, never of the paper)
+		worldgen::Block at, stoneA, stoneB;
+		// The tints it needs (a bit each : 1 << season)
+		int tints = 0;
+		// A road goes through it
+		bool road = false;
+		// The border it is on : 0 the edge of the valley, 1 the outer edge (at the angle "param"), 2 + k the ray k (at the radius "param")
+		int line = 0;
+		double param = 0.;
+	};
+
+	struct Plan {
+		worldgen::Block start;
+		// The village of the start (its cell), how many were tried before it (0 : the first village of the generator)
+		worldgen::Cell2 village;
+		int moved = 0;
+		int valley = 0;
+		int outer = 0;
+		// The angle of the first ray (radians), the four rays of the lands from it (a land between ray k and k + 1 : Around[k])
+		double rotation = 0.;
+		std::vector<Crossing> crossings;
+		// Where a line bends around a village : the line (as Crossing::line), where (an angle, a radius), how wide (radians, blocks), how far
+		// (blocks, radians)
+		struct Bend {
+			int line;
+			double at, width, amount;
+		};
+		std::vector<Bend> bends;
+		// What decided it : the share of land (not water) of the valley, of each land (by Land) ; its villages ; the paper on villages
+		int valleyLand = 0;
+		std::array<int, Lands> land{};
+		std::array<int, Lands> villages{};
+		int valleyVillages = 0;
+		int cut = 0;
+		// How long it took (ms) : the shape chosen, the crossings placed
+		long long chooseMs = 0, placeMs = 0;
+		// The world is good to play (else : why)
+		std::string refused;
+	};
+
+	class Borders {
+	public:
+		// The borders of a world : "start" (a village cell), else the first village of the generator ; Fit moves it
+		Borders(worldgen::Infinite& world, std::optional<worldgen::Cell2> village = std::nullopt);
+
+		const Plan& plan() const { return m_plan; }
+		Land landAt(int x, int y) const;
+		// The crossing a block is in (its way through the paper), -1 : none
+		int crossingAt(int x, int y) const;
+		// The player, with these tints (a bit each) and those crossings opened (a bit each), may stand on this block
+		bool mayStand(int x, int y, int tints) const;
+
+	private:
+		struct Near {
+			double r, a, size;
+			worldgen::Block center;
+			worldgen::Cell2 cell;
+		};
+		void choose(worldgen::Infinite& world);
+		// The lines pushed away from the villages : how many still touch the paper
+		int bend();
+		// (crossings : false, the shape is refused already : only why)
+		void place(worldgen::Infinite& world, bool crossings);
+		// The line of a border near a point : the radius of the valley, of the outer edge, at an angle ; the angle of ray k at a radius
+		double valleyAt(double angle) const;
+		double outerAt(double angle) const;
+		double rayAt(int k, double radius) const;
+		// The way through of a crossing, as distances (along the border, across it)
+		bool inCrossing(const Crossing& c, int x, int y) const;
+
+		Plan m_plan;
+		std::int64_t m_seed = 0;
+		std::vector<Near> m_villages;
+	};
+
+	// The first village (by the order of the generator, nearest to the middle of the world first) whose borders are good, from the
+	// first one : a world given by its seed keeps its seed, its start moves (std::nullopt : none of the Tries)
+	constexpr int Tries = 8;
+	std::optional<Plan> Fit(worldgen::Infinite& world);
+	// The villages a start may be moved to, the first village first
+	std::vector<worldgen::Cell2> StartCandidates(worldgen::Infinite& world, int count);
+}
