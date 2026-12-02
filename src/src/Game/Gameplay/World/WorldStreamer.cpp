@@ -604,11 +604,13 @@ void WorldStreamer::stageEtude(chunks::Images& images, const chunks::Coordinates
 		}, originX, originY);
 	}
 	// The floors, walked on ; the walls
-	for (const auto& [cell, name] : { std::pair{ What::Lily, "lily" }, std::pair{ What::Deck, "deck" }, std::pair{ What::Vines, "vines" }, std::pair{ What::Ashes, "ashes" } }) {
+	for (const auto& [cell, name] : { std::pair{ What::Lily, "lily" }, std::pair{ What::Deck, "deck" }, std::pair{ What::Vines, "vines" }, std::pair{ What::Ashes, "ashes" },
+			 std::pair{ What::Mouth, "cave_mouth" }, std::pair{ What::Ice, "cave_ice" }, std::pair{ What::CaveFloor, "cave_floor" } }) {
 		chunks::Floor(images, m_corr, etudeDrawing(name), 1, 4, [&, cell = cell](int x, int y) { return at(x, y) == cell; });
 	}
 	// (The walls of the kiln : their ground replaced, as the floors : an object on a ground cell is drawn over the middle layer)
-	for (const auto& [cell, name] : { std::pair{ What::Ravine, "ravine" }, std::pair{ What::Thicket, "thicket" } }) {
+	for (const auto& [cell, name] : { std::pair{ What::Ravine, "ravine" }, std::pair{ What::Thicket, "thicket" }, std::pair{ What::Rock, "cave_rock" },
+			 std::pair{ What::Curtain, "cave_curtain" }, std::pair{ What::Chasm, "cave_chasm" } }) {
 		chunks::Floor(images, m_corr, etudeDrawing(name), 1, 4, [&, cell = cell](int x, int y) { return at(x, y) == cell; }, true);
 	}
 	chunks::Obstacle(images, m_corr, obstacleDrawing(969), [&](int x, int y) { return at(x, y) == What::Rocks; });

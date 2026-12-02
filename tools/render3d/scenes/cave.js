@@ -3,6 +3,9 @@
 //   floor     a block of the floor of the cave : slabs of dark stone (walked on)
 //   chasm     a block of the chasm of the Forges : the dark far below, drips glinting (a wall)
 //   ice       a block of the chasm painted winter : a pillar of ice the drips froze into, its top (walked on)
+//   rock      a block of its rock face across the crossing, outside (a wall)
+//   mouth     a block of one of its mouths : the dark of the cave in the rock (walked into)
+//   curtain   the mouth of the Pinceaux before the autumn : strands of dead leaves hanging over the dark (a wall)
 //   awake     a restless colour of the Pinceaux (Sprites/Charsets : a frame of 72 px) : a ghost of a sheet floating, its grin, blooms of
 //             watercolour, a haze around it, no ink
 //   asleep    the same painted autumn : the leaves stuck to it draw its outline, it sleeps on the ground (still, its eyes shut)
@@ -42,6 +45,30 @@ export function build(THREE, S, options = {}) {
 		part(ice, crack, -0.15 + rand() * 0.3, 0.17, -0.15 + rand() * 0.3);
 	}
 
+	// The rock face : boulders of grey stone, packed, their cracks
+	const rockFace = new THREE.Group();
+	part(rockFace, S.box(1.02, 0.06, 1.02, "#5a5752", 0.02, { flat: true }), 0, -0.02, 0);
+	for (let k = 0; k < 6; k++) {
+		const boulder = S.blob(0.24 + rand() * 0.1, 0.16 + rand() * 0.1, 0.2 + rand() * 0.08, k % 2 ? "#8b8780" : "#77736c", { facets: true });
+		part(rockFace, boulder, -0.3 + (k % 3) * 0.3 + rand() * 0.08, 0.1, -0.25 + Math.floor(k / 3) * 0.5);
+	}
+	// A mouth : the dark of the cave, its rim of rock around
+	const mouth = new THREE.Group();
+	part(mouth, S.box(1.02, 0.02, 1.02, "#0d0b0e", 0.01, { flat: true }), 0, -0.01, 0);
+	for (const [x, z] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.42], [0.45, 0.42]]) {
+		part(mouth, S.blob(0.12, 0.08, 0.1, "#6e6a64", { facets: true }), x, 0.04, z);
+	}
+	// The curtain : strands of dead leaves hanging over the dark
+	const curtain = new THREE.Group();
+	part(curtain, S.box(1.02, 0.02, 1.02, "#0d0b0e", 0.01, { flat: true }), 0, -0.01, 0);
+	for (let k = 0; k < 9; k++) {
+		const x = -0.44 + k * 0.11;
+		for (let j = 0; j < 5; j++) {
+			const leaf = S.blob(0.05, 0.02, 0.07, ["#c0612e", "#d9822b", "#b8452a", "#e0a93a"][(k + j) % 4]);
+			leaf.rotation.y = rand() * Math.PI;
+			part(curtain, leaf, x + (rand() - 0.5) * 0.04, 0.05 + j * 0.01, -0.42 + j * 0.2 + (rand() - 0.5) * 0.06);
+		}
+	}
 	// The restless colour : a ghost of a sheet (a dome flaring into a wavy hem, floating), stubby arms, a big grin ; pale, blooms of
 	// watercolour on it, a haze of colour around it (no outline : colour without line)
 	const sheet = () => {
@@ -128,15 +155,15 @@ export function build(THREE, S, options = {}) {
 	const asleep = ghost(true);
 	awake.scale.setScalar(1.0);
 	asleep.scale.set(1.05, 0.97, 1.05);
-	for (const g of [floor, chasm, ice]) S.ink(g);
-	const groups = { floor, chasm, ice, awake, asleep };
+	for (const g of [floor, chasm, ice, rockFace, mouth, curtain]) S.ink(g);
+	const groups = { floor, chasm, ice, rock: rockFace, mouth, curtain, awake, asleep };
 	for (const g of Object.values(groups)) root.add(g);
 	const U = 48;
 	const cell = (name) => ({ name, size: [U, U], oblique: 0.8, target: [0, 0], key: false, ink: 1.2, wash: 0.4, supersample: 4, brush: Number(options.brush ?? 1), part: name });
 	const figure = (name) => ({ name, size: [72, 72], oblique: 0.8, target: [0, -0.45], key: true, ink: 1.2, wash: 0.4, supersample: 4, brush: Number(options.brush ?? 1), part: name });
 	return {
 		root,
-		views: [cell("floor"), cell("chasm"), cell("ice"), figure("awake"), figure("asleep")],
+		views: [cell("floor"), cell("chasm"), cell("ice"), cell("rock"), cell("mouth"), cell("curtain"), figure("awake"), figure("asleep")],
 		pose(v) {
 			for (const [name, g] of Object.entries(groups)) g.visible = v.part === name;
 		},

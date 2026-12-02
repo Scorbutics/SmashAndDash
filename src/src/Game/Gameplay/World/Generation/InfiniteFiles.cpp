@@ -8,6 +8,7 @@
 #include "../Dungeon/DungeonFiles.h"
 #include "../Dungeon/Moat.h"
 #include "../Dungeon/Croquis.h"
+#include "../Dungeon/Cave.h"
 
 namespace fs = std::filesystem;
 
@@ -245,6 +246,27 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 	}
+	// The haunted cave (the Etude of the Forges and the Pinceaux) : its rooms, with the region of the middle of its crossing
+	if (m_borders != nullptr) {
+		const auto& crossings = m_borders->plan().crossings;
+		for (auto k = 0u; k < crossings.size(); k++) {
+			const auto& c = crossings[k];
+			if (borders::EtudeOf(c) != borders::Etude::Cave || RegionOf(c.at.first, c.at.second) != Cell2{ rx, ry }) {
+				continue;
+			}
+			const auto mouth = [&](const borders::Land land) {
+				// (Out of it : beyond its landings, on its bank)
+				const auto side = c.a == land ? -1. : 1.;
+				const auto b = m_borders->etudeSpot(static_cast<int>(k), 0., side * (borders::Paper / 2. + borders::EtudeLanding + 0.5));
+				return dungeon::Mouth{ "w_" + std::to_string(FloorDiv(b.first, Chunk)) + "_" + std::to_string(FloorDiv(b.second, Chunk)), FloorMod(b.first, Chunk), FloorMod(b.second, Chunk) };
+			};
+			const auto stroke = "trait_" + std::to_string(std::min(static_cast<int>(c.a), static_cast<int>(c.b))) + "_" + std::to_string(std::max(static_cast<int>(c.a), static_cast<int>(c.b)));
+			const auto level = m_world->zoneLevel(FloorDiv(c.at.first, Chunk), FloorDiv(c.at.second, Chunk));
+			for (const auto& floor : dungeon::HauntedCave(static_cast<int>(k), static_cast<std::uint64_t>(m_seed), level, mouth(borders::Land::Forges), mouth(borders::Land::Pinceaux), c.tints, stroke)) {
+				dungeon::WriteFloor(floor, "grotte", false, false, m_data->corr, m_folder);
+			}
+		}
+	}
 	m_regions.push_front(std::move(built));
 	return *m_regions.front();
 }
@@ -292,9 +314,9 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		for (auto k = 0u; k < crossings.size(); k++) {
 			const auto& crossing = crossings[k];
 			const auto etude = borders::EtudeOf(crossing);
-			// (An Etude : a third stone on its crest)
+			// (An Etude : a third stone on its crest ; the haunted cave : in its heart, World/Dungeon/Cave)
 			auto stones = std::vector<std::pair<int, Block>>{ { 0, crossing.stoneA }, { 1, crossing.stoneB } };
-			if (etude != borders::Etude::None) {
+			if (etude != borders::Etude::None && etude != borders::Etude::Cave) {
 				stones.emplace_back(2, crossing.at);
 			}
 			for (const auto& [side, stone] : stones) {
@@ -319,6 +341,23 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 				if (inChunk(kiln)) {
 					out << kiln.first - cx * Chunk << " " << kiln.second - cy * Chunk << " 0 Levels/kiln.miniska, place, " << k << ", " << kiln.first << ", " << kiln.second << "\n";
 				}
+			}
+			// The haunted cave : its mouths (side 0 : the one of the Forges), into its rooms ; crossed : out of the other one (Levels/cave_mouth.miniska)
+			if (etude == borders::Etude::Cave) {
+				for (auto y = cy * Chunk; y < (cy + 1) * Chunk; y++) {
+					for (auto x = cx * Chunk; x < (cx + 1) * Chunk; x++) {
+						if (m_borders->etudePart(static_cast<int>(k), x, y) != borders::EtudePart::Band) {
+							continue;
+						}
+						const auto [u, t] = m_borders->crossingFrame(static_cast<int>(k), x + 0.5, y + 0.5);
+						if (std::abs(u) <= 1.5 && std::abs(t) >= borders::Paper / 2. - 1.5) {
+							const auto side = (t < 0. ? crossing.a : crossing.b) == borders::Land::Forges ? 0 : 1;
+							out << x - cx * Chunk << " " << y - cy * Chunk << " 2 Levels/cave_mouth.miniska, enter, " << k << ", " << side << ", "
+								<< dungeon::CaveEntry(static_cast<int>(k), static_cast<std::uint64_t>(m_seed), side) << "\n";
+						}
+					}
+				}
+				continue;
 			}
 			// The ends of its way, where the trainer comes onto it from a bank (crossed from a bank to the other : done, the stroke of its two
 			// lands, the Carnet mark trait_<a>_<b>)

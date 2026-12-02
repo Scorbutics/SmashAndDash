@@ -50,11 +50,13 @@ def _team(g, *species, level=60):
     _quiet(g)
 
 
-def _scene(g, seed):
-    """No storm, nothing wild, its dice ; once the player is free."""
+def _scene(g, seed, quiet=False):
+    """No storm, nothing wild, its dice ; once the player is free. "quiet" : none comes of itself either (Map.quiet : a long walk, a prompt
+    open, a wild Pokemon arriving would charge into the case)."""
     for _ in range(60):
         _quiet(g)
         if g.eval(f"(Map.scene({seed}): string)") == "true":
+            g.eval(f'Map.quiet({"true" if quiet else "false"})\nDev.reply("")')
             return
         g.wait(250)
     raise Failure("the player is not free")

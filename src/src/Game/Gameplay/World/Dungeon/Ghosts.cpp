@@ -27,7 +27,7 @@ namespace {
 ghosts::State ghosts::Start(const Room& room) {
 	auto s = State{};
 	s.trainer = room.door;
-	s.facing = { 0, -1 };
+	s.facing = { 0, room.door == room.top && room.top != room.bottom ? 1 : -1 };
 	s.ghosts = room.ghosts;
 	s.painted.assign(room.ghosts.size(), false);
 	s.filled.assign(room.outlines.size(), false);
@@ -46,7 +46,7 @@ bool ghosts::Seen(const Block& trainer, const Block& facing, const Block& ghost)
 
 void ghosts::Reset(const Room& room, State& state) {
 	state.trainer = room.door;
-	state.facing = { 0, -1 };
+	state.facing = { 0, room.door == room.top && room.top != room.bottom ? 1 : -1 };
 	state.clock = 0;
 	for (auto k = 0u; k < state.ghosts.size(); k++) {
 		if (!state.painted[k]) {
@@ -137,9 +137,11 @@ ghosts::Room ghosts::Make(const std::uint32_t seed, const int count, const int w
 				}
 			}
 		}
-		room.door = { width / 2, height - 2 };
+		room.bottom = { width / 2, height - 2 };
+		room.top = { width / 2, 1 };
+		room.door = room.bottom;
 		const auto free = [&](const Block& b) {
-			if (room.wallAt(b.x, b.y) || b == room.door) {
+			if (room.wallAt(b.x, b.y) || b == room.bottom || b == room.top) {
 				return false;
 			}
 			for (const auto& o : room.outlines) if (o == b) return false;
@@ -150,7 +152,7 @@ ghosts::Room ghosts::Make(const std::uint32_t seed, const int count, const int w
 		// A few rocks, never by the door
 		for (auto rocks = 3 + pick(4); rocks > 0;) {
 			const auto b = Block{ 1 + pick(width - 2), 1 + pick(height - 2) };
-			if (free(b) && cheb(b, room.door) > 2) {
+			if (free(b) && cheb(b, room.bottom) > 2 && cheb(b, room.top) > 2) {
 				room.wall[static_cast<std::size_t>(b.y * width + b.x)] = 1;
 				rocks--;
 			}
@@ -158,7 +160,7 @@ ghosts::Room ghosts::Make(const std::uint32_t seed, const int count, const int w
 		auto tries = 0;
 		while (static_cast<int>(room.outlines.size()) < count && tries++ < 400) {
 			const auto b = Block{ 1 + pick(width - 2), 1 + pick(height - 2) };
-			auto apart = cheb(b, room.door) >= 3;
+			auto apart = cheb(b, room.bottom) >= 3 && cheb(b, room.top) >= 3;
 			for (const auto& o : room.outlines) apart = apart && cheb(o, b) >= 2;
 			if (free(b) && apart) {
 				room.outlines.push_back(b);
@@ -166,7 +168,7 @@ ghosts::Room ghosts::Make(const std::uint32_t seed, const int count, const int w
 		}
 		while (static_cast<int>(room.ghosts.size()) < count && tries++ < 800) {
 			const auto b = Block{ 1 + pick(width - 2), 1 + pick(height - 2) };
-			auto apart = cheb(b, room.door) >= 4;
+			auto apart = cheb(b, room.bottom) >= 4 && cheb(b, room.top) >= 4;
 			for (const auto& o : room.outlines) apart = apart && cheb(o, b) >= 2;
 			for (const auto& g : room.ghosts) apart = apart && cheb(g, b) >= 2;
 			if (free(b) && apart) {
@@ -191,13 +193,18 @@ ghosts::Room ghosts::Make(const std::uint32_t seed, const int count, const int w
 				}
 			}
 		}
-		auto reached = true;
+		auto reached = seen[static_cast<std::size_t>(room.top.y * width + room.top.x)] != 0;
 		for (const auto& b : room.outlines) reached = reached && seen[static_cast<std::size_t>(b.y * width + b.x)];
 		for (const auto& b : room.ghosts) reached = reached && seen[static_cast<std::size_t>(b.y * width + b.x)];
 		if (reached) {
 			return room;
 		}
 	}
+}
+
+ghosts::Room ghosts::Entered(Room room, const bool top) {
+	room.door = top ? room.top : room.bottom;
+	return room;
 }
 
 namespace {

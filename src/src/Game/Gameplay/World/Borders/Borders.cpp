@@ -265,6 +265,9 @@ namespace {
 				return (s.done || (s.season == 0 && !s.lever)) && Path(u, t) ? borders::EtudeCell::Vines : borders::EtudeCell::Ravine;
 			}
 			return s.done || s.lever ? borders::EtudeCell::Ashes : borders::EtudeCell::Thicket;
+		case borders::Etude::Cave:
+			// (Its rock all over the band, its mouths : etudeCell)
+			return borders::EtudeCell::Rock;
 		case borders::Etude::None:
 			break;
 		}
@@ -277,14 +280,45 @@ borders::EtudeCell borders::Borders::etudeCell(const int k, const int x, const i
 	if (part == EtudePart::Out) {
 		return EtudeCell::Out;
 	}
+	const auto& crossing = m_plan.crossings[static_cast<std::size_t>(k)];
+	const auto [u, t] = crossingFrame(k, x + 0.5, y + 0.5);
+	const auto land = t < 0. ? crossing.a : crossing.b;
+	if (EtudeOf(crossing) == Etude::Cave) {
+		// The haunted cave : a rock face across the way, a mouth in it on each side ; before the one of the Forges a chasm (its ice in winter),
+		// over the one of the Pinceaux a curtain of dead leaves (fallen in autumn) ; crossed once : open for good
+		constexpr auto Half = Paper / 2.;
+		if (part == EtudePart::Landing) {
+			return land != Land::Forges ? EtudeCell::CaveFloor : state.done || state.season == 3 ? EtudeCell::Ice : EtudeCell::Chasm;
+		}
+		if (std::abs(u) <= 1.5 && std::abs(t) >= Half - 1.5) {
+			return land == Land::Forges || state.done || state.season == 2 ? EtudeCell::Mouth : EtudeCell::Curtain;
+		}
+		return EtudeCell::Rock;
+	}
 	if (part == EtudePart::Landing) {
 		return EtudeCell::Deck;
 	}
 	// The crest across the middle ; each land its side
 	// (Ways about 3 blocks wide : a way of 1 or 2 between two waters, the trainer brushes the water all along, the surf stops it)
-	const auto& crossing = m_plan.crossings[static_cast<std::size_t>(k)];
-	const auto [u, t] = crossingFrame(k, x + 0.5, y + 0.5);
-	return std::abs(t) < 1.25 ? EtudeCell::Deck : EtudeSide(EtudeOf(crossing), t < 0. ? crossing.a : crossing.b, u, t, state);
+	return std::abs(t) < 1.25 ? EtudeCell::Deck : EtudeSide(EtudeOf(crossing), land, u, t, state);
+}
+
+worldgen::Block borders::Borders::etudeSpot(const int k, const double u, const double t) const {
+	const auto& at = m_plan.crossings[static_cast<std::size_t>(k)].at;
+	auto best = at;
+	auto far = 1e9;
+	constexpr auto Reach = Paper / 2 + 6;
+	for (auto y = at.second - Reach; y <= at.second + Reach; y++) {
+		for (auto x = at.first - Reach; x <= at.first + Reach; x++) {
+			const auto [bu, bt] = crossingFrame(k, x + 0.5, y + 0.5);
+			const auto d = (bu - u) * (bu - u) + (bt - t) * (bt - t);
+			if (d < far) {
+				far = d;
+				best = { x, y };
+			}
+		}
+	}
+	return best;
 }
 
 bool borders::Borders::inCrossing(const Crossing& c, const int x, const int y) const {

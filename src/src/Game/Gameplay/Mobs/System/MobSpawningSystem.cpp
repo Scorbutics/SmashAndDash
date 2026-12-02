@@ -23,6 +23,9 @@ MobSpawningSystem::MobSpawningSystem(ska::EntityManager& entityManager, MobSpawn
 }
 
 void MobSpawningSystem::refresh(unsigned int ellapsedTime) {
+	if (m_mobSpawner.spawnsHeld()) {
+		return;
+	}
 	// How far each area went since the last arrival (the trainer : it carries one), straight : its zigzags around what stands in its way do not
 	// count ; its way from there, its speed
 	auto walked = 0.F;

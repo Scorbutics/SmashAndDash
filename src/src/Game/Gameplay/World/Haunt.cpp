@@ -82,8 +82,8 @@ void Haunt::show(const std::size_t k) {
 	}
 }
 
-void Haunt::start(const std::uint32_t seed, const int count, const int x0, const int y0, const bool outlines, const int painted) {
-	m_room = ghosts::Make(seed, count);
+void Haunt::start(const std::uint32_t seed, const int count, const int x0, const int y0, const bool outlines, const int painted, const bool top) {
+	m_room = ghosts::Entered(ghosts::Make(seed, count), top);
 	m_state = ghosts::Start(*m_room);
 	m_map = m_worldState.getMapName();
 	m_x0 = x0;
@@ -93,11 +93,16 @@ void Haunt::start(const std::uint32_t seed, const int count, const int x0, const
 	auto& entities = m_worldState.entities();
 	const auto size = m_worldState.getWorld().getBlockSize();
 	for (auto k = 0u; k < m_room->ghosts.size(); k++) {
-		// (Painted before : still in the outline it fills, the k-th)
+		// (Painted before : still, in an outline : the first one not filled yet)
 		if ((painted >> k) & 1) {
-			m_state.painted[k] = true;
-			m_state.filled[k] = true;
-			m_state.ghosts[k] = m_room->outlines[k];
+			for (auto o = 0u; o < m_room->outlines.size(); o++) {
+				if (!m_state.filled[o]) {
+					m_state.painted[k] = true;
+					m_state.filled[o] = true;
+					m_state.ghosts[k] = m_room->outlines[o];
+					break;
+				}
+			}
 		}
 		const auto at = m_state.ghosts[k];
 		const auto* placed = m_worldState.getEntityLocator().getEntityId(name(k));

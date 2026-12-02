@@ -322,6 +322,7 @@ public:
 	// The share of the region the trainer is in (refreshed each second, a region changed : at once ; trainerRuns asks it each frame)
 	std::pair<int, int> m_runRegion{ -1, -1 };
 	int m_runShare = 100;
+	bool m_spawnsHeld = false;
 	unsigned int m_runAge = 0;
 	int m_paintedTold = 0;
 	unsigned int m_paintedCount = 0;
@@ -364,6 +365,9 @@ public:
 	// The blocks around the player, or its region (<= 0), gain their colours : how much of the region is painted (percents)
 	int paint(int radius);
 	int paintedPercent();
+	// The tools (Map.quiet) : no wild Pokemon come of themselves (a scene of a case)
+	bool spawnsHeld() const override { return m_spawnsHeld; }
+	void holdSpawns(bool held) { m_spawnsHeld = held; }
 	// The run (its RunnerComponent : the first Croquis) works outdoors only in a region painted at least this much (percents ; trainerRuns)
 	static constexpr int RunShare = 10;
 	// The same one, changed by the storms

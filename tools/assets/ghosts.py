@@ -4,7 +4,7 @@
   pnj1057  a restless colour, awake : it bobs (columns 0 to 2, again 3 to 5), the same in every row (it always faces the trainer)
   pnj1058  asleep, painted : outlined, the leaves of the autumn on it, still
   pnj1059  a pencilled outline of a ghost (line without colour) : where one is to be lured, drawn on the floor of its room (Map.trap)
-The cells of the cave (floor, chasm, ice) go to Resources/Etude. Usage : ghosts.py"""
+The cells of the cave (floor, chasm, ice, rock, mouth, curtain) go to Resources/Etude (cave_<name>). Usage : ghosts.py"""
 import os
 import subprocess
 import sys
@@ -71,9 +71,9 @@ def main():
             r, g, b, a = px[x, y]
             px[x, y] = (70, 64, 56, 255) if a > 110 else (0, 0, 0, 0)
     sheet([flat(lines)], "pnj1059.png")
-    for name in ("floor", "chasm", "ice"):
+    for name in ("floor", "chasm", "ice", "rock", "mouth", "curtain"):
         Image.open(f"{WORK}/{name}.png").convert("RGB").save(os.path.join(ROOT, "Resources", "Etude", f"cave_{name}.png"))
-    print("pnj1057 (awake), pnj1058 (asleep), pnj1059 (outline), Resources/Etude/cave_floor, cave_chasm, cave_ice")
+    print("pnj1057 (awake), pnj1058 (asleep), pnj1059 (outline), Resources/Etude/cave_floor, chasm, ice, rock, mouth, curtain")
 
 
 if __name__ == "__main__":

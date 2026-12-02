@@ -1,25 +1,42 @@
-# A room of the haunted cave as it comes (dungeon::GhostFloor) : room, <seed>, <count>, <x0>, <y0>, <outlines> (1 : drawn). Its own file : the
-# events of the room (Levels/cave.miniska : painted, cleared, touched) may still run when it comes again (a touch reloads it).
+# A room of the haunted cave as it comes (dungeon::GhostFloor) : room, <seed>, <count>, <x0>, <y0>, <level>, <heart> (1 : its heart). Its own
+# file : the events of the room (Levels/cave.miniska : painted, cleared, touched) may still run when it comes again (a touch reloads it).
+# Come in by a door (the one nearest to the trainer as it comes : the bottom or the top : <map>_entree, 0 or 1) ; the other one lets it
+# through once the room is cleared (Levels/cave_door.miniska).
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Cave = import "wd:Levels/cave"
 
-room = function(seed: int, count: int, x0: int, y0: int, outlines: bool) do
+room = function(seed: int, count: int, x0: int, y0: int, level: int, heart: bool) do
+	Engine.setVariable(Cave.painted() + "_niveau", level)
+	if heart
+		Engine.setVariable(Cave.painted() + "_coeur", 1)
+	end
 	if Cave.done()
 		return
 	end
+	player = Engine.entity("trainer")
+	top = Map.blockY(player) - y0 < Cave.Height / 2
 	Cave.draw(x0, y0, Cave.Sketch)
-	Map.haunt(seed, count, x0, y0, outlines, Engine.variable(Cave.painted()))
-	Cave.facesIn()
+	# (The door it came in by : it may go back that way ; the other one once cleared, Levels/cave_door.miniska)
+	entered = 0
+	if top
+		entered = 1
+	end
+	Engine.setVariable(Cave.painted() + "_entree", entered)
+	Map.haunt(seed, count, x0, y0, true, Engine.variable(Cave.painted()), top)
+	Cave.facesIn(top)
 	if Engine.variable("fantomes_pinceau") == 0
 		Engine.setVariable("fantomes_pinceau", 1)
 		GameDialog.message("Ton pinceau glisse sur la roche : rien ne prend ici.¤Des taches de couleur rôdent dans l'esquisse... Elles bougent quand tu ne les regardes pas.")
+	else if heart && Engine.variable(Cave.painted() + "_vu") == 0
+		Engine.setVariable(Cave.painted() + "_vu", 1)
+		GameDialog.message("Le cœur de la grotte. Une tache plus grande que les autres y rôde, et une pierre pâle attend au pied du mur.")
 	end
 end
 
 run = function(args: string[]) do
 	if args[0] == "room"
-		room((args[1]: int), (args[2]: int), (args[3]: int), (args[4]: int), args[5] == "1")
+		room((args[1]: int), (args[2]: int), (args[3]: int), (args[4]: int), (args[5]: int), args[6] == "1")
 	end
 end

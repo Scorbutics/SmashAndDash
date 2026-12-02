@@ -1,5 +1,5 @@
 // tools/case cave : a room of ghosts of the haunted cave (World/Dungeon/Cave) written in the world of a run, without generating a region.
-// sad_cave_put <seed> <ghosts> <name> <map> <x> <y> <corr.png> <folder> [outlines 1|0] : its door back to the block <x> <y> of <map> ; prints
+// sad_cave_put <seed> <ghosts> <name> <map> <x> <y> <corr.png> <folder> : its bottom door back to the block <x> <y> of <map> ; prints
 // its name and the block the trainer comes in on
 #include <cstdio>
 #include <cstdlib>
@@ -13,7 +13,7 @@ int main(int argc, char** argv) {
 	}
 	const auto seed = static_cast<std::uint32_t>(std::atoll(argv[1]));
 	const auto count = std::atoi(argv[2]);
-	const auto floor = dungeon::GhostFloor(seed, count, argv[3], argv[4], std::atoi(argv[5]), std::atoi(argv[6]), argc < 10 || std::atoi(argv[9]) != 0);
+	const auto floor = dungeon::GhostFloor(seed, count, argv[3], std::string{ "Levels/teleport.miniska, " } + argv[4] + ", " + argv[5] + ", " + argv[6], "", 10, false);
 	if (!dungeon::WriteFloor(floor, "grotte", false, false, worldgen::ReadPng(argv[7]), argv[8])) {
 		return 1;
 	}

@@ -24,7 +24,10 @@ def setup(g, t):
     if out.returncode:
         raise Failure(f"sad_cave_put : {out.stderr}")
     _, x, y = out.stdout.split()
-    g.warp(name, int(x), int(y))
+    # (A teleport ends with a step out of the way it came, in the way the trainer faces : warped a block further in, then put on its door
+    # block : facing down, it would step onto the door, back out of the room)
+    g.warp(name, int(x), int(y) - 1)
+    g.eval(f'Character.place(Engine.entity("trainer"), {x}, {y})\nDev.reply("")')
     g.wait(400)
     # (The warp of the tools leaves it facing down : through the door, it walks in, up ; turned before its message closes, nothing moves meanwhile)
     g.eval('Character.setDirection(Engine.entity("trainer"), 2)\nDev.reply("")')
@@ -60,7 +63,10 @@ def faced(g, t):
     # (Where they started : the room as the lab draws it, its door the trainer)
     start = subprocess.run([f"{ROOT}/build/bin/sad_ghost_lab", "draw", str(t.seed), str(GHOSTS)], capture_output=True, text=True).stdout.split("\n\n")[0]
     start = [line.replace("D", "T") for line in start.split("\n") if line]
-    t.check("back at the door, they where they started", after == start, "\n".join(after) + "\n  the start :\n" + "\n".join(start))
+    # (A ghost painted meanwhile, on its way across an outline, stays : the restless ones only are back where they started)
+    cells = lambda rows, c: {(x, y) for y, row in enumerate(rows) for x, v in enumerate(row) if v == c}
+    back = cells(after, "g") <= cells(start, "g") and cells(after, "G") <= cells(start, "o") and cells(after, "T") == cells(start, "T")
+    t.check("back at the door, the restless ones where they started", back, "\n".join(after) + "\n  the start :\n" + "\n".join(start))
 
 
 def cleared(g, t):

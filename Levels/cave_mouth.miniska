@@ -1,0 +1,30 @@
+# The mouths of the haunted cave (the Etude of the Forges and the Pinceaux ; World/Borders : Etude::Cave, its blocks WorldStreamer::stageEtude).
+# Side 0 : the mouth of the Forges (before it a chasm, its ice in winter) ; 1 : the one of the Pinceaux (a curtain of dead leaves, fallen in
+# autumn). The generator places them : enter, <k>, <side>, <room>, <x>, <y> (on the blocks of the mouth : into its room). Out of the outer
+# door of a room : leave (Levels/cave_door.miniska). Come in by one, out by the other : crossed (Levels/etude.miniska).
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Etude = import "wd:Levels/etude"
+
+enter = function(k: int, side: int, room: string, x: int, y: int) do
+	if Etude.done(k) == false
+		Engine.setVariable(Etude.variable(k) + "_depuis", side + 1)
+	end
+	Map.teleport(room, x, y)
+	Map.waitTransition()
+end
+
+leave = function(k: int, side: int, map: string, x: int, y: int, stroke: string) do
+	Map.teleport(map, x, y)
+	Map.waitTransition()
+	Etude.reach(k, side, stroke)
+end
+
+run = function(args: string[]) do
+	k = (args[1]: int)
+	side = (args[2]: int)
+	if args[0] == "enter"
+		enter(k, side, args[3], (args[4]: int), (args[5]: int))
+	end
+end

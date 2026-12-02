@@ -9,7 +9,7 @@ SEEDS = 1
 
 def setup(g, t):
     g.speed(10)
-    _scene(g, t.seed)
+    _scene(g, t.seed, quiet=True)
     k, middle, racines, marees = _etude(g, RACINES, MAREES)
     for name in (f"passage_{k}", f"etude_{k}", f"etude_{k}_fini", f"etude_{k}_depuis"):
         g.set(name, 0)

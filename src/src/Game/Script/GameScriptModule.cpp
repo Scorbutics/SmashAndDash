@@ -681,6 +681,10 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		worldState.roofView().setTime(static_cast<unsigned int>(std::max(0, Int(params[0]))));
 		return ska::NodeValue{};
 	});
+	m_builder.bindField("quiet", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.holdSpawns(params[0].nodeval<bool>());
+		return ska::NodeValue{};
+	});
 	m_builder.bindField("scene", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ worldState.storm().scene(Int(params[0])) };
 	});
@@ -807,7 +811,7 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	});
 	// The haunted cave (World/Haunt) : a room of its ghosts played from its seed
 	m_builder.bindField("haunt", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.haunt().start(static_cast<std::uint32_t>(Int(params[0])), Int(params[1]), Int(params[2]), Int(params[3]), params[4].nodeval<bool>(), Int(params[5]));
+		worldState.haunt().start(static_cast<std::uint32_t>(Int(params[0])), Int(params[1]), Int(params[2]), Int(params[3]), params[4].nodeval<bool>(), Int(params[5]), params[6].nodeval<bool>());
 		return ska::NodeValue{};
 	});
 	m_builder.bindField("hauntSolve", [&worldState](std::vector<ska::NodeValue>) {

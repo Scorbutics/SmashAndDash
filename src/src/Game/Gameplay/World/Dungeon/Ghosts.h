@@ -19,10 +19,12 @@ namespace ghosts {
 		int width = 0, height = 0;
 		// 1 : a wall (the edge of the room, its rocks)
 		std::vector<std::uint8_t> wall;
-		// The pencilled outlines, the ghosts where they start, the door (where the trainer comes in, and is put back)
+		// The pencilled outlines, the ghosts where they start, the door (where the trainer comes in, and is put back) ; its two doors, in the
+		// middle of its bottom and of its top edge (Entered : the one it comes in by)
 		std::vector<Block> outlines;
 		std::vector<Block> ghosts;
 		Block door;
+		Block bottom, top;
 		bool wallAt(int x, int y) const { return x < 0 || y < 0 || x >= width || y >= height || wall[static_cast<std::size_t>(y * width + x)] != 0; }
 	};
 
@@ -62,9 +64,11 @@ namespace ghosts {
 	// An action, then the ghosts when it is their time. Touched : the state is put back (Reset)
 	Event Act(const Room& room, State& state, const Action& action);
 
-	// A room drawn from its seed : width x height with its edge, a few rocks, "count" ghosts and as many outlines, the door in the middle of
-	// its bottom edge
+	// A room drawn from its seed : width x height with its edge, a few rocks, "count" ghosts and as many outlines, its two doors (the ghosts
+	// far from both), come in by the bottom one
 	Room Make(std::uint32_t seed, int count, int width = 11, int height = 9);
+	// The same room come in by its top door (true) or its bottom one
+	Room Entered(Room room, bool top);
 	// The fewest actions that clear it from its door (never touched), none within "most" states searched
 	std::optional<std::vector<Action>> Solve(const Room& room, std::size_t most = 4000000);
 	// The room as text : # wall, . floor, o an outline, g a ghost, D the door (T the trainer, G a ghost painted, O an outline filled)

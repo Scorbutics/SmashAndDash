@@ -45,13 +45,27 @@ namespace borders {
 
 	// The Etudes : the crossings between two neighbouring lands, a puzzle each (SCRIPTING.md "The Etudes" ; their blocks :
 	// WorldStreamer::stageEtude, their scripts : Levels/etude.miniska and one of their own). The Racines and the Marees : the dam (spring and
-	// summer : Levels/dam.miniska) ; the Racines and the Forges : the charcoal kiln (spring and winter : Levels/kiln.miniska)
-	enum class Etude { None, Dam, Kiln };
+	// summer : Levels/dam.miniska) ; the Racines and the Forges : the charcoal kiln (spring and winter : Levels/kiln.miniska) ; the Pinceaux and
+	// the Forges : the haunted cave (autumn and winter : its rooms, World/Dungeon/Cave)
+	enum class Etude { None, Dam, Kiln, Cave };
+	inline Etude EtudeOf(const Crossing& c) {
+		const auto a = static_cast<int>(c.a), b = static_cast<int>(c.b);
+		const auto low = std::min(a, b), high = std::max(a, b);
+		if (low == static_cast<int>(Land::Racines)) {
+			return high == static_cast<int>(Land::Marees) ? Etude::Dam : high == static_cast<int>(Land::Forges) ? Etude::Kiln : Etude::None;
+		}
+		// The Pinceaux and the Forges : the haunted cave (winter and autumn : Levels/cave_mouth.miniska, World/Dungeon/Cave)
+		return low == static_cast<int>(Land::Pinceaux) && high == static_cast<int>(Land::Forges) ? Etude::Cave : Etude::None;
+	}
+
 	// Where a block is in an Etude : out of it, its landings (a deck 2 blocks onto each bank), its band (the crest, each land its side)
 	enum class EtudePart { Out, Landing, Band };
 	constexpr double EtudeLanding = 2.;
 	// What a block of an Etude is (WorldStreamer::stageEtude draws it : its floors walked on, its walls)
-	enum class EtudeCell { Out, Water, Bed, Lily, Rocks, Deck, Ravine, Vines, Thicket, Ashes };
+	enum class EtudeCell { Out, Water, Bed, Lily, Rocks, Deck, Ravine, Vines, Thicket, Ashes,
+		// The haunted cave : its rock face, its mouths, the curtain of dead leaves over the one of the Pinceaux, the chasm before the one of
+		// the Forges (its ice in winter), the floor before a mouth
+		Rock, Mouth, Curtain, Chasm, Ice, CaveFloor };
 	// The state of an Etude : the season painted on its stones (-1 none), its lever (etude_<k> : the dam, the basin of the Racines high ;
 	// the kiln, lit), crossed once (etude_<k>_fini : open for good)
 	struct EtudeState {
@@ -59,14 +73,6 @@ namespace borders {
 		bool lever = false;
 		bool done = false;
 	};
-	inline Etude EtudeOf(const Crossing& c) {
-		const auto a = static_cast<int>(c.a), b = static_cast<int>(c.b);
-		if (std::min(a, b) != static_cast<int>(Land::Racines)) {
-			return Etude::None;
-		}
-		return std::max(a, b) == static_cast<int>(Land::Marees) ? Etude::Dam : std::max(a, b) == static_cast<int>(Land::Forges) ? Etude::Kiln : Etude::None;
-	}
-
 	struct Plan {
 		worldgen::Block start;
 		// The village of the start (its cell), how many were tried before it (0 : the first village of the generator)
@@ -114,6 +120,9 @@ namespace borders {
 		EtudePart etudePart(int k, int x, int y) const;
 		// What a block of the Etude of the crossing k is, in that state (its landings and its crest a deck, each land its side : its rules)
 		EtudeCell etudeCell(int k, int x, int y, const EtudeState& state) const;
+		// The block of the Etude of the crossing k nearest to the point of its frame (u along, "t" across : its sign the side, < 0 : a) ; its
+		// band and landings only (the haunted cave : before its mouths, where the trainer comes out)
+		worldgen::Block etudeSpot(int k, double u, double t) const;
 		// The crossing a block is in (its way through the paper), -1 : none
 		int crossingAt(int x, int y) const;
 		// The player, with these tints (a bit each) and those crossings opened (a bit each), may stand on this block

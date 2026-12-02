@@ -1,10 +1,11 @@
 // tools/ghost-lab : the rooms of the haunted cave (World/Dungeon/Ghosts), without the game
-//   draw <seed> <ghosts>                 the room, then its shortest way played, step by step
-//   seeds <first> <last> <ghosts> [min max]   each seed : solved or not, its length ; the ones whose shortest way is between min and max
+//   draw <seed> <ghosts> [top]           the room (come in by its top door : top), then its shortest way played, step by step
+//   seeds <first> <last> <ghosts> [min max]   each seed : solved from both its doors or not, the longer way ; the ones between min and max
 //   test <first> <last> <ghosts>         exit 1 when fewer than 3 in 4 of those rooms are solved, or a solution replayed does not clear it
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <algorithm>
 #include <string>
 #include "Game/Gameplay/World/Dungeon/Ghosts.h"
 
@@ -31,7 +32,7 @@ namespace {
 int main(int argc, char** argv) {
 	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
 	if (mode == "draw" && argc >= 4) {
-		const auto room = ghosts::Make(static_cast<std::uint32_t>(std::atoll(argv[2])), std::atoi(argv[3]));
+		const auto room = ghosts::Entered(ghosts::Make(static_cast<std::uint32_t>(std::atoll(argv[2])), std::atoi(argv[3])), argc > 4 && std::string{ argv[4] } == "top");
 		std::printf("%s\n", ghosts::Draw(room).c_str());
 		const auto way = ghosts::Solve(room);
 		if (!way) {
@@ -53,12 +54,15 @@ int main(int argc, char** argv) {
 		const auto begin = std::chrono::steady_clock::now();
 		for (auto seed = first; seed <= last; seed++) {
 			const auto room = ghosts::Make(static_cast<std::uint32_t>(seed), count);
+			// (Come in by either door : a room of the haunted cave is crossed both ways)
+			const auto up = ghosts::Entered(room, true);
 			const auto way = ghosts::Solve(room);
+			const auto back = way ? ghosts::Solve(up) : std::nullopt;
 			total++;
-			if (way) {
+			if (way && back) {
 				solved++;
-				broken += Replays(room, *way) ? 0 : 1;
-				const auto n = static_cast<int>(way->size());
+				broken += Replays(room, *way) && Replays(up, *back) ? 0 : 1;
+				const auto n = static_cast<int>(std::max(way->size(), back->size()));
 				if (n >= low && n <= high) {
 					kept++;
 					if (mode == "seeds") std::printf("%d %d\n", seed, n);

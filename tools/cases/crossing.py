@@ -74,7 +74,7 @@ def _warp(g, x, y, seed=1):
     g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40)
     g.wait(400)
     # (Nothing wild around, the dice as given : what the case before left in this game does not change the walk)
-    _scene(g, seed)
+    _scene(g, seed, quiet=True)
 
 
 def _walk(g, x, y, middle=None):
@@ -111,7 +111,7 @@ def _paint(g, k, season):
 
 def setup(g, t):
     g.speed(10)
-    _scene(g, t.seed)
+    _scene(g, t.seed, quiet=True)
     t.data = _crossing(g)
 
 

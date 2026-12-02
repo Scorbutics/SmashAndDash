@@ -22,8 +22,8 @@ public:
 
 	explicit Haunt(WorldState& worldState) : m_worldState(worldState) {}
 	// The room of that seed, its first block at (x0, y0) of the map ; "outlines" : drawn (shown) or not (hidden : not yet the autumn).
-	// The ghosts already painted ("painted" : one bit each) stay so
-	void start(std::uint32_t seed, int count, int x0, int y0, bool outlines, int painted);
+	// The ghosts already painted ("painted" : one bit each) stay so ; come in by its top door ("top") or its bottom one
+	void start(std::uint32_t seed, int count, int x0, int y0, bool outlines, int painted, bool top);
 	void stop() { m_room.reset(); m_plan.clear(); }
 	// The tools : the room played from its door by its shortest way (ghosts::Solve), an action each half a Step, the trainer's steps forced
 	// (the real ghosts, the real events and script) ; false : no room, no way

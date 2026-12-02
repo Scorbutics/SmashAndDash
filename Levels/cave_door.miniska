@@ -1,0 +1,40 @@
+# The doors of the rooms of the haunted cave (dungeon::HauntedCave) : the one the trainer came in by always lets it out ; the other one only
+# once the room is cleared (until then : bare paper, unfinished). through, <door>, <map>, <x>, <y> (into the next room) ; out, <door>, <k>,
+# <side>, <map>, <x>, <y>, <stroke> (out of a mouth : Levels/cave_mouth.miniska). <door> : 0 its bottom one, 1 its top one.
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Character = import "bind:game.character"
+Map = import "bind:game.map"
+Cave = import "wd:Levels/cave"
+Mouth = import "wd:Levels/cave_mouth"
+
+# It may go : the room cleared, or by the door it came in
+open = function(door: int) : bool do
+	return Cave.done() || Engine.variable(Cave.painted() + "_entree") == door
+end
+
+# Refused : back into the room, the block before the door (not the map again : its room would take it for the door it came in by)
+refuse = function(door: int) do
+	player = Engine.entity("trainer")
+	step = 0 - 1
+	if door == 1
+		step = 1
+	end
+	Character.place(player, Map.blockX(player), Map.blockY(player) + step)
+	Cave.facesIn(door == 1)
+	GameDialog.message("Le passage n'est qu'un blanc de papier : la salle n'est pas achevée.")
+end
+
+run = function(args: string[]) do
+	door = (args[1]: int)
+	if open(door) == false
+		refuse(door)
+		return
+	end
+	if args[0] == "through"
+		Map.teleport(args[2], (args[3]: int), (args[4]: int))
+		Map.waitTransition()
+	else if args[0] == "out"
+		Mouth.leave((args[2]: int), (args[3]: int), args[4], (args[5]: int), (args[6]: int), args[7])
+	end
+end
