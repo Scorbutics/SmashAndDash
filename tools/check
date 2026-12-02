@@ -88,7 +88,9 @@ RULES = (
     (r"Levels/croquis(_room)?\.miniska|tools/cases/croquis\.py|tools/croquis/.*", ("build", "tests", "cases:croquis")),
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),
     # The borders of the painted world : their plan (World/Borders, its lab), the stones of the crossings
-    (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|Levels/crossing\.miniska|tools/cases/crossing\.py", ("build", "tests", "cases:crossing,dam,kiln,gallery,haunted,island")),
+    (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|Levels/crossing\.miniska|tools/cases/crossing\.py", ("build", "tests", "cases:crossing,dam,kiln,gallery,haunted,island,place")),
+    # The places (WorldState::placeAt : the brush, the boldness of the wild Pokemon by place ; the Blank islands : World/Borders above)
+    (r"tools/cases/place\.py", ("build", "tests", "cases:place")),
     # The way home (and the audit of the pits it gets the trainer out of)
     (r"Levels/home\.miniska|tools/cases/home\.py|tools/pits|tools/agent/ground\.miniska", ("build", "tests", "cases:home")),
     # (Its tool of the look : nobody's game)
@@ -104,7 +106,7 @@ RULES = (
     (r"tools/craft", ("build", "craft")),
     # The battles : their C++, their rules, the data of the species and of the skills
     (r"src/src/Game/Gameplay/Fight/.*|src/src/Game/Gameplay/State/StateFight\..*|src/src/Game/Graphic/GUI/GUIBattle\..*|Data/Battle/.*|src/src/Game/Gameplay/Data/Team\..*",
-     ("build", "tests", "cases:fight,walk,storm,roof,craft")),
+     ("build", "tests", "cases:fight,walk,storm,roof,craft,place")),
     (r"Data/Monsters/.*|Data/Skills/.*", ("build", "tests", "species", "cases:fight,walk,storm,roof,craft")),
     # The wild Pokemon on the map, the traps
     (r"src/src/Game/Gameplay/Mobs/.*", ("build", "tests", "rooms", "cases:fight,walk,storm,dungeon,tower")),

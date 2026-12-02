@@ -21,7 +21,10 @@ void ZoneBanner::refresh(unsigned int ellapsedTime) {
 	if (level <= 0) {
 		return;
 	}
-	const auto name = m_worldState.getBattleRules().zoneName(level);
+	// (A Blank island : its own name, whatever the level there)
+	const auto player = m_worldState.playerPosition();
+	const auto blank = player && m_worldState.placeAt(static_cast<int>((player->x + 24.F) / 48.F), static_cast<int>((player->y + 36.F) / 48.F)) == WorldState::Place::Blank;
+	const auto name = blank ? std::string{ "Île blanche" } : m_worldState.getBattleRules().zoneName(level);
 	const auto season = m_worldState.season();
 	if (name.empty() || (name == m_zone && (season == m_season || season < 0))) {
 		return;

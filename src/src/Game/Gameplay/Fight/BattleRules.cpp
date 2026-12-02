@@ -220,14 +220,14 @@ float BattleRules::stageMultiplier(int stage) {
 	return denominator <= 0 ? 1.F : static_cast<float>(numerator) / static_cast<float>(denominator);
 }
 
-std::string BattleRules::attitude(int monster, int level, int teamLevel, int roll) {
+std::string BattleRules::attitude(int monster, int level, int teamLevel, int roll, int place) {
 	return callString(m_encountersFile, "attitude", { ska::NodeValue{ static_cast<ska::Integer>(monster) }, ska::NodeValue{ static_cast<ska::Integer>(level) },
-		ska::NodeValue{ static_cast<ska::Integer>(teamLevel) }, ska::NodeValue{ static_cast<ska::Integer>(roll) } }, "passive");
+		ska::NodeValue{ static_cast<ska::Integer>(teamLevel) }, ska::NodeValue{ static_cast<ska::Integer>(roll) }, ska::NodeValue{ static_cast<ska::Integer>(place) } }, "passive");
 }
 
-std::string BattleRules::grade(int monster, int level, int roll) {
+std::string BattleRules::grade(int monster, int level, int roll, int place) {
 	return callString(m_encountersFile, "grade", { ska::NodeValue{ static_cast<ska::Integer>(monster) }, ska::NodeValue{ static_cast<ska::Integer>(level) },
-		ska::NodeValue{ static_cast<ska::Integer>(roll) } }, "ordinary");
+		ska::NodeValue{ static_cast<ska::Integer>(roll) }, ska::NodeValue{ static_cast<ska::Integer>(place) } }, "ordinary");
 }
 
 int BattleRules::gradeLevel(const std::string& grade) {
@@ -295,8 +295,8 @@ int BattleRules::pack(int monster, int zone, int teamLevel, int roll, int roll2)
 		ska::NodeValue{ static_cast<ska::Integer>(teamLevel) }, ska::NodeValue{ static_cast<ska::Integer>(roll) }, ska::NodeValue{ static_cast<ska::Integer>(roll2) } }, ska::Integer{ 0 }), ska::Integer{ 0 }, ska::Integer{ 5 }));
 }
 
-int BattleRules::sight(const int gap) {
-	return static_cast<int>(std::clamp(call(m_encountersFile, "sight", { ska::NodeValue{ static_cast<ska::Integer>(gap) } }, ska::Integer{ 5 }), ska::Integer{ 1 }, ska::Integer{ 12 }));
+int BattleRules::sight(const int gap, const int place) {
+	return static_cast<int>(std::clamp(call(m_encountersFile, "sight", { ska::NodeValue{ static_cast<ska::Integer>(gap) }, ska::NodeValue{ static_cast<ska::Integer>(place) } }, ska::Integer{ 5 }), ska::Integer{ 1 }, ska::Integer{ 14 }));
 }
 
 unsigned int BattleRules::fleeTime(const int gap) {

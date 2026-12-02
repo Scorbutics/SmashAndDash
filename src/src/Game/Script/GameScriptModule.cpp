@@ -681,6 +681,13 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		worldState.roofView().setTime(static_cast<unsigned int>(std::max(0, Int(params[0]))));
 		return ska::NodeValue{};
 	});
+	m_builder.bindField("place", [&worldState](std::vector<ska::NodeValue>) {
+		const auto player = worldState.playerPosition();
+		if (!player) {
+			return ska::NodeValue{ ska::Integer{ 1 } };
+		}
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.placeAt(static_cast<int>((player->x + 24.F) / 48.F), static_cast<int>((player->y + 36.F) / 48.F))) };
+	});
 	m_builder.bindField("quiet", [&worldState](std::vector<ska::NodeValue> params) {
 		worldState.holdSpawns(params[0].nodeval<bool>());
 		return ska::NodeValue{};

@@ -28,6 +28,10 @@ namespace borders {
 	constexpr int Paper = 16;
 	// The faded place of a crossing : how wide its way through the paper is
 	constexpr int CrossingWidth = 7;
+	// The Blank islands : in each square of BlankSquare x BlankSquare regions, a disc of BlankRadius blocks in the Beyond, far from its edge :
+	// the world there hardly takes colours (the brush paints 2 blocks), its wild Pokemon very hostile, the best rewards (WorldState::placeAt)
+	constexpr int BlankSquare = 4;
+	constexpr int BlankRadius = 40;
 	// The crossings of the second ring : a patch of paper in the Beyond (Crossing::line), half as wide along its way as this
 	constexpr int Island = 6;
 	constexpr double IslandWide = CrossingWidth / 2. + 4.5;
@@ -141,6 +145,9 @@ namespace borders {
 		// The Etudes of the second ring (Island) : placed in the Beyond, past the way out of their first land (the Racines : the herbarium ;
 		// the Marees : the amphora), on dry ground ; none placed yet (a plan saved before them) : added. True : added
 		bool addIslands(worldgen::Infinite& world);
+		// The middle of the Blank island of a square of regions (BlankSquare), none ; a block in one
+		std::optional<worldgen::Block> blankIsland(int sx, int sy) const;
+		bool blankAt(int x, int y) const;
 		// The crossing a block is in (its way through the paper), -1 : none
 		int crossingAt(int x, int y) const;
 		// The player, with these tints (a bit each) and those crossings opened (a bit each), may stand on this block

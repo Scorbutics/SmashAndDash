@@ -426,6 +426,32 @@ bool borders::Borders::addIslands(worldgen::Infinite& world) {
 	return added;
 }
 
+std::optional<worldgen::Block> borders::Borders::blankIsland(const int sx, const int sy) const {
+	constexpr auto RegionSide = 320;
+	// (A region of the square, a place in it, from the seed ; only in the Beyond, its disc away from the outer edge and its paper)
+	const auto n = static_cast<int>(worldgen::H01(sx, sy, m_seed + 4410) * BlankSquare * BlankSquare);
+	const auto rx = sx * BlankSquare + n % BlankSquare, ry = sy * BlankSquare + n / BlankSquare;
+	const auto x = rx * RegionSide + 64 + static_cast<int>(worldgen::H01(rx, ry, m_seed + 4411) * (RegionSide - 128));
+	const auto y = ry * RegionSide + 64 + static_cast<int>(worldgen::H01(rx, ry, m_seed + 4412) * (RegionSide - 128));
+	if (landAt(x, y) != Land::Beyond || paperAt(x + 0.5, y + 0.5, false) > -(BlankRadius + Paper)) {
+		return std::nullopt;
+	}
+	return worldgen::Block{ x, y };
+}
+
+bool borders::Borders::blankAt(const int x, const int y) const {
+	constexpr auto Side = 320 * BlankSquare;
+	const auto sx = worldgen::FloorDiv(x, Side), sy = worldgen::FloorDiv(y, Side);
+	for (auto j = sy - 1; j <= sy + 1; j++) {
+		for (auto i = sx - 1; i <= sx + 1; i++) {
+			if (const auto c = blankIsland(i, j); c && (c->first - x) * (c->first - x) + (c->second - y) * (c->second - y) <= BlankRadius * BlankRadius) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 bool borders::Borders::inCrossing(const Crossing& c, const int x, const int y) const {
 	if (c.line == Island) {
 		const auto [u, t] = IslandFrame(c, x, y);

@@ -417,6 +417,15 @@ int main(int argc, char** argv) {
 			}
 		}
 		std::printf("around the start (13 x 13 regions) : %d inside, %d in the Beyond, and the Tree\n", inside, beyond);
+		// The Blank islands around (their middle)
+		const auto sx = worldgen::FloorDiv(plan->start.first, 320 * BlankSquare), sy = worldgen::FloorDiv(plan->start.second, 320 * BlankSquare);
+		for (auto j = sy - 2; j <= sy + 2; j++) {
+			for (auto i = sx - 2; i <= sx + 2; i++) {
+				if (const auto c = b.blankIsland(i, j)) {
+					std::printf("blank island at %d %d\n", c->first, c->second);
+				}
+			}
+		}
 		return 0;
 	}
 	if (mode == "etude" && argc >= 8) {

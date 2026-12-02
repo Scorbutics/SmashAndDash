@@ -85,7 +85,8 @@ public:
 	// The encounters (Data/Battle/encounters.miniska) : the attitude of a wild Pokemon on the map ("aggressive" : it
 	// charges the player in sight, "fearful" : it runs away, "passive" : it wanders ; "teamLevel" : the level of the first
 	// Pokemon of the team able to fight, "roll" 0 .. 99), the size of the dice of a group, the companions
-	std::string attitude(int monster, int level, int teamLevel, int roll);
+	// ("place" : where it appears, WorldState::Place : 0 the valley, 1 a land, 2 the Beyond, 3 a Blank island)
+	std::string attitude(int monster, int level, int teamLevel, int roll, int place = 1);
 	// How it arrives on the map : "fly", "hideout" (Data/Battle/arrivals.miniska places it) or "walk"
 	std::string arrival(int monster);
 	// How often a species is met (1000 : the most common), from its capture rate
@@ -101,7 +102,7 @@ public:
 	// The grades (Mobs/Grade.h, Data/Battle/encounters.miniska) : the grade of a wild Pokemon appearing alone ("roll" 0 ..
 	// 999), the levels a grade adds, its size and its stats (percent) ; the experience it gives (percent,
 	// rewards.miniska)
-	std::string grade(int monster, int level, int roll);
+	std::string grade(int monster, int level, int roll, int place = 1);
 	int gradeLevel(const std::string& grade);
 	int gradeScale(const std::string& grade);
 	int gradeStats(const std::string& grade);
@@ -117,7 +118,7 @@ public:
 	// A pack : its size (0 : alone) ; "teamLevel" : the zone above the team, more often
 	int pack(int monster, int zone, int teamLevel, int roll, int roll2);
 	// How far an aggressive wild Pokemon sees the player (blocks), "gap" : its level minus the team's
-	int sight(int gap);
+	int sight(int gap, int place = 1);
 	// How long the player stays out of the arena to flee (ms), "gap" : the level of the wild Pokemon minus its Pokemon's
 	unsigned int fleeTime(int gap);
 	int groupSize();

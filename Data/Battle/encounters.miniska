@@ -6,23 +6,27 @@ Math = import "bind:std.native.math"
 # The attitude of a wild Pokemon on the map, decided when it appears : "aggressive" (it charges the player in sight),
 # "fearful" (it runs away from the player), "passive" (it wanders, the player walks into it to fight). "level" : its
 # level, "teamLevel" : the level of the first Pokemon of the team able to fight, "roll" : 0 .. 99.
-# Stronger than the team : more often aggressive ; weaker : more often fearful.
-attitude = function(monster: int, level: int, teamLevel: int, roll: int) : string do
+# Stronger than the team : more often aggressive ; weaker : more often fearful. "place" : where it appears (WorldState::Place : 0 the
+# valley, calmer ; 1 a land ; 2 the Beyond, fiercer ; 3 a Blank island, very hostile).
+Valley = 0
+Beyond = 2
+Blank = 3
+
+attitude = function(monster: int, level: int, teamLevel: int, roll: int, place: int) : string do
 	gap = level - teamLevel
 	aggressive = 30 + 10 * gap
-	if aggressive < 10
-		aggressive = 10
-	end
-	if aggressive > 70
-		aggressive = 70
-	end
 	fearful = 30 - 10 * gap
-	if fearful < 10
-		fearful = 10
+	if place == Valley
+		aggressive = aggressive - 15
+		fearful = fearful + 10
+	else if place == Beyond
+		aggressive = aggressive + 10
+	else if place == Blank
+		aggressive = aggressive + 40
+		fearful = 5
 	end
-	if fearful > 60
-		fearful = 60
-	end
+	aggressive = Math.clamp(aggressive, 5, 90)
+	fearful = Math.clamp(fearful, 5, 60)
 	if roll < aggressive
 		return "aggressive"
 	end
@@ -257,8 +261,13 @@ alphaOdds = function() : int do
 	return 40
 end
 
-grade = function(monster: int, level: int, roll: int) : string do
-	if roll * alphaOdds() < 1000
+# (A Blank island : an alpha 8 times as often, its rewards)
+grade = function(monster: int, level: int, roll: int, place: int) : string do
+	odds = alphaOdds()
+	if place == Blank
+		odds = odds / 8
+	end
+	if roll * odds < 1000
 		return "alpha"
 	end
 	return "ordinary"
@@ -320,9 +329,16 @@ pack = function(monster: int, zone: int, teamLevel: int, roll: int, roll2: int) 
 	return 2 + roll2 % (largest - 1)
 end
 
-# How far an aggressive wild Pokemon sees the player (blocks) : farther when it is above the team ("gap" : its level minus the team's)
-sight = function(gap: int) : int do
-	return Math.clamp(5 + gap / 2, 5, 9)
+# How far an aggressive wild Pokemon sees the player (blocks) : farther when it is above the team ("gap" : its level minus the team's), in
+# the Beyond, on a Blank island most of all
+sight = function(gap: int, place: int) : int do
+	far = Math.clamp(5 + gap / 2, 5, 9)
+	if place == Beyond
+		far = far + 1
+	else if place == Blank
+		far = far + 4
+	end
+	return far
 end
 
 # How long the player stays out of the arena to flee (ms) : longer far below the wild Pokemon ("gap" : its level minus the player's one)

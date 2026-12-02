@@ -130,3 +130,4 @@ haunt = function(seed: int, count: int, x0: int, y0: int, outlines: bool, painte
 haunted = function() : string do return "" end
 hauntSolve = function() : bool do return false end
 quiet = function(held: bool) do end
+place = function() : int do return 1 end

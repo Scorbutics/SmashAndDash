@@ -535,6 +535,18 @@ bool WorldState::holdsCarnet() {
 	return trainer != nullptr && m_entityManager.hasComponent<CarnetComponent>(*trainer);
 }
 
+WorldState::Place WorldState::placeAt(const int x, const int y) {
+	const auto* edges = m_streamer != nullptr && outdoors() ? m_streamer->borders() : nullptr;
+	if (edges == nullptr) {
+		return Place::Land;
+	}
+	if (edges->blankAt(x, y)) {
+		return Place::Blank;
+	}
+	const auto land = edges->landAt(x, y);
+	return land == borders::Land::Valley ? Place::Valley : land == borders::Land::Beyond ? Place::Beyond : Place::Land;
+}
+
 bool WorldState::trainerRuns() {
 	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
 	if (trainer == nullptr || !m_entityManager.hasComponent<RunnerComponent>(*trainer)) {
@@ -844,7 +856,10 @@ void WorldState::updatePainted(const unsigned int ellapsedTime) {
 	}
 	// The place the game starts from is known
 	// (The big brush : Data/Craft/recipes.miniska)
-	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() && !starting() ? 20.F : m_storm->brushWeak() ? 2.F : (m_carnet.claimed("grand_pinceau") ? 11.F : 8.F)) > 0 || m_paintedChanged;
+	// (Its radius by the place : 8 in the valley and the lands, 5 in the Beyond, 2 on a Blank island ; the big brush 3 more, Data/Craft/recipes)
+	const auto place = placeAt(x, y);
+	const auto radius = (place == Place::Blank ? 2.F : place == Place::Beyond ? 5.F : 8.F) + (m_carnet.claimed("grand_pinceau") ? 3.F : 0.F);
+	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() && !starting() ? 20.F : m_storm->brushWeak() ? 2.F : radius) > 0 || m_paintedChanged;
 	// The start of a new game : the share of its village painted, for the lesson of the brush (Levels/start.miniska, depart_village_peint)
 	m_villageCount += ellapsedTime;
 	if (m_paintedChanged && m_villageCount >= 500 && starting()) {
@@ -990,7 +1005,11 @@ ska::EntityId WorldState::createWild(const int monster, const int level, const i
 	wild.stay = stay;
 	// (Above the team, an aggressive one sees farther)
 	// (Asked before : the arrivals and the lairs create it from a script, no rule can be asked while it runs)
-	const auto sight = m_sights.find(level);
+	// (Asked before, by its level and its place ; the place of where it came from else)
+	auto sight = m_sights.find({ level, static_cast<int>(placeAt(block.x, block.y)) });
+	if (sight == m_sights.end()) {
+		sight = std::find_if(m_sights.begin(), m_sights.end(), [level](const auto& s) { return s.first.first == level; });
+	}
 	wild.sight = sight != m_sights.end() ? sight->second : WildPokemonComponent{}.sight;
 	// Random : it wanders block by block, as the characters (GridMovementSystem). Predefined paths are not written in the
 	// data : it stays, unless it charges the player or runs away from it
@@ -1218,7 +1237,8 @@ bool WorldState::spawnOne(const int idMob, const int zoneLevel, const int pathTy
 	const auto blockSize = static_cast<int>(m_world.getBlockSize());
 	// Its grade (an alpha, rarely : Mobs/Grade.h), the levels it adds ; how it arrives (Data/Battle/encounters.miniska) ;
 	// its attitude towards the player, its grade after it ("aggressive:alpha" : the arrival keeps it)
-	const auto grade = forcedGrade.empty() ? m_battleRules->grade(idMob, zoneLevel, rand() % 1000) : forcedGrade;
+	const auto place = static_cast<int>(placeAt(near.x / blockSize, near.y / blockSize));
+	const auto grade = forcedGrade.empty() ? m_battleRules->grade(idMob, zoneLevel, rand() % 1000, place) : forcedGrade;
 	// A pack (an ordinary one only : its leader is its grade) : they walk in together (Data/Battle/encounters.miniska pack)
 	if (forcedGrade.empty() && grade == "ordinary") {
 		const auto size = m_battleRules->pack(idMob, zoneLevel, teamLevel(), rand() % 100, rand() % 100);
@@ -1231,7 +1251,7 @@ bool WorldState::spawnOne(const int idMob, const int zoneLevel, const int pathTy
 	}
 	const auto level = std::min(100, zoneLevel + m_battleRules->gradeLevel(grade));
 	m_gradeScales[grade] = m_battleRules->gradeScale(grade);
-	m_sights[level] = m_battleRules->sight(level - teamLevel());
+	m_sights[{ level, place }] = m_battleRules->sight(level - teamLevel(), place);
 	auto arrival = m_battleRules->arrival(idMob);
 	if (arrival == "walk") {
 		const auto found = std::find_if(species().begin(), species().end(), [idMob](const Species& s) { return s.id == idMob; });
@@ -1245,7 +1265,7 @@ bool WorldState::spawnOne(const int idMob, const int zoneLevel, const int pathTy
 		arrival = "swim";
 	}
 
-	const auto attitude = Bearing(m_battleRules->attitude(idMob, level, teamLevel(), rand() % 100), GradeFromName(grade));
+	const auto attitude = Bearing(m_battleRules->attitude(idMob, level, teamLevel(), rand() % 100, place), GradeFromName(grade));
 	if (arrival != "walk") {
 		// It flies in, it comes out of a hideout : the script places it (Data/Battle/arrivals.miniska), the dice rolled here
 		const auto playerBlock = ska::Point<int>{ (near.x + blockSize / 2) / blockSize, (near.y + blockSize / 2) / blockSize };
@@ -1335,8 +1355,9 @@ bool WorldState::spawnPack(const int idMob, const int zoneLevel, const int size,
 	// share its attitude
 	const auto leaderLevel = std::min(100, zoneLevel + m_battleRules->gradeLevel(GradeName(Grade::Leader)));
 	const auto team = teamLevel();
-	const auto attitude = m_battleRules->attitude(idMob, leaderLevel, team, rand() % 100);
-	m_sights[leaderLevel] = m_battleRules->sight(leaderLevel - team);
+	const auto place = static_cast<int>(placeAt(near.x / static_cast<int>(m_world.getBlockSize()), near.y / static_cast<int>(m_world.getBlockSize())));
+	const auto attitude = m_battleRules->attitude(idMob, leaderLevel, team, rand() % 100, place);
+	m_sights[{ leaderLevel, place }] = m_battleRules->sight(leaderLevel - team, place);
 	auto leader = ska::EntityId{};
 	const auto pack = 1 + rand() % 999999999;
 	if (!walkInAt(idMob, leaderLevel, 1, Bearing(attitude, Grade::Leader, pack), near, angle, rmin, rmax, idBlocks, &leader)) {
@@ -1354,7 +1375,7 @@ bool WorldState::spawnPack(const int idMob, const int zoneLevel, const int size,
 					continue;
 				}
 				const auto level = m_battleRules->companionLevel(zoneLevel, rand() % 3 - 1);
-				m_sights[level] = m_battleRules->sight(level - team);
+				m_sights[{ level, place }] = m_battleRules->sight(level - team, place);
 				createWild(idMob, level, 1, Bearing(attitude, Grade::Ordinary, pack), { lx + dx, ly + dy }, std::nullopt);
 				members++;
 			}

@@ -332,7 +332,8 @@ public:
 	// The size of each grade met (percent)
 	std::map<std::string, int> m_gradeScales;
 	// How far an aggressive wild Pokemon of a level sees the player, asked as it is spawned (encounters.miniska sight)
-	std::map<int, int> m_sights;
+	// How far an aggressive wild Pokemon sees, by its level and its place (asked before a script places it : WorldState::createWild)
+	std::map<std::pair<int, int>, int> m_sights;
 	struct Guard { int monster; int level; std::string grade; ska::Point<int> block; std::string attitude = "passive"; };
 	ska::Rectangle m_roomArea{};
 	std::vector<Guard> m_guardsToPlace;
@@ -368,6 +369,10 @@ public:
 	// The tools (Map.quiet) : no wild Pokemon come of themselves (a scene of a case)
 	bool spawnsHeld() const override { return m_spawnsHeld; }
 	void holdSpawns(bool held) { m_spawnsHeld = held; }
+	// Where a block of the world is (World/Borders) : the valley, a land, the Beyond, a Blank island (Borders::blankAt) ; a room, a world without
+	// borders : a land. The brush paints more or less there, the wild Pokemon are calmer or fiercer (Data/Battle/encounters.miniska)
+	enum class Place { Valley = 0, Land = 1, Beyond = 2, Blank = 3 };
+	Place placeAt(int x, int y);
 	// The run (its RunnerComponent : the first Croquis) works outdoors only in a region painted at least this much (percents ; trainerRuns)
 	static constexpr int RunShare = 10;
 	// The same one, changed by the storms
