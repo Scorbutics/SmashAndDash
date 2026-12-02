@@ -38,14 +38,15 @@ gone = function() : bool do
 	if Engine.variable("electhor_parti") == 0
 		return false
 	end
+	# (Under a calm sky, gone ; under a storm, gone while it is the one it flew from : orage_debut, Levels/storm.miniska)
 	if Engine.variable("orage") != 0
 		return Engine.variable("orage_debut") == Engine.variable("electhor_orage")
 	end
-	return Engine.variable("orage_dernier") + 2 == Engine.variable("electhor_parti")
+	return true
 end
 
 flown = function() do
-	Engine.setVariable("electhor_parti", Engine.variable("orage_dernier") + 2)
+	Engine.setVariable("electhor_parti", 1)
 	Engine.setVariable("electhor_orage", Engine.variable("orage_debut"))
 end
 
