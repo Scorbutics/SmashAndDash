@@ -150,7 +150,24 @@ int borders::Borders::bend() {
 	return cut;
 }
 
+namespace {
+	// The frame of an island : "u" along its way (across the radius), "t" across it (along the radius, < 0 : toward the valley)
+	std::pair<double, double> IslandFrame(const borders::Crossing& c, const double x, const double y) {
+		const auto dx = x - (c.at.first + 0.5), dy = y - (c.at.second + 0.5);
+		return { -dx * std::sin(c.param) + dy * std::cos(c.param), dx * std::cos(c.param) + dy * std::sin(c.param) };
+	}
+}
+
 borders::Land borders::Borders::landAt(const int x, const int y) const {
+	// (An island of the second ring : its patch of paper)
+	for (const auto& c : m_plan.crossings) {
+		if (c.line == Island) {
+			const auto [u, t] = IslandFrame(c, x, y);
+			if (std::abs(t) < Paper / 2. && std::abs(u) < IslandWide) {
+				return Land::Paper;
+			}
+		}
+	}
 	const auto dx = static_cast<double>(x - m_plan.start.first), dy = static_cast<double>(y - m_plan.start.second);
 	const auto r = std::sqrt(dx * dx + dy * dy);
 	const auto a = std::atan2(dy, dx);
@@ -205,6 +222,12 @@ double borders::Borders::paperAt(const double x, const double y, const bool cros
 			}
 		}
 	}
+	for (const auto& c : m_plan.crossings) {
+		if (c.line == Island) {
+			const auto [u, t] = IslandFrame(c, x, y);
+			in = std::max(in, std::min(Half - std::abs(t), IslandWide - std::abs(u)));
+		}
+	}
 	if (in > 0. && crossings) {
 		const auto bx = static_cast<int>(std::floor(x)), by = static_cast<int>(std::floor(y));
 		if (crossingAt(bx, by) >= 0) {
@@ -216,6 +239,9 @@ double borders::Borders::paperAt(const double x, const double y, const bool cros
 
 std::pair<double, double> borders::Borders::crossingFrame(const int k, const double x, const double y) const {
 	const auto& c = m_plan.crossings[static_cast<std::size_t>(k)];
+	if (c.line == Island) {
+		return IslandFrame(c, x, y);
+	}
 	const auto dx = x - m_plan.start.first, dy = y - m_plan.start.second;
 	const auto r = std::sqrt(dx * dx + dy * dy);
 	const auto a = std::atan2(dy, dx);
@@ -275,6 +301,18 @@ namespace {
 				return borders::EtudeCell::Water;
 			}
 			return Path(u, t) || (static_cast<int>(std::floor(u)) + static_cast<int>(std::floor(t))) % 2 != 0 ? borders::EtudeCell::Bed : borders::EtudeCell::Canvas;
+		case borders::Etude::Herbarium:
+			// The Racines : a ravine, its vines grown across in spring ; the Pinceaux : water, the raft of the leaves of the autumn
+			if (land == borders::Land::Racines) {
+				return (s.done || s.season == 0) && Path(u, t) ? borders::EtudeCell::Vines : borders::EtudeCell::Ravine;
+			}
+			return (s.done || s.season == 2) && Path(u, t) ? borders::EtudeCell::Raft : borders::EtudeCell::Water;
+		case borders::Etude::Amphora:
+			// The Forges : a chasm, its ice in winter along the way ; the Marees : water, drained in summer
+			if (land == borders::Land::Forges) {
+				return (s.done || s.season == 3) && Path(u, t) ? borders::EtudeCell::Ice : borders::EtudeCell::Chasm;
+			}
+			return s.done || s.season == 1 ? borders::EtudeCell::Bed : borders::EtudeCell::Water;
 		case borders::Etude::Cave:
 			// (Its rock all over the band, its mouths : etudeCell)
 			return borders::EtudeCell::Rock;
@@ -331,7 +369,59 @@ worldgen::Block borders::Borders::etudeSpot(const int k, const double u, const d
 	return best;
 }
 
+bool borders::Borders::addIslands(worldgen::Infinite& world) {
+	for (const auto& c : m_plan.crossings) {
+		if (c.line == Island) {
+			return false;
+		}
+	}
+	const auto [sx, sy] = m_plan.start;
+	const auto pairs = std::array<std::pair<Land, Land>, 2>{ std::pair{ Land::Racines, Land::Pinceaux }, std::pair{ Land::Marees, Land::Forges } };
+	auto added = false;
+	for (const auto& [first, second] : pairs) {
+		// Past the way out of the first land (its outer crossing), at the same angle, the nearest place dry all over
+		const auto out = std::find_if(m_plan.crossings.begin(), m_plan.crossings.end(), [first = first](const Crossing& c) { return c.line == 1 && c.a == first; });
+		if (out == m_plan.crossings.end()) {
+			continue;
+		}
+		const auto a0 = out->param;
+		auto found = std::optional<Crossing>{};
+		for (auto r = outerAt(a0) + Paper + 24.; r < outerAt(a0) + 220. && !found; r += 8.) {
+			for (const auto da : { 0., 0.04, -0.04, 0.08, -0.08 }) {
+				const auto a = a0 + da;
+				const auto cx = sx + static_cast<int>(std::lround(r * std::cos(a))), cy = sy + static_cast<int>(std::lround(r * std::sin(a)));
+				const auto point = [&](const double u, const double t) {
+					return Block{ cx + static_cast<int>(std::lround(t * std::cos(a) - u * std::sin(a))), cy + static_cast<int>(std::lround(t * std::sin(a) + u * std::cos(a))) };
+				};
+				auto dry = true;
+				for (auto t = -Paper / 2. - Bank - 2.; t <= Paper / 2. + Bank + 2. && dry; t += 3.) {
+					for (auto u = -IslandWide - 2.; u <= IslandWide + 2. && dry; u += 3.) {
+						const auto b = point(u, t);
+						dry = Dry(world, b.first, b.second);
+					}
+				}
+				if (!dry) {
+					continue;
+				}
+				const auto aside = CrossingWidth / 2. + 1.5;
+				found = Crossing{ first, second, { cx, cy }, point(aside, -static_cast<double>(Bank)), point(aside, static_cast<double>(Bank)),
+					(1 << TintOf[static_cast<std::size_t>(first)]) | (1 << TintOf[static_cast<std::size_t>(second)]), false, Island, a };
+				break;
+			}
+		}
+		if (found) {
+			m_plan.crossings.push_back(*found);
+			added = true;
+		}
+	}
+	return added;
+}
+
 bool borders::Borders::inCrossing(const Crossing& c, const int x, const int y) const {
+	if (c.line == Island) {
+		const auto [u, t] = IslandFrame(c, x, y);
+		return std::abs(u) <= CrossingWidth / 2. + 0.5 && std::abs(t) <= Paper / 2.;
+	}
 	const auto dx = static_cast<double>(x - m_plan.start.first), dy = static_cast<double>(y - m_plan.start.second);
 	const auto r = std::sqrt(dx * dx + dy * dy);
 	const auto a = std::atan2(dy, dx);
@@ -621,6 +711,9 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 			m_plan.crossings.push_back(best.c);
 		}
 	}
+	if (crossings) {
+		addIslands(world);
+	}
 	auto why = std::vector<std::string>{};
 	if (m_plan.cut > 0) {
 		why.push_back(std::to_string(m_plan.cut) + " village(s) on the paper");
@@ -776,7 +869,18 @@ std::optional<borders::Plan> borders::LoadOrFit(const std::string& folder, world
 		in.seekg(0);
 		if (auto plan = Load(in)) {
 			world.setStart(plan->village);
-			return plan;
+			// (A plan saved before the second ring : its islands added, saved again)
+			auto with = Borders{ *plan, world.seed() };
+			if (!with.addIslands(world)) {
+				return plan;
+			}
+			in.close();
+			{
+				auto out = std::ofstream{ path + ".part" };
+				Save(with.plan(), out);
+			}
+			std::rename((path + ".part").c_str(), path.c_str());
+			return with.plan();
 		}
 	}
 	const auto plan = Fit(world);

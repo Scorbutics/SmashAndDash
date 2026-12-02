@@ -39,7 +39,8 @@ namespace chunks {
 	constexpr int ChunkSide = 40;
 	ChunkSeasons SeasonsOf(const std::array<Season, 9>& around, int lx, int ly, int originX, int originY);
 	// The colours of a chipset in a season
-	void Paint(worldgen::RgbImage& chipset, Season season);
+	// (The rows of cells from "keepFrom" to "keepTo" (excluded) keep their colours : drawn as they are, the cells of the Etudes)
+	void Paint(worldgen::RgbImage& chipset, Season season, int keepFrom = -1, int keepTo = -1);
 	// The water of the blocks where "frozen" is ice, walked on : cells added below its chipset, the ground drawn with them (as Dry). How
 	// many blocks froze
 	int Freeze(Images& images, const worldgen::RgbImage& corr, const std::function<bool(int, int)>& frozen);

@@ -577,7 +577,8 @@ void WorldStreamer::stageEtude(chunks::Images& images, const chunks::Coordinates
 		return;
 	}
 	// The dam : the water first, all of it, nothing over it ; then the beds dried. The others : their own ground, nothing over it
-	const auto wet = borders::EtudeOf(crossing) == borders::Etude::Dam || borders::EtudeOf(crossing) == borders::Etude::Gallery;
+	const auto kind = borders::EtudeOf(crossing);
+	const auto wet = kind == borders::Etude::Dam || kind == borders::Etude::Gallery || kind == borders::Etude::Herbarium || kind == borders::Etude::Amphora;
 	if (wet) {
 		ensureWater(images);
 	}
@@ -661,6 +662,7 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 	// The bare paper (World/Borders) : before the seasons (their copies of the chipset have its cells). Its walls are the blocks the
 	// borders say (landAt) ; the edge drawn is smooth (paperAt) : a value each quarter of a block where it goes through
 	auto paper = ChunkPaper{};
+	auto drawn = std::pair<int, int>{ -1, -1 };
 	if (const auto* edges = borders(); edges != nullptr) {
 		const auto begin = std::chrono::steady_clock::now();
 		const auto originX = m_grid.originX(c), originY = m_grid.originY(c);
@@ -733,12 +735,14 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 				return !SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)]) || dry ? chunks::Depth::Shallow : chunks::Depth::Land;
 			}, originX, originY);
 		}
-		// (The Etudes : their own blocks)
+		// (The Etudes : their own blocks ; their cells keep the colours they are drawn with, whatever the season : drawn)
+		drawn.first = images.image[chunks::Chipset].height / static_cast<int>(BlockSize);
 		for (auto k = 0u; k < edges->plan().crossings.size(); k++) {
 			if (borders::EtudeOf(edges->plan().crossings[k]) != borders::Etude::None) {
 				stageEtude(images, c, static_cast<int>(k));
 			}
 		}
+		drawn.second = images.image[chunks::Chipset].height / static_cast<int>(BlockSize);
 		constexpr auto Side = chunks::ChunkSide;
 		const auto alphaOf = [](const double in) { return static_cast<std::uint8_t>(in <= 0. ? 255 : PaperAlpha * std::min(in, PaperFar) / PaperFar); };
 		auto any = false;
@@ -830,9 +834,9 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 		}
 		for (const auto& o : seasons->over) {
 			over.emplace_back(&o, images.image[chunks::Chipset]);
-			chunks::Paint(over.back().second, o.season);
+			chunks::Paint(over.back().second, o.season, drawn.first, drawn.second);
 		}
-		chunks::Paint(images.image[chunks::Chipset], seasons->base);
+		chunks::Paint(images.image[chunks::Chipset], seasons->base, drawn.first, drawn.second);
 		SLOG(ska::LogLevel::Info) << "Chunk " << name << " seasons : " << (1 + over.size()) << ", " << dried << " blocks dried, " << frozen << " frozen, "
 			<< std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
 	}

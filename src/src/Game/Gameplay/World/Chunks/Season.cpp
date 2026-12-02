@@ -153,7 +153,7 @@ bool chunks::WaterCell(int column, int row) {
 	return (column < 6 && row < 4) || (column < 3 && row >= 4 && row < 8);
 }
 
-void chunks::Paint(worldgen::RgbImage& chipset, const Season season) {
+void chunks::Paint(worldgen::RgbImage& chipset, const Season season, const int keepFrom, const int keepTo) {
 	if (season == Season::Summer || chipset.width == 0) {
 		return;
 	}
@@ -168,6 +168,9 @@ void chunks::Paint(worldgen::RgbImage& chipset, const Season season) {
 	auto& table = tables[static_cast<std::size_t>(season)];
 	table.resize(std::size_t{ 1 } << Bits);
 	for (auto y = 0; y < chipset.height; y++) {
+		if (y / Tile >= keepFrom && y / Tile < keepTo) {
+			continue;
+		}
 		for (auto x = 0; x < chipset.width; x++) {
 			auto* p = chipset.at(x, y);
 			const auto colour = (static_cast<std::uint32_t>(p[0]) << 16U) | (static_cast<std::uint32_t>(p[1]) << 8U) | p[2];
