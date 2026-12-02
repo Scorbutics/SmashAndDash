@@ -2,7 +2,7 @@
 """tools/case [<part>[:<seed>]]... [--jobs N] [--seeds N] [--shot] [--list] [--down] : the cases of tools/cases/*.py, each alone, on its own
 state and its own dice, several at once in warm games (tools/warm.py). <part> : those whose name has it (storm, storm.heart...) ; none : all.
 A case : def name(g, t) in tools/cases/<family>.py ; t.check(what, ok, more) ; its family can have a setup(g, t), played before each.
---seeds N : each with N seeds (default 1 : the seed 1). --down : the warm games stop. A failure replays with <name>:<seed>."""
+--seeds N : each with N seeds (default 1 : the seed 1 ; a family whose dice change nothing caps it : its SEEDS). --down : the warm games stop. A failure replays with <name>:<seed>."""
 import concurrent.futures
 import glob
 import importlib.util
@@ -85,7 +85,7 @@ def cases():
         spec.loader.exec_module(module)
         for name, f in vars(module).items():
             if callable(f) and getattr(f, "__module__", "") == family and f.__code__.co_varnames[:2] == ("g", "t") and name != "setup" and name[0] != "_":
-                out.append((f"{family}.{name}", f, getattr(module, "setup", None)))
+                out.append((f"{family}.{name}", f, getattr(module, "setup", None), getattr(module, "SEEDS", None)))
     return out
 
 
@@ -96,15 +96,17 @@ def main():
         return 0
     known = cases()
     if "--list" in sys.argv:
-        print("\n".join(f"{n}  {(f.__doc__ or '').strip()}" for n, f, _ in known))
+        print("\n".join(f"{n}  {(f.__doc__ or '').strip()}" for n, f, _, _ in known))
         return 0
     wanted = [a for k, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[k - 1] not in ("--jobs", "--seeds")]
     todo = []
     for w in wanted or [""]:
         part, _, seed = w.partition(":")
-        for name, play, setup in known:
+        for name, play, setup, most in known:
             if part in name:
-                todo += [Case(name, s, play, setup) for s in ([int(seed)] if seed else range(1, option("--seeds", 1) + 1))]
+                # (A family whose dice change nothing says how many seeds are worth playing : SEEDS)
+                seeds = min(option("--seeds", 1), most or option("--seeds", 1))
+                todo += [Case(name, s, play, setup) for s in ([int(seed)] if seed else range(1, seeds + 1))]
     if not todo:
         sys.exit("no such case (--list)")
     jobs = min(option("--jobs", MAX), MAX, len(todo))

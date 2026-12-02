@@ -45,6 +45,10 @@ setPaintedBlocks = function(value: int) do
 	blocksPainted = value
 end
 rarest = function() : int do return 7 end
+# The way home : none here (no infinite world)
+homeMap = function() : string do return "" end
+homeX = function() : int do return 0 end
+homeY = function() : int do return 0 end
 paintedBy = function() : int[] do return paints end
 current = 0
 season = function() : int do return current end
@@ -87,6 +91,12 @@ trap = function(sprite: int, x: int, y: int, toX: int, toY: int, period: int, ou
 	trapsPlaced = trapsPlaced + ((sprite: string) + " " + (x: string) + " " + (y: string) + " " + (toX: string) + " " + (toY: string) + " " + ((period > out + soon && shift < period): string))
 end
 traps = function() : string[] do return trapsPlaced end
+# The blocks of a room drawn as a sketch (1), as the bare paper (2) : "x y state", in their order
+paperPlaced = []: string
+paperBlock = function(x: int, y: int, state: int) do
+	paperPlaced = paperPlaced + ((x: string) + " " + (y: string) + " " + (state: string))
+end
+paperBlocks = function() : string[] do return paperPlaced end
 
 callStorm = function(seconds: int) : bool do return true end
 stormHeart = function() : int[] do return []: int end

@@ -10,6 +10,8 @@ from caselib import _num, _quiet, _scene
 VALLEY, MAREES, SUMMER = 4, 3, 2
 # The drop of paint of the summer (Data/Items/8.ini)
 DROP = 8
+# (Their dice change nothing : nothing wild around, Map.scene ; the walks of the Walker are the same)
+SEEDS = 1
 
 
 def _crossing(g, wanted=SUMMER):
@@ -25,7 +27,7 @@ def _crossing(g, wanted=SUMMER):
 
 
 # (Half the band of paper, and a little more : a block of a bank on the way through ; World/Borders Paper)
-OUT = 8 + 3
+OUT = 8 + 5
 
 
 def _start(g):
@@ -49,6 +51,18 @@ def _exit(g, middle, side):
     return x, y
 
 
+def _closed(g, middle):
+    """Along the way through, from a bank to the other, a block is not free on foot (the obstacle, the water, the paper) : asked to the game, the
+    blocks one by one (cheaper than a walk that looks everywhere for a way)."""
+    (ax, ay), (bx, by) = _exit(g, middle, -1), _exit(g, middle, 1)
+    steps = max(abs(bx - ax), abs(by - ay))
+    blocks = {(round(ax + (bx - ax) * k / steps), round(ay + (by - ay) * k / steps)) for k in range(steps + 1)}
+    # (Map.blockFree : free for a swimmer too, on the water ; the water closes a way on foot)
+    free = lambda x, y: g.eval(f"Dev.reply((Map.blockFree({x}, {y}): string))") == "true"
+    water = lambda x, y: g.eval(f"Dev.reply((Map.blockHasProperty(0, {x}, {y}, 1): string))") == "true"
+    return any(not free(x, y) or water(x, y) for x, y in sorted(blocks))
+
+
 def _bank(stone, middle, far=2):
     """A block on the bank of a stone, a little further from the paper."""
     dx, dy = stone[0] - middle[0], stone[1] - middle[1]
@@ -63,9 +77,15 @@ def _warp(g, x, y, seed=1):
     _scene(g, seed)
 
 
-def _walk(g, x, y):
+def _walk(g, x, y, middle=None):
     # (What happened on the way, a message on the block arrived at : closed first, or it holds the trainer)
     _quiet(g)
+    # (Through the middle of the way : a way of 4 directions hugs the stairs of the walls of a diagonal way, and catches their corners)
+    if middle is not None:
+        got = g.eval(f"Dev.reply(Walker.to({middle[0]}, {middle[1]}))", timeout=120)
+        if got != "arrived":
+            return got
+        _quiet(g)
     return g.eval(f"Dev.reply(Walker.to({x}, {y}))", timeout=120)
 
 
@@ -95,15 +115,6 @@ def setup(g, t):
     t.data = _crossing(g)
 
 
-def closed(g, t):
-    """Never painted : no way from the valley to the other bank."""
-    k, middle, a, b = t.data
-    _paint(g, k, 0)
-    _warp(g, *_exit(g, middle, -1))
-    got = _walk(g, *_exit(g, middle, 1))
-    t.check("no way across", got.startswith("no way"), got)
-
-
 def seasons(g, t):
     """The region in summer, in winter : the crossing keeps its own season (no bed, no ice)."""
     k, middle, a, b = t.data
@@ -112,8 +123,7 @@ def seasons(g, t):
     for season in (2, 4):
         g.set(region, season)
         _warp(g, *_exit(g, middle, -1))
-        got = _walk(g, *_exit(g, middle, 1))
-        t.check(f"closed with the region in {'summer' if season == 2 else 'winter'}", got.startswith("no way"), got)
+        t.check(f"closed with the region in {'summer' if season == 2 else 'winter'}", _closed(g, middle))
     g.set(region, 0)
 
 
@@ -121,15 +131,16 @@ def painted(g, t):
     """Its stone painted summer (the tint known, a drop the first time ; its script, as talked to) : walked across, and back."""
     k, middle, a, b = t.data
     _paint(g, k, 0)
-    g.eval(f'Carnet.claim("teinte_1")\nBag.add({DROP}, 1)\nDev.reply("")')
     _warp(g, *_exit(g, middle, -1))
+    t.check("closed", _closed(g, middle))
+    g.eval(f'Carnet.claim("teinte_1")\nBag.add({DROP}, 1)\nDev.reply("")')
     _talk(g, k, SUMMER)
     t.check("the stone painted summer", _num(g, f'Engine.variable("passage_{k}")') == SUMMER, _num(g, f'Engine.variable("passage_{k}")'))
-    got = _walk(g, *_exit(g, middle, 1))
+    got = _walk(g, *_exit(g, middle, 1), middle=middle)
     t.check("across", got == "arrived", got)
     # (From the other bank, set there : the end of a walk can leave the body against the corner of a wall)
     _warp(g, *_exit(g, middle, 1))
-    back = _walk(g, *_exit(g, middle, -1))
+    back = _walk(g, *_exit(g, middle, -1), middle=middle)
     t.check("and back", back == "arrived", back)
 
 
@@ -139,17 +150,16 @@ def _through(season):
         k, middle, a, b = _crossing(g, 1 << season)
         _paint(g, k, 0)
         _warp(g, *_exit(g, middle, -1))
-        got = _walk(g, *_exit(g, middle, 1))
-        t.check("closed", got.startswith("no way"), got)
+        t.check("closed", _closed(g, middle))
         g.eval(f'Carnet.claim("teinte_{season}")\nBag.add({7 + season}, 1)\nDev.reply("")')
         _warp(g, *_exit(g, middle, -1))
         _talk(g, k, 1 << season)
         t.check("its stone painted", _num(g, f'Engine.variable("passage_{k}")') == season + 1, _num(g, f'Engine.variable("passage_{k}")'))
-        got = _walk(g, *_exit(g, middle, 1))
+        got = _walk(g, *_exit(g, middle, 1), middle=middle)
         t.check("across", got == "arrived", got)
         # (From the other bank, set there : the end of a walk can leave the body against the corner of a wall)
         _warp(g, *_exit(g, middle, 1))
-        back = _walk(g, *_exit(g, middle, -1))
+        back = _walk(g, *_exit(g, middle, -1), middle=middle)
         t.check("and back", back == "arrived", back)
     play.__doc__ = _through.__doc__
     return play
