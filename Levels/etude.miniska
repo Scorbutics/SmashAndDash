@@ -2,6 +2,9 @@
 # SCRIPTING.md "The Etudes"). What they share : the variable etude_<k> (the lever of each : Levels/dam.miniska its handwheel, Levels/kiln.miniska
 # its fire) ; crossed from a bank to the other, open for good (etude_<k>_fini) and the stroke of its two lands (the Carnet mark
 # trait_<a>_<b> : what their masterpieces ask for).
+# The strokes of a faction (0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees : borders::Land) open its masterpiece, 2 of its 3
+# (Levels/dungeon.miniska closed) ; their count is kept in the variable traits_<faction> too, for the drawing of the masterpiece
+# (Graphic/GUI/Landmarks : Menu/landmarks/<kind>_<count>.png until it is 2).
 # The generator places them (InfiniteWriter::write) : reach, <k>, <side>, <stroke> (the ends of its way, 0 and 1).
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
@@ -14,6 +17,36 @@ end
 
 done = function(k: int) : bool do
 	return Engine.variable(variable(k) + "_fini") != 0
+end
+
+Factions = 4
+
+# The stroke of two factions : trait_<the lower>_<the higher>
+strokeOf = function(a: int, b: int) : string do
+	if a < b
+		return "trait_" + (a: string) + "_" + (b: string)
+	end
+	return "trait_" + (b: string) + "_" + (a: string)
+end
+
+# How many strokes of a faction the Carnet holds (its Etudes with each of the 3 others)
+strokes = function(faction: int) : int do
+	count = 0
+	for(other = 0
+	 other < Factions
+	 other = other + 1) do
+		if other != faction && Carnet.claimed(strokeOf(faction, other))
+			count = count + 1
+		end
+	end
+	return count
+end
+
+# Their count kept for the drawing (traits_<faction>)
+remember = function(faction: int) : int do
+	count = strokes(faction)
+	Engine.setVariable("traits_" + (faction: string), count)
+	return count
 end
 
 # The place again, where the trainer is : the Etude as it is now (as Levels/crossing.miniska)
@@ -32,6 +65,9 @@ reach = function(k: int, side: int, stroke: string) do
 	if from != 0 && from != side + 1
 		Engine.setVariable(variable(k) + "_fini", 1)
 		Carnet.claim(stroke)
+		# (trait_<a>_<b> : its two factions)
+		remember((stroke[6]: int))
+		remember((stroke[8]: int))
 		GameDialog.message("L'Étude est franchie : désormais le passage reste ouvert.¤Les deux terres te reconnaissent un trait.")
 		reload()
 		return

@@ -12,6 +12,23 @@
 #include "../../Gameplay/World/WorldStreamer.h"
 #include "../../Utils/IDs.h"
 
+namespace {
+	std::string Kind(const std::string& id) {
+		const auto from = id.find('_') + 1;
+		return id.substr(from, id.find('_', from) - from);
+	}
+	// The faction of a kind of masterpiece (borders::Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees), -1 : none
+	int FactionOf(const std::string& kind) {
+		constexpr const char* Kinds[] = { "atelier", "arbre", "forge", "grotte" };
+		for (auto k = 0; k < 4; k++) {
+			if (kind == Kinds[k]) {
+				return k;
+			}
+		}
+		return -1;
+	}
+}
+
 Landmarks::Landmarks(WorldState& worldState) :
 	m_worldState(worldState),
 	m_groundLayer([this](Ui::Canvas& canvas) { renderGround(canvas); }, 0),
@@ -36,6 +53,9 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 			auto in = std::ifstream{ entry.path() };
 			if (in >> landmark.x >> landmark.y) {
 				landmark.over = m_worldState.getSaveGame().getGameVariable(landmark.id + "_done") != 0;
+				if (const auto faction = FactionOf(Kind(landmark.id)); faction >= 0) {
+					landmark.strokes = m_worldState.getSaveGame().getGameVariable("traits_" + std::to_string(faction));
+				}
 				m_all.push_back(landmark);
 			}
 		}
@@ -86,17 +106,15 @@ const ska::Texture* Landmarks::picture(const std::string& name) const {
 }
 
 namespace {
-	std::string Kind(const std::string& id) {
-		const auto from = id.find('_') + 1;
-		return id.substr(from, id.find('_', from) - from);
-	}
 	// The tower : where the threshold of its gate is in its two pictures (tools/render3d/scenes/tower_gate.js)
 	constexpr auto GateFoot = 48, GroundFoot = 519;
 }
 
 void Landmarks::renderTree(Ui::Canvas& canvas) const {
 	const auto kind = Kind(m_near->id);
-	const auto& shown = *picture(kind);
+	// (Unfinished : its sketch, when it has one)
+	const auto* unfinished = m_near->strokes < 2 ? picture(kind + "_" + std::to_string(std::max(0, m_near->strokes))) : nullptr;
+	const auto& shown = unfinished != nullptr && unfinished->getWidth() > 0 ? *unfinished : *picture(kind);
 	const auto& camera = m_worldState.getCamera().getDisplay();
 	const auto size = static_cast<int>(WorldStreamer::BlockSize);
 	const auto x = m_near->x * size + size / 2 - camera.x - static_cast<int>(shown.getWidth()) / 2;

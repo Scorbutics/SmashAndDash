@@ -33,6 +33,9 @@ private:
 		int x = 0;
 		int y = 0;
 		bool over = false;
+		// The strokes of its faction (the variable traits_<faction> : Levels/etude.miniska) : unfinished below 2, drawn as
+		// Menu/landmarks/<kind>_<strokes>.png when there is one
+		int strokes = 2;
 	};
 	void renderTree(Ui::Canvas& canvas) const;
 	// What lies on the ground around it (Menu/landmarks/<kind>_ground.png, when there is one)

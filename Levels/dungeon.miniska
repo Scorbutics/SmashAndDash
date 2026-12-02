@@ -13,6 +13,7 @@ Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Season = import "wd:Levels/season"
 Faction = import "wd:Levels/faction"
+Etude = import "wd:Levels/etude"
 Material = import "wd:Levels/material"
 Loot = import "wd:Levels/loot"
 Roof = import "wd:Levels/roof"
@@ -440,8 +441,19 @@ behind = function(args: string[]) : bool do
 	end
 end
 
-# Why the entrance stays closed ("" : it is open) : the forge, until its faction knows the player (Faction.challenges)
+# The masterpieces opened by the strokes of their faction (2 of their 3 Etudes : Levels/etude.miniska) : those whose Etudes are built
+# (the Racines : the dam, the kiln ; the others : open until theirs are)
+STROKED = [false, true, false, false]
+Strokes = 2
+UNFINISHED = ["Un atelier à peine esquissé : sa porte n'est qu'un trait de crayon.", "Un arbre immense, à peine esquissé : sa porte n'est qu'un trait de crayon.", "Une forge à peine esquissée : sa porte n'est qu'un trait de crayon.", "Une grotte à peine esquissée : son entrée n'est qu'un trait de crayon."]
+NEIGHBOURS = ["des Pinceaux", "des Racines", "des Forges", "des Marées"]
+
+# Why the entrance stays closed ("" : it is open) : a masterpiece unfinished, until 2 strokes of its faction ; the forge, until its faction
+# knows the player (Faction.challenges)
 closed = function(faction: int) : string do
+	if faction < STROKED.size() && STROKED[faction] && Etude.remember(faction) < Strokes
+		return UNFINISHED[faction] + "¤Il lui manque deux traits : les Études " + NEIGHBOURS[faction] + ", aux passages vers leurs voisins, les lui donneraient."
+	end
 	if faction != 2 || Carnet.claimed(Faction.Beaten)
 		return ""
 	end
