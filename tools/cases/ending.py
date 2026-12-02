@@ -148,6 +148,8 @@ def white(g, t):
     _quiet(g)
     t.check("Mewtwo, fought", _num(g, "Carnet.stage(150)") >= 2 and bool(t.logs("Battle : ")), _num(g, "Carnet.stage(150)"))
     t.check("Mew, on the last page", g.eval('Dev.reply((Carnet.claimed("mew"): string))') == "true" and _num(g, "Carnet.stage(151)") >= 1)
+    # (Its reward undone : the borders drawn on would open every crossing of the cases after this one in this game)
+    g.set("bords_dessines", 0)
 
 
 def _use(g, x, y):
