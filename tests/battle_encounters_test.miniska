@@ -43,6 +43,7 @@ run = function(args: string[]) do
 	Test.equal((Encounters.habitat(3, "Feu", "Vol", 0, 1, 90, false): string), "0", "never the legends, the starters")
 	Test.equal((Encounters.habitat(3, "Eau", "Sol", 2000, 1, 20, false): string), "0", "no water, no Water Pokemon")
 	Test.equal((Encounters.habitat(3, "Eau", "Sol", 2000, 1, 20, true): string), "2400", "a shore")
+	Test.equal((Encounters.habitat(1, "Spectre", "Poison", 2000, 1, 30, false): string), "0", "no ghost in the open land, even by its other type")
 	Test.equal(Encounters.arrivalOfType("Roche", "Sol", false), "rock", "behind a rock")
 	Test.equal(Encounters.arrival(16), "fly", "Roucool flies in")
 	Test.equal(Encounters.arrival(19), "hideout", "Rattata comes out of a hideout")

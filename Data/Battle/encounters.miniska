@@ -131,7 +131,6 @@ affinity = function(biome: int, type: string, shore: bool) : int do
 		when "Roche" then [5, 5, 25, 45]
 		when "Combat" then [15, 15, 15, 20]
 		when "Psy" then [15, 15, 15, 5]
-		when "Spectre" then [0, 20, 10, 5]
 		else [5, 5, 5, 5]
 	end
 	return row[biome]
@@ -141,6 +140,10 @@ end
 # met : the starters, the fossils, the legends) and the level it is found from. They replace the species its chunk lists.
 habitat = function(biome: int, type1: string, type2: string, rate: int, from: int, level: int, shore: bool) : int do
 	if rate <= 0 || level < from || biome < 0 || biome > 4
+		return 0
+	end
+	# (The ghosts never live in the open land : restless colours, they haunt the places that hold them, the haunted cave, the dungeons)
+	if type1 == "Spectre" || type2 == "Spectre"
 		return 0
 	end
 	best = affinity(biome, type1, shore)
