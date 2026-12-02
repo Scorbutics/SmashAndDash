@@ -292,6 +292,8 @@ def spawn_ahead(g, t):
         x1, y1, _ = g.where()
         if abs(x1 - x0) + abs(y1 - y0) > 40:
             break
+    # (A wild one met on the way : its fight over first, the trainer free)
+    _quiet(g)
     g.eval('Character.setMovement(Engine.entity("trainer"), "walk")\nDev.reply("")')
     walked = abs(x1 - x0) + abs(y1 - y0)
     way = math.degrees(math.atan2(y1 - y0, x1 - x0))
