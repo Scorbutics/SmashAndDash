@@ -3,6 +3,7 @@
 // vertical planks between thick log posts, a deck on its crest with a railing on its far side, its sluice in the middle (a gate of boards
 // banded with iron, raised a little, the water through) and the handwheel that turns it.
 //   dam            the dam across a way of "blocks" blocks (option, 9), its sluice in the middle
+//   lily, deck     a block : a lily pad (option "flower" : "false" none), a block of its deck (Resources/Dam : the game draws them as cells)
 export function build(THREE, S, options = {}) {
 	const P = S.PAL;
 	const W = {
@@ -114,7 +115,17 @@ export function build(THREE, S, options = {}) {
 	S.ink(lily);
 	lily.visible = false;
 	root.add(lily);
-	const wall = root.children.filter((c) => c !== lily);
+	// A block of the deck on its crest (the game : the crest of the dam across a crossing, walked on), its planks across the way
+	const deckBlock = new THREE.Group();
+	for (let k = 0; k < 4; k++) {
+		const plank = wood(1, 0.08, 0.235, k % 2 ? W.deck : W.plank, 0.02);
+		plank.position.set(0, 0.04, -0.375 + k * 0.25);
+		deckBlock.add(plank);
+	}
+	S.ink(deckBlock);
+	deckBlock.visible = false;
+	root.add(deckBlock);
+	const wall = root.children.filter((c) => c !== lily && c !== deckBlock);
 
 	const U = 48;
 	const w = (blocks + 1) * U, h = 4 * U, py0 = h - 30;
@@ -124,9 +135,11 @@ export function build(THREE, S, options = {}) {
 			{ name: "dam", size: [w, h], oblique: 0.8, target: [0, -(py0 - h / 2) / U], key: true, ink: 1.2, wash: 0.4, supersample: 4, shadows: 4, shadowCenter: [0, 1, 0],
 				brush: Number(options.brush ?? 1), part: "dam" },
 			{ name: "lily", size: [U, U], oblique: 0.8, target: [0, 0], key: true, ink: 1.2, wash: 0.4, supersample: 4, brush: Number(options.brush ?? 1), part: "lily" },
+			{ name: "deck", size: [U, U], oblique: 0.8, target: [0, 0.05], key: true, ink: 1.2, wash: 0.4, supersample: 4, brush: Number(options.brush ?? 1), part: "deck" },
 		],
 		pose(v) {
 			lily.visible = v.part === "lily";
+			deckBlock.visible = v.part === "deck";
 			for (const c of wall) c.visible = v.part === "dam";
 		},
 	};

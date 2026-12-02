@@ -288,11 +288,38 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 		const auto& crossings = m_borders->plan().crossings;
+		const auto inChunk = [cx, cy](const Block& b) { return FloorDiv(b.first, Chunk) == cx && FloorDiv(b.second, Chunk) == cy; };
 		for (auto k = 0u; k < crossings.size(); k++) {
-			for (const auto& [side, stone] : { std::make_pair(0, crossings[k].stoneA), std::make_pair(1, crossings[k].stoneB) }) {
-				if (FloorDiv(stone.first, Chunk) == cx && FloorDiv(stone.second, Chunk) == cy) {
+			const auto& crossing = crossings[k];
+			const auto dam = borders::Dam(crossing);
+			// (The dam : a third stone on its crest)
+			auto stones = std::vector<std::pair<int, Block>>{ { 0, crossing.stoneA }, { 1, crossing.stoneB } };
+			if (dam) {
+				stones.emplace_back(2, crossing.at);
+			}
+			for (const auto& [side, stone] : stones) {
+				if (inChunk(stone)) {
 					out << stone.first - cx * Chunk << " " << stone.second - cy * Chunk << " 0 Levels/crossing.miniska, place, " << k << ", " << side << ", "
-						<< stone.first << ", " << stone.second << ", " << crossings[k].tints << "\n";
+						<< stone.first << ", " << stone.second << ", " << crossing.tints << "\n";
+				}
+				// (The dam : its handwheel beside the stone of each bank)
+				const auto wheel = Block{ stone.first + 1, stone.second };
+				if (dam && side < 2 && inChunk(wheel)) {
+					out << wheel.first - cx * Chunk << " " << wheel.second - cy * Chunk << " 0 Levels/dam.miniska, wheel, " << k << ", " << wheel.first << ", " << wheel.second << "\n";
+				}
+			}
+			// The dam : the ends of its way, where the trainer comes onto it from a bank (crossed from a bank to the other : done)
+			if (dam) {
+				for (auto y = cy * Chunk; y < (cy + 1) * Chunk; y++) {
+					for (auto x = cx * Chunk; x < (cx + 1) * Chunk; x++) {
+						if (m_borders->crossingAt(x, y) != static_cast<int>(k) || m_borders->paperAt(x + 0.5, y + 0.5, false) < -0.5) {
+							continue;
+						}
+						const auto t = m_borders->crossingFrame(static_cast<int>(k), x + 0.5, y + 0.5).second;
+						if (std::abs(t) >= 6. && std::abs(t) < 7.5) {
+							out << x - cx * Chunk << " " << y - cy * Chunk << " 2 Levels/dam.miniska, reach, " << k << ", " << (t < 0. ? 0 : 1) << "\n";
+						}
+					}
 				}
 			}
 		}

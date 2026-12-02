@@ -1,0 +1,84 @@
+# The dam : the Etude of the Racines and the Marees, the crossing between their lands (World/Borders Dam ; its blocks : WorldStreamer::stageDam ;
+# SCRIPTING.md "The dam"). Its two basins : the one of the Racines walked on its lilies, high and its stones painted spring ; the one of the
+# Marees on its bed, low and painted summer ; the crest between them, a stone there too (Levels/crossing.miniska, side 2). A handwheel on each
+# bank turns the sluice : the variable barrage_<k> (1 : the basin of the Racines high). Crossed from a bank to the other : open for good
+# (barrage_<k>_fini), the stroke of the Racines and the Marees (the Carnet mark trait_1_3 : what their masterpieces ask for).
+# The generator places them (InfiniteWriter::write) : wheel, <k>, <x>, <y> ; reach, <k>, <side> (the ends of its way, 0 and 1).
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Carnet = import "bind:game.carnet"
+
+# Sprites/Charsets/pnj970.png : a valve (the tides)
+Wheel = 970
+Stroke = "trait_1_3"
+
+variable = function(k: int) : string do
+	return "barrage_" + (k: string)
+end
+
+done = function(k: int) : bool do
+	return Engine.variable(variable(k) + "_fini") != 0
+end
+
+# The place again, where the trainer is : the basins as they are now (as Levels/crossing.miniska)
+reload = function() do
+	player = Engine.entity("trainer")
+	Map.teleport(Map.name(), Map.blockX(player) - Map.originX(), Map.blockY(player) - Map.originY())
+	Map.waitTransition()
+end
+
+turn = function(k: int) do
+	if done(k)
+		GameDialog.message("Le volant est bloqué : le barrage tient ses eaux comme il faut.")
+		return
+	end
+	racines = Engine.variable(variable(k)) == 1
+	side = "des Racines"
+	if racines
+		side = "des Marées"
+	end
+	if GameDialog.choice("Tourner le volant ? L'eau passera dans le bassin " + side + ".") == false
+		return
+	end
+	if racines
+		Engine.setVariable(variable(k), 0)
+	else
+		Engine.setVariable(variable(k), 1)
+	end
+	Map.shake(500, 4)
+	reload()
+	GameDialog.message("La vanne grince, l'eau change de bassin.")
+end
+
+# The trainer comes onto the way from a bank : from the other one before, it crossed
+reach = function(k: int, side: int) do
+	if done(k)
+		return
+	end
+	from = Engine.variable(variable(k) + "_depuis")
+	if from != 0 && from != side + 1
+		Engine.setVariable(variable(k) + "_fini", 1)
+		Carnet.claim(Stroke)
+		GameDialog.message("Le barrage est franchi. Ses eaux se calment : désormais il laisse passer.¤Les Racines et les Marées te reconnaissent un trait.")
+		reload()
+		return
+	end
+	Engine.setVariable(variable(k) + "_depuis", side + 1)
+end
+
+run = function(args: string[]) do
+	what = args[0]
+	k = (args[1]: int)
+	if what == "wheel"
+		name = "barrage_volant_" + args[1] + "_" + args[2]
+		if Engine.exists(Engine.entity(name)) == false
+			Character.anchor(Character.addCharacter(0 - Wheel, (args[2]: int), (args[3]: int), name, "Levels/dam.miniska", ["turn", args[1]]))
+		end
+	else if what == "turn"
+		turn(k)
+	else if what == "reach"
+		reach(k, (args[2]: int))
+	end
+end

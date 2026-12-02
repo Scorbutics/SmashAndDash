@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <iosfwd>
@@ -41,6 +42,12 @@ namespace borders {
 		int line = 0;
 		double param = 0.;
 	};
+
+	// The crossing between the Racines and the Marees : their Etude, the dam (spring and summer : Levels/dam.miniska, WorldStreamer::stageDam)
+	inline bool Dam(const Crossing& c) {
+		const auto a = static_cast<int>(c.a), b = static_cast<int>(c.b);
+		return std::min(a, b) == static_cast<int>(Land::Racines) && std::max(a, b) == static_cast<int>(Land::Marees);
+	}
 
 	struct Plan {
 		worldgen::Block start;

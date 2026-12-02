@@ -492,6 +492,21 @@ namespace {
 	bool OneTint(const borders::Crossing& c) {
 		return c.tints != 0 && (c.tints & (c.tints - 1)) == 0;
 	}
+
+}
+
+const worldgen::RgbImage& WorldStreamer::damDrawing(const std::string& name) {
+	auto found = m_damDrawings.find(name);
+	if (found == m_damDrawings.end()) {
+		auto cell = worldgen::RgbImage{};
+		try {
+			cell = worldgen::ReadPng("./Resources/Dam/" + name + ".png");
+		} catch (const std::exception& e) {
+			SLOG(ska::LogLevel::Error) << "Borders : no drawing " << name << " for the dam : " << e.what();
+		}
+		found = m_damDrawings.emplace(name, std::move(cell)).first;
+	}
+	return found->second;
 }
 
 const worldgen::RgbImage& WorldStreamer::obstacleDrawing(const int sheet) {
@@ -509,6 +524,95 @@ const worldgen::RgbImage& WorldStreamer::obstacleDrawing(const int sheet) {
 }
 
 namespace {
+}
+
+void WorldStreamer::ensureWater(chunks::Images& images) {
+	constexpr auto Tile = 48;
+	auto& chipset = images.image[chunks::Chipset];
+	const auto key = [](const std::uint8_t* p) { return p[0] == 190 && p[1] == 151 && p[2] == 255; };
+	if (chipset.width < 6 * Tile || chipset.height < 8 * Tile || !key(chipset.at(Tile + Tile / 2, 4 * Tile + Tile / 2))) {
+		return;
+	}
+	if (m_water.width == 0) {
+		try {
+			m_water = worldgen::ReadPng("./Resources/Chipsets/water.png");
+		} catch (const std::exception& e) {
+			SLOG(ska::LogLevel::Error) << "Chunks : no water cells : " << e.what();
+			return;
+		}
+	}
+	for (auto y = 0; y < std::min(m_water.height, 8 * Tile); y++) {
+		std::copy(m_water.at(0, y), m_water.at(0, y) + std::min(m_water.width, 6 * Tile) * 3, chipset.at(0, y));
+	}
+}
+
+void WorldStreamer::stageDam(chunks::Images& images, const chunks::Coordinates c, const int k) {
+	const auto* edges = borders();
+	const auto& crossing = edges->plan().crossings[static_cast<std::size_t>(k)];
+	const auto originX = m_grid.originX(c), originY = m_grid.originY(c);
+	const auto variable = [this](const std::string& name) { return m_variable ? m_variable(name) : 0; };
+	const auto id = std::to_string(k);
+	// Its stone (1 + the season), its handwheel (1 : the basin of the Racines high, the one of the Marees low), crossed once : open for good
+	const auto season = (m_crossingSeason ? m_crossingSeason(k) : 0) - 1;
+	const auto racinesHigh = variable("barrage_" + id) == 1;
+	const auto done = variable("barrage_" + id + "_fini") != 0;
+	enum class What { Out, Water, Bed, Lily, Rocks, Deck };
+	auto& ground = images.image[chunks::Ground];
+	auto what = std::vector<What>(static_cast<std::size_t>(ground.width) * static_cast<std::size_t>(ground.height), What::Out);
+	const auto at = [&](const int x, const int y) -> What {
+		if (x < 0 || y < 0 || x >= ground.width || y >= ground.height) {
+			return What::Out;
+		}
+		return what[static_cast<std::size_t>(y * ground.width + x)];
+	};
+	auto any = false;
+	for (auto y = 0; y < ground.height; y++) {
+		for (auto x = 0; x < ground.width; x++) {
+			const auto wx = originX + x + 0.5, wy = originY + y + 0.5;
+			if (edges->crossingAt(originX + x, originY + y) != k || edges->paperAt(wx, wy, false) < -0.5) {
+				continue;
+			}
+			const auto [u, t] = edges->crossingFrame(k, wx, wy);
+			// The crest across the middle ; the basin of each land on its side (the Racines : the lilies, high and in spring ; the Marees :
+			// their bed, low and in summer)
+			auto& here = what[static_cast<std::size_t>(y * ground.width + x)];
+			if (std::abs(t) < 0.75) {
+				here = What::Deck;
+			} else if ((t < 0. ? crossing.a : crossing.b) == borders::Land::Racines) {
+				const auto lilies = std::abs(u - 1.6 * std::sin(t * 0.9)) < 0.9;
+				here = (done || (racinesHigh && season == 0)) && lilies ? What::Lily : racinesHigh || done ? What::Water : What::Rocks;
+			} else {
+				here = done || (!racinesHigh && season == 1) ? What::Bed : What::Water;
+			}
+			any = true;
+		}
+	}
+	if (!any) {
+		return;
+	}
+	ensureWater(images);
+	// The water first, all of it, nothing over it ; then the beds dried, the floors, the rocks
+	for (auto y = 0; y < ground.height; y++) {
+		for (auto x = 0; x < ground.width; x++) {
+			if (at(x, y) == What::Out) {
+				continue;
+			}
+			std::copy(m_corr.at(1, 4), m_corr.at(1, 4) + 3, ground.at(x, y));
+			for (const auto layer : { chunks::Middle, chunks::Top }) {
+				auto& image = images.image[layer];
+				if (x < image.width && y < image.height) {
+					std::fill(image.at(x, y), image.at(x, y) + 3, 255);
+				}
+			}
+		}
+	}
+	chunks::Dry(images, m_corr, [&](const int x, const int y) {
+		const auto w = at(x, y);
+		return w == What::Bed || w == What::Rocks ? chunks::Depth::Shallow : w == What::Out ? chunks::Depth::Land : chunks::Depth::Deep;
+	}, originX, originY);
+	chunks::Floor(images, m_corr, damDrawing("lily"), 1, 4, [&](int x, int y) { return at(x, y) == What::Lily; });
+	chunks::Floor(images, m_corr, damDrawing("deck"), 1, 4, [&](int x, int y) { return at(x, y) == What::Deck; });
+	chunks::Obstacle(images, m_corr, obstacleDrawing(969), [&](int x, int y) { return at(x, y) == What::Rocks; });
 }
 
 bool WorldStreamer::crossingOpen(const int k) const {
@@ -565,7 +669,7 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 		// (A crossing that needs more than one tint, between two lands, out of them : paper still, its obstacles to come)
 		const auto closedPaper = [&](const int x, const int y) {
 			const auto k = crossingOf(x, y);
-			return k >= 0 && !OneTint(edges->plan().crossings[static_cast<std::size_t>(k)]);
+			return k >= 0 && !OneTint(edges->plan().crossings[static_cast<std::size_t>(k)]) && !borders::Dam(edges->plan().crossings[static_cast<std::size_t>(k)]);
 		};
 		const auto blank = chunks::Blank(images, m_corr, [&](const int x, const int y) {
 			const auto k = crossingOf(x, y);
@@ -591,6 +695,9 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 							}
 						}
 						continue;
+					}
+					if (flooded == 0) {
+						ensureWater(images);
 					}
 					std::copy(m_corr.at(1, 4), m_corr.at(1, 4) + 3, ground.at(x, y));
 					for (const auto layer : { chunks::Middle, chunks::Top }) {
@@ -624,6 +731,12 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 				}
 				return !SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)]) || dry ? chunks::Depth::Shallow : chunks::Depth::Land;
 			}, originX, originY);
+		}
+		// (The dam : its own blocks)
+		for (auto k = 0u; k < edges->plan().crossings.size(); k++) {
+			if (borders::Dam(edges->plan().crossings[k])) {
+				stageDam(images, c, static_cast<int>(k));
+			}
 		}
 		constexpr auto Side = chunks::ChunkSide;
 		const auto alphaOf = [](const double in) { return static_cast<std::uint8_t>(in <= 0. ? 255 : PaperAlpha * std::min(in, PaperFar) / PaperFar); };

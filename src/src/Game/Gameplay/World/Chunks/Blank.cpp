@@ -139,3 +139,46 @@ worldgen::RgbImage chunks::CellOfSheet(const worldgen::RgbImage& sheet) {
 	}
 	return cell;
 }
+
+int chunks::Floor(Images& images, const worldgen::RgbImage& corr, const worldgen::RgbImage& drawing, const int column, const int row, const std::function<bool(int, int)>& there) {
+	auto& chipset = images.image[Chipset];
+	auto& ground = images.image[Ground];
+	const auto added = chipset.height / Tile;
+	if (chipset.height == 0 || drawing.width != Tile || drawing.height != Tile || images.image[Collisions].height != added || added >= corr.height
+		|| (column + 1) * Tile > chipset.width || (row + 1) * Tile > chipset.height) {
+		return 0;
+	}
+	auto count = 0;
+	for (auto y = 0; y < ground.height; y++) {
+		for (auto x = 0; x < ground.width; x++) {
+			if (!there(x, y)) {
+				continue;
+			}
+			std::copy(corr.at(0, added), corr.at(0, added) + 3, ground.at(x, y));
+			for (const auto layer : { Middle, Top }) {
+				auto& image = images.image[layer];
+				if (x < image.width && y < image.height) {
+					std::copy(Empty, Empty + 3, image.at(x, y));
+				}
+			}
+			count++;
+		}
+	}
+	if (count == 0) {
+		return 0;
+	}
+	AddRow(chipset, Tile, 0);
+	constexpr std::uint8_t Key[3] = { 190, 151, 255 };
+	for (auto y = 0; y < Tile; y++) {
+		for (auto x = 0; x < Tile; x++) {
+			const auto* over = drawing.at(x, y);
+			const auto keyed = over[0] == Key[0] && over[1] == Key[1] && over[2] == Key[2];
+			const auto* from = keyed ? chipset.at(column * Tile + x, row * Tile + y) : over;
+			std::copy(from, from + 3, chipset.at(x, added * Tile + y));
+		}
+	}
+	AddRow(images.image[Collisions], 1, 255);
+	AddRow(images.image[Properties], 1, 0);
+	AddRow(images.image[Mask], 4, 0);
+	return count;
+}

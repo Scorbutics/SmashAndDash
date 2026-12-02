@@ -29,7 +29,8 @@ namespace worldgen {
 	// 35 : the borders of the painted world (World/Borders : the start may be another village, borders.txt)
 	// 36 : the stones of the crossings beside their way
 	// 37 : the first Croquis (its canvas in the region of the start, its room w_croquis : World/Dungeon/Croquis)
-	constexpr int WorldVersion = 37;
+	// 38 : the dam (its stone on its crest, its handwheels, the ends of its way : Levels/dam.miniska)
+	constexpr int WorldVersion = 38;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village
