@@ -4,6 +4,7 @@
 #include <string>
 #include <tuple>
 #include "Infinite.h"
+#include "Stop.h"
 #include "../Dungeon/Moat.h"
 #include "Noise.h"
 
@@ -128,6 +129,7 @@ namespace {
 			m_t(static_cast<std::size_t>(m_w) * static_cast<std::size_t>(m_h)),
 			m_ground(m_t.size(), 0) {
 			for (auto j = 0; j < m_h; j++) {
+				CheckStop();
 				for (auto i = 0; i < m_w; i++) {
 					m_t[idx(i, j)] = world.classify(x0 + i, y0 + j);
 				}
@@ -149,9 +151,11 @@ namespace {
 				}
 			}
 			for (auto p = 0; p < CleanPasses; p++) {
+				CheckStop();
 				clean();
 			}
 			for (auto r = 0; r < StairRounds; r++) {
+				CheckStop();
 				placeStairs(true);
 				clean();
 			}

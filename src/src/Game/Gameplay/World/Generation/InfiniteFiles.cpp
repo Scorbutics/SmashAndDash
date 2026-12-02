@@ -159,7 +159,9 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	auto built = std::make_unique<Built>();
 	built->rx = rx;
 	built->ry = ry;
+	checkStop();
 	built->plan = std::make_unique<RegionBuilder>(*m_world, rx, ry);
+	checkStop();
 	const auto [vi, vj] = m_world->start();
 	if (const auto* village = m_world->village(vi, vj); village != nullptr) {
 		built->plan->setAtelier(AtelierDoor(village->v));
@@ -180,6 +182,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	}
 	built->plan->setClear(clear);
 	built->world = built->plan->build(m_data->shapes, m_data->templates);
+	checkStop();
 	// Its dungeon (its moat : its entrance stands on its island ; without one : at the end of the ford). Around it nothing grows : built
 	// again, the place cleared
 	const auto moat = m_world->moatOf(rx, ry);
@@ -195,7 +198,9 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			built->world = built->plan->build(m_data->shapes, m_data->templates);
 		}
 	}
+	checkStop();
 	built->images = std::make_unique<TileImages>(*m_data->atlas, built->world->tiles());
+	checkStop();
 	// The rooms of the region (their doors are in its chunks : entered once one of them is written)
 	const auto chipset = "chipset_rooms_" + std::to_string(rx) + "_" + std::to_string(ry);
 	if (!fs::exists(fs::path{ m_folder } / "Chipsets" / (chipset + ".png"))) {

@@ -196,3 +196,46 @@ def prompt_holds(g, t):
     g.press("S", 20)
     t.check("answered, it walks", g.position() != before, (before, g.position()))
     g.warp(*PLACE)
+
+
+def closes(g, t):
+    """Closed while a new region is being written : the game stops at once (it waited for the region, 2 to 10 s) ; read again, that
+    region is written whole (its chunk, its rooms). Its own games, 40 s : once, whatever the seeds asked."""
+    if t.seed > 1:
+        return
+    import time
+    import sadlib
+    import warm
+    run, again = f"closes{t.seed}", f"closes{t.seed}_again"
+    for r in (run, again):
+        sadlib.down(r)
+    sadlib.up(run, "--from", warm.ready(), *warm.ENV)
+    a = sadlib.Game(run)
+    a.eval("Walker.settle()")
+    # (A region far away, a new one each seed : it is written as the player arrives next to it)
+    cx = 253 + 8 * (3 + t.seed)
+    a.script("tools/agent/warp.miniska", f"w_{cx}_247", 20, 20)
+    a.script("tools/agent/warp.miniska", f"w_{cx + 7}_247", 30, 20)
+    time.sleep(0.2)
+    begun = time.time()
+    sadlib.down(run)
+    took = time.time() - begun
+    t.check("closed at once", took < 1.5, round(took, 2))
+    sadlib.up(again, "--from", run, *warm.ENV)
+    b = sadlib.Game(again)
+    b.eval("Walker.settle()")
+    out = b.script("tools/agent/warp.miniska", f"w_{cx + 9}_247", 20, 20)
+    t.check("the next region, read again", f"w_{cx + 9}_247" in out, out)
+    import glob
+    world = f"{b.folder}/Saves/save1/World"
+    region = ((cx + 9) // 8, 247 // 8)
+    t.check("its rooms", glob.glob(f"{world}/Chipsets/chipset_rooms_{region[0]}_{region[1]}.png") and glob.glob(f"{world}/w_room_*"), region)
+    sadlib.down(again)
+    for r in (run, again):
+        subprocess_rm(r)
+
+
+def subprocess_rm(run):
+    import subprocess
+    from sadlib import ROOT
+    subprocess.run([f"{ROOT}/tools/sad-run", "rm", run], capture_output=True, timeout=60)

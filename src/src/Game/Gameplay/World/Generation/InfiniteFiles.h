@@ -1,4 +1,5 @@
 #pragma once
+#include "Stop.h"
 #include "../Dungeon/Catalog.h"
 #include "../Dungeon/Ford.h"
 #include <cstdint>
@@ -40,6 +41,9 @@ namespace worldgen {
 		void plan(int rx, int ry);
 		// The files of a chunk written (and the rooms of its region, once)
 		void write(int cx, int cy);
+		// Asked to stop (the game closes : Stop.h, the flag of the thread that writes) : a region is not built further (worldgen::Stopped is
+		// thrown ; nothing is left half done : a region is kept whole or not at all, a chunk and the rooms write their last file last)
+		using Stopped = worldgen::Stopped;
 
 	private:
 		struct Built;
@@ -58,6 +62,7 @@ namespace worldgen {
 		// The regions kept, the last used first
 		std::list<std::unique_ptr<Built>> m_regions;
 		std::optional<Start> m_start;
+		void checkStop() const { CheckStop(); }
 	};
 
 	// A new infinite world, step by step (the loading screen : a step, a few hundred milliseconds at most) : the data,
