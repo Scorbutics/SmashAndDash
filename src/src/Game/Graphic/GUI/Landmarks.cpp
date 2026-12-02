@@ -44,6 +44,9 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 		m_world = WorldDirectory();
 		m_all.clear();
 		auto error = std::error_code{};
+		// (The white tower : World/Generation/InfiniteFiles white.txt)
+		auto white = std::string{};
+		std::ifstream{ m_world + "white.txt" } >> white;
 		for (const auto& entry : std::filesystem::directory_iterator{ m_world, error }) {
 			if (entry.path().extension() != ".landmark") {
 				continue;
@@ -52,7 +55,13 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 			landmark.id = entry.path().stem().string();
 			auto in = std::ifstream{ entry.path() };
 			if (in >> landmark.x >> landmark.y) {
-				landmark.over = m_worldState.getSaveGame().getGameVariable(landmark.id + "_done") != 0;
+				const auto variable = [this](const std::string& v) { return m_worldState.getSaveGame().getGameVariable(v); };
+				landmark.over = variable(landmark.id + "_done") != 0;
+				// (The white tower : its sketch until its crown is scraped ; its way shown once the fresco told where it is)
+				if (!white.empty() && landmark.id == white) {
+					landmark.sketch = variable(landmark.id + "_grattee") == 0;
+					landmark.over = landmark.over || variable("tour_blanche") == 0;
+				}
 				if (const auto faction = FactionOf(Kind(landmark.id)); faction >= 0) {
 					landmark.strokes = m_worldState.getSaveGame().getGameVariable("traits_" + std::to_string(faction));
 				}
@@ -114,7 +123,7 @@ void Landmarks::renderTree(Ui::Canvas& canvas) const {
 	const auto kind = Kind(m_near->id);
 	// (Unfinished : its sketch, when it has one)
 	const auto* unfinished = m_near->strokes < 2 ? picture(kind + "_" + std::to_string(std::max(0, m_near->strokes))) : nullptr;
-	const auto& shown = unfinished != nullptr && unfinished->getWidth() > 0 ? *unfinished : *picture(kind);
+	const auto& shown = m_near->sketch ? *picture("blanche") : unfinished != nullptr && unfinished->getWidth() > 0 ? *unfinished : *picture(kind);
 	const auto& camera = m_worldState.getCamera().getDisplay();
 	const auto size = static_cast<int>(WorldStreamer::BlockSize);
 	const auto x = m_near->x * size + size / 2 - camera.x - static_cast<int>(shown.getWidth()) / 2;
@@ -125,7 +134,7 @@ void Landmarks::renderTree(Ui::Canvas& canvas) const {
 void Landmarks::renderGround(Ui::Canvas& canvas) const {
 	const auto& camera = m_worldState.getCamera().getDisplay();
 	const auto size = static_cast<int>(WorldStreamer::BlockSize);
-	if (Kind(m_near->id) != "fleche") {
+	if (Kind(m_near->id) != "fleche" || m_near->sketch) {
 		return;
 	}
 	const auto& shown = *picture("fleche_ground");

@@ -417,6 +417,11 @@ int main(int argc, char** argv) {
 			}
 		}
 		std::printf("around the start (13 x 13 regions) : %d inside, %d in the Beyond, and the Tree\n", inside, beyond);
+		if (const auto& white = places.white()) {
+			std::printf("white tower at %d %d (region %d %d)\n", white->first, white->second, places.whiteRegion()->first, places.whiteRegion()->second);
+		} else {
+			std::printf("no white tower\n");
+		}
 		if (const auto& lake = places.lake()) {
 			std::printf("frozen lake at %d %d (region %d %d)\n", lake->middle.first, lake->middle.second, places.lakeRegion()->first, places.lakeRegion()->second);
 		} else {

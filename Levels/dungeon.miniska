@@ -12,6 +12,7 @@ Battle = import "bind:game.battle"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Season = import "wd:Levels/season"
+White = import "wd:Levels/white"
 Faction = import "wd:Levels/faction"
 Etude = import "wd:Levels/etude"
 Material = import "wd:Levels/material"
@@ -606,7 +607,11 @@ use = function(args: string[]) do
 			end
 			return
 		end
-		# (The tower : the Prism on its door, the lightning on the Prism ; open for good)
+		# (The white tower : its crown scraped, Levels/white.miniska ; the others : the Prism on its door, the lightning on the Prism ; open for good)
+		if faction == Tower && White.white(dungeon) && Carnet.claimed(opened(dungeon)) == false
+			White.knock(dungeon, opened(dungeon))
+			return
+		end
 		if faction == Tower && Carnet.claimed(opened(dungeon)) == false
 			knock(dungeon)
 			return
@@ -616,7 +621,11 @@ use = function(args: string[]) do
 			GameDialog.message(why)
 			return
 		end
-		if GameDialog.choice(OUTSIDE[faction] + " Entrer ?")
+		outside = OUTSIDE[faction]
+		if faction == Tower && White.white(dungeon)
+			outside = White.outside()
+		end
+		if GameDialog.choice(outside + " Entrer ?")
 			Map.teleport(args[6], (args[7]: int), (args[8]: int))
 		end
 	else if what == "trunk"

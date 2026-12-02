@@ -1,0 +1,95 @@
+# The white tower (SCRIPTING.md "The ending") : the first tower of the storms, the one of the ancients, left as they scraped it : a sketch on
+# a Blank island (dungeon::Places white ; a tower of the storms, w_fleche_<rx>_<ry>, its floors as the others'). Its mark, as its chunk comes
+# the first time : mark, <id> (the variable <id>_blanche : Graphic/GUI/Landmarks draws it as its sketch until its crown is scraped,
+# <id>_grattee ; its way shown once the fresco told where it is, the variable tour_blanche : Levels/crack.miniska).
+# Its door (Levels/dungeon.miniska : its entrance, the tower's) : the master of the storms fought (the Carnet : Electhor noted at least), the
+# scraper : its crown scraped, the older painting under it, its door open for good. Its roof (Levels/roof.miniska) : the being they painted,
+# Mewtwo ; then Mew, on the last page of the Carnet.
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Character = import "bind:game.character"
+Map = import "bind:game.map"
+Battle = import "bind:game.battle"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+
+Scraper = 47
+Storms = 145
+Painted = 150
+Last = 151
+Fought = 2
+Caught = 3
+
+white = function(dungeon: string) : bool do
+	return Engine.variable(dungeon + "_blanche") != 0
+end
+
+scraped = function(dungeon: string) : bool do
+	return Engine.variable(dungeon + "_grattee") != 0
+end
+
+outside = function() : string do
+	return "La tour blanche. Sous le blanc, la peinture des anciens. Tout en haut, quelqu'un attend."
+end
+
+# Its door, before it is open ("opened" : the mark of the tower open for good, Levels/dungeon.miniska)
+knock = function(dungeon: string, opened: string) do
+	GameDialog.message("Une tour d'esquisse, sans une couleur. Sa porte n'est qu'un trait de crayon, sa couronne craquelée comme une vieille peinture.")
+	if Carnet.stage(Storms) < Fought
+		GameDialog.message("Les anciens ont laissé un signe au-dessus de la porte : l'oiseau des orages. Qui ne l'a jamais affronté n'y comprendra rien.")
+		return
+	end
+	if Bag.count(Scraper) == 0
+		GameDialog.message("Sous le blanc de la couronne, une autre couleur affleure. Une lame pourrait la soulever.")
+		return
+	end
+	if GameDialog.choice("Gratter la couronne de la tour blanche ?") == false
+		return
+	end
+	Engine.setVariable(dungeon + "_grattee", 1)
+	Carnet.claim(opened)
+	Carnet.claim("couronne_grattee")
+	Map.shake(700, 6)
+	# (The older painting comes back around it)
+	Map.paint(30)
+	GameDialog.message("Le blanc s'écaille par plaques. Dessous, la tour telle que les anciens l'avaient peinte, ses couleurs intactes.¤La porte n'est plus un trait : elle est ouverte.")
+end
+
+# Its roof : the being they painted (level : the one of the roof)
+rise = function(dungeon: string, level: int) do
+	if Carnet.stage(Painted) == Caught
+		if Carnet.claim(dungeon + "_toit")
+			GameDialog.message("Le vent est tombé. Sur la couronne, la peinture est sèche.")
+		end
+		return
+	end
+	if Engine.variable("toit") != 0
+		return
+	end
+	Engine.setVariable("toit", 1)
+	if Carnet.claim("mewtwo_vu")
+		GameDialog.message("Au milieu de la couronne, une silhouette peinte d'un seul trait. Elle n'a jamais existé avant les anciens.¤Elle se retourne.")
+	end
+	Carnet.see(Painted)
+	won = Battle.startGraded(Painted, level, "boss")
+	Engine.setVariable("toit", 0)
+	if Carnet.stage(Painted) == Caught
+		GameDialog.message("Mewtwo a rejoint ton équipe. La couronne de la tour reprend ses couleurs, une à une.")
+	else if won
+		GameDialog.message("Mewtwo vacille, puis se redresse. Il t'attend toujours là-haut.")
+	else
+		GameDialog.message("Mewtwo te regarde partir. Il t'attend.")
+	end
+	if Carnet.stage(Painted) >= Fought && Carnet.claim("mew")
+		Carnet.see(Last)
+		GameDialog.message("Dans ton Carnet, la dernière page n'était pas blanche : un trait léger, à peine visible.¤Un petit être rose, qui rit. Mew.")
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "mark"
+		Engine.setVariable(args[1] + "_blanche", 1)
+	else if args[0] == "rise"
+		rise(args[1], (args[2]: int))
+	end
+end

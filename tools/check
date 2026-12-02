@@ -94,7 +94,7 @@ RULES = (
     # The places (WorldState::placeAt : the brush, the boldness of the wild Pokemon by place ; the Blank islands : World/Borders above)
     (r"tools/cases/place\.py", ("build", "tests", "cases:place")),
     # The ending : the cracks, the scraper (SCRIPTING.md "The ending")
-    (r"Levels/crack\.miniska|tools/cases/ending\.py|tools/assets/crack_sprite\.py", ("build", "tests", "cases:ending")),
+    (r"Levels/(crack|white)\.miniska|tools/cases/ending\.py|tools/assets/crack_sprite\.py", ("build", "tests", "cases:ending,roof,tower")),
     # The way home (and the audit of the pits it gets the trainer out of)
     (r"Levels/home\.miniska|tools/cases/home\.py|tools/pits|tools/agent/ground\.miniska", ("build", "tests", "cases:home")),
     # (Its tool of the look : nobody's game)

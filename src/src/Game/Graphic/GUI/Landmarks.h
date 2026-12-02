@@ -36,6 +36,8 @@ private:
 		// The strokes of its faction (the variable traits_<faction> : Levels/etude.miniska) : unfinished below 2, drawn as
 		// Menu/landmarks/<kind>_<strokes>.png when there is one
 		int strokes = 2;
+		// The white tower (Levels/white.miniska : the variables <id>_blanche, <id>_grattee) : its sketch until its crown is scraped
+		bool sketch = false;
 	};
 	void renderTree(Ui::Canvas& canvas) const;
 	// What lies on the ground around it (Menu/landmarks/<kind>_ground.png, when there is one)

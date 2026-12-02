@@ -26,7 +26,9 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	auto best = std::optional<std::tuple<double, int, int>>{};
 	// (On the island of its moat : its middle)
 	const auto moated = near && infinite.moat(near->first, near->second) == 1;
-	const auto Near = moated ? 0 : 14;
+	// (The white tower : near the middle of its Blank island, cleared as the island of a moat : InfiniteFiles)
+	const auto white = places.whiteRegion() == std::pair<int, int>{ rx, ry };
+	const auto Near = moated ? 0 : white ? 10 : 14;
 	for (auto y = ry * Region + 8; y < (ry + 1) * Region - 8; y++) {
 		for (auto x = rx * Region + 8; x < (rx + 1) * Region - 8; x++) {
 			if (FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4) {
@@ -52,7 +54,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 			// (The tower is wider, and stands on its plaza)
 			for (auto j = moated ? -2 : tower ? -7 : -3; j <= (moated ? 2 : 3) && ok; j++) {
 				for (auto i = tower ? -4 : -2; i <= (tower ? 4 : 2) && ok; i++) {
-					ok = world.walk(x + i, y + j) && (moated || world.taken().count({ x + i, y + j }) == 0);
+					ok = world.walk(x + i, y + j) && (moated || white || world.taken().count({ x + i, y + j }) == 0);
 				}
 			}
 			// (A tower : rather where its plaza is free of what is not cut, a cliff, a house, the water)

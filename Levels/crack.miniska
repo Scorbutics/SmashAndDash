@@ -64,6 +64,7 @@ scrape = function(cx: int, cy: int) do
 	end
 	Bag.add(7 + n % 4, 1)
 	if n >= Needed && Carnet.claim(Known)
+		Engine.setVariable(Known, 1)
 		GameDialog.message("Les fragments se répondent : la tour blanche se dresse là où il ne reste que le papier.¤Ton Carnet en garde la direction.")
 	end
 end

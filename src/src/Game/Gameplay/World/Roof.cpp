@@ -25,7 +25,9 @@ void Roof::update(const unsigned int ellapsedTime) {
 	if (came && m_there) {
 		auto context = ska::scripting::ScriptContext{};
 		context.name = "./Levels/roof.miniska";
-		m_worldState.getScripts().start(context.name, { "place" }, context);
+		// (Its tower : the name of the roof, <id>_9)
+		const auto name = m_worldState.getMapName();
+		m_worldState.getScripts().start(context.name, { "place", name.substr(0, name.rfind('_')) }, context);
 	}
 	if (!m_there) {
 		skipIntro();

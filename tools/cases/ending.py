@@ -2,12 +2,13 @@
 ground ; the scraper lifts their paint, a fragment of the fresco of the ancients each ; the fourth : where the white tower stands is known."""
 import subprocess
 
-from caselib import _num, _quiet, _scene, _warp
+from caselib import _num, _quiet, _scene, _team, _warp
 from sadlib import ROOT, Failure
 
 LANTERN, SCRAPER = 18, 47
-# (A block of save1's Beyond : 60 blocks east of the Blank island nearest the start, tools/case place)
+# (A block of save1's Beyond : 200 blocks east of the Blank island nearest the start)
 SEED = 7
+SEEDS = 1
 
 
 def _beyond():
@@ -16,7 +17,8 @@ def _beyond():
     if not spots:
         raise Failure("no Blank island")
     x, y = min(spots, key=lambda p: (p[0] - 10140) ** 2 + (p[1] - 9900) ** 2)
-    return x + 60, y
+    # (Away from where tools/case place wants the Beyond unpainted : 60 blocks east of the island)
+    return x + 200, y
 
 
 def _arrive(g, cx, cy, roll=5):
@@ -84,3 +86,72 @@ def cracks(g, t):
     after = len(g.eval('r = ""\nCarnet.claims("fresque_") | (v, k) do\nr = r + v + " "\nend\nDev.reply(r)').split())
     t.check("four more fragments", after == before + 4, (before, after))
     t.check("the white tower known", g.eval('Dev.reply((Carnet.claimed("tour_blanche"): string))') == "true")
+
+
+def _white(g):
+    """save1's white tower (tools/border-lab places 7 : on its Blank island) : its region written (a warp there), its id (white.txt), its door."""
+    out = subprocess.run([f"{ROOT}/tools/border-lab", "places", str(SEED)], capture_output=True, text=True, timeout=60).stdout
+    line = next((line for line in out.split("\n") if line.startswith("white tower at")), None)
+    if line is None:
+        raise Failure("no white tower")
+    x, y = (int(v) for v in line.split()[3:5])
+    world = f"{g.folder}/Saves/save1/World"
+    g.warp(f"w_{x // 40}_{(y + 8) // 40}", x % 40, (y + 8) % 40)
+    g.wait(1500)
+    tower = open(f"{world}/white.txt").read().split()[0]
+    dx, dy = (int(v) for v in open(f"{world}/{tower}.landmark").read().split())
+    return tower, dx, dy
+
+
+def white(g, t):
+    g.speed(10)
+    _team(g, *[25] * 6, level=90)
+    tower, x, y = _white(g)
+    g.eval(f'Bag.remove({SCRAPER}, Bag.count({SCRAPER}))\nDev.reply("")')
+    g.set("toit", 0)
+    # (Before its door : the block below it)
+    g.warp(f"w_{x // 40}_{(y + 1) // 40}", x % 40, (y + 1) % 40)
+    g.wait(800)
+    _quiet(g)
+    t.check("its mark", _num(g, f'Engine.variable("{tower}_blanche")') == 1, tower)
+    t.check("on its Blank island", _num(g, "Map.place()") == 3, (tower, x, y, _num(g, "Map.place()")))
+    t.shot("sketch")
+    # (A warm game keeps its Carnet : the tower opened by a case before stays open, its door is only played closed the first time)
+    opened = g.eval(f'Dev.reply((Carnet.claimed("{tower}_foudre"): string))') == "true"
+    fought = _num(g, "Carnet.stage(145)") >= 2
+    if not fought and not opened:
+        _use(g, x, y)
+        t.check("the master of the storms never fought : closed", bool(t.logs("oiseau des orages")) and _num(g, f'Engine.variable("{tower}_grattee")') == 0)
+        g.eval('Battle.startGraded(145, 20, "ordinary")\nDev.reply("")')
+        _quiet(g)
+        g.warp(f"w_{x // 40}_{(y + 1) // 40}", x % 40, (y + 1) % 40)
+        g.wait(800)
+    if not opened:
+        t.check("the master of the storms fought", _num(g, "Carnet.stage(145)") >= 2, _num(g, "Carnet.stage(145)"))
+        _use(g, x, y)
+        t.check("no scraper : closed", bool(t.logs("Une lame pourrait")) and _num(g, f'Engine.variable("{tower}_grattee")') == 0)
+        g.eval(f'Bag.add({SCRAPER}, 1)\nDev.reply("")')
+        _use(g, x, y)
+        t.check("its crown scraped : open", _num(g, f'Engine.variable("{tower}_grattee")') == 1)
+        g.wait(3200)
+        t.shot("scraped")
+    _use(g, x, y)
+    g.wait(1200)
+    t.check("in", g.eval("Dev.reply(Map.name())") == f"{tower}_0", g.eval("Dev.reply(Map.name())"))
+    # Its roof : the being of the ancients, then the last page
+    # (Not on its stairs down : 8 9)
+    g.warp(f"{tower}_9", 8, 8)
+    g.wait(800)
+    _quiet(g)
+    g.eval("Dev.reply(Walker.to(8, 6))", timeout=120)
+    g.wait(1500)
+    _quiet(g)
+    t.check("Mewtwo, fought", _num(g, "Carnet.stage(150)") >= 2 and bool(t.logs("Battle : ")), _num(g, "Carnet.stage(150)"))
+    t.check("Mew, on the last page", g.eval('Dev.reply((Carnet.claimed("mew"): string))') == "true" and _num(g, "Carnet.stage(151)") >= 1)
+
+
+def _use(g, x, y):
+    _quiet(g)
+    got = g.eval(f"Dev.reply(Walker.use({x}, {y}, -1))", timeout=180)
+    _quiet(g)
+    return got

@@ -54,6 +54,27 @@ dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borde
 			m_masterpieces[std::get<2>(*best)] = static_cast<int>(land);
 		}
 	}
+	// The white tower : the Blank island nearest the start, its middle on dry ground
+	{
+		const auto side = borders::BlankSquare * RegionSide;
+		const auto qx = worldgen::FloorDiv(sx, side), qy = worldgen::FloorDiv(sy, side);
+		auto best = std::optional<std::pair<long long, worldgen::Block>>{};
+		for (auto j = qy - 3; j <= qy + 3; j++) {
+			for (auto i = qx - 3; i <= qx + 3; i++) {
+				const auto island = borders->blankIsland(i, j);
+				if (!island || plain.ocean(island->first, island->second) != worldgen::Sea::None || plain.height(island->first, island->second) < 0.42) {
+					continue;
+				}
+				const auto dx = static_cast<long long>(island->first - sx), dy = static_cast<long long>(island->second - sy);
+				if (!best || dx * dx + dy * dy < best->first) {
+					best = std::pair{ dx * dx + dy * dy, *island };
+				}
+			}
+		}
+		if (best) {
+			m_white = best->second;
+		}
+	}
 	// The frozen lake : the Beyond, ring after ring around the start (the nearest first, then the first along a ring), away from the paper
 	const auto keep = [borders](const int x, const int y) { return borders->landAt(x, y) == borders::Land::Beyond && borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper; };
 	for (auto ring = 1; ring <= reach + 3 && !m_lake; ring++) {
@@ -67,6 +88,13 @@ dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borde
 	}
 }
 
+std::optional<std::pair<int, int>> dungeon::Places::whiteRegion() const {
+	if (!m_white) {
+		return std::nullopt;
+	}
+	return worldgen::RegionOf(m_white->first, m_white->second);
+}
+
 std::optional<std::pair<int, int>> dungeon::Places::lakeRegion() const {
 	if (!m_lake) {
 		return std::nullopt;
@@ -77,6 +105,9 @@ std::optional<std::pair<int, int>> dungeon::Places::lakeRegion() const {
 std::optional<int> dungeon::Places::at(worldgen::Infinite& plain, const int rx, const int ry, const std::pair<int, int> home) const {
 	if (std::make_pair(rx, ry) == home || lakeRegion() == std::make_pair(rx, ry)) {
 		return std::nullopt;
+	}
+	if (whiteRegion() == std::make_pair(rx, ry)) {
+		return 4;
 	}
 	if (inside(rx, ry)) {
 		const auto found = m_masterpieces.find({ rx, ry });

@@ -3,7 +3,7 @@
 strokes : Levels/etude.miniska), made from their painted picture (Menu/landmarks/<kind>.png), the only source :
   <kind>_0.png  the ink sketch on pale paper (the sketch of the Carnet : carnet_images.sketch), its doorway blank, its door only pencilled
   <kind>_1.png  the same, its foot painted : a brush stroke rising from the ground, its ragged edge (the doorway still pencilled)
-Usage : landmark_stages.py [kind...]  (default : arbre)
+Usage : landmark_stages.py [kind...]  (default : arbre) ; landmark_stages.py --white : the white tower (blanche.png)
 """
 import math
 import os
@@ -85,6 +85,21 @@ def stages(kind):
     print(f"{kind}_0.png, {kind}_1.png")
 
 
+def white():
+    """The white tower (SCRIPTING.md "The ending") : the tower of the storms as the ancients left it, scraped to the paper : its ink sketch
+    only (Menu/landmarks/blanche.png, from fleche.png)."""
+    folder = os.path.join(ROOT, "Menu", "landmarks")
+    painted = Image.open(os.path.join(folder, "fleche.png")).convert("RGBA")
+    alpha = painted.getchannel("A")
+    paper = Image.new("RGBA", painted.size, PAPER + (0,))
+    paper.putalpha(alpha.point(lambda v: 235 if v > 8 else 0))
+    Image.alpha_composite(paper, sketch(painted)).save(os.path.join(folder, "blanche.png"))
+    print("blanche.png")
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--white"]:
+        white()
+        sys.exit(0)
     for kind in sys.argv[1:] or ["arbre"]:
         stages(kind)

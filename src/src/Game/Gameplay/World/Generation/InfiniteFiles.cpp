@@ -202,6 +202,14 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 	}
+	// (The white tower : the middle of its Blank island cleared, its plaza there : dungeon::SiteOf)
+	if (const auto& white = m_places.white(); white && std::abs(RegionOf(white->first, white->second).first - rx) <= 1 && std::abs(RegionOf(white->first, white->second).second - ry) <= 1) {
+		for (auto dy = -20; dy <= 14; dy++) {
+			for (auto dx = -16; dx <= 16; dx++) {
+				clear.emplace_back(white->first + dx, white->second + dy);
+			}
+		}
+	}
 	// (The frozen lake : its islet, its stone)
 	if (const auto& lake = m_places.lake(); lake && std::abs(RegionOf(lake->middle.first, lake->middle.second).first - rx) <= 1 && std::abs(RegionOf(lake->middle.first, lake->middle.second).second - ry) <= 1) {
 		for (auto dy = -lake->island; dy <= lake->island; dy++) {
@@ -218,11 +226,18 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	// again, the place cleared
 	const auto moat = m_world->moatOf(rx, ry);
 	{
-		const auto near = moat ? moat : m_ford && m_ford->water > 0 && m_ford->region == std::pair<int, int>{ rx, ry } ? std::optional{ m_ford->end } : std::nullopt;
+		// (The white tower : on its Blank island, near its middle)
+		const auto white = m_places.whiteRegion() == std::pair<int, int>{ rx, ry };
+		const auto near = white ? m_places.white() : moat ? moat : m_ford && m_ford->water > 0 && m_ford->region == std::pair<int, int>{ rx, ry } ? std::optional{ m_ford->end } : std::nullopt;
 		const auto from = start();
 		const auto at = from.map.find('_', 2);
 		built->dungeon = dungeon::SiteOf(*m_dungeons, *m_world, *built->world, m_places, rx, ry, { std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y }, near,
 			[this](int x, int y) { return m_borders == nullptr || m_borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper; });
+		// (The white tower : the last of all)
+		if (built->dungeon && white) {
+			constexpr auto WhiteLevel = 60;
+			built->dungeon->place.level = std::max(built->dungeon->place.level, WhiteLevel);
+		}
 		if (built->dungeon && !moat) {
 			const auto around = dungeon::Surroundings(*built->dungeon);
 			clear.insert(clear.end(), around.begin(), around.end());
@@ -245,6 +260,11 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	}
 	if (built->dungeon) {
 		dungeon::Write(*built->dungeon, m_data->corr, m_folder);
+		// (The white tower : which one it is, Graphic/GUI/Landmarks)
+		if (m_places.whiteRegion() == Cell2{ rx, ry }) {
+			auto out = std::ofstream{ (fs::path{ m_folder } / "white.txt").string() };
+			out << built->dungeon->place.id << "\n";
+		}
 	}
 	// The Croquis (dungeon::WriteFloor their rooms) : the first one in the region of the start, its canvas a short walk from the village ;
 	// one in each land, in the region its way from the valley comes in (the bank of its crossing), a short walk from it, in the land
@@ -426,6 +446,13 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	}
 	if (built.dungeon) {
 		dungeon::AddEntrance(*built.dungeon, m_folder, cx, cy);
+		// (The white tower : its mark, Levels/white.miniska)
+		const auto& site = *built.dungeon;
+		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		if (name == site.place.map && m_places.whiteRegion() == RegionOf(site.x, site.y)) {
+			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+			out << site.place.x << " " << site.place.y << " 0 Levels/white.miniska, mark, " << site.place.id << "\n";
+		}
 	}
 	if (const auto moat = m_world->moatOf(FloorDiv(cx, RegionChunks), FloorDiv(cy, RegionChunks)); moat) {
 		dungeon::AddStone(*moat, m_folder, cx, cy);

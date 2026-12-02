@@ -28,11 +28,16 @@ namespace dungeon {
 		// dungeon in its region. None without borders
 		const std::optional<worldgen::Pond>& lake() const { return m_lake; }
 		std::optional<std::pair<int, int>> lakeRegion() const;
+		// The white tower (SCRIPTING.md "The ending") : the middle of the Blank island nearest the start on dry ground ; a tower of the storms
+		// stands there (at : 4, whatever its square). None without borders
+		const std::optional<worldgen::Block>& white() const { return m_white; }
+		std::optional<std::pair<int, int>> whiteRegion() const;
 
 	private:
 		bool inside(int rx, int ry) const;
 		const borders::Borders* m_borders = nullptr;
 		std::map<std::pair<int, int>, int> m_masterpieces;
 		std::optional<worldgen::Pond> m_lake;
+		std::optional<worldgen::Block> m_white;
 	};
 }
