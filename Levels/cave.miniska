@@ -1,0 +1,103 @@
+# The haunted cave : the Etude of the Forges and the Pinceaux (SCRIPTING.md "The Etudes"). Its rooms are sketches (the brush does nothing
+# there), restless colours roam them : ghosts that come when the trainer turns its back and stop when it faces them (World/Haunt, the rule :
+# World/Dungeon/Ghosts). Each is lured into a pencilled outline of a ghost (line without colour) : line and colour meet, it is a painting.
+# All of them painted : the room paints itself.
+# Its rooms as they come : Levels/cave_room.miniska (its own file : this one may still run then). World/Haunt tells it : painted, <k>, <x>, <y> ;
+# cleared ; touched, <door x>, <door y> (the block the trainer is put back on). A ghost talked to : ghost, <k>.
+# Its variables, by the map of the room : fantomes_<map> (the ghosts painted : a bit each), fantomes_<map>_fini (cleared).
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Character = import "bind:game.character"
+Map = import "bind:game.map"
+
+# The trainer faces into the room (up) : coming in, put back (its back to the ghosts, they would be on it at once)
+Up = 2
+facesIn = function() do
+	Character.setDirection(Engine.entity("trainer"), Up)
+end
+
+# The sketch walked on (Map.paperBlock)
+Sketch = 3
+Width = 11
+Height = 9
+
+painted = function() : string do
+	return "fantomes_" + Map.name()
+end
+
+done = function() : bool do
+	return Engine.variable(painted() + "_fini") != 0
+end
+
+bit = function(k: int) : int do
+	b = 1
+	for(i = 0
+	 i < k
+	 i = i + 1) do
+		b = b * 2
+	end
+	return b
+end
+
+# Its blocks drawn as a sketch, or in colours (0)
+draw = function(x0: int, y0: int, state: int) do
+	for(y = 0
+	 y < Height
+	 y = y + 1) do
+		for(x = 0
+		 x < Width
+		 x = x + 1) do
+			Map.paperBlock(x0 + x, y0 + y, state)
+		end
+	end
+end
+
+# Its colours come back, from the middle out
+cleared = function() do
+	Engine.setVariable(painted() + "_fini", 1)
+	for(r = 0
+	 r <= Width / 2 + 1
+	 r = r + 1) do
+		for(y = 0
+		 y < Height
+		 y = y + 1) do
+			for(x = 0
+			 x < Width
+			 x = x + 1) do
+				dx = x - Width / 2
+				dy = y - Height / 2
+				if dx < 0
+					dx = 0 - dx
+				end
+				if dy < 0
+					dy = 0 - dy
+				end
+				far = dx
+				if dy > far
+					far = dy
+				end
+				if far == r
+					Map.paperBlock(x, y, 0)
+				end
+			end
+		end
+		Engine.wait(90)
+	end
+	GameDialog.message("Le trait et la couleur se rejoignent : la salle s'achève d'elle-même.")
+end
+
+run = function(args: string[]) do
+	what = args[0]
+	if what == "painted"
+		Engine.setVariable(painted(), Engine.variable(painted()) + bit((args[1]: int)))
+	else if what == "cleared"
+		cleared()
+	else if what == "touched"
+		Map.teleport(Map.name(), (args[1]: int), (args[2]: int))
+		Map.waitTransition()
+		facesIn()
+		GameDialog.message("Un frisson glacé... Te voilà revenu à l'entrée.")
+	else if what == "ghost"
+		GameDialog.message("La tache de couleur te fixe sans bouger, un sourire en coin.")
+	end
+end

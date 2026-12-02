@@ -109,9 +109,16 @@ blockFree = function(x: int, y: int) : bool do return false end
 # springs each "period" ms, out during "out", announced "soon" ms before) or gliding to another and back in "period" ms ; "shift" : its
 # place in its turn, ms ; "out" more than "period" : a pit always there, seen during "soon" of each turn. It blocks nothing ; who it touches is put back on safe ground, then Levels/trap.miniska is started : hurt
 trap = function(sprite: int, x: int, y: int, toX: int, toY: int, period: int, out: int, soon: int, shift: int) do end
-# A block of a room drawn as the world (0), a sketch (1 : it is not there, nothing stands on it), the bare paper (2 : a gap) ; not the world :
+# A block of a room drawn as the world (0), a sketch (1 : it is not there, nothing stands on it), the bare paper (2 : a gap), a sketch walked on (3 : the haunted cave) ; 1, 2 :
 # who walks there is put back, unhurt (a trap, Map.trap). Kept by map, placed again by its script as it comes (Levels/croquis.miniska)
 paperBlock = function(x: int, y: int, state: int) do end
+# A room of the haunted cave (World/Haunt, World/Dungeon/Ghosts) : its ghosts and their pencilled outlines from its seed, its first block (x0, y0) ;
+# "outlines" : drawn (the autumn) ; "painted" : the ghosts painted before (a bit each). What happens : Levels/cave.miniska (painted, cleared, touched)
+haunt = function(seed: int, count: int, x0: int, y0: int, outlines: bool, painted: int) do end
+# The tools : the room played as text (ghosts::Draw : # wall, o outline, g ghost, G painted, T the trainer), "" : none
+haunted = function() : string do return "" end
+# The tools : the room played from its door by its shortest way (an autopilot : the real ghosts, events, script) ; false : none
+hauntSolve = function() : bool do return false end
 
 # Shakes the camera during "duration" milliseconds, up to "intensity" pixels (less and less). The script does not wait.
 shake = function(duration: int, intensity: int) do end

@@ -1,0 +1,25 @@
+# A room of the haunted cave as it comes (dungeon::GhostFloor) : room, <seed>, <count>, <x0>, <y0>, <outlines> (1 : drawn). Its own file : the
+# events of the room (Levels/cave.miniska : painted, cleared, touched) may still run when it comes again (a touch reloads it).
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Cave = import "wd:Levels/cave"
+
+room = function(seed: int, count: int, x0: int, y0: int, outlines: bool) do
+	if Cave.done()
+		return
+	end
+	Cave.draw(x0, y0, Cave.Sketch)
+	Map.haunt(seed, count, x0, y0, outlines, Engine.variable(Cave.painted()))
+	Cave.facesIn()
+	if Engine.variable("fantomes_pinceau") == 0
+		Engine.setVariable("fantomes_pinceau", 1)
+		GameDialog.message("Ton pinceau glisse sur la roche : rien ne prend ici.¤Des taches de couleur rôdent dans l'esquisse... Elles bougent quand tu ne les regardes pas.")
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		room((args[1]: int), (args[2]: int), (args[3]: int), (args[4]: int), args[5] == "1")
+	end
+end

@@ -126,3 +126,6 @@ paintedAt = function(x: int, y: int) : bool do return paintedBlock end
 setPaintedAt = function(value: bool) do
 	paintedBlock = value
 end
+haunt = function(seed: int, count: int, x0: int, y0: int, outlines: bool, painted: int) do end
+haunted = function() : string do return "" end
+hauntSolve = function() : bool do return false end

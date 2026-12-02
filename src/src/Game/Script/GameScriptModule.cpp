@@ -58,6 +58,7 @@
 #include "../Gameplay/Data/Team.h"
 #include "../Gameplay/World/Storm.h"
 #include "../Gameplay/Mobs/System/TrapSystem.h"
+#include "../Gameplay/World/Haunt.h"
 #include "../Gameplay/Data/Storage.h"
 #include "../Gameplay/Data/Palette.h"
 #include "../Gameplay/Data/ScreenModel.h"
@@ -786,7 +787,8 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		// (Not the world : it cannot be stood on, who walks there is put back, unhurt)
 		const auto name = "trap_" + std::to_string(x) + "_" + std::to_string(y);
 		const auto* placed = worldState.getEntityLocator().getEntityId(name);
-		if (state > 0 && placed == nullptr) {
+		// (3 : a sketch walked on, the haunted cave : no gap)
+		if ((state == 1 || state == 2) && placed == nullptr) {
 			auto gap = TrapComponent{};
 			gap.from = gap.to = { x, y };
 			gap.period = 1000;
@@ -795,10 +797,21 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 			gap.hidden = true;
 			gap.hurts = false;
 			TrapSystem::place(entityManager, PaperGapSprite, name, gap, worldState.getWorld().getBlockSize());
-		} else if (state <= 0 && placed != nullptr) {
+		} else if ((state <= 0 || state == 3) && placed != nullptr) {
 			worldState.removeCharacter(*placed);
 		}
 		return ska::NodeValue{};
+	});
+	// The haunted cave (World/Haunt) : a room of its ghosts played from its seed
+	m_builder.bindField("haunt", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.haunt().start(static_cast<std::uint32_t>(Int(params[0])), Int(params[1]), Int(params[2]), Int(params[3]), params[4].nodeval<bool>(), Int(params[5]));
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("hauntSolve", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ worldState.haunt().solve() };
+	});
+	m_builder.bindField("haunted", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ std::make_shared<std::string>(worldState.haunt().draw()) };
 	});
 	m_builder.bindField("paintedAt", [&worldState](std::vector<ska::NodeValue> params) {
 		const auto* painted = worldState.painted();

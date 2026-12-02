@@ -1,5 +1,7 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "PaperLook.h"
+#include "../Gameplay/World/Haunt.h"
+#include <cmath>
 #include <algorithm>
 #include <cstdlib>
 #include "Core/Draw/Renderer.h"
@@ -89,8 +91,32 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 		const auto& display = m_look.m_camera.getDisplay();
 		constexpr auto Block = 48;
 		for (const auto& [block, state] : m_look.m_worldState.paperBlocks()) {
-			const auto alpha = state == 1 ? WorldAlpha(0.F) : static_cast<unsigned char>(RoomPaper);
+			const auto alpha = state == 1 || state == 3 ? WorldAlpha(0.F) : static_cast<unsigned char>(RoomPaper);
 			renderer.drawAlphaRect(alpha, ska::Rectangle{ block.first * Block - display.x, block.second * Block - display.y, Block, Block });
+		}
+		// The ghosts of the haunted cave (World/Haunt) : a restless one is colour without line, a stain that bleeds around it ; a painted one
+		// a small painting, its block and its drawing above it in colours
+		constexpr auto Bit = 6;
+		// (Its body : a little lower than the top of its block, taller than wide)
+		constexpr auto Wide = 30.F, Tall = 40.F, Lower = 14.F;
+		for (const auto& ghost : m_look.m_worldState.haunt().shown()) {
+			const auto x = static_cast<int>(ghost.x) - display.x, y = static_cast<int>(ghost.y) - display.y;
+			if (ghost.painted) {
+				renderer.drawAlphaRect(255, ska::Rectangle{ x, y - 24, Block, Block + 24 });
+				continue;
+			}
+			const auto cx = static_cast<float>(x + Block / 2), cy = static_cast<float>(y) + Lower;
+			for (auto j = -8; j < 8; j++) {
+				for (auto i = -6; i < 6; i++) {
+					const auto px = cx + static_cast<float>(i * Bit) + Bit / 2.F, py = cy + static_cast<float>(j * Bit) + Bit / 2.F;
+					const auto d = std::hypot((px - cx) / Wide, (py - cy) / Tall);
+					if (d >= 1.F) {
+						continue;
+					}
+					const auto f = 1.F - d * d * (3.F - 2.F * d);
+					renderer.drawAlphaRect(WorldAlpha(std::min(1.F, f * 2.2F)), ska::Rectangle{ static_cast<int>(cx) + i * Bit, static_cast<int>(cy) + j * Bit, Bit, Bit });
+				}
+			}
 		}
 		return;
 	}

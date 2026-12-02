@@ -75,6 +75,8 @@ RULES = (
     (r"Levels/dam\.miniska|tools/cases/dam\.py|tools/render3d/scenes/dam\.js", ("build", "tests", "cases:dam")),
     (r"Levels/kiln\.miniska|tools/cases/kiln\.py|tools/render3d/scenes/kiln\.js", ("build", "tests", "cases:kiln")),
     (r"Levels/etude\.miniska|Resources/Etude/.*", ("build", "tests", "cases:dam,kiln")),
+    # The haunted cave (its ghosts : World/Haunt, World/Dungeon/Ghosts, Cave ; its scripts, its sheets)
+    (r"Levels/cave(_room)?\.miniska|tools/cases/cave\.py|src/src/Game/Gameplay/World/Haunt\..*|src/src/Game/Gameplay/World/Dungeon/(Ghosts|Cave)\..*|tests/dungeon/(GhostLab|PutCave)\.cpp|tools/assets/ghosts\.py|tools/render3d/scenes/cave\.js", ("build", "tests", "cases:cave")),
     # The Croquis : their rooms (World/Dungeon/Croquis), their scripts
     (r"Levels/croquis(_room)?\.miniska|tools/cases/croquis\.py", ("build", "tests", "cases:croquis")),
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),

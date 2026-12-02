@@ -29,6 +29,7 @@
 #include "Peddlers.h"
 #include "Storm.h"
 #include "Roof.h"
+#include "Haunt.h"
 #include "Charge.h"
 #include "Game/Gameplay/Control/TrainerThings.h"
 #include "../../Utils/ChargementImages.h"
@@ -101,6 +102,7 @@ WorldState::WorldState(CustomEntityManager& em, PokemonGameEventDispatcher& ed, 
 	m_peddlers = std::make_unique<Peddlers>(m_entityManager, *this);
 	m_storm = std::make_unique<Storm>(m_entityManager, *this);
 	m_roof = std::make_unique<Roof>(m_entityManager, *this);
+	m_haunt = std::make_unique<Haunt>(*this);
 	m_charge = std::make_unique<Charge>(*this);
 	m_gameScriptModules = std::make_unique<GameScriptModules>(*m_scripts, m_entityManager, m_eventDispatcher, *this);
 	// The code sent to the development console (tools/ska-console eval) sees the game modules, under their usual names
@@ -179,6 +181,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	m_storm->update(m_streamer->entered() ? m_chunkEntities->time() : -1, timeStep);
 	m_roof->update(timeStep);
 	m_charge->update();
+	m_haunt->update(timeStep);
 	// The wild Pokemon asked by the scripts (Battle.spawnWild), out of their run
 	auto wild = std::move(m_wildToSpawn);
 	m_wildToSpawn.clear();
