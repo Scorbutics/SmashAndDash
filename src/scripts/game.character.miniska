@@ -61,8 +61,10 @@ pace = function(entity: int, percent: int) do end
 
 # The trainer is given something, its own for good once the start of its game says so (Levels/start.miniska, TrainerThings.h) :
 # "brush" (the world gains its colours where it goes), "carnet" (the Pokemon it meets are noted), "run" (it runs : its own for good with the
-# Carnet mark "course", Levels/painted.miniska)
+# Carnet mark "course", Levels/croquis.miniska)
 give = function(thing: string) do end
+# The trainer may run here : it has the run (the first Croquis), and outdoors the region is painted enough (WorldState::RunShare, 10 %)
+runs = function() : bool do return false end
 # The trainer holds that thing ("brush", "carnet")
 has = function(thing: string) : bool do return false end
 # A mark floating over a character (what is still to be done there) ; "" : none

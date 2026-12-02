@@ -1,4 +1,5 @@
-# The banner of a zone (ZoneBanner) : the name, the season (-1 : none), the level of its Pokemon, how much is painted (-1 : no such world)
+# The banner of a zone (ZoneBanner) : the name, the season (-1 : none), the level of its Pokemon, how much is painted (-1 : no such world),
+# the share a region needs for the trainer to run there (WorldState::RunShare)
 Screen = import "bind:game.screen"
 Math = import "bind:std.native.math"
 Ui = import "wd:Data/Ui/ui"
@@ -13,12 +14,17 @@ seasonName = function(season: int) : string do
 	end
 end
 
-build = function(name: string, season: int, level: int, painted: int) : bool do
+build = function(name: string, season: int, level: int, painted: int, runShare: int) : bool do
 	wide = 460
 	line = seasonName(season) + "Pokémon sauvages : niveau " + (level: string) + " environ"
 	if painted >= 0
 		wide = 560
 		line = line + "    peint à " + (painted: string) + " %"
+		# (Not enough yet : crossed at a walk)
+		if painted < runShare
+			wide = wide + 120
+			line = line + " (course à " + (runShare: string) + " %)"
+		end
 	end
 	if Screen.large()
 		wide = wide + 130

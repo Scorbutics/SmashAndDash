@@ -510,7 +510,11 @@ bool WorldState::holdsCarnet() {
 
 bool WorldState::trainerRuns() {
 	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
-	return trainer != nullptr && m_entityManager.hasComponent<RunnerComponent>(*trainer);
+	if (trainer == nullptr || !m_entityManager.hasComponent<RunnerComponent>(*trainer)) {
+		return false;
+	}
+	// (Outdoors : a region crossed at a walk until its colours are worked on ; the rooms, the dungeons : always)
+	return painted() == nullptr || m_runShare >= RunShare;
 }
 
 bool WorldState::holdsBrush() {
@@ -800,6 +804,13 @@ void WorldState::updatePainted(const unsigned int ellapsedTime) {
 	const auto size = static_cast<float>(WorldStreamer::BlockSize);
 	const auto x = static_cast<int>((player->x + size / 2.F) / size);
 	const auto y = static_cast<int>((player->y + size / 2.F) / size);
+	// The share of the region, for the run (trainerRuns)
+	m_runAge += ellapsedTime;
+	if (const auto here = worldgen::RegionOf(x, y); here != m_runRegion || m_runAge >= 1000) {
+		m_runRegion = here;
+		m_runAge = 0;
+		m_runShare = paintedPercent();
+	}
 	// The start of a new game : all sketch, until the trainer has its brush (then its village is its lesson : no big first stroke)
 	if (!holdsBrush()) {
 		return;

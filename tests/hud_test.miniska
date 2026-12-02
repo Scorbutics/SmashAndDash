@@ -10,10 +10,13 @@ Notice = import "wd:Data/Ui/hud/notice"
 
 run = function(args: string[]) do
 	# (1280 wide)
-	Test.check(Zone.build("Terres paisibles", 1, 4, 12), "a piece is laid out as wanted")
+	Test.check(Zone.build("Terres paisibles", 1, 4, 12, 10), "a piece is laid out as wanted")
 	Test.check(Screen.shown().contains("Été    Pokémon sauvages : niveau 4 environ    peint à 12 %"), "a piece is laid out as wanted")
 	Screen.clear()
-	Zone.build("Terres paisibles", 0 - 1, 4, 0 - 1)
+	Zone.build("Terres paisibles", 1, 4, 3, 10)
+	Test.check(Screen.shown().contains("Été    Pokémon sauvages : niveau 4 environ    peint à 3 % (course à 10 %)"), "not enough : crossed at a walk, told")
+	Screen.clear()
+	Zone.build("Terres paisibles", 0 - 1, 4, 0 - 1, 10)
 	Test.check(Screen.shown().contains("Pokémon sauvages : niveau 4 environ"), "a piece is laid out as wanted")
 	Test.check(Dialog.letters() == 81, "a piece is laid out as wanted")
 	Test.check(Dialog.build(2, true), "a piece is laid out as wanted")

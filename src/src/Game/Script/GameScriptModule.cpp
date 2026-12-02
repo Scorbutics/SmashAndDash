@@ -466,6 +466,9 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		Require<GridMovementComponent>(entityManager, entity, "change its pace").pace = static_cast<float>(std::clamp(static_cast<int>(Int(params[1])), 10, 400)) / 100.F;
 		return ska::NodeValue{};
 	});
+	m_builder.bindField("runs", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ worldState.trainerRuns() };
+	});
 	m_builder.bindField("give", [&worldState](std::vector<ska::NodeValue> params) {
 		const auto& thing = String(params[0]);
 		if (thing != "brush" && thing != "carnet" && thing != "run") {
