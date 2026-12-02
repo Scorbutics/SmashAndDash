@@ -45,18 +45,15 @@ def doorway(picture):
 
 
 def pencilled(picture, hollow):
-    """The doorway blank, the door only drawn : its pencil outline, a hatch at its foot."""
+    """The doorway blank, the door only drawn : the pencil along its edge, a hatch at its foot."""
     out = picture.copy()
     out.paste(Image.new("RGBA", picture.size, BLANK + (255,)), (0, 0), hollow)
     box = hollow.getbbox()
     if box is None:
         return out
+    edge = hollow.point(lambda v: 255 if v > 128 else 0).filter(ImageFilter.FIND_EDGES).filter(ImageFilter.MaxFilter(3))
+    out.paste(Image.new("RGBA", picture.size, INK), (0, 0), edge)
     d = ImageDraw.Draw(out)
-    width = box[2] - box[0]
-    d.arc((box[0], box[1], box[2], box[1] + width), 180, 360, fill=INK, width=2)
-    middle = box[1] + width // 2
-    d.line((box[0], middle, box[0], box[3]), fill=INK, width=2)
-    d.line((box[2], middle, box[2], box[3]), fill=INK, width=2)
     for x in range(box[0] + 6, box[2] - 3, 7):
         d.line((x, box[3] - 3, x - 8, box[3] - 16), fill=HATCH, width=1)
     return out

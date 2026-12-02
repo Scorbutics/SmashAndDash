@@ -7,6 +7,7 @@ Carnet = import "bind:game.carnet"
 Engine = import "bind:ska.engine"
 F = import "wd:Levels/faction"
 Dungeon = import "wd:Levels/dungeon"
+Etude = import "wd:Levels/etude"
 Peddlers = import "wd:Data/Market/peddlers"
 Surf = import "wd:Levels/surf"
 
@@ -91,7 +92,10 @@ run = function(args: string[]) do
 	Test.equal(Dungeon.closed(1), "", "two strokes of the Racines : the tree is open")
 	Test.equal((Engine.variable("traits_1"): string), "2", "two")
 	Test.equal(Dungeon.closed(3), "", "the Marees : their Etudes not built yet, their grotto open")
+	# (The forge : its 2 strokes of the Forges claimed above, trait_0_2 and trait_1_2 : finished ; then its faction asks for more)
+	Test.equal((Engine.variable("traits_2"): string) + (Etude.strokes(2): string), "02", "the forge : its strokes, its drawing told at its door")
 	Test.equal(((Dungeon.closed(2).size() > 0): string), "true", "the forge : too weak a team (level 5)")
+	Test.equal((Engine.variable("traits_2"): string), "2", "its drawing finished")
 	F.masterBeaten(2)
 	Test.equal(Dungeon.closed(2), "", "beaten : its forge stays open")
 	Test.equal((Peddlers.stock(2, 60, 60, 0, false).contains(5): string) + (Peddlers.stock(2, 60, 60, 0, false).contains(6): string), "truetrue", "the Forges beaten : all of it")
