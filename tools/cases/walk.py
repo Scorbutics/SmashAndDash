@@ -176,18 +176,16 @@ def village(g, t):
 
 
 def prompt_holds(g, t):
-    """A choice asked (the PC of the healing centre) : the trainer waits, as during a message (it walked out of the centre)."""
+    """A choice asked (GameDialog.select) : the trainer waits, as during a message (it walked away from the PC of a healing centre)."""
     g.warp("w_room_10127_9882", 11, 8)
     g.wait(300)
-    g.eval('Engine.script("./Levels/pokescript.miniska", []: string)\nDev.reply("")')
-    for _ in range(80):
-        if t.logs("Prompt : \"Veux-tu consulter ton PC"):
+    g.eval('Engine.script("./tools/agent/ask.miniska", []: string)\nDev.reply("")')
+    for _ in range(40):
+        if t.logs("Prompt : \"Une question des outils"):
             break
-        if g.eval("(GameDialog.open(): string)") == "true":
-            g.press("Return", 1)
-        g.wait(120)
-    t.check("the PC is offered", t.logs("Prompt : \"Veux-tu consulter ton PC"))
-    g.wait(300)
+        g.wait(60)
+    t.check("asked", t.logs("Prompt : \"Une question des outils"))
+    g.wait(200)
     before = g.position()
     g.press("S", 40)
     t.check("asked, it waits", g.position() == before and g.where()[2] == "w_room_10127_9882", (before, g.position(), g.where()))
@@ -195,6 +193,35 @@ def prompt_holds(g, t):
     g.wait(400)
     g.press("S", 20)
     t.check("answered, it walks", g.position() != before, (before, g.position()))
+    g.warp(*PLACE)
+
+
+def canvases(g, t):
+    """In a healing centre, the rack of the canvases beside the counter : the Pokemon kept are there (the screen of the PC) ; the nurse heals,
+    and asks nothing more."""
+    g.warp("w_room_10127_9882", 11, 8)
+    g.wait(400)
+    rack = g.eval('e = Engine.entity("toiles_du_centre")\nr = "-"\nif Engine.exists(e)\nr = (Map.blockX(e): string) + " " + (Map.blockY(e): string)\nend\nDev.reply(r)')
+    t.check("the rack beside the counter", rack != "-", rack)
+    if rack == "-":
+        return
+    x, y = (int(v) for v in rack.split())
+    out = g.eval(f"Walker.use({x}, {y}, -1)", timeout=60)
+    g.wait(300)
+    opened = g.ask("ping")["state"]
+    t.check("its canvases open", "Screen" in opened or g.eval("(GameDialog.open(): string)") == "true" or t.logs("Starting script \"./Data/Ui/pc"), (out, opened))
+    t.shot("canvases")
+    for _ in range(6):
+        g.press("Escape", 3)
+        g.wait(200)
+    _quiet(g)
+    asked = len(t.logs("Prompt :"))
+    g.eval('Engine.script("./Levels/pokescript.miniska", []: string)\nDev.reply("")')
+    for _ in range(30):
+        if g.eval("(GameDialog.open(): string)") == "true":
+            g.press("Return", 1)
+        g.wait(120)
+    t.check("the nurse asks nothing", len(t.logs("Prompt :")) == asked, t.logs("Prompt :")[asked:])
     g.warp(*PLACE)
 
 

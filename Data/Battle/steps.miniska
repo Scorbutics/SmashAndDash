@@ -33,7 +33,7 @@ end
 # Caught : in the team, or in the PC when it is full
 caughtLine = function(name: string) : string do
 	if Party.boxed()
-		return name + " est envoyé au PC !¤(Votre équipe est complète.)"
+		return name + " rejoint les toiles du centre !¤(Votre équipe est complète.)"
 	end
 	return name + " rejoint votre équipe !"
 end

@@ -31,7 +31,7 @@ revive = function(id: int) : bool do
 	end
 	Bag.remove(Fossil, 1)
 	if Party.boxed()
-		GameDialog.message("La pierre se réchauffe, se fend... " + Party.speciesOf(id) + " s'éveille ! Ton équipe est complète : il t'attend au PC.")
+		GameDialog.message("La pierre se réchauffe, se fend... " + Party.speciesOf(id) + " s'éveille ! Ton équipe est complète : il t'attend dans les toiles du centre.")
 		return true
 	end
 	Party.setLevel(Party.size() - 1, Level)

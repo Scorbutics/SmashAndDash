@@ -1,0 +1,8 @@
+# A choice asked of the player, as a script asks it (GameDialog.select) : the tools check the trainer waits. Usage : ska-console run tools/agent/ask.miniska
+# (it answers once the choice is made : its index, -1 none)
+Dev = import "bind:ska.dev"
+GameDialog = import "bind:game.dialog"
+
+run = function(args: string[]) do
+	Dev.reply((GameDialog.select("Une question des outils ?", ["Oui", "Non"]): string))
+end

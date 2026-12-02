@@ -5,6 +5,7 @@
 #include <set>
 #include <filesystem>
 #include <fstream>
+#include <sstream>
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "Game/Gameplay/Data/SavePaths.h"
 #include <chipmunk/chipmunk.h>
@@ -327,6 +328,32 @@ void WorldState::give(const std::string& thing) {
 		m_entityManager.addComponent<CarnetComponent>(*trainer, CarnetComponent{});
 		carnetSyncTeam(true);
 	}
+}
+
+void WorldState::placeRack() {
+	// A healing centre (a room with the counter of the nurse : Levels/pokescript.miniska) : the rack of the canvases where the Pokemon that
+	// do not travel wait, beside the counter (Levels/rack.miniska). Its blocks : the counter's, the first ones
+	if (outdoors()) {
+		return;
+	}
+	auto events = std::ifstream{ MapDirectory(getMapName()) + "/" + getMapName() + "E.txt" };
+	auto counter = std::optional<std::array<int, 4>>{};
+	for (auto line = std::string{}; std::getline(events, line);) {
+		if (line.find("Levels/pokescript.miniska") == std::string::npos) {
+			continue;
+		}
+		auto in = std::istringstream{ line };
+		auto x = 0, y = 0;
+		if (in >> x >> y) {
+			counter = counter ? std::array<int, 4>{ std::min((*counter)[0], x), std::min((*counter)[1], y), std::max((*counter)[2], x), std::max((*counter)[3], y) } : std::array<int, 4>{ x, y, x, y };
+		}
+	}
+	if (!counter) {
+		return;
+	}
+	auto context = ska::scripting::ScriptContext{};
+	context.name = RackFile;
+	getScripts().start(RackFile, { "place", std::to_string((*counter)[0]), std::to_string((*counter)[1]), std::to_string((*counter)[2]), std::to_string((*counter)[3]) }, context);
 }
 
 bool WorldState::starting() {
@@ -1719,6 +1746,7 @@ ska::Point<int> WorldState::reinit(const std::string& map, const std::optional<s
 	auto context = ska::scripting::ScriptContext{};
 	context.name = SurfFile;
 	getScripts().start(SurfFile, {}, context);
+	placeRack();
 	return worldBlock;
 }
 
