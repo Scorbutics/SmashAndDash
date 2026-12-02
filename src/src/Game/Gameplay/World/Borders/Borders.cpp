@@ -379,34 +379,43 @@ bool borders::Borders::addIslands(worldgen::Infinite& world) {
 	const auto pairs = std::array<std::pair<Land, Land>, 2>{ std::pair{ Land::Racines, Land::Pinceaux }, std::pair{ Land::Marees, Land::Forges } };
 	auto added = false;
 	for (const auto& [first, second] : pairs) {
-		// Past the way out of the first land (its outer crossing), at the same angle, the nearest place dry all over
-		const auto out = std::find_if(m_plan.crossings.begin(), m_plan.crossings.end(), [first = first](const Crossing& c) { return c.line == 1 && c.a == first; });
-		if (out == m_plan.crossings.end()) {
-			continue;
-		}
-		const auto a0 = out->param;
+		// Past the way out of the first land (its outer crossing ; none or no room there : of the second one), near its angle, the nearest place
+		// whose banks are dry (what is walked on : its landings, its banks, its stones ; its band is drawn again all over, its paper a wall)
 		auto found = std::optional<Crossing>{};
-		for (auto r = outerAt(a0) + Paper + 24.; r < outerAt(a0) + 220. && !found; r += 8.) {
-			for (const auto da : { 0., 0.04, -0.04, 0.08, -0.08 }) {
-				const auto a = a0 + da;
-				const auto cx = sx + static_cast<int>(std::lround(r * std::cos(a))), cy = sy + static_cast<int>(std::lround(r * std::sin(a)));
-				const auto point = [&](const double u, const double t) {
-					return Block{ cx + static_cast<int>(std::lround(t * std::cos(a) - u * std::sin(a))), cy + static_cast<int>(std::lround(t * std::sin(a) + u * std::cos(a))) };
-				};
-				auto dry = true;
-				for (auto t = -Paper / 2. - Bank - 2.; t <= Paper / 2. + Bank + 2. && dry; t += 3.) {
-					for (auto u = -IslandWide - 2.; u <= IslandWide + 2. && dry; u += 3.) {
-						const auto b = point(u, t);
-						dry = Dry(world, b.first, b.second);
+		for (const auto land : { first, second }) {
+			const auto out = std::find_if(m_plan.crossings.begin(), m_plan.crossings.end(), [land = land](const Crossing& c) { return c.line == 1 && c.a == land; });
+			if (out == m_plan.crossings.end() || found) {
+				continue;
+			}
+			const auto a0 = out->param;
+			for (auto r = outerAt(a0) + Paper + 24.; r < outerAt(a0) + 400. && !found; r += 8.) {
+				for (const auto da : { 0., 0.06, -0.06, 0.12, -0.12, 0.2, -0.2, 0.3, -0.3 }) {
+					const auto a = a0 + da;
+					const auto cx = sx + static_cast<int>(std::lround(r * std::cos(a))), cy = sy + static_cast<int>(std::lround(r * std::sin(a)));
+					const auto point = [&](const double u, const double t) {
+						return Block{ cx + static_cast<int>(std::lround(t * std::cos(a) - u * std::sin(a))), cy + static_cast<int>(std::lround(t * std::sin(a) + u * std::cos(a))) };
+					};
+					// (Past the paper of the outer edge, all of it)
+					if (r - outerAt(a) < Paper + 12.) {
+						continue;
 					}
+					auto dry = true;
+					for (const auto side : { -1., 1. }) {
+						for (auto t = Paper / 2.; t <= Bank + 2. && dry; t += 2.) {
+							for (auto u = -CrossingWidth / 2. - 2.; u <= CrossingWidth / 2. + 2. && dry; u += 2.) {
+								const auto b = point(u, side * t);
+								dry = Dry(world, b.first, b.second);
+							}
+						}
+					}
+					if (!dry) {
+						continue;
+					}
+					const auto aside = CrossingWidth / 2. + 1.5;
+					found = Crossing{ first, second, { cx, cy }, point(aside, -static_cast<double>(Bank)), point(aside, static_cast<double>(Bank)),
+						(1 << TintOf[static_cast<std::size_t>(first)]) | (1 << TintOf[static_cast<std::size_t>(second)]), false, Island, a };
+					break;
 				}
-				if (!dry) {
-					continue;
-				}
-				const auto aside = CrossingWidth / 2. + 1.5;
-				found = Crossing{ first, second, { cx, cy }, point(aside, -static_cast<double>(Bank)), point(aside, static_cast<double>(Bank)),
-					(1 << TintOf[static_cast<std::size_t>(first)]) | (1 << TintOf[static_cast<std::size_t>(second)]), false, Island, a };
-				break;
 			}
 		}
 		if (found) {

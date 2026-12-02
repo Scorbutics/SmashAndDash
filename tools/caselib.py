@@ -98,9 +98,10 @@ def _etude_end(g, middle, stone, other):
 
 
 def _warp(g, x, y, seed=1):
+    """A block of the world (the Etudes : their long walks, no wild Pokemon comes of itself meanwhile)."""
     g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40)
     g.wait(400)
-    _scene(g, seed)
+    _scene(g, seed, quiet=True)
 
 
 def _walk(g, x, y):
