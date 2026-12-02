@@ -1,4 +1,5 @@
 #pragma once
+#include "../Dungeon/Places.h"
 #include "Stop.h"
 #include "../Dungeon/Catalog.h"
 #include "../Dungeon/Ford.h"
@@ -59,6 +60,8 @@ namespace worldgen {
 		std::optional<dungeon::Ford> m_ford;
 		// The borders of the painted world (none : a world they do not fit) : no dungeon stands near the paper
 		std::unique_ptr<borders::Borders> m_borders;
+		// Which regions have a dungeon (World/Dungeon/Places : by the lands of the borders)
+		dungeon::Places m_places;
 		std::optional<dungeon::Catalog> m_dungeons;
 		struct Data;
 		std::unique_ptr<Data> m_data;

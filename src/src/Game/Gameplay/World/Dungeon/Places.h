@@ -1,0 +1,36 @@
+#pragma once
+#include <map>
+#include <optional>
+#include <utility>
+#include "../Borders/Borders.h"
+
+namespace worldgen {
+	class Infinite;
+}
+
+// Where the dungeons are (World/Dungeon/DungeonFiles SiteOf, the moats, the ford of the first cave) : in the painted world (World/Borders),
+// the valley has the Tree (the region of the start : SiteOf), each land but the Racines its masterpiece (the Tree is theirs : the Pinceaux
+// the workshop, the Forges the forge, the Marees the grotto), in a region of that land ; nothing else there. The Beyond, a world without
+// borders : the regions drawn from their square (Chosen, FactionOf), the towers (Tower). Plain C++.
+namespace dungeon {
+	class Places {
+	public:
+		// No borders : the regions drawn, everywhere
+		Places() = default;
+		Places(worldgen::Infinite& plain, const borders::Borders* borders);
+		// The kind of the dungeon of a region (the faction of its theme : 0 to 3, 4 the tower), none ; "home" : the region of the start (its
+		// Tree is SiteOf's, none here)
+		std::optional<int> at(worldgen::Infinite& plain, int rx, int ry, std::pair<int, int> home) const;
+		// The land a masterpiece stands in (its entrance only there), none : any
+		std::optional<borders::Land> landOf(int rx, int ry) const;
+		// The entrance of the dungeon of a region may stand on that block (a masterpiece : in its land)
+		bool stands(int rx, int ry, int x, int y) const;
+		// The masterpieces of the lands : their regions, their faction
+		const std::map<std::pair<int, int>, int>& masterpieces() const { return m_masterpieces; }
+
+	private:
+		bool inside(int rx, int ry) const;
+		const borders::Borders* m_borders = nullptr;
+		std::map<std::pair<int, int>, int> m_masterpieces;
+	};
+}

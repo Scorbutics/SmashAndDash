@@ -149,7 +149,7 @@ chunks::Season WorldStreamer::regionSeason(const int rx, const int ry) const {
 	const auto chosen = m_chosenSeason ? m_chosenSeason(rx, ry) : std::nullopt;
 	auto natural = chunks::NaturalSeason(rx, ry, *m_seed, m_startRegion.first, m_startRegion.second);
 	// (The region of a cave : its moat is water until a season is chosen there)
-	if (m_heights != nullptr && (natural == chunks::Season::Summer || natural == chunks::Season::Winter) && dungeon::CaveRegion(*m_heights, rx, ry)) {
+	if (m_heights != nullptr && (natural == chunks::Season::Summer || natural == chunks::Season::Winter) && dungeon::CaveRegion(*m_heights, m_places, rx, ry)) {
 		natural = natural == chunks::Season::Summer ? chunks::Season::Spring : chunks::Season::Autumn;
 	}
 	return m_seasons[{ rx, ry }] = chosen.value_or(natural);
@@ -422,6 +422,7 @@ void WorldStreamer::openGenerator() {
 		std::filesystem::create_directories(WorldDirectory());
 		const auto plan = borders::LoadOrFit(WorldDirectory(), infinite);
 		m_borders = plan ? std::make_unique<borders::Borders>(*plan, *seed) : nullptr;
+		m_places = dungeon::Places{ infinite, m_borders.get() };
 		SLOG(ska::LogLevel::Info) << "Borders : " << (plan ? "the start at village " + std::to_string(plan->village.first) + " " + std::to_string(plan->village.second)
 			+ " (moved " + std::to_string(plan->moved) + "), valley " + std::to_string(plan->valley) + ", outer " + std::to_string(plan->outer) : std::string{ "none" });
 		const auto [i, j] = infinite.start();

@@ -13,9 +13,10 @@ namespace dungeon {
 	constexpr int MoatWater = 8;
 	constexpr int MoatGround = 11;
 	// The middle of the moat of a region (the block of the entrance), from a world as the seed makes it (no ford, no moat : "plain")
-	std::optional<worldgen::Block> MoatOf(worldgen::Infinite& plain, int rx, int ry);
+	class Places;
+	std::optional<worldgen::Block> MoatOf(worldgen::Infinite& plain, const Places& places, int rx, int ry);
 	// The cave of a region, not the dungeon of the start
-	bool CaveRegion(worldgen::Infinite& plain, int rx, int ry);
+	bool CaveRegion(worldgen::Infinite& plain, const Places& places, int rx, int ry);
 	// Where the world keeps it, for the seasons (World/WorldStreamer)
 	std::string MoatFile(int rx, int ry);
 }

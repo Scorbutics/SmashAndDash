@@ -1,4 +1,5 @@
 #include "Ford.h"
+#include "Places.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -32,7 +33,7 @@ bool dungeon::Chosen(const int rx, const int ry, const std::int64_t seed) {
 	return rx == sx * Square + static_cast<int>(H01(sx, sy, seed + 800) * Square) && ry == sy * Square + static_cast<int>(H01(sx, sy, seed + 801) * Square);
 }
 
-bool dungeon::Tower(worldgen::Infinite& infinite, const int rx, const int ry, const std::pair<int, int> home) {
+bool dungeon::Tower(worldgen::Infinite& infinite, const int rx, const int ry, const std::pair<int, int> home, const std::function<bool(int, int)>& allowed) {
 	using namespace worldgen;
 	const auto sx = FloorDiv(rx, TowerSquare);
 	const auto sy = FloorDiv(ry, TowerSquare);
@@ -41,7 +42,7 @@ bool dungeon::Tower(worldgen::Infinite& infinite, const int rx, const int ry, co
 	for (auto k = 0; k < TowerSquare * TowerSquare; k++) {
 		const auto n = (first + k * 7) % (TowerSquare * TowerSquare);
 		const auto x = sx * TowerSquare + n % TowerSquare, y = sy * TowerSquare + n / TowerSquare;
-		if (Chosen(x, y, infinite.seed()) || std::max(std::abs(x - home.first), std::abs(y - home.second)) < TowerFar) {
+		if (Chosen(x, y, infinite.seed()) || std::max(std::abs(x - home.first), std::abs(y - home.second)) < TowerFar || (allowed && !allowed(x, y))) {
 			continue;
 		}
 		auto land = 0;
@@ -55,7 +56,7 @@ bool dungeon::Tower(worldgen::Infinite& infinite, const int rx, const int ry, co
 	return false;
 }
 
-std::optional<dungeon::Ford> dungeon::FindFord(worldgen::Infinite& infinite) {
+std::optional<dungeon::Ford> dungeon::FindFord(worldgen::Infinite& infinite, const Places& places) {
 	using namespace worldgen;
 	const auto [vi, vj] = infinite.start();
 	const auto* village = infinite.village(vi, vj);
@@ -94,10 +95,10 @@ std::optional<dungeon::Ford> dungeon::FindFord(worldgen::Infinite& infinite) {
 			}
 			const auto region = RegionOf(x * Step, y * Step);
 				// (Beside its entrance : the middle of its moat)
-		if (region != home && FactionOf(region.first, region.second) == Cave && Chosen(region.first, region.second, infinite.seed())) {
+		if (region != home && places.at(infinite, region.first, region.second, home) == Cave) {
 			auto found = moats.find(region);
 			if (found == moats.end()) {
-				found = moats.emplace(region, MoatOf(infinite, region.first, region.second)).first;
+				found = moats.emplace(region, MoatOf(infinite, places, region.first, region.second)).first;
 			}
 			if (found->second && std::abs(x * Step - found->second->first) <= Step && std::abs(y * Step - found->second->second) <= Step && !wet({ x, y })) {
 				return Node{ x, y };

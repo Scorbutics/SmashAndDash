@@ -39,8 +39,16 @@ def main():
     g.speed(20)
     g.eval('Walker.settle()')
     g.eval('Party.setLevel(0, 90)\nDev.reply("")')
-    # (The cave of save1 : its region is written by the warp)
-    g.warp("w_252_236", 20, 20)
+    # (Only the Pokemon it sends : none comes of itself, a fight meanwhile would refuse them)
+    g.eval('Map.quiet(true)\nDev.reply("")')
+    # (The cave of save1 : the grotto, masterpiece of the Marees, region 30 30 (World/Dungeon/Places) ; its region is written by the warp)
+    g.warp("w_244_244", 20, 20)
+    # (Its scene : no storm, nothing wild around, its dice)
+    for _ in range(40):
+        if g.eval("(Map.scene(1): string)") == "true":
+            break
+        g.wait(250)
+    g.eval('Map.quiet(true)\nDev.reply("")')
     files = glob.glob(f"{g.folder}/Saves/save1/World/moat_*.txt")
     check("a cave has its moat", bool(files))
     if not files:
@@ -80,8 +88,15 @@ def main():
         check(f"{name} : no Magicarpe out of the water", count(129) == 0 and not send(129))
         if name == "summer":
             # (On the bed, its burrows around)
-            g.warp(f"w_{x // 40}_{(y + 6) // 40}", x % 40, (y + 6) % 40)
-            check("summer : a Krabby", send(98))
+            # (The crabs come out of the burrows of the dry bed, Data/Battle/arrivals.miniska, near where they are sent from : each side of the
+            # moat in turn, its bed)
+            crab = False
+            for bx, by in ((x, y + 6), (x, y - 6), (x + 6, y), (x - 6, y)):
+                g.warp(f"w_{bx // 40}_{by // 40}", bx % 40, by % 40)
+                if send(98):
+                    crab = True
+                    break
+            check("summer : a Krabby", crab)
             bank(g, x, y)
         picture(g, name)
         check(f"{name} : the season", g.eval("(Map.season(): string)") == str(target))

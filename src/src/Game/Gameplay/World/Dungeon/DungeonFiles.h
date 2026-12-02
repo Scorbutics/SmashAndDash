@@ -1,4 +1,5 @@
 #pragma once
+#include "Places.h"
 #include <functional>
 #include <cstdint>
 #include <optional>
@@ -24,7 +25,8 @@ namespace dungeon {
 	// The blocks around its entrance where nothing grows nor stands (its plaza, what would hide it)
 	std::vector<std::pair<int, int>> Surroundings(const Site& site);
 	// "open" : the blocks where it may stand (World/Borders : away from the paper ; none : everywhere)
-	std::optional<Site> SiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, int rx, int ry, std::pair<int, int> start,
+	// "places" : which regions have a dungeon, of what kind (World/Dungeon/Places)
+	std::optional<Site> SiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const Places& places, int rx, int ry, std::pair<int, int> start,
 		std::optional<std::pair<int, int>> near = {}, const std::function<bool(int, int)>& open = {});
 	// Its floors (maps of the world)
 	void Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder);

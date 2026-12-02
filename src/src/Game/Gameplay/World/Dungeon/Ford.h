@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <cstdint>
 #include <optional>
 #include <unordered_set>
@@ -23,12 +24,14 @@ namespace dungeon {
 	};
 	// (No sand : a cave can be walked to already ; std::nullopt : no cave near enough, FordReach regions)
 	constexpr int FordReach = 14;
-	std::optional<Ford> FindFord(worldgen::Infinite& infinite);
+	class Places;
+	std::optional<Ford> FindFord(worldgen::Infinite& infinite, const Places& places);
 	// A region has a dungeon (not the one of the start)
 	bool Chosen(int rx, int ry, std::int64_t seed);
 	// A region has a tower of the storms : one in each square of TowerSquare x TowerSquare, on the land, no other dungeon there, far from
 	// the region of the start
 	constexpr int TowerSquare = 5;
 	constexpr int TowerFar = 2;
-	bool Tower(worldgen::Infinite& infinite, int rx, int ry, std::pair<int, int> home);
+	// ("allowed" : the regions it may stand in, none : all)
+	bool Tower(worldgen::Infinite& infinite, int rx, int ry, std::pair<int, int> home, const std::function<bool(int, int)>& allowed = {});
 }

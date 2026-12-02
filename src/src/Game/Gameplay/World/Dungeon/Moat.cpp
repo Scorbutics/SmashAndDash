@@ -4,23 +4,25 @@
 #include "../Generation/Noise.h"
 #include "../Generation/Region.h"
 #include "Ford.h"
+#include "Places.h"
 #include "Layout.h"
 
 std::string dungeon::MoatFile(const int rx, const int ry) {
 	return "moat_" + std::to_string(rx) + "_" + std::to_string(ry) + ".txt";
 }
 
-bool dungeon::CaveRegion(worldgen::Infinite& plain, const int rx, const int ry) {
+bool dungeon::CaveRegion(worldgen::Infinite& plain, const Places& places, const int rx, const int ry) {
 	constexpr auto Cave = 3;
 	const auto [i, j] = plain.start();
 	const auto* village = plain.village(i, j);
 	const auto from = village != nullptr ? village->v.center : worldgen::Block{ worldgen::Center, worldgen::Center };
-	return Chosen(rx, ry, plain.seed()) && FactionOf(rx, ry) == Cave && worldgen::RegionOf(from.first, from.second) != worldgen::Cell2{ rx, ry };
+	const auto home = worldgen::RegionOf(from.first, from.second);
+	return places.at(plain, rx, ry, home) == Cave;
 }
 
-std::optional<worldgen::Block> dungeon::MoatOf(worldgen::Infinite& plain, const int rx, const int ry) {
+std::optional<worldgen::Block> dungeon::MoatOf(worldgen::Infinite& plain, const Places& places, const int rx, const int ry) {
 	using namespace worldgen;
-	if (!CaveRegion(plain, rx, ry)) {
+	if (!CaveRegion(plain, places, rx, ry)) {
 		return std::nullopt;
 	}
 	constexpr auto Margin = 40;

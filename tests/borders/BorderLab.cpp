@@ -21,6 +21,8 @@
 #include <thread>
 #include <vector>
 #include "Game/Gameplay/World/Borders/Borders.h"
+#include "Game/Gameplay/World/Dungeon/Places.h"
+#include "Game/Gameplay/World/Generation/Region.h"
 #include "Game/Gameplay/World/Generation/Noise.h"
 #include "Game/Gameplay/World/Generation/Png.h"
 
@@ -380,6 +382,41 @@ int main(int argc, char** argv) {
 			}
 			std::printf("%s\n", line.c_str());
 		}
+		return 0;
+	}
+	if (mode == "places" && argc >= 3) {
+		// Where the dungeons are (World/Dungeon/Places) : the masterpiece of each land (its region, the land of its middle), then over the
+		// regions around the start, those that have one, inside (the valley, the lands) or in the Beyond
+		auto world = worldgen::Infinite{ std::atoll(argv[2]) };
+		const auto plan = Fit(world);
+		if (!plan) {
+			std::printf("refused\n");
+			return 1;
+		}
+		world.setStart(plan->village);
+		const auto b = Borders{ *plan, world.seed() };
+		const auto places = dungeon::Places{ world, &b };
+		const auto names = std::array<const char*, 5>{ "atelier", "arbre", "forge", "grotte", "fleche" };
+		for (const auto& [region, faction] : places.masterpieces()) {
+			std::printf("masterpiece %s : region %d %d, its middle in %s\n", names[static_cast<std::size_t>(faction)], region.first, region.second,
+				Name(b.landAt(region.first * 320 + 160, region.second * 320 + 160)));
+		}
+		const auto home = worldgen::RegionOf(plan->start.first, plan->start.second);
+		auto inside = 0, beyond = 0;
+		for (auto ry = home.second - 6; ry <= home.second + 6; ry++) {
+			for (auto rx = home.first - 6; rx <= home.first + 6; rx++) {
+				const auto kind = places.at(world, rx, ry, { home.first, home.second });
+				if (!kind) {
+					continue;
+				}
+				const auto land = b.landAt(rx * 320 + 160, ry * 320 + 160);
+				(land == Land::Beyond ? beyond : inside)++;
+				if (land != Land::Beyond) {
+					std::printf("inside : %s at region %d %d (%s)\n", names[static_cast<std::size_t>(*kind)], rx, ry, Name(land));
+				}
+			}
+		}
+		std::printf("around the start (13 x 13 regions) : %d inside, %d in the Beyond, and the Tree\n", inside, beyond);
 		return 0;
 	}
 	if (mode == "etude" && argc >= 8) {

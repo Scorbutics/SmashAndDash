@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <chrono>
 #include <fstream>
+#include <memory>
 #include "Game/Gameplay/World/Dungeon/DungeonFiles.h"
 #include "Game/Gameplay/World/Dungeon/Ford.h"
 #include "Game/Gameplay/World/Dungeon/Moat.h"
@@ -16,7 +17,16 @@ int main(int argc, char** argv) {
 	}
 	auto infinite = Infinite{ std::atoll(argv[1]) };
 	auto plain = Infinite{ std::atoll(argv[1]) };
-	infinite.setMoats([&plain](int rx, int ry) { return dungeon::MoatOf(plain, rx, ry); });
+	// (Its borders, as the game fits them : where its dungeons are, World/Dungeon/Places)
+	const auto fitted = borders::Fit(plain);
+	auto edges = std::unique_ptr<borders::Borders>{};
+	if (fitted) {
+		infinite.setStart(fitted->village);
+		plain.setStart(fitted->village);
+		edges = std::make_unique<borders::Borders>(*fitted, plain.seed());
+	}
+	const auto places = dungeon::Places{ plain, edges.get() };
+	infinite.setMoats([&plain, &places](int rx, int ry) { return dungeon::MoatOf(plain, places, rx, ry); });
 	const auto root = std::string{ argv[3] } + "/Worldgen";
 	auto shapesFile = std::ifstream{ root + "/shapes.txt" };
 	const auto shapes = Shapes::Parse(shapesFile);
@@ -29,8 +39,14 @@ int main(int argc, char** argv) {
 		for (auto rx = hx - around; rx <= hx + around; rx++) {
 			auto plan = RegionBuilder{ infinite, rx, ry };
 			auto world = plan.build(shapes, templates);
-			const auto site = dungeon::SiteOf(dungeon::LoadCatalog(SAD_DUNGEONS), infinite, *world, rx, ry, { center.first, center.second }, infinite.moatOf(rx, ry));
-			if (!site || infinite.moatOf(rx, ry)) {
+			const auto site = dungeon::SiteOf(dungeon::LoadCatalog(SAD_DUNGEONS), infinite, *world, places, rx, ry, { center.first, center.second }, infinite.moatOf(rx, ry),
+				// (As the game : away from the paper, InfiniteFiles AwayFromPaper)
+				[&edges](int x, int y) { return edges == nullptr || edges->paperAt(x + 0.5, y + 0.5) < -6.; });
+			if (!site) {
+				continue;
+			}
+			if (infinite.moatOf(rx, ry)) {
+				std::printf("%s at %d %d : on the island of its moat\n", site->place.id.c_str(), site->x, site->y);
 				continue;
 			}
 			const auto blocks = dungeon::Surroundings(*site);

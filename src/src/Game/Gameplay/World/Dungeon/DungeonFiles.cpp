@@ -11,15 +11,17 @@
 
 namespace fs = std::filesystem;
 
-std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const int rx, const int ry, const std::pair<int, int> start, const std::optional<std::pair<int, int>> near, const std::function<bool(int, int)>& open) {
+std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const Places& places, const int rx, const int ry, const std::pair<int, int> start, const std::optional<std::pair<int, int>> near, const std::function<bool(int, int)>& open) {
 	using namespace worldgen;
 	const auto seed = infinite.seed();
 	const auto home = RegionOf(start.first, start.second) == Cell2{ rx, ry };
-	const auto chosen = Chosen(rx, ry, seed);
-	const auto tower = !home && !chosen && Tower(infinite, rx, ry, RegionOf(start.first, start.second));
-	if (!home && !chosen && !tower) {
+	// (The one of the start : the tree, whatever the faction there)
+	const auto start_region = RegionOf(start.first, start.second);
+	const auto kind = home ? std::optional<int>{ 1 } : places.at(infinite, rx, ry, { start_region.first, start_region.second });
+	if (!kind) {
 		return std::nullopt;
 	}
+	const auto tower = *kind == 4;
 	// An open place, off what stands there, not on the edge of a chunk ; the one of the start : a short walk from the village
 	auto best = std::optional<std::tuple<double, int, int>>{};
 	// (On the island of its moat : its middle)
@@ -43,7 +45,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 			if (best && !(key < *best)) {
 				continue;
 			}
-			if (open && !open(x, y)) {
+			if ((open && !open(x, y)) || !places.stands(rx, ry, x, y)) {
 				continue;
 			}
 			auto ok = true;
@@ -69,7 +71,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 		}
 	}
 	if (!best && near) {
-		return SiteOf(catalog, infinite, world, rx, ry, start, {}, open);
+		return SiteOf(catalog, infinite, world, places, rx, ry, start, {}, open);
 	}
 	if (!best) {
 		return std::nullopt;
@@ -79,9 +81,8 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	site.x = std::get<2>(*best);
 	const auto cx = FloorDiv(site.x, Chunk);
 	const auto cy = FloorDiv(site.y, Chunk);
-	// (The one of the start : the tree, whatever the faction there)
 	site.place.first = home;
-	site.place.theme = catalog.of(home ? 1 : tower ? 4 : FactionOf(rx, ry));
+	site.place.theme = catalog.of(*kind);
 	site.place.id = "w_" + site.place.theme.kind + "_" + std::to_string(rx) + "_" + std::to_string(ry);
 	// (The tower : for who beat the four others)
 	constexpr auto TowerLevel = 35;

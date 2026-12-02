@@ -1,4 +1,5 @@
 #pragma once
+#include "Dungeon/Places.h"
 #include <map>
 #include <memory>
 #include <optional>
@@ -204,6 +205,8 @@ private:
 	std::unique_ptr<worldgen::Infinite> m_heights;
 	// The borders of the painted world (none : a world before them, a room)
 	std::unique_ptr<borders::Borders> m_borders;
+	// Which regions have a dungeon (World/Dungeon/Places) : the moat of a cave
+	dungeon::Places m_places;
 	worldgen::RgbImage m_corr;
 	std::vector<chunks::Coordinates> m_arrived;
 	chunks::Depth depthAt(int x, int y);
