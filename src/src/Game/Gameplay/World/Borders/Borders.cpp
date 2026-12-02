@@ -348,7 +348,14 @@ borders::EtudeCell borders::Borders::etudeCell(const int k, const int x, const i
 	}
 	// The crest across the middle ; each land its side
 	// (Ways about 3 blocks wide : a way of 1 or 2 between two waters, the trainer brushes the water all along, the surf stops it)
-	return std::abs(t) < 1.25 ? EtudeCell::Deck : EtudeSide(EtudeOf(crossing), land, u, t, state);
+	if (std::abs(t) < 1.25) {
+		return EtudeCell::Deck;
+	}
+	// (The dam : its wall on the side of the Marees, below its crest, but for its sluice where the way goes through)
+	if (EtudeOf(crossing) == Etude::Dam && land == Land::Marees && std::abs(t) < 2.25 && !Path(u, t)) {
+		return EtudeCell::DamWall;
+	}
+	return EtudeSide(EtudeOf(crossing), land, u, t, state);
 }
 
 worldgen::Block borders::Borders::etudeSpot(const int k, const double u, const double t) const {

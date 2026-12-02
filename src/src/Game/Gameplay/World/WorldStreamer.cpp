@@ -623,7 +623,8 @@ void WorldStreamer::stageEtude(chunks::Images& images, const chunks::Coordinates
 	}
 	// (The walls of the kiln : their ground replaced, as the floors : an object on a ground cell is drawn over the middle layer)
 	for (const auto& [cell, name] : { std::pair{ What::Ravine, "ravine" }, std::pair{ What::Thicket, "thicket" }, std::pair{ What::Rock, "cave_rock" },
-			 std::pair{ What::Curtain, "cave_curtain" }, std::pair{ What::Chasm, "cave_chasm" }, std::pair{ What::Canvas, "gallery_canvas" } }) {
+			 std::pair{ What::Curtain, "cave_curtain" }, std::pair{ What::Chasm, "cave_chasm" }, std::pair{ What::Canvas, "gallery_canvas" },
+			 std::pair{ What::DamWall, "dam_wall" } }) {
 		chunks::Floor(images, m_corr, etudeDrawing(name), 1, 4, [&, cell = cell](int x, int y) { return at(x, y) == cell; }, true);
 	}
 	chunks::Obstacle(images, m_corr, obstacleDrawing(969), [&](int x, int y) { return at(x, y) == What::Rocks; });

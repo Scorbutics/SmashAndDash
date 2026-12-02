@@ -84,7 +84,9 @@ namespace borders {
 		// the Forges (its ice in winter), the floor before a mouth
 		Rock, Mouth, Curtain, Chasm, Ice, CaveFloor,
 		// The drowned gallery : a raft of fallen leaves on its water, a canvas standing in it
-		Raft, Canvas };
+		Raft, Canvas,
+		// The dam : its wall below its crest on the side of the Marees (its sluice open where the way goes : a wall elsewhere)
+		DamWall };
 	// The state of an Etude : the season painted on its stones (-1 none), its lever (etude_<k> : the dam, the basin of the Racines high ;
 	// the kiln, lit), crossed once (etude_<k>_fini : open for good)
 	struct EtudeState {

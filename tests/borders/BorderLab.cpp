@@ -441,7 +441,7 @@ int main(int argc, char** argv) {
 	if (mode == "etude" && argc >= 8) {
 		// The Etude of the crossing k (Borders::etudeCell), in a state (the season painted, -1 none ; its lever ; done) : . out, = a deck (its
 		// landings, its crest), ~ water, _ a bed, o lilies, r rocks, # the ravine, v vines, t the thicket, , ashes ; the cave : k its rock,
-		// m a mouth, c the curtain of leaves, x the chasm, i its ice, f its floor ; the gallery : a its raft, C a canvas ; in capitals : a block of
+		// m a mouth, c the curtain of leaves, x the chasm, i its ice, f its floor ; the gallery : a its raft, C a canvas ; the dam : w its wall ; in capitals : a block of
 		// land in its band (an island the edge of the paper left)
 		auto world = worldgen::Infinite{ std::atoll(argv[2]) };
 		const auto plan = Fit(world);
@@ -449,7 +449,7 @@ int main(int argc, char** argv) {
 		const auto k = std::atoi(argv[3]);
 		const auto x0 = std::atoi(argv[4]), y0 = std::atoi(argv[5]), w = std::atoi(argv[6]), h = std::atoi(argv[7]);
 		const auto state = EtudeState{ argc > 8 ? std::atoi(argv[8]) : -1, argc > 9 && std::atoi(argv[9]) != 0, argc > 10 && std::atoi(argv[10]) != 0 };
-		constexpr auto Letters = ".~_or=#vt,kmcxifaC";
+		constexpr auto Letters = ".~_or=#vt,kmcxifaCw";
 		for (auto y = y0; y < y0 + h; y++) {
 			auto line = std::string{};
 			for (auto x = x0; x < x0 + w; x++) {

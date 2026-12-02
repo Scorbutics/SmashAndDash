@@ -170,7 +170,15 @@ export function build(THREE, S, options = {}) {
 	const pool = group("pnj967"); ball(pool, 0, 0.02, 0, 0.5, 0.1, 0.4, "#2f7fc0", { flat: true }); for (const [x, z] of [[-0.16, -0.1], [0.18, 0.04], [-0.06, 0.18]]) ball(pool, x, 0.1, z, 0.14, 0.03, 0.04, "#8fd0ec", { flat: true });
 	const beached = group("pnj968"); box(beached, 0, 0.26, 0, 1, 0.42, 0.42, "#8a6a48", 0.45, { pattern: "planks", scale: 2, steps: 3 }); ball(beached, 0.5, 0.26, 0.02, 0.08, 0.2, 0.2, "#d8a868", { flat: true }); box(beached, -0.1, 0.5, 0.1, 0.12, 0.22, 0.12, "#6e4a30", 0.4);
 	const shellrock = group("pnj969"); ball(shellrock, 0, 0.36, 0, 0.5, 0.44, 0.36, "#6a8a94", { facets: true }); for (const [x, y] of [[-0.2, 0.3], [0.18, 0.46], [0.04, 0.18]]) ball(shellrock, x, y, 0.32, 0.09, 0.07, 0.05, "#f2c8b8");
-	const valve = group("pnj970"); box(valve, 0, 0.34, 0, 0.2, 0.68, 0.2, "#4a6470", 0.2); { const w = S.part(new THREE.TorusGeometry(0.26, 0.06, 8, 18), "#d8423a"); w.position.set(0, 0.72, 0.14); valve.add(w); } box(valve, 0, 0.72, 0.14, 0.5, 0.06, 0.05, "#d8423a", 0.3); box(valve, 0, 0.72, 0.14, 0.06, 0.5, 0.05, "#d8423a", 0.3);
+	// The handwheel of a sluice (Levels/dam.miniska : the dam, in the wood of its wall, tools/render3d/scenes/dam.js) : a post on its foot, a
+	// wheel of wood bound with iron, its spokes, a handle
+	const valve = group("pnj970");
+	{ const WOOD = "#b87a4c", DARKW = "#7c5a3a", IRON = "#4a4640";
+		box(valve, 0, 0.06, 0.02, 0.42, 0.12, 0.3, "#b8b0a4", 0.3); box(valve, 0, 0.36, 0, 0.16, 0.6, 0.16, DARKW, 0.2);
+		const rim = S.part(new THREE.TorusGeometry(0.27, 0.05, 8, 22), WOOD); rim.position.set(0, 0.72, 0.13); valve.add(rim);
+		const band = S.part(new THREE.TorusGeometry(0.27, 0.018, 6, 22), IRON); band.position.set(0, 0.72, 0.18); valve.add(band);
+		for (let k = 0; k < 3; k++) { const spoke = box(valve, 0, 0.72, 0.13, 0.52, 0.05, 0.05, DARKW, 0.3); spoke.rotation.z = k * Math.PI / 3; }
+		ball(valve, 0, 0.72, 0.17, 0.07, 0.07, 0.05, IRON); box(valve, 0.24, 0.9, 0.2, 0.05, 0.05, 0.12, DARKW, 0.4); }
 	// The forge : the crucible, its mould, slag, the lever
 	const pot = group("pnj971"); ball(pot, 0, 0.36, 0, 0.42, 0.38, 0.34, "#3e3a44"); ball(pot, 0, 0.64, 0, 0.32, 0.08, 0.24, "#f0a030", { flat: true }); for (const s of [-1, 1]) box(pot, s * 0.42, 0.5, 0, 0.12, 0.16, 0.12, "#5a6470", 0.3);
 	const mould = group("pnj972"); box(mould, 0, 0.16, 0, 0.9, 0.3, 0.6, "#7a6a60", 0.2); box(mould, 0, 0.32, 0, 0.66, 0.04, 0.4, "#33262a", 0.2, { flat: true }); box(mould, 0, 0.35, 0, 0.3, 0.02, 0.16, "#8a3c2c", 0.3, { flat: true });

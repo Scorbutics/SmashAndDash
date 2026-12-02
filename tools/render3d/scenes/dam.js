@@ -3,7 +3,8 @@
 // vertical planks between thick log posts, a deck on its crest with a railing on its far side, its sluice in the middle (a gate of boards
 // banded with iron, raised a little, the water through) and the handwheel that turns it.
 //   dam            the dam across a way of "blocks" blocks (option, 9), its sluice in the middle
-//   lily, deck     a block : a lily pad (option "flower" : "false" none), a block of its deck (Resources/Dam : the game draws them as cells)
+//   lily, deck     a block : a lily pad (option "flower" : "false" none), a block of its deck (Resources/Etude : the game draws them as cells)
+//   wall           a block of its wall, below its crest on the side of the Marees (Resources/Etude/dam_wall.png : a wall ; tools/assets/dam_cells.sh)
 export function build(THREE, S, options = {}) {
 	const P = S.PAL;
 	const W = {
@@ -125,7 +126,26 @@ export function build(THREE, S, options = {}) {
 	S.ink(deckBlock);
 	deckBlock.visible = false;
 	root.add(deckBlock);
-	const wall = root.children.filter((c) => c !== lily && c !== deckBlock);
+	// A block of its wall (the game : the side of the Marees below its crest, Borders::etudeCell DamWall ; a wall) : its upright boards seen
+	// from above, a thick log post
+	const wallBlock = new THREE.Group();
+	{
+		const back = wood(1.02, 0.5, 1.02, W.dark);
+		back.position.set(0, 0.25, 0);
+		wallBlock.add(back);
+		for (let k = 0; k < 5; k++) {
+			const board = wood(0.2, 0.62 + Math.abs(Math.sin(k * 7.3)) * 0.05, 0.9, k % 2 ? W.planks : W.plank);
+			board.position.set(-0.4 + k * 0.2, 0.31, 0);
+			wallBlock.add(board);
+		}
+		const post = S.part(new THREE.CylinderGeometry(0.11, 0.12, 0.74, 10), W.post);
+		post.position.set(0.42, 0.37, 0.3);
+		wallBlock.add(post);
+	}
+	S.ink(wallBlock);
+	wallBlock.visible = false;
+	root.add(wallBlock);
+	const wall = root.children.filter((c) => c !== lily && c !== deckBlock && c !== wallBlock);
 
 	const U = 48;
 	const w = (blocks + 1) * U, h = 4 * U, py0 = h - 30;
@@ -136,10 +156,12 @@ export function build(THREE, S, options = {}) {
 				brush: Number(options.brush ?? 1), part: "dam" },
 			{ name: "lily", size: [U, U], oblique: 0.8, target: [0, 0], key: true, ink: 1.2, wash: 0.4, supersample: 4, brush: Number(options.brush ?? 1), part: "lily" },
 			{ name: "deck", size: [U, U], oblique: 0.8, target: [0, 0.05], key: true, ink: 1.2, wash: 0.4, supersample: 4, brush: Number(options.brush ?? 1), part: "deck" },
+			{ name: "wall", size: [U, U], oblique: 0.8, target: [0, -0.05], key: false, ink: 1.2, wash: 0.4, supersample: 4, brush: Number(options.brush ?? 1), part: "wall" },
 		],
 		pose(v) {
 			lily.visible = v.part === "lily";
 			deckBlock.visible = v.part === "deck";
+			wallBlock.visible = v.part === "wall";
 			for (const c of wall) c.visible = v.part === "dam";
 		},
 	};

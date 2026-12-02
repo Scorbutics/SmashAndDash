@@ -34,6 +34,7 @@ def crossed(g, t):
     t.check("across the lilies to the crest", _walk(g, *crest) == "arrived", crest)
     _use(g, *middle)
     t.check("the stone of the crest painted summer", _num(g, f'Engine.variable("passage_{k}")') == 2)
+    t.shot("crest")
     t.check("across the bed", _walk(g, *goal) == "arrived")
     t.check("done", _num(g, f'Engine.variable("etude_{k}_fini")') == 1 and g.eval('Dev.reply((Carnet.claimed("trait_1_3"): string))') == "true")
     _warp(g, *goal)
