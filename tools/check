@@ -62,7 +62,11 @@ def dungeon(run, id="", save="save1"):
 
 
 # What each changed file asks for : the first rule whose pattern matches it. A step ("dungeon-*" : all of them), "cases:<part>,..." : only
-# those cases. A file that no rule knows asks for everything : a gap here costs time, it lets nothing through
+# those cases. A family of cases changed (tools/cases/<family>.py) : its cases. A script of Levels/ no rule names : the cases whose games
+# started it or a script importing it (tools/case keeps what each family started : build/check/case-scripts.json ; never started by a case :
+# the build and the script tests only ; no such record yet : everything). A file that no rule knows asks for everything : a gap here costs
+# time, it lets nothing through ; the hubs (WorldState, WorldStreamer, GameScriptModule, GridMovementSystem, the script templates, the
+# engine...) stay so on purpose
 DUNGEON = ("build", "tests", "rooms", "dungeon-*", "doctor-moat", "cases:fight,roof,tower")
 RULES = (
     # (Read by nobody but people)
@@ -90,14 +94,73 @@ RULES = (
     (r"tools/paper-lab/.*", ()),
     # The start of a new game
     (r"Levels/start\.miniska|tools/(start-play|newgame-play)", ("build", "tests", "starts", "newgames", "doctor-new")),
+    # The script tests and their fakes ; the tools of the assets (their outputs have rules of their own) ; the labs
+    (r"tests/[a-z_]+_test\.miniska|tests/fakes/.*", ("build", "tests")),
+    (r"tools/(assets|render3d|species|tilegen)/.*|tools/(ghost-lab|border-lab)", ()),
+    (r"tools/agent/.*\.miniska", ("build",)),
+    # What the cases run on : all of them
+    (r"tools/(case|caselib\.py|sadlib\.py|warm\.py)", ("build", "cases")),
+    (r"tools/craft", ("build", "craft")),
+    # The battles : their C++, their rules, the data of the species and of the skills
+    (r"src/src/Game/Gameplay/Fight/.*|src/src/Game/Gameplay/State/StateFight\..*|src/src/Game/Graphic/GUI/GUIBattle\..*|Data/Battle/.*|src/src/Game/Gameplay/Data/Team\..*",
+     ("build", "tests", "cases:fight,walk,storm,roof,craft")),
+    (r"Data/Monsters/.*|Data/Skills/.*", ("build", "tests", "species", "cases:fight,walk,storm,roof,craft")),
+    # The wild Pokemon on the map, the traps
+    (r"src/src/Game/Gameplay/Mobs/.*", ("build", "tests", "rooms", "cases:fight,walk,storm,dungeon,tower")),
+    (r"src/src/Game/Gameplay/World/Storm\..*", ("build", "tests", "cases:storm")),
+    # The world generated (its files : the golden tests ; its events : the cases of the crossings and of the start region)
+    (r"src/src/Game/Gameplay/World/Generation/.*|tests/worldgen/.*|tools/worldgen/.*", ("build", "tests", "newgames", "doctor-new", "cases:crossing,dam,kiln,croquis,home,run")),
+    (r"src/src/Game/Gameplay/World/Chunks/.*", ("build", "tests", "newgames", "cases:crossing,dam,kiln,storm,walk,run")),
+    (r"src/src/Game/Gameplay/World/(ChunkWorker|WorldWorker)/.*", ("build", "web-build")),
+    # What is only drawn : the pictures, the interface, the look of the paper
+    (r"Sprites/.*|Menu/.*|Resources/(Chipsets|Etude)/.*|src/src/Game/Graphic/GUI/(Landmarks|WildPokemonMarks|ZoneBanner|LargeText|CarnetNotice)\..*", ("build", "tests")),
+    (r"src/src/Game/Graphic/PaperLook\..*|src/shaders/.*", ("build", "tests", "web-build")),
+    (r"Resources/Dungeon/.*", DUNGEON),
+    (r"Data/Ui/.*", ("build", "tests", "theme", "craft", "cases:home,walk")),
 )
+
+
+def importers():
+    """The scripts of the game, each with the ones it imports ("wd:" : Levels/, Data/), all of them it reaches."""
+    import glob
+    imports = {}
+    for path in glob.glob(f"{ROOT}/Levels/**/*.miniska", recursive=True) + glob.glob(f"{ROOT}/Data/**/*.miniska", recursive=True):
+        name = os.path.relpath(path, ROOT)
+        imports[name] = {m + ".miniska" for m in re.findall(r'import "wd:([^"]+)"', open(path, errors="replace").read())}
+    return imports
+
+
+def script_rule(file, seen, imports):
+    """A script no rule names : the cases whose games started it, or a script that imports it (tools/case keeps them : build/check/case-scripts.json).
+    Never started by a case : the build (it compiles it) and the script tests are all that play it."""
+    users, todo = {file}, [file]
+    while todo:
+        current = todo.pop()
+        for script, imported in imports.items():
+            if current in imported and script not in users:
+                users.add(script)
+                todo.append(script)
+    families = sorted(f for f, scripts in seen.items() if users & set(scripts))
+    return ("build", "tests") + ((f"cases:{','.join(families)}",) if families else ())
 
 
 def select(files):
     """The checks of these files : (None, the file that asks for everything), else ({step : the parts of its cases, empty : whole}, "")."""
+    import json
+    try:
+        seen = json.load(open(f"{LOGS}/case-scripts.json"))
+    except (OSError, ValueError):
+        seen = None
+    imports = None
     wanted = {}
     for file in files:
         rule = next((asked for pattern, asked in RULES if re.fullmatch(pattern, file)), None)
+        # (A family of cases changed : its cases)
+        if rule is None and (m := re.fullmatch(r"tools/cases/(\w+)\.py", file)):
+            rule = ("build", f"cases:{m.group(1)}")
+        if rule is None and seen is not None and re.fullmatch(r"Levels/.*\.miniska", file):
+            imports = imports if imports is not None else importers()
+            rule = script_rule(file, seen, imports)
         if rule is None:
             return None, file
         for entry in rule:

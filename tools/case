@@ -29,6 +29,7 @@ def option(name, default):
 class Case:
     def __init__(self, name, seed, play, setup):
         self.name, self.seed, self.play, self.setup, self.wrong, self.game = name, seed, play, setup, [], None
+        self.scripts = set()
         # Set by a case that leaves marks the others read (a master beaten, its gifts) : the next one has a fresh game
         self.spent = False
         self.shots = "--shot" in sys.argv
@@ -58,6 +59,12 @@ class Case:
             self.wrong.append(str(e)[:300])
         except Exception:
             self.wrong.append(traceback.format_exc(limit=-2))
+        # The scripts its game started (tools/check : a script changed, the cases that start it)
+        for line in self.logs('Starting script "'):
+            path = line.split('Starting script "', 1)[1].split('"', 1)[0]
+            path = path[len(ROOT) + 1:] if path.startswith(ROOT + "/") else path[2:] if path.startswith("./") else path
+            if path.endswith(".miniska") and path.startswith(("Levels/", "Data/")):
+                self.scripts.add(path)
         for line in self.logs("Error"):
             if "[Error" in line and "Fight/6.png" not in line:
                 self.wrong.append(line.strip()[:200])
@@ -74,6 +81,25 @@ class Case:
         except (Failure, OSError):
             pass
         return folder
+
+
+SCRIPTS = f"{ROOT}/build/check/case-scripts.json"
+
+
+def remember(played):
+    """The scripts each family of cases started, kept (added to what was seen before) : tools/check plays only the cases of a script changed."""
+    import json
+    try:
+        seen = json.load(open(SCRIPTS))
+    except (OSError, ValueError):
+        seen = {}
+    for c in played:
+        family = c.name.split(".")[0]
+        seen[family] = sorted(set(seen.get(family, [])) | c.scripts)
+    os.makedirs(os.path.dirname(SCRIPTS), exist_ok=True)
+    with open(SCRIPTS + ".part", "w") as out:
+        json.dump(seen, out, indent=1, sort_keys=True)
+    os.replace(SCRIPTS + ".part", SCRIPTS)
 
 
 def cases():
@@ -143,6 +169,7 @@ def main():
                 else:
                     print(f"ok    {c.name}:{c.seed}  {time.time() - t:.1f} s", flush=True)
         list(pool.map(work, games))
+    remember(todo)
     print(f"{len(todo) - len(failed)} of {len(todo)} in {time.time() - up:.1f} s (the games : {up - begin:.1f} s)")
     return 1 if failed else 0
 
