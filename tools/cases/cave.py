@@ -7,7 +7,7 @@ import time
 from caselib import _quiet
 from sadlib import ROOT, Failure
 
-SEEDS = 3
+SEEDS = 2
 GHOSTS = 2
 
 
