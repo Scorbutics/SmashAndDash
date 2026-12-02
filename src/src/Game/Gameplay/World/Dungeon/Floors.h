@@ -20,7 +20,10 @@ namespace dungeon {
 		Tower = Water + 16, TowerFace = Tower + 5, TowerVoid = TowerFace + 5, TowerClear = TowerVoid + 1,
 		// Its own tiles, the cave under the frozen lake only (Resources/Dungeon/lac.png, tools/assets/lake3d.sh ; World/Dungeon/Lake : what the
 		// season makes of its water) : ice, the dry bed, the lilies of the spring, the leaves of the autumn (walked on), a frozen cascade (it blocks)
-		LakeIce = TowerClear + 1, LakeBed, LakeLily, LakeLeaves, LakeIceWall };
+		LakeIce = TowerClear + 1, LakeBed, LakeLily, LakeLeaves, LakeIceWall,
+		// Its floors, a look a season, four of each (LakeFloor + 4 season + variant : the first nearly bare), its wall faces a season
+		// (LakeFace + season : they block)
+		LakeFloor, LakeFace = LakeFloor + 16, LakeEnd = LakeFace + 4 };
 	constexpr int TileCount = static_cast<int>(Tile::Water) + 16;
 	constexpr int ChipsetTiles = 24; // a row
 	constexpr bool IsWater(Tile tile) { return tile >= Tile::Water && tile < Tile::Tower; }

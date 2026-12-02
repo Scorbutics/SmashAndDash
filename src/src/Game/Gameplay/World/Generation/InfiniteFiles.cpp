@@ -284,7 +284,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		const auto mouth = dungeon::Mouth{ "w_" + std::to_string(FloorDiv(mx, Chunk)) + "_" + std::to_string(FloorDiv(my + 1, Chunk)), FloorMod(mx, Chunk), FloorMod(my + 1, Chunk) };
 		const auto level = m_world->zoneLevel(FloorDiv(mx, Chunk), FloorDiv(my, Chunk)) + 5;
 		for (const auto& floor : dungeon::LakeFloors(dungeon::LakePlan(static_cast<std::uint64_t>(m_seed)), level, mouth, rx, ry)) {
-			dungeon::WriteFloor(floor, "lac", false, false, m_data->corr, m_folder);
+			dungeon::WriteFloor(floor, "lac", true, false, m_data->corr, m_folder);
 		}
 	}
 	// The haunted cave (the Etude of the Forges and the Pinceaux) : its rooms, with the region of the middle of its crossing

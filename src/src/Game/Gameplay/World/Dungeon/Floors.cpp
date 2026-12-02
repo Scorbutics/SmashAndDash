@@ -131,7 +131,7 @@ void dungeon::FinishWalls(Floor& floor) {
 
 bool dungeon::Solid(Tile tile) {
 	if (tile >= Tile::LakeIce) {
-		return tile == Tile::LakeIceWall;
+		return tile == Tile::LakeIceWall || (tile >= Tile::LakeFace && tile < Tile::LakeEnd);
 	}
 	if (tile >= Tile::Tower) {
 		return tile >= Tile::TowerFace && tile <= Tile::TowerVoid;

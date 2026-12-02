@@ -16,7 +16,7 @@ int main(int argc, char** argv) {
 	const auto mouth = dungeon::Mouth{ argv[3], std::atoi(argv[4]), std::atoi(argv[5]) };
 	const auto corr = worldgen::ReadPng(argv[8]);
 	for (const auto& floor : dungeon::LakeFloors(plan, std::atoi(argv[2]), mouth, std::atoi(argv[6]), std::atoi(argv[7]))) {
-		dungeon::WriteFloor(floor, "lac", false, false, corr, argv[9]);
+		dungeon::WriteFloor(floor, "lac", true, false, corr, argv[9]);
 	}
 	std::printf("%s\n", dungeon::LakeEntry(plan, lake::Spring).c_str());
 	for (const auto& step : lake::WayBlocks(plan, lake::Spring)) {

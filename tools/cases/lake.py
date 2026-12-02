@@ -175,3 +175,14 @@ def _use(g, x, y):
     got = g.eval(f"Dev.reply(Walker.use({x}, {y}, -1))", timeout=180)
     _quiet(g)
     return got
+
+
+def look(g, t):
+    """Its tileset (tools/render3d/scenes/lake.js) : the first floor in each season, as the trainer comes in (--shot : a picture of each)."""
+    lines = _put(g, t.seed)
+    entry = [v.strip() for v in lines[0].split(",")]
+    for season in range(4):
+        g.warp(f"w_lac_0_{season}", int(entry[1]), int(entry[2]))
+        g.wait(600)
+        t.check(f"the season {season}", _map(g) == f"w_lac_0_{season}", _map(g))
+        t.shot(f"season{season}")

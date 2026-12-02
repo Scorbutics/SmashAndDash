@@ -13,6 +13,18 @@ namespace {
 		}
 	}
 
+	// The floor of a season (its tileset : tools/render3d/scenes/lake.js) : the nearly bare one 6 blocks in 10, each of the three others
+	// 4 in 30, by the block
+	dungeon::Tile SeasonFloor(const int season, const int x, const int y) {
+		auto h = static_cast<unsigned>(x) * 73856093U ^ static_cast<unsigned>(y) * 19349663U;
+		h ^= h >> 13U;
+		h *= 0x5bd1e995U;
+		h ^= h >> 15U;
+		const auto roll = h % 30U;
+		const auto v = roll < 18U ? 0 : 1 + static_cast<int>((roll - 18U) / 4U);
+		return static_cast<dungeon::Tile>(static_cast<int>(dungeon::Tile::LakeFloor) + season * 4 + v);
+	}
+
 	lake::Spot EntrySpot(const lake::Plan& plan) {
 		const auto m = lake::Middle(plan, plan.entry);
 		return { m.x, m.y + lake::ChamberHeight / 2 };
@@ -68,8 +80,11 @@ std::vector<dungeon::Floor> dungeon::LakeFloors(const lake::Plan& plan, const in
 						floor.middle[i] = Tile::Water;
 					} else if (look == lake::Look::IceWall) {
 						floor.middle[i] = Tile::LakeIceWall;
+					} else if (look == lake::Look::Crystal) {
+						floor.base[i] = SeasonFloor(season, x, y);
+						floor.middle[i] = Tile::Mushroom;
 					} else {
-						floor.base[i] = Base(look);
+						floor.base[i] = look == lake::Look::Floor ? SeasonFloor(season, x, y) : Base(look);
 					}
 					if (cell == lake::Cell::Stone) {
 						// (A character : Levels/lake.miniska places it as the floor comes)
@@ -111,6 +126,12 @@ std::vector<dungeon::Floor> dungeon::LakeFloors(const lake::Plan& plan, const in
 			}
 			event(0, 0, 0, "Levels/lake.miniska, floor, " + S(f) + ", " + S(season) + ", " + S(level) + ", " + S(static_cast<int>(plan.seed % 1000)) + chambers);
 			FinishWalls(floor);
+			// (Its wall faces : the ones of its season)
+			for (auto& tile : floor.middle) {
+				if (tile == Tile::WallFace) {
+					tile = static_cast<Tile>(static_cast<int>(Tile::LakeFace) + season);
+				}
+			}
 			floors.push_back(std::move(floor));
 		}
 	}

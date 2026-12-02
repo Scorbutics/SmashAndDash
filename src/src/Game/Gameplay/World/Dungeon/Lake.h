@@ -17,11 +17,12 @@ namespace lake {
 	enum Season { Spring = 0, Summer = 1, Autumn = 2, Winter = 3 };
 	constexpr int Seasons = 4;
 
+	// (Crystal : a cluster of ice crystals standing in a chamber, a wall)
 	enum class Cell : char { Rock = '#', Floor = '.', Pool = 'p', Deep = 'd', Shelf = 's', Drift = 'a', Icefall = 'i', Up = '<', Down = '>', Stone = 'S',
-		Entry = 'E', Goal = 'G' };
+		Entry = 'E', Goal = 'G', Crystal = 'c' };
 	bool Walk(Cell cell, int season);
 	// What a cell is drawn as in a season (Floor : walked, Water, Ice, Bed, Lily, Leaves, IceWall)
-	enum class Look { Rock, Floor, Water, Ice, Bed, Lily, Leaves, IceWall };
+	enum class Look { Rock, Floor, Water, Ice, Bed, Lily, Leaves, IceWall, Crystal };
 	Look LookOf(Cell cell, int season);
 
 	struct Chamber {
@@ -56,8 +57,9 @@ namespace lake {
 	};
 	std::optional<Way> Solve(const Plan& plan, int start, int to = -1);
 
-	// The blocks of a floor : chambers of ChamberWidth x ChamberHeight, Gap blocks of rock between them, a block around ; a pass PassWidth
-	// wide across that rock, all of it its band ; its stairs, its stones, the entry, the goal (the middle of the frozen pool of the bottom)
+	// The blocks of a floor : chambers of ChamberWidth x ChamberHeight (their corners rock : a cave), Gap blocks of rock between them, a block
+	// around ; a pass PassWidth wide across that rock, all of it its band ; its stairs, its stones, the entry, the goal (the middle of the
+	// frozen pool of the bottom) ; clusters of crystals in some chambers, never on a way (by a corner, off its passes, its stairs, its stone)
 	constexpr int ChamberWidth = 11, ChamberHeight = 9, PassWidth = 3, Gap = 3;
 	constexpr int FloorWidth = 2 + GridWidth * ChamberWidth + (GridWidth - 1) * Gap, FloorHeight = 2 + GridHeight * ChamberHeight + (GridHeight - 1) * Gap;
 	struct Blocks {

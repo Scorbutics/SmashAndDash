@@ -11,6 +11,7 @@ bool lake::Walk(const Cell cell, const int season) {
 	switch (cell) {
 	case Cell::Rock:
 	case Cell::Stone:
+	case Cell::Crystal:
 		return false;
 	case Cell::Pool:
 		return season == Summer || season == Winter;
@@ -32,6 +33,8 @@ lake::Look lake::LookOf(const Cell cell, const int season) {
 	switch (cell) {
 	case Cell::Rock:
 		return Look::Rock;
+	case Cell::Crystal:
+		return Look::Crystal;
 	case Cell::Pool:
 		return season == Summer ? Look::Bed : season == Winter ? Look::Ice : Look::Water;
 	case Cell::Deep:
@@ -275,6 +278,17 @@ lake::Blocks lake::Draw(const Plan& plan, const int floor) {
 				set(o.x + x, o.y + y, Cell::Floor);
 			}
 		}
+		// (A cave : its corners rock ; a cluster of crystals by one of them, 2 chambers in 3)
+		for (const auto& [x, y] : { std::pair{ 0, 0 }, std::pair{ ChamberWidth - 1, 0 }, std::pair{ 0, ChamberHeight - 1 }, std::pair{ ChamberWidth - 1, ChamberHeight - 1 } }) {
+			set(o.x + x, o.y + y, Cell::Rock);
+		}
+		const auto crystals = static_cast<int>((plan.seed * 2654435761ULL + static_cast<std::uint64_t>(c) * 40503ULL) >> 5U) % 6;
+		if (crystals % 3 != 0) {
+			set(o.x + 1, o.y + ChamberHeight - 2, Cell::Crystal);
+		}
+		if (crystals >= 3 && c != plan.goal) {
+			set(o.x + ChamberWidth - 2, o.y + 1, Cell::Crystal);
+		}
 		if (chamber.stone) {
 			const auto s = StoneSpot(plan, c);
 			set(s.x, s.y, Cell::Stone);
@@ -433,7 +447,7 @@ std::string lake::Text(const Plan& plan, const int floor, const int season) {
 		for (auto x = 0; x < blocks.width; x++) {
 			const auto cell = blocks.at(x, y);
 			auto c = static_cast<char>(cell);
-			if (cell != Cell::Rock && cell != Cell::Floor && cell != Cell::Stone && cell != Cell::Up && cell != Cell::Down && cell != Cell::Entry) {
+			if (cell != Cell::Rock && cell != Cell::Floor && cell != Cell::Stone && cell != Cell::Up && cell != Cell::Down && cell != Cell::Entry && cell != Cell::Crystal) {
 				switch (LookOf(cell, season)) {
 				case Look::Water: c = '~'; break;
 				case Look::Ice: c = cell == Cell::Goal ? 'G' : '='; break;
@@ -441,6 +455,7 @@ std::string lake::Text(const Plan& plan, const int floor, const int season) {
 				case Look::Lily: c = 'o'; break;
 				case Look::Leaves: c = '%'; break;
 				case Look::IceWall: c = 'I'; break;
+				case Look::Crystal: c = 'c'; break;
 				default: c = '.'; break;
 				}
 			}
