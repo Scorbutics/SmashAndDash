@@ -155,3 +155,28 @@ def _use(g, x, y):
     got = g.eval(f"Dev.reply(Walker.use({x}, {y}, -1))", timeout=180)
     _quiet(g)
     return got
+
+
+def borders(g, t):
+    """The reward (Levels/white.miniska, bords_dessines) : the paper of the borders (save1 : between the valley and the Forges, east of the
+    start, tools/border-lab land 7 10280 9900 120 1) a wall ; drawn on, it is a sketch of the land, walked across."""
+    g.speed(10)
+    paper, beyond = (10330, 9900), (10345, 9900)
+    free = lambda: g.eval(f"Dev.reply((Map.blockFree({paper[0]}, {paper[1]}): string))") == "true"
+    g.set("bords_dessines", 0)
+    _warp(g, 10316, 9900, t.seed)
+    t.check("the paper : a wall", not free())
+    t.shot("paper")
+    try:
+        g.set("bords_dessines", 1)
+        # (The chunks staged again : a room, then back)
+        g.warp("w_room_10127_9882", 11, 8)
+        g.wait(500)
+        _warp(g, 10316, 9900, t.seed)
+        t.check("drawn on : walked on", free())
+        t.check("across", g.eval(f"Dev.reply(Walker.to({beyond[0]}, {beyond[1]}))", timeout=120) == "arrived")
+        t.shot("drawn")
+    finally:
+        g.set("bords_dessines", 0)
+        g.warp("w_room_10127_9882", 11, 8)
+        g.wait(500)

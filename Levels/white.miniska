@@ -4,7 +4,7 @@
 # <id>_grattee ; its way shown once the fresco told where it is, the variable tour_blanche : Levels/crack.miniska).
 # Its door (Levels/dungeon.miniska : its entrance, the tower's) : the master of the storms fought (the Carnet : Electhor noted at least), the
 # scraper : its crown scraped, the older painting under it, its door open for good. Its roof (Levels/roof.miniska) : the being they painted,
-# Mewtwo ; then Mew, on the last page of the Carnet.
+# Mewtwo ; then Mew, on the last page of the Carnet, and the borders drawn on (bords_dessines : their paper a sketch, walked on).
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Character = import "bind:game.character"
@@ -19,6 +19,8 @@ Painted = 150
 Last = 151
 Fought = 2
 Caught = 3
+# The reward : the paper of the borders a sketch, walked on (World/WorldStreamer stage)
+Borders = "bords_dessines"
 
 white = function(dungeon: string) : bool do
 	return Engine.variable(dungeon + "_blanche") != 0
@@ -83,6 +85,9 @@ rise = function(dungeon: string, level: int) do
 	if Carnet.stage(Painted) >= Fought && Carnet.claim("mew")
 		Carnet.see(Last)
 		GameDialog.message("Dans ton Carnet, la dernière page n'était pas blanche : un trait léger, à peine visible.¤Un petit être rose, qui rit. Mew.")
+		# (The end : the borders drawn on, World/WorldStreamer)
+		Engine.setVariable(Borders, 1)
+		GameDialog.message("Ton pinceau a appris le geste des anciens : le papier des bords ne t'arrête plus.¤Ce que tu traverses, tu le dessines.")
 	end
 end
 

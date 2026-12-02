@@ -721,7 +721,12 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 			const auto k = crossingOf(x, y);
 			return k >= 0 && !OneTint(edges->plan().crossings[static_cast<std::size_t>(k)]) && borders::EtudeOf(edges->plan().crossings[static_cast<std::size_t>(k)]) == borders::Etude::None;
 		};
+		// (The end of the game : the borders drawn on, Levels/white.miniska ; their paper is a sketch of the land under it, walked on)
+		const auto drawnOn = m_variable && m_variable("bords_dessines") != 0;
 		const auto blank = chunks::Blank(images, m_corr, [&](const int x, const int y) {
+			if (drawnOn) {
+				return false;
+			}
 			const auto k = crossingOf(x, y);
 			return k < 0 ? edges->landAt(originX + x, originY + y) == borders::Land::Paper : closedPaper(x, y);
 		});
@@ -837,7 +842,7 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 				paper.kind[k] = parts == 0 ? 0 : parts == PaperParts * PaperParts ? 2 : 1;
 			}
 		}
-		if (!any) {
+		if (!any || drawnOn) {
 			paper = ChunkPaper{};
 		}
 		if (blank > 0 || any) {
