@@ -72,6 +72,10 @@ RULES = (
     # The dungeons : their C++ (in the new games, in the web worker), then their data and their scripts
     (r"src/src/Game/Gameplay/World/Dungeon/.*|tests/dungeon/.*", DUNGEON + ("starts", "web-build")),
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),
+    # The borders of the painted world : their plan (World/Borders, its lab), the stones of the crossings
+    (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|Levels/crossing\.miniska|tools/cases/crossing\.py", ("build", "tests", "cases:crossing")),
+    # (Its tool of the look : nobody's game)
+    (r"tools/paper-lab/.*", ()),
     # The start of a new game
     (r"Levels/start\.miniska|tools/(start-play|newgame-play)", ("build", "tests", "starts", "newgames", "doctor-new")),
 )

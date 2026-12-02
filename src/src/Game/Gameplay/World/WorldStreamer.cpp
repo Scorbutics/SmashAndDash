@@ -483,6 +483,23 @@ void WorldStreamer::loadNow(const chunks::Coordinates c) {
 	commit(stage(c, chunks::Decode(chunks::Read(pathsOf(c)))));
 }
 
+namespace {
+	// The crossing into the Marees : the summer opens it (the shallow water dries)
+	bool SummerCrossing(const borders::Crossing& c) {
+		return c.tints == 1 << static_cast<int>(chunks::Season::Summer);
+	}
+}
+
+bool WorldStreamer::crossingOpen(const int k) const {
+	if (m_borders == nullptr || k < 0 || static_cast<std::size_t>(k) >= m_borders->plan().crossings.size() || !m_crossingSeason) {
+		return false;
+	}
+	const auto painted = m_crossingSeason(k);
+	const auto tints = m_borders->plan().crossings[static_cast<std::size_t>(k)].tints;
+	// (One tint only : the crossings of two lands and out of them need more, later)
+	return painted > 0 && (tints & (tints - 1)) == 0 && (tints & (1 << (painted - 1))) != 0;
+}
+
 const WorldStreamer::ChunkPaper* WorldStreamer::paperOf(const int x, const int y) const {
 	const auto c = chunks::Coordinates{ worldgen::FloorDiv(x, chunks::ChunkSide), worldgen::FloorDiv(y, chunks::ChunkSide) };
 	const auto found = m_chunks.find(c);
@@ -514,9 +531,46 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 	if (const auto* edges = borders(); edges != nullptr) {
 		const auto begin = std::chrono::steady_clock::now();
 		const auto originX = m_grid.originX(c), originY = m_grid.originY(c);
+		// The crossings : the summer one is shallow water (its bed once its stones are painted summer) ; the others stay paper until opened
+		// (their obstacles : later)
+		const auto crossingOf = [&](const int x, const int y) { return edges->crossingAt(originX + x, originY + y); };
+		const auto closedPaper = [&](const int x, const int y) {
+			const auto k = crossingOf(x, y);
+			return k >= 0 && !SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)]) && !crossingOpen(k);
+		};
 		const auto blank = chunks::Blank(images, m_corr, [&](const int x, const int y) {
-			return edges->landAt(originX + x, originY + y) == borders::Land::Paper && edges->crossingAt(originX + x, originY + y) < 0;
+			const auto k = crossingOf(x, y);
+			return k < 0 ? edges->landAt(originX + x, originY + y) == borders::Land::Paper : closedPaper(x, y);
 		});
+		auto flooded = 0, bed = 0;
+		{
+			auto& ground = images.image[chunks::Ground];
+			auto dry = false;
+			for (auto y = 0; y < ground.height; y++) {
+				for (auto x = 0; x < ground.width; x++) {
+					const auto k = crossingOf(x, y);
+					if (k < 0 || !SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)])) {
+						continue;
+					}
+					std::copy(m_corr.at(1, 4), m_corr.at(1, 4) + 3, ground.at(x, y));
+					for (const auto layer : { chunks::Middle, chunks::Top }) {
+						auto& image = images.image[layer];
+						if (x < image.width && y < image.height) {
+							std::fill(image.at(x, y), image.at(x, y) + 3, 255);
+						}
+					}
+					dry = dry || crossingOpen(k);
+					flooded++;
+				}
+			}
+			// (Painted summer : its bed, walked on)
+			if (dry) {
+				bed = chunks::Dry(images, m_corr, [&](const int x, const int y) {
+					const auto k = crossingOf(x, y);
+					return k >= 0 && SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)]) ? chunks::Depth::Shallow : chunks::Depth::Land;
+				}, originX, originY);
+			}
+		}
 		constexpr auto Side = chunks::ChunkSide;
 		const auto alphaOf = [](const double in) { return static_cast<std::uint8_t>(in <= 0. ? 255 : PaperAlpha * std::min(in, PaperFar) / PaperFar); };
 		auto any = false;
@@ -524,7 +578,12 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 		paper.alpha.assign(static_cast<std::size_t>(Side) * Side * PaperParts * PaperParts, 255);
 		for (auto y = 0; y < Side; y++) {
 			for (auto x = 0; x < Side; x++) {
-				const auto middle = edges->paperAt(originX + x + 0.5, originY + y + 0.5);
+				const auto inAt = [&](const double px, const double py) {
+					const auto bx = static_cast<int>(std::floor(px)) - originX, by = static_cast<int>(std::floor(py)) - originY;
+					const auto in = edges->paperAt(px, py);
+					return in < 0. && bx >= 0 && by >= 0 && bx < Side && by < Side && closedPaper(bx, by) ? 1.5 : in;
+				};
+				const auto middle = inAt(originX + x + 0.5, originY + y + 0.5);
 				const auto k = static_cast<std::size_t>(y * Side + x);
 				const auto at = [&](const int i, const int j) -> std::uint8_t& { return paper.alpha[(static_cast<std::size_t>(y * PaperParts + j) * Side + x) * PaperParts + i]; };
 				if (middle < -1.2) {
@@ -543,7 +602,7 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 				auto parts = 0;
 				for (auto j = 0; j < PaperParts; j++) {
 					for (auto i = 0; i < PaperParts; i++) {
-						const auto in = edges->paperAt(originX + x + (i + 0.5) / PaperParts, originY + y + (j + 0.5) / PaperParts);
+						const auto in = inAt(originX + x + (i + 0.5) / PaperParts, originY + y + (j + 0.5) / PaperParts);
 						at(i, j) = alphaOf(in);
 						parts += in > 0. ? 1 : 0;
 					}
@@ -555,7 +614,7 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 			paper = ChunkPaper{};
 		}
 		if (blank > 0 || any) {
-			SLOG(ska::LogLevel::Info) << "Chunk " << name << " : " << blank << " blocks of paper, "
+			SLOG(ska::LogLevel::Info) << "Chunk " << name << " : " << blank << " blocks of paper, " << flooded << " of a crossing flooded, " << bed << " dried, "
 				<< std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
 		}
 	}
@@ -579,6 +638,10 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 			// (Out of the summer the shallow water stays : it is deep for it)
 			dried = chunks::Dry(images, m_corr, [&](int x, int y) {
 				const auto depth = depthAt(originX + x, originY + y);
+				// (A crossing of the borders has its own season : the one painted on its stones)
+				if (m_borders != nullptr && m_borders->crossingAt(originX + x, originY + y) >= 0) {
+					return chunks::Depth::Deep;
+				}
 				return depth == chunks::Depth::Shallow && season(x, y) != chunks::Season::Summer ? chunks::Depth::Deep : depth;
 			}, originX, originY);
 			if (m_heights->cached() > 400000) {
@@ -586,7 +649,9 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 			}
 		}
 		if (has(chunks::Season::Winter)) {
-			frozen = chunks::Freeze(images, m_corr, [&](int x, int y) { return season(x, y) == chunks::Season::Winter; });
+			frozen = chunks::Freeze(images, m_corr, [&](int x, int y) {
+				return season(x, y) == chunks::Season::Winter && (m_borders == nullptr || m_borders->crossingAt(m_grid.originX(c) + x, m_grid.originY(c) + y) < 0);
+			});
 		}
 		for (const auto& o : seasons->over) {
 			over.emplace_back(&o, images.image[chunks::Chipset]);

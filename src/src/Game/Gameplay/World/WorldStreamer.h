@@ -59,6 +59,10 @@ public:
 	// ("chosen" : its x, y ; none : its own) is asked once, until the world is entered again
 	std::optional<chunks::Season> seasonAt(ska::Point<int> block) const;
 	void setChosenSeasons(std::function<std::optional<chunks::Season>(int, int)> chosen) { m_chosenSeason = std::move(chosen); }
+	// The season painted on the stones of a crossing of the borders (by its index : 0 none, 1 + the season ; the variable passage_<k>)
+	void setCrossingSeasons(std::function<int(int)> painted) { m_crossingSeason = std::move(painted); }
+	// A crossing lets the player through : the season painted on its stones is one it needs, and it needs only one (the others : later)
+	bool crossingOpen(int k) const;
 	// The level of the zone of a block (its chunk, the infinite world), 0 : none
 	int zoneAt(ska::Point<int> block) const;
 	// The infinite world : from a block to the middle of the nearest region where a boss guards its lair (worldgen
@@ -168,6 +172,7 @@ private:
 	std::optional<chunks::ChunkSeasons> seasonsOf(chunks::Coordinates c) const;
 	std::array<chunks::Season, 9> seasonsAround(int rx, int ry) const;
 	std::function<std::optional<chunks::Season>(int, int)> m_chosenSeason;
+	std::function<int(int)> m_crossingSeason;
 	mutable std::map<std::pair<int, int>, chunks::Season> m_seasons;
 	std::pair<int, int> m_startRegion{ 0, 0 };
 	chunks::Coordinates m_startChunk{ -1, -1 };

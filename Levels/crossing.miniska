@@ -1,0 +1,120 @@
+# The crossings of the borders of the painted world (World/Borders) : a way through the bare paper, faded (no season of its own), a stone on
+# each bank. The stone is painted with a tint the trainer knows (Carnet.claim teinte_<season> : the canvas of the start gives the first one) ;
+# the first time, it takes a drop of paint of that season, then it is free. The season painted is the one of the crossing (the variable
+# passage_<k> : 1 + the season ; WorldStreamer reads it as its chunks come) : the one it needs opens it (into the Marees : the summer, its
+# shallow water dries). The generator places them (InfiniteWriter::write) : place, <k>, <side>, <x>, <y>, <tints> (a bit a season) ;
+# talked to : use, <k>, <tints>.
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Season = import "wd:Levels/season"
+
+# Sprites/Charsets/pnj991.png (the old stone of the moats)
+Stone = 991
+# The drops of paint, a colour a season (Data/Items/7.ini to 10.ini)
+Drops = 7
+Tint = "teinte_"
+
+variable = function(k: int) : string do
+	return "passage_" + (k: string)
+end
+
+known = function(season: int) : bool do
+	return Carnet.claimed(Tint + (season: string))
+end
+
+# The season is in the bits of the tints
+needs = function(tints: int, season: int) : bool do
+	bit = 1
+	for(s = 0
+	 s < season
+	 s = s + 1) do
+		bit = bit * 2
+	end
+	return (tints / bit) % 2 == 1
+end
+
+wanted = function(tints: int) : string do
+	text = ""
+	Season.Names | (name, s) do
+		if needs(tints, s)
+			if text != ""
+				text = text + " et "
+			end
+			text = text + name
+		end
+	end
+	return text
+end
+
+# The crossing painted again : its chunks come again where the player stands (as Season.change)
+reload = function() do
+	player = Engine.entity("trainer")
+	x = Map.blockX(player)
+	y = Map.blockY(player)
+	Map.teleport(Map.name(), x - Map.originX(), y - Map.originY())
+	Map.waitTransition()
+end
+
+use = function(k: int, tints: int) do
+	painted = Engine.variable(variable(k))
+	if painted > 0
+		GameDialog.message("La pierre est peinte : " + Season.Names[painted - 1] + ". Le passage en garde la teinte.")
+	else
+		GameDialog.message("Une pierre pâle, au bord du blanc. Sa face est vide : le passage n'a pas de saison.")
+	end
+	GameDialog.message("Gravé dessous, à peine lisible : " + wanted(tints) + ".")
+	choices = []: string
+	seasons = []: int
+	Season.Names | (name, s) do
+		if known(s) && s + 1 != painted
+			choices = choices + name
+			seasons = seasons + s
+		end
+	end
+	if seasons.size() == 0
+		GameDialog.message("Il te faudrait une teinte que tu ne connais pas encore.")
+		return
+	end
+	choices = choices + "Ne rien peindre"
+	answer = GameDialog.select("Peindre la pierre ?", choices)
+	if answer < 0 || answer >= seasons.size()
+		return
+	end
+	season = seasons[answer]
+	# (The first time : a drop of that season)
+	paid = "passage_paye_" + (k: string)
+	if Carnet.claimed(paid) == false
+		if Bag.count(Drops + season) == 0
+			GameDialog.message("Il faut une goutte de " + Bag.name(Drops + season) + " pour la première couche.")
+			return
+		end
+		Bag.remove(Drops + season, 1)
+		Carnet.claim(paid)
+	end
+	Engine.setVariable(variable(k), season + 1)
+	reload()
+	if needs(tints, season)
+		GameDialog.message("La couleur prend. Le passage s'éveille : " + Season.Names[season] + ".")
+	else
+		GameDialog.message("La couleur sèche, et rien ne bouge.")
+	end
+end
+
+place = function(k: int, side: int, x: int, y: int, tints: int) do
+	name = "passage_" + (k: string) + "_" + (side: string)
+	if Engine.exists(Engine.entity(name)) == false
+		Character.anchor(Character.addCharacter(0 - Stone, x, y, name, "Levels/crossing.miniska", ["use", (k: string), (tints: string)]))
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "place"
+		place((args[1]: int), (args[2]: int), (args[3]: int), (args[4]: int), (args[5]: int))
+	else if args[0] == "use"
+		use((args[1]: int), (args[2]: int))
+	end
+end

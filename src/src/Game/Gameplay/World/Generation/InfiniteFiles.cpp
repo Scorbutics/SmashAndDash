@@ -261,6 +261,20 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 			fs::rename(path + ".part", path);
 		}
 	}
+	// The stones of the crossings (Levels/crossing.miniska) : one on each bank
+	if (m_borders != nullptr) {
+		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+		const auto& crossings = m_borders->plan().crossings;
+		for (auto k = 0u; k < crossings.size(); k++) {
+			for (const auto& [side, stone] : { std::make_pair(0, crossings[k].stoneA), std::make_pair(1, crossings[k].stoneB) }) {
+				if (FloorDiv(stone.first, Chunk) == cx && FloorDiv(stone.second, Chunk) == cy) {
+					out << stone.first - cx * Chunk << " " << stone.second - cy * Chunk << " 0 Levels/crossing.miniska, place, " << k << ", " << side << ", "
+						<< stone.first << ", " << stone.second << ", " << crossings[k].tints << "\n";
+				}
+			}
+		}
+	}
 	if (built.dungeon) {
 		dungeon::AddEntrance(*built.dungeon, m_folder, cx, cy);
 	}

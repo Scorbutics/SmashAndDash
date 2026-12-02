@@ -90,6 +90,8 @@ WorldState::WorldState(CustomEntityManager& em, PokemonGameEventDispatcher& ed, 
 		return static_cast<chunks::Season>(chosen - 1);
 	});
 
+	m_streamer->setCrossingSeasons([this](int k) { return static_cast<int>(m_saveManager.getGameVariable("passage_" + std::to_string(k))); });
+
 	m_scripts = std::make_unique<ska::scripting::ScriptVM>();
 	m_engineScriptModule = std::make_unique<ska::scripting::EngineModule>(*m_scripts, m_entityManager, m_entityLocator, m_entityHandles, &m_saveManager);
 	// Scripts can hide a character (Engine.disableComponent(character, "GraphicComponent"))

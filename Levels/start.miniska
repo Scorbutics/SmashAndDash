@@ -23,6 +23,7 @@ Gallery = import "wd:Data/Ui/gallery"
 
 # First stages that evolve, of about the same strength, by faction (never the same type twice : no type is in two lists)
 SPECIES = [[52, 63, 96], [43, 69, 46, 48], [37, 58, 66, 74, 81, 104], [60, 54, 116, 98, 86]]
+TINTS = [2, 0, 3, 1]
 LESSONS = ["depart_pinceau", "depart_filet", "depart_poing", "depart_soin"]
 MASTERS = ["La maîtresse des Pinceaux", "Le maître des Racines", "Le maître d'armes des Forges", "La maîtresse des Marées"]
 Opened = "depart_ouvert"
@@ -291,6 +292,9 @@ wake = function(faction: int, species: int) : bool do
 		return false
 	end
 	Carnet.claim(Chosen + (faction: string))
+	# Its tint : the season that opens the way into the land of that faction (World/Borders : Pinceaux autumn, Racines spring, Forges
+	# winter, Marees summer ; Levels/crossing.miniska)
+	Carnet.claim("teinte_" + (TINTS[faction]: string))
 	Carnet.claim(LESSONS[0])
 	Character.give("brush")
 	Character.give("carnet")
