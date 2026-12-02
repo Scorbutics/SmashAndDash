@@ -218,10 +218,10 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 				SLOG(ska::LogLevel::Info) << "Battle : the side " << m_stage.winnerTeam << " won";
 			}
 		}
-		if (m_stage.phase() == BattlePhase::Fight && m_stage.canFlee && present(m_stage.player) && m_componentAccessor.get<FighterComponent>(m_stage.player).outside >= BattleStage::FleeDelay) {
+		if (m_stage.phase() == BattlePhase::Fight && m_stage.canFlee && present(m_stage.player) && m_componentAccessor.get<FighterComponent>(m_stage.player).outside >= m_stage.fleeDelay) {
 			m_stage.changePhase(BattlePhase::Fled);
 			runStep({ "fled", name(m_stage.player) });
-			SLOG(ska::LogLevel::Info) << "Battle : the player flees";
+			SLOG(ska::LogLevel::Info) << "Battle : the player flees, " << m_componentAccessor.get<FighterComponent>(m_stage.player).outside << " ms out of the arena";
 		}
 		break;
 

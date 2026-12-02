@@ -297,13 +297,15 @@ end
 # A pack (a leader and its members, of its kind, seen on the map, walking in together ; touching one of them fights it
 # with up to 3 others of the pack) : how many of them, 0 : alone. More often and bigger in the zones of a higher level
 # ("zone" : its level ; "roll", "roll2" : 0 .. 99). Not the birds nor the swimmers (they arrive one by one).
-pack = function(monster: int, zone: int, roll: int, roll2: int) : int do
+pack = function(monster: int, zone: int, teamLevel: int, roll: int, roll2: int) : int do
 	kind = arrival(monster)
 	# (A starter is always alone)
 	if kind == "fly" || kind == "swim" || kind == "water" || monster <= 9
 		return 0
 	end
 	chance = Math.clamp(4 + zone / 2, 4, 35)
+	# (The zone far above the team : more of them, a run there is a risk)
+	chance = Math.clamp(chance + 3 * Math.max(0, zone - teamLevel), 4, 60)
 	# (The rats : half as often)
 	if monster == 19 || monster == 20
 		chance = Math.max(1, chance / 2)
@@ -313,4 +315,14 @@ pack = function(monster: int, zone: int, roll: int, roll2: int) : int do
 	end
 	largest = 3 + Math.clamp(zone / 15, 0, 2)
 	return 2 + roll2 % (largest - 1)
+end
+
+# How far an aggressive wild Pokemon sees the player (blocks) : farther when it is above the team ("gap" : its level minus the team's)
+sight = function(gap: int) : int do
+	return Math.clamp(5 + gap / 2, 5, 9)
+end
+
+# How long the player stays out of the arena to flee (ms) : longer far below the wild Pokemon ("gap" : its level minus the player's one)
+fleeTime = function(gap: int) : int do
+	return Math.clamp(1000 + 250 * (gap - 2), 1000, 4000)
 end

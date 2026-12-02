@@ -95,7 +95,7 @@ public:
 
 	~WorldState() override;
 
-	int spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rmax, unsigned int nbrSpawns, ska::IniReader* dataSpawn) override;
+	int spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rmax, unsigned int nbrSpawns, ska::IniReader* dataSpawn, std::optional<float> heading = std::nullopt) override;
 	// A wild Pokemon on a block of the map, with its attitude ("aggressive", "fearful", "passive"), its walk (pathType 1 :
 	// it wanders), how long it stays before it flies away (a bird)
 	ska::EntityId createWild(int monster, int level, int pathType, const std::string& attitude, ska::Point<int> block, std::optional<int> stay);
@@ -323,6 +323,8 @@ public:
 	void savePainted();
 	// The size of each grade met (percent)
 	std::map<std::string, int> m_gradeScales;
+	// How far an aggressive wild Pokemon of a level sees the player, asked as it is spawned (encounters.miniska sight)
+	std::map<int, int> m_sights;
 	struct Guard { int monster; int level; std::string grade; ska::Point<int> block; std::string attitude = "passive"; };
 	ska::Rectangle m_roomArea{};
 	std::vector<Guard> m_guardsToPlace;

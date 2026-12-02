@@ -266,6 +266,8 @@ struct BattleTurn {
 class BattleStage {
 public:
 	static constexpr unsigned int FleeDelay = 1000;
+	// Out of the arena that long, the player fled (ms : encounters.miniska fleeTime, set as the battle begins)
+	unsigned int fleeDelay = FleeDelay;
 
 	// Logic update : the battle time elapsed (0 during a hit stop, slower during a slow motion)
 	void update(unsigned int ellapsedTime);

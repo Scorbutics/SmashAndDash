@@ -937,6 +937,10 @@ ska::EntityId WorldState::createWild(const int monster, const int level, const i
 		graphic.effect.scaleY = scale;
 	}
 	wild.stay = stay;
+	// (Above the team, an aggressive one sees farther)
+	// (Asked before : the arrivals and the lairs create it from a script, no rule can be asked while it runs)
+	const auto sight = m_sights.find(level);
+	wild.sight = sight != m_sights.end() ? sight->second : WildPokemonComponent{}.sight;
 	// Random : it wanders block by block, as the characters (GridMovementSystem). Predefined paths are not written in the
 	// data : it stays, unless it charges the player or runs away from it
 	if (pathType == 1 || wild.attitude != WildPokemonComponent::Attitude::Passive) {
@@ -944,7 +948,7 @@ ska::EntityId WorldState::createWild(const int monster, const int level, const i
 		grid.mode = GridMovementComponent::Mode::Wander;
 		grid.wait = static_cast<unsigned int>(500 + rand() % 1500);
 		const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
-		ReactToPlayer(grid, wild.attitude, trainer == nullptr ? 0 : *trainer);
+		ReactToPlayer(grid, wild.attitude, trainer == nullptr ? 0 : *trainer, wild.sight);
 		m_entityManager.addComponent<GridMovementComponent>(mob, std::move(grid));
 	}
 	m_entityManager.addComponent<WildPokemonComponent>(mob, std::move(wild));
@@ -1166,7 +1170,7 @@ bool WorldState::spawnOne(const int idMob, const int zoneLevel, const int pathTy
 	const auto grade = forcedGrade.empty() ? m_battleRules->grade(idMob, zoneLevel, rand() % 1000) : forcedGrade;
 	// A pack (an ordinary one only : its leader is its grade) : they walk in together (Data/Battle/encounters.miniska pack)
 	if (forcedGrade.empty() && grade == "ordinary") {
-		const auto size = m_battleRules->pack(idMob, zoneLevel, rand() % 100, rand() % 100);
+		const auto size = m_battleRules->pack(idMob, zoneLevel, teamLevel(), rand() % 100, rand() % 100);
 		if (size >= 2) {
 			return spawnPack(idMob, zoneLevel, size, near, angle, rmin, rmax, idBlocks);
 		}
@@ -1176,6 +1180,7 @@ bool WorldState::spawnOne(const int idMob, const int zoneLevel, const int pathTy
 	}
 	const auto level = std::min(100, zoneLevel + m_battleRules->gradeLevel(grade));
 	m_gradeScales[grade] = m_battleRules->gradeScale(grade);
+	m_sights[level] = m_battleRules->sight(level - teamLevel());
 	auto arrival = m_battleRules->arrival(idMob);
 	if (arrival == "walk") {
 		const auto found = std::find_if(species().begin(), species().end(), [idMob](const Species& s) { return s.id == idMob; });
@@ -1278,7 +1283,9 @@ bool WorldState::spawnPack(const int idMob, const int zoneLevel, const int size,
 	// The leader walks in (out of the screen), its members around it ; all of them wander (on a leash : the members) and
 	// share its attitude
 	const auto leaderLevel = std::min(100, zoneLevel + m_battleRules->gradeLevel(GradeName(Grade::Leader)));
-	const auto attitude = m_battleRules->attitude(idMob, leaderLevel, teamLevel(), rand() % 100);
+	const auto team = teamLevel();
+	const auto attitude = m_battleRules->attitude(idMob, leaderLevel, team, rand() % 100);
+	m_sights[leaderLevel] = m_battleRules->sight(leaderLevel - team);
 	auto leader = ska::EntityId{};
 	const auto pack = 1 + rand() % 999999999;
 	if (!walkInAt(idMob, leaderLevel, 1, Bearing(attitude, Grade::Leader, pack), near, angle, rmin, rmax, idBlocks, &leader)) {
@@ -1296,6 +1303,7 @@ bool WorldState::spawnPack(const int idMob, const int zoneLevel, const int size,
 					continue;
 				}
 				const auto level = m_battleRules->companionLevel(zoneLevel, rand() % 3 - 1);
+				m_sights[level] = m_battleRules->sight(level - team);
 				createWild(idMob, level, 1, Bearing(attitude, Grade::Ordinary, pack), { lx + dx, ly + dy }, std::nullopt);
 				members++;
 			}
@@ -1655,7 +1663,7 @@ int WorldState::drawSpecies(const int drawn, const int level, const ska::Point<i
 }
 
 //TODO SRP
-int WorldState::spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rmax, unsigned int nbrSpawns, ska::IniReader* dataSpawn) {
+int WorldState::spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rmax, unsigned int nbrSpawns, ska::IniReader* dataSpawn, const std::optional<float> heading) {
 	// (No Pokemon in the team : the blank page of the start, nothing lives there yet)
 	if (nbrSpawns == 0 || Team{ m_saveManager.getPathName() }.size() == 0) {
 		return 0;
@@ -1669,6 +1677,12 @@ int WorldState::spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rma
 	const auto pathType = dataSpawn->get<int>("Data path_type");
 	auto successfulSpawns = 0;
 	auto angle = static_cast<float>((2 * M_PI* (rand() % 360)) / 360);
+	// (The player on its way : ahead of it, 50 degrees on either side ; it meets them instead of leaving them behind)
+	if (heading) {
+		angle = *heading + static_cast<float>(M_PI * (rand() % 101 - 50) / 180.);
+	}
+	SLOG(ska::LogLevel::Info) << "Spawn : around block (" << pos.x / static_cast<int>(m_world.getBlockSize()) << ", " << pos.y / static_cast<int>(m_world.getBlockSize()) << "), "
+		<< (heading ? "ahead, heading " + std::to_string(static_cast<int>(std::lround(*heading * 180. / M_PI))) : std::string{ "anywhere" }) << ", " << rmin / m_world.getBlockSize() << " to " << rmax / m_world.getBlockSize() << " blocks";
 	// The farther from the village where the game starts, the stronger (Data/Battle/encounters.miniska)
 	const auto blockSize = static_cast<int>(m_world.getBlockSize());
 	// (The chunks are played as one map : its pixels are those of the world)
