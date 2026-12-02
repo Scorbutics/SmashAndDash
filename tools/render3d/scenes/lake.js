@@ -7,6 +7,7 @@
 //   autumn), icewall (a cascade frozen in winter, a wall)
 //   its floors, one look a season and four of each (sfloor<season>_<v> : the first nearly bare) : spring wet moss, summer dry pale slate, autumn fallen leaves,
 //   winter frost ; its wall faces a season (sface<season>) : moss dripping, sand at the foot, dead vines, icicles
+//   mouth : the way down on the islet of the lake above (Resources/Etude/lake_mouth.png ; the colour key around : over its ground)
 //   thinice : the lake above in winter (Resources/Etude/lake_thin_ice.png, World/WorldStreamer stageLake : a wall)
 export function build(THREE, S, options = {}) {
 	const root = new THREE.Group();
@@ -117,6 +118,15 @@ export function build(THREE, S, options = {}) {
 		for (let k = 0; k < 3; k++) disc(g, -0.3 + rand() * 0.6, -0.3 + rand() * 0.6, 0.07 + rand() * 0.05, "#1f5576", 0.045);
 		for (let k = 0; k < 7; k++) flat(g, -0.35 + rand() * 0.7, -0.35 + rand() * 0.7, 0.25 + rand() * 0.35, 0.02, "#2a5d7c", 0.05, rand() * Math.PI); }
 
+	// The mouth of the cave on the islet of the lake above (Resources/Etude/lake_mouth.png, World/WorldStreamer stageLake) : a ring of frosted
+	// rocks, the dark way down, icicles on its far rim
+	{ const g = group("mouth");
+		for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; ball(g, Math.cos(a) * 0.38, 0.06, Math.sin(a) * 0.34, 0.12, 0.09, 0.1, k % 2 ? ROCK_LIGHT : ROCK, { facets: true }); }
+		ball(g, 0, 0.02, 0.02, 0.3, 0.01, 0.26, "#0b1220", { flat: true });
+		ball(g, 0, 0.025, 0.08, 0.18, 0.01, 0.12, "#1a2a44", { flat: true });
+		for (let k = -2; k <= 2; k++) cone(g, k * 0.09, 0.12, -0.24, 0.025, 0.12, FROST, true);
+		for (const [x, z] of [[-0.3, -0.25], [0.32, 0.2], [-0.2, 0.33]]) disc(g, x, z, 0.04, FROST, 0.13); }
+
 	S.ink(root);
 	const views = [];
 	const tile = (name, part, extra = {}) => views.push({ name, part, size: [144, 144], oblique: 0.8, supersample: 4, target: [0, 0], ink: 0.8, brush: Number(options.brush ?? 1), wash: 0.4, crop: [48, 48, 48, 48], period: 48, ...extra });
@@ -127,6 +137,7 @@ export function build(THREE, S, options = {}) {
 	for (const name of ["wallface", "sface0", "sface1", "sface2", "sface3", "icewall"]) tile(name, name, { target: [0, -0.5], shadows: 3 });
 	tile("log", "log", { target: [0, -0.1] });
 	for (const name of ["spring", "mushroom"]) tile(name, name, { target: [0, -0.12] });
+	views.push({ name: "mouth", part: "mouth", size: [48, 48], oblique: 0.8, target: [0, 0], key: true, ink: 1.2, wash: 0.4, supersample: 4, brush: Number(options.brush ?? 1) });
 	views.push({ name: "thinice", part: "thinice", size: [48, 48], oblique: 0.8, target: [0, 0], key: false, ink: 1.2, wash: 0.4, supersample: 4, brush: Number(options.brush ?? 1) });
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
 }

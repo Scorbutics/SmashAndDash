@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The tileset of the cave under the frozen lake (Resources/Dungeon/lac.png, .col, .mask, .prop), its own as the tower's : every cell of
 # dungeon::Tile drawn by tools/render3d/scenes/lake.js (the tiles of every dungeon in its stone, what the season makes of its water, its
-# floors and wall faces a season : LakeFloor, LakeFace) ; the thin ice of the lake above (Resources/Etude/lake_thin_ice.png)
+# floors and wall faces a season : LakeFloor, LakeFace) ; the thin ice of the lake above, the mouth on its islet (Resources/Etude/lake_*.png)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 work=build/lake3d
@@ -50,6 +50,7 @@ for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop"
     image.save(f"Resources/Dungeon/lac.png{suffix}", "PNG")
 # The lake above in winter : a cell of the Etudes (World/WorldStreamer stageLake)
 Image.open(f"{work}/thinice.png").convert("RGB").save("Resources/Etude/lake_thin_ice.png")
+Image.open(f"{work}/mouth.png").save("Resources/Etude/lake_mouth.png")
 # A sheet to look at : every cell, 2 x
 sheet = chip.crop((6 * 48, 0, 30 * 48, 4 * 48)).resize((24 * 96, 4 * 96), Image.NEAREST)
 sheet.save(f"{work}/sheet.png")

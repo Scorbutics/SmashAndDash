@@ -643,8 +643,21 @@ void WorldStreamer::stageLake(chunks::Images& images, const chunks::Coordinates 
 		const auto dx = originX + x - mx, dy = originY + y - my;
 		return dx * dx + dy * dy <= radius * radius + radius;
 	};
-	// (Its mouth : on the middle of its islet, its season whatever)
-	chunks::Floor(images, m_corr, etudeDrawing("cave_mouth"), 1, 4, [&](int x, int y) { return originX + x == mx && originY + y == my; });
+	// (Its mouth : on the middle of its islet, its season whatever ; drawn over the ground of its block : its cell, by its colour)
+	if (const auto lx = mx - originX, ly = my - originY; lx >= 0 && ly >= 0 && lx < images.image[chunks::Ground].width && ly < images.image[chunks::Ground].height) {
+		const auto* here = images.image[chunks::Ground].at(lx, ly);
+		auto cell = std::pair{ 1, 4 };
+		for (auto r = 0; r < m_corr.height; r++) {
+			for (auto c = 0; c < m_corr.width; c++) {
+				if (std::equal(here, here + 3, m_corr.at(c, r))) {
+					cell = { c, r };
+					r = m_corr.height;
+					break;
+				}
+			}
+		}
+		chunks::Floor(images, m_corr, etudeDrawing("lake_mouth"), cell.first, cell.second, [&](int x, int y) { return x == lx && y == ly; });
+	}
 	const auto [rx, ry] = worldgen::RegionOf(mx, my);
 	if (regionSeason(rx, ry) == chunks::Season::Winter) {
 		chunks::Floor(images, m_corr, etudeDrawing("lake_thin_ice"), 1, 4, [&](int x, int y) { return within(x, y, lake->water) && !within(x, y, lake->island); }, true);
