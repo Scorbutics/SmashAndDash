@@ -43,8 +43,9 @@ float mist(vec2 p) {
 }
 
 // The paint of the alpha of the world (a sketch 0 .. 1 painted)
+// (From 0.40 to 0.48 : faded, a place with no season of its own, a crossing of the borders : as painted, its colours washed out)
 float paint(float a) {
-	return clamp((a - 0.5) * 2.0, 0.0, 1.0);
+	return a < 0.48 ? 1.0 : clamp((a - 0.5) * 2.0, 0.0, 1.0);
 }
 
 float fbm(vec2 p) {
@@ -76,7 +77,10 @@ void main() {
 	vec4 onWorld = step(0.4, taps);
 	float centre = step(0.4, color.a);
 	float shares = 2.0 * centre + dot(onWorld, vec4(1.0));
-	float mask = shares > 0.0 ? (2.0 * centre * paint(color.a) + dot(onWorld, clamp((taps - 0.5) * 2.0, 0.0, 1.0))) / shares : 1.0;
+	vec4 fadedTaps = onWorld * (1.0 - step(0.48, taps));
+	vec4 paintedTaps = max(clamp((taps - 0.5) * 2.0, 0.0, 1.0), fadedTaps);
+	float mask = shares > 0.0 ? (2.0 * centre * paint(color.a) + dot(onWorld, paintedTaps)) / shares : 1.0;
+	float faded = (2.0 * centre * (1.0 - step(0.48, color.a)) + dot(fadedTaps, vec4(1.0))) / 6.0;
 	vec2 w = v_uv * vec2(textureSize(u_texture, 0)) + u_world.xy;
 	if (mask < 0.998) {
 		// (Turned and bent : the lattice of the noise does not show)
@@ -99,6 +103,24 @@ void main() {
 		// The wash gathers at the edge of the paint
 		float rim = painted * (1.0 - painted) * 4.0;
 		rgb = mix(sketch, rgb, painted) * (1.0 - 0.18 * rim);
+	}
+
+	// Faded (a crossing of the borders with no season yet) : its colours washed out towards the paper, a grey wash
+	{
+		// (Wider : 4 more taps, 22 pixels away ; its edge soft and uneven, as a wash)
+		float wide = 0.0;
+		for (int k = 0; k < 4; k++) {
+			vec2 d = vec2(cos(float(k) * 1.5708 + 0.785), sin(float(k) * 1.5708 + 0.785));
+			float a = texture(u_texture, v_uv + d * 22.0 * texel).a;
+			wide += step(0.4, a) * (1.0 - step(0.48, a));
+		}
+		faded = (faded * 6.0 + wide * 1.5) / 12.0;
+		faded = smoothstep(0.25, 0.75, faded + (noise(w / 23.0) - 0.5) * 0.35 + (noise(w / 7.0) - 0.5) * 0.12);
+	}
+	if (faded > 0.0) {
+		vec3 grey = vec3(dot(rgb, vec3(0.3, 0.59, 0.11)));
+		vec3 washed = mix(mix(rgb, grey, 0.8), vec3(0.95, 0.93, 0.88), 0.38) * (0.97 + 0.06 * noise(w / 40.0));
+		rgb = mix(rgb, washed, faded);
 	}
 
 	// The edge of the painting (World/Borders) : the sheet of the world torn, a white fibrous lip, its soft shadow on the bare paper

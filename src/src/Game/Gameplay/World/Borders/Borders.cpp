@@ -185,7 +185,7 @@ borders::Land borders::Borders::landAt(const int x, const int y) const {
 	return Around[static_cast<std::size_t>(sector)];
 }
 
-double borders::Borders::paperAt(const double x, const double y) const {
+double borders::Borders::paperAt(const double x, const double y, const bool crossings) const {
 	// (The blocks are named by their corner : landAt(x, y) looks at the corner, so does this)
 	const auto dx = x - m_plan.start.first, dy = y - m_plan.start.second;
 	const auto r = std::sqrt(dx * dx + dy * dy);
@@ -205,7 +205,7 @@ double borders::Borders::paperAt(const double x, const double y) const {
 			}
 		}
 	}
-	if (in > 0.) {
+	if (in > 0. && crossings) {
 		const auto bx = static_cast<int>(std::floor(x)), by = static_cast<int>(std::floor(y));
 		if (crossingAt(bx, by) >= 0) {
 			return -1.;

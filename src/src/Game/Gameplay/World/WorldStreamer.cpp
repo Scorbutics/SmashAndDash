@@ -549,7 +549,8 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 			for (auto y = 0; y < ground.height; y++) {
 				for (auto x = 0; x < ground.width; x++) {
 					const auto k = crossingOf(x, y);
-					if (k < 0 || !SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)])) {
+					// (Only in the band : on the banks their own ground, the water under the lip of the tear)
+					if (k < 0 || !SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)]) || edges->paperAt(originX + x + 0.5, originY + y + 0.5, false) < -0.5) {
 						continue;
 					}
 					std::copy(m_corr.at(1, 4), m_corr.at(1, 4) + 3, ground.at(x, y));
@@ -567,7 +568,8 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 			if (dry) {
 				bed = chunks::Dry(images, m_corr, [&](const int x, const int y) {
 					const auto k = crossingOf(x, y);
-					return k >= 0 && SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)]) ? chunks::Depth::Shallow : chunks::Depth::Land;
+					return k >= 0 && SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)]) && edges->paperAt(originX + x + 0.5, originY + y + 0.5, false) >= -0.5
+						? chunks::Depth::Shallow : chunks::Depth::Land;
 				}, originX, originY);
 			}
 		}
@@ -585,6 +587,13 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 				};
 				const auto middle = inAt(originX + x + 0.5, originY + y + 0.5);
 				const auto k = static_cast<std::size_t>(y * Side + x);
+				// (A crossing with no season painted on its stones : faded, drawn as is but washed out)
+				if (const auto crossing = crossingOf(x, y); crossing >= 0 && !closedPaper(x, y) && (!m_crossingSeason || m_crossingSeason(crossing) == 0)
+					&& edges->paperAt(originX + x + 0.5, originY + y + 0.5, false) >= -0.5) {
+					paper.kind[k] = 3;
+					any = true;
+					continue;
+				}
 				const auto at = [&](const int i, const int j) -> std::uint8_t& { return paper.alpha[(static_cast<std::size_t>(y * PaperParts + j) * Side + x) * PaperParts + i]; };
 				if (middle < -1.2) {
 					continue;
