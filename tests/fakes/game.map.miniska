@@ -128,6 +128,8 @@ setPaintedAt = function(value: bool) do
 end
 haunt = function(seed: int, count: int, x0: int, y0: int, outlines: bool, painted: int, top: bool) do end
 haunted = function() : string do return "" end
+# The tools : the maps written again under a game (their name starts so) : their kept characters forgotten, their loading events run again
+forget = function(prefix: string) do end
 hauntSolve = function() : bool do return false end
 quiet = function(held: bool) do end
 place = function() : int do return 1 end

@@ -22,6 +22,9 @@ public:
 
 	// The chunk ran its loading events once (it has a record) : they do not run again
 	bool known(const std::string& name) const { return m_store.chunks.count(name) != 0; }
+	// The tools that write maps again under a game (tools/case) : the records of the maps whose name starts so are forgotten (their
+	// loading events run again as they come)
+	void forget(const std::string& prefix);
 	// A chunk comes : its entities back (blocks : its blocks in the world)
 	void arrive(const std::string& name, const ska::Rectangle& blocks);
 	// A chunk leaves : its entities in its record, removed from the map

@@ -17,6 +17,10 @@ LAKE_WATER = 14
 def _put(g, seed, mouth=("w_253_247", 20, 20), region=(900, 900)):
     """Its maps written (this seed's, those of a case before gone) : the block the trainer comes in on, the way of the plan."""
     world = f"{g.folder}/Saves/save1/World"
+    # (Out of them, what the game kept of them forgotten : the characters of the cave of a case before, Map.forget)
+    g.warp("w_253_247", 20, 20)
+    g.wait(300)
+    g.eval('Map.forget("w_lac_")\nDev.reply("")')
     for old in glob.glob(f"{world}/w_lac_*"):
         shutil.rmtree(old)
     out = subprocess.run([f"{ROOT}/build/bin/sad_lake_put", str(seed), "20", *map(str, mouth), *map(str, region), f"{ROOT}/Resources/Chipsets/corr.png", world],
@@ -147,8 +151,8 @@ def master(g, t):
     g.wait(800)
     _quiet(g)
     t.check("its outline, in winter", g.eval('Dev.reply((Engine.exists(Engine.entity("lac_artikodin")): string))') == "true")
-    _use(g, x, y)
-    t.check("its boss there : nothing", bool(t.logs("veille encore")) and not t.logs("Battle : ") and _outline(g))
+    got = _use(g, x, y)
+    t.check("its boss there : nothing", bool(t.logs("veille encore")) and not t.logs("Battle : ") and _outline(g), got)
     g.set("lac_boss", 1)
     _use(g, x, y)
     t.check("no wax : nothing", bool(t.logs("Sans cire")) and _outline(g))

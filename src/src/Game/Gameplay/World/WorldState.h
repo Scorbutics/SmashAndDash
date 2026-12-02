@@ -455,6 +455,10 @@ private:
 	
 	WorldImpl m_world;
 	std::unique_ptr<ChunkEntities> m_chunkEntities;
+public:
+	// The tools : the kept entities of the maps whose name starts so forgotten (Map.forget : maps written again under a game)
+	void forgetMaps(const std::string& prefix) { m_chunkEntities->forget(prefix); }
+private:
 	std::unique_ptr<WorldStreamer> m_streamer;
 	std::map<std::string, std::map<std::pair<int, int>, int>> m_paperBlocks;
 	// The records of the entities were read from the save

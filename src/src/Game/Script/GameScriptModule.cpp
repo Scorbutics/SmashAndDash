@@ -824,6 +824,10 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	m_builder.bindField("hauntSolve", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ worldState.haunt().solve() };
 	});
+	m_builder.bindField("forget", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.forgetMaps(String(params[0]));
+		return ska::NodeValue{};
+	});
 	m_builder.bindField("haunted", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ std::make_shared<std::string>(worldState.haunt().draw()) };
 	});

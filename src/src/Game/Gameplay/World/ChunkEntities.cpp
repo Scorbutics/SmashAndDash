@@ -258,3 +258,9 @@ void ChunkEntities::restore(const chunks::EntityRecord& e, ska::Point<int> block
 		}
 	}
 }
+
+void ChunkEntities::forget(const std::string& prefix) {
+	for (auto it = m_store.chunks.begin(); it != m_store.chunks.end();) {
+		it = it->first.rfind(prefix, 0) == 0 ? m_store.chunks.erase(it) : std::next(it);
+	}
+}

@@ -118,6 +118,8 @@ paperBlock = function(x: int, y: int, state: int) do end
 haunt = function(seed: int, count: int, x0: int, y0: int, outlines: bool, painted: int, top: bool) do end
 # The tools : the room played as text (ghosts::Draw : # wall, o outline, g ghost, G painted, T the trainer), "" : none
 haunted = function() : string do return "" end
+# The tools : the maps written again under a game (their name starts so) : their kept characters forgotten, their loading events run again
+forget = function(prefix: string) do end
 # The tools : the room played from its door by its shortest way (an autopilot : the real ghosts, events, script) ; false : none
 hauntSolve = function() : bool do return false end
 
