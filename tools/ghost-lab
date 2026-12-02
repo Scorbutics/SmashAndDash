@@ -1,0 +1,7 @@
+#!/bin/sh
+# tools/ghost-lab : the rooms of the haunted cave (World/Dungeon/Ghosts : the rule the game plays), without the game
+#   draw <seed> <ghosts>                       the room, its shortest way played step by step
+#   seeds <first> <last> <ghosts> [min max]    each seed solved or not, its length
+#   test <first> <last> <ghosts>               exit 1 when fewer than 3 in 4 are solved, or a way replayed does not clear its room
+cd "$(dirname "$0")/.." || exit 2
+exec build/bin/sad_ghost_lab "$@"

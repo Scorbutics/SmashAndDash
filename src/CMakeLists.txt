@@ -217,6 +217,12 @@ if(NOT EMSCRIPTEN)
 	target_link_libraries(sad_border_lab Threads::Threads)
 	add_test(NAME sad_borders COMMAND sad_border_lab test 1 24)
 
+	# tools/ghost-lab : the rooms of the haunted cave (World/Dungeon/Ghosts), without the game
+	add_executable(sad_ghost_lab ${GAME_ROOT_DIR}/tests/dungeon/GhostLab.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Ghosts.cpp)
+	target_include_directories(sad_ghost_lab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+	target_compile_features(sad_ghost_lab PRIVATE cxx_std_17)
+	add_test(NAME sad_ghosts COMMAND sad_ghost_lab test 1 12 2)
+
 	add_executable(sad_roof_view ${GAME_ROOT_DIR}/tests/dungeon/RoofView.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 	target_include_directories(sad_roof_view PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_roof_view PRIVATE cxx_std_17)
