@@ -83,6 +83,8 @@ namespace borders {
 		// How far in the paper a point is (blocks, its block's middle at x + 0.5) : > 0 in it (up to Paper / 2), < 0 out of it, as far ;
 		// in the way through a crossing : out of it (unless "crossings" is false : the band as it is). Smooth : the edge drawn (PaperLook), when the walls are the blocks (landAt)
 		double paperAt(double x, double y, bool crossings = true) const;
+		// Where a point is in the way through a crossing (blocks) : along the border (0 its middle), across it (0 on the line of the border)
+		std::pair<double, double> crossingFrame(int k, double x, double y) const;
 		// The crossing a block is in (its way through the paper), -1 : none
 		int crossingAt(int x, int y) const;
 		// The player, with these tints (a bit each) and those crossings opened (a bit each), may stand on this block

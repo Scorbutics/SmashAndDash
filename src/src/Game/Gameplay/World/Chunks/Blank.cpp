@@ -88,3 +88,54 @@ int chunks::Blank(Images& images, const worldgen::RgbImage& corr, const std::fun
 	}
 	return static_cast<int>(blocks.size());
 }
+
+int chunks::Obstacle(Images& images, const worldgen::RgbImage& corr, const worldgen::RgbImage& drawing, const std::function<bool(int, int)>& there) {
+	auto& chipset = images.image[Chipset];
+	auto& middle = images.image[Middle];
+	const auto row = chipset.height / Tile;
+	if (chipset.height == 0 || drawing.width != Tile || drawing.height != Tile || images.image[Collisions].height != row || row >= corr.height || middle.width == 0) {
+		return 0;
+	}
+	auto count = 0;
+	for (auto y = 0; y < middle.height; y++) {
+		for (auto x = 0; x < middle.width; x++) {
+			if (there(x, y)) {
+				std::copy(corr.at(0, row), corr.at(0, row) + 3, middle.at(x, y));
+				count++;
+			}
+		}
+	}
+	if (count == 0) {
+		return 0;
+	}
+	AddRow(chipset, Tile, 0);
+	for (auto y = 0; y < Tile; y++) {
+		std::copy(drawing.at(0, y), drawing.at(0, y) + Tile * 3, chipset.at(0, row * Tile + y));
+	}
+	AddRow(images.image[Collisions], 1, 255);
+	std::fill(images.image[Collisions].at(0, row), images.image[Collisions].at(0, row) + 3, 0);
+	AddRow(images.image[Properties], 1, 0);
+	auto& mask = images.image[Mask];
+	AddRow(mask, 4, 0);
+	if (mask.width >= 4) {
+		for (auto y = 0; y < 4; y++) {
+			std::fill(mask.at(0, row * 4 + y), mask.at(0, row * 4 + y) + 12, 255);
+		}
+	}
+	return count;
+}
+
+worldgen::RgbImage chunks::CellOfSheet(const worldgen::RgbImage& sheet) {
+	auto cell = worldgen::RgbImage{ Tile, Tile };
+	if (sheet.width < Frame || sheet.height < Frame) {
+		return {};
+	}
+	// (Nearest : the colour key stays a key, never blended with the drawing)
+	for (auto y = 0; y < Tile; y++) {
+		for (auto x = 0; x < Tile; x++) {
+			const auto* from = sheet.at(x * Frame / Tile, y * Frame / Tile);
+			std::copy(from, from + 3, cell.at(x, y));
+		}
+	}
+	return cell;
+}

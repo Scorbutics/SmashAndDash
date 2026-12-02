@@ -67,10 +67,17 @@ use = function(k: int, tints: int) do
 		GameDialog.message("Une pierre pâle, au bord du blanc. Sa face est vide : le passage n'a pas de saison.")
 	end
 	GameDialog.message("Gravé dessous, à peine lisible : " + wanted(tints) + ".")
+	# (What it needs first)
 	choices = []: string
 	seasons = []: int
 	Season.Names | (name, s) do
-		if known(s) && s + 1 != painted
+		if known(s) && s + 1 != painted && needs(tints, s)
+			choices = choices + name
+			seasons = seasons + s
+		end
+	end
+	Season.Names | (name, s) do
+		if known(s) && s + 1 != painted && needs(tints, s) == false
 			choices = choices + name
 			seasons = seasons + s
 		end

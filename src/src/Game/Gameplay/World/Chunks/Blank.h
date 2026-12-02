@@ -8,4 +8,10 @@
 namespace chunks {
 	// The blocks "paper" (by the blocks of the chunk) : their ground a solid copy of its cell, nothing over it. How many blocks
 	int Blank(Images& images, const worldgen::RgbImage& corr, const std::function<bool(int, int)>& paper);
+	// An obstacle on the blocks "there" (a crossing closed : World/Borders) : its drawing (Tile x Tile, the colour key around it) a cell
+	// added below the chipset, on the middle layer of those blocks, a wall all over. How many blocks
+	int Obstacle(Images& images, const worldgen::RgbImage& corr, const worldgen::RgbImage& drawing, const std::function<bool(int, int)>& there);
+	// The first frame of a sheet of the characters (Sprites/Charsets : frames of Frame pixels) as a cell
+	constexpr int Frame = 72;
+	worldgen::RgbImage CellOfSheet(const worldgen::RgbImage& sheet);
 }

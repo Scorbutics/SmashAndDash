@@ -27,7 +27,8 @@ namespace worldgen {
 	// 14 : the dungeons (World/Dungeon : their floors, the event of their tree) ;
 	// 15 : their tree a landmark, their puzzles, the levels of their guardians
 	// 35 : the borders of the painted world (World/Borders : the start may be another village, borders.txt)
-	constexpr int WorldVersion = 35;
+	// 36 : the stones of the crossings beside their way
+	constexpr int WorldVersion = 36;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

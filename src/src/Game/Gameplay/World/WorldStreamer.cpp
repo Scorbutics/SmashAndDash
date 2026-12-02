@@ -488,6 +488,27 @@ namespace {
 	bool SummerCrossing(const borders::Crossing& c) {
 		return c.tints == 1 << static_cast<int>(chunks::Season::Summer);
 	}
+
+	bool OneTint(const borders::Crossing& c) {
+		return c.tints != 0 && (c.tints & (c.tints - 1)) == 0;
+	}
+}
+
+const worldgen::RgbImage& WorldStreamer::obstacleDrawing(const int sheet) {
+	auto found = m_obstacles.find(sheet);
+	if (found == m_obstacles.end()) {
+		auto cell = worldgen::RgbImage{};
+		try {
+			cell = chunks::CellOfSheet(worldgen::ReadPng("./Sprites/Charsets/pnj" + std::to_string(sheet) + ".png"));
+		} catch (const std::exception& e) {
+			SLOG(ska::LogLevel::Error) << "Borders : no drawing for the obstacle " << sheet << " : " << e.what();
+		}
+		found = m_obstacles.emplace(sheet, std::move(cell)).first;
+	}
+	return found->second;
+}
+
+namespace {
 }
 
 bool WorldStreamer::crossingOpen(const int k) const {
@@ -534,15 +555,16 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 		// The crossings : the summer one is shallow water (its bed once its stones are painted summer) ; the others stay paper until opened
 		// (their obstacles : later)
 		const auto crossingOf = [&](const int x, const int y) { return edges->crossingAt(originX + x, originY + y); };
+		// (A crossing that needs more than one tint, between two lands, out of them : paper still, its obstacles to come)
 		const auto closedPaper = [&](const int x, const int y) {
 			const auto k = crossingOf(x, y);
-			return k >= 0 && !SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)]) && !crossingOpen(k);
+			return k >= 0 && !OneTint(edges->plan().crossings[static_cast<std::size_t>(k)]);
 		};
 		const auto blank = chunks::Blank(images, m_corr, [&](const int x, const int y) {
 			const auto k = crossingOf(x, y);
 			return k < 0 ? edges->landAt(originX + x, originY + y) == borders::Land::Paper : closedPaper(x, y);
 		});
-		auto flooded = 0, bed = 0;
+		auto flooded = 0, bed = 0, obstacles = 0;
 		{
 			auto& ground = images.image[chunks::Ground];
 			auto dry = false;
@@ -550,7 +572,17 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 				for (auto x = 0; x < ground.width; x++) {
 					const auto k = crossingOf(x, y);
 					// (Only in the band : on the banks their own ground, the water under the lip of the tear)
-					if (k < 0 || !SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)]) || edges->paperAt(originX + x + 0.5, originY + y + 0.5, false) < -0.5) {
+					if (k < 0 || !OneTint(edges->plan().crossings[static_cast<std::size_t>(k)]) || edges->paperAt(originX + x + 0.5, originY + y + 0.5, false) < -0.5) {
+						continue;
+					}
+					// (The way through is clear : nothing stands there ; the water of the other crossings is their bed)
+					if (!SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)])) {
+						for (const auto layer : { chunks::Middle, chunks::Top }) {
+							auto& image = images.image[layer];
+							if (x < image.width && y < image.height) {
+								std::fill(image.at(x, y), image.at(x, y) + 3, 255);
+							}
+						}
 						continue;
 					}
 					std::copy(m_corr.at(1, 4), m_corr.at(1, 4) + 3, ground.at(x, y));
@@ -564,14 +596,27 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 					flooded++;
 				}
 			}
-			// (Painted summer : its bed, walked on)
-			if (dry) {
-				bed = chunks::Dry(images, m_corr, [&](const int x, const int y) {
+			// The obstacle of the other crossings out of the valley, until the season they need is painted on their stones : a line of it
+			// across their middle, two blocks thick (the spring : the rift ; the autumn : the thicket ; the winter : the cliff)
+			for (const auto& [season, sheet] : { std::make_pair(0, 981), std::make_pair(2, 912), std::make_pair(3, 934) }) {
+				const auto& drawing = obstacleDrawing(sheet);
+				obstacles += chunks::Obstacle(images, m_corr, drawing, [&](const int x, const int y) {
 					const auto k = crossingOf(x, y);
-					return k >= 0 && SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)]) && edges->paperAt(originX + x + 0.5, originY + y + 0.5, false) >= -0.5
-						? chunks::Depth::Shallow : chunks::Depth::Land;
-				}, originX, originY);
+					if (k < 0 || edges->plan().crossings[static_cast<std::size_t>(k)].tints != 1 << season || crossingOpen(k)
+						|| edges->paperAt(originX + x + 0.5, originY + y + 0.5, false) < -0.5) {
+						return false;
+					}
+					return std::abs(edges->crossingFrame(k, originX + x + 0.5, originY + y + 0.5).second) <= 1.2;
+				});
 			}
+			// (Painted summer : its bed, walked on ; the water in the way through of the other crossings : their bed, always)
+			bed = chunks::Dry(images, m_corr, [&](const int x, const int y) {
+				const auto k = crossingOf(x, y);
+				if (k < 0 || !OneTint(edges->plan().crossings[static_cast<std::size_t>(k)]) || edges->paperAt(originX + x + 0.5, originY + y + 0.5, false) < -0.5) {
+					return chunks::Depth::Land;
+				}
+				return !SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)]) || dry ? chunks::Depth::Shallow : chunks::Depth::Land;
+			}, originX, originY);
 		}
 		constexpr auto Side = chunks::ChunkSide;
 		const auto alphaOf = [](const double in) { return static_cast<std::uint8_t>(in <= 0. ? 255 : PaperAlpha * std::min(in, PaperFar) / PaperFar); };
@@ -623,7 +668,7 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 			paper = ChunkPaper{};
 		}
 		if (blank > 0 || any) {
-			SLOG(ska::LogLevel::Info) << "Chunk " << name << " : " << blank << " blocks of paper, " << flooded << " of a crossing flooded, " << bed << " dried, "
+			SLOG(ska::LogLevel::Info) << "Chunk " << name << " : " << blank << " blocks of paper, " << flooded << " of a crossing flooded, " << bed << " dried, " << obstacles << " of obstacles, "
 				<< std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
 		}
 	}

@@ -174,6 +174,9 @@ private:
 	std::array<chunks::Season, 9> seasonsAround(int rx, int ry) const;
 	std::function<std::optional<chunks::Season>(int, int)> m_chosenSeason;
 	std::function<int(int)> m_crossingSeason;
+	// The drawings of the obstacles of the crossings (a sheet of Sprites/Charsets : its first frame as a cell of the chipsets)
+	std::map<int, worldgen::RgbImage> m_obstacles;
+	const worldgen::RgbImage& obstacleDrawing(int sheet);
 	mutable std::map<std::pair<int, int>, chunks::Season> m_seasons;
 	std::pair<int, int> m_startRegion{ 0, 0 };
 	chunks::Coordinates m_startChunk{ -1, -1 };

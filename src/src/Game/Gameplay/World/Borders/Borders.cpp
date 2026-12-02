@@ -214,6 +214,18 @@ double borders::Borders::paperAt(const double x, const double y, const bool cros
 	return in;
 }
 
+std::pair<double, double> borders::Borders::crossingFrame(const int k, const double x, const double y) const {
+	const auto& c = m_plan.crossings[static_cast<std::size_t>(k)];
+	const auto dx = x - m_plan.start.first, dy = y - m_plan.start.second;
+	const auto r = std::sqrt(dx * dx + dy * dy);
+	const auto a = std::atan2(dy, dx);
+	if (c.line < 2) {
+		const auto edge = c.line == 0 ? valleyAt(c.param) : outerAt(c.param);
+		return { edge * Signed(a - c.param), r - (c.line == 0 ? valleyAt(a) : outerAt(a)) };
+	}
+	return { r - c.param, r * std::sin(Signed(a - rayAt(c.line - 2, r))) };
+}
+
 bool borders::Borders::inCrossing(const Crossing& c, const int x, const int y) const {
 	const auto dx = static_cast<double>(x - m_plan.start.first), dy = static_cast<double>(y - m_plan.start.second);
 	const auto r = std::sqrt(dx * dx + dy * dy);
@@ -427,7 +439,8 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 		for (const auto& b : middle) {
 			c.road = c.road || onRoad(b);
 		}
-		score += c.road ? 5. : 0.;
+		// (On a road : its banks reached on foot from both sides, whatever the terraces : the roads have their stairs)
+		score += c.road ? 60. : 0.;
 		return Found{ score, c };
 	};
 
@@ -449,7 +462,10 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 			for (auto n = 0; n <= Steps; n++) {
 				const auto a = from + margin + (to - from - 2. * margin) * n / Steps;
 				const auto edge = line == 0 ? valleyAt(a) : outerAt(a);
-				auto c = Crossing{ line == 0 ? Land::Valley : land, line == 0 ? land : Land::Beyond, at(edge, a), at(edge - Bank, a), at(edge + Bank, a), line == 0 ? tint : 15, false, line, Wrap(a) };
+				// (The stones beside the way, never in it : on the bank, just past the side of the way through)
+				const auto aside = CrossingWidth / 2. + 1.5;
+				auto c = Crossing{ line == 0 ? Land::Valley : land, line == 0 ? land : Land::Beyond, at(edge, a), at(edge - Bank, a + aside / (edge - Bank)),
+					at(edge + Bank, a + aside / (edge + Bank)), line == 0 ? tint : 15, false, line, Wrap(a) };
 				auto middle = std::vector<Block>{};
 				for (auto d = -Paper / 2; d <= Paper / 2; d += 2) {
 					middle.push_back(at(edge + d, a));
@@ -477,7 +493,9 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 			for (auto r = from; r <= to; r += 6.) {
 				const auto a = rayAt(k, r);
 				const auto side = (Bank + 1.) / r;
-				auto c = Crossing{ before, land, at(r, a), at(r, a - side), at(r, a + side), tint | (1 << TintOf[static_cast<std::size_t>(before)]), false, 2 + k, r };
+				const auto aside = CrossingWidth / 2. + 1.5;
+				auto c = Crossing{ before, land, at(r, a), at(r + aside, rayAt(k, r + aside) - (Bank + 1.) / (r + aside)), at(r + aside, rayAt(k, r + aside) + (Bank + 1.) / (r + aside)),
+					tint | (1 << TintOf[static_cast<std::size_t>(before)]), false, 2 + k, r };
 				auto middle = std::vector<Block>{};
 				for (auto d = -Paper / 2; d <= Paper / 2; d += 2) {
 					middle.push_back(at(r, a + d / r));

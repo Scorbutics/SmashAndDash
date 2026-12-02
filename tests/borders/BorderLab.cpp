@@ -204,15 +204,16 @@ namespace {
 			valleyDry += g.cell[k] == static_cast<std::uint8_t>(Land::Valley) && g.dry[k] != 0 ? 1 : 0;
 		}
 		const auto walkedShare = valleyDry == 0 ? 0 : 100 * walked[static_cast<int>(Land::Valley)] / valleyDry;
-		auto roads = 0;
+		auto roads = 0, valleyRoads = 0;
 		for (const auto& c : plan->crossings) {
 			roads += c.road ? 1 : 0;
+			valleyRoads += c.road && c.a == Land::Valley ? 1 : 0;
 		}
 		const auto ms = [](auto a, auto b) { return static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count()); };
-		std::snprintf(buffer, sizeof buffer, "%lld ok start+%d valley %d (land %d%%, walked %d%%, %d villages) outer %d lands R%d%%/%dv F%d%%/%dv P%d%%/%dv M%d%%/%dv crossings %zu (roads %d) fit %lld ms (last start : shape %lld, crossings %lld) check %lld ms%s",
+		std::snprintf(buffer, sizeof buffer, "%lld ok start+%d valley %d (land %d%%, walked %d%%, %d villages) outer %d lands R%d%%/%dv F%d%%/%dv P%d%%/%dv M%d%%/%dv crossings %zu (roads %d, out of the valley %d) fit %lld ms (last start : shape %lld, crossings %lld) check %lld ms%s",
 			static_cast<long long>(seed), plan->moved, plan->valley, plan->valleyLand, walkedShare, plan->valleyVillages, plan->outer,
 			plan->land[1], plan->villages[1], plan->land[2], plan->villages[2], plan->land[0], plan->villages[0], plan->land[3], plan->villages[3],
-			plan->crossings.size(), roads, ms(begin, fitted), plan->chooseMs, plan->placeMs, ms(fitted, std::chrono::steady_clock::now()), problems.c_str());
+			plan->crossings.size(), roads, valleyRoads, ms(begin, fitted), plan->chooseMs, plan->placeMs, ms(fitted, std::chrono::steady_clock::now()), problems.c_str());
 		r.line = buffer;
 		return r;
 	}
