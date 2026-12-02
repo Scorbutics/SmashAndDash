@@ -1,7 +1,5 @@
 """The run (WorldState::trainerRuns) : earned at the first Croquis, then outdoors only in a region painted at least 10 % (WorldState::RunShare) :
 a new region is crossed at a walk ; in a room, always."""
-import random
-
 from caselib import ROOM, _num, _quiet, _scene
 
 SEEDS = 1
@@ -15,11 +13,14 @@ def setup(g, t):
     g.speed(10)
     _scene(g, t.seed)
     g.eval('Character.give("run")\nDev.reply("")')
-    # (A region of its own each time : what is painted is kept in a game kept warm)
-    k = random.randrange(3, 40)
-    g.warp(f"w_{253 + 8 * k}_{247 + 8 * (k % 5)}", 20, 20)
-    g.wait(600)
-    _quiet(g)
+    # (A region little painted : the first of these, east of the start, in the world (512 chunks) ; what is painted is kept in a game kept
+    # warm, the next one then)
+    for k in range(3, 31):
+        g.warp(f"w_{253 + 8 * k}_{247 + 8 * (k % 5)}", 20, 20)
+        g.wait(600)
+        _quiet(g)
+        if _num(g, "Map.painted()") < 10:
+            return
 
 
 def regions(g, t):

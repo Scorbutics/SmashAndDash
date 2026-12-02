@@ -150,7 +150,8 @@ def leaning(g, t):
         sys.argv = argv
     g.warp(floor, x, y)
     for k in range(2, 14):
-        g.eval(f'Character.anchor(Character.addCharacter(-963, {k}, {y + 1}, "essai_row_{k}", "", []: string))\nDev.reply("")')
+        # (Once : a game kept warm has it from a run before ; two bodies on a block catch the trainer)
+        g.eval(f'if Engine.exists(Engine.entity("essai_row_{k}")) == false\nCharacter.anchor(Character.addCharacter(-963, {k}, {y + 1}, "essai_row_{k}", "", []: string))\nend\nDev.reply("")')
     g.wait(200)
     for key, other in (("A", "D"), ("D", "A")):
         held = []
