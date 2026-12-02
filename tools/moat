@@ -88,6 +88,8 @@ def main():
         out = way()
         check(f"{name} : walked to the island", out == "arrived", out)
         picture(g, name + "_island")
+        # (The grotto, a masterpiece of the Marees : open with 2 of their strokes, Levels/dungeon.miniska closed)
+        g.eval('Carnet.claim("trait_1_3")\nCarnet.claim("trait_0_3")\nEngine.setVariable("traits_3", 2)\nDev.reply("")')
         out = g.eval(f"Walker.use({x}, {y}, 0)", timeout=60)
         check(f"{name} : the cave is entered", g.where()[2].startswith("w_grotte"), (out, g.where()))
     # The seed planted by the player : its choices with the keys

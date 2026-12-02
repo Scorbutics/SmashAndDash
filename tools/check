@@ -189,8 +189,8 @@ def steps(parts=()):
     result = [
         Step("build", "cmake --build build -j10", 12, 1500),
         Step("tests", "cd build && ctest -j4 --output-on-failure", 4, 400, "0 tests failed", ["build"]),
-        # (All of them : about 450 s on 6 games, 2026-12-03 ; its limit a third above)
-        Step("cases", f"tools/case {' '.join(sorted(parts))} --seeds 3; code=$?; tools/case --down >/dev/null 2>&1; exit $code", 6, 600, "", ["build"]),
+        # (All of them : about 210 s alone, past 600 s beside all the other checks, 2026-12-03 ; its limit half above)
+        Step("cases", f"tools/case {' '.join(sorted(parts))} --seeds 3; code=$?; tools/case --down >/dev/null 2>&1; exit $code", 6, 900, "", ["build"]),
         Step("craft", "tools/craft", 1, 200, "ok    no error", ["build"]),
         Step("rooms", "tools/room --seeds 2 --jobs 3; code=$?; tools/room --down >/dev/null 2>&1; exit $code", 3, 200, "22 of 22", ["build"]),
         Step("starts", "tools/start-play --seeds 1-6 --jobs 3", 3, 300, "6 of 6 starts", ["build"]),
