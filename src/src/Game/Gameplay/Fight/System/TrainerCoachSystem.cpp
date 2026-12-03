@@ -231,6 +231,13 @@ const std::string& TrainerCoachSystem::monsterName() {
 }
 
 void TrainerCoachSystem::watch() {
+	// Another Pokemon came in : its name, its skills
+	if (m_serial != m_stage.playerSerial) {
+		m_serial = m_stage.playerSerial;
+		m_name.clear();
+		m_low = false;
+		m_lastUses = {};
+	}
 	const auto phase = m_stage.phase();
 	const auto changed = phase != m_phase;
 	m_phase = phase;

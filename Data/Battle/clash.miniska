@@ -75,6 +75,11 @@ rounds = function(grade: string) : int do
 	return 3
 end
 
+# The Lien in a chain : the damage of the strongest skill unleashed (percents)
+unleashed = function() : int do
+	return 200
+end
+
 # A guard : the damage of the attack it stops (percents)
 guarded = function() : int do
 	return 30

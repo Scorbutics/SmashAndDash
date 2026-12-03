@@ -140,6 +140,17 @@ int BattleRules::testMoves(const std::string& player, int distance, int reach, i
 	return static_cast<int>(std::clamp(call(TestPlayersFile, "moves", { Word(player), Number(distance), Number(reach), Number(window), Number(idle), ska::NodeValue{ around } }, 0), ska::Integer{ 0 }, ska::Integer{ 4 }));
 }
 
+SwitchRules BattleRules::switchRules() {
+	const auto rule = [this](const char* name, unsigned int fallback) {
+		return static_cast<unsigned int>(std::clamp(call("./Data/Battle/switch.miniska", name, {}, static_cast<ska::Integer>(fallback)), ska::Integer{ 0 }, ska::Integer{ 100000 }));
+	};
+	auto switching = SwitchRules{};
+	switching.cooldown = rule("cooldown", switching.cooldown);
+	switching.choice = std::max(500U, rule("choice", switching.choice));
+	switching.appear = rule("appear", switching.appear);
+	return switching;
+}
+
 DodgeRules BattleRules::dodgeRules() {
 	const auto rule = [this](const char* name, unsigned int fallback) {
 		return static_cast<unsigned int>(std::clamp(call("./Data/Battle/dodge.miniska", name, {}, static_cast<ska::Integer>(fallback)), ska::Integer{ 0 }, ska::Integer{ 100000 }));

@@ -5,6 +5,7 @@
 #     pressed when it closes, the hit is perfect) ; a hit cannot be interrupted, a projectile is bigger, an area wider, a
 #     skill on itself heals its status
 #   the dodge key : "Tiens bon !" : out of the stun, its souffle full
+#   the switch key : "Relais !" : another Pokemon comes in attacking (Data/Battle/switch.miniska)
 # Called by the battle (it cannot wait).
 
 # How much an event fills the gauge (the other events : not at all)

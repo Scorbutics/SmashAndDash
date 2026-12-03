@@ -13,6 +13,9 @@
 #include "../Gameplay/Fight/FighterComponent.h"
 #include "../Gameplay/Fight/SkillsHolderComponent.h"
 #include "../Gameplay/World/WorldState.h"
+#include "Base/IO/Readers/IniReader.h"
+#include "../Gameplay/Data/Team.h"
+#include "../Gameplay/Fight/Moveset.h"
 
 namespace {
 	int Number(const ska::NodeValue& value) {
@@ -174,6 +177,61 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 				state.spentPips = k == side ? 0 : worldState.battleStage()->dodge.pips;
 				state.pipRefill = 0;
 			}
+		}
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("bench", [turn, &worldState](std::vector<ska::NodeValue>) {
+		const auto others = turn() != nullptr && worldState.battleStage()->bench ? worldState.battleStage()->bench() : std::vector<BenchMember>{};
+		return List(others, [](const BenchMember& m) { return Value(static_cast<ska::Integer>(m.index)); });
+	});
+	m_builder.bindField("benchName", [turn, &worldState](std::vector<ska::NodeValue> params) {
+		const auto others = turn() != nullptr && worldState.battleStage()->bench ? worldState.battleStage()->bench() : std::vector<BenchMember>{};
+		for (const auto& member : others) {
+			if (member.index == Number(params[0])) {
+				return Value(member.name);
+			}
+		}
+		return Value(std::string{});
+	});
+	m_builder.bindField("benchSkills", [turn, &worldState](std::vector<ska::NodeValue> params) {
+		auto names = std::vector<std::string>{};
+		const auto place = Number(params[0]);
+		if (turn() != nullptr) {
+			const auto member = Team{ worldState.getSaveGame().getPathName() }.member(place);
+			if (member) {
+				const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(member->id) + ".ini" };
+				const auto learnable = LearnableSkills(data);
+				for (const auto index : TeamMoveset(worldState, place)) {
+					for (const auto& skill : learnable) {
+						if (skill.index == index) {
+							names.push_back(skill.name);
+						}
+					}
+				}
+			}
+		}
+		return List(names, [](const std::string& s) { return Value(s); });
+	});
+	m_builder.bindField("relay", [turn, &worldState](std::vector<ska::NodeValue> params) {
+		auto* current = turn();
+		auto* stage = worldState.battleStage();
+		if (current == nullptr || !stage->switchTo) {
+			return ska::NodeValue{ false };
+		}
+		const auto others = stage->bench();
+		const auto place = Number(params[0]);
+		for (const auto& member : others) {
+			if (member.index == place && stage->switchTo(place)) {
+				current->pokemon = member.name;
+				return ska::NodeValue{ true };
+			}
+		}
+		return ska::NodeValue{ false };
+	});
+	m_builder.bindField("bondFull", [turn, &worldState](std::vector<ska::NodeValue>) { return ska::NodeValue{ turn() != nullptr && worldState.battleStage()->bond >= BattleStage::BondFull }; });
+	m_builder.bindField("spendBond", [turn, &worldState](std::vector<ska::NodeValue>) {
+		if (turn() != nullptr) {
+			worldState.battleStage()->bond = 0;
 		}
 		return ska::NodeValue{};
 	});

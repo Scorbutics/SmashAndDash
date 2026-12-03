@@ -147,6 +147,7 @@ set(GAME_SCRIPT_MODULES
 	# Called by the battles (BattleRules)
 	${GAME_ROOT_DIR}/Data/Battle/rules.miniska
 	${GAME_ROOT_DIR}/Data/Battle/ai.miniska
+	${GAME_ROOT_DIR}/Data/Battle/switch.miniska
 	${GAME_ROOT_DIR}/Data/Battle/dodge.miniska
 	${GAME_ROOT_DIR}/Data/Battle/players.miniska
 	${GAME_ROOT_DIR}/Data/Battle/status.miniska

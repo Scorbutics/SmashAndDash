@@ -103,3 +103,9 @@ put = function(fighter: int, x: int, y: int) : bool do return false end
 battles = function() : int do return 0 end
 lastWon = function() : bool do return false end
 lastFled = function() : bool do return false end
+
+# The Pokemon of the team at "index" comes in, in the battle going on (the bots) ; false : no battle
+switchTo = function(index: int) : bool do return false end
+
+# The Lien full, in the battle going on (the dev tools) ; false : no battle
+fillBond = function() : bool do return false end

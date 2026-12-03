@@ -190,6 +190,9 @@ public:
 	int testAttacks(const std::string& player, const std::vector<bool>& ready, const std::vector<int>& powers, const std::vector<int>& startups, int window, int idle);
 	int testMoves(const std::string& player, int distance, int reach, int window, int idle, bool around);
 
+	// Switching (Data/Battle/switch.miniska)
+	SwitchRules switchRules();
+
 	// The dodge and the souffle (Data/Battle/dodge.miniska)
 	DodgeRules dodgeRules();
 

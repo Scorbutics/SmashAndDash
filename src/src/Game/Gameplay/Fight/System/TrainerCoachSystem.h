@@ -68,6 +68,7 @@ private:
 	BattlePhase m_phase = BattlePhase::Intro;
 	std::array<unsigned long, 4> m_lastUses{};
 	bool m_dashing = false;
+	unsigned int m_serial = 0;
 	bool m_low = false;
 	std::string m_name;
 };

@@ -43,8 +43,8 @@ bool FighterSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 	m_receivedToggles |= event.icm.getToggles();
 	m_received = true;
 	// The dodge (the jump key)
-	// (Not the key of a call of the trainer : BondSystem)
-	if (event.icm.getActions()[ska::Jump] && m_stage.bondCall == 0) {
+	// (Not the key of a choice of the trainer : BondSystem, SwitchSystem)
+	if (event.icm.getActions()[ska::Jump] && !m_stage.choosing()) {
 		m_dodgeKey = true;
 	}
 	return true;

@@ -82,6 +82,21 @@ run = function(args: string[]) do
 	Turn.run(["clash", "boss"])
 	Test.equal(percents(), "100 100 21 140 50 ", "the second move changed into a guard (theirs stopped, mine prepared) ; no second change")
 
+	# The Lien takes a place of the chain : the strongest, twice as strong, spent ; another one of the team too, it goes first
+	Clash.reset()
+	Clash.setBond(true)
+	Clash.setBench([1])
+	Screen.forget()
+	Screen.does("choose", "bag")
+	Screen.does("choose", "o0")
+	Screen.does("choose", "bag")
+	Screen.does("choose", "o0")
+	Turn.run(["clash", "ordinary"])
+	Test.equal(Clash.orders()[2], "spend", "the Lien spent")
+	Test.equal(percents(), "200 100 70 ", "twice as strong ; the relay does not hit")
+	Test.check(Clash.orders().contains("relay 1"), "another one comes in")
+	Test.check(said("Relais : Salamèche"), "told in the chain")
+
 	# The slower one second
 	Clash.reset()
 	Clash.setSpeed(1, 50)

@@ -20,6 +20,9 @@
 #include "../Fight/System/TrainerItemSystem.h"
 #include "../Fight/System/TrainerCoachSystem.h"
 #include "../Fight/System/BondSystem.h"
+#include "../Fight/System/SwitchSystem.h"
+#include "../Data/Team.h"
+#include "../../Graphic/CharsetSheet.h"
 #include "../Fight/System/ClashSystem.h"
 #include "../Fight/Moveset.h"
 #include "Transition/Map/DialogTransition.h"
@@ -188,6 +191,10 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 	// The fighters : the Pokemon of the player (keys, or the AI with SAD_BATTLE_AUTOPLAY), the wild Pokemon (AI)
 	m_stage.player = m_pokemonId;
 	m_stage.dodge = rules.dodgeRules();
+	m_stage.switching = rules.switchRules();
+	m_stage.teamIndex = m_pokemonTeamIndex;
+	m_stage.bench = [this]() { return bench(); };
+	m_stage.switchTo = [this](int index) { return switchTo(index); };
 	m_stage.trainer = m_trainerId;
 	for (const auto& [member, at] : m_joined) {
 		m_stage.joined.push_back(member);
@@ -245,6 +252,8 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 	addLogic(std::make_unique<TrainerCoachSystem>(m_entityManager, m_worldState, m_stage));
 	// The bond between the trainer and its Pokemon : full, it unleashes the strongest skill of the Pokemon (a cinematic)
 	addLogic(std::make_unique<BondSystem>(m_entityManager, m_eventDispatcher, m_worldState, m_stage, battle));
+	// Switching Pokemon (and the relay of the Lien)
+	addLogic(std::make_unique<SwitchSystem>(m_entityManager, m_eventDispatcher, rules, m_stage, battle));
 	// The turns of the classic battles : a clash, an opening (Data/Battle/clash.miniska)
 	auto clashSystem = std::make_unique<ClashSystem>(m_entityManager, m_eventDispatcher, m_worldState, m_stage, blockSize);
 	m_clash = clashSystem.get();
@@ -455,6 +464,73 @@ void StateFight::beforeUnload() {
 
 	queueTask(m_loader.unload());
 	queueTask(std::move(finalTask));
+}
+
+std::vector<BenchMember> StateFight::bench() const {
+	auto others = std::vector<BenchMember>{};
+	if (m_stage.teamIndex < 0) {
+		return others;
+	}
+	const auto team = Team{ m_worldState.getSaveGame().getPathName() };
+	// (On the water without a boat : one that swims or flies)
+	const auto water = m_worldState.afloat() && !m_worldState.boating();
+	for (auto index = 0; index < team.size(); index++) {
+		const auto member = team.member(index);
+		if (index == m_stage.teamIndex || !member || member->hp <= 0 || (water && !WorldState::swims(member->id) && !WorldState::flies(member->id))) {
+			continue;
+		}
+		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(member->id) + ".ini" };
+		others.push_back({ index, data.exists("Description name") ? data.get<std::string>("Description name") : "?", member->hp });
+	}
+	return others;
+}
+
+bool StateFight::switchTo(int index) {
+	const auto others = bench();
+	if (std::none_of(others.begin(), others.end(), [index](const BenchMember& m) { return m.index == index; }) ||
+		!m_entityManager.hasComponent<FighterComponent>(m_pokemonId) || !m_entityManager.hasComponent<ska::GraphicComponent>(m_pokemonId)) {
+		return false;
+	}
+	auto& rules = m_worldState.getBattleRules();
+	auto team = Team{ m_worldState.getSaveGame().getPathName() };
+	// The one going back keeps what it has left
+	if (auto leaving = team.member(m_stage.teamIndex)) {
+		leaving->hp = std::max(0, m_entityManager.getComponent<BattleComponent>(m_pokemonId).hp);
+		team.setMember(m_stage.teamIndex, *leaving);
+	}
+	const auto member = team.member(index);
+	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(member->id) + ".ini" };
+	const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
+	const auto level = rules.level(member->experience, needed);
+	auto coming = Fighter(rules, data, member->id, level);
+	coming.hp = std::max(1, std::min(member->hp, coming.maxHp));
+	m_stage.teamIndex = index;
+	m_entityManager.getComponent<BattleComponent>(m_pokemonId) = std::move(coming);
+	auto skills = SkillsHolderComponent{};
+	const auto moveset = TeamMoveset(m_worldState, index);
+	SkillFactory{ m_worldState, static_cast<unsigned int>(level) }.loadSkills(data, m_pokemonId, skills, &moveset);
+	m_entityManager.getComponent<SkillsHolderComponent>(m_pokemonId) = std::move(skills);
+	auto& sprite = m_entityManager.getComponent<ska::GraphicComponent>(m_pokemonId).animatedSprites[0];
+	Charset::load(sprite, member->id);
+	sprite.setDelay(100);
+	// A fighter anew : what the one before did, suffered, is gone with it
+	auto& state = m_entityManager.getComponent<FighterComponent>(m_pokemonId);
+	auto fresh = FighterComponent{};
+	fresh.team = state.team;
+	fresh.opponent = state.opponent;
+	fresh.player = true;
+	fresh.controlledByAI = state.controlledByAI;
+	fresh.appear = 0;
+	fresh.shownHp = static_cast<float>(m_entityManager.getComponent<BattleComponent>(m_pokemonId).hp);
+	if (m_worldState.afloat() && !m_stage.deck) {
+		fresh.swims = WorldState::swims(member->id);
+		fresh.hovers = !fresh.swims && WorldState::flies(member->id);
+	}
+	state = fresh;
+	m_stage.playerSerial++;
+	m_stage.sound(BattleSound::BallOpen);
+	SLOG(ska::LogLevel::Info) << "Battle : " << "the trainer switches to the pokemon " << member->id << " (the place " << index << " of the team)";
+	return true;
 }
 
 void StateFight::createCompanions(BattleRules& rules) {

@@ -280,6 +280,31 @@ struct PassedAttack {
 	unsigned int age = 0;
 };
 
+// Switching (Data/Battle/switch.miniska, asked as a battle starts) : from a switch to the next one, how long the choice
+// waits, how long the one coming in appears (ms)
+struct SwitchRules {
+	unsigned int cooldown = 8000;
+	unsigned int choice = 2500;
+	unsigned int appear = 420;
+};
+
+// A Pokemon of the team that could come in : its place in the team, its name, its hit points
+struct BenchMember {
+	int index = 0;
+	std::string name;
+	int hp = 0;
+};
+
+// The choice of a Pokemon to switch to (SwitchSystem) : the cooldown left, the milliseconds left to choose (0 : not
+// choosing), the page shown, whether it is the relay of the Lien
+struct SwitchChoice {
+	unsigned int cooldown = 0;
+	unsigned int picking = 0;
+	int page = 0;
+	bool relay = false;
+	std::vector<BenchMember> choices;
+};
+
 // State of a real time battle, shared by the battle systems and the battle interface : time (hit stops, slow motion),
 // arena, feedbacks, which fighter is the one of the player. The state of each fighter is its FighterComponent.
 class BattleStage {
@@ -337,6 +362,20 @@ public:
 	bool deck = false;
 	bool canFlee = true;
 	DodgeRules dodge;
+	SwitchRules switching;
+	SwitchChoice swap;
+	// The place in the team of the Pokemon of the player (-1 : not from the team), changed by a switch ; the number of switches
+	// (what keeps something of the Pokemon of the player asks again)
+	int teamIndex = -1;
+	unsigned int playerSerial = 0;
+	// The Pokemon of the team that could come in ; one comes in at its place in the team (false : it cannot) : StateFight
+	std::function<std::vector<BenchMember>()> bench;
+	std::function<bool(int)> switchTo;
+	// A switch asked by a script (Battle.switchTo : the bots), -1 : none ; the relay of the Lien asked (BondSystem)
+	int switchRequested = -1;
+	bool relayAsked = false;
+	// The player chooses (a call of the Lien, a switch) : the skill and dodge keys are for the choice
+	bool choosing() const { return bondCall > 0 || swap.picking > 0; }
 	// The attacks that went through a dodge, not looked at yet
 	std::vector<PassedAttack> passed;
 	// How far the nearest attack flying at the Pokemon of the player is (pixels, -1 : none)

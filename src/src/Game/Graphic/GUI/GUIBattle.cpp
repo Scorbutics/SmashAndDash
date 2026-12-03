@@ -483,6 +483,24 @@ void GUIBattle::layOut() {
 	const auto& item = m_stage.itemSlot;
 	const auto label = played && item.item >= 0 ? item.name + " x" + std::to_string(item.amount) : std::string{};
 	signature += (played ? "played " : "") + label;
+	// Another Pokemon came in : its name
+	if (m_serial != m_stage.playerSerial) {
+		m_serial = m_stage.playerSerial;
+		m_names.erase(m_stage.player);
+		signature += "\n";
+		m_laid.clear();
+	}
+	// T (the "Changer" of the pad) switches ; the choice shown
+	const auto others = played && m_stage.bench && m_stage.teamIndex >= 0;
+	auto choices = std::vector<std::string>{};
+	if (played && m_stage.swap.picking > 0) {
+		for (auto i = m_stage.swap.page * 4; i < static_cast<int>(m_stage.swap.choices.size()) && i < (m_stage.swap.page + 1) * 4; i++) {
+			const auto& member = m_stage.swap.choices[static_cast<std::size_t>(i)];
+			choices.push_back(member.name + "  (" + std::to_string(member.hp) + " PV)");
+			signature += choices.back();
+		}
+	}
+	signature += (others ? "bench " : "") + std::to_string(m_stage.swap.picking > 0 ? 1 : 0);
 	if (!m_hud.built() || m_hud.stale() || signature != m_laid) {
 		m_laid = signature;
 		m_hud.begin();
@@ -494,6 +512,12 @@ void GUIBattle::layOut() {
 			if (!label.empty()) {
 				m_hud.call("item", { text(label), ska::NodeValue{ static_cast<ska::Integer>(keys.size()) } });
 			}
+		}
+		if (others) {
+			m_hud.call("switcher", { ska::NodeValue{ static_cast<ska::Integer>(keys.size()) } });
+		}
+		if (!choices.empty()) {
+			m_hud.call("bench", { texts(choices), ska::NodeValue{ m_stage.swap.relay } });
 		}
 		m_hud.call("bond");
 		m_hud.call("versus");
@@ -509,6 +533,7 @@ void GUIBattle::layOut() {
 		feedSlot("dodge", player->spentPips >= m_stage.dodge.pips ? 1.F - static_cast<float>(player->pipRefill) / static_cast<float>(m_stage.dodge.refill) :
 			static_cast<float>(player->dashCooldown) / static_cast<float>(m_stage.dodge.cooldown));
 		feedSlot("item", item.cooldown);
+		feedSlot("switch", static_cast<float>(m_stage.swap.cooldown) / static_cast<float>(std::max(1U, m_stage.switching.cooldown)));
 	}
 	auto& model = m_hud.model();
 	const auto standing = player != nullptr && !player->knockedOut;

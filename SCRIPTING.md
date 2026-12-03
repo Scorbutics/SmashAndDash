@@ -56,6 +56,7 @@ Battles are real time (C++), played like a fighting game: the bars of the two fi
 - `Data/Battle/rewards.miniska`: the rewards of a battle when it ends: the experience won by the Pokemon of the player for the wild Pokemon K.O. (with the `experience` rule of `rules.miniska`); the place of the rewards to come (money, items).
 - `Data/Battle/stages.miniska`: the changes of the statistics: the stage after a change (between -3 and 3), how long it lasts, its factor (`numerator` / `denominator`: (2 + stage) / 2, 2 / (2 - stage)), asked when a stage changes.
 - `Data/Battle/status.miniska`: the statuses. Whether the status of a skill lands (its chance against a roll, one lasting status at a time), how long it lasts, the stun of a flinch, its damage over time (`tickPeriod`, `tickDamage`, a leech heals its giver), the speed it leaves (`speedPercent`), how often it makes a skill fail (`failOdds`), the attack it leaves (`attackPercent`: a burn halves the physical attacks), a hit that wakes up (`wakes`). The battle rolls the dice and gives them (the replays stay the same); the rules that apply every frame are asked when the status lands.
+- `SAD_BATTLE_PLAYER=<attacker|stoic|dodger|punisher>` (with the autoplay): a test player plays the Pokemon of the player (`Data/Battle/players.miniska`; AGENTS.md `tools/odds`).
 - `SAD_BATTLE_AUTOPLAY=1` (environment): the AI also plays the Pokemon of the player, to watch a battle between two AI (the debug log traces it).
 - `SAD_BATTLE_PASSIVE=1` (environment): the wild Pokemon do nothing (they do not move nor attack), to test a battle (moving around, the drawing).
 - On the web, the parameters of the page named `SAD_...` are the environment of the game: `index.html?SAD_BATTLE_PASSIVE=1`.
@@ -75,6 +76,8 @@ Battles are real time (C++), played like a fighting game: the bars of the two fi
   - `fixed_damage`: damage that does not depend on the statistics (Draco-Rage).
 
 The bond (the Lien, `Data/Battle/bond.miniska`): a gauge that fills mostly from reading (a hit while the opponent recovers or prepares, an opening). Full, F: the trainer makes its call, the battle slowed 2 s (`callTime`): a skill key unleashes that skill (the cinematic; a contact hit cannot be interrupted, a projectile is bigger, an area wider, a skill on itself heals its status and its lowered statistics), the dodge key is "Tiens bon !" (out of the stun, the souffle full), F again nothing. About once a fight.
+
+Switching (`Data/Battle/switch.miniska`, `SwitchSystem`, `StateFight::switchTo`): T (the "Changer" of the pad) shows the others of the team able to fight (on the water: those that swim or fly), the battle slowed, a skill key picks one; the one coming in stands a moment, appearing, open to a hit; 8 s to the next switch; never needed. After F, T is "Relais !": it comes in attacking. In a clash, another one or the Lien (its strongest, twice as strong) takes a move of the chain (in the bag). The experience goes to the one fighting at the end. Dev: `Battle.switchTo(place)`, `Battle.fillBond()`.
 
 ## The clashes
 

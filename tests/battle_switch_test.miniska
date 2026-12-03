@@ -1,0 +1,8 @@
+# Switching during a battle (Data/Battle/switch.miniska)
+Test = import "bind:std.native.test"
+Switch = import "wd:Data/Battle/switch"
+
+run = function(args: string[]) do
+	Test.check(Switch.cooldown() >= 8000, "not at every attack")
+	Test.check(Switch.appear() > 0, "the one coming in can be hit")
+end

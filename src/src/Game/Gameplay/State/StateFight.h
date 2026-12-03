@@ -97,6 +97,9 @@ private:
 	const Grade m_opponentGrade;
 	const std::vector<Grade> m_companionGrades;
 	void createCompanions(BattleRules& rules);
+	// The others of the team able to fight now ; one of them comes in at the place of the Pokemon of the player
+	std::vector<BenchMember> bench() const;
+	bool switchTo(int index);
 	// The trainer does not block the fighters during the battle (its physics shape becomes a sensor)
 	void trainerBlocks(bool blocks);
 	// It followed the fight, through the walls : closed in where it stands, back where it was

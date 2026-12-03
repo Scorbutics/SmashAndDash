@@ -59,5 +59,6 @@ private:
 	int m_chosen = -1;
 	bool m_rescue = false;
 	bool m_silent = false;
+	bool m_relay = false;
 	int m_skill = -1;
 };

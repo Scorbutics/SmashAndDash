@@ -56,7 +56,7 @@ int BondSystem::bestSkill() const {
 }
 
 bool BondSystem::callable() const {
-	return m_stage.phase() == BattlePhase::Fight && !m_stage.cinematic.active && !m_stage.turn.active() && m_stage.bond >= BattleStage::BondFull && standing(m_stage.player);
+	return m_stage.phase() == BattlePhase::Fight && !m_stage.cinematic.active && m_stage.swap.picking == 0 && !m_stage.turn.active() && m_stage.bond >= BattleStage::BondFull && standing(m_stage.player);
 }
 
 bool BondSystem::free() const {
@@ -79,6 +79,7 @@ bool BondSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 		}
 		m_rescue = m_rescue || actions[ska::Jump];
 		m_silent = m_silent || actions[ska::Special];
+		m_relay = m_relay || actions[ska::SwitchMember];
 		return true;
 	}
 	if (!actions[ska::Special]) {
@@ -97,6 +98,7 @@ void BondSystem::open() {
 	m_chosen = -1;
 	m_rescue = false;
 	m_silent = false;
+	m_relay = false;
 	m_stage.bondCall = m_worldState.getBattleRules().bondCallTime();
 	m_stage.slowMotion(0.15F, m_stage.bondCall);
 	m_stage.sound(BattleSound::BondCharge);
@@ -183,7 +185,12 @@ void BondSystem::refresh(unsigned int ellapsedTime) {
 				return;
 			}
 			const auto& skills = m_entities.getComponent<SkillsHolderComponent>(m_stage.player).skills;
-			if (m_rescue) {
+			if (m_relay) {
+				// (The gauge is spent once one comes in : SwitchSystem)
+				close();
+				m_relay = false;
+				m_stage.relayAsked = true;
+			} else if (m_rescue) {
 				close();
 				rescue();
 			} else if (m_chosen >= 0 && skills[static_cast<std::size_t>(m_chosen)].particleNumber > 0 && free()) {

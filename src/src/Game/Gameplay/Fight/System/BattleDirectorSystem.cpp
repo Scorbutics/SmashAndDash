@@ -259,6 +259,7 @@ void BattleDirectorSystem::outro() {
 	m_result = BattleResult{};
 	m_result.won = won;
 	m_result.fled = fled;
+	m_teamIndex = m_stage.teamIndex;
 	m_result.teamIndex = m_teamIndex;
 	const auto& pokemon = m_componentAccessor.get<BattleComponent>(m_stage.player);
 	m_result.hpLeft = std::max(0, pokemon.hp);

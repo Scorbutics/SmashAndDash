@@ -149,6 +149,31 @@ item = function(label: string, count: int) : bool do
 	return true
 end
 
+# Switching, over the dodge
+switcher = function(count: int) : bool do
+	x = rowX(count) + count * (slotW() + Gap)
+	y = Screen.height() - 2 * SlotH - 12 - Gap
+	slot("switch", "T", "Changer", "indigo", x, y, dodgeW(), 34)
+	return true
+end
+
+# The choice of the one coming in : a skill key each
+bench = function(names: string[], relay: bool) : bool do
+	w = 470
+	h = 74 + names.size() * 28
+	box = Screen.panel(0, "sheet", 40, 255, Screen.width() / 2 - w / 2, Screen.height() - 2 * SlotH - h - 40, w, h)
+	head = "Qui vient au combat ?"
+	if relay
+		head = "Relais ! Qui attaque ?"
+	end
+	title(box, head, 22, "seal", "center", w / 2, 10)
+	names | (name, i) do
+		note(box, ((i + 1): string) + "   " + name, 18, "ink", "left", 40, 42 + i * 28)
+	end
+	note(box, "T : suivants, ou personne", 15, "graphite", "center", w / 2, h - 28)
+	return true
+end
+
 # The bond of the trainer and its Pokemon, under the panel of the player
 bond = function() : bool do
 	box = Screen.panel(0, "scrap", 24, 255, 8, PanelH + 8, 236, 36)
@@ -171,7 +196,7 @@ bond = function() : bool do
 	Screen.bindShown(calls, "bond.calling")
 	title(calls, "Que dit le dresseur ?", 22, "seal", "center", w / 2, 10)
 	note(calls, "1 - 4 : technique déchaînée", 17, "ink", "center", w / 2, 40)
-	note(calls, "Esp : Tiens bon !      F : se taire", 17, "ink", "center", w / 2, 62)
+	note(calls, "Esp : Tiens bon !    T : Relais !    F : se taire", 17, "ink", "center", w / 2, 62)
 	return true
 end
 

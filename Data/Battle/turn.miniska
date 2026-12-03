@@ -22,8 +22,11 @@ MenuSeconds = 5
 Thinking = 900
 # How long the player has to change its mind (seconds)
 MindSeconds = 2
-# A move : a skill, an item (skill -1), the guard
+# A move : a skill, an item (skill -1), the guard, the Lien unleashing the strongest, another one of the team coming in
+# (Relay minus its place)
 Guard = -2
+Unleashed = -4
+Relay = -100
 # The chain is played faster than its animations (percents) ; how long a status that stops an action shows
 Pace = 180
 Stopped = 500
@@ -192,9 +195,23 @@ choiceBox = function(parent: int, key: string, label: string, detail: string, co
 	return box
 end
 
+# The place in the team of the one coming in, -1 : not a relay
+place = function(skill: int): int do
+	if skill <= Relay
+		return Relay - skill
+	end
+	return -1
+end
+
 moveName = function(side: int, skill: int): string do
 	if skill == Guard
 		return "Garde"
+	end
+	if skill == Unleashed
+		return "Lien !"
+	end
+	if side == 0 && place(skill) >= 0
+		return "Relais : " + Clash.benchName(place(skill))
 	end
 	skills = Clash.skills(side)
 	if skill < 0 || skill >= skills.size()
@@ -203,9 +220,9 @@ moveName = function(side: int, skill: int): string do
 	return skills[skill]
 end
 
-# It hits (a guard, a setup : no)
+# It hits (a guard, a setup, a relay : no ; the Lien : its strongest)
 hitting = function(side: int, skill: int): bool do
-	return skill >= 0 && Clash.hits(side, skill)
+	return skill == Unleashed || (skill >= 0 && Clash.hits(side, skill))
 end
 
 planned = function(k: int): string do
@@ -296,6 +313,39 @@ action = function() do
 	end
 end
 
+# The place of the one the chain already brings in, -1 : none
+coming = function(): int do
+	found = -1
+	planSkill | (skill) do
+		if place(skill) >= 0
+			found = place(skill)
+		end
+	end
+	return found
+end
+
+# The skills asked : those of the one in the battle, of the one the chain brings in
+mySkills = function(): string[] do
+	if coming() >= 0
+		return Clash.benchSkills(coming())
+	end
+	return Clash.skills(0)
+end
+
+# What stands beside the items : another one of the team (one a chain), the Lien when it is full
+others = function(): int[] do
+	list = []: int
+	if Clash.bondFull() && !planSkill.contains(Unleashed)
+		list = list + Unleashed
+	end
+	if coming() < 0
+		Clash.bench() | (member) do
+			list = list + (Relay - member)
+		end
+	end
+	return list
+end
+
 # The question on the left, the skills two by two, the guard and the bag beside them ; or the items of the bag and "Retour" ; or the
 # change of mind : keep the next move, or another one
 menuBox = function() do
@@ -315,7 +365,7 @@ menuBox = function() do
 	end
 	Ui.note(box, hint, 16, "graphite", "left", 32, 76)
 	if shown == "menu" || shown == "mind"
-		skills = Clash.skills(0)
+		skills = mySkills()
 		types = Clash.types(0)
 		skills | (skill, i) do
 			if i < 4
@@ -331,19 +381,28 @@ menuBox = function() do
 		sideW = 130
 		choiceBox(box, "guard", "Garde", "bloque", "graphite", left - sideW - gap, 14, sideW, boxH)
 		if shown == "menu"
-			choiceBox(box, "bag", "Sac", "objets", "turn.bag", left - sideW - gap, 14 + boxH + gap, sideW, boxH)
+			choiceBox(box, "bag", "Sac", "et relais", "turn.bag", left - sideW - gap, 14 + boxH + gap, sideW, boxH)
 		else
 			choiceBox(box, "keep", "Garder", planned(current - 1), "turn.back", left - sideW - gap, 14 + boxH + gap, sideW, boxH)
 		end
 	else
 		items = usable()
-		count = items.size() + 1
+		extra = others()
+		count = items.size() + extra.size() + 1
 		rows = Math.max(2, (count + 1) / 2)
 		rowH = Math.min(boxH + gap, (height - 20) / rows)
 		items | (item, k) do
 			choiceBox(box, "i" + (item: string), Bag.name(item), "x" + (Bag.count(item): string), "turn.item", left + (k % 2) * (boxW + gap), 10 + (k / 2) * rowH, boxW, rowH - 6)
 		end
-		k = items.size()
+		extra | (other, n) do
+			k = items.size() + n
+			detail = "relais"
+			if other == Unleashed
+				detail = "ton appel"
+			end
+			choiceBox(box, "o" + (n: string), moveName(0, other), detail, "turn.item", left + (k % 2) * (boxW + gap), 10 + (k / 2) * rowH, boxW, rowH - 6)
+		end
+		k = items.size() + extra.size()
 		choiceBox(box, "return", "Retour", "", "turn.back", left + (k % 2) * (boxW + gap), 10 + (k / 2) * rowH, boxW, rowH - 6)
 	end
 end
@@ -442,12 +501,14 @@ ask = function(): Pick() do
 			Clash.sound("select")
 			shown = "bag"
 			items = usable()
-			message = "Quel objet utiliser ?"
+			message = "Un objet, un relais ?"
 			first = "return"
-			if items.size() == 0
-				message = "Le sac est vide..."
-			else
+			if items.size() > 0
 				first = "i" + (items[0]: string)
+			else if others().size() > 0
+				first = "o0"
+			else
+				message = "Le sac est vide..."
 			end
 			Screen.focus(first)
 			build()
@@ -462,10 +523,15 @@ ask = function(): Pick() do
 				chosen = Pick(Guard, -1)
 				done = true
 			end
-			skills = Clash.skills(0)
-			skills | (skill, i) do
+			mySkills() | (skill, i) do
 				if key == "s" + (i: string)
 					chosen = Pick(i, -1)
+					done = true
+				end
+			end
+			others() | (other, n) do
+				if key == "o" + (n: string)
+					chosen = Pick(other, -1)
 					done = true
 				end
 			end
@@ -510,7 +576,7 @@ end
 
 # Once a clash, between two moves : the player may change the next one, a couple of seconds
 mind = function() do
-	if changed || Clash.autoplay() || planItem[current - 1] >= 0
+	if changed || Clash.autoplay() || planItem[current - 1] >= 0 || place(planSkill[current - 1]) >= 0
 		return
 	end
 	shown = "mind"
@@ -544,7 +610,7 @@ mind = function() do
 			if key == "guard"
 				picked = Guard
 			end
-			Clash.skills(0) | (skill, i) do
+			mySkills() | (skill, i) do
 				if key == "s" + (i: string)
 					picked = i
 				end
@@ -608,8 +674,30 @@ chained = function(side: int, skill: int): int do
 	return percent
 end
 
+# Another one of the team comes in
+relay = function(member: int) do
+	shown = "chain"
+	acting = 0
+	doing = moveName(0, Relay - member)
+	word = "RELAIS !"
+	build()
+	if Clash.relay(member)
+		lastSkill[0] = -1
+		times[0] = 0
+		prepared[0] = false
+	end
+	Engine.wait(Stopped)
+	acting = -1
+end
+
 # A move of a side : a skill ; "against" the move of the other side this round
-attack = function(side: int, skill: int, against: int) do
+attack = function(side: int, move: int, against: int) do
+	skill = move
+	boost = 100
+	if move == Unleashed
+		skill = Rules.strongest(Clash.powers(side))
+		boost = Rules.unleashed()
+	end
 	if skill != Guard && (skill < 0 || skill >= Clash.skills(side).size())
 		return
 	end
@@ -648,6 +736,11 @@ attack = function(side: int, skill: int, against: int) do
 		word = "PRÉPARÉ !"
 	else if percent < 100
 		word = "ENCORE..."
+	end
+	if boost > 100
+		percent = percent * boost / 100
+		word = "LIEN !"
+		Clash.spendBond()
 	end
 	if shields[other] && Clash.hits(side, skill)
 		percent = percent * Rules.guarded() / 100
@@ -731,7 +824,7 @@ round = function() do
 		playerFirst = true
 	else if shields[1]
 		playerFirst = false
-	else if taken >= 0
+	else if taken >= 0 || place(mine) >= 0
 		playerFirst = true
 	else if hitting(0, mine) != hitting(1, opponent)
 		playerFirst = hitting(0, mine)
@@ -747,11 +840,14 @@ round = function() do
 			if side == 0 && taken >= 0
 				item(taken)
 				shown = "chain"
+			else if side == 0 && place(mine) >= 0
+				relay(place(mine))
+				shown = "chain"
 			else if side == 0
 				attack(0, mine, opponent)
 			else
 				against = mine
-				if taken >= 0
+				if taken >= 0 || place(mine) >= 0
 					against = Guard
 				end
 				attack(1, opponent, against)

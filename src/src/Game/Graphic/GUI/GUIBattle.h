@@ -69,6 +69,7 @@ private:
 	ScreenOverlay m_hud;
 	ScreenOverlay m_outroCard;
 	std::string m_laid;
+	unsigned int m_serial = 0;
 	bool m_outroShown = false;
 	const std::string& name(ska::EntityId entity) const;
 	// The sprite of a skill (Sprites/Fight/<id>.png : 2 x 2 frames), loaded at its first use

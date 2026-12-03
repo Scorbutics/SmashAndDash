@@ -126,7 +126,7 @@ ska::EntityId BattleSystem::playedByKeys() const {
 bool BattleSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 	const auto player = playedByKeys();
 	// A turn as in the classic battles : its menu takes the keys (ClashSystem)
-	if (player == 0 || m_stage.turn.active() || m_stage.bondCall > 0) {
+	if (player == 0 || m_stage.turn.active() || m_stage.choosing()) {
 		return true;
 	}
 	const auto& actions = event.icm.getActions();

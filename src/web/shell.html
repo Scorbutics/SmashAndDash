@@ -46,9 +46,9 @@
 	body[data-pad=battle] #buttons [data-key="3"] { right: 65px; bottom: 108px; }
 	body[data-pad=battle] #buttons [data-key="4"] { right: 4px; bottom: 123px; }
 	body[data-pad=battle] #buttons [data-key=e], body[data-pad=battle] #buttons [data-key=r], body[data-pad=battle] #buttons [data-key=f],
-	body[data-pad=battle] #buttons [data-key=Enter] { bottom: 192px; width: 46px; height: 46px; font-size: 11px; }
+	body[data-pad=battle] #buttons [data-key=t], body[data-pad=battle] #buttons [data-key=Enter] { bottom: 192px; width: 46px; height: 46px; font-size: 11px; }
 	body[data-pad=battle] #buttons [data-key=e] { right: 156px; } body[data-pad=battle] #buttons [data-key=r] { right: 104px; }
-	body[data-pad=battle] #buttons [data-key=f] { right: 52px; } body[data-pad=battle] #buttons [data-key=Enter] { right: 0; font-size: 18px; }
+	body[data-pad=battle] #buttons [data-key=f] { right: 52px; } body[data-pad=battle] #buttons [data-key=t] { right: 208px; } body[data-pad=battle] #buttons [data-key=Enter] { right: 0; font-size: 18px; }
 	/* A menu, a message, the title : A and B */
 	body[data-pad=menu] #buttons [data-key=Enter] { right: 0; bottom: 0; width: 84px; height: 84px; font-size: 24px; }
 	body[data-pad=menu] #buttons [data-key=Backspace] { right: 96px; bottom: 0; width: 66px; height: 66px; font-size: 20px; }
@@ -72,7 +72,7 @@
 		<button data-key="m" data-for="map menu">Menu</button>
 		<button class="skill" data-key="1" data-for="battle">1</button><button class="skill" data-key="2" data-for="battle">2</button>
 		<button class="skill" data-key="3" data-for="battle">3</button><button class="skill" data-key="4" data-for="battle">4</button>
-		<button data-key="e" data-for="battle">Objet</button><button data-key="r" data-for="battle">Suiv.</button><button data-key="f" data-for="battle">Lien</button>
+		<button data-key="e" data-for="battle">Objet</button><button data-key="r" data-for="battle">Suiv.</button><button data-key="f" data-for="battle">Lien</button><button data-key="t" data-for="battle">Changer</button>
 	</div>
 </div>
 <script>
@@ -197,7 +197,7 @@
 	const KEYS = {
 		w: { key: "w", code: "KeyW" }, a: { key: "a", code: "KeyA" }, s: { key: "s", code: "KeyS" }, d: { key: "d", code: "KeyD" },
 		1: { key: "1", code: "Digit1" }, 2: { key: "2", code: "Digit2" }, 3: { key: "3", code: "Digit3" }, 4: { key: "4", code: "Digit4" },
-		e: { key: "e", code: "KeyE" }, r: { key: "r", code: "KeyR" }, f: { key: "f", code: "KeyF" }, m: { key: "m", code: "KeyM" },
+		e: { key: "e", code: "KeyE" }, r: { key: "r", code: "KeyR" }, f: { key: "f", code: "KeyF" }, t: { key: "t", code: "KeyT" }, m: { key: "m", code: "KeyM" },
 		" ": { key: " ", code: "Space" }, Enter: { key: "Enter", code: "Enter" }, Backspace: { key: "Backspace", code: "Backspace" }, Shift: { key: "Shift", code: "ShiftLeft", location: 1 },
 	};
 	function sendKey(name, down) {

@@ -31,6 +31,15 @@ powers = function(side: int) : int[] do return []: int end
 guards = function(side: int) : bool[] do return []: bool end
 # A skill takes hit points (else it changes something only)
 hits = function(side: int, skill: int) : bool do return false end
+# The others of the team that could come in : their places in the team, their names, the names of the skills of one
+bench = function() : int[] do return []: int end
+benchName = function(place: int) : string do return "" end
+benchSkills = function(place: int) : string[] do return []: string end
+# The Pokemon of the team at "place" comes in (false : it cannot)
+relay = function(place: int) : bool do return false end
+# The Lien is full ; it is spent (a move of the chain unleashed)
+bondFull = function() : bool do return false end
+spendBond = function() do end
 # The turn over : the souffle of a side full, of the other one empty (-1 : neither)
 carry = function(side: int) do end
 # A roll 0 .. max - 1 of the dice of the battle

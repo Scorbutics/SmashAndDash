@@ -38,6 +38,26 @@ attack = function(side: int) : int do return 10 end
 defense = function(side: int) : int do return defenses[side] end
 shieldsOf = [false, false]
 guards = function(side: int) : bool[] do return shieldsOf end
+benchList = []: int
+bench = function() : int[] do return benchList end
+benchName = function(place: int) : string do return "Salamèche" end
+benchSkills = function(place: int) : string[] do return ["Griffe", "Flammèche"] end
+relay = function(place: int) : bool do
+	log = log + ("relay " + (place: string))
+	return true
+end
+full = false
+bondFull = function() : bool do return full end
+spendBond = function() do
+	log = log + "spend"
+	full = false
+end
+setBench = function(places: int[]) do
+	benchList = places
+end
+setBond = function(value: bool) do
+	full = value
+end
 carry = function(side: int) do
 	log = log + ("carry " + (side: string))
 end
@@ -155,6 +175,8 @@ reset = function() do
 	effectiveNess = 100
 	dice = 40
 	defenses = [5, 5]
+	benchList = []: int
+	full = false
 end
 setPoints = function(side: int, value: int) do
 	points[side] = value

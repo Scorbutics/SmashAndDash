@@ -1,0 +1,16 @@
+# Switching Pokemon during a battle : possible, never asked. A key (T, "Changer" on the pad) shows the others of the team able
+# to fight, a skill key picks one. The one coming in takes a moment to appear, open to a hit : a careless switch is punished.
+# The call "Relais !" of the Lien : the one coming in attacks at once. Asked once as a battle starts.
+
+# Milliseconds of battle from a switch to the next one
+cooldown = function() : int do
+	return 8000
+end
+# How long the choice waits (milliseconds)
+choice = function() : int do
+	return 2500
+end
+# How long the one coming in stands, appearing
+appear = function() : int do
+	return 420
+end
