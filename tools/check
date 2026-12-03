@@ -99,6 +99,10 @@ RULES = (
     (r"Levels/lair\.miniska|tools/cases/lair\.py", ("build", "tests", "cases:lair")),
     # Climbing the terraces (GridMovementSystem::climb) and its audit
     (r"tools/cases/climb\.py|tools/pits|tools/agent/ground\.miniska", ("build", "tests", "cases:climb,home")),
+    # The hints (the signs, the stones, the doors of the masterpieces, the first Croquis) ; what lies on the ground
+    (r"Levels/(hints|sign|crossing)\.miniska|tools/cases/hints\.py", ("build", "tests", "cases:hints,crossing,dam,kiln,gallery,island")),
+    (r"Levels/(item|ground)\.miniska", ("build", "tests", "craft", "cases:craft,walk")),
+    (r"tools/cases/chunks\.py", ("build", "cases:chunks")),
     # The way home (and the audit of the pits it gets the trainer out of)
     (r"Levels/home\.miniska|tools/cases/home\.py|tools/pits|tools/agent/ground\.miniska", ("build", "tests", "cases:home")),
     # (Its tool of the look : nobody's game)

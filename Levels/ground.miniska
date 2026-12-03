@@ -16,6 +16,11 @@ dice = function(x: int, y: int, salt: int) : int do
 	return (value / 7) % 100
 end
 
+# What grows again where it was taken (Levels/item.miniska) : the fiber, a pigment, a drop ; not a finished thing
+material = function(item: int) : bool do
+	return item == Fiber || (item >= Pigments && item < Pigments + 4) || (item >= Drops && item < Drops + 4)
+end
+
 # The places are too many : some stay empty
 kept = function(x: int, y: int) : bool do
 	return dice(x, y, 1) < Kept

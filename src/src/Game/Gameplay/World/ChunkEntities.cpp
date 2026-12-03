@@ -217,7 +217,9 @@ void ChunkEntities::placeTraps(const std::string& name) {
 		const auto lake = script == "Levels/lake.miniska" && parts.size() > 1 && parts[1] == "goal";
 		// (A lair : its guardian, there until it is beaten, Levels/lair.miniska)
 		const auto lair = script == "Levels/lair.miniska";
-		if (traps || pits || lake || lair) {
+		// (What lies on the ground : a material grows again, Levels/item.miniska)
+		const auto item = script == "Levels/item.miniska";
+		if (traps || pits || lake || lair || item) {
 			parts.erase(parts.begin());
 			auto context = ska::scripting::ScriptContext{};
 			context.name = "./" + script;

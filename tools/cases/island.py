@@ -2,7 +2,7 @@
 the herbarium (the Racines and the Pinceaux : vines over a ravine in spring, a raft of leaves in autumn), the amphora (the Marees and the
 Forges : its water drained in summer, ice over a chasm in winter). Closed ; the season of the first land, across its half to the crest ; there
 the season of the other one, across : done (open for good, the stroke of the two lands), and back."""
-from caselib import _etude, _etude_end, _free, _num, _quiet, _scene, _use, _walk, _warp
+from caselib import _etude, _etude_end, _free, _num, _quiet, _scene, _stone, _use, _walk, _warp
 
 
 def _go(g, t, x, y):
@@ -39,7 +39,7 @@ def _cross(g, t, first, second, seasons, stroke):
     crest = _free(g, *middle)
     t.shot("first")
     t.check("across the first half to the crest", _go(g, t, *crest), crest)
-    _use(g, *middle)
+    _stone(g, k, seasons[1])
     t.check("the stone of the crest painted the other season", _num(g, f'Engine.variable("passage_{k}")') == seasons[1] + 1)
     t.shot("second")
     t.check("across the other half", _go(g, t, *goal), goal)

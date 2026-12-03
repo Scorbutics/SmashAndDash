@@ -508,6 +508,14 @@ bool WorldState::swims(const int species) { return OfType(species, "Eau"); }
 
 bool WorldState::flies(const int species) { return OfType(species, "Vol"); }
 
+long long WorldState::played() const {
+	return m_chunkEntities->time();
+}
+
+const borders::Borders* WorldState::bordersOf() const {
+	return m_streamer != nullptr ? m_streamer->borders() : nullptr;
+}
+
 bool WorldState::guarded(const std::string& lair) {
 	for (const auto entity : m_entityManager.entities()) {
 		if (m_entityManager.hasComponent<WildPokemonComponent>(entity) && m_entityManager.getComponent<WildPokemonComponent>(entity).lair == lair) {

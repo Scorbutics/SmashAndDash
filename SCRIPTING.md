@@ -149,7 +149,7 @@ A recipe is a small painting (`Data/Craft/recipes.miniska`: what it gives, what 
 
 The last recipes come with the lantern of the guardian of a workshop (item 18). A travel brazier (34): put two blocks in front of the player, on free ground, one a chunk, lit for good (`Brazier.put`: a mark `feu_<x>_<y>` as the others, so `arrive` keeps it). A seed of season (19). The big brush (35, once, `Carnet.claim("grand_pinceau")`): the world gains its colours 11 blocks around instead of 8. A memory canvas (36, never in the bag): a species caught, once (`toile_<species>`), chosen and shown by `Data/Ui/gallery.miniska`; six of them stand along the wall of the workshop (`start.miniska` `furnish`; the script of that room runs each time it is entered: what it places looks at what is there). `tools/craft` plays them.
 
-What lies on the ground is what the recipes take (`Levels/ground.miniska`): the places of the generator (`Levels/item.miniska`: 1 in 3 has something), the heaps of leaves. Fiber, the pigment of the biome, a drop of the season, drawn as they are (`pnj1014` to `1019`); a finished thing is 8 in 100, in a ball. Do not put a finished thing on the ground elsewhere.
+What lies on the ground is what the recipes take (`Levels/ground.miniska`): the places of the generator (`Levels/item.miniska`: 1 in 3 has something; a material, the fiber, a pigment, a drop, grows again 30 minutes played after it was taken, `Map.played`, drawn again by the season of its region then; a finished thing, once), the heaps of leaves. Fiber, the pigment of the biome, a drop of the season, drawn as they are (`pnj1014` to `1019`); a finished thing is 8 in 100, in a ball. Do not put a finished thing on the ground elsewhere.
 
 A Water type never leaves the water outdoors (`WorldState::waterOnly`: it only surfaces in it, it is gone when its water dries or freezes) unless its data says `lives=both` (the crabs, the turtles, the frogs...).
 
@@ -186,6 +186,10 @@ A crossing has its own season, the one painted on its stones (`Levels/crossing.m
 ## The places
 
 Where the trainer stands is a place (`WorldState::placeAt`, `Map.place()`: 0 the valley, 1 a land, 2 the Beyond, 3 a Blank island; indoors, the rooms and the dungeons: 1, as a land). The further from the valley, the less the brush paints (8, 5, 2 blocks) and the bolder the wild Pokemon (`encounters.miniska`, `attitude`, `grade`, `sight` take the place: the valley calmer, the Beyond more aggressive and seeing a block farther, a Blank island very hostile, few fearful, alphas 8 times as often, seeing 4 blocks farther). The Blank islands (`Borders::blankIsland`, `blankAt`): one at most in each square of 4 x 4 regions of the Beyond, a disc of 40 blocks far from the paper, drawn from the seed (none in the valley or the lands); its banner says "Île blanche". `tools/border-lab places <seed>` lists those around the start; `tools/case place` (the brush and the boldness of each place).
+
+## The hints
+
+Never an arrow (`Levels/hints.miniska`): the point of the compass and about how far, in words. A sign tells, after its boss, the nearest Etude not crossed (`Map.etudes`: what it is, the lands it joins, which way); the door of a masterpiece missing its strokes names its Etudes still to cross, each with its way; the stone of a crossing tells what lies beyond it, its land and what it holds (`Map.crossing`, its side), never the season it needs (the seasons the trainer knows come in their order); a stone lacking its first drop tells where drops are found, as their descriptions do. The first Croquis: a light on the edge of the screen toward its canvas until it is painted (`<world>/w_croquis.landmark`, `w_croquis_done`; before any other light, from the valley around), and the end of the start points to it. `tools/case hints`, `ctest -R hints`.
 
 ## The Etudes
 

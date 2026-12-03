@@ -88,6 +88,14 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 			m_far = landmark;
 		}
 	}
+	// (The first Croquis, until it is painted : its way before any other, the run is learned there ; from the valley around)
+	for (const auto& landmark : m_all) {
+		const auto dx = static_cast<float>(landmark.x) - player->x / WorldStreamer::BlockSize;
+		const auto dy = static_cast<float>(landmark.y) - player->y / WorldStreamer::BlockSize;
+		if (Kind(landmark.id) == "croquis" && !landmark.over && dx * dx + dy * dy < static_cast<float>(9 * Sight * Sight)) {
+			m_far = landmark;
+		}
+	}
 }
 
 void Landmarks::graphicUpdate(ska::DrawableContainer& drawables) {
@@ -121,6 +129,10 @@ namespace {
 
 void Landmarks::renderTree(Ui::Canvas& canvas) const {
 	const auto kind = Kind(m_near->id);
+	// (The canvas of the first Croquis : a character of its own, only its way on the edge of the screen)
+	if (kind == "croquis") {
+		return;
+	}
 	// (Unfinished : its sketch, when it has one)
 	const auto* unfinished = m_near->strokes < 2 ? picture(kind + "_" + std::to_string(std::max(0, m_near->strokes))) : nullptr;
 	const auto& shown = m_near->sketch ? *picture("blanche") : unfinished != nullptr && unfinished->getWidth() > 0 ? *unfinished : *picture(kind);

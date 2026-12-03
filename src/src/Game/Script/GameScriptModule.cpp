@@ -1,6 +1,7 @@
 #include "Game/Gameplay/World/Chunks/ChunkGrid.h"
 #include "Game/Gameplay/Mobs/Grade.h"
 #include "Game/Gameplay/World/Generation/InfiniteFiles.h"
+#include "Game/Gameplay/World/Borders/Borders.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GameScriptModule.h"
 #include "../Gameplay/Dev/Walker.h"
@@ -687,6 +688,38 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 			return ska::NodeValue{ ska::Integer{ 1 } };
 		}
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.placeAt(static_cast<int>((player->x + 24.F) / 48.F), static_cast<int>((player->y + 36.F) / 48.F))) };
+	});
+	// The minutes played (the regrowth of what lies on the ground : Levels/item.miniska)
+	m_builder.bindField("played", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.played() / 60000) };
+	});
+	// The Etudes of the borders (World/Borders) : "<crossing> <land a> <land b> <x> <y> <kind>" each (kind : borders::Etude, 1 the dam .. 6 the
+	// amphora) ; the lands of a crossing [a, b] ([] : none)
+	m_builder.bindField("etudes", [&worldState](std::vector<ska::NodeValue>) {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		if (const auto* edges = worldState.bordersOf(); edges != nullptr) {
+			const auto& crossings = edges->plan().crossings;
+			for (auto k = 0u; k < crossings.size(); k++) {
+				const auto kind = borders::EtudeOf(crossings[k]);
+				if (kind == borders::Etude::None) {
+					continue;
+				}
+				const auto& c = crossings[k];
+				result->push_back(ska::NodeValue{ std::make_shared<std::string>(std::to_string(k) + " " + std::to_string(static_cast<int>(c.a)) + " " + std::to_string(static_cast<int>(c.b)) + " "
+					+ std::to_string(c.at.first) + " " + std::to_string(c.at.second) + " " + std::to_string(static_cast<int>(kind))) });
+			}
+		}
+		return ska::NodeValue{ std::move(result) };
+	});
+	m_builder.bindField("crossing", [&worldState](std::vector<ska::NodeValue> params) {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		const auto k = Int(params[0]);
+		if (const auto* edges = worldState.bordersOf(); edges != nullptr && k >= 0 && static_cast<std::size_t>(k) < edges->plan().crossings.size()) {
+			const auto& c = edges->plan().crossings[static_cast<std::size_t>(k)];
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(static_cast<int>(c.a)) });
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(static_cast<int>(c.b)) });
+		}
+		return ska::NodeValue{ std::move(result) };
 	});
 	m_builder.bindField("camera", [&worldState](std::vector<ska::NodeValue>) {
 		const auto& display = worldState.getCamera().getDisplay();

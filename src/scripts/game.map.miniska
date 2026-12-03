@@ -136,3 +136,10 @@ place = function() : int do return 1 end
 placeAt = function(x: int, y: int) : int do return 1 end
 # The tools : the view of the camera, its corner (pixels of the map : x, y)
 camera = function() : int[] do return [0, 0] end
+# The minutes played (what lies on the ground grows again : Levels/item.miniska)
+played = function() : int do return 0 end
+# The Etudes of the borders : "<crossing> <land a> <land b> <x> <y> <kind>" each (kind : 1 the dam, 2 the kiln, 3 the haunted cave, 4 the gallery,
+# 5 the herbarium, 6 the amphora ; lands : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
+etudes = function() : string[] do return []: string end
+# The lands of a crossing [a, b] ([] : none)
+crossing = function(k: int) : int[] do return []: int end

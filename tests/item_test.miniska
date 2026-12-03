@@ -4,6 +4,7 @@ Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Bag = import "bind:game.inventory"
 Item = import "wd:Levels/item"
+Map = import "bind:game.map"
 
 run = function(args: string[]) do
 	Test.equal((Item.taken("item_w_0_0_3_4"): string), "false", "not taken at first")
@@ -19,4 +20,13 @@ run = function(args: string[]) do
 	Test.equal((Item.take(1, "item_w_0_0_3_4"): string), "false", "not again after a reload")
 	Item.run(["take", "1", "item_w_0_0_3_4"])
 	Test.equal((Bag.count(1): string), "1", "its ball is empty")
+	# A material (a drop of spring) : it grows again, Regrow minutes played after it was taken
+	Map.setPlayed(100)
+	Test.equal((Item.take(7, "item_w_0_0_5_5"): string), "true", "a drop taken")
+	Test.equal((Engine.variable("item_w_0_0_5_5"): string), "101", "the minute it was taken")
+	Map.setPlayed(110)
+	Test.equal((Item.taken("item_w_0_0_5_5"): string), "true", "not grown again yet")
+	Map.setPlayed(100 + Item.Regrow)
+	Test.equal((Item.taken("item_w_0_0_5_5"): string) + " " + (Item.take(7, "item_w_0_0_5_5"): string), "false true", "grown again : taken again")
+	Test.equal((Bag.count(7): string), "2", "two drops")
 end

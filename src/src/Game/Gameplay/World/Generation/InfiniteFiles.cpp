@@ -276,6 +276,11 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		const auto write = [&](const int id, const Block& site) {
 			built->croquis.emplace_back(id, site);
 			const auto [x, y] = site;
+			// (The first one : seen from afar, its way on the edge of the screen until it is painted : Graphic/GUI/Landmarks, w_croquis_done)
+			if (id == 0) {
+				auto landmark = std::ofstream{ (fs::path{ m_folder } / "w_croquis.landmark").string() };
+				landmark << x << " " << y << "\n";
+			}
 			dungeon::WriteFloor(dungeon::CroquisRoom(id, "w_" + std::to_string(FloorDiv(x, Chunk)) + "_" + std::to_string(FloorDiv(y + 1, Chunk)), FloorMod(x, Chunk), FloorMod(y + 1, Chunk)),
 				"atelier", false, false, m_data->corr, m_folder);
 		};

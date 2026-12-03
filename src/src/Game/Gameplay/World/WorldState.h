@@ -84,6 +84,10 @@ namespace ska {
 class CustomEntityManager;
 struct ArrivalComponent;
 
+namespace borders {
+	class Borders;
+}
+
 class WorldState : 
 	public ska::StateBase,
 	public MobSpawner,
@@ -283,6 +287,9 @@ public:
 	const ska::Tileset& getTileset(ska::Point<int> block) const { return m_streamer->tilesetAt(block); }
 	// The block of the world of the first block of a map of the world the player is in ((0, 0) for another map)
 	ska::Point<int> originOf(const std::string& map) const { return m_streamer->originOf(map); }
+	// The time played (ms : the clock the chunks are dated with) ; the borders of the painted world (none : no infinite world)
+	long long played() const;
+	const borders::Borders* bordersOf() const;
 	// A step of the chunks around the player (StateMap) : the ones to come, the ones to leave
 	void updateStreaming(unsigned int ellapsedTime);
 	// Saves the game : the player (its map, its block in it), the variables, the entities of the chunks

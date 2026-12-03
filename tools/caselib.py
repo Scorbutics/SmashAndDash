@@ -120,3 +120,17 @@ def _use(g, x, y):
     got = g.eval(f"Dev.reply(Walker.use({x}, {y}, -1))", timeout=120)
     _quiet(g)
     return got
+
+
+def _stone(g, k, season, tints=15):
+    """A stone of the crossing k painted a season, as chosen there (Levels/crossing.miniska paint : its first drop paid, the place entered
+    again) : the order of the seasons at the stone tells nothing, the cases choose by name."""
+    _quiet(g)
+    g.eval(f'Engine.script("./Levels/crossing.miniska", ["paint", "{k}", "{tints}", "{season}"])\nDev.reply("")')
+    for _ in range(20):
+        g.wait(250)
+        if g.talking():
+            g.press("Return", 3)
+        elif _num(g, f'Engine.variable("passage_{k}")') == season + 1:
+            break
+    _quiet(g)

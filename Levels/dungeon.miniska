@@ -13,6 +13,7 @@ Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Season = import "wd:Levels/season"
 White = import "wd:Levels/white"
+Hints = import "wd:Levels/hints"
 Faction = import "wd:Levels/faction"
 Etude = import "wd:Levels/etude"
 Material = import "wd:Levels/material"
@@ -454,7 +455,13 @@ NEIGHBOURS = ["des Pinceaux", "des Racines", "des Forges", "des Marées"]
 # knows the player (Faction.challenges)
 closed = function(faction: int) : string do
 	if faction < STROKED.size() && STROKED[faction] && Etude.remember(faction) < Strokes
-		return UNFINISHED[faction] + "¤Il lui manque deux traits : les Études " + NEIGHBOURS[faction] + ", aux passages vers leurs voisins, les lui donneraient."
+		# (Where its Etudes are : hints, Levels/hints.miniska ; never an arrow)
+		player = Engine.entity("trainer")
+		told = ""
+		Hints.missing(faction, Map.blockX(player), Map.blockY(player)) | (hint, k) do
+			told = told + "¤- " + hint
+		end
+		return UNFINISHED[faction] + "¤Il lui manque deux traits : les Études " + NEIGHBOURS[faction] + ", aux passages vers leurs voisins, les lui donneraient." + told
 	end
 	if faction != 2 || Carnet.claimed(Faction.Beaten)
 		return ""

@@ -107,6 +107,7 @@ set(GAME_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 # Scripts only imported by the other scripts (no "run" function)
 set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Levels/season.miniska
+	${GAME_ROOT_DIR}/Levels/hints.miniska
 	${GAME_ROOT_DIR}/Levels/ground.miniska
 	${GAME_ROOT_DIR}/Levels/field.miniska
 	${GAME_ROOT_DIR}/Levels/home.miniska

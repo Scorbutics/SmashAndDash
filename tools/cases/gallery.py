@@ -1,7 +1,7 @@
 """The drowned gallery (World/Borders Etude::Gallery, WorldStreamer::stageEtude, Levels/etude.miniska) : the crossing between the Pinceaux and
 the Marees, closed (its water) ; from the bank of the Pinceaux its stones painted autumn, across the raft of leaves to its crest ; there its
 stone painted summer, across its drained bed (its canvases standing off the way) : done (open for good, trait_0_3), and back."""
-from caselib import _etude, _etude_end, _free, _num, _scene, _use, _walk, _warp
+from caselib import _etude, _etude_end, _free, _num, _scene, _stone, _use, _walk, _warp
 
 PINCEAUX, MAREES = 0, 3
 SUMMER, AUTUMN = 1, 2
@@ -32,7 +32,7 @@ def crossed(g, t):
     crest = _free(g, *middle)
     t.shot("raft")
     t.check("across the raft of leaves to the crest", _walk(g, *crest) == "arrived", crest)
-    _use(g, *middle)
+    _stone(g, k, SUMMER)
     t.check("the stone of the crest painted summer", _num(g, f'Engine.variable("passage_{k}")') == SUMMER + 1)
     t.shot("drained")
     t.check("across the drained bed", _walk(g, *goal) == "arrived")

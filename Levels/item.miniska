@@ -1,9 +1,9 @@
 # An item to find on the map (placed by tools/worldgen ; Levels/ground.miniska : which places have one, what it is ; <item> : the finished
 # thing, a rare find, in a ball).
-# Map event, the first time the map is loaded : Levels/item.miniska, place, <item>, <x>, <y>, <flag> : the ball on the
+# Map event, as its chunk comes (the first time and each time after : ChunkEntities::placeTraps) : Levels/item.miniska, place, <item>, <x>, <y>, <flag> : the ball on the
 # block of the world (outdoors the maps make one world : Map.originX),
-# unless the item was taken (the game variable <flag> is set, or Carnet.claimed : saved at once, as the bag ; a game quit without
-# saving does not give it again).
+# unless the item was taken (a finished thing : Carnet.claimed, for good ; a material : grown again Regrow minutes played after, drawn again
+# by the season of the region then ; a game quit without saving does not give it again).
 # The ball, when the player talks to it : take, <item>, <flag> : the item goes in the bag, once.
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
@@ -13,8 +13,17 @@ Carnet = import "bind:game.carnet"
 Map = import "bind:game.map"
 Ground = import "wd:Levels/ground"
 
+# What the ground gives grows again (Levels/ground.miniska : the fiber, the pigments, the drops) this long after it was taken (minutes played :
+# Map.played) ; a finished thing, once
+Regrow = 30
+
+# Taken, for now : a finished thing for good (Carnet.claim) ; a material until it grew again (the game variable : the minute it was taken + 1)
 taken = function(flag: string) : bool do
-	return Engine.variable(flag) != 0 || Carnet.claimed(flag)
+	if Carnet.claimed(flag)
+		return true
+	end
+	at = Engine.variable(flag)
+	return at != 0 && Map.played() - (at - 1) < Regrow
 end
 
 # The item goes in the bag and the flag is set ; false when it was already taken
@@ -22,8 +31,12 @@ take = function(item: int, flag: string) : bool do
 	if taken(flag)
 		return false
 	end
-	Engine.setVariable(flag, 1)
-	Carnet.claim(flag)
+	if Ground.material(item)
+		Engine.setVariable(flag, Map.played() + 1)
+	else
+		Engine.setVariable(flag, 1)
+		Carnet.claim(flag)
+	end
 	Bag.add(item, 1)
 	GameDialog.message("Tu as trouvé : " + Bag.name(item) + " !")
 	return true
@@ -32,7 +45,8 @@ end
 run = function(args: string[]) do
 	flag = args[args.size() - 1]
 	if args[0] == "place"
-		if taken(flag) == false
+		# (Run at each load of its chunk : ChunkEntities::placeTraps ; what is there stays as it is)
+		if taken(flag) == false && Engine.exists(Engine.entity(flag)) == false
 			x = (args[2]: int)
 			y = (args[3]: int)
 			if Ground.kept(x, y) == false

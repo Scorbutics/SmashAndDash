@@ -361,6 +361,8 @@ canvas = function(faction: int, species: int) do
 	GameDialog.message("La pierre se fend, la couleur coule... " + Party.speciesOf(species) + " s'éveille et te rejoint !")
 	GameDialog.message(Faction.NAMES[faction] + " n'oublieront pas ton choix. Tu reçois " + (Balls: string) + " " + Bag.name(Ball) + " et " + (Potions: string) + " " + Bag.name(Potion) + ".")
 	GameDialog.message("On te confie ton Carnet : sa première page est déjà peinte. Le reste est à toi.")
+	# (The first Croquis : the run ; its way on the edge of the screen until it is painted, Graphic/GUI/Landmarks)
+	GameDialog.message("Non loin du village, une toile blanche attend sur son chevalet : son croquis apprend à courir, dit-on.¤Une lueur t'en montre le chemin.")
 end
 
 # The workshop, as it loads : "ox, oy" the top left corner of its room. A start going on : the canvases and their masters ; over :

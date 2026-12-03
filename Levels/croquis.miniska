@@ -152,6 +152,8 @@ finish = function(id: int) do
 	GameDialog.message("Le dernier trait : la toile s'emplit de couleurs.")
 	teaches = conf(id, "teinte")
 	if teaches < 0
+		# (Its way no more on the edge of the screen : Graphic/GUI/Landmarks, w_croquis.landmark)
+		Engine.setVariable("w_croquis_done", 1)
 		if Carnet.claim(Run)
 			Character.give("run")
 			GameDialog.message("Tes pas se font plus sûrs : tu peux courir (Maj).")

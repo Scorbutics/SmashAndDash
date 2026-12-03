@@ -4,7 +4,7 @@ the seasons of its region never open the one into the Marees."""
 import math
 import os
 
-from caselib import _num, _quiet, _scene
+from caselib import _num, _quiet, _scene, _stone
 
 # (Borders : the valley, the Marees ; the bit of the summer)
 VALLEY, MAREES, SUMMER = 4, 3, 2
@@ -90,18 +90,9 @@ def _walk(g, x, y, middle=None):
 
 
 def _talk(g, k, tints):
-    """The stone of a crossing talked to (its script, as the action key starts it ; its first choice : the season it needs, if known)."""
-    g.eval(f'Engine.script("./Levels/crossing.miniska", ["use", "{k}", "{tints}"])\nDev.reply("")')
-    for _ in range(40):
-        g.wait(250)
-        if g.talking():
-            g.press("Return", 3)
-        elif _num(g, f'Engine.variable("passage_{k}")') != 0:
-            break
+    """The stone of a crossing painted the season it needs (its one tint : as chosen at the stone, Levels/crossing.miniska paint)."""
+    _stone(g, k, (tints & -tints).bit_length() - 1, tints)
     g.wait(1500)
-    while g.talking():
-        g.press("Return", 3)
-        g.wait(250)
 
 
 def _paint(g, k, season):

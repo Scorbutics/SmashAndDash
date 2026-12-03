@@ -3,7 +3,8 @@
 # the first time, it takes a drop of paint of that season, then it is free. The season painted is the one of the crossing (the variable
 # passage_<k> : 1 + the season ; WorldStreamer reads it as its chunks come) : the one it needs opens it (into the Marees : the summer, its
 # shallow water dries). The generator places them (InfiniteWriter::write) : place, <k>, <side>, <x>, <y>, <tints> (a bit a season) ;
-# talked to : use, <k>, <tints>.
+# talked to : use, <k>, <tints>, <side> (what lies beyond it : its land, what it holds ; never the season it needs). The tools : paint, <k>,
+# <tints>, <season> (as chosen at the stone).
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
@@ -11,6 +12,7 @@ Map = import "bind:game.map"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Season = import "wd:Levels/season"
+Hints = import "wd:Levels/hints"
 
 # Sprites/Charsets/pnj991.png (the old stone of the moats)
 Stone = 991
@@ -37,19 +39,6 @@ needs = function(tints: int, season: int) : bool do
 	return (tints / bit) % 2 == 1
 end
 
-wanted = function(tints: int) : string do
-	text = ""
-	Season.Names | (name, s) do
-		if needs(tints, s)
-			if text != ""
-				text = text + " et "
-			end
-			text = text + name
-		end
-	end
-	return text
-end
-
 # The crossing painted again : its chunks come again where the player stands (as Season.change)
 reload = function() do
 	player = Engine.entity("trainer")
@@ -59,44 +48,13 @@ reload = function() do
 	Map.waitTransition()
 end
 
-use = function(k: int, tints: int) do
-	painted = Engine.variable(variable(k))
-	if painted > 0
-		GameDialog.message("La pierre est peinte : " + Season.Names[painted - 1] + ". Le passage en garde la teinte.")
-	else
-		GameDialog.message("Une pierre pâle, au bord du blanc. Sa face est vide : le passage n'a pas de saison.")
-	end
-	GameDialog.message("Gravé dessous, à peine lisible : " + wanted(tints) + ".")
-	# (What it needs first)
-	choices = []: string
-	seasons = []: int
-	Season.Names | (name, s) do
-		if known(s) && s + 1 != painted && needs(tints, s)
-			choices = choices + name
-			seasons = seasons + s
-		end
-	end
-	Season.Names | (name, s) do
-		if known(s) && s + 1 != painted && needs(tints, s) == false
-			choices = choices + name
-			seasons = seasons + s
-		end
-	end
-	if seasons.size() == 0
-		GameDialog.message("Il te faudrait une teinte que tu ne connais pas encore.")
-		return
-	end
-	choices = choices + "Ne rien peindre"
-	answer = GameDialog.select("Peindre la pierre ?", choices)
-	if answer < 0 || answer >= seasons.size()
-		return
-	end
-	season = seasons[answer]
+# The stone painted a season (chosen there ; the tools : paint, <k>, <tints>, <season>) : the first time, its drop
+paint = function(k: int, tints: int, season: int) do
 	# (The first time : a drop of that season)
 	paid = "passage_paye_" + (k: string)
 	if Carnet.claimed(paid) == false
 		if Bag.count(Drops + season) == 0
-			GameDialog.message("Il faut une goutte de " + Bag.name(Drops + season) + " pour la première couche.")
+			GameDialog.message("Il faut une " + Bag.name(Drops + season) + " pour la première couche.¤Les régions où règne cette saison en laissent au sol, et leurs arbustes à teinture en donnent.")
 			return
 		end
 		Bag.remove(Drops + season, 1)
@@ -111,17 +69,70 @@ use = function(k: int, tints: int) do
 	end
 end
 
+# What lies beyond the stone (side 0 : the stone of the bank of the land a, the land b beyond ; 1 the other way ; 2 the crest of an Etude) :
+# the land, what it holds (Levels/hints.miniska) ; never the season it needs
+beyond = function(k: int, side: int) : string do
+	lands = Map.crossing(k)
+	if lands.size() != 2 || side < 0 || side > 2
+		return ""
+	end
+	if side == 2
+		return "Ici se rejoignent " + Hints.LANDS[lands[0]] + " et " + Hints.LANDS[lands[1]] + "."
+	end
+	land = lands[1 - side]
+	return "Au-delà : " + Hints.LANDS[land] + ". " + Hints.HOLDS[land]
+end
+
+use = function(k: int, tints: int, side: int) do
+	painted = Engine.variable(variable(k))
+	if painted > 0
+		GameDialog.message("La pierre est peinte : " + Season.Names[painted - 1] + ". Le passage en garde la teinte.")
+	else
+		GameDialog.message("Une pierre pâle, au bord du blanc. Sa face est vide : le passage n'a pas de saison.")
+	end
+	told = beyond(k, side)
+	if told.size() > 0
+		GameDialog.message(told)
+	end
+	# (The seasons the trainer knows, as they come : which one opens the way is for it to find)
+	choices = []: string
+	seasons = []: int
+	Season.Names | (name, s) do
+		if known(s) && s + 1 != painted
+			choices = choices + name
+			seasons = seasons + s
+		end
+	end
+	if seasons.size() == 0
+		GameDialog.message("Il te faudrait une teinte que tu ne connais pas encore.")
+		return
+	end
+	choices = choices + "Ne rien peindre"
+	answer = GameDialog.select("Peindre la pierre ?", choices)
+	if answer < 0 || answer >= seasons.size()
+		return
+	end
+	paint(k, tints, seasons[answer])
+end
+
 place = function(k: int, side: int, x: int, y: int, tints: int) do
 	name = "passage_" + (k: string) + "_" + (side: string)
 	if Engine.exists(Engine.entity(name)) == false
-		Character.anchor(Character.addCharacter(0 - Stone, x, y, name, "Levels/crossing.miniska", ["use", (k: string), (tints: string)]))
+		Character.anchor(Character.addCharacter(0 - Stone, x, y, name, "Levels/crossing.miniska", ["use", (k: string), (tints: string), (side: string)]))
 	end
 end
 
 run = function(args: string[]) do
 	if args[0] == "place"
 		place((args[1]: int), (args[2]: int), (args[3]: int), (args[4]: int), (args[5]: int))
+	else if args[0] == "paint"
+		paint((args[1]: int), (args[2]: int), (args[3]: int))
 	else if args[0] == "use"
-		use((args[1]: int), (args[2]: int))
+		# (A stone placed before it knew its side : -1, nothing told of what lies beyond)
+		side = 0 - 1
+		if args.size() > 3
+			side = (args[3]: int)
+		end
+		use((args[1]: int), (args[2]: int), side)
 	end
 end

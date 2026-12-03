@@ -1,7 +1,7 @@
 """The charcoal kiln (Levels/kiln.miniska, Levels/etude.miniska, WorldStreamer::stageEtude) : the crossing between the Racines and the
 Forges, closed ; from the bank of the Racines its stone painted spring, across the vines over the ravine to its crest ; there its stone
 painted winter, the kiln lit : the brambles of the Forges in ashes, across them : done (open for good, the stroke trait_1_2), and back."""
-from caselib import _etude, _etude_end, _free, _num, _scene, _use, _walk, _warp
+from caselib import _etude, _etude_end, _free, _num, _scene, _stone, _use, _walk, _warp
 
 RACINES, FORGES = 1, 2
 SPRING, WINTER = 0, 3
@@ -27,13 +27,13 @@ def crossed(g, t):
     t.shot("closed")
     t.check("closed", _walk(g, *goal) != "arrived")
     _warp(g, *start)
-    _use(g, *racines)
+    _stone(g, k, SPRING)
     t.check("the stone painted spring", _num(g, f'Engine.variable("passage_{k}")') == 1)
     crest = _free(g, *middle)
     _warp(g, *start)
     t.check("across the vines to the crest", _walk(g, *crest) == "arrived", crest)
     t.shot("vines")
-    _use(g, *middle)
+    _stone(g, k, WINTER)
     t.check("the stone of the crest painted winter", _num(g, f'Engine.variable("passage_{k}")') == WINTER + 1)
     kiln = (_num(g, f'Map.blockX(Engine.entity("four_{k}"))'), _num(g, f'Map.blockY(Engine.entity("four_{k}"))'))
     _use(g, *kiln)

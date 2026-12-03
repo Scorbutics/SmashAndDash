@@ -1,0 +1,150 @@
+# The hints of the world, never an arrow (the signs : Levels/sign.miniska ; the doors of the masterpieces : Levels/dungeon.miniska ; the stones
+# of the crossings : Levels/crossing.miniska) : the point of the compass, about how far, what lies beyond. The Etudes : Map.etudes (World/Borders).
+Engine = import "bind:ska.engine"
+Carnet = import "bind:game.carnet"
+Map = import "bind:game.map"
+
+# The lands (World/Borders Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
+LANDS = ["les Pinceaux", "les Racines", "les Forges", "les Marées", "la vallée", "l'Au-delà"]
+# The kinds of the Etudes (borders::Etude : 1 the dam .. 6 the amphora)
+ETUDES = ["", "un barrage", "un four à charbon", "une grotte hantée", "une galerie engloutie", "un herbier", "une amphore"]
+# What each land holds (its masterpiece, its Croquis, its Etudes : never the season it needs)
+HOLDS = [
+	"On dit que les Pinceaux y gardent leur Atelier, inachevé, qu'un croquis y attend sur sa toile, et que leurs Études bordent leurs passages.",
+	"On dit que les Racines y prennent leur source, que leur Arbre se dresse dans la vallée, qu'un croquis y attend sur sa toile, et que leurs Études bordent leurs passages.",
+	"On dit que les Forges y cachent leur Forge, inachevée, qu'un croquis y attend sur sa toile, et que leurs Études bordent leurs passages.",
+	"On dit que les Marées y gardent leur Grotte, inachevée, qu'un croquis y attend sur sa toile, et que leurs Études bordent leurs passages.",
+	"La vallée, où tout a commencé : l'atelier, le premier croquis, l'Arbre des Racines.",
+	"L'Au-delà : rien n'y est encore tout à fait dessiné. Des îles blanches, des tours, un lac gelé, dit-on."
+]
+
+absolute = function(value: int) : int do
+	if value < 0
+		return -value
+	end
+	return value
+end
+
+# The point of the compass of a direction (x towards the east, y towards the south)
+compass = function(x: int, y: int) : string do
+	ax = absolute(x)
+	ay = absolute(y)
+	if ax * 5 < ay * 2
+		if y < 0
+			return "le nord"
+		end
+		return "le sud"
+	end
+	if ay * 5 < ax * 2
+		if x < 0
+			return "l'ouest"
+		end
+		return "l'est"
+	end
+	if y < 0
+		if x < 0
+			return "le nord-ouest"
+		end
+		return "le nord-est"
+	end
+	if x < 0
+		return "le sud-ouest"
+	end
+	return "le sud-est"
+end
+
+# About the length of a direction : the longest side and a third of the other
+length = function(direction: int[]) : int do
+	ax = absolute(direction[0])
+	ay = absolute(direction[1])
+	if ay > ax
+		return ay + ax / 3
+	end
+	return ax + ay / 3
+end
+
+# In steps (blocks), rounded to a hundred
+steps = function(direction: int[]) : string do
+	return ((((length(direction) + 50) / 100) * 100): string)
+end
+
+# How far, in words (never a number : a hint, not a map)
+far = function(direction: int[]) : string do
+	n = length(direction)
+	if n < 100
+		return "tout près d'ici"
+	end
+	if n < 300
+		return "à quelques pas d'ici"
+	end
+	if n < 700
+		return "assez loin d'ici"
+	end
+	return "loin d'ici"
+end
+
+# The stroke an Etude gives : trait_<the smaller land>_<the other>
+stroke = function(a: int, b: int) : string do
+	if a < b
+		return "trait_" + (a: string) + "_" + (b: string)
+	end
+	return "trait_" + (b: string) + "_" + (a: string)
+end
+
+# The k-th number of a line of numbers
+field = function(line: string, k: int) : int do
+	n = 0
+	word = ""
+	for(i = 0
+	 i < line.size()
+	 i = i + 1) do
+		if line[i] == " "
+			if n == k
+				return (word: int)
+			end
+			n = n + 1
+			word = ""
+		else
+			word = word + line[i]
+		end
+	end
+	return (word: int)
+end
+
+# An Etude as a hint (a line of Map.etudes) : what it is, between which lands, which way from (x, y)
+etude = function(line: string, x: int, y: int) : string do
+	way = [field(line, 3) - x, field(line, 4) - y]
+	return ETUDES[field(line, 5)] + ", là où " + LANDS[field(line, 1)] + " touchent " + LANDS[field(line, 2)] + ", plutôt vers " + compass(way[0], way[1]) + ", " + far(way)
+end
+
+# The Etudes a land still needs (their strokes not in the Carnet), as hints from (x, y)
+missing = function(land: int, x: int, y: int) : string[] do
+	found = []: string
+	Map.etudes() | (line, k) do
+		a = field(line, 1)
+		b = field(line, 2)
+		if (a == land || b == land) && Carnet.claimed(stroke(a, b)) == false
+			found = found + etude(line, x, y)
+		end
+	end
+	return found
+end
+
+# The nearest Etude not crossed yet, as a hint from (x, y) ("" : none)
+nearest = function(x: int, y: int) : string do
+	best = ""
+	bestFar = 0
+	Map.etudes() | (line, k) do
+		if Engine.variable("etude_" + (field(line, 0): string) + "_fini") == 0
+			d = length([field(line, 3) - x, field(line, 4) - y])
+			if best == "" || d < bestFar
+				best = line
+				bestFar = d
+			end
+		end
+	end
+	if best == ""
+		return ""
+	end
+	return etude(best, x, y)
+end
