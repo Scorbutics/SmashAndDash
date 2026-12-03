@@ -335,6 +335,13 @@ void GUIBattle::feedFighter(const std::string& key, ska::EntityId entity) {
 		tags += (tags.empty() ? "" : "  ") + std::string{ "ABRI" };
 	}
 	model.setText(key + ".tags", tags);
+	// Its souffle : each pip full, coming back, or spent
+	const auto left = m_stage.dodge.pips - state.spentPips;
+	for (auto pip = 0; pip < m_stage.dodge.pips; pip++) {
+		const auto part = pip < left ? 1.F : (pip == left ? static_cast<float>(state.pipRefill) / static_cast<float>(m_stage.dodge.refill) : 0.F);
+		model.set(key + ".pip" + std::to_string(pip), part);
+		model.set(key + ".pip" + std::to_string(pip) + ".full", pip < left ? 1.F : 0.F);
+	}
 	// Fleeing : the time left outside of the arena
 	if (state.player) {
 		model.set("noflee", state.heldIn > 0 && m_stage.phase() == BattlePhase::Fight ? 1.F : 0.F);
@@ -403,7 +410,7 @@ void GUIBattle::layOut() {
 		m_laid = signature;
 		m_hud.begin();
 		for (auto i = std::size_t{ 0 }; i < shown.size(); i++) {
-			m_hud.call("panel", { text("f" + std::to_string(i)), ska::NodeValue{ shown[i].player }, ska::NodeValue{ shown[i].left }, ska::NodeValue{ static_cast<ska::Integer>(shown[i].slot) } });
+			m_hud.call("panel", { text("f" + std::to_string(i)), ska::NodeValue{ shown[i].player }, ska::NodeValue{ shown[i].left }, ska::NodeValue{ static_cast<ska::Integer>(shown[i].slot) }, ska::NodeValue{ static_cast<ska::Integer>(m_stage.dodge.pips) } });
 		}
 		if (played) {
 			m_hud.call("skills", { texts(keys), texts(names), texts(types) });
@@ -421,7 +428,9 @@ void GUIBattle::layOut() {
 		for (const auto& key : keys) {
 			feedSlot("s" + key, m_battle.cooldown(static_cast<unsigned int>(std::stoi(key) - 1), m_stage.player));
 		}
-		feedSlot("dodge", static_cast<float>(player->dashCooldown) / static_cast<float>(FighterSystem::DashCooldown));
+		// (No souffle left : until a pip is back)
+		feedSlot("dodge", player->spentPips >= m_stage.dodge.pips ? 1.F - static_cast<float>(player->pipRefill) / static_cast<float>(m_stage.dodge.refill) :
+			static_cast<float>(player->dashCooldown) / static_cast<float>(m_stage.dodge.cooldown));
 		feedSlot("item", item.cooldown);
 	}
 	auto& model = m_hud.model();

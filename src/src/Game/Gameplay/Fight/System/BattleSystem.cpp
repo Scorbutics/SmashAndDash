@@ -190,7 +190,7 @@ void BattleSystem::playTest(ska::EntityId entity, FighterComponent& fighter) {
 		const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(fighter.opponent).skills[static_cast<std::size_t>(coming)];
 		const auto shown = dashing ? m_reaction : static_cast<int>(enemy.windUpDuration - enemy.windUp);
 		const auto left = static_cast<int>(dashing ? enemy.dashAttack.left : enemy.windUp);
-		if (skill.kind != SkillKind::Self && pixels <= static_cast<float>(skill.range) + 60.F && fighter.dodgeChecked == 0 && canAct(entity) && fighter.dashCooldown == 0 &&
+		if (skill.kind != SkillKind::Self && pixels <= static_cast<float>(skill.range) + 60.F && fighter.dodgeChecked == 0 && canAct(entity) && fighter.dashCooldown == 0 && fighter.spentPips < m_stage.dodge.pips &&
 			m_rules.testDodges(m_testPlayer, shown, left, m_reaction)) {
 			fighter.dodgeRequested = true;
 			fighter.dodgeChecked = fighter.opponent;
@@ -198,6 +198,12 @@ void BattleSystem::playTest(ska::EntityId entity, FighterComponent& fighter) {
 		}
 	} else {
 		fighter.dodgeChecked = 0;
+	}
+	// An attack flying at it, near
+	if (m_stage.incoming >= 0.F && m_stage.incoming <= ProjectileNear && canAct(entity) && fighter.dashCooldown == 0 && fighter.spentPips < m_stage.dodge.pips &&
+		m_rules.testDodges(m_testPlayer, m_reaction, 0, m_reaction)) {
+		fighter.dodgeRequested = true;
+		return;
 	}
 	if (!canAct(entity)) {
 		return;

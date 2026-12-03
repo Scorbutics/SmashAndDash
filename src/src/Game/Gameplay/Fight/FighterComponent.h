@@ -161,6 +161,10 @@ public:
 	// The dodge : a short dash (it cannot be hit at its start), then a delay before the next one
 	unsigned int dash = 0;
 	unsigned int invulnerable = 0;
+	// After the dash it stands a moment ; its souffle : the pips spent, the time the next one has been coming back
+	unsigned int dashRecovery = 0;
+	int spentPips = 0;
+	unsigned int pipRefill = 0;
 	unsigned int dashCooldown = 0;
 	ska::Point<float> dashDirection;
 	bool dodgeRequested = false;
@@ -182,7 +186,7 @@ public:
 	bool hasLastFree = false;
 
 	// Busy with an attack (startup, lunge, recovery) or stunned : it cannot move nor attack
-	bool busy() const { return knockedOut || inBall || stun > 0 || windUp > 0 || lunge > 0 || recovery > 0 || dash > 0 || dashAttack.active() || status == FighterStatus::Sleep; }
+	bool busy() const { return knockedOut || inBall || stun > 0 || windUp > 0 || lunge > 0 || recovery > 0 || dash > 0 || dashRecovery > 0 || dashAttack.active() || status == FighterStatus::Sleep; }
 };
 
 SKA_DECLARE_COMPONENT(FighterComponent);

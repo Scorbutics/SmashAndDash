@@ -15,7 +15,7 @@ Sidestep = 3
 # How long the punisher waits for a mistake before it pokes (milliseconds)
 Patience = 3000
 # It dodges when the attack is this close to going (milliseconds of its startup left)
-Late = 150
+Late = 60
 
 # An attack prepared against it for "shown" milliseconds, "left" before it goes : does it dodge now ?
 dodges = function(player: string, shown: int, left: int, reaction: int) : bool do

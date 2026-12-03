@@ -21,7 +21,7 @@ note = function(parent: int, value: string, size: int, color: string, align: str
 end
 
 # The panel of a fighter, a scrap of paper : on the left for the side of the player, "slot" its rank there (they are stacked)
-panel = function(key: string, player: bool, left: bool, slot: int) : bool do
+panel = function(key: string, player: bool, left: bool, slot: int, pips: int) : bool do
 	w = Math.min(404, Screen.width() / 2 - 70)
 	x = 8
 	if !left
@@ -54,6 +54,17 @@ panel = function(key: string, player: bool, left: bool, slot: int) : bool do
 	Screen.bindTrail(life, key + ".trail")
 	if !left
 		Screen.fromRight(life)
+	end
+	# Its souffle : a stroke for each pip, shorter and paler while it comes back
+	i = 0
+	while i < pips do
+		x = w / 2 - pips * 19 + i * 38
+		Screen.fill(box, "graphite/50", x, 64, 32, 6)
+		coming = Screen.fill(box, ink + "/90", x, 64, 32, 6)
+		Screen.bindWidth(coming, key + ".pip" + (i: string))
+		full = Screen.fill(box, "ochre.deep", x, 62, 32, 10)
+		Screen.bindShown(full, key + ".pip" + (i: string) + ".full")
+		i = i + 1
 	end
 	# Its status, the changes of its statistics ; what is left of its life
 	if left

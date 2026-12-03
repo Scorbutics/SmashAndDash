@@ -63,6 +63,23 @@ void SkillHitSystem::refresh(unsigned int) {
 	if (m_stage.phase() != BattlePhase::Fight || m_stage.frozen()) {
 		return;
 	}
+	// How far the nearest attack flying at the Pokemon of the player is (a test player dodges it)
+	m_stage.incoming = -1.F;
+	if (m_entities.hasComponent<ska::PositionComponent>(m_stage.player) && m_entities.hasComponent<FighterComponent>(m_stage.player)) {
+		const auto& there = m_entities.getComponent<ska::PositionComponent>(m_stage.player);
+		for (const auto skillEntity : getEntities()) {
+			const auto& skill = m_componentAccessor.get<SkillComponent>(skillEntity);
+			if (skill.spent || skill.dodgedBy == m_stage.player || !m_entities.hasComponent<FighterComponent>(skill.battler) ||
+				m_entities.getComponent<FighterComponent>(skill.battler).team == m_entities.getComponent<FighterComponent>(m_stage.player).team) {
+				continue;
+			}
+			const auto& at = m_componentAccessor.get<ska::PositionComponent>(skillEntity);
+			const auto distance = std::hypot(static_cast<float>(at.x - there.x), static_cast<float>(at.y - there.y));
+			if (m_stage.incoming < 0.F || distance < m_stage.incoming) {
+				m_stage.incoming = distance;
+			}
+		}
+	}
 	for (const auto skillEntity : getEntities()) {
 		auto& skill = m_componentAccessor.get<SkillComponent>(skillEntity);
 		if (skill.spent || !m_entities.hasComponent<FighterComponent>(skill.battler)) {

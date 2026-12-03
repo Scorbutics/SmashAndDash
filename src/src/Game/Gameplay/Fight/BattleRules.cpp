@@ -140,6 +140,20 @@ int BattleRules::testMoves(const std::string& player, int distance, int reach, i
 	return static_cast<int>(std::clamp(call(TestPlayersFile, "moves", { Word(player), Number(distance), Number(reach), Number(window), Number(idle) }, 0), ska::Integer{ 0 }, ska::Integer{ 4 }));
 }
 
+DodgeRules BattleRules::dodgeRules() {
+	const auto rule = [this](const char* name, unsigned int fallback) {
+		return static_cast<unsigned int>(std::clamp(call("./Data/Battle/dodge.miniska", name, {}, static_cast<ska::Integer>(fallback)), ska::Integer{ 0 }, ska::Integer{ 100000 }));
+	};
+	auto dodge = DodgeRules{};
+	dodge.pips = static_cast<int>(rule("pips", 2));
+	dodge.refill = std::max(1U, rule("refill", dodge.refill));
+	dodge.duration = std::max(1U, rule("duration", dodge.duration));
+	dodge.invulnerable = rule("invulnerable", dodge.invulnerable);
+	dodge.recovery = rule("recovery", dodge.recovery);
+	dodge.cooldown = rule("cooldown", dodge.cooldown);
+	return dodge;
+}
+
 unsigned int BattleRules::pause() {
 	const auto fallback = m_difficulty == Easy ? ska::Integer{ 700 } : (m_difficulty == Hard ? ska::Integer{ 300 } : ska::Integer{ 450 });
 	return static_cast<unsigned int>(std::max(ska::Integer{ 100 }, call(m_aiFile, "pause", { ska::NodeValue{ static_cast<ska::Integer>(m_difficulty) } }, fallback)));

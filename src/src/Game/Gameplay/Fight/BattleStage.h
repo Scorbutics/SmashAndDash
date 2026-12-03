@@ -261,6 +261,25 @@ struct BattleTurn {
 	bool active() const { return kind != Kind::None; }
 };
 
+// The dodge of the Pokemon (Data/Battle/dodge.miniska, asked as a battle starts) : its souffle (the pips, the milliseconds
+// for one to come back), the dash (its time, how long it cannot be hit at its start, how long it stands after, the least
+// time to the next one)
+struct DodgeRules {
+	int pips = 2;
+	unsigned int refill = 3000;
+	unsigned int duration = 200;
+	unsigned int invulnerable = 100;
+	unsigned int recovery = 150;
+	unsigned int cooldown = 450;
+};
+
+// An attack that went through a Pokemon dodging : who, whom, how long after its dash started (ClashSystem : an opening)
+struct PassedAttack {
+	ska::EntityId attacker = 0;
+	ska::EntityId target = 0;
+	unsigned int age = 0;
+};
+
 // State of a real time battle, shared by the battle systems and the battle interface : time (hit stops, slow motion),
 // arena, feedbacks, which fighter is the one of the player. The state of each fighter is its FighterComponent.
 class BattleStage {
@@ -317,6 +336,11 @@ public:
 	// A battle on the water from the boat : its deck covers the water of the arena (nobody swims)
 	bool deck = false;
 	bool canFlee = true;
+	DodgeRules dodge;
+	// The attacks that went through a dodge, not looked at yet
+	std::vector<PassedAttack> passed;
+	// How far the nearest attack flying at the Pokemon of the player is (pixels, -1 : none)
+	float incoming = -1.F;
 	// The side that won (-1 : none yet)
 	int winnerTeam = -1;
 	// The trainer of the player (it throws the pokeball, the camera goes back to it at the end)

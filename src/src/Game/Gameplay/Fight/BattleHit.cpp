@@ -21,6 +21,10 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	auto& fighter = entities.getComponent<FighterComponent>(hit.target);
 	// Dodging (the start of its dash) : nothing touches it
 	if (fighter.invulnerable > 0) {
+		// (A dodge : the attack went through it, ClashSystem tells an opening)
+		if (fighter.dash > 0) {
+			stage.passed.push_back({ hit.attacker, hit.target, stage.dodge.duration > fighter.dash ? stage.dodge.duration - fighter.dash : 0U });
+		}
 		MarkText(entities, stage, hit.target, rules.mark("dodge"), 1);
 		return -1;
 	}

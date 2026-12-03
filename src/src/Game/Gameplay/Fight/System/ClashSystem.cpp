@@ -2,6 +2,7 @@
 #include "ClashSystem.h"
 #include <algorithm>
 #include <cmath>
+#include <utility>
 #include "Base/IO/Readers/IniReader.h"
 #include "Base/Values/Numbers/NumberUtils.h"
 #include "Core/Data/Events/SoundEvent.h"
@@ -105,28 +106,14 @@ void ClashSystem::watch() {
 		}
 	}
 
-	// An opening : its dash starts when the attack of an opponent is about to go
-	const auto dashing = fighter.dash > 0;
-	if (dashing && !m_dashing && ready) {
-		for (const auto entity : getEntities()) {
-			if (!standing(entity) || m_componentAccessor.get<FighterComponent>(entity).team == fighter.team) {
-				continue;
-			}
-			const auto& enemy = m_componentAccessor.get<FighterComponent>(entity);
-			const auto skill = attacking(entity);
-			if (skill < 0 || !m_entities.hasComponent<SkillsHolderComponent>(entity)) {
-				continue;
-			}
-			const auto reach = static_cast<float>(m_entities.getComponent<SkillsHolderComponent>(entity).skills[static_cast<std::size_t>(skill)].range) + m_blockSize;
-			const auto toPlayer = center(player) - center(entity);
-			const auto left = enemy.lunge > 0 ? 0 : static_cast<int>(enemy.windUp);
-			if (std::sqrt(toPlayer.x * toPlayer.x + toPlayer.y * toPlayer.y) <= reach && m_rules.opening(left)) {
-				open(entity);
-				break;
-			}
+	// An opening : an attack went through the dodge of the Pokemon of the player, at its start
+	for (const auto& passed : std::exchange(m_stage.passed, {})) {
+		if (ready && passed.target == player && standing(passed.attacker) && m_componentAccessor.get<FighterComponent>(passed.attacker).team != fighter.team &&
+			m_rules.opening(static_cast<int>(passed.age))) {
+			open(passed.attacker);
+			break;
 		}
 	}
-	m_dashing = dashing;
 
 	// Two attacks at once, close : the tension rises (once for these two attacks)
 	const auto mine = attacking(player);

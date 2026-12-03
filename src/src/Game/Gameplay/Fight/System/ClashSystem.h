@@ -90,7 +90,6 @@ private:
 	int m_turning = 0;
 	unsigned int m_turns = 0;
 	// What was seen last frame : the dash of the Pokemon of the player, two attacks at once
-	bool m_dashing = false;
 	bool m_bothAttacking = false;
 	// The script of the turn is over
 	std::shared_ptr<bool> m_over;

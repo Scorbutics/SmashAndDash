@@ -53,6 +53,8 @@ public:
 	static constexpr unsigned int DashAttackInvulnerability = 100;
 	// How far from touching the strike of a dash hits (pixels)
 	static constexpr float DashReach = 12.F;
+	// A test player dodges an attack flying at it this near (pixels)
+	static constexpr float ProjectileNear = 70.F;
 
 protected:
 	void refresh(unsigned int ellapsedTime) override;

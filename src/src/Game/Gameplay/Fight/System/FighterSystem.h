@@ -35,10 +35,7 @@ public:
 
 	static constexpr unsigned int FlashDuration = 150;
 	static constexpr unsigned int ReleaseDuration = 140;
-	// The dodge : a dash of 0.2 s, it cannot be hit during 0.16 s, once every 0.9 s
-	static constexpr unsigned int DashDuration = 200;
-	static constexpr unsigned int DashInvulnerability = 160;
-	static constexpr unsigned int DashCooldown = 900;
+	// The dodge : a short dash (BattleStage::dodge), it cannot be hit at its start, it costs a pip of its souffle
 	static constexpr float DashSpeed = 620.F;
 	// The afterimages of the dashes of a skill : one every (milliseconds)
 	static constexpr unsigned int GhostPeriod = 35;

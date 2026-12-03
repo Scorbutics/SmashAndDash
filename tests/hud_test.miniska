@@ -23,7 +23,7 @@ run = function(args: string[]) do
 	Test.check(Cards.build(0 - 1), "a piece is laid out as wanted")
 	Test.check(Prompt.build("Que choisir ?", ["a", "b"]), "a piece is laid out as wanted")
 	Test.check(Notice.build(4, "Salameche", 3), "a piece is laid out as wanted")
-	Test.check(Battle.panel("f0", true, true, 0) && Battle.panel("f1", false, false, 0), "a piece is laid out as wanted")
+	Test.check(Battle.panel("f0", true, true, 0, 2) && Battle.panel("f1", false, false, 0, 2), "a piece is laid out as wanted")
 	Test.check(Battle.skills(["1", "3"], ["Charge", "Vrille"], ["Normal", "Plante"]) && Battle.item("POTION x7", 2), "a piece is laid out as wanted")
 	Test.check(Battle.bond() && Battle.versus() && Battle.outro(0) && Battle.outro(12), "a piece is laid out as wanted")
 end

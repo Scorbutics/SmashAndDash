@@ -2,7 +2,7 @@
 # a chain of skills chosen at once and played in one go, then the real time goes on. Two ways to get one :
 #   the tension : the attacks of the Pokemon of the player and its opponent that meet, close, raise it ; at 100, that meeting is a clash
 #   a strong one (an alpha, a champion, a boss, a leader : a pack, a duel) : at its turning point, once
-# An opening (the Pokemon of the player dodges an attack at the last moment) : a moment of slow motion, its opponent is stunned.
+# An opening (an attack goes through the Pokemon of the player as its dodge starts) : a moment of slow motion, its opponent is stunned.
 # Called by the battle (it cannot wait) ; the dice are rolled by the battle (roll : 0 .. 99).
 
 # What two attacks that meet, "distance" blocks apart, add to the tension (about 1 ordinary fight in 8 has its clash)
@@ -42,9 +42,9 @@ power = function(same: int, prepared: bool) : int do
 	return percent
 end
 
-# A dodge when the attack of the opponent was "left" milliseconds from going (its startup) : an opening ?
-opening = function(left: int) : bool do
-	return left <= 220
+# An attack went through the dodge of the Pokemon of the player, "age" milliseconds after it started : an opening ?
+opening = function(age: int) : bool do
+	return age <= 80
 end
 
 # In a clash, the Pokemon of the player acts first : the faster one (its speed against the speed of its opponent), a tie

@@ -89,7 +89,20 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 	fighter.release = Decrease(fighter.release, delta);
 	fighter.flash = Decrease(fighter.flash, ellapsedTime);
 	fighter.guard = Decrease(fighter.guard, delta);
+	const auto dashed = fighter.dash > 0;
+	fighter.dashRecovery = Decrease(fighter.dashRecovery, delta);
 	fighter.dash = Decrease(fighter.dash, delta);
+	if (dashed && fighter.dash == 0) {
+		fighter.dashRecovery = m_stage.dodge.recovery;
+	}
+	// Its souffle comes back, a pip at a time
+	if (fighter.spentPips > 0) {
+		fighter.pipRefill += delta;
+		if (fighter.pipRefill >= m_stage.dodge.refill) {
+			fighter.pipRefill = 0;
+			fighter.spentPips--;
+		}
+	}
 	fighter.invulnerable = Decrease(fighter.invulnerable, delta);
 	fighter.dashCooldown = Decrease(fighter.dashCooldown, delta);
 	updateEffects(entity, fighter, delta);
@@ -225,16 +238,17 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 		m_dodgeKey = false;
 	}
 	fighter.dodgeRequested = false;
-	if (wantsDodge && canMove && fighter.dashCooldown == 0) {
+	if (wantsDodge && canMove && fighter.dashCooldown == 0 && fighter.spentPips < m_stage.dodge.pips) {
 		auto direction = fighter.controlledByAI ? ska::Point<float>{} : keysDirection();
 		if (direction.x == 0.F && direction.y == 0.F) {
 			const auto side = (entity % 2 == 0) ? 1.F : -1.F;
 			direction = fighter.controlledByAI ? Normalized(ska::Point<float>{ -toOpponent.y * side - toOpponent.x * 0.3F, toOpponent.x * side - toOpponent.y * 0.3F }) : ska::Point<float>{ -toOpponent.x, -toOpponent.y };
 		}
 		fighter.dashDirection = direction;
-		fighter.dash = DashDuration;
-		fighter.invulnerable = DashInvulnerability;
-		fighter.dashCooldown = DashCooldown;
+		fighter.dash = m_stage.dodge.duration;
+		fighter.invulnerable = m_stage.dodge.invulnerable;
+		fighter.dashCooldown = m_stage.dodge.cooldown;
+		fighter.spentPips++;
 		m_stage.sound(BattleSound::Dash);
 		SLOG(ska::LogLevel::Debug) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " dodges";
 	}
