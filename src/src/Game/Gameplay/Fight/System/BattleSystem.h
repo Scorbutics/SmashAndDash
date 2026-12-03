@@ -79,6 +79,8 @@ private:
 	float distanceTo(ska::EntityId from, ska::EntityId to) const;
 	// A heavy attack prepared against it : it answers with a heavy one of its own, ready and near enough (when "wanted")
 	bool answerHeavy(ska::EntityId entity, float distance, bool wanted);
+	// An attack touched nothing : it stands longer, open ("recovering" : its recovery began long ago, a projectile)
+	void whiff(ska::EntityId entity, FighterComponent& fighter, bool recovering);
 	void updateAttack(ska::EntityId entity, FighterComponent& fighter, unsigned int delta);
 	// The fighter played with the keys (0 : none, ex : the AI plays both)
 	ska::EntityId playedByKeys() const;

@@ -66,6 +66,17 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	if (attackerFighter != nullptr && attackerFighter->team != 0 && damage > 0) {
 		damage = rules.wildDamage(damage);
 	}
+	// It touched : no miss
+	if (auto* shooter = entities.hasComponent<FighterComponent>(hit.attacker) ? &entities.getComponent<FighterComponent>(hit.attacker) : nullptr) {
+		shooter->landed = true;
+	}
+	// A counter : on a Pokemon that prepares an attack or recovers (not in a turn : its own rules)
+	const auto counter = damage > 0 && !stage.turn.active() && (fighter.windUp > 0 || fighter.lunge > 0 || fighter.recovery > 0 || fighter.dashRecovery > 0 || fighter.dashAttack.active());
+	if (counter) {
+		damage = std::max(damage + 1, damage * stage.reading.counterDamage / 100);
+		MarkText(entities, stage, hit.target, "Contre !", 2);
+		SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : a counter on " << (fighter.player ? "the pokemon of the player" : "the wild pokemon");
+	}
 	// A skill unleashed by the bond with its trainer (BondSystem)
 	const auto bonded = attackerFighter != nullptr && attackerFighter->bondTime > 0 && damage > 0;
 	if (bonded) {
@@ -119,7 +130,7 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 		stage.hitStop(40);
 	} else if (damage > 0) {
 		stage.sound(strong >= 6 || effectiveness > 100 ? BattleSound::StrongHit : BattleSound::Hit);
-		fighter.stun = static_cast<unsigned int>(260 + strong * 15);
+		fighter.stun = static_cast<unsigned int>(260 + strong * 15) + (counter ? stage.reading.counterStun : 0);
 		fighter.barShake = 320;
 		const auto push = 160.F + static_cast<float>(skill.knockback) * 9.F + static_cast<float>(strong) * 12.F;
 		fighter.knockback = ska::Point<float>{ hit.direction.x * push, hit.direction.y * push };

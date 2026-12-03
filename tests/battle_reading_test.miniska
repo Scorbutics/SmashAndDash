@@ -1,0 +1,8 @@
+# What reading pays (Data/Battle/reading.miniska)
+Test = import "bind:std.native.test"
+Reading = import "wd:Data/Battle/reading"
+
+run = function(args: string[]) do
+	Test.check(Reading.whiff() >= 200, "a miss can be punished by a person")
+	Test.check(Reading.counterDamage() > 100, "a counter hits harder")
+end

@@ -305,6 +305,14 @@ struct SwitchChoice {
 	std::vector<BenchMember> choices;
 };
 
+// What reading pays (Data/Battle/reading.miniska, asked as a battle starts) : the time more a miss leaves its Pokemon
+// open, the damage (percents) and the stun more of a counter
+struct ReadingRules {
+	unsigned int whiff = 300;
+	int counterDamage = 130;
+	unsigned int counterStun = 200;
+};
+
 // State of a real time battle, shared by the battle systems and the battle interface : time (hit stops, slow motion),
 // arena, feedbacks, which fighter is the one of the player. The state of each fighter is its FighterComponent.
 class BattleStage {
@@ -362,6 +370,9 @@ public:
 	bool deck = false;
 	bool canFlee = true;
 	DodgeRules dodge;
+	ReadingRules reading;
+	// The Pokemon whose projectile touched nothing, not looked at yet (BattleSystem : it stands, open)
+	std::vector<ska::EntityId> missed;
 	SwitchRules switching;
 	SwitchChoice swap;
 	// The place in the team of the Pokemon of the player (-1 : not from the team), changed by a switch ; the number of switches

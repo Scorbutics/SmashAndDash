@@ -151,6 +151,17 @@ SwitchRules BattleRules::switchRules() {
 	return switching;
 }
 
+ReadingRules BattleRules::readingRules() {
+	const auto rule = [this](const char* name, unsigned int fallback) {
+		return static_cast<unsigned int>(std::clamp(call("./Data/Battle/reading.miniska", name, {}, static_cast<ska::Integer>(fallback)), ska::Integer{ 0 }, ska::Integer{ 5000 }));
+	};
+	auto reading = ReadingRules{};
+	reading.whiff = rule("whiff", reading.whiff);
+	reading.counterDamage = std::max(100, static_cast<int>(rule("counterDamage", static_cast<unsigned int>(reading.counterDamage))));
+	reading.counterStun = rule("counterStun", reading.counterStun);
+	return reading;
+}
+
 DodgeRules BattleRules::dodgeRules() {
 	const auto rule = [this](const char* name, unsigned int fallback) {
 		return static_cast<unsigned int>(std::clamp(call("./Data/Battle/dodge.miniska", name, {}, static_cast<ska::Integer>(fallback)), ska::Integer{ 0 }, ska::Integer{ 100000 }));

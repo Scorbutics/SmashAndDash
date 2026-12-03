@@ -1,0 +1,16 @@
+# What reading the opponent pays in a real time battle, for both sides. Asked once as a battle starts.
+
+# A miss (a hit in the air, a projectile that touched nothing, an area with nobody in it) : the milliseconds more it stands,
+# open
+whiff = function() : int do
+	return 300
+end
+
+# A counter : a hit on a Pokemon that prepares an attack or recovers (from an attack, a miss, a dodge) : its damage
+# (percents), the milliseconds more of its stun
+counterDamage = function() : int do
+	return 130
+end
+counterStun = function() : int do
+	return 200
+end

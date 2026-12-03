@@ -68,6 +68,10 @@ void SkillRefreshSystem::refresh(unsigned int ellapsedTime) {
 		if (static_cast<unsigned int>(ska::RectangleUtils::distanceSquared<int>(sc.origin, pc)) > sc.range*sc.range) {
 			if (!sc.spent) {
 				SLOG(ska::LogLevel::Debug) << "Battle : a skill missed at " << pc.x << ", " << pc.y;
+				// (Once for the particles of an attack, none of which touched)
+				if (std::find(m_stage.missed.begin(), m_stage.missed.end(), sc.battler) == m_stage.missed.end()) {
+					m_stage.missed.push_back(sc.battler);
+				}
 			}
 			scheduleDeferredRemove(entityId);
 		}

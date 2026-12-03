@@ -103,6 +103,8 @@ public:
 	int bondPower = 100;
 	// An unleashed hit : it cannot be interrupted
 	bool armored = false;
+	// The attack that goes touched something (a miss leaves it open)
+	bool landed = false;
 	unsigned int flash = 0;
 	// An attack : the startup (the Pokemon prepares it), the lunge of a contact skill (it hits), the recovery. The
 	// Pokemon cannot move during all of it, it can be hit (a hit during the startup cancels the attack)

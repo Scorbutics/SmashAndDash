@@ -2,6 +2,7 @@
 #include "BattleSystem.h"
 #include <cmath>
 #include <cstdlib>
+#include <utility>
 #include "../SkillComponent.h"
 #include "Core/Inputs/InputContextManager.h"
 #include "../../CustomEntityManager.h"
@@ -98,6 +99,7 @@ bool BattleSystem::useSkill(unsigned int index, ska::EntityId from, bool anyway)
 	}
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
 	// The startup : it stands still, facing its opponent (it is committed to that direction)
+	fighter.landed = false;
 	fighter.windUp = std::max(1u, skill.startup);
 	fighter.windUpDuration = fighter.windUp;
 	fighter.recoveryDuration = skill.recovery;
@@ -266,6 +268,22 @@ void BattleSystem::playTest(ska::EntityId entity, FighterComponent& fighter) {
 	}
 }
 
+void BattleSystem::whiff(ska::EntityId entity, FighterComponent& fighter, bool recovering) {
+	// (Unleashed by the bond : no)
+	if (fighter.bondTime > 0 || m_stage.reading.whiff == 0) {
+		return;
+	}
+	if (recovering) {
+		// A projectile gone far : its recovery may be over, it stands again
+		fighter.recovery = std::max(fighter.recovery, m_stage.reading.whiff);
+	} else {
+		// As the attack goes : its recovery is longer
+		fighter.recoveryDuration += m_stage.reading.whiff;
+	}
+	MarkText(m_customEM, m_stage, entity, "Raté !", 0);
+	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " missed, open";
+}
+
 void BattleSystem::retarget() {
 	// Each fighter fights the nearest fighter of the other side still standing (it keeps its opponent when there is none)
 	for (const auto entity : getEntities()) {
@@ -300,6 +318,11 @@ void BattleSystem::refresh(unsigned int ellapsedTime) {
 	m_time += delta;
 	retarget();
 
+	for (const auto shooter : std::exchange(m_stage.missed, {})) {
+		if (fighting(shooter) && !m_componentAccessor.get<FighterComponent>(shooter).landed) {
+			whiff(shooter, m_componentAccessor.get<FighterComponent>(shooter), true);
+		}
+	}
 	for (const auto entity : getEntities()) {
 		updateAttack(entity, m_componentAccessor.get<FighterComponent>(entity), delta);
 	}
@@ -560,6 +583,7 @@ void BattleSystem::contact(unsigned int index, ska::EntityId entity, FighterComp
 	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " lunges (" << skill.name << "), "
 		<< static_cast<int>(distance) << " px from its opponent : " << (target != 0 ? "it hits" : "missed");
 	if (target == 0) {
+		whiff(entity, fighter, false);
 		return;
 	}
 	auto hit = BattleHit{};
@@ -639,6 +663,9 @@ void BattleSystem::area(unsigned int index, ska::EntityId entity, FighterCompone
 				ApplySkillEffects(m_customEM, m_stage, m_rules, skill, entity, other);
 			}
 		}
+	}
+	if (touched == 0) {
+		whiff(entity, fighter, false);
 	}
 	// The effects on itself, whatever it touched
 	if (skill.selfStages != std::array<int, 3>{} && (skill.power > 0 || skill.targetStages != std::array<int, 3>{} || !skill.status.empty())) {
