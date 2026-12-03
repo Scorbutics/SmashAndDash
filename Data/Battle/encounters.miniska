@@ -341,6 +341,15 @@ sight = function(gap: int, place: int) : int do
 	return far
 end
 
+# Running is loud : how much farther (percents) a wild Pokemon sees a trainer who runs, in a zone "gap" levels above its team (the zone
+# minus the first able one) : the brake on who rushes to the high places, not their run (WorldState::heardFar)
+heard = function(gap: int) : int do
+	if gap >= 4
+		return 200
+	end
+	return 100
+end
+
 # How long the player stays out of the arena to flee (ms) : longer far below the wild Pokemon ("gap" : its level minus the player's one)
 fleeTime = function(gap: int) : int do
 	return Math.clamp(1000 + 250 * (gap - 2), 1000, 4000)

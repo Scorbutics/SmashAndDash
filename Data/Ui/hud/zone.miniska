@@ -14,17 +14,12 @@ seasonName = function(season: int) : string do
 	end
 end
 
-build = function(name: string, season: int, level: int, painted: int, runShare: int) : bool do
+build = function(name: string, season: int, level: int, painted: int) : bool do
 	wide = 460
 	line = seasonName(season) + "Pokémon sauvages : niveau " + (level: string) + " environ"
 	if painted >= 0
 		wide = 560
 		line = line + "    peint à " + (painted: string) + " %"
-		# (Not enough yet : crossed at a walk)
-		if painted < runShare
-			wide = wide + 120
-			line = line + " (course à " + (runShare: string) + " %)"
-		end
 	end
 	if Screen.large()
 		wide = wide + 130

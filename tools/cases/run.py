@@ -1,6 +1,6 @@
-"""The run (WorldState::trainerRuns) : earned at the first Croquis, then outdoors only in a region painted at least 10 % (WorldState::RunShare) :
-a new region is crossed at a walk ; in a room, always."""
-from caselib import ROOM, _num, _quiet, _scene
+"""The run (WorldState::trainerRuns) : earned at the first Croquis, then always (a new region, little painted, too). Running is loud
+(Data/Battle/encounters heard, WorldState::heardFar) : in a zone well above the team, the wild Pokemon see a running trainer from farther."""
+from caselib import ROOM, _num, _quiet, _scene, _team
 
 SEEDS = 1
 
@@ -13,24 +13,34 @@ def setup(g, t):
     g.speed(10)
     _scene(g, t.seed)
     g.eval('Character.give("run")\nDev.reply("")')
-    # (A region little painted : the first of these, east of the start, in the world (512 chunks) ; what is painted is kept in a game kept
-    # warm, the next one then)
+
+
+def regions(g, t):
+    """A new region, little painted : it runs ; a room : it runs."""
     for k in range(3, 31):
         g.warp(f"w_{253 + 8 * k}_{247 + 8 * (k % 5)}", 20, 20)
         g.wait(600)
         _quiet(g)
         if _num(g, "Map.painted()") < 10:
-            return
-
-
-def regions(g, t):
-    """A new region : walked ; painted enough : run ; a room : run."""
-    share = _num(g, "Map.painted()")
-    t.check("a new region, little painted", share < 10, share)
-    t.check("crossed at a walk", not _runs(g))
-    g.eval('Map.paint(0)\nDev.reply("")')
-    g.wait(1500)
-    t.check("painted : it runs", _runs(g), _num(g, "Map.painted()"))
+            break
+    t.check("a new region, little painted : it runs", _runs(g), _num(g, "Map.painted()"))
     g.warp(*ROOM)
     g.wait(400)
     t.check("in a room : it runs", _runs(g))
+
+
+def loud(g, t):
+    """A team far below its zone, the trainer running there : heard from farther (the log of WorldState::refreshHeard) ; walking : not."""
+    _team(g, 19, level=2)
+    g.warp("w_276_276", 20, 20)
+    g.wait(800)
+    _scene(g, t.seed, quiet=True)
+    g.eval('Character.setMovement(Engine.entity("trainer"), "walk")\nDev.reply("")')
+    for key in ("d", "a"):
+        g.press(key, 12)
+    t.check("walking : not heard farther", not t.logs("Run : the trainer runs"))
+    g.eval('Character.setMovement(Engine.entity("trainer"), "run")\nDev.reply("")')
+    for key in ("d", "a", "d"):
+        g.press(key, 12)
+    t.check("running far below its zone : heard farther", bool(t.logs("Run : the trainer runs")))
+    g.eval('Character.setMovement(Engine.entity("trainer"), "walk")\nDev.reply("")')

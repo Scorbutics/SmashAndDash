@@ -194,6 +194,10 @@ public:
 	bool holdsBrush();
 	// The trainer runs (its RunnerComponent : TrainerThings.h)
 	bool trainerRuns();
+	// Running is loud (Data/Battle/encounters heard) : the sight of a wild Pokemon toward the trainer, its own one (blocks) farther while the
+	// trainer runs in a zone well above its team ; refreshed twice a second
+	int heardFar(int sight) const;
+	void refreshHeard(unsigned int ellapsedTime);
 	// The new stages since the last call (the notices to show)
 	std::vector<std::pair<int, Carnet::Stage>> takeCarnetNews();
 	ska::cp::Space& getSpace();
@@ -322,11 +326,7 @@ public:
 	unsigned int m_paintedAge = 0;
 	// The region the player is in, the share of it told to the script last, when it was counted (ms), changed since
 	std::pair<int, int> m_paintedRegion{ -1, -1 };
-	// The share of the region the trainer is in (refreshed each second, a region changed : at once ; trainerRuns asks it each frame)
-	std::pair<int, int> m_runRegion{ -1, -1 };
-	int m_runShare = 100;
 	bool m_spawnsHeld = false;
-	unsigned int m_runAge = 0;
 	int m_paintedTold = 0;
 	unsigned int m_paintedCount = 0;
 	bool m_paintedChanged = false;
@@ -380,7 +380,6 @@ public:
 	enum class Place { Valley = 0, Land = 1, Beyond = 2, Blank = 3 };
 	Place placeAt(int x, int y);
 	// The run (its RunnerComponent : the first Croquis) works outdoors only in a region painted at least this much (percents ; trainerRuns)
-	static constexpr int RunShare = 10;
 	// The same one, changed by the storms
 	chunks::Painted& paintedWorld() { return m_painted; }
 	Storm& storm() { return *m_storm; }
@@ -462,6 +461,9 @@ private:
 	WorldImpl m_world;
 	std::unique_ptr<ChunkEntities> m_chunkEntities;
 	std::optional<ska::Point<int>> m_standing;
+	int m_heard = 100;
+	unsigned int m_heardAge = 0;
+	std::map<int, int> m_heardOf;
 public:
 	// The tools : the kept entities of the maps whose name starts so forgotten (Map.forget : maps written again under a game)
 	void forgetMaps(const std::string& prefix) { m_chunkEntities->forget(prefix); }

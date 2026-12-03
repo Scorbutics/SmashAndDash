@@ -209,6 +209,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	}
 	updatePainted(timeStep);
 	keepStanding();
+	refreshHeard(timeStep);
 	m_streamer->updateAnimations();
 	m_fade.update(timeStep);
 	m_debugDrawer.eventUpdate(timeStep);
@@ -563,8 +564,8 @@ bool WorldState::trainerRuns() {
 	if (trainer == nullptr || !m_entityManager.hasComponent<RunnerComponent>(*trainer)) {
 		return false;
 	}
-	// (Outdoors : a region crossed at a walk until its colours are worked on ; the rooms, the dungeons : always)
-	return painted() == nullptr || m_runShare >= RunShare;
+	// (Always, once earned : running is loud instead, heardFar)
+	return true;
 }
 
 bool WorldState::holdsBrush() {
@@ -840,6 +841,32 @@ const chunks::Painted* WorldState::painted() {
 	return outdoors() && m_streamer->infinite() ? &m_painted : nullptr;
 }
 
+int WorldState::heardFar(const int sight) const {
+	return std::min(16, sight * m_heard / 100);
+}
+
+void WorldState::refreshHeard(const unsigned int ellapsedTime) {
+	m_heardAge += ellapsedTime;
+	if (m_heardAge < 500) {
+		return;
+	}
+	m_heardAge = 0;
+	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
+	if (trainer == nullptr || !outdoors() || !m_entityManager.hasComponent<GridMovementComponent>(*trainer) || m_entityManager.getComponent<GridMovementComponent>(*trainer).gait != 2) {
+		m_heard = 100;
+		return;
+	}
+	const auto gap = zoneLevel() - teamLevel();
+	auto found = m_heardOf.find(gap);
+	if (found == m_heardOf.end()) {
+		found = m_heardOf.emplace(gap, m_battleRules->heard(gap)).first;
+	}
+	if (found->second != m_heard && found->second > 100) {
+		SLOG(ska::LogLevel::Info) << "Run : the trainer runs " << gap << " levels below the zone, heard " << found->second << " % as far";
+	}
+	m_heard = found->second;
+}
+
 void WorldState::keepStanding() {
 	const auto player = playerPosition();
 	if (!player || !outdoors() || m_streamer == nullptr || !m_streamer->entered() || battleStage() != nullptr) {
@@ -874,13 +901,6 @@ void WorldState::updatePainted(const unsigned int ellapsedTime) {
 	const auto size = static_cast<float>(WorldStreamer::BlockSize);
 	const auto x = static_cast<int>((player->x + size / 2.F) / size);
 	const auto y = static_cast<int>((player->y + size / 2.F) / size);
-	// The share of the region, for the run (trainerRuns)
-	m_runAge += ellapsedTime;
-	if (const auto here = worldgen::RegionOf(x, y); here != m_runRegion || m_runAge >= 1000) {
-		m_runRegion = here;
-		m_runAge = 0;
-		m_runShare = paintedPercent();
-	}
 	// The start of a new game : all sketch, until the trainer has its brush (then its village is its lesson : no big first stroke)
 	if (!holdsBrush()) {
 		return;

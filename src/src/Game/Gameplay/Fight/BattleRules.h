@@ -119,6 +119,8 @@ public:
 	int pack(int monster, int zone, int teamLevel, int roll, int roll2);
 	// How far an aggressive wild Pokemon sees the player (blocks), "gap" : its level minus the team's
 	int sight(int gap, int place = 1);
+	// Running is loud : how much farther (percents) a running trainer is seen, its team "gap" levels below the zone (encounters heard)
+	int heard(int gap);
 	// How long the player stays out of the arena to flee (ms), "gap" : the level of the wild Pokemon minus its Pokemon's
 	unsigned int fleeTime(int gap);
 	int groupSize();

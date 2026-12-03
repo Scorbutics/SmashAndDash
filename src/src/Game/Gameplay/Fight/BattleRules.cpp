@@ -299,6 +299,10 @@ int BattleRules::sight(const int gap, const int place) {
 	return static_cast<int>(std::clamp(call(m_encountersFile, "sight", { ska::NodeValue{ static_cast<ska::Integer>(gap) }, ska::NodeValue{ static_cast<ska::Integer>(place) } }, ska::Integer{ 5 }), ska::Integer{ 1 }, ska::Integer{ 14 }));
 }
 
+int BattleRules::heard(const int gap) {
+	return static_cast<int>(std::clamp(call(m_encountersFile, "heard", { ska::NodeValue{ static_cast<ska::Integer>(gap) } }, ska::Integer{ 100 }), ska::Integer{ 100 }, ska::Integer{ 300 }));
+}
+
 unsigned int BattleRules::fleeTime(const int gap) {
 	return static_cast<unsigned int>(std::clamp(call(m_encountersFile, "fleeTime", { ska::NodeValue{ static_cast<ska::Integer>(gap) } }, ska::Integer{ 1000 }), ska::Integer{ 300 }, ska::Integer{ 10000 }));
 }

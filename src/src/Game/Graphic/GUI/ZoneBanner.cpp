@@ -43,8 +43,7 @@ void ZoneBanner::graphicUpdate(ska::DrawableContainer& drawables) {
 		if (!m_piece.built() || m_piece.stale()) {
 			m_piece.begin();
 			m_piece.call("build", { ska::NodeValue{ std::make_shared<std::string>(m_zone) }, ska::NodeValue{ static_cast<ska::Integer>(m_season) },
-				ska::NodeValue{ static_cast<ska::Integer>(m_level) }, ska::NodeValue{ static_cast<ska::Integer>(m_worldState.painted() != nullptr ? m_painted : -1) },
-				ska::NodeValue{ static_cast<ska::Integer>(WorldState::RunShare) } });
+				ska::NodeValue{ static_cast<ska::Integer>(m_level) }, ska::NodeValue{ static_cast<ska::Integer>(m_worldState.painted() != nullptr ? m_painted : -1) }});
 		}
 		drawables.add(m_layer);
 	}

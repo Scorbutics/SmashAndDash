@@ -80,4 +80,6 @@ run = function(args: string[]) do
 	Test.equal((Encounters.fleeTime(0): string), "1000", "at par : a second to flee")
 	Test.equal((Encounters.fleeTime(10): string), "3000", "far above : 3 s")
 	Test.equal((Encounters.fleeTime(30): string), "4000", "never more than 4 s")
+	# Running is loud : seen twice as far 4 levels below the zone and more
+	Test.equal((Encounters.heard(0): string) + " " + (Encounters.heard(3): string) + " " + (Encounters.heard(4): string) + " " + (Encounters.heard(12): string), "100 100 200 200", "running is loud far below the zone")
 end
