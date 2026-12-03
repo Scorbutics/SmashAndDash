@@ -87,3 +87,24 @@ def bank(g, t):
     t.check("at the edge of its water", any(line.startswith("72 ") for line in _wild(g)), _wild(g))
     t.check("no battle from the bank", not t.logs("Battle : the trainer and"))
     g.set("season_30_29", 0)
+
+
+def pushed(g, t):
+    """The trainer facing north against the water, a few pixels deeper than their feet stop (a rim of a bank) : the middle of their block is
+    over the water, they are not on it : a Pokemon of the water only they touch starts no battle (WorldState::afloat)."""
+    g.speed(4)
+    mx, my = 9824, 9349
+    g.set("season_30_29", 1)
+    g.warp(f"w_{mx // 40}_{(my + 15) // 40}", mx % 40, (my + 15) % 40)
+    g.wait(800)
+    g.eval(f'Map.scene({t.seed})\nBattle.ambush(72, 5, "ordinary", "passive", {mx}, {my + 14})\nDev.reply("")')
+    g.wait(800)
+    for _ in range(8):
+        g.eval(f'Character.placeAt(Engine.entity("trainer"), {mx * 48}, {(my + 15) * 48 - 32})\n'
+               'Character.setDirection(Engine.entity("trainer"), 2)\nDev.reply("")')
+        g.press("w", 4)
+        g.wait(200)
+    g.wait(800)
+    t.check("at the edge of its water", any(line.startswith("72 ") for line in _wild(g)), _wild(g))
+    t.check("no battle from the bank", not t.logs("Battle : the trainer and"))
+    g.set("season_30_29", 0)

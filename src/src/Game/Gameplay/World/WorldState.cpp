@@ -484,12 +484,7 @@ int WorldState::biome(const int x, const int y) {
 }
 
 bool WorldState::afloat() {
-	const auto player = playerPosition();
-	if (!player || m_world.getBlockSize() == 0) {
-		return false;
-	}
-	const auto size = static_cast<float>(m_world.getBlockSize());
-	return waterBlock(static_cast<int>((player->x + size / 2.F) / size), static_cast<int>((player->y + size / 2.F) / size));
+	return m_saveManager.getGameVariable("surfing") != 0;
 }
 
 bool WorldState::boating() {

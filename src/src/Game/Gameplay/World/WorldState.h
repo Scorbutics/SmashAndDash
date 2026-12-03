@@ -186,6 +186,8 @@ public:
 	int villagePainted(int x, int y);
 	// Paints around a block of the world (outdoors), at once
 	void paintAt(int x, int y, float radius);
+	// On its water Pokemon or in its boat : what Levels/surf.miniska put the player on (not the blocks around : against a bank, the middle of their
+	// block can be over the water)
 	bool afloat();
 	bool boating();
 	// The Pokemon of the team that fights now (its place) : the first able one ; on the water, without the boat, the first able one that
