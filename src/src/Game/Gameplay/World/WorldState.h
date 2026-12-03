@@ -231,6 +231,8 @@ public:
 	int wildIn(const ska::Rectangle& blocks);
 	// The fade of the map changes
 	ScreenFade& getFade() { return m_fade; }
+	// A map about to be entered at a position (pixels, in it) can be entered without holding the frame (WorldStreamer::prepare)
+	bool prepareMap(const std::string& map, ska::Point<int> position);
 	// Battle rules and AI (scripts)
 	BattleRules& getBattleRules();
 	// The level of the first Pokemon of the team able to fight (1 : none)

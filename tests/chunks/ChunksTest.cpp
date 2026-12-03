@@ -89,8 +89,8 @@ TEST_CASE("The queues give the chunks back, in order") {
 	}
 	for (const auto synchronous : { true, false }) {
 		auto queue = chunks::MakePrepareQueue(synchronous);
-		queue->request(1, paths);
-		queue->request(2, paths);
+		queue->request(1, paths, 0);
+		queue->request(2, paths, 0);
 		auto ids = std::vector<std::uint64_t>{};
 		for (auto i = 0; i < 2000 && ids.size() < 2; i++) {
 			if (const auto prepared = queue->poll()) {
@@ -102,7 +102,7 @@ TEST_CASE("The queues give the chunks back, in order") {
 		}
 		CHECK(ids == std::vector<std::uint64_t>{ 1, 2 });
 		// Destroyed with a request on the way : it does not wait for the others
-		queue->request(3, paths);
+		queue->request(3, paths, 0);
 	}
 	std::filesystem::remove_all(folder);
 }

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -59,9 +60,12 @@ chunks::Paths chunks::PathsOf(const std::string& mapDirectory, const std::string
 chunks::Files chunks::Read(const Paths& paths) {
 	auto files = Files{};
 	for (auto i = 0; i < ImageCount; i++) {
-		auto file = std::ifstream{ paths[i], std::ios::binary };
+		auto file = std::ifstream{ paths[i], std::ios::binary | std::ios::ate };
 		if (file) {
-			files[i].assign(std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{});
+			// (At once : byte by byte, the files of a chunk took tens of milliseconds on the web)
+			files[i].resize(static_cast<std::size_t>(std::max<std::streamoff>(0, file.tellg())));
+			file.seekg(0);
+			file.read(reinterpret_cast<char*>(files[i].data()), static_cast<std::streamsize>(files[i].size()));
 		}
 	}
 	return files;
@@ -146,6 +150,13 @@ std::vector<std::uint8_t> chunks::Pack(const Images& images) {
 		Append(out, static_cast<std::uint32_t>(image.height));
 		Append(out, image.rgb);
 	}
+	Append(out, static_cast<std::uint32_t>(images.repainted.size()));
+	for (const auto& [season, chipset] : images.repainted) {
+		Append(out, static_cast<std::uint32_t>(season));
+		Append(out, static_cast<std::uint32_t>(chipset.width));
+		Append(out, static_cast<std::uint32_t>(chipset.height));
+		Append(out, chipset.rgb);
+	}
 	return out;
 }
 
@@ -154,13 +165,22 @@ chunks::Images chunks::UnpackImages(const std::uint8_t* data, std::size_t size) 
 	auto images = Images{};
 	const auto error = in.bytes();
 	images.error.assign(error.begin(), error.end());
-	for (auto& image : images.image) {
+	const auto read = [&in](worldgen::RgbImage& image) {
 		image.width = static_cast<int>(in.number());
 		image.height = static_cast<int>(in.number());
 		image.rgb = in.bytes();
 		if (image.rgb.size() != static_cast<std::size_t>(image.width) * static_cast<std::size_t>(image.height) * 3) {
 			throw std::runtime_error{ "chunk message : a wrong image" };
 		}
+	};
+	for (auto& image : images.image) {
+		read(image);
+	}
+	const auto repainted = in.number();
+	for (auto i = 0U; i < repainted; i++) {
+		auto& one = images.repainted.emplace_back();
+		one.season = static_cast<int>(in.number());
+		read(one.chipset);
 	}
 	return images;
 }

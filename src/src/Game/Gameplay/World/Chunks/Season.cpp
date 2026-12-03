@@ -1,6 +1,7 @@
 #include "Season.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include "../Generation/Noise.h"
 
 namespace {
@@ -153,54 +154,103 @@ bool chunks::WaterCell(int column, int row) {
 	return (column < 6 && row < 4) || (column < 3 && row >= 4 && row < 8);
 }
 
+namespace {
+	// The pixels x0 .. x1 - 1 of the rows y0 .. y1 - 1 of a chipset, in a season (not the summer)
+	void PaintArea(worldgen::RgbImage& chipset, const chunks::Season season, const int x0, const int x1, const int y0, const int y1) {
+		using chunks::SeasonCount;
+		using chunks::WaterCell;
+		// (The same colours come back all over : what each one becomes is kept, in its place by its bits)
+		constexpr auto Bits = 15U;
+		struct Known {
+			std::uint32_t from = 0xFFFFFFFFU;
+			std::array<std::uint8_t, 3> to{};
+			bool blue = false;
+		};
+		// (A table a season, kept from a chunk to the next)
+		static auto tables = std::array<std::vector<Known>, SeasonCount>{};
+		auto& table = tables[static_cast<std::size_t>(season)];
+		table.resize(std::size_t{ 1 } << Bits);
+		for (auto y = y0; y < y1; y++) {
+			for (auto x = x0; x < x1; x++) {
+				auto* p = chipset.at(x, y);
+				const auto colour = (static_cast<std::uint32_t>(p[0]) << 16U) | (static_cast<std::uint32_t>(p[1]) << 8U) | p[2];
+				// The colour key stays
+				if (colour == ((190U << 16U) | (151U << 8U) | 255U)) {
+					continue;
+				}
+				auto& known = table[(colour * 2654435761U) >> (32U - Bits)];
+				if (known.from != colour) {
+					float out[3];
+					const auto hsv = ToHsv(p);
+					known.blue = hsv.h > 170.F && hsv.h < 240.F;
+					Tint(season, p, hsv, out);
+					known.from = colour;
+					for (auto k = 0U; k < 3U; k++) {
+						known.to[k] = static_cast<std::uint8_t>(std::clamp(out[k] * 255.F + 0.5F, 0.F, 255.F));
+					}
+					// (Never the colour key by chance)
+					if (known.to[0] == 190 && known.to[1] == 151 && known.to[2] == 255) {
+						known.to[0] = 189;
+					}
+				}
+				// (The blue of the water cells stays)
+				if (known.blue && WaterCell(x / Tile, y / Tile)) {
+					continue;
+				}
+				std::copy(known.to.begin(), known.to.end(), p);
+			}
+		}
+	}
+}
+
 void chunks::Paint(worldgen::RgbImage& chipset, const Season season, const int keepFrom, const int keepTo) {
 	if (season == Season::Summer || chipset.width == 0) {
 		return;
 	}
-	// (The same colours come back all over : what each one becomes is kept, in its place by its bits)
-	constexpr auto Bits = 15U;
-	struct Known {
-		std::uint32_t from = 0xFFFFFFFFU;
-		std::array<std::uint8_t, 3> to{};
-	};
-	// (A table a season, kept from a chunk to the next)
-	static auto tables = std::array<std::vector<Known>, SeasonCount>{};
-	auto& table = tables[static_cast<std::size_t>(season)];
-	table.resize(std::size_t{ 1 } << Bits);
-	for (auto y = 0; y < chipset.height; y++) {
-		if (y / Tile >= keepFrom && y / Tile < keepTo) {
-			continue;
-		}
-		for (auto x = 0; x < chipset.width; x++) {
-			auto* p = chipset.at(x, y);
-			const auto colour = (static_cast<std::uint32_t>(p[0]) << 16U) | (static_cast<std::uint32_t>(p[1]) << 8U) | p[2];
-			// The colour key stays
-			if (colour == ((190U << 16U) | (151U << 8U) | 255U)) {
-				continue;
-			}
-			const auto water = WaterCell(x / Tile, y / Tile);
-			if (water) {
-				const auto c = ToHsv(p);
-				if (c.h > 170.F && c.h < 240.F) {
-					continue;
-				}
-			}
-			auto& known = table[(colour * 2654435761U) >> (32U - Bits)];
-			if (known.from != colour) {
-				float out[3];
-				Tint(season, p, ToHsv(p), out);
-				known.from = colour;
-				for (auto k = 0U; k < 3U; k++) {
-					known.to[k] = static_cast<std::uint8_t>(std::clamp(out[k] * 255.F + 0.5F, 0.F, 255.F));
-				}
-				// (Never the colour key by chance)
-				if (known.to[0] == 190 && known.to[1] == 151 && known.to[2] == 255) {
-					known.to[0] = 189;
-				}
-			}
-			std::copy(known.to.begin(), known.to.end(), p);
+	for (auto row = 0; row * Tile < chipset.height; row++) {
+		if (row < keepFrom || row >= keepTo) {
+			PaintArea(chipset, season, 0, chipset.width, row * Tile, std::min((row + 1) * Tile, chipset.height));
 		}
 	}
+}
+
+void chunks::PaintFrom(worldgen::RgbImage& chipset, const worldgen::RgbImage& read, const worldgen::RgbImage& ahead, const Season season, const int keepFrom, const int keepTo) {
+	if (season == Season::Summer || chipset.width == 0) {
+		return;
+	}
+	const auto same = chipset.width == read.width && ahead.width == read.width && ahead.height == read.height;
+	for (auto row = 0; row * Tile < chipset.height; row++) {
+		if (row >= keepFrom && row < keepTo) {
+			continue;
+		}
+		const auto bottom = std::min((row + 1) * Tile, chipset.height);
+		for (auto x = 0; x < chipset.width; x += Tile) {
+			const auto right = std::min(x + Tile, chipset.width);
+			const auto bytes = static_cast<std::size_t>(right - x) * 3;
+			auto unchanged = same && bottom <= read.height;
+			for (auto y = row * Tile; unchanged && y < bottom; y++) {
+				unchanged = std::memcmp(chipset.at(x, y), read.at(x, y), bytes) == 0;
+			}
+			if (!unchanged) {
+				PaintArea(chipset, season, x, right, row * Tile, bottom);
+				continue;
+			}
+			for (auto y = row * Tile; y < bottom; y++) {
+				std::memcpy(chipset.at(x, y), ahead.at(x, y), bytes);
+			}
+		}
+	}
+}
+
+chunks::Images chunks::Prepare(const Files& files, const unsigned int seasons) {
+	auto images = Decode(files);
+	for (auto season = 0; images.error.empty() && season < SeasonCount; season++) {
+		if ((seasons & (1U << season)) != 0 && static_cast<Season>(season) != Season::Summer) {
+			auto& one = images.repainted.emplace_back(Repainted{ season, images.image[Chipset] });
+			Paint(one.chipset, static_cast<Season>(season));
+		}
+	}
+	return images;
 }
 
 namespace {

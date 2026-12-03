@@ -4,7 +4,8 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
-#include <filesystem>
+#include <unordered_map>
+#include <unordered_set>
 #include <SDL3/SDL.h>
 #include "Core/Draw/Renderer.h"
 #include "Core/ECS/EntityManager.h"
@@ -13,6 +14,7 @@
 #include "Core/Utils/SpritePath.h"
 #include "Core/Utils/SkaConstants.h"
 #include "Graphic/GraphicComponent.h"
+#include "Graphic/SDLSurface.h"
 #include "Graphic/System/CameraSystem.h"
 #include "World/TileWorld.h"
 #include "World/Tileset.h"
@@ -501,6 +503,8 @@ void ClashArena::cutGround(int sheet, const std::map<std::array<int, 3>, std::ve
 			}
 			// The colours of the grounds around it
 			auto palette = std::vector<std::array<int, 3>>{};
+			auto inPalette = std::unordered_set<std::uint32_t>{};
+			const auto packed = [](const std::uint8_t* p) { return static_cast<std::uint32_t>(p[0]) << 16U | static_cast<std::uint32_t>(p[1]) << 8U | p[2]; };
 			for (const auto& ground : near) {
 				if (ground.x + size > image.width || ground.y + size > image.height) {
 					continue;
@@ -511,15 +515,14 @@ void ClashArena::cutGround(int sheet, const std::map<std::array<int, 3>, std::ve
 						if (isKey(g)) {
 							continue;
 						}
-						const auto colour = std::array<int, 3>{ g[0], g[1], g[2] };
-						if (std::find(palette.begin(), palette.end(), colour) == palette.end()) {
-							palette.push_back(colour);
+						if (inPalette.insert(packed(g)).second) {
+							palette.push_back({ g[0], g[1], g[2] });
 						}
 					}
 				}
 			}
 			// A pixel of the ground, or of its shadow (a colour of the ground, darker)
-			const auto groundLike = [&](const std::uint8_t* t) {
+			const auto likeGround = [&](const std::uint8_t* t) {
 				for (const auto& c : palette) {
 					if (std::abs(t[0] - c[0]) + std::abs(t[1] - c[1]) + std::abs(t[2] - c[2]) <= 9) {
 						return true;
@@ -534,6 +537,12 @@ void ClashArena::cutGround(int sheet, const std::map<std::array<int, 3>, std::ve
 					}
 				}
 				return false;
+			};
+			// (Each colour asked once : the palette is walked through for it)
+			auto asked = std::unordered_map<std::uint32_t, bool>{};
+			const auto groundLike = [&](const std::uint8_t* t) {
+				const auto found = asked.find(packed(t));
+				return found != asked.end() ? found->second : asked.emplace(packed(t), likeGround(t)).first->second;
 			};
 			// From the border of the tile inwards : the ground around the object (not the pixels inside it of the same colour)
 			auto cut = std::vector<char>(static_cast<std::size_t>(size * size), 0);
@@ -568,15 +577,16 @@ void ClashArena::cutGround(int sheet, const std::map<std::array<int, 3>, std::ve
 				stack.emplace_back(i, j - 1);
 			}
 		}
-		// A new file each time (the textures are kept by their file name)
+		// A new name each time (the textures are kept by their name)
 		static auto made = 0U;
-		const auto path = (std::filesystem::temp_directory_path() / ("sad_clash_tiles_" + std::to_string(++made) + ".bmp")).string();
-		worldgen::WriteFile(path, worldgen::EncodeBmp(image));
-		auto texture = ska::Texture{ path };
+		const auto key = ska::Color{ Key[0], Key[1], Key[2], 255 };
+		auto surface = ska::SDLSurface{};
+		surface.loadFromRgb(image.rgb.data(), image.width, image.height, &key);
+		auto texture = ska::Texture{};
+		texture.load("sad_clash_tiles_" + std::to_string(++made), std::move(surface));
 		if (texture.getWidth() > 0) {
 			m_standingTiles.insert_or_assign(sheet, std::move(texture));
 		}
-		std::remove(path.c_str());
 	} catch (const std::exception& e) {
 		SLOG(ska::LogLevel::Warn) << "Clash : the tiles that stand keep their ground (" << e.what() << ")";
 	}

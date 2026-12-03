@@ -21,7 +21,13 @@ if [ ! -f "$DEPS/lib/libSDL3_mixer.a" ]; then
 	"$ROOT/external/ska/tools/web/build_deps.sh" "$DEPS"
 fi
 
-emcmake cmake -S "$ROOT" -B "$BUILD/game" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$DEPS" -DCMAKE_FIND_ROOT_PATH="$DEPS" > /dev/null
+# SAD_WEB_PROFILE=1 : the names of the functions kept in the modules, for a CPU profile (tools/web/perf)
+LINK_FLAGS=""
+if [ -n "${SAD_WEB_PROFILE:-}" ]; then
+	LINK_FLAGS="--profiling-funcs"
+fi
+
+emcmake cmake -S "$ROOT" -B "$BUILD/game" -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$DEPS" -DCMAKE_FIND_ROOT_PATH="$DEPS" -DCMAKE_EXE_LINKER_FLAGS="$LINK_FLAGS" > /dev/null
 # The game files are packed when the page is linked : linked again at each build
 rm -f "$BUILD/game/bin/index.html"
 cmake --build "$BUILD/game" -j"$(nproc)" --target smash_and_dash_web

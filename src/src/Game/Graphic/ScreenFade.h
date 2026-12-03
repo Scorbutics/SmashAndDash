@@ -10,8 +10,9 @@ public:
 	ScreenFade();
 	~ScreenFade() override = default;
 
-	// Starts a transition : false when one is already running (the action is not done)
-	bool start(std::function<void()> atBlack);
+	// Starts a transition : false when one is already running (the action is not done). "ready" : asked at each step once black,
+	// the screen stays so until it is (a message when it lasts), then the action
+	bool start(std::function<void()> atBlack, std::function<bool()> ready = {});
 	void update(unsigned int ellapsedTime);
 	// The screen is darkening, black or lightening : the player waits
 	bool running() const { return m_phase != Phase::None; }
@@ -30,6 +31,8 @@ private:
 	Phase m_phase = Phase::None;
 	unsigned int m_time = 0;
 	std::function<void()> m_atBlack;
+	std::function<bool()> m_ready;
+	unsigned int m_waited = 0;
 	ska::Point<int> m_screenSize;
 	float m_darkness = 0.F;
 };

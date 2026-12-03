@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <deque>
 #include <fstream>
 #include <iostream>
@@ -21,6 +22,9 @@ struct chunks::Generator::State {
 	std::unique_ptr<worldgen::InfiniteWriter> writer;
 	bool synchronous = true;
 	std::set<Coordinates> written;
+	// Looked for on the disk and not there : only this generator writes it from now on (a look at the files costs the web
+	// tens of microseconds, and was made for each chunk to come, at each step)
+	std::set<Coordinates> absent;
 	std::deque<Coordinates> wishes;
 	std::deque<Coordinates> urgent;
 	std::string error;
@@ -30,6 +34,7 @@ struct chunks::Generator::State {
 	bool ready = false;
 	bool busy = false;
 	Coordinates writing;
+	std::chrono::steady_clock::time_point sent;
 	// A reply comes after the generator is gone : it is dropped
 	std::shared_ptr<bool> alive = std::make_shared<bool>(true);
 #else
@@ -130,12 +135,26 @@ bool chunks::Generator::written(Coordinates c) {
 	if (m_state->written.count(c) != 0) {
 		return true;
 	}
+	if (m_state->absent.count(c) != 0) {
+		return false;
+	}
 	// Written before (by an earlier game) : its last file is there
 	if (m_state->writer->written(c.x, c.y)) {
 		m_state->written.insert(c);
 		return true;
 	}
+	m_state->absent.insert(c);
 	return false;
+}
+
+bool chunks::Generator::awaitable() const {
+#ifdef __EMSCRIPTEN__
+	// (A worker that no longer answers : not waited for ever)
+	constexpr auto Patience = std::chrono::seconds{ 120 };
+	return !m_state->synchronous && m_state->ready && (!m_state->busy || std::chrono::steady_clock::now() - m_state->sent < Patience);
+#else
+	return false;
+#endif
 }
 
 void chunks::Generator::wish(std::vector<Coordinates> chunks) {
@@ -160,6 +179,7 @@ void chunks::Generator::forget(Coordinates c) {
 	}
 #endif
 	m_state->written.erase(c);
+	m_state->absent.erase(c);
 }
 
 void chunks::Generator::now(Coordinates c) {
@@ -191,6 +211,7 @@ void chunks::Generator::step() {
 			}
 			m_state->busy = true;
 			m_state->writing = c;
+			m_state->sent = std::chrono::steady_clock::now();
 			auto request = std::to_string(c.x) + " " + std::to_string(c.y);
 			auto* call = new std::pair<std::shared_ptr<State>, std::shared_ptr<bool>>{ m_state, m_state->alive };
 			emscripten_call_worker(m_state->worker, "writeChunk", request.data(), static_cast<int>(request.size()), &Generator::Written, call);
@@ -274,6 +295,8 @@ void chunks::Generator::Written(char* data, int size, void* argument) {
 				<< std::string(files[0].second.begin(), files[0].second.end()) << std::endl;
 		} else {
 			WriteBundle(files, state.writer->folder());
+			std::cout << "Chunk generator : the chunk " << state.writing.x << " " << state.writing.y << " written by the worker in "
+				<< std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - state.sent).count() << " ms" << std::endl;
 		}
 	} catch (const std::exception& e) {
 		std::cerr << "Chunk generator : the files of the chunk " << state.writing.x << " " << state.writing.y << " : " << e.what() << std::endl;

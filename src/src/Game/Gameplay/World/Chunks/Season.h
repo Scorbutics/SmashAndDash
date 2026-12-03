@@ -41,6 +41,11 @@ namespace chunks {
 	// The colours of a chipset in a season
 	// (The rows of cells from "keepFrom" to "keepTo" (excluded) keep their colours : drawn as they are, the cells of the Etudes)
 	void Paint(worldgen::RgbImage& chipset, Season season, int keepFrom = -1, int keepTo = -1);
+	// The same, of a chipset changed since "read" was painted into "ahead" : its cells not changed are taken from there, the
+	// others (changed, added) painted. Comparing costs far less than painting
+	void PaintFrom(worldgen::RgbImage& chipset, const worldgen::RgbImage& read, const worldgen::RgbImage& ahead, Season season, int keepFrom = -1, int keepTo = -1);
+	// The images of a chunk (Decode), its chipset repainted ahead in each of these seasons (a bit each : 1 << season)
+	Images Prepare(const Files& files, unsigned int seasons);
 	// The water of the blocks where "frozen" is ice, walked on : cells added below its chipset, the ground drawn with them (as Dry). How
 	// many blocks froze
 	int Freeze(Images& images, const worldgen::RgbImage& corr, const std::function<bool(int, int)>& frozen);

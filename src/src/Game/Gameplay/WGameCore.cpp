@@ -84,8 +84,11 @@ bool WGameCore::onTeleport(MapEvent& me) {
 		switchState(me);
 		return true;
 	}
+	// (The web : a part of the world never walked is written first, the screen black meanwhile)
 	m_worldState->getFade().start([this, event = me]() {
 		switchState(event);
+	}, [this, map = me.mapName, position = me.position]() {
+		return m_worldState->prepareMap(map, { static_cast<int>(position.x), static_cast<int>(position.y) });
 	});
 	return true;
 }

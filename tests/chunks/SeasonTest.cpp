@@ -140,3 +140,28 @@ TEST_CASE("[Season] the summer dries the shallow water") {
 	CHECK(Dry(wet, corr, [](int, int) { return Depth::Deep; }) == 0);
 	CHECK(wet.image[Chipset].height == 8 * 48);
 }
+
+TEST_CASE("a chipset repainted ahead and changed since : as painted whole") {
+	auto read = worldgen::RgbImage{ 6 * 48, 9 * 48 };
+	for (auto i = std::size_t{ 0 }; i < read.rgb.size(); i++) {
+		read.rgb[i] = static_cast<std::uint8_t>(i * 37 + i / 911);
+	}
+	for (const auto season : { Season::Spring, Season::Autumn, Season::Winter }) {
+		auto ahead = read;
+		Paint(ahead, season);
+		// A cell changed (a water cell, one of the ground), a row of cells added, a row kept as drawn
+		auto changed = read;
+		changed.at(3, 5)[0] ^= 0x55;
+		changed.at(4 * 48 + 7, 8 * 48 + 2)[2] ^= 0x3C;
+		changed.height += 48;
+		for (auto i = 0; i < 6 * 48 * 48 * 3; i++) {
+			changed.rgb.push_back(static_cast<std::uint8_t>(i * 11));
+		}
+		auto whole = changed;
+		Paint(whole, season, 2, 3);
+		auto from = changed;
+		PaintFrom(from, read, ahead, season, 2, 3);
+		CHECK(from.rgb == whole.rgb);
+		CHECK(whole.rgb != changed.rgb);
+	}
+}

@@ -11,8 +11,8 @@ namespace worldgen {
 
 namespace chunks {
 	// The chunks of an infinite world written as the player comes near them (worldgen::InfiniteWriter, plain C++,
-	// tests/chunks) : on a thread (native), a web worker (the web : world_worker.js, its files sent back ; a chunk wanted
-	// at once is written in the page), else in the steps of the game (the fixed step runs : the same chunks at the same
+	// tests/chunks) : on a thread (native), a web worker (the web : world_worker.js, its files sent back ; waited for by a warp
+	// and the walk, WorldStreamer ; a chunk wanted at once all the same is written in the page), else in the steps of the game (the fixed step runs : the same chunks at the same
 	// steps every time)
 	class Generator {
 	public:
@@ -25,11 +25,14 @@ namespace chunks {
 		bool synchronous() const;
 		// The files of a chunk are there
 		bool written(Coordinates c);
+		// A chunk not there yet can be waited for : it comes while the game goes on (the web : its worker is up). Else it is
+		// written at once (now)
+		bool awaitable() const;
 		// The chunks to write, the most urgent first (replaces the wishes before)
 		void wish(std::vector<Coordinates> chunks);
-		// A chunk written now (waits for the thread)
 		// A chunk to write again (its files broken : its marker removed) : not known as written any more
 		void forget(Coordinates c);
+		// A chunk written now (waits for the thread)
 		void now(Coordinates c);
 		// A step of the game : synchronous, the first chunk wished written
 		void step();

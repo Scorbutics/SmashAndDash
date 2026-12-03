@@ -460,6 +460,12 @@ bool borders::Borders::blankAt(const int x, const int y) const {
 }
 
 bool borders::Borders::inCrossing(const Crossing& c, const int x, const int y) const {
+	// (Far from its middle : not in it, whatever the shape of its border. Asked for each block of the paper of a chunk as it
+	// comes, many times : the angles and the waves below cost a phone)
+	constexpr auto Reach = 64;
+	if (std::abs(x - c.at.first) > Reach || std::abs(y - c.at.second) > Reach) {
+		return false;
+	}
 	if (c.line == Island) {
 		const auto [u, t] = IslandFrame(c, x, y);
 		return std::abs(u) <= CrossingWidth / 2. + 0.5 && std::abs(t) <= Paper / 2.;

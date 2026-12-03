@@ -137,6 +137,11 @@ namespace worldgen {
 		// given before may be kept by the caller
 		std::size_t cached() const;
 		void forget();
+		// The same, their memory freed later, a bit at each call of release (hundreds of thousands of values freed at once hold
+		// a frame of the game)
+		void forgetLater();
+		// Frees "count" values of what was forgotten later, a village among them
+		void release(std::size_t count);
 
 	private:
 		struct RoadEntry {
@@ -153,6 +158,15 @@ namespace worldgen {
 		std::map<std::pair<Cell2, Cell2>, RoadEntry> m_roads;
 		std::map<Cell2, std::unordered_set<std::uint64_t>> m_cellRoads;
 		std::map<Cell2, std::vector<Cell2>> m_nearest;
+		// What was forgotten, not freed yet (forgetLater)
+		struct Forgotten {
+			std::unordered_map<std::uint64_t, Biome> climate, base;
+			std::map<Cell2, std::unique_ptr<CellVillage>> villages;
+			std::map<std::pair<Cell2, Cell2>, RoadEntry> roads;
+			std::map<Cell2, std::unordered_set<std::uint64_t>> cellRoads;
+			std::map<Cell2, std::vector<Cell2>> nearest;
+		};
+		Forgotten m_forgotten;
 		std::unordered_set<std::uint64_t> m_ford;
 		Moats m_moats;
 		std::map<Cell2, std::optional<Block>> m_moat;

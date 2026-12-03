@@ -1,5 +1,6 @@
 #include <deque>
 #include "ChunkPrepareQueue.h"
+#include "Season.h"
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
 #else
@@ -11,8 +12,8 @@
 namespace {
 	class InlineQueue : public chunks::PrepareQueue {
 	public:
-		void request(std::uint64_t id, const chunks::Paths& paths) override {
-			m_done.push_back({ id, chunks::Decode(chunks::Read(paths)) });
+		void request(std::uint64_t id, const chunks::Paths& paths, const unsigned int seasons) override {
+			m_done.push_back({ id, chunks::Prepare(chunks::Read(paths), seasons) });
 		}
 		std::optional<chunks::Prepared> poll() override {
 			if (m_done.empty()) {
@@ -35,8 +36,10 @@ namespace {
 		// (The replies still to come are dropped with the worker)
 		~WorkerQueue() override { emscripten_destroy_worker(m_worker); }
 
-		void request(std::uint64_t id, const chunks::Paths& paths) override {
+		void request(std::uint64_t id, const chunks::Paths& paths, const unsigned int seasons) override {
+			// (The seasons, a byte, then the files)
 			auto message = chunks::Pack(chunks::Read(paths));
+			message.insert(message.begin(), static_cast<std::uint8_t>(seasons));
 			// Released by the reply
 			auto* call = new Call{ m_state, id };
 			emscripten_call_worker(m_worker, "prepareChunk", reinterpret_cast<char*>(message.data()), static_cast<int>(message.size()), &WorkerQueue::Reply, call);
@@ -76,6 +79,11 @@ namespace {
 	};
 #else
 	class ThreadQueue : public chunks::PrepareQueue {
+		struct Request {
+			std::uint64_t id = 0;
+			chunks::Paths paths;
+			unsigned int seasons = 0;
+		};
 	public:
 		ThreadQueue() : m_thread([this]() { run(); }) {}
 		~ThreadQueue() override {
@@ -87,10 +95,10 @@ namespace {
 			m_thread.join();
 		}
 
-		void request(std::uint64_t id, const chunks::Paths& paths) override {
+		void request(std::uint64_t id, const chunks::Paths& paths, const unsigned int seasons) override {
 			{
 				const auto lock = std::lock_guard<std::mutex>{ m_mutex };
-				m_requests.push_back({ id, paths });
+				m_requests.push_back({ id, paths, seasons });
 			}
 			m_wake.notify_one();
 		}
@@ -108,7 +116,7 @@ namespace {
 	private:
 		void run() {
 			while (true) {
-				auto request = std::pair<std::uint64_t, chunks::Paths>{};
+				auto request = Request{};
 				{
 					auto lock = std::unique_lock<std::mutex>{ m_mutex };
 					m_wake.wait(lock, [this]() { return m_stop || !m_requests.empty(); });
@@ -118,9 +126,9 @@ namespace {
 					request = std::move(m_requests.front());
 					m_requests.pop_front();
 				}
-				auto prepared = chunks::Prepared{ request.first, {} };
+				auto prepared = chunks::Prepared{ request.id, {} };
 				try {
-					prepared.images = chunks::Decode(chunks::Read(request.second));
+					prepared.images = chunks::Prepare(chunks::Read(request.paths), request.seasons);
 				} catch (const std::exception& e) {
 					prepared.images.error = e.what();
 				}
@@ -131,7 +139,7 @@ namespace {
 
 		std::mutex m_mutex;
 		std::condition_variable m_wake;
-		std::deque<std::pair<std::uint64_t, chunks::Paths>> m_requests;
+		std::deque<Request> m_requests;
 		std::deque<chunks::Prepared> m_done;
 		bool m_stop = false;
 		// Started last : it uses the others

@@ -60,6 +60,17 @@ namespace {
 		return std::ifstream{ MapIni(name) }.good();
 	}
 
+	// A region after the other, in the order they come first : the writer keeps only a few regions built, going from one to
+	// another and back builds them again
+	void ByRegion(const std::vector<chunks::Coordinates>::iterator first, const std::vector<chunks::Coordinates>::iterator last) {
+		const auto regionOf = [](const chunks::Coordinates& c) { return std::make_pair(c.x / worldgen::RegionChunks, c.y / worldgen::RegionChunks); };
+		auto order = std::map<std::pair<int, int>, std::size_t>{};
+		for (auto it = first; it != last; ++it) {
+			order.emplace(regionOf(*it), order.size());
+		}
+		std::stable_sort(first, last, [&](const auto& a, const auto& b) { return order.at(regionOf(a)) < order.at(regionOf(b)); });
+	}
+
 	chunks::Grid GridOf(const std::string& map) {
 		const auto chunk = chunks::Parse(map);
 		// The outdoors of an infinite world : WorldChunks x WorldChunks chunks, written as the player comes near them
@@ -323,17 +334,43 @@ ska::Point<int> WorldStreamer::enter(const std::string& map, const ska::Point<in
 	return block;
 }
 
+bool WorldStreamer::prepare(const std::string& map, const ska::Point<int> localBlock) {
+	m_awaited.clear();
+	const auto chunk = chunks::Parse(map);
+	// (A room, a dungeon : there already. No worker to wait for : written as it is entered)
+	if (!chunk || m_generator == nullptr || m_generator->folder() != WorldDirectory() || !m_generator->awaitable() || !worldgen::InfiniteSeed(WorldDirectory())) {
+		return true;
+	}
+	const auto grid = chunks::Grid{ worldgen::WorldChunks, worldgen::WorldChunks, worldgen::Chunk, worldgen::Chunk, {} };
+	for (const auto& c : grid.around(chunk->x * worldgen::Chunk + localBlock.x, chunk->y * worldgen::Chunk + localBlock.y, chunks::LoadRadius)) {
+		if (!m_generator->written(c)) {
+			m_awaited.push_back(c);
+		}
+	}
+	if (m_awaited.empty()) {
+		return true;
+	}
+	ByRegion(m_awaited.begin(), m_awaited.end());
+	m_generator->wish(m_awaited);
+	m_generator->step();
+	return false;
+}
+
 void WorldStreamer::leave() {
 	while (!m_chunks.empty()) {
 		unload(m_chunks.begin()->first);
 	}
 	// What is being prepared is for this world : thrown away when it comes
 	m_pending.clear();
+	m_awaited.clear();
 	m_ready.clear();
 	m_staged = std::nullopt;
 }
 
 void WorldStreamer::update(const ska::Point<int> block) {
+	if (m_heights != nullptr) {
+		m_heights->release(3000);
+	}
 	while (auto prepared = m_queue->poll()) {
 		const auto found = m_pending.find(prepared->id);
 		if (found != m_pending.end()) {
@@ -366,8 +403,8 @@ void WorldStreamer::update(const ska::Point<int> block) {
 			busy = true;
 		}
 	}
-	// An infinite world : the chunks to write, the nearest first
-	if (generating()) {
+	// An infinite world : the chunks to write, the nearest first (those of a map about to be entered first of all : prepare)
+	if (generating() && m_awaited.empty()) {
 		auto wishes = std::vector<chunks::Coordinates>{};
 		const auto radius = m_generator->synchronous() ? chunks::LoadRadius : GenerateRadius;
 		for (const auto& c : m_grid.around(block.x, block.y, radius)) {
@@ -375,6 +412,8 @@ void WorldStreamer::update(const ska::Point<int> block) {
 				wishes.push_back(c);
 			}
 		}
+		// (Out of those to load : a region after the other)
+		ByRegion(std::find_if(wishes.begin(), wishes.end(), [&](const auto& c) { return m_grid.distance(c, block.x, block.y) > chunks::LoadRadius; }), wishes.end());
 		m_generator->wish(std::move(wishes));
 		m_generator->step();
 	}
@@ -388,6 +427,11 @@ void WorldStreamer::update(const ska::Point<int> block) {
 			continue;
 		}
 		if (m_grid.distance(c, block.x, block.y) <= chunks::VisibleRadius) {
+			// (Not written yet, and on its way : writing it here would freeze the game for seconds, a region to plan. The game
+			// goes on, the trainer does not walk into it : present)
+			if (generating() && m_generator->awaitable() && !m_generator->written(c)) {
+				continue;
+			}
 			// The player would see it missing : now
 			loadNow(c);
 			busy = true;
@@ -409,10 +453,21 @@ void WorldStreamer::update(const ska::Point<int> block) {
 		if (!pending && !staged && m_pending.size() < PendingMax) {
 			const auto id = ++m_lastRequest;
 			m_pending.emplace(id, c);
-			m_queue->request(id, pathsOf(c));
+			auto wanted = 0U;
+			if (const auto seasons = seasonsOf(c); seasons) {
+				wanted |= 1U << static_cast<unsigned int>(seasons->base);
+				for (const auto& o : seasons->over) {
+					wanted |= 1U << static_cast<unsigned int>(o.season);
+				}
+			}
+			m_queue->request(id, pathsOf(c), wanted);
 		}
 	}
 	settings(block);
+}
+
+bool WorldStreamer::present(const int x, const int y) const {
+	return m_chunks.count(m_grid.at(x, y)) != 0;
 }
 
 void WorldStreamer::openGenerator() {
@@ -736,6 +791,8 @@ int WorldStreamer::paperAlpha(const int x, const int y, const int i, const int j
 }
 
 WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::Images images) {
+	// (The chipset as read, when it was repainted ahead : the cells changed from here on are painted here, PaintFrom)
+	const auto asRead = images.repainted.empty() ? worldgen::RgbImage{} : images.image[chunks::Chipset];
 	const auto name = m_grid.name(c);
 	// (A chunk whose files cannot be read, a world that writes its chunks : written again at once, read again ; else nothing to play)
 	if (!images.error.empty() && generating()) {
@@ -924,7 +981,7 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 				return depth == chunks::Depth::Shallow && season(x, y) != chunks::Season::Summer ? chunks::Depth::Deep : depth;
 			}, originX, originY);
 			if (m_heights->cached() > 400000) {
-				m_heights->forget();
+				m_heights->forgetLater();
 			}
 		}
 		if (has(chunks::Season::Winter)) {
@@ -932,11 +989,19 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 				return season(x, y) == chunks::Season::Winter && (m_borders == nullptr || m_borders->crossingAt(m_grid.originX(c) + x, m_grid.originY(c) + y) < 0);
 			});
 		}
+		const auto paint = [&](worldgen::RgbImage& chipset, const chunks::Season in) {
+			const auto ahead = std::find_if(images.repainted.begin(), images.repainted.end(), [in](const auto& r) { return r.season == static_cast<int>(in); });
+			if (ahead != images.repainted.end()) {
+				chunks::PaintFrom(chipset, asRead, ahead->chipset, in, drawn.first, drawn.second);
+			} else {
+				chunks::Paint(chipset, in, drawn.first, drawn.second);
+			}
+		};
 		for (const auto& o : seasons->over) {
 			over.emplace_back(&o, images.image[chunks::Chipset]);
-			chunks::Paint(over.back().second, o.season, drawn.first, drawn.second);
+			paint(over.back().second, o.season);
 		}
-		chunks::Paint(images.image[chunks::Chipset], seasons->base, drawn.first, drawn.second);
+		paint(images.image[chunks::Chipset], seasons->base);
 		SLOG(ska::LogLevel::Info) << "Chunk " << name << " seasons : " << (1 + over.size()) << ", " << dried << " blocks dried, " << frozen << " frozen, "
 			<< std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
 	}
@@ -961,6 +1026,7 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 		chunk->tileset->setBlend(std::move(blend));
 	}
 	MarkWater(*chunk->tileset);
+	images.repainted.clear();
 	return { c, std::move(chunk), std::move(images) };
 }
 

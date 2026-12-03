@@ -1706,8 +1706,9 @@ WalkerScriptModule::WalkerScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	(void) ged;
 	// Nothing without the development console : a game played does not walk by itself
 	const auto order = [&vm, &worldState](const std::function<void(Walker&)>& give) {
-		if (!ska::DevConsole::get().opened()) {
-			throw std::runtime_error("Walker : only with the development console (SKA_CONSOLE)");
+		// (The web : its console is DevHooks, SAD_WEB_CONSOLE)
+		if (!ska::DevConsole::get().opened() && std::getenv("SAD_WEB_CONSOLE") == nullptr) {
+			throw std::runtime_error("Walker : only with the development console (SKA_CONSOLE, SAD_WEB_CONSOLE)");
 		}
 		if (worldState.walker().busy()) {
 			throw std::runtime_error("Walker : an order is already going on");

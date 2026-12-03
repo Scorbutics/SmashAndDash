@@ -21,34 +21,61 @@ namespace {
 	public:
 		Bits(const std::uint8_t* data, std::size_t size) : m_data(data), m_size(size) {}
 		unsigned bits(int need) {
-			auto value = static_cast<std::uint64_t>(m_buffer);
-			while (m_count < need) {
-				value |= static_cast<std::uint64_t>(byte()) << m_count;
-				m_count += 8;
+			if (m_count < need) {
+				fill();
+				if (m_count < need) {
+					throw std::runtime_error{ "inflate : the data ends too soon" };
+				}
 			}
-			m_buffer = static_cast<std::uint32_t>(value >> need);
-			m_count -= need;
-			return static_cast<unsigned>(value & ((std::uint64_t{ 1 } << need) - 1));
+			const auto value = static_cast<unsigned>(m_buffer & ((std::uint64_t{ 1 } << need) - 1));
+			skip(need);
+			return value;
 		}
-		void align() { m_buffer = 0; m_count = 0; }
+		// The next bits, not taken ("available" : how many of them there are, the others 0)
+		unsigned peek(int need, int& available) {
+			if (m_count < need) {
+				fill();
+			}
+			available = m_count;
+			return static_cast<unsigned>(m_buffer & ((std::uint64_t{ 1 } << need) - 1));
+		}
+		void skip(int count) {
+			m_buffer >>= count;
+			m_count -= count;
+		}
+		// To the next byte (the whole bytes read ahead are given back)
+		void align() {
+			m_pos -= static_cast<std::size_t>(m_count / 8);
+			m_buffer = 0;
+			m_count = 0;
+		}
 		std::uint8_t byte() {
 			if (m_pos >= m_size) {
 				throw std::runtime_error{ "inflate : the data ends too soon" };
 			}
 			return m_data[m_pos++];
 		}
-		std::size_t pos() const { return m_pos; }
+		std::size_t pos() const { return m_pos - static_cast<std::size_t>(m_count / 8); }
 	private:
+		void fill() {
+			while (m_count <= 56 && m_pos < m_size) {
+				m_buffer |= static_cast<std::uint64_t>(m_data[m_pos++]) << m_count;
+				m_count += 8;
+			}
+		}
 		const std::uint8_t* m_data;
 		std::size_t m_size;
 		std::size_t m_pos = 0;
-		std::uint32_t m_buffer = 0;
+		std::uint64_t m_buffer = 0;
 		int m_count = 0;
 	};
 
 	struct Huffman {
 		std::array<int, 16> count{};
 		std::vector<int> symbol;
+		// The codes of Fast bits or less, by the next bits as they come : symbol << 4 | length ; 0 : longer, decoded bit by bit
+		static constexpr int Fast = 9;
+		std::array<std::uint16_t, 1 << Fast> quick{};
 
 		Huffman(const int* lengths, int n) : symbol(static_cast<std::size_t>(n)) {
 			for (auto s = 0; s < n; s++) {
@@ -63,9 +90,33 @@ namespace {
 					symbol[static_cast<std::size_t>(offs[static_cast<std::size_t>(lengths[s])]++)] = s;
 				}
 			}
+			auto code = 0, index = 0;
+			for (auto len = 1; len <= Fast; len++) {
+				code <<= 1;
+				for (auto k = 0; k < count[static_cast<std::size_t>(len)]; k++, code++, index++) {
+					// (The bits of a code come from its highest : reversed in the stream ; more codes than a length has : a bad set,
+					// met bit by bit)
+					if (code >= (1 << len)) {
+						continue;
+					}
+					auto reversed = 0;
+					for (auto bit = 0; bit < len; bit++) {
+						reversed |= ((code >> bit) & 1) << (len - 1 - bit);
+					}
+					for (auto at = reversed; at < (1 << Fast); at += 1 << len) {
+						quick[static_cast<std::size_t>(at)] = static_cast<std::uint16_t>(symbol[static_cast<std::size_t>(index)] << 4 | len);
+					}
+				}
+			}
 		}
 
 		int decode(Bits& in) const {
+			auto available = 0;
+			const auto entry = quick[in.peek(Fast, available)];
+			if (entry != 0 && (entry & 15) <= available) {
+				in.skip(entry & 15);
+				return entry >> 4;
+			}
 			auto code = 0, first = 0, index = 0;
 			for (auto len = 1; len < 16; len++) {
 				code |= static_cast<int>(in.bits(1));
@@ -273,11 +324,15 @@ worldgen::RgbImage worldgen::DecodePng(const std::vector<std::uint8_t>& file) {
 }
 
 worldgen::RgbImage worldgen::ReadPng(const std::string& path) {
-	auto in = std::ifstream{ path, std::ios::binary };
+	auto in = std::ifstream{ path, std::ios::binary | std::ios::ate };
 	if (!in) {
 		throw std::runtime_error{ "png : cannot read " + path };
 	}
-	return DecodePng(std::vector<std::uint8_t>(std::istreambuf_iterator<char>{ in }, std::istreambuf_iterator<char>{}));
+	// (At once : byte by byte, a chipset took tens of milliseconds on the web)
+	auto bytes = std::vector<std::uint8_t>(static_cast<std::size_t>(std::max<std::streamoff>(0, in.tellg())));
+	in.seekg(0);
+	in.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+	return DecodePng(bytes);
 }
 
 std::vector<std::uint8_t> worldgen::EncodeBmp(const RgbImage& image) {

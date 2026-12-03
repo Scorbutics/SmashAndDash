@@ -18,7 +18,9 @@
 namespace {
 	void Console(WorldState& worldState) {
 		static const auto enabled = std::getenv("SAD_WEB_CONSOLE") != nullptr;
-		if (!enabled) {
+		// (A look at the files : not at each step, it would weigh on what the tools measure)
+		static auto steps = 0U;
+		if (!enabled || ++steps % 8 != 0) {
 			return;
 		}
 		static constexpr auto In = "/sad-console.in";

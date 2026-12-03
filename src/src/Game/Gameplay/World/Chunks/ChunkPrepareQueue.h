@@ -15,7 +15,8 @@ namespace chunks {
 	class PrepareQueue {
 	public:
 		virtual ~PrepareQueue() = default;
-		virtual void request(std::uint64_t id, const Paths& paths) = 0;
+		// "seasons" : those its chipset is repainted in ahead (a bit each : 1 << season, Chunks/Season.h Prepare)
+		virtual void request(std::uint64_t id, const Paths& paths, unsigned int seasons) = 0;
 		// A chunk prepared, none when no new one is ready
 		virtual std::optional<Prepared> poll() = 0;
 	};

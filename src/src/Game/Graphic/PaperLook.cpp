@@ -127,6 +127,20 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 	constexpr auto Parts = 8;
 	constexpr auto Part = Cell / Parts;
 	const auto alpha = [&](const float x, const float y) { return painted->at(x / Block, y / Block) * kept; };
+	// (The squares of a screen, hundreds : drawn all at once, those side by side of one value as one ; a call for each weighed
+	// on a phone)
+	static auto squares = std::vector<std::pair<unsigned char, ska::Rectangle>>{};
+	squares.clear();
+	const auto draw = [&](const unsigned char value, const ska::Rectangle& box) {
+		if (!squares.empty()) {
+			auto& [last, run] = squares.back();
+			if (value == last && box.y == run.y && box.h == run.h && box.x == run.x + run.w) {
+				run.w += box.w;
+				return;
+			}
+		}
+		squares.emplace_back(value, box);
+	};
 	const auto left = display.x / Cell * Cell - Cell / 2, top = display.y / Cell * Cell - Cell / 2;
 	for (auto y = top; y < display.y + display.h + Cell; y += Cell) {
 		for (auto x = left; x < display.x + display.w + Cell; x += Cell) {
@@ -135,7 +149,7 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 			const float a = alpha(fx, fy), b = alpha(fx + Cell, fy), c = alpha(fx, fy + Cell), d = alpha(fx + Cell, fy + Cell);
 			if (a == b && a == c && a == d) {
 				if (a < 1.F) {
-					renderer.drawAlphaRect(WorldAlpha(a), ska::Rectangle{ x - display.x, y - display.y, Cell, Cell });
+					draw(WorldAlpha(a), ska::Rectangle{ x - display.x, y - display.y, Cell, Cell });
 				}
 				continue;
 			}
@@ -144,7 +158,7 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 				for (auto i = 0; i < Parts; i++) {
 					const auto u = (static_cast<float>(i) + 0.5F) / Parts;
 					const auto value = (a * (1.F - u) + b * u) * (1.F - v) + (c * (1.F - u) + d * u) * v;
-					renderer.drawAlphaRect(WorldAlpha(value), ska::Rectangle{ x + i * Part - display.x, y + j * Part - display.y, Part, Part });
+					draw(WorldAlpha(value), ska::Rectangle{ x + i * Part - display.x, y + j * Part - display.y, Part, Part });
 				}
 			}
 		}
@@ -157,19 +171,20 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 		for (auto bx = display.x / Block - 1; bx <= (display.x + display.w) / Block + 1; bx++) {
 			const auto kind = world.paperKind(bx, by);
 			if (kind == 3) {
-				renderer.drawAlphaRect(static_cast<unsigned char>(WorldStreamer::PaperFaded), ska::Rectangle{ bx * Block - display.x, by * Block - display.y, Block, Block });
+				draw(static_cast<unsigned char>(WorldStreamer::PaperFaded), ska::Rectangle{ bx * Block - display.x, by * Block - display.y, Block, Block });
 			} else if (kind == 2) {
-				renderer.drawAlphaRect(static_cast<unsigned char>(world.paperAlpha(bx, by, Pieces / 2, Pieces / 2)), ska::Rectangle{ bx * Block - display.x, by * Block - display.y, Block, Block });
+				draw(static_cast<unsigned char>(world.paperAlpha(bx, by, Pieces / 2, Pieces / 2)), ska::Rectangle{ bx * Block - display.x, by * Block - display.y, Block, Block });
 			} else if (kind == 1) {
 				for (auto j = 0; j < Pieces; j++) {
 					for (auto i = 0; i < Pieces; i++) {
 						const auto alpha = world.paperAlpha(bx, by, i, j);
 						if (alpha < 255) {
-							renderer.drawAlphaRect(static_cast<unsigned char>(alpha), ska::Rectangle{ bx * Block + i * Small - display.x, by * Block + j * Small - display.y, Small, Small });
+							draw(static_cast<unsigned char>(alpha), ska::Rectangle{ bx * Block + i * Small - display.x, by * Block + j * Small - display.y, Small, Small });
 						}
 					}
 				}
 			}
 		}
 	}
+	renderer.drawAlphaRects(squares);
 }

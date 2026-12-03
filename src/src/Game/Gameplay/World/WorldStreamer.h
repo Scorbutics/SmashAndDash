@@ -41,6 +41,10 @@ public:
 	// The world of a map (its outdoors, or this room alone), its chunks around a block of this map loaded at once ; the
 	// block in the world is given. The chunks of the world before are left first (leave)
 	ska::Point<int> enter(const std::string& map, ska::Point<int> localBlock, ska::cp::Space& space);
+	// Before entering a map at a block of it : its chunks of the infinite world there, written (true). Else they are asked to
+	// the world worker (the web), ahead of the others : asked again at each step until they are, the game going on ; entering
+	// at once would write them in the page, frozen for seconds
+	bool prepare(const std::string& map, ska::Point<int> localBlock);
 	// All the chunks leave (their entities kept)
 	void leave();
 	// A step : the chunks to come around the player (its block in the world), the ones to leave
@@ -98,6 +102,9 @@ public:
 	// The blank hole a block of the world is in (World/Dungeon/Places hole : HoleRadius around its middle), not cleared yet (the variable
 	// tache_<x>_<y>) : its middle ; none
 	std::optional<worldgen::Block> holeAt(int x, int y) const;
+	// The chunk of this block of the world is there (the web : one still being written is not waited for in the page ; the
+	// trainer stays out of it : WorldState keepStanding)
+	bool present(int x, int y) const;
 	int paperAlpha(int x, int y, int i, int j) const;
 	// The block in front of the door of the workshop of the start village (the way home : Levels/home.miniska) ; none : no infinite world
 	std::optional<ska::Point<int>> home() const;
@@ -171,6 +178,8 @@ private:
 	// Asked to the queue (by request id), prepared and not on the map yet
 	std::unique_ptr<chunks::PrepareQueue> m_queue;
 	std::map<std::uint64_t, chunks::Coordinates> m_pending;
+	// A map about to be entered : its chunks not written yet (prepare)
+	std::vector<chunks::Coordinates> m_awaited;
 	std::map<chunks::Coordinates, chunks::Images> m_ready;
 	std::optional<Staged> m_staged;
 	std::uint64_t m_lastRequest = 0;

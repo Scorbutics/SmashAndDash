@@ -22,8 +22,15 @@ namespace chunks {
 	using Paths = std::array<std::string, ImageCount>;
 	using Files = std::array<std::vector<std::uint8_t>, ImageCount>;
 
+	// The chipset repainted in a season (Chunks/Season.h), ahead : as read
+	struct Repainted {
+		int season = 0;
+		worldgen::RgbImage chipset;
+	};
+
 	struct Images {
 		std::array<worldgen::RgbImage, ImageCount> image;
+		std::vector<Repainted> repainted;
 		// Not empty : the chunk could not be read
 		std::string error;
 	};

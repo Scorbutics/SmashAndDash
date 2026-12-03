@@ -896,7 +896,8 @@ void WorldState::keepStanding() {
 	}
 	const auto size = static_cast<float>(WorldStreamer::BlockSize);
 	const auto here = ska::Point<int>{ static_cast<int>((player->x + size / 2.F) / size), static_cast<int>((player->y + size * 0.75F) / size) };
-	if (m_streamer->standable(here.x, here.y)) {
+	const auto present = m_streamer->present(here.x, here.y);
+	if (present && m_streamer->standable(here.x, here.y)) {
 		m_standing = here;
 		return;
 	}
@@ -904,7 +905,7 @@ void WorldState::keepStanding() {
 	if (!m_standing || trainer == nullptr) {
 		return;
 	}
-	SLOG(ska::LogLevel::Info) << "Invariant : the trainer on the paper at block (" << here.x << ", " << here.y << "), put back on (" << m_standing->x << ", " << m_standing->y << ")";
+	SLOG(ska::LogLevel::Info) << "Invariant : the trainer " << (present ? "on the paper" : "on a chunk still to come") << " at block (" << here.x << ", " << here.y << "), put back on (" << m_standing->x << ", " << m_standing->y << ")";
 	CustomEntityManager::place(m_entityManager, getSpace(), *trainer, ska::Point<float>{ m_standing->x * size, m_standing->y * size });
 }
 
@@ -1921,6 +1922,11 @@ ska::Point<int> WorldState::reinit(const std::string& map, const std::optional<s
 	getScripts().start(SurfFile, {}, context);
 	placeRack();
 	return worldBlock;
+}
+
+bool WorldState::prepareMap(const std::string& map, const ska::Point<int> position) {
+	const auto size = static_cast<int>(WorldStreamer::BlockSize);
+	return m_streamer == nullptr || m_streamer->prepare(map, { position.x / size, position.y / size });
 }
 
 ska::cp::Space& WorldState::getSpace() {

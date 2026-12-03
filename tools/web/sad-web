@@ -11,7 +11,10 @@
 //   tools/web/sad-web skalang <id> '<code>'      skalang in the game, as ska-console eval (up with --env SAD_WEB_CONSOLE=1, a save played)
 //   tools/web/sad-web resize <id> <width> <height>   the size of the page (a phone : its address bar, turned, full screen)
 //   tools/web/sad-web eval <id> <js>              a JavaScript expression in the page (ex : Module.skaFrames)
+//   tools/web/sad-web throttle <id> <rate>        the CPU of the page slowed down "rate" times (a phone : 4 to 6 ; 1 : none)
+//   tools/web/sad-web profile <id> start | stop <name>   a CPU profile of the page (<run>/<name>.cpuprofile ; up with --gpu --perf)
 //   tools/web/sad-web down <id> | ps
+// --gpu : WebGL on the GPU of the machine (else drawn by the CPU, SwiftShader : the times of the drawing mean nothing)
 // Needs : npm install --prefix tools/web (Playwright) ; a web build (tools/web/build.sh).
 // Runs : $SAD_WEB_RUNS (default /tmp/sad-web-<uid>/<id>) : control.sock, console.log, shots/, run.json.
 import { spawn } from "node:child_process";
@@ -70,7 +73,9 @@ async function daemon(id, options) {
 	const pageUrl = `http://127.0.0.1:${port}/${query ? "?" + query : ""}`;
 
 	const consoleLog = fs.createWriteStream(path.join(folder, "console.log"));
-	const browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+	const browser = await chromium.launch(options.gpu
+		? { headless: true, channel: "chromium", args: ["--use-angle=gl", "--ignore-gpu-blocklist", "--enable-gpu"] }
+		: { headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 	// --mobile : a phone (portrait, touch, a dense screen), as the pad of the page shows itself there
 	const context = await browser.newContext(options.mobile
 		? { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true }
@@ -88,6 +93,8 @@ async function daemon(id, options) {
 		}
 		await page.addInitScript((given) => { window.sadFixtures = given; }, files);
 	}
+	let devtools = null;
+	const cdpSession = async () => devtools || (devtools = await context.newCDPSession(page));
 	await page.goto(pageUrl);
 
 	const stop = async () => {
@@ -148,6 +155,23 @@ async function daemon(id, options) {
 					answer = text[0] === "+" ? { ok: true, value: text.slice(1) } : { ok: false, error: text.slice(1) };
 				} else if (message.action === "eval") {
 					answer = { ok: true, value: await page.evaluate(message.code) };
+				} else if (message.action === "throttle") {
+					await (await cdpSession()).send("Emulation.setCPUThrottlingRate", { rate: message.rate });
+					answer = { ok: true, rate: message.rate };
+				} else if (message.action === "profile") {
+					const cdp = await cdpSession();
+					if (message.what === "start") {
+						await cdp.send("Profiler.enable");
+						await cdp.send("Profiler.setSamplingInterval", { interval: 500 });
+						await cdp.send("Profiler.start");
+						// (The time of the page at the start : the samples against window.sadFrames)
+						answer = { ok: true, at: await page.evaluate(() => performance.now()) };
+					} else {
+						const { profile } = await cdp.send("Profiler.stop");
+						const file = path.join(folder, `${message.name}.cpuprofile`);
+						fs.writeFileSync(file, JSON.stringify(profile));
+						answer = { ok: true, path: file };
+					}
 				} else if (message.action === "down") {
 					socket.end(JSON.stringify({ ok: true, stopped: id }) + "\n");
 					await stop();
@@ -172,19 +196,20 @@ async function up(id, args) {
 	fs.rmSync(folder, { recursive: true, force: true });
 	fs.mkdirSync(path.join(folder, "shots"), { recursive: true });
 	const env = {};
-	let build = path.join(ROOT, "build-web"), frames = 60, timeout = 120, mobile = false;
+	let build = path.join(ROOT, "build-web"), frames = 60, timeout = 120, mobile = false, gpu = false;
 	for (let i = 0; i < args.length; i++) {
 		if (args[i] === "--env") { const [k, ...v] = args[++i].split("="); env[k] = v.join("="); }
 		else if (args[i] === "--build") build = path.resolve(args[++i]);
 		else if (args[i] === "--frames") frames = Number(args[++i]);
 		else if (args[i] === "--timeout") timeout = Number(args[++i]);
 		else if (args[i] === "--mobile") mobile = true;
+		else if (args[i] === "--gpu") gpu = true;
 		else fail(`unknown option ${args[i]}`);
 	}
 	if (!fs.existsSync(path.join(build, "game/bin/index.html"))) fail(`no web build in ${build} : tools/web/build.sh first`);
-	for (const key of Object.keys(env)) if (!key.startsWith("SAD_")) fail(`--env ${key} : the page passes only SAD_... variables to the game`);
+	for (const key of Object.keys(env)) if (!key.startsWith("SAD_") && key !== "SKA_PROFILE") fail(`--env ${key} : the page passes only SAD_... variables (and SKA_PROFILE) to the game`);
 	const log = fs.openSync(path.join(folder, "daemon.log"), "w");
-	const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "__daemon", id, JSON.stringify({ build, env, mobile })],
+	const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "__daemon", id, JSON.stringify({ build, env, mobile, gpu })],
 		{ detached: true, stdio: ["ignore", log, log] });
 	child.unref();
 	fs.writeFileSync(record, JSON.stringify({ run: id, pid: child.pid, build, env, started: Date.now() }));
@@ -237,6 +262,8 @@ async function main() {
 		: action === "skalang" ? { action, code: rest.join(" ") }
 		: action === "click" ? { action, x: Number(rest[0]), y: Number(rest[1]) }
 		: action === "resize" ? { action, width: Number(rest[0]), height: Number(rest[1]) }
+		: action === "throttle" ? { action, rate: Number(rest[0] || 1) }
+		: action === "profile" ? { action, what: rest[0], name: rest[1] || "profile" }
 		: { action };
 	if (action === "down") {
 		const file = path.join(runDir(id), "run.json");
@@ -248,9 +275,10 @@ async function main() {
 		return;
 	}
 	let answer;
-	try { answer = await request(id, message); } catch (e) { fail(`cannot reach run ${id} (${e.message}) : sad-web ps`); }
+	try { answer = await request(id, message, action === "skalang" || action === "profile" ? 150000 : 60000); } catch (e) { fail(`cannot reach run ${id} (${e.message}) : sad-web ps`); }
+	// (Not process.exit : a long answer would be cut in a pipe)
 	console.log(JSON.stringify(answer));
-	process.exit(answer.ok ? 0 : 1);
+	process.exitCode = answer.ok ? 0 : 1;
 }
 
 main();

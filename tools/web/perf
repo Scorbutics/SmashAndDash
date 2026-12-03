@@ -1,0 +1,214 @@
+#!/usr/bin/env python3
+"""Where the web build is slow, as a phone feels it : a run of tools/web/sad-web on the GPU of the machine, its CPU slowed
+down, scenarios played, the time of every frame kept and a CPU profile of each scenario ; the long frames are told with
+the functions they spent their time in.
+
+    SAD_WEB_PROFILE=1 tools/web/build.sh build-web-prof     (once : the names of the functions in the modules)
+    tools/web/perf [scenario...] [--throttle 4] [--long 50] [--keep] [--run perf]
+    scenarios : idle, walk (chunks streamed), region (a warp far away : a region written, its chunks), clash
+    tools/web/perf --report <file.cpuprofile> [--top 30]    a profile again : the self and total times of its functions
+
+The profiles : <run folder>/<scenario>.cpuprofile (they open in the Performance panel of Chrome)."""
+import argparse
+import collections
+import json
+import os
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SADWEB = os.path.join(ROOT, "tools/web/sad-web")
+
+
+def web(*args, check=True, timeout=200):
+    out = subprocess.run([SADWEB, *map(str, args)], capture_output=True, text=True, timeout=timeout).stdout.strip()
+    try:
+        answer = json.loads(out)
+    except ValueError:
+        return out
+    if check and answer.get("ok") is False:
+        raise RuntimeError(f"sad-web {args[0]} : {answer.get('error')}")
+    return answer
+
+
+def skalang(run, code):
+    return web("skalang", run, code)["value"]
+
+
+class Profile:
+    def __init__(self, path):
+        data = json.load(open(path))
+        self.nodes = {n["id"]: n for n in data["nodes"]}
+        self.parent = {c: n["id"] for n in data["nodes"] for c in n.get("children", [])}
+        # (The samples : their node, their time from the start of the profile, microseconds)
+        self.samples = []
+        at = 0
+        for node, delta in zip(data["samples"], data["timeDeltas"]):
+            at += delta
+            self.samples.append((at, node, delta))
+        self._stacks = {}
+
+    def stack(self, node):
+        found = self._stacks.get(node)
+        if found is None:
+            found = []
+            n = node
+            while n is not None:
+                call = self.nodes[n]["callFrame"]
+                found.append(call["functionName"] or f"(anonymous {os.path.basename(call['url'])}:{call['lineNumber']})")
+                n = self.parent.get(n)
+            self._stacks[node] = found
+        return found
+
+    def times(self, begin=0, end=float("inf")):
+        own, total, spent = collections.Counter(), collections.Counter(), 0
+        for at, node, delta in self.samples:
+            if at < begin or at > end:
+                continue
+            stack = self.stack(node)
+            if stack[0] in ("(idle)", "(program)", "(root)"):
+                continue
+            spent += delta
+            own[stack[0]] += delta
+            for name in set(stack):
+                total[name] += delta
+        return own, total, spent
+
+
+def short(name, width=150):
+    return name if len(name) <= width else name[:width] + "..."
+
+
+def tell(own, total, spent, top):
+    print(f"  {spent / 1000:.0f} ms of CPU. Self :")
+    for name, t in own.most_common(top):
+        print(f"    {t / 1000:7.1f}  {short(name)}")
+    print("  Total (with what they call) :")
+    boring = ("(root)", "(anonymous", "MainLoop", "callUserCallback", "invoke_", "ska::GameCore", "ska::GameApp")
+    shown = [(n, t) for n, t in total.most_common() if not n.startswith(boring)]
+    for name, t in shown[:top]:
+        print(f"    {t / 1000:7.1f}  {short(name)}")
+
+
+def agent_scripts(run):
+    """The agent scripts of the game, not packed in the page : written in its files."""
+    web("eval", run, "Module.FS.mkdirTree('/tools/agent')")
+    for name in ("glide", "warp", "battle"):
+        text = open(os.path.join(ROOT, "tools/agent", name + ".miniska")).read()
+        web("eval", run, f"Module.FS.writeFile('/tools/agent/{name}.miniska', {json.dumps(text)})")
+
+
+def scenario(run, name, play, long, top):
+    start = web("profile", run, "start")["at"]
+    web("eval", run, "Module.skaFrameTimes = []")
+    play(run)
+    frames = web("eval", run, "Module.skaFrameTimes")["value"]
+    path = web("profile", run, "stop", name)["path"]
+    durations = sorted(d for _, d in frames)
+    if not durations:
+        print(f"== {name} : no frame")
+        return
+    gaps = [b[0] - a[0] for a, b in zip(frames, frames[1:])]
+    slow = [(s, d) for s, d in frames if d >= long]
+    at = lambda p: durations[min(len(durations) - 1, int(p * len(durations)))]
+    print(f"\n== {name} : {len(frames)} frames, median {at(0.5):.1f} ms, 95 % {at(0.95):.1f}, 99 % {at(0.99):.1f}, worst {durations[-1]:.0f} ;"
+          f" {len(slow)} over {long} ms ({sum(d for _, d in slow):.0f} ms), the longest gap between two {max(gaps or [0]):.0f} ms")
+    profile = Profile(path)
+    for s, d in sorted(slow, key=lambda f: -f[1])[:5]:
+        own, total, spent = profile.times((s - start) * 1000, (s - start + d) * 1000)
+        print(f"\n  -- a frame of {d:.0f} ms, at {(s - start) / 1000:.1f} s")
+        tell(own, total, spent, top)
+    print(f"\n  -- the whole scenario ({path})")
+    tell(*profile.times(), top)
+
+
+def idle(run):
+    time.sleep(6)
+
+
+def walk(run):
+    # (West then north of the start, as fast as it runs : chunks come, others leave ; nothing wild around)
+    skalang(run, 'Map.scene(1)\nDev.reply("")')
+    # (Each leg to its end, whatever the speed of the game : the same ground for every build)
+    where = 'p = Engine.entity("trainer")\nDev.reply((Map.blockX(p): string) + " " + (Map.blockY(p): string))'
+    x, y = map(int, skalang(run, where).split())
+    for dx, dy in ((-80, 0), (0, -80)):
+        x, y = x + dx, y + dy
+        skalang(run, f'Engine.script("./tools/agent/glide.miniska", ["{dx}", "{dy}", "8"])\nDev.reply("")')
+        started = time.time()
+        while time.time() - started < 90:
+            time.sleep(1)
+            at = [int(v) for v in skalang(run, where).split()]
+            if abs(at[0] - x) <= 1 and abs(at[1] - y) <= 1:
+                break
+        print(f"  at {at}, wanted {[x, y]}, {time.time() - started:.0f} s")
+    loaded = web("console", run, "--grep", "Chunk load w_", "--tail", 100000)
+    print(f"  {str(loaded).count('Chunk load w_')} chunks loaded since the start")
+
+
+def region(run):
+    # (Far from the start : a region never written, its chunks wanted at once)
+    skalang(run, 'Engine.script("./tools/agent/warp.miniska", ["w_265_247", "20", "20"])\nDev.reply("")')
+    started = time.time()
+    time.sleep(2)
+    # (The screen while it waits, then until the player is there)
+    web("shot", run, "waiting")
+    while time.time() - started < 120 and skalang(run, 'Dev.reply(Map.name())') != "w_265_247":
+        time.sleep(0.5)
+    print(f"  there after {time.time() - started:.1f} s")
+    time.sleep(3)
+    web("shot", run, "there")
+    print(" ", web("console", run, "--grep", "written at once|Error\\]|pageerror", "--tail", 6))
+
+
+def clash(run):
+    skalang(run, 'Party.setLevel(0, 40)\nEngine.script("./tools/agent/battle.miniska", ["19", "30"])\nDev.reply("")')
+    time.sleep(6)
+    skalang(run, 'Battle.clash()\nDev.reply("")')
+    time.sleep(10)
+
+
+SCENARIOS = {"idle": idle, "walk": walk, "region": region, "clash": clash}
+# (The region last : a warp, and none during a fight : alone, or first)
+DEFAULT = ["idle", "walk", "clash"]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("scenarios", nargs="*")
+    parser.add_argument("--throttle", type=float, default=4)
+    parser.add_argument("--long", type=float, default=50)
+    parser.add_argument("--top", type=int, default=14)
+    parser.add_argument("--run", default="perf")
+    parser.add_argument("--build", default=os.path.join(ROOT, "build-web-prof"))
+    parser.add_argument("--keep", action="store_true")
+    parser.add_argument("--reuse", action="store_true", help="the run is up already")
+    parser.add_argument("--env", action="append", default=[], help="ex : SKA_PROFILE=50, the parts of the slow frames in the console (it costs : not for the times)")
+    parser.add_argument("--report")
+    args = parser.parse_args()
+    if args.report:
+        tell(*Profile(args.report).times(), args.top)
+        return
+    unknown = [s for s in args.scenarios if s not in SCENARIOS]
+    if unknown:
+        sys.exit(f"unknown scenario {unknown[0]} : {', '.join(SCENARIOS)}")
+    if not args.reuse:
+        web("down", args.run, check=False)
+        print(web("up", args.run, "--build", args.build, "--mobile", "--gpu", "--timeout", 150, "--env", "SAD_SAVE=save1",
+                  "--env", "SAD_WEB_CONSOLE=1", "--env", "SAD_BATTLE_AUTOPLAY=1", *[a for e in args.env for a in ("--env", e)]))
+    try:
+        # (The save loaded, its first region written : the console answers once a save is played)
+        print(" ", skalang(args.run, 'Dev.reply(Map.name())'))
+        agent_scripts(args.run)
+        time.sleep(5)
+        web("throttle", args.run, args.throttle)
+        for name in args.scenarios or DEFAULT:
+            scenario(args.run, name, SCENARIOS[name], args.long, args.top)
+    finally:
+        if not args.keep:
+            web("down", args.run, check=False)
+
+
+if __name__ == "__main__":
+    main()

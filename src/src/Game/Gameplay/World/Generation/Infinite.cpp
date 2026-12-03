@@ -936,6 +936,40 @@ std::size_t worldgen::Infinite::cached() const {
 	return total;
 }
 
+void worldgen::Infinite::forgetLater() {
+	// (What was still waiting is freed now : it is not left to pile up)
+	m_forgotten = Forgotten{};
+	m_forgotten.climate.swap(m_climate);
+	m_forgotten.base.swap(m_base);
+	m_forgotten.villages.swap(m_villages);
+	m_forgotten.roads.swap(m_roads);
+	m_forgotten.cellRoads.swap(m_cellRoads);
+	m_forgotten.nearest.swap(m_nearest);
+}
+
+void worldgen::Infinite::release(std::size_t count) {
+	const auto some = [&count](auto& values) {
+		while (count > 0 && !values.empty()) {
+			values.erase(values.begin());
+			count--;
+		}
+	};
+	// (A village is thousands of values : one a call)
+	if (!m_forgotten.villages.empty()) {
+		m_forgotten.villages.erase(m_forgotten.villages.begin());
+	}
+	some(m_forgotten.climate);
+	some(m_forgotten.base);
+	some(m_forgotten.nearest);
+	// (The blocks of a road : as a village)
+	if (count > 0 && !m_forgotten.roads.empty()) {
+		m_forgotten.roads.erase(m_forgotten.roads.begin());
+	}
+	if (count > 0 && !m_forgotten.cellRoads.empty()) {
+		m_forgotten.cellRoads.erase(m_forgotten.cellRoads.begin());
+	}
+}
+
 void worldgen::Infinite::forget() {
 	m_climate.clear();
 	m_base.clear();
