@@ -3,7 +3,7 @@ closed ; its stones painted winter, the ice before the mouth of the Forges, into
 and through its far door ; in its heart its stone painted autumn ; out by the mouth of the Pinceaux : done (open for good, trait_0_2)."""
 import math
 
-from caselib import _etude, _etude_end, _free, _num, _quiet, _scene, _stone, _walk, _warp
+from caselib import FIRE, _etude, _etude_end, _free, _num, _quiet, _scene, _stone, _team, _walk, _warp
 
 PINCEAUX, FORGES = 0, 2
 AUTUMN, WINTER = 2, 3
@@ -14,6 +14,9 @@ SEEDS = 1
 def setup(g, t):
     g.speed(10)
     _scene(g, t.seed, quiet=True)
+    # (Its own team, whose moves hurt ghosts : its painted ghosts become Pokemon, and a Ronflex left by a case before could not touch them,
+    # its fight never over)
+    _team(g, FIRE, level=100)
     k, middle, pinceaux, forges = _etude(g, PINCEAUX, FORGES)
     for name in (f"passage_{k}", f"etude_{k}", f"etude_{k}_fini", f"etude_{k}_depuis"):
         g.set(name, 0)
