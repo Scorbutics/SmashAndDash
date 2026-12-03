@@ -3,7 +3,7 @@ closed ; its stones painted winter, the ice before the mouth of the Forges, into
 and through its far door ; in its heart its stone painted autumn ; out by the mouth of the Pinceaux : done (open for good, trait_0_2)."""
 import math
 
-from caselib import _etude, _etude_end, _free, _num, _quiet, _scene, _use, _walk, _warp
+from caselib import _etude, _etude_end, _free, _num, _quiet, _scene, _stone, _walk, _warp
 
 PINCEAUX, FORGES = 0, 2
 AUTUMN, WINTER = 2, 3
@@ -89,8 +89,8 @@ def crossed(g, t):
     t.check("into its heart", g.where()[2] == f"w_hantee_{k}_1", g.where())
     _clear(g, t, 1)
     t.shot("heart")
-    # Its stone (2 blocks left of its bottom door) : autumn
-    _use(g, 3, 8)
+    # Its stone : autumn (by name : what it offers first depends on the tints the trainer knows, more in a game kept warm)
+    _stone(g, k, AUTUMN)
     t.check("the stone of its heart painted autumn", _num(g, f'Engine.variable("passage_{k}")') == AUTUMN + 1)
     _through(g, True)
     t.check("into the room of the Pinceaux", g.where()[2] == f"w_hantee_{k}_2", g.where())
