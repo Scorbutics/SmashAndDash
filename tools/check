@@ -128,13 +128,13 @@ RULES = (
     (r"src/src/Game/Gameplay/Mobs/.*", ("build", "tests", "rooms", "cases:fight,walk,storm,dungeon,tower")),
     (r"src/src/Game/Gameplay/World/Storm\..*", ("build", "tests", "cases:storm")),
     # The world generated (its files : the golden tests ; its events : the cases of the crossings and of the start region)
-    (r"src/src/Game/Gameplay/World/Generation/.*|tests/worldgen/.*|tools/worldgen/.*", ("build", "tests", "newgames", "doctor-new", "cases:crossing,dam,kiln,croquis,home,run")),
+    (r"src/src/Game/Gameplay/World/Generation/.*|tests/worldgen/.*|tools/worldgen/.*|Resources/Worldgen/.*", ("build", "tests", "goldens", "newgames", "doctor-new", "cases:crossing,dam,kiln,croquis,home,run")),
     (r"src/src/Game/Gameplay/World/Chunks/.*", ("build", "tests", "newgames", "cases:crossing,dam,kiln,storm,walk,run,route")),
     (r"src/src/Game/Gameplay/World/(ChunkWorker|WorldWorker)/.*", ("build", "web-build")),
     # What is only drawn : the pictures, the interface, the look of the paper
     # The endurance, its palette
     (r"src/src/Game/Gameplay/Control/Endurance\.h|src/src/Game/Graphic/GUI/PaletteGauge\..*|Menu/palette/.*|tools/render3d/scenes/palette\.js|tools/assets/palette3d\.sh", ("build", "tests", "cases:palette,climb,run")),
-    (r"Sprites/.*|Menu/.*|Resources/(Chipsets|Etude)/.*|src/src/Game/Graphic/GUI/(Landmarks|WildPokemonMarks|ZoneBanner|LargeText|CarnetNotice)\..*", ("build", "tests")),
+    (r"Sprites/.*|Menu/.*|Resources/(Chipsets|Etude)/.*|src/src/Game/Graphic/GUI/(Landmarks|WildPokemonMarks|ZoneBanner|LargeText|CarnetNotice)\..*", ("build", "tests", "goldens")),
     (r"src/src/Game/Graphic/PaperLook\..*|src/shaders/.*", ("build", "tests", "web-build")),
     (r"Resources/Dungeon/.*", DUNGEON),
     (r"Data/Ui/.*", ("build", "tests", "theme", "craft", "cases:home,walk,route")),
@@ -217,6 +217,8 @@ def steps(parts=()):
         Step("starts", "tools/start-play --seeds 1-6 --jobs 3", 3, 300, "6 of 6 starts", ["build"]),
         Step("newgames", "tools/newgame-play --minutes 4 --games 2 --limit 60", 2, 200, "TOTAL", ["build"]),
         Step("theme", "tools/ui-theme .", 1, 60),
+        # The goldens of the generator up to date (its parts kept while what they read does not change : 0.1 s ; all made again, 6.5 min)
+        Step("goldens", "tools/worldgen/goldens --check", 6, 1500, "infinite.txt : the same"),
         Step("species", "python3 -I tools/species/import_pokeapi.py --check", 1, 60, " 0 problems"),
     ]
     for name, limit in (("game", 400), ("fast", 400), ("lab", 200), ("title", 100), ("new", 150), ("fires", 200), ("moat", 200), ("finds", 250), ("water", 200)):

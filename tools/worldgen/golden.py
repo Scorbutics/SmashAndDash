@@ -3,7 +3,7 @@
 tests/worldgen (sad_worldgen_test). Each stage of the port adds its values. The fields are summed up by an FNV-1a 64
 hash of their exact values (the bits of the floats) : the port must give the same numbers, not close ones.
 
-  tools/worldgen/golden.py > tests/worldgen/golden.txt
+  tools/worldgen/goldens golden     (its PARTS side by side, kept while what they read does not change : about 4.5 min)
 """
 import math
 import os
@@ -192,27 +192,41 @@ def files(world):
         shutil.rmtree(root)
 
 
-def main():
+def noise():
     out = []
-    # Noise : a few values
     for args in ((0, 0, 0), (5, -3, 7), (-12, 40, 1234), (123456, 654321, 99)):
         out.append(f"h01 {args[0]} {args[1]} {args[2]} {w.h01(*args)!r}")
     for x, y, seed, octaves in ((0.5, 0.25, 7, 4), (-3.7, 12.9, 42, 3), (100.0 / 30.0, 7.0 / 11.0, 57, 2)):
         out.append(f"fbm {x!r} {y!r} {seed} {octaves} {w.fbm(x, y, seed, octaves)!r}")
-    for seed in (7, 42):
-        world = climate(seed, 8, 8)
-        names = w.BIOMES
-        out.append(f"labels {seed} {fnv(bytes(names.index(b) for line in world.label for b in line))}")
-        out.append(f"relief {seed} {doubles(v for line in world.relief for v in line)}")
-        out.append(f"chunks {seed} " + "".join(str(names.index(world.biome[(cx, cy)]))
-                                                for cy in range(world.ch) for cx in range(world.cw)))
-        out.append(f"height {seed} {doubles(world.height(x, y) for y in range(world.H) for x in range(world.W))}")
-        out += villages(world)
-        out += terrain(world)
-        out += layers(world)
-        out += chipsets(world)
-        if seed == 7:
-            out += files(world)
+    return out
+
+
+def world_of(seed):
+    world = climate(seed, 8, 8)
+    names = w.BIOMES
+    out = [f"labels {seed} {fnv(bytes(names.index(b) for line in world.label for b in line))}",
+           f"relief {seed} {doubles(v for line in world.relief for v in line)}",
+           f"chunks {seed} " + "".join(str(names.index(world.biome[(cx, cy)])) for cy in range(world.ch) for cx in range(world.cw)),
+           f"height {seed} {doubles(world.height(x, y) for y in range(world.H) for x in range(world.W))}"]
+    out += villages(world)
+    out += terrain(world)
+    out += layers(world)
+    out += chipsets(world)
+    if seed == 7:
+        out += files(world)
+    return out
+
+
+# The parts of the file, in its order : each alone gives its lines (tools/worldgen/goldens runs them side by side and
+# keeps them while what they read does not change)
+PARTS = {"noise": noise, "seed7": lambda: world_of(7), "seed42": lambda: world_of(42)}
+
+
+def main():
+    names = sys.argv[1:] or list(PARTS)
+    out = []
+    for name in names:
+        out += PARTS[name]()
     print("\n".join(out))
 
 

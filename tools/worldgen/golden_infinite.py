@@ -2,7 +2,8 @@
 """golden_infinite : reference values of tools/worldgen/infinite.py for its C++ port (World/Generation/Infinite),
 checked by tests/worldgen (sad_worldgen_test), as golden.py for the finite world : FNV-1a 64 sums of the exact values.
 
-  TMPDIR=build/golden-tmp tools/worldgen/golden_infinite.py > tests/worldgen/infinite.txt     (about 8 minutes)
+  tools/worldgen/goldens infinite     (its PARTS side by side, kept while what they read does not change : about 6.5 min)
+  TMPDIR=build/golden-tmp tools/worldgen/golden_infinite.py [part...]     (alone, one after the other : about 25 min)
 """
 import os
 import struct
@@ -148,21 +149,40 @@ def region(seed, rx, ry):
     return out
 
 
+def world_of(seed):
+    world = inf.Infinite(seed)
+    out = climate(world, seed) + villages(world, seed)
+    if seed == 7:
+        rx, ry = inf.start_region(world)
+        out += terrain(world, seed, rx, ry)
+    return out
+
+
+def regions(seed):
+    """The regions written whole : the start, below it (the coast and the sea : reefs, deep water, ocean chunks), the
+    boss of the square of the start."""
+    rx, ry = inf.start_region(inf.Infinite(seed))
+    bx, by = rx // inf.LAIR_BOSS, ry // inf.LAIR_BOSS
+    return [(rx, ry), (rx, ry + 1), (bx * inf.LAIR_BOSS + int(w.h01(bx, by, seed + 700) * inf.LAIR_BOSS),
+                                     by * inf.LAIR_BOSS + int(w.h01(bx, by, seed + 701) * inf.LAIR_BOSS))]
+
+
+# The parts of the file, in its order : each alone gives its lines (tools/worldgen/goldens runs them side by side and
+# keeps them while what they read does not change)
+PARTS = {"world7": lambda: world_of(7),
+         "region7_start": lambda: region(7, *regions(7)[0]),
+         "region7_coast": lambda: region(7, *regions(7)[1]),
+         "region7_boss": lambda: region(7, *regions(7)[2]),
+         "world42": lambda: world_of(42)}
+
+
 def main():
+    names = [a for a in sys.argv[1:] if not a.startswith("-")] or list(PARTS)
+    if "--no-region" in sys.argv:
+        names = [n for n in names if not n.startswith("region")]
     out = []
-    for seed in (7, 42):
-        world = inf.Infinite(seed)
-        out += climate(world, seed)
-        out += villages(world, seed)
-        if seed == 7:
-            rx, ry = inf.start_region(world)
-            out += terrain(world, seed, rx, ry)
-            if "--no-region" not in sys.argv:
-                out += region(seed, rx, ry)
-                out += region(seed, rx, ry + 1)       # the coast and the sea (reefs, deep water, ocean chunks)
-                bx, by = rx // inf.LAIR_BOSS, ry // inf.LAIR_BOSS   # the boss of the square of the start
-                out += region(seed, bx * inf.LAIR_BOSS + int(w.h01(bx, by, seed + 700) * inf.LAIR_BOSS),
-                              by * inf.LAIR_BOSS + int(w.h01(bx, by, seed + 701) * inf.LAIR_BOSS))
+    for name in names:
+        out += PARTS[name]()
     print("\n".join(out))
 
 

@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""goldens : the reference values of the generator for its C++ port (tests/worldgen/golden.txt and infinite.txt,
+checked by sad_worldgen), made part by part, side by side, each part kept while what it read does not change.
+
+  tools/worldgen/goldens                 both files (the parts whose inputs changed run again, the others are kept)
+  tools/worldgen/goldens infinite        one of them (golden : the finite world, infinite : the infinite one)
+  tools/worldgen/goldens --check         nothing written : exit 1 when a file is not what the generator makes now
+  --jobs N (parts at once, 6 by default), --force (every part runs again), --list (the parts and whether they are kept)
+
+The parts are the PARTS of golden.py and golden_infinite.py, in the order of their file. A part runs in its own
+process, its reads recorded (a Python audit hook : the files opened, the folders listed, the modules imported, under
+the repository but build/) ; its lines are kept in build/golden-cache with the hash of each of those, and used again
+while none changed : a change of the drawings of the tiles runs the parts that draw them, a change of nothing, none.
+"""
+import argparse
+import concurrent.futures
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+BUILD = os.path.join(ROOT, "build")
+CACHE = os.path.join(BUILD, "golden-cache")
+GOLDENS = {"golden": ("golden.py", ["noise", "seed7", "seed42"]),
+           "infinite": ("golden_infinite.py", ["world7", "region7_start", "region7_coast", "region7_boss", "world42"])}
+
+
+def tracked(path):
+    """A path read that decides the values : in the repository, not in build/ (the temporary folders, the caches)."""
+    path = os.path.abspath(path)
+    return path.startswith(ROOT + os.sep) and not path.startswith(BUILD + os.sep) and "__pycache__" not in path
+
+
+def run_part(script, part, out):
+    """In the process of a part : its lines and what it read, in the json "out"."""
+    reads, lists = set(), set()
+
+    def hook(event, args):
+        if event == "open" and isinstance(args[0], (str, bytes)):
+            mode, flags = args[1], args[2]
+            writing = (isinstance(mode, str) and any(c in mode for c in "wax+")) or \
+                (mode is None and isinstance(flags, int) and flags & (os.O_WRONLY | os.O_RDWR))
+            path = os.fsdecode(args[0])
+            if not writing and tracked(path) and os.path.isfile(path):
+                reads.add(os.path.abspath(path))
+        elif event in ("os.listdir", "os.scandir") and args and isinstance(args[0], (str, bytes)):
+            path = os.fsdecode(args[0])
+            if tracked(path):
+                lists.add(os.path.abspath(path))
+
+    sys.addaudithook(hook)
+    sys.path.insert(0, HERE)
+    import importlib
+    module = importlib.import_module(os.path.splitext(script)[0])
+    lines = module.PARTS[part]()
+    # The modules imported (an import may read only its compiled file) : their sources
+    for name, mod in list(sys.modules.items()):
+        source = getattr(mod, "__file__", None)
+        if source and source.endswith(".py") and tracked(source):
+            reads.add(os.path.abspath(source))
+    with open(out, "w") as f:
+        json.dump({"lines": lines, "reads": sorted(reads), "lists": sorted(lists)}, f)
+
+
+_HASHES = {}
+
+
+def file_hash(path):
+    if path not in _HASHES:
+        try:
+            with open(path, "rb") as f:
+                _HASHES[path] = hashlib.sha1(f.read()).hexdigest()
+        except OSError:
+            _HASHES[path] = "missing"
+    return _HASHES[path]
+
+
+def listing_hash(path):
+    key = path + os.sep
+    if key not in _HASHES:
+        try:
+            _HASHES[key] = hashlib.sha1("\n".join(sorted(os.listdir(path))).encode()).hexdigest()
+        except OSError:
+            _HASHES[key] = "missing"
+    return _HASHES[key]
+
+
+def cache_path(golden, part):
+    return os.path.join(CACHE, golden, part + ".json")
+
+
+def kept(golden, part):
+    """The lines of a part kept, None : none, or what it read changed."""
+    try:
+        with open(cache_path(golden, part)) as f:
+            entry = json.load(f)
+    except (OSError, ValueError):
+        return None
+    for path, digest in entry["reads"].items():
+        if file_hash(os.path.join(ROOT, path)) != digest:
+            return None
+    for path, digest in entry["lists"].items():
+        if listing_hash(os.path.join(ROOT, path)) != digest:
+            return None
+    return entry["lines"]
+
+
+def make(golden, part):
+    """Runs a part in its own process (its own temporary folder) and keeps it. Its lines and its time."""
+    script = GOLDENS[golden][0]
+    start = time.time()
+    tmp = os.path.join(BUILD, "golden-tmp", f"{golden}-{part}")
+    os.makedirs(tmp, exist_ok=True)
+    out = os.path.join(tmp, "part.json")
+    env = dict(os.environ, TMPDIR=tmp, PYTHONDONTWRITEBYTECODE="1")
+    done = subprocess.run([sys.executable, os.path.abspath(__file__), "--run-part", script, part, out], env=env,
+                          cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if done.returncode != 0:
+        raise SystemExit(f"goldens : the part {golden} {part} failed :\n{done.stdout[-4000:]}")
+    with open(out) as f:
+        result = json.load(f)
+    # (Hashed after the run : a file changed while it ran is read again next time)
+    _HASHES.clear()
+    entry = {"lines": result["lines"],
+             "reads": {os.path.relpath(p, ROOT): file_hash(p) for p in result["reads"]},
+             "lists": {os.path.relpath(p, ROOT): listing_hash(p) for p in result["lists"]}}
+    os.makedirs(os.path.dirname(cache_path(golden, part)), exist_ok=True)
+    with open(cache_path(golden, part), "w") as f:
+        json.dump(entry, f)
+    return result["lines"], time.time() - start
+
+
+def main():
+    if len(sys.argv) == 5 and sys.argv[1] == "--run-part":
+        run_part(*sys.argv[2:])
+        return
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("goldens", nargs="*", default=[], help="golden, infinite")
+    parser.add_argument("--jobs", type=int, default=6)
+    parser.add_argument("--force", action="store_true")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--list", action="store_true")
+    args = parser.parse_args()
+    names = args.goldens or list(GOLDENS)
+    for name in names:
+        if name not in GOLDENS:
+            parser.error(f"{name} : golden or infinite")
+    todo = [(g, p) for g in names for p in GOLDENS[g][1]]
+    lines = {}
+    for g, p in todo:
+        lines[(g, p)] = None if args.force else kept(g, p)
+    if args.list:
+        for g, p in todo:
+            print(f"{g} {p} : {'kept' if lines[(g, p)] is not None else 'to make'}")
+        return
+    missing = [k for k in todo if lines[k] is None]
+    for k in todo:
+        if lines[k] is not None:
+            print(f"{k[0]} {k[1]} : kept", flush=True)
+    start = time.time()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+        futures = {pool.submit(make, *k): k for k in missing}
+        for future in concurrent.futures.as_completed(futures):
+            k = futures[future]
+            lines[k], took = future.result()
+            print(f"{k[0]} {k[1]} : made in {took:.0f} s", flush=True)
+    if missing:
+        print(f"goldens : {len(missing)} parts made in {time.time() - start:.0f} s", flush=True)
+    status = 0
+    for g in names:
+        text = "\n".join(line for p in GOLDENS[g][1] for line in lines[(g, p)]) + "\n"
+        path = os.path.join(ROOT, "tests", "worldgen", f"{g}.txt")
+        with open(path) as f:
+            same = f.read() == text
+        if args.check:
+            print(f"tests/worldgen/{g}.txt : {'the same' if same else 'NOT what the generator makes now'}")
+            status |= 0 if same else 1
+        elif not same:
+            with open(path, "w") as f:
+                f.write(text)
+            print(f"tests/worldgen/{g}.txt : written")
+        else:
+            print(f"tests/worldgen/{g}.txt : unchanged")
+    sys.exit(status)
+
+
+if __name__ == "__main__":
+    main()
