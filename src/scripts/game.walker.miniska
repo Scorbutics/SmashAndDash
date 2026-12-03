@@ -11,5 +11,7 @@ use = function(x: int, y: int, side: int) : string do return "" end
 useNamed = function(name: string, side: int) : string do return "" end
 # Until nothing happens
 settle = function() : string do return "" end
+# The way to a block as it is now, at once : "way <blocks>", "no way" (nothing walked ; "to" looks a minute for a way that opens)
+way = function(x: int, y: int) : string do return "" end
 # The team is healed whenever no fight is going on
 care = function(active: bool) do end

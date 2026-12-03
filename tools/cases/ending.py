@@ -21,6 +21,12 @@ def _beyond():
     return x + 200, y
 
 
+def _warm_blocks(g):
+    """The blocks of the world it goes to : their regions written in the save of the warm games (tools/warm.py), not in each case."""
+    x, y = _beyond()
+    return [(x + 80 * (s % 3), y + 80 * (s // 3)) for s in range(1, 4)]
+
+
 def _arrive(g, cx, cy, roll=5):
     g.eval(f'Engine.script("./Levels/crack.miniska", ["arrive", "w_{cx}_{cy}", "{cx * 40}", "{cy * 40}", "0", "{roll}"])\nDev.reply("")')
     g.wait(300)

@@ -58,6 +58,21 @@ void Walker::to(const ska::Point<int> block) { begin(Order::To, block, -1); }
 void Walker::use(const ska::Point<int> block, const int side) { begin(Order::Use, block, side); }
 void Walker::settle() { begin(Order::Settle, {}, -1); }
 
+std::string Walker::way(const ska::Point<int> block) {
+	if (busy() || !trainer()) {
+		return "no way : " + std::string(busy() ? "an order is going on" : "no trainer");
+	}
+	m_order = Order::To;
+	m_block = block;
+	m_side = -1;
+	const auto found = plan();
+	const auto blocks = m_path.size();
+	m_order = Order::None;
+	m_path.clear();
+	m_next = 0;
+	return found ? "way " + std::to_string(blocks) : "no way";
+}
+
 void Walker::end(std::string answer) {
 	steer(0, 0);
 	m_answer = std::move(answer);

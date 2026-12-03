@@ -9,6 +9,11 @@ DROPS = 7
 SEEDS = 1
 
 
+def _warm_blocks(g):
+    """The blocks of the world it goes to : their regions written in the save of the warm games (tools/warm.py), not in each case."""
+    return [_etude(g, RACINES, FORGES)[1]]
+
+
 def setup(g, t):
     g.speed(10)
     _scene(g, t.seed, quiet=True)
@@ -25,6 +30,8 @@ def crossed(g, t):
     start, goal = _etude_end(g, middle, racines, forges), _etude_end(g, middle, forges, racines)
     _warp(g, *start)
     t.shot("closed")
+    # (Closed by the rule of the Etude, not by the walls : Walker.way finds a way on the walls ; Walker.to gives up after its limit, "too
+    # long". The rule itself : tools/border-lab etude, without the game)
     t.check("closed", _walk(g, *goal) != "arrived")
     _warp(g, *start)
     _stone(g, k, SPRING)

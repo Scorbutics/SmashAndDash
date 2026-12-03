@@ -22,6 +22,9 @@ public:
 	void use(ska::Point<int> block, int side);
 	// Until nothing happens (a fight, messages, a fade)
 	void settle();
+	// The way to a block as it is now, found at once : "way <blocks>", "no way" (nothing walked, nothing waited for : a way closed is told at
+	// once, where "to" looks again a minute for one that opens)
+	std::string way(ska::Point<int> block);
 	// The team is healed whenever no fight is going on
 	void care(bool active) { m_care = active; }
 	bool busy() const { return m_order != Order::None; }

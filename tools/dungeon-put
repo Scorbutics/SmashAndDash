@@ -11,7 +11,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import ROOT, Failure  # noqa: E402
+from sadlib import ROOT, Failure, mine  # noqa: E402
 from warm import PLACE, ready, warm  # noqa: E402
 
 KINDS = {"atelier": 0, "arbre": 1, "forge": 2, "grotte": 3, "fleche": 4}
@@ -89,7 +89,7 @@ def main():
     kind, _, seed = (sys.argv[1] if len(sys.argv) > 1 else "").partition(":")
     if kind not in KINDS:
         sys.exit(__doc__)
-    run = option("--run", "case1")
+    run = option("--run", mine("case1"))
     g = warm(run, ready())
     g.speed(10)
     for _ in range(60):

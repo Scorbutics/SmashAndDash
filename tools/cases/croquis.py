@@ -5,7 +5,7 @@ talked to."""
 import os
 import sys
 
-from caselib import _quiet, _scene
+from caselib import _closed, _quiet, _scene
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "croquis"))
 import solve  # noqa: E402
@@ -57,11 +57,11 @@ def _use(g, at):
 
 def gaps_hold(g, t):
     """Nothing painted : no way to the island of the pot, nor to the canvas."""
-    t.check("the island out of reach", g.eval(f"Dev.reply(Walker.to({POT[0] + 1}, {POT[1]}))", timeout=120) != "arrived")
+    t.check("the island out of reach", *_closed(g, POT[0] + 1, POT[1]))
     _quiet(g)
     g.warp("w_croquis", *START)
     g.wait(300)
-    t.check("the canvas out of reach", g.eval(f"Dev.reply(Walker.to({CANVAS[0]}, {CANVAS[1] + 1}))", timeout=120) != "arrived")
+    t.check("the canvas out of reach", *_closed(g, CANVAS[0], CANVAS[1] + 1))
 
 
 def solved(g, t):

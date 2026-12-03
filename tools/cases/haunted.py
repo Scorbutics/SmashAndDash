@@ -11,6 +11,11 @@ DROPS = 7
 SEEDS = 1
 
 
+def _warm_blocks(g):
+    """The blocks of the world it goes to : their regions written in the save of the warm games (tools/warm.py), not in each case."""
+    return [_etude(g, PINCEAUX, FORGES)[1]]
+
+
 def setup(g, t):
     g.speed(10)
     _scene(g, t.seed, quiet=True)

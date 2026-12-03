@@ -1748,6 +1748,12 @@ WalkerScriptModule::WalkerScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return order([block, side](Walker& walker) { walker.use(block, side); });
 	});
 	m_builder.bindField("settle", [order](std::vector<ska::NodeValue>) { return order([](Walker& walker) { walker.settle(); }); });
+	m_builder.bindField("way", [&worldState](std::vector<ska::NodeValue> params) {
+		if (!ska::DevConsole::get().opened() && std::getenv("SAD_WEB_CONSOLE") == nullptr) {
+			throw std::runtime_error("Walker : only with the development console (SKA_CONSOLE, SAD_WEB_CONSOLE)");
+		}
+		return ska::NodeValue{ std::make_shared<std::string>(worldState.walker().way({ Int(params[0]), Int(params[1]) })) };
+	});
 	m_builder.bindField("care", [&worldState](std::vector<ska::NodeValue> params) {
 		worldState.walker().care(params[0].nodeval<bool>());
 		return ska::NodeValue{};

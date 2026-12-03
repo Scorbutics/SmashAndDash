@@ -5,7 +5,7 @@ import glob
 import shutil
 import subprocess
 
-from caselib import _num, _quiet, _scene, _team, _warp
+from caselib import _closed, _num, _quiet, _scene, _team, _warp
 from sadlib import ROOT, Failure
 
 SEEDS = 6
@@ -110,6 +110,12 @@ def _lake():
     return (int(words[3]), int(words[4])), (int(words[6]), int(words[7]))
 
 
+def _warm_blocks(g):
+    """The blocks of the world it goes to : their regions written in the save of the warm games (tools/warm.py), not in each case."""
+    (mx, my), _ = _lake()
+    return [(mx, my + LAKE_WATER + 4)]
+
+
 def above(g, t):
     """The lake of save1 : winter, its thin ice neither walked on (its islet out of reach) ; painted summer, its bed walked to the islet,
     the mouth : the first floor of the cave in summer ; out of it, back on the islet."""
@@ -120,7 +126,7 @@ def above(g, t):
     g.set(f"season_{rx}_{ry}", 0)
     _warp(g, mx, my + LAKE_WATER + 4)
     t.check("winter, of itself", _num(g, "Map.season()") == 3, _num(g, "Map.season()"))
-    t.check("the thin ice : no way to the islet", _to(g, mx, my + 1) != "arrived")
+    t.check("the thin ice : no way to the islet", *_closed(g, mx, my + 1))
     t.shot("winter")
     g.set(f"season_{rx}_{ry}", 2)
     _warp(g, mx, my + LAKE_WATER + 4)

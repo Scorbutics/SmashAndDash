@@ -22,6 +22,11 @@ ENV = ["--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0"]
 def key():
     """What the written regions depend on."""
     h = hashlib.sha1(repr((FAR, PLACE, ROOM)).encode())
+    # (The blocks the cases go to : their _warm_blocks(g))
+    for p in sorted(glob.glob(f"{ROOT}/tools/cases/*.py")):
+        source = open(p).read()
+        if "def _warm_blocks(" in source:
+            h.update(source[source.index("def _warm_blocks("):][:800].encode())
     for d in ("src/src/Game/Gameplay/World/Generation", "src/src/Game/Gameplay/World/Dungeon"):
         for p in sorted(glob.glob(f"{ROOT}/{d}/*")):
             h.update(open(p, "rb").read())
@@ -48,12 +53,26 @@ def ready():
         return _ready()
 
 
+def _regions(g):
+    """The blocks the families of cases go to (their _warm_blocks(g) : tools/cases/*.py)."""
+    import importlib.util
+    blocks = []
+    for path in sorted(glob.glob(f"{ROOT}/tools/cases/*.py")):
+        spec = importlib.util.spec_from_file_location(f"warm_{os.path.basename(path)[:-3]}", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        if hasattr(module, "_warm_blocks"):
+            blocks += module._warm_blocks(g)
+    return blocks
+
+
 def _ready():
-    run = f"ready-{key()}"
+    # (Of this worktree : another one has its own, its sessions play beside)
+    run = f"ready-{hashlib.sha1(ROOT.encode()).hexdigest()[:4]}-{key()}"
     folder = os.path.join(os.environ.get("SKA_RUNS_DIR", f"/tmp/ska-runs-{os.getuid()}"), run)
     if os.path.exists(f"{folder}/ready.stamp"):
         return run
-    for old in glob.glob(f"{os.path.dirname(folder)}/ready-*"):
+    for old in glob.glob(f"{os.path.dirname(folder)}/{run.rsplit('-', 1)[0]}-*"):
         down(os.path.basename(old))
         shutil.rmtree(old, ignore_errors=True)
     up(run, *ENV)
@@ -61,6 +80,10 @@ def _ready():
     g.eval("Walker.settle()")
     for place in (*FAR, PLACE):
         g.warp(*place)
+        _written(f"{folder}/Saves/save1/World")
+    # (Where the cases go : written once here, else in each warm game, each case, 3 to 15 s a warp)
+    for x, y in _regions(g):
+        g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40)
         _written(f"{folder}/Saves/save1/World")
     g.warp(*ROOM)
     g.wait(500)

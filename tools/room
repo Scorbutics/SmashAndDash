@@ -13,7 +13,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import ROOT, Failure, Game, down, up  # noqa: E402
+from sadlib import ROOT, Failure, Game, down, mine, up  # noqa: E402
 
 KINDS = ["hedges", "lianas", "tides", "crucible", "mosaic", "circuit", "magnets", "flash", "spark", "charge", "traps"]
 THEMES = ["arbre", "arbre", "grotte", "forge", "atelier", "fleche", "fleche", "fleche", "fleche", "fleche", "arbre"]
@@ -51,7 +51,7 @@ def lab(game):
 
 def warm(k):
     """The warm game k : as it is when it is up and the game was not built since."""
-    run = f"warm{k}"
+    run = mine(f"warm{k}")
     game = Game(run)
     try:
         game.ask("ping", timeout=5)
@@ -216,7 +216,7 @@ def out_by_valves(game):
 def main():
     if "--down" in sys.argv:
         for k in range(1, 9):
-            down(f"warm{k}")
+            down(mine(f"warm{k}"))
         return 0
     wanted = [a for i, a in enumerate(sys.argv[1:], 1) if a.split(":")[0] in KINDS and not sys.argv[i - 1].startswith("--")]
     count = int(option("--seeds", 6))

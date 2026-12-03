@@ -24,6 +24,8 @@ def crossed(g, t):
     k, middle, pinceaux, marees = t.data
     start, goal = _etude_end(g, middle, pinceaux, marees), _etude_end(g, middle, marees, pinceaux)
     _warp(g, *start)
+    # (Closed by the rule of the Etude, not by the walls : Walker.way finds a way on the walls ; Walker.to gives up after its limit, "too
+    # long". The rule itself : tools/border-lab etude, without the game)
     t.check("closed", _walk(g, *goal) != "arrived")
     # (Autumn : the second of the choices of its stone, after the summer : painted by its variable, the place again)
     g.set(f"passage_{k}", AUTUMN + 1)

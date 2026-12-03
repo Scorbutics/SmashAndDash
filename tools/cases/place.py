@@ -20,6 +20,12 @@ def _islands():
     return sorted(spots, key=lambda p: (p[0] - 10140) ** 2 + (p[1] - 9900) ** 2)
 
 
+def _warm_blocks(g):
+    """The blocks of the world it goes to : their regions written in the save of the warm games (tools/warm.py), not in each case."""
+    x, y = _islands()[0]
+    return [(x, y), (x + 60, y)]
+
+
 def _painted(g, x, y, r):
     """Of the blocks at r from (x, y) along the 4 sides, how many are painted."""
     return sum(1 for dx, dy in ((r, 0), (-r, 0), (0, r), (0, -r)) if g.eval(f"Dev.reply((Map.paintedAt({x + dx}, {y + dy}): string))") == "true")

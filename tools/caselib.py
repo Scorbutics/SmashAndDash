@@ -115,6 +115,17 @@ def _walk(g, x, y):
     return got
 
 
+def _closed(g, x, y):
+    """No way to the block as things are (Walker.way, at once : Walker.to looks a minute for a way that opens, 8 to 10 s a check)."""
+    _quiet(g)
+    # (Its search reaches 90 blocks around the trainer : farther, "no way" would say nothing)
+    px, py, _ = g.where()
+    if max(abs(x - px), abs(y - py)) > 85:
+        return False, f"too far for Walker.way : {x} {y} from {px} {py}"
+    got = g.eval(f"Dev.reply(Walker.way({x}, {y}))")
+    return got.startswith("no way"), got
+
+
 def _use(g, x, y):
     _quiet(g)
     got = g.eval(f"Dev.reply(Walker.use({x}, {y}, -1))", timeout=120)

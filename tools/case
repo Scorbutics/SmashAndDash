@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""tools/case [<part>[:<seed>]]... [--jobs N] [--seeds N] [--seed-from K] [--shot] [--list] [--down] : the cases of tools/cases/*.py, each alone, on its own
+"""tools/case [<part>[:<seed>]]... [--jobs N] [--seeds N] [--seed-from K] [--shot] [--profile] [--list] [--down] : the cases of tools/cases/*.py, each alone, on its own
 state and its own dice, several at once in warm games (tools/warm.py). <part> : those whose name has it (storm, storm.heart...) ; none : all.
 A case : def name(g, t) in tools/cases/<family>.py ; t.check(what, ok, more) ; its family can have a setup(g, t), played before each.
 --seeds N : each with N seeds (default 1 : the seed 1 ; a family whose dice change nothing caps it : its SEEDS). --seed-from K : the seeds from
 K (a family with SEEDS m : taken around its m seeds). --down : the warm games stop. A failure replays with <name>:<seed>.
-The longest first (the time each took last : build/case-times.json ; one never played : first), the games end together."""
+The longest first (the time each took last : build/case-times.json ; one never played : first), the games end together.
+--profile : after each case, the lines of its file that took the most time (its requests to the game, by the line that asked)."""
 import concurrent.futures
 import glob
 import importlib.util
@@ -18,7 +19,8 @@ import time
 import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import ROOT, Failure, down  # noqa: E402
+import sadlib  # noqa: E402
+from sadlib import ROOT, Failure, down, mine  # noqa: E402
 from warm import ready, warm  # noqa: E402
 
 MAX = 6
@@ -142,8 +144,10 @@ def cases():
 def main():
     if "--down" in sys.argv:
         for k in range(1, MAX + 1):
-            down(f"case{k}")
+            down(mine(f"case{k}"))
         return 0
+    if "--profile" in sys.argv:
+        sadlib.PROFILE = {}
     known = cases()
     if "--list" in sys.argv:
         print("\n".join(f"{n}  {(f.__doc__ or '').strip()}" for n, f, _, _ in known))
@@ -170,7 +174,7 @@ def main():
     begin = time.time()
     base = ready()
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-        games = list(pool.map(lambda k: warm(f"case{k}", base), range(1, jobs + 1)))
+        games = list(pool.map(lambda k: warm(mine(f"case{k}"), base), range(1, jobs + 1)))
         up = time.time()
         line = queue.Queue()
         for c in todo:
@@ -199,6 +203,9 @@ def main():
                     print(f"FAIL  {c.name}:{c.seed}  {time.time() - t:.1f} s  {' | '.join(c.wrong)} ; {kept}", flush=True)
                 else:
                     print(f"ok    {c.name}:{c.seed}  {time.time() - t:.1f} s", flush=True)
+                if sadlib.PROFILE is not None:
+                    spent = sadlib.PROFILE.pop(game.run, {})
+                    print("      " + " ; ".join(f"{k} {v:.1f} s" for k, v in sorted(spent.items(), key=lambda x: -x[1])[:6]), flush=True)
                 took[f"{c.name}:{c.seed}"] = round(time.time() - t, 2)
         list(pool.map(work, games))
     remember(todo)

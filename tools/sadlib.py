@@ -11,7 +11,34 @@ import subprocess
 import sys
 import time
 
+# tools/case --profile : {run : Counter(case line : seconds)} ; None : not timed
+PROFILE = None
+
+
+def _stack():
+    import traceback
+    return traceback.extract_stack()
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _worktree():
+    """"" in the main worktree ; in another one (git worktree add) : its folder's name, its games named apart."""
+    try:
+        own = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], cwd=ROOT, capture_output=True, text=True, timeout=10).stdout.strip()
+        common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return "" if not own or own == common else os.path.basename(ROOT)
+
+
+WORKTREE = _worktree()
+
+
+def mine(name):
+    """The name of a warm game of the tools (case1, warm1...) : in another worktree, "<its folder>-<name>". The worktrees share the folder of
+    the runs (/tmp/ska-runs-<uid>) : with the same names, the sessions of two worktrees stopped and restarted each other's games."""
+    return f"{WORKTREE}-{name}" if WORKTREE else name
 
 
 class Failure(Exception):
@@ -43,6 +70,17 @@ class Game:
 
     def ask(self, *fields, timeout=120):
         """A request to the console : its answer (a dict) ; Failure : an error, no answer in time, the game gone."""
+        if PROFILE is not None and not getattr(self, "_timing", False):
+            # (tools/case --profile : the time of the request, charged to the line of the case or of caselib that asked for it)
+            self._timing = True
+            begun = time.time()
+            try:
+                return self.ask(*fields, timeout=timeout)
+            finally:
+                self._timing = False
+                where = next((f"{os.path.basename(f.filename)}:{f.lineno}" for f in _stack()
+                              if "/tools/cases/" in f.filename), f"{fields[0]}")
+                PROFILE.setdefault(self.run, collections.Counter())[where] += time.time() - begun
         line = "\t".join(str(f).rstrip("\n").replace("\n", "\x1f") for f in fields) + "\n"
         try:
             with socket.socket(socket.AF_UNIX) as s:
