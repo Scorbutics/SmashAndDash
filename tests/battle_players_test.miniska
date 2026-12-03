@@ -1,0 +1,22 @@
+# The test players of the battles (Data/Battle/players.miniska)
+Test = import "bind:std.native.test"
+Players = import "wd:Data/Battle/players"
+
+run = function(args: string[]) do
+	Test.equal((Players.dodges("dodger", 100, 200, 200): string), "false", "not seen yet")
+	Test.equal((Players.dodges("dodger", 200, 400, 200): string), "true", "the dodger : as soon as it sees")
+	Test.equal((Players.dodges("punisher", 200, 400, 200): string), "false", "the punisher : not yet")
+	Test.equal((Players.dodges("punisher", 400, 100, 200): string), "true", "the punisher : late")
+	Test.equal((Players.dodges("stoic", 900, 10, 200): string), "false", "never")
+	ready = [true, true, true]
+	powers = [10, 20, 0]
+	startups = [200, 500, 100]
+	Test.equal((Players.attacks("attacker", ready, powers, startups, 0, 0): string), "1", "the strongest that hits")
+	Test.equal((Players.attacks("punisher", ready, powers, startups, 0, 0): string), "-1", "it waits")
+	Test.equal((Players.attacks("punisher", ready, powers, startups, 300, 0): string), "0", "what fits in the window")
+	Test.equal((Players.attacks("punisher", ready, powers, startups, 0, 3000): string), "1", "out of patience")
+	Test.equal((Players.moves("attacker", 300, 0, 0, 0): string), "1", "the attacker walks in")
+	Test.equal((Players.moves("stoic", 100, 0, 0, 0): string), "2", "nothing ready : it steps back")
+	Test.equal((Players.moves("punisher", 170, 96, 0, 0): string), "3", "it waits around")
+	Test.equal((Players.moves("punisher", 170, 96, 300, 0): string), "1", "a window : it goes in")
+end

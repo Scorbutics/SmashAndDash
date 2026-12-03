@@ -1,0 +1,69 @@
+# Test players : they play the Pokemon of the player in a battle to measure the battles (tools/odds --players), never in the
+# game (SAD_BATTLE_AUTOPLAY with SAD_BATTLE_PLAYER=<name>). No dice : each does the same thing in the same place.
+#   attacker : walks in and attacks, nothing else
+#   stoic    : attacks, steps back while nothing is ready, never dodges
+#   dodger   : as stoic, and dodges every attack it sees coming
+#   punisher : waits out of reach, dodges late, hits while its opponent cannot act (it pokes when nothing happens)
+# "reaction" : milliseconds before an attack prepared against it is seen, as a person (SAD_BATTLE_REACTION).
+
+# Movements (ai.miniska)
+Hold = 0
+Approach = 1
+Retreat = 2
+Sidestep = 3
+
+# How long the punisher waits for a mistake before it pokes (milliseconds)
+Patience = 3000
+# It dodges when the attack is this close to going (milliseconds of its startup left)
+Late = 150
+
+# An attack prepared against it for "shown" milliseconds, "left" before it goes : does it dodge now ?
+dodges = function(player: string, shown: int, left: int, reaction: int) : bool do
+	if shown < reaction
+		return false
+	end
+	if player == "dodger"
+		return true
+	end
+	return player == "punisher" && left <= Late
+end
+
+# The skill it uses, -1 : none. "ready" : usable now and in reach ; "powers" (0 : it does not hit), "startups" ; "window" : how
+# long its opponent cannot act (milliseconds, 0 : it can) ; "idle" : since its last attack
+attacks = function(player: string, ready: bool[], powers: int[], startups: int[], window: int, idle: int) : int do
+	waiting = player == "punisher" && idle < Patience
+	best = -1
+	for(i = 0
+	 i < ready.size()
+	 i = i + 1) do
+		if ready[i] && powers[i] > 0 && (!waiting || startups[i] < window)
+			if best < 0
+				best = i
+			else if powers[i] > powers[best]
+				best = i
+			end
+		end
+	end
+	return best
+end
+
+# How it moves : "distance" to its opponent, "reach" of its longest ready skill that hits (0 : none ready), in pixels
+moves = function(player: string, distance: int, reach: int, window: int, idle: int) : int do
+	hunting = player != "punisher" || window > 0 || idle >= Patience
+	if player == "attacker" || (reach > 0 && hunting)
+		if distance > reach - 16
+			return Approach
+		end
+		return Hold
+	end
+	if distance < 140
+		return Retreat
+	end
+	if distance > 200
+		return Approach
+	end
+	if player == "punisher"
+		return Sidestep
+	end
+	return Hold
+end

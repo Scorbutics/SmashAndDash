@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <string>
 #include <unordered_set>
 #include "Base/Patterns/SubObserver.h"
 #include "Core/Data/Events/InputKeyEvent.h"
@@ -70,6 +71,9 @@ private:
 	bool dashHit(ska::EntityId entity, FighterComponent& fighter);
 	// The AI may dodge an attack coming (its script decides)
 	void considerDodging(ska::EntityId entity, FighterComponent& fighter);
+	// A test player plays the Pokemon of the player in place of the AI (SAD_BATTLE_PLAYER, with SAD_BATTLE_AUTOPLAY) : the
+	// battles measured
+	void playTest(ska::EntityId entity, FighterComponent& fighter);
 	void updateAttack(ska::EntityId entity, FighterComponent& fighter, unsigned int delta);
 	// The fighter played with the keys (0 : none, ex : the AI plays both)
 	ska::EntityId playedByKeys() const;
@@ -89,4 +93,10 @@ private:
 	static constexpr unsigned int InputBuffer = 200;
 	int m_bufferedSkill = -1;
 	unsigned long m_bufferedUntil = 0;
+	// The test player ("" : none), how long it takes to see an attack (ms, SAD_BATTLE_REACTION)
+	std::string m_testPlayer;
+	int m_reaction = 200;
+	// How long the fight lasted on the screen (ms, its hit stops and clashes in it), said once it is over
+	unsigned long m_lasted = 0;
+	bool m_told = false;
 };

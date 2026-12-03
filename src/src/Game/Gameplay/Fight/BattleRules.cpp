@@ -111,6 +111,35 @@ bool BattleRules::dodge(int monster, int startupLeft, int hp, int maxHp) {
 		ska::NodeValue{ static_cast<ska::Integer>(hp) }, ska::NodeValue{ static_cast<ska::Integer>(maxHp) }, ska::NodeValue{ static_cast<ska::Integer>(m_difficulty) } }, false);
 }
 
+namespace {
+	constexpr auto TestPlayersFile = "./Data/Battle/players.miniska";
+
+	ska::NodeValue Word(const std::string& value) { return ska::NodeValue{ std::make_shared<std::string>(value) }; }
+	ska::NodeValue Number(int value) { return ska::NodeValue{ static_cast<ska::Integer>(value) }; }
+
+	template <class T, class V>
+	ska::NodeValue List(const std::vector<T>& values) {
+		auto list = std::make_shared<ska::NodeValueArrayRaw>();
+		for (const auto value : values) {
+			list->push_back(ska::NodeValue{ static_cast<V>(value) });
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(list) } };
+	}
+}
+
+bool BattleRules::testDodges(const std::string& player, int shown, int left, int reaction) {
+	return callBool(TestPlayersFile, "dodges", { Word(player), Number(shown), Number(left), Number(reaction) }, false);
+}
+
+int BattleRules::testAttacks(const std::string& player, const std::vector<bool>& ready, const std::vector<int>& powers, const std::vector<int>& startups, int window, int idle) {
+	const auto skill = call(TestPlayersFile, "attacks", { Word(player), List<bool, bool>(ready), List<int, ska::Integer>(powers), List<int, ska::Integer>(startups), Number(window), Number(idle) }, -1);
+	return skill >= 0 && skill < static_cast<ska::Integer>(ready.size()) ? static_cast<int>(skill) : -1;
+}
+
+int BattleRules::testMoves(const std::string& player, int distance, int reach, int window, int idle) {
+	return static_cast<int>(std::clamp(call(TestPlayersFile, "moves", { Word(player), Number(distance), Number(reach), Number(window), Number(idle) }, 0), ska::Integer{ 0 }, ska::Integer{ 4 }));
+}
+
 unsigned int BattleRules::pause() {
 	const auto fallback = m_difficulty == Easy ? ska::Integer{ 700 } : (m_difficulty == Hard ? ska::Integer{ 300 } : ska::Integer{ 450 });
 	return static_cast<unsigned int>(std::max(ska::Integer{ 100 }, call(m_aiFile, "pause", { ska::NodeValue{ static_cast<ska::Integer>(m_difficulty) } }, fallback)));

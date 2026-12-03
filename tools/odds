@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""tools/odds <monster>:<level>[:<grade>]... --team LEVEL[,LEVEL...] [--times N] [--jobs J] [--save NAME] [--lead PLACE] : the odds of fights,
+"""tools/odds <monster>:<level>[:<grade>]... --team LEVEL[,LEVEL...] [--times N] [--jobs J] [--save NAME] [--lead PLACE] [--players P,P... [--reaction MS]] : the odds of fights,
 the AI playing the team of a save (default save1, its first Pokemon) at these levels, healed before each : a line for each, won / played,
 the hit points left when it wins (average). The level of a grade is added (champion 8, boss 10 : encounters.miniska).
-Real battles, in fast forward, several runs at once ; a different seed each (--seed K : the first one ; same seeds, same battles)."""
+Real battles, in fast forward, several runs at once ; a different seed each (--seed K : the first one ; same seeds, same battles).
+--players : who plays the Pokemon of the player, compared on the same seeds : "ai" (the AI of the game) or the test players of
+Data/Battle/players.miniska (attacker, stoic, dodger, punisher) ; --reaction : how long they take to see an attack (200 ms).
+A line each, and one for each player over all its fights : won, how long the fight lasted (seconds, median [shortest - longest]),
+hits taken, dodges, openings."""
 import argparse
 import concurrent.futures
 import os
+import re
+import statistics
 import subprocess
 import sys
 
@@ -20,8 +26,14 @@ p.add_argument("--jobs", type=int, default=4)
 p.add_argument("--lead", type=int, default=0, help="the Pokemon of the team that fights (its place)")
 p.add_argument("--save", default="save1")
 p.add_argument("--seed", type=int, default=1)
+p.add_argument("--players", default="ai")
+p.add_argument("--reaction", type=int, default=200)
 a = p.parse_args()
-cases = [(f, int(level)) for level in a.team.split(",") for f in a.fights]
+players = a.players.split(",")
+unknown = set(players) - {"ai", "attacker", "stoic", "dodger", "punisher"}
+if unknown:
+    sys.exit(f"ERROR no such player : {' '.join(unknown)}")
+cases = [(f, int(level), player) for level in a.team.split(",") for f in a.fights for player in players]
 
 
 def job(j):
@@ -37,7 +49,10 @@ def job(j):
 def battle(run, case, seed):
     results = []
     try:
-        up(run, "--save", a.save, "--from", base, "--seed", str(seed), "--fixed-step", "--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0")
+        env = ["--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0"]
+        if case[2] != "ai":
+            env += ["--env", f"SAD_BATTLE_PLAYER={case[2]}", "--env", f"SAD_BATTLE_REACTION={a.reaction}"]
+        up(run, "--save", a.save, "--from", base, "--seed", str(seed), "--fixed-step", *env)
         game = Game(run)
         game.speed(60)
         monster, level, *grade = case[0].split(":")
@@ -45,9 +60,14 @@ def battle(run, case, seed):
         if a.lead:
             game.eval(f"Party.move({a.lead}, 0)")
         won, fled, hp = game.fight(monster, level, *grade)
-        results.append((case, "fled" if fled else won, hp))
+        with open(os.path.join(game.folder, "stdout.log"), errors="replace") as log:
+            text = log.read()
+        lasted = re.search(r"the fight lasted (\d+) ms", text)
+        seen = (int(lasted.group(1)) / 1000 if lasted else None, text.count("the pokemon of the player is hit"),
+                text.count("the pokemon of the player dodges"), text.count("Battle : an opening"))
+        results.append((case, "fled" if fled else won, hp, seen))
     except Failure as e:
-        results.append((None, str(e), 0))
+        results.append((None, str(e), 0, None))
     finally:
         down(run)
     return results
@@ -66,11 +86,30 @@ for k in range(a.jobs):
     subprocess.run([f"{ROOT}/external/ska/tools/ska-run", "rm", f"odds{os.getpid()}_{k}"], capture_output=True)
 subprocess.run([f"{ROOT}/external/ska/tools/ska-run", "rm", base], capture_output=True)
 errors = [r for r in results if r[0] is None]
-for case in cases:
-    mine = [r for r in results if r[0] == case]
+
+
+def figures(mine):
+    """What the fights showed : how long (median, shortest, longest), hits taken, dodges, openings (averages)."""
+    seen = [r[3] for r in mine]
+    lasted = [s[0] for s in seen if s[0] is not None]
+    if not lasted:
+        return ""
+    mean = [sum(s[k] for s in seen) / len(seen) for k in (1, 2, 3)]
+    return f"  {statistics.median(lasted):5.1f} s [{min(lasted):.0f} - {max(lasted):.0f}]  hit {mean[0]:.1f}  dodges {mean[1]:.1f}  openings {mean[2]:.1f}"
+
+
+def line(label, mine):
     wins = [r for r in mine if r[1] is True]
     fled = sum(r[1] == "fled" for r in mine)
-    print(f"team {case[1]:3}  {case[0]:18} won {len(wins):3} / {len(mine):3}" + (f"  hp left {sum(r[2] for r in wins) / len(wins):.0f}" if wins else "") + (f"  fled {fled}" if fled else ""))
+    hp = f"  hp left {sum(r[2] for r in wins) / len(wins):3.0f}" if wins else " " * 13
+    print(f"{label}  won {len(wins):3} / {len(mine):3}{hp}{figures(mine)}" + (f"  fled {fled}" if fled else ""))
+
+
+for case in cases:
+    line(f"team {case[1]:3}  {case[0]:14} {case[2]:9}", [r for r in results if r[0] == case])
+if len(players) > 1 and len(cases) > len(players):
+    for player in players:
+        line(f"{'all':24} {player:9}", [r for r in results if r[0] is not None and r[0][2] == player])
 for e in errors:
     print("ERROR", e[1])
 sys.exit(1 if errors or not results else 0)

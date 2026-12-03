@@ -178,6 +178,12 @@ public:
 	// How long it kneels before it is K.O. (ms, 0 : it does not)
 	int kneel(int monster, const std::string& grade);
 
+	// The test players (Data/Battle/players.miniska : they measure the battles, SAD_BATTLE_PLAYER) : does it dodge, the skill
+	// it uses (-1 : none), how it moves
+	bool testDodges(const std::string& player, int shown, int left, int reaction);
+	int testAttacks(const std::string& player, const std::vector<bool>& ready, const std::vector<int>& powers, const std::vector<int>& startups, int window, int idle);
+	int testMoves(const std::string& player, int distance, int reach, int window, int idle);
+
 	static constexpr auto DefaultRulesFile = "./Data/Battle/rules.miniska";
 
 private:

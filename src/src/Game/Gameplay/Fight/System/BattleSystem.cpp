@@ -22,6 +22,12 @@ BattleSystem::BattleSystem(CustomEntityManager& em, PokemonGameEventDispatcher& 
 	m_rules(rules),
 	m_stage(stage),
 	m_blockSize(blockSize == 0 ? 1 : blockSize) {
+	if (const auto* player = std::getenv("SAD_BATTLE_PLAYER")) {
+		m_testPlayer = player;
+	}
+	if (const auto* reaction = std::getenv("SAD_BATTLE_REACTION")) {
+		m_reaction = std::atoi(reaction);
+	}
 }
 
 ska::Point<float> BattleSystem::center(ska::EntityId entity) const {
@@ -169,6 +175,60 @@ void BattleSystem::decide(ska::EntityId entity, FighterComponent& fighter) {
 	}
 }
 
+void BattleSystem::playTest(ska::EntityId entity, FighterComponent& fighter) {
+	if (!fighting(fighter.opponent)) {
+		return;
+	}
+	const auto toOpponent = center(fighter.opponent) - center(entity);
+	const auto pixels = std::sqrt(toOpponent.x * toOpponent.x + toOpponent.y * toOpponent.y);
+	const auto& enemy = m_componentAccessor.get<FighterComponent>(fighter.opponent);
+	// An attack prepared against it (the startup of a skill, the time before the next dash of a dash skill : seen already), near
+	// enough : dodged once
+	const auto dashing = enemy.dashAttack.phase == DashAttack::Phase::Wait;
+	const auto coming = dashing ? enemy.dashAttack.skill : (enemy.windUp > 0 ? enemy.pendingSkill : -1);
+	if (coming >= 0 && enemy.opponent == entity) {
+		const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(fighter.opponent).skills[static_cast<std::size_t>(coming)];
+		const auto shown = dashing ? m_reaction : static_cast<int>(enemy.windUpDuration - enemy.windUp);
+		const auto left = static_cast<int>(dashing ? enemy.dashAttack.left : enemy.windUp);
+		if (skill.kind != SkillKind::Self && pixels <= static_cast<float>(skill.range) + 60.F && fighter.dodgeChecked == 0 && canAct(entity) && fighter.dashCooldown == 0 &&
+			m_rules.testDodges(m_testPlayer, shown, left, m_reaction)) {
+			fighter.dodgeRequested = true;
+			fighter.dodgeChecked = fighter.opponent;
+			return;
+		}
+	} else {
+		fighter.dodgeChecked = 0;
+	}
+	if (!canAct(entity)) {
+		return;
+	}
+	// How long its opponent cannot act
+	const auto window = static_cast<int>(enemy.stun > 0 ? enemy.stun : (enemy.windUp > 0 ? enemy.windUp : (enemy.lunge > 0 ? enemy.lunge + enemy.recoveryDuration : enemy.recovery)));
+	const auto& skills = m_componentAccessor.get<SkillsHolderComponent>(entity).skills;
+	auto ready = std::vector<bool>{};
+	auto powers = std::vector<int>{};
+	auto startups = std::vector<int>{};
+	auto reach = 0;
+	auto lastUse = 0UL;
+	for (auto index = 0u; index < 4; index++) {
+		const auto now = skillReady(index, entity);
+		const auto power = std::max(skills[index].power, skills[index].fixedDamage);
+		if (now && power > 0 && skills[index].kind != SkillKind::Self) {
+			reach = std::max(reach, skills[index].range);
+		}
+		ready.push_back(now && pixels <= static_cast<float>(skills[index].range));
+		powers.push_back(power);
+		startups.push_back(static_cast<int>(skills[index].startup));
+		lastUse = std::max(lastUse, fighter.lastUses[index]);
+	}
+	const auto idle = static_cast<int>(m_time - lastUse);
+	fighter.intent = static_cast<FighterIntent>(m_rules.testMoves(m_testPlayer, static_cast<int>(pixels), reach, window, idle));
+	const auto skill = m_rules.testAttacks(m_testPlayer, ready, powers, startups, window, idle);
+	if (skill >= 0) {
+		useSkill(static_cast<unsigned int>(skill), entity);
+	}
+}
+
 void BattleSystem::retarget() {
 	// Each fighter fights the nearest fighter of the other side still standing (it keeps its opponent when there is none)
 	for (const auto entity : getEntities()) {
@@ -192,7 +252,13 @@ void BattleSystem::retarget() {
 	}
 }
 
-void BattleSystem::refresh(unsigned int) {
+void BattleSystem::refresh(unsigned int ellapsedTime) {
+	if (m_stage.phase() == BattlePhase::Fight) {
+		m_lasted += ellapsedTime;
+	} else if (m_lasted > 0 && !m_told) {
+		m_told = true;
+		SLOG(ska::LogLevel::Info) << "Battle : the fight lasted " << m_lasted << " ms";
+	}
 	const auto delta = m_stage.delta();
 	m_time += delta;
 	retarget();
@@ -210,6 +276,12 @@ void BattleSystem::refresh(unsigned int) {
 	if (m_stage.phase() == BattlePhase::Fight) {
 		for (const auto entity : getEntities()) {
 			auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
+			if (fighter.player && fighter.controlledByAI && !m_testPlayer.empty()) {
+				if (fighting(entity)) {
+					playTest(entity, fighter);
+				}
+				continue;
+			}
 			if (fighter.controlledByAI && fighting(entity)) {
 				considerDodging(entity, fighter);
 			}
