@@ -241,7 +241,7 @@ def closes(g, t):
     import time
     import sadlib
     import warm
-    run, again = f"closes{t.seed}", f"closes{t.seed}_again"
+    run, again = sadlib.mine(f"closes{t.seed}"), sadlib.mine(f"closes{t.seed}_again")
     for r in (run, again):
         sadlib.down(r)
     sadlib.up(run, "--from", warm.ready(), *warm.ENV)

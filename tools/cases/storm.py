@@ -235,7 +235,7 @@ def not_saved(g, t):
     import sadlib
     import warm
     # (Several seeds at once : each its own games)
-    first, second = f"storm_a{t.seed}", f"storm_b{t.seed}"
+    first, second = sadlib.mine(f"storm_a{t.seed}"), sadlib.mine(f"storm_b{t.seed}")
     for run in (first, second):
         sadlib.down(run)
     sadlib.up(first, "--from", warm.ready(), *warm.ENV)
