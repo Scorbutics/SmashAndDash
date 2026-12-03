@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <string>
 #include "Core/ECS/Component.h"
 #include "Core/ECS/ECSDefines.h"
 #include "Core/Point.h"
@@ -105,6 +106,13 @@ public:
 	bool armored = false;
 	// The attack that goes touched something (a miss leaves it open)
 	bool landed = false;
+	// A wild Pokemon : the habit of its species ("" : not asked yet), its attacks since its last breath, the breath it
+	// catches (ms left), the battle times of its last setup and dodge
+	std::string habit;
+	int inRow = 0;
+	unsigned int rest = 0;
+	unsigned long lastSetup = 0;
+	unsigned long lastDodge = 0;
 	unsigned int flash = 0;
 	// An attack : the startup (the Pokemon prepares it), the lunge of a contact skill (it hits), the recovery. The
 	// Pokemon cannot move during all of it, it can be hit (a hit during the startup cancels the attack)

@@ -4,6 +4,8 @@
 #   stoic    : attacks, steps back while nothing is ready, never dodges
 #   dodger   : as stoic, and dodges every attack it sees coming
 #   punisher : waits out of reach, dodges late, hits while its opponent cannot act (it pokes when nothing happens)
+#   reader   : a punisher who knows the habit of its opponent (habits.miniska) : it goes in on its breath, makes a wary one
+#              dodge with its weakest hit, rushes a sly one
 # "reaction" : milliseconds before an attack prepared against it is seen, as a person (SAD_BATTLE_REACTION).
 
 # Movements (ai.miniska)
@@ -13,7 +15,7 @@ Retreat = 2
 Sidestep = 3
 
 # How long the punisher waits for a mistake before it pokes (milliseconds)
-Patience = 3000
+Patience = 2000
 # It dodges when the attack is this close to going (milliseconds of its startup left)
 Late = 60
 
@@ -25,13 +27,17 @@ dodges = function(player: string, shown: int, left: int, reaction: int) : bool d
 	if player == "dodger"
 		return true
 	end
-	return player == "punisher" && left <= Late
+	return (player == "punisher" || player == "reader") && left <= Late
 end
 
 # The skill it uses, -1 : none. "ready" : usable now and in reach ; "powers" (0 : it does not hit), "startups" ; "window" : how
-# long its opponent cannot act (milliseconds, 0 : it can) ; "idle" : since its last attack
-attacks = function(player: string, ready: bool[], powers: int[], startups: int[], window: int, idle: int) : int do
-	waiting = player == "punisher" && idle < Patience
+# long its opponent cannot act (milliseconds, 0 : it can) ; "idle" : since its last attack ; "resting" : its opponent
+# catches its breath ; "baiting" : a wary opponent with a pip of souffle left (the reader alone looks at these)
+attacks = function(player: string, ready: bool[], powers: int[], startups: int[], window: int, idle: int, resting: bool, baiting: bool) : int do
+	careful = player == "punisher" || player == "reader"
+	seized = player == "reader" && resting
+	bait = player == "reader" && baiting && window == 0
+	waiting = careful && idle < Patience && !seized && !bait
 	best = -1
 	for(i = 0
 	 i < ready.size()
@@ -39,7 +45,9 @@ attacks = function(player: string, ready: bool[], powers: int[], startups: int[]
 		if ready[i] && powers[i] > 0 && (!waiting || startups[i] < window)
 			if best < 0
 				best = i
-			else if powers[i] > powers[best]
+			else if bait && powers[i] < powers[best]
+				best = i
+			else if !bait && powers[i] > powers[best]
 				best = i
 			end
 		end
@@ -47,13 +55,18 @@ attacks = function(player: string, ready: bool[], powers: int[], startups: int[]
 	return best
 end
 
-# How it moves : "distance" to its opponent, "reach" of its longest ready skill that hits (0 : none ready), in pixels
-moves = function(player: string, distance: int, reach: int, window: int, idle: int, around: bool) : int do
+# How it moves : "distance" to its opponent, "reach" of its longest ready skill that hits (0 : none ready), in pixels ;
+# "around" : inside an attack around being prepared ; "habit" of its opponent, "resting" : it catches its breath
+moves = function(player: string, distance: int, reach: int, window: int, idle: int, around: bool, habit: string, resting: bool) : int do
+	careful = player == "punisher" || player == "reader"
 	# Inside an attack around, being prepared : it walks out
-	if player == "punisher" && around
+	if careful && around
 		return Retreat
 	end
-	hunting = player != "punisher" || window > 0 || idle >= Patience
+	hunting = !careful || window > 0 || idle >= Patience
+	if player == "reader" && (resting || habit == "sly")
+		hunting = true
+	end
 	if player == "attacker" || (reach > 0 && hunting)
 		if distance > reach - 16
 			return Approach
@@ -66,7 +79,7 @@ moves = function(player: string, distance: int, reach: int, window: int, idle: i
 	if distance > 200
 		return Approach
 	end
-	if player == "punisher"
+	if careful
 		return Sidestep
 	end
 	return Hold

@@ -187,8 +187,17 @@ public:
 	// The test players (Data/Battle/players.miniska : they measure the battles, SAD_BATTLE_PLAYER) : does it dodge, the skill
 	// it uses (-1 : none), how it moves
 	bool testDodges(const std::string& player, int shown, int left, int reaction);
-	int testAttacks(const std::string& player, const std::vector<bool>& ready, const std::vector<int>& powers, const std::vector<int>& startups, int window, int idle);
-	int testMoves(const std::string& player, int distance, int reach, int window, int idle, bool around);
+	int testAttacks(const std::string& player, const std::vector<bool>& ready, const std::vector<int>& powers, const std::vector<int>& startups, int window, int idle, bool resting, bool baiting);
+	int testMoves(const std::string& player, int distance, int reach, int window, int idle, bool around, const std::string& habit, bool resting);
+
+	// The habits of the wild Pokemon (clash.miniska habit ; Data/Battle/habits.miniska : followed, the next decision after an
+	// attack, the breath, a setup now, a dodge : 1 yes, 0 no, -1 as usual)
+	std::string habit(int attack, int defense, int setups);
+	bool habitFollows(const std::string& grade, int roll);
+	unsigned int habitQuick(const std::string& habit, int inRow);
+	unsigned int habitRest(const std::string& habit, int inRow);
+	bool habitSetsUp(const std::string& habit, int distance, int since);
+	int habitDodges(const std::string& habit, bool hurt, int since);
 
 	// What reading pays (Data/Battle/reading.miniska)
 	ReadingRules readingRules();

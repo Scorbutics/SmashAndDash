@@ -4,7 +4,7 @@ the AI playing the team of a save (default save1, its first Pokemon) at these le
 the hit points left when it wins (average). The level of a grade is added (champion 8, boss 10 : encounters.miniska).
 Real battles, in fast forward, several runs at once ; a different seed each (--seed K : the first one ; same seeds, same battles).
 --players : who plays the Pokemon of the player, compared on the same seeds : "ai" (the AI of the game) or the test players of
-Data/Battle/players.miniska (attacker, stoic, dodger, punisher) ; --reaction : how long they take to see an attack (200 ms).
+Data/Battle/players.miniska (attacker, stoic, dodger, punisher, reader) ; --setup CODE : a moveset, an item, before each battle ; --reaction : how long they take to see an attack (200 ms).
 A line each, and one for each player over all its fights : won, how long the fight lasted (seconds, median [shortest - longest]),
 hits taken, dodges, openings, calls of the Lien, clashes, relays."""
 import argparse
@@ -27,10 +27,11 @@ p.add_argument("--lead", type=int, default=0, help="the Pokemon of the team that
 p.add_argument("--save", default="save1")
 p.add_argument("--seed", type=int, default=1)
 p.add_argument("--players", default="ai")
+p.add_argument("--setup", action="append", default=[], help="skalang run before each battle, ex : 'Party.learn(0, 11, 0)'")
 p.add_argument("--reaction", type=int, default=200)
 a = p.parse_args()
 players = a.players.split(",")
-unknown = set(players) - {"ai", "attacker", "stoic", "dodger", "punisher"}
+unknown = set(players) - {"ai", "attacker", "stoic", "dodger", "punisher", "reader"}
 if unknown:
     sys.exit(f"ERROR no such player : {' '.join(unknown)}")
 cases = [(f, int(level), player) for level in a.team.split(",") for f in a.fights for player in players]
@@ -57,6 +58,8 @@ def battle(run, case, seed):
         game.speed(60)
         monster, level, *grade = case[0].split(":")
         game.level(case[1])
+        for code in a.setup:
+            game.eval(code)
         if a.lead:
             game.eval(f"Party.move({a.lead}, 0)")
         won, fled, hp = game.fight(monster, level, *grade)

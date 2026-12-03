@@ -81,6 +81,12 @@ private:
 	bool answerHeavy(ska::EntityId entity, float distance, bool wanted);
 	// An attack touched nothing : it stands longer, open ("recovering" : its recovery began long ago, a projectile)
 	void whiff(ska::EntityId entity, FighterComponent& fighter, bool recovering);
+	// A wild Pokemon : the habit of its species (asked once) ; followed this time ? ; what it does by it now (false : as the
+	// AI decides) ; after an attack of its own : the next one soon, or its breath
+	const std::string& habitOf(ska::EntityId entity, FighterComponent& fighter);
+	bool followsHabit(ska::EntityId entity);
+	bool byHabit(ska::EntityId entity, FighterComponent& fighter, float pixels);
+	void attacked(ska::EntityId entity, FighterComponent& fighter);
 	void updateAttack(ska::EntityId entity, FighterComponent& fighter, unsigned int delta);
 	// The fighter played with the keys (0 : none, ex : the AI plays both)
 	ska::EntityId playedByKeys() const;

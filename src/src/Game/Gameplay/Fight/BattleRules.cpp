@@ -131,13 +131,13 @@ bool BattleRules::testDodges(const std::string& player, int shown, int left, int
 	return callBool(TestPlayersFile, "dodges", { Word(player), Number(shown), Number(left), Number(reaction) }, false);
 }
 
-int BattleRules::testAttacks(const std::string& player, const std::vector<bool>& ready, const std::vector<int>& powers, const std::vector<int>& startups, int window, int idle) {
-	const auto skill = call(TestPlayersFile, "attacks", { Word(player), List<bool, bool>(ready), List<int, ska::Integer>(powers), List<int, ska::Integer>(startups), Number(window), Number(idle) }, -1);
+int BattleRules::testAttacks(const std::string& player, const std::vector<bool>& ready, const std::vector<int>& powers, const std::vector<int>& startups, int window, int idle, bool resting, bool baiting) {
+	const auto skill = call(TestPlayersFile, "attacks", { Word(player), List<bool, bool>(ready), List<int, ska::Integer>(powers), List<int, ska::Integer>(startups), Number(window), Number(idle), ska::NodeValue{ resting }, ska::NodeValue{ baiting } }, -1);
 	return skill >= 0 && skill < static_cast<ska::Integer>(ready.size()) ? static_cast<int>(skill) : -1;
 }
 
-int BattleRules::testMoves(const std::string& player, int distance, int reach, int window, int idle, bool around) {
-	return static_cast<int>(std::clamp(call(TestPlayersFile, "moves", { Word(player), Number(distance), Number(reach), Number(window), Number(idle), ska::NodeValue{ around } }, 0), ska::Integer{ 0 }, ska::Integer{ 4 }));
+int BattleRules::testMoves(const std::string& player, int distance, int reach, int window, int idle, bool around, const std::string& habit, bool resting) {
+	return static_cast<int>(std::clamp(call(TestPlayersFile, "moves", { Word(player), Number(distance), Number(reach), Number(window), Number(idle), ska::NodeValue{ around }, Word(habit), ska::NodeValue{ resting } }, 0), ska::Integer{ 0 }, ska::Integer{ 4 }));
 }
 
 SwitchRules BattleRules::switchRules() {
@@ -149,6 +149,35 @@ SwitchRules BattleRules::switchRules() {
 	switching.choice = std::max(500U, rule("choice", switching.choice));
 	switching.appear = rule("appear", switching.appear);
 	return switching;
+}
+
+namespace {
+	constexpr auto HabitsFile = "./Data/Battle/habits.miniska";
+	ska::NodeValue HabitName(const std::string& value) { return ska::NodeValue{ std::make_shared<std::string>(value) }; }
+}
+
+std::string BattleRules::habit(int attack, int defense, int setups) {
+	return callString(m_clashFile, "habit", { ska::NodeValue{ static_cast<ska::Integer>(attack) }, ska::NodeValue{ static_cast<ska::Integer>(defense) }, ska::NodeValue{ static_cast<ska::Integer>(setups) } }, "fierce");
+}
+
+bool BattleRules::habitFollows(const std::string& grade, int roll) {
+	return callBool(HabitsFile, "follows", { HabitName(grade), ska::NodeValue{ static_cast<ska::Integer>(roll) } }, false);
+}
+
+unsigned int BattleRules::habitQuick(const std::string& habit, int inRow) {
+	return static_cast<unsigned int>(std::clamp(call(HabitsFile, "quick", { HabitName(habit), ska::NodeValue{ static_cast<ska::Integer>(inRow) } }, 0), ska::Integer{ 0 }, ska::Integer{ 5000 }));
+}
+
+unsigned int BattleRules::habitRest(const std::string& habit, int inRow) {
+	return static_cast<unsigned int>(std::clamp(call(HabitsFile, "rest", { HabitName(habit), ska::NodeValue{ static_cast<ska::Integer>(inRow) } }, 0), ska::Integer{ 0 }, ska::Integer{ 10000 }));
+}
+
+bool BattleRules::habitSetsUp(const std::string& habit, int distance, int since) {
+	return callBool(HabitsFile, "setsUp", { HabitName(habit), ska::NodeValue{ static_cast<ska::Integer>(distance) }, ska::NodeValue{ static_cast<ska::Integer>(since) } }, false);
+}
+
+int BattleRules::habitDodges(const std::string& habit, bool hurt, int since) {
+	return static_cast<int>(std::clamp(call(HabitsFile, "dodges", { HabitName(habit), ska::NodeValue{ hurt }, ska::NodeValue{ static_cast<ska::Integer>(since) } }, -1), ska::Integer{ -1 }, ska::Integer{ 1 }));
 }
 
 ReadingRules BattleRules::readingRules() {

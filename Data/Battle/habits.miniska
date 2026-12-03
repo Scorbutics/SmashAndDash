@@ -1,0 +1,50 @@
+# How a wild Pokemon fights in the real time battle, by the habit of its species (clash.miniska habit : the same as in a
+# clash, shown by the Carnet once it is painted) : something to read. Loose : followed most of the time, more strictly by the
+# strong ones. "fierce" strikes twice in a row, then catches its breath ("...") : survive both, then go in ; "wary", hurt,
+# dodges the first attack it sees : a poke to make it dodge, then the strong one ; "sly", far enough, prepares itself first :
+# rush it meanwhile. Called by the battle (it cannot wait) ; the dice are rolled by the battle (roll : 0 .. 99).
+
+follows = function(grade: string, roll: int) : bool do
+	chance = match grade
+		when "alpha", "champion", "boss" then 90
+		when "leader" then 80
+		else 70
+	end
+	return roll < chance
+end
+
+# After an attack, "inRow" since its last breath : the milliseconds to its next decision (0 : as usual)
+quick = function(habit: string, inRow: int) : int do
+	if habit == "fierce" && inRow == 1
+		return 150
+	end
+	return 0
+end
+
+# The breath it catches then (milliseconds : it steps back, it does not attack ; 0 : none)
+rest = function(habit: string, inRow: int) : int do
+	if habit == "fierce" && inRow >= 2
+		return 1800
+	end
+	return 0
+end
+
+# It prepares itself now (a skill that does not hit) : "distance" in blocks, "since" the last time (milliseconds)
+setsUp = function(habit: string, distance: int, since: int) : bool do
+	return habit == "sly" && distance >= 3 && since >= 6000
+end
+
+# An attack it sees coming : 1 it dodges, 0 it does not, -1 as usual. "hurt" under 60 % of its hit points, "since" its
+# last dodge (milliseconds)
+dodges = function(habit: string, hurt: bool, since: int) : int do
+	if habit == "wary" && hurt
+		if since >= 4000
+			return 1
+		end
+		return 0
+	end
+	if habit == "fierce"
+		return 0
+	end
+	return -1
+end

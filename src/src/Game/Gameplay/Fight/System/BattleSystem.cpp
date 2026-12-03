@@ -168,13 +168,20 @@ void BattleSystem::decide(ska::EntityId entity, FighterComponent& fighter) {
 		}
 		ready.push_back(skillReadyNow && (skills[index].kind == SkillKind::Self || pixels <= static_cast<double>(skills[index].range)));
 	}
+	// A wild Pokemon : its habit first
+	if (fighter.team != 0 && byHabit(entity, fighter, pixels)) {
+		if (fighter.windUp > 0 && fighter.pendingSkill >= 0 && skills[static_cast<std::size_t>(fighter.pendingSkill)].power > 0) {
+			attacked(entity, fighter);
+		}
+		return;
+	}
 	const auto decision = m_rules.decide(bc.monster, distance, bc.hp, bc.maxHp, ready);
 	const auto intent = m_rules.move(bc.monster, static_cast<int>(pixels), reach, bc.hp, bc.maxHp);
 	fighter.intent = static_cast<FighterIntent>(intent);
 	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "player" : "wild") << " at " << static_cast<int>(center(entity).x) << ", "
 		<< static_cast<int>(center(entity).y) << " distance " << static_cast<int>(pixels) << " px, decision " << decision << ", movement " << intent;
-	if (decision >= 0) {
-		useSkill(static_cast<unsigned int>(decision), entity);
+	if (decision >= 0 && useSkill(static_cast<unsigned int>(decision), entity) && fighter.team != 0 && skills[static_cast<std::size_t>(decision)].power > 0) {
+		attacked(entity, fighter);
 	}
 }
 
@@ -223,7 +230,7 @@ void BattleSystem::playTest(ska::EntityId entity, FighterComponent& fighter) {
 	// The punisher answers a heavy one with its own
 	if (enemy.windUp > 0 && enemy.pendingSkill >= 0 && enemy.opponent == entity && canAct(entity) &&
 		m_componentAccessor.get<SkillsHolderComponent>(fighter.opponent).skills[static_cast<std::size_t>(enemy.pendingSkill)].heavy &&
-		static_cast<int>(enemy.windUpDuration - enemy.windUp) >= m_reaction && answerHeavy(entity, pixels, m_testPlayer == "punisher")) {
+		static_cast<int>(enemy.windUpDuration - enemy.windUp) >= m_reaction && answerHeavy(entity, pixels, m_testPlayer == "punisher" || m_testPlayer == "reader")) {
 		return;
 	}
 	// An attack flying at it, near
@@ -261,8 +268,13 @@ void BattleSystem::playTest(ska::EntityId entity, FighterComponent& fighter) {
 		const auto& prepared = m_componentAccessor.get<SkillsHolderComponent>(fighter.opponent).skills[static_cast<std::size_t>(enemy.pendingSkill)];
 		around = prepared.kind == SkillKind::Area && pixels <= static_cast<float>(prepared.range);
 	}
-	fighter.intent = static_cast<FighterIntent>(m_rules.testMoves(m_testPlayer, static_cast<int>(pixels), reach, window, idle, around));
-	const auto skill = m_rules.testAttacks(m_testPlayer, ready, powers, startups, window, idle);
+	// (The reader knows the habit of its opponent : its breath, the dodge to bait)
+	const auto habit = enemy.team != 0 ? habitOf(fighter.opponent, m_componentAccessor.get<FighterComponent>(fighter.opponent)) : std::string{};
+	const auto resting = enemy.rest > 0;
+	const auto pips = m_stage.dodge.pips - enemy.spentPips;
+	fighter.intent = static_cast<FighterIntent>(m_rules.testMoves(m_testPlayer, static_cast<int>(pixels), reach, window, idle, around, habit, resting));
+	const auto baiting = habit == "wary" && pips > 0 && m_componentAccessor.get<BattleComponent>(fighter.opponent).hp * 100 < m_componentAccessor.get<BattleComponent>(fighter.opponent).maxHp * 60;
+	const auto skill = m_rules.testAttacks(m_testPlayer, ready, powers, startups, window, idle, resting, baiting);
 	if (skill >= 0) {
 		useSkill(static_cast<unsigned int>(skill), entity);
 	}
@@ -282,6 +294,77 @@ void BattleSystem::whiff(ska::EntityId entity, FighterComponent& fighter, bool r
 	}
 	MarkText(m_customEM, m_stage, entity, "Raté !", 0);
 	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " missed, open";
+}
+
+const std::string& BattleSystem::habitOf(ska::EntityId entity, FighterComponent& fighter) {
+	if (fighter.habit.empty()) {
+		const auto& bc = m_componentAccessor.get<BattleComponent>(entity);
+		auto setups = 0;
+		for (const auto& skill : m_componentAccessor.get<SkillsHolderComponent>(entity).skills) {
+			if (!skill.name.empty() && skill.power <= 0 && skill.fixedDamage <= 0) {
+				setups++;
+			}
+		}
+		fighter.habit = m_rules.habit(bc.attack, bc.defense, setups);
+		SLOG(ska::LogLevel::Info) << "Battle : the wild pokemon is " << fighter.habit;
+	}
+	return fighter.habit;
+}
+
+bool BattleSystem::followsHabit(ska::EntityId entity) {
+	const auto grade = static_cast<Grade>(m_componentAccessor.get<BattleComponent>(entity).grade);
+	return m_rules.habitFollows(GradeName(grade), ska::NumberUtils::random(0, 99));
+}
+
+bool BattleSystem::byHabit(ska::EntityId entity, FighterComponent& fighter, float pixels) {
+	const auto& habit = habitOf(entity, fighter);
+	if (fighter.rest > 0) {
+		fighter.intent = FighterIntent::Retreat;
+		return true;
+	}
+	if (!followsHabit(entity)) {
+		return false;
+	}
+	const auto& skills = m_componentAccessor.get<SkillsHolderComponent>(entity).skills;
+	const auto since = fighter.lastSetup == 0 ? 100000 : static_cast<int>(m_time - fighter.lastSetup);
+	const auto setUp = m_rules.habitSetsUp(habit, static_cast<int>(pixels / static_cast<float>(m_blockSize)), since);
+	auto chosen = -1;
+	for (auto index = 0u; index < 4; index++) {
+		const auto& skill = skills[index];
+		const auto hits = skill.power > 0 || skill.fixedDamage > 0;
+		if (!skillReady(index, entity) || hits == setUp || (hits && pixels > static_cast<float>(skill.range))) {
+			continue;
+		}
+		if (chosen < 0 || skill.power > skills[static_cast<std::size_t>(chosen)].power) {
+			chosen = static_cast<int>(index);
+		}
+	}
+	// (Only the fierce one never hesitates : the others strike as the AI decides)
+	if (chosen < 0 || (!setUp && habit != "fierce")) {
+		return false;
+	}
+	fighter.intent = FighterIntent::Hold;
+	if (!useSkill(static_cast<unsigned int>(chosen), entity)) {
+		return false;
+	}
+	if (setUp) {
+		fighter.lastSetup = m_time;
+	}
+	return true;
+}
+
+void BattleSystem::attacked(ska::EntityId entity, FighterComponent& fighter) {
+	fighter.inRow++;
+	if (const auto quick = m_rules.habitQuick(fighter.habit, fighter.inRow); quick > 0) {
+		fighter.nextDecision = m_time + fighter.windUp + fighter.recoveryDuration + quick;
+	}
+	if (const auto rest = m_rules.habitRest(fighter.habit, fighter.inRow); rest > 0) {
+		fighter.rest = rest;
+		fighter.inRow = 0;
+		fighter.intent = FighterIntent::Retreat;
+		MarkText(m_customEM, m_stage, entity, "...", 0);
+		SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : a wild pokemon catches its breath";
+	}
 }
 
 void BattleSystem::retarget() {
@@ -324,7 +407,9 @@ void BattleSystem::refresh(unsigned int ellapsedTime) {
 		}
 	}
 	for (const auto entity : getEntities()) {
-		updateAttack(entity, m_componentAccessor.get<FighterComponent>(entity), delta);
+		auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
+		fighter.rest = fighter.rest > delta ? fighter.rest - delta : 0;
+		updateAttack(entity, fighter, delta);
 	}
 	if (m_bufferedSkill >= 0) {
 		const auto player = playedByKeys();
@@ -702,8 +787,15 @@ void BattleSystem::considerDodging(ska::EntityId entity, FighterComponent& fight
 		if (skill.heavy && !waiting && canAct(entity) && answerHeavy(entity, distanceTo(entity, other), m_rules.clashAnswers(GradeName(static_cast<Grade>(bc.grade)), ska::NumberUtils::random(0, 99)))) {
 			continue;
 		}
-		if (m_rules.dodge(bc.monster, static_cast<int>(waiting ? enemy.dashAttack.left : enemy.windUp), bc.hp, bc.maxHp)) {
+		// A wild Pokemon : its habit first
+		auto habit = -1;
+		if (fighter.team != 0 && followsHabit(entity)) {
+			habit = m_rules.habitDodges(habitOf(entity, fighter), bc.hp * 100 < bc.maxHp * 60,
+				fighter.lastDodge == 0 ? 100000 : static_cast<int>(m_time - fighter.lastDodge));
+		}
+		if (habit == 1 || (habit < 0 && m_rules.dodge(bc.monster, static_cast<int>(waiting ? enemy.dashAttack.left : enemy.windUp), bc.hp, bc.maxHp))) {
 			fighter.dodgeRequested = true;
+			fighter.lastDodge = m_time;
 		}
 	}
 	// The attack is over : the next one of this enemy will be considered

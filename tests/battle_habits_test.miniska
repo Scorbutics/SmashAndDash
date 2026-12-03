@@ -1,0 +1,10 @@
+# The habits of the wild Pokemon (Data/Battle/habits.miniska)
+Test = import "bind:std.native.test"
+Habits = import "wd:Data/Battle/habits"
+
+run = function(args: string[]) do
+	Test.equal((Habits.follows("ordinary", 69): string) + " " + (Habits.follows("ordinary", 70): string) + " " + (Habits.follows("boss", 85): string), "true false true", "loose, a boss stricter")
+	Test.check(Habits.quick("fierce", 1) > 0 && Habits.rest("fierce", 1) == 0 && Habits.rest("fierce", 2) > 0, "fierce : two, then a breath")
+	Test.equal((Habits.dodges("wary", true, 9000): string) + " " + (Habits.dodges("wary", true, 100): string) + " " + (Habits.dodges("wary", false, 9000): string), "1 0 -1", "wary, hurt : the first attack")
+	Test.equal((Habits.setsUp("sly", 4, 9000): string) + " " + (Habits.setsUp("sly", 1, 9000): string), "true false", "sly : far, it prepares")
+end
