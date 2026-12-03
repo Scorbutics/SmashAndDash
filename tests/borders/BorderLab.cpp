@@ -417,6 +417,13 @@ int main(int argc, char** argv) {
 			}
 		}
 		std::printf("around the start (13 x 13 regions) : %d inside, %d in the Beyond, and the Tree\n", inside, beyond);
+		for (auto ry = home.second - 4; ry <= home.second + 4; ry++) {
+			for (auto rx = home.first - 4; rx <= home.first + 4; rx++) {
+				if (const auto hole = places.hole(world, rx, ry)) {
+					std::printf("blank hole at %d %d (region %d %d, %s)\n", hole->first, hole->second, rx, ry, Name(b.landAt(hole->first, hole->second)));
+				}
+			}
+		}
 		if (const auto& white = places.white()) {
 			std::printf("white tower at %d %d (region %d %d)\n", white->first, white->second, places.whiteRegion()->first, places.whiteRegion()->second);
 		} else {

@@ -210,6 +210,18 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 	}
+	// (A blank hole : its middle cleared, its heart reached)
+	for (auto j = -1; j <= 1; j++) {
+		for (auto i = -1; i <= 1; i++) {
+			if (const auto hole = m_places.hole(*m_plain, rx + i, ry + j)) {
+				for (auto dy = -dungeon::HoleCore - 2; dy <= dungeon::HoleCore + 2; dy++) {
+					for (auto dx = -dungeon::HoleCore - 2; dx <= dungeon::HoleCore + 2; dx++) {
+						clear.emplace_back(hole->first + dx, hole->second + dy);
+					}
+				}
+			}
+		}
+	}
 	// (The frozen lake : its islet, its stone)
 	if (const auto& lake = m_places.lake(); lake && std::abs(RegionOf(lake->middle.first, lake->middle.second).first - rx) <= 1 && std::abs(RegionOf(lake->middle.first, lake->middle.second).second - ry) <= 1) {
 		for (auto dy = -lake->island; dy <= lake->island; dy++) {
@@ -461,6 +473,13 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	}
 	if (const auto moat = m_world->moatOf(FloorDiv(cx, RegionChunks), FloorDiv(cy, RegionChunks)); moat) {
 		dungeon::AddStone(*moat, m_folder, cx, cy);
+	}
+	// A blank hole : its heart (Levels/hole.miniska ; World/Dungeon/Places hole)
+	if (const auto hole = m_places.hole(*m_plain, FloorDiv(cx, RegionChunks), FloorDiv(cy, RegionChunks)); hole && FloorDiv(hole->first, Chunk) == cx && FloorDiv(hole->second, Chunk) == cy) {
+		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+		out << hole->first - cx * Chunk << " " << hole->second - cy * Chunk << " 0 Levels/hole.miniska, heart, " << hole->first << ", " << hole->second << ", "
+			<< m_world->zoneLevel(cx, cy) << "\n";
 	}
 	// The frozen lake : the mouth of its cave (under the trainer : in, the map of the season of the lake), the stone on its bank
 	if (const auto& lake = m_places.lake(); lake) {

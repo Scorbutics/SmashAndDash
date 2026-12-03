@@ -30,7 +30,7 @@ namespace worldgen {
 	// 36 : the stones of the crossings beside their way
 	// 37 : the first Croquis (its canvas in the region of the start, its room w_croquis : World/Dungeon/Croquis)
 	// 38 : the dam (its stone on its crest, its handwheels, the ends of its way : Levels/dam.miniska)
-	constexpr int WorldVersion = 53;
+	constexpr int WorldVersion = 56;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

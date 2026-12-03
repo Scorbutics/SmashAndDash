@@ -96,3 +96,36 @@ std::optional<worldgen::Pond> dungeon::LakeSite(worldgen::Infinite& plain, const
 	}
 	return std::nullopt;
 }
+
+std::optional<worldgen::Block> dungeon::HoleSite(worldgen::Infinite& plain, const int rx, const int ry, const std::function<bool(int, int)>& keep) {
+	using namespace worldgen;
+	constexpr auto Margin = 40;
+	constexpr auto Tries = 120;
+	const auto seed = plain.seed();
+	for (auto k = 0; k < Tries; k++) {
+		const auto x = rx * Region + Margin + static_cast<int>(H01(rx * 1000 + k, ry, seed + 990) * (Region - 2 * Margin));
+		const auto y = ry * Region + Margin + static_cast<int>(H01(rx * 1000 + k, ry, seed + 991) * (Region - 2 * Margin));
+		auto ok = true;
+		for (auto dy = -HoleRadius; dy <= HoleRadius && ok; dy += 2) {
+			for (auto dx = -HoleRadius; dx <= HoleRadius && ok; dx += 2) {
+				// (Flat : the ground level 0 there, the heart reached on foot : Terrain::cell, its terraces and its plateaus)
+				const auto h = plain.height(x + dx, y + dy);
+				const auto a = plain.relief(x + dx, y + dy);
+				const auto m = (h - 0.43) * 14 * a + 1.2 * a * (Fbm((x + dx) / 7.0, (y + dy) / 7.0, seed + 330, 2) - 0.5);
+				const auto core = std::abs(dx) <= HoleCore + 2 && std::abs(dy) <= HoleCore + 2;
+				const auto flat = !core || (m < 0.9 && (h <= 0.47 || Fbm((x + dx) / 15.0, (y + dy) / 15.0, seed + 60, 3) <= 0.6));
+				ok = plain.ocean(x + dx, y + dy) == Sea::None && h >= 0.43 && flat && !plain.onRoad(x + dx, y + dy) && keep(x + dx, y + dy);
+			}
+		}
+		for (const auto dy : { -24, 0, 24 }) {
+			for (const auto dx : { -24, 0, 24 }) {
+				const auto* v = ok ? plain.villageOf(x + dx, y + dy) : nullptr;
+				ok = ok && (v == nullptr || std::max(std::abs(v->v.center.first - x), std::abs(v->v.center.second - y)) > 50);
+			}
+		}
+		if (ok) {
+			return Block{ x, y };
+		}
+	}
+	return std::nullopt;
+}

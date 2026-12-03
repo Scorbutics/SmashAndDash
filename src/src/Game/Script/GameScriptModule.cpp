@@ -1429,6 +1429,13 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	};
 	m_builder.bindField("startGraded", startGraded);
 	m_builder.bindField("startFrom", startGraded);
+	// The battle is over, its outro too (the map can change : Map.teleport) : the script waits until then
+	m_builder.bindField("waitOver", [&vm, &worldState](std::vector<ska::NodeValue>) {
+		if (worldState.battleStage() != nullptr) {
+			vm.suspendUntil([&worldState]() { return worldState.battleStage() == nullptr; });
+		}
+		return ska::NodeValue{};
+	});
 
 	// (The tools : the Pokemon of the player played by the keys in the battle going on, not by the AI of SAD_BATTLE_AUTOPLAY)
 	m_builder.bindField("keys", [&entityManager, &worldState](std::vector<ska::NodeValue> params) {

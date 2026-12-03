@@ -95,6 +95,9 @@ public:
 	// (chunks::Blank), none once the borders are drawn on (bords_dessines). The one question every way of moving answers (WorldState
 	// keepStanding : put back where it stood)
 	bool standable(int x, int y) const;
+	// The blank hole a block of the world is in (World/Dungeon/Places hole : HoleRadius around its middle), not cleared yet (the variable
+	// tache_<x>_<y>) : its middle ; none
+	std::optional<worldgen::Block> holeAt(int x, int y) const;
 	int paperAlpha(int x, int y, int i, int j) const;
 	// The block in front of the door of the workshop of the start village (the way home : Levels/home.miniska) ; none : no infinite world
 	std::optional<ska::Point<int>> home() const;

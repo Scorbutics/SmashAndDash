@@ -37,6 +37,8 @@ guard = function(monster: int, level: int, grade: string, x: int, y: int) do
 end
 # The guardians of the lairs placed (guarded : one is there)
 lairs = []: string
+# The battle over, its outro too (the map can change then) : the script waits
+waitOver = function() do end
 guardLair = function(monster: int, level: int, grade: string, x: int, y: int, lair: string) do
 	arrived = arrived + ("guard " + (monster: string) + " " + grade + " " + (x: string) + " " + (y: string))
 	lairs = lairs + lair

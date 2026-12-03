@@ -27,4 +27,9 @@ namespace dungeon {
 	// Its place in a region : open ground off the roads and the villages, "keep" says yes to each block of it (the Beyond, away from the
 	// paper) ; none when there is no such place
 	std::optional<worldgen::Pond> LakeSite(worldgen::Infinite& plain, int rx, int ry, const std::function<bool(int, int)>& keep);
+	// A blank hole (SCRIPTING.md "The blank holes") : its core of bare paper (walked on), the colours sucked around it ; on open land, off the roads
+	// and the villages, "keep" says yes to each block of it
+	constexpr int HoleCore = 4;
+	constexpr int HoleRadius = 10;
+	std::optional<worldgen::Block> HoleSite(worldgen::Infinite& plain, int rx, int ry, const std::function<bool(int, int)>& keep);
 }

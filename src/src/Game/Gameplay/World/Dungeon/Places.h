@@ -32,6 +32,9 @@ namespace dungeon {
 		// stands there (at : 4, whatever its square). None without borders
 		const std::optional<worldgen::Block>& white() const { return m_white; }
 		std::optional<std::pair<int, int>> whiteRegion() const;
+		// The blank hole of a region (SCRIPTING.md "The blank holes") : 1 region in 4 of the lands and of the Beyond, not the region of the start nor
+		// one of a place of its own (the lake, the white tower, a masterpiece) ; its middle, none
+		std::optional<worldgen::Block> hole(worldgen::Infinite& plain, int rx, int ry) const;
 
 	private:
 		bool inside(int rx, int ry) const;
@@ -39,5 +42,7 @@ namespace dungeon {
 		std::map<std::pair<int, int>, int> m_masterpieces;
 		std::optional<worldgen::Pond> m_lake;
 		std::optional<worldgen::Block> m_white;
+		std::pair<int, int> m_home{};
+		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_holes;
 	};
 }

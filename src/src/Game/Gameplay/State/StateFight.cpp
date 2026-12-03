@@ -220,7 +220,8 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 		}
 	}
 	// (Here, not when the battle is asked : a script can ask for it, the rules are scripts too)
-	m_stage.canFlee = rules.canFlee(m_worldState.dungeon(), m_trainerBattle, m_canFlee);
+	// (A blank hole : closed in as a dungeon, its hard borders)
+	m_stage.canFlee = rules.canFlee(m_worldState.dungeon() || m_worldState.inHole(), m_trainerBattle, m_canFlee);
 	// (Far above the Pokemon of the player : longer to flee)
 	m_stage.fleeDelay = rules.fleeTime(m_opponentLevel - rules.level(m_pokemonExperience, m_pokemon.exists("Experience level_1_exp_needed") ? m_pokemon.get<int>("Experience level_1_exp_needed") : 0));
 	SLOG(ska::LogLevel::Info) << "Battle : fleeing takes " << m_stage.fleeDelay << " ms out of the arena";

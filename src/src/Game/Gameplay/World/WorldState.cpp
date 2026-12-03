@@ -563,8 +563,21 @@ WorldState::Place WorldState::placeAt(const int x, const int y) {
 	if (edges->blankAt(x, y)) {
 		return Place::Blank;
 	}
+	// (A blank hole not cleared : World/Dungeon/Places hole)
+	if (m_streamer->holeAt(x, y)) {
+		return Place::Hole;
+	}
 	const auto land = edges->landAt(x, y);
 	return land == borders::Land::Valley ? Place::Valley : land == borders::Land::Beyond ? Place::Beyond : Place::Land;
+}
+
+bool WorldState::inHole() {
+	const auto player = playerPosition();
+	if (!player || !outdoors()) {
+		return false;
+	}
+	const auto size = static_cast<float>(WorldStreamer::BlockSize);
+	return placeAt(static_cast<int>((player->x + size / 2.F) / size), static_cast<int>((player->y + size * 0.75F) / size)) == Place::Hole;
 }
 
 bool WorldState::trainerRuns() {
@@ -917,6 +930,10 @@ void WorldState::updatePainted(const unsigned int ellapsedTime) {
 	// (The big brush : Data/Craft/recipes.miniska)
 	// (Its radius by the place : 8 in the valley and the lands, 5 in the Beyond, 2 on a Blank island ; the big brush 3 more, Data/Craft/recipes)
 	const auto place = placeAt(x, y);
+	// (A blank hole sucks the colours : the brush does nothing there)
+	if (place == Place::Hole) {
+		return;
+	}
 	const auto radius = (place == Place::Blank ? 2.F : place == Place::Beyond ? 5.F : 8.F) + (m_carnet.claimed("grand_pinceau") ? 3.F : 0.F);
 	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() && !starting() ? 20.F : m_storm->brushWeak() ? 2.F : radius) > 0 || m_paintedChanged;
 	// The start of a new game : the share of its village painted, for the lesson of the brush (Levels/start.miniska, depart_village_peint)

@@ -384,8 +384,10 @@ public:
 	void holdSpawns(bool held) { m_spawnsHeld = held; }
 	// Where a block of the world is (World/Borders) : the valley, a land, the Beyond, a Blank island (Borders::blankAt) ; a room, a world without
 	// borders : a land. The brush paints more or less there, the wild Pokemon are calmer or fiercer (Data/Battle/encounters.miniska)
-	enum class Place { Valley = 0, Land = 1, Beyond = 2, Blank = 3 };
+	enum class Place { Valley = 0, Land = 1, Beyond = 2, Blank = 3, Hole = 4 };
 	Place placeAt(int x, int y);
+	// The trainer stands in a blank hole (its fights : no fleeing, StateFight)
+	bool inHole();
 	// The run (its RunnerComponent : the first Croquis) works outdoors only in a region painted at least this much (percents ; trainerRuns)
 	// The same one, changed by the storms
 	chunks::Painted& paintedWorld() { return m_painted; }

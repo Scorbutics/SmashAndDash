@@ -665,6 +665,25 @@ void WorldStreamer::stageLake(chunks::Images& images, const chunks::Coordinates 
 	}
 }
 
+std::optional<worldgen::Block> WorldStreamer::holeAt(const int x, const int y) const {
+	if (borders() == nullptr || m_heights == nullptr) {
+		return std::nullopt;
+	}
+	const auto [rx, ry] = worldgen::RegionOf(x, y);
+	const auto hole = m_places.hole(*m_heights, rx, ry);
+	if (!hole) {
+		return std::nullopt;
+	}
+	const auto dx = x - hole->first, dy = y - hole->second;
+	if (dx * dx + dy * dy > dungeon::HoleRadius * dungeon::HoleRadius + dungeon::HoleRadius) {
+		return std::nullopt;
+	}
+	if (m_variable && m_variable("tache_" + std::to_string(hole->first) + "_" + std::to_string(hole->second)) != 0) {
+		return std::nullopt;
+	}
+	return hole;
+}
+
 bool WorldStreamer::standable(const int x, const int y) const {
 	const auto* edges = borders();
 	if (edges == nullptr || (m_variable && m_variable("bords_dessines") != 0)) {
@@ -817,6 +836,14 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 		constexpr auto Side = chunks::ChunkSide;
 		const auto alphaOf = [](const double in) { return static_cast<std::uint8_t>(in <= 0. ? 255 : PaperAlpha * std::min(in, PaperFar) / PaperFar); };
 		auto any = false;
+		// (The blank hole near this chunk, not cleared : its middle ; a hole stands well inside its region, the one of the middle of the chunk)
+		const auto hole = [&]() -> std::optional<worldgen::Block> {
+			const auto [rx, ry] = worldgen::RegionOf(originX + Side / 2, originY + Side / 2);
+			const auto site = m_heights != nullptr ? m_places.hole(*m_heights, rx, ry) : std::nullopt;
+			const auto near = site && site->first >= originX - dungeon::HoleCore && site->first < originX + Side + dungeon::HoleCore
+				&& site->second >= originY - dungeon::HoleCore && site->second < originY + Side + dungeon::HoleCore;
+			return near && holeAt(site->first, site->second) ? site : std::nullopt;
+		}();
 		paper.kind.assign(static_cast<std::size_t>(Side) * Side, 0);
 		paper.alpha.assign(static_cast<std::size_t>(Side) * Side * PaperParts * PaperParts, 255);
 		for (auto y = 0; y < Side; y++) {
@@ -824,7 +851,9 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 				const auto inAt = [&](const double px, const double py) {
 					const auto bx = static_cast<int>(std::floor(px)) - originX, by = static_cast<int>(std::floor(py)) - originY;
 					const auto in = edges->paperAt(px, py);
-					return in < 0. && bx >= 0 && by >= 0 && bx < Side && by < Side && closedPaper(bx, by) ? 1.5 : in;
+					// (A blank hole : its core bare paper, walked on : Places hole)
+					const auto core = hole ? dungeon::HoleCore + 0.5 - std::hypot(px - hole->first - 0.5, py - hole->second - 0.5) : -1e9;
+					return std::max(core, in < 0. && bx >= 0 && by >= 0 && bx < Side && by < Side && closedPaper(bx, by) ? 1.5 : in);
 				};
 				const auto middle = inAt(originX + x + 0.5, originY + y + 0.5);
 				const auto k = static_cast<std::size_t>(y * Side + x);

@@ -6,6 +6,7 @@
 #include "Ford.h"
 #include "Layout.h"
 #include "Moat.h"
+#include "../Generation/Noise.h"
 
 namespace {
 	constexpr int RegionSide = 320;
@@ -24,6 +25,7 @@ dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borde
 	const auto& plan = borders->plan();
 	const auto [sx, sy] = plan.start;
 	const auto home = worldgen::RegionOf(sx, sy);
+	m_home = { home.first, home.second };
 	const auto reach = plan.outer / RegionSide + 2;
 	// Each land but the Racines (the Tree of the valley is their masterpiece) : the region with the most of that land on dry ground (100
 	// points over it : in the land, out of the sea ; 4 at least, the Marees are islands : its entrance stands there, Places::stands), the
@@ -86,6 +88,26 @@ dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borde
 			}
 		}
 	}
+}
+
+std::optional<worldgen::Block> dungeon::Places::hole(worldgen::Infinite& plain, const int rx, const int ry) const {
+	if (m_borders == nullptr) {
+		return std::nullopt;
+	}
+	const auto region = std::make_pair(rx, ry);
+	if (const auto found = m_holes.find(region); found != m_holes.end()) {
+		return found->second;
+	}
+	auto site = std::optional<worldgen::Block>{};
+	if (region != m_home && lakeRegion() != region && whiteRegion() != region && m_masterpieces.count(region) == 0
+		&& worldgen::H01(rx, ry, plain.seed() + 989) < 0.25) {
+		const auto keep = [this](const int x, const int y) {
+			const auto land = m_borders->landAt(x, y);
+			return land != borders::Land::Paper && land != borders::Land::Valley && m_borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper && !m_borders->blankAt(x, y);
+		};
+		site = HoleSite(plain, rx, ry, keep);
+	}
+	return m_holes[region] = site;
 }
 
 std::optional<std::pair<int, int>> dungeon::Places::whiteRegion() const {

@@ -66,6 +66,8 @@ spawnGraded = function(monster: int, level: int, grade: string) : bool do return
 # given plus the levels of its grade
 guard = function(monster: int, level: int, grade: string, x: int, y: int) do end
 # The guardian of a lair "lair" (a name : its game variable, set once it is beaten) ; the same, it carries the name of its lair (kept with it)
+# The battle over, its outro too (the map can change then) : the script waits
+waitOver = function() do end
 guardLair = function(monster: int, level: int, grade: string, x: int, y: int, lair: string) do end
 # The guardian of a lair is there (on the map, or asked to be placed)
 guarded = function(lair: string) : bool do return false end
