@@ -7,6 +7,7 @@ Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
+Ground = import "wd:Levels/ground"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 
@@ -15,7 +16,6 @@ Shrub = 992
 Cut = 996
 Shears = 15
 # The items : a pigment by biome, the fiber, the drops of paint (by season)
-Pigment = 21
 Fiber = 20
 Drops = 7
 Rest = 5
@@ -49,7 +49,11 @@ rests = function(cx: int, cy: int) : bool do
 end
 
 # What a season gives : pigment, fiber, drops
-pigment = function(season: int) : int do
+pigment = function(biome: int, season: int) : int do
+	# (Winter : only the meadows and the woods, the pigment of the snows)
+	if season == 3 && biome < 2
+		return 1
+	end
 	return match season
 		when 0 then 2
 		when 3 then 0
@@ -72,9 +76,9 @@ end
 
 gives = function(biome: int, season: int) : string do
 	text = ""
-	ids = [Pigment + biome, Fiber, Drops + season]
+	ids = [Ground.colour(biome, season), Fiber, Drops + season]
 	counts = []: int
-	counts = counts + pigment(season)
+	counts = counts + pigment(biome, season)
 	counts = counts + fiber(season)
 	counts = counts + drops(season)
 	ids | (id, k) do

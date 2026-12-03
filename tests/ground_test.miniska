@@ -27,6 +27,7 @@ run = function(args: string[]) do
 			drops = drops + 1
 		end
 	end
+	Test.equal((G.colour(0, 3): string) + " " + (G.colour(1, 3): string) + " " + (G.colour(3, 3): string) + " " + (G.colour(1, 2): string), "23 23 24 22", "winter : the pigment of the snows in the meadows and the woods")
 	Test.check(kept > 290 && kept < 410, "1 place in 3 : " + (kept: string))
 	Test.check(finished > 40 && finished < 120, "a finished thing is rare : " + (finished: string))
 	Test.check(colours > 300 && drops > 30, "colours, a few drops : " + (colours: string) + " " + (drops: string))

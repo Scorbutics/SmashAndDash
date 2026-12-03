@@ -26,6 +26,14 @@ kept = function(x: int, y: int) : bool do
 	return dice(x, y, 1) < Kept
 end
 
+# The pigment of a biome in a season : in winter the meadows and the woods give the one of the snows
+colour = function(biome: int, season: int) : int do
+	if season == 3 && biome < 2
+		return Pigments + 2
+	end
+	return Pigments + biome
+end
+
 # "finished" : what the place would give, rarely ; biome, season : -1 indoors
 found = function(x: int, y: int, biome: int, season: int, finished: int) : int do
 	roll = dice(x, y, 2)
@@ -36,7 +44,7 @@ found = function(x: int, y: int, biome: int, season: int, finished: int) : int d
 		return Fiber
 	end
 	if roll < Finished + Fibers + Colours && biome >= 0 && biome < 4
-		return Pigments + biome
+		return colour(biome, season)
 	end
 	if season >= 0
 		return Drops + season

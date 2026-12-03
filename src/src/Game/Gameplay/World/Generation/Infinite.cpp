@@ -44,7 +44,9 @@ namespace {
 	constexpr double Coast = 0.1;
 	constexpr int BiomeStep = 4;
 	constexpr int BiomeFilter = 8;
-	constexpr double Cold = 0.22, Hot = 0.78, Wet = 0.55;
+	constexpr double Hot = 0.78, Wet = 0.55;
+	// The temperature and the humidity are slow (twice the climate of the relief) : the biomes wide
+	constexpr double BiomeScale = 300.0;
 	constexpr int VillageMargin = 40;
 	constexpr double VillageLand = 0.7, VillageChance = 0.85, VillageShare = 0.6;
 	constexpr int VillageTries = 3;
@@ -59,9 +61,7 @@ namespace {
 	constexpr std::array<double, BiomeCount> BiomeLift{ 0.0, 0.015, 0.0, 0.05 };
 
 	Biome InfiniteClimateBiome(double t, double h) {
-		if (t < Cold) {
-			return Biome::Snow;
-		}
+		// (No biome of snow : the cold lands are meadows and woods, white in winter only)
 		if (t > Hot) {
 			return Biome::Desert;
 		}
@@ -363,8 +363,8 @@ worldgen::Biome worldgen::Infinite::climateAt(int x, int y) {
 	const auto s = m_seed;
 	const auto wx = x + 12 * (Fbm(x / 30.0, y / 30.0, s + 404, 2) - 0.5) / 0.25 + 4 * (Fbm(x / 9.0, y / 9.0, s + 400, 3) - 0.5) / 0.25;
 	const auto wy = y + 12 * (Fbm(x / 30.0, y / 30.0, s + 405, 2) - 0.5) / 0.25 + 4 * (Fbm(x / 9.0, y / 9.0, s + 401, 3) - 0.5) / 0.25;
-	const auto t = Rank3(Fbm((wx + m_ox) / ClimateScale, (wy + m_oy) / ClimateScale, s + 300, 3));
-	const auto h = Rank3(Fbm((wx + m_ox) / ClimateScale, (wy + m_oy) / ClimateScale, s + 310, 3));
+	const auto t = Rank3(Fbm((wx + m_ox) / BiomeScale, (wy + m_oy) / BiomeScale, s + 300, 3));
+	const auto h = Rank3(Fbm((wx + m_ox) / BiomeScale, (wy + m_oy) / BiomeScale, s + 310, 3));
 	const auto biome = InfiniteClimateBiome(t, h);
 	m_climate.emplace(key, biome);
 	return biome;
@@ -791,7 +791,7 @@ int worldgen::Infinite::zoneLevel(int cx, int cy) {
 	auto level = ZoneBase + ZoneSlope * std::sqrt(d / 20.0);
 	auto mods = 4.0 * relief(x, y);
 	const auto b = biome(x, y);
-	if (b == Biome::Snow || b == Biome::Desert) {
+	if (b == Biome::Desert) {
 		mods += 2.0;
 	}
 	const auto sea = ocean(x, y);

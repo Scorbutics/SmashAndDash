@@ -92,9 +92,11 @@ OCEAN, COAST = 0.34, 0.1
 BIOME_STEP, BIOME_FILTER = 4, 8
 
 
-# The biome of a climate (worldgen.climate_biome with narrower extremes : over an endless world the temperate biomes
-# lead, the snow and the desert are the coldest and the hottest 22 %)
-COLD, HOT, WET = 0.22, 0.78, 0.55
+# The biome of a climate : the desert the hottest 22 %, else the meadow or the woods by the humidity. No biome of snow : the cold
+# lands are meadows and woods, white in winter only (the seasons). The temperature and the humidity are slow (BIOME_SCALE
+# blocks, twice the climate of the relief) : the biomes wide
+HOT, WET = 0.78, 0.55
+BIOME_SCALE = 300.0
 
 # The villages : a cell of the lattice is VILLAGE_CELL blocks, its site at least VILLAGE_MARGIN from its edges (a village
 # reaches 26 blocks from its centre, its ground levelled 8 more, its biome kept 12 more : all inside its cell) ; a site
@@ -126,8 +128,6 @@ def cell_seed(seed, i, j):
 
 
 def climate_biome(t, h):
-    if t < COLD:
-        return "snow"
     if t > HOT:
         return "desert"
     return "autumn" if h > WET else "meadow"
@@ -168,8 +168,8 @@ class Infinite:
             s = self.seed
             wx = x + 12 * (fbm(x / 30.0, y / 30.0, s + 404, 2) - 0.5) / 0.25 + 4 * (fbm(x / 9.0, y / 9.0, s + 400, 3) - 0.5) / 0.25
             wy = y + 12 * (fbm(x / 30.0, y / 30.0, s + 405, 2) - 0.5) / 0.25 + 4 * (fbm(x / 9.0, y / 9.0, s + 401, 3) - 0.5) / 0.25
-            t = rank(RANK3, fbm((wx + self.ox) / w.CLIMATE_SCALE, (wy + self.oy) / w.CLIMATE_SCALE, s + 300, 3))
-            h = rank(RANK3, fbm((wx + self.ox) / w.CLIMATE_SCALE, (wy + self.oy) / w.CLIMATE_SCALE, s + 310, 3))
+            t = rank(RANK3, fbm((wx + self.ox) / BIOME_SCALE, (wy + self.oy) / BIOME_SCALE, s + 300, 3))
+            h = rank(RANK3, fbm((wx + self.ox) / BIOME_SCALE, (wy + self.oy) / BIOME_SCALE, s + 310, 3))
             self._climate[key] = climate_biome(t, h)
         return self._climate[key]
 
@@ -476,7 +476,7 @@ class Infinite:
     def zone_level(self, cx, cy):
         """The level of the zone of a chunk (its wild Pokemon around it) : it grows with the distance to the first
         village, slower and slower (ZONE_BASE + ZONE_SLOPE * sqrt(distance / 20) : about 8 at 100 blocks, 23 at 1600, 70
-        at the far edge), the mountains, the snow and the desert, the open sea higher, a slow noise (dangerous pockets,
+        at the far edge), the mountains, the desert, the open sea higher, a slow noise (dangerous pockets,
         calm valleys), lower near a village and a road ; 2 .. 100. Read at the centre of the chunk."""
         i, j = self.start()
         v = self.village(i, j)
@@ -486,7 +486,7 @@ class Infinite:
         level = ZONE_BASE + ZONE_SLOPE * math.sqrt(d / 20.0)
         # The lay of the land : full from ZONE_CALM blocks of the first village (around it, the levels of a new team)
         mods = 4.0 * self.relief(x, y)
-        if self.biome(x, y) in ("snow", "desert"):
+        if self.biome(x, y) == "desert":
             mods += 2.0
         sea = self.ocean(x, y)
         if sea == "deep":
