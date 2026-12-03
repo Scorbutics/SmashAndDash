@@ -120,7 +120,7 @@ RULES = (
     (r"Levels/croquis(_room)?\.miniska|tools/cases/croquis\.py|tools/croquis/.*", ("build", "tests:game_script_.*", "cases:croquis")),
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),
     # The borders of the painted world : their plan (World/Borders, its lab), the stones of the crossings
-    (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|Levels/crossing\.miniska|tools/cases/crossing\.py", ("build", "tests:sad_borders,sad_dungeon,game_script_.*", "cases:crossing,dam,kiln,gallery,haunted,island,place")),
+    (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|Levels/crossing\.miniska|tools/cases/crossing\.py", ("build", "tests:sad_borders,sad_etudes,sad_dungeon,game_script_.*", "cases:crossing,dam,kiln,gallery,haunted,island,place")),
     # The places (WorldState::placeAt : the brush, the boldness of the wild Pokemon by place ; the Blank islands : World/Borders above)
     (r"tools/cases/place\.py", ("build", "tests:game_script_.*", "cases:place")),
     # The ending : the cracks, the scraper (SCRIPTING.md "The ending")

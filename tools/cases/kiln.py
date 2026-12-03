@@ -28,12 +28,10 @@ def crossed(g, t):
     """Closed ; spring, the vines to the crest ; winter there, the kiln lit, the ashes to the bank of the Forges : done ; and back."""
     k, middle, racines, forges = t.data
     start, goal = _etude_end(g, middle, racines, forges), _etude_end(g, middle, forges, racines)
+    # (Closed as it is found, crossed by its seasons and its lever, open once done : its rule, ctest sad_etudes (tools/border-lab etudes) ;
+    # here what plays it : the stones, the lever, the way on foot)
     _warp(g, *start)
     t.shot("closed")
-    # (Closed by the rule of the Etude, not by the walls : Walker.way finds a way on the walls ; Walker.to gives up after its limit, "too
-    # long". The rule itself : tools/border-lab etude, without the game)
-    t.check("closed", _walk(g, *goal) != "arrived")
-    _warp(g, *start)
     _stone(g, k, SPRING)
     t.check("the stone painted spring", _num(g, f'Engine.variable("passage_{k}")') == 1)
     crest = _free(g, *middle)

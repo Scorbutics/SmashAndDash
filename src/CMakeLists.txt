@@ -218,6 +218,8 @@ if(NOT EMSCRIPTEN)
 	target_compile_features(sad_border_lab PRIVATE cxx_std_17)
 	target_link_libraries(sad_border_lab Threads::Threads)
 	add_test(NAME sad_borders COMMAND sad_border_lab test 1 24)
+	# The puzzle of each Etude (closed as found, crossed by its seasons and its lever, open once done), 8 worlds : about 30 s
+	add_test(NAME sad_etudes COMMAND sad_border_lab etudes 1 8)
 
 	# tools/case cave : a room of ghosts written in the world of a run
 	add_executable(sad_cave_put ${GAME_ROOT_DIR}/tests/dungeon/PutCave.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)

@@ -6,6 +6,9 @@
 //   sad_border_lab leak <seed> <out.png>           draw with no tint : all that is lit beyond the valley is a leak
 //   sad_border_lab land <seed> <x> <y> <w> <h>      the land of each block of a window (# paper, = crossing, . valley, R F P M, ~ beyond)
 //   sad_border_lab test <first> <last>             check, and fails (exit 1) on a leak, a land unreached, a broken crossing unseen, fewer than 80 % accepted
+//   sad_border_lab etudes <first> <last>           the puzzle of each Etude of each world (Borders::etudeCell), on foot from the landing of a side to the
+//                                                  other's : closed as it is found, crossed by changing its season (one of its two, on a landing or its
+//                                                  crest) and its lever (the basin of the dam, the fire of the kiln), open both ways once done ; exit 1 if not
 #include <algorithm>
 #include <array>
 #include <optional>
@@ -362,6 +365,154 @@ namespace {
 	}
 }
 
+namespace {
+	// A block of an Etude the trainer walks on (WorldStreamer::stageEtude : its floors, the bed dried ; the water, the walls, the rocks stop)
+	bool Walked(const EtudeCell c) {
+		switch (c) {
+		case EtudeCell::Deck: case EtudeCell::Lily: case EtudeCell::Bed: case EtudeCell::Vines: case EtudeCell::Ashes: case EtudeCell::Raft:
+		case EtudeCell::Ice: case EtudeCell::Mouth: case EtudeCell::CaveFloor:
+			return true;
+		default:
+			return false;
+		}
+	}
+
+	const char* EtudeName(const Etude e) {
+		switch (e) {
+		case Etude::Dam: return "dam";
+		case Etude::Kiln: return "kiln";
+		case Etude::Cave: return "cave";
+		case Etude::Gallery: return "gallery";
+		case Etude::Herbarium: return "herbarium";
+		case Etude::Amphora: return "amphora";
+		case Etude::None: break;
+		}
+		return "none";
+	}
+
+	// The window of an Etude (its band, its landings, the ground around them)
+	constexpr int EtudeReach = Paper / 2 + 6;
+
+	// The second ring (Island) : a patch of paper in the Beyond, the Beyond all around it (walked around : its puzzle is the patch alone)
+	bool Ring2(const Borders& b, const int k) { return b.plan().crossings[static_cast<std::size_t>(k)].line == Island; }
+
+	// Where the trainer comes from on a side of the Etude k (-1 : the land a, 1 : b) : the ground of that land around it (a side may have no
+	// landing : the border bends, its band meets the land) ; the second ring : its landings
+	std::vector<worldgen::Block> Sides(const Borders& b, const int k, const int side) {
+		const auto& c = b.plan().crossings[static_cast<std::size_t>(k)];
+		auto out = std::vector<worldgen::Block>{};
+		for (auto y = c.at.second - EtudeReach; y <= c.at.second + EtudeReach; y++) {
+			for (auto x = c.at.first - EtudeReach; x <= c.at.first + EtudeReach; x++) {
+				const auto part = b.etudePart(k, x, y);
+				const auto ours = (b.crossingFrame(k, x + 0.5, y + 0.5).second < 0.) == (side < 0);
+				if (Ring2(b, k) ? part == EtudePart::Landing && ours : part == EtudePart::Out && b.landAt(x, y) == (side < 0 ? c.a : c.b)) {
+					out.push_back({ x, y });
+				}
+			}
+		}
+		return out;
+	}
+
+	// From a side of the Etude k ("from" : Sides) to the other, through its window (out of the Etude : the ground of a land, the paper stops ;
+	// the second ring : the Etude only), in the state "state" ; "change" : its season (one of the crossing's) and its lever changed where the trainer can (its
+	// stones : on a landing, on its crest)
+	bool Across(const Borders& b, const int k, const int from, const EtudeState& state, const bool change) {
+		const auto& c = b.plan().crossings[static_cast<std::size_t>(k)];
+		const auto x0 = c.at.first - EtudeReach, y0 = c.at.second - EtudeReach, side = 2 * EtudeReach + 1;
+		const auto inside = [&](const int x, const int y) { return x >= x0 && y >= y0 && x < x0 + side && y < y0 + side; };
+		// (A state : the season + 1 (0 : none), the lever)
+		const auto index = [&](const int x, const int y, const int season, const bool lever) {
+			return ((static_cast<std::size_t>(y - y0) * side + static_cast<std::size_t>(x - x0)) * 5 + static_cast<std::size_t>(season + 1)) * 2 + (lever ? 1 : 0);
+		};
+		const auto walked = [&](const int x, const int y, const EtudeState& s) {
+			const auto cell = b.etudeCell(k, x, y, s);
+			return cell == EtudeCell::Out ? !Ring2(b, k) && b.landAt(x, y) != Land::Paper : Walked(cell);
+		};
+		auto goal = std::vector<bool>(static_cast<std::size_t>(side) * side, false);
+		for (const auto& [x, y] : Sides(b, k, -from)) {
+			goal[static_cast<std::size_t>(y - y0) * side + static_cast<std::size_t>(x - x0)] = true;
+		}
+		auto seen = std::vector<bool>(static_cast<std::size_t>(side) * side * 10, false);
+		struct Node { int x, y, season; bool lever; };
+		auto queue = std::vector<Node>{};
+		for (const auto& [x, y] : Sides(b, k, from)) {
+			queue.push_back({ x, y, state.season, state.lever });
+			seen[index(x, y, state.season, state.lever)] = true;
+		}
+		for (auto i = std::size_t{ 0 }; i < queue.size(); i++) {
+			const auto n = queue[i];
+			if (goal[static_cast<std::size_t>(n.y - y0) * side + static_cast<std::size_t>(n.x - x0)]) {
+				return true;
+			}
+			const auto s = EtudeState{ n.season, n.lever, state.done };
+			auto next = std::vector<Node>{};
+			if (change && (b.etudePart(k, n.x, n.y) == EtudePart::Landing || std::abs(b.crossingFrame(k, n.x + 0.5, n.y + 0.5).second) < 1.25)) {
+				for (auto season = 0; season < 4; season++) {
+					if ((c.tints & (1 << season)) != 0) {
+						next.push_back({ n.x, n.y, season, n.lever });
+					}
+				}
+				next.push_back({ n.x, n.y, n.season, !n.lever });
+			}
+			for (const auto& [dx, dy] : { std::pair{ 1, 0 }, std::pair{ -1, 0 }, std::pair{ 0, 1 }, std::pair{ 0, -1 } }) {
+				const auto x = n.x + dx, y = n.y + dy;
+				if (inside(x, y) && walked(x, y, s)) {
+					next.push_back({ x, y, n.season, n.lever });
+				}
+			}
+			for (const auto& m : next) {
+				const auto key = index(m.x, m.y, m.season, m.lever);
+				if (!seen[key]) {
+					seen[key] = true;
+					queue.push_back(m);
+				}
+			}
+		}
+		return false;
+	}
+
+	int Etudes(const long long first, const long long last) {
+		auto failures = 0, etudes = 0;
+		for (auto seed = first; seed <= last; seed++) {
+			auto world = worldgen::Infinite{ seed };
+			const auto plan = Fit(world);
+			auto b = plan ? Borders{ *plan, world.seed() } : Borders{ world };
+			b.addIslands(world);
+			for (auto k = 0; k < static_cast<int>(b.plan().crossings.size()); k++) {
+				const auto e = EtudeOf(b.plan().crossings[static_cast<std::size_t>(k)]);
+				// (The haunted cave : crossed through its rooms, World/Dungeon/Cave : sad_dungeon)
+				if (e == Etude::None || e == Etude::Cave) {
+					continue;
+				}
+				etudes++;
+				auto wrong = std::string{};
+				const auto found = EtudeState{};
+				const auto done = EtudeState{ -1, false, true };
+				if (Sides(b, k, -1).empty() || Sides(b, k, 1).empty()) {
+					wrong += " a side out of its window";
+				} else {
+					for (const auto from : { -1, 1 }) {
+						if (Across(b, k, from, found, false)) {
+							wrong += from < 0 ? " open from a as it is found" : " open from b as it is found";
+						}
+						if (!Across(b, k, from, done, false)) {
+							wrong += from < 0 ? " closed from a once done" : " closed from b once done";
+						}
+					}
+					if (!Across(b, k, -1, found, true) && !Across(b, k, 1, found, true)) {
+						wrong += " no way across by its seasons and its lever";
+					}
+				}
+				failures += wrong.empty() ? 0 : 1;
+				const auto& at = b.plan().crossings[static_cast<std::size_t>(k)].at;
+				std::printf("%lld %s %d at (%d, %d) :%s\n", seed, EtudeName(e), k, at.first, at.second, wrong.empty() ? " ok" : wrong.c_str());
+			}
+		}
+		std::printf("etudes %d : %d wrong\n", etudes, failures);
+		return failures == 0 && etudes > 0 ? 0 : 1;
+	}
+}
+
 int main(int argc, char** argv) {
 	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
 	if ((mode == "check" || mode == "test") && argc >= 4) {
@@ -444,6 +595,9 @@ int main(int argc, char** argv) {
 			}
 		}
 		return 0;
+	}
+	if (mode == "etudes" && argc >= 4) {
+		return Etudes(std::atoll(argv[2]), std::atoll(argv[3]));
 	}
 	if (mode == "etude" && argc >= 8) {
 		// The Etude of the crossing k (Borders::etudeCell), in a state (the season painted, -1 none ; its lever ; done) : . out, = a deck (its
