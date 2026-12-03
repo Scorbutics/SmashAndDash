@@ -13,13 +13,14 @@
 class BattleRules;
 class WorldState;
 
-// The clashes of the real time battle (BattleStage::turn), a cross-over of the first games and the fighting games. Rare :
-// one a fight at most. The attacks of the Pokemon of the player and its opponent that meet raise a tension, its top is a clash ; a
-// strong one (a grade) has its clash at half its hit points (Data/Battle/clash.miniska decides). The battle stops : the impact, the camera dives on them,
-// the map around breaks, a screen "VS", a battleground rebuilt with its tiles, its own music (drawn by ClashArena). The turn
-// itself is a script, Data/Battle/turn.miniska : the chain of three skills, who acts first, the bag, the statuses and the
-// interface. An opening (a dodge at the last moment) has no screen : a moment of slow motion, its opponent stunned. It gives orders (game.clash : act, hurt, use an item, knock out), played here : the animations, the sounds, the
-// hits. The script over (or failed), the turn ends.
+// The clashes of the real time battle (BattleStage::turn), a cross-over of the first games and the fighting games : seen coming
+// and provoked. A heavy attack answered with a heavy one (both being prepared) is a clash, once a fight at most ; a strong
+// one (a grade) has one at its turning point (Data/Battle/clash.miniska decides). The battle stops : the impact, the camera
+// dives on them, the map around breaks, a screen "VS", a battleground rebuilt with its tiles, its own music (drawn by
+// ClashArena). The turn itself is a script, Data/Battle/turn.miniska : the chain of moves, who acts first, the bag, the
+// statuses and the interface. An opening (an attack through the start of a dodge) has no screen : a moment of slow motion,
+// its opponent stunned. It gives orders (game.clash : act, hurt, use an item, knock out), played here : the animations, the
+// sounds, the hits. The script over (or failed), the turn ends.
 class ClashSystem :
 	public ska::System<ska::RequiredComponent<FighterComponent, BattleComponent, ska::PositionComponent, ska::HitboxComponent>, ska::PossibleComponent<>> {
 public:
@@ -44,7 +45,9 @@ private:
 	int attacking(ska::EntityId entity) const;
 	// A clash or an opening starts now
 	void watch();
-	void start(ska::EntityId opponent, int opponentSkill);
+	void start(ska::EntityId opponent);
+	// The heavy attack it is preparing, -1 : none
+	int preparingHeavy(ska::EntityId entity) const;
 	void open(ska::EntityId enemy);
 	void step(BattleTurn::Step step);
 	// The steps before the rounds : their sounds on time
@@ -62,8 +65,6 @@ private:
 	void playItem(unsigned int before);
 	void hurt();
 	void wear();
-	// The strongest skill that hits (a clash asked by a script)
-	int strongest(ska::EntityId entity) const;
 	std::string name(ska::EntityId entity) const;
 	void end();
 	// The music of the clash, the music of the map again
@@ -83,14 +84,12 @@ private:
 	unsigned long m_time = 0;
 	unsigned long m_lastTurn = 0;
 	bool m_hadTurn = false;
-	// The tension of the fight (100 : a clash at the next meeting), its clash was played ; the turning point of a strong one
-	int m_tension = 0;
-	bool m_clashed = false;
+	// The clash of the collision, of the turning point of a strong one : played ; the turning point of its grade
+	bool m_collided = false;
+	bool m_turned = false;
 	int m_turningGrade = 0;
 	int m_turning = 0;
 	unsigned int m_turns = 0;
-	// What was seen last frame : the dash of the Pokemon of the player, two attacks at once
-	bool m_bothAttacking = false;
 	// The script of the turn is over
 	std::shared_ptr<bool> m_over;
 };

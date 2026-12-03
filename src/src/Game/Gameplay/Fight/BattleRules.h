@@ -143,12 +143,14 @@ public:
 	// the damage of the skill unleashed (percents), more for a perfect timing
 	int bondGain(const std::string& event);
 	int bondPower(bool perfect);
-	// The turns (Data/Battle/clash.miniska, their script : turn.miniska) : two attacks meet, what it adds to the tension (a clash at
-	// 100) ; a grade has its clash at that share of its hit points (percents, 0 : none of its own) ; a dodge "left" ms before the
-	// attack goes makes an opening, the least time between two openings (battle ms)
-	int clashTension(int distance);
+	// The turns (Data/Battle/clash.miniska, their script : turn.miniska) : heavy attacks that meet make a clash ? (by the
+	// grade of the opponent), a Pokemon of the game answers a heavy one with its own ? ; the share of its hit points at which
+	// a strong one has its clash ; an attack through a dodge "age" ms after it started makes an opening, the least time
+	// between two (battle ms)
+	bool clashCollides(const std::string& grade);
+	bool clashAnswers(const std::string& grade, int roll);
 	int clashTurning(const std::string& grade);
-	bool opening(int left);
+	bool opening(int age);
 	unsigned int turnCooldown();
 	// After a close skill (its cooldown), how long the other close ones wait
 	unsigned int closeWait(unsigned int cooldown);

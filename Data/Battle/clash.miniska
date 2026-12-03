@@ -1,21 +1,27 @@
-# The clashes in the real time battle (ClashSystem), rare : one a fight at most. The battle stops, a battleground as in the first games,
-# a chain of skills chosen at once and played in one go, then the real time goes on. Two ways to get one :
-#   the tension : the attacks of the Pokemon of the player and its opponent that meet, close, raise it ; at 100, that meeting is a clash
-#   a strong one (an alpha, a champion, a boss, a leader : a pack, a duel) : at its turning point, once
+# The clashes in the real time battle (ClashSystem) : the tactical peak of a fight, seen coming and provoked. The battle stops,
+# a battleground as in the first games, a chain of moves chosen at once and played in one go, then the real time goes on.
+# Two ways to get one :
+#   the collision : a heavy attack answered with a heavy one, both being prepared at once
+#   a strong one (a leader, an alpha, a champion, a boss) : at its turning point, once
+# The moves of a chain are of three families : an attack (it hits) interrupts a setup (it changes something only) ; a guard
+# (free for everyone) stops most of an attack and prepares the next move ; a setup goes free against a guard.
 # An opening (an attack goes through the Pokemon of the player as its dodge starts) : a moment of slow motion, its opponent is stunned.
 # Called by the battle (it cannot wait) ; the dice are rolled by the battle (roll : 0 .. 99).
 
-# What two attacks that meet, "distance" blocks apart, add to the tension (about 1 ordinary fight in 8 has its clash)
-Meeting = 17
+# Two heavy attacks prepared against each other, no farther apart than the reach of the longer one : a clash ? (one at most a
+# fight)
+collides = function(grade: string) : bool do
+	return grade != "leader" && grade != "alpha"
+end
 
-tension = function(distance: int) : int do
-	if distance > 5
-		return 0
+# A Pokemon of the game, a heavy attack prepared against it, one of its own ready : it answers it ? (roll : 0 .. 99)
+answers = function(grade: string, roll: int) : bool do
+	chance = match grade
+		when "champion", "boss" then 65
+		when "leader", "alpha" then 45
+		else 25
 	end
-	if distance > 2
-		return Meeting / 2
-	end
-	return Meeting
+	return roll < chance
 end
 
 # The share of its hit points (percents) at which a strong one has its clash ; 0 : none of its own
@@ -61,9 +67,17 @@ cooldown = function() : int do
 	return 4000
 end
 
-# The skills of a chain (a K.O. ends it sooner)
-rounds = function() : int do
+# The moves of a chain (a K.O. ends it sooner) : an ordinary fight keeps it short
+rounds = function(grade: string) : int do
+	if grade == "ordinary"
+		return 2
+	end
 	return 3
+end
+
+# A guard : the damage of the attack it stops (percents)
+guarded = function() : int do
+	return 30
 end
 
 # The battle time (milliseconds) a round stands for : the statuses and the changes of statistics wear off by it (a sleep
@@ -73,9 +87,23 @@ roundTime = function() : int do
 	return 2000
 end
 
-# After the first round, the skill of the opponent : "powers" the power of each of its skills (0 : one that does not hit),
-# roll : 0 .. 99. Its strongest one time in two, else the first one that hits from the roll on (its index)
-pick = function(powers: int[], roll: int) : int do
+# A move of a chain : a skill (its index), or the guard
+Guard = -2
+
+# How a species leans in a chain, from its statistics : "fierce" keeps attacking, "wary" guards when it is hurt, "sly" opens
+# with a setup ("setups" : the skills it knows that do not hit). A sketched species shows it (the Carnet)
+habit = function(attack: int, defense: int, setups: int) : string do
+	if setups >= 2
+		return "sly"
+	end
+	if defense > attack
+		return "wary"
+	end
+	return "fierce"
+end
+
+# The strongest of the skills (its index)
+strongest = function(powers: int[]) : int do
 	best = 0
 	for(i = 1
 	 i < powers.size()
@@ -84,16 +112,46 @@ pick = function(powers: int[], roll: int) : int do
 			best = i
 		end
 	end
-	if roll < 50 || powers.size() == 0
-		return best
-	end
+	return best
+end
+
+# The first one from the roll on that hits ("hitting") or does not ; -1 : none
+some = function(powers: int[], hitting: bool, roll: int) : int do
 	for(k = 0
 	 k < powers.size()
 	 k = k + 1) do
 		i = (roll + k) % powers.size()
-		if powers[i] > 0
+		if (powers[i] > 0) == hitting
 			return i
 		end
 	end
-	return best
+	return -1
+end
+
+# The move of the opponent in the round "round" (1 : the first), "health" its hit points left (percents) ; "powers" of its
+# skills (0 : one that does not hit). It follows its habit most of the time
+move = function(lean: string, round: int, health: int, powers: int[], roll: int) : int do
+	if powers.size() == 0
+		return Guard
+	end
+	if lean == "sly" && round == 1 && roll < 75
+		setup = some(powers, false, roll)
+		if setup >= 0
+			return setup
+		end
+	end
+	if lean == "wary" && health < 60 && roll < 65
+		return Guard
+	end
+	if roll < 15
+		return Guard
+	end
+	if roll < 70
+		return strongest(powers)
+	end
+	hit = some(powers, true, roll)
+	if hit >= 0
+		return hit
+	end
+	return Guard
 end

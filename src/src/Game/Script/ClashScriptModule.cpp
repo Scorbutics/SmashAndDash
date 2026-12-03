@@ -107,6 +107,8 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	battle("level", [](const BattleComponent& b) { return static_cast<ska::Integer>(b.level); });
 	battle("hp", [](const BattleComponent& b) { return static_cast<ska::Integer>(std::max(0, b.hp)); });
 	battle("maxHp", [](const BattleComponent& b) { return static_cast<ska::Integer>(b.maxHp); });
+	battle("attack", [](const BattleComponent& b) { return static_cast<ska::Integer>(b.attack); });
+	battle("defense", [](const BattleComponent& b) { return static_cast<ska::Integer>(b.defense); });
 	battle("speed", [](const BattleComponent& b) { return static_cast<ska::Integer>(b.speed); });
 	m_builder.bindField("status", [fighter, &entityManager](std::vector<ska::NodeValue> params) {
 		const auto entity = fighter(params[0]);
@@ -160,6 +162,20 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		const auto index = Number(params[1]);
 		return ska::NodeValue{ index >= 0 && index < static_cast<int>(list.size()) && list[static_cast<std::size_t>(index)].kind != SkillKind::Self
 			&& (list[static_cast<std::size_t>(index)].power > 0 || list[static_cast<std::size_t>(index)].fixedDamage > 0) };
+	});
+	m_builder.bindField("guards", [skills](std::vector<ska::NodeValue> params) {
+		return List(skills(params[0]), [](const SkillDescriptor& s) { return ska::NodeValue{ s.status == "guard" }; });
+	});
+	m_builder.bindField("carry", [fighter, &entityManager, &worldState](std::vector<ska::NodeValue> params) {
+		const auto side = Number(params[0]);
+		for (auto k = 0; k < 2 && (side == 0 || side == 1); k++) {
+			if (const auto entity = fighter(Value(static_cast<ska::Integer>(k)))) {
+				auto& state = entityManager.getComponent<FighterComponent>(*entity);
+				state.spentPips = k == side ? 0 : worldState.battleStage()->dodge.pips;
+				state.pipRefill = 0;
+			}
+		}
+		return ska::NodeValue{};
 	});
 	// (The dice of the battle : the replays of a battle stay the same)
 	m_builder.bindField("roll", [](std::vector<ska::NodeValue> params) {

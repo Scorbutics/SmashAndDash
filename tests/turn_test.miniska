@@ -34,41 +34,72 @@ percents = function() : string do
 end
 
 run = function(args: string[]) do
-	# The three chosen at once, then played : the faster first, the time passes
+	# The moves chosen at once, then played : the faster first, the time passes ; an ordinary fight : two rounds
 	chooses("s0")
-	Turn.run(["clash", "0"])
-	Test.equal(orders(), "intro, round 1, act 0 0, act 1 0, wear 2000, act 0 0, act 1 0, wear 2000, act 0 0, act 1 0, wear 2000, leave, ", "a chain")
-	Test.equal(percents(), "100 100 70 70 50 50 ", "the same again : weaker, on both sides")
+	Turn.run(["clash", "ordinary"])
+	Test.equal(orders(), "intro, round 1, act 0 0, act 1 0, wear 2000, act 0 0, act 1 0, wear 2000, leave, ", "a chain, nobody hurt more : the souffle as it is")
+	Test.equal(percents(), "100 100 70 70 ", "the same again : weaker, on both sides")
 	Test.check(said("Rattata prépare Charge"), "its first move is shown")
+	Test.check(said("Habitude") == false, "its habit : not painted yet")
 	Test.check(said("Bulbizarre utilise Charge !") == false, "no text")
 	Test.check(Screen.opened() == false, "the screen is closed")
-	# A skill that does not hit prepares the next one
+	# A strong one : three rounds
+	Clash.reset()
+	chooses("s0")
+	Turn.run(["clash", "boss"])
+	Test.check(Clash.orders().contains("round 1") && percents() == "100 100 70 70 50 50 ", "three rounds")
+	# A skill that does not hit prepares the next one ; an attack interrupts it
 	Clash.reset()
 	Screen.forget()
 	Screen.does("choose", "s1")
 	Screen.does("choose", "s0")
+	Turn.run(["clash", "ordinary"])
+	Test.equal(Clash.orders()[2], "act 1 0", "the attack goes first")
+	Test.equal(Clash.orders()[3], "stumble 0", "and interrupts")
+	# A guard stops most of the attack, and prepares the next move
+	Clash.reset()
+	Screen.forget()
+	Screen.does("choose", "guard")
+	Screen.does("choose", "s0")
+	Turn.run(["clash", "ordinary"])
+	Test.equal(percents(), "30 140 70 ", "guarded, then prepared ; the opponent again")
+	# The opponent guards (the dice under 15) : a setup goes against it
+	Clash.reset()
+	Clash.setDice(5)
+	Screen.forget()
 	Screen.does("choose", "s1")
-	Turn.run(["clash", "0"])
-	Test.equal((Clash.powersGiven()[2]: string), "140", "prepared")
+	Screen.does("choose", "s0")
+	Turn.run(["clash", "ordinary"])
+	Test.equal(Clash.orders()[2], "act 0 1", "the setup goes")
+	Test.check(said("Rattata va se garder"), "its guard shown")
+	# One change of mind, before the second move
+	Clash.reset()
+	Screen.forget()
+	Screen.does("choose", "s0")
+	Screen.does("choose", "s0")
+	Screen.does("choose", "s0")
+	Screen.does("choose", "guard")
+	Turn.run(["clash", "boss"])
+	Test.equal(percents(), "100 100 21 140 50 ", "the second move changed into a guard (theirs stopped, mine prepared) ; no second change")
 
 	# The slower one second
 	Clash.reset()
 	Clash.setSpeed(1, 50)
 	chooses("s0")
-	Turn.run(["clash", "0"])
+	Turn.run(["clash", "ordinary"])
 	Test.check(orders().size() > 0 && Clash.orders()[2] == "act 1 0", "the faster opponent first")
 
-	# A K.O. ends it : the other one does not act
+	# A K.O. ends it : the other one does not act ; who hurt more keeps its souffle
 	Clash.reset()
 	Clash.setPoints(1, 5)
 	chooses("s0")
-	Turn.run(["clash", "0"])
-	Test.equal(orders(), "intro, round 1, act 0 0, ko 1 Bulbizarre GAGNE !, leave, ", "a knock out")
+	Turn.run(["clash", "ordinary"])
+	Test.equal(orders(), "intro, round 1, act 0 0, ko 1 Bulbizarre GAGNE !, carry 0, leave, ", "a knock out")
 	Clash.reset()
 	Clash.setPoints(0, 5)
 	chooses("s1")
-	Turn.run(["clash", "0"])
-	Test.equal(orders(), "intro, round 1, act 0 1, act 1 0, ko 0 Bulbizarre EST K.O. !, leave, ", "the player's")
+	Turn.run(["clash", "ordinary"])
+	Test.equal(orders(), "intro, round 1, act 1 0, ko 0 Bulbizarre EST K.O. !, carry 1, leave, ", "the player's")
 
 	# An item goes first ; a ball that catches ends it ; none without room
 	Clash.reset()
@@ -79,8 +110,7 @@ run = function(args: string[]) do
 	Screen.does("choose", "bag")
 	Screen.does("choose", "i2")
 	Screen.does("choose", "s0")
-	Screen.does("choose", "s0")
-	Turn.run(["clash", "0"])
+	Turn.run(["clash", "ordinary"])
 	Test.equal(orders(), "intro, round 1, item 2, leave, ", "caught")
 	Test.check(said("Gotcha ! Rattata est capturé !"), "told")
 	Clash.reset()
@@ -89,8 +119,7 @@ run = function(args: string[]) do
 	Screen.does("choose", "bag")
 	Screen.does("choose", "i2")
 	Screen.does("choose", "s0")
-	Screen.does("choose", "s0")
-	Turn.run(["clash", "0"])
+	Turn.run(["clash", "ordinary"])
 	Test.equal(Clash.orders()[2], "act 1 0", "no room : the ball is not thrown")
 	Test.check(said("Plus une toile de libre !"), "told why")
 	# The only ball is taken by the chain : not offered again (the choice is refused, then a skill)
@@ -103,8 +132,7 @@ run = function(args: string[]) do
 	Screen.does("choose", "i2")
 	Screen.does("choose", "return")
 	Screen.does("choose", "s0")
-	Screen.does("choose", "s0")
-	Turn.run(["clash", "0"])
+	Turn.run(["clash", "ordinary"])
 	Test.equal((Clash.orders().contains("item 2"): string) + " " + Clash.orders()[2], "true item 2", "once")
 	# Out of the bag : back to the skills
 	Clash.reset()
@@ -113,8 +141,7 @@ run = function(args: string[]) do
 	Screen.does("back", "")
 	Screen.does("choose", "s0")
 	Screen.does("choose", "s0")
-	Screen.does("choose", "s0")
-	Turn.run(["clash", "0"])
+	Turn.run(["clash", "ordinary"])
 	Test.equal(Clash.orders()[2], "act 0 0", "a skill after the bag")
 
 	# The time of the chain up : the rest is the skill that has the focus
@@ -126,15 +153,15 @@ run = function(args: string[]) do
 		Screen.does("timeout", "")
 		i = i + 1
 	end
-	Turn.run(["clash", "0"])
-	Test.equal(Clash.orders()[2], "act 0 1", "the time up")
+	Turn.run(["clash", "ordinary"])
+	Test.check(Clash.orders().contains("stumble 0"), "the setup chosen by the time, interrupted")
 
 	# Asleep : it does not act ; poisoned : hurt at the end of the round
 	Clash.reset()
 	Clash.setStatus(0, "sleep")
 	Clash.setStatus(1, "poison")
 	chooses("s0")
-	Turn.run(["clash", "0"])
+	Turn.run(["clash", "ordinary"])
 	Test.equal(Clash.orders()[2], "stumble 0", "asleep")
 	Test.check(Clash.orders().contains("hurt 1"), "the poison")
 
@@ -142,6 +169,6 @@ run = function(args: string[]) do
 	Clash.reset()
 	Clash.setEffects(["flinch"])
 	chooses("s0")
-	Turn.run(["clash", "0"])
+	Turn.run(["clash", "ordinary"])
 	Test.equal(Clash.orders()[3], "stumble 1", "flinched")
 end

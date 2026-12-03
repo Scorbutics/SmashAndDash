@@ -15,6 +15,8 @@ level = function(side: int) : int do return 0 end
 hp = function(side: int) : int do return 0 end
 maxHp = function(side: int) : int do return 0 end
 speed = function(side: int) : int do return 0 end
+attack = function(side: int) : int do return 0 end
+defense = function(side: int) : int do return 0 end
 # "none", "poison", "burn", "paralysis", "sleep", "leech" ; it takes hit points at the end of the rounds
 status = function(side: int) : string do return "none" end
 hurts = function(side: int) : bool do return false end
@@ -25,8 +27,12 @@ protected = function(side: int) : bool do return false end
 skills = function(side: int) : string[] do return []: string end
 types = function(side: int) : string[] do return []: string end
 powers = function(side: int) : int[] do return []: int end
+# Which of its skills protect it (a guard)
+guards = function(side: int) : bool[] do return []: bool end
 # A skill takes hit points (else it changes something only)
 hits = function(side: int, skill: int) : bool do return false end
+# The turn over : the souffle of a side full, of the other one empty (-1 : neither)
+carry = function(side: int) do end
 # A roll 0 .. max - 1 of the dice of the battle
 roll = function(max: int) : int do return 0 end
 # A place is left for a captured Pokemon

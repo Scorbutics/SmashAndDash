@@ -76,6 +76,9 @@ private:
 	// A test player plays the Pokemon of the player in place of the AI (SAD_BATTLE_PLAYER, with SAD_BATTLE_AUTOPLAY) : the
 	// battles measured
 	void playTest(ska::EntityId entity, FighterComponent& fighter);
+	float distanceTo(ska::EntityId from, ska::EntityId to) const;
+	// A heavy attack prepared against it : it answers with a heavy one of its own, ready and near enough (when "wanted")
+	bool answerHeavy(ska::EntityId entity, float distance, bool wanted);
 	void updateAttack(ska::EntityId entity, FighterComponent& fighter, unsigned int delta);
 	// The fighter played with the keys (0 : none, ex : the AI plays both)
 	ska::EntityId playedByKeys() const;

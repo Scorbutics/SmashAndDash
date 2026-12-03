@@ -432,8 +432,12 @@ int BattleRules::bondPower(bool perfect) {
 	return static_cast<int>(std::max(ska::Integer{ 100 }, call(m_bondFile, "power", { ska::NodeValue{ perfect } }, perfect ? ska::Integer{ 300 } : ska::Integer{ 200 })));
 }
 
-int BattleRules::clashTension(int distance) {
-	return static_cast<int>(std::clamp(call(m_clashFile, "tension", { ska::NodeValue{ static_cast<ska::Integer>(distance) } }, distance <= 2 ? ska::Integer{ 20 } : ska::Integer{ 0 }), ska::Integer{ 0 }, ska::Integer{ 100 }));
+bool BattleRules::clashCollides(const std::string& grade) {
+	return callBool(m_clashFile, "collides", { Text(grade) }, grade != "leader" && grade != "alpha");
+}
+
+bool BattleRules::clashAnswers(const std::string& grade, int roll) {
+	return callBool(m_clashFile, "answers", { Text(grade), ska::NodeValue{ static_cast<ska::Integer>(roll) } }, false);
 }
 
 int BattleRules::clashTurning(const std::string& grade) {
@@ -449,8 +453,8 @@ unsigned int BattleRules::dashDelay(int roll, unsigned int window) {
 		static_cast<ska::Integer>(window / 2)), ska::Integer{ 0 }, static_cast<ska::Integer>(window)));
 }
 
-bool BattleRules::opening(int left) {
-	return callBool(m_clashFile, "opening", { ska::NodeValue{ static_cast<ska::Integer>(left) } }, left <= 220);
+bool BattleRules::opening(int age) {
+	return callBool(m_clashFile, "opening", { ska::NodeValue{ static_cast<ska::Integer>(age) } }, age <= 80);
 }
 
 unsigned int BattleRules::turnCooldown() {

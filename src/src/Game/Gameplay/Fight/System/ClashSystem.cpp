@@ -48,40 +48,12 @@ ska::Point<float> ClashSystem::center(ska::EntityId entity) const {
 	return ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(entity), m_entities.getComponent<ska::HitboxComponent>(entity));
 }
 
-int ClashSystem::attacking(ska::EntityId entity) const {
+int ClashSystem::preparingHeavy(ska::EntityId entity) const {
 	const auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
-	if (fighter.windUp > 0 && fighter.pendingSkill >= 0) {
-		return fighter.pendingSkill;
+	if (fighter.windUp == 0 || fighter.pendingSkill < 0 || !m_entities.hasComponent<SkillsHolderComponent>(entity)) {
+		return -1;
 	}
-	// The strike of a dash skill (its dashes before only place it)
-	if (fighter.dashAttack.phase == DashAttack::Phase::Strike) {
-		return fighter.dashAttack.skill;
-	}
-	if (fighter.lunge > 0) {
-		// The skill used last
-		auto last = 0;
-		for (auto i = 1; i < static_cast<int>(fighter.lastUses.size()); i++) {
-			if (fighter.lastUses[static_cast<std::size_t>(i)] > fighter.lastUses[static_cast<std::size_t>(last)]) {
-				last = i;
-			}
-		}
-		return last;
-	}
-	return -1;
-}
-
-int ClashSystem::strongest(ska::EntityId entity) const {
-	if (!m_entities.hasComponent<SkillsHolderComponent>(entity)) {
-		return 0;
-	}
-	const auto& skills = m_entities.getComponent<SkillsHolderComponent>(entity).skills;
-	auto best = 0;
-	for (auto i = 1; i < static_cast<int>(skills.size()); i++) {
-		if (skills[static_cast<std::size_t>(i)].power > skills[static_cast<std::size_t>(best)].power) {
-			best = i;
-		}
-	}
-	return best;
+	return m_entities.getComponent<SkillsHolderComponent>(entity).skills[static_cast<std::size_t>(fighter.pendingSkill)].heavy ? fighter.pendingSkill : -1;
 }
 
 std::string ClashSystem::name(ska::EntityId entity) const {
@@ -101,7 +73,7 @@ void ClashSystem::watch() {
 	if (m_stage.clashRequested) {
 		m_stage.clashRequested = false;
 		if (standing(opponent)) {
-			start(opponent, strongest(opponent));
+			start(opponent);
 			return;
 		}
 	}
@@ -115,36 +87,37 @@ void ClashSystem::watch() {
 		}
 	}
 
-	// Two attacks at once, close : the tension rises (once for these two attacks)
-	const auto mine = attacking(player);
-	const auto theirs = standing(opponent) ? attacking(opponent) : -1;
-	const auto both = mine >= 0 && theirs >= 0 && m_componentAccessor.get<FighterComponent>(opponent).opponent == player;
-	const auto meets = both && !m_bothAttacking;
-	m_bothAttacking = both;
-	if (m_clashed || !standing(opponent)) {
+	if (!standing(opponent)) {
 		return;
 	}
-	// A strong one : at its turning point
 	const auto& strong = m_componentAccessor.get<BattleComponent>(opponent);
-	if (strong.grade > 0 && strong.maxHp > 0) {
+	const auto grade = std::string{ GradeName(static_cast<Grade>(strong.grade)) };
+	// A strong one : at its turning point
+	if (strong.grade > 0 && strong.maxHp > 0 && !m_turned) {
 		if (m_turningGrade != strong.grade) {
 			m_turningGrade = strong.grade;
-			m_turning = m_rules.clashTurning(GradeName(static_cast<Grade>(strong.grade)));
+			m_turning = m_rules.clashTurning(grade);
 		}
-		if (strong.hp * 100 <= strong.maxHp * m_turning) {
-			start(opponent, theirs >= 0 ? theirs : strongest(opponent));
+		if (m_turning > 0 && strong.hp * 100 <= strong.maxHp * m_turning) {
+			m_turned = true;
+			SLOG(ska::LogLevel::Info) << "Battle : a clash at its turning point";
+			start(opponent);
+			return;
 		}
+	}
+	// The collision : both preparing a heavy attack against each other, near enough
+	const auto mine = preparingHeavy(player);
+	const auto theirs = preparingHeavy(opponent);
+	if (m_collided || mine < 0 || theirs < 0 || m_componentAccessor.get<FighterComponent>(opponent).opponent != player || !m_rules.clashCollides(grade)) {
 		return;
 	}
-	if (meets) {
-		const auto between = center(opponent) - center(player);
-		const auto distance = static_cast<int>(std::sqrt(between.x * between.x + between.y * between.y) / m_blockSize);
-		// (At its top : this meeting)
-		m_tension += m_rules.clashTension(distance);
-		SLOG(ska::LogLevel::Info) << "Battle : two attacks meet, " << distance << " blocks apart, tension " << m_tension;
-		if (m_tension >= 100) {
-			start(opponent, theirs);
-		}
+	const auto reach = static_cast<float>(std::max(m_entities.getComponent<SkillsHolderComponent>(player).skills[static_cast<std::size_t>(mine)].range,
+		m_entities.getComponent<SkillsHolderComponent>(opponent).skills[static_cast<std::size_t>(theirs)].range)) + m_blockSize;
+	const auto between = center(opponent) - center(player);
+	if (std::hypot(between.x, between.y) <= reach) {
+		m_collided = true;
+		SLOG(ska::LogLevel::Info) << "Battle : two heavy attacks collide, a clash";
+		start(opponent);
 	}
 }
 
@@ -167,8 +140,7 @@ void ClashSystem::open(ska::EntityId enemy) {
 	SLOG(ska::LogLevel::Info) << "Battle : an opening";
 }
 
-void ClashSystem::start(ska::EntityId opponent, int opponentSkill) {
-	m_clashed = true;
+void ClashSystem::start(ska::EntityId opponent) {
 	// Their attacks stop : the rounds replace them
 	for (const auto entity : { m_stage.player, opponent }) {
 		auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
@@ -198,12 +170,12 @@ void ClashSystem::start(ska::EntityId opponent, int opponentSkill) {
 	m_stage.sound(BattleSound::StrongHit);
 	m_stage.shake(320, 9);
 	m_stage.cue(BattleCue{ "clash", "" });
-	SLOG(ska::LogLevel::Info) << "Battle : " << "a clash, a chain";
+	SLOG(ska::LogLevel::Info) << "Battle : a clash, a chain";
 	auto over = std::make_shared<bool>(false);
 	m_over = over;
 	auto context = ska::scripting::ScriptContext{};
 	context.name = ScriptFile;
-	const auto started = m_worldState.getScripts().start(ScriptFile, { "clash", std::to_string(opponentSkill) }, context,
+	const auto started = m_worldState.getScripts().start(ScriptFile, { "clash", GradeName(static_cast<Grade>(m_componentAccessor.get<BattleComponent>(opponent).grade)) }, context,
 		[over](bool ok, const std::string& text) {
 			if (!ok) {
 				SLOG_STATIC(ska::LogLevel::Error, ClashSystem) << "Battle : the turn failed : " << text;

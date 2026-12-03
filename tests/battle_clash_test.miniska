@@ -3,10 +3,10 @@ Test = import "bind:std.native.test"
 Clash = import "wd:Data/Battle/clash"
 
 run = function(args: string[]) do
-	Test.equal(((Clash.tension(1) > 0): string), "true", "attacks that meet, close : the tension rises")
-	Test.equal(((Clash.tension(1) < 100): string), "true", "never at the first meeting")
-	Test.equal((Clash.tension(3): string), "8", "farther : half")
-	Test.equal((Clash.tension(6): string), "0", "too far : no")
+	Test.equal((Clash.collides("ordinary"): string) + " " + (Clash.collides("boss"): string), "true true", "heavy attacks that meet : a clash")
+	Test.equal((Clash.collides("alpha"): string) + " " + (Clash.collides("leader"): string), "false false", "not for those with their turning point alone")
+	Test.equal((Clash.answers("ordinary", 24): string) + " " + (Clash.answers("ordinary", 25): string), "true false", "an ordinary one answers 1 time in 4")
+	Test.equal((Clash.answers("boss", 60): string), "true", "a boss more")
 	Test.equal((Clash.turning("ordinary"): string), "0", "an ordinary one has no clash of its own")
 	["leader", "alpha", "champion", "boss"] | (grade, k) do
 		Test.equal((Clash.turning(grade): string), "50", "a strong one, at half its hit points")
@@ -20,9 +20,11 @@ run = function(args: string[]) do
 	Test.equal((Clash.first(30, 20, 99): string), "true", "the faster first")
 	Test.equal((Clash.first(20, 30, 0): string), "false", "the slower second")
 	Test.equal((Clash.first(20, 20, 10): string), "true", "a tie : the roll")
-	Test.equal((Clash.rounds(): string), "3", "three rounds")
+	Test.equal((Clash.rounds("ordinary"): string) + " " + (Clash.rounds("boss"): string), "2 3", "short in an ordinary fight")
+	Test.equal((Clash.guarded(): string), "30", "a guard stops most")
+	Test.equal(Clash.habit(30, 20, 0) + " " + Clash.habit(20, 30, 0) + " " + Clash.habit(30, 20, 2), "fierce wary sly", "the habits")
+	Test.equal((Clash.move("fierce", 1, 100, [10, 40], 40): string), "1", "fierce : its strongest")
+	Test.equal((Clash.move("wary", 2, 30, [10, 40], 40): string), "-2", "wary, hurt : a guard")
+	Test.equal((Clash.move("sly", 1, 100, [10, 0], 40): string), "1", "sly : a setup first")
 	Test.equal((Clash.roundTime(): string), "2000", "a round stands for 2 s of battle (the statuses wear off by it)")
-	Test.equal((Clash.pick([10, 40, 0, 20], 10): string), "1", "under half : the strongest")
-	Test.equal((Clash.pick([10, 40, 0, 20], 62): string), "3", "else from the roll on : 62 % 4 = 2 does not hit, then 3")
-	Test.equal((Clash.pick([10, 40, 0, 20], 60): string), "0", "60 % 4 = 0 hits")
 end

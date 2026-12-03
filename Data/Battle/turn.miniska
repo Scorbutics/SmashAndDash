@@ -1,7 +1,8 @@
-# A clash, over the real time battle (Data/Battle/clash.miniska) : a chain of three skills (or items) chosen at once, the first move of
-# the opponent shown, then played in one go without texts. Who acts first, the bag, the statuses, and its interface, a screen of the theme
-# over the battleground. It gives the orders (game.clash), the game plays them (ClashSystem) and draws the battleground (ClashArena).
-# The game starts it : "clash", then the skill the opponent was attacking with (-1 : none).
+# A clash, over the real time battle (Data/Battle/clash.miniska) : a chain of moves (skills, guards, items) chosen at once, the first
+# move of the opponent shown, then played in one go without texts ; once, between two moves, the player may change the next
+# one. Who acts first, what a guard stops and an attack interrupts, the bag, the statuses, and its interface, a screen of the
+# theme over the battleground. It gives the orders (game.clash), the game plays them (ClashSystem) and draws the battleground
+# (ClashArena). The game starts it : "clash", then the grade of the opponent.
 Clash = import "bind:game.clash"
 Screen = import "bind:game.screen"
 Engine = import "bind:ska.engine"
@@ -12,12 +13,17 @@ Texts = import "wd:Data/Battle/texts"
 Rules = import "wd:Data/Battle/clash"
 Statuses = import "wd:Data/Battle/status"
 Items = import "wd:Data/Items/items"
+Carnet = import "bind:game.carnet"
 Backdrop = import "wd:Data/Battle/backdrop"
 
 # How long a message stays, the choice of the player (seconds), the AI's pause
 Said = 1300
 MenuSeconds = 5
 Thinking = 900
+# How long the player has to change its mind (seconds)
+MindSeconds = 2
+# A move : a skill, an item (skill -1), the guard
+Guard = -2
 # The chain is played faster than its animations (percents) ; how long a status that stops an action shows
 Pace = 180
 Stopped = 500
@@ -29,6 +35,13 @@ message = ""
 seconds = 0
 current = 1
 total = 3
+# The grade of the opponent, how it leans, what it does this round, whether the player changed its mind
+grade = "ordinary"
+lean = "fierce"
+intent = Guard
+changed = false
+# Who guards this round
+shields = [false, false]
 # The Pokemon that flinched in this round (it loses its action), -1 : none
 flinched = -1
 captured = false
@@ -151,7 +164,7 @@ end
 counter = function() do
 	box = Screen.panel(0, "scrap", 24, 255, Screen.width() / 2 - 46, 10, 92, 76)
 	Screen.slide(box, 0, -130)
-	if shown == "menu" || shown == "bag"
+	if shown == "menu" || shown == "bag" || shown == "mind"
 		color = "ink"
 		if seconds <= 3
 			color = "seal"
@@ -179,12 +192,27 @@ choiceBox = function(parent: int, key: string, label: string, detail: string, co
 	return box
 end
 
+moveName = function(side: int, skill: int): string do
+	if skill == Guard
+		return "Garde"
+	end
+	skills = Clash.skills(side)
+	if skill < 0 || skill >= skills.size()
+		return "?"
+	end
+	return skills[skill]
+end
+
+# It hits (a guard, a setup : no)
+hitting = function(side: int, skill: int): bool do
+	return skill >= 0 && Clash.hits(side, skill)
+end
+
 planned = function(k: int): string do
 	if planItem[k] >= 0
 		return Bag.name(planItem[k])
 	end
-	skills = Clash.skills(0)
-	return skills[planSkill[k]]
+	return moveName(0, planSkill[k])
 end
 
 # The places of the chain, above "y" : chosen, the one going on, to come
@@ -213,21 +241,41 @@ chain = function(y: int) do
 	end
 end
 
-# What the opponent does first, seen before choosing
+# How a species leans, said once it is painted in the Carnet
+leaning = function(): string do
+	if Carnet.stage(Clash.monster(1)) < 3
+		return ""
+	end
+	return match lean
+		when "sly" then "Habitude : rusé, commence par préparer"
+		when "wary" then "Habitude : prudent, se garde blessé"
+		else "Habitude : fonceur, attaque"
+	end
+end
+
+# What the opponent does in the round to come, seen before choosing
 warning = function(y: int) do
-	skills = Clash.skills(1)
-	if foreseen < 0 || foreseen >= skills.size()
+	if foreseen == -1
 		return
 	end
-	types = Clash.types(1)
 	color = "type.normal"
-	if foreseen < types.size()
+	types = Clash.types(1)
+	if foreseen >= 0 && foreseen < types.size()
 		color = Ui.typeColor(types[foreseen])
 	end
 	width = 340
 	box = Screen.panel(0, "scrap", 24, 255, Screen.width() - width - 18, y - 5, width, 54)
 	Ui.wash(box, color, 255, 7, 6, 26, 38)
-	Ui.note(box, Clash.name(1) + " prépare " + skills[foreseen], 18, "ink", "center", width / 2 + 14, 13)
+	told = Clash.name(1) + " prépare " + moveName(1, foreseen)
+	if foreseen == Guard
+		told = Clash.name(1) + " va se garder"
+	end
+	Ui.note(box, told, 18, "ink", "center", width / 2 + 14, 13)
+	habit = leaning()
+	if habit != ""
+		paper = Screen.panel(0, "scrap", 24, 235, Screen.width() - width - 18, y - 52, width, 42)
+		Ui.note(paper, habit, 15, "graphite", "center", width / 2, 9)
+	end
 end
 
 # Who acts, with what, a word on it : under its panel
@@ -248,7 +296,8 @@ action = function() do
 	end
 end
 
-# The question on the left, the skills two by two, the bag beside them ; or the items of the bag and "Retour"
+# The question on the left, the skills two by two, the guard and the bag beside them ; or the items of the bag and "Retour" ; or the
+# change of mind : keep the next move, or another one
 menuBox = function() do
 	height = 164
 	width = Screen.width() - 48
@@ -265,7 +314,7 @@ menuBox = function() do
 		hint = "Entrée  ou  1 - 4"
 	end
 	Ui.note(box, hint, 16, "graphite", "left", 32, 76)
-	if shown == "menu"
+	if shown == "menu" || shown == "mind"
 		skills = Clash.skills(0)
 		types = Clash.types(0)
 		skills | (skill, i) do
@@ -279,8 +328,13 @@ menuBox = function() do
 				Screen.hotkey(item, number)
 			end
 		end
-		bagW = 110
-		choiceBox(box, "bag", "Sac", "objets", "turn.bag", left - bagW - gap, 14 + boxH + gap, bagW, boxH)
+		sideW = 130
+		choiceBox(box, "guard", "Garde", "bloque", "graphite", left - sideW - gap, 14, sideW, boxH)
+		if shown == "menu"
+			choiceBox(box, "bag", "Sac", "objets", "turn.bag", left - sideW - gap, 14 + boxH + gap, sideW, boxH)
+		else
+			choiceBox(box, "keep", "Garder", planned(current - 1), "turn.back", left - sideW - gap, 14 + boxH + gap, sideW, boxH)
+		end
 	else
 		items = usable()
 		count = items.size() + 1
@@ -301,7 +355,7 @@ build = function() do
 	counter()
 	if shown == "message"
 		messageBox()
-	else if shown == "menu" || shown == "bag"
+	else if shown == "menu" || shown == "bag" || shown == "mind"
 		menuBox()
 		chain(Screen.height() - 226)
 		warning(Screen.height() - 226)
@@ -325,17 +379,6 @@ say = function(text: string) do
 	end
 end
 
-strongest = function(side: int): int do
-	powers = Clash.powers(side)
-	best = 0
-	powers | (power, i) do
-		if power > powers[best]
-			best = i
-		end
-	end
-	return best
-end
-
 # One of the chain : a skill, or an item (the time up : the skill that has the focus, else the first one ; the seconds are those of the
 # whole chain)
 ask = function(): Pick() do
@@ -343,8 +386,12 @@ ask = function(): Pick() do
 	message = Texts.ask(Clash.name(0))
 	if Clash.autoplay()
 		build()
-		best = strongest(0)
-		# (Its strongest, another one, its strongest : a skill used again is weaker)
+		best = Rules.strongest(Clash.powers(0))
+		# (A guard against the attack seen ; else its strongest, another one : a skill used again is weaker)
+		if planSkill.size() == 0 && hitting(1, foreseen)
+			Engine.wait(Thinking)
+			return Pick(Guard, -1)
+		end
 		if planSkill.size() == 1
 			skillCount = Clash.skills(0).size()
 			return Pick((best + 1) % skillCount, -1)
@@ -411,6 +458,10 @@ ask = function(): Pick() do
 			Screen.focus("bag")
 			build()
 		else if kind == "choose"
+			if key == "guard"
+				chosen = Pick(Guard, -1)
+				done = true
+			end
 			skills = Clash.skills(0)
 			skills | (skill, i) do
 				if key == "s" + (i: string)
@@ -435,6 +486,15 @@ ask = function(): Pick() do
 	return chosen
 end
 
+# What the opponent does in the round to come (decided before the player chooses : its habit, not what the player does)
+decide = function(number: int) do
+	left = 100
+	if Clash.maxHp(1) > 0
+		left = Clash.hp(1) * 100 / Clash.maxHp(1)
+	end
+	intent = Rules.move(lean, number, left, Clash.powers(1), Clash.roll(100))
+end
+
 # The chain, chosen at once
 choose = function() do
 	planSkill = []: int
@@ -446,6 +506,60 @@ choose = function() do
 		planSkill = planSkill + pick.skill
 		planItem = planItem + pick.item
 	end
+end
+
+# Once a clash, between two moves : the player may change the next one, a couple of seconds
+mind = function() do
+	if changed || Clash.autoplay() || planItem[current - 1] >= 0
+		return
+	end
+	shown = "mind"
+	message = "Changer d'avis ?"
+	seconds = MindSeconds
+	# (The opponent is not shown : it is a guess)
+	foreseen = -1
+	Clash.menu()
+	Screen.focus("keep")
+	build()
+	Screen.limit(1000)
+	done = false
+	while done == false && Clash.active() do
+		event = Screen.wait()
+		kind = event[0]
+		key = event[1]
+		if kind == "timeout"
+			seconds = seconds - 1
+			if seconds <= 0
+				done = true
+			else
+				Screen.limit(1000)
+				build()
+			end
+		else if kind == "focus"
+			Clash.sound("cursor")
+		else if kind == "closed" || kind == "back"
+			done = true
+		else if kind == "choose"
+			picked = -1
+			if key == "guard"
+				picked = Guard
+			end
+			Clash.skills(0) | (skill, i) do
+				if key == "s" + (i: string)
+					picked = i
+				end
+			end
+			if picked != -1
+				planSkill[current - 1] = picked
+				changed = true
+				Clash.sound("select")
+			end
+			done = true
+		else if kind != "edge"
+			build()
+		end
+	end
+	Screen.limit(0)
 end
 
 # Why it cannot act this time ("" : it acts) ; a status makes it fail 1 time in "failOdds"
@@ -494,21 +608,39 @@ chained = function(side: int, skill: int): int do
 	return percent
 end
 
-attack = function(side: int, skill: int) do
-	skills = Clash.skills(side)
-	if skill < 0 || skill >= skills.size()
+# A move of a side : a skill ; "against" the move of the other side this round
+attack = function(side: int, skill: int, against: int) do
+	if skill != Guard && (skill < 0 || skill >= Clash.skills(side).size())
 		return
 	end
 	shown = "chain"
 	acting = side
-	doing = skills[skill]
+	doing = moveName(side, skill)
 	word = ""
 	reason = stopped(side)
+	other = 1 - side
+	if reason == "" && skill != Guard && !Clash.hits(side, skill) && hitting(other, against)
+		# An attack interrupts what only prepares
+		reason = "INTERROMPU !"
+	end
 	if reason != ""
 		word = reason
 		Clash.stumble(side)
+		prepared[side] = false
 		build()
 		Engine.wait(Stopped)
+		acting = -1
+		return
+	end
+	if skill == Guard
+		# A guard stops most of an attack and prepares the next move
+		word = "EN GARDE"
+		prepared[side] = true
+		lastSkill[side] = Guard
+		times[side] = 0
+		build()
+		Engine.wait(Stopped)
+		acting = -1
 		return
 	end
 	percent = chained(side, skill)
@@ -516,6 +648,10 @@ attack = function(side: int, skill: int) do
 		word = "PRÉPARÉ !"
 	else if percent < 100
 		word = "ENCORE..."
+	end
+	if shields[other] && Clash.hits(side, skill)
+		percent = percent * Rules.guarded() / 100
+		word = "BLOQUÉ"
 	end
 	build()
 	Clash.act(side, skill, percent)
@@ -587,13 +723,19 @@ round = function() do
 	build()
 	mine = planSkill[current - 1]
 	taken = planItem[current - 1]
-	opponent = foreseen
-	if current > 1 || opponent < 0
-		opponent = Rules.pick(Clash.powers(1), Clash.roll(100))
-	end
-	# An item goes first, else the faster one
+	opponent = intent
+	shields = [taken < 0 && mine == Guard, opponent == Guard]
+	# A guard is up first, an item goes first, an attack before what it interrupts, else the faster one
 	playerFirst = true
-	if taken < 0
+	if shields[0]
+		playerFirst = true
+	else if shields[1]
+		playerFirst = false
+	else if taken >= 0
+		playerFirst = true
+	else if hitting(0, mine) != hitting(1, opponent)
+		playerFirst = hitting(0, mine)
+	else
 		playerFirst = Rules.first(Clash.speed(0), Clash.speed(1), Clash.roll(100))
 	end
 	order = [0, 1]
@@ -606,9 +748,13 @@ round = function() do
 				item(taken)
 				shown = "chain"
 			else if side == 0
-				attack(0, mine)
+				attack(0, mine, opponent)
 			else
-				attack(1, opponent)
+				against = mine
+				if taken >= 0
+					against = Guard
+				end
+				attack(1, opponent, against)
 			end
 		end
 	end
@@ -617,10 +763,21 @@ round = function() do
 	end
 end
 
+# What the turn changes in the real time : who hurt the other more keeps its souffle, the other loses it
+carry = function(mineBefore: int, theirsBefore: int) do
+	dealt = theirsBefore - Clash.hp(1)
+	taken = mineBefore - Clash.hp(0)
+	if dealt > taken
+		Clash.carry(0)
+	else if taken > dealt
+		Clash.carry(1)
+	end
+end
+
 run = function(args: string[]) do
-	# (The skill it was attacking with, for the first round)
-	foreseen = (args[1]: int)
+	grade = args[1]
 	captured = false
+	changed = false
 	lastSkill = [-1, -1]
 	times = [0, 0]
 	prepared = [false, false]
@@ -632,11 +789,23 @@ run = function(args: string[]) do
 	Backdrop.paint(Clash.place(), Clash.biome(), Clash.season())
 	Clash.pace(Pace)
 	Clash.intro()
-	total = Rules.rounds()
+	setups = 0
+	Clash.powers(1) | (power) do
+		if power == 0
+			setups = setups + 1
+		end
+	end
+	lean = Rules.habit(Clash.attack(1), Clash.defense(1), setups)
+	mineBefore = Clash.hp(0)
+	theirsBefore = Clash.hp(1)
+	total = Rules.rounds(grade)
 	current = 1
 	shown = ""
 	build()
 	Clash.round(current, total)
+	# Its first move is shown
+	decide(1)
+	foreseen = intent
 	choose()
 	done = planSkill.size() < total
 	while done == false && Clash.active() do
@@ -650,8 +819,11 @@ run = function(args: string[]) do
 			done = true
 		else
 			current = current + 1
+			decide(current)
+			mind()
 		end
 	end
+	carry(mineBefore, theirsBefore)
 	Screen.close()
 	Clash.leave()
 end

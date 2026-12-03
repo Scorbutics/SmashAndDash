@@ -13,6 +13,7 @@
 #include "../BattleHit.h"
 #include "../BattleEffects.h"
 #include "../FighterComponent.h"
+#include "../../Mobs/Grade.h"
 
 BattleSystem::BattleSystem(CustomEntityManager& em, PokemonGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, unsigned int blockSize) :
 	System(em),
@@ -175,6 +176,24 @@ void BattleSystem::decide(ska::EntityId entity, FighterComponent& fighter) {
 	}
 }
 
+float BattleSystem::distanceTo(ska::EntityId from, ska::EntityId to) const {
+	const auto between = center(to) - center(from);
+	return std::sqrt(between.x * between.x + between.y * between.y);
+}
+
+bool BattleSystem::answerHeavy(ska::EntityId entity, float distance, bool wanted) {
+	if (!wanted) {
+		return false;
+	}
+	const auto& skills = m_componentAccessor.get<SkillsHolderComponent>(entity).skills;
+	for (auto index = 0u; index < 4; index++) {
+		if (skills[index].heavy && skillReady(index, entity) && distance <= static_cast<float>(skills[index].range) + static_cast<float>(m_blockSize)) {
+			return useSkill(index, entity);
+		}
+	}
+	return false;
+}
+
 void BattleSystem::playTest(ska::EntityId entity, FighterComponent& fighter) {
 	if (!fighting(fighter.opponent)) {
 		return;
@@ -198,6 +217,12 @@ void BattleSystem::playTest(ska::EntityId entity, FighterComponent& fighter) {
 		}
 	} else {
 		fighter.dodgeChecked = 0;
+	}
+	// The punisher answers a heavy one with its own
+	if (enemy.windUp > 0 && enemy.pendingSkill >= 0 && enemy.opponent == entity && canAct(entity) &&
+		m_componentAccessor.get<SkillsHolderComponent>(fighter.opponent).skills[static_cast<std::size_t>(enemy.pendingSkill)].heavy &&
+		static_cast<int>(enemy.windUpDuration - enemy.windUp) >= m_reaction && answerHeavy(entity, pixels, m_testPlayer == "punisher")) {
+		return;
 	}
 	// An attack flying at it, near
 	if (m_stage.incoming >= 0.F && m_stage.incoming <= ProjectileNear && canAct(entity) && fighter.dashCooldown == 0 && fighter.spentPips < m_stage.dodge.pips &&
@@ -624,6 +649,10 @@ void BattleSystem::considerDodging(ska::EntityId entity, FighterComponent& fight
 		}
 		fighter.dodgeChecked = other;
 		const auto& bc = m_componentAccessor.get<BattleComponent>(entity);
+		// A heavy one : it may answer it with its own (they collide : a clash)
+		if (skill.heavy && !waiting && canAct(entity) && answerHeavy(entity, distanceTo(entity, other), m_rules.clashAnswers(GradeName(static_cast<Grade>(bc.grade)), ska::NumberUtils::random(0, 99)))) {
+			continue;
+		}
 		if (m_rules.dodge(bc.monster, static_cast<int>(waiting ? enemy.dashAttack.left : enemy.windUp), bc.hp, bc.maxHp)) {
 			fighter.dodgeRequested = true;
 		}
