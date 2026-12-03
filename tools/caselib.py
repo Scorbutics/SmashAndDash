@@ -133,4 +133,5 @@ def _stone(g, k, season, tints=15):
             g.press("Return", 3)
         elif _num(g, f'Engine.variable("passage_{k}")') == season + 1:
             break
-    _quiet(g)
+    # (The season is set first : then the place comes again, behind a transition, and the message after it)
+    _wait(g, 1500, 250)
