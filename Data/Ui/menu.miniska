@@ -333,7 +333,7 @@ portrait = function(parent: int, species: int, x: int, y: int, side: int) do
 	end
 end
 
-# The carnet de route : its line in the list of the pages (always the first)
+# The carnet de route : its line, at the top of the list of the pages
 routeRow = function(area: int, open: bool, listW: int) do
 	row = add("page", Route, area, "", "", 12, 8, listW, 60)
 	Ui.wet(row, listW, 58)
@@ -371,21 +371,18 @@ carnetPage = function(area: int, w: int, h: int) do
 		Ui.note(area, "Le Carnet est vide.", 20, "graphite", "center", w / 2, 40)
 		return
 	end
-	# The pages that fit, around the one open
+	# The carnet de route, always at the top ; under it the pages that fit, around the one open
 	listW = 210
-	rows = Math.max(1, (h - 16) / 62)
-	first = Math.clamp(page - rows / 2, Route, Math.max(Route, all - rows))
-	if first > Route
-		Ui.note(area, "^", 16, "graphite", "left", listW + 14, 14)
+	rows = Math.max(1, (h - 16) / 62 - 1)
+	first = Math.clamp(page - rows / 2, 0, Math.max(0, all - rows))
+	if first > 0
+		Ui.note(area, "^", 16, "graphite", "left", listW + 14, 76)
 	end
 	if first + rows < all
 		Ui.note(area, "v", 16, "graphite", "left", listW + 14, h - 34)
 	end
+	routeRow(area, page == Route, listW)
 	i = first
-	if i == Route
-		routeRow(area, page == Route, listW)
-		i = i + 1
-	end
 	while i < Math.min(all, first + rows) do
 		species = pageSpecies(i)
 		seen = 0
@@ -398,7 +395,7 @@ carnetPage = function(area: int, w: int, h: int) do
 				caught = caught + 1
 			end
 		end
-		row = add("page", i, area, "", "", 12, 8 + (i - first) * 62, listW, 60)
+		row = add("page", i, area, "", "", 12, 70 + (i - first) * 62, listW, 60)
 		Ui.wet(row, listW, 58)
 		Ui.title(row, Pages.pageName(i), 18, "ink", "left", 16, 5)
 		total = species.size()
@@ -980,10 +977,15 @@ open = function(start: string) do
 	tab = match start
 		when "bag" then BagTab
 		when "carnet" then CarnetTab
+		when "route" then CarnetTab
 		when "options" then OptionsTab
 		else TeamTab
 	end
 	page = 0
+	# (The card of the map : the carnet de route itself)
+	if start == "route"
+		page = Route
+	end
 	moving = -1
 	closing = false
 	planting = -1

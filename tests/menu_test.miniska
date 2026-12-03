@@ -137,6 +137,13 @@ run = function(args: string[]) do
 	Menu.open("carnet")
 	Test.equal(Screen.focused(), "page28", "around the pages")
 	Test.check(Screen.items().contains("page0") == false, "the pages that fit")
+	Test.check(Screen.items().contains("page-1"), "the carnet de route, still there above them")
+
+	# The card of the map : the carnet de route at once
+	Menu.open("route")
+	Test.equal(Screen.focused(), "page-1", "the card of the map : the carnet de route")
+	Screen.does("back", "")
+	Menu.open("menu")
 
 	# Close
 	Screen.does("choose", "tab4")

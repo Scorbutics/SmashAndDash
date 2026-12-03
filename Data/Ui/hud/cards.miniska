@@ -3,10 +3,11 @@ Screen = import "bind:game.screen"
 Ui = import "wd:Data/Ui/ui"
 
 Card = 82
+Cards = 5
 Gap = 2
 
 card = function(place: int, key: string, label: string) : int do
-	x = Screen.width() - 4 * Card - 3 * Gap - 8 + place * (Card + Gap)
+	x = Screen.width() - Cards * Card - (Cards - 1) * Gap - 8 + place * (Card + Gap)
 	y = Screen.height() - Card - 6
 	return Screen.item(0, key, "scrap", "scrap", 24, 255, x, y, Card, Card)
 end
@@ -47,8 +48,17 @@ build = function(lead: int) : bool do
 	Ui.wash(carnet, "seal", 255, 41, 13, 24, 30)
 	name(carnet, "Carnet")
 
+	# The carnet de route : a scrap of map, a way drawn on it, where the trainer stands
+	route = card(3, "route", "Carte")
+	Screen.panel(route, "pencil", 24, 255, 15, 10, 52, 38)
+	Ui.wash(route, "hp.paint.high", 235, 19, 24, 26, 20)
+	Screen.stretch(route, "stroke.line", "ink", 22, 34, 22, 6)
+	Screen.stretch(route, "stroke.line", "ink", 36, 24, 22, 6)
+	Screen.fill(route, "seal", 51, 15, 11, 11)
+	name(route, "Carte")
+
 	# Three strokes
-	options = card(3, "options", "Options")
+	options = card(4, "options", "Options")
 	colors = ["indigo", "seal", "ochre.deep"]
 	[44, 32, 38] | (w, k) do
 		Screen.stretch(options, "stroke.line", colors[k], 19, 14 + k * 11, w, 8)

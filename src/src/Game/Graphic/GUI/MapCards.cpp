@@ -90,7 +90,7 @@ bool MapCards::onMouse(ska::InputMouseEvent& event) {
 	if (!clicked || !available()) {
 		return true;
 	}
-	for (const auto* tab : { "team", "bag", "carnet", "options" }) {
+	for (const auto* tab : { "team", "bag", "carnet", "route", "options" }) {
 		const auto box = m_piece.item(tab);
 		if (position.x >= box.x && position.x < box.x + box.w && position.y >= box.y && position.y < box.y + box.h) {
 			open(tab);
