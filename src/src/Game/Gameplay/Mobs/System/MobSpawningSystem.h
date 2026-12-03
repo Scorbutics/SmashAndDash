@@ -42,7 +42,9 @@ private:
 	// The wild Pokemon around the spawn areas, and the ones arriving
 	int around();
 
-	unsigned int m_t0, m_duration, m_rmin, m_rmax, m_spawnNum;
+	// (The time of the game since the last arrivals, ms)
+	unsigned int m_waited = 0;
+	unsigned int m_duration, m_rmin, m_rmax, m_spawnNum;
 	// The way the player goes (blocks) : where it was at the last arrival, its last place, how far it went straight, its speed (blocks / s)
 	struct Way {
 		ska::Point<float> from;

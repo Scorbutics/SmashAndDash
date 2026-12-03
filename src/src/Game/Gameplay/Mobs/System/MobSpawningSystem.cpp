@@ -15,7 +15,6 @@ MobSpawningSystem::MobSpawningSystem(ska::EntityManager& entityManager, MobSpawn
 	m_arriving(entityManager),
 	m_mobSpawner(ms) {
 
-	m_t0 = ska::TimeUtils::getTicks();
 	m_duration = delay;
 	m_rmin = 8 * TAILLEBLOC;
 	m_rmax = m_rmin + 5 * TAILLEBLOC;
@@ -56,7 +55,9 @@ void MobSpawningSystem::refresh(unsigned int ellapsedTime) {
 			running = way.speed > Running;
 		}
 	}
-	const auto due = ska::TimeUtils::getTicks() - m_t0 >= m_duration || walked >= Every;
+	// (The time of the game, not of the clock : the same arrivals whatever the speed of the machine, a game slowed or sped up)
+	m_waited += ellapsedTime;
+	const auto due = m_waited >= m_duration || walked >= Every;
 	if (due && around() < chunks::SpawnCap) {
 		ska::IniReader* reader = GetRandomMobSettings(m_mobSpawner);
 		if (reader != nullptr) {
@@ -68,13 +69,13 @@ void MobSpawningSystem::refresh(unsigned int ellapsedTime) {
 				m_mobSpawner.spawnMob(ska::Rectangle{static_cast<int>(pc.x), static_cast<int>(pc.y), 0, 0}, rmin, rmax, m_spawnNum, reader, heading);
 			}
 		}
-		m_t0 = ska::TimeUtils::getTicks();
+		m_waited = 0;
 		for (auto& [entity, way] : m_ways) {
 			way.from = way.last;
 			way.walked = 0.F;
 		}
 	} else if (due) {
-		m_t0 = ska::TimeUtils::getTicks();
+		m_waited = 0;
 	}
 }
 
