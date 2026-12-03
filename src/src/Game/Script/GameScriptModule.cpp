@@ -688,6 +688,13 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.placeAt(static_cast<int>((player->x + 24.F) / 48.F), static_cast<int>((player->y + 36.F) / 48.F))) };
 	});
+	m_builder.bindField("camera", [&worldState](std::vector<ska::NodeValue>) {
+		const auto& display = worldState.getCamera().getDisplay();
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		result->push_back(ska::NodeValue{ static_cast<ska::Integer>(display.x) });
+		result->push_back(ska::NodeValue{ static_cast<ska::Integer>(display.y) });
+		return ska::NodeValue{ std::move(result) };
+	});
 	m_builder.bindField("placeAt", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.placeAt(Int(params[0]), Int(params[1]))) };
 	});

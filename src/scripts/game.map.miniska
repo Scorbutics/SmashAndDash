@@ -134,3 +134,5 @@ quiet = function(held: bool) do end
 place = function() : int do return 1 end
 # The place of a block of the world (the same numbers)
 placeAt = function(x: int, y: int) : int do return 1 end
+# The tools : the view of the camera, its corner (pixels of the map : x, y)
+camera = function() : int[] do return [0, 0] end

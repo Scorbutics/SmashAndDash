@@ -147,3 +147,18 @@ def gaps_keys(g, t):
             g.press("w", 20)
         t.check(f"{mode} : not across", where()[1] >= 8, (mode, where()))
     g.eval('Character.setMovement(Engine.entity("trainer"), "walk")\nDev.reply("")')
+
+
+def camera_still(g, t):
+    """Its room is narrower than the view : the camera stays still, centred, as the trainer walks across it both ways (ska CameraSystem :
+    it used to jump between its two edges)."""
+    camera = lambda: tuple(int(v) for v in g.eval('c = Map.camera()\nDev.reply((c[0]: string) + " " + (c[1]: string))').split())
+    g.warp("w_croquis", *START)
+    g.wait(500)
+    _quiet(g)
+    seen = set()
+    for key in ("d", "a", "d", "a"):
+        for _ in range(4):
+            g.press(key, 6)
+            seen.add(camera()[0])
+    t.check("still across", len(seen) == 1, sorted(seen))
