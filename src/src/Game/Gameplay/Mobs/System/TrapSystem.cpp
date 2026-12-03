@@ -88,7 +88,8 @@ void TrapSystem::refresh(const unsigned int ellapsedTime) {
 	auto& effect = m_cem.getComponent<ska::GraphicComponent>(*trainer).effect;
 	// It blinks while it is safe
 	effect.flash = m_hurt < SafeTime && (m_hurt / 90) % 2 == 0 ? 150 : 0;
-	if (touched && m_hurt >= SafeTime && m_worldState.trainerControlled()) {
+	// (The safe time is for what hurts : a gap of bare paper puts back each time, else who holds a key walks across while it blinks)
+	if (touched && (m_hurt >= SafeTime || !hurt) && m_worldState.trainerControlled()) {
 		m_hurt = 0;
 		m_worldState.getCamera().shake(180, 5);
 		if (m_safe.has_value()) {

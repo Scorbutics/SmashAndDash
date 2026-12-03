@@ -132,3 +132,18 @@ def forges(g, t):
 
 def marees(g, t):
     _land(g, t, 4)
+
+
+def gaps_keys(g, t):
+    """With the keys (not the walker) : walked, run into a gap of a bridge sketched (C, the column 8, rows 6 and 7), the trainer is put
+    back on this side of it."""
+    where = lambda: tuple(int(v) for v in g.eval('p = Engine.entity("trainer")\nDev.reply((Map.blockX(p): string) + " " + (Map.blockY(p): string))').split())
+    for mode in ("walk", "run"):
+        g.warp("w_croquis", 8, 10)
+        g.wait(400)
+        _quiet(g)
+        g.eval(f'Character.setMovement(Engine.entity("trainer"), "{mode}")\nDev.reply("")')
+        for _ in range(3):
+            g.press("w", 20)
+        t.check(f"{mode} : not across", where()[1] >= 8, (mode, where()))
+    g.eval('Character.setMovement(Engine.entity("trainer"), "walk")\nDev.reply("")')
