@@ -105,13 +105,23 @@ plantRod = function(x: int, y: int) : bool do return true end
 stormWild = function() : int do return 0 end
 placeStorm = function(distance: int) do end
 roofIntro = function(whole: bool) do end
-roofAct = function(act: int, seed: int) do end
+acts = []: int
+roofAct = function(act: int, seed: int) do
+	acts = acts + act
+end
 roofPlant = function(socket: int) : bool do return false end
 roofTarget = function() : int do return -1 end
-roofGrounded = function() : bool do return true end
-roofCalm = function(calm: bool) do end
+grounded = true
+roofGrounded = function() : bool do return grounded end
+calmed = []: bool
+roofCalm = function(calm: bool) do
+	calmed = calmed + calm
+end
 roofStorm = function() : bool do return false end
-roofBurst = function() do end
+bursts = 0
+roofBurst = function() do
+	bursts = bursts + 1
+end
 charge = function(budget: int, slabs: int[], closed: int[]) do end
 charged = function() : int do return 0 end
 walked = function(x: int, y: int, left: int, top: int, width: int, height: int) : int[] do return []: int end
@@ -157,3 +167,18 @@ setCrossing = function(lands: int[]) do
 	crossingLands = lands
 end
 crossing = function(k: int) : int[] do return crossingLands end
+
+# Test controls of the roof (only in the fake) : the great bolts grounded or not ; the acts asked (Map.roofAct, in turn), the calm asked,
+# the bursts ; forgotten
+setGrounded = function(value: bool) do
+	grounded = value
+end
+roofActs = function() : int[] do return acts end
+roofCalms = function() : bool[] do return calmed end
+roofBursts = function() : int do return bursts end
+roofForget = function() do
+	acts = []: int
+	calmed = []: bool
+	bursts = 0
+	grounded = true
+end

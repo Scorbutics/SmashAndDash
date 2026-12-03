@@ -3,7 +3,17 @@ shown = []: string
 said = []: string
 
 start = function(monster: int, level: int) : bool do return false end
-startGraded = function(monster: int, level: int, grade: string) : bool do return false end
+# (The fights started by startGraded, as texts ; what each one gives : outcomes, in turn, then lost)
+graded = []: string
+outcomes = []: bool
+startGraded = function(monster: int, level: int, grade: string) : bool do
+	won = false
+	if graded.size() < outcomes.size()
+		won = outcomes[graded.size()]
+	end
+	graded = graded + ((monster: string) + " " + (level: string) + " " + grade)
+	return won
+end
 startFrom = function(monster: int, level: int, grade: string, x: int, y: int) : bool do return false end
 keys = function(on: bool) : bool do return false end
 startWith = function(monsters: int[], levels: int[], canFlee: bool) : bool do return false end
@@ -63,9 +73,29 @@ walkIn = function(monster: int, level: int, attitude: string) : bool do
 end
 battles = function() : int do return 0 end
 lastWon = function() : bool do return false end
-lastFled = function() : bool do return false end
+fled = false
+lastFled = function() : bool do return fled end
 
 # Test controls (only in the fake)
+# The fights of startGraded : what they give, in turn (won : true) ; the last one fled ; those asked, as texts ; all forgotten
+setOutcomes = function(values: bool[]) do
+	outcomes = values
+end
+setFled = function(value: bool) do
+	fled = value
+end
+gradedFights = function() : string[] do
+	return graded
+end
+forget = function() do
+	graded = []: string
+	outcomes = []: bool
+	fled = false
+	clear = true
+	arrived = []: string
+	said = []: string
+	shown = []: string
+end
 announced = function() : string[] do
 	return shown
 end

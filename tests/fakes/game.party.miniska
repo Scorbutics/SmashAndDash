@@ -54,7 +54,15 @@ setLevel = function(index: int, level: int) : bool do return false end
 typeName = "Plante"
 hasType = function(index: int, type: string) : bool do return type == typeName end
 species = function(index: int) : string do return speciesName end
-hp = function(index: int) : int do return 10 end
+points = 10
+hp = function(index: int) : int do return points end
+# (Test control : the hit points of each member ; the strikes forgotten)
+setHp = function(value: int) do
+	points = value
+end
+forgetStrikes = function() do
+	struck = []: int
+end
 level = function(index: int) : int do return 5 end
 
 skills = function(index: int) : string[] do

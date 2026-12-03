@@ -49,3 +49,11 @@ messages = function() : string[] do
 end
 
 open = function() : bool do return false end
+# The answers, the picks, the messages forgotten (another scenario of the same test)
+forget = function() do
+	answers = []: bool
+	nextAnswer = 0
+	picks = []: int
+	nextPick = 0
+	shown = []: string
+end

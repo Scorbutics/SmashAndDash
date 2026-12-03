@@ -1,4 +1,5 @@
-"""The roof of the tower (Levels/roof.miniska, World/Roof, Chunks/RoofBolts) : each act alone."""
+"""The roof of the tower (Levels/roof.miniska, World/Roof, Chunks/RoofBolts) as it is played : the whole of it, the storm ball, the bolts
+missed. Its acts in turn, each end, who may come up : tests/roof_test.miniska (their rules, without the game)."""
 import os
 import re
 import subprocess
@@ -65,38 +66,6 @@ def _ground(g, t, moments=None):
     return len(t.logs("falls in the rod"))
 
 
-def waves(g, t):
-    """The first act : the waves come, beaten, the second one begins."""
-    name = _roof(g)
-    _act(g, name, 1)
-    for _ in range(600):
-        if _num(g, "Battle.wildIn(0, 0, 17, 13)") == 0 and g.eval('(Engine.exists(Engine.entity("douille_0")): string)') == "true":
-            break
-        if g.talking():
-            g.press("Return", 3)
-        elif not g.fighting():
-            g.eval('for(i = 0\n i < 3\n i = i + 1) do\nParty.heal(i, 999)\nend\nDev.reply("")')
-        g.wait(250)
-    t.check("the sockets are there : the second act", g.eval('(Engine.exists(Engine.entity("douille_0")): string)') == "true")
-    g.warp(*PLACE)
-    _quiet(g)
-    t.check("left : over", _num(g, 'Engine.variable("toit")') == 0)
-
-
-def grounding(g, t):
-    """The second act : three great bolts in the rod, the duel begins."""
-    name = _roof(g)
-    _act(g, name, 2)
-    n = _ground(g, t)
-    t.check("three of them", n >= 3, n)
-    for _ in range(60):
-        if t.logs("against pokemon 145"):
-            break
-        if g.talking():
-            g.press("Return", 3)
-        g.wait(200)
-    t.check("the duel", t.logs("against pokemon 145"))
-    _over(g, t)
 
 
 def _over(g, t):
@@ -129,33 +98,6 @@ def alone(g, t):
     g.warp(*PLACE)
     _quiet(g)
 
-
-def duel(g, t):
-    """The third act : it kneels before it is K.O., beaten it flies away, the colours are back, it is gone until the next storm."""
-    name = _roof(g)
-    before = _num(g, "Map.painted()")
-    _act(g, name, 3)
-    for _ in range(900):
-        if g.talking():
-            g.press("Return", 3)
-        if _num(g, 'Engine.variable("electhor_parti")') != 0 and not g.talking() and not g.fighting():
-            break
-        g.wait(250)
-    t.check("it knelt", t.logs("kneels"))
-    t.check("it flew away", _num(g, 'Engine.variable("electhor_parti")') != 0)
-    g.wait(8000)
-    _quiet(g)
-    # (Come back : its sky is calm)
-    g.warp(*PLACE)
-    g.eval('Map.roofCalm(false)\nDev.reply("")')
-    g.warp(f"{name}_9", 8, 8)
-    g.wait(300)
-    t.check("calm, the second time", g.eval("(Map.roofStorm(): string)") == "false")
-    g.eval(f'Engine.script("./Levels/roof.miniska", ["rise", "{name}", "50"])\nDev.reply("")')
-    g.wait(800)
-    t.check("gone", _num(g, 'Engine.variable("toit")') == 0 and not g.fighting())
-    g.warp(*PLACE)
-    t.check("the colours", _num(g, "Map.painted()") >= before)
 
 
 def whole(g, t):

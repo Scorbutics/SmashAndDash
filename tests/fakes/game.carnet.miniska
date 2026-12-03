@@ -66,3 +66,8 @@ types = function(species: int) : string[] do return ["Plante"] end
 setStage = function(species: int, value: int) do
 	stages[(species: string)] = value
 end
+# The stages and the claims forgotten (another scenario of the same test)
+forget = function() do
+	stages = [:]: int
+	taken = [:]: int
+end

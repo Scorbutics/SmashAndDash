@@ -1,0 +1,181 @@
+# The roof of a tower (Levels/roof.miniska) : its acts in turn (the waves, the great bolts, the duel), each end (flown away until the next
+# storm, caught for good, left to wait), who may come up, what the bolts cost. The fights, the bolts are the fakes' : what is played on the
+# roof itself is tools/case roof (its wiring)
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Battle = import "bind:game.battle"
+Map = import "bind:game.map"
+Party = import "bind:game.party"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Roof = import "wd:Levels/roof"
+
+Tower = "w_fleche_1"
+Master = 145
+Guard = 125
+Rod = 44
+
+# A roof as the player finds it : a storm on, a Pokemon able to fight, the rod in the bag
+fresh = function() do
+	Engine.forget()
+	GameDialog.forget()
+	Battle.forget()
+	Map.roofForget()
+	Carnet.forget()
+	Party.setSize(1)
+	Party.setHp(10)
+	Party.setType("Plante")
+	Party.forgetStrikes()
+	Bag.remove(Rod, Bag.count(Rod))
+	Bag.add(Rod, 1)
+	Engine.setVariable("orage", 1)
+	Engine.setVariable("orage_debut", 7)
+end
+
+said = function(text: string) : bool do
+	found = false
+	GameDialog.messages() | (m) do
+		if m == text
+			found = true
+		end
+	end
+	return found
+end
+
+acts = function() : string do
+	out = ""
+	Map.roofActs() | (a) do
+		out = out + (a: string)
+	end
+	return out
+end
+
+run = function(args: string[]) do
+	# The whole : the waves cleared, the bolts grounded, the duel won : it flies away with this storm, the sky given back
+	fresh()
+	Battle.setOutcomes([true])
+	Roof.run(["rise", Tower, "50"])
+	Test.equal(acts(), "1200", "the acts in turn : the waves, the great bolts, the duel (each ended)")
+	Test.equal(Battle.gradedFights()[0], (Master: string) + " 35 boss", "the duel : the master, a boss, 15 levels below the tower")
+	Test.equal((Engine.variable("electhor_parti"): string), "1", "beaten : flown away")
+	Test.equal((Engine.variable("electhor_orage"): string), "7", "with this storm")
+	Test.equal((Engine.variable("toit"): string), "0", "the fight over")
+	Test.equal((Map.roofBursts(): string), "1", "the sky opens")
+	Test.check(Carnet.claimed("electhor_vu"), "seen")
+
+	# Flown away : not there again under the same storm ; back with the next one
+	Battle.forget()
+	Roof.run(["rise", Tower, "50"])
+	Test.equal((Battle.gradedFights().size(): string), "0", "gone, the same storm : nothing")
+	Engine.setVariable("orage_debut", 8)
+	Battle.setOutcomes([true])
+	Roof.run(["rise", Tower, "50"])
+	Test.equal((Battle.gradedFights().size(): string), "1", "the next storm : back")
+	Engine.setVariable("orage", 0)
+	Roof.run(["place", Tower])
+	Test.check(Map.roofCalms()[Map.roofCalms().size() - 1], "flown away, no storm : the roof is calm")
+
+	# The waves not cleared (the team beaten) : nothing after them, the fight over
+	fresh()
+	Battle.setClear(false)
+	Roof.run(["rise", Tower, "50"])
+	Test.equal(acts(), "10", "the waves only, then over")
+	Test.equal((Battle.gradedFights().size(): string), "0", "no duel")
+	Test.equal((Engine.variable("toit"): string), "0", "over")
+	Test.equal((Engine.variable("electhor_parti"): string), "0", "not flown : it waits")
+
+	# The great bolts never grounded : no duel
+	fresh()
+	Map.setGrounded(false)
+	Roof.run(["rise", Tower, "50"])
+	Test.equal(acts(), "120", "the waves, the bolts, then over")
+	Test.equal((Battle.gradedFights().size(): string), "0", "never grounded : no duel")
+
+	# The duel lost, another Pokemon sent : won the second time
+	fresh()
+	Battle.setOutcomes([false, true])
+	GameDialog.answer(true)
+	Roof.run(["act", "3", Tower, "50"])
+	Test.equal((Battle.gradedFights().size(): string), "2", "lost, another one sent : a second fight")
+	Test.equal((Engine.variable("electhor_parti"): string), "1", "won then : flown away")
+
+	# The duel lost, none sent : it waits up there, nothing given back
+	fresh()
+	Battle.setOutcomes([false])
+	GameDialog.answer(false)
+	Roof.run(["act", "3", Tower, "50"])
+	Test.equal((Battle.gradedFights().size(): string), "1", "none sent : one fight")
+	Test.equal((Engine.variable("electhor_parti"): string), "0", "not flown")
+	Test.equal((Map.roofBursts(): string), "0", "the sky not given back")
+	Test.check(said("Il remonte dans ses nuages. L'orage gronde encore : il t'attend."), "it waits")
+
+	# Fled from the duel : no question, it waits
+	fresh()
+	Battle.setFled(true)
+	GameDialog.answer(true)
+	Roof.run(["act", "3", Tower, "50"])
+	Test.equal((Battle.gradedFights().size(): string), "1", "fled : one fight, nobody else sent")
+
+	# Nobody able to fight after the duel : no question either
+	fresh()
+	Party.setHp(0)
+	GameDialog.answer(true)
+	Roof.run(["act", "3", Tower, "50"])
+	Test.equal((Battle.gradedFights().size(): string), "1", "nobody standing : one fight")
+
+	# Caught in the duel : over for good, never flown away ; on the roof again, its guard once, then the calm
+	fresh()
+	Carnet.setStage(Master, 3)
+	Roof.run(["act", "3", Tower, "50"])
+	Test.equal((Engine.variable("electhor_parti"): string), "0", "caught : not flown away")
+	Test.equal((Map.roofBursts(): string), "1", "the sky opens")
+	Test.check(said("L'orage n'a plus de maître. Le ciel s'ouvre, et rend au pays tout ce qu'il avait bu."), "the storm has no master")
+	Battle.forget()
+	Roof.run(["rise", Tower, "50"])
+	Test.equal(Battle.gradedFights()[0], (Guard: string) + " 40 alpha", "caught : its guard, an alpha")
+	Battle.forget()
+	Roof.run(["rise", Tower, "50"])
+	Test.equal((Battle.gradedFights().size(): string), "0", "its guard once a tower")
+	Roof.run(["place", Tower])
+	Test.check(Map.roofCalms()[Map.roofCalms().size() - 1], "caught : the roof is calm")
+
+	# Who may come up : no rod, no fight ; nobody standing, nothing ; a fight already on, nothing ; the white tower, not its master
+	fresh()
+	Bag.remove(Rod, 1)
+	Roof.run(["rise", Tower, "50"])
+	Test.equal(acts(), "", "no rod : no act")
+	Test.check(said("La foudre tourne au-dessus de toi. Sans paratonnerre, mieux vaut ne pas rester là."), "told why")
+	fresh()
+	Party.setHp(0)
+	Roof.run(["rise", Tower, "50"])
+	Test.equal(acts(), "", "nobody standing : no act")
+	fresh()
+	Engine.setVariable("toit", 1)
+	Roof.run(["rise", Tower, "50"])
+	Test.equal(acts(), "", "the fight already on : not again")
+	fresh()
+	Engine.setVariable(Tower + "_blanche", 1)
+	Roof.run(["rise", Tower, "50"])
+	Test.check(Battle.gradedFights().contains((Master: string) + " 35 boss") == false, "the white tower : not the master of the storms")
+	Roof.run(["place", Tower])
+	Test.check(Map.roofCalms()[Map.roofCalms().size() - 1], "the white tower : no storm on its roof")
+	fresh()
+	Roof.run(["place", Tower])
+	Test.check(Map.roofCalms()[Map.roofCalms().size() - 1] == false, "a tower of the storm : its roof under the storm")
+
+	# The bolts : a strike costs its share, a great one a quarter ; the ground half ; the electric nothing
+	fresh()
+	Roof.run(["hit"])
+	Roof.run(["greatHit"])
+	Test.equal((Party.strikes()[0]: string), "12", "a bolt : 12 %")
+	Test.equal((Party.strikes()[1]: string), "25", "a great bolt : 25 %")
+	Party.forgetStrikes()
+	Party.setType("Sol")
+	Roof.run(["greatHit"])
+	Test.equal((Party.strikes()[0]: string), "12", "the ground : half of it")
+	Party.forgetStrikes()
+	Party.setType("Electrique")
+	Roof.run(["greatHit"])
+	Test.equal((Party.strikes().size(): string), "0", "the electric : nothing")
+end

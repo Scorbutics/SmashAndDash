@@ -52,3 +52,9 @@ end
 setEntity = function(name: string, entity: int) do
 	entities[name] = entity
 end
+# The variables, the entities, the random value forgotten (another scenario of the same test)
+forget = function() do
+	values = [:]: int
+	entities = [:]: int
+	nextRandom = 0
+end
