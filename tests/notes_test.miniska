@@ -1,0 +1,70 @@
+# The notes of the Carnet (Levels/notes.miniska) : what the world told of the way on, written down as it is told, crossed out once done ;
+# never more than what was said (a person's hint, a stone's colour). Shown : Data/Ui/menu.miniska, the page "Notes" (tests/menu_test)
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+Map = import "bind:game.map"
+Carnet = import "bind:game.carnet"
+Notes = import "wd:Levels/notes"
+People = import "wd:Levels/people"
+
+# (The way out of the valley into the Forges : crossing 5, winter ; an Etude between the Racines and the Marees : crossing 2)
+Ways = ["5 4 2 1300 900 8", "2 1 3 2000 2000 3"]
+
+fresh = function() do
+	Engine.forget()
+	Carnet.forget()
+	Map.peopleForget()
+	Map.setCrossings(Ways)
+end
+
+run = function(args: string[]) do
+	fresh()
+	Test.equal((Notes.notes().size(): string), "0", "nothing told : nothing written")
+
+	# Written as told, once
+	Test.check(Notes.remember("pierre_5"), "the stone written down")
+	Test.check(Notes.remember("pierre_5") == false, "once")
+	Notes.remember("croquis_0")
+	Notes.remember("etude_2")
+	all = Notes.notes()
+	Test.equal((all.size(): string), "3", "three notes")
+	Test.check(all.contains("La pierre du passage vers les Forges attend la couleur de l'hiver. Elle s'apprend chez les Racines."), "the stone : its colour, where it is learned")
+	Test.check(all.contains("Une toile blanche attend non loin du premier village : son croquis apprend à courir."), "the first Croquis")
+	Test.check(all.contains("Une Étude, là où les Racines touchent les Marées : la traverser ouvre la voie d'un chef-d'œuvre."), "the Etude")
+
+	# The colour known : where it is learned not repeated ; the stone opened : crossed out, after those still to do
+	Carnet.claim("teinte_3")
+	Test.check(Notes.notes().contains("La pierre du passage vers les Forges attend la couleur de l'hiver."), "the colour known")
+	Engine.setVariable("passage_5", 4)
+	all = Notes.notes()
+	Test.equal(all[all.size() - 1], "~La pierre du passage vers les Forges attend la couleur de l'hiver.", "opened : crossed out, last")
+	Test.check(all[0][0] != "~", "what is still to do first")
+	# (Painted another season : still to do)
+	Engine.setVariable("passage_5", 1)
+	Test.check(Notes.notes()[2][0] != "~", "the wrong colour : not done")
+	# The Croquis finished, the Etude crossed : crossed out
+	Carnet.claim("croquis_1")
+	Engine.setVariable("etude_2_fini", 1)
+	crossed = 0
+	Notes.notes() | (n) do
+		if n[0] == "~"
+			crossed = crossed + 1
+		end
+	end
+	Test.equal((crossed: string), "2", "the Croquis and the Etude done")
+
+	# A Croquis of a land : its words
+	fresh()
+	Notes.remember("croquis_2")
+	Test.equal(Notes.notes()[0], "Une toile attend chez les Racines, près de la rive où arrive le chemin de la vallée : elle apprend une couleur.", "the Croquis of the Racines")
+	Carnet.claim("croquis_terre_2")
+	Test.equal(Notes.notes()[0][0], "~", "finished : crossed out")
+
+	# Someone useful : what it said is written down ; someone who only chats : nothing
+	fresh()
+	Map.setLandmark("w_croquis", 1100, 1000)
+	People.say(People.Villager, 1000, 1000, 4, "")
+	Test.equal((Notes.notes().size(): string), "0", "chatter : nothing written")
+	People.say(People.Villager, 1000, 1000, 3, "")
+	Test.check(Notes.notes().contains("Une toile blanche attend non loin du premier village : son croquis apprend à courir."), "a hint : written down")
+end

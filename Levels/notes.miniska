@@ -1,0 +1,148 @@
+# The notes of the Carnet : what the world told the trainer of the way on, written down as it is told (a memory, never more than what was
+# said : the start, a tint learned, a stone talked to, a light seen, someone met), crossed out once done. The Carnet shows them
+# (Data/Ui/menu.miniska, the page "Notes"). Each note is a Carnet mark (note_<kind>_<what>, saved as the bag) ; its words are made as the
+# page is shown, from what it is about :
+#   croquis_<id> : a Croquis (0 the first one, 1 + a land the one of a land), done once finished
+#   pierre_<k> : the stone of the crossing k, the colour it waits for (and where it is learned while not known), done once open
+#   etude_<k> : an Etude (where two lands meet), done once crossed
+Engine = import "bind:ska.engine"
+Map = import "bind:game.map"
+Carnet = import "bind:game.carnet"
+Hints = import "wd:Levels/hints"
+
+Prefix = "note_"
+
+# Written down (false : it was already)
+remember = function(what: string) : bool do
+	if what.size() == 0
+		return false
+	end
+	return Carnet.claim(Prefix + what)
+end
+
+# The k-th part of a name cut by "_" (croquis_2 : 1 is 2)
+part = function(name: string, k: int) : string do
+	n = 0
+	word = ""
+	for(i = 0
+	 i < name.size()
+	 i = i + 1) do
+		if name[i] == "_"
+			if n == k
+				return word
+			end
+			n = n + 1
+			word = ""
+		else
+			word = word + name[i]
+		end
+	end
+	if n == k
+		return word
+	end
+	return ""
+end
+
+# The line of a crossing (Map.crossings : "<k> <land a> <land b> <x> <y> <tints>"), "" : none
+crossingLine = function(k: int) : string do
+	found = ""
+	Map.crossings() | (line, i) do
+		if Hints.field(line, 0) == k
+			found = line
+		end
+	end
+	return found
+end
+
+# The seasons of the tints (a bit a season)
+seasonsOf = function(tints: int) : int[] do
+	out = []: int
+	bit = 1
+	for(s = 0
+	 s < 4
+	 s = s + 1) do
+		if (tints / bit) % 2 == 1
+			out = out + s
+		end
+		bit = bit * 2
+	end
+	return out
+end
+
+# Done : what the note is about is behind the trainer
+done = function(what: string) : bool do
+	kind = part(what, 0)
+	n = (part(what, 1): int)
+	if kind == "croquis"
+		if n == 0
+			return Carnet.claimed("croquis_1")
+		end
+		return Carnet.claimed("croquis_terre_" + (n: string))
+	end
+	if kind == "pierre"
+		line = crossingLine(n)
+		painted = Engine.variable("passage_" + (n: string))
+		if line == "" || painted == 0
+			return false
+		end
+		return seasonsOf(Hints.field(line, 5)).contains(painted - 1)
+	end
+	if kind == "etude"
+		return Engine.variable("etude_" + (n: string) + "_fini") != 0
+	end
+	return true
+end
+
+# Its words
+words = function(what: string) : string do
+	kind = part(what, 0)
+	n = (part(what, 1): int)
+	if kind == "croquis"
+		if n == 0
+			return "Une toile blanche attend non loin du premier village : son croquis apprend à courir."
+		end
+		return "Une toile attend chez " + Hints.LANDS[n - 1] + ", près de la rive où arrive le chemin de la vallée : elle apprend une couleur."
+	end
+	line = crossingLine(n)
+	if line == ""
+		return ""
+	end
+	a = Hints.field(line, 1)
+	b = Hints.field(line, 2)
+	if kind == "pierre"
+		land = a
+		if land == Hints.Valley
+			land = b
+		end
+		seasons = seasonsOf(Hints.field(line, 5))
+		if seasons.size() == 0
+			return ""
+		end
+		text = "La pierre du passage vers " + Hints.LANDS[land] + " attend la couleur " + Hints.COLOURS[seasons[0]] + "."
+		if Carnet.claimed("teinte_" + (seasons[0]: string)) == false
+			text = text + " Elle s'apprend chez " + Hints.LANDS[Hints.TAUGHT[seasons[0]]] + "."
+		end
+		return text
+	end
+	if kind == "etude"
+		return "Une Étude, là où " + Hints.LANDS[a] + " touchent " + Hints.LANDS[b] + " : la traverser ouvre la voie d'un chef-d'œuvre."
+	end
+	return ""
+end
+
+# The notes written down : those still to do first, then those done (their words ; done : "~" before them)
+notes = function() : string[] do
+	open = []: string
+	over = []: string
+	Carnet.claims(Prefix) | (what, k) do
+		text = words(what)
+		if text.size() > 0
+			if done(what)
+				over = over + ("~" + text)
+			else
+				open = open + text
+			end
+		end
+	end
+	return open + over
+end

@@ -16,6 +16,7 @@ GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Season = import "wd:Levels/season"
 Hints = import "wd:Levels/hints"
+Notes = import "wd:Levels/notes"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Party = import "bind:game.party"
@@ -365,6 +366,12 @@ canvas = function(faction: int, species: int) do
 		first = first + "¤" + where
 	end
 	GameDialog.message(first)
+	# (Written down in the Carnet : Levels/notes.miniska)
+	Notes.remember("croquis_0")
+	way = Hints.opensWhich(TINTS[faction])
+	if way >= 0
+		Notes.remember("pierre_" + (way: string))
+	end
 	# (The first Croquis : the run ; its way on the edge of the screen until it is painted, Graphic/GUI/Landmarks)
 	GameDialog.message("Non loin du village, une toile blanche attend sur son chevalet : son croquis apprend à courir, dit-on.¤Une lueur t'en montre le chemin.")
 end

@@ -143,6 +143,23 @@ home = function() : int[] do
 	return [parts[0] * 40 + Map.homeX(), parts[1] * 40 + Map.homeY()]
 end
 
+# The crossing out of the valley a tint opens (-1 : none)
+opensWhich = function(season: int) : int do
+	bit = 1
+	for(s = 0
+	 s < season
+	 s = s + 1) do
+		bit = bit * 2
+	end
+	found = 0 - 1
+	Map.crossings() | (line, k) do
+		if found < 0 && (field(line, 1) == Valley || field(line, 2) == Valley) && field(line, 5) == bit
+			found = field(line, 0)
+		end
+	end
+	return found
+end
+
 # Where a tint opens a way out of the valley, as told when it is learned ("" : none)
 opens = function(season: int) : string do
 	bit = 1
@@ -188,6 +205,22 @@ missing = function(land: int, x: int, y: int) : string[] do
 		end
 	end
 	return found
+end
+
+# The nearest Etude not crossed yet from (x, y) : its crossing (-1 : none)
+nearestWhich = function(x: int, y: int) : int do
+	best = 0 - 1
+	bestFar = 0
+	Map.etudes() | (line, k) do
+		if Engine.variable("etude_" + (field(line, 0): string) + "_fini") == 0
+			d = length([field(line, 3) - x, field(line, 4) - y])
+			if best < 0 || d < bestFar
+				best = field(line, 0)
+				bestFar = d
+			end
+		end
+	end
+	return best
 end
 
 # The nearest Etude not crossed yet, as a hint from (x, y) ("" : none)

@@ -12,6 +12,7 @@ GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Carnet = import "bind:game.carnet"
 Hints = import "wd:Levels/hints"
+Notes = import "wd:Levels/notes"
 Sign = import "wd:Levels/sign"
 
 Villager = 0
@@ -70,6 +71,9 @@ LAND = [
 	"L'Au-delà... rien n'y est tout à fait dessiné. Je n'aime pas trop ça."
 ]
 
+# The note of the last hint given (Levels/notes.miniska : written down in the Carnet when it is told)
+told = ""
+
 # The k-th number of a line of numbers (Map.crossings, Map.villages)
 field = function(line: string, k: int) : int do
 	return Hints.field(line, k)
@@ -90,6 +94,7 @@ firstCroquis = function(x: int, y: int) : string do
 	if at.size() != 2 || Hints.length([at[0] - x, at[1] - y]) > KnowCroquis
 		return ""
 	end
+	told = "croquis_0"
 	return "Une toile blanche attend, " + way(x, y, at[0], at[1]) + ". Ceux qui la finissent ont le pas plus sûr, à ce qu'on dit."
 end
 
@@ -112,6 +117,7 @@ stone = function(x: int, y: int, land: int) : string do
 	if best == ""
 		return ""
 	end
+	told = "pierre_" + (field(best, 0): string)
 	beyond = field(best, 1)
 	if beyond == Valley
 		beyond = field(best, 2)
@@ -138,32 +144,39 @@ landCroquis = function(x: int, y: int, land: int) : string do
 	if bank == "" || Hints.length([field(bank, 3) - x, field(bank, 4) - y]) > KnowBank
 		return ""
 	end
+	told = "croquis_" + ((land + 1): string)
 	return "Une toile attend, pas loin de la rive où arrive le chemin de la vallée, " + way(x, y, field(bank, 3), field(bank, 4)) + ". Qui l'achève y trouve une couleur que personne ici ne connaît."
 end
 
 # What a traveller heard on the road : a boss, the nearest Etude not crossed, an envoy ("" : none)
 heard = function(x: int, y: int, roll: int) : string do
-	told = []: string
+	rumours = []: string
+	notes = []: string
 	boss = Sign.rumour(Map.bossDirection())
 	etude = Hints.nearest(x, y)
 	envoy = Sign.envoy(Map.envoyDirection())
 	if boss.size() > 0
-		told = told + boss
+		rumours = rumours + boss
+		notes = notes + ""
 	end
 	if etude.size() > 0
-		told = told + ("On parle d'une Étude : " + etude + ".")
+		rumours = rumours + ("On parle d'une Étude : " + etude + ".")
+		notes = notes + ("etude_" + (Hints.nearestWhich(x, y): string))
 	end
 	if envoy.size() > 0
-		told = told + envoy
+		rumours = rumours + envoy
+		notes = notes + ""
 	end
-	if told.size() == 0
+	if rumours.size() == 0
 		return ""
 	end
-	return told[roll % told.size()]
+	told = notes[roll % rumours.size()]
+	return rumours[roll % rumours.size()]
 end
 
 # What a useful one knows where it stands, the nearest thing first ("" : nothing left to tell)
 hint = function(role: int, x: int, y: int, roll: int) : string do
+	told = ""
 	land = Map.landAt(x, y)
 	found = firstCroquis(x, y)
 	if found.size() == 0
@@ -226,6 +239,8 @@ say = function(role: int, x: int, y: int, roll: int, name: string) : string[] do
 		found = hint(role, x, y, roll)
 		if found.size() > 0
 			lines = lines + found
+			# (Written down in the Carnet : Levels/notes.miniska)
+			Notes.remember(told)
 		end
 	end
 	return lines

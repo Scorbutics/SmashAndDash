@@ -14,6 +14,7 @@ Map = import "bind:game.map"
 Carnet = import "bind:game.carnet"
 Season = import "wd:Levels/season"
 Hints = import "wd:Levels/hints"
+Notes = import "wd:Levels/notes"
 
 # Sprites/Charsets : an easel, its canvas white ; painted ; a pot of paint
 White = 943
@@ -165,6 +166,10 @@ finish = function(id: int) do
 		if where.size() > 0
 			GameDialog.message(where)
 		end
+		way = Hints.opensWhich(teaches)
+		if way >= 0
+			Notes.remember("pierre_" + (way: string))
+		end
 	end
 	# (Its way no more on the edge of the screen : Graphic/GUI/Landmarks, w_croquis_<id>.landmark)
 	Engine.setVariable(room(id) + "_done", 1)
@@ -189,6 +194,7 @@ entrance = function(args: string[]) do
 	player = Engine.entity("trainer")
 	if id > 0 && Map.landAt(Map.blockX(player), Map.blockY(player)) == id - 1
 		Engine.setVariable(room(id) + "_open", 1)
+		Notes.remember("croquis_" + (id: string))
 	end
 end
 
