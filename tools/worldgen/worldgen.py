@@ -670,7 +670,7 @@ def draw_key(key, walkable):
         return tile if r == 0 else g.over(tile, g.grass(0))
     if kind == "tree":
         style, row, c = key[1:]
-        return tree_part(style, row, c) if walkable else g.over(tree_part(style, row, c), g.grass(0))
+        return tree_part(style, row, c)
     if kind == "emblem":
         return g.emblem(*key[1:])
     if kind == "lamp":
@@ -1814,10 +1814,10 @@ class World:
                     self.set("T", cx, cy, self.chip.cell(("tree", style, row, c), True))
                     self.objects[(cx, cy)] = max(self.objects.get((cx, cy), 0), 1.2)
                     continue
-                cell = self.chip.cell(("tree", style, row, c), False)
-                self.set("", cx, cy, cell)
-                if kind == "canopy":
-                    self.set("T", cx, cy, cell)
+                # Standing over the ground (the ground stays under it) : the canopy on the top layer, the trunk on the
+                # middle one (the top of a tree below may cover it). The tree alone, the colour key around it : a
+                # character behind it is hidden by the tree only, not by a square of grass
+                self.set("T" if kind == "canopy" else "M", cx, cy, self.chip.cell(("tree", style, row, c), False))
                 self.taken.add((cx, cy))
                 self.objects[(cx, cy)] = 1.6
                 self.walk[cy][cx] = False

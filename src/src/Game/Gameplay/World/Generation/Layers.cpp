@@ -815,11 +815,10 @@ bool worldgen::World::treeAt(int x, int y, const std::string& style) {
 				object = std::max(object, 1.2);
 				continue;
 			}
-			const auto cell = m_tiles.cell(key, false);
-			set(Layer::Base, cx, cy, cell);
-			if (part.kind == Part::Canopy) {
-				set(Layer::Top, cx, cy, cell);
-			}
+			// Standing over the ground (the ground stays under it) : the canopy on the top layer, the trunk on the middle
+			// one (the top of a tree below may cover it). The tree alone, the colour key around it : a character behind it
+			// is hidden by the tree only, not by a square of grass
+			set(part.kind == Part::Canopy ? Layer::Top : Layer::Middle, cx, cy, m_tiles.cell(key, false));
 			take(cx, cy);
 			m_objects[{ cx, cy }] = 1.6;
 			setWalk(cx, cy, 0);
