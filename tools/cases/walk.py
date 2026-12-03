@@ -283,6 +283,9 @@ def spawn_ahead(g, t):
     import re
     g.warp(*PLACE)
     _scene(g, t.seed)
+    # (Its own team, strong : the one an earlier case left in a warm game could lose a fight on the way, and with nobody able to fight the
+    # aggressive packs closed in on the trainer, no way left)
+    _team(g, BIRD, level=100)
     g.eval('Character.setMovement(Engine.entity("trainer"), "run")\nDev.reply("")')
     # (The first way open 40 blocks : another case may have put something there, a tower)
     for dx, dy in ((60, 0), (-60, 0), (0, 60), (0, -60)):
