@@ -327,13 +327,8 @@ wake = function(faction: int, species: int) : bool do
 	Character.give("carnet")
 	refill(Ball, Balls)
 	refill(Potion, Potions)
-	season = Map.season()
-	if season >= 0
-		Bag.add(Drops + season, 1)
-	else
-		# (In the workshop : no season there)
-		Bag.add(Drops, 1)
-	end
+	# (A drop of its tint : enough for the first stone of its way)
+	Bag.add(Drops + TINTS[faction], 1)
 	Faction.mark("rep_" + (faction: string) + "_")
 	return true
 end

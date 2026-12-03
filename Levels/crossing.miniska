@@ -54,7 +54,11 @@ paint = function(k: int, tints: int, season: int) do
 	paid = "passage_paye_" + (k: string)
 	if Carnet.claimed(paid) == false
 		if Bag.count(Drops + season) == 0
-			GameDialog.message("Il faut une " + Bag.name(Drops + season) + " pour la première couche.¤Les régions où règne cette saison en laissent au sol, et leurs arbustes à teinture en donnent.")
+			found = "Les régions où règne cette saison en laissent au sol"
+			if season == 1
+				found = found + ", leurs arbustes à teinture en donnent"
+			end
+			GameDialog.message("Il faut une " + Bag.name(Drops + season) + " pour la première couche.¤" + found + ", et le marchand du premier village en vend.")
 			return
 		end
 		Bag.remove(Drops + season, 1)

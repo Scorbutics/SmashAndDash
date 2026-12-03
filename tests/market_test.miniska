@@ -35,6 +35,18 @@ run = function(args: string[]) do
 	Test.check(balls > 180 && balls < 340, "balls, not always : " + (balls: string))
 	Test.check(none > 40, "some have none")
 	Test.check(P.stock(3, 63, 61, 0, true).contains(2) && P.stock(3, 63, 61, 0, true).contains(0), "the first village")
+	Test.check(!P.stock(1, 63, 61, 0, false).contains(7) && !P.stock(1, 63, 61, 0, false).contains(9), "elsewhere, by its dice")
+	Carnet.claim("teinte_2")
+	Carnet.claim("teinte_0")
+	own = P.stock(3, 63, 61, 0, true)
+	Test.check(own.contains(9) && own.contains(7), "the first village : a drop of each tint known")
+	count = 0
+	own | (item, k) do
+		if item == 9
+			count = count + 1
+		end
+	end
+	Test.equal((count: string), "1", "once")
 	for(m = 11
 	 m < 15
 	 m = m + 1) do
