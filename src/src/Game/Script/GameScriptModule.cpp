@@ -729,6 +729,71 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ std::move(result) };
 	});
+	// The people of the world (Levels/people.miniska) : what they know of where they stand
+	m_builder.bindField("landAt", [&worldState](std::vector<ska::NodeValue> params) {
+		const auto* edges = worldState.bordersOf();
+		return ska::NodeValue{ static_cast<ska::Integer>(edges == nullptr ? -1 : static_cast<int>(edges->landAt(Int(params[0]), Int(params[1])))) };
+	});
+	m_builder.bindField("crossings", [&worldState](std::vector<ska::NodeValue>) {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		if (const auto* edges = worldState.bordersOf(); edges != nullptr) {
+			const auto& crossings = edges->plan().crossings;
+			for (auto k = 0u; k < crossings.size(); k++) {
+				const auto& c = crossings[k];
+				result->push_back(ska::NodeValue{ std::make_shared<std::string>(std::to_string(k) + " " + std::to_string(static_cast<int>(c.a)) + " " + std::to_string(static_cast<int>(c.b)) + " "
+					+ std::to_string(c.at.first) + " " + std::to_string(c.at.second) + " " + std::to_string(c.tints)) });
+			}
+		}
+		return ska::NodeValue{ std::move(result) };
+	});
+	m_builder.bindField("landmark", [](std::vector<ska::NodeValue> params) {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		auto in = std::ifstream{ WorldDirectory() + String(params[0]) + ".landmark" };
+		auto x = 0, y = 0;
+		if (in >> x >> y) {
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(x) });
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(y) });
+		}
+		return ska::NodeValue{ std::move(result) };
+	});
+	m_builder.bindField("villages", [&worldState](std::vector<ska::NodeValue> params) {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		if (auto* infinite = worldState.plan(); infinite != nullptr) {
+			const auto x = Int(params[0]), y = Int(params[1]), w = Int(params[2]), h = Int(params[3]);
+			for (auto j = worldgen::FloorDiv(y, worldgen::VillageCell); j <= worldgen::FloorDiv(y + h - 1, worldgen::VillageCell); j++) {
+				for (auto i = worldgen::FloorDiv(x, worldgen::VillageCell); i <= worldgen::FloorDiv(x + w - 1, worldgen::VillageCell); i++) {
+					const auto* village = infinite->village(i, j);
+					if (village == nullptr) {
+						continue;
+					}
+					const auto [cx, cy] = village->v.center;
+					if (cx >= x && cy >= y && cx < x + w && cy < y + h) {
+						result->push_back(ska::NodeValue{ std::make_shared<std::string>(std::to_string(cx) + " " + std::to_string(cy) + " " + (village->first ? "1" : "0") + " " + village->v.name) });
+					}
+				}
+			}
+		}
+		return ska::NodeValue{ std::move(result) };
+	});
+	m_builder.bindField("villageSpots", [&worldState](std::vector<ska::NodeValue> params) {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		if (auto* infinite = worldState.plan(); infinite != nullptr) {
+			const auto* village = infinite->villageOf(Int(params[0]), Int(params[1]));
+			const auto count = Int(params[2]);
+			const auto roll = static_cast<std::uint32_t>(Int(params[3]));
+			if (village != nullptr && !village->v.road.empty() && count > 0) {
+				// (Its streets, sorted : the same blocks for the same roll)
+				auto road = std::vector<worldgen::Block>(village->v.road.begin(), village->v.road.end());
+				std::sort(road.begin(), road.end());
+				for (auto k = 0; k < count; k++) {
+					const auto& b = road[(roll * 2654435761U + static_cast<std::uint32_t>(k) * 40503U) % road.size()];
+					result->push_back(ska::NodeValue{ static_cast<ska::Integer>(b.first) });
+					result->push_back(ska::NodeValue{ static_cast<ska::Integer>(b.second) });
+				}
+			}
+		}
+		return ska::NodeValue{ std::move(result) };
+	});
 	m_builder.bindField("camera", [&worldState](std::vector<ska::NodeValue>) {
 		const auto& display = worldState.getCamera().getDisplay();
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();

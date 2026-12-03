@@ -127,6 +127,9 @@ public:
 		std::optional<ska::Point<int>> atelier;
 	};
 	std::vector<Arrived> takeArrived();
+	// The rooms loaded since the last call (w_room_<door x>_<door y>) and their kind, by their events : "atelier" (the workshop of the
+	// start), "center" (its healing, pokescript), "rest" (its beds), "house" (its door only) ; their people : Levels/people.miniska
+	std::vector<std::pair<std::string, std::string>> takeRooms();
 	// The chunks loaded : their maps and their blocks in the world
 	std::vector<std::pair<std::string, ska::Rectangle>> loaded() const;
 
@@ -234,6 +237,7 @@ private:
 	dungeon::Places m_places;
 	worldgen::RgbImage m_corr;
 	std::vector<chunks::Coordinates> m_arrived;
+	std::vector<std::pair<std::string, std::string>> m_rooms;
 	chunks::Depth depthAt(int x, int y);
 	// The number of a chunk (0 .. 9999)
 	int rollOf(chunks::Coordinates c) const;

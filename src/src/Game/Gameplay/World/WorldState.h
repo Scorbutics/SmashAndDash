@@ -138,6 +138,8 @@ public:
 	static constexpr auto FactionFile = "./Levels/faction.miniska";
 	static constexpr auto FossilFile = "./Levels/fossil.miniska";
 	static constexpr auto LeavesFile = "./Levels/leaves.miniska";
+	// The people of the world : villagers, residents (Levels/people.miniska)
+	static constexpr auto PeopleFile = "./Levels/people.miniska";
 	static constexpr auto SurfFile = "./Levels/surf.miniska";
 	static constexpr auto RackFile = "./Levels/rack.miniska";
 	static constexpr auto ArrivalsFile = "./Data/Battle/arrivals.miniska";

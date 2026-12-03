@@ -202,13 +202,19 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	}
 	// The chunks come : what their season hides there
 	for (const auto& chunk : m_streamer->takeArrived()) {
-		for (const auto* file : { StartFile, LeavesFile, FossilFile, FactionFile, BrazierFile, ShrubFile, InkFile, CrackFile }) {
+		for (const auto* file : { StartFile, LeavesFile, FossilFile, FactionFile, BrazierFile, ShrubFile, InkFile, CrackFile, PeopleFile }) {
 			auto context = ska::scripting::ScriptContext{};
 			context.name = file;
 			getScripts().start(file, { "arrive", chunk.name, std::to_string(chunk.blocks.x), std::to_string(chunk.blocks.y), std::to_string(static_cast<int>(chunk.season)),
 				std::to_string(chunk.roll), std::to_string(chunk.door ? chunk.door->x : -1), std::to_string(chunk.door ? chunk.door->y : -1),
 				std::to_string(chunk.atelier ? chunk.atelier->x : -1), std::to_string(chunk.atelier ? chunk.atelier->y : -1) }, context);
 		}
+	}
+	// The rooms of the houses come : who lives there
+	for (const auto& [room, kind] : m_streamer->takeRooms()) {
+		auto context = ska::scripting::ScriptContext{};
+		context.name = PeopleFile;
+		getScripts().start(PeopleFile, { "room", room, kind }, context);
 	}
 	updatePainted(timeStep);
 	updateEndurance(timeStep);

@@ -1,0 +1,350 @@
+# The people of the world (SCRIPTING.md "The people") : villagers in the streets of each village, residents in some houses, travellers on
+# the roads (World/Peddlers). Most of them chat ; some know something of where they stand, never an arrow and never the season a stone
+# needs : the first Croquis near the first village, the stone of a way out of the valley, the Croquis of a land near the bank where the
+# way from the valley comes in ; the travellers, who have seen further, what the signs told (the nearest Etude, a boss, an envoy). What is
+# done already is not told any more.
+# The game starts it when a chunk comes (as Levels/faction.miniska) : arrive, <map>, <x>, <y>, ... ; when a room comes : room,
+# <w_room_<door x>_<door y>>, <its kind : house, center, rest, atelier> ;
+# talked to : talk, <role>, <x>, <y>, <roll> (x, y : where it stands in the world ; a resident : the door of its house).
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Carnet = import "bind:game.carnet"
+Hints = import "wd:Levels/hints"
+Sign = import "wd:Levels/sign"
+
+Villager = 0
+Resident = 1
+Traveller = 2
+# (World/Borders Land)
+Valley = 4
+Beyond = 5
+# The people's sheets (Sprites/Charsets/pnj1 .. pnj7 : tools/render3d/scenes/people.js)
+Sheets = 7
+# How far they know (blocks) : the first Croquis, a stone, the bank of their land
+KnowCroquis = 400
+KnowStone = 350
+KnowBank = 450
+
+SEASONS = ["printemps", "été", "automne", "hiver"]
+# What anyone says
+CHATTER = [
+	"Belle journée pour peindre, tu ne trouves pas ?",
+	"On dit que le monde n'était qu'un croquis, avant. Moi, je l'ai toujours vu en couleurs.",
+	"Tu as l'air de quelqu'un qui cherche quelque chose.",
+	"Les Pokémon sauvages sont plus nerveux quand le papier est proche.",
+	"Méfie-toi des orages : ils boivent les couleurs.",
+	"Je ne m'éloigne jamais trop du village. On ne sait pas ce qu'il y a au bout du dessin.",
+	"Les vieux disent que chaque saison a sa couleur, et chaque couleur son chemin.",
+	"Si tu passes par l'atelier, salue le maître de ma part."
+]
+# What a villager says of its village (<name> : the village)
+VILLAGE = [
+	"Bienvenue à <name>. Ce n'est pas grand, mais c'est chez nous.",
+	"À <name>, tout le monde se connaît. Toi, je ne te connais pas.",
+	"Le colporteur passe par <name> de temps en temps. Il a toujours quelque chose à vendre.",
+	"Les maisons de <name> ont été peintes par nos grands-parents."
+]
+# What a resident says of its house
+HOME = [
+	"Oh ! Une visite. Fais comme chez toi.",
+	"Je range un peu, ne regarde pas le désordre.",
+	"Tu veux te reposer ? Le lit est par là, si tu en trouves un.",
+	"On est bien, à l'abri des orages."
+]
+# What a traveller says of the road
+ROAD = [
+	"La route est longue, mais on y voit du pays.",
+	"Je vais d'un village à l'autre. On apprend plus en marchant qu'en restant assis.",
+	"Les chemins s'arrêtent là où le papier commence. Enfin, presque toujours.",
+	"J'ai vu des tours au loin, dans l'Au-delà. Personne n'ose y monter."
+]
+# What anyone says of its land (World/Borders Land)
+LAND = [
+	"Ici, chez les Pinceaux, on dit que tout se peint, même le vent.",
+	"Les Racines écoutent tout ce qui pousse. Les arbres d'ici en savent long.",
+	"Chez les Forges, la pierre et le feu ne mentent pas.",
+	"Les Marées vont et viennent. L'eau finit toujours par passer.",
+	"La vallée, c'est là où tout a commencé.",
+	"L'Au-delà... rien n'y est tout à fait dessiné. Je n'aime pas trop ça."
+]
+
+# The k-th number of a line of numbers (Map.crossings, Map.villages)
+field = function(line: string, k: int) : int do
+	return Hints.field(line, k)
+end
+
+# From (x, y) to (tx, ty), as a hint : its point of the compass, how far in words
+way = function(x: int, y: int, tx: int, ty: int) : string do
+	direction = [tx - x, ty - y]
+	return "vers " + Hints.compass(direction[0], direction[1]) + ", " + Hints.far(direction)
+end
+
+# The first Croquis, near enough and not finished ("" : none)
+firstCroquis = function(x: int, y: int) : string do
+	if Carnet.claimed("croquis_1")
+		return ""
+	end
+	at = Map.landmark("w_croquis")
+	if at.size() != 2 || Hints.length([at[0] - x, at[1] - y]) > KnowCroquis
+		return ""
+	end
+	return "Une toile blanche attend, " + way(x, y, at[0], at[1]) + ". Ceux qui la finissent ont le pas plus sûr, à ce qu'on dit."
+end
+
+# The stone of the nearest way out of the valley not painted yet, near enough, for one who stands in the valley or on the other side
+# ("" : none ; never the season it needs)
+stone = function(x: int, y: int, land: int) : string do
+	best = ""
+	bestFar = 0
+	Map.crossings() | (line, k) do
+		a = field(line, 1)
+		b = field(line, 2)
+		if (a == Valley || b == Valley) && (land == a || land == b) && Engine.variable("passage_" + (field(line, 0): string)) == 0
+			d = Hints.length([field(line, 3) - x, field(line, 4) - y])
+			if d <= KnowStone && (best == "" || d < bestFar)
+				best = line
+				bestFar = d
+			end
+		end
+	end
+	if best == ""
+		return ""
+	end
+	beyond = field(best, 1)
+	if beyond == Valley
+		beyond = field(best, 2)
+	end
+	if land != Valley
+		return "Le passage vers la vallée est " + way(x, y, field(best, 3), field(best, 4)) + ". Il y a une pierre au bord du chemin : elle prend la couleur qu'on lui donne."
+	end
+	return "Le chemin vers " + Hints.LANDS[beyond] + " passe " + way(x, y, field(best, 3), field(best, 4)) + ". Une pierre attend au bord : on dit qu'il suffit d'y peindre la bonne couleur pour que le passage s'ouvre."
+end
+
+# The Croquis of the land one stands in, not finished : near the bank where the way from the valley comes in ("" : none)
+landCroquis = function(x: int, y: int, land: int) : string do
+	if land < 0 || land > 3 || Carnet.claimed("croquis_terre_" + ((land + 1): string))
+		return ""
+	end
+	bank = ""
+	Map.crossings() | (line, k) do
+		a = field(line, 1)
+		b = field(line, 2)
+		if (a == Valley && b == land) || (b == Valley && a == land)
+			bank = line
+		end
+	end
+	if bank == "" || Hints.length([field(bank, 3) - x, field(bank, 4) - y]) > KnowBank
+		return ""
+	end
+	return "Une toile attend, pas loin de la rive où arrive le chemin de la vallée, " + way(x, y, field(bank, 3), field(bank, 4)) + ". Qui l'achève y trouve une couleur que personne ici ne connaît."
+end
+
+# What a traveller heard on the road : a boss, the nearest Etude not crossed, an envoy ("" : none)
+heard = function(x: int, y: int, roll: int) : string do
+	told = []: string
+	boss = Sign.rumour(Map.bossDirection())
+	etude = Hints.nearest(x, y)
+	envoy = Sign.envoy(Map.envoyDirection())
+	if boss.size() > 0
+		told = told + boss
+	end
+	if etude.size() > 0
+		told = told + ("On parle d'une Étude : " + etude + ".")
+	end
+	if envoy.size() > 0
+		told = told + envoy
+	end
+	if told.size() == 0
+		return ""
+	end
+	return told[roll % told.size()]
+end
+
+# What a useful one knows where it stands, the nearest thing first ("" : nothing left to tell)
+hint = function(role: int, x: int, y: int, roll: int) : string do
+	land = Map.landAt(x, y)
+	found = firstCroquis(x, y)
+	if found.size() == 0
+		found = stone(x, y, land)
+	end
+	if found.size() == 0
+		found = landCroquis(x, y, land)
+	end
+	if found.size() == 0 && role == Traveller
+		found = heard(x, y, roll)
+	end
+	return found
+end
+
+# One in three knows something (a traveller : one in two)
+useful = function(role: int, roll: int) : bool do
+	if role == Traveller
+		return roll % 2 == 0
+	end
+	return roll % 3 == 0
+end
+
+# A line of chatter : its role's, its land's, anyone's
+chatter = function(role: int, land: int, name: string, roll: int) : string do
+	pick = (roll / 7) % 3
+	if pick == 0
+		if role == Villager && name.size() > 0
+			line = VILLAGE[(roll / 3) % VILLAGE.size()]
+			out = ""
+			for(i = 0
+			 i < line.size()
+			 i = i + 1) do
+				if i + 6 <= line.size() && line[i] == "<" && line[i + 1] == "n" && line[i + 5] == ">"
+					out = out + name
+					i = i + 5
+				else
+					out = out + line[i]
+				end
+			end
+			return out
+		end
+		if role == Resident
+			return HOME[(roll / 3) % HOME.size()]
+		end
+		if role == Traveller
+			return ROAD[(roll / 3) % ROAD.size()]
+		end
+	end
+	if pick == 1 && land >= 0 && land < LAND.size()
+		return LAND[land]
+	end
+	return CHATTER[(roll / 3) % CHATTER.size()]
+end
+
+# What one says when talked to : a line of chatter, then what it knows if it is a useful one
+say = function(role: int, x: int, y: int, roll: int, name: string) : string[] do
+	lines = []: string
+	lines = lines + chatter(role, Map.landAt(x, y), name, roll)
+	if useful(role, roll)
+		found = hint(role, x, y, roll)
+		if found.size() > 0
+			lines = lines + found
+		end
+	end
+	return lines
+end
+
+# The name of a village by its middle ("" : none)
+villageName = function(cx: int, cy: int) : string do
+	name = ""
+	Map.villages(cx, cy, 1, 1) | (line, k) do
+		words = 0
+		for(i = 0
+		 i < line.size()
+		 i = i + 1) do
+			if words >= 3
+				name = name + line[i]
+			end
+			if line[i] == " "
+				words = words + 1
+			end
+		end
+	end
+	return name
+end
+
+# A chunk comes : the villagers of the villages whose middle is in it (2 to 4, in their streets, wandering)
+villagers = function(x: int, y: int) do
+	Map.villages(x, y, 40, 40) | (line, k) do
+		cx = field(line, 0)
+		cy = field(line, 1)
+		roll = (cx * 7919 + cy * 104729) % 100000
+		if roll < 0
+			roll = -roll
+		end
+		count = 2 + roll % 3
+		spots = Map.villageSpots(cx, cy, count, roll)
+		for(i = 0
+		 i < spots.size() / 2
+		 i = i + 1) do
+			name = "gens_" + (cx: string) + "_" + (cy: string) + "_" + (i: string)
+			sx = spots[2 * i]
+			sy = spots[2 * i + 1]
+			if Engine.exists(Engine.entity(name)) == false && Map.blockFree(sx, sy)
+				who = (roll / 11 + i * 37) % 1000
+				e = Character.addCharacter(0 - (1 + (roll + i) % Sheets), sx, sy, name, "Levels/people.miniska", ["talk", (Villager: string), (sx: string), (sy: string), (who: string), (cx: string), (cy: string)])
+				Character.wander(e)
+			end
+		end
+	end
+end
+
+# The number after the k-th "_" of a name (w_room_<x>_<y> : 2, 3)
+part = function(name: string, k: int) : int do
+	n = 0
+	word = ""
+	for(i = 0
+	 i < name.size()
+	 i = i + 1) do
+		if name[i] == "_"
+			if n == k
+				return (word: int)
+			end
+			n = n + 1
+			word = ""
+		else
+			word = word + name[i]
+		end
+	end
+	if n == k
+		return (word: int)
+	end
+	return 0
+end
+
+# A room comes (w_room_<door x>_<door y>) : a resident in one house in two (not a healing centre, a rest house, the workshop of the start),
+# standing on a free block inside
+resident = function(room: string, kind: string) do
+	if kind != "house"
+		return
+	end
+	doorX = part(room, 2)
+	doorY = part(room, 3)
+	roll = (doorX * 7919 + doorY * 104729) % 100000
+	if roll < 0
+		roll = -roll
+	end
+	if roll % 2 != 0
+		return
+	end
+	name = "habitant_" + (doorX: string) + "_" + (doorY: string)
+	if Engine.exists(Engine.entity(name))
+		return
+	end
+	# (A few spots of the rooms of the houses : the first free one)
+	spots = [5, 4, 10, 4, 7, 5, 3, 3, 12, 5]
+	placed = false
+	for(i = 0
+	 i < spots.size() / 2
+	 i = i + 1) do
+		if placed == false && Map.blockFree(spots[2 * i], spots[2 * i + 1])
+			e = Character.addCharacter(0 - (1 + roll % Sheets), spots[2 * i], spots[2 * i + 1], name, "Levels/people.miniska", ["talk", (Resident: string), (doorX: string), (doorY: string), (((roll / 13) % 1000): string), "", ""])
+			Character.wander(e)
+			placed = true
+		end
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "arrive"
+		villagers((args[2]: int), (args[3]: int))
+	else if args[0] == "room"
+		resident(args[1], args[2])
+	else if args[0] == "talk"
+		role = (args[1]: int)
+		name = ""
+		if args.size() > 6 && args[5].size() > 0
+			name = villageName((args[5]: int), (args[6]: int))
+		end
+		say(role, (args[2]: int), (args[3]: int), (args[4]: int), name) | (line) do
+			GameDialog.message(line)
+		end
+	end
+end

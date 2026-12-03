@@ -182,3 +182,50 @@ roofForget = function() do
 	bursts = 0
 	grounded = true
 end
+
+# The people (Levels/people.miniska) : the land of every block, the crossings, the landmarks, the villages and their streets, as the test
+# gives them
+landHere = 4
+landAt = function(x: int, y: int) : int do return landHere end
+allCrossings = []: string
+crossings = function() : string[] do return allCrossings end
+markX = [:]: int
+markY = [:]: int
+landmark = function(name: string) : int[] do
+	if markX.has(name)
+		return [markX[name], markY[name]]
+	end
+	return []: int
+end
+setLandmark = function(name: string, x: int, y: int) do
+	markX[name] = x
+	markY[name] = y
+end
+someVillages = []: string
+villages = function(x: int, y: int, width: int, height: int) : string[] do return someVillages end
+villageSpots = function(x: int, y: int, count: int, roll: int) : int[] do
+	result = []: int
+	for(k = 0
+	 k < count
+	 k = k + 1) do
+		result = result + [x + k, y]
+	end
+	return result
+end
+# Test controls : the land of every block, the crossings ("<k> <a> <b> <x> <y> <tints>"), the villages, forgotten
+setLand = function(land: int) do
+	landHere = land
+end
+setCrossings = function(lines: string[]) do
+	allCrossings = lines
+end
+setVillages = function(lines: string[]) do
+	someVillages = lines
+end
+peopleForget = function() do
+	landHere = 4
+	allCrossings = []: string
+	someVillages = []: string
+	markX = [:]: int
+	markY = [:]: int
+end

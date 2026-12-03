@@ -1,0 +1,107 @@
+# The people of the world (Levels/people.miniska) : what they say where they stand. Most chat ; a useful one tells the nearest thing not done
+# yet (the first Croquis, the stone of a way out of the valley, the Croquis of its land near its bank), never the season a stone needs ; a
+# traveller what the roads say. Placed in the game : tools/case people
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+Map = import "bind:game.map"
+Carnet = import "bind:game.carnet"
+People = import "wd:Levels/people"
+
+# (A crossing out of the valley into the Racines, its middle at 1000 1000 ; the first Croquis at 1100 1000)
+Way = "3 4 1 1000 1000 1"
+
+fresh = function() do
+	Engine.forget()
+	Carnet.forget()
+	Map.peopleForget()
+	Map.setLandmark("w_croquis", 1100, 1000)
+	Map.setCrossings([Way])
+end
+
+has = function(text: string, part: string) : bool do
+	for(i = 0
+	 i + part.size() <= text.size()
+	 i = i + 1) do
+		same = true
+		for(j = 0
+		 j < part.size() && same
+		 j = j + 1) do
+			same = text[i + j] == part[j]
+		end
+		if same
+			return true
+		end
+	end
+	return false
+end
+
+# No season named : a stone is never told its colour
+seasonless = function(text: string) : bool do
+	return has(text, "printemps") == false && has(text, "été") == false && has(text, "automne") == false && has(text, "hiver") == false
+end
+
+run = function(args: string[]) do
+	# The first Croquis, near, not finished : told first ; finished : not any more ; too far : not known
+	fresh()
+	first = People.hint(People.Villager, 1000, 1000, 0)
+	Test.check(has(first, "toile blanche") && has(first, "nord-est") == false && has(first, "l'est"), "the first Croquis, to the east : " + first)
+	Carnet.claim("croquis_1")
+	Test.check(has(People.hint(People.Villager, 1000, 1050, 0), "toile blanche") == false, "the first Croquis finished : not told")
+	fresh()
+	Test.equal(People.firstCroquis(3000, 3000), "", "the first Croquis, far : not known")
+
+	# The stone of the way out of the valley : told in the valley, never its season ; painted : not any more
+	fresh()
+	Carnet.claim("croquis_1")
+	Map.setLand(4)
+	stone = People.hint(People.Villager, 1000, 1200, 0)
+	Test.check(has(stone, "pierre") && has(stone, "les Racines") && has(stone, "le nord"), "the stone of the way to the Racines, to the north : " + stone)
+	Test.check(seasonless(stone), "never the season it needs")
+	Engine.setVariable("passage_3", 1)
+	Test.equal(People.stone(1000, 1200, 4), "", "painted : not told")
+
+	# In the land past it : its Croquis near the bank (the stone painted : the way known) ; finished : nothing more
+	Map.setLand(1)
+	croquis = People.hint(People.Villager, 1000, 900, 0)
+	Test.check(has(croquis, "toile") && has(croquis, "rive") && has(croquis, "le sud"), "the Croquis of the Racines, by the bank, to the south : " + croquis)
+	Test.check(seasonless(croquis), "nor the colour it teaches")
+	Carnet.claim("croquis_terre_2")
+	Test.equal(People.hint(People.Villager, 1000, 900, 0), "", "finished : nothing left to tell")
+	# (Another land : not its Croquis, it knows nothing of the Racines')
+	fresh()
+	Carnet.claim("croquis_1")
+	Map.setLand(2)
+	Test.equal(People.landCroquis(1000, 900, 2), "", "the Forges : no way from the valley here")
+
+	# Nearest first : the first Croquis before the stone
+	fresh()
+	Map.setLand(4)
+	Test.check(has(People.hint(People.Villager, 1000, 1050, 0), "toile blanche"), "the first Croquis before the stone")
+
+	# Who is useful : one in three, a traveller one in two ; the others only chat (one line)
+	fresh()
+	Map.setLand(4)
+	Test.equal((People.say(People.Villager, 1000, 1050, 3, "").size(): string), "2", "useful (roll 3) : chatter and the hint")
+	Test.equal((People.say(People.Villager, 1000, 1050, 4, "").size(): string), "1", "not useful (roll 4) : chatter only")
+	Test.equal((People.say(People.Traveller, 1000, 1050, 4, "").size(): string), "2", "a traveller (roll 4) : useful")
+	Test.equal((People.say(People.Traveller, 1000, 1050, 5, "").size(): string), "1", "a traveller (roll 5) : chatter only")
+
+	# A traveller far from it all : what the roads say (an envoy)
+	fresh()
+	Carnet.claim("croquis_1")
+	Map.setLand(5)
+	Map.setEnvoyDirection([300, 0])
+	Test.check(has(People.hint(People.Traveller, 5000, 5000, 0), "envoyé"), "a traveller : an envoy")
+	Test.equal(People.hint(People.Villager, 5000, 5000, 0), "", "a villager there : nothing")
+	Map.setEnvoyDirection([]: int)
+
+	# Chatter : a villager names its village
+	fresh()
+	found = false
+	for(roll = 0
+	 roll < 60 && found == false
+	 roll = roll + 1) do
+		found = has(People.chatter(People.Villager, 4, "Brumeval", roll), "Brumeval")
+	end
+	Test.check(found, "a villager names its village")
+end

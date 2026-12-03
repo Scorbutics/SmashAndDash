@@ -147,3 +147,14 @@ played = function() : int do return 0 end
 etudes = function() : string[] do return []: string end
 # The lands of a crossing [a, b] ([] : none)
 crossing = function(k: int) : int[] do return []: int end
+# The people of the world (Levels/people.miniska) : the land of a block (World/Borders Land : 0 the Pinceaux, 1 the Racines, 2 the Forges,
+# 3 the Marees, 4 the valley, 5 the Beyond, 6 the paper ; -1 : no borders)
+landAt = function(x: int, y: int) : int do return -1 end
+# Every crossing : "<k> <land a> <land b> <x> <y> <tints>" (its middle ; the tints it needs, a bit a season)
+crossings = function() : string[] do return []: string end
+# A landmark of the world (<world>/<name>.landmark : w_croquis, the first Croquis ; a dungeon) : [x, y], [] : none
+landmark = function(name: string) : int[] do return []: int end
+# The villages whose middle is in a window of the world : "<x> <y> <first : 1 or 0> <name>" each
+villages = function(x: int, y: int, width: int, height: int) : string[] do return []: string end
+# Blocks of the streets of the village of a block : x, y, x, y... ("count" of them, the same for the same "roll" ; [] : no village there)
+villageSpots = function(x: int, y: int, count: int, roll: int) : int[] do return []: int end

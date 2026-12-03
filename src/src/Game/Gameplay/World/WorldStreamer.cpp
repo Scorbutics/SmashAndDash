@@ -309,6 +309,12 @@ chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
 	return height >= 0.355 && m_heights->continent(x, y) > 0.6 ? chunks::Depth::Shallow : chunks::Depth::Deep;
 }
 
+std::vector<std::pair<std::string, std::string>> WorldStreamer::takeRooms() {
+	auto result = std::move(m_rooms);
+	m_rooms.clear();
+	return result;
+}
+
 std::vector<WorldStreamer::Arrived> WorldStreamer::takeArrived() {
 	auto result = std::vector<Arrived>{};
 	for (const auto& c : m_arrived) {
@@ -1122,6 +1128,19 @@ void WorldStreamer::commit(Staged staged) {
 	m_entities.arrive(name, blocksOf(c));
 	if (m_seed && m_grid.single.empty()) {
 		m_arrived.push_back(c);
+	} else if (name.rfind("w_room_", 0) == 0) {
+		auto kind = std::string{ atelier ? "atelier" : "house" };
+		auto events = std::ifstream{ directory + "/" + name + "E.txt" };
+		for (auto line = std::string{}; !atelier && std::getline(events, line);) {
+			if (line.find("pokescript") != std::string::npos) {
+				kind = "center";
+			} else if (line.find("rest.miniska") != std::string::npos) {
+				kind = "rest";
+			} else if (line.find("start.miniska") != std::string::npos) {
+				kind = "atelier";
+			}
+		}
+		m_rooms.emplace_back(name, kind);
 	}
 	SLOG_STATIC(ska::LogLevel::Info, WorldStreamer) << "Chunk load " << name << " " << std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
 }
