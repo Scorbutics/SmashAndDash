@@ -158,6 +158,11 @@ namespace {
 	}
 }
 
+bool borders::Borders::insideValley(const double x, const double y) const {
+	const auto dx = x - m_plan.start.first, dy = y - m_plan.start.second;
+	return std::hypot(dx, dy) < valleyAt(std::atan2(dy, dx));
+}
+
 borders::Land borders::Borders::landAt(const int x, const int y) const {
 	// (An island of the second ring : its patch of paper)
 	for (const auto& c : m_plan.crossings) {

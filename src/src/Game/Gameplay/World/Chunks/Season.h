@@ -2,6 +2,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <vector>
 #include "ChunkImages.h"
 
@@ -22,6 +23,11 @@ namespace chunks {
 	constexpr float Fade = 18.F;
 	constexpr float Wave = 14.F;
 	SeasonMix MixAt(const std::array<Season, 9>& around, float x, float y, double worldX, double worldY);
+	// The valley of the start (World/Borders) has the four seasons, whatever its regions : the spring around the village of the start
+	// (SpringCore blocks), around it the summer, the autumn and the winter, a third of a turn each ("turn" of the world : its seed).
+	// The mix of a point of the world, (startX, startY) the start
+	constexpr double SpringCore = 64.;
+	SeasonMix ValleyMix(int startX, int startY, std::int64_t seed, double worldX, double worldY);
 	// The season there is the most of
 	Season Main(const SeasonMix& mix);
 	// The seasons of a chunk : the one drawn under, the others over it, each with the weight (0 .. 255) it covers the ones before with,
@@ -37,7 +43,9 @@ namespace chunks {
 		std::vector<Season> blocks;
 	};
 	constexpr int ChunkSide = 40;
-	ChunkSeasons SeasonsOf(const std::array<Season, 9>& around, int lx, int ly, int originX, int originY);
+	// ("own" : the points of the world with seasons of their own, the valley ; else those of the regions)
+	using OwnMix = std::function<std::optional<SeasonMix>(double, double)>;
+	ChunkSeasons SeasonsOf(const std::array<Season, 9>& around, int lx, int ly, int originX, int originY, const OwnMix& own = {});
 	// The colours of a chipset in a season
 	// (The rows of cells from "keepFrom" to "keepTo" (excluded) keep their colours : drawn as they are, the cells of the Etudes)
 	void Paint(worldgen::RgbImage& chipset, Season season, int keepFrom = -1, int keepTo = -1);

@@ -132,6 +132,8 @@ namespace borders {
 
 		const Plan& plan() const { return m_plan; }
 		Land landAt(int x, int y) const;
+		// A point is inside the line of the edge of the valley (the middle of its paper) : where the seasons of the valley are (chunks::ValleyMix)
+		bool insideValley(double x, double y) const;
 		// How far in the paper a point is (blocks, its block's middle at x + 0.5) : > 0 in it (up to Paper / 2), < 0 out of it, as far ;
 		// in the way through a crossing : out of it (unless "crossings" is false : the band as it is). Smooth : the edge drawn (PaperLook), when the walls are the blocks (landAt)
 		double paperAt(double x, double y, bool crossings = true) const;

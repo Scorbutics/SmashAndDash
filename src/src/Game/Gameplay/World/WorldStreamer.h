@@ -196,6 +196,8 @@ private:
 	chunks::Season regionSeason(int rx, int ry) const;
 	std::optional<chunks::ChunkSeasons> seasonsOf(chunks::Coordinates c) const;
 	std::array<chunks::Season, 9> seasonsAround(int rx, int ry) const;
+	// The seasons of a point of the valley of the start (chunks::ValleyMix) ; none : out of it, or in a region whose season was chosen
+	std::optional<chunks::SeasonMix> valleyMix(double x, double y) const;
 	std::function<std::optional<chunks::Season>(int, int)> m_chosenSeason;
 	std::function<int(int)> m_crossingSeason;
 	std::function<int(const std::string&)> m_variable;

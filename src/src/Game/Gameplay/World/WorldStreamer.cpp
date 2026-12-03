@@ -180,12 +180,25 @@ std::array<chunks::Season, 9> WorldStreamer::seasonsAround(const int rx, const i
 	return around;
 }
 
+std::optional<chunks::SeasonMix> WorldStreamer::valleyMix(const double x, const double y) const {
+	if (!m_seed || m_borders == nullptr || !m_borders->insideValley(x, y)) {
+		return std::nullopt;
+	}
+	const auto region = worldgen::RegionOf(static_cast<int>(std::floor(x)), static_cast<int>(std::floor(y)));
+	if (m_chosenSeason && m_chosenSeason(region.first, region.second)) {
+		return std::nullopt;
+	}
+	const auto& start = m_borders->plan().start;
+	return chunks::ValleyMix(start.first, start.second, *m_seed, x, y);
+}
+
 std::optional<chunks::ChunkSeasons> WorldStreamer::seasonsOf(const chunks::Coordinates c) const {
 	if (!m_seed || !m_grid.single.empty()) {
 		return std::nullopt;
 	}
 	const auto around = seasonsAround(worldgen::FloorDiv(c.x, worldgen::RegionChunks), worldgen::FloorDiv(c.y, worldgen::RegionChunks));
-	return chunks::SeasonsOf(around, worldgen::FloorMod(c.x, worldgen::RegionChunks), worldgen::FloorMod(c.y, worldgen::RegionChunks), m_grid.originX(c), m_grid.originY(c));
+	return chunks::SeasonsOf(around, worldgen::FloorMod(c.x, worldgen::RegionChunks), worldgen::FloorMod(c.y, worldgen::RegionChunks), m_grid.originX(c), m_grid.originY(c),
+		[this](const double x, const double y) { return valleyMix(x, y); });
 }
 
 std::optional<ska::Point<int>> WorldStreamer::nearestEnvoy(const ska::Point<int> block) {
@@ -312,6 +325,9 @@ std::vector<WorldStreamer::Arrived> WorldStreamer::takeArrived() {
 std::optional<chunks::Season> WorldStreamer::seasonAt(const ska::Point<int> block) const {
 	if (!m_seed || !m_grid.single.empty()) {
 		return std::nullopt;
+	}
+	if (const auto valley = valleyMix(block.x + 0.5, block.y + 0.5); valley) {
+		return chunks::Main(*valley);
 	}
 	const auto region = worldgen::RegionOf(block.x, block.y);
 	return regionSeason(region.first, region.second);
@@ -997,6 +1013,9 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 		const auto season = [&](const int x, const int y) {
 			if (x >= 0 && y >= 0 && x < chunks::ChunkSide && y < chunks::ChunkSide) {
 				return seasons->blocks[static_cast<std::size_t>(y * chunks::ChunkSide + x)];
+			}
+			if (const auto valley = valleyMix(originX + x + 0.5, originY + y + 0.5); valley) {
+				return chunks::Main(*valley);
 			}
 			return chunks::Main(chunks::MixAt(around, static_cast<float>(worldgen::FloorMod(c.x, worldgen::RegionChunks) * chunks::ChunkSide + x),
 				static_cast<float>(worldgen::FloorMod(c.y, worldgen::RegionChunks) * chunks::ChunkSide + y), originX + x, originY + y));

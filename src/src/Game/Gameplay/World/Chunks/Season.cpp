@@ -83,11 +83,36 @@ chunks::Season chunks::NaturalSeason(int rx, int ry, std::int64_t seed, int star
 	return static_cast<Season>(std::min(SeasonCount - 1, static_cast<int>(worldgen::H01(rx, ry, seed + 900) * SeasonCount)));
 }
 
+namespace {
+	// The wave of a border of seasons at a point of the world (blocks)
+	float WaveAt(const double worldX, const double worldY, const std::int64_t salt) {
+		return static_cast<float>(worldgen::ValueNoise(worldX / 23., worldY / 23., salt) + 0.5 * worldgen::ValueNoise(worldX / 9., worldY / 9., salt + 1) - 0.75) / 0.75F * chunks::Wave;
+	}
+}
+
+chunks::SeasonMix chunks::ValleyMix(const int startX, const int startY, const std::int64_t seed, const double worldX, const double worldY) {
+	constexpr auto Third = 2. * 3.14159265358979323846 / 3.;
+	const auto dx = worldX - startX + WaveAt(worldX, worldY, 951), dy = worldY - startY + WaveAt(worldX, worldY, 961);
+	const auto r = std::hypot(dx, dy);
+	const auto share = [](const double before) { return Smooth(-Fade, Fade, static_cast<float>(before)); };
+	const auto out = share(r - SpringCore);
+	auto mix = SeasonMix{};
+	mix[static_cast<std::size_t>(Season::Spring)] = 1.F - out;
+	// Where it is in the turn, 0 .. 3 : the summer, the autumn, the winter
+	auto t = (std::atan2(dy, dx) / Third) + worldgen::H01(startX, startY, seed + 950) * 3.;
+	t -= std::floor(t / 3.) * 3.;
+	const auto sector = std::min(2, static_cast<int>(t));
+	const auto low = share((t - sector) * Third * r), high = share((sector + 1 - t) * Third * r);
+	const auto put = [&mix](const int k, const float much) { mix[static_cast<std::size_t>(1 + (k + 3) % 3)] += much; };
+	put(sector, out * (low + high - 1.F));
+	put(sector - 1, out * (1.F - low));
+	put(sector + 1, out * (1.F - high));
+	return mix;
+}
+
 chunks::SeasonMix chunks::MixAt(const std::array<Season, 9>& around, const float x, const float y, const double worldX, const double worldY) {
 	constexpr auto Side = 320.F;
-	const auto wave = [worldX, worldY](const std::int64_t salt) {
-		return static_cast<float>(worldgen::ValueNoise(worldX / 23., worldY / 23., salt) + 0.5 * worldgen::ValueNoise(worldX / 9., worldY / 9., salt + 1) - 0.75) / 0.75F * Wave;
-	};
+	const auto wave = [worldX, worldY](const std::int64_t salt) { return WaveAt(worldX, worldY, salt); };
 	const auto share = [](const float before) { return Smooth(-Fade, Fade, before); };
 	const auto px = x + wave(931), py = y + wave(941);
 	const float wx[3] = { share(-px), 1.F - share(-px) - share(px - Side), share(px - Side) };
@@ -105,9 +130,14 @@ chunks::Season chunks::Main(const SeasonMix& mix) {
 	return static_cast<Season>(std::max_element(mix.begin(), mix.end()) - mix.begin());
 }
 
-chunks::ChunkSeasons chunks::SeasonsOf(const std::array<Season, 9>& around, const int lx, const int ly, const int originX, const int originY) {
+chunks::ChunkSeasons chunks::SeasonsOf(const std::array<Season, 9>& around, const int lx, const int ly, const int originX, const int originY, const OwnMix& own) {
 	auto result = ChunkSeasons{};
 	const auto at = [&](const float x, const float y) {
+		if (own) {
+			if (const auto mix = own(originX + static_cast<double>(x), originY + static_cast<double>(y)); mix) {
+				return *mix;
+			}
+		}
 		return MixAt(around, static_cast<float>(lx * ChunkSide) + x, static_cast<float>(ly * ChunkSide) + y, originX + static_cast<double>(x), originY + static_cast<double>(y));
 	};
 	constexpr auto Line = ChunkSide + 1;

@@ -165,3 +165,31 @@ TEST_CASE("a chipset repainted ahead and changed since : as painted whole") {
 		CHECK(whole.rgb != changed.rgb);
 	}
 }
+
+TEST_CASE("[Season] the valley of the start has the four seasons : the spring at its village, the others around it") {
+	for (auto seed = 1; seed <= 40; seed++) {
+		CHECK(Main(ValleyMix(10160, 10315, seed, 10160.5, 10315.5)) == Season::Spring);
+		auto count = std::array<int, SeasonCount>{};
+		auto all = 0;
+		// (The smallest valley : 146 blocks at its closest, Borders)
+		for (auto dy = -146; dy <= 146; dy += 2) {
+			for (auto dx = -146; dx <= 146; dx += 2) {
+				if (std::hypot(dx, dy) >= 146.) {
+					continue;
+				}
+				const auto mix = ValleyMix(10160, 10315, seed, 10160. + dx, 10315. + dy);
+				auto sum = 0.F;
+				for (const auto much : mix) {
+					CHECK(much >= -0.001F);
+					sum += much;
+				}
+				CHECK(std::abs(sum - 1.F) < 0.001F);
+				count[static_cast<std::size_t>(Main(mix))]++;
+				all++;
+			}
+		}
+		for (const auto n : count) {
+			CHECK(n * 100 / all >= 12);
+		}
+	}
+}
