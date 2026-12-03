@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""tools/check [--changed] [--only NAME,...] [--jobs N] [--list] [--push [--all]] : the checks, side by side (each with its own games).
+"""tools/check [--changed] [--only NAME,...] [--jobs N] [--list] [--resume] [--push [--all]] : the checks, side by side (each with its own games).
 Alone : all of them. --changed : those of the files changed since origin/master (RULES ; a file no rule knows : all of them). --push : those
 too (--all : all of them), then, everything green, the commit checked still the one here and over master : the engine (when it has something
 new) then the game. Nothing is pushed otherwise, nor with --only. A failure shows at once, with what replays it alone ; the logs :
-build/check/<name>.log. A step is played once, with its dice : one that fails by chance is fixed, never repeated."""
+build/check/<name>.log. A step is played once, with its dice : one that fails by chance is fixed, never repeated.
+--resume (after a failure and its fix, committed) : a step that passed before on a committed state is not played again, unless a file changed
+since asks for it (RULES, as --changed ; a file no rule knows : played again). Pushed once each step asked for has passed, now or then."""
 import argparse
 import os
 import re
@@ -229,6 +231,72 @@ def say(text):
     print(text, flush=True)
 
 
+def passed():
+    """Each step that passed on a committed state : its commit, the cases it played (none : all of them). build/check/passed.json."""
+    import json
+    try:
+        return json.load(open(f"{LOGS}/passed.json"))
+    except (OSError, ValueError):
+        return {}
+
+
+def keep(step, parts, commit):
+    """A step over : passed on this commit, kept (for --resume) ; failed : what was kept of it forgotten ; passed on a state not
+    committed : nothing kept, nothing forgotten."""
+    import json
+    records = passed()
+    if step.state != "ok":
+        records.pop(step.name, None)
+    elif state() == (commit, []):
+        records[step.name] = {"commit": commit, "cases": sorted(parts)}
+    else:
+        return
+    with open(f"{LOGS}/passed.json.part", "w") as out:
+        json.dump(records, out, indent=1)
+    os.replace(f"{LOGS}/passed.json.part", f"{LOGS}/passed.json")
+
+
+def resume(todo, parts):
+    """The steps of "todo" still to play ("parts" : the cases asked, none : all) : (them, their cases, the ones kept with their commit)."""
+    records, left, kept = passed(), [], {}
+    for step in todo:
+        record = records.get(step.name)
+        again = True
+        if record:
+            since = git("diff", "--name-only", "--no-renames", record["commit"])
+            new = git("ls-files", "--others", "--exclude-standard")
+            if since.returncode == 0 and new.returncode == 0:
+                files = sorted(set(since.stdout.splitlines() + new.stdout.splitlines()) - {".gitignore"})
+                wanted, _ = select(files)
+                asked = wanted is None or step.name in wanted or (step.name.startswith("dungeon-") and "dungeon-*" in wanted)
+                if step.name == "cases":
+                    # (What it played then : all, or some ; the ones asked now that it did not play, and those the changes ask for)
+                    then = set(record["cases"])
+                    missing = set() if not then else ({""} if not parts else set(parts) - then)
+                    changed = set() if not asked else ({""} if wanted is None or "" in wanted["cases"] else set(wanted["cases"]))
+                    if "" in missing | changed:
+                        again = True
+                    else:
+                        again = bool(missing | changed)
+                        parts = tuple(sorted(missing | changed)) if again else parts
+                        # (Passed, it covers what it covered before and these : the others, nothing since asks for them)
+                        step.covers = () if not then else tuple(sorted(then | missing | changed))
+                else:
+                    again = asked
+        if again:
+            left.append(step)
+        else:
+            kept[step.name] = record["commit"]
+    # (What a step needs is played with it when it is cheap and makes what it plays : the builds)
+    for need in ("web-build", "build"):
+        if need in kept and any(need in s.after for s in left):
+            left = [s for s in todo if s.name == need or s in left]
+            del kept[need]
+    for step in left:
+        step.after = [n for n in step.after if any(s.name == n for s in left)]
+    return left, parts, kept
+
+
 def failure(step):
     say(f"FAIL  {step.name}  {step.time:.0f} s : {step.why} ; build/check/{step.name}.log ; alone : tools/check --only {step.name}")
     lines = open(f"{LOGS}/{step.name}.log", errors="replace").read().splitlines()
@@ -282,12 +350,13 @@ def main():
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
     parser.add_argument("--list", action="store_true")
     parser.add_argument("--push", action="store_true")
+    parser.add_argument("--resume", action="store_true")
     options = parser.parse_args()
     if options.only and (options.changed or options.all):
         sys.exit("--only chooses the checks : not with --changed or --all")
     if options.push and options.only:
         sys.exit("--push needs the checks of all that changed : not --only")
-    todo = steps()
+    todo, parts = steps(), ()
     if options.changed or (options.push and not options.all):
         if git("fetch", "-q", "origin", "master").returncode:
             say("origin cannot be read : compared with what was last seen of it")
@@ -296,8 +365,22 @@ def main():
         if wanted is None:
             say(f"everything is checked : {why}")
         else:
-            todo = [s for s in steps(() if "" in wanted.get("cases", ()) else wanted.get("cases", ())) if s.name in wanted or ("dungeon-*" in wanted and s.name.startswith("dungeon-"))]
+            parts = () if "" in wanted.get("cases", ()) else tuple(sorted(wanted.get("cases", ())))
+            todo = [s for s in steps(parts) if s.name in wanted or ("dungeon-*" in wanted and s.name.startswith("dungeon-"))]
             say(f"{len(files)} files changed, {len(todo)} checks : {' '.join(s.name for s in todo) or 'none'}")
+    if options.only:
+        parts = ()
+    if options.resume and not options.only:
+        todo, cases, kept = resume(todo, parts)
+        if cases != parts:
+            parts = cases
+            played = {s.name: s for s in steps(parts)}["cases"]
+            for s in todo:
+                if s.name == "cases":
+                    s.command = played.command
+        if kept:
+            say(f"{len(kept)} passed before, not played again : {' '.join(f'{n}({c[:8]})' for n, c in kept.items())}")
+        say(f"{len(todo)} checks to play : {' '.join(s.name for s in todo) or 'none'}" + (f" (cases : {','.join(parts)})" if parts and any(s.name == 'cases' for s in todo) else ""))
     if options.list:
         for s in todo:
             say(f"{s.name:18} weight {s.weight:2}  {s.command[:120]}")
@@ -336,6 +419,7 @@ def main():
             if not thread.is_alive():
                 del running[name]
                 failure(s) if s.state != "ok" else say(f"ok    {s.name}  {s.time:.0f} s")
+                keep(s, getattr(s, "covers", parts if s.name == "cases" else ()), commit)
         # (The heaviest first : what is left over is filled by the light ones)
         for s in sorted((s for s in todo if s.state == "waiting"), key=lambda s: -s.weight):
             needs = [by_name[n].state for n in s.after]
@@ -353,7 +437,7 @@ def main():
     if options.push:
         why = f"{' '.join(bad)} failed" if bad else push(commit)
         if why:
-            say(f"NOT PUSHED : {why}")
+            say(f"NOT PUSHED : {why}" + (" ; the fix committed, tools/check --push --resume plays again what it asks for only" if bad else ""))
             return 1
     return 1 if bad else 0
 
