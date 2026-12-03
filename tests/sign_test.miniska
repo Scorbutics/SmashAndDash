@@ -1,4 +1,5 @@
-# The signs (Levels/sign.miniska) : their text, then the rumour of the nearest boss in the infinite world
+# The signs (Levels/sign.miniska) : their text alone (the name of their village) ; the rumours they make, told by the travellers
+# (Levels/people.miniska)
 Test = import "bind:std.native.test"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
@@ -22,5 +23,5 @@ run = function(args: string[]) do
 	Sign.run(["Bourg Clair"])
 	shown = GameDialog.messages()
 	Test.equal(shown[1], "Bourg Clair", "its text")
-	Test.equal(shown[2], "On murmure qu'un Pokémon redoutable règne vers le sud, à quelque 1200 pas d'ici...", "then the rumour")
+	Test.equal((shown.size(): string), "2", "its text alone : the rumour is the travellers'")
 end

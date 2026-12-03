@@ -168,6 +168,37 @@ void Peddlers::walk(const ska::EntityId entity, Route& route, const int wanted, 
 	}
 }
 
+void Peddlers::keep(Route& route, const std::string& name, const int wanted, const int px, const int py, const unsigned int ellapsedTime, const std::function<ska::EntityId(worldgen::Block)>& create) {
+	const auto& block = route.blocks[static_cast<std::size_t>(wanted)];
+	const auto dx = std::abs(block.first - px), dy = std::abs(block.second - py);
+	// (Far away : neither looked for nor there)
+	const auto near = [&](const worldgen::Block& b) { return std::abs(b.first - px) <= Reach && std::abs(b.second - py) <= Reach; };
+	if (!near(block) && !near(route.blocks[static_cast<std::size_t>(route.at)])) {
+		return;
+	}
+	if (const auto entity = find(name)) {
+		walk(*entity, route, wanted, ellapsedTime);
+		return;
+	}
+	// Never seen coming from nowhere
+	if (dx > Reach || dy > Reach || (m_settle == 0 && dx <= SightX && dy <= SightY)) {
+		return;
+	}
+	// (The middle of a village can have a well on it : the first free block of the road from there)
+	constexpr auto Search = 30;
+	for (auto k = wanted; k < std::min(wanted + Search, static_cast<int>(route.blocks.size())); k++) {
+		const auto& at = route.blocks[static_cast<std::size_t>(k)];
+		if (!m_worldState.freeBlock(at.first, at.second)) {
+			continue;
+		}
+		route.at = k;
+		route.late = 0;
+		SLOG(ska::LogLevel::Info) << "Road : " << name << " at block (" << at.first << ", " << at.second << "), " << k << " of " << route.blocks.size() << " of its road";
+		walk(create(at), route, wanted, ellapsedTime);
+		return;
+	}
+}
+
 void Peddlers::update(worldgen::Infinite* infinite, const std::int64_t seed, const long long time, const unsigned int ellapsedTime) {
 	const auto player = m_worldState.playerPosition();
 	if (infinite == nullptr || !player) {
@@ -176,6 +207,7 @@ void Peddlers::update(worldgen::Infinite* infinite, const std::int64_t seed, con
 	}
 	if (seed != m_seed) {
 		m_routes.clear();
+		m_travellers.clear();
 		m_warming.clear();
 		m_seed = seed;
 	}
@@ -194,36 +226,26 @@ void Peddlers::update(worldgen::Infinite* infinite, const std::int64_t seed, con
 				continue;
 			}
 			const auto wanted = placeAt(route, time, i, j);
-			const auto name = Prefix + std::to_string(i) + "_" + std::to_string(j);
-			const auto& block = route.blocks[static_cast<std::size_t>(wanted)];
-			const auto dx = std::abs(block.first - px), dy = std::abs(block.second - py);
-			// (Far away : neither looked for nor there)
-			const auto near = [&](const worldgen::Block& b) { return std::abs(b.first - px) <= Reach && std::abs(b.second - py) <= Reach; };
-			if (!near(block) && !near(route.blocks[static_cast<std::size_t>(route.at)])) {
-				continue;
-			}
-			if (const auto entity = find(name)) {
-				walk(*entity, route, wanted, ellapsedTime);
-				continue;
-			}
-			// Never seen coming from nowhere
-			if (dx > Reach || dy > Reach || (m_settle == 0 && dx <= SightX && dy <= SightY)) {
-				continue;
-			}
-			// (The middle of a village can have a well on it : the first free block of the road from there)
-			constexpr auto Search = 30;
-			for (auto k = wanted; k < std::min(wanted + Search, static_cast<int>(route.blocks.size())); k++) {
-				const auto& at = route.blocks[static_cast<std::size_t>(k)];
-				if (!m_worldState.freeBlock(at.first, at.second)) {
-					continue;
-				}
-				route.at = k;
-				route.late = 0;
-				const auto entity = m_worldState.addCharacter(-(FirstSprite + route.kind), { at.first, at.second }, name, "Levels/peddler.miniska",
+			keep(route, Prefix + std::to_string(i) + "_" + std::to_string(j), wanted, px, py, ellapsedTime, [&](const worldgen::Block at) {
+				return m_worldState.addCharacter(-(FirstSprite + route.kind), { at.first, at.second }, Prefix + std::to_string(i) + "_" + std::to_string(j), "Levels/peddler.miniska",
 					{ "talk", std::to_string(i), std::to_string(j), std::to_string(route.kind), route.first ? "1" : "0", std::to_string(route.nextKind),
 						std::to_string(route.next.first - i), std::to_string(route.next.second - j) });
-				walk(entity, route, wanted, ellapsedTime);
-				break;
+			});
+			// Its traveller (one village in two) : the same road, half a day apart, at the pace of a walker
+			if (worldgen::H01(i, j, seed + 961) < 0.5) {
+				auto& traveller = m_travellers[{ i, j }];
+				if (traveller.blocks.empty()) {
+					traveller = route;
+					traveller.kind = 2;
+					traveller.at = 0;
+					traveller.late = 0;
+				}
+				const auto name = TravellerPrefix + std::to_string(i) + "_" + std::to_string(j);
+				const auto roll = static_cast<int>(worldgen::H01(i, j, seed + 962) * 1000.);
+				keep(traveller, name, placeAt(traveller, time + 40000, i, j), px, py, ellapsedTime, [&](const worldgen::Block at) {
+					return m_worldState.addCharacter(-(1 + roll % 7), { at.first, at.second }, name, "Levels/people.miniska",
+						{ "talk", "2", std::to_string(at.first), std::to_string(at.second), std::to_string(roll), "", "", name });
+				});
 			}
 		}
 	}

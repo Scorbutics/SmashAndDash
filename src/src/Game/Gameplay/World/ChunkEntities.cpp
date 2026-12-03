@@ -141,7 +141,7 @@ chunks::ChunkRecord ChunkEntities::record(const std::vector<std::pair<ska::Entit
 			}
 		}
 		// (A peddler is where the time says : Peddlers)
-		if (e.name.rfind(Peddlers::Prefix, 0) == 0) {
+		if (e.name.rfind(Peddlers::Prefix, 0) == 0 || e.name.rfind(Peddlers::TravellerPrefix, 0) == 0) {
 			continue;
 		}
 		result.entities.push_back(e);

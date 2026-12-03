@@ -343,7 +343,17 @@ run = function(args: string[]) do
 		if args.size() > 6 && args[5].size() > 0
 			name = villageName((args[5]: int), (args[6]: int))
 		end
-		say(role, (args[2]: int), (args[3]: int), (args[4]: int), name) | (line) do
+		x = (args[2]: int)
+		y = (args[3]: int)
+		# (A traveller walks : where it stands now)
+		if args.size() > 7 && args[7].size() > 0
+			e = Engine.entity(args[7])
+			if Engine.exists(e)
+				x = Map.blockX(e)
+				y = Map.blockY(e)
+			end
+		end
+		say(role, x, y, (args[4]: int), name) | (line) do
 			GameDialog.message(line)
 		end
 	end

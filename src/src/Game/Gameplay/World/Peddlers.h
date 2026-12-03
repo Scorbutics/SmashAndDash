@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <map>
 #include <optional>
 #include <string>
@@ -18,6 +19,9 @@ class Peddlers {
 public:
 	// The entities of the peddlers : colporteur_<i>_<j>, the cell of their village
 	static constexpr auto Prefix = "colporteur_";
+	// The travellers : one village in two, on the road of its peddler, half a day apart (voyageur_<i>_<j> ; who they are, what they say :
+	// Levels/people.miniska)
+	static constexpr auto TravellerPrefix = "voyageur_";
 	static constexpr int Kinds = 4;
 	// Sprites/Charsets/pnj1010 to 1013.png
 	static constexpr int FirstSprite = 1010;
@@ -48,11 +52,14 @@ private:
 	// The block of its route where it is at a time
 	static int placeAt(const Route& route, long long time, int i, int j);
 	std::optional<ska::EntityId> find(const std::string& name) const;
+	// One walker of a road : where it is by now, there (walking) or put there out of sight ; "create" makes it on a block
+	void keep(Route& route, const std::string& name, int wanted, int px, int py, unsigned int ellapsedTime, const std::function<ska::EntityId(worldgen::Block)>& create);
 	void walk(ska::EntityId entity, Route& route, int wanted, unsigned int ellapsedTime);
 
 	CustomEntityManager& m_entityManager;
 	WorldState& m_worldState;
 	std::map<std::pair<int, int>, Route> m_routes;
+	std::map<std::pair<int, int>, Route> m_travellers;
 	std::map<std::pair<int, int>, int> m_warming;
 	std::int64_t m_seed = 0;
 	unsigned int m_settle = SettleTime;
