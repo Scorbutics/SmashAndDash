@@ -1,5 +1,6 @@
 # The ground of an area as a walker meets it, a line per row of blocks : "#" a wall or a character, "~" water, "." free, or the edges it
-# jumps down from (tools/pits) : a letter "a" + the sides (1 north, 2 east, 4 south, 8 west : the cliffs it goes down by, GridMovementSystem::edge).
+# jumps down from (tools/pits) : a letter "a" + the sides (1 north, 2 east, 4 south, 8 west : the cliffs it goes down by, GridMovementSystem::edge) ;
+# a wall that is the rim of a terrace : a capital "A" + its sides (climbed from below it : GridMovementSystem::climb).
 # Usage : ska-console run tools/agent/ground.miniska <width> <height> <x> <y>  (the blocks of the world ; a chunk not loaded is walls)
 Dev = import "bind:ska.dev"
 Map = import "bind:game.map"
@@ -7,6 +8,7 @@ Map = import "bind:game.map"
 SIDES = [256, 512, 1024, 2048]
 WEIGHTS = [1, 2, 4, 8]
 LETTERS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p"]
+CAPITALS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P"]
 
 run = function(args: string[]) do
 	width = (args[0]: int)
@@ -26,6 +28,8 @@ run = function(args: string[]) do
 			end
 			if Map.blockHasProperty(0, x, y, 1)
 				row = row + "~"
+			else if Map.blockFree(x, y) == false && sides > 0
+				row = row + CAPITALS[sides]
 			else if Map.blockFree(x, y) == false
 				row = row + "#"
 			else if sides > 0

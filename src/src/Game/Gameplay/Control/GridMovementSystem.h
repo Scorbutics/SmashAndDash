@@ -73,6 +73,11 @@ public:
 	// Pushing this long (ms) against the edge of a terrace, from above, the player jumps off it (a block lower, up to EdgeReach blocks
 	// further)
 	static constexpr unsigned int EdgePush = 220;
+	// Climbing : pushed against the rim of a terrace above this long (ms), its face (a foot block, its rim of 1 or 2) at most ClimbReach - 1
+	// blocks thick, a hop as high
+	static constexpr unsigned int ClimbPush = 450;
+	static constexpr int ClimbReach = 4;
+	static constexpr float ClimbHopHeight = 40.F;
 	static constexpr int EdgeReach = 4;
 	// Caught by the edge of a wall this long (ms), nothing in front, it is moved off it
 	static constexpr unsigned int CaughtTime = 110;
@@ -126,6 +131,9 @@ private:
 	int wayTo(ska::Point<int> from, ska::Point<int> to) const;
 	// The blocks to jump over off the edge in front of it ; 0 : none, or nowhere to land
 	int edge(ska::EntityId entity, int direction);
+	// Up a terrace : the rim of the one above right ahead (its tiles drop toward the trainer : the bits of the cliffs), the free block past
+	// it : how many blocks (0 : none ; one terrace, never two : ClimbReach)
+	int climb(ska::EntityId entity, int direction);
 	bool step(ska::EntityId entity, GridMovementComponent& grid, int direction, unsigned int duration);
 	// The sounds of the free walk of the player : its steps when it runs, the bump of the wall it is stuck against
 	void walkSounds(ska::EntityId entity, bool running, bool stuck, unsigned int ellapsedTime);

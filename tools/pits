@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """tools/pits [--run ID] [--chunks N] [--at MAP] : can a player walk or jump somewhere it cannot come back from ? The ground of N x N chunks
 around a chunk (tools/agent/ground.miniska : the walls, the water, the edges jumped down from), then the moves of a walker : to a free
-neighbour, both ways ; off an edge, one way (GridMovementSystem::edge : the first free block within 4 below it). From the middle, what is
+neighbour, both ways ; off an edge, one way (GridMovementSystem::edge : the first free block within 4 below it) ; up the rim of a terrace,
+one way (GridMovementSystem::climb : the free block past its face, a foot block and a rim of 1 or 2 blocks). From the middle, what is
 reached and has no way back is a pit : a line each (its blocks, one of them, the edge that leads in). The edge of what is read is a way out
 (no false pit there) ; the water is a wall (a player with no swimmer). Exit 1 when there are."""
 import argparse
@@ -32,7 +33,7 @@ for j in range(cy - half, cy + half + 1):
                 grid[(i * 40 + dx, j * 40 + dy)] = c
 x0, y0 = (cx - half) * 40, (cy - half) * 40
 x1, y1 = (cx + half + 1) * 40 - 1, (cy + half + 1) * 40 - 1
-free = lambda b: grid.get(b, "#") not in "#~"
+free = lambda b: grid.get(b, "#") not in "#~" and not grid.get(b, "#").isupper()
 # Moves : (block -> blocks), walking and jumping
 DIRS = ((0, 1, 4), (1, 0, 2), (0, -1, 1), (-1, 0, 8))   # down : the south side, right : east, up : north, left : west
 moves, jumps = collections.defaultdict(set), {}
@@ -46,7 +47,8 @@ for b, c in grid.items():
         # (The edge : its block or the next one, then the first free block below it)
         for k in (0, 1):
             e = grid.get((b[0] + dx * k, b[1] + dy * k), "#")
-            if e not in "#~." and (ord(e) - ord("a")) & side:
+            # (Its block, free ; or the next one, free or a wall : a rim, GridMovementSystem::edge)
+            if (e.islower() or (k == 1 and e.isupper())) and (ord(e.lower()) - ord("a")) & side:
                 for to in range(k + 1, 5):
                     land = (b[0] + dx * to, b[1] + dy * to)
                     if grid.get(land, "#") == "~":
@@ -56,6 +58,20 @@ for b, c in grid.items():
                         jumps[(b, land)] = True
                         break
                 break
+        # (Up a terrace : the rim right ahead drops toward it, at most 2 blocks of it, then a free block : GridMovementSystem::climb)
+        back_side = {4: 1, 1: 4, 2: 8, 8: 2}[side]
+        rim = lambda to: (lambda r: r.isupper() and (ord(r) - ord("A")) & back_side)(grid.get((b[0] + dx * to, b[1] + dy * to), "#"))
+        rims = 0
+        for to in range(1, 5):
+            if rim(to):
+                rims += 1
+                continue
+            # (The foot of its face : a wall right ahead, the rim behind it)
+            if to == 1 and rim(2) and not free((b[0] + dx, b[1] + dy)):
+                continue
+            if 0 < rims <= 2 and free((b[0] + dx * to, b[1] + dy * to)):
+                moves[b].add((b[0] + dx * to, b[1] + dy * to))
+            break
 # The edge of what was read : a way out
 OUT = "out"
 for b in list(moves):

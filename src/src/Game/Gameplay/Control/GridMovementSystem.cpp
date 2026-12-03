@@ -597,18 +597,29 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 	} else {
 		grid.bumpDirection = -1;
 	}
-	// Off the edge of a terrace
+	// Off the edge of a terrace ; up the rim of the one above (pushed against it longer)
+	const auto pushed = grid.edgePush;
 	grid.edgePush = againstWall && controlled && grid.hopDuration == 0 ? grid.edgePush + ellapsedTime : 0;
-	if (grid.edgePush >= EdgePush) {
+	const auto hop = [&](const int blocks, const float height) {
 		grid.edgePush = 0;
+		grid.velocity = {};
+		grid.forcedSteps = blocks;
+		grid.forcedDirection = direction;
+		grid.forcedDuration = WalkStep * 3 / 4;
+		grid.hopDuration = static_cast<unsigned int>(blocks) * grid.forcedDuration;
+		grid.hopElapsed = 0;
+		grid.hopHeight = height;
+	};
+	if (pushed < EdgePush && grid.edgePush >= EdgePush) {
 		if (const auto blocks = edge(entity, direction); blocks > 0) {
-			grid.velocity = {};
-			grid.forcedSteps = blocks;
-			grid.forcedDirection = direction;
-			grid.forcedDuration = WalkStep * 3 / 4;
-			grid.hopDuration = static_cast<unsigned int>(blocks) * grid.forcedDuration;
-			grid.hopElapsed = 0;
-			grid.hopHeight = LedgeHopHeight;
+			hop(blocks, LedgeHopHeight);
+		}
+	}
+	if (grid.edgePush >= ClimbPush) {
+		grid.edgePush = 0;
+		if (const auto blocks = climb(entity, direction); blocks > 0) {
+			SLOG(ska::LogLevel::Info) << "Climb : up a terrace, " << blocks << " blocks";
+			hop(blocks, ClimbHopHeight);
 		}
 	}
 	if (controlled) {
@@ -749,6 +760,46 @@ int GridMovementSystem::edge(ska::EntityId entity, int direction) {
 			}
 		}
 		return 0;
+	}
+	return 0;
+}
+
+int GridMovementSystem::climb(ska::EntityId entity, int direction) {
+	// (Directions : 0 down, 1 right, 2 up, 3 left ; the bits of the cliffs : a tile that drops toward a direction, as edge)
+	constexpr unsigned int Down[4] = { 1024, 512, 256, 2048 };
+	const auto toward = Down[(direction + 2) % 4];
+	const auto& world = m_worldState.getWorld();
+	const auto blockSize = static_cast<float>(world.getBlockSize());
+	const auto& position = m_componentAccessor.get<ska::PositionComponent>(entity);
+	const auto vector = DirectionVector(direction);
+	const auto bx = static_cast<int>(std::lround(static_cast<float>(position.x) / blockSize));
+	const auto by = static_cast<int>(std::lround(static_cast<float>(position.y) / blockSize));
+	const auto& profile = world.getCollisionProfile();
+	const auto tileAt = [&](const int to) {
+		const auto x = bx + to * static_cast<int>(vector.x), y = by + to * static_cast<int>(vector.y);
+		return x < 0 || y < 0 ? nullptr : profile.getBlock(0, static_cast<std::size_t>(x), static_cast<std::size_t>(y));
+	};
+	const auto rim = [&](const int to) { const auto* tile = tileAt(to); return tile != nullptr && (tile->properties.bitMask & toward) != 0; };
+	auto rims = 0;
+	for (auto to = 1; to <= ClimbReach; to++) {
+		const auto* tile = tileAt(to);
+		if (tile == nullptr || (tile->properties.bitMask & ska::TILE_PROPERTY_WATER) != 0) {
+			return 0;
+		}
+		// (The rim, still : a tile of the terrace above that drops toward the trainer)
+		if (rim(to)) {
+			rims++;
+			continue;
+		}
+		// (The foot of its face right ahead, a wall of the lower terrace, the rim behind it ; else a wall of another kind : a house, a tree)
+		if (to == 1 && rim(2) && !m_worldState.freeBlock(bx + static_cast<int>(vector.x), by + static_cast<int>(vector.y))) {
+			continue;
+		}
+		if (rims == 0 || rims > 2) {
+			return 0;
+		}
+		const auto x = bx + to * static_cast<int>(vector.x), y = by + to * static_cast<int>(vector.y);
+		return m_worldState.freeBlock(x, y) ? to : 0;
 	}
 	return 0;
 }

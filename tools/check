@@ -97,6 +97,8 @@ RULES = (
     (r"Levels/(crack|white)\.miniska|tools/cases/ending\.py|tools/assets/crack_sprite\.py|tools/render3d/scenes/crack\.js", ("build", "tests", "cases:ending,roof,tower")),
     # The lairs and their guardians ; the water Pokemon from the shore
     (r"Levels/lair\.miniska|tools/cases/lair\.py", ("build", "tests", "cases:lair")),
+    # Climbing the terraces (GridMovementSystem::climb) and its audit
+    (r"tools/cases/climb\.py|tools/pits|tools/agent/ground\.miniska", ("build", "tests", "cases:climb,home")),
     # The way home (and the audit of the pits it gets the trainer out of)
     (r"Levels/home\.miniska|tools/cases/home\.py|tools/pits|tools/agent/ground\.miniska", ("build", "tests", "cases:home")),
     # (Its tool of the look : nobody's game)
