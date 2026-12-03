@@ -136,8 +136,8 @@ int BattleRules::testAttacks(const std::string& player, const std::vector<bool>&
 	return skill >= 0 && skill < static_cast<ska::Integer>(ready.size()) ? static_cast<int>(skill) : -1;
 }
 
-int BattleRules::testMoves(const std::string& player, int distance, int reach, int window, int idle) {
-	return static_cast<int>(std::clamp(call(TestPlayersFile, "moves", { Word(player), Number(distance), Number(reach), Number(window), Number(idle) }, 0), ska::Integer{ 0 }, ska::Integer{ 4 }));
+int BattleRules::testMoves(const std::string& player, int distance, int reach, int window, int idle, bool around) {
+	return static_cast<int>(std::clamp(call(TestPlayersFile, "moves", { Word(player), Number(distance), Number(reach), Number(window), Number(idle), ska::NodeValue{ around } }, 0), ska::Integer{ 0 }, ska::Integer{ 4 }));
 }
 
 DodgeRules BattleRules::dodgeRules() {

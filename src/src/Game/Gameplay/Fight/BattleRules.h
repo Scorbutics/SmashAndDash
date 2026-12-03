@@ -183,7 +183,7 @@ public:
 	// it uses (-1 : none), how it moves
 	bool testDodges(const std::string& player, int shown, int left, int reaction);
 	int testAttacks(const std::string& player, const std::vector<bool>& ready, const std::vector<int>& powers, const std::vector<int>& startups, int window, int idle);
-	int testMoves(const std::string& player, int distance, int reach, int window, int idle);
+	int testMoves(const std::string& player, int distance, int reach, int window, int idle, bool around);
 
 	// The dodge and the souffle (Data/Battle/dodge.miniska)
 	DodgeRules dodgeRules();

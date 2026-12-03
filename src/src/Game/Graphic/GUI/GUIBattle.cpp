@@ -294,6 +294,7 @@ void GUIBattle::renderGround(ska::Renderer& renderer) const {
 		return;
 	}
 	renderArena(renderer);
+	renderTelegraphs(renderer);
 
 	// A ring under each fighter : blue for the player, red for the opponent
 	for (const auto entity : m_stage.fighters) {
@@ -306,6 +307,82 @@ void GUIBattle::renderGround(ska::Renderer& renderer) const {
 		const auto ringX = drawn.position.x + drawn.width / 2 - static_cast<int>(ring.getWidth()) / 2;
 		const auto ringY = drawn.position.y + drawn.height - static_cast<int>(ring.getHeight()) / 2 - 6;
 		renderer.render(ring, ringX, ringY, nullptr);
+	}
+}
+
+namespace {
+	// A shape on the ground, convex : filled a row after the other, its ends of each row darker (its edge)
+	template <class Inside>
+	void GroundShape(const Ui::Canvas& canvas, ska::Point<int> at, int reach, const Inside& inside, const ska::Color& fill, const ska::Color& edge) {
+		constexpr auto Cell = 5;
+		for (auto y = -reach; y <= reach; y += Cell) {
+			auto first = reach + Cell, last = -reach - Cell;
+			for (auto x = -reach; x <= reach; x += Cell) {
+				if (inside(static_cast<float>(x), static_cast<float>(y))) {
+					first = std::min(first, x);
+					last = x;
+				}
+			}
+			if (last < first) {
+				continue;
+			}
+			canvas.fill(fill, ska::Rectangle{ at.x + first, at.y + y, last - first + Cell, Cell });
+			canvas.fill(edge, ska::Rectangle{ at.x + first, at.y + y, Cell, Cell });
+			canvas.fill(edge, ska::Rectangle{ at.x + last, at.y + y, Cell, Cell });
+		}
+	}
+}
+
+// What an attack prepared will reach, on the ground : a cone (a hit), a line (a projectile, a dash), a circle (around it), a
+// ring (itself). It fills as the attack comes ; a heavy one is painted stronger
+void GUIBattle::renderTelegraphs(ska::Renderer& renderer) const {
+	if (m_stage.phase() != BattlePhase::Fight || m_stage.turn.active()) {
+		return;
+	}
+	const auto canvas = Ui::Canvas{ renderer };
+	for (const auto entity : m_stage.fighters) {
+		const auto* state = fighter(entity);
+		if (state == nullptr || !visible(entity) || state->knockedOut || state->windUp == 0 || state->pendingSkill < 0 || !m_entities.hasComponent<SkillsHolderComponent>(entity)) {
+			continue;
+		}
+		const auto& skill = m_entities.getComponent<SkillsHolderComponent>(entity).skills[static_cast<std::size_t>(state->pendingSkill)];
+		const auto at = toScreen(ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(entity), m_entities.getComponent<ska::HitboxComponent>(entity)));
+		const auto progress = state->windUpDuration == 0 ? 1.F : 1.F - static_cast<float>(state->windUp) / static_cast<float>(state->windUpDuration);
+		const auto foe = state->team != 0;
+		const auto fill = skill.heavy ? Theme::color("telegraph.heavy") : (foe ? Theme::color("telegraph.foe") : Theme::color("telegraph.own"));
+		const auto edge = skill.heavy ? Theme::color("telegraph.heavy.edge") : (foe ? Theme::color("telegraph.foe.edge") : Theme::color("telegraph.own.edge"));
+		const auto direction = state->attackDirection;
+		const auto range = static_cast<float>(skill.range);
+		const auto draw = [&](const float part, const bool outline) {
+			const auto length = std::max(1.F, range * part);
+			const auto border = outline ? edge : fill;
+			switch (skill.kind) {
+			case SkillKind::Contact:
+				// In front : less than 70 degrees from its direction (BattleSystem::contact)
+				GroundShape(canvas, at, static_cast<int>(length), [&](const float x, const float y) {
+					const auto distance = std::sqrt(x * x + y * y);
+					return distance <= length && (distance < 12.F || (x * direction.x + y * direction.y) / distance >= 0.34F);
+				}, fill, border);
+				break;
+			case SkillKind::Projectile:
+			case SkillKind::Dash:
+				GroundShape(canvas, at, static_cast<int>(length), [&](const float x, const float y) {
+					const auto along = x * direction.x + y * direction.y;
+					return along >= 0.F && along <= length && std::abs(y * direction.x - x * direction.y) <= 20.F;
+				}, fill, border);
+				break;
+			case SkillKind::Area:
+				GroundShape(canvas, at, static_cast<int>(length), [&](const float x, const float y) { return x * x + y * y <= length * length; }, fill, border);
+				break;
+			case SkillKind::Self: {
+				const auto ring = 34.F * std::max(0.3F, part);
+				GroundShape(canvas, at, static_cast<int>(ring), [&](const float x, const float y) { return x * x + y * y <= ring * ring; }, fill, border);
+				break;
+			}
+			}
+		};
+		draw(1.F, true);
+		draw(progress, false);
 	}
 }
 

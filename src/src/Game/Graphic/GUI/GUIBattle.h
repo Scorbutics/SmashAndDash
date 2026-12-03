@@ -35,6 +35,7 @@ public:
 
 	void graphicUpdate(unsigned int ellapsedTime, ska::DrawableContainer& drawables);
 
+	void renderTelegraphs(ska::Renderer& renderer) const;
 	void renderGround(ska::Renderer& renderer) const;
 	// Over the world, zoomed with it : the damage, the impacts, the arrow over the Pokemon of the player
 	void renderWorldOverlay(ska::Renderer& renderer) const;

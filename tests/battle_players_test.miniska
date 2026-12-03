@@ -15,8 +15,9 @@ run = function(args: string[]) do
 	Test.equal((Players.attacks("punisher", ready, powers, startups, 0, 0): string), "-1", "it waits")
 	Test.equal((Players.attacks("punisher", ready, powers, startups, 300, 0): string), "0", "what fits in the window")
 	Test.equal((Players.attacks("punisher", ready, powers, startups, 0, 3000): string), "1", "out of patience")
-	Test.equal((Players.moves("attacker", 300, 0, 0, 0): string), "1", "the attacker walks in")
-	Test.equal((Players.moves("stoic", 100, 0, 0, 0): string), "2", "nothing ready : it steps back")
-	Test.equal((Players.moves("punisher", 170, 96, 0, 0): string), "3", "it waits around")
-	Test.equal((Players.moves("punisher", 170, 96, 300, 0): string), "1", "a window : it goes in")
+	Test.equal((Players.moves("attacker", 300, 0, 0, 0, false): string), "1", "the attacker walks in")
+	Test.equal((Players.moves("stoic", 100, 0, 0, 0, false): string), "2", "nothing ready : it steps back")
+	Test.equal((Players.moves("punisher", 170, 96, 0, 0, false): string), "3", "it waits around")
+	Test.equal((Players.moves("punisher", 170, 96, 300, 0, false): string), "1", "a window : it goes in")
+	Test.equal((Players.moves("punisher", 100, 96, 0, 0, true): string), "2", "inside an attack around : out")
 end

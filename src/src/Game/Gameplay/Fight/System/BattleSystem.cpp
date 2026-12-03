@@ -228,7 +228,13 @@ void BattleSystem::playTest(ska::EntityId entity, FighterComponent& fighter) {
 		lastUse = std::max(lastUse, fighter.lastUses[index]);
 	}
 	const auto idle = static_cast<int>(m_time - lastUse);
-	fighter.intent = static_cast<FighterIntent>(m_rules.testMoves(m_testPlayer, static_cast<int>(pixels), reach, window, idle));
+	// An attack around it prepared, it is inside
+	auto around = false;
+	if (enemy.windUp > 0 && enemy.pendingSkill >= 0) {
+		const auto& prepared = m_componentAccessor.get<SkillsHolderComponent>(fighter.opponent).skills[static_cast<std::size_t>(enemy.pendingSkill)];
+		around = prepared.kind == SkillKind::Area && pixels <= static_cast<float>(prepared.range);
+	}
+	fighter.intent = static_cast<FighterIntent>(m_rules.testMoves(m_testPlayer, static_cast<int>(pixels), reach, window, idle, around));
 	const auto skill = m_rules.testAttacks(m_testPlayer, ready, powers, startups, window, idle);
 	if (skill >= 0) {
 		useSkill(static_cast<unsigned int>(skill), entity);
@@ -305,14 +311,11 @@ void BattleSystem::createSkill(const unsigned int index, ska::EntityId from) {
 	if (index >= shc.skills.size()) {
 		return;
 	}
-	const auto target = m_componentAccessor.get<FighterComponent>(from).opponent;
-
-	// From the side of the fighter facing its target, towards the target (where it is now)
+	// From the side of the fighter, where it aimed as it began to prepare it (shown on the ground : it can be stepped aside)
 	const auto origin = center(from);
-	const auto aim = center(target);
-	const auto toTarget = aim - origin;
-	const auto length = std::sqrt(toTarget.x * toTarget.x + toTarget.y * toTarget.y);
-	const auto direction = length < 0.001F ? ska::Point<float>{ 1.F, 0.F } : ska::Point<float>{ toTarget.x / length, toTarget.y / length };
+	const auto direction = m_componentAccessor.get<FighterComponent>(from).attackDirection;
+	const auto range = static_cast<float>(shc.skills[index].range);
+	const auto aim = ska::Point<float>{ origin.x + direction.x * range, origin.y + direction.y * range };
 	const auto& hc = m_componentAccessor.get<ska::HitboxComponent>(from);
 	const auto front = static_cast<float>(std::max(hc.width, hc.height)) / 2.F;
 	const auto start = ska::Point<float>{ origin.x + direction.x * front, origin.y + direction.y * front };

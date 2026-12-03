@@ -181,6 +181,16 @@ def moves(data, all_species):
 
 def skill_text(m):
     damage, contact = max(6, min(21, round(7 + m["power"] * 0.14))), m["physical"]
+    # The timings spread out : a poke is quick, a heavy one is seen coming (long to prepare, stronger)
+    heavy = damage >= 20
+    if heavy:
+        damage, startup, recovery = damage * 4 // 3, 550, 450
+    elif contact:
+        startup, recovery = (180, 250) if damage <= 14 else (260, 300)
+    else:
+        startup, recovery = (280 if damage <= 14 else 340), 250
+    weight = "\nweight=heavy" if heavy else ""
+    cooldown = max(5000 if heavy else 1400, min(8000, 1000 + m["power"] * 40))
     sprite = SPRITES.get(m["type"], 1)
     return f"""[Description]
 name={m['name']}
@@ -193,10 +203,10 @@ context=0
 id={sprite}
 
 [Stats]
-cooldown={max(1400, min(8000, 1000 + m['power'] * 40))}
+cooldown={cooldown}
 blocks_range={2 if contact else 6}
-startup={220 if contact else 300}
-recovery={300 if contact else 250}
+startup={startup}
+recovery={recovery}{weight}
 
 [Particle]
 damage={damage}

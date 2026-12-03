@@ -66,6 +66,8 @@ public:
 	int fixedDamage = 0;
 	// A contact skill shows its sprite where it hits ([Particle] show_sprite, 1 by default)
 	bool showSprite = true;
+	// A heavy one ([Stats] weight=heavy) : long to prepare, strong ; two of them that meet make a clash
+	bool heavy = false;
 	// Milliseconds before the skill goes (the Pokemon prepares it) and after it (the Pokemon recovers) : it cannot move,
 	// it can be hit ([Stats] startup, recovery)
 	unsigned int startup = 0;

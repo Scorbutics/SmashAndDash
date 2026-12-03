@@ -48,7 +48,11 @@ attacks = function(player: string, ready: bool[], powers: int[], startups: int[]
 end
 
 # How it moves : "distance" to its opponent, "reach" of its longest ready skill that hits (0 : none ready), in pixels
-moves = function(player: string, distance: int, reach: int, window: int, idle: int) : int do
+moves = function(player: string, distance: int, reach: int, window: int, idle: int, around: bool) : int do
+	# Inside an attack around, being prepared : it walks out
+	if player == "punisher" && around
+		return Retreat
+	end
 	hunting = player != "punisher" || window > 0 || idle >= Patience
 	if player == "attacker" || (reach > 0 && hunting)
 		if distance > reach - 16
