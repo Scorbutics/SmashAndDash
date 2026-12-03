@@ -18,6 +18,13 @@ HOLDS = [
 	"L'Au-delà : rien n'y est encore tout à fait dessiné. Des îles blanches, des tours, un lac gelé, dit-on."
 ]
 
+# The colour of each season, in a sentence (Levels/season.miniska : 0 spring .. 3 winter)
+COLOURS = ["du printemps", "de l'été", "de l'automne", "de l'hiver"]
+# The land whose Croquis teaches each season (World/Dungeon/Croquis.cpp, the plans : the Marees spring, the Pinceaux summer, the Forges
+# autumn, the Racines winter)
+TAUGHT = [3, 0, 2, 1]
+Valley = 4
+
 absolute = function(value: int) : int do
 	if value < 0
 		return -value
@@ -109,6 +116,59 @@ field = function(line: string, k: int) : int do
 		end
 	end
 	return (word: int)
+end
+
+# The block of the world in front of the workshop of the start ([] : none, no infinite world)
+home = function() : int[] do
+	map = Map.homeMap()
+	if map.size() < 3
+		return []: int
+	end
+	parts = []: int
+	word = ""
+	for(i = 2
+	 i < map.size()
+	 i = i + 1) do
+		if map[i] == "_"
+			parts = parts + (word: int)
+			word = ""
+		else
+			word = word + map[i]
+		end
+	end
+	parts = parts + (word: int)
+	if parts.size() != 2
+		return []: int
+	end
+	return [parts[0] * 40 + Map.homeX(), parts[1] * 40 + Map.homeY()]
+end
+
+# Where a tint opens a way out of the valley, as told when it is learned ("" : none)
+opens = function(season: int) : string do
+	bit = 1
+	for(s = 0
+	 s < season
+	 s = s + 1) do
+		bit = bit * 2
+	end
+	at = home()
+	told = ""
+	Map.crossings() | (line, k) do
+		a = field(line, 1)
+		b = field(line, 2)
+		if told == "" && (a == Valley || b == Valley) && field(line, 5) == bit
+			land = a
+			if land == Valley
+				land = b
+			end
+			told = "La pierre du passage vers " + LANDS[land] + " la prendra"
+			if at.size() == 2
+				told = told + ", vers " + compass(field(line, 3) - at[0], field(line, 4) - at[1]) + " de la vallée"
+			end
+			told = told + "."
+		end
+	end
+	return told
 end
 
 # An Etude as a hint (a line of Map.etudes) : what it is, between which lands, which way from (x, y)

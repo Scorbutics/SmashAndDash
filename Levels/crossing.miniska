@@ -3,7 +3,8 @@
 # the first time, it takes a drop of paint of that season, then it is free. The season painted is the one of the crossing (the variable
 # passage_<k> : 1 + the season ; WorldStreamer reads it as its chunks come) : the one it needs opens it (into the Marees : the summer, its
 # shallow water dries). The generator places them (InfiniteWriter::write) : place, <k>, <side>, <x>, <y>, <tints> (a bit a season) ;
-# talked to : use, <k>, <tints>, <side> (what lies beyond it : its land, what it holds ; never the season it needs). The tools : paint, <k>,
+# talked to : use, <k>, <tints>, <side> (what lies beyond it : its land, what it holds ; the colour it waits for, and where a colour not known
+# is learned : the Croquis of a land, Levels/hints.miniska TAUGHT). The tools : paint, <k>,
 # <tints>, <season> (as chosen at the stone).
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
@@ -68,6 +69,17 @@ paint = function(k: int, tints: int, season: int) do
 	reload()
 	if needs(tints, season)
 		GameDialog.message("La couleur prend. Le passage s'éveille : " + Season.Names[season] + ".")
+		# (The way out of the valley open : the Croquis of the land beyond shows its light, Graphic/GUI/Landmarks)
+		lands = Map.crossing(k)
+		if lands.size() == 2 && (lands[0] == Hints.Valley || lands[1] == Hints.Valley)
+			land = lands[0]
+			if land == Hints.Valley
+				land = lands[1]
+			end
+			if land >= 0 && land < 4
+				Engine.setVariable("w_croquis_" + ((land + 1): string) + "_open", 1)
+			end
+		end
 	else
 		GameDialog.message("La couleur sèche, et rien ne bouge.")
 	end
@@ -87,6 +99,38 @@ beyond = function(k: int, side: int) : string do
 	return "Au-delà : " + Hints.LANDS[land] + ". " + Hints.HOLDS[land]
 end
 
+# The crossing open with the season painted (none : 0)
+open = function(tints: int, painted: int) : bool do
+	return painted > 0 && needs(tints, painted - 1)
+end
+
+# The colour the stone waits for, and where each one not known is learned (the Croquis of a land)
+waits = function(tints: int) : string[] do
+	lines = []: string
+	wanted = []: int
+	for(s = 0
+	 s < 4
+	 s = s + 1) do
+		if needs(tints, s)
+			wanted = wanted + s
+		end
+	end
+	if wanted.size() == 0
+		return lines
+	end
+	text = "Elle attend la couleur " + Hints.COLOURS[wanted[0]]
+	if wanted.size() > 1
+		text = text + ", puis celle " + Hints.COLOURS[wanted[1]]
+	end
+	lines = lines + (text + ".")
+	wanted | (s) do
+		if known(s) == false
+			lines = lines + ("La couleur " + Hints.COLOURS[s] + " s'apprend en achevant la toile qui attend chez " + Hints.LANDS[Hints.TAUGHT[s]] + ", près de la rive où arrive le chemin de la vallée.")
+		end
+	end
+	return lines
+end
+
 use = function(k: int, tints: int, side: int) do
 	painted = Engine.variable(variable(k))
 	if painted > 0
@@ -97,6 +141,11 @@ use = function(k: int, tints: int, side: int) do
 	told = beyond(k, side)
 	if told.size() > 0
 		GameDialog.message(told)
+	end
+	if open(tints, painted) == false
+		waits(tints) | (line) do
+			GameDialog.message(line)
+		end
 	end
 	# (The seasons the trainer knows, as they come : which one opens the way is for it to find)
 	choices = []: string

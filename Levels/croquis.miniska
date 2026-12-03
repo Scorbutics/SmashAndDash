@@ -13,6 +13,7 @@ GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Carnet = import "bind:game.carnet"
 Season = import "wd:Levels/season"
+Hints = import "wd:Levels/hints"
 
 # Sprites/Charsets : an easel, its canvas white ; painted ; a pot of paint
 White = 943
@@ -160,7 +161,13 @@ finish = function(id: int) do
 		end
 	else if Carnet.claim("teinte_" + (teaches: string))
 		GameDialog.message("Dans le dernier trait, une couleur que tu ne connaissais pas : " + Season.Names[teaches] + ".¤Les pierres des passages la prendront désormais.")
+		where = Hints.opens(teaches)
+		if where.size() > 0
+			GameDialog.message(where)
+		end
 	end
+	# (Its way no more on the edge of the screen : Graphic/GUI/Landmarks, w_croquis_<id>.landmark)
+	Engine.setVariable(room(id) + "_done", 1)
 end
 
 # Its canvas outdoors, as its chunk comes : what it is kept (its room needs it before it comes)
@@ -177,6 +184,12 @@ entrance = function(args: string[]) do
 		sprite = Painted
 	end
 	placed(prefix(id) + "toile", sprite, (args[1]: int), (args[2]: int), ["enter", args[3]])
+	# (The Croquis of a land : its light on the edge of the screen once the trainer is in that land, Graphic/GUI/Landmarks ; or once the
+	# stone of the way there is opened, Levels/crossing.miniska)
+	player = Engine.entity("trainer")
+	if id > 0 && Map.landAt(Map.blockX(player), Map.blockY(player)) == id - 1
+		Engine.setVariable(room(id) + "_open", 1)
+	end
 end
 
 run = function(args: string[]) do

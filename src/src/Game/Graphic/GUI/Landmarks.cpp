@@ -57,6 +57,10 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 			if (in >> landmark.x >> landmark.y) {
 				const auto variable = [this](const std::string& v) { return m_worldState.getSaveGame().getGameVariable(v); };
 				landmark.over = variable(landmark.id + "_done") != 0;
+				// (The Croquis of a land : its light once that land is open, Levels/croquis.miniska, crossing.miniska)
+				if (Kind(landmark.id) == "croquis" && landmark.id != "w_croquis") {
+					landmark.over = landmark.over || variable(landmark.id + "_open") == 0;
+				}
 				// (The white tower : its sketch until its crown is scraped ; its way shown once the fresco told where it is)
 				if (!white.empty() && landmark.id == white) {
 					landmark.sketch = variable(landmark.id + "_grattee") == 0;

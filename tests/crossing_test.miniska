@@ -1,0 +1,58 @@
+# The stones of the crossings (Levels/crossing.miniska) : the colour each one waits for and where a colour not known is learned ; a way out of
+# the valley opened shows the light of the Croquis of the land beyond ; a tint learned says where it opens (Levels/hints.miniska opens)
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+Map = import "bind:game.map"
+Carnet = import "bind:game.carnet"
+Crossing = import "wd:Levels/crossing"
+Hints = import "wd:Levels/hints"
+
+# (The tints : a bit a season, 1 spring, 2 summer, 4 autumn, 8 winter)
+Winter = 8
+
+run = function(args: string[]) do
+	Engine.forget()
+	Carnet.forget()
+	Map.peopleForget()
+
+	# The colour it waits for, and where it is learned while it is not known : the winter, the Croquis of the Racines
+	told = Crossing.waits(Winter)
+	Test.equal((told.size(): string), "2", "what it waits for, where it is learned")
+	Test.equal(told[0], "Elle attend la couleur de l'hiver.", "the colour it waits for")
+	Test.equal(told[1], "La couleur de l'hiver s'apprend en achevant la toile qui attend chez les Racines, près de la rive où arrive le chemin de la vallée.", "where it is learned")
+	Carnet.claim("teinte_3")
+	Test.equal((Crossing.waits(Winter).size(): string), "1", "known : where it is learned not told")
+	# (Each season its land : spring the Marees, summer the Pinceaux, autumn the Forges)
+	Carnet.forget()
+	Test.equal(Crossing.waits(1)[1], "La couleur du printemps s'apprend en achevant la toile qui attend chez les Marées, près de la rive où arrive le chemin de la vallée.", "spring : the Marees")
+	Test.equal(Crossing.waits(2)[1], "La couleur de l'été s'apprend en achevant la toile qui attend chez les Pinceaux, près de la rive où arrive le chemin de la vallée.", "summer : the Pinceaux")
+	Test.equal(Crossing.waits(4)[1], "La couleur de l'automne s'apprend en achevant la toile qui attend chez les Forges, près de la rive où arrive le chemin de la vallée.", "autumn : the Forges")
+	# An Etude : its two colours
+	Test.equal(Crossing.waits(1 + 2)[0], "Elle attend la couleur du printemps, puis celle de l'été.", "an Etude : two colours")
+
+	# Open : painted the season it needs
+	Test.check(Crossing.open(Winter, 4), "painted winter : open")
+	Test.check(Crossing.open(Winter, 1) == false, "painted spring : not open")
+	Test.check(Crossing.open(Winter, 0) == false, "not painted : not open")
+
+	# The way out of the valley into the Forges opened : the light of their Croquis (w_croquis_3) ; another season : nothing
+	Engine.forget()
+	Carnet.claim("passage_paye_5")
+	Map.setCrossing([4, 2])
+	Crossing.paint(5, Winter, 0)
+	Test.equal((Engine.variable("w_croquis_3_open"): string), "0", "the wrong colour : the land not open")
+	Crossing.paint(5, Winter, 3)
+	Test.equal((Engine.variable("w_croquis_3_open"): string), "1", "opened : the light of the Croquis of the Forges")
+	# (Between two lands : no Croquis of the valley's way)
+	Engine.forget()
+	Map.setCrossing([1, 2])
+	Carnet.claim("passage_paye_6")
+	Crossing.paint(6, 1 + 8, 3)
+	Test.equal(((Engine.variable("w_croquis_3_open") + Engine.variable("w_croquis_2_open")): string), "0", "an Etude opened : no Croquis light")
+
+	# A tint learned : where it opens a way out of the valley (the winter : the way to the Forges) ; no such way : nothing
+	Map.setCrossings(["2 4 1 1000 1200 1", "5 4 2 1300 900 8", "6 1 2 1500 1500 9"])
+	Test.equal(Hints.opens(3), "La pierre du passage vers les Forges la prendra.", "winter : the way to the Forges")
+	Test.equal(Hints.opens(0), "La pierre du passage vers les Racines la prendra.", "spring : the way to the Racines")
+	Test.equal(Hints.opens(2), "", "autumn : no way of the valley here")
+end

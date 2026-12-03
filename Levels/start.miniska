@@ -14,6 +14,8 @@ Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
+Season = import "wd:Levels/season"
+Hints = import "wd:Levels/hints"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Party = import "bind:game.party"
@@ -356,6 +358,13 @@ canvas = function(faction: int, species: int) do
 	GameDialog.message("La pierre se fend, la couleur coule... " + Party.speciesOf(species) + " s'éveille et te rejoint !")
 	GameDialog.message(Faction.NAMES[faction] + " n'oublieront pas ton choix. Tu reçois " + (Balls: string) + " " + Bag.name(Ball) + " et " + (Potions: string) + " " + Bag.name(Potion) + ".")
 	GameDialog.message("On te confie ton Carnet : sa première page est déjà peinte. Le reste est à toi.")
+	# (Its tint : where it opens a way out of the valley)
+	first = "Sur ta palette, une première couleur : " + Season.Names[TINTS[faction]] + "."
+	where = Hints.opens(TINTS[faction])
+	if where.size() > 0
+		first = first + "¤" + where
+	end
+	GameDialog.message(first)
 	# (The first Croquis : the run ; its way on the edge of the screen until it is painted, Graphic/GUI/Landmarks)
 	GameDialog.message("Non loin du village, une toile blanche attend sur son chevalet : son croquis apprend à courir, dit-on.¤Une lueur t'en montre le chemin.")
 end
