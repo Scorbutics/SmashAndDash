@@ -28,6 +28,8 @@ namespace chunks {
 		// The chunks to write, the most urgent first (replaces the wishes before)
 		void wish(std::vector<Coordinates> chunks);
 		// A chunk written now (waits for the thread)
+		// A chunk to write again (its files broken : its marker removed) : not known as written any more
+		void forget(Coordinates c);
 		void now(Coordinates c);
 		// A step of the game : synchronous, the first chunk wished written
 		void step();

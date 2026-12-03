@@ -718,6 +718,15 @@ int WorldStreamer::paperAlpha(const int x, const int y, const int i, const int j
 
 WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::Images images) {
 	const auto name = m_grid.name(c);
+	// (A chunk whose files cannot be read, a world that writes its chunks : written again at once, read again ; else nothing to play)
+	if (!images.error.empty() && generating()) {
+		SLOG(ska::LogLevel::Warn) << "Chunk " << name << " : " << images.error << " : written again";
+		std::error_code ignored;
+		std::filesystem::remove(std::filesystem::path{ WorldDirectory() } / name / "scripts.data", ignored);
+		m_generator->forget(c);
+		m_generator->now(c);
+		images = chunks::Decode(chunks::Read(pathsOf(c)));
+	}
 	if (!images.error.empty()) {
 		ska::ExceptionTrigger<ska::CorruptedFileException>("Chunk " + name + " : " + images.error);
 	}

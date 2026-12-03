@@ -152,6 +152,16 @@ void chunks::Generator::wish(std::vector<Coordinates> chunks) {
 	m_state->wishes.assign(chunks.begin(), chunks.end());
 }
 
+void chunks::Generator::forget(Coordinates c) {
+#ifndef __EMSCRIPTEN__
+	auto lock = std::unique_lock<std::mutex>{ m_state->mutex, std::defer_lock };
+	if (!m_state->synchronous) {
+		lock.lock();
+	}
+#endif
+	m_state->written.erase(c);
+}
+
 void chunks::Generator::now(Coordinates c) {
 	if (written(c)) {
 		return;
