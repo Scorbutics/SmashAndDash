@@ -1,18 +1,24 @@
-# The bond between the trainer and its Pokemon during a battle : a gauge (0 .. 100) that fills when something happens
-# (the events of Data/Battle/lines.miniska, and "encourage" : the trainer said a line). Full, the player unleashes the
-# strongest skill of its Pokemon (a cinematic : the battle stops, the trainer calls the skill, a ring closes on the
-# Pokemon : pressed when it closes, the hit is perfect). Called by the battle (it cannot wait).
+# The bond between the trainer and its Pokemon during a battle : a gauge (0 .. 100) that fills mostly from reading the
+# opponent (the events of Data/Battle/lines.miniska, "punish" : it hits while the other recovers, "interrupt" : while it
+# prepares, "opening", and "encourage" : the trainer said a line). Full, the trainer makes one call (F, then) :
+#   a skill key : that skill unleashed (a cinematic : the battle stops, the trainer calls it, a ring closes on the Pokemon :
+#     pressed when it closes, the hit is perfect) ; a hit cannot be interrupted, a projectile is bigger, an area wider, a
+#     skill on itself heals its status
+#   the dodge key : "Tiens bon !" : out of the stun, its souffle full
+# Called by the battle (it cannot wait).
 
 # How much an event fills the gauge (the other events : not at all)
 Gains = [
-	"hit": 6,
-	"super": 12,
-	"weak": 3,
-	"hurt": 9,
-	"low": 25,
-	"dodge": 10,
-	"opening": 15,
-	"encourage": 5
+	"hit": 4,
+	"super": 10,
+	"weak": 2,
+	"hurt": 3,
+	"low": 15,
+	"dodge": 2,
+	"punish": 14,
+	"interrupt": 14,
+	"opening": 25,
+	"encourage": 3
 ]
 
 gain = function(event: string) : int do
@@ -25,4 +31,14 @@ power = function(perfect: bool) : int do
 		return 300
 	end
 	return 200
+end
+
+# How long the call waits for the player (milliseconds)
+callTime = function() : int do
+	return 2000
+end
+
+# The Pokemon of a test player (the AI) : stunned and low, it holds on rather than strikes ? (hp : percents)
+holds = function(stunned: bool, health: int) : bool do
+	return stunned && health < 35
 end

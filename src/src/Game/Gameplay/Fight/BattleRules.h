@@ -143,6 +143,9 @@ public:
 	// the damage of the skill unleashed (percents), more for a perfect timing
 	int bondGain(const std::string& event);
 	int bondPower(bool perfect);
+	// How long a call waits (ms) ; a Pokemon played by the AI, stunned and low, holds on rather than strikes
+	unsigned int bondCallTime();
+	bool bondHolds(bool stunned, int health);
 	// The turns (Data/Battle/clash.miniska, their script : turn.miniska) : heavy attacks that meet make a clash ? (by the
 	// grade of the opponent), a Pokemon of the game answers a heavy one with its own ? ; the share of its hit points at which
 	// a strong one has its clash ; an attack through a dodge "age" ms after it started makes an opening, the least time

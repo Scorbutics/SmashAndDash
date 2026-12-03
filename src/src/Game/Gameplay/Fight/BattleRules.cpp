@@ -428,6 +428,14 @@ int BattleRules::bondGain(const std::string& event) {
 	return static_cast<int>(std::clamp(call(m_bondFile, "gain", { Text(event) }, fallback), ska::Integer{ 0 }, ska::Integer{ 100 }));
 }
 
+unsigned int BattleRules::bondCallTime() {
+	return static_cast<unsigned int>(std::clamp(call(m_bondFile, "callTime", {}, ska::Integer{ 2000 }), ska::Integer{ 500 }, ska::Integer{ 10000 }));
+}
+
+bool BattleRules::bondHolds(bool stunned, int health) {
+	return callBool(m_bondFile, "holds", { ska::NodeValue{ stunned }, ska::NodeValue{ static_cast<ska::Integer>(health) } }, false);
+}
+
 int BattleRules::bondPower(bool perfect) {
 	return static_cast<int>(std::max(ska::Integer{ 100 }, call(m_bondFile, "power", { ska::NodeValue{ perfect } }, perfect ? ska::Integer{ 300 } : ska::Integer{ 200 })));
 }

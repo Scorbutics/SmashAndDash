@@ -126,7 +126,7 @@ ska::EntityId BattleSystem::playedByKeys() const {
 bool BattleSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 	const auto player = playedByKeys();
 	// A turn as in the classic battles : its menu takes the keys (ClashSystem)
-	if (player == 0 || m_stage.turn.active()) {
+	if (player == 0 || m_stage.turn.active() || m_stage.bondCall > 0) {
 		return true;
 	}
 	const auto& actions = event.icm.getActions();
@@ -362,6 +362,17 @@ void BattleSystem::createSkill(const unsigned int index, ska::EntityId from) {
 		m_componentAccessor.add<ska::PositionComponent>(skill, sc.origin);
 		sc.target = ska::Point<int>{ static_cast<int>(aim.x), static_cast<int>(aim.y) } - half;
 		sc.battler = from;
+		// Unleashed : bigger
+		if (m_componentAccessor.get<FighterComponent>(from).bondTime > 0) {
+			auto& box = m_componentAccessor.get<ska::HitboxComponent>(skill);
+			box.xOffset -= static_cast<int>(box.width) / 2;
+			box.yOffset -= static_cast<int>(box.height) / 2;
+			box.width *= 2;
+			box.height *= 2;
+			gcSkill.effect.scaleX = 2.F;
+			gcSkill.effect.scaleY = 2.F;
+			gcSkill.effect.anchorBottom = false;
+		}
 	}
 }
 
@@ -581,12 +592,23 @@ void BattleSystem::area(unsigned int index, ska::EntityId entity, FighterCompone
 		// On itself only
 		wave.value = 40;
 		m_stage.mark(wave);
+		// Unleashed : it shakes off what weakens it
+		if (fighter.bondTime > 0) {
+			fighter.clearStatus();
+			for (auto stat = 0; stat < 3; stat++) {
+				if (fighter.stages[static_cast<std::size_t>(stat)] < 0) {
+					fighter.stages[static_cast<std::size_t>(stat)] = 0;
+					fighter.stageMultipliers[static_cast<std::size_t>(stat)] = 1.F;
+				}
+			}
+		}
 		ApplySkillEffects(m_customEM, m_stage, m_rules, skill, entity, 0);
 		SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " uses " << skill.name << " on itself";
 		return;
 	}
-	// Every fighter of the other side in its range, around it
-	wave.value = skill.range;
+	// Every fighter of the other side in its range, around it (unleashed : wider)
+	const auto range = fighter.bondTime > 0 ? skill.range * 3 / 2 : skill.range;
+	wave.value = range;
 	m_stage.mark(wave);
 	auto touched = 0;
 	for (const auto other : getEntities()) {
@@ -595,7 +617,7 @@ void BattleSystem::area(unsigned int index, ska::EntityId entity, FighterCompone
 		}
 		const auto toOther = center(other) - origin;
 		const auto distance = std::sqrt(toOther.x * toOther.x + toOther.y * toOther.y);
-		if (distance > static_cast<float>(skill.range)) {
+		if (distance > static_cast<float>(range)) {
 			continue;
 		}
 		touched++;

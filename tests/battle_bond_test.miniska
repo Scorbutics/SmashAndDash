@@ -3,10 +3,10 @@ Test = import "bind:std.native.test"
 Bond = import "wd:Data/Battle/bond"
 
 run = function(args: string[]) do
-	Test.equal((Bond.gain("super"): string), "12", "a super effective hit fills more")
-	Test.equal((Bond.gain("hurt"): string), "9", "a hit taken fills it too")
-	Test.equal((Bond.gain("opening"): string), "15", "a dodge at the last moment")
-	Test.equal((Bond.gain("encourage"): string), "5", "the trainer encourages")
+	Test.check(Bond.gain("punish") > Bond.gain("hit") && Bond.gain("interrupt") > Bond.gain("hit"), "reading fills more than hitting")
+	Test.check(Bond.gain("hurt") < Bond.gain("punish"), "a hit taken : little")
+	Test.equal((Bond.gain("opening"): string), "25", "an opening")
+	Test.equal((Bond.holds(true, 20): string) + " " + (Bond.holds(false, 20): string), "true false", "stunned and low : it holds on")
 	Test.equal((Bond.gain("start"): string), "0", "the start does not fill it")
 	Test.equal((Bond.power(false): string), "200", "the skill unleashed hits twice as hard")
 	Test.equal((Bond.power(true): string), "300", "a perfect timing hits harder")

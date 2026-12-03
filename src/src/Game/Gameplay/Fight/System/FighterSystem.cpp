@@ -43,7 +43,8 @@ bool FighterSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 	m_receivedToggles |= event.icm.getToggles();
 	m_received = true;
 	// The dodge (the jump key)
-	if (event.icm.getActions()[ska::Jump]) {
+	// (Not the key of a call of the trainer : BondSystem)
+	if (event.icm.getActions()[ska::Jump] && m_stage.bondCall == 0) {
 		m_dodgeKey = true;
 	}
 	return true;
@@ -86,6 +87,7 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 	fighter.stun = Decrease(fighter.stun, delta);
 	fighter.flinchGuard = Decrease(fighter.flinchGuard, delta);
 	fighter.bondTime = Decrease(fighter.bondTime, delta);
+	fighter.armored = fighter.armored && fighter.bondTime > 0;
 	fighter.release = Decrease(fighter.release, delta);
 	fighter.flash = Decrease(fighter.flash, ellapsedTime);
 	fighter.guard = Decrease(fighter.guard, delta);

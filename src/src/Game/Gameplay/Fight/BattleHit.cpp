@@ -94,15 +94,30 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 		fighter.clearStatus();
 	}
 
+	// The bond grows from reading : a hit while the other prepares, or while it recovers
+	if (damage > 0 && attackerFighter != nullptr && attackerFighter->team == 0) {
+		if (fighter.windUp > 0 || fighter.dashAttack.active()) {
+			stage.cue(BattleCue{ "interrupt", "" });
+		} else if (fighter.recovery > 0 || fighter.dashRecovery > 0 || fighter.lunge > 0) {
+			stage.cue(BattleCue{ "punish", "" });
+		}
+	}
+	// An unleashed hit being prepared cannot be interrupted : the damage only
+	const auto armored = fighter.armored && fighter.bondTime > 0 && (fighter.windUp > 0 || fighter.lunge > 0);
 	// A hit during the startup of an attack cancels it (its cooldown is lost)
 	// (The skill unleashed by the bond : the strongest feedback)
 	const auto strong = bonded ? 12 : std::min(damage, 12);
 	fighter.flash = FighterSystem::FlashDuration;
 	fighter.hpDelay = 500;
-	fighter.windUp = 0;
-	fighter.pendingSkill = -1;
-	fighter.dashAttack = {};
-	if (damage > 0) {
+	if (!armored) {
+		fighter.windUp = 0;
+		fighter.pendingSkill = -1;
+		fighter.dashAttack = {};
+	}
+	if (armored) {
+		stage.sound(BattleSound::Guard);
+		stage.hitStop(40);
+	} else if (damage > 0) {
 		stage.sound(strong >= 6 || effectiveness > 100 ? BattleSound::StrongHit : BattleSound::Hit);
 		fighter.stun = static_cast<unsigned int>(260 + strong * 15);
 		fighter.barShake = 320;

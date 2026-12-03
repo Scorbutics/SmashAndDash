@@ -12,12 +12,13 @@
 class WorldState;
 class BattleSystem;
 
-// The bond between the trainer and its Pokemon in a battle : its gauge (BattleStage::bond) fills when the battle goes on
-// (TrainerCoachSystem, Data/Battle/bond.miniska). Full, F (the "Lien" of the pad) unleashes the strongest skill of the
-// Pokemon : a cinematic (BattleStage::cinematic, drawn by GUIBattle, framed by BattleCameraSystem). The battle stops, the
-// trainer calls the skill, a ring closes on the Pokemon : F again when it closes is a perfect timing. Then the skill
-// goes, its hits stronger (Data/Battle/bond.miniska : power). Played by the AI (SAD_BATTLE_AUTOPLAY) : unleashed as soon
-// as the gauge is full.
+// The bond between the trainer and its Pokemon in a battle : its gauge (BattleStage::bond) fills when the opponent is read
+// (TrainerCoachSystem, Data/Battle/bond.miniska). Full, F (the "Lien" of the pad) : the trainer makes its call, the battle
+// slowed while the player chooses (BattleStage::bondCall) : a skill key unleashes that skill (a cinematic :
+// BattleStage::cinematic, drawn by GUIBattle, framed by BattleCameraSystem ; the battle stops, the trainer calls the skill,
+// a ring closes on the Pokemon : F again when it closes is a perfect timing ; its hits stronger, shaped by its kind), the
+// dodge key is "Tiens bon !" (out of the stun, the souffle full). Played by the AI (SAD_BATTLE_AUTOPLAY) : as soon as full,
+// the skill that hurts the opponent the most, or "Tiens bon !" when stunned and low.
 class BondSystem :
 	public ska::System<ska::RequiredComponent<FighterComponent, BattleComponent, ska::PositionComponent, ska::HitboxComponent>, ska::PossibleComponent<>>,
 	public ska::SubObserver<ska::InputKeyEvent> {
@@ -36,11 +37,16 @@ protected:
 private:
 	bool onKeyInputEvent(ska::InputKeyEvent& event);
 	bool standing(ska::EntityId entity) const;
-	// The strongest skill of the Pokemon of the player that hits (-1 : none)
-	int strongestSkill() const;
-	// It can be unleashed now
-	bool ready() const;
-	void start();
+	// The skill of the Pokemon of the player that hurts its opponent the most now (-1 : none)
+	int bestSkill() const;
+	// A call can be made now
+	bool callable() const;
+	// The Pokemon of the player and its opponent can take an unleashed skill now
+	bool free() const;
+	void open();
+	void close();
+	void start(int skill);
+	void rescue();
 	void press(bool perfect);
 	void release();
 
@@ -49,5 +55,9 @@ private:
 	BattleStage& m_stage;
 	BattleSystem& m_battle;
 	bool m_requested = false;
+	// The keys of the call : a skill chosen (-1 : none), "Tiens bon !", nothing
+	int m_chosen = -1;
+	bool m_rescue = false;
+	bool m_silent = false;
 	int m_skill = -1;
 };

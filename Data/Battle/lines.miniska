@@ -3,6 +3,7 @@
 #   start : the fight starts                  attack : its Pokemon uses a skill (detail : the name of the skill)
 #   hit : its Pokemon touches its opponent    super, weak : it touches, super effective / not very effective
 #   hurt : its Pokemon is hit                 low : its Pokemon has few hit points left (once a battle)
+#   punish, interrupt : it hits while the opponent recovers, prepares (the bond : no line)
 #   dodge : its Pokemon dodges                potion, ball : the trainer uses an item (detail : the name of the item)
 #   knockout : the wild Pokemon is K.O.       fainted : the Pokemon of the trainer is K.O.
 #   bond : the trainer and its Pokemon unleash a skill (detail : the skill, Data/Battle/bond.miniska)

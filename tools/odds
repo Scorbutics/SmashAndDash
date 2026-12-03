@@ -6,7 +6,7 @@ Real battles, in fast forward, several runs at once ; a different seed each (--s
 --players : who plays the Pokemon of the player, compared on the same seeds : "ai" (the AI of the game) or the test players of
 Data/Battle/players.miniska (attacker, stoic, dodger, punisher) ; --reaction : how long they take to see an attack (200 ms).
 A line each, and one for each player over all its fights : won, how long the fight lasted (seconds, median [shortest - longest]),
-hits taken, dodges, openings."""
+hits taken, dodges, openings, calls of the Lien, clashes, relays."""
 import argparse
 import concurrent.futures
 import os
@@ -64,7 +64,9 @@ def battle(run, case, seed):
             text = log.read()
         lasted = re.search(r"the fight lasted (\d+) ms", text)
         seen = (int(lasted.group(1)) / 1000 if lasted else None, text.count("the pokemon of the player is hit"),
-                text.count("the pokemon of the player dodges"), text.count("Battle : an opening"))
+                text.count("the pokemon of the player dodges"), text.count("Battle : an opening"),
+                text.count("Battle : the bond unleashes") + text.count("the trainer calls, Tiens bon"), text.count("Battle : a clash, a chain"),
+                text.count("the trainer relays"))
         results.append((case, "fled" if fled else won, hp, seen))
     except Failure as e:
         results.append((None, str(e), 0, None))
@@ -94,8 +96,8 @@ def figures(mine):
     lasted = [s[0] for s in seen if s[0] is not None]
     if not lasted:
         return ""
-    mean = [sum(s[k] for s in seen) / len(seen) for k in (1, 2, 3)]
-    return f"  {statistics.median(lasted):5.1f} s [{min(lasted):.0f} - {max(lasted):.0f}]  hit {mean[0]:.1f}  dodges {mean[1]:.1f}  openings {mean[2]:.1f}"
+    mean = [sum(s[k] for s in seen) / len(seen) for k in (1, 2, 3, 4, 5, 6)]
+    return f"  {statistics.median(lasted):5.1f} s [{min(lasted):.0f} - {max(lasted):.0f}]  hit {mean[0]:.1f}  dodges {mean[1]:.1f}  openings {mean[2]:.1f}  lien {mean[3]:.1f}  clashes {mean[4]:.2f}  relays {mean[5]:.1f}"
 
 
 def line(label, mine):

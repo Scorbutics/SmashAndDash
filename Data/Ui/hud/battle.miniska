@@ -165,6 +165,13 @@ bond = function() : bool do
 	Screen.pulse(whole, "ochre.deep")
 	call = note(full, "F : Lien !", 17, "seal", "left", 230, 5)
 	Screen.bindShown(call, "bond.call")
+	# The call : what the trainer can say
+	w = 470
+	calls = Screen.panel(0, "sheet", 40, 255, Screen.width() / 2 - w / 2, Screen.height() - 4 * SlotH - 40, w, 96)
+	Screen.bindShown(calls, "bond.calling")
+	title(calls, "Que dit le dresseur ?", 22, "seal", "center", w / 2, 10)
+	note(calls, "1 - 4 : technique déchaînée", 17, "ink", "center", w / 2, 40)
+	note(calls, "Esp : Tiens bon !      F : se taire", 17, "ink", "center", w / 2, 62)
 	return true
 end
 

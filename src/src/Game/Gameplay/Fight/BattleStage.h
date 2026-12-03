@@ -361,6 +361,8 @@ public:
 	// The bond between the trainer and its Pokemon (0 .. BondFull : BondSystem), its cinematic
 	static constexpr int BondFull = 100;
 	int bond = 0;
+	// The trainer is about to make its call : the milliseconds left to choose (the battle slowed), 0 : not
+	unsigned int bondCall = 0;
 	BondCinematic cinematic;
 	// An evolution shown over the battle (the outro)
 	BattleEvolution evolution;

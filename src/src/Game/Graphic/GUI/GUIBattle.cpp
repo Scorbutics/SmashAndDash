@@ -352,7 +352,7 @@ void GUIBattle::renderTelegraphs(ska::Renderer& renderer) const {
 		const auto fill = skill.heavy ? Theme::color("telegraph.heavy") : (foe ? Theme::color("telegraph.foe") : Theme::color("telegraph.own"));
 		const auto edge = skill.heavy ? Theme::color("telegraph.heavy.edge") : (foe ? Theme::color("telegraph.foe.edge") : Theme::color("telegraph.own.edge"));
 		const auto direction = state->attackDirection;
-		const auto range = static_cast<float>(skill.range);
+		const auto range = static_cast<float>(state->bondTime > 0 && skill.kind == SkillKind::Area ? skill.range * 3 / 2 : skill.range);
 		const auto draw = [&](const float part, const bool outline) {
 			const auto length = std::max(1.F, range * part);
 			const auto border = outline ? edge : fill;
@@ -516,7 +516,8 @@ void GUIBattle::layOut() {
 	model.set("bond", static_cast<float>(m_stage.bond) / static_cast<float>(BattleStage::BondFull));
 	model.set("bond.filling", standing && !full ? 1.F : 0.F);
 	model.set("bond.full", standing && full ? 1.F : 0.F);
-	model.set("bond.call", standing && full && !m_stage.cinematic.active ? 1.F : 0.F);
+	model.set("bond.call", standing && full && !m_stage.cinematic.active && m_stage.bondCall == 0 ? 1.F : 0.F);
+	model.set("bond.calling", m_stage.bondCall > 0 ? 1.F : 0.F);
 }
 
 void GUIBattle::renderBanner(ska::Renderer& renderer) const {
