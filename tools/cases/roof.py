@@ -24,6 +24,11 @@ def setup(g, t):
 def _roof(g, x=8, y=8):
     """On the roof of a tower : its name."""
     from sadlib import ROOT, Failure
+    # (Written again : what the game kept of the towers of a case before forgotten first, else it brings their characters back : the waves
+    # of the first act left on the roof came back in the duel of the next case, a fight after it, it never flew away)
+    if g.where()[2].startswith("w_fleche_"):
+        g.warp(*PLACE)
+    g.eval('Map.forget("w_fleche_")\nDev.reply("")')
     out = subprocess.run([f"{ROOT}/tools/dungeon-put", "fleche:3", "--level", "35", "--run", g.run], capture_output=True, text=True).stdout
     m = re.search(r"(w_fleche_\S+) :", out)
     if not m:
@@ -213,4 +218,6 @@ def ball(g, t):
     t.check("its chance", all("chance 20%" in l for l in rolls), [l[-60:] for l in rolls])
     _over(g, t)
     caught = _num(g, "Carnet.stage(145)") == 3
+    # (Caught : the storm is over for good in this game, the duel of the next case would never end as it should : a fresh game after it)
+    t.spent = t.spent or caught
     t.check("gone, or caught", caught or _num(g, 'Engine.variable("electhor_parti")') != 0)

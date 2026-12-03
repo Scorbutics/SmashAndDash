@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""tools/check [--all] [--only NAME,...] [--jobs N] [--list] [--gaps] [--resume] [--push] : the checks, side by side (each with its own games).
-Alone : those of the files changed since origin/master, committed or not (RULES ; a file no rule knows : all of them ; nothing changed :
-none). --all : all of them. --gaps : the files of the repository no rule knows (each would ask for all of them). --push : the checks of what
-changed (--all : all of them), then, everything green, the commit checked still the one here and over master : the engine (when it has something
-new) then the game. Nothing is pushed otherwise, nor with --only. A failure shows at once, with what replays it alone ; the logs :
+"""tools/check [--all] [--daily] [--only NAME,...] [--jobs N] [--list] [--gaps] [--resume] [--push] : the checks, side by side (each with its
+own games). Each check has a tier (TIERS) : local (seconds to a minute or two : the build, the ctest tests, the goldens), or game (games
+played : the cases, the doctor, the dungeons on foot, the new games, the web page : minutes, they grow with the content).
+Alone : the local checks of the files changed since origin/master, committed or not (RULES ; a file no rule knows : all the local ones ;
+nothing changed : none) ; the game checks they ask for are named, not played (tools/case <family>, --only <check> : when the work is about
+them). --push : those, then, everything green, the commit checked still the one here and over master : the engine (when it has something new)
+then the game. --all : all of them ; --daily : all of them, the cases with 3 seeds (the safety net, once a day). --gaps : the files of the
+repository no rule knows. A rule checked by a game check is better checked by a lab or a script test (local : seconds, whatever the content). Nothing is pushed otherwise, nor with --only. A failure shows at once, with what replays it alone ; the logs :
 build/check/<name>.log. A step is played once, with its dice : one that fails by chance is fixed, never repeated.
 --resume (after a failure and its fix, committed) : a step that passed before on a committed state is not played again, unless a file changed
 since asks for it (RULES, as --changed ; a file no rule knows : played again). Pushed once each step asked for has passed, now or then."""
@@ -237,9 +240,9 @@ def gaps():
     return [f for f in files if f != ".gitignore" and select([f])[0] is None]
 
 
-def changed_files():
-    """What is not on origin/master : committed or not (.gitignore plays no part). None : git cannot tell."""
-    base = git("merge-base", "origin/master", "HEAD")
+def changed_files(since=None):
+    """What is not on origin/master (or since the commit "since") : committed or not (.gitignore plays no part). None : git cannot tell."""
+    base = git("merge-base", since or "origin/master", "HEAD")
     if base.returncode:
         return None
     changed = git("diff", "--name-only", "--no-renames", base.stdout.strip())
@@ -249,6 +252,19 @@ def changed_files():
     return sorted(set(changed.stdout.splitlines() + new.stdout.splitlines()) - {".gitignore"})
 
 
+# The local checks (the docstring) : the others play games
+LOCAL = {"build", "tests", "goldens", "check-self", "theme", "species"}
+
+
+DAILY = False
+
+
+def rotation():
+    """The seed of the cases played all (1 to 3) : by the commit, another one from one commit to the next."""
+    head = git("rev-parse", "HEAD").stdout.strip()
+    return 1 + int(head[:8], 16) % 3 if head else 1
+
+
 def steps(parts=()):
     """"parts" : the cases to play, none : all of them."""
     emsdk = os.environ.get("EMSDK") or os.path.expanduser("~/emsdk")
@@ -256,8 +272,11 @@ def steps(parts=()):
         Step("build", "cmake --build build -j10", 12, 1500),
         Step("tests", "cd build && ctest -j4 --output-on-failure", 4, 400, "0 tests failed", ["build"]),
         # (Alone : beside the other checks and their games they took 3 to 4 times as long and failed by their timing ; all of them about 210 s
-        # alone, 2026-12-03. Heavier than all the threads : it starts once nothing runs, nothing starts beside it)
-        Step("cases", f"tools/case {' '.join(sorted(parts))} --seeds 3; code=$?; tools/case --down >/dev/null 2>&1; exit $code", 64, 600, "", ["build"]),
+        # alone, 2026-12-03. Heavier than all the threads : it starts once nothing runs, nothing starts beside it.) The cases the changes ask
+        # for : 3 seeds each ; all of them : one seed, 1, 2 or 3 by the commit (in turn, from one commit to the next : the 3 seeds over 3 runs,
+        # half the time of a run ; 1685 s of cases with 3 seeds, 866 s with one, 2026-12-03)
+        Step("cases", f"tools/case {' '.join(sorted(parts))} {'--seeds 3' if parts or DAILY else f'--seeds 1 --seed-from {rotation()}'}; code=$?; "
+             "tools/case --down >/dev/null 2>&1; exit $code", 64, 600, "", ["build"]),
         Step("craft", "tools/craft", 1, 200, "ok    no error", ["build"]),
         Step("rooms", "tools/room --seeds 2 --jobs 3; code=$?; tools/room --down >/dev/null 2>&1; exit $code", 3, 200, "22 of 22", ["build"]),
         Step("starts", "tools/start-play --seeds 1-6 --jobs 3", 3, 300, "6 of 6 starts", ["build"]),
@@ -406,7 +425,10 @@ def main():
     parser.add_argument("--push", action="store_true")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--gaps", action="store_true")
+    parser.add_argument("--daily", action="store_true")
     options = parser.parse_args()
+    global DAILY
+    DAILY = options.daily
     if options.gaps:
         found = gaps()
         for f in found:
@@ -429,19 +451,26 @@ def main():
     if options.push and options.only:
         sys.exit("--push needs the checks of all that changed : not --only")
     todo, parts = steps(), ()
-    # (By default : the checks of what changed ; --changed stays, the same)
-    if not options.all and not options.only:
+    # (By default : the local checks of what changed ; --changed stays, the same)
+    if not options.all and not options.only and not options.daily:
         if git("fetch", "-q", "origin", "master").returncode:
             say("origin cannot be read : compared with what was last seen of it")
         files = changed_files()
         wanted, why = (None, "git cannot tell what changed") if files is None else select(files)
         if wanted is None:
-            say(f"everything is checked : {why}")
+            say(f"a file no rule knows ({why}) : all the local checks")
+            todo = [s for s in todo if s.name in LOCAL]
         else:
             parts = () if "" in wanted.get("cases", ()) else tuple(sorted(wanted.get("cases", ())))
-            todo = [s for s in steps(parts) if asks(wanted, s.name)]
+            todo = [s for s in steps(parts) if asks(wanted, s.name) and s.name in LOCAL]
             only_tests(todo, wanted.get("tests", {""}))
-            say(f"{len(files)} files changed, {len(todo)} checks : {' '.join(s.name for s in todo) or 'none'}")
+            games = [s.name for s in steps(parts) if asks(wanted, s.name) and s.name not in LOCAL]
+            say(f"{len(files)} files changed, {len(todo)} checks : {' '.join(todo_s.name for todo_s in todo) or 'none'}")
+            if games:
+                cases = f"tools/case {' '.join(parts)}" if "cases" in games and parts else ""
+                others = [g for g in games if g != "cases" or not parts]
+                say("the games they ask for, not played here (when the work is about them) : "
+                    + " ; ".join(x for x in (cases, f"tools/check --only {','.join(others)}" if others else "") if x))
     if options.only:
         parts = ()
     if options.resume and not options.only:
