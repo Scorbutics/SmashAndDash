@@ -77,6 +77,10 @@ paint = function(radius: int) : int do return 0 end
 painted = function() : int do return 0 end
 # How many blocks are painted, in the whole world (known in a room too)
 paintedBlocks = function() : int do return 0 end
+# The carnet de route (Data/Ui/menu.miniska) : what is painted around the player, a picture of width x height pixels, "scale" blocks a
+# pixel (the rest bare parchment, the player a seal in the middle ; indoors : around the last block outdoors). Its name for Screen.image,
+# "" : no infinite world
+journey = function(width: int, height: int, scale: int) : string do return "" end
 
 # The species met the least often where the player is (its biome, its level, the water in sight ; 0 : none)
 # (It uses the battle rules, scripts : the script waits for the next update.)

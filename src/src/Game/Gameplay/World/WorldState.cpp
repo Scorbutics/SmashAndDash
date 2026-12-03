@@ -27,6 +27,9 @@
 #include "AI/IARandomMovementComponent.h"
 #include "AI/IADefinedMovementComponent.h"
 #include "WorldState.h"
+#include <cstdio>
+#include "../../Graphic/GUI/MemoryPictures.h"
+#include "Generation/InfiniteFiles.h"
 #include "Peddlers.h"
 #include "Storm.h"
 #include "Roof.h"
@@ -858,6 +861,32 @@ const std::map<std::pair<int, int>, int>& WorldState::paperBlocks() const {
 	return found == m_paperBlocks.end() ? none : found->second;
 }
 
+std::string WorldState::journey(const int width, const int height, const int scale) {
+	// (Indoors the streamer has no seed : the world of the save has one)
+	if (m_streamer == nullptr || !worldgen::InfiniteSeed(WorldDirectory())) {
+		return "";
+	}
+	auto middle = m_journeyAt;
+	const auto player = playerPosition();
+	if (outdoors() && m_streamer->infinite() && player) {
+		const auto size = static_cast<float>(WorldStreamer::BlockSize);
+		middle = ska::Point<int>{ static_cast<int>((player->x + size / 2.F) / size), static_cast<int>((player->y + size * 0.75F) / size) };
+	}
+	// (A game loaded in a room : the room is named by its door, w_room_<x>_<y>)
+	if (!middle) {
+		const auto map = getMapName();
+		auto x = 0, y = 0;
+		if (std::sscanf(map.c_str(), "w_room_%d_%d", &x, &y) == 2) {
+			middle = ska::Point<int>{ x, y };
+		}
+	}
+	if (!middle) {
+		return "";
+	}
+	const auto view = chunks::JourneyView{ middle->x, middle->y, std::clamp(width, 16, 1024), std::clamp(height, 16, 1024), std::clamp(scale, 1, 32) };
+	return Ui::MemoryPictures::put("journey", chunks::Journey(m_painted, view, [this](const int x, const int y) { return m_streamer->groundAt(x, y); }));
+}
+
 const chunks::Painted* WorldState::painted() {
 	return outdoors() && m_streamer->infinite() ? &m_painted : nullptr;
 }
@@ -899,6 +928,7 @@ void WorldState::keepStanding() {
 	const auto present = m_streamer->present(here.x, here.y);
 	if (present && m_streamer->standable(here.x, here.y)) {
 		m_standing = here;
+		m_journeyAt = here;
 		return;
 	}
 	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);

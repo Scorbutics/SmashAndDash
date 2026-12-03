@@ -895,6 +895,9 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	m_builder.bindField("biome", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.biome(Int(params[0]), Int(params[1]))) };
 	});
+	m_builder.bindField("journey", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ std::make_shared<std::string>(worldState.journey(Int(params[0]), Int(params[1]), Int(params[2]))) };
+	});
 	m_builder.bindField("paintedBlocks", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.paintedBlocks()) };
 	});

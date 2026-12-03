@@ -5,6 +5,8 @@
 #include "Core/Utils/SpritePath.h"
 #include "Core/Utils/SkaConstants.h"
 #include "../../Utils/IDs.h"
+#include "Graphic/SDLSurface.h"
+#include "MemoryPictures.h"
 
 namespace {
 	constexpr unsigned int SlideTime = 160;
@@ -30,6 +32,21 @@ const ska::Texture* Ui::ScreenPainter::charset(int monster) const {
 
 const ska::Texture* Ui::ScreenPainter::picture(const std::string& file) const {
 	auto found = m_pictures.find(file);
+	if (found == m_pictures.end() && file.rfind(MemoryPictures::Prefix, 0) == 0) {
+		// A picture of the game : the older ones of its kind are forgotten
+		const auto kind = MemoryPictures::kindOf(file);
+		for (auto it = m_pictures.begin(); it != m_pictures.end();) {
+			it = !kind.empty() && MemoryPictures::kindOf(it->first) == kind ? m_pictures.erase(it) : std::next(it);
+		}
+		auto texture = std::optional<ska::Texture>{};
+		if (const auto* image = MemoryPictures::get(file); image != nullptr && image->width > 0) {
+			auto surface = ska::SDLSurface{};
+			surface.loadFromRgb(image->rgb.data(), image->width, image->height);
+			texture.emplace();
+			texture->load(file, std::move(surface));
+		}
+		found = m_pictures.emplace(file, std::move(texture)).first;
+	}
 	if (found == m_pictures.end()) {
 		found = m_pictures.emplace(file, std::ifstream{ file }.good() ? std::optional<ska::Texture>{ ska::Texture{ file } } : std::nullopt).first;
 	}

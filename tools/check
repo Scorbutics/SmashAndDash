@@ -129,13 +129,13 @@ RULES = (
     (r"src/src/Game/Gameplay/World/Storm\..*", ("build", "tests", "cases:storm")),
     # The world generated (its files : the golden tests ; its events : the cases of the crossings and of the start region)
     (r"src/src/Game/Gameplay/World/Generation/.*|tests/worldgen/.*|tools/worldgen/.*", ("build", "tests", "newgames", "doctor-new", "cases:crossing,dam,kiln,croquis,home,run")),
-    (r"src/src/Game/Gameplay/World/Chunks/.*", ("build", "tests", "newgames", "cases:crossing,dam,kiln,storm,walk,run")),
+    (r"src/src/Game/Gameplay/World/Chunks/.*", ("build", "tests", "newgames", "cases:crossing,dam,kiln,storm,walk,run,route")),
     (r"src/src/Game/Gameplay/World/(ChunkWorker|WorldWorker)/.*", ("build", "web-build")),
     # What is only drawn : the pictures, the interface, the look of the paper
     (r"Sprites/.*|Menu/.*|Resources/(Chipsets|Etude)/.*|src/src/Game/Graphic/GUI/(Landmarks|WildPokemonMarks|ZoneBanner|LargeText|CarnetNotice)\..*", ("build", "tests")),
     (r"src/src/Game/Graphic/PaperLook\..*|src/shaders/.*", ("build", "tests", "web-build")),
     (r"Resources/Dungeon/.*", DUNGEON),
-    (r"Data/Ui/.*", ("build", "tests", "theme", "craft", "cases:home,walk")),
+    (r"Data/Ui/.*", ("build", "tests", "theme", "craft", "cases:home,walk,route")),
 )
 
 

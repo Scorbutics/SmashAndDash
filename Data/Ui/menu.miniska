@@ -8,6 +8,7 @@ Storage = import "bind:game.storage"
 Party = import "bind:game.party"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
+Map = import "bind:game.map"
 Settings = import "bind:game.settings"
 Math = import "bind:std.native.math"
 Ui = import "wd:Data/Ui/ui"
@@ -39,8 +40,13 @@ end
 
 entries = [:]: Entry()
 tab = 0
-# The page of the Carnet shown ; the Pokemon of the team being moved (-1 : none)
+# The page of the Carnet shown (-1 : the carnet de route, Route) ; the Pokemon of the team being moved (-1 : none)
 page = 0
+Route = -1
+# The carnet de route : its blocks a pixel (Map.journey), Enter goes from one to the next ; a pixel of it is Zoom pixels of the screen
+SCALES = [2, 4, 8]
+Zoom = 2
+far = 0
 moving = -1
 closing = false
 # An item used outdoors, once the menu is closed (-1 : none)
@@ -327,6 +333,38 @@ portrait = function(parent: int, species: int, x: int, y: int, side: int) do
 	end
 end
 
+# The carnet de route : its line in the list of the pages (always the first)
+routeRow = function(area: int, open: bool, listW: int) do
+	row = add("page", Route, area, "", "", 12, 8, listW, 60)
+	Ui.wet(row, listW, 58)
+	Ui.title(row, "Carnet de route", 18, "ink", "left", 16, 5)
+	Ui.note(row, "ce que tu as peint", 14, "graphite", "left", 16, 30)
+	if open
+		Screen.stretch(row, "stroke.line", "seal", 12, 49, listW * 2 / 3, 8)
+	else
+		Ui.rule(row, 10, 52, listW - 20)
+	end
+end
+
+# What the trainer painted around it, nothing else (no name, no mark : the hints stay words ; Chunks/Journey) ; a line of 25 pixels
+# for the steps it covers
+routePage = function(area: int, sx: int, sw: int, sh: int) do
+	Ui.title(area, "Carnet de route", 24, "ink", "center", sx + sw / 2, 12)
+	mapW = sw - 28
+	mapH = sh - 96
+	drawn = Map.journey(mapW / Zoom, mapH / Zoom, SCALES[far])
+	if drawn == ""
+		Ui.note(area, "Rien à reporter ici : ton carnet de route ne connaît que le monde peint.", 17, "graphite", "center", sx + sw / 2, sh / 2)
+		return
+	end
+	Screen.image(area, drawn, sx + 14, 52, (mapW / Zoom) * Zoom, (mapH / Zoom) * Zoom)
+	bar = 25 * Zoom
+	y = 52 + mapH + 12
+	Screen.fill(area, "ink", sx + 18, y + 8, bar, 3)
+	Ui.note(area, ((25 * SCALES[far]): string) + " pas", 15, "graphite", "left", sx + 26 + bar, y)
+	Ui.note(area, "Le reste, il faudra le voir.", 15, "graphite", "right", sx + sw - 18, y)
+end
+
 carnetPage = function(area: int, w: int, h: int) do
 	all = Pages.pageCount()
 	if all == 0
@@ -336,14 +374,18 @@ carnetPage = function(area: int, w: int, h: int) do
 	# The pages that fit, around the one open
 	listW = 210
 	rows = Math.max(1, (h - 16) / 62)
-	first = Math.clamp(page - rows / 2, 0, Math.max(0, all - rows))
-	if first > 0
+	first = Math.clamp(page - rows / 2, Route, Math.max(Route, all - rows))
+	if first > Route
 		Ui.note(area, "^", 16, "graphite", "left", listW + 14, 14)
 	end
 	if first + rows < all
 		Ui.note(area, "v", 16, "graphite", "left", listW + 14, h - 34)
 	end
 	i = first
+	if i == Route
+		routeRow(area, page == Route, listW)
+		i = i + 1
+	end
 	while i < Math.min(all, first + rows) do
 		species = pageSpecies(i)
 		seen = 0
@@ -377,6 +419,10 @@ carnetPage = function(area: int, w: int, h: int) do
 	sw = w - listW - 46
 	sh = h - 12
 	Screen.panel(area, "pencil", 24, 200, sx, 2, sw, sh)
+	if page == Route
+		routePage(area, sx, sw, sh)
+		return
+	end
 	Ui.title(area, Pages.pageName(page), 24, "ink", "center", sx + sw / 2, 12)
 	gap = 10
 	cellW = (sw - (Columns + 1) * gap) / Columns
@@ -447,6 +493,7 @@ hintFor = function(kind: string): string do
 		when "option" then "W S : choisir    A D : régler    Échap : retour"
 		when "home" then "W S : choisir    Entrée : rentrer    Échap : retour"
 		when "page" then "W S : une page    D / Entrée : ses Pokémon    Échap : retour"
+		when "route" then "W S : une page    D / Entrée : plus loin, plus près    Échap : retour"
 		when "cell" then "W S A D : choisir    Entrée : sa page    Échap : retour"
 		else ""
 	end
@@ -538,6 +585,9 @@ build = function() do
 		hinted = current.kind
 		if hinted == "option" && current.index >= Settable.size()
 			hinted = "home"
+		end
+		if hinted == "page" && current.index == Route
+			hinted = "route"
 		end
 		Ui.note(0, hintFor(hinted), 17, "ink", "center", bookX + w / 2, height - 36)
 	end
@@ -843,6 +893,9 @@ choose = function() do
 		useBag(entry.index)
 	else if entry.kind == "option"
 		adjust(entry.index, 1)
+	else if entry.kind == "page" && entry.index == Route
+		page = Route
+		far = (far + 1) % SCALES.size()
 	else if entry.kind == "page"
 		page = entry.index
 		focusOn("cell", 0)
@@ -903,12 +956,14 @@ edge = function(direction: string) do
 	else if entry.kind == "team" && direction == "left" && moving < 0
 		focusOn("tab", tab)
 	else if entry.kind == "page"
-		count = Pages.pageCount()
+		# (The carnet de route, then the pages)
+		count = Pages.pageCount() + 1
 		if vertical != 0
-			page = (entry.index + vertical + count) % count
+			page = (entry.index - Route + vertical + count) % count + Route
 			focusOn("page", page)
+		else if direction == "right" && entry.index == Route
+			far = (far + 1) % SCALES.size()
 		else if direction == "right"
-			focusOn("cell", 0)
 		else
 			focusOn("tab", tab)
 		end

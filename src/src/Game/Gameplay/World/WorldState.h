@@ -407,6 +407,9 @@ public:
 	bool roof() const;
 	worldgen::Infinite* plan();
 	int paintedBlocks() const { return m_painted.blocks(); }
+	// The carnet de route (Chunks/Journey) : what is painted around the player, a picture of width x height pixels, scale blocks a pixel ;
+	// its name for the screens (Ui::MemoryPictures), "" : no infinite world. Indoors : around the last block outdoors (a room : its door)
+	std::string journey(int width, int height, int scale);
 	// The species met the least often where the player is (0 : none) : asks the rules, not in a step of a script
 	int rarest();
 	// From the player to the nearest envoy, in blocks
@@ -472,6 +475,8 @@ private:
 	WorldImpl m_world;
 	std::unique_ptr<ChunkEntities> m_chunkEntities;
 	std::optional<ska::Point<int>> m_standing;
+	// The last block outdoors the trainer stood on (the carnet de route indoors)
+	std::optional<ska::Point<int>> m_journeyAt;
 	int m_heard = 100;
 	unsigned int m_heardAge = 0;
 	std::map<int, int> m_heardOf;

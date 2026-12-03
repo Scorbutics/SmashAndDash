@@ -233,6 +233,39 @@ int WorldStreamer::biomeAt(const ska::Point<int> block) {
 	return m_heights->continent(block.x, block.y) < 0.4 ? 4 : static_cast<int>(m_heights->baseBiome(block.x, block.y));
 }
 
+chunks::MapGround WorldStreamer::groundAt(const int x, const int y) {
+	if (m_heights == nullptr) {
+		// (A game loaded in a room : a plan of its world for the map alone, its water without the moats nor the lake)
+		if (m_journeyPlan == nullptr) {
+			const auto seed = worldgen::InfiniteSeed(WorldDirectory());
+			if (!seed) {
+				return chunks::MapGround::Meadow;
+			}
+			m_journeyPlan = std::make_unique<worldgen::Infinite>(*seed);
+		}
+		auto& plan = *m_journeyPlan;
+		if (plan.continent(x, y) < 0.4) {
+			return chunks::MapGround::Sea;
+		}
+		const auto height = plan.landHeight(x, y);
+		if (height < 0.40) {
+			return height >= 0.355 && plan.continent(x, y) > 0.6 ? chunks::MapGround::Shallow : chunks::MapGround::Sea;
+		}
+		return static_cast<chunks::MapGround>(plan.baseBiome(x, y));
+	}
+	if (m_heights->continent(x, y) < 0.4) {
+		return chunks::MapGround::Sea;
+	}
+	switch (depthAt(x, y)) {
+	case chunks::Depth::Deep:
+		return chunks::MapGround::Sea;
+	case chunks::Depth::Shallow:
+		return chunks::MapGround::Shallow;
+	default:
+		return static_cast<chunks::MapGround>(m_heights->baseBiome(x, y));
+	}
+}
+
 chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
 	// (The water of the terrain : below 0.40 ; the sea does not dry)
 	// (The moat of a cave : shallow, whatever the terrain)

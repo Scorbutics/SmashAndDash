@@ -45,6 +45,7 @@ end
 painted = function() : int do return 0 end
 blocksPainted = 0
 paintedBlocks = function() : int do return blocksPainted end
+journey = function(width: int, height: int, scale: int) : string do return "memory:journey:" + (scale: string) end
 setPaintedBlocks = function(value: int) do
 	blocksPainted = value
 end

@@ -12,6 +12,7 @@
 #include <functional>
 #include "Chunks/ChunkGrid.h"
 #include "Chunks/Season.h"
+#include "Chunks/Journey.h"
 #include "Generation/Infinite.h"
 #include "Borders/Borders.h"
 #include "Chunks/ChunkPrepareQueue.h"
@@ -82,6 +83,8 @@ public:
 	std::optional<ska::Point<int>> nearestEnvoy(ska::Point<int> block);
 	// The biome of a block (worldgen::Biome ; 4 : the open sea) ; -1 : not an infinite world, or indoors
 	int biomeAt(ska::Point<int> block);
+	// What a block is on the carnet de route (Chunks/Journey : its biome, the sea, the shallow water), whatever chunk the player is in
+	chunks::MapGround groundAt(int x, int y);
 	// The plan of the infinite world ; none indoors, in another world
 	// The bare paper (World/Borders), as PaperLook draws it in the alpha of the world : a block is not paper (0), its edge goes through
 	// it (1 : a value each of its PaperParts x PaperParts parts), all paper (2), a crossing with no season, faded (3 : PaperFaded) ; the alpha of a part : 255 not paper, from 0 at the edge
@@ -221,6 +224,8 @@ private:
 	std::string m_atelierMap;
 	// The heights of the infinite world (the water a summer dries), the colours of the cells ; the chunks come since takeArrived
 	std::unique_ptr<worldgen::Infinite> m_heights;
+	// The plan of the carnet de route of a game loaded in a room (groundAt), before m_heights
+	std::unique_ptr<worldgen::Infinite> m_journeyPlan;
 	// The borders of the painted world (none : a world before them, a room)
 	std::unique_ptr<borders::Borders> m_borders;
 	// Which regions have a dungeon (World/Dungeon/Places) : the moat of a cave
