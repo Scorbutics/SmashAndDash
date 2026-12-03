@@ -4,7 +4,7 @@ shortest way played (Map.hauntSolve : the real ghosts, events and script) : each
 import subprocess
 import time
 
-from caselib import _quiet
+from caselib import _quiet, VILLAGE
 from sadlib import ROOT, Failure
 
 SEEDS = 2
@@ -19,7 +19,7 @@ def setup(g, t):
     g.speed(1)
     # (A name of its own each time : the variables of a game kept warm)
     name = f"w_hantee_{t.seed}_{int(time.time() * 10) % 1000000}"
-    out = subprocess.run([f"{ROOT}/build/bin/sad_cave_put", str(t.seed), str(GHOSTS), name, "w_253_247", "20", "20", f"{ROOT}/Resources/Chipsets/corr.png",
+    out = subprocess.run([f"{ROOT}/build/bin/sad_cave_put", str(t.seed), str(GHOSTS), name, VILLAGE[0], str(VILLAGE[1]), str(VILLAGE[2]), f"{ROOT}/Resources/Chipsets/corr.png",
                           f"{g.folder}/Saves/save1/World"], capture_output=True, text=True)
     if out.returncode:
         raise Failure(f"sad_cave_put : {out.stderr}")

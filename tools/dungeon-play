@@ -263,9 +263,17 @@ class Play:
 
 def main():
     ident = option("--id")
+    # ("@grotte" : the dungeon of this kind of save1, tools/spots.py)
+    if ident and ident.startswith("@"):
+        import spots
+        ident = spots.load()["dungeons"][ident[1:]]
     # (Already in it : tools/dungeon-put)
     inside = bool(ident) and game.where()[2].startswith(ident + "_")
     if ident and not inside:
+        # (Its region not written yet : there first)
+        if not os.path.exists(f"{world}/{ident}.landmark"):
+            rx, ry = [int(v) for v in ident.split("_")[2:]]
+            game.warp(f"w_{rx * 8 + 4}_{ry * 8 + 4}", 20, 20)
         x, y = [int(v) for v in open(f"{world}/{ident}.landmark").read().split()]
         game.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40 + 3)
         game.wait(1200)

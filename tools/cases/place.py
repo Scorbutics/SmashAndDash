@@ -3,7 +3,7 @@ brush paints less far from the valley (8 blocks, 5 in the Beyond, 2 on a Blank i
 island are bolder (Data/Battle/encounters.miniska attitude, sight)."""
 import subprocess
 
-from caselib import _num, _quiet, _scene, _team, _warp
+from caselib import _num, _quiet, _scene, _team, _warp, S
 from sadlib import Failure
 
 VALLEY, LAND, BEYOND, BLANK = 0, 1, 2, 3
@@ -17,7 +17,7 @@ def _islands():
     spots = [tuple(int(v) for v in line.split()[-2:]) for line in out.split("\n") if line.startswith("blank island at")]
     if not spots:
         raise Failure("no Blank island")
-    return sorted(spots, key=lambda p: (p[0] - 10140) ** 2 + (p[1] - 9900) ** 2)
+    return sorted(spots, key=lambda p: (p[0] - S["start"][0]) ** 2 + (p[1] - S["start"][1]) ** 2)
 
 
 def _warm_blocks(g):
@@ -73,7 +73,7 @@ def brush(g, t):
 
 def valley(g, t):
     """The start of save1 : the valley."""
-    t.check("the valley", _stand(g, t, 10158, 9900) == VALLEY)
+    t.check("the valley", _stand(g, t, *S["village"]) == VALLEY)
 
 
 def hostile(g, t):

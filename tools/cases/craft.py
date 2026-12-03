@@ -1,5 +1,5 @@
 """The shards, the Prism, the storm seed (Levels/easel, Levels/loot, Data/Craft/recipes, Levels/field), in the real game."""
-from caselib import BIRD, FIRE, PLACE, _list, _num, _quiet, _scene, _team, _until
+from caselib import BIRD, FIRE, PLACE, _list, _num, _quiet, _scene, _team, _until, VILLAGE
 
 
 def setup(g, t):
@@ -39,7 +39,7 @@ def storm_seed(g, t):
         return _num(g, "Map.stormRing()") > 0
     t.check("there a minute after", _until(g, there, 90000, 2000))
     _scene(g, t.seed)
-    g.warp("w_253_247", 20, 20)
+    g.warp(*VILLAGE)
     g.wait(400)
     plant()
     t.check("not near home", _num(g, "Bag.count(43)") == have - 1 and not _list(g, "Map.storm()"))
@@ -47,7 +47,7 @@ def storm_seed(g, t):
 
 def easel(g, t):
     """A dungeon over before : its shard at the easel, once ; the four : the Prism, painted."""
-    g.warp("w_253_247", 20, 20)
+    g.warp(*VILLAGE)
     g.wait(600)
     sign = g.eval('e = Engine.entity("depart_enseigne")\nDev.reply((Map.blockX(e): string) + " " + (Map.blockY(e): string))').split()
     import os

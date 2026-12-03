@@ -6,6 +6,7 @@
 #include <sstream>
 #include <thread>
 #include "doctest.h"
+#include "Game/Gameplay/World/Chunks/Blank.h"
 #include "Game/Gameplay/World/Chunks/ChunkGrid.h"
 #include "Game/Gameplay/World/Chunks/ChunkImages.h"
 #include "Game/Gameplay/World/Chunks/ChunkPrepareQueue.h"
@@ -173,4 +174,35 @@ TEST_CASE("The wild Pokemon leave when far and out of the screen") {
 	CHECK(chunks::Despawns(chunks::FarRadius + 1.F, false, false, 99));
 	CHECK_FALSE(chunks::Forgotten(chunks::ForgetAfter, 0));
 	CHECK(chunks::Forgotten(chunks::ForgetAfter + 1, 0));
+}
+
+TEST_CASE("What stands on a chunk is taken away whole, never cut (a crossing, the paper)") {
+	// A tree of 3 rows in a column : its top (it stands 2 blocks lower), its leaves (1), its trunk (0) ; their cells 0, 1, 2 of the chipset
+	const auto make = [](const int at) {
+		auto images = chunks::Images{};
+		images.image[chunks::Properties] = worldgen::RgbImage{ 4, 1, 0, 0, 0 };
+		auto corr = worldgen::RgbImage{ 4, 1, 0, 0, 0 };
+		for (auto cell = 0; cell < 4; cell++) {
+			corr.at(cell, 0)[0] = static_cast<std::uint8_t>(cell + 1);
+			images.image[chunks::Properties].at(cell, 0)[1] = static_cast<std::uint8_t>(cell < 3 ? 3 - cell : 0);
+		}
+		images.image[chunks::Middle] = worldgen::RgbImage{ 8, 8, 255, 255, 255 };
+		images.image[chunks::Top] = worldgen::RgbImage{ 8, 8, 255, 255, 255 };
+		for (auto row = 0; row < 3; row++) {
+			std::copy(corr.at(row, 0), corr.at(row, 0) + 3, images.image[row == 2 ? chunks::Middle : chunks::Top].at(at, 2 + row));
+		}
+		return std::make_pair(images, corr);
+	};
+	{
+		// Its trunk on an approach : all of it goes
+		auto [images, corr] = make(3);
+		CHECK(chunks::ClearObjects(images, corr, [](int x, int y) { return x == 3 && y == 4; }, false) == 3);
+	}
+	{
+		// Only its top over the way : standing elsewhere, it stays, whole
+		auto [images, corr] = make(3);
+		CHECK(chunks::ClearObjects(images, corr, [](int x, int y) { return x == 3 && y == 2; }, false) == 0);
+		// On the paper, drawn over it : gone, whole
+		CHECK(chunks::ClearObjects(images, corr, [](int x, int y) { return x == 3 && y == 2; }, true) == 3);
+	}
 }

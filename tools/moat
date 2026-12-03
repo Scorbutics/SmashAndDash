@@ -7,6 +7,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import spots  # noqa: E402
 from sadlib import Failure, Game, down, up  # noqa: E402
 
 failed = 0
@@ -41,8 +42,10 @@ def main():
     g.eval('Party.setLevel(0, 90)\nDev.reply("")')
     # (Only the Pokemon it sends : none comes of itself, a fight meanwhile would refuse them)
     g.eval('Map.quiet(true)\nDev.reply("")')
-    # (The cave of save1 : the grotto, masterpiece of the Marees, region 30 30 (World/Dungeon/Places) ; its region is written by the warp)
-    g.warp("w_244_244", 20, 20)
+    # (The cave of save1 : the grotto, masterpiece of the Marees, (World/Dungeon/Places, tools/spots.py) ; its region is written by the warp)
+    S = spots.load()
+    rx, ry = [int(v) for v in S["dungeons"]["grotte"].split("_")[2:]]
+    g.warp(f"w_{rx * 8 + 4}_{ry * 8 + 4}", 20, 20)
     # (Its scene : no storm, nothing wild around, its dice)
     for _ in range(40):
         if g.eval("(Map.scene(1): string)") == "true":
@@ -83,7 +86,7 @@ def main():
     g.eval('Bag.add(19, 1)\nDev.reply("")')
     for target, name in ((1, "summer"), (3, "winter")):
         g.eval(f'Engine.setVariable("{var}", {target + 1})\nDev.reply("")')
-        g.warp("w_room_10127_9882", 11, 8)
+        g.warp(spots.load()["room"], 11, 8)
         bank(g, x, y)
         check(f"{name} : no Magicarpe out of the water", count(129) == 0 and not send(129))
         if name == "summer":
@@ -109,7 +112,7 @@ def main():
         check(f"{name} : the cave is entered", g.where()[2].startswith("w_grotte"), (out, g.where()))
     # The seed planted by the player : its choices with the keys
     g.eval(f'Engine.setVariable("{var}", 1)\nDev.reply("")')
-    g.warp("w_room_10127_9882", 11, 8)
+    g.warp(spots.load()["room"], 11, 8)
     bank(g, x, y)
     g.eval('Engine.script("./Levels/seed.miniska", ["plant"])\nDev.reply("")')
     g.wait(400)

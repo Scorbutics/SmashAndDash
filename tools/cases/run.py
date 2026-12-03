@@ -1,6 +1,7 @@
 """The run (WorldState::trainerRuns) : earned at the first Croquis, then always (a new region, little painted, too). Running is loud
 (Data/Battle/encounters heard, WorldState::heardFar) : in a zone well above the team, the wild Pokemon see a running trainer from farther."""
-from caselib import ROOM, _num, _quiet, _scene, _team
+import spots
+from caselib import ROOM, _num, _quiet, _scene, _team, S
 
 SEEDS = 1
 
@@ -18,7 +19,7 @@ def setup(g, t):
 def regions(g, t):
     """A new region, little painted : it runs ; a room : it runs."""
     for k in range(3, 31):
-        g.warp(f"w_{253 + 8 * k}_{247 + 8 * (k % 5)}", 20, 20)
+        g.warp(f"w_{S['start'][0] // 40 + 8 * k}_{S['start'][1] // 40 + 8 * (k % 5)}", 20, 20)
         g.wait(600)
         _quiet(g)
         if _num(g, "Map.painted()") < 10:
@@ -32,7 +33,7 @@ def regions(g, t):
 def loud(g, t):
     """A team far below its zone, the trainer running there : heard from farther (the log of WorldState::refreshHeard) ; walking : not."""
     _team(g, 19, level=2)
-    g.warp("w_276_276", 20, 20)
+    g.warp(*spots.at(S["farther"]))
     g.wait(800)
     _scene(g, t.seed, quiet=True)
     g.eval('Character.setMovement(Engine.entity("trainer"), "walk")\nDev.reply("")')

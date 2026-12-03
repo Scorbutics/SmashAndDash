@@ -57,13 +57,9 @@ class Step:
 
 def dungeon(run, id="", save="save1"):
     """A dungeon on foot, whole, in a game of its own."""
-    where = ""
-    if id:
-        rx, ry = id.split("_")[2:]
-        where = f"timeout 100 external/ska/tools/ska-console --run {run} run tools/agent/warp.miniska w_{int(rx) * 8 + 4}_{int(ry) * 8 + 4} 20 20 &&"
     return (f"trap 'tools/sad-run down {run} >/dev/null 2>&1; tools/sad-run rm {run} >/dev/null 2>&1' EXIT; "
             f"tools/sad-run down {run} >/dev/null 2>&1; tools/sad-run up {run} --save {save} --env SAD_BATTLE_AUTOPLAY=1 --env SKA_VSYNC=0 && "
-            f"external/ska/tools/ska-console --run {run} eval 'Dev.reply((Carnet.claim(\"rang_2_2\"): string))' && {where} "
+            f"external/ska/tools/ska-console --run {run} eval 'Dev.reply((Carnet.claim(\"rang_2_2\"): string))' && "
             f"timeout 150 tools/dungeon-play {run} --level 64 --time" + (f" --id {id}" if id else ""))
 
 
@@ -290,7 +286,7 @@ def steps(parts=()):
     ]
     for name, limit in (("game", 400), ("fast", 400), ("lab", 200), ("title", 100), ("new", 150), ("fires", 200), ("moat", 200), ("finds", 250), ("water", 200)):
         result.append(Step(f"doctor-{name}", f"tools/doctor --only {name}" + (",data" if name == "title" else ""), 4 if name == "lab" else 1, limit, "untouched", ["build"]))
-    for name, id, save in (("tree", "", "save1"), ("cave", "w_grotte_30_30", "save1"), ("forge", "w_forge_27_30", "save1"), ("workshop", "w_atelier_34_29", "save1"), ("tree2", "", "save2")):
+    for name, id, save in (("tree", "", "save1"), ("cave", "@grotte", "save1"), ("forge", "@forge", "save1"), ("workshop", "@atelier", "save1"), ("tree2", "", "save2")):
         result.append(Step(f"dungeon-{name}", dungeon(f"check_{name}", id, save), 1, 300, "finished", ["build"]))
     if os.path.exists(f"{emsdk}/emsdk_env.sh"):
         result.append(Step("web-build", f"source {emsdk}/emsdk_env.sh >/dev/null 2>&1; tools/web/build.sh", 4, 1500, "", ["build"]))

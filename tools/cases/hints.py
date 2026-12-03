@@ -1,6 +1,6 @@
 """The hints of the world (Levels/hints.miniska), never an arrow : a sign tells the rumour of the nearest Etude not crossed (where two lands
 meet, which way, about how far) ; the stone of a crossing tells what lies beyond it (its land, what it holds), never the season it needs."""
-from caselib import _quiet, _scene
+from caselib import _quiet, _scene, VILLAGE
 
 SEEDS = 1
 
@@ -17,7 +17,7 @@ def _talk(g, script, args, until):
 
 def sign(g, t):
     g.speed(4)
-    g.warp("w_253_247", 20, 20)
+    g.warp(*VILLAGE)
     g.wait(500)
     _scene(g, t.seed, quiet=True)
     _talk(g, "sign", ["Bourg Clair"], "Étude")
@@ -30,7 +30,7 @@ def sign(g, t):
 def stone(g, t):
     """The stone of the first crossing out of the valley : what lies beyond, no season named."""
     g.speed(4)
-    g.warp("w_253_247", 20, 20)
+    g.warp(*VILLAGE)
     g.wait(500)
     before = g.eval('Dev.reply((Engine.variable("passage_0"): string))')
     _talk(g, "crossing", ["use", "0", "15", "0"], "Au-delà")

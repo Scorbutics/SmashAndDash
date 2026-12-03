@@ -9,19 +9,22 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import spots  # noqa: E402
 from sadlib import ROOT, Failure, Game, down, up  # noqa: E402
 
+S = spots.load()
 # Where the checks are played : outdoors, out of the region of the start (save1)
-PLACE = ("w_265_247", 20, 20)
+PLACE = spots.at(S["place"])
 # (Where some cases go : written once too, not by each game)
-FAR = (("w_250_253", 7, 33), ("w_276_276", 20, 20))
-ROOM = ("w_room_10127_9882", 11, 8)
+FAR = (spots.at(S["far"]), spots.at(S["farther"]))
+ROOM = (S["room"], 11, 8)
 ENV = ["--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0"]
 
 
 def key():
     """What the written regions depend on."""
-    h = hashlib.sha1(repr((FAR, PLACE, ROOM)).encode())
+    # (The key of the spots too : whatever makes another world)
+    h = hashlib.sha1(repr((FAR, PLACE, ROOM, spots.key())).encode())
     # (The places written, as _regions chooses them)
     import inspect
     h.update(inspect.getsource(_regions).encode())
@@ -32,7 +35,7 @@ def key():
             start = source.index("def _warm_blocks(")
             end = source.find("\ndef ", start + 1)
             h.update(source[start:end if end >= 0 else len(source)].encode())
-    for d in ("src/src/Game/Gameplay/World/Generation", "src/src/Game/Gameplay/World/Dungeon"):
+    for d in ("src/src/Game/Gameplay/World/Generation", "src/src/Game/Gameplay/World/Dungeon", "src/src/Game/Gameplay/World/Borders"):
         for p in sorted(glob.glob(f"{ROOT}/{d}/*")):
             h.update(open(p, "rb").read())
     for p in sorted(glob.glob(f"{ROOT}/Resources/Worldgen/*.png") + glob.glob(f"{ROOT}/Resources/Worldgen/*.txt")):

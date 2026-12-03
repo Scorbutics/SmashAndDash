@@ -872,7 +872,29 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 		};
 		// (The end of the game : the borders drawn on, Levels/white.miniska ; their paper is a sketch of the land under it, walked on)
 		const auto drawnOn = m_variable && m_variable("bords_dessines") != 0;
+		constexpr auto ApproachLong = 12.;
+		const auto approach = [&](const int x, const int y) {
+			const auto wx = originX + x, wy = originY + y;
+			const auto& crossings = edges->plan().crossings;
+			for (auto k = 0u; k < crossings.size(); k++) {
+				if (std::abs(wx - crossings[k].at.first) > 40 || std::abs(wy - crossings[k].at.second) > 40) {
+					continue;
+				}
+				const auto [u, t] = edges->crossingFrame(static_cast<int>(k), wx + 0.5, wy + 0.5);
+				if (std::abs(u) <= borders::CrossingWidth / 2. + 1.5 && std::abs(t) <= borders::Paper / 2. + ApproachLong
+					&& (edges->crossingAt(wx, wy) == static_cast<int>(k) || edges->landAt(wx, wy) != borders::Land::Paper)) {
+					return true;
+				}
+			}
+			return false;
+		};
+		// What stands on the paper, over a crossing or on its approaches : taken away whole (a tree is several blocks : never cut)
+		chunks::ClearObjects(images, m_corr, [&](const int x, const int y) { return !standable(originX + x, originY + y) || crossingOf(x, y) >= 0; }, true);
+		chunks::ClearObjects(images, m_corr, approach, false);
 		const auto blank = chunks::Blank(images, m_corr, [&](const int x, const int y) { return !standable(originX + x, originY + y); });
+		// The way through each crossing and its approaches, a way on foot whatever the terrain there (terraces, rocks) : the generator does not
+		// know the borders
+		chunks::Level(images, m_corr, approach);
 		auto flooded = 0, bed = 0, obstacles = 0;
 		{
 			auto& ground = images.image[chunks::Ground];
@@ -884,26 +906,14 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 					if (k < 0 || !OneTint(edges->plan().crossings[static_cast<std::size_t>(k)]) || edges->paperAt(originX + x + 0.5, originY + y + 0.5, false) < -0.5) {
 						continue;
 					}
-					// (The way through is clear : nothing stands there ; the water of the other crossings is their bed)
+					// (Nothing stands there, taken above ; the water of the other crossings is their bed)
 					if (!SummerCrossing(edges->plan().crossings[static_cast<std::size_t>(k)])) {
-						for (const auto layer : { chunks::Middle, chunks::Top }) {
-							auto& image = images.image[layer];
-							if (x < image.width && y < image.height) {
-								std::fill(image.at(x, y), image.at(x, y) + 3, 255);
-							}
-						}
 						continue;
 					}
 					if (flooded == 0) {
 						ensureWater(images);
 					}
 					std::copy(m_corr.at(1, 4), m_corr.at(1, 4) + 3, ground.at(x, y));
-					for (const auto layer : { chunks::Middle, chunks::Top }) {
-						auto& image = images.image[layer];
-						if (x < image.width && y < image.height) {
-							std::fill(image.at(x, y), image.at(x, y) + 3, 255);
-						}
-					}
 					dry = dry || crossingOpen(k);
 					flooded++;
 				}

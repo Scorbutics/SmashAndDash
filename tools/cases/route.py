@@ -2,7 +2,7 @@
 Carnet, what the trainer painted around it and nothing else, the trainer a seal in the middle ; in a room, around its door."""
 from PIL import Image
 
-from caselib import _quiet, _scene, _warp
+from caselib import _quiet, _scene, _warp, ROOM, S
 from sadlib import Failure
 
 SEAL = (178, 44, 34)
@@ -31,7 +31,7 @@ def _page(g, t, name):
 
 def outdoors(g, t):
     g.speed(4)
-    _warp(g, 10158, 9900, t.seed)
+    _warp(g, *S["meadow"], t.seed)
     _scene(g, t.seed, quiet=True)
     g.eval("Map.paint(12)")
     g.wait(1500)
@@ -43,11 +43,11 @@ def outdoors(g, t):
 
 def room(g, t):
     g.speed(4)
-    g.warp("w_room_10127_9882", 11, 8)
+    g.warp(*ROOM)
     g.wait(800)
     if not g.eval('Dev.reply(Map.name())').startswith("w_room_"):
         raise Failure("not in the room")
     t.check("a picture in a room", g.eval('Dev.reply(Map.journey(100, 80, 2))').startswith("memory:journey:"))
     path = _page(g, t, "room")
     t.check("the seal, at the door of the room", _count(path, SEAL, 4) >= 20, path)
-    _warp(g, 10158, 9900, t.seed)
+    _warp(g, *S["meadow"], t.seed)

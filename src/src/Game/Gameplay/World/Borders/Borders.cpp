@@ -720,6 +720,12 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 				}
 				auto found = judge(c, { std::make_pair(edge - Bank, a), std::make_pair(edge + Bank, a) }, middle);
 				found.middle = middle;
+				// (On a straight stretch of the border : bent sharply around a village, its way through is a long slant)
+				if (found.score >= 0.) {
+					const auto step = 5. / radius;
+					const auto slope = std::abs((line == 0 ? valleyAt(a + step) - valleyAt(a - step) : outerAt(a + step) - outerAt(a - step)) / (2. * step * edge));
+					found.score += 100. * (1. - std::min(1., slope));
+				}
 				// (Between two as good : the nearest to the middle of the sector)
 				if (found.score > best.score + (n <= Steps / 2 ? 0. : 1e-9)) {
 					best = found;
@@ -762,6 +768,43 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 				continue;
 			}
 			m_plan.crossings.push_back(best.c);
+		}
+	}
+	// The stones, each on its bank whatever the shape of the border there (it bends around the villages : a point a few blocks beside the way
+	// can be on the paper) : the nearest block of its land beside the way, off the paper, dry first
+	for (auto k = 0u; k < m_plan.crossings.size(); k++) {
+		auto& c = m_plan.crossings[k];
+		for (auto side = 0; side < 2; side++) {
+			auto& stone = side == 0 ? c.stoneA : c.stoneB;
+			const auto land = side == 0 ? c.a : c.b;
+			const auto fits = [&](const Block& b) {
+				const auto u = std::abs(crossingFrame(static_cast<int>(k), b.first + 0.5, b.second + 0.5).first);
+				return landAt(b.first, b.second) == land && paperAt(b.first + 0.5, b.second + 0.5, false) < -1. && u >= CrossingWidth / 2. + 1. && u <= CrossingWidth / 2. + 8.;
+			};
+			if (fits(stone) && Dry(world, stone.first, stone.second)) {
+				continue;
+			}
+			auto best = std::optional<std::pair<int, Block>>{};
+			constexpr auto Reach = 24;
+			for (auto dy = -Reach; dy <= Reach; dy++) {
+				for (auto dx = -Reach; dx <= Reach; dx++) {
+					const auto b = Block{ stone.first + dx, stone.second + dy };
+					const auto far = dx * dx + dy * dy;
+					if ((best && far >= best->first) || !fits(b)) {
+						continue;
+					}
+					const auto score = far + (Dry(world, b.first, b.second) ? 0 : 4 * Reach * Reach);
+					if (!best || score < best->first) {
+						best = std::make_pair(score, b);
+					}
+				}
+			}
+			if (best) {
+				stone = best->second;
+			} else {
+				refuse += refuse.empty() ? "" : ", ";
+				refuse += "no place for the stone of a crossing";
+			}
 		}
 	}
 	if (crossings) {

@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <cstdint>
 #include <map>
+#include <set>
+#include "Season.h"
 
 namespace {
 	constexpr int Tile = 48;
@@ -87,6 +89,124 @@ int chunks::Blank(Images& images, const worldgen::RgbImage& corr, const std::fun
 		}
 	}
 	return static_cast<int>(blocks.size());
+}
+
+int chunks::ClearObjects(Images& images, const worldgen::RgbImage& corr, const std::function<bool(int, int)>& there, const bool touching) {
+	const auto& properties = images.image[Properties];
+	auto cellOf = std::map<std::uint32_t, std::pair<int, int>>{};
+	for (auto y = 0; y < corr.height; y++) {
+		for (auto x = 0; x < corr.width; x++) {
+			cellOf.emplace(Key(corr.at(x, y)), std::make_pair(x, y));
+		}
+	}
+	struct Part {
+		int layer, x, y, stands;
+	};
+	auto parts = std::vector<Part>{};
+	// The blocks something stands on, by rows
+	auto standing = std::set<std::pair<int, int>>{};
+	for (const auto layer : { Middle, Top }) {
+		auto& image = images.image[layer];
+		for (auto y = 0; y < image.height; y++) {
+			for (auto x = 0; x < image.width; x++) {
+				const auto* p = image.at(x, y);
+				if (std::equal(Empty, Empty + 3, p)) {
+					continue;
+				}
+				const auto found = cellOf.find(Key(p));
+				if (found == cellOf.end() || found->second.first >= properties.width || found->second.second >= properties.height) {
+					continue;
+				}
+				// (The green of its properties : 1 + how many blocks lower it stands, 0 : flat)
+				const auto depth = static_cast<int>(properties.at(found->second.first, found->second.second)[1]);
+				const auto stands = y + (depth > 0 ? depth - 1 : 0);
+				parts.push_back({ static_cast<int>(layer), x, y, stands });
+				standing.emplace(stands, x);
+			}
+		}
+	}
+	// An object : what stands side by side on a row (a tree 2 blocks wide)
+	auto objectOf = std::map<std::pair<int, int>, int>{};
+	auto objects = 0;
+	for (const auto& block : standing) {
+		const auto left = objectOf.find({ block.first, block.second - 1 });
+		objectOf[block] = left != objectOf.end() ? left->second : objects++;
+	}
+	auto gone = std::vector<bool>(static_cast<std::size_t>(objects), false);
+	for (const auto& part : parts) {
+		if (there(part.x, touching ? part.y : part.stands)) {
+			gone[static_cast<std::size_t>(objectOf[{ part.stands, part.x }])] = true;
+		}
+	}
+	auto count = 0;
+	for (const auto& part : parts) {
+		if (gone[static_cast<std::size_t>(objectOf[{ part.stands, part.x }])]) {
+			std::copy(Empty, Empty + 3, images.image[static_cast<std::size_t>(part.layer)].at(part.x, part.y));
+			count++;
+		}
+	}
+	return count;
+}
+
+int chunks::Level(Images& images, const worldgen::RgbImage& corr, const std::function<bool(int, int)>& there) {
+	auto& ground = images.image[Ground];
+	const auto& collisions = images.image[Collisions];
+	const auto& properties = images.image[Properties];
+	const auto& mask = images.image[Mask];
+	auto cellOf = std::map<std::uint32_t, std::pair<int, int>>{};
+	for (auto y = 0; y < corr.height; y++) {
+		for (auto x = 0; x < corr.width; x++) {
+			cellOf.emplace(Key(corr.at(x, y)), std::make_pair(x, y));
+		}
+	}
+	// A cell walked on anywhere : no wall, no property (a rim, a bed, the water)
+	const auto plain = [&](const int cx, const int cy) {
+		if (cx >= collisions.width || cy >= collisions.height || cx >= properties.width || cy >= properties.height || WaterCell(cx, cy)) {
+			return false;
+		}
+		const auto* c = collisions.at(cx, cy);
+		const auto* p = properties.at(cx, cy);
+		if ((c[0] == 0 && c[1] == 0 && c[2] == 0) || p[0] != 0 || p[1] != 0 || p[2] != 0) {
+			return false;
+		}
+		for (auto y = 0; y < 4 && (cy * 4 + y) < mask.height && (cx + 1) * 4 <= mask.width; y++) {
+			const auto* row = mask.at(cx * 4, cy * 4 + y);
+			if (std::any_of(row, row + 12, [](const std::uint8_t v) { return v != 0; })) {
+				return false;
+			}
+		}
+		return true;
+	};
+	auto counts = std::map<std::pair<int, int>, int>{};
+	for (auto y = 0; y < ground.height; y++) {
+		for (auto x = 0; x < ground.width; x++) {
+			const auto found = cellOf.find(Key(ground.at(x, y)));
+			if (found != cellOf.end() && plain(found->second.first, found->second.second)) {
+				counts[found->second]++;
+			}
+		}
+	}
+	if (counts.empty()) {
+		return 0;
+	}
+	const auto most = std::max_element(counts.begin(), counts.end(), [](const auto& a, const auto& b) { return a.second < b.second; })->first;
+	auto count = 0;
+	for (auto y = 0; y < ground.height; y++) {
+		for (auto x = 0; x < ground.width; x++) {
+			if (!there(x, y)) {
+				continue;
+			}
+			const auto found = cellOf.find(Key(ground.at(x, y)));
+			if (found == cellOf.end() || WaterCell(found->second.first, found->second.second)) {
+				continue;
+			}
+			if (!plain(found->second.first, found->second.second)) {
+				std::copy(corr.at(most.first, most.second), corr.at(most.first, most.second) + 3, ground.at(x, y));
+				count++;
+			}
+		}
+	}
+	return count;
 }
 
 int chunks::Obstacle(Images& images, const worldgen::RgbImage& corr, const worldgen::RgbImage& drawing, const std::function<bool(int, int)>& there) {

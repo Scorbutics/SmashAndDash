@@ -5,7 +5,7 @@ import glob
 import shutil
 import subprocess
 
-from caselib import _closed, _num, _quiet, _scene, _team, _warp
+from caselib import _closed, _num, _quiet, _scene, _team, _warp, VILLAGE
 from sadlib import ROOT, Failure
 
 SEEDS = 6
@@ -14,11 +14,11 @@ REGION = "900, 900"
 LAKE_WATER = 14
 
 
-def _put(g, seed, mouth=("w_253_247", 20, 20), region=(900, 900)):
+def _put(g, seed, mouth=VILLAGE, region=(900, 900)):
     """Its maps written (this seed's, those of a case before gone) : the block the trainer comes in on, the way of the plan."""
     world = f"{g.folder}/Saves/save1/World"
     # (Out of them, what the game kept of them forgotten : the characters of the cave of a case before, Map.forget)
-    g.warp("w_253_247", 20, 20)
+    g.warp(*VILLAGE)
     g.wait(300)
     g.eval('Map.forget("w_lac_")\nDev.reply("")')
     for old in glob.glob(f"{world}/w_lac_*"):

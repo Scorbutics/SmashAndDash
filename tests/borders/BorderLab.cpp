@@ -167,6 +167,25 @@ namespace {
 				}
 			}
 		}
+		// The stones of the crossings : each on its bank, a block of its land (never of the paper : nobody could paint it)
+		for (const auto& c : plan->crossings) {
+			// (Those of the second ring stand in the Beyond, between lands that do not touch)
+			if (c.line != Island && (b.landAt(c.stoneA.first, c.stoneA.second) != c.a || b.landAt(c.stoneB.first, c.stoneB.second) != c.b)) {
+				r.unreached = true;
+				problems += std::string{ " STONE off its bank : " } + Name(c.a) + " - " + Name(c.b) + " at " + std::to_string(c.at.first) + "," + std::to_string(c.at.second)
+					+ " (" + Name(b.landAt(c.stoneA.first, c.stoneA.second)) + ", " + Name(b.landAt(c.stoneB.first, c.stoneB.second)) + ")";
+			}
+		}
+		// The crossings out of a border : on a straight stretch of it, their stones on either side near their middle
+		for (const auto& c : plan->crossings) {
+			if (c.line < 2) {
+				const auto reach = [&](const worldgen::Block& s) { return std::hypot(s.first - c.at.first, s.second - c.at.second); };
+				if (std::max(reach(c.stoneA), reach(c.stoneB)) > 24.) {
+					r.unreached = true;
+					problems += " STONE far from its crossing at " + std::to_string(c.at.first) + "," + std::to_string(c.at.second);
+				}
+			}
+		}
 		// No tint : the valley only
 		const auto none = Flood(b, g, 0, false);
 		for (const auto l : { Land::Pinceaux, Land::Racines, Land::Forges, Land::Marees, Land::Beyond }) {

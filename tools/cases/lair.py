@@ -1,11 +1,11 @@
 """The lairs (Levels/lair.miniska, ChunkEntities::placeTraps) : a guardian is in its lair until it is beaten. Its event added to a chunk of a warm
 game : there ; taken away (Map.scene clears what is wild around), the chunk left and come again : there again ; beaten : its lair marked
 (<name>), the chunk again : gone for good."""
-from caselib import _num, _quiet, _team
+from caselib import _num, _quiet, _team, PLACE, S, VILLAGE
 from sadlib import Failure
 
-CHUNK = "w_253_247"
-X, Y = 10140, 9893
+X, Y = S["village"]
+CHUNK, LX, LY = VILLAGE
 
 
 def _wild(g):
@@ -18,9 +18,9 @@ def _guarded(g, name):
 
 def _again(g):
     """Out of the chunk, far, and back : it comes again (its events of each load)."""
-    g.warp("w_265_247", 20, 20)
+    g.warp(*PLACE)
     g.wait(600)
-    g.warp(CHUNK, 20, 22)
+    g.warp(CHUNK, LX, LY + 2)
     g.wait(900)
 
 
@@ -28,7 +28,7 @@ def guardian(g, t):
     g.speed(10)
     name = f"lair_case_{t.seed}"
     g.set(name, 0)
-    g.warp(CHUNK, 20, 22)
+    g.warp(CHUNK, LX, LY + 2)
     g.wait(600)
     events = f"{g.folder}/Saves/save1/World/{CHUNK}/{CHUNK}E.txt"
     with open(events, "a") as out:
@@ -53,11 +53,11 @@ def guardian(g, t):
 
 
 def shore(g, t):
-    """A Pokemon of the water only (Tentacool) charges the trainer standing on the bank (save1's frozen lake in spring : 9824 9349, its
+    """A Pokemon of the water only (Tentacool) charges the trainer standing on the bank (save1's frozen lake in spring, its
     water 14 blocks around) : it comes to the edge of its water, no battle starts (FightStartSystem : met on the water only)."""
     g.speed(4)
-    mx, my = 9824, 9349
-    g.set("season_30_29", 1)
+    mx, my = S["lake"]
+    g.set(f"season_{mx // 320}_{my // 320}", 1)
     g.warp(f"w_{mx // 40}_{(my + 16) // 40}", mx % 40, (my + 16) % 40)
     g.wait(800)
     g.eval(f'Map.scene({t.seed})\nBattle.ambush(72, 5, "ordinary", "aggressive", {mx}, {my + 12})\nDev.reply("")')
@@ -68,15 +68,15 @@ def shore(g, t):
     t.check("in the water by the bank", any(line.startswith("72 ") for line in _wild(g)), _wild(g))
     t.check("it charged", bool(t.logs("notices the one it approaches")))
     t.check("no battle from the shore", not t.logs("Battle : the trainer and"))
-    g.set("season_30_29", 0)
+    g.set(f"season_{mx // 320}_{my // 320}", 0)
 
 
 def bank(g, t):
     """The trainer on the bank steps into a Pokemon of the water only waiting at the edge of its water (save1's lake in spring) : no battle
     (it would come out of its water to fight)."""
     g.speed(4)
-    mx, my = 9824, 9349
-    g.set("season_30_29", 1)
+    mx, my = S["lake"]
+    g.set(f"season_{mx // 320}_{my // 320}", 1)
     g.warp(f"w_{mx // 40}_{(my + 15) // 40}", mx % 40, (my + 15) % 40)
     g.wait(800)
     g.eval(f'Map.scene({t.seed})\nBattle.ambush(72, 5, "ordinary", "passive", {mx}, {my + 14})\nDev.reply("")')
@@ -86,15 +86,15 @@ def bank(g, t):
     g.wait(1500)
     t.check("at the edge of its water", any(line.startswith("72 ") for line in _wild(g)), _wild(g))
     t.check("no battle from the bank", not t.logs("Battle : the trainer and"))
-    g.set("season_30_29", 0)
+    g.set(f"season_{mx // 320}_{my // 320}", 0)
 
 
 def pushed(g, t):
     """The trainer facing north against the water, a few pixels deeper than their feet stop (a rim of a bank) : the middle of their block is
     over the water, they are not on it : a Pokemon of the water only they touch starts no battle (WorldState::afloat)."""
     g.speed(4)
-    mx, my = 9824, 9349
-    g.set("season_30_29", 1)
+    mx, my = S["lake"]
+    g.set(f"season_{mx // 320}_{my // 320}", 1)
     g.warp(f"w_{mx // 40}_{(my + 15) // 40}", mx % 40, (my + 15) % 40)
     g.wait(800)
     g.eval(f'Map.scene({t.seed})\nBattle.ambush(72, 5, "ordinary", "passive", {mx}, {my + 14})\nDev.reply("")')
@@ -107,4 +107,4 @@ def pushed(g, t):
     g.wait(800)
     t.check("at the edge of its water", any(line.startswith("72 ") for line in _wild(g)), _wild(g))
     t.check("no battle from the bank", not t.logs("Battle : the trainer and"))
-    g.set("season_30_29", 0)
+    g.set(f"season_{mx // 320}_{my // 320}", 0)

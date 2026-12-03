@@ -1,13 +1,14 @@
 """The storms (World/Storm, Levels/storm.miniska)."""
 import re
 
-from caselib import _place, PLACE, ROOM, FIRE, BIRD, SPARK, GROUND, _num, _list, _quiet, _wait, _until, _team, _scene  # noqa: E402
+import spots
+from caselib import _place, PLACE, ROOM, FIRE, BIRD, SPARK, GROUND, _num, _list, _quiet, _wait, _until, _team, _scene, S, VILLAGE  # noqa: E402
 
 
 def setup(g, t):
     g.speed(10)
     _scene(g, t.seed)
-    if g.where()[2] != PLACE[0] or abs(g.where()[0] - 10620) + abs(g.where()[1] - 9900) > 2:
+    if g.where()[2] != PLACE[0] or abs(g.where()[0] - S["place"][0]) + abs(g.where()[1] - S["place"][1]) > 2:
         g.warp(*PLACE)
     _team(g, BIRD, FIRE)
     g.eval('Map.paint(70)\nDev.reply("")')
@@ -33,14 +34,15 @@ def refused(g, t):
     """None in the region of the start, in winter, indoors."""
     g.warp(*ROOM)
     t.check("indoors", g.eval("(Map.callStorm(0): string)") == "false")
-    season = _num(g, 'Engine.variable("season_33_30")')
-    g.set("season_33_30", 4)
+    variable = f"season_{S['place'][0] // 320}_{S['place'][1] // 320}"
+    season = _num(g, f'Engine.variable("{variable}")')
+    g.set(variable, 4)
     g.warp(*PLACE)
     g.wait(500)
     winter = _num(g, "Map.season()"), g.eval("(Map.callStorm(0): string)")
     g.warp(*ROOM)
-    g.set("season_33_30", season)
-    g.warp("w_253_247", 20, 20)
+    g.set(variable, season)
+    g.warp(*VILLAGE)
     g.wait(500)
     start = g.eval("(Map.callStorm(0): string)")
     g.warp(*PLACE)
@@ -142,7 +144,7 @@ def fulgurite(g, t):
 
 def fire(g, t):
     """Near a lit brazier : no strike, nothing taken, no wave."""
-    g.warp("w_266_247", 20, 20)
+    g.warp(*spots.at(S["beside"]))
     g.eval('Map.paint(30)\nDev.reply("")')
     g.wait(1500)
     _quiet(g)

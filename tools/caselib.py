@@ -1,10 +1,15 @@
 """What the cases share (tools/case, tools/cases/*.py) : where they are played, the player free, a team, no storm."""
 import math
 
+import spots
 from sadlib import Failure
 
-PLACE = ("w_265_247", 20, 20)
-ROOM = ("w_room_10127_9882", 11, 8)
+# The places of save1, found in its world (tools/spots.py) : an open field out of the region of the start, the healing center of the village
+# of the start, an open block by the start
+S = spots.load()
+PLACE = spots.at(S["place"])
+ROOM = (S["room"], 11, 8)
+VILLAGE = spots.at(S["village"])
 FIRE, BIRD, SPARK, GROUND = 4, 16, 25, 27
 
 

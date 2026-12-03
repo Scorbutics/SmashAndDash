@@ -2,7 +2,8 @@
 ground ; the scraper lifts their paint, a fragment of the fresco of the ancients each ; the fourth : where the white tower stands is known."""
 import subprocess
 
-from caselib import _num, _quiet, _scene, _team, _warp
+import spots
+from caselib import _num, _quiet, _scene, _team, _warp, ROOM, S
 from sadlib import ROOT, Failure
 
 LANTERN, SCRAPER = 18, 47
@@ -16,7 +17,7 @@ def _beyond():
     spots = [tuple(int(v) for v in line.split()[-2:]) for line in out.split("\n") if line.startswith("blank island at")]
     if not spots:
         raise Failure("no Blank island")
-    x, y = min(spots, key=lambda p: (p[0] - 10140) ** 2 + (p[1] - 9900) ** 2)
+    x, y = min(spots, key=lambda p: (p[0] - S["start"][0]) ** 2 + (p[1] - S["start"][1]) ** 2)
     # (Away from where tools/case place wants the Beyond unpainted : 60 blocks east of the island)
     return x + 200, y
 
@@ -166,49 +167,47 @@ def _use(g, x, y):
 
 
 def borders(g, t):
-    """The reward (Levels/white.miniska, bords_dessines) : the paper of the borders (save1 : between the valley and the Forges, east of the
-    start, tools/border-lab land 7 10280 9900 120 1) a wall ; drawn on, it is a sketch of the land, walked across."""
+    """The reward (Levels/white.miniska, bords_dessines) : the paper of the borders (save1, east of the start : tools/spots.py border) a wall ; drawn on, it is a sketch of the land, walked across."""
     g.speed(10)
-    paper, beyond = (10330, 9900), (10345, 9900)
+    base, paper, beyond = (tuple(S["border"][k]) for k in ("base", "paper", "beyond"))
     free = lambda: g.eval(f"Dev.reply((Map.blockFree({paper[0]}, {paper[1]}): string))") == "true"
     g.set("bords_dessines", 0)
-    _warp(g, 10316, 9900, t.seed)
+    _warp(g, *S["border"]["base"], t.seed)
     t.check("the paper : a wall", not free())
     t.shot("paper")
     try:
         g.set("bords_dessines", 1)
         # (The chunks staged again : a room, then back)
-        g.warp("w_room_10127_9882", 11, 8)
+        g.warp(*ROOM)
         g.wait(500)
-        _warp(g, 10316, 9900, t.seed)
+        _warp(g, *S["border"]["base"], t.seed)
         t.check("drawn on : walked on", free())
         t.check("across", g.eval(f"Dev.reply(Walker.to({beyond[0]}, {beyond[1]}))", timeout=120) == "arrived")
         t.shot("drawn")
     finally:
         g.set("bords_dessines", 0)
-        g.warp("w_room_10127_9882", 11, 8)
+        g.warp(*ROOM)
         g.wait(500)
 
 
 def invariant(g, t):
-    """The invariant of the borders (WorldState::keepStanding) : warped onto the paper (save1, east of the start : tools/border-lab land
-    7 10280 9900 120 1), the trainer is put back where it stood ; the borders drawn on, it stays."""
+    """The invariant of the borders (WorldState::keepStanding) : warped onto the paper (save1, east of the start : tools/spots.py border), the trainer is put back where it stood ; the borders drawn on, it stays."""
     g.speed(10)
     where = lambda: tuple(int(v) for v in g.eval('p = Engine.entity("trainer")\nDev.reply((Map.blockX(p): string) + " " + (Map.blockY(p): string))').split())
     g.set("bords_dessines", 0)
-    _warp(g, 10316, 9900, t.seed)
+    _warp(g, *S["border"]["base"], t.seed)
     before = where()
-    g.warp(f"w_{10330 // 40}_{9900 // 40}", 10330 % 40, 9900 % 40)
+    g.warp(*spots.at(S["border"]["paper"]))
     g.wait(600)
     t.check("on the paper : put back", where() == before and bool(t.logs("Invariant : the trainer on the paper")), (before, where()))
     try:
         g.set("bords_dessines", 1)
-        g.warp("w_room_10127_9882", 11, 8)
+        g.warp(*ROOM)
         g.wait(500)
-        g.warp(f"w_{10330 // 40}_{9900 // 40}", 10330 % 40, 9900 % 40)
+        g.warp(*spots.at(S["border"]["paper"]))
         g.wait(600)
-        t.check("the borders drawn on : it stays", where() == (10330, 9900), where())
+        t.check("the borders drawn on : it stays", where() == tuple(S["border"]["paper"]), where())
     finally:
         g.set("bords_dessines", 0)
-        g.warp("w_room_10127_9882", 11, 8)
+        g.warp(*ROOM)
         g.wait(500)

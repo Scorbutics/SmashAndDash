@@ -1,8 +1,7 @@
-"""The way home (Levels/home.miniska) : free, from anywhere, from the menu of the trainer (its options, the last row) : out of the pit of save1
-that tools/pits found (w_246_259 : a notch, a cliff on three sides, a rock on the fourth), back in front of the workshop of the start village."""
-from caselib import _num, _quiet, _scene
+"""The way home (Levels/home.miniska) : free, from anywhere, from the menu of the trainer (its options, the last row) : from far away, back in front of the workshop of the start village."""
+from caselib import S, _num, _quiet, _scene
 
-PIT = (9879, 10387)
+PIT = tuple(S["far"])
 
 
 def _warm_blocks(g):

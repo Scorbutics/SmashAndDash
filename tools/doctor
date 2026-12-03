@@ -48,6 +48,12 @@ saves_before=$(saves)
 trap 'tools/sad-run down $RUN >/dev/null 2>&1 || true' EXIT
 
 
+if part game || part fast; then
+# The places of save1, found in its world (tools/spots.py)
+SPOTS="$(python3 tools/spots.py sh)" || { echo "FAIL  the places of save1 (tools/spots.py)"; exit 1; }
+eval "$SPOTS"
+fi
+
 if part game; then
 check "sad-run up (save1)" '"ready_ms"' tools/sad-run up $RUN --save save1 --build "$BUILD"
 check "ping" '"evaluator": true' ska-console --run $RUN ping
@@ -55,21 +61,21 @@ check "eval expression" '"value": "4"' ska-console --run $RUN eval '2 + 2'
 check "eval statements that wait" '"value": "waited"' ska-console --run $RUN eval 'Engine.wait(200)
 Dev.reply("waited")'
 check_fails "eval compile error (line of the code)" 'l.1, c.6) Symbol not found : Nope' ska-console --run $RUN eval 'Nope.call()'
-check "map name (game prelude)" '"value": "w_253_247"' ska-console --run $RUN eval 'Map.name()'
+check "map name (game prelude)" "\"value\": \"$START_MAP\"" ska-console --run $RUN eval 'Map.name()'
 check "state" 'states=WorldState' ska-console --run $RUN run external/ska/tools/agent/state.miniska
 check "entities" 'trainer' ska-console --run $RUN run external/ska/tools/agent/entities.miniska trainer
 check "party" 'pokemon' ska-console --run $RUN run tools/agent/party.miniska
 check "variables" '"ok": true' ska-console --run $RUN run tools/agent/variables.miniska
 check "spawn (a wild Pokemon arrives)" 'arriving' ska-console --run $RUN run tools/agent/spawn.miniska 19 3
 check "wild" 'wild pokemon' ska-console --run $RUN run tools/agent/wild.miniska
-check "warp" 'w_room_10127_9882 (11,8)' ska-console --run $RUN run tools/agent/warp.miniska w_room_10127_9882 11 8
-# Outdoors the chunks are one map : walking east from w_253_247 (the village of save1, seed 7) into w_254_247, no
+check "warp" "$ROOM (11,8)" ska-console --run $RUN run tools/agent/warp.miniska $ROOM 11 8
+# Outdoors the chunks are one map : walking east from a chunk of save1 into the next one (tools/spots.py across), no
 # transition, nothing stops the player
-check "warp by a chunk border" 'w_253_247 (38,20) world (10158,9900)' ska-console --run $RUN run tools/agent/warp.miniska w_253_247 38 20
+check "warp by a chunk border" "$ACROSS_MAP (38,$ACROSS_Y) world ($ACROSS_WX,$ACROSS_WY)" ska-console --run $RUN run tools/agent/warp.miniska $ACROSS_MAP 38 $ACROSS_Y
 check "walk across it" '"pressed"' ska-console --run $RUN press D 60
-check "in the next chunk" '"value": "w_254_247 ' ska-console --run $RUN eval 'p = Engine.entity("trainer")
+check "in the next chunk" "\"value\": \"$NEXT_MAP " ska-console --run $RUN eval 'p = Engine.entity("trainer")
 Dev.reply(Map.name() + " " + (Map.blockX(p): string))'
-check "chunks come" 'Chunk load w_254_247' ska-run logs $RUN --grep 'Chunk load w_254_247'
+check "chunks come" "Chunk load $NEXT_MAP" ska-run logs $RUN --grep "Chunk load $NEXT_MAP"
 # The tile room (tools/worldgen/tileroom.py) : every tile of the generator on a map of the run, its walls in the game
 WORLD="${SKA_RUNS_DIR:-/tmp/ska-runs-$(id -u)}/$RUN/Saves/save1/World"
 check "tile room : every kind of tile" 'w_tiles : ' python3 tools/worldgen/tileroom.py "$WORLD"
@@ -86,32 +92,32 @@ check "resume" 'resumed' ska-console --run $RUN resume
 check "logs in the run folder" 'Random seed' ska-run logs $RUN --grep 'Random seed'
 check "Carnet.claim (a reward, once)" '"value": "true"' ska-console --run $RUN eval 'Carnet.claim("doctor")'
 # The unpainted world : a sketch until the player comes ; kept by a reload
-check "unpainted : outdoors" 'w_254_245 (4,38)' ska-console --run $RUN run tools/agent/warp.miniska w_254_245 4 38
+check "unpainted : outdoors" "$GROUND_MAP ($GROUND_X,$GROUND_Y)" ska-console --run $RUN run tools/agent/warp.miniska $GROUND_MAP $GROUND_X $GROUND_Y
 check "unpainted : the region is not painted yet" '"value": "[0-9]"' ska-console --run $RUN eval '(Map.painted(): string)'
 check "unpainted : the whole region" '"value": "100"' ska-console --run $RUN eval '(Map.paint(0): string)'
-# The summer dries the shallow water (a lake west of the tree) ; surfing needs a Water Pokemon ; the autumn has its heaps
+# The summer dries the shallow water (one of the region of the start, tools/spots.py dried) ; surfing needs a Water Pokemon ; the autumn has its heaps
 season() {
-	ska-console --run $RUN eval "Engine.setVariable(\"season_31_30\", $1)" >/dev/null 2>&1 || true
-	ska-console --run $RUN run tools/agent/warp.miniska w_room_10127_9882 11 8 >/dev/null 2>&1 || true
-	ska-console --run $RUN run tools/agent/warp.miniska w_254_245 4 38 >/dev/null 2>&1 || true
+	ska-console --run $RUN eval "Engine.setVariable(\"$SEASON_VAR\", $1)" >/dev/null 2>&1 || true
+	ska-console --run $RUN run tools/agent/warp.miniska $ROOM 11 8 >/dev/null 2>&1 || true
+	ska-console --run $RUN run tools/agent/warp.miniska $GROUND_MAP $GROUND_X $GROUND_Y >/dev/null 2>&1 || true
 	ska-console --run $RUN eval 'Engine.wait(500)
 Dev.reply("")' >/dev/null 2>&1 || true
 }
-HEAP='(Engine.exists(Engine.entity("feuilles_w_254_246")): string)'
+LEAVES="(Engine.exists(Engine.entity(\"$HEAP\")): string)"
 season 1
-check "spring : water" '"value": "true"' ska-console --run $RUN eval '(Map.blockHasProperty(0, 10159, 9843, 1): string)'
-check "spring : no heap" '"value": "false"' ska-console --run $RUN eval "$HEAP"
+check "spring : water" '"value": "true"' ska-console --run $RUN eval "(Map.blockHasProperty(0, $WATER_X, $WATER_Y, 1): string)"
+check "spring : no heap" '"value": "false"' ska-console --run $RUN eval "$LEAVES"
 season 2
-check "summer : its bed" '"value": "falsetrue"' ska-console --run $RUN eval '(Map.blockHasProperty(0, 10159, 9843, 1): string) + (Map.blockFree(10159, 9843): string)'
+check "summer : its bed" '"value": "falsetrue"' ska-console --run $RUN eval "(Map.blockHasProperty(0, $WATER_X, $WATER_Y, 1): string) + (Map.blockFree($WATER_X, $WATER_Y): string)"
 season 3
-check "autumn : a heap of leaves" '"value": "true"' ska-console --run $RUN eval "$HEAP"
+check "autumn : a heap of leaves" '"value": "true"' ska-console --run $RUN eval "$LEAVES"
 season 1
 # A season chosen (a game variable) is the one of the region when a map is entered, and after a reload
-check "season : outdoors again" 'w_254_245 (4,38)' ska-console --run $RUN run tools/agent/warp.miniska w_254_245 4 38
+check "season : outdoors again" "$GROUND_MAP ($GROUND_X,$GROUND_Y)" ska-console --run $RUN run tools/agent/warp.miniska $GROUND_MAP $GROUND_X $GROUND_Y
 check "season : its own" '"value": "0"' ska-console --run $RUN eval '(Map.season(): string)'
-check "season : winter chosen, saved" '"value": "saved"' ska-console --run $RUN eval 'Engine.setVariable("season_31_30", 4)
+check "season : winter chosen, saved" '"value": "saved"' ska-console --run $RUN eval "Engine.setVariable(\"$SEASON_VAR\", 4)
 Save.save()
-Dev.reply("saved")'
+Dev.reply(\"saved\")"
 check "sad-run down" '"exit": 0' tools/sad-run down $RUN
 
 # A reload : the save as that run left it, without Save.save ; the position of the trainer lost by the physics, repaired
@@ -138,7 +144,7 @@ check "speed" 'speed 30' ska-console --run $FAST speed 30
 check "dungeon-ctl status" 'next : lanterns' tools/dungeon-ctl $FAST status
 check "dungeon-ctl all (each step, the boss)" 'ok    exit' tools/dungeon-ctl $FAST all --level 90
 check_fails "dungeon-ctl : a step that fails is seen" 'FAIL  boss' tools/dungeon-ctl $FAST step boss --level 2
-check "reach-sweep (an object is taken by the action key)" "all as a player expects" tools/reach-sweep $FAST w_arbre_31_30_0 42 32
+check "reach-sweep (an object is taken by the action key)" "all as a player expects" tools/reach-sweep $FAST ${TREE}_0 $OBJECT_X $OBJECT_Y
 check "speed : sad-run down" '"exit": 0' tools/sad-run down $FAST
 trap - EXIT
 fi

@@ -7,6 +7,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import spots  # noqa: E402
 from sadlib import Failure, Game, down, up  # noqa: E402
 
 failed = 0
@@ -24,7 +25,8 @@ def named(g, what, cx, cy):
 
 
 # A mark of save1, where the search begins : seen with the lantern only
-INK = (8142, 9751)
+S = spots.load()
+INK = tuple(S["ink"])
 
 
 def look(g, what, x, y, reach, skip=0):
@@ -90,7 +92,7 @@ def main():
         g.eval(f"Walker.use({b[0]}, {b[1]}, -1)")
         dug = g.eval(f'(Carnet.claimed("creuse_{chunk[0]}_{chunk[1]}"): string)') == "true"
         check("dug, it is gone", dug and named(g, "encre", *chunk) is None)
-        g.warp("w_room_10127_9882", 11, 8)
+        g.warp(S["room"], 11, 8)
         g.warp(f"w_{chunk[0]}_{chunk[1]}", b[0] % 40, b[1] % 40 + 1)
         g.wait(800)
         check("for good", named(g, "encre", *chunk) is None)

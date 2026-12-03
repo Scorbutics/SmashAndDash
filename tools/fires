@@ -77,18 +77,21 @@ def main():
     beside(g, b)
     # (The walker chooses the first choice of a list : it travels at once)
     g.eval(f"Walker.use({b[0]}, {b[1]}, 0)")
-    for _ in range(30):
+    # (Far, its chunks may be written first : in real time too)
+    for _ in range(60):
         if near(g, a):
             break
+        time.sleep(0.2)
         g.wait(400)
         if g.talking():
             g.press("Return", 3)
     check("the second one lit, and there to the first", mark(b) and near(g, a), (g.where(), a, b))
     g.eval("Walker.settle()")
     g.eval(f"Walker.use({a[0]}, {a[1]}, 0)")
-    for _ in range(30):
+    for _ in range(60):
         if near(g, b):
             break
+        time.sleep(0.2)
         g.wait(400)
         if g.talking():
             g.press("Return", 3)

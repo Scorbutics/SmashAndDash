@@ -1,10 +1,10 @@
 """What the player walks onto."""
 import threading
 
-from caselib import BIRD, FIRE, PLACE, _quiet, _scene, _team
+from caselib import BIRD, FIRE, PLACE, _quiet, _scene, _team, ROOM, VILLAGE, S
 
 # The end of a channel of save1 : a block of water, water on its right half only, the ground to walk on beside it
-SHORE = (10635, 9926)
+SHORE = tuple(S["shore"])
 
 
 def _warm_blocks(g):
@@ -66,7 +66,7 @@ def shore(g, t):
 
 def aimed(g, t):
     """Two things side by side : the action key is for the one the player stands before, wherever on its block."""
-    g.warp("w_room_10127_9882", 11, 8)
+    g.warp(*ROOM)
     x, y = g.where()[0] - 4, g.where()[1]
     for k in (0, 1):
         g.eval(f'Character.anchor(Character.addCharacter(-922, {x + k}, {y}, "essai_{k}", "./tools/agent/touched.miniska", ["{k + 1}"]))\nDev.reply("")')
@@ -92,7 +92,7 @@ def aimed(g, t):
 
 def after_fight(g, t):
     """A fight that ends with the trainer on a doorstep, wherever on it : the door is not taken."""
-    door = [int(v) for v in "w_room_10127_9882".split("_")[2:]]
+    door = [int(v) for v in ROOM[0].split("_")[2:]]
     went = []
     for aside in (-20, -14, 0, 14, 20):
         g.warp(f"w_{door[0] // 40}_{(door[1] + 2) // 40}", door[0] % 40, (door[1] + 2) % 40)
@@ -123,7 +123,7 @@ def after_fight(g, t):
 
 def at_once(g, t):
     """A character put on a block is on it at once, for the script that put it there (the crates of the dungeons), and after."""
-    g.warp("w_room_10127_9882", 11, 8)
+    g.warp(*ROOM)
     block = '(Map.blockX(e): string) + " " + (Map.blockY(e): string)'
     for sprite in (-922, -953, 143):
         made = g.eval(f'e = Character.addCharacter({sprite}, 8, 8, "essai", "", []: string)\nCharacter.anchor(e)\nDev.reply({block})')
@@ -140,7 +140,7 @@ def at_once(g, t):
 
 def _village(g):
     """The safe area of the village of the start, as the game has it : its box (the blocks of the world)."""
-    g.warp("w_253_247", 20, 20)
+    g.warp(*VILLAGE)
     x, y, _ = g.where()
     inside = lambda a, b: g.eval(f"(Map.village({a}, {b}): string)") == "true"
     if not inside(x, y):
@@ -170,7 +170,7 @@ def village(g, t):
     _scene(g, t.seed)
     for k in range(6):
         g.eval(f'Battle.ambush(19, 3, "ordinary", "passive", {x0 - 1}, {y0 + 2 + k * 3})\nDev.reply("")')
-    g.warp("w_253_247", 20, 20)
+    g.warp(*VILLAGE)
     for _ in range(8):
         g.wait(5000)
         t.check("none walked in", not [w for w in [tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l] if x0 <= w[0] <= x1 and y0 <= w[1] <= y1])
@@ -182,7 +182,7 @@ def village(g, t):
 
 def prompt_holds(g, t):
     """A choice asked (GameDialog.select) : the trainer waits, as during a message (it walked away from the PC of a healing centre)."""
-    g.warp("w_room_10127_9882", 11, 8)
+    g.warp(*ROOM)
     g.wait(300)
     g.eval('Engine.script("./tools/agent/ask.miniska", []: string)\nDev.reply("")')
     for _ in range(40):
@@ -193,7 +193,7 @@ def prompt_holds(g, t):
     g.wait(200)
     before = g.position()
     g.press("S", 40)
-    t.check("asked, it waits", g.position() == before and g.where()[2] == "w_room_10127_9882", (before, g.position(), g.where()))
+    t.check("asked, it waits", g.position() == before and g.where()[2] == ROOM[0], (before, g.position(), g.where()))
     g.press("Escape", 3)
     g.wait(400)
     g.press("S", 20)
@@ -204,7 +204,7 @@ def prompt_holds(g, t):
 def canvases(g, t):
     """In a healing centre, the rack of the canvases beside the counter : the Pokemon kept are there (the screen of the PC) ; the nurse heals,
     and asks nothing more."""
-    g.warp("w_room_10127_9882", 11, 8)
+    g.warp(*ROOM)
     g.wait(400)
     # The nurse first, away from the rack
     asked = len(t.logs("Prompt :"))

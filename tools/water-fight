@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/water-fight [--shot] : the fights on the water, in one warm game (save1, the sea of w_252_251) : who fights on a Pokemon (a swimmer, a
+"""tools/water-fight [--shot] : the fights on the water, in one warm game (save1, an open water of save1) : who fights on a Pokemon (a swimmer, a
 flyer, nobody else), from the boat of the Marees (everyone, on its deck), who may go onto the water ;
 a fight that ends on a doorstep. A line a case, about 15 s."""
 import os
@@ -7,9 +7,10 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import spots  # noqa: E402
 from sadlib import Failure, Game, down, up  # noqa: E402
 
-SEA = ("w_252_251", 32, 9)
+SEA = spots.at(spots.load()["sea"])
 # Their species : a Plante, a swimmer, a flyer
 LAND, SWIM, FLY = 43, 60, 16
 failed = 0

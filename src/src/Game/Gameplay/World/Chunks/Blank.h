@@ -8,6 +8,14 @@
 namespace chunks {
 	// The blocks "paper" (by the blocks of the chunk) : their ground a solid copy of its cell, nothing over it. How many blocks
 	int Blank(Images& images, const worldgen::RgbImage& corr, const std::function<bool(int, int)>& paper);
+	// What stands on the layers over the ground (a tree, a rock : several cells, their depth in the properties of the chipset) taken away
+	// whole, never cut : when it stands on a block "there" ; with "touching", when any of its cells is on one (the paper drawn over it).
+	// Called before what hides the ground (Blank, Level, the water of a crossing). How many cells
+	int ClearObjects(Images& images, const worldgen::RgbImage& corr, const std::function<bool(int, int)>& there, bool touching);
+	// The blocks "there" made a way on foot (the way through a crossing and its approaches, whatever the terrain the generator laid
+	// there) : a cliff, a rim or a rock of their ground becomes the plain ground most of the chunk has ; the water
+	// stays. How many blocks of ground changed
+	int Level(Images& images, const worldgen::RgbImage& corr, const std::function<bool(int, int)>& there);
 	// An obstacle on the blocks "there" (a crossing closed : World/Borders) : its drawing (Tile x Tile, the colour key around it) a cell
 	// added below the chipset, on the middle layer of those blocks, a wall all over. How many blocks
 	int Obstacle(Images& images, const worldgen::RgbImage& corr, const worldgen::RgbImage& drawing, const std::function<bool(int, int)>& there);

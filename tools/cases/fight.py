@@ -1,7 +1,8 @@
 """What a fight leaves on the map."""
 import re
 
-from caselib import BIRD, FIRE, PLACE, _quiet, _scene, _team
+import spots
+from caselib import BIRD, FIRE, PLACE, _quiet, _scene, _team, S
 
 
 def setup(g, t):
@@ -54,8 +55,8 @@ def in_a_wall(g, t):
 
 def in_a_nook(g, t):
     """A fight begun in a nook (walls on three sides), a Pokemon in its only way out, that ends in the open : the trainer is back where it began."""
-    # (One of save1, beside a house : its only way out is on its left)
-    nook = (10007, 10153, -1, 0)
+    # (One of save1 : its only way out is on its left, tools/spots.py nook)
+    nook = (*S["nook"], -1, 0)
     x, y, dx, dy = nook
     to = (x + dx * 3, y + dy * 3)
     g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40)
@@ -180,7 +181,8 @@ def gone(g, t):
 
 def around(g, t):
     """A trunk between the wild Pokemon and the player's, held there : it goes around it (two of them once pushed against a trunk for ever)."""
-    g.warp(*PLACE)
+    tx, ty = S["trunk"]
+    g.warp(*spots.at((tx - 1, ty)))
     _quiet(g)
     _scene(g, t.seed)
     g.eval('Engine.script("./tools/agent/battle.miniska", ["100", "45"])\nDev.reply("")')
@@ -190,9 +192,9 @@ def around(g, t):
         if g.talking():
             g.press("Return", 3)
         g.wait(30)
-    # (Level with the trunk of the block 10620 9900, on its left ; the player's far on its right)
-    hold = 'Dev.reply((Battle.put(0, 510040, 475218): string))'
-    g.eval('Dev.reply((Battle.put(1, 509764, 475212): string))')
+    # (Level with a trunk alone (tools/spots.py trunk), on its left ; the player's far on its right)
+    hold = f'Dev.reply((Battle.put(0, {tx * 48 + 232}, {ty * 48 + 18}): string))'
+    g.eval(f'Dev.reply((Battle.put(1, {tx * 48 - 44}, {ty * 48 + 12}): string))')
     g.eval(hold)
     came = False
     g.wait(200)
@@ -202,7 +204,7 @@ def around(g, t):
         if not g.fighting():
             break
         seen = [int(m.group(1)) for m in (re.search(r"wild at (\d+), \d+ distance", line) for line in t.logs("wild at")[before:][-1:]) if m]
-        if seen and seen[0] > 509850:
+        if seen and seen[0] > tx * 48 + 42:
             came = True
             break
         g.eval(hold)

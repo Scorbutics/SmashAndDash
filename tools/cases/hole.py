@@ -1,10 +1,10 @@
-"""The blank holes (World/Dungeon/Places hole, Levels/hole.miniska) : save1's hole in the Pinceaux (tools/border-lab places 7 : 9824 10151). In
+"""The blank holes (World/Dungeon/Places hole, Levels/hole.miniska) : the blank hole of save1 nearest its start (tools/spots.py hole). In
 it : the place is the hole (Map.place 4), the brush paints nothing ; its heart, fought with no way to flee, beaten : cleared (tache_<x>_<y>),
 its colours back, a drop of each season."""
-from caselib import _num, _quiet, _scene, _team
+from caselib import _num, _quiet, _scene, _team, S
 
 SEEDS = 1
-X, Y = 9824, 10151
+X, Y = S["hole"]
 NAME = f"tache_{X}_{Y}"
 
 

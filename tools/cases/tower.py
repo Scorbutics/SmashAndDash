@@ -1,5 +1,5 @@
 """The tower of the storms (World/Dungeon theme 4, Levels/dungeon.miniska knock)."""
-from caselib import BIRD, FIRE, PLACE, _num, _place, _quiet, _scene, _team
+from caselib import BIRD, FIRE, PLACE, _num, _place, _quiet, _scene, _team, ROOM
 
 # Where the region of the world of save1 (seed 7) that has the nearest tower is
 REGION = (34, 34)
@@ -17,7 +17,7 @@ def setup(g, t):
 
 def _knock(g, name):
     """What the door says."""
-    g.eval(f'Engine.script("./Levels/dungeon.miniska", ["use", "entrance", "0", "0", "{name}", "0", "w_room_10127_9882", "11", "8", "4"])\nDev.reply("")')
+    g.eval(f'Engine.script("./Levels/dungeon.miniska", ["use", "entrance", "0", "0", "{name}", "0", "{ROOM[0]}", "11", "8", "4"])\nDev.reply("")')
     said = 0
     for _ in range(40):
         g.wait(250)

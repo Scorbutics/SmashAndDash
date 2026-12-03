@@ -21,9 +21,15 @@ import traceback
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sadlib  # noqa: E402
 from sadlib import ROOT, Failure, down, mine  # noqa: E402
-from warm import ready, warm  # noqa: E402
 
 MAX = 6
+# (Only the games to stop : before the cases are read, which asks for the places of the world, searched when it changed)
+if "--down" in sys.argv:
+    for k in range(1, MAX + 1):
+        down(mine(f"case{k}"))
+    sys.exit(0)
+
+from warm import ready, warm  # noqa: E402
 
 
 def option(name, default):
