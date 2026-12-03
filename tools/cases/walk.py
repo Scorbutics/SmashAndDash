@@ -7,6 +7,11 @@ from caselib import BIRD, FIRE, PLACE, _quiet, _scene, _team
 SHORE = (10635, 9926)
 
 
+def _warm_blocks(g):
+    """The blocks of the world it goes to : their regions written in the save of the warm games (tools/warm.py), not in each case."""
+    return [SHORE]
+
+
 def setup(g, t):
     g.speed(10)
     _scene(g, t.seed)

@@ -22,6 +22,9 @@ ENV = ["--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0"]
 def key():
     """What the written regions depend on."""
     h = hashlib.sha1(repr((FAR, PLACE, ROOM)).encode())
+    # (The places written, as _regions chooses them)
+    import inspect
+    h.update(inspect.getsource(_regions).encode())
     # (The blocks the cases go to : their _warm_blocks(g))
     for p in sorted(glob.glob(f"{ROOT}/tools/cases/*.py")):
         source = open(p).read()
@@ -54,9 +57,12 @@ def ready():
 
 
 def _regions(g):
-    """The blocks the families of cases go to (their _warm_blocks(g) : tools/cases/*.py)."""
+    """The blocks the families of cases go to : the middle of each crossing (the Etudes, the crossings, the Croquis go to them) ; theirs
+    (their _warm_blocks(g) : tools/cases/*.py)."""
     import importlib.util
-    blocks = []
+    lines = open(f"{g.folder}/Saves/save1/World/borders.txt").read().split("\n")
+    top = next(i for i, line in enumerate(lines) if line.startswith("crossings")) + 1
+    blocks = [tuple(map(int, line.split()[2:4])) for line in lines[top:top + int(lines[top - 1].split()[1])]]
     for path in sorted(glob.glob(f"{ROOT}/tools/cases/*.py")):
         spec = importlib.util.spec_from_file_location(f"warm_{os.path.basename(path)[:-3]}", path)
         module = importlib.util.module_from_spec(spec)
@@ -98,7 +104,9 @@ def warm(name, base):
     try:
         g.ask("ping", timeout=5)
         stamp = os.path.getmtime(f"{g.folder}/warm.stamp")
-        if max(os.path.getmtime(p) for p in glob.glob(f"{ROOT}/build/lib/*") + [f"{ROOT}/build/bin/ska_main"]) < stamp:
+        # (From the save of this base : a game from an older one (the regions written then) is started again)
+        same = open(f"{g.folder}/warm.stamp").read().strip() == base
+        if same and max(os.path.getmtime(p) for p in glob.glob(f"{ROOT}/build/lib/*") + [f"{ROOT}/build/bin/ska_main"]) < stamp:
             g.eval('Dev.reload()\nDev.reply("")')
             return g
     except (Failure, OSError):
@@ -106,7 +114,8 @@ def warm(name, base):
     down(name)
     up(name, "--from", base, *ENV)
     g = Game(name)
-    open(f"{g.folder}/warm.stamp", "w").close()
+    with open(f"{g.folder}/warm.stamp", "w") as stamp:
+        stamp.write(base)
     # (Not driven, it draws without end : a core)
     g.speed(10)
     g.eval("Walker.settle()")

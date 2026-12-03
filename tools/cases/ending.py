@@ -24,7 +24,7 @@ def _beyond():
 def _warm_blocks(g):
     """The blocks of the world it goes to : their regions written in the save of the warm games (tools/warm.py), not in each case."""
     x, y = _beyond()
-    return [(x + 80 * (s % 3), y + 80 * (s // 3)) for s in range(1, 4)]
+    return [(x + 80 * (s % 3), y + 80 * (s // 3)) for s in range(1, 4)] + [(10316, 9900)]
 
 
 def _arrive(g, cx, cy, roll=5):

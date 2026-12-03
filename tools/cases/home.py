@@ -5,6 +5,11 @@ from caselib import _num, _quiet, _scene
 PIT = (9879, 10387)
 
 
+def _warm_blocks(g):
+    """The blocks of the world it goes to : their regions written in the save of the warm games (tools/warm.py), not in each case."""
+    return [PIT]
+
+
 def _home(g):
     """In front of the door of the workshop : its map, its block (Map.homeMap)."""
     name = g.eval("Dev.reply(Map.homeMap())")
