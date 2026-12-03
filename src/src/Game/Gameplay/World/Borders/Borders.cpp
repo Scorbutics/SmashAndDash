@@ -254,7 +254,9 @@ std::pair<double, double> borders::Borders::crossingFrame(const int k, const dou
 		const auto edge = c.line == 0 ? valleyAt(c.param) : outerAt(c.param);
 		return { edge * Signed(a - c.param), r - (c.line == 0 ? valleyAt(a) : outerAt(a)) };
 	}
-	return { r - c.param, r * std::sin(Signed(a - rayAt(c.line - 2, r))) };
+	// (Of the side of its ray only : across the start from it, the sine of the angle is near 0 too, and it was found there as well)
+	const auto from = Signed(a - rayAt(c.line - 2, r));
+	return { r - c.param, std::abs(from) < Quarter ? r * std::sin(from) : r * (from < 0. ? -2. : 2.) };
 }
 
 borders::EtudePart borders::Borders::etudePart(const int k, const int x, const int y) const {

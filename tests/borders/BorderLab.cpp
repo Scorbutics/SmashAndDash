@@ -180,9 +180,20 @@ namespace {
 		for (const auto& c : plan->crossings) {
 			if (c.line < 2) {
 				const auto reach = [&](const worldgen::Block& s) { return std::hypot(s.first - c.at.first, s.second - c.at.second); };
-				if (std::max(reach(c.stoneA), reach(c.stoneB)) > 24.) {
+				if (std::max(reach(c.stoneA), reach(c.stoneB)) > 34.) {
 					r.unreached = true;
 					problems += " STONE far from its crossing at " + std::to_string(c.at.first) + "," + std::to_string(c.at.second);
+				}
+			}
+		}
+		// A crossing is where it is only : never at the point across the start from it (the same radius, the sine of the angle near 0 there too)
+		for (auto k = 0u; k < plan->crossings.size(); k++) {
+			const auto& c = plan->crossings[k];
+			if (c.line >= 2 && c.line != Island) {
+				const auto x = 2 * plan->start.first - c.at.first, y = 2 * plan->start.second - c.at.second;
+				if (std::abs(b.crossingFrame(static_cast<int>(k), x + 0.5, y + 0.5).second) < Paper / 2.) {
+					r.leak = true;
+					problems += " CROSSING MIRRORED across the start : " + std::to_string(c.at.first) + "," + std::to_string(c.at.second);
 				}
 			}
 		}

@@ -108,3 +108,27 @@ def crossed(g, t):
     t.check("out by the mouth of the Pinceaux", not g.where()[2].startswith("w_hantee"), g.where())
     t.shot("out")
     t.check("done", _num(g, f'Engine.variable("etude_{k}_fini")') == 1 and g.eval('Dev.reply((Carnet.claimed("trait_0_2"): string))') == "true")
+
+
+def again(g, t):
+    """Into a room, out, in again (its ghosts kept with it, as after a reload) : its script run again, the ghosts restless : they come when the
+    trainer turns its back (ChunkEntities::placeTraps)."""
+    k, middle, pinceaux, forges = t.data
+    start = _etude_end(g, middle, forges, pinceaux)
+    g.set(f"passage_{k}", WINTER + 1)
+    _warp(g, *start)
+    mouth = _mouth(g, middle, start)
+    for n in range(2):
+        _walk(g, *mouth)
+        g.wait(800)
+        _quiet(g)
+        t.check(f"in ({n})", g.where()[2] == f"w_hantee_{k}_0", g.where())
+        before = g.eval("Dev.reply(Map.haunted())")
+        t.check(f"ghosts ({n})", "g" in before, before)
+        # (Its back to the room : down, toward the door it came in by)
+        g.eval('Character.setDirection(Engine.entity("trainer"), 0)\nDev.reply("")')
+        g.wait(1500)
+        after = g.eval("Dev.reply(Map.haunted())")
+        t.check(f"they come ({n})", after != before, after)
+        _quiet(g)
+        _warp(g, *start)

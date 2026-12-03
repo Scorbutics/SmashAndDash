@@ -221,7 +221,9 @@ void ChunkEntities::placeTraps(const std::string& name) {
 		const auto item = script == "Levels/item.miniska";
 		// (A blank hole : its heart, there until it is beaten, Levels/hole.miniska)
 		const auto hole = script == "Levels/hole.miniska";
-		if (traps || pits || lake || lair || item || hole) {
+		// (A room of the haunted cave : its ghosts are kept with it, the game that plays them is not : started again, Levels/cave_room.miniska)
+		const auto haunted = script == "Levels/cave_room.miniska";
+		if (traps || pits || lake || lair || item || hole || haunted) {
 			parts.erase(parts.begin());
 			auto context = ska::scripting::ScriptContext{};
 			context.name = "./" + script;

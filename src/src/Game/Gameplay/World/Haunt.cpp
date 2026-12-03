@@ -107,6 +107,10 @@ void Haunt::start(const std::uint32_t seed, const int count, const int x0, const
 		const auto at = m_state.ghosts[k];
 		const auto* placed = m_worldState.getEntityLocator().getEntityId(name(k));
 		const auto ghost = placed != nullptr ? *placed : m_worldState.addCharacter(-Awake, { at.x + x0, at.y + y0 }, name(k), Script, { "ghost", std::to_string(k) });
+		// (Kept with the room : back where it starts, as the rule has it)
+		if (placed != nullptr) {
+			CustomEntityManager::place(entities, m_worldState.getSpace(), ghost, { static_cast<float>((at.x + x0) * size), static_cast<float>((at.y + y0) * size) });
+		}
 		if (!entities.hasComponent<GridMovementComponent>(ghost)) {
 			auto grid = GridMovementComponent{};
 			grid.mode = GridMovementComponent::Mode::Path;

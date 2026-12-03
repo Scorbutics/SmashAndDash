@@ -374,8 +374,10 @@ def find():
         s["farther"] = search.first("open block far south east", [(cx + 23, cy + 29), (cx + 25, cy + 27)], lambda a, i, j: a.clear(i, j, 3, 3))
         s["trunk"] = search.first("trunk alone", [(s["place"][0] // CHUNK, s["place"][1] // CHUNK)] + _rings(cx + 12, cy, 4) + _rings(cx, cy, 4), _trunk)
         s["nook"] = search.first("nook", _rings(cx, cy, 3), _nook)
-        s["shore"] = _shore(search, _rings(cx, cy, 5) + _rings(cx + 12, cy, 4))
         s["sea"] = search.first("open water", _rings(cx, cy, 6), _sea)
+        # (By that water first : a shore is found at once there, else in minutes)
+        wx, wy = s["sea"][0] // CHUNK, s["sea"][1] // CHUNK
+        s["shore"] = _shore(search, _rings(wx, wy, 2, 1) + _rings(cx, cy, 5))
         s["pit"] = _climbable(search, _rings(cx - 2, cy - 1, 5) + _rings(cx + 12, cy, 4))
         search.told("the climb")
         s["dried"] = _dried(search, start)

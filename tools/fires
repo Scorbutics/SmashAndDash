@@ -74,17 +74,22 @@ def main():
     check("with them : lit, it burns alone", mark(a) and near(g, a))
     if shots:
         g.shot("lit")
-    beside(g, b)
-    # (The walker chooses the first choice of a list : it travels at once)
-    g.eval(f"Walker.use({b[0]}, {b[1]}, 0)")
-    # (Far, its chunks may be written first : in real time too)
-    for _ in range(60):
-        if near(g, a):
+    # (Again when someone stands by it, an envoy of a faction : the action key was for them first)
+    for _ in range(3):
+        beside(g, b)
+        # (The walker chooses the first choice of a list : it travels at once)
+        g.eval(f"Walker.use({b[0]}, {b[1]}, 0)")
+        # (Far, its chunks may be written first : in real time too)
+        for _ in range(60):
+            if near(g, a):
+                break
+            time.sleep(0.2)
+            g.wait(400)
+            if g.talking():
+                g.press("Return", 3)
+        g.eval("Walker.settle()")
+        if mark(b) and near(g, a):
             break
-        time.sleep(0.2)
-        g.wait(400)
-        if g.talking():
-            g.press("Return", 3)
     check("the second one lit, and there to the first", mark(b) and near(g, a), (g.where(), a, b))
     g.eval("Walker.settle()")
     g.eval(f"Walker.use({a[0]}, {a[1]}, 0)")
