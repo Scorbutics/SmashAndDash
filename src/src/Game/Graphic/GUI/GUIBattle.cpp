@@ -333,6 +333,11 @@ namespace {
 	}
 }
 
+namespace {
+	// The end of a delayed attack, once it lets go (ms)
+	constexpr auto Release = 180U;
+}
+
 // What an attack prepared will reach, on the ground : a cone (a hit), a line (a projectile, a dash), a circle (around it), a
 // ring (itself). It fills as the attack comes ; a heavy one is painted stronger
 void GUIBattle::renderTelegraphs(ska::Renderer& renderer) const {
@@ -347,10 +352,15 @@ void GUIBattle::renderTelegraphs(ska::Renderer& renderer) const {
 		}
 		const auto& skill = m_entities.getComponent<SkillsHolderComponent>(entity).skills[static_cast<std::size_t>(state->pendingSkill)];
 		const auto at = toScreen(ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(entity), m_entities.getComponent<ska::HitboxComponent>(entity)));
-		const auto progress = state->windUpDuration == 0 ? 1.F : 1.F - static_cast<float>(state->windUp) / static_cast<float>(state->windUpDuration);
+		// A delayed one : it fills up to half, then holds (its edge beats) until it is about to go
+		const auto elapsed = static_cast<float>(state->windUpDuration - std::min(state->windUp, state->windUpDuration));
+		const auto holding = skill.hold > 0 && state->windUp > Release && elapsed >= static_cast<float>(skill.startup) / 2.F;
+		const auto progress = state->windUpDuration == 0 ? 1.F : (skill.hold == 0 ? elapsed / static_cast<float>(state->windUpDuration) :
+			(state->windUp > Release ? std::min(0.5F, elapsed / static_cast<float>(skill.startup)) : 1.F - static_cast<float>(state->windUp) / static_cast<float>(Release) / 2.F));
 		const auto foe = state->team != 0;
 		const auto fill = skill.heavy ? Theme::color("telegraph.heavy") : (foe ? Theme::color("telegraph.foe") : Theme::color("telegraph.own"));
-		const auto edge = skill.heavy ? Theme::color("telegraph.heavy.edge") : (foe ? Theme::color("telegraph.foe.edge") : Theme::color("telegraph.own.edge"));
+		const auto beats = holding && (m_time / 90) % 2 == 0;
+		const auto edge = beats ? Theme::color("telegraph.held") : (skill.heavy ? Theme::color("telegraph.heavy.edge") : (foe ? Theme::color("telegraph.foe.edge") : Theme::color("telegraph.own.edge")));
 		const auto direction = state->attackDirection;
 		const auto range = static_cast<float>(state->bondTime > 0 && skill.kind == SkillKind::Area ? skill.range * 3 / 2 : skill.range);
 		const auto draw = [&](const float part, const bool outline) {

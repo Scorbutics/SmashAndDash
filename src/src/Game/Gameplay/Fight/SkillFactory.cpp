@@ -98,6 +98,7 @@ void SkillFactory::createSkill(SkillDescriptor& sd, const std::string& skillPath
 	sd.showSprite = !skillData.exists("Particle show_sprite") || skillData.get<int>("Particle show_sprite") != 0;
 	sd.startup = skillData.exists("Stats startup") ? skillData.get<unsigned int>("Stats startup") : (sd.contact ? 200 : 250);
 	sd.heavy = skillData.exists("Stats weight") && skillData.get<std::string>("Stats weight") == "heavy";
+	sd.hold = skillData.exists("Stats hold") ? skillData.get<unsigned int>("Stats hold") : 0;
 	sd.recovery = skillData.exists("Stats recovery") ? skillData.get<unsigned int>("Stats recovery") : 250;
 	sd.special = skillData.exists("Description class") && skillData.get<std::string>("Description class") == "Speciale";
 }

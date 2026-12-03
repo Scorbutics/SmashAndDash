@@ -189,7 +189,7 @@ def skill_text(m):
         startup, recovery = (180, 250) if damage <= 14 else (260, 300)
     else:
         startup, recovery = (280 if damage <= 14 else 340), 250
-    weight = "\nweight=heavy" if heavy else ""
+    weight = "\nweight=heavy" if heavy else ""   # ([Stats] hold : a few moves hold their blow, set by hand)
     cooldown = max(5000 if heavy else 1400, min(8000, 1000 + m["power"] * 40))
     sprite = SPRITES.get(m["type"], 1)
     return f"""[Description]
