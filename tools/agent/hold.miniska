@@ -1,0 +1,7 @@
+# Holds a key during some logic steps, beside what else presses keys (started by Engine.script : it runs on its own ; ex : the run key held
+# while a direction is pressed, tools/cases/palette.py). Usage : hold.miniska <key> <steps>
+Dev = import "bind:ska.dev"
+
+run = function(args: string[]) do
+	Dev.press(args[0], (args[1]: int))
+end

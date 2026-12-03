@@ -467,6 +467,14 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		Require<GridMovementComponent>(entityManager, entity, "change its pace").pace = static_cast<float>(std::clamp(static_cast<int>(Int(params[1])), 10, 400)) / 100.F;
 		return ska::NodeValue{};
 	});
+	m_builder.bindField("endurance", [&worldState](std::vector<ska::NodeValue>) {
+		const auto& e = worldState.endurance();
+		return ska::NodeValue{ std::make_shared<std::string>(std::to_string(static_cast<int>(std::lround(e.level() * 100.F))) + " " + std::to_string(e.dabs()) + " " + (e.winded() ? "1" : "0") + " " + std::to_string(e.refused())) };
+	});
+	m_builder.bindField("setEndurance", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.endurance().set(static_cast<float>(Int(params[0])) / 100.F);
+		return ska::NodeValue{};
+	});
 	m_builder.bindField("runs", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ worldState.trainerRuns() };
 	});

@@ -211,6 +211,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 		}
 	}
 	updatePainted(timeStep);
+	updateEndurance(timeStep);
 	keepStanding();
 	refreshHeard(timeStep);
 	m_streamer->updateAnimations();
@@ -859,6 +860,31 @@ const std::map<std::pair<int, int>, int>& WorldState::paperBlocks() const {
 	static const auto none = std::map<std::pair<int, int>, int>{};
 	const auto found = m_paperBlocks.find(getMapName());
 	return found == m_paperBlocks.end() ? none : found->second;
+}
+
+void WorldState::updateEndurance(const unsigned int ellapsedTime) {
+	// (A dab more for each season tint known)
+	auto tints = 0;
+	for (auto season = 0; season < 4; season++) {
+		tints += m_carnet.claimed("teinte_" + std::to_string(season)) ? 1 : 0;
+	}
+	m_endurance.setDabs(Endurance::FirstDabs + tints);
+	const auto gait = m_trainerGait;
+	m_trainerGait = 0;
+	// The safe places : full (indoors, a village)
+	const auto player = playerPosition();
+	const auto size = static_cast<float>(WorldStreamer::BlockSize);
+	m_enduranceSafe = !outdoors() || !player || inVillage(static_cast<int>((player->x + size / 2.F) / size), static_cast<int>((player->y + size * 0.75F) / size));
+	if (m_enduranceSafe) {
+		m_endurance.fill();
+		m_endurance.update(ellapsedTime, false, false);
+		return;
+	}
+	m_endurance.update(ellapsedTime, gait == 2, gait == 1);
+}
+
+bool WorldState::enduranceShown() {
+	return !m_enduranceSafe && (!m_endurance.full() || m_endurance.refused() > 0);
 }
 
 std::string WorldState::journey(const int width, const int height, const int scale) {

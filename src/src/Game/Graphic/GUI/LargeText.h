@@ -9,4 +9,6 @@ namespace Ui {
 	// The page shows the buttons of its pad that apply (shell.html : the same numbers)
 	enum class Pad { Map = 0, Battle = 1, Menu = 2 };
 	void TellPad(Pad pad);
+	// The pad of a touch screen lies over the picture (a phone held sideways ; SAD_PAD_OVER=1 natively) : its corners at the bottom are its
+	bool PadOverPicture();
 }

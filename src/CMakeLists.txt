@@ -184,7 +184,7 @@ target_include_directories(sad_worldgen_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 add_test(NAME sad_worldgen COMMAND sad_worldgen_test WORKING_DIRECTORY ${GAME_ROOT_DIR})
 
 # The pure C++ of the chunks of the world (World/Chunks)
-add_executable(sad_chunks_test ${GAME_ROOT_DIR}/tests/chunks/ChunksTest.cpp ${GAME_ROOT_DIR}/tests/chunks/SeasonTest.cpp ${GAME_ROOT_DIR}/tests/chunks/PaintedTest.cpp ${GAME_ROOT_DIR}/tests/chunks/StormTest.cpp ${GAME_ROOT_DIR}/tests/chunks/RoofTest.cpp ${GAME_ROOT_DIR}/tests/chunks/JourneyTest.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+add_executable(sad_chunks_test ${GAME_ROOT_DIR}/tests/chunks/ChunksTest.cpp ${GAME_ROOT_DIR}/tests/chunks/SeasonTest.cpp ${GAME_ROOT_DIR}/tests/chunks/PaintedTest.cpp ${GAME_ROOT_DIR}/tests/chunks/StormTest.cpp ${GAME_ROOT_DIR}/tests/chunks/RoofTest.cpp ${GAME_ROOT_DIR}/tests/chunks/JourneyTest.cpp ${GAME_ROOT_DIR}/tests/chunks/EnduranceTest.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 target_include_directories(sad_chunks_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${GAME_ROOT_DIR}/external/ska/external/doctest)
 find_package(Threads REQUIRED)
 target_link_libraries(sad_chunks_test Threads::Threads)

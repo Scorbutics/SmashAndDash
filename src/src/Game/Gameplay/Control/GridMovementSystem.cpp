@@ -296,7 +296,8 @@ void GridMovementSystem::refresh(unsigned int ellapsedTime) {
 
 		const auto locked = mode != nullptr && mode->mode == "locked";
 		// (The run key : a trainer that runs ; a script makes anyone run)
-		const auto running = (mode != nullptr && mode->mode == "run") || (m_toggles[ska::Run] && m_worldState.trainerRuns());
+		// (Its endurance : the paint of its palette, out of breath it walks : Control/Endurance)
+		const auto running = (mode != nullptr && mode->mode == "run") || (m_toggles[ska::Run] && m_worldState.trainerRuns() && m_worldState.endurance().canRun());
 		const auto blockSize = static_cast<float>(m_worldState.getWorld().getBlockSize());
 
 		auto finished = false;
@@ -552,6 +553,9 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 
 	// Its gait changes : a pose between the two (the run and the poses : the sheets of 9 columns, Charset)
 	const auto gait = !moving ? 0 : running ? 2 : 1;
+	if (controlled) {
+		m_worldState.trainerGait(gait);
+	}
 	if (gait != grid.gait) {
 		auto pose = -1;
 		auto duration = 0u;
@@ -618,8 +622,13 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 	if (grid.edgePush >= ClimbPush) {
 		grid.edgePush = 0;
 		if (const auto blocks = climb(entity, direction); blocks > 0) {
-			SLOG(ska::LogLevel::Info) << "Climb : up a terrace, " << blocks << " blocks";
-			hop(blocks, ClimbHopHeight);
+			// (A whole dab of its palette, else no climb : Control/Endurance)
+			if (m_worldState.endurance().climb()) {
+				SLOG(ska::LogLevel::Info) << "Climb : up a terrace, " << blocks << " blocks";
+				hop(blocks, ClimbHopHeight);
+			} else {
+				SLOG(ska::LogLevel::Info) << "Climb : refused, the endurance at " << m_worldState.endurance().level();
+			}
 		}
 	}
 	if (controlled) {

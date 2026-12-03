@@ -11,13 +11,14 @@
 #include "../../Graphic/GUI/CarnetNotice.h"
 #include "../../Graphic/GUI/Landmarks.h"
 #include "../../Graphic/GUI/InkMarks.h"
+#include "../../Graphic/GUI/PaletteGauge.h"
 #include "../../Graphic/GUI/SeasonAir.h"
 #include "../../Graphic/GUI/StormAir.h"
 
 class WorldState;
 
 // The interface over the map and the battles, drawn with Ui::Canvas : the dialogs (DialogBox), the menu of the trainer
-// (a screen of the scripts, opened by its cards : MapCards), the screens of the scripts (ScriptScreen), the choices they ask (PromptBox), the panel of the developers (DebugPanel), the name of the zone the player comes into (ZoneBanner), the new pages of the Carnet (CarnetNotice), the landmarks (Landmarks)
+// (a screen of the scripts, opened by its cards : MapCards), the screens of the scripts (ScriptScreen), the choices they ask (PromptBox), the panel of the developers (DebugPanel), the name of the zone the player comes into (ZoneBanner), the new pages of the Carnet (CarnetNotice), the landmarks (Landmarks), the endurance (PaletteGauge)
 class StateGUIMap :
 	public ska::StateBase {
 public:
@@ -38,6 +39,7 @@ private:
 	CarnetNotice m_carnet;
 	Landmarks m_landmarks;
 	InkMarks m_ink;
+	PaletteGauge m_palette;
 	SeasonAir m_air;
 	StormAir m_storm;
 };

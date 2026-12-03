@@ -1,4 +1,5 @@
 #pragma once
+#include "../Control/Endurance.h"
 #include <chipmunk/chipmunk.h>
 #include <utility>
 #include <array>
@@ -407,6 +408,11 @@ public:
 	bool roof() const;
 	worldgen::Infinite* plan();
 	int paintedBlocks() const { return m_painted.blocks(); }
+	// The endurance of the trainer (Control/Endurance : its palette, PaletteGauge) ; the gait of its last step (GridMovementSystem : 0 still,
+	// 1 walking, 2 running), read once by updateEndurance ; its palette shown (not full, a climb refused ; never indoors nor in a village)
+	Endurance& endurance() { return m_endurance; }
+	void trainerGait(int gait) { m_trainerGait = std::max(m_trainerGait, gait); }
+	bool enduranceShown();
 	// The carnet de route (Chunks/Journey) : what is painted around the player, a picture of width x height pixels, scale blocks a pixel ;
 	// its name for the screens (Ui::MemoryPictures), "" : no infinite world. Indoors : around the last block outdoors (a room : its door)
 	std::string journey(int width, int height, int scale);
@@ -477,6 +483,10 @@ private:
 	std::optional<ska::Point<int>> m_standing;
 	// The last block outdoors the trainer stood on (the carnet de route indoors)
 	std::optional<ska::Point<int>> m_journeyAt;
+	Endurance m_endurance;
+	int m_trainerGait = 0;
+	bool m_enduranceSafe = true;
+	void updateEndurance(unsigned int ellapsedTime);
 	int m_heard = 100;
 	unsigned int m_heardAge = 0;
 	std::map<int, int> m_heardOf;

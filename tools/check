@@ -132,6 +132,8 @@ RULES = (
     (r"src/src/Game/Gameplay/World/Chunks/.*", ("build", "tests", "newgames", "cases:crossing,dam,kiln,storm,walk,run,route")),
     (r"src/src/Game/Gameplay/World/(ChunkWorker|WorldWorker)/.*", ("build", "web-build")),
     # What is only drawn : the pictures, the interface, the look of the paper
+    # The endurance, its palette
+    (r"src/src/Game/Gameplay/Control/Endurance\.h|src/src/Game/Graphic/GUI/PaletteGauge\..*|Menu/palette/.*|tools/render3d/scenes/palette\.js|tools/assets/palette3d\.sh", ("build", "tests", "cases:palette,climb,run")),
     (r"Sprites/.*|Menu/.*|Resources/(Chipsets|Etude)/.*|src/src/Game/Graphic/GUI/(Landmarks|WildPokemonMarks|ZoneBanner|LargeText|CarnetNotice)\..*", ("build", "tests")),
     (r"src/src/Game/Graphic/PaperLook\..*|src/shaders/.*", ("build", "tests", "web-build")),
     (r"Resources/Dungeon/.*", DUNGEON),

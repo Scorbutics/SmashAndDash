@@ -65,6 +65,10 @@ pace = function(entity: int, percent: int) do end
 give = function(thing: string) do end
 # The trainer may run here : it has the run (the first Croquis), and outdoors the region is painted enough (WorldState::RunShare, 10 %)
 runs = function() : bool do return false end
+# The endurance of the trainer (its palette : Gameplay/Control/Endurance) : "<level> <dabs> <winded 0|1> <refused ms>", the level in hundredths
+# of a dab (300 : 3 dabs) ; set (hundredths : a case, a tool)
+endurance = function() : string do return "300 3 0 0" end
+setEndurance = function(hundredths: int) do end
 # The trainer holds that thing ("brush", "carnet")
 has = function(thing: string) : bool do return false end
 # A mark floating over a character (what is still to be done there) ; "" : none
