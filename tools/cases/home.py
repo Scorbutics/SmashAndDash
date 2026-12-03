@@ -22,10 +22,10 @@ def out_of_a_pit(g, t):
     _scene(g, t.seed)
     name, x, y = _home(g)
     t.check("a way home", name != "", name)
-    # The menu (Tab), its tab of the options (the fourth), its last row (after the 5 settings), yes
+    # The menu (Tab), its tab of the options (the fifth), its last row (after the 5 settings), yes
     g.press("Tab", 3)
     g.wait(400)
-    for key, times in (("S", 3), ("D", 1), ("S", 5)):
+    for key, times in (("S", 4), ("D", 1), ("S", 5)):
         for _ in range(times):
             g.press(key, 3)
             g.wait(150)

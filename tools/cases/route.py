@@ -18,8 +18,6 @@ def _page(g, t, name):
     """The menu opened on the Carnet, its first page : the carnet de route ; a shot of it, the menu closed again."""
     g.eval('Engine.script("./Data/Ui/menu.miniska", ["carnet"])\nDev.reply("")')
     g.wait(300)
-    g.press("W", 2)
-    g.wait(300)
     path = g.shot(f"route_{name}")
     for _ in range(3):
         g.press("Escape", 2)

@@ -71,9 +71,10 @@ def play(film):
         film.shot("notice")
         film.step(220)
         film.key("Tab", 40)
-        for name in ("menu_team", "menu_bag", "menu_carnet", "menu_options"):
+        for name in ("menu_team", "menu_bag", "menu_carnet", "menu_esquisses", "menu_options"):
             film.shot(name)
             film.key("S", 20)
+        film.key("W", 20)
         film.key("W", 20)
         film.key("W", 20)
         film.key("W", 20)
@@ -101,6 +102,7 @@ def play(film):
         film.shot("bag_heal")
         film.key("Escape", 14)
         film.key("Escape", 14)
+        film.key("S", 14)
         film.key("S", 14)
         film.key("D", 14)
         film.key("D", 14)
