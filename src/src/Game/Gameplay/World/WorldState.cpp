@@ -195,7 +195,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	for (const auto& guard : guards) {
 		const auto grade = GradeFromName(guard.grade);
 		const auto level = std::min(100, guard.level + m_battleRules->gradeLevel(guard.grade));
-		createWild(guard.monster, level, guard.attitude == "passive" ? 2 : 1, Bearing(guard.attitude, grade), guard.block, std::nullopt);
+		createWild(guard.monster, level, guard.attitude == "passive" ? 2 : 1, Bearing(guard.attitude, grade, 0, guard.lair), guard.block, std::nullopt);
 	}
 	// The chunks come : what their season hides there
 	for (const auto& chunk : m_streamer->takeArrived()) {
@@ -506,6 +506,16 @@ namespace {
 bool WorldState::swims(const int species) { return OfType(species, "Eau"); }
 
 bool WorldState::flies(const int species) { return OfType(species, "Vol"); }
+
+bool WorldState::guarded(const std::string& lair) {
+	for (const auto entity : m_entityManager.entities()) {
+		if (m_entityManager.hasComponent<WildPokemonComponent>(entity) && m_entityManager.getComponent<WildPokemonComponent>(entity).lair == lair) {
+			return true;
+		}
+	}
+	// (Asked to be placed, the next frame)
+	return std::any_of(m_guardsToPlace.begin(), m_guardsToPlace.end(), [&lair](const Guard& g) { return g.lair == lair; });
+}
 
 bool WorldState::waterOnly(const int species) {
 	const auto file = "./Data/Monsters/" + std::to_string(species) + ".ini";
@@ -1010,10 +1020,11 @@ ska::EntityId WorldState::createWild(const int monster, const int level, const i
 	const auto blockSize = m_world.getBlockSize();
 	auto mob = CustomEntityManager::createMovingCharacterNG(m_entityManager, getSpace(), block, monster, blockSize);
 	auto wild = WildPokemonComponent{};
-	const auto [attitude, grade, pack] = SplitBearing(bearing);
+	const auto [attitude, grade, pack, lair] = SplitBearing(bearing);
 	wild.attitude = WildPokemonComponent::FromName(attitude);
 	wild.grade = grade;
 	wild.pack = pack;
+	wild.lair = lair;
 	// Bigger with its grade (on the map and in its battles : the same entity)
 	if (grade != Grade::Ordinary && m_entityManager.hasComponent<ska::GraphicComponent>(mob)) {
 		auto& graphic = m_entityManager.getComponent<ska::GraphicComponent>(mob);
@@ -1562,9 +1573,9 @@ int WorldState::wildIn(const ska::Rectangle& blocks) {
 	return count;
 }
 
-void WorldState::guard(const int monster, const int level, const std::string& grade, const ska::Point<int> block) {
+void WorldState::guard(const int monster, const int level, const std::string& grade, const ska::Point<int> block, const std::string& lair) {
 	// Asked by a script : the rules cannot be called while it runs, the next frame places it
-	m_guardsToPlace.push_back({ monster, level, grade, block });
+	m_guardsToPlace.push_back({ monster, level, grade, block, "passive", lair });
 }
 
 bool WorldState::spawnWild(const int monster, const int level, const std::string& grade) {

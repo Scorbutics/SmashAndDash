@@ -40,12 +40,18 @@ struct BearingParts {
 	Grade grade = Grade::Ordinary;
 	// Its pack (0 : none)
 	int pack = 0;
+	// The lair it guards (Levels/lair.miniska : its name, the game variable set once it is beaten ; "" : none)
+	std::string lair;
 };
 
-// "aggressive:alpha" : the attitude ("aggressive"), the grade (Alpha) ; no colon : ordinary ; "@1234" : its pack
+// "aggressive:alpha" : the attitude ("aggressive"), the grade (Alpha) ; no colon : ordinary ; "@1234" : its pack ; "#lair_<x>_<y>" : the lair it guards
 inline BearingParts SplitBearing(const std::string& bearing) {
 	auto parts = BearingParts{};
 	auto rest = bearing;
+	if (const auto hash = rest.find('#'); hash != std::string::npos) {
+		parts.lair = rest.substr(hash + 1);
+		rest = rest.substr(0, hash);
+	}
 	const auto at = rest.find('@');
 	if (at != std::string::npos) {
 		parts.pack = std::atoi(rest.c_str() + at + 1);
@@ -57,7 +63,8 @@ inline BearingParts SplitBearing(const std::string& bearing) {
 	return parts;
 }
 
-inline std::string Bearing(const std::string& attitude, Grade grade, int pack = 0) {
+inline std::string Bearing(const std::string& attitude, Grade grade, int pack = 0, const std::string& lair = {}) {
 	auto out = grade == Grade::Ordinary ? attitude : attitude + ":" + GradeName(grade);
-	return pack != 0 ? out + "@" + std::to_string(pack) : out;
+	out = pack != 0 ? out + "@" + std::to_string(pack) : out;
+	return lair.empty() ? out : out + "#" + lair;
 }

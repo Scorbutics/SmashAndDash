@@ -65,6 +65,10 @@ spawnGraded = function(monster: int, level: int, grade: string) : bool do return
 # world, from the next frame : passive, it stays (it never leaves the map, it is gone once beaten), its level the level
 # given plus the levels of its grade
 guard = function(monster: int, level: int, grade: string, x: int, y: int) do end
+# The guardian of a lair "lair" (a name : its game variable, set once it is beaten) ; the same, it carries the name of its lair (kept with it)
+guardLair = function(monster: int, level: int, grade: string, x: int, y: int, lair: string) do end
+# The guardian of a lair is there (on the map, or asked to be placed)
+guarded = function(lair: string) : bool do return false end
 
 # A wild Pokemon on the block (x, y) of the world, from the next frame, of an attitude ("aggressive" : it charges the player)
 ambush = function(monster: int, level: int, grade: string, attitude: string, x: int, y: int) do end

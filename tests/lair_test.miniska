@@ -1,7 +1,9 @@
-# The lairs of the infinite world (Levels/lair.miniska) : the guardian placed on its block, of its grade
+# The lairs of the infinite world (Levels/lair.miniska) : the guardian placed on its block, of its grade ; not again while it is there, nor
+# once beaten
 Test = import "bind:std.native.test"
 Battle = import "bind:game.battle"
 Lair = import "wd:Levels/lair"
+Engine = import "bind:ska.engine"
 
 run = function(args: string[]) do
 	Lair.run(["place", "champion", "17", "12", "10048", "9696", "lair_10048_9696"])
@@ -12,4 +14,9 @@ run = function(args: string[]) do
 	Test.equal(all[all.size() - 1], "guard 6 boss 9400 9600", "a boss")
 	Lair.run(["other"])
 	Test.equal((Battle.arrivals().size(): string), "2", "nothing else")
+	Lair.run(["place", "champion", "17", "12", "10048", "9696", "lair_10048_9696"])
+	Test.equal((Battle.arrivals().size(): string), "2", "its guardian there : not placed again")
+	Engine.setVariable("lair_7_7", 1)
+	Lair.run(["place", "champion", "17", "12", "7", "7", "lair_7_7"])
+	Test.equal((Battle.arrivals().size(): string), "2", "beaten : not placed again")
 end

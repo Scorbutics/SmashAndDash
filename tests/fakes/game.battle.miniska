@@ -35,6 +35,13 @@ waitClear = function(x: int, y: int, width: int, height: int) : bool do return c
 guard = function(monster: int, level: int, grade: string, x: int, y: int) do
 	arrived = arrived + ("guard " + (monster: string) + " " + grade + " " + (x: string) + " " + (y: string))
 end
+# The guardians of the lairs placed (guarded : one is there)
+lairs = []: string
+guardLair = function(monster: int, level: int, grade: string, x: int, y: int, lair: string) do
+	arrived = arrived + ("guard " + (monster: string) + " " + grade + " " + (x: string) + " " + (y: string))
+	lairs = lairs + lair
+end
+guarded = function(lair: string) : bool do return lairs.contains(lair) end
 land = function(monster: int, level: int, attitude: string, x: int, y: int, stay: int) : bool do
 	arrived = arrived + ("land " + (monster: string) + " " + attitude + " " + (x: string) + " " + (y: string) + " " + (stay: string))
 	return true

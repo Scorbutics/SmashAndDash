@@ -106,7 +106,9 @@ public:
 	bool spawnWild(int monster, int level, const std::string& grade = "");
 	// A guardian of a lair (Battle.guard : Levels/lair.miniska) : a wild Pokemon of a grade on its block, passive, it stays
 	// there (it never leaves the map : DespawnSystem, ChunkEntities) ; its level the level given plus the levels of its grade
-	void guard(int monster, int level, const std::string& grade, ska::Point<int> block);
+	void guard(int monster, int level, const std::string& grade, ska::Point<int> block, const std::string& lair = {});
+	// The guardian of a lair is there (on the map, or asked to be placed)
+	bool guarded(const std::string& lair);
 	// The same, of an attitude (Battle.ambush)
 	void ambush(int monster, int level, const std::string& grade, const std::string& attitude, ska::Point<int> block);
 	// The verbs of the arrivals (Data/Battle/arrivals.miniska ; Battle.land, Battle.emerge, Battle.walkIn). False : no player.
@@ -335,7 +337,7 @@ public:
 	// How far an aggressive wild Pokemon of a level sees the player, asked as it is spawned (encounters.miniska sight)
 	// How far an aggressive wild Pokemon sees, by its level and its place (asked before a script places it : WorldState::createWild)
 	std::map<std::pair<int, int>, int> m_sights;
-	struct Guard { int monster; int level; std::string grade; ska::Point<int> block; std::string attitude = "passive"; };
+	struct Guard { int monster; int level; std::string grade; ska::Point<int> block; std::string attitude = "passive"; std::string lair; };
 	ska::Rectangle m_roomArea{};
 	std::vector<Guard> m_guardsToPlace;
 	// One wild Pokemon near a point (the player) : as its arrival wants it (the script of the arrivals) ; walking in, between

@@ -87,6 +87,8 @@ private:
 	// The other wild Pokemon of the battle (a group) : created for the battle, removed after it
 	const std::vector<std::pair<int, unsigned int>> m_companionsData;
 	std::vector<ska::EntityId> m_companions;
+	// The lair the wild Pokemon guards (Levels/lair.miniska) : won, its game variable is set (it is not placed again)
+	std::string m_opponentLair;
 	// The members of the pack set aside during the battle (FightComponent::joined)
 	std::vector<std::pair<ska::EntityId, ska::Point<float>>> m_joined;
 	const bool m_canFlee;

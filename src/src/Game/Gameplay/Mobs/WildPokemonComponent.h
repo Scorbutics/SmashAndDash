@@ -20,6 +20,8 @@ struct WildPokemonComponent {
 	Grade grade = Grade::Ordinary;
 	// Its pack (a number, 0 : none ; its leader : Grade::Leader) : touched, it fights with others of its pack
 	int pack = 0;
+	// The lair it guards (Levels/lair.miniska ; Grade.h Bearing) : beaten, its game variable is set
+	std::string lair;
 	// How far it sees the player (blocks), an aggressive one : farther in the zones above the team (encounters.miniska sight)
 	int sight = 5;
 

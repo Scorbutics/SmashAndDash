@@ -118,6 +118,9 @@ StateFight::StateFight(CustomEntityManager& em, PokemonGameEventDispatcher& ged,
 	m_opponentGrade(fc.grade),
 	m_companionGrades(fc.companionGrades),
 	m_joined(fc.joined) {
+	if (const auto* wild = m_entityManager.find<WildPokemonComponent>(m_opponentId); wild != nullptr) {
+		m_opponentLair = wild->lair;
+	}
 	// The Carnet : the wild Pokemon fought (their notes)
 	m_worldState.carnetFight(fc.opponentScriptId, static_cast<int>(fc.level));
 	for (const auto& [monster, level] : fc.companions) {
@@ -391,6 +394,10 @@ void StateFight::beforeUnload() {
 		m_worldState.removeCharacter(m_pokemonId);
 		// The members of its pack set aside : not won, back where they stood (not those K.O. or caught in it), leaving the player alone a while
 		const auto won = m_worldState.lastBattleWon();
+		// (The guardian of a lair beaten : the lair is over, Levels/lair.miniska places it no more)
+		if (won && !m_opponentLair.empty()) {
+			m_worldState.getSaveGame().setGameVariable(m_opponentLair, 1);
+		}
 		for (auto k = std::size_t{ 0 }; k < m_joined.size(); k++) {
 			const auto [member, at] = m_joined[k];
 			if (!m_entityManager.hasComponent<ska::PositionComponent>(member)) {

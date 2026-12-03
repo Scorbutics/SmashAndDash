@@ -98,7 +98,7 @@ std::vector<std::pair<ska::EntityId, chunks::EntityRecord>> ChunkEntities::captu
 			const auto& component = m_entityManager.getComponent<WildPokemonComponent>(entity);
 			e.monster = static_cast<int>(fight.opponentScriptId);
 			e.level = static_cast<int>(fight.level);
-			e.attitude = Bearing(AttitudeName(component.attitude), component.grade, component.pack);
+			e.attitude = Bearing(AttitudeName(component.attitude), component.grade, component.pack, component.lair);
 			e.pathType = m_entityManager.hasComponent<GridMovementComponent>(entity) ? 1 : 0;
 			e.stay = component.stay.value_or(-1);
 			e.calm = component.calm;
@@ -215,7 +215,9 @@ void ChunkEntities::placeTraps(const std::string& name) {
 		const auto pits = script == "Levels/puzzle.miniska" && parts.size() > 2 && parts[1] == "room" && (parts[2] == "7" || parts[2] == "9");
 		// (The bottom of the frozen lake : its master asleep there, back after it flew away, Levels/lake.miniska)
 		const auto lake = script == "Levels/lake.miniska" && parts.size() > 1 && parts[1] == "goal";
-		if (traps || pits || lake) {
+		// (A lair : its guardian, there until it is beaten, Levels/lair.miniska)
+		const auto lair = script == "Levels/lair.miniska";
+		if (traps || pits || lake || lair) {
 			parts.erase(parts.begin());
 			auto context = ska::scripting::ScriptContext{};
 			context.name = "./" + script;

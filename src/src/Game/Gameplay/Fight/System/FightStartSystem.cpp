@@ -150,6 +150,10 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 		if (!touched) {
 			continue;
 		}
+		// (A Pokemon of the water only is met on the water : from the shore, its touch starts nothing, it never comes out of it)
+		if (m_worldScene.outdoors() && WorldState::waterOnly(m_componentAccessor.get<FightComponent>(entityId).opponentScriptId) && !m_worldScene.afloat()) {
+			continue;
+		}
 		SLOG(ska::LogLevel::Info) << "Battle : the trainer and a " << AttitudeName(wild.attitude) << " wild pokemon touch";
 		// The rules of the encounters (Data/Battle/encounters.miniska) : sometimes the wild Pokemon is not alone, others of
 		// its kind join the battle

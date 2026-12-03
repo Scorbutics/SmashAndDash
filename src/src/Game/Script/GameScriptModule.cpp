@@ -1209,7 +1209,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 			const auto& wild = entityManager.getComponent<WildPokemonComponent>(entity);
 			lines->push_back(ska::NodeValue{ std::make_shared<std::string>(std::to_string(fight.opponentScriptId) + " " + std::to_string(fight.level) + " " +
 				std::to_string(std::lround(static_cast<float>(position.x) / blockSize)) + " " + std::to_string(std::lround(static_cast<float>(position.y) / blockSize)) + " " +
-				Bearing(AttitudeName(wild.attitude), wild.grade, wild.pack)) });
+				Bearing(AttitudeName(wild.attitude), wild.grade, wild.pack, wild.lair)) });
 		}
 		return ska::NodeValue{ std::move(lines) };
 	});
@@ -1221,6 +1221,13 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	m_builder.bindField("guard", [&worldState](std::vector<ska::NodeValue> params) {
 		worldState.guard(Int(params[0]), Int(params[1]), String(params[2]), { Int(params[3]), Int(params[4]) });
 		return ska::NodeValue{};
+	});
+	m_builder.bindField("guardLair", [&worldState](std::vector<ska::NodeValue> params) {
+		worldState.guard(Int(params[0]), Int(params[1]), String(params[2]), { Int(params[3]), Int(params[4]) }, String(params[5]));
+		return ska::NodeValue{};
+	});
+	m_builder.bindField("guarded", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ worldState.guarded(String(params[0])) };
 	});
 	m_builder.bindField("ambush", [&worldState](std::vector<ska::NodeValue> params) {
 		worldState.ambush(Int(params[0]), Int(params[1]), String(params[2]), String(params[3]), { Int(params[4]), Int(params[5]) });
