@@ -37,22 +37,15 @@ def _stand(g, t, x, y):
     return _num(g, "Map.place()")
 
 
-def _bold(g, t, count=24):
-    """Wild Pokemon brought near, ordinary ones (no pack, no alpha ; the dice of the case) : how many charge (by the log : those that charge
-    start a fight, gone from the map)."""
-    # (A team 2 levels below them, fresh, and big : those that charge fight it, the level of its first able one is theirs to weigh)
-    _team(g, *[25] * 6, level=12)
+def _told(g, t):
+    """A wild Pokemon brought near : the place the rules were told for it (its log : "Wild pokemon <id> level <l> : place <p>, <attitude>")."""
     _scene(g, t.seed, quiet=True)
-    before = len(_arrived(t))
-    g.eval("\n".join([f'Battle.spawnGraded({RATTATA}, 10, "ordinary")'] * count) + '\nDev.reply("")')
-    g.wait(2500)
+    before = len(t.logs(f"Wild pokemon {RATTATA} level"))
+    g.eval(f'Battle.spawnGraded({RATTATA}, 10, "ordinary")\nDev.reply("")')
+    g.wait(300)
+    told = [line for line in t.logs(f"Wild pokemon {RATTATA} level")[before:] if " : place " in line]
     _quiet(g)
-    came = _arrived(t)[before:]
-    return sum(1 for line in came if line.endswith("aggressive")), sum(1 for line in came if line.endswith("fearful")), len(came)
-
-
-def _arrived(t):
-    return [line.strip() for line in t.logs(f"Wild pokemon {RATTATA} level 10 at block")]
+    return int(told[-1].split(" : place ")[1].split(",")[0]) if told else -1
 
 
 def _fresh(g, t, x, y, place, far):
@@ -84,13 +77,12 @@ def valley(g, t):
 
 
 def hostile(g, t):
-    """The same Pokemon, the same dice : more of them charge on a Blank island than in the Beyond around."""
-    # (A team 2 levels below them : 10 % of them charge in a land, 20 % in the Beyond, 50 % on a Blank island)
+    """The place reaches the rules of the wild Pokemon : one brought near on a Blank island is told the island, in the Beyond around it the
+    Beyond (how bold they are by the place : tests/battle_encounters_test)."""
     x, y = _islands()[0]
     _stand(g, t, x, y)
-    island, shy, n = _bold(g, t)
+    island = _told(g, t)
     _stand(g, t, x + 60, y)
-    beyond, shier, m = _bold(g, t)
-    t.check("they came", n >= 20 and m >= 20, (n, m))
-    # (The rule itself : tests/battle_encounters_test ; here, that the place reaches it : the dice of the case, a few seeds tried)
-    t.check("bolder on the island", island > beyond and shy <= 3, (island, shy, n, beyond, shier, m))
+    beyond = _told(g, t)
+    t.check("told a Blank island", island == BLANK, island)
+    t.check("told the Beyond", beyond == BEYOND, beyond)

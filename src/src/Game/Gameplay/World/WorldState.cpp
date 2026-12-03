@@ -1395,6 +1395,8 @@ bool WorldState::spawnOne(const int idMob, const int zoneLevel, const int pathTy
 	}
 
 	const auto attitude = Bearing(m_battleRules->attitude(idMob, level, teamLevel(), rand() % 100, place), GradeFromName(grade));
+	// (Where it comes, as the rules were told : 0 the valley, 1 a land, 2 the Beyond, 3 a Blank island, 4 a blank hole)
+	SLOG(ska::LogLevel::Info) << "Wild pokemon " << idMob << " level " << level << " : place " << place << ", " << attitude;
 	if (arrival != "walk") {
 		// It flies in, it comes out of a hideout : the script places it (Data/Battle/arrivals.miniska), the dice rolled here
 		const auto playerBlock = ska::Point<int>{ (near.x + blockSize / 2) / blockSize, (near.y + blockSize / 2) / blockSize };
@@ -1486,6 +1488,7 @@ bool WorldState::spawnPack(const int idMob, const int zoneLevel, const int size,
 	const auto team = teamLevel();
 	const auto place = static_cast<int>(placeAt(near.x / static_cast<int>(m_world.getBlockSize()), near.y / static_cast<int>(m_world.getBlockSize())));
 	const auto attitude = m_battleRules->attitude(idMob, leaderLevel, team, rand() % 100, place);
+	SLOG(ska::LogLevel::Info) << "Wild pokemon " << idMob << " level " << leaderLevel << " : place " << place << ", " << attitude << " (a pack of " << size << ")";
 	m_sights[{ leaderLevel, place }] = m_battleRules->sight(leaderLevel - team, place);
 	auto leader = ska::EntityId{};
 	const auto pack = 1 + rand() % 999999999;

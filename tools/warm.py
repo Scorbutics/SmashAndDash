@@ -29,7 +29,9 @@ def key():
     for p in sorted(glob.glob(f"{ROOT}/tools/cases/*.py")):
         source = open(p).read()
         if "def _warm_blocks(" in source:
-            h.update(source[source.index("def _warm_blocks("):][:800].encode())
+            start = source.index("def _warm_blocks(")
+            end = source.find("\ndef ", start + 1)
+            h.update(source[start:end if end >= 0 else len(source)].encode())
     for d in ("src/src/Game/Gameplay/World/Generation", "src/src/Game/Gameplay/World/Dungeon"):
         for p in sorted(glob.glob(f"{ROOT}/{d}/*")):
             h.update(open(p, "rb").read())
