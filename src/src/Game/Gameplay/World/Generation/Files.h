@@ -33,7 +33,8 @@ namespace worldgen {
 	// 58 : no biome of snow in the infinite world, its biomes twice as wide
 	// 61 : the item of a ruin is marked in its event (Levels/item.miniska : a ruin always has something)
 	// 62 : the first small dungeon of the Racines (DungeonFiles SmallSiteOf), the thickets of brambles (Levels/bramble.miniska)
-	constexpr int WorldVersion = 62;
+	// 63 : the first small dungeon of the Forges, the cracked boulders (Levels/boulder.miniska)
+	constexpr int WorldVersion = 63;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

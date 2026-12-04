@@ -1,6 +1,8 @@
 // The exploration abilities (the design, "Exploration abilities"), what they open and where they come from, outside :
 //   pnj1062            a bramble bush (Levels/bramble.miniska : a thicket is 8 of them around a clearing ; cut : the pruning hook and a Plante).
 //                      Its own look, not the thicket of the kiln (which burns) : dark arching canes, thorns, black berries
+//   pnj1063, pnj1064   a cracked boulder against the face of a cliff (Levels/boulder.miniska : broken, the hammer and a Combat or a Roche),
+//                      the hollow it sealed, open : dark, a glint of what it hides
 //   landmark_<kind>    the door of a small dungeon of a land (Graphic/GUI/Landmarks : Menu/landmarks/<kind>_petit.png), 5 x 6 blocks, its
 //                      opening at its foot in the middle : a hollow stump (arbre), an iron door in a rock (forge), the mouth of a sea cave
 //                      (grotte), a painter's hut (atelier)
@@ -30,6 +32,21 @@ export function build(THREE, S, options = {}) {
 		}
 	}
 	for (let k = 0; k < 7; k++) put(bush, S.blob(0.07, 0.07, 0.06, "#2a1a30"), (rand() - 0.5) * 0.9, 0.3 + rand() * 0.55, 0.38);
+
+	// The cracked boulder : a big rounded rock, a zigzag crack across its face, chips at its foot
+	const boulder = group("pnj1063"); const grey = ["#a69a90", "#8f847c", "#7a6f68"];
+	put(boulder, S.blob(0.5, 0.48, 0.4, grey[0], { facets: true }), 0, 0.46, -0.05);
+	put(boulder, S.blob(0.3, 0.3, 0.28, grey[1], { facets: true }), -0.26, 0.3, 0.08);
+	put(boulder, S.blob(0.28, 0.26, 0.26, grey[2], { facets: true }), 0.28, 0.26, 0.06);
+	for (const [x, y, a] of [[-0.12, 0.82, -0.9], [0.0, 0.66, 0.7], [-0.08, 0.5, -0.8], [0.06, 0.34, 0.6], [-0.04, 0.2, -0.5]]) { const c = put(boulder, S.box(0.07, 0.24, 0.06, "#2a2226", 0.3, { flat: true }), x, y, 0.5 - Math.abs(y - 0.46) * 0.3); c.rotation.z = a; }
+	for (const [x, s] of [[-0.42, 0.08], [0.4, 0.1], [0.18, 0.06]]) put(boulder, S.blob(s, s * 0.7, s, grey[2], { facets: true }), x, s * 0.5, 0.35);
+
+	// Its hollow, open : a dark mouth in the rock, rubble around it, a glint inside
+	const open = group("pnj1064");
+	put(open, S.blob(0.46, 0.42, 0.2, "#7a6f68", { facets: true }), 0, 0.46, -0.2);
+	put(open, S.blob(0.3, 0.3, 0.06, "#1c1618", { flat: true }), 0, 0.42, 0.02);
+	put(open, S.blob(0.06, 0.06, 0.04, "#f6e6a0", { flat: true }), 0.08, 0.36, 0.08);
+	for (const [x, s] of [[-0.38, 0.1], [0.36, 0.12], [-0.12, 0.07], [0.16, 0.08]]) put(open, S.blob(s, s * 0.7, s, "#8f847c", { facets: true }), x, s * 0.5, 0.3);
 
 	// The hollow stump : a wide cut trunk, its roots, a door of planks in its foot
 	const stump = group("arbre"); 
@@ -69,7 +86,7 @@ export function build(THREE, S, options = {}) {
 	put(easel, S.blob(0.12, 0.12, 0.03, "#4f8ac8", { flat: true }), 0.15, 1.05, 0.13);
 
 	S.ink(root);
-	const views = [{ name: "pnj1062", part: "pnj1062", size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }];
+	const views = ["pnj1062", "pnj1063", "pnj1064"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
 	for (const kind of ["arbre", "forge", "grotte", "atelier"]) views.push({ name: `landmark_${kind}`, part: kind, size: [240, 288], tile: 48, oblique: 0.8, supersample: 3, target: [0, -2.5], ink: 1.4, brush: 1 });
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
 }

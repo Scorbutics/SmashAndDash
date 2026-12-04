@@ -1,0 +1,78 @@
+# The cracked boulders (the design, "Exploration abilities" : Break) : a boulder sealing a hollow in the face of a cliff, placed by the generator of
+# the world in the lands and the Beyond (World/Generation/InfiniteFiles : two at most a region, on a straight face that looks down). Broken with
+# the hammer and a Combat or a Roche in the team (Levels/abilities.miniska) : gone for good (the game variable rocher_<x>_<y>), its hollow open,
+# what it hid taken once (rocher_<x>_<y>_pris : Forges ore and a find). Not broken : a note in the Carnet (Levels/notes.miniska, rocher_<x>_<y>).
+# Map event, the first time its chunk loads (what stands there then kept with the chunk) : Levels/boulder.miniska, place, <x>, <y> (the block
+# of the face) ; talked to : use, <x>, <y>
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Abilities = import "wd:Levels/abilities"
+Notes = import "wd:Levels/notes"
+
+# Sprites/Charsets : the boulder (pnj1063), its hollow open (pnj1064) ; tools/assets/abilities3d.sh
+Boulder = 1063
+Hollow = 1064
+# What a hollow hides : two ingots of embers, and by the dice of its place a seed of season, a Super Ball, a Super Potion, a Pokéball
+Ore = 12
+FINDS = [19, 4, 1, 2]
+
+name = function(x: int, y: int) : string do
+	return "rocher_" + (x: string) + "_" + (y: string)
+end
+
+broken = function(x: int, y: int) : bool do
+	return Engine.variable(name(x, y)) != 0
+end
+
+hollow = function(x: int, y: int) do
+	Character.anchor(Character.addCharacter(0 - Hollow, x, y, name(x, y) + "_creux", "Levels/boulder.miniska", ["use", (x: string), (y: string)]))
+end
+
+place = function(x: int, y: int) do
+	if broken(x, y)
+		hollow(x, y)
+		return
+	end
+	Character.anchor(Character.addCharacter(0 - Boulder, x, y, name(x, y), "Levels/boulder.miniska", ["use", (x: string), (y: string)]))
+end
+
+use = function(x: int, y: int) do
+	if broken(x, y)
+		if Carnet.claim(name(x, y) + "_pris")
+			find = FINDS[((x * 11 + y * 5) % FINDS.size() + FINDS.size()) % FINDS.size()]
+			Bag.add(Ore, 2)
+			Bag.add(find, 1)
+			GameDialog.message("Au fond du creux : 2 " + Bag.name(Ore) + " et " + Bag.name(find) + " !")
+		else
+			GameDialog.message("Le creux est vide.")
+		end
+		return
+	end
+	if Abilities.breaks() == false
+		GameDialog.message("Un rocher fendu ferme un creux dans la falaise.")
+		if Notes.remember(name(x, y))
+			GameDialog.message("(Noté dans le Carnet : de quoi le briser, et un Pokémon de type Combat ou Roche.)")
+		end
+		return
+	end
+	GameDialog.message("Le marteau frappe la fente, le Pokémon pousse : le rocher éclate.")
+	Engine.setVariable(name(x, y), 1)
+	rock = Engine.entity(name(x, y))
+	if Engine.exists(rock)
+		Character.remove(rock)
+	end
+	hollow(x, y)
+end
+
+run = function(args: string[]) do
+	x = (args[1]: int)
+	y = (args[2]: int)
+	if args[0] == "place"
+		place(x, y)
+		return
+	end
+	use(x, y)
+end

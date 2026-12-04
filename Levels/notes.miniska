@@ -6,6 +6,7 @@
 #   pierre_<k> : the stone of the crossing k, the colour it waits for (and where it is learned while not known), done once open
 #   etude_<k> : an Etude (where two lands meet), done once crossed
 #   ronces_<x>_<y> : a thicket of brambles (Levels/bramble.miniska), done once cut
+#   rocher_<x>_<y> : a cracked boulder (Levels/boulder.miniska), done once broken
 Engine = import "bind:ska.engine"
 Map = import "bind:game.map"
 Carnet = import "bind:game.carnet"
@@ -91,7 +92,7 @@ done = function(what: string) : bool do
 	if kind == "etude"
 		return Engine.variable("etude_" + (n: string) + "_fini") != 0
 	end
-	if kind == "ronces"
+	if kind == "ronces" || kind == "rocher"
 		return Engine.variable(what) != 0
 	end
 	return true
@@ -107,11 +108,14 @@ words = function(what: string) : string do
 		end
 		return "Une toile attend chez " + Hints.LANDS[n - 1] + ", près de la rive où arrive le chemin de la vallée : elle apprend une couleur."
 	end
-	if kind == "ronces"
+	if kind == "ronces" || kind == "rocher"
 		land = Map.landAt(n, (part(what, 2): int))
 		where = "au-delà des terres"
 		if land >= 0 && land < 4
 			where = "chez " + Hints.LANDS[land]
+		end
+		if kind == "rocher"
+			return "Un rocher fendu ferme un creux dans une falaise " + where + " : il faudrait de quoi le briser, et un Pokémon de type Combat ou Roche."
 		end
 		return "Des ronces épaisses gardent une clairière " + where + " : il faudrait de quoi les couper, et un Pokémon de type Plante."
 	end

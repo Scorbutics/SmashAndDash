@@ -2,10 +2,12 @@
 # bag and a Pokemon of a type in the team (anywhere in it). The tool is the progress, the type the choice of the team. Their tools are given by
 # the guardians of the small dungeons of the lands (Levels/dungeon.miniska SMALL_TOOLS).
 #   cut : the pruning hook (48) and a Plante : the brambles (Levels/bramble.miniska)
+#   breaks : the hammer (49) and a Combat or a Roche : the cracked boulders (Levels/boulder.miniska)
 Party = import "bind:game.party"
 Bag = import "bind:game.inventory"
 
 Hook = 48
+Hammer = 49
 
 # A Pokemon of that type in the team
 team = function(type: string) : bool do
@@ -24,10 +26,17 @@ cut = function() : bool do
 	return Bag.count(Hook) > 0 && team("Plante")
 end
 
+breaks = function() : bool do
+	return Bag.count(Hammer) > 0 && (team("Combat") || team("Roche"))
+end
+
 # What the tool given teaches (said as the guardian drops it)
 taught = function(tool: int) : string do
 	if tool == Hook
 		return "Avec elle et un Pokémon de type Plante dans l'équipe, les ronces épaisses se coupent."
+	end
+	if tool == Hammer
+		return "Avec lui et un Pokémon de type Combat ou Roche dans l'équipe, les rochers fendus se brisent."
 	end
 	return ""
 end

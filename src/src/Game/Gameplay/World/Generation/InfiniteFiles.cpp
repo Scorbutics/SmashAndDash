@@ -43,6 +43,8 @@ struct worldgen::InfiniteWriter::Built {
 	std::vector<std::pair<int, Block>> croquis;
 	// Its thickets of brambles (Levels/bramble.miniska) : their middle
 	std::vector<Block> thickets;
+	// Its cracked boulders (Levels/boulder.miniska) : the block of the face of the cliff they seal
+	std::vector<Block> boulders;
 };
 
 std::optional<std::int64_t> worldgen::InfiniteSeed(const std::string& folder) {
@@ -404,6 +406,50 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 	}
+	// The cracked boulders (Levels/boulder.miniska : broken with the hammer and a Combat or a Roche) : two at most in a region of the lands and of
+	// the Beyond, each sealing a hollow in the face of a cliff that looks down (a straight face three blocks wide, open ground below it), away
+	// from the paper, the places of the region, the thickets and each other
+	if (m_borders != nullptr) {
+		const auto cliff = [&](const int x, const int y) {
+			const auto tile = built->world->tile(Layer::Base, x, y);
+			return tile >= 0 && !built->world->walk(x, y) && built->world->tiles().key(tile).find("cliff") != std::string::npos;
+		};
+		const auto free = [&](const int x, const int y) { return built->world->walk(x, y) && built->world->taken().count({ x, y }) == 0; };
+		auto faces = std::vector<std::tuple<double, int, int>>{};
+		for (auto y = ry * Region + 4; y < (ry + 1) * Region - 4; y++) {
+			for (auto x = rx * Region + 4; x < (rx + 1) * Region - 4; x++) {
+				if (FloorMod(x, Chunk) < 2 || FloorMod(x, Chunk) > Chunk - 3 || FloorMod(y, Chunk) < 2 || FloorMod(y, Chunk) > Chunk - 4) {
+					continue;
+				}
+				if (!cliff(x - 1, y) || !cliff(x, y) || !cliff(x + 1, y) || !free(x - 1, y + 1) || !free(x, y + 1) || !free(x + 1, y + 1) || !free(x, y + 2)) {
+					continue;
+				}
+				const auto land = m_borders->landAt(x, y);
+				if (land == borders::Land::Valley || land == borders::Land::Paper || m_borders->blankAt(x, y) || m_borders->paperAt(x + 0.5, y + 0.5) > -(AwayFromPaper + 4.)) {
+					continue;
+				}
+				const auto near = [x = x, y = y](const Block& b, const int d) { return std::abs(b.first - x) < d && std::abs(b.second - y) < d; };
+				if ((built->dungeon && near({ built->dungeon->x, built->dungeon->y }, 16))
+					|| std::any_of(built->smalls.begin(), built->smalls.end(), [&](const dungeon::Site& site) { return near({ site.x, site.y }, 14); })
+					|| std::any_of(built->croquis.begin(), built->croquis.end(), [&](const std::pair<int, Block>& c) { return near(c.second, 10); })
+					|| std::any_of(built->thickets.begin(), built->thickets.end(), [&](const Block& b) { return near(b, 12); })) {
+					continue;
+				}
+				faces.emplace_back(H01(x, y, m_seed + 734), x, y);
+			}
+		}
+		std::sort(faces.begin(), faces.end());
+		constexpr auto Boulders = 2;
+		constexpr auto Apart = 80;
+		for (const auto& [roll, x, y] : faces) {
+			if (static_cast<int>(built->boulders.size()) >= Boulders) {
+				break;
+			}
+			if (std::none_of(built->boulders.begin(), built->boulders.end(), [x = x, y = y](const Block& b) { return std::abs(b.first - x) < Apart && std::abs(b.second - y) < Apart; })) {
+				built->boulders.emplace_back(x, y);
+			}
+		}
+	}
 	// The frozen lake : its cave, with its region (its way out : the block before its mouth, on its islet)
 	if (const auto region = m_places.lakeRegion(); region && *region == Cell2{ rx, ry }) {
 		const auto [mx, my] = m_places.lake()->middle;
@@ -552,6 +598,13 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	}
 	for (const auto& small : built.smalls) {
 		dungeon::AddEntrance(small, m_folder, cx, cy);
+	}
+	for (const auto& [x, y] : built.boulders) {
+		if (FloorDiv(x, Chunk) == cx && FloorDiv(y, Chunk) == cy) {
+			const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+			out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/boulder.miniska, place, " << x << ", " << y << "\n";
+		}
 	}
 	for (const auto& [x, y] : built.thickets) {
 		if (FloorDiv(x, Chunk) == cx && FloorDiv(y, Chunk) == cy) {
