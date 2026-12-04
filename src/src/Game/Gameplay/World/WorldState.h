@@ -137,6 +137,7 @@ public:
 	static constexpr auto CrackFile = "./Levels/crack.miniska";
 	static constexpr auto FactionFile = "./Levels/faction.miniska";
 	static constexpr auto FossilFile = "./Levels/fossil.miniska";
+	static constexpr auto PeakFile = "./Levels/peak.miniska";
 	static constexpr auto LeavesFile = "./Levels/leaves.miniska";
 	// The people of the world : villagers, residents (Levels/people.miniska)
 	static constexpr auto PeopleFile = "./Levels/people.miniska";
@@ -179,6 +180,10 @@ public:
 	// In the safe area of a village (outdoors : the box of its buildings and yards, a margin around ; encounters.miniska villageMargin) :
 	// no wild Pokemon appears there nor walks in
 	bool inVillage(int x, int y);
+	// The trainer on a peak (Places::peaks : its land, -1 : none) ; a climb there needs the crampons (item 51 in the bag) :
+	// false, refused (told once in a while : Levels/peak.miniska ice)
+	int onPeak();
+	bool mayClimb();
 	CustomEntityManager& entities() { return m_entityManager; }
 	// The trainer holds that thing ("brush", "carnet" : TrainerThings.h)
 	bool holds(const std::string& thing);
@@ -492,6 +497,9 @@ private:
 	Endurance m_endurance;
 	int m_trainerGait = 0;
 	bool m_enduranceSafe = true;
+	// (The last time the ice was told, ms of the game)
+	unsigned int m_iceTold = 0;
+	unsigned int m_clock = 0;
 	void updateEndurance(unsigned int ellapsedTime);
 	int m_heard = 100;
 	unsigned int m_heardAge = 0;

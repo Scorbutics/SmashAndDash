@@ -1,6 +1,7 @@
 #include "Places.h"
 #include <algorithm>
 #include <cmath>
+#include <set>
 #include <vector>
 #include <tuple>
 #include "../Generation/Infinite.h"
@@ -319,4 +320,55 @@ const std::array<std::array<std::optional<worldgen::Block>, dungeon::Places::Neu
 		}
 	}
 	return *m_neutrals;
+}
+
+const std::array<std::optional<worldgen::Block>, borders::Lands>& dungeon::Places::peaks(worldgen::Infinite& plain) const {
+	if (m_peaks) {
+		return *m_peaks;
+	}
+	m_peaks.emplace();
+	if (m_borders == nullptr) {
+		return *m_peaks;
+	}
+	const auto& plan = m_borders->plan();
+	const auto [sx, sy] = plan.start;
+	const auto home = worldgen::RegionOf(sx, sy);
+	constexpr auto Step = 8;
+	const auto reach = plan.outer + 120;
+	for (auto l = 0; l < borders::Lands; l++) {
+		const auto land = static_cast<borders::Land>(l);
+		auto best = std::optional<std::pair<double, worldgen::Block>>{};
+		for (auto y = sy - reach; y <= sy + reach; y += Step) {
+			for (auto x = sx - reach; x <= sx + reach; x += Step) {
+				if (m_borders->landAt(x, y) != land) {
+					continue;
+				}
+				const auto r = worldgen::RegionOf(x, y);
+				const auto region = std::make_pair(r.first, r.second);
+				if (r == home || m_masterpieces.count(region) > 0 || plain.ocean(x, y) != worldgen::Sea::None
+					|| m_borders->paperAt(x + 0.5, y + 0.5) > -20.) {
+					continue;
+				}
+				const auto h = plain.height(x, y);
+				if (!best || h > best->first) {
+					best = std::pair{ h, worldgen::Block{ x, y } };
+				}
+			}
+		}
+		if (best) {
+			(*m_peaks)[static_cast<std::size_t>(l)] = best->second;
+		}
+	}
+	return *m_peaks;
+}
+
+int dungeon::Places::peakAt(worldgen::Infinite& plain, const int rx, const int ry) const {
+	const auto& all = peaks(plain);
+	for (auto l = 0; l < borders::Lands; l++) {
+		const auto& p = all[static_cast<std::size_t>(l)];
+		if (p && worldgen::RegionOf(p->first, p->second) == worldgen::Cell2{ rx, ry }) {
+			return l;
+		}
+	}
+	return -1;
 }

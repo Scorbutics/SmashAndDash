@@ -488,8 +488,8 @@ end
 Tower = 4
 # The small dungeons of the lands (World/Dungeon/DungeonFiles SmallSiteOf ; the design, "Inside a land") : their door and their guardian
 # tell which one (2 x its land + which, -1 : a dungeon of a region). Their guardian gives the tool of an ability, once (Data/Items) :
-# the Racines' first, the pruning hook (48) ; the Forges' first, the hammer (49), their second the trowel (50). Done, they stay open, in peace
-SMALL_TOOLS = [-1, -1, 48, -1, 49, 50, -1, -1]
+# the Racines' first, the pruning hook (48), their second the crampons (51) ; the Forges' first, the hammer (49), their second the trowel (50). Done, they stay open, in peace
+SMALL_TOOLS = [-1, -1, 48, 51, 49, 50, -1, -1]
 SMALL_DOORS = ["Une hutte de peintre, la porte entrouverte.", "Une souche creuse, une porte dans ses racines.", "Une porte de fer, prise dans la roche.", "Une bouche de grotte, l'eau clapote au fond."]
 SMALL_WAKES = ["Une silhouette se décolle du mur...", "Les racines se resserrent...", "Le métal chauffe et se tord...", "L'eau du bassin se lève..."]
 smallOf = function(args: string[], at: int) : int do

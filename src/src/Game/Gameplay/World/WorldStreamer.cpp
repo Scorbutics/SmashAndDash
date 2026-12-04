@@ -168,7 +168,19 @@ chunks::Season WorldStreamer::regionSeason(const int rx, const int ry) const {
 	if (m_heights != nullptr && (natural == chunks::Season::Summer || natural == chunks::Season::Winter) && dungeon::CaveRegion(*m_heights, m_places, rx, ry)) {
 		natural = natural == chunks::Season::Summer ? chunks::Season::Spring : chunks::Season::Autumn;
 	}
+	// (A peak : the winter, always, whatever is chosen there : Places::peaks)
+	if (m_heights != nullptr && m_places.peakAt(*m_heights, rx, ry) >= 0) {
+		return m_seasons[{ rx, ry }] = chunks::Season::Winter;
+	}
 	return m_seasons[{ rx, ry }] = chosen.value_or(natural);
+}
+
+int WorldStreamer::peakAt(const int x, const int y) const {
+	if (m_heights == nullptr) {
+		return -1;
+	}
+	const auto region = worldgen::RegionOf(x, y);
+	return m_places.peakAt(*m_heights, region.first, region.second);
 }
 
 std::array<chunks::Season, 9> WorldStreamer::seasonsAround(const int rx, const int ry) const {
@@ -566,6 +578,11 @@ void WorldStreamer::openGenerator() {
 		const auto plan = borders::LoadOrFit(WorldDirectory(), infinite);
 		m_borders = plan ? std::make_unique<borders::Borders>(*plan, *seed) : nullptr;
 		m_places = dungeon::Places{ infinite, m_borders.get() };
+		for (const auto& peak : m_places.peaks(infinite)) {
+			if (peak) {
+				SLOG(ska::LogLevel::Info) << "Peak : its summit near block (" << peak->first << ", " << peak->second << "), region " << worldgen::RegionOf(peak->first, peak->second).first << " " << worldgen::RegionOf(peak->first, peak->second).second;
+			}
+		}
 		SLOG(ska::LogLevel::Info) << "Borders : " << (plan ? "the start at village " + std::to_string(plan->village.first) + " " + std::to_string(plan->village.second)
 			+ " (moved " + std::to_string(plan->moved) + "), valley " + std::to_string(plan->valley) + ", outer " + std::to_string(plan->outer) : std::string{ "none" });
 		const auto [i, j] = infinite.start();

@@ -112,6 +112,8 @@ public:
 	// The block in front of the door of the workshop of the start village (the way home : Levels/home.miniska) ; none : no infinite world
 	std::optional<ska::Point<int>> home() const;
 	const borders::Borders* borders() const { return m_seed && m_grid.single.empty() ? m_borders.get() : nullptr; }
+	// The land whose peak the block is on (its region : Places::peaks), -1 : none
+	int peakAt(int x, int y) const;
 	worldgen::Infinite* plan() const { return m_seed && m_grid.single.empty() ? m_heights.get() : nullptr; }
 	std::int64_t seed() const { return m_seed.value_or(0); }
 	// The chunks come since the last call (outdoors, in an infinite world) : their maps, their blocks in the world, their season,

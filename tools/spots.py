@@ -67,6 +67,15 @@ def _lab(*args):
     return out.stdout
 
 
+def _peak(land):
+    """The summit of the peak of a land (World/Dungeon/Places peaks, tools/route-lab show) : x, y."""
+    out = subprocess.run([f"{ROOT}/tools/route-lab", "show", str(SEED)], capture_output=True, text=True, timeout=120).stdout
+    m = re.search(rf"^  {land} peak : (-?\d+) (-?\d+)", out, re.M)
+    if not m:
+        raise Failure(f"route-lab : no peak of the {land}")
+    return int(m.group(1)), int(m.group(2))
+
+
 class Area:
     """The blocks of a window as the game has them : "~" water, "." free, "#" not."""
 
@@ -392,6 +401,14 @@ def find():
         for kind, (i, j) in masterpieces.items():
             s["dungeons"][kind] = f"w_{kind}_{i}_{j}"
         s["object"] = _floor(search, f"{s['dungeons']['tree']}_0")
+        # (A terrace on the peak of the Racines : found climbing with the crampons ; tools/cases/peak.py climbs it without, then with them)
+        px, py = _peak("Racines")
+        g.eval("Bag.add(51, 1)\nDev.reply(\"\")")
+        inside = [(i, j) for i, j in _rings(px // CHUNK, py // CHUNK, 4, 1) if (i * CHUNK) // REGION == px // REGION and (j * CHUNK) // REGION == py // REGION]
+        s["peak_climb"] = _climbable(search, inside)
+        g.eval("Bag.remove(51, 1)\nCharacter.setEndurance(1100)\nDev.reply(\"\")")
+        s["peak"] = [px, py]
+        search.told("the climb of a peak")
     finally:
         down(run)
     return s

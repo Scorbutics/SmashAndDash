@@ -1,0 +1,74 @@
+# The peaks (the design, "The peaks" ; World/Dungeon/Places peaks : in each land the region of its highest ground, always in winter) : their slopes
+# climbed with the crampons only (the ability Climb : WorldState::mayClimb ; without them : ice, told here), the palette not refilled there (the
+# cold : the climb is a budget of dabs, the camps of the painters add some). On the summit a cairn (the generator : the highest block walked on of
+# the region) : the view, once (sommet_<land> : the land painted around, frost colours), and the home of a rare Pokemon of the ice (Lippoutou).
+# Map event at each load of its chunk : Levels/peak.miniska, place, <x>, <y>, <land>, <level of its zone> ; the cairn talked to : use, then the
+# same ; the game : ice (a climb refused)
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Abilities = import "wd:Levels/abilities"
+Hints = import "wd:Levels/hints"
+
+# Sprites/Charsets/pnj1066 : a cairn, a pennant on it (tools/assets/abilities3d.sh)
+Cairn = 1066
+# The frost colours of the view : 3 Bleu de givre, 2 Gouttes d'hiver
+Frost = 23
+Winter = 10
+# How far the view paints around the summit (blocks)
+View = 60
+RARE = [124]
+
+talked = function(args: string[]) : string[] do
+	out = ["use"]
+	for(k = 0
+	 k < args.size()
+	 k = k + 1) do
+		out = out + args[k]
+	end
+	return out
+end
+
+place = function(args: string[]) do
+	x = (args[1]: int)
+	y = (args[2]: int)
+	land = args[3]
+	if Engine.exists(Engine.entity("sommet_" + land)) == false
+		Character.anchor(Character.addCharacter(0 - Cairn, x, y, "sommet_" + land, "Levels/peak.miniska", talked(args)))
+	end
+	Abilities.home(x, y, [x + 1, y + 1], RARE, (args[4]: int))
+end
+
+use = function(args: string[]) do
+	land = (args[3]: int)
+	if Carnet.claim("sommet_" + (land: string)) == false
+		GameDialog.message("Le cairn du sommet. Le vent siffle entre les pierres.")
+		return
+	end
+	Map.paint(View)
+	Bag.add(Frost, 3)
+	Bag.add(Winter, 2)
+	GameDialog.message("Du sommet du pic, " + Hints.LANDS[land] + " s'étendent sous tes yeux : ce que tu vois de là-haut prend ses couleurs.")
+	GameDialog.message("Entre les pierres du cairn : 3 " + Bag.name(Frost) + " et 2 " + Bag.name(Winter) + ".")
+end
+
+run = function(args: string[]) do
+	if args[0] == "ice"
+		GameDialog.message("La pente est couverte de glace : sans crampons, impossible d'y grimper.")
+		return
+	end
+	if args[0] == "place"
+		place(args)
+		return
+	end
+	rest = []: string
+	for(k = 1
+	 k < args.size()
+	 k = k + 1) do
+		rest = rest + args[k]
+	end
+	use(rest)
+end

@@ -4,6 +4,7 @@
 //   pnj1063, pnj1064   a cracked boulder against the face of a cliff (Levels/boulder.miniska : broken, the hammer and a Combat or a Roche),
 //                      the hollow it sealed, open : dark, a glint of what it hides
 //   pnj1065            a fossil in the face of a cliff (Levels/fossil.miniska : dug, the trowel and a Sol) : a slab of rock, a spiral shell in it
+//   pnj1066            the cairn on the summit of a peak (Levels/peak.miniska) : stones piled up, frost on them, a pennant
 //   landmark_<kind>    the door of a small dungeon of a land (Graphic/GUI/Landmarks : Menu/landmarks/<kind>_petit.png), 5 x 6 blocks, its
 //                      opening at its foot in the middle : a hollow stump (arbre), an iron door in a rock (forge), the mouth of a sea cave
 //                      (grotte), a painter's hut (atelier)
@@ -58,6 +59,12 @@ export function build(THREE, S, options = {}) {
 	put(fossil, S.blob(0.46, 0.4, 0.22, "#8f8278", { facets: true }), 0, 0.42, -0.15);
 	for (let k = 0; k < 16; k++) { const a = k * 0.62, r = 0.02 + k * 0.014; put(fossil, S.blob(0.028 + k * 0.0025, 0.028 + k * 0.0025, 0.02, "#f2e8cc", { flat: true }), Math.cos(a) * r, 0.46 + Math.sin(a) * r * 0.9, 0.09); }
 	for (const [x, s] of [[-0.34, 0.07], [0.32, 0.08]]) put(fossil, S.blob(s, s * 0.7, s, "#9a8c84", { facets: true }), x, s * 0.5, 0.2);
+
+	// The cairn of a summit : flat stones piled up, frost on their tops, a pole and its pennant
+	const cairn = group("pnj1066");
+	for (const [y, r] of [[0.1, 0.36], [0.27, 0.3], [0.42, 0.24], [0.56, 0.18], [0.68, 0.12]]) { put(cairn, S.blob(r, 0.09, r * 0.8, "#8f8a90", { facets: true }), 0, y, 0); put(cairn, S.blob(r * 0.7, 0.03, r * 0.55, "#f4f8fc", { flat: true }), 0, y + 0.07, 0); }
+	put(cairn, S.box(0.04, 0.55, 0.04, "#6a4c32", 0.3), 0.04, 0.98, 0);
+	const pennant = put(cairn, S.box(0.26, 0.14, 0.02, "#5ab4e0", 0.2), 0.17, 1.17, 0); pennant.rotation.z = -0.1;
 
 	// The hollow stump : a wide cut trunk, its roots, a door of planks in its foot
 	const stump = group("arbre"); 
@@ -117,7 +124,7 @@ export function build(THREE, S, options = {}) {
 	put(camp, S.blob(0.3, 0.05, 0.2, "#a8324e", { flat: true }), -1.4, 0.04, 0.4);
 
 	S.ink(root);
-	const views = ["pnj1062", "pnj1063", "pnj1064", "pnj1065"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
+	const views = ["pnj1062", "pnj1063", "pnj1064", "pnj1065", "pnj1066"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
 	for (const kind of ["poste", "campement"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });
 	for (const kind of ["arbre", "forge", "grotte", "atelier"]) views.push({ name: `landmark_${kind}`, part: kind, size: [240, 288], tile: 48, oblique: 0.8, supersample: 3, target: [0, -2.5], ink: 1.4, brush: 1 });
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };

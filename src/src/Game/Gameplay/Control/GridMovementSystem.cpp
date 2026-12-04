@@ -622,8 +622,10 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 	if (grid.edgePush >= ClimbPush) {
 		grid.edgePush = 0;
 		if (const auto blocks = climb(entity, direction); blocks > 0) {
-			// (A whole dab of its palette, else no climb : Control/Endurance)
-			if (m_worldState.endurance().climb()) {
+			// (A peak : the crampons, else no climb ; a whole dab of its palette, else no climb : Control/Endurance)
+			if (!m_worldState.mayClimb()) {
+				SLOG(ska::LogLevel::Info) << "Climb : refused, the ice of a peak (no crampons)";
+			} else if (m_worldState.endurance().climb()) {
 				SLOG(ska::LogLevel::Info) << "Climb : up a terrace, " << blocks << " blocks";
 				hop(blocks, ClimbHopHeight);
 			} else {

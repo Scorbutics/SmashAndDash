@@ -48,6 +48,8 @@ struct worldgen::InfiniteWriter::Built {
 	std::vector<Block> boulders;
 	// Its fossil in the face of a cliff (Levels/fossil.miniska face : dug with the trowel and a Sol), none
 	std::optional<Block> fossil;
+	// The summit of its peak (Levels/peak.miniska : its cairn), its land ; none
+	std::optional<std::pair<Block, int>> summit;
 	// Its neutral structures (dungeon::Places::neutrals) : the land, which one (0 the outpost, 1 the camp), where it stands
 	std::vector<std::tuple<int, int, Block>> neutrals;
 };
@@ -507,6 +509,28 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 	}
+	// The summit of a peak (dungeon::Places::peaks) : the highest block walked on of the region, open around it (its cairn, a way to it), the
+	// nearest to the highest point of the plan between two as high
+	if (const auto land = m_places.peakAt(*m_world, rx, ry); land >= 0) {
+		const auto& top = *m_places.peaks(*m_world)[static_cast<std::size_t>(land)];
+		auto best = std::optional<std::tuple<int, double, int, int>>{};
+		for (auto y = ry * Region + 4; y < (ry + 1) * Region - 4; y++) {
+			for (auto x = rx * Region + 4; x < (rx + 1) * Region - 4; x++) {
+				if (FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4
+					|| !built->world->walk(x, y) || !built->world->walk(x, y + 1) || !built->world->walk(x - 1, y + 1) || !built->world->walk(x + 1, y + 1)
+					|| built->world->taken().count({ x, y }) > 0) {
+					continue;
+				}
+				const auto key = std::make_tuple(-built->world->terrain().level(x, y), std::hypot(x - top.first, y - top.second), y, x);
+				if (!best || key < *best) {
+					best = key;
+				}
+			}
+		}
+		if (best) {
+			built->summit = std::pair{ Block{ std::get<3>(*best), std::get<2>(*best) }, land };
+		}
+	}
 	// The frozen lake : its cave, with its region (its way out : the block before its mouth, on its islet)
 	if (const auto region = m_places.lakeRegion(); region && *region == Cell2{ rx, ry }) {
 		const auto [mx, my] = m_places.lake()->middle;
@@ -671,6 +695,12 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 			}
 		}
 		out << "\n";
+	}
+	if (built.summit && FloorDiv(built.summit->first.first, Chunk) == cx && FloorDiv(built.summit->first.second, Chunk) == cy) {
+		const auto [x, y] = built.summit->first;
+		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+		out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/peak.miniska, place, " << x << ", " << y << ", " << built.summit->second << ", " << m_world->zoneLevel(cx, cy) << "\n";
 	}
 	if (built.fossil && FloorDiv(built.fossil->first, Chunk) == cx && FloorDiv(built.fossil->second, Chunk) == cy) {
 		const auto [x, y] = *built.fossil;

@@ -36,8 +36,8 @@ public:
 		m_level = std::min(m_level, static_cast<float>(m_dabs));
 	}
 
-	// A step of time : running (the gait of the run), moving (walking) or standing still
-	void update(unsigned int elapsed, bool running, bool moving) {
+	// A step of time : running (the gait of the run), moving (walking) or standing still ; cold (a peak) : nothing comes back
+	void update(unsigned int elapsed, bool running, bool moving, bool cold = false) {
 		m_refused = m_refused > elapsed ? m_refused - elapsed : 0;
 		if (running && canRun()) {
 			m_rest = 0;
@@ -48,7 +48,7 @@ public:
 			return;
 		}
 		m_rest += elapsed;
-		if (m_rest < RefillDelay) {
+		if (m_rest < RefillDelay || cold) {
 			return;
 		}
 		m_level = std::min(static_cast<float>(m_dabs), m_level + static_cast<float>(elapsed) / (moving ? DabWalk : DabStill));

@@ -888,12 +888,38 @@ void WorldState::updateEndurance(const unsigned int ellapsedTime) {
 	const auto player = playerPosition();
 	const auto size = static_cast<float>(WorldStreamer::BlockSize);
 	m_enduranceSafe = !outdoors() || !player || inVillage(static_cast<int>((player->x + size / 2.F) / size), static_cast<int>((player->y + size * 0.75F) / size));
+	m_clock += ellapsedTime;
 	if (m_enduranceSafe) {
 		m_endurance.fill();
 		m_endurance.update(ellapsedTime, false, false);
 		return;
 	}
-	m_endurance.update(ellapsedTime, gait == 2, gait == 1);
+	// (On a peak the cold keeps the paint from coming back : the climb is a budget of dabs)
+	m_endurance.update(ellapsedTime, gait == 2, gait == 1, onPeak() >= 0);
+}
+
+int WorldState::onPeak() {
+	const auto player = playerPosition();
+	if (m_streamer == nullptr || !outdoors() || !player) {
+		return -1;
+	}
+	const auto size = static_cast<float>(WorldStreamer::BlockSize);
+	return m_streamer->peakAt(static_cast<int>((player->x + size / 2.F) / size), static_cast<int>((player->y + size * 0.75F) / size));
+}
+
+bool WorldState::mayClimb() {
+	// (The crampons in the bag : the tool of the second small dungeon of the Racines, Levels/dungeon.miniska SMALL_TOOLS, Levels/abilities.miniska)
+	constexpr auto Crampons = 51;
+	if (onPeak() < 0 || m_bag.count(Crampons) > 0) {
+		return true;
+	}
+	if (m_iceTold == 0 || m_clock - m_iceTold > 8000) {
+		m_iceTold = m_clock == 0 ? 1 : m_clock;
+		auto context = ska::scripting::ScriptContext{};
+		context.name = PeakFile;
+		getScripts().start(PeakFile, { "ice" }, context);
+	}
+	return false;
 }
 
 bool WorldState::enduranceShown() {

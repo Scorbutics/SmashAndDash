@@ -89,6 +89,16 @@ namespace {
 				}
 			}
 		}
+		// (The peaks : one in each land)
+		const auto& peaks = places.peaks(world);
+		for (auto l = 0; l < borders::Lands; l++) {
+			const auto& p = peaks[static_cast<std::size_t>(l)];
+			if (!p) {
+				out.problems += std::string{ " no peak in the " } + LandName(l) + ";";
+			} else if (detail) {
+				out.smalls += std::string{ "  " } + LandName(l) + " peak : " + std::to_string(p->first) + " " + std::to_string(p->second) + ", height " + std::to_string(world.height(p->first, p->second)) + "\n";
+			}
+		}
 		if (places.masterpieces().size() != 3) {
 			out.problems += " " + std::to_string(places.masterpieces().size()) + " masterpieces placed of 3;";
 		}

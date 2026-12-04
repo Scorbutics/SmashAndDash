@@ -224,7 +224,7 @@ void ChunkEntities::placeTraps(const std::string& name) {
 		// (A room of the haunted cave : its ghosts are kept with it, the game that plays them is not : started again, Levels/cave_room.miniska)
 		const auto haunted = script == "Levels/cave_room.miniska";
 		// (The locks of the abilities : the rare Pokemon whose home they are, back from time to time, Levels/bramble.miniska, Levels/boulder.miniska)
-		const auto home = script == "Levels/bramble.miniska" || script == "Levels/boulder.miniska";
+		const auto home = script == "Levels/bramble.miniska" || script == "Levels/boulder.miniska" || script == "Levels/peak.miniska";
 		if (traps || pits || lake || lair || item || hole || haunted || home) {
 			parts.erase(parts.begin());
 			auto context = ska::scripting::ScriptContext{};

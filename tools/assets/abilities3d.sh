@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The pictures of the exploration abilities (tools/render3d/scenes/abilities.js) : the bramble bush (Sprites/Charsets/pnj1062.png, Levels/bramble.miniska),
-# the cracked boulder and its hollow open (pnj1063, pnj1064, Levels/boulder.miniska), a fossil in a cliff (pnj1065, Levels/fossil.miniska), the old outpost and the painter's camp (Menu/landmarks/poste.png,
+# the cracked boulder and its hollow open (pnj1063, pnj1064, Levels/boulder.miniska), a fossil in a cliff (pnj1065, Levels/fossil.miniska), the cairn of a peak (pnj1066, Levels/peak.miniska), the old outpost and the painter's camp (Menu/landmarks/poste.png,
 # campement.png)
 # and the doors of the small dungeons of the lands (Menu/landmarks/<kind>_petit.png, Graphic/GUI/Landmarks)
 set -euo pipefail
@@ -16,7 +16,7 @@ import sys
 from PIL import Image
 work, KEY = sys.argv[1], (190, 151, 255)
 # (The colour key around it, as tools/assets/dungeon3d.sh packs the characters of the dungeons : 8 rows of 6 frames of 72 px)
-for n in (1062, 1063, 1064, 1065):
+for n in (1062, 1063, 1064, 1065, 1066):
     image = Image.open(f"{work}/pnj{n}.png").convert("RGBA")
     frame = Image.new("RGB", image.size, KEY)
     for y in range(image.height):
@@ -30,4 +30,4 @@ for n in (1062, 1063, 1064, 1065):
             sheet.paste(frame, (column * 72, row * 72))
     sheet.save(f"Sprites/Charsets/pnj{n}.png")
 PY
-echo "Sprites/Charsets/pnj1062 to 1065.png, Menu/landmarks/{arbre,forge,grotte,atelier}_petit.png"
+echo "Sprites/Charsets/pnj1062 to 1066.png, Menu/landmarks/{arbre,forge,grotte,atelier}_petit.png"
