@@ -266,6 +266,7 @@ namespace {
 					auto infinite = worldgen::Infinite{ seed };
 					infinite.setStart(plan->village);
 					infinite.setMoats([&plain, &places](int rx, int ry) { return dungeon::MoatOf(plain, places, rx, ry); });
+					infinite.setPeaks([&plain, &places](int rx, int ry) { return places.summitOf(plain, rx, ry); });
 					auto tops = std::vector<std::pair<std::string, worldgen::Block>>{};
 					for (auto l = 0; l < borders::Lands; l++) {
 						if (const auto& p = places.peaks(plain)[static_cast<std::size_t>(l)]) {

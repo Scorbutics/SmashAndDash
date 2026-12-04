@@ -121,6 +121,8 @@ void worldgen::InfiniteWriter::prepare() {
 	}
 	m_world->setFord(m_ford->sand);
 	m_world->setMoats([this](int rx, int ry) { return dungeon::MoatOf(*m_plain, m_places, rx, ry); });
+	// (The peaks rise : World/Dungeon/Places, the summit of the plan)
+	m_world->setPeaks([this](int rx, int ry) { return m_places.summitOf(*m_plain, rx, ry); });
 	m_world->setLake(m_places.lake());
 	m_dungeons = dungeon::LoadCatalog(m_resources.dungeons);
 	auto data = std::make_unique<Data>();

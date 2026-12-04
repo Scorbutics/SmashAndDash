@@ -889,7 +889,24 @@ worldgen::Cell worldgen::Infinite::classify(int x, int y) {
 	const auto a = relief(x, y) * continent(x, y);
 	const auto plateau = Fbm(x / 15.0, y / 15.0, m_seed + 60, 3) > 0.6 && h > 0.47;
 	const auto m = (h - 0.43) * 14 * a + 1.2 * a * (Fbm(x / 7.0, y / 7.0, m_seed + 330, 2) - 0.5);
-	return { Ground::Grass, std::max(plateau ? 1 : 0, std::min(MaxLevel, static_cast<int>(std::max(0.0, m)))) };
+	// (A peak : its rings above the land, the game only)
+	return { Ground::Grass, std::max(plateau ? 1 : 0, std::min(MaxLevel, static_cast<int>(std::max(0.0, m)))) + (m_peaks ? peakRise(x, y) : 0) };
+}
+
+int worldgen::Infinite::peakRise(const int x, const int y) {
+	if (!m_peaks) {
+		return 0;
+	}
+	const auto region = Cell2{ FloorDiv(x, Region), FloorDiv(y, Region) };
+	auto found = m_peak.find(region);
+	if (found == m_peak.end()) {
+		found = m_peak.emplace(region, m_peaks(region.first, region.second)).first;
+	}
+	if (!found->second) {
+		return 0;
+	}
+	const auto d = std::hypot(x - found->second->first, y - found->second->second);
+	return std::clamp(PeakRise - static_cast<int>(d / PeakRing), 0, PeakRise);
 }
 
 worldgen::Area worldgen::Infinite::area(int x0, int y0, int x1, int y1) {

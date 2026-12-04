@@ -265,7 +265,7 @@ bool worldgen::Terrain::stairOk(int x, int y) const {
 void worldgen::Terrain::clean() {
 	const auto W = width();
 	const auto H = height();
-	for (auto pass = 0; pass < MaxLevel + 2; pass++) {
+	for (auto pass = 0; pass < m_plan.maxLevel() + 2; pass++) {
 		auto changed = false;
 		// One block wide : lower on both sides of an axis ; under a face and a cliff itself : no room for both
 		for (auto y = 0; y < H; y++) {

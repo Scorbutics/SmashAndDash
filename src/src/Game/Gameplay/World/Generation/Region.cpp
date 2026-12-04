@@ -57,6 +57,7 @@ worldgen::RegionBuilder::RegionBuilder(Infinite& world, int rx, int ry, int marg
 	const auto pw = Region + 2 * pm;
 	const auto area = world.area(p0, q0, p0 + pw, q0 + pw);
 	m_plan = std::unique_ptr<WorldPlan>(new WorldPlan(world.seed()));
+	m_plan->m_maxLevel = MaxLevel + (world.hasPeaks() ? Infinite::PeakRise : 0);
 	m_terrain = std::unique_ptr<Terrain>(new Terrain(*m_plan, p0, q0, pw, pw));
 	auto& terrain = *m_terrain;
 	terrain.m_terrain = area.terrain;

@@ -88,6 +88,8 @@ namespace worldgen {
 			return found == m_zones.end() ? 0 : found->second;
 		}
 		Block town() const { return m_town; }
+		// The highest level of its terrain (a region of the infinite world with peaks : more, Infinite::PeakRise)
+		int maxLevel() const { return m_maxLevel; }
 		const std::vector<Village>& villages() const { return m_villages; }
 		const std::map<Block, int>& nearVillage() const { return m_nearVillage; }
 		// The weight of a biome on a block (0 .. 1)
@@ -96,6 +98,7 @@ namespace worldgen {
 		const std::array<std::uint8_t, BiomeCount>& corner(int i, int j) const { return m_corners[static_cast<std::size_t>(j - m_y0) * static_cast<std::size_t>(m_width + 1) + static_cast<std::size_t>(i - m_x0)]; }
 
 	private:
+		int m_maxLevel = 4;
 		friend class RegionBuilder;
 		explicit WorldPlan(std::int64_t seed) : m_seed(seed) {}
 		std::size_t index(int x, int y) const { return static_cast<std::size_t>(y - m_y0) * static_cast<std::size_t>(m_width) + static_cast<std::size_t>(x - m_x0); }
