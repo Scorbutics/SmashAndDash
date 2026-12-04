@@ -183,11 +183,12 @@ std::optional<worldgen::Block> dungeon::CroquisSiteNear(const worldgen::World& w
 	for (auto y = ry * Region + 8; y < (ry + 1) * Region - 8; y++) {
 		for (auto x = rx * Region + 8; x < (rx + 1) * Region - 8; x++) {
 			const auto d = std::max(std::abs(x - near.first), std::abs(y - near.second));
-			// (A short walk from where the valley comes in)
-			if (d < 20 || d > 70) {
+			// (In sight of where the valley comes in : the nearest open ground past its landing, its dice between those as near ; it was a
+			// random spot 20 to 70 blocks away, off the screen, behind the cliffs : nobody found it)
+			if (d < 8 || d > 30) {
 				continue;
 			}
-			const auto key = std::make_tuple(H01(x, y, seed + 831), y, x);
+			const auto key = std::make_tuple(static_cast<double>(d) + H01(x, y, seed + 831), y, x);
 			if (best && !(key < *best)) {
 				continue;
 			}

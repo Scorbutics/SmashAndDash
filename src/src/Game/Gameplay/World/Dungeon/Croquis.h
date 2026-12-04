@@ -42,7 +42,8 @@ namespace dungeon {
 	// Where the canvas of the valley stands : open ground of the region of the start, a short walk from the village ("start" : a block
 	// of it), away from the paper ("open" : World/Borders) ; none : no place for it
 	std::optional<worldgen::Block> CroquisSite(const worldgen::World& world, std::int64_t seed, int rx, int ry, std::pair<int, int> start, const std::function<bool(int, int)>& open);
-	// Where the canvas of a land stands : open ground of the region rx ry, a short walk from "near" (where the valley comes into the land),
+	// Where the canvas of a land stands : open ground of the region rx ry, the nearest to "near" (where the valley comes into the land : 8 to
+	// 30 blocks, in sight of it),
 	// "accept" (in the land, away from its paper) ; none : no place for it
 	std::optional<worldgen::Block> CroquisSiteNear(const worldgen::World& world, std::int64_t seed, int rx, int ry, std::pair<int, int> near, const std::function<bool(int, int)>& accept);
 	// The event of its canvas, in the chunk of its site (else : "")
