@@ -157,7 +157,23 @@ private:
 		chunks::Images images;
 	};
 
-	// A chunk put on the map, in two parts : its tileset, then the rest
+	// A chunk being staged, a part a step : its borders (0), its seasons (1), then its textures
+	struct Staging {
+		chunks::Coordinates at;
+		chunks::Images images;
+		// (The chipset as read, when it was repainted ahead)
+		worldgen::RgbImage asRead;
+		ChunkPaper paper;
+		std::pair<int, int> drawn{ -1, -1 };
+		// (Copies : the seasons of the chunk are asked for again at each staging, seasonsOf)
+		std::vector<std::pair<chunks::ChunkSeasons::Over, worldgen::RgbImage>> over;
+		int part = 0;
+	};
+	Staging stageBegin(chunks::Coordinates c, chunks::Images images);
+	void stageBorders(Staging& staging);
+	void stageSeasons(Staging& staging);
+	Staged stageTextures(Staging& staging);
+	// A chunk put on the map, in two parts : its tileset (all its parts at once), then the rest
 	Staged stage(chunks::Coordinates c, chunks::Images images);
 	void commit(Staged staged);
 	void unload(chunks::Coordinates c);
@@ -188,6 +204,7 @@ private:
 	std::vector<chunks::Coordinates> m_awaited;
 	std::map<chunks::Coordinates, chunks::Images> m_ready;
 	std::optional<Staged> m_staged;
+	std::optional<Staging> m_staging;
 	std::uint64_t m_lastRequest = 0;
 	// The files of the chunks of this world
 	std::map<chunks::Coordinates, chunks::Paths> m_paths;

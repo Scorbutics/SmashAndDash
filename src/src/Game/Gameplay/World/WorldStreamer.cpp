@@ -4,6 +4,7 @@
 #include <fstream>
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "WorldStreamer.h"
+#include "Core/Dev/Profiler.h"
 #include "Dungeon/Moat.h"
 #include "Chunks/Blank.h"
 #include "WorldImpl.h"
@@ -420,6 +421,7 @@ void WorldStreamer::leave() {
 	m_awaited.clear();
 	m_ready.clear();
 	m_staged = std::nullopt;
+	m_staging = std::nullopt;
 }
 
 void WorldStreamer::update(const ska::Point<int> block) {
@@ -448,9 +450,25 @@ void WorldStreamer::update(const ska::Point<int> block) {
 		it = m_grid.distance(it->first, block.x, block.y) > chunks::UnloadRadius ? m_ready.erase(it) : std::next(it);
 	}
 
-	// The chunk begun at the step before is finished
+	// The chunk begun at the steps before goes on : its borders, its seasons, its textures, a part a step (all of them in a step : 90 ms
+	// on a phone), then it is put on the map
 	auto busy = false;
-	if (m_staged) {
+	if (m_staging) {
+		busy = true;
+		auto& staging = *m_staging;
+		if (m_grid.distance(staging.at, block.x, block.y) > chunks::UnloadRadius) {
+			m_staging = std::nullopt;
+		} else if (staging.part == 0) {
+			stageBorders(staging);
+			staging.part = 1;
+		} else if (staging.part == 1) {
+			stageSeasons(staging);
+			staging.part = 2;
+		} else {
+			m_staged = stageTextures(staging);
+			m_staging = std::nullopt;
+		}
+	} else if (m_staged) {
 		auto staged = std::move(*m_staged);
 		m_staged = std::nullopt;
 		if (m_grid.distance(staged.at, block.x, block.y) <= chunks::UnloadRadius) {
@@ -499,16 +517,16 @@ void WorldStreamer::update(const ska::Point<int> block) {
 		const auto ready = m_ready.find(c);
 		if (ready != m_ready.end()) {
 			// One part of one chunk a step
-			if (!busy && !m_staged) {
+			if (!busy && !m_staged && !m_staging) {
 				auto images = std::move(ready->second);
 				m_ready.erase(ready);
-				m_staged = stage(c, std::move(images));
+				m_staging = stageBegin(c, std::move(images));
 				busy = true;
 			}
 			continue;
 		}
 		const auto pending = std::any_of(m_pending.begin(), m_pending.end(), [&c](const auto& p) { return p.second == c; });
-		const auto staged = m_staged && m_staged->at == c;
+		const auto staged = (m_staged && m_staged->at == c) || (m_staging && m_staging->at == c);
 		if (!pending && !staged && m_pending.size() < PendingMax) {
 			const auto id = ++m_lastRequest;
 			m_pending.emplace(id, c);
@@ -594,6 +612,19 @@ void WorldStreamer::loadNow(const chunks::Coordinates c) {
 		auto staged = std::move(*m_staged);
 		m_staged = std::nullopt;
 		commit(std::move(staged));
+		return;
+	}
+	// (Being staged a part a step : its parts left now)
+	if (m_staging && m_staging->at == c) {
+		auto staging = std::move(*m_staging);
+		m_staging = std::nullopt;
+		if (staging.part <= 0) {
+			stageBorders(staging);
+		}
+		if (staging.part <= 1) {
+			stageSeasons(staging);
+		}
+		commit(stageTextures(staging));
 		return;
 	}
 	for (auto it = m_pending.begin(); it != m_pending.end();) {
@@ -853,7 +884,14 @@ int WorldStreamer::paperAlpha(const int x, const int y, const int i, const int j
 	return paper->alpha[(static_cast<std::size_t>(ly * PaperParts + j) * chunks::ChunkSide + lx) * PaperParts + i];
 }
 
-WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::Images images) {
+namespace {
+	// The parts of a chunk staged, timed (SKA_PROFILE)
+	const std::string StageBordersPart = "stage borders";
+	const std::string StageSeasonsPart = "stage seasons";
+	const std::string StageTexturesPart = "stage textures";
+}
+
+WorldStreamer::Staging WorldStreamer::stageBegin(const chunks::Coordinates c, chunks::Images images) {
 	// (The chipset as read, when it was repainted ahead : the cells changed from here on are painted here, PaintFrom)
 	const auto asRead = images.repainted.empty() ? worldgen::RgbImage{} : images.image[chunks::Chipset];
 	const auto name = m_grid.name(c);
@@ -869,11 +907,23 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 	if (!images.error.empty()) {
 		ska::ExceptionTrigger<ska::CorruptedFileException>("Chunk " + name + " : " + images.error);
 	}
+	auto staging = Staging{};
+	staging.at = c;
+	staging.asRead = std::move(asRead);
+	staging.images = std::move(images);
+	return staging;
+}
+
+void WorldStreamer::stageBorders(Staging& staging) {
+	const auto c = staging.at;
+	const auto name = m_grid.name(c);
+	auto& images = staging.images;
+	auto& paper = staging.paper;
+	auto& drawn = staging.drawn;
 	// The bare paper (World/Borders) : before the seasons (their copies of the chipset have its cells). Its walls are the blocks the
 	// borders say (landAt) ; the edge drawn is smooth (paperAt) : a value each quarter of a block where it goes through
-	auto paper = ChunkPaper{};
-	auto drawn = std::pair<int, int>{ -1, -1 };
 	if (const auto* edges = borders(); edges != nullptr) {
+		const auto profiled = ska::Profiler::Scope{ StageBordersPart };
 		const auto begin = std::chrono::steady_clock::now();
 		const auto originX = m_grid.originX(c), originY = m_grid.originY(c);
 		// The crossings : the summer one is shallow water (its bed once its stones are painted summer) ; the others stay paper until opened
@@ -1027,8 +1077,16 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 				<< std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
 		}
 	}
+}
+
+void WorldStreamer::stageSeasons(Staging& staging) {
+	const auto c = staging.at;
+	const auto name = m_grid.name(c);
+	auto& images = staging.images;
+	const auto& asRead = staging.asRead;
+	const auto& drawn = staging.drawn;
+	auto& over = staging.over;
 	const auto seasons = seasonsOf(c);
-	auto over = std::vector<std::pair<const chunks::ChunkSeasons::Over*, worldgen::RgbImage>>{};
 	if (seasons) {
 		const auto begin = std::chrono::steady_clock::now();
 		// (The blocks around the chunk too : asked to the region)
@@ -1074,14 +1132,23 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 			}
 		};
 		for (const auto& o : seasons->over) {
-			over.emplace_back(&o, images.image[chunks::Chipset]);
+			over.emplace_back(o, images.image[chunks::Chipset]);
 			paint(over.back().second, o.season);
 		}
 		paint(images.image[chunks::Chipset], seasons->base);
 		SLOG(ska::LogLevel::Info) << "Chunk " << name << " seasons : " << (1 + over.size()) << ", " << dried << " blocks dried, " << frozen << " frozen, "
 			<< std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
 	}
+}
+
+WorldStreamer::Staged WorldStreamer::stageTextures(Staging& staging) {
+	const auto c = staging.at;
+	const auto name = m_grid.name(c);
+	auto& images = staging.images;
+	auto& paper = staging.paper;
+	auto& over = staging.over;
 	const auto tilesetName = TilesetName(pathsOf(c)[chunks::Chipset]);
+	const auto profiledTextures = ska::Profiler::Scope{ StageTexturesPart };
 
 	const auto key = ska::Color{ ska::Texture::DEFAULT_T_RED, ska::Texture::DEFAULT_T_GREEN, ska::Texture::DEFAULT_T_BLUE, 255 };
 	auto chunk = std::make_unique<Chunk>();
@@ -1096,14 +1163,22 @@ WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::
 		blend->blocksY = m_grid.chunkHeight;
 		for (auto& [o, image] : over) {
 			auto texture = ska::Texture{};
-			texture.load(tilesetName + ".png@" + std::to_string(static_cast<int>(o->season)), Surface(image, &key));
-			blend->images.push_back({ std::move(texture), o->weights });
+			texture.load(tilesetName + ".png@" + std::to_string(static_cast<int>(o.season)), Surface(image, &key));
+			blend->images.push_back({ std::move(texture), o.weights });
 		}
 		chunk->tileset->setBlend(std::move(blend));
 	}
 	MarkWater(*chunk->tileset);
 	images.repainted.clear();
 	return { c, std::move(chunk), std::move(images) };
+}
+
+// A chunk staged at once (the chunk the trainer stands in, a map entered) ; else a part a step (WorldStreamer::update)
+WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::Images images) {
+	auto staging = stageBegin(c, std::move(images));
+	stageBorders(staging);
+	stageSeasons(staging);
+	return stageTextures(staging);
 }
 
 void WorldStreamer::commit(Staged staged) {
