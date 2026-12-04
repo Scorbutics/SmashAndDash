@@ -21,10 +21,11 @@ DialogTransition::DialogTransition(unsigned int, CustomEntityManager& em, Pokemo
 			m_shownAt = ska::TimeUtils::getTicks();
 			return true;
 		}
-		// SAD_BATTLE_AUTOPLAY : nobody plays, the message is closed after a moment as if the action key was pressed
+		// SAD_BATTLE_AUTOPLAY : nobody plays, the message is closed after a moment as if the action key was pressed ; again a moment later
+		// while it is open (a press as the box opens is lost : the battle waited forever, tools/odds against a Lippoutou)
 		static const auto autoplay = std::getenv("SAD_BATTLE_AUTOPLAY") != nullptr;
-		if (autoplay && !m_autoClosed && !*m_closed && ska::TimeUtils::getTicks() - m_shownAt >= AutoplayMessageDelay) {
-			m_autoClosed = true;
+		if (autoplay && !*m_closed && ska::TimeUtils::getTicks() - m_shownAt >= AutoplayMessageDelay) {
+			m_shownAt = ska::TimeUtils::getTicks();
 			ska::DevConsole::get().press("Return", 2);
 		}
 		// Until the player closes the dialog
