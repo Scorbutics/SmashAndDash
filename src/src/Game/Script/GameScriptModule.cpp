@@ -729,6 +729,10 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ std::move(result) };
 	});
+	// The level of the zone where the trainer is (the infinite world : its chunk ; else the level of the team), Levels/field.miniska fishing
+	m_builder.bindField("zoneLevel", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.zoneLevel()) };
+	});
 	// The peak the trainer stands on (Places::peaks : its land, -1 : none ; Levels/season.miniska : its winter stays)
 	m_builder.bindField("onPeak", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.onPeak()) };

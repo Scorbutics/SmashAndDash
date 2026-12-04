@@ -1,0 +1,7 @@
+# An item of the bag used outdoors, as from the bag (Levels/field.miniska use : a seed, a camp, the rod...), apart : what it says closed by the
+# caller. Usage : Engine.script("./tools/agent/use.miniska", ["55"])
+Field = import "wd:Levels/field"
+
+run = function(args: string[]) do
+	Field.use((args[0]: int))
+end

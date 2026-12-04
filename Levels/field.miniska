@@ -8,6 +8,8 @@ Seed = import "wd:Levels/seed"
 Season = import "wd:Levels/season"
 Character = import "bind:game.character"
 Brazier = import "wd:Levels/brazier"
+Abilities = import "wd:Levels/abilities"
+Battle = import "bind:game.battle"
 
 SeedItem = 19
 Camp = 25
@@ -144,12 +146,55 @@ storm = function() : bool do
 	return true
 end
 
+# The rod (the ability fish, Levels/abilities.miniska) : cast at the water in front of the player, from its bank ; what bites is fought (the level of
+# the zone) : Magicarpe, Poissirène, Kokiyas, Hypotrempe, rarely Lokhlass ; sometimes nothing
+BITES = [129, 129, 129, 129, 118, 118, 118, 90, 90, 116]
+Rare = 131
+fish = function() : bool do
+	trainer = Engine.entity("trainer")
+	facing = Character.facing(trainer)
+	x = Map.blockX(trainer)
+	y = Map.blockY(trainer)
+	water = false
+	for(k = 1
+	 k <= 2
+	 k = k + 1) do
+		if Map.blockHasProperty(0, x + [0, k, 0, 0 - k][facing], y + [k, 0, 0 - k, 0][facing], Water)
+			water = true
+		end
+	end
+	if water == false || Map.season() < 0
+		GameDialog.message("Il faut de l'eau devant toi pour lancer la ligne.")
+		return false
+	end
+	roll = ((Map.played() * 31 + x * 7 + y * 3) % 100 + 100) % 100
+	GameDialog.message("Tu lances la ligne...")
+	if roll < 30
+		GameDialog.message("Rien ne mord. L'eau reste calme.")
+		return true
+	end
+	species = BITES[roll % BITES.size()]
+	if roll >= 97
+		species = Rare
+	end
+	GameDialog.message("Ça mord !")
+	level = Map.zoneLevel()
+	if level < 3
+		level = 3
+	end
+	Battle.start(species, level)
+	return true
+end
+
 use = function(item: int) : bool do
 	if item == SeedItem
 		return Seed.plant()
 	end
 	if item == Season.Pinceau && Bag.count(item) > 0
 		return Season.paint()
+	end
+	if item == Abilities.Rod && Bag.count(item) > 0
+		return fish()
 	end
 	if Bag.count(item) == 0
 		return false

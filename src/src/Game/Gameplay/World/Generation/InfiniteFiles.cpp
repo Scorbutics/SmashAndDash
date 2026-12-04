@@ -48,6 +48,11 @@ struct worldgen::InfiniteWriter::Built {
 	std::vector<Block> boulders;
 	// Its fossil in the face of a cliff (Levels/fossil.miniska face : dug with the trowel and a Sol), none
 	std::optional<Block> fossil;
+	// Its updraft (Levels/glide.miniska : the block of its face, the block of the terrace above), its dark burrow (Levels/burrow.miniska), its
+	// standing stone (Levels/spirit.miniska) ; none
+	std::optional<std::pair<Block, Block>> updraft;
+	std::optional<Block> burrow;
+	std::optional<Block> stone;
 	// The summit of its peak (Levels/peak.miniska : its cairn), its land ; none
 	std::optional<std::pair<Block, int>> summit;
 	// Its neutral structures (dungeon::Places::neutrals) : the land, which one (0 the outpost, 1 the camp), where it stands
@@ -443,11 +448,19 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 		std::sort(spots.begin(), spots.end());
+		// (A standing stone, one region in two : the last of the open places, far from the thickets)
+		if (H01(rx, ry, m_seed + 739) < 0.5 && !spots.empty()) {
+			const auto& [roll, x, y] = spots.back();
+			built->stone = Block{ x, y };
+		}
 		constexpr auto Thickets = 2;
 		constexpr auto Apart = 80;
 		for (const auto& [roll, x, y] : spots) {
 			if (static_cast<int>(built->thickets.size()) >= Thickets) {
 				break;
+			}
+			if (built->stone && std::abs(built->stone->first - x) < 30 && std::abs(built->stone->second - y) < 30) {
+				continue;
 			}
 			if (std::none_of(built->thickets.begin(), built->thickets.end(), [x = x, y = y](const Block& b) { return std::abs(b.first - x) < Apart && std::abs(b.second - y) < Apart; })) {
 				built->thickets.emplace_back(x, y);
@@ -498,16 +511,34 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				built->boulders.emplace_back(x, y);
 			}
 		}
-		// (A fossil in another face, one region in two : the last of the dice, away from the boulders)
-		if (H01(rx, ry, m_seed + 736) < 0.5) {
+		// (A fossil in another face, an updraft, a dark burrow : one region in two each, the last of the dice, away from the boulders and each other)
+		auto used = built->boulders;
+		const auto another = [&](const double salt) -> std::optional<Block> {
+			if (H01(rx, ry, m_seed + static_cast<std::int64_t>(salt)) >= 0.5) {
+				return std::nullopt;
+			}
 			for (auto it = faces.rbegin(); it != faces.rend(); ++it) {
 				const auto x = std::get<1>(*it), y = std::get<2>(*it);
-				if (std::none_of(built->boulders.begin(), built->boulders.end(), [x, y](const Block& b) { return std::abs(b.first - x) < 20 && std::abs(b.second - y) < 20; })) {
-					built->fossil = Block{ x, y };
+				if (std::none_of(used.begin(), used.end(), [x, y](const Block& b) { return std::abs(b.first - x) < 20 && std::abs(b.second - y) < 20; })
+					&& (H01(x, y, m_seed + static_cast<std::int64_t>(salt)) < 0.5 || it + 1 == faces.rend())) {
+					used.emplace_back(x, y);
+					return Block{ x, y };
+				}
+			}
+			return std::nullopt;
+		};
+		built->fossil = another(736);
+		// (The updraft : the terrace above, walked on, up to 5 blocks over the face)
+		if (const auto face = another(737)) {
+			for (auto up = 1; up <= 5; up++) {
+				const auto ty = face->second - up;
+				if (built->world->walk(face->first, ty) && built->world->terrain().level(face->first, ty) > built->world->terrain().level(face->first, face->second + 1)) {
+					built->updraft = std::pair{ *face, Block{ face->first, ty } };
 					break;
 				}
 			}
 		}
+		built->burrow = another(738);
 	}
 	// The summit of a peak (dungeon::Places::peaks) : the highest block walked on of the region, open around it (its cairn, a way to it), the
 	// nearest to the highest point of the plan between two as high
@@ -701,6 +732,26 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 		out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/peak.miniska, place, " << x << ", " << y << ", " << built.summit->second << ", " << m_world->zoneLevel(cx, cy) << "\n";
+	}
+	const auto append = [&](const Block& at, const std::string& line) {
+		if (FloorDiv(at.first, Chunk) != cx || FloorDiv(at.second, Chunk) != cy) {
+			return;
+		}
+		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+		out << at.first - cx * Chunk << " " << at.second - cy * Chunk << " 0 " << line << "\n";
+	};
+	const auto zone = std::to_string(m_world->zoneLevel(cx, cy));
+	if (built.updraft) {
+		const auto& [face, top] = *built.updraft;
+		append(face, "Levels/glide.miniska, place, " + std::to_string(face.first) + ", " + std::to_string(face.second) + ", " + std::to_string(top.first) + ", "
+			+ std::to_string(top.second) + ", " + zone);
+	}
+	if (built.burrow) {
+		append(*built.burrow, "Levels/burrow.miniska, place, " + std::to_string(built.burrow->first) + ", " + std::to_string(built.burrow->second) + ", " + zone);
+	}
+	if (built.stone) {
+		append(*built.stone, "Levels/spirit.miniska, place, " + std::to_string(built.stone->first) + ", " + std::to_string(built.stone->second) + ", " + zone);
 	}
 	if (built.fossil && FloorDiv(built.fossil->first, Chunk) == cx && FloorDiv(built.fossil->second, Chunk) == cy) {
 		const auto [x, y] = *built.fossil;

@@ -187,6 +187,7 @@ end
 # gives them
 landHere = 4
 landAt = function(x: int, y: int) : int do return landHere end
+zoneLevel = function() : int do return 5 end
 peakHere = -1
 onPeak = function() : int do return peakHere end
 setPeak = function(land: int) do

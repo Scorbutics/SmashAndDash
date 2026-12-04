@@ -1,0 +1,65 @@
+# The dark burrows (the design, "Exploration abilities" : Light) : a black hole in the face of a cliff that looks down, placed by the generator of
+# the world in the lands and the Beyond (World/Generation/InfiniteFiles : one region in two). Lit with the lantern and a Feu in the team
+# (Levels/abilities.miniska) : what it hides, once (terrier_<x>_<y> : pearls of the tides and a find), then the home of a rare Pokemon of the dark
+# (Nosferapti, Osselait). Without them : a note in the Carnet (note_terrier_<x>_<y>).
+# Map event at each load of its chunk : Levels/burrow.miniska, place, <x>, <y>, <level of its zone> ; talked to : use, <x>, <y>
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Abilities = import "wd:Levels/abilities"
+Notes = import "wd:Levels/notes"
+
+# Sprites/Charsets/pnj1068 : the burrow (tools/assets/abilities3d.sh)
+Sprite = 1068
+Pearl = 13
+FINDS = [19, 4, 1, 2]
+RARE = [41, 104]
+
+name = function(x: int, y: int) : string do
+	return "terrier_" + (x: string) + "_" + (y: string)
+end
+
+place = function(x: int, y: int, level: int) do
+	if Engine.exists(Engine.entity(name(x, y))) == false
+		Character.anchor(Character.addCharacter(0 - Sprite, x, y, name(x, y), "Levels/burrow.miniska", ["use", (x: string), (y: string)]))
+	end
+	if Carnet.claimed(name(x, y))
+		Abilities.home(x, y, [x, y + 1], RARE, level)
+	end
+end
+
+use = function(x: int, y: int) do
+	if Carnet.claimed(name(x, y))
+		GameDialog.message("Le terrier est vide. Des yeux brillent parfois au fond.")
+		return
+	end
+	if Abilities.light() == false
+		GameDialog.message("Un terrier noir s'enfonce dans la falaise. On n'y voit rien.")
+		if Notes.remember(name(x, y))
+			GameDialog.message("(Noté dans le Carnet : de quoi l'éclairer, et un Pokémon de type Feu.)")
+		end
+		return
+	end
+	Carnet.claim(name(x, y))
+	Engine.setVariable(name(x, y), 1)
+	find = FINDS[((x * 5 + y * 11) % FINDS.size() + FINDS.size()) % FINDS.size()]
+	Bag.add(Pearl, 2)
+	Bag.add(find, 1)
+	GameDialog.message("La lanterne s'allume, ton Pokémon Feu souffle dessus : le terrier s'éclaire. Au fond : 2 " + Bag.name(Pearl) + " et " + Bag.name(find) + " !")
+end
+
+run = function(args: string[]) do
+	x = (args[1]: int)
+	y = (args[2]: int)
+	if args[0] == "place"
+		level = 5
+		if args.size() > 3
+			level = (args[3]: int)
+		end
+		place(x, y, level)
+		return
+	end
+	use(x, y)
+end

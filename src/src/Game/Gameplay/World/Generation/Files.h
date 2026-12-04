@@ -37,10 +37,11 @@ namespace worldgen {
 	// 63 : the first small dungeon of the Forges, the cracked boulders (Levels/boulder.miniska)
 	// 64 : the eight small dungeons of the lands, the Croquis of a land in the first one
 	// 65 : the neutral structures of the lands : an old outpost, a painter's camp (Levels/outpost.miniska, Levels/camp.miniska)
+	// 69 : the updrafts, the dark burrows, the standing stones (Levels/glide, burrow, spirit)
 	// 68 : the peaks : always in winter, their slopes climbed with the crampons, their summit (Levels/peak.miniska)
 	// 67 : the fossils in the faces of the cliffs (Levels/fossil.miniska face : the ability Dig)
 	// 66 : the rare Pokemon : a few in 100 in the spawns of their biomes, their homes behind the locks (the zone level in the events of the brambles, the boulders)
-	constexpr int WorldVersion = 68;
+	constexpr int WorldVersion = 69;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

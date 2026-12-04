@@ -5,6 +5,9 @@
 //                      the hollow it sealed, open : dark, a glint of what it hides
 //   pnj1065            a fossil in the face of a cliff (Levels/fossil.miniska : dug, the trowel and a Sol) : a slab of rock, a spiral shell in it
 //   pnj1066            the cairn on the summit of a peak (Levels/peak.miniska) : stones piled up, frost on them, a pennant
+//   pnj1067            an updraft at the foot of a cliff (Levels/glide.miniska) : wind curling up, leaves carried in it
+//   pnj1068            a dark burrow in a cliff (Levels/burrow.miniska) : a black hole, its rim of rock, roots hanging
+//   pnj1069            a standing stone (Levels/spirit.miniska) : a tall weathered stone, faint marks carved on it, moss at its foot
 //   landmark_<kind>    the door of a small dungeon of a land (Graphic/GUI/Landmarks : Menu/landmarks/<kind>_petit.png), 5 x 6 blocks, its
 //                      opening at its foot in the middle : a hollow stump (arbre), an iron door in a rock (forge), the mouth of a sea cave
 //                      (grotte), a painter's hut (atelier)
@@ -66,6 +69,25 @@ export function build(THREE, S, options = {}) {
 	put(cairn, S.box(0.04, 0.55, 0.04, "#6a4c32", 0.3), 0.04, 0.98, 0);
 	const pennant = put(cairn, S.box(0.26, 0.14, 0.02, "#5ab4e0", 0.2), 0.17, 1.17, 0); pennant.rotation.z = -0.1;
 
+	// The updraft : arcs of pale wind rising, leaves caught in them
+	const draft = group("pnj1067");
+	for (let k = 0; k < 3; k++) { const arc = S.part(new THREE.TorusGeometry(0.22 + k * 0.06, 0.025, 5, 16, Math.PI * 1.3), "#e8f2f6", { flat: true }); arc.position.set((k - 1) * 0.1, 0.3 + k * 0.28, 0.2); arc.rotation.z = 0.4 + k * 0.6; draft.add(arc); }
+	for (const [x, y, c] of [[-0.2, 0.5, "#d8a040"], [0.22, 0.8, "#a8c860"], [0.05, 1.05, "#c87838"]]) { const leaf = put(draft, S.blob(0.07, 0.035, 0.02, c, { flat: true }), x, y, 0.25); leaf.rotation.z = x * 3; }
+	put(draft, S.blob(0.3, 0.06, 0.2, "#9a8c84", { facets: true }), 0, 0.04, 0.1);
+
+	// The dark burrow : its rim of rock, the black inside, roots hanging over it
+	const burrow = group("pnj1068");
+	put(burrow, S.blob(0.46, 0.42, 0.22, "#857870", { facets: true }), 0, 0.44, -0.18);
+	put(burrow, S.blob(0.28, 0.26, 0.05, "#0e0a0c", { flat: true }), 0, 0.38, 0.05);
+	for (const x of [-0.16, 0.02, 0.18]) put(burrow, S.box(0.03, 0.22 + Math.abs(x) * 0.6, 0.03, "#5a4030", 0.3), x, 0.62, 0.08);
+	for (const [x, s] of [[-0.36, 0.08], [0.34, 0.09]]) put(burrow, S.blob(s, s * 0.7, s, "#6e625c", { facets: true }), x, s * 0.5, 0.2);
+
+	// The standing stone : tall, leaning a little, worn marks carved on it, moss at its foot
+	const raised = group("pnj1069");
+	const menhir = put(raised, S.blob(0.24, 0.62, 0.18, "#a8a29c", { facets: true }), 0, 0.62, 0); menhir.rotation.z = 0.06;
+	for (const [y, w] of [[0.9, 0.14], [0.72, 0.2], [0.55, 0.12]]) put(raised, S.box(w, 0.025, 0.02, "#4a4652", 0.3, { flat: true }), 0.02, y, 0.18);
+	put(raised, S.blob(0.3, 0.06, 0.22, "#5e8a34", { facets: true }), 0, 0.04, 0.02);
+
 	// The hollow stump : a wide cut trunk, its roots, a door of planks in its foot
 	const stump = group("arbre"); 
 	const trunk = put(stump, S.part(new THREE.CylinderGeometry(1.25, 1.5, 2.4, 9), "#7a5a3c", { facets: true }), 0, 1.2, -1);
@@ -124,7 +146,7 @@ export function build(THREE, S, options = {}) {
 	put(camp, S.blob(0.3, 0.05, 0.2, "#a8324e", { flat: true }), -1.4, 0.04, 0.4);
 
 	S.ink(root);
-	const views = ["pnj1062", "pnj1063", "pnj1064", "pnj1065", "pnj1066"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
+	const views = ["pnj1062", "pnj1063", "pnj1064", "pnj1065", "pnj1066", "pnj1067", "pnj1068", "pnj1069"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
 	for (const kind of ["poste", "campement"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });
 	for (const kind of ["arbre", "forge", "grotte", "atelier"]) views.push({ name: `landmark_${kind}`, part: kind, size: [240, 288], tile: 48, oblique: 0.8, supersample: 3, target: [0, -2.5], ink: 1.4, brush: 1 });
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };

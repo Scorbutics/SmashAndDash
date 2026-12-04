@@ -1,0 +1,83 @@
+# The updrafts (the design, "Exploration abilities" : Glide) : at the foot of a cliff that looks down, a current of air between its stones, placed by
+# the generator of the world in the lands and the Beyond (World/Generation/InfiniteFiles : one region in two). With the kite and a Vol in the team
+# (Levels/abilities.miniska) it lifts the trainer onto the terrace above ; the first time a nest there gives what it holds (courant_<x>_<y>),
+# then it is the home of a rare bird (Rapasdepic, Doduo, Dodrio). Without them : a note in the Carnet (note_courant_<x>_<y>).
+# Map event at each load of its chunk : Levels/glide.miniska, place, <x>, <y>, <top x>, <top y>, <level of its zone> (the block of the face, the
+# block of the terrace above) ; talked to : use, then the same
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Abilities = import "wd:Levels/abilities"
+Notes = import "wd:Levels/notes"
+
+# Sprites/Charsets/pnj1067 : the updraft (tools/assets/abilities3d.sh)
+Sprite = 1067
+# What the nest holds, by the dice of its place : a Super Ball, a seed of season, a Super Potion, a Pokéball
+NEST = [4, 19, 1, 2]
+RARE = [22, 84, 85]
+Chunk = 40
+
+name = function(x: int, y: int) : string do
+	return "courant_" + (x: string) + "_" + (y: string)
+end
+
+talked = function(args: string[]) : string[] do
+	out = ["use"]
+	for(k = 0
+	 k < args.size()
+	 k = k + 1) do
+		out = out + args[k]
+	end
+	return out
+end
+
+place = function(args: string[]) do
+	x = (args[1]: int)
+	y = (args[2]: int)
+	if Engine.exists(Engine.entity(name(x, y))) == false
+		Character.anchor(Character.addCharacter(0 - Sprite, x, y, name(x, y), "Levels/glide.miniska", talked(args)))
+	end
+	if Carnet.claimed(name(x, y))
+		Abilities.home(x, y, [(args[3]: int) + 1, (args[4]: int)], RARE, (args[5]: int))
+	end
+end
+
+use = function(args: string[]) do
+	x = (args[1]: int)
+	y = (args[2]: int)
+	if Abilities.glide() == false
+		GameDialog.message("Un courant d'air monte le long de la falaise. Quelque chose pourrait s'y laisser porter...")
+		if Notes.remember(name(x, y))
+			GameDialog.message("(Noté dans le Carnet : un cerf-volant, et un Pokémon de type Vol.)")
+		end
+		return
+	end
+	GameDialog.message("Le cerf-volant prend le vent, ton Pokémon Vol tire : tu t'envoles !")
+	# (The terrace above : its chunk, the block in it)
+	tx = (args[3]: int)
+	ty = (args[4]: int)
+	Map.teleport("w_" + ((tx / Chunk): string) + "_" + ((ty / Chunk): string), tx % Chunk, ty % Chunk)
+	Map.waitTransition()
+	if Carnet.claim(name(x, y))
+		find = NEST[((x * 7 + y * 3) % NEST.size() + NEST.size()) % NEST.size()]
+		Bag.add(find, 1)
+		GameDialog.message("Là-haut, un nid abandonné : " + Bag.name(find) + " !")
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "place"
+		place(args)
+		return
+	end
+	rest = []: string
+	for(k = 1
+	 k < args.size()
+	 k = k + 1) do
+		rest = rest + args[k]
+	end
+	use(rest)
+end

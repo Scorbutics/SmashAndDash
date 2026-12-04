@@ -1,0 +1,66 @@
+# The standing stones (the design, "Neutral structures" and "Exploration abilities" : Spirits) : a stone raised in an open field, placed by the
+# generator of the world in the lands and the Beyond (World/Generation/InfiniteFiles : one region in two). With the pendulum and a Psy or a Spectre in
+# the team (Levels/abilities.miniska) its spirit wakes, once (esprit_<x>_<y>) : it paints the land around it, then it is the home of a rare
+# Pokemon of the spirits (Fantominus, Abra, Soporifik). Without them : a note in the Carnet (note_esprit_<x>_<y>).
+# Map event at each load of its chunk : Levels/spirit.miniska, place, <x>, <y>, <level of its zone> ; talked to : use, <x>, <y>
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Carnet = import "bind:game.carnet"
+Abilities = import "wd:Levels/abilities"
+Notes = import "wd:Levels/notes"
+
+# Sprites/Charsets/pnj1069 : the standing stone (tools/assets/abilities3d.sh)
+Sprite = 1069
+# How far its spirit paints (blocks)
+Paints = 30
+RARE = [92, 63, 96]
+SAYINGS = ["Avant les couleurs, il y avait le trait. Avant le trait, il y avait nous.", "Les peintres sont partis, mais leurs pinceaux se souviennent.", "Ce que tu peins reste. Ce que tu oublies retourne au papier.", "La saison n'est qu'une couleur qu'on a choisi de croire."]
+
+name = function(x: int, y: int) : string do
+	return "esprit_" + (x: string) + "_" + (y: string)
+end
+
+place = function(x: int, y: int, level: int) do
+	if Engine.exists(Engine.entity(name(x, y))) == false
+		Character.anchor(Character.addCharacter(0 - Sprite, x, y, name(x, y), "Levels/spirit.miniska", ["use", (x: string), (y: string)]))
+	end
+	if Carnet.claimed(name(x, y))
+		Abilities.home(x, y, [x + 1, y + 1], RARE, level)
+	end
+end
+
+use = function(x: int, y: int) do
+	saying = SAYINGS[((x * 3 + y * 7) % SAYINGS.size() + SAYINGS.size()) % SAYINGS.size()]
+	if Carnet.claimed(name(x, y))
+		GameDialog.message("La pierre levée bourdonne doucement. « " + saying + " »")
+		return
+	end
+	if Abilities.spirits() == false
+		GameDialog.message("Une pierre levée, couverte de traits effacés. Elle semble attendre quelque chose.")
+		if Notes.remember(name(x, y))
+			GameDialog.message("(Noté dans le Carnet : un pendule, et un Pokémon de type Psy ou Spectre.)")
+		end
+		return
+	end
+	Carnet.claim(name(x, y))
+	Engine.setVariable(name(x, y), 1)
+	GameDialog.message("Le pendule tourne, ton Pokémon ferme les yeux. Un esprit s'éveille dans la pierre : « " + saying + " »")
+	Map.paint(Paints)
+	GameDialog.message("Autour de la pierre, le pays reprend ses couleurs.")
+end
+
+run = function(args: string[]) do
+	x = (args[1]: int)
+	y = (args[2]: int)
+	if args[0] == "place"
+		level = 5
+		if args.size() > 3
+			level = (args[3]: int)
+		end
+		place(x, y, level)
+		return
+	end
+	use(x, y)
+end

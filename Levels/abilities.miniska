@@ -5,6 +5,10 @@
 #   breaks : the hammer (49) and a Combat or a Roche : the cracked boulders (Levels/boulder.miniska)
 #   dig : the trowel (50) and a Sol : the fossils (Levels/fossil.miniska)
 #   climb : the crampons (51), no type : the slopes of the peaks (WorldState::mayClimb, Levels/peak.miniska)
+#   glide : the kite (53) and a Vol : the updrafts at the foot of the cliffs (Levels/glide.miniska)
+#   spirits : the pendulum (54) and a Psy or a Spectre : the standing stones (Levels/spirit.miniska)
+#   light : the lantern (18) and a Feu : the dark burrows (Levels/burrow.miniska)
+#   fish : the rod (55), no type : any water, from its bank (Levels/field.miniska)
 Engine = import "bind:ska.engine"
 Party = import "bind:game.party"
 Bag = import "bind:game.inventory"
@@ -15,6 +19,10 @@ Hook = 48
 Hammer = 49
 Trowel = 50
 Crampons = 51
+Kite = 53
+Pendulum = 54
+Lantern = 18
+Rod = 55
 
 # A Pokemon of that type in the team
 team = function(type: string) : bool do
@@ -45,6 +53,18 @@ climb = function() : bool do
 	return Bag.count(Crampons) > 0
 end
 
+glide = function() : bool do
+	return Bag.count(Kite) > 0 && team("Vol")
+end
+
+spirits = function() : bool do
+	return Bag.count(Pendulum) > 0 && (team("Psy") || team("Spectre"))
+end
+
+light = function() : bool do
+	return Bag.count(Lantern) > 0 && team("Feu")
+end
+
 # What the tool given teaches (said as the guardian drops it)
 taught = function(tool: int) : string do
 	if tool == Hook
@@ -55,6 +75,18 @@ taught = function(tool: int) : string do
 	end
 	if tool == Crampons
 		return "Avec eux, la glace des pics ne glisse plus : leurs pentes se gravissent. Mais le froid y garde ta palette vide : compte tes touches de peinture."
+	end
+	if tool == Kite
+		return "Avec lui et un Pokémon de type Vol dans l'équipe, les courants d'air au pied des falaises te portent jusqu'en haut."
+	end
+	if tool == Pendulum
+		return "Avec lui et un Pokémon de type Psy ou Spectre dans l'équipe, les pierres levées s'éveillent."
+	end
+	if tool == Lantern
+		return "Avec elle et un Pokémon de type Feu dans l'équipe, les terriers noirs des falaises s'éclairent."
+	end
+	if tool == Rod
+		return "Lancée face à l'eau, depuis la rive : ce qui mord, mord."
 	end
 	if tool == Trowel
 		return "Avec elle et un Pokémon de type Sol dans l'équipe, les fossiles pris dans la pierre se dégagent."

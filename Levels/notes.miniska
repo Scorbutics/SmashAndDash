@@ -8,6 +8,7 @@
 #   ronces_<x>_<y> : a thicket of brambles (Levels/bramble.miniska), done once cut
 #   rocher_<x>_<y> : a cracked boulder (Levels/boulder.miniska), done once broken
 #   fossile_<x>_<y> : a fossil seen, not taken (Levels/fossil.miniska), done once taken
+#   courant_<x>_<y>, terrier_<x>_<y>, esprit_<x>_<y> : an updraft, a dark burrow, a standing stone (Levels/glide, burrow, spirit), done once used
 #   campement_<land>_<pigment> : the canvas of a painter's camp (Levels/camp.miniska), done once finished
 Engine = import "bind:ska.engine"
 Map = import "bind:game.map"
@@ -109,6 +110,9 @@ done = function(what: string) : bool do
 	if kind == "campement"
 		return Carnet.claimed("palette_" + (n: string))
 	end
+	if kind == "courant" || kind == "terrier" || kind == "esprit"
+		return Carnet.claimed(what)
+	end
 	return true
 end
 
@@ -125,11 +129,20 @@ words = function(what: string) : string do
 	if kind == "campement"
 		return "Un campement de peintre chez " + Hints.LANDS[n] + " : sa toile attend " + some(Bag.name((part(what, 2): int))) + "."
 	end
-	if kind == "ronces" || kind == "rocher" || kind == "fossile"
+	if kind == "ronces" || kind == "rocher" || kind == "fossile" || kind == "courant" || kind == "terrier" || kind == "esprit"
 		land = Map.landAt(n, (part(what, 2): int))
 		where = "au-delà des terres"
 		if land >= 0 && land < 4
 			where = "chez " + Hints.LANDS[land]
+		end
+		if kind == "courant"
+			return "Un courant d'air monte au pied d'une falaise " + where + " : un cerf-volant, et un Pokémon de type Vol, pour s'y laisser porter."
+		end
+		if kind == "terrier"
+			return "Un terrier noir s'enfonce dans une falaise " + where + " : de quoi l'éclairer, et un Pokémon de type Feu."
+		end
+		if kind == "esprit"
+			return "Une pierre levée attend " + where + " : un pendule, et un Pokémon de type Psy ou Spectre, pour l'éveiller."
 		end
 		if kind == "fossile"
 			return "Une pierre en spirale, prise dans la pierre " + where + " : il faudrait de quoi la dégager, et un Pokémon de type Sol."
