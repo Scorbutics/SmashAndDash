@@ -184,28 +184,41 @@ def _places():
 
 def _border(search, start, valley):
     """East of the start : a row of the valley, its paper, the land beyond (a block of each, 14 and 29 east of the first)."""
+    why = []
     for dy in (0, -4, 4, -8, 8, -14, 14, -22, 22, -30, 30):
         y = start[1] + dy
         x0 = start[0] + valley - 60
         row = _lab("land", SEED, x0, y, 130, 1).split("\n")[0]
         m = re.search(r"\.(#{12,22})[RFPM]{16}", row)
         if not m:
+            why.append(f"{y} : no paper in the lab")
             continue
         paper = x0 + m.start(1)
         base, middle, beyond = paper - 6, paper + 8, paper + 23
         search.go((base - 4, y))
         area = search.look(base - 4, y, 40, 1)
-        if area.free(base, y) and not area.free(middle, y):
-            search.g.set("bords_dessines", 1)
-            search.go((base - 20, y))
+        if not area.free(base, y) or area.free(middle, y):
+            why.append(f"{y} : before drawing, base {area.at(base, y)} paper {area.at(middle, y)}")
+            continue
+        search.g.set("bords_dessines", 1)
+        search.go((base - 20, y))
+        search.go((base, y))
+        drawn = search.look(base, y, 30, 1)
+        walked = search.g.eval(f"Dev.reply(Walker.to({beyond}, {y}))", timeout=120) if drawn.free(middle, y) and drawn.free(beyond, y) else "not tried"
+        # (Across the paper, on the land, but that block of it behind a tree, a cliff : the block reached, past the paper, is the land's)
+        reached = re.match(r"no way : from (-?\d+) (-?\d+)", walked)
+        if reached and int(reached.group(1)) >= x0 + m.end(1):
+            land = (int(reached.group(1)), int(reached.group(2)))
             search.go((base, y))
-            drawn = search.look(base, y, 30, 1)
-            way = drawn.free(middle, y) and drawn.free(beyond, y) and search.g.eval(f"Dev.reply(Walker.to({beyond}, {y}))", timeout=120) == "arrived"
-            search.g.set("bords_dessines", 0)
-            search.go((start[0], start[1]))
-            if way:
-                return {"base": [base, y], "paper": [middle, y], "beyond": [beyond, y]}
-    raise Failure("spots : no way east of the start across the paper")
+            walked = search.g.eval(f"Dev.reply(Walker.to({land[0]}, {land[1]}))", timeout=120)
+        else:
+            land = (beyond, y)
+        search.g.set("bords_dessines", 0)
+        search.go((start[0], start[1]))
+        if walked == "arrived":
+            return {"base": [base, y], "paper": [middle, y], "beyond": list(land)}
+        why.append(f"{y} : drawn, paper {drawn.at(middle, y)} beyond {drawn.at(beyond, y)}, walked {walked}")
+    raise Failure("spots : no way east of the start across the paper (" + " ; ".join(why) + ")")
 
 
 def _climbable(search, chunks):
