@@ -606,6 +606,13 @@ void BattleSystem::updateDash(ska::EntityId entity, FighterComponent& fighter, u
 	}
 }
 
+ska::Point<float> BattleSystem::centerBeforeDodge(ska::EntityId entity) {
+	const auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
+	const auto& position = m_componentAccessor.get<ska::PositionComponent>(entity);
+	const auto now = center(entity);
+	return ska::Point<float>{ now.x + fighter.dashFrom.x - static_cast<float>(position.x), now.y + fighter.dashFrom.y - static_cast<float>(position.y) };
+}
+
 bool BattleSystem::dashHit(ska::EntityId entity, FighterComponent& fighter) {
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(entity).skills[static_cast<std::size_t>(fighter.dashAttack.skill)];
 	const auto direction = fighter.dashAttack.direction;
@@ -623,9 +630,16 @@ bool BattleSystem::dashHit(ska::EntityId entity, FighterComponent& fighter) {
 		}
 		const auto toOther = center(other) - origin;
 		const auto distance = std::sqrt(toOther.x * toOther.x + toOther.y * toOther.y);
-		if (distance <= radius(entity) + radius(other) + DashReach && toOther.x * direction.x + toOther.y * direction.y >= 0.F && (nearest < 0.F || distance < nearest)) {
-			nearest = distance;
-			target = other;
+		if (distance <= radius(entity) + radius(other) + DashReach && toOther.x * direction.x + toOther.y * direction.y >= 0.F) {
+			if (nearest < 0.F || distance < nearest) {
+				nearest = distance;
+				target = other;
+			}
+		} else if (EscapingDodge(m_componentAccessor.get<FighterComponent>(other))) {
+			const auto before = centerBeforeDodge(other) - origin;
+			if (std::sqrt(before.x * before.x + before.y * before.y) <= radius(entity) + radius(other) + DashReach && before.x * direction.x + before.y * direction.y >= 0.F) {
+				Escaped(m_customEM, m_rules, m_stage, entity, other);
+			}
 		}
 	}
 	if (target == 0) {
@@ -664,6 +678,18 @@ void BattleSystem::contact(unsigned int index, ska::EntityId entity, FighterComp
 		if (otherDistance <= static_cast<float>(skill.range) && (otherFacing >= 0.34F || otherDistance < 40.F) && (nearest < 0.F || otherDistance < nearest)) {
 			nearest = otherDistance;
 			target = other;
+		}
+	}
+	// Those a dodge got out of it
+	for (const auto other : getEntities()) {
+		if (other == target || !fighting(other) || m_componentAccessor.get<FighterComponent>(other).team == fighter.team || !EscapingDodge(m_componentAccessor.get<FighterComponent>(other))) {
+			continue;
+		}
+		const auto before = centerBeforeDodge(other) - origin;
+		const auto beforeDistance = std::sqrt(before.x * before.x + before.y * before.y);
+		const auto beforeFacing = beforeDistance < 0.001F ? 1.F : (before.x * fighter.attackDirection.x + before.y * fighter.attackDirection.y) / beforeDistance;
+		if (beforeDistance <= static_cast<float>(skill.range) && (beforeFacing >= 0.34F || beforeDistance < 40.F)) {
+			Escaped(m_customEM, m_rules, m_stage, entity, other);
 		}
 	}
 	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " lunges (" << skill.name << "), "
@@ -728,6 +754,12 @@ void BattleSystem::area(unsigned int index, ska::EntityId entity, FighterCompone
 		const auto toOther = center(other) - origin;
 		const auto distance = std::sqrt(toOther.x * toOther.x + toOther.y * toOther.y);
 		if (distance > static_cast<float>(range)) {
+			if (EscapingDodge(m_componentAccessor.get<FighterComponent>(other))) {
+				const auto before = centerBeforeDodge(other) - origin;
+				if (std::sqrt(before.x * before.x + before.y * before.y) <= static_cast<float>(range)) {
+					Escaped(m_customEM, m_rules, m_stage, entity, other);
+				}
+			}
 			continue;
 		}
 		touched++;

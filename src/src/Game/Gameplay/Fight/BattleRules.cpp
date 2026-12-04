@@ -198,6 +198,7 @@ DodgeRules BattleRules::dodgeRules() {
 	auto dodge = DodgeRules{};
 	dodge.pips = static_cast<int>(rule("pips", 2));
 	dodge.refill = std::max(1U, rule("refill", dodge.refill));
+	dodge.distance = rule("distance", dodge.distance);
 	dodge.duration = std::max(1U, rule("duration", dodge.duration));
 	dodge.invulnerable = rule("invulnerable", dodge.invulnerable);
 	dodge.recovery = rule("recovery", dodge.recovery);

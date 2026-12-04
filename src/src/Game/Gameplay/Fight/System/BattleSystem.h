@@ -70,6 +70,8 @@ private:
 	// A dash skill : its dashes, one after the other, the last one hits what it touches
 	void startDash(ska::EntityId entity, FighterComponent& fighter);
 	void updateDash(ska::EntityId entity, FighterComponent& fighter, unsigned int delta);
+	// Where the middle of a fighter was as its last dodge started
+	ska::Point<float> centerBeforeDodge(ska::EntityId entity);
 	bool dashHit(ska::EntityId entity, FighterComponent& fighter);
 	// The AI may dodge an attack coming (its script decides)
 	void considerDodging(ska::EntityId entity, FighterComponent& fighter);

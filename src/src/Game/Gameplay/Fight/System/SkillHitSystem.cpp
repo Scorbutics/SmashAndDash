@@ -15,7 +15,7 @@ SkillHitSystem::SkillHitSystem(ska::EntityManager& em, PokemonGameEventDispatche
 	m_stage(stage) {
 }
 
-bool SkillHitSystem::touches(ska::EntityId skill, ska::EntityId target) {
+bool SkillHitSystem::touches(ska::EntityId skill, ska::EntityId target, ska::Point<int> moved) {
 	if (!m_entities.hasComponent<ska::PositionComponent>(target) || !m_entities.hasComponent<ska::HitboxComponent>(target)) {
 		return false;
 	}
@@ -25,8 +25,8 @@ bool SkillHitSystem::touches(ska::EntityId skill, ska::EntityId target) {
 	const auto& hitbox = m_componentAccessor.get<ska::HitboxComponent>(skill);
 	const auto left = position.x + hitbox.xOffset;
 	const auto top = position.y + hitbox.yOffset;
-	const auto targetLeft = targetPosition->x + targetHitbox->xOffset;
-	const auto targetTop = targetPosition->y + targetHitbox->yOffset;
+	const auto targetLeft = targetPosition->x + targetHitbox->xOffset + moved.x;
+	const auto targetTop = targetPosition->y + targetHitbox->yOffset + moved.y;
 	return left < targetLeft + targetHitbox->width && targetLeft < left + hitbox.width &&
 		top < targetTop + targetHitbox->height && targetTop < top + hitbox.height;
 }
@@ -92,7 +92,19 @@ void SkillHitSystem::refresh(unsigned int) {
 				continue;
 			}
 			const auto& fighter = m_entities.getComponent<FighterComponent>(target);
-			if (fighter.team == team || target == skill.dodgedBy || fighter.knockedOut || fighter.inBall || m_entities.getComponent<BattleComponent>(target).hp <= 0 || !touches(skillEntity, target)) {
+			if (fighter.team == team || target == skill.dodgedBy || fighter.knockedOut || fighter.inBall || m_entities.getComponent<BattleComponent>(target).hp <= 0) {
+				continue;
+			}
+			if (!touches(skillEntity, target)) {
+				// It would have, where the last dodge of this one started : it got out of it
+				if (EscapingDodge(fighter) && m_entities.hasComponent<ska::PositionComponent>(target)) {
+					const auto& position = m_entities.getComponent<ska::PositionComponent>(target);
+					const auto moved = ska::Point<int>{ static_cast<int>(fighter.dashFrom.x) - static_cast<int>(position.x), static_cast<int>(fighter.dashFrom.y) - static_cast<int>(position.y) };
+					if (touches(skillEntity, target, moved)) {
+						skill.dodgedBy = target;
+						Escaped(m_entities, m_rules, m_stage, skill.battler, target);
+					}
+				}
 				continue;
 			}
 			hit(skillEntity, skill, target);

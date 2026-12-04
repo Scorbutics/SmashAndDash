@@ -1,6 +1,6 @@
 # The dodge of the real time battles : each Pokemon has its "souffle", a few pips under its hit points. A dodge costs one ;
-# they come back one at a time. A short dash : it cannot be hit at its start, then it stands a moment, open. Asked once as a
-# battle starts.
+# they come back one at a time. A short step : nothing goes through it, only being out of what is painted on the ground
+# saves ; then it stands a moment, open. Asked once as a battle starts.
 
 # The pips of a Pokemon, the milliseconds of battle for one to come back
 pips = function() : int do
@@ -10,17 +10,20 @@ refill = function() : int do
 	return 3000
 end
 
-# The dash : how long (milliseconds), how long it cannot be hit at its start, how long it stands after it, the least time
-# from a dodge to the next one
+# The dash : how far (pixels, a block is 48), how long (milliseconds), how long it cannot be hit at its start (0 : never),
+# how long it stands after it, the least time from a dodge to the next one
+distance = function() : int do
+	return 60
+end
 duration = function() : int do
-	return 200
+	return 120
 end
 invulnerable = function() : int do
-	return 100
+	return 0
 end
 recovery = function() : int do
 	return 150
 end
 cooldown = function() : int do
-	return 450
+	return 900
 end

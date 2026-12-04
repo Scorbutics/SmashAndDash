@@ -170,7 +170,7 @@ public:
 	}
 	// Protected (Abri) : the hits do nothing
 	unsigned int guard = 0;
-	// The dodge : a short dash (it cannot be hit at its start), then a delay before the next one
+	// The dodge : a short dash, then a delay before the next one ("invulnerable" : nothing touches it)
 	unsigned int dash = 0;
 	unsigned int invulnerable = 0;
 	// After the dash it stands a moment ; its souffle : the pips spent, the time the next one has been coming back
@@ -179,6 +179,12 @@ public:
 	unsigned int pipRefill = 0;
 	unsigned int dashCooldown = 0;
 	ska::Point<float> dashDirection;
+	// Its last dodge : where it started (its position), how long ago (milliseconds) ; what it got out of since, once
+	static constexpr unsigned int NoDash = 100000;
+	ska::Point<float> dashFrom;
+	unsigned int dashAge = NoDash;
+	bool slipped = false;
+	int slips = 0;
 	bool dodgeRequested = false;
 	DashAttack dashAttack;
 	// The attack of an opponent the AI already thought about dodging (its startup)

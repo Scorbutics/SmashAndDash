@@ -5,7 +5,7 @@
 #   a strong one (a leader, an alpha, a champion, a boss) : at its turning point, once
 # The moves of a chain are of three families : an attack (it hits) interrupts a setup (it changes something only) ; a guard
 # (free for everyone) stops most of an attack and prepares the next move ; a setup goes free against a guard.
-# An opening (an attack goes through the Pokemon of the player as its dodge starts) : a moment of slow motion, its opponent is stunned.
+# An opening (the Pokemon of the player gets out of an attack at the last moment) : a moment of slow motion, its opponent is stunned.
 # Called by the battle (it cannot wait) ; the dice are rolled by the battle (roll : 0 .. 99).
 
 # Two heavy attacks prepared against each other, no farther apart than the reach of the longer one : a clash ? (one at most a
@@ -48,9 +48,10 @@ power = function(same: int, prepared: bool) : int do
 	return percent
 end
 
-# An attack went through the dodge of the Pokemon of the player, "age" milliseconds after it started : an opening ?
+# The Pokemon of the player got out of an attack, "age" milliseconds after its dodge started : at the last moment, an
+# opening ?
 opening = function(age: int) : bool do
-	return age <= 80
+	return age <= 150
 end
 
 # In a clash, the Pokemon of the player acts first : the faster one (its speed against the speed of its opponent), a tie

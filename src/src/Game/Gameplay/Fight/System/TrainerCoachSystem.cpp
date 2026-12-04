@@ -266,11 +266,11 @@ void TrainerCoachSystem::watch() {
 			}
 		}
 	}
-	const auto dashing = fighter.dash > 0;
-	if (dashing && !m_dashing) {
+	// A dodge that got it out of an attack
+	if (fighter.slips > m_slips) {
 		comment("dodge");
 	}
-	m_dashing = dashing;
+	m_slips = fighter.slips;
 	const auto& bc = m_componentAccessor.get<BattleComponent>(m_stage.player);
 	if (!m_low && bc.hp > 0 && bc.hp * 4 <= bc.maxHp) {
 		m_low = true;

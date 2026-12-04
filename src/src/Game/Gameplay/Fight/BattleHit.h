@@ -11,6 +11,7 @@ namespace ska {
 class BattleRules;
 class BattleStage;
 class SkillDescriptor;
+class FighterComponent;
 
 // A skill touching a fighter (a projectile, or a contact skill as Charge)
 struct BattleHit {
@@ -25,6 +26,12 @@ struct BattleHit {
 	std::vector<SkillEffect>* effects = nullptr;
 	int* effectiveness = nullptr;
 };
+
+// A dodge counts as an escape this long after it started (milliseconds)
+constexpr unsigned int EscapeTime = 400;
+// An attack that would have touched a fighter where its last dodge started, and does not : it got out of it (once a dodge)
+bool EscapingDodge(const FighterComponent& fighter);
+void Escaped(ska::EntityManager& entities, BattleRules& rules, BattleStage& stage, ska::EntityId attacker, ska::EntityId target);
 
 // Applies a hit : damage (battle rules : statistics and their changes, types), the effects of the skill, and its feel
 // (BattleStage) : everything stops a moment (hit stop), the target flashes, is stunned (it blinks), pushed back, the

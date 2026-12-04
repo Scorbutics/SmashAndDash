@@ -67,7 +67,7 @@ private:
 	// What was seen of the battle last frame
 	BattlePhase m_phase = BattlePhase::Intro;
 	std::array<unsigned long, 4> m_lastUses{};
-	bool m_dashing = false;
+	int m_slips = 0;
 	unsigned int m_serial = 0;
 	bool m_low = false;
 	std::string m_name;

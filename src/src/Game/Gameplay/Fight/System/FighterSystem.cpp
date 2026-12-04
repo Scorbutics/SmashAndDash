@@ -9,6 +9,8 @@
 #include "Physic/Body.h"
 #include "Physic/Vect.h"
 #include "../../World/WorldState.h"
+#include "../SkillsHolderComponent.h"
+#include "../SkillDescriptor.h"
 #include "../../CustomEntityManager.h"
 
 namespace {
@@ -37,6 +39,18 @@ FighterSystem::FighterSystem(ska::EntityManager& em, PokemonGameEventDispatcher&
 	m_entities(em),
 	m_worldState(ws),
 	m_stage(stage) {
+}
+
+bool FighterSystem::spreading(ska::EntityId opponent) {
+	if (!m_entities.hasComponent<FighterComponent>(opponent) || !m_entities.hasComponent<SkillsHolderComponent>(opponent)) {
+		return false;
+	}
+	const auto pending = m_entities.getComponent<FighterComponent>(opponent).pendingSkill;
+	if (pending < 0) {
+		return false;
+	}
+	const auto kind = m_entities.getComponent<SkillsHolderComponent>(opponent).skills[static_cast<std::size_t>(pending)].kind;
+	return kind == SkillKind::Area || kind == SkillKind::Contact;
 }
 
 bool FighterSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
@@ -91,6 +105,9 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 	fighter.release = Decrease(fighter.release, delta);
 	fighter.flash = Decrease(fighter.flash, ellapsedTime);
 	fighter.guard = Decrease(fighter.guard, delta);
+	if (fighter.dashAge < FighterComponent::NoDash) {
+		fighter.dashAge += delta;
+	}
 	const auto dashed = fighter.dash > 0;
 	fighter.dashRecovery = Decrease(fighter.dashRecovery, delta);
 	fighter.dash = Decrease(fighter.dash, delta);
@@ -234,7 +251,7 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 	const auto speed = WalkSpeed(m_componentAccessor.get<BattleComponent>(entity)) * fighter.stageMultipliers[StatSpeed] * slowed * scale;
 	auto velocity = ska::Point<float>{ move.x * speed, move.y * speed };
 
-	// The dodge : a short dash (the keys, or away from the opponent ; the AI goes aside), it cannot be hit at its start
+	// The dodge : a short dash (the keys, or away from the opponent ; the AI goes aside, away from what spreads around)
 	const auto wantsDodge = fighter.controlledByAI ? fighter.dodgeRequested : (fighter.player && m_dodgeKey);
 	if (fighter.player && !fighter.controlledByAI) {
 		m_dodgeKey = false;
@@ -244,8 +261,13 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 		auto direction = fighter.controlledByAI ? ska::Point<float>{} : keysDirection();
 		if (direction.x == 0.F && direction.y == 0.F) {
 			const auto side = (entity % 2 == 0) ? 1.F : -1.F;
-			direction = fighter.controlledByAI ? Normalized(ska::Point<float>{ -toOpponent.y * side - toOpponent.x * 0.3F, toOpponent.x * side - toOpponent.y * 0.3F }) : ska::Point<float>{ -toOpponent.x, -toOpponent.y };
+			direction = fighter.controlledByAI && !spreading(fighter.opponent) ? Normalized(ska::Point<float>{ -toOpponent.y * side - toOpponent.x * 0.3F, toOpponent.x * side - toOpponent.y * 0.3F }) : ska::Point<float>{ -toOpponent.x, -toOpponent.y };
 		}
+		// Where it was : what it would have been hit by there, it got out of
+		const auto& from = m_componentAccessor.get<ska::PositionComponent>(entity);
+		fighter.dashFrom = ska::Point<float>{ static_cast<float>(from.x), static_cast<float>(from.y) };
+		fighter.dashAge = 0;
+		fighter.slipped = false;
 		fighter.dashDirection = direction;
 		fighter.dash = m_stage.dodge.duration;
 		fighter.invulnerable = m_stage.dodge.invulnerable;
@@ -255,7 +277,8 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 		SLOG(ska::LogLevel::Debug) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " dodges";
 	}
 	if (fighter.dash > 0) {
-		velocity = ska::Point<float>{ fighter.dashDirection.x * DashSpeed * scale, fighter.dashDirection.y * DashSpeed * scale };
+		const auto dashSpeed = static_cast<float>(m_stage.dodge.distance) * 1000.F / static_cast<float>(m_stage.dodge.duration);
+		velocity = ska::Point<float>{ fighter.dashDirection.x * dashSpeed * scale, fighter.dashDirection.y * dashSpeed * scale };
 	}
 
 	// The dashes of a skill : aimed by the keys, else beside the opponent to place itself, at it to strike

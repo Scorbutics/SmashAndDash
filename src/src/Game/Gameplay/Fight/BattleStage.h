@@ -267,13 +267,14 @@ struct BattleTurn {
 struct DodgeRules {
 	int pips = 2;
 	unsigned int refill = 3000;
-	unsigned int duration = 200;
-	unsigned int invulnerable = 100;
+	unsigned int distance = 60;
+	unsigned int duration = 120;
+	unsigned int invulnerable = 0;
 	unsigned int recovery = 150;
-	unsigned int cooldown = 450;
+	unsigned int cooldown = 900;
 };
 
-// An attack that went through a Pokemon dodging : who, whom, how long after its dash started (ClashSystem : an opening)
+// An attack a dodge got out of (or went through) : who, whom, how long after its dash started (ClashSystem : an opening)
 struct PassedAttack {
 	ska::EntityId attacker = 0;
 	ska::EntityId target = 0;

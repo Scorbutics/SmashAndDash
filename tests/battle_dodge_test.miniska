@@ -4,6 +4,7 @@ Dodge = import "wd:Data/Battle/dodge"
 
 run = function(args: string[]) do
 	Test.equal((Dodge.pips(): string), "2", "two pips")
-	Test.equal(((Dodge.invulnerable() < Dodge.duration()): string), "true", "the end of the dash can be hit")
+	Test.equal((Dodge.invulnerable(): string), "0", "nothing goes through a dodge : out of the paint or hit")
+	Test.equal(((Dodge.distance() < 96): string), "true", "a dodge does not leave a common area from its middle (2 blocks)")
 	Test.equal(((Dodge.cooldown() >= Dodge.duration() + Dodge.recovery()): string), "true", "no dodge out of a dodge")
 end

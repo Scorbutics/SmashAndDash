@@ -6,7 +6,7 @@ run = function(args: string[]) do
 	Test.equal((Players.dodges("dodger", 100, 200, 200): string), "false", "not seen yet")
 	Test.equal((Players.dodges("dodger", 200, 400, 200): string), "true", "the dodger : as soon as it sees")
 	Test.equal((Players.dodges("punisher", 200, 400, 200): string), "false", "the punisher : not yet")
-	Test.equal((Players.dodges("punisher", 400, 40, 200): string), "true", "the punisher : late")
+	Test.equal((Players.dodges("punisher", 400, 140, 200): string), "true", "the punisher : late")
 	Test.equal((Players.dodges("stoic", 900, 10, 200): string), "false", "never")
 	ready = [true, true, true]
 	powers = [10, 20, 0]

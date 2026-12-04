@@ -13,6 +13,19 @@
 #include "StatisticsChangeEvent.h"
 #include "System/FighterSystem.h"
 
+bool EscapingDodge(const FighterComponent& fighter) {
+	return !fighter.slipped && fighter.dashAge <= EscapeTime;
+}
+
+void Escaped(ska::EntityManager& entities, BattleRules& rules, BattleStage& stage, ska::EntityId attacker, ska::EntityId target) {
+	auto& fighter = entities.getComponent<FighterComponent>(target);
+	fighter.slipped = true;
+	fighter.slips++;
+	stage.passed.push_back({ attacker, target, fighter.dashAge });
+	MarkText(entities, stage, target, rules.mark("dodge"), 1);
+	SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " gets out of an attack, " << fighter.dashAge << " ms after its dodge";
+}
+
 int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, const BattleHit& hit) {
 	if (hit.skill == nullptr || !entities.hasComponent<BattleComponent>(hit.target) || !entities.hasComponent<FighterComponent>(hit.target)) {
 		return 0;

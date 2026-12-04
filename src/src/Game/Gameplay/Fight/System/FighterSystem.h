@@ -35,10 +35,11 @@ public:
 
 	static constexpr unsigned int FlashDuration = 150;
 	static constexpr unsigned int ReleaseDuration = 140;
-	// The dodge : a short dash (BattleStage::dodge), it cannot be hit at its start, it costs a pip of its souffle
-	static constexpr float DashSpeed = 620.F;
 	// The afterimages of the dashes of a skill : one every (milliseconds)
 	static constexpr unsigned int GhostPeriod = 35;
+
+	// The attack its opponent prepares spreads around or in front of it : it dodges away from it, not aside
+	bool spreading(ska::EntityId opponent);
 
 protected:
 	void refresh(unsigned int ellapsedTime) override;

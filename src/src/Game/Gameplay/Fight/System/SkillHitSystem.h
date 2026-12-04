@@ -22,7 +22,7 @@ protected:
 	void refresh(unsigned int ellapsedTime) override;
 
 private:
-	bool touches(ska::EntityId skill, ska::EntityId target);
+	bool touches(ska::EntityId skill, ska::EntityId target, ska::Point<int> moved = {});
 	void hit(ska::EntityId skillEntity, SkillComponent& skill, ska::EntityId target);
 
 	ska::EntityManager& m_entities;
