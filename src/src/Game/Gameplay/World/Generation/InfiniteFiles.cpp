@@ -528,17 +528,46 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			return std::nullopt;
 		};
 		built->fossil = another(736);
-		// (The updraft : the terrace above, walked on, up to 5 blocks over the face)
-		if (const auto face = another(737)) {
-			for (auto up = 1; up <= 5; up++) {
-				const auto ty = face->second - up;
-				if (built->world->walk(face->first, ty) && built->world->terrain().level(face->first, ty) > built->world->terrain().level(face->first, face->second + 1)) {
-					built->updraft = std::pair{ *face, Block{ face->first, ty } };
-					break;
+		// (The updraft, the dark burrow : at the foot of a cliff seen from below, the terrace above it walked on up to 5 blocks over the foot ; one
+		// region in two each, the last of the dice, away from the boulders and each other)
+		auto feet = std::vector<std::tuple<double, int, int, int>>{};
+		for (auto y = ry * Region + 6; y < (ry + 1) * Region - 2; y++) {
+			for (auto x = rx * Region + 4; x < (rx + 1) * Region - 4; x++) {
+				if (FloorMod(x, Chunk) < 2 || FloorMod(x, Chunk) > Chunk - 3 || FloorMod(y, Chunk) < 2 || FloorMod(y, Chunk) > Chunk - 3
+					|| !free(x, y) || !free(x - 1, y) || !free(x + 1, y) || !free(x, y + 1) || built->world->walk(x, y - 1) || built->world->walk(x - 1, y - 1) || built->world->walk(x + 1, y - 1)) {
+					continue;
+				}
+				const auto land = m_borders->landAt(x, y);
+				if (land == borders::Land::Valley || land == borders::Land::Paper || m_borders->blankAt(x, y) || m_borders->paperAt(x + 0.5, y + 0.5) > -(AwayFromPaper + 4.)) {
+					continue;
+				}
+				for (auto up = 2; up <= 5; up++) {
+					if (built->world->walk(x, y - up) && built->world->terrain().level(x, y - up) > built->world->terrain().level(x, y)) {
+						feet.emplace_back(H01(x, y, m_seed + 737), x, y, y - up);
+						break;
+					}
 				}
 			}
 		}
-		built->burrow = another(738);
+		std::sort(feet.begin(), feet.end());
+		const auto foot = [&](const std::int64_t salt) -> std::optional<std::pair<Block, Block>> {
+			if (H01(rx, ry, m_seed + salt) >= 0.5) {
+				return std::nullopt;
+			}
+			for (auto it = feet.rbegin(); it != feet.rend(); ++it) {
+				const auto x = std::get<1>(*it), y = std::get<2>(*it);
+				if (std::none_of(used.begin(), used.end(), [x, y](const Block& b) { return std::abs(b.first - x) < 12 && std::abs(b.second - y) < 12; })
+					&& (H01(x, y, m_seed + salt) < 0.5 || it + 1 == feet.rend())) {
+					used.emplace_back(x, y);
+					return std::pair{ Block{ x, y - 1 }, Block{ x, std::get<3>(*it) } };
+				}
+			}
+			return std::nullopt;
+		};
+		built->updraft = foot(737);
+		if (const auto hole = foot(738)) {
+			built->burrow = hole->first;
+		}
 	}
 	// The summit of a peak (dungeon::Places::peaks) : the highest block walked on of the region, open around it (its cairn, a way to it), the
 	// nearest to the highest point of the plan between two as high
