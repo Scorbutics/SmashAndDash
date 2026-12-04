@@ -4,6 +4,10 @@
 //                                               masterpieces opened by the strokes, the Croquis outdoors)
 //   sad_route_lab check <first> <last> [jobs]  each world : its small dungeons placed, every goal reached from the start of each faction ; a line each
 //   sad_route_lab test <first> <last>          check, exit 1 on a world that cannot be finished
+//   sad_route_lab guardians <seed>             the guardians of the small dungeons of a world : their species, their level as they are fought
+//   sad_route_lab climbs <first> <last> [jobs]  the peaks of each world (each land's, the Beyond's of the square of the start) : the fewest terraces
+//                                               climbed from the edge of its region to its summit (the dabs it takes : the palette does not refill
+//                                               there ; walking, the stairs and the drops cost nothing), its region built as the game builds it
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -20,6 +24,11 @@
 #include "Game/Gameplay/World/Dungeon/Places.h"
 #include "Game/Gameplay/World/Dungeon/Route.h"
 #include "Game/Gameplay/World/Generation/Region.h"
+#include "Game/Gameplay/World/Generation/Layers.h"
+#include "Game/Gameplay/World/Dungeon/Moat.h"
+#include "Game/Gameplay/World/Dungeon/Catalog.h"
+#include <deque>
+#include <fstream>
 
 namespace {
 	using borders::Land;
@@ -167,6 +176,156 @@ namespace {
 		return judged.problems.empty() ? 0 : 1;
 	}
 
+	// The fewest climbs from the edge of a region to its highest block walked on (a climb : from a block walked on, 1 to 3 blocks not walked on
+	// ahead, then a block walked on higher : GridMovementSystem::climb, its reach ; a drop the other way costs nothing), -1 : not reached
+	int Climbs(const worldgen::World& world, int rx, int ry, const worldgen::Block& top) {
+		constexpr auto Side = worldgen::Region;
+		const auto x0 = rx * Side, y0 = ry * Side;
+		const auto in = [&](int x, int y) { return x >= x0 && x < x0 + Side && y >= y0 && y < y0 + Side; };
+		// (The summit : the highest block walked on, the nearest to the top of the plan between two as high : InfiniteFiles)
+		auto summit = std::optional<std::tuple<int, double, int, int>>{};
+		for (auto y = y0 + 4; y < y0 + Side - 4; y++) {
+			for (auto x = x0 + 4; x < x0 + Side - 4; x++) {
+				if (world.walk(x, y) && world.walk(x, y + 1)) {
+					const auto key = std::make_tuple(-world.terrain().level(x, y), std::hypot(x - top.first, y - top.second), y, x);
+					if (!summit || key < *summit) {
+						summit = key;
+					}
+				}
+			}
+		}
+		if (!summit) {
+			return -1;
+		}
+		auto cost = std::vector<int>(static_cast<std::size_t>(Side * Side), 1 << 20);
+		const auto at = [&](int x, int y) -> int& { return cost[static_cast<std::size_t>((y - y0) * Side + (x - x0))]; };
+		auto queue = std::deque<std::pair<int, int>>{};
+		for (auto k = 0; k < Side; k++) {
+			for (const auto& [x, y] : { std::pair{ x0 + k, y0 }, std::pair{ x0 + k, y0 + Side - 1 }, std::pair{ x0, y0 + k }, std::pair{ x0 + Side - 1, y0 + k } }) {
+				if (world.walk(x, y) && at(x, y) > 0) {
+					at(x, y) = 0;
+					queue.emplace_back(x, y);
+				}
+			}
+		}
+		constexpr int Sides[4][2] = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } };
+		while (!queue.empty()) {
+			const auto [x, y] = queue.front();
+			queue.pop_front();
+			const auto c = at(x, y);
+			for (const auto& d : Sides) {
+				const auto nx = x + d[0], ny = y + d[1];
+				if (in(nx, ny) && world.walk(nx, ny) && at(nx, ny) > c) {
+					at(nx, ny) = c;
+					queue.emplace_front(nx, ny);
+				}
+				// (Over the cliff ahead : up, a climb ; down, a drop)
+				auto k = 1;
+				while (k <= 3 && in(x + d[0] * k, y + d[1] * k) && !world.walk(x + d[0] * k, y + d[1] * k)) {
+					k++;
+				}
+				const auto tx = x + d[0] * k, ty = y + d[1] * k;
+				if (k >= 2 && k <= 4 && in(tx, ty) && world.walk(tx, ty)) {
+					const auto up = world.terrain().level(tx, ty) > world.terrain().level(x, y);
+					const auto next = c + (up ? 1 : 0);
+					if (at(tx, ty) > next) {
+						at(tx, ty) = next;
+						up ? queue.emplace_back(tx, ty) : queue.emplace_front(tx, ty);
+					}
+				}
+			}
+		}
+		const auto found = at(std::get<3>(*summit), std::get<2>(*summit));
+		return found >= (1 << 20) ? -1 : found;
+	}
+
+	int ClimbsOf(const std::int64_t first, const std::int64_t last, const int jobs) {
+		const auto root = std::string{ SAD_RESOURCES } + "/Worldgen";
+		auto shapesFile = std::ifstream{ root + "/shapes.txt" };
+		const auto shapes = worldgen::Shapes::Parse(shapesFile);
+		const auto templates = worldgen::LoadRoomTemplates(root + "/rooms");
+		auto lines = std::vector<std::string>(static_cast<std::size_t>(last - first + 1));
+		auto next = std::atomic<std::int64_t>{ first };
+		auto threads = std::vector<std::thread>{};
+		for (auto j = 0; j < jobs; j++) {
+			threads.emplace_back([&] {
+				for (auto seed = next++; seed <= last; seed = next++) {
+					auto plain = worldgen::Infinite{ seed };
+					const auto plan = borders::Fit(plain);
+					auto& line = lines[static_cast<std::size_t>(seed - first)];
+					line = "world " + std::to_string(seed) + " :";
+					if (!plan) {
+						line += " refused";
+						continue;
+					}
+					plain.setStart(plan->village);
+					auto b = borders::Borders{ *plan, seed };
+					b.addIslands(plain);
+					const auto places = dungeon::Places{ plain, &b };
+					auto infinite = worldgen::Infinite{ seed };
+					infinite.setStart(plan->village);
+					infinite.setMoats([&plain, &places](int rx, int ry) { return dungeon::MoatOf(plain, places, rx, ry); });
+					auto tops = std::vector<std::pair<std::string, worldgen::Block>>{};
+					for (auto l = 0; l < borders::Lands; l++) {
+						if (const auto& p = places.peaks(plain)[static_cast<std::size_t>(l)]) {
+							tops.emplace_back(LandName(l), *p);
+						}
+					}
+					const auto home = worldgen::RegionOf(plan->start.first, plan->start.second);
+					if (const auto p = places.beyondPeak(plain, worldgen::FloorDiv(home.first, 6), worldgen::FloorDiv(home.second, 6))) {
+						tops.emplace_back("Beyond", *p);
+					}
+					for (const auto& [name, top] : tops) {
+						const auto region = worldgen::RegionOf(top.first, top.second);
+						const auto world = worldgen::RegionBuilder{ infinite, region.first, region.second }.build(shapes, templates);
+						const auto climbs = Climbs(*world, region.first, region.second, top);
+						line += " " + name + " " + (climbs < 0 ? std::string{ "unreached" } : std::to_string(climbs));
+					}
+				}
+			});
+		}
+		for (auto& t : threads) {
+			t.join();
+		}
+		for (const auto& line : lines) {
+			std::printf("%s\n", line.c_str());
+		}
+		return 0;
+	}
+
+	// The guardians of the small dungeons of a world : their species, their level as they are fought (DungeonFiles SmallSiteOf, Floors Build :
+	// the zone of their place, its last part + 5, below its species' ; the grade of a champion adds 8 : Mobs/Grade.h)
+	int Guardians(const std::int64_t seed) {
+		auto plain = worldgen::Infinite{ seed };
+		const auto plan = borders::Fit(plain);
+		if (!plan) {
+			std::printf("refused\n");
+			return 1;
+		}
+		plain.setStart(plan->village);
+		const auto b = borders::Borders{ *plan, seed };
+		const auto places = dungeon::Places{ plain, &b };
+		const auto catalog = dungeon::LoadCatalog(SAD_DUNGEONS);
+		const auto start = plan->start;
+		for (auto l = 0; l < borders::Lands; l++) {
+			for (auto w = 0; w < 2; w++) {
+				const auto& s = places.smalls(plain)[static_cast<std::size_t>(l)][static_cast<std::size_t>(w)];
+				if (!s) {
+					continue;
+				}
+				const auto& theme = catalog.of(s->theme);
+				const auto cx = worldgen::FloorDiv(s->entrance.first, worldgen::Chunk), cy = worldgen::FloorDiv(s->entrance.second, worldgen::Chunk);
+				const auto level = std::max(3, plain.zoneLevel(cx, cy));
+				const auto layout = dungeon::GenerateSmall(theme, static_cast<std::uint64_t>(seed) * 1000003ULL + static_cast<std::uint64_t>(l) * 7919ULL + static_cast<std::uint64_t>(w) * 104729ULL + 17ULL);
+				const auto boss = dungeon::BossOf(theme, layout.seed);
+				const auto fought = std::max(1, level + 5 - boss.below);
+				std::printf("%s %d (%s) : %d blocks from the start, zone %d, its guardian %d level %d, fought at %d (a champion)\n", LandName(l), w, theme.kind.c_str(),
+					static_cast<int>(std::hypot(s->entrance.first - start.first, s->entrance.second - start.second)), level, boss.species, fought, fought + 8);
+			}
+		}
+		return 0;
+	}
+
 	int Checks(const std::int64_t first, const std::int64_t last, const int jobs, const bool test) {
 		auto results = std::vector<World>(static_cast<std::size_t>(last - first + 1));
 		auto next = std::atomic<std::int64_t>{ first };
@@ -205,6 +364,13 @@ int main(int argc, char** argv) {
 	if ((mode == "check" || mode == "test") && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
 		return Checks(std::atoll(argv[2]), std::atoll(argv[3]), jobs, mode == "test");
+	}
+	if (mode == "guardians" && argc >= 3) {
+		return Guardians(std::atoll(argv[2]));
+	}
+	if (mode == "climbs" && argc >= 4) {
+		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
+		return ClimbsOf(std::atoll(argv[2]), std::atoll(argv[3]), jobs);
 	}
 	if (mode == "show" && argc >= 3) {
 		return Show(std::atoll(argv[2]), argc > 3 && std::string{ argv[3] } == "today");

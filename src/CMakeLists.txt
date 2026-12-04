@@ -231,6 +231,7 @@ if(NOT EMSCRIPTEN)
 	target_include_directories(sad_route_lab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_route_lab PRIVATE cxx_std_17)
 	target_link_libraries(sad_route_lab Threads::Threads)
+	target_compile_definitions(sad_route_lab PRIVATE SAD_RESOURCES="${GAME_ROOT_DIR}/Resources" SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")
 	add_test(NAME sad_route COMMAND sad_route_lab test 1 24)
 
 	# tools/case cave : a room of ghosts written in the world of a run

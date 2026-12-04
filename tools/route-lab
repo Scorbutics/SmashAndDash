@@ -4,5 +4,7 @@
 #                                ("today" : the rules of today : the masterpieces opened by the strokes, the Croquis outdoors)
 #   check <first> <last> [jobs]  each world : its small dungeons placed, every goal reached from the start of each faction
 #   test <first> <last>          check, exit 1 on a world that cannot be finished
+#   climbs <first> <last>        the fewest terraces climbed to each peak's summit (the dabs it takes)
+#   guardians <seed>             the guardians of the small dungeons : species, level fought
 cd "$(dirname "$0")/.." || exit 2
 exec build/bin/sad_route_lab "$@"
