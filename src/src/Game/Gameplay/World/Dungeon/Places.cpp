@@ -1,5 +1,7 @@
 #include "Places.h"
+#include <algorithm>
 #include <cmath>
+#include <vector>
 #include <tuple>
 #include "../Generation/Infinite.h"
 #include "../Generation/Region.h"
@@ -153,4 +155,96 @@ std::optional<borders::Land> dungeon::Places::landOf(const int rx, const int ry)
 bool dungeon::Places::stands(const int rx, const int ry, const int x, const int y) const {
 	const auto land = landOf(rx, ry);
 	return !land || (m_borders != nullptr && m_borders->landAt(x, y) == *land);
+}
+
+const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::Lands>& dungeon::Places::smalls(worldgen::Infinite& plain) const {
+	if (m_smalls) {
+		return *m_smalls;
+	}
+	m_smalls.emplace();
+	if (m_borders == nullptr) {
+		return *m_smalls;
+	}
+	const auto& plan = m_borders->plan();
+	const auto [sx, sy] = plan.start;
+	const auto home = worldgen::RegionOf(sx, sy);
+	constexpr auto Step = 8;
+	// (Away from the paper as a Croquis : out of the way of its band and its crossings)
+	constexpr auto Away = 12.;
+	const auto reach = plan.outer + 120;
+	const auto wrap = [](double a) { return std::remainder(a, 6.283185307179586); };
+	for (auto l = 0; l < borders::Lands; l++) {
+		const auto land = static_cast<borders::Land>(l);
+		// The direction of the land (the mean of its blocks seen from the start), then its span on each side of it
+		auto mx = 0., my = 0.;
+		auto all = std::vector<std::pair<double, double>>{};
+		auto dry = std::vector<worldgen::Block>{};
+		for (auto y = sy - reach; y <= sy + reach; y += Step) {
+			for (auto x = sx - reach; x <= sx + reach; x += Step) {
+				if (m_borders->landAt(x, y) != land) {
+					continue;
+				}
+				const auto a = std::atan2(y - sy, x - sx), r = std::hypot(x - sx, y - sy);
+				mx += std::cos(a);
+				my += std::sin(a);
+				all.emplace_back(a, r);
+				const auto region = worldgen::RegionOf(x, y);
+				if (region != home && m_masterpieces.count({ region.first, region.second }) == 0 && plain.ocean(x, y) == worldgen::Sea::None
+					&& m_borders->paperAt(x + 0.5, y + 0.5) < -Away) {
+					dry.emplace_back(x, y);
+				}
+			}
+		}
+		if (all.empty() || dry.empty()) {
+			continue;
+		}
+		const auto middle = std::atan2(my, mx);
+		auto low = 0., high = 0.;
+		for (const auto& [a, r] : all) {
+			low = std::min(low, wrap(a - middle));
+			high = std::max(high, wrap(a - middle));
+		}
+		const auto radius = (plan.valley + plan.outer) / 2.;
+		// The neighbour on each side : the land past its paper there
+		const auto neighbour = [&](double side) {
+			for (auto out = borders::Paper + 4.; out < borders::Paper + 60.; out += 4.) {
+				const auto a = middle + side + (side < 0. ? -out : out) / radius;
+				const auto found = m_borders->landAt(sx + static_cast<int>(radius * std::cos(a)), sy + static_cast<int>(radius * std::sin(a)));
+				if (static_cast<int>(found) < borders::Lands && found != land) {
+					return static_cast<int>(found);
+				}
+			}
+			return -1;
+		};
+		auto chosen = std::array<std::optional<Small>, 2>{};
+		const auto sides = std::array<double, 2>{ low, high };
+		for (std::size_t i = 0; i < 2; i++) {
+			const auto theme = neighbour(sides[i]);
+			const auto a = middle + sides[i] * 0.6;
+			const auto tx = sx + radius * std::cos(a), ty = sy + radius * std::sin(a);
+			auto best = std::optional<std::pair<double, worldgen::Block>>{};
+			for (const auto& b : dry) {
+				const auto d = std::hypot(b.first - tx, b.second - ty);
+				if (i == 1 && chosen[0] && std::hypot(b.first - chosen[0]->entrance.first, b.second - chosen[0]->entrance.second) < 80.) {
+					continue;
+				}
+				if (!best || d < best->first) {
+					best = std::pair{ d, b };
+				}
+			}
+			if (best && theme >= 0) {
+				chosen[i] = Small{ best->second, theme };
+			}
+		}
+		// The first one : the nearest to where the valley comes into the land (its Croquis, the first met)
+		const auto in = std::find_if(plan.crossings.begin(), plan.crossings.end(), [land](const borders::Crossing& c) { return c.line == 0 && c.b == land; });
+		if (in != plan.crossings.end() && chosen[0] && chosen[1]) {
+			const auto far = [&](const Small& s) { return std::hypot(s.entrance.first - in->at.first, s.entrance.second - in->at.second); };
+			if (far(*chosen[1]) < far(*chosen[0])) {
+				std::swap(chosen[0], chosen[1]);
+			}
+		}
+		(*m_smalls)[static_cast<std::size_t>(l)] = chosen;
+	}
+	return *m_smalls;
 }

@@ -100,7 +100,9 @@ RULES = (
     # The page of the web and its tool (its colours : the theme)
     (r"src/web/.*|tools/web/.*", ("build", "theme", "web-build", "web-page")),
     # The dungeons : their C++ (in the new games, in the web worker), then their data and their scripts
-    (r"src/src/Game/Gameplay/World/Dungeon/.*|tests/dungeon/.*", DUNGEON + ("starts", "web-build", "cases:croquis")),
+    # The route of a world (what opens what, the small dungeons of the lands : World/Dungeon/Route, its lab)
+    (r"src/src/Game/Gameplay/World/Dungeon/Route\..*|tests/route/.*|tools/route-lab", ("build", "tests:sad_route")),
+    (r"src/src/Game/Gameplay/World/Dungeon/.*|tests/dungeon/.*", DUNGEON + ("tests:sad_route", "starts", "web-build", "cases:croquis")),
     # The Etudes (the crossings between two lands : WorldStreamer::stageEtude, their scripts, their cells) : the dam, the kiln
     (r"Levels/dam\.miniska|tools/cases/dam\.py|tools/render3d/scenes/dam\.js", ("build", "tests:game_script_.*", "cases:dam")),
     (r"Levels/kiln\.miniska|tools/cases/kiln\.py|tools/render3d/scenes/kiln\.js", ("build", "tests:game_script_.*", "cases:kiln")),
@@ -116,7 +118,7 @@ RULES = (
     (r"Levels/croquis(_room)?\.miniska|tools/cases/croquis\.py|tools/croquis/.*", ("build", "tests:game_script_.*", "cases:croquis")),
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),
     # The borders of the painted world : their plan (World/Borders, its lab), the stones of the crossings
-    (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|Levels/crossing\.miniska|tools/cases/crossing\.py", ("build", "tests:sad_borders,sad_etudes,sad_dungeon,game_script_.*", "cases:crossing,dam,kiln,gallery,haunted,island,place")),
+    (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|Levels/crossing\.miniska|tools/cases/crossing\.py", ("build", "tests:sad_borders,sad_etudes,sad_dungeon,sad_route,game_script_.*", "cases:crossing,dam,kiln,gallery,haunted,island,place")),
     # The places (WorldState::placeAt : the brush, the boldness of the wild Pokemon by place ; the Blank islands : World/Borders above)
     (r"tools/cases/place\.py", ("build", "tests:game_script_.*", "cases:place")),
     # The ending : the cracks, the scraper (SCRIPTING.md "The ending")

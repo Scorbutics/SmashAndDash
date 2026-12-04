@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <map>
 #include <optional>
 #include <utility>
@@ -35,6 +36,14 @@ namespace dungeon {
 		// The blank hole of a region (SCRIPTING.md "The blank holes") : 1 region in 4 of the lands and of the Beyond, not the region of the start nor
 		// one of a place of its own (the lake, the white tower, a masterpiece) ; its middle, none
 		std::optional<worldgen::Block> hole(worldgen::Infinite& plain, int rx, int ry) const;
+		// The small dungeons of the lands (the design : docs, "Inside a land") : two in each land, each in the part of the land along one of
+		// its neighbours (its theme the neighbour's : "theme", a land 0 .. 3), their entrance on dry ground away from the paper, out of the
+		// region of the start and of the masterpiece ; none : no room there. Drawn the first time they are asked for
+		struct Small {
+			worldgen::Block entrance;
+			int theme = 0;
+		};
+		const std::array<std::array<std::optional<Small>, 2>, borders::Lands>& smalls(worldgen::Infinite& plain) const;
 
 	private:
 		bool inside(int rx, int ry) const;
@@ -44,5 +53,6 @@ namespace dungeon {
 		std::optional<worldgen::Block> m_white;
 		std::pair<int, int> m_home{};
 		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_holes;
+		mutable std::optional<std::array<std::array<std::optional<Small>, 2>, borders::Lands>> m_smalls;
 	};
 }

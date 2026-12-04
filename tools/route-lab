@@ -1,0 +1,8 @@
+#!/bin/sh
+# tools/route-lab : the route of a world (World/Dungeon/Route, without the game ; ctest -R sad_route)
+#   show <seed> [today]          the small dungeons of each land, the masterpieces, the route from the start of each faction a round a line
+#                                ("today" : the rules of today : the masterpieces opened by the strokes, the Croquis outdoors)
+#   check <first> <last> [jobs]  each world : its small dungeons placed, every goal reached from the start of each faction
+#   test <first> <last>          check, exit 1 on a world that cannot be finished
+cd "$(dirname "$0")/.." || exit 2
+exec build/bin/sad_route_lab "$@"
