@@ -88,7 +88,7 @@ public:
 	// The plan of the infinite world ; none indoors, in another world
 	// The bare paper (World/Borders), as PaperLook draws it in the alpha of the world : a block is not paper (0), its edge goes through
 	// it (1 : a value each of its PaperParts x PaperParts parts), all paper (2), a crossing with no season, faded (3 : PaperFaded) ; the alpha of a part : 255 not paper, from 0 at the edge
-	// to PaperAlpha PaperFar blocks in
+	// to PaperAlpha PaperFar blocks in ; its chunk not there yet (4 : still being written, drawn as bare paper)
 	static constexpr int PaperParts = 4;
 	static constexpr double PaperAlpha = 76.;
 	static constexpr double PaperFar = 6.;

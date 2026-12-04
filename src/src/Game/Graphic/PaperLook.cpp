@@ -170,7 +170,10 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 	for (auto by = display.y / Block - 1; by <= (display.y + display.h) / Block + 1; by++) {
 		for (auto bx = display.x / Block - 1; bx <= (display.x + display.w) / Block + 1; bx++) {
 			const auto kind = world.paperKind(bx, by);
-			if (kind == 3) {
+			// (Its chunk not there yet : bare paper far in, a page not drawn yet, rather than black)
+			if (kind == 4) {
+				draw(static_cast<unsigned char>(WorldStreamer::PaperAlpha), ska::Rectangle{ bx * Block - display.x, by * Block - display.y, Block, Block });
+			} else if (kind == 3) {
 				draw(static_cast<unsigned char>(WorldStreamer::PaperFaded), ska::Rectangle{ bx * Block - display.x, by * Block - display.y, Block, Block });
 			} else if (kind == 2) {
 				draw(static_cast<unsigned char>(world.paperAlpha(bx, by, Pieces / 2, Pieces / 2)), ska::Rectangle{ bx * Block - display.x, by * Block - display.y, Block, Block });

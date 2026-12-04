@@ -14,12 +14,12 @@
 #include "Graphic/Texture.h"
 #include "../PokemonGameEventDispatcher.h"
 
-namespace worldgen {
-	class InfiniteWorldWriter;
+namespace chunks {
+	class WorldGeneration;
 }
 
 // The title screen : continue a save (the most recent first) or start a new game ; the loading screen of a world being
-// generated (a step of the generator per frame : the progress is drawn, on the web too). Then the game plays the save
+// generated (away from the game : a thread, the world worker on the web ; the progress is drawn). Then the game plays the save
 // (start). A save can be removed (Backspace on it, or its button), once confirmed. Keys : up / down (W S, the arrows),
 // Return or Space, Escape or Backspace to go back ; the mouse.
 class StateTitle :
@@ -74,7 +74,8 @@ private:
 
 	std::string m_save;
 	long long m_seed = 0;
-	std::unique_ptr<worldgen::InfiniteWorldWriter> m_writer;
+	// The world being generated (a thread, the world worker on the web : the screen goes on being drawn)
+	std::unique_ptr<chunks::WorldGeneration> m_writer;
 	int m_framesShown = 0;
 	std::string m_error;
 

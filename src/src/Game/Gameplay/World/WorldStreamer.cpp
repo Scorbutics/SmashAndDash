@@ -832,6 +832,10 @@ const WorldStreamer::ChunkPaper* WorldStreamer::paperOf(const int x, const int y
 }
 
 int WorldStreamer::paperKind(const int x, const int y) const {
+	// (Its chunk not there yet, still being written : a page not drawn yet, bare paper rather than black)
+	if (m_seed && m_grid.single.empty() && m_chunks.count(m_grid.at(x, y)) == 0) {
+		return 4;
+	}
 	const auto* paper = paperOf(x, y);
 	return paper == nullptr ? 0 : paper->kind[static_cast<std::size_t>(worldgen::FloorMod(y, chunks::ChunkSide) * chunks::ChunkSide + worldgen::FloorMod(x, chunks::ChunkSide))];
 }

@@ -6,6 +6,7 @@
 #include <iostream>
 #include <iterator>
 #include "ChunkGenerator.h"
+#include <cstdlib>
 #include "../Generation/InfiniteFiles.h"
 #include "../Generation/Stop.h"
 #include "FileBundle.h"
@@ -50,6 +51,13 @@ struct chunks::Generator::State {
 	bool write(Coordinates c) {
 		try {
 			if (!writer->written(c.x, c.y)) {
+				// (The tools : SAD_SLOW_CHUNKS=<ms>, a slow generator as a phone's : the chunks not there yet, as the player sees them)
+#ifndef __EMSCRIPTEN__
+				static const auto slow = std::getenv("SAD_SLOW_CHUNKS") != nullptr ? std::atoi(std::getenv("SAD_SLOW_CHUNKS")) : 0;
+				if (slow > 0 && !synchronous) {
+					std::this_thread::sleep_for(std::chrono::milliseconds(slow));
+				}
+#endif
 				writer->write(c.x, c.y);
 			}
 		} catch (worldgen::InfiniteWriter::Stopped&) {
@@ -248,11 +256,9 @@ namespace {
 	}
 }
 
-void chunks::Generator::startWorker() {
-	auto& state = *m_state;
-	state.worker = emscripten_create_worker("world_worker.js");
+chunks::FileBundle chunks::WorkerSetup(const std::int64_t seed, const std::string& worldPath) {
 	auto files = FileBundle{};
-	const auto world = std::to_string(state.writer->seed()) + "\n" + state.writer->folder();
+	const auto world = std::to_string(seed) + "\n" + worldPath;
 	files.emplace_back("world", std::vector<std::uint8_t>(world.begin(), world.end()));
 	for (const auto* path : { "Resources/Worldgen/shapes.txt", "Resources/Worldgen/tiles.txt", "Resources/Worldgen/tiles.png",
 		"Resources/Worldgen/painted.png", "Resources/Worldgen/painted.txt", "Resources/Worldgen/masks.png", "Resources/Worldgen/masks.txt", "Resources/Worldgen/rooms", "Resources/Chipsets/corr.png",
@@ -261,7 +267,13 @@ void chunks::Generator::startWorker() {
 			AddFiles(files, path);
 		}
 	}
-	auto message = PackBundle(files);
+	return files;
+}
+
+void chunks::Generator::startWorker() {
+	auto& state = *m_state;
+	state.worker = emscripten_create_worker("world_worker.js");
+	auto message = PackBundle(WorkerSetup(state.writer->seed(), state.writer->folder()));
 	auto* call = new std::pair<std::shared_ptr<State>, std::shared_ptr<bool>>{ m_state, m_state->alive };
 	emscripten_call_worker(state.worker, "setupWorld", reinterpret_cast<char*>(message.data()), static_cast<int>(message.size()), &Generator::Ready, call);
 }

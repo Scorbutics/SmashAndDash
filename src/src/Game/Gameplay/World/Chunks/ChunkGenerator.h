@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 #include "ChunkGrid.h"
+#include "FileBundle.h"
 
 namespace worldgen {
 	class InfiniteWriter;
@@ -52,5 +53,10 @@ namespace chunks {
 	// The writer of a world given by the loading screen to the game (its region planned) : taken by the game for the
 	// world of this folder
 	void HandOver(std::unique_ptr<worldgen::InfiniteWriter> writer);
+#ifdef __EMSCRIPTEN__
+	// What the world worker needs (setupWorld, generateWorld) : the seed and the folder of the world as the maps name it, the files of the
+	// generator (Resources, Data/Dungeons)
+	FileBundle WorkerSetup(std::int64_t seed, const std::string& worldPath);
+#endif
 	std::unique_ptr<worldgen::InfiniteWriter> TakeOver(const std::string& folder);
 }

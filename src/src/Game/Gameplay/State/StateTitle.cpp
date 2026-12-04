@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include "StateTitle.h"
+#include "../World/Chunks/WorldGeneration.h"
 #include "../../Graphic/GUI/LargeText.h"
 #include "Core/Draw/DrawableContainer.h"
 #include "Core/Draw/Renderer.h"
@@ -175,24 +176,30 @@ void StateTitle::play(const std::string& save) {
 	m_framesShown = 0;
 	if (seed) {
 		m_seed = *seed;
-		m_writer = std::make_unique<worldgen::InfiniteWorldWriter>(*seed, SaveSlots::WorldPath(save), SaveSlots::WorldPath(save));
+		m_writer = std::make_unique<chunks::WorldGeneration>(*seed, SaveSlots::WorldPath(save), SaveSlots::WorldPath(save));
 		SLOG(ska::LogLevel::Info) << "Title : the world of " << save << " (seed " << *seed << ") is generated";
 	}
 }
 
 void StateTitle::onGraphicUpdate(unsigned int ellapsedTime, ska::DrawableContainer& drawables) {
 	m_time += ellapsedTime;
-	// Loading : a step of the generator per frame, once the loading screen has been shown
+	// Loading : the world generated away from the game (chunks::WorldGeneration), once the loading screen has been shown ; drawn meanwhile
 	if (m_mode == Mode::Loading && m_framesShown++ > 0) {
 		try {
-			if (m_writer != nullptr && m_writer->step()) {
+			if (m_writer != nullptr && !m_writer->done()) {
 				drawables.add(m_layer);
 				return;
+			}
+			if (m_writer != nullptr && !m_writer->error().empty()) {
+				throw std::runtime_error{ m_writer->error() };
 			}
 			if (m_writer != nullptr) {
 				SaveSlots::WorldGenerated(m_save, m_seed, m_writer->start());
 				// The game writes the chunks further, from the region planned here
-				chunks::HandOver(m_writer->release());
+				if (auto writer = m_writer->release()) {
+					chunks::HandOver(std::move(writer));
+				}
+				m_writer = nullptr;
 				SLOG(ska::LogLevel::Info) << "Title : the world of " << m_save << " is generated";
 			}
 			m_mode = Mode::Started;
