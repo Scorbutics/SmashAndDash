@@ -145,6 +145,8 @@ played = function() : int do return 0 end
 # The Etudes of the borders : "<crossing> <land a> <land b> <x> <y> <kind>" each (kind : 1 the dam, 2 the kiln, 3 the haunted cave, 4 the gallery,
 # 5 the herbarium, 6 the amphora ; lands : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
 etudes = function() : string[] do return []: string end
+# The peak the trainer stands on (World/Dungeon/Places peaks : its land, -1 : none) : always in winter
+onPeak = function() : int do return -1 end
 # The lands of a crossing [a, b] ([] : none)
 crossing = function(k: int) : int[] do return []: int end
 # The people of the world (Levels/people.miniska) : the land of a block (World/Borders Land : 0 the Pinceaux, 1 the Racines, 2 the Forges,

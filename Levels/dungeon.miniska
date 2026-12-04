@@ -1026,6 +1026,12 @@ use = function(args: string[]) do
 				end
 				if faction != Tower
 					Faction.masterBeaten(faction)
+					# (The four masterpieces done : the Pinceau des saisons, Levels/season.miniska)
+					Carnet.claim("chef_" + (faction: string))
+					if Carnet.claimed("chef_0") && Carnet.claimed("chef_1") && Carnet.claimed("chef_2") && Carnet.claimed("chef_3") && Carnet.claim("pinceau_saisons")
+						Bag.add(Season.Pinceau, 1)
+						GameDialog.message("Le quatrième chef-d'œuvre est achevé. Dans ta main, le pinceau change : " + Bag.name(Season.Pinceau) + " !¤Une goutte d'une saison, et la région autour de toi la prend.")
+					end
 				end
 			else
 				GameDialog.message("Le lieu est en paix.")

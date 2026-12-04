@@ -102,6 +102,8 @@ RULES = (
     # The dungeons : their C++ (in the new games, in the web worker), then their data and their scripts
     # The abilities of exploration (a tool and a type : Levels/abilities.miniska) and what they open : the brambles
     (r"Levels/(abilities|bramble|boulder|fossil|peak)\.miniska|tools/cases/(bramble|boulder|fossil|peak)\.py|tests/abilities_test\.miniska", ("build", "tests:game_script_.*", "cases:bramble,boulder,fossil,peak")),
+    # The seasons (the seeds, the Pinceau des saisons)
+    (r"Levels/season\.miniska|tools/cases/pinceau\.py|tests/pinceau_test\.miniska", ("build", "tests:game_script_.*", "cases:pinceau,moat")),
     # The neutral structures : the outposts, the painters' camps
     (r"Levels/(outpost|camp)\.miniska|tools/cases/neutral\.py", ("build", "tests:game_script_.*", "cases:neutral")),
     # The route of a world (what opens what, the small dungeons of the lands : World/Dungeon/Route, its lab)

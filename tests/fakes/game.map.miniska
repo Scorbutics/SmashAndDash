@@ -187,6 +187,11 @@ end
 # gives them
 landHere = 4
 landAt = function(x: int, y: int) : int do return landHere end
+peakHere = -1
+onPeak = function() : int do return peakHere end
+setPeak = function(land: int) do
+	peakHere = land
+end
 allCrossings = []: string
 crossings = function() : string[] do return allCrossings end
 markX = [:]: int

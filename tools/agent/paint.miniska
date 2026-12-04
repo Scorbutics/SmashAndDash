@@ -1,0 +1,12 @@
+# The Pinceau des saisons used here, as from the bag but with no choice asked (Levels/season.miniska paintWith) : the region where the player stands
+# takes the season (0 spring .. 3 winter), a drop of it spent ; refused : why, as a message. Usage : Engine.script("./tools/agent/paint.miniska", ["2"])
+# (it waits for its message : started apart, the message closed by the caller)
+GameDialog = import "bind:game.dialog"
+Season = import "wd:Levels/season"
+
+run = function(args: string[]) do
+	why = Season.paintWith((args[0]: int))
+	if why.size() > 0
+		GameDialog.message(why)
+	end
+end

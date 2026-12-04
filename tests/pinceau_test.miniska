@@ -1,0 +1,26 @@
+# The Pinceau des saisons (Levels/season.miniska) : only the seasons whose tint is known, a drop of that season spent, never on a peak, never
+# the season already there. In the game : tools/case pinceau
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Season = import "wd:Levels/season"
+
+run = function(args: string[]) do
+	Engine.forget()
+	Carnet.forget()
+	here = Map.season()
+	other = (here + 1) % 4
+	Test.check(Season.refused(other).size() > 0, "the tint not known : refused")
+	Carnet.claim("teinte_" + (other: string))
+	Test.check(Season.refused(other).size() > 0, "no drop of it : refused")
+	Bag.add(Season.Drops + other, 1)
+	Test.equal(Season.refused(other), "", "known, a drop : painted")
+	Carnet.claim("teinte_" + (here: string))
+	Bag.add(Season.Drops + here, 1)
+	Test.check(Season.refused(here).size() > 0, "the season already there : refused")
+	Map.setPeak(1)
+	Test.equal(Season.refused(other), "Le froid du pic ne cède pas : la neige y reste.", "a peak keeps its winter")
+	Map.setPeak(-1)
+end

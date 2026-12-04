@@ -729,6 +729,10 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ std::move(result) };
 	});
+	// The peak the trainer stands on (Places::peaks : its land, -1 : none ; Levels/season.miniska : its winter stays)
+	m_builder.bindField("onPeak", [&worldState](std::vector<ska::NodeValue>) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.onPeak()) };
+	});
 	// The people of the world (Levels/people.miniska) : what they know of where they stand
 	m_builder.bindField("landAt", [&worldState](std::vector<ska::NodeValue> params) {
 		const auto* edges = worldState.bordersOf();

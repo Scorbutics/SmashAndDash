@@ -3,6 +3,8 @@
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
 
 Names = ["Printemps", "Été", "Automne", "Hiver"]
 # The blocks of a region
@@ -57,4 +59,69 @@ choose = function() : bool do
 		return true
 	end
 	return false
+end
+
+# The Pinceau des saisons (Data/Items/52.ini ; the design, "The seasons as a tool") : given once the four masterpieces are done
+# (Levels/dungeon.miniska). Used from the bag (Levels/field.miniska) : the region where the player stands takes a season, as often as wanted,
+# a drop of that season each time (Data/Items 7 to 10) ; only the seasons whose tint is known (teinte_<season>) ; a peak keeps its winter.
+# The crossings keep the season of their stones whatever the region's.
+Pinceau = 52
+Drops = 7
+
+# Why the Pinceau does not paint this season here ("" : it may)
+refused = function(season: int) : string do
+	if Map.season() < 0
+		return "Rien à peindre ici : il faut le ciel au-dessus de toi."
+	end
+	if Map.onPeak() >= 0
+		return "Le froid du pic ne cède pas : la neige y reste."
+	end
+	if Carnet.claimed("teinte_" + (season: string)) == false
+		return "Tu ne connais pas encore cette couleur."
+	end
+	if season == Map.season()
+		return "La région est déjà en " + name(season) + "."
+	end
+	if Bag.count(Drops + season) == 0
+		return "Il te faudrait une " + Bag.name(Drops + season) + "."
+	end
+	return ""
+end
+
+# Painted at once (no question) : "" done, else why not
+paintWith = function(season: int) : string do
+	why = refused(season)
+	if why.size() > 0
+		return why
+	end
+	Bag.remove(Drops + season, 1)
+	change(season)
+	return ""
+end
+
+# The player chooses (each season, what it lacks if anything) : true, the region changed
+paint = function() : bool do
+	choices = []: string
+	Names | (n, i) do
+		why = ""
+		if Carnet.claimed("teinte_" + (i: string)) == false
+			why = " (couleur inconnue)"
+		else if i == Map.season()
+			why = " (maintenant)"
+		else if Bag.count(Drops + i) == 0
+			why = " (pas de goutte)"
+		end
+		choices = choices + (n + why)
+	end
+	choices = choices + "Ne rien peindre"
+	answer = GameDialog.select("Le pinceau des saisons : quelle couleur pour cette région ?", choices)
+	if answer < 0 || answer >= Names.size()
+		return false
+	end
+	why = paintWith(answer)
+	if why.size() > 0
+		GameDialog.message(why)
+		return false
+	end
+	return true
 end

@@ -148,6 +148,9 @@ use = function(item: int) : bool do
 	if item == SeedItem
 		return Seed.plant()
 	end
+	if item == Season.Pinceau && Bag.count(item) > 0
+		return Season.paint()
+	end
 	if Bag.count(item) == 0
 		return false
 	end
