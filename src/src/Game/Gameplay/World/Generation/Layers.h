@@ -169,7 +169,7 @@ namespace worldgen {
 		bool freeCell(int x, int y) const;
 		bool treeAt(int x, int y, const std::string& style);
 		void placeNature();
-		void itemEvent(int x, int y, int item);
+		void itemEvent(int x, int y, int item, bool ruin = false);
 		void addEvent(int x, int y, const std::string& line);
 		void placePois();
 		void placeSigns();

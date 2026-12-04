@@ -1872,12 +1872,12 @@ class World:
         self.taken.add((x, y))
         self.objects[(x, y)] = height
 
-    def item_event(self, x, y, item):
+    def item_event(self, x, y, item, ruin=False):
         cx, cy = x // CHUNK, y // CHUNK
         lx, ly = x - cx * CHUNK, y - cy * CHUNK
         # The ball goes on its block of the world (the maps of the outdoors are played as one)
         self.add_event(cx * CHUNK, cy * CHUNK,
-                       f"0 Levels/item.miniska, place, {item}, {x}, {y}, item_w_{cx}_{cy}_{lx}_{ly}")
+                       f"0 Levels/item.miniska, place, {item}, {x}, {y}, {'ruin, ' if ruin else ''}item_w_{cx}_{cy}_{lx}_{ly}")
         self.taken.add((x, y))
         self.items.append((x, y, item))
 
@@ -1905,7 +1905,7 @@ class World:
                     bx, by = ax + 1 + int(h01(ax, ay, 20 + i) * 5), ay + 6
                     if (bx, by) != (ax + 3, ay + 6):
                         self.put_object("M", bx, by, ("boulder",))
-                self.item_event(ax + 3, ay + 3, 1 if h01(ax, ay, 13) < 0.6 else 2)
+                self.item_event(ax + 3, ay + 3, 1 if h01(ax, ay, 13) < 0.6 else 2, ruin=True)
             else:
                 biome = p["biome"]
                 roof = VILLAGE_STYLE[biome]["roofs"][int(h01(ax, ay, 5) * len(VILLAGE_STYLE[biome]["roofs"]))]

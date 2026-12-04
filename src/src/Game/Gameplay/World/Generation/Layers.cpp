@@ -891,14 +891,14 @@ void worldgen::World::addEvent(int x, int y, const std::string& line) {
 	m_events[{ cx, cy }].push_back(std::to_string(x - cx * Chunk) + " " + std::to_string(y - cy * Chunk) + " " + line);
 }
 
-void worldgen::World::itemEvent(int x, int y, int item) {
+void worldgen::World::itemEvent(int x, int y, int item, bool ruin) {
 	const auto cx = x / Chunk;
 	const auto cy = y / Chunk;
 	const auto lx = x - cx * Chunk;
 	const auto ly = y - cy * Chunk;
 	// The ball goes on its block of the world (the maps of the outdoors are played as one)
 	addEvent(cx * Chunk, cy * Chunk, "0 Levels/item.miniska, place, " + std::to_string(item) + ", " + std::to_string(x) + ", " + std::to_string(y)
-		+ ", item_w_" + std::to_string(cx) + "_" + std::to_string(cy) + "_" + std::to_string(lx) + "_" + std::to_string(ly));
+		+ (ruin ? ", ruin" : "") + ", item_w_" + std::to_string(cx) + "_" + std::to_string(cy) + "_" + std::to_string(lx) + "_" + std::to_string(ly));
 	take(x, y);
 	m_items.push_back({ x, y, item });
 }
@@ -933,7 +933,7 @@ void worldgen::World::placePois() {
 					putObject(Layer::Middle, bx, by, m_tiles.cell(K({ S("boulder") }), false), 0.4);
 				}
 			}
-			itemEvent(ax + 3, ay + 3, H01(ax, ay, 13) < 0.6 ? 1 : 2);
+			itemEvent(ax + 3, ay + 3, H01(ax, ay, 13) < 0.6 ? 1 : 2, true);
 		} else {
 			const auto& roofs = StyleOf(p.biome).roofs;
 			const auto roof = roofs[static_cast<std::size_t>(H01(ax, ay, 5) * static_cast<double>(roofs.size()))];

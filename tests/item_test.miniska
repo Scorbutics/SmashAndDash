@@ -4,6 +4,7 @@ Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Bag = import "bind:game.inventory"
 Item = import "wd:Levels/item"
+Ground = import "wd:Levels/ground"
 Map = import "bind:game.map"
 
 run = function(args: string[]) do
@@ -29,4 +30,15 @@ run = function(args: string[]) do
 	Map.setPlayed(100 + Item.Regrow)
 	Test.equal((Item.taken("item_w_0_0_5_5"): string) + " " + (Item.take(7, "item_w_0_0_5_5"): string), "false true", "grown again : taken again")
 	Test.equal((Bag.count(7): string), "2", "two drops")
+	# A place of the generator may stay empty (Ground.kept) ; the middle of a ruin never
+	x = 100
+	for(i = 100
+	 i < 200
+	 i = i + 1) do
+		if Ground.kept(i, 100) == false
+			x = i
+		end
+	end
+	Test.equal((Item.filled(["place", "1", (x: string), "100", "item_w_2_2_1_1"], x, 100): string), "false", "an empty place : nothing")
+	Test.equal((Item.filled(["place", "1", (x: string), "100", "ruin", "item_w_2_2_1_1"], x, 100): string), "true", "a ruin : always something")
 end

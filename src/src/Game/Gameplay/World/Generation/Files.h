@@ -31,7 +31,8 @@ namespace worldgen {
 	// 37 : the first Croquis (its canvas in the region of the start, its room w_croquis : World/Dungeon/Croquis)
 	// 38 : the dam (its stone on its crest, its handwheels, the ends of its way : Levels/dam.miniska)
 	// 58 : no biome of snow in the infinite world, its biomes twice as wide
-	constexpr int WorldVersion = 60;
+	// 61 : the item of a ruin is marked in its event (Levels/item.miniska : a ruin always has something)
+	constexpr int WorldVersion = 61;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

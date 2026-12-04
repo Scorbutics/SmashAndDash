@@ -1,6 +1,6 @@
 # An item to find on the map (placed by tools/worldgen ; Levels/ground.miniska : which places have one, what it is ; <item> : the finished
 # thing, a rare find, in a ball).
-# Map event, as its chunk comes (the first time and each time after : ChunkEntities::placeTraps) : Levels/item.miniska, place, <item>, <x>, <y>, <flag> : the ball on the
+# Map event, as its chunk comes (the first time and each time after : ChunkEntities::placeTraps) : Levels/item.miniska, place, <item>, <x>, <y>, [ruin,] <flag> ("ruin" : the middle of a ruin, never empty) : the ball on the
 # block of the world (outdoors the maps make one world : Map.originX),
 # unless the item was taken (a finished thing : Carnet.claimed, for good ; a material : grown again Regrow minutes played after, drawn again
 # by the season of the region then ; a game quit without saving does not give it again).
@@ -42,6 +42,11 @@ take = function(item: int, flag: string) : bool do
 	return true
 end
 
+# A place has something : many stay empty (Ground.kept) ; the middle of a ruin never ("args" : those of its event)
+filled = function(args: string[], x: int, y: int) : bool do
+	return (args.size() == 6 && args[4] == "ruin") || Ground.kept(x, y)
+end
+
 run = function(args: string[]) do
 	flag = args[args.size() - 1]
 	if args[0] == "place"
@@ -49,7 +54,7 @@ run = function(args: string[]) do
 		if taken(flag) == false && Engine.exists(Engine.entity(flag)) == false
 			x = (args[2]: int)
 			y = (args[3]: int)
-			if Ground.kept(x, y) == false
+			if filled(args, x, y) == false
 				return
 			end
 			item = Ground.found(x, y, Map.biome(x, y), Map.season(), (args[1]: int))
