@@ -859,7 +859,7 @@ round = function() do
 	end
 end
 
-# What the turn changes in the real time : who hurt the other more keeps its souffle, the other loses it
+# What the turn changes in the real time : who hurt the other more keeps its souffle full, the other a pip or so (dodge.miniska "beaten")
 carry = function(mineBefore: int, theirsBefore: int) do
 	dealt = theirsBefore - Clash.hp(1)
 	taken = mineBefore - Clash.hp(0)

@@ -100,8 +100,9 @@ bool BattleSystem::useSkill(unsigned int index, ska::EntityId from, bool anyway)
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
 	// The startup : it stands still, facing its opponent (it is committed to that direction)
 	fighter.landed = false;
-	// (A delayed one holds its blow)
-	fighter.windUp = std::max(1u, skill.startup + skill.hold);
+	// (A delayed one holds its blow ; an attack of the opponent is seen coming longer : dodge.miniska "warning")
+	const auto warning = fighter.team != 0 && skill.kind != SkillKind::Self ? m_stage.dodge.warning : 0U;
+	fighter.windUp = std::max(1u, skill.startup + skill.hold + warning);
 	fighter.windUpDuration = fighter.windUp;
 	fighter.recoveryDuration = skill.recovery;
 	fighter.pendingSkill = static_cast<int>(index);

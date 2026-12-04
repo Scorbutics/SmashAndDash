@@ -203,6 +203,8 @@ DodgeRules BattleRules::dodgeRules() {
 	dodge.invulnerable = rule("invulnerable", dodge.invulnerable);
 	dodge.recovery = rule("recovery", dodge.recovery);
 	dodge.cooldown = rule("cooldown", dodge.cooldown);
+	dodge.warning = rule("warning", dodge.warning);
+	dodge.beaten = static_cast<int>(rule("beaten", static_cast<unsigned int>(dodge.beaten)));
 	return dodge;
 }
 

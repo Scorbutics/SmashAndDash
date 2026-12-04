@@ -267,11 +267,14 @@ struct BattleTurn {
 struct DodgeRules {
 	int pips = 2;
 	unsigned int refill = 3000;
-	unsigned int distance = 60;
+	unsigned int distance = 75;
 	unsigned int duration = 120;
 	unsigned int invulnerable = 0;
-	unsigned int recovery = 150;
-	unsigned int cooldown = 900;
+	unsigned int recovery = 0;
+	unsigned int cooldown = 600;
+	// Added to the startup of the attacks of the opponent ; the pips kept by the loser of a clash
+	unsigned int warning = 200;
+	int beaten = 1;
 };
 
 // An attack a dodge got out of (or went through) : who, whom, how long after its dash started (ClashSystem : an opening)

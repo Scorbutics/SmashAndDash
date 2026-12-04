@@ -174,7 +174,8 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		for (auto k = 0; k < 2 && (side == 0 || side == 1); k++) {
 			if (const auto entity = fighter(Value(static_cast<ska::Integer>(k)))) {
 				auto& state = entityManager.getComponent<FighterComponent>(*entity);
-				state.spentPips = k == side ? 0 : worldState.battleStage()->dodge.pips;
+				const auto& dodge = worldState.battleStage()->dodge;
+				state.spentPips = k == side ? 0 : std::max(0, dodge.pips - dodge.beaten);
 				state.pipRefill = 0;
 			}
 		}

@@ -27,3 +27,14 @@ end
 cooldown = function() : int do
 	return 600
 end
+
+# A wild Pokemon (the opponent) prepares its attacks this much longer (milliseconds) : the time to see what is painted and
+# to walk out of it ; the attacks of the player keep their own startup
+warning = function() : int do
+	return 200
+end
+
+# The pips of souffle kept by who comes out of a clash worse off (the other one : all of them)
+beaten = function() : int do
+	return 1
+end
