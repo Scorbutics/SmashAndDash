@@ -13,6 +13,8 @@ public:
 	static constexpr float DabWalk = 2000.F;
 	static constexpr float DabStill = 1000.F;
 	static constexpr int FirstDabs = 3;
+	// The blizzard of a peak of the Beyond : a dab gone in that time, whatever the trainer does (ms)
+	static constexpr float DabBlizzard = 60000.F;
 	// (3, a dab for each season tint known, for each canvas of a painter's camp finished, for each castle's guardian beaten : Levels/camp.miniska,
 	// Levels/structure.miniska)
 	static constexpr int MostDabs = 15;
@@ -37,9 +39,16 @@ public:
 		m_level = std::min(m_level, static_cast<float>(m_dabs));
 	}
 
-	// A step of time : running (the gait of the run), moving (walking) or standing still ; cold (a peak) : nothing comes back
-	void update(unsigned int elapsed, bool running, bool moving, bool cold = false) {
+	// A step of time : running (the gait of the run), moving (walking) or standing still ; cold (a peak) : nothing comes back ; a blizzard (a
+	// peak of the Beyond) : the paint goes too
+	void update(unsigned int elapsed, bool running, bool moving, bool cold = false, bool blizzard = false) {
 		m_refused = m_refused > elapsed ? m_refused - elapsed : 0;
+		if (blizzard) {
+			m_level = std::max(0.F, m_level - static_cast<float>(elapsed) / DabBlizzard);
+			if (m_level <= 0.F) {
+				m_winded = true;
+			}
+		}
 		if (running && canRun()) {
 			m_rest = 0;
 			m_level = std::max(0.F, m_level - static_cast<float>(elapsed) / DabRun);

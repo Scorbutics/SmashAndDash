@@ -37,6 +37,7 @@ namespace worldgen {
 	// 63 : the first small dungeon of the Forges, the cracked boulders (Levels/boulder.miniska)
 	// 64 : the eight small dungeons of the lands, the Croquis of a land in the first one
 	// 65 : the neutral structures of the lands : an old outpost, a painter's camp (Levels/outpost.miniska, Levels/camp.miniska)
+	// 76 : the peaks of the Beyond, an end-game zone : 8 levels high in rings 24 wide over the regions around, their zone up to 10 levels more, climbed from the shores too
 	// 75 : the peaks on joined ground, their rings kept without stairs, the way up cleared
 	// 74 : the peaks rise, 5 levels more in rings around their summit (Infinite::setPeaks : the game only)
 	// 73 : the rare species weighed alone (rare=1), the small dungeons of a land at one level
@@ -47,7 +48,7 @@ namespace worldgen {
 	// 68 : the peaks : always in winter, their slopes climbed with the crampons, their summit (Levels/peak.miniska)
 	// 67 : the fossils in the faces of the cliffs (Levels/fossil.miniska face : the ability Dig)
 	// 66 : the rare Pokemon : a few in 100 in the spawns of their biomes, their homes behind the locks (the zone level in the events of the brambles, the boulders)
-	constexpr int WorldVersion = 75;
+	constexpr int WorldVersion = 76;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

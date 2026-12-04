@@ -811,6 +811,10 @@ int worldgen::Infinite::zoneLevel(int cx, int cy) {
 	} else if (nearRoad(x, y, 3)) {
 		level -= 2.0;
 	}
+	// (A peak of the Beyond : harder as it rises, its summit "zone" levels higher)
+	if (const auto* peak = peakOfBlock(x, y); peak != nullptr && peak->zone > 0) {
+		level += static_cast<double>(peak->zone * peakRise(x, y)) / peak->rise;
+	}
 	return std::max(2, std::min(100, static_cast<int>(std::floor(level + 0.5))));
 }
 
@@ -896,20 +900,26 @@ worldgen::Cell worldgen::Infinite::classify(int x, int y) {
 	return { Ground::Grass, std::max(plateau ? 1 : 0, std::min(MaxLevel, static_cast<int>(std::max(0.0, m)))) + (m_peaks ? peakRise(x, y) : 0) };
 }
 
-int worldgen::Infinite::peakRise(const int x, const int y) {
+const worldgen::Infinite::Peak* worldgen::Infinite::peakOfBlock(const int x, const int y) {
 	if (!m_peaks) {
-		return 0;
+		return nullptr;
 	}
 	const auto region = Cell2{ FloorDiv(x, Region), FloorDiv(y, Region) };
 	auto found = m_peak.find(region);
 	if (found == m_peak.end()) {
 		found = m_peak.emplace(region, m_peaks(region.first, region.second)).first;
 	}
-	if (!found->second) {
+	return found->second ? &*found->second : nullptr;
+}
+
+int worldgen::Infinite::peakRise(const int x, const int y) {
+	const auto* found = peakOfBlock(x, y);
+	if (found == nullptr) {
 		return 0;
 	}
-	const auto d = std::hypot(x - found->second->first, y - found->second->second);
-	return std::clamp(PeakRise - static_cast<int>(d / PeakRing), 0, PeakRise);
+	const auto& peak = *found;
+	const auto d = std::hypot(x - peak.at.first, y - peak.at.second);
+	return std::clamp(peak.rise - static_cast<int>(d / peak.ring), 0, peak.rise);
 }
 
 worldgen::Area worldgen::Infinite::area(int x0, int y0, int x1, int y1) {

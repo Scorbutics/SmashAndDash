@@ -58,12 +58,17 @@ namespace dungeon {
 		// not the region of a place of its own : the lake, the white tower) ; its summit, none
 		static constexpr int BeyondPeaks = 6;
 		std::optional<worldgen::Block> beyondPeak(worldgen::Infinite& plain, int sx, int sy) const;
-		// Whose peak this region is : a land (0 .. 3), the Beyond (borders::Land::Beyond), -1 : none ; its summit (the highest of its samples)
+		// (A peak of the Beyond : its zone BeyondZone levels higher at the summit, Infinite::zoneLevel)
+		static constexpr int BeyondRise = 8, BeyondRing = 24, BeyondReach = BeyondRise * BeyondRing, BeyondZone = 10;
+		// Whose peak this region is part of : a land (0 .. 3 : its own region), the Beyond (borders::Land::Beyond : every region of the Beyond
+		// within BeyondReach of its summit, an end-game zone), -1 : none ; its summit (the highest of its samples)
 		int peakAt(worldgen::Infinite& plain, int rx, int ry) const;
 		// A block joined to the edge of its region by land (samples 4 blocks apart, well out of the water) : not an island nor a headland the sea cuts
 		// off (a peak there could not be climbed : tools/route-lab peakmap)
 		static bool Joined(worldgen::Infinite& plain, int x, int y);
 		std::optional<worldgen::Block> summitOf(worldgen::Infinite& plain, int rx, int ry) const;
+		// The peak a region is part of, as the generator rises it (Infinite::setPeaks) ; none
+		std::optional<worldgen::Infinite::Peak> peakOf(worldgen::Infinite& plain, int rx, int ry) const;
 		// The level of the small dungeons of a land : the zone where the way from the valley comes in (its crossing's bank) ; both the same
 		int smallLevel(worldgen::Infinite& plain, int land) const;
 		// The small dungeons in the game : all of them (their guardians give the tools of the abilities built : Levels/dungeon.miniska SMALL_TOOLS)
@@ -81,5 +86,8 @@ namespace dungeon {
 		mutable std::optional<std::array<std::array<std::optional<worldgen::Block>, Neutrals>, borders::Lands>> m_neutrals;
 		mutable std::optional<std::array<std::optional<worldgen::Block>, borders::Lands>> m_peaks;
 		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_beyondPeaks;
+		// (The summit of the Beyond's peak a region is part of)
+		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_beyondOf;
+		std::optional<worldgen::Block> beyondOf(worldgen::Infinite& plain, int rx, int ry) const;
 	};
 }

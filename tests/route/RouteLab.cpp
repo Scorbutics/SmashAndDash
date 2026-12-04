@@ -260,7 +260,7 @@ namespace {
 		auto infinite = worldgen::Infinite{ seed };
 		infinite.setStart(plan->village);
 		infinite.setMoats([&plain, &places](int rx, int ry) { return dungeon::MoatOf(plain, places, rx, ry); });
-		infinite.setPeaks([&plain, &places](int rx, int ry) { return places.summitOf(plain, rx, ry); });
+		infinite.setPeaks([&plain, &places](int rx, int ry) { return places.peakOf(plain, rx, ry); });
 		auto top = std::optional<worldgen::Block>{};
 		for (auto l = 0; l < borders::Lands; l++) {
 			if (which == LandName(l)) {
@@ -277,7 +277,7 @@ namespace {
 		{
 			const auto& iced = world->terrain().stairs();
 			auto clear = std::vector<worldgen::Block>{};
-			for (const auto& [x, y] : worldgen::WayUp(world->terrain(), region.first, region.second, *top, [&iced](int x, int y) { return iced.count({ x, y }) > 0; })) {
+			for (const auto& [x, y] : worldgen::WayUp(world->terrain(), region.first, region.second, *top, [&iced](int x, int y) { return iced.count({ x, y }) > 0; }, which == "Beyond" ? worldgen::BigClimbMargin : worldgen::ClimbMargin)) {
 				for (const auto& [dx, dy] : { worldgen::Block{ 0, 0 }, worldgen::Block{ 1, 0 }, worldgen::Block{ -1, 0 }, worldgen::Block{ 0, 1 }, worldgen::Block{ 0, -1 } }) {
 					clear.emplace_back(x + dx, y + dy);
 				}
@@ -286,7 +286,7 @@ namespace {
 			world = builder.build(shapes, templates);
 		}
 		const auto& stairs = world->terrain().stairs();
-		const auto summit = worldgen::SummitOf(*world, region.first, region.second, *top, [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; });
+		const auto summit = worldgen::SummitOf(*world, region.first, region.second, *top, [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; }, which == "Beyond" ? worldgen::BigClimbMargin : worldgen::ClimbMargin);
 		std::printf("rise at the top %d, its level %d\n", infinite.peakRise(top->first, top->second), world->terrain().level(top->first, top->second));
 		std::printf("top %d %d, summit %s\n", top->first, top->second, summit ? (std::to_string(summit->at.first) + " " + std::to_string(summit->at.second) + " climbs " + std::to_string(summit->climbs)).c_str() : "none");
 		for (auto y = top->second - half; y <= top->second + half; y++) {
@@ -370,7 +370,7 @@ namespace {
 					auto infinite = worldgen::Infinite{ seed };
 					infinite.setStart(plan->village);
 					infinite.setMoats([&plain, &places](int rx, int ry) { return dungeon::MoatOf(plain, places, rx, ry); });
-					infinite.setPeaks([&plain, &places](int rx, int ry) { return places.summitOf(plain, rx, ry); });
+					infinite.setPeaks([&plain, &places](int rx, int ry) { return places.peakOf(plain, rx, ry); });
 					auto tops = std::vector<std::pair<std::string, worldgen::Block>>{};
 					for (auto l = 0; l < borders::Lands; l++) {
 						if (const auto& p = places.peaks(plain)[static_cast<std::size_t>(l)]) {
@@ -389,7 +389,7 @@ namespace {
 						{
 							const auto& iced = world->terrain().stairs();
 							auto clear = std::vector<worldgen::Block>{};
-							for (const auto& [x, y] : worldgen::WayUp(world->terrain(), region.first, region.second, top, [&iced](int x, int y) { return iced.count({ x, y }) > 0; })) {
+							for (const auto& [x, y] : worldgen::WayUp(world->terrain(), region.first, region.second, top, [&iced](int x, int y) { return iced.count({ x, y }) > 0; }, name == "Beyond" ? worldgen::BigClimbMargin : worldgen::ClimbMargin)) {
 								for (const auto& [dx, dy] : { worldgen::Block{ 0, 0 }, worldgen::Block{ 1, 0 }, worldgen::Block{ -1, 0 }, worldgen::Block{ 0, 1 }, worldgen::Block{ 0, -1 } }) {
 									clear.emplace_back(x + dx, y + dy);
 								}
@@ -399,7 +399,7 @@ namespace {
 						}
 						// (As the game : its stairs iced, Generation/Climb, WorldStreamer::icedStair)
 						const auto& stairs = world->terrain().stairs();
-						const auto summit = worldgen::SummitOf(*world, region.first, region.second, top, [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; });
+						const auto summit = worldgen::SummitOf(*world, region.first, region.second, top, [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; }, name == "Beyond" ? worldgen::BigClimbMargin : worldgen::ClimbMargin);
 						line += " " + name + " " + (summit ? std::to_string(summit->climbs) + "@" + std::to_string(world->terrain().level(summit->at.first, summit->at.second)) : std::string{ "none" });
 					}
 				}

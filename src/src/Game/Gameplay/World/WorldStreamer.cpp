@@ -276,6 +276,11 @@ int WorldStreamer::biomeAt(const ska::Point<int> block) {
 	if (!m_seed || !m_grid.single.empty() || m_heights == nullptr) {
 		return -1;
 	}
+	// (A peak : the snows, its wild Pokemon and its battles, Data/Battle/encounters.miniska habitat, backdrop.miniska ; its water is ice, always
+	// the winter there)
+	if (peakAt(block.x, block.y) >= 0) {
+		return 2;
+	}
 	return m_heights->continent(block.x, block.y) < 0.4 ? 4 : static_cast<int>(m_heights->baseBiome(block.x, block.y));
 }
 

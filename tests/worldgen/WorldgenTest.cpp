@@ -23,6 +23,7 @@
 #include "Game/Gameplay/World/Generation/Layers.h"
 #include "Game/Gameplay/World/Generation/Chipset.h"
 #include "Game/Gameplay/World/Generation/Files.h"
+#include "Game/Gameplay/World/Generation/Infinite.h"
 
 namespace {
 	// (Two runs at once, of two worktrees : not in the same files)
@@ -611,6 +612,23 @@ namespace {
 		}
 		return out;
 	}
+}
+
+TEST_CASE("a peak of the Beyond : its zone up to 10 levels higher at its summit, less down its slopes ; a land's peak : its zone the same") {
+	auto plain = worldgen::Infinite{ 7 };
+	auto hard = worldgen::Infinite{ 7 };
+	auto land = worldgen::Infinite{ 7 };
+	const auto top = worldgen::Block{ 11320, 9880 };
+	hard.setPeaks([top](int, int) { return std::optional<worldgen::Infinite::Peak>{ worldgen::Infinite::Peak{ top, 8, 24, 10 } }; });
+	land.setPeaks([top](int, int) { return std::optional<worldgen::Infinite::Peak>{ worldgen::Infinite::Peak{ top, 5, 14, 0 } }; });
+	const auto cx = top.first / worldgen::Chunk, cy = top.second / worldgen::Chunk;
+	CHECK(hard.zoneLevel(cx, cy) >= plain.zoneLevel(cx, cy) + 8);
+	CHECK(land.zoneLevel(cx, cy) == plain.zoneLevel(cx, cy));
+	// (Down its slopes : less ; out of its rings : nothing)
+	const auto slope = hard.zoneLevel(cx + 3, cy) - plain.zoneLevel(cx + 3, cy);
+	CHECK(slope > 0);
+	CHECK(slope < hard.zoneLevel(cx, cy) - plain.zoneLevel(cx, cy));
+	CHECK(hard.zoneLevel(cx + 6, cy) == plain.zoneLevel(cx + 6, cy));
 }
 
 TEST_CASE("the png writer writes what the png reader reads") {

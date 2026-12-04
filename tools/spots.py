@@ -76,6 +76,15 @@ def _peak(land):
     return int(m.group(1)), int(m.group(2))
 
 
+def _beyond_summit():
+    """The summit of the peak of the Beyond of the square of the start (Places beyondPeak, the cairn's block : tools/route-lab peakmap) : x, y."""
+    out = subprocess.run([f"{ROOT}/tools/route-lab", "peakmap", str(SEED), "Beyond", "0"], capture_output=True, text=True, timeout=300).stdout
+    m = re.search(r"summit (-?\d+) (-?\d+)", out)
+    if not m:
+        raise Failure(f"route-lab : no summit of the Beyond's peak : {out}")
+    return int(m.group(1)), int(m.group(2))
+
+
 class Area:
     """The blocks of a window as the game has them : "~" water, "." free, "#" not."""
 
@@ -408,6 +417,7 @@ def find():
         s["peak_climb"] = _climbable(search, inside)
         g.eval("Bag.remove(51, 1)\nCharacter.setEndurance(1100)\nDev.reply(\"\")")
         s["peak"] = [px, py]
+        s["beyond_summit"] = list(_beyond_summit())
         search.told("the climb of a peak")
     finally:
         down(run)

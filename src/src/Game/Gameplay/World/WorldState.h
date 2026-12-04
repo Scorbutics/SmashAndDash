@@ -499,6 +499,8 @@ private:
 	bool m_enduranceSafe = true;
 	// (The last time the ice was told, ms of the game)
 	unsigned int m_iceTold = 0;
+	// (The trainer was on a peak of the Beyond : its blizzard told as it steps onto one)
+	bool m_blizzardTold = false;
 	unsigned int m_clock = 0;
 	void updateEndurance(unsigned int ellapsedTime);
 	int m_heard = 100;

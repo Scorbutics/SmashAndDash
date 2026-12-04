@@ -122,7 +122,7 @@ void worldgen::InfiniteWriter::prepare() {
 	m_world->setFord(m_ford->sand);
 	m_world->setMoats([this](int rx, int ry) { return dungeon::MoatOf(*m_plain, m_places, rx, ry); });
 	// (The peaks rise : World/Dungeon/Places, the summit of the plan)
-	m_world->setPeaks([this](int rx, int ry) { return m_places.summitOf(*m_plain, rx, ry); });
+	m_world->setPeaks([this](int rx, int ry) { return m_places.peakOf(*m_plain, rx, ry); });
 	m_world->setLake(m_places.lake());
 	m_dungeons = dungeon::LoadCatalog(m_resources.dungeons);
 	auto data = std::make_unique<Data>();
@@ -350,7 +350,8 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		// The way up a peak : on its ground alone, by walks and climbs (its stairs iced), what stands there cut along it (Generation/Climb WayUp)
 		if (m_places.peakAt(*m_world, rx, ry) >= 0) {
 			const auto& stairs = built->world->terrain().stairs();
-			for (const auto& [x, y] : WayUp(built->world->terrain(), rx, ry, *m_places.summitOf(*m_world, rx, ry), [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; })) {
+			const auto big = m_places.peakAt(*m_world, rx, ry) == static_cast<int>(borders::Land::Beyond);
+			for (const auto& [x, y] : WayUp(built->world->terrain(), rx, ry, *m_places.summitOf(*m_world, rx, ry), [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; }, big ? BigClimbMargin : ClimbMargin)) {
 				for (const auto& [dx, dy] : { Block{ 0, 0 }, Block{ 1, 0 }, Block{ -1, 0 }, Block{ 0, 1 }, Block{ 0, -1 } }) {
 					clear.emplace_back(x + dx, y + dy);
 				}
@@ -669,6 +670,8 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	// summit the highest block reached from its edge by climbs (Generation/Climb)
 	if (const auto land = m_places.peakAt(*m_world, rx, ry); land >= 0) {
 		const auto top = *m_places.summitOf(*m_world, rx, ry);
+		// (A peak over several regions, the Beyond's : its summit in the region of its top only)
+		const auto own = RegionOf(top.first, top.second) == Cell2{ rx, ry };
 		const auto& stairs = built->world->terrain().stairs();
 		const auto inRegion = [&](const int x, const int y) { return RegionOf(x, y) == Cell2{ rx, ry }; };
 		{
@@ -679,7 +682,8 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				}
 			}
 		}
-		if (const auto summit = SummitOf(*built->world, rx, ry, top, [&](int x, int y) { return stairs.count({ x, y }) > 0; })) {
+		const auto big = land == static_cast<int>(borders::Land::Beyond);
+		if (const auto summit = own ? SummitOf(*built->world, rx, ry, top, [&](int x, int y) { return stairs.count({ x, y }) > 0; }, big ? BigClimbMargin : ClimbMargin) : std::nullopt) {
 			if (FloorMod(summit->at.first, Chunk) >= 2 && FloorMod(summit->at.first, Chunk) <= Chunk - 3) {
 				built->summit = std::pair{ summit->at, land };
 			}

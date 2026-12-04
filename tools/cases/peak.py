@@ -2,7 +2,7 @@
 always in winter ; the palette not refilled there ; a terrace of its slopes not climbed without the crampons (the ice told), climbed with them ;
 its summit's cairn, once."""
 import spots
-from caselib import S, _quiet
+from caselib import S, _quiet, _scene
 
 SEEDS = 1
 Crampons = 51
@@ -10,7 +10,7 @@ Crampons = 51
 
 def _warm_blocks(g):
     """The blocks of the world it goes to : their regions written in the save of the warm games (tools/warm.py), not in each case."""
-    return [tuple(S["peak"]), tuple(S["peak_climb"])]
+    return [tuple(S["peak"]), tuple(S["peak_climb"]), tuple(S["beyond_summit"])]
 
 
 def _at(g):
@@ -67,3 +67,39 @@ def summit(g, t):
     g.eval(f"Dev.reply(Walker.use({cx}, {cy}, -1))", timeout=120)
     _quiet(g)
     t.check("the view, once", int(g.eval("Dev.reply((Bag.count(23)): string)")) == frost + (3 if fresh else 0))
+
+
+Beyond = 5
+
+
+def beyond(g, t):
+    """A peak of the Beyond (save1's, the square of the start ; an end-game zone) : the snows ; its blizzard takes the paint, told as the trainer
+    steps on it ; its cairn guarded by a boss (the battle played by the AI of the warm game), beaten : 3 drops of each season, 3000 coins, the view."""
+    g.speed(10)
+    x, y = S["beyond_summit"]
+    g.eval(f"Bag.add({Crampons}, 1)\nDev.reply(\"\")")
+    g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40 + 1)
+    g.wait(500)
+    told = [line for line in t.logs("Dialog :") if "blizzard" in line]
+    _scene(g, t.seed, quiet=True)
+    t.check("the snows", g.eval(f"Dev.reply((Map.biome({x}, {y}): string))") == "2")
+    zone = int(g.eval("Dev.reply((Map.zoneLevel(): string))"))
+    g.eval("Character.setEndurance(500)\nDev.reply(\"\")")
+    g.wait(6000)
+    level = int(g.eval("Dev.reply(Character.endurance())").split()[0])
+    t.check("its blizzard : the paint goes, told", level < 480 and bool(told), (level, told))
+    name = f"sommet_{x}_{y}"
+    if g.eval(f'Dev.reply((Carnet.claimed("{name}"): string))') == "true":
+        return t.check("its view taken before, in this warm game", True)
+    g.eval("Party.setLevel(0, 90)\nDev.reply(\"\")")
+    drops = int(g.eval("Dev.reply((Bag.count(7)): string)"))
+    g.eval(f'Engine.script("./Levels/peak.miniska", ["use", "place", "{x}", "{y}", "{Beyond}", "{zone}"])\nDev.reply("")')
+    for _ in range(90):
+        g.wait(1000)
+        _quiet(g)
+        if g.eval(f'Dev.reply((Carnet.claimed("gardien_{name}"): string))') == "true":
+            break
+    g.wait(300)
+    _quiet(g)
+    t.check("its guardian beaten : the drops of the seasons, the view", int(g.eval("Dev.reply((Bag.count(7)): string)")) == drops + 3
+            and g.eval(f'Dev.reply((Carnet.claimed("{name}"): string))') == "true")

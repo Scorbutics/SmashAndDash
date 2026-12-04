@@ -57,3 +57,19 @@ TEST_CASE("[Endurance] a terrace takes a whole dab, refused with less ; a tint, 
 	e.fill();
 	CHECK(e.full());
 }
+
+TEST_CASE("[Endurance] the cold of a peak : nothing comes back ; its blizzard (the Beyond) : the paint goes, standing still too") {
+	auto e = Endurance{};
+	CHECK(e.climb());
+	e.update(5000, false, false, true);
+	CHECK(e.level() == doctest::Approx(2.F));
+	e.update(static_cast<unsigned int>(Endurance::DabBlizzard), false, false, true, true);
+	CHECK(e.level() == doctest::Approx(1.F));
+	e.update(static_cast<unsigned int>(Endurance::DabBlizzard) * 2, false, true, true, true);
+	CHECK(e.level() == doctest::Approx(0.F));
+	CHECK(e.winded());
+	CHECK(!e.climb());
+	// Down from it : back as before
+	e.update(5000, false, false);
+	CHECK(e.level() > 0.F);
+}

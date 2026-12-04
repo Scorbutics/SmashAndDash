@@ -441,11 +441,40 @@ int dungeon::Places::peakAt(worldgen::Infinite& plain, const int rx, const int r
 			return l;
 		}
 	}
-	if (m_borders == nullptr || inside(rx, ry)) {
-		return -1;
+	return beyondOf(plain, rx, ry) ? static_cast<int>(borders::Land::Beyond) : -1;
+}
+
+std::optional<worldgen::Block> dungeon::Places::beyondOf(worldgen::Infinite& plain, const int rx, const int ry) const {
+	const auto key = std::make_pair(rx, ry);
+	if (const auto found = m_beyondOf.find(key); found != m_beyondOf.end()) {
+		return found->second;
 	}
-	const auto top = beyondPeak(plain, worldgen::FloorDiv(rx, BeyondPeaks), worldgen::FloorDiv(ry, BeyondPeaks));
-	return top && worldgen::RegionOf(top->first, top->second) == worldgen::Cell2{ rx, ry } ? static_cast<int>(borders::Land::Beyond) : -1;
+	auto best = std::optional<worldgen::Block>{};
+	if (m_borders != nullptr && !inside(rx, ry) && key != m_home && lakeRegion() != key && whiteRegion() != key) {
+		// (The squares of the regions around : a summit's reach is less than a region)
+		auto squares = std::set<std::pair<int, int>>{};
+		for (auto j = -1; j <= 1; j++) {
+			for (auto i = -1; i <= 1; i++) {
+				squares.emplace(worldgen::FloorDiv(rx + i, BeyondPeaks), worldgen::FloorDiv(ry + j, BeyondPeaks));
+			}
+		}
+		auto nearest = static_cast<double>(BeyondReach);
+		for (const auto& [sx, sy] : squares) {
+			const auto top = beyondPeak(plain, sx, sy);
+			if (!top) {
+				continue;
+			}
+			// (Its distance to the region : 0 inside it)
+			const auto dx = std::max({ rx * RegionSide - top->first, 0, top->first - ((rx + 1) * RegionSide - 1) });
+			const auto dy = std::max({ ry * RegionSide - top->second, 0, top->second - ((ry + 1) * RegionSide - 1) });
+			const auto d = std::hypot(dx, dy);
+			if (d < nearest) {
+				nearest = d;
+				best = top;
+			}
+		}
+	}
+	return m_beyondOf[key] = best;
 }
 
 std::optional<worldgen::Block> dungeon::Places::summitOf(worldgen::Infinite& plain, const int rx, const int ry) const {
@@ -456,7 +485,7 @@ std::optional<worldgen::Block> dungeon::Places::summitOf(worldgen::Infinite& pla
 	if (land < borders::Lands) {
 		return peaks(plain)[static_cast<std::size_t>(land)];
 	}
-	return beyondPeak(plain, worldgen::FloorDiv(rx, BeyondPeaks), worldgen::FloorDiv(ry, BeyondPeaks));
+	return beyondOf(plain, rx, ry);
 }
 
 int dungeon::Places::smallLevel(worldgen::Infinite& plain, const int land) const {
@@ -469,4 +498,13 @@ int dungeon::Places::smallLevel(worldgen::Infinite& plain, const int land) const
 		}
 	}
 	return 3;
+}
+
+std::optional<worldgen::Infinite::Peak> dungeon::Places::peakOf(worldgen::Infinite& plain, const int rx, const int ry) const {
+	const auto land = peakAt(plain, rx, ry);
+	if (land < 0) {
+		return std::nullopt;
+	}
+	const auto beyond = land == static_cast<int>(borders::Land::Beyond);
+	return worldgen::Infinite::Peak{ *summitOf(plain, rx, ry), beyond ? BeyondRise : 5, beyond ? BeyondRing : 14, beyond ? BeyondZone : 0 };
 }

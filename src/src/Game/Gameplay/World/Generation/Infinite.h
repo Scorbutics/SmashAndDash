@@ -94,14 +94,23 @@ namespace worldgen {
 		// The moats of the regions : the middle of the one of a region (World/Dungeon/Moat : the game only)
 		using Moats = std::function<std::optional<Block>(int rx, int ry)>;
 		void setMoats(Moats moats) { m_moats = std::move(moats); m_moat.clear(); }
-		// The peaks of the regions : the summit of the one of a region (World/Dungeon/Places peaks : the game only, as the moats ; the Python
-		// reference and its golden regions know none) : around it the land rises PeakRise levels more, in rings PeakRing blocks wide
-		using Peaks = std::function<std::optional<Block>(int rx, int ry)>;
+		// The peaks of the regions : the one a region is part of (World/Dungeon/Places peaks : the game only, as the moats ; the Python reference
+		// and its golden regions know none) : around its summit the land rises "rise" levels more, in rings "ring" blocks wide (a land's : 5, 14 ;
+		// the Beyond's, an end-game zone : 8, 24, over the regions around) ; its zone "zone" levels higher at the summit, less down its slopes
+		// (zoneLevel : the land's 0, the Beyond's 10)
+		struct Peak {
+			Block at;
+			int rise = 5;
+			int ring = 14;
+			int zone = 0;
+		};
+		using Peaks = std::function<std::optional<Peak>(int rx, int ry)>;
 		void setPeaks(Peaks peaks) { m_peaks = std::move(peaks); m_peak.clear(); }
 		bool hasPeaks() const { return static_cast<bool>(m_peaks); }
-		static constexpr int PeakRise = 5;
-		static constexpr int PeakRing = 14;
+		static constexpr int PeakRise = 8;
 		int peakRise(int x, int y);
+		// The peak a block's region is part of (none : nullptr)
+		const Peak* peakOfBlock(int x, int y);
 		// The frozen lake, as a moat : its islet, its water, its ground
 		void setLake(std::optional<Pond> lake) { m_lake = std::move(lake); }
 		const std::optional<Pond>& lake() const { return m_lake; }
@@ -179,7 +188,7 @@ namespace worldgen {
 		Moats m_moats;
 		std::map<Cell2, std::optional<Block>> m_moat;
 		Peaks m_peaks;
-		std::map<Cell2, std::optional<Block>> m_peak;
+		std::map<Cell2, std::optional<Peak>> m_peak;
 		std::optional<Pond> m_lake;
 		std::optional<Cell2> m_start;
 	};

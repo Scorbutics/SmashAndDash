@@ -896,8 +896,18 @@ void WorldState::updateEndurance(const unsigned int ellapsedTime) {
 		m_endurance.update(ellapsedTime, false, false);
 		return;
 	}
-	// (On a peak the cold keeps the paint from coming back : the climb is a budget of dabs)
-	m_endurance.update(ellapsedTime, gait == 2, gait == 1, onPeak() >= 0);
+	// (On a peak the cold keeps the paint from coming back : the climb is a budget of dabs ; on one of the Beyond the blizzard takes it, told
+	// as the trainer steps onto it : Levels/peak.miniska)
+	const auto peak = onPeak();
+	const auto blizzard = peak == static_cast<int>(borders::Land::Beyond);
+	const auto told = m_blizzardTold;
+	m_blizzardTold = blizzard;
+	if (blizzard && !told) {
+		auto context = ska::scripting::ScriptContext{};
+		context.name = PeakFile;
+		getScripts().start(PeakFile, { "blizzard" }, context);
+	}
+	m_endurance.update(ellapsedTime, gait == 2, gait == 1, peak >= 0, blizzard);
 }
 
 int WorldState::onPeak() {

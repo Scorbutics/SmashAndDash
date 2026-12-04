@@ -82,7 +82,7 @@ public:
 	// From a block to the middle of the nearest chunk that has an envoy of a faction (Levels/faction.miniska outpost), within 40
 	// chunks : in blocks, not out at sea ; none in another world
 	std::optional<ska::Point<int>> nearestEnvoy(ska::Point<int> block);
-	// The biome of a block (worldgen::Biome ; 4 : the open sea) ; -1 : not an infinite world, or indoors
+	// The biome of a block (worldgen::Biome ; 2 : the snows of a peak ; 4 : the open sea) ; -1 : not an infinite world, or indoors
 	int biomeAt(ska::Point<int> block);
 	// What a block is on the carnet de route (Chunks/Journey : its biome, the sea, the shallow water), whatever chunk the player is in
 	chunks::MapGround groundAt(int x, int y);
