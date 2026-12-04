@@ -54,8 +54,13 @@ namespace dungeon {
 		// start nor of the masterpiece) : always in winter (WorldStreamer::regionSeason), its slopes
 		// climbed with the crampons only, the palette not refilled there (WorldState::onPeak) ; its summit (the highest of its samples), none
 		const std::array<std::optional<worldgen::Block>, borders::Lands>& peaks(worldgen::Infinite& plain) const;
-		// The land whose peak is this region, -1 : none
+		// The peaks of the Beyond : one at most in each square of BeyondPeaks x BeyondPeaks regions, its highest ground (dry, away from the paper ;
+		// not the region of a place of its own : the lake, the white tower) ; its summit, none
+		static constexpr int BeyondPeaks = 6;
+		std::optional<worldgen::Block> beyondPeak(worldgen::Infinite& plain, int sx, int sy) const;
+		// Whose peak this region is : a land (0 .. 3), the Beyond (borders::Land::Beyond), -1 : none ; its summit (the highest of its samples)
 		int peakAt(worldgen::Infinite& plain, int rx, int ry) const;
+		std::optional<worldgen::Block> summitOf(worldgen::Infinite& plain, int rx, int ry) const;
 		// The small dungeons in the game : all of them (their guardians give the tools of the abilities built : Levels/dungeon.miniska SMALL_TOOLS)
 		static bool SmallBuilt(int, int) { return true; }
 
@@ -70,5 +75,6 @@ namespace dungeon {
 		mutable std::optional<std::array<std::array<std::optional<Small>, 2>, borders::Lands>> m_smalls;
 		mutable std::optional<std::array<std::array<std::optional<worldgen::Block>, Neutrals>, borders::Lands>> m_neutrals;
 		mutable std::optional<std::array<std::optional<worldgen::Block>, borders::Lands>> m_peaks;
+		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_beyondPeaks;
 	};
 }

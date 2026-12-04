@@ -99,6 +99,20 @@ namespace {
 				out.smalls += std::string{ "  " } + LandName(l) + " peak : " + std::to_string(p->first) + " " + std::to_string(p->second) + ", height " + std::to_string(world.height(p->first, p->second)) + "\n";
 			}
 		}
+		// (The peaks of the Beyond around the start : a square of 6 x 6 regions each)
+		if (detail) {
+			const auto home = worldgen::RegionOf(plan->start.first, plan->start.second);
+			auto beyond = 0;
+			for (auto sy = worldgen::FloorDiv(home.second, 6) - 2; sy <= worldgen::FloorDiv(home.second, 6) + 2; sy++) {
+				for (auto sx = worldgen::FloorDiv(home.first, 6) - 2; sx <= worldgen::FloorDiv(home.first, 6) + 2; sx++) {
+					beyond += places.beyondPeak(world, sx, sy) ? 1 : 0;
+				}
+			}
+			out.smalls += "  peaks of the Beyond in the 5 x 5 squares around the start : " + std::to_string(beyond) + "\n";
+			if (const auto near = places.beyondPeak(world, worldgen::FloorDiv(home.first, 6), worldgen::FloorDiv(home.second, 6))) {
+				out.smalls += "  the peak of the Beyond of the square of the start : " + std::to_string(near->first) + " " + std::to_string(near->second) + "\n";
+			}
+		}
 		if (places.masterpieces().size() != 3) {
 			out.problems += " " + std::to_string(places.masterpieces().size()) + " masterpieces placed of 3;";
 		}

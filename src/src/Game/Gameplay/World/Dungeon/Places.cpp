@@ -368,6 +368,41 @@ const std::array<std::optional<worldgen::Block>, borders::Lands>& dungeon::Place
 	return *m_peaks;
 }
 
+std::optional<worldgen::Block> dungeon::Places::beyondPeak(worldgen::Infinite& plain, const int sx, const int sy) const {
+	const auto key = std::make_pair(sx, sy);
+	if (const auto found = m_beyondPeaks.find(key); found != m_beyondPeaks.end()) {
+		return found->second;
+	}
+	auto best = std::optional<std::pair<double, worldgen::Block>>{};
+	if (m_borders != nullptr) {
+		// (16 samples a region : the square only chooses its region, the generator its summit there, InfiniteFiles ; a square is asked as the
+		// season of its first region is, on the main thread : the height first, the borders only for a better one)
+		constexpr auto Step = RegionSide / 4;
+		for (auto ry = sy * BeyondPeaks; ry < (sy + 1) * BeyondPeaks; ry++) {
+			for (auto rx = sx * BeyondPeaks; rx < (sx + 1) * BeyondPeaks; rx++) {
+				const auto region = std::make_pair(rx, ry);
+				if (region == m_home || lakeRegion() == region || whiteRegion() == region || inside(rx, ry)) {
+					continue;
+				}
+				for (auto y = ry * RegionSide + Step / 2; y < (ry + 1) * RegionSide; y += Step) {
+					for (auto x = rx * RegionSide + Step / 2; x < (rx + 1) * RegionSide; x += Step) {
+						// (The land's height, not the villages' levelling : no village cell is made for it)
+						const auto h = plain.landHeight(x, y);
+						if ((best && h <= best->first) || plain.ocean(x, y) != worldgen::Sea::None || m_borders->landAt(x, y) != borders::Land::Beyond || m_borders->blankAt(x, y)
+							|| m_borders->paperAt(x + 0.5, y + 0.5) > -20.) {
+							continue;
+						}
+						if (!best || h > best->first) {
+							best = std::pair{ h, worldgen::Block{ x, y } };
+						}
+					}
+				}
+			}
+		}
+	}
+	return m_beyondPeaks[key] = best ? std::optional<worldgen::Block>{ best->second } : std::nullopt;
+}
+
 int dungeon::Places::peakAt(worldgen::Infinite& plain, const int rx, const int ry) const {
 	const auto& all = peaks(plain);
 	for (auto l = 0; l < borders::Lands; l++) {
@@ -376,5 +411,20 @@ int dungeon::Places::peakAt(worldgen::Infinite& plain, const int rx, const int r
 			return l;
 		}
 	}
-	return -1;
+	if (m_borders == nullptr || inside(rx, ry)) {
+		return -1;
+	}
+	const auto top = beyondPeak(plain, worldgen::FloorDiv(rx, BeyondPeaks), worldgen::FloorDiv(ry, BeyondPeaks));
+	return top && worldgen::RegionOf(top->first, top->second) == worldgen::Cell2{ rx, ry } ? static_cast<int>(borders::Land::Beyond) : -1;
+}
+
+std::optional<worldgen::Block> dungeon::Places::summitOf(worldgen::Infinite& plain, const int rx, const int ry) const {
+	const auto land = peakAt(plain, rx, ry);
+	if (land < 0) {
+		return std::nullopt;
+	}
+	if (land < borders::Lands) {
+		return peaks(plain)[static_cast<std::size_t>(land)];
+	}
+	return beyondPeak(plain, worldgen::FloorDiv(rx, BeyondPeaks), worldgen::FloorDiv(ry, BeyondPeaks));
 }

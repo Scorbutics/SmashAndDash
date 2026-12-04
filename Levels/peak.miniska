@@ -1,7 +1,7 @@
 # The peaks (the design, "The peaks" ; World/Dungeon/Places peaks : in each land the region of its highest ground, always in winter) : their slopes
 # climbed with the crampons only (the ability Climb : WorldState::mayClimb ; without them : ice, told here), the palette not refilled there (the
 # cold : the climb is a budget of dabs, the camps of the painters add some). On the summit a cairn (the generator : the highest block walked on of
-# the region) : the view, once (sommet_<land> : the land painted around, frost colours), and the home of a rare Pokemon of the ice (Lippoutou).
+# the region) : the view, once (sommet_<land>, sommet_<x>_<y> in the Beyond : painted around, frost colours), and the home of a rare Pokemon of the ice (Lippoutou).
 # Map event at each load of its chunk : Levels/peak.miniska, place, <x>, <y>, <land>, <level of its zone> ; the cairn talked to : use, then the
 # same ; the game : ice (a climb refused)
 Engine = import "bind:ska.engine"
@@ -22,6 +22,14 @@ Winter = 10
 View = 60
 RARE = [124]
 
+# Its name : sommet_<land> (a land has one), sommet_<x>_<y> (the Beyond : one in each square of 6 x 6 regions, Places::beyondPeak)
+name = function(args: string[]) : string do
+	if (args[3]: int) < 4
+		return "sommet_" + args[3]
+	end
+	return "sommet_" + args[1] + "_" + args[2]
+end
+
 talked = function(args: string[]) : string[] do
 	out = ["use"]
 	for(k = 0
@@ -35,23 +43,26 @@ end
 place = function(args: string[]) do
 	x = (args[1]: int)
 	y = (args[2]: int)
-	land = args[3]
-	if Engine.exists(Engine.entity("sommet_" + land)) == false
-		Character.anchor(Character.addCharacter(0 - Cairn, x, y, "sommet_" + land, "Levels/peak.miniska", talked(args)))
+	if Engine.exists(Engine.entity(name(args))) == false
+		Character.anchor(Character.addCharacter(0 - Cairn, x, y, name(args), "Levels/peak.miniska", talked(args)))
 	end
 	Abilities.home(x, y, [x + 1, y + 1], RARE, (args[4]: int))
 end
 
 use = function(args: string[]) do
 	land = (args[3]: int)
-	if Carnet.claim("sommet_" + (land: string)) == false
+	if Carnet.claim(name(args)) == false
 		GameDialog.message("Le cairn du sommet. Le vent siffle entre les pierres.")
 		return
 	end
 	Map.paint(View)
 	Bag.add(Frost, 3)
 	Bag.add(Winter, 2)
-	GameDialog.message("Du sommet du pic, " + Hints.LANDS[land] + " s'étendent sous tes yeux : ce que tu vois de là-haut prend ses couleurs.")
+	if land < 4
+		GameDialog.message("Du sommet du pic, " + Hints.LANDS[land] + " s'étendent sous tes yeux : ce que tu vois de là-haut prend ses couleurs.")
+	else
+		GameDialog.message("Du sommet du pic, l'Au-delà s'étend à perte de vue : ce que tu vois de là-haut prend ses couleurs.")
+	end
 	GameDialog.message("Entre les pierres du cairn : 3 " + Bag.name(Frost) + " et 2 " + Bag.name(Winter) + ".")
 end
 

@@ -655,7 +655,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	// The summit of a peak (dungeon::Places::peaks) : the highest block walked on of the region, open around it (its cairn, a way to it), the
 	// nearest to the highest point of the plan between two as high
 	if (const auto land = m_places.peakAt(*m_world, rx, ry); land >= 0) {
-		const auto& top = *m_places.peaks(*m_world)[static_cast<std::size_t>(land)];
+		const auto top = *m_places.summitOf(*m_world, rx, ry);
 		auto best = std::optional<std::tuple<int, double, int, int>>{};
 		for (auto y = ry * Region + 4; y < (ry + 1) * Region - 4; y++) {
 			for (auto x = rx * Region + 4; x < (rx + 1) * Region - 4; x++) {
