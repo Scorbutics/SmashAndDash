@@ -50,15 +50,19 @@ run = function(args: string[]) do
 	fresh()
 	Test.equal(People.firstCroquis(3000, 3000), "", "the first Croquis, far : not known")
 
-	# The stone of the way out of the valley : told in the valley, never its season ; painted : not any more
+	# The stone of the way out of the valley : told in the valley, never its season ; only one whose colour is known ; painted : not any more
 	fresh()
 	Carnet.claim("croquis_1")
 	Map.setLand(4)
+	Test.equal(People.stone(1000, 1200, 4), "", "its colour not known (the spring of the Racines, a player of the Pinceaux) : not told")
+	Carnet.claim("teinte_0")
 	stone = People.hint(People.Villager, 1000, 1200, 0)
 	Test.check(has(stone, "pierre") && has(stone, "les Racines") && has(stone, "le nord"), "the stone of the way to the Racines, to the north : " + stone)
 	Test.check(seasonless(stone), "never the season it needs")
+	Engine.setVariable("passage_3", 4)
+	Test.check(People.stone(1000, 1200, 4).size() > 0, "painted another colour : still to open, told")
 	Engine.setVariable("passage_3", 1)
-	Test.equal(People.stone(1000, 1200, 4), "", "painted : not told")
+	Test.equal(People.stone(1000, 1200, 4), "", "painted its colour : not told")
 
 	# In the land past it : its Croquis near the bank (the stone painted : the way known) ; finished : nothing more
 	Map.setLand(1)

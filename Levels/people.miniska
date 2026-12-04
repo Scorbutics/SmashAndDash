@@ -98,7 +98,27 @@ firstCroquis = function(x: int, y: int) : string do
 	return "Une toile blanche attend, " + way(x, y, at[0], at[1]) + ". Ceux qui la finissent ont le pas plus sûr, à ce qu'on dit."
 end
 
-# The stone of the nearest way out of the valley not painted yet, near enough, for one who stands in the valley or on the other side
+# A way out of the valley the trainer can open now : its colour known, not open yet (painted another colour : still to open). (It pointed
+# to the nearest stone whatever the colours known : a player of the Pinceaux was sent to the stone of the Racines, closed for it)
+opensWith = function(line: string) : bool do
+	tints = field(line, 5)
+	painted = Engine.variable("passage_" + (field(line, 0): string))
+	known = false
+	open = false
+	bit = 1
+	for(s = 0
+	 s < 4
+	 s = s + 1) do
+		if (tints / bit) % 2 == 1
+			known = known || Carnet.claimed("teinte_" + (s: string))
+			open = open || painted == s + 1
+		end
+		bit = bit * 2
+	end
+	return known && open == false
+end
+
+# The stone of the nearest way out of the valley the trainer can open now (its colour known, not open yet), near enough, for one who stands in the valley or on the other side
 # ("" : none ; never the season it needs)
 stone = function(x: int, y: int, land: int) : string do
 	best = ""
@@ -106,7 +126,7 @@ stone = function(x: int, y: int, land: int) : string do
 	Map.crossings() | (line, k) do
 		a = field(line, 1)
 		b = field(line, 2)
-		if (a == Valley || b == Valley) && (land == a || land == b) && Engine.variable("passage_" + (field(line, 0): string)) == 0
+		if (a == Valley || b == Valley) && (land == a || land == b) && opensWith(line)
 			d = Hints.length([field(line, 3) - x, field(line, 4) - y])
 			if d <= KnowStone && (best == "" || d < bestFar)
 				best = line
