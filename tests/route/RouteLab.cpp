@@ -76,6 +76,19 @@ namespace {
 				out.problems += std::string{ " both small dungeons of the " } + LandName(l) + " of the same theme;";
 			}
 		}
+		// (The neutral structures : an old outpost and a painter's camp in each land)
+		const auto& neutrals = places.neutrals(world);
+		for (auto l = 0; l < borders::Lands; l++) {
+			for (std::size_t k = 0; k < dungeon::Places::Neutrals; k++) {
+				const auto& n = neutrals[static_cast<std::size_t>(l)][k];
+				const auto* what = k == 0 ? "outpost" : "camp";
+				if (!n) {
+					out.problems += std::string{ " no room for the " } + what + " of the " + LandName(l) + ";";
+				} else if (detail) {
+					out.smalls += std::string{ "  " } + LandName(l) + " " + what + " : " + std::to_string(n->first) + " " + std::to_string(n->second) + "\n";
+				}
+			}
+		}
 		if (places.masterpieces().size() != 3) {
 			out.problems += " " + std::to_string(places.masterpieces().size()) + " masterpieces placed of 3;";
 		}
@@ -101,7 +114,7 @@ namespace {
 		world.setStart(plan->village);
 		const auto b = borders::Borders{ *plan, seed };
 		const auto places = dungeon::Places{ world, &b };
-		std::printf("world %lld, start %d %d\nsmall dungeons :\n%s", static_cast<long long>(seed), plan->start.first, plan->start.second, judged.smalls.c_str());
+		std::printf("world %lld, start %d %d\nsmall dungeons, neutral structures :\n%s", static_cast<long long>(seed), plan->start.first, plan->start.second, judged.smalls.c_str());
 		for (const auto& [region, faction] : places.masterpieces()) {
 			std::printf("  masterpiece of the %s : region %d %d\n", LandName(faction), region.first, region.second);
 		}

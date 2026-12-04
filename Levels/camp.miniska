@@ -1,0 +1,99 @@
+# The painters' camps (the design, "Neutral structures") : one in each land, in its middle (World/Dungeon/Places neutrals ; its picture near it :
+# Graphic/GUI/Landmarks, Menu/landmarks/campement.png). Its easel holds a canvas left unfinished : it waits for the pigment of the ground
+# around it (Levels/ground.miniska colour : its biome, in summer). Given, the canvas is finished (palette_<land>) : a dab more on the palette of
+# the trainer (WorldState::updateEndurance : 3, one a season tint, one a camp). Without it : a note in the Carnet (campement_<land>_<pigment>).
+# Map event, the first time its chunk loads : Levels/camp.miniska, place, <x>, <y>, <land> ; its easel talked to : use, then the same
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Ground = import "wd:Levels/ground"
+Notes = import "wd:Levels/notes"
+
+# Sprites/Charsets : an easel, its canvas white ; painted (the ones of the Croquis) ; 921 : nothing drawn, it blocks (the tarp of the picture)
+White = 943
+Painted = 944
+Blocks = 921
+TARP = [-1, -1, 0, -1, 1, -1]
+
+finished = function(land: int) : bool do
+	return Carnet.claimed("palette_" + (land: string))
+end
+
+# The pigment its canvas waits for : the one the ground around gives
+wanted = function(x: int, y: int) : int do
+	return Ground.colour(Map.biome(x, y), 1)
+end
+
+# What its characters say when talked to : "use", then the arguments of its event
+talked = function(args: string[]) : string[] do
+	out = ["use"]
+	for(k = 0
+	 k < args.size()
+	 k = k + 1) do
+		out = out + args[k]
+	end
+	return out
+end
+
+place = function(args: string[]) do
+	x = (args[1]: int)
+	y = (args[2]: int)
+	land = (args[3]: int)
+	for(k = 0
+	 k < TARP.size() / 2
+	 k = k + 1) do
+		Character.anchor(Character.addCharacter(0 - Blocks, x + TARP[2 * k], y + TARP[2 * k + 1], "campement_" + (land: string) + "_" + (k: string), "Levels/camp.miniska", talked(args)))
+	end
+	sprite = White
+	if finished(land)
+		sprite = Painted
+	end
+	Character.anchor(Character.addCharacter(0 - sprite, x, y, "campement_" + (land: string), "Levels/camp.miniska", talked(args)))
+end
+
+use = function(args: string[]) do
+	x = (args[1]: int)
+	y = (args[2]: int)
+	land = (args[3]: int)
+	if finished(land)
+		GameDialog.message("La toile du campement est achevée. Ses couleurs ont gardé quelque chose de toi.")
+		return
+	end
+	pigment = wanted(x, y)
+	if Bag.count(pigment) == 0
+		GameDialog.message("Un campement de peintre, abandonné. Sur le chevalet, une toile inachevée : il lui manque " + Notes.some(Bag.name(pigment)) + ". Le sol d'ici en donne.")
+		if Notes.remember("campement_" + (land: string) + "_" + (pigment: string))
+			GameDialog.message("(Noté dans le Carnet.)")
+		end
+		return
+	end
+	Bag.remove(pigment, 1)
+	Carnet.claim("palette_" + (land: string))
+	canvas = Engine.entity("campement_" + (land: string))
+	if Engine.exists(canvas)
+		Character.setSprite(canvas, 0 - Painted, false)
+	end
+	Engine.setVariable("w_campement_" + (land: string) + "_done", 1)
+	named = "Le " + Bag.name(pigment)
+	if Notes.some(Bag.name(pigment))[2] == "l"
+		named = "L'" + Bag.name(pigment)
+	end
+	GameDialog.message(named + " achève la toile. Le dernier trait reste dans ton pinceau : sur ta palette, une alvéole de plus !")
+end
+
+run = function(args: string[]) do
+	if args[0] == "place"
+		place(args)
+		return
+	end
+	rest = []: string
+	for(k = 1
+	 k < args.size()
+	 k = k + 1) do
+		rest = rest + args[k]
+	end
+	use(rest)
+end

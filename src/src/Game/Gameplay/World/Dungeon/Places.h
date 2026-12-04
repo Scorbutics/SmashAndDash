@@ -44,6 +44,11 @@ namespace dungeon {
 			int theme = 0;
 		};
 		const std::array<std::array<std::optional<Small>, 2>, borders::Lands>& smalls(worldgen::Infinite& plain) const;
+		// The neutral structures of the lands (the design, "Neutral structures") : in each land an old outpost (0 : near its way out to the
+		// Beyond, a little inside) and a painter's camp (1 : in the middle of the land), on dry ground away from the paper, out of the region of
+		// the start and of the masterpiece, away from the small dungeons ; none : no room. Their place, the block their site is looked for near
+		static constexpr int Neutrals = 2;
+		const std::array<std::array<std::optional<worldgen::Block>, Neutrals>, borders::Lands>& neutrals(worldgen::Infinite& plain) const;
 		// The small dungeons in the game : all of them (their guardians give the tools of the abilities built : Levels/dungeon.miniska SMALL_TOOLS)
 		static bool SmallBuilt(int, int) { return true; }
 
@@ -56,5 +61,6 @@ namespace dungeon {
 		std::pair<int, int> m_home{};
 		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_holes;
 		mutable std::optional<std::array<std::array<std::optional<Small>, 2>, borders::Lands>> m_smalls;
+		mutable std::optional<std::array<std::array<std::optional<worldgen::Block>, Neutrals>, borders::Lands>> m_neutrals;
 	};
 }

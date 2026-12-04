@@ -102,6 +102,8 @@ RULES = (
     # The dungeons : their C++ (in the new games, in the web worker), then their data and their scripts
     # The abilities of exploration (a tool and a type : Levels/abilities.miniska) and what they open : the brambles
     (r"Levels/(abilities|bramble|boulder)\.miniska|tools/cases/(bramble|boulder)\.py|tests/abilities_test\.miniska", ("build", "tests:game_script_.*", "cases:bramble,boulder")),
+    # The neutral structures : the outposts, the painters' camps
+    (r"Levels/(outpost|camp)\.miniska|tools/cases/neutral\.py", ("build", "tests:game_script_.*", "cases:neutral")),
     # The route of a world (what opens what, the small dungeons of the lands : World/Dungeon/Route, its lab)
     (r"src/src/Game/Gameplay/World/Dungeon/Route\..*|tests/route/.*|tools/route-lab", ("build", "tests:sad_route")),
     (r"src/src/Game/Gameplay/World/Dungeon/.*|tests/dungeon/.*", DUNGEON + ("tests:sad_route", "starts", "web-build", "cases:croquis")),

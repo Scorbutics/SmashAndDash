@@ -6,6 +6,10 @@
 //   landmark_<kind>    the door of a small dungeon of a land (Graphic/GUI/Landmarks : Menu/landmarks/<kind>_petit.png), 5 x 6 blocks, its
 //                      opening at its foot in the middle : a hollow stump (arbre), an iron door in a rock (forge), the mouth of a sea cave
 //                      (grotte), a painter's hut (atelier)
+//   landmark_poste     an old outpost (Levels/outpost.miniska : Menu/landmarks/poste.png), its crate in front a character : a weathered tent, crates,
+//                      a pennant, a cold fire
+//   landmark_campement a painter's camp (Levels/camp.miniska : Menu/landmarks/campement.png), its easel in front a character : a tarp on poles,
+//                      a stool, pots of paint, rolled canvases
 // tools/assets/abilities3d.sh renders and packs them.
 export function build(THREE, S, options = {}) {
 	const root = new THREE.Group();
@@ -85,8 +89,29 @@ export function build(THREE, S, options = {}) {
 	put(easel, S.blob(0.18, 0.1, 0.03, "#d86a50", { flat: true }), -0.1, 1.2, 0.13);
 	put(easel, S.blob(0.12, 0.12, 0.03, "#4f8ac8", { flat: true }), 0.15, 1.05, 0.13);
 
+	// The old outpost : a weathered tent behind, crates, a pennant on a pole, the stones of a cold fire
+	const post = group("poste"); const canvas = "#c8b48c", wood = "#8a6a48";
+	for (const s of [-1, 1]) { const side = put(post, S.box(1.6, 0.08, 1.4, canvas, 0.1, { pattern: "planks", scale: 3, steps: 6 }), s * 0.6, 0.75, -1.1); side.rotation.z = -s * 0.85; }
+	put(post, S.box(0.08, 1.9, 0.08, wood, 0.3), 0, 0.95, -0.25);
+	put(post, S.blob(0.5, 0.75, 0.05, "#3a3024", { flat: true }), 0, 0.6, -0.27);
+	for (const [x, z, w] of [[-1.7, -0.4, 0.7], [-1.55, 0.25, 0.55], [1.65, -0.2, 0.65]]) put(post, S.box(w, w * 0.8, w, "#a8844e", 0.2, { pattern: "planks", scale: 2, steps: 2 }), x, w * 0.4, z);
+	put(post, S.box(0.07, 2.6, 0.07, wood, 0.3), 2.1, 1.3, -0.9);
+	const flag = put(post, S.box(0.7, 0.4, 0.03, "#a8324e", 0.2), 2.45, 2.35, -0.9); flag.rotation.z = -0.08;
+	for (let k = 0; k < 7; k++) { const a = k * 0.9; put(post, S.blob(0.12, 0.08, 0.12, "#7a6f68", { facets: true }), -0.9 + Math.cos(a) * 0.3, 0.06, 0.6 + Math.sin(a) * 0.22); }
+	put(post, S.blob(0.2, 0.04, 0.16, "#2a2226", { flat: true }), -0.9, 0.03, 0.6);
+
+	// The painter's camp : a tarp on four poles, a stool, pots of paint, rolled canvases, a rag
+	const camp = group("campement");
+	for (const [x, z] of [[-1.5, -1.5], [1.5, -1.5], [-1.5, -0.3], [1.5, -0.3]]) put(camp, S.box(0.07, 1.9, 0.07, wood, 0.3), x, 0.95, z);
+	const tarp = put(camp, S.box(3.3, 0.06, 1.6, "#d8c8a0", 0.1), 0, 1.95, -0.9); tarp.rotation.x = 0.18;
+	for (const [x, c] of [[-1, "#c8321e"], [-0.7, "#2c6ad4"], [-0.4, "#e6a01e"]]) { put(camp, S.part(new THREE.CylinderGeometry(0.12, 0.12, 0.2, 12), "#e8e0d0"), x, 0.1, -1); put(camp, S.part(new THREE.CylinderGeometry(0.1, 0.1, 0.02, 12), c, { flat: true }), x, 0.21, -1); }
+	for (const [x, z] of [[0.6, -1.2], [0.9, -1.05]]) { const roll = put(camp, S.part(new THREE.CylinderGeometry(0.09, 0.09, 1, 10), "#f0e8d6"), x, 0.09, z); roll.rotation.z = Math.PI / 2; roll.rotation.y = 0.3; }
+	put(camp, S.box(0.5, 0.06, 0.5, wood, 0.2), 1.6, 0.45, 0.3); for (const [x, z] of [[1.4, 0.1], [1.8, 0.1], [1.4, 0.5], [1.8, 0.5]]) put(camp, S.box(0.05, 0.45, 0.05, wood, 0.3), x, 0.22, z);
+	put(camp, S.blob(0.3, 0.05, 0.2, "#a8324e", { flat: true }), -1.4, 0.04, 0.4);
+
 	S.ink(root);
 	const views = ["pnj1062", "pnj1063", "pnj1064"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
+	for (const kind of ["poste", "campement"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });
 	for (const kind of ["arbre", "forge", "grotte", "atelier"]) views.push({ name: `landmark_${kind}`, part: kind, size: [240, 288], tile: 48, oblique: 0.8, supersample: 3, target: [0, -2.5], ink: 1.4, brush: 1 });
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
 }

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The pictures of the exploration abilities (tools/render3d/scenes/abilities.js) : the bramble bush (Sprites/Charsets/pnj1062.png, Levels/bramble.miniska),
-# the cracked boulder and its hollow open (pnj1063, pnj1064, Levels/boulder.miniska)
+# the cracked boulder and its hollow open (pnj1063, pnj1064, Levels/boulder.miniska), the old outpost and the painter's camp (Menu/landmarks/poste.png,
+# campement.png)
 # and the doors of the small dungeons of the lands (Menu/landmarks/<kind>_petit.png, Graphic/GUI/Landmarks)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -8,6 +9,8 @@ work=build/abilities3d
 rm -rf "$work"; mkdir -p "$work"
 node tools/render3d/render.mjs abilities --out "$work" >/dev/null
 for kind in arbre forge grotte atelier; do cp "$work/landmark_$kind.png" "Menu/landmarks/${kind}_petit.png"; done
+# (The neutral structures : the old outpost, the painter's camp ; Levels/outpost.miniska, Levels/camp.miniska)
+for kind in poste campement; do cp "$work/landmark_$kind.png" "Menu/landmarks/$kind.png"; done
 python3 - "$work" <<'PY'
 import sys
 from PIL import Image

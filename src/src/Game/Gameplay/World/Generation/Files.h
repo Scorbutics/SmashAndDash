@@ -35,7 +35,8 @@ namespace worldgen {
 	// 62 : the first small dungeon of the Racines (DungeonFiles SmallSiteOf), the thickets of brambles (Levels/bramble.miniska)
 	// 63 : the first small dungeon of the Forges, the cracked boulders (Levels/boulder.miniska)
 	// 64 : the eight small dungeons of the lands, the Croquis of a land in the first one
-	constexpr int WorldVersion = 64;
+	// 65 : the neutral structures of the lands : an old outpost, a painter's camp (Levels/outpost.miniska, Levels/camp.miniska)
+	constexpr int WorldVersion = 65;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

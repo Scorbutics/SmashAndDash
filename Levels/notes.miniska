@@ -7,9 +7,11 @@
 #   etude_<k> : an Etude (where two lands meet), done once crossed
 #   ronces_<x>_<y> : a thicket of brambles (Levels/bramble.miniska), done once cut
 #   rocher_<x>_<y> : a cracked boulder (Levels/boulder.miniska), done once broken
+#   campement_<land>_<pigment> : the canvas of a painter's camp (Levels/camp.miniska), done once finished
 Engine = import "bind:ska.engine"
 Map = import "bind:game.map"
 Carnet = import "bind:game.carnet"
+Bag = import "bind:game.inventory"
 Hints = import "wd:Levels/hints"
 
 Prefix = "note_"
@@ -71,6 +73,14 @@ seasonsOf = function(tints: int) : int[] do
 	return out
 end
 
+# "du" before a name, "de l'" before a vowel (some of a pigment : du Vert de prairie, de l'Ocre)
+some = function(name: string) : string do
+	if name.size() > 0 && ["A", "E", "I", "O", "U", "É"].contains(name[0])
+		return "de l'" + name
+	end
+	return "du " + name
+end
+
 # Done : what the note is about is behind the trainer
 done = function(what: string) : bool do
 	kind = part(what, 0)
@@ -95,6 +105,9 @@ done = function(what: string) : bool do
 	if kind == "ronces" || kind == "rocher"
 		return Engine.variable(what) != 0
 	end
+	if kind == "campement"
+		return Carnet.claimed("palette_" + (n: string))
+	end
 	return true
 end
 
@@ -107,6 +120,9 @@ words = function(what: string) : string do
 			return "Une toile blanche attend non loin du premier village : son croquis apprend à courir."
 		end
 		return "Une toile attend chez " + Hints.LANDS[n - 1] + ", au fond d'un de leurs petits lieux : elle apprend une couleur."
+	end
+	if kind == "campement"
+		return "Un campement de peintre chez " + Hints.LANDS[n] + " : sa toile attend " + some(Bag.name((part(what, 2): int))) + "."
 	end
 	if kind == "ronces" || kind == "rocher"
 		land = Map.landAt(n, (part(what, 2): int))

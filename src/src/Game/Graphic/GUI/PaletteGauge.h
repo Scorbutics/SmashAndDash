@@ -2,6 +2,7 @@
 #include <array>
 #include "Graphic/Texture.h"
 #include "Canvas.h"
+#include "../../Gameplay/Control/Endurance.h"
 
 namespace ska {
 	class DrawableContainer;
@@ -30,8 +31,8 @@ private:
 	void render(Ui::Canvas& canvas) const;
 
 	WorldState& m_worldState;
-	mutable std::array<ska::Texture, 5> m_boards;
-	mutable std::array<ska::Texture, 7> m_balls;
+	mutable std::array<ska::Texture, Endurance::MostDabs - 2> m_boards;
+	mutable std::array<ska::Texture, Endurance::MostDabs> m_balls;
 	mutable bool m_loaded = false;
 	Ui::Layer m_layer;
 	unsigned int m_time = 0;

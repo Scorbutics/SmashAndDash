@@ -21,6 +21,12 @@ namespace {
 	bool Small(const std::string& id) {
 		return id.find("_petit_") != std::string::npos;
 	}
+	// A neutral structure (World/Generation/InfiniteFiles : w_poste_<land>, w_campement_<land>) : its picture near it, never a light on the edge
+	// of the screen (found by walking)
+	bool Neutral(const std::string& id) {
+		const auto kind = Kind(id);
+		return kind == "poste" || kind == "campement";
+	}
 	// The faction of a kind of masterpiece (borders::Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees), -1 : none
 	int FactionOf(const std::string& kind) {
 		constexpr const char* Kinds[] = { "atelier", "arbre", "forge", "grotte" };
@@ -93,7 +99,7 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 		if (std::abs(dx) < 18.F && std::abs(dy) < 18.F) {
 			m_near = landmark;
 		}
-		if (!landmark.over && dx * dx + dy * dy < best) {
+		if (!landmark.over && !Neutral(landmark.id) && dx * dx + dy * dy < best) {
 			best = dx * dx + dy * dy;
 			m_far = landmark;
 		}

@@ -1,0 +1,88 @@
+# The old outposts (the design, "Neutral structures") : one in each land, a little inside from its way out to the Beyond (World/Dungeon/Places
+# neutrals ; World/Generation/InfiniteFiles writes it, its picture near it : Graphic/GUI/Landmarks, Menu/landmarks/poste.png). Its crate, once
+# (poste_<land>) : the material of its land, fibre, and an old map : the carnet de route painted around the small dungeons of its land not done.
+# Map event, the first time its chunk loads : Levels/outpost.miniska, place, <x>, <y>, <land>, <small 0 x>, <small 0 y>, <small 1 x>, <small 1 y>
+# (the places of its small dungeons, Places::smalls) ; its crate talked to : use, then the same
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+
+# Sprites/Charsets : its crate (pnj916, the chests of the dungeons) ; 921 : nothing drawn, it blocks (the tent of the picture)
+Crate = 916
+Blocks = 921
+# The material of each land (Data/Items : the Pinceaux the raw pigment, the Racines the amber sap, the Forges the ingot of embers, the Marees
+# the pearl of the tides) ; fibre
+MATERIALS = [14, 11, 12, 13]
+Fiber = 20
+# How far around a small dungeon its map paints (blocks)
+Shown = 14
+
+# The blocks its tent stands on, around its crate (dx, dy)
+TENT = [-2, -1, -1, -1, 0, -1, 1, -1, 2, -1, -2, 0, 2, 0]
+
+# What its characters say when talked to : "use", then the arguments of its event
+talked = function(args: string[]) : string[] do
+	out = ["use"]
+	for(k = 0
+	 k < args.size()
+	 k = k + 1) do
+		out = out + args[k]
+	end
+	return out
+end
+
+place = function(args: string[]) do
+	x = (args[1]: int)
+	y = (args[2]: int)
+	land = args[3]
+	for(k = 0
+	 k < TENT.size() / 2
+	 k = k + 1) do
+		Character.anchor(Character.addCharacter(0 - Blocks, x + TENT[2 * k], y + TENT[2 * k + 1], "poste_" + land + "_" + (k: string), "Levels/outpost.miniska", talked(args)))
+	end
+	Character.anchor(Character.addCharacter(0 - Crate, x, y, "poste_" + land, "Levels/outpost.miniska", talked(args)))
+end
+
+use = function(args: string[]) do
+	land = (args[3]: int)
+	if Carnet.claim("poste_" + (land: string)) == false
+		GameDialog.message("Un vieux poste abandonné. La caisse est vide.")
+		return
+	end
+	Bag.add(MATERIALS[land], 2)
+	Bag.add(Fiber, 3)
+	GameDialog.message("Un vieux poste abandonné. Dans la caisse : 2 " + Bag.name(MATERIALS[land]) + ", 3 " + Bag.name(Fiber) + ", et une carte ancienne.")
+	shown = 0
+	for(w = 0
+	 w < 2
+	 w = w + 1) do
+		sx = (args[4 + 2 * w]: int)
+		sy = (args[5 + 2 * w]: int)
+		if (sx != 0 || sy != 0) && Engine.variable("petit_" + (land: string) + "_" + (w: string)) == 0
+			Map.paintAt(sx, sy, Shown)
+			shown = shown + 1
+		end
+	end
+	if shown > 0
+		GameDialog.message("Sur la carte, des lieux entourés d'un trait. Ton carnet de route se colore là où ils sont.")
+	end
+	Engine.setVariable("w_poste_" + (land: string) + "_done", 1)
+end
+
+run = function(args: string[]) do
+	if args[0] == "place"
+		place(args)
+		return
+	end
+	# (Talked to : "use" then the arguments of its event)
+	rest = []: string
+	for(k = 1
+	 k < args.size()
+	 k = k + 1) do
+		rest = rest + args[k]
+	end
+	use(rest)
+end

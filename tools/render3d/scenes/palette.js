@@ -3,7 +3,8 @@
 // down around its bottom, to its right (as a toy palette) ; a ball of paint in each, the colours of the seasons first. Seen from above,
 // a little oblique as the world. The design units : the board 200 x 140, its middle (100, 70) at the middle of the picture, a unit a
 // pixel (tile 100 a world unit) ; the sockets of n dabs : PaletteGauge::Socket, the same formula.
-export const COLOURS = ["#4c9a2a", "#e6a01e", "#c8321e", "#2c6ad4", "#7d3fc4", "#1fa88f", "#e8701a"];
+// (The seasons first, then the colours of the camps : Levels/camp.miniska, the pigments of the lands)
+export const COLOURS = ["#4c9a2a", "#e6a01e", "#c8321e", "#2c6ad4", "#7d3fc4", "#1fa88f", "#e8701a", "#8cc63c", "#a8324e", "#5ab4e0", "#c8963c"];
 export const WIDTH = 232, HEIGHT = 180, OBLIQUE = 0.35, THICK = 0.08;
 
 // The middle and the radius of the socket i of n (design units) : evenly along the arc of an ellipse around the thumb hole, from its upper
@@ -20,7 +21,7 @@ export function socket(n, i) {
 	let k = 0;
 	while (k < steps && lengths[k + 1] < want) k++;
 	const [x, y] = point(from + (to - from) * k / steps);
-	return [x, y, n > 6 ? 13 : n > 5 ? 14 : n > 4 ? 16 : 18];
+	return [x, y, n > 9 ? 10 : n > 8 ? 11 : n > 7 ? 12 : n > 6 ? 13 : n > 5 ? 14 : n > 4 ? 16 : 18];
 }
 
 export function build(THREE, S, options = {}) {
@@ -45,7 +46,7 @@ export function build(THREE, S, options = {}) {
 	const top = THICK + 0.025;
 	// The sockets of each count of dabs (only those of the view shown) ; the balls, one a view
 	const sockets = {};
-	for (let n = 3; n <= 7; n++) {
+	for (let n = 3; n <= 11; n++) {
 		const g = new THREE.Group();
 		for (let i = 0; i < n; i++) {
 			const [px, py, r] = socket(n, i);
@@ -74,7 +75,7 @@ export function build(THREE, S, options = {}) {
 	});
 	S.ink(root);
 	const views = [];
-	for (let n = 3; n <= 7; n++) {
+	for (let n = 3; n <= 11; n++) {
 		views.push({ name: `board_${n}`, n, size: [WIDTH, HEIGHT], tile: 100, oblique: OBLIQUE, supersample: 4, target: [0, -0.04], ink: 1.6, brush: Number(options.brush ?? 1) });
 	}
 	COLOURS.forEach((c, k) => views.push({ name: `ball_${k}`, ball: k, size: [48, 48], tile: 100, oblique: OBLIQUE, supersample: 6, target: [0, -OBLIQUE * 0.17], ink: 1.4, wash: 0.5, brush: Number(options.brush ?? 1) }));

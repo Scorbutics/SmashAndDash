@@ -1,3 +1,4 @@
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -45,6 +46,8 @@ struct worldgen::InfiniteWriter::Built {
 	std::vector<Block> thickets;
 	// Its cracked boulders (Levels/boulder.miniska) : the block of the face of the cliff they seal
 	std::vector<Block> boulders;
+	// Its neutral structures (dungeon::Places::neutrals) : the land, which one (0 the outpost, 1 the camp), where it stands
+	std::vector<std::tuple<int, int, Block>> neutrals;
 };
 
 std::optional<std::int64_t> worldgen::InfiniteSeed(const std::string& folder) {
@@ -284,6 +287,49 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				}
 			}
 		}
+		// Its neutral structures : open ground near their place (a structure, the way around it), in the region, the nearest first
+		for (auto land = 0; land < borders::Lands; land++) {
+			for (auto k = 0; k < dungeon::Places::Neutrals; k++) {
+				const auto& place = m_places.neutrals(*m_world)[static_cast<std::size_t>(land)][static_cast<std::size_t>(k)];
+				if (!place || RegionOf(place->first, place->second) != Cell2{ rx, ry }) {
+					continue;
+				}
+				constexpr auto Near = 18;
+				auto best = std::optional<std::tuple<double, int, int>>{};
+				for (auto y = place->second - Near; y <= place->second + Near; y++) {
+					for (auto x = place->first - Near; x <= place->first + Near; x++) {
+						if (RegionOf(x, y) != Cell2{ rx, ry } || FloorMod(x, Chunk) < 4 || FloorMod(x, Chunk) > Chunk - 5 || FloorMod(y, Chunk) < 4 || FloorMod(y, Chunk) > Chunk - 5
+							|| m_borders->landAt(x, y) != static_cast<borders::Land>(land) || m_borders->paperAt(x + 0.5, y + 0.5) > -AwayFromPaper) {
+							continue;
+						}
+						const auto rated = std::make_tuple(std::hypot(x - place->first, y - place->second) / Near + H01(x, y, m_seed + 735) * 0.5, y, x);
+						if (best && !(rated < *best)) {
+							continue;
+						}
+						auto ok = true;
+						for (auto j = -3; j <= 2 && ok; j++) {
+							for (auto i = -3; i <= 3 && ok; i++) {
+								ok = built->world->walk(x + i, y + j) && built->world->taken().count({ x + i, y + j }) == 0;
+							}
+						}
+						if (ok) {
+							best = rated;
+						}
+					}
+				}
+				if (!best) {
+					continue;
+				}
+				const auto x = std::get<2>(*best), y = std::get<1>(*best);
+				for (auto j = -4; j <= 3; j++) {
+					for (auto i = -4; i <= 4; i++) {
+						clear.emplace_back(x + i, y + j);
+					}
+				}
+				built->neutrals.emplace_back(land, k, Block{ x, y });
+				cleared = true;
+			}
+		}
 		if (cleared) {
 			built->plan->setClear(clear);
 			built->world = built->plan->build(m_data->shapes, m_data->templates);
@@ -312,6 +358,12 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	}
 	for (const auto& small : built->smalls) {
 		dungeon::Write(small, m_data->corr, m_folder);
+	}
+	// (Their picture near them, Graphic/GUI/Landmarks : w_poste_<land>, w_campement_<land> ; no light on the edge of the screen : found by
+	// walking)
+	for (const auto& [land, k, at] : built->neutrals) {
+		auto landmark = std::ofstream{ (fs::path{ m_folder } / ((k == 0 ? "w_poste_" : "w_campement_") + std::to_string(land) + ".landmark")).string() };
+		landmark << at.first << " " << at.second << "\n";
 	}
 	// The first Croquis (dungeon::WriteFloor its room) : in the region of the start, its canvas a short walk from the village
 	{
@@ -350,6 +402,11 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 			for (const auto& small : built->smalls) {
 				if (near(small.x, small.y, 14)) {
+					return true;
+				}
+			}
+			for (const auto& [land, k, at] : built->neutrals) {
+				if (near(at.first, at.second, 14)) {
 					return true;
 				}
 			}
@@ -419,7 +476,8 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				if ((built->dungeon && near({ built->dungeon->x, built->dungeon->y }, 16))
 					|| std::any_of(built->smalls.begin(), built->smalls.end(), [&](const dungeon::Site& site) { return near({ site.x, site.y }, 14); })
 					|| std::any_of(built->croquis.begin(), built->croquis.end(), [&](const std::pair<int, Block>& c) { return near(c.second, 10); })
-					|| std::any_of(built->thickets.begin(), built->thickets.end(), [&](const Block& b) { return near(b, 12); })) {
+					|| std::any_of(built->thickets.begin(), built->thickets.end(), [&](const Block& b) { return near(b, 12); })
+					|| std::any_of(built->neutrals.begin(), built->neutrals.end(), [&](const std::tuple<int, int, Block>& n) { return near(std::get<2>(n), 14); })) {
 					continue;
 				}
 				faces.emplace_back(H01(x, y, m_seed + 734), x, y);
@@ -585,6 +643,22 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	}
 	for (const auto& small : built.smalls) {
 		dungeon::AddEntrance(small, m_folder, cx, cy);
+	}
+	for (const auto& [land, k, at] : built.neutrals) {
+		const auto [x, y] = at;
+		if (FloorDiv(x, Chunk) != cx || FloorDiv(y, Chunk) != cy) {
+			continue;
+		}
+		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+		out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/" << (k == 0 ? "outpost" : "camp") << ".miniska, place, " << x << ", " << y << ", " << land;
+		// (The outpost : its old map shows where the small dungeons of its land are, Levels/outpost.miniska)
+		if (k == 0) {
+			for (const auto& small : m_places.smalls(*m_world)[static_cast<std::size_t>(land)]) {
+				out << ", " << (small ? small->entrance.first : 0) << ", " << (small ? small->entrance.second : 0);
+			}
+		}
+		out << "\n";
 	}
 	for (const auto& [x, y] : built.boulders) {
 		if (FloorDiv(x, Chunk) == cx && FloorDiv(y, Chunk) == cy) {

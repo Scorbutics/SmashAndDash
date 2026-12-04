@@ -45,6 +45,14 @@ run = function(args: string[]) do
 	Carnet.forget()
 	Engine.forget()
 
+	# A painter's camp (Levels/camp.miniska) : its canvas waits for a pigment, noted ; finished (palette_<land>) : crossed out
+	Bag.names["24"] = "Ocre"
+	Test.check(Notes.remember("campement_3_24"), "the camp noted")
+	Test.equal(Notes.notes()[0], "Un campement de peintre chez les Marées : sa toile attend de l'Ocre.", "its words")
+	Carnet.claim("palette_3")
+	Test.check(Notes.notes()[0][0] == "~", "finished : crossed out")
+	Carnet.forget()
+
 	# A thicket met and not cut : noted, where it is in words (its land), crossed out once cut
 	Map.setLand(1)
 	Test.check(Notes.remember("ronces_100_200"), "the thicket noted")

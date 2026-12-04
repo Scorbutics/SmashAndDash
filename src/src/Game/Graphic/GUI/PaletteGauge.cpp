@@ -32,7 +32,7 @@ std::array<float, 3> PaletteGauge::Socket(const int n, const int i) {
 		k++;
 	}
 	const auto at = point(From + (To - From) * static_cast<float>(k) / Steps);
-	return { at[0], at[1], n > 6 ? 13.F : n > 5 ? 14.F : n > 4 ? 16.F : 18.F };
+	return { at[0], at[1], n > 9 ? 10.F : n > 8 ? 11.F : n > 7 ? 12.F : n > 6 ? 13.F : n > 5 ? 14.F : n > 4 ? 16.F : 18.F };
 }
 
 void PaletteGauge::refresh(const unsigned int ellapsedTime) {
@@ -52,10 +52,10 @@ void PaletteGauge::graphicUpdate(ska::DrawableContainer& drawables) {
 
 void PaletteGauge::render(Ui::Canvas& canvas) const {
 	if (!m_loaded) {
-		for (auto n = 3; n <= 7; n++) {
+		for (auto n = 3; n <= Endurance::MostDabs; n++) {
 			m_boards[static_cast<std::size_t>(n - 3)].load("./Menu/palette/board_" + std::to_string(n) + ".png");
 		}
-		for (auto k = 0; k < 7; k++) {
+		for (auto k = 0; k < Endurance::MostDabs; k++) {
 			m_balls[static_cast<std::size_t>(k)].load("./Menu/palette/ball_" + std::to_string(k) + ".png");
 		}
 		m_loaded = true;

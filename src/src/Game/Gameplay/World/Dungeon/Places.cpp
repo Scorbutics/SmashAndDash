@@ -248,3 +248,75 @@ const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::
 	}
 	return *m_smalls;
 }
+
+const std::array<std::array<std::optional<worldgen::Block>, dungeon::Places::Neutrals>, borders::Lands>& dungeon::Places::neutrals(worldgen::Infinite& plain) const {
+	if (m_neutrals) {
+		return *m_neutrals;
+	}
+	m_neutrals.emplace();
+	if (m_borders == nullptr) {
+		return *m_neutrals;
+	}
+	const auto& plan = m_borders->plan();
+	const auto [sx, sy] = plan.start;
+	const auto home = worldgen::RegionOf(sx, sy);
+	const auto& smalls = this->smalls(plain);
+	constexpr auto Step = 8;
+	constexpr auto Away = 12.;
+	const auto reach = plan.outer + 120;
+	for (auto l = 0; l < borders::Lands; l++) {
+		const auto land = static_cast<borders::Land>(l);
+		auto mx = 0., my = 0.;
+		auto dry = std::vector<worldgen::Block>{};
+		for (auto y = sy - reach; y <= sy + reach; y += Step) {
+			for (auto x = sx - reach; x <= sx + reach; x += Step) {
+				if (m_borders->landAt(x, y) != land) {
+					continue;
+				}
+				const auto a = std::atan2(y - sy, x - sx);
+				mx += std::cos(a);
+				my += std::sin(a);
+				const auto region = worldgen::RegionOf(x, y);
+				const auto nearSmall = std::any_of(smalls[static_cast<std::size_t>(l)].begin(), smalls[static_cast<std::size_t>(l)].end(), [x = x, y = y](const std::optional<Small>& s) {
+					return s && std::hypot(s->entrance.first - x, s->entrance.second - y) < 60.;
+				});
+				if (region != home && m_masterpieces.count({ region.first, region.second }) == 0 && !nearSmall && plain.ocean(x, y) == worldgen::Sea::None
+					&& m_borders->paperAt(x + 0.5, y + 0.5) < -Away) {
+					dry.emplace_back(x, y);
+				}
+			}
+		}
+		if (dry.empty()) {
+			continue;
+		}
+		const auto middle = std::atan2(my, mx);
+		// (The outpost : 50 blocks inside from the way out of the land to the Beyond ; the camp : the middle of the land)
+		auto targets = std::array<std::pair<double, double>, Neutrals>{};
+		const auto out = std::find_if(plan.crossings.begin(), plan.crossings.end(), [land](const borders::Crossing& c) { return c.line == 1 && c.a == land; });
+		const auto radius = (plan.valley + plan.outer) / 2.;
+		if (out != plan.crossings.end()) {
+			const auto d = std::max(1., std::hypot(out->at.first - sx, out->at.second - sy));
+			targets[0] = { out->at.first - (out->at.first - sx) / d * 50., out->at.second - (out->at.second - sy) / d * 50. };
+		} else {
+			targets[0] = { sx + plan.outer * 0.8 * std::cos(middle), sy + plan.outer * 0.8 * std::sin(middle) };
+		}
+		targets[1] = { sx + radius * std::cos(middle), sy + radius * std::sin(middle) };
+		auto& chosen = (*m_neutrals)[static_cast<std::size_t>(l)];
+		for (std::size_t k = 0; k < Neutrals; k++) {
+			auto best = std::optional<std::pair<double, worldgen::Block>>{};
+			for (const auto& b : dry) {
+				if (k == 1 && chosen[0] && std::hypot(b.first - chosen[0]->first, b.second - chosen[0]->second) < 80.) {
+					continue;
+				}
+				const auto d = std::hypot(b.first - targets[k].first, b.second - targets[k].second);
+				if (!best || d < best->first) {
+					best = std::pair{ d, b };
+				}
+			}
+			if (best) {
+				chosen[k] = best->second;
+			}
+		}
+	}
+	return *m_neutrals;
+}
