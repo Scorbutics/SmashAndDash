@@ -457,9 +457,19 @@ closed = function(faction: int) : string do
 	if faction < STROKED.size() && STROKED[faction] && Etude.remember(faction) < Strokes
 		# (Where its Etudes are : hints, Levels/hints.miniska ; never an arrow)
 		player = Engine.entity("trainer")
+		# (Only the Etudes the trainer can cross now, their two colours known ; none : not for now, where its colours lead first. All of
+		# them listed sent a player of the Pinceaux, autumn only, to the Etudes of the Racines)
 		told = ""
-		Hints.missing(faction, Map.blockX(player), Map.blockY(player)) | (hint, k) do
+		Hints.crossableMissing(faction, Map.blockX(player), Map.blockY(player)) | (hint, k) do
 			told = told + "¤- " + hint
+		end
+		if told == ""
+			later = UNFINISHED[faction] + "¤Pas pour le moment : ses Études demandent des couleurs que tu ne connais pas encore."
+			way = Hints.ownWay()
+			if way.size() > 0
+				later = later + "¤" + way
+			end
+			return later
 		end
 		return UNFINISHED[faction] + "¤Il lui manque deux traits : les Études " + NEIGHBOURS[faction] + ", aux passages vers leurs voisins, les lui donneraient." + told
 	end

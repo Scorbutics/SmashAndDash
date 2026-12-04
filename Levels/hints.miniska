@@ -207,6 +207,70 @@ missing = function(land: int, x: int, y: int) : string[] do
 	return found
 end
 
+# The colours of the crossing k known, all of them (an Etude : its two seasons)
+crossable = function(k: int) : bool do
+	tints = 0
+	Map.crossings() | (line, i) do
+		if field(line, 0) == k
+			tints = field(line, 5)
+		end
+	end
+	if tints == 0
+		return false
+	end
+	bit = 1
+	all = true
+	for(s = 0
+	 s < 4
+	 s = s + 1) do
+		if (tints / bit) % 2 == 1 && Carnet.claimed("teinte_" + (s: string)) == false
+			all = false
+		end
+		bit = bit * 2
+	end
+	return all
+end
+
+# The Etudes a land still needs that the trainer can cross now (their two colours known), as hints from (x, y)
+crossableMissing = function(land: int, x: int, y: int) : string[] do
+	found = []: string
+	Map.etudes() | (line, k) do
+		a = field(line, 1)
+		b = field(line, 2)
+		if (a == land || b == land) && Carnet.claimed(stroke(a, b)) == false && crossable(field(line, 0))
+			found = found + etude(line, x, y)
+		end
+	end
+	return found
+end
+
+# Where the colours known lead first : the way out of the valley one of them opens, not open yet ("" : none)
+ownWay = function() : string do
+	told = ""
+	at = home()
+	for(s = 0
+	 s < 4
+	 s = s + 1) do
+		k = opensWhich(s)
+		if told == "" && Carnet.claimed("teinte_" + (s: string)) && k >= 0 && Engine.variable("passage_" + (k: string)) != s + 1
+			Map.crossings() | (line, i) do
+				if field(line, 0) == k
+					land = field(line, 1)
+					if land == Valley
+						land = field(line, 2)
+					end
+					told = "Ta couleur t'ouvre d'abord le passage vers " + LANDS[land]
+					if at.size() == 2
+						told = told + ", vers " + compass(field(line, 3) - at[0], field(line, 4) - at[1]) + " de la vallée"
+					end
+					told = told + "."
+				end
+			end
+		end
+	end
+	return told
+end
+
 # The nearest Etude not crossed yet from (x, y) : its crossing (-1 : none)
 nearestWhich = function(x: int, y: int) : int do
 	best = 0 - 1
