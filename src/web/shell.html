@@ -64,6 +64,8 @@
 		<button id="fullscreen" type="button">Plein écran</button>
 		<button id="journal" type="button">Copier le journal</button>
 		<button id="export" type="button">Exporter les sauvegardes</button>
+		<button id="import" type="button">Importer des sauvegardes</button>
+		<input id="importFile" type="file" accept=".zip,application/zip" hidden>
 	</div>
 </main>
 <div id="pad">
@@ -230,6 +232,91 @@
 			event.target.textContent = "Export impossible";
 		}
 		canvas.focus();
+	});
+	// Saves imported from a zip (the export of this page, or a zip of save folders) : a save is a folder with its trainer.ini, named
+	// after that folder ; written in the saves of the browser, stored, then the page loaded again (the title lists them, no game writes over
+	// them meanwhile). Its files stored (0) or deflated (8 : the zips of the other tools ; DecompressionStream)
+	async function unzip(bytes) {
+		const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+		let end = bytes.length - 22;
+		while (end >= 0 && view.getUint32(end, true) !== 0x06054b50) end--;
+		if (end < 0) throw new Error("not a zip");
+		const count = view.getUint16(end + 10, true);
+		let at = view.getUint32(end + 16, true);
+		const files = [];
+		for (let k = 0; k < count; k++) {
+			if (view.getUint32(at, true) !== 0x02014b50) throw new Error("a damaged zip");
+			const method = view.getUint16(at + 10, true), packed = view.getUint32(at + 20, true);
+			const nameLength = view.getUint16(at + 28, true), extra = view.getUint16(at + 30, true), comment = view.getUint16(at + 32, true);
+			const local = view.getUint32(at + 42, true);
+			const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
+			at += 46 + nameLength + extra + comment;
+			if (name.endsWith("/")) continue;
+			const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+			let data = bytes.subarray(start, start + packed);
+			if (method === 8) data = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+			else if (method !== 0) throw new Error("a file packed in a way the page cannot read : " + name);
+			files.push([name, data]);
+		}
+		return files;
+	}
+	// The saves of the files of a zip : { name : [[path in the save, bytes]...] }
+	function savesOf(files) {
+		const roots = files.map(([name]) => name).filter((name) => name.split("/").pop() === "trainer.ini")
+			.map((name) => name.slice(0, name.length - "trainer.ini".length));
+		const saves = {};
+		for (const root of roots) {
+			const save = root.split("/").filter((p) => p).pop();
+			if (!save || save === "new_game" || root.includes("__MACOSX")) continue;
+			saves[save] = files.filter(([name]) => name.startsWith(root) && !name.split("/").includes("..")).map(([name, data]) => [name.slice(root.length), data]);
+		}
+		return saves;
+	}
+	function writeSaves(saves, replace) {
+		const fs = Module.FS, written = [];
+		for (const [save, files] of Object.entries(saves)) {
+			const folder = STORED_SAVES + "/" + save;
+			if (fs.analyzePath(folder).exists) {
+				if (!replace(save)) continue;
+				removeTree(fs, folder);
+			}
+			for (const [path, data] of files) {
+				const target = folder + "/" + path;
+				fs.mkdirTree(target.slice(0, target.lastIndexOf("/")));
+				fs.writeFile(target, data);
+			}
+			written.push(save);
+		}
+		return written;
+	}
+	// (The tools : a zip as base64, the saves that exist replaced ; the names of those written)
+	window.importSavesBase64 = async (text) => {
+		const bytes = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+		return writeSaves(savesOf(await unzip(bytes)), () => true);
+	};
+	const importFile = document.getElementById("importFile");
+	document.getElementById("import").addEventListener("click", () => importFile.click());
+	importFile.addEventListener("change", async () => {
+		const button = document.getElementById("import");
+		try {
+			const file = importFile.files[0];
+			if (!file) return;
+			const saves = savesOf(await unzip(new Uint8Array(await file.arrayBuffer())));
+			if (Object.keys(saves).length === 0) {
+				button.textContent = "Aucune sauvegarde dans ce fichier";
+				return;
+			}
+			const written = writeSaves(saves, (save) => confirm("La sauvegarde « " + save + " » existe déjà. La remplacer ?"));
+			if (written.length === 0) return;
+			button.textContent = "Importé : " + written.join(", ");
+			// (Stored, then the page again : the title lists them)
+			Module.FS.syncfs(false, () => location.reload());
+		} catch (e) {
+			console.warn("The saves cannot be imported", e);
+			button.textContent = "Import impossible : " + e.message;
+		} finally {
+			importFile.value = "";
+		}
 	});
 	document.getElementById("journal").addEventListener("click", async (event) => {
 		const text = navigator.userAgent + "\n" + JOURNAL.join("\n");
