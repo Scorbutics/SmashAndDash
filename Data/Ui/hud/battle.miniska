@@ -192,11 +192,15 @@ bond = function() : bool do
 	Screen.bindShown(call, "bond.call")
 	# The call : what the trainer can say
 	w = 470
-	calls = Screen.panel(0, "sheet", 40, 255, Screen.width() / 2 - w / 2, Screen.height() - 4 * SlotH - 40, w, 96)
+	calls = Screen.panel(0, "sheet", 40, 255, Screen.width() / 2 - w / 2, Screen.height() - 4 * SlotH - 62, w, 118)
 	Screen.bindShown(calls, "bond.calling")
 	title(calls, "Que dit le dresseur ?", 22, "seal", "center", w / 2, 10)
 	note(calls, "1 - 4 : technique déchaînée", 17, "ink", "center", w / 2, 40)
-	note(calls, "Esp : Tiens bon !    T : Relais !    F : se taire", 17, "ink", "center", w / 2, 62)
+	note(calls, "Esp : Tiens bon !    T : Relais !", 17, "ink", "center", w / 2, 62)
+	duel = note(calls, "F : Duel !", 19, "seal", "center", w / 2, 86)
+	Screen.bindShown(duel, "bond.duel")
+	silent = note(calls, "F : se taire", 17, "ink", "center", w / 2, 87)
+	Screen.bindShown(silent, "bond.silent")
 	return true
 end
 

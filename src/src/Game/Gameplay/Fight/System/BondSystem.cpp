@@ -100,13 +100,32 @@ void BondSystem::open() {
 	m_silent = false;
 	m_relay = false;
 	m_stage.bondCall = m_worldState.getBattleRules().bondCallTime();
+	m_stage.duelOpen = preparing();
 	m_stage.slowMotion(0.15F, m_stage.bondCall);
 	m_stage.sound(BattleSound::BondCharge);
 }
 
 void BondSystem::close() {
 	m_stage.bondCall = 0;
+	m_stage.duelOpen = false;
 	m_stage.slowMotion(1.F, 0);
+}
+
+bool BondSystem::preparing() const {
+	const auto opponent = m_componentAccessor.get<FighterComponent>(m_stage.player).opponent;
+	if (!standing(opponent)) {
+		return false;
+	}
+	const auto& enemy = m_componentAccessor.get<FighterComponent>(opponent);
+	return (enemy.windUp > 0 && enemy.pendingSkill >= 0) || enemy.dashAttack.active();
+}
+
+void BondSystem::duel() {
+	m_stage.bond = 0;
+	m_stage.duelAsked = true;
+	MarkText(m_entities, m_stage, m_stage.player, "Duel !", 1);
+	m_stage.sound(BattleSound::BondRelease);
+	SLOG(ska::LogLevel::Info) << "Battle : the trainer calls, Duel";
 }
 
 void BondSystem::rescue() {
@@ -185,6 +204,8 @@ void BondSystem::refresh(unsigned int ellapsedTime) {
 				return;
 			}
 			const auto& skills = m_entities.getComponent<SkillsHolderComponent>(m_stage.player).skills;
+			// (Seen preparing once during the call : it stays asked, its attack may go in the meantime)
+			m_stage.duelOpen = m_stage.duelOpen || preparing();
 			if (m_relay) {
 				// (The gauge is spent once one comes in : SwitchSystem)
 				close();
@@ -196,6 +217,9 @@ void BondSystem::refresh(unsigned int ellapsedTime) {
 			} else if (m_chosen >= 0 && skills[static_cast<std::size_t>(m_chosen)].particleNumber > 0 && free()) {
 				close();
 				start(m_chosen);
+			} else if (m_silent && m_stage.duelOpen) {
+				close();
+				duel();
 			} else if (m_silent || m_stage.bondCall <= ellapsedTime) {
 				close();
 			} else {

@@ -78,6 +78,17 @@ void ClashSystem::watch() {
 		}
 	}
 
+	// "Duel !" (BondSystem) : the call of the trainer, now
+	if (m_stage.duelAsked) {
+		m_stage.duelAsked = false;
+		if (standing(opponent)) {
+			m_collided = true;
+			SLOG(ska::LogLevel::Info) << "Battle : a duel, a clash";
+			start(opponent);
+			return;
+		}
+	}
+
 	// An opening : an attack went through the dodge of the Pokemon of the player, at its start
 	for (const auto& passed : std::exchange(m_stage.passed, {})) {
 		if (ready && passed.target == player && standing(passed.attacker) && m_componentAccessor.get<FighterComponent>(passed.attacker).team != fighter.team &&

@@ -17,7 +17,8 @@ class BattleSystem;
 // slowed while the player chooses (BattleStage::bondCall) : a skill key unleashes that skill (a cinematic :
 // BattleStage::cinematic, drawn by GUIBattle, framed by BattleCameraSystem ; the battle stops, the trainer calls the skill,
 // a ring closes on the Pokemon : F again when it closes is a perfect timing ; its hits stronger, shaped by its kind), the
-// dodge key is "Tiens bon !" (out of the stun, the souffle full). Played by the AI (SAD_BATTLE_AUTOPLAY) : as soon as full,
+// dodge key is "Tiens bon !" (out of the stun, the souffle full), F again while the opponent prepares an attack is "Duel !"
+// (a clash, now). Played by the AI (SAD_BATTLE_AUTOPLAY) : as soon as full,
 // the skill that hurts the opponent the most, or "Tiens bon !" when stunned and low.
 class BondSystem :
 	public ska::System<ska::RequiredComponent<FighterComponent, BattleComponent, ska::PositionComponent, ska::HitboxComponent>, ska::PossibleComponent<>>,
@@ -47,6 +48,10 @@ private:
 	void close();
 	void start(int skill);
 	void rescue();
+	// "Duel !" : a clash with the opponent, now
+	void duel();
+	// The opponent of the Pokemon of the player prepares an attack
+	bool preparing() const;
 	void press(bool perfect);
 	void release();
 
@@ -55,7 +60,7 @@ private:
 	BattleStage& m_stage;
 	BattleSystem& m_battle;
 	bool m_requested = false;
-	// The keys of the call : a skill chosen (-1 : none), "Tiens bon !", nothing
+	// The keys of the call : a skill chosen (-1 : none), "Tiens bon !", F again
 	int m_chosen = -1;
 	bool m_rescue = false;
 	bool m_silent = false;

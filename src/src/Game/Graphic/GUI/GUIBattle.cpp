@@ -553,6 +553,8 @@ void GUIBattle::layOut() {
 	model.set("bond.full", standing && full ? 1.F : 0.F);
 	model.set("bond.call", standing && full && !m_stage.cinematic.active && m_stage.bondCall == 0 ? 1.F : 0.F);
 	model.set("bond.calling", m_stage.bondCall > 0 ? 1.F : 0.F);
+	model.set("bond.duel", m_stage.bondCall > 0 && m_stage.duelOpen ? 1.F : 0.F);
+	model.set("bond.silent", m_stage.bondCall > 0 && !m_stage.duelOpen ? 1.F : 0.F);
 }
 
 void GUIBattle::renderBanner(ska::Renderer& renderer) const {

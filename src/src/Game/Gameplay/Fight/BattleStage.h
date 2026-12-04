@@ -420,6 +420,9 @@ public:
 	BattleTurn turn;
 	// A clash asked by a script (Battle.clash) : ClashSystem starts it
 	bool clashRequested = false;
+	// The "Duel !" of the Lien : the call open, the opponent seen preparing an attack (it can be asked) ; asked (ClashSystem)
+	bool duelOpen = false;
+	bool duelAsked = false;
 	// The last wild Pokemon out of the fight was captured (not K.O.) : the battle is won by a capture, its name
 	bool captured = false;
 	std::string capturedName;

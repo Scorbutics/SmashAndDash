@@ -6,6 +6,7 @@
 #     skill on itself heals its status
 #   the dodge key : "Tiens bon !" : out of the stun, its souffle full
 #   the switch key : "Relais !" : another Pokemon comes in attacking (Data/Battle/switch.miniska)
+#   F again, the opponent seen preparing an attack : "Duel !" : a clash (clash.miniska) ; else nothing is said
 # Called by the battle (it cannot wait).
 
 # How much an event fills the gauge (the other events : not at all)
