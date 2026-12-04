@@ -1,7 +1,9 @@
 // tools/dungeon-put : writes a dungeon (its floors, its landmark) in the world of a run, without generating a region.
-// sad_dungeon_put <faction> <seed> <level> <id> <map> <x> <y> <corr.png> <folder> : its way out, the block <x> <y> of <map>
+// sad_dungeon_put <faction> <seed> <level> <id> <map> <x> <y> <corr.png> <folder> : its way out, the block <x> <y> of <map> (an id w_<kind>_petit_<n> : a small
+// dungeon of a land, World/Dungeon/Layout GenerateSmall)
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include "Game/Gameplay/World/Dungeon/DungeonFiles.h"
 
 int main(int argc, char** argv) {
@@ -15,7 +17,13 @@ int main(int argc, char** argv) {
 	site.place.map = argv[5];
 	site.place.x = std::atoi(argv[6]);
 	site.place.y = std::atoi(argv[7]);
-	site.layout = dungeon::Generate(site.place.theme, std::strtoull(argv[2], nullptr, 10));
+	// (A small dungeon of a land, by its name : w_<kind>_petit_<n> ; as the first one of the Racines, its guardian the pruning hook)
+	if (site.place.id.find("_petit_") != std::string::npos) {
+		site.place.small = 2;
+		site.layout = dungeon::GenerateSmall(site.place.theme, std::strtoull(argv[2], nullptr, 10));
+	} else {
+		site.layout = dungeon::Generate(site.place.theme, std::strtoull(argv[2], nullptr, 10));
+	}
 	// (Where it would stand : the block of the world)
 	auto cx = 0, cy = 0;
 	std::sscanf(argv[5], "w_%d_%d", &cx, &cy);

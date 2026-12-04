@@ -17,6 +17,10 @@ namespace {
 		const auto from = id.find('_') + 1;
 		return id.substr(from, id.find('_', from) - from);
 	}
+	// A small dungeon of a land (World/Dungeon/DungeonFiles SmallId : w_<kind>_petit_<land><which>) : its own picture, smaller, never a sketch
+	bool Small(const std::string& id) {
+		return id.find("_petit_") != std::string::npos;
+	}
 	// The faction of a kind of masterpiece (borders::Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees), -1 : none
 	int FactionOf(const std::string& kind) {
 		constexpr const char* Kinds[] = { "atelier", "arbre", "forge", "grotte" };
@@ -66,7 +70,7 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 					landmark.sketch = variable(landmark.id + "_grattee") == 0;
 					landmark.over = landmark.over || variable("tour_blanche") == 0;
 				}
-				if (const auto faction = FactionOf(Kind(landmark.id)); faction >= 0) {
+				if (const auto faction = FactionOf(Kind(landmark.id)); faction >= 0 && !Small(landmark.id)) {
 					landmark.strokes = m_worldState.getSaveGame().getGameVariable("traits_" + std::to_string(faction));
 				}
 				m_all.push_back(landmark);
@@ -138,8 +142,9 @@ void Landmarks::renderTree(Ui::Canvas& canvas) const {
 		return;
 	}
 	// (Unfinished : its sketch, when it has one)
-	const auto* unfinished = m_near->strokes < 2 ? picture(kind + "_" + std::to_string(std::max(0, m_near->strokes))) : nullptr;
-	const auto& shown = m_near->sketch ? *picture("blanche") : unfinished != nullptr && unfinished->getWidth() > 0 ? *unfinished : *picture(kind);
+	const auto small = Small(m_near->id);
+	const auto* unfinished = m_near->strokes < 2 && !small ? picture(kind + "_" + std::to_string(std::max(0, m_near->strokes))) : nullptr;
+	const auto& shown = m_near->sketch ? *picture("blanche") : unfinished != nullptr && unfinished->getWidth() > 0 ? *unfinished : *picture(small ? kind + "_petit" : kind);
 	const auto& camera = m_worldState.getCamera().getDisplay();
 	const auto size = static_cast<int>(WorldStreamer::BlockSize);
 	const auto x = m_near->x * size + size / 2 - camera.x - static_cast<int>(shown.getWidth()) / 2;

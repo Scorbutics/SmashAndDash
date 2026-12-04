@@ -1,0 +1,37 @@
+# The abilities of exploration (Levels/abilities.miniska) : a tool of the bag and a type of the team ; the brambles they cut and the note left when
+# they cannot be (Levels/bramble.miniska, Levels/notes.miniska). In the game : tools/case bramble
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+Map = import "bind:game.map"
+Party = import "bind:game.party"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Abilities = import "wd:Levels/abilities"
+Notes = import "wd:Levels/notes"
+
+run = function(args: string[]) do
+	Engine.forget()
+	Carnet.forget()
+	Party.setSize(2)
+
+	# Cut : the pruning hook and a Plante, both
+	Party.setType("Plante")
+	Test.check(Abilities.cut() == false, "a Plante, no hook : no")
+	Bag.add(Abilities.Hook, 1)
+	Test.check(Abilities.cut(), "the hook and a Plante : cut")
+	Party.setType("Feu")
+	Test.check(Abilities.cut() == false, "the hook, no Plante : no")
+	Party.setType("Plante")
+	Test.check(Abilities.taught(Abilities.Hook).size() > 0, "the hook says what it does")
+	Test.equal(Abilities.taught(2), "", "a ball teaches nothing")
+
+	# A thicket met and not cut : noted, where it is in words (its land), crossed out once cut
+	Map.setLand(1)
+	Test.check(Notes.remember("ronces_100_200"), "the thicket noted")
+	all = Notes.notes()
+	Test.equal(all[0], "Des ronces épaisses gardent une clairière chez les Racines : il faudrait de quoi les couper, et un Pokémon de type Plante.", "its words")
+	Map.setLand(5)
+	Test.equal(Notes.notes()[0], "Des ronces épaisses gardent une clairière au-delà des terres : il faudrait de quoi les couper, et un Pokémon de type Plante.", "in the Beyond")
+	Engine.setVariable("ronces_100_200", 1)
+	Test.check(Notes.notes()[0][0] == "~", "cut : crossed out")
+end

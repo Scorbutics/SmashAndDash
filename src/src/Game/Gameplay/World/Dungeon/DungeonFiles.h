@@ -28,6 +28,11 @@ namespace dungeon {
 	// "places" : which regions have a dungeon, of what kind (World/Dungeon/Places)
 	std::optional<Site> SiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const Places& places, int rx, int ry, std::pair<int, int> start,
 		std::optional<std::pair<int, int>> near = {}, const std::function<bool(int, int)>& open = {});
+	// A small dungeon of a land (Places::smalls : its land, which one), its door on open ground near its place there ; none : no room for it
+	std::optional<Site> SmallSiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const Places& places, int land, int which,
+		const std::function<bool(int, int)>& open = {});
+	// Its names (its maps <id>_<floor>, its game variables <id>_...) : w_<kind of its theme>_petit_<land><which>
+	std::string SmallId(const std::string& kind, int land, int which);
 	// Its floors (maps of the world)
 	void Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder);
 	// One floor as a map of the world (<folder>/<its name>) : its layers, its light, its chipset (Resources/Dungeon/<kind>.png), its events ;

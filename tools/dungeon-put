@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""tools/dungeon-put <kind>[:<seed>] [--level N] [--run NAME] [--roof] [--shot] : a dungeon in a warm game (tools/warm.py), its player at its entrance, in about 2 s :
-no region is generated (--roof : on the roof of a tower). Its floors : w_<kind>_<n>_<seed>_<floor> (printed). Kinds : arbre forge grotte atelier fleche. --shot : a picture of each room (all its
+"""tools/dungeon-put <kind>[:<seed>] [--small] [--level N] [--run NAME] [--roof] [--shot] : a dungeon in a warm game (tools/warm.py), its player at its entrance, in about 2 s :
+no region is generated (--roof : on the roof of a tower ; --small : a small dungeon of a land, w_<kind>_petit_<n>, its guardian the pruning hook). Its floors : w_<kind>_<n>_<seed>_<floor> (printed). Kinds : arbre forge grotte atelier fleche. --shot : a picture of each room (all its
 things there), in one sheet. Then : tools/dungeon-ctl <run> all --id <its name> (run : "case1" by default).
 tools/dungeon-put --sheet <kind> : what it is drawn with, without the game : its tiles, its first floors, the things of its rooms."""
 import glob
@@ -25,7 +25,7 @@ def put(kind, seed, level, world):
     """Its first floor, its entrance, how many floors."""
     exe = next(p for p in (f"{ROOT}/build/bin/sad_dungeon_put", f"{ROOT}/build/tmp/sad_dungeon_put") if os.path.exists(p))
     # (A name of its own each time : the variables of a game kept warm)
-    ident = f"w_{kind}_{int(time.time() * 10) % 1000000}_{seed}"
+    ident = f"w_{kind}_petit_{int(time.time() * 10) % 1000000}{seed}" if "--small" in sys.argv else f"w_{kind}_{int(time.time() * 10) % 1000000}_{seed}"
     for d in glob.glob(f"{world}/w_{kind}_*_{seed}_*"):
         subprocess.run(["rm", "-rf", d])
     out = subprocess.run([exe, str(KINDS[kind]), str(seed), str(level), ident, PLACE[0], str(PLACE[1]), str(PLACE[2]), f"{ROOT}/Resources/Chipsets/corr.png", world],
@@ -102,7 +102,8 @@ def main():
     bx, by = (int(v) for v in open(f"{world}/{floor[:-2]}.landmark").read().split())
     g.warp(*PLACE[:1], PLACE[1], PLACE[2] + 2)
     g.eval(f'e = Engine.entity("{floor[:-2]}_entrance_0")\nif Engine.exists(e)\nCharacter.remove(e)\nend\nDev.reply("")')
-    g.eval(f'Engine.script("./Levels/dungeon.miniska", ["place", "entrance", "{bx}", "{by}", "{floor[:-2]}", "0", "{floor}", "{x}", "{y}", "{KINDS[kind]}"])\nDev.reply("")')
+    small = ', "2"' if "--small" in sys.argv else ""
+    g.eval(f'Engine.script("./Levels/dungeon.miniska", ["place", "entrance", "{bx}", "{by}", "{floor[:-2]}", "0", "{floor}", "{x}", "{y}", "{KINDS[kind]}"{small}])\nDev.reply("")')
     if kind == "fleche" and "--closed" not in sys.argv:
         g.eval(f'Carnet.claim("{floor[:-2]}_foudre")\nDev.reply("")')
     g.wait(200)

@@ -44,6 +44,8 @@ namespace dungeon {
 			int theme = 0;
 		};
 		const std::array<std::array<std::optional<Small>, 2>, borders::Lands>& smalls(worldgen::Infinite& plain) const;
+		// The small dungeons in the game (the others : the lab only, until they are built) : the first one of the Racines
+		static bool SmallBuilt(int land, int which) { return land == static_cast<int>(borders::Land::Racines) && which == 0; }
 
 	private:
 		bool inside(int rx, int ry) const;

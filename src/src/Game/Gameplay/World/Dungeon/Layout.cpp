@@ -28,6 +28,8 @@ namespace {
 		Random random;
 		Layout layout;
 		std::map<std::tuple<int, int, int>, int> cells;
+		// The small story (a small dungeon of a land : GenerateSmall)
+		bool small = false;
 
 		bool free(int floor, int x, int y) const {
 			return floor >= 0 && floor < layout.floors && x >= 0 && x < theme.width && y >= 0 && y < theme.height && cells.count({ floor, x, y }) == 0;
@@ -116,6 +118,11 @@ namespace {
 		// The way : what closes each part
 		std::vector<Step> story(bool first) {
 			const auto& types = theme.types;
+			if (small) {
+				// (A key, then up the stairs behind an obstacle of a type ; its guardian at the end)
+				layout.floors = 2;
+				return { { Lock::Key, "", false }, { Lock::Type, types[static_cast<std::size_t>(random.below(static_cast<int>(types.size())))], true } };
+			}
 			const auto one = random.below(static_cast<int>(types.size()));
 			const auto two = (one + 1 + random.below(static_cast<int>(types.size()) - 1)) % static_cast<int>(types.size());
 			const auto& a = types[static_cast<std::size_t>(one)];
@@ -162,7 +169,7 @@ namespace {
 			layout.entrance = add(0, theme.width / 2, theme.height - 1, 0);
 			layout.rooms[0].kind = RoomKind::Entrance;
 			for (auto part = 0; part <= last; part++) {
-				const auto wanted = first ? 3 + random.below(2) : 2 + random.below(3);
+				const auto wanted = small ? 2 + random.below(2) : first ? 3 + random.below(2) : 2 + random.below(3);
 				if (part > 0) {
 					const auto& step = steps[static_cast<std::size_t>(part - 1)];
 					if (step.lock == Lock::Champion) {
@@ -216,6 +223,10 @@ namespace {
 				return false;
 			}
 			layout.rooms[static_cast<std::size_t>(layout.boss)].kind = RoomKind::Boss;
+			// (The small story : its guardian behind an open door, a rest before it, a treasure)
+			if (small) {
+				return place(last, RoomKind::Rest) && place(random.below(last + 1), RoomKind::Treasure);
+			}
 			layout.doors.back().lock = Lock::Boss;
 			if (!place(last, RoomKind::BossKey) || !(first ? place(last, RoomKind::Rest) : place(last, RoomKind::Rest) || place(last - 1, RoomKind::Rest))) {
 				return false;
@@ -308,6 +319,18 @@ dungeon::Guardian dungeon::ChampionOf(const Theme& theme, const std::uint64_t se
 
 dungeon::Guardian dungeon::BossOf(const Theme& theme, const std::uint64_t seed) {
 	return theme.bosses[static_cast<std::size_t>(Random{ seed ^ 0xB055ULL }.below(static_cast<int>(theme.bosses.size())))];
+}
+
+dungeon::Layout dungeon::GenerateSmall(const Theme& theme, const std::uint64_t seed) {
+	auto random = Random{ seed ^ 0x5A11ULL };
+	for (;;) {
+		auto builder = Builder{ theme, Random{ random.next() }, {}, {}, true };
+		builder.layout.small = true;
+		if (builder.build(false) && Check(theme, builder.layout).empty()) {
+			builder.layout.seed = seed;
+			return builder.layout;
+		}
+	}
 }
 
 dungeon::Layout dungeon::Generate(const Theme& theme, const std::uint64_t seed, const bool first) {

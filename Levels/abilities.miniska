@@ -1,0 +1,33 @@
+# The abilities of exploration (the design, "Exploration abilities" ; World/Dungeon/Route : what the route lab knows of them) : a tool of the
+# bag and a Pokemon of a type in the team (anywhere in it). The tool is the progress, the type the choice of the team. Their tools are given by
+# the guardians of the small dungeons of the lands (Levels/dungeon.miniska SMALL_TOOLS).
+#   cut : the pruning hook (48) and a Plante : the brambles (Levels/bramble.miniska)
+Party = import "bind:game.party"
+Bag = import "bind:game.inventory"
+
+Hook = 48
+
+# A Pokemon of that type in the team
+team = function(type: string) : bool do
+	found = false
+	for(i = 0
+	 i < Party.size()
+	 i = i + 1) do
+		if Party.hasType(i, type)
+			found = true
+		end
+	end
+	return found
+end
+
+cut = function() : bool do
+	return Bag.count(Hook) > 0 && team("Plante")
+end
+
+# What the tool given teaches (said as the guardian drops it)
+taught = function(tool: int) : string do
+	if tool == Hook
+		return "Avec elle et un Pokémon de type Plante dans l'équipe, les ronces épaisses se coupent."
+	end
+	return ""
+end

@@ -19,6 +19,7 @@ Etude = import "wd:Levels/etude"
 Material = import "wd:Levels/material"
 Loot = import "wd:Levels/loot"
 Roof = import "wd:Levels/roof"
+Abilities = import "wd:Levels/abilities"
 
 # The puzzles (Floors.h). The lanterns of a room : the variable <dungeon>_lanterns_<room>, 1 + a bit by lantern lit (0 : as at
 # the start, args[7]) ; touching one changes it and its neighbours. All lit : <dungeon>_solved_<room>
@@ -487,6 +488,18 @@ end
 
 # The tower of the storms : nobody's
 Tower = 4
+# The small dungeons of the lands (World/Dungeon/DungeonFiles SmallSiteOf ; the design, "Inside a land") : their door and their guardian
+# tell which one (2 x its land + which, -1 : a dungeon of a region). Their guardian gives the tool of an ability, once (Data/Items) :
+# the Racines' first, the pruning hook (48). Done, they stay open, in peace
+SMALL_TOOLS = [-1, -1, 48, -1, -1, -1, -1, -1]
+SMALL_DOORS = ["Une hutte de peintre, la porte entrouverte.", "Une souche creuse, une porte dans ses racines.", "Une porte de fer, prise dans la roche.", "Une bouche de grotte, l'eau clapote au fond."]
+SMALL_WAKES = ["Une silhouette se décolle du mur...", "Les racines se resserrent...", "Le métal chauffe et se tord...", "L'eau du bassin se lève..."]
+smallOf = function(args: string[], at: int) : int do
+	if args.size() > at
+		return (args[at]: int)
+	end
+	return -1
+end
 Prism = 42
 
 opened = function(dungeon: string) : string do
@@ -610,6 +623,16 @@ use = function(args: string[]) do
 		faction = 1
 		if args.size() > 9
 			faction = (args[9]: int)
+		end
+		# A small dungeon : never closed ; in peace, open still
+		if smallOf(args, 10) >= 0
+			if Engine.variable(dungeon + "_done") != 0
+				GameDialog.message("Le lieu est en paix.")
+			end
+			if GameDialog.choice(SMALL_DOORS[faction] + " Entrer ?")
+				Map.teleport(args[6], (args[7]: int), (args[8]: int))
+			end
+			return
 		end
 		# In peace, its heart changes the season of its region
 		if Engine.variable(dungeon + "_done") != 0
@@ -954,6 +977,27 @@ use = function(args: string[]) do
 				end
 			else if Carnet.claim(flag(args))
 				Loot.give(Loot.champion(dungeon), "Le gardien laisse derrière lui :")
+			end
+		end
+	else if what == "boss" && smallOf(args, 9) >= 0
+		small = smallOf(args, 9)
+		faction = (args[8]: int)
+		GameDialog.message(SMALL_WAKES[faction])
+		# (A guardian, not a master : the grade of a champion)
+		if fight(args, "champion", (args[7]: int))
+			finish(args)
+			Engine.setVariable(dungeon + "_done", 1)
+			if Carnet.claim(dungeon + "_done")
+				Bag.earn(1000)
+				GameDialog.message("Le lieu est en paix. Vous recevez 1000 pièces.")
+				tool = SMALL_TOOLS[small]
+				if tool >= 0 && Carnet.claim("outil_" + (tool: string))
+					Bag.add(tool, 1)
+					GameDialog.message("Le gardien laisse tomber son outil : " + Bag.name(tool) + " !")
+					GameDialog.message(Abilities.taught(tool))
+				end
+			else
+				GameDialog.message("Le lieu est en paix.")
 			end
 		end
 	else if what == "boss"

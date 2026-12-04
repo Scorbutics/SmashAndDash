@@ -272,6 +272,9 @@ def main():
     if ident and not inside:
         # (Its region not written yet : there first)
         if not os.path.exists(f"{world}/{ident}.landmark"):
+            # (A small dungeon of a land : w_<kind>_petit_<land><which>, its place from tools/route-lab show <seed>)
+            if "_petit_" in ident:
+                fail(f"{ident} : its region is not written yet (tools/route-lab show <seed> : where it is ; warp there first)")
             rx, ry = [int(v) for v in ident.split("_")[2:]]
             game.warp(f"w_{rx * 8 + 4}_{ry * 8 + 4}", 20, 20)
         x, y = [int(v) for v in open(f"{world}/{ident}.landmark").read().split()]

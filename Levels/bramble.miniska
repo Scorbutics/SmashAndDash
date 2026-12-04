@@ -1,0 +1,81 @@
+# The brambles (the design, "Exploration abilities" : Cut) : a thicket of 8 bramble bushes around a clearing, something good in its middle,
+# placed by the generator of the world in the lands and the Beyond (World/Generation/InfiniteFiles : a few a region, on open ground). Cut with
+# the pruning hook and a Plante in the team (Levels/abilities.miniska) : gone for good (the game variable ronces_<x>_<y>). Without them : a note
+# in the Carnet, the place not forgotten (Levels/notes.miniska, ronces_<x>_<y>).
+# Map event, the first time its chunk loads (its bushes then kept with the chunk) : Levels/bramble.miniska, place, <x>, <y> (the middle, a block
+# of the world) ; a bush talked to : use, <x>, <y>
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Bag = import "bind:game.inventory"
+Abilities = import "wd:Levels/abilities"
+Notes = import "wd:Levels/notes"
+
+# Sprites/Charsets/pnj1062 : a bramble bush (tools/assets/abilities3d.sh)
+Sprite = 1062
+# What its clearing holds, by the dice of its place : a seed of season, a Super Ball, a Super Potion, amber sap
+LOOT = [19, 4, 1, 11]
+
+name = function(x: int, y: int) : string do
+	return "ronces_" + (x: string) + "_" + (y: string)
+end
+
+# The blocks of its bushes around its middle
+ring = function() : int[] do
+	return [-1, -1, 0, -1, 1, -1, -1, 0, 1, 0, -1, 1, 0, 1, 1, 1]
+end
+
+cut = function(x: int, y: int) : bool do
+	return Engine.variable(name(x, y)) != 0
+end
+
+place = function(x: int, y: int) do
+	flag = "item_" + name(x, y)
+	if cut(x, y) == false
+		at = ring()
+		for(k = 0
+		 k < 8
+		 k = k + 1) do
+			bush = Character.addCharacter(0 - Sprite, x + at[2 * k], y + at[2 * k + 1], name(x, y) + "_" + (k: string), "Levels/bramble.miniska", ["use", (x: string), (y: string)])
+			Character.anchor(bush)
+		end
+	end
+	if Engine.variable(flag) == 0
+		item = LOOT[((x * 7 + y * 13) % LOOT.size() + LOOT.size()) % LOOT.size()]
+		ball = Character.addCharacter(-900, x, y, flag, "Levels/item.miniska", ["take", (item: string), flag])
+		Character.anchor(ball)
+	end
+end
+
+use = function(x: int, y: int) do
+	if cut(x, y)
+		return
+	end
+	if Abilities.cut() == false
+		GameDialog.message("Des ronces épaisses ferment une clairière. Il y a quelque chose au milieu...")
+		if Notes.remember(name(x, y))
+			GameDialog.message("(Noté dans le Carnet : de quoi couper les ronces, et un Pokémon de type Plante.)")
+		end
+		return
+	end
+	GameDialog.message("La serpe tranche, le Pokémon Plante écarte les tiges : les ronces tombent.")
+	Engine.setVariable(name(x, y), 1)
+	for(k = 0
+	 k < 8
+	 k = k + 1) do
+		bush = Engine.entity(name(x, y) + "_" + (k: string))
+		if Engine.exists(bush)
+			Character.remove(bush)
+		end
+	end
+end
+
+run = function(args: string[]) do
+	x = (args[1]: int)
+	y = (args[2]: int)
+	if args[0] == "place"
+		place(x, y)
+		return
+	end
+	use(x, y)
+end

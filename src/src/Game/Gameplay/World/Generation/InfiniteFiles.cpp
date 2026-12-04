@@ -11,6 +11,7 @@
 #include "../Dungeon/LakeCave.h"
 #include "../Dungeon/Croquis.h"
 #include "../Dungeon/Cave.h"
+#include "Noise.h"
 
 namespace fs = std::filesystem;
 
@@ -35,9 +36,13 @@ struct worldgen::InfiniteWriter::Built {
 	std::unique_ptr<TileImages> images;
 	// Its dungeon, when it has one
 	std::optional<dungeon::Site> dungeon;
+	// The small dungeons of the lands whose place is in the region (dungeon::Places::smalls)
+	std::vector<dungeon::Site> smalls;
 	// The Croquis of the region (the first one : the region of the start ; one in each land : the region where the valley comes in) : their
 	// id, where their canvas stands
 	std::vector<std::pair<int, Block>> croquis;
+	// Its thickets of brambles (Levels/bramble.miniska) : their middle
+	std::vector<Block> thickets;
 };
 
 std::optional<std::int64_t> worldgen::InfiniteSeed(const std::string& folder) {
@@ -253,7 +258,32 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		if (built->dungeon && !moat) {
 			const auto around = dungeon::Surroundings(*built->dungeon);
 			clear.insert(clear.end(), around.begin(), around.end());
-			built->plan->setClear(std::move(clear));
+			built->plan->setClear(clear);
+			built->world = built->plan->build(m_data->shapes, m_data->templates);
+		}
+	}
+	// Its small dungeons (the lands : two each, Places::smalls), their place cleared the same way
+	if (m_borders != nullptr) {
+		auto cleared = false;
+		for (auto land = 0; land < borders::Lands; land++) {
+			for (auto which = 0; which < 2; which++) {
+				const auto& small = m_places.smalls(*m_world)[static_cast<std::size_t>(land)][static_cast<std::size_t>(which)];
+				if (!dungeon::Places::SmallBuilt(land, which) || !small || RegionOf(small->entrance.first, small->entrance.second) != Cell2{ rx, ry }) {
+					continue;
+				}
+				const auto site = dungeon::SmallSiteOf(*m_dungeons, *m_world, *built->world, m_places, land, which, [this, land](int x, int y) {
+					return m_borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper && m_borders->landAt(x, y) == static_cast<borders::Land>(land);
+				});
+				if (site) {
+					const auto around = dungeon::Surroundings(*site);
+					clear.insert(clear.end(), around.begin(), around.end());
+					built->smalls.push_back(*site);
+					cleared = true;
+				}
+			}
+		}
+		if (cleared) {
+			built->plan->setClear(clear);
 			built->world = built->plan->build(m_data->shapes, m_data->templates);
 		}
 	}
@@ -277,6 +307,9 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			auto out = std::ofstream{ (fs::path{ m_folder } / "white.txt").string() };
 			out << built->dungeon->place.id << "\n";
 		}
+	}
+	for (const auto& small : built->smalls) {
+		dungeon::Write(small, m_data->corr, m_folder);
 	}
 	// The Croquis (dungeon::WriteFloor their rooms) : the first one in the region of the start, its canvas a short walk from the village ;
 	// one in each land, in the region its way from the valley comes in (the bank of its crossing), a short walk from it, in the land
@@ -313,6 +346,61 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				if (site) {
 					write(1 + static_cast<int>(land), *site);
 				}
+			}
+		}
+	}
+	// The thickets of brambles (Levels/bramble.miniska : cut with the pruning hook and a Plante) : two at most in a region of the lands and of the
+	// Beyond, on open ground (their bushes and a way around them), away from the paper, the places of the region and each other
+	if (m_borders != nullptr) {
+		auto spots = std::vector<std::tuple<double, int, int>>{};
+		const auto hole = m_places.hole(*m_world, rx, ry);
+		const auto busy = [&](const int x, const int y) {
+			const auto near = [x, y](const int px, const int py, const int d) { return std::abs(px - x) < d && std::abs(py - y) < d; };
+			if (built->dungeon && near(built->dungeon->x, built->dungeon->y, 16)) {
+				return true;
+			}
+			for (const auto& small : built->smalls) {
+				if (near(small.x, small.y, 14)) {
+					return true;
+				}
+			}
+			for (const auto& [id, site] : built->croquis) {
+				if (near(site.first, site.second, 10)) {
+					return true;
+				}
+			}
+			// (A blank hole : its paper and the ring where the brush does nothing)
+			return hole && near(hole->first, hole->second, dungeon::HoleCore + 16);
+		};
+		for (auto y = ry * Region + 4; y < (ry + 1) * Region - 4; y += 6) {
+			for (auto x = rx * Region + 4; x < (rx + 1) * Region - 4; x += 6) {
+				if (FloorMod(x, Chunk) < 4 || FloorMod(x, Chunk) > Chunk - 5 || FloorMod(y, Chunk) < 4 || FloorMod(y, Chunk) > Chunk - 5) {
+					continue;
+				}
+				const auto land = m_borders->landAt(x, y);
+				if (land == borders::Land::Valley || land == borders::Land::Paper || m_borders->blankAt(x, y) || m_borders->paperAt(x + 0.5, y + 0.5) > -(AwayFromPaper + 4.) || busy(x, y)) {
+					continue;
+				}
+				auto open = true;
+				for (auto j = -2; j <= 2 && open; j++) {
+					for (auto i = -2; i <= 2 && open; i++) {
+						open = built->world->walk(x + i, y + j) && built->world->taken().count({ x + i, y + j }) == 0;
+					}
+				}
+				if (open) {
+					spots.emplace_back(H01(x, y, m_seed + 733), x, y);
+				}
+			}
+		}
+		std::sort(spots.begin(), spots.end());
+		constexpr auto Thickets = 2;
+		constexpr auto Apart = 80;
+		for (const auto& [roll, x, y] : spots) {
+			if (static_cast<int>(built->thickets.size()) >= Thickets) {
+				break;
+			}
+			if (std::none_of(built->thickets.begin(), built->thickets.end(), [x = x, y = y](const Block& b) { return std::abs(b.first - x) < Apart && std::abs(b.second - y) < Apart; })) {
+				built->thickets.emplace_back(x, y);
 			}
 		}
 	}
@@ -460,6 +548,16 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 			const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 			out << line << "\n";
+		}
+	}
+	for (const auto& small : built.smalls) {
+		dungeon::AddEntrance(small, m_folder, cx, cy);
+	}
+	for (const auto& [x, y] : built.thickets) {
+		if (FloorDiv(x, Chunk) == cx && FloorDiv(y, Chunk) == cy) {
+			const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+			out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/bramble.miniska, place, " << x << ", " << y << "\n";
 		}
 	}
 	if (built.dungeon) {

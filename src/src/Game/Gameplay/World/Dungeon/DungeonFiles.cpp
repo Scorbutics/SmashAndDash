@@ -1,5 +1,6 @@
 #include "DungeonFiles.h"
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -96,10 +97,67 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	return site;
 }
 
+std::optional<dungeon::Site> dungeon::SmallSiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const Places& places, const int land, const int which, const std::function<bool(int, int)>& open) {
+	using namespace worldgen;
+	const auto& small = places.smalls(infinite)[static_cast<std::size_t>(land)][static_cast<std::size_t>(which)];
+	if (!small) {
+		return std::nullopt;
+	}
+	const auto seed = infinite.seed();
+	const auto [ex, ey] = small->entrance;
+	// Open ground near its place, off what stands there, not on the edge of a chunk, the nearest first (then by the dice)
+	constexpr auto Near = 18;
+	auto best = std::optional<std::tuple<double, int, int>>{};
+	for (auto y = ey - Near; y <= ey + Near; y++) {
+		for (auto x = ex - Near; x <= ex + Near; x++) {
+			if (FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4) {
+				continue;
+			}
+			const auto rated = std::make_tuple(std::hypot(x - ex, y - ey) / Near + H01(x, y, seed + 812) * 0.5, y, x);
+			// (In the region of its place : its chunks are written with it)
+			if ((best && !(rated < *best)) || (open && !open(x, y)) || RegionOf(x, y) != RegionOf(ex, ey)) {
+				continue;
+			}
+			auto ok = true;
+			for (auto j = -3; j <= 3 && ok; j++) {
+				for (auto i = -2; i <= 2 && ok; i++) {
+					ok = world.walk(x + i, y + j) && world.taken().count({ x + i, y + j }) == 0;
+				}
+			}
+			if (ok) {
+				best = rated;
+			}
+		}
+	}
+	if (!best) {
+		return std::nullopt;
+	}
+	auto site = Site{};
+	site.y = std::get<1>(*best);
+	site.x = std::get<2>(*best);
+	const auto cx = FloorDiv(site.x, Chunk);
+	const auto cy = FloorDiv(site.y, Chunk);
+	site.place.theme = catalog.of(small->theme);
+	site.place.small = 2 * land + which;
+	site.place.id = SmallId(site.place.theme.kind, land, which);
+	site.place.level = std::max(3, infinite.zoneLevel(cx, cy));
+	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	site.place.x = site.x - cx * Chunk;
+	site.place.y = site.y - cy * Chunk + 1;
+	site.layout = GenerateSmall(site.place.theme, static_cast<std::uint64_t>(seed) * 1000003ULL + static_cast<std::uint64_t>(land) * 7919ULL + static_cast<std::uint64_t>(which) * 104729ULL + 17ULL);
+	return site;
+}
+
+std::string dungeon::SmallId(const std::string& kind, const int land, const int which) {
+	return "w_" + kind + "_petit_" + std::to_string(land) + std::to_string(which);
+}
+
 std::vector<std::pair<int, int>> dungeon::Surroundings(const Site& site) {
 	// (An ellipse : the plaza of the tower, as it is drawn ; the foot of the others ; the way to its door)
 	const auto tower = site.place.theme.faction == 4;
-	const auto wide = tower ? 9 : 6, up = tower ? 12 : 5, down = tower ? 8 : 6;
+	// (A small dungeon : its door is smaller)
+	const auto small = site.place.small >= 0;
+	const auto wide = tower ? 9 : small ? 4 : 6, up = tower ? 12 : small ? 4 : 5, down = tower ? 8 : small ? 4 : 6;
 	auto result = std::vector<std::pair<int, int>>{};
 	for (auto y = -up; y <= down; y++) {
 		for (auto x = -wide; x <= wide; x++) {
@@ -254,5 +312,5 @@ void dungeon::AddEntrance(const Site& site, const std::string& folder, const int
 		}
 	}
 	out << site.place.x << " " << site.place.y - 1 << " 0 Levels/dungeon.miniska, place, entrance, " << site.x << ", " << site.y << ", " << site.place.id << ", 0, "
-		<< site.place.id << "_0, " << sx << ", " << sy << ", " << site.place.theme.faction << "\n";
+		<< site.place.id << "_0, " << sx << ", " << sy << ", " << site.place.theme.faction << (site.place.small >= 0 ? ", " + std::to_string(site.place.small) : std::string{}) << "\n";
 }

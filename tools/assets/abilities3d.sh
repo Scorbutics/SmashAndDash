@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# The pictures of the exploration abilities (tools/render3d/scenes/abilities.js) : the bramble bush (Sprites/Charsets/pnj1062.png, Levels/bramble.miniska)
+# and the doors of the small dungeons of the lands (Menu/landmarks/<kind>_petit.png, Graphic/GUI/Landmarks)
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+work=build/abilities3d
+rm -rf "$work"; mkdir -p "$work"
+node tools/render3d/render.mjs abilities --out "$work" >/dev/null
+for kind in arbre forge grotte atelier; do cp "$work/landmark_$kind.png" "Menu/landmarks/${kind}_petit.png"; done
+python3 - "$work" <<'PY'
+import sys
+from PIL import Image
+work, KEY = sys.argv[1], (190, 151, 255)
+# (The colour key around it, as tools/assets/dungeon3d.sh packs the characters of the dungeons : 8 rows of 6 frames of 72 px)
+image = Image.open(f"{work}/pnj1062.png").convert("RGBA")
+frame = Image.new("RGB", image.size, KEY)
+for y in range(image.height):
+    for x in range(image.width):
+        r, g, b, a = image.getpixel((x, y))
+        if a >= 128:
+            frame.putpixel((x, y), (188, 151, 255) if (r, g, b) == KEY else (r, g, b))
+sheet = Image.new("RGB", (432, 576), KEY)
+for row in range(8):
+    for column in range(6):
+        sheet.paste(frame, (column * 72, row * 72))
+sheet.save("Sprites/Charsets/pnj1062.png")
+PY
+echo "Sprites/Charsets/pnj1062.png, Menu/landmarks/{arbre,forge,grotte,atelier}_petit.png"

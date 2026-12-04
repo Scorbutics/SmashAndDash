@@ -100,6 +100,8 @@ RULES = (
     # The page of the web and its tool (its colours : the theme)
     (r"src/web/.*|tools/web/.*", ("build", "theme", "web-build", "web-page")),
     # The dungeons : their C++ (in the new games, in the web worker), then their data and their scripts
+    # The abilities of exploration (a tool and a type : Levels/abilities.miniska) and what they open : the brambles
+    (r"Levels/(abilities|bramble)\.miniska|tools/cases/bramble\.py|tests/abilities_test\.miniska", ("build", "tests:game_script_.*", "cases:bramble")),
     # The route of a world (what opens what, the small dungeons of the lands : World/Dungeon/Route, its lab)
     (r"src/src/Game/Gameplay/World/Dungeon/Route\..*|tests/route/.*|tools/route-lab", ("build", "tests:sad_route")),
     (r"src/src/Game/Gameplay/World/Dungeon/.*|tests/dungeon/.*", DUNGEON + ("tests:sad_route", "starts", "web-build", "cases:croquis")),

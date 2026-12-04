@@ -50,6 +50,8 @@ namespace dungeon {
 		int floors = 0;
 		// The part of the boss
 		int parts = 0;
+		// A small dungeon of a land (GenerateSmall)
+		bool small = false;
 	};
 
 	// A guardian : its species, the levels it stands below the ones of its place (its grade adds its own : 8 a champion, 10 a boss)
@@ -87,6 +89,9 @@ namespace dungeon {
 
 	// first : the first dungeon of a world, the simple story (a key, two obstacles, a champion, three floors)
 	Layout Generate(const Theme& theme, std::uint64_t seed, bool first = false);
+	// A small dungeon of a land (the design, "Inside a land" : about 15 minutes) : 2 floors, a small key, an obstacle of a type up the stairs,
+	// its guardian at the end behind an open door (no champion, no big key), a rest, a treasure
+	Layout GenerateSmall(const Theme& theme, std::uint64_t seed);
 
 	// Plays it with a team of no useful type, as a player who wanders : empty when the boss is reached whatever the doors the
 	// keys are used on (a dungeon is never stuck) and every room can be visited, else what is wrong

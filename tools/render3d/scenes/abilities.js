@@ -1,0 +1,75 @@
+// The exploration abilities (the design, "Exploration abilities"), what they open and where they come from, outside :
+//   pnj1062            a bramble bush (Levels/bramble.miniska : a thicket is 8 of them around a clearing ; cut : the pruning hook and a Plante).
+//                      Its own look, not the thicket of the kiln (which burns) : dark arching canes, thorns, black berries
+//   landmark_<kind>    the door of a small dungeon of a land (Graphic/GUI/Landmarks : Menu/landmarks/<kind>_petit.png), 5 x 6 blocks, its
+//                      opening at its foot in the middle : a hollow stump (arbre), an iron door in a rock (forge), the mouth of a sea cave
+//                      (grotte), a painter's hut (atelier)
+// tools/assets/abilities3d.sh renders and packs them.
+export function build(THREE, S, options = {}) {
+	const root = new THREE.Group();
+	const groups = {};
+	const group = (name) => { const g = new THREE.Group(); groups[name] = g; root.add(g); return g; };
+	const put = (g, m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
+	const rand = S.random(1062);
+
+	// The bramble bush : a mound of leaves, canes arching out of it, thorns along them, a few black berries
+	const bush = group("pnj1062");
+	put(bush, S.blob(0.56, 0.42, 0.44, "#3c4e26", { facets: true }), 0, 0.36, -0.05);
+	put(bush, S.blob(0.36, 0.32, 0.3, "#4a6030", { facets: true }), -0.24, 0.66, 0);
+	put(bush, S.blob(0.34, 0.3, 0.3, "#33441f", { facets: true }), 0.26, 0.6, 0.02);
+	for (let k = 0; k < 7; k++) {
+		const a = -1.1 + k * 0.37;
+		const cane = put(bush, S.box(0.08, 0.78, 0.08, k % 2 ? "#5a2a3c" : "#4a2232", 0.4), Math.sin(a) * 0.34, 0.62 + Math.cos(a) * 0.16, 0.16 + (k % 3) * 0.05);
+		cane.rotation.z = -a * 0.9;
+		for (let t = 0; t < 3; t++) {
+			const thorn = S.part(new THREE.ConeGeometry(0.03, 0.1, 4), "#d8c8a0");
+			const along = -0.2 + t * 0.2;
+			thorn.position.set(cane.position.x + Math.sin(-cane.rotation.z) * along + 0.04, cane.position.y + Math.cos(cane.rotation.z) * along, cane.position.z + 0.04);
+			thorn.rotation.z = -cane.rotation.z - 1.2;
+			bush.add(thorn);
+		}
+	}
+	for (let k = 0; k < 7; k++) put(bush, S.blob(0.07, 0.07, 0.06, "#2a1a30"), (rand() - 0.5) * 0.9, 0.3 + rand() * 0.55, 0.38);
+
+	// The hollow stump : a wide cut trunk, its roots, a door of planks in its foot
+	const stump = group("arbre"); 
+	const trunk = put(stump, S.part(new THREE.CylinderGeometry(1.25, 1.5, 2.4, 9), "#7a5a3c", { facets: true }), 0, 1.2, -1);
+	put(stump, S.part(new THREE.CylinderGeometry(1.2, 1.2, 0.08, 9), "#c8a46c"), 0, 2.42, -1);
+	for (const r of [0.45, 0.85]) put(stump, S.part(new THREE.TorusGeometry(r, 0.04, 4, 14), "#9a7444", { flat: true }), 0, 2.47, -1).rotation.x = Math.PI / 2;
+	for (const [x, z, a] of [[-1.45, -0.5, 0.9], [1.45, -0.5, -0.9], [-1.1, 0.1, 0.4], [1.15, 0.1, -0.4]]) { const root = put(stump, S.blob(0.55, 0.22, 0.28, "#6a4c32", { facets: true }), x, 0.12, z); root.rotation.y = a; }
+	put(stump, S.box(0.9, 1.25, 0.2, "#a8703f", 0.2, { pattern: "planks", scale: 2, steps: 3 }), 0, 0.62, 0.52);
+	put(stump, S.blob(0.08, 0.08, 0.06, "#e8c050"), 0.28, 0.62, 0.65);
+	put(stump, S.blob(0.45, 0.3, 0.3, "#5e8a34", { facets: true }), -0.9, 2.5, -0.6);
+
+	// The iron door in a rock : boulders, a dark iron door, its rivets, a lamp
+	const rock = group("forge"); const stone = ["#9a8c84", "#857870", "#6e625c"];
+	for (let i = 0; i < 16; i++) { const a = rand() * Math.PI, d = 0.6 + rand() * 0.5; put(rock, S.blob(0.75 + rand() * 0.35, 0.65 + rand() * 0.3, 0.6, stone[i % 3], { facets: true }), Math.cos(a) * d * 1.8, Math.sin(a) * d * 2.2 + 0.3, -1 + rand() * 0.5); }
+	put(rock, S.box(1.1, 1.8, 0.25, "#4a3c40", 0.2), 0, 0.9, 0.1);
+	for (const [x, y] of [[-0.4, 1.6], [0.4, 1.6], [-0.4, 0.3], [0.4, 0.3], [-0.4, 0.95], [0.4, 0.95]]) put(rock, S.blob(0.05, 0.05, 0.04, "#c8a878"), x, y, 0.25);
+	put(rock, S.box(1.2, 0.12, 0.3, "#33262a", 0.2), 0, 1.85, 0.1);
+	put(rock, S.blob(0.16, 0.2, 0.12, "#f0a030", { flat: true }), 0.85, 1.6, 0.3);
+
+	// The mouth of a sea cave : wet rocks in an arch, the water lapping in the dark, shells
+	const cave = group("grotte"); const sea = ["#8fb0b8", "#6a94a8", "#4a7a96"];
+	for (let i = 0; i < 22; i++) { const a = rand() * Math.PI, d = 0.75 + rand() * 0.35; put(cave, S.blob(0.6 + rand() * 0.3, 0.55 + rand() * 0.3, 0.5, sea[i % 3], { facets: true }), Math.cos(a) * d * 1.8, Math.sin(a) * d * 2.1 + 0.2, -1 + rand() * 0.6); }
+	put(cave, S.blob(0.85, 1.05, 0.15, "#1c2830", { flat: true }), 0, 0.85, 0.05);
+	put(cave, S.blob(0.75, 0.12, 0.35, "#4fa4e8"), 0, 0.12, 0.2);
+	for (const [x, y, c] of [[-1.2, 1.9, "#f2c8b8"], [1.1, 1.4, "#f6e6c4"], [0.5, 2.6, "#f2c8b8"]]) put(cave, S.blob(0.16, 0.16, 0.1, c), x, y, 0.2);
+
+	// The painter's hut : walls of parchment, a sloped roof, an easel by its door, a brush
+	const hut = group("atelier"); const paper = "#f0e4c6", line = "#5a5348";
+	put(hut, S.box(3, 2.1, 1.8, paper, 0.12), 0, 1.05, -1);
+	for (const x of [-1.45, 1.45]) put(hut, S.box(0.2, 2.1, 0.2, line, 0.2), x, 1.05, -0.05);
+	for (const s of [-1, 1]) { const r = put(hut, S.box(2.1, 0.3, 2.2, "#a39880", 0.2), s * 0.85, 2.55, -1); r.rotation.z = -s * 0.55; }
+	put(hut, S.box(0.9, 1.4, 0.15, "#8a6a48", 0.2, { pattern: "planks", scale: 2, steps: 2 }), 0, 0.7, -0.05);
+	const easel = new THREE.Group(); hut.add(easel); easel.position.set(1.95, 0, 0.2);
+	for (const s of [-1, 1]) { const leg = put(easel, S.box(0.1, 1.5, 0.1, line, 0.3), s * 0.25, 0.75, 0); leg.rotation.z = s * 0.15; }
+	put(easel, S.box(0.75, 0.6, 0.06, "#faf4e2", 0.08), 0, 1.15, 0.08);
+	put(easel, S.blob(0.18, 0.1, 0.03, "#d86a50", { flat: true }), -0.1, 1.2, 0.13);
+	put(easel, S.blob(0.12, 0.12, 0.03, "#4f8ac8", { flat: true }), 0.15, 1.05, 0.13);
+
+	S.ink(root);
+	const views = [{ name: "pnj1062", part: "pnj1062", size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }];
+	for (const kind of ["arbre", "forge", "grotte", "atelier"]) views.push({ name: `landmark_${kind}`, part: kind, size: [240, 288], tile: 48, oblique: 0.8, supersample: 3, target: [0, -2.5], ink: 1.4, brush: 1 });
+	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
+}

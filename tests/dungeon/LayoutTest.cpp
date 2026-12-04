@@ -165,6 +165,38 @@ int main(int argc, char** argv) {
 	Expect(drawings.size() > 19000, "varied plans");
 	std::printf("20000 plans, %zu different, %zu to %zu rooms\n", drawings.size(), least, most);
 
+	// The small dungeons of the lands (GenerateSmall), in each theme : 2 floors, a key, an obstacle, their guardian behind an open door ; no
+	// champion nor big key ; finished with any team ; their floors walked
+	{
+		auto smallDrawings = std::set<std::string>{};
+		auto smallLeast = std::size_t{ 99 }, smallMost = std::size_t{ 0 };
+		for (auto faction = 0; faction < 4; faction++) {
+			const auto& other = Dungeons().of(faction);
+			auto place = dungeon::Place{ "w_" + other.kind + "_petit_10", 5, "w_0_0", 1, 2, other };
+			for (auto seed = 0ULL; seed < 2000; seed++) {
+				const auto layout = dungeon::GenerateSmall(other, seed);
+				const auto wrong = dungeon::Check(other, layout);
+				Expect(wrong.empty(), "small " + other.kind + " seed " + std::to_string(seed) + " : " + wrong);
+				Expect(layout.small && layout.floors == 2, "small " + other.kind + " seed " + std::to_string(seed) + " : 2 floors");
+				const auto count = [&](const dungeon::RoomKind kind) { return std::count_if(layout.rooms.begin(), layout.rooms.end(), [kind](const dungeon::Room& r) { return r.kind == kind; }); };
+				Expect(count(dungeon::RoomKind::Champion) == 0 && count(dungeon::RoomKind::BossKey) == 0 && count(dungeon::RoomKind::Boss) == 1 && count(dungeon::RoomKind::Key) == 1
+					&& count(dungeon::RoomKind::Nest) == 1 && count(dungeon::RoomKind::Rest) == 1, "small " + other.kind + " seed " + std::to_string(seed) + " : its rooms\n" + dungeon::Draw(layout));
+				Expect(std::none_of(layout.doors.begin(), layout.doors.end(), [](const dungeon::Door& d) { return d.lock == dungeon::Lock::Boss || d.lock == dungeon::Lock::Champion; }),
+					"small " + other.kind + " seed " + std::to_string(seed) + " : its guardian behind an open door");
+				if (seed % 50 == 0) {
+					const auto wall = dungeon::CheckFloors(layout, place, dungeon::Build(layout, place));
+					Expect(wall.empty(), "small " + other.kind + " seed " + std::to_string(seed) + " : " + wall);
+					Expect(dungeon::Draw(dungeon::GenerateSmall(other, seed)) == dungeon::Draw(layout), "the same small plan for the same seed");
+				}
+				smallDrawings.insert(dungeon::Draw(layout));
+				smallLeast = std::min(smallLeast, layout.rooms.size());
+				smallMost = std::max(smallMost, layout.rooms.size());
+			}
+		}
+		Expect(smallDrawings.size() > 4000, "varied small plans");
+		std::printf("8000 small plans, %zu different, %zu to %zu rooms\n", smallDrawings.size(), smallLeast, smallMost);
+	}
+
 	// The checker finds what is wrong : what opens a lock, gone
 	for (const auto kind : { dungeon::RoomKind::Key, dungeon::RoomKind::Nest, dungeon::RoomKind::Champion, dungeon::RoomKind::BossKey }) {
 		for (auto seed = 0ULL; seed < 200; seed++) {
