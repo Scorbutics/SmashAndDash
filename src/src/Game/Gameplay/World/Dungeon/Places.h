@@ -60,6 +60,9 @@ namespace dungeon {
 		std::optional<worldgen::Block> beyondPeak(worldgen::Infinite& plain, int sx, int sy) const;
 		// Whose peak this region is : a land (0 .. 3), the Beyond (borders::Land::Beyond), -1 : none ; its summit (the highest of its samples)
 		int peakAt(worldgen::Infinite& plain, int rx, int ry) const;
+		// A block joined to the edge of its region by land (samples 4 blocks apart, well out of the water) : not an island nor a headland the sea cuts
+		// off (a peak there could not be climbed : tools/route-lab peakmap)
+		static bool Joined(worldgen::Infinite& plain, int x, int y);
 		std::optional<worldgen::Block> summitOf(worldgen::Infinite& plain, int rx, int ry) const;
 		// The level of the small dungeons of a land : the zone where the way from the valley comes in (its crossing's bank) ; both the same
 		int smallLevel(worldgen::Infinite& plain, int land) const;

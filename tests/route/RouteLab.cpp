@@ -240,6 +240,110 @@ namespace {
 		return found >= (1 << 20) ? -1 : found;
 	}
 
+	// A peak drawn around the top of its plan : a block a character, its level (0 .. 9), "#" a cliff, "~" water, "T" something standing there,
+	// "=" a stair (iced), "*" the summit
+	// reached, "+" the top of the plan
+	int PeakMap(const std::int64_t seed, const std::string& which, const int half) {
+		const auto root = std::string{ SAD_RESOURCES } + "/Worldgen";
+		auto shapesFile = std::ifstream{ root + "/shapes.txt" };
+		const auto shapes = worldgen::Shapes::Parse(shapesFile);
+		const auto templates = worldgen::LoadRoomTemplates(root + "/rooms");
+		auto plain = worldgen::Infinite{ seed };
+		const auto plan = borders::Fit(plain);
+		if (!plan) {
+			return 1;
+		}
+		plain.setStart(plan->village);
+		auto b = borders::Borders{ *plan, seed };
+		b.addIslands(plain);
+		const auto places = dungeon::Places{ plain, &b };
+		auto infinite = worldgen::Infinite{ seed };
+		infinite.setStart(plan->village);
+		infinite.setMoats([&plain, &places](int rx, int ry) { return dungeon::MoatOf(plain, places, rx, ry); });
+		infinite.setPeaks([&plain, &places](int rx, int ry) { return places.summitOf(plain, rx, ry); });
+		auto top = std::optional<worldgen::Block>{};
+		for (auto l = 0; l < borders::Lands; l++) {
+			if (which == LandName(l)) {
+				top = places.peaks(plain)[static_cast<std::size_t>(l)];
+			}
+		}
+		if (!top) {
+			const auto home = worldgen::RegionOf(plan->start.first, plan->start.second);
+			top = places.beyondPeak(plain, worldgen::FloorDiv(home.first, 6), worldgen::FloorDiv(home.second, 6));
+		}
+		const auto region = worldgen::RegionOf(top->first, top->second);
+		auto builder = worldgen::RegionBuilder{ infinite, region.first, region.second };
+		auto world = builder.build(shapes, templates);
+		{
+			const auto& iced = world->terrain().stairs();
+			auto clear = std::vector<worldgen::Block>{};
+			for (const auto& [x, y] : worldgen::WayUp(world->terrain(), region.first, region.second, *top, [&iced](int x, int y) { return iced.count({ x, y }) > 0; })) {
+				for (const auto& [dx, dy] : { worldgen::Block{ 0, 0 }, worldgen::Block{ 1, 0 }, worldgen::Block{ -1, 0 }, worldgen::Block{ 0, 1 }, worldgen::Block{ 0, -1 } }) {
+					clear.emplace_back(x + dx, y + dy);
+				}
+			}
+			builder.setClear(clear);
+			world = builder.build(shapes, templates);
+		}
+		const auto& stairs = world->terrain().stairs();
+		const auto summit = worldgen::SummitOf(*world, region.first, region.second, *top, [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; });
+		std::printf("rise at the top %d, its level %d\n", infinite.peakRise(top->first, top->second), world->terrain().level(top->first, top->second));
+		std::printf("top %d %d, summit %s\n", top->first, top->second, summit ? (std::to_string(summit->at.first) + " " + std::to_string(summit->at.second) + " climbs " + std::to_string(summit->climbs)).c_str() : "none");
+		for (auto y = top->second - half; y <= top->second + half; y++) {
+			auto line = std::string{};
+			for (auto x = top->first - half; x <= top->first + half; x++) {
+				char c = static_cast<char>('0' + world->terrain().level(x, y));
+				const auto low = world->terrain().lowMask(x, y);
+				if (stairs.count({ x, y }) > 0) {
+					c = '=';
+				} else if (world->terrain().ground(x, y) == worldgen::Ground::Water) {
+					c = '~';
+				} else if (low[0] || low[1] || low[2] || low[3]) {
+					c = '#';
+				} else if (!world->walk(x, y)) {
+					c = 'T';
+				}
+				if (summit && summit->at == worldgen::Block{ x, y }) {
+					c = '*';
+				}
+				if (worldgen::Block{ x, y } == *top) {
+					c = '+';
+				}
+				line += c;
+			}
+			std::printf("%s\n", line.c_str());
+		}
+		const auto costs = worldgen::GroundClimbs(world->terrain(), region.first, region.second, [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; });
+		{
+			auto reached = 0, walkable = 0, edge = 0;
+			const auto rx0 = region.first * worldgen::Region, ry0 = region.second * worldgen::Region;
+			for (auto i = 0u; i < costs.size(); i++) {
+				reached += costs[i] < (1 << 20) ? 1 : 0;
+			}
+			for (auto y = ry0; y < ry0 + worldgen::Region; y++) {
+				for (auto x = rx0; x < rx0 + worldgen::Region; x++) {
+					const auto low = world->terrain().lowMask(x, y);
+					const auto w = world->terrain().ground(x, y) != worldgen::Ground::Water && !(low[0] || low[1] || low[2] || low[3]);
+					walkable += w ? 1 : 0;
+					edge += w && (x == rx0 || y == ry0 || x == rx0 + worldgen::Region - 1 || y == ry0 + worldgen::Region - 1) ? 1 : 0;
+				}
+			}
+			std::printf("ground : %d walkable, %d on the edge, %d reached ; the window %s\n", walkable, edge, reached, world->terrain().inside(rx0, ry0) ? "holds the region" : "does not hold the region");
+		}
+		std::printf("climbs on the ground alone (. not reached) :\n");
+		for (auto y = top->second - half; y <= top->second + half; y++) {
+			auto line = std::string{};
+			for (auto x = top->first - half; x <= top->first + half; x++) {
+				const auto i = (x - region.first * worldgen::Region) + worldgen::Region * (y - region.second * worldgen::Region);
+				const auto inside = x >= region.first * worldgen::Region && x < (region.first + 1) * worldgen::Region && y >= region.second * worldgen::Region && y < (region.second + 1) * worldgen::Region;
+				const auto c = inside ? costs[static_cast<std::size_t>(i)] : -1;
+				line += c < 0 ? ' ' : c >= (1 << 20) ? '.' : static_cast<char>('0' + std::min(c, 9));
+			}
+			std::printf("%s\n", line.c_str());
+		}
+		return 0;
+	}
+
 	int ClimbsOf(const std::int64_t first, const std::int64_t last, const int jobs) {
 		const auto root = std::string{ SAD_RESOURCES } + "/Worldgen";
 		auto shapesFile = std::ifstream{ root + "/shapes.txt" };
@@ -279,9 +383,20 @@ namespace {
 					}
 					for (const auto& [name, top] : tops) {
 						const auto region = worldgen::RegionOf(top.first, top.second);
-						// (The builder kept : its terrain is the world's)
-						const auto builder = worldgen::RegionBuilder{ infinite, region.first, region.second };
-						const auto world = builder.build(shapes, templates);
+						// (The builder kept : its terrain is the world's ; the way up cleared, as InfiniteFiles)
+						auto builder = worldgen::RegionBuilder{ infinite, region.first, region.second };
+						auto world = builder.build(shapes, templates);
+						{
+							const auto& iced = world->terrain().stairs();
+							auto clear = std::vector<worldgen::Block>{};
+							for (const auto& [x, y] : worldgen::WayUp(world->terrain(), region.first, region.second, top, [&iced](int x, int y) { return iced.count({ x, y }) > 0; })) {
+								for (const auto& [dx, dy] : { worldgen::Block{ 0, 0 }, worldgen::Block{ 1, 0 }, worldgen::Block{ -1, 0 }, worldgen::Block{ 0, 1 }, worldgen::Block{ 0, -1 } }) {
+									clear.emplace_back(x + dx, y + dy);
+								}
+							}
+							builder.setClear(clear);
+							world = builder.build(shapes, templates);
+						}
 						// (As the game : its stairs iced, Generation/Climb, WorldStreamer::icedStair)
 						const auto& stairs = world->terrain().stairs();
 						const auto summit = worldgen::SummitOf(*world, region.first, region.second, top, [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; });
@@ -375,6 +490,9 @@ int main(int argc, char** argv) {
 	}
 	if (mode == "guardians" && argc >= 3) {
 		return Guardians(std::atoll(argv[2]));
+	}
+	if (mode == "peakmap" && argc >= 4) {
+		return PeakMap(std::atoll(argv[2]), argv[3], argc > 4 ? std::atoi(argv[4]) : 40);
 	}
 	if (mode == "climbs" && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));

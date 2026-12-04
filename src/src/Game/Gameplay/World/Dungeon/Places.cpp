@@ -356,7 +356,7 @@ const std::array<std::optional<worldgen::Block>, borders::Lands>& dungeon::Place
 					continue;
 				}
 				const auto h = plain.height(x, y);
-				if (!best || h > best->first) {
+				if ((!best || h > best->first) && Joined(plain, x, y)) {
 					best = std::pair{ h, worldgen::Block{ x, y } };
 				}
 			}
@@ -392,7 +392,7 @@ std::optional<worldgen::Block> dungeon::Places::beyondPeak(worldgen::Infinite& p
 							|| m_borders->paperAt(x + 0.5, y + 0.5) > -20.) {
 							continue;
 						}
-						if (!best || h > best->first) {
+						if ((!best || h > best->first) && Joined(plain, x, y)) {
 							best = std::pair{ h, worldgen::Block{ x, y } };
 						}
 					}
@@ -401,6 +401,36 @@ std::optional<worldgen::Block> dungeon::Places::beyondPeak(worldgen::Infinite& p
 		}
 	}
 	return m_beyondPeaks[key] = best ? std::optional<worldgen::Block>{ best->second } : std::nullopt;
+}
+
+bool dungeon::Places::Joined(worldgen::Infinite& plain, const int x, const int y) {
+	// (4 blocks apart, the land well above its sand : the terrain's thin fringes of water and sand cut what a coarser look joins)
+	constexpr auto Step = 4;
+	constexpr auto Cells = RegionSide / Step;
+	const auto region = worldgen::RegionOf(x, y);
+	const auto x0 = region.first * RegionSide, y0 = region.second * RegionSide;
+	const auto land = [&](const int i, const int j) {
+		const auto bx = x0 + i * Step + Step / 2, by = y0 + j * Step + Step / 2;
+		return plain.ocean(bx, by) == worldgen::Sea::None && plain.height(bx, by) >= 0.445;
+	};
+	auto seen = std::vector<bool>(static_cast<std::size_t>(Cells * Cells), false);
+	auto todo = std::vector<std::pair<int, int>>{ { (x - x0) / Step, (y - y0) / Step } };
+	seen[static_cast<std::size_t>(todo[0].second * Cells + todo[0].first)] = true;
+	while (!todo.empty()) {
+		const auto [i, j] = todo.back();
+		todo.pop_back();
+		if (i == 0 || j == 0 || i == Cells - 1 || j == Cells - 1) {
+			return true;
+		}
+		for (const auto& [di, dj] : { std::pair{ 1, 0 }, std::pair{ -1, 0 }, std::pair{ 0, 1 }, std::pair{ 0, -1 } }) {
+			const auto ni = i + di, nj = j + dj;
+			if (!seen[static_cast<std::size_t>(nj * Cells + ni)] && land(ni, nj)) {
+				seen[static_cast<std::size_t>(nj * Cells + ni)] = true;
+				todo.emplace_back(ni, nj);
+			}
+		}
+	}
+	return false;
 }
 
 int dungeon::Places::peakAt(worldgen::Infinite& plain, const int rx, const int ry) const {

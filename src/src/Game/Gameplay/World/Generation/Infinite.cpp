@@ -298,10 +298,13 @@ namespace {
 					std::sort(ok.begin(), ok.end());
 					const auto [j, i] = ok[ok.size() / 2];
 					m_stairs[idx(i, j)] = 1;
-				} else if (lower) {
+				} else if (lower && m_world.peakRise(m_x0 + patch[0].first, m_y0 + patch[0].second) == 0) {
 					for (const auto& [i, j] : patch) {
 						m_t[idx(i, j)].level = lv - 1;
 					}
+				} else if (lower) {
+					// (A ring of a peak, no stair : kept, climbed : its stairs are iced anyway, Infinite::setPeaks)
+					continue;
 				} else {
 					unreached.push_back(std::move(patch));
 				}

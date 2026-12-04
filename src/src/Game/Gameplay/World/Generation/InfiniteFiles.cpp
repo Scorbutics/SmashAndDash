@@ -347,6 +347,16 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				cleared = true;
 			}
 		}
+		// The way up a peak : on its ground alone, by walks and climbs (its stairs iced), what stands there cut along it (Generation/Climb WayUp)
+		if (m_places.peakAt(*m_world, rx, ry) >= 0) {
+			const auto& stairs = built->world->terrain().stairs();
+			for (const auto& [x, y] : WayUp(built->world->terrain(), rx, ry, *m_places.summitOf(*m_world, rx, ry), [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; })) {
+				for (const auto& [dx, dy] : { Block{ 0, 0 }, Block{ 1, 0 }, Block{ -1, 0 }, Block{ 0, 1 }, Block{ 0, -1 } }) {
+					clear.emplace_back(x + dx, y + dy);
+				}
+				cleared = true;
+			}
+		}
 		if (cleared) {
 			built->plan->setClear(clear);
 			built->world = built->plan->build(m_data->shapes, m_data->templates);
