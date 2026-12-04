@@ -14,6 +14,7 @@
 #include "../Dungeon/LakeCave.h"
 #include "../Dungeon/Croquis.h"
 #include "../Dungeon/Cave.h"
+#include "Climb.h"
 #include "Noise.h"
 
 namespace fs = std::filesystem;
@@ -652,26 +653,24 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 	}
-	// The summit of a peak (dungeon::Places::peaks) : the highest block walked on of the region, open around it (its cairn, a way to it), the
-	// nearest to the highest point of the plan between two as high
+	// The summit of a peak (dungeon::Places::peaks) : its stairs iced (the game makes them walls : WorldStreamer, <world>/peak_<rx>_<ry>.txt), its
+	// summit the highest block reached from its edge by climbs (Generation/Climb)
 	if (const auto land = m_places.peakAt(*m_world, rx, ry); land >= 0) {
 		const auto top = *m_places.summitOf(*m_world, rx, ry);
-		auto best = std::optional<std::tuple<int, double, int, int>>{};
-		for (auto y = ry * Region + 4; y < (ry + 1) * Region - 4; y++) {
-			for (auto x = rx * Region + 4; x < (rx + 1) * Region - 4; x++) {
-				if (FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4
-					|| !built->world->walk(x, y) || !built->world->walk(x, y + 1) || !built->world->walk(x - 1, y + 1) || !built->world->walk(x + 1, y + 1)
-					|| built->world->taken().count({ x, y }) > 0) {
-					continue;
-				}
-				const auto key = std::make_tuple(-built->world->terrain().level(x, y), std::hypot(x - top.first, y - top.second), y, x);
-				if (!best || key < *best) {
-					best = key;
+		const auto& stairs = built->world->terrain().stairs();
+		const auto inRegion = [&](const int x, const int y) { return RegionOf(x, y) == Cell2{ rx, ry }; };
+		{
+			auto out = std::ofstream{ (fs::path{ m_folder } / ("peak_" + std::to_string(rx) + "_" + std::to_string(ry) + ".txt")).string() };
+			for (const auto& [x, y] : stairs) {
+				if (inRegion(x, y)) {
+					out << x << " " << y << "\n";
 				}
 			}
 		}
-		if (best) {
-			built->summit = std::pair{ Block{ std::get<3>(*best), std::get<2>(*best) }, land };
+		if (const auto summit = SummitOf(*built->world, rx, ry, top, [&](int x, int y) { return stairs.count({ x, y }) > 0; })) {
+			if (FloorMod(summit->at.first, Chunk) >= 2 && FloorMod(summit->at.first, Chunk) <= Chunk - 3) {
+				built->summit = std::pair{ summit->at, land };
+			}
 		}
 	}
 	// The frozen lake : its cave, with its region (its way out : the block before its mouth, on its islet)

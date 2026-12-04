@@ -1,6 +1,7 @@
 #pragma once
 #include "Dungeon/Places.h"
 #include <map>
+#include <set>
 #include <memory>
 #include <optional>
 #include <string>
@@ -114,6 +115,8 @@ public:
 	const borders::Borders* borders() const { return m_seed && m_grid.single.empty() ? m_borders.get() : nullptr; }
 	// The land whose peak the block is on (its region : Places::peaks), -1 : none
 	int peakAt(int x, int y) const;
+	// A stair of a peak : iced, a wall (only climbs lead up : the dabs count ; <world>/peak_<rx>_<ry>.txt, written by the generator)
+	bool icedStair(int x, int y) const;
 	worldgen::Infinite* plan() const { return m_seed && m_grid.single.empty() ? m_heights.get() : nullptr; }
 	std::int64_t seed() const { return m_seed.value_or(0); }
 	// The chunks come since the last call (outdoors, in an infinite world) : their maps, their blocks in the world, their season,
@@ -254,6 +257,7 @@ private:
 	std::unique_ptr<borders::Borders> m_borders;
 	// Which regions have a dungeon (World/Dungeon/Places) : the moat of a cave
 	dungeon::Places m_places;
+	mutable std::map<std::pair<int, int>, std::set<std::pair<int, int>>> m_icedStairs;
 	worldgen::RgbImage m_corr;
 	std::vector<chunks::Coordinates> m_arrived;
 	std::vector<std::pair<std::string, std::string>> m_rooms;

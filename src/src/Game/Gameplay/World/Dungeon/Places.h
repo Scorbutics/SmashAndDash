@@ -61,6 +61,8 @@ namespace dungeon {
 		// Whose peak this region is : a land (0 .. 3), the Beyond (borders::Land::Beyond), -1 : none ; its summit (the highest of its samples)
 		int peakAt(worldgen::Infinite& plain, int rx, int ry) const;
 		std::optional<worldgen::Block> summitOf(worldgen::Infinite& plain, int rx, int ry) const;
+		// The level of the small dungeons of a land : the zone where the way from the valley comes in (its crossing's bank) ; both the same
+		int smallLevel(worldgen::Infinite& plain, int land) const;
 		// The small dungeons in the game : all of them (their guardians give the tools of the abilities built : Levels/dungeon.miniska SMALL_TOOLS)
 		static bool SmallBuilt(int, int) { return true; }
 

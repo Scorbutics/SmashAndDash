@@ -428,3 +428,15 @@ std::optional<worldgen::Block> dungeon::Places::summitOf(worldgen::Infinite& pla
 	}
 	return beyondPeak(plain, worldgen::FloorDiv(rx, BeyondPeaks), worldgen::FloorDiv(ry, BeyondPeaks));
 }
+
+int dungeon::Places::smallLevel(worldgen::Infinite& plain, const int land) const {
+	if (m_borders == nullptr) {
+		return 3;
+	}
+	for (const auto& c : m_borders->plan().crossings) {
+		if (c.line == 0 && static_cast<int>(c.b) == land) {
+			return std::max(3, plain.zoneLevel(worldgen::FloorDiv(c.stoneB.first, worldgen::Chunk), worldgen::FloorDiv(c.stoneB.second, worldgen::Chunk)));
+		}
+	}
+	return 3;
+}

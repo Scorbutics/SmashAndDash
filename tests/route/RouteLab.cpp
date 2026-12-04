@@ -25,6 +25,7 @@
 #include "Game/Gameplay/World/Dungeon/Route.h"
 #include "Game/Gameplay/World/Generation/Region.h"
 #include "Game/Gameplay/World/Generation/Layers.h"
+#include "Game/Gameplay/World/Generation/Climb.h"
 #include "Game/Gameplay/World/Dungeon/Moat.h"
 #include "Game/Gameplay/World/Dungeon/Catalog.h"
 #include <deque>
@@ -277,9 +278,13 @@ namespace {
 					}
 					for (const auto& [name, top] : tops) {
 						const auto region = worldgen::RegionOf(top.first, top.second);
-						const auto world = worldgen::RegionBuilder{ infinite, region.first, region.second }.build(shapes, templates);
-						const auto climbs = Climbs(*world, region.first, region.second, top);
-						line += " " + name + " " + (climbs < 0 ? std::string{ "unreached" } : std::to_string(climbs));
+						// (The builder kept : its terrain is the world's)
+						const auto builder = worldgen::RegionBuilder{ infinite, region.first, region.second };
+						const auto world = builder.build(shapes, templates);
+						// (As the game : its stairs iced, Generation/Climb, WorldStreamer::icedStair)
+						const auto& stairs = world->terrain().stairs();
+						const auto summit = worldgen::SummitOf(*world, region.first, region.second, top, [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; });
+						line += " " + name + " " + (summit ? std::to_string(summit->climbs) + "@" + std::to_string(world->terrain().level(summit->at.first, summit->at.second)) : std::string{ "none" });
 					}
 				}
 			});
@@ -294,7 +299,7 @@ namespace {
 	}
 
 	// The guardians of the small dungeons of a world : their species, their level as they are fought (DungeonFiles SmallSiteOf, Floors Build :
-	// the zone of their place, its last part + 5, below its species' ; the grade of a champion adds 8 : Mobs/Grade.h)
+	// the level of their land, Places::smallLevel, its last part + 5, 6 below ; the grade of a champion adds 8 : Mobs/Grade.h)
 	int Guardians(const std::int64_t seed) {
 		auto plain = worldgen::Infinite{ seed };
 		const auto plan = borders::Fit(plain);
@@ -315,10 +320,12 @@ namespace {
 				}
 				const auto& theme = catalog.of(s->theme);
 				const auto cx = worldgen::FloorDiv(s->entrance.first, worldgen::Chunk), cy = worldgen::FloorDiv(s->entrance.second, worldgen::Chunk);
-				const auto level = std::max(3, plain.zoneLevel(cx, cy));
+				const auto level = places.smallLevel(plain, l);
+				(void)cx;
+				(void)cy;
 				const auto layout = dungeon::GenerateSmall(theme, static_cast<std::uint64_t>(seed) * 1000003ULL + static_cast<std::uint64_t>(l) * 7919ULL + static_cast<std::uint64_t>(w) * 104729ULL + 17ULL);
 				const auto boss = dungeon::BossOf(theme, layout.seed);
-				const auto fought = std::max(1, level + 5 - boss.below);
+				const auto fought = std::max(1, level + 5 - 6);
 				std::printf("%s %d (%s) : %d blocks from the start, zone %d, its guardian %d level %d, fought at %d (a champion)\n", LandName(l), w, theme.kind.c_str(),
 					static_cast<int>(std::hypot(s->entrance.first - start.first, s->entrance.second - start.second)), level, boss.species, fought, fought + 8);
 			}

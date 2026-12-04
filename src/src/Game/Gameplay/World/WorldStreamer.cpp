@@ -175,6 +175,26 @@ chunks::Season WorldStreamer::regionSeason(const int rx, const int ry) const {
 	return m_seasons[{ rx, ry }] = chosen.value_or(natural);
 }
 
+bool WorldStreamer::icedStair(const int x, const int y) const {
+	if (peakAt(x, y) < 0) {
+		return false;
+	}
+	const auto region = worldgen::RegionOf(x, y);
+	auto found = m_icedStairs.find({ region.first, region.second });
+	if (found == m_icedStairs.end()) {
+		auto in = std::ifstream{ WorldDirectory() + "peak_" + std::to_string(region.first) + "_" + std::to_string(region.second) + ".txt" };
+		if (!in) {
+			return false;
+		}
+		auto stairs = std::set<std::pair<int, int>>{};
+		for (auto sx = 0, sy = 0; in >> sx >> sy;) {
+			stairs.emplace(sx, sy);
+		}
+		found = m_icedStairs.emplace(std::make_pair(region.first, region.second), std::move(stairs)).first;
+	}
+	return found->second.count({ x, y }) > 0;
+}
+
 int WorldStreamer::peakAt(const int x, const int y) const {
 	if (m_heights == nullptr) {
 		return -1;
@@ -973,6 +993,10 @@ void WorldStreamer::stageBorders(Staging& staging) {
 		chunks::ClearObjects(images, m_corr, [&](const int x, const int y) { return !standable(originX + x, originY + y) || crossingOf(x, y) >= 0; }, true);
 		chunks::ClearObjects(images, m_corr, approach, false);
 		const auto blank = chunks::Blank(images, m_corr, [&](const int x, const int y) { return !standable(originX + x, originY + y); });
+		// (The stairs of a peak, iced : walls, its terraces climbed only)
+		if (peakAt(originX + 20, originY + 20) >= 0) {
+			chunks::Blank(images, m_corr, [&](const int x, const int y) { return icedStair(originX + x, originY + y); });
+		}
 		// The way through each crossing and its approaches, a way on foot whatever the terrain there (terraces, rocks) : the generator does not
 		// know the borders
 		chunks::Level(images, m_corr, approach);

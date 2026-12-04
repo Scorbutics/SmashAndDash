@@ -867,7 +867,9 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			break;
 		case RoomKind::Boss: {
 			const auto boss = BossOf(place.theme, layout.seed);
-			placed("boss", sx, sy, S(boss.species) + ", " + S(std::max(1, level - boss.below)) + ", " + S(place.theme.faction) + (place.small >= 0 ? ", " + S(place.small) : ""));
+			// (A small dungeon : its guardian SmallBelow below its last part, whatever its species : the small dungeons of a land alike)
+			constexpr auto SmallBelow = 6;
+			placed("boss", sx, sy, S(boss.species) + ", " + S(std::max(1, level - (place.small >= 0 ? SmallBelow : boss.below))) + ", " + S(place.theme.faction) + (place.small >= 0 ? ", " + S(place.small) : ""));
 			break;
 		}
 		}

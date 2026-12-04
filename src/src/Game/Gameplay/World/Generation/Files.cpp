@@ -15,14 +15,15 @@ namespace {
 
 	// The wild Pokemon of a biome (tools/worldgen/data/spawns.txt, the golden part "spawns") : id, level min, level max, path type (1 wanders,
 	// 2 stays), chance %
-	struct Spawn { int id, levelMin, levelMax, path, chance; };
+	// (rare : weighed by its chance alone, not by its commonness : MobSpawner, the same rarity whatever its capture rate)
+	struct Spawn { int id, levelMin, levelMax, path, chance; bool rare = false; };
 	const std::vector<Spawn>& SpawnsOf(Biome biome) {
 		static const std::array<std::vector<Spawn>, BiomeCount> spawns{ {
 			// (The rare ones last, a few in 100 : their homes are behind the locks of the abilities, Levels/bramble.miniska, Levels/boulder.miniska)
-			{ { 16, 2, 5, 2, 100 }, { 19, 2, 4, 1, 75 }, { 25, 2, 4, 1, 35 }, { 1, 2, 4, 1, 15 }, { 69, 2, 4, 1, 4 }, { 102, 2, 4, 1, 3 } },
-			{ { 10, 3, 6, 1, 80 }, { 16, 3, 6, 2, 100 }, { 1, 3, 5, 1, 30 }, { 19, 3, 5, 1, 40 }, { 43, 3, 6, 1, 4 }, { 114, 3, 6, 1, 3 } },
-			{ { 7, 4, 7, 1, 60 }, { 19, 4, 6, 1, 50 }, { 25, 4, 7, 1, 25 }, { 95, 4, 7, 1, 3 } },
-			{ { 4, 4, 7, 1, 60 }, { 19, 4, 6, 1, 60 }, { 16, 4, 6, 2, 50 }, { 74, 4, 7, 1, 4 }, { 50, 4, 7, 1, 4 }, { 111, 4, 7, 1, 2 }, { 95, 4, 7, 1, 2 } },
+			{ { 16, 2, 5, 2, 100 }, { 19, 2, 4, 1, 75 }, { 25, 2, 4, 1, 35 }, { 1, 2, 4, 1, 15 }, { 69, 2, 4, 1, 4, true }, { 102, 2, 4, 1, 3, true } },
+			{ { 10, 3, 6, 1, 80 }, { 16, 3, 6, 2, 100 }, { 1, 3, 5, 1, 30 }, { 19, 3, 5, 1, 40 }, { 43, 3, 6, 1, 4, true }, { 114, 3, 6, 1, 3, true } },
+			{ { 7, 4, 7, 1, 60 }, { 19, 4, 6, 1, 50 }, { 25, 4, 7, 1, 25 }, { 95, 4, 7, 1, 3, true } },
+			{ { 4, 4, 7, 1, 60 }, { 19, 4, 6, 1, 60 }, { 16, 4, 6, 2, 50 }, { 74, 4, 7, 1, 4, true }, { 50, 4, 7, 1, 4, true }, { 111, 4, 7, 1, 2, true }, { 95, 4, 7, 1, 2, true } },
 		} };
 		return spawns[static_cast<std::size_t>(biome)];
 	}
@@ -51,7 +52,7 @@ std::vector<std::string> worldgen::SpawnFiles(const std::string& kind, const int
 		const auto levelMin = zone > 0 ? std::max(1, zone - Infinite::ZoneSpread) : s.levelMin;
 		const auto levelMax = zone > 0 ? zone + Infinite::ZoneSpread : s.levelMax;
 		out.push_back("[Data]\nid=" + std::to_string(s.id) + "\nlevel_min=" + std::to_string(levelMin) + "\nlevel_max=" + std::to_string(levelMax)
-			+ "\npath_type=" + std::to_string(s.path) + "\n\n[Spawn]\nprobability_percent=" + std::to_string(s.chance) + "\n");
+			+ "\npath_type=" + std::to_string(s.path) + "\n\n[Spawn]\nprobability_percent=" + std::to_string(s.chance) + "\n" + (s.rare ? "rare=1\n" : ""));
 	}
 	return out;
 }

@@ -142,7 +142,8 @@ std::optional<dungeon::Site> dungeon::SmallSiteOf(const Catalog& catalog, worldg
 	site.place.small = 2 * land + which;
 	site.place.croquis = which == 0 ? 1 + land : -1;
 	site.place.id = SmallId(site.place.theme.kind, land, which);
-	site.place.level = std::max(3, infinite.zoneLevel(cx, cy));
+	// (The level of its land : both small dungeons of a land alike, Places::smallLevel)
+	site.place.level = places.smallLevel(infinite, land);
 	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 	site.place.x = site.x - cx * Chunk;
 	site.place.y = site.y - cy * Chunk + 1;

@@ -115,7 +115,7 @@ def spawns_of(kind):
             for line in f:
                 words = line.split()
                 if words and not words[0].startswith("#"):
-                    _SPAWNS.setdefault(words[0], []).append(tuple(int(v) for v in words[1:6]) + ([],))
+                    _SPAWNS.setdefault(words[0], []).append(tuple(int(v) for v in words[1:6]) + ([], len(words) > 6 and words[6] == "rare"))
     return _SPAWNS[kind]
 
 
@@ -2273,12 +2273,12 @@ def write_spawns(folder, biome, levels=None):
     if not WRITE_SPAWNS:
         return
     os.makedirs(folder)
-    for i, (pid, lo, hi, path, chance, excluded) in enumerate(spawns_of(biome)):
+    for i, (pid, lo, hi, path, chance, excluded, rare) in enumerate(spawns_of(biome)):
         if levels is not None:
             lo, hi = levels
         with open(f"{folder}/{i}.ini", "w") as f:
             f.write(f"[Data]\nid={pid}\nlevel_min={lo}\nlevel_max={hi}\npath_type={path}\n\n"
-                    f"[Spawn]\nprobability_percent={chance}\n")
+                    f"[Spawn]\nprobability_percent={chance}\n" + ("rare=1\n" if rare else ""))
             for k, block in enumerate(excluded):
                 f.write(f"on_blockid_{k}={block}\n")
 
