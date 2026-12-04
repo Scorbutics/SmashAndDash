@@ -207,7 +207,7 @@ async function up(id, args) {
 		else fail(`unknown option ${args[i]}`);
 	}
 	if (!fs.existsSync(path.join(build, "game/bin/index.html"))) fail(`no web build in ${build} : tools/web/build.sh first`);
-	for (const key of Object.keys(env)) if (!key.startsWith("SAD_") && key !== "SKA_PROFILE") fail(`--env ${key} : the page passes only SAD_... variables (and SKA_PROFILE) to the game`);
+	for (const key of Object.keys(env)) if (!key.startsWith("SAD_") && key !== "SKA_PROFILE" && key !== "SKA_FPS") fail(`--env ${key} : the page passes only SAD_... variables (and SKA_PROFILE, SKA_FPS) to the game`);
 	const log = fs.openSync(path.join(folder, "daemon.log"), "w");
 	const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "__daemon", id, JSON.stringify({ build, env, mobile, gpu })],
 		{ detached: true, stdio: ["ignore", log, log] });

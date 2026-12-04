@@ -175,6 +175,14 @@ void WorldState::onGraphicUpdate(unsigned int ellapsedTime, ska::DrawableContain
 }
 
 void WorldState::onEventUpdate(const unsigned int timeStep) {
+	// The scripts the chunks start as they come, compiled as the game begins (the first chunk met walking compiled them in its frame :
+	// 130 ms on a phone)
+	if (!m_scriptsPrepared) {
+		m_scriptsPrepared = true;
+		for (const auto* file : { StartFile, LeavesFile, FossilFile, FactionFile, BrazierFile, ShrubFile, InkFile, CrackFile, PeopleFile }) {
+			getScripts().prepare(file);
+		}
+	}
 	if (!m_villageMargin) {
 		m_villageMargin = std::max(0, m_battleRules->villageMargin());
 		m_villageAreas.clear();

@@ -487,10 +487,14 @@ void WorldStreamer::update(const ska::Point<int> block) {
 			if (generating() && m_generator->awaitable() && !m_generator->written(c)) {
 				continue;
 			}
-			// The player would see it missing : now
-			loadNow(c);
-			busy = true;
-			continue;
+			// The chunk the trainer stands in : now. The others in sight : prepared away from the game as the rest, bare paper meanwhile
+			// (paperKind 4), the trainer kept out of them (present) ; loaded here at once, they froze a phone (a chunk read, decoded, its
+			// seasons painted in the frame : 250 ms and more)
+			if (m_grid.at(block.x, block.y) == c) {
+				loadNow(c);
+				busy = true;
+				continue;
+			}
 		}
 		const auto ready = m_ready.find(c);
 		if (ready != m_ready.end()) {

@@ -106,7 +106,7 @@
 		preRun: [() => {
 			// The parameters of the page named SAD_... are the environment of the game (ex : ?SAD_BATTLE_PASSIVE=1)
 			for (const [name, value] of new URLSearchParams(location.search)) {
-				if (name.startsWith("SAD_") || name === "SKA_PROFILE") Module.ENV[name] = value;
+				if (name.startsWith("SAD_") || name === "SKA_PROFILE" || name === "SKA_FPS") Module.ENV[name] = value;
 			}
 			const fs = Module.FS;
 			fs.mkdir(STORED);
