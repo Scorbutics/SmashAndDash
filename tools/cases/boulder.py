@@ -56,3 +56,23 @@ def breaks(g, t):
     after = int(g.eval('Dev.reply((Bag.count(12)): string)'))
     _use(g, x, y)
     t.check("its find, once", after == ore + (2 if fresh else 0) and int(g.eval('Dev.reply((Bag.count(12)): string)')) == after, (ore, after))
+
+
+def home(g, t):
+    """Broken, its hollow is the home of a rare Roche or Sol : as its chunk comes again, one of them before it, not again before 10 minutes."""
+    g.speed(10)
+    g.warp(*PLACE)
+    _scene(g, t.seed, quiet=True)
+    cx, cy = (int(v) for v in PLACE[0].split("_")[1:3])
+    x, y = cx * 40 + PLACE[1] - 6, cy * 40 + PLACE[2] - 4
+    g.eval(f'Engine.setVariable("rocher_{x}_{y}", 1)\nEngine.setVariable("home_{x}_{y}", 0)\nDev.reply("")')
+    rare = {74, 95, 50, 111}
+
+    def there():
+        lines = g.eval('w = Battle.wild()\nout = ""\nw | (line) do\nout = out + line + ";"\nend\nDev.reply(out)').split(";")
+        return [line for line in lines if line.split() and int(line.split()[0]) in rare and abs(int(line.split()[2]) - x) <= 1 and abs(int(line.split()[3]) - (y + 1)) <= 1]
+
+    for _ in range(2):
+        g.eval(f'Engine.script("./Levels/boulder.miniska", ["place", "{x}", "{y}", "12"])\nDev.reply("")')
+        g.wait(300)
+    t.check("a rare one at home, once", len(there()) == 1, there())

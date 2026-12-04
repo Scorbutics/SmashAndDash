@@ -101,10 +101,11 @@ NATURE = {
 # The wild Pokemon of a biome : (id, level min, level max, path type (1 wanders, 2 stays), chance %, blocks excluded :
 # the game numbers a block x + y * 48, see WorldState::spawnMob)
 SPAWNS = {
-    "meadow": [(16, 2, 5, 2, 100, []), (19, 2, 4, 1, 75, []), (25, 2, 4, 1, 35, []), (1, 2, 4, 1, 15, [])],
-    "autumn": [(10, 3, 6, 1, 80, []), (16, 3, 6, 2, 100, []), (1, 3, 5, 1, 30, []), (19, 3, 5, 1, 40, [])],
-    "snow": [(7, 4, 7, 1, 60, []), (19, 4, 6, 1, 50, []), (25, 4, 7, 1, 25, [])],
-    "desert": [(4, 4, 7, 1, 60, []), (19, 4, 6, 1, 60, []), (16, 4, 6, 2, 50, [])],
+    # (The rare ones last, a few in 100 : their homes are behind the locks of the abilities, Levels/bramble.miniska, Levels/boulder.miniska)
+    "meadow": [(16, 2, 5, 2, 100, []), (19, 2, 4, 1, 75, []), (25, 2, 4, 1, 35, []), (1, 2, 4, 1, 15, []), (69, 2, 4, 1, 4, []), (102, 2, 4, 1, 3, [])],
+    "autumn": [(10, 3, 6, 1, 80, []), (16, 3, 6, 2, 100, []), (1, 3, 5, 1, 30, []), (19, 3, 5, 1, 40, []), (43, 3, 6, 1, 4, []), (114, 3, 6, 1, 3, [])],
+    "snow": [(7, 4, 7, 1, 60, []), (19, 4, 6, 1, 50, []), (25, 4, 7, 1, 25, []), (95, 4, 7, 1, 3, [])],
+    "desert": [(4, 4, 7, 1, 60, []), (19, 4, 6, 1, 60, []), (16, 4, 6, 2, 50, []), (74, 4, 7, 1, 4, []), (50, 4, 7, 1, 4, []), (111, 4, 7, 1, 2, []), (95, 4, 7, 1, 2, [])],
     # (LAIRS : the champions of the zones, BOSSES : the bosses, by the kind of the spawns of their chunk ; infinite.py)
     # The chunks mostly sea (infinite.py) : the swimmers in the water (met surfing), the crabs and Carapuce out of the
     # water onto the beaches, the birds on the islands and the sand bars (Data/Battle/encounters.miniska "arrival")

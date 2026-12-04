@@ -54,3 +54,27 @@ def cut(g, t):
     got = g.eval(f'Dev.reply(Walker.use({x}, {y}, -1))', timeout=120)
     _quiet(g)
     t.check("its ball taken", g.variable(f"item_ronces_{x}_{y}") == 1, (got, before))
+
+
+def home(g, t):
+    """Cut, its clearing is the home of a rare Plante : as its chunk comes again, one of them there (passive, at the level of its zone), not
+    again before 10 minutes played."""
+    g.speed(10)
+    g.warp(*PLACE)
+    _scene(g, t.seed, quiet=True)
+    cx, cy = (int(v) for v in PLACE[0].split("_")[1:3])
+    x, y = cx * 40 + PLACE[1] + 6, cy * 40 + PLACE[2] - 4
+    g.eval(f'Engine.setVariable("ronces_{x}_{y}", 1)\nEngine.setVariable("home_{x}_{y}", 0)\nDev.reply("")')
+    rare = {43, 69, 102, 114}
+
+    def there():
+        lines = g.eval('w = Battle.wild()\nout = ""\nw | (line) do\nout = out + line + ";"\nend\nDev.reply(out)').split(";")
+        return [line for line in lines if line.split() and int(line.split()[0]) in rare and abs(int(line.split()[2]) - (x + 1)) <= 1 and abs(int(line.split()[3]) - y) <= 1]
+
+    g.eval(f'Engine.script("./Levels/bramble.miniska", ["place", "{x}", "{y}", "12"])\nDev.reply("")')
+    g.wait(300)
+    found = there()
+    t.check("a rare Plante at home", len(found) == 1, found)
+    g.eval(f'Engine.script("./Levels/bramble.miniska", ["place", "{x}", "{y}", "12"])\nDev.reply("")')
+    g.wait(300)
+    t.check("not again at once", len(there()) == 1, there())

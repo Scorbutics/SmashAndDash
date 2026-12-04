@@ -2,19 +2,38 @@
 # placed by the generator of the world in the lands and the Beyond (World/Generation/InfiniteFiles : a few a region, on open ground). Cut with
 # the pruning hook and a Plante in the team (Levels/abilities.miniska) : gone for good (the game variable ronces_<x>_<y>). Without them : a note
 # in the Carnet, the place not forgotten (Levels/notes.miniska, ronces_<x>_<y>).
-# Map event, the first time its chunk loads (its bushes then kept with the chunk) : Levels/bramble.miniska, place, <x>, <y> (the middle, a block
-# of the world) ; a bush talked to : use, <x>, <y>
+# Map event, at each load of its chunk (its bushes kept with the chunk : not placed again) : Levels/bramble.miniska, place, <x>, <y>, <level of
+# its zone> (the middle, a block of the world) ; a bush talked to : use, <x>, <y>
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
 Bag = import "bind:game.inventory"
 Abilities = import "wd:Levels/abilities"
 Notes = import "wd:Levels/notes"
+Map = import "bind:game.map"
+Battle = import "bind:game.battle"
 
 # Sprites/Charsets/pnj1062 : a bramble bush (tools/assets/abilities3d.sh)
 Sprite = 1062
 # What its clearing holds, by the dice of its place : a seed of season, a Super Ball, a Super Potion, amber sap
 LOOT = [19, 4, 1, 11]
+# The rare Plante whose home it is, by the dice of its place : Mystherbe, Chétiflor, Noeunoeuf, Saquedeneu
+RARE = [43, 69, 102, 114]
+# The home of a rare Pokemon (the design, "Rare Pokemon" : elsewhere a few in 100 of the wild ones, World/Generation/Files SpawnsOf) : once
+# the lock is open, one of its species there from time to time (each load of its chunk, at most once in Return minutes played : home_<x>_<y>),
+# passive, at the level of its zone
+Return = 10
+home = function(x: int, y: int, at: int[], species: int[], level: int) do
+	flag = "home_" + (x: string) + "_" + (y: string)
+	last = Engine.variable(flag)
+	if last != 0 && Map.played() - (last - 1) < Return
+		return
+	end
+	Engine.setVariable(flag, Map.played() + 1)
+	which = ((x * 5 + y * 3) % species.size() + species.size()) % species.size()
+	Battle.ambush(species[which], level + 2, "ordinary", "passive", at[0], at[1])
+end
+
 
 name = function(x: int, y: int) : string do
 	return "ronces_" + (x: string) + "_" + (y: string)
@@ -29,9 +48,12 @@ cut = function(x: int, y: int) : bool do
 	return Engine.variable(name(x, y)) != 0
 end
 
-place = function(x: int, y: int) do
+# (Run at each load of its chunk : ChunkEntities::placeTraps ; what is there stays as it is)
+place = function(x: int, y: int, level: int) do
 	flag = "item_" + name(x, y)
-	if cut(x, y) == false
+	if cut(x, y)
+		home(x, y, [x + 1, y], RARE, level)
+	else if Engine.exists(Engine.entity(name(x, y) + "_0")) == false
 		at = ring()
 		for(k = 0
 		 k < 8
@@ -40,7 +62,7 @@ place = function(x: int, y: int) do
 			Character.anchor(bush)
 		end
 	end
-	if Engine.variable(flag) == 0
+	if Engine.variable(flag) == 0 && Engine.exists(Engine.entity(flag)) == false
 		item = LOOT[((x * 7 + y * 13) % LOOT.size() + LOOT.size()) % LOOT.size()]
 		ball = Character.addCharacter(-900, x, y, flag, "Levels/item.miniska", ["take", (item: string), flag])
 		Character.anchor(ball)
@@ -74,7 +96,11 @@ run = function(args: string[]) do
 	x = (args[1]: int)
 	y = (args[2]: int)
 	if args[0] == "place"
-		place(x, y)
+		level = 5
+		if args.size() > 3
+			level = (args[3]: int)
+		end
+		place(x, y, level)
 		return
 	end
 	use(x, y)

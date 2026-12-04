@@ -664,14 +664,15 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		if (FloorDiv(x, Chunk) == cx && FloorDiv(y, Chunk) == cy) {
 			const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
-			out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/boulder.miniska, place, " << x << ", " << y << "\n";
+			// (The level of its zone : the rare Pokemon whose home it is, Levels/boulder.miniska)
+			out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/boulder.miniska, place, " << x << ", " << y << ", " << m_world->zoneLevel(cx, cy) << "\n";
 		}
 	}
 	for (const auto& [x, y] : built.thickets) {
 		if (FloorDiv(x, Chunk) == cx && FloorDiv(y, Chunk) == cy) {
 			const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
-			out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/bramble.miniska, place, " << x << ", " << y << "\n";
+			out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/bramble.miniska, place, " << x << ", " << y << ", " << m_world->zoneLevel(cx, cy) << "\n";
 		}
 	}
 	if (built.dungeon) {

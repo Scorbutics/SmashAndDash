@@ -16,10 +16,11 @@ namespace {
 	struct Spawn { int id, levelMin, levelMax, path, chance; };
 	const std::vector<Spawn>& SpawnsOf(Biome biome) {
 		static const std::array<std::vector<Spawn>, BiomeCount> spawns{ {
-			{ { 16, 2, 5, 2, 100 }, { 19, 2, 4, 1, 75 }, { 25, 2, 4, 1, 35 }, { 1, 2, 4, 1, 15 } },
-			{ { 10, 3, 6, 1, 80 }, { 16, 3, 6, 2, 100 }, { 1, 3, 5, 1, 30 }, { 19, 3, 5, 1, 40 } },
-			{ { 7, 4, 7, 1, 60 }, { 19, 4, 6, 1, 50 }, { 25, 4, 7, 1, 25 } },
-			{ { 4, 4, 7, 1, 60 }, { 19, 4, 6, 1, 60 }, { 16, 4, 6, 2, 50 } },
+			// (The rare ones last, a few in 100 : their homes are behind the locks of the abilities, Levels/bramble.miniska, Levels/boulder.miniska)
+			{ { 16, 2, 5, 2, 100 }, { 19, 2, 4, 1, 75 }, { 25, 2, 4, 1, 35 }, { 1, 2, 4, 1, 15 }, { 69, 2, 4, 1, 4 }, { 102, 2, 4, 1, 3 } },
+			{ { 10, 3, 6, 1, 80 }, { 16, 3, 6, 2, 100 }, { 1, 3, 5, 1, 30 }, { 19, 3, 5, 1, 40 }, { 43, 3, 6, 1, 4 }, { 114, 3, 6, 1, 3 } },
+			{ { 7, 4, 7, 1, 60 }, { 19, 4, 6, 1, 50 }, { 25, 4, 7, 1, 25 }, { 95, 4, 7, 1, 3 } },
+			{ { 4, 4, 7, 1, 60 }, { 19, 4, 6, 1, 60 }, { 16, 4, 6, 2, 50 }, { 74, 4, 7, 1, 4 }, { 50, 4, 7, 1, 4 }, { 111, 4, 7, 1, 2 }, { 95, 4, 7, 1, 2 } },
 		} };
 		return spawns[static_cast<std::size_t>(biome)];
 	}
