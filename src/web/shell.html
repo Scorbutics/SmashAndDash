@@ -10,6 +10,7 @@
 	main { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100%; gap: 12px; }
 	canvas { background: #000; outline: none; max-width: 100vw; max-height: 90vh; image-rendering: pixelated; }
 	#status { font-size: 14px; min-height: 1.2em; }
+	#tools { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 	button { background: @ui.paper.sheet@; color: @ui.ink@; border: 1px solid @ui.graphite@; font-family: serif; padding: 4px 10px; cursor: pointer; }
 	/* The pad of the touch screens : it sends the keys of the keyboard to the game */
 	#pad { display: none; position: fixed; inset: auto 0 0 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
@@ -59,8 +60,11 @@
 <main>
 	<canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
 	<div id="status">Chargement…</div>
-	<button id="fullscreen" type="button">Plein écran</button>
-	<button id="journal" type="button">Copier le journal</button>
+	<div id="tools">
+		<button id="fullscreen" type="button">Plein écran</button>
+		<button id="journal" type="button">Copier le journal</button>
+		<button id="export" type="button">Exporter les sauvegardes</button>
+	</div>
 </main>
 <div id="pad">
 	<div id="dpad"><span data-key="w">▲</span><span data-key="a">◀</span><span data-key="s">▼</span><span data-key="d">▶</span></div>
@@ -165,6 +169,68 @@
 		if (JOURNAL.length > 600) JOURNAL.shift();
 	}
 	window.addEventListener("error", (event) => keep("[page error] " + event.message));
+	// The saves as a zip (stored, no compression : a few lines, no library), to keep them or send them : each save but new_game, without
+	// its world (made again from its seed when it is missing : what was played is outside it) ; an IndexedDB export was 372 MB for 35 MB
+	const CRC = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+	function crc32(bytes) { let c = 0xFFFFFFFF; for (const b of bytes) c = CRC[(c ^ b) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+	function zip(files) {
+		const parts = [], central = [];
+		let offset = 0;
+		for (const [name, data] of files) {
+			const path = new TextEncoder().encode(name), crc = crc32(data);
+			const local = new DataView(new ArrayBuffer(30));
+			local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true);
+			local.setUint32(14, crc, true); local.setUint32(18, data.length, true); local.setUint32(22, data.length, true); local.setUint16(26, path.length, true);
+			const entry = new DataView(new ArrayBuffer(46));
+			entry.setUint32(0, 0x02014b50, true); entry.setUint16(4, 20, true); entry.setUint16(6, 20, true); entry.setUint16(8, 0x0800, true);
+			entry.setUint32(16, crc, true); entry.setUint32(20, data.length, true); entry.setUint32(24, data.length, true); entry.setUint16(28, path.length, true);
+			entry.setUint32(42, offset, true);
+			parts.push(new Uint8Array(local.buffer), path, data);
+			central.push(new Uint8Array(entry.buffer), path);
+			offset += 30 + path.length + data.length;
+		}
+		const size = central.reduce((n, p) => n + p.length, 0);
+		const end = new DataView(new ArrayBuffer(22));
+		end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+		end.setUint32(12, size, true); end.setUint32(16, offset, true);
+		return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
+	}
+	function saveFiles() {
+		const fs = Module.FS, files = [];
+		const walk = (path, name) => {
+			for (const child of fs.readdir(path)) {
+				if (child === "." || child === "..") continue;
+				const full = path + "/" + child, rel = name + "/" + child;
+				if (fs.isDir(fs.stat(full).mode)) { if (child !== "World") walk(full, rel); }
+				else files.push([rel, fs.readFile(full)]);
+			}
+		};
+		for (const save of fs.readdir(SAVES)) {
+			if (save === "." || save === ".." || save === "new_game" || !fs.isDir(fs.stat(SAVES + "/" + save).mode)) continue;
+			walk(SAVES + "/" + save, save);
+		}
+		return files;
+	}
+	// (The tools : the zip as base64, tools/web/sad-web eval)
+	window.exportSavesBase64 = async () => {
+		const bytes = new Uint8Array(await zip(saveFiles()).arrayBuffer());
+		let text = ""; for (const b of bytes) text += String.fromCharCode(b);
+		return btoa(text);
+	};
+	document.getElementById("export").addEventListener("click", (event) => {
+		try {
+			const link = document.createElement("a");
+			link.href = URL.createObjectURL(zip(saveFiles()));
+			link.download = "smash-and-dash-sauvegardes-" + new Date().toISOString().slice(0, 10) + ".zip";
+			link.click();
+			setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+			event.target.textContent = "Sauvegardes exportées";
+		} catch (e) {
+			console.warn("The saves cannot be exported", e);
+			event.target.textContent = "Export impossible";
+		}
+		canvas.focus();
+	});
 	document.getElementById("journal").addEventListener("click", async (event) => {
 		const text = navigator.userAgent + "\n" + JOURNAL.join("\n");
 		try {
