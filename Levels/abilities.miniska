@@ -3,11 +3,13 @@
 # the guardians of the small dungeons of the lands (Levels/dungeon.miniska SMALL_TOOLS).
 #   cut : the pruning hook (48) and a Plante : the brambles (Levels/bramble.miniska)
 #   breaks : the hammer (49) and a Combat or a Roche : the cracked boulders (Levels/boulder.miniska)
+#   dig : the trowel (50) and a Sol : the fossils (Levels/fossil.miniska)
 Party = import "bind:game.party"
 Bag = import "bind:game.inventory"
 
 Hook = 48
 Hammer = 49
+Trowel = 50
 
 # A Pokemon of that type in the team
 team = function(type: string) : bool do
@@ -30,6 +32,10 @@ breaks = function() : bool do
 	return Bag.count(Hammer) > 0 && (team("Combat") || team("Roche"))
 end
 
+dig = function() : bool do
+	return Bag.count(Trowel) > 0 && team("Sol")
+end
+
 # What the tool given teaches (said as the guardian drops it)
 taught = function(tool: int) : string do
 	if tool == Hook
@@ -37,6 +43,9 @@ taught = function(tool: int) : string do
 	end
 	if tool == Hammer
 		return "Avec lui et un Pokémon de type Combat ou Roche dans l'équipe, les rochers fendus se brisent."
+	end
+	if tool == Trowel
+		return "Avec elle et un Pokémon de type Sol dans l'équipe, les fossiles pris dans la pierre se dégagent."
 	end
 	return ""
 end

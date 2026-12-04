@@ -3,6 +3,7 @@
 //                      Its own look, not the thicket of the kiln (which burns) : dark arching canes, thorns, black berries
 //   pnj1063, pnj1064   a cracked boulder against the face of a cliff (Levels/boulder.miniska : broken, the hammer and a Combat or a Roche),
 //                      the hollow it sealed, open : dark, a glint of what it hides
+//   pnj1065            a fossil in the face of a cliff (Levels/fossil.miniska : dug, the trowel and a Sol) : a slab of rock, a spiral shell in it
 //   landmark_<kind>    the door of a small dungeon of a land (Graphic/GUI/Landmarks : Menu/landmarks/<kind>_petit.png), 5 x 6 blocks, its
 //                      opening at its foot in the middle : a hollow stump (arbre), an iron door in a rock (forge), the mouth of a sea cave
 //                      (grotte), a painter's hut (atelier)
@@ -51,6 +52,12 @@ export function build(THREE, S, options = {}) {
 	put(open, S.blob(0.3, 0.3, 0.06, "#1c1618", { flat: true }), 0, 0.42, 0.02);
 	put(open, S.blob(0.06, 0.06, 0.04, "#f6e6a0", { flat: true }), 0.08, 0.36, 0.08);
 	for (const [x, s] of [[-0.38, 0.1], [0.36, 0.12], [-0.12, 0.07], [0.16, 0.08]]) put(open, S.blob(s, s * 0.7, s, "#8f847c", { facets: true }), x, s * 0.5, 0.3);
+
+	// The fossil in the face of a cliff : a pale slab of rock, the spiral of a shell standing out of it, a few chips
+	const fossil = group("pnj1065");
+	put(fossil, S.blob(0.46, 0.4, 0.22, "#8f8278", { facets: true }), 0, 0.42, -0.15);
+	for (let k = 0; k < 16; k++) { const a = k * 0.62, r = 0.02 + k * 0.014; put(fossil, S.blob(0.028 + k * 0.0025, 0.028 + k * 0.0025, 0.02, "#f2e8cc", { flat: true }), Math.cos(a) * r, 0.46 + Math.sin(a) * r * 0.9, 0.09); }
+	for (const [x, s] of [[-0.34, 0.07], [0.32, 0.08]]) put(fossil, S.blob(s, s * 0.7, s, "#9a8c84", { facets: true }), x, s * 0.5, 0.2);
 
 	// The hollow stump : a wide cut trunk, its roots, a door of planks in its foot
 	const stump = group("arbre"); 
@@ -110,7 +117,7 @@ export function build(THREE, S, options = {}) {
 	put(camp, S.blob(0.3, 0.05, 0.2, "#a8324e", { flat: true }), -1.4, 0.04, 0.4);
 
 	S.ink(root);
-	const views = ["pnj1062", "pnj1063", "pnj1064"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
+	const views = ["pnj1062", "pnj1063", "pnj1064", "pnj1065"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
 	for (const kind of ["poste", "campement"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });
 	for (const kind of ["arbre", "forge", "grotte", "atelier"]) views.push({ name: `landmark_${kind}`, part: kind, size: [240, 288], tile: 48, oblique: 0.8, supersample: 3, target: [0, -2.5], ink: 1.4, brush: 1 });
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };

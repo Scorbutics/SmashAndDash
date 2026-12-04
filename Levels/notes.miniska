@@ -7,6 +7,7 @@
 #   etude_<k> : an Etude (where two lands meet), done once crossed
 #   ronces_<x>_<y> : a thicket of brambles (Levels/bramble.miniska), done once cut
 #   rocher_<x>_<y> : a cracked boulder (Levels/boulder.miniska), done once broken
+#   fossile_<x>_<y> : a fossil seen, not taken (Levels/fossil.miniska), done once taken
 #   campement_<land>_<pigment> : the canvas of a painter's camp (Levels/camp.miniska), done once finished
 Engine = import "bind:ska.engine"
 Map = import "bind:game.map"
@@ -102,7 +103,7 @@ done = function(what: string) : bool do
 	if kind == "etude"
 		return Engine.variable("etude_" + (n: string) + "_fini") != 0
 	end
-	if kind == "ronces" || kind == "rocher"
+	if kind == "ronces" || kind == "rocher" || kind == "fossile"
 		return Engine.variable(what) != 0
 	end
 	if kind == "campement"
@@ -124,11 +125,14 @@ words = function(what: string) : string do
 	if kind == "campement"
 		return "Un campement de peintre chez " + Hints.LANDS[n] + " : sa toile attend " + some(Bag.name((part(what, 2): int))) + "."
 	end
-	if kind == "ronces" || kind == "rocher"
+	if kind == "ronces" || kind == "rocher" || kind == "fossile"
 		land = Map.landAt(n, (part(what, 2): int))
 		where = "au-delà des terres"
 		if land >= 0 && land < 4
 			where = "chez " + Hints.LANDS[land]
+		end
+		if kind == "fossile"
+			return "Une pierre en spirale, prise dans la pierre " + where + " : il faudrait de quoi la dégager, et un Pokémon de type Sol."
 		end
 		if kind == "rocher"
 			return "Un rocher fendu ferme un creux dans une falaise " + where + " : il faudrait de quoi le briser, et un Pokémon de type Combat ou Roche."

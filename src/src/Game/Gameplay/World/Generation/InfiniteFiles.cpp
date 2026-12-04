@@ -46,6 +46,8 @@ struct worldgen::InfiniteWriter::Built {
 	std::vector<Block> thickets;
 	// Its cracked boulders (Levels/boulder.miniska) : the block of the face of the cliff they seal
 	std::vector<Block> boulders;
+	// Its fossil in the face of a cliff (Levels/fossil.miniska face : dug with the trowel and a Sol), none
+	std::optional<Block> fossil;
 	// Its neutral structures (dungeon::Places::neutrals) : the land, which one (0 the outpost, 1 the camp), where it stands
 	std::vector<std::tuple<int, int, Block>> neutrals;
 };
@@ -494,6 +496,16 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				built->boulders.emplace_back(x, y);
 			}
 		}
+		// (A fossil in another face, one region in two : the last of the dice, away from the boulders)
+		if (H01(rx, ry, m_seed + 736) < 0.5) {
+			for (auto it = faces.rbegin(); it != faces.rend(); ++it) {
+				const auto x = std::get<1>(*it), y = std::get<2>(*it);
+				if (std::none_of(built->boulders.begin(), built->boulders.end(), [x, y](const Block& b) { return std::abs(b.first - x) < 20 && std::abs(b.second - y) < 20; })) {
+					built->fossil = Block{ x, y };
+					break;
+				}
+			}
+		}
 	}
 	// The frozen lake : its cave, with its region (its way out : the block before its mouth, on its islet)
 	if (const auto region = m_places.lakeRegion(); region && *region == Cell2{ rx, ry }) {
@@ -659,6 +671,12 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 			}
 		}
 		out << "\n";
+	}
+	if (built.fossil && FloorDiv(built.fossil->first, Chunk) == cx && FloorDiv(built.fossil->second, Chunk) == cy) {
+		const auto [x, y] = *built.fossil;
+		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+		out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/fossil.miniska, face, " << x << ", " << y << "\n";
 	}
 	for (const auto& [x, y] : built.boulders) {
 		if (FloorDiv(x, Chunk) == cx && FloorDiv(y, Chunk) == cy) {

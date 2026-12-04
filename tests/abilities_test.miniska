@@ -45,6 +45,23 @@ run = function(args: string[]) do
 	Carnet.forget()
 	Engine.forget()
 
+	# Dig : the trowel and a Sol ; a fossil seen and not taken : noted, crossed out once taken
+	Party.setType("Sol")
+	Test.check(Abilities.dig() == false, "a Sol, no trowel : no")
+	Bag.add(Abilities.Trowel, 1)
+	Test.check(Abilities.dig(), "the trowel and a Sol : yes")
+	Party.setType("Roche")
+	Test.check(Abilities.dig() == false, "the trowel and a Roche : no")
+	Test.check(Abilities.taught(Abilities.Trowel).size() > 0, "the trowel says what it does")
+	Map.setLand(0)
+	Test.check(Notes.remember("fossile_500_600"), "the fossil noted")
+	Test.equal(Notes.notes()[0], "Une pierre en spirale, prise dans la pierre chez les Pinceaux : il faudrait de quoi la dégager, et un Pokémon de type Sol.", "its words")
+	Engine.setVariable("fossile_500_600", 1)
+	Test.check(Notes.notes()[0][0] == "~", "taken : crossed out")
+	Party.setType("Plante")
+	Carnet.forget()
+	Engine.forget()
+
 	# A painter's camp (Levels/camp.miniska) : its canvas waits for a pigment, noted ; finished (palette_<land>) : crossed out
 	Bag.names["24"] = "Ocre"
 	Test.check(Notes.remember("campement_3_24"), "the camp noted")
