@@ -123,6 +123,11 @@ namespace dungeon {
 	// The block the player comes in on, by the entrance (floor 0)
 	std::pair<int, int> Start(const Layout& layout);
 	std::vector<Floor> Build(const Layout& layout, const Place& place);
+	// The levels of a room's wild Pokemon (five from the entrance to the boss, however many parts), of its guardians before their grade adds
+	// its own (8 a champion, 10 a boss : Mobs/Grade.h) : a small dungeon's 6 below its last part, a masterpiece's MasterBoss above its below
+	int RoomLevel(const Layout& layout, const Place& place, int room);
+	int ChampionLevel(const Layout& layout, const Place& place, int room);
+	int BossLevel(const Layout& layout, const Place& place);
 	// The walls of a floor drawn (its middle tiles WallTop, its water Water) : their faces, their edges, the banks
 	void FinishWalls(Floor& floor);
 	// The roof of a tower (its map <id>_9), a room of its own : round, its parapet all around, nothing beyond (World/Roof shows the land

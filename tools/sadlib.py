@@ -303,6 +303,12 @@ def puzzle_moves(things):
     raise Failure("no way to push the crates")
 
 
+# The tools of the small dungeons of each land (Levels/dungeon.miniska SMALL_TOOLS) ; who an ability of a masterpiece asks for, its nest
+# (World/Dungeon/Layout.cpp HelperOf ; "" : the tool alone)
+LAND_TOOLS = {0: (53, 54), 1: (48, 51), 2: (49, 50), 3: (18, 55)}
+HELPER = {"cut": "Plante", "breaks": "Combat", "dig": "Sol", "climb": "", "glide": "Vol", "spirits": "Psy", "light": "Feu", "fish": ""}
+
+
 class Dungeon:
     # ORDER : the way to the boss and all the rest of it, what is done, in this order, found from its floors (its story is drawn : the
     # first dungeon of a world is entrance lanterns key door nest1 obstacle1 nest2 obstacle2 champion gate song bosskey bossdoor boss,
@@ -325,7 +331,9 @@ class Dungeon:
         # has done them ; a small dungeon is never closed)
         faction = {"atelier": 0, "arbre": 1, "forge": 2, "grotte": 3}.get(self.id.split("_")[1])
         if faction is not None and "_petit_" not in self.id:
-            game.eval(f'Engine.setVariable("petit_{faction}_0", 1)\nEngine.setVariable("petit_{faction}_1", 1)\nDev.reply("")')
+            # (and holds the tools they gave : the abilities of its land are on its way, Levels/abilities.miniska)
+            tools = "".join(f'if Bag.count({k}) == 0\nBag.add({k}, 1)\nend\n' for k in LAND_TOOLS[faction])
+            game.eval(f'Engine.setVariable("petit_{faction}_0", 1)\nEngine.setVariable("petit_{faction}_1", 1)\n{tools}Dev.reply("")')
         # (Not the roof of a tower)
         self.floors = sorted(os.path.basename(f) for f in glob.glob(f"{self.world}/{self.id}_*") if os.path.isdir(f) and not f.endswith("_9"))
         self.things, self.ways, self.rooms = [], [], {}
@@ -397,7 +405,7 @@ class Dungeon:
         rank = ["bosskey", "bossdoor", "key", "nest", "champion", "gate", "door", "obstacle", "bar", "chest", "boss"]
         while True:
             sides = near()
-            ready = lambda t: {"door": keys > 0, "obstacle": t.what == "obstacle" and t.more[0] in helps, "gate": champion, "bossdoor": bigkey,
+            ready = lambda t: {"door": keys > 0, "obstacle": t.what == "obstacle" and HELPER.get(t.more[0], t.more[0]) in helps | {""}, "gate": champion, "bossdoor": bigkey,
                                "bar": t.what == "bar" and sides.get(id(t)) == BEHIND[t.more[0]]}.get(t.what, t.what in rank)
             here = [t for t in self.things if id(t) in sides and id(t) not in gone and t.what in rank]
             closed = {id(t) for t in here if t.what in ("door", "bossdoor", "bar") and not ready(t)}

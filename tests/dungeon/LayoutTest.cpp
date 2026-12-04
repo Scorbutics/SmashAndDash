@@ -77,7 +77,7 @@ static void CheckErrors() {
 	};
 	fails("forge.ini", "wlid=3\n", "unknown key");
 	fails("forge.ini", "wild=3\n", "a second time");
-	fails("nests.ini", "Vol=abc\n", "is not a number");
+	fails("nests.ini", "Glace=abc\n", "is not a number");
 	std::filesystem::remove_all(folder);
 }
 
@@ -201,10 +201,15 @@ int main(int argc, char** argv) {
 	for (const auto kind : { dungeon::RoomKind::Key, dungeon::RoomKind::Nest, dungeon::RoomKind::Champion, dungeon::RoomKind::BossKey }) {
 		for (auto seed = 0ULL; seed < 200; seed++) {
 			auto layout = dungeon::Generate(theme, seed);
+			// (A nest : every nest of its type, an obstacle and an ability may share one)
+			auto type = std::string{ "?" };
 			for (auto& room : layout.rooms) {
-				if (room.kind == kind) {
+				if (room.kind == kind && (type == "?" || room.type == type)) {
+					type = room.type;
 					room.kind = dungeon::RoomKind::Fight;
-					break;
+					if (kind != dungeon::RoomKind::Nest) {
+						break;
+					}
 				}
 			}
 			Expect(!dungeon::Check(theme, layout).empty(), "broken (kind " + std::to_string(static_cast<int>(kind)) + "), seed " + std::to_string(seed) + " : not seen");
@@ -303,6 +308,12 @@ int main(int argc, char** argv) {
 				}
 			}
 			loops += layout.doors.size() >= layout.rooms.size() ? 1 : 0;
+			// (A masterpiece : the two abilities of its land on the way to its boss)
+			for (const auto& ability : other.abilities) {
+				Expect(std::any_of(layout.doors.begin(), layout.doors.end(), [&](const dungeon::Door& d) { return d.lock == dungeon::Lock::Type && d.type == ability && !layout.rooms[static_cast<std::size_t>(d.to)].wing; }),
+					other.name + ", seed " + std::to_string(seed) + " : " + ability + " on its way");
+			}
+			Expect(other.abilities.size() == 2, other.name + " : two abilities");
 			stories.insert(story);
 			floorsSeen[layout.floors]++;
 			locksSeen[locks]++;
@@ -326,7 +337,8 @@ int main(int argc, char** argv) {
 		}
 		Expect(champions.size() == other.champions.size() && bosses.size() == other.bosses.size(), "every guardian is met");
 	}
-	Expect(stories.size() > 60 && floorsSeen.size() == 4 && locksSeen.size() == 3, "varied stories");
+	// (A masterpiece : 4 or 5 floors)
+	Expect(stories.size() > 60 && floorsSeen.size() == 2 && floorsSeen.count(4) != 0 && floorsSeen.count(5) != 0 && locksSeen.size() == 3, "varied stories");
 	std::printf("%d stories drawn, %zu different, %zu to %zu rooms ; floors", plans, stories.size(), least, most);
 	for (const auto& [n, count] : floorsSeen) { std::printf(" %d:%d", n, count); }
 	std::printf(" ; locks");

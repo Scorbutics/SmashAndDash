@@ -8,6 +8,8 @@
 //   pnj1067            an updraft at the foot of a cliff (Levels/glide.miniska) : wind curling up, leaves carried in it
 //   pnj1068            a dark burrow in a cliff (Levels/burrow.miniska) : a black hole, its rim of rock, roots hanging
 //   pnj1069            a standing stone (Levels/spirit.miniska) : a tall weathered stone, faint marks carved on it, moss at its foot
+//   pnj1070            an ice wall closing a way in a masterpiece (Levels/abilities.miniska, climb : the crampons) : a slab of blue ice, icicles, frost
+//   pnj1071            the chain of a grate sunk into a basin (fish : the rod) : a round basin of stone, its water, an iron chain going down into it
 //   landmark_<kind>    the door of a small dungeon of a land (Graphic/GUI/Landmarks : Menu/landmarks/<kind>_petit.png), 5 x 6 blocks, its
 //                      opening at its foot in the middle : a hollow stump (arbre), an iron door in a rock (forge), the mouth of a sea cave
 //                      (grotte), a painter's hut (atelier)
@@ -90,6 +92,22 @@ export function build(THREE, S, options = {}) {
 	const menhir = put(raised, S.blob(0.24, 0.62, 0.18, "#a8a29c", { facets: true }), 0, 0.62, 0); menhir.rotation.z = 0.06;
 	for (const [y, w] of [[0.9, 0.14], [0.72, 0.2], [0.55, 0.12]]) put(raised, S.box(w, 0.025, 0.02, "#4a4652", 0.3, { flat: true }), 0.02, y, 0.18);
 	put(raised, S.blob(0.3, 0.06, 0.22, "#5e8a34", { facets: true }), 0, 0.04, 0.02);
+
+	// The ice wall : a tall slab of blue ice, facets, icicles along its top, frost at its foot
+	const ice = group("pnj1070");
+	put(ice, S.blob(0.5, 0.62, 0.24, "#a8d4ec", { facets: true }), 0, 0.62, -0.05);
+	put(ice, S.blob(0.3, 0.42, 0.2, "#cce8f6", { facets: true }), -0.2, 0.5, 0.08);
+	put(ice, S.blob(0.26, 0.36, 0.18, "#8cc0e0", { facets: true }), 0.24, 0.44, 0.06);
+	for (const [x, l] of [[-0.3, 0.2], [-0.1, 0.28], [0.12, 0.18], [0.3, 0.24]]) { const icicle = S.part(new THREE.ConeGeometry(0.05, l, 5), "#e8f6fc"); icicle.position.set(x, 1.02 - l / 2, 0.2); icicle.rotation.x = Math.PI; ice.add(icicle); }
+	put(ice, S.blob(0.5, 0.05, 0.3, "#f4f8fc", { flat: true }), 0, 0.03, 0.1);
+
+	// The basin and its chain : a round rim of stone, dark water, an iron chain from a ring down into it
+	const basin = group("pnj1071");
+	put(basin, S.part(new THREE.CylinderGeometry(0.46, 0.5, 0.22, 14), "#8f847c"), 0, 0.11, 0);
+	put(basin, S.part(new THREE.CylinderGeometry(0.38, 0.38, 0.02, 14), "#2e5a7a", { flat: true }), 0, 0.22, 0);
+	put(basin, S.box(0.06, 0.9, 0.06, "#5a4e4c", 0.3), 0, 0.68, -0.32);
+	for (let k = 0; k < 6; k++) { const link = S.part(new THREE.TorusGeometry(0.045, 0.015, 4, 8), "#4a4652", { flat: true }); link.position.set(0, 1.0 - k * 0.11, -0.22 + k * 0.03); link.rotation.y = k % 2 ? Math.PI / 2 : 0; basin.add(link); }
+	put(basin, S.blob(0.1, 0.03, 0.1, "#a8d4ec", { flat: true }), 0.02, 0.24, -0.06);
 
 	// The hollow stump : a wide cut trunk, its roots, a door of planks in its foot
 	const stump = group("arbre"); 
@@ -196,7 +214,7 @@ export function build(THREE, S, options = {}) {
 	for (const [x, y] of [[-0.9, 0.7], [1.1, 0.6]]) put(glass, S.blob(0.06, 0.06, 0.05, "#2a1a30"), x, y, 0.05);
 
 	S.ink(root);
-	const views = ["pnj1062", "pnj1063", "pnj1064", "pnj1065", "pnj1066", "pnj1067", "pnj1068", "pnj1069"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
+	const views = ["pnj1062", "pnj1063", "pnj1064", "pnj1065", "pnj1066", "pnj1067", "pnj1068", "pnj1069", "pnj1070", "pnj1071"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
 	for (const kind of ["chateau", "mine", "champignons", "epave", "serre"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });
 	views.push({ name: "landmark_tour", part: "tour", size: [192, 384], tile: 48, oblique: 0.8, supersample: 3, target: [0, -3.4], ink: 1.4, brush: 1 });
 	for (const kind of ["poste", "campement"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });

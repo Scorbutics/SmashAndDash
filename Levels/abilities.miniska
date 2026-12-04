@@ -108,3 +108,103 @@ home = function(x: int, y: int, at: int[], species: int[], level: int) do
 	which = ((x * 5 + y * 3) % species.size() + species.size()) % species.size()
 	Battle.ambush(species[which], level + 2, "ordinary", "passive", at[0], at[1])
 end
+
+# The abilities on the way of a masterpiece (the exam of its land : World/Dungeon/Layout.cpp IsAbility, HelperOf ; Levels/dungeon.miniska) : an
+# obstacle on a door, cleared by its tool and a Pokemon of one of its types, of the team or of a nest of the dungeon (its nest : the first type)
+inDungeon = function(ability: string) : bool do
+	return ["cut", "breaks", "dig", "climb", "glide", "spirits", "light", "fish"].contains(ability)
+end
+
+toolOf = function(ability: string) : int do
+	return match ability
+		when "cut" then Hook
+		when "breaks" then Hammer
+		when "dig" then Trowel
+		when "climb" then Crampons
+		when "glide" then Kite
+		when "spirits" then Pendulum
+		when "light" then Lantern
+		when "fish" then Rod
+		else -1
+	end
+end
+
+typesOf = function(ability: string) : string[] do
+	if ability == "cut"
+		return ["Plante"]
+	end
+	if ability == "breaks"
+		return ["Combat", "Roche"]
+	end
+	if ability == "dig"
+		return ["Sol"]
+	end
+	if ability == "glide"
+		return ["Vol"]
+	end
+	if ability == "spirits"
+		return ["Psy", "Spectre"]
+	end
+	if ability == "light"
+		return ["Feu"]
+	end
+	return []: string
+end
+
+# Its picture (Sprites/Charsets : the ones of the world, tools/assets/abilities3d.sh ; an ice wall 1070, a chain into a basin 1071)
+sprite = function(ability: string) : int do
+	return match ability
+		when "cut" then -1062
+		when "breaks" then -1063
+		when "dig" then -1065
+		when "climb" then -1070
+		when "glide" then -1067
+		when "spirits" then -1069
+		when "light" then -1068
+		else -1071
+	end
+end
+
+# What closes the way
+blocked = function(ability: string) : string do
+	return match ability
+		when "cut" then "Des ronces épaisses ont envahi le passage."
+		when "breaks" then "Un rocher fendu bouche le passage."
+		when "dig" then "Une dalle de pierre tendre ferme le passage, un fossile pris dedans."
+		when "climb" then "Une paroi de glace ferme le passage. Les pieds n'y tiennent pas."
+		when "glide" then "Un tourbillon de vent barre le passage, trop fort pour avancer dedans."
+		when "spirits" then "Une pierre levée barre le passage, des signes à demi effacés sur elle."
+		when "light" then "Un boyau si noir que rien ne s'y voit. Y entrer à l'aveugle ? Non."
+		else "La chaîne de la grille plonge dans un bassin, bien trop profond pour y passer la main."
+	end
+end
+
+# The way open ("who" : the Pokemon that helped, "" : the tool alone)
+cleared = function(ability: string, who: string) : string do
+	return match ability
+		when "cut" then who + " écarte les tiges, la serpe tranche : les ronces tombent !"
+		when "breaks" then "Le marteau frappe la fente, " + who + " pousse : le rocher éclate !"
+		when "dig" then who + " creuse autour, la truelle dégage la dalle : le passage s'ouvre !"
+		when "climb" then "Les crampons mordent la glace : la paroi se gravit !"
+		when "glide" then "Le cerf-volant prend le vent, " + who + " le guide : le tourbillon te porte de l'autre côté !"
+		when "spirits" then who + " se concentre, le pendule tourne : la pierre s'éveille et glisse de côté !"
+		when "light" then who + " souffle sur la lanterne : sa flamme éclaire le passage !"
+		else "La canne accroche l'anneau au fond : la chaîne remonte, la grille se lève !"
+	end
+end
+
+# What is missing ("" : nothing) : the tool, else a Pokemon of its types ("helped" : one of them, of the team or of a nest)
+missing = function(ability: string, helped: bool) : string do
+	if Bag.count(toolOf(ability)) == 0
+		return "Il faudrait " + Bag.name(toolOf(ability)) + " : un petit lieu de ces terres le garde."
+	end
+	types = typesOf(ability)
+	if types.size() == 0 || helped
+		return ""
+	end
+	which = types[0]
+	if types.size() > 1
+		which = types[0] + " ou " + types[1]
+	end
+	return "Il faudrait un Pokémon de type " + which + " dans l'équipe. Un nid, dans ce lieu, en abrite peut-être un."
+end

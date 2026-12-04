@@ -9,7 +9,9 @@
 // the cells of a few floors, tied by doors. Some doors are locked ; what opens one is always reached before it :
 //   Key      a small key, found in a room, used up by one door (any of them)
 //   Type     an obstacle a Pokemon of a type of the team clears (Feu : brambles, Eau : a dry basin...). A Pokemon of that
-//            type lives in a room before it (Nest) : the dungeon is finished with any team
+//            type lives in a room before it (Nest) : the dungeon is finished with any team. Or, in a masterpiece, an ability of its land
+//            (its type the ability's name, "breaks" ; Levels/abilities.miniska) : the tool its small dungeons gave (held : they open it)
+//            and a Pokemon of the type the ability asks for (HelperOf : its nest before it, as for a type ; none for some)
 //   Champion the door behind the champion : it opens once beaten
 //   Boss     the door of the boss : its big key
 //   Bar      a shortcut, barred : it is opened from the side of `to`, then it stays so
@@ -78,9 +80,15 @@ namespace dungeon {
 		// (Drawn from the seed)
 		std::vector<Guardian> champions, bosses;
 		std::vector<std::string> types;
+		// The abilities its masterpiece asks for : the two its land's small dungeons teach (Levels/dungeon.miniska SMALL_TOOLS)
+		std::vector<std::string> abilities;
 		int width = 4;
 		int height = 3;
 	};
+	// The abilities of the dungeons (Levels/abilities.miniska) and the type of Pokemon each asks for : its nest ("" : the tool alone)
+	bool IsAbility(const std::string& obstacle);
+	// Who clears an obstacle : the type of its nest ("" : nobody needed)
+	std::string HelperOf(const std::string& obstacle);
 	// The faction of a region (the same as Levels/faction.miniska factionOf)
 	int FactionOf(int rx, int ry);
 

@@ -285,6 +285,9 @@ sprite = function(args: string[]) : int do
 	if ["nest", "champion", "boss"].contains(what)
 		return (args[6]: int)
 	end
+	if what == "obstacle" && Abilities.inDungeon(args[6])
+		return Abilities.sprite(args[6])
+	end
 	if what == "obstacle"
 		return match args[6]
 			when "Feu" then -912
@@ -915,6 +918,24 @@ use = function(args: string[]) do
 			GameDialog.message("Le sceau s'est relâché : le passage s'ouvre.")
 		else
 			GameDialog.message("Le passage est scellé : le gardien de cet étage le retient.")
+		end
+	else if what == "obstacle" && Abilities.inDungeon(args[6])
+		# (An ability of the land : its tool, and a Pokemon of one of its types)
+		types = Abilities.typesOf(args[6])
+		who = ""
+		for(k = 0
+		 k < types.size()
+		 k = k + 1) do
+			if who == ""
+				who = helper(dungeon, types[k])
+			end
+		end
+		lacks = Abilities.missing(args[6], who != "")
+		if lacks != ""
+			GameDialog.message(Abilities.blocked(args[6]) + "¤" + lacks)
+		else
+			GameDialog.message(Abilities.cleared(args[6], who))
+			finish(args)
 		end
 	else if what == "obstacle"
 		who = helper(dungeon, args[6])

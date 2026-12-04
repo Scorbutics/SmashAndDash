@@ -45,6 +45,12 @@ int main(int argc, char** argv) {
 			if (!site) {
 				continue;
 			}
+			// (Its levels : its entrance, its champion and its boss as they are fought, their grade added : Floors RoomLevel, ChampionLevel, BossLevel)
+			auto champion = 0;
+			for (auto i = 0; i < static_cast<int>(site->layout.rooms.size()); i++) {
+				champion = site->layout.rooms[static_cast<std::size_t>(i)].kind == dungeon::RoomKind::Champion ? dungeon::ChampionLevel(site->layout, site->place, i) + 8 : champion;
+			}
+			std::printf("%s : level %d, %d floors, its champion fought at %d, its boss at %d\n", site->place.id.c_str(), site->place.level, site->layout.floors, champion, dungeon::BossLevel(site->layout, site->place) + 10);
 			if (infinite.moatOf(rx, ry)) {
 				std::printf("%s at %d %d : on the island of its moat\n", site->place.id.c_str(), site->x, site->y);
 				continue;

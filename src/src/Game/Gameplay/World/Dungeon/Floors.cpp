@@ -691,8 +691,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		const auto placed = [&](const std::string& what, int x, int y, const std::string& more = "") {
 			builder.event(x0 + x, y0 + y, 0, script + "place, " + what + ", " + S(x0 + x) + ", " + S(y0 + y) + ", " + place.id + ", " + S(i) + (more.empty() ? "" : ", " + more));
 		};
-		// (Five levels from the entrance to the boss, however many parts)
-		const auto level = place.level + room.part * 5 / layout.parts;
+		const auto level = RoomLevel(layout, place, i);
 		const auto [sx, sy] = Spot(layout, place, i);
 		// A puzzle that fills the room (Levels/puzzle.miniska), its chest
 		const auto puzzled = [&](const int puzzle, const std::string& more) {
@@ -828,7 +827,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		// Off the way to the door behind it : any of its sides can be entered)
 		case RoomKind::Champion: {
 			const auto champion = ChampionOf(place.theme, layout.seed);
-			placed("champion", sx, sy, S(champion.species) + ", " + S(std::max(1, level - champion.below)));
+			placed("champion", sx, sy, S(champion.species) + ", " + S(ChampionLevel(layout, place, i)));
 			break;
 		}
 		// (The big key : once the flowers are picked in the order the white one sings)
@@ -867,9 +866,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			break;
 		case RoomKind::Boss: {
 			const auto boss = BossOf(place.theme, layout.seed);
-			// (A small dungeon : its guardian SmallBelow below its last part, whatever its species : the small dungeons of a land alike)
-			constexpr auto SmallBelow = 6;
-			placed("boss", sx, sy, S(boss.species) + ", " + S(std::max(1, level - (place.small >= 0 ? SmallBelow : boss.below))) + ", " + S(place.theme.faction) + (place.small >= 0 ? ", " + S(place.small) : ""));
+			placed("boss", sx, sy, S(boss.species) + ", " + S(BossLevel(layout, place)) + ", " + S(place.theme.faction) + (place.small >= 0 ? ", " + S(place.small) : ""));
 			break;
 		}
 		}
@@ -1130,4 +1127,34 @@ std::string dungeon::CheckFloors(const Layout& layout, const Place& place, const
 		}
 	}
 	return "";
+}
+
+int dungeon::RoomLevel(const Layout& layout, const Place& place, const int room) {
+	// (Five levels from the entrance to the boss, however many parts)
+	return place.level + layout.rooms[static_cast<std::size_t>(room)].part * 5 / layout.parts;
+}
+
+int dungeon::ChampionLevel(const Layout& layout, const Place& place, const int room) {
+	return std::max(1, RoomLevel(layout, place, room) - ChampionOf(place.theme, layout.seed).below);
+}
+
+int dungeon::BossLevel(const Layout& layout, const Place& place) {
+	// (A small dungeon : its guardian SmallBelow below its last part, whatever its species : the small dungeons of a land alike)
+	constexpr auto SmallBelow = 6;
+	// (A masterpiece : its boss the strongest of its land, above its champion)
+	constexpr auto MasterBoss = 3;
+	const auto level = RoomLevel(layout, place, layout.boss);
+	if (place.small >= 0) {
+		return std::max(1, level - SmallBelow);
+	}
+	auto boss = std::max(1, level - BossOf(place.theme, layout.seed).below + (place.theme.faction < 4 ? MasterBoss : 0));
+	// (Fought 3 levels above its champion at least : the grade of a boss adds 2 more than a champion's)
+	if (place.theme.faction < 4) {
+		for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
+			if (layout.rooms[static_cast<std::size_t>(i)].kind == RoomKind::Champion) {
+				boss = std::max(boss, ChampionLevel(layout, place, i) + 1);
+			}
+		}
+	}
+	return boss;
 }

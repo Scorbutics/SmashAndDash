@@ -104,6 +104,8 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 				theme.champions = Guardians(value);
 			} else if (key == "bosses") {
 				theme.bosses = Guardians(value);
+			} else if (key == "abilities") {
+				theme.abilities = Split(value);
 			} else {
 				throw std::invalid_argument{ "unknown key \"" + key + "\"" };
 			}
@@ -120,6 +122,11 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 		need(!theme.bosses.empty(), "no bosses");
 		for (const auto& type : theme.types) {
 			need(theme.nests.count(type) != 0, "the type " + type + " has no nest (nests.ini)");
+		}
+		need(theme.abilities.empty() || theme.abilities.size() == 2, "abilities : two or none");
+		for (const auto& ability : theme.abilities) {
+			need(IsAbility(ability), "abilities : " + ability + " is not one (Layout.cpp IsAbility)");
+			need(HelperOf(ability).empty() || theme.nests.count(HelperOf(ability)) != 0, "the ability " + ability + " : its type " + HelperOf(ability) + " has no nest (nests.ini)");
 		}
 	}
 	return catalog;

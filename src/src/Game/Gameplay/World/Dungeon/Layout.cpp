@@ -127,11 +127,19 @@ namespace {
 			const auto two = (one + 1 + random.below(static_cast<int>(types.size()) - 1)) % static_cast<int>(types.size());
 			const auto& a = types[static_cast<std::size_t>(one)];
 			const auto& b = types[static_cast<std::size_t>(two)];
+			// (A masterpiece : the two abilities of its land on its way, the exam of what its small dungeons taught)
+			const auto& abilities = theme.abilities;
 			if (first) {
-				layout.floors = 3;
-				return { { Lock::Key, "", false }, { Lock::Type, a, true }, { Lock::Type, b, false }, { Lock::Champion, "", true } };
+				layout.floors = abilities.empty() ? 3 : 4;
+				if (abilities.size() < 2) {
+					return { { Lock::Key, "", false }, { Lock::Type, a, true }, { Lock::Type, b, false }, { Lock::Champion, "", true } };
+				}
+				return { { Lock::Key, "", false }, { Lock::Type, abilities[0], true }, { Lock::Type, a, false }, { Lock::Type, abilities[1], true }, { Lock::Champion, "", true } };
 			}
 			auto steps = std::vector<Step>{ { Lock::Key, "", false }, { Lock::Type, a, false }, { Lock::Champion, "", false } };
+			for (const auto& ability : abilities) {
+				steps.push_back({ Lock::Type, ability, false });
+			}
 			const auto more = random.below(4);
 			if (more & 1) {
 				steps.push_back({ Lock::Key, "", false });
@@ -143,7 +151,8 @@ namespace {
 			for (auto i = count - 1; i > 0; i--) {
 				std::swap(steps[static_cast<std::size_t>(i)], steps[static_cast<std::size_t>(random.below(i + 1))]);
 			}
-			layout.floors = 2 + random.below(std::min(4, count));
+			// (A masterpiece : 4 or 5 floors)
+			layout.floors = abilities.empty() ? 2 + random.below(std::min(4, count)) : 4 + random.below(2);
 			for (auto ups = layout.floors - 1; ups > 0;) {
 				auto& step = steps[static_cast<std::size_t>(random.below(count))];
 				ups -= step.up ? 0 : 1;
@@ -157,10 +166,15 @@ namespace {
 				return true;
 			}
 			const auto kind = step.lock == Lock::Key ? RoomKind::Key : RoomKind::Nest;
-			if (!first && part > 0 && random.below(3) == 0 && place(random.below(part), kind, step.type)) {
+			const auto type = step.lock == Lock::Key ? std::string{} : HelperOf(step.type);
+			// (An ability that asks no type : its tool alone)
+			if (kind == RoomKind::Nest && type.empty()) {
 				return true;
 			}
-			return place(part, kind, step.type);
+			if (!first && part > 0 && random.below(3) == 0 && place(random.below(part), kind, type)) {
+				return true;
+			}
+			return place(part, kind, type);
 		}
 		bool build(bool first) {
 			const auto steps = story(first);
@@ -302,6 +316,19 @@ namespace {
 	};
 }
 
+bool dungeon::IsAbility(const std::string& obstacle) {
+	static const std::set<std::string> Abilities{ "cut", "breaks", "dig", "climb", "glide", "spirits", "light", "fish" };
+	return Abilities.count(obstacle) != 0;
+}
+
+std::string dungeon::HelperOf(const std::string& obstacle) {
+	// (Levels/abilities.miniska : breaks a Combat or a Roche, spirits a Psy or a Spectre ; the nest is of the first one)
+	static const std::map<std::string, std::string> Types{ { "cut", "Plante" }, { "breaks", "Combat" }, { "dig", "Sol" }, { "climb", "" }, { "glide", "Vol" },
+		{ "spirits", "Psy" }, { "light", "Feu" }, { "fish", "" } };
+	const auto found = Types.find(obstacle);
+	return found != Types.end() ? found->second : obstacle;
+}
+
 const char* dungeon::KindOf(const int faction) {
 	static constexpr const char* Kinds[Factions] = { "atelier", "arbre", "forge", "grotte", "fleche" };
 	return Kinds[faction];
@@ -392,7 +419,7 @@ std::string dungeon::Check(const Theme& theme, const Layout& layout) {
 			}
 			for (auto d = 0; d < static_cast<int>(layout.doors.size()); d++) {
 				const auto& door = layout.doors[static_cast<std::size_t>(d)];
-				const auto open = door.lock == Lock::None || (door.lock == Lock::Key && opened.count(d) != 0) || (door.lock == Lock::Type && types.count(door.type) != 0)
+				const auto open = door.lock == Lock::None || (door.lock == Lock::Key && opened.count(d) != 0) || (door.lock == Lock::Type && (HelperOf(door.type).empty() || types.count(HelperOf(door.type)) != 0))
 					|| (door.lock == Lock::Champion && champion) || (door.lock == Lock::Boss && bossKey) || (door.lock == Lock::Bar && inside.count(door.to) != 0);
 				if (open && inside.count(door.from) != inside.count(door.to)) {
 					inside.insert(door.from);

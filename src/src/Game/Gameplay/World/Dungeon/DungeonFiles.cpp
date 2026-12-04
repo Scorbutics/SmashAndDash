@@ -91,6 +91,12 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	// (The tower : for who beat the four others)
 	constexpr auto TowerLevel = 35;
 	site.place.level = std::max(tower ? TowerLevel : 3, infinite.zoneLevel(cx, cy));
+	// (A masterpiece : the peak of its land, above its two small dungeons wherever it stands : its rooms from MasterLift above their level,
+	// its champion and its boss above their guardian ; Floors : the boss)
+	constexpr auto MasterLift = 6;
+	if (!tower && *kind >= 0 && *kind < 4) {
+		site.place.level = std::max(site.place.level, places.smallLevel(infinite, *kind) + MasterLift);
+	}
 	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 	site.place.x = site.x - cx * Chunk;
 	site.place.y = site.y - cy * Chunk + 1;
