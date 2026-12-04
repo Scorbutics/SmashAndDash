@@ -214,6 +214,11 @@ std::string dungeon::CroquisEntrance(const int id, const worldgen::Block& site, 
 	if (FloorDiv(site.first, Chunk) != cx || FloorDiv(site.second, Chunk) != cy) {
 		return "";
 	}
+	return S(site.first - cx * Chunk) + " " + S(site.second - cy * Chunk) + " 0 " + CroquisEvent(id, site.first, site.second);
+}
+
+std::string dungeon::CroquisEvent(const int id, const int x, const int y) {
+	using namespace worldgen;
 	// (entrance, <x>, <y>, <id>, <strokes>, <bridges>, <pots>, <door x>, <door y>, <what it teaches>)
 	const auto& plan = CroquisPlanOf(id);
 	// (Where the trainer comes in : the floor beside its door, above it else on a side ; not on a thing that stands there)
@@ -235,6 +240,6 @@ std::string dungeon::CroquisEntrance(const int id, const worldgen::Block& site, 
 			break;
 		}
 	}
-	return S(site.first - cx * Chunk) + " " + S(site.second - cy * Chunk) + " 0 Levels/croquis.miniska, entrance, " + S(site.first) + ", " + S(site.second) + ", " + S(id) + ", "
+	return "Levels/croquis.miniska, entrance, " + S(x) + ", " + S(y) + ", " + S(id) + ", "
 		+ S(plan.strokes) + ", " + S(static_cast<int>(plan.bridges.size())) + ", " + S(static_cast<int>(plan.pots.size())) + ", " + S(door.first) + ", " + S(door.second) + ", " + S(plan.teaches);
 }

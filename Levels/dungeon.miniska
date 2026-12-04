@@ -444,35 +444,33 @@ behind = function(args: string[]) : bool do
 	end
 end
 
-# The masterpieces opened by the strokes of their faction (2 of their 3 Etudes : Levels/etude.miniska) : those whose Etudes are built
-# (the Racines : the dam, the kiln ; the Forges : the kiln, the haunted cave ; the Pinceaux : the cave, the drowned gallery ; the Marees :
-# the dam, the gallery : all of them)
-STROKED = [true, true, true, true]
-Strokes = 2
+# The masterpieces opened by the two small dungeons of their land (the design, "Inside a land" : petit_<land>_<which>, set as their guardian
+# is beaten). The Etudes are passages : their strokes open nothing more
 UNFINISHED = ["Un atelier à peine esquissé : sa porte n'est qu'un trait de crayon.", "Un arbre immense, à peine esquissé : sa porte n'est qu'un trait de crayon.", "Une forge à peine esquissée : sa porte n'est qu'un trait de crayon.", "Une grotte à peine esquissée : son entrée n'est qu'un trait de crayon."]
 NEIGHBOURS = ["des Pinceaux", "des Racines", "des Forges", "des Marées"]
 
-# Why the entrance stays closed ("" : it is open) : a masterpiece unfinished, until 2 strokes of its faction ; the forge, until its faction
-# knows the player (Faction.challenges)
+# The small dungeons of a land done (0 to 2)
+smallsDone = function(land: int) : int do
+	done = 0
+	for(w = 0
+	 w < 2
+	 w = w + 1) do
+		if Engine.variable("petit_" + (land: string) + "_" + (w: string)) != 0
+			done = done + 1
+		end
+	end
+	return done
+end
+
+# Why the entrance stays closed ("" : it is open) : a masterpiece unfinished, until the two small dungeons of its land are done ; the forge,
+# until its faction knows the player (Faction.challenges)
 closed = function(faction: int) : string do
-	if faction < STROKED.size() && STROKED[faction] && Etude.remember(faction) < Strokes
-		# (Where its Etudes are : hints, Levels/hints.miniska ; never an arrow)
-		player = Engine.entity("trainer")
-		# (Only the Etudes the trainer can cross now, their two colours known ; none : not for now, where its colours lead first. All of
-		# them listed sent a player of the Pinceaux, autumn only, to the Etudes of the Racines)
-		told = ""
-		Hints.crossableMissing(faction, Map.blockX(player), Map.blockY(player)) | (hint, k) do
-			told = told + "¤- " + hint
+	if faction >= 0 && faction < 4 && smallsDone(faction) < 2
+		left = "ses deux petits lieux"
+		if smallsDone(faction) == 1
+			left = "le second de ses petits lieux"
 		end
-		if told == ""
-			later = UNFINISHED[faction] + "¤Pas pour le moment : ses Études demandent des couleurs que tu ne connais pas encore."
-			way = Hints.ownWay()
-			if way.size() > 0
-				later = later + "¤" + way
-			end
-			return later
-		end
-		return UNFINISHED[faction] + "¤Il lui manque deux traits : les Études " + NEIGHBOURS[faction] + ", aux passages vers leurs voisins, les lui donneraient." + told
+		return UNFINISHED[faction] + "¤Il lui manque des couleurs : " + left + ", sur les terres " + NEIGHBOURS[faction] + ", les lui donneraient. Leur lueur en montre le chemin."
 	end
 	if faction != 2 || Carnet.claimed(Faction.Beaten)
 		return ""
@@ -987,6 +985,8 @@ use = function(args: string[]) do
 		if fight(args, "champion", (args[7]: int))
 			finish(args)
 			Engine.setVariable(dungeon + "_done", 1)
+			# (Which one of its land : the masterpiece of the land opens once both are done, closed)
+			Engine.setVariable("petit_" + ((small / 2): string) + "_" + ((small % 2): string), 1)
 			if Carnet.claim(dungeon + "_done")
 				Bag.earn(1000)
 				GameDialog.message("Le lieu est en paix. Vous recevez 1000 pièces.")

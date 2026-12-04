@@ -148,24 +148,13 @@ stone = function(x: int, y: int, land: int) : string do
 	return "Le chemin vers " + Hints.LANDS[beyond] + " passe " + way(x, y, field(best, 3), field(best, 4)) + ". Une pierre attend au bord : on dit qu'il suffit d'y peindre la bonne couleur pour que le passage s'ouvre."
 end
 
-# The Croquis of the land one stands in, not finished : near the bank where the way from the valley comes in ("" : none)
+# The Croquis of the land one stands in, not finished : in one of its small dungeons ("" : none)
 landCroquis = function(x: int, y: int, land: int) : string do
 	if land < 0 || land > 3 || Carnet.claimed("croquis_terre_" + ((land + 1): string))
 		return ""
 	end
-	bank = ""
-	Map.crossings() | (line, k) do
-		a = field(line, 1)
-		b = field(line, 2)
-		if (a == Valley && b == land) || (b == Valley && a == land)
-			bank = line
-		end
-	end
-	if bank == "" || Hints.length([field(bank, 3) - x, field(bank, 4) - y]) > KnowBank
-		return ""
-	end
 	told = "croquis_" + ((land + 1): string)
-	return "Une toile attend, pas loin de la rive où arrive le chemin de la vallée, " + way(x, y, field(bank, 3), field(bank, 4)) + ". Qui l'achève y trouve une couleur que personne ici ne connaît."
+	return "Une toile attend au fond d'un de nos petits lieux, celui qu'on trouve le premier en venant de la vallée. Qui l'achève y trouve une couleur que personne ici ne connaît."
 end
 
 # What a traveller heard on the road : a boss, the nearest Etude not crossed, an envoy ("" : none)

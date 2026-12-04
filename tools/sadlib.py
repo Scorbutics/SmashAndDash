@@ -321,11 +321,11 @@ class Dungeon:
             self.id = here[:-2]
         self.id = ident or self.id
         self.x, self.y = self._at(self.id)
-        # (A masterpiece opens with 2 strokes of its faction, Levels/dungeon.miniska closed : the tools play it as one that has them)
+        # (A masterpiece opens once the two small dungeons of its land are done, Levels/dungeon.miniska closed : the tools play it as one that
+        # has done them ; a small dungeon is never closed)
         faction = {"atelier": 0, "arbre": 1, "forge": 2, "grotte": 3}.get(self.id.split("_")[1])
-        if faction is not None:
-            claims = "".join(f'Carnet.claim("trait_{min(faction, o)}_{max(faction, o)}")\n' for o in range(4) if o != faction)
-            game.eval(f'{claims}Engine.setVariable("traits_{faction}", 3)\nDev.reply("")')
+        if faction is not None and "_petit_" not in self.id:
+            game.eval(f'Engine.setVariable("petit_{faction}_0", 1)\nEngine.setVariable("petit_{faction}_1", 1)\nDev.reply("")')
         # (Not the roof of a tower)
         self.floors = sorted(os.path.basename(f) for f in glob.glob(f"{self.world}/{self.id}_*") if os.path.isdir(f) and not f.endswith("_9"))
         self.things, self.ways, self.rooms = [], [], {}

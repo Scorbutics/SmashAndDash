@@ -44,10 +44,8 @@ namespace dungeon {
 			int theme = 0;
 		};
 		const std::array<std::array<std::optional<Small>, 2>, borders::Lands>& smalls(worldgen::Infinite& plain) const;
-		// The small dungeons in the game (the others : the lab only, until they are built) : the first one of the Racines (Cut), of the Forges (Break)
-		static bool SmallBuilt(int land, int which) {
-			return which == 0 && (land == static_cast<int>(borders::Land::Racines) || land == static_cast<int>(borders::Land::Forges));
-		}
+		// The small dungeons in the game : all of them (their guardians give the tools of the abilities built : Levels/dungeon.miniska SMALL_TOOLS)
+		static bool SmallBuilt(int, int) { return true; }
 
 	private:
 		bool inside(int rx, int ry) const;

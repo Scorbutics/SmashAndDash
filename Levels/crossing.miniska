@@ -70,7 +70,7 @@ paint = function(k: int, tints: int, season: int) do
 	reload()
 	if needs(tints, season)
 		GameDialog.message("La couleur prend. Le passage s'éveille : " + Season.Names[season] + ".")
-		# (The way out of the valley open : the Croquis of the land beyond shows its light, Graphic/GUI/Landmarks)
+		# (The way out of the valley open : the Croquis of the land beyond noted ; its small dungeons show their light, Graphic/GUI/Landmarks)
 		lands = Map.crossing(k)
 		if lands.size() == 2 && (lands[0] == Hints.Valley || lands[1] == Hints.Valley)
 			land = lands[0]

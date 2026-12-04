@@ -313,8 +313,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	for (const auto& small : built->smalls) {
 		dungeon::Write(small, m_data->corr, m_folder);
 	}
-	// The Croquis (dungeon::WriteFloor their rooms) : the first one in the region of the start, its canvas a short walk from the village ;
-	// one in each land, in the region its way from the valley comes in (the bank of its crossing), a short walk from it, in the land
+	// The first Croquis (dungeon::WriteFloor its room) : in the region of the start, its canvas a short walk from the village
 	{
 		const auto from = start();
 		const auto at = from.map.find('_', 2);
@@ -337,19 +336,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				write(0, *site);
 			}
 		}
-		if (m_borders != nullptr) {
-			for (const auto& c : m_borders->plan().crossings) {
-				if (c.line != 0 || RegionOf(c.stoneB.first, c.stoneB.second) != Cell2{ rx, ry }) {
-					continue;
-				}
-				const auto land = c.b;
-				const auto site = dungeon::CroquisSiteNear(*built->world, m_seed, rx, ry, c.stoneB,
-					[&](int x, int y) { return away(x, y) && m_borders->landAt(x, y) == land; });
-				if (site) {
-					write(1 + static_cast<int>(land), *site);
-				}
-			}
-		}
+		// (The Croquis of a land : in the rest room of its first small dungeon, dungeon::Write)
 	}
 	// The thickets of brambles (Levels/bramble.miniska : cut with the pruning hook and a Plante) : two at most in a region of the lands and of the
 	// Beyond, on open ground (their bushes and a way around them), away from the paper, the places of the region and each other

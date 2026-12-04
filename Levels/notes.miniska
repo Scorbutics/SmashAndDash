@@ -106,7 +106,7 @@ words = function(what: string) : string do
 		if n == 0
 			return "Une toile blanche attend non loin du premier village : son croquis apprend à courir."
 		end
-		return "Une toile attend chez " + Hints.LANDS[n - 1] + ", près de la rive où arrive le chemin de la vallée : elle apprend une couleur."
+		return "Une toile attend chez " + Hints.LANDS[n - 1] + ", au fond d'un de leurs petits lieux : elle apprend une couleur."
 	end
 	if kind == "ronces" || kind == "rocher"
 		land = Map.landAt(n, (part(what, 2): int))

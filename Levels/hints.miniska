@@ -10,10 +10,10 @@ LANDS = ["les Pinceaux", "les Racines", "les Forges", "les Marées", "la vallée
 ETUDES = ["", "un barrage", "un four à charbon", "une grotte hantée", "une galerie engloutie", "un herbier", "une amphore"]
 # What each land holds (its masterpiece, its Croquis, its Etudes : never the season it needs)
 HOLDS = [
-	"On dit que les Pinceaux y gardent leur Atelier, inachevé, qu'un croquis y attend sur sa toile, et que leurs Études bordent leurs passages.",
-	"On dit que les Racines y prennent leur source, que leur Arbre se dresse dans la vallée, qu'un croquis y attend sur sa toile, et que leurs Études bordent leurs passages.",
-	"On dit que les Forges y cachent leur Forge, inachevée, qu'un croquis y attend sur sa toile, et que leurs Études bordent leurs passages.",
-	"On dit que les Marées y gardent leur Grotte, inachevée, qu'un croquis y attend sur sa toile, et que leurs Études bordent leurs passages.",
+	"On dit que les Pinceaux y gardent leur Atelier, inachevé, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.",
+	"On dit que les Racines y prennent leur source, que leur Arbre se dresse dans la vallée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.",
+	"On dit que les Forges y cachent leur Forge, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.",
+	"On dit que les Marées y gardent leur Grotte, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.",
 	"La vallée, où tout a commencé : l'atelier, le premier croquis, l'Arbre des Racines.",
 	"L'Au-delà : rien n'y est encore tout à fait dessiné. Des îles blanches, des tours, un lac gelé, dit-on."
 ]

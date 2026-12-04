@@ -9,6 +9,7 @@
 #include "../Generation/Region.h"
 #include "Ford.h"
 #include "Moat.h"
+#include "Croquis.h"
 
 namespace fs = std::filesystem;
 
@@ -139,6 +140,7 @@ std::optional<dungeon::Site> dungeon::SmallSiteOf(const Catalog& catalog, worldg
 	const auto cy = FloorDiv(site.y, Chunk);
 	site.place.theme = catalog.of(small->theme);
 	site.place.small = 2 * land + which;
+	site.place.croquis = which == 0 ? 1 + land : -1;
 	site.place.id = SmallId(site.place.theme.kind, land, which);
 	site.place.level = std::max(3, infinite.zoneLevel(cx, cy));
 	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
@@ -233,6 +235,39 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 		landmark << site.x << " " << site.y << "\n";
 	}
 	auto floors = Build(site.layout, site.place);
+	// The Croquis of its land : its canvas in its rest room (on the floor, the block below it free : the trainer stands there), its room's way
+	// out back there
+	if (site.place.croquis >= 0) {
+		for (auto r = 0; r < static_cast<int>(site.layout.rooms.size()); r++) {
+			const auto& room = site.layout.rooms[static_cast<std::size_t>(r)];
+			if (room.kind != RoomKind::Rest) {
+				continue;
+			}
+			const auto shape = Shape(site.layout, site.place, r);
+			const auto spring = Spot(site.layout, site.place, r, 0);
+			const auto wanted = Spot(site.layout, site.place, r, 1);
+			const auto floor = [&](const int x, const int y) { return x >= 1 && x < RoomWidth - 1 && y >= 2 && y < RoomHeight - 1 && shape[static_cast<std::size_t>(y * RoomWidth + x)] == Ground::Floor; };
+			auto best = std::optional<std::pair<int, std::pair<int, int>>>{};
+			for (auto y = 3; y < RoomHeight - 3; y++) {
+				for (auto x = 3; x < RoomWidth - 3; x++) {
+					if (!floor(x, y) || !floor(x, y + 1) || std::abs(x - spring.first) + std::abs(y - spring.second) < 3) {
+						continue;
+					}
+					const auto d = std::abs(x - wanted.first) + std::abs(y - wanted.second);
+					if (!best || d < best->first) {
+						best = std::pair{ d, std::pair{ x, y } };
+					}
+				}
+			}
+			if (best) {
+				auto& f = floors[static_cast<std::size_t>(room.floor)];
+				const auto x = room.x * RoomWidth + best->second.first, y = room.y * RoomHeight + best->second.second;
+				f.events.push_back(std::to_string(x) + " " + std::to_string(y) + " 0 " + CroquisEvent(site.place.croquis, x, y));
+				WriteFloor(CroquisRoom(site.place.croquis, f.name, x, y + 1), "atelier", false, false, corr, folder);
+			}
+			break;
+		}
+	}
 	const auto tower = site.place.theme.faction == 4;
 	if (tower) {
 		floors.push_back(Roof(site.layout, site.place));

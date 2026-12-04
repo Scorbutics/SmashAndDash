@@ -3,6 +3,8 @@ the start (a stroke, the bridges sketched, the pot there), its gaps hold, solved
 The one of each land : solved by the way tools/croquis/solve.py finds, its tint taught. The trainer walked by the game (Walker), the easels
 talked to."""
 import os
+import re
+import subprocess
 import sys
 
 from caselib import _closed, _quiet, _scene
@@ -11,6 +13,29 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import solve  # noqa: E402
 
 SEASONS = {0: "Pinceaux", 1: "Racines", 2: "Forges", 3: "Marees"}
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+
+
+_SMALLS = {}
+
+
+def _smalls():
+    """The first small dungeon of each land in save1's world (seed 7), where its Croquis stands : {land : (x, y)} (tools/route-lab show)."""
+    if _SMALLS:
+        return _SMALLS
+    out = subprocess.run([os.path.join(ROOT, "build", "bin", "sad_route_lab"), "show", "7"], capture_output=True, text=True, timeout=120).stdout
+    found = {}
+    for name, x, y in re.findall(r"^  (\w+) 0 : (-?\d+) (-?\d+)", out, re.M):
+        land = {v: k for k, v in SEASONS.items()}.get(name)
+        if land is not None:
+            found[land] = (int(x), int(y))
+    _SMALLS.update(found)
+    return found
+
+
+def _warm_blocks(g):
+    """The blocks of the world it goes to : their regions written in the save of the warm games (tools/warm.py), not in each case."""
+    return list(_smalls().values())
 
 
 def _conf(g, ident):
@@ -83,17 +108,12 @@ def wrong_order(g, t):
 
 
 def _land(g, t, ident):
-    """The Croquis of a land : its region written (the bank of its crossing from the valley), its room as at the start, its way played."""
+    """The Croquis of a land : the region of its small dungeon written (its canvas in its rest room, its room with it), its room as at the start,
+    its way played."""
     land = ident - 1
-    lines = open(f"{g.folder}/Saves/save1/World/borders.txt").read().split("\n")
-    top = next(i for i, line in enumerate(lines) if line.startswith("crossings")) + 1
-    bank = None
-    for line in lines[top:top + int(lines[top - 1].split()[1])]:
-        v = [int(float(n)) for n in line.split()]
-        if v[10] == 0 and v[1] == land:
-            bank = (v[6], v[7])
-    t.check("its crossing from the valley", bank is not None)
-    g.warp(f"w_{bank[0] // 40}_{bank[1] // 40}", bank[0] % 40, bank[1] % 40)
+    at = _smalls().get(land)
+    t.check("its small dungeon", at is not None)
+    g.warp(f"w_{at[0] // 40}_{at[1] // 40}", at[0] % 40, at[1] % 40)
     g.wait(400)
     _quiet(g)
     plan, start, pre = _conf(g, ident)

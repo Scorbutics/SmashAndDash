@@ -2,7 +2,8 @@
 # paper across a room, bridges sketched over them (sketched : not there, who walks on one is put back), painted with the strokes of the brush the
 # trainer has ; pots of paint give some back. The canvas beyond : the Croquis finished. The first one, in the valley ("la passerelle") : the
 # trainer runs (TrainerThings.h RunnerComponent) ; one in each land : the tint of the next land around the valley. Out of strokes : started again.
-# Their rooms as they come : Levels/croquis_room.miniska. Outdoors, as the chunk comes : entrance, <x>, <y>, <id>, <strokes>, <bridges>, <pots>,
+# Their rooms as they come : Levels/croquis_room.miniska. Their canvas (outdoors the first one ; the one of a land in the rest room of the first small
+# dungeon of that land, World/Dungeon/DungeonFiles), as its map comes : entrance, <x>, <y>, <id>, <strokes>, <bridges>, <pots>,
 # <door x>, <door y>, <what it teaches> (-1 : the run ; a season : its tint) (a white canvas). Talked to : enter, <id> ; use, <id>, <k> (an
 # easel) ; take, <id>, <n>, <refill> (a pot) ; finish, <id> (the canvas).
 # Their variables (<id> 0, the valley's : croquis_traits, croquis_pont_<k>, croquis_pot, the Carnet croquis_1 ; the others croquis<id>_...,
@@ -189,11 +190,8 @@ entrance = function(args: string[]) do
 		sprite = Painted
 	end
 	placed(prefix(id) + "toile", sprite, (args[1]: int), (args[2]: int), ["enter", args[3]])
-	# (The Croquis of a land : its light on the edge of the screen once the trainer is in that land, Graphic/GUI/Landmarks ; or once the
-	# stone of the way there is opened, Levels/crossing.miniska)
-	player = Engine.entity("trainer")
-	if id > 0 && Map.landAt(Map.blockX(player), Map.blockY(player)) == id - 1
-		Engine.setVariable(room(id) + "_open", 1)
+	# (The Croquis of a land, in a small dungeon of that land : seen, noted)
+	if id > 0
 		Notes.remember("croquis_" + (id: string))
 	end
 end

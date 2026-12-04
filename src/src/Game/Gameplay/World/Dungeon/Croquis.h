@@ -48,4 +48,7 @@ namespace dungeon {
 	std::optional<worldgen::Block> CroquisSiteNear(const worldgen::World& world, std::int64_t seed, int rx, int ry, std::pair<int, int> near, const std::function<bool(int, int)>& accept);
 	// The event of its canvas, in the chunk of its site (else : "")
 	std::string CroquisEntrance(int id, const worldgen::Block& site, int cx, int cy);
+	// Its canvas on the block x y of a map (a floor of a small dungeon : the Croquis of a land stands in the rest room of its first one) : the
+	// call of its event
+	std::string CroquisEvent(int id, int x, int y);
 }

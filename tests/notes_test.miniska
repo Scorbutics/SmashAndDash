@@ -56,7 +56,7 @@ run = function(args: string[]) do
 	# A Croquis of a land : its words
 	fresh()
 	Notes.remember("croquis_2")
-	Test.equal(Notes.notes()[0], "Une toile attend chez les Racines, près de la rive où arrive le chemin de la vallée : elle apprend une couleur.", "the Croquis of the Racines")
+	Test.equal(Notes.notes()[0], "Une toile attend chez les Racines, au fond d'un de leurs petits lieux : elle apprend une couleur.", "the Croquis of the Racines")
 	Carnet.claim("croquis_terre_2")
 	Test.equal(Notes.notes()[0][0], "~", "finished : crossed out")
 

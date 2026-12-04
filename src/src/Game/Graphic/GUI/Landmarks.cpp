@@ -70,8 +70,10 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 					landmark.sketch = variable(landmark.id + "_grattee") == 0;
 					landmark.over = landmark.over || variable("tour_blanche") == 0;
 				}
+				// (A masterpiece : its sketch until the two small dungeons of its land are done, Levels/dungeon.miniska petit_<land>_<which>)
 				if (const auto faction = FactionOf(Kind(landmark.id)); faction >= 0 && !Small(landmark.id)) {
-					landmark.strokes = m_worldState.getSaveGame().getGameVariable("traits_" + std::to_string(faction));
+					const auto f = std::to_string(faction);
+					landmark.strokes = (variable("petit_" + f + "_0") != 0 ? 1 : 0) + (variable("petit_" + f + "_1") != 0 ? 1 : 0);
 				}
 				m_all.push_back(landmark);
 			}

@@ -2,6 +2,7 @@
 village as its chunk comes, a resident in a house (none in a healing centre), a traveller on the road of its village (World/Peddlers) ; each
 answers when talked to."""
 import os
+import re
 import sys
 
 from caselib import VILLAGE, _quiet, _scene
@@ -55,9 +56,10 @@ def resident(g, t):
     g.wait(500)
     world = f"{g.folder}/Saves/save1/World"
     house = centre = None
-    for room in sorted(os.listdir(world)):
-        if not room.startswith("w_room_"):
-            continue
+    # (The rooms nearest the first village first : the same ones whatever the other cases wrote of the world before)
+    vx, vy = 40 * int(VILLAGE[0].split("_")[1]) + VILLAGE[1], 40 * int(VILLAGE[0].split("_")[2]) + VILLAGE[2]
+    rooms = [r for r in os.listdir(world) if re.match(r"w_room_-?\d+_-?\d+$", r)]
+    for room in sorted(rooms, key=lambda r: (abs(int(r.split("_")[2]) - vx) + abs(int(r.split("_")[3]) - vy), r)):
         x, y = (int(v) for v in room.split("_")[2:4])
         events = open(f"{world}/{room}/{room}E.txt", errors="replace").read()
         if "pokescript" in events and centre is None:

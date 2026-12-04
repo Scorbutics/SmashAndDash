@@ -55,6 +55,8 @@ namespace dungeon {
 		bool first = false;
 		// A small dungeon of a land (Places::smalls) : 2 x its land + which one, -1 : none (its door and its guardian tell it : Levels/dungeon.miniska)
 		int small = -1;
+		// The Croquis whose canvas stands in its rest room (dungeon::CroquisRoom : 1 + a land, the first small dungeon of that land), -1 : none
+		int croquis = -1;
 	};
 	// The puzzles of a dungeon, drawn from its seed : of the small key (0 the pots, 1 the lanterns, 2 the dials, 3 the shells), of the big
 	// key (0 the canvases, 1 the song, 2 the crates, 3 the basins) ; rather the ones of its theme (1 time in 2)
