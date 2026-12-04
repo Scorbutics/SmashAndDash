@@ -880,6 +880,8 @@ void WorldState::updateEndurance(const unsigned int ellapsedTime) {
 	// (And one for each canvas of a painter's camp finished : Levels/camp.miniska, palette_<land>)
 	for (auto land = 0; land < 4; land++) {
 		tints += m_carnet.claimed("palette_" + std::to_string(land)) ? 1 : 0;
+		// (And one for each castle's guardian beaten : Levels/structure.miniska)
+		tints += m_carnet.claimed("palette_chateau_" + std::to_string(land)) ? 1 : 0;
 	}
 	m_endurance.setDabs(Endurance::FirstDabs + tints);
 	const auto gait = m_trainerGait;

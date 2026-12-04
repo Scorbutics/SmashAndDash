@@ -110,7 +110,7 @@ done = function(what: string) : bool do
 	if kind == "campement"
 		return Carnet.claimed("palette_" + (n: string))
 	end
-	if kind == "courant" || kind == "terrier" || kind == "esprit"
+	if kind == "courant" || kind == "terrier" || kind == "esprit" || kind == "mine" || kind == "tour" || kind == "serre"
 		return Carnet.claimed(what)
 	end
 	return true
@@ -129,11 +129,20 @@ words = function(what: string) : string do
 	if kind == "campement"
 		return "Un campement de peintre chez " + Hints.LANDS[n] + " : sa toile attend " + some(Bag.name((part(what, 2): int))) + "."
 	end
-	if kind == "ronces" || kind == "rocher" || kind == "fossile" || kind == "courant" || kind == "terrier" || kind == "esprit"
+	if kind == "ronces" || kind == "rocher" || kind == "fossile" || kind == "courant" || kind == "terrier" || kind == "esprit" || kind == "mine" || kind == "tour" || kind == "serre"
 		land = Map.landAt(n, (part(what, 2): int))
 		where = "au-delà des terres"
 		if land >= 0 && land < 4
 			where = "chez " + Hints.LANDS[land]
+		end
+		if kind == "mine"
+			return "Une vieille mine " + where + " : de quoi éclairer sa galerie et un Feu, de quoi briser son éboulis et un Combat ou une Roche."
+		end
+		if kind == "tour"
+			return "Une tour haute " + where + " : son escalier est couvert de glace, il faudrait des crampons."
+		end
+		if kind == "serre"
+			return "Une serre envahie de ronces " + where + " : de quoi les couper, et un Pokémon de type Plante."
 		end
 		if kind == "courant"
 			return "Un courant d'air monte au pied d'une falaise " + where + " : un cerf-volant, et un Pokémon de type Vol, pour s'y laisser porter."

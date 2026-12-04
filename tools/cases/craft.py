@@ -72,8 +72,9 @@ def easel(g, t):
         g.press("Return", 3)
     if first:
         t.check("the four shards", [_num(g, f"Bag.count({k})") for k in (38, 39, 40, 41)] == [1, 1, 1, 1], [_num(g, f"Bag.count({k})") for k in (38, 39, 40, 41)])
-        # (The third from the end of the list, from its top : it turns round)
-        for _ in range(3):
+        # (From the top of the list, up : it turns round to its end ; the Prism that far from the end, Data/Craft/recipes.miniska)
+        far = int(g.eval('R = import "wd:Data/Craft/recipes"\nfar = 0\nfor(k = 0\n k < R.count()\n k = k + 1) do\nif R.at(k).result == R.Prism\nfar = R.count() - k\nend\nend\nDev.reply((far: string))'))
+        for _ in range(far):
             g.press("w", 3)
             g.wait(250)
         t.shot("list")

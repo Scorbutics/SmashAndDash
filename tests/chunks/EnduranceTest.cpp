@@ -52,7 +52,7 @@ TEST_CASE("[Endurance] a terrace takes a whole dab, refused with less ; a tint, 
 	e.setDabs(4);
 	CHECK(e.dabs() == 4);
 	CHECK(e.level() == doctest::Approx(1.5F));
-	e.setDabs(12);
+	e.setDabs(Endurance::MostDabs + 1);
 	CHECK(e.dabs() == Endurance::MostDabs);
 	e.fill();
 	CHECK(e.full());

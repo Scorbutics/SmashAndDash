@@ -45,9 +45,10 @@ namespace dungeon {
 		};
 		const std::array<std::array<std::optional<Small>, 2>, borders::Lands>& smalls(worldgen::Infinite& plain) const;
 		// The neutral structures of the lands (the design, "Neutral structures") : in each land an old outpost (0 : near its way out to the
-		// Beyond, a little inside) and a painter's camp (1 : in the middle of the land), on dry ground away from the paper, out of the region of
-		// the start and of the masterpiece, away from the small dungeons ; none : no room. Their place, the block their site is looked for near
-		static constexpr int Neutrals = 2;
+		// Beyond, a little inside), a painter's camp (1 : in the middle of the land) and an abandoned castle (2 : toward its outer edge, off its
+		// middle), on dry ground away from the paper, out of the region of the start and of the masterpiece, away from the small dungeons and each
+		// other ; none : no room. Their place, the block their site is looked for near
+		static constexpr int Neutrals = 3;
 		const std::array<std::array<std::optional<worldgen::Block>, Neutrals>, borders::Lands>& neutrals(worldgen::Infinite& plain) const;
 		// The peaks (the design, "The peaks") : in each land the region of its highest ground (dry, away from the paper ; not the region of the
 		// start nor of the masterpiece) : always in winter (WorldStreamer::regionSeason), its slopes

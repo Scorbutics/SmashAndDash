@@ -1,4 +1,6 @@
+#include <array>
 #include <cmath>
+#include <functional>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -53,6 +55,9 @@ struct worldgen::InfiniteWriter::Built {
 	std::optional<std::pair<Block, Block>> updraft;
 	std::optional<Block> burrow;
 	std::optional<Block> stone;
+	// Its neutral structure of the region (Levels/structure.miniska : mine, tour, champignons, epave, serre ; the castles of the lands are
+	// dungeon::Places::neutrals) ; none
+	std::optional<std::pair<std::string, Block>> structure;
 	// The summit of its peak (Levels/peak.miniska : its cairn), its land ; none
 	std::optional<std::pair<Block, int>> summit;
 	// Its neutral structures (dungeon::Places::neutrals) : the land, which one (0 the outpost, 1 the camp), where it stands
@@ -371,7 +376,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	// (Their picture near them, Graphic/GUI/Landmarks : w_poste_<land>, w_campement_<land> ; no light on the edge of the screen : found by
 	// walking)
 	for (const auto& [land, k, at] : built->neutrals) {
-		auto landmark = std::ofstream{ (fs::path{ m_folder } / ((k == 0 ? "w_poste_" : "w_campement_") + std::to_string(land) + ".landmark")).string() };
+		auto landmark = std::ofstream{ (fs::path{ m_folder } / ((k == 0 ? "w_poste_" : k == 1 ? "w_campement_" : "w_chateau_") + std::to_string(land) + ".landmark")).string() };
 		landmark << at.first << " " << at.second << "\n";
 	}
 	// The first Croquis (dungeon::WriteFloor its room) : in the region of the start, its canvas a short walk from the village
@@ -568,6 +573,84 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		if (const auto hole = foot(738)) {
 			built->burrow = hole->first;
 		}
+		// Its neutral structure, one region in two (the design, "Neutral structures") : the first kind of a turn drawn from the dice that has
+		// its place there ; a mineshaft at the foot of a cliff, a high tower on open ground, a cave of glowing mushrooms on open ground of the
+		// woods, a shipwreck in the shallows by a bank, a greenhouse on open ground near a village ; away from the other places of the region
+		if (H01(rx, ry, m_seed + 740) < 0.5) {
+			const auto away = [&](const int x, const int y) {
+				const auto near = [x, y](const Block& b, const int d) { return std::abs(b.first - x) < d && std::abs(b.second - y) < d; };
+				return std::none_of(used.begin(), used.end(), [&](const Block& b) { return near(b, 16); })
+					&& std::none_of(built->thickets.begin(), built->thickets.end(), [&](const Block& b) { return near(b, 16); })
+					&& std::none_of(built->neutrals.begin(), built->neutrals.end(), [&](const std::tuple<int, int, Block>& n) { return near(std::get<2>(n), 30); })
+					&& !(built->dungeon && near({ built->dungeon->x, built->dungeon->y }, 30)) && !(built->stone && near(*built->stone, 16))
+					&& std::none_of(built->smalls.begin(), built->smalls.end(), [&](const dungeon::Site& site) { return near({ site.x, site.y }, 24); });
+			};
+			const auto allowed = [&](const int x, const int y) {
+				const auto land = m_borders->landAt(x, y);
+				return land != borders::Land::Valley && land != borders::Land::Paper && !m_borders->blankAt(x, y) && m_borders->paperAt(x + 0.5, y + 0.5) < -(AwayFromPaper + 6.)
+					&& FloorMod(x, Chunk) >= 4 && FloorMod(x, Chunk) <= Chunk - 5 && FloorMod(y, Chunk) >= 4 && FloorMod(y, Chunk) <= Chunk - 5;
+			};
+			const auto open = [&](const int x, const int y) {
+				for (auto j = -2; j <= 2; j++) {
+					for (auto i = -2; i <= 2; i++) {
+						if (!free(x + i, y + j)) {
+							return false;
+						}
+					}
+				}
+				return true;
+			};
+			const auto first = [&](const std::function<bool(int, int)>& fits) -> std::optional<Block> {
+				auto best = std::optional<std::tuple<double, int, int>>{};
+				for (auto y = ry * Region + 4; y < (ry + 1) * Region - 4; y += 3) {
+					for (auto x = rx * Region + 4; x < (rx + 1) * Region - 4; x += 3) {
+						const auto roll = H01(x, y, m_seed + 741);
+						if ((!best || roll < std::get<0>(*best)) && allowed(x, y) && away(x, y) && fits(x, y)) {
+							best = std::make_tuple(roll, x, y);
+						}
+					}
+				}
+				return best ? std::optional<Block>{ Block{ std::get<1>(*best), std::get<2>(*best) } } : std::nullopt;
+			};
+			const std::array<const char*, 5> kinds = { "mine", "tour", "champignons", "epave", "serre" };
+			const auto turn = static_cast<int>(H01(rx, ry, m_seed + 742) * kinds.size());
+			for (auto k = 0; k < static_cast<int>(kinds.size()) && !built->structure; k++) {
+				const std::string kind = kinds[static_cast<std::size_t>((turn + k) % static_cast<int>(kinds.size()))];
+				auto at = std::optional<Block>{};
+				if (kind == "mine") {
+					for (auto it = feet.rbegin(); it != feet.rend() && !at; ++it) {
+						const auto x = std::get<1>(*it), y = std::get<2>(*it);
+						if (allowed(x, y) && away(x, y)) {
+							at = Block{ x, y - 1 };
+						}
+					}
+				} else if (kind == "tour") {
+					at = first(open);
+				} else if (kind == "champignons") {
+					at = first([&](int x, int y) { return open(x, y) && m_world->biome(x, y) == Biome::Autumn; });
+				} else if (kind == "epave") {
+					at = first([&](int x, int y) {
+						if (built->world->walk(x, y) || m_world->ocean(x, y) != Sea::Shallows) {
+							return false;
+						}
+						for (const auto& [dx, dy] : { Block{ 2, 0 }, Block{ -2, 0 }, Block{ 0, 2 }, Block{ 0, -2 } }) {
+							if (free(x + dx, y + dy)) {
+								return true;
+							}
+						}
+						return false;
+					});
+				} else {
+					at = first([&](int x, int y) {
+						const auto* v = m_world->villageOf(x, y);
+						return open(x, y) && v != nullptr && std::abs(v->v.center.first - x) + std::abs(v->v.center.second - y) < 40 && std::abs(v->v.center.first - x) + std::abs(v->v.center.second - y) > 18;
+					});
+				}
+				if (at) {
+					built->structure = std::pair{ kind, *at };
+				}
+			}
+		}
 	}
 	// The summit of a peak (dungeon::Places::peaks) : the highest block walked on of the region, open around it (its cairn, a way to it), the
 	// nearest to the highest point of the plan between two as high
@@ -747,7 +830,10 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		}
 		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
-		out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/" << (k == 0 ? "outpost" : "camp") << ".miniska, place, " << x << ", " << y << ", " << land;
+		out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/" << (k == 0 ? "outpost" : k == 1 ? "camp" : "structure") << ".miniska, place, " << x << ", " << y << ", " << (k == 2 ? "chateau, " : "") << land;
+		if (k == 2) {
+			out << ", " << m_world->zoneLevel(cx, cy);
+		}
 		// (The outpost : its old map shows where the small dungeons of its land are, Levels/outpost.miniska)
 		if (k == 0) {
 			for (const auto& small : m_places.smalls(*m_world)[static_cast<std::size_t>(land)]) {
@@ -778,6 +864,15 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	}
 	if (built.burrow) {
 		append(*built.burrow, "Levels/burrow.miniska, place, " + std::to_string(built.burrow->first) + ", " + std::to_string(built.burrow->second) + ", " + zone);
+	}
+	if (built.structure) {
+		const auto& [kind, at] = *built.structure;
+		append(at, "Levels/structure.miniska, place, " + std::to_string(at.first) + ", " + std::to_string(at.second) + ", " + kind + ", " + std::to_string(static_cast<int>(m_borders->landAt(at.first, at.second))) + ", " + zone);
+		// (Its picture near it, Graphic/GUI/Landmarks : w_<kind>_<x>_<y>)
+		if (FloorDiv(at.first, Chunk) == cx && FloorDiv(at.second, Chunk) == cy) {
+			auto landmark = std::ofstream{ (fs::path{ m_folder } / ("w_" + kind + "_" + std::to_string(at.first) + "_" + std::to_string(at.second) + ".landmark")).string() };
+			landmark << at.first << " " << at.second << "\n";
+		}
 	}
 	if (built.stone) {
 		append(*built.stone, "Levels/spirit.miniska, place, " + std::to_string(built.stone->first) + ", " + std::to_string(built.stone->second) + ", " + zone);

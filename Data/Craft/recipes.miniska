@@ -31,6 +31,10 @@ BladeHint = "Une lame des Forges, affûtée dans un Atelier : leurs éclats en g
 Lantern = 18
 Master = "outil_18"
 MasterHint = "Le gardien d'un Atelier en garde le secret."
+# The lantern again, from the glowing mushrooms of a cave (Levels/structure.miniska : the first one seen teaches it)
+Glowing = 56
+Mushrooms = "champignons"
+MushroomsHint = "Une grotte où les champignons brillent dans le noir."
 Pigments = [21, 22, 23, 24]
 Materials = [11, 12, 13, 14]
 
@@ -45,7 +49,7 @@ Recipe = function(result: int, amount: int, takes: int[], workshop: bool, taught
 	}
 end
 
-count = function() : int do return 22 end
+count = function() : int do return 23 end
 
 # 0 Potion, 1 Super Potion, 2 Pokeball, 4 Super Ball ; 20 the fiber ; 25 the camp, 26 .. 29 the baits, 30 .. 33 the tinted balls , 46 the wax, 47 the scraper
 at = function(k: int) : Recipe() do
@@ -71,6 +75,7 @@ at = function(k: int) : Recipe() do
 		when 19 then Recipe(Prism, 1, [38, 1, 39, 1, 40, 1, 41, 1], true, Shards, ShardsHint)
 		when 20 then Recipe(Storm, 1, [37, 3, 8, 1, 19, 1], true, Painted, "Qui tiendra le Prisme saura appeler l'orage.")
 		when 21 then Recipe(45, 1, [37, 1, 20, 1, 2, 1], true, Rod, RodHint)
+		when 22 then Recipe(Lantern, 1, [Glowing, 3, 20, 2], true, Mushrooms, MushroomsHint)
 		else Recipe(32, 1, [23, 1, AnyMaterial, 1, 2, 1], true, "rang_3_1", "Les Marées l'enseignent à leurs amis.")
 	end
 end

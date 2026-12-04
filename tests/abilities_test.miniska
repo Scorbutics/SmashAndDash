@@ -89,6 +89,18 @@ run = function(args: string[]) do
 	Carnet.forget()
 	Engine.forget()
 
+	# The neutral structures with a lock : their notes
+	Map.setLand(3)
+	Notes.remember("mine_7_8")
+	Notes.remember("tour_9_10")
+	Notes.remember("serre_11_12")
+	all = Notes.notes()
+	Test.check(all.contains("Une vieille mine chez les Marées : de quoi éclairer sa galerie et un Feu, de quoi briser son éboulis et un Combat ou une Roche."), "the mine noted")
+	Test.check(all.contains("Une tour haute chez les Marées : son escalier est couvert de glace, il faudrait des crampons."), "the tower noted")
+	Test.check(all.contains("Une serre envahie de ronces chez les Marées : de quoi les couper, et un Pokémon de type Plante."), "the greenhouse noted")
+	Carnet.forget()
+	Engine.forget()
+
 	# A painter's camp (Levels/camp.miniska) : its canvas waits for a pigment, noted ; finished (palette_<land>) : crossed out
 	Bag.names["24"] = "Ocre"
 	Test.check(Notes.remember("campement_3_24"), "the camp noted")

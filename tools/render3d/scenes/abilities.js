@@ -15,6 +15,9 @@
 //                      a pennant, a cold fire
 //   landmark_campement a painter's camp (Levels/camp.miniska : Menu/landmarks/campement.png), its easel in front a character : a tarp on poles,
 //                      a stool, pots of paint, rolled canvases
+//   landmark_chateau, _mine, _tour, _champignons, _epave, _serre : the other neutral structures (Levels/structure.miniska : Menu/landmarks/<kind>.png) :
+//                      a ruined castle, the timbered mouth of a mineshaft, a high stone tower, a cave mouth glowing with mushrooms, a wreck on its
+//                      side in the shallows, a glasshouse overgrown with brambles
 // tools/assets/abilities3d.sh renders and packs them.
 export function build(THREE, S, options = {}) {
 	const root = new THREE.Group();
@@ -145,8 +148,57 @@ export function build(THREE, S, options = {}) {
 	put(camp, S.box(0.5, 0.06, 0.5, wood, 0.2), 1.6, 0.45, 0.3); for (const [x, z] of [[1.4, 0.1], [1.8, 0.1], [1.4, 0.5], [1.8, 0.5]]) put(camp, S.box(0.05, 0.45, 0.05, wood, 0.3), x, 0.22, z);
 	put(camp, S.blob(0.3, 0.05, 0.2, "#a8324e", { flat: true }), -1.4, 0.04, 0.4);
 
+	// The ruined castle : a curtain wall, two towers (one broken), a gate, ivy
+	const castle = group("chateau"); const wall = "#a8a098";
+	put(castle, S.box(3.4, 1.8, 0.6, wall, 0.1, { pattern: "bricks", scale: 1.2 }), 0, 0.9, -1.4);
+	for (const [x, h] of [[-1.85, 3.2], [1.85, 2.2]]) { put(castle, S.part(new THREE.CylinderGeometry(0.75, 0.85, h, 10), wall), x, h / 2, -1.3); put(castle, S.part(new THREE.CylinderGeometry(0.85, 0.85, 0.3, 10), "#8a827a"), x, h + 0.15, -1.3); }
+	put(castle, S.blob(0.6, 0.75, 0.1, "#2a2226", { flat: true }), 0, 0.6, -1.05);
+	for (const [x, y] of [[-1.2, 1.4], [1.4, 1.1], [-1.9, 2.4]]) put(castle, S.blob(0.35, 0.45, 0.15, "#4e7a2c", { facets: true }), x, y, -0.9);
+	for (const [x, s] of [[1.2, 0.35], [1.6, 0.25]]) put(castle, S.blob(s, s * 0.6, s, wall, { facets: true }), x, s * 0.4, 0);
+
+	// The mineshaft : a hill of rock, a timbered frame around a black mouth, a cart on its rails
+	const mine = group("mine");
+	put(mine, S.blob(2.2, 1.6, 1.2, "#8a7e74", { facets: true }), 0, 1.1, -1.3);
+	put(mine, S.blob(0.65, 0.75, 0.1, "#140e10", { flat: true }), 0, 0.75, -0.2);
+	for (const x of [-0.75, 0.75]) put(mine, S.box(0.18, 1.6, 0.18, "#7a5a3c", 0.3), x, 0.8, -0.1);
+	put(mine, S.box(1.8, 0.2, 0.2, "#7a5a3c", 0.3), 0, 1.6, -0.1);
+	for (const x of [-0.3, 0.3]) put(mine, S.box(0.06, 0.04, 1.6, "#5a5254", 0.3), x, 0.03, 0.6);
+	put(mine, S.box(0.8, 0.45, 0.55, "#6a4c32", 0.3), 0, 0.35, 0.9);
+
+	// The high tower : a tall round tower of stone, a roof of slates, frost on its steps, a window lit
+	const tower = group("tour");
+	put(tower, S.part(new THREE.CylinderGeometry(0.9, 1.05, 5, 12), "#b0a89c"), 0, 2.5, -1);
+	const roof = put(tower, S.part(new THREE.ConeGeometry(1.15, 1.4, 12), "#4a5a74"), 0, 5.7, -1);
+	for (const y of [1.6, 3.2]) put(tower, S.box(0.3, 0.45, 0.1, "#f0c060", 0.2, { flat: true }), 0, y, -0.02);
+	put(tower, S.box(0.6, 0.9, 0.1, "#3a2e28", 0.2), 0, 0.45, -0.02);
+	for (let k = 0; k < 4; k++) put(tower, S.box(0.9 - k * 0.1, 0.15, 0.3, "#e8f0f6", 0.2), 0, 0.075 + k * 0.15, 0.3 - k * 0.15);
+
+	// The cave of glowing mushrooms : an arch of mossy rock, mushrooms glowing in its dark
+	const shrooms = group("champignons");
+	for (let i = 0; i < 18; i++) { const a = (i / 17) * Math.PI, d = 1.5; put(shrooms, S.blob(0.55, 0.5, 0.5, i % 3 ? "#6a7a5c" : "#7e8a68", { facets: true }), Math.cos(a) * d * 1.3, Math.sin(a) * d * 1.4 + 0.2, -1.1); }
+	put(shrooms, S.blob(1.1, 1.1, 0.1, "#0e1214", { flat: true }), 0, 0.9, -0.85);
+	for (const [x, y, c] of [[-0.5, 0.3, "#8ef0e0"], [0.3, 0.25, "#c8a0f8"], [0.05, 0.7, "#8ef0e0"], [-0.25, 1.2, "#c8a0f8"], [0.55, 0.9, "#a8f8b8"]]) { put(shrooms, S.blob(0.16, 0.08, 0.16, c, { flat: true }), x, y + 0.12, -0.7); put(shrooms, S.box(0.05, 0.12, 0.05, "#e8e0d0", 0.3), x, y, -0.7); }
+
+	// The shipwreck : a hull on its side, broken ribs, a mast lying, the water around it
+	const wreck = group("epave");
+	const hull = put(wreck, S.blob(2.2, 0.7, 0.9, "#6a4a32", { facets: true }), 0, 0.5, -0.6); hull.rotation.z = 0.25;
+	for (let k = 0; k < 4; k++) put(wreck, S.box(0.1, 0.9, 0.1, "#4a3424", 0.3), -1.2 + k * 0.7, 1.05, -0.4).rotation.z = 0.25;
+	const mast = put(wreck, S.box(0.12, 2.6, 0.12, "#5a4030", 0.3), 1.1, 0.9, -0.2); mast.rotation.z = -1.1;
+	put(wreck, S.box(0.9, 0.6, 0.03, "#e8dcc0", 0.2), 1.8, 1.05, -0.15).rotation.z = -0.6;
+	put(wreck, S.blob(2.6, 0.08, 1.1, "#4fa4e8", { flat: true }), 0, 0.05, -0.4);
+
+	// The greenhouse : a glasshouse of panes and iron, brambles climbing over it, a broken pane
+	const glass = group("serre");
+	put(glass, S.box(3, 1.6, 1.8, "#c8e8f0", 0.05), 0, 0.8, -1.2);
+	for (const s2 of [-1, 1]) { const r = put(glass, S.box(1.8, 0.06, 1.9, "#d8f0f6", 0.05), s2 * 0.75, 1.95, -1.2); r.rotation.z = -s2 * 0.5; }
+	for (const x of [-1.5, -0.5, 0.5, 1.5]) put(glass, S.box(0.06, 1.6, 0.06, "#4a5258", 0.3), x, 0.8, -0.28);
+	for (const [x, y] of [[-1.1, 0.5], [0.9, 0.9], [1.3, 0.3], [-0.2, 1.3]]) put(glass, S.blob(0.45, 0.35, 0.25, "#3c4e26", { facets: true }), x, y, -0.2);
+	for (const [x, y] of [[-0.9, 0.7], [1.1, 0.6]]) put(glass, S.blob(0.06, 0.06, 0.05, "#2a1a30"), x, y, 0.05);
+
 	S.ink(root);
 	const views = ["pnj1062", "pnj1063", "pnj1064", "pnj1065", "pnj1066", "pnj1067", "pnj1068", "pnj1069"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
+	for (const kind of ["chateau", "mine", "champignons", "epave", "serre"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });
+	views.push({ name: "landmark_tour", part: "tour", size: [192, 384], tile: 48, oblique: 0.8, supersample: 3, target: [0, -3.4], ink: 1.4, brush: 1 });
 	for (const kind of ["poste", "campement"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });
 	for (const kind of ["arbre", "forge", "grotte", "atelier"]) views.push({ name: `landmark_${kind}`, part: kind, size: [240, 288], tile: 48, oblique: 0.8, supersample: 3, target: [0, -2.5], ink: 1.4, brush: 1 });
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };

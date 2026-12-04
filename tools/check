@@ -105,7 +105,7 @@ RULES = (
     # The seasons (the seeds, the Pinceau des saisons)
     (r"Levels/season\.miniska|tools/cases/pinceau\.py|tests/pinceau_test\.miniska", ("build", "tests:game_script_.*", "cases:pinceau,moat")),
     # The neutral structures : the outposts, the painters' camps
-    (r"Levels/(outpost|camp)\.miniska|tools/cases/neutral\.py", ("build", "tests:game_script_.*", "cases:neutral")),
+    (r"Levels/(outpost|camp|structure)\.miniska|tools/cases/(neutral|structures)\.py", ("build", "tests:game_script_.*", "cases:neutral,structures")),
     # The route of a world (what opens what, the small dungeons of the lands : World/Dungeon/Route, its lab)
     (r"src/src/Game/Gameplay/World/Dungeon/Route\..*|tests/route/.*|tools/route-lab", ("build", "tests:sad_route")),
     (r"src/src/Game/Gameplay/World/Dungeon/.*|tests/dungeon/.*", DUNGEON + ("tests:sad_route", "starts", "web-build", "cases:croquis")),

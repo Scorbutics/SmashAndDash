@@ -48,7 +48,7 @@ run = function(args: string[]) do
 	Screen.does("focus", "0")
 	Screen.does("edge", "up")
 	Craft.open(false)
-	Test.equal((Bag.count(25): string) + " " + Screen.focused() + (Screen.opened(): string), "1 21false", "the camp, the last one, closed")
+	Test.equal((Bag.count(25): string) + " " + Screen.focused() + (Screen.opened(): string), "1 22false", "the camp, the last one, closed")
 	Test.check(Screen.shown().contains("???"), "not learned : a sketch")
 	# Used outdoors
 	Map.setSeason(-1)

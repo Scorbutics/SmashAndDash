@@ -32,7 +32,7 @@ std::array<float, 3> PaletteGauge::Socket(const int n, const int i) {
 		k++;
 	}
 	const auto at = point(From + (To - From) * static_cast<float>(k) / Steps);
-	return { at[0], at[1], n > 9 ? 10.F : n > 8 ? 11.F : n > 7 ? 12.F : n > 6 ? 13.F : n > 5 ? 14.F : n > 4 ? 16.F : 18.F };
+	return { at[0], at[1], n > 13 ? 8.F : n > 11 ? 9.F : n > 9 ? 10.F : n > 8 ? 11.F : n > 7 ? 12.F : n > 6 ? 13.F : n > 5 ? 14.F : n > 4 ? 16.F : 18.F };
 }
 
 void PaletteGauge::refresh(const unsigned int ellapsedTime) {

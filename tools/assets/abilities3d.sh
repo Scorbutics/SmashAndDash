@@ -11,7 +11,7 @@ rm -rf "$work"; mkdir -p "$work"
 node tools/render3d/render.mjs abilities --out "$work" >/dev/null
 for kind in arbre forge grotte atelier; do cp "$work/landmark_$kind.png" "Menu/landmarks/${kind}_petit.png"; done
 # (The neutral structures : the old outpost, the painter's camp ; Levels/outpost.miniska, Levels/camp.miniska)
-for kind in poste campement; do cp "$work/landmark_$kind.png" "Menu/landmarks/$kind.png"; done
+for kind in poste campement chateau mine tour champignons epave serre; do cp "$work/landmark_$kind.png" "Menu/landmarks/$kind.png"; done
 python3 - "$work" <<'PY'
 import sys
 from PIL import Image

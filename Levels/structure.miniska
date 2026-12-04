@@ -1,0 +1,188 @@
+# The neutral structures (the design, "Neutral structures" ; the outposts and the camps : Levels/outpost.miniska, Levels/camp.miniska ; the standing
+# stones : Levels/spirit.miniska). Their picture near them (Graphic/GUI/Landmarks, Menu/landmarks/<kind>.png), never a light : found by walking.
+#   chateau      an abandoned castle, one in each land (World/Dungeon/Places neutrals) : its guardian, once (chateau_<land>) : a dab more on the
+#                palette (palette_chateau_<land> : WorldState::updateEndurance), 2000 coins
+#   mine         a mineshaft at the foot of a cliff : the Light and Break abilities (dark, its gallery walled) : ore, sometimes a fossil, then the
+#                home of a rock species
+#   tour         a high tower : the crampons (its stairs iced) : the view from the top (80 blocks painted) and a find
+#   champignons  a cave of glowing mushrooms in the woods : no lock : the mushrooms (the lantern's recipe, Data/Craft champignons), the home of
+#                Paras and Mystherbe
+#   epave        a shipwreck in the shallows : reached on the water : balls, pearls, coins
+#   serre        a greenhouse near a village, overgrown : Cut : seeds of season
+# The generator places them (World/Generation/InfiniteFiles : one region in two, the castles in the lands). Map event at each load of its chunk :
+# Levels/structure.miniska, place, <x>, <y>, <kind>, <land>, <level of its zone> ; talked to : use, then the same. What is done : the Carnet mark
+# <kind>_<x>_<y> (the castle : chateau_<land>) ; a lock not opened : its note (Levels/notes.miniska <kind>_<x>_<y>).
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+Carnet = import "bind:game.carnet"
+Battle = import "bind:game.battle"
+Abilities = import "wd:Levels/abilities"
+Notes = import "wd:Levels/notes"
+
+# Sprites/Charsets/pnj921 : nothing drawn, it blocks (the picture is the structure)
+Blocks = 921
+# The guardians of the castles, by land : Spectrum, Empiflor, Machopeur, Tentacruel
+GUARDS = [93, 71, 67, 73]
+Ore = 12
+Fossil = 3
+Glowing = 56
+Pearl = 13
+SuperBall = 4
+Seed = 19
+FINDS = [19, 4, 1, 2]
+
+name = function(kind: string, x: int, y: int, land: int) : string do
+	if kind == "chateau"
+		return "chateau_" + (land: string)
+	end
+	return kind + "_" + (x: string) + "_" + (y: string)
+end
+
+talked = function(args: string[]) : string[] do
+	out = ["use"]
+	for(k = 0
+	 k < args.size()
+	 k = k + 1) do
+		out = out + args[k]
+	end
+	return out
+end
+
+# The blocks its picture stands on, around the one talked to (dx, dy) ; the shipwreck, on the water, none
+footprint = function(kind: string) : int[] do
+	if kind == "epave"
+		return []: int
+	end
+	if kind == "chateau"
+		return [-2, -1, -1, -1, 0, -1, 1, -1, 2, -1, -2, 0, -1, 0, 1, 0, 2, 0]
+	end
+	return [-1, -1, 0, -1, 1, -1, -1, 0, 1, 0]
+end
+
+place = function(args: string[]) do
+	x = (args[1]: int)
+	y = (args[2]: int)
+	kind = args[3]
+	land = (args[4]: int)
+	flag = name(kind, x, y, land)
+	if Engine.exists(Engine.entity(flag)) == false
+		at = footprint(kind)
+		for(k = 0
+		 k < at.size() / 2
+		 k = k + 1) do
+			Character.anchor(Character.addCharacter(0 - Blocks, x + at[2 * k], y + at[2 * k + 1], flag + "_" + (k: string), "Levels/structure.miniska", talked(args)))
+		end
+		Character.anchor(Character.addCharacter(0 - Blocks, x, y, flag, "Levels/structure.miniska", talked(args)))
+	end
+	level = (args[5]: int)
+	if Carnet.claimed(flag)
+		if kind == "mine"
+			Abilities.home(x, y, [x, y + 1], [74, 95], level)
+		end
+		if kind == "champignons"
+			Abilities.home(x, y, [x + 1, y + 1], [46, 43], level)
+		end
+	end
+end
+
+found = function(x: int, y: int) : int do
+	return FINDS[((x * 3 + y * 5) % FINDS.size() + FINDS.size()) % FINDS.size()]
+end
+
+lock = function(flag: string, text: string, needs: string) do
+	GameDialog.message(text)
+	if Notes.remember(flag)
+		GameDialog.message("(Noté dans le Carnet : " + needs + ".)")
+	end
+end
+
+use = function(args: string[]) do
+	x = (args[1]: int)
+	y = (args[2]: int)
+	kind = args[3]
+	land = (args[4]: int)
+	level = (args[5]: int)
+	flag = name(kind, x, y, land)
+	if Carnet.claimed(flag)
+		GameDialog.message("Il n'y a plus rien ici que le silence.")
+		return
+	end
+	if kind == "chateau"
+		GameDialog.message("Un château abandonné. Dans la cour, quelque chose garde encore les lieux...")
+		if Battle.startGraded(GUARDS[land], level + 4, "champion") == false
+			return
+		end
+		Carnet.claim(flag)
+		Carnet.claim("palette_chateau_" + (land: string))
+		Bag.earn(2000)
+		GameDialog.message("Le gardien s'efface. Au trésor du château : 2000 pièces, et un godet de couleur vide. Sur ta palette, une alvéole de plus !")
+		return
+	end
+	if kind == "mine"
+		if Abilities.light() == false || Abilities.breaks() == false
+			lock(flag, "Une vieille mine. La galerie est noire, et plus loin un éboulis la ferme.", "de quoi éclairer et un Feu, de quoi briser et un Combat ou une Roche")
+			return
+		end
+		Carnet.claim(flag)
+		Bag.add(Ore, 3)
+		GameDialog.message("La lanterne éclaire la galerie, le marteau ouvre l'éboulis. Au fond : 3 " + Bag.name(Ore) + " !")
+		if (x + y) % 3 == 0
+			Bag.add(Fossil, 1)
+			GameDialog.message("Dans les déblais, une pierre en spirale : " + Bag.name(Fossil) + " !")
+		end
+		return
+	end
+	if kind == "tour"
+		if Abilities.climb() == false
+			lock(flag, "Une tour haute, son escalier couvert de glace.", "des crampons")
+			return
+		end
+		Carnet.claim(flag)
+		Map.paint(80)
+		find = found(x, y)
+		Bag.add(find, 1)
+		GameDialog.message("Les crampons mordent la glace des marches. Du sommet de la tour, tout le pays alentour prend ses couleurs. Là-haut : " + Bag.name(find) + " !")
+		return
+	end
+	if kind == "champignons"
+		Carnet.claim(flag)
+		Carnet.claim("champignons")
+		Bag.add(Glowing, 3)
+		GameDialog.message("Une grotte où les champignons brillent dans le noir. Tu en cueilles trois : " + Bag.name(Glowing) + ".¤Avec un peu de fibre, au chevalet, ils feraient une lanterne.")
+		return
+	end
+	if kind == "epave"
+		Carnet.claim(flag)
+		Bag.add(SuperBall, 3)
+		Bag.add(Pearl, 2)
+		Bag.earn(1000)
+		GameDialog.message("Une épave, à moitié dans l'eau. Dans la cale : 3 " + Bag.name(SuperBall) + ", 2 " + Bag.name(Pearl) + " et 1000 pièces.")
+		return
+	end
+	if kind == "serre"
+		if Abilities.cut() == false
+			lock(flag, "Une serre abandonnée, envahie de ronces.", "de quoi couper les ronces et une Plante")
+			return
+		end
+		Carnet.claim(flag)
+		Bag.add(Seed, 2)
+		GameDialog.message("Les ronces tombent. Sur les étagères de la serre, deux pots encore vivants : 2 " + Bag.name(Seed) + " !")
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "place"
+		place(args)
+		return
+	end
+	rest = []: string
+	for(k = 1
+	 k < args.size()
+	 k = k + 1) do
+		rest = rest + args[k]
+	end
+	use(rest)
+end

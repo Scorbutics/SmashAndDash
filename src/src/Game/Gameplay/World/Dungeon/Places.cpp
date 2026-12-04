@@ -302,11 +302,17 @@ const std::array<std::array<std::optional<worldgen::Block>, dungeon::Places::Neu
 			targets[0] = { sx + plan.outer * 0.8 * std::cos(middle), sy + plan.outer * 0.8 * std::sin(middle) };
 		}
 		targets[1] = { sx + radius * std::cos(middle), sy + radius * std::sin(middle) };
+		{
+			const auto a = middle + 0.35, r = plan.valley + (plan.outer - plan.valley) * 0.8;
+			targets[2] = { sx + r * std::cos(a), sy + r * std::sin(a) };
+		}
 		auto& chosen = (*m_neutrals)[static_cast<std::size_t>(l)];
 		for (std::size_t k = 0; k < Neutrals; k++) {
 			auto best = std::optional<std::pair<double, worldgen::Block>>{};
 			for (const auto& b : dry) {
-				if (k == 1 && chosen[0] && std::hypot(b.first - chosen[0]->first, b.second - chosen[0]->second) < 80.) {
+				if (std::any_of(chosen.begin(), chosen.begin() + static_cast<std::ptrdiff_t>(k), [&b](const std::optional<worldgen::Block>& other) {
+						return other && std::hypot(b.first - other->first, b.second - other->second) < 80.;
+					})) {
 					continue;
 				}
 				const auto d = std::hypot(b.first - targets[k].first, b.second - targets[k].second);

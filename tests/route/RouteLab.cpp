@@ -81,7 +81,7 @@ namespace {
 		for (auto l = 0; l < borders::Lands; l++) {
 			for (std::size_t k = 0; k < dungeon::Places::Neutrals; k++) {
 				const auto& n = neutrals[static_cast<std::size_t>(l)][k];
-				const auto* what = k == 0 ? "outpost" : "camp";
+				const auto* what = k == 0 ? "outpost" : k == 1 ? "camp" : "castle";
 				if (!n) {
 					out.problems += std::string{ " no room for the " } + what + " of the " + LandName(l) + ";";
 				} else if (detail) {

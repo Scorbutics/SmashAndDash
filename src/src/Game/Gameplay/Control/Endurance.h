@@ -13,8 +13,9 @@ public:
 	static constexpr float DabWalk = 2000.F;
 	static constexpr float DabStill = 1000.F;
 	static constexpr int FirstDabs = 3;
-	// (3, a dab for each season tint known, a dab for each canvas of a painter's camp finished : Levels/camp.miniska)
-	static constexpr int MostDabs = 11;
+	// (3, a dab for each season tint known, for each canvas of a painter's camp finished, for each castle's guardian beaten : Levels/camp.miniska,
+	// Levels/structure.miniska)
+	static constexpr int MostDabs = 15;
 	// How long a refused climb is shown (the palette shakes, the dab missing blinks)
 	static constexpr unsigned int RefusedTime = 900;
 
