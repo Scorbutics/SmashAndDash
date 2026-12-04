@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <filesystem>
+#include <optional>
 #include <fstream>
 #include <stdexcept>
 #include "Files.h"
@@ -12,7 +13,8 @@ namespace {
 	constexpr std::array<std::uint8_t, 3> Empty{ 255, 255, 255 };
 	const char* EventsHeader = "x y declenchement(1:presser espace||2:sous le hero||0:automatique au chargement de la map) parametresSupplementaires";
 
-	// The wild Pokemon of a biome (SPAWNS) : id, level min, level max, path type (1 wanders, 2 stays), chance %
+	// The wild Pokemon of a biome (tools/worldgen/data/spawns.txt, the golden part "spawns") : id, level min, level max, path type (1 wanders,
+	// 2 stays), chance %
 	struct Spawn { int id, levelMin, levelMax, path, chance; };
 	const std::vector<Spawn>& SpawnsOf(Biome biome) {
 		static const std::array<std::vector<Spawn>, BiomeCount> spawns{ {
@@ -25,13 +27,38 @@ namespace {
 		return spawns[static_cast<std::size_t>(biome)];
 	}
 
-	// The chunks mostly sea (the infinite world : SPAWNS "ocean") : the swimmers, the crabs and Carapuce out of the water,
+	// The chunks mostly sea (the infinite world : "ocean" in tools/worldgen/data/spawns.txt) : the swimmers, the crabs and Carapuce out of the water,
 	// the birds
 	const std::vector<Spawn>& OceanSpawns() {
 		static const std::vector<Spawn> spawns{ { 72, 6, 10, 1, 70 }, { 129, 4, 9, 1, 80 }, { 120, 7, 11, 1, 35 }, { 98, 6, 10, 1, 45 },
 			{ 7, 5, 9, 1, 25 }, { 16, 4, 8, 2, 40 } };
 		return spawns;
 	}
+
+}
+
+std::vector<std::string> worldgen::SpawnFiles(const std::string& kind, const int zone) {
+	auto biome = std::optional<Biome>{};
+	for (auto b = 0; b < BiomeCount; b++) {
+		if (kind == BiomeName(static_cast<Biome>(b))) {
+			biome = static_cast<Biome>(b);
+		}
+	}
+	const auto& spawns = biome ? SpawnsOf(*biome) : OceanSpawns();
+	auto out = std::vector<std::string>{};
+	for (const auto& s : spawns) {
+		// (the infinite world : the level of the zone, ZoneSpread around)
+		const auto levelMin = zone > 0 ? std::max(1, zone - Infinite::ZoneSpread) : s.levelMin;
+		const auto levelMax = zone > 0 ? zone + Infinite::ZoneSpread : s.levelMax;
+		out.push_back("[Data]\nid=" + std::to_string(s.id) + "\nlevel_min=" + std::to_string(levelMin) + "\nlevel_max=" + std::to_string(levelMax)
+			+ "\npath_type=" + std::to_string(s.path) + "\n\n[Spawn]\nprobability_percent=" + std::to_string(s.chance) + "\n");
+	}
+	return out;
+}
+
+namespace {
+	using namespace worldgen;
+	namespace fs = std::filesystem;
 
 	void WriteText(const fs::path& path, const std::string& text) {
 		auto file = std::ofstream{ path, std::ios::binary | std::ios::trunc };
@@ -152,15 +179,9 @@ namespace {
 		const auto zone = plan.zoneLevel(cx, cy);
 		WriteText(map / (name + ".ini"), MapIniText(chipPath + "/chipset_" + name + ".png") + (zone > 0 ? "\n[Zone]\nlevel=" + std::to_string(zone) + "\n" : std::string{}));
 		WriteText(map / (name + "E.txt"), EventsText(world.chunkEvents(cx, cy)));
-		const auto& spawns = plan.seaChunk(cx, cy) ? OceanSpawns() : SpawnsOf(plan.chunkBiome(cx, cy));
+		const auto spawns = SpawnFiles(plan.seaChunk(cx, cy) ? "ocean" : BiomeName(plan.chunkBiome(cx, cy)), zone);
 		for (auto i = 0u; i < spawns.size(); i++) {
-			const auto& s = spawns[i];
-			// (the infinite world : the level of the zone, ZoneSpread around)
-			const auto levelMin = zone > 0 ? std::max(1, zone - Infinite::ZoneSpread) : s.levelMin;
-			const auto levelMax = zone > 0 ? zone + Infinite::ZoneSpread : s.levelMax;
-			WriteText(map / "Monsters" / (std::to_string(i) + ".ini"), "[Data]\nid=" + std::to_string(s.id) + "\nlevel_min=" + std::to_string(levelMin)
-				+ "\nlevel_max=" + std::to_string(levelMax) + "\npath_type=" + std::to_string(s.path) + "\n\n[Spawn]\nprobability_percent="
-				+ std::to_string(s.chance) + "\n");
+			WriteText(map / "Monsters" / (std::to_string(i) + ".ini"), spawns[i]);
 		}
 		WriteText(map / "scripts.data", "");
 	}

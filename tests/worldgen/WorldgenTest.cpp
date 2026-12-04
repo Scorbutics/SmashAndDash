@@ -601,10 +601,11 @@ namespace {
 		return image;
 	}
 
+	// The files written (their wild Pokemon, Monsters/ : the golden part "spawns", checked alone)
 	std::set<std::string> FilesOf(const std::filesystem::path& root) {
 		auto out = std::set<std::string>{};
 		for (const auto& entry : std::filesystem::recursive_directory_iterator{ root }) {
-			if (entry.is_regular_file()) {
+			if (entry.is_regular_file() && entry.path().parent_path().filename() != "Monsters") {
 				out.insert(std::filesystem::relative(entry.path(), root).generic_string());
 			}
 		}
@@ -620,6 +621,24 @@ TEST_CASE("the png writer writes what the png reader reads") {
 	CHECK(worldgen::DecodePng(worldgen::EncodePng(image)).rgb == image.rgb);
 	const auto atlas = worldgen::ReadPng("Resources/Worldgen/tiles.png");
 	CHECK(worldgen::DecodePng(worldgen::EncodePng(atlas)).rgb == atlas.rgb);
+}
+
+TEST_CASE("the wild Pokemon of each kind of chunk are those of the Python generator (the part spawns)") {
+	auto kinds = 0;
+	for (const auto& words : Golden()) {
+		if (words[0] == "spawns") {
+			kinds++;
+			INFO(words[1] << " " << words[2]);
+			CHECK(worldgen::SpawnFiles(words[1], std::stoi(words[2])).size() == std::stoul(words[3]));
+		} else if (words[0] == "spawn") {
+			INFO(words[1] << " " << words[2] << " " << words[3]);
+			const auto files = worldgen::SpawnFiles(words[1], std::stoi(words[2]));
+			const auto i = static_cast<std::size_t>(std::stoi(words[3]));
+			REQUIRE(i < files.size());
+			CHECK(Bytes(std::vector<std::uint8_t>(files[i].begin(), files[i].end())) == words[4]);
+		}
+	}
+	CHECK(kinds > 0);
 }
 
 TEST_CASE("the files of a world are those of the Python generator (seed 7)") {

@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 BUILD = os.path.join(ROOT, "build")
 CACHE = os.path.join(BUILD, "golden-cache")
-GOLDENS = {"golden": ("golden.py", ["noise", "seed7", "seed42"]),
+GOLDENS = {"golden": ("golden.py", ["noise", "spawns", "seed7", "seed42"]),
            "infinite": ("golden_infinite.py", ["world7", "region7_start", "region7_coast", "region7_boss", "world42"])}
 
 

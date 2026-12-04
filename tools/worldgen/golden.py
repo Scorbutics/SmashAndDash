@@ -13,6 +13,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import worldgen as w  # noqa: E402
 
+# The worlds are summed up without the wild Pokemon of their chunks (their Monsters) : the part "spawns" checks those, alone (a change of
+# data/spawns.txt remakes it, in seconds, not the worlds)
+w.WRITE_SPAWNS = False
+
 FNV_OFFSET, FNV_PRIME = 0xcbf29ce484222325, 0x100000001b3
 
 
@@ -217,9 +221,33 @@ def world_of(seed):
     return out
 
 
+def spawns():
+    """The wild Pokemon of each kind of chunk as a chunk writes them (write_spawns : <map>/Monsters/<i>.ini) : each file summed up, with the
+    levels of the table (zone 0 : the finite world) and of a few zones of the infinite world (ZONE_SPREAD around)."""
+    import shutil
+    import tempfile
+    import infinite as inf
+    w.WRITE_SPAWNS = True
+    w.spawns_of("meadow")
+    out = []
+    for kind in list(w._SPAWNS):
+        for zone in (0, 1, 9, 40):
+            levels = None if zone == 0 else (max(1, zone - inf.ZONE_SPREAD), zone + inf.ZONE_SPREAD)
+            tmp = tempfile.mkdtemp(prefix="golden_spawns_")
+            try:
+                w.write_spawns(os.path.join(tmp, "Monsters"), kind, levels)
+                names = sorted(os.listdir(os.path.join(tmp, "Monsters")), key=lambda n: int(n.split(".")[0]))
+                out.append(f"spawns {kind} {zone} {len(names)}")
+                out += [f"spawn {kind} {zone} {name} {file_hash(os.path.join(tmp, 'Monsters', name))}" for name in names]
+            finally:
+                shutil.rmtree(tmp)
+    w.WRITE_SPAWNS = False
+    return out
+
+
 # The parts of the file, in its order : each alone gives its lines (tools/worldgen/goldens runs them side by side and
 # keeps them while what they read does not change)
-PARTS = {"noise": noise, "seed7": lambda: world_of(7), "seed42": lambda: world_of(42)}
+PARTS = {"noise": noise, "spawns": spawns, "seed7": lambda: world_of(7), "seed42": lambda: world_of(42)}
 
 
 def main():

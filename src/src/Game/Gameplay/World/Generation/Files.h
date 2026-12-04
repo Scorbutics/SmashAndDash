@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 #include "Chipset.h"
 
 // The files of a generated world (the C++ port of tools/worldgen : World.write, write_spawns, rooms.light) : a folder per
@@ -95,5 +96,9 @@ namespace worldgen {
 	};
 
 	// A world written at once (WorldWriter)
+	// The wild Pokemon of a chunk (its Monsters/<i>.ini, read by MobSpawningSystem) : those of its kind ("meadow", "autumn", "snow", "desert" : its
+	// biome ; "ocean" : the chunks mostly sea), at the levels of its zone (ZoneSpread around ; 0 : those of the table) : the text of each file, in
+	// order (tools/worldgen/data/spawns.txt : the golden part "spawns")
+	std::vector<std::string> SpawnFiles(const std::string& kind, int zone);
 	Start GenerateWorld(std::int64_t seed, const std::string& folder, const std::string& worldPath, const Resources& resources = {});
 }

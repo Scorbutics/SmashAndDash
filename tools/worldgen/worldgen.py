@@ -6,7 +6,7 @@ the .ini, the events, the wild Pokemon), linked to its neighbours by teleports o
 one continuous noise over the whole world, so the chunks match on their borders. The tiles are drawn by
 tools/tilegen (same style) : each combination of neighbours (shores, sand and path edges, cliff faces) gets a tile of
 its own. Each chunk has a biome (BIOMES : meadow, autumn, snow, desert) : its colours and its tree (tilegen.BIOMES),
-its vegetation (NATURE), its wild Pokemon (SPAWNS). The village is in the meadow ; the north is colder. The borders of
+its vegetation (NATURE), its wild Pokemon (data/spawns.txt). The village is in the meadow ; the north is colder. The borders of
 the biomes wander and blend : a tile is drawn with the biomes of its 4 corners blended across it. Each map gets a
 chipset of the tiles it uses (Data/Worlds/<world>/Chipsets/chipset_<map>.png ; chipset_rooms : the rooms).
 
@@ -100,20 +100,27 @@ NATURE = {
 }
 # The wild Pokemon of a biome : (id, level min, level max, path type (1 wanders, 2 stays), chance %, blocks excluded :
 # the game numbers a block x + y * 48, see WorldState::spawnMob)
-SPAWNS = {
-    # (The rare ones last, a few in 100 : their homes are behind the locks of the abilities, Levels/bramble.miniska, Levels/boulder.miniska)
-    "meadow": [(16, 2, 5, 2, 100, []), (19, 2, 4, 1, 75, []), (25, 2, 4, 1, 35, []), (1, 2, 4, 1, 15, []), (69, 2, 4, 1, 4, []), (102, 2, 4, 1, 3, [])],
-    "autumn": [(10, 3, 6, 1, 80, []), (16, 3, 6, 2, 100, []), (1, 3, 5, 1, 30, []), (19, 3, 5, 1, 40, []), (43, 3, 6, 1, 4, []), (114, 3, 6, 1, 3, [])],
-    "snow": [(7, 4, 7, 1, 60, []), (19, 4, 6, 1, 50, []), (25, 4, 7, 1, 25, []), (95, 4, 7, 1, 3, [])],
-    "desert": [(4, 4, 7, 1, 60, []), (19, 4, 6, 1, 60, []), (16, 4, 6, 2, 50, []), (74, 4, 7, 1, 4, []), (50, 4, 7, 1, 4, []), (111, 4, 7, 1, 2, []), (95, 4, 7, 1, 2, [])],
-    # (LAIRS : the champions of the zones, BOSSES : the bosses, by the kind of the spawns of their chunk ; infinite.py)
-    # The chunks mostly sea (infinite.py) : the swimmers in the water (met surfing), the crabs and Carapuce out of the
-    # water onto the beaches, the birds on the islands and the sand bars (Data/Battle/encounters.miniska "arrival")
-    "ocean": [(72, 6, 10, 1, 70, []), (129, 4, 9, 1, 80, []), (120, 7, 11, 1, 35, []), (98, 6, 10, 1, 45, []),
-              (7, 5, 9, 1, 25, []), (16, 4, 8, 2, 40, [])],
-}
+# The wild Pokemon of a kind of chunk (the biomes, ocean) : tools/worldgen/data/spawns.txt, read when a chunk's spawns are written only (the
+# goldens : the parts of the worlds do not write them, the part "spawns" checks them : a change there remakes it alone). (id, level min, level max,
+# path type, chance %, blocks where it does not appear)
+_SPAWNS = {}
+# False : the chunks are written without their Monsters (tools/worldgen/golden*.py : the part "spawns" checks them)
+WRITE_SPAWNS = True
+
+
+def spawns_of(kind):
+    """The wild Pokemon of a kind of chunk (data/spawns.txt)."""
+    if not _SPAWNS:
+        with open(os.path.join(DATA, "spawns.txt")) as f:
+            for line in f:
+                words = line.split()
+                if words and not words[0].startswith("#"):
+                    _SPAWNS.setdefault(words[0], []).append(tuple(int(v) for v in words[1:6]) + ([],))
+    return _SPAWNS[kind]
+
+
 # The guardians of the lairs of the infinite world (infinite.py place_lairs) : the champions of the zones, the bosses,
-# by the kind of the wild Pokemon of their chunk (SPAWNS) ; their data : Data/Monsters
+# by the kind of the wild Pokemon of their chunk (data/spawns.txt) ; their data : Data/Monsters
 LAIRS = {"meadow": [17, 20, 2, 26], "autumn": [11, 17, 2, 20], "snow": [8, 20, 26], "desert": [5, 20, 17],
          "ocean": [73, 99, 8]}
 BOSSES = {"meadow": [3, 18], "autumn": [12, 3], "snow": [9, 26], "desert": [6, 18], "ocean": [130, 9]}
@@ -2122,11 +2129,11 @@ class World:
         open(f"{folder}/scripts.data", "w").close()
 
     def spawn_kind(self, cx, cy):
-        """The wild Pokemon of a chunk (SPAWNS) : those of its biome."""
+        """The wild Pokemon of a chunk (data/spawns.txt) : those of its biome."""
         return self.biome[(cx, cy)]
 
     def spawn_levels(self, cx, cy):
-        """The levels of the wild Pokemon of a chunk : None, those of SPAWNS."""
+        """The levels of the wild Pokemon of a chunk : None, those of data/spawns.txt."""
         return None
 
     def chunk_ini(self, cx, cy):
@@ -2262,9 +2269,11 @@ def correspondance(path):
 
 def write_spawns(folder, biome, levels=None):
     """The wild Pokemon of a map (<map folder>/Monsters/<i>.ini, read by the game : MobSpawningSystem) ; levels : their
-    levels (min, max) instead of the ones of SPAWNS (the level of a zone of the infinite world)."""
+    levels (min, max) instead of the ones of data/spawns.txt (the level of a zone of the infinite world)."""
+    if not WRITE_SPAWNS:
+        return
     os.makedirs(folder)
-    for i, (pid, lo, hi, path, chance, excluded) in enumerate(SPAWNS[biome]):
+    for i, (pid, lo, hi, path, chance, excluded) in enumerate(spawns_of(biome)):
         if levels is not None:
             lo, hi = levels
         with open(f"{folder}/{i}.ini", "w") as f:

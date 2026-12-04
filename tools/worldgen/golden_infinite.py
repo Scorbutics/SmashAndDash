@@ -14,6 +14,9 @@ import infinite as inf  # noqa: E402
 import worldgen as w  # noqa: E402
 from golden import cells, doubles, fnv  # noqa: E402
 
+# (The wild Pokemon of the chunks : the part "spawns" of golden.py)
+w.WRITE_SPAWNS = False
+
 MATS = ["water", "sand", "path", "grass", "pave", "reef"]
 SEAS = [None, "shallows", "deep", "reef", "bar"]
 
