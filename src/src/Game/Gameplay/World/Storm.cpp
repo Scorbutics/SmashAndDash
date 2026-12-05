@@ -804,7 +804,6 @@ bool Storm::scene(const int seed) {
 		return false;
 	}
 	m_random.seed(static_cast<unsigned int>(std::max(1, seed)));
-	std::srand(static_cast<unsigned int>(seed));
 	ska::NumberUtils::reseed(static_cast<unsigned int>(seed));
 	m_distance = 1e6F;
 	if (m_path) {

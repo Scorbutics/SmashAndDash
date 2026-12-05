@@ -4,6 +4,7 @@
 #include "MobDraw.h"
 #include "MobSpawner.h"
 #include "Base/IO/Readers/IniReader.h"
+#include "Base/Values/Numbers/NumberUtils.h"
 
 // An index, as often as its weight (-1 : no weight)
 int GetRandom(std::vector<int>& weights) {
@@ -14,7 +15,7 @@ int GetRandom(std::vector<int>& weights) {
 	if (total <= 0) {
 		return -1;
 	}
-	auto r = static_cast<int>((static_cast<long long>(rand()) * 32749 + rand()) % total);
+	auto r = ska::NumberUtils::random(0, total - 1);
 	for (auto i = 0U; i < weights.size(); i++) {
 		r -= std::max(0, weights[i]);
 		if (r < 0) {

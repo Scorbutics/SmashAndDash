@@ -14,6 +14,7 @@
 #include "Core/ECS/ECSDefines.h"
 #include "Core/Point.h"
 #include "Generation/Infinite.h"
+#include "Base/Values/Numbers/NumberUtils.h"
 
 class CustomEntityManager;
 class WorldState;
@@ -127,7 +128,7 @@ private:
 		bool done = false;
 	};
 	std::map<std::pair<int, int>, Roads> m_roads;
-	std::minstd_rand m_random{ static_cast<unsigned int>(std::rand()) + 1U };
+	std::minstd_rand m_random{ ska::NumberUtils::newSeed() };
 	bool m_burst = false;
 	bool m_heartBorn = false, m_heartThere = false;
 	unsigned int m_heartWait = 0;

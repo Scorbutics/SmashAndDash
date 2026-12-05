@@ -73,6 +73,7 @@
 #include "Core/ECS/Basics/Graphic/AnimationComponent.h"
 #include "MapNames.h"
 #include "Sizes.h"
+#include "Base/Values/Numbers/NumberUtils.h"
 
 WildSpawner::WildSpawner(WorldState& state) :
 	m_state(state) {
@@ -150,7 +151,7 @@ ska::EntityId WildSpawner::createWild(const int monster, const int level, const 
 	if (pathType == 1 || wild.attitude != WildPokemonComponent::Attitude::Passive) {
 		auto grid = GridMovementComponent{};
 		grid.mode = GridMovementComponent::Mode::Wander;
-		grid.wait = static_cast<unsigned int>(500 + rand() % 1500);
+		grid.wait = static_cast<unsigned int>(500 + ska::NumberUtils::random(0, 1499));
 		const auto* trainer = m_state.getEntityLocator().getEntityId(SCRIPT_ENTITY_TRAINER);
 		m_state.react(grid, wild.attitude, trainer == nullptr ? 0 : *trainer, wild.sight);
 		m_state.entities().addComponent<GridMovementComponent>(mob, std::move(grid));
@@ -325,10 +326,10 @@ bool WildSpawner::spawnOne(const int idMob, const int zoneLevel, const int pathT
 	// Its grade (an alpha, rarely : Mobs/Grade.h), the levels it adds ; how it arrives (Data/Battle/encounters.miniska) ;
 	// its attitude towards the player, its grade after it ("aggressive:alpha" : the arrival keeps it)
 	const auto place = static_cast<int>(m_state.placeAt(near.x / blockSize, near.y / blockSize));
-	const auto grade = forcedGrade.empty() ? m_state.getBattleRules().grade(idMob, zoneLevel, rand() % 1000, place) : forcedGrade;
+	const auto grade = forcedGrade.empty() ? m_state.getBattleRules().grade(idMob, zoneLevel, ska::NumberUtils::random(0, 999), place) : forcedGrade;
 	// A pack (an ordinary one only : its leader is its grade) : they walk in together (Data/Battle/encounters.miniska pack)
 	if (forcedGrade.empty() && grade == "ordinary") {
-		const auto size = m_state.getBattleRules().pack(idMob, zoneLevel, m_state.teamLevel(), rand() % 100, rand() % 100);
+		const auto size = m_state.getBattleRules().pack(idMob, zoneLevel, m_state.teamLevel(), ska::NumberUtils::random(0, 99), ska::NumberUtils::random(0, 99));
 		if (size >= 2) {
 			return spawnPack(idMob, zoneLevel, size, near, angle, rmin, rmax, idBlocks);
 		}
@@ -352,7 +353,7 @@ bool WildSpawner::spawnOne(const int idMob, const int zoneLevel, const int pathT
 		arrival = "swim";
 	}
 
-	const auto attitude = Bearing(m_state.getBattleRules().attitude(idMob, level, m_state.teamLevel(), rand() % 100, place), GradeFromName(grade));
+	const auto attitude = Bearing(m_state.getBattleRules().attitude(idMob, level, m_state.teamLevel(), ska::NumberUtils::random(0, 99), place), GradeFromName(grade));
 	// (Where it comes, as the rules were told : 0 the valley, 1 a land, 2 the Beyond, 3 a Blank island, 4 a blank hole)
 	SLOG(ska::LogLevel::Info) << "Wild pokemon " << idMob << " level " << level << " : place " << place << ", " << attitude;
 	if (arrival != "walk") {
@@ -361,7 +362,7 @@ bool WildSpawner::spawnOne(const int idMob, const int zoneLevel, const int pathT
 		auto context = ska::scripting::ScriptContext{};
 		context.name = ArrivalsFile;
 		const auto started = m_state.getScripts().start(ArrivalsFile, { arrival, std::to_string(idMob), std::to_string(level), attitude,
-			std::to_string(playerBlock.x), std::to_string(playerBlock.y), std::to_string(rand() % 10000), std::to_string(rand() % 10000) }, context);
+			std::to_string(playerBlock.x), std::to_string(playerBlock.y), std::to_string(ska::NumberUtils::random(0, 9999)), std::to_string(ska::NumberUtils::random(0, 9999)) }, context);
 		if (started) {
 			return true;
 		}
@@ -375,11 +376,11 @@ bool WildSpawner::spawnPack(const int idMob, const int zoneLevel, const int size
 	const auto leaderLevel = std::min(100, zoneLevel + m_state.getBattleRules().gradeLevel(GradeName(Grade::Leader)));
 	const auto team = m_state.teamLevel();
 	const auto place = static_cast<int>(m_state.placeAt(near.x / static_cast<int>(m_state.getWorld().getBlockSize()), near.y / static_cast<int>(m_state.getWorld().getBlockSize())));
-	const auto attitude = m_state.getBattleRules().attitude(idMob, leaderLevel, team, rand() % 100, place);
+	const auto attitude = m_state.getBattleRules().attitude(idMob, leaderLevel, team, ska::NumberUtils::random(0, 99), place);
 	SLOG(ska::LogLevel::Info) << "Wild pokemon " << idMob << " level " << leaderLevel << " : place " << place << ", " << attitude << " (a pack of " << size << ")";
 	m_sights[{ leaderLevel, place }] = m_state.getBattleRules().sight(leaderLevel - team, place);
 	auto leader = ska::EntityId{};
-	const auto pack = 1 + rand() % 999999999;
+	const auto pack = ska::NumberUtils::random(1, 999999999);
 	if (!walkInAt(idMob, leaderLevel, 1, Bearing(attitude, Grade::Leader, pack), near, angle, rmin, rmax, idBlocks, &leader)) {
 		return false;
 	}
@@ -394,7 +395,7 @@ bool WildSpawner::spawnPack(const int idMob, const int zoneLevel, const int size
 				if (std::max(std::abs(dx), std::abs(dy)) != r || !m_state.freeBlock(lx + dx, ly + dy) || m_state.inVillage(lx + dx, ly + dy)) {
 					continue;
 				}
-				const auto level = m_state.getBattleRules().companionLevel(zoneLevel, rand() % 3 - 1);
+				const auto level = m_state.getBattleRules().companionLevel(zoneLevel, ska::NumberUtils::random(-1, 1));
 				m_sights[{ level, place }] = m_state.getBattleRules().sight(level - team, place);
 				createWild(idMob, level, 1, Bearing(attitude, Grade::Ordinary, pack), { lx + dx, ly + dy }, std::nullopt);
 				members++;
@@ -413,7 +414,7 @@ bool WildSpawner::walkIn(const int monster, const int level, const std::string& 
 	const auto blockSize = m_state.getWorld().getBlockSize();
 	// A few tries around the player (a block may be a wall)
 	for (auto i = 0; i < 12; i++) {
-		const auto angle = static_cast<float>((2 * M_PI * (rand() % 360)) / 360);
+		const auto angle = static_cast<float>((2 * M_PI * ska::NumberUtils::random(0, 359)) / 360);
 		if (walkInAt(monster, level, 1, attitude, { static_cast<int>(player->x), static_cast<int>(player->y) }, angle, 8 * blockSize, 13 * blockSize, {})) {
 			return true;
 		}
@@ -429,7 +430,7 @@ bool WildSpawner::walkInAt(const int idMob, const int level, const int pathType,
 		return false;
 	}
 	// It walks in : out of the screen
-	const auto radius = rmin + rand() % (rmax - rmin + 1);
+	const auto radius = static_cast<unsigned int>(ska::NumberUtils::random(static_cast<int>(rmin), static_cast<int>(rmax)));
 	auto dest = ska::Point<int>{ static_cast<int>(radius * ska::NumberUtils::cosinus(angle) + near.x), static_cast<int>(radius * ska::NumberUtils::sinus(angle) + near.y) };
 	dest.x = (dest.x / static_cast<int>(blockSize)) * static_cast<int>(blockSize);
 	dest.y = (dest.y / static_cast<int>(blockSize)) * static_cast<int>(blockSize);
@@ -529,7 +530,7 @@ bool WildSpawner::spawnWildNow(const int monster, const int level, const std::st
 	const auto blockSize = m_state.getWorld().getBlockSize();
 	// A few tries around the player (walking in, a block may be a wall)
 	for (auto i = 0; i < 12; i++) {
-		const auto angle = static_cast<float>((2 * M_PI * (rand() % 360)) / 360);
+		const auto angle = static_cast<float>((2 * M_PI * ska::NumberUtils::random(0, 359)) / 360);
 		if (spawnOne(monster, level, 1, { static_cast<int>(player->x), static_cast<int>(player->y) }, angle, 8 * blockSize, 13 * blockSize, {}, grade)) {
 			return true;
 		}
@@ -644,10 +645,10 @@ int WildSpawner::spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rm
 	/* 0 = Predifined, 1 = Random, 2 = Fixe */
 	const auto pathType = dataSpawn->get<int>("Data path_type");
 	auto successfulSpawns = 0;
-	auto angle = static_cast<float>((2 * M_PI* (rand() % 360)) / 360);
+	auto angle = static_cast<float>((2 * M_PI* ska::NumberUtils::random(0, 359)) / 360);
 	// (The player on its way : ahead of it, 50 degrees on either side ; it meets them instead of leaving them behind)
 	if (heading) {
-		angle = *heading + static_cast<float>(M_PI * (rand() % 101 - 50) / 180.);
+		angle = *heading + static_cast<float>(M_PI * ska::NumberUtils::random(-50, 50) / 180.);
 	}
 	SLOG(ska::LogLevel::Info) << "Spawn : around block (" << pos.x / static_cast<int>(m_state.getWorld().getBlockSize()) << ", " << pos.y / static_cast<int>(m_state.getWorld().getBlockSize()) << "), "
 		<< (heading ? "ahead, heading " + std::to_string(static_cast<int>(std::lround(*heading * 180. / M_PI))) : std::string{ "anywhere" }) << ", " << rmin / m_state.getWorld().getBlockSize() << " to " << rmax / m_state.getWorld().getBlockSize() << " blocks";
@@ -662,7 +663,7 @@ int WildSpawner::spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rm
 		// Between the minimum and the maximum level of the area
 		const auto levelMin = dataSpawn->get<int>("Data level_min");
 		const auto levelMax = std::max(levelMin, dataSpawn->get<int>("Data level_max"));
-		const auto level = m_state.getBattleRules().wildLevel(rand() % (levelMax - levelMin + 1) + levelMin, distance, rand() % 100);
+		const auto level = m_state.getBattleRules().wildLevel(ska::NumberUtils::random(levelMin, levelMax), distance, ska::NumberUtils::random(0, 99));
 		successfulSpawns += spawnOne(drawSpecies(idMob, level, { pos.x / blockSize, pos.y / blockSize }), level, pathType, { pos.x, pos.y }, angle, rmin, rmax, idBlocks) ? 1 : 0;
 		angle += static_cast<float>((2.0 * M_PI) / nbrSpawns);
 	}
@@ -672,17 +673,17 @@ int WildSpawner::spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rm
 int WildSpawner::drawSpecies(const int drawn, const int level, const ska::Point<int> block) {
 	const auto near = shore(block);
 	// Under a storm (Levels/storm.miniska) : those it brings, often
-	if (m_state.storm().ring() > 0 && m_state.getBattleRules().stormBrings(rand() % 100) && !m_state.waterBlock(block.x, block.y)) {
-		return m_state.getBattleRules().stormSpecies(level, level >= 30 ? rand() % 3 : 1);
+	if (m_state.storm().ring() > 0 && m_state.getBattleRules().stormBrings(ska::NumberUtils::random(0, 99)) && !m_state.waterBlock(block.x, block.y)) {
+		return m_state.getBattleRules().stormSpecies(level, level >= 30 ? ska::NumberUtils::random(0, 2) : 1);
 	}
 	// A bait (Levels/field.miniska ; what it does : encounters.miniska baited, baitWeight)
 	const auto left = m_state.getSaveGame().getGameVariable("appat_reste");
-	const auto baited = left > 0 && m_state.getBattleRules().baited(rand() % 100);
+	const auto baited = left > 0 && m_state.getBattleRules().baited(ska::NumberUtils::random(0, 99));
 	const auto bait = baited ? std::optional{ static_cast<chunks::Season>(std::clamp(m_state.getSaveGame().getGameVariable("appat") - 1, 0, 3)) } : std::nullopt;
 	if (left > 0) {
 		m_state.getSaveGame().setGameVariable("appat_reste", left - 1);
 	}
-	const auto seasonal = m_state.getBattleRules().seasonal(drawn, bait ? static_cast<int>(*bait) : m_state.season(), rand() % 10000);
+	const auto seasonal = m_state.getBattleRules().seasonal(drawn, bait ? static_cast<int>(*bait) : m_state.season(), ska::NumberUtils::random(0, 9999));
 	if (seasonal != drawn) {
 		// (A crab with nowhere to come out of gives its turn to the species of the place)
 		return m_state.getBattleRules().arrival(seasonal) == "water" && !near ? drawn : seasonal;

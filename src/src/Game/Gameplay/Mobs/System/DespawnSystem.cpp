@@ -7,6 +7,7 @@
 #include "../../World/Storm.h"
 #include "../../World/Chunks/DespawnRules.h"
 #include "Graphic/System/CameraSystem.h"
+#include "Base/Values/Numbers/NumberUtils.h"
 
 void DespawnSystem::refresh(const unsigned int ellapsedTime) {
 	m_elapsed += ellapsedTime;
@@ -42,7 +43,7 @@ void DespawnSystem::refresh(const unsigned int ellapsedTime) {
 			const auto& grid = m_entities.getComponent<GridMovementComponent>(entity);
 			engaged = grid.seeing && grid.reaction == GridMovementComponent::Reaction::Approach;
 		}
-		if (chunks::Despawns(distance, seen, engaged, rand() % 100)) {
+		if (chunks::Despawns(distance, seen, engaged, ska::NumberUtils::random(0, 99))) {
 			leaving.push_back(entity);
 		} else if (!seen && !engaged) {
 			staying.emplace_back(distance, entity);

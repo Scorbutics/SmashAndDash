@@ -394,7 +394,7 @@ void BattleDirectorSystem::outro() {
 	runStep({ "outro", fled ? "fled" : (byCapture ? "captured" : (won ? "won" : "lost")), name(m_stage.player), byCapture ? m_stage.capturedName : name(opponent), std::to_string(m_result.experience),
 		std::to_string(m_stage.outro.levelBefore), std::to_string(m_stage.outro.levelAfter), std::to_string(m_teamIndex),
 		// The loot of the strongest grade K.O. (rewards.miniska loot : the dice rolled here)
-		GradeName(m_lootGrade), std::to_string(rand() % 100) });
+		GradeName(m_lootGrade), std::to_string(ska::NumberUtils::random(0, 99)) });
 }
 
 void BattleDirectorSystem::updateOutro() {
