@@ -190,6 +190,10 @@ skalang_check_scripts(smash_and_dash_scripts_check
 # infinite.txt, written again by "sad_worldgen_test --write")
 add_executable(sad_worldgen_test ${GAME_ROOT_DIR}/tests/worldgen/WorldgenTest.cpp ${GAME_ROOT_DIR}/tests/worldgen/Goldens.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 target_include_directories(sad_worldgen_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${GAME_ROOT_DIR}/external/ska/external/doctest)
+# (its own sources too : they draw and write whole regions through inline code of the engine and the generator)
+if(NOT MSVC)
+	target_compile_options(sad_worldgen_test PRIVATE $<$<CONFIG:Debug>:-O2>)
+endif()
 add_test(NAME sad_worldgen COMMAND sad_worldgen_test WORKING_DIRECTORY ${GAME_ROOT_DIR})
 
 # The pure C++ of the chunks of the world (World/Chunks)
