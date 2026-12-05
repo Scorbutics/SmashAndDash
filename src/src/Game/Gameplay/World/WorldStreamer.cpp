@@ -1025,9 +1025,19 @@ void WorldStreamer::stageSeasons(Staging& staging) {
 				m_heights->forgetLater();
 			}
 		}
-		if (has(chunks::Season::Winter)) {
+		// (The eternal snow of a peak : its water is ice whatever the season, but a few open pools, patches of about 6 blocks, where the
+		// swimmers of the ice surface : Kokiyas, Crustabri)
+		const auto region = worldgen::RegionOf(originX, originY);
+		const auto snowy = m_heights != nullptr && m_places.peakAt(*m_heights, region.first, region.second) >= 0;
+		const auto underSnow = [&](const int x, const int y) {
+			constexpr auto Pool = 6;
+			constexpr auto OpenPools = 0.16;
+			return snowy && peakAt(originX + x, originY + y) >= 0
+				&& worldgen::H01(worldgen::FloorDiv(originX + x, Pool), worldgen::FloorDiv(originY + y, Pool), m_heights->seed() + 4219) >= OpenPools;
+		};
+		if (has(chunks::Season::Winter) || snowy) {
 			frozen = chunks::Freeze(images, m_corr, [&](int x, int y) {
-				return season(x, y) == chunks::Season::Winter && (m_borders == nullptr || m_borders->crossingAt(m_grid.originX(c) + x, m_grid.originY(c) + y) < 0);
+				return (season(x, y) == chunks::Season::Winter || underSnow(x, y)) && (m_borders == nullptr || m_borders->crossingAt(m_grid.originX(c) + x, m_grid.originY(c) + y) < 0);
 			});
 		}
 		const auto paint = [&](worldgen::RgbImage& chipset, const chunks::Season in) {

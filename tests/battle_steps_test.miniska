@@ -20,6 +20,7 @@ run = function(args: string[]) do
 	Test.equal(shown[3], "FUITE !", "fled")
 	Test.equal(Steps.message("intro", "Rattata"), "Un Rattata sauvage apparaît !", "the intro dialog")
 	Test.equal(Steps.message("won", "Rattata"), "Le Rattata a été battu.", "the dialog of a battle won")
+	Test.equal(Steps.message("won", "Artikodin"), "L'Artikodin a été battu.", "elided before a vowel")
 
 	# The outro : its dialogs, no banner
 	Steps.run(["outro", "won", "PIKACHU", "Rattata", "24", "5", "6"])

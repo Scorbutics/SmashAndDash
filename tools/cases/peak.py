@@ -108,3 +108,12 @@ def beyond(g, t):
     _quiet(g)
     t.check("its guardian beaten : the drops of the seasons, the view", int(g.eval("Dev.reply((Bag.count(7)): string)")) == drops + 3
             and g.eval(f'Dev.reply((Carnet.claimed("{name}"): string))') == "true")
+    # (Then the legend of the snows on its cairn as it is talked to again, the team healed : Artikodin, once in the game, Levels/peak.miniska legend)
+    _team(g, FIRE, level=90)
+    g.eval(f'Engine.script("./Levels/peak.miniska", ["use", "place", "{x}", "{y}", "{Beyond}", "{zone}"])\nDev.reply("")')
+    for _ in range(90):
+        if g.eval('Dev.reply((Carnet.claimed("artikodin"): string))') == "true":
+            break
+        g.wait(1000)
+        _quiet(g)
+    t.check("then Artikodin on its cairn, met", g.eval('Dev.reply((Carnet.claimed("artikodin"): string))') == "true", t.logs("Wild pokemon 144") or t.logs("Battle : the side"))

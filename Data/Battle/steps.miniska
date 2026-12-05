@@ -79,11 +79,19 @@ caughtLine = function(name: string) : string do
 	return name + " rejoint votre équipe !"
 end
 
+# "Le Rattata", "L'Artikodin" : the article before a name, elided before a vowel
+the = function(name: string) : string do
+	if name.size() > 0 && ["A", "E", "I", "O", "U", "Y", "É", "È", "Ê"].contains(name[0])
+		return "L'" + name
+	end
+	return "Le " + name
+end
+
 # The line of a dialog of the battle : "intro" (it appears), "won", "captured", "lost", "fled" ; name : the wild Pokemon
 message = function(step: string, name: string) : string do
 	return match step
 		when "intro" then "Un " + name + " sauvage apparaît !"
-		when "won" then "Le " + name + " a été battu."
+		when "won" then the(name) + " a été battu."
 		when "captured" then caughtLine(name)
 		when "fled" then "Vous prenez la fuite !"
 		else "Votre Pokémon est K.O."
