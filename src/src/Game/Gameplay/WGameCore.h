@@ -1,5 +1,4 @@
 #pragma once
-#include "../Graphic/GUI/TrainerCard.h"
 
 #include "Data/Settings.h"
 
@@ -52,7 +51,6 @@ private:
 
 	CustomEntityManager& m_entityManager;
 
-	TrainerCard m_trainerCard;
 	Settings m_settings;
 
 	WorldState* m_worldState = nullptr;

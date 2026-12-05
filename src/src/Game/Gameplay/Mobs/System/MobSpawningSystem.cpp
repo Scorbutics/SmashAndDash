@@ -1,6 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "MobSpawningSystem.h"
-#include "../../../Utils/ChargementImages.h"
+#include "../MobDraw.h"
 #include "../../../Utils/IDs.h"
 #include "../../World/WorldImpl.h"
 #include "Core/Utils/TimeUtils.h"

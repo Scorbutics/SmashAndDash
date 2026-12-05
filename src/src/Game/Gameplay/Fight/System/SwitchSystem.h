@@ -1,4 +1,5 @@
 #pragma once
+#include "../OfFighters.h"
 #include "Base/Patterns/SubObserver.h"
 #include "Core/Data/Events/InputKeyEvent.h"
 #include "Core/ECS/System.h"
@@ -15,7 +16,7 @@ class BattleSystem;
 // The one coming in appears, open to a hit ; after the call "Relais !" of the trainer (BondSystem), it attacks at once.
 // StateFight changes the Pokemon (BattleStage::switchTo).
 class SwitchSystem :
-	public ska::System<ska::RequiredComponent<FighterComponent, BattleComponent>, ska::PossibleComponent<>>,
+	public OfFighters<ska::System<ska::RequiredComponent<FighterComponent, BattleComponent>, ska::PossibleComponent<>>>,
 	public ska::SubObserver<ska::InputKeyEvent> {
 public:
 	// The choices shown at once (a skill key each)
@@ -31,7 +32,6 @@ protected:
 
 private:
 	bool onKeyInputEvent(ska::InputKeyEvent& event);
-	bool standing(ska::EntityId entity) const;
 	void open(bool relay);
 	void close();
 	void perform(int teamIndex, bool relay);

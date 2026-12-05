@@ -1,4 +1,5 @@
 #pragma once
+#include "../OfFighters.h"
 #include "Base/Patterns/SubObserver.h"
 #include "Core/Data/Events/InputKeyEvent.h"
 #include "Core/ECS/System.h"
@@ -21,7 +22,7 @@ class BattleSystem;
 // (a clash, now). Played by the AI (SAD_BATTLE_AUTOPLAY) : as soon as full,
 // the skill that hurts the opponent the most, or "Tiens bon !" when stunned and low.
 class BondSystem :
-	public ska::System<ska::RequiredComponent<FighterComponent, BattleComponent, ska::PositionComponent, ska::HitboxComponent>, ska::PossibleComponent<>>,
+	public OfFighters<ska::System<ska::RequiredComponent<FighterComponent, BattleComponent, ska::PositionComponent, ska::HitboxComponent>, ska::PossibleComponent<>>>,
 	public ska::SubObserver<ska::InputKeyEvent> {
 public:
 	BondSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, BattleSystem& battle);
@@ -37,7 +38,6 @@ protected:
 
 private:
 	bool onKeyInputEvent(ska::InputKeyEvent& event);
-	bool standing(ska::EntityId entity) const;
 	// The skill of the Pokemon of the player that hurts its opponent the most now (-1 : none)
 	int bestSkill() const;
 	// A call can be made now

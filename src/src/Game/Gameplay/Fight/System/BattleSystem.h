@@ -1,4 +1,5 @@
 #pragma once
+#include "../OfFighters.h"
 #include <array>
 #include <string>
 #include <unordered_set>
@@ -30,7 +31,7 @@ class BattleRules;
 // its range, in front of it ; then a recovery. The Pokemon cannot move during the attack. A skill can be used again
 // after its cooldown. The time of the battle stops during the hit stops (BattleStage).
 class BattleSystem :
-	public ska::System< ska::RequiredComponent<ska::PositionComponent, ska::HitboxComponent, ska::AnimationComponent, BattleComponent, FighterComponent, SkillsHolderComponent, ska::GraphicComponent>, ska::PossibleComponent<SkillComponent>>,
+	public OfFighters<ska::System< ska::RequiredComponent<ska::PositionComponent, ska::HitboxComponent, ska::AnimationComponent, BattleComponent, FighterComponent, SkillsHolderComponent, ska::GraphicComponent>, ska::PossibleComponent<SkillComponent>>>,
 	public ska::SubObserver<ska::InputKeyEvent> {
 public:
 	BattleSystem(CustomEntityManager& em, PokemonGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, unsigned int blockSize);
@@ -61,7 +62,6 @@ protected:
 
 private:
 	bool onKeyInputEvent(ska::InputKeyEvent& event);
-	bool fighting(ska::EntityId fighter) const;
 	bool canAct(ska::EntityId fighter) const;
 	void createSkill(unsigned int index, ska::EntityId from);
 	void contact(unsigned int index, ska::EntityId entity, FighterComponent& fighter);
@@ -95,7 +95,6 @@ private:
 	// Each fighter fights the nearest one of the other side still standing
 	void retarget();
 	void decide(ska::EntityId entity, FighterComponent& fighter);
-	ska::Point<float> center(ska::EntityId entity) const;
 
 	CustomEntityManager& m_customEM;
 	PokemonGameEventDispatcher& m_ged;

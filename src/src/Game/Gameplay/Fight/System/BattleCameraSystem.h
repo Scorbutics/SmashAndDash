@@ -1,4 +1,5 @@
 #pragma once
+#include "../OfFighters.h"
 #include "Core/ECS/System.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "Core/ECS/Basics/Physic/HitboxComponent.h"
@@ -23,7 +24,7 @@ public:
 // The camera of a battle, as in the anime : it zooms in when the fight starts, follows the Pokemon of the player a little
 // more than its opponents while it shows them all, drifts slowly, pushes in on the hits, looks at a Pokemon preparing a
 // long attack, closes in on a K.O.
-class BattleCameraSystem : public ska::System<ska::RequiredComponent<ska::PositionComponent, ska::HitboxComponent, BattleComponent, FighterComponent>, ska::PossibleComponent<>> {
+class BattleCameraSystem : public OfFighters<ska::System<ska::RequiredComponent<ska::PositionComponent, ska::HitboxComponent, BattleComponent, FighterComponent>, ska::PossibleComponent<>>> {
 public:
 	BattleCameraSystem(ska::EntityManager& em, ska::CameraSystem& camera, BattleStage& stage);
 	BattleCameraSystem(const BattleCameraSystem&) = delete;
@@ -37,7 +38,6 @@ protected:
 	void refresh(unsigned int ellapsedTime) override;
 
 private:
-	ska::Point<float> center(ska::EntityId entity);
 
 	ska::EntityManager& m_entities;
 	ska::CameraSystem& m_camera;

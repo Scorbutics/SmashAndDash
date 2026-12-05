@@ -1,4 +1,5 @@
 #pragma once
+#include "../OfFighters.h"
 #include "Base/Patterns/SubObserver.h"
 #include "Core/Data/Events/InputKeyEvent.h"
 #include "Core/Inputs/InputToggle.h"
@@ -23,9 +24,9 @@ class WorldState;
 // pushes them back. They face each other. Everything stops during a hit stop. The AI stays in the arena.
 // Their drawing shows what happens : white flash and blinking when hit, preparation and lunge of an attack, K.O.
 class FighterSystem :
-	public ska::System<
+	public OfFighters<ska::System<
 		ska::RequiredComponent<ska::PositionComponent, ska::HitboxComponent, ska::ForceComponent, ska::AnimationComponent, ska::GraphicComponent, BattleComponent, FighterComponent>,
-		ska::PossibleComponent<ska::InputComponent, ska::MovementComponent>>,
+		ska::PossibleComponent<ska::InputComponent, ska::MovementComponent>>>,
 	public ska::SubObserver<ska::InputKeyEvent> {
 public:
 	FighterSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& ws, BattleStage& stage);
@@ -46,7 +47,6 @@ protected:
 
 private:
 	bool onKeyInputEvent(ska::InputKeyEvent& event);
-	ska::Point<float> center(ska::EntityId entity);
 	ska::Point<float> keysDirection() const;
 	void control(ska::EntityId entity, FighterComponent& fighter, unsigned int ellapsedTime);
 	void setVelocity(ska::EntityId entity, ska::Point<float> velocity);

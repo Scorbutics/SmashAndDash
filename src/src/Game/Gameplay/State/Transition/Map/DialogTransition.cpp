@@ -1,8 +1,7 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "DialogTransition.h"
-#include <limits>
 #include "../../../CustomEntityManager.h"
-#include "../../../Data/DialogEvent.h"
+#include "../../../Data/Dialogs.h"
 #include "Base/Task/Task.h"
 #include <cstdlib>
 #include "Core/Utils/TimeUtils.h"
@@ -13,11 +12,8 @@ DialogTransition::DialogTransition(unsigned int, CustomEntityManager& em, Pokemo
 		if (m_loadState == 0) {
 			m_loadState++;
 			// The dialog window of the game (as the messages of the scripts), closed by the player (action key)
-			static auto dialogNumber = 0u;
-			auto dialog = DialogEvent{ m_message, "battleDialog" + std::to_string(dialogNumber++), ska::Rectangle{ 0, std::numeric_limits<int>::max(), -1, 2 * 48 }, true };
 			auto closed = m_closed;
-			dialog.onClose = [closed](bool) { *closed = true; };
-			m_eventDispatcher.ska::Observable<DialogEvent>::notifyObservers(dialog);
+			ShowDialog(m_eventDispatcher, m_message, 2, false, [closed](bool) { *closed = true; });
 			m_shownAt = ska::TimeUtils::getTicks();
 			return true;
 		}

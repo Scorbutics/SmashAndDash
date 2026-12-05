@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <fstream>
 #include "Base/Values/Strings/StringUtils.h"
+#include "Game/Gameplay/Data/Dialogs.h"
 #include <optional>
 #include "Scripting/ScriptVM.h"
 #include "Scripting/EntityHandles.h"
@@ -117,21 +118,6 @@ namespace {
 	// Speed of the "run" movement mode, compared to the walk
 	constexpr auto RunFactor = 1.8F;
 
-	// The scripts separate the lines of a message with a "¤"
-	std::string MessageText(std::string text) {
-		ska::StringUtils::replaceAll(text, "¤", "\n");
-		return text;
-	}
-
-	void ShowDialog(PokemonGameEventDispatcher& ged, const std::string& text, bool question, std::function<void(bool)> onClose) {
-		// Each dialog has its own window (the previous one can still be scrolling out)
-		static auto dialogNumber = 0u;
-		auto dialog = DialogEvent{ MessageText(text), "scriptDialog" + std::to_string(dialogNumber++), ska::Rectangle{ 0, std::numeric_limits<int>::max(), -1, 4 * 48 }, true };
-		dialog.question = question;
-		dialog.onClose = std::move(onClose);
-		ged.ska::Observable<DialogEvent>::notifyObservers(dialog);
-	}
-
 	// Sets the position of an entity (in pixels) : the position of its physics body, when it has one
 	void Place(ska::EntityManager& entityManager, ska::cp::Space& space, ska::EntityId entity, ska::Point<float> position) {
 		auto& pc = entityManager.getComponent<ska::PositionComponent>(entity);
@@ -146,10 +132,6 @@ namespace {
 		}
 	}
 
-	// Game features of the old scripts that do not exist in this version of the game : the scripts still call them
-	void NotAvailable(const char* feature) {
-		SLOG_STATIC(ska::LogLevel::Warn, GameScriptModule) << "Script : \"" << feature << "\" is not available in this version of the game";
-	}
 }
 
 GameScriptModule::GameScriptModule(ska::scripting::ScriptVM& vm, const std::string& name) :
@@ -192,7 +174,7 @@ DialogScriptModule::DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 
 	m_builder.bindField("message", [&vm, &ged](std::vector<ska::NodeValue> params) {
 		auto closed = std::make_shared<bool>(false);
-		ShowDialog(ged, String(params[0]), false, [closed](bool) { *closed = true; });
+		ShowDialog(ged, String(params[0]), 4, false, [closed](bool) { *closed = true; });
 		vm.suspendUntil([closed]() { return *closed; });
 		return ska::NodeValue{};
 	});
@@ -202,7 +184,7 @@ DialogScriptModule::DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 			return ska::NodeValue{ false };
 		}
 		auto answer = std::make_shared<std::optional<bool>>();
-		ShowDialog(ged, String(params[0]), true, [answer](bool validated) { *answer = validated; });
+		ShowDialog(ged, String(params[0]), 4, true, [answer](bool validated) { *answer = validated; });
 		vm.suspendUntil([answer]() { return answer->has_value(); }, [answer]() { return ska::NodeValue{ answer->value_or(false) }; });
 		return ska::NodeValue{};
 	});
@@ -210,7 +192,7 @@ DialogScriptModule::DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	m_builder.bindField("cinematic", [&vm, &ged](std::vector<ska::NodeValue> params) {
 		// The animation of the cinematic is not played (no cinematic in this version of the game) : only its text is shown
 		auto closed = std::make_shared<bool>(false);
-		ShowDialog(ged, String(params[1]), false, [closed](bool) { *closed = true; });
+		ShowDialog(ged, String(params[1]), 4, false, [closed](bool) { *closed = true; });
 		vm.suspendUntil([closed]() { return *closed; });
 		return ska::NodeValue{};
 	});
@@ -1015,7 +997,6 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("crumbling", [](std::vector<ska::NodeValue>) { NotAvailable("crumbling"); return ska::NodeValue{}; });
 
 	m_builder.generate();
 }
@@ -1300,7 +1281,6 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		return AfterStep(vm, [&worldState, index, into]() { return ska::NodeValue{ EvolveTeamMember(worldState, index, into) }; });
 	});
 
-	m_builder.bindField("pokemonOut", [](std::vector<ska::NodeValue>) { NotAvailable("pokemonOut"); return ska::NodeValue{}; });
 
 	m_builder.generate();
 }
@@ -1318,7 +1298,6 @@ InterfaceScriptModule::InterfaceScriptModule(ska::scripting::ScriptVM& vm, Custo
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("shop", [](std::vector<ska::NodeValue>) { NotAvailable("shop"); return ska::NodeValue{}; });
 
 	
 
@@ -1586,7 +1565,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	// (nobody plays), it closes by itself after a moment, as if the action key was pressed
 	m_builder.bindField("message", [&vm, &ged](std::vector<ska::NodeValue> params) {
 		auto closed = std::make_shared<bool>(false);
-		ShowDialog(ged, String(params[0]), false, [closed](bool) { *closed = true; });
+		ShowDialog(ged, String(params[0]), 4, false, [closed](bool) { *closed = true; });
 		static const auto autoplay = std::getenv("SAD_BATTLE_AUTOPLAY") != nullptr;
 		const auto shownAt = ska::TimeUtils::getTicks();
 		auto pressed = std::make_shared<bool>(false);

@@ -16,26 +16,13 @@
 #include "../../World/WorldState.h"
 
 TrainerItemSystem::TrainerItemSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage) :
-	System(em),
+	OfFighters(em),
 	SubObserver<ska::InputKeyEvent>(std::bind(&TrainerItemSystem::onKeyInputEvent, this, std::placeholders::_1), ged),
 	m_entities(em),
 	m_ged(ged),
 	m_worldState(worldState),
 	m_stage(stage) {
 	updateSlot();
-}
-
-ska::Point<float> TrainerItemSystem::center(ska::EntityId entity) const {
-	return ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(entity), m_entities.getComponent<ska::HitboxComponent>(entity));
-}
-
-bool TrainerItemSystem::standing(ska::EntityId entity) const {
-	const auto& processed = getEntities();
-	if (processed.find(entity) == processed.end()) {
-		return false;
-	}
-	const auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
-	return !fighter.knockedOut && !fighter.inBall && m_componentAccessor.get<BattleComponent>(entity).hp > 0;
 }
 
 void TrainerItemSystem::updateSlot() {

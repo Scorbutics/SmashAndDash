@@ -1,27 +1,17 @@
 #include "BattleAuras.h"
 #include <algorithm>
+#include "Draw.h"
 #include <cmath>
 #include <SDL3/SDL.h>
 #include "Canvas.h"
 #include "Core/Draw/Renderer.h"
 
 namespace {
+	using Ui::Byte;
+	using Ui::Hash;
+	using Ui::Rgba;
+
 	constexpr auto Pi = 3.14159265F;
-
-	// A number 0 .. 1 from integers (the same each frame : the particles keep their place in their cycle)
-	float Hash(int a, int b) {
-		auto h = static_cast<unsigned int>(a) * 374761393U + static_cast<unsigned int>(b) * 668265263U;
-		h = (h ^ (h >> 13U)) * 1274126177U;
-		return static_cast<float>((h ^ (h >> 16U)) & 0xFFFFU) / 65535.F;
-	}
-
-	unsigned char Byte(float value) {
-		return static_cast<unsigned char>(std::max(0.F, std::min(255.F, value)));
-	}
-
-	ska::Color Rgba(int r, int g, int b, float a) {
-		return ska::Color{ static_cast<uint8_t>(r), static_cast<uint8_t>(g), static_cast<uint8_t>(b), Byte(a) };
-	}
 
 	// A disc of rows of pixels
 	void Disc(const Ui::Canvas& canvas, float cx, float cy, float radius, const ska::Color& color) {

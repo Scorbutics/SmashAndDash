@@ -19,17 +19,15 @@ The scripts are checked during the build (`smash_and_dash_scripts_check` in `src
 | Engine (ska) | `Engine = import "bind:ska.engine"` | wait, log, random, origin (the entity that triggered the script), entity (by name), disableComponent / enableComponent, variable / setVariable (saved game variables), script |
 | Dialogs | `GameDialog = import "bind:game.dialog"` | message, choice (yes / no), cinematic |
 | Characters | `Character = import "bind:game.character"` | setMovement / movement (`walk`, `run`, `locked` for the player), move, step (whole blocks, through the obstacles), jumpOver (step in the air : a ledge), jump, direction / setDirection, setLayer, playAnimation, setSprite (another sheet, ex : surfing), place, remove, wander, patrol, addCharacter, anchor (nothing pushes it: an object, ex the item balls), follow (walks after another character, until `follow(entity, -1)`) |
-| Maps | `Map = import "bind:game.map"` | teleport (a block of the map given), season (of the region; -1: none), blockX / blockY and the other block positions (blocks of the world: see "The chunks"), originX / originY, blockHasProperty, blockFree (no wall, no character), shake (camera), crumbling |
-| Team | `Party = import "bind:game.party"` | addPokemon, size, hp, level, heal, pokemonOut |
-| Interface | `Interface = import "bind:game.interface"` | hideInterface (buttons and windows, not the messages), shop |
+| Maps | `Map = import "bind:game.map"` | teleport (a block of the map given), season (of the region; -1: none), blockX / blockY and the other block positions (blocks of the world: see "The chunks"), originX / originY, blockHasProperty, blockFree (no wall, no character), shake (camera) |
+| Team | `Party = import "bind:game.party"` | addPokemon, size, hp, level, heal |
+| Interface | `Interface = import "bind:game.interface"` | hideInterface (buttons and windows, not the messages) |
 | Battles | `Battle = import "bind:game.battle"` | start, startWith, message, announce, wild, battles, lastWon, lastFled |
 | Saving | `Save = import "bind:game.save"` | save |
 | Bag | `Bag = import "bind:game.inventory"` | count, items, add, remove, money, earn, pay, name, price, use |
 | Carnet | `Carnet = import "bind:game.carnet"` | stage (0 unknown, 1 seen, 2 fought, 3 caught), count, species, claim, see |
 
 The script templates in `src/scripts` declare these functions, with comments. The functions that wait (`wait`, `move`, `step`, `jumpOver`, `message`, `choice`, `cinematic`) suspend the script until the action is over, without blocking the game. The functions that use the battle rules (`Party.addPokemon`, `Party.level`, `Party.heal`, `Bag.use`) wait for the next update: the rules are scripts, and no script can be called during the step of another one.
-
-Some features of the old scripts do not exist in this version of the game. Their functions only log a warning: `crumbling`, `pokemonOut` and `Interface.shop` (the peddlers sell: `Data/Market`).
 
 ## Saving
 

@@ -1,10 +1,8 @@
-// Type registrations required by ska for the game types : ECS components and GUI events
+// Type registrations required by ska for the game types : ECS components
 // (their identifiers are defined once, in the game library).
 #include "Gameplay/Control/CharacterMarkComponent.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "Core/ECS/Component.h"
-#include "GUI/Utils/WidgetMaskHelper.h"
-#include "GUI/Events/ValueChangedEvent.h"
 #include "Gameplay/Fight/SkillsHolderComponent.h"
 #include "Gameplay/Fight/SkillComponent.h"
 #include "Gameplay/Fight/FightComponent.h"
@@ -37,7 +35,3 @@ SKA_DEFINE_COMPONENT(WildPokemonComponent);
 SKA_DEFINE_COMPONENT(ChunkOwnedComponent);
 SKA_DEFINE_COMPONENT(ArrivalComponent);
 SKA_DEFINE_COMPONENT(TrapComponent);
-
-namespace ska {
-	SKA_DEFINE_GUI_EVENT(ska::ValueChangedEventListener<int>);
-}

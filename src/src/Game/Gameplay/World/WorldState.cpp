@@ -37,7 +37,7 @@
 #include "Haunt.h"
 #include "Charge.h"
 #include "Game/Gameplay/Control/TrainerThings.h"
-#include "../../Utils/ChargementImages.h"
+#include "../Mobs/MobDraw.h"
 #include "Chunks/Season.h"
 #include "Generation/Region.h"
 #include "DevHooks.h"

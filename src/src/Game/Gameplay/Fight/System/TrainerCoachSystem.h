@@ -1,4 +1,5 @@
 #pragma once
+#include "../OfFighters.h"
 #include <array>
 #include <optional>
 #include <string>
@@ -16,7 +17,7 @@ class BattleRules;
 // way of the attacks, in the arena : on the screen), it faces its Pokemon, and it comments the battle (a speech balloon
 // over it : BattleStage::say, drawn by GUIBattle). What it says comes from Data/Battle/lines.miniska, asked when
 // something happens (the start, a skill, a hit, a dodge, an item, a K.O. : BattleStage::cue), never every frame.
-class TrainerCoachSystem : public ska::System<ska::RequiredComponent<FighterComponent, BattleComponent, ska::PositionComponent, ska::HitboxComponent>, ska::PossibleComponent<>> {
+class TrainerCoachSystem : public OfFighters<ska::System<ska::RequiredComponent<FighterComponent, BattleComponent, ska::PositionComponent, ska::HitboxComponent>, ska::PossibleComponent<>>> {
 public:
 	TrainerCoachSystem(ska::EntityManager& em, WorldState& worldState, BattleStage& stage);
 	TrainerCoachSystem(const TrainerCoachSystem&) = delete;
@@ -36,8 +37,6 @@ protected:
 	void refresh(unsigned int ellapsedTime) override;
 
 private:
-	ska::Point<float> center(ska::EntityId entity) const;
-	bool standing(ska::EntityId entity) const;
 	// The trainer can stand there (world pixels : its center) : no wall, no water
 	bool walkable(ska::Point<float> point);
 	// Where it stands now : behind its Pokemon, away from the opponent, in the arena (none : it stays)

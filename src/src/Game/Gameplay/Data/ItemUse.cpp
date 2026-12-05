@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "ItemUse.h"
+#include "Dialogs.h"
 #include <limits>
 #include "Bag.h"
 #include "Team.h"
@@ -28,9 +29,7 @@ ItemShortcuts::ItemShortcuts(PokemonGameEventDispatcher& ged, WorldState& worldS
 }
 
 void ItemShortcuts::message(const std::string& text) {
-	static auto messageNumber = 0u;
-	auto dialog = DialogEvent{ text, "itemMessage" + std::to_string(messageNumber++), ska::Rectangle{ 0, std::numeric_limits<int>::max(), -1, 2 * 48 }, true };
-	m_ged.ska::Observable<DialogEvent>::notifyObservers(dialog);
+	ShowDialog(m_ged, text, 2);
 }
 
 bool ItemShortcuts::onKeyInputEvent(ska::InputKeyEvent& event) {

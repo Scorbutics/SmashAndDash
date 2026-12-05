@@ -12,21 +12,12 @@
 #include "BattleSystem.h"
 
 BondSystem::BondSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, BattleSystem& battle) :
-	System(em),
+	OfFighters(em),
 	SubObserver<ska::InputKeyEvent>(std::bind(&BondSystem::onKeyInputEvent, this, std::placeholders::_1), ged),
 	m_entities(em),
 	m_worldState(worldState),
 	m_stage(stage),
 	m_battle(battle) {
-}
-
-bool BondSystem::standing(ska::EntityId entity) const {
-	const auto& processed = getEntities();
-	if (processed.find(entity) == processed.end()) {
-		return false;
-	}
-	const auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
-	return !fighter.knockedOut && !fighter.inBall && m_componentAccessor.get<BattleComponent>(entity).hp > 0;
 }
 
 int BondSystem::bestSkill() const {

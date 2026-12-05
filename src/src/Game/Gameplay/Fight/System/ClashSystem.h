@@ -1,4 +1,5 @@
 #pragma once
+#include "../OfFighters.h"
 #include <memory>
 #include <optional>
 #include <string>
@@ -23,7 +24,7 @@ class WorldState;
 // its opponent stunned. It gives orders (game.clash : act, hurt, use an item, knock out), played here : the animations, the
 // sounds, the hits. The script over (or failed), the turn ends.
 class ClashSystem :
-	public ska::System<ska::RequiredComponent<FighterComponent, BattleComponent, ska::PositionComponent, ska::HitboxComponent>, ska::PossibleComponent<>> {
+	public OfFighters<ska::System<ska::RequiredComponent<FighterComponent, BattleComponent, ska::PositionComponent, ska::HitboxComponent>, ska::PossibleComponent<>>> {
 public:
 	static constexpr auto ScriptFile = "./Data/Battle/turn.miniska";
 
@@ -40,8 +41,6 @@ protected:
 	void refresh(unsigned int ellapsedTime) override;
 
 private:
-	bool standing(ska::EntityId entity) const;
-	ska::Point<float> center(ska::EntityId entity) const;
 	// The skill it is attacking with (its startup, its lunge), -1 : none
 	int attacking(ska::EntityId entity) const;
 	// A clash or an opening starts now

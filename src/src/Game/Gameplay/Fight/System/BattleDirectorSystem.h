@@ -1,4 +1,5 @@
 #pragma once
+#include "../OfFighters.h"
 #include "../../Mobs/Grade.h"
 #include "Core/ECS/System.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
@@ -16,7 +17,7 @@
 // again on the map, as it is (no loading).
 // Its steps are a script (Data/Battle/steps.miniska : the banners, the dialogs, the waits) : at each step (start,
 // knockout, fled, outro) the battle starts it and waits for its end before going on.
-class BattleDirectorSystem : public ska::System< ska::RequiredComponent<ska::PositionComponent, ska::HitboxComponent, BattleComponent, FighterComponent>, ska::PossibleComponent<>> {
+class BattleDirectorSystem : public OfFighters<ska::System< ska::RequiredComponent<ska::PositionComponent, ska::HitboxComponent, BattleComponent, FighterComponent>, ska::PossibleComponent<>>> {
 public:
 	// "teamIndex" : index of the Pokemon of the player in the team (-1 : not from the team)
 	BattleDirectorSystem(ska::EntityManager& em, WorldState& ws, PokemonGameEventDispatcher& ged, BattleStage& stage, int teamIndex);
@@ -42,7 +43,6 @@ protected:
 
 private:
 	bool present(ska::EntityId fighter) const;
-	ska::Point<float> center(ska::EntityId fighter);
 	void start();
 	void updateBars(unsigned int ellapsedTime);
 	// The end of the fight : the result is known, the outro plays

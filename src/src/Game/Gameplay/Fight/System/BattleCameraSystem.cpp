@@ -6,14 +6,10 @@
 #include "Graphic/System/CameraSystem.h"
 
 BattleCameraSystem::BattleCameraSystem(ska::EntityManager& em, ska::CameraSystem& camera, BattleStage& stage) :
-	System(em),
+	OfFighters(em),
 	m_entities(em),
 	m_camera(camera),
 	m_stage(stage) {
-}
-
-ska::Point<float> BattleCameraSystem::center(ska::EntityId entity) {
-	return ska::PositionComponent::getCenterPosition(m_componentAccessor.get<ska::PositionComponent>(entity), m_componentAccessor.get<ska::HitboxComponent>(entity));
 }
 
 void BattleCameraSystem::refresh(unsigned int ellapsedTime) {

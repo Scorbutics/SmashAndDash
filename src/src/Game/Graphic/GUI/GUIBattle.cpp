@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GUIBattle.h"
+#include "Draw.h"
 #include "../../Gameplay/World/WorldState.h"
 #include "../../Gameplay/Mobs/Grade.h"
 #include <algorithm>
@@ -28,25 +29,7 @@
 
 namespace {
 	constexpr int GroundPriority = 9;
-
-	// Upper case (UTF-8) : the ASCII letters and the accented Latin letters (à .. þ : 0xC3 0xA0 .. 0xC3 0xBE)
-	std::string Upper(std::string text) {
-		for (auto i = std::size_t{ 0 }; i < text.size(); i++) {
-			const auto u = static_cast<unsigned char>(text[i]);
-			if (u < 0x80) {
-				text[i] = static_cast<char>(std::toupper(u));
-			} else if (u == 0xC3 && i + 1 < text.size()) {
-				const auto next = static_cast<unsigned char>(text[i + 1]);
-				if (next >= 0xA0 && next <= 0xBE && next != 0xB7) {
-					text[i + 1] = static_cast<char>(next - 0x20);
-				}
-				i++;
-			}
-		}
-		return text;
-	}
-
-
+	using Ui::Upper;
 
 	// The texts of the battle : "outlined" in black over the map, else on a panel of the theme
 	Ui::TextStyle Style(unsigned int size, ska::Color color, bool outlined = true, float scale = 1.F, unsigned char alpha = 255) {

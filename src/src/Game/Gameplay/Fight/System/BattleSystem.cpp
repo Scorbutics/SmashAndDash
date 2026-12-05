@@ -17,7 +17,7 @@
 #include "../../Mobs/Grade.h"
 
 BattleSystem::BattleSystem(CustomEntityManager& em, PokemonGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, unsigned int blockSize) :
-	System(em),
+	OfFighters(em),
 	SubObserver<ska::InputKeyEvent>(std::bind(&BattleSystem::onKeyInputEvent, this, std::placeholders::_1), ged),
 	m_customEM(em),
 	m_ged(ged),
@@ -32,25 +32,15 @@ BattleSystem::BattleSystem(CustomEntityManager& em, PokemonGameEventDispatcher& 
 	}
 }
 
-ska::Point<float> BattleSystem::center(ska::EntityId entity) const {
-	return ska::PositionComponent::getCenterPosition(m_componentAccessor.get<ska::PositionComponent>(entity), m_componentAccessor.get<ska::HitboxComponent>(entity));
-}
-
-bool BattleSystem::fighting(ska::EntityId fighter) const {
-	const auto& processed = getEntities();
-	return processed.find(fighter) != processed.end() && m_componentAccessor.get<BattleComponent>(fighter).hp > 0 && !m_componentAccessor.get<FighterComponent>(fighter).knockedOut &&
-		!m_componentAccessor.get<FighterComponent>(fighter).inBall;
-}
-
 bool BattleSystem::canAct(ska::EntityId fighter) const {
-	if (m_stage.phase() != BattlePhase::Fight || m_stage.frozen() || !fighting(fighter)) {
+	if (m_stage.phase() != BattlePhase::Fight || m_stage.frozen() || !standing(fighter)) {
 		return false;
 	}
 	return !m_componentAccessor.get<FighterComponent>(fighter).busy();
 }
 
 bool BattleSystem::skillReady(unsigned int index, ska::EntityId from) const {
-	if (!fighting(from) || index >= 4) {
+	if (!standing(from) || index >= 4) {
 		return false;
 	}
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
@@ -62,7 +52,7 @@ bool BattleSystem::skillReady(unsigned int index, ska::EntityId from) const {
 }
 
 float BattleSystem::cooldown(unsigned int index, ska::EntityId from) const {
-	if (!fighting(from) || index >= 4) {
+	if (!standing(from) || index >= 4) {
 		return 0.F;
 	}
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
@@ -151,7 +141,7 @@ bool BattleSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 }
 
 void BattleSystem::decide(ska::EntityId entity, FighterComponent& fighter) {
-	if (!canAct(entity) || !fighting(fighter.opponent)) {
+	if (!canAct(entity) || !standing(fighter.opponent)) {
 		return;
 	}
 	const auto& bc = m_componentAccessor.get<BattleComponent>(entity);
@@ -206,7 +196,7 @@ bool BattleSystem::answerHeavy(ska::EntityId entity, float distance, bool wanted
 }
 
 void BattleSystem::playTest(ska::EntityId entity, FighterComponent& fighter) {
-	if (!fighting(fighter.opponent)) {
+	if (!standing(fighter.opponent)) {
 		return;
 	}
 	const auto toOpponent = center(fighter.opponent) - center(entity);
@@ -373,13 +363,13 @@ void BattleSystem::retarget() {
 	// Each fighter fights the nearest fighter of the other side still standing (it keeps its opponent when there is none)
 	for (const auto entity : getEntities()) {
 		auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
-		if (!fighting(entity)) {
+		if (!standing(entity)) {
 			continue;
 		}
 		const auto position = center(entity);
 		auto best = -1.F;
 		for (const auto other : getEntities()) {
-			if (!fighting(other) || m_componentAccessor.get<FighterComponent>(other).team == fighter.team) {
+			if (!standing(other) || m_componentAccessor.get<FighterComponent>(other).team == fighter.team) {
 				continue;
 			}
 			const auto toOther = center(other) - position;
@@ -404,7 +394,7 @@ void BattleSystem::refresh(unsigned int ellapsedTime) {
 	retarget();
 
 	for (const auto shooter : std::exchange(m_stage.missed, {})) {
-		if (fighting(shooter) && !m_componentAccessor.get<FighterComponent>(shooter).landed) {
+		if (standing(shooter) && !m_componentAccessor.get<FighterComponent>(shooter).landed) {
 			whiff(shooter, m_componentAccessor.get<FighterComponent>(shooter), true);
 		}
 	}
@@ -424,12 +414,12 @@ void BattleSystem::refresh(unsigned int ellapsedTime) {
 		for (const auto entity : getEntities()) {
 			auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
 			if (fighter.player && fighter.controlledByAI && !m_testPlayer.empty()) {
-				if (fighting(entity)) {
+				if (standing(entity)) {
 					playTest(entity, fighter);
 				}
 				continue;
 			}
-			if (fighter.controlledByAI && fighting(entity)) {
+			if (fighter.controlledByAI && standing(entity)) {
 				considerDodging(entity, fighter);
 			}
 			if (fighter.controlledByAI && m_time >= fighter.nextDecision) {
@@ -517,7 +507,7 @@ void BattleSystem::updateAttack(ska::EntityId entity, FighterComponent& fighter,
 	}
 	const auto index = static_cast<unsigned int>(fighter.pendingSkill);
 	fighter.pendingSkill = -1;
-	if (m_stage.phase() != BattlePhase::Fight || !fighting(entity) || !fighting(fighter.opponent)) {
+	if (m_stage.phase() != BattlePhase::Fight || !standing(entity) || !standing(fighter.opponent)) {
 		return;
 	}
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(entity).skills[index];
@@ -564,7 +554,7 @@ void BattleSystem::startDash(ska::EntityId entity, FighterComponent& fighter) {
 
 void BattleSystem::updateDash(ska::EntityId entity, FighterComponent& fighter, unsigned int delta) {
 	auto& dash = fighter.dashAttack;
-	if (m_stage.phase() != BattlePhase::Fight || !fighting(entity) || !fighting(fighter.opponent)) {
+	if (m_stage.phase() != BattlePhase::Fight || !standing(entity) || !standing(fighter.opponent)) {
 		dash = DashAttack{};
 		return;
 	}
@@ -626,7 +616,7 @@ bool BattleSystem::dashHit(ska::EntityId entity, FighterComponent& fighter) {
 	auto target = ska::EntityId{ 0 };
 	auto nearest = -1.F;
 	for (const auto other : getEntities()) {
-		if (!fighting(other) || m_componentAccessor.get<FighterComponent>(other).team == fighter.team) {
+		if (!standing(other) || m_componentAccessor.get<FighterComponent>(other).team == fighter.team) {
 			continue;
 		}
 		const auto toOther = center(other) - origin;
@@ -670,7 +660,7 @@ void BattleSystem::contact(unsigned int index, ska::EntityId entity, FighterComp
 	auto target = ska::EntityId{ 0 };
 	auto nearest = -1.F;
 	for (const auto other : getEntities()) {
-		if (!fighting(other) || m_componentAccessor.get<FighterComponent>(other).team == fighter.team) {
+		if (!standing(other) || m_componentAccessor.get<FighterComponent>(other).team == fighter.team) {
 			continue;
 		}
 		const auto toOther = center(other) - origin;
@@ -683,7 +673,7 @@ void BattleSystem::contact(unsigned int index, ska::EntityId entity, FighterComp
 	}
 	// Those a dodge got out of it
 	for (const auto other : getEntities()) {
-		if (other == target || !fighting(other) || m_componentAccessor.get<FighterComponent>(other).team == fighter.team || !EscapingDodge(m_componentAccessor.get<FighterComponent>(other))) {
+		if (other == target || !standing(other) || m_componentAccessor.get<FighterComponent>(other).team == fighter.team || !EscapingDodge(m_componentAccessor.get<FighterComponent>(other))) {
 			continue;
 		}
 		const auto before = centerBeforeDodge(other) - origin;
@@ -749,7 +739,7 @@ void BattleSystem::area(unsigned int index, ska::EntityId entity, FighterCompone
 	m_stage.mark(wave);
 	auto touched = 0;
 	for (const auto other : getEntities()) {
-		if (!fighting(other) || m_componentAccessor.get<FighterComponent>(other).team == fighter.team) {
+		if (!standing(other) || m_componentAccessor.get<FighterComponent>(other).team == fighter.team) {
 			continue;
 		}
 		const auto toOther = center(other) - origin;
@@ -799,7 +789,7 @@ void BattleSystem::area(unsigned int index, ska::EntityId entity, FighterCompone
 void BattleSystem::considerDodging(ska::EntityId entity, FighterComponent& fighter) {
 	// An attack of a fighter of the other side is coming (its startup, near enough) : the AI may dodge it, once
 	for (const auto other : getEntities()) {
-		if (!fighting(other)) {
+		if (!standing(other)) {
 			continue;
 		}
 		const auto& enemy = m_componentAccessor.get<FighterComponent>(other);
@@ -833,7 +823,7 @@ void BattleSystem::considerDodging(ska::EntityId entity, FighterComponent& fight
 		}
 	}
 	// The attack is over : the next one of this enemy will be considered
-	if (fighter.dodgeChecked != 0 && (!fighting(fighter.dodgeChecked) || m_componentAccessor.get<FighterComponent>(fighter.dodgeChecked).windUp == 0 &&
+	if (fighter.dodgeChecked != 0 && (!standing(fighter.dodgeChecked) || m_componentAccessor.get<FighterComponent>(fighter.dodgeChecked).windUp == 0 &&
 		!m_componentAccessor.get<FighterComponent>(fighter.dodgeChecked).dashAttack.active())) {
 		fighter.dodgeChecked = 0;
 	}

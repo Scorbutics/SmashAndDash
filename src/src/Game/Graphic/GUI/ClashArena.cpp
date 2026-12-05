@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "ClashArena.h"
+#include "Draw.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -41,6 +42,10 @@ namespace {
 	constexpr float Pi = 3.14159265F;
 
 	using Step = BattleTurn::Step;
+	using Ui::Byte;
+	using Ui::Hash;
+	using Ui::Rgba;
+	using Ui::Upper;
 
 	float Clamp01(float value) { return std::clamp(value, 0.F, 1.F); }
 	float EaseOut(float t) { t = Clamp01(t); return 1.F - (1.F - t) * (1.F - t) * (1.F - t); }
@@ -60,37 +65,6 @@ namespace {
 		return 1.F - 0.18F * std::sin(u * Pi) * (1.F - u);
 	}
 	float Lerp(float a, float b, float t) { return a + (b - a) * t; }
-	unsigned char Byte(float value) { return static_cast<unsigned char>(std::clamp(value, 0.F, 255.F)); }
-
-	// A number in 0 .. 1 from integers : the drawing does not roll the dice of the battle (its replays stay the same)
-	float Hash(int a, int b, int c = 0) {
-		auto h = static_cast<unsigned int>(a) * 374761393U + static_cast<unsigned int>(b) * 668265263U + static_cast<unsigned int>(c) * 2147483647U;
-		h = (h ^ (h >> 13)) * 1274126177U;
-		h ^= h >> 16;
-		return static_cast<float>(h & 0xFFFFU) / 65535.F;
-	}
-
-	// Upper case (UTF-8) : the ASCII letters and the accented Latin letters
-	std::string Upper(std::string text) {
-		for (auto i = std::size_t{ 0 }; i < text.size(); i++) {
-			const auto u = static_cast<unsigned char>(text[i]);
-			if (u < 0x80) {
-				text[i] = static_cast<char>(std::toupper(u));
-			} else if (u == 0xC3 && i + 1 < text.size()) {
-				const auto next = static_cast<unsigned char>(text[i + 1]);
-				if (next >= 0xA0 && next <= 0xBE && next != 0xB7) {
-					text[i + 1] = static_cast<char>(next - 0x20);
-				}
-				i++;
-			}
-		}
-		return text;
-	}
-
-	ska::Color Rgba(int r, int g, int b, float alpha = 255.F) {
-		return ska::Color{ Byte(static_cast<float>(r)), Byte(static_cast<float>(g)), Byte(static_cast<float>(b)), Byte(alpha) };
-	}
-
 	// The colours of the theme (tools/tilegen/ui.py) : sumi ink on parchment, the red of a seal, the teal of what is chosen,
 	// ochre
 	ska::Color Sumi(float alpha = 255.F) { return Theme::color("ink", Byte(alpha)); }

@@ -31,24 +31,11 @@ namespace {
 }
 
 TrainerCoachSystem::TrainerCoachSystem(ska::EntityManager& em, WorldState& worldState, BattleStage& stage) :
-	System(em),
+	OfFighters(em),
 	m_entities(em),
 	m_worldState(worldState),
 	m_stage(stage),
 	m_rules(worldState.getBattleRules()) {
-}
-
-ska::Point<float> TrainerCoachSystem::center(ska::EntityId entity) const {
-	return ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(entity), m_entities.getComponent<ska::HitboxComponent>(entity));
-}
-
-bool TrainerCoachSystem::standing(ska::EntityId entity) const {
-	const auto& processed = getEntities();
-	if (processed.find(entity) == processed.end()) {
-		return false;
-	}
-	const auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
-	return !fighter.knockedOut && !fighter.inBall && m_componentAccessor.get<BattleComponent>(entity).hp > 0;
 }
 
 bool TrainerCoachSystem::walkable(ska::Point<float> point) {

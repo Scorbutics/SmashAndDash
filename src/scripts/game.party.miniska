@@ -63,5 +63,3 @@ evolve = function(index: int, into: int) : bool do return false end
 # (It uses the battle rules, scripts : the script waits for the next update.)
 heal = function(index: int, value: int) do end
 
-# Not available in this version of the game (logged, nothing is done)
-pokemonOut = function(index: int) do end

@@ -24,7 +24,7 @@
 #include "Core/ECS/Basics/Graphic/AnimationComponent.h"
 
 BattleDirectorSystem::BattleDirectorSystem(ska::EntityManager& em, WorldState& ws, PokemonGameEventDispatcher& ged, BattleStage& stage, int teamIndex) :
-	System(em),
+	OfFighters(em),
 	m_entities(em),
 	m_worldState(ws),
 	m_ged(ged),
@@ -36,10 +36,6 @@ BattleDirectorSystem::BattleDirectorSystem(ska::EntityManager& em, WorldState& w
 bool BattleDirectorSystem::present(ska::EntityId fighter) const {
 	const auto& processed = getEntities();
 	return processed.find(fighter) != processed.end();
-}
-
-ska::Point<float> BattleDirectorSystem::center(ska::EntityId fighter) {
-	return ska::PositionComponent::getCenterPosition(m_componentAccessor.get<ska::PositionComponent>(fighter), m_componentAccessor.get<ska::HitboxComponent>(fighter));
 }
 
 void BattleDirectorSystem::start() {

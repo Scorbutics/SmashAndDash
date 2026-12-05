@@ -64,7 +64,6 @@ setEnvoyDirection = function(direction: int[]) do
 end
 
 shake = function(duration: int, intensity: int) do end
-crumbling = function(duration: int) do end
 
 # Test controls (only in the fake)
 setSeason = function(value: int) do

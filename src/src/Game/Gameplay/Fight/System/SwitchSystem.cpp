@@ -8,21 +8,12 @@
 #include "BattleSystem.h"
 
 SwitchSystem::SwitchSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, BattleSystem& battle) :
-	System(em),
+	OfFighters(em),
 	SubObserver<ska::InputKeyEvent>(std::bind(&SwitchSystem::onKeyInputEvent, this, std::placeholders::_1), ged),
 	m_entities(em),
 	m_rules(rules),
 	m_stage(stage),
 	m_battle(battle) {
-}
-
-bool SwitchSystem::standing(ska::EntityId entity) const {
-	const auto& processed = getEntities();
-	if (processed.find(entity) == processed.end()) {
-		return false;
-	}
-	const auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
-	return !fighter.knockedOut && !fighter.inBall && m_componentAccessor.get<BattleComponent>(entity).hp > 0;
 }
 
 bool SwitchSystem::onKeyInputEvent(ska::InputKeyEvent& event) {

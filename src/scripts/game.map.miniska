@@ -138,8 +138,6 @@ hauntSolve = function() : bool do return false end
 # Shakes the camera during "duration" milliseconds, up to "intensity" pixels (less and less). The script does not wait.
 shake = function(duration: int, intensity: int) do end
 
-# Not available in this version of the game (logged, nothing is done)
-crumbling = function(duration: int) do end
 # The tools : no wild Pokemon come of themselves (true), or they do again (false : the game)
 quiet = function(held: bool) do end
 # Where the trainer is (WorldState::Place) : 0 the valley, 1 a land (a room too), 2 the Beyond, 3 a Blank island

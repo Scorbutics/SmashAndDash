@@ -19,7 +19,7 @@
 #include "../../World/WorldState.h"
 
 ClashSystem::ClashSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, unsigned int blockSize) :
-	System(em),
+	OfFighters(em),
 	m_entities(em),
 	m_ged(ged),
 	m_worldState(worldState),
@@ -33,19 +33,6 @@ void ClashSystem::leave() {
 	if (m_stage.turn.active()) {
 		end();
 	}
-}
-
-bool ClashSystem::standing(ska::EntityId entity) const {
-	const auto& processed = getEntities();
-	if (processed.find(entity) == processed.end()) {
-		return false;
-	}
-	const auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
-	return !fighter.knockedOut && !fighter.inBall && m_componentAccessor.get<BattleComponent>(entity).hp > 0;
-}
-
-ska::Point<float> ClashSystem::center(ska::EntityId entity) const {
-	return ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(entity), m_entities.getComponent<ska::HitboxComponent>(entity));
 }
 
 int ClashSystem::preparingHeavy(ska::EntityId entity) const {

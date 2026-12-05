@@ -34,7 +34,7 @@ namespace {
 }
 
 FighterSystem::FighterSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& ws, BattleStage& stage) :
-	System(em),
+	OfFighters(em),
 	SubObserver<ska::InputKeyEvent>(std::bind(&FighterSystem::onKeyInputEvent, this, std::placeholders::_1), ged),
 	m_entities(em),
 	m_worldState(ws),
@@ -62,10 +62,6 @@ bool FighterSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 		m_dodgeKey = true;
 	}
 	return true;
-}
-
-ska::Point<float> FighterSystem::center(ska::EntityId entity) {
-	return ska::PositionComponent::getCenterPosition(m_componentAccessor.get<ska::PositionComponent>(entity), m_componentAccessor.get<ska::HitboxComponent>(entity));
 }
 
 ska::Point<float> FighterSystem::keysDirection() const {

@@ -1,4 +1,5 @@
 #pragma once
+#include "../OfFighters.h"
 #include <optional>
 #include "Base/Patterns/SubObserver.h"
 #include "Core/Data/Events/InputKeyEvent.h"
@@ -19,7 +20,7 @@ class WorldState;
 // fighting ; a pokeball is thrown at its opponent : the wild Pokemon goes in, the ball shakes, it is captured (it joins
 // the team, the battle rules give the chance : BattleRules::captureChance) or it breaks free. A pause after each use.
 class TrainerItemSystem :
-	public ska::System<ska::RequiredComponent<FighterComponent, BattleComponent, ska::PositionComponent, ska::HitboxComponent>, ska::PossibleComponent<>>,
+	public OfFighters<ska::System<ska::RequiredComponent<FighterComponent, BattleComponent, ska::PositionComponent, ska::HitboxComponent>, ska::PossibleComponent<>>>,
 	public ska::SubObserver<ska::InputKeyEvent> {
 public:
 	TrainerItemSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage);
@@ -45,8 +46,6 @@ private:
 	// The wild Pokemon in the ball breaks free / is captured
 	void release(ska::EntityId target);
 	void capture(ska::EntityId target);
-	ska::Point<float> center(ska::EntityId entity) const;
-	bool standing(ska::EntityId entity) const;
 
 	ska::EntityManager& m_entities;
 	PokemonGameEventDispatcher& m_ged;

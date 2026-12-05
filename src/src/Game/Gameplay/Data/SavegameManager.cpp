@@ -6,7 +6,6 @@
 #include <algorithm>
 #include <vector>
 #include "SavegameManager.h"
-#include "../../Utils/ChargementImages.h"
 #include "Base/Values/Strings/StringUtils.h"
 #include "Base/IO/Files/FileUtils.h"
 #include "Base/IO/Readers/IniReader.h"
