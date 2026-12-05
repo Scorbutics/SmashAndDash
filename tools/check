@@ -162,7 +162,7 @@ RULES = (
     (r"src/src/Game/Gameplay/World/WildSpawner\..*", ("build", "tests", "cases:fight,walk,storm,bramble,boulder,structures,lair")),
     (r"src/src/Game/Gameplay/World/Storm\..*", ("build", "tests:sad_chunks,game_script_.*", "cases:storm")),
     # The world generated (its files : the golden tests ; its events : the cases of the crossings and of the start region)
-    (r"src/src/Game/Gameplay/World/Generation/.*|Data/World/spawns\.txt|tests/worldgen/.*|tools/worldgen/.*|Resources/Worldgen/.*", ("build", "tests:sad_worldgen,sad_chunks,sad_dungeon", "newgames", "doctor-new", "cases:crossing,dam,kiln,croquis,home,run")),
+    (r"src/src/Game/Gameplay/World/Generation/.*|Data/World/spawns\.txt|tests/worldgen/.*|tools/worldgen/.*|Resources/Worldgen/.*", ("build", "tests:sad_worldgen,sad_tile_room,sad_chunks,sad_dungeon", "newgames", "doctor-new", "cases:crossing,dam,kiln,croquis,home,run")),
     (r"src/src/Game/Gameplay/World/Chunks/.*", ("build", "tests:sad_chunks", "newgames", "cases:crossing,dam,kiln,storm,walk,run,route")),
     (r"src/src/Game/Gameplay/World/(ChunkWorker|WorldWorker)/.*", ("build", "web-build")),
     # What is only drawn : the pictures, the interface, the look of the paper

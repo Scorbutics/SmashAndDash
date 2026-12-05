@@ -1,7 +1,7 @@
 // The painted structures of the villages (tools/worldgen stamp_makers : World.stamp), in the projection of the map
 // (page.html "oblique" : the ground from above, the heights up the screen ; 48 px a block), on the colour key of the
 // chipsets. The same layout as the voxel drawings of tools/tilegen (their rectangle, their door, their top row over the
-// characters) : the collision of their tiles comes from the drawn pixels (worldgen tile_mask).
+// characters) : the collision of their tiles comes from the drawn pixels (tools/worldgen/tiles.py tile_mask).
 //   stamp_center_<style>          the Pokémon Center, 5 x 5 tiles, its sliding door in the column 2 of the row 4
 //   stamp_house_<roof>_<style>    a house, 4 x 4 tiles, its door in the column 2 of the row 3
 //   stamp_tent_<canvas>           a tent, 2 x 2 tiles

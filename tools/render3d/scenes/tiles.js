@@ -3,7 +3,7 @@
 // Resources/Worldgen/painted/<biome> by tools/worldgen/paint.sh ; the generator uses them instead of the voxel drawings
 // (tools/tilegen painted()). The same geometry in every biome, only the colours change (as the voxel drawings : the
 // blocks between two biomes blend the two, pixel by pixel).
-//   tree_round   the broadleaf tree (tools/worldgen TREE_SHAPES "round") : 3 x 4 tiles, its canopy over the rows 0 to 2,
+//   tree_round   the broadleaf tree (tools/worldgen/tiles.py TREE_SHAPES "round") : 3 x 4 tiles, its canopy over the rows 0 to 2,
 //                its trunk in the middle column of the row 3, where the voxel tree stands (its collision mask)
 //   tall_<f>     the tall grass, 4 frames (the blades sway) : a tile that makes one field with its neighbours
 import { build as tree } from "./tree.js";
@@ -116,7 +116,7 @@ export function build(THREE, S, options = {}) {
 	}
 	S.ink(field, 0.5);
 
-	// The pines and the cactus (tools/worldgen TREE_SHAPES : 2 tiles wide, 3 rows : the tip, the canopy, the trunk) : on
+	// The pines and the cactus (tools/worldgen/tiles.py TREE_SHAPES : 2 tiles wide, 3 rows : the tip, the canopy, the trunk) : on
 	// the block (0, 30), their trunk on the line between their two columns, where the voxel ones stand (their collision)
 	const conifers = {};
 	const conifer = (name) => {

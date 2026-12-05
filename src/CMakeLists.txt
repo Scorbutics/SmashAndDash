@@ -213,6 +213,12 @@ if(NOT EMSCRIPTEN)
 	target_compile_features(sad_dungeon_put PRIVATE cxx_std_17)
 	target_link_libraries(sad_dungeon_put Threads::Threads)
 	target_compile_definitions(sad_dungeon_put PRIVATE SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")
+	# tools/tile-room : the map of every tile of the generator, written in the world of a run
+	add_executable(sad_tile_room ${GAME_ROOT_DIR}/tests/worldgen/TileRoom.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	target_include_directories(sad_tile_room PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+	target_compile_features(sad_tile_room PRIVATE cxx_std_17)
+	target_link_libraries(sad_tile_room Threads::Threads)
+	add_test(NAME sad_tile_room COMMAND sad_tile_room WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# tools/roof-view : what is seen from the roof of a tower
 	# tools/dungeon-sites : the entrances of the dungeons of a world
 	add_executable(sad_dungeon_sites ${GAME_ROOT_DIR}/tests/dungeon/Sites.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)

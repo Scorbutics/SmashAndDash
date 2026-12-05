@@ -69,6 +69,7 @@ namespace worldgen {
 	std::map<Block, int> DistanceTo(const Blocks& cells, int limit);
 
 	class RegionBuilder;
+	class TileRoom;
 
 	// The plan of a world before its terrain : its climate, its villages, the biomes of its blocks blended (a region of
 	// the infinite world : the plan of a window of its blocks, RegionBuilder, no climate)
@@ -100,6 +101,7 @@ namespace worldgen {
 	private:
 		int m_maxLevel = 4;
 		friend class RegionBuilder;
+		friend class TileRoom;
 		explicit WorldPlan(std::int64_t seed) : m_seed(seed) {}
 		std::size_t index(int x, int y) const { return static_cast<std::size_t>(y - m_y0) * static_cast<std::size_t>(m_width) + static_cast<std::size_t>(x - m_x0); }
 		Block villageSite() const;

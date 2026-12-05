@@ -9,7 +9,7 @@
 //   room_rug_<n><e><s><w>        a block of the rug on the planks (1 : the rug goes on that way ; 0 : its border)
 //   room_mat                     the exit mat on the planks
 //   furniture_<c>_<w>_<th>_<x>   a piece of furniture (Resources/Worldgen/shapes.txt), w x th blocks on the colour key,
-//                                where the voxel one stands (its collision : the drawn pixels, worldgen.py tile_mask) ;
+//                                where the voxel one stands (its collision : the drawn pixels, tools/worldgen/tiles.py tile_mask) ;
 //                                the wall pieces (S, K) one block taller, over the wall face ; no floor under it : its
 //                                shadows fall on itself only
 //   furniture_H_1_1_None         the healing machine on its counter (the block (2, 0) of the counter : it replaces it)

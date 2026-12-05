@@ -21,7 +21,7 @@ public:
 	TallGrassSystem& operator=(const TallGrassSystem&) = delete;
 	~TallGrassSystem() override = default;
 
-	// The property of the tiles of tall grass (tools/worldgen GRASS) ; the pixels of a character hidden in it
+	// The property of the tiles of tall grass (tools/worldgen/tiles.py GRASS) ; the pixels of a character hidden in it
 	static constexpr unsigned int TilePropertyGrass = 4;
 	// The water of the maps (the ground layer : ska TileProperties, bit 1)
 	static constexpr unsigned int TilePropertyWater = 1;

@@ -8,8 +8,7 @@
 #include <vector>
 #include "Terrain.h"
 
-// The tiles of a generated world on its blocks (the C++ port of tools/worldgen : World.build and what it calls, rooms.py
-// build_room, World.chunk_events, World.corner_light) : the three layers of each block (the ground, the middle, the top
+// The tiles of a generated world on its blocks : the three layers of each block (the ground, the middle, the top
 // over the characters), the blocks walked on, the events of the maps, the light of the corners, the rooms. A tile is a
 // key (what it shows, the text of the key of the Python generator) : the images are drawn apart (the chipsets).
 namespace worldgen {
@@ -109,6 +108,16 @@ namespace worldgen {
 		static constexpr std::uint8_t SeaNone = 0, SeaReef = 1, SeaDeep = 2;
 	};
 
+	// A room drawn from the rows of its template : its floor, walls and furniture, the blocks walked on, those of its counters
+	struct RoomLayers {
+		std::vector<TileId> base, middle;
+		std::vector<bool> walk;
+		std::vector<std::pair<int, int>> counter;
+	};
+
+	// The tile room (tests/worldgen/TileRoom.cpp) : a map with every tile, placed with the generator
+	class TileRoom;
+
 	class World {
 	public:
 		World(const Terrain& terrain, const Shapes& shapes, const std::vector<RoomTemplate>& rooms, const RegionOptions* region = nullptr);
@@ -139,6 +148,15 @@ namespace worldgen {
 		std::array<std::uint8_t, 3> cornerLight(int i, int j) const;
 
 	private:
+		friend class TileRoom;
+		// A world with nothing on it, to place things by hand (the tile room)
+		struct Bare {};
+		World(const Terrain& terrain, const Shapes& shapes, Bare);
+		// A street lamp : its post on the block (blocks the way), its lantern on the block above (over the characters)
+		void putLamp(int x, int y);
+		// A room of a kind ("house", "center", "rest"), its furniture chosen by "furniture"
+		RoomLayers buildRoom(const std::string& kind, const std::vector<std::string>& rows, std::int64_t furniture);
+
 		std::size_t index(int x, int y) const { return static_cast<std::size_t>(y - m_y0) * static_cast<std::size_t>(m_width) + static_cast<std::size_t>(x - m_x0); }
 		bool inMap(int x, int y) const { return m_x0 <= x && x < m_x0 + m_width && m_y0 <= y && y < m_y0 + m_height; }
 		// Off the blocks built : lost (a village or a tree cut by the edge of the window)

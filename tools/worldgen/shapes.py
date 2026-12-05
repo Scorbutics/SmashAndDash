@@ -5,8 +5,8 @@ images are drawn by Python) : Resources/Worldgen/shapes.txt.
   stamp <name> <columns> <rows> <rows of '#' (a tile) and '.' (empty), joined by '/'>
   furniture <char> <columns> <rows> <extra or -> <rows>
 
-The stamps : the buildings of the villages and of the places (World.stamp) ; the furniture : the pieces of the room
-templates (rooms.build_room), each size they come in.
+The stamps : the buildings of the villages and of the places (World::stamp) ; the furniture : the pieces of the room
+templates (World::buildRoom), each size they come in.
 
   tools/worldgen/shapes.py [out]           (after a change of the drawings of a structure or of a room template)
 """
@@ -14,7 +14,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import worldgen as w  # noqa: E402
+import tiles as w  # noqa: E402
 import rooms  # noqa: E402
 import tilegen as g  # noqa: E402
 from tilegen import T  # noqa: E402

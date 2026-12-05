@@ -6,7 +6,7 @@
 #include <vector>
 #include "Chipset.h"
 
-// The files of a generated world (the C++ port of tools/worldgen : World.write, write_spawns, rooms.light) : a folder per
+// The files of a generated world : a folder per
 // map (the chunks w_<x>_<y> and the rooms w_room_<n> : its three layers, its light, its .ini, its events, its wild
 // Pokemon), a chipset per map (Chipsets), as the game reads them (SCRIPTING.md, "The world").
 namespace worldgen {
@@ -90,6 +90,11 @@ namespace worldgen {
 		const std::string& folder, const std::string& worldPath, int cx, int cy);
 	void WriteRegionRooms(const World& world, TileImages& images, const RgbImage& corr, const std::string& tileScripts,
 		const std::string& folder, const std::string& worldPath, const std::string& chipset);
+
+	// The whole of a world as one map "name" in folder, its chipset (chipset_<name>) in the meadow ; chipPath : the folder of
+	// the chipsets as the map names it (the tile room)
+	void WriteSingleMap(const World& world, TileImages& images, const RgbImage& corr, const std::string& tileScripts,
+		const std::string& folder, const std::string& chipPath, const std::string& name);
 
 	Start StartOf(const WorldPlan& plan);
 

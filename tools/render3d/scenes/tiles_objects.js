@@ -1,7 +1,7 @@
 // The painted objects and animated tiles of a biome (options.biome), in the projection of the map (page.html "oblique" :
 // the ground from above, the heights up the screen ; 48 px a block), after the voxel drawings of tools/tilegen (each
 // object where the voxel one stands, with its footprint : the collision mask of an object is its drawn pixels,
-// tools/worldgen tile_mask). The same geometry in every biome ; the ground colours from TONES, the objects from MATERIALS.
+// tools/worldgen/tiles.py tile_mask). The same geometry in every biome ; the ground colours from TONES, the objects from MATERIALS.
 // The look of the approved proposal (scenes/proposal.js) : plank posts and rails, planks with metal hoops, cobbled
 // stones, a little tiled roof, dirt furrows and leaf clumps, pale faceted rocks, water in two blues with a lighter sheen
 // and thin white ripples ; cast shadows (on the objects themselves : no ground in a keyed tile ; on the ground of the

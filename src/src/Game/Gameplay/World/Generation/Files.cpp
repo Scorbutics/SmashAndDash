@@ -250,6 +250,54 @@ void worldgen::WriteRegionRooms(const World& world, TileImages& images, const Rg
 	WriteRooms(world, images, corr, tileScripts, folder, worldPath, chipset);
 }
 
+void worldgen::WriteSingleMap(const World& world, TileImages& images, const RgbImage& corr, const std::string& tileScripts,
+	const std::string& folder, const std::string& chipPath, const std::string& name) {
+	const auto root = fs::path{ folder };
+	const auto chips = root / "Chipsets";
+	const auto chipset = "chipset_" + name;
+	fs::create_directories(chips);
+	fs::remove_all(chips / chipset);
+	const auto meadow = PureMix(Biome::Meadow);
+	const std::pair<Layer, const char*> layers[] = { { Layer::Base, "" }, { Layer::Middle, "M" }, { Layer::Top, "T" } };
+	auto used = std::set<TileUse>{};
+	for (const auto& named : layers) {
+		for (auto y = world.y0(); y < world.y0() + world.height(); y++) {
+			for (auto x = world.x0(); x < world.x0() + world.width(); x++) {
+				if (const auto tile = world.tile(named.first, x, y); tile != NoTile) {
+					used.insert({ tile, meadow });
+				}
+			}
+		}
+	}
+	const auto chip = Chipset{ images, used };
+	SaveChipset(chip, chips, chipset, tileScripts);
+	const auto map = root / name;
+	fs::create_directories(map);
+	for (const auto& [layer, suffix] : layers) {
+		auto image = RgbImage{ world.width(), world.height(), Empty[0], Empty[1], Empty[2] };
+		for (auto y = 0; y < world.height(); y++) {
+			for (auto x = 0; x < world.width(); x++) {
+				if (const auto tile = world.tile(layer, world.x0() + x, world.y0() + y); tile != NoTile) {
+					const auto& cell = chip.cells.at({ tile, meadow });
+					PutColour(image, x, y, corr.at(cell.first, cell.second));
+				}
+			}
+		}
+		WriteFile((map / (name + suffix + ".bmp")).string(), EncodeBmp(image));
+	}
+	auto light = RgbImage{ world.width() + 1, world.height() + 1 };
+	for (auto j = 0; j <= world.height(); j++) {
+		for (auto i = 0; i <= world.width(); i++) {
+			const auto c = world.cornerLight(world.x0() + i, world.y0() + j);
+			PutColour(light, i, j, c.data());
+		}
+	}
+	WriteFile((map / (name + "L.png")).string(), EncodePng(light));
+	WriteText(map / (name + ".ini"), MapIniText(chipPath + "/" + chipset + ".png"));
+	WriteText(map / (name + "E.txt"), EventsText({}));
+	WriteText(map / "scripts.data", "");
+}
+
 worldgen::Start worldgen::StartOf(const WorldPlan& plan) {
 	const auto [tx, ty] = plan.town();
 	const auto cx = tx / Chunk;

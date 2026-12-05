@@ -314,6 +314,15 @@ worldgen::World::World(const Terrain& terrain, const Shapes& shapes, const std::
 	placeRooms(rooms);
 }
 
+worldgen::World::World(const Terrain& terrain, const Shapes& shapes, Bare) :
+	m_terrain(terrain), m_shapes(shapes), m_seed(terrain.plan().seed()), m_x0(terrain.x0()), m_y0(terrain.y0()), m_width(terrain.width()), m_height(terrain.height()) {
+	const auto size = static_cast<std::size_t>(m_width) * static_cast<std::size_t>(m_height);
+	for (auto& layer : m_layers) {
+		layer.assign(size, NoTile);
+	}
+	m_walk.assign(size, 1);
+}
+
 void worldgen::World::set(Layer layer, int x, int y, TileId tile) {
 	if (inMap(x, y)) {
 		at(layer, x, y) = tile;
@@ -553,6 +562,15 @@ void worldgen::World::putObject(Layer layer, int x, int y, TileId tile, double h
 	m_objects[{ x, y }] = height;
 }
 
+void worldgen::World::putLamp(int x, int y) {
+	const auto post = m_tiles.cell(K({ S("lamp"), I(1) }), false);
+	set(Layer::Top, x, y - 1, AnimatedTile(Animated::LampHead));
+	set(Layer::Middle, x, y, post);
+	setWalk(x, y, 0);
+	take(x, y);
+	m_objects[{ x, y }] = 0.6;
+}
+
 void worldgen::World::decorate(const Village& v) {
 	auto rng = Rng{ m_seed + 77 + v.center.first };
 	const auto [cx, cy] = v.center;
@@ -590,12 +608,7 @@ void worldgen::World::decorate(const Village& v) {
 			const auto lx = x + dx;
 			const auto ly = y + dy;
 			if (!onRoad(lx, ly) && decoOk(lx, ly) && tile(Layer::Top, lx, ly - 1) == NoTile && !v.footprint.count({ lx, ly - 1 })) {
-				const auto post = m_tiles.cell(K({ S("lamp"), I(1) }), false);
-				set(Layer::Top, lx, ly - 1, AnimatedTile(Animated::LampHead));
-				set(Layer::Middle, lx, ly, post);
-				setWalk(lx, ly, 0);
-				take(lx, ly);
-				m_objects[{ lx, ly }] = 0.6;
+				putLamp(lx, ly);
 				lamps.push_back({ lx, ly });
 				break;
 			}
@@ -1106,6 +1119,82 @@ void worldgen::World::placeItems() {
 	}
 }
 
+worldgen::RoomLayers worldgen::World::buildRoom(const std::string& kind, const std::vector<std::string>& rows, std::int64_t furniture) {
+	const auto rw = static_cast<int>(rows[0].size());
+	const auto rh = static_cast<int>(rows.size());
+	const auto letter = [&rows](int x, int y) { return rows[static_cast<std::size_t>(y)][static_cast<std::size_t>(x)]; };
+	// The floor and the walls, then the furniture
+	auto base = std::vector<TileId>(static_cast<std::size_t>(rw * rh), NoTile);
+	auto mid = std::vector<TileId>(static_cast<std::size_t>(rw * rh), NoTile);
+	auto walk = std::vector<bool>(static_cast<std::size_t>(rw * rh), false);
+	const auto at = [rw](int x, int y) { return static_cast<std::size_t>(y * rw + x); };
+	for (auto y = 0; y < rh; y++) {
+		for (auto x = 0; x < rw; x++) {
+			const auto c = letter(x, y);
+			walk[at(x, y)] = c == '.' || c == 'E' || c == 'R' || c == 'e';
+		}
+	}
+	const auto paper = kind == "center" ? "white" : "wall";
+	const auto floor = m_tiles.cell(K({ S("room floor"), S(kind) }), true);
+	for (auto y = 0; y < rh; y++) {
+		for (auto x = 0; x < rw; x++) {
+			const auto c = letter(x, y);
+			if (c == '#') {
+				base[at(x, y)] = m_tiles.cell(K({ S("room wall top") }), false);
+				walk[at(x, y)] = false;
+			} else if (c == '=' || c == 'W' || c == 'F') {
+				const auto item = c == '=' ? None : S(std::string(1, c));
+				base[at(x, y)] = m_tiles.cell(K({ S("room wall"), item, S(paper) }), false);
+				walk[at(x, y)] = false;
+			} else if (c == 'R') {
+				auto mk = std::array<bool, 4>{};
+				const std::array<std::array<int, 2>, 4> sides{ { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } } };
+				for (auto k = 0u; k < 4; k++) {
+					const auto nx = x + sides[k][0];
+					const auto ny = y + sides[k][1];
+					mk[k] = 0 <= ny && ny < rh && 0 <= nx && nx < rw && letter(nx, ny) == 'R';
+				}
+				base[at(x, y)] = m_tiles.cell(K({ S("room rug"), M(mk) }), true);
+			} else if (c == 'E') {
+				base[at(x, y)] = m_tiles.cell(K({ S("room mat") }), true);
+			} else {
+				base[at(x, y)] = floor;
+			}
+		}
+	}
+	static const std::array<std::string, 3> blankets{ "roofb", "roofr", "roofg" };
+	const auto blanket = blankets[static_cast<std::size_t>(H01(furniture, 1, 7) * 3)];
+	auto counter = std::vector<Block>{};
+	for (const auto c : std::string{ "BTcPSKC" }) {
+		for (const auto& [x0, y0, cw, ch] : Rects(rows, c)) {
+			const auto onWall = c == 'S' || c == 'K';
+			const auto top = onWall ? y0 - 1 : y0;
+			const auto th = ch + (onWall ? 1 : 0);
+			const auto extra = c == 'B' ? S(blanket) : None;
+			const auto& shape = m_shapes.furniture.at(std::string(1, c) + " " + std::to_string(cw) + " " + std::to_string(th) + " " + (c == 'B' ? blanket : "-"));
+			for (auto r = 0; r < th; r++) {
+				for (auto k = 0; k < cw; k++) {
+					if (!shape.at(k, r)) {
+						continue;
+					}
+					mid[at(x0 + k, top + r)] = m_tiles.cell(K({ S("room furniture"), S(std::string(1, c)), I(cw), I(th), extra, I(k), I(r) }), false);
+					walk[at(x0 + k, top + r)] = false;
+				}
+			}
+			if (c == 'C') {
+				for (auto x = x0; x < x0 + cw; x++) {
+					counter.push_back({ x, y0 + ch - 1 });
+				}
+			}
+		}
+	}
+	for (const auto& [x0, y0, cw, ch] : Rects(rows, 'H')) {
+		mid[at(x0, y0)] = m_tiles.cell(K({ S("room furniture"), S("H") }), false);
+		walk[at(x0, y0)] = false;
+	}
+	return { std::move(base), std::move(mid), std::move(walk), std::move(counter) };
+}
+
 void worldgen::World::placeRooms(const std::vector<RoomTemplate>& templates) {
 	auto buildings = std::vector<Building>{};
 	for (const auto& v : m_terrain.plan().villages()) {
@@ -1136,75 +1225,8 @@ void worldgen::World::placeRooms(const std::vector<RoomTemplate>& templates) {
 		const auto rh = static_cast<int>(rows.size());
 		const auto letter = [&rows](int x, int y) { return rows[static_cast<std::size_t>(y)][static_cast<std::size_t>(x)]; };
 
-		// The room (rooms.build_room) : the floor and the walls, then the furniture
-		auto base = std::vector<TileId>(static_cast<std::size_t>(rw * rh), NoTile);
-		auto mid = std::vector<TileId>(static_cast<std::size_t>(rw * rh), NoTile);
-		auto walk = std::vector<bool>(static_cast<std::size_t>(rw * rh), false);
+		const auto [base, mid, walk, counter] = buildRoom(kind, rows, furniture);
 		const auto at = [rw](int x, int y) { return static_cast<std::size_t>(y * rw + x); };
-		for (auto y = 0; y < rh; y++) {
-			for (auto x = 0; x < rw; x++) {
-				const auto c = letter(x, y);
-				walk[at(x, y)] = c == '.' || c == 'E' || c == 'R' || c == 'e';
-			}
-		}
-		const auto paper = kind == "center" ? "white" : "wall";
-		const auto floor = m_tiles.cell(K({ S("room floor"), S(kind) }), true);
-		for (auto y = 0; y < rh; y++) {
-			for (auto x = 0; x < rw; x++) {
-				const auto c = letter(x, y);
-				if (c == '#') {
-					base[at(x, y)] = m_tiles.cell(K({ S("room wall top") }), false);
-					walk[at(x, y)] = false;
-				} else if (c == '=' || c == 'W' || c == 'F') {
-					const auto item = c == '=' ? None : S(std::string(1, c));
-					base[at(x, y)] = m_tiles.cell(K({ S("room wall"), item, S(paper) }), false);
-					walk[at(x, y)] = false;
-				} else if (c == 'R') {
-					auto mk = std::array<bool, 4>{};
-					const std::array<std::array<int, 2>, 4> sides{ { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } } };
-					for (auto k = 0u; k < 4; k++) {
-						const auto nx = x + sides[k][0];
-						const auto ny = y + sides[k][1];
-						mk[k] = 0 <= ny && ny < rh && 0 <= nx && nx < rw && letter(nx, ny) == 'R';
-					}
-					base[at(x, y)] = m_tiles.cell(K({ S("room rug"), M(mk) }), true);
-				} else if (c == 'E') {
-					base[at(x, y)] = m_tiles.cell(K({ S("room mat") }), true);
-				} else {
-					base[at(x, y)] = floor;
-				}
-			}
-		}
-		static const std::array<std::string, 3> blankets{ "roofb", "roofr", "roofg" };
-		const auto blanket = blankets[static_cast<std::size_t>(H01(furniture, 1, 7) * 3)];
-		auto counter = std::vector<Block>{};
-		for (const auto c : std::string{ "BTcPSKC" }) {
-			for (const auto& [x0, y0, cw, ch] : Rects(rows, c)) {
-				const auto onWall = c == 'S' || c == 'K';
-				const auto top = onWall ? y0 - 1 : y0;
-				const auto th = ch + (onWall ? 1 : 0);
-				const auto extra = c == 'B' ? S(blanket) : None;
-				const auto& shape = m_shapes.furniture.at(std::string(1, c) + " " + std::to_string(cw) + " " + std::to_string(th) + " " + (c == 'B' ? blanket : "-"));
-				for (auto r = 0; r < th; r++) {
-					for (auto k = 0; k < cw; k++) {
-						if (!shape.at(k, r)) {
-							continue;
-						}
-						mid[at(x0 + k, top + r)] = m_tiles.cell(K({ S("room furniture"), S(std::string(1, c)), I(cw), I(th), extra, I(k), I(r) }), false);
-						walk[at(x0 + k, top + r)] = false;
-					}
-				}
-				if (c == 'C') {
-					for (auto x = x0; x < x0 + cw; x++) {
-						counter.push_back({ x, y0 + ch - 1 });
-					}
-				}
-			}
-		}
-		for (const auto& [x0, y0, cw, ch] : Rects(rows, 'H')) {
-			mid[at(x0, y0)] = m_tiles.cell(K({ S("room furniture"), S("H") }), false);
-			walk[at(x0, y0)] = false;
-		}
 		auto exits = std::vector<Block>{};
 		auto beds = std::vector<Block>{};
 		for (auto y = 0; y < rh; y++) {

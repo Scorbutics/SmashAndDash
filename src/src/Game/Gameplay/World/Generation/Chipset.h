@@ -20,7 +20,7 @@ namespace worldgen {
 	constexpr int Voxels = 16;    // voxels a tile side (3 x 3 pixels each)
 	constexpr int ChipColumns = 30;
 	constexpr int ChipRows = 64;  // Resources/Chipsets/corr.png names 30 x 64 cells
-	constexpr int MaskCells = 4;  // the collision mask of a tile : 4 x 4 cells (tools/worldgen tile_mask)
+	constexpr int MaskCells = 4;  // the collision mask of a tile : 4 x 4 cells (tools/worldgen/tiles.py tile_mask)
 
 	// The biomes of the 4 corners of a block (NW NE SW SE) : MixSteps shares of each biome
 	using Corner = std::array<std::uint8_t, BiomeCount>;
@@ -45,17 +45,17 @@ namespace worldgen {
 		// With its painted tiles (tools/worldgen/atlas.py : painted.png, cells of 48 px ; painted.txt "<biome> <cell> <key>")
 		Atlas(RgbImage image, std::istream& index, RgbImage painted, std::istream& paintedIndex);
 		// With the masks of the edges of the grounds (masks.png, masks.txt) : the grounds and the banks of the water
-		// composed from the painted grounds ("texture <name>" in painted.txt), as tools/worldgen painted_ground and
+		// composed from the painted grounds ("texture <name>" in painted.txt), as tools/worldgen/tiles.py painted_ground and
 		// water_overlay do, bit for bit
 		Atlas(RgbImage image, std::istream& index, RgbImage painted, std::istream& paintedIndex, RgbImage masks, std::istream& masksIndex);
 		// The frames (1, or 4 for an animated tile) of a tile (its key, the name of an animated tile) in a biome
 		std::vector<TileImage> frames(const std::string& key, Biome biome) const;
 		bool has(const std::string& key) const { return m_rows.count(key) > 0; }
-		// The depth of a tile (tools/worldgen tile_base : -1 flat, n a part of an object standing n blocks lower)
+		// The depth of a tile (tools/worldgen/tiles.py tile_base : -1 flat, n a part of an object standing n blocks lower)
 		int base(const std::string& key) const;
-		// Its properties for the game (tools/worldgen tile_flags : 2 a hideout of the wild Pokemon)
+		// Its properties for the game (tools/worldgen/tiles.py tile_flags : 2 a hideout of the wild Pokemon)
 		int flags(const std::string& key) const;
-		// Its collision mask when it blocks (tools/worldgen tile_mask : 4 x 4 cells, a bit by solid cell)
+		// Its collision mask when it blocks (tools/worldgen/tiles.py tile_mask : 4 x 4 cells, a bit by solid cell)
 		int mask(const std::string& key) const;
 	private:
 		// A painted cell (its first frame) as a tile
@@ -107,7 +107,7 @@ namespace worldgen {
 
 		RgbImage image;
 		RgbImage col;
-		// The collision masks of its cells (tools/worldgen tile_mask) : 4 x 4 pixels a cell, white a solid part
+		// The collision masks of its cells (tools/worldgen/tiles.py tile_mask) : 4 x 4 pixels a cell, white a solid part
 		RgbImage mask;
 		RgbImage prop;
 		std::map<TileUse, Block> cells;

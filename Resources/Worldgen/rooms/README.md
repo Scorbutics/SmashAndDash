@@ -1,6 +1,6 @@
 # Room templates
 
-The rooms of the buildings, one text file per room, read by `worldgen.py` (`rooms.py`). A building gets one of the
+The rooms of the buildings, one text file per room, read by the generator (`World::buildRoom`; drawn by `tools/worldgen/rooms.py`). A building gets one of the
 rooms of its kind (`house_*.txt`, `center_*.txt`, `rest_*.txt` : the lone rest houses), chosen from the seed.
 
 One character per block; the first two rows are the back wall (`#` its top, `=` its face):

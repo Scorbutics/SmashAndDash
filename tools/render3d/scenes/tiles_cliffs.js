@@ -3,7 +3,7 @@
 // SE SW NW of the lower neighbours, as mask8 keeps them) and `foot_<ground>_<west>_<east>_<stairs>` (the block under a
 // face). Each view renders the 3 x 3 blocks around its block and keeps the middle one : neighbouring tiles join.
 //
-// The layout of the voxel cliffs is kept (their collision masks are computed from it, tools/worldgen tile_mask) : the
+// The layout of the voxel cliffs is kept (their collision masks are computed from it, tools/worldgen/tiles.py tile_mask) : the
 // top of a plateau is drawn on its own blocks, its face starts 18 px into its last row and ends 33 px into the block
 // under it (1.3125 blocks of screen : a height of 1.64 in the oblique projection, 0.8). So a plateau is modelled with its
 // footprint moved south by its projected height, its top lands on its blocks. The rocks are the same on every block (a

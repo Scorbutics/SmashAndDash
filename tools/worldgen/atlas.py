@@ -5,18 +5,18 @@ Resources/Worldgen/tiles.png and tiles.txt.
 
 The tiles are drawn on a grid of voxels (tilegen : V x V pixels each) : the atlas keeps one pixel per voxel (16 x 16 a
 tile). A row of the atlas per tile : 4 biomes (BIOMES order) of 4 frames each (one for a tile that is not animated).
-tiles.txt : a line per row, "<frames> <base> <flags> <mask> <key>" : the base of the tile (worldgen.tile_base : -1
-flat, n a part of an object standing n blocks lower), its properties for the game (worldgen.tile_flags : HIDEOUT ; both
-written in the .prop of the chipsets), its collision mask when it blocks (worldgen.tile_mask : 16 bits, the .png.mask of
+tiles.txt : a line per row, "<frames> <base> <flags> <mask> <key>" : the base of the tile (tools/worldgen/tiles.py tile_base : -1
+flat, n a part of an object standing n blocks lower), its properties for the game (tools/worldgen/tiles.py tile_flags : HIDEOUT ; both
+written in the .prop of the chipsets), its collision mask when it blocks (tools/worldgen/tiles.py tile_mask : 16 bits, the .png.mask of
 the chipsets), the key of the tile (the text of its Python key,
-World.build and rooms.build_room), or the name of an animated tile.
+Generation/Layers), or the name of an animated tile.
 The painted tiles (tilegen.painted : rendered by tools/render3d, not voxels) keep their pixels : painted.png, their frames
 packed in cells of 48 px, PAINTED_COLUMNS a row ; painted.txt a line per tile and biome, "<biome> <cell> <key>" : the
 cell of its first frame (the others follow it). The grounds and the banks of the water painted are not there : the C++
-composes them as worldgen.painted_ground and worldgen.water_overlay do, from the painted grounds of each biome (in
+composes them as tools/worldgen/tiles.py painted_ground and water_overlay do, from the painted grounds of each biome (in
 painted.txt as "texture <name>" : ground_sand, ground_grass_0...) and the masks of their edges (masks.png, a cell of
 48 px a mask, white inside ; masks.txt a line per cell, "<cell> <straight 0/1> <8 bits N E S W NE SE SW NW>" :
-worldgen.smooth_intrusion).
+tools/worldgen/tiles.py smooth_intrusion).
 
   tools/worldgen/atlas.py [folder]      (after a change of the drawings, of the keys or of a room template)
 """
@@ -27,7 +27,7 @@ import sys
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import worldgen as w  # noqa: E402
+import tiles as w  # noqa: E402
 import rooms  # noqa: E402
 import tilegen as g  # noqa: E402
 from tilegen import N, T  # noqa: E402
@@ -128,7 +128,7 @@ def texture_of(mat, variant=0):
 
 
 def composed(key):
-    """A ground or a bank the C++ composes in the current biome (worldgen.painted_ground, water_overlay) : its painted
+    """A ground or a bank the C++ composes in the current biome (tools/worldgen/tiles.py painted_ground, water_overlay) : its painted
     grounds are there."""
     if isinstance(key, str) or key[0] not in ("ground", "bank"):
         return False
@@ -187,7 +187,7 @@ def main():
         out.write("".join(lines))
     with open(os.path.join(folder, "tiles.txt"), "w") as out:
         out.write("".join(f"{frames} {base} {flags} {mask} {name}\n" for name, frames, (base, flags, mask), _, _ in entries))
-    # The masks of the edges of the grounds (worldgen.smooth_intrusion), rounded and straight (a paving)
+    # The masks of the edges of the grounds (tools/worldgen/tiles.py smooth_intrusion), rounded and straight (a paving)
     shapes = [(straight, m) for straight in (False, True) for m in masks()]
     sheet = Image.new("RGB", (PAINTED_COLUMNS * T, (len(shapes) + PAINTED_COLUMNS - 1) // PAINTED_COLUMNS * T), (0, 0, 0))
     with open(os.path.join(folder, "masks.txt"), "w") as out:

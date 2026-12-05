@@ -1,17 +1,15 @@
 """rooms : the inside of the buildings, from the templates of Resources/Worldgen/rooms (see its README).
 
 A room is drawn with the tiles of the world (tilegen style) : the floor and the walls on the ground layer, the
-furniture on the middle layer (the floor shows around it). build_room gives its layers, the blocks the player can walk
-on, its exit mats and its healing counter.
+furniture on the middle layer (the floor shows around it). The C++ generator builds the rooms from the same templates
+(Generation/Layers, World::buildRoom) ; here, their tiles are drawn.
 """
-import math
 import os
 
 import tilegen as g
 from tilegen import Scene, N, T, h01
 
 ROOMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Resources", "Worldgen", "rooms")
-WALKABLE = set(".ERe")
 
 
 def templates(kind):
@@ -23,7 +21,7 @@ def templates(kind):
                 rows = [line.rstrip("\n") for line in f if line.strip()]
             width = len(rows[0])
             if any(len(r) != width for r in rows):
-                raise SystemExit(f"worldgen : room {name} : its rows do not have the same length")
+                raise SystemExit(f"rooms : room {name} : its rows do not have the same length")
             out.append((name[:-4], rows))
     return out
 
@@ -169,7 +167,7 @@ def furniture(kind, w, h, extra=None):
 
 
 def draw_key(key):
-    """The image of a tile of a room from its key (build_room)."""
+    """The image of a tile of a room from its key (World::buildRoom)."""
     kind = key[0]
     if kind == "room floor":
         return floor_tile(key[1])
@@ -211,74 +209,6 @@ def rects(rows, char):
                         front.append((nx, ny))
             xs, ys = [p[0] for p in group], [p[1] for p in group]
             out.append((min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1))
-    return out
-
-
-def build_room(chip, kind, rows, seed):
-    """The layers of a room : {"": grid, "M": grid}, walk grid, exits [(x, y)], counter blocks [(x, y)], beds [(x, y)]."""
-    w, h = len(rows[0]), len(rows)
-    base = [[None] * w for _ in range(h)]
-    mid = [[None] * w for _ in range(h)]
-    walk = [[c in WALKABLE for c in row] for row in rows]
-    paper = "white" if kind == "center" else "wall"
-    floor_cell = chip.cell(("room floor", kind), True)          # planks but in a centre
-    for y, row in enumerate(rows):
-        for x, c in enumerate(row):
-            if c == "#":
-                base[y][x] = chip.cell(("room wall top",), False)
-                walk[y][x] = False
-            elif c in "=WF":
-                item = c if c in "WF" else None
-                base[y][x] = chip.cell(("room wall", item, paper), False)
-                walk[y][x] = False
-            elif c == "R":
-                mk = tuple(0 <= y + dy < h and 0 <= x + dx < w and rows[y + dy][x + dx] == "R"
-                           for dx, dy in ((0, -1), (1, 0), (0, 1), (-1, 0)))
-                base[y][x] = chip.cell(("room rug", mk), True)
-            elif c == "E":
-                base[y][x] = chip.cell(("room mat",), True)
-            else:
-                base[y][x] = floor_cell
-    blanket = ["roofb", "roofr", "roofg"][int(h01(seed, 1, 7) * 3)]
-    counter = []
-    for char in "BTcPSKC":
-        for x0, y0, rw, rh in rects(rows, char):
-            on_wall = char in "SK"
-            top = y0 - 1 if on_wall else y0
-            th = rh + (1 if on_wall else 0)
-            extra = blanket if char == "B" else None
-            img = furniture(char, rw, th, extra)
-            for r in range(th):
-                for c in range(rw):
-                    tile = img.crop((c * T, r * T, c * T + T, r * T + T))
-                    if g.blank(tile):
-                        continue
-                    mid[top + r][x0 + c] = chip.cell(("room furniture", char, rw, th, extra, c, r), False)
-                    walk[top + r][x0 + c] = False
-            if char == "C":
-                counter += [(x, y0 + rh - 1) for x in range(x0, x0 + rw)]
-    for x0, y0, rw, rh in rects(rows, "H"):
-        mid[y0][x0] = chip.cell(("room furniture", "H"), False)
-        walk[y0][x0] = False
-    exits = [(x, y) for y, row in enumerate(rows) for x, c in enumerate(row) if c == "E"]
-    beds = [(x, y) for y, row in enumerate(rows) for x, c in enumerate(row) if c == "B"]
-    return {"": base, "M": mid}, walk, exits, counter, beds
-
-
-def light(rows, walk):
-    """The light of a room, one value per block corner : the shade of the back wall and of the furniture."""
-    w, h = len(rows[0]), len(rows)
-    out = []
-    for j in range(h + 1):
-        line = []
-        for i in range(w + 1):
-            blocked = sum(1 for dx in (-1, 0) for dy in (-1, 0)
-                          if not (0 <= i + dx < w and 0 <= j + dy < h) or not walk[j + dy][i + dx])
-            near_wall = max(0, 4 - j) / 4               # the back wall shades the floor in front of it
-            l = 0.99 - 0.035 * blocked - 0.05 * near_wall
-            l = max(0.85, min(1.0, l))
-            line.append((int(255 * l * 0.98), int(255 * l * 0.99), int(255 * l)))
-        out.append(line)
     return out
 
 

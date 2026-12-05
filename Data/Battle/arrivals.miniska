@@ -13,7 +13,7 @@ Map = import "bind:game.map"
 # How a wild Pokemon arrives (Data/Battle/encounters.miniska "arrival" gives the name of one)
 Arrival = enum fly, hideout, grass, water, rock, tree, walk, swim end
 
-# The properties of the tiles (the red channel of the .prop of a tileset : tools/worldgen/worldgen.py, tile_flags)
+# The properties of the tiles (the red channel of the .prop of a tileset : tools/worldgen/tiles.py, tile_flags)
 Water = 1
 Hideout = 2
 Grass = 4

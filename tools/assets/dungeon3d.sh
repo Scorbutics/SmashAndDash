@@ -43,7 +43,7 @@ for kind in ("arbre", "forge", "grotte", "atelier", "fleche"):
         picture = Image.new('RGB', (48, 48), KEY) if name in ('void', 'clear') else flat(Image.open(f"{work}/{'' if kind == 'arbre' else kind + '/'}tile_{name}.png"))
         chip.paste(picture, (i * 48, row * 48))
         col.putpixel((i, row), (0, 0, 0) if solid else (255, 255, 255))
-        prop.putpixel((i, row), (0, 1 if stands else 0, 0))   # an object that stands on its block (worldgen tile_base 0), else flat
+        prop.putpixel((i, row), (0, 1 if stands else 0, 0))   # an object that stands on its block (tiles.py tile_base 0), else flat
         if solid:
             for cy in range(4):
                 for cx in range(4):

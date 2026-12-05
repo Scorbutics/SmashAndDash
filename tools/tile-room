@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# tile-room : a test map with every tile of the generator, placed by its code, to walk around them in the game (what
+# blocks, what is drawn over the characters) ; the checks of the tiles (tests/worldgen/TileRoom.cpp, ctest sad_tile_room).
+#
+#   tools/tile-room <World folder of a save> [--name w_tiles]
+#
+# It writes the map <name> and its chipset there (ex : the save of a run : /tmp/ska-runs-<uid>/<id>/Saves/save1/World),
+# then prints each exhibit and the block in front of it (south) :
+#
+#   tools/sad-run up tiles
+#   tools/tile-room /tmp/ska-runs-$(id -u)/tiles/Saves/save1/World
+#   external/ska/tools/ska-console --run tiles run tools/agent/warp.miniska w_tiles 3 6
+#
+# The walls of the game against the blocks the generator made walkable (tools/agent/walls.miniska : its reply in a file) :
+#
+#   external/ska/tools/ska-console --run tiles run tools/agent/warp.miniska w_tiles 1 1
+#   external/ska/tools/ska-console --run tiles run tools/agent/walls.miniska 52 54 > walls.json
+#   tools/tile-room --walls walls.json --at 1 1       (--at : the block of the player, a wall for the game)
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+args=()
+files=0
+for a in "$@"; do
+	# (The paths given from where the tool is called)
+	if [ "$files" = 1 ] || [ -d "$a" ]; then a="$(realpath "$a")"; files=0; fi
+	if [ "$a" = "--walls" ]; then files=1; fi
+	args+=("$a")
+done
+[ -x "$root/build/bin/sad_tile_room" ] || { echo "tile-room : build it first (cmake --build build --target sad_tile_room)"; exit 1; }
+cd "$root"
+exec build/bin/sad_tile_room "${args[@]+"${args[@]}"}"

@@ -89,6 +89,7 @@ namespace worldgen {
 
 	private:
 		friend class RegionBuilder;
+		friend class TileRoom;
 		Terrain(const WorldPlan& plan, int x0, int y0, int width, int height) : m_plan(plan), m_x0(x0), m_y0(y0), m_width(width), m_height(height) {}
 		std::size_t index(int x, int y) const { return static_cast<std::size_t>(y - m_y0) * static_cast<std::size_t>(m_width) + static_cast<std::size_t>(x - m_x0); }
 		void planRoutes();
