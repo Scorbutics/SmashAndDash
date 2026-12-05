@@ -206,3 +206,41 @@ TEST_CASE("What stands on a chunk is taken away whole, never cut (a crossing, th
 		CHECK(chunks::ClearObjects(images, corr, [](int x, int y) { return x == 3 && y == 2; }, true) == 3);
 	}
 }
+
+TEST_CASE("A way through a crossing is its ground all of it : no leftover of a cliff, a stair, another ground (chunks::Level)") {
+	// Cells : 0 sand (flat, walked on : the green of its properties 1), 1 grass (flat, walked on, rarer), 2 a cliff (a wall), 3 a stair (flat,
+	// walked on, its own drawing) ; the water cells of the chipset are its first 6 columns : the cells here from column 6
+	auto images = chunks::Images{};
+	auto corr = worldgen::RgbImage{ 10, 1, 0, 0, 0 };
+	images.image[chunks::Properties] = worldgen::RgbImage{ 10, 1, 0, 1, 0 };
+	images.image[chunks::Collisions] = worldgen::RgbImage{ 10, 1, 255, 255, 255 };
+	for (auto cell = 0; cell < 10; cell++) {
+		corr.at(cell, 0)[0] = static_cast<std::uint8_t>(cell + 1);
+	}
+	const auto sand = 6, grass = 7, cliff = 8, stair = 9;
+	std::fill(images.image[chunks::Collisions].at(cliff, 0), images.image[chunks::Collisions].at(cliff, 0) + 3, std::uint8_t{ 0 });
+	auto& ground = images.image[chunks::Ground] = worldgen::RgbImage{ 10, 10, 0, 0, 0 };
+	const auto put = [&](const int x, const int y, const int cell) { std::copy(corr.at(cell, 0), corr.at(cell, 0) + 3, ground.at(x, y)); };
+	const auto cellAt = [&](const int x, const int y) { return static_cast<int>(ground.at(x, y)[0]) - 1; };
+	for (auto y = 0; y < 10; y++) {
+		for (auto x = 0; x < 10; x++) {
+			put(x, y, y < 2 ? grass : sand);
+		}
+	}
+	// The way : columns 3 to 5 ; a cliff across it and beside it (column 6), a stair on it, a patch of grass on it
+	for (auto x = 2; x <= 7; x++) {
+		put(x, 5, cliff);
+	}
+	put(4, 7, stair);
+	put(3, 8, grass);
+	const auto way = [](int x, int y) { return x >= 3 && x <= 5; };
+	CHECK(chunks::Level(images, corr, way) > 0);
+	for (auto y = 0; y < 10; y++) {
+		for (auto x = 3; x <= 5; x++) {
+			CHECK_MESSAGE(cellAt(x, y) == sand, "the way at " << x << " " << y << " : its sand, no leftover");
+		}
+	}
+	CHECK_MESSAGE(cellAt(2, 5) == cliff, "beside the way, nothing changes (the paper, the decks of the crossings)");
+	CHECK_MESSAGE(cellAt(6, 5) == cliff, "on its other side neither");
+	CHECK_MESSAGE(cellAt(2, 0) == grass, "beside the way, a plain ground stays");
+}

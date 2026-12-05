@@ -1,4 +1,5 @@
 #include "Blank.h"
+#include <optional>
 #include <algorithm>
 #include <cstdint>
 #include <map>
@@ -159,14 +160,15 @@ int chunks::Level(Images& images, const worldgen::RgbImage& corr, const std::fun
 			cellOf.emplace(Key(corr.at(x, y)), std::make_pair(x, y));
 		}
 	}
-	// A cell walked on anywhere : no wall, no property (a rim, a bed, the water)
+	// A cell walked on anywhere : flat (the green of its properties : 1 + its depth, 0 or 1 flat), no wall, no property (a rim, a bed,
+	// tall grass ; the water apart)
 	const auto plain = [&](const int cx, const int cy) {
 		if (cx >= collisions.width || cy >= collisions.height || cx >= properties.width || cy >= properties.height || WaterCell(cx, cy)) {
 			return false;
 		}
 		const auto* c = collisions.at(cx, cy);
 		const auto* p = properties.at(cx, cy);
-		if ((c[0] == 0 && c[1] == 0 && c[2] == 0) || p[0] != 0 || p[1] != 0 || p[2] != 0) {
+		if ((c[0] == 0 && c[1] == 0 && c[2] == 0) || p[0] != 0 || p[1] > 1 || p[2] != 0) {
 			return false;
 		}
 		for (auto y = 0; y < 4 && (cy * 4 + y) < mask.height && (cx + 1) * 4 <= mask.width; y++) {
@@ -177,19 +179,33 @@ int chunks::Level(Images& images, const worldgen::RgbImage& corr, const std::fun
 		}
 		return true;
 	};
-	auto counts = std::map<std::pair<int, int>, int>{};
-	for (auto y = 0; y < ground.height; y++) {
-		for (auto x = 0; x < ground.width; x++) {
-			const auto found = cellOf.find(Key(ground.at(x, y)));
-			if (found != cellOf.end() && plain(found->second.first, found->second.second)) {
-				counts[found->second]++;
+	// The ground of the way : the plain cell there is the most of on it, else on the chunk (a desert way stays sand)
+	const auto mostOf = [&](const bool onTheWay) {
+		auto counts = std::map<std::pair<int, int>, int>{};
+		for (auto y = 0; y < ground.height; y++) {
+			for (auto x = 0; x < ground.width; x++) {
+				if (onTheWay && !there(x, y)) {
+					continue;
+				}
+				const auto found = cellOf.find(Key(ground.at(x, y)));
+				if (found != cellOf.end() && plain(found->second.first, found->second.second)) {
+					counts[found->second]++;
+				}
 			}
 		}
+		return counts.empty() ? std::optional<std::pair<int, int>>{}
+			: std::max_element(counts.begin(), counts.end(), [](const auto& a, const auto& b) { return a.second < b.second; })->first;
+	};
+	auto most = mostOf(true);
+	if (!most) {
+		most = mostOf(false);
 	}
-	if (counts.empty()) {
+	if (!most) {
 		return 0;
 	}
-	const auto most = std::max_element(counts.begin(), counts.end(), [](const auto& a, const auto& b) { return a.second < b.second; })->first;
+	const auto* way = corr.at(most->first, most->second);
+	// (On the way : all of its ground the way's : a stair, a rim, a cliff, another ground, no leftover ; the water stays. Not beside it : the
+	// blocks along it are the paper's, the decks of the crossings)
 	auto count = 0;
 	for (auto y = 0; y < ground.height; y++) {
 		for (auto x = 0; x < ground.width; x++) {
@@ -197,13 +213,11 @@ int chunks::Level(Images& images, const worldgen::RgbImage& corr, const std::fun
 				continue;
 			}
 			const auto found = cellOf.find(Key(ground.at(x, y)));
-			if (found == cellOf.end() || WaterCell(found->second.first, found->second.second)) {
+			if (found == cellOf.end() || WaterCell(found->second.first, found->second.second) || found->second == *most) {
 				continue;
 			}
-			if (!plain(found->second.first, found->second.second)) {
-				std::copy(corr.at(most.first, most.second), corr.at(most.first, most.second) + 3, ground.at(x, y));
-				count++;
-			}
+			std::copy(way, way + 3, ground.at(x, y));
+			count++;
 		}
 	}
 	return count;

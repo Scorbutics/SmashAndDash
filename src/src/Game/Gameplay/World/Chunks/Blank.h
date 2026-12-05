@@ -13,8 +13,9 @@ namespace chunks {
 	// Called before what hides the ground (Blank, Level, the water of a crossing). How many cells
 	int ClearObjects(Images& images, const worldgen::RgbImage& corr, const std::function<bool(int, int)>& there, bool touching);
 	// The blocks "there" made a way on foot (the way through a crossing and its approaches, whatever the terrain the generator laid
-	// there) : a cliff, a rim or a rock of their ground becomes the plain ground most of the chunk has ; the water
-	// stays. How many blocks of ground changed
+	// there) : all of their ground (a cliff, a rim, a stair, another ground) becomes the plain ground most of the way has (else most of the
+	// chunk : the green of the properties of a flat tile is 1) ; the water stays ; nothing beside the way (the paper, the decks). How many
+	// blocks of ground changed
 	int Level(Images& images, const worldgen::RgbImage& corr, const std::function<bool(int, int)>& there);
 	// An obstacle on the blocks "there" (a crossing closed : World/Borders) : its drawing (Tile x Tile, the colour key around it) a cell
 	// added below the chipset, on the middle layer of those blocks, a wall all over. How many blocks
