@@ -158,6 +158,8 @@ RULES = (
     (r"Data/Monsters/.*|Data/Skills/.*|Data/Types/.*", ("build", "tests:game_script_.*", "species", "cases:fight,walk,storm,roof,craft")),
     # The wild Pokemon on the map, the traps
     (r"src/src/Game/Gameplay/Mobs/.*", ("build", "tests", "rooms", "cases:fight,walk,storm,dungeon,tower")),
+    # (Which come, where, the homes of the rare ones, the guards : World/WildSpawner)
+    (r"src/src/Game/Gameplay/World/WildSpawner\..*", ("build", "tests", "cases:fight,walk,storm,bramble,boulder,structures,lair")),
     (r"src/src/Game/Gameplay/World/Storm\..*", ("build", "tests:sad_chunks,game_script_.*", "cases:storm")),
     # The world generated (its files : the golden tests ; its events : the cases of the crossings and of the start region)
     (r"src/src/Game/Gameplay/World/Generation/.*|tests/worldgen/.*|tools/worldgen/.*|Resources/Worldgen/.*", ("build", "tests:sad_worldgen,sad_chunks,sad_dungeon", "goldens", "newgames", "doctor-new", "cases:crossing,dam,kiln,croquis,home,run")),

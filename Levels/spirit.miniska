@@ -15,7 +15,6 @@ Notes = import "wd:Levels/notes"
 Sprite = 1069
 # How far its spirit paints (blocks)
 Paints = 30
-RARE = [92, 63, 96]
 SAYINGS = ["Avant les couleurs, il y avait le trait. Avant le trait, il y avait nous.", "Les peintres sont partis, mais leurs pinceaux se souviennent.", "Ce que tu peins reste. Ce que tu oublies retourne au papier.", "La saison n'est qu'une couleur qu'on a choisi de croire."]
 
 name = function(x: int, y: int) : string do
@@ -27,7 +26,7 @@ place = function(x: int, y: int, level: int) do
 		Character.anchor(Character.addCharacter(0 - Sprite, x, y, name(x, y), "Levels/spirit.miniska", ["use", (x: string), (y: string)]))
 	end
 	if Carnet.claimed(name(x, y))
-		Abilities.home(x, y, [x + 1, y + 1], RARE, level)
+		Abilities.home(x, y, [x + 1, y + 1], "spirit", level)
 	end
 end
 

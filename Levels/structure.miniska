@@ -7,7 +7,7 @@
 #   tour         a high tower : the crampons (its stairs iced) : the view from the top (80 blocks painted) and a find ; the valley's (land
 #                4 : World/Dungeon/Places valleyNeutrals), a lookout open to all : the view (70 blocks)
 #   champignons  a cave of glowing mushrooms in the woods : no lock : the mushrooms (the lantern's recipe, Data/Craft champignons), the home of
-#                Paras and Mystherbe
+#                Mélofée (Mélodelfe from the level 30 ; Data/Battle/encounters.miniska home)
 #   epave        a shipwreck in the shallows : reached on the water : balls, pearls, coins
 #   serre        a greenhouse near a village, overgrown : Cut : seeds of season
 # The generator places them (World/Generation/InfiniteFiles : one region in two, the castles in the lands). Map event at each load of its chunk :
@@ -81,10 +81,10 @@ place = function(args: string[]) do
 	level = (args[5]: int)
 	if Carnet.claimed(flag)
 		if kind == "mine"
-			Abilities.home(x, y, [x, y + 1], [74, 95], level)
+			Abilities.home(x, y, [x, y + 1], "mine", level)
 		end
 		if kind == "champignons"
-			Abilities.home(x, y, [x + 1, y + 1], [46, 43], level)
+			Abilities.home(x, y, [x + 1, y + 1], "mushrooms", level)
 		end
 	end
 end

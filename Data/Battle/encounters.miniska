@@ -372,6 +372,48 @@ stormOnly = function(species: int) : bool do
 	return [81, 82, 100, 101, 125].contains(species)
 end
 
+# The homes of the rare species (the design, "Rare Pokemon" : each rare species has a home behind a lock, and stays 10 times rarer
+# everywhere else) : the species one of its homes holds ("level" : of its zone), by the kind of home : "bramble" (behind the brambles,
+# Levels/bramble.miniska), "boulder" (the hollow of a cracked boulder), "burrow", "glide", "spirit", "peak" (its cairn), "mine" (a
+# mineshaft, Levels/structure.miniska), "mushrooms" (the cave of the glowing mushrooms : Mélofée, Mélodelfe from the level 30, as on
+# the mountain of the moon)
+moonlit = function(level: int) : int[] do
+	if level >= 30
+		return [35, 36, 43]
+	end
+	return [35, 43]
+end
+home = function(kind: string, level: int) : int[] do
+	return match kind
+		when "bramble" then [43, 69, 102, 114]
+		when "boulder" then [74, 95, 50, 111]
+		when "burrow" then [41, 104]
+		when "glide" then [22, 84, 85]
+		when "spirit" then [92, 63, 96]
+		when "peak" then [124]
+		when "mine" then [74, 95]
+		when "mushrooms" then moonlit(level)
+		else []: int
+	end
+end
+
+# 10 times rarer away from its home (the wild Pokemon of the open land, "weight" : its weight in its place, habitat) ; not Lippoutou,
+# whose home is the whole massif of the snows (World/Dungeon/Places peaks : its biome is there only)
+HOMES = ["bramble", "boulder", "burrow", "glide", "spirit", "mine", "mushrooms"]
+away = function(species: int, weight: int) : int do
+	if weight <= 0
+		return weight
+	end
+	for(k = 0
+	 k < HOMES.size()
+	 k = k + 1) do
+		if home(HOMES[k], 100).contains(species)
+			return Math.max(1, weight / 10)
+		end
+	end
+	return weight
+end
+
 # A bait put down (Levels/field.miniska) : most of the ones that come are of its season ("roll" 0 .. 99), the rare ones half as
 # often again ("rate" : the capture rate, "weight" : how often it comes ; never the starters, the fossils, the last evolutions :
 # a rate of 45 at most)

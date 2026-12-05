@@ -587,6 +587,10 @@ bool BattleRules::stormOnly(int species) {
 	return found->second != 0;
 }
 
+int BattleRules::away(int species, int weight) {
+	return std::max(0, static_cast<int>(call(m_encountersFile, "away", { Value(species), Value(weight) }, weight)));
+}
+
 bool BattleRules::baited(int roll) {
 	return callBool(m_encountersFile, "baited", { Value(roll) }, false);
 }

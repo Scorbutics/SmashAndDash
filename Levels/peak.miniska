@@ -25,7 +25,6 @@ Frost = 23
 Winter = 10
 # How far the view paints around the summit (blocks)
 View = 60
-RARE = [124]
 # The guardians of the summits of the Beyond, by the dice of the place : Lokhlass, Lamantine, Crustabri, Lippoutou ; 4 colours of the seasons, 7 .. 10
 GUARDS = [131, 87, 91, 124]
 Seasons = 7
@@ -54,7 +53,7 @@ place = function(args: string[]) do
 	if Engine.exists(Engine.entity(name(args))) == false
 		Character.anchor(Character.addCharacter(0 - Cairn, x, y, name(args), "Levels/peak.miniska", talked(args)))
 	end
-	Abilities.home(x, y, [x + 1, y + 1], RARE, (args[4]: int))
+	Abilities.home(x, y, [x + 1, y + 1], "peak", (args[4]: int))
 end
 
 # Artikodin, the legend of the snows (the design, the eternal snow : once in the game, artikodin) : on the cairn of a summit of the Beyond

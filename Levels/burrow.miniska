@@ -15,7 +15,6 @@ Notes = import "wd:Levels/notes"
 Sprite = 1068
 Pearl = 13
 FINDS = [19, 4, 1, 2]
-RARE = [41, 104]
 
 name = function(x: int, y: int) : string do
 	return "terrier_" + (x: string) + "_" + (y: string)
@@ -26,7 +25,7 @@ place = function(x: int, y: int, level: int) do
 		Character.anchor(Character.addCharacter(0 - Sprite, x, y, name(x, y), "Levels/burrow.miniska", ["use", (x: string), (y: string)]))
 	end
 	if Carnet.claimed(name(x, y))
-		Abilities.home(x, y, [x, y + 1], RARE, level)
+		Abilities.home(x, y, [x, y + 1], "burrow", level)
 	end
 end
 

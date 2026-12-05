@@ -17,7 +17,6 @@ Notes = import "wd:Levels/notes"
 Sprite = 1067
 # What the nest holds, by the dice of its place : a Super Ball, a seed of season, a Super Potion, a Pokéball
 NEST = [4, 19, 1, 2]
-RARE = [22, 84, 85]
 Chunk = 40
 
 name = function(x: int, y: int) : string do
@@ -41,7 +40,7 @@ place = function(args: string[]) do
 		Character.anchor(Character.addCharacter(0 - Sprite, x, y, name(x, y), "Levels/glide.miniska", talked(args)))
 	end
 	if Carnet.claimed(name(x, y))
-		Abilities.home(x, y, [(args[3]: int) + 1, (args[4]: int)], RARE, (args[5]: int))
+		Abilities.home(x, y, [(args[3]: int) + 1, (args[4]: int)], "glide", (args[5]: int))
 	end
 end
 

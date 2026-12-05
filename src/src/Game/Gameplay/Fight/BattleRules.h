@@ -195,6 +195,8 @@ public:
 	bool stormBrings(int roll);
 	int stormSpecies(int level, int pick);
 	bool stormOnly(int species);
+	// A species of a home (behind a lock) : 10 times rarer away from it, its weight in the open land (encounters.miniska away)
+	int away(int species, int weight);
 	bool baited(int roll);
 	int baitWeight(int rate, int weight);
 	unsigned int reactStep(const std::string& attitude, bool runs);

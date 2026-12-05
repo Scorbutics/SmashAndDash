@@ -575,7 +575,8 @@ const std::vector<std::pair<int, int>>& WildSpawner::habitat(const int biome, co
 	if (found == m_habitats.end()) {
 		auto list = std::vector<std::pair<int, int>>{};
 		for (const auto& s : species()) {
-			const auto weight = s.rate > 0 ? m_state.getBattleRules().habitat(biome, s.type1, s.type2, s.rate, s.from, level, near) : 0;
+			// (A rare species of a home : 10 times rarer here, away from it)
+			const auto weight = s.rate > 0 ? m_state.getBattleRules().away(s.id, m_state.getBattleRules().habitat(biome, s.type1, s.type2, s.rate, s.from, level, near)) : 0;
 			if (weight > 0) {
 				list.emplace_back(s.id, weight);
 			}

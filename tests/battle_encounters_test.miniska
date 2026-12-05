@@ -92,4 +92,10 @@ run = function(args: string[]) do
 	Test.equal((Encounters.reactStep("aggressive", true): string), "230", "it charges who can run")
 	Test.equal((Encounters.reactStep("fearful", false): string), "190", "it runs away")
 	Test.equal((Encounters.flightSight(): string), "4", "a fearful one sees")
+	# The rare species of the homes : 10 times rarer away from them (the wild draw reads the same lists as the homes)
+	Test.equal((Encounters.away(43, 5400): string) + " " + (Encounters.away(69, 5400): string) + " " + (Encounters.away(95, 80): string), "540 540 8", "Mystherbe, Chétiflor, Onix : 10 times rarer in the open")
+	Test.equal((Encounters.away(35, 916): string) + " " + (Encounters.away(36, 60): string), "91 6", "Mélofée, Mélodelfe too : the mushroom cave is their home")
+	Test.equal((Encounters.away(16, 10000): string) + " " + (Encounters.away(124, 600): string) + " " + (Encounters.away(43, 0): string) + " " + (Encounters.away(114, 5): string), "10000 600 0 1", "not the others, nor Lippoutou (the massif is its home) ; never met stays never met ; met at least once")
+	Test.check(Encounters.home("mushrooms", 12).contains(35) && !Encounters.home("mushrooms", 12).contains(36) && Encounters.home("mushrooms", 30).contains(36), "the mushroom cave : Mélofée, Mélodelfe from the level 30")
+	Test.check(Encounters.home("bramble", 10).contains(69) && Encounters.home("nowhere", 10).size() == 0, "the brambles : Chétiflor ; no such home : nobody")
 end

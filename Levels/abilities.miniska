@@ -16,6 +16,7 @@ Bag = import "bind:game.inventory"
 Map = import "bind:game.map"
 Battle = import "bind:game.battle"
 Carnet = import "bind:game.carnet"
+Encounters = import "wd:Data/Battle/encounters"
 
 Hook = 48
 Hammer = 49
@@ -123,11 +124,13 @@ taught = function(tool: int) : string do
 	return ""
 end
 
-# The home of a rare Pokemon (the design, "Rare Pokemon" : elsewhere a few in 100 of the wild ones, tools/worldgen/data/spawns.txt) : once the
+# The home of a rare Pokemon (the design, "Rare Pokemon" : 10 times rarer elsewhere ; "kind" : which home, its species
+# Data/Battle/encounters.miniska home, the same lists as the wild draw's) : once the
 # lock is open, one of its species there from time to time (each load of its chunk, at most once in Return minutes played : home_<x>_<y>),
 # passive, at the level of its zone (Levels/bramble.miniska, Levels/boulder.miniska, Levels/peak.miniska)
 Return = 10
-home = function(x: int, y: int, at: int[], species: int[], level: int) do
+home = function(x: int, y: int, at: int[], kind: string, level: int) do
+	species = Encounters.home(kind, level)
 	flag = "home_" + (x: string) + "_" + (y: string)
 	last = Engine.variable(flag)
 	if last != 0 && Map.played() - (last - 1) < Return
