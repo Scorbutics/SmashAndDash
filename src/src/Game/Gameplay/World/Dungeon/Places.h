@@ -60,6 +60,8 @@ namespace dungeon {
 		std::optional<worldgen::Block> beyondPeak(worldgen::Infinite& plain, int sx, int sy) const;
 		// (A peak of the Beyond : its zone BeyondZone levels higher at the summit, Infinite::zoneLevel)
 		static constexpr int BeyondRise = 8, BeyondRing = 24, BeyondReach = BeyondRise * BeyondRing, BeyondZone = 10;
+		// (Their eternal snow, its radius : a land's peak its top, the Beyond's a massif)
+		static constexpr int LandSnow = 42, BeyondSnow = 120;
 		// Whose peak this region is part of : a land (0 .. 3 : its own region), the Beyond (borders::Land::Beyond : every region of the Beyond
 		// within BeyondReach of its summit, an end-game zone), -1 : none ; its summit (the highest of its samples)
 		int peakAt(worldgen::Infinite& plain, int rx, int ry) const;

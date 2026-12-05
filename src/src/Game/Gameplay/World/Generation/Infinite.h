@@ -103,7 +103,12 @@ namespace worldgen {
 			int rise = 5;
 			int ring = 14;
 			int zone = 0;
+			// Its eternal snow : the blocks within about "snow" blocks of its summit, its edge wavy (InSnow) : the snow biome whatever the
+			// season (biome), its ice and its cold in the game (WorldStreamer::peakAt) ; 0 : none
+			int snow = 0;
 		};
+		// A block under the eternal snow of a peak (its line wavy : 18 % of its radius, from the seed)
+		static bool InSnow(const Peak& peak, int x, int y, std::int64_t seed);
 		using Peaks = std::function<std::optional<Peak>(int rx, int ry)>;
 		void setPeaks(Peaks peaks) { m_peaks = std::move(peaks); m_peak.clear(); }
 		bool hasPeaks() const { return static_cast<bool>(m_peaks); }

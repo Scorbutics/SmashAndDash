@@ -373,7 +373,22 @@ worldgen::Biome worldgen::Infinite::climateAt(int x, int y) {
 	return biome;
 }
 
+bool worldgen::Infinite::InSnow(const Peak& peak, const int x, const int y, const std::int64_t seed) {
+	if (peak.snow <= 0) {
+		return false;
+	}
+	const auto d = std::hypot(static_cast<double>(x - peak.at.first), static_cast<double>(y - peak.at.second));
+	const auto wave = 0.18 * (2. * ValueNoise(x / 17., y / 17., seed + 7311) - 1.);
+	return d < static_cast<double>(peak.snow) * (1. + wave);
+}
+
 worldgen::Biome worldgen::Infinite::biome(int x, int y) {
+	// (The eternal snow of a peak : the game only, as the peaks)
+	if (m_peaks) {
+		if (const auto* peak = peakOfBlock(x, y); peak != nullptr && InSnow(*peak, x, y, m_seed)) {
+			return Biome::Snow;
+		}
+	}
 	const auto* v = villageOf(x, y);
 	if (v != nullptr && v->nearBiomeFast.count(Key(x, y)) > 0) {
 		return v->v.biome;

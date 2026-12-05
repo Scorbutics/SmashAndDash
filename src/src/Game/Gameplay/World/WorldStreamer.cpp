@@ -169,10 +169,7 @@ chunks::Season WorldStreamer::regionSeason(const int rx, const int ry) const {
 	if (m_heights != nullptr && (natural == chunks::Season::Summer || natural == chunks::Season::Winter) && dungeon::CaveRegion(*m_heights, m_places, rx, ry)) {
 		natural = natural == chunks::Season::Summer ? chunks::Season::Spring : chunks::Season::Autumn;
 	}
-	// (A peak : the winter, always, whatever is chosen there : Places::peaks)
-	if (m_heights != nullptr && m_places.peakAt(*m_heights, rx, ry) >= 0) {
-		return m_seasons[{ rx, ry }] = chunks::Season::Winter;
-	}
+	// (A peak : its eternal snow is its own, Infinite::InSnow ; its region lives its seasons)
 	return m_seasons[{ rx, ry }] = chosen.value_or(natural);
 }
 
@@ -205,14 +202,9 @@ int WorldStreamer::peakAt(const int x, const int y) const {
 	if (land < 0) {
 		return -1;
 	}
-	// The mountain only : where its rings rise around its summit (Infinite::peakRise ; its region is in winter all of it, regionSeason, but
-	// its ice, its cold and its climbs are on the mountain : a region is 320 blocks wide, walked without a refill nor a stair it was a trap)
+	// Under its eternal snow only (Infinite::InSnow : what is seen, the snow biome there) : its ice, its cold, its climbs
 	const auto peak = m_places.peakOf(*m_heights, region.first, region.second);
-	if (!peak) {
-		return -1;
-	}
-	const auto d = std::hypot(static_cast<double>(x - peak->at.first), static_cast<double>(y - peak->at.second));
-	return d < static_cast<double>(peak->rise * peak->ring) ? land : -1;
+	return peak && worldgen::Infinite::InSnow(*peak, x, y, m_heights->seed()) ? land : -1;
 }
 
 std::array<chunks::Season, 9> WorldStreamer::seasonsAround(const int rx, const int ry) const {
@@ -1011,7 +1003,7 @@ void WorldStreamer::stageBorders(Staging& staging) {
 		chunks::ClearObjects(images, m_corr, approach, false);
 		const auto blank = chunks::Blank(images, m_corr, [&](const int x, const int y) { return !standable(originX + x, originY + y); });
 		// (The stairs of a peak, iced : walls, its terraces climbed only)
-		if (peakAt(originX + 20, originY + 20) >= 0) {
+		if (m_heights != nullptr && m_places.peakAt(*m_heights, worldgen::RegionOf(originX, originY).first, worldgen::RegionOf(originX, originY).second) >= 0) {
 			chunks::Blank(images, m_corr, [&](const int x, const int y) { return icedStair(originX + x, originY + y); });
 		}
 		// The way through each crossing and its approaches, a way on foot whatever the terrain there (terraces, rocks) : the generator does not

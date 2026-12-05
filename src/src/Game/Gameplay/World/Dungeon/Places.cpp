@@ -506,5 +506,5 @@ std::optional<worldgen::Infinite::Peak> dungeon::Places::peakOf(worldgen::Infini
 		return std::nullopt;
 	}
 	const auto beyond = land == static_cast<int>(borders::Land::Beyond);
-	return worldgen::Infinite::Peak{ *summitOf(plain, rx, ry), beyond ? BeyondRise : 5, beyond ? BeyondRing : 14, beyond ? BeyondZone : 0 };
+	return worldgen::Infinite::Peak{ *summitOf(plain, rx, ry), beyond ? BeyondRise : 5, beyond ? BeyondRing : 14, beyond ? BeyondZone : 0, beyond ? BeyondSnow : LandSnow };
 }

@@ -289,10 +289,15 @@ namespace {
 		const auto summit = worldgen::SummitOf(*world, region.first, region.second, *top, [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; }, which == "Beyond" ? worldgen::BigClimbMargin : worldgen::ClimbMargin);
 		std::printf("rise at the top %d, its level %d\n", infinite.peakRise(top->first, top->second), world->terrain().level(top->first, top->second));
 		std::printf("top %d %d, summit %s\n", top->first, top->second, summit ? (std::to_string(summit->at.first) + " " + std::to_string(summit->at.second) + " climbs " + std::to_string(summit->climbs)).c_str() : "none");
+		// (Under its eternal snow : the level as a letter, a for 0 ; Infinite::InSnow)
+		const auto peak = places.peakOf(plain, region.first, region.second);
+		auto snowy = 0;
 		for (auto y = top->second - half; y <= top->second + half; y++) {
 			auto line = std::string{};
 			for (auto x = top->first - half; x <= top->first + half; x++) {
-				char c = static_cast<char>('0' + world->terrain().level(x, y));
+				const auto snow = peak && worldgen::Infinite::InSnow(*peak, x, y, seed);
+				snowy += snow ? 1 : 0;
+				char c = static_cast<char>((snow ? 'a' : '0') + world->terrain().level(x, y));
 				const auto low = world->terrain().lowMask(x, y);
 				if (stairs.count({ x, y }) > 0) {
 					c = '=';
@@ -313,6 +318,7 @@ namespace {
 			}
 			std::printf("%s\n", line.c_str());
 		}
+		std::printf("under its eternal snow : %d blocks of the map (radius %d)\n", snowy, peak ? peak->snow : 0);
 		const auto costs = worldgen::GroundClimbs(world->terrain(), region.first, region.second, [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; });
 		{
 			auto reached = 0, walkable = 0, edge = 0;
