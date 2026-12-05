@@ -124,4 +124,6 @@ def warm(name, base):
     # (Not driven, it draws without end : a core)
     g.speed(10)
     g.eval("Walker.settle()")
+    # (Its state now, put back before each case : Save.restore, tools/case)
+    g.eval('Dev.reply((Save.snapshot("warm"): string))')
     return g

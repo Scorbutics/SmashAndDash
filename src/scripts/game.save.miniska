@@ -3,3 +3,8 @@
 # Saves the game : the map and the position of the player, the game variables (Engine.setVariable).
 # The team is saved as it changes. Returns false when the game could not be saved (no player on the map).
 save = function() : bool do return false end
+# The tools (tools/warm.py : a clean state for each case) : the save as it is now kept aside under a name ; put back and read again in place
+# (the variables, the trainer, the bag, the Carnet, the team, the PC, the painted world, the storm ; the palette full ; not the characters
+# kept with the chunks). False : no game, no such snapshot
+snapshot = function(name: string) : bool do return false end
+restore = function(name: string) : bool do return false end

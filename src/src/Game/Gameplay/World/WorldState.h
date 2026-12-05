@@ -308,6 +308,11 @@ public:
 	void updateStreaming(unsigned int ellapsedTime);
 	// Saves the game : the player (its map, its block in it), the variables, the entities of the chunks
 	void saveGame();
+	// The tools (Save.snapshot, Save.restore : a clean state for each case, tools/warm.py) : the save as it is now, kept aside under a
+	// name (its folder but its world : <save>.snapshots/<name>) ; put back, read again in place (the variables, the trainer, the bag, the
+	// Carnet, the team, the PC, the painted world, the storm, the palette ; not the characters kept with the chunks). False : none
+	bool snapshot(const std::string& name);
+	bool restore(const std::string& name);
 
 	// A character of the map (Character.addCharacter) : it belongs to its chunk (ChunkEntities)
 	ska::EntityId addCharacter(int sprite, ska::Point<int> block, const std::string& name, const std::string& script, std::vector<std::string> arguments);

@@ -693,6 +693,58 @@ void WorldState::saveGame() {
 }
 
 namespace {
+	// The files of a save but its world and its snapshots, copied from a folder to another (what is in "to" and not in "from" removed)
+	bool CopySave(const std::filesystem::path& from, const std::filesystem::path& to) {
+		namespace fs = std::filesystem;
+		auto error = std::error_code{};
+		if (!fs::is_directory(from, error)) {
+			return false;
+		}
+		fs::create_directories(to, error);
+		const auto kept = [](const fs::path& p) { return p.filename() == "World" || p.extension() == ".snapshots"; };
+		for (const auto& entry : fs::directory_iterator{ to, error }) {
+			if (!kept(entry.path())) {
+				fs::remove_all(entry.path(), error);
+			}
+		}
+		for (const auto& entry : fs::directory_iterator{ from, error }) {
+			if (!kept(entry.path())) {
+				fs::copy(entry.path(), to / entry.path().filename(), fs::copy_options::recursive | fs::copy_options::overwrite_existing, error);
+			}
+		}
+		return !error;
+	}
+}
+
+bool WorldState::snapshot(const std::string& name) {
+	saveGame();
+	const auto save = std::filesystem::path{ SaveDirectory() + m_saveManager.getPathName() };
+	const auto ok = CopySave(save, save.string() + ".snapshots/" + name);
+	SLOG(ska::LogLevel::Info) << "Snapshot : " << name << (ok ? "" : " failed");
+	return ok;
+}
+
+bool WorldState::restore(const std::string& name) {
+	const auto save = std::filesystem::path{ SaveDirectory() + m_saveManager.getPathName() };
+	if (!CopySave(save.string() + ".snapshots/" + name, save)) {
+		SLOG(ska::LogLevel::Warn) << "Snapshot : no " << name;
+		return false;
+	}
+	// (Read again in place : what afterLoad and the first map read)
+	m_saveManager.loadGame(m_saveManager.getPathName());
+	m_bag.load(m_saveManager.getPathName());
+	m_carnet.load(m_saveManager.getPathName());
+	{
+		auto file = std::ifstream{ save.string() + "/painted.txt" };
+		m_painted.load(file);
+	}
+	m_storm->load();
+	m_endurance.fill();
+	SLOG(ska::LogLevel::Info) << "Snapshot : " << name << " restored";
+	return true;
+}
+
+namespace {
 	// What closes a way, by its drawing (Levels/dungeon.miniska, puzzle.miniska, room.miniska) : known again when a map comes back
 	bool Closes(const int sprite) {
 		static const auto closing = std::set<int>{

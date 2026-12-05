@@ -1709,6 +1709,13 @@ SaveScriptModule::SaveScriptModule(ska::scripting::ScriptVM& vm, CustomEntityMan
 		worldState.saveGame();
 		return ska::NodeValue{ true };
 	});
+	// The tools : the save kept aside under a name, put back and read again in place (a clean state for each case)
+	m_builder.bindField("snapshot", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ worldState.snapshot(String(params[0])) };
+	});
+	m_builder.bindField("restore", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ worldState.restore(String(params[0])) };
+	});
 
 	m_builder.generate();
 }

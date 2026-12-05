@@ -62,6 +62,9 @@ class Case:
         self.game = game
         self.mark = os.path.getsize(f"{game.folder}/stdout.log")
         try:
+            # (A clean state : the save as the warm game started, what the cases before changed put back ; not the characters kept with
+            # the chunks)
+            game.eval('Dev.reply((Save.restore("warm"): string))')
             if self.setup:
                 self.setup(game, self)
             self.play(game, self)
