@@ -180,6 +180,24 @@ def village(g, t):
     t.shot("village")
 
 
+def village_out(g, t):
+    """A wild Pokemon in a village (pushed there by a crowd, put there by a script) walks out at once, by its nearest edge."""
+    box = _village(g)
+    t.check("the village of the start", box is not None)
+    if not box:
+        return
+    x0, y0, x1, y1 = box
+    _scene(g, t.seed)
+    x = (x0 + x1) // 2
+    # (A wanderer : a passive one put by Battle.ambush stands still, as a guardian)
+    g.eval(f'Battle.ambush(19, 3, "ordinary", "fearful", {x}, {y0 + 2})\nDev.reply("")')
+    inside = lambda: [w for w in [tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l] if x0 <= w[0] <= x1 and y0 <= w[1] <= y1]
+    g.wait(200)
+    t.check("put in it", bool(inside()))
+    g.wait(2000)
+    t.check("out of it in 2 s", not inside(), (box, inside()))
+
+
 def prompt_holds(g, t):
     """A choice asked (GameDialog.select) : the trainer waits, as during a message (it walked away from the PC of a healing centre)."""
     g.warp(*ROOM)

@@ -943,6 +943,38 @@ bool GridMovementSystem::react(ska::EntityId entity, GridMovementComponent& grid
 }
 
 void GridMovementSystem::startAutomaticStep(ska::EntityId entity, GridMovementComponent& grid, unsigned int ellapsedTime, bool walking) {
+	// A wild Pokemon in a village (pushed there by a crowd, put there by a script : it never walks in) walks out at once, towards its nearest
+	// edge, whatever it was doing
+	if (m_entities.hasComponent<WildPokemonComponent>(entity)) {
+		const auto blockSize = static_cast<float>(m_worldState.getWorld().getBlockSize());
+		const auto& position = m_componentAccessor.get<ska::PositionComponent>(entity);
+		const auto bx = static_cast<int>(std::lround(static_cast<float>(position.x) / blockSize));
+		const auto by = static_cast<int>(std::lround(static_cast<float>(position.y) / blockSize));
+		if (m_worldState.inVillage(bx, by)) {
+			// 0 : down, 1 : right, 2 : up, 3 : left ; the sides by how near the village ends there, the first one walked (a house, a
+			// fence in the way : the next one)
+			constexpr int Sides[4][2] = { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } };
+			auto order = std::array<std::pair<int, int>, 4>{};
+			for (auto side = 0; side < 4; side++) {
+				auto k = 1;
+				while (k < 80 && m_worldState.inVillage(bx + Sides[side][0] * k, by + Sides[side][1] * k)) {
+					k++;
+				}
+				order[static_cast<std::size_t>(side)] = { k, side };
+			}
+			std::sort(order.begin(), order.end());
+			for (const auto& [distance, side] : order) {
+				grid.facing = side;
+				m_componentAccessor.get<ska::AnimationComponent>(entity).state = side;
+				if (step(entity, grid, side, WalkStep)) {
+					grid.wait = 0;
+					return;
+				}
+			}
+			grid.wait = 250;
+			return;
+		}
+	}
 	// Towards or away from a character in sight
 	if (react(entity, grid, ellapsedTime)) {
 		return;

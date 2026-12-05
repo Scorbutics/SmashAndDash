@@ -9,6 +9,7 @@ The longest first (the time each took last : build/case-times.json ; one never p
 import concurrent.futures
 import glob
 import importlib.util
+import hashlib
 import os
 import queue
 import re
@@ -62,9 +63,14 @@ class Case:
         self.game = game
         self.mark = os.path.getsize(f"{game.folder}/stdout.log")
         try:
-            # (A clean state : the save as the warm game started, what the cases before changed put back ; not the characters kept with
-            # the chunks)
+            # (The same start for every case, whatever ran before it in this warm game : the save as the warm game started, the characters
+            # of its chunks with it ; the trainer in its room, so no chunk of the world is loaded ; the dice of this case, from its name and
+            # its seed : a failure replays alone as it failed)
+            from caselib import ROOM
             game.eval('Dev.reply((Save.restore("warm"): string))')
+            game.warp(*ROOM)
+            dice = int(hashlib.sha1(f"{self.name}:{self.seed}".encode()).hexdigest()[:7], 16) + 1
+            game.eval(f'Dev.reply((Map.scene({dice}): string))')
             if self.setup:
                 self.setup(game, self)
             self.play(game, self)
