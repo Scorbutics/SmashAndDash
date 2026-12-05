@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cmath>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -200,7 +201,18 @@ int WorldStreamer::peakAt(const int x, const int y) const {
 		return -1;
 	}
 	const auto region = worldgen::RegionOf(x, y);
-	return m_places.peakAt(*m_heights, region.first, region.second);
+	const auto land = m_places.peakAt(*m_heights, region.first, region.second);
+	if (land < 0) {
+		return -1;
+	}
+	// The mountain only : where its rings rise around its summit (Infinite::peakRise ; its region is in winter all of it, regionSeason, but
+	// its ice, its cold and its climbs are on the mountain : a region is 320 blocks wide, walked without a refill nor a stair it was a trap)
+	const auto peak = m_places.peakOf(*m_heights, region.first, region.second);
+	if (!peak) {
+		return -1;
+	}
+	const auto d = std::hypot(static_cast<double>(x - peak->at.first), static_cast<double>(y - peak->at.second));
+	return d < static_cast<double>(peak->rise * peak->ring) ? land : -1;
 }
 
 std::array<chunks::Season, 9> WorldStreamer::seasonsAround(const int rx, const int ry) const {

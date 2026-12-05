@@ -63,8 +63,10 @@ namespace {
 		}
 		auto painted = std::array<float, 3>{};
 		ToRgb(target, painted.data());
-		// The winter lays some snow on the rest too
-		const auto snow = season == chunks::Season::Winter ? 0.22F * (1.F - green) : 0.F;
+		// The winter lays some snow on the rest too, thick on what is light and warm (sand, dry earth : a desert in winter is white too, its
+		// peaks above all : no snow biome, the snow is the winter)
+		const auto sand = (1.F - green) * Smooth(0.42F, 0.72F, c.v) * (c.h > 18.F && c.h < 75.F ? 1.F : 0.F);
+		const auto snow = season == chunks::Season::Winter ? 0.22F * (1.F - green) + 0.58F * sand : 0.F;
 		const float white[3] = { 0.93F, 0.96F, 1.F };
 		for (auto k = 0; k < 3; k++) {
 			const auto rest = from[k] / 255.F;
