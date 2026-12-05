@@ -1,126 +1,94 @@
 #include "WorldGeneration.h"
 #include <filesystem>
-#include <iostream>
 #include <sstream>
 #include "../Generation/Stop.h"
 #ifdef __EMSCRIPTEN__
-#include <emscripten/emscripten.h>
 #include "ChunkGenerator.h"
 #include "FileBundle.h"
 #endif
 
 chunks::WorldGeneration::WorldGeneration(const std::int64_t seed, std::string folder, std::string worldPath) :
-	m_shared(std::make_shared<Shared>()) {
-	m_shared->folder = folder;
-#ifdef __EMSCRIPTEN__
-	// The world worker (world_worker.js : generateWorld) : the data of the generator, then a word at each step, then the files of the world
-	m_shared->worker = emscripten_create_worker("world_worker.js");
-	auto message = PackBundle(WorkerSetup(seed, worldPath));
-	auto* call = new std::shared_ptr<Shared>{ m_shared };
-	emscripten_call_worker(m_shared->worker, "generateWorld", reinterpret_cast<char*>(message.data()), static_cast<int>(message.size()), &WorldGeneration::Answered, call);
-#else
-	m_thread = std::thread{ [shared = m_shared, seed, folder = std::move(folder), worldPath = std::move(worldPath)] {
+	m_worker(Work(), ska::jobs::Run::Background) {
+	m_worker.post({ seed, std::move(folder), std::move(worldPath) });
+	m_worker.step();
+}
+
+chunks::WorldGeneration::Told& chunks::WorldGeneration::read() {
+	m_worker.step();
+	while (auto told = m_worker.poll()) {
+		m_told = std::move(told->second);
+	}
+	return m_told;
+}
+
+chunks::WorldGeneration::Generating::Work chunks::WorldGeneration::Work() {
+	auto work = Generating::Work{};
+	work.run = [](const Job& job, const Generating::Emit& emit, const std::atomic<bool>* stopping) {
 		// (The game closes meanwhile : the region being built stops, worldgen/Stop.h)
-		worldgen::StopFlag = &shared->stopping;
+		worldgen::StopFlag = stopping;
+		auto end = Told{};
+		end.done = true;
 		try {
-			auto writer = worldgen::InfiniteWorldWriter{ seed, folder, worldPath };
+			auto writer = worldgen::InfiniteWorldWriter{ job.seed, job.folder, job.worldPath };
 			while (writer.step()) {
-				const auto lock = std::lock_guard<std::mutex>{ shared->mutex };
-				shared->stage = writer.stage();
-				shared->progress = writer.progress();
+				auto step = Told{};
+				step.progress = writer.progress();
+				step.stage = writer.stage();
+				emit(std::move(step));
 			}
-			const auto lock = std::lock_guard<std::mutex>{ shared->mutex };
-			shared->start = writer.start();
-			shared->writer = writer.release();
-			shared->progress = 1.;
+			end.start = writer.start();
+			end.writer = writer.release();
+			end.progress = 1.;
 		} catch (worldgen::Stopped&) {
 		} catch (std::exception& e) {
-			const auto lock = std::lock_guard<std::mutex>{ shared->mutex };
-			shared->error = e.what();
+			end.error = e.what();
 		}
-		shared->done = true;
-	} };
-#endif
-}
-
-chunks::WorldGeneration::~WorldGeneration() {
-	m_shared->stopping = true;
-	if (m_thread.joinable()) {
-		m_thread.join();
-	}
+		emit(std::move(end));
+	};
 #ifdef __EMSCRIPTEN__
-	m_shared->alive = false;
-	if (m_shared->worker != 0) {
-		emscripten_destroy_worker(m_shared->worker);
-	}
-#endif
-}
-
-std::string chunks::WorldGeneration::stage() const {
-	const auto lock = std::lock_guard<std::mutex>{ m_shared->mutex };
-	return m_shared->stage;
-}
-
-std::string chunks::WorldGeneration::error() const {
-	const auto lock = std::lock_guard<std::mutex>{ m_shared->mutex };
-	return m_shared->error;
-}
-
-worldgen::Start chunks::WorldGeneration::start() const {
-	const auto lock = std::lock_guard<std::mutex>{ m_shared->mutex };
-	return m_shared->start;
-}
-
-std::unique_ptr<worldgen::InfiniteWriter> chunks::WorldGeneration::release() {
-	const auto lock = std::lock_guard<std::mutex>{ m_shared->mutex };
-	return std::move(m_shared->writer);
-}
-
-#ifdef __EMSCRIPTEN__
-// Each answer of the worker : "step" (how far, what the next step does) while it works ; then the files of the world and "start",
-// written in the folder of the world ; "error"
-void chunks::WorldGeneration::Answered(char* data, const int size, void* argument) {
-	auto& shared = **static_cast<std::shared_ptr<Shared>*>(argument);
-	if (!shared.alive) {
-		return;
-	}
-	try {
-		auto files = UnpackBundle(reinterpret_cast<const std::uint8_t*>(data), static_cast<std::size_t>(size));
-		if (files.size() == 1 && files[0].first == "step") {
-			auto in = std::istringstream{ std::string(files[0].second.begin(), files[0].second.end()) };
-			auto progress = 0.;
-			in >> progress;
-			in.ignore();
-			auto stage = std::string{};
-			std::getline(in, stage);
-			shared.progress = progress;
-			shared.stage = stage;
-			return;
-		}
-		if (files.size() == 1 && files[0].first == "error") {
-			shared.error = std::string(files[0].second.begin(), files[0].second.end());
-		} else {
-			auto world = FileBundle{};
-			for (auto& [path, bytes] : files) {
-				if (path == "start") {
-					// ("<map> <x> <y> <spawn map, - : none> <x> <y>")
-					auto in = std::istringstream{ std::string(bytes.begin(), bytes.end()) };
-					in >> shared.start.map >> shared.start.x >> shared.start.y >> shared.start.spawnMap >> shared.start.spawnX >> shared.start.spawnY;
-					if (shared.start.spawnMap == "-") {
-						shared.start.spawnMap.clear();
-					}
-				} else {
-					world.emplace_back(path, std::move(bytes));
-				}
+	// The world worker (world_worker.js : generateWorld) : the data of the generator ; each answer "step" (how far, what the next
+	// step does) while it works ; then the files of the world and "start", written in the folder of the world ; "error"
+	work.web.script = "world_worker.js";
+	work.web.function = "generateWorld";
+	work.web.encode = [](const Job& job) { return PackBundle(WorkerSetup(job.seed, job.worldPath)); };
+	work.web.decode = [](const Job& job, const std::uint8_t* data, std::size_t size, bool& last) {
+		auto told = Told{};
+		try {
+			auto files = UnpackBundle(data, size);
+			if (files.size() == 1 && files[0].first == "step") {
+				last = false;
+				auto in = std::istringstream{ std::string(files[0].second.begin(), files[0].second.end()) };
+				in >> told.progress;
+				in.ignore();
+				std::getline(in, told.stage);
+				return std::optional<Told>{ std::move(told) };
 			}
-			std::filesystem::remove_all(shared.folder);
-			WriteBundle(world, shared.folder);
-			shared.progress = 1.;
+			if (files.size() == 1 && files[0].first == "error") {
+				told.error = std::string(files[0].second.begin(), files[0].second.end());
+			} else {
+				auto world = FileBundle{};
+				for (auto& [path, bytes] : files) {
+					if (path == "start") {
+						// ("<map> <x> <y> <spawn map, - : none> <x> <y>")
+						auto in = std::istringstream{ std::string(bytes.begin(), bytes.end()) };
+						in >> told.start.map >> told.start.x >> told.start.y >> told.start.spawnMap >> told.start.spawnX >> told.start.spawnY;
+						if (told.start.spawnMap == "-") {
+							told.start.spawnMap.clear();
+						}
+					} else {
+						world.emplace_back(path, std::move(bytes));
+					}
+				}
+				std::filesystem::remove_all(job.folder);
+				WriteBundle(world, job.folder);
+				told.progress = 1.;
+			}
+		} catch (const std::exception& e) {
+			told.error = e.what();
 		}
-	} catch (const std::exception& e) {
-		shared.error = e.what();
-	}
-	shared.done = true;
-	delete static_cast<std::shared_ptr<Shared>*>(argument);
-}
+		told.done = true;
+		return std::optional<Told>{ std::move(told) };
+	};
 #endif
+	return work;
+}

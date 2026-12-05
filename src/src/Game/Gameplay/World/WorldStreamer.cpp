@@ -103,7 +103,8 @@ WorldStreamer::WorldStreamer(WorldImpl& world, const ska::TilesetCorrespondanceM
 	m_mapper(mapper),
 	m_entities(entities),
 	// The fixed step runs (tools/sad-run --fixed-step) : the same chunks at the same steps every time
-	m_queue(chunks::MakePrepareQueue(ska::TimeUtils::fixedStep())) {
+	m_queue(chunks::MakePrepareQueue(ska::TimeUtils::fixedStep())),
+	m_streaming(*this, m_grid, { chunks::LoadRadius, chunks::UnloadRadius, chunks::VisibleRadius, GenerateRadius, PendingMax }) {
 }
 
 WorldStreamer::~WorldStreamer() = default;
@@ -424,164 +425,66 @@ ska::Point<int> WorldStreamer::enter(const std::string& map, const ska::Point<in
 	m_world.reset(WorldDirectory() + (m_grid.single.empty() ? "outdoors" : m_grid.single), m_grid.width, m_grid.height, m_grid.chunkWidth, m_grid.chunkHeight, 3);
 	const auto origin = originOf(map);
 	const auto block = ska::Point<int>{ origin.x + localBlock.x, origin.y + localBlock.y };
-	for (const auto& c : m_grid.around(block.x, block.y, chunks::LoadRadius)) {
-		loadNow(c);
-	}
+	m_streaming.loadAround(block.x, block.y);
 	settings(block);
 	return block;
 }
 
 bool WorldStreamer::prepare(const std::string& map, const ska::Point<int> localBlock) {
-	m_awaited.clear();
 	const auto chunk = chunks::Parse(map);
 	// (A room, a dungeon : there already. No worker to wait for : written as it is entered)
-	if (!chunk || m_generator == nullptr || m_generator->folder() != WorldDirectory() || !m_generator->awaitable() || !worldgen::InfiniteSeed(WorldDirectory())) {
-		return true;
-	}
+	auto* generator = chunk && m_generator != nullptr && m_generator->folder() == WorldDirectory() && worldgen::InfiniteSeed(WorldDirectory()) ? m_generator.get() : nullptr;
 	const auto grid = chunks::Grid{ worldgen::WorldChunks, worldgen::WorldChunks, worldgen::Chunk, worldgen::Chunk, {} };
-	for (const auto& c : grid.around(chunk->x * worldgen::Chunk + localBlock.x, chunk->y * worldgen::Chunk + localBlock.y, chunks::LoadRadius)) {
-		if (!m_generator->written(c)) {
-			m_awaited.push_back(c);
-		}
-	}
-	if (m_awaited.empty()) {
-		return true;
-	}
-	ByRegion(m_awaited.begin(), m_awaited.end());
-	m_generator->wish(m_awaited);
-	m_generator->step();
-	return false;
+	return m_streaming.await(generator, grid, chunk ? chunk->x * worldgen::Chunk + localBlock.x : 0, chunk ? chunk->y * worldgen::Chunk + localBlock.y : 0);
 }
 
 void WorldStreamer::leave() {
-	while (!m_chunks.empty()) {
-		unload(m_chunks.begin()->first);
-	}
-	// What is being prepared is for this world : thrown away when it comes
-	m_pending.clear();
-	m_awaited.clear();
-	m_ready.clear();
-	m_staged = std::nullopt;
-	m_staging = std::nullopt;
+	m_streaming.leave();
 }
 
+// The chunks come and leave as the engine says (ska::streaming::ChunkStreamer) : what is not written yet is bare paper
+// meanwhile (paperKind 4), the trainer kept out of it (present)
 void WorldStreamer::update(const ska::Point<int> block) {
 	if (m_heights != nullptr) {
 		m_heights->release(3000);
 	}
-	while (auto prepared = m_queue->poll()) {
-		const auto found = m_pending.find(prepared->id);
-		if (found != m_pending.end()) {
-			m_ready.emplace(found->second, std::move(prepared->images));
-			m_pending.erase(found);
-		}
-	}
-
-	// Gone too far
-	auto leaving = std::vector<chunks::Coordinates>{};
-	for (const auto& [c, chunk] : m_chunks) {
-		if (m_grid.distance(c, block.x, block.y) > chunks::UnloadRadius) {
-			leaving.push_back(c);
-		}
-	}
-	for (const auto& c : leaving) {
-		unload(c);
-	}
-	for (auto it = m_ready.begin(); it != m_ready.end();) {
-		it = m_grid.distance(it->first, block.x, block.y) > chunks::UnloadRadius ? m_ready.erase(it) : std::next(it);
-	}
-
-	// The chunk begun at the steps before goes on : its borders, its seasons, its textures, a part a step (all of them in a step : 90 ms
-	// on a phone), then it is put on the map
-	auto busy = false;
-	if (m_staging) {
-		busy = true;
-		auto& staging = *m_staging;
-		if (m_grid.distance(staging.at, block.x, block.y) > chunks::UnloadRadius) {
-			m_staging = std::nullopt;
-		} else if (staging.part == 0) {
-			stageBorders(staging);
-			staging.part = 1;
-		} else if (staging.part == 1) {
-			stageSeasons(staging);
-			staging.part = 2;
-		} else {
-			m_staged = stageTextures(staging);
-			m_staging = std::nullopt;
-		}
-	} else if (m_staged) {
-		auto staged = std::move(*m_staged);
-		m_staged = std::nullopt;
-		if (m_grid.distance(staged.at, block.x, block.y) <= chunks::UnloadRadius) {
-			commit(std::move(staged));
-			busy = true;
-		}
-	}
-	// An infinite world : the chunks to write, the nearest first (those of a map about to be entered first of all : prepare)
-	if (generating() && m_awaited.empty()) {
-		auto wishes = std::vector<chunks::Coordinates>{};
-		const auto radius = m_generator->synchronous() ? chunks::LoadRadius : GenerateRadius;
-		for (const auto& c : m_grid.around(block.x, block.y, radius)) {
-			if (m_chunks.count(c) == 0 && !m_generator->written(c)) {
-				wishes.push_back(c);
-			}
-		}
-		// (Out of those to load : a region after the other)
-		ByRegion(std::find_if(wishes.begin(), wishes.end(), [&](const auto& c) { return m_grid.distance(c, block.x, block.y) > chunks::LoadRadius; }), wishes.end());
-		m_generator->wish(std::move(wishes));
-		m_generator->step();
-	}
-	// To come, the nearest first
-	for (const auto& c : m_grid.around(block.x, block.y, chunks::LoadRadius)) {
-		if (m_chunks.count(c) != 0) {
-			continue;
-		}
-		// (an infinite world : once written, but the ones the player would see missing)
-		if (m_grid.distance(c, block.x, block.y) > chunks::VisibleRadius && !ready(c)) {
-			continue;
-		}
-		if (m_grid.distance(c, block.x, block.y) <= chunks::VisibleRadius) {
-			// (Not written yet, and on its way : writing it here would freeze the game for seconds, a region to plan. The game
-			// goes on, the trainer does not walk into it : present)
-			if (generating() && m_generator->awaitable() && !m_generator->written(c)) {
-				continue;
-			}
-			// The chunk the trainer stands in : now. The others in sight : prepared away from the game as the rest, bare paper meanwhile
-			// (paperKind 4), the trainer kept out of them (present) ; loaded here at once, they froze a phone (a chunk read, decoded, its
-			// seasons painted in the frame : 250 ms and more)
-			if (m_grid.at(block.x, block.y) == c) {
-				loadNow(c);
-				busy = true;
-				continue;
-			}
-		}
-		const auto ready = m_ready.find(c);
-		if (ready != m_ready.end()) {
-			// One part of one chunk a step
-			if (!busy && !m_staged && !m_staging) {
-				auto images = std::move(ready->second);
-				m_ready.erase(ready);
-				m_staging = stageBegin(c, std::move(images));
-				busy = true;
-			}
-			continue;
-		}
-		const auto pending = std::any_of(m_pending.begin(), m_pending.end(), [&c](const auto& p) { return p.second == c; });
-		const auto staged = (m_staged && m_staged->at == c) || (m_staging && m_staging->at == c);
-		if (!pending && !staged && m_pending.size() < PendingMax) {
-			const auto id = ++m_lastRequest;
-			m_pending.emplace(id, c);
-			auto wanted = 0U;
-			if (const auto seasons = seasonsOf(c); seasons) {
-				wanted |= 1U << static_cast<unsigned int>(seasons->base);
-				for (const auto& o : seasons->over) {
-					wanted |= 1U << static_cast<unsigned int>(o.season);
-				}
-			}
-			m_queue->request(id, pathsOf(c), wanted);
-		}
-	}
+	m_streaming.update(block.x, block.y);
 	settings(block);
+}
+
+void WorldStreamer::request(const std::uint64_t id, const chunks::Coordinates c) {
+	auto wanted = 0U;
+	if (const auto seasons = seasonsOf(c); seasons) {
+		wanted |= 1U << static_cast<unsigned int>(seasons->base);
+		for (const auto& o : seasons->over) {
+			wanted |= 1U << static_cast<unsigned int>(o.season);
+		}
+	}
+	m_queue->request(id, pathsOf(c), wanted);
+}
+
+std::optional<std::pair<std::uint64_t, chunks::Images>> WorldStreamer::prepared() {
+	if (auto done = m_queue->poll()) {
+		return std::make_pair(done->id, std::move(done->images));
+	}
+	return std::nullopt;
+}
+
+chunks::Images WorldStreamer::read(const chunks::Coordinates c) {
+	return chunks::Decode(chunks::Read(pathsOf(c)));
+}
+
+ska::streaming::ChunkGeneration* WorldStreamer::generation() {
+	return generating() ? m_generator.get() : nullptr;
+}
+
+// (A region after the other)
+void WorldStreamer::order(const std::vector<chunks::Coordinates>::iterator first, const std::vector<chunks::Coordinates>::iterator last) {
+	ByRegion(first, last);
+}
+
+void WorldStreamer::writtenAtOnce(const chunks::Coordinates c, const std::chrono::milliseconds time) {
+	SLOG(ska::LogLevel::Info) << "Chunk " << m_grid.name(c) << " written at once in " << time.count() << " ms";
 }
 
 bool WorldStreamer::present(const int x, const int y) const {
@@ -638,52 +541,6 @@ void WorldStreamer::openGenerator() {
 	m_generator = std::make_unique<chunks::Generator>(std::move(writer), ska::TimeUtils::fixedStep());
 	SLOG(ska::LogLevel::Info) << "Chunks : the infinite world of seed " << *seed << " (" << WorldDirectory() << ")"
 		<< (m_generator->synchronous() ? ", written in the steps of the game" : ", written on a thread");
-}
-
-bool WorldStreamer::ready(const chunks::Coordinates c) {
-	if (!generating()) {
-		return true;
-	}
-	return m_generator->written(c);
-}
-
-void WorldStreamer::loadNow(const chunks::Coordinates c) {
-	if (generating() && !m_generator->written(c)) {
-		const auto begin = std::chrono::steady_clock::now();
-		m_generator->now(c);
-		SLOG(ska::LogLevel::Info) << "Chunk " << m_grid.name(c) << " written at once in "
-			<< std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count() << " ms";
-	}
-	if (m_staged && m_staged->at == c) {
-		auto staged = std::move(*m_staged);
-		m_staged = std::nullopt;
-		commit(std::move(staged));
-		return;
-	}
-	// (Being staged a part a step : its parts left now)
-	if (m_staging && m_staging->at == c) {
-		auto staging = std::move(*m_staging);
-		m_staging = std::nullopt;
-		if (staging.part <= 0) {
-			stageBorders(staging);
-		}
-		if (staging.part <= 1) {
-			stageSeasons(staging);
-		}
-		commit(stageTextures(staging));
-		return;
-	}
-	for (auto it = m_pending.begin(); it != m_pending.end();) {
-		it = it->second == c ? m_pending.erase(it) : std::next(it);
-	}
-	const auto ready = m_ready.find(c);
-	if (ready != m_ready.end()) {
-		auto images = std::move(ready->second);
-		m_ready.erase(ready);
-		commit(stage(c, std::move(images)));
-		return;
-	}
-	commit(stage(c, chunks::Decode(chunks::Read(pathsOf(c)))));
 }
 
 namespace {
@@ -1223,12 +1080,36 @@ WorldStreamer::Staged WorldStreamer::stageTextures(Staging& staging) {
 	return { c, std::move(chunk), std::move(images) };
 }
 
-// A chunk staged at once (the chunk the trainer stands in, a map entered) ; else a part a step (WorldStreamer::update)
-WorldStreamer::Staged WorldStreamer::stage(const chunks::Coordinates c, chunks::Images images) {
-	auto staging = stageBegin(c, std::move(images));
-	stageBorders(staging);
-	stageSeasons(staging);
-	return stageTextures(staging);
+class WorldStreamer::Parts : public ska::streaming::ChunkStaging {
+public:
+	Parts(WorldStreamer& streamer, Staging staging) : m_streamer(streamer), m_staging(std::move(staging)) {}
+
+	// (All of them in a step : 90 ms on a phone)
+	bool advance() override {
+		if (m_staging.part == 0) {
+			m_streamer.stageBorders(m_staging);
+		} else if (m_staging.part == 1) {
+			m_streamer.stageSeasons(m_staging);
+		} else {
+			m_staged = m_streamer.stageTextures(m_staging);
+			return true;
+		}
+		m_staging.part++;
+		return false;
+	}
+
+	void commit() override {
+		m_streamer.commit(std::move(*m_staged));
+	}
+
+private:
+	WorldStreamer& m_streamer;
+	Staging m_staging;
+	std::optional<Staged> m_staged;
+};
+
+std::unique_ptr<ska::streaming::ChunkStaging> WorldStreamer::stage(const chunks::Coordinates c, chunks::Images images) {
+	return std::make_unique<Parts>(*this, stageBegin(c, std::move(images)));
 }
 
 void WorldStreamer::commit(Staged staged) {

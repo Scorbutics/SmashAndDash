@@ -92,7 +92,7 @@ if(EMSCRIPTEN)
 	add_dependencies(smash_and_dash_web sad_chunk_worker)
 	# world_worker.js, next to the page : it writes the chunks of the infinite world away from the game (ChunkGenerator.cpp)
 	file(GLOB WORLDGEN_GENERATION_SOURCES CONFIGURE_DEPENDS src/Game/Gameplay/World/Generation/*.cpp src/Game/Gameplay/World/Dungeon/*.cpp src/Game/Gameplay/World/Borders/*.cpp)
-	add_executable(sad_world_worker ${WORLD_WORKER_SOURCES} ${WORLDGEN_GENERATION_SOURCES} src/Game/Gameplay/World/Chunks/FileBundle.cpp)
+	add_executable(sad_world_worker ${WORLD_WORKER_SOURCES} ${WORLDGEN_GENERATION_SOURCES})
 	set_target_properties(sad_world_worker PROPERTIES OUTPUT_NAME world_worker SUFFIX ".js" RUNTIME_OUTPUT_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY})
 	target_compile_options(sad_world_worker PRIVATE -O2)
 	target_link_options(sad_world_worker PRIVATE -O2 -sBUILD_AS_WORKER -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=1MB -sFORCE_FILESYSTEM

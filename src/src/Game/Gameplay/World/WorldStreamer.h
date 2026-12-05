@@ -10,6 +10,7 @@
 #include "World/Tileset.h"
 #include "World/TilesetCorrespondanceMapper.h"
 #include "World/LightMap.h"
+#include "World/Streaming/ChunkStreamer.h"
 #include <functional>
 #include "Chunks/ChunkGrid.h"
 #include "Chunks/Season.h"
@@ -33,7 +34,7 @@ namespace chunks {
 // The chunks of the world loaded around the player : their images are prepared away from the game (a thread, a web
 // worker), their map made from them (a step for its tileset, a step for the rest : one chunk at a time), with their
 // walls, water edges, light and entities. The chunks far from the player leave.
-class WorldStreamer {
+class WorldStreamer : private ska::streaming::ChunkHost<chunks::Images> {
 public:
 	static constexpr unsigned int BlockSize = 48;
 
@@ -178,15 +179,21 @@ private:
 	void stageBorders(Staging& staging);
 	void stageSeasons(Staging& staging);
 	Staged stageTextures(Staging& staging);
-	// A chunk put on the map, in two parts : its tileset (all its parts at once), then the rest
-	Staged stage(chunks::Coordinates c, chunks::Images images);
+	// A chunk put on the map, in two parts : its tileset (all its parts at once, a part a step), then the rest
+	class Parts;
 	void commit(Staged staged);
-	void unload(chunks::Coordinates c);
-	void loadNow(chunks::Coordinates c);
+	// The streaming of the engine (ska::streaming::ChunkStreamer) asks
+	void request(std::uint64_t id, chunks::Coordinates c) override;
+	std::optional<std::pair<std::uint64_t, chunks::Images>> prepared() override;
+	chunks::Images read(chunks::Coordinates c) override;
+	std::unique_ptr<ska::streaming::ChunkStaging> stage(chunks::Coordinates c, chunks::Images images) override;
+	void unload(chunks::Coordinates c) override;
+	ska::streaming::ChunkGeneration* generation() override;
+	void order(std::vector<chunks::Coordinates>::iterator first, std::vector<chunks::Coordinates>::iterator last) override;
+	void writtenAtOnce(chunks::Coordinates c, std::chrono::milliseconds time) override;
 	// An infinite world : its chunks written as the player comes near them
 	void openGenerator();
 	bool generating() const { return m_generator != nullptr && m_grid.single.empty(); }
-	bool ready(chunks::Coordinates c);
 	void buildWalls(chunks::Coordinates c, Chunk& chunk);
 	// The outline of the water of a chunk (the player surfs in it : touching it starts or stops surfing), on the edges
 	// between water and ground, the ones with the chunks around too : made again when they come or leave
@@ -202,15 +209,9 @@ private:
 
 	chunks::Grid m_grid{ 1, 1, 1, 1, {} };
 	std::map<chunks::Coordinates, std::unique_ptr<Chunk>> m_chunks;
-	// Asked to the queue (by request id), prepared and not on the map yet
 	std::unique_ptr<chunks::PrepareQueue> m_queue;
-	std::map<std::uint64_t, chunks::Coordinates> m_pending;
-	// A map about to be entered : its chunks not written yet (prepare)
-	std::vector<chunks::Coordinates> m_awaited;
-	std::map<chunks::Coordinates, chunks::Images> m_ready;
-	std::optional<Staged> m_staged;
-	std::optional<Staging> m_staging;
-	std::uint64_t m_lastRequest = 0;
+	// Which chunks come and leave, when (after m_grid)
+	ska::streaming::ChunkStreamer<chunks::Images> m_streaming;
 	// The files of the chunks of this world
 	std::map<chunks::Coordinates, chunks::Paths> m_paths;
 	std::map<chunks::Coordinates, int> m_zones;
