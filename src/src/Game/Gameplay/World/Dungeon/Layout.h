@@ -82,6 +82,8 @@ namespace dungeon {
 		// (Drawn from the seed)
 		std::vector<Guardian> champions, bosses;
 		std::vector<std::string> types;
+		// The puzzles of its rooms, one after the other (PuzzleOf)
+		std::vector<int> puzzles;
 		// The abilities its masterpiece asks for : the two its land's small dungeons teach (Levels/dungeon.miniska SMALL_TOOLS)
 		std::vector<std::string> abilities;
 		int width = 4;
@@ -89,6 +91,8 @@ namespace dungeon {
 	};
 	// The abilities of the dungeons (Levels/abilities.miniska) and the type of Pokemon each asks for : its nest ("" : the tool alone)
 	bool IsAbility(const std::string& obstacle);
+	// The puzzle of a room by its name (Levels/puzzle.miniska : its number), -1 : none of that name
+	int PuzzleOf(const std::string& name);
 	// Who clears an obstacle : the type of its nest ("" : nobody needed)
 	std::string HelperOf(const std::string& obstacle);
 	// The faction of a region (the same as Levels/faction.miniska factionOf)

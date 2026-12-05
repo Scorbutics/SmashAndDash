@@ -1,4 +1,5 @@
 // The plans of the dungeons : ctest -R sad_dungeon ; `sad_dungeon_test draw <seed>` draws one (tools/dungeon)
+#include <sstream>
 #include <algorithm>
 #include <filesystem>
 #include <array>
@@ -78,6 +79,21 @@ static void CheckErrors() {
 	fails("forge.ini", "wlid=3\n", "unknown key");
 	fails("forge.ini", "wild=3\n", "a second time");
 	fails("nests.ini", "Glace=abc\n", "is not a number");
+	// A puzzle mistyped
+	std::filesystem::remove_all(folder);
+	std::filesystem::copy(SAD_DUNGEONS, folder);
+	auto forge = std::stringstream{};
+	forge << std::ifstream{ folder / "forge.ini" }.rdbuf();
+	auto text = forge.str();
+	text.replace(text.find("puzzles=crucible"), 16, "puzzles=crucibel");
+	std::ofstream{ folder / "forge.ini" } << text;
+	auto error = std::string{};
+	try {
+		dungeon::LoadCatalog(folder.string());
+	} catch (const std::runtime_error& e) {
+		error = e.what();
+	}
+	Expect(error.find("forge.ini:") != std::string::npos && error.find("is not a puzzle") != std::string::npos, "the error of a puzzle mistyped : " + error);
 	std::filesystem::remove_all(folder);
 }
 

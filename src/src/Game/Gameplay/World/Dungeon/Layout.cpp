@@ -334,6 +334,13 @@ const char* dungeon::KindOf(const int faction) {
 	return Kinds[faction];
 }
 
+int dungeon::PuzzleOf(const std::string& name) {
+	// (In the order of their numbers : Levels/puzzle.miniska)
+	static constexpr const char* Names[] = { "hedges", "lianas", "tides", "crucible", "mosaic", "circuit", "magnets", "flash", "spark", "charge" };
+	const auto found = std::find(std::begin(Names), std::end(Names), name);
+	return found == std::end(Names) ? -1 : static_cast<int>(found - std::begin(Names));
+}
+
 int dungeon::FactionOf(const int rx, const int ry) {
 	const auto cx = rx / 2;
 	const auto cy = ry / 2;

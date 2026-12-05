@@ -344,38 +344,28 @@ std::vector<int> dungeon::TowerDesigns(const Layout& layout, const Place& place)
 	return result;
 }
 
+namespace {
+	// Its treasure, or a fight room that does not close ; never a room with stairs
+	bool HasPuzzle(const dungeon::Layout& layout, const int room) {
+		const auto kind = layout.rooms[static_cast<std::size_t>(room)].kind;
+		if (kind != dungeon::RoomKind::Treasure && (kind != dungeon::RoomKind::Fight || dungeon::Locks(layout, room))) {
+			return false;
+		}
+		return std::none_of(layout.doors.begin(), layout.doors.end(), [room](const auto& door) { return door.stairs && (door.from == room || door.to == room); });
+	}
+}
+
 int dungeon::RoomPuzzle(const Layout& layout, const Place& place, const int room) {
-	const auto kind = layout.rooms[static_cast<std::size_t>(room)].kind;
-	if (kind != RoomKind::Treasure && (kind != RoomKind::Fight || Locks(layout, room))) {
+	if (!HasPuzzle(layout, room)) {
 		return -1;
 	}
-	for (const auto& door : layout.doors) {
-		if (door.stairs && (door.from == room || door.to == room)) {
-			return -1;
-		}
+	// (Those of its theme, one after the other : Data/Dungeons)
+	auto before = 0;
+	for (auto i = 0; i < room; i++) {
+		before += HasPuzzle(layout, i) ? 1 : 0;
 	}
-	// (Its theme : 0 the workshop, the mosaic ; the tree, the hedges and the lianas ; the forge, the crucible ; the cave, the tides)
-	switch (place.theme.faction) {
-	case 0: return 4;
-	case 2: return 3;
-	case 3: return 2;
-	case 4: {
-		// (The circuit, the magnets, the flash, the spark, the charge, one after the other)
-		auto before = 0;
-		for (auto i = 0; i < room; i++) {
-			before += RoomPuzzle(layout, place, i) >= 0 ? 1 : 0;
-		}
-		return 5 + static_cast<int>((layout.seed / 3 + static_cast<std::uint64_t>(before)) % 5);
-	}
-	default: {
-		// (One after the other)
-		auto before = 0;
-		for (auto i = 0; i < room; i++) {
-			before += RoomPuzzle(layout, place, i) >= 0 ? 1 : 0;
-		}
-		return static_cast<int>((layout.seed / 3 + static_cast<std::uint64_t>(before)) % 2);
-	}
-	}
+	const auto& own = place.theme.puzzles;
+	return own[static_cast<std::size_t>((layout.seed / 3 + static_cast<std::uint64_t>(before)) % own.size())];
 }
 
 std::pair<int, int> dungeon::Spot(const Layout& layout, const Place& place, const int room, const int which) {

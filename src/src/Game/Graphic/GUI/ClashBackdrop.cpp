@@ -108,7 +108,7 @@ namespace {
 		const auto& b = land.backdrop;
 		canvas.fill(Wash(b.far, alpha), ska::Rectangle{ 0, 0, screen.x, bottom });
 		const auto shift = offset.x / 3;
-		if (b.land == "forge") {
+		if (b.land == FarLand::Forge) {
 			// Courses of bricks, then the mouths of the furnaces that breathe
 			for (auto row = 0; row * 26 < bottom; row++) {
 				canvas.fill(Wash(b.near, alpha), ska::Rectangle{ 0, row * 26, screen.x, 3 });
@@ -165,7 +165,7 @@ namespace {
 		const auto column = [&land](int x, float top, const std::array<std::uint8_t, 4>& color) { Column(land, x, top, color); };
 		// A wall up to the top of the screen
 		canvas.fill(Wash(b.far, alpha), ska::Rectangle{ 0, 0, screen.x, bottom });
-		if (b.land == "room") {
+		if (b.land == FarLand::Room) {
 			const auto shift = offset.x / 3;
 			for (auto x = -80; x < screen.x + 80; x += 132) {
 				canvas.fill(Wash(b.near, alpha), ska::Rectangle{ x + shift, 0, 18, bottom });
@@ -208,7 +208,7 @@ namespace {
 			const auto slide = static_cast<float>(offset.x) / (layer == 0 ? 4.F : 2.F);
 			const auto tall = h * (layer == 0 ? 1.F : 0.62F);
 			const auto seed = 80 + layer * 3;
-			if (b.land == "sea") {
+			if (b.land == FarLand::Sea) {
 				if (layer == 0) {
 					// An island far away
 					for (auto x = 0; x < screen.x; x += LandStep) {
@@ -230,15 +230,15 @@ namespace {
 			for (auto x = 0; x < screen.x; x += LandStep) {
 				const auto u = static_cast<float>(x) - slide;
 				auto rise = 0.F;
-				if (b.land == "peaks") {
+				if (b.land == FarLand::Peaks) {
 					// Sharp summits : folds of noise
 					const auto fold = 1.F - std::abs(2.F * noise(u / 150.F, seed) - 1.F);
 					rise = 0.05F + 0.24F * fold * fold + 0.025F * noise(u / 28.F, seed + 1);
-				} else if (b.land == "dunes") {
+				} else if (b.land == FarLand::Dunes) {
 					// Long backs, a sharper side
 					const auto wave = noise(u / 260.F + 0.35F * noise(u / 110.F, seed + 1), seed);
 					rise = 0.03F + 0.13F * wave * wave;
-				} else if (b.land == "forest") {
+				} else if (b.land == FarLand::Forest) {
 					// A line of round crowns over the hills
 					const auto crown = std::abs(std::sin(u / (layer == 0 ? 15.F : 23.F) + 3.F * noise(u / 80.F, seed + 1)));
 					rise = 0.07F + 0.07F * noise(u / 210.F, seed) + 0.035F * crown;
@@ -248,7 +248,7 @@ namespace {
 				const auto top = horizon - tall * rise;
 				column(x, top, color);
 				// Its crest : the snow on the summits, the light on the backs
-				const auto snow = b.land == "peaks" ? std::max(0.F, tall * (rise - 0.19F)) : (layer == 0 ? 0.F : 3.F);
+				const auto snow = b.land == FarLand::Peaks ? std::max(0.F, tall * (rise - 0.19F)) : (layer == 0 ? 0.F : 3.F);
 				if (snow > 0.F && b.crest[3] > 0) {
 					canvas.fill(Wash(b.crest, alpha), ska::Rectangle{ x, static_cast<int>(top), LandStep, static_cast<int>(snow) + 1 });
 				}
@@ -287,18 +287,17 @@ void ClashArena::renderSky(Ui::Canvas& canvas, float alpha, ska::Point<int> offs
 
 void ClashArena::renderLand(Ui::Canvas& canvas, float alpha, ska::Point<int> offset, float horizon) const {
 	const auto& b = m_stage.turn.backdrop;
-	if (b.land.empty()) {
+	if (b.land == FarLand::None) {
 		return;
 	}
 	const auto land = Land{ canvas, alpha, offset, horizon, screenSize(), b, m_time, static_cast<int>(horizon) + 4 };
-	if (b.land == "hollow") {
-		Hollow(land);
-	} else if (b.land == "forge" || b.land == "workshop") {
-		Indoors(land);
-	} else if (b.land == "cave" || b.land == "room") {
-		Walls(land);
-	} else {
-		Ranges(land);
+	switch (b.land) {
+	case FarLand::Hollow: Hollow(land); break;
+	case FarLand::Forge:
+	case FarLand::Workshop: Indoors(land); break;
+	case FarLand::Cave:
+	case FarLand::Room: Walls(land); break;
+	default: Ranges(land); break;
 	}
 }
 

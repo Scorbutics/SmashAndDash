@@ -106,6 +106,13 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 				theme.champions = Guardians(value);
 			} else if (key == "bosses") {
 				theme.bosses = Guardians(value);
+			} else if (key == "puzzles") {
+				for (const auto& puzzle : Split(value)) {
+					if (PuzzleOf(puzzle) < 0) {
+						throw std::invalid_argument{ "\"" + puzzle + "\" is not a puzzle (Layout.cpp PuzzleOf)" };
+					}
+					theme.puzzles.push_back(PuzzleOf(puzzle));
+				}
 			} else if (key == "abilities") {
 				theme.abilities = Split(value);
 			} else if (key == "chipset") {
@@ -124,6 +131,7 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 		need(!theme.wild.empty(), "no wild");
 		need(!theme.champions.empty(), "no champions");
 		need(!theme.bosses.empty(), "no bosses");
+		need(!theme.puzzles.empty(), "no puzzles");
 		for (const auto& type : theme.types) {
 			need(theme.nests.count(type) != 0, "the type " + type + " has no nest (nests.ini)");
 		}

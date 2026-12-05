@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "Base/IO/Readers/IniReader.h"
 #include "Core/State/StateBase.h"
 #include "../../Graphic/GUI/Canvas.h"
 #include "Core/Data/Events/InputKeyEvent.h"
@@ -47,6 +48,8 @@ private:
 	bool onMouse(ska::InputMouseEvent& event);
 	bool onGameEvent(ska::GameEvent& event);
 	void choose(const Entry& entry);
+	// A text of the title (Data/Ui/title.ini)
+	std::string text(const std::string& key) const;
 	void listEntries();
 	// The removal of a save : asked, then answered (0 : kept, 1 : removed)
 	void askRemoval(const std::string& save);
@@ -86,4 +89,5 @@ private:
 	ska::Texture m_clouds;
 	ska::Texture m_hero;
 	Ui::Layer m_layer;
+	ska::IniReader m_texts;
 };

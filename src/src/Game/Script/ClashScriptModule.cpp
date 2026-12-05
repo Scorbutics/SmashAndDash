@@ -276,11 +276,15 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	});
 	backdrop("land", [colour](TurnBackdrop& b, const std::vector<ska::NodeValue>& p) {
 		const auto& kind = *p[0].nodeval<ska::StringShared>();
-		if (kind != "" && kind != "hills" && kind != "forest" && kind != "peaks" && kind != "dunes" && kind != "sea" && kind != "cave" && kind != "room" && kind != "hollow" &&
-			kind != "forge" && kind != "workshop") {
-			throw std::runtime_error("unknown land \"" + kind + "\" (hills, forest, peaks, dunes, sea, cave, room, hollow, forge, workshop)");
+		const auto found = std::find(FarLandNames.begin(), FarLandNames.end(), kind);
+		if (found == FarLandNames.end()) {
+			auto known = std::string{};
+			for (const auto* name : FarLandNames) {
+				known += *name == '\0' ? "" : (known.empty() ? "" : ", ") + std::string{ name };
+			}
+			throw std::runtime_error("unknown land \"" + kind + "\" (" + known + ")");
 		}
-		b.land = kind;
+		b.land = static_cast<FarLand>(found - FarLandNames.begin());
 		b.far = colour(p[1]);
 		b.near = colour(p[2]);
 		b.crest = colour(p[3]);

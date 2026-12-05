@@ -23,6 +23,12 @@ namespace {
 	// (ms) "Oui" can be under the "Supprimer" button : a double click does not remove
 	constexpr unsigned int ConfirmClickDelay = 500;
 
+	// "text" (Data/Ui/title.ini), its "{name}" replaced
+	std::string Fill(std::string text, const std::string& name, const std::string& value) {
+		const auto at = text.find("{" + name + "}");
+		return at == std::string::npos ? text : text.replace(at, name.size() + 2, value);
+	}
+
 	bool Inside(const ska::Rectangle& box, const ska::InputContextManager& icm) {
 		const auto& position = icm.getRanges()[ska::MousePos];
 		return position.x >= box.x && position.x < box.x + box.w && position.y >= box.y && position.y < box.y + box.h;
@@ -52,7 +58,12 @@ StateTitle::StateTitle(PokemonGameEventDispatcher& ged, std::function<void(const
 	ska::SubObserver<ska::InputMouseEvent>(std::bind(&StateTitle::onMouse, this, std::placeholders::_1), ged),
 	ska::SubObserver<ska::GameEvent>(std::bind(&StateTitle::onGameEvent, this, std::placeholders::_1), ged),
 	m_start(std::move(start)),
-	m_layer([this](Ui::Canvas& canvas) { render(canvas); }, GUI_DEFAULT_DISPLAY_PRIORITY + 10) {
+	m_layer([this](Ui::Canvas& canvas) { render(canvas); }, GUI_DEFAULT_DISPLAY_PRIORITY + 10),
+	m_texts("./Data/Ui/title.ini") {
+	for (const auto* key : { "name", "motto", "continue", "no_world", "on_map", "new_game", "new_game_detail", "remove", "menu_keys", "remove_question",
+		"remove_warning", "remove_no", "remove_yes", "remove_keys", "not_removed", "generating", "loading", "seed", "failed" }) {
+		text(key);
+	}
 	m_backdrop.load("Menu/title/backdrop.png");
 	m_clouds.load("Menu/title/clouds.png");
 	m_hero.load("Menu/title/hero.png");
@@ -63,15 +74,19 @@ StateTitle::StateTitle(PokemonGameEventDispatcher& ged, std::function<void(const
 	listEntries();
 }
 
+std::string StateTitle::text(const std::string& key) const {
+	return m_texts.get<std::string>("Title " + key);
+}
+
 void StateTitle::listEntries() {
 	m_entries.clear();
 	for (const auto& slot : SaveSlots::List()) {
 		if (m_entries.size() >= MaxSaves) {
 			break;
 		}
-		m_entries.push_back(Entry{ "Continuer : " + slot.name, slot.map.empty() ? "Son monde n'est pas encore généré" : "Sur la carte " + slot.map, slot.name });
+		m_entries.push_back(Entry{ Fill(text("continue"), "save", slot.name), slot.map.empty() ? text("no_world") : Fill(text("on_map"), "map", slot.map), slot.name });
 	}
-	m_entries.push_back(Entry{ "Nouvelle partie", "Un nouveau monde, généré pour vous", "" });
+	m_entries.push_back(Entry{ text("new_game"), text("new_game_detail"), "" });
 	m_choices.setCount(m_entries.size());
 }
 
@@ -146,7 +161,7 @@ void StateTitle::askRemoval(const std::string& save) {
 void StateTitle::answerRemoval(bool remove) {
 	const auto selected = m_choices.selected();
 	if (remove && !SaveSlots::Remove(m_removed)) {
-		m_notice = "La partie " + m_removed + " n'a pas pu être supprimée";
+		m_notice = Fill(text("not_removed"), "save", m_removed);
 	}
 	listEntries();
 	// A new list : the key or the click that answered does not choose a save
@@ -263,10 +278,10 @@ void StateTitle::renderBackground(Ui::Canvas& canvas) const {
 	const auto top = h * 7 / 100;
 	const auto motto = Ui::LargeText() ? 490 : 390;
 	canvas.stretch("stroke.banner", ska::Rectangle{ w / 2 - 370, top - 8, 740, 132 }, Theme::color("ink", 240));
-	canvas.text("Smash & Dash", Style(82, Theme::color("paper.sheet"), 1), w / 2, top - 2, Ui::Align::Center);
+	canvas.text(text("name"), Style(82, Theme::color("paper.sheet"), 1), w / 2, top - 2, Ui::Align::Center);
 	canvas.stretch("stroke.line", ska::Rectangle{ w / 2 - 190, top + 100, 380, 10 }, Theme::color("seal"));
 	canvas.panel("scrap", ska::Rectangle{ w / 2 - motto / 2, top + 122, motto, 46 });
-	canvas.text("Un monde nouveau à chaque partie", Style(21, Theme::color("ink"), 2), w / 2, top + 129, Ui::Align::Center);
+	canvas.text(text("motto"), Style(21, Theme::color("ink"), 2), w / 2, top + 129, Ui::Align::Center);
 }
 
 void StateTitle::renderMenu(Ui::Canvas& canvas) const {
@@ -279,28 +294,28 @@ void StateTitle::renderMenu(Ui::Canvas& canvas) const {
 		if (!m_entries[i].save.empty()) {
 			const auto button = removeBox(i);
 			canvas.panel("pencil", button);
-			canvas.text("Supprimer", Style(16, Theme::color("seal"), 2), button.x + button.w / 2, button.y + button.h / 2 - 12, Ui::Align::Center);
+			canvas.text(text("remove"), Style(16, Theme::color("seal"), 2), button.x + button.w / 2, button.y + button.h / 2 - 12, Ui::Align::Center);
 		}
 	}
 	if (!m_notice.empty()) {
 		canvas.text(m_notice, Style(18, Theme::color("seal"), 2), m_screen.x / 2 + 90, m_screen.y - 58, Ui::Align::Center);
 	}
-	canvas.text("W / S : choisir    Entrée : valider    Retour arrière : supprimer", Style(17, Theme::color("ink"), 2), m_screen.x / 2 + 90, m_screen.y - 34, Ui::Align::Center);
+	canvas.text(text("menu_keys"), Style(17, Theme::color("ink"), 2), m_screen.x / 2 + 90, m_screen.y - 34, Ui::Align::Center);
 }
 
 void StateTitle::renderConfirm(Ui::Canvas& canvas) const {
 	const auto first = confirmBox(0);
 	const auto question = ska::Rectangle{ first.x, first.y - 96, first.w, 82 };
 	canvas.panel("scrap", question);
-	canvas.text("Supprimer la partie " + m_removed + " ?", Style(23, Theme::color("ink"), 1), question.x + question.w / 2, question.y + 10, Ui::Align::Center);
-	canvas.text("Son monde et sa progression seront perdus", Style(17, Theme::color("seal"), 2), question.x + question.w / 2, question.y + 44, Ui::Align::Center);
-	const char* labels[ConfirmChoices] = { "Non, la garder", "Oui, la supprimer" };
+	canvas.text(Fill(text("remove_question"), "save", m_removed), Style(23, Theme::color("ink"), 1), question.x + question.w / 2, question.y + 10, Ui::Align::Center);
+	canvas.text(text("remove_warning"), Style(17, Theme::color("seal"), 2), question.x + question.w / 2, question.y + 44, Ui::Align::Center);
+	const std::string labels[ConfirmChoices] = { text("remove_no"), text("remove_yes") };
 	for (auto i = 0u; i < ConfirmChoices; i++) {
 		const auto box = confirmBox(i);
 		Sheet(canvas, box, i == m_confirm.selected());
 		canvas.text(labels[i], Style(21, Theme::color("ink"), 1), box.x + 22, box.y + 16, Ui::Align::Left);
 	}
-	canvas.text("W / S : choisir    Entrée : valider    Échap : annuler", Style(17, Theme::color("ink"), 2), m_screen.x / 2 + 90, m_screen.y - 34, Ui::Align::Center);
+	canvas.text(text("remove_keys"), Style(17, Theme::color("ink"), 2), m_screen.x / 2 + 90, m_screen.y - 34, Ui::Align::Center);
 }
 
 void StateTitle::renderLoading(Ui::Canvas& canvas) const {
@@ -310,14 +325,14 @@ void StateTitle::renderLoading(Ui::Canvas& canvas) const {
 	const auto y = m_screen.y * 50 / 100;
 	canvas.panel("sheet", ska::Rectangle{ x, y, w, h });
 	if (m_mode == Mode::Failed) {
-		canvas.text("Le monde n'a pas pu être généré", Style(22, Theme::color("seal"), 1), x + w / 2, y + 22, Ui::Align::Center);
+		canvas.text(text("failed"), Style(22, Theme::color("seal"), 1), x + w / 2, y + 22, Ui::Align::Center);
 		canvas.text(m_error.substr(0, 70), Style(17, Theme::color("graphite"), 2), x + w / 2, y + 60, Ui::Align::Center);
 		return;
 	}
 	const auto generating = m_writer != nullptr;
-	canvas.text(generating ? "Génération du monde" : "Chargement", Style(25, Theme::color("ink"), 1), x + w / 2, y + 14, Ui::Align::Center);
+	canvas.text(text(generating ? "generating" : "loading"), Style(25, Theme::color("ink"), 1), x + w / 2, y + 14, Ui::Align::Center);
 	if (generating) {
-		canvas.text("Graine " + std::to_string(m_seed) + " · " + m_writer->stage(), Style(17, Theme::color("graphite"), 2), x + w / 2, y + 48, Ui::Align::Center);
+		canvas.text(Fill(Fill(text("seed"), "seed", std::to_string(m_seed)), "stage", m_writer->stage()), Style(17, Theme::color("graphite"), 2), x + w / 2, y + 48, Ui::Align::Center);
 	}
 	// The progress bar
 	auto bar = Ui::Bar{};
