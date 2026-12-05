@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -9,4 +10,6 @@
 namespace goldens {
 	std::vector<std::string> Finite();
 	std::vector<std::string> Infinite();
+	// The files of the region of the first village, built in a window "margin" blocks around it, summed up : a line a file
+	std::vector<std::string> StartRegionFiles(std::int64_t seed, int margin);
 }

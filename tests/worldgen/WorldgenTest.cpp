@@ -15,6 +15,7 @@
 #include "Game/Gameplay/World/Generation/Chipset.h"
 #include "Game/Gameplay/World/Generation/Infinite.h"
 #include "Game/Gameplay/World/Generation/Layers.h"
+#include "Game/Gameplay/World/Generation/Region.h"
 
 namespace {
 	const char* const FiniteFile = "tests/worldgen/golden.txt";
@@ -64,6 +65,39 @@ TEST_CASE("the finite world is the golden one") {
 
 TEST_CASE("the infinite world is the golden one") {
 	Compare(InfiniteFile, goldens::Infinite());
+}
+
+// A region is the same whatever is built around it : every value of the infinite world a pure function of the block
+TEST_CASE("the terrain of a region alone is the terrain of the same blocks inside a bigger window") {
+	auto world = worldgen::Infinite{ 7 };
+	const auto start = world.start();
+	const auto center = world.village(start.first, start.second)->v.center;
+	const auto at = worldgen::RegionOf(center.first, center.second);
+	const auto x0 = at.first * worldgen::Region, y0 = at.second * worldgen::Region;
+	const auto alone = world.area(x0, y0, x0 + worldgen::Region, y0 + worldgen::Region);
+	// (Another world, other caches, the region off the middle of the window)
+	const auto big = worldgen::Infinite{ 7 }.area(x0 - 97, y0 - 41, x0 + worldgen::Region + 133, y0 + worldgen::Region + 58);
+	auto different = 0;
+	for (auto y = y0; y < y0 + worldgen::Region; y++) {
+		for (auto x = x0; x < x0 + worldgen::Region; x++) {
+			different += alone.at(x, y).ground != big.at(x, y).ground || alone.at(x, y).level != big.at(x, y).level;
+		}
+	}
+	CHECK(different == 0);
+	auto stairs = std::vector<worldgen::Block>{};
+	for (const auto& [x, y] : big.stairs) {
+		if (x >= x0 && x < x0 + worldgen::Region && y >= y0 && y < y0 + worldgen::Region) {
+			stairs.push_back({ x, y });
+		}
+	}
+	CHECK(!alone.stairs.empty());
+	CHECK(stairs == alone.stairs);
+}
+
+TEST_CASE("a region built in a wider window writes the same files") {
+	const auto files = goldens::StartRegionFiles(7, worldgen::BuildMargin);
+	CHECK(!files.empty());
+	CHECK(goldens::StartRegionFiles(7, worldgen::BuildMargin + worldgen::Chunk) == files);
 }
 
 TEST_CASE("a peak of the Beyond : its zone up to 10 levels higher at its summit, less down its slopes ; a land's peak : its zone the same") {

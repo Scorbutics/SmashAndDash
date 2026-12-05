@@ -644,6 +644,19 @@ namespace {
 		}
 	}
 
+	// The files of the world of a region, summed up
+	void WriteFiles(Out& out, const std::string& head, const worldgen::World& world, const worldgen::Cell2& at) {
+		const auto folder = OwnFolder{ "region" };
+		auto images = worldgen::TileImages{ TheAtlas(), world.tiles() };
+		const auto corr = worldgen::ReadPng("Resources/Chipsets/corr.png");
+		for (const auto& [cx, cy] : world.chunks()) {
+			worldgen::WriteRegionChunk(world, images, corr, "Resources/Chipsets/tile_scripts", folder.path.string(), "./World/", cx, cy);
+		}
+		worldgen::WriteRegionRooms(world, images, corr, "Resources/Chipsets/tile_scripts", folder.path.string(), "./World/",
+			"chipset_rooms_" + std::to_string(at.first) + "_" + std::to_string(at.second));
+		Files(out, head, folder.path);
+	}
+
 	// A region written whole : its window, its plan, its world and its files
 	void Region(Out& out, std::int64_t seed, const worldgen::Cell2& at) {
 		const auto [rx, ry] = at;
@@ -717,15 +730,7 @@ namespace {
 			out.push_back(Line("rroom", pre, room.name, RoomSums(room, name)));
 		}
 
-		const auto folder = OwnFolder{ "region" };
-		auto images = worldgen::TileImages{ TheAtlas(), world->tiles() };
-		const auto corr = worldgen::ReadPng("Resources/Chipsets/corr.png");
-		for (const auto& [cx, cy] : world->chunks()) {
-			worldgen::WriteRegionChunk(*world, images, corr, "Resources/Chipsets/tile_scripts", folder.path.string(), "./World/", cx, cy);
-		}
-		worldgen::WriteRegionRooms(*world, images, corr, "Resources/Chipsets/tile_scripts", folder.path.string(), "./World/",
-			"chipset_rooms_" + std::to_string(rx) + "_" + std::to_string(ry));
-		Files(out, "rfile " + pre, folder.path);
+		WriteFiles(out, "rfile " + pre, *world, at);
 	}
 }
 
@@ -749,5 +754,16 @@ std::vector<std::string> goldens::Infinite() {
 		Region(out, 7, at);
 	}
 	InfiniteWorld(out, 42);
+	return out;
+}
+
+std::vector<std::string> goldens::StartRegionFiles(const std::int64_t seed, const int margin) {
+	auto infinite = worldgen::Infinite{ seed };
+	const auto at = StartRegion(infinite);
+	// (The world of a region reads the plan of its builder)
+	const auto region = worldgen::RegionBuilder{ infinite, at.first, at.second, margin };
+	const auto world = region.build(TheShapes(), Templates());
+	auto out = Out{};
+	WriteFiles(out, "file", *world, at);
 	return out;
 }
