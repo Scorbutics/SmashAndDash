@@ -78,3 +78,27 @@ def home(g, t):
     g.eval(f'Engine.script("./Levels/bramble.miniska", ["place", "{x}", "{y}", "12"])\nDev.reply("")')
     g.wait(300)
     t.check("not again at once", len(there()) == 1, there())
+
+
+def closed(g, t):
+    """The thicket is walked into by no side, however the player comes at it (between two bushes) : its clearing is closed."""
+    g.speed(10)
+    g.warp(*PLACE)
+    _scene(g, t.seed, quiet=True)
+    x, y = _thicket(g)
+    g.eval(f'Bag.remove({Hook}, Bag.count({Hook}))\nDev.reply("")')
+    # (From two blocks away on each side : the key towards it, after a few steps aside, more or less of them)
+    sides = (((x + 2, y), "A", ("W", "S")), ((x - 2, y), "D", ("W", "S")), ((x, y - 2), "S", ("A", "D")), ((x, y + 2), "W", ("A", "D")))
+    inside = []
+    for (bx, by), towards, aside in sides:
+        for key in aside:
+            for steps in range(1, 17):
+                g.warp(f"w_{bx // 40}_{by // 40}", bx % 40, by % 40)
+                g.press(key, steps)
+                g.press(towards, 50)
+                g.close()
+                # (Its feet, 22 pixels square at the bottom of its block : their middle in the clearing, between the bushes included)
+                px, py = g.position()
+                if x * 48 <= px + 24 <= (x + 1) * 48 and y * 48 - 12 <= py + 36 <= (y + 1) * 48:
+                    inside.append((towards, key, steps))
+    t.check("no way in", not inside, inside[:6])

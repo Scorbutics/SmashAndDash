@@ -761,13 +761,15 @@ namespace {
 			910, 911, 912, 913, 914, 915, 917, 934, 935, 936, 937, 961,
 			// The hedges, the brambles, the curtains of lianas, the water of a basin, a log, a rock, the slag
 			962, 963, 965, 967, 968, 969, 973,
+			// A bush of a thicket (Levels/bramble.miniska) : with its own body, the player slipped between two of them, one above the
+			// other (23 pixels, its feet 22)
+			1062,
 			// The pillars of the tower (its puzzles : what is drawn of them is walked around by the block)
 			1043, 1049, 1050, 1051, 1052 };
 		return closing.count(-sprite) != 0;
 	}
 	// The abilities (Levels/abilities.miniska) as the obstacles on the way of a masterpiece : the brambles, the boulder, the fossil, the updraft,
-	// the burrow, the stone, the ice wall, the basin, placed by Levels/dungeon.miniska (outdoors, the same pictures keep their own body : a
-	// thicket's bushes are walked around)
+	// the burrow, the stone, the ice wall, the basin, placed by Levels/dungeon.miniska (outdoors, those that stand alone keep their own body)
 	bool ClosesInDungeon(const int sprite, const std::string& script) {
 		return script == "Levels/dungeon.miniska" && -sprite >= 1062 && -sprite <= 1071;
 	}
