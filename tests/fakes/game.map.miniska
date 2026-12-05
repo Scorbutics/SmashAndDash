@@ -251,3 +251,4 @@ end
 paintedLands = function() : int[] do
 	return lands
 end
+footing = function(x: int, y: int) : int do return 0 end

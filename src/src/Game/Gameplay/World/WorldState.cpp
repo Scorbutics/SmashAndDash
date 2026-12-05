@@ -722,6 +722,10 @@ namespace {
 	}
 }
 
+int WorldState::footing(const int x, const int y) {
+	return m_streamer != nullptr && outdoors() ? m_streamer->footingAt(x, y) : WorldStreamer::Ground;
+}
+
 bool WorldState::snapshot(const std::string& name) {
 	saveGame();
 	const auto save = std::filesystem::path{ SaveDirectory() + m_saveManager.getPathName() };

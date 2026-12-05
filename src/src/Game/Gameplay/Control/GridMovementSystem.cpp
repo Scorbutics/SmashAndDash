@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GridMovementSystem.h"
+#include "../World/WorldStreamer.h"
 #include "Scripting/ScriptVM.h"
 #include "../Mobs/WildPokemonComponent.h"
 #include <cmath>
@@ -400,7 +401,15 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 	const auto straight = moving && (dx == 0 || dy == 0);
 	const auto direction = !straight ? -1 : (dx > 0 ? 1 : dx < 0 ? 3 : dy > 0 ? 0 : 2);
 
-	const auto speed = blockSize * 1000.F / static_cast<float>(running ? RunStep : WalkStep) * grid.pace;
+	// What its feet are on (the massif : its ice slides, its drifts are slow ; WorldStreamer::footingAt)
+	auto footing = static_cast<int>(WorldStreamer::Ground);
+	if (controlled && m_entities.hasComponent<ska::cp::HitboxComponent>(entity)) {
+		const auto feet = m_worldState.getSpace().shapeBox(m_entities.getComponent<ska::cp::HitboxComponent>(entity).shapeIndex);
+		footing = m_worldState.footing(static_cast<int>((feet.l + feet.r) / 2. / blockSize), static_cast<int>((feet.b + feet.t) / 2. / blockSize));
+	}
+	const auto onIce = footing == WorldStreamer::Ice;
+	const auto inDrift = footing == WorldStreamer::Drift;
+	const auto speed = blockSize * 1000.F / static_cast<float>(running ? RunStep : WalkStep) * grid.pace * (onIce ? IceSpeed : inDrift ? DriftSpeed : 1.F);
 	auto target = ska::Point<float>{ static_cast<float>(dx), static_cast<float>(dy) };
 	if (dx != 0 && dy != 0) {
 		target.x *= 0.7071F;
@@ -456,10 +465,10 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 
 	// Its velocity goes towards the one of the keys in a few frames
 	const auto dt = static_cast<float>(ellapsedTime);
-	const auto rate = 1.F - std::exp(-dt / (moving ? Accel : Decel));
+	const auto rate = 1.F - std::exp(-dt / (onIce ? (moving ? IceAccel : IceDecel) : (moving ? Accel : Decel)));
 	grid.velocity.x += (target.x - grid.velocity.x) * rate;
 	grid.velocity.y += (target.y - grid.velocity.y) * rate;
-	if (!moving && std::abs(grid.velocity.x) + std::abs(grid.velocity.y) < 8.F) {
+	if (!moving && !onIce && std::abs(grid.velocity.x) + std::abs(grid.velocity.y) < 8.F) {
 		grid.velocity = {};
 	}
 

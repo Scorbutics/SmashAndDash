@@ -10,6 +10,7 @@
 //   pnj1069            a standing stone (Levels/spirit.miniska) : a tall weathered stone, faint marks carved on it, moss at its foot
 //   pnj1070            an ice wall closing a way in a masterpiece (Levels/abilities.miniska, climb : the crampons) : a slab of blue ice, icicles, frost
 //   pnj1071            the chain of a grate sunk into a basin (fish : the rod) : a round basin of stone, its water, an iron chain going down into it
+//   pnj1072            a snowdrift of a massif (WorldStreamer : laid over its snowy ground, the walk slow there) : a soft low heap of snow
 //   landmark_<kind>    the door of a small dungeon of a land (Graphic/GUI/Landmarks : Menu/landmarks/<kind>_petit.png), 5 x 6 blocks, its
 //                      opening at its foot in the middle : a hollow stump (arbre), an iron door in a rock (forge), the mouth of a sea cave
 //                      (grotte), a painter's hut (atelier)
@@ -108,6 +109,13 @@ export function build(THREE, S, options = {}) {
 	put(basin, S.box(0.06, 0.9, 0.06, "#5a4e4c", 0.3), 0, 0.68, -0.32);
 	for (let k = 0; k < 6; k++) { const link = S.part(new THREE.TorusGeometry(0.045, 0.015, 4, 8), "#4a4652", { flat: true }); link.position.set(0, 1.0 - k * 0.11, -0.22 + k * 0.03); link.rotation.y = k % 2 ? Math.PI / 2 : 0; basin.add(link); }
 	put(basin, S.blob(0.1, 0.03, 0.1, "#a8d4ec", { flat: true }), 0.02, 0.24, -0.06);
+
+	// The snowdrift of a massif (WorldStreamer : drawn over its snowy ground, the walk slow there) : a soft heap of snow, its shadows blue, low
+	const drift = group("pnj1072");
+	for (const [x, z, r, h] of [[-0.18, 0.05, 0.42, 0.2], [0.2, -0.05, 0.38, 0.17], [0.02, 0.16, 0.34, 0.14], [-0.3, -0.18, 0.22, 0.1], [0.32, 0.2, 0.2, 0.09]]) {
+		put(drift, S.blob(r, h, r * 0.8, "#f4f8fc", { facets: true }), x, h * 0.6, z);
+	}
+	for (const [x, z] of [[-0.05, 0.3], [0.28, 0.32]]) put(drift, S.blob(0.12, 0.03, 0.08, "#c4d8ec", { flat: true }), x, 0.02, z);
 
 	// The hollow stump : a wide cut trunk, its roots, a door of planks in its foot
 	const stump = group("arbre"); 
@@ -214,7 +222,7 @@ export function build(THREE, S, options = {}) {
 	for (const [x, y] of [[-0.9, 0.7], [1.1, 0.6]]) put(glass, S.blob(0.06, 0.06, 0.05, "#2a1a30"), x, y, 0.05);
 
 	S.ink(root);
-	const views = ["pnj1062", "pnj1063", "pnj1064", "pnj1065", "pnj1066", "pnj1067", "pnj1068", "pnj1069", "pnj1070", "pnj1071"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
+	const views = ["pnj1062", "pnj1063", "pnj1064", "pnj1065", "pnj1066", "pnj1067", "pnj1068", "pnj1069", "pnj1070", "pnj1071", "pnj1072"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
 	for (const kind of ["chateau", "mine", "champignons", "epave", "serre"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });
 	views.push({ name: "landmark_tour", part: "tour", size: [192, 384], tile: 48, oblique: 0.8, supersample: 3, target: [0, -3.4], ink: 1.4, brush: 1 });
 	for (const kind of ["poste", "campement"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });

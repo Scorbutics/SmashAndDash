@@ -604,6 +604,9 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	m_builder.bindField("homeY", [&worldState](std::vector<ska::NodeValue>) {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.homeBlock().y) };
 	});
+	m_builder.bindField("footing", [&worldState](std::vector<ska::NodeValue> params) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.footing(Int(params[0]), Int(params[1]))) };
+	});
 	m_builder.bindField("title", [&worldState](std::vector<ska::NodeValue> params) {
 		worldState.title(String(params[0]), String(params[1]));
 		return ska::NodeValue{};

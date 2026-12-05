@@ -117,3 +117,33 @@ def beyond(g, t):
         g.wait(1000)
         _quiet(g)
     t.check("then Artikodin on its cairn, met", g.eval('Dev.reply((Carnet.claimed("artikodin"): string))') == "true", t.logs("Wild pokemon 144") or t.logs("Battle : the side"))
+
+
+def ice(g, t):
+    """The massif of a peak of the Beyond : its ice slides (the trainer goes on once the key is let go), its ground does not (WorldStreamer
+    footingAt, GridMovementSystem IceAccel, IceDecel)."""
+    g.speed(10)
+    sx, sy = S["beyond_summit"]
+    g.warp(f"w_{sx // 40}_{sy // 40}", sx % 40, sy % 40 + 1)
+    _quiet(g)
+    run = g.eval(f'best = ""\nfor(y = {sy - 60}\n y < {sy + 60}\n y = y + 1) do\nfor(x = {sx - 60}\n x < {sx + 60}\n x = x + 1) do\n'
+                 'if best == "" && Map.footing(x, y) == 1\nk = 0\nwhile k < 14 && Map.footing(x + k, y) == 1 && Map.blockFree(x + k, y) do\nk = k + 1\nend\n'
+                 'if k >= 14\nbest = (x: string) + " " + (y: string)\nend\nend\nend\nend\nDev.reply(best)')
+    t.check("a run of its ice", bool(run))
+    if not run:
+        return
+    x, y = (int(v) for v in run.split())
+    column = lambda: int(g.eval('Dev.reply((Map.blockX(Engine.entity("trainer")): string))'))
+
+    def slide(block):
+        g.warp(f"w_{block[0] // 40}_{block[1] // 40}", block[0] % 40, block[1] % 40)
+        _scene(g, t.seed, quiet=True)
+        g.press("D", 30)
+        released = column()
+        g.wait(2000)
+        return column() - released
+
+    on_ice = slide((x, y))
+    t.check("on its ice, let go : it slides on", on_ice >= 2, on_ice)
+    on_ground = slide(tuple(S["place"]))
+    t.check("on the ground, let go : it stops", on_ground <= 1, on_ground)

@@ -81,6 +81,8 @@ paintLand = function(land: int) : int do return 0 end
 # A title at the top of the screen, as the name of a zone (its banner) : a masterpiece entered, a floor of it (Levels/titles.miniska) ;
 # the line under it ("" : none)
 title = function(name: string, line: string) do end
+# What the feet are on at a block of the world outdoors : 0 the ground, 1 the ice of a massif (the trainer slides), 2 a snowdrift (slow)
+footing = function(x: int, y: int) : int do return 0 end
 # How many blocks are painted, in the whole world (known in a room too)
 paintedBlocks = function() : int do return 0 end
 # The carnet de route (Data/Ui/menu.miniska) : what is painted around the player, a picture of width x height pixels, "scale" blocks a

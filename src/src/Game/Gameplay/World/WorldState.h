@@ -313,6 +313,8 @@ public:
 	// Carnet, the team, the PC, the painted world, the storm, the palette, the characters and wild Pokemon kept with the chunks). False : none
 	bool snapshot(const std::string& name);
 	bool restore(const std::string& name);
+	// What the feet are on outdoors (WorldStreamer::footingAt : 0 the ground, 1 the ice of a massif, 2 a snowdrift)
+	int footing(int x, int y);
 	// The chunks' characters of a restore not put back yet (at the next step)
 	bool restoring() const { return !m_chunksToRestore.empty(); }
 

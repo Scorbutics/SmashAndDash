@@ -65,6 +65,11 @@ public:
 	// The free walk of the player : the time (ms) to reach about 2/3 of its speed, to lose 2/3 of it
 	static constexpr float Accel = 45.F;
 	static constexpr float Decel = 35.F;
+	// On the ice of a massif (WorldStreamer::footingAt) : its speed comes and goes slowly (ms), a little faster ; in a snowdrift : slow
+	static constexpr float IceAccel = 600.F;
+	static constexpr float IceDecel = 2500.F;
+	static constexpr float IceSpeed = 1.15F;
+	static constexpr float DriftSpeed = 0.5F;
 	// The poses between the gaits of the free walk (ms) : setting off, pushing off into a run, braking (from a run to a stop ;
 	// 2/3 of it to a walk)
 	static constexpr unsigned int SetOffTime = 90;

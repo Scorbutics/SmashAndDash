@@ -116,6 +116,14 @@ public:
 	const borders::Borders* borders() const { return m_seed && m_grid.single.empty() ? m_borders.get() : nullptr; }
 	// The land whose peak the block is on (its region : Places::peaks), -1 : none
 	int peakAt(int x, int y) const;
+	// What the feet are on under the eternal snow of a peak (the massif) : 0 the ground as anywhere, 1 its ice (its water, frozen all year ;
+	// not an open pool) : the trainer slides, 2 a snowdrift (patches of its open snowy ground) : the walk is slow
+	enum Footing { Ground = 0, Ice = 1, Drift = 2 };
+	static constexpr int DriftSheet = 1072;
+	int footingAt(int x, int y);
+	// (Its open pools, patches of 6 blocks one in six ; its drifts, heaps of a smooth noise, about a tenth of its open snowy ground)
+	bool openPool(int x, int y) const;
+	bool driftPatch(int x, int y) const;
 	// A stair of a peak : iced, a wall (only climbs lead up : the dabs count ; <world>/peak_<rx>_<ry>.txt, written by the generator)
 	bool icedStair(int x, int y) const;
 	worldgen::Infinite* plan() const { return m_seed && m_grid.single.empty() ? m_heights.get() : nullptr; }

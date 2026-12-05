@@ -194,6 +194,29 @@ bool WorldStreamer::icedStair(const int x, const int y) const {
 	return found->second.count({ x, y }) > 0;
 }
 
+bool WorldStreamer::openPool(const int x, const int y) const {
+	constexpr auto Pool = 6;
+	constexpr auto OpenPools = 0.16;
+	return m_heights != nullptr && worldgen::H01(worldgen::FloorDiv(x, Pool), worldgen::FloorDiv(y, Pool), m_heights->seed() + 4219) < OpenPools;
+}
+
+bool WorldStreamer::driftPatch(const int x, const int y) const {
+	// (Heaps of a smooth noise, irregular : about a tenth of the open snowy ground)
+	constexpr auto Size = 4.5;
+	constexpr auto Drifts = 0.78;
+	return m_heights != nullptr && worldgen::ValueNoise(x / Size, y / Size, m_heights->seed() + 5311) > Drifts;
+}
+
+int WorldStreamer::footingAt(const int x, const int y) {
+	if (m_heights == nullptr || peakAt(x, y) < 0) {
+		return Ground;
+	}
+	if (depthAt(x, y) != chunks::Depth::Land) {
+		return openPool(x, y) ? Ground : Ice;
+	}
+	return driftPatch(x, y) ? Drift : Ground;
+}
+
 int WorldStreamer::peakAt(const int x, const int y) const {
 	if (m_heights == nullptr) {
 		return -1;
@@ -1030,15 +1053,51 @@ void WorldStreamer::stageSeasons(Staging& staging) {
 		const auto region = worldgen::RegionOf(originX, originY);
 		const auto snowy = m_heights != nullptr && m_places.peakAt(*m_heights, region.first, region.second) >= 0;
 		const auto underSnow = [&](const int x, const int y) {
-			constexpr auto Pool = 6;
-			constexpr auto OpenPools = 0.16;
-			return snowy && peakAt(originX + x, originY + y) >= 0
-				&& worldgen::H01(worldgen::FloorDiv(originX + x, Pool), worldgen::FloorDiv(originY + y, Pool), m_heights->seed() + 4219) >= OpenPools;
+			return snowy && peakAt(originX + x, originY + y) >= 0 && !openPool(originX + x, originY + y);
 		};
 		if (has(chunks::Season::Winter) || snowy) {
 			frozen = chunks::Freeze(images, m_corr, [&](int x, int y) {
 				return (season(x, y) == chunks::Season::Winter || underSnow(x, y)) && (m_borders == nullptr || m_borders->crossingAt(m_grid.originX(c) + x, m_grid.originY(c) + y) < 0);
 			});
+		}
+		// The snowdrifts of the massif (footingAt) : a heap of snow drawn over its open snowy ground, nothing standing there (Sprites/Charsets/
+		// pnj1072 : tools/assets/abilities3d.sh), over the ground cell most of them have
+		if (snowy) {
+			auto& ground = images.image[chunks::Ground];
+			const auto open = [&](const int x, const int y) {
+				for (const auto layer : { chunks::Middle, chunks::Top }) {
+					const auto& image = images.image[layer];
+					if (x < image.width && y < image.height && !(image.at(x, y)[0] == 255 && image.at(x, y)[1] == 255 && image.at(x, y)[2] == 255)) {
+						return false;
+					}
+				}
+				return true;
+			};
+			const auto drift = [&](const int x, const int y) {
+				return peakAt(originX + x, originY + y) >= 0 && depthAt(originX + x, originY + y) == chunks::Depth::Land && driftPatch(originX + x, originY + y) && open(x, y);
+			};
+			auto counts = std::map<std::pair<int, int>, int>{};
+			auto cellOf = std::map<std::uint32_t, std::pair<int, int>>{};
+			for (auto y = 0; y < m_corr.height; y++) {
+				for (auto x = 0; x < m_corr.width; x++) {
+					const auto* p = m_corr.at(x, y);
+					cellOf.emplace((static_cast<std::uint32_t>(p[0]) << 16U) | (static_cast<std::uint32_t>(p[1]) << 8U) | p[2], std::make_pair(x, y));
+				}
+			}
+			for (auto y = 0; y < ground.height; y++) {
+				for (auto x = 0; x < ground.width; x++) {
+					if (drift(x, y)) {
+						const auto* p = ground.at(x, y);
+						if (const auto found = cellOf.find((static_cast<std::uint32_t>(p[0]) << 16U) | (static_cast<std::uint32_t>(p[1]) << 8U) | p[2]); found != cellOf.end()) {
+							counts[found->second]++;
+						}
+					}
+				}
+			}
+			if (!counts.empty()) {
+				const auto base = std::max_element(counts.begin(), counts.end(), [](const auto& a, const auto& b) { return a.second < b.second; })->first;
+				chunks::Floor(images, m_corr, obstacleDrawing(DriftSheet), base.first, base.second, drift);
+			}
 		}
 		const auto paint = [&](worldgen::RgbImage& chipset, const chunks::Season in) {
 			const auto ahead = std::find_if(images.repainted.begin(), images.repainted.end(), [in](const auto& r) { return r.season == static_cast<int>(in); });
