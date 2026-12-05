@@ -1,4 +1,7 @@
 // Entry points of the game library ("libGame"), loaded and called by the ska launcher (ska_main).
+#include "Graphic/Ui/Palette.h"
+#include "Graphic/Ui/TextScale.h"
+#include "Graphic/GUI/LargeText.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include <memory>
 #include "Core/GameApp.h"
@@ -26,6 +29,9 @@ SKA_GAME_EXPORT void init() {
 	// The titles, the notes (Ui::TextStyle::font)
 	ska::SDLFont::FAMILIES = { "Fonts/GenBkBasB.ttf", "Fonts/GenBkBasBI.ttf" };
 	ska::GUI::MENU_DEFAULT_THEME_PATH = "Menu/default_theme/";
+	// The theme of the screens that draw themselves ; their texts bigger on a small screen
+	ska::ui::setSources("./Data/Ui/theme.ini", ska::GUI::MENU_DEFAULT_THEME_PATH);
+	ska::ui::setTextSize(Ui::TextSize);
 	Game() = ska::GameApp::instantiate();
 }
 

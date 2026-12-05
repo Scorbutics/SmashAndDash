@@ -37,15 +37,17 @@ def wants(kind, name, where):
         errors.append(f"{where} : no {kind.lower()} \"{name}\" in the theme")
 
 
-for path in files("src/src/Game/Graphic/**/*.cpp", "src/src/Game/Graphic/**/*.h", "src/src/Game/Gameplay/State/*.cpp"):
+# (The canvas and the theme of the screens are the engine's)
+for path in files("src/src/Game/Graphic/**/*.cpp", "src/src/Game/Graphic/**/*.h", "src/src/Game/Gameplay/State/*.cpp",
+                  "external/ska/ska_draw/src/src/Graphic/Ui/*.cpp", "external/ska/ska_draw/src/src/Graphic/Ui/*.h"):
     for i, line in enumerate(read(path).splitlines(), 1):
         where = f"{path}:{i}"
         code = line.split("//")[0]
         if os.path.basename(path) not in SCENERY and re.search(r"ska::Color ?(\w+ ?)?\{ ?\d+, ?\d+, ?\d+", code):
             errors.append(f"{where} : a colour out of the theme : {line.strip()[:90]}")
-        for name in re.findall(r'Theme::color\("([^"]+)"', code):
+        for name in re.findall(r'[Tt]heme::color\("([^"]+)"', code):
             wants("Color", name, where)
-        if "Theme::color(" in code:
+        if "Theme::color(" in code or "theme::color(" in code:
             used.update(re.findall(r'"([a-z0-9.]+)"', code))
         for call in re.findall(r"\.panel\(([^,;]*),", code):
             for name in re.findall(r'"([^"]*)"', call):

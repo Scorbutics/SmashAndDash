@@ -1,10 +1,8 @@
 #pragma once
+#include "Canvas.h"
 #include "Core/Point.h"
 #include "../../Gameplay/Fight/FighterComponent.h"
 
-namespace Ui {
-	class Canvas;
-}
 
 // The animations over a fighter that show its state, drawn the same way in the real time battle (GUIBattle, over the
 // map) and in a clash (ClashArena, its battleground) : from the feet of the Pokemon on the screen and the height of its
