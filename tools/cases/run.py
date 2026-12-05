@@ -40,7 +40,8 @@ def loud(g, t):
     for key in ("d", "a"):
         g.press(key, 12)
     t.check("walking : not heard farther", not t.logs("Run : the trainer runs"))
-    g.eval('Character.setMovement(Engine.entity("trainer"), "run")\nDev.reply("")')
+    # (A full palette : a case before, in this warm game, may have left it empty, a peak, a blizzard)
+    g.eval('Character.setEndurance(10000)\nCharacter.setMovement(Engine.entity("trainer"), "run")\nDev.reply("")')
     for key in ("d", "a", "d"):
         g.press(key, 12)
     t.check("running far below its zone : heard farther", bool(t.logs("Run : the trainer runs")))

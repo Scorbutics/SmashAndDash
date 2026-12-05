@@ -2,6 +2,7 @@
 #include <array>
 #include "Generation/Noise.h"
 #include <algorithm>
+#include <chrono>
 #include <set>
 #include <filesystem>
 #include <fstream>
@@ -700,16 +701,19 @@ namespace {
 			// The hedges, the brambles, the curtains of lianas, the water of a basin, a log, a rock, the slag
 			962, 963, 965, 967, 968, 969, 973,
 			// The pillars of the tower (its puzzles : what is drawn of them is walked around by the block)
-			1043, 1049, 1050, 1051, 1052,
-			// The abilities (Levels/abilities.miniska : the obstacles on the way of a masterpiece ; outdoors in a face of a cliff or a
-			// thicket, talked to) : the brambles, the boulder, the fossil, the updraft, the burrow, the stone, the ice wall, the basin
-			1062, 1063, 1065, 1067, 1068, 1069, 1070, 1071 };
+			1043, 1049, 1050, 1051, 1052 };
 		return closing.count(-sprite) != 0;
+	}
+	// The abilities (Levels/abilities.miniska) as the obstacles on the way of a masterpiece : the brambles, the boulder, the fossil, the updraft,
+	// the burrow, the stone, the ice wall, the basin, placed by Levels/dungeon.miniska (outdoors, the same pictures keep their own body : a
+	// thicket's bushes are walked around)
+	bool ClosesInDungeon(const int sprite, const std::string& script) {
+		return script == "Levels/dungeon.miniska" && -sprite >= 1062 && -sprite <= 1071;
 	}
 }
 
 ska::EntityId WorldState::addCharacter(const int sprite, const ska::Point<int> block, const std::string& name, const std::string& script, std::vector<std::string> arguments) {
-	const auto character = CustomEntityManager::createMovingCharacterNG(m_entityManager, getSpace(), block, sprite, WorldStreamer::BlockSize, name, Closes(sprite));
+	const auto character = CustomEntityManager::createMovingCharacterNG(m_entityManager, getSpace(), block, sprite, WorldStreamer::BlockSize, name, Closes(sprite) || ClosesInDungeon(sprite, script));
 	if (!script.empty()) {
 		auto sleeping = ska::ScriptSleepComponent{};
 		sleeping.name = script;
@@ -1020,6 +1024,10 @@ void WorldState::keepStanding() {
 }
 
 void WorldState::updatePainted(const unsigned int ellapsedTime) {
+	if (const auto land = m_saveManager.getGameVariable(LandToPaint); land > 0 && painted() != nullptr && bordersOf() != nullptr) {
+		m_saveManager.setGameVariable(LandToPaint, 0);
+		paintLand(land - 1);
+	}
 	m_painted.update(ellapsedTime);
 	m_paintedAge += ellapsedTime;
 	// (Saved as it changes, not with the game : a place seen stays seen ; not at each step)
@@ -1118,6 +1126,49 @@ int WorldState::paint(const int radius) {
 	m_paintedChanged = true;
 	savePainted();
 	return paintedPercent();
+}
+
+int WorldState::paintLand(const int land) {
+	if (land < 0 || land >= borders::Lands) {
+		return 0;
+	}
+	const auto* edges = bordersOf();
+	// (Indoors, the bottom of its masterpiece : painted as the trainer steps out, before their eyes ; kept by the save : peindre_terre, 1 + it)
+	if (edges == nullptr || painted() == nullptr) {
+		m_saveManager.setGameVariable(LandToPaint, land + 1);
+		SLOG(ska::LogLevel::Info) << "Painted : the land " << land << ", once outdoors";
+		return 0;
+	}
+	const auto target = static_cast<borders::Land>(land);
+	const auto& plan = edges->plan();
+	// (The lands lie between the valley and the outer line, wavy : within it and some more, around the start)
+	const auto reach = plan.outer * 3 / 2 + 120;
+	constexpr auto Chunk = 40;
+	const auto from = std::chrono::steady_clock::now();
+	auto cells = 0;
+	for (auto cy = worldgen::FloorDiv(plan.start.second - reach, Chunk); cy <= worldgen::FloorDiv(plan.start.second + reach, Chunk); cy++) {
+		for (auto cx = worldgen::FloorDiv(plan.start.first - reach, Chunk); cx <= worldgen::FloorDiv(plan.start.first + reach, Chunk); cx++) {
+			// A chunk with none of its 9 samples in the land : out of it
+			auto any = false;
+			for (auto k = 0; k < 9 && !any; k++) {
+				any = edges->landAt(cx * Chunk + (k % 3) * (Chunk - 1) / 2, cy * Chunk + (k / 3) * (Chunk - 1) / 2) == target;
+			}
+			if (!any) {
+				continue;
+			}
+			for (auto y = cy * Chunk; y < (cy + 1) * Chunk; y += chunks::Painted::Cell) {
+				for (auto x = cx * Chunk; x < (cx + 1) * Chunk; x += chunks::Painted::Cell) {
+					if (edges->landAt(x, y) == target) {
+						cells += m_painted.paintAll(x, y, chunks::Painted::Cell, chunks::Painted::Cell);
+					}
+				}
+			}
+		}
+	}
+	m_paintedChanged = true;
+	savePainted();
+	SLOG(ska::LogLevel::Info) << "Painted : the land " << land << ", " << cells << " cells, " << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - from).count() << " ms";
+	return cells;
 }
 
 int WorldState::paintedPercent() {

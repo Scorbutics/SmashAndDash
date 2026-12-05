@@ -182,7 +182,8 @@ def borders(g, t):
         g.wait(500)
         _warp(g, *S["border"]["base"], t.seed)
         t.check("drawn on : walked on", free())
-        t.check("across", g.eval(f"Dev.reply(Walker.to({beyond[0]}, {beyond[1]}))", timeout=120) == "arrived")
+        got = g.eval(f"Dev.reply(Walker.to({beyond[0]}, {beyond[1]}))", timeout=120)
+        t.check("across", got == "arrived", got)
         t.shot("drawn")
     finally:
         g.set("bords_dessines", 0)

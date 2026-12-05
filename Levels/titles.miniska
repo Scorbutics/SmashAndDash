@@ -1,0 +1,27 @@
+# The names of the masterpieces and of their floors (by faction : 0 the workshop of the Pinceaux, 1 the Tree of the Racines, 2 the forge,
+# 3 the grotto of the Marees ; their names as in Data/Dungeons/<kind>.ini) : the banner as the trainer enters one, then each floor
+# (Map.title : Levels/dungeon.miniska, Levels/teleport.miniska ; the stairs of a masterpiece carry its faction and the floor they lead to,
+# World/Dungeon/Floors)
+Map = import "bind:game.map"
+
+NAMES = ["L'Atelier sans couleurs", "L'Arbre creux", "La Forge engloutie", "La Grotte des marées"]
+FLOORS = [["L'Antichambre", "La Salle des esquisses", "La Galerie", "Les Combles", "La Verrière"],
+	["Les Racines", "Le Tronc", "Le Cœur du bois", "Les Branches", "La Canopée"],
+	["Le Seuil", "Les Soufflets", "La Fonderie", "Le Creuset", "La Gueule du feu"],
+	["La Grève", "Les Bassins", "La Nef", "Les Profondeurs", "L'Œil de la marée"]]
+ORDINALS = ["Premier étage", "Deuxième étage", "Troisième étage", "Quatrième étage", "Cinquième étage"]
+
+# The line under the name of a floor ("" : no such floor)
+floor = function(faction: int, k: int) : string do
+	if faction < 0 || faction >= FLOORS.size() || k < 0 || k >= FLOORS[faction].size()
+		return ""
+	end
+	return ORDINALS[k] + " : " + FLOORS[faction][k]
+end
+
+# Its banner : the name of the masterpiece, the floor
+show = function(faction: int, k: int) do
+	if faction >= 0 && faction < NAMES.size()
+		Map.title(NAMES[faction], floor(faction, k))
+	end
+end

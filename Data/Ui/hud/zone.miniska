@@ -1,5 +1,6 @@
 # The banner of a zone (ZoneBanner) : the name, the season (-1 : none), the level of its Pokemon, how much is painted (-1 : no such world),
-# the share a region needs for the trainer to run there (WorldState::RunShare)
+# the share a region needs for the trainer to run there (WorldState::RunShare) ; or a title (Map.title : a masterpiece, its floor) and the
+# line under it
 Screen = import "bind:game.screen"
 Math = import "bind:std.native.math"
 Ui = import "wd:Data/Ui/ui"
@@ -29,5 +30,20 @@ build = function(name: string, season: int, level: int, painted: int) : bool do
 	Ui.title(box, name, 27, "ink", "center", w / 2, 12)
 	Screen.stretch(box, "stroke.line", "seal", w / 2 - 90, 47, 180, 7)
 	Ui.note(box, line, 17, "graphite", "center", w / 2, 56)
+	return true
+end
+
+title = function(name: string, line: string) : bool do
+	wide = 520
+	if Screen.large()
+		wide = wide + 130
+	end
+	w = Math.min(Screen.width() - 64, wide)
+	box = Screen.panel(0, "sheet", 40, 255, (Screen.width() - w) / 2, 10, w, 92)
+	Ui.title(box, name, 29, "ink", "center", w / 2, 10)
+	Screen.stretch(box, "stroke.line", "seal", w / 2 - 110, 48, 220, 7)
+	if line != ""
+		Ui.note(box, line, 18, "graphite", "center", w / 2, 57)
+	end
 	return true
 end

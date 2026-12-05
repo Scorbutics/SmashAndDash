@@ -11,8 +11,12 @@ def _put(g, script, args):
 
 
 def _use(g, x, y):
+    from sadlib import Failure
     got = g.eval(f'Dev.reply(Walker.use({x}, {y}, -1))', timeout=120)
     _quiet(g)
+    # (Not reached : what stands in the way says why, not the crate)
+    if not got.startswith("done"):
+        raise Failure(f"Walker.use {x} {y} : {got} ; walls around : " + g.script("tools/agent/walls.miniska", "11", "9", str(x - 5), str(y - 4)))
     return got
 
 

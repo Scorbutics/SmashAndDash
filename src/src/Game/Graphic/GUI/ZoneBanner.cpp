@@ -17,6 +17,20 @@ void ZoneBanner::refresh(unsigned int ellapsedTime) {
 	if (m_worldState.battleStage() != nullptr) {
 		return;
 	}
+	if (auto title = m_worldState.takeTitle()) {
+		SLOG(ska::LogLevel::Info) << "Zone : the title " << title->first << " (" << title->second << ")";
+		m_titled = true;
+		m_zone = std::move(title->first);
+		m_line = std::move(title->second);
+		m_age = 0;
+		m_piece.clear();
+		return;
+	}
+	// (A title stays its time)
+	if (m_titled && m_age < Shown) {
+		return;
+	}
+	m_titled = false;
 	const auto level = m_worldState.zoneLevel();
 	if (level <= 0) {
 		return;
@@ -42,8 +56,12 @@ void ZoneBanner::graphicUpdate(ska::DrawableContainer& drawables) {
 	if (m_age < Shown && m_worldState.battleStage() == nullptr) {
 		if (!m_piece.built() || m_piece.stale()) {
 			m_piece.begin();
-			m_piece.call("build", { ska::NodeValue{ std::make_shared<std::string>(m_zone) }, ska::NodeValue{ static_cast<ska::Integer>(m_season) },
-				ska::NodeValue{ static_cast<ska::Integer>(m_level) }, ska::NodeValue{ static_cast<ska::Integer>(m_worldState.painted() != nullptr ? m_painted : -1) }});
+			if (m_titled) {
+				m_piece.call("title", { ska::NodeValue{ std::make_shared<std::string>(m_zone) }, ska::NodeValue{ std::make_shared<std::string>(m_line) } });
+			} else {
+				m_piece.call("build", { ska::NodeValue{ std::make_shared<std::string>(m_zone) }, ska::NodeValue{ static_cast<ska::Integer>(m_season) },
+					ska::NodeValue{ static_cast<ska::Integer>(m_level) }, ska::NodeValue{ static_cast<ska::Integer>(m_worldState.painted() != nullptr ? m_painted : -1) }});
+			}
 		}
 		drawables.add(m_layer);
 	}

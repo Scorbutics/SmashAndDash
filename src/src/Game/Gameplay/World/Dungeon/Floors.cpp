@@ -889,8 +889,10 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 					builder.set(x0 + UpX + side, y0 + StairsY, Tile::Floor, Tile::Log);
 				}
 			}
-			builder.event(x0 + UpX, y0 + StairsY, 2, "Levels/teleport.miniska, " + place.id + "_" + S(b.floor) + ", " + S(x0 + DownX) + ", " + S(y0 + StairsY + 1));
-			upper.event(x0 + DownX, y0 + StairsY, 2, "Levels/teleport.miniska, " + place.id + "_" + S(a.floor) + ", " + S(x0 + UpX) + ", " + S(y0 + StairsY + 2));
+			// (A masterpiece : its faction and the floor they lead to, its banner : Levels/titles.miniska)
+			const auto titled = [&place](const int floor) { return place.small < 0 && place.theme.faction < 4 ? ", " + S(place.theme.faction) + ", " + S(floor) : std::string{}; };
+			builder.event(x0 + UpX, y0 + StairsY, 2, "Levels/teleport.miniska, " + place.id + "_" + S(b.floor) + ", " + S(x0 + DownX) + ", " + S(y0 + StairsY + 1) + titled(b.floor));
+			upper.event(x0 + DownX, y0 + StairsY, 2, "Levels/teleport.miniska, " + place.id + "_" + S(a.floor) + ", " + S(x0 + UpX) + ", " + S(y0 + StairsY + 2) + titled(a.floor));
 		} else {
 			const auto wide = Along(layout, d).second / 2;
 			for (auto k = -wide; k <= wide; k++) {

@@ -351,6 +351,7 @@ public:
 	int m_paintedTold = 0;
 	unsigned int m_paintedCount = 0;
 	bool m_paintedChanged = false;
+	std::optional<std::pair<std::string, std::string>> m_title;
 	void updatePainted(unsigned int ellapsedTime);
 	void savePainted();
 	// The size of each grade met (percent)
@@ -392,6 +393,14 @@ public:
 	int paperAlpha(int x, int y, int i, int j) const;
 	// The blocks around the player, or its region (<= 0), gain their colours : how much of the region is painted (percents)
 	int paint(int radius);
+	// A title over the map (Map.title : a masterpiece entered, a floor of it), shown by the banner of the zones (ZoneBanner) : its name, the line
+	// under it ; taken once
+	void title(std::string name, std::string line) { m_title = std::make_pair(std::move(name), std::move(line)); }
+	std::optional<std::pair<std::string, std::string>> takeTitle() { return std::exchange(m_title, std::nullopt); }
+	// All of a land painted (its masterpiece over : Levels/dungeon.miniska, Map.paintLand) : the cells painted ; indoors 0, painted as the
+	// trainer is outdoors again (the game variable LandToPaint, 1 + the land)
+	int paintLand(int land);
+	static constexpr auto LandToPaint = "peindre_terre";
 	int paintedPercent();
 	// The tools (Map.quiet) : no wild Pokemon come of themselves (a scene of a case)
 	bool spawnsHeld() const override { return m_spawnsHeld; }

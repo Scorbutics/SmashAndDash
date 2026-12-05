@@ -1,6 +1,7 @@
 # The abilities of exploration (the design, "Exploration abilities" ; World/Dungeon/Route : what the route lab knows of them) : a tool of the
 # bag and a Pokemon of a type in the team (anywhere in it). The tool is the progress, the type the choice of the team. Their tools are given by
-# the guardians of the small dungeons of the lands (Levels/dungeon.miniska SMALL_TOOLS).
+# the guardians of the small dungeons of the lands (Levels/dungeon.miniska SMALL_TOOLS). A land mastered (its masterpiece over : mastered), its
+# two abilities need their tool only.
 #   cut : the pruning hook (48) and a Plante : the brambles (Levels/bramble.miniska)
 #   breaks : the hammer (49) and a Combat or a Roche : the cracked boulders (Levels/boulder.miniska)
 #   dig : the trowel (50) and a Sol : the fossils (Levels/fossil.miniska)
@@ -14,6 +15,7 @@ Party = import "bind:game.party"
 Bag = import "bind:game.inventory"
 Map = import "bind:game.map"
 Battle = import "bind:game.battle"
+Carnet = import "bind:game.carnet"
 
 Hook = 48
 Hammer = 49
@@ -23,6 +25,33 @@ Kite = 53
 Pendulum = 54
 Lantern = 18
 Rod = 55
+
+# A land mastered : its masterpiece over (Levels/dungeon.miniska : maitrise_<land>) ; its two abilities need their tool only
+mastered = function(land: int) : bool do
+	return Carnet.claimed("maitrise_" + (land: string))
+end
+
+# The land whose small dungeons teach an ability (Levels/dungeon.miniska SMALL_TOOLS : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees)
+landOf = function(ability: string) : int do
+	return match ability
+		when "glide", "spirits" then 0
+		when "cut", "climb" then 1
+		when "breaks", "dig" then 2
+		else 3
+	end
+end
+
+# What its masterpiece over teaches : its two abilities with their tool alone
+MASTERY = ["Le cerf-volant et le pendule t'obéissent seuls, désormais : plus besoin d'un Pokémon Vol, Psy ou Spectre.",
+	"La serpe tranche seule, désormais : plus besoin d'un Pokémon Plante pour les ronces.",
+	"Le marteau et la truelle t'obéissent seuls, désormais : plus besoin d'un Pokémon Combat, Roche ou Sol.",
+	"La lanterne brûle seule, désormais : plus besoin d'un Pokémon Feu pour les terriers noirs."]
+mastery = function(land: int) : string do
+	if land < 0 || land >= MASTERY.size()
+		return ""
+	end
+	return MASTERY[land]
+end
 
 # A Pokemon of that type in the team
 team = function(type: string) : bool do
@@ -38,15 +67,15 @@ team = function(type: string) : bool do
 end
 
 cut = function() : bool do
-	return Bag.count(Hook) > 0 && team("Plante")
+	return Bag.count(Hook) > 0 && (team("Plante") || mastered(1))
 end
 
 breaks = function() : bool do
-	return Bag.count(Hammer) > 0 && (team("Combat") || team("Roche"))
+	return Bag.count(Hammer) > 0 && (team("Combat") || team("Roche") || mastered(2))
 end
 
 dig = function() : bool do
-	return Bag.count(Trowel) > 0 && team("Sol")
+	return Bag.count(Trowel) > 0 && (team("Sol") || mastered(2))
 end
 
 climb = function() : bool do
@@ -54,15 +83,15 @@ climb = function() : bool do
 end
 
 glide = function() : bool do
-	return Bag.count(Kite) > 0 && team("Vol")
+	return Bag.count(Kite) > 0 && (team("Vol") || mastered(0))
 end
 
 spirits = function() : bool do
-	return Bag.count(Pendulum) > 0 && (team("Psy") || team("Spectre"))
+	return Bag.count(Pendulum) > 0 && (team("Psy") || team("Spectre") || mastered(0))
 end
 
 light = function() : bool do
-	return Bag.count(Lantern) > 0 && team("Feu")
+	return Bag.count(Lantern) > 0 && (team("Feu") || mastered(3))
 end
 
 # What the tool given teaches (said as the guardian drops it)
@@ -199,7 +228,7 @@ missing = function(ability: string, helped: bool) : string do
 		return "Il faudrait " + Bag.name(toolOf(ability)) + " : un petit lieu de ces terres le garde."
 	end
 	types = typesOf(ability)
-	if types.size() == 0 || helped
+	if types.size() == 0 || helped || mastered(landOf(ability))
 		return ""
 	end
 	which = types[0]

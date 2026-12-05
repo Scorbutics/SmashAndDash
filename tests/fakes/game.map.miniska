@@ -235,3 +235,19 @@ peopleForget = function() do
 	markX = [:]: int
 	markY = [:]: int
 end
+# The titles shown (name, then the line under it), the lands painted
+titles = []: string
+title = function(name: string, line: string) do
+	titles = titles + (name + " / " + line)
+end
+shownTitles = function() : string[] do
+	return titles
+end
+lands = []: int
+paintLand = function(land: int) : int do
+	lands = lands + land
+	return 1
+end
+paintedLands = function() : int[] do
+	return lands
+end

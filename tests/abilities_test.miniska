@@ -142,4 +142,16 @@ run = function(args: string[]) do
 	Test.equal(Abilities.missing("fish", false), "", "the rod alone : no type asked")
 	Test.check(Abilities.typesOf("fish").size() == 0, "fish : no type")
 	Test.equal(Abilities.typesOf("breaks")[1], "Roche", "breaks : a Combat or a Roche")
+
+	# A land mastered (its masterpiece over : maitrise_<land>) : its two abilities with their tool alone
+	Party.setType("Feu")
+	Bag.add(Abilities.Hammer, 1)
+	Test.check(Abilities.breaks() == false, "the hammer, no Combat nor Roche : no")
+	Test.check(Abilities.landOf("breaks") == 2 && Abilities.landOf("glide") == 0 && Abilities.landOf("fish") == 3, "the land of each")
+	Carnet.claim("maitrise_2")
+	Test.check(Abilities.breaks() && Abilities.dig(), "the Forges mastered : the hammer and the trowel alone")
+	Test.equal(Abilities.missing("dig", false), "", "in a dungeon too")
+	Test.check(Abilities.cut() == false, "not the Racines' : the hook still asks a Plante")
+	Test.check(Abilities.mastery(2).size() > 0 && Abilities.mastery(4) == "", "what a mastery says")
+	Carnet.forget()
 end

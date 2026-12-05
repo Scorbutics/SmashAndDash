@@ -1,7 +1,11 @@
 # Goes to another map
-# Arguments : map name, block x, block y
+# Arguments : map name, block x, block y ; in a masterpiece, the faction and the floor it leads to (its banner : Levels/titles.miniska)
 Map = import "bind:game.map"
+Titles = import "wd:Levels/titles"
 
 run = function(args: string[]) do
 	Map.teleport(args[0], (args[1]: int), (args[2]: int))
+	if args.size() > 4
+		Titles.show((args[3]: int), (args[4]: int))
+	end
 end

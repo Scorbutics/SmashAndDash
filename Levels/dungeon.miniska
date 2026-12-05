@@ -20,6 +20,7 @@ Material = import "wd:Levels/material"
 Loot = import "wd:Levels/loot"
 Roof = import "wd:Levels/roof"
 Abilities = import "wd:Levels/abilities"
+Titles = import "wd:Levels/titles"
 
 # The puzzles (Floors.h). The lanterns of a room : the variable <dungeon>_lanterns_<room>, 1 + a bit by lantern lit (0 : as at
 # the start, args[7]) ; touching one changes it and its neighbours. All lit : <dungeon>_solved_<room>
@@ -663,12 +664,24 @@ use = function(args: string[]) do
 			GameDialog.message(why)
 			return
 		end
+		# A masterpiece open : the first time, its door takes its colours (its two small dungeons done)
+		if faction < Tower && Map.place() < 2 && Carnet.claim("porte_" + dungeon)
+			Map.shake(800, 5)
+			GameDialog.message("Le trait de crayon de la porte se remplit de couleur, de bas en haut. Les deux petits lieux des terres " + NEIGHBOURS[faction] + " lui ont rendu ses teintes.")
+		end
 		outside = OUTSIDE[faction]
 		if faction == Tower && White.white(dungeon)
 			outside = White.outside()
 		end
 		if GameDialog.choice(outside + " Entrer ?")
+			# (The masterpiece of its land, not a dungeon of the Beyond of its theme : its end paints the land)
+			if faction < Tower && Map.place() < 2
+				Engine.setVariable(dungeon + "_chef", 1)
+			end
 			Map.teleport(args[6], (args[7]: int), (args[8]: int))
+			if faction < Tower
+				Titles.show(faction, 0)
+			end
 		end
 	else if what == "trunk"
 		return
@@ -933,6 +946,10 @@ use = function(args: string[]) do
 		lacks = Abilities.missing(args[6], who != "")
 		if lacks != ""
 			GameDialog.message(Abilities.blocked(args[6]) + "¤" + lacks)
+		else if who == "" && Abilities.typesOf(args[6]).size() > 0
+			# (Its land mastered : the tool alone)
+			GameDialog.message("D'un geste appris du maître, " + Bag.name(Abilities.toolOf(args[6])) + " suffit : le passage s'ouvre !")
+			finish(args)
 		else
 			GameDialog.message(Abilities.cleared(args[6], who))
 			finish(args)
@@ -1009,6 +1026,11 @@ use = function(args: string[]) do
 			Engine.setVariable(dungeon + "_done", 1)
 			# (Which one of its land : the masterpiece of the land opens once both are done, closed)
 			Engine.setVariable("petit_" + ((small / 2): string) + "_" + ((small % 2): string), 1)
+			# (Both of its land : its masterpiece takes its colours, far away)
+			if smallsDone(small / 2) == 2 && Carnet.claim("chef_ouvert_" + ((small / 2): string))
+				Map.shake(600, 4)
+				GameDialog.message("Au loin, quelque chose prend ses couleurs : " + Titles.NAMES[small / 2] + ". Sa porte est peinte, désormais.")
+			end
 			if Carnet.claim(dungeon + "_done")
 				Bag.earn(1000)
 				GameDialog.message("Le lieu est en paix. Vous recevez 1000 pièces.")
@@ -1051,6 +1073,15 @@ use = function(args: string[]) do
 				end
 				if Loot.shard(Material.kind(dungeon))
 					GameDialog.message("Le coeur se fend : un " + Bag.name(Loot.Shards + Material.kind(dungeon)) + " tombe à vos pieds.")
+				end
+				# The masterpiece of its land : its colours fill the whole land, and its two abilities need their tool only
+				if faction != Tower && Engine.variable(dungeon + "_chef") != 0
+					Map.shake(1200, 8)
+					Map.paintLand(faction)
+					GameDialog.message("Le cœur du lieu bat. Ses couleurs débordent, gagnent les terres " + NEIGHBOURS[faction] + " jusqu'à leurs confins !")
+					if Carnet.claim("maitrise_" + (faction: string))
+						GameDialog.message("Maîtrise des terres " + NEIGHBOURS[faction] + " : " + Abilities.mastery(faction))
+					end
 				end
 				if faction != Tower
 					Faction.masterBeaten(faction)

@@ -75,6 +75,12 @@ biome = function(x: int, y: int) : int do return -1 end
 # its whole region (0). How much of the region is painted then (percents ; 0 in a room, in another world)
 paint = function(radius: int) : int do return 0 end
 painted = function() : int do return 0 end
+# All of a land painted (0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees : its masterpiece over, Levels/dungeon.miniska) : the
+# cells (2 x 2 blocks) newly painted ; 0 : no such world
+paintLand = function(land: int) : int do return 0 end
+# A title at the top of the screen, as the name of a zone (its banner) : a masterpiece entered, a floor of it (Levels/titles.miniska) ;
+# the line under it ("" : none)
+title = function(name: string, line: string) do end
 # How many blocks are painted, in the whole world (known in a room too)
 paintedBlocks = function() : int do return 0 end
 # The carnet de route (Data/Ui/menu.miniska) : what is painted around the player, a picture of width x height pixels, "scale" blocks a

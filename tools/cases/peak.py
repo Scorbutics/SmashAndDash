@@ -2,7 +2,7 @@
 always in winter ; the palette not refilled there ; a terrace of its slopes not climbed without the crampons (the ice told), climbed with them ;
 its summit's cairn, once."""
 import spots
-from caselib import PLACE, S, _quiet, _scene
+from caselib import FIRE, PLACE, S, _quiet, _scene, _team
 
 SEEDS = 1
 Crampons = 51
@@ -95,8 +95,8 @@ def beyond(g, t):
     name = f"sommet_{x}_{y}"
     if g.eval(f'Dev.reply((Carnet.claimed("{name}"): string))') == "true":
         return t.check("its view taken before, in this warm game", True)
-    # (All of the team healed : a warm game may have left one K.O.)
-    g.eval("for(i = 0\n i < Party.size()\n i = i + 1) do\nParty.setLevel(i, 90)\nend\nDev.reply(\"\")")
+    # (Its own team, healed : a warm game may have left another one, weak against the ice, or K.O.)
+    _team(g, FIRE, level=90)
     drops = int(g.eval("Dev.reply((Bag.count(7)): string)"))
     g.eval(f'Engine.script("./Levels/peak.miniska", ["use", "place", "{x}", "{y}", "{Beyond}", "{zone}"])\nDev.reply("")')
     for _ in range(90):
