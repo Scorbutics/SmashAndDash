@@ -56,6 +56,13 @@ def down(run):
 
 
 class Game:
+    def check_rules(self):
+        """No battle rule failed : the game goes on with a default value (BattleRules), what was played is not the rules."""
+        with open(os.path.join(self.folder, "stdout.log"), errors="replace") as log:
+            for line in log:
+                if "a default value is used" in line:
+                    raise Failure(f"{self.run} : {re.sub(chr(27) + r'\[[0-9;]*m', '', line.strip())[:300]}")
+
     def last_words(self):
         """What the log of the game ends with."""
         try:
@@ -201,6 +208,7 @@ class Game:
     def fight(self, monster, level, grade="ordinary", limit=900):
         """A battle to its end (the run : SAD_BATTLE_AUTOPLAY=1) : won, fled, the hit points of the first Pokemon."""
         out = self.script("tools/agent/battle.miniska", monster, level, grade, timeout=limit)
+        self.check_rules()
         m = re.match(r"won=(\w+) fled=(\w+) hp=(-?\d+)", out)
         return m.group(1) == "true", m.group(2) == "true", int(m.group(3))
 

@@ -13,7 +13,9 @@ namespace ska {
 }
 
 // The battle rules and the AI of the wild Pokemon are scripts (Data/Battle) : the battle (C++) asks them for values.
-// When a script fails (or is missing), the error is logged once and a default value is used : the battle goes on.
+// When a script fails (or is missing), the error is logged once and a default value is used : the battle goes on. A default is
+// not the rule (the rules are in the scripts only : never copy one here) : a plain value that lets the battle end and gives
+// nothing (no damage added, no status, no experience, no capture). The game checks fail when one is used (tools/sadlib.py).
 class BattleRules {
 public:
 	explicit BattleRules(ska::scripting::ScriptVM& vm, std::string rulesFile = "./Data/Battle/rules.miniska", std::string aiFile = "./Data/Battle/ai.miniska",
@@ -211,6 +213,7 @@ public:
 	static constexpr auto DefaultRulesFile = "./Data/Battle/rules.miniska";
 
 private:
+	void report(const std::string& file, const std::string& function, const char* error);
 	ska::Integer call(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, ska::Integer fallback);
 	std::string callString(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, std::string fallback);
 	bool callBool(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, bool fallback);

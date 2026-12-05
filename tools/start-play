@@ -203,6 +203,7 @@ def play(g, seed):
     if len(open(g.folder + "/Saves/" + f"start_{seed}" + "/Chunks.txt", encoding="utf-8").read().split("chevalet")) > 3:
         raise Failure("two easels")
     through(g, *exit_of(folder, atelier))
+    g.check_rules()
     return f"{state.split()[2]} woke"
 
 

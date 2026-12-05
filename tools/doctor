@@ -90,6 +90,8 @@ check "pause" 'paused' ska-console --run $RUN pause
 check "step" '"frames": 5' ska-console --run $RUN step 5
 check "resume" 'resumed' ska-console --run $RUN resume
 check "logs in the run folder" 'Random seed' ska-run logs $RUN --grep 'Random seed'
+# (A battle rule that failed : the game goes on with a default value, BattleRules)
+check "no battle rule failed" '^0$' sh -c "tools/sad-run logs $RUN --tail 0 --strip | grep -c 'a default value is used' || true"
 check "Carnet.claim (a reward, once)" '"value": "true"' ska-console --run $RUN eval 'Carnet.claim("doctor")'
 # The unpainted world : a sketch until the player comes ; kept by a reload
 check "unpainted : outdoors" "$GROUND_MAP ($GROUND_X,$GROUND_Y)" ska-console --run $RUN run tools/agent/warp.miniska $GROUND_MAP $GROUND_X $GROUND_Y

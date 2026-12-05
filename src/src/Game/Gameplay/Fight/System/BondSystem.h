@@ -48,6 +48,8 @@ private:
 	void close();
 	void start(int skill);
 	void rescue();
+	// "Tiens bon !" rather than a strike (bond.miniska holds) : asked again only when what it looks at changes
+	bool holds(bool stunned, int health);
 	// "Duel !" : a clash with the opponent, now
 	void duel();
 	// The opponent of the Pokemon of the player prepares an attack
@@ -66,4 +68,8 @@ private:
 	bool m_silent = false;
 	bool m_relay = false;
 	int m_skill = -1;
+	// What "holds" was last asked, its answer (health : -1, never asked)
+	bool m_holdsStunned = false;
+	int m_holdsHealth = -1;
+	bool m_holds = false;
 };

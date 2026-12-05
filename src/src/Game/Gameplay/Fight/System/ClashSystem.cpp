@@ -61,6 +61,21 @@ std::string ClashSystem::name(ska::EntityId entity) const {
 	return data.exists("Description name") ? data.get<std::string>("Description name") : "?";
 }
 
+unsigned long ClashSystem::cooldown() {
+	if (!m_cooldown) {
+		m_cooldown = m_rules.turnCooldown();
+	}
+	return *m_cooldown;
+}
+
+bool ClashSystem::collides(int grade) {
+	if (m_collidesGrade != grade) {
+		m_collidesGrade = grade;
+		m_collides = m_rules.clashCollides(GradeName(static_cast<Grade>(grade)));
+	}
+	return m_collides;
+}
+
 void ClashSystem::watch() {
 	const auto player = m_stage.player;
 	if (!standing(player)) {
@@ -68,7 +83,7 @@ void ClashSystem::watch() {
 	}
 	auto& fighter = m_componentAccessor.get<FighterComponent>(player);
 	const auto opponent = fighter.opponent;
-	const auto ready = !m_hadTurn || m_time - m_lastTurn >= m_rules.turnCooldown();
+	const auto ready = !m_hadTurn || m_time - m_lastTurn >= cooldown();
 	// Asked by a script (Battle.clash) : now, with the strongest skill of the opponent
 	if (m_stage.clashRequested) {
 		m_stage.clashRequested = false;
@@ -119,7 +134,7 @@ void ClashSystem::watch() {
 	// The collision : both preparing a heavy attack against each other, near enough
 	const auto mine = preparingHeavy(player);
 	const auto theirs = preparingHeavy(opponent);
-	if (m_collided || mine < 0 || theirs < 0 || m_componentAccessor.get<FighterComponent>(opponent).opponent != player || !m_rules.clashCollides(grade)) {
+	if (m_collided || mine < 0 || theirs < 0 || m_componentAccessor.get<FighterComponent>(opponent).opponent != player || !collides(strong.grade)) {
 		return;
 	}
 	const auto reach = static_cast<float>(std::max(m_entities.getComponent<SkillsHolderComponent>(player).skills[static_cast<std::size_t>(mine)].range,

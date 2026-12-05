@@ -302,6 +302,7 @@ def main():
         if game.variable(f"{play.d.id}_done") != 1:
             fail("the boss is beaten, the dungeon is not done")
     play.leave()
+    game.check_rules()
     print(f"finished in {time.time() - begin:.1f} s", flush=True)
 
 

@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <optional>
 #include <string>
 #include "Audio/Music.h"
 #include "Core/ECS/System.h"
@@ -48,6 +49,9 @@ private:
 	void start(ska::EntityId opponent);
 	// The heavy attack it is preparing, -1 : none
 	int preparingHeavy(ska::EntityId entity) const;
+	// The rules asked while the battle goes on, kept (a script is not called each frame)
+	unsigned long cooldown();
+	bool collides(int grade);
 	void open(ska::EntityId enemy);
 	void step(BattleTurn::Step step);
 	// The steps before the rounds : their sounds on time
@@ -91,6 +95,10 @@ private:
 	bool m_turned = false;
 	int m_turningGrade = 0;
 	int m_turning = 0;
+	// The least time between two openings (asked once) ; whether the grade last asked has collisions
+	std::optional<unsigned long> m_cooldown;
+	int m_collidesGrade = -1;
+	bool m_collides = false;
 	unsigned int m_turns = 0;
 	// The script of the turn is over
 	std::shared_ptr<bool> m_over;

@@ -128,6 +128,15 @@ void BondSystem::duel() {
 	SLOG(ska::LogLevel::Info) << "Battle : the trainer calls, Duel";
 }
 
+bool BondSystem::holds(bool stunned, int health) {
+	if (m_holdsHealth != health || m_holdsStunned != stunned) {
+		m_holdsStunned = stunned;
+		m_holdsHealth = health;
+		m_holds = m_worldState.getBattleRules().bondHolds(stunned, health);
+	}
+	return m_holds;
+}
+
 void BondSystem::rescue() {
 	auto& fighter = m_componentAccessor.get<FighterComponent>(m_stage.player);
 	fighter.stun = 0;
@@ -243,7 +252,7 @@ void BondSystem::refresh(unsigned int ellapsedTime) {
 			return;
 		}
 		const auto& bc = m_componentAccessor.get<BattleComponent>(m_stage.player);
-		if (m_worldState.getBattleRules().bondHolds(fighter.stun > 0, bc.hp * 100 / std::max(1, bc.maxHp))) {
+		if (holds(fighter.stun > 0, bc.hp * 100 / std::max(1, bc.maxHp))) {
 			rescue();
 		} else if (const auto skill = bestSkill(); skill >= 0 && free()) {
 			start(skill);
