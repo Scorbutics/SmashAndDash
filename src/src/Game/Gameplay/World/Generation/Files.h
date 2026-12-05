@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -10,10 +11,12 @@
 // Pokemon), a chipset per map (Chipsets), as the game reads them (SCRIPTING.md, "The world").
 namespace worldgen {
 	// Where the generator finds its data : Resources/Worldgen (shapes.txt, tiles.png, tiles.txt, rooms),
-	// Resources/Chipsets (corr.png, tile_scripts) ; Data/Dungeons (what lives in them : Dungeon/Catalog.h)
+	// Resources/Chipsets (corr.png, tile_scripts) ; Data/Dungeons (what lives in them : Dungeon/Catalog.h) ; Data/World/spawns.txt (the
+	// wild Pokemon of the chunks)
 	struct Resources {
 		std::string root = "./Resources";
 		std::string dungeons = "./Data/Dungeons";
+		std::string spawns = "./Data/World/spawns.txt";
 	};
 
 	// The format of the generated worlds : a save whose world is older is generated again (the same seed, SaveSlots).
@@ -70,13 +73,20 @@ namespace worldgen {
 	// The light of a room, one value per block corner : the shade of the back wall and of the furniture
 	RgbImage RoomLight(const Room& room);
 
+	// A wild Pokemon of a kind of chunk (a line of spawns.txt) ; rare : weighed by its chance alone, not by its commonness
+	struct Spawn { int id, levelMin, levelMax, path, chance; bool rare = false; };
+	// The wild Pokemon of each kind of chunk, by its name ("meadow", "autumn", "snow", "desert" : its biome ; "ocean" : the chunks mostly sea)
+	using SpawnTable = std::map<std::string, std::vector<Spawn>>;
+	// The table of a spawns.txt ; an error : no file, a line that does not read, a kind of chunk without any
+	SpawnTable LoadSpawns(const std::string& path);
+
 	// Writes the world in folder (replaced) ; worldPath : the folder as the maps name it (the "file" of their chipset)
-	void WriteWorld(const World& world, TileImages& images, const RgbImage& corr, const std::string& tileScripts,
+	void WriteWorld(const World& world, TileImages& images, const RgbImage& corr, const SpawnTable& spawns, const std::string& tileScripts,
 		const std::string& folder, const std::string& worldPath);
 
 	// A chunk of a region of the infinite world (Region.h), its rooms (their chipset : chipset_rooms_<rx>_<ry>), written in
 	// folder (kept : the other regions are there)
-	void WriteRegionChunk(const World& world, TileImages& images, const RgbImage& corr, const std::string& tileScripts,
+	void WriteRegionChunk(const World& world, TileImages& images, const RgbImage& corr, const SpawnTable& spawns, const std::string& tileScripts,
 		const std::string& folder, const std::string& worldPath, int cx, int cy);
 	void WriteRegionRooms(const World& world, TileImages& images, const RgbImage& corr, const std::string& tileScripts,
 		const std::string& folder, const std::string& worldPath, const std::string& chipset);
@@ -111,9 +121,8 @@ namespace worldgen {
 	};
 
 	// A world written at once (WorldWriter)
-	// The wild Pokemon of a chunk (its Monsters/<i>.ini, read by MobSpawningSystem) : those of its kind ("meadow", "autumn", "snow", "desert" : its
-	// biome ; "ocean" : the chunks mostly sea), at the levels of its zone (ZoneSpread around ; 0 : those of the table) : the text of each file, in
-	// order (tools/worldgen/data/spawns.txt : the golden part "spawns")
-	std::vector<std::string> SpawnFiles(const std::string& kind, int zone);
+	// The wild Pokemon of a chunk (its Monsters/<i>.ini, read by MobSpawningSystem) : those of its kind, at the levels of its zone (ZoneSpread
+	// around ; 0 : those of the table) : the text of each file, in order
+	std::vector<std::string> SpawnFiles(const SpawnTable& table, const std::string& kind, int zone);
 	Start GenerateWorld(std::int64_t seed, const std::string& folder, const std::string& worldPath, const Resources& resources = {});
 }

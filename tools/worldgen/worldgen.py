@@ -6,7 +6,7 @@ the .ini, the events, the wild Pokemon), linked to its neighbours by teleports o
 one continuous noise over the whole world, so the chunks match on their borders. The tiles are drawn by
 tools/tilegen (same style) : each combination of neighbours (shores, sand and path edges, cliff faces) gets a tile of
 its own. Each chunk has a biome (BIOMES : meadow, autumn, snow, desert) : its colours and its tree (tilegen.BIOMES),
-its vegetation (NATURE), its wild Pokemon (data/spawns.txt). The village is in the meadow ; the north is colder. The borders of
+its vegetation (NATURE), its wild Pokemon (Data/World/spawns.txt). The village is in the meadow ; the north is colder. The borders of
 the biomes wander and blend : a tile is drawn with the biomes of its 4 corners blended across it. Each map gets a
 chipset of the tiles it uses (Data/Worlds/<world>/Chipsets/chipset_<map>.png ; chipset_rooms : the rooms).
 
@@ -36,7 +36,7 @@ from tilegen import Scene, N, T, V, KEY, h01  # noqa: E402
 import rooms  # noqa: E402
 
 CHUNK = 40
-DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")   # the wild Pokemon, the cell properties
+SPAWNS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Data", "World", "spawns.txt")
 ROOM_MAP = (25, 15)                                  # the smallest map of a room, in blocks (the screen : 23 x 13)
 # The animated tiles (4 frames, stacked in the chipset) : ids of the tiles, like the others
 WATER_CELL, FLOWER_CELL, TALL_CELL = "water", "flower", "tall"
@@ -100,7 +100,7 @@ NATURE = {
 }
 # The wild Pokemon of a biome : (id, level min, level max, path type (1 wanders, 2 stays), chance %, blocks excluded :
 # the game numbers a block x + y * 48, see WorldState::spawnMob)
-# The wild Pokemon of a kind of chunk (the biomes, ocean) : tools/worldgen/data/spawns.txt, read when a chunk's spawns are written only.
+# The wild Pokemon of a kind of chunk (the biomes, ocean) : Data/World/spawns.txt, read when a chunk's spawns are written only.
 # (id, level min, level max,
 # path type, chance %, blocks where it does not appear)
 _SPAWNS = {}
@@ -109,9 +109,9 @@ WRITE_SPAWNS = True
 
 
 def spawns_of(kind):
-    """The wild Pokemon of a kind of chunk (data/spawns.txt)."""
+    """The wild Pokemon of a kind of chunk (Data/World/spawns.txt)."""
     if not _SPAWNS:
-        with open(os.path.join(DATA, "spawns.txt")) as f:
+        with open(SPAWNS_FILE) as f:
             for line in f:
                 words = line.split()
                 if words and not words[0].startswith("#"):
@@ -120,7 +120,7 @@ def spawns_of(kind):
 
 
 # The guardians of the lairs of the infinite world (infinite.py place_lairs) : the champions of the zones, the bosses,
-# by the kind of the wild Pokemon of their chunk (data/spawns.txt) ; their data : Data/Monsters
+# by the kind of the wild Pokemon of their chunk (Data/World/spawns.txt) ; their data : Data/Monsters
 LAIRS = {"meadow": [17, 20, 2, 26], "autumn": [11, 17, 2, 20], "snow": [8, 20, 26], "desert": [5, 20, 17],
          "ocean": [73, 99, 8]}
 BOSSES = {"meadow": [3, 18], "autumn": [12, 3], "snow": [9, 26], "desert": [6, 18], "ocean": [130, 9]}
@@ -2129,11 +2129,11 @@ class World:
         open(f"{folder}/scripts.data", "w").close()
 
     def spawn_kind(self, cx, cy):
-        """The wild Pokemon of a chunk (data/spawns.txt) : those of its biome."""
+        """The wild Pokemon of a chunk (Data/World/spawns.txt) : those of its biome."""
         return self.biome[(cx, cy)]
 
     def spawn_levels(self, cx, cy):
-        """The levels of the wild Pokemon of a chunk : None, those of data/spawns.txt."""
+        """The levels of the wild Pokemon of a chunk : None, those of Data/World/spawns.txt."""
         return None
 
     def chunk_ini(self, cx, cy):
@@ -2269,7 +2269,7 @@ def correspondance(path):
 
 def write_spawns(folder, biome, levels=None):
     """The wild Pokemon of a map (<map folder>/Monsters/<i>.ini, read by the game : MobSpawningSystem) ; levels : their
-    levels (min, max) instead of the ones of data/spawns.txt (the level of a zone of the infinite world)."""
+    levels (min, max) instead of the ones of Data/World/spawns.txt (the level of a zone of the infinite world)."""
     if not WRITE_SPAWNS:
         return
     os.makedirs(folder)

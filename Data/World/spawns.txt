@@ -1,7 +1,9 @@
-# The wild Pokemon of each kind of chunk (tools/worldgen/worldgen.py write_spawns ; the C++ port : Generation/Files SpawnsOf, checked by the golden
-# part "spawns" : a change here remakes that part only, seconds). A line a Pokemon : <kind> <id> <level min> <level max> <path type : 1 wanders, 2
-# stays> <chance %> [rare : weighed by its chance alone, x 100, not by its commonness : the same rarity whatever its capture rate]. The kinds : the biomes, ocean (the chunks mostly sea : the swimmers, the crabs and Carapuce out of the water, the birds).
+# The wild Pokemon of each kind of chunk (read by the world generator : Generation/Files LoadSpawns ; their files in the golden file of the
+# finite world, the lines "spawn"). A line a Pokemon : <kind> <id> <level min> <level max> <path type : 1 wanders, 2 stays> <chance %> [rare :
+# weighed by its chance alone, x 100, not by its commonness : the same rarity whatever its capture rate]. The kinds : the biomes, ocean (the
+# chunks mostly sea : the swimmers, the crabs and Carapuce out of the water, the birds).
 # The rare ones last, a few in 100 : their homes are behind the locks of the abilities (Levels/bramble.miniska, Levels/boulder.miniska).
+# (The eternal snow of the peaks : the ice species)
 meadow 16 2 5 2 100
 meadow 19 2 4 1 75
 meadow 25 2 4 1 35

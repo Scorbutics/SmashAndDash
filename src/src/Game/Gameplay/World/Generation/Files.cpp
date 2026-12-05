@@ -2,6 +2,7 @@
 #include <filesystem>
 #include <optional>
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
 #include "Files.h"
 #include "Infinite.h"
@@ -13,41 +14,42 @@ namespace {
 
 	constexpr std::array<std::uint8_t, 3> Empty{ 255, 255, 255 };
 	const char* EventsHeader = "x y declenchement(1:presser espace||2:sous le hero||0:automatique au chargement de la map) parametresSupplementaires";
-
-	// The wild Pokemon of a biome (tools/worldgen/data/spawns.txt, the golden part "spawns") : id, level min, level max, path type (1 wanders,
-	// 2 stays), chance %
-	// (rare : weighed by its chance alone, not by its commonness : MobSpawner, the same rarity whatever its capture rate)
-	struct Spawn { int id, levelMin, levelMax, path, chance; bool rare = false; };
-	const std::vector<Spawn>& SpawnsOf(Biome biome) {
-		static const std::array<std::vector<Spawn>, BiomeCount> spawns{ {
-			// (The rare ones last, a few in 100 : their homes are behind the locks of the abilities, Levels/bramble.miniska, Levels/boulder.miniska)
-			{ { 16, 2, 5, 2, 100 }, { 19, 2, 4, 1, 75 }, { 25, 2, 4, 1, 35 }, { 1, 2, 4, 1, 15 }, { 69, 2, 4, 1, 4, true }, { 102, 2, 4, 1, 3, true } },
-			{ { 10, 3, 6, 1, 80 }, { 16, 3, 6, 2, 100 }, { 1, 3, 5, 1, 30 }, { 19, 3, 5, 1, 40 }, { 43, 3, 6, 1, 4, true }, { 114, 3, 6, 1, 3, true } },
-			// (The eternal snow of the peaks : the ice species)
-			{ { 124, 4, 7, 1, 60 }, { 86, 4, 7, 1, 50 }, { 90, 4, 7, 1, 40 }, { 87, 4, 7, 1, 20 }, { 91, 4, 7, 1, 15 }, { 131, 4, 7, 1, 3, true } },
-			{ { 4, 4, 7, 1, 60 }, { 19, 4, 6, 1, 60 }, { 16, 4, 6, 2, 50 }, { 74, 4, 7, 1, 4, true }, { 50, 4, 7, 1, 4, true }, { 111, 4, 7, 1, 2, true }, { 95, 4, 7, 1, 2, true } },
-		} };
-		return spawns[static_cast<std::size_t>(biome)];
-	}
-
-	// The chunks mostly sea (the infinite world : "ocean" in tools/worldgen/data/spawns.txt) : the swimmers, the crabs and Carapuce out of the water,
-	// the birds
-	const std::vector<Spawn>& OceanSpawns() {
-		static const std::vector<Spawn> spawns{ { 72, 6, 10, 1, 70 }, { 129, 4, 9, 1, 80 }, { 120, 7, 11, 1, 35 }, { 98, 6, 10, 1, 45 },
-			{ 7, 5, 9, 1, 25 }, { 16, 4, 8, 2, 40 } };
-		return spawns;
-	}
-
 }
 
-std::vector<std::string> worldgen::SpawnFiles(const std::string& kind, const int zone) {
-	auto biome = std::optional<Biome>{};
+worldgen::SpawnTable worldgen::LoadSpawns(const std::string& path) {
+	auto file = std::ifstream{ path };
+	if (!file) {
+		throw std::runtime_error{ "worldgen : no " + path };
+	}
+	auto table = SpawnTable{};
+	for (auto line = std::string{}; std::getline(file, line);) {
+		auto words = std::istringstream{ line };
+		auto kind = std::string{};
+		if (!(words >> kind) || kind[0] == '#') {
+			continue;
+		}
+		auto spawn = Spawn{};
+		auto rare = std::string{};
+		if (!(words >> spawn.id >> spawn.levelMin >> spawn.levelMax >> spawn.path >> spawn.chance) || (words >> rare && rare != "rare")) {
+			throw std::runtime_error{ "worldgen : " + path + " : not a wild Pokemon : " + line };
+		}
+		spawn.rare = rare == "rare";
+		table[kind].push_back(spawn);
+	}
+	auto kinds = std::vector<std::string>{ "ocean" };
 	for (auto b = 0; b < BiomeCount; b++) {
-		if (kind == BiomeName(static_cast<Biome>(b))) {
-			biome = static_cast<Biome>(b);
+		kinds.push_back(BiomeName(static_cast<Biome>(b)));
+	}
+	for (const auto& kind : kinds) {
+		if (table.count(kind) == 0) {
+			throw std::runtime_error{ "worldgen : " + path + " : no wild Pokemon for " + kind };
 		}
 	}
-	const auto& spawns = biome ? SpawnsOf(*biome) : OceanSpawns();
+	return table;
+}
+
+std::vector<std::string> worldgen::SpawnFiles(const SpawnTable& table, const std::string& kind, const int zone) {
+	const auto& spawns = table.at(kind);
 	auto out = std::vector<std::string>{};
 	for (const auto& s : spawns) {
 		// (the infinite world : the level of the zone, ZoneSpread around)
@@ -142,7 +144,7 @@ namespace {
 		fs::create_directories(root / "Chipsets");
 	}
 
-	void WriteChunk(const World& world, TileImages& images, const RgbImage& corr, const std::string& tileScripts, const fs::path& root,
+	void WriteChunk(const World& world, TileImages& images, const RgbImage& corr, const SpawnTable& table, const std::string& tileScripts, const fs::path& root,
 		const std::string& worldPath, int cx, int cy) {
 		const auto chips = root / "Chipsets";
 		const auto chipPath = worldPath + "Chipsets";
@@ -182,7 +184,7 @@ namespace {
 		const auto zone = plan.zoneLevel(cx, cy);
 		WriteText(map / (name + ".ini"), MapIniText(chipPath + "/chipset_" + name + ".png") + (zone > 0 ? "\n[Zone]\nlevel=" + std::to_string(zone) + "\n" : std::string{}));
 		WriteText(map / (name + "E.txt"), EventsText(world.chunkEvents(cx, cy)));
-		const auto spawns = SpawnFiles(plan.seaChunk(cx, cy) ? "ocean" : BiomeName(plan.chunkBiome(cx, cy)), zone);
+		const auto spawns = SpawnFiles(table, plan.seaChunk(cx, cy) ? "ocean" : BiomeName(plan.chunkBiome(cx, cy)), zone);
 		for (auto i = 0u; i < spawns.size(); i++) {
 			WriteText(map / "Monsters" / (std::to_string(i) + ".ini"), spawns[i]);
 		}
@@ -226,20 +228,20 @@ namespace {
 	}
 }
 
-void worldgen::WriteWorld(const World& world, TileImages& images, const RgbImage& corr, const std::string& tileScripts,
+void worldgen::WriteWorld(const World& world, TileImages& images, const RgbImage& corr, const SpawnTable& spawns, const std::string& tileScripts,
 	const std::string& folder, const std::string& worldPath) {
 	const auto root = fs::path{ folder };
 	PrepareFolder(root);
 	for (const auto& [cx, cy] : world.chunks()) {
-		WriteChunk(world, images, corr, tileScripts, root, worldPath, cx, cy);
+		WriteChunk(world, images, corr, spawns, tileScripts, root, worldPath, cx, cy);
 	}
 	WriteRooms(world, images, corr, tileScripts, root, worldPath);
 }
 
-void worldgen::WriteRegionChunk(const World& world, TileImages& images, const RgbImage& corr, const std::string& tileScripts,
+void worldgen::WriteRegionChunk(const World& world, TileImages& images, const RgbImage& corr, const SpawnTable& spawns, const std::string& tileScripts,
 	const std::string& folder, const std::string& worldPath, int cx, int cy) {
 	fs::create_directories(fs::path{ folder } / "Chipsets");
-	WriteChunk(world, images, corr, tileScripts, folder, worldPath, cx, cy);
+	WriteChunk(world, images, corr, spawns, tileScripts, folder, worldPath, cx, cy);
 }
 
 void worldgen::WriteRegionRooms(const World& world, TileImages& images, const RgbImage& corr, const std::string& tileScripts,
@@ -261,6 +263,7 @@ struct worldgen::WorldWriter::State {
 	std::vector<RoomTemplate> templates;
 	std::unique_ptr<Atlas> atlas;
 	RgbImage corr;
+	SpawnTable spawns;
 	std::unique_ptr<WorldPlan> plan;
 	std::unique_ptr<Terrain> terrain;
 	std::unique_ptr<World> world;
@@ -330,6 +333,7 @@ bool worldgen::WorldWriter::step() {
 			s.atlas = std::make_unique<Atlas>(ReadPng(data + "/tiles.png"), index);
 		}
 		s.corr = ReadPng(m_resources.root + "/Chipsets/corr.png");
+		s.spawns = LoadSpawns(m_resources.spawns);
 		PrepareFolder(m_folder);
 	} else if (m_step == 1) {
 		s.plan = std::make_unique<WorldPlan>(m_seed, ChunksX, ChunksY);
@@ -341,7 +345,7 @@ bool worldgen::WorldWriter::step() {
 		s.images = std::make_unique<TileImages>(*s.atlas, s.world->tiles());
 	} else if (m_step < FirstChunkStep + ChunksX * ChunksY) {
 		const auto chunk = m_step - FirstChunkStep;
-		WriteChunk(*s.world, *s.images, s.corr, tileScripts, m_folder, m_worldPath, chunk % ChunksX, chunk / ChunksX);
+		WriteChunk(*s.world, *s.images, s.corr, s.spawns, tileScripts, m_folder, m_worldPath, chunk % ChunksX, chunk / ChunksX);
 	} else {
 		WriteRooms(*s.world, *s.images, s.corr, tileScripts, m_folder, m_worldPath);
 		m_state.reset();

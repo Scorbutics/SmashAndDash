@@ -251,6 +251,11 @@ namespace {
 		return templates;
 	}
 
+	const worldgen::SpawnTable& TheSpawns() {
+		static const auto spawns = worldgen::LoadSpawns("Data/World/spawns.txt");
+		return spawns;
+	}
+
 	const worldgen::Atlas& TheAtlas() {
 		static const auto atlas = [] {
 			auto index = Resource("Resources/Worldgen/tiles.txt");
@@ -280,7 +285,7 @@ namespace {
 	void Spawns(Out& out) {
 		for (const auto* kind : { "meadow", "autumn", "snow", "desert", "ocean" }) {
 			for (const auto zone : { 0, 1, 9, 40 }) {
-				const auto files = worldgen::SpawnFiles(kind, zone);
+				const auto files = worldgen::SpawnFiles(TheSpawns(), kind, zone);
 				out.push_back(Line("spawns", kind, zone, files.size()));
 				for (auto i = 0u; i < files.size(); i++) {
 					out.push_back(Line("spawn", kind, zone, std::to_string(i) + ".ini", Of(files[i])));
@@ -650,7 +655,7 @@ namespace {
 		auto images = worldgen::TileImages{ TheAtlas(), world.tiles() };
 		const auto corr = worldgen::ReadPng("Resources/Chipsets/corr.png");
 		for (const auto& [cx, cy] : world.chunks()) {
-			worldgen::WriteRegionChunk(world, images, corr, "Resources/Chipsets/tile_scripts", folder.path.string(), "./World/", cx, cy);
+			worldgen::WriteRegionChunk(world, images, corr, TheSpawns(), "Resources/Chipsets/tile_scripts", folder.path.string(), "./World/", cx, cy);
 		}
 		worldgen::WriteRegionRooms(world, images, corr, "Resources/Chipsets/tile_scripts", folder.path.string(), "./World/",
 			"chipset_rooms_" + std::to_string(at.first) + "_" + std::to_string(at.second));

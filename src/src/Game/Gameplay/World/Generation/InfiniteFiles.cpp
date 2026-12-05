@@ -32,6 +32,7 @@ struct worldgen::InfiniteWriter::Data {
 	std::vector<RoomTemplate> templates;
 	std::unique_ptr<Atlas> atlas;
 	RgbImage corr;
+	SpawnTable spawns;
 };
 
 struct worldgen::InfiniteWriter::Built {
@@ -147,6 +148,7 @@ void worldgen::InfiniteWriter::prepare() {
 		data->atlas = std::make_unique<Atlas>(ReadPng(root + "/tiles.png"), index);
 	}
 	data->corr = ReadPng(m_resources.root + "/Chipsets/corr.png");
+	data->spawns = LoadSpawns(m_resources.spawns);
 	m_data = std::move(data);
 	fs::create_directories(fs::path{ m_folder } / "Chipsets");
 	if (!kept) {
@@ -783,7 +785,7 @@ void worldgen::InfiniteWriter::plan(int rx, int ry) {
 
 void worldgen::InfiniteWriter::write(int cx, int cy) {
 	auto& built = region(FloorDiv(cx, RegionChunks), FloorDiv(cy, RegionChunks));
-	WriteRegionChunk(*built.world, *built.images, m_data->corr, m_resources.root + "/Chipsets/tile_scripts", m_folder, m_worldPath, cx, cy);
+	WriteRegionChunk(*built.world, *built.images, m_data->corr, m_data->spawns, m_resources.root + "/Chipsets/tile_scripts", m_folder, m_worldPath, cx, cy);
 	// Nothing stands on the paper (World/Borders) : the events of its blocks are not kept (an item, a sign, a lair)
 	if (m_borders != nullptr) {
 		const auto name = mapnames::Chunk(cx, cy);

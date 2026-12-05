@@ -28,7 +28,7 @@ int GetRandom(std::vector<int>& weights) {
 ska::IniReader* GetRandomMobSettings(MobSpawner& w) {
 	ska::IniReader* reader = nullptr;
 	// The chance of each species in its place, by how common it is ; a rare one by its chance alone (x 100 : a few in 1000 of its place, whatever
-	// its capture rate : tools/worldgen/data/spawns.txt rare)
+	// its capture rate : Data/World/spawns.txt rare)
 	constexpr auto RareWeight = 100;
 	auto weights = std::vector<int>{};
 	for (auto& mob : w.getMobSettings()) {
