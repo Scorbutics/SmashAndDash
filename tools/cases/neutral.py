@@ -129,3 +129,28 @@ def valley(g, t):
     g.wait(300)
     t.check("the camp's canvas : a dab more", g.eval('Dev.reply((Carnet.claimed("palette_4"): string))') == "true"
             and int(g.eval('Dev.reply(Character.endurance())').split()[1]) == min(15, dabs + 1))
+
+
+def closed(g, t):
+    """The tent of an outpost is walked into by neither of its sides, however the player comes at it : between the blockers of its
+    picture, one above the other, included."""
+    g.speed(10)
+    g.warp(*PLACE)
+    _scene(g, t.seed, quiet=True)
+    x, y = _origin(g)
+    x, y = x - 4, y - 3
+    _put(g, "outpost", ["place", x, y, 3, x + 60, y, x, y + 60])
+    g.wait(300)
+    inside = []
+    for bx, towards in ((x + 3, "A"), (x - 3, "D")):
+        for key in ("W", "S"):
+            for steps in range(1, 17):
+                g.warp(f"w_{bx // 40}_{y // 40}", bx % 40, y % 40)
+                g.press(key, steps)
+                g.press(towards, 50)
+                g.close()
+                # (Its feet, 22 pixels square at the bottom of its block : their middle within the walls of the tent)
+                px, py = g.position()
+                if (x - 1) * 48 <= px + 24 <= (x + 2) * 48 and y * 48 - 12 <= py + 36 <= (y + 1) * 48:
+                    inside.append((towards, key, steps))
+    t.check("no way in by a side", not inside, inside[:6])

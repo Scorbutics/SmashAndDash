@@ -764,6 +764,9 @@ namespace {
 			// A bush of a thicket (Levels/bramble.miniska) : with its own body, the player slipped between two of them, one above the
 			// other (23 pixels, its feet 22)
 			1062,
+			// Nothing drawn, it blocks : the tent of an outpost, the structures (their picture is a landmark), the trunk of the tree of the
+			// first dungeon : the same gap
+			921,
 			// The pillars of the tower (its puzzles : what is drawn of them is walked around by the block)
 			1043, 1049, 1050, 1051, 1052 };
 		return closing.count(-sprite) != 0;
