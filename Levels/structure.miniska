@@ -4,7 +4,8 @@
 #                palette (palette_chateau_<land> : WorldState::updateEndurance), 2000 coins
 #   mine         a mineshaft at the foot of a cliff : the Light and Break abilities (dark, its gallery walled) : ore, sometimes a fossil, then the
 #                home of a rock species
-#   tour         a high tower : the crampons (its stairs iced) : the view from the top (80 blocks painted) and a find
+#   tour         a high tower : the crampons (its stairs iced) : the view from the top (80 blocks painted) and a find ; the valley's (land
+#                4 : World/Dungeon/Places valleyNeutrals), a lookout open to all : the view (70 blocks)
 #   champignons  a cave of glowing mushrooms in the woods : no lock : the mushrooms (the lantern's recipe, Data/Craft champignons), the home of
 #                Paras and Mystherbe
 #   epave        a shipwreck in the shallows : reached on the water : balls, pearls, coins
@@ -133,6 +134,13 @@ use = function(args: string[]) do
 			Bag.add(Fossil, 1)
 			GameDialog.message("Dans les déblais, une pierre en spirale : " + Bag.name(Fossil) + " !")
 		end
+		return
+	end
+	# (The valley's lookout tower : nothing to open, its view over the valley)
+	if kind == "tour" && land == 4
+		Carnet.claim(flag)
+		Map.paint(70)
+		GameDialog.message("Une vieille tour de guet. Du sommet, toute la vallée s'étale : ses villages, ses chemins, et au loin les pierres de ses passages. Autour de la tour, tout prend ses couleurs.")
 		return
 	end
 	if kind == "tour"

@@ -328,6 +328,66 @@ const std::array<std::array<std::optional<worldgen::Block>, dungeon::Places::Neu
 	return *m_neutrals;
 }
 
+const std::array<std::optional<worldgen::Block>, dungeon::Places::Neutrals>& dungeon::Places::valleyNeutrals(worldgen::Infinite& plain) const {
+	if (m_valleyNeutrals) {
+		return *m_valleyNeutrals;
+	}
+	m_valleyNeutrals.emplace();
+	if (m_borders == nullptr) {
+		return *m_valleyNeutrals;
+	}
+	const auto& plan = m_borders->plan();
+	const auto [sx, sy] = plan.start;
+	constexpr auto Step = 6;
+	constexpr auto Away = 12.;
+	// (Away from the village of the start and from its paper, on dry ground of the valley)
+	constexpr auto FromVillage = 70.;
+	auto dry = std::vector<worldgen::Block>{};
+	for (auto y = sy - plan.valley - 40; y <= sy + plan.valley + 40; y += Step) {
+		for (auto x = sx - plan.valley - 40; x <= sx + plan.valley + 40; x += Step) {
+			if (m_borders->landAt(x, y) == borders::Land::Valley && plain.ocean(x, y) == worldgen::Sea::None && m_borders->paperAt(x + 0.5, y + 0.5) < -Away
+				&& std::hypot(x - sx, y - sy) > FromVillage) {
+				dry.emplace_back(x, y);
+			}
+		}
+	}
+	if (dry.empty()) {
+		return *m_valleyNeutrals;
+	}
+	// The outpost : 40 blocks inside from the nearest way out of the valley ; the camp : across the valley from it ; the lookout : to its side
+	const auto out = std::min_element(plan.crossings.begin(), plan.crossings.end(), [sx = sx, sy = sy](const borders::Crossing& a, const borders::Crossing& b) {
+		return (a.line == 0 ? 0 : 1) * 1e9 + std::hypot(a.at.first - sx, a.at.second - sy) < (b.line == 0 ? 0 : 1) * 1e9 + std::hypot(b.at.first - sx, b.at.second - sy);
+	});
+	auto toward = 0.;
+	if (out != plan.crossings.end()) {
+		toward = std::atan2(out->at.second - sy, out->at.first - sx);
+	}
+	const auto r = plan.valley * 0.75;
+	auto targets = std::array<std::pair<double, double>, Neutrals>{};
+	targets[0] = { sx + (plan.valley - 40.) * std::cos(toward), sy + (plan.valley - 40.) * std::sin(toward) };
+	targets[1] = { sx + r * std::cos(toward + 3.14159), sy + r * std::sin(toward + 3.14159) };
+	targets[2] = { sx + r * std::cos(toward + 1.5708), sy + r * std::sin(toward + 1.5708) };
+	auto& chosen = *m_valleyNeutrals;
+	for (std::size_t k = 0; k < Neutrals; k++) {
+		auto best = std::optional<std::pair<double, worldgen::Block>>{};
+		for (const auto& b : dry) {
+			if (std::any_of(chosen.begin(), chosen.begin() + static_cast<std::ptrdiff_t>(k), [&b](const std::optional<worldgen::Block>& other) {
+					return other && std::hypot(b.first - other->first, b.second - other->second) < 60.;
+				})) {
+				continue;
+			}
+			const auto d = std::hypot(b.first - targets[k].first, b.second - targets[k].second);
+			if (!best || d < best->first) {
+				best = std::pair{ d, b };
+			}
+		}
+		if (best) {
+			chosen[k] = best->second;
+		}
+	}
+	return *m_valleyNeutrals;
+}
+
 const std::array<std::optional<worldgen::Block>, borders::Lands>& dungeon::Places::peaks(worldgen::Infinite& plain) const {
 	if (m_peaks) {
 		return *m_peaks;

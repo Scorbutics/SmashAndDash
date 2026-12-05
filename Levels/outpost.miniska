@@ -2,7 +2,8 @@
 # neutrals ; World/Generation/InfiniteFiles writes it, its picture near it : Graphic/GUI/Landmarks, Menu/landmarks/poste.png). Its crate, once
 # (poste_<land>) : the material of its land, fibre, and an old map : the carnet de route painted around the small dungeons of its land not done.
 # Map event, the first time its chunk loads : Levels/outpost.miniska, place, <x>, <y>, <land>, <small 0 x>, <small 0 y>, <small 1 x>, <small 1 y>
-# (the places of its small dungeons, Places::smalls) ; its crate talked to : use, then the same
+# (the places of its small dungeons, Places::smalls ; the valley's, land 4 : the stones of its two ways out nearest to it) ; its crate talked
+# to : use, then the same
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
@@ -15,7 +16,9 @@ Crate = 916
 Blocks = 921
 # The material of each land (Data/Items : the Pinceaux the raw pigment, the Racines the amber sap, the Forges the ingot of embers, the Marees
 # the pearl of the tides) ; fibre
-MATERIALS = [14, 11, 12, 13]
+MATERIALS = [14, 11, 12, 13, 14]
+# The valley's (its land 4, World/Dungeon/Places valleyNeutrals) : its map, the stones of its two ways out nearest to it
+Valley = 4
 Fiber = 20
 # How far around a small dungeon its map paints (blocks)
 Shown = 14
@@ -61,12 +64,14 @@ use = function(args: string[]) do
 	 w = w + 1) do
 		sx = (args[4 + 2 * w]: int)
 		sy = (args[5 + 2 * w]: int)
-		if (sx != 0 || sy != 0) && Engine.variable("petit_" + (land: string) + "_" + (w: string)) == 0
+		if (sx != 0 || sy != 0) && (land == Valley || Engine.variable("petit_" + (land: string) + "_" + (w: string)) == 0)
 			Map.paintAt(sx, sy, Shown)
 			shown = shown + 1
 		end
 	end
-	if shown > 0
+	if shown > 0 && land == Valley
+		GameDialog.message("Sur la carte, les pierres des chemins qui sortent de la vallée, entourées d'un trait. Ton carnet de route se colore là où elles sont.")
+	else if shown > 0
 		GameDialog.message("Sur la carte, des lieux entourés d'un trait. Ton carnet de route se colore là où ils sont.")
 	end
 	Engine.setVariable("w_poste_" + (land: string) + "_done", 1)

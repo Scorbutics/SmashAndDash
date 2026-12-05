@@ -304,33 +304,58 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				}
 			}
 		}
-		// Its neutral structures : open ground near their place (a structure, the way around it), in the region, the nearest first
-		for (auto land = 0; land < borders::Lands; land++) {
+		// The small dungeon of the valley (the region of the start) : its door where the first Croquis was, a short walk from the village ; the
+		// Croquis in its rest room (dungeon::Write)
+		{
+			const auto from = start();
+			const auto at = from.map.find('_', 2);
+			const auto home = std::pair<int, int>{ std::stoi(from.map.substr(2, at - 2)) * Chunk + from.x, std::stoi(from.map.substr(at + 1)) * Chunk + from.y };
+			const auto away = [this](int x, int y) { return m_borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper; };
+			if (RegionOf(home.first, home.second) == Cell2{ rx, ry }) {
+				if (const auto near = dungeon::CroquisSite(*built->world, m_seed, rx, ry, home, away)) {
+					if (const auto site = dungeon::ValleySiteOf(*m_dungeons, *m_world, *built->world, *near, away)) {
+						const auto around = dungeon::Surroundings(*site);
+						clear.insert(clear.end(), around.begin(), around.end());
+						built->smalls.push_back(*site);
+						cleared = true;
+					}
+				}
+			}
+		}
+		// Its neutral structures : open ground near their place (a structure, the way around it), in the region, the nearest first ; the lands'
+		// and the valley's (land borders::Lands : borders::Land::Valley)
+		for (auto land = 0; land <= borders::Lands; land++) {
 			for (auto k = 0; k < dungeon::Places::Neutrals; k++) {
-				const auto& place = m_places.neutrals(*m_world)[static_cast<std::size_t>(land)][static_cast<std::size_t>(k)];
+				const auto& place = land < borders::Lands ? m_places.neutrals(*m_world)[static_cast<std::size_t>(land)][static_cast<std::size_t>(k)]
+					: m_places.valleyNeutrals(*m_world)[static_cast<std::size_t>(k)];
 				if (!place || RegionOf(place->first, place->second) != Cell2{ rx, ry }) {
 					continue;
 				}
-				constexpr auto Near = 18;
+				// (Near it, else farther : the valley's are chosen on dry ground, not knowing its woods)
 				auto best = std::optional<std::tuple<double, int, int>>{};
-				for (auto y = place->second - Near; y <= place->second + Near; y++) {
-					for (auto x = place->first - Near; x <= place->first + Near; x++) {
-						if (RegionOf(x, y) != Cell2{ rx, ry } || FloorMod(x, Chunk) < 4 || FloorMod(x, Chunk) > Chunk - 5 || FloorMod(y, Chunk) < 4 || FloorMod(y, Chunk) > Chunk - 5
-							|| m_borders->landAt(x, y) != static_cast<borders::Land>(land) || m_borders->paperAt(x + 0.5, y + 0.5) > -AwayFromPaper) {
-							continue;
-						}
-						const auto rated = std::make_tuple(std::hypot(x - place->first, y - place->second) / Near + H01(x, y, m_seed + 735) * 0.5, y, x);
-						if (best && !(rated < *best)) {
-							continue;
-						}
-						auto ok = true;
-						for (auto j = -3; j <= 2 && ok; j++) {
-							for (auto i = -3; i <= 3 && ok; i++) {
-								ok = built->world->walk(x + i, y + j) && built->world->taken().count({ x + i, y + j }) == 0;
+				for (const auto Near : { 18, 40 }) {
+					if (best) {
+						break;
+					}
+					for (auto y = place->second - Near; y <= place->second + Near; y++) {
+						for (auto x = place->first - Near; x <= place->first + Near; x++) {
+							if (RegionOf(x, y) != Cell2{ rx, ry } || FloorMod(x, Chunk) < 4 || FloorMod(x, Chunk) > Chunk - 5 || FloorMod(y, Chunk) < 4 || FloorMod(y, Chunk) > Chunk - 5
+								|| m_borders->landAt(x, y) != static_cast<borders::Land>(land) || m_borders->paperAt(x + 0.5, y + 0.5) > -AwayFromPaper) {
+								continue;
 							}
-						}
-						if (ok) {
-							best = rated;
+							const auto rated = std::make_tuple(std::hypot(x - place->first, y - place->second) / Near + H01(x, y, m_seed + 735) * 0.5, y, x);
+							if (best && !(rated < *best)) {
+								continue;
+							}
+							auto ok = true;
+							for (auto j = -3; j <= 2 && ok; j++) {
+								for (auto i = -3; i <= 3 && ok; i++) {
+									ok = built->world->walk(x + i, y + j) && built->world->taken().count({ x + i, y + j }) == 0;
+								}
+							}
+							if (ok) {
+								best = rated;
+							}
 						}
 					}
 				}
@@ -390,7 +415,10 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	// (Their picture near them, Graphic/GUI/Landmarks : w_poste_<land>, w_campement_<land> ; no light on the edge of the screen : found by
 	// walking)
 	for (const auto& [land, k, at] : built->neutrals) {
-		auto landmark = std::ofstream{ (fs::path{ m_folder } / ((k == 0 ? "w_poste_" : k == 1 ? "w_campement_" : "w_chateau_") + std::to_string(land) + ".landmark")).string() };
+		// (The valley's third : its lookout tower, w_tour_<x>_<y>)
+		const auto file = land == borders::Lands && k == 2 ? "w_tour_" + std::to_string(at.first) + "_" + std::to_string(at.second)
+			: (k == 0 ? "w_poste_" : k == 1 ? "w_campement_" : "w_chateau_") + std::to_string(land);
+		auto landmark = std::ofstream{ (fs::path{ m_folder } / (file + ".landmark")).string() };
 		landmark << at.first << " " << at.second << "\n";
 	}
 	// The first Croquis (dungeon::WriteFloor its room) : in the region of the start, its canvas a short walk from the village
@@ -411,7 +439,12 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			dungeon::WriteFloor(dungeon::CroquisRoom(id, "w_" + std::to_string(FloorDiv(x, Chunk)) + "_" + std::to_string(FloorDiv(y + 1, Chunk)), FloorMod(x, Chunk), FloorMod(y + 1, Chunk)),
 				"atelier", false, false, m_data->corr, m_folder);
 		};
-		if (RegionOf(home.first, home.second) == Cell2{ rx, ry }) {
+		// (In the small dungeon of the valley when there is one : its light leads to its door, Graphic/GUI/Landmarks ; else its room outdoors)
+		const auto valley = std::find_if(built->smalls.begin(), built->smalls.end(), [](const dungeon::Site& small) { return small.place.small == dungeon::ValleySmall; });
+		if (valley != built->smalls.end()) {
+			auto landmark = std::ofstream{ (fs::path{ m_folder } / "w_croquis.landmark").string() };
+			landmark << valley->x << " " << valley->y << "\n";
+		} else if (RegionOf(home.first, home.second) == Cell2{ rx, ry }) {
 			if (const auto site = dungeon::CroquisSite(*built->world, m_seed, rx, ry, home, away)) {
 				write(0, *site);
 			}
@@ -845,14 +878,28 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		}
 		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
 		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
-		out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/" << (k == 0 ? "outpost" : k == 1 ? "camp" : "structure") << ".miniska, place, " << x << ", " << y << ", " << (k == 2 ? "chateau, " : "") << land;
+		const auto valley = land == borders::Lands;
+		out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/" << (k == 0 ? "outpost" : k == 1 ? "camp" : "structure") << ".miniska, place, " << x << ", " << y << ", " << (k == 2 ? (valley ? "tour, " : "chateau, ") : "") << land;
 		if (k == 2) {
 			out << ", " << m_world->zoneLevel(cx, cy);
 		}
-		// (The outpost : its old map shows where the small dungeons of its land are, Levels/outpost.miniska)
-		if (k == 0) {
+		// (The outpost : its old map shows where the small dungeons of its land are, Levels/outpost.miniska ; the valley's, the stones of its two
+		// ways out nearest to it)
+		if (k == 0 && !valley) {
 			for (const auto& small : m_places.smalls(*m_world)[static_cast<std::size_t>(land)]) {
 				out << ", " << (small ? small->entrance.first : 0) << ", " << (small ? small->entrance.second : 0);
+			}
+		}
+		if (k == 0 && valley && m_borders != nullptr) {
+			auto stones = std::vector<std::pair<double, Block>>{};
+			for (const auto& c : m_borders->plan().crossings) {
+				if (c.line == 0) {
+					stones.emplace_back(std::hypot(c.stoneA.first - x, c.stoneA.second - y), c.stoneA);
+				}
+			}
+			std::sort(stones.begin(), stones.end());
+			for (auto w = 0; w < 2; w++) {
+				out << ", " << (w < static_cast<int>(stones.size()) ? stones[static_cast<std::size_t>(w)].second.first : 0) << ", " << (w < static_cast<int>(stones.size()) ? stones[static_cast<std::size_t>(w)].second.second : 0);
 			}
 		}
 		out << "\n";

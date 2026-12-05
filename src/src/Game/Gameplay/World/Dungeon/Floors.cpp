@@ -1,4 +1,5 @@
 #include "Floors.h"
+#include "DungeonFiles.h"
 #include <algorithm>
 #include <cstdlib>
 #include <deque>
@@ -1146,6 +1147,11 @@ int dungeon::BossLevel(const Layout& layout, const Place& place) {
 	// (A masterpiece : its boss the strongest of its land, above its champion)
 	constexpr auto MasterBoss = 3;
 	const auto level = RoomLevel(layout, place, layout.boss);
+	// (The valley's : the first guardian met, 2 below its last part, its grade a leader's : Levels/dungeon.miniska)
+	constexpr auto ValleyBelow = 2;
+	if (place.small == ValleySmall) {
+		return std::max(1, level - ValleyBelow);
+	}
 	if (place.small >= 0) {
 		return std::max(1, level - SmallBelow);
 	}

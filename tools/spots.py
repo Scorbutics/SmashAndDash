@@ -76,6 +76,15 @@ def _peak(land):
     return int(m.group(1)), int(m.group(2))
 
 
+def _valley():
+    """The valley's outpost, camp and lookout tower (World/Dungeon/Places valleyNeutrals, tools/route-lab show) : {what : [x, y]}."""
+    out = subprocess.run([f"{ROOT}/tools/route-lab", "show", str(SEED)], capture_output=True, text=True, timeout=120).stdout
+    found = {what: [int(x), int(y)] for what, x, y in re.findall(r"^  Valley (\w+) : (-?\d+) (-?\d+)", out, re.M)}
+    if set(found) != {"outpost", "camp", "lookout"}:
+        raise Failure(f"route-lab : the valley's places {found}")
+    return found
+
+
 def _beyond_summit():
     """The summit of the peak of the Beyond of the square of the start (Places beyondPeak, the cairn's block : tools/route-lab peakmap) : x, y."""
     out = subprocess.run([f"{ROOT}/tools/route-lab", "peakmap", str(SEED), "Beyond", "0"], capture_output=True, text=True, timeout=300).stdout
@@ -431,6 +440,7 @@ def find():
         g.eval("Bag.remove(51, 1)\nCharacter.setEndurance(1100)\nDev.reply(\"\")")
         s["peak"] = [px, py]
         s["beyond_summit"] = list(_beyond_summit())
+        s["valley"] = _valley()
         search.told("the climb of a peak")
     finally:
         down(run)

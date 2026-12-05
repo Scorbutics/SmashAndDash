@@ -50,6 +50,10 @@ namespace dungeon {
 		// other ; none : no room. Their place, the block their site is looked for near
 		static constexpr int Neutrals = 3;
 		const std::array<std::array<std::optional<worldgen::Block>, Neutrals>, borders::Lands>& neutrals(worldgen::Infinite& plain) const;
+		// Those of the valley (no lock : nothing is known yet) : an old outpost inside from its nearest way out (its map : the stones of its ways
+		// out), a painter's camp across the valley, a lookout tower to the side (Levels/structure.miniska tour, open : the view), away from the
+		// village of the start ; the Places' land of the valley is borders::Land::Valley (4)
+		const std::array<std::optional<worldgen::Block>, Neutrals>& valleyNeutrals(worldgen::Infinite& plain) const;
 		// The peaks (the design, "The peaks") : in each land the region of its highest ground (dry, away from the paper ; not the region of the
 		// start nor of the masterpiece) : always in winter (WorldStreamer::regionSeason), its slopes
 		// climbed with the crampons only, the palette not refilled there (WorldState::onPeak) ; its summit (the highest of its samples), none
@@ -86,6 +90,7 @@ namespace dungeon {
 		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_holes;
 		mutable std::optional<std::array<std::array<std::optional<Small>, 2>, borders::Lands>> m_smalls;
 		mutable std::optional<std::array<std::array<std::optional<worldgen::Block>, Neutrals>, borders::Lands>> m_neutrals;
+		mutable std::optional<std::array<std::optional<worldgen::Block>, Neutrals>> m_valleyNeutrals;
 		mutable std::optional<std::array<std::optional<worldgen::Block>, borders::Lands>> m_peaks;
 		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_beyondPeaks;
 		// (The summit of the Beyond's peak a region is part of)

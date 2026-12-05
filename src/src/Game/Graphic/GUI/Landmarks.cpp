@@ -96,7 +96,9 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 	for (const auto& landmark : m_all) {
 		const auto dx = static_cast<float>(landmark.x) - player->x / WorldStreamer::BlockSize;
 		const auto dy = static_cast<float>(landmark.y) - player->y / WorldStreamer::BlockSize;
-		if (std::abs(dx) < 18.F && std::abs(dy) < 18.F) {
+		// (The first Croquis : its light only, the door of the small dungeon of the valley it stands in is drawn ; a world before it, its canvas
+		// outdoors drawn as it was)
+		if (std::abs(dx) < 18.F && std::abs(dy) < 18.F && (landmark.id != "w_croquis" || !m_near)) {
 			m_near = landmark;
 		}
 		if (!landmark.over && !Neutral(landmark.id) && dx * dx + dy * dy < best) {

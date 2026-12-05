@@ -97,7 +97,7 @@ firstCroquis = function(x: int, y: int) : string do
 		return ""
 	end
 	told = "croquis_0"
-	return "Une toile blanche attend, " + way(x, y, at[0], at[1]) + ". Ceux qui la finissent ont le pas plus sûr, à ce qu'on dit."
+	return "Un petit lieu de la vallée garde une toile blanche, " + way(x, y, at[0], at[1]) + ". Ceux qui la finissent ont le pas plus sûr, à ce qu'on dit."
 end
 
 # A way out of the valley the trainer can open now : its colour known, not open yet (painted another colour : still to open). (It pointed

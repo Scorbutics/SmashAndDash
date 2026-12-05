@@ -494,7 +494,10 @@ Tower = 4
 # tell which one (2 x its land + which, -1 : a dungeon of a region). Their guardian gives the tool of an ability, once (Data/Items) :
 # the Pinceaux the kite (53) and the pendulum (54) ; the Racines' first, the pruning hook (48), their second the crampons (51) ; the Marees the lantern
 # (18, the Atelier's champion gives one too) and the rod (55) ; the Forges' first, the hammer (49), their second the trowel (50). Done, they stay open, in peace
-SMALL_TOOLS = [53, 54, 48, 51, 49, 50, 18, 55]
+SMALL_TOOLS = [53, 54, 48, 51, 49, 50, 18, 55, -1]
+# The small dungeon of the valley (World/Dungeon/DungeonFiles ValleySiteOf : the first Croquis in its rest room) : no tool, its guardian a
+# leader (the first one met)
+ValleySmall = 8
 SMALL_DOORS = ["Une hutte de peintre, la porte entrouverte.", "Une souche creuse, une porte dans ses racines.", "Une porte de fer, prise dans la roche.", "Une bouche de grotte, l'eau clapote au fond."]
 SMALL_WAKES = ["Une silhouette se décolle du mur...", "Les racines se resserrent...", "Le métal chauffe et se tord...", "L'eau du bassin se lève..."]
 smallOf = function(args: string[], at: int) : int do
@@ -1020,20 +1023,28 @@ use = function(args: string[]) do
 		small = smallOf(args, 9)
 		faction = (args[8]: int)
 		GameDialog.message(SMALL_WAKES[faction])
-		# (A guardian, not a master : the grade of a champion)
-		if fight(args, "champion", (args[7]: int))
+		# (A guardian, not a master : the grade of a champion ; the valley's, the first one met, a leader's)
+		grade = "champion"
+		if small == ValleySmall
+			grade = "leader"
+		end
+		if fight(args, grade, (args[7]: int))
 			finish(args)
 			Engine.setVariable(dungeon + "_done", 1)
 			# (Which one of its land : the masterpiece of the land opens once both are done, closed)
 			Engine.setVariable("petit_" + ((small / 2): string) + "_" + ((small % 2): string), 1)
 			# (Both of its land : its masterpiece takes its colours, far away)
-			if smallsDone(small / 2) == 2 && Carnet.claim("chef_ouvert_" + ((small / 2): string))
+			if small < ValleySmall && smallsDone(small / 2) == 2 && Carnet.claim("chef_ouvert_" + ((small / 2): string))
 				Map.shake(600, 4)
 				GameDialog.message("Au loin, quelque chose prend ses couleurs : " + Titles.NAMES[small / 2] + ". Sa porte est peinte, désormais.")
 			end
 			if Carnet.claim(dungeon + "_done")
-				Bag.earn(1000)
-				GameDialog.message("Le lieu est en paix. Vous recevez 1000 pièces.")
+				coins = 1000
+				if small == ValleySmall
+					coins = 300
+				end
+				Bag.earn(coins)
+				GameDialog.message("Le lieu est en paix. Vous recevez " + (coins: string) + " pièces.")
 				tool = SMALL_TOOLS[small]
 				if tool >= 0 && Carnet.claim("outil_" + (tool: string))
 					Bag.add(tool, 1)

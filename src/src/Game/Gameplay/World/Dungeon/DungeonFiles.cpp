@@ -104,6 +104,64 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	return site;
 }
 
+namespace {
+	// Open ground near a place (ex, ey), off what stands there, not on the edge of a chunk, in its region, the nearest first (then by the dice)
+	std::optional<std::pair<int, int>> OpenNear(const worldgen::World& world, const std::int64_t seed, const int ex, const int ey, const std::function<bool(int, int)>& open) {
+		using namespace worldgen;
+		constexpr auto Near = 18;
+		auto best = std::optional<std::tuple<double, int, int>>{};
+		for (auto y = ey - Near; y <= ey + Near; y++) {
+			for (auto x = ex - Near; x <= ex + Near; x++) {
+				if (FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4) {
+					continue;
+				}
+				const auto rated = std::make_tuple(std::hypot(x - ex, y - ey) / Near + H01(x, y, seed + 812) * 0.5, y, x);
+				if ((best && !(rated < *best)) || (open && !open(x, y)) || RegionOf(x, y) != RegionOf(ex, ey)) {
+					continue;
+				}
+				auto ok = true;
+				for (auto j = -3; j <= 3 && ok; j++) {
+					for (auto i = -2; i <= 2 && ok; i++) {
+						ok = world.walk(x + i, y + j) && world.taken().count({ x + i, y + j }) == 0;
+					}
+				}
+				if (ok) {
+					best = rated;
+				}
+			}
+		}
+		if (!best) {
+			return std::nullopt;
+		}
+		return std::make_pair(std::get<2>(*best), std::get<1>(*best));
+	}
+}
+
+std::optional<dungeon::Site> dungeon::ValleySiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const std::pair<int, int> near, const std::function<bool(int, int)>& open) {
+	using namespace worldgen;
+	const auto found = OpenNear(world, infinite.seed(), near.first, near.second, open);
+	if (!found) {
+		return std::nullopt;
+	}
+	auto site = Site{};
+	site.x = found->first;
+	site.y = found->second;
+	const auto cx = FloorDiv(site.x, Chunk);
+	const auto cy = FloorDiv(site.y, Chunk);
+	// (A painter's hut : the Croquis are drawn in the workshop's way)
+	site.place.theme = catalog.of(0);
+	site.place.small = ValleySmall;
+	site.place.croquis = 0;
+	site.place.id = SmallId(site.place.theme.kind, ValleySmall / 2, ValleySmall % 2);
+	// (The valley : its own zone, a little above the first fights)
+	site.place.level = std::max(4, infinite.zoneLevel(cx, cy));
+	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	site.place.x = site.x - cx * Chunk;
+	site.place.y = site.y - cy * Chunk + 1;
+	site.layout = GenerateSmall(site.place.theme, static_cast<std::uint64_t>(infinite.seed()) * 1000003ULL + 4ULL * 7919ULL + 17ULL);
+	return site;
+}
+
 std::optional<dungeon::Site> dungeon::SmallSiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const Places& places, const int land, const int which, const std::function<bool(int, int)>& open) {
 	using namespace worldgen;
 	const auto& small = places.smalls(infinite)[static_cast<std::size_t>(land)][static_cast<std::size_t>(which)];

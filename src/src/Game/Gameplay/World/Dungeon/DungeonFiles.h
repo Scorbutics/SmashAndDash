@@ -33,6 +33,10 @@ namespace dungeon {
 		const std::function<bool(int, int)>& open = {});
 	// Its names (its maps <id>_<floor>, its game variables <id>_...) : w_<kind of its theme>_petit_<land><which>
 	std::string SmallId(const std::string& kind, int land, int which);
+	// The small dungeon of the valley (the first Croquis in its rest room, its door near "near" : CroquisSite, a short walk from the village) :
+	// a painter's hut, its own zone, no tool ; Place::small ValleySmall (2 x the valley + 0)
+	constexpr int ValleySmall = 8;
+	std::optional<Site> ValleySiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, std::pair<int, int> near, const std::function<bool(int, int)>& open);
 	// Its floors (maps of the world)
 	void Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder);
 	// One floor as a map of the world (<folder>/<its name>) : its layers, its light, its chipset (Resources/Dungeon/<kind>.png), its events ;

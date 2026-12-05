@@ -122,12 +122,16 @@ words = function(what: string) : string do
 	n = (part(what, 1): int)
 	if kind == "croquis"
 		if n == 0
-			return "Une toile blanche attend non loin du premier village : son croquis apprend à courir."
+			return "Un petit lieu non loin du premier village garde une toile blanche : son croquis apprend à courir."
 		end
 		return "Une toile attend chez " + Hints.LANDS[n - 1] + ", au fond d'un de leurs petits lieux : elle apprend une couleur."
 	end
 	if kind == "campement"
-		return "Un campement de peintre chez " + Hints.LANDS[n] + " : sa toile attend " + some(Bag.name((part(what, 2): int))) + "."
+		where = "chez " + Hints.LANDS[n]
+		if n == 4
+			where = "dans la vallée"
+		end
+		return "Un campement de peintre " + where + " : sa toile attend " + some(Bag.name((part(what, 2): int))) + "."
 	end
 	if kind == "ronces" || kind == "rocher" || kind == "fossile" || kind == "courant" || kind == "terrier" || kind == "esprit" || kind == "mine" || kind == "tour" || kind == "serre"
 		land = Map.landAt(n, (part(what, 2): int))

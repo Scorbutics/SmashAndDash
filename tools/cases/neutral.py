@@ -1,9 +1,14 @@
 """The neutral structures (Levels/outpost.miniska, Levels/camp.miniska ; where they stand : tools/route-lab show <seed>) : an outpost and a camp put on
 the open field. The outpost's crate : the material of its land and fibre, once, its map painting where its small dungeons are. The camp's canvas :
 noted without its pigment, finished with it, a dab more on the palette."""
-from caselib import PLACE, _quiet, _scene
+from caselib import PLACE, S, _quiet, _scene
 
 SEEDS = 1
+
+
+def _warm_blocks(g):
+    # (The valley's places : their regions written in the save the warm games start from)
+    return [tuple(S["valley"][what]) for what in ("outpost", "camp", "lookout")]
 
 
 def _put(g, script, args):
@@ -73,3 +78,54 @@ def camp(g, t):
     t.check("finished : a dab more", g.eval(f'Dev.reply((Carnet.claimed("palette_{land}"): string))') == "true"
             and int(g.eval('Dev.reply(Character.endurance())').split()[1]) == dabs + 1)
     t.check("its pigment spent", sum(_num(g, f"Bag.count({i})") for i in range(21, 25)) == 3)
+
+
+def valley(g, t):
+    """The valley's (World/Dungeon/Places valleyNeutrals, DungeonFiles ValleySiteOf) : its small dungeon, the first Croquis' light at its door ;
+    its outpost's crate (raw pigment, fibre, its map), its lookout tower open to all (its view), its camp's canvas (a dab more)."""
+    import glob
+    import os
+    g.speed(10)
+    world = glob.glob(f"{g.folder}/Saves/*/World")[0]
+
+    def at(name):
+        path = f"{world}/{name}.landmark"
+        return tuple(int(v) for v in open(path).read().split()) if os.path.exists(path) else None
+
+    door = at("w_atelier_petit_40")
+    t.check("its small dungeon", door is not None)
+    t.check("the first Croquis' light at its door", at("w_croquis") == door, (at("w_croquis"), door))
+    lookout = tuple(S["valley"]["lookout"])
+    towers = [p for p in glob.glob(f"{world}/w_tour_*.landmark") if abs(int(open(p).read().split()[0]) - lookout[0]) < 30]
+    places = {"outpost": at("w_poste_4"), "camp": at("w_campement_4"), "lookout": tuple(int(v) for v in open(towers[0]).read().split()) if towers else None}
+    t.check("its outpost, camp, lookout", all(places.values()), places)
+    if not all(places.values()):
+        return
+
+    def go(x, y):
+        g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40 + 3)
+        g.wait(400)
+        _scene(g, t.seed, quiet=True)
+
+    x, y = places["outpost"]
+    go(x, y)
+    fresh = g.eval('Dev.reply((Carnet.claimed("poste_4"): string))') == "false"
+    pigments, fibres = _num(g, "Bag.count(14)"), _num(g, "Bag.count(20)")
+    _use(g, x, y)
+    got = (_num(g, "Bag.count(14)") - pigments, _num(g, "Bag.count(20)") - fibres)
+    t.check("the outpost's crate", got == ((2, 3) if fresh else (0, 0)), got)
+    x, y = places["lookout"]
+    go(x, y)
+    _use(g, x, y)
+    t.check("the lookout's view", g.eval(f'Dev.reply((Carnet.claimed("tour_{x}_{y}"): string))') == "true" and g.eval(f'Dev.reply((Map.paintedAt({x}, {y + 30}): string))') == "true")
+    x, y = places["camp"]
+    go(x, y)
+    if g.eval('Dev.reply((Carnet.claimed("palette_4"): string))') == "true":
+        return t.check("its camp finished before, in this warm game", True)
+    for item in range(21, 25):
+        g.eval(f'Bag.add({item}, 1)\nDev.reply("")')
+    dabs = int(g.eval('Dev.reply(Character.endurance())').split()[1])
+    _use(g, x, y)
+    g.wait(300)
+    t.check("the camp's canvas : a dab more", g.eval('Dev.reply((Carnet.claimed("palette_4"): string))') == "true"
+            and int(g.eval('Dev.reply(Character.endurance())').split()[1]) == min(15, dabs + 1))

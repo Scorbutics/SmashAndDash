@@ -29,7 +29,7 @@ run = function(args: string[]) do
 	all = Notes.notes()
 	Test.equal((all.size(): string), "3", "three notes")
 	Test.check(all.contains("La pierre du passage vers les Forges attend la couleur de l'hiver. Elle s'apprend chez les Racines."), "the stone : its colour, where it is learned")
-	Test.check(all.contains("Une toile blanche attend non loin du premier village : son croquis apprend à courir."), "the first Croquis")
+	Test.check(all.contains("Un petit lieu non loin du premier village garde une toile blanche : son croquis apprend à courir."), "the first Croquis")
 	Test.check(all.contains("Une Étude, là où les Racines touchent les Marées : la traverser ouvre la voie d'un chef-d'œuvre."), "the Etude")
 
 	# The colour known : where it is learned not repeated ; the stone opened : crossed out, after those still to do
@@ -66,5 +66,5 @@ run = function(args: string[]) do
 	People.say(People.Villager, 1000, 1000, 4, "")
 	Test.equal((Notes.notes().size(): string), "0", "chatter : nothing written")
 	People.say(People.Villager, 1000, 1000, 3, "")
-	Test.check(Notes.notes().contains("Une toile blanche attend non loin du premier village : son croquis apprend à courir."), "a hint : written down")
+	Test.check(Notes.notes().contains("Un petit lieu non loin du premier village garde une toile blanche : son croquis apprend à courir."), "a hint : written down")
 end

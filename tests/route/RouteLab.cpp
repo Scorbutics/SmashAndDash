@@ -99,6 +99,16 @@ namespace {
 				}
 			}
 		}
+		// (The valley's : an outpost, a camp, a lookout tower)
+		const auto& valley = places.valleyNeutrals(world);
+		for (std::size_t k = 0; k < dungeon::Places::Neutrals; k++) {
+			const auto* what = k == 0 ? "outpost" : k == 1 ? "camp" : "lookout";
+			if (!valley[k]) {
+				out.problems += std::string{ " no room for the " } + what + " of the valley;";
+			} else if (detail) {
+				out.smalls += std::string{ "  Valley " } + what + " : " + std::to_string(valley[k]->first) + " " + std::to_string(valley[k]->second) + "\n";
+			}
+		}
 		// (The peaks : one in each land)
 		const auto& peaks = places.peaks(world);
 		for (auto l = 0; l < borders::Lands; l++) {
