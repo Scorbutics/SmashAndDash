@@ -22,6 +22,7 @@
 #include "Base/IO/Readers/IniReader.h"
 #include "Game/Gameplay/Data/SavePaths.h"
 #include "Sizes.h"
+#include "WildSpawner.h"
 
 using chunks::StormDrain;
 using chunks::StormPath;
@@ -579,7 +580,7 @@ void Storm::heart(const float px, const float py, const bool outdoors, const uns
 		const auto level = std::max(2, m_worldState.zoneLevel());
 		const auto roll = static_cast<ska::Integer>(m_random() % 100);
 		const auto species = ask("heart", { level, roll }, 81);
-		const auto born = m_worldState.createWild(species, std::min(100, level + m_worldState.getBattleRules().gradeLevel("alpha")), 1, Bearing("passive", Grade::Alpha, HeartPack), *place, std::nullopt);
+		const auto born = m_worldState.wildlife().createWild(species, std::min(100, level + m_worldState.getBattleRules().gradeLevel("alpha")), 1, Bearing("passive", Grade::Alpha, HeartPack), *place, std::nullopt);
 		if (m_entityManager.hasComponent<GridMovementComponent>(born)) {
 			auto& grid = m_entityManager.getComponent<GridMovementComponent>(born);
 			grid.mode = GridMovementComponent::Mode::Path;
@@ -590,7 +591,7 @@ void Storm::heart(const float px, const float py, const bool outdoors, const uns
 			for (auto k = 0; k < 2; k++) {
 				if (const auto beside = freeNear(static_cast<float>(place->x + (k == 0 ? -2 : 2)), static_cast<float>(place->y), 2)) {
 					const auto guard = ask("wave", { 2, level, static_cast<ska::Integer>(m_random() % 100) }, 81);
-					m_worldState.createWild(guard, std::min(100, level + 2), 1, Bearing("aggressive", Grade::Ordinary, HeartPack), *beside, std::nullopt);
+					m_worldState.wildlife().createWild(guard, std::min(100, level + 2), 1, Bearing("aggressive", Grade::Ordinary, HeartPack), *beside, std::nullopt);
 				}
 			}
 		}
@@ -770,7 +771,7 @@ void Storm::wave(const float px, const float py) {
 			}
 			const auto leader = k == 0 && m_waves % 3 == 0;
 			const auto species = ask("wave", { m_ring, level, static_cast<ska::Integer>(m_random() % 100) }, 25);
-			m_worldState.createWild(species, std::min(100, level + (leader ? m_worldState.getBattleRules().gradeLevel("leader") : 0)), 1,
+			m_worldState.wildlife().createWild(species, std::min(100, level + (leader ? m_worldState.getBattleRules().gradeLevel("leader") : 0)), 1,
 				Bearing("aggressive", leader ? Grade::Leader : Grade::Ordinary, pack), *place, std::nullopt);
 			come++;
 			break;

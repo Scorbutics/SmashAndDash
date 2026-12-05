@@ -78,6 +78,7 @@
 #include "Game/Gameplay/Data/SavePaths.h"
 #include "Game/Gameplay/Fight/BattleStage.h"
 #include "../Gameplay/World/Sizes.h"
+#include "../Gameplay/World/WildSpawner.h"
 
 using ska::scripting::Bind;
 using ska::scripting::ToInt;
@@ -562,7 +563,7 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.paint(radius)) };
 	});
 	Bind(m_builder, "rarest", [&vm, &worldState]() {
-		vm.suspendUntil([]() { return true; }, [&worldState]() { return ska::NodeValue{ static_cast<ska::Integer>(worldState.rarest()) }; });
+		vm.suspendUntil([]() { return true; }, [&worldState]() { return ska::NodeValue{ static_cast<ska::Integer>(worldState.wildlife().rarest()) }; });
 		return ska::NodeValue{};
 	});
 	Bind(m_builder, "homeMap", [&worldState]() {
@@ -792,7 +793,7 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.placeAt(x, y)) };
 	});
 	Bind(m_builder, "quiet", [&worldState](bool held) {
-		worldState.holdSpawns(held);
+		worldState.wildlife().holdSpawns(held);
 		return ska::NodeValue{};
 	});
 	Bind(m_builder, "scene", [&worldState](int seed) {
@@ -1291,25 +1292,25 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 
 	// A wild Pokemon arrives near the player now (flying in, out of a hideout, walking in)
 	Bind(m_builder, "spawnWild", [&worldState](int monster, int level) {
-		return ska::NodeValue{ worldState.spawnWild(monster, level) };
+		return ska::NodeValue{ worldState.wildlife().spawnWild(monster, level) };
 	});
 	Bind(m_builder, "guard", [&worldState](int monster, int level, const std::string& grade, int x, int y) {
-		worldState.guard(monster, level, grade, { x, y });
+		worldState.wildlife().guard(monster, level, grade, { x, y });
 		return ska::NodeValue{};
 	});
 	Bind(m_builder, "guardLair", [&worldState](int monster, int level, const std::string& grade, int x, int y, const std::string& lair) {
-		worldState.guard(monster, level, grade, { x, y }, lair);
+		worldState.wildlife().guard(monster, level, grade, { x, y }, lair);
 		return ska::NodeValue{};
 	});
 	Bind(m_builder, "guarded", [&worldState](const std::string& lair) {
-		return ska::NodeValue{ worldState.guarded(lair) };
+		return ska::NodeValue{ worldState.wildlife().guarded(lair) };
 	});
 	Bind(m_builder, "ambush", [&worldState](int monster, int level, const std::string& grade, const std::string& attitude, int x, int y) {
-		worldState.ambush(monster, level, grade, attitude, { x, y });
+		worldState.wildlife().ambush(monster, level, grade, attitude, { x, y });
 		return ska::NodeValue{};
 	});
 	Bind(m_builder, "wildIn", [&worldState](int x, int y, int width, int height) {
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.wildIn({ x, y, width, height })) };
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.wildlife().wildIn({ x, y, width, height })) };
 	});
 	Bind(m_builder, "waitClear", [&vm, &worldState](int xValue, int yValue, int width, int height) {
 		const auto blocks = ska::Rectangle{ xValue, yValue, width, height };
@@ -1326,31 +1327,31 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 				|| !Team{ worldState.getSaveGame().getPathName() }.firstAble().has_value()) {
 				return -1;
 			}
-			return worldState.wildIn(blocks) == 0 ? 1 : 0;
+			return worldState.wildlife().wildIn(blocks) == 0 ? 1 : 0;
 		};
 		vm.suspendUntil([state]() { return state() != 0; }, [state]() { return ska::NodeValue{ state() == 1 }; });
 		return ska::NodeValue{};
 	});
 	Bind(m_builder, "spawnGraded", [&worldState](int monster, int level, const std::string& grade) {
-		return ska::NodeValue{ worldState.spawnWild(monster, level, grade) };
+		return ska::NodeValue{ worldState.wildlife().spawnWild(monster, level, grade) };
 	});
 
 	// The arrivals (Data/Battle/arrivals.miniska) : the script does not wait, the wild Pokemon is there once arrived
 	Bind(m_builder, "land", [&worldState](int monster, int level, const std::string& attitude, int x, int y, int stay) {
-		return ska::NodeValue{ worldState.land(monster, level, attitude, { x, y }, stay) };
+		return ska::NodeValue{ worldState.wildlife().land(monster, level, attitude, { x, y }, stay) };
 	});
 	Bind(m_builder, "emerge", [&worldState](int monster, int level, const std::string& attitude, int hideoutX, int hideoutY, int x, int y, int rustle, const std::string& effect) {
-		return ska::NodeValue{ worldState.emerge(monster, level, attitude, { hideoutX, hideoutY }, { x, y }, rustle, effect) };
+		return ska::NodeValue{ worldState.wildlife().emerge(monster, level, attitude, { hideoutX, hideoutY }, { x, y }, rustle, effect) };
 	});
 	Bind(m_builder, "drop", [&worldState](int monster, int level, const std::string& attitude, int leavesX, int leavesY, int x, int y, int rustle) {
-		return ska::NodeValue{ worldState.drop(monster, level, attitude, { leavesX, leavesY }, { x, y }, rustle) };
+		return ska::NodeValue{ worldState.wildlife().drop(monster, level, attitude, { leavesX, leavesY }, { x, y }, rustle) };
 	});
 	Bind(m_builder, "difficulty", [&worldState](int level) {
 		worldState.getBattleRules().setDifficulty(level);
 		return ska::NodeValue{};
 	});
 	Bind(m_builder, "walkIn", [&worldState](int monster, int level, const std::string& attitude) {
-		return ska::NodeValue{ worldState.walkIn(monster, level, attitude) };
+		return ska::NodeValue{ worldState.wildlife().walkIn(monster, level, attitude) };
 	});
 
 	// A battle against wild Pokemon (the first one, and the others of its group), the script waits for its end

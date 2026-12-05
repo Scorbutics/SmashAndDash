@@ -7,7 +7,7 @@
 
 // A wild Pokemon arriving on the map or leaving it (ArrivalSystem) : only a drawing on a path (no physics body : it flies
 // over the trees, it comes out of a bin), from a point to another (the positions of the corners of their blocks), in
-// the air from a height to another. Arrived (Land, Emerge), it becomes a wild Pokemon on its block (WorldState::wildArrived) ;
+// the air from a height to another. Arrived (Land, Emerge), it becomes a wild Pokemon on its block (WildSpawner::wildArrived) ;
 // gone (TakeOff), it is removed. Its shadow stays on the ground, it is sorted by its feet (the depth of the map).
 struct ArrivalComponent {
 	// Land : it flies in from out of the screen and lands ; Emerge : it hops out of a hideout ; Drop : it comes down from

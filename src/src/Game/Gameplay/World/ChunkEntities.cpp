@@ -19,6 +19,7 @@
 #include "Core/ECS/Basics/Graphic/AnimationComponent.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "Core/ECS/Basics/Script/ScriptSleepComponent.h"
+#include "WildSpawner.h"
 
 namespace {
 	constexpr auto FileName = "/Chunks.txt";
@@ -244,7 +245,7 @@ void ChunkEntities::restore(const chunks::EntityRecord& e, ska::Point<int> block
 				ska::Rectangle{ block.x * blockSize, block.y * blockSize, blockSize, blockSize }, 2);
 			block = { target.x / blockSize, target.y / blockSize };
 		}
-		const auto wild = m_worldState.createWild(e.monster, e.level, e.pathType, e.attitude, block,
+		const auto wild = m_worldState.wildlife().createWild(e.monster, e.level, e.pathType, e.attitude, block,
 			e.stay < 0 ? std::nullopt : std::optional<int>{ e.stay });
 		m_entityManager.getComponent<WildPokemonComponent>(wild).calm = e.calm;
 		m_entityManager.getComponent<ska::AnimationComponent>(wild).state = e.facing;

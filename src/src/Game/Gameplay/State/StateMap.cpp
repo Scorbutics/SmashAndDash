@@ -26,6 +26,7 @@
 #include "Core/ECS/Basics/Script/ScriptAwareComponent.h"
 #include "Physic/Space.h"
 #include <chipmunk/chipmunk.h>
+#include "../World/WildSpawner.h"
 
 #define MOB_SPAWNING_DELAY 5000
 
@@ -79,7 +80,7 @@ void StateMap::beforeLoad(ska::State* lastState) {
 	// The scripts are skalang scripts
 	m_scriptSystem->addScriptRunner(".miniska", m_worldState.getScriptRunner());
 	addLogic(std::move(scriptSystem));
-	addLogic(std::make_unique<MobSpawningSystem>(m_entityManager, m_worldState, MOB_SPAWNING_DELAY));
+	addLogic(std::make_unique<MobSpawningSystem>(m_entityManager, m_worldState.wildlife(), MOB_SPAWNING_DELAY));
 	// The wild Pokemon far from the player leave
 	addLogic(std::make_unique<DespawnSystem>(m_entityManager, m_worldState));
 	// The traps of the dungeons
@@ -87,7 +88,7 @@ void StateMap::beforeLoad(ska::State* lastState) {
 	addLogic(std::make_unique<CarnetSystem>(m_entityManager, m_worldState));
 	addLogic(std::make_unique<FightStartSystem>(m_entityManager, m_eventDispatcher, m_worldState, m_worldState.getEntityLocator()));
 	// The wild Pokemon arriving (flying in, out of a hideout) or flying away
-	auto arrivals = std::make_unique<ArrivalSystem>(m_entityManager, [this](const ArrivalComponent& arrival) { m_worldState.wildArrived(arrival); });
+	auto arrivals = std::make_unique<ArrivalSystem>(m_entityManager, [this](const ArrivalComponent& arrival) { m_worldState.wildlife().wildArrived(arrival); });
 	const auto* arrivalSystem = arrivals.get();
 	addLogic(std::move(arrivals));
 	m_wildMarks = std::make_unique<WildPokemonMarks>(m_entityManager, m_worldState.getCamera(), arrivalSystem);

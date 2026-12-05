@@ -90,9 +90,10 @@ namespace borders {
 	class Borders;
 }
 
-class WorldState : 
+class WildSpawner;
+
+class WorldState :
 	public ska::StateBase,
-	public MobSpawner,
 	public ska::SubObserver<ska::GameEvent> {
 
 public:
@@ -102,33 +103,6 @@ public:
 
 	~WorldState() override;
 
-	int spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rmax, unsigned int nbrSpawns, ska::IniReader* dataSpawn, std::optional<float> heading = std::nullopt) override;
-	// A wild Pokemon on a block of the map, with its attitude ("aggressive", "fearful", "passive"), its walk (pathType 1 :
-	// it wanders), how long it stays before it flies away (a bird)
-	ska::EntityId createWild(int monster, int level, int pathType, const std::string& attitude, ska::Point<int> block, std::optional<int> stay);
-	// A wild Pokemon arrives near the player at the next frame, as the rules want it (flying in, out of a hideout, walking
-	// in) : the scripts (Battle.spawnWild ; the rules are scripts, not called while a script runs). False : no player
-	// grade : its grade ("alpha"...), "" : rolled as for any wild Pokemon
-	bool spawnWild(int monster, int level, const std::string& grade = "");
-	// A guardian of a lair (Battle.guard : Levels/lair.miniska) : a wild Pokemon of a grade on its block, passive, it stays
-	// there (it never leaves the map : DespawnSystem, ChunkEntities) ; its level the level given plus the levels of its grade
-	void guard(int monster, int level, const std::string& grade, ska::Point<int> block, const std::string& lair = {});
-	// The guardian of a lair is there (on the map, or asked to be placed)
-	bool guarded(const std::string& lair);
-	// The same, of an attitude (Battle.ambush)
-	void ambush(int monster, int level, const std::string& grade, const std::string& attitude, ska::Point<int> block);
-	// The verbs of the arrivals (Data/Battle/arrivals.miniska ; Battle.land, Battle.emerge, Battle.walkIn). False : no player.
-	// A bird flies in from out of the screen (beyond the block, seen from the player) and lands on the block ; it flies away
-	// after "stay" ms (0 : it stays)
-	bool land(int monster, int level, const std::string& attitude, ska::Point<int> block, int stay);
-	// The hideout rustles "rustle" ms, then the Pokemon hops out of it onto the block. "effect" : what the hideout throws
-	// while it rustles ("leaves", "dust" : a rock, "splash" : the water)
-	bool emerge(int monster, int level, const std::string& attitude, ska::Point<int> hideout, ska::Point<int> block, int rustle, const std::string& effect);
-	// The leaves of a tree rustle "rustle" ms, then the Pokemon comes down from them on a silk thread onto the block
-	// (under the tree)
-	bool drop(int monster, int level, const std::string& attitude, ska::Point<int> leaves, ska::Point<int> block, int rustle);
-	// It walks in from out of the screen (no room for it : false)
-	bool walkIn(int monster, int level, const std::string& attitude);
 	// The script of the arrivals that do not walk in : the spawner starts it
 	static constexpr auto PaintedFile = "./Levels/painted.miniska";
 	static constexpr auto StartFile = "./Levels/start.miniska";
@@ -147,16 +121,18 @@ public:
 	bool m_scriptsPrepared = false;
 	static constexpr auto SurfFile = "./Levels/surf.miniska";
 	static constexpr auto RackFile = "./Levels/rack.miniska";
-	static constexpr auto ArrivalsFile = "./Data/Battle/arrivals.miniska";
 	static constexpr auto CarnetFile = "./Data/Carnet/carnet.miniska";
-	// An arrival is over (ArrivalSystem) : the wild Pokemon on its block
-	void wildArrived(const ArrivalComponent& arrival);
-	// A wild bird flies away (its stay is over, a fearful one sees the player) : a drawing flies off, the wild Pokemon goes
-	void takeOff(ska::EntityId wild);
-	// The birds fly in from this far (blocks) and this high (pixels : over the highest buildings, the air of the drawing)
-	static constexpr float FlightDistance = 13.F;
-	static constexpr int FlightHeight = 280;
 
+	std::optional<ska::Point<float>> playerPosition();
+	// The level of the zone of the player (the chunk it is in, the infinite world), 0 : none (a room, an old world)
+	int zoneLevel();
+	// The player is in the world outdoors (not in a room, a floor of a dungeon)
+	bool outdoors();
+	// The wild Pokemon of the map : who comes, how, the guardians
+	WildSpawner& wildlife() { return *m_wildlife; }
+	// The chunks around the player ; what the spawns of its maps list
+	WorldStreamer& streamer() { return *m_streamer; }
+	std::vector<ska::IniReader>& mobSettings();
 	const ska::EntityLocator& getEntityLocator() const;
 	// The entities given to the scripts (handles)
 	const ska::scripting::EntityHandles& getEntityHandles() const { return m_entityHandles; }
@@ -244,8 +220,6 @@ public:
 	static ska::Point<int> RoomOf(float x, float y) { return { static_cast<int>(x) / RoomPixelsX * RoomPixelsX, static_cast<int>(y) / RoomPixelsY * RoomPixelsY }; }
 	ska::Rectangle roomArea() const { return m_roomArea; }
 	void setRoomArea(const ska::Rectangle& area) { m_roomArea = area; }
-	// The wild Pokemon in a rectangle of blocks
-	int wildIn(const ska::Rectangle& blocks);
 	// The fade of the map changes
 	ScreenFade& getFade() { return m_fade; }
 	// A map about to be entered at a position (pixels, in it) can be entered without holding the frame (WorldStreamer::prepare)
@@ -297,8 +271,6 @@ public:
 	bool lastBattleFled() const { return m_lastBattleFled; }
 
 	bool loadedOnce() const;
-	std::vector<ska::IniReader>& getMobSettings() override;
-	int commonness(int monster) override;
 
 	// Name of the current map (the chunk of the player outdoors, ex : "w_5_4")
 	std::string getMapName() const;
@@ -334,34 +306,11 @@ public:
 	// The music of the map (a clash plays its own one, then this one again)
 	ska::Music& getWorldMusic() { return m_worldBGM; }
 
-	bool spawnWildNow(int monster, int level, const std::string& grade);
-	std::vector<std::tuple<int, int, std::string>> m_wildToSpawn;
-	// The species that have data (Data/Monsters/<id>.ini), where they live (its data read once)
-	struct Species {
-		int id = 0;
-		std::string type1, type2;
-		// Its official rate (Data/Battle/spawns.ini, hundredths of a percent ; 0 : never met), the level it is found from
-		int rate = 0;
-		int from = 0;
-	};
-	const std::vector<Species>& species();
-	std::vector<Species> m_species;
-	// The species that live in a place beside the ones of its chunk, their weights : asked once (biome, level, shore)
-	std::map<std::tuple<int, int, bool>, std::vector<std::pair<int, int>>> m_habitats;
-	// Water or the burrows of a dry bed around a block ; the species that comes there in the place of the one drawn
-	bool shore(ska::Point<int> block);
-	int drawSpecies(int drawn, int level, ska::Point<int> block);
-	const std::vector<std::pair<int, int>>& habitat(int biome, int level, bool near);
-	// The few of them that are there in this season (Data/Battle/encounters.miniska castSize) : the same ones in all a square of 2 x 2 regions
-	std::vector<std::pair<int, int>> cast(ska::Point<int> block, int biome, int level, bool near, std::optional<chunks::Season> as = {});
-	// How often each species is met (its data read once)
-	std::map<int, int> m_commonness;
 	// The world painted, when it was saved last (ms)
 	chunks::Painted m_painted;
 	unsigned int m_paintedAge = 0;
 	// The region the player is in, the share of it told to the script last, when it was counted (ms), changed since
 	std::pair<int, int> m_paintedRegion{ -1, -1 };
-	bool m_spawnsHeld = false;
 	int m_paintedTold = 0;
 	unsigned int m_paintedCount = 0;
 	bool m_paintedChanged = false;
@@ -370,30 +319,10 @@ public:
 	bool m_onCrevasse = false;
 	void updatePainted(unsigned int ellapsedTime);
 	void savePainted();
-	// The size of each grade met (percent)
-	std::map<std::string, int> m_gradeScales;
-	// How far an aggressive wild Pokemon of a level sees the player, asked as it is spawned (encounters.miniska sight)
-	// How far an aggressive wild Pokemon sees, by its level and its place (asked before a script places it : WorldState::createWild)
-	std::map<std::pair<int, int>, int> m_sights;
-	struct Guard { int monster; int level; std::string grade; ska::Point<int> block; std::string attitude = "passive"; std::string lair; };
 	ska::Rectangle m_roomArea{};
-	std::vector<Guard> m_guardsToPlace;
-	// One wild Pokemon near a point (the player) : as its arrival wants it (the script of the arrivals) ; walking in, between
-	// rmin and rmax pixels away
-	bool spawnOne(int idMob, int level, int pathType, ska::Point<int> near, float angle, unsigned int rmin, unsigned int rmax, const std::vector<unsigned int>& idBlocks, const std::string& forcedGrade = "");
-	bool walkInAt(int idMob, int level, int pathType, const std::string& attitude, ska::Point<int> near, float angle, unsigned int rmin, unsigned int rmax, const std::vector<unsigned int>& idBlocks, ska::EntityId* created = nullptr);
-	// A pack of "size" walks in : its leader (Grade::Leader) and its members around it, on a leash, the same attitude
-	// The members of the pack of a wild Pokemon on a leash to its leader
-	void linkPack(ska::EntityId wild);
-	bool spawnPack(int idMob, int zoneLevel, int size, ska::Point<int> near, float angle, unsigned int rmin, unsigned int rmax, const std::vector<unsigned int>& idBlocks);
-	std::optional<ska::Point<float>> playerPosition();
 	// The invariant of the borders : the trainer never stays where it may not stand (WorldStreamer::standable) : whatever brought it there (a
 	// warp, a jump, a script), it is put back on the last block it stood on
 	void keepStanding();
-	// The level of the zone of the player (the chunk it is in, the infinite world), 0 : none (a room, an old world)
-	int zoneLevel();
-	// The player is in the world outdoors (not in a room, a floor of a dungeon)
-	bool outdoors();
 	// What is painted of the infinite world, nullptr : all of it is (a room, a dungeon, a world that is not infinite)
 	const chunks::Painted* painted();
 	// A block of a room drawn as the world (0), a sketch (1), the bare paper (2) : Map.paperBlock (Levels/croquis.miniska), PaperLook ; kept by
@@ -418,9 +347,6 @@ public:
 	int paintLand(int land);
 	static constexpr auto LandToPaint = "peindre_terre";
 	int paintedPercent();
-	// The tools (Map.quiet) : no wild Pokemon come of themselves (a scene of a case)
-	bool spawnsHeld() const override { return m_spawnsHeld; }
-	void holdSpawns(bool held) { m_spawnsHeld = held; }
 	// Where a block of the world is (World/Borders) : the valley, a land, the Beyond, a Blank island (Borders::blankAt) ; a room, a world without
 	// borders : a land. The brush paints more or less there, the wild Pokemon are calmer or fiercer (Data/Battle/encounters.miniska)
 	enum class Place { Valley = 0, Land = 1, Beyond = 2, Blank = 3, Hole = 4 };
@@ -452,8 +378,6 @@ public:
 	// The carnet de route (Chunks/Journey) : what is painted around the player, a picture of width x height pixels, scale blocks a pixel ;
 	// its name for the screens (Ui::MemoryPictures), "" : no infinite world. Indoors : around the last block outdoors (a room : its door)
 	std::string journey(int width, int height, int scale);
-	// The species met the least often where the player is (0 : none) : asks the rules, not in a step of a script
-	int rarest();
 	// From the player to the nearest envoy, in blocks
 	std::optional<ska::Point<int>> nearestEnvoy();
 	// The biome the player is in (0 meadow, 1 woods, 2 snow, 3 desert, 4 sea ; -1 : indoors)
@@ -466,8 +390,6 @@ public:
 	// A block a wild Pokemon can stand on : no wall, nobody there, on land (water : the water, a swimmer)
 	bool freeBlock(int x, int y, bool water = false);
 	bool waterBlock(int x, int y) const;
-	// The drawing of a wild Pokemon arriving or leaving (no physics body)
-	ska::EntityId arrivalDrawing(int monster, ArrivalComponent arrival);
 	// Another world (the outdoors from a door, a room) : the map, the block of the player in it (none : the one of the
 	// save). The block of the player in the world is given
 	ska::Point<int> reinit(const std::string& map, std::optional<ska::Point<int>> localBlock);
@@ -540,6 +462,7 @@ public:
 	void forgetMaps(const std::string& prefix) { m_chunkEntities->forget(prefix); }
 private:
 	std::unique_ptr<WorldStreamer> m_streamer;
+	std::unique_ptr<WildSpawner> m_wildlife;
 	std::map<std::string, std::map<std::pair<int, int>, int>> m_paperBlocks;
 	// The records of the entities were read from the save
 	bool m_recordsLoaded = false;

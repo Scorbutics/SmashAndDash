@@ -17,6 +17,7 @@
 #include "../../Data/Team.h"
 #include "../../../Script/ScriptConstants.h"
 #include "Game/Gameplay/Fight/BattleRules.h"
+#include "../../World/WildSpawner.h"
 
 bool StartBattle(CustomEntityManager& cem, PokemonGameEventDispatcher& ged, WorldState& ws, ska::EntityId trainer, ska::EntityId opponent) {
 	auto& fc = cem.getComponent<FightComponent>(opponent);
@@ -217,7 +218,7 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 		break;
 	}
 	for (const auto entity : leaving) {
-		m_worldScene.takeOff(entity);
+		m_worldScene.wildlife().takeOff(entity);
 	}
 }
 

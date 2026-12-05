@@ -8,7 +8,7 @@
 
 // Moves the wild Pokemon arriving on the map or leaving it (ArrivalComponent) : a glide down from the sky, a hop out of a
 // hideout, a flight away ; facing where it goes, its wings beating (its walk frames). Arrived, "arrived" makes it a wild
-// Pokemon (WorldState::wildArrived) ; the drawing is removed.
+// Pokemon (WildSpawner::wildArrived) ; the drawing is removed.
 class ArrivalSystem : public ska::System<ska::RequiredComponent<ArrivalComponent, ska::PositionComponent, ska::GraphicComponent>, ska::PossibleComponent<>> {
 public:
 	using Arrived = std::function<void(const ArrivalComponent&)>;

@@ -162,7 +162,7 @@ habitat = function(biome: int, type1: string, type2: string, rate: int, from: in
 end
 
 # How many species a place has in a season, of those that could live there ("water" : of the water ; the square of regions and the
-# season choose them, WorldState cast) : few near the first village. Another season, another place : others
+# season choose them, WildSpawner cast) : few near the first village. Another season, another place : others
 castSize = function(level: int, water: bool) : int do
 	if water
 		if level < 20
