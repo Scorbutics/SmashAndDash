@@ -3,9 +3,10 @@
 #include <cmath>
 #include <cstring>
 #include "../Generation/Noise.h"
+#include "../Sizes.h"
 
 namespace {
-	constexpr int Tile = 48;
+	constexpr int Tile = units::BlockPixels;
 
 	struct Hsv { float h, s, v; };
 	Hsv ToHsv(const std::uint8_t* p) {
@@ -140,9 +141,9 @@ chunks::ChunkSeasons chunks::SeasonsOf(const std::array<Season, 9>& around, cons
 				return *mix;
 			}
 		}
-		return MixAt(around, static_cast<float>(lx * ChunkSide) + x, static_cast<float>(ly * ChunkSide) + y, originX + static_cast<double>(x), originY + static_cast<double>(y));
+		return MixAt(around, static_cast<float>(lx * units::ChunkBlocks) + x, static_cast<float>(ly * units::ChunkBlocks) + y, originX + static_cast<double>(x), originY + static_cast<double>(y));
 	};
-	constexpr auto Line = ChunkSide + 1;
+	constexpr auto Line = units::ChunkBlocks + 1;
 	auto corners = std::vector<SeasonMix>{};
 	corners.reserve(Line * Line);
 	auto sum = SeasonMix{};
@@ -155,9 +156,9 @@ chunks::ChunkSeasons chunks::SeasonsOf(const std::array<Season, 9>& around, cons
 		}
 	}
 	result.base = Main(sum);
-	result.blocks.reserve(ChunkSide * ChunkSide);
-	for (auto y = 0; y < ChunkSide; y++) {
-		for (auto x = 0; x < ChunkSide; x++) {
+	result.blocks.reserve(units::ChunkBlocks * units::ChunkBlocks);
+	for (auto y = 0; y < units::ChunkBlocks; y++) {
+		for (auto x = 0; x < units::ChunkBlocks; x++) {
 			result.blocks.push_back(Main(corners[static_cast<std::size_t>(y * Line + x)]));
 		}
 	}

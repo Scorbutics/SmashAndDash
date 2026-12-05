@@ -5,6 +5,7 @@
 #include <optional>
 #include <vector>
 #include "ChunkImages.h"
+#include "../Sizes.h"
 
 // The seasons of the infinite world (plain C++, no engine : ctest -R sad_chunks) : each region lives in its own. A season is the
 // chipset of a chunk painted again when it comes (its greens, its water : not the characters), and its water frozen in winter.
@@ -42,7 +43,6 @@ namespace chunks {
 		// Of each block
 		std::vector<Season> blocks;
 	};
-	constexpr int ChunkSide = 40;
 	// ("own" : the points of the world with seasons of their own, the valley ; else those of the regions)
 	using OwnMix = std::function<std::optional<SeasonMix>(double, double)>;
 	ChunkSeasons SeasonsOf(const std::array<Season, 9>& around, int lx, int ly, int originX, int originY, const OwnMix& own = {});

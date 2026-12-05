@@ -2,6 +2,7 @@
 #include "ArrivalSystem.h"
 #include <cmath>
 #include "Core/Utils/RectangleUtils.h"
+#include "../../World/Sizes.h"
 
 namespace {
 	// The row of the frames of a direction in a charset (as ska::WalkAnimationStateMachine)
@@ -28,7 +29,7 @@ std::vector<ArrivalSystem::Rustle> ArrivalSystem::rustles() const {
 }
 
 std::vector<ArrivalSystem::Thread> ArrivalSystem::threads() const {
-	constexpr auto blockSize = 48;
+	constexpr auto blockSize = units::BlockPixels;
 	auto out = std::vector<Thread>{};
 	for (const auto entity : getEntities()) {
 		const auto& arrival = m_componentAccessor.get<ArrivalComponent>(entity);

@@ -16,6 +16,7 @@
 #include "../Dungeon/Cave.h"
 #include "Climb.h"
 #include "Noise.h"
+#include "../MapNames.h"
 
 namespace fs = std::filesystem;
 
@@ -166,7 +167,7 @@ worldgen::Start worldgen::InfiniteWriter::start() {
 		const auto [tx, ty] = v != nullptr ? v->v.center : Block{ Center, Center };
 		const auto cx = tx / Chunk;
 		const auto cy = ty / Chunk;
-		m_start = Start{ "w_" + std::to_string(cx) + "_" + std::to_string(cy), tx - cx * Chunk, ty - cy * Chunk + 1 };
+		m_start = Start{ mapnames::Chunk(cx, cy), tx - cx * Chunk, ty - cy * Chunk + 1 };
 	}
 	return *m_start;
 }
@@ -178,14 +179,14 @@ void worldgen::InfiniteWriter::spawn(Start& start) {
 		// (Right in front of it, where its way out leads)
 		const auto cx = x / Chunk;
 		const auto cy = (y + 1) / Chunk;
-		start.spawnMap = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		start.spawnMap = mapnames::Chunk(cx, cy);
 		start.spawnX = x - cx * Chunk;
 		start.spawnY = y + 1 - cy * Chunk;
 	}
 }
 
 bool worldgen::InfiniteWriter::written(int cx, int cy) const {
-	const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	const auto name = mapnames::Chunk(cx, cy);
 	// (its last file : a chunk being written, or left half written, is not)
 	return fs::exists(fs::path{ m_folder } / name / "scripts.data");
 }
@@ -453,16 +454,16 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			// (Its way on the edge of the screen until it is painted : Graphic/GUI/Landmarks, w_croquis[_<id>]_done ; the one of a land once
 			// that land is open, w_croquis_<id>_open)
 			{
-				auto landmark = std::ofstream{ (fs::path{ m_folder } / (id == 0 ? std::string{ "w_croquis.landmark" } : "w_croquis_" + std::to_string(id) + ".landmark")).string() };
+				auto landmark = std::ofstream{ (fs::path{ m_folder } / (dungeon::CroquisMap(id) + ".landmark")).string() };
 				landmark << x << " " << y << "\n";
 			}
-			dungeon::WriteFloor(dungeon::CroquisRoom(id, "w_" + std::to_string(FloorDiv(x, Chunk)) + "_" + std::to_string(FloorDiv(y + 1, Chunk)), FloorMod(x, Chunk), FloorMod(y + 1, Chunk)),
+			dungeon::WriteFloor(dungeon::CroquisRoom(id, mapnames::Chunk(FloorDiv(x, Chunk), FloorDiv(y + 1, Chunk)), FloorMod(x, Chunk), FloorMod(y + 1, Chunk)),
 				"atelier", false, false, m_data->corr, m_folder);
 		};
 		// (In the small dungeon of the valley when there is one : its light leads to its door, Graphic/GUI/Landmarks ; else its room outdoors)
 		const auto valley = std::find_if(built->smalls.begin(), built->smalls.end(), [](const dungeon::Site& small) { return small.place.small == dungeon::ValleySmall; });
 		if (valley != built->smalls.end()) {
-			auto landmark = std::ofstream{ (fs::path{ m_folder } / "w_croquis.landmark").string() };
+			auto landmark = std::ofstream{ (fs::path{ m_folder } / (dungeon::CroquisMap(0) + ".landmark")).string() };
 			landmark << valley->x << " " << valley->y << "\n";
 		} else if (RegionOf(home.first, home.second) == Cell2{ rx, ry }) {
 			if (const auto site = dungeon::CroquisSite(*built->world, m_seed, rx, ry, home, away)) {
@@ -745,7 +746,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	// The frozen lake : its cave, with its region (its way out : the block before its mouth, on its islet)
 	if (const auto region = m_places.lakeRegion(); region && *region == Cell2{ rx, ry }) {
 		const auto [mx, my] = m_places.lake()->middle;
-		const auto mouth = dungeon::Mouth{ "w_" + std::to_string(FloorDiv(mx, Chunk)) + "_" + std::to_string(FloorDiv(my + 1, Chunk)), FloorMod(mx, Chunk), FloorMod(my + 1, Chunk) };
+		const auto mouth = dungeon::Mouth{ mapnames::Chunk(FloorDiv(mx, Chunk), FloorDiv(my + 1, Chunk)), FloorMod(mx, Chunk), FloorMod(my + 1, Chunk) };
 		const auto level = m_world->zoneLevel(FloorDiv(mx, Chunk), FloorDiv(my, Chunk)) + 5;
 		for (const auto& floor : dungeon::LakeFloors(dungeon::LakePlan(static_cast<std::uint64_t>(m_seed)), level, mouth, rx, ry)) {
 			dungeon::WriteFloor(floor, "lac", true, false, m_data->corr, m_folder);
@@ -763,7 +764,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				// (Out of it : beyond its landings, on its bank)
 				const auto side = c.a == land ? -1. : 1.;
 				const auto b = m_borders->etudeSpot(static_cast<int>(k), 0., side * (borders::Paper / 2. + borders::EtudeLanding + 0.5));
-				return dungeon::Mouth{ "w_" + std::to_string(FloorDiv(b.first, Chunk)) + "_" + std::to_string(FloorDiv(b.second, Chunk)), FloorMod(b.first, Chunk), FloorMod(b.second, Chunk) };
+				return dungeon::Mouth{ mapnames::Chunk(FloorDiv(b.first, Chunk), FloorDiv(b.second, Chunk)), FloorMod(b.first, Chunk), FloorMod(b.second, Chunk) };
 			};
 			const auto stroke = "trait_" + std::to_string(std::min(static_cast<int>(c.a), static_cast<int>(c.b))) + "_" + std::to_string(std::max(static_cast<int>(c.a), static_cast<int>(c.b)));
 			const auto level = m_world->zoneLevel(FloorDiv(c.at.first, Chunk), FloorDiv(c.at.second, Chunk));
@@ -785,7 +786,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	WriteRegionChunk(*built.world, *built.images, m_data->corr, m_resources.root + "/Chipsets/tile_scripts", m_folder, m_worldPath, cx, cy);
 	// Nothing stands on the paper (World/Borders) : the events of its blocks are not kept (an item, a sign, a lair)
 	if (m_borders != nullptr) {
-		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		const auto name = mapnames::Chunk(cx, cy);
 		const auto path = (fs::path{ m_folder } / name / (name + "E.txt")).string();
 		auto kept = std::string{};
 		auto dropped = 0;
@@ -812,7 +813,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	}
 	// The stones of the crossings (Levels/crossing.miniska) : one on each bank
 	if (m_borders != nullptr) {
-		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		const auto name = mapnames::Chunk(cx, cy);
 		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 		const auto& crossings = m_borders->plan().crossings;
 		const auto inChunk = [cx, cy](const Block& b) { return FloorDiv(b.first, Chunk) == cx && FloorDiv(b.second, Chunk) == cy; };
@@ -883,7 +884,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	}
 	for (const auto& [id, site] : built.croquis) {
 		if (const auto line = dungeon::CroquisEntrance(id, site, cx, cy); !line.empty()) {
-			const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+			const auto name = mapnames::Chunk(cx, cy);
 			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 			out << line << "\n";
 		}
@@ -896,7 +897,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		if (FloorDiv(x, Chunk) != cx || FloorDiv(y, Chunk) != cy) {
 			continue;
 		}
-		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		const auto name = mapnames::Chunk(cx, cy);
 		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 		const auto valley = land == borders::Lands;
 		out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/" << (k == 0 ? "outpost" : k == 1 ? "camp" : "structure") << ".miniska, place, " << x << ", " << y << ", " << (k == 2 ? (valley ? "tour, " : "chateau, ") : "") << land;
@@ -926,7 +927,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	}
 	if (built.summit && FloorDiv(built.summit->first.first, Chunk) == cx && FloorDiv(built.summit->first.second, Chunk) == cy) {
 		const auto [x, y] = built.summit->first;
-		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		const auto name = mapnames::Chunk(cx, cy);
 		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 		out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/peak.miniska, place, " << x << ", " << y << ", " << built.summit->second << ", " << m_world->zoneLevel(cx, cy) << "\n";
 	}
@@ -934,7 +935,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		if (FloorDiv(at.first, Chunk) != cx || FloorDiv(at.second, Chunk) != cy) {
 			return;
 		}
-		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		const auto name = mapnames::Chunk(cx, cy);
 		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 		out << at.first - cx * Chunk << " " << at.second - cy * Chunk << " 0 " << line << "\n";
 	};
@@ -952,7 +953,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		append(at, "Levels/structure.miniska, place, " + std::to_string(at.first) + ", " + std::to_string(at.second) + ", " + kind + ", " + std::to_string(static_cast<int>(m_borders->landAt(at.first, at.second))) + ", " + zone);
 		// (Its picture near it, Graphic/GUI/Landmarks : w_<kind>_<x>_<y>)
 		if (FloorDiv(at.first, Chunk) == cx && FloorDiv(at.second, Chunk) == cy) {
-			auto landmark = std::ofstream{ (fs::path{ m_folder } / ("w_" + kind + "_" + std::to_string(at.first) + "_" + std::to_string(at.second) + ".landmark")).string() };
+			auto landmark = std::ofstream{ (fs::path{ m_folder } / (mapnames::Dungeon(kind, at.first, at.second) + ".landmark")).string() };
 			landmark << at.first << " " << at.second << "\n";
 		}
 	}
@@ -961,13 +962,13 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	}
 	if (built.fossil && FloorDiv(built.fossil->first, Chunk) == cx && FloorDiv(built.fossil->second, Chunk) == cy) {
 		const auto [x, y] = *built.fossil;
-		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		const auto name = mapnames::Chunk(cx, cy);
 		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 		out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/fossil.miniska, face, " << x << ", " << y << "\n";
 	}
 	for (const auto& [x, y] : built.boulders) {
 		if (FloorDiv(x, Chunk) == cx && FloorDiv(y, Chunk) == cy) {
-			const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+			const auto name = mapnames::Chunk(cx, cy);
 			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 			// (The level of its zone : the rare Pokemon whose home it is, Levels/boulder.miniska)
 			out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/boulder.miniska, place, " << x << ", " << y << ", " << m_world->zoneLevel(cx, cy) << "\n";
@@ -975,7 +976,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	}
 	for (const auto& [x, y] : built.thickets) {
 		if (FloorDiv(x, Chunk) == cx && FloorDiv(y, Chunk) == cy) {
-			const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+			const auto name = mapnames::Chunk(cx, cy);
 			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 			out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/bramble.miniska, place, " << x << ", " << y << ", " << m_world->zoneLevel(cx, cy) << "\n";
 		}
@@ -984,7 +985,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		dungeon::AddEntrance(*built.dungeon, m_folder, cx, cy);
 		// (The white tower : its mark, Levels/white.miniska)
 		const auto& site = *built.dungeon;
-		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		const auto name = mapnames::Chunk(cx, cy);
 		if (name == site.place.map && m_places.whiteRegion() == RegionOf(site.x, site.y)) {
 			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 			out << site.place.x << " " << site.place.y << " 0 Levels/white.miniska, mark, " << site.place.id << "\n";
@@ -995,7 +996,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	}
 	// A blank hole : its heart (Levels/hole.miniska ; World/Dungeon/Places hole)
 	if (const auto hole = m_places.hole(*m_plain, FloorDiv(cx, RegionChunks), FloorDiv(cy, RegionChunks)); hole && FloorDiv(hole->first, Chunk) == cx && FloorDiv(hole->second, Chunk) == cy) {
-		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		const auto name = mapnames::Chunk(cx, cy);
 		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 		out << hole->first - cx * Chunk << " " << hole->second - cy * Chunk << " 0 Levels/hole.miniska, heart, " << hole->first << ", " << hole->second << ", "
 			<< m_world->zoneLevel(cx, cy) << "\n";
@@ -1004,7 +1005,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 	if (const auto& lake = m_places.lake(); lake) {
 		const auto [mx, my] = lake->middle;
 		const auto [rx, ry] = RegionOf(mx, my);
-		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		const auto name = mapnames::Chunk(cx, cy);
 		const auto line = [&](const int x, const int y, const int trigger, const std::string& text) {
 			if (FloorDiv(x, Chunk) == cx && FloorDiv(y, Chunk) == cy) {
 				auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };

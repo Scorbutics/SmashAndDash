@@ -8,6 +8,7 @@
 #include "../Gameplay/World/Roof.h"
 #include "../Gameplay/World/WorldState.h"
 #include "../Utils/IDs.h"
+#include "../Gameplay/World/Sizes.h"
 
 namespace {
 	// Where the middle of the floor is in the pictures of the crown (tools/render3d/scenes/tower_roof.js)
@@ -98,10 +99,10 @@ void RoofView::rings(ska::Renderer& renderer) const {
 		if (b.fallen) {
 			continue;
 		}
-		const auto x = b.x * 48.F - static_cast<float>(display.x), y = b.y * 48.F - static_cast<float>(display.y);
+		const auto x = b.x * units::BlockLength - static_cast<float>(display.x), y = b.y * units::BlockLength - static_cast<float>(display.y);
 		const auto p = std::clamp(static_cast<float>(b.age) / static_cast<float>(b.announced), 0.F, 1.F);
 		const auto great = b.socket >= 0;
-		const auto wide = 2.F * 48.F * (great ? chunks::RoofBolts::GreatTouched : chunks::RoofBolts::Touched) / static_cast<float>(std::max(1U, m_ring.getWidth()));
+		const auto wide = 2.F * units::BlockLength * (great ? chunks::RoofBolts::GreatTouched : chunks::RoofBolts::Touched) / static_cast<float>(std::max(1U, m_ring.getWidth()));
 		cloud(renderer, m_ring, x, y, wide * (1.45F - 0.45F * p), 0.45F + 0.55F * p);
 		if (!great) {
 			continue;
@@ -111,7 +112,7 @@ void RoofView::rings(ska::Renderer& renderer) const {
 		const auto count = 18;
 		for (auto k = 0; k < count; k++) {
 			const auto a = static_cast<float>(k) * 6.2831853F / count + t * (bolts.planted() ? 4.F : 1.6F);
-			const auto r = 48.F * chunks::RoofBolts::GreatTouched * (bolts.planted() ? 1.F - std::fmod(t * 1.4F + static_cast<float>(k) * 0.37F, 1.F) : 1.F);
+			const auto r = units::BlockLength * chunks::RoofBolts::GreatTouched * (bolts.planted() ? 1.F - std::fmod(t * 1.4F + static_cast<float>(k) * 0.37F, 1.F) : 1.F);
 			cloud(renderer, m_spark, x + std::cos(a) * r, y + std::sin(a) * r * 0.92F, 0.75F, 0.95F);
 		}
 	}
@@ -124,7 +125,7 @@ void RoofView::strikes(ska::Renderer& renderer) const {
 		if (!b.fallen || left <= 0.F) {
 			continue;
 		}
-		const auto x = b.x * 48.F - static_cast<float>(display.x), y = b.y * 48.F - static_cast<float>(display.y);
+		const auto x = b.x * units::BlockLength - static_cast<float>(display.x), y = b.y * units::BlockLength - static_cast<float>(display.y);
 		const auto great = b.socket >= 0;
 		const auto seed = static_cast<int>(b.x * 3100.F + b.y * 1700.F);
 		for (auto k = 0; k < (great ? 4 : 1); k++) {

@@ -7,6 +7,7 @@
 #include "../MobSpawner.h"
 #include "../../World/Chunks/DespawnRules.h"
 #include <cmath>
+#include "../../World/Sizes.h"
 
 MobSpawningSystem::MobSpawningSystem(ska::EntityManager& entityManager, MobSpawner& ms, const unsigned int delay) :
 	System(entityManager),
@@ -16,8 +17,8 @@ MobSpawningSystem::MobSpawningSystem(ska::EntityManager& entityManager, MobSpawn
 	m_mobSpawner(ms) {
 
 	m_duration = delay;
-	m_rmin = 8 * TAILLEBLOC;
-	m_rmax = m_rmin + 5 * TAILLEBLOC;
+	m_rmin = 8 * units::BlockPixels;
+	m_rmax = m_rmin + 5 * units::BlockPixels;
 	m_spawnNum = 1;
 }
 
@@ -33,7 +34,7 @@ void MobSpawningSystem::refresh(unsigned int ellapsedTime) {
 	for (const auto entityId : getEntities()) {
 		const auto& pc = m_componentAccessor.get<ska::PositionComponent>(entityId);
 		auto& way = m_ways[entityId];
-		const auto now = ska::Point<float>{ static_cast<float>(pc.x) / TAILLEBLOC, static_cast<float>(pc.y) / TAILLEBLOC };
+		const auto now = ska::Point<float>{ static_cast<float>(pc.x) / units::BlockPixels, static_cast<float>(pc.y) / units::BlockPixels };
 		if (!way.known) {
 			way.from = now;
 			way.last = now;
@@ -64,8 +65,8 @@ void MobSpawningSystem::refresh(unsigned int ellapsedTime) {
 			const auto& processed = getEntities();
 			for (ska::EntityId entityId : processed) {
 				ska::PositionComponent& pc = m_componentAccessor.get<ska::PositionComponent>(entityId);
-				const auto rmin = running ? m_rmin + 4 * TAILLEBLOC : m_rmin + TAILLEBLOC;
-				const auto rmax = running ? m_rmax + 5 * TAILLEBLOC : m_rmax + TAILLEBLOC;
+				const auto rmin = running ? m_rmin + 4 * units::BlockPixels : m_rmin + units::BlockPixels;
+				const auto rmax = running ? m_rmax + 5 * units::BlockPixels : m_rmax + units::BlockPixels;
 				m_mobSpawner.spawnMob(ska::Rectangle{static_cast<int>(pc.x), static_cast<int>(pc.y), 0, 0}, rmin, rmax, m_spawnNum, reader, heading);
 			}
 		}
@@ -84,7 +85,7 @@ MobSpawningSystem::~MobSpawningSystem() {
 
 int MobSpawningSystem::around() {
 	auto count = static_cast<int>(m_arriving.getEntities().size());
-	const auto radius = chunks::SpawnRadius * TAILLEBLOC;
+	const auto radius = chunks::SpawnRadius * units::BlockPixels;
 	for (const auto area : getEntities()) {
 		const auto& center = m_componentAccessor.get<ska::PositionComponent>(area);
 		for (const auto wild : m_wild.getEntities()) {

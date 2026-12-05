@@ -8,6 +8,7 @@
 #include <tuple>
 #include "Layers.h"
 #include "Noise.h"
+#include "../MapNames.h"
 
 namespace {
 	using namespace worldgen;
@@ -1241,7 +1242,7 @@ void worldgen::World::placeRooms(const std::vector<RoomTemplate>& templates) {
 			}
 			room.rows.push_back(line);
 		}
-		room.name = m_region ? "w_room_" + std::to_string(doorX) + "_" + std::to_string(doorY) : "w_room_" + std::to_string(i);
+		room.name = m_region ? mapnames::Room(doorX, doorY) : "w_room_" + std::to_string(i);
 		room.templateName = chosen.name;
 		const auto cx = doorX / Chunk;
 		const auto cy = doorY / Chunk;

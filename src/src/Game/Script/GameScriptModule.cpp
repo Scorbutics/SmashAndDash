@@ -76,6 +76,7 @@
 #include "../Gameplay/Fight/System/FightStartSystem.h"
 #include "Game/Gameplay/Data/SavePaths.h"
 #include "Game/Gameplay/Fight/BattleStage.h"
+#include "../Gameplay/World/Sizes.h"
 
 namespace {
 	// The sprite of a gap of bare paper : nothing drawn (Sprites/Charsets/pnj921 ; the shader draws the paper : PaperLook)
@@ -223,7 +224,7 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		auto definedMovement = ska::IADefinedMovementComponent{};
 		definedMovement.origin = CenterPosition(entityManager, entity);
 		// An entity blocked by another one (not a world collision) gives up after a while : 500 ms per block, at least 1 s
-		definedMovement.delay = 1000 + static_cast<unsigned int>(distance / 48.F * 500.F);
+		definedMovement.delay = 1000 + static_cast<unsigned int>(distance / units::BlockLength * 500.F);
 		const auto force = ska::PhysicUtils::getMovement(direction, distance);
 		definedMovement.directions.push_back(ska::Point<int>::cartesian(static_cast<int>(force.power), force.angle));
 		auto done = std::make_shared<bool>(false);
@@ -522,7 +523,7 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		}
 		const auto target = Entity(handles, entityManager, params[1]);
 		// One block behind its target
-		entityManager.addComponent<ska::IAFollowComponent>(entity, ska::IAFollowComponent{ target, 48.F });
+		entityManager.addComponent<ska::IAFollowComponent>(entity, ska::IAFollowComponent{ target, units::BlockLength });
 		return ska::NodeValue{};
 	});
 
@@ -688,7 +689,7 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		if (!player) {
 			return ska::NodeValue{ ska::Integer{ 1 } };
 		}
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.placeAt(static_cast<int>((player->x + 24.F) / 48.F), static_cast<int>((player->y + 36.F) / 48.F))) };
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.placeAt(static_cast<int>((player->x + 24.F) / units::BlockLength), static_cast<int>((player->y + 36.F) / units::BlockLength))) };
 	});
 	// The minutes played (the regrowth of what lies on the ground : Levels/item.miniska)
 	m_builder.bindField("played", [&worldState](std::vector<ska::NodeValue>) {
@@ -815,8 +816,8 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	m_builder.bindField("stormHeart", [&worldState](std::vector<ska::NodeValue>) {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		if (const auto at = worldState.storm().heartAt()) {
-			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(std::lround(at->first / 48.F)) });
-			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(std::lround(at->second / 48.F)) });
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(std::lround(at->first / units::BlockLength)) });
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(std::lround(at->second / units::BlockLength)) });
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
 	});
@@ -961,7 +962,7 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		if (!player) {
 			return ska::NodeValue{ -ska::Integer{ 1 } };
 		}
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.villagePainted(static_cast<int>((player->x + 24.F) / 48.F), static_cast<int>((player->y + 24.F) / 48.F))) };
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.villagePainted(static_cast<int>((player->x + 24.F) / units::BlockLength), static_cast<int>((player->y + 24.F) / units::BlockLength))) };
 	});
 	m_builder.bindField("village", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ worldState.inVillage(Int(params[0]), Int(params[1])) };
@@ -1359,7 +1360,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 				return 0;
 			}
 			const auto player = worldState.playerPosition();
-			const auto x = player ? static_cast<int>(std::lround(player->x / 48.F)) : -1, y = player ? static_cast<int>(std::lround(player->y / 48.F)) : -1;
+			const auto x = player ? static_cast<int>(std::lround(player->x / units::BlockLength)) : -1, y = player ? static_cast<int>(std::lround(player->y / units::BlockLength)) : -1;
 			// (In its walls : in a doorway, it is out)
 			if (worldState.getMapName() != map || x <= blocks.x || y <= blocks.y || x >= blocks.x + blocks.w - 1 || y >= blocks.y + blocks.h - 1
 				|| !Team{ worldState.getSaveGame().getPathName() }.firstAble().has_value()) {
@@ -1871,7 +1872,7 @@ WalkerScriptModule::WalkerScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 			throw std::runtime_error("Walker : no \"" + String(params[0]) + "\" on the map");
 		}
 		const auto& position = entityManager.getComponent<ska::PositionComponent>(*entity);
-		const auto block = ska::Point<int>{ static_cast<int>(std::lround(static_cast<float>(position.x) / 48.F)), static_cast<int>(std::lround(static_cast<float>(position.y) / 48.F)) };
+		const auto block = ska::Point<int>{ static_cast<int>(std::lround(static_cast<float>(position.x) / units::BlockLength)), static_cast<int>(std::lround(static_cast<float>(position.y) / units::BlockLength)) };
 		const auto side = Int(params[1]);
 		return order([block, side](Walker& walker) { walker.use(block, side); });
 	});

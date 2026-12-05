@@ -5,9 +5,10 @@
 #include <map>
 #include <set>
 #include "Season.h"
+#include "../Sizes.h"
 
 namespace {
-	constexpr int Tile = 48;
+	constexpr int Tile = units::BlockPixels;
 	constexpr unsigned char Empty[3] = { 255, 255, 255 };
 
 	void AddRow(worldgen::RgbImage& image, const int size, const std::uint8_t value) {

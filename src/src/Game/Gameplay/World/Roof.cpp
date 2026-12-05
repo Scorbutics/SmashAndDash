@@ -11,6 +11,8 @@
 #include "Game/Gameplay/World/WorldState.h"
 #include "Game/Script/ScriptConstants.h"
 #include "Scripting/ScriptVM.h"
+#include "MapNames.h"
+#include "Sizes.h"
 
 Roof::Roof(CustomEntityManager& entityManager, WorldState& worldState) :
 	m_entityManager(entityManager),
@@ -41,7 +43,7 @@ void Roof::update(const unsigned int ellapsedTime) {
 	}
 	// (A fight, a message, a menu : the bolts wait)
 	if (const auto player = m_worldState.playerPosition(); m_there && player && m_worldState.battleStage() == nullptr && m_worldState.playerFree()) {
-		const auto events = m_bolts.update(static_cast<int>(std::min(ellapsedTime, 100U)), player->x / 48.F + 0.5F, player->y / 48.F + 0.75F);
+		const auto events = m_bolts.update(static_cast<int>(std::min(ellapsedTime, 100U)), player->x / units::BlockLength + 0.5F, player->y / units::BlockLength + 0.75F);
 		const auto tell = [this](const char* what) {
 			auto context = ska::scripting::ScriptContext{};
 			context.name = "./Levels/roof.miniska";
@@ -165,14 +167,14 @@ void Roof::look(const unsigned int ellapsedTime) {
 	if (!player || m_worldState.battleStage() != nullptr) {
 		return;
 	}
-	const auto px = player->x / 48.F, py = player->y / 48.F;
+	const auto px = player->x / units::BlockLength, py = player->y / units::BlockLength;
 	m_age += ellapsedTime;
 	if (m_age >= 2000) {
 		m_age = 0;
 		m_towers.clear();
 		const auto region = worldgen::RegionOf(static_cast<int>(px), static_cast<int>(py));
 		for (auto k = 0; k < 9; k++) {
-			auto in = std::ifstream{ WorldDirectory() + "w_fleche_" + std::to_string(region.first + k % 3 - 1) + "_" + std::to_string(region.second + k / 3 - 1) + ".landmark" };
+			auto in = std::ifstream{ WorldDirectory() + mapnames::Dungeon("fleche", region.first + k % 3 - 1, region.second + k / 3 - 1) + ".landmark" };
 			auto x = 0, y = 0;
 			if (in >> x >> y) {
 				m_towers.emplace_back(x, y);

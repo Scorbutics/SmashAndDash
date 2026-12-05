@@ -1,7 +1,5 @@
 #include "Core/Utils/SkaConstants.h"
 
-#define TAILLEBLOC 48 //Taille d'un bloc dans le chipset du monde courant
-
 #define BATTLE_START_TICKS 1000
 
 #define GUI_DEFAULT_DISPLAY_PRIORITY 32000

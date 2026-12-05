@@ -18,6 +18,7 @@
 #include "Generation/Infinite.h"
 #include "Borders/Borders.h"
 #include "Chunks/ChunkPrepareQueue.h"
+#include "Sizes.h"
 
 namespace ska {
 	class DrawableContainer;
@@ -36,7 +37,7 @@ namespace chunks {
 // walls, water edges, light and entities. The chunks far from the player leave.
 class WorldStreamer : private ska::streaming::ChunkHost<chunks::Images> {
 public:
-	static constexpr unsigned int BlockSize = 48;
+	static constexpr unsigned int BlockSize = units::BlockPixels;
 
 	WorldStreamer(WorldImpl& world, const ska::TilesetCorrespondanceMapper& mapper, ChunkEntities& entities);
 	~WorldStreamer();

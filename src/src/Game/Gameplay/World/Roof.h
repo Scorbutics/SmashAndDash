@@ -8,6 +8,7 @@
 #include "Core/ECS/ECSDefines.h"
 #include "Chunks/LandView.h"
 #include "Chunks/RoofBolts.h"
+#include "Sizes.h"
 
 class CustomEntityManager;
 class WorldState;
@@ -34,7 +35,7 @@ public:
 	static constexpr float BurstEnd = 6500.F;
 	const worldgen::RgbImage& before() const { return m_before; }
 	// The middle of its floor (pixels of its map)
-	static constexpr float MiddleX = 8.5F * 48.F, MiddleY = 5.5F * 48.F;
+	static constexpr float MiddleX = 8.5F * units::BlockLength, MiddleY = 5.5F * units::BlockLength;
 	// The view, once it is drawn (the picture changes with "version")
 	const worldgen::RgbImage& picture() const { return m_picture; }
 	int version() const { return m_version; }

@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include "Files.h"
 #include "Infinite.h"
+#include "../MapNames.h"
 
 namespace {
 	using namespace worldgen;
@@ -147,7 +148,7 @@ namespace {
 		const auto chipPath = worldPath + "Chipsets";
 		const auto& plan = world.terrain().plan();
 		const auto colour = [&corr](const Block& cell) { return corr.at(cell.first, cell.second); };
-		const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+		const auto name = mapnames::Chunk(cx, cy);
 		const auto map = root / name;
 		if (fs::exists(map)) { // a region written again
 			fs::remove_all(map);
@@ -251,7 +252,7 @@ worldgen::Start worldgen::StartOf(const WorldPlan& plan) {
 	const auto [tx, ty] = plan.town();
 	const auto cx = tx / Chunk;
 	const auto cy = ty / Chunk;
-	return { "w_" + std::to_string(cx) + "_" + std::to_string(cy), tx - cx * Chunk, ty - cy * Chunk + 1 };
+	return { mapnames::Chunk(cx, cy), tx - cx * Chunk, ty - cy * Chunk + 1 };
 }
 
 // The steps : the data, the plan (climate, villages), the terrain, the tiles of the blocks, a step per chunk, the rooms

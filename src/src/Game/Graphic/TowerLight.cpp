@@ -12,6 +12,7 @@
 #include "../Utils/IDs.h"
 #include "../Gameplay/World/WorldState.h"
 #include "../Gameplay/Data/SavePaths.h"
+#include "../Gameplay/World/Sizes.h"
 
 TowerLight::TowerLight(WorldState& worldState) :
 	m_worldState(worldState) {
@@ -72,7 +73,7 @@ void TowerLight::read() {
 }
 
 void TowerLight::render(ska::Renderer& renderer) const {
-	constexpr auto Block = 48;
+	constexpr auto Block = units::BlockPixels;
 	const auto& display = m_worldState.getCamera().getDisplay();
 	const auto t = static_cast<float>(m_worldState.roofView().time()) / 1000.F;
 	// (A beat, two, a rest : the power comes from far above)
@@ -165,7 +166,7 @@ void TowerLight::puzzles(ska::Renderer& renderer) const {
 	const auto& display = m_worldState.getCamera().getDisplay();
 	const auto time = m_worldState.roofView().time();
 	const auto lit = m_worldState.litPillars();
-	constexpr auto Jump = 3.F * 48.F;
+	constexpr auto Jump = 3.F * units::BlockLength;
 	for (auto i = std::size_t{ 0 }; i < lit.size(); i++) {
 		for (auto j = i + 1; j < lit.size(); j++) {
 			// (The squared distances of the puzzle : strictly less than 3 blocks)
@@ -193,7 +194,7 @@ void TowerLight::puzzles(ska::Renderer& renderer) const {
 }
 
 void TowerLight::walls(ska::Renderer& renderer) const {
-	constexpr auto Block = 48;
+	constexpr auto Block = units::BlockPixels;
 	const auto& display = m_worldState.getCamera().getDisplay();
 	const auto time = m_worldState.roofView().time();
 	for (const auto& coil : m_coils) {

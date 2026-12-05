@@ -6,12 +6,14 @@
 #include "../Generation/Noise.h"
 #include "../Generation/Infinite.h"
 #include "ChunkImages.h"
+#include "../MapNames.h"
+#include "../Sizes.h"
 
 using chunks::LandView;
 
 namespace {
-	constexpr auto Chunk = 40;
-	constexpr auto Tile = 48;
+	constexpr auto Chunk = units::ChunkBlocks;
+	constexpr auto Tile = units::BlockPixels;
 	constexpr auto Part = Tile / LandView::Scale;
 	std::uint32_t Colour(const std::uint8_t* p) { return (static_cast<std::uint32_t>(p[0]) << 16U) | (static_cast<std::uint32_t>(p[1]) << 8U) | p[2]; }
 	constexpr std::uint32_t White = 0xFFFFFF, Key = 0xBE97FF;
@@ -54,7 +56,7 @@ bool LandView::step() {
 }
 
 bool LandView::draw(const int cx, const int cy) {
-	const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	const auto name = mapnames::Chunk(cx, cy);
 	const auto base = m_folder + name + "/" + name;
 	// Its chipset : by its name, beside the world
 	auto ini = std::ifstream{ base + ".ini" };

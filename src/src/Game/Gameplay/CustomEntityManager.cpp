@@ -18,6 +18,7 @@
 
 #include "Physic/BuildHitbox.h"
 #include "Core/ECS/Basics/Input/InputComponent.h"
+#include "World/Sizes.h"
 
 CustomEntityManager::CustomEntityManager(ska::GameEventDispatcher& ged) : 
 	ska::PrefabEntityManager(ged) {
@@ -78,7 +79,7 @@ namespace {
 	// The physics shape of a character (physicsShapeOffset) : on the blocks, it does not touch the walls on their edges ;
 	// its feet (the bottom of the shape : its drawing order, ska GraphicSystem) are never inside a wall under it
 	ska::Rectangle PhysicsBox(const ska::HitboxComponent& hitbox, std::optional<ska::Point<int>> shapeSize) {
-		constexpr auto blockSize = 48;
+		constexpr auto blockSize = units::BlockPixels;
 		const auto size = shapeSize.value_or(ska::Point<int>{ static_cast<int>(hitbox.width), static_cast<int>(hitbox.height) });
 		const auto offset = CustomEntityManager::physicsShapeOffset(size, blockSize);
 		return { offset.x, offset.y, size.x, size.y };

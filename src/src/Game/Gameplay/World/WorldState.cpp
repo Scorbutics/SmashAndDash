@@ -69,6 +69,8 @@
 #include "Physic/ZGravityForceSystem.h"
 #include "../Mobs/ArrivalComponent.h"
 #include "Core/ECS/Basics/Graphic/AnimationComponent.h"
+#include "MapNames.h"
+#include "Sizes.h"
 
 //#define PKMN_DRAW_DBG_SHAPES
 
@@ -937,7 +939,7 @@ int WorldState::paperAlpha(const int x, const int y, const int i, const int j) c
 
 std::string WorldState::homeMap() const {
 	const auto home = m_streamer != nullptr ? m_streamer->home() : std::nullopt;
-	return home ? "w_" + std::to_string(worldgen::FloorDiv(home->x, worldgen::Chunk)) + "_" + std::to_string(worldgen::FloorDiv(home->y, worldgen::Chunk)) : std::string{};
+	return home ? mapnames::Chunk(worldgen::FloorDiv(home->x, worldgen::Chunk), worldgen::FloorDiv(home->y, worldgen::Chunk)) : std::string{};
 }
 
 ska::Point<int> WorldState::homeBlock() const {
@@ -1041,9 +1043,8 @@ std::string WorldState::journey(const int width, const int height, const int sca
 	// (A game loaded in a room : the room is named by its door, w_room_<x>_<y>)
 	if (!middle) {
 		const auto map = getMapName();
-		auto x = 0, y = 0;
-		if (std::sscanf(map.c_str(), "w_room_%d_%d", &x, &y) == 2) {
-			middle = ska::Point<int>{ x, y };
+		if (const auto door = mapnames::RoomDoor(map)) {
+			middle = ska::Point<int>{ door->first, door->second };
 		}
 	}
 	if (!middle) {
@@ -1202,7 +1203,7 @@ int WorldState::paint(const int radius) {
 		m_painted.paint(x, y, static_cast<float>(std::min(radius, 160)));
 	} else {
 		const auto region = worldgen::RegionOf(x, y);
-		const auto side = worldgen::RegionChunks * 40;
+		const auto side = worldgen::RegionChunks * units::ChunkBlocks;
 		m_painted.paintAll(region.first * side, region.second * side, side, side);
 	}
 	m_paintedChanged = true;
@@ -1225,7 +1226,7 @@ int WorldState::paintLand(const int land) {
 	const auto& plan = edges->plan();
 	// (The lands lie between the valley and the outer line, wavy : within it and some more, around the start)
 	const auto reach = plan.outer * 3 / 2 + 120;
-	constexpr auto Chunk = 40;
+	constexpr auto Chunk = units::ChunkBlocks;
 	const auto from = std::chrono::steady_clock::now();
 	auto cells = 0;
 	for (auto cy = worldgen::FloorDiv(plan.start.second - reach, Chunk); cy <= worldgen::FloorDiv(plan.start.second + reach, Chunk); cy++) {
@@ -1260,7 +1261,7 @@ int WorldState::paintedPercent() {
 	}
 	const auto size = static_cast<float>(WorldStreamer::BlockSize);
 	const auto region = worldgen::RegionOf(static_cast<int>(player->x / size), static_cast<int>(player->y / size));
-	const auto side = worldgen::RegionChunks * 40;
+	const auto side = worldgen::RegionChunks * units::ChunkBlocks;
 	return m_painted.percent(region.first * side, region.second * side, side, side);
 }
 
@@ -1736,7 +1737,7 @@ std::vector<cpBB> WorldState::postsNear(const cpBB& box) {
 std::string WorldState::dungeonKind() const {
 	for (const auto faction : { 0, 1, 2, 3, 4 }) {
 		const std::string kind = dungeon::KindOf(faction);
-		if (m_mapName.compare(0, kind.size() + 3, "w_" + kind + "_") == 0) {
+		if (mapnames::IsDungeon(m_mapName, kind)) {
 			return kind;
 		}
 	}
@@ -1833,8 +1834,7 @@ bool WorldState::roof() const {
 
 bool WorldState::dungeon() const {
 	for (const auto faction : { 0, 1, 2, 3, 4 }) {
-		static const auto kinds = std::array<std::string, 5>{ std::string{ "w_" } + dungeon::KindOf(0) + "_", std::string{ "w_" } + dungeon::KindOf(1) + "_", std::string{ "w_" } + dungeon::KindOf(2) + "_", std::string{ "w_" } + dungeon::KindOf(3) + "_", std::string{ "w_" } + dungeon::KindOf(4) + "_" };
-		if (m_mapName.compare(0, kinds[static_cast<std::size_t>(faction)].size(), kinds[static_cast<std::size_t>(faction)]) == 0) {
+		if (mapnames::IsDungeon(m_mapName, dungeon::KindOf(faction))) {
 			return true;
 		}
 	}

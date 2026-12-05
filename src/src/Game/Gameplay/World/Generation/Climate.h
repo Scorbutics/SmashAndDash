@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <vector>
+#include "../Sizes.h"
 
 // The climate of a generated world (the C++ port of tools/worldgen : World.climate, World.height) : the biome of each
 // block from a temperature and a humidity, as in Minecraft, its relief (the mountains), its height before the villages.
@@ -10,7 +11,7 @@ namespace worldgen {
 	constexpr int BiomeCount = 4;
 	const char* BiomeName(Biome biome);
 
-	constexpr int Chunk = 40;
+	constexpr int Chunk = units::ChunkBlocks;
 	constexpr double ClimateScale = 150.0;
 	constexpr int BiomeMin = 500;
 	constexpr double ReliefFrom = 0.55;

@@ -19,9 +19,10 @@
 #include "../World/ChunkOwnedComponent.h"
 #include "../World/WorldState.h"
 #include "../../Script/ScriptConstants.h"
+#include "../World/Sizes.h"
 
 namespace {
-	constexpr auto Block = 48;
+	constexpr auto Block = units::BlockPixels;
 	// Down, right, up, left
 	constexpr int DX[4] = { 0, 1, 0, -1 }, DY[4] = { 1, 0, -1, 0 };
 	constexpr auto Near = 5;

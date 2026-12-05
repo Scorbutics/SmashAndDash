@@ -10,12 +10,13 @@
 #include <vector>
 #include "Layers.h"
 #include "Png.h"
+#include "../Sizes.h"
 
 // The chipsets of a generated world (the C++ port of tools/worldgen : Tiles.frames, blend_mask, Chipset) : the tiles a map
 // uses, each in the mix of the biomes of its corners, blended across it from the tiles drawn in each biome (the atlas,
 // Resources/Worldgen/tiles.png, made by tools/worldgen/atlas.py), in the cells of its chipset.
 namespace worldgen {
-	constexpr int TileSize = 48;  // pixels
+	constexpr int TileSize = units::BlockPixels;  // pixels
 	constexpr int Voxels = 16;    // voxels a tile side (3 x 3 pixels each)
 	constexpr int ChipColumns = 30;
 	constexpr int ChipRows = 64;  // Resources/Chipsets/corr.png names 30 x 64 cells

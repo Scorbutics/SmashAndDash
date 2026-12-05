@@ -6,6 +6,7 @@
 #include "Graphic/System/CameraSystem.h"
 #include "../../Utils/IDs.h"
 #include "../../Gameplay/Control/CharacterMarkComponent.h"
+#include "../../Gameplay/World/Sizes.h"
 
 WildPokemonMarks::WildPokemonMarks(ska::EntityManager& entityManager, ska::CameraSystem& camera, const ArrivalSystem* arrivals) :
 	System(entityManager),
@@ -43,7 +44,7 @@ void WildPokemonMarks::render(Ui::Canvas& canvas) {
 	}
 	if (m_arrivals != nullptr) {
 		// A hideout rustles : bits of leaves and dust jump out of its top, more and more
-		constexpr auto blockSize = 48;
+		constexpr auto blockSize = units::BlockPixels;
 		for (const auto& rustle : m_arrivals->rustles()) {
 			const auto x0 = rustle.block.x * blockSize - camera.x;
 			const auto y0 = rustle.block.y * blockSize - camera.y;

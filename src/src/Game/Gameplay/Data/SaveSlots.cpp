@@ -11,6 +11,8 @@
 #include "Base/IO/Readers/IniReader.h"
 #include "Game/Gameplay/World/Generation/Files.h"
 #include "Game/Gameplay/World/Generation/Climate.h"
+#include "../World/Chunks/ChunkGrid.h"
+#include "../World/MapNames.h"
 
 namespace {
 	namespace fs = std::filesystem;
@@ -23,13 +25,13 @@ namespace {
 	// Where a map of the world is outdoors : a chunk (w_<cx>_<cy>) itself, a room (w_room_<x>_<y>, its door at that block of the world)
 	// the block below its door, another map (a dungeon) the start
 	std::tuple<std::string, int, int> Outdoors(const std::string& map, const worldgen::Start& start) {
-		auto a = 0, b = 0, end = 0;
-		if (std::sscanf(map.c_str(), "w_room_%d_%d%n", &a, &b, &end) == 2 && end == static_cast<int>(map.size())) {
+		if (const auto door = mapnames::RoomDoor(map)) {
+			const auto [a, b] = *door;
 			const auto cx = a >= 0 ? a / worldgen::Chunk : (a - worldgen::Chunk + 1) / worldgen::Chunk;
 			const auto cy = b >= 0 ? b / worldgen::Chunk : (b - worldgen::Chunk + 1) / worldgen::Chunk;
-			return { "w_" + std::to_string(cx) + "_" + std::to_string(cy), a - cx * worldgen::Chunk, b - cy * worldgen::Chunk + 1 };
+			return { mapnames::Chunk(cx, cy), a - cx * worldgen::Chunk, b - cy * worldgen::Chunk + 1 };
 		}
-		if (std::sscanf(map.c_str(), "w_%d_%d%n", &a, &b, &end) == 2 && end == static_cast<int>(map.size())) {
+		if (chunks::Parse(map)) {
 			return { map, 0, 0 };
 		}
 		return { start.map, start.x, start.y };

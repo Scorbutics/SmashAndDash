@@ -10,6 +10,7 @@
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "Graphic/GraphicComponent.h"
 #include "Scripting/ScriptVM.h"
+#include "Sizes.h"
 
 namespace {
 	// The 4 directions of the characters (0 down, 1 right, 2 up, 3 left) as a step
@@ -36,7 +37,7 @@ ghosts::Block Haunt::trainer() const {
 		return m_state.trainer;
 	}
 	// (Where its feet are, in the room)
-	return { static_cast<int>(std::floor((player->x + 24.F) / 48.F)) - m_x0, static_cast<int>(std::floor((player->y + 36.F) / 48.F)) - m_y0 };
+	return { static_cast<int>(std::floor((player->x + 24.F) / units::BlockLength)) - m_x0, static_cast<int>(std::floor((player->y + 36.F) / units::BlockLength)) - m_y0 };
 }
 
 ghosts::Block Haunt::facing() const {

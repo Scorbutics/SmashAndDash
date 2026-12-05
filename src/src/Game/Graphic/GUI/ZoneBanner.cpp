@@ -5,6 +5,7 @@
 #include "../../Gameplay/World/WorldState.h"
 #include "../../Gameplay/Fight/BattleRules.h"
 #include "../../Utils/IDs.h"
+#include "../../Gameplay/World/Sizes.h"
 
 ZoneBanner::ZoneBanner(WorldState& worldState) :
 	m_worldState(worldState),
@@ -37,7 +38,7 @@ void ZoneBanner::refresh(unsigned int ellapsedTime) {
 	}
 	// (A Blank island : its own name, whatever the level there)
 	const auto player = m_worldState.playerPosition();
-	const auto blank = player && m_worldState.placeAt(static_cast<int>((player->x + 24.F) / 48.F), static_cast<int>((player->y + 36.F) / 48.F)) == WorldState::Place::Blank;
+	const auto blank = player && m_worldState.placeAt(static_cast<int>((player->x + 24.F) / units::BlockLength), static_cast<int>((player->y + 36.F) / units::BlockLength)) == WorldState::Place::Blank;
 	const auto name = blank ? std::string{ "Île blanche" } : m_worldState.getBattleRules().zoneName(level);
 	const auto season = m_worldState.season();
 	if (name.empty() || (name == m_zone && (season == m_season || season < 0))) {

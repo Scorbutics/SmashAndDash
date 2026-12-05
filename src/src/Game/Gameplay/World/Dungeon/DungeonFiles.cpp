@@ -10,6 +10,7 @@
 #include "Ford.h"
 #include "Moat.h"
 #include "Croquis.h"
+#include "../MapNames.h"
 
 namespace fs = std::filesystem;
 
@@ -87,7 +88,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	const auto cy = FloorDiv(site.y, Chunk);
 	site.place.first = home;
 	site.place.theme = catalog.of(*kind);
-	site.place.id = "w_" + site.place.theme.kind + "_" + std::to_string(rx) + "_" + std::to_string(ry);
+	site.place.id = mapnames::Dungeon(site.place.theme.kind, rx, ry);
 	// (The tower : for who beat the four others)
 	constexpr auto TowerLevel = 35;
 	site.place.level = std::max(tower ? TowerLevel : 3, infinite.zoneLevel(cx, cy));
@@ -97,7 +98,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	if (!tower && *kind >= 0 && *kind < 4) {
 		site.place.level = std::max(site.place.level, places.smallLevel(infinite, *kind) + MasterLift);
 	}
-	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	site.place.map = mapnames::Chunk(cx, cy);
 	site.place.x = site.x - cx * Chunk;
 	site.place.y = site.y - cy * Chunk + 1;
 	site.layout = Generate(site.place.theme, static_cast<std::uint64_t>(seed) * 1000003ULL + static_cast<std::uint64_t>(rx) * 4099ULL + static_cast<std::uint64_t>(ry), home);
@@ -155,7 +156,7 @@ std::optional<dungeon::Site> dungeon::ValleySiteOf(const Catalog& catalog, world
 	site.place.id = SmallId(site.place.theme.kind, ValleySmall / 2, ValleySmall % 2);
 	// (The valley : its own zone, a little above the first fights)
 	site.place.level = std::max(4, infinite.zoneLevel(cx, cy));
-	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	site.place.map = mapnames::Chunk(cx, cy);
 	site.place.x = site.x - cx * Chunk;
 	site.place.y = site.y - cy * Chunk + 1;
 	site.layout = GenerateSmall(site.place.theme, static_cast<std::uint64_t>(infinite.seed()) * 1000003ULL + 4ULL * 7919ULL + 17ULL);
@@ -201,7 +202,7 @@ std::optional<dungeon::Site> dungeon::IceSiteOf(const Catalog& catalog, worldgen
 	site.place.id = "w_" + site.place.theme.kind + "_" + std::to_string(rx) + "_" + std::to_string(ry);
 	// (The level of the massif there, a little more)
 	site.place.level = infinite.zoneLevel(cx, cy) + 2;
-	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	site.place.map = mapnames::Chunk(cx, cy);
 	site.place.x = site.x - cx * Chunk;
 	site.place.y = site.y - cy * Chunk + 1;
 	site.layout = GenerateSmall(site.place.theme, static_cast<std::uint64_t>(infinite.seed()) * 1000003ULL + static_cast<std::uint64_t>(rx) * 7919ULL + static_cast<std::uint64_t>(ry) * 104729ULL + 91ULL);
@@ -254,7 +255,7 @@ std::optional<dungeon::Site> dungeon::SmallSiteOf(const Catalog& catalog, worldg
 	site.place.id = SmallId(site.place.theme.kind, land, which);
 	// (The level of its land : both small dungeons of a land alike, Places::smallLevel)
 	site.place.level = places.smallLevel(infinite, land);
-	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	site.place.map = mapnames::Chunk(cx, cy);
 	site.place.x = site.x - cx * Chunk;
 	site.place.y = site.y - cy * Chunk + 1;
 	site.layout = GenerateSmall(site.place.theme, static_cast<std::uint64_t>(seed) * 1000003ULL + static_cast<std::uint64_t>(land) * 7919ULL + static_cast<std::uint64_t>(which) * 104729ULL + 17ULL);
@@ -427,13 +428,13 @@ void dungeon::AddStone(const worldgen::Block& moat, const std::string& folder, c
 	if (worldgen::FloorDiv(x, worldgen::Chunk) != cx || worldgen::FloorDiv(y, worldgen::Chunk) != cy) {
 		return;
 	}
-	const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	const auto name = mapnames::Chunk(cx, cy);
 	auto out = std::ofstream{ fs::path{ folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
 	out << x - cx * worldgen::Chunk << " " << y - cy * worldgen::Chunk << " 0 Levels/seed.miniska, place, " << x << ", " << y << "\n";
 }
 
 void dungeon::AddEntrance(const Site& site, const std::string& folder, const int cx, const int cy) {
-	const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	const auto name = mapnames::Chunk(cx, cy);
 	if (name != site.place.map) {
 		return;
 	}

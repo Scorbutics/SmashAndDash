@@ -28,6 +28,8 @@
 #include "Generation/InfiniteFiles.h"
 #include "Generation/Region.h"
 #include "Generation/Noise.h"
+#include "MapNames.h"
+#include "Sizes.h"
 
 namespace {
 	// Chunks being prepared at once
@@ -88,10 +90,10 @@ namespace {
 		// The outdoors : the chunks there are
 		grid.width = chunk->x + 1;
 		grid.height = chunk->y + 1;
-		while (IsMap("w_" + std::to_string(grid.width) + "_0")) {
+		while (IsMap(mapnames::Chunk(grid.width, 0))) {
 			grid.width++;
 		}
-		while (IsMap("w_0_" + std::to_string(grid.height))) {
+		while (IsMap(mapnames::Chunk(0, grid.height))) {
 			grid.height++;
 		}
 		return grid;
@@ -547,7 +549,7 @@ void WorldStreamer::openGenerator() {
 		m_startDoor = { center.first, center.second };
 		const auto atelier = village != nullptr ? worldgen::AtelierDoor(village->v) : center;
 		m_atelier = { atelier.first, atelier.second };
-		m_atelierMap = "w_" + std::to_string(worldgen::FloorDiv(m_atelier.x, worldgen::Chunk)) + "_" + std::to_string(worldgen::FloorDiv(m_atelier.y + 1, worldgen::Chunk));
+		m_atelierMap = mapnames::Chunk(worldgen::FloorDiv(m_atelier.x, worldgen::Chunk), worldgen::FloorDiv(m_atelier.y + 1, worldgen::Chunk));
 		for (const auto& building : village != nullptr ? village->v.buildings : std::vector<worldgen::Building>{}) {
 			if (building.kind == "center") {
 				m_startDoor = { building.x0 + building.door, building.y0 + building.doorRow };
@@ -607,7 +609,7 @@ const worldgen::RgbImage& WorldStreamer::obstacleDrawing(const int sheet) {
 }
 
 void WorldStreamer::ensureWater(chunks::Images& images) {
-	constexpr auto Tile = 48;
+	constexpr auto Tile = units::BlockPixels;
 	auto& chipset = images.image[chunks::Chipset];
 	const auto key = [](const std::uint8_t* p) { return p[0] == 190 && p[1] == 151 && p[2] == 255; };
 	if (chipset.width < 6 * Tile || chipset.height < 8 * Tile || !key(chipset.at(Tile + Tile / 2, 4 * Tile + Tile / 2))) {
@@ -632,8 +634,8 @@ void WorldStreamer::stageEtude(chunks::Images& images, const chunks::Coordinates
 	const auto originX = m_grid.originX(c), originY = m_grid.originY(c);
 	// (Its band and landings are within Paper / 2 + a landing of its middle, across and along)
 	constexpr auto Reach = borders::Paper / 2 + 3;
-	if (crossing.at.first < originX - Reach || crossing.at.first >= originX + chunks::ChunkSide + Reach
-		|| crossing.at.second < originY - Reach || crossing.at.second >= originY + chunks::ChunkSide + Reach) {
+	if (crossing.at.first < originX - Reach || crossing.at.first >= originX + units::ChunkBlocks + Reach
+		|| crossing.at.second < originY - Reach || crossing.at.second >= originY + units::ChunkBlocks + Reach) {
 		return;
 	}
 	const auto variable = [this](const std::string& name) { return m_variable ? m_variable(name) : 0; };
@@ -708,7 +710,7 @@ void WorldStreamer::stageLake(chunks::Images& images, const chunks::Coordinates 
 	}
 	const auto originX = m_grid.originX(c), originY = m_grid.originY(c);
 	const auto [mx, my] = lake->middle;
-	if (mx + lake->water < originX || mx - lake->water >= originX + chunks::ChunkSide || my + lake->water < originY || my - lake->water >= originY + chunks::ChunkSide) {
+	if (mx + lake->water < originX || mx - lake->water >= originX + units::ChunkBlocks || my + lake->water < originY || my - lake->water >= originY + units::ChunkBlocks) {
 		return;
 	}
 	const auto within = [&](const int x, const int y, const int radius) {
@@ -787,7 +789,7 @@ std::optional<ska::Point<int>> WorldStreamer::home() const {
 }
 
 const WorldStreamer::ChunkPaper* WorldStreamer::paperOf(const int x, const int y) const {
-	const auto c = chunks::Coordinates{ worldgen::FloorDiv(x, chunks::ChunkSide), worldgen::FloorDiv(y, chunks::ChunkSide) };
+	const auto c = chunks::Coordinates{ worldgen::FloorDiv(x, units::ChunkBlocks), worldgen::FloorDiv(y, units::ChunkBlocks) };
 	const auto found = m_chunks.find(c);
 	return found == m_chunks.end() || found->second == nullptr || found->second->paper.kind.empty() ? nullptr : &found->second->paper;
 }
@@ -798,7 +800,7 @@ int WorldStreamer::paperKind(const int x, const int y) const {
 		return 4;
 	}
 	const auto* paper = paperOf(x, y);
-	return paper == nullptr ? 0 : paper->kind[static_cast<std::size_t>(worldgen::FloorMod(y, chunks::ChunkSide) * chunks::ChunkSide + worldgen::FloorMod(x, chunks::ChunkSide))];
+	return paper == nullptr ? 0 : paper->kind[static_cast<std::size_t>(worldgen::FloorMod(y, units::ChunkBlocks) * units::ChunkBlocks + worldgen::FloorMod(x, units::ChunkBlocks))];
 }
 
 int WorldStreamer::paperAlpha(const int x, const int y, const int i, const int j) const {
@@ -806,8 +808,8 @@ int WorldStreamer::paperAlpha(const int x, const int y, const int i, const int j
 	if (paper == nullptr) {
 		return 255;
 	}
-	const auto lx = worldgen::FloorMod(x, chunks::ChunkSide), ly = worldgen::FloorMod(y, chunks::ChunkSide);
-	return paper->alpha[(static_cast<std::size_t>(ly * PaperParts + j) * chunks::ChunkSide + lx) * PaperParts + i];
+	const auto lx = worldgen::FloorMod(x, units::ChunkBlocks), ly = worldgen::FloorMod(y, units::ChunkBlocks);
+	return paper->alpha[(static_cast<std::size_t>(ly * PaperParts + j) * units::ChunkBlocks + lx) * PaperParts + i];
 }
 
 namespace {
@@ -943,7 +945,7 @@ void WorldStreamer::stageBorders(Staging& staging) {
 		}
 		stageLake(images, c);
 		drawn.second = images.image[chunks::Chipset].height / static_cast<int>(BlockSize);
-		constexpr auto Side = chunks::ChunkSide;
+		constexpr auto Side = units::ChunkBlocks;
 		const auto alphaOf = [](const double in) { return static_cast<std::uint8_t>(in <= 0. ? 255 : PaperAlpha * std::min(in, PaperFar) / PaperFar); };
 		auto any = false;
 		// (The blank hole near this chunk, not cleared : its middle ; a hole stands well inside its region, the one of the middle of the chunk)
@@ -1023,14 +1025,14 @@ void WorldStreamer::stageSeasons(Staging& staging) {
 		const auto originX = m_grid.originX(c), originY = m_grid.originY(c);
 		const auto around = seasonsAround(worldgen::FloorDiv(c.x, worldgen::RegionChunks), worldgen::FloorDiv(c.y, worldgen::RegionChunks));
 		const auto season = [&](const int x, const int y) {
-			if (x >= 0 && y >= 0 && x < chunks::ChunkSide && y < chunks::ChunkSide) {
-				return seasons->blocks[static_cast<std::size_t>(y * chunks::ChunkSide + x)];
+			if (x >= 0 && y >= 0 && x < units::ChunkBlocks && y < units::ChunkBlocks) {
+				return seasons->blocks[static_cast<std::size_t>(y * units::ChunkBlocks + x)];
 			}
 			if (const auto valley = valleyMix(originX + x + 0.5, originY + y + 0.5); valley) {
 				return chunks::Main(*valley);
 			}
-			return chunks::Main(chunks::MixAt(around, static_cast<float>(worldgen::FloorMod(c.x, worldgen::RegionChunks) * chunks::ChunkSide + x),
-				static_cast<float>(worldgen::FloorMod(c.y, worldgen::RegionChunks) * chunks::ChunkSide + y), originX + x, originY + y));
+			return chunks::Main(chunks::MixAt(around, static_cast<float>(worldgen::FloorMod(c.x, worldgen::RegionChunks) * units::ChunkBlocks + x),
+				static_cast<float>(worldgen::FloorMod(c.y, worldgen::RegionChunks) * units::ChunkBlocks + y), originX + x, originY + y));
 		};
 		const auto has = [&](const chunks::Season s) { return std::find(seasons->blocks.begin(), seasons->blocks.end(), s) != seasons->blocks.end(); };
 		auto dried = 0, frozen = 0;
@@ -1194,7 +1196,7 @@ void WorldStreamer::commit(Staged staged) {
 	const auto loader = BuildWorldLoader(m_mapper, directory, Surface(images.image[chunks::Ground]), Surface(images.image[chunks::Middle]), Surface(images.image[chunks::Top]));
 	// The loading events of a chunk run the first time only : its entities are kept after that
 	// (The workshop : each time, Levels/start.miniska looks at what is there already)
-	const auto atelier = name == "w_room_" + std::to_string(m_atelier.x) + "_" + std::to_string(m_atelier.y);
+	const auto atelier = name == mapnames::Room(m_atelier.x, m_atelier.y);
 	m_world.addChunk({ c.x, c.y }, loader, *chunk->tileset, atelier || !m_entities.known(name));
 
 	const auto& light = images.image[chunks::Light];
@@ -1211,7 +1213,7 @@ void WorldStreamer::commit(Staged staged) {
 	m_entities.arrive(name, blocksOf(c));
 	if (m_seed && m_grid.single.empty()) {
 		m_arrived.push_back(c);
-	} else if (name.rfind("w_room_", 0) == 0) {
+	} else if (mapnames::IsRoom(name)) {
 		auto kind = std::string{ atelier ? "atelier" : "house" };
 		auto events = std::ifstream{ directory + "/" + name + "E.txt" };
 		for (auto line = std::string{}; !atelier && std::getline(events, line);) {

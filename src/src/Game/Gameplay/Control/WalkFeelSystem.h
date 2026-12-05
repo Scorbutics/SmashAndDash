@@ -7,6 +7,7 @@
 #include "Graphic/GraphicComponent.h"
 #include "../../Graphic/GUI/Canvas.h"
 #include "GridMovementComponent.h"
+#include "../World/Sizes.h"
 
 namespace ska {
 	class CameraSystem;
@@ -69,7 +70,7 @@ private:
 
 	ska::CameraSystem& m_camera;
 	const ska::TileWorld& m_world;
-	float m_blockSize = 48.F;
+	float m_blockSize = units::BlockLength;
 	std::unordered_map<ska::EntityId, Feel> m_feels;
 	std::vector<Puff> m_puffs;
 	unsigned int m_seed = 1;

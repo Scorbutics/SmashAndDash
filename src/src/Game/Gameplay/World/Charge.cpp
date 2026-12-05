@@ -4,11 +4,12 @@
 #include <cmath>
 #include "Game/Gameplay/World/WorldState.h"
 #include "Scripting/ScriptVM.h"
+#include "Sizes.h"
 
 std::pair<int, int> Charge::block() const {
 	const auto player = m_worldState.playerPosition();
 	// (Where its feet are)
-	return player ? std::make_pair(static_cast<int>(std::floor((player->x + 24.F) / 48.F)), static_cast<int>(std::floor((player->y + 36.F) / 48.F))) : m_at;
+	return player ? std::make_pair(static_cast<int>(std::floor((player->x + 24.F) / units::BlockLength)), static_cast<int>(std::floor((player->y + 36.F) / units::BlockLength))) : m_at;
 }
 
 void Charge::take(const int budget, std::set<std::pair<int, int>> slabs, std::set<std::pair<int, int>> closed) {

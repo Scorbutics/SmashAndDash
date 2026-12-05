@@ -11,6 +11,7 @@
 #include "../Gameplay/World/Roof.h"
 #include "../Utils/IDs.h"
 #include "Graphic/System/CameraSystem.h"
+#include "../Gameplay/World/Sizes.h"
 
 PaperLook::PaperLook(WorldState& worldState) :
 	m_worldState(worldState),
@@ -63,7 +64,7 @@ void PaperLook::Hook::render(ska::Renderer& renderer) const {
 	} uniforms{ { s, s, s, s }, { static_cast<float>(screen.x), static_cast<float>(screen.y), 7.13F, m_look.m_worldState.roofView().intro() >= 0.F ? 1.F : 0.F },
 		{ static_cast<float>(m_look.m_camera.getDisplay().x % 48000), static_cast<float>(m_look.m_camera.getDisplay().y % 48000), there ? weather.light() : m_look.m_worldState.roofView().lit(), 0.F },
 		// (In the eye of the storm, on the roof of a tower : its light, hardly its fog)
-		{ there ? weather.fog() : m_look.m_worldState.roofView().storm() ? m_look.m_worldState.roofView().gloom() : 0.F, there ? px : static_cast<float>(m_look.m_camera.getDisplay().w) / 2.F, there ? py : static_cast<float>(m_look.m_camera.getDisplay().h) / 2.F, there ? weather.sight() * 48.F : m_look.m_worldState.roofView().sight() } };
+		{ there ? weather.fog() : m_look.m_worldState.roofView().storm() ? m_look.m_worldState.roofView().gloom() : 0.F, there ? px : static_cast<float>(m_look.m_camera.getDisplay().w) / 2.F, there ? py : static_cast<float>(m_look.m_camera.getDisplay().h) / 2.F, there ? weather.sight() * units::BlockLength : m_look.m_worldState.roofView().sight() } };
 	m_look.m_shader.setUniforms(uniforms);
 	renderer.setWorldShader(&m_look.m_shader);
 }
@@ -88,7 +89,7 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 		renderer.drawAlphaRect(WorldAlpha(kept), ska::Rectangle{ 0, 0, size.x, size.y });
 		// A room : its blocks drawn as a sketch, as the bare paper (Map.paperBlock : a Croquis)
 		const auto& display = m_look.m_camera.getDisplay();
-		constexpr auto Block = 48;
+		constexpr auto Block = units::BlockPixels;
 		for (const auto& [block, state] : m_look.m_worldState.paperBlocks()) {
 			const auto alpha = state == 1 || state == 3 ? WorldAlpha(0.F) : static_cast<unsigned char>(RoomPaper);
 			renderer.drawAlphaRect(alpha, ska::Rectangle{ block.first * Block - display.x, block.second * Block - display.y, Block, Block });
@@ -120,7 +121,7 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 		return;
 	}
 	const auto& display = m_look.m_camera.getDisplay();
-	constexpr auto Block = 48;
+	constexpr auto Block = units::BlockPixels;
 	constexpr auto Cell = Block * chunks::Painted::Cell;
 	// Squares of 2 blocks, cut in smaller ones where the colours fade
 	constexpr auto Parts = 8;

@@ -21,6 +21,7 @@
 #include "Scripting/ScriptVM.h"
 #include "Base/IO/Readers/IniReader.h"
 #include "Game/Gameplay/Data/SavePaths.h"
+#include "Sizes.h"
 
 using chunks::StormDrain;
 using chunks::StormPath;
@@ -30,7 +31,7 @@ namespace {
 	constexpr int Between[] = { 70, 45, 70, 0 };
 	constexpr auto First = 15;
 	constexpr auto FromLevel = 15;
-	constexpr auto Side = worldgen::RegionChunks * 40;
+	constexpr auto Side = worldgen::RegionChunks * units::ChunkBlocks;
 	// The cells of 2 x 2 blocks taken in a second, how far around the player, never nearer
 	constexpr auto Rate = 20U;
 	// A lit brazier holds a circle (blocks)
@@ -599,12 +600,12 @@ void Storm::heart(const float px, const float py, const bool outdoors, const uns
 	}
 	// It goes with its storm, a step when it is behind
 	auto& position = m_entityManager.getComponent<ska::PositionComponent>(*entity);
-	const auto hx = static_cast<int>(std::lround(static_cast<float>(position.x) / 48.F)), hy = static_cast<int>(std::lround(static_cast<float>(position.y) / 48.F));
+	const auto hx = static_cast<int>(std::lround(static_cast<float>(position.x) / units::BlockLength)), hy = static_cast<int>(std::lround(static_cast<float>(position.y) / units::BlockLength));
 	const auto dx = cx - static_cast<float>(hx), dy = cy - static_cast<float>(hy);
 	// (Left behind, something in its way : elsewhere, when nobody sees it)
 	if (std::hypot(dx, dy) > 12.F && std::hypot(static_cast<float>(hx) - px, static_cast<float>(hy) - py) > sight() + 2.F) {
 		if (const auto place = freeNear(cx, cy, 5); place && std::hypot(static_cast<float>(place->x) - px, static_cast<float>(place->y) - py) > sight() + 2.F) {
-			CustomEntityManager::place(m_entityManager, m_worldState.getSpace(), *entity, { static_cast<float>(place->x) * 48.F, static_cast<float>(place->y) * 48.F });
+			CustomEntityManager::place(m_entityManager, m_worldState.getSpace(), *entity, { static_cast<float>(place->x) * units::BlockLength, static_cast<float>(place->y) * units::BlockLength });
 		}
 		return;
 	}
@@ -783,13 +784,13 @@ void Storm::place(const float distance) {
 	if (!player) {
 		return;
 	}
-	begin(player->x / 48.F, player->y / 48.F, 0);
+	begin(player->x / units::BlockLength, player->y / units::BlockLength, 0);
 	// (Its middle on the right of the player, going away slowly)
 	m_path->start = m_time - StormPath::Warning - 60000;
 	m_path->dx = 1.F;
 	m_path->dy = 0.F;
-	m_path->x = player->x / 48.F + 0.5F + distance + StormPath::Edge - 12.F;
-	m_path->y = player->y / 48.F + 0.5F;
+	m_path->x = player->x / units::BlockLength + 0.5F + distance + StormPath::Edge - 12.F;
+	m_path->y = player->y / units::BlockLength + 0.5F;
 	auto& save = m_worldState.getSaveGame();
 	save.setGameVariable("orage_debut", static_cast<int>(m_path->start / 1000));
 	save.setGameVariable("orage_x", static_cast<int>(m_path->x));
