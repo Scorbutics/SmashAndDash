@@ -18,7 +18,9 @@ PLACE = spots.at(S["place"])
 # (Where some cases go : written once too, not by each game)
 FAR = (spots.at(S["far"]), spots.at(S["farther"]))
 ROOM = (S["room"], 11, 8)
-ENV = ["--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0"]
+# (Lockstep : fixed logic steps, the engine's dice seeded, every background job (the chunks written, prepared, the regions) done within the
+# step that asked for it : the same game whatever the load of the machine and the speed ; ska README "Background jobs and chunk streaming")
+ENV = ["--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0", "--fixed-step", "--seed", "7", "--env", "SKA_JOBS=lockstep"]
 
 
 def key():

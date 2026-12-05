@@ -188,6 +188,12 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 		m_villageMargin = std::max(0, m_battleRules->villageMargin());
 		m_villageAreas.clear();
 	}
+	if (!m_chunksToRestore.empty()) {
+		if (m_streamer != nullptr) {
+			m_chunkEntities->restoreFrom(m_chunksToRestore, m_streamer->loaded());
+		}
+		m_chunksToRestore.clear();
+	}
 	DevHooks::update(*this, m_entityManager, timeStep);
 	m_walker->update(timeStep);
 	m_peddlers->update(m_streamer->entered() ? m_streamer->plan() : nullptr, m_streamer->seed(), m_chunkEntities->time(), timeStep);
@@ -740,6 +746,9 @@ bool WorldState::restore(const std::string& name) {
 	}
 	m_storm->load();
 	m_endurance.fill();
+	// (The characters and the wild Pokemon kept with the chunks : as recorded then ; at the next step, between the scripts : their arrival
+	// asks the rules of the battles, scripts)
+	m_chunksToRestore = save.string();
 	SLOG(ska::LogLevel::Info) << "Snapshot : " << name << " restored";
 	return true;
 }

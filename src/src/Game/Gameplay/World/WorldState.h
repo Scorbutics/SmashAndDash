@@ -310,9 +310,11 @@ public:
 	void saveGame();
 	// The tools (Save.snapshot, Save.restore : a clean state for each case, tools/warm.py) : the save as it is now, kept aside under a
 	// name (its folder but its world : <save>.snapshots/<name>) ; put back, read again in place (the variables, the trainer, the bag, the
-	// Carnet, the team, the PC, the painted world, the storm, the palette ; not the characters kept with the chunks). False : none
+	// Carnet, the team, the PC, the painted world, the storm, the palette, the characters and wild Pokemon kept with the chunks). False : none
 	bool snapshot(const std::string& name);
 	bool restore(const std::string& name);
+	// The chunks' characters of a restore not put back yet (at the next step)
+	bool restoring() const { return !m_chunksToRestore.empty(); }
 
 	// A character of the map (Character.addCharacter) : it belongs to its chunk (ChunkEntities)
 	ska::EntityId addCharacter(int sprite, ska::Point<int> block, const std::string& name, const std::string& script, std::vector<std::string> arguments);
@@ -357,6 +359,7 @@ public:
 	unsigned int m_paintedCount = 0;
 	bool m_paintedChanged = false;
 	std::optional<std::pair<std::string, std::string>> m_title;
+	std::string m_chunksToRestore;
 	void updatePainted(unsigned int ellapsedTime);
 	void savePainted();
 	// The size of each grade met (percent)

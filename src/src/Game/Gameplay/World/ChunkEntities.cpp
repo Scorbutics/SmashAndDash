@@ -270,6 +270,21 @@ void ChunkEntities::restore(const chunks::EntityRecord& e, ska::Point<int> block
 	}
 }
 
+void ChunkEntities::restoreFrom(const std::string& saveFolder, const std::vector<std::pair<std::string, ska::Rectangle>>& loaded) {
+	for (const auto& [name, blocks] : loaded) {
+		leave(name, blocks);
+	}
+	auto now = std::move(m_store);
+	load(saveFolder);
+	for (const auto& [name, blocks] : loaded) {
+		if (m_store.chunks.count(name) == 0) {
+			m_store.chunks[name] = now.chunks[name];
+		}
+		arrive(name, blocks);
+	}
+	SLOG_STATIC(ska::LogLevel::Info, ChunkEntities) << "Chunks : " << loaded.size() << " loaded, their entities as recorded";
+}
+
 void ChunkEntities::forget(const std::string& prefix) {
 	for (auto it = m_store.chunks.begin(); it != m_store.chunks.end();) {
 		it = it->first.rfind(prefix, 0) == 0 ? m_store.chunks.erase(it) : std::next(it);

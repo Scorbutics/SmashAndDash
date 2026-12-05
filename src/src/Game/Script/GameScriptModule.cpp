@@ -1713,8 +1713,13 @@ SaveScriptModule::SaveScriptModule(ska::scripting::ScriptVM& vm, CustomEntityMan
 	m_builder.bindField("snapshot", [&worldState](std::vector<ska::NodeValue> params) {
 		return ska::NodeValue{ worldState.snapshot(String(params[0])) };
 	});
-	m_builder.bindField("restore", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.restore(String(params[0])) };
+	m_builder.bindField("restore", [&vm, &worldState](std::vector<ska::NodeValue> params) {
+		if (!worldState.restore(String(params[0]))) {
+			return ska::NodeValue{ false };
+		}
+		// (Its chunks' characters at the next step : the script waits for them)
+		vm.suspendUntil([&worldState]() { return !worldState.restoring(); }, []() { return ska::NodeValue{ true }; });
+		return ska::NodeValue{};
 	});
 
 	m_builder.generate();
