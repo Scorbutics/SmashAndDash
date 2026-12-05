@@ -11,7 +11,7 @@
 #include <vector>
 #include "Terrain.h"
 
-// The infinite world (the C++ port of tools/worldgen/infinite.py, bit for bit : tests/worldgen/infinite.txt) : a
+// The infinite world (its golden file : tests/worldgen/infinite.txt) : a
 // continuous world generated region by region as the player walks. Every value is a pure function of the block (the
 // blocks of the game : the chunks 0 .. WorldChunks - 1, the start at the centre) and of the seed : a region generated
 // alone is the same as with its neighbours, in any order. The stages : the climate (fixed rank tables, a local majority
@@ -146,7 +146,7 @@ namespace worldgen {
 		bool onRoad(int x, int y);
 		bool nearRoad(int x, int y, int limit = 2);
 
-		// The level of the zone of a chunk (its wild Pokemon) : 2 .. 100 (infinite.py zone_level)
+		// The level of the zone of a chunk (its wild Pokemon) : 2 .. 100
 		int zoneLevel(int cx, int cy);
 		static constexpr int ZoneSpread = 2;
 

@@ -5,7 +5,7 @@
 #include "Infinite.h"
 #include "Layers.h"
 
-// A region of the infinite world built as a world (the C++ port of tools/worldgen/infinite.py RegionWorld) : the stages
+// A region of the infinite world built as a world : the stages
 // of the finite world (World : the grounds, the cliffs, the villages decorated, the trees, the places beside the roads,
 // the signs, the items, the rooms) on a window BuildMargin blocks around the region, its terrain known PlanMargin blocks
 // around (cleaned, its stairs : Infinite::area) ; the villages and the roads that reach it, the biomes blended.
@@ -48,8 +48,7 @@ namespace worldgen {
 	// The region of a block of the world
 	inline Cell2 RegionOf(int x, int y) { return { FloorDiv(x, Region), FloorDiv(y, Region) }; }
 
-	// A boss guards a lair instead of a champion : one region in each square of LairBoss x LairBoss regions (infinite.py
-	// boss_region)
+	// A boss guards a lair instead of a champion : one region in each square of LairBoss x LairBoss regions
 	constexpr int LairBoss = 4;
 	// The boss region of a square of regions
 	Cell2 BossRegionOf(int squareX, int squareY, std::int64_t seed);

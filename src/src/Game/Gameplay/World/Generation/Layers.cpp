@@ -404,7 +404,7 @@ void worldgen::World::build() {
 }
 
 void worldgen::World::placeSea() {
-	// The sea of a region of the infinite world (infinite.py RegionWorld.ground) : where nothing is on the water (its banks)
+	// The sea of a region of the infinite world : where nothing is on the water (its banks)
 	for (auto y = m_y0; y < m_y0 + height(); y++) {
 		for (auto x = m_x0; x < m_x0 + width(); x++) {
 			if (mat(x, y) != Ground::Water || tile(Layer::Middle, x, y) != NoTile || m_sea.empty()) {
@@ -422,7 +422,7 @@ void worldgen::World::placeSea() {
 }
 
 bool worldgen::World::lairOk(int x, int y) const {
-	// infinite.py lair_ok : low flat grass, free, away from the villages and the roads, inside a chunk
+	// Where a lair may be : low flat grass, free, away from the villages and the roads, inside a chunk
 	if (!inMap(x, y) || taken(x, y) || !walk(x, y) || m_terrain.cell(x, y) != Cell{ Ground::Grass, 0 } || !m_terrain.flat(x, y)
 		|| tile(Layer::Middle, x, y) != NoTile) {
 		return false;
@@ -434,7 +434,7 @@ bool worldgen::World::lairOk(int x, int y) const {
 }
 
 void worldgen::World::placeLair() {
-	// infinite.py place_lairs : a champion (a boss) guards a clearing ringed by stone pillars, the first site of the region by
+	// The lairs : a champion (a boss) guards a clearing ringed by stone pillars, the first site of the region by
 	// a hash where it fits ; its event places the guardian (Levels/lair.miniska)
 	static const std::map<std::string, std::vector<int>> champions{ { "meadow", { 17, 20, 2, 26 } }, { "autumn", { 11, 17, 2, 20 } },
 		{ "snow", { 8, 20, 26 } }, { "desert", { 5, 20, 17 } }, { "ocean", { 73, 99, 8 } } };
@@ -987,7 +987,7 @@ void worldgen::World::placeSigns() {
 
 std::vector<char> worldgen::World::reachable() const {
 	if (m_region) {
-		// The walkable patches of the window of ReachSize blocks or more, or cut by its edges (infinite.py)
+		// The walkable patches of the window of ReachSize blocks or more, or cut by its edges
 		constexpr auto ReachSize = std::size_t{ 150 };
 		auto seen = std::vector<char>(static_cast<std::size_t>(width()) * static_cast<std::size_t>(height()), 0);
 		auto reach = seen;
@@ -1117,7 +1117,7 @@ void worldgen::World::placeRooms(const std::vector<RoomTemplate>& templates) {
 		const auto& kind = building.kind;
 		const auto doorX = building.x0 + building.door;
 		const auto doorY = building.y0 + building.doorRow;
-		// A region : the rooms of its doors, named by them, their template and furniture from them (infinite.py)
+		// A region : the rooms of its doors, named by them, their template and furniture from them
 		if (m_region && !(m_regionX0 <= doorX && doorX < m_regionX0 + m_regionSize && m_regionY0 <= doorY && doorY < m_regionY0 + m_regionSize)) {
 			continue;
 		}

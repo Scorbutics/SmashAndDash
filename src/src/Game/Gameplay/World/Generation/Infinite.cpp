@@ -11,7 +11,7 @@
 namespace {
 	using namespace worldgen;
 
-	// The distribution of fbm (3 and 4 octaves) at each 1/32 of its cumulative distribution (infinite.py RANK3, RANK4)
+	// The distribution of fbm (3 and 4 octaves) at each 1/32 of its cumulative distribution
 	constexpr std::array<double, 33> Rank3Table{ 0.033, 0.2443, 0.2831, 0.3106, 0.3322, 0.3505, 0.3669, 0.3824, 0.3973, 0.4116, 0.4246, 0.4372, 0.4498, 0.4623,
 		0.4748, 0.4867, 0.4989, 0.5109, 0.5226, 0.5347, 0.5472, 0.56, 0.5732, 0.5865, 0.6006, 0.6148, 0.6302, 0.6466,
 		0.6656, 0.6874, 0.7144, 0.7532, 0.9573 };
@@ -54,7 +54,7 @@ namespace {
 	constexpr int StartSearch = 12;
 	constexpr std::size_t RoadNearest = 2;
 	constexpr int RoadReach = 300, RoadMargin = 36, RoadEdge = 12;
-	// The passes over the terrain and how far they reach (infinite.py)
+	// The passes over the terrain and how far they reach
 	constexpr int CleanPasses = 2, StairRounds = 1, TerraceOpen = 32;
 	constexpr int CleanReach = 17, StairReach = TerraceOpen + 3;
 	constexpr int Apron = CleanPasses * CleanReach + StairRounds * (StairReach + CleanReach) + StairReach;
@@ -120,7 +120,7 @@ namespace {
 		return std::nullopt;
 	}
 
-	// The terrain of a window cleaned and its stairs placed (infinite.py Window) : right inside, Apron blocks from its
+	// The terrain of a window cleaned and its stairs placed : right inside, Apron blocks from its
 	// edges (the blocks beyond are read as the sea)
 	class Window {
 	public:

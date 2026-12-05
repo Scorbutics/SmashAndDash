@@ -35,8 +35,8 @@ namespace worldgen {
 	// The tiles of a world : an id per key and walkability, in the order they are first used
 	class Tiles {
 	public:
-		// Stable : the tiles of a region of the infinite world, their order in a chipset by their keys (infinite.py
-		// StableTiles), not by their ids (the order they were first used in : another window, other ids)
+		// Stable : the tiles of a region of the infinite world, their order in a chipset by their keys, not by their ids (the order they were
+		// first used in : another window, other ids)
 		explicit Tiles(bool stable = false) : m_stable(stable) {}
 		TileId cell(const std::string& key, bool walkable);
 		// The text a chipset sorts the tile by (the str of its Python id)
@@ -91,14 +91,14 @@ namespace worldgen {
 
 	enum class Layer : std::size_t { Base = 0, Middle = 1, Top = 2 };
 
-	// A region of the infinite world built as a world (infinite.py RegionWorld) : the blocks built (a window around the
+	// A region of the infinite world built as a world : the blocks built (a window around the
 	// region, inside the blocks of its terrain), its chunks (written, their items placed), the region (the rooms of the
 	// buildings whose door is in it, named by their door)
 	struct RegionOptions {
 		int x0 = 0, y0 = 0, width = 0, height = 0;
 		std::vector<std::pair<int, int>> chunks;
 		int regionX0 = 0, regionY0 = 0, regionSize = 0;
-		// Its lair : a boss (else a champion : infinite.py place_lairs)
+		// Its lair : a boss (else a champion)
 		bool bossLair = false;
 		// The door of the workshop of the start (the game only, the reference does not know it : its room is an atelier_*.txt)
 		std::optional<std::pair<int, int>> atelier;

@@ -225,7 +225,7 @@ seasonal = function(monster: int, season: int, roll: int) : int do
 end
 
 # The level of a wild Pokemon on the map : "level" the one its chunk gives (the level of its zone : the generator,
-# tools/worldgen/infinite.py zone_level, it grows slower and slower with the distance to the first village, higher in the
+# Generation/Infinite zoneLevel, it grows slower and slower with the distance to the first village, higher in the
 # mountains, the snow, the desert and the open sea), "distance" its blocks from the village where the game starts (the
 # zone counts it already), "roll" 0 .. 99 (the grades of the wild Pokemon decide the rest)
 wildLevel = function(level: int, distance: int, roll: int) : int do

@@ -119,7 +119,7 @@ def spawns_of(kind):
     return _SPAWNS[kind]
 
 
-# The guardians of the lairs of the infinite world (infinite.py place_lairs) : the champions of the zones, the bosses,
+# The guardians of the lairs of the infinite world (Generation/Layers) : the champions of the zones, the bosses,
 # by the kind of the wild Pokemon of their chunk (Data/World/spawns.txt) ; their data : Data/Monsters
 LAIRS = {"meadow": [17, 20, 2, 26], "autumn": [11, 17, 2, 20], "snow": [8, 20, 26], "desert": [5, 20, 17],
          "ocean": [73, 99, 8]}
@@ -1014,7 +1014,7 @@ class Village:
 
 
 class World:
-    X0 = Y0 = 0                                      # the first block (infinite.py builds a window anywhere)
+    X0 = Y0 = 0                                      # the first block (the infinite world : a window anywhere)
 
     def __init__(self, seed, cw, ch):
         self.seed, self.cw, self.ch = seed, cw, ch
@@ -1546,7 +1546,7 @@ class World:
         return self.terrain[y][x][1]
 
     def inside(self, x, y):
-        """A block of the arrays (the world, or the window of the infinite world : infinite.py)."""
+        """A block of the arrays (the world, or the window of the infinite world )."""
         return self.X0 <= x < self.X0 + self.W and self.Y0 <= y < self.Y0 + self.H
 
     def chunks(self):
@@ -1890,7 +1890,7 @@ class World:
         self.items.append((x, y, item))
 
     def place_lairs(self):
-        """The lairs of the champions and the bosses : the infinite world (infinite.py RegionWorld)."""
+        """The lairs of the champions and the bosses : the infinite world ."""
 
     def place_pois(self):
         """The places planned by plan_pois : their structures, their items, the rest houses (their rooms later)."""

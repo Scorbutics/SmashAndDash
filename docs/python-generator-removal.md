@@ -1,7 +1,8 @@
 # Removing the Python world generator
 
 Plan, 2026-12-05. Step 1 done (the files C++ first wrote were byte for byte Python's ; the Python golden scripts and
-the `goldens` step of `tools/check` removed with it). Step 2 done. Step 3 done (`Data/World/spawns.txt`).
+the `goldens` step of `tools/check` removed with it). Step 2 done. Step 3 done (`Data/World/spawns.txt`). `infinite.py` deleted ahead of step 6
+(its pictures of a world, `map` and `preview`, are gone with it). The rest waits : step 4 and 5 are the long part.
 
 ## Goal
 
