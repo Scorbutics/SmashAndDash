@@ -1,12 +1,13 @@
 # Status rules : the battle asks these functions (they cannot wait) when a skill touches a Pokemon, when a Pokemon uses a
-# skill, when it is hit. The statuses : "none", "poison", "burn", "paralysis", "sleep", "leech" (they last), "flinch" (a
-# short stun, at once) ; "guard" is the shield of a skill on its user (not a status). The dice are rolled by the battle
+# skill, when it is hit. The statuses : "none", "poison", "burn", "paralysis", "sleep", "leech", "freeze" (it cannot act, a hit
+# breaks the ice), "confusion" (its skills fail sometimes, it hurts itself), "bind" (held : it cannot move, it hurts) (they
+# last), "flinch" (a short stun, at once) ; "guard" is the shield of a skill on its user (not a status). The dice are rolled by the battle
 # and given here (a roll : the replays of a battle stay the same).
 
 # The statuses that last (one at a time on a Pokemon)
-Lasting = ["poison", "burn", "paralysis", "sleep", "leech"]
+Lasting = ["poison", "burn", "paralysis", "sleep", "leech", "freeze", "confusion", "bind"]
 # The statuses that hurt over time : every "tickPeriod" milliseconds (0 : never), "tickDamage" hit points
-Hurting = ["poison", "burn", "leech"]
+Hurting = ["poison", "burn", "leech", "bind"]
 
 # The status of a skill lands on its target : its chance (percents) against the roll (0 .. 99) ; one lasting status at
 # a time ("current" : the status it has)
@@ -21,6 +22,16 @@ end
 duration = function(status: string, effect: int) : int do
 	if status == "sleep" && effect > 3500
 		return 3500
+	end
+	# Frozen, held : short, it cannot fight back ; confused : a while
+	if status == "freeze" && effect > 2500
+		return 2500
+	end
+	if status == "bind" && effect > 3000
+		return 3000
+	end
+	if status == "confusion" && effect > 4000
+		return 4000
 	end
 	return effect
 end
@@ -78,6 +89,8 @@ end
 speedPercent = function(status: string) : int do
 	return match status
 		when "paralysis" then 60
+		# Held : it does not walk (a dodge gets it out all the same)
+		when "bind" then 0
 		else 100
 	end
 end
@@ -86,8 +99,25 @@ end
 failOdds = function(status: string) : int do
 	return match status
 		when "paralysis" then 4
+		when "confusion" then 3
 		else 0
 	end
+end
+
+# A skill failed by its status hurts the Pokemon (hit points, of its "maxHp") : confused, it hits itself
+failHurts = function(status: string, maxHp: int) : int do
+	if status != "confusion"
+		return 0
+	end
+	if maxHp < 10
+		return 1
+	end
+	return maxHp / 10
+end
+
+# It cannot act at all while it has it (asleep, frozen)
+stops = function(status: string) : bool do
+	return status == "sleep" || status == "freeze"
 end
 
 # The attack of a Pokemon (percents) for a skill : a burn halves the physical attacks
@@ -98,7 +128,7 @@ attackPercent = function(status: string, special: bool) : int do
 	return 100
 end
 
-# A hit wakes a sleeping Pokemon up
+# A hit wakes a sleeping Pokemon up, breaks the ice of a frozen one
 wakes = function(status: string, damage: int) : bool do
-	return status == "sleep" && damage > 0
+	return stops(status) && damage > 0
 end

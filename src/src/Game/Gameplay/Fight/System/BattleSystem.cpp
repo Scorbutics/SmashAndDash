@@ -101,8 +101,13 @@ bool BattleSystem::useSkill(unsigned int index, ska::EntityId from, bool anyway)
 	// A status makes it fail a skill sometimes (the cooldown is lost) : 1 time in "failOdds" (Data/Battle/status.miniska)
 	const auto failOdds = fighter.status == FighterStatus::None || anyway ? 0 : m_rules.statusFailOdds(StatusKey(fighter.status));
 	if (failOdds > 0 && ska::NumberUtils::random(0, failOdds - 1) == 0) {
-		fighter.stun = std::max(fighter.stun, m_rules.statusStun(StatusKey(fighter.status)));
-		MarkText(m_customEM, m_stage, from, m_rules.mark("paralyzed"), 2);
+		fighter.stun = std::max(fighter.stun, std::max(m_rules.statusStun(StatusKey(fighter.status)), 400U));
+		auto& bc = m_componentAccessor.get<BattleComponent>(from);
+		const auto hurt = m_rules.statusFailHurts(StatusKey(fighter.status), bc.maxHp);
+		MarkText(m_customEM, m_stage, from, m_rules.mark(hurt > 0 ? "confused" : "paralyzed"), 2);
+		if (hurt > 0) {
+			HurtItself(m_customEM, m_stage, from, hurt);
+		}
 		return true;
 	}
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
@@ -540,9 +545,17 @@ void BattleSystem::updateAttack(ska::EntityId entity, FighterComponent& fighter,
 		fighter.recovery = fighter.recovery > delta ? fighter.recovery - delta : 0;
 		return;
 	}
-	// Lunge of a contact skill, then its recovery
+	// Lunge of a contact skill, then its recovery ; a contact of several hits strikes again during it
 	if (fighter.lunge > 0) {
 		fighter.lunge = fighter.lunge > delta ? fighter.lunge - delta : 0;
+		if (fighter.comboLeft > 0 && fighter.comboSkill >= 0) {
+			fighter.comboNext = fighter.comboNext > delta ? fighter.comboNext - delta : 0;
+			if (fighter.comboNext == 0) {
+				fighter.comboLeft--;
+				fighter.comboNext = LungeDuration;
+				contact(static_cast<unsigned int>(fighter.comboSkill), entity, fighter, true);
+			}
+		}
 		if (fighter.lunge == 0) {
 			fighter.recovery = fighter.recoveryDuration;
 		}
@@ -562,6 +575,8 @@ void BattleSystem::updateAttack(ska::EntityId entity, FighterComponent& fighter,
 		return;
 	}
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(entity).skills[index];
+	// What it costs, as it goes (Explosion : all of it, after its blast : below)
+	const auto cost = ShareOfMaxHp(m_customEM, entity, skill.cost);
 	if (skill.kind == SkillKind::Dash) {
 		auto dash = DashAttack{};
 		dash.skill = static_cast<int>(index);
@@ -569,6 +584,11 @@ void BattleSystem::updateAttack(ska::EntityId entity, FighterComponent& fighter,
 		dash.speed = skill.dash.speed;
 		// The dice of the dashes the keys do not aim
 		dash.angle = m_rules.dashAngle(ska::NumberUtils::random(0, 99));
+		dash.style = skill.dash.style;
+		// Under the ground : straight at its opponent
+		if (dash.style == DashStyle::Burrow) {
+			dash.angle = 0;
+		}
 		dash.delay = m_rules.dashDelay(ska::NumberUtils::random(0, 99), skill.dash.window);
 		fighter.dashAttack = dash;
 		startDash(entity, fighter);
@@ -578,11 +598,16 @@ void BattleSystem::updateAttack(ska::EntityId entity, FighterComponent& fighter,
 		fighter.recovery = fighter.recoveryDuration;
 	} else if (fighter.contactAttack) {
 		fighter.lunge = LungeDuration;
+		fighter.comboLeft = 0;
 		contact(index, entity, fighter);
 	} else {
 		createSkill(index, entity);
 		fighter.release = FighterSystem::ReleaseDuration;
 		fighter.recovery = fighter.recoveryDuration;
+	}
+	if (cost > 0) {
+		MarkText(m_customEM, m_stage, entity, m_rules.mark("recoil"), 2);
+		HurtItself(m_customEM, m_stage, entity, cost);
 	}
 }
 
@@ -592,11 +617,21 @@ void BattleSystem::startDash(ska::EntityId entity, FighterComponent& fighter) {
 	const auto strike = dash.next == 0;
 	dash.phase = strike ? DashAttack::Phase::Strike : DashAttack::Phase::Move;
 	dash.left = strike ? skill.dash.strikeDuration : skill.dash.duration;
+	dash.length = dash.left;
 	dash.again = false;
 	dash.aim = true;
 	dash.ghost = 0;
 	if (!strike) {
-		fighter.invulnerable = std::max(fighter.invulnerable, DashAttackInvulnerability);
+		// (Under the ground : out of reach until it comes out)
+		fighter.invulnerable = std::max(fighter.invulnerable, dash.style == DashStyle::Burrow ? skill.dash.duration + skill.dash.window : DashAttackInvulnerability);
+	}
+	// It digs in, it comes out : a cloud of earth
+	if (dash.style == DashStyle::Burrow) {
+		auto dust = BattleMark{};
+		dust.kind = BattleMark::Kind::Slash;
+		dust.position = center(entity);
+		dust.value = BurrowDustSprite;
+		m_stage.mark(dust);
 	}
 	m_stage.sound(BattleSound::Dash);
 	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon")
@@ -641,6 +676,10 @@ void BattleSystem::updateDash(ska::EntityId entity, FighterComponent& fighter, u
 			dash = DashAttack{};
 			fighter.recovery = skill.dash.missRecovery;
 			fighter.recoveryDuration = skill.dash.missRecovery;
+			if (skill.missCost > 0) {
+				MarkText(m_customEM, m_stage, entity, m_rules.mark("recoil"), 2);
+				HurtItself(m_customEM, m_stage, entity, ShareOfMaxHp(m_customEM, entity, skill.missCost));
+			}
 		}
 		break;
 	default:
@@ -706,7 +745,7 @@ bool BattleSystem::dashHit(ska::EntityId entity, FighterComponent& fighter) {
 	return true;
 }
 
-void BattleSystem::contact(unsigned int index, ska::EntityId entity, FighterComponent& fighter) {
+void BattleSystem::contact(unsigned int index, ska::EntityId entity, FighterComponent& fighter, bool again) {
 	// It hits its opponent when it is in its range, in front of it (the direction chosen at the startup)
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(entity).skills[index];
 	const auto origin = center(entity);
@@ -724,7 +763,9 @@ void BattleSystem::contact(unsigned int index, ska::EntityId entity, FighterComp
 		const auto toOther = center(other) - origin;
 		const auto otherDistance = std::sqrt(toOther.x * toOther.x + toOther.y * toOther.y);
 		const auto otherFacing = otherDistance < 0.001F ? 1.F : (toOther.x * fighter.attackDirection.x + toOther.y * fighter.attackDirection.y) / otherDistance;
-		if (otherDistance <= static_cast<float>(skill.range) && (otherFacing >= 0.34F || otherDistance < 40.F) && (nearest < 0.F || otherDistance < nearest)) {
+		// (A next hit of several : it follows the one it pushed, a little further)
+		const auto reach = static_cast<float>(skill.range) * (again ? 1.5F : 1.F);
+		if (otherDistance <= reach && (otherFacing >= 0.34F || otherDistance < 40.F) && (nearest < 0.F || otherDistance < nearest)) {
 			nearest = otherDistance;
 			target = other;
 		}
@@ -744,8 +785,25 @@ void BattleSystem::contact(unsigned int index, ska::EntityId entity, FighterComp
 	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " lunges (" << skill.name << "), "
 		<< static_cast<int>(distance) << " px from its opponent : " << (target != 0 ? "it hits" : "missed");
 	if (target == 0) {
+		// (A next hit of several that finds no one : the others are lost, the first one touched)
+		if (again) {
+			fighter.comboLeft = 0;
+			return;
+		}
 		whiff(entity, fighter, false);
+		if (skill.missCost > 0) {
+			// It crashes ([Effects] miss_cost : Pied Sauté)
+			MarkText(m_customEM, m_stage, entity, m_rules.mark("recoil"), 2);
+			HurtItself(m_customEM, m_stage, entity, ShareOfMaxHp(m_customEM, entity, skill.missCost));
+		}
 		return;
+	}
+	// Several hits : the next ones during its lunge, made longer
+	if (!again && skill.hits > 1) {
+		fighter.comboSkill = static_cast<int>(index);
+		fighter.comboLeft = skill.hits - 1;
+		fighter.comboNext = LungeDuration;
+		fighter.lunge = LungeDuration * static_cast<unsigned int>(skill.hits);
 	}
 	auto hit = BattleHit{};
 	hit.attacker = entity;

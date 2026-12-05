@@ -10,6 +10,9 @@ mark = function(event: string, value: int) : string do
 		when "super" then "SUPER EFFICACE !"
 		when "weak" then "PEU EFFICACE..."
 		when "paralyzed" then "PARALYSÉ"
+		when "confused" then "IL SE BLESSE"
+		when "drain" then "DRAINÉ"
+		when "recoil" then "CONTRECOUP"
 		when "flinch" then "APEURÉ"
 		when "guard" then "ABRI"
 		when "enraged" then "Enragé !"
@@ -29,7 +32,7 @@ mark = function(event: string, value: int) : string do
 	end
 end
 
-# The word over a fighter that gets a status ("poison", "burn", "paralysis", "sleep", "leech")
+# The word over a fighter that gets a status ("poison", "burn", "paralysis", "sleep", "leech", "freeze", "confusion", "bind")
 status = function(name: string) : string do
 	return match name
 		when "poison" then "POISON"
@@ -37,6 +40,9 @@ status = function(name: string) : string do
 		when "paralysis" then "PARALYSIE"
 		when "sleep" then "SOMMEIL"
 		when "leech" then "VAMPIGRAINE"
+		when "freeze" then "GEL"
+		when "confusion" then "CONFUSION"
+		when "bind" then "LIGOTÉ"
 		else ""
 	end
 end
@@ -87,6 +93,9 @@ statusGiven = function(name: string, status: string) : string do
 		when "paralysis" then name + " est paralysé ! Il aura du mal à attaquer !"
 		when "sleep" then name + " s'endort !"
 		when "leech" then name + " est infecté par Vampigraine !"
+		when "freeze" then name + " est gelé !"
+		when "confusion" then name + " est confus !"
+		when "bind" then name + " est ligoté !"
 		else ""
 	end
 end
@@ -146,6 +155,12 @@ end
 cannotMove = function(name: string) : string do
 	return name + " est paralysé ! Il ne peut pas attaquer !"
 end
+frozen = function(name: string) : string do
+	return name + " est gelé ! Il ne peut pas bouger !"
+end
+confused = function(name: string) : string do
+	return name + " est confus ! Il se blesse dans sa confusion !"
+end
 
 # What a hit did : "blocked", "noEffect", "super", "weak", "nothing" (a skill that changed nothing)
 outcome = function(what: string, name: string) : string do
@@ -163,6 +178,7 @@ suffers = function(name: string, status: string) : string do
 	return match status
 		when "leech" then "Vampigraine draine l'énergie de " + name + " !"
 		when "burn" then name + " souffre de sa brûlure !"
+		when "bind" then name + " est serré par l'étreinte !"
 		else name + " souffre du poison !"
 	end
 end
@@ -175,6 +191,9 @@ wornOff = function(name: string, what: string) : string do
 		when "burn" then "La brûlure de " + name + " est guérie."
 		when "paralysis" then name + " n'est plus paralysé."
 		when "leech" then "Vampigraine se dissipe."
+		when "freeze" then name + " dégèle !"
+		when "confusion" then name + " n'est plus confus."
+		when "bind" then name + " se libère de l'étreinte !"
 		when "stats" then "Les statistiques de " + name + " reviennent à la normale."
 		else ""
 	end
@@ -214,6 +233,9 @@ statusShort = function(status: string) : string do
 		when "paralysis" then "PAR"
 		when "sleep" then "SOM"
 		when "leech" then "VMP"
+		when "freeze" then "GEL"
+		when "confusion" then "CNF"
+		when "bind" then "LIG"
 		else ""
 	end
 end

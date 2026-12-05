@@ -54,6 +54,11 @@ void SkillRefreshSystem::refresh(unsigned int ellapsedTime) {
 		pc.x += static_cast<long>(mc.vx * factor);
 		pc.y += static_cast<long>(mc.vy * factor);
 
+		// Bouncing : drawn hopping along its way (it touches as on the ground)
+		if (sc.path == SkillPath::Bounce && m_componentPossibleAccessor.get<ska::GraphicComponent>(entityId) != nullptr) {
+			const auto travelled = std::sqrt(static_cast<float>(ska::RectangleUtils::distanceSquared<int>(sc.origin, pc)));
+			m_componentPossibleAccessor.get<ska::GraphicComponent>(entityId)->effect.offsetY = -static_cast<int>(std::abs(std::sin(travelled / 60.F * 3.14159265F)) * 30.F);
+		}
 		// Its trail : where it passes, every other update (a ray : at each one, a line of light)
 		if (!sc.spent && (sc.path == SkillPath::Beam || (++sc.trailCount % 2) == 0) && m_componentPossibleAccessor.get<ska::GraphicComponent>(entityId) != nullptr) {
 			const auto& sprite = m_componentPossibleAccessor.get<ska::GraphicComponent>(entityId)->animatedSprites;

@@ -37,3 +37,9 @@ void Escaped(ska::EntityManager& entities, BattleRules& rules, BattleStage& stag
 // (BattleStage) : everything stops a moment (hit stop), the target flashes, is stunned (it blinks), pushed back, the
 // camera shakes, the damage appears. Returns the damage, -1 when the target dodged (a projectile goes on).
 int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, const BattleHit& hit);
+
+// A fighter loses hit points by itself (the recoil of its skill, its cost, a fall after a missed jump, its confusion) : shown as a
+// damage, its bar ; 0 or less : nothing. Its K.O. is seen as any other (BattleDirectorSystem)
+void HurtItself(ska::EntityManager& entities, BattleStage& stage, ska::EntityId fighter, int hp);
+// The hit points of a percentage of its maximum (1 at least)
+int ShareOfMaxHp(ska::EntityManager& entities, ska::EntityId fighter, int percent);

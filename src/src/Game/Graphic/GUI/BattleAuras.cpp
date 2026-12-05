@@ -31,6 +31,70 @@ namespace {
 		}
 	}
 
+	// Frozen : a block of ice around it, its glints going across
+	void Freeze(const Ui::Canvas& canvas, ska::Point<float> feet, float body, unsigned int time, float burst) {
+		const auto px = std::max(1.F, body / 32.F);
+		const auto width = body * 0.95F;
+		const auto height = body * 1.05F;
+		const auto left = feet.x - width / 2.F;
+		const auto top = feet.y - height;
+		canvas.fill(Rgba(170, 225, 255, 70.F + 40.F * burst), ska::Rectangle{ static_cast<int>(left), static_cast<int>(top), static_cast<int>(width), static_cast<int>(height) });
+		// Its edges
+		const auto edge = Rgba(215, 245, 255, 200.F);
+		canvas.fill(edge, ska::Rectangle{ static_cast<int>(left), static_cast<int>(top), static_cast<int>(width), static_cast<int>(px) + 1 });
+		canvas.fill(edge, ska::Rectangle{ static_cast<int>(left), static_cast<int>(top), static_cast<int>(px) + 1, static_cast<int>(height) });
+		canvas.fill(Rgba(120, 180, 230, 200.F), ska::Rectangle{ static_cast<int>(left + width - px), static_cast<int>(top), static_cast<int>(px) + 1, static_cast<int>(height) });
+		canvas.fill(Rgba(120, 180, 230, 200.F), ska::Rectangle{ static_cast<int>(left), static_cast<int>(top + height - px), static_cast<int>(width), static_cast<int>(px) + 1 });
+		// A glint going across, now and then
+		const auto t = std::fmod(static_cast<float>(time), 1400.F) / 1400.F;
+		if (t < 0.4F) {
+			const auto x = left + width * (t / 0.4F);
+			Line(canvas, x, top + px, x - height * 0.35F, top + height - px, Rgba(255, 255, 255, 220.F), static_cast<int>(std::max(1.F, px * 1.5F)));
+		}
+		// Shards at its feet
+		for (auto i = 0; i < 4; i++) {
+			const auto x = left + width * (0.1F + 0.8F * Hash(i, 61));
+			const auto size = (2.F + 2.F * Hash(i, 62)) * px;
+			canvas.fill(Rgba(230, 250, 255, 230.F), ska::Rectangle{ static_cast<int>(x), static_cast<int>(feet.y - size), static_cast<int>(px) + 1, static_cast<int>(size) + 1 });
+		}
+	}
+
+	// Confused : little stars and birds turning over its head
+	void Confusion(const Ui::Canvas& canvas, ska::Point<float> feet, float body, unsigned int time, float burst) {
+		const auto px = std::max(1.F, body / 32.F);
+		const auto count = 3 + static_cast<int>(2.F * burst);
+		const auto cy = feet.y - body * 1.05F;
+		for (auto i = 0; i < count; i++) {
+			const auto angle = static_cast<float>(time) / 260.F + static_cast<float>(i) * 2.F * Pi / static_cast<float>(count);
+			const auto x = feet.x + std::cos(angle) * body * 0.4F;
+			const auto y = cy + std::sin(angle) * body * 0.12F;
+			const auto size = (2.5F + (std::sin(angle) + 1.F)) * px;
+			const auto color = i % 2 == 0 ? Rgba(255, 235, 90, 240.F) : Rgba(255, 255, 255, 230.F);
+			// A little star : a cross
+			canvas.fill(color, ska::Rectangle{ static_cast<int>(x - size), static_cast<int>(y - px / 2.F), static_cast<int>(size * 2.F) + 1, static_cast<int>(px) + 1 });
+			canvas.fill(color, ska::Rectangle{ static_cast<int>(x - px / 2.F), static_cast<int>(y - size), static_cast<int>(px) + 1, static_cast<int>(size * 2.F) + 1 });
+		}
+	}
+
+	// Held : the coils of a bind around its body, tightening
+	void Bind(const Ui::Canvas& canvas, ska::Point<float> feet, float body, unsigned int time, float burst) {
+		const auto px = std::max(1.F, body / 32.F);
+		const auto squeeze = 1.F - 0.08F * (0.5F + 0.5F * std::sin(static_cast<float>(time) / 120.F)) - 0.1F * burst;
+		for (auto coil = 0; coil < 3; coil++) {
+			const auto y = feet.y - body * (0.2F + 0.25F * static_cast<float>(coil));
+			const auto rx = body * 0.5F * squeeze;
+			const auto ry = body * 0.1F;
+			// The front of a coil : the lower half of an ellipse, in dots
+			for (auto a = 0; a <= 16; a++) {
+				const auto angle = static_cast<float>(a) * Pi / 16.F;
+				const auto x = feet.x + std::cos(angle) * rx;
+				const auto dy = std::sin(angle) * ry;
+				canvas.fill(Rgba(150, 100, 55, 240.F), ska::Rectangle{ static_cast<int>(x - px), static_cast<int>(y + dy - px), static_cast<int>(px * 2.F) + 1, static_cast<int>(px * 2.F) + 1 });
+				canvas.fill(Rgba(230, 185, 120, 240.F), ska::Rectangle{ static_cast<int>(x - px / 2.F), static_cast<int>(y + dy - px), static_cast<int>(px) + 1, static_cast<int>(px) + 1 });
+			}
+		}
+	}
+
 	// Purple bubbles from its body that rise, wobble and pop
 	void Poison(const Ui::Canvas& canvas, ska::Point<float> feet, float body, unsigned int time, float burst) {
 		const auto px = std::max(1.F, body / 32.F);
@@ -154,6 +218,9 @@ void BattleAuras::status(const Ui::Canvas& canvas, FighterStatus status, ska::Po
 	case FighterStatus::Paralysis: Paralysis(canvas, feet, body, time, burst); break;
 	case FighterStatus::Sleep: Sleep(canvas, feet, body, time); break;
 	case FighterStatus::Leech: Leech(canvas, feet, body, time, burst); break;
+	case FighterStatus::Freeze: Freeze(canvas, feet, body, time, burst); break;
+	case FighterStatus::Confusion: Confusion(canvas, feet, body, time, burst); break;
+	case FighterStatus::Bind: Bind(canvas, feet, body, time, burst); break;
 	default: break;
 	}
 }

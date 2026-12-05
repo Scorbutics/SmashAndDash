@@ -288,6 +288,12 @@ void FighterSystem::dashSkill(ska::EntityId entity, FighterComponent& fighter, s
 			mark.kind = BattleMark::Kind::Ghost;
 			mark.position = position;
 			mark.value = static_cast<int>(entity);
+			// Under the ground : the earth it raises, no afterimage
+			if (attack.style == DashStyle::Burrow && attack.phase == DashAttack::Phase::Move) {
+				mark.kind = BattleMark::Kind::Trail;
+				mark.position = center(entity);
+				mark.value = BurrowDustSprite;
+			}
 			m_stage.mark(mark);
 		}
 	}
@@ -410,6 +416,9 @@ void FighterSystem::draw(ska::EntityId entity, FighterComponent& fighter) {
 	case FighterStatus::Paralysis: if ((m_time / 120) % 3 == 0) { effect.blue = 90; } break;
 	case FighterStatus::Sleep: effect.red = 150; effect.green = 150; effect.blue = 210; break;
 	case FighterStatus::Leech: effect.red = 170; effect.green = 255; effect.blue = 150; break;
+	case FighterStatus::Freeze: effect.red = 150; effect.green = 215; effect.blue = 255; effect.flash = 60; break;
+	case FighterStatus::Confusion: if ((m_time / 160) % 4 == 0) { effect.red = 230; effect.green = 170; } break;
+	case FighterStatus::Bind: effect.red = 225; effect.green = 200; effect.blue = 170; break;
 	default: break;
 	}
 	// A statistic just changed : it pulses red (up) or blue (down), as in the first games
@@ -444,10 +453,23 @@ void FighterSystem::draw(ska::EntityId entity, FighterComponent& fighter) {
 		effect.scaleY = 1.F + 0.15F * std::abs(fighter.dashDirection.y);
 	}
 
-	if (fighter.dashAttack.moving()) {
-		// A dash of a skill : stretched along it
-		effect.scaleX = 1.F + 0.25F * std::abs(fighter.dashAttack.direction.x);
-		effect.scaleY = 1.F + 0.25F * std::abs(fighter.dashAttack.direction.y);
+	const auto& attack = fighter.dashAttack;
+	if (attack.style == DashStyle::Burrow && (attack.phase == DashAttack::Phase::Move || attack.phase == DashAttack::Phase::Wait)) {
+		// Under the ground : not seen
+		effect.alpha = 0;
+	} else if (attack.moving()) {
+		const auto progress = attack.length == 0 ? 1.F : 1.F - static_cast<float>(attack.left) / static_cast<float>(attack.length);
+		// A dash of a skill : stretched along it ; a jump : in an arc ; a spin : it turns ; out of the ground : it springs up
+		effect.scaleX = 1.F + 0.25F * std::abs(attack.direction.x);
+		effect.scaleY = 1.F + 0.25F * std::abs(attack.direction.y);
+		if (attack.style == DashStyle::Leap) {
+			effect.offsetY -= static_cast<int>(std::sin(progress * 3.14159265F) * 40.F);
+		} else if (attack.style == DashStyle::Roll) {
+			effect.scaleX = std::max(0.15F, std::abs(std::cos(progress * 3.14159265F * 3.F)));
+			effect.scaleY = 0.9F;
+		} else if (attack.style == DashStyle::Burrow) {
+			effect.offsetY -= static_cast<int>(std::sin(progress * 3.14159265F) * 24.F);
+		}
 	}
 
 	const auto& direction = fighter.attackDirection;
@@ -461,7 +483,8 @@ void FighterSystem::draw(ska::EntityId entity, FighterComponent& fighter) {
 		effect.offsetY = static_cast<int>(-direction.y * back);
 	} else if (fighter.lunge > 0) {
 		// The headbutt : it lunges forward, stretched
-		const auto progress = 1.F - static_cast<float>(fighter.lunge) / 140.F;
+		// (Several hits : a lunge each)
+		const auto progress = 1.F - static_cast<float>((fighter.lunge - 1) % 140 + 1) / 140.F;
 		const auto forward = 30.F * std::sin(std::min(1.F, progress * 1.6F) * 1.5708F);
 		effect.offsetX = static_cast<int>(direction.x * forward);
 		effect.offsetY = static_cast<int>(direction.y * forward);

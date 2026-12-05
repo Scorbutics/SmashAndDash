@@ -68,7 +68,8 @@ private:
 	bool onKeyInputEvent(ska::InputKeyEvent& event);
 	bool canAct(ska::EntityId fighter) const;
 	void createSkill(unsigned int index, ska::EntityId from);
-	void contact(unsigned int index, ska::EntityId entity, FighterComponent& fighter);
+	// (again : a next hit of a contact of several)
+	void contact(unsigned int index, ska::EntityId entity, FighterComponent& fighter, bool again = false);
 	// An area skill (the fighters of the other side around it) or a self skill (itself)
 	void area(unsigned int index, ska::EntityId entity, FighterComponent& fighter);
 	// A dash skill : its dashes, one after the other, the last one hits what it touches

@@ -135,7 +135,7 @@ void BondSystem::rescue() {
 	fighter.spentPips = 0;
 	fighter.pipRefill = 0;
 	fighter.invulnerable = std::max(fighter.invulnerable, 600U);
-	if (fighter.status == FighterStatus::Sleep || fighter.status == FighterStatus::Paralysis) {
+	if (fighter.stopped() || fighter.status == FighterStatus::Paralysis || fighter.status == FighterStatus::Bind || fighter.status == FighterStatus::Confusion) {
 		fighter.clearStatus();
 	}
 	m_stage.bond = 0;

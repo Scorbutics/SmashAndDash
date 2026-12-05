@@ -65,7 +65,7 @@ public:
 	int move(int monster, int distance, int reach, int hp, int maxHp);
 
 	// Statuses (Data/Battle/status.miniska ; the names : "none", "poison", "burn", "paralysis", "sleep", "leech",
-	// "flinch"). The dice are rolled by the battle : "roll" 0 .. 99
+	// "freeze", "confusion", "bind", "flinch"). The dice are rolled by the battle : "roll" 0 .. 99
 	bool statusLands(const std::string& status, int chance, int roll, const std::string& current);
 	unsigned int statusDuration(const std::string& status, unsigned int effect);
 	unsigned int statusStun(const std::string& status);
@@ -77,6 +77,8 @@ public:
 	bool statusLeech(const std::string& status);
 	int statusSpeedPercent(const std::string& status);
 	int statusFailOdds(const std::string& status);
+	// A skill failed by its status hurts the Pokemon : its hit points lost (confused : it hits itself)
+	int statusFailHurts(const std::string& status, int maxHp);
 	int statusAttackPercent(const std::string& status, bool special);
 	bool statusWakes(const std::string& status, int damage);
 

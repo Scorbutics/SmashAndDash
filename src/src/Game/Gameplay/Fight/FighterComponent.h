@@ -4,10 +4,12 @@
 #include "Core/ECS/Component.h"
 #include "Core/ECS/ECSDefines.h"
 #include "Core/Point.h"
+#include "SkillDescriptor.h"
 
 // A status : it hurts over time (poison, burn : its attack is halved too, leech : it heals the one who gave it), it slows
-// down and sometimes fails its skills (paralysis), it cannot act until it is hit or wakes up (sleep)
-enum class FighterStatus { None, Poison, Burn, Paralysis, Sleep, Leech };
+// down and sometimes fails its skills (paralysis), it cannot act until it is hit or wakes up (sleep), or the ice melts or breaks
+// (freeze), it fails its skills sometimes and hurts itself (confusion), it is held, cannot walk and hurts (bind)
+enum class FighterStatus { None, Poison, Burn, Paralysis, Sleep, Leech, Freeze, Confusion, Bind };
 
 // The statistics changed in a battle (FighterComponent::stages)
 enum FighterStat { StatAttack = 0, StatDefense = 1, StatSpeed = 2 };
@@ -45,6 +47,9 @@ struct DashAttack {
 	ska::Point<float> direction;
 	// Milliseconds before its next afterimage
 	unsigned int ghost = 0;
+	// How it goes (its skill's), the milliseconds of this dash (its arc, its spin)
+	DashStyle style = DashStyle::Rush;
+	unsigned int length = 0;
 
 	bool active() const { return phase != Phase::None; }
 	bool moving() const { return (phase == Phase::Move || phase == Phase::Strike) && left > 0; }
@@ -126,6 +131,10 @@ public:
 	// The skill used at the end of the startup (-1 : none), towards its opponent when it started
 	int pendingSkill = -1;
 	bool contactAttack = false;
+	// A contact of several hits going on : the hits left, milliseconds to the next one, its skill
+	int comboLeft = 0;
+	unsigned int comboNext = 0;
+	int comboSkill = -1;
 	ska::Point<float> attackDirection;
 	// Pushed back after a hit (pixels per second), applied when the hit stop ends, then slowed down
 	ska::Point<float> knockback;
@@ -204,7 +213,9 @@ public:
 	bool hasLastFree = false;
 
 	// Busy with an attack (startup, lunge, recovery) or stunned : it cannot move nor attack
-	bool busy() const { return knockedOut || inBall || stun > 0 || windUp > 0 || lunge > 0 || recovery > 0 || dash > 0 || dashRecovery > 0 || dashAttack.active() || status == FighterStatus::Sleep; }
+	bool busy() const { return knockedOut || inBall || stun > 0 || windUp > 0 || lunge > 0 || recovery > 0 || dash > 0 || dashRecovery > 0 || dashAttack.active() || stopped(); }
+	// Asleep or frozen : it cannot act at all
+	bool stopped() const { return status == FighterStatus::Sleep || status == FighterStatus::Freeze; }
 };
 
 SKA_DECLARE_COMPONENT(FighterComponent);

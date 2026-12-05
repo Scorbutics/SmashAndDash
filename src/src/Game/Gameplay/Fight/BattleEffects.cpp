@@ -1,6 +1,7 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "BattleEffects.h"
 #include <algorithm>
+#include <vector>
 #include "Core/ECS/EntityManager.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "Core/ECS/Basics/Physic/HitboxComponent.h"
@@ -17,6 +18,9 @@ namespace {
 		if (name == "paralysis") return FighterStatus::Paralysis;
 		if (name == "sleep") return FighterStatus::Sleep;
 		if (name == "leech") return FighterStatus::Leech;
+		if (name == "freeze") return FighterStatus::Freeze;
+		if (name == "confusion") return FighterStatus::Confusion;
+		if (name == "bind") return FighterStatus::Bind;
 		return FighterStatus::None;
 	}
 
@@ -82,6 +86,9 @@ std::string StatusShortName(FighterStatus status) {
 	case FighterStatus::Paralysis: return "PAR";
 	case FighterStatus::Sleep: return "SOM";
 	case FighterStatus::Leech: return "VMP";
+	case FighterStatus::Freeze: return "GEL";
+	case FighterStatus::Confusion: return "CNF";
+	case FighterStatus::Bind: return "LIG";
 	default: return "";
 	}
 }
@@ -114,6 +121,9 @@ const char* StatusKey(FighterStatus status) {
 	case FighterStatus::Paralysis: return "paralysis";
 	case FighterStatus::Sleep: return "sleep";
 	case FighterStatus::Leech: return "leech";
+	case FighterStatus::Freeze: return "freeze";
+	case FighterStatus::Confusion: return "confusion";
+	case FighterStatus::Bind: return "bind";
 	default: return "none";
 	}
 }
@@ -137,10 +147,23 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 	if (targetFights) {
 		ChangeStages(entities, stage, rules, target, stages ? skill.targetStages : none, skill.effectDuration, report);
 		auto& fighter = entities.getComponent<FighterComponent>(target);
-		// The dice are rolled here, the rules decide (Data/Battle/status.miniska)
-		if (!skill.status.empty() && skill.status != "guard"
-				&& rules.statusLands(skill.status, skill.statusChance, ska::NumberUtils::random(0, 99), StatusKey(fighter.status))) {
-			if (skill.status == "flinch") {
+		// The dice are rolled here, the rules decide (Data/Battle/status.miniska). One of several ("burn|paralysis|freeze") : by a die
+		auto given = skill.status;
+		if (given.find('|') != std::string::npos) {
+			auto choices = std::vector<std::string>{};
+			for (auto start = std::size_t{ 0 };;) {
+				const auto bar = given.find('|', start);
+				choices.push_back(given.substr(start, bar == std::string::npos ? std::string::npos : bar - start));
+				if (bar == std::string::npos) {
+					break;
+				}
+				start = bar + 1;
+			}
+			given = choices[static_cast<std::size_t>(ska::NumberUtils::random(0, static_cast<int>(choices.size()) - 1))];
+		}
+		if (!given.empty() && given != "guard"
+				&& rules.statusLands(given, skill.statusChance, ska::NumberUtils::random(0, 99), StatusKey(fighter.status))) {
+			if (given == "flinch") {
 				// Flinched : it stops a moment (its attack in preparation is lost) ; not again before a while (no chain of
 				// flinches : Data/Battle/status.miniska "immunity")
 				if (fighter.flinchGuard == 0) {
@@ -152,24 +175,25 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 					reported(SkillEffect::Kind::Flinch, target, FighterStatus::None);
 				}
 			} else {
-				const auto status = StatusFromName(skill.status);
+				const auto status = StatusFromName(given);
 				// One status at a time
 				if (status != FighterStatus::None && fighter.status == FighterStatus::None) {
 					const auto maxHp = entities.hasComponent<BattleComponent>(target) ? entities.getComponent<BattleComponent>(target).maxHp : 1;
 					fighter.status = status;
-					fighter.statusTime = rules.statusDuration(skill.status, skill.effectDuration);
-					fighter.statusTickPeriod = rules.statusTickPeriod(skill.status);
+					fighter.statusTime = rules.statusDuration(given, skill.effectDuration);
+					fighter.statusTickPeriod = rules.statusTickPeriod(given);
 					fighter.statusTick = fighter.statusTickPeriod;
-					fighter.statusDamage = rules.statusTickDamage(skill.status, maxHp,
+					fighter.statusDamage = rules.statusTickDamage(given, maxHp,
 						entities.hasComponent<BattleComponent>(user) ? entities.getComponent<BattleComponent>(user).maxHp : maxHp);
-					fighter.statusLeech = rules.statusLeech(skill.status);
-					fighter.statusSpeed = rules.statusSpeedPercent(skill.status);
+					fighter.statusLeech = rules.statusLeech(given);
+					fighter.statusSpeed = rules.statusSpeedPercent(given);
 					fighter.statusSource = user;
-					if (status == FighterStatus::Sleep) {
+					if (fighter.stopped()) {
 						fighter.windUp = 0;
 						fighter.pendingSkill = -1;
 					}
 					fighter.statusBurst = FighterComponent::StatusBurstDuration;
+					SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " gets " << given;
 					MarkText(entities, stage, target, rules.statusMark(StatusKey(status)), 2);
 					stage.sound(BattleSound::Status);
 					reported(SkillEffect::Kind::Status, target, status);

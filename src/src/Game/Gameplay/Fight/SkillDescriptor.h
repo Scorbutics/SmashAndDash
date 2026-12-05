@@ -9,8 +9,14 @@ enum class SkillKind { Projectile, Contact, Area, Self, Dash };
 
 // The way the particles of a projectile go ([Particle] path) : straight at where it aimed ; falling from above onto the opponent
 // (a lightning, icicles, stars : where it stood at the release, in the range) ; a ray (its trail at each update) ; a boomerang (it
-// comes back at the end of its range, and hits on its way out and on its way back)
-enum class SkillPath { Straight, Fall, Beam, Boomerang };
+// comes back at the end of its range, and hits on its way out and on its way back) ; bouncing on the ground (Rebondifeu : drawn hopping)
+enum class SkillPath { Straight, Fall, Beam, Boomerang, Bounce };
+
+// How a dash skill goes ([Dash] style) : a rush on the ground ; a jump in an arc (leap : Pied Sauté, Piqué) ; a spin (roll : Roulade) ;
+// under the ground, out of reach, then out under its opponent (burrow : Tunnel)
+enum class DashStyle { Rush, Leap, Roll, Burrow };
+// The picture of the earth a dash under the ground raises (Sprites/Fight : the mud)
+constexpr int BurrowDustSprite = 44;
 
 // A dash skill ([Dash]) : how many dashes (the last one strikes, the others place the Pokemon), their speed (pixels per
 // second), the time of a dash and of the strike, the time to ask for the next one (else it goes by itself), the recovery
@@ -22,6 +28,7 @@ struct DashDescriptor {
 	unsigned int strikeDuration = 220;
 	unsigned int window = 250;
 	unsigned int missRecovery = 420;
+	DashStyle style = DashStyle::Rush;
 };
 
 class SkillDescriptor {
@@ -76,6 +83,18 @@ public:
 	int statusChance = 100;
 	unsigned int effectDuration = 6000;
 	int fixedDamage = 0;
+	// What it costs or gives back to its user ([Effects], percents) : a share of the damage dealt heals it (drain : Méga-Sangsue) or
+	// hurts it (recoil : Damoclès) ; a share of its hit points lost when it goes (cost : Explosion, 100 : it faints) or when it touches
+	// nothing (miss_cost : Pied Sauté) ; it leaves its target one hit point (spare : Faux-Chage) ; it goes through a guard
+	// (pierce_guard : Feinte)
+	int drain = 0;
+	int recoil = 0;
+	int cost = 0;
+	int missCost = 0;
+	bool spare = false;
+	bool pierceGuard = false;
+	// A contact that hits several times ([Particle] hits : Double Pied, Furie), the power shared by the hits
+	int hits = 1;
 	// A contact skill shows its sprite where it hits ([Particle] show_sprite, 1 by default)
 	bool showSprite = true;
 	// A heavy one ([Stats] weight=heavy) : long to prepare, strong ; two of them that meet make a clash

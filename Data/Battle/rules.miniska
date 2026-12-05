@@ -151,17 +151,17 @@ end
 
 # Chance (percents, 1 .. 100) to capture a wild Pokemon with a pokeball : "rate" its capture rate ([Description]
 # capture_rate of Data/Monsters/<id>.ini, 3 .. 255), its hit points, its status ("none", "poison", "burn", "paralysis",
-# "sleep", "leech"). Easier when it is hurt (from a third at full hit points to all of it near 0, for the highest rate),
-# asleep (x2) or with another status (x1.5)
+# "sleep", "leech", "freeze", "confusion", "bind"). Easier when it is hurt (from a third at full hit points to all of it near 0,
+# for the highest rate), asleep or frozen (x2) or with another status (x1.5)
 captureChance = function(rate: int, hp: int, maxHp: int, status: string) : int do
 	if maxHp < 1
 		maxHp = 1
 	end
 	odds = (3 * maxHp - 2 * Math.clamp(hp, 0, maxHp)) * Math.clamp(rate, 1, 255) * 100 / (3 * maxHp * 255)
-	if status == "sleep"
+	if status == "sleep" || status == "freeze"
 		odds = odds * 2
 	end
-	if ["poison", "burn", "paralysis", "leech"].contains(status)
+	if ["poison", "burn", "paralysis", "leech", "confusion", "bind"].contains(status)
 		odds = odds * 3 / 2
 	end
 	return Math.clamp(odds, 1, 100)

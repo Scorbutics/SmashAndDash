@@ -27,4 +27,17 @@ run = function(args: string[]) do
 	# A flinch is not chained : a while before it can flinch again
 	Test.check(Status.immunity("flinch") > Status.stun("flinch"), "after a flinch, a while without one")
 	Test.equal((Status.immunity("poison"): string), "0", "the other statuses : no immunity")
+	# Freeze, confusion, bind
+	Test.equal((Status.lands("freeze", 100, 0, "none"): string), "true", "a freeze lasts")
+	Test.equal((Status.lands("bind", 100, 0, "burn"): string), "false", "one lasting status at a time : a bind too")
+	Test.equal((Status.duration("freeze", 6000): string), "2500", "a freeze is short")
+	Test.equal((Status.duration("bind", 6000): string), "3000", "held a while")
+	Test.equal((Status.wakes("freeze", 4): string), "true", "a hit breaks the ice")
+	Test.equal((Status.stops("freeze"): string), "true", "frozen : it cannot act")
+	Test.equal((Status.stops("confusion"): string), "false", "confused : it acts")
+	Test.equal((Status.speedPercent("bind"): string), "0", "held : it does not walk")
+	Test.equal((Status.tickDamage("bind", 160, 160): string), "10", "held : it hurts")
+	Test.equal((Status.failOdds("confusion"): string), "3", "confused : 1 time in 3")
+	Test.equal((Status.failHurts("confusion", 120): string), "12", "it hits itself, a tenth of its hit points")
+	Test.equal((Status.failHurts("paralysis", 120): string), "0", "a paralysis does not hurt")
 end

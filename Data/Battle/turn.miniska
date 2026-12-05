@@ -96,6 +96,7 @@ statusColor = function(status: string): string do
 		when "burn" then "status.burn"
 		when "paralysis" then "status.paralysis"
 		when "sleep" then "status.sleep"
+		when "freeze" then "status.sleep"
 		else "status.other"
 	end
 end
@@ -633,12 +634,18 @@ stopped = function(side: int): string do
 	if Clash.status(side) == "sleep"
 		return Texts.asleep(named(side))
 	end
+	if Clash.status(side) == "freeze"
+		return Texts.frozen(named(side))
+	end
 	if flinched == side
 		return Texts.scared(named(side))
 	end
 	odds = Statuses.failOdds(Clash.status(side))
 	if Clash.status(side) != "none" && odds > 0
 		if Clash.roll(odds) == 0
+			if Clash.status(side) == "confusion"
+				return Texts.confused(named(side))
+			end
 			return Texts.cannotMove(named(side))
 		end
 	end

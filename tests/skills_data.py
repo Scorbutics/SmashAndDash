@@ -10,8 +10,10 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAGES = {f"{who}_{stat}" for who in ("target", "self") for stat in ("attack", "defense", "speed")}
-KEYS = STAGES | {"stage_chance", "status", "status_chance", "duration", "fixed_damage"}
-STATUSES = {"poison", "burn", "paralysis", "sleep", "leech", "flinch", "guard"}
+KEYS = STAGES | {"stage_chance", "status", "status_chance", "duration", "fixed_damage", "drain", "recoil", "cost", "miss_cost", "spare", "pierce_guard"}
+PERCENTS = {"drain", "recoil", "cost", "miss_cost"}
+STATUSES = {"poison", "burn", "paralysis", "sleep", "leech", "flinch", "guard", "freeze", "confusion", "bind"}
+DASH_STYLES = {"rush", "leap", "roll", "burrow"}
 
 
 def problems(path):
@@ -23,10 +25,20 @@ def problems(path):
     elif not os.path.exists(os.path.join(ROOT, "Sprites/Fight", f"{picture}.png")):
         yield f"id={picture} : no picture Sprites/Fight/{picture}.png"
     path = skill.get("Particle", "path", fallback="straight")
-    if path not in ("straight", "fall", "beam", "boomerang"):
-        yield f"path={path} : straight, fall, beam or boomerang"
+    if path not in ("straight", "fall", "beam", "boomerang", "bounce"):
+        yield f"path={path} : straight, fall, beam, boomerang or bounce"
     if path != "straight" and skill.get("Description", "style_2", fallback="") != "Projectile":
         yield f"path={path} : only for a Projectile"
+    style = skill.get("Dash", "style", fallback="rush")
+    if style not in DASH_STYLES:
+        yield f"[Dash] style={style} : rush, leap, roll or burrow"
+    if skill.has_section("Dash") and skill.get("Description", "style_2", fallback="") != "Dash":
+        yield "[Dash] : only for a Dash"
+    hits = skill.get("Particle", "hits", fallback="1")
+    if not hits.isdigit() or not 1 <= int(hits) <= 5:
+        yield f"hits={hits} : 1 to 5"
+    elif int(hits) > 1 and skill.get("Description", "style_2", fallback="") != "Contact":
+        yield f"hits={hits} : only for a Contact"
     for key in ("spacing", "spread", "number"):
         value = skill.get("Particle", key, fallback="0")
         if not value.lstrip("-").isdigit() or int(value) < 0:
@@ -39,8 +51,10 @@ def problems(path):
             yield f"unknown key {key}"
             continue
         if key == "status":
-            if value not in STATUSES:
-                yield f"unknown status {value}"
+            # (One of several : "burn|paralysis|freeze")
+            for one in value.split("|"):
+                if one not in STATUSES:
+                    yield f"unknown status {one}"
             continue
         try:
             number = int(value)
@@ -53,6 +67,10 @@ def problems(path):
             yield f"{key}={number} : a chance is 1 to 100 %"
         if key in ("duration", "fixed_damage") and number < 0:
             yield f"{key}={number} : negative"
+        if key in PERCENTS and not 0 <= number <= 100:
+            yield f"{key}={number} : a share is 0 to 100 %"
+        if key in ("spare", "pierce_guard") and number not in (0, 1):
+            yield f"{key}={number} : 0 or 1"
     if "status_chance" in effects and "status" not in effects:
         yield "status_chance without a status"
     if "stage_chance" in effects and not any(key in effects for key in STAGES):

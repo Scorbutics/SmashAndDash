@@ -26,6 +26,37 @@ void Escaped(ska::EntityManager& entities, BattleRules& rules, BattleStage& stag
 	SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " gets out of an attack, " << fighter.dashAge << " ms after its dodge";
 }
 
+void HurtItself(ska::EntityManager& entities, BattleStage& stage, ska::EntityId fighter, int hp) {
+	if (hp <= 0 || !entities.hasComponent<BattleComponent>(fighter) || !entities.hasComponent<FighterComponent>(fighter)) {
+		return;
+	}
+	auto& bc = entities.getComponent<BattleComponent>(fighter);
+	auto& state = entities.getComponent<FighterComponent>(fighter);
+	if (state.knockedOut || bc.hp <= 0) {
+		return;
+	}
+	bc.hp -= hp;
+	state.hpDelay = 400;
+	state.barShake = 240;
+	state.flash = FighterSystem::FlashDuration;
+	const auto& hitbox = entities.getComponent<ska::HitboxComponent>(fighter);
+	const auto center = ska::PositionComponent::getCenterPosition(entities.getComponent<ska::PositionComponent>(fighter), hitbox);
+	auto mark = BattleMark{};
+	mark.kind = BattleMark::Kind::Damage;
+	mark.position = ska::Point<float>{ center.x, center.y - static_cast<float>(hitbox.height) };
+	mark.value = hp;
+	mark.onPlayer = state.player;
+	stage.mark(mark);
+	SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (state.player ? "the pokemon of the player" : "a wild pokemon") << " hurts itself, " << hp << " damage, " << bc.hp << " / " << bc.maxHp << " hit points left";
+}
+
+int ShareOfMaxHp(ska::EntityManager& entities, ska::EntityId fighter, int percent) {
+	if (percent <= 0 || !entities.hasComponent<BattleComponent>(fighter)) {
+		return 0;
+	}
+	return std::max(1, entities.getComponent<BattleComponent>(fighter).maxHp * percent / 100);
+}
+
 int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, const BattleHit& hit) {
 	if (hit.skill == nullptr || !entities.hasComponent<BattleComponent>(hit.target) || !entities.hasComponent<FighterComponent>(hit.target)) {
 		return 0;
@@ -41,8 +72,8 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 		MarkText(entities, stage, hit.target, rules.mark("dodge"), 1);
 		return -1;
 	}
-	// Protected : the hit does nothing
-	if (fighter.guard > 0) {
+	// Protected : the hit does nothing (but a feint : [Effects] pierce_guard)
+	if (fighter.guard > 0 && !skill.pierceGuard) {
 		MarkText(entities, stage, hit.target, rules.mark("blocked"), 1);
 		stage.hitStop(40);
 		stage.sound(BattleSound::Guard);
@@ -71,7 +102,7 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	}
 	const auto stab = attacker != nullptr && (skill.type == attacker->type1 || skill.type == attacker->type2);
 	// The power of a skill is shared by its particles (Bulles d'O : 3 bubbles, each a third of it)
-	const auto particles = std::max(1, skill.particleNumber);
+	const auto particles = std::max(std::max(1, skill.particleNumber), skill.hits);
 	const auto power = skill.power > 0 ? std::max(1, (skill.power + particles - 1) / particles) : skill.power;
 	auto damage = skill.fixedDamage > 0 ? (effectiveness > 0 ? skill.fixedDamage : 0) :
 		rules.damage(power, std::max(1, static_cast<int>(attack)), std::max(1, static_cast<int>(defense)), attacker == nullptr ? 1 : attacker->level, effectiveness, stab);
@@ -94,6 +125,10 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	const auto bonded = attackerFighter != nullptr && attackerFighter->bondTime > 0 && damage > 0;
 	if (bonded) {
 		damage = std::max(1, damage * attackerFighter->bondPower / 100);
+	}
+	// It spares its target ([Effects] spare : Faux-Chage) : one hit point left at least
+	if (skill.spare && damage > 0 && defender.hp - damage < 1) {
+		damage = std::max(0, defender.hp - 1);
 	}
 	defender.hp -= damage;
 	SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " is hit, "
@@ -145,7 +180,8 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 		stage.sound(strong >= 6 || effectiveness > 100 ? BattleSound::StrongHit : BattleSound::Hit);
 		fighter.stun = rules.hitStun(strong) + (counter ? stage.reading.counterStun : 0);
 		fighter.barShake = 320;
-		const auto push = static_cast<float>(rules.knockback(skill.knockback, strong));
+		// (Several hits : each pushes less, the next ones still reach)
+		const auto push = static_cast<float>(rules.knockback(skill.knockback, strong)) / static_cast<float>(std::max(1, skill.hits));
 		fighter.knockback = ska::Point<float>{ hit.direction.x * push, hit.direction.y * push };
 		stage.hitStop(static_cast<unsigned int>(60 + strong * 6));
 		stage.shake(180 + static_cast<unsigned int>(strong) * 10, std::max(2, std::min(9, 2 + strong / 2)));
@@ -176,6 +212,19 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	// The effects of the skill (statistics, status) when it touched
 	if (effectiveness > 0) {
 		ApplySkillEffects(entities, stage, rules, skill, hit.attacker, hit.target, hit.effects);
+	}
+	// It drains : a share of the damage heals its attacker ([Effects] drain, percents) ; its recoil : a share hurts it ([Effects] recoil)
+	if (damage > 0 && attacker != nullptr && attackerFighter != nullptr && !attackerFighter->knockedOut && attacker->hp > 0) {
+		if (skill.drain > 0) {
+			auto& healed = entities.getComponent<BattleComponent>(hit.attacker);
+			const auto gain = std::max(1, damage * skill.drain / 100);
+			healed.hp = std::min(healed.maxHp, healed.hp + gain);
+			MarkText(entities, stage, hit.attacker, rules.mark("heal", gain), 1);
+		}
+		if (skill.recoil > 0) {
+			MarkText(entities, stage, hit.attacker, rules.mark("recoil"), 2);
+			HurtItself(entities, stage, hit.attacker, std::max(1, damage * skill.recoil / 100));
+		}
 	}
 
 	StatisticsChangeEvent event(hit.target, defender, hit.attacker);

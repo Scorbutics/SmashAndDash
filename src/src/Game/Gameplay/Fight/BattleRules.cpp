@@ -235,6 +235,10 @@ int BattleRules::statusFailOdds(const std::string& status) {
 	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_statusFile, "failOdds", { Value(status) }, 0)));
 }
 
+int BattleRules::statusFailHurts(const std::string& status, int maxHp) {
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_statusFile, "failHurts", { Value(status), Value(maxHp) }, 0)));
+}
+
 int BattleRules::statusAttackPercent(const std::string& status, bool special) {
 	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_statusFile, "attackPercent", { Value(status), Value(special) }, 100)));
 }

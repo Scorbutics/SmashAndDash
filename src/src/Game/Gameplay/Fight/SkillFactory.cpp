@@ -58,7 +58,7 @@ void SkillFactory::Load(SkillDescriptor& sd, const std::string& skillPath, const
 
 	sd.id = skillData.get<int>("Description id");
 	const auto path = skillData.exists("Particle path") ? skillData.get<std::string>("Particle path") : std::string{ "straight" };
-	sd.path = path == "fall" ? SkillPath::Fall : (path == "beam" ? SkillPath::Beam : (path == "boomerang" ? SkillPath::Boomerang : SkillPath::Straight));
+	sd.path = path == "fall" ? SkillPath::Fall : (path == "beam" ? SkillPath::Beam : (path == "boomerang" ? SkillPath::Boomerang : (path == "bounce" ? SkillPath::Bounce : SkillPath::Straight)));
 	sd.spacing = skillData.exists("Particle spacing") ? std::max(0, skillData.get<int>("Particle spacing")) : 0;
 	sd.spread = skillData.exists("Particle spread") ? std::max(0, skillData.get<int>("Particle spread")) : 0;
 
@@ -88,6 +88,8 @@ void SkillFactory::Load(SkillDescriptor& sd, const std::string& skillPath, const
 		sd.dash.strikeDuration = static_cast<unsigned int>(value("strike_duration", static_cast<int>(defaults.strikeDuration)));
 		sd.dash.window = static_cast<unsigned int>(value("window", static_cast<int>(defaults.window)));
 		sd.dash.missRecovery = static_cast<unsigned int>(value("miss_recovery", static_cast<int>(defaults.missRecovery)));
+		const auto style = skillData.exists("Dash style") ? skillData.get<std::string>("Dash style") : std::string{};
+		sd.dash.style = style == "leap" ? DashStyle::Leap : (style == "roll" ? DashStyle::Roll : (style == "burrow" ? DashStyle::Burrow : DashStyle::Rush));
 		sd.particleNumber = std::max(sd.particleNumber, 1);
 	}
 	// An area or self skill has no particle : it can be used all the same
@@ -104,6 +106,13 @@ void SkillFactory::Load(SkillDescriptor& sd, const std::string& skillPath, const
 	sd.stageChance = effect("stage_chance", 100);
 	sd.effectDuration = static_cast<unsigned int>(effect("duration", 6000));
 	sd.fixedDamage = effect("fixed_damage", 0);
+	sd.drain = effect("drain", 0);
+	sd.recoil = effect("recoil", 0);
+	sd.cost = effect("cost", 0);
+	sd.missCost = effect("miss_cost", 0);
+	sd.spare = effect("spare", 0) != 0;
+	sd.pierceGuard = effect("pierce_guard", 0) != 0;
+	sd.hits = std::max(1, skillData.exists("Particle hits") ? skillData.get<int>("Particle hits") : 1);
 	sd.showSprite = !skillData.exists("Particle show_sprite") || skillData.get<int>("Particle show_sprite") != 0;
 	sd.startup = skillData.exists("Stats startup") ? skillData.get<unsigned int>("Stats startup") : (sd.contact ? 200 : 250);
 	sd.heavy = skillData.exists("Stats weight") && skillData.get<std::string>("Stats weight") == "heavy";
