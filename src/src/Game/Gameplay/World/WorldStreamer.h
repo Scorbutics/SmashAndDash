@@ -119,7 +119,12 @@ public:
 	int peakAt(int x, int y) const;
 	// What the feet are on under the eternal snow of a peak (the massif) : 0 the ground as anywhere, 1 its ice (its water, frozen all year ;
 	// not an open pool) : the trainer slides, 2 a snowdrift (patches of its open snowy ground) : the walk is slow
-	enum Footing { Ground = 0, Ice = 1, Drift = 2 };
+	enum Footing { Ground = 0, Ice = 1, Drift = 2, Crevasse = 3 };
+	// A crevasse of a massif of the Beyond (footingAt 3 : the snow gives way, the trainer falls into its ice cave) : a block alone in some
+	// cells of 9 x 9 of its open snowy ground, in the region of its summit (its cave is written with it) ; its cave's id, empty : none
+	bool crevasseAt(int x, int y);
+	std::string caveOf(int x, int y) const;
+	static constexpr int CrevasseSheet = 1073;
 	static constexpr int DriftSheet = 1072;
 	int footingAt(int x, int y);
 	// (Its open pools, patches of 6 blocks one in six ; its drifts, heaps of a smooth noise, about a tenth of its open snowy ground)

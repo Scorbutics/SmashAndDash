@@ -10,6 +10,7 @@
 //   pnj1069            a standing stone (Levels/spirit.miniska) : a tall weathered stone, faint marks carved on it, moss at its foot
 //   pnj1070            an ice wall closing a way in a masterpiece (Levels/abilities.miniska, climb : the crampons) : a slab of blue ice, icicles, frost
 //   pnj1071            the chain of a grate sunk into a basin (fish : the rod) : a round basin of stone, its water, an iron chain going down into it
+//   pnj1073            a crevasse of a massif (WorldStreamer::crevasseAt : stepped on, the fall into its ice cave) : a jagged dark crack, lips of ice
 //   pnj1072            a snowdrift of a massif (WorldStreamer : laid over its snowy ground, the walk slow there) : a soft low heap of snow
 //   landmark_glace     the crevasse of an ice cave of a massif (Menu/landmarks/glace.png) : a crack across the snow, lips of blue ice, a glow in it
 //   landmark_<kind>    the door of a small dungeon of a land (Graphic/GUI/Landmarks : Menu/landmarks/<kind>_petit.png), 5 x 6 blocks, its
@@ -117,6 +118,15 @@ export function build(THREE, S, options = {}) {
 		put(drift, S.blob(r, h, r * 0.8, "#f4f8fc", { facets: true }), x, h * 0.6, z);
 	}
 	for (const [x, z] of [[-0.05, 0.3], [0.28, 0.32]]) put(drift, S.blob(0.12, 0.03, 0.08, "#c4d8ec", { flat: true }), x, 0.02, z);
+
+	// A crevasse of a massif (WorldStreamer::crevasseAt : drawn over its snow, stepped on the trainer falls into its ice cave) : a jagged dark
+	// crack across the block, its lips of blue ice, flat
+	const crack = group("pnj1073");
+	// (Big and raised in its frame : the whole frame is shrunk into a cell, chunks::CellOfSheet ; the crack fills its middle)
+	for (const [x, z, w, a] of [[-0.48, -0.5, 0.45, 0.5], [-0.08, -0.29, 0.48, -0.4], [0.37, -0.14, 0.45, 0.45], [0.63, 0.13, 0.24, -0.3]]) {
+		const lip = put(crack, S.box(w, 0.02, 0.24, "#8cc0e0", 0.1, { flat: true }), x, 0.02, z); lip.rotation.y = a;
+		const gap = put(crack, S.box(w * 0.9, 0.03, 0.11, "#0e1a2a", 0.1, { flat: true }), x, 0.03, z); gap.rotation.y = a;
+	}
 
 	// The crevasse of an ice cave (a massif of the Beyond : Menu/landmarks/glace.png) : a crack across the snow, its lips of blue ice, dark
 	// inside, a glow deep down, snow heaped along it
@@ -232,7 +242,7 @@ export function build(THREE, S, options = {}) {
 	for (const [x, y] of [[-0.9, 0.7], [1.1, 0.6]]) put(glass, S.blob(0.06, 0.06, 0.05, "#2a1a30"), x, y, 0.05);
 
 	S.ink(root);
-	const views = ["pnj1062", "pnj1063", "pnj1064", "pnj1065", "pnj1066", "pnj1067", "pnj1068", "pnj1069", "pnj1070", "pnj1071", "pnj1072"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
+	const views = ["pnj1062", "pnj1063", "pnj1064", "pnj1065", "pnj1066", "pnj1067", "pnj1068", "pnj1069", "pnj1070", "pnj1071", "pnj1072", "pnj1073"].map((name) => ({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 }));
 	for (const kind of ["chateau", "mine", "champignons", "epave", "serre"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });
 	views.push({ name: "landmark_tour", part: "tour", size: [192, 384], tile: 48, oblique: 0.8, supersample: 3, target: [0, -3.4], ink: 1.4, brush: 1 });
 	for (const kind of ["poste", "campement"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });

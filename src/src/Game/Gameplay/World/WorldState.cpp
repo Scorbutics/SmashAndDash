@@ -998,6 +998,24 @@ void WorldState::updateEndurance(const unsigned int ellapsedTime) {
 		context.name = PeakFile;
 		getScripts().start(PeakFile, { "blizzard" }, context);
 	}
+	// A crevasse of the massif under its feet : the snow gives way, it falls into the ice cave (Levels/crevasse.miniska : its first floor,
+	// <cave>.entry), once as it steps on it
+	{
+		const auto bx = static_cast<int>((player->x + size / 2.F) / size), by = static_cast<int>((player->y + size * 0.75F) / size);
+		const auto onCrevasse = peak >= 0 && m_streamer->footingAt(bx, by) == WorldStreamer::Crevasse;
+		if (onCrevasse && !m_onCrevasse) {
+			auto in = std::ifstream{ WorldDirectory() + m_streamer->caveOf(bx, by) + ".entry" };
+			auto map = std::string{};
+			auto x = 0, y = 0;
+			if (in >> map >> x >> y) {
+				SLOG(ska::LogLevel::Info) << "Crevasse : at block (" << bx << ", " << by << "), the trainer falls into " << map;
+				auto context = ska::scripting::ScriptContext{};
+				context.name = CrevasseFile;
+				getScripts().start(CrevasseFile, { "fall", map, std::to_string(x), std::to_string(y) }, context);
+			}
+		}
+		m_onCrevasse = onCrevasse;
+	}
 	m_endurance.update(ellapsedTime, gait == 2, gait == 1, peak >= 0, blizzard);
 }
 

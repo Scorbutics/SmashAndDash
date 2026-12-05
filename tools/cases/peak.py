@@ -182,3 +182,25 @@ def cave(g, t):
     released = row()
     g.wait(2000)
     t.check("its ice, let go : it slides on", row() - released >= 2, (released, row()))
+
+
+def crevasse(g, t):
+    """A crevasse of the massif of the Beyond (WorldStreamer::crevasseAt : a crack drawn in its snow) : walked onto, the snow gives way, the
+    trainer lands in the first floor of its ice cave (Levels/crevasse.miniska, <cave>.entry)."""
+    g.speed(10)
+    sx, sy = S["beyond_summit"]
+    g.warp(f"w_{sx // 40}_{sy // 40}", sx % 40, sy % 40 + 1)
+    _quiet(g)
+    found = g.eval(f'r = ""\nfor(y = {sy - 60}\n y < {sy + 60}\n y = y + 1) do\nfor(x = {sx - 60}\n x < {sx + 60}\n x = x + 1) do\n'
+                   'if r == "" && Map.footing(x, y) == 3 && Map.blockFree(x, y + 1) && Map.blockFree(x, y + 2) && Map.footing(x, y + 1) == 0\n'
+                   'r = (x: string) + " " + (y: string)\nend\nend\nend\nDev.reply(r)')
+    t.check("its crevasses", bool(found))
+    if not found:
+        return
+    x, y = (int(v) for v in found.split())
+    g.warp(f"w_{x // 40}_{(y + 2) // 40}", x % 40, (y + 2) % 40)
+    _scene(g, t.seed, quiet=True)
+    g.press("W", 40)
+    _quiet(g)
+    g.wait(500)
+    t.check("walked onto, it falls into its ice cave", g.where()[2].startswith(f"w_glace_{sx // 320}_{sy // 320}_"), g.where())

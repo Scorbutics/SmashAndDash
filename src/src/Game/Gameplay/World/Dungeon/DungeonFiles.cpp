@@ -346,6 +346,13 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 		auto landmark = std::ofstream{ fs::path{ folder } / (site.place.id + ".landmark") };
 		landmark << site.x << " " << site.y << "\n";
 	}
+	// (An ice cave : where a fall into a crevasse of its massif lands, its first floor, 2 blocks further in than where its door leads (not on
+	// its way out, stepped on at once) : <id>.entry, WorldStreamer)
+	if (site.place.small == IceSmall) {
+		const auto [sx, sy] = Start(site.layout);
+		auto entry = std::ofstream{ fs::path{ folder } / (site.place.id + ".entry") };
+		entry << site.place.id << "_0 " << sx << " " << sy - 2 << "\n";
+	}
 	auto floors = Build(site.layout, site.place);
 	// The Croquis of its land : its canvas in its rest room (on the floor, the block below it free : the trainer stands there), its room's way
 	// out back there

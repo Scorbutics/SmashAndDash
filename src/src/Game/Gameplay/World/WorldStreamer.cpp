@@ -209,12 +209,46 @@ bool WorldStreamer::driftPatch(const int x, const int y) const {
 	return m_heights != nullptr && worldgen::ValueNoise(x / Size, y / Size, m_heights->seed() + 5311) > Drifts;
 }
 
+std::string WorldStreamer::caveOf(const int x, const int y) const {
+	if (m_heights == nullptr) {
+		return {};
+	}
+	const auto region = worldgen::RegionOf(x, y);
+	if (m_places.peakAt(*m_heights, region.first, region.second) != static_cast<int>(borders::Land::Beyond)) {
+		return {};
+	}
+	const auto top = m_places.summitOf(*m_heights, region.first, region.second);
+	if (!top || worldgen::RegionOf(top->first, top->second) != region) {
+		return {};
+	}
+	return "w_glace_" + std::to_string(region.first) + "_" + std::to_string(region.second);
+}
+
+bool WorldStreamer::crevasseAt(const int x, const int y) {
+	constexpr auto Cell = 9;
+	constexpr auto Cracked = 0.14;
+	if (m_heights == nullptr || peakAt(x, y) < 0 || caveOf(x, y).empty() || depthAt(x, y) != chunks::Depth::Land) {
+		return false;
+	}
+	const auto cx = worldgen::FloorDiv(x, Cell), cy = worldgen::FloorDiv(y, Cell);
+	const auto seed = m_heights->seed();
+	if (worldgen::H01(cx, cy, seed + 733) >= Cracked) {
+		return false;
+	}
+	// (Its block in its cell, away from the cell's edges ; not by the door of its cave)
+	const auto ox = 2 + static_cast<int>(worldgen::H01(cx, cy, seed + 734) * (Cell - 4)), oy = 2 + static_cast<int>(worldgen::H01(cx, cy, seed + 735) * (Cell - 4));
+	return worldgen::FloorMod(x, Cell) == ox && worldgen::FloorMod(y, Cell) == oy;
+}
+
 int WorldStreamer::footingAt(const int x, const int y) {
 	if (m_heights == nullptr || peakAt(x, y) < 0) {
 		return Ground;
 	}
 	if (depthAt(x, y) != chunks::Depth::Land) {
 		return openPool(x, y) ? Ground : Ice;
+	}
+	if (crevasseAt(x, y)) {
+		return Crevasse;
 	}
 	return driftPatch(x, y) ? Drift : Ground;
 }
@@ -1076,8 +1110,11 @@ void WorldStreamer::stageSeasons(Staging& staging) {
 				return true;
 			};
 			const auto drift = [&](const int x, const int y) {
-				return peakAt(originX + x, originY + y) >= 0 && depthAt(originX + x, originY + y) == chunks::Depth::Land && driftPatch(originX + x, originY + y) && open(x, y);
+				return peakAt(originX + x, originY + y) >= 0 && depthAt(originX + x, originY + y) == chunks::Depth::Land && driftPatch(originX + x, originY + y) && open(x, y)
+					&& !crevasseAt(originX + x, originY + y);
 			};
+			// (The crevasses : their crack drawn over the ground, seen coming ; nothing standing there)
+			const auto crevasse = [&](const int x, const int y) { return open(x, y) && crevasseAt(originX + x, originY + y); };
 			auto counts = std::map<std::pair<int, int>, int>{};
 			auto cellOf = std::map<std::uint32_t, std::pair<int, int>>{};
 			for (auto y = 0; y < m_corr.height; y++) {
@@ -1088,7 +1125,7 @@ void WorldStreamer::stageSeasons(Staging& staging) {
 			}
 			for (auto y = 0; y < ground.height; y++) {
 				for (auto x = 0; x < ground.width; x++) {
-					if (drift(x, y)) {
+					if (drift(x, y) || crevasse(x, y)) {
 						const auto* p = ground.at(x, y);
 						if (const auto found = cellOf.find((static_cast<std::uint32_t>(p[0]) << 16U) | (static_cast<std::uint32_t>(p[1]) << 8U) | p[2]); found != cellOf.end()) {
 							counts[found->second]++;
@@ -1099,6 +1136,7 @@ void WorldStreamer::stageSeasons(Staging& staging) {
 			if (!counts.empty()) {
 				const auto base = std::max_element(counts.begin(), counts.end(), [](const auto& a, const auto& b) { return a.second < b.second; })->first;
 				chunks::Floor(images, m_corr, obstacleDrawing(DriftSheet), base.first, base.second, drift);
+				chunks::Floor(images, m_corr, obstacleDrawing(CrevasseSheet), base.first, base.second, crevasse);
 			}
 		}
 		const auto paint = [&](worldgen::RgbImage& chipset, const chunks::Season in) {

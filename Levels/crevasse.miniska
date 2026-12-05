@@ -1,0 +1,15 @@
+# The crevasses of a massif of the Beyond (WorldStreamer::crevasseAt : a crack drawn in its snow, seen coming ; Sprites/Charsets/pnj1073) :
+# stepped on, the snow gives way and the trainer falls into the ice cave of the massif, its first floor (WorldState : <cave>.entry) ; its way
+# out leads up to its crevasse door, near the summit.
+# Started by the game : fall, <map>, <x>, <y>
+Map = import "bind:game.map"
+GameDialog = import "bind:game.dialog"
+
+run = function(args: string[]) do
+	if args[0] == "fall"
+		Map.shake(600, 8)
+		GameDialog.message("La neige cède sous tes pieds !")
+		Map.teleport(args[1], (args[2]: int), (args[3]: int))
+		GameDialog.message("Tu glisses le long d'une paroi de glace, jusqu'au fond d'une grotte. Une lueur bleue, au loin : la sortie doit être par là.")
+	end
+end

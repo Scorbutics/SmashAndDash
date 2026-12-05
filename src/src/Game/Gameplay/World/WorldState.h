@@ -138,6 +138,7 @@ public:
 	static constexpr auto FactionFile = "./Levels/faction.miniska";
 	static constexpr auto FossilFile = "./Levels/fossil.miniska";
 	static constexpr auto PeakFile = "./Levels/peak.miniska";
+	static constexpr auto CrevasseFile = "./Levels/crevasse.miniska";
 	static constexpr auto LeavesFile = "./Levels/leaves.miniska";
 	// The people of the world : villagers, residents (Levels/people.miniska)
 	static constexpr auto PeopleFile = "./Levels/people.miniska";
@@ -362,6 +363,7 @@ public:
 	bool m_paintedChanged = false;
 	std::optional<std::pair<std::string, std::string>> m_title;
 	std::string m_chunksToRestore;
+	bool m_onCrevasse = false;
 	void updatePainted(unsigned int ellapsedTime);
 	void savePainted();
 	// The size of each grade met (percent)

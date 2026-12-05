@@ -20,7 +20,7 @@ import sys
 from PIL import Image
 work, KEY = sys.argv[1], (190, 151, 255)
 # (The colour key around it, as tools/assets/dungeon3d.sh packs the characters of the dungeons : 8 rows of 6 frames of 72 px)
-for n in (1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070, 1071, 1072):
+for n in (1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070, 1071, 1072, 1073):
     image = Image.open(f"{work}/pnj{n}.png").convert("RGBA")
     frame = Image.new("RGB", image.size, KEY)
     for y in range(image.height):
@@ -34,4 +34,4 @@ for n in (1062, 1063, 1064, 1065, 1066, 1067, 1068, 1069, 1070, 1071, 1072):
             sheet.paste(frame, (column * 72, row * 72))
     sheet.save(f"Sprites/Charsets/pnj{n}.png")
 PY
-echo "Sprites/Charsets/pnj1062 to 1072.png, Menu/landmarks/{arbre,forge,grotte,atelier}_petit.png"
+echo "Sprites/Charsets/pnj1062 to 1073.png, Menu/landmarks/{arbre,forge,grotte,atelier}_petit.png"
