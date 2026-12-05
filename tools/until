@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""tools/until <run> '<regex>' [--pause] [--steps N] [--shot NAME] [--resume] [--timeout S] : waits for a line of the log of a run (its
+stdout.log, from now on) that the regex finds, then (--pause) freezes the game at once, (--steps N) plays N logic steps from there (the same
+moment after the event every time : a telegraph half filled, a hit landed), (--shot NAME) takes its picture (<run>/shots/NAME.png), (--resume)
+lets it go on. Prints the line found, the picture's path ; exit 1 when nothing came within --timeout (60 s by default).
+A run driven by the tools (ska-console drive : the game runs only during a request) would never get there : it is let go (drive 0) first.
+Ex : the arena of a master mid-warning : tools/until mp 'the arena strikes' --pause --steps 210 --shot arena --resume"""
+import os
+import re
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CONSOLE = f"{ROOT}/external/ska/tools/ska-console"
+
+
+def option(name, default=None):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+
+
+def console(run, *command):
+    out = subprocess.run([CONSOLE, "--run", run, *command], capture_output=True, text=True, timeout=60)
+    return out.stdout.strip()
+
+
+def main():
+    args = [a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith("--") and sys.argv[i - 1] not in ("--steps", "--shot", "--timeout")]
+    if len(args) < 2:
+        sys.exit(__doc__)
+    run, pattern = args[0], re.compile(args[1])
+    runs = os.environ.get("SKA_RUNS_DIR", f"/tmp/ska-runs-{os.getuid()}")
+    log = f"{runs}/{run}/stdout.log"
+    if not os.path.exists(log):
+        sys.exit(f"until : no log {log} (SKA_RUNS_DIR ?)")
+    console(run, "drive", "0")
+    timeout = float(option("--timeout", "60"))
+    with open(log, errors="replace") as f:
+        f.seek(0, os.SEEK_END)
+        end = time.time() + timeout
+        found = None
+        while found is None and time.time() < end:
+            line = f.readline()
+            if not line:
+                time.sleep(0.01)
+                continue
+            if pattern.search(re.sub(r"\x1b\[[0-9;]*m", "", line)):
+                found = re.sub(r"\x1b\[[0-9;]*m", "", line).strip()
+    if found is None:
+        print(f"until : nothing like {args[1]} within {timeout:.0f} s")
+        sys.exit(1)
+    if "--pause" in sys.argv or "--steps" in sys.argv or "--shot" in sys.argv:
+        console(run, "pause")
+    print(found)
+    if option("--steps"):
+        console(run, "step", option("--steps"))
+    if option("--shot"):
+        print(console(run, "shot", option("--shot")))
+    if "--resume" in sys.argv:
+        console(run, "resume")
+
+
+main()

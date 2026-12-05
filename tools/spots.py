@@ -67,9 +67,28 @@ def _lab(*args):
     return out.stdout
 
 
+_LABS = {}
+
+
+def _start_labs():
+    """The route lab's answers the search needs (its show, the Beyond's peak map), started at once beside the game's search."""
+    for name, args in (("show", ["show", str(SEED)]), ("peakmap", ["peakmap", str(SEED), "Beyond", "0"])):
+        if name not in _LABS:
+            _LABS[name] = subprocess.Popen([f"{ROOT}/tools/route-lab", *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+
+
+def _route(name):
+    """The output of one of them (waited for ; read once)."""
+    _start_labs()
+    lab = _LABS[name]
+    if not isinstance(lab, str):
+        _LABS[name] = lab.communicate(timeout=300)[0]
+    return _LABS[name]
+
+
 def _peak(land):
     """The summit of the peak of a land (World/Dungeon/Places peaks, tools/route-lab show) : x, y."""
-    out = subprocess.run([f"{ROOT}/tools/route-lab", "show", str(SEED)], capture_output=True, text=True, timeout=120).stdout
+    out = _route("show")
     m = re.search(rf"^  {land} peak : (-?\d+) (-?\d+)", out, re.M)
     if not m:
         raise Failure(f"route-lab : no peak of the {land}")
@@ -78,7 +97,7 @@ def _peak(land):
 
 def _valley():
     """The valley's outpost, camp and lookout tower (World/Dungeon/Places valleyNeutrals, tools/route-lab show) : {what : [x, y]}."""
-    out = subprocess.run([f"{ROOT}/tools/route-lab", "show", str(SEED)], capture_output=True, text=True, timeout=120).stdout
+    out = _route("show")
     found = {what: [int(x), int(y)] for what, x, y in re.findall(r"^  Valley (\w+) : (-?\d+) (-?\d+)", out, re.M)}
     if set(found) != {"outpost", "camp", "lookout"}:
         raise Failure(f"route-lab : the valley's places {found}")
@@ -87,7 +106,7 @@ def _valley():
 
 def _beyond_summit():
     """The summit of the peak of the Beyond of the square of the start (Places beyondPeak, the cairn's block : tools/route-lab peakmap) : x, y."""
-    out = subprocess.run([f"{ROOT}/tools/route-lab", "peakmap", str(SEED), "Beyond", "0"], capture_output=True, text=True, timeout=300).stdout
+    out = _route("peakmap")
     m = re.search(r"summit (-?\d+) (-?\d+)", out)
     if not m:
         raise Failure(f"route-lab : no summit of the Beyond's peak : {out}")
@@ -230,25 +249,30 @@ def _border(search, start, valley):
     raise Failure("spots : no way east of the start across the paper (" + " ; ".join(why) + ")")
 
 
-def _climbable(search, chunks):
+def _climbable(search, chunks, old=None):
     """A block at the foot of a terrace, 3 blocks of it, climbed to try."""
     g = search.g
     log = lambda: open(f"{g.folder}/stdout.log", errors="replace").read().count("Climb : up a terrace")
+    foot = lambda area, x, y: (area.free(x, y) and area.free(x, y + 1) and area.at(x, y - 1) == "#" and area.free(x, y - 3) and area.free(x, y - 4)
+                               and area.at(x - 1, y - 1) == "#" and area.at(x + 1, y - 1) == "#")
+
+    def climbed(x, y):
+        search.go((x, y))
+        before = log()
+        g.eval('Character.setDirection(Engine.entity("trainer"), 2)\nDev.reply("")')
+        g.press("w", 40)
+        g.wait(900)
+        return log() > before and g.where()[1] <= y - 3
+
+    # (The one of the search before, first)
+    if old and foot(search.chunk(old[0] // CHUNK, old[1] // CHUNK), *old) and climbed(*old):
+        return list(old)
     tried = 0
     for cx, cy in chunks:
         area = search.chunk(cx, cy)
-        found = [(x, y) for x, y in area.blocks((cx * CHUNK + 20, cy * CHUNK + 20))
-                 if area.free(x, y) and area.free(x, y + 1) and area.at(x, y - 1) == "#" and area.free(x, y - 3) and area.free(x, y - 4)
-                 and area.at(x - 1, y - 1) == "#" and area.at(x + 1, y - 1) == "#"]
-        for x, y in found[:12]:
+        for x, y in [(x, y) for x, y in area.blocks((cx * CHUNK + 20, cy * CHUNK + 20)) if foot(area, x, y)][:12]:
             tried += 1
-            search.go((x, y))
-            before = log()
-            g.eval('Character.setDirection(Engine.entity("trainer"), 2)\nDev.reply("")')
-            g.press("w", 40)
-            g.wait(900)
-            now = g.where()
-            if log() > before and now[1] <= y - 3:
+            if climbed(x, y):
                 return [x, y]
     raise Failure(f"spots : no terrace climbed of {tried} tried")
 
@@ -258,22 +282,28 @@ def _nook(area, x, y):
     return area.free(x, y) and all(area.free(x - k, y) for k in (1, 2, 3)) and area.at(x + 1, y) == "#" and area.at(x, y - 1) == "#" and area.at(x, y + 1) == "#"
 
 
-def _shore(search, chunks):
+def _shore(search, chunks, old=None):
     """A block of a bank with water on its right half only : not free to a swimmer, the ground free beside it, water on its right ; stood
     on (not on the water), pushed right from there the middle of the hitbox of its drawing goes over the water (tools/cases/walk.py shore)."""
     g = search.g
+    bank = lambda area, x, y: area.at(x, y) == "#" and area.at(x + 1, y) == "~" and area.free(x - 1, y) and (area.free(x, y - 1) or area.free(x, y + 1))
+
+    def tried(x, y):
+        search.go((x, y))
+        if g.where()[:2] != (x, y) or g.variable("surfing") != 0:
+            return False
+        g.press("D", 10)
+        at = g.position()
+        return g.eval(f"(Map.blockHasProperty(0, {(at[0] + 36) // 48}, {(at[1] + 24) // 48}, 1): string)") == "true" and g.variable("surfing") == 0
+
+    # (The one of the search before, first : a change of the generator moves few of them)
+    if old and bank(search.chunk(old[0] // CHUNK, old[1] // CHUNK), *old) and tried(*old):
+        search.told("end of a channel, as before")
+        return list(old)
     for cx, cy in chunks:
         area = search.chunk(cx, cy)
-        found = [(x, y) for x, y in area.blocks((cx * CHUNK + 20, cy * CHUNK + 20))
-                 if area.at(x, y) == "#" and area.at(x + 1, y) == "~" and area.free(x - 1, y) and (area.free(x, y - 1) or area.free(x, y + 1))]
-        for x, y in found[:6]:
-            search.go((x, y))
-            if g.where()[:2] != (x, y) or g.variable("surfing") != 0:
-                continue
-            g.press("D", 10)
-            at = g.position()
-            over = g.eval(f"(Map.blockHasProperty(0, {(at[0] + 36) // 48}, {(at[1] + 24) // 48}, 1): string)") == "true"
-            if over and g.variable("surfing") == 0:
+        for x, y in [(x, y) for x, y in area.blocks((cx * CHUNK + 20, cy * CHUNK + 20)) if bank(area, x, y)][:6]:
+            if tried(x, y):
                 search.told("end of a channel")
                 return [x, y]
     raise Failure("spots : no end of a channel")
@@ -339,12 +369,16 @@ def _dried(search, start):
     raise Failure("spots : no shallow water of the region of the start with a heap by it")
 
 
-def _ink(search, start):
+def _ink(search, start, old=None):
     """A chunk with a mark of invisible ink, far from the start, where nothing is painted : seen with the lantern."""
     g = search.g
     g.eval('Bag.add(18, 1)\nDev.reply("")')
     cx, cy = (start[0] - 2000) // CHUNK, (start[1] - 150) // CHUNK
-    for x, y in _rings(cx, cy, 4):
+    # (The chunk of the search before, first)
+    rings = _rings(cx, cy, 4)
+    if old:
+        rings = [(old[0] // CHUNK, old[1] // CHUNK)] + rings
+    for x, y in rings:
         search.go((x * CHUNK + 20, y * CHUNK + 20))
         for i in range(-1, 2):
             for j in range(-1, 2):
@@ -380,7 +414,20 @@ def _floor(search, name):
     raise Failure(f"spots : no room for an object on the floor {name}")
 
 
+def _before():
+    """The places of the search before (the newest other one in build/spots) : each slow finder tries its answer first."""
+    others = [p for p in glob.glob(f"{ROOT}/build/spots/*.json") if os.path.basename(p) != f"{key()}.json"]
+    if not others:
+        return {}
+    try:
+        return json.load(open(max(others, key=os.path.getmtime)))
+    except (OSError, ValueError):
+        return {}
+
+
 def find():
+    before = _before()
+    _start_labs()
     masterpieces, holes, lake, tower = _places()
     draw = _lab("draw", SEED, f"{ROOT}/build/spots/borders{SEED}.png")
     m = re.search(r"start \((\d+), (\d+)\) moved \d+ valley (\d+)", draw)
@@ -417,14 +464,14 @@ def find():
         s["sea"] = search.first("open water", _rings(cx, cy, 6), _sea)
         # (By that water first : a shore is found at once there, else in minutes)
         wx, wy = s["sea"][0] // CHUNK, s["sea"][1] // CHUNK
-        s["shore"] = _shore(search, _rings(wx, wy, 2, 1) + _rings(cx, cy, 5))
-        s["pit"] = _climbable(search, _rings(cx - 2, cy - 1, 5) + _rings(cx + 12, cy, 4))
+        s["shore"] = _shore(search, _rings(wx, wy, 2, 1) + _rings(cx, cy, 5), before.get("shore"))
+        s["pit"] = _climbable(search, _rings(cx - 2, cy - 1, 5) + _rings(cx + 12, cy, 4), before.get("pit"))
         search.told("the climb")
         s["dried"] = _dried(search, start)
         search.told("the dried water")
         s["border"] = _border(search, centre, valley)
         search.told("the way east")
-        s["ink"] = _ink(search, start)
+        s["ink"] = _ink(search, start, before.get("ink"))
         search.told("the ink")
         s["hole"] = min(holes, key=lambda p: abs(p[0] - x) + abs(p[1] - y))
         rx, ry = centre[0] // REGION, centre[1] // REGION
@@ -436,7 +483,7 @@ def find():
         px, py = _peak("Racines")
         g.eval("Bag.add(51, 1)\nDev.reply(\"\")")
         inside = [(i, j) for i, j in _rings(px // CHUNK, py // CHUNK, 4, 1) if (i * CHUNK) // REGION == px // REGION and (j * CHUNK) // REGION == py // REGION]
-        s["peak_climb"] = _climbable(search, inside)
+        s["peak_climb"] = _climbable(search, inside, before.get("peak_climb"))
         g.eval("Bag.remove(51, 1)\nCharacter.setEndurance(1100)\nDev.reply(\"\")")
         s["peak"] = [px, py]
         s["beyond_summit"] = list(_beyond_summit())
