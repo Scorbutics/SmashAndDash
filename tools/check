@@ -153,7 +153,7 @@ RULES = (
     (r"tools/(case|caselib\.py|sadlib\.py|warm\.py)", ("build", "cases")),
     (r"tools/craft", ("build", "craft")),
     # The battles : their C++, their rules, the data of the species and of the skills
-    (r"src/src/Game/Gameplay/Fight/.*|src/src/Game/Gameplay/State/StateFight\..*|src/src/Game/Graphic/GUI/GUIBattle\..*|Data/Battle/.*|src/src/Game/Gameplay/Data/Team\..*",
+    (r"src/src/Game/Gameplay/Fight/.*|src/src/Game/Gameplay/State/StateFight\..*|src/src/Game/Graphic/GUI/GUIBattle\..*|Data/Battle/.*|Data/World/.*|src/src/Game/Gameplay/Data/Team\..*",
      ("build", "tests:game_script_.*", "cases:fight,walk,storm,roof,craft,place,lair")),
     (r"Data/Monsters/.*|Data/Skills/.*|Data/Types/.*", ("build", "tests:game_script_.*", "species", "cases:fight,walk,storm,roof,craft")),
     # The wild Pokemon on the map, the traps

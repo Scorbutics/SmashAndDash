@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "RoofIntro.h"
+#include "../Gameplay/Fight/BattleRules.h"
 #include <algorithm>
 #include <cmath>
 #include "Base/IO/Readers/IniReader.h"
@@ -265,6 +266,6 @@ void RoofIntro::name(Ui::Canvas& canvas) const {
 		note.size = 22;
 		note.color = Theme::color("banner");
 		note.alpha = static_cast<unsigned char>(255.F * leaving * Part(since, 1250.F, 1600.F));
-		canvas.text("le maître de l'orage", note, screen.x / 2, y + 92, Ui::Align::Center);
+		canvas.text(m_worldState.getBattleRules().keptBanner("stormMaster"), note, screen.x / 2, y + 92, Ui::Align::Center);
 	}
 }

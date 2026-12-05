@@ -191,6 +191,7 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 
 	// The fighters : the Pokemon of the player (keys, or the AI with SAD_BATTLE_AUTOPLAY), the wild Pokemon (AI)
 	m_stage.player = m_pokemonId;
+	rules.forget();
 	m_stage.dodge = rules.dodgeRules();
 	m_stage.reading = rules.readingRules();
 	m_stage.switching = rules.switchRules();

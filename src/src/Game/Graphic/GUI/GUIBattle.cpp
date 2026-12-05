@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GUIBattle.h"
+#include "../../Gameplay/Fight/BattleRules.h"
 #include "Draw.h"
 #include "../../Gameplay/World/WorldState.h"
 #include "../../Gameplay/Mobs/Grade.h"
@@ -120,12 +121,9 @@ const std::string& GUIBattle::name(ska::EntityId entity) const {
 		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(bc.monster) + ".ini" };
 		// A wild Pokemon of a grade : its grade after its name (Mobs/Grade.h)
 		auto label = data.exists("Description name") ? data.get<std::string>("Description name") : std::string{ "?" };
-		switch (static_cast<Grade>(bc.grade)) {
-		case Grade::Leader: label += ", meneur"; break;
-		case Grade::Alpha: label += ", alpha"; break;
-		case Grade::Champion: label += ", champion"; break;
-		case Grade::Boss: label += ", boss"; break;
-		default: break;
+		if (bc.grade > 0) {
+			const auto& grade = m_worldState->getBattleRules().gradeName(GradeName(static_cast<Grade>(bc.grade)));
+			label += grade.empty() ? "" : ", " + grade;
 		}
 		found = m_names.emplace(entity, std::move(label)).first;
 	}
@@ -398,7 +396,7 @@ void GUIBattle::feedFighter(const std::string& key, ska::EntityId entity) {
 	// The panel shakes after a hit
 	model.set(key + ".shake", state.barShake > 0 ? static_cast<float>(static_cast<int>((state.barShake / 25) % 2 == 0 ? 1 : -1) * static_cast<int>(1 + state.barShake / 80)) : 0.F);
 	model.setText(key + ".name", name(entity));
-	model.setText(key + ".level", state.captured ? "capturé" : (state.knockedOut ? "K.O." : "N. " + std::to_string(bc.level)));
+	model.setText(key + ".level", m_worldState->getBattleRules().panelLevel(bc.level, state.captured, state.knockedOut));
 	const auto maxHp = static_cast<float>(std::max(1, bc.maxHp));
 	const auto hp = std::max(0.F, static_cast<float>(bc.hp));
 	model.set(key + ".hp", hp / maxHp);
@@ -501,7 +499,7 @@ void GUIBattle::layOut() {
 	if (played && m_stage.swap.picking > 0) {
 		for (auto i = m_stage.swap.page * 4; i < static_cast<int>(m_stage.swap.choices.size()) && i < (m_stage.swap.page + 1) * 4; i++) {
 			const auto& member = m_stage.swap.choices[static_cast<std::size_t>(i)];
-			choices.push_back(member.name + "  (" + std::to_string(member.hp) + " PV)");
+			choices.push_back(m_worldState->getBattleRules().choiceName(member.name, member.hp));
 			signature += choices.back();
 		}
 	}
@@ -573,7 +571,8 @@ void GUIBattle::renderBanner(ska::Renderer& renderer) const {
 	if (m_stage.phase() == BattlePhase::Outro) {
 		alpha = static_cast<unsigned char>(255 * (300 - m_stage.phaseTime()) / 300);
 	}
-	const auto color = banner == "K.O. !" ? Theme::color("banner.ko") : (banner == "FUITE !" ? Theme::color("white") : Theme::color("banner"));
+	auto& rules = m_worldState->getBattleRules();
+	const auto color = banner == rules.keptBanner("ko") ? Theme::color("banner.ko") : (banner == rules.keptBanner("fled") ? Theme::color("white") : Theme::color("banner"));
 	const auto screen = m_camera.getScreenSize();
 	// A stroke of the brush, laid from the left, and its word
 	const auto laid = age < 160 ? static_cast<float>(age) / 160.F : 1.F;

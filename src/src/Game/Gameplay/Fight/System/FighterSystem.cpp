@@ -10,6 +10,7 @@
 #include "Physic/Vect.h"
 #include "../../World/WorldState.h"
 #include "../SkillsHolderComponent.h"
+#include "../BattleRules.h"
 #include "../SkillDescriptor.h"
 #include "../../CustomEntityManager.h"
 
@@ -21,11 +22,6 @@ namespace {
 
 	unsigned int Decrease(unsigned int value, unsigned int amount) {
 		return value > amount ? value - amount : 0;
-	}
-
-	// Walk speed of a fighter (pixels per second), a little faster when it is fast
-	float WalkSpeed(const BattleComponent& bc) {
-		return std::min(260.F, 170.F + static_cast<float>(bc.speed) * 3.F);
 	}
 
 	float Ease(float progress) {
@@ -244,7 +240,8 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 	// The battle time can be slower (slow motion) ; the speed changes with its statistics, a paralysis slows it down
 	const auto scale = ellapsedTime == 0 ? 0.F : static_cast<float>(delta) / static_cast<float>(ellapsedTime);
 	const auto slowed = fighter.statusSpeed == 100 ? 1.F : static_cast<float>(fighter.statusSpeed) / 100.F;
-	const auto speed = WalkSpeed(m_componentAccessor.get<BattleComponent>(entity)) * fighter.stageMultipliers[StatSpeed] * slowed * scale;
+	const auto walk = static_cast<float>(m_worldState.getBattleRules().walkSpeed(m_componentAccessor.get<BattleComponent>(entity).speed));
+	const auto speed = walk * fighter.stageMultipliers[StatSpeed] * slowed * scale;
 	auto velocity = ska::Point<float>{ move.x * speed, move.y * speed };
 
 	// The dodge : a short dash (the keys, or away from the opponent ; the AI goes aside, away from what spreads around)

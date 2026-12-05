@@ -284,7 +284,7 @@ void BattleSystem::whiff(ska::EntityId entity, FighterComponent& fighter, bool r
 		// As the attack goes : its recovery is longer
 		fighter.recoveryDuration += m_stage.reading.whiff;
 	}
-	MarkText(m_customEM, m_stage, entity, "Raté !", 0);
+	MarkText(m_customEM, m_stage, entity, m_rules.mark("miss"), 0);
 	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " missed, open";
 }
 

@@ -190,6 +190,12 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	if (!m_villageMargin) {
 		m_villageMargin = std::max(0, m_battleRules->villageMargin());
 		m_villageAreas.clear();
+		// (And how the wild Pokemon walk to or from the trainer : react, also called by a script that creates one)
+		for (const auto runs : { false, true }) {
+			m_chargeStep[runs ? 1 : 0] = m_battleRules->reactStep("aggressive", runs);
+			m_flightStep[runs ? 1 : 0] = m_battleRules->reactStep("fearful", runs);
+		}
+		m_flightSight = m_battleRules->flightSight();
 	}
 	if (!m_chunksToRestore.empty()) {
 		if (m_streamer != nullptr) {
@@ -1147,15 +1153,12 @@ void WorldState::updatePainted(const unsigned int ellapsedTime) {
 		return;
 	}
 	// The place the game starts from is known
-	// (The big brush : Data/Craft/recipes.miniska)
-	// (Its radius by the place : 8 in the valley and the lands, 5 in the Beyond, 2 on a Blank island ; the big brush 3 more, Data/Craft/recipes)
-	const auto place = placeAt(x, y);
-	// (A blank hole sucks the colours : the brush does nothing there)
-	if (place == Place::Hole) {
+	// (How far the brush paints, by the place : Data/World/brush.miniska ; nothing in a blank hole)
+	const auto radius = static_cast<float>(m_battleRules->brushRadius(static_cast<int>(placeAt(x, y)), m_carnet.claimed("grand_pinceau"), m_painted.empty() && !starting(), m_storm->brushWeak()));
+	if (radius <= 0.F) {
 		return;
 	}
-	const auto radius = (place == Place::Blank ? 2.F : place == Place::Beyond ? 5.F : 8.F) + (m_carnet.claimed("grand_pinceau") ? 3.F : 0.F);
-	m_paintedChanged = m_painted.paint(x, y, m_painted.empty() && !starting() ? 20.F : m_storm->brushWeak() ? 2.F : radius) > 0 || m_paintedChanged;
+	m_paintedChanged = m_painted.paint(x, y, radius) > 0 || m_paintedChanged;
 	// The start of a new game : the share of its village painted, for the lesson of the brush (Levels/start.miniska, depart_village_peint)
 	m_villageCount += ellapsedTime;
 	if (m_paintedChanged && m_villageCount >= 500 && starting()) {
@@ -1358,7 +1361,7 @@ ska::EntityId WorldState::createWild(const int monster, const int level, const i
 		grid.mode = GridMovementComponent::Mode::Wander;
 		grid.wait = static_cast<unsigned int>(500 + rand() % 1500);
 		const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
-		ReactToPlayer(grid, wild.attitude, trainer == nullptr ? 0 : *trainer, trainerRuns(), wild.sight);
+		react(grid, wild.attitude, trainer == nullptr ? 0 : *trainer, wild.sight);
 		m_entityManager.addComponent<GridMovementComponent>(mob, std::move(grid));
 	}
 	m_entityManager.addComponent<WildPokemonComponent>(mob, std::move(wild));
@@ -1988,7 +1991,7 @@ std::vector<std::pair<int, int>> WorldState::cast(const ska::Point<int> block, c
 	auto keyed = std::vector<std::pair<double, std::pair<int, int>>>{};
 	for (const auto& entry : habitat(biome, level, near)) {
 		// (Met in the storms only)
-		if (Storm::Only(entry.first)) {
+		if (m_battleRules->stormOnly(entry.first)) {
 			continue;
 		}
 		keyed.emplace_back(-std::log(std::max(1e-9, worldgen::H01(entry.first, place, 951))) / entry.second, entry);
@@ -2035,13 +2038,12 @@ int WorldState::rarest() {
 int WorldState::drawSpecies(const int drawn, const int level, const ska::Point<int> block) {
 	const auto near = shore(block);
 	// Under a storm (Levels/storm.miniska) : those it brings, often
-	if (m_storm->ring() > 0 && rand() % 100 < Storm::Brought && !waterBlock(block.x, block.y)) {
-		return level >= 30 && rand() % 3 == 0 ? 26 : 25;
+	if (m_storm->ring() > 0 && m_battleRules->stormBrings(rand() % 100) && !waterBlock(block.x, block.y)) {
+		return m_battleRules->stormSpecies(level, level >= 30 ? rand() % 3 : 1);
 	}
-	// A bait (Levels/field.miniska) : most of the ones that come are of its season, the rare ones a little more often
-	constexpr auto Baited = 70;
+	// A bait (Levels/field.miniska ; what it does : encounters.miniska baited, baitWeight)
 	const auto left = m_saveManager.getGameVariable("appat_reste");
-	const auto baited = left > 0 && rand() % 100 < Baited;
+	const auto baited = left > 0 && m_battleRules->baited(rand() % 100);
 	const auto bait = baited ? std::optional{ static_cast<chunks::Season>(std::clamp(m_saveManager.getGameVariable("appat") - 1, 0, 3)) } : std::nullopt;
 	if (left > 0) {
 		m_saveManager.setGameVariable("appat_reste", left - 1);
@@ -2062,13 +2064,10 @@ int WorldState::drawSpecies(const int drawn, const int level, const ska::Point<i
 		weights.push_back(entry.second);
 	}
 	if (bait) {
-		// (Half as often again ; never the starters, the fossils, the last evolutions : a rate of 45 at most)
-		constexpr auto Rarest = 45;
-		constexpr auto Common = 190;
 		for (auto i = std::size_t{ 0 }; i < weights.size(); i++) {
 			const auto found = std::find_if(this->species().begin(), this->species().end(), [&](const Species& s) { return s.id == species[i].first; });
-			if (found != this->species().end() && found->rate > Rarest && found->rate < Common) {
-				weights[i] += (weights[i] + 1) / 2;
+			if (found != this->species().end()) {
+				weights[i] = m_battleRules->baitWeight(found->rate, weights[i]);
 			}
 		}
 	}
@@ -2262,4 +2261,10 @@ SavegameManager& WorldState::getSaveGame() {
 bool WorldState::trainerControlled() {
 	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
 	return trainer != nullptr && HasPlayerControls(m_entityManager, *trainer);
+}
+
+void WorldState::react(GridMovementComponent& grid, WildPokemonComponent::Attitude attitude, ska::EntityId trainer, int sight) {
+	const auto fearful = attitude == WildPokemonComponent::Attitude::Fearful;
+	const auto runs = trainerRuns() ? 1 : 0;
+	ReactToPlayer(grid, attitude, trainer, fearful ? m_flightStep[runs] : m_chargeStep[runs], fearful ? m_flightSight : sight);
 }

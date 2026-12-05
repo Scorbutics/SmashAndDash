@@ -50,4 +50,8 @@ run = function(args: string[]) do
 	# Griffe (2200) and Charge (1600), about 670 ms each : not one as the other ends
 	Test.check(Rules.closeWait(2200) >= 670 + 600 && Rules.closeWait(2200) < 2200, "after Griffe, Charge waits")
 	Test.check(Rules.closeWait(1600) >= 670 + 400 && Rules.closeWait(1600) < 1600, "after Charge, Griffe waits")
+	Test.equal((Rules.hitStun(4): string), "320", "the stun of a hit")
+	Test.equal((Rules.knockback(3, 4): string), "235", "its push back")
+	Test.equal((Rules.walkSpeed(10): string), "200", "the walk in a battle")
+	Test.equal((Rules.walkSpeed(100): string), "260", "at most")
 end

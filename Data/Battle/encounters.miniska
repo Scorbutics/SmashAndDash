@@ -354,3 +354,51 @@ end
 fleeTime = function(gap: int) : int do
 	return Math.clamp(1000 + 250 * (gap - 2), 1000, 4000)
 end
+
+# Under a storm (World/Storm) : what it brings comes often ("roll" 0 .. 99) : Pikachu, sometimes Raichu in a strong zone
+# ("level" : the one of the zone ; "pick" 0 .. 2)
+stormBrings = function(roll: int) : bool do
+	return roll < 30
+end
+stormSpecies = function(level: int, pick: int) : int do
+	if level >= 30 && pick == 0
+		return 26
+	end
+	return 25
+end
+
+# Met in the storms only (the dungeon of the storms apart) : Magnéti, Magnéton, Voltorbe, Électrode, Élektek
+stormOnly = function(species: int) : bool do
+	return [81, 82, 100, 101, 125].contains(species)
+end
+
+# A bait put down (Levels/field.miniska) : most of the ones that come are of its season ("roll" 0 .. 99), the rare ones half as
+# often again ("rate" : the capture rate, "weight" : how often it comes ; never the starters, the fossils, the last evolutions :
+# a rate of 45 at most)
+baited = function(roll: int) : bool do
+	return roll < 70
+end
+baitWeight = function(rate: int, weight: int) : int do
+	if rate > 45 && rate < 190
+		return weight + (weight + 1) / 2
+	end
+	return weight
+end
+
+# How a wild Pokemon walks to or from the trainer on the map : the milliseconds of a block. An aggressive one charges a little
+# faster than the walk of the player (running, the player gets away ; a trainer that cannot run here : a little slower than its
+# walk), a fearful one runs away hesitating (the player can catch it)
+reactStep = function(attitude: string, runs: bool) : int do
+	if attitude == "fearful"
+		return 190
+	end
+	if runs
+		return 230
+	end
+	return 280
+end
+
+# How far a fearful one sees the trainer (blocks ; the aggressive ones : "sight")
+flightSight = function() : int do
+	return 4
+end

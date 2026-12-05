@@ -36,26 +36,17 @@ struct WildPokemonComponent {
 	}
 };
 
-// Its walk towards the player (GridMovementComponent::reaction) for an attitude : it charges a little faster than the
-// walk of the player (running, the player gets away ; a trainer that cannot run here : a little slower than its walk), it runs away
-// hesitating (the player can catch it) ; "sight" : how far it sees the trainer (blocks : Data/Battle/encounters sight)
-inline void ReactToPlayer(GridMovementComponent& grid, WildPokemonComponent::Attitude attitude, ska::EntityId trainer, bool runs, int sight = 5) {
+// Its walk towards the player (GridMovementComponent::reaction) for an attitude : it charges or runs away, a block in "step"
+// milliseconds, when it sees the trainer within "sight" blocks (Data/Battle/encounters.miniska : WorldState::react)
+inline void ReactToPlayer(GridMovementComponent& grid, WildPokemonComponent::Attitude attitude, ska::EntityId trainer, unsigned int step, int sight) {
 	grid.reaction = GridMovementComponent::Reaction::None;
 	grid.reactTo = trainer;
-	switch (attitude) {
-	case WildPokemonComponent::Attitude::Aggressive:
-		grid.reaction = GridMovementComponent::Reaction::Approach;
-		grid.sight = sight;
-		grid.reactStep = runs ? 230 : 280;
-		break;
-	case WildPokemonComponent::Attitude::Fearful:
-		grid.reaction = GridMovementComponent::Reaction::Avoid;
-		grid.sight = 4;
-		grid.reactStep = 190;
-		break;
-	default:
-		break;
+	if (attitude == WildPokemonComponent::Attitude::Passive) {
+		return;
 	}
+	grid.reaction = attitude == WildPokemonComponent::Attitude::Aggressive ? GridMovementComponent::Reaction::Approach : GridMovementComponent::Reaction::Avoid;
+	grid.sight = sight;
+	grid.reactStep = step;
 }
 
 inline const char* AttitudeName(WildPokemonComponent::Attitude attitude) {

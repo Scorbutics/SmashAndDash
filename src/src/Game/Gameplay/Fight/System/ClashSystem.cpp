@@ -146,7 +146,7 @@ void ClashSystem::open(ska::EntityId enemy) {
 	m_stage.slowMotion(0.35F, 500);
 	m_stage.sound(BattleSound::ClashShine);
 	m_stage.shake(120, 4);
-	MarkText(m_entities, m_stage, enemy, "Ouverture !", 2);
+	MarkText(m_entities, m_stage, enemy, m_rules.mark("opening"), 2);
 	m_stage.cue(BattleCue{ "opening", "" });
 	m_lastTurn = m_time;
 	m_hadTurn = true;

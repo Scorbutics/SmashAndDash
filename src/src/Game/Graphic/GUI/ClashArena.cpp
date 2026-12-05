@@ -25,6 +25,7 @@
 #include "BattleAuras.h"
 #include "../../Gameplay/Fight/FighterComponent.h"
 #include "../../Gameplay/World/WorldState.h"
+#include "../../Gameplay/Fight/BattleRules.h"
 #include "../../Gameplay/World/Generation/Png.h"
 
 namespace {
@@ -799,7 +800,7 @@ void ClashArena::renderImpact(Ui::Canvas& canvas) const {
 		const auto y = h * 0.2F - EaseIn(zoom) * h * 0.3F;
 		const auto alpha = 255.F * Clamp01((total - 60.F) / 60.F) * (1.F - Clamp01((zoom - 0.6F) / 0.4F));
 		const auto wiggle = total < 400.F ? std::sin(total * 0.08F) * 6.F * (1.F - total / 400.F) : 0.F;
-		Shout(canvas, "CLASH !", 72, Seal(), Paper(), w / 2.F + wiggle, y, stamp, alpha);
+		Shout(canvas, m_worldState.getBattleRules().clashWord("clash"), 72, Seal(), Paper(), w / 2.F + wiggle, y, stamp, alpha);
 	}
 
 	// The flash of the impact
@@ -979,13 +980,13 @@ void ClashArena::renderVersus(Ui::Canvas& canvas) const {
 	const auto level = [this](ska::EntityId entity) { return m_entities.hasComponent<BattleComponent>(entity) ? m_entities.getComponent<BattleComponent>(entity).level : 1; };
 	const auto names = EaseOut((t - 300.F) / 300.F);
 	canvas.text(Upper(turn.pokemon), Style(54, Sumi(), 4, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.05F - (1.F - names) * 300.F), static_cast<int>(h * 0.04F), Ui::Align::Left);
-	canvas.text("N." + std::to_string(level(turn.player)), Style(26, Sumi(), 3, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.05F - (1.F - names) * 300.F), static_cast<int>(h * 0.04F) + 64, Ui::Align::Left);
+	canvas.text(m_worldState.getBattleRules().clashWord("level", level(turn.player)), Style(26, Sumi(), 3, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.05F - (1.F - names) * 300.F), static_cast<int>(h * 0.04F) + 64, Ui::Align::Left);
 	canvas.text(Upper(turn.opponentName), Style(54, Sumi(), 4, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F), Ui::Align::Right);
-	canvas.text("N." + std::to_string(level(turn.opponent)), Style(26, Sumi(), 3, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F) - 34, Ui::Align::Right);
+	canvas.text(m_worldState.getBattleRules().clashWord("level", level(turn.opponent)), Style(26, Sumi(), 3, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F) - 34, Ui::Align::Right);
 	// A wild Pokemon of a grade (Mobs/Grade.h) : its grade over its level, in gold
 	const auto grade = m_entities.hasComponent<BattleComponent>(turn.opponent) ? static_cast<Grade>(m_entities.getComponent<BattleComponent>(turn.opponent).grade) : Grade::Ordinary;
-	const auto gradeLabel = grade == Grade::Leader ? "MENEUR" : grade == Grade::Alpha ? "ALPHA" : grade == Grade::Champion ? "CHAMPION" : grade == Grade::Boss ? "BOSS" : "";
-	if (*gradeLabel != '\0') {
+	const auto gradeLabel = Upper(m_worldState.getBattleRules().gradeName(GradeName(grade)));
+	if (!gradeLabel.empty()) {
 		canvas.text(gradeLabel, Style(grade == Grade::Boss ? 40 : 30, Seal(), 4, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F) - (grade == Grade::Boss ? 84 : 72), Ui::Align::Right);
 	}
 
@@ -993,7 +994,7 @@ void ClashArena::renderVersus(Ui::Canvas& canvas) const {
 	if (t >= 380.F) {
 		const auto stamp = 1.F + 4.F * (1.F - EaseOutBack((t - 380.F) / 200.F));
 		const auto pulse = 1.F + 0.05F * std::sin(static_cast<float>(m_time) / 90.F);
-		Shout(canvas, "VS", 96, Seal(), Paper(), w / 2.F + ox, h * 0.45F + oy, 1.6F * stamp * pulse, 255.F);
+		Shout(canvas, m_worldState.getBattleRules().clashWord("versus"), 96, Seal(), Paper(), w / 2.F + ox, h * 0.45F + oy, 1.6F * stamp * pulse, 255.F);
 	}
 	// The flash out
 	canvas.fill(Rgba(255, 255, 255, 255.F * EaseIn((t - 1250.F) / 250.F)), ska::Rectangle{ 0, 0, screen.x, screen.y });
@@ -1617,8 +1618,8 @@ void ClashArena::renderHit(Ui::Canvas& canvas, ska::Point<int> offset) const {
 	if (turn.combo >= 2 && turn.attacker == turn.player && age < 1100.F) {
 		const auto pop = 1.F + 1.2F * (1.F - EaseOutBack(age / 220.F));
 		const auto alpha = 255.F * (1.F - Clamp01((age - 850.F) / 250.F));
-		Shout(canvas, std::to_string(turn.combo) + " COUPS !", 44, Ochre(), Sumi(), w * 0.14F, h * 0.36F, pop, alpha);
-		canvas.text("COMBO", Style(20, Paper(), 2, Sumi(), 1.F, alpha), static_cast<int>(w * 0.14F), static_cast<int>(h * 0.36F) + 26, Ui::Align::Center);
+		Shout(canvas, m_worldState.getBattleRules().clashWord("hits", turn.combo), 44, Ochre(), Sumi(), w * 0.14F, h * 0.36F, pop, alpha);
+		canvas.text(m_worldState.getBattleRules().clashWord("combo"), Style(20, Paper(), 2, Sumi(), 1.F, alpha), static_cast<int>(w * 0.14F), static_cast<int>(h * 0.36F) + 26, Ui::Align::Center);
 	}
 	// The screen flashes
 	canvas.fill(Rgba(255, 255, 255, 170.F * (1.F - Clamp01(age / 90.F))), ska::Rectangle{ 0, 0, screen.x, screen.y });
@@ -1774,7 +1775,7 @@ void ClashArena::renderItem(Ui::Canvas& canvas, ska::Point<int> offset) const {
 				Shout(canvas, "*", 34, Ochre(), Sumi(), x + std::cos(a) * r, y + std::sin(a) * r, 1.F, alpha);
 			}
 			const auto pop = 1.F + 2.F * (1.F - EaseOutBack(since / 220.F));
-			Shout(canvas, "GOTCHA !", 80, Ochre(), Sumi(), w / 2.F, h * 0.3F, pop, 255.F * (1.F - Clamp01((since - 1300.F) / 300.F)));
+			Shout(canvas, m_worldState.getBattleRules().clashWord("gotcha"), 80, Ochre(), Sumi(), w / 2.F, h * 0.3F, pop, 255.F * (1.F - Clamp01((since - 1300.F) / 300.F)));
 		} else {
 			// It bursts open
 			const auto p = Clamp01(since / 350.F);
@@ -1822,11 +1823,11 @@ void ClashArena::renderRound(Ui::Canvas& canvas) const {
 		const auto stamp = 1.F + 2.2F * (1.F - EaseOutBack((t - 80.F) / 220.F));
 		const auto alpha = 255.F * Clamp01((t - 80.F) / 80.F) * (1.F - Clamp01((t - fightAt + 80.F) / 80.F));
 		const auto last = turn.round == turn.rounds && turn.rounds > 1;
-		Shout(canvas, last ? "ROUND FINAL" : "ROUND " + std::to_string(turn.round), 72, Sumi(), Paper(), w / 2.F, y, stamp, alpha);
+		Shout(canvas, last ? m_worldState.getBattleRules().clashWord("lastRound") : m_worldState.getBattleRules().clashWord("round", turn.round), 72, Sumi(), Paper(), w / 2.F, y, stamp, alpha);
 	} else {
 		const auto since = t - fightAt;
 		const auto stamp = 1.1F + 2.6F * (1.F - EaseOutBack(since / 180.F)) + 0.06F * std::sin(since / 50.F);
-		Shout(canvas, "FIGHT !", 88, Seal(), Paper(), w / 2.F, y, stamp, 255.F * out);
+		Shout(canvas, m_worldState.getBattleRules().clashWord("fight"), 88, Seal(), Paper(), w / 2.F, y, stamp, 255.F * out);
 		canvas.fill(Paper(200.F * (1.F - Clamp01(since / 140.F))), ska::Rectangle{ 0, 0, screen.x, screen.y });
 	}
 }
@@ -1848,7 +1849,7 @@ void ClashArena::renderKnockOut(Ui::Canvas& canvas) const {
 	canvas.fill(Sumi(), ska::Rectangle{ 0, screen.y - bars, screen.x, bars });
 	const auto stamp = 1.4F + 3.F * (1.F - EaseOut(t / 160.F));
 	const auto alpha = 255.F * (1.F - Clamp01((t - 1600.F) / 400.F));
-	Shout(canvas, "K.O.", 110, Seal(), Paper(), w / 2.F, h * 0.4F, stamp, alpha);
+	Shout(canvas, m_worldState.getBattleRules().clashWord("ko"), 110, Seal(), Paper(), w / 2.F, h * 0.4F, stamp, alpha);
 	const auto line = Clamp01((t - 500.F) / 250.F);
 	canvas.text(Upper(turn.knockOutLine), Style(32, Paper(), 3, Sumi(), 1.F, 255.F * line * alpha / 255.F), static_cast<int>(w / 2.F), static_cast<int>(h * 0.4F) + 84, Ui::Align::Center);
 }

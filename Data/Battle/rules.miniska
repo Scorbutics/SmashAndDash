@@ -181,3 +181,25 @@ end
 closeWait = function(cooldown: int) : int do
 	return cooldown * 3 / 4
 end
+
+# A hit that hurts : how long the Pokemon hit is stunned (ms) and how hard it is pushed back (pixels per second). "strength" :
+# its damage, 12 at most (12 for a skill unleashed by the bond) ; "push" : the push of the skill ([Particle] knockback)
+hitStun = function(strength: int) : int do
+	return 260 + strength * 15
+end
+knockback = function(push: int, strength: int) : int do
+	return 160 + push * 9 + strength * 12
+end
+
+# A skill that only touches (no damage)
+touchStun = function() : int do
+	return 100
+end
+touchPush = function() : int do
+	return 90
+end
+
+# The walk of a Pokemon in a battle (pixels per second), a little faster when it is fast ("speed" : its statistic)
+walkSpeed = function(speed: int) : int do
+	return Math.min(260, 170 + speed * 3)
+end

@@ -16,6 +16,7 @@ Party = import "bind:game.party"
 Bag = import "bind:game.inventory"
 Map = import "bind:game.map"
 Rewards = import "wd:Data/Battle/rewards"
+Texts = import "wd:Data/Battle/texts"
 
 # The masters of the masterpieces, fought at the bottom of them (Levels/dungeon.miniska : the game variable combat_maitre, 1 + its
 # faction, during the fight) : their name as the fight starts ; at half of their hit points (the step "turn", their second phase)
@@ -64,9 +65,9 @@ banner = function(args: string[]) : string do
 		when "knockout" then match args[1]
 			when "won" then "VICTOIRE !"
 			when "captured" then "CAPTURÉ !"
-			else "K.O. !"
+			else Texts.banner("ko")
 		end
-		when "fled" then "FUITE !"
+		when "fled" then Texts.banner("fled")
 		else ""
 	end
 end

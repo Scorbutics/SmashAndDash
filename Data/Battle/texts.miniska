@@ -17,6 +17,14 @@ mark = function(event: string, value: int) : string do
 		when "boxFull" then "TOILES PLEINES"
 		when "released" then "LIBÉRÉ !"
 		when "heal" then "+" + (value: string) + " PV"
+		when "counter" then "Contre !"
+		when "miss" then "Raté !"
+		when "opening" then "Ouverture !"
+		when "duel" then "Duel !"
+		when "hold" then "Tiens bon !"
+		when "relay" then "Relais !"
+		when "notNow" then "Pas maintenant !"
+		when "nobody" then "Personne d'autre !"
 		else ""
 	end
 end
@@ -95,6 +103,9 @@ banner = function(event: string) : string do
 	return match event
 		when "enrage" then "LE BOSS S'ENRAGE !"
 		when "kneel" then "IL PLIE !"
+		when "ko" then "K.O. !"
+		when "fled" then "FUITE !"
+		when "stormMaster" then "le maître de l'orage"
 		else ""
 	end
 end
@@ -203,6 +214,52 @@ statusShort = function(status: string) : string do
 		when "paralysis" then "PAR"
 		when "sleep" then "SOM"
 		when "leech" then "VMP"
+		else ""
+	end
+end
+
+# ---- The panels and the screen of a clash ----
+
+# A grade, after the name of a wild Pokemon ("" : an ordinary one)
+grade = function(name: string) : string do
+	return match name
+		when "leader" then "meneur"
+		when "alpha" then "alpha"
+		when "champion" then "champion"
+		when "boss" then "boss"
+		else ""
+	end
+end
+
+# Beside the name on a health panel
+panelLevel = function(level: int, captured: bool, knockedOut: bool) : string do
+	if captured
+		return "capturé"
+	end
+	if knockedOut
+		return "K.O."
+	end
+	return "N. " + (level: string)
+end
+
+# A Pokemon of the team that could come in
+choice = function(name: string, hp: int) : string do
+	return name + "  (" + (hp: string) + " PV)"
+end
+
+# The screen of a clash ("value" : a level, a round, the hits in a row)
+clash = function(event: string, value: int) : string do
+	return match event
+		when "clash" then "CLASH !"
+		when "versus" then "VS"
+		when "level" then "N." + (value: string)
+		when "round" then "ROUND " + (value: string)
+		when "lastRound" then "ROUND FINAL"
+		when "fight" then "FIGHT !"
+		when "hits" then (value: string) + " COUPS !"
+		when "combo" then "COMBO"
+		when "gotcha" then "GOTCHA !"
+		when "ko" then "K.O."
 		else ""
 	end
 end

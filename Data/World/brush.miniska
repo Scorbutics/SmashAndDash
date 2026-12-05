@@ -1,0 +1,27 @@
+# The brush of the trainer : as it walks outdoors, it paints the world around it. Asked by the game (it cannot wait), and kept :
+# the same values give the same radius.
+
+# The radius painted (blocks). "place" (WorldState::Place : 0 the valley, 1 a land, 2 the Beyond, 3 a Blank island, 4 a blank
+# hole) ; "big" : the big brush (Data/Craft/recipes.miniska) ; "first" : the first stroke of a world not painted at all (not at
+# the start of a new game) ; "weak" : under a storm
+radius = function(place: int, big: bool, first: bool, weak: bool) : int do
+	# (A blank hole sucks the colours : the brush does nothing there)
+	if place == 4
+		return 0
+	end
+	if first
+		return 20
+	end
+	if weak
+		return 2
+	end
+	base = match place
+		when 3 then 2
+		when 2 then 5
+		else 8
+	end
+	if big
+		return base + 3
+	end
+	return base
+end

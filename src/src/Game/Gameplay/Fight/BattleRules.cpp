@@ -4,6 +4,7 @@
 #include "Scripting/ScriptVM.h"
 
 namespace {
+	constexpr auto BrushFile = "./Data/World/brush.miniska";
 	ska::NodeValue Word(const std::string& value) { return ska::NodeValue{ std::make_shared<std::string>(value) }; }
 	ska::NodeValue Number(int value) { return ska::NodeValue{ static_cast<ska::Integer>(value) }; }
 }
@@ -554,4 +555,103 @@ int BattleRules::kneel(int monster, const std::string& grade) {
 
 int BattleRules::itemBall(int item, const std::string& type1, const std::string& type2) {
 	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_itemsFile, "ball", { ska::NodeValue{ static_cast<ska::Integer>(item) }, Text(type1), Text(type2) }, ska::Integer{ 100 })));
+}
+
+void BattleRules::forget() {
+	m_words.clear();
+	m_values.clear();
+}
+
+const std::string& BattleRules::word(const std::string& key, const std::string& function, std::vector<ska::NodeValue> arguments) {
+	auto found = m_words.find(key);
+	if (found == m_words.end()) {
+		found = m_words.emplace(key, callString(m_textsFile, function, std::move(arguments), "")).first;
+	}
+	return found->second;
+}
+
+ska::Integer BattleRules::kept(const std::string& key, const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, ska::Integer fallback) {
+	auto found = m_values.find(key);
+	if (found == m_values.end()) {
+		found = m_values.emplace(key, call(file, function, std::move(arguments), fallback)).first;
+	}
+	return found->second;
+}
+
+const std::string& BattleRules::gradeName(const std::string& grade) {
+	return word("grade " + grade, "grade", { Text(grade) });
+}
+
+const std::string& BattleRules::panelLevel(int level, bool captured, bool knockedOut) {
+	return word("panel " + std::to_string(level) + (captured ? "c" : "") + (knockedOut ? "k" : ""), "panelLevel", { Number(level), ska::NodeValue{ captured }, ska::NodeValue{ knockedOut } });
+}
+
+const std::string& BattleRules::choiceName(const std::string& name, int hp) {
+	return word("choice " + name + " " + std::to_string(hp), "choice", { Text(name), Number(hp) });
+}
+
+const std::string& BattleRules::clashWord(const std::string& event, int value) {
+	return word("clash " + event + " " + std::to_string(value), "clash", { Text(event), Number(value) });
+}
+
+const std::string& BattleRules::keptBanner(const std::string& event) {
+	return word("banner " + event, "banner", { Text(event) });
+}
+
+unsigned int BattleRules::hitStun(int strength) {
+	return static_cast<unsigned int>(std::clamp(call(m_rulesFile, "hitStun", { Number(strength) }, 0), ska::Integer{ 0 }, ska::Integer{ 5000 }));
+}
+
+int BattleRules::knockback(int push, int strength) {
+	return static_cast<int>(std::clamp(call(m_rulesFile, "knockback", { Number(push), Number(strength) }, 0), ska::Integer{ 0 }, ska::Integer{ 2000 }));
+}
+
+unsigned int BattleRules::touchStun() {
+	return static_cast<unsigned int>(std::clamp(call(m_rulesFile, "touchStun", {}, 0), ska::Integer{ 0 }, ska::Integer{ 5000 }));
+}
+
+int BattleRules::touchPush() {
+	return static_cast<int>(std::clamp(call(m_rulesFile, "touchPush", {}, 0), ska::Integer{ 0 }, ska::Integer{ 2000 }));
+}
+
+int BattleRules::walkSpeed(int speed) {
+	return static_cast<int>(std::clamp(kept("walk " + std::to_string(speed), m_rulesFile, "walkSpeed", { Number(speed) }, 170), ska::Integer{ 0 }, ska::Integer{ 1000 }));
+}
+
+bool BattleRules::stormBrings(int roll) {
+	return callBool(m_encountersFile, "stormBrings", { Number(roll) }, false);
+}
+
+int BattleRules::stormSpecies(int level, int pick) {
+	return static_cast<int>(call(m_encountersFile, "stormSpecies", { Number(level), Number(pick) }, 25));
+}
+
+bool BattleRules::stormOnly(int species) {
+	const auto key = "storm only " + std::to_string(species);
+	auto found = m_values.find(key);
+	if (found == m_values.end()) {
+		found = m_values.emplace(key, callBool(m_encountersFile, "stormOnly", { Number(species) }, false) ? 1 : 0).first;
+	}
+	return found->second != 0;
+}
+
+bool BattleRules::baited(int roll) {
+	return callBool(m_encountersFile, "baited", { Number(roll) }, false);
+}
+
+int BattleRules::baitWeight(int rate, int weight) {
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_encountersFile, "baitWeight", { Number(rate), Number(weight) }, weight)));
+}
+
+unsigned int BattleRules::reactStep(const std::string& attitude, bool runs) {
+	return static_cast<unsigned int>(std::clamp(call(m_encountersFile, "reactStep", { Text(attitude), ska::NodeValue{ runs } }, 280), ska::Integer{ 50 }, ska::Integer{ 5000 }));
+}
+
+int BattleRules::flightSight() {
+	return static_cast<int>(std::clamp(call(m_encountersFile, "flightSight", {}, 4), ska::Integer{ 0 }, ska::Integer{ 14 }));
+}
+
+int BattleRules::brushRadius(int place, bool big, bool first, bool weak) {
+	const auto key = "brush " + std::to_string(place) + (big ? "b" : "") + (first ? "f" : "") + (weak ? "w" : "");
+	return static_cast<int>(std::clamp(kept(key, BrushFile, "radius", { Number(place), ska::NodeValue{ big }, ska::NodeValue{ first }, ska::NodeValue{ weak } }, 0), ska::Integer{ 0 }, ska::Integer{ 40 }));
 }

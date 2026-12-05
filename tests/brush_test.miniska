@@ -1,0 +1,13 @@
+# The brush of the trainer (Data/World/brush.miniska)
+Test = import "bind:std.native.test"
+Brush = import "wd:Data/World/brush"
+
+run = function(args: string[]) do
+	Test.equal((Brush.radius(0, false, false, false): string), "8", "in the valley")
+	Test.equal((Brush.radius(1, true, false, false): string), "11", "the big brush in a land")
+	Test.equal((Brush.radius(2, false, false, false): string), "5", "in the Beyond")
+	Test.equal((Brush.radius(3, false, false, false): string), "2", "on a Blank island")
+	Test.equal((Brush.radius(4, true, true, false): string), "0", "nothing in a blank hole")
+	Test.equal((Brush.radius(1, true, true, true): string), "20", "the first stroke")
+	Test.equal((Brush.radius(1, true, false, true): string), "2", "under a storm")
+end

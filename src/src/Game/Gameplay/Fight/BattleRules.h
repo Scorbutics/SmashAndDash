@@ -175,6 +175,34 @@ public:
 	std::string guardMessage(const std::string& name);
 	std::string banner(const std::string& event);
 	std::string bondVerdict(bool perfect);
+	// The words drawn at each frame (asked once, kept until forget) : a grade after a name, the level of a health panel, a
+	// Pokemon to switch to, the screen of a clash, a banner
+	const std::string& gradeName(const std::string& grade);
+	const std::string& panelLevel(int level, bool captured, bool knockedOut);
+	const std::string& choiceName(const std::string& name, int hp);
+	const std::string& clashWord(const std::string& event, int value = 0);
+	const std::string& keptBanner(const std::string& event);
+
+	// A hit that hurts (rules.miniska : "strength" its damage, 12 at most) : the stun, the push back ; one that only touches ;
+	// the walk of a Pokemon in a battle (kept)
+	unsigned int hitStun(int strength);
+	int knockback(int push, int strength);
+	unsigned int touchStun();
+	int touchPush();
+	int walkSpeed(int speed);
+	// The wild Pokemon on the map (encounters.miniska) : what a storm brings often, the species of the storms only (kept), a
+	// bait, the walk to or from the trainer and the sight of a fearful one (asked ahead : WorldState::react)
+	bool stormBrings(int roll);
+	int stormSpecies(int level, int pick);
+	bool stormOnly(int species);
+	bool baited(int roll);
+	int baitWeight(int rate, int weight);
+	unsigned int reactStep(const std::string& attitude, bool runs);
+	int flightSight();
+	// The radius the brush of the trainer paints (Data/World/brush.miniska ; kept)
+	int brushRadius(int place, bool big, bool first, bool weak);
+	// What is kept of the rules asked often is asked again (a battle starts : a script read again is seen)
+	void forget();
 
 	// The items (Data/Items/items.miniska) : what one is ("heal", "ball", "" : neither ; kept, asked each frame in a battle),
 	// the hit points it gives, the chance of a ball (percents of a pokeball)
@@ -233,6 +261,10 @@ private:
 	std::string m_textsFile;
 	std::string m_itemsFile;
 	std::unordered_map<int, std::string> m_itemKinds;
+	const std::string& word(const std::string& key, const std::string& function, std::vector<ska::NodeValue> arguments);
+	ska::Integer kept(const std::string& key, const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, ska::Integer fallback);
+	std::unordered_map<std::string, std::string> m_words;
+	std::unordered_map<std::string, ska::Integer> m_values;
 	std::unordered_set<std::string> m_reported;
 	int m_difficulty = Easy;
 };

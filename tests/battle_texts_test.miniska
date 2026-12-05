@@ -15,4 +15,12 @@ run = function(args: string[]) do
 	Test.equal(Texts.statusGiven("Pikachu", "none"), "", "no status")
 	Test.equal(Texts.status("burn"), "BRÛLURE", "over the fighter")
 	Test.equal(Texts.verdict(false), "BIEN", "not perfect")
+	Test.equal(Texts.mark("counter", 0), "Contre !", "a counter")
+	Test.equal(Texts.grade("leader"), "meneur", "the grade of a leader")
+	Test.equal(Texts.grade("ordinary"), "", "an ordinary one : nothing")
+	Test.equal(Texts.panelLevel(12, false, false), "N. 12", "the level on its panel")
+	Test.equal(Texts.panelLevel(12, true, true), "capturé", "caught")
+	Test.equal(Texts.choice("Pikachu", 30), "Pikachu  (30 PV)", "one that could come in")
+	Test.equal(Texts.clash("hits", 3), "3 COUPS !", "hits in a row")
+	Test.equal(Texts.clash("round", 2), "ROUND 2", "a round")
 end

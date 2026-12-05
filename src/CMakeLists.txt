@@ -165,7 +165,8 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Data/Battle/dash.miniska
 	${GAME_ROOT_DIR}/Data/Battle/texts.miniska
 	${GAME_ROOT_DIR}/Data/Items/items.miniska
-	${GAME_ROOT_DIR}/Data/Battle/backdrop.miniska)
+	${GAME_ROOT_DIR}/Data/Battle/backdrop.miniska
+	${GAME_ROOT_DIR}/Data/World/brush.miniska)
 file(GLOB_RECURSE GAME_SCRIPTS CONFIGURE_DEPENDS ${GAME_ROOT_DIR}/Levels/*.miniska ${GAME_ROOT_DIR}/Resources/*.miniska)
 # The agent scripts (run by tools/ska-console : tools/agent of the game and of the engine)
 file(GLOB AGENT_SCRIPTS CONFIGURE_DEPENDS ${GAME_ROOT_DIR}/tools/agent/*.miniska ${GAME_ROOT_DIR}/external/ska/tools/agent/*.miniska)

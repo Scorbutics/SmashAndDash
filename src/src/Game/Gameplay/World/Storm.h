@@ -58,9 +58,6 @@ public:
 	// Its heart : an alpha, its guards (the pack HeartPack), those it calls (the next packs). None of them is kept with its chunk
 	static constexpr int HeartPack = 900000;
 	static constexpr bool Mine(int pack) { return pack >= HeartPack && pack <= HeartPack + 10000; }
-	// Met in the storms only (the dungeon of the storms apart) ; the share of the ordinary ones that are Pikachu, Raichu there (percents)
-	static constexpr bool Only(int species) { return species == 81 || species == 82 || species == 100 || species == 101 || species == 125; }
-	static constexpr int Brought = 30;
 	// They see the player from as far (blocks)
 	static constexpr int WaveSight = 16;
 	std::optional<std::pair<float, float>> heartAt() const;

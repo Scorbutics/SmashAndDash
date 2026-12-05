@@ -1,4 +1,5 @@
 #pragma once
+#include "../Mobs/WildPokemonComponent.h"
 #include "../Control/Endurance.h"
 #include <chipmunk/chipmunk.h>
 #include <utility>
@@ -214,6 +215,9 @@ public:
 	// Running is loud (Data/Battle/encounters heard) : the sight of a wild Pokemon toward the trainer, its own one (blocks) farther while the
 	// trainer runs in a zone well above its team ; refreshed twice a second
 	int heardFar(int sight) const;
+	// A wild Pokemon walks to or from the trainer by its attitude (Data/Battle/encounters.miniska reactStep, flightSight) ;
+	// "sight" : how far an aggressive one sees (blocks)
+	void react(GridMovementComponent& grid, WildPokemonComponent::Attitude attitude, ska::EntityId trainer, int sight);
 	void refreshHeard(unsigned int ellapsedTime);
 	// The new stages since the last call (the notices to show)
 	std::vector<std::pair<int, Carnet::Stage>> takeCarnetNews();
@@ -502,6 +506,10 @@ private:
 	// The safe areas of the villages by their cell (x0, y0, x1, y1 ; none : no village there), the margin
 	std::map<std::pair<int, int>, std::optional<std::array<int, 4>>> m_villageAreas;
 	std::optional<int> m_villageMargin;
+	// The walk of the wild Pokemon (react), asked as the village margin, the trainer walking or running ; before : plain ones
+	unsigned int m_chargeStep[2] = { 280, 280 };
+	unsigned int m_flightStep[2] = { 280, 280 };
+	int m_flightSight = 4;
 	unsigned int m_villageCount = 0;
 	ska::scripting::EntityHandles m_entityHandles;
 

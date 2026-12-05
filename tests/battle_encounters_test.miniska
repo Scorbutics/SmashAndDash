@@ -82,4 +82,14 @@ run = function(args: string[]) do
 	Test.equal((Encounters.fleeTime(30): string), "4000", "never more than 4 s")
 	# Running is loud : seen twice as far 4 levels below the zone and more
 	Test.equal((Encounters.heard(0): string) + " " + (Encounters.heard(3): string) + " " + (Encounters.heard(4): string) + " " + (Encounters.heard(12): string), "100 100 200 200", "running is loud far below the zone")
+	Test.check(Encounters.stormBrings(29) && !Encounters.stormBrings(30), "a storm brings its own 30 in 100")
+	Test.equal((Encounters.stormSpecies(30, 0): string), "26", "Raichu in a strong zone, 1 in 3")
+	Test.equal((Encounters.stormSpecies(29, 0): string), "25", "Pikachu else")
+	Test.check(Encounters.stormOnly(125) && !Encounters.stormOnly(25), "the species of the storms only")
+	Test.check(Encounters.baited(69) && !Encounters.baited(70), "a bait : 70 in 100")
+	Test.equal((Encounters.baitWeight(100, 10): string), "15", "a rare one half as often again")
+	Test.equal((Encounters.baitWeight(45, 10): string), "10", "not the rarest")
+	Test.equal((Encounters.reactStep("aggressive", true): string), "230", "it charges who can run")
+	Test.equal((Encounters.reactStep("fearful", false): string), "190", "it runs away")
+	Test.equal((Encounters.flightSight(): string), "4", "a fearful one sees")
 end

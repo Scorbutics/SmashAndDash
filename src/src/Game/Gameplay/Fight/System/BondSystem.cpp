@@ -114,7 +114,7 @@ bool BondSystem::preparing() const {
 void BondSystem::duel() {
 	m_stage.bond = 0;
 	m_stage.duelAsked = true;
-	MarkText(m_entities, m_stage, m_stage.player, "Duel !", 1);
+	MarkText(m_entities, m_stage, m_stage.player, m_worldState.getBattleRules().mark("duel"), 1);
 	m_stage.sound(BattleSound::BondRelease);
 	SLOG(ska::LogLevel::Info) << "Battle : the trainer calls, Duel";
 }
@@ -139,8 +139,9 @@ void BondSystem::rescue() {
 		fighter.clearStatus();
 	}
 	m_stage.bond = 0;
-	MarkText(m_entities, m_stage, m_stage.player, "Tiens bon !", 1);
-	m_stage.say("Tiens bon !", 1400);
+	const auto words = m_worldState.getBattleRules().mark("hold");
+	MarkText(m_entities, m_stage, m_stage.player, words, 1);
+	m_stage.say(words, 1400);
 	m_stage.shake(140, 4);
 	m_stage.sound(BattleSound::BondRelease);
 	SLOG(ska::LogLevel::Info) << "Battle : the trainer calls, Tiens bon";
@@ -225,7 +226,7 @@ void BondSystem::refresh(unsigned int ellapsedTime) {
 			} else {
 				// (A skill asked while the Pokemon cannot : told, the call goes on)
 				if (m_chosen >= 0) {
-					MarkText(m_entities, m_stage, m_stage.player, "Pas maintenant !", 2);
+					MarkText(m_entities, m_stage, m_stage.player, m_worldState.getBattleRules().mark("notNow"), 2);
 				}
 				m_stage.bondCall -= ellapsedTime;
 			}

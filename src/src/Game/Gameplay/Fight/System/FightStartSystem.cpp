@@ -113,7 +113,7 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 		auto* grid = m_componentPossibleAccessor.get<GridMovementComponent>(entityId);
 		if (grid != nullptr) {
 			// (Running is loud : seen from farther in a zone well above the team, WorldState::heardFar)
-			ReactToPlayer(*grid, wild.calm > 0 ? WildPokemonComponent::Attitude::Passive : wild.attitude, *trainer, m_worldScene.trainerRuns(), m_worldScene.heardFar(wild.sight));
+			m_worldScene.react(*grid, wild.calm > 0 ? WildPokemonComponent::Attitude::Passive : wild.attitude, *trainer, m_worldScene.heardFar(wild.sight));
 			grid->around = dungeon;
 			// (Called by the heart of a storm : it sees the player through its fog)
 			if (wild.pack > Storm::HeartPack && Storm::Mine(wild.pack)) {

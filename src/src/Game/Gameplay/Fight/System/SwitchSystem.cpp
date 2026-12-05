@@ -37,7 +37,7 @@ bool SwitchSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 void SwitchSystem::open(bool relay) {
 	auto choices = m_stage.bench ? m_stage.bench() : std::vector<BenchMember>{};
 	if (choices.empty()) {
-		MarkText(m_entities, m_stage, m_stage.player, "Personne d'autre !", 2);
+		MarkText(m_entities, m_stage, m_stage.player, m_rules.mark("nobody"), 2);
 		return;
 	}
 	m_stage.swap.choices = std::move(choices);
@@ -69,7 +69,7 @@ void SwitchSystem::perform(int teamIndex, bool relay) {
 	}
 	// The relay : it comes in attacking, its strongest hit, not interrupted
 	m_stage.bond = 0;
-	m_stage.say("Relais !", 1400);
+	m_stage.say(m_rules.mark("relay"), 1400);
 	const auto& skills = m_entities.getComponent<SkillsHolderComponent>(m_stage.player).skills;
 	auto best = -1;
 	for (auto i = 0; i < static_cast<int>(skills.size()); i++) {
@@ -130,7 +130,7 @@ void SwitchSystem::refresh(unsigned int ellapsedTime) {
 	const auto& fighter = m_componentAccessor.get<FighterComponent>(m_stage.player);
 	if (pressed) {
 		if (swap.cooldown > 0 || fighter.busy()) {
-			MarkText(m_entities, m_stage, m_stage.player, "Pas maintenant !", 2);
+			MarkText(m_entities, m_stage, m_stage.player, m_rules.mark("notNow"), 2);
 		} else {
 			open(false);
 		}
