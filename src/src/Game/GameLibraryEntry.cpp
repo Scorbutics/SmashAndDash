@@ -9,6 +9,7 @@
 #include "Core/Exceptions/TerminateProcessException.h"
 #include "Graphic/SDLFont.h"
 #include "GUI/GUI.h"
+#include "Core/SDLAssets.h"
 
 #if defined(_WIN32)
 #define SKA_GAME_EXPORT extern "C" __declspec(dllexport)
@@ -24,6 +25,8 @@ namespace {
 }
 
 SKA_GAME_EXPORT void init() {
+	// The files read through SDL where the platform needs it (the package of an Android app ; SKA_ASSETS=sdl), before any is read
+	ska::UseSDLAssets();
 	// The game resources are in the game directory, not in the ska "resources" one
 	ska::SDLFont::DEFAULT_FONT_FILE = "Fonts/FiraSans-Medium.ttf";
 	// The titles, the notes (Ui::TextStyle::font)

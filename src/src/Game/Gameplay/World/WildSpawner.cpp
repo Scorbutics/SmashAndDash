@@ -25,6 +25,7 @@
 #include "Core/Utils/RectangleUtils.h"
 #include "Core/Rectangle.h"
 #include "Base/IO/Readers/IniReader.h"
+#include "Base/IO/Assets.h"
 #include "AI/IARandomMovementComponent.h"
 #include "AI/IADefinedMovementComponent.h"
 #include "WorldState.h"
@@ -544,13 +545,12 @@ const std::vector<WildSpawner::Species>& WildSpawner::species() {
 		return m_species;
 	}
 	const auto spawns = ska::IniReader{ "./Data/Battle/spawns.ini" };
-	auto error = std::error_code{};
-	for (const auto& entry : std::filesystem::directory_iterator{ "./Data/Monsters", error }) {
-		const auto name = entry.path().stem().string();
-		if (entry.path().extension() != ".ini" || name.empty() || name.find_first_not_of("0123456789") != std::string::npos) {
+	for (const auto& file : ska::Assets::list("./Data/Monsters")) {
+		const auto name = std::filesystem::path{ file }.stem().string();
+		if (std::filesystem::path{ file }.extension() != ".ini" || name.empty() || name.find_first_not_of("0123456789") != std::string::npos) {
 			continue;
 		}
-		const auto data = ska::IniReader{ entry.path().string() };
+		const auto data = ska::IniReader{ "./Data/Monsters/" + file };
 		const auto text = [&data](const std::string& key) { return data.exists(key) ? data.get<std::string>(key) : std::string{}; };
 		auto s = Species{};
 		s.id = std::stoi(name);

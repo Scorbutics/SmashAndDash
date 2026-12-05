@@ -17,6 +17,7 @@
 #include "Climb.h"
 #include "Noise.h"
 #include "../MapNames.h"
+#include "Base/IO/Assets.h"
 
 namespace fs = std::filesystem;
 
@@ -68,7 +69,7 @@ struct worldgen::InfiniteWriter::Built {
 };
 
 std::optional<std::int64_t> worldgen::InfiniteSeed(const std::string& folder) {
-	auto in = std::ifstream{ (fs::path{ folder } / InfiniteFile).string() };
+	auto in = ska::Assets::stream((fs::path{ folder } / InfiniteFile).string());
 	auto line = std::string{};
 	while (std::getline(in, line)) {
 		if (line.rfind("seed=", 0) == 0) {
@@ -98,7 +99,7 @@ void worldgen::InfiniteWriter::prepare() {
 	// (Looked for once, kept in the world)
 	const auto fordFile = (fs::path{ m_folder } / "ford.txt").string();
 	{
-		auto in = std::ifstream{ fordFile };
+		auto in = ska::Assets::stream(fordFile);
 		auto ford = dungeon::Ford{};
 		auto count = std::size_t{ 0 };
 		if (in >> ford.region.first >> ford.region.second >> ford.end.first >> ford.end.second >> ford.water >> count) {
@@ -129,16 +130,16 @@ void worldgen::InfiniteWriter::prepare() {
 	m_dungeons = dungeon::LoadCatalog(m_resources.dungeons);
 	auto data = std::make_unique<Data>();
 	const auto root = m_resources.root + "/Worldgen";
-	auto shapesFile = std::ifstream{ root + "/shapes.txt" };
-	auto index = std::ifstream{ root + "/tiles.txt" };
+	auto shapesFile = ska::Assets::stream(root + "/shapes.txt");
+	auto index = ska::Assets::stream(root + "/tiles.txt");
 	if (!shapesFile || !index) {
 		throw std::runtime_error{ "worldgen : no " + root + "/shapes.txt or tiles.txt" };
 	}
 	data->shapes = Shapes::Parse(shapesFile);
 	data->templates = LoadRoomTemplates(root + "/rooms");
-	auto paintedIndex = std::ifstream{ root + "/painted.txt" };
+	auto paintedIndex = ska::Assets::stream(root + "/painted.txt");
 	if (paintedIndex.good()) {
-		auto masksIndex = std::ifstream{ root + "/masks.txt" };
+		auto masksIndex = ska::Assets::stream(root + "/masks.txt");
 		if (masksIndex.good()) {
 			data->atlas = std::make_unique<Atlas>(ReadPng(root + "/tiles.png"), index, ReadPng(root + "/painted.png"), paintedIndex, ReadPng(root + "/masks.png"), masksIndex);
 		} else {
@@ -793,7 +794,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		auto kept = std::string{};
 		auto dropped = 0;
 		{
-			auto in = std::ifstream{ path };
+			auto in = ska::Assets::stream(path);
 			for (auto line = std::string{}; std::getline(in, line);) {
 				auto words = std::istringstream{ line };
 				auto x = 0, y = 0;

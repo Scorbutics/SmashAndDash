@@ -14,6 +14,7 @@
 #include "Game/Gameplay/World/Generation/InfiniteFiles.h"
 #include "Game/Gameplay/World/Chunks/ChunkGenerator.h"
 #include "SaveSlots.h"
+#include "Base/IO/Assets.h"
 
 SavegameManager::SavegameManager(ska::EntityManager& em, PokemonGameEventDispatcher& ged, const std::string& filename):
 	m_entityManager(em),
@@ -69,7 +70,7 @@ void SavegameManager::loadGame(const std::string& pathname) {
 // variables.ini : the [Variable] section, "name=value" (the numbered variables of the old scripts are named "%00001"...)
 void SavegameManager::loadVariables() {
 	m_game_variables.clear();
-	auto file = std::ifstream{ SaveDirectory() + m_pathname + "/variables.ini" };
+	auto file = ska::Assets::stream(SaveDirectory() + m_pathname + "/variables.ini");
 	auto line = std::string{};
 	auto inVariables = false;
 	while (std::getline(file, line)) {

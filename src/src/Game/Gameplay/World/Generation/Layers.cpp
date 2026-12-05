@@ -9,6 +9,7 @@
 #include "Layers.h"
 #include "Noise.h"
 #include "../MapNames.h"
+#include "Base/IO/Assets.h"
 
 namespace {
 	using namespace worldgen;
@@ -241,16 +242,14 @@ worldgen::RoomTemplate worldgen::RoomTemplate::Parse(const std::string& name, st
 
 std::vector<worldgen::RoomTemplate> worldgen::LoadRoomTemplates(const std::string& directory) {
 	auto names = std::vector<std::string>{};
-	for (const auto& entry : std::filesystem::directory_iterator{ directory }) {
-		const auto file = entry.path().filename().string();
-		if (entry.path().extension() == ".txt") {
+	for (const auto& file : ska::Assets::list(directory)) {
+		if (std::filesystem::path{ file }.extension() == ".txt") {
 			names.push_back(file);
 		}
 	}
-	std::sort(names.begin(), names.end());
 	auto out = std::vector<RoomTemplate>{};
 	for (const auto& file : names) {
-		auto in = std::ifstream{ directory + "/" + file };
+		auto in = ska::Assets::stream(directory + "/" + file);
 		out.push_back(RoomTemplate::Parse(file.substr(0, file.size() - 4), in));
 	}
 	return out;

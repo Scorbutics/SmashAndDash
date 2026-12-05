@@ -3,6 +3,7 @@
 #include <functional>
 #include <set>
 #include <stdexcept>
+#include "Base/IO/Assets.h"
 
 namespace {
 	std::string Trim(const std::string& text) {
@@ -52,7 +53,7 @@ namespace {
 
 	// The "key=value" lines of a file ("; ..." a comment, "[...]" a section), each given to "read" : an error tells where
 	void Read(const std::string& path, const std::function<void(const std::string&, const std::string&)>& read) {
-		auto in = std::ifstream{ path };
+		auto in = ska::Assets::stream(path);
 		if (!in) {
 			throw std::runtime_error{ path + " : cannot be read" };
 		}

@@ -8,6 +8,7 @@
 #include <set>
 #include <tuple>
 #include "../Generation/Noise.h"
+#include "Base/IO/Assets.h"
 
 namespace {
 	using worldgen::Block;
@@ -958,7 +959,7 @@ std::optional<borders::Plan> borders::Load(std::istream& in) {
 std::optional<borders::Plan> borders::LoadOrFit(const std::string& folder, worldgen::Infinite& world) {
 	const auto path = folder + "/" + File;
 	{
-		auto in = std::ifstream{ path };
+		auto in = ska::Assets::stream(path);
 		auto word = std::string{};
 		if (in >> word && word == "none") {
 			return std::nullopt;
@@ -972,7 +973,6 @@ std::optional<borders::Plan> borders::LoadOrFit(const std::string& folder, world
 			if (!with.addIslands(world)) {
 				return plan;
 			}
-			in.close();
 			{
 				auto out = std::ofstream{ path + ".part" };
 				Save(with.plan(), out);

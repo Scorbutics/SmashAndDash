@@ -72,6 +72,7 @@
 #include "Core/ECS/Basics/Graphic/AnimationComponent.h"
 #include "MapNames.h"
 #include "Sizes.h"
+#include "Base/IO/Assets.h"
 
 //#define PKMN_DRAW_DBG_SHAPES
 
@@ -370,7 +371,7 @@ void WorldState::placeRack() {
 	if (outdoors()) {
 		return;
 	}
-	auto events = std::ifstream{ MapDirectory(getMapName()) + "/" + getMapName() + "E.txt" };
+	auto events = ska::Assets::stream(MapDirectory(getMapName()) + "/" + getMapName() + "E.txt");
 	auto counter = std::optional<std::array<int, 4>>{};
 	for (auto line = std::string{}; std::getline(events, line);) {
 		if (line.find("Levels/pokescript.miniska") == std::string::npos) {
@@ -537,7 +538,7 @@ const borders::Borders* WorldState::bordersOf() const {
 
 bool WorldState::waterOnly(const int species) {
 	const auto file = "./Data/Monsters/" + std::to_string(species) + ".ini";
-	if (!std::ifstream{ file }.good()) {
+	if (!ska::Assets::exists(file)) {
 		return false;
 	}
 	const auto data = ska::IniReader{ file };
@@ -745,7 +746,7 @@ bool WorldState::restore(const std::string& name) {
 	m_bag.load(m_saveManager.getPathName());
 	m_carnet.load(m_saveManager.getPathName());
 	{
-		auto file = std::ifstream{ save.string() + "/painted.txt" };
+		auto file = ska::Assets::stream(save.string() + "/painted.txt");
 		m_painted.load(file);
 	}
 	m_storm->load();
@@ -980,7 +981,7 @@ void WorldState::updateEndurance(const unsigned int ellapsedTime) {
 		const auto bx = static_cast<int>((player->x + size / 2.F) / size), by = static_cast<int>((player->y + size * 0.75F) / size);
 		const auto onCrevasse = peak >= 0 && m_streamer->footingAt(bx, by) == WorldStreamer::Crevasse;
 		if (onCrevasse && !m_onCrevasse) {
-			auto in = std::ifstream{ WorldDirectory() + m_streamer->caveOf(bx, by) + ".entry" };
+			auto in = ska::Assets::stream(WorldDirectory() + m_streamer->caveOf(bx, by) + ".entry");
 			auto map = std::string{};
 			auto x = 0, y = 0;
 			if (in >> map >> x >> y) {
@@ -1462,7 +1463,7 @@ ska::Point<int> WorldState::reinit(const std::string& map, const std::optional<s
 	if (!m_recordsLoaded) {
 		m_chunkEntities->load(SaveDirectory() + m_saveManager.getPathName());
 		m_recordsLoaded = true;
-		auto file = std::ifstream{ SaveDirectory() + m_saveManager.getPathName() + "/painted.txt" };
+		auto file = ska::Assets::stream(SaveDirectory() + m_saveManager.getPathName() + "/painted.txt");
 		m_painted.load(file);
 		m_storm->load();
 	}

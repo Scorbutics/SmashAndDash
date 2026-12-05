@@ -5,10 +5,12 @@
 #include <cstdlib>
 #include <tuple>
 #include <filesystem>
+#include <fstream>
 #include <random>
 #include "SaveSlots.h"
 #include "SavePaths.h"
 #include "Base/IO/Readers/IniReader.h"
+#include "Base/IO/Assets.h"
 #include "Game/Gameplay/World/Generation/Files.h"
 #include "Game/Gameplay/World/Generation/Climate.h"
 #include "../World/Chunks/ChunkGrid.h"
@@ -16,6 +18,18 @@
 
 namespace {
 	namespace fs = std::filesystem;
+	// The files of a folder of the game (its data : ska::Assets, the package of an Android app) copied into a folder written
+	void CopyFromAssets(const std::string& from, const fs::path& to) {
+		fs::create_directories(to);
+		for (const auto& name : ska::Assets::list(from)) {
+			if (const auto file = ska::Assets::read(from + "/" + name)) {
+				auto out = std::ofstream{ to / name, std::ios::binary };
+				out << *file;
+			} else {
+				CopyFromAssets(from + "/" + name, to / name);
+			}
+		}
+	}
 	struct SaveSlotsLog {};
 
 	std::string Trainer(const std::string& name) {
@@ -102,8 +116,7 @@ std::int64_t SaveSlots::NewSeed() {
 
 void SaveSlots::Create(const std::string& name, std::int64_t seed) {
 	const auto save = fs::path{ SaveDirectory() + name };
-	fs::create_directories(save);
-	fs::copy("./Data/Saves/new_game", save, fs::copy_options::recursive | fs::copy_options::overwrite_existing);
+	CopyFromAssets("./Data/Saves/new_game", save);
 	auto reader = ska::IniReader{ Trainer(name) };
 	reader.set("World generate", true);
 	reader.set("World seed", static_cast<long long>(seed));

@@ -5,6 +5,7 @@
 #include <fstream>
 #include "Base/IO/Readers/IniReader.h"
 #include "InventoryEvent.h"
+#include "Base/IO/Assets.h"
 
 Bag::Bag(PokemonGameEventDispatcher& ged) :
 	m_ged(ged) {
@@ -121,7 +122,7 @@ void Bag::notify() {
 
 std::optional<ItemData> Bag::data(int item) {
 	const auto file = "./Data/Items/" + std::to_string(item) + ".ini";
-	if (!std::ifstream{ file }.good()) {
+	if (!ska::Assets::exists(file)) {
 		return {};
 	}
 	const auto reader = ska::IniReader{ file };

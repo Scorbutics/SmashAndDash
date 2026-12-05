@@ -31,6 +31,7 @@
 #include "Generation/Noise.h"
 #include "MapNames.h"
 #include "Sizes.h"
+#include "Base/IO/Assets.h"
 
 using streamer::Surface;
 using streamer::SummerCrossing;
@@ -45,7 +46,7 @@ namespace {
 
 	// The size (blocks) of a map : of its ground layer
 	ska::Point<int> MapSize(const std::string& name) {
-		auto file = std::ifstream{ MapDirectory(name) + "/" + name + ".bmp", std::ios::binary };
+		auto file = ska::Assets::stream(MapDirectory(name) + "/" + name + ".bmp");
 		unsigned char header[26] = {};
 		if (!file.read(reinterpret_cast<char*>(header), sizeof(header))) {
 			ska::ExceptionTrigger<ska::CorruptedFileException>("No map " + name + " in " + WorldDirectory());
@@ -58,7 +59,7 @@ namespace {
 	}
 
 	bool IsMap(const std::string& name) {
-		return std::ifstream{ MapIni(name) }.good();
+		return ska::Assets::exists(MapIni(name));
 	}
 
 	// A region after the other, in the order they come first : the writer keeps only a few regions built, going from one to
@@ -180,7 +181,7 @@ bool WorldStreamer::icedStair(const int x, const int y) const {
 	const auto region = worldgen::RegionOf(x, y);
 	auto found = m_icedStairs.find({ region.first, region.second });
 	if (found == m_icedStairs.end()) {
-		auto in = std::ifstream{ WorldDirectory() + "peak_" + std::to_string(region.first) + "_" + std::to_string(region.second) + ".txt" };
+		auto in = ska::Assets::stream(WorldDirectory() + "peak_" + std::to_string(region.first) + "_" + std::to_string(region.second) + ".txt");
 		if (!in) {
 			return false;
 		}
@@ -391,7 +392,7 @@ chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
 	}
 	auto moat = m_moats.find(region);
 	if (moat == m_moats.end()) {
-		auto in = std::ifstream{ WorldDirectory() + dungeon::MoatFile(region.first, region.second) };
+		auto in = ska::Assets::stream(WorldDirectory() + dungeon::MoatFile(region.first, region.second));
 		auto at = ska::Point<int>{};
 		moat = m_moats.emplace(region, in >> at.x >> at.y ? std::optional{ at } : std::nullopt).first;
 	}
@@ -707,7 +708,7 @@ void WorldStreamer::commit(Staged staged) {
 		m_arrived.push_back(c);
 	} else if (mapnames::IsRoom(name)) {
 		auto kind = std::string{ atelier ? "atelier" : "house" };
-		auto events = std::ifstream{ directory + "/" + name + "E.txt" };
+		auto events = ska::Assets::stream(directory + "/" + name + "E.txt");
 		for (auto line = std::string{}; !atelier && std::getline(events, line);) {
 			if (line.find("pokescript") != std::string::npos) {
 				kind = "center";

@@ -7,6 +7,7 @@
 #include "../../Utils/IDs.h"
 #include "Graphic/SDLSurface.h"
 #include "MemoryPictures.h"
+#include "Base/IO/Assets.h"
 
 namespace {
 	constexpr unsigned int SlideTime = 160;
@@ -25,7 +26,7 @@ const ska::Texture* Ui::ScreenPainter::charset(int monster) const {
 	auto found = m_charsets.find(monster);
 	if (found == m_charsets.end()) {
 		const auto path = ska::SpritePath::getInstance().getPath(SPRITEBANK_CHARSET, monster);
-		found = m_charsets.emplace(monster, std::ifstream{ path }.good() ? std::optional<ska::Texture>{ ska::Texture{ path } } : std::nullopt).first;
+		found = m_charsets.emplace(monster, ska::Assets::exists(path) ? std::optional<ska::Texture>{ ska::Texture{ path } } : std::nullopt).first;
 	}
 	return found->second.has_value() ? &*found->second : nullptr;
 }
@@ -48,7 +49,7 @@ const ska::Texture* Ui::ScreenPainter::picture(const std::string& file) const {
 		found = m_pictures.emplace(file, std::move(texture)).first;
 	}
 	if (found == m_pictures.end()) {
-		found = m_pictures.emplace(file, std::ifstream{ file }.good() ? std::optional<ska::Texture>{ ska::Texture{ file } } : std::nullopt).first;
+		found = m_pictures.emplace(file, ska::Assets::exists(file) ? std::optional<ska::Texture>{ ska::Texture{ file } } : std::nullopt).first;
 	}
 	return found->second.has_value() ? &*found->second : nullptr;
 }

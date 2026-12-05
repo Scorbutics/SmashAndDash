@@ -79,6 +79,7 @@
 #include "Game/Gameplay/Fight/BattleStage.h"
 #include "../Gameplay/World/Sizes.h"
 #include "../Gameplay/World/WildSpawner.h"
+#include "Base/IO/Assets.h"
 
 using ska::scripting::Bind;
 using ska::scripting::ToInt;
@@ -545,7 +546,7 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		// (a chunk of an infinite world : written when the player comes)
 		const auto chunk = chunks::Parse(mapName);
 		const auto infinite = chunk && chunk->x < worldgen::WorldChunks && chunk->y < worldgen::WorldChunks && worldgen::InfiniteSeed(WorldDirectory());
-		if (!infinite && !std::ifstream{ MapIni(mapName) }.good()) {
+		if (!infinite && !ska::Assets::exists(MapIni(mapName))) {
 			throw std::runtime_error("no map " + std::string{ mapName });
 		}
 		auto mapEvent = MapEvent{ MapEventType::Switch_Map };
@@ -737,7 +738,7 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	});
 	Bind(m_builder, "landmark", [](const std::string& name) {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
-		auto in = std::ifstream{ WorldDirectory() + name + ".landmark" };
+		auto in = ska::Assets::stream(WorldDirectory() + name + ".landmark");
 		auto x = 0, y = 0;
 		if (in >> x >> y) {
 			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(x) });
@@ -1001,7 +1002,7 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	Bind(m_builder, "addPokemon", [&vm, &worldState](int id) {
 		return AfterStep(vm, [&worldState, id]() {
 		const auto dataFile = "./Data/Monsters/" + std::to_string(id) + ".ini";
-		if (!std::ifstream{ dataFile }.good()) {
+		if (!ska::Assets::exists(dataFile)) {
 			SLOG_STATIC(ska::LogLevel::Warn, GameScriptModule) << "Script : no data for the pokemon " << id << " (" << dataFile << ")";
 			return ska::NodeValue{ false };
 		}
@@ -1118,7 +1119,7 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	});
 	Bind(m_builder, "speciesOf", [](int id) {
 		const auto file = "./Data/Monsters/" + std::to_string(id) + ".ini";
-		if (!std::ifstream{ file }.good()) {
+		if (!ska::Assets::exists(file)) {
 			return ska::NodeValue{ std::make_shared<std::string>() };
 		}
 		const auto data = ska::IniReader{ file };
@@ -1364,7 +1365,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 			throw std::runtime_error("a battle needs at least one wild pokemon");
 		}
 		for (const auto& [monster, level] : monsters) {
-			if (!std::ifstream{ "./Data/Monsters/" + std::to_string(monster) + ".ini" }.good()) {
+			if (!ska::Assets::exists("./Data/Monsters/" + std::to_string(monster) + ".ini")) {
 				throw std::runtime_error("no data for the pokemon " + std::to_string(monster) + " (Data/Monsters)");
 			}
 		}
@@ -1443,7 +1444,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		const auto grade = GradeFromName(ToString(params[2]));
 		const auto monster = ToInt(params[0]);
 		const auto base = ToInt(params[1]);
-		if (!std::ifstream{ "./Data/Monsters/" + std::to_string(monster) + ".ini" }.good()) {
+		if (!ska::Assets::exists("./Data/Monsters/" + std::to_string(monster) + ".ini")) {
 			throw std::runtime_error("no data for the pokemon " + std::to_string(monster) + " (Data/Monsters)");
 		}
 		const auto battles = std::make_shared<std::optional<int>>();
@@ -1768,7 +1769,7 @@ CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	Bind(m_builder, "types", [](int species) {
 		auto values = std::make_shared<ska::NodeValueArrayRaw>();
 		const auto file = "./Data/Monsters/" + std::to_string(species) + ".ini";
-		if (std::ifstream{ file }.good()) {
+		if (ska::Assets::exists(file)) {
 			const auto data = ska::IniReader{ file };
 			for (const auto* key : { "Description type1", "Description type2" }) {
 				if (data.exists(key) && data.get<std::string>(key) != "Aucun") {
@@ -1965,7 +1966,7 @@ ScreenScriptModule::ScreenScriptModule(ska::scripting::ScriptVM& vm, WorldState&
 		return add(std::move(made));
 	});
 	Bind(m_builder, "exists", [](const std::string& file) {
-		return ska::NodeValue{ std::ifstream{ file }.good() };
+		return ska::NodeValue{ ska::Assets::exists(file) };
 	});
 	Bind(m_builder, "paragraph", [node, add](const ska::NodeValue& parent, const std::string& value, int lettersValue, int lineHeightValue, int size, const std::string& color, int x, int y) {
 		// (The big texts : fewer letters a line, higher lines)

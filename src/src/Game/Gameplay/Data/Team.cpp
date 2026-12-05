@@ -9,6 +9,7 @@
 #include "Base/IO/Files/FileUtils.h"
 #include "../Fight/BattleRules.h"
 #include <algorithm>
+#include "Base/IO/Assets.h"
 
 Team::Team(std::string saveName) :
 	m_directory(SaveDirectory() + std::move(saveName) + "/Team/") {
@@ -22,8 +23,7 @@ Team Team::Box(const std::string& saveName) {
 }
 
 std::string Team::read(int index) const {
-	auto in = std::ifstream{ file(index), std::ios::binary };
-	return std::string{ std::istreambuf_iterator<char>{ in }, std::istreambuf_iterator<char>{} };
+	return ska::Assets::read(file(index)).value_or(std::string{});
 }
 
 void Team::write(int index, const std::string& content) const {
@@ -85,14 +85,14 @@ std::string Team::file(int index) const {
 
 int Team::size() const {
 	auto index = 0;
-	while (index < m_max && std::ifstream{ file(index) }.good()) {
+	while (index < m_max && ska::Assets::exists(file(index))) {
 		index++;
 	}
 	return index;
 }
 
 std::optional<TeamMember> Team::member(int index) const {
-	if (index < 0 || index >= m_max || !std::ifstream{ file(index) }.good()) {
+	if (index < 0 || index >= m_max || !ska::Assets::exists(file(index))) {
 		return {};
 	}
 	const auto reader = ska::IniReader{ file(index) };
@@ -111,7 +111,7 @@ std::optional<TeamMember> Team::member(int index) const {
 
 void Team::setMember(int index, const TeamMember& member) {
 	// A new member : its file does not exist yet (the reader of a missing file throws)
-	auto reader = std::ifstream{ file(index) }.good() ? ska::IniReader{ file(index) } : ska::IniReader{};
+	auto reader = ska::Assets::exists(file(index)) ? ska::IniReader{ file(index) } : ska::IniReader{};
 	reader.set("Data id", member.id);
 	reader.set("Data experience", member.experience);
 	reader.set("Stats hp", member.hp < 0 ? 0 : member.hp);
@@ -146,8 +146,7 @@ bool Team::move(int from, int to) {
 	// The files as they are (every field of a Pokemon goes with it)
 	auto files = std::vector<std::string>{};
 	for (auto index = 0; index < count; index++) {
-		auto in = std::ifstream{ file(index), std::ios::binary };
-		files.emplace_back(std::istreambuf_iterator<char>{ in }, std::istreambuf_iterator<char>{});
+		files.push_back(ska::Assets::read(file(index)).value_or(std::string{}));
 	}
 	auto moved = std::move(files[static_cast<std::size_t>(from)]);
 	files.erase(files.begin() + from);

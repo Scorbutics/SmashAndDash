@@ -7,6 +7,7 @@
 #include "ChunkGenerator.h"
 #include "../Generation/InfiniteFiles.h"
 #include "../Generation/Stop.h"
+#include "Base/IO/Assets.h"
 #ifdef __EMSCRIPTEN__
 #include <filesystem>
 #endif
@@ -21,8 +22,8 @@ namespace {
 			}
 			return;
 		}
-		auto in = std::ifstream{ path, std::ios::binary };
-		files.emplace_back(path.lexically_normal().generic_string(), std::vector<std::uint8_t>(std::istreambuf_iterator<char>{ in }, std::istreambuf_iterator<char>{}));
+		const auto file = ska::Assets::read(path.string()).value_or(std::string{});
+		files.emplace_back(path.lexically_normal().generic_string(), std::vector<std::uint8_t>(file.begin(), file.end()));
 	}
 }
 

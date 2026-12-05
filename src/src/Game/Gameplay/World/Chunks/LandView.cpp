@@ -8,6 +8,7 @@
 #include "ChunkImages.h"
 #include "../MapNames.h"
 #include "../Sizes.h"
+#include "Base/IO/Assets.h"
 
 using chunks::LandView;
 
@@ -18,8 +19,8 @@ namespace {
 	std::uint32_t Colour(const std::uint8_t* p) { return (static_cast<std::uint32_t>(p[0]) << 16U) | (static_cast<std::uint32_t>(p[1]) << 8U) | p[2]; }
 	constexpr std::uint32_t White = 0xFFFFFF, Key = 0xBE97FF;
 	std::vector<std::uint8_t> File(const std::string& path) {
-		auto in = std::ifstream{ path, std::ios::binary };
-		return { std::istreambuf_iterator<char>{ in }, {} };
+		const auto file = ska::Assets::read(path);
+		return file ? std::vector<std::uint8_t>(file->begin(), file->end()) : std::vector<std::uint8_t>{};
 	}
 	float Smooth(const float a, const float b, const float x) {
 		const auto t = std::clamp((x - a) / (b - a), 0.F, 1.F);
@@ -59,7 +60,7 @@ bool LandView::draw(const int cx, const int cy) {
 	const auto name = mapnames::Chunk(cx, cy);
 	const auto base = m_folder + name + "/" + name;
 	// Its chipset : by its name, beside the world
-	auto ini = std::ifstream{ base + ".ini" };
+	auto ini = ska::Assets::stream(base + ".ini");
 	auto chipset = std::string{};
 	for (auto line = std::string{}; std::getline(ini, line);) {
 		if (line.rfind("file=", 0) == 0 && chipset.empty()) {

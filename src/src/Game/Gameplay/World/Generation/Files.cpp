@@ -7,6 +7,7 @@
 #include "Files.h"
 #include "Infinite.h"
 #include "../MapNames.h"
+#include "Base/IO/Assets.h"
 
 namespace {
 	using namespace worldgen;
@@ -17,7 +18,7 @@ namespace {
 }
 
 worldgen::SpawnTable worldgen::LoadSpawns(const std::string& path) {
-	auto file = std::ifstream{ path };
+	auto file = ska::Assets::stream(path);
 	if (!file) {
 		throw std::runtime_error{ "worldgen : no " + path };
 	}
@@ -361,17 +362,17 @@ bool worldgen::WorldWriter::step() {
 	const auto data = m_resources.root + "/Worldgen";
 	const auto tileScripts = m_resources.root + "/Chipsets/tile_scripts";
 	if (m_step == 0) {
-		auto shapesFile = std::ifstream{ data + "/shapes.txt" };
-		auto index = std::ifstream{ data + "/tiles.txt" };
+		auto shapesFile = ska::Assets::stream(data + "/shapes.txt");
+		auto index = ska::Assets::stream(data + "/tiles.txt");
 		if (!shapesFile || !index) {
 			throw std::runtime_error{ "worldgen : no " + data + "/shapes.txt or tiles.txt" };
 		}
 		s.shapes = Shapes::Parse(shapesFile);
 		s.templates = LoadRoomTemplates(data + "/rooms");
 		// The painted tiles (tools/render3d), when there are
-		auto paintedIndex = std::ifstream{ data + "/painted.txt" };
+		auto paintedIndex = ska::Assets::stream(data + "/painted.txt");
 		if (paintedIndex.good()) {
-			auto masksIndex = std::ifstream{ data + "/masks.txt" };
+			auto masksIndex = ska::Assets::stream(data + "/masks.txt");
 			if (masksIndex.good()) {
 				s.atlas = std::make_unique<Atlas>(ReadPng(data + "/tiles.png"), index, ReadPng(data + "/painted.png"), paintedIndex, ReadPng(data + "/masks.png"), masksIndex);
 			} else {

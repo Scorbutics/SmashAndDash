@@ -6,6 +6,7 @@
 #include "BattleRules.h"
 #include "../Data/Team.h"
 #include "../World/WorldState.h"
+#include "Base/IO/Assets.h"
 
 std::vector<LearnableSkill> LearnableSkills(const ska::IniReader& data) {
 	auto skills = std::vector<LearnableSkill>{};
@@ -100,7 +101,7 @@ int TeamEvolution(WorldState& worldState, int teamIndex, int reached) {
 	if (level <= 0 || into <= 0 || item >= 0 || reached < level) {
 		return -1;
 	}
-	if (!std::ifstream{ "./Data/Monsters/" + std::to_string(into) + ".ini" }.good() || !std::ifstream{ "./Sprites/Charsets/" + std::to_string(into) + ".png" }.good()) {
+	if (!ska::Assets::exists("./Data/Monsters/" + std::to_string(into) + ".ini") || !ska::Assets::exists("./Sprites/Charsets/" + std::to_string(into) + ".png")) {
 		SLOG_STATIC(ska::LogLevel::Warn, MovesetLog) << "Team : the Pokemon " << teamIndex << " should evolve into " << into << ", which has no data or no sheet";
 		return -1;
 	}
@@ -112,7 +113,7 @@ bool EvolveTeamMember(WorldState& worldState, int teamIndex, int into) {
 	auto team = Team{ worldState.getSaveGame().getPathName() };
 	auto member = team.member(teamIndex);
 	const auto file = "./Data/Monsters/" + std::to_string(into) + ".ini";
-	if (!member.has_value() || !std::ifstream{ file }.good()) {
+	if (!member.has_value() || !ska::Assets::exists(file)) {
 		return false;
 	}
 	auto& rules = worldState.getBattleRules();

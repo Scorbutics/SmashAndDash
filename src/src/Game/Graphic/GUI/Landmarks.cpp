@@ -11,6 +11,7 @@
 #include "../../Gameplay/World/WorldState.h"
 #include "../../Gameplay/World/WorldStreamer.h"
 #include "../../Utils/IDs.h"
+#include "Base/IO/Assets.h"
 
 namespace {
 	std::string Kind(const std::string& id) {
@@ -58,14 +59,14 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 		auto error = std::error_code{};
 		// (The white tower : World/Generation/InfiniteFiles white.txt)
 		auto white = std::string{};
-		std::ifstream{ m_world + "white.txt" } >> white;
+		ska::Assets::stream(m_world + "white.txt") >> white;
 		for (const auto& entry : std::filesystem::directory_iterator{ m_world, error }) {
 			if (entry.path().extension() != ".landmark") {
 				continue;
 			}
 			auto landmark = Landmark{};
 			landmark.id = entry.path().stem().string();
-			auto in = std::ifstream{ entry.path() };
+			auto in = ska::Assets::stream(entry.path());
 			if (in >> landmark.x >> landmark.y) {
 				const auto variable = [this](const std::string& v) { return m_worldState.getSaveGame().getGameVariable(v); };
 				landmark.over = variable(landmark.id + "_done") != 0;
@@ -137,7 +138,7 @@ const ska::Texture* Landmarks::picture(const std::string& name) const {
 	auto found = m_pictures.find(name);
 	if (found == m_pictures.end()) {
 		const auto path = "./Menu/landmarks/" + name + ".png";
-		found = m_pictures.emplace(name, std::ifstream{ path }.good() ? ska::Texture{ path } : ska::Texture{}).first;
+		found = m_pictures.emplace(name, ska::Assets::exists(path) ? ska::Texture{ path } : ska::Texture{}).first;
 	}
 	return &found->second;
 }

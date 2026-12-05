@@ -4,6 +4,7 @@
 #include <iterator>
 #include <stdexcept>
 #include "ChunkImages.h"
+#include "Base/IO/Assets.h"
 
 namespace {
 	std::uint32_t Little(const std::uint8_t* p) {
@@ -60,12 +61,9 @@ chunks::Paths chunks::PathsOf(const std::string& mapDirectory, const std::string
 chunks::Files chunks::Read(const Paths& paths) {
 	auto files = Files{};
 	for (auto i = 0; i < ImageCount; i++) {
-		auto file = std::ifstream{ paths[i], std::ios::binary | std::ios::ate };
-		if (file) {
-			// (At once : byte by byte, the files of a chunk took tens of milliseconds on the web)
-			files[i].resize(static_cast<std::size_t>(std::max<std::streamoff>(0, file.tellg())));
-			file.seekg(0);
-			file.read(reinterpret_cast<char*>(files[i].data()), static_cast<std::streamsize>(files[i].size()));
+		// (At once : byte by byte, the files of a chunk took tens of milliseconds on the web)
+		if (const auto file = ska::Assets::read(paths[i])) {
+			files[i].assign(file->begin(), file->end());
 		}
 	}
 	return files;

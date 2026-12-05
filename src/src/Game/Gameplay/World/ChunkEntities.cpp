@@ -20,6 +20,7 @@
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "Core/ECS/Basics/Script/ScriptSleepComponent.h"
 #include "WildSpawner.h"
+#include "Base/IO/Assets.h"
 
 namespace {
 	constexpr auto FileName = "/Chunks.txt";
@@ -31,7 +32,7 @@ ChunkEntities::ChunkEntities(CustomEntityManager& entityManager, WorldState& wor
 }
 
 void ChunkEntities::load(const std::string& saveFolder) {
-	auto file = std::ifstream{ saveFolder + FileName };
+	auto file = ska::Assets::stream(saveFolder + FileName);
 	m_store = chunks::EntityStore{};
 	if (file) {
 		m_store.read(file);
@@ -194,7 +195,7 @@ void ChunkEntities::arrive(const std::string& name, const ska::Rectangle& blocks
 
 // The traps of a floor (the pits of a puzzle, its slabs) are drawings, not kept with its entities : placed again each time
 void ChunkEntities::placeTraps(const std::string& name) {
-	auto events = std::ifstream{ MapDirectory(name) + "/" + name + "E.txt" };
+	auto events = ska::Assets::stream(MapDirectory(name) + "/" + name + "E.txt");
 	for (auto line = std::string{}; std::getline(events, line);) {
 		// "x y trigger script, arguments" : those of the loading (0)
 		auto in = std::istringstream{ line };

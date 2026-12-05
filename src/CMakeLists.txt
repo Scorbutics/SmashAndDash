@@ -98,6 +98,9 @@ if(EMSCRIPTEN)
 	target_link_options(sad_world_worker PRIVATE -O2 -sBUILD_AS_WORKER -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=1MB -sFORCE_FILESYSTEM
 		-sEXPORTED_FUNCTIONS=_setupWorld,_writeChunk)
 	add_dependencies(smash_and_dash_web sad_world_worker)
+	# (Their files read through ska::Assets, skabase)
+	target_link_libraries(sad_chunk_worker skabase)
+	target_link_libraries(sad_world_worker skabase)
 	# The scripts are checked and tested by the desktop build
 	return()
 endif()
@@ -203,6 +206,12 @@ find_package(Threads REQUIRED)
 target_link_libraries(sad_chunks_test Threads::Threads)
 add_test(NAME sad_chunks COMMAND sad_chunks_test WORKING_DIRECTORY ${GAME_ROOT_DIR})
 
+# The files read through ska::Assets (skabase Base/IO/Assets.h : a folder, the package of an Android app)
+add_executable(sad_assets_test ${GAME_ROOT_DIR}/tests/assets/AssetsTest.cpp)
+target_include_directories(sad_assets_test PRIVATE ${GAME_ROOT_DIR}/external/ska/external/doctest)
+target_compile_features(sad_assets_test PRIVATE cxx_std_17)
+add_test(NAME sad_assets COMMAND sad_assets_test)
+
 # The plans of the dungeons (World/Dungeon, plain C++)
 add_executable(sad_dungeon_test ${GAME_ROOT_DIR}/tests/dungeon/LayoutTest.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Layout.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Floors.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Catalog.cpp)
 target_compile_definitions(sad_dungeon_test PRIVATE SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")
@@ -290,7 +299,17 @@ if(Python3_FOUND)
 	add_test(NAME sad_theme COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tools/ui-theme ${GAME_ROOT_DIR})
 	# The plans of the Croquis (World/Dungeon/Croquis.cpp) : each one a way, a dead end at least
 	add_test(NAME sad_croquis COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tools/croquis/solve.py)
+	# The files read through ska::Assets, never a std::ifstream (the package of an Android app : skabase Base/IO/Assets.h)
+	add_test(NAME sad_assets_seam COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/assets_seam.py)
 endif()
+
+# The plain C++ of the game (the generator, its labs and tests, the web workers) reads its files through ska::Assets (skabase)
+foreach(plain sad_assets_test sad_worldgen_test sad_chunks_test sad_dungeon_test sad_dungeon_put sad_tile_room sad_dungeon_sites sad_border_lab
+		sad_route_lab sad_cave_put sad_ghost_lab sad_lake_put sad_lake_lab sad_roof_view sad_screen_test)
+	if(TARGET ${plain})
+		target_link_libraries(${plain} skabase)
+	endif()
+endforeach()
 
 # Headless script tests (ctest, no window) : the scripts run with the templates of the engine and game functions (their
 # default bodies), and the fakes of tests/fakes (ex : an engine keeping the game variables)

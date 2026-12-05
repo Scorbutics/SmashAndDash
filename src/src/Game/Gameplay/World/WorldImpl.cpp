@@ -7,6 +7,7 @@
 #include "Base/IO/Readers/IniReader.h"
 #include "Base/IO/Files/FileUtils.h"
 #include "../../Utils/IDs.h"
+#include "Base/IO/Assets.h"
 
 #define WEATHER_ALPHA_LVL 85
 
@@ -67,7 +68,7 @@ void WorldImpl::setMap(const std::string& mapDirectory) {
 	m_mobSettings.clear();
 	for (auto index = 0;; index++) {
 		const auto file = mapDirectory + "/Monsters/" + std::to_string(index) + ".ini";
-		if (!std::ifstream{ file }) {
+		if (!ska::Assets::exists(file)) {
 			break;
 		}
 		m_mobSettings.emplace_back(file);

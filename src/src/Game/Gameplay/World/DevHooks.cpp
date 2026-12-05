@@ -14,6 +14,7 @@
 #include "Physic/Space.h"
 #include "Scripting/ScriptVM.h"
 #include "../../Script/ScriptConstants.h"
+#include "Base/IO/Assets.h"
 
 namespace {
 	void Console(WorldState& worldState) {
@@ -24,12 +25,11 @@ namespace {
 			return;
 		}
 		static constexpr auto In = "/sad-console.in";
-		auto file = std::ifstream{ In, std::ios::binary };
-		if (!file.good()) {
+		const auto file = ska::Assets::read(In);
+		if (!file) {
 			return;
 		}
-		const auto code = std::string{ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
-		file.close();
+		const auto code = *file;
 		std::remove(In);
 		worldState.getScripts().eval(code, [](ska::DevReply reply) {
 			auto out = std::ofstream{ "/sad-console.out", std::ios::binary };

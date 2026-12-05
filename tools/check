@@ -95,6 +95,7 @@ RULES = (
     # binding that goes with a change of one has its own rule
     (r"src/scripts/game\.\w+\.miniska", ("build", "tests:game_script_.*")),
     (r"tests/(chunks|screen)/.*", ("build", "tests:sad_chunks,sad_screen")),
+    (r"tests/assets/.*|tests/assets_seam\.py", ("build", "tests:sad_assets.*")),
     # The recipes, the goods of the peddlers
     (r"Data/(Craft|Market)/.*", ("build", "tests:game_script_.*", "craft", "cases:craft")),
     # The page of the web and its tool (its colours : the theme)

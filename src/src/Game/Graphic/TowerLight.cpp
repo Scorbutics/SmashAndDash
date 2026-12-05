@@ -13,6 +13,7 @@
 #include "../Gameplay/World/WorldState.h"
 #include "../Gameplay/Data/SavePaths.h"
 #include "../Gameplay/World/Sizes.h"
+#include "Base/IO/Assets.h"
 
 TowerLight::TowerLight(WorldState& worldState) :
 	m_worldState(worldState) {
@@ -36,16 +37,16 @@ void TowerLight::read() {
 		return;
 	}
 	m_map = map;
-	auto file = std::ifstream{ ska::TileWorldLoaderAggregate::groundPicturesFile(map) };
+	auto file = ska::Assets::stream(ska::TileWorldLoaderAggregate::groundPicturesFile(map));
 	m_pictures = ska::ReadGroundPictures(file);
 	m_coils.clear();
-	auto coils = std::ifstream{ map + "/coils.txt" };
+	auto coils = ska::Assets::stream(map + "/coils.txt");
 	for (auto coil = Coil{}; coils >> coil.x >> coil.y >> coil.kind;) {
 		m_coils.push_back(coil);
 	}
 	if (m_channels.empty()) {
 		m_spark.load("./Menu/tower_spark.png");
-		auto paths = std::ifstream{ "./Menu/tower_paths.txt" };
+		auto paths = ska::Assets::stream("./Menu/tower_paths.txt");
 		for (auto line = std::string{}; std::getline(paths, line);) {
 			auto in = std::istringstream{ line };
 			auto design = 0, large = 0;

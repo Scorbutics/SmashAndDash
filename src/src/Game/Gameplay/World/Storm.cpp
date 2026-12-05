@@ -23,6 +23,7 @@
 #include "Game/Gameplay/Data/SavePaths.h"
 #include "Sizes.h"
 #include "WildSpawner.h"
+#include "Base/IO/Assets.h"
 
 using chunks::StormDrain;
 using chunks::StormPath;
@@ -77,7 +78,7 @@ void Storm::load() {
 	m_home = worldgen::RegionOf(town.x, town.y);
 	if (save.getGameVariable("orage") == 0) {
 		// (A game read again as it was before its storm : what the storm took, saved at once, is given back)
-		auto file = std::ifstream{ SaveDirectory() + save.getPathName() + "/storm.txt" };
+		auto file = ska::Assets::stream(SaveDirectory() + save.getPathName() + "/storm.txt");
 		auto x = 0, y = 0;
 		while (file >> x >> y) {
 			m_worldState.paintedWorld().paintAll(x * chunks::Painted::Cell, y * chunks::Painted::Cell, 1, 1);
@@ -92,7 +93,7 @@ void Storm::load() {
 	path.dx = std::cos(angle);
 	path.dy = std::sin(angle);
 	m_path = path;
-	auto file = std::ifstream{ SaveDirectory() + save.getPathName() + "/storm.txt" };
+	auto file = ska::Assets::stream(SaveDirectory() + save.getPathName() + "/storm.txt");
 	auto x = 0, y = 0;
 	while (file >> x >> y) {
 		m_drain.add({ x, y });

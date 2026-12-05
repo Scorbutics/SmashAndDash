@@ -13,6 +13,7 @@
 #include "Scripting/ScriptVM.h"
 #include "MapNames.h"
 #include "Sizes.h"
+#include "Base/IO/Assets.h"
 
 Roof::Roof(CustomEntityManager& entityManager, WorldState& worldState) :
 	m_entityManager(entityManager),
@@ -85,7 +86,7 @@ void Roof::update(const unsigned int ellapsedTime) {
 	const auto map = m_worldState.getMapName();
 	const auto tower = map.substr(0, map.rfind('_'));
 	if (tower != m_tower) {
-		auto in = std::ifstream{ WorldDirectory() + tower + ".landmark" };
+		auto in = ska::Assets::stream(WorldDirectory() + tower + ".landmark");
 		auto x = 0, y = 0;
 		if (!(in >> x >> y)) {
 			return;
@@ -174,7 +175,7 @@ void Roof::look(const unsigned int ellapsedTime) {
 		m_towers.clear();
 		const auto region = worldgen::RegionOf(static_cast<int>(px), static_cast<int>(py));
 		for (auto k = 0; k < 9; k++) {
-			auto in = std::ifstream{ WorldDirectory() + mapnames::Dungeon("fleche", region.first + k % 3 - 1, region.second + k / 3 - 1) + ".landmark" };
+			auto in = ska::Assets::stream(WorldDirectory() + mapnames::Dungeon("fleche", region.first + k % 3 - 1, region.second + k / 3 - 1) + ".landmark");
 			auto x = 0, y = 0;
 			if (in >> x >> y) {
 				m_towers.emplace_back(x, y);
