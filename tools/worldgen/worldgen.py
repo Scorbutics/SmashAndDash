@@ -100,11 +100,11 @@ NATURE = {
 }
 # The wild Pokemon of a biome : (id, level min, level max, path type (1 wanders, 2 stays), chance %, blocks excluded :
 # the game numbers a block x + y * 48, see WorldState::spawnMob)
-# The wild Pokemon of a kind of chunk (the biomes, ocean) : tools/worldgen/data/spawns.txt, read when a chunk's spawns are written only (the
-# goldens : the parts of the worlds do not write them, the part "spawns" checks them : a change there remakes it alone). (id, level min, level max,
+# The wild Pokemon of a kind of chunk (the biomes, ocean) : tools/worldgen/data/spawns.txt, read when a chunk's spawns are written only.
+# (id, level min, level max,
 # path type, chance %, blocks where it does not appear)
 _SPAWNS = {}
-# False : the chunks are written without their Monsters (tools/worldgen/golden*.py : the part "spawns" checks them)
+# False : the chunks are written without their Monsters
 WRITE_SPAWNS = True
 
 

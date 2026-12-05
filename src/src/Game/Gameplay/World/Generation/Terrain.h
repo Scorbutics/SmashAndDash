@@ -12,7 +12,7 @@
 // place_stairs, plan_pois) : the roads between the villages, the ground of each block and its level (the terraces),
 // the stairs, the places beside the roads.
 namespace worldgen {
-	// The grounds (the order of the reference values : tools/worldgen/golden.py MATS)
+	// The grounds (the order of the golden files)
 	// (Reef : the rocks in the shallows of the infinite world, Infinite.h)
 	enum class Ground : std::uint8_t { Water = 0, Sand = 1, Path = 2, Grass = 3, Pave = 4, Reef = 5 };
 	constexpr int MaxLevel = 4;

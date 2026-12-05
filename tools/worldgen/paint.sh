@@ -3,7 +3,7 @@
 # Resources/Worldgen/painted/<biome> (the same geometry, the colours of the biome : the blocks between two biomes blend
 # them ; the Okami brush, brush=1), then the atlas of the C++ generator again (tools/worldgen/atlas.py : tiles.png and painted.png).
 # Needs npm install --prefix tools/render3d. After it :
-#   tools/worldgen/goldens
+#   build/bin/sad_worldgen_test --write     (the golden files of the C++ generator)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 for biome in meadow autumn snow desert; do

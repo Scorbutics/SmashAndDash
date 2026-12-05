@@ -1,6 +1,7 @@
 # Removing the Python world generator
 
-Plan, 2026-12-05. Nothing of it is done yet.
+Plan, 2026-12-05. Step 1 done (the files C++ first wrote were byte for byte Python's ; the Python golden scripts and
+the `goldens` step of `tools/check` removed with it).
 
 ## Goal
 

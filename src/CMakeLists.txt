@@ -186,9 +186,9 @@ skalang_check_scripts(smash_and_dash_scripts_check
 	BIND_DIRECTORIES ${SKA_SCRIPT_TEMPLATES_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/scripts
 	WORKING_DIRECTORY ${GAME_ROOT_DIR})
 
-# The C++ port of the world generator (World/Generation : plain C++, no engine) against the values of the Python
-# generator (tests/worldgen/golden.txt, tools/worldgen/golden.py)
-add_executable(sad_worldgen_test ${GAME_ROOT_DIR}/tests/worldgen/WorldgenTest.cpp ${GAME_ROOT_DIR}/tests/worldgen/InfiniteTest.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+# The world generator (World/Generation : plain C++, no engine) against its golden files (tests/worldgen/golden.txt and
+# infinite.txt, written again by "sad_worldgen_test --write")
+add_executable(sad_worldgen_test ${GAME_ROOT_DIR}/tests/worldgen/WorldgenTest.cpp ${GAME_ROOT_DIR}/tests/worldgen/Goldens.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 target_include_directories(sad_worldgen_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src ${GAME_ROOT_DIR}/external/ska/external/doctest)
 add_test(NAME sad_worldgen COMMAND sad_worldgen_test WORKING_DIRECTORY ${GAME_ROOT_DIR})
 
