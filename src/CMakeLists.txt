@@ -305,6 +305,8 @@ if(Python3_FOUND)
 	add_test(NAME sad_croquis COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tools/croquis/solve.py)
 	# The files read through ska::Assets, never a std::ifstream (the package of an Android app : skabase Base/IO/Assets.h)
 	add_test(NAME sad_assets_seam COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/assets_seam.py)
+	# The effects of the skills : only what the battle knows (Data/Skills, [Effects])
+	add_test(NAME sad_skills COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/skills_data.py)
 endif()
 
 # The plain C++ of the game (the generator, its labs and tests, the web workers) reads its files through ska::Assets (skabase)

@@ -57,9 +57,11 @@ public:
 	DashDescriptor dash;
 	// Effects ([Effects]) : changes of the statistics of the target and of the Pokemon (attack, defense, speed : -3 to 3),
 	// a status given to the target ("poison", "burn", "paralysis", "sleep", "leech", "flinch") or to the Pokemon ("guard")
-	// with a chance (percents), their duration (milliseconds), a fixed damage instead of the damage rule
+	// with a chance (percents), their duration (milliseconds), a fixed damage instead of the damage rule ; the changes of the
+	// statistics with a chance of their own (stage_chance, percents : 100 by default, a hit that may lower the defense)
 	std::array<int, 3> targetStages{};
 	std::array<int, 3> selfStages{};
+	int stageChance = 100;
 	std::string status;
 	int statusChance = 100;
 	unsigned int effectDuration = 6000;

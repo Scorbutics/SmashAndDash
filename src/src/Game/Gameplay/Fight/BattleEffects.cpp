@@ -129,10 +129,13 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 			report->push_back(effect);
 		}
 	};
+	// The changes of the statistics : at each hit, or by a chance of their own (the dice rolled only then : the others' unchanged)
+	const auto stages = skill.stageChance >= 100 || ska::NumberUtils::random(0, 99) < skill.stageChance;
+	const auto none = std::array<int, 3>{};
 	const auto targetFights = target != 0 && entities.hasComponent<FighterComponent>(target) && !entities.getComponent<FighterComponent>(target).knockedOut &&
 		!entities.getComponent<FighterComponent>(target).inBall;
 	if (targetFights) {
-		ChangeStages(entities, stage, rules, target, skill.targetStages, skill.effectDuration, report);
+		ChangeStages(entities, stage, rules, target, stages ? skill.targetStages : none, skill.effectDuration, report);
 		auto& fighter = entities.getComponent<FighterComponent>(target);
 		// The dice are rolled here, the rules decide (Data/Battle/status.miniska)
 		if (!skill.status.empty() && skill.status != "guard"
@@ -176,7 +179,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 	}
 
 	if (user != 0 && entities.hasComponent<FighterComponent>(user)) {
-		ChangeStages(entities, stage, rules, user, skill.selfStages, skill.effectDuration, report);
+		ChangeStages(entities, stage, rules, user, stages ? skill.selfStages : none, skill.effectDuration, report);
 		if (skill.status == "guard") {
 			auto& fighter = entities.getComponent<FighterComponent>(user);
 			fighter.guard = std::min(skill.effectDuration, 1500u);

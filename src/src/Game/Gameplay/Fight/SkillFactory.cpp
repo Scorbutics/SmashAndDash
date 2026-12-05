@@ -97,6 +97,7 @@ void SkillFactory::Load(SkillDescriptor& sd, const std::string& skillPath, const
 	sd.selfStages = { effect("self_attack", 0), effect("self_defense", 0), effect("self_speed", 0) };
 	sd.status = skillData.exists("Effects status") ? skillData.get<std::string>("Effects status") : std::string{};
 	sd.statusChance = effect("status_chance", 100);
+	sd.stageChance = effect("stage_chance", 100);
 	sd.effectDuration = static_cast<unsigned int>(effect("duration", 6000));
 	sd.fixedDamage = effect("fixed_damage", 0);
 	sd.showSprite = !skillData.exists("Particle show_sprite") || skillData.get<int>("Particle show_sprite") != 0;

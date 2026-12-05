@@ -156,7 +156,7 @@ RULES = (
     # The battles : their C++, their rules, the data of the species and of the skills
     (r"src/src/Game/Gameplay/Fight/.*|src/src/Game/Gameplay/State/StateFight\..*|src/src/Game/Graphic/GUI/GUIBattle\..*|Data/Battle/.*|Data/World/.*|src/src/Game/Gameplay/Data/Team\..*",
      ("build", "tests:game_script_.*", "cases:fight,walk,storm,roof,craft,place,lair")),
-    (r"Data/Monsters/.*|Data/Skills/.*|Data/Types/.*", ("build", "tests:game_script_.*", "species", "cases:fight,walk,storm,roof,craft")),
+    (r"Data/Monsters/.*|Data/Skills/.*|Data/Types/.*|tests/skills_data\.py", ("build", "tests:game_script_.*,sad_skills", "species", "cases:fight,walk,storm,roof,craft")),
     # The wild Pokemon on the map, the traps
     (r"src/src/Game/Gameplay/Mobs/.*", ("build", "tests", "rooms", "cases:fight,walk,storm,dungeon,tower")),
     # (Which come, where, the homes of the rare ones, the guards : World/WildSpawner)
