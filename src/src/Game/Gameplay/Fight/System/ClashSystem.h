@@ -66,6 +66,8 @@ private:
 	void hurt();
 	void wear();
 	std::string name(ska::EntityId entity) const;
+	// The opponent held at the floor of the clash (BattleStage::clashFloor) : it breaks free
+	void hold(ska::EntityId target);
 	void end();
 	// The music of the clash, the music of the map again
 	void music(bool clash);

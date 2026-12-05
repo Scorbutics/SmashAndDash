@@ -8,6 +8,7 @@
 #include "Core/ECS/ECSDefines.h"
 #include "Core/Point.h"
 #include "Core/Rectangle.h"
+#include "SkillDescriptor.h"
 
 namespace ska {
 	class CameraSystem;
@@ -209,6 +210,8 @@ struct BattleTurn {
 	bool hit = false;
 	unsigned int hitAge = 0;
 	int damage = 0;
+	// The opponent held at its floor (BattleStage::clashFloor) : it breaks free of the clash (the script leaves : Clash.escaped)
+	bool escaped = false;
 	// The action played is an item of the bag (-1 : a skill) : a healing item (the hit points given), a pokeball thrown at
 	// the opponent (its shakes, caught). The ball : it flies, the Pokemon goes in, the ball drops, then each shake
 	int item = -1;
@@ -317,6 +320,25 @@ struct ReadingRules {
 	unsigned int counterStun = 200;
 };
 
+// The arena of a master turned against the player (Battle.arena : Data/Battle/steps.miniska turn, its second phase) : zones painted
+// on the ground near the Pokemon of the player, struck after their warning by a skill of the master (BattleDirectorSystem, its
+// damage and effects as its own hit : a dodge out of it escapes it ; drawn as the attacks prepared, GUIBattle)
+struct ArenaHazard {
+	ska::Point<float> at;
+	unsigned int left = 0;
+};
+struct ArenaRules {
+	bool on = false;
+	// From a wave to the next one, the time painted before it strikes (ms), the radius of a zone (pixels), the zones of a wave
+	unsigned int period = 0;
+	unsigned int warning = 0;
+	float radius = 0.F;
+	int count = 1;
+	// The next wave in
+	unsigned int next = 0;
+	SkillDescriptor skill;
+};
+
 // State of a real time battle, shared by the battle systems and the battle interface : time (hit stops, slow motion),
 // arena, feedbacks, which fighter is the one of the player. The state of each fighter is its FighterComponent.
 class BattleStage {
@@ -423,6 +445,12 @@ public:
 	BattleTurn turn;
 	// A clash asked by a script (Battle.clash) : ClashSystem starts it
 	bool clashRequested = false;
+	// In a clash, the opponent keeps that share of its hit points at least (percents, 0 : none ; Battle.clashFloor : a master until
+	// its arena has turned, so that it is always seen) : held there, it breaks free of the clash
+	int clashFloor = 0;
+	// The arena turned (Battle.arena), its zones painted
+	ArenaRules arenaTurn;
+	std::vector<ArenaHazard> hazards;
 	// The "Duel !" of the Lien : the call open, the opponent seen preparing an attack (it can be asked) ; asked (ClashSystem)
 	bool duelOpen = false;
 	bool duelAsked = false;

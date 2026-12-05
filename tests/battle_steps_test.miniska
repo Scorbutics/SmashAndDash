@@ -5,6 +5,7 @@ Battle = import "bind:game.battle"
 GameDialog = import "bind:game.dialog"
 Party = import "bind:game.party"
 Steps = import "wd:Data/Battle/steps"
+Engine = import "bind:ska.engine"
 
 run = function(args: string[]) do
 	Steps.run(["start", "PIKACHU", "RATTATA", "3"])
@@ -96,4 +97,20 @@ run = function(args: string[]) do
 	Party.setEvolution(3)
 	Steps.run(["outro", "won", "BULBIZARRE", "Rattata", "60", "16", "17", "-1"])
 	Test.equal((Party.evolved().size(): string), "1", "no evolution without its place in the team")
+
+	# A master of a masterpiece (Levels/dungeon.miniska : combat_maitre) : its name as the fight starts ; at half of its hit points
+	# its arena turns (a skill of its land) and a clash at once ; any other boss : the banner of its rage alone
+	Battle.forget()
+	Steps.run(["turn", "GRAVALANCH", "76"])
+	Test.equal((Battle.arenas().size(): string), "0", "no master : no arena")
+	Test.equal((Battle.held(): string), "0", "no master : no floor")
+	Engine.setVariable("combat_maitre", 4)
+	Steps.run(["start", "PIKACHU", "FLAGADOSS", "25"])
+	Test.equal(Battle.announced()[0], "LE MAÎTRE DES MARÉES", "the master named")
+	Test.equal((Battle.held(): string), "20", "in the clash of its turning point it breaks free at 20 % rather than fall")
+	Steps.run(["turn", "FLAGADOSS", "80"])
+	Test.equal(Battle.announced()[1], "LA MARÉE MONTE !", "its arena turns")
+	Test.equal(Battle.arenas()[0], "vibraqua 4200 1300 44 2", "the tide, struck in zones")
+	Test.equal((Battle.held(): string), "0", "its arena turned : it may fall in a clash")
+	Engine.setVariable("combat_maitre", 0)
 end

@@ -2,6 +2,10 @@
 #include "BattleDirectorSystem.h"
 #include "../BattleEffects.h"
 #include <algorithm>
+#include "Base/Values/Numbers/NumberUtils.h"
+#include "../BattleHit.h"
+#include <optional>
+#include <cmath>
 #include <array>
 #include "Base/IO/Readers/IniReader.h"
 #include "Core/ECS/EntityLocator.h"
@@ -71,6 +75,76 @@ void BattleDirectorSystem::start() {
 	const auto opponent = m_stage.fighters.size() > 1 ? m_stage.fighters[1] : m_stage.player;
 	runStep({ "start", name(m_stage.player), name(opponent), std::to_string(m_componentAccessor.get<BattleComponent>(opponent).level) });
 	SLOG(ska::LogLevel::Info) << "Battle : fight in the arena " << x << ", " << y << " (" << width << " x " << height << ")";
+}
+
+void BattleDirectorSystem::updateArena() {
+	auto& rules = m_stage.arenaTurn;
+	if (!rules.on) {
+		return;
+	}
+	// The master that turned it : the first one standing of the wild side ; none : it is over
+	auto source = std::optional<ska::EntityId>{};
+	for (const auto entity : getEntities()) {
+		const auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
+		if (!source && fighter.team == 1 && !fighter.knockedOut && !fighter.captured) {
+			source = entity;
+		}
+	}
+	if (!source) {
+		rules.on = false;
+		m_stage.hazards.clear();
+		return;
+	}
+	const auto dt = m_stage.delta();
+	// The zones whose time is up strike what stands in them
+	for (auto& hazard : m_stage.hazards) {
+		hazard.left = hazard.left > dt ? hazard.left - dt : 0;
+		if (hazard.left > 0) {
+			continue;
+		}
+		auto touched = 0;
+		for (const auto entity : getEntities()) {
+			const auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
+			if (fighter.team != 0 || fighter.knockedOut || fighter.inBall) {
+				continue;
+			}
+			const auto at = center(entity);
+			const auto dx = at.x - hazard.at.x, dy = at.y - hazard.at.y;
+			const auto distance = std::sqrt(dx * dx + dy * dy);
+			if (distance > rules.radius) {
+				continue;
+			}
+			auto hit = BattleHit{};
+			hit.attacker = *source;
+			hit.target = entity;
+			hit.skill = &rules.skill;
+			hit.direction = distance > 1.F ? ska::Point<float>{ dx / distance, dy / distance } : ska::Point<float>{ 0.F, 1.F };
+			hit.impact = at;
+			touched += ApplyBattleHit(m_entities, m_ged, m_worldState.getBattleRules(), m_stage, hit) >= 0 ? 1 : 0;
+		}
+		m_stage.shake(180, 4);
+		SLOG(ska::LogLevel::Info) << "Battle : the arena strikes (" << rules.skill.name << ") at " << hazard.at.x << ", " << hazard.at.y << ", " << touched << " touched";
+	}
+	m_stage.hazards.erase(std::remove_if(m_stage.hazards.begin(), m_stage.hazards.end(), [](const ArenaHazard& h) { return h.left == 0; }), m_stage.hazards.end());
+	// A wave : the first zone on the Pokemon of the player, the others around it, in the arena
+	rules.next = rules.next > dt ? rules.next - dt : 0;
+	if (rules.next > 0 || !present(m_stage.player)) {
+		return;
+	}
+	rules.next = rules.period;
+	const auto target = center(m_stage.player);
+	const auto& arena = m_stage.arena;
+	for (auto k = 0; k < rules.count; k++) {
+		auto at = target;
+		if (k > 0) {
+			const auto spread = static_cast<int>(rules.radius * 3.F);
+			at.x += static_cast<float>(ska::NumberUtils::random(-spread, spread));
+			at.y += static_cast<float>(ska::NumberUtils::random(-spread, spread));
+		}
+		at.x = std::max(static_cast<float>(arena.x), std::min(at.x, static_cast<float>(arena.x + arena.w)));
+		at.y = std::max(static_cast<float>(arena.y), std::min(at.y, static_cast<float>(arena.y + arena.h)));
+		m_stage.hazards.push_back(ArenaHazard{ at, rules.warning });
+	}
 }
 
 void BattleDirectorSystem::runStep(std::vector<std::string> arguments) {
@@ -201,6 +275,8 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 					m_stage.announce(m_worldState.getBattleRules().banner("enrage"));
 					m_stage.shake(400, 9);
 					SLOG(ska::LogLevel::Info) << "Battle : the boss is enraged";
+					// Its turn (the step "turn" : a master's arena turns against the player, a clash ; the battle goes on meanwhile)
+					runStep({ "turn", name(entity), std::to_string(battle.monster) });
 				}
 			}
 			if (standing[0] == 0 || standing[1] == 0) {
@@ -217,6 +293,9 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 				runStep({ "knockout", byCapture ? "captured" : (m_stage.winnerTeam == 0 ? "won" : "lost"), name(m_stage.player), byCapture ? m_stage.capturedName : name(opponent) });
 				SLOG(ska::LogLevel::Info) << "Battle : the side " << m_stage.winnerTeam << " won";
 			}
+		}
+		if (m_stage.phase() == BattlePhase::Fight) {
+			updateArena();
 		}
 		if (m_stage.phase() == BattlePhase::Fight && m_stage.canFlee && present(m_stage.player) && m_componentAccessor.get<FighterComponent>(m_stage.player).outside >= m_stage.fleeDelay) {
 			m_stage.changePhase(BattlePhase::Fled);

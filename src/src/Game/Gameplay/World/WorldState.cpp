@@ -700,7 +700,10 @@ namespace {
 			// The hedges, the brambles, the curtains of lianas, the water of a basin, a log, a rock, the slag
 			962, 963, 965, 967, 968, 969, 973,
 			// The pillars of the tower (its puzzles : what is drawn of them is walked around by the block)
-			1043, 1049, 1050, 1051, 1052 };
+			1043, 1049, 1050, 1051, 1052,
+			// The abilities (Levels/abilities.miniska : the obstacles on the way of a masterpiece ; outdoors in a face of a cliff or a
+			// thicket, talked to) : the brambles, the boulder, the fossil, the updraft, the burrow, the stone, the ice wall, the basin
+			1062, 1063, 1065, 1067, 1068, 1069, 1070, 1071 };
 		return closing.count(-sprite) != 0;
 	}
 }

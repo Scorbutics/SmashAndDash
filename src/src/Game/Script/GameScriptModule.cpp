@@ -42,6 +42,7 @@
 #include "../Gameplay/Control/CharacterMarkComponent.h"
 #include "../Gameplay/Fight/FightComponent.h"
 #include "../Gameplay/Fight/Moveset.h"
+#include "../Gameplay/Fight/SkillFactory.h"
 #include "Core/Utils/TimeUtils.h"
 #include "Core/Dev/DevConsole.h"
 #include "../Gameplay/Data/SavegameManager.h"
@@ -1639,6 +1640,41 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 			return ska::NodeValue{ false };
 		}
 		stage->switchRequested = Int(params[0]);
+		return ska::NodeValue{ true };
+	});
+
+	// The arena of the master turns against the player (its second phase : Data/Battle/steps.miniska turn) : waves of zones painted
+	// near the Pokemon of the player, struck by a skill (Data/Skills/<skill>.ini) of the master. "" : over
+	m_builder.bindField("arena", [&worldState](std::vector<ska::NodeValue> params) {
+		auto* stage = worldState.battleStage();
+		if (stage == nullptr || stage->phase() != BattlePhase::Fight) {
+			return ska::NodeValue{ false };
+		}
+		const auto skill = String(params[0]);
+		stage->hazards.clear();
+		stage->arenaTurn = ArenaRules{};
+		if (skill.empty()) {
+			return ska::NodeValue{ true };
+		}
+		SkillFactory::Load(stage->arenaTurn.skill, "./Data/Skills/" + skill + ".ini", worldState.getWorld().getBlockSize());
+		if (stage->arenaTurn.skill.name.empty()) {
+			return ska::NodeValue{ false };
+		}
+		stage->arenaTurn.period = static_cast<unsigned int>(std::max(500, Int(params[1])));
+		stage->arenaTurn.warning = static_cast<unsigned int>(std::max(200, Int(params[2])));
+		stage->arenaTurn.radius = static_cast<float>(std::max(8, Int(params[3])));
+		stage->arenaTurn.count = std::max(1, Int(params[4]));
+		stage->arenaTurn.next = stage->arenaTurn.period / 2;
+		stage->arenaTurn.on = true;
+		return ska::NodeValue{ true };
+	});
+
+	m_builder.bindField("clashFloor", [&worldState](std::vector<ska::NodeValue> params) {
+		auto* stage = worldState.battleStage();
+		if (stage == nullptr) {
+			return ska::NodeValue{ false };
+		}
+		stage->clashFloor = std::max(0, std::min(99, Int(params[0])));
 		return ska::NodeValue{ true };
 	});
 

@@ -396,6 +396,7 @@ void ClashSystem::hit() {
 			battleHit.effects = &effects;
 			battleHit.effectiveness = &effectiveness;
 			ApplyBattleHit(m_entities, m_ged, m_rules, m_stage, battleHit);
+			hold(target);
 		} else if (turn.guarded) {
 			MarkText(m_entities, m_stage, target, m_rules.mark("blocked"), 1);
 			m_stage.sound(BattleSound::Guard);
@@ -506,8 +507,10 @@ void ClashSystem::hurt() {
 	}
 	auto& fighter = m_componentAccessor.get<FighterComponent>(turn.attacker);
 	auto& battle = m_componentAccessor.get<BattleComponent>(turn.attacker);
-	const auto damage = std::min(battle.hp, fighter.statusDamage);
-	battle.hp -= damage;
+	const auto before = battle.hp;
+	battle.hp -= std::min(battle.hp, fighter.statusDamage);
+	hold(turn.attacker);
+	const auto damage = std::max(0, before - battle.hp);
 	fighter.hpDelay = 300;
 	fighter.statusBurst = FighterComponent::StatusBurstDuration;
 	turn.damage = damage;
@@ -590,6 +593,22 @@ void ClashSystem::play(unsigned int before) {
 		break;
 	default:
 		break;
+	}
+}
+
+void ClashSystem::hold(const ska::EntityId target) {
+	auto& turn = m_stage.turn;
+	if (m_stage.clashFloor <= 0 || target != turn.opponent || !m_entities.hasComponent<BattleComponent>(target)) {
+		return;
+	}
+	auto& battle = m_componentAccessor.get<BattleComponent>(target);
+	const auto least = std::max(1, battle.maxHp * m_stage.clashFloor / 100);
+	if (battle.hp <= least) {
+		battle.hp = std::max(battle.hp, least);
+		if (!turn.escaped) {
+			SLOG(ska::LogLevel::Info) << "Battle : the clash, " << name(target) << " held at " << battle.hp << " hit points, it breaks free";
+		}
+		turn.escaped = true;
 	}
 }
 

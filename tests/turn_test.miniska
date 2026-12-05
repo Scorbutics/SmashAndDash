@@ -186,4 +186,14 @@ run = function(args: string[]) do
 	chooses("s0")
 	Turn.run(["clash", "ordinary"])
 	Test.equal(Clash.orders()[3], "stumble 1", "flinched")
+
+	# A master held at the floor of the clash (Battle.clashFloor) : it breaks free, no more rounds, the real time goes on
+	Clash.reset()
+	chooses("s0")
+	Clash.setEscaped(true)
+	Turn.run(["clash", "boss"])
+	Test.check(Clash.orders().contains("act 0 0") == false, "broken free : nothing more played")
+	Test.equal(Clash.orders()[Clash.orders().size() - 1], "leave", "the clash is left")
+	Test.check(said("Rattata se dégage du choc !"), "it breaks free")
+	Clash.setEscaped(false)
 end

@@ -28,6 +28,12 @@ name = function(side: int) : string do
 	return "Rattata"
 end
 standing = function(side: int) : bool do return points[side] > 0 end
+# (The opponent held at the floor of the clash : setEscaped)
+broke = false
+escaped = function() : bool do return broke end
+setEscaped = function(value: bool) do
+	broke = value
+end
 monster = function(side: int) : int do return side + 1 end
 level = function(side: int) : int do return 5 end
 hp = function(side: int) : int do return points[side] end
@@ -177,6 +183,7 @@ reset = function() do
 	defenses = [5, 5]
 	benchList = []: int
 	full = false
+	broke = false
 end
 setPoints = function(side: int, value: int) do
 	points[side] = value

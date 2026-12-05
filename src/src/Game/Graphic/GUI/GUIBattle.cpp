@@ -394,6 +394,18 @@ void GUIBattle::renderTelegraphs(ska::Renderer& renderer) const {
 		draw(1.F, true);
 		draw(progress, false);
 	}
+	// The zones of an arena turned (Battle.arena) : their circle, filling until they strike
+	const auto& turned = m_stage.arenaTurn;
+	for (const auto& hazard : m_stage.hazards) {
+		const auto at = toScreen(hazard.at);
+		const auto progress = turned.warning == 0 ? 1.F : 1.F - static_cast<float>(hazard.left) / static_cast<float>(turned.warning);
+		const auto radius = turned.radius;
+		const auto fill = Theme::color("telegraph.heavy");
+		const auto edge = hazard.left < 250 && (m_time / 70) % 2 == 0 ? Theme::color("telegraph.held") : Theme::color("telegraph.heavy.edge");
+		GroundShape(canvas, at, static_cast<int>(radius), [&](const float x, const float y) { return x * x + y * y <= radius * radius; }, fill, edge);
+		const auto inner = std::max(1.F, radius * progress);
+		GroundShape(canvas, at, static_cast<int>(inner), [&](const float x, const float y) { return x * x + y * y <= inner * inner; }, fill, fill);
+	}
 }
 
 void GUIBattle::feedFighter(const std::string& key, ska::EntityId entity) {

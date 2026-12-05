@@ -20,16 +20,28 @@ def in_a_wall(g, t):
     import subprocess
     from PIL import Image
     from sadlib import ROOT, Failure
-    out = subprocess.run([f"{ROOT}/tools/dungeon-put", "forge:27", "--level", "10", "--run", g.run], capture_output=True, text=True).stdout
-    m = re.search(r"(w_forge_\S+) :", out)
-    if not m:
-        raise Failure(out)
-    floor = f"{m.group(1)}_1"
     world = f"{g.folder}/Saves/save1/World"
-    middle = Image.open(f"{world}/{floor}/{floor}M.bmp").convert("RGB")
-    # (Something solid in its middle only, as a pillar once was)
+    # (Something solid in its middle only, as a pillar once was : the first floor of a forge that has one, its seed 27 or after)
     log = Image.open(f"{ROOT}/Resources/Chipsets/corr.png").convert("RGB").getpixel((6 + 9, 0))
-    logs = [(x, y) for y in range(2, middle.height - 3) for x in range(2, middle.width - 3) if middle.getpixel((x, y)) == log]
+    logs = []
+    for seed in range(27, 47):
+        out = subprocess.run([f"{ROOT}/tools/dungeon-put", f"forge:{seed}", "--level", "10", "--run", g.run], capture_output=True, text=True).stdout
+        m = re.search(r"(w_forge_\S+) :", out)
+        if not m:
+            raise Failure(out)
+        for k in range(1, 6):
+            floor = f"{m.group(1)}_{k}"
+            try:
+                middle = Image.open(f"{world}/{floor}/{floor}M.bmp").convert("RGB")
+            except FileNotFoundError:
+                break
+            logs = [(x, y) for y in range(2, middle.height - 3) for x in range(2, middle.width - 3) if middle.getpixel((x, y)) == log]
+            if logs:
+                break
+        if logs:
+            break
+    if not logs:
+        raise Failure("no forge with a log")
     x, y = logs[0]
     g.speed(10)
     g.warp(floor, x, y + 1)

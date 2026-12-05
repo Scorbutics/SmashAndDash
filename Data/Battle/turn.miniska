@@ -780,6 +780,11 @@ down = function(): bool do
 	return Clash.standing(0) == false || Clash.standing(1) == false
 end
 
+# Over before its rounds : a Pokemon K.O., or the opponent held at the floor of the clash, broken free (Battle.clashFloor : a master)
+brokenOff = function() : bool do
+	return down() || Clash.escaped()
+end
+
 # A Pokemon K.O. : the turn is over
 knockOut = function() do
 	loser = 1
@@ -836,7 +841,7 @@ round = function() do
 		order = [1, 0]
 	end
 	order | (side) do
-		if captured == false && down() == false
+		if captured == false && brokenOff() == false
 			if side == 0 && taken >= 0
 				item(taken)
 				shown = "chain"
@@ -854,7 +859,7 @@ round = function() do
 			end
 		end
 	end
-	if captured == false && down() == false
+	if captured == false && brokenOff() == false
 		roundEnd()
 	end
 end
@@ -910,6 +915,9 @@ run = function(args: string[]) do
 			done = true
 		else if down()
 			knockOut()
+			done = true
+		else if Clash.escaped()
+			say(Clash.name(1) + " se dégage du choc !")
 			done = true
 		else if current >= total
 			done = true

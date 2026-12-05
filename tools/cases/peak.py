@@ -2,7 +2,7 @@
 always in winter ; the palette not refilled there ; a terrace of its slopes not climbed without the crampons (the ice told), climbed with them ;
 its summit's cairn, once."""
 import spots
-from caselib import S, _quiet, _scene
+from caselib import PLACE, S, _quiet, _scene
 
 SEEDS = 1
 Crampons = 51
@@ -78,6 +78,9 @@ def beyond(g, t):
     g.speed(10)
     x, y = S["beyond_summit"]
     g.eval(f"Bag.add({Crampons}, 1)\nDev.reply(\"\")")
+    # (Off the peak first : its blizzard is told as the trainer steps on it, a warm game may be there already)
+    g.warp(*PLACE)
+    g.wait(300)
     g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40 + 1)
     g.wait(500)
     told = [line for line in t.logs("Dialog :") if "blizzard" in line]
@@ -87,11 +90,13 @@ def beyond(g, t):
     g.eval("Character.setEndurance(500)\nDev.reply(\"\")")
     g.wait(6000)
     level = int(g.eval("Dev.reply(Character.endurance())").split()[0])
-    t.check("its blizzard : the paint goes, told", level < 480 and bool(told), (level, told))
+    # (The palette does not refill on a peak : whatever went is the blizzard, at whatever speed the game ran)
+    t.check("its blizzard : the paint goes, told", level < 500 and bool(told), (level, told))
     name = f"sommet_{x}_{y}"
     if g.eval(f'Dev.reply((Carnet.claimed("{name}"): string))') == "true":
         return t.check("its view taken before, in this warm game", True)
-    g.eval("Party.setLevel(0, 90)\nDev.reply(\"\")")
+    # (All of the team healed : a warm game may have left one K.O.)
+    g.eval("for(i = 0\n i < Party.size()\n i = i + 1) do\nParty.setLevel(i, 90)\nend\nDev.reply(\"\")")
     drops = int(g.eval("Dev.reply((Bag.count(7)): string)"))
     g.eval(f'Engine.script("./Levels/peak.miniska", ["use", "place", "{x}", "{y}", "{Beyond}", "{zone}"])\nDev.reply("")')
     for _ in range(90):

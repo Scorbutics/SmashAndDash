@@ -18,6 +18,8 @@ public:
 	// Its skills : "moveset" (their indexes in its data : a Pokemon of the team), else those of its level
 	void loadSkills(const ska::IniReader& reader, const ska::EntityId m_pokemonId, SkillsHolderComponent& shc, const std::vector<int>* moveset = nullptr) const;
 	~SkillFactory() = default;
+	// A skill from its file (Data/Skills/<name>.ini), its range in pixels from the size of a block (an arena turned : Battle.arena)
+	static void Load(SkillDescriptor& sd, const std::string& skillPath, unsigned int blockSize);
 
 private:
 	void createSkill(SkillDescriptor& sd, const std::string& skillPath) const;

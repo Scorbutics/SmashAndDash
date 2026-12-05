@@ -51,6 +51,8 @@ private:
 	void end();
 	// Starts the script of a step (arguments : the step, then what it is about) ; stepDone : it ended (or timed out)
 	void runStep(std::vector<std::string> arguments);
+	// The arena turned by a master (Battle.arena) : its waves of zones painted, struck
+	void updateArena();
 	bool stepDone() const;
 	std::string name(ska::EntityId fighter) const;
 

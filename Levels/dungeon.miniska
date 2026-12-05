@@ -1026,12 +1026,18 @@ use = function(args: string[]) do
 		faction = (args[8]: int)
 		GameDialog.message(WAKES[faction])
 		won = false
+		# (A master of a masterpiece : its name, its arena that turns, Data/Battle/steps.miniska)
+		if faction < Tower
+			Map.shake(700, 7)
+			Engine.setVariable("combat_maitre", faction + 1)
+		end
 		# (The master of the Forges : its level follows the player)
 		if faction == 2
 			won = fight(args, "boss", Faction.masterLevel(Party.level(0)))
 		else
 			won = fight(args, "boss", (args[7]: int))
 		end
+		Engine.setVariable("combat_maitre", 0)
 		if won
 			finish(args)
 			Engine.setVariable(dungeon + "_done", 1)

@@ -10,6 +10,8 @@ autoplay = function() : bool do return false end
 
 name = function(side: int) : string do return "" end
 standing = function(side: int) : bool do return false end
+# The opponent held at the floor of the clash (Battle.clashFloor) : it breaks free, the clash ends
+escaped = function() : bool do return false end
 monster = function(side: int) : int do return 0 end
 level = function(side: int) : int do return 0 end
 hp = function(side: int) : int do return 0 end

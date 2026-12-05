@@ -92,6 +92,10 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	m_builder.bindField("name", [turn](std::vector<ska::NodeValue> params) {
 		return Value(turn() == nullptr ? std::string{} : (Number(params[0]) == 0 ? turn()->pokemon : turn()->opponentName));
 	});
+	m_builder.bindField("escaped", [turn](std::vector<ska::NodeValue>) {
+		const auto* current = turn();
+		return ska::NodeValue{ current != nullptr && current->escaped };
+	});
 	m_builder.bindField("standing", [fighter, &entityManager](std::vector<ska::NodeValue> params) {
 		const auto entity = fighter(params[0]);
 		if (!entity) {

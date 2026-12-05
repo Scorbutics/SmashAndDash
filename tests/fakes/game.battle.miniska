@@ -95,6 +95,9 @@ forget = function() do
 	arrived = []: string
 	said = []: string
 	shown = []: string
+	turned = []: string
+	clashes = 0
+	floor = 0
 end
 announced = function() : string[] do
 	return shown
@@ -111,3 +114,28 @@ arrivals = function() : string[] do
 	return arrived
 end
 put = function(fighter: int, x: int, y: int) : bool do return false end
+# The arenas turned (their skill, period, warning, radius, count, as texts) ; the clashes asked
+turned = []: string
+clashes = 0
+arena = function(skill: string, period: int, warning: int, radius: int, count: int) : bool do
+	turned = turned + (skill + " " + (period: string) + " " + (warning: string) + " " + (radius: string) + " " + (count: string))
+	return true
+end
+clash = function() : bool do
+	clashes = clashes + 1
+	return true
+end
+floor = 0
+clashFloor = function(percent: int) : bool do
+	floor = percent
+	return true
+end
+held = function() : int do
+	return floor
+end
+arenas = function() : string[] do
+	return turned
+end
+clashed = function() : int do
+	return clashes
+end

@@ -3,6 +3,7 @@
 #   start : the name of the Pokemon of the player, the name and the level of the (first) wild Pokemon
 #   knockout : "won", "captured" (the last wild Pokemon was captured) or "lost", the name of the Pokemon of the player, the name of the (first) wild Pokemon
 #   fled : the name of the Pokemon of the player
+#   turn : a boss at half of its hit points, enraged (its second phase) : its name, its species (the battle goes on meanwhile)
 #   outro : "won", "captured", "lost" or "fled", the name of the Pokemon of the player, the name of the (first) wild Pokemon, the
 #           experience won, the level of the Pokemon of the player before and after (it goes back in its pokeball, its
 #           experience bar fills meanwhile : the battle waits for the dialogs), its place in the team (-1 : none), the
@@ -16,8 +17,48 @@ Bag = import "bind:game.inventory"
 Map = import "bind:game.map"
 Rewards = import "wd:Data/Battle/rewards"
 
+# The masters of the masterpieces, fought at the bottom of them (Levels/dungeon.miniska : the game variable combat_maitre, 1 + its
+# faction, during the fight) : their name as the fight starts ; at half of their hit points (the step "turn", their second phase)
+# their arena turns against the player (Battle.arena : a skill of their land struck in zones painted near the Pokemon of the
+# player, a wave every ArenaPeriod ms, painted ArenaWarning ms before, a dodge out of it in time). Its clash at that turning point
+# (the rules of every boss) : it breaks free of it rather than fall (MasterFloor, until its arena has turned)
+MASTERS = ["LE MAÎTRE DE L'ATELIER", "LE CŒUR DE L'ARBRE", "LE MAÎTRE DES FORGES", "LE MAÎTRE DES MARÉES"]
+TURNS = ["L'ENCRE COULE !", "LES RACINES S'ÉVEILLENT !", "LA FORGE S'EMBRASE !", "LA MARÉE MONTE !"]
+ARENAS = ["tirdeboue", "fouetlianes", "danseflammes", "vibraqua"]
+ArenaPeriod = 4200
+ArenaWarning = 1300
+ArenaRadius = 44
+ArenaCount = 2
+# In its clashes until its arena has turned, a master keeps that share of its hit points at least (percents) : held there, it breaks
+# free
+MasterFloor = 20
+
+master = function() : int do
+	m = Engine.variable("combat_maitre") - 1
+	if m < 0 || m >= MASTERS.size()
+		return -1
+	end
+	return m
+end
+
+turn = function() do
+	m = master()
+	if m < 0
+		return
+	end
+	# (After the banner of its rage)
+	Engine.wait(900)
+	Battle.announce(TURNS[m])
+	Battle.arena(ARENAS[m], ArenaPeriod, ArenaWarning, ArenaRadius, ArenaCount)
+	# (Its arena turned : it may fall in a clash now)
+	Battle.clashFloor(0)
+end
+
 # The banner of a step : the big text in the middle of the screen ("" : none)
 banner = function(args: string[]) : string do
+	if args[0] == "start" && master() >= 0
+		return MASTERS[master()]
+	end
 	return match args[0]
 		when "start" then "COMBAT !"
 		when "knockout" then match args[1]
@@ -159,6 +200,15 @@ run = function(args: string[]) do
 	if args[0] == "outro"
 		outro(args)
 		return
+	end
+	if args[0] == "turn"
+		turn()
+		return
+	end
+	# A master : in the clash of its turning point (half of its hit points, as it is enraged : Data/Battle/clash.miniska turning) it
+	# breaks free rather than fall, its arena turned always seen
+	if args[0] == "start" && master() >= 0
+		Battle.clashFloor(MasterFloor)
 	end
 	text = banner(args)
 	if text != ""

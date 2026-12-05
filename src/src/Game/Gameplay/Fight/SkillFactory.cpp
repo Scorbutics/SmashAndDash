@@ -26,9 +26,13 @@ SkillFactory::SkillFactory(WorldState& ws, unsigned int level):
 }
 
 void SkillFactory::createSkill(SkillDescriptor& sd, const std::string& skillPath) const {
+	Load(sd, skillPath, m_worldState.getWorld().getBlockSize());
+}
+
+void SkillFactory::Load(SkillDescriptor& sd, const std::string& skillPath, const unsigned int blockSize) {
 	ska::IniReader skillData;
 	if (!skillData.load(skillPath)) {
-		SLOG(ska::LogLevel::Warn) << "Skill file not found : " << skillPath;
+		SLOG_STATIC(ska::LogLevel::Warn, SkillFactory) << "Skill file not found : " << skillPath;
 		return;
 	}
 
@@ -55,7 +59,7 @@ void SkillFactory::createSkill(SkillDescriptor& sd, const std::string& skillPath
 	sd.id = skillData.get<int>("Description id");
 
 	sd.cooldown = skillData.get<unsigned int>("Stats cooldown");
-	sd.range = skillData.get<int>("Stats blocks_range") * static_cast<int>(m_worldState.getWorld().getBlockSize());
+	sd.range = skillData.get<int>("Stats blocks_range") * static_cast<int>(blockSize);
 
 	if (sd.style1 == "Buff" || sd.style2 == "Buff") {
 		LoadRawStatistics(sd.buffAlly, skillData, "BuffsAlly");
