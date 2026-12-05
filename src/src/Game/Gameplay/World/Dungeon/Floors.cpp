@@ -939,6 +939,38 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			}
 		}
 	}
+	// The ice cave (its kind glace, the chipset of the frozen lake) : its floors and its walls the winter's, half of its fight rooms ice the
+	// trainer slides on (WorldState::footing)
+	if (place.theme.kind == "glace") {
+		constexpr auto Winter = 3;
+		for (auto& floor : floors) {
+			for (auto i = std::size_t{ 0 }; i < floor.base.size(); i++) {
+				const auto variant = static_cast<int>((i * 2654435761U + layout.seed) % 7U);
+				if (floor.base[i] == Tile::Floor || floor.base[i] == Tile::FloorKnot) {
+					floor.base[i] = static_cast<Tile>(static_cast<int>(Tile::LakeFloor) + 4 * Winter + (variant < 4 ? 0 : variant - 3));
+				}
+				if (floor.middle[i] == Tile::WallFace) {
+					floor.middle[i] = static_cast<Tile>(static_cast<int>(Tile::LakeFace) + Winter);
+				}
+			}
+		}
+		for (auto r = 0; r < static_cast<int>(layout.rooms.size()); r++) {
+			const auto& room = layout.rooms[static_cast<std::size_t>(r)];
+			if (room.kind != RoomKind::Fight || (static_cast<std::uint64_t>(r) * 7919U + layout.seed) % 2U != 0U || room.floor >= static_cast<int>(floors.size())) {
+				continue;
+			}
+			auto& floor = floors[static_cast<std::size_t>(room.floor)];
+			for (auto y = room.y * RoomHeight; y < (room.y + 1) * RoomHeight; y++) {
+				for (auto x = room.x * RoomWidth; x < (room.x + 1) * RoomWidth; x++) {
+					const auto i = static_cast<std::size_t>(y * floor.width + x);
+					const auto tile = static_cast<int>(floor.base[i]);
+					if (tile >= static_cast<int>(Tile::LakeFloor) && tile < static_cast<int>(Tile::LakeFace) && floor.middle[i] == Tile::None) {
+						floor.base[i] = Tile::LakeIce;
+					}
+				}
+			}
+		}
+	}
 	return floors;
 }
 

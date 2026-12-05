@@ -162,6 +162,52 @@ std::optional<dungeon::Site> dungeon::ValleySiteOf(const Catalog& catalog, world
 	return site;
 }
 
+std::optional<dungeon::Site> dungeon::IceSiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const int rx, const int ry,
+	const std::pair<int, int> near, const std::function<bool(int, int)>& open) {
+	using namespace worldgen;
+	// (A crack in the snow, 3 x 3 blocks open : a summit is terraces and ice, rarely wider ; the nearest within 40 blocks, in its region)
+	constexpr auto Near = 40;
+	auto found = std::optional<std::tuple<double, int, int>>{};
+	for (auto y = near.second - Near; y <= near.second + Near; y++) {
+		for (auto x = near.first - Near; x <= near.first + Near; x++) {
+			if (FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4 || RegionOf(x, y) != Cell2{ rx, ry }) {
+				continue;
+			}
+			const auto rated = std::make_tuple(std::hypot(x - near.first, y - near.second), y, x);
+			if ((found && !(rated < *found)) || (open && !open(x, y))) {
+				continue;
+			}
+			auto ok = true;
+			for (auto j = -1; j <= 1 && ok; j++) {
+				for (auto i = -1; i <= 1 && ok; i++) {
+					ok = world.walk(x + i, y + j) && world.taken().count({ x + i, y + j }) == 0;
+				}
+			}
+			if (ok) {
+				found = rated;
+			}
+		}
+	}
+	if (!found) {
+		return std::nullopt;
+	}
+	auto site = Site{};
+	site.x = std::get<2>(*found);
+	site.y = std::get<1>(*found);
+	const auto cx = FloorDiv(site.x, Chunk);
+	const auto cy = FloorDiv(site.y, Chunk);
+	site.place.theme = catalog.ice;
+	site.place.small = IceSmall;
+	site.place.id = "w_" + site.place.theme.kind + "_" + std::to_string(rx) + "_" + std::to_string(ry);
+	// (The level of the massif there, a little more)
+	site.place.level = infinite.zoneLevel(cx, cy) + 2;
+	site.place.map = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+	site.place.x = site.x - cx * Chunk;
+	site.place.y = site.y - cy * Chunk + 1;
+	site.layout = GenerateSmall(site.place.theme, static_cast<std::uint64_t>(infinite.seed()) * 1000003ULL + static_cast<std::uint64_t>(rx) * 7919ULL + static_cast<std::uint64_t>(ry) * 104729ULL + 91ULL);
+	return site;
+}
+
 std::optional<dungeon::Site> dungeon::SmallSiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const Places& places, const int land, const int which, const std::function<bool(int, int)>& open) {
 	using namespace worldgen;
 	const auto& small = places.smalls(infinite)[static_cast<std::size_t>(land)][static_cast<std::size_t>(which)];
@@ -339,7 +385,7 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 	}
 	for (const auto& floor : floors) {
 		const auto roof = floor.name == site.place.id + "_" + std::to_string(RoofFloor);
-		if (!WriteFloor(floor, site.place.theme.kind, tower, roof, corr, folder) || !tower) {
+		if (!WriteFloor(floor, site.place.theme.chipset.empty() ? site.place.theme.kind : site.place.theme.chipset, tower, roof, corr, folder) || !tower) {
 			continue;
 		}
 		// The tower : the floor of each room is a picture (ska GroundPictures), under the walls

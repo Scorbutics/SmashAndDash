@@ -36,6 +36,11 @@ namespace dungeon {
 	// The small dungeon of the valley (the first Croquis in its rest room, its door near "near" : CroquisSite, a short walk from the village) :
 	// a painter's hut, its own zone, no tool ; Place::small ValleySmall (2 x the valley + 0)
 	constexpr int ValleySmall = 8;
+	// The ice cave of a massif of the Beyond (Catalog ice : a small dungeon, its floors the winter's, its rooms of ice), its crevasse on open
+	// ground near "near" (below its summit) : Place::small IceSmall, its maps w_glace_<rx>_<ry>_<floor>
+	constexpr int IceSmall = 9;
+	std::optional<Site> IceSiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, int rx, int ry, std::pair<int, int> near,
+		const std::function<bool(int, int)>& open);
 	std::optional<Site> ValleySiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, std::pair<int, int> near, const std::function<bool(int, int)>& open);
 	// Its floors (maps of the world)
 	void Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder);

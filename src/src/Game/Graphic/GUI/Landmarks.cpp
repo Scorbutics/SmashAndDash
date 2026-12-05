@@ -25,7 +25,9 @@ namespace {
 	// of the screen (found by walking)
 	bool Neutral(const std::string& id) {
 		const auto kind = Kind(id);
-		return kind == "poste" || kind == "campement" || kind == "chateau" || kind == "mine" || kind == "tour" || kind == "champignons" || kind == "epave" || kind == "serre";
+		// (The crevasse of an ice cave too : found by walking the massif)
+		return kind == "poste" || kind == "campement" || kind == "chateau" || kind == "mine" || kind == "tour" || kind == "champignons" || kind == "epave" || kind == "serre"
+			|| kind == "glace";
 	}
 	// The faction of a kind of masterpiece (borders::Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees), -1 : none
 	int FactionOf(const std::string& kind) {

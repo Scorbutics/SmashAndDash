@@ -71,6 +71,8 @@ namespace dungeon {
 		std::string name;
 		// Its maps w_<kind>_<rx>_<ry>_<floor>, its chipset Resources/Dungeon/<kind>.png, its landmark Menu/landmarks/<kind>.png
 		std::string kind;
+		// Another chipset than its kind's (Resources/Dungeon/<chipset>.png ; the ice cave : the frozen lake's), empty : its kind's
+		std::string chipset;
 		// Its faction (Levels/faction.miniska) : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees ; 4 : the tower, nobody's
 		int faction = 1;
 		// The species of the nest of each type

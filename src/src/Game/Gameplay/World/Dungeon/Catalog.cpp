@@ -85,10 +85,12 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 	Read(folder + "/nests.ini", [&nests](const std::string& type, const std::string& species) { nests[type] = Number(species); });
 
 	auto catalog = Catalog{};
-	for (auto faction = 0; faction < Factions; faction++) {
-		auto& theme = catalog.themes[static_cast<std::size_t>(faction)];
-		theme.faction = faction;
-		theme.kind = KindOf(faction);
+	for (auto faction = 0; faction <= Factions; faction++) {
+		// (The last one : the ice cave, apart)
+		const auto ice = faction == Factions;
+		auto& theme = ice ? catalog.ice : catalog.themes[static_cast<std::size_t>(faction)];
+		theme.faction = ice ? 3 : faction;
+		theme.kind = ice ? "glace" : KindOf(faction);
 		theme.nests = nests;
 		const auto path = folder + "/" + theme.kind + ".ini";
 		Read(path, [&theme](const std::string& key, const std::string& value) {
@@ -106,6 +108,8 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 				theme.bosses = Guardians(value);
 			} else if (key == "abilities") {
 				theme.abilities = Split(value);
+			} else if (key == "chipset") {
+				theme.chipset = value;
 			} else {
 				throw std::invalid_argument{ "unknown key \"" + key + "\"" };
 			}

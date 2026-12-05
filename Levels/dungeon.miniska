@@ -494,10 +494,13 @@ Tower = 4
 # tell which one (2 x its land + which, -1 : a dungeon of a region). Their guardian gives the tool of an ability, once (Data/Items) :
 # the Pinceaux the kite (53) and the pendulum (54) ; the Racines' first, the pruning hook (48), their second the crampons (51) ; the Marees the lantern
 # (18, the Atelier's champion gives one too) and the rod (55) ; the Forges' first, the hammer (49), their second the trowel (50). Done, they stay open, in peace
-SMALL_TOOLS = [53, 54, 48, 51, 49, 50, 18, 55, -1]
+SMALL_TOOLS = [53, 54, 48, 51, 49, 50, 18, 55, -1, -1]
 # The small dungeon of the valley (World/Dungeon/DungeonFiles ValleySiteOf : the first Croquis in its rest room) : no tool, its guardian a
 # leader (the first one met)
 ValleySmall = 8
+# The ice cave of a massif of the Beyond (World/Dungeon/DungeonFiles IceSiteOf : its crevasse below the summit) : no tool, the colours of
+# the snow (5 Bleu de givre, 3 Gouttes d'hiver)
+IceSmall = 9
 SMALL_DOORS = ["Une hutte de peintre, la porte entrouverte.", "Une souche creuse, une porte dans ses racines.", "Une porte de fer, prise dans la roche.", "Une bouche de grotte, l'eau clapote au fond."]
 SMALL_WAKES = ["Une silhouette se décolle du mur...", "Les racines se resserrent...", "Le métal chauffe et se tord...", "L'eau du bassin se lève..."]
 smallOf = function(args: string[], at: int) : int do
@@ -635,7 +638,11 @@ use = function(args: string[]) do
 			if Engine.variable(dungeon + "_done") != 0
 				GameDialog.message("Le lieu est en paix.")
 			end
-			if GameDialog.choice(SMALL_DOORS[faction] + " Entrer ?")
+			door = SMALL_DOORS[faction] + " Entrer ?"
+			if smallOf(args, 10) == IceSmall
+				door = "Une crevasse s'ouvre dans la neige. Tout au fond, une lueur bleue. Descendre ?"
+			end
+			if GameDialog.choice(door)
 				Map.teleport(args[6], (args[7]: int), (args[8]: int))
 			end
 			return
@@ -1045,6 +1052,11 @@ use = function(args: string[]) do
 				end
 				Bag.earn(coins)
 				GameDialog.message("Le lieu est en paix. Vous recevez " + (coins: string) + " pièces.")
+				if small == IceSmall
+					Bag.add(23, 5)
+					Bag.add(10, 3)
+					GameDialog.message("Au fond de la glace, prises dans le givre : 5 " + Bag.name(23) + " et 3 " + Bag.name(10) + ".")
+				end
 				tool = SMALL_TOOLS[small]
 				if tool >= 0 && Carnet.claim("outil_" + (tool: string))
 					Bag.add(tool, 1)

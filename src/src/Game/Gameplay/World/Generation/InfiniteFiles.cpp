@@ -322,6 +322,26 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				}
 			}
 		}
+		// The ice cave of a massif of the Beyond : its crevasse in the snow near its summit, in the region of its top
+		if (m_places.peakAt(*m_world, rx, ry) == static_cast<int>(borders::Land::Beyond)) {
+			if (const auto top = m_places.summitOf(*m_world, rx, ry); top && RegionOf(top->first, top->second) == Cell2{ rx, ry }) {
+				const auto snowy = [this](int x, int y) { return m_borders->landAt(x, y) == borders::Land::Beyond && m_borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper; };
+				// (Below it, else beside it, above it, nearer : the first open ground of its region)
+				for (const auto& [dx, dy] : { Block{ 0, 20 }, Block{ 20, 0 }, Block{ -20, 0 }, Block{ 0, -20 }, Block{ 0, 10 }, Block{ 10, 0 }, Block{ -10, 0 }, Block{ 0, -10 } }) {
+					const auto near = Block{ top->first + dx, top->second + dy };
+					if (RegionOf(near.first, near.second) != Cell2{ rx, ry }) {
+						continue;
+					}
+					if (const auto site = dungeon::IceSiteOf(*m_dungeons, *m_world, *built->world, rx, ry, near, snowy)) {
+						const auto around = dungeon::Surroundings(*site);
+						clear.insert(clear.end(), around.begin(), around.end());
+						built->smalls.push_back(*site);
+						cleared = true;
+						break;
+					}
+				}
+			}
+		}
 		// Its neutral structures : open ground near their place (a structure, the way around it), in the region, the nearest first ; the lands'
 		// and the valley's (land borders::Lands : borders::Land::Valley)
 		for (auto land = 0; land <= borders::Lands; land++) {

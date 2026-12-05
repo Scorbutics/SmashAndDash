@@ -28,6 +28,7 @@
 #include "AI/IARandomMovementComponent.h"
 #include "AI/IADefinedMovementComponent.h"
 #include "WorldState.h"
+#include "Dungeon/Floors.h"
 #include <cstdio>
 #include "../../Graphic/GUI/MemoryPictures.h"
 #include "Generation/InfiniteFiles.h"
@@ -723,7 +724,18 @@ namespace {
 }
 
 int WorldState::footing(const int x, const int y) {
-	return m_streamer != nullptr && outdoors() ? m_streamer->footingAt(x, y) : WorldStreamer::Ground;
+	if (m_streamer != nullptr && outdoors()) {
+		return m_streamer->footingAt(x, y);
+	}
+	// (An ice cave of a massif, w_glace_ : the ice of the frozen lake's chipset on its ground, dungeon::Tile::LakeIce)
+	if (m_mapName.rfind("w_glace_", 0) == 0 && x >= 0 && y >= 0 && static_cast<std::size_t>(x) < m_world.getBlocksX() && static_cast<std::size_t>(y) < m_world.getBlocksY()) {
+		const auto* block = m_world.getCollisionProfile().getBlock(0, x, y);
+		constexpr auto Ice = static_cast<int>(dungeon::Tile::LakeIce);
+		if (block != nullptr && block->id.x == dungeon::FirstColumn + Ice % dungeon::ChipsetTiles && block->id.y == Ice / dungeon::ChipsetTiles) {
+			return WorldStreamer::Ice;
+		}
+	}
+	return WorldStreamer::Ground;
 }
 
 bool WorldState::snapshot(const std::string& name) {

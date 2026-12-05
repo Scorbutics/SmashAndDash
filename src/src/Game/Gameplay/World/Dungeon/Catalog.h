@@ -8,6 +8,8 @@ namespace dungeon {
 	struct Catalog {
 		std::array<Theme, Factions> themes;
 		const Theme& of(int faction) const { return themes.at(static_cast<std::size_t>(faction)); }
+		// The ice cave of the massifs of the Beyond (glace.ini), apart from the factions : its faction the Marees' (its door, its words)
+		Theme ice;
 	};
 	// "folder" : Data/Dungeons. Throws (the file, the line) on a missing file, an unknown or a missing key, a value that cannot be used
 	Catalog LoadCatalog(const std::string& folder);

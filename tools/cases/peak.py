@@ -112,11 +112,13 @@ def beyond(g, t):
     _team(g, FIRE, level=90)
     g.eval(f'Engine.script("./Levels/peak.miniska", ["use", "place", "{x}", "{y}", "{Beyond}", "{zone}"])\nDev.reply("")')
     for _ in range(90):
-        if g.eval('Dev.reply((Carnet.claimed("artikodin"): string))') == "true":
+        if t.logs("Un Artikodin sauvage") and not g.fighting():
             break
         g.wait(1000)
         _quiet(g)
-    t.check("then Artikodin on its cairn, met", g.eval('Dev.reply((Carnet.claimed("artikodin"): string))') == "true", t.logs("Wild pokemon 144") or t.logs("Battle : the side"))
+    _quiet(g)
+    # (Met : its fight played to its end ; won or lost, the dice of the fight say : lost, it waits on its cairn)
+    t.check("then Artikodin on its cairn, its fight", bool(t.logs("Un Artikodin sauvage")) and bool(t.logs("Battle : the side")), t.logs("Battle : the side"))
 
 
 def ice(g, t):
@@ -147,3 +149,36 @@ def ice(g, t):
     t.check("on its ice, let go : it slides on", on_ice >= 2, on_ice)
     on_ground = slide(tuple(S["place"]))
     t.check("on the ground, let go : it stops", on_ground <= 1, on_ground)
+
+
+def cave(g, t):
+    """The ice cave of the massif of the Beyond (World/Dungeon/DungeonFiles IceSiteOf) : its crevasse near the summit, its rooms of ice that
+    slide (WorldState::footing : the frozen lake's ice of its chipset). Played on foot : tools/dungeon-play <run> --id w_glace_<rx>_<ry>."""
+    import glob
+    import os
+    g.speed(10)
+    sx, sy = S["beyond_summit"]
+    g.warp(f"w_{sx // 40}_{sy // 40}", sx % 40, sy % 40 + 1)
+    _quiet(g)
+    world = glob.glob(f"{g.folder}/Saves/*/World")[0]
+    rx, ry = sx // 320, sy // 320
+    path = f"{world}/w_glace_{rx}_{ry}.landmark"
+    t.check("its crevasse, near the summit", os.path.exists(path))
+    if not os.path.exists(path):
+        return
+    cx, cy = (int(v) for v in open(path).read().split())
+    t.check("within 40 blocks of the summit", abs(cx - sx) + abs(cy - sy) <= 80, (cx, cy, sx, sy))
+    g.warp(f"w_glace_{rx}_{ry}_0", 42, 26)
+    found = g.eval('r = ""\nfor(y = 0\n y < 39\n y = y + 1) do\nfor(x = 0\n x < 68\n x = x + 1) do\n'
+                   'if r == "" && Map.footing(x, y) == 1 && Map.footing(x, y + 6) == 1 && Map.blockFree(x, y + 6)\nr = (x: string) + " " + (y: string)\nend\nend\nend\nDev.reply(r)')
+    t.check("its rooms of ice", bool(found))
+    if not found:
+        return
+    x, y = (int(v) for v in found.split())
+    g.warp(f"w_glace_{rx}_{ry}_0", x, y)
+    g.wait(300)
+    row = lambda: int(g.eval('Dev.reply((Map.blockY(Engine.entity("trainer")): string))'))
+    g.press("S", 25)
+    released = row()
+    g.wait(2000)
+    t.check("its ice, let go : it slides on", row() - released >= 2, (released, row()))

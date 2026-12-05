@@ -11,6 +11,7 @@
 //   pnj1070            an ice wall closing a way in a masterpiece (Levels/abilities.miniska, climb : the crampons) : a slab of blue ice, icicles, frost
 //   pnj1071            the chain of a grate sunk into a basin (fish : the rod) : a round basin of stone, its water, an iron chain going down into it
 //   pnj1072            a snowdrift of a massif (WorldStreamer : laid over its snowy ground, the walk slow there) : a soft low heap of snow
+//   landmark_glace     the crevasse of an ice cave of a massif (Menu/landmarks/glace.png) : a crack across the snow, lips of blue ice, a glow in it
 //   landmark_<kind>    the door of a small dungeon of a land (Graphic/GUI/Landmarks : Menu/landmarks/<kind>_petit.png), 5 x 6 blocks, its
 //                      opening at its foot in the middle : a hollow stump (arbre), an iron door in a rock (forge), the mouth of a sea cave
 //                      (grotte), a painter's hut (atelier)
@@ -116,6 +117,15 @@ export function build(THREE, S, options = {}) {
 		put(drift, S.blob(r, h, r * 0.8, "#f4f8fc", { facets: true }), x, h * 0.6, z);
 	}
 	for (const [x, z] of [[-0.05, 0.3], [0.28, 0.32]]) put(drift, S.blob(0.12, 0.03, 0.08, "#c4d8ec", { flat: true }), x, 0.02, z);
+
+	// The crevasse of an ice cave (a massif of the Beyond : Menu/landmarks/glace.png) : a crack across the snow, its lips of blue ice, dark
+	// inside, a glow deep down, snow heaped along it
+	const crevasse = group("glace");
+	put(crevasse, S.blob(2.1, 0.28, 1.3, "#f4f8fc", { facets: true }), 0, 0.1, -0.4);
+	put(crevasse, S.blob(1.15, 0.05, 0.42, "#0e1a2a", { flat: true }), 0, 0.3, 0.1);
+	put(crevasse, S.blob(0.5, 0.03, 0.14, "#5ab4e0", { flat: true }), 0.1, 0.32, 0.12);
+	for (const [x, z, r] of [[-1.05, 0.0, 0.32], [1.0, 0.2, 0.3], [-0.5, -0.38, 0.28], [0.55, 0.45, 0.26]]) put(crevasse, S.blob(r, r * 0.5, r * 0.8, "#a8d4ec", { facets: true }), x, 0.32, z);
+	for (const [x, z, r] of [[-1.7, 0.4, 0.4], [1.6, -0.3, 0.42], [0.2, -0.9, 0.36]]) put(crevasse, S.blob(r, r * 0.55, r * 0.8, "#f4f8fc", { facets: true }), x, 0.2, z);
 
 	// The hollow stump : a wide cut trunk, its roots, a door of planks in its foot
 	const stump = group("arbre"); 
@@ -227,5 +237,6 @@ export function build(THREE, S, options = {}) {
 	views.push({ name: "landmark_tour", part: "tour", size: [192, 384], tile: 48, oblique: 0.8, supersample: 3, target: [0, -3.4], ink: 1.4, brush: 1 });
 	for (const kind of ["poste", "campement"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });
 	for (const kind of ["arbre", "forge", "grotte", "atelier"]) views.push({ name: `landmark_${kind}`, part: kind, size: [240, 288], tile: 48, oblique: 0.8, supersample: 3, target: [0, -2.5], ink: 1.4, brush: 1 });
+	views.push({ name: "landmark_glace", part: "glace", size: [240, 192], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.4], ink: 1.4, brush: 1 });
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
 }
