@@ -191,6 +191,15 @@ private:
 	};
 	Staging stageBegin(chunks::Coordinates c, chunks::Images images);
 	void stageBorders(Staging& staging);
+	// The steps of stageBorders
+	struct Crossed {
+		int flooded = 0;
+		int bed = 0;
+		int obstacles = 0;
+	};
+	int blankPaper(chunks::Images& images, chunks::Coordinates c, const borders::Borders& edges);
+	Crossed dressCrossings(chunks::Images& images, chunks::Coordinates c, const borders::Borders& edges);
+	ChunkPaper paperMask(chunks::Coordinates c, const borders::Borders& edges, bool& any);
 	void stageSeasons(Staging& staging);
 	Staged stageTextures(Staging& staging);
 	// A chunk put on the map, in two parts : its tileset (all its parts at once, a part a step), then the rest

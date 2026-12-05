@@ -49,6 +49,15 @@ private:
 	bool onKeyInputEvent(ska::InputKeyEvent& event);
 	ska::Point<float> keysDirection() const;
 	void control(ska::EntityId entity, FighterComponent& fighter, unsigned int ellapsedTime);
+	// The steps of control
+	void tickTimers(ska::EntityId entity, FighterComponent& fighter, unsigned int delta, unsigned int ellapsedTime);
+	ska::Point<float> keepOutOfWalls(ska::EntityId entity, FighterComponent& fighter);
+	void watchFleeing(FighterComponent& fighter, ska::Point<float> position, ska::Point<float> keys, bool canMove, unsigned int ellapsedTime);
+	ska::Point<float> chooseMove(FighterComponent& fighter, ska::Point<float> position, ska::Point<float> toOpponent, ska::Point<float> keys, bool canMove, unsigned int delta);
+	void dodge(ska::EntityId entity, FighterComponent& fighter, ska::Point<float> toOpponent, bool canMove, float scale, ska::Point<float>& velocity);
+	void dashSkill(ska::EntityId entity, FighterComponent& fighter, ska::Point<float> position, ska::Point<float> toOpponent, float scale, unsigned int delta, ska::Point<float>& velocity);
+	void pushBack(FighterComponent& fighter, float scale, unsigned int delta, ska::Point<float>& velocity);
+	void turn(ska::EntityId entity, FighterComponent& fighter, ska::Point<float> move, ska::Point<float> toOpponent);
 	void setVelocity(ska::EntityId entity, ska::Point<float> velocity);
 	void face(ska::EntityId entity, ska::Point<float> direction);
 	void draw(ska::EntityId entity, FighterComponent& fighter);

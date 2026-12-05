@@ -19,6 +19,8 @@ class FightComponent;
 class SkillDescriptor;
 class SkillsHolderComponent;
 class ClashSystem;
+class BattleRules;
+class BattleSystem;
 class MapLooks;
 
 namespace ska {
@@ -46,6 +48,13 @@ protected:
 
 private:
 	bool onGameEvent(ska::GameEvent& ge);
+	// The steps of beforeLoad
+	void addMapSystems();
+	void setUpStage(BattleRules& rules);
+	BattleSystem& addBattleSystems(BattleRules& rules, unsigned int blockSize);
+	void loadFighters(BattleRules& rules, BattleSystem& battle);
+	void takeControls();
+	void queueIntro();
 
 	PokemonGameEventDispatcher& m_eventDispatcher;
 	CustomEntityManager& m_entityManager;

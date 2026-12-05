@@ -160,24 +160,8 @@ StateFight::~StateFight() {
 	}
 }
 
-void StateFight::beforeLoad(ska::State* lastScene) {
-	m_stage.mapZoom = m_worldState.mapZoom();
-	if (m_worldState.dungeon()) {
-		const auto room = m_worldState.roomArea();
-		m_stage.mapCenter = ska::Point<float>{ static_cast<float>(room.x + room.w / 2), static_cast<float>(room.y + room.h / 2) };
-	}
-	m_worldState.setBattleStage(&m_stage);
-	/* If already loaded... */
-	/*
-	if (m_worldState.loadedOnce()) {
-		m_entityManager.refreshEntities();
-	}
-	*/
-
-	if (m_sceneLoaded) {
-		return;
-	}
-
+// The camera, and what the map keeps showing under the battle
+void StateFight::addMapSystems() {
 	auto cameraSystem = std::make_unique<ska::CameraSystem>(m_entityManager, m_eventDispatcher, std::make_unique<ska::CameraFixedStrategy>(m_fightPos), m_screenSize.x, m_screenSize.y);
 	m_cameraSystem = cameraSystem.get();
 	addLogic(std::move(cameraSystem));	
@@ -186,9 +170,10 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 	addLogic(std::make_unique<TallGrassSystem>(m_entityManager, m_worldState));
 	// The characters hidden behind the objects of the map : their silhouette
 	addLogic(std::make_unique<SilhouetteSystem>(m_entityManager, m_worldState));
-	auto& rules = m_worldState.getBattleRules();
-	const auto blockSize = static_cast<unsigned int>(m_worldState.getWorld().getBlockSize());
+}
 
+// The fighters and the rules of this battle on its stage
+void StateFight::setUpStage(BattleRules& rules) {
 	// The fighters : the Pokemon of the player (keys, or the AI with SAD_BATTLE_AUTOPLAY), the wild Pokemon (AI)
 	m_stage.player = m_pokemonId;
 	rules.forget();
@@ -243,7 +228,9 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 		m_stage.trainerHome = ska::Point<float>{ static_cast<float>(position.x), static_cast<float>(position.y) };
 		SLOG(ska::LogLevel::Info) << "Battle : the fight found the trainer at " << position.x << "; " << position.y;
 	}
+}
 
+BattleSystem& StateFight::addBattleSystems(BattleRules& rules, unsigned int blockSize) {
 	// The director first : it updates the time of the battle (hit stops) used by the others
 	addLogic(std::make_unique<BattleDirectorSystem>(m_entityManager, m_worldState, m_eventDispatcher, m_stage, m_pokemonTeamIndex));
 	auto battleSystem = std::make_unique<BattleSystem>(m_entityManager, m_eventDispatcher, rules, m_stage, blockSize);
@@ -265,7 +252,11 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 	addLogic(std::make_unique<BattleCameraSystem>(m_entityManager, m_worldState.getCamera(), m_stage));
 	addLogic(std::make_unique<SkillRefreshSystem>(m_entityManager, m_stage));
 	addLogic(std::make_unique<SkillHitSystem>(m_entityManager, m_eventDispatcher, rules, m_stage));
+	return battle;
+}
 
+// The statistics and the skills of the two fighters, the interface of the battle
+void StateFight::loadFighters(BattleRules& rules, BattleSystem& battle) {
 	// Statistics of the fighters : from their data and their level, with the battle rules (scripts)
 	const auto experienceNeeded = m_pokemon.exists("Experience level_1_exp_needed") ? m_pokemon.get<int>("Experience level_1_exp_needed") : 0;
 	const auto pokemonLevel = rules.level(m_pokemonExperience, experienceNeeded);
@@ -291,7 +282,10 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 
 	m_entityManager.addComponent<SkillsHolderComponent>(m_opponentId, std::move(shcOpponent));
 	m_descriptor.load(m_opponent, "Description");
+}
 
+// The keys of the trainer move its Pokemon
+void StateFight::takeControls() {
 	// A copy for the Pokemon (the input of the trainer is held during the battle, maybe by a dialog already)
 	if (const auto* input = m_entityManager.find<ska::InputComponent>(m_trainerId); input != nullptr) {
 		m_input = *input;
@@ -312,8 +306,9 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 	m_ic = &m_input;
 	// The keys move the Pokemon : the input of the trainer is held until the end of the battle (as it was)
 	m_entityManager.hold<ska::InputComponent>(m_trainerId);
+}
 
-
+void StateFight::queueIntro() {
 	// The intro : the wild Pokemon touched jumps back (the room of the battle), it appears (a dialog), the trainer throws
 	// its pokeball next to it, the Pokemon of the player comes out of the light
 	const auto blockPixels = static_cast<float>(m_worldState.getWorld().getBlockSize());
@@ -328,6 +323,33 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 	queueTask(std::make_unique<DialogTransition>(0, m_entityManager, m_eventDispatcher, m_trainerId, StepMessage(m_worldState, "intro", m_descriptor.getName(), "Un " + m_descriptor.getName() + " sauvage apparaît !")));
 	queueTask(std::make_unique<PokeballTransition>(m_entityManager, [this]() { return throwPath(); }, m_landing));
 	queueTask(m_loader.load());
+}
+
+void StateFight::beforeLoad(ska::State* lastScene) {
+	m_stage.mapZoom = m_worldState.mapZoom();
+	if (m_worldState.dungeon()) {
+		const auto room = m_worldState.roomArea();
+		m_stage.mapCenter = ska::Point<float>{ static_cast<float>(room.x + room.w / 2), static_cast<float>(room.y + room.h / 2) };
+	}
+	m_worldState.setBattleStage(&m_stage);
+	/* If already loaded... */
+	/*
+	if (m_worldState.loadedOnce()) {
+		m_entityManager.refreshEntities();
+	}
+	*/
+
+	if (m_sceneLoaded) {
+		return;
+	}
+
+	addMapSystems();
+	auto& rules = m_worldState.getBattleRules();
+	const auto blockSize = static_cast<unsigned int>(m_worldState.getWorld().getBlockSize());
+	setUpStage(rules);
+	loadFighters(rules, addBattleSystems(rules, blockSize));
+	takeControls();
+	queueIntro();
 }
 
 ska::Point<int> StateFight::landingBlock() {

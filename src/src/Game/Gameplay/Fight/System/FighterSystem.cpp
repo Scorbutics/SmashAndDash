@@ -88,8 +88,7 @@ void FighterSystem::face(ska::EntityId entity, ska::Point<float> direction) {
 	animation.state = ska::RectangleUtils::getDirectionFromPos(ska::Point<int>{}, ska::Point<int>{ static_cast<int>(direction.x * 100.F), static_cast<int>(direction.y * 100.F) });
 }
 
-void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, unsigned int ellapsedTime) {
-	const auto delta = m_stage.delta();
+void FighterSystem::tickTimers(ska::EntityId entity, FighterComponent& fighter, unsigned int delta, unsigned int ellapsedTime) {
 	fighter.stun = Decrease(fighter.stun, delta);
 	fighter.flinchGuard = Decrease(fighter.flinchGuard, delta);
 	fighter.bondTime = Decrease(fighter.bondTime, delta);
@@ -117,24 +116,10 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 	fighter.invulnerable = Decrease(fighter.invulnerable, delta);
 	fighter.dashCooldown = Decrease(fighter.dashCooldown, delta);
 	updateEffects(entity, fighter, delta);
+}
 
-	const auto fighting = m_stage.phase() == BattlePhase::Fight;
-	const auto canMove = fighting && !m_stage.frozen() && !fighter.busy();
-
-	// The keys move the Pokemon of the player through this system (the InputSystem does not move it)
-	auto* input = m_componentPossibleAccessor.get<ska::InputComponent>(entity);
-	if (fighter.player && input != nullptr) {
-		if (m_playerPower < 0.F) {
-			m_playerPower = input->movePower;
-		}
-		input->movePower = 0.F;
-	}
-
-	if (m_stage.frozen()) {
-		setVelocity(entity, {});
-		return;
-	}
-
+// Its middle, out of the walls it was pushed into
+ska::Point<float> FighterSystem::keepOutOfWalls(ska::EntityId entity, FighterComponent& fighter) {
 	auto position = center(entity);
 
 	// Never inside a wall : only the outline of a wall stops the bodies, a fast push (a hit, a dash) can cross it
@@ -157,14 +142,15 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 		fighter.lastFree = ska::Point<float>{ static_cast<float>(positionComponent.x), static_cast<float>(positionComponent.y) };
 		fighter.hasLastFree = true;
 	}
+	return position;
+}
 
-	const auto toOpponent = Normalized(center(fighter.opponent) - position);
+void FighterSystem::watchFleeing(FighterComponent& fighter, ska::Point<float> position, ska::Point<float> keys, bool canMove, unsigned int ellapsedTime) {
+	const auto fighting = m_stage.phase() == BattlePhase::Fight;
 	const auto& arena = m_stage.arena;
 	const auto inside = position.x >= arena.x && position.x <= arena.x + arena.w && position.y >= arena.y && position.y <= arena.y + arena.h;
-
-	// Leaving the arena : the player flees a wild Pokemon. Walking out (a key held), not pushed out by a hit
-	const auto keys = fighter.player && !fighter.controlledByAI ? keysDirection() : ska::Point<float>{};
 	const auto walking = canMove && (keys.x != 0.F || keys.y != 0.F);
+	// Leaving the arena : the player flees a wild Pokemon. Walking out (a key held), not pushed out by a hit
 	if (fighter.player && !fighter.controlledByAI && m_stage.canFlee) {
 		fighter.outside = inside || !fighting ? 0 : (walking ? fighter.outside + ellapsedTime : fighter.outside);
 	}
@@ -181,7 +167,14 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 			fighter.heldIn = 1200;
 		}
 	}
+}
 
+// The way it walks : the keys or its intent, around what holds it, back into the arena
+ska::Point<float> FighterSystem::chooseMove(FighterComponent& fighter, ska::Point<float> position, ska::Point<float> toOpponent, ska::Point<float> keys, bool canMove, unsigned int delta) {
+	const auto fighting = m_stage.phase() == BattlePhase::Fight;
+	const auto& arena = m_stage.arena;
+	const auto inside = position.x >= arena.x && position.x <= arena.x + arena.w && position.y >= arena.y && position.y <= arena.y + arena.h;
+	const auto walking = canMove && (keys.x != 0.F || keys.y != 0.F);
 	auto move = ska::Point<float>{};
 	if (canMove) {
 		if (!fighter.controlledByAI) {
@@ -236,14 +229,10 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 			move = Normalized(ska::Point<float>{ move.x + inward.x * 1.5F, move.y + inward.y * 1.5F });
 		}
 	}
+	return move;
+}
 
-	// The battle time can be slower (slow motion) ; the speed changes with its statistics, a paralysis slows it down
-	const auto scale = ellapsedTime == 0 ? 0.F : static_cast<float>(delta) / static_cast<float>(ellapsedTime);
-	const auto slowed = fighter.statusSpeed == 100 ? 1.F : static_cast<float>(fighter.statusSpeed) / 100.F;
-	const auto walk = static_cast<float>(m_worldState.getBattleRules().walkSpeed(m_componentAccessor.get<BattleComponent>(entity).speed));
-	const auto speed = walk * fighter.stageMultipliers[StatSpeed] * slowed * scale;
-	auto velocity = ska::Point<float>{ move.x * speed, move.y * speed };
-
+void FighterSystem::dodge(ska::EntityId entity, FighterComponent& fighter, ska::Point<float> toOpponent, bool canMove, float scale, ska::Point<float>& velocity) {
 	// The dodge : a short dash (the keys, or away from the opponent ; the AI goes aside, away from what spreads around)
 	const auto wantsDodge = fighter.controlledByAI ? fighter.dodgeRequested : (fighter.player && m_dodgeKey);
 	if (fighter.player && !fighter.controlledByAI) {
@@ -273,7 +262,9 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 		const auto dashSpeed = static_cast<float>(m_stage.dodge.distance) * 1000.F / static_cast<float>(m_stage.dodge.duration);
 		velocity = ska::Point<float>{ fighter.dashDirection.x * dashSpeed * scale, fighter.dashDirection.y * dashSpeed * scale };
 	}
+}
 
+void FighterSystem::dashSkill(ska::EntityId entity, FighterComponent& fighter, ska::Point<float> position, ska::Point<float> toOpponent, float scale, unsigned int delta, ska::Point<float>& velocity) {
 	// The dashes of a skill : aimed by the keys, else beside the opponent to place itself, at it to strike
 	auto& attack = fighter.dashAttack;
 	if (attack.aim) {
@@ -300,7 +291,9 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 			m_stage.mark(mark);
 		}
 	}
+}
 
+void FighterSystem::pushBack(FighterComponent& fighter, float scale, unsigned int delta, ska::Point<float>& velocity) {
 	// Pushed back after a hit : the push slows down quickly
 	if (std::abs(fighter.knockback.x) > 1.F || std::abs(fighter.knockback.y) > 1.F) {
 		velocity.x += fighter.knockback.x * scale;
@@ -311,16 +304,59 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 	} else {
 		fighter.knockback = {};
 	}
-	setVelocity(entity, velocity);
+}
 
+void FighterSystem::turn(ska::EntityId entity, FighterComponent& fighter, ska::Point<float> move, ska::Point<float> toOpponent) {
 	// It faces its opponent : always during an attack (the direction it committed to), else when it does not walk
-	if (fighting) {
+	if (m_stage.phase() == BattlePhase::Fight) {
 		if (fighter.windUp > 0 || fighter.lunge > 0 || fighter.recovery > 0 || fighter.dashAttack.moving()) {
 			face(entity, fighter.attackDirection);
 		} else if (fighter.dashAttack.active() || (move.x == 0.F && move.y == 0.F)) {
 			face(entity, toOpponent);
 		}
 	}
+}
+
+void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, unsigned int ellapsedTime) {
+	const auto delta = m_stage.delta();
+	tickTimers(entity, fighter, delta, ellapsedTime);
+
+	const auto fighting = m_stage.phase() == BattlePhase::Fight;
+	const auto canMove = fighting && !m_stage.frozen() && !fighter.busy();
+
+	// The keys move the Pokemon of the player through this system (the InputSystem does not move it)
+	auto* input = m_componentPossibleAccessor.get<ska::InputComponent>(entity);
+	if (fighter.player && input != nullptr) {
+		if (m_playerPower < 0.F) {
+			m_playerPower = input->movePower;
+		}
+		input->movePower = 0.F;
+	}
+
+	if (m_stage.frozen()) {
+		setVelocity(entity, {});
+		return;
+	}
+
+	const auto position = keepOutOfWalls(entity, fighter);
+	const auto toOpponent = Normalized(center(fighter.opponent) - position);
+	// (The keys of the player, when it is played by them)
+	const auto keys = fighter.player && !fighter.controlledByAI ? keysDirection() : ska::Point<float>{};
+	watchFleeing(fighter, position, keys, canMove, ellapsedTime);
+	const auto move = chooseMove(fighter, position, toOpponent, keys, canMove, delta);
+
+	// The battle time can be slower (slow motion) ; the speed changes with its statistics, a paralysis slows it down
+	const auto scale = ellapsedTime == 0 ? 0.F : static_cast<float>(delta) / static_cast<float>(ellapsedTime);
+	const auto slowed = fighter.statusSpeed == 100 ? 1.F : static_cast<float>(fighter.statusSpeed) / 100.F;
+	const auto walk = static_cast<float>(m_worldState.getBattleRules().walkSpeed(m_componentAccessor.get<BattleComponent>(entity).speed));
+	const auto speed = walk * fighter.stageMultipliers[StatSpeed] * slowed * scale;
+	auto velocity = ska::Point<float>{ move.x * speed, move.y * speed };
+
+	dodge(entity, fighter, toOpponent, canMove, scale, velocity);
+	dashSkill(entity, fighter, position, toOpponent, scale, delta, velocity);
+	pushBack(fighter, scale, delta, velocity);
+	setVelocity(entity, velocity);
+	turn(entity, fighter, move, toOpponent);
 }
 
 void FighterSystem::draw(ska::EntityId entity, FighterComponent& fighter) {
