@@ -208,6 +208,10 @@ add_executable(sad_dungeon_test ${GAME_ROOT_DIR}/tests/dungeon/LayoutTest.cpp ${
 target_compile_definitions(sad_dungeon_test PRIVATE SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")
 target_include_directories(sad_dungeon_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World)
 target_compile_features(sad_dungeon_test PRIVATE cxx_std_17)
+# (its sources, the plans and the floors of thousands of seeds : optimised in Debug too, as sad_worldgen_test)
+if(NOT MSVC)
+	target_compile_options(sad_dungeon_test PRIVATE $<$<CONFIG:Debug>:-O2>)
+endif()
 add_test(NAME sad_dungeon COMMAND sad_dungeon_test)
 
 # tools/dungeon-put : a dungeon written in the world of a run
