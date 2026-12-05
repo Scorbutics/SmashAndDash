@@ -11,7 +11,7 @@ RoomShade::RoomShade(WorldState& worldState) :
 }
 
 void RoomShade::graphicUpdate(ska::DrawableContainer& drawables) {
-	if (m_worldState.dungeon() && !m_worldState.roof() && m_worldState.battleStage() == nullptr) {
+	if (m_worldState.dungeon() && !m_worldState.roof()) {
 		drawables.add(*this);
 	}
 }

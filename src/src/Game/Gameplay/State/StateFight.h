@@ -19,6 +19,7 @@ class FightComponent;
 class SkillDescriptor;
 class SkillsHolderComponent;
 class ClashSystem;
+class MapLooks;
 
 namespace ska {
 	class Window;
@@ -41,6 +42,7 @@ public:
 protected:
 	virtual void beforeLoad(ska::State* lastScene) override;
 	virtual void beforeUnload() override;
+	void onGraphicUpdate(unsigned int ellapsedTime, ska::DrawableContainer& drawables) override;
 
 private:
 	bool onGameEvent(ska::GameEvent& ge);
@@ -54,6 +56,8 @@ private:
 	ska::CameraSystem* m_cameraSystem;
 	// Owned by the logics of the state
 	ClashSystem* m_clash = nullptr;
+	// The map under the battle looks as the map (shared : as StateMap's)
+	std::shared_ptr<MapLooks> m_looks;
 
 	const int m_opponentScriptId;
 	const int m_pokemonScriptId;

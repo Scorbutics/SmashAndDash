@@ -38,9 +38,8 @@ void PaperLook::graphicUpdate(ska::DrawableContainer& drawables) {
 	if (m_strength > 0.F) {
 		drawables.add(m_hook);
 		m_sketch = std::clamp(m_sketch + (m_worldState.menuOpen() ? 0.12F : -0.12F), 0.F, 1.F);
-		// (A battle is in colours)
 		// (A room : its blocks of sketch and of paper, a Croquis)
-		if ((m_worldState.painted() != nullptr || m_sketch > 0.F || !m_worldState.paperBlocks().empty()) && m_worldState.battleStage() == nullptr) {
+		if (m_worldState.painted() != nullptr || m_sketch > 0.F || !m_worldState.paperBlocks().empty()) {
 			drawables.add(m_mask);
 		}
 	}
@@ -126,7 +125,9 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 	// Squares of 2 blocks, cut in smaller ones where the colours fade
 	constexpr auto Parts = 8;
 	constexpr auto Part = Cell / Parts;
-	const auto alpha = [&](const float x, const float y) { return painted->at(x / Block, y / Block) * kept; };
+	// (A battle is in colours, what is not painted yet too ; the bare paper stays)
+	const auto battle = m_look.m_worldState.battleStage() != nullptr;
+	const auto alpha = [&](const float x, const float y) { return battle ? 1.F : painted->at(x / Block, y / Block) * kept; };
 	// (The squares of a screen, hundreds : drawn all at once, those side by side of one value as one ; a call for each weighed
 	// on a phone)
 	static auto squares = std::vector<std::pair<unsigned char, ska::Rectangle>>{};

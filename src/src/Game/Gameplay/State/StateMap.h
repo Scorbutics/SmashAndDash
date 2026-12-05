@@ -17,10 +17,7 @@ namespace ska {
 	class CameraSystem;
 }
 
-class PaperLook;
-class RoomShade;
-class RoofView;
-class TowerLight;
+class MapLooks;
 
 class StateMap :
 	public ska::StateBase,
@@ -60,12 +57,9 @@ private:
 	bool m_resume = false;
 	// The marks over the wild Pokemon that notice the player
 	std::unique_ptr<WildPokemonMarks> m_wildMarks;
-	// The world painted on paper (Shaders/paper)
+	// How the map looks (painted on paper...)
 	// (shared : its deleter is made where it is complete, StateMap.cpp)
-	std::shared_ptr<PaperLook> m_paper;
-	std::shared_ptr<RoofView> m_roofView;
-	std::shared_ptr<TowerLight> m_towerLight;
-	std::shared_ptr<RoomShade> m_shade;
+	std::shared_ptr<MapLooks> m_looks;
 	// Owned by the logic of the state
 	WalkFeelSystem* m_walkFeel = nullptr;
 

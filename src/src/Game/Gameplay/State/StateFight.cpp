@@ -9,6 +9,7 @@
 #include "Graphic/System/CameraFixedStrategy.h"
 #include "../World/WorldState.h"
 #include "StateFight.h"
+#include "../../Graphic/MapLooks.h"
 #include <optional>
 #include "../World/ChunkOwnedComponent.h"
 #include "StateGUIBattle.h"
@@ -274,6 +275,7 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 	}
 	m_loader.setFighters(std::move(pokemonFighter), Graded(rules, Fighter(rules, m_opponent, m_opponentScriptId, m_opponentLevel), m_opponentGrade));
 	addSubState(std::make_unique<StateGUIBattle>(m_entityManager, m_stage, battle, m_worldState.getCamera(), m_worldState));
+	m_looks = std::make_shared<MapLooks>(m_worldState);
 
 	//TODO add IA input context ???
 	//m_iaICM.addContext(ska::InputContextPtr());
@@ -373,6 +375,12 @@ std::pair<ska::Point<float>, ska::Point<float>> StateFight::throwPath() {
 void StateFight::park(ska::EntityId entity) {
 	if (m_entityManager.hasComponent<ska::cp::HitboxComponent>(entity)) {
 		CustomEntityManager::place(m_entityManager, m_worldState.getSpace(), entity, ska::Point<float>{ -100000.F, -100000.F });
+	}
+}
+
+void StateFight::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawables) {
+	if (m_looks != nullptr) {
+		m_looks->graphicUpdate(drawables);
 	}
 }
 
