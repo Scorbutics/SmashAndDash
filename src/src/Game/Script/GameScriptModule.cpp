@@ -4,6 +4,7 @@
 #include "Game/Gameplay/World/Borders/Borders.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GameScriptModule.h"
+#include "Scripting/Values.h"
 #include "../Gameplay/Dev/Walker.h"
 #include "Core/Dev/DevConsole.h"
 #include "../Gameplay/World/ChunkOwnedComponent.h"
@@ -78,6 +79,10 @@
 #include "Game/Gameplay/Fight/BattleStage.h"
 #include "../Gameplay/World/Sizes.h"
 
+using ska::scripting::Bind;
+using ska::scripting::ToInt;
+using ska::scripting::ToString;
+
 namespace {
 	// The sprite of a gap of bare paper : nothing drawn (Sprites/Charsets/pnj921 ; the shader draws the paper : PaperLook)
 	constexpr int PaperGapSprite = -921;
@@ -91,14 +96,6 @@ namespace {
 			throw std::runtime_error("the entity " + std::to_string(value.nodeval<ska::Integer>()) + " has no position");
 		}
 		return entity;
-	}
-
-	int Int(const ska::NodeValue& value) {
-		return static_cast<int>(value.nodeval<ska::Integer>());
-	}
-
-	const std::string& String(const ska::NodeValue& value) {
-		return *value.nodeval<ska::StringShared>();
 	}
 
 	template <class Component>
@@ -144,7 +141,7 @@ DialogScriptModule::DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	GameScriptModule(vm, "dialog") {
 	(void) entityManager;
 
-	m_builder.bindField("open", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "open", [&worldState]() {
 		return ska::NodeValue{ worldState.dialogOpen() || worldState.prompt().active };
 	});
 	// Nobody answers in a battle the AI plays (SAD_BATTLE_AUTOPLAY, ex : "forget a move ?") : no
@@ -152,17 +149,17 @@ DialogScriptModule::DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		static const auto autoplay = std::getenv("SAD_BATTLE_AUTOPLAY") != nullptr;
 		return autoplay && worldState.battleStage() != nullptr;
 	};
-	m_builder.bindField("select", [&vm, &worldState, unattended](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "select", [&vm, &worldState, unattended](const std::string& question, const ska::NodeValue& choices) {
 		if (unattended()) {
 			return ska::NodeValue{ -ska::Integer{ 1 } };
 		}
 		auto& prompt = worldState.prompt();
 		prompt = ChoicePrompt{};
 		prompt.active = true;
-		prompt.question = String(params[0]);
+		prompt.question = question;
 		SLOG_STATIC(ska::LogLevel::Info, GameScriptModule) << "Prompt : \"" << prompt.question << "\"";
-		for (const auto& choice : *params[1].nodeval<ska::NodeValueArray>()) {
-			prompt.choices.push_back(String(choice));
+		for (const auto& choice : *choices.nodeval<ska::NodeValueArray>()) {
+			prompt.choices.push_back(ToString(choice));
 		}
 		auto* asked = &prompt;
 		vm.suspendUntil([asked]() { return asked->answer.has_value(); }, [asked]() {
@@ -173,27 +170,27 @@ DialogScriptModule::DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("message", [&vm, &ged](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "message", [&vm, &ged](const std::string& text) {
 		auto closed = std::make_shared<bool>(false);
-		ShowDialog(ged, String(params[0]), 4, false, [closed](bool) { *closed = true; });
+		ShowDialog(ged, text, 4, false, [closed](bool) { *closed = true; });
 		vm.suspendUntil([closed]() { return *closed; });
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("choice", [&vm, &ged, unattended](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "choice", [&vm, &ged, unattended](const std::string& question) {
 		if (unattended()) {
 			return ska::NodeValue{ false };
 		}
 		auto answer = std::make_shared<std::optional<bool>>();
-		ShowDialog(ged, String(params[0]), 4, true, [answer](bool validated) { *answer = validated; });
+		ShowDialog(ged, question, 4, true, [answer](bool validated) { *answer = validated; });
 		vm.suspendUntil([answer]() { return answer->has_value(); }, [answer]() { return ska::NodeValue{ answer->value_or(false) }; });
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("cinematic", [&vm, &ged](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "cinematic", [&vm, &ged](const ska::NodeValue&, const std::string& text) {
 		// The animation of the cinematic is not played (no cinematic in this version of the game) : only its text is shown
 		auto closed = std::make_shared<bool>(false);
-		ShowDialog(ged, String(params[1]), 4, false, [closed](bool) { *closed = true; });
+		ShowDialog(ged, text, 4, false, [closed](bool) { *closed = true; });
 		vm.suspendUntil([closed]() { return *closed; });
 		return ska::NodeValue{};
 	});
@@ -206,11 +203,9 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 	(void) ged;
 	const auto& handles = worldState.getEntityHandles();
 
-	m_builder.bindField("move", [&vm, &entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
-		const auto direction = Int(params[1]);
-		const auto distance = static_cast<float>(Int(params[2]));
-		const auto ghost = params[3].nodeval<bool>();
+	Bind(m_builder, "move", [&vm, &entityManager, &handles](const ska::NodeValue& entityHandle, int direction, int distanceValue, bool ghost) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
+		const auto distance = static_cast<float>(distanceValue);
 
 		auto& movement = Require<ska::MovementComponent>(entityManager, entity, "move");
 		movement.vx = 0;
@@ -244,10 +239,8 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("step", [&vm, &entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
-		const auto direction = Int(params[1]);
-		const auto blocks = Int(params[2]);
+	Bind(m_builder, "step", [&vm, &entityManager, &handles](const ska::NodeValue& entityHandle, int direction, int blocks) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
 		if (direction < 0 || direction > 3) {
 			throw std::runtime_error("Character.step : the direction " + std::to_string(direction) + " is not 0 (down), 1 (right), 2 (up) or 3 (left)");
 		}
@@ -269,10 +262,8 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("jumpOver", [&vm, &entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
-		const auto direction = Int(params[1]);
-		const auto blocks = Int(params[2]);
+	Bind(m_builder, "jumpOver", [&vm, &entityManager, &handles](const ska::NodeValue& entityHandle, int direction, int blocks) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
 		if (direction < 0 || direction > 3) {
 			throw std::runtime_error("Character.jumpOver : the direction " + std::to_string(direction) + " is not 0 (down), 1 (right), 2 (up) or 3 (left)");
 		}
@@ -298,26 +289,26 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("jump", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
-		Require<ska::MovementComponent>(entityManager, entity, "jump").vz = static_cast<float>(Int(params[1]));
+	Bind(m_builder, "jump", [&entityManager, &handles](const ska::NodeValue& entityHandle, int power) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
+		Require<ska::MovementComponent>(entityManager, entity, "jump").vz = static_cast<float>(power);
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("addCharacter", [&worldState, &handles](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "addCharacter", [&worldState, &handles](int sprite, int x, int y, const std::string& name, const std::string& script, const ska::NodeValue& argumentsValue) {
 		auto arguments = std::vector<std::string>{};
-		const auto& values = params[5].nodeval<ska::NodeValueArray>();
+		const auto& values = argumentsValue.nodeval<ska::NodeValueArray>();
 		if (values != nullptr) {
 			for (const auto& argument : *values) {
 				arguments.push_back(argument.convertString());
 			}
 		}
-		const auto character = worldState.addCharacter(Int(params[0]), ska::Point<int>{ Int(params[1]), Int(params[2]) }, String(params[3]), String(params[4]), std::move(arguments));
+		const auto character = worldState.addCharacter(sprite, ska::Point<int>{ x, y }, name, script, std::move(arguments));
 		return ska::NodeValue{ handles.handle(character) };
 	});
 
-	m_builder.bindField("playAnimation", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
+	Bind(m_builder, "playAnimation", [&entityManager, &handles](const ska::NodeValue& entityHandle, int animationValue) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
 		if (!entityManager.hasComponent<ska::HitboxComponent>(entity) || !entityManager.hasComponent<ska::GraphicComponent>(entity)) {
 			return ska::NodeValue{};
 		}
@@ -335,7 +326,7 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		entityManager.addComponent<ska::PositionComponent>(animation, std::move(animationPosition));
 		auto animationGraphic = ska::GraphicComponent{};
 		animationGraphic.animatedSprites.resize(1);
-		animationGraphic.animatedSprites[0].load(ska::SpritePath::getInstance().getPath(SPRITEBANK_ANIMATION, Int(params[1])), 4, 1, 4);
+		animationGraphic.animatedSprites[0].load(ska::SpritePath::getInstance().getPath(SPRITEBANK_ANIMATION, animationValue), 4, 1, 4);
 		animationGraphic.animatedSprites[0].setDelay(300);
 		entityManager.addComponent<ska::GraphicComponent>(animation, std::move(animationGraphic));
 		auto deleter = ska::DeleterComponent{};
@@ -344,77 +335,77 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("setSprite", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
+	Bind(m_builder, "setSprite", [&entityManager, &handles](const ska::NodeValue& entityHandle, int sprite, bool animatedWhenStill) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
 		auto& graphic = Require<ska::GraphicComponent>(entityManager, entity, "change its sprite");
 		if (graphic.animatedSprites.empty()) {
 			graphic.animatedSprites.resize(1);
 		}
 		// A sheet of the same layout as the characters (Charset : 6 or 9 x 8 frames, 3 animated)
-		Charset::load(graphic.animatedSprites[0], static_cast<int>(Int(params[1])));
+		Charset::load(graphic.animatedSprites[0], static_cast<int>(sprite));
 		graphic.animatedSprites[0].setDelay(100);
-		Require<ska::AnimationComponent>(entityManager, entity, "be animated").animatedWhenStill = params[2].nodeval<bool>();
+		Require<ska::AnimationComponent>(entityManager, entity, "be animated").animatedWhenStill = animatedWhenStill;
 		if (entityManager.hasComponent<ChunkOwnedComponent>(entity)) {
 			auto& owned = entityManager.getComponent<ChunkOwnedComponent>(entity);
-			owned.sprite = Int(params[1]);
-			owned.animatedWhenStill = params[2].nodeval<bool>();
+			owned.sprite = sprite;
+			owned.animatedWhenStill = animatedWhenStill;
 		}
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("direction", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
+	Bind(m_builder, "direction", [&entityManager, &handles](const ska::NodeValue& entityHandle) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
 		return ska::NodeValue{ static_cast<ska::Integer>(Require<ska::AnimationComponent>(entityManager, entity, "have a direction").state) };
 	});
 
-	m_builder.bindField("facing", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
+	Bind(m_builder, "facing", [&entityManager, &handles](const ska::NodeValue& entityHandle) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
 		if (entityManager.hasComponent<GridMovementComponent>(entity)) {
 			return ska::NodeValue{ static_cast<ska::Integer>(entityManager.getComponent<GridMovementComponent>(entity).facing % 4) };
 		}
 		return ska::NodeValue{ ska::Integer{ 0 } };
 	});
 
-	m_builder.bindField("setDirection", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
-		Require<ska::AnimationComponent>(entityManager, entity, "have a direction").state = params[1].nodeval<ska::Integer>();
+	Bind(m_builder, "setDirection", [&entityManager, &handles](const ska::NodeValue& entityHandle, const ska::NodeValue& direction) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
+		Require<ska::AnimationComponent>(entityManager, entity, "have a direction").state = direction.nodeval<ska::Integer>();
 		// (Who walks keeps it until its next step)
 		if (entityManager.hasComponent<GridMovementComponent>(entity)) {
-			entityManager.getComponent<GridMovementComponent>(entity).facing = static_cast<int>(params[1].nodeval<ska::Integer>()) % 4;
+			entityManager.getComponent<GridMovementComponent>(entity).facing = static_cast<int>(direction.nodeval<ska::Integer>()) % 4;
 		}
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("setLayer", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
-		entityManager.getComponent<ska::PositionComponent>(entity).layer = static_cast<std::size_t>(std::max(0, Int(params[1])));
+	Bind(m_builder, "setLayer", [&entityManager, &handles](const ska::NodeValue& entityHandle, int layer) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
+		entityManager.getComponent<ska::PositionComponent>(entity).layer = static_cast<std::size_t>(std::max(0, layer));
 		return ska::NodeValue{};
 	});
 
 	// (The tools : where it is, by the pixel)
-	m_builder.bindField("placeAt", [&worldState, &entityManager, &handles](std::vector<ska::NodeValue> params) {
-		CustomEntityManager::place(entityManager, worldState.getSpace(), Entity(handles, entityManager, params[0]), ska::Point<float>{ static_cast<float>(Int(params[1])), static_cast<float>(Int(params[2])) });
+	Bind(m_builder, "placeAt", [&worldState, &entityManager, &handles](const ska::NodeValue& entity, int x, int y) {
+		CustomEntityManager::place(entityManager, worldState.getSpace(), Entity(handles, entityManager, entity), ska::Point<float>{ static_cast<float>(x), static_cast<float>(y) });
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("place", [&entityManager, &worldState, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
+	Bind(m_builder, "place", [&entityManager, &worldState, &handles](const ska::NodeValue& entityHandle, int x, int y) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
 		const auto blockSize = static_cast<float>(worldState.getWorld().getBlockSize());
-		Place(entityManager, worldState.getSpace(), entity, ska::Point<float>{ Int(params[1]) * blockSize, Int(params[2]) * blockSize });
+		Place(entityManager, worldState.getSpace(), entity, ska::Point<float>{ x * blockSize, y * blockSize });
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("remove", [&entityManager, &worldState, &handles](std::vector<ska::NodeValue> params) {
-		worldState.removeCharacter(Entity(handles, entityManager, params[0]));
+	Bind(m_builder, "remove", [&entityManager, &worldState, &handles](const ska::NodeValue& entity) {
+		worldState.removeCharacter(Entity(handles, entityManager, entity));
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("anchor", [&entityManager, &worldState, &handles](std::vector<ska::NodeValue> params) {
-		worldState.anchor(Entity(handles, entityManager, params[0]));
+	Bind(m_builder, "anchor", [&entityManager, &worldState, &handles](const ska::NodeValue& entity) {
+		worldState.anchor(Entity(handles, entityManager, entity));
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("wander", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
+	Bind(m_builder, "wander", [&entityManager, &handles](const ska::NodeValue& entityHandle) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
 		// Block by block : random steps after random waits (Gameplay/Control/GridMovementSystem)
 		auto grid = GridMovementComponent{};
 		grid.mode = GridMovementComponent::Mode::Wander;
@@ -423,11 +414,11 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("patrol", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
+	Bind(m_builder, "patrol", [&entityManager, &handles](const ska::NodeValue& entityHandle, const std::string& path) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
 		// Path letters : "b" down, "d" right, "h" up, "g" left
 		auto directions = std::vector<int>{};
-		for (const auto letter : String(params[1])) {
+		for (const auto letter : path) {
 			const auto direction = std::string{ "bdhg" }.find(letter);
 			if (direction == std::string::npos) {
 				throw std::runtime_error(std::string{ "unknown path direction \"" } + letter + "\" (b, d, h, g)");
@@ -446,36 +437,34 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 	});
 
 	// Movement modes of a character controlled by the player : the powers of its normal walk are kept
-	m_builder.bindField("pace", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
-		Require<GridMovementComponent>(entityManager, entity, "change its pace").pace = static_cast<float>(std::clamp(static_cast<int>(Int(params[1])), 10, 400)) / 100.F;
+	Bind(m_builder, "pace", [&entityManager, &handles](const ska::NodeValue& entityHandle, int percent) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
+		Require<GridMovementComponent>(entityManager, entity, "change its pace").pace = static_cast<float>(std::clamp(static_cast<int>(percent), 10, 400)) / 100.F;
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("endurance", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "endurance", [&worldState]() {
 		const auto& e = worldState.endurance();
 		return ska::NodeValue{ std::make_shared<std::string>(std::to_string(static_cast<int>(std::lround(e.level() * 100.F))) + " " + std::to_string(e.dabs()) + " " + (e.winded() ? "1" : "0") + " " + std::to_string(e.refused())) };
 	});
-	m_builder.bindField("setEndurance", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.endurance().set(static_cast<float>(Int(params[0])) / 100.F);
+	Bind(m_builder, "setEndurance", [&worldState](int hundredths) {
+		worldState.endurance().set(static_cast<float>(hundredths) / 100.F);
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("runs", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "runs", [&worldState]() {
 		return ska::NodeValue{ worldState.trainerRuns() };
 	});
-	m_builder.bindField("give", [&worldState](std::vector<ska::NodeValue> params) {
-		const auto& thing = String(params[0]);
+	Bind(m_builder, "give", [&worldState](const std::string& thing) {
 		if (thing != "brush" && thing != "carnet" && thing != "run") {
 			throw std::runtime_error("unknown thing \"" + thing + "\" (things : brush, carnet, run)");
 		}
 		worldState.give(thing);
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("has", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.holds(String(params[0])) };
+	Bind(m_builder, "has", [&worldState](const std::string& thing) {
+		return ska::NodeValue{ worldState.holds(thing) };
 	});
-	m_builder.bindField("mark", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
-		const auto& text = String(params[1]);
+	Bind(m_builder, "mark", [&entityManager, &handles](const ska::NodeValue& entityHandle, const std::string& text) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
 		if (text.empty()) {
 			if (entityManager.hasComponent<CharacterMarkComponent>(entity)) {
 				entityManager.removeComponent<CharacterMarkComponent>(entity);
@@ -487,9 +476,8 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		}
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("setMovement", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
-		const auto& mode = String(params[1]);
+	Bind(m_builder, "setMovement", [&entityManager, &handles](const ska::NodeValue& entityHandle, const std::string& mode) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
 		if (mode != "walk" && mode != "run" && mode != "locked") {
 			throw std::runtime_error("unknown movement mode \"" + mode + "\" (modes : walk, run, locked)");
 		}
@@ -507,21 +495,21 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("movement", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
+	Bind(m_builder, "movement", [&entityManager, &handles](const ska::NodeValue& entityHandle) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
 		const auto mode = entityManager.hasComponent<MovementModeComponent>(entity) ? entityManager.getComponent<MovementModeComponent>(entity).mode : std::string{ "walk" };
 		return ska::NodeValue{ std::make_shared<std::string>(mode) };
 	});
 
-	m_builder.bindField("follow", [&entityManager, &handles](std::vector<ska::NodeValue> params) {
-		const auto entity = Entity(handles, entityManager, params[0]);
-		if (params[1].nodeval<ska::Integer>() < 0) {
+	Bind(m_builder, "follow", [&entityManager, &handles](const ska::NodeValue& entityHandle, const ska::NodeValue& targetHandle) {
+		const auto entity = Entity(handles, entityManager, entityHandle);
+		if (targetHandle.nodeval<ska::Integer>() < 0) {
 			if (entityManager.hasComponent<ska::IAFollowComponent>(entity)) {
 				entityManager.removeComponent<ska::IAFollowComponent>(entity);
 			}
 			return ska::NodeValue{};
 		}
-		const auto target = Entity(handles, entityManager, params[1]);
+		const auto target = Entity(handles, entityManager, targetHandle);
 		// One block behind its target
 		entityManager.addComponent<ska::IAFollowComponent>(entity, ska::IAFollowComponent{ target, units::BlockLength });
 		return ska::NodeValue{};
@@ -534,25 +522,24 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	GameScriptModule(vm, "map") {
 	const auto& handles = worldState.getEntityHandles();
 
-	m_builder.bindField("name", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "name", [&worldState]() {
 		return ska::NodeValue{ std::make_shared<std::string>(worldState.getMapName()) };
 	});
 
 	// Waits until the screen transition (the fade of a map change) is over : at once when there is none
-	m_builder.bindField("waitTransition", [&vm, &worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "waitTransition", [&vm, &worldState]() {
 		if (worldState.getFade().running()) {
 			vm.suspendUntil([&worldState]() { return !worldState.getFade().running(); });
 		}
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("teleport", [&ged, &worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "teleport", [&ged, &worldState](const std::string& mapName, int x, int y) {
 		// The map does not change under a battle (its fighters, its arena, the map it goes back to) : an error of the script
 		if (worldState.battleStage() != nullptr) {
-			throw std::runtime_error("no teleport during a battle (to " + String(params[0]) + ") : wait for its end (Battle.start returns then)");
+			throw std::runtime_error("no teleport during a battle (to " + mapName + ") : wait for its end (Battle.start returns then)");
 		}
 		const auto& world = worldState.getWorld();
-		const auto& mapName = String(params[0]);
 		// A map that is not there : an error of the script
 		// (a chunk of an infinite world : written when the player comes)
 		const auto chunk = chunks::Parse(mapName);
@@ -563,66 +550,66 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		auto mapEvent = MapEvent{ MapEventType::Switch_Map };
 		mapEvent.mapName = mapName;
 		const auto blockSize = static_cast<int>(world.getBlockSize());
-		mapEvent.position.x = blockSize * Int(params[1]);
-		mapEvent.position.y = blockSize * Int(params[2]);
+		mapEvent.position.x = blockSize * x;
+		mapEvent.position.y = blockSize * y;
 		mapEvent.walkIn = true;
 		ged.ska::Observable<MapEvent>::notifyObservers(mapEvent);
 		return ska::NodeValue{};
 	});
 
 	// The block of the world of the first block of the map of the player (a block of it : the block of the world minus this)
-	m_builder.bindField("paint", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.paint(Int(params[0]))) };
+	Bind(m_builder, "paint", [&worldState](int radius) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.paint(radius)) };
 	});
-	m_builder.bindField("rarest", [&vm, &worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "rarest", [&vm, &worldState]() {
 		vm.suspendUntil([]() { return true; }, [&worldState]() { return ska::NodeValue{ static_cast<ska::Integer>(worldState.rarest()) }; });
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("homeMap", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "homeMap", [&worldState]() {
 		return ska::NodeValue{ std::make_shared<std::string>(worldState.homeMap()) };
 	});
-	m_builder.bindField("homeX", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "homeX", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.homeBlock().x) };
 	});
-	m_builder.bindField("homeY", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "homeY", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.homeBlock().y) };
 	});
-	m_builder.bindField("footing", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.footing(Int(params[0]), Int(params[1]))) };
+	Bind(m_builder, "footing", [&worldState](int x, int y) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.footing(x, y)) };
 	});
-	m_builder.bindField("title", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.title(String(params[0]), String(params[1]));
+	Bind(m_builder, "title", [&worldState](const std::string& name, const std::string& line) {
+		worldState.title(name, line);
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("paintLand", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.paintLand(Int(params[0]))) };
+	Bind(m_builder, "paintLand", [&worldState](int land) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.paintLand(land)) };
 	});
-	m_builder.bindField("painted", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "painted", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.paintedPercent()) };
 	});
-	m_builder.bindField("callStorm", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.storm().call(std::max(0, Int(params[0]))) };
+	Bind(m_builder, "callStorm", [&worldState](int seconds) {
+		return ska::NodeValue{ worldState.storm().call(std::max(0, seconds)) };
 	});
-	m_builder.bindField("placeStorm", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.storm().place(static_cast<float>(Int(params[0])));
+	Bind(m_builder, "placeStorm", [&worldState](int distance) {
+		worldState.storm().place(static_cast<float>(distance));
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("roofIntro", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		worldState.roofView().startIntro(params[0].nodeval<bool>());
+	Bind(m_builder, "roofIntro", [&vm, &worldState](bool whole) {
+		worldState.roofView().startIntro(whole);
 		vm.suspendUntil([&worldState]() { return worldState.roofView().intro() < 0.F; });
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("roofAct", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.roofView().act(std::clamp(Int(params[0]), 0, 2), static_cast<unsigned int>(std::max(0, Int(params[1]))));
+	Bind(m_builder, "roofAct", [&worldState](int act, int seed) {
+		worldState.roofView().act(std::clamp(act, 0, 2), static_cast<unsigned int>(std::max(0, seed)));
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("roofPlant", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.roofView().plant(Int(params[0])) };
+	Bind(m_builder, "roofPlant", [&worldState](int socket) {
+		return ska::NodeValue{ worldState.roofView().plant(socket) };
 	});
-	m_builder.bindField("roofTarget", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "roofTarget", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.roofView().bolts().target()) };
 	});
-	m_builder.bindField("roofGrounded", [&vm, &worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "roofGrounded", [&vm, &worldState]() {
 		// 1 : down, -1 : the team beaten, the player gone
 		const auto state = [&worldState]() {
 			const auto& roof = worldState.roofView();
@@ -631,14 +618,14 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		vm.suspendUntil([state]() { return state() != 0; }, [state]() { return ska::NodeValue{ state() == 1 }; });
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("roofCalm", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.roofView().setCalm(params[0].nodeval<bool>());
+	Bind(m_builder, "roofCalm", [&worldState](bool calm) {
+		worldState.roofView().setCalm(calm);
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("roofStorm", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "roofStorm", [&worldState]() {
 		return ska::NodeValue{ worldState.roofView().storm() };
 	});
-	m_builder.bindField("roofBurst", [&vm, &worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "roofBurst", [&vm, &worldState]() {
 		vm.suspendUntil([&worldState, begun = false]() mutable {
 			if (!begun) {
 				begun = true;
@@ -649,9 +636,9 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		});
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("walked", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "walked", [&worldState](int x, int y, int left, int top, int width, int height) {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
-		for (const auto& block : worldState.walkedBlocks({ Int(params[0]), Int(params[1]) }, ska::Rectangle{ Int(params[2]), Int(params[3]), Int(params[4]), Int(params[5]) })) {
+		for (const auto& block : worldState.walkedBlocks({ x, y }, ska::Rectangle{ left, top, width, height })) {
 			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(block.x) });
 			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(block.y) });
 		}
@@ -662,29 +649,29 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 			const auto& list = params[index].nodeval<ska::NodeValueArray>();
 			auto result = std::set<std::pair<int, int>>{};
 			for (std::size_t k = 0; list != nullptr && k + 1 < list->size(); k += 2) {
-				result.emplace(Int((*list)[k]), Int((*list)[k + 1]));
+				result.emplace(ToInt((*list)[k]), ToInt((*list)[k + 1]));
 			}
 			return result;
 		};
-		if (Int(params[0]) > 0) {
-			worldState.charge().take(Int(params[0]), blocks(1), blocks(2));
+		if (ToInt(params[0]) > 0) {
+			worldState.charge().take(ToInt(params[0]), blocks(1), blocks(2));
 		} else {
 			worldState.charge().drop();
 		}
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("charged", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "charged", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.charge().left()) };
 	});
-	m_builder.bindField("roofMoment", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.roofView().freezeIntro(static_cast<float>(Int(params[0])));
+	Bind(m_builder, "roofMoment", [&worldState](int moment) {
+		worldState.roofView().freezeIntro(static_cast<float>(moment));
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("roofTime", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.roofView().setTime(static_cast<unsigned int>(std::max(0, Int(params[0]))));
+	Bind(m_builder, "roofTime", [&worldState](int time) {
+		worldState.roofView().setTime(static_cast<unsigned int>(std::max(0, time)));
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("place", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "place", [&worldState]() {
 		const auto player = worldState.playerPosition();
 		if (!player) {
 			return ska::NodeValue{ ska::Integer{ 1 } };
@@ -692,12 +679,12 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.placeAt(static_cast<int>((player->x + 24.F) / units::BlockLength), static_cast<int>((player->y + 36.F) / units::BlockLength))) };
 	});
 	// The minutes played (the regrowth of what lies on the ground : Levels/item.miniska)
-	m_builder.bindField("played", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "played", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.played() / 60000) };
 	});
 	// The Etudes of the borders (World/Borders) : "<crossing> <land a> <land b> <x> <y> <kind>" each (kind : borders::Etude, 1 the dam .. 6 the
 	// amphora) ; the lands of a crossing [a, b] ([] : none)
-	m_builder.bindField("etudes", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "etudes", [&worldState]() {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		if (const auto* edges = worldState.bordersOf(); edges != nullptr) {
 			const auto& crossings = edges->plan().crossings;
@@ -713,9 +700,8 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ std::move(result) };
 	});
-	m_builder.bindField("crossing", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "crossing", [&worldState](int k) {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
-		const auto k = Int(params[0]);
 		if (const auto* edges = worldState.bordersOf(); edges != nullptr && k >= 0 && static_cast<std::size_t>(k) < edges->plan().crossings.size()) {
 			const auto& c = edges->plan().crossings[static_cast<std::size_t>(k)];
 			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(static_cast<int>(c.a)) });
@@ -724,19 +710,19 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ std::move(result) };
 	});
 	// The level of the zone where the trainer is (the infinite world : its chunk ; else the level of the team), Levels/field.miniska fishing
-	m_builder.bindField("zoneLevel", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "zoneLevel", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.zoneLevel()) };
 	});
 	// The peak the trainer stands on (Places::peaks : its land, -1 : none ; Levels/season.miniska : its winter stays)
-	m_builder.bindField("onPeak", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "onPeak", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.onPeak()) };
 	});
 	// The people of the world (Levels/people.miniska) : what they know of where they stand
-	m_builder.bindField("landAt", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "landAt", [&worldState](int x, int y) {
 		const auto* edges = worldState.bordersOf();
-		return ska::NodeValue{ static_cast<ska::Integer>(edges == nullptr ? -1 : static_cast<int>(edges->landAt(Int(params[0]), Int(params[1])))) };
+		return ska::NodeValue{ static_cast<ska::Integer>(edges == nullptr ? -1 : static_cast<int>(edges->landAt(x, y))) };
 	});
-	m_builder.bindField("crossings", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "crossings", [&worldState]() {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		if (const auto* edges = worldState.bordersOf(); edges != nullptr) {
 			const auto& crossings = edges->plan().crossings;
@@ -748,9 +734,9 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ std::move(result) };
 	});
-	m_builder.bindField("landmark", [](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "landmark", [](const std::string& name) {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
-		auto in = std::ifstream{ WorldDirectory() + String(params[0]) + ".landmark" };
+		auto in = std::ifstream{ WorldDirectory() + name + ".landmark" };
 		auto x = 0, y = 0;
 		if (in >> x >> y) {
 			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(x) });
@@ -758,10 +744,10 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ std::move(result) };
 	});
-	m_builder.bindField("villages", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "villages", [&worldState](int xValue, int yValue, int width, int height) {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		if (auto* infinite = worldState.plan(); infinite != nullptr) {
-			const auto x = Int(params[0]), y = Int(params[1]), w = Int(params[2]), h = Int(params[3]);
+			const auto x = xValue, y = yValue, w = width, h = height;
 			for (auto j = worldgen::FloorDiv(y, worldgen::VillageCell); j <= worldgen::FloorDiv(y + h - 1, worldgen::VillageCell); j++) {
 				for (auto i = worldgen::FloorDiv(x, worldgen::VillageCell); i <= worldgen::FloorDiv(x + w - 1, worldgen::VillageCell); i++) {
 					const auto* village = infinite->village(i, j);
@@ -777,12 +763,11 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ std::move(result) };
 	});
-	m_builder.bindField("villageSpots", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "villageSpots", [&worldState](int x, int y, int count, int rollValue) {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		if (auto* infinite = worldState.plan(); infinite != nullptr) {
-			const auto* village = infinite->villageOf(Int(params[0]), Int(params[1]));
-			const auto count = Int(params[2]);
-			const auto roll = static_cast<std::uint32_t>(Int(params[3]));
+			const auto* village = infinite->villageOf(x, y);
+			const auto roll = static_cast<std::uint32_t>(rollValue);
 			if (village != nullptr && !village->v.road.empty() && count > 0) {
 				// (Its streets, sorted : the same blocks for the same roll)
 				auto road = std::vector<worldgen::Block>(village->v.road.begin(), village->v.road.end());
@@ -796,24 +781,24 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ std::move(result) };
 	});
-	m_builder.bindField("camera", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "camera", [&worldState]() {
 		const auto& display = worldState.getCamera().getDisplay();
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		result->push_back(ska::NodeValue{ static_cast<ska::Integer>(display.x) });
 		result->push_back(ska::NodeValue{ static_cast<ska::Integer>(display.y) });
 		return ska::NodeValue{ std::move(result) };
 	});
-	m_builder.bindField("placeAt", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.placeAt(Int(params[0]), Int(params[1]))) };
+	Bind(m_builder, "placeAt", [&worldState](int x, int y) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.placeAt(x, y)) };
 	});
-	m_builder.bindField("quiet", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.holdSpawns(params[0].nodeval<bool>());
+	Bind(m_builder, "quiet", [&worldState](bool held) {
+		worldState.holdSpawns(held);
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("scene", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.storm().scene(Int(params[0])) };
+	Bind(m_builder, "scene", [&worldState](int seed) {
+		return ska::NodeValue{ worldState.storm().scene(seed) };
 	});
-	m_builder.bindField("stormHeart", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "stormHeart", [&worldState]() {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		if (const auto at = worldState.storm().heartAt()) {
 			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(std::lround(at->first / units::BlockLength)) });
@@ -821,16 +806,16 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
 	});
-	m_builder.bindField("plantRod", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.storm().plant(static_cast<float>(Int(params[0])) + 0.5F, static_cast<float>(Int(params[1])) + 0.5F) };
+	Bind(m_builder, "plantRod", [&worldState](int x, int y) {
+		return ska::NodeValue{ worldState.storm().plant(static_cast<float>(x) + 0.5F, static_cast<float>(y) + 0.5F) };
 	});
-	m_builder.bindField("stormWild", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "stormWild", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.storm().wavesAlive()) };
 	});
-	m_builder.bindField("stormRing", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "stormRing", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.storm().ring()) };
 	});
-	m_builder.bindField("storm", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "storm", [&worldState]() {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		if (const auto center = worldState.storm().center()) {
 			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(center->first) });
@@ -839,10 +824,10 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
 	});
-	m_builder.bindField("season", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "season", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.season()) };
 	});
-	m_builder.bindField("bossDirection", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "bossDirection", [&worldState]() {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		if (const auto boss = worldState.nearestBoss()) {
 			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(boss->x) });
@@ -850,7 +835,7 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
 	});
-	m_builder.bindField("envoyDirection", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "envoyDirection", [&worldState]() {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		if (const auto boss = worldState.nearestEnvoy()) {
 			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(boss->x) });
@@ -858,11 +843,11 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
 	});
-	m_builder.bindField("originX", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "originX", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.originOf(worldState.getMapName()).x) };
 	});
 
-	m_builder.bindField("originY", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "originY", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.originOf(worldState.getMapName()).y) };
 	});
 
@@ -877,20 +862,17 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		const auto x = physics ? static_cast<float>(entityManager.getComponent<ska::PositionComponent>(entity).x) + size / 2.F : center.x;
 		return ska::Point<int>{ static_cast<int>(x / size), static_cast<int>(center.y / size) };
 	};
-	m_builder.bindField("blockX", [feetBlock](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(feetBlock(params[0]).x) };
+	Bind(m_builder, "blockX", [feetBlock](const ska::NodeValue& entity) {
+		return ska::NodeValue{ static_cast<ska::Integer>(feetBlock(entity).x) };
 	});
 
-	m_builder.bindField("blockY", [feetBlock](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(feetBlock(params[0]).y) };
+	Bind(m_builder, "blockY", [feetBlock](const ska::NodeValue& entity) {
+		return ska::NodeValue{ static_cast<ska::Integer>(feetBlock(entity).y) };
 	});
 
-	m_builder.bindField("blockHasProperty", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "blockHasProperty", [&worldState](int layer, int x, int y, int propertyValue) {
 		const auto& world = worldState.getWorld();
-		const auto layer = Int(params[0]);
-		const auto x = Int(params[1]);
-		const auto y = Int(params[2]);
-		const auto property = static_cast<unsigned int>(Int(params[3]));
+		const auto property = static_cast<unsigned int>(propertyValue);
 		if (layer < 0 || x < 0 || y < 0) {
 			return ska::NodeValue{ false };
 		}
@@ -898,23 +880,23 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ block != nullptr && (block->properties.bitMask & property) == property };
 	});
 
-	m_builder.bindField("trap", [&entityManager, &worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "trap", [&entityManager, &worldState](int sprite, int x, int y, int toX, int toY, int period, int out, int soon, int shift) {
 		auto trap = TrapComponent{};
-		trap.from = { Int(params[1]), Int(params[2]) };
-		trap.to = { Int(params[3]), Int(params[4]) };
-		trap.period = static_cast<unsigned int>(std::max(100, Int(params[5])));
-		trap.out = static_cast<unsigned int>(std::max(0, Int(params[6])));
-		trap.soon = static_cast<unsigned int>(std::max(0, Int(params[7])));
-		trap.age = static_cast<unsigned int>(std::max(0, Int(params[8])));
+		trap.from = { x, y };
+		trap.to = { toX, toY };
+		trap.period = static_cast<unsigned int>(std::max(100, period));
+		trap.out = static_cast<unsigned int>(std::max(0, out));
+		trap.soon = static_cast<unsigned int>(std::max(0, soon));
+		trap.age = static_cast<unsigned int>(std::max(0, shift));
 		trap.hidden = trap.out > trap.period;
 		const auto name = "trap_" + std::to_string(trap.from.x) + "_" + std::to_string(trap.from.y);
 		if (worldState.getEntityLocator().getEntityId(name) == nullptr) {
-			TrapSystem::place(entityManager, Int(params[0]), name, trap, worldState.getWorld().getBlockSize());
+			TrapSystem::place(entityManager, sprite, name, trap, worldState.getWorld().getBlockSize());
 		}
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("paperBlock", [&entityManager, &worldState](std::vector<ska::NodeValue> params) {
-		const auto x = Int(params[0]), y = Int(params[1]), state = Int(params[2]);
+	Bind(m_builder, "paperBlock", [&entityManager, &worldState](int xValue, int yValue, int stateValue) {
+		const auto x = xValue, y = yValue, state = stateValue;
 		worldState.setPaperBlock(x, y, state);
 		// (Not the world : it cannot be stood on, who walks there is put back, unhurt)
 		const auto name = "trap_" + std::to_string(x) + "_" + std::to_string(y);
@@ -935,51 +917,49 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{};
 	});
 	// The haunted cave (World/Haunt) : a room of its ghosts played from its seed
-	m_builder.bindField("haunt", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.haunt().start(static_cast<std::uint32_t>(Int(params[0])), Int(params[1]), Int(params[2]), Int(params[3]), params[4].nodeval<bool>(), Int(params[5]), params[6].nodeval<bool>());
+	Bind(m_builder, "haunt", [&worldState](int seed, int count, int x0, int y0, bool outlines, int painted, bool top) {
+		worldState.haunt().start(static_cast<std::uint32_t>(seed), count, x0, y0, outlines, painted, top);
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("hauntSolve", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "hauntSolve", [&worldState]() {
 		return ska::NodeValue{ worldState.haunt().solve() };
 	});
-	m_builder.bindField("forget", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.forgetMaps(String(params[0]));
+	Bind(m_builder, "forget", [&worldState](const std::string& prefix) {
+		worldState.forgetMaps(prefix);
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("haunted", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "haunted", [&worldState]() {
 		return ska::NodeValue{ std::make_shared<std::string>(worldState.haunt().draw()) };
 	});
-	m_builder.bindField("paintedAt", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "paintedAt", [&worldState](int x, int y) {
 		const auto* painted = worldState.painted();
-		return ska::NodeValue{ painted == nullptr || painted->painted(Int(params[0]), Int(params[1])) };
+		return ska::NodeValue{ painted == nullptr || painted->painted(x, y) };
 	});
-	m_builder.bindField("paintAt", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.paintAt(Int(params[0]), Int(params[1]), static_cast<float>(Int(params[2])));
+	Bind(m_builder, "paintAt", [&worldState](int x, int y, int radius) {
+		worldState.paintAt(x, y, static_cast<float>(radius));
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("villagePainted", [&entityManager, &worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "villagePainted", [&entityManager, &worldState]() {
 		const auto player = worldState.playerPosition();
 		if (!player) {
 			return ska::NodeValue{ -ska::Integer{ 1 } };
 		}
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.villagePainted(static_cast<int>((player->x + 24.F) / units::BlockLength), static_cast<int>((player->y + 24.F) / units::BlockLength))) };
 	});
-	m_builder.bindField("village", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.inVillage(Int(params[0]), Int(params[1])) };
+	Bind(m_builder, "village", [&worldState](int x, int y) {
+		return ska::NodeValue{ worldState.inVillage(x, y) };
 	});
-	m_builder.bindField("biome", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.biome(Int(params[0]), Int(params[1]))) };
+	Bind(m_builder, "biome", [&worldState](int x, int y) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.biome(x, y)) };
 	});
-	m_builder.bindField("journey", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ std::make_shared<std::string>(worldState.journey(Int(params[0]), Int(params[1]), Int(params[2]))) };
+	Bind(m_builder, "journey", [&worldState](int width, int height, int scale) {
+		return ska::NodeValue{ std::make_shared<std::string>(worldState.journey(width, height, scale)) };
 	});
-	m_builder.bindField("paintedBlocks", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "paintedBlocks", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.paintedBlocks()) };
 	});
-	m_builder.bindField("blockFree", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "blockFree", [&worldState](int x, int y) {
 		const auto& world = worldState.getWorld();
-		const auto x = Int(params[0]);
-		const auto y = Int(params[1]);
 		if (x < 0 || y < 0 || static_cast<std::size_t>(x) >= world.getBlocksX() || static_cast<std::size_t>(y) >= world.getBlocksY()) {
 			return ska::NodeValue{ false };
 		}
@@ -993,8 +973,8 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ !worldState.getSpace().shapeIn(box) };
 	});
 
-	m_builder.bindField("shake", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.getCamera().shake(static_cast<unsigned int>(std::max(0, Int(params[0]))), Int(params[1]));
+	Bind(m_builder, "shake", [&worldState](int duration, int intensity) {
+		worldState.getCamera().shake(static_cast<unsigned int>(std::max(0, duration)), intensity);
 		return ska::NodeValue{};
 	});
 
@@ -1017,8 +997,7 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	(void) entityManager;
 	(void) ged;
 
-	m_builder.bindField("addPokemon", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		const auto id = Int(params[0]);
+	Bind(m_builder, "addPokemon", [&vm, &worldState](int id) {
 		return AfterStep(vm, [&worldState, id]() {
 		const auto dataFile = "./Data/Monsters/" + std::to_string(id) + ".ini";
 		if (!std::ifstream{ dataFile }.good()) {
@@ -1049,12 +1028,11 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		});
 	});
 
-	m_builder.bindField("move", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ Team{ worldState.getSaveGame().getPathName() }.move(Int(params[0]), Int(params[1])) };
+	Bind(m_builder, "move", [&worldState](int from, int to) {
+		return ska::NodeValue{ Team{ worldState.getSaveGame().getPathName() }.move(from, to) };
 	});
 
-	m_builder.bindField("hurt", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		const auto percent = Int(params[0]);
+	Bind(m_builder, "hurt", [&vm, &worldState](int percent) {
 		return AfterStep(vm, [&worldState, percent]() {
 			auto team = Team{ worldState.getSaveGame().getPathName() };
 			const auto index = team.firstAble();
@@ -1071,8 +1049,7 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		});
 	});
 
-	m_builder.bindField("strike", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		const auto percent = Int(params[0]);
+	Bind(m_builder, "strike", [&vm, &worldState](int percent) {
 		return AfterStep(vm, [&worldState, percent]() {
 			auto team = Team{ worldState.getSaveGame().getPathName() };
 			const auto index = team.firstAble();
@@ -1094,21 +1071,19 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		});
 	});
 
-	m_builder.bindField("release", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ Team{ worldState.getSaveGame().getPathName() }.remove(Int(params[0])) };
+	Bind(m_builder, "release", [&worldState](int index) {
+		return ska::NodeValue{ Team{ worldState.getSaveGame().getPathName() }.remove(index) };
 	});
 
-	m_builder.bindField("boxed", [&worldState](std::vector<ska::NodeValue>) { return ska::NodeValue{ worldState.boxed() }; });
-	m_builder.bindField("boxSize", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "boxed", [&worldState]() { return ska::NodeValue{ worldState.boxed() }; });
+	Bind(m_builder, "boxSize", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(Team::Box(worldState.getSaveGame().getPathName()).size()) };
 	});
-	m_builder.bindField("size", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "size", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(Team{ worldState.getSaveGame().getPathName() }.size()) };
 	});
 
-	m_builder.bindField("setLevel", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		const auto index = Int(params[0]);
-		const auto level = Int(params[1]);
+	Bind(m_builder, "setLevel", [&vm, &worldState](int index, int level) {
 		return AfterStep(vm, [&worldState, index, level]() {
 			auto team = Team{ worldState.getSaveGame().getPathName() };
 			auto pokemon = team.member(index);
@@ -1140,25 +1115,25 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 			return ska::NodeValue{ true };
 		});
 	});
-	m_builder.bindField("speciesOf", [](std::vector<ska::NodeValue> params) {
-		const auto file = "./Data/Monsters/" + std::to_string(Int(params[0])) + ".ini";
+	Bind(m_builder, "speciesOf", [](int id) {
+		const auto file = "./Data/Monsters/" + std::to_string(id) + ".ini";
 		if (!std::ifstream{ file }.good()) {
 			return ska::NodeValue{ std::make_shared<std::string>() };
 		}
 		const auto data = ska::IniReader{ file };
 		return ska::NodeValue{ std::make_shared<std::string>(data.exists("Description name") ? data.get<std::string>("Description name") : std::string{}) };
 	});
-	m_builder.bindField("hasType", [&worldState](std::vector<ska::NodeValue> params) {
-		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(Int(params[0]));
+	Bind(m_builder, "hasType", [&worldState](int index, const std::string& typeValue) {
+		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
 		if (!pokemon.has_value()) {
 			return ska::NodeValue{ false };
 		}
 		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
-		const auto is = [&data, type = String(params[1])](const std::string& key) { return data.exists(key) && data.get<std::string>(key) == type; };
+		const auto is = [&data, type = typeValue](const std::string& key) { return data.exists(key) && data.get<std::string>(key) == type; };
 		return ska::NodeValue{ is("Description type1") || is("Description type2") };
 	});
-	m_builder.bindField("species", [&worldState](std::vector<ska::NodeValue> params) {
-		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(Int(params[0]));
+	Bind(m_builder, "species", [&worldState](int index) {
+		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
 		if (!pokemon.has_value()) {
 			return ska::NodeValue{ std::make_shared<std::string>() };
 		}
@@ -1166,13 +1141,12 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		return ska::NodeValue{ std::make_shared<std::string>(data.exists("Description name") ? data.get<std::string>("Description name") : std::to_string(pokemon->id)) };
 	});
 
-	m_builder.bindField("hp", [&worldState](std::vector<ska::NodeValue> params) {
-		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(Int(params[0]));
+	Bind(m_builder, "hp", [&worldState](int index) {
+		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
 		return ska::NodeValue{ static_cast<ska::Integer>(pokemon.has_value() ? pokemon->hp : 0) };
 	});
 
-	m_builder.bindField("skills", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		const auto index = Int(params[0]);
+	Bind(m_builder, "skills", [&vm, &worldState](int index) {
 		return AfterStep(vm, [&worldState, index]() {
 			auto names = std::make_shared<ska::NodeValueArrayRaw>();
 			const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
@@ -1187,10 +1161,7 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		});
 	});
 
-	m_builder.bindField("learnable", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		const auto index = Int(params[0]);
-		const auto from = Int(params[1]);
-		const auto to = Int(params[2]);
+	Bind(m_builder, "learnable", [&vm, &worldState](int index, int from, int to) {
 		return AfterStep(vm, [&worldState, index, from, to]() {
 			auto skills = std::make_shared<ska::NodeValueArrayRaw>();
 			const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
@@ -1204,9 +1175,8 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		});
 	});
 
-	m_builder.bindField("skillName", [&worldState](std::vector<ska::NodeValue> params) {
-		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(Int(params[0]));
-		const auto skill = Int(params[1]);
+	Bind(m_builder, "skillName", [&worldState](int index, int skill) {
+		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
 		auto name = std::string{};
 		if (pokemon.has_value()) {
 			for (const auto& s : LearnableSkills(ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" })) {
@@ -1218,10 +1188,7 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		return ska::NodeValue{ std::make_shared<std::string>(name) };
 	});
 
-	m_builder.bindField("learn", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		const auto index = Int(params[0]);
-		const auto skill = Int(params[1]);
-		const auto slot = Int(params[2]);
+	Bind(m_builder, "learn", [&vm, &worldState](int index, int skill, int slot) {
 		return AfterStep(vm, [&worldState, index, skill, slot]() {
 			auto team = Team{ worldState.getSaveGame().getPathName() };
 			auto pokemon = team.member(index);
@@ -1248,8 +1215,7 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		});
 	});
 
-	m_builder.bindField("level", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		const auto index = Int(params[0]);
+	Bind(m_builder, "level", [&vm, &worldState](int index) {
 		return AfterStep(vm, [&worldState, index]() {
 			const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
 			if (!pokemon.has_value()) {
@@ -1261,24 +1227,18 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		});
 	});
 
-	m_builder.bindField("heal", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		const auto index = Int(params[0]);
-		const auto amount = Int(params[1]);
+	Bind(m_builder, "heal", [&vm, &worldState](int index, int amount) {
 		return AfterStep(vm, [&worldState, index, amount]() {
 			HealTeamMember(worldState.getSaveGame().getPathName(), index, amount, worldState.getBattleRules());
 			return ska::NodeValue{};
 		});
 	});
 
-	m_builder.bindField("evolution", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		const auto index = Int(params[0]);
-		const auto level = Int(params[1]);
+	Bind(m_builder, "evolution", [&vm, &worldState](int index, int level) {
 		return ska::NodeValue{ static_cast<ska::Integer>(TeamEvolution(worldState, index, level)) };
 	});
 
-	m_builder.bindField("evolve", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		const auto index = Int(params[0]);
-		const auto into = Int(params[1]);
+	Bind(m_builder, "evolve", [&vm, &worldState](int index, int into) {
 		return AfterStep(vm, [&worldState, index, into]() { return ska::NodeValue{ EvolveTeamMember(worldState, index, into) }; });
 	});
 
@@ -1292,9 +1252,9 @@ InterfaceScriptModule::InterfaceScriptModule(ska::scripting::ScriptVM& vm, Custo
 	(void) ged;
 	(void) worldState;
 
-	m_builder.bindField("hideInterface", [&ged](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "hideInterface", [&ged](bool hidden) {
 		auto event = InterfaceEvent{};
-		event.hidden = params[0].nodeval<bool>();
+		event.hidden = hidden;
 		ged.ska::Observable<InterfaceEvent>::notifyObservers(event);
 		return ska::NodeValue{};
 	});
@@ -1312,7 +1272,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	m_wild(std::make_unique<WildPokemons>(entityManager)) {
 
 	// The wild Pokemon on the map : "<monster> <level> <block x> <block y> <attitude>" each
-	m_builder.bindField("wild", [this, &entityManager, &worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "wild", [this, &entityManager, &worldState]() {
 		auto lines = std::make_shared<ska::NodeValueArrayRaw>();
 		const auto blockSize = static_cast<float>(worldState.getWorld().getBlockSize());
 		for (const auto entity : m_wild->getEntities()) {
@@ -1330,29 +1290,29 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	});
 
 	// A wild Pokemon arrives near the player now (flying in, out of a hideout, walking in)
-	m_builder.bindField("spawnWild", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.spawnWild(Int(params[0]), Int(params[1])) };
+	Bind(m_builder, "spawnWild", [&worldState](int monster, int level) {
+		return ska::NodeValue{ worldState.spawnWild(monster, level) };
 	});
-	m_builder.bindField("guard", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.guard(Int(params[0]), Int(params[1]), String(params[2]), { Int(params[3]), Int(params[4]) });
+	Bind(m_builder, "guard", [&worldState](int monster, int level, const std::string& grade, int x, int y) {
+		worldState.guard(monster, level, grade, { x, y });
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("guardLair", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.guard(Int(params[0]), Int(params[1]), String(params[2]), { Int(params[3]), Int(params[4]) }, String(params[5]));
+	Bind(m_builder, "guardLair", [&worldState](int monster, int level, const std::string& grade, int x, int y, const std::string& lair) {
+		worldState.guard(monster, level, grade, { x, y }, lair);
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("guarded", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.guarded(String(params[0])) };
+	Bind(m_builder, "guarded", [&worldState](const std::string& lair) {
+		return ska::NodeValue{ worldState.guarded(lair) };
 	});
-	m_builder.bindField("ambush", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.ambush(Int(params[0]), Int(params[1]), String(params[2]), String(params[3]), { Int(params[4]), Int(params[5]) });
+	Bind(m_builder, "ambush", [&worldState](int monster, int level, const std::string& grade, const std::string& attitude, int x, int y) {
+		worldState.ambush(monster, level, grade, attitude, { x, y });
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("wildIn", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.wildIn({ Int(params[0]), Int(params[1]), Int(params[2]), Int(params[3]) })) };
+	Bind(m_builder, "wildIn", [&worldState](int x, int y, int width, int height) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.wildIn({ x, y, width, height })) };
 	});
-	m_builder.bindField("waitClear", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		const auto blocks = ska::Rectangle{ Int(params[0]), Int(params[1]), Int(params[2]), Int(params[3]) };
+	Bind(m_builder, "waitClear", [&vm, &worldState](int xValue, int yValue, int width, int height) {
+		const auto blocks = ska::Rectangle{ xValue, yValue, width, height };
 		const auto map = worldState.getMapName();
 		// 1 : clear, -1 : the team beaten, the player gone
 		const auto state = [&worldState, blocks, map]() {
@@ -1371,26 +1331,26 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		vm.suspendUntil([state]() { return state() != 0; }, [state]() { return ska::NodeValue{ state() == 1 }; });
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("spawnGraded", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.spawnWild(Int(params[0]), Int(params[1]), String(params[2])) };
+	Bind(m_builder, "spawnGraded", [&worldState](int monster, int level, const std::string& grade) {
+		return ska::NodeValue{ worldState.spawnWild(monster, level, grade) };
 	});
 
 	// The arrivals (Data/Battle/arrivals.miniska) : the script does not wait, the wild Pokemon is there once arrived
-	m_builder.bindField("land", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.land(Int(params[0]), Int(params[1]), String(params[2]), { Int(params[3]), Int(params[4]) }, Int(params[5])) };
+	Bind(m_builder, "land", [&worldState](int monster, int level, const std::string& attitude, int x, int y, int stay) {
+		return ska::NodeValue{ worldState.land(monster, level, attitude, { x, y }, stay) };
 	});
-	m_builder.bindField("emerge", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.emerge(Int(params[0]), Int(params[1]), String(params[2]), { Int(params[3]), Int(params[4]) }, { Int(params[5]), Int(params[6]) }, Int(params[7]), String(params[8])) };
+	Bind(m_builder, "emerge", [&worldState](int monster, int level, const std::string& attitude, int hideoutX, int hideoutY, int x, int y, int rustle, const std::string& effect) {
+		return ska::NodeValue{ worldState.emerge(monster, level, attitude, { hideoutX, hideoutY }, { x, y }, rustle, effect) };
 	});
-	m_builder.bindField("drop", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.drop(Int(params[0]), Int(params[1]), String(params[2]), { Int(params[3]), Int(params[4]) }, { Int(params[5]), Int(params[6]) }, Int(params[7])) };
+	Bind(m_builder, "drop", [&worldState](int monster, int level, const std::string& attitude, int leavesX, int leavesY, int x, int y, int rustle) {
+		return ska::NodeValue{ worldState.drop(monster, level, attitude, { leavesX, leavesY }, { x, y }, rustle) };
 	});
-	m_builder.bindField("difficulty", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.getBattleRules().setDifficulty(Int(params[0]));
+	Bind(m_builder, "difficulty", [&worldState](int level) {
+		worldState.getBattleRules().setDifficulty(level);
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("walkIn", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.walkIn(Int(params[0]), Int(params[1]), String(params[2])) };
+	Bind(m_builder, "walkIn", [&worldState](int monster, int level, const std::string& attitude) {
+		return ska::NodeValue{ worldState.walkIn(monster, level, attitude) };
 	});
 
 	// A battle against wild Pokemon (the first one, and the others of its group), the script waits for its end
@@ -1472,17 +1432,16 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return ska::NodeValue{};
 	};
 
-	m_builder.bindField("start", [startBattle](std::vector<ska::NodeValue> params) {
-		const auto level = Int(params[1]);
-		return startBattle({ { Int(params[0]), static_cast<unsigned int>(level < 1 ? 1 : level) } }, true);
+	Bind(m_builder, "start", [startBattle](int monster, int level) {
+		return startBattle({ { monster, static_cast<unsigned int>(level < 1 ? 1 : level) } }, true);
 	});
 
 	// (The rules of the grade are scripts : called out of the step of this one, then the battle is waited for)
 	const auto startGraded = [&vm, prepareBattle, &worldState](std::vector<ska::NodeValue> params) {
-		const auto from = params.size() > 4 ? std::make_optional(ska::Point<int>{ Int(params[3]), Int(params[4]) }) : std::nullopt;
-		const auto grade = GradeFromName(String(params[2]));
-		const auto monster = Int(params[0]);
-		const auto base = Int(params[1]);
+		const auto from = params.size() > 4 ? std::make_optional(ska::Point<int>{ ToInt(params[3]), ToInt(params[4]) }) : std::nullopt;
+		const auto grade = GradeFromName(ToString(params[2]));
+		const auto monster = ToInt(params[0]);
+		const auto base = ToInt(params[1]);
 		if (!std::ifstream{ "./Data/Monsters/" + std::to_string(monster) + ".ini" }.good()) {
 			throw std::runtime_error("no data for the pokemon " + std::to_string(monster) + " (Data/Monsters)");
 		}
@@ -1505,7 +1464,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	m_builder.bindField("startGraded", startGraded);
 	m_builder.bindField("startFrom", startGraded);
 	// The battle is over, its outro too (the map can change : Map.teleport) : the script waits until then
-	m_builder.bindField("waitOver", [&vm, &worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "waitOver", [&vm, &worldState]() {
 		if (worldState.battleStage() != nullptr) {
 			vm.suspendUntil([&worldState]() { return worldState.battleStage() == nullptr; });
 		}
@@ -1513,18 +1472,18 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	});
 
 	// (The tools : the Pokemon of the player played by the keys in the battle going on, not by the AI of SAD_BATTLE_AUTOPLAY)
-	m_builder.bindField("keys", [&entityManager, &worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "keys", [&entityManager, &worldState](bool on) {
 		auto* stage = worldState.battleStage();
 		if (stage == nullptr || !entityManager.hasComponent<FighterComponent>(stage->player)) {
 			return ska::NodeValue{ false };
 		}
-		entityManager.getComponent<FighterComponent>(stage->player).controlledByAI = !params[0].nodeval<bool>();
+		entityManager.getComponent<FighterComponent>(stage->player).controlledByAI = !on;
 		return ska::NodeValue{ true };
 	});
 
-	m_builder.bindField("startWith", [startBattle](std::vector<ska::NodeValue> params) {
-		const auto& monsters = params[0].nodeval<ska::NodeValueArray>();
-		const auto& levels = params[1].nodeval<ska::NodeValueArray>();
+	Bind(m_builder, "startWith", [startBattle](const ska::NodeValue& monstersValue, const ska::NodeValue& levelsValue, bool canFlee) {
+		const auto& monsters = monstersValue.nodeval<ska::NodeValueArray>();
+		const auto& levels = levelsValue.nodeval<ska::NodeValueArray>();
 		if (monsters == nullptr || levels == nullptr || monsters->size() != levels->size()) {
 			throw std::runtime_error("Battle.startWith : one level for each pokemon");
 		}
@@ -1533,13 +1492,13 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 			const auto level = (*levels)[index].nodeval<ska::Integer>();
 			group.emplace_back(static_cast<int>((*monsters)[index].nodeval<ska::Integer>()), static_cast<unsigned int>(level < 1 ? 1 : level));
 		}
-		return startBattle(group, params[2].nodeval<bool>());
+		return startBattle(group, canFlee);
 	});
 
 	// (The tools : a fighter of the battle going on, its middle at a pixel ; 0 the player's, 1 the first wild one)
-	m_builder.bindField("put", [&entityManager, &worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "put", [&entityManager, &worldState](int fighterValue, int x, int y) {
 		auto* stage = worldState.battleStage();
-		const auto index = static_cast<std::size_t>(std::max(0, Int(params[0])));
+		const auto index = static_cast<std::size_t>(std::max(0, fighterValue));
 		if (stage == nullptr || index >= stage->fighters.size() || !entityManager.hasComponent<ska::PositionComponent>(stage->fighters[index]) || !entityManager.hasComponent<ska::HitboxComponent>(stage->fighters[index])) {
 			return ska::NodeValue{ false };
 		}
@@ -1547,26 +1506,26 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		const auto& position = entityManager.getComponent<ska::PositionComponent>(fighter);
 		const auto middle = ska::PositionComponent::getCenterPosition(position, entityManager.getComponent<ska::HitboxComponent>(fighter));
 		CustomEntityManager::place(entityManager, worldState.getSpace(), fighter,
-			ska::Point<float>{ static_cast<float>(position.x) + static_cast<float>(Int(params[1])) - middle.x, static_cast<float>(position.y) + static_cast<float>(Int(params[2])) - middle.y });
+			ska::Point<float>{ static_cast<float>(position.x) + static_cast<float>(x) - middle.x, static_cast<float>(position.y) + static_cast<float>(y) - middle.y });
 		return ska::NodeValue{ true };
 	});
-	m_builder.bindField("battles", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "battles", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.battles()) };
 	});
 
-	m_builder.bindField("lastWon", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "lastWon", [&worldState]() {
 		return ska::NodeValue{ worldState.lastBattleWon() };
 	});
 
-	m_builder.bindField("lastFled", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "lastFled", [&worldState]() {
 		return ska::NodeValue{ worldState.lastBattleFled() };
 	});
 
 	// A message of the battle (the dialog window) : the script waits until the player closes it. With SAD_BATTLE_AUTOPLAY
 	// (nobody plays), it closes by itself after a moment, as if the action key was pressed
-	m_builder.bindField("message", [&vm, &ged](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "message", [&vm, &ged](const std::string& text) {
 		auto closed = std::make_shared<bool>(false);
-		ShowDialog(ged, String(params[0]), 4, false, [closed](bool) { *closed = true; });
+		ShowDialog(ged, text, 4, false, [closed](bool) { *closed = true; });
 		static const auto autoplay = std::getenv("SAD_BATTLE_AUTOPLAY") != nullptr;
 		const auto shownAt = ska::TimeUtils::getTicks();
 		auto pressed = std::make_shared<bool>(false);
@@ -1581,24 +1540,24 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	});
 
 	// A banner over the battle going on (big text in the middle of the screen) ; nothing out of a battle
-	m_builder.bindField("announce", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "announce", [&worldState](const std::string& text) {
 		if (auto* stage = worldState.battleStage(); stage != nullptr) {
-			stage->announce(String(params[0]));
+			stage->announce(text);
 		}
 		return ska::NodeValue{};
 	});
 
 	// The scene of an evolution : the script waits for its end
-	m_builder.bindField("evolve", [&vm, &worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "evolve", [&vm, &worldState](int index, int into) {
 		auto* stage = worldState.battleStage();
-		const auto member = Team{ worldState.getSaveGame().getPathName() }.member(Int(params[0]));
+		const auto member = Team{ worldState.getSaveGame().getPathName() }.member(index);
 		if (stage == nullptr || !member.has_value()) {
 			return ska::NodeValue{ false };
 		}
 		stage->evolution = BattleEvolution{};
 		stage->evolution.active = true;
 		stage->evolution.from = member->id;
-		stage->evolution.to = Int(params[1]);
+		stage->evolution.to = into;
 		vm.suspendUntil([&worldState]() {
 			const auto* current = worldState.battleStage();
 			return current == nullptr || current->evolution.time >= BattleEvolution::Duration;
@@ -1606,16 +1565,16 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return ska::NodeValue{};
 	});
 
-	m_builder.bindField("item", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "item", [&worldState](int number) {
 		auto* stage = worldState.battleStage();
 		if (stage == nullptr || stage->phase() != BattlePhase::Fight || stage->turn.active()) {
 			return ska::NodeValue{ false };
 		}
-		stage->itemRequested = Int(params[0]);
+		stage->itemRequested = number;
 		return ska::NodeValue{ true };
 	});
 
-	m_builder.bindField("fillBond", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "fillBond", [&worldState]() {
 		auto* stage = worldState.battleStage();
 		if (stage == nullptr || stage->phase() != BattlePhase::Fight) {
 			return ska::NodeValue{ false };
@@ -1624,23 +1583,22 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return ska::NodeValue{ true };
 	});
 
-	m_builder.bindField("switchTo", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "switchTo", [&worldState](int index) {
 		auto* stage = worldState.battleStage();
 		if (stage == nullptr || stage->phase() != BattlePhase::Fight || stage->turn.active()) {
 			return ska::NodeValue{ false };
 		}
-		stage->switchRequested = Int(params[0]);
+		stage->switchRequested = index;
 		return ska::NodeValue{ true };
 	});
 
 	// The arena of the master turns against the player (its second phase : Data/Battle/steps.miniska turn) : waves of zones painted
 	// near the Pokemon of the player, struck by a skill (Data/Skills/<skill>.ini) of the master. "" : over
-	m_builder.bindField("arena", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "arena", [&worldState](const std::string& skill, int period, int warning, int radius, int count) {
 		auto* stage = worldState.battleStage();
 		if (stage == nullptr || stage->phase() != BattlePhase::Fight) {
 			return ska::NodeValue{ false };
 		}
-		const auto skill = String(params[0]);
 		stage->hazards.clear();
 		stage->arenaTurn = ArenaRules{};
 		if (skill.empty()) {
@@ -1650,25 +1608,25 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		if (stage->arenaTurn.skill.name.empty()) {
 			return ska::NodeValue{ false };
 		}
-		stage->arenaTurn.period = static_cast<unsigned int>(std::max(500, Int(params[1])));
-		stage->arenaTurn.warning = static_cast<unsigned int>(std::max(200, Int(params[2])));
-		stage->arenaTurn.radius = static_cast<float>(std::max(8, Int(params[3])));
-		stage->arenaTurn.count = std::max(1, Int(params[4]));
+		stage->arenaTurn.period = static_cast<unsigned int>(std::max(500, period));
+		stage->arenaTurn.warning = static_cast<unsigned int>(std::max(200, warning));
+		stage->arenaTurn.radius = static_cast<float>(std::max(8, radius));
+		stage->arenaTurn.count = std::max(1, count);
 		stage->arenaTurn.next = stage->arenaTurn.period / 2;
 		stage->arenaTurn.on = true;
 		return ska::NodeValue{ true };
 	});
 
-	m_builder.bindField("clashFloor", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "clashFloor", [&worldState](int percent) {
 		auto* stage = worldState.battleStage();
 		if (stage == nullptr) {
 			return ska::NodeValue{ false };
 		}
-		stage->clashFloor = std::max(0, std::min(99, Int(params[0])));
+		stage->clashFloor = std::max(0, std::min(99, percent));
 		return ska::NodeValue{ true };
 	});
 
-	m_builder.bindField("clash", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "clash", [&worldState]() {
 		auto* stage = worldState.battleStage();
 		if (stage == nullptr || stage->phase() != BattlePhase::Fight || stage->turn.active()) {
 			return ska::NodeValue{ false };
@@ -1684,7 +1642,7 @@ SaveScriptModule::SaveScriptModule(ska::scripting::ScriptVM& vm, CustomEntityMan
 	GameScriptModule(vm, "save") {
 	(void) ged;
 
-	m_builder.bindField("save", [&entityManager, &worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "save", [&entityManager, &worldState]() {
 		const auto* trainer = worldState.getEntityLocator().getEntityId(SCRIPT_ENTITY_TRAINER);
 		if (trainer == nullptr || !entityManager.hasComponent<ska::PositionComponent>(*trainer)) {
 			return ska::NodeValue{ false };
@@ -1693,11 +1651,11 @@ SaveScriptModule::SaveScriptModule(ska::scripting::ScriptVM& vm, CustomEntityMan
 		return ska::NodeValue{ true };
 	});
 	// The tools : the save kept aside under a name, put back and read again in place (a clean state for each case)
-	m_builder.bindField("snapshot", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.snapshot(String(params[0])) };
+	Bind(m_builder, "snapshot", [&worldState](const std::string& name) {
+		return ska::NodeValue{ worldState.snapshot(name) };
 	});
-	m_builder.bindField("restore", [&vm, &worldState](std::vector<ska::NodeValue> params) {
-		if (!worldState.restore(String(params[0]))) {
+	Bind(m_builder, "restore", [&vm, &worldState](const std::string& name) {
+		if (!worldState.restore(name)) {
 			return ska::NodeValue{ false };
 		}
 		// (Its chunks' characters at the next step : the script waits for them)
@@ -1714,48 +1672,46 @@ InventoryScriptModule::InventoryScriptModule(ska::scripting::ScriptVM& vm, Custo
 	(void) ged;
 	auto& bag = worldState.getBag();
 
-	m_builder.bindField("count", [&bag](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(bag.count(Int(params[0]))) };
+	Bind(m_builder, "count", [&bag](int item) {
+		return ska::NodeValue{ static_cast<ska::Integer>(bag.count(item)) };
 	});
-	m_builder.bindField("items", [&bag](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "items", [&bag]() {
 		auto items = std::make_shared<ska::NodeValueArrayRaw>();
 		for (const auto item : bag.items()) {
 			items->push_back(ska::NodeValue{ static_cast<ska::Integer>(item) });
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(items) } };
 	});
-	m_builder.bindField("description", [](std::vector<ska::NodeValue> params) {
-		const auto data = Bag::data(Int(params[0]));
+	Bind(m_builder, "description", [](int item) {
+		const auto data = Bag::data(item);
 		return ska::NodeValue{ std::make_shared<std::string>(data.has_value() ? data->description : "") };
 	});
-	m_builder.bindField("add", [&bag](std::vector<ska::NodeValue> params) {
-		bag.add(Int(params[0]), Int(params[1]));
+	Bind(m_builder, "add", [&bag](int item, int amount) {
+		bag.add(item, amount);
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("remove", [&bag](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ bag.remove(Int(params[0]), Int(params[1])) };
+	Bind(m_builder, "remove", [&bag](int item, int amount) {
+		return ska::NodeValue{ bag.remove(item, amount) };
 	});
-	m_builder.bindField("money", [&bag](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "money", [&bag]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(bag.money()) };
 	});
-	m_builder.bindField("earn", [&bag](std::vector<ska::NodeValue> params) {
-		bag.earn(Int(params[0]));
+	Bind(m_builder, "earn", [&bag](int amount) {
+		bag.earn(amount);
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("pay", [&bag](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ bag.pay(Int(params[0])) };
+	Bind(m_builder, "pay", [&bag](int amount) {
+		return ska::NodeValue{ bag.pay(amount) };
 	});
-	m_builder.bindField("name", [](std::vector<ska::NodeValue> params) {
-		const auto item = Bag::data(Int(params[0]));
+	Bind(m_builder, "name", [](int itemValue) {
+		const auto item = Bag::data(itemValue);
 		return ska::NodeValue{ std::make_shared<std::string>(item.has_value() ? item->name : "") };
 	});
-	m_builder.bindField("price", [](std::vector<ska::NodeValue> params) {
-		const auto item = Bag::data(Int(params[0]));
+	Bind(m_builder, "price", [](int itemValue) {
+		const auto item = Bag::data(itemValue);
 		return ska::NodeValue{ static_cast<ska::Integer>(item.has_value() ? item->price : 0) };
 	});
-	m_builder.bindField("use", [&vm, &bag, &worldState](std::vector<ska::NodeValue> params) {
-		const auto item = Int(params[0]);
-		const auto pokemon = Int(params[1]);
+	Bind(m_builder, "use", [&vm, &bag, &worldState](int item, int pokemon) {
 		return AfterStep(vm, [&bag, &worldState, item, pokemon]() {
 			return ska::NodeValue{ UseItem(worldState, bag, item, pokemon) };
 		});
@@ -1785,13 +1741,13 @@ CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	GameScriptModule(vm, "carnet") {
 	(void) entityManager;
 	(void) ged;
-	m_builder.bindField("stage", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.getCarnet().stage(Int(params[0]))) };
+	Bind(m_builder, "stage", [&worldState](int species) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.getCarnet().stage(species)) };
 	});
-	m_builder.bindField("count", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.getCarnet().count(static_cast<Carnet::Stage>(std::clamp(Int(params[0]), 1, 3)))) };
+	Bind(m_builder, "count", [&worldState](int stage) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.getCarnet().count(static_cast<Carnet::Stage>(std::clamp(stage, 1, 3)))) };
 	});
-	m_builder.bindField("species", [&worldState](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "species", [&worldState]() {
 		auto species = std::make_shared<ska::NodeValueArrayRaw>();
 		for (const auto id : worldState.getCarnet().species()) {
 			species->push_back(ska::NodeValue{ static_cast<ska::Integer>(id) });
@@ -1799,18 +1755,18 @@ CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(species) } };
 	});
 	// The notes of a species (0 : none) : the level of the zone it was seen first in, the highest level met, its battles
-	m_builder.bindField("zone", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.getCarnet().entry(Int(params[0])).zone) };
+	Bind(m_builder, "zone", [&worldState](int species) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.getCarnet().entry(species).zone) };
 	});
-	m_builder.bindField("highest", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.getCarnet().entry(Int(params[0])).level) };
+	Bind(m_builder, "highest", [&worldState](int species) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.getCarnet().entry(species).level) };
 	});
-	m_builder.bindField("battles", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.getCarnet().entry(Int(params[0])).fought) };
+	Bind(m_builder, "battles", [&worldState](int species) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.getCarnet().entry(species).fought) };
 	});
-	m_builder.bindField("types", [](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "types", [](int species) {
 		auto values = std::make_shared<ska::NodeValueArrayRaw>();
-		const auto file = "./Data/Monsters/" + std::to_string(Int(params[0])) + ".ini";
+		const auto file = "./Data/Monsters/" + std::to_string(species) + ".ini";
 		if (std::ifstream{ file }.good()) {
 			const auto data = ska::IniReader{ file };
 			for (const auto* key : { "Description type1", "Description type2" }) {
@@ -1821,21 +1777,21 @@ CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(values) } };
 	});
-	m_builder.bindField("claimed", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.getCarnet().claimed(*params[0].nodeval<ska::StringShared>()) };
+	Bind(m_builder, "claimed", [&worldState](const ska::NodeValue& reward) {
+		return ska::NodeValue{ worldState.getCarnet().claimed(*reward.nodeval<ska::StringShared>()) };
 	});
-	m_builder.bindField("claims", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "claims", [&worldState](const ska::NodeValue& prefix) {
 		auto values = std::make_shared<ska::NodeValueArrayRaw>();
-		for (const auto& text : worldState.getCarnet().claims(*params[0].nodeval<ska::StringShared>())) {
+		for (const auto& text : worldState.getCarnet().claims(*prefix.nodeval<ska::StringShared>())) {
 			values->push_back(ska::NodeValue{ std::make_shared<std::string>(text) });
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(values) } };
 	});
-	m_builder.bindField("claim", [&worldState](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ worldState.getCarnet().claim(*params[0].nodeval<ska::StringShared>()) };
+	Bind(m_builder, "claim", [&worldState](const ska::NodeValue& reward) {
+		return ska::NodeValue{ worldState.getCarnet().claim(*reward.nodeval<ska::StringShared>()) };
 	});
-	m_builder.bindField("see", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.carnetSee(Int(params[0]), 0);
+	Bind(m_builder, "see", [&worldState](int species) {
+		worldState.carnetSee(species, 0);
 		return ska::NodeValue{};
 	});
 	m_builder.generate();
@@ -1857,34 +1813,32 @@ WalkerScriptModule::WalkerScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		vm.suspendUntil([&worldState]() { return !worldState.walker().busy(); }, [&worldState]() { return ska::NodeValue{ std::make_shared<std::string>(worldState.walker().answer()) }; });
 		return ska::NodeValue{};
 	};
-	m_builder.bindField("to", [order](std::vector<ska::NodeValue> params) {
-		const auto block = ska::Point<int>{ Int(params[0]), Int(params[1]) };
+	Bind(m_builder, "to", [order](int x, int y) {
+		const auto block = ska::Point<int>{ x, y };
 		return order([block](Walker& walker) { walker.to(block); });
 	});
-	m_builder.bindField("use", [order](std::vector<ska::NodeValue> params) {
-		const auto block = ska::Point<int>{ Int(params[0]), Int(params[1]) };
-		const auto side = Int(params[2]);
+	Bind(m_builder, "use", [order](int x, int y, int side) {
+		const auto block = ska::Point<int>{ x, y };
 		return order([block, side](Walker& walker) { walker.use(block, side); });
 	});
-	m_builder.bindField("useNamed", [order, &entityManager, &worldState](std::vector<ska::NodeValue> params) {
-		const auto* entity = worldState.getEntityLocator().getEntityId(String(params[0]));
+	Bind(m_builder, "useNamed", [order, &entityManager, &worldState](const std::string& name, int side) {
+		const auto* entity = worldState.getEntityLocator().getEntityId(name);
 		if (entity == nullptr || !entityManager.hasComponent<ska::PositionComponent>(*entity)) {
-			throw std::runtime_error("Walker : no \"" + String(params[0]) + "\" on the map");
+			throw std::runtime_error("Walker : no \"" + name + "\" on the map");
 		}
 		const auto& position = entityManager.getComponent<ska::PositionComponent>(*entity);
 		const auto block = ska::Point<int>{ static_cast<int>(std::lround(static_cast<float>(position.x) / units::BlockLength)), static_cast<int>(std::lround(static_cast<float>(position.y) / units::BlockLength)) };
-		const auto side = Int(params[1]);
 		return order([block, side](Walker& walker) { walker.use(block, side); });
 	});
-	m_builder.bindField("settle", [order](std::vector<ska::NodeValue>) { return order([](Walker& walker) { walker.settle(); }); });
-	m_builder.bindField("way", [&worldState](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "settle", [order]() { return order([](Walker& walker) { walker.settle(); }); });
+	Bind(m_builder, "way", [&worldState](int x, int y) {
 		if (!ska::DevConsole::get().opened() && std::getenv("SAD_WEB_CONSOLE") == nullptr) {
 			throw std::runtime_error("Walker : only with the development console (SKA_CONSOLE, SAD_WEB_CONSOLE)");
 		}
-		return ska::NodeValue{ std::make_shared<std::string>(worldState.walker().way({ Int(params[0]), Int(params[1]) })) };
+		return ska::NodeValue{ std::make_shared<std::string>(worldState.walker().way({ x, y })) };
 	});
-	m_builder.bindField("care", [&worldState](std::vector<ska::NodeValue> params) {
-		worldState.walker().care(params[0].nodeval<bool>());
+	Bind(m_builder, "care", [&worldState](bool active) {
+		worldState.walker().care(active);
 		return ska::NodeValue{};
 	});
 	m_builder.generate();
@@ -1896,26 +1850,26 @@ ScreenScriptModule::ScreenScriptModule(ska::scripting::ScriptVM& vm, WorldState&
 	const auto node = [screen](Ui::NodeKind kind, const ska::NodeValue& parent) {
 		auto made = Ui::ScreenNode{};
 		made.kind = kind;
-		made.parent = Int(parent);
+		made.parent = ToInt(parent);
 		return made;
 	};
 	const auto add = [screen](Ui::ScreenNode made) {
 		return ska::NodeValue{ static_cast<ska::Integer>(screen().add(std::move(made))) };
 	};
 	const auto box = [](const std::vector<ska::NodeValue>& params, std::size_t from) {
-		return Ui::ScreenBox{ Int(params[from]), Int(params[from + 1]), Int(params[from + 2]), Int(params[from + 3]) };
+		return Ui::ScreenBox{ ToInt(params[from]), ToInt(params[from + 1]), ToInt(params[from + 2]), ToInt(params[from + 3]) };
 	};
 	const auto find = [screen](const ska::NodeValue& id, const std::function<void(Ui::ScreenNode&)>& change) {
-		auto* found = screen().find(Int(id));
+		auto* found = screen().find(ToInt(id));
 		if (found != nullptr) {
 			change(*found);
 		} else if (screen().active()) {
-			throw std::runtime_error("no node " + std::to_string(Int(id)) + " on the screen");
+			throw std::runtime_error("no node " + std::to_string(ToInt(id)) + " on the screen");
 		}
 		return ska::NodeValue{};
 	};
 
-	m_builder.bindField("open", [&vm, &worldState, screen](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "open", [&vm, &worldState, screen]() {
 		const auto size = worldState.getCamera().getScreenSize();
 		const auto available = worldState.battleStage() == nullptr && !worldState.menuOpen();
 		const auto opened = available && screen().open(vm.context().life, size.x, size.y);
@@ -1923,188 +1877,181 @@ ScreenScriptModule::ScreenScriptModule(ska::scripting::ScriptVM& vm, WorldState&
 		SLOG_STATIC(ska::LogLevel::Info, GameScriptModule) << "Screen : " << (opened ? "opened" : "not opened") << " by " << vm.context().name;
 		return ska::NodeValue{ opened };
 	});
-	m_builder.bindField("openBattle", [&vm, &worldState, screen](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "openBattle", [&vm, &worldState, screen]() {
 		const auto size = worldState.getCamera().getScreenSize();
 		return ska::NodeValue{ worldState.battleStage() != nullptr && screen().open(vm.context().life, size.x, size.y, true) };
 	});
-	m_builder.bindField("limit", [screen](std::vector<ska::NodeValue> params) {
-		screen().limit(static_cast<unsigned int>(std::max(0, Int(params[0]))));
+	Bind(m_builder, "limit", [screen](int time) {
+		screen().limit(static_cast<unsigned int>(std::max(0, time)));
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("track", [find](std::vector<ska::NodeValue> params) {
-		const auto name = String(params[1]);
-		return find(params[0], [&name](Ui::ScreenNode& n) { n.track = name; });
+	Bind(m_builder, "track", [find](const ska::NodeValue& node, const std::string& name) {
+		return find(node, [&name](Ui::ScreenNode& n) { n.track = name; });
 	});
-	m_builder.bindField("hotkey", [find](std::vector<ska::NodeValue> params) {
-		const auto key = Int(params[1]);
-		return find(params[0], [key](Ui::ScreenNode& n) { n.hotkey = key; });
+	Bind(m_builder, "hotkey", [find](const ska::NodeValue& item, int key) {
+		return find(item, [key](Ui::ScreenNode& n) { n.hotkey = key; });
 	});
-	m_builder.bindField("close", [screen](std::vector<ska::NodeValue>) { screen().close(); return ska::NodeValue{}; });
-	m_builder.bindField("width", [screen](std::vector<ska::NodeValue>) { return ska::NodeValue{ static_cast<ska::Integer>(screen().width()) }; });
-	m_builder.bindField("height", [screen](std::vector<ska::NodeValue>) { return ska::NodeValue{ static_cast<ska::Integer>(screen().height()) }; });
-	m_builder.bindField("push", [screen](std::vector<ska::NodeValue>) { screen().push(); return ska::NodeValue{}; });
-	m_builder.bindField("pop", [screen](std::vector<ska::NodeValue>) { screen().pop(); return ska::NodeValue{}; });
-	m_builder.bindField("clear", [screen](std::vector<ska::NodeValue>) { screen().clear(); return ska::NodeValue{}; });
+	Bind(m_builder, "close", [screen]() { screen().close(); return ska::NodeValue{}; });
+	Bind(m_builder, "width", [screen]() { return ska::NodeValue{ static_cast<ska::Integer>(screen().width()) }; });
+	Bind(m_builder, "height", [screen]() { return ska::NodeValue{ static_cast<ska::Integer>(screen().height()) }; });
+	Bind(m_builder, "push", [screen]() { screen().push(); return ska::NodeValue{}; });
+	Bind(m_builder, "pop", [screen]() { screen().pop(); return ska::NodeValue{}; });
+	Bind(m_builder, "clear", [screen]() { screen().clear(); return ska::NodeValue{}; });
 
 	m_builder.bindField("fill", [node, add, box](std::vector<ska::NodeValue> params) {
 		auto made = node(Ui::NodeKind::Fill, params[0]);
-		made.color = Ui::GamePalette().parse(String(params[1]));
+		made.color = Ui::GamePalette().parse(ToString(params[1]));
 		made.box = box(params, 2);
 		return add(std::move(made));
 	});
 	m_builder.bindField("panel", [node, add, box](std::vector<ska::NodeValue> params) {
 		auto made = node(Ui::NodeKind::Panel, params[0]);
-		made.image = String(params[1]);
-		made.corner = Int(params[2]);
-		made.alpha = std::clamp(Int(params[3]), 0, 255);
+		made.image = ToString(params[1]);
+		made.corner = ToInt(params[2]);
+		made.alpha = std::clamp(ToInt(params[3]), 0, 255);
 		made.box = box(params, 4);
 		return add(std::move(made));
 	});
 	m_builder.bindField("item", [node, add, box](std::vector<ska::NodeValue> params) {
 		auto made = node(Ui::NodeKind::Item, params[0]);
-		made.key = String(params[1]);
-		made.image = String(params[2]);
-		made.focusedImage = String(params[3]);
-		made.corner = Int(params[4]);
-		made.alpha = std::clamp(Int(params[5]), 0, 255);
+		made.key = ToString(params[1]);
+		made.image = ToString(params[2]);
+		made.focusedImage = ToString(params[3]);
+		made.corner = ToInt(params[4]);
+		made.alpha = std::clamp(ToInt(params[5]), 0, 255);
 		made.box = box(params, 6);
 		return add(std::move(made));
 	});
-	m_builder.bindField("text", [node, add](std::vector<ska::NodeValue> params) {
-		auto made = node(Ui::NodeKind::Text, params[0]);
-		made.text = String(params[1]);
-		made.size = std::clamp(Int(params[2]), 6, 96);
-		made.color = made.focusedColor = Ui::GamePalette().parse(String(params[3]));
-		made.outline = Int(params[4]);
-		made.align = String(params[5]);
+	Bind(m_builder, "text", [node, add](const ska::NodeValue& parent, const std::string& value, int size, const std::string& color, int outline, const std::string& align, int x, int y) {
+		auto made = node(Ui::NodeKind::Text, parent);
+		made.text = value;
+		made.size = std::clamp(size, 6, 96);
+		made.color = made.focusedColor = Ui::GamePalette().parse(color);
+		made.outline = outline;
+		made.align = align;
 		if (made.align != "left" && made.align != "center" && made.align != "right") {
 			throw std::runtime_error("\"" + made.align + "\" is not an alignment (left, center, right)");
 		}
-		made.box = Ui::ScreenBox{ Int(params[6]), Int(params[7]), 0, 0 };
+		made.box = Ui::ScreenBox{ x, y, 0, 0 };
 		return add(std::move(made));
 	});
-	m_builder.bindField("sprite", [node, add](std::vector<ska::NodeValue> params) {
-		auto made = node(Ui::NodeKind::Sprite, params[0]);
-		made.monster = Int(params[1]);
-		made.scale = static_cast<float>(params[2].nodeval<double>());
-		made.box = Ui::ScreenBox{ Int(params[3]), Int(params[4]), 0, 0 };
+	Bind(m_builder, "sprite", [node, add](const ska::NodeValue& parent, int monster, const ska::NodeValue& scale, int x, int y) {
+		auto made = node(Ui::NodeKind::Sprite, parent);
+		made.monster = monster;
+		made.scale = static_cast<float>(scale.nodeval<double>());
+		made.box = Ui::ScreenBox{ x, y, 0, 0 };
 		return add(std::move(made));
 	});
 	m_builder.bindField("bar", [node, add, box](std::vector<ska::NodeValue> params) {
 		auto made = node(Ui::NodeKind::Bar, params[0]);
 		made.ratio = static_cast<float>(params[1].nodeval<double>());
-		made.color = Ui::GamePalette().parse(String(params[2]));
+		made.color = Ui::GamePalette().parse(ToString(params[2]));
 		made.box = box(params, 3);
 		return add(std::move(made));
 	});
 	m_builder.bindField("image", [node, add, box](std::vector<ska::NodeValue> params) {
 		auto made = node(Ui::NodeKind::Image, params[0]);
-		made.file = String(params[1]);
+		made.file = ToString(params[1]);
 		made.box = box(params, 2);
 		return add(std::move(made));
 	});
-	m_builder.bindField("sheet", [node, add](std::vector<ska::NodeValue> params) {
-		auto made = node(Ui::NodeKind::Sheet, params[0]);
-		made.monster = Int(params[1]);
-		made.scale = static_cast<float>(params[2].nodeval<double>());
-		made.alpha = std::clamp(Int(params[3]), 0, 255);
-		made.box = Ui::ScreenBox{ Int(params[4]), Int(params[5]), 0, 0 };
+	Bind(m_builder, "sheet", [node, add](const ska::NodeValue& parent, int monster, const ska::NodeValue& scale, int alpha, int x, int y) {
+		auto made = node(Ui::NodeKind::Sheet, parent);
+		made.monster = monster;
+		made.scale = static_cast<float>(scale.nodeval<double>());
+		made.alpha = std::clamp(alpha, 0, 255);
+		made.box = Ui::ScreenBox{ x, y, 0, 0 };
 		return add(std::move(made));
 	});
-	m_builder.bindField("exists", [](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ std::ifstream{ String(params[0]) }.good() };
+	Bind(m_builder, "exists", [](const std::string& file) {
+		return ska::NodeValue{ std::ifstream{ file }.good() };
 	});
-	m_builder.bindField("paragraph", [node, add](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "paragraph", [node, add](const ska::NodeValue& parent, const std::string& value, int lettersValue, int lineHeightValue, int size, const std::string& color, int x, int y) {
 		// (The big texts : fewer letters a line, higher lines)
 		const auto large = Ui::LargeText();
-		const auto letters = std::max(1, Int(params[2]));
-		const auto lines = Ui::Wrap(String(params[1]), static_cast<std::size_t>(large ? std::max(1, letters * 10 / 13) : letters));
-		const auto lineHeight = large ? Int(params[3]) * 5 / 4 : Int(params[3]);
+		const auto letters = std::max(1, lettersValue);
+		const auto lines = Ui::Wrap(value, static_cast<std::size_t>(large ? std::max(1, letters * 10 / 13) : letters));
+		const auto lineHeight = large ? lineHeightValue * 5 / 4 : lineHeightValue;
 		for (auto i = 0; i < static_cast<int>(lines.size()); i++) {
-			auto made = node(Ui::NodeKind::Text, params[0]);
+			auto made = node(Ui::NodeKind::Text, parent);
 			made.text = lines[static_cast<std::size_t>(i)];
-			made.size = std::clamp(Int(params[4]), 6, 96);
-			made.color = made.focusedColor = Ui::GamePalette().parse(String(params[5]));
+			made.size = std::clamp(size, 6, 96);
+			made.color = made.focusedColor = Ui::GamePalette().parse(color);
 			made.align = "left";
-			made.box = Ui::ScreenBox{ Int(params[6]), Int(params[7]) + i * lineHeight, 0, 0 };
+			made.box = Ui::ScreenBox{ x, y + i * lineHeight, 0, 0 };
 			add(std::move(made));
 		}
 		return ska::NodeValue{ static_cast<ska::Integer>(lines.size()) };
 	});
-	m_builder.bindField("group", [find](std::vector<ska::NodeValue> params) {
-		const auto group = String(params[1]);
-		return find(params[0], [&group](Ui::ScreenNode& n) { n.group = group; });
+	Bind(m_builder, "group", [find](const ska::NodeValue& item, const std::string& group) {
+		return find(item, [&group](Ui::ScreenNode& n) { n.group = group; });
 	});
-	m_builder.bindField("adjustable", [find](std::vector<ska::NodeValue> params) {
-		return find(params[0], [](Ui::ScreenNode& n) { n.adjustable = true; });
+	Bind(m_builder, "adjustable", [find](const ska::NodeValue& item) {
+		return find(item, [](Ui::ScreenNode& n) { n.adjustable = true; });
 	});
-	m_builder.bindField("slider", [find](std::vector<ska::NodeValue> params) {
-		return find(params[0], [](Ui::ScreenNode& n) { n.slider = true; });
+	Bind(m_builder, "slider", [find](const ska::NodeValue& bar) {
+		return find(bar, [](Ui::ScreenNode& n) { n.slider = true; });
 	});
-	m_builder.bindField("whenFocused", [find](std::vector<ska::NodeValue> params) {
-		return find(params[0], [](Ui::ScreenNode& n) { n.onlyFocused = true; });
+	Bind(m_builder, "whenFocused", [find](const ska::NodeValue& node) {
+		return find(node, [](Ui::ScreenNode& n) { n.onlyFocused = true; });
 	});
-	m_builder.bindField("bob", [find](std::vector<ska::NodeValue> params) {
-		return find(params[0], [](Ui::ScreenNode& n) { n.bob = true; });
+	Bind(m_builder, "bob", [find](const ska::NodeValue& node) {
+		return find(node, [](Ui::ScreenNode& n) { n.bob = true; });
 	});
-	m_builder.bindField("slid", [screen](std::vector<ska::NodeValue>) { return ska::NodeValue{ static_cast<ska::Integer>(screen().slid()) }; });
-	m_builder.bindField("setText", [find](std::vector<ska::NodeValue> params) {
-		const auto text = String(params[1]);
-		return find(params[0], [&text](Ui::ScreenNode& n) { n.text = text; });
+	Bind(m_builder, "slid", [screen]() { return ska::NodeValue{ static_cast<ska::Integer>(screen().slid()) }; });
+	Bind(m_builder, "setText", [find](const ska::NodeValue& node, const std::string& text) {
+		return find(node, [&text](Ui::ScreenNode& n) { n.text = text; });
 	});
-	m_builder.bindField("focusColor", [find](std::vector<ska::NodeValue> params) {
-		const auto color = Ui::GamePalette().parse(String(params[1]));
-		return find(params[0], [&color](Ui::ScreenNode& n) { n.focusedColor = color; });
+	Bind(m_builder, "focusColor", [find](const ska::NodeValue& node, const std::string& colorValue) {
+		const auto color = Ui::GamePalette().parse(colorValue);
+		return find(node, [&color](Ui::ScreenNode& n) { n.focusedColor = color; });
 	});
-	m_builder.bindField("slide", [find](std::vector<ska::NodeValue> params) {
-		const auto x = Int(params[1]);
-		const auto y = Int(params[2]);
-		return find(params[0], [x, y](Ui::ScreenNode& n) { n.slideX = x; n.slideY = y; });
+	Bind(m_builder, "slide", [find](const ska::NodeValue& node, int x, int y) {
+		return find(node, [x, y](Ui::ScreenNode& n) { n.slideX = x; n.slideY = y; });
 	});
-	m_builder.bindField("focus", [screen](std::vector<ska::NodeValue> params) { screen().focus(String(params[0])); return ska::NodeValue{}; });
-	m_builder.bindField("focused", [screen](std::vector<ska::NodeValue>) { return ska::NodeValue{ std::make_shared<std::string>(screen().focused()) }; });
-	m_builder.bindField("notice", [screen](std::vector<ska::NodeValue> params) { screen().notice(String(params[0])); return ska::NodeValue{}; });
+	Bind(m_builder, "focus", [screen](const std::string& key) { screen().focus(key); return ska::NodeValue{}; });
+	Bind(m_builder, "focused", [screen]() { return ska::NodeValue{ std::make_shared<std::string>(screen().focused()) }; });
+	Bind(m_builder, "notice", [screen](const std::string& value) { screen().notice(value); return ska::NodeValue{}; });
 
 	m_builder.bindField("stretch", [node, add, box](std::vector<ska::NodeValue> params) {
 		auto made = node(Ui::NodeKind::Stretch, params[0]);
-		made.image = String(params[1]);
-		made.color = Ui::GamePalette().parse(String(params[2]));
+		made.image = ToString(params[1]);
+		made.color = Ui::GamePalette().parse(ToString(params[2]));
 		made.box = box(params, 3);
 		return add(std::move(made));
 	});
-	m_builder.bindField("tint", [find](std::vector<ska::NodeValue> params) {
-		const auto color = Ui::GamePalette().parse(String(params[1]));
-		return find(params[0], [&color](Ui::ScreenNode& n) { n.tinted = true; n.color = n.focusedColor = color; });
+	Bind(m_builder, "tint", [find](const ska::NodeValue& panel, const std::string& colorValue) {
+		const auto color = Ui::GamePalette().parse(colorValue);
+		return find(panel, [&color](Ui::ScreenNode& n) { n.tinted = true; n.color = n.focusedColor = color; });
 	});
-	m_builder.bindField("font", [find](std::vector<ska::NodeValue> params) {
-		const auto name = String(params[1]);
+	Bind(m_builder, "font", [find](const ska::NodeValue& text, const std::string& name) {
 		if (name != "text" && name != "title" && name != "note") {
 			throw std::runtime_error("\"" + name + "\" is not a font (text, title, note)");
 		}
-		return find(params[0], [&name](Ui::ScreenNode& n) { n.font = name == "title" ? 1 : (name == "note" ? 2 : 0); });
+		return find(text, [&name](Ui::ScreenNode& n) { n.font = name == "title" ? 1 : (name == "note" ? 2 : 0); });
 	});
-	m_builder.bindField("large", [](std::vector<ska::NodeValue>) { return ska::NodeValue{ Ui::LargeText() }; });
+	Bind(m_builder, "large", []() { return ska::NodeValue{ Ui::LargeText() }; });
 	m_builder.bindField("part", [find, box](std::vector<ska::NodeValue> params) {
 		const auto part = box(params, 1);
 		return find(params[0], [&part](Ui::ScreenNode& n) { n.part = part; });
 	});
-	m_builder.bindField("fromRight", [find](std::vector<ska::NodeValue> params) {
-		return find(params[0], [](Ui::ScreenNode& n) { n.fromRight = true; });
+	Bind(m_builder, "fromRight", [find](const ska::NodeValue& bar) {
+		return find(bar, [](Ui::ScreenNode& n) { n.fromRight = true; });
 	});
-	m_builder.bindField("health", [find](std::vector<ska::NodeValue> params) {
-		return find(params[0], [](Ui::ScreenNode& n) { n.health = true; });
+	Bind(m_builder, "health", [find](const ska::NodeValue& bar) {
+		return find(bar, [](Ui::ScreenNode& n) { n.health = true; });
 	});
-	m_builder.bindField("pulse", [find](std::vector<ska::NodeValue> params) {
-		const auto color = Ui::GamePalette().parse(String(params[1]));
-		return find(params[0], [&color](Ui::ScreenNode& n) { n.pulses = true; n.pulseColor = color; });
+	Bind(m_builder, "pulse", [find](const ska::NodeValue& node, const std::string& colorValue) {
+		const auto color = Ui::GamePalette().parse(colorValue);
+		return find(node, [&color](Ui::ScreenNode& n) { n.pulses = true; n.pulseColor = color; });
 	});
-	m_builder.bindField("swell", [find](std::vector<ska::NodeValue> params) {
-		const auto by = static_cast<float>(params[1].nodeval<double>());
-		return find(params[0], [by](Ui::ScreenNode& n) { n.swell = by; });
+	Bind(m_builder, "swell", [find](const ska::NodeValue& node, const ska::NodeValue& byValue) {
+		const auto by = static_cast<float>(byValue.nodeval<double>());
+		return find(node, [by](Ui::ScreenNode& n) { n.swell = by; });
 	});
 	const auto bind = [this, find](const std::string& verb, std::string Ui::ScreenNode::* name) {
 		m_builder.bindField(verb, [find, name](std::vector<ska::NodeValue> params) {
-			const auto value = String(params[1]);
+			const auto value = ToString(params[1]);
 			return find(params[0], [&value, name](Ui::ScreenNode& n) { n.*name = value; });
 		});
 	};
@@ -2117,7 +2064,7 @@ ScreenScriptModule::ScreenScriptModule(ska::scripting::ScriptVM& vm, WorldState&
 	bind("bindX", &Ui::ScreenNode::bindX);
 	bind("bindY", &Ui::ScreenNode::bindY);
 
-	m_builder.bindField("wait", [&vm, &screen = worldState.screen()](std::vector<ska::NodeValue>) {
+	Bind(m_builder, "wait", [&vm, &screen = worldState.screen()]() {
 		vm.suspendUntil([&screen]() { return screen.ready(); }, [&screen]() {
 			auto event = screen.next();
 			auto values = std::make_shared<ska::NodeValueArrayRaw>();
@@ -2139,10 +2086,8 @@ StorageScriptModule::StorageScriptModule(ska::scripting::ScriptVM& vm, WorldStat
 		int from[2] = { 0, 0 };
 	};
 	auto loaded = std::make_shared<Loaded>();
-	m_builder.bindField("load", [&vm, &worldState, loaded, storage](std::vector<ska::NodeValue> params) {
-		const auto box = params[0].nodeval<bool>();
-		const auto from = std::max(0, Int(params[1]));
-		const auto count = Int(params[2]);
+	Bind(m_builder, "load", [&vm, &worldState, loaded, storage](bool box, int fromValue, int count) {
+		const auto from = std::max(0, fromValue);
 		return AfterStep(vm, [&worldState, loaded, storage, box, from, count]() {
 			const auto kept = storage();
 			const auto& team = box ? kept.box() : kept.team();
@@ -2162,9 +2107,9 @@ StorageScriptModule::StorageScriptModule(ska::scripting::ScriptVM& vm, WorldStat
 	const auto field = [this, loaded](const std::string& name, std::function<ska::NodeValue(const TeamSheet&)> value) {
 		m_builder.bindField(name, [loaded, name, value](std::vector<ska::NodeValue> params) {
 			const auto side = params[0].nodeval<bool>() ? 1 : 0;
-			const auto at = Int(params[1]) - loaded->from[side];
+			const auto at = ToInt(params[1]) - loaded->from[side];
 			if (at < 0 || at >= static_cast<int>(loaded->sheets[side].size())) {
-				throw std::runtime_error("Storage." + name + " : the place " + std::to_string(Int(params[1])) + " is not loaded (Storage.load)");
+				throw std::runtime_error("Storage." + name + " : the place " + std::to_string(ToInt(params[1])) + " is not loaded (Storage.load)");
 			}
 			return value(loaded->sheets[side][static_cast<std::size_t>(at)]);
 		});
@@ -2197,21 +2142,21 @@ StorageScriptModule::StorageScriptModule(ska::scripting::ScriptVM& vm, WorldStat
 	field("skills", [texts](const TeamSheet& s) { return texts(s.skills); });
 	field("skillTypes", [texts](const TeamSheet& s) { return texts(s.skillTypes); });
 
-	m_builder.bindField("size", [storage, number](std::vector<ska::NodeValue> params) {
+	Bind(m_builder, "size", [storage, number](bool box) {
 		const auto kept = storage();
-		return number(params[0].nodeval<bool>() ? kept.box().size() : kept.team().size());
+		return number(box ? kept.box().size() : kept.team().size());
 	});
-	m_builder.bindField("capacity", [number](std::vector<ska::NodeValue> params) { return number(params[0].nodeval<bool>() ? Team::BoxSize : Team::MaxSize); });
-	m_builder.bindField("spares", [storage](std::vector<ska::NodeValue> params) { return ska::NodeValue{ storage().team().spares(Int(params[0])) }; });
-	m_builder.bindField("canExchange", [storage](std::vector<ska::NodeValue> params) { return ska::NodeValue{ storage().canExchange(Int(params[0]), Int(params[1])) }; });
+	Bind(m_builder, "capacity", [number](bool box) { return number(box ? Team::BoxSize : Team::MaxSize); });
+	Bind(m_builder, "spares", [storage](int team) { return ska::NodeValue{ storage().team().spares(team) }; });
+	Bind(m_builder, "canExchange", [storage](int team, int boxed) { return ska::NodeValue{ storage().canExchange(team, boxed) }; });
 	const auto done = [](const char* what, bool ok) {
 		SLOG_STATIC(ska::LogLevel::Info, GameScriptModule) << "PC : " << what << (ok ? "" : " refused");
 		return ska::NodeValue{ ok };
 	};
-	m_builder.bindField("deposit", [storage, done](std::vector<ska::NodeValue> params) { return done("put", storage().deposit(Int(params[0]))); });
-	m_builder.bindField("withdraw", [storage, done](std::vector<ska::NodeValue> params) { return done("taken back", storage().withdraw(Int(params[0]))); });
-	m_builder.bindField("exchange", [storage, done](std::vector<ska::NodeValue> params) { return done("exchanged", storage().exchange(Int(params[0]), Int(params[1]))); });
-	m_builder.bindField("release", [storage, done](std::vector<ska::NodeValue> params) { return done("released", storage().release(params[0].nodeval<bool>(), Int(params[1]))); });
+	Bind(m_builder, "deposit", [storage, done](int team) { return done("put", storage().deposit(team)); });
+	Bind(m_builder, "withdraw", [storage, done](int boxed) { return done("taken back", storage().withdraw(boxed)); });
+	Bind(m_builder, "exchange", [storage, done](int team, int boxed) { return done("exchanged", storage().exchange(team, boxed)); });
+	Bind(m_builder, "release", [storage, done](bool box, int index) { return done("released", storage().release(box, index)); });
 	m_builder.generate();
 }
 
@@ -2225,27 +2170,23 @@ SettingsScriptModule::SettingsScriptModule(ska::scripting::ScriptVM& vm, WorldSt
 		if (name == "sound") { return settings.getSoundVolume(); }
 		throw unknown(name);
 	};
-	m_builder.bindField("volume", [volume](std::vector<ska::NodeValue> params) {
-		return ska::NodeValue{ static_cast<ska::Integer>(std::lround(volume(String(params[0])))) };
+	Bind(m_builder, "volume", [volume](const std::string& name) {
+		return ska::NodeValue{ static_cast<ska::Integer>(std::lround(volume(name))) };
 	});
-	m_builder.bindField("setVolume", [&settings, unknown](std::vector<ska::NodeValue> params) {
-		const auto& name = String(params[0]);
-		const auto value = static_cast<float>(std::clamp(Int(params[1]), 0, 100)) / 100.F;
+	Bind(m_builder, "setVolume", [&settings, unknown](const std::string& name, int percent) {
+		const auto value = static_cast<float>(std::clamp(percent, 0, 100)) / 100.F;
 		if (name == "master") { settings.setMasterVolume(value); }
 		else if (name == "music") { settings.setMusicVolume(value); }
 		else if (name == "sound") { settings.setSoundVolume(value); }
 		else { throw unknown(name); }
 		return ska::NodeValue{};
 	});
-	m_builder.bindField("active", [&settings, unknown](std::vector<ska::NodeValue> params) {
-		const auto& name = String(params[0]);
+	Bind(m_builder, "active", [&settings, unknown](const std::string& name) {
 		if (name == "weather") { return ska::NodeValue{ settings.getWeatherActive() }; }
 		if (name == "fog") { return ska::NodeValue{ settings.getFogActive() }; }
 		throw unknown(name);
 	});
-	m_builder.bindField("setActive", [&settings, unknown](std::vector<ska::NodeValue> params) {
-		const auto& name = String(params[0]);
-		const auto value = params[1].nodeval<bool>();
+	Bind(m_builder, "setActive", [&settings, unknown](const std::string& name, bool value) {
 		if (name == "weather") { settings.setWeather(value); }
 		else if (name == "fog") { settings.setFog(value); }
 		else { throw unknown(name); }

@@ -242,6 +242,9 @@ public:
 
 private:
 	void report(const std::string& file, const std::string& function, const char* error);
+	// A script asked, "fallback" (told once) when it cannot be
+	template <class Returned>
+	Returned ask(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, Returned fallback);
 	ska::Integer call(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, ska::Integer fallback);
 	std::string callString(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, std::string fallback);
 	bool callBool(const std::string& file, const std::string& function, std::vector<ska::NodeValue> arguments, bool fallback);
