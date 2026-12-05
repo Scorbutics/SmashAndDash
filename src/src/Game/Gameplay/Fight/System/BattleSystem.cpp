@@ -715,6 +715,14 @@ void BattleSystem::area(unsigned int index, ska::EntityId entity, FighterCompone
 	wave.kind = BattleMark::Kind::Wave;
 	wave.position = origin;
 	wave.onPlayer = fighter.team == 0;
+	// Its picture over its user (a shield, an aura, a cloud of powder...), as a contact shows its own where it hits
+	if (skill.showSprite) {
+		auto picture = BattleMark{};
+		picture.kind = BattleMark::Kind::Slash;
+		picture.position = origin;
+		picture.value = skill.id;
+		m_stage.mark(picture);
+	}
 	if (skill.kind == SkillKind::Self) {
 		// On itself only
 		wave.value = 40;

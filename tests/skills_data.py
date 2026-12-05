@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The effects of the skills (Data/Skills/*.ini, [Effects] : read by Fight/SkillFactory.cpp, applied by Fight/BattleEffects.cpp) : only
-the keys the game knows, a status it knows, stages of -3 to 3, chances of 1 to 100 % ; a mistake would do nothing in a battle, silently.
+the keys the game knows, a status it knows, stages of -3 to 3, chances of 1 to 100 % ; a mistake would do nothing in a battle, silently. And
+the picture of each ([Description] id : Sprites/Fight/<id>.png, 2 x 2 frames ; tools/assets/skill_sprites.py) is there.
 Exit 1 with the skill and its key when one is wrong."""
 import configparser
 import glob
@@ -16,6 +17,11 @@ STATUSES = {"poison", "burn", "paralysis", "sleep", "leech", "flinch", "guard"}
 def problems(path):
     skill = configparser.ConfigParser(strict=False, interpolation=None)
     skill.read(path, encoding="utf-8")
+    picture = skill.get("Description", "id", fallback=None)
+    if picture is None or not picture.isdigit():
+        yield f"id={picture} : the number of its picture"
+    elif not os.path.exists(os.path.join(ROOT, "Sprites/Fight", f"{picture}.png")):
+        yield f"id={picture} : no picture Sprites/Fight/{picture}.png"
     if not skill.has_section("Effects"):
         return
     effects = dict(skill.items("Effects"))
