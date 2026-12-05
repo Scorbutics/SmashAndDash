@@ -57,6 +57,10 @@ void SkillFactory::Load(SkillDescriptor& sd, const std::string& skillPath, const
 
 
 	sd.id = skillData.get<int>("Description id");
+	const auto path = skillData.exists("Particle path") ? skillData.get<std::string>("Particle path") : std::string{ "straight" };
+	sd.path = path == "fall" ? SkillPath::Fall : (path == "beam" ? SkillPath::Beam : (path == "boomerang" ? SkillPath::Boomerang : SkillPath::Straight));
+	sd.spacing = skillData.exists("Particle spacing") ? std::max(0, skillData.get<int>("Particle spacing")) : 0;
+	sd.spread = skillData.exists("Particle spread") ? std::max(0, skillData.get<int>("Particle spread")) : 0;
 
 	sd.cooldown = skillData.get<unsigned int>("Stats cooldown");
 	sd.range = skillData.get<int>("Stats blocks_range") * static_cast<int>(blockSize);

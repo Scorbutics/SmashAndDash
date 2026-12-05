@@ -69,6 +69,24 @@ float BattleSystem::cooldown(unsigned int index, ska::EntityId from) const {
 	return 1.F - static_cast<float>(m_time - since) / static_cast<float>(until - since);
 }
 
+void BattleSystem::cast() {
+	// The first fighter standing of that side, free to act : the skill in its last slot, used at once (no cooldown) ; else at a next update
+	for (const auto entity : getEntities()) {
+		auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
+		if (fighter.team != m_stage.castSide || !standing(entity) || !canAct(entity)) {
+			continue;
+		}
+		auto& skills = m_componentAccessor.get<SkillsHolderComponent>(entity).skills;
+		const auto slot = skills.size() - 1;
+		skills[slot] = m_stage.castSkill;
+		fighter.lastUses[slot] = 0;
+		if (useSkill(static_cast<unsigned int>(slot), entity, true)) {
+			m_stage.castSide = -1;
+		}
+		return;
+	}
+}
+
 bool BattleSystem::useSkill(unsigned int index, ska::EntityId from, bool anyway) {
 	if (!canAct(from) || (!anyway && !skillReady(index, from))) {
 		return false;
@@ -392,6 +410,9 @@ void BattleSystem::refresh(unsigned int ellapsedTime) {
 	const auto delta = m_stage.delta();
 	m_time += delta;
 	retarget();
+	if (m_stage.castSide >= 0 && m_stage.phase() == BattlePhase::Fight) {
+		cast();
+	}
 
 	for (const auto shooter : std::exchange(m_stage.missed, {})) {
 		if (standing(shooter) && !m_componentAccessor.get<FighterComponent>(shooter).landed) {
@@ -445,7 +466,19 @@ void BattleSystem::createSkill(const unsigned int index, ska::EntityId from) {
 	const auto front = static_cast<float>(std::max(hc.width, hc.height)) / 2.F;
 	const auto start = ska::Point<float>{ origin.x + direction.x * front, origin.y + direction.y * front };
 
-	const auto particles = shc.skills[index].particleNumber;
+	const auto& descriptor = shc.skills[index];
+	const auto particles = descriptor.particleNumber;
+	// Falling : onto the opponent where it stands now, in the range
+	auto landing = aim;
+	if (descriptor.path == SkillPath::Fall) {
+		const auto opponent = m_componentAccessor.get<FighterComponent>(from).opponent;
+		landing = standing(opponent) ? center(opponent) : aim;
+		const auto toLanding = landing - origin;
+		const auto distance = std::sqrt(toLanding.x * toLanding.x + toLanding.y * toLanding.y);
+		if (distance > range && distance > 0.001F) {
+			landing = ska::Point<float>{ origin.x + toLanding.x * range / distance, origin.y + toLanding.y * range / distance };
+		}
+	}
 	for (auto i = 0; i < particles; i++) {
 		// Each particle is the skill used (not the skill at the index of the particle)
 		auto skill = m_customEM.createSkill(shc, index);
@@ -458,9 +491,27 @@ void BattleSystem::createSkill(const unsigned int index, ska::EntityId from) {
 		auto& gcSkill = m_componentAccessor.get<ska::GraphicComponent>(skill);
 		auto& sc = *scPtr;
 		const auto half = ska::Point<int>(gcSkill.animatedSprites[0].getWidth() / 2, gcSkill.animatedSprites[0].getHeight() / 2);
-		sc.origin = ska::Point<int>{ static_cast<int>(start.x), static_cast<int>(start.y) } - half;
+		auto from_ = start;
+		auto to = aim;
+		if (descriptor.path == SkillPath::Fall) {
+			// From above the spot (a salvo : spread around it), straight down through it
+			const auto side = particles > 1 ? (static_cast<float>(i) - static_cast<float>(particles - 1) / 2.F) * static_cast<float>(std::max(descriptor.spacing, 24)) : 0.F;
+			from_ = ska::Point<float>{ landing.x + side, landing.y - FallHeight - static_cast<float>(i) * 40.F };
+			to = ska::Point<float>{ landing.x + side, landing.y + FallHeight };
+			sc.range = static_cast<unsigned int>(FallHeight + static_cast<float>(i) * 40.F + 24.F);
+		} else {
+			// Fanned out (spread), one after the other (spacing : the later ones start behind)
+			const auto angle = particles > 1 && descriptor.spread > 0 ? (static_cast<float>(i) / static_cast<float>(particles - 1) - 0.5F) * static_cast<float>(descriptor.spread) * 3.14159265F / 180.F : 0.F;
+			const auto c = std::cos(angle);
+			const auto s = std::sin(angle);
+			const auto turned = ska::Point<float>{ direction.x * c - direction.y * s, direction.x * s + direction.y * c };
+			const auto behind = static_cast<float>(descriptor.spacing * i);
+			from_ = ska::Point<float>{ start.x - direction.x * behind, start.y - direction.y * behind };
+			to = ska::Point<float>{ from_.x + turned.x * range, from_.y + turned.y * range };
+		}
+		sc.origin = ska::Point<int>{ static_cast<int>(from_.x), static_cast<int>(from_.y) } - half;
 		m_componentAccessor.add<ska::PositionComponent>(skill, sc.origin);
-		sc.target = ska::Point<int>{ static_cast<int>(aim.x), static_cast<int>(aim.y) } - half;
+		sc.target = ska::Point<int>{ static_cast<int>(to.x), static_cast<int>(to.y) } - half;
 		sc.battler = from;
 		// Unleashed : bigger
 		if (m_componentAccessor.get<FighterComponent>(from).bondTime > 0) {
@@ -645,6 +696,13 @@ bool BattleSystem::dashHit(ska::EntityId entity, FighterComponent& fighter) {
 	const auto targetCenter = center(target);
 	hit.impact = ska::Point<float>{ targetCenter.x - direction.x * radius(target), targetCenter.y - direction.y * radius(target) };
 	ApplyBattleHit(m_customEM, m_ged, m_rules, m_stage, hit);
+	if (skill.showSprite) {
+		auto slash = BattleMark{};
+		slash.kind = BattleMark::Kind::Slash;
+		slash.position = hit.impact;
+		slash.value = skill.id;
+		m_stage.mark(slash);
+	}
 	return true;
 }
 

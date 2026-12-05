@@ -1628,6 +1628,21 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return ska::NodeValue{ true };
 	});
 
+	Bind(m_builder, "cast", [&worldState](int side, const std::string& skill) {
+		auto* stage = worldState.battleStage();
+		if (stage == nullptr || stage->phase() != BattlePhase::Fight || stage->turn.active() || (side != 0 && side != 1)) {
+			return ska::NodeValue{ false };
+		}
+		auto loaded = SkillDescriptor{};
+		SkillFactory::Load(loaded, "./Data/Skills/" + skill + ".ini", worldState.getWorld().getBlockSize());
+		if (loaded.name.empty()) {
+			return ska::NodeValue{ false };
+		}
+		stage->castSkill = loaded;
+		stage->castSide = side;
+		return ska::NodeValue{ true };
+	});
+
 	Bind(m_builder, "clash", [&worldState]() {
 		auto* stage = worldState.battleStage();
 		if (stage == nullptr || stage->phase() != BattlePhase::Fight || stage->turn.active()) {

@@ -22,6 +22,15 @@ def problems(path):
         yield f"id={picture} : the number of its picture"
     elif not os.path.exists(os.path.join(ROOT, "Sprites/Fight", f"{picture}.png")):
         yield f"id={picture} : no picture Sprites/Fight/{picture}.png"
+    path = skill.get("Particle", "path", fallback="straight")
+    if path not in ("straight", "fall", "beam", "boomerang"):
+        yield f"path={path} : straight, fall, beam or boomerang"
+    if path != "straight" and skill.get("Description", "style_2", fallback="") != "Projectile":
+        yield f"path={path} : only for a Projectile"
+    for key in ("spacing", "spread", "number"):
+        value = skill.get("Particle", key, fallback="0")
+        if not value.lstrip("-").isdigit() or int(value) < 0:
+            yield f"{key}={value} : a number, 0 or more"
     if not skill.has_section("Effects"):
         return
     effects = dict(skill.items("Effects"))

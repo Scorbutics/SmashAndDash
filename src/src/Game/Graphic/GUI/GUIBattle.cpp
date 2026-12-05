@@ -344,6 +344,25 @@ void GUIBattle::renderTelegraphs(ska::Renderer& renderer) const {
 		const auto edge = beats ? Theme::color("telegraph.held") : (skill.heavy ? Theme::color("telegraph.heavy.edge") : (foe ? Theme::color("telegraph.foe.edge") : Theme::color("telegraph.own.edge")));
 		const auto direction = state->attackDirection;
 		const auto range = static_cast<float>(state->bondTime > 0 && skill.kind == SkillKind::Area ? skill.range * 3 / 2 : skill.range);
+		// Falling : the spot it falls on, the opponent where it stands, in the range (BattleSystem::createSkill), and as wide as its salvo
+		if (skill.kind == SkillKind::Projectile && skill.path == SkillPath::Fall && m_entities.hasComponent<ska::PositionComponent>(state->opponent) &&
+			m_entities.hasComponent<ska::HitboxComponent>(state->opponent)) {
+			const auto from = ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(entity), m_entities.getComponent<ska::HitboxComponent>(entity));
+			auto spot = ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(state->opponent), m_entities.getComponent<ska::HitboxComponent>(state->opponent));
+			const auto dx = spot.x - from.x;
+			const auto dy = spot.y - from.y;
+			const auto distance = std::sqrt(dx * dx + dy * dy);
+			if (distance > range && distance > 0.001F) {
+				spot.x = from.x + dx * range / distance;
+				spot.y = from.y + dy * range / distance;
+			}
+			const auto there = toScreen(spot);
+			const auto radius = 22.F + static_cast<float>(std::max(skill.spacing, 24) * std::max(0, skill.particleNumber - 1)) / 2.F;
+			GroundShape(canvas, there, static_cast<int>(radius), [&](const float x, const float y) { return x * x + y * y <= radius * radius; }, fill, edge);
+			const auto inner = std::max(1.F, radius * progress);
+			GroundShape(canvas, there, static_cast<int>(inner), [&](const float x, const float y) { return x * x + y * y <= inner * inner; }, fill, fill);
+			continue;
+		}
 		const auto draw = [&](const float part, const bool outline) {
 			const auto length = std::max(1.F, range * part);
 			const auto border = outline ? edge : fill;
@@ -627,8 +646,8 @@ void GUIBattle::renderMarks(ska::Renderer& renderer) const {
 			const auto progress = static_cast<float>(mark.age) / 180.F;
 			auto effect = ska::RenderEffect{};
 			effect.anchorBottom = false;
-			effect.scaleX = effect.scaleY = 0.9F - 0.5F * progress;
-			effect.alpha = static_cast<unsigned char>(150.F * std::max(0.F, 1.F - progress));
+			effect.scaleX = effect.scaleY = mark.ray ? 0.85F - 0.15F * progress : 0.9F - 0.5F * progress;
+			effect.alpha = static_cast<unsigned char>((mark.ray ? 210.F : 150.F) * std::max(0.F, 1.F - progress));
 			renderer.setEffect(&effect);
 			renderer.render(sheet, position.x - frameWidth / 2, position.y - frameHeight / 2, &clip);
 			renderer.setEffect(nullptr);

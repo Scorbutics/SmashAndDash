@@ -3,6 +3,7 @@
 #include "Core/Utils/TimeUtils.h"
 #include "Core/ECS/ECSDefines.h"
 #include "Core/Point.h"
+#include "SkillDescriptor.h"
 
 class SkillComponent {
 public:
@@ -44,6 +45,9 @@ public:
 	unsigned int skillIndex = 0;
 	ska::EntityId dodgedBy = 0;
 	unsigned int trailCount = 0;
+	// Its way (SkillDescriptor::path) ; a boomerang on its way back
+	SkillPath path = SkillPath::Straight;
+	bool returning = false;
 };
 
 SKA_DECLARE_COMPONENT(SkillComponent);

@@ -42,6 +42,8 @@ public:
 	// Starts a skill (its wind-up) when it is ready and the fighter can act : returns false otherwise
 	// "anyway" : even if it is not ready (the skill unleashed by the bond : BondSystem)
 	bool useSkill(unsigned int index, ska::EntityId from, bool anyway = false);
+	// The skill a script asked a fighter to use now (BattleStage::castSkill : Battle.cast)
+	void cast();
 	bool skillReady(unsigned int index, ska::EntityId from) const;
 	// Part of the cooldown of a skill left, from 1 (just used) to 0 (ready)
 	float cooldown(unsigned int index, ska::EntityId from) const;
@@ -56,6 +58,8 @@ public:
 	static constexpr float DashReach = 12.F;
 	// A test player dodges an attack flying at it this near (pixels)
 	static constexpr float ProjectileNear = 70.F;
+	// How high a falling attack starts above its spot (SkillPath::Fall : pixels)
+	static constexpr float FallHeight = 170.F;
 
 protected:
 	void refresh(unsigned int ellapsedTime) override;

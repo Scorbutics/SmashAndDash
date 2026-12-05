@@ -54,6 +54,11 @@ void SkillHitSystem::hit(ska::EntityId skillEntity, SkillComponent& skill, ska::
 		skill.dodgedBy = target;
 		return;
 	}
+	// A boomerang on its way out goes on (through this one : it can hit it again on its way back)
+	if (skill.path == SkillPath::Boomerang && !skill.returning) {
+		skill.dodgedBy = target;
+		return;
+	}
 	// The skill disappears after its hit (its range becomes 0 : removed by SkillRefreshSystem)
 	skill.spent = true;
 	skill.range = 0;

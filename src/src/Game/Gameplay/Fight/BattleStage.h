@@ -59,6 +59,8 @@ struct BattleMark {
 	int value = 0;
 	unsigned int age = 0;
 	bool onPlayer = false;
+	// A trail of a ray (SkillPath::Beam) : it does not shrink, a line of light
+	bool ray = false;
 	std::string text;
 };
 
@@ -449,6 +451,10 @@ public:
 	BattleTurn turn;
 	// A clash asked by a script (Battle.clash) : ClashSystem starts it
 	bool clashRequested = false;
+	// A skill a fighter uses now, asked by a script (Battle.cast : the dev tools) : its side (0 the player's, 1 the other), -1 none ;
+	// BattleSystem puts it in its last slot for this battle and uses it
+	int castSide = -1;
+	SkillDescriptor castSkill;
 	// In a clash, the opponent keeps that share of its hit points at least (percents, 0 : none ; Battle.clashFloor : a master until
 	// its arena has turned, so that it is always seen) : held there, it breaks free of the clash
 	int clashFloor = 0;

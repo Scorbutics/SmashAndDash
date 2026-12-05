@@ -20,6 +20,7 @@ protected:
 	virtual void refresh(unsigned int ellapsedTime) override;
 
 private:
+	ska::EntityManager& m_entities;
 	BattleStage& m_stage;
 
 };

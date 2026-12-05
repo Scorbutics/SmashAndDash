@@ -13,6 +13,7 @@
 
 SkillRefreshSystem::SkillRefreshSystem(ska::EntityManager& em, BattleStage& stage) :
 	System(em),
+	m_entities(em),
 	m_stage(stage) {
 
 }
@@ -49,23 +50,43 @@ void SkillRefreshSystem::refresh(unsigned int ellapsedTime) {
 		const auto maxStep = std::max(4.F, static_cast<float>(sc.range) / 6.F);
 		const auto step = std::sqrt(mc.vx * mc.vx + mc.vy * mc.vy);
 		const auto factor = (step > maxStep ? maxStep / step : 1.F) * timeFactor;
+		const auto before = ska::Point<float>{ static_cast<float>(pc.x), static_cast<float>(pc.y) };
 		pc.x += static_cast<long>(mc.vx * factor);
 		pc.y += static_cast<long>(mc.vy * factor);
 
-		// Its trail : where it passes, every other update
-		if (!sc.spent && (++sc.trailCount % 2) == 0 && m_componentPossibleAccessor.get<ska::GraphicComponent>(entityId) != nullptr) {
+		// Its trail : where it passes, every other update (a ray : at each one, a line of light)
+		if (!sc.spent && (sc.path == SkillPath::Beam || (++sc.trailCount % 2) == 0) && m_componentPossibleAccessor.get<ska::GraphicComponent>(entityId) != nullptr) {
 			const auto& sprite = m_componentPossibleAccessor.get<ska::GraphicComponent>(entityId)->animatedSprites;
 			if (!sprite.empty()) {
 				auto trail = BattleMark{};
 				trail.kind = BattleMark::Kind::Trail;
 				trail.position = ska::Point<float>{ static_cast<float>(pc.x) + static_cast<float>(sprite[0].getWidth()) / 2.F, static_cast<float>(pc.y) + static_cast<float>(sprite[0].getHeight()) / 2.F };
 				trail.value = sc.spriteId;
+				trail.ray = sc.path == SkillPath::Beam;
 				m_stage.mark(trail);
+				// A ray : between its last two places too, without a gap
+				if (trail.ray) {
+					trail.position.x -= (static_cast<float>(pc.x) - before.x) / 2.F;
+					trail.position.y -= (static_cast<float>(pc.y) - before.y) / 2.F;
+					m_stage.mark(trail);
+				}
 			}
 		}
 
 		/* Max range reached : delete the skill */
 		if (static_cast<unsigned int>(ska::RectangleUtils::distanceSquared<int>(sc.origin, pc)) > sc.range*sc.range) {
+			// A boomerang comes back to the one that threw it (where it is now), and can hit again
+			if (sc.path == SkillPath::Boomerang && !sc.returning && sc.range > 0) {
+				sc.returning = true;
+				sc.dodgedBy = 0;
+				sc.target = sc.origin;
+				if (m_entities.hasComponent<ska::PositionComponent>(sc.battler)) {
+					const auto& back = m_entities.getComponent<ska::PositionComponent>(sc.battler);
+					sc.target = ska::Point<int>{ static_cast<int>(back.x), static_cast<int>(back.y) };
+				}
+				sc.origin = ska::Point<int>{ static_cast<int>(pc.x), static_cast<int>(pc.y) };
+				continue;
+			}
 			if (!sc.spent) {
 				SLOG(ska::LogLevel::Debug) << "Battle : a skill missed at " << pc.x << ", " << pc.y;
 				// (Once for the particles of an attack, none of which touched)

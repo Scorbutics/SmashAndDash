@@ -7,6 +7,11 @@
 // Pokemon itself, dashes of which the last one strikes ([Description] style_2 : Projectile, Contact, Area, Self, Dash)
 enum class SkillKind { Projectile, Contact, Area, Self, Dash };
 
+// The way the particles of a projectile go ([Particle] path) : straight at where it aimed ; falling from above onto the opponent
+// (a lightning, icicles, stars : where it stood at the release, in the range) ; a ray (its trail at each update) ; a boomerang (it
+// comes back at the end of its range, and hits on its way out and on its way back)
+enum class SkillPath { Straight, Fall, Beam, Boomerang };
+
 // A dash skill ([Dash]) : how many dashes (the last one strikes, the others place the Pokemon), their speed (pixels per
 // second), the time of a dash and of the strike, the time to ask for the next one (else it goes by itself), the recovery
 // after a strike that touched nothing (milliseconds)
@@ -42,6 +47,11 @@ public:
 	int knockback = 0;
 	int noise = 0;
 	float amplitude = 0;
+	SkillPath path = SkillPath::Straight;
+	// Its particles one after the other on the same line, so many pixels apart ([Particle] spacing : a salvo), or fanned
+	// out on so many degrees ([Particle] spread)
+	int spacing = 0;
+	int spread = 0;
 	// Power of the skill ([Particle] damage), for the damage rule
 	int power = 0;
 	// Special skill ([Description] class=Speciale) : the special statistics are used
