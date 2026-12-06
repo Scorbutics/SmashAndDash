@@ -136,6 +136,28 @@ public:
 	unsigned int comboNext = 0;
 	int comboSkill = -1;
 	ska::Point<float> attackDirection;
+	// It used a skill already in this battle (Bluff : only the first)
+	bool acted = false;
+	// Milliseconds since it was last hurt (Vendetta, Assurance : stronger just after)
+	static constexpr unsigned int NoHurt = 100000;
+	unsigned int sinceHurt = NoHurt;
+	// The distance to its opponent as it began its attack ; its opponent got away meanwhile (Poursuite)
+	float aimDistance = 0.F;
+	bool chasing = false;
+	// A skill stronger each time in a row it lands (Taillade, Roulade) : its slot, the times in a row before, it landed this time
+	int chainSlot = -1;
+	int chain = 0;
+	bool chainLanded = false;
+	// Frénésie : a hit taken raises its attack, milliseconds left
+	unsigned int rage = 0;
+	// A rampage (Mania, Colère) : its skill, the times left it goes on with it (then it is confused), -1 : none
+	int rampageSlot = -1;
+	int rampageLeft = 0;
+	// Sand in its eyes : milliseconds left (its aim wavers), the blow it prepares misses
+	unsigned int blind = 0;
+	bool blindMiss = false;
+	// Its item was taken (Implore : once)
+	bool snatched = false;
 	// Pushed back after a hit (pixels per second), applied when the hit stop ends, then slowed down
 	ska::Point<float> knockback;
 
@@ -213,7 +235,9 @@ public:
 	bool hasLastFree = false;
 
 	// Busy with an attack (startup, lunge, recovery) or stunned : it cannot move nor attack
-	bool busy() const { return knockedOut || inBall || stun > 0 || windUp > 0 || lunge > 0 || recovery > 0 || dash > 0 || dashRecovery > 0 || dashAttack.active() || stopped(); }
+	bool busy() const { return busyAwake() || stopped(); }
+	// Busy but for its sleep (Ronflement can be used asleep)
+	bool busyAwake() const { return knockedOut || inBall || stun > 0 || windUp > 0 || lunge > 0 || recovery > 0 || dash > 0 || dashRecovery > 0 || dashAttack.active(); }
 	// Asleep or frozen : it cannot act at all
 	bool stopped() const { return status == FighterStatus::Sleep || status == FighterStatus::Freeze; }
 };

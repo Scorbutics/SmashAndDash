@@ -132,3 +132,14 @@ end
 wakes = function(status: string, damage: int) : bool do
 	return stops(status) && damage > 0
 end
+
+# Sand in its eyes ([Effects] blind : Jet de Sable, Coud'Boue, Brouillard ; not a status : it can have one too) : the degrees its attack
+# turns as it goes ("roll" 0 .. 99 : -30 .. 30)
+blindAim = function(roll: int) : int do
+	return (roll - 50) * 3 / 5
+end
+
+# ... and a blow of its own (a contact, a dash) misses, 1 time in 3 ("roll" 0 .. 99)
+blindMisses = function(roll: int) : bool do
+	return roll < 33
+end

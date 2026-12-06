@@ -239,6 +239,26 @@ int BattleRules::statusFailHurts(const std::string& status, int maxHp) {
 	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_statusFile, "failHurts", { Value(status), Value(maxHp) }, 0)));
 }
 
+int BattleRules::blindAim(int roll) {
+	return static_cast<int>(call(m_statusFile, "blindAim", { Value(roll) }, 0));
+}
+
+bool BattleRules::blindMisses(int roll) {
+	return callBool(m_statusFile, "blindMisses", { Value(roll) }, false);
+}
+
+int BattleRules::powerPercent(const std::string& condition, int a, int b) {
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rulesFile, "powerPercent", { Value(condition), Value(a), Value(b) }, 100)));
+}
+
+int BattleRules::scatteredCoins(int level) {
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rewardsFile, "scattered", { Value(level) }, 0)));
+}
+
+int BattleRules::snatch(const std::string& grade, int roll) {
+	return static_cast<int>(std::max(ska::Integer{ -1 }, call(m_rewardsFile, "snatch", { Value(grade), Value(roll) }, -1)));
+}
+
 int BattleRules::statusAttackPercent(const std::string& status, bool special) {
 	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_statusFile, "attackPercent", { Value(status), Value(special) }, 100)));
 }

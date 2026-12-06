@@ -458,10 +458,24 @@ def mud(k):
     return finish(image)
 
 
+def coins(k):
+    # Jackpot : gold coins scattered, spinning (a coin seen from its edge is thin)
+    image, d = frame()
+    for i, (dx, dy) in enumerate(((-30, 14), (4, -26), (34, 10), (-8, 36))):
+        turn = abs(math.cos((k + i) * math.pi / 4))
+        w, h = 4 + 20 * turn, 24
+        x, y = C + dx, C + dy - 8 * math.sin((k + i) * math.pi / 2)
+        d.ellipse((x - w, y - h, x + w, y + h), fill=(214, 160, 30))
+        if turn > 0.4:
+            d.ellipse((x - w * 0.6, y - h * 0.6, x + w * 0.6, y + h * 0.6), fill=(255, 220, 80))
+            d.rectangle((x - 2, y - 10, x + 2, y + 10), fill=(214, 160, 30))
+    return finish(image)
+
+
 PICTURES = {
     6: hit, 15: psychic, 16: ice, 17: poison, 18: bug, 19: steel, 20: fist, 21: kick, 22: sound, 23: explosion, 24: stars, 25: beam,
     26: egg, 27: bind, 28: tri, 29: sun, 30: drain, 31: shield, 32: wall, 33: powder, 34: aura, 35: anger, 36: fog, 37: tornado,
-    38: rock, 39: bone, 40: dragon, 41: sand, 42: ghost, 43: needles, 44: mud,
+    38: rock, 39: bone, 40: dragon, 41: sand, 42: ghost, 43: needles, 44: mud, 45: coins,
 }
 
 

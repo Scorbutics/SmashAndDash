@@ -2,6 +2,7 @@
 #include "../OfFighters.h"
 #include <array>
 #include <string>
+#include <vector>
 #include <unordered_set>
 #include "Base/Patterns/SubObserver.h"
 #include "Core/Data/Events/InputKeyEvent.h"
@@ -60,6 +61,10 @@ public:
 	static constexpr float ProjectileNear = 70.F;
 	// How high a falling attack starts above its spot (SkillPath::Fall : pixels)
 	static constexpr float FallHeight = 170.F;
+	// The same skill again within its cooldown and this (ms) : in a row (Taillade)
+	static constexpr unsigned int ChainGap = 2500;
+	// Its opponent farther by this as its attack goes than as it began (pixels) : it got away (Poursuite)
+	static constexpr float ChaseMargin = 6.F;
 
 protected:
 	void refresh(unsigned int ellapsedTime) override;
@@ -67,7 +72,15 @@ protected:
 private:
 	bool onKeyInputEvent(ska::InputKeyEvent& event);
 	bool canAct(ska::EntityId fighter) const;
-	void createSkill(unsigned int index, ska::EntityId from);
+	// Asleep, but free for a skill that can be used asleep (Ronflement)
+	bool canActAsleep(ska::EntityId fighter) const;
+	// The moment allows the skill ([Effects] when ; a rampage : only its own)
+	bool conditionMet(unsigned int index, ska::EntityId from) const;
+	// The blows foreseen that fall now (Prescience) ; a rampage that goes on, or ends confused
+	void foresee();
+	void rampage(ska::EntityId entity, FighterComponent& fighter);
+	// (foreseen : a blow of Prescience that falls now)
+	void createSkill(unsigned int index, ska::EntityId from, bool foreseen = false);
 	// (again : a next hit of a contact of several)
 	void contact(unsigned int index, ska::EntityId entity, FighterComponent& fighter, bool again = false);
 	// An area skill (the fighters of the other side around it) or a self skill (itself)
@@ -108,6 +121,13 @@ private:
 	const unsigned int m_blockSize;
 	// Time of the battle (milliseconds)
 	unsigned long m_time = 0;
+	// The blows foreseen (Prescience : [Effects] delay) : who, its skill, when they fall
+	struct Foreseen {
+		ska::EntityId from = 0;
+		unsigned int skill = 0;
+		unsigned long at = 0;
+	};
+	std::vector<Foreseen> m_foreseen;
 	// A skill key pressed while the Pokemon of the player is busy (attack, stun) : used when it is free, if it comes soon
 	static constexpr unsigned int InputBuffer = 200;
 	int m_bufferedSkill = -1;

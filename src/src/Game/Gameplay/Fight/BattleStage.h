@@ -464,6 +464,10 @@ public:
 	// The "Duel !" of the Lien : the call open, the opponent seen preparing an attack (it can be asked) ; asked (ClashSystem)
 	bool duelOpen = false;
 	bool duelAsked = false;
+	// What the Pokemon of the player picks up after the battle : the coins it scattered (Jackpot), the item it took (Implore : an item of
+	// Data/Items, -1 none)
+	int coins = 0;
+	int stolen = -1;
 	// The last wild Pokemon out of the fight was captured (not K.O.) : the battle is won by a capture, its name
 	bool captured = false;
 	std::string capturedName;

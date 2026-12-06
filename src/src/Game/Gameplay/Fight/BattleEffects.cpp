@@ -202,6 +202,14 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 		}
 	}
 
+	// Sand in its eyes ([Effects] blind) : its aim wavers (not a status : it can have one too)
+	if (targetFights && skill.blind > 0) {
+		auto& fighter = entities.getComponent<FighterComponent>(target);
+		fighter.blind = std::max(fighter.blind, skill.blind);
+		SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " gets sand in its eyes";
+		MarkText(entities, stage, target, rules.mark("blinded"), 2);
+	}
+
 	if (user != 0 && entities.hasComponent<FighterComponent>(user)) {
 		ChangeStages(entities, stage, rules, user, stages ? skill.selfStages : none, skill.effectDuration, report);
 		if (skill.status == "guard") {
@@ -211,6 +219,12 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 			reported(SkillEffect::Kind::Guard, user, FighterStatus::None);
 		}
 	}
+}
+
+void RageRises(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, ska::EntityId fighter) {
+	SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : a hit raises the attack of a raging pokemon";
+	ChangeStages(entities, stage, rules, fighter, { 1, 0, 0 }, entities.getComponent<FighterComponent>(fighter).rage + 4000, nullptr);
+	MarkText(entities, stage, fighter, rules.mark("rage"), 1);
 }
 
 void Enrage(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, ska::EntityId fighter) {

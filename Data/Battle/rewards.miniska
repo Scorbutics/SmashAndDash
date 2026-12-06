@@ -62,3 +62,26 @@ loot = function(grade: string, roll: int, outdoors: bool) : int[] do
 	end
 	return [0]
 end
+
+# Jackpot : the coins a hit of the Pokemon of the player scatters ("level" : its level), picked up after the battle
+scattered = function(level: int) : int do
+	return 2 * level
+end
+
+# Implore : what the Pokemon of the player takes from a wild Pokemon of a grade it hits, once (an item of Data/Items, 0 Potion, 1 Super
+# Potion ; -1 : it held nothing), "roll" 0 .. 99. Its loot stays
+snatch = function(grade: string, roll: int) : int do
+	if grade == "ordinary"
+		if roll < 40
+			return 0
+		end
+		return -1
+	end
+	if grade == "leader" || grade == "alpha"
+		if roll < 50
+			return 1
+		end
+		return 0
+	end
+	return 1
+end

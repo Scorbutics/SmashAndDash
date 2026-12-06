@@ -10,10 +10,13 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAGES = {f"{who}_{stat}" for who in ("target", "self") for stat in ("attack", "defense", "speed")}
-KEYS = STAGES | {"stage_chance", "status", "status_chance", "duration", "fixed_damage", "drain", "recoil", "cost", "miss_cost", "spare", "pierce_guard"}
+KEYS = STAGES | {"stage_chance", "status", "status_chance", "duration", "fixed_damage", "drain", "recoil", "cost", "miss_cost", "spare", "pierce_guard",
+                 "when", "boost", "chain", "rage", "rampage", "delay", "coins", "steal", "blind"}
 PERCENTS = {"drain", "recoil", "cost", "miss_cost"}
 STATUSES = {"poison", "burn", "paralysis", "sleep", "leech", "flinch", "guard", "freeze", "confusion", "bind"}
 DASH_STYLES = {"rush", "leap", "roll", "burrow"}
+WHEN = {"asleep", "target_asleep", "first", "target_preparing"}
+BOOSTS = {"hurt", "target_hurt", "fleeing", "holding", "speed"}
 
 
 def problems(path):
@@ -35,9 +38,10 @@ def problems(path):
     if skill.has_section("Dash") and skill.get("Description", "style_2", fallback="") != "Dash":
         yield "[Dash] : only for a Dash"
     hits = skill.get("Particle", "hits", fallback="1")
-    if not hits.isdigit() or not 1 <= int(hits) <= 5:
-        yield f"hits={hits} : 1 to 5"
-    elif int(hits) > 1 and skill.get("Description", "style_2", fallback="") != "Contact":
+    bounds = hits.split("-")
+    if len(bounds) > 2 or not all(b.isdigit() and 1 <= int(b) <= 5 for b in bounds) or int(bounds[0]) > int(bounds[-1]):
+        yield f"hits={hits} : 1 to 5, or a range (2-5)"
+    elif int(bounds[-1]) > 1 and skill.get("Description", "style_2", fallback="") != "Contact":
         yield f"hits={hits} : only for a Contact"
     for key in ("spacing", "spread", "number"):
         value = skill.get("Particle", key, fallback="0")
@@ -49,6 +53,14 @@ def problems(path):
     for key, value in effects.items():
         if key not in KEYS:
             yield f"unknown key {key}"
+            continue
+        if key == "when":
+            if value not in WHEN:
+                yield f"when={value} : {', '.join(sorted(WHEN))}"
+            continue
+        if key == "boost":
+            if value not in BOOSTS:
+                yield f"boost={value} : {', '.join(sorted(BOOSTS))}"
             continue
         if key == "status":
             # (One of several : "burn|paralysis|freeze")
@@ -69,8 +81,15 @@ def problems(path):
             yield f"{key}={number} : negative"
         if key in PERCENTS and not 0 <= number <= 100:
             yield f"{key}={number} : a share is 0 to 100 %"
-        if key in ("spare", "pierce_guard") and number not in (0, 1):
+        if key in ("chain", "rampage") and not 0 <= number <= 4:
+            yield f"{key}={number} : 0 to 4"
+        if key in ("delay", "blind") and number < 0:
+            yield f"{key}={number} : negative"
+        if key in ("spare", "pierce_guard", "rage", "coins", "steal") and number not in (0, 1):
             yield f"{key}={number} : 0 or 1"
+    style2 = skill.get("Description", "style_2", fallback="")
+    if "delay" in effects and style2 != "Projectile":
+        yield "delay : only for a Projectile"
     if "status_chance" in effects and "status" not in effects:
         yield "status_chance without a status"
     if "stage_chance" in effects and not any(key in effects for key in STAGES):

@@ -40,4 +40,9 @@ run = function(args: string[]) do
 	Test.equal((Status.failOdds("confusion"): string), "3", "confused : 1 time in 3")
 	Test.equal((Status.failHurts("confusion", 120): string), "12", "it hits itself, a tenth of its hit points")
 	Test.equal((Status.failHurts("paralysis", 120): string), "0", "a paralysis does not hurt")
+	# Sand in its eyes ([Effects] blind)
+	Test.equal((Status.blindAim(0): string), "-30", "its aim wavers to one side")
+	Test.equal((Status.blindAim(99): string), "29", "to the other")
+	Test.equal((Status.blindMisses(10): string), "true", "a blow of its own misses sometimes")
+	Test.equal((Status.blindMisses(70): string), "false", "not always")
 end

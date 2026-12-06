@@ -48,6 +48,8 @@ public:
 	// Its way (SkillDescriptor::path) ; a boomerang on its way back
 	SkillPath path = SkillPath::Straight;
 	bool returning = false;
+	// A blow foreseen (Prescience) : it falls long after its thrower moved on, its miss does not leave it open
+	bool foreseen = false;
 };
 
 SKA_DECLARE_COMPONENT(SkillComponent);

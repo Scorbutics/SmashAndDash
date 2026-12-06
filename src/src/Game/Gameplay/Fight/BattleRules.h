@@ -42,6 +42,9 @@ public:
 	int damage(int power, int attack, int defense, int level, int effectiveness, bool stab);
 	// Damage of a hit given by a wild Pokemon (the player has one Pokemon against them : softer), from its damage
 	int wildDamage(int damage);
+	// The power of a skill by the moment (percents, rules.miniska powerPercent : [Effects] boost, chain) : "condition" the boost
+	// ("hurt", "target_hurt", "fleeing", "holding", "speed") or "chain", its values
+	int powerPercent(const std::string& condition, int a, int b);
 	// Chance (percents, 1 .. 100) to capture a wild Pokemon with a pokeball : its capture rate, hit points, status
 	// ("none", "poison"...). The battle rolls the dice
 	int captureChance(int rate, int hp, int maxHp, const std::string& status);
@@ -81,6 +84,9 @@ public:
 	int statusFailHurts(const std::string& status, int maxHp);
 	int statusAttackPercent(const std::string& status, bool special);
 	bool statusWakes(const std::string& status, int damage);
+	// Sand in its eyes ([Effects] blind, status.miniska) : the degrees its attack turns, a blow of its own misses ("roll" 0 .. 99)
+	int blindAim(int roll);
+	bool blindMisses(int roll);
 
 	// The changes of the statistics (Data/Battle/stages.miniska) : the stage after a change, how long it lasts, its factor
 	int stage(int current, int change);
@@ -138,6 +144,10 @@ public:
 	// The rewards of a battle (Data/Battle/rewards.miniska) : the experience won by the Pokemon of the player, for the wild
 	// Pokemon K.O. ("dropped" : the experience of their data, their "levels")
 	int rewardExperience(const std::vector<int>& dropped, const std::vector<int>& levels, int own, bool won, bool fled);
+	// The coins a hit of Jackpot scatters (the level of the Pokemon of the player) ; the item Implore takes from a wild Pokemon of
+	// a grade (an item of Data/Items, -1 : nothing ; "roll" 0 .. 99)
+	int scatteredCoins(int level);
+	int snatch(const std::string& grade, int roll);
 
 	// The lines of the trainer during a battle (Data/Battle/lines.miniska) : what it says when "event" happens ("" :
 	// nothing ; "roll" 0 .. 99, "pick" 0 .. 999), and how long after its last line it can say it (milliseconds)

@@ -15,6 +15,11 @@ enum class SkillPath { Straight, Fall, Beam, Boomerang, Bounce };
 // How a dash skill goes ([Dash] style) : a rush on the ground ; a jump in an arc (leap : Pied Sauté, Piqué) ; a spin (roll : Roulade) ;
 // under the ground, out of reach, then out under its opponent (burrow : Tunnel)
 enum class DashStyle { Rush, Leap, Roll, Burrow };
+// When a skill can be used ([Effects] when) : always ; only while its user sleeps (asleep : Ronflement, it can even then) ; only on a
+// sleeping target (target_asleep : Dévorêve) ; only as the first skill of its user in the battle (first : Bluff) ; only while its
+// target prepares an attack (target_preparing : Coup Bas)
+enum class SkillWhen { Always, Asleep, TargetAsleep, First, TargetPreparing };
+
 // The picture of the earth a dash under the ground raises (Sprites/Fight : the mud)
 constexpr int BurrowDustSprite = 44;
 
@@ -93,8 +98,27 @@ public:
 	int missCost = 0;
 	bool spare = false;
 	bool pierceGuard = false;
-	// A contact that hits several times ([Particle] hits : Double Pied, Furie), the power shared by the hits
+	// A contact that hits several times ([Particle] hits : Double Pied ; "2-5" : so many by a die, Furie), the power shared by the
+	// hits (hits : their mean)
 	int hits = 1;
+	int hitsMin = 1;
+	int hitsMax = 1;
+	// The moment changes it ([Effects]) : when it can be used (when) ; its power by a condition (boost : "hurt" its user hurt just before,
+	// Vendetta ; "target_hurt" its target, Assurance ; "fleeing" its target got away, Poursuite ; "holding" its target holds something,
+	// Sabotage ; "speed" by the speeds, Boule Élek : Data/Battle/rules.miniska powerPercent) ; stronger each time in a row it lands
+	// (chain : so many times at most, Taillade, Roulade) ; a hit taken raises the attack of its user for its duration (rage : Frénésie) ;
+	// its user goes on with it 1 to "rampage" times more, then is confused (Mania, Colère) ; it strikes so many ms later (delay :
+	// Prescience, its particles fall onto the target then) ; it scatters coins (coins : Jackpot) ; it takes an item (steal : Implore) ;
+	// sand in the eyes of its target, its aim wavers, so many ms (blind : Jet de Sable)
+	SkillWhen when = SkillWhen::Always;
+	std::string boost;
+	int chain = 0;
+	bool rage = false;
+	int rampage = 0;
+	unsigned int delay = 0;
+	bool coins = false;
+	bool steal = false;
+	unsigned int blind = 0;
 	// A contact skill shows its sprite where it hits ([Particle] show_sprite, 1 by default)
 	bool showSprite = true;
 	// A heavy one ([Stats] weight=heavy) : long to prepare, strong ; two of them that meet make a clash

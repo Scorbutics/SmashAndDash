@@ -1,6 +1,7 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "SkillFactory.h"
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <vector>
 #include "Base/IO/Readers/IniReader.h"
@@ -112,7 +113,23 @@ void SkillFactory::Load(SkillDescriptor& sd, const std::string& skillPath, const
 	sd.missCost = effect("miss_cost", 0);
 	sd.spare = effect("spare", 0) != 0;
 	sd.pierceGuard = effect("pierce_guard", 0) != 0;
-	sd.hits = std::max(1, skillData.exists("Particle hits") ? skillData.get<int>("Particle hits") : 1);
+	// ("2-5" : a die between the two)
+	const auto hits = skillData.exists("Particle hits") ? skillData.get<std::string>("Particle hits") : std::string{ "1" };
+	const auto dashAt = hits.find('-');
+	sd.hitsMin = std::max(1, std::atoi(hits.substr(0, dashAt).c_str()));
+	sd.hitsMax = dashAt == std::string::npos ? sd.hitsMin : std::max(sd.hitsMin, std::atoi(hits.substr(dashAt + 1).c_str()));
+	sd.hits = (sd.hitsMin + sd.hitsMax) / 2;
+	const auto when = skillData.exists("Effects when") ? skillData.get<std::string>("Effects when") : std::string{};
+	sd.when = when == "asleep" ? SkillWhen::Asleep : (when == "target_asleep" ? SkillWhen::TargetAsleep : (when == "first" ? SkillWhen::First :
+		(when == "target_preparing" ? SkillWhen::TargetPreparing : SkillWhen::Always)));
+	sd.boost = skillData.exists("Effects boost") ? skillData.get<std::string>("Effects boost") : std::string{};
+	sd.chain = std::max(0, effect("chain", 0));
+	sd.rage = effect("rage", 0) != 0;
+	sd.rampage = std::max(0, effect("rampage", 0));
+	sd.delay = static_cast<unsigned int>(std::max(0, effect("delay", 0)));
+	sd.coins = effect("coins", 0) != 0;
+	sd.steal = effect("steal", 0) != 0;
+	sd.blind = static_cast<unsigned int>(std::max(0, effect("blind", 0)));
 	sd.showSprite = !skillData.exists("Particle show_sprite") || skillData.get<int>("Particle show_sprite") != 0;
 	sd.startup = skillData.exists("Stats startup") ? skillData.get<unsigned int>("Stats startup") : (sd.contact ? 200 : 250);
 	sd.heavy = skillData.exists("Stats weight") && skillData.get<std::string>("Stats weight") == "heavy";

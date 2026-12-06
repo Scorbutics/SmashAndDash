@@ -15,4 +15,9 @@ run = function(args: string[]) do
 	Test.equal((Rewards.loot("boss", 9, false)[0]: string), "1", "no fossil from the boss of a dungeon")
 	Test.equal((Rewards.loot("boss", 9, true)[0]: string), "3", "a fossil, 1 time in 10")
 	Test.equal((boss[0]: string), "1", "and Super Potions")
+	# Jackpot, Implore
+	Test.equal((Rewards.scattered(20): string), "40", "the coins a hit scatters, by its level")
+	Test.equal((Rewards.snatch("ordinary", 10): string), "0", "a Potion from an ordinary one, sometimes")
+	Test.equal((Rewards.snatch("ordinary", 90): string), "-1", "often nothing")
+	Test.equal((Rewards.snatch("boss", 90): string), "1", "a Super Potion from a boss")
 end

@@ -28,6 +28,14 @@ mark = function(event: string, value: int) : string do
 		when "relay" then "Relais !"
 		when "notNow" then "Pas maintenant !"
 		when "nobody" then "Personne d'autre !"
+		when "cannot" then "Impossible !"
+		when "foreseen" then "Prescience..."
+		when "coins" then "+" + (value: string) + " pièces"
+		when "snatched" then "Chipé !"
+		when "blinded" then "AVEUGLÉ"
+		when "rage" then "Frénésie !"
+		when "chain" then "x" + (value: string)
+		when "boosted" then "PLUS FORT !"
 		else ""
 	end
 end

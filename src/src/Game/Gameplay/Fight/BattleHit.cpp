@@ -12,6 +12,8 @@
 #include "SkillDescriptor.h"
 #include "StatisticsChangeEvent.h"
 #include "System/FighterSystem.h"
+#include "../Mobs/Grade.h"
+#include "Base/Values/Numbers/NumberUtils.h"
 
 bool EscapingDodge(const FighterComponent& fighter) {
 	return !fighter.slipped && fighter.dashAge <= EscapeTime;
@@ -106,6 +108,47 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	const auto power = skill.power > 0 ? std::max(1, (skill.power + particles - 1) / particles) : skill.power;
 	auto damage = skill.fixedDamage > 0 ? (effectiveness > 0 ? skill.fixedDamage : 0) :
 		rules.damage(power, std::max(1, static_cast<int>(attack)), std::max(1, static_cast<int>(defense)), attacker == nullptr ? 1 : attacker->level, effectiveness, stab);
+	// The moment makes it stronger ([Effects] boost, chain : rules.miniska powerPercent ; the damage follows the power)
+	auto* user = entities.hasComponent<FighterComponent>(hit.attacker) ? &entities.getComponent<FighterComponent>(hit.attacker) : nullptr;
+	if (damage > 0 && skill.fixedDamage <= 0 && user != nullptr) {
+		auto percent = 100;
+		if (!skill.boost.empty()) {
+			auto a = 0;
+			auto b = 0;
+			if (skill.boost == "hurt") {
+				a = static_cast<int>(user->sinceHurt);
+			} else if (skill.boost == "target_hurt") {
+				a = static_cast<int>(fighter.sinceHurt);
+			} else if (skill.boost == "fleeing") {
+				a = user->chasing ? 1 : 0;
+			} else if (skill.boost == "holding") {
+				a = defender.grade != 0 && !fighter.snatched ? 1 : 0;
+			} else if (skill.boost == "speed" && attacker != nullptr) {
+				const auto speedOf = [](const BattleComponent& stats, const FighterComponent& state) {
+					return static_cast<int>(static_cast<float>(stats.speed) * state.stageMultipliers[StatSpeed] * static_cast<float>(state.statusSpeed) / 100.F);
+				};
+				a = speedOf(*attacker, *user);
+				b = speedOf(defender, fighter);
+			}
+			percent = rules.powerPercent(skill.boost, a, b);
+			SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << skill.name << " " << skill.boost << " " << a << " " << b << " : " << percent << "%";
+			if (percent > 100) {
+				MarkText(entities, stage, hit.attacker, rules.mark("boosted", percent), 1);
+			}
+		}
+		if (skill.chain > 0) {
+			const auto chained = rules.powerPercent("chain", user->chain, skill.chain);
+			SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << skill.name << " in a row " << user->chain << " : " << chained << "%";
+			user->chainLanded = true;
+			if (chained > 100) {
+				MarkText(entities, stage, hit.attacker, rules.mark("chain", chained / 100), 1);
+			}
+			percent = percent * chained / 100;
+		}
+		if (percent != 100) {
+			damage = std::max(1, damage * percent / 100);
+		}
+	}
 	// A wild Pokemon hits softer (the rules)
 	if (attackerFighter != nullptr && attackerFighter->team != 0 && damage > 0) {
 		damage = rules.wildDamage(damage);
@@ -147,6 +190,32 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 		stage.cue(BattleCue{ "hurt", "" });
 	} else if (damage > 0 && attackerFighter != nullptr && attackerFighter->team == 0) {
 		stage.cue(BattleCue{ effectiveness > 100 ? "super" : (effectiveness < 100 ? "weak" : "hit"), "" });
+	}
+	if (damage > 0) {
+		fighter.sinceHurt = 0;
+		// Frénésie : each hit taken raises its attack
+		if (fighter.rage > 0 && defender.hp > 0) {
+			RageRises(entities, stage, rules, hit.target);
+		}
+	}
+	// The Pokemon of the player scatters coins (Jackpot), takes an item, once (Implore) : picked up after the battle (the outro)
+	if (damage > 0 && user != nullptr && user->team == 0 && fighter.team != 0) {
+		if (skill.coins && attacker != nullptr) {
+			const auto coins = rules.scatteredCoins(attacker->level);
+			stage.coins += coins;
+			SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : the pokemon of the player scatters " << coins << " coins";
+			if (coins > 0) {
+				MarkText(entities, stage, hit.target, rules.mark("coins", coins), 1);
+			}
+		}
+		if (skill.steal && !fighter.snatched && stage.stolen < 0) {
+			fighter.snatched = true;
+			stage.stolen = rules.snatch(GradeName(static_cast<Grade>(defender.grade)), ska::NumberUtils::random(0, 99));
+			SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : the pokemon of the player takes the item " << stage.stolen;
+			if (stage.stolen >= 0) {
+				MarkText(entities, stage, hit.target, rules.mark("snatched"), 1);
+			}
+		}
 	}
 	// A hit wakes it up (Data/Battle/status.miniska)
 	if (fighter.status != FighterStatus::None && rules.statusWakes(StatusKey(fighter.status), damage)) {

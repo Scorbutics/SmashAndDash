@@ -7,7 +7,8 @@
 #   outro : "won", "captured", "lost" or "fled", the name of the Pokemon of the player, the name of the (first) wild Pokemon, the
 #           experience won, the level of the Pokemon of the player before and after (it goes back in its pokeball, its
 #           experience bar fills meanwhile : the battle waits for the dialogs), its place in the team (-1 : none), the
-#           strongest grade of the wild Pokemon K.O. ("ordinary", "alpha"... : its loot, rewards.miniska) and a roll (0 .. 99)
+#           strongest grade of the wild Pokemon K.O. ("ordinary", "alpha"... : its loot, rewards.miniska) and a roll (0 .. 99), the
+#           coins its Pokemon scattered (Jackpot) and the item it took (Implore : an item, -1 none), picked up unless it lost
 # The dialog before the battle comes from "message" (called by the battle : it cannot wait).
 Battle = import "bind:game.battle"
 Engine = import "bind:ska.engine"
@@ -177,6 +178,18 @@ loot = function(grade: string, roll: int) do
 	end
 end
 
+# What the Pokemon of the player picks up after the battle : the coins it scattered (Jackpot), the item it took (Implore, -1 : none)
+pickUp = function(name: string, coins: int, stolen: int) do
+	if coins > 0
+		Bag.earn(coins)
+		Battle.message(name + " ramasse " + (coins: string) + " pièces éparpillées !")
+	end
+	if stolen >= 0
+		Bag.add(stolen, 1)
+		Battle.message(name + " a chipé : " + Bag.name(stolen) + " !")
+	end
+end
+
 # The dialogs of the end of a battle
 outro = function(args: string[]) do
 	if ["won", "captured", "lost"].contains(args[1])
@@ -201,6 +214,9 @@ outro = function(args: string[]) do
 	end
 	if args.size() > 9 && ["won", "captured"].contains(args[1]) && args[8] != "ordinary"
 		loot(args[8], (args[9]: int))
+	end
+	if args.size() > 11 && args[1] != "lost"
+		pickUp(args[2], (args[10]: int), (args[11]: int))
 	end
 end
 

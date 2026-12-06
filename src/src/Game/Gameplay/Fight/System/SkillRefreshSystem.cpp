@@ -92,7 +92,7 @@ void SkillRefreshSystem::refresh(unsigned int ellapsedTime) {
 				sc.origin = ska::Point<int>{ static_cast<int>(pc.x), static_cast<int>(pc.y) };
 				continue;
 			}
-			if (!sc.spent) {
+			if (!sc.spent && !sc.foreseen) {
 				SLOG(ska::LogLevel::Debug) << "Battle : a skill missed at " << pc.x << ", " << pc.y;
 				// (Once for the particles of an attack, none of which touched)
 				if (std::find(m_stage.missed.begin(), m_stage.missed.end(), sc.battler) == m_stage.missed.end()) {

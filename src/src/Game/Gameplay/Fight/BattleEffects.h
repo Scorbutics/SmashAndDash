@@ -37,6 +37,8 @@ std::string SkillEffectMessage(BattleRules& rules, const SkillEffect& effect, co
 const char* StatusKey(FighterStatus status);
 // A boss at half of its hit points : its second phase, enraged (its attack and its speed raised for the rest of the battle)
 void Enrage(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, ska::EntityId fighter);
+// Frénésie : a hit taken while it rages raises its attack
+void RageRises(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, ska::EntityId fighter);
 // A word over a fighter ("tone" : 0 neutral, 1 good for it, 2 bad for it)
 void MarkText(ska::EntityManager& entities, BattleStage& stage, ska::EntityId fighter, std::string text, int tone);
 // The short name of a status (the bar of the fighter)

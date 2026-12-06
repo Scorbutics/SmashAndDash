@@ -39,6 +39,36 @@ bool BattleSystem::canAct(ska::EntityId fighter) const {
 	return !m_componentAccessor.get<FighterComponent>(fighter).busy();
 }
 
+bool BattleSystem::canActAsleep(ska::EntityId fighter) const {
+	if (m_stage.phase() != BattlePhase::Fight || m_stage.frozen() || !standing(fighter)) {
+		return false;
+	}
+	const auto& state = m_componentAccessor.get<FighterComponent>(fighter);
+	return state.status == FighterStatus::Sleep && !state.busyAwake();
+}
+
+bool BattleSystem::conditionMet(unsigned int index, ska::EntityId from) const {
+	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
+	const auto& fighter = m_componentAccessor.get<FighterComponent>(from);
+	// A rampage : only its skill
+	if (fighter.rampageSlot >= 0 && fighter.rampageSlot != static_cast<int>(index)) {
+		return false;
+	}
+	const auto* opponent = standing(fighter.opponent) ? &m_componentAccessor.get<FighterComponent>(fighter.opponent) : nullptr;
+	switch (skill.when) {
+	case SkillWhen::Asleep:
+		return fighter.status == FighterStatus::Sleep;
+	case SkillWhen::TargetAsleep:
+		return opponent != nullptr && opponent->status == FighterStatus::Sleep;
+	case SkillWhen::First:
+		return !fighter.acted;
+	case SkillWhen::TargetPreparing:
+		return opponent != nullptr && ((opponent->windUp > 0 && opponent->pendingSkill >= 0) || opponent->dashAttack.active());
+	default:
+		return true;
+	}
+}
+
 bool BattleSystem::skillReady(unsigned int index, ska::EntityId from) const {
 	if (!standing(from) || index >= 4) {
 		return false;
@@ -48,7 +78,7 @@ bool BattleSystem::skillReady(unsigned int index, ska::EntityId from) const {
 	if (skill.close() && m_time < m_componentAccessor.get<FighterComponent>(from).closeUntil) {
 		return false;
 	}
-	return skill.particleNumber > 0 && (lastUse == 0 || m_time - lastUse >= skill.cooldown);
+	return skill.particleNumber > 0 && (lastUse == 0 || m_time - lastUse >= skill.cooldown) && conditionMet(index, from);
 }
 
 float BattleSystem::cooldown(unsigned int index, ska::EntityId from) const {
@@ -73,13 +103,15 @@ void BattleSystem::cast() {
 	// The first fighter standing of that side, free to act : the skill in its last slot, used at once (no cooldown) ; else at a next update
 	for (const auto entity : getEntities()) {
 		auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
-		if (fighter.team != m_stage.castSide || !standing(entity) || !canAct(entity)) {
+		// (Ronflement : asleep too)
+		const auto asleep = m_stage.castSkill.when == SkillWhen::Asleep && canActAsleep(entity);
+		if (fighter.team != m_stage.castSide || !standing(entity) || !(canAct(entity) || asleep)) {
 			continue;
 		}
 		auto& skills = m_componentAccessor.get<SkillsHolderComponent>(entity).skills;
 		const auto slot = skills.size() - 1;
+		// (Its last use kept : the same skill cast again is in a row, Taillade)
 		skills[slot] = m_stage.castSkill;
-		fighter.lastUses[slot] = 0;
 		if (useSkill(static_cast<unsigned int>(slot), entity, true)) {
 			m_stage.castSide = -1;
 		}
@@ -88,13 +120,26 @@ void BattleSystem::cast() {
 }
 
 bool BattleSystem::useSkill(unsigned int index, ska::EntityId from, bool anyway) {
-	if (!canAct(from) || (!anyway && !skillReady(index, from))) {
+	if (!standing(from) || index >= 4) {
+		return false;
+	}
+	const auto& used = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
+	// (Ronflement : asleep too)
+	const auto free = used.when == SkillWhen::Asleep ? canActAsleep(from) || (anyway && canAct(from)) : canAct(from);
+	if (!free || (!anyway && !skillReady(index, from))) {
 		return false;
 	}
 	auto& fighter = m_componentAccessor.get<FighterComponent>(from);
+	// Stronger each time in a row it lands (Taillade, Roulade : [Effects] chain) : the same skill again soon after it landed
+	const auto previous = fighter.lastUses[index];
+	const auto inRow = used.chain > 0 && fighter.chainSlot == static_cast<int>(index) && fighter.chainLanded && previous != 0 && m_time - previous <= used.cooldown + ChainGap;
+	fighter.chain = inRow ? fighter.chain + 1 : 0;
+	fighter.chainSlot = used.chain > 0 ? static_cast<int>(index) : -1;
+	fighter.chainLanded = false;
+	fighter.acted = true;
 	// 0 means "never used"
 	fighter.lastUses[index] = m_time == 0 ? 1 : m_time;
-	if (const auto& used = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index]; used.close()) {
+	if (used.close()) {
 		fighter.closeSince = m_time;
 		fighter.closeUntil = m_time + m_rules.closeWait(used.cooldown);
 	}
@@ -110,9 +155,19 @@ bool BattleSystem::useSkill(unsigned int index, ska::EntityId from, bool anyway)
 		}
 		return true;
 	}
-	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
+	const auto& skill = used;
+	// A rampage (Mania, Colère : [Effects] rampage) : it goes on with it by itself 1 to so many times more, then it is confused
+	if (skill.rampage > 0 && fighter.rampageSlot < 0) {
+		fighter.rampageSlot = static_cast<int>(index);
+		fighter.rampageLeft = ska::NumberUtils::random(1, skill.rampage);
+	}
+	// Frénésie : the hits it takes raise its attack, for a while
+	if (skill.rage) {
+		fighter.rage = skill.effectDuration;
+	}
 	// The startup : it stands still, facing its opponent (it is committed to that direction)
 	fighter.landed = false;
+	fighter.blindMiss = false;
 	// (A delayed one holds its blow ; an attack of the opponent is seen coming longer : dodge.miniska "warning")
 	const auto warning = fighter.team != 0 && skill.kind != SkillKind::Self ? m_stage.dodge.warning : 0U;
 	fighter.windUp = std::max(1u, skill.startup + skill.hold + warning);
@@ -125,6 +180,7 @@ bool BattleSystem::useSkill(unsigned int index, ska::EntityId from, bool anyway)
 	const auto toOpponent = center(fighter.opponent) - position;
 	const auto length = std::sqrt(toOpponent.x * toOpponent.x + toOpponent.y * toOpponent.y);
 	fighter.attackDirection = length < 0.001F ? ska::Point<float>{ 1.F, 0.F } : ska::Point<float>{ toOpponent.x / length, toOpponent.y / length };
+	fighter.aimDistance = length;
 	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " uses its skill " << index
 		<< " (" << m_componentAccessor.get<SkillsHolderComponent>(from).skills[index].name << ") from " << position.x << ", " << position.y;
 	return true;
@@ -156,6 +212,11 @@ bool BattleSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 			continue;
 		}
 		if (actions[skillActions[index]] && !useSkill(index, player) && m_stage.phase() == BattlePhase::Fight) {
+			// Ready, but not now (Dévorêve on one awake, Bluff after the first, Coup Bas with nothing coming, a rampage) : told
+			if (cooldown(index, player) <= 0.F && !conditionMet(index, player) && (canAct(player) || canActAsleep(player))) {
+				MarkText(m_customEM, m_stage, player, m_rules.mark("cannot"), 0);
+				continue;
+			}
 			m_bufferedSkill = static_cast<int>(index);
 			m_bufferedUntil = m_time + InputBuffer;
 		}
@@ -164,7 +225,9 @@ bool BattleSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 }
 
 void BattleSystem::decide(ska::EntityId entity, FighterComponent& fighter) {
-	if (!canAct(entity) || !standing(fighter.opponent)) {
+	// (Asleep : only what can be used asleep, Ronflement)
+	const auto asleep = !canAct(entity) && canActAsleep(entity);
+	if ((!canAct(entity) && !asleep) || !standing(fighter.opponent)) {
 		return;
 	}
 	const auto& bc = m_componentAccessor.get<BattleComponent>(entity);
@@ -177,14 +240,14 @@ void BattleSystem::decide(ska::EntityId entity, FighterComponent& fighter) {
 	auto ready = std::vector<bool>{};
 	auto reach = 0;
 	for (auto index = 0u; index < 4; index++) {
-		const auto skillReadyNow = skillReady(index, entity);
+		const auto skillReadyNow = skillReady(index, entity) && (!asleep || skills[index].when == SkillWhen::Asleep);
 		if (skillReadyNow && skills[index].kind != SkillKind::Self) {
 			reach = std::max(reach, skills[index].range);
 		}
 		ready.push_back(skillReadyNow && (skills[index].kind == SkillKind::Self || pixels <= static_cast<double>(skills[index].range)));
 	}
 	// A wild Pokemon : its habit first
-	if (fighter.team != 0 && byHabit(entity, fighter, pixels)) {
+	if (fighter.team != 0 && !asleep && byHabit(entity, fighter, pixels)) {
 		if (fighter.windUp > 0 && fighter.pendingSkill >= 0 && skills[static_cast<std::size_t>(fighter.pendingSkill)].power > 0) {
 			attacked(entity, fighter);
 		}
@@ -427,6 +490,9 @@ void BattleSystem::refresh(unsigned int ellapsedTime) {
 	for (const auto entity : getEntities()) {
 		auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
 		fighter.rest = fighter.rest > delta ? fighter.rest - delta : 0;
+		fighter.sinceHurt = std::min(FighterComponent::NoHurt, fighter.sinceHurt + delta);
+		fighter.rage = fighter.rage > delta ? fighter.rage - delta : 0;
+		fighter.blind = fighter.blind > delta ? fighter.blind - delta : 0;
 		updateAttack(entity, fighter, delta);
 	}
 	if (m_bufferedSkill >= 0) {
@@ -437,6 +503,10 @@ void BattleSystem::refresh(unsigned int ellapsedTime) {
 	}
 
 	if (m_stage.phase() == BattlePhase::Fight) {
+		foresee();
+		for (const auto entity : getEntities()) {
+			rampage(entity, m_componentAccessor.get<FighterComponent>(entity));
+		}
 		for (const auto entity : getEntities()) {
 			auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
 			if (fighter.player && fighter.controlledByAI && !m_testPlayer.empty()) {
@@ -457,7 +527,55 @@ void BattleSystem::refresh(unsigned int ellapsedTime) {
 	}
 }
 
-void BattleSystem::createSkill(const unsigned int index, ska::EntityId from) {
+void BattleSystem::foresee() {
+	// The blows foreseen (Prescience : [Effects] delay) : they fall onto the opponent now, wherever it stands
+	for (auto it = m_foreseen.begin(); it != m_foreseen.end();) {
+		if (m_time < it->at) {
+			++it;
+			continue;
+		}
+		const auto from = it->from;
+		const auto index = it->skill;
+		it = m_foreseen.erase(it);
+		if (!standing(from) || !standing(m_componentAccessor.get<FighterComponent>(from).opponent)) {
+			continue;
+		}
+		SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : the blow foreseen falls";
+		createSkill(index, from, true);
+	}
+}
+
+void BattleSystem::rampage(ska::EntityId entity, FighterComponent& fighter) {
+	if (fighter.rampageSlot < 0) {
+		return;
+	}
+	// (Its opponent is down : over, not confused)
+	if (!standing(entity) || !standing(fighter.opponent)) {
+		fighter.rampageSlot = -1;
+		fighter.rampageLeft = 0;
+		return;
+	}
+	if (!canAct(entity)) {
+		return;
+	}
+	const auto slot = static_cast<unsigned int>(fighter.rampageSlot);
+	if (fighter.rampageLeft > 0) {
+		// Again, by itself (no cooldown)
+		fighter.rampageLeft--;
+		SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " rampages on";
+		useSkill(slot, entity, true);
+		return;
+	}
+	// Over : it is confused by it
+	fighter.rampageSlot = -1;
+	auto tired = SkillDescriptor{};
+	tired.status = "confusion";
+	tired.statusChance = 100;
+	tired.effectDuration = m_componentAccessor.get<SkillsHolderComponent>(entity).skills[slot].effectDuration;
+	ApplySkillEffects(m_customEM, m_stage, m_rules, tired, entity, entity);
+}
+
+void BattleSystem::createSkill(const unsigned int index, ska::EntityId from, bool foreseen) {
 	auto& shc = m_componentAccessor.get<SkillsHolderComponent>(from);
 	if (index >= shc.skills.size()) {
 		return;
@@ -518,6 +636,7 @@ void BattleSystem::createSkill(const unsigned int index, ska::EntityId from) {
 		m_componentAccessor.add<ska::PositionComponent>(skill, sc.origin);
 		sc.target = ska::Point<int>{ static_cast<int>(to.x), static_cast<int>(to.y) } - half;
 		sc.battler = from;
+		sc.foreseen = foreseen;
 		// Unleashed : bigger
 		if (m_componentAccessor.get<FighterComponent>(from).bondTime > 0) {
 			auto& box = m_componentAccessor.get<ska::HitboxComponent>(skill);
@@ -575,6 +694,17 @@ void BattleSystem::updateAttack(ska::EntityId entity, FighterComponent& fighter,
 		return;
 	}
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(entity).skills[index];
+	// Its opponent got away while it prepared it (Poursuite : [Effects] boost fleeing), a dodge as well
+	fighter.chasing = distanceTo(entity, fighter.opponent) > fighter.aimDistance + ChaseMargin || m_componentAccessor.get<FighterComponent>(fighter.opponent).dash > 0;
+	// Sand in its eyes : its aim wavers, its blow may miss (status.miniska blindAim, blindMisses)
+	if (fighter.blind > 0 && skill.kind != SkillKind::Self && skill.kind != SkillKind::Area) {
+		const auto angle = static_cast<float>(m_rules.blindAim(ska::NumberUtils::random(0, 99))) * 3.14159265F / 180.F;
+		const auto c = std::cos(angle);
+		const auto sn = std::sin(angle);
+		const auto d = fighter.attackDirection;
+		fighter.attackDirection = ska::Point<float>{ d.x * c - d.y * sn, d.x * sn + d.y * c };
+		fighter.blindMiss = skill.contact && m_rules.blindMisses(ska::NumberUtils::random(0, 99));
+	}
 	// What it costs, as it goes (Explosion : all of it, after its blast : below)
 	const auto cost = ShareOfMaxHp(m_customEM, entity, skill.cost);
 	if (skill.kind == SkillKind::Dash) {
@@ -600,6 +730,12 @@ void BattleSystem::updateAttack(ska::EntityId entity, FighterComponent& fighter,
 		fighter.lunge = LungeDuration;
 		fighter.comboLeft = 0;
 		contact(index, entity, fighter);
+	} else if (skill.delay > 0) {
+		// Foreseen : it strikes later (foresee)
+		m_foreseen.push_back(Foreseen{ entity, index, m_time + skill.delay });
+		MarkText(m_customEM, m_stage, fighter.opponent, m_rules.mark("foreseen"), 2);
+		fighter.release = FighterSystem::ReleaseDuration;
+		fighter.recovery = fighter.recoveryDuration;
 	} else {
 		createSkill(index, entity);
 		fighter.release = FighterSystem::ReleaseDuration;
@@ -695,6 +831,10 @@ ska::Point<float> BattleSystem::centerBeforeDodge(ska::EntityId entity) {
 }
 
 bool BattleSystem::dashHit(ska::EntityId entity, FighterComponent& fighter) {
+	// (Sand in its eyes : it goes past)
+	if (fighter.blindMiss) {
+		return false;
+	}
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(entity).skills[static_cast<std::size_t>(fighter.dashAttack.skill)];
 	const auto direction = fighter.dashAttack.direction;
 	const auto origin = center(entity);
@@ -782,6 +922,10 @@ void BattleSystem::contact(unsigned int index, ska::EntityId entity, FighterComp
 			Escaped(m_customEM, m_rules, m_stage, entity, other);
 		}
 	}
+	// (Sand in its eyes : beside)
+	if (!again && fighter.blindMiss) {
+		target = 0;
+	}
 	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " lunges (" << skill.name << "), "
 		<< static_cast<int>(distance) << " px from its opponent : " << (target != 0 ? "it hits" : "missed");
 	if (target == 0) {
@@ -799,11 +943,13 @@ void BattleSystem::contact(unsigned int index, ska::EntityId entity, FighterComp
 		return;
 	}
 	// Several hits : the next ones during its lunge, made longer
-	if (!again && skill.hits > 1) {
+	if (!again && skill.hitsMax > 1) {
+		// (So many by a die : Furie, 2 to 5)
+		const auto hits = skill.hitsMax > skill.hitsMin ? ska::NumberUtils::random(skill.hitsMin, skill.hitsMax) : skill.hitsMax;
 		fighter.comboSkill = static_cast<int>(index);
-		fighter.comboLeft = skill.hits - 1;
+		fighter.comboLeft = hits - 1;
 		fighter.comboNext = LungeDuration;
-		fighter.lunge = LungeDuration * static_cast<unsigned int>(skill.hits);
+		fighter.lunge = LungeDuration * static_cast<unsigned int>(hits);
 	}
 	auto hit = BattleHit{};
 	hit.attacker = entity;
