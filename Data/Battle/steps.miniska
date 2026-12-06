@@ -27,6 +27,8 @@ Texts = import "wd:Data/Battle/texts"
 MASTERS = ["LE MAÎTRE DE L'ATELIER", "LE CŒUR DE L'ARBRE", "LE MAÎTRE DES FORGES", "LE MAÎTRE DES MARÉES"]
 TURNS = ["L'ENCRE COULE !", "LES RACINES S'ÉVEILLENT !", "LA FORGE S'EMBRASE !", "LA MARÉE MONTE !"]
 ARENAS = ["tirdeboue", "fouetlianes", "danseflammes", "vibraqua"]
+# The lesson of the clashes : the share of its hit points the wild Pokemon is at (percents)
+LessonAt = 60
 ArenaPeriod = 4200
 ArenaWarning = 1300
 ArenaRadius = 44
@@ -234,6 +236,10 @@ run = function(args: string[]) do
 	# breaks free rather than fall, its arena turned always seen
 	if args[0] == "start" && master() >= 0
 		Battle.clashFloor(MasterFloor)
+	end
+	# The lesson of the clashes (Levels/start.miniska) : one forced when the wild Pokemon is at half of its hit points
+	if args[0] == "start" && Engine.variable("depart_clash") == 1
+		Battle.clashAt(LessonAt)
 	end
 	text = banner(args)
 	if text != ""

@@ -458,6 +458,9 @@ public:
 	// In a clash, the opponent keeps that share of its hit points at least (percents, 0 : none ; Battle.clashFloor : a master until
 	// its arena has turned, so that it is always seen) : held there, it breaks free of the clash
 	int clashFloor = 0;
+	// A clash forced once, when the opponent falls to that share of its hit points (percents, 0 : none ; Battle.clashAt : the lesson of
+	// the clashes, Data/Battle/steps.miniska)
+	int clashAt = 0;
 	// The arena turned (Battle.arena), its zones painted
 	ArenaRules arenaTurn;
 	std::vector<ArenaHazard> hazards;

@@ -5,6 +5,8 @@ Math = import "bind:std.native.math"
 Ui = import "wd:Data/Ui/ui"
 
 LineHeight = 31
+# Where a high one starts (under the panels of the two fighters)
+HighAt = 124
 
 width = function() : int do
 	return Math.min(Screen.width() - 64, 960)
@@ -26,14 +28,19 @@ answer = function(box: int, key: string, label: string, x: int) do
 	Ui.title(pill, label, 21, "ink", "center", 62, 12)
 end
 
-build = function(lines: int, question: bool) : bool do
+# "high" : over the scene, under the panels of the battle (the lesson of the clashes), not at the bottom
+build = function(lines: int, question: bool, high: bool) : bool do
 	w = width()
 	line = LineHeight
 	if Screen.large()
 		line = LineHeight + 8
 	end
 	h = Math.max(128, 58 + lines * line)
-	box = Screen.item(0, "box", "sheet", "sheet", 40, 255, (Screen.width() - w) / 2, Screen.height() - h - 8, w, h)
+	y = Screen.height() - h - 8
+	if high
+		y = HighAt
+	end
+	box = Screen.item(0, "box", "sheet", "sheet", 40, 255, (Screen.width() - w) / 2, y, w, h)
 	i = 0
 	while i < lines do
 		Screen.bindText(Screen.text(box, "", 22, "ink", 0, "left", 34, 26 + i * line), "line" + (i: string))

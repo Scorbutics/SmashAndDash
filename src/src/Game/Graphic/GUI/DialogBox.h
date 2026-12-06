@@ -47,6 +47,8 @@ private:
 	struct Shown {
 		std::string text;
 		bool question = false;
+		// Over the scene, not at the bottom (the lesson of the clashes : the menu stays seen)
+		bool high = false;
 		std::function<void(bool)> onClose;
 		std::optional<ska::ScriptSleepComponent> script;
 	};
@@ -70,6 +72,9 @@ private:
 	// What it was laid out for
 	std::size_t m_laidLines = 0;
 	bool m_laidQuestion = false;
+	bool m_laidHigh = false;
+	// Where the dialog going on (or just closed) is
+	bool m_high = false;
 	// How many letters a line holds, for this width of the screen : asked before (a message is shown by a script : no other one
 	// can be called then)
 	std::size_t m_letters = 80;

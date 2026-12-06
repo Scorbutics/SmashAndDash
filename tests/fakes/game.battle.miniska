@@ -102,6 +102,9 @@ end
 announced = function() : string[] do
 	return shown
 end
+aside = function(text: string) do
+	said = said + text
+end
 messages = function() : string[] do
 	return said
 end
@@ -129,6 +132,14 @@ floor = 0
 clashFloor = function(percent: int) : bool do
 	floor = percent
 	return true
+end
+at = 0
+clashAt = function(percent: int) : bool do
+	at = percent
+	return true
+end
+forced = function() : int do
+	return at
 end
 held = function() : int do
 	return floor

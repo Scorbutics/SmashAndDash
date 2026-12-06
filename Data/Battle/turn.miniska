@@ -6,6 +6,7 @@
 Clash = import "bind:game.clash"
 Screen = import "bind:game.screen"
 Engine = import "bind:ska.engine"
+Battle = import "bind:game.battle"
 Bag = import "bind:game.inventory"
 Math = import "bind:std.native.math"
 Ui = import "wd:Data/Ui/ui"
@@ -18,6 +19,12 @@ Backdrop = import "wd:Data/Battle/backdrop"
 
 # How long a message stays, the choice of the player (seconds), the AI's pause
 Said = 1300
+# The lesson of the clashes : the game variable that tells it ; the master explains in dialogs (the time stands still meanwhile), the
+# player has the time to choose (seconds), and the three rounds of the strong ones
+Lesson = "depart_clash"
+LessonRounds = 3
+LessonSeconds = 30
+LessonMindSeconds = 10
 MenuSeconds = 5
 Thinking = 900
 # How long the player has to change its mind (seconds)
@@ -43,6 +50,7 @@ grade = "ordinary"
 lean = "fierce"
 intent = Guard
 changed = false
+minded = false
 # Who guards this round
 shields = [false, false]
 # The Pokemon that flinched in this round (it loses its action), -1 : none
@@ -439,6 +447,18 @@ say = function(text: string) do
 	end
 end
 
+# The lesson of the clashes (the game variable depart_clash : Levels/start.miniska) : a dialog of the master over the clash, the time
+# stands still until the player closes it
+lesson = function() : bool do
+	return Engine.variable(Lesson) == 1 && Clash.autoplay() == false
+end
+
+lecture = function(step: int) do
+	if lesson() && Clash.active()
+		Battle.aside(Texts.lesson(step))
+	end
+end
+
 # One of the chain : a skill, or an item (the time up : the skill that has the focus, else the first one ; the seconds are those of the
 # whole chain)
 ask = function(): Pick() do
@@ -568,6 +588,17 @@ choose = function() do
 	planItem = []: int
 	seconds = MenuSeconds
 	Clash.menu()
+	if lesson()
+		# (The menu on the screen, each part explained, the time standing still)
+		shown = "menu"
+		message = Texts.ask(Clash.name(0))
+		build()
+		lecture(1)
+		lecture(2)
+		lecture(3)
+		lecture(4)
+		seconds = LessonSeconds
+	end
 	while planSkill.size() < total && Clash.active() do
 		pick = ask()
 		planSkill = planSkill + pick.skill
@@ -582,7 +613,16 @@ mind = function() do
 	end
 	shown = "mind"
 	message = "Changer d'avis ?"
-	seconds = MindSeconds
+	if lesson()
+		build()
+		if minded == false
+			minded = true
+			lecture(5)
+		end
+		seconds = LessonMindSeconds
+	else
+		seconds = MindSeconds
+	end
 	# (The opponent is not shown : it is a guess)
 	foreseen = -1
 	Clash.menu()
@@ -886,6 +926,7 @@ run = function(args: string[]) do
 	grade = args[1]
 	captured = false
 	changed = false
+	minded = false
 	lastSkill = [-1, -1]
 	times = [0, 0]
 	prepared = [false, false]
@@ -907,6 +948,9 @@ run = function(args: string[]) do
 	mineBefore = Clash.hp(0)
 	theirsBefore = Clash.hp(1)
 	total = Rules.rounds(grade)
+	if lesson()
+		total = LessonRounds
+	end
 	current = 1
 	shown = ""
 	build()
@@ -914,6 +958,7 @@ run = function(args: string[]) do
 	# Its first move is shown
 	decide(1)
 	foreseen = intent
+	lecture(0)
 	choose()
 	done = planSkill.size() < total
 	while done == false && Clash.active() do
@@ -934,6 +979,7 @@ run = function(args: string[]) do
 			mind()
 		end
 	end
+	lecture(6)
 	carry(mineBefore, theirsBefore)
 	Screen.close()
 	Clash.leave()

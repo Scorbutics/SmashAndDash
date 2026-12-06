@@ -4,6 +4,9 @@ Clash = import "bind:game.clash"
 Screen = import "bind:game.screen"
 Bag = import "bind:game.inventory"
 Turn = import "wd:Data/Battle/turn"
+Texts = import "wd:Data/Battle/texts"
+Battle = import "bind:game.battle"
+Engine = import "bind:ska.engine"
 
 orders = function() : string do
 	result = ""
@@ -196,4 +199,25 @@ run = function(args: string[]) do
 	Test.equal(Clash.orders()[Clash.orders().size() - 1], "leave", "the clash is left")
 	Test.check(said("Rattata se dégage du choc !"), "it breaks free")
 	Clash.setEscaped(false)
+
+	# The lesson of the clashes (depart_clash, Levels/start.miniska) : the master explains in dialogs, only then
+	Clash.reset()
+	chooses("s0")
+	Turn.run(["clash", "ordinary"])
+	Test.check(Battle.messages().size() == 0, "no lesson out of the lesson")
+	Engine.setVariable("depart_clash", 1)
+	Clash.reset()
+	chooses("s0")
+	Turn.run(["clash", "ordinary"])
+	Engine.setVariable("depart_clash", 0)
+	Test.check(Battle.messages().size() == 7, "seven dialogs : the clash, the choices, the rounds, the guard, the time, the change of mind, the end")
+	Test.equal(Battle.messages()[0], Texts.lesson(0), "the first")
+	Test.equal(Battle.messages()[6], Texts.lesson(6), "the last")
+	acts = 0
+	Clash.orders() | (order) do
+		if order.size() > 3 && order[0] == "a" && order[1] == "c" && order[2] == "t"
+			acts = acts + 1
+		end
+	end
+	Test.check(acts == 6, "three rounds, as a strong one (two sides each)")
 end

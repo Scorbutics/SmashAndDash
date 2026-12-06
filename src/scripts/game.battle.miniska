@@ -31,6 +31,9 @@ difficulty = function(level: int) do end
 # A message of the battle, in the dialog window : the script waits until the player closes it (it closes by itself with
 # SAD_BATTLE_AUTOPLAY). For the steps of the battles (Data/Battle/steps.miniska : the outro)
 message = function(text: string) do end
+# The same over the scene, high on the screen (under the panels of the fighters), the interface of the battle seen under it : the lesson
+# of the clashes (Data/Battle/turn.miniska)
+aside = function(text: string) do end
 
 # A banner over the battle going on (big text in the middle of the screen) ; nothing out of a battle. For the steps of
 # the battles (Data/Battle/steps.miniska)
@@ -52,6 +55,9 @@ cast = function(side: int, skill: string) : bool do return false end
 # free of the clash and the real time goes on (Clash.escaped ; a master until its arena has turned, Data/Battle/steps.miniska : its
 # arena turned always seen). False : no battle
 clashFloor = function(percent: int) : bool do return false end
+# A clash forced once in the battle going on, when the opponent falls to "percent" of its hit points (1 .. 99 ; 0 : none) : the lesson
+# of the clashes (Data/Battle/steps.miniska). False : no battle
+clashAt = function(percent: int) : bool do return false end
 # The arena of the master turns against the player (a master's second phase : Data/Battle/steps.miniska turn) : a wave of "count"
 # zones painted on the ground near the Pokemon of the player every "period" ms, each struck "warning" ms later by the skill of the
 # master named (Data/Skills/<skill>.ini : its damage, its effects ; a dodge out of it escapes it), "radius" pixels wide. "" : over.

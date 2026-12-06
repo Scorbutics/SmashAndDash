@@ -127,6 +127,20 @@ banner = function(event: string) : string do
 	end
 end
 
+# The lesson of the clashes (Levels/start.miniska : the master of the Forges forces one in the fight he lends a Pokemon for ; the game
+# variable depart_clash) : what he says, in dialogs, one after the other (Data/Battle/turn.miniska lecture). The time stands still
+lesson = function(step: int) : string do
+	return match step
+		when 0 then "Le maître d'armes : Un choc ! Deux coups lourds se sont rencontrés, et tout s'est arrêté. Voilà ce qui se passe, ici."
+		when 1 then "Le maître d'armes : Tes coups sont dans le menu. À chaque round, tu en choisis un : une attaque, ou un objet, ou un relais."
+		when 2 then "Le maître d'armes : Il y a trois rounds, et tu choisis les trois d'avance : ils se jouent ensuite d'une traite. Son premier coup est annoncé : prépare-toi à lui répondre."
+		when 3 then "Le maître d'armes : L'ABRI ne coûte rien : il arrête presque toute attaque, et prépare ton coup suivant. Mais une attaque, elle, interrompt une préparation."
+		when 4 then "Le maître d'armes : Dans un vrai choc, tu n'as que cinq secondes pour les trois coups. Aujourd'hui, je te laisse le temps. Vas-y !"
+		when 5 then "Le maître d'armes : Entre deux coups, tu peux changer d'avis, une fois : le prochain coup, remplace-le dans les secondes qui viennent, ou garde-le."
+		else "Le maître d'armes : Voilà un choc ! Le combat reprend en temps réel. Fais-en bon usage."
+	end
+end
+
 # Under the ring of the bond, once pressed
 verdict = function(perfect: bool) : string do
 	if perfect

@@ -38,6 +38,8 @@ Wanted = 70
 Share = "depart_village_peint"
 # (A fight of a lesson goes on)
 Fight = "depart_combat"
+# (A clash is forced in it : Data/Battle/steps.miniska, taught by Data/Battle/turn.miniska)
+Clashing = "depart_clash"
 # The sprites : the envoys, a canvas white, a canvas painted
 White = 943
 Done = 944
@@ -186,7 +188,10 @@ fighting = function() : bool do
 	if GameDialog.choice("Je te prête " + Party.speciesOf(Lent) + ". Montre-moi ?") == false
 		return false
 	end
+	GameDialog.message("Un détail : quand deux coups lourds se rencontrent, c'est un choc. Je te montre.")
+	Engine.setVariable(Clashing, 1)
 	won = lend()
+	Engine.setVariable(Clashing, 0)
 	giveBack()
 	if won
 		GameDialog.message("Bien frappé ! Et si un combat tourne mal, quitte l'arène : il s'arrête.")

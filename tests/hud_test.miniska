@@ -19,7 +19,7 @@ run = function(args: string[]) do
 	Zone.build("Terres paisibles", 0 - 1, 4, 0 - 1)
 	Test.check(Screen.shown().contains("Pokémon sauvages : niveau 4 environ"), "a piece is laid out as wanted")
 	Test.check(Dialog.letters() == 81, "a piece is laid out as wanted")
-	Test.check(Dialog.build(2, true), "a piece is laid out as wanted")
+	Test.check(Dialog.build(2, true, false) && Dialog.build(4, false, true), "a piece is laid out as wanted")
 	Test.check(Cards.build(0 - 1), "a piece is laid out as wanted")
 	Test.check(Prompt.build("Que choisir ?", ["a", "b"]), "a piece is laid out as wanted")
 	Test.check(Notice.build(4, "Salameche", 3), "a piece is laid out as wanted")

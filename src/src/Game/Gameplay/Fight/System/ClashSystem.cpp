@@ -80,6 +80,18 @@ void ClashSystem::watch() {
 		}
 	}
 
+	// Forced by a script (Battle.clashAt) : once, the opponent at that share of its hit points
+	if (m_stage.clashAt > 0 && standing(opponent)) {
+		const auto& weakened = m_componentAccessor.get<BattleComponent>(opponent);
+		if (weakened.maxHp > 0 && weakened.hp * 100 <= weakened.maxHp * m_stage.clashAt) {
+			m_stage.clashAt = 0;
+			m_collided = true;
+			SLOG(ska::LogLevel::Info) << "Battle : a clash forced by the script";
+			start(opponent);
+			return;
+		}
+	}
+
 	// "Duel !" (BondSystem) : the call of the trainer, now
 	if (m_stage.duelAsked) {
 		m_stage.duelAsked = false;

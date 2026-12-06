@@ -1541,6 +1541,23 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return ska::NodeValue{};
 	});
 
+	// The same, over the scene : the interface of the battle stays seen under it (the lesson of the clashes)
+	Bind(m_builder, "aside", [&vm, &ged](const std::string& text) {
+		auto closed = std::make_shared<bool>(false);
+		ShowDialog(ged, text, 4, false, [closed](bool) { *closed = true; }, true);
+		static const auto autoplay = std::getenv("SAD_BATTLE_AUTOPLAY") != nullptr;
+		const auto shownAt = ska::TimeUtils::getTicks();
+		auto pressed = std::make_shared<bool>(false);
+		vm.suspendUntil([closed, shownAt, pressed]() {
+			if (autoplay && !*closed && !*pressed && ska::TimeUtils::getTicks() - shownAt >= 1500) {
+				*pressed = true;
+				ska::DevConsole::get().press("Return", 2);
+			}
+			return *closed;
+		});
+		return ska::NodeValue{};
+	});
+
 	// A banner over the battle going on (big text in the middle of the screen) ; nothing out of a battle
 	Bind(m_builder, "announce", [&worldState](const std::string& text) {
 		if (auto* stage = worldState.battleStage(); stage != nullptr) {
@@ -1640,6 +1657,15 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		}
 		stage->castSkill = loaded;
 		stage->castSide = side;
+		return ska::NodeValue{ true };
+	});
+
+	Bind(m_builder, "clashAt", [&worldState](int percent) {
+		auto* stage = worldState.battleStage();
+		if (stage == nullptr) {
+			return ska::NodeValue{ false };
+		}
+		stage->clashAt = std::max(0, std::min(99, percent));
 		return ska::NodeValue{ true };
 	});
 

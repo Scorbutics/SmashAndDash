@@ -56,13 +56,14 @@ DialogBox::DialogBox(CustomEntityManager& em, PokemonGameEventDispatcher& ged, W
 }
 
 void DialogBox::layOut(std::size_t lines, bool question) {
-	if (m_piece.built() && !m_piece.stale() && m_laidLines == lines && m_laidQuestion == question) {
+	if (m_piece.built() && !m_piece.stale() && m_laidLines == lines && m_laidQuestion == question && m_laidHigh == m_high) {
 		return;
 	}
 	m_laidLines = lines;
 	m_laidQuestion = question;
+	m_laidHigh = m_high;
 	m_piece.begin();
-	m_piece.call("build", { ska::NodeValue{ static_cast<ska::Integer>(lines) }, ska::NodeValue{ question } });
+	m_piece.call("build", { ska::NodeValue{ static_cast<ska::Integer>(lines) }, ska::NodeValue{ question }, ska::NodeValue{ m_high } });
 }
 
 bool DialogBox::onDialog(DialogEvent& event) {
@@ -71,6 +72,7 @@ bool DialogBox::onDialog(DialogEvent& event) {
 	auto dialog = Shown{};
 	dialog.text = event.message;
 	dialog.question = event.question;
+	dialog.high = event.box.y == 0;
 	dialog.onClose = event.onClose;
 	if (event.callbackActive) {
 		dialog.script = event.callback;
@@ -86,6 +88,7 @@ bool DialogBox::onDialog(DialogEvent& event) {
 
 void DialogBox::show(Shown dialog, bool chained) {
 	m_lines = Ui::Wrap(dialog.text, m_letters);
+	m_high = dialog.high;
 	m_current = std::move(dialog);
 	m_age = 0;
 	m_complete = m_instant;
@@ -258,5 +261,6 @@ void DialogBox::render(Ui::Canvas& canvas) const {
 		slide = std::min(1.F, static_cast<float>(*m_closedAge - ChainDelay) / static_cast<float>(SlideTime));
 	}
 	const auto ease = slide * slide;
-	m_piece.render(canvas, m_time, 255, 0, static_cast<int>(ease * static_cast<float>(m_piece.item("box").h + 30)));
+	const auto travel = static_cast<int>(ease * static_cast<float>(m_piece.item("box").h + 30));
+	m_piece.render(canvas, m_time, 255, 0, m_high ? -travel - static_cast<int>(ease * 120.F) : travel);
 }
