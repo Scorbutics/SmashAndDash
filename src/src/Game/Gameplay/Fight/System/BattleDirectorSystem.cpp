@@ -253,6 +253,10 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 				if (!fighter.knockedOut && m_componentAccessor.get<BattleComponent>(entity).hp <= 0) {
 					fighter.knockedOut = true;
 					fighter.knockedOutTime = 0;
+					// Its experience : for those that fought it and stand (a Pokemon of the player K.O. : none for it)
+					if (fighter.player || fighter.team == 1) {
+						m_stage.knockedOut(entity, fighter.player);
+					}
 					// The last one out of the fight is K.O., not captured
 					m_stage.captured = false;
 					m_stage.hitStop(180);
@@ -343,6 +347,7 @@ void BattleDirectorSystem::outro() {
 	// The rewards (Data/Battle/rewards.miniska) : for the wild Pokemon K.O.
 	auto dropped = std::vector<int>{};
 	auto levels = std::vector<int>{};
+	auto fallen = std::vector<ska::EntityId>{};
 	// The strongest grade K.O. (its loot : the outro)
 	auto& gradeRules = m_worldState.getBattleRules();
 	m_lootGrade = Grade::Ordinary;
@@ -358,16 +363,47 @@ void BattleDirectorSystem::outro() {
 		dropped.push_back(grade == Grade::Ordinary ? base : base * gradeRules.gradeExperience(GradeName(grade)) / 100);
 		m_lootGrade = std::max(m_lootGrade, grade);
 		levels.push_back(static_cast<int>(opponent.level));
+		fallen.push_back(entity);
 	}
 	auto& rules = m_worldState.getBattleRules();
-	m_result.experience = rules.rewardExperience(dropped, levels, static_cast<int>(pokemon.level), won, fled);
+	// Shared as in the first games : each wild Pokemon K.O. between the Pokemon of the team that fought it and stood as it
+	// fell (BattleStage::knockedOut), each its part by its own level. Not from the team : all of it to the one that fought
+	const auto shares = [this, &fallen](int index) {
+		auto parts = std::vector<int>{};
+		for (const auto entity : fallen) {
+			const auto found = std::find_if(m_stage.sharers.begin(), m_stage.sharers.end(), [entity](const auto& s) { return s.first == entity; });
+			const auto& sharers = found != m_stage.sharers.end() ? found->second : std::vector<int>{};
+			parts.push_back(index < 0 ? 1 : (std::find(sharers.begin(), sharers.end(), index) != sharers.end() ? static_cast<int>(sharers.size()) : 0));
+		}
+		return parts;
+	};
+	m_result.experience = rules.rewardExperience(dropped, levels, shares(m_teamIndex), static_cast<int>(pokemon.level), won, fled);
+	// The others sent out : their name, experience, level before and after, place in the team (the outro : their dialogs)
+	auto others = std::vector<std::string>{};
+	const auto team = Team{ m_worldState.getSaveGame().getPathName() };
+	for (const auto index : m_teamIndex < 0 ? std::vector<int>{} : m_stage.sentOut) {
+		const auto member = index == m_teamIndex ? std::nullopt : team.member(index);
+		if (!member.has_value()) {
+			continue;
+		}
+		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(member->id) + ".ini" };
+		const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
+		const auto level = rules.level(member->experience, needed);
+		const auto experience = rules.rewardExperience(dropped, levels, shares(index), level, won, fled);
+		if (experience <= 0) {
+			continue;
+		}
+		m_result.shared.emplace_back(index, experience);
+		others.insert(others.end(), { data.exists("Description name") ? data.get<std::string>("Description name") : std::string{ "?" }, std::to_string(experience),
+			std::to_string(level), std::to_string(rules.level(member->experience + experience, needed)), std::to_string(index) });
+	}
 
 	// The experience bar of the outro : the level and its progress, before and after
 	m_stage.outro.pokemon = name(m_stage.player);
 	m_stage.outro.experience = m_result.experience;
 	m_stage.outro.levelBefore = m_stage.outro.levelAfter = static_cast<int>(pokemon.level);
 	if (m_teamIndex >= 0) {
-		const auto member = Team{ m_worldState.getSaveGame().getPathName() }.member(m_teamIndex);
+		const auto member = team.member(m_teamIndex);
 		if (member.has_value()) {
 			const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(member->id) + ".ini" };
 			const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
@@ -391,12 +427,15 @@ void BattleDirectorSystem::outro() {
 
 	const auto opponent = m_stage.fighters.size() > 1 ? m_stage.fighters[1] : m_stage.player;
 	const auto byCapture = won && m_stage.captured;
-	runStep({ "outro", fled ? "fled" : (byCapture ? "captured" : (won ? "won" : "lost")), name(m_stage.player), byCapture ? m_stage.capturedName : name(opponent), std::to_string(m_result.experience),
+	auto args = std::vector<std::string>{ "outro", fled ? "fled" : (byCapture ? "captured" : (won ? "won" : "lost")), name(m_stage.player), byCapture ? m_stage.capturedName : name(opponent), std::to_string(m_result.experience),
 		std::to_string(m_stage.outro.levelBefore), std::to_string(m_stage.outro.levelAfter), std::to_string(m_teamIndex),
 		// The loot of the strongest grade K.O. (rewards.miniska loot : the dice rolled here)
 		GradeName(m_lootGrade), std::to_string(ska::NumberUtils::random(0, 99)),
 		// What its Pokemon picks up : the coins it scattered (Jackpot), the item it took (Implore, -1 : none)
-		std::to_string(m_stage.coins), std::to_string(m_stage.stolen) });
+		std::to_string(m_stage.coins), std::to_string(m_stage.stolen) };
+	// Then the others that won a part of the experience, 5 arguments each
+	args.insert(args.end(), others.begin(), others.end());
+	runStep(args);
 }
 
 void BattleDirectorSystem::updateOutro() {

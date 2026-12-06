@@ -405,8 +405,8 @@ std::vector<int> BattleRules::knownSkills(const std::vector<int>& levels, int le
 	return known;
 }
 
-int BattleRules::rewardExperience(const std::vector<int>& dropped, const std::vector<int>& levels, int own, bool won, bool fled) {
-	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rewardsFile, "experience", { List(dropped), List(levels), Value(own), Value(won),
+int BattleRules::rewardExperience(const std::vector<int>& dropped, const std::vector<int>& levels, const std::vector<int>& shares, int own, bool won, bool fled) {
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rewardsFile, "experience", { List(dropped), List(levels), List(shares), Value(own), Value(won),
 		Value(fled) }, ska::Integer{ 0 })));
 }
 

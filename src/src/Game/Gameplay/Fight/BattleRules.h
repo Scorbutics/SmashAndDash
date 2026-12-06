@@ -141,9 +141,10 @@ public:
 	// each is learned at), "slots" at most
 	std::vector<int> knownSkills(const std::vector<int>& levels, int level, int slots);
 
-	// The rewards of a battle (Data/Battle/rewards.miniska) : the experience won by the Pokemon of the player, for the wild
-	// Pokemon K.O. ("dropped" : the experience of their data, their "levels")
-	int rewardExperience(const std::vector<int>& dropped, const std::vector<int>& levels, int own, bool won, bool fled);
+	// The rewards of a battle (Data/Battle/rewards.miniska) : the experience won by a Pokemon of the player (its level "own"),
+	// for the wild Pokemon K.O. ("dropped" : the experience of their data, their "levels", "shares" : how many Pokemon of the
+	// player share each, 0 : not this one)
+	int rewardExperience(const std::vector<int>& dropped, const std::vector<int>& levels, const std::vector<int>& shares, int own, bool won, bool fled);
 	// The coins a hit of Jackpot scatters (the level of the Pokemon of the player) ; the item Implore takes from a wild Pokemon of
 	// a grade (an item of Data/Items, -1 : nothing ; "roll" 0 .. 99)
 	int scatteredCoins(int level);

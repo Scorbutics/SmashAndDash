@@ -1,5 +1,7 @@
 #pragma once
+#include <algorithm>
 #include <functional>
+#include <utility>
 #include <optional>
 #include <array>
 #include <cstdint>
@@ -411,6 +413,34 @@ public:
 	// (what keeps something of the Pokemon of the player asks again)
 	int teamIndex = -1;
 	unsigned int playerSerial = 0;
+	// The experience as in the first games : the Pokemon of the team sent out in this battle (their places, in order), those
+	// K.O. ; each wild Pokemon K.O. with those that fought it and stood as it fell (they share its experience)
+	std::vector<int> sentOut;
+	std::vector<int> down;
+	std::vector<std::pair<ska::EntityId, std::vector<int>>> sharers;
+	void sendOut(int index) {
+		if (index >= 0 && std::find(sentOut.begin(), sentOut.end(), index) == sentOut.end()) {
+			sentOut.push_back(index);
+		}
+	}
+	void knockedOut(ska::EntityId entity, bool playerSide) {
+		if (playerSide) {
+			if (teamIndex >= 0 && std::find(down.begin(), down.end(), teamIndex) == down.end()) {
+				down.push_back(teamIndex);
+			}
+			return;
+		}
+		if (std::any_of(sharers.begin(), sharers.end(), [entity](const auto& s) { return s.first == entity; })) {
+			return;
+		}
+		auto standing = std::vector<int>{};
+		for (const auto index : sentOut) {
+			if (std::find(down.begin(), down.end(), index) == down.end()) {
+				standing.push_back(index);
+			}
+		}
+		sharers.emplace_back(entity, std::move(standing));
+	}
 	// The Pokemon of the team that could come in ; one comes in at its place in the team (false : it cannot) : StateFight
 	std::function<std::vector<BenchMember>()> bench;
 	std::function<bool(int)> switchTo;

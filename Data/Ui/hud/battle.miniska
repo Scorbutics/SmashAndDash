@@ -39,12 +39,26 @@ panel = function(key: string, player: bool, left: bool, slot: int, pips: int) : 
 		side = w - 17
 	end
 	Screen.fill(box, ink + "/85", side, 12, 4, PanelH - 16)
+	# A wild one : the little ball of a species already caught (the Carnet), between its level and the middle of the screen
+	room = 0
+	if !player
+		room = 22
+	end
 	if left
 		Screen.bindText(title(box, "", 22, "ink", "left", 28, 8), key + ".name")
-		Screen.bindText(note(box, "", 17, "graphite", "right", w - 22, 13), key + ".level")
+		Screen.bindText(note(box, "", 17, "graphite", "right", w - 22 - room, 13), key + ".level")
 	else
 		Screen.bindText(title(box, "", 22, "ink", "right", w - 22, 8), key + ".name")
-		Screen.bindText(note(box, "", 17, "graphite", "left", 28, 13), key + ".level")
+		Screen.bindText(note(box, "", 17, "graphite", "left", 28 + room, 13), key + ".level")
+	end
+	if !player
+		ballX = 26
+		if left
+			ballX = w - 40
+		end
+		ball = Screen.image(box, "./Sprites/Fight/pokeball.png", ballX, 14, 18, 18)
+		Screen.part(ball, 0, 0, 16, 16)
+		Screen.bindShown(ball, key + ".caught")
 	end
 
 	# The hit points : they go towards the middle of the screen, what is lost stays a moment

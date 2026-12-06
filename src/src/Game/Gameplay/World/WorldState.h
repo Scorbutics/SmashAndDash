@@ -67,6 +67,9 @@ struct BattleResult {
 	int maxHp = 0;
 	// Experience won
 	int experience = 0;
+	// The experience of the others of the team sent out in the battle (their place in the team, what they won : shared as in
+	// the first games)
+	std::vector<std::pair<int, int>> shared;
 };
 #include "Game/Graphic/DebugDrawer.h"
 

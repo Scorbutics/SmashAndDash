@@ -181,6 +181,7 @@ void StateFight::setUpStage(BattleRules& rules) {
 	m_stage.reading = rules.readingRules();
 	m_stage.switching = rules.switchRules();
 	m_stage.teamIndex = m_pokemonTeamIndex;
+	m_stage.sendOut(m_pokemonTeamIndex);
 	m_stage.bench = [this]() { return bench(); };
 	m_stage.switchTo = [this](int index) { return switchTo(index); };
 	m_stage.trainer = m_trainerId;
@@ -537,6 +538,7 @@ bool StateFight::switchTo(int index) {
 	auto coming = Fighter(rules, data, member->id, level);
 	coming.hp = std::max(1, std::min(member->hp, coming.maxHp));
 	m_stage.teamIndex = index;
+	m_stage.sendOut(index);
 	m_entityManager.getComponent<BattleComponent>(m_pokemonId) = std::move(coming);
 	auto skills = SkillsHolderComponent{};
 	const auto moveset = TeamMoveset(m_worldState, index);

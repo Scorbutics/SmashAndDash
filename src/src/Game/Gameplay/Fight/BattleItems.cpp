@@ -72,6 +72,7 @@ void CaptureFighter(ska::EntityManager& entities, PokemonGameEventDispatcher& ge
 	fighter.captured = true;
 	fighter.knockedOut = true;
 	fighter.knockedOutTime = 0;
+	stage.knockedOut(target, false);
 
 	// It joins the team : its level (its experience at the start of the level) and its hit points left
 	auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(bc.monster) + ".ini" };

@@ -431,6 +431,8 @@ void GUIBattle::feedFighter(const std::string& key, ska::EntityId entity) {
 	model.set(key + ".shake", state.barShake > 0 ? static_cast<float>(static_cast<int>((state.barShake / 25) % 2 == 0 ? 1 : -1) * static_cast<int>(1 + state.barShake / 80)) : 0.F);
 	model.setText(key + ".name", name(entity));
 	model.setText(key + ".level", m_worldState->getBattleRules().panelLevel(bc.level, state.captured, state.knockedOut));
+	// A wild Pokemon of a species already caught (the Carnet) : the little ball beside its level, as in the official games
+	model.set(key + ".caught", !state.player && m_worldState->getCarnet().stage(bc.monster) == Carnet::Stage::Caught ? 1.F : 0.F);
 	const auto maxHp = static_cast<float>(std::max(1, bc.maxHp));
 	const auto hp = std::max(0.F, static_cast<float>(bc.hp));
 	model.set(key + ".hp", hp / maxHp);

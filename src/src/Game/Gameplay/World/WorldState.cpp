@@ -1586,6 +1586,18 @@ void WorldState::battleEnded(const BattleResult& result) {
 			SLOG(ska::LogLevel::Info) << "Battle : the pokemon " << pokemon->id << " of the team has " << pokemon->hp << " hit points, " << pokemon->experience << " experience (+" << result.experience << ")";
 		}
 	}
+	// The others sent out : their part of the experience (they keep the hit points they had going back)
+	if (!result.shared.empty()) {
+		auto team = Team{ m_saveManager.getPathName() };
+		for (const auto& [index, experience] : result.shared) {
+			auto pokemon = team.member(index);
+			if (pokemon.has_value() && index != result.teamIndex) {
+				pokemon->experience += experience;
+				team.setMember(index, *pokemon);
+				SLOG(ska::LogLevel::Info) << "Battle : the pokemon " << pokemon->id << " of the team has " << pokemon->experience << " experience (+" << experience << ", shared)";
+			}
+		}
+	}
 	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
 	m_engineScriptModule->emit(won ? "battle.won" : (result.fled ? "battle.fled" : "battle.lost"), trainer == nullptr ? std::optional<ska::EntityId>{} : std::optional<ska::EntityId>{ *trainer });
 	// A Pokemon caught, one evolved : in the Carnet

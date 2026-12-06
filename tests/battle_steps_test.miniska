@@ -5,6 +5,7 @@ Battle = import "bind:game.battle"
 GameDialog = import "bind:game.dialog"
 Party = import "bind:game.party"
 Steps = import "wd:Data/Battle/steps"
+Rewards = import "wd:Data/Battle/rewards"
 Engine = import "bind:ska.engine"
 
 run = function(args: string[]) do
@@ -62,6 +63,15 @@ run = function(args: string[]) do
 	before = Battle.messages().size()
 	Steps.run(["outro", "fled", "PIKACHU", "Rattata", "0", "9", "9", "-1", "alpha", "10"])
 	Test.equal(((Battle.messages().size() - before): string), "0", "fled from an alpha : nothing")
+
+	# The experience shared as in the first games : the others sent out, their part, their level, the coins of all of it
+	before = Battle.messages().size()
+	Steps.run(["outro", "won", "PIKACHU", "Rattata", "12", "9", "9", "-1", "ordinary", "10", "0", "-1", "SALAMÈCHE", "12", "5", "6", "-1"])
+	said = Battle.messages()
+	Test.equal(said[before + 1], "PIKACHU gagne 12 points d'expérience !", "the part of the one out")
+	Test.equal(said[before + 2], "SALAMÈCHE gagne 12 points d'expérience !", "the part of another that fought")
+	Test.equal(said[before + 3], "SALAMÈCHE monte au niveau 6 !", "its level")
+	Test.equal(said[said.size() - 1], "Vous ramassez " + (Rewards.coins(24, 10): string) + " pièces !", "the coins of all the experience")
 
 	# A level up : the skills learned at the new levels. Room in the moveset : learned at once
 	Party.setKnown([0, 1])

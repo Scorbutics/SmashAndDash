@@ -8,7 +8,9 @@
 #           experience won, the level of the Pokemon of the player before and after (it goes back in its pokeball, its
 #           experience bar fills meanwhile : the battle waits for the dialogs), its place in the team (-1 : none), the
 #           strongest grade of the wild Pokemon K.O. ("ordinary", "alpha"... : its loot, rewards.miniska) and a roll (0 .. 99), the
-#           coins its Pokemon scattered (Jackpot) and the item it took (Implore : an item, -1 none), picked up unless it lost
+#           coins its Pokemon scattered (Jackpot) and the item it took (Implore : an item, -1 none), picked up unless it lost ;
+#           then the others of the team sent out that won a part of the experience (shared as in the first games), 5 arguments
+#           each : the name, the experience, the level before and after, the place in the team
 # The dialog before the battle comes from "message" (called by the battle : it cannot wait).
 Battle = import "bind:game.battle"
 Engine = import "bind:ska.engine"
@@ -193,22 +195,39 @@ pickUp = function(name: string, coins: int, stolen: int) do
 end
 
 # The dialogs of the end of a battle
+# What a Pokemon of the team won : its experience, its new level, the skills of it, its evolution ("index" -1 : not from the team)
+gains = function(name: string, experience: string, before: string, after: string, index: string) do
+	if experience != "0"
+		Battle.message(name + " gagne " + experience + " points d'expérience !")
+	end
+	if after != before
+		Battle.message(name + " monte au niveau " + after + " !")
+		if index != "-1"
+			learn(name, (index: int), (before: int), (after: int))
+			evolve(name, (index: int), (after: int))
+		end
+	end
+end
+
 outro = function(args: string[]) do
 	if ["won", "captured", "lost"].contains(args[1])
 		Battle.message(message(args[1], args[3]))
 	end
-	if args[4] != "0"
-		Battle.message(args[2] + " gagne " + args[4] + " points d'expérience !")
+	place = "-1"
+	if args.size() > 7
+		place = args[7]
 	end
-	if args[6] != args[5]
-		Battle.message(args[2] + " monte au niveau " + args[6] + " !")
-		if args.size() > 7 && args[7] != "-1"
-			learn(args[2], (args[7]: int), (args[5]: int), (args[6]: int))
-			evolve(args[2], (args[7]: int), (args[6]: int))
-		end
+	gains(args[2], args[4], args[5], args[6], place)
+	# The others that fought (each 5 arguments) : their part
+	won = (args[4]: int)
+	for(i = 12
+	 i + 4 < args.size()
+	 i = i + 5) do
+		gains(args[i], args[i + 1], args[i + 2], args[i + 3], args[i + 4])
+		won = won + (args[i + 1]: int)
 	end
-	if args.size() > 9 && ["won", "captured"].contains(args[1]) && args[4] != "0"
-		purse = Rewards.coins((args[4]: int), (args[9]: int))
+	if args.size() > 9 && ["won", "captured"].contains(args[1]) && won > 0
+		purse = Rewards.coins(won, (args[9]: int))
 		Bag.earn(purse)
 		if args[8] == "ordinary"
 			Battle.message("Vous ramassez " + (purse: string) + " pièces !")
