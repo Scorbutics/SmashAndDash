@@ -162,8 +162,9 @@ bool BattleSystem::useSkill(unsigned int index, ska::EntityId from, bool anyway)
 		fighter.rampageLeft = ska::NumberUtils::random(1, skill.rampage);
 	}
 	// Frénésie : the hits it takes raise its attack, for a while
-	if (skill.rage) {
+	if (skill.rage > 0) {
 		fighter.rage = skill.effectDuration;
+		fighter.rageRises = skill.rage;
 	}
 	// The startup : it stands still, facing its opponent (it is committed to that direction)
 	fighter.landed = false;
@@ -759,7 +760,7 @@ void BattleSystem::startDash(ska::EntityId entity, FighterComponent& fighter) {
 	dash.ghost = 0;
 	if (!strike) {
 		// (Under the ground : out of reach until it comes out)
-		fighter.invulnerable = std::max(fighter.invulnerable, dash.style == DashStyle::Burrow ? skill.dash.duration + skill.dash.window : DashAttackInvulnerability);
+		fighter.invulnerable = std::max(fighter.invulnerable, dash.style == DashStyle::Burrow ? skill.dash.duration + std::max(skill.dash.window, BurrowWarning) : DashAttackInvulnerability);
 	}
 	// It digs in, it comes out : a cloud of earth
 	if (dash.style == DashStyle::Burrow) {
@@ -792,16 +793,27 @@ void BattleSystem::updateDash(ska::EntityId entity, FighterComponent& fighter, u
 	case DashAttack::Phase::Move:
 		if (dash.left == 0) {
 			dash.phase = DashAttack::Phase::Wait;
-			dash.left = skill.dash.window;
-			if (dash.again) {
+			// (Under the ground : the earth rises where it will come out, long enough to be seen, GUIBattle)
+			const auto burrow = dash.style == DashStyle::Burrow;
+			dash.left = burrow ? std::max(skill.dash.window, BurrowWarning) : skill.dash.window;
+			dash.length = dash.left;
+			if (burrow) {
+				auto mound = BattleMark{};
+				mound.kind = BattleMark::Kind::Slash;
+				mound.position = center(entity);
+				mound.value = BurrowDustSprite;
+				m_stage.mark(mound);
+			}
+			if (dash.again && !burrow) {
 				dash.next--;
 				startDash(entity, fighter);
 			}
 		}
 		break;
 	case DashAttack::Phase::Wait:
-		// The next dash : asked by the keys or the AI, by itself at the end of the window
-		if (dash.left == 0 || dash.again || (fighter.controlledByAI && skill.dash.window - dash.left >= dash.delay)) {
+		// The next dash : asked by the keys or the AI, by itself at the end of the window (under the ground : not before it was seen)
+		if (dash.left == 0 || ((dash.again || (fighter.controlledByAI && dash.length - dash.left >= dash.delay)) &&
+				(dash.style != DashStyle::Burrow || dash.length - dash.left >= BurrowWarning))) {
 			dash.next--;
 			startDash(entity, fighter);
 		}

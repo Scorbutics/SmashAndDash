@@ -328,6 +328,21 @@ void GUIBattle::renderTelegraphs(ska::Renderer& renderer) const {
 	const auto canvas = Ui::Canvas{ renderer };
 	for (const auto entity : m_stage.fighters) {
 		const auto* state = fighter(entity);
+		// Under the ground, about to spring out (Tunnel) : the earth rising where it will come out, filling until it does
+		if (state != nullptr && !state->knockedOut && state->dashAttack.style == DashStyle::Burrow && state->dashAttack.phase == DashAttack::Phase::Wait &&
+			m_entities.hasComponent<ska::PositionComponent>(entity) && m_entities.hasComponent<ska::HitboxComponent>(entity)) {
+			const auto& wait = state->dashAttack;
+			const auto there = toScreen(ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(entity), m_entities.getComponent<ska::HitboxComponent>(entity)));
+			const auto foe = state->team != 0;
+			const auto fill = foe ? Theme::color("telegraph.foe") : Theme::color("telegraph.own");
+			const auto edge = foe ? Theme::color("telegraph.foe.edge") : Theme::color("telegraph.own.edge");
+			const auto radius = 30.F;
+			const auto progress = wait.length == 0 ? 1.F : 1.F - static_cast<float>(std::min(wait.left, wait.length)) / static_cast<float>(wait.length);
+			GroundShape(canvas, there, static_cast<int>(radius), [&](const float x, const float y) { return x * x + y * y <= radius * radius; }, fill, edge);
+			const auto inner = std::max(1.F, radius * progress);
+			GroundShape(canvas, there, static_cast<int>(inner), [&](const float x, const float y) { return x * x + y * y <= inner * inner; }, fill, fill);
+			continue;
+		}
 		if (state == nullptr || !visible(entity) || state->knockedOut || state->windUp == 0 || state->pendingSkill < 0 || !m_entities.hasComponent<SkillsHolderComponent>(entity)) {
 			continue;
 		}

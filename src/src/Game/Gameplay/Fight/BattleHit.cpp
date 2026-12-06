@@ -194,7 +194,8 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	if (damage > 0) {
 		fighter.sinceHurt = 0;
 		// Frénésie : each hit taken raises its attack
-		if (fighter.rage > 0 && defender.hp > 0) {
+		if (fighter.rage > 0 && fighter.rageRises > 0 && defender.hp > 0) {
+			fighter.rageRises--;
 			RageRises(entities, stage, rules, hit.target);
 		}
 	}

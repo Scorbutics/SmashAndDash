@@ -81,11 +81,11 @@ def problems(path):
             yield f"{key}={number} : negative"
         if key in PERCENTS and not 0 <= number <= 100:
             yield f"{key}={number} : a share is 0 to 100 %"
-        if key in ("chain", "rampage") and not 0 <= number <= 4:
+        if key in ("chain", "rampage", "rage") and not 0 <= number <= 4:
             yield f"{key}={number} : 0 to 4"
         if key in ("delay", "blind") and number < 0:
             yield f"{key}={number} : negative"
-        if key in ("spare", "pierce_guard", "rage", "coins", "steal") and number not in (0, 1):
+        if key in ("spare", "pierce_guard", "coins", "steal") and number not in (0, 1):
             yield f"{key}={number} : 0 or 1"
     style2 = skill.get("Description", "style_2", fallback="")
     if "delay" in effects and style2 != "Projectile":

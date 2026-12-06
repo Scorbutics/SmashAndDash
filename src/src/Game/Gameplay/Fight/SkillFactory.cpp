@@ -124,7 +124,7 @@ void SkillFactory::Load(SkillDescriptor& sd, const std::string& skillPath, const
 		(when == "target_preparing" ? SkillWhen::TargetPreparing : SkillWhen::Always)));
 	sd.boost = skillData.exists("Effects boost") ? skillData.get<std::string>("Effects boost") : std::string{};
 	sd.chain = std::max(0, effect("chain", 0));
-	sd.rage = effect("rage", 0) != 0;
+	sd.rage = std::max(0, effect("rage", 0));
 	sd.rampage = std::max(0, effect("rampage", 0));
 	sd.delay = static_cast<unsigned int>(std::max(0, effect("delay", 0)));
 	sd.coins = effect("coins", 0) != 0;

@@ -63,6 +63,8 @@ public:
 	static constexpr float FallHeight = 170.F;
 	// The same skill again within its cooldown and this (ms) : in a row (Taillade)
 	static constexpr unsigned int ChainGap = 2500;
+	// Under the ground (Tunnel) : the earth rises where it will come out this long before it does (ms : it can be dodged)
+	static constexpr unsigned int BurrowWarning = 320;
 	// Its opponent farther by this as its attack goes than as it began (pixels) : it got away (Poursuite)
 	static constexpr float ChaseMargin = 6.F;
 

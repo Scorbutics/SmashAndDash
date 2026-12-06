@@ -106,14 +106,14 @@ public:
 	// The moment changes it ([Effects]) : when it can be used (when) ; its power by a condition (boost : "hurt" its user hurt just before,
 	// Vendetta ; "target_hurt" its target, Assurance ; "fleeing" its target got away, Poursuite ; "holding" its target holds something,
 	// Sabotage ; "speed" by the speeds, Boule Élek : Data/Battle/rules.miniska powerPercent) ; stronger each time in a row it lands
-	// (chain : so many times at most, Taillade, Roulade) ; a hit taken raises the attack of its user for its duration (rage : Frénésie) ;
+	// (chain : so many times at most, Taillade, Roulade) ; a hit taken raises the attack of its user for its duration (rage : so many times at most a use, Frénésie) ;
 	// its user goes on with it 1 to "rampage" times more, then is confused (Mania, Colère) ; it strikes so many ms later (delay :
 	// Prescience, its particles fall onto the target then) ; it scatters coins (coins : Jackpot) ; it takes an item (steal : Implore) ;
 	// sand in the eyes of its target, its aim wavers, so many ms (blind : Jet de Sable)
 	SkillWhen when = SkillWhen::Always;
 	std::string boost;
 	int chain = 0;
-	bool rage = false;
+	int rage = 0;
 	int rampage = 0;
 	unsigned int delay = 0;
 	bool coins = false;

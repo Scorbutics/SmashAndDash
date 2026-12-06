@@ -148,8 +148,9 @@ public:
 	int chainSlot = -1;
 	int chain = 0;
 	bool chainLanded = false;
-	// Frénésie : a hit taken raises its attack, milliseconds left
+	// Frénésie : a hit taken raises its attack, milliseconds left, the raises left
 	unsigned int rage = 0;
+	int rageRises = 0;
 	// A rampage (Mania, Colère) : its skill, the times left it goes on with it (then it is confused), -1 : none
 	int rampageSlot = -1;
 	int rampageLeft = 0;
