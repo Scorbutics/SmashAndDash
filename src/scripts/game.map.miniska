@@ -153,6 +153,9 @@ played = function() : int do return 0 end
 etudes = function() : string[] do return []: string end
 # The level of the zone where the trainer is (its wild Pokemon : about this level)
 zoneLevel = function() : int do return 5 end
+# The levels more of the wild Pokemon where the trainer is (outdoors, or the land of its dungeon) : the masterpieces done elsewhere
+# make a land harder (Data/Battle/encounters.miniska harder ; 0 in the valley, the Beyond, a land whose masterpiece is done)
+harder = function() : int do return 0 end
 # The peak the trainer stands on (World/Dungeon/Places peaks : its land, -1 : none) : always in winter
 onPeak = function() : int do return -1 end
 # The lands of a crossing [a, b] ([] : none)

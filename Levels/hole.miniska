@@ -45,7 +45,7 @@ fight = function(x: int, y: int, level: int) do
 	if Engine.exists(entity)
 		Character.remove(entity)
 	end
-	if Battle.startFrom(species, level + 3, "alpha", x, y) == false
+	if Battle.startFrom(species, level + 3 + Map.harder(), "alpha", x, y) == false
 		heart(x, y, level)
 		GameDialog.message("La tache reprend sa ronde. Le trou ne se refermera pas tout seul.")
 		return

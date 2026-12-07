@@ -1,5 +1,6 @@
 #include "Dungeon/Layout.h"
 #include <array>
+#include <cctype>
 #include "Generation/Noise.h"
 #include <algorithm>
 #include <chrono>
@@ -875,7 +876,77 @@ int WorldState::zoneLevel() {
 		return 0;
 	}
 	const auto blockSize = static_cast<float>(m_world.getBlockSize());
-	return m_streamer->zoneAt({ static_cast<int>(player->x / blockSize), static_cast<int>(player->y / blockSize) });
+	const auto x = static_cast<int>(player->x / blockSize);
+	const auto y = static_cast<int>(player->y / blockSize);
+	const auto zone = m_streamer->zoneAt({ x, y });
+	// (The lands harder as the masterpieces are done : the zone too, its banner, its storms, what is cast in it)
+	return zone > 0 ? std::min(100, zone + harderAt(x, y)) : zone;
+}
+
+int WorldState::harderIn(const int land) {
+	if (land < 0 || land > static_cast<int>(borders::Land::Marees) || m_carnet.claimed("chef_" + std::to_string(land))) {
+		return 0;
+	}
+	auto done = 0;
+	for (auto other = 0; other <= static_cast<int>(borders::Land::Marees); other++) {
+		done += m_carnet.claimed("chef_" + std::to_string(other)) ? 1 : 0;
+	}
+	if (done == 0) {
+		return 0;
+	}
+	if (m_harderLevels[done] < 0) {
+		m_harderLevels[done] = m_battleRules->harder(done);
+	}
+	return m_harderLevels[done];
+}
+
+int WorldState::harderAt(const int x, const int y) {
+	const auto* edges = m_streamer != nullptr ? m_streamer->borders() : nullptr;
+	return edges == nullptr ? 0 : harderIn(static_cast<int>(edges->landAt(x, y)));
+}
+
+int WorldState::harder() {
+	if (outdoors()) {
+		const auto player = playerPosition();
+		if (!player) {
+			return 0;
+		}
+		const auto blockSize = static_cast<float>(m_world.getBlockSize());
+		return harderAt(static_cast<int>(player->x / blockSize), static_cast<int>(player->y / blockSize));
+	}
+	// A dungeon : a small one of a land is w_<kind>_petit_<land><which> (DungeonFiles), the others w_<kind>_<rx>_<ry>[_<floor>], in
+	// their region (the Tree in the valley, the towers in the Beyond : none) ; a room w_room_<x>_<y> at its door. The frozen lake and the
+	// haunted cave (w_lac_, w_hantee_ : between the lands) : none
+	const auto name = getMapName();
+	if (name.rfind("w_lac_", 0) == 0 || name.rfind("w_hantee_", 0) == 0) {
+		return 0;
+	}
+	const auto small = name.find("_petit_");
+	if (small != std::string::npos) {
+		const auto at = small + 7;
+		return at < name.size() && name[at] >= '0' && name[at] <= '9' ? harderIn(name[at] - '0') : 0;
+	}
+	std::vector<int> numbers;
+	std::size_t at = 0;
+	while ((at = name.find('_', at)) != std::string::npos && numbers.size() < 3) {
+		at++;
+		std::size_t end = at;
+		while (end < name.size() && (std::isdigit(static_cast<unsigned char>(name[end])) || (end == at && name[end] == '-'))) {
+			end++;
+		}
+		if (end > at && (end == name.size() || name[end] == '_')) {
+			numbers.push_back(std::stoi(name.substr(at, end - at)));
+		} else if (!numbers.empty()) {
+			break;
+		}
+	}
+	if (numbers.size() < 2) {
+		return 0;
+	}
+	if (name.rfind("w_room_", 0) == 0) {
+		return harderAt(numbers[0], numbers[1]);
+	}
+	return harderAt(numbers[0] * worldgen::Region + worldgen::Region / 2, numbers[1] * worldgen::Region + worldgen::Region / 2);
 }
 
 std::optional<ska::Point<int>> WorldState::nearestBoss() {

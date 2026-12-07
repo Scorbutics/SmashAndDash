@@ -236,6 +236,14 @@ wildLevel = function(level: int, distance: int, roll: int) : int do
 	return Math.clamp(level, 1, 100)
 end
 
+# The lands harder as their masterpieces are done (as the divine beasts of a Zelda) : the levels more of the wild Pokemon of a
+# land whose masterpiece is not done yet, "done" the masterpieces done in the other lands (0 .. 3 ; the valley, the Beyond and
+# a land whose masterpiece is done : 0). Outdoors (the spawns, the lairs, the zone) and in its dungeons (WorldState::harder)
+HarderLevels = 5
+harder = function(done: int) : int do
+	return Math.clamp(done, 0, 4) * HarderLevels
+end
+
 # The name of a zone, shown when the player comes into a zone of another name : from its level
 zoneName = function(level: int) : string do
 	if level < 10

@@ -113,7 +113,7 @@ use = function(args: string[]) do
 	end
 	if kind == "chateau"
 		GameDialog.message("Un château abandonné. Dans la cour, quelque chose garde encore les lieux...")
-		if Battle.startGraded(GUARDS[land], level + 4, "champion") == false
+		if Battle.startGraded(GUARDS[land], level + 4 + Map.harder(), "champion") == false
 			return
 		end
 		Carnet.claim(flag)

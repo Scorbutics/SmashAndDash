@@ -715,6 +715,10 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	Bind(m_builder, "zoneLevel", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.zoneLevel()) };
 	});
+	// The levels more of the wild Pokemon where the trainer is : its land harder as the masterpieces are done elsewhere (WorldState::harder)
+	Bind(m_builder, "harder", [&worldState]() {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.harder()) };
+	});
 	// The peak the trainer stands on (Places::peaks : its land, -1 : none ; Levels/season.miniska : its winter stays)
 	Bind(m_builder, "onPeak", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.onPeak()) };

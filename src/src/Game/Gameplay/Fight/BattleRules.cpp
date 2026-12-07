@@ -79,6 +79,10 @@ int BattleRules::wildLevel(int level, int distance, int roll) {
 		Value(roll) }, level)), 1, 100);
 }
 
+int BattleRules::harder(int done) {
+	return std::clamp(static_cast<int>(call(m_encountersFile, "harder", { Value(done) }, 0)), 0, 50);
+}
+
 int BattleRules::damage(int power, int attack, int defense, int level, int effectiveness, bool stab) {
 	const auto fallback = power <= 0 || effectiveness <= 0 ? 0 : std::max(1, power * effectiveness / 100);
 	return std::max(0, static_cast<int>(call(m_rulesFile, "damage", { Value(power), Value(attack),

@@ -660,11 +660,13 @@ int WildSpawner::spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rm
 	const auto dx = pos.x / blockSize - town.x;
 	const auto dy = pos.y / blockSize - town.y;
 	const auto distance = static_cast<int>(std::sqrt(static_cast<double>(dx * dx + dy * dy)));
+	const auto harder = m_state.outdoors() ? m_state.harderAt(pos.x / blockSize, pos.y / blockSize) : m_state.harder();
 	for (unsigned int i = 0; i < nbrSpawns; i++) {
 		// Between the minimum and the maximum level of the area
 		const auto levelMin = dataSpawn->get<int>("Data level_min");
 		const auto levelMax = std::max(levelMin, dataSpawn->get<int>("Data level_max"));
-		const auto level = m_state.getBattleRules().wildLevel(ska::NumberUtils::random(levelMin, levelMax), distance, ska::NumberUtils::random(0, 99));
+		// (Its land harder as the masterpieces are done elsewhere : WorldState::harderAt)
+		const auto level = std::min(100, m_state.getBattleRules().wildLevel(ska::NumberUtils::random(levelMin, levelMax), distance, ska::NumberUtils::random(0, 99)) + harder);
 		successfulSpawns += spawnOne(drawSpecies(idMob, level, { pos.x / blockSize, pos.y / blockSize }), level, pathType, { pos.x, pos.y }, angle, rmin, rmax, idBlocks) ? 1 : 0;
 		angle += static_cast<float>((2.0 * M_PI) / nbrSpawns);
 	}
@@ -742,7 +744,9 @@ void WildSpawner::update() {
 	m_guardsToPlace.clear();
 	for (const auto& guard : guards) {
 		const auto grade = GradeFromName(guard.grade);
-		const auto level = std::min(100, guard.level + m_state.getBattleRules().gradeLevel(guard.grade));
+		// (A lair, an ambush : its land harder as the masterpieces are done elsewhere, WorldState::harderAt)
+		const auto harder = m_state.outdoors() ? m_state.harderAt(guard.block.x, guard.block.y) : m_state.harder();
+		const auto level = std::min(100, guard.level + harder + m_state.getBattleRules().gradeLevel(guard.grade));
 		createWild(guard.monster, level, guard.attitude == "passive" ? 2 : 1, Bearing(guard.attitude, grade, 0, guard.lair), guard.block, std::nullopt);
 	}
 }

@@ -129,6 +129,11 @@ public:
 	std::optional<ska::Point<float>> playerPosition();
 	// The level of the zone of the player (the chunk it is in, the infinite world), 0 : none (a room, an old world)
 	int zoneLevel();
+	// The levels more of the land of a block of the world, of the player (outdoors, or the land of the dungeon it is in) : its
+	// masterpiece not done, a difficulty more for each one done elsewhere (Data/Battle/encounters.miniska harder ; 0 in the
+	// valley, the Beyond, a room)
+	int harderAt(int x, int y);
+	int harder();
 	// The player is in the world outdoors (not in a room, a floor of a dungeon)
 	bool outdoors();
 	// The wild Pokemon of the map : who comes, how, the guardians
@@ -464,6 +469,9 @@ public:
 	// The tools : the kept entities of the maps whose name starts so forgotten (Map.forget : maps written again under a game)
 	void forgetMaps(const std::string& prefix) { m_chunkEntities->forget(prefix); }
 private:
+	// The levels more of a land (borders::Land), cached by the masterpieces done (harder)
+	int harderIn(int land);
+	std::array<int, 5> m_harderLevels{ -1, -1, -1, -1, -1 };
 	std::unique_ptr<WorldStreamer> m_streamer;
 	std::unique_ptr<WildSpawner> m_wildlife;
 	std::map<std::string, std::map<std::pair<int, int>, int>> m_paperBlocks;

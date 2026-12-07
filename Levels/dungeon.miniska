@@ -1001,14 +1001,14 @@ use = function(args: string[]) do
 		end
 	else if what == "nest"
 		GameDialog.message("Un Pokémon garde son nid. Il vous défie !")
-		if fight(args, "ordinary", (args[7]: int))
+		if fight(args, "ordinary", (args[7]: int) + Map.harder())
 			Engine.setVariable(dungeon + "_help_" + args[8], 1)
 			finish(args)
 			GameDialog.message("Il vous respecte : il vous aidera ici.¤(Type " + args[8] + ")")
 		end
 	else if what == "champion"
 		GameDialog.message("Le gardien de l'étage se durcit !")
-		if fight(args, "champion", (args[7]: int))
+		if fight(args, "champion", (args[7]: int) + Map.harder())
 			Engine.setVariable(dungeon + "_champion", 1)
 			finish(args)
 			GameDialog.message("Le passage se libère.")
@@ -1035,7 +1035,7 @@ use = function(args: string[]) do
 		if small == ValleySmall
 			grade = "leader"
 		end
-		if fight(args, grade, (args[7]: int))
+		if fight(args, grade, (args[7]: int) + Map.harder())
 			finish(args)
 			Engine.setVariable(dungeon + "_done", 1)
 			# (Which one of its land : the masterpiece of the land opens once both are done, closed)
@@ -1080,7 +1080,7 @@ use = function(args: string[]) do
 		if faction == 2
 			won = fight(args, "boss", Faction.masterLevel(Party.level(0)))
 		else
-			won = fight(args, "boss", (args[7]: int))
+			won = fight(args, "boss", (args[7]: int) + Map.harder())
 		end
 		Engine.setVariable("combat_maitre", 0)
 		if won

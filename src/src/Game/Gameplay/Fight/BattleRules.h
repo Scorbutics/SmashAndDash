@@ -38,6 +38,8 @@ public:
 	// The level of a wild Pokemon on the map (Data/Battle/encounters.miniska) : "level" the one of the data of its biome,
 	// "distance" in blocks from the village where the game starts (the farther, the stronger), "roll" 0 .. 99
 	int wildLevel(int level, int distance, int roll);
+	// The levels more of a land, "done" the masterpieces done elsewhere (Data/Battle/encounters.miniska harder)
+	int harder(int done);
 	// Damage of a skill hitting a Pokemon : "effectiveness" of its type (percents), "stab" : a type of the attacker
 	int damage(int power, int attack, int defense, int level, int effectiveness, bool stab);
 	// Damage of a hit given by a wild Pokemon (the player has one Pokemon against them : softer), from its damage

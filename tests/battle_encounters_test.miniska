@@ -8,6 +8,7 @@ run = function(args: string[]) do
 	Test.equal((Encounters.wildLevel(2, 0, 50): string), "1", "1 at least")
 	Test.equal((Encounters.wildLevel(13, 400, 2): string), "13", "far away : the zone counts the distance already")
 	Test.equal((Encounters.wildLevel(130, 0, 2): string), "100", "100 at most")
+	Test.equal((Encounters.harder(0): string) + " " + (Encounters.harder(1): string) + " " + (Encounters.harder(3): string), "0 5 15", "a difficulty more for each masterpiece done elsewhere")
 	Test.equal(Encounters.zoneName(4), "Terres paisibles", "around the first village")
 	Test.equal(Encounters.zoneName(23), "Terres dangereuses", "farther")
 	Test.equal(Encounters.zoneName(70), "Terres légendaires", "the far edge")
