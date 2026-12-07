@@ -1,6 +1,7 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "ZoneBanner.h"
 #include <algorithm>
+#include <cctype>
 #include "Core/Draw/DrawableContainer.h"
 #include "../../Gameplay/World/WorldState.h"
 #include "../../Gameplay/Fight/BattleRules.h"
@@ -45,6 +46,16 @@ void ZoneBanner::refresh(unsigned int ellapsedTime) {
 		return;
 	}
 	SLOG(ska::LogLevel::Info) << "Zone : " << name << " (level " << level << ")";
+	// (A zone of this name for the first time : its jingle ; zone_<its name>, in the Carnet)
+	if (name != m_zone) {
+		auto key = std::string{ "zone_" };
+		for (const auto c : name) {
+			key += std::isalnum(static_cast<unsigned char>(c)) ? c : '_';
+		}
+		if (m_worldState.getCarnet().claim(key)) {
+			m_worldState.jingle("land");
+		}
+	}
 	m_zone = name;
 	m_level = level;
 	m_season = season;

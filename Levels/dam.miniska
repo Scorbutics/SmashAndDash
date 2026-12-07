@@ -8,6 +8,7 @@ Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Etude = import "wd:Levels/etude"
+Audio = import "bind:game.audio"
 
 # Sprites/Charsets/pnj970.png : a valve (the tides)
 Wheel = 970
@@ -31,6 +32,8 @@ turn = function(k: int) do
 		Engine.setVariable(Etude.variable(k), 1)
 	end
 	Map.shake(500, 4)
+	Audio.sound("lever")
+	Audio.sound("water_rise")
 	Etude.reload()
 	GameDialog.message("La vanne grince, l'eau change de bassin.")
 end

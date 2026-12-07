@@ -5,6 +5,7 @@ Bag = import "bind:game.inventory"
 Ui = import "wd:Data/Ui/ui"
 Recipes = import "wd:Data/Craft/recipes"
 Gallery = import "wd:Data/Ui/gallery"
+Audio = import "bind:game.audio"
 
 RowHeight = 46
 chosen = 0
@@ -107,17 +108,21 @@ open = function(workshop: bool) do
 				else
 					species = Gallery.pick()
 					if species >= 0 && Recipes.remember(chosen, species, workshop)
+						Audio.sound("craft_done")
 						Screen.notice("C'est peint ! La toile t'attend au mur de l'atelier.")
 					end
 				end
 				Screen.focus((chosen: string))
 			else if Recipes.paint(chosen, workshop)
+				Audio.sound("craft_work")
+				Audio.sound("craft_done")
 				text = "C'est peint : " + label + " !"
 				if Recipes.at(chosen).result == Recipes.Prism
 					text = "Le Prisme. Et dans sa lumière, une graine : tu saurais la peindre."
 				end
 				Screen.notice(text)
 			else
+				Audio.sound("ui_refuse")
 				Screen.notice(Recipes.refused(chosen, workshop))
 			end
 		else if event[0] == "back" || event[0] == "closed"

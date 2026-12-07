@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "DialogBox.h"
+#include "../../Audio/UiSounds.h"
 #include "LargeText.h"
 #include <algorithm>
 #include <cstdlib>
@@ -94,6 +95,10 @@ void DialogBox::show(Shown dialog, bool chained) {
 	m_complete = m_instant;
 	m_chained = chained;
 	m_answer = 0;
+	// (A box that opens : its paper ; one that follows : the page of the key that closed the last one)
+	if (!chained) {
+		UiSounds::play(UiSound::Open, 0.6F);
+	}
 	m_closedAge.reset();
 	if (!m_heldTrainer.has_value()) {
 		if (const auto* trainer = m_worldState.getEntityLocator().getEntityId(SCRIPT_ENTITY_TRAINER); trainer != nullptr) {
@@ -205,14 +210,17 @@ bool DialogBox::onKey(ska::InputKeyEvent& event) {
 	if (m_current.has_value()) {
 		if (m_current->question && written() && (pressed(ska::MoveLeft) || pressed(ska::MoveRight) || pressed(ska::MoveUp) || pressed(ska::MoveDown))) {
 			m_answer = 1 - m_answer;
+			UiSounds::play(UiSound::Cursor, 0.7F);
 		}
 		if (confirmed) {
 			if (!written()) {
 				m_complete = true;
 			} else {
+				UiSounds::play(m_current->question ? (m_answer == 0 ? UiSound::Select : UiSound::Back) : UiSound::Page, 0.6F);
 				close(!m_current->question || m_answer == 0);
 			}
 		} else if (backed && m_current->question) {
+			UiSounds::play(UiSound::Back, 0.6F);
 			close(false);
 		}
 	}

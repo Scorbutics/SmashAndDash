@@ -69,6 +69,8 @@ private:
 	std::shared_ptr<MapLooks> m_looks;
 
 	const int m_opponentScriptId;
+	// Mewtwo (Levels/white.miniska : its battle on the white tower has its music)
+	static constexpr int WhiteSpecies = 150;
 	const int m_pokemonScriptId;
 	const int m_opponentLevel;
 	const int m_pokemonExperience;

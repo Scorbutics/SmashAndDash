@@ -6,6 +6,7 @@
 #include "Game/Gameplay/World/Borders/Borders.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GameScriptModule.h"
+#include "../Audio/Sfx.h"
 #include "Scripting/Values.h"
 #include "../Gameplay/Dev/Walker.h"
 #include "Core/Dev/DevConsole.h"
@@ -564,6 +565,8 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 
 	// The block of the world of the first block of the map of the player (a block of it : the block of the world minus this)
 	Bind(m_builder, "paint", [&worldState](int radius) {
+		// (Its wash : the colours coming back)
+		Sfx::play("brush_wash", 0.7F);
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.paint(radius)) };
 	});
 	Bind(m_builder, "rarest", [&vm, &worldState]() {
@@ -991,6 +994,7 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ painted == nullptr || painted->painted(x, y) };
 	});
 	Bind(m_builder, "paintAt", [&worldState](int x, int y, int radius) {
+		Sfx::play("brush_stroke", 0.6F);
 		worldState.paintAt(x, y, static_cast<float>(radius));
 		return ska::NodeValue{};
 	});
@@ -1861,6 +1865,7 @@ AudioScriptModule::AudioScriptModule(ska::scripting::ScriptVM& vm, PokemonGameEv
 			}
 			found = m_sounds.emplace(name, std::make_unique<ska::SDLSound>(file)).first;
 		}
+		SLOG_STATIC(ska::LogLevel::Debug, AudioScriptModule) << "Sound " << name;
 		found->second->play(1.F);
 		return ska::NodeValue{};
 	});
@@ -1870,6 +1875,7 @@ AudioScriptModule::AudioScriptModule(ska::scripting::ScriptVM& vm, PokemonGameEv
 		if (file.empty()) {
 			throw std::runtime_error("no jingle \"" + name + "\" (Music/Jingles/" + name + ".ogg)");
 		}
+		SLOG_STATIC(ska::LogLevel::Info, AudioScriptModule) << "Jingle " << name;
 		auto music = ska::Music{ file };
 		auto event = ska::SoundEvent{ &music, ska::SoundEventType::PLAY_JINGLE };
 		ged.ska::Observable<ska::SoundEvent>::notifyObservers(event);

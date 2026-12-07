@@ -11,6 +11,8 @@
 #include "../../Gameplay/CustomEntityManager.h"
 #include "../../Gameplay/Control/PlayerControls.h"
 #include "../../Gameplay/Data/ScreenModel.h"
+#include "../../Audio/UiSounds.h"
+#include "../../Audio/Sfx.h"
 #include "../../Gameplay/World/WorldState.h"
 #include "../../Script/ScriptConstants.h"
 #include "../../Utils/IDs.h"
@@ -57,10 +59,12 @@ void ScriptScreen::refresh(unsigned int ellapsedTime) {
 		HoldPlayerControls(m_entities, *trainer);
 		m_heldTrainer = *trainer;
 		m_worldState.setMenuOpen(true);
+		Sfx::play("ui_book_open", 0.7F);
 	} else if (!holds && m_heldTrainer.has_value()) {
 		ReleasePlayerControls(m_entities, *m_heldTrainer);
 		m_heldTrainer.reset();
 		m_worldState.setMenuOpen(false);
+		Sfx::play("ui_book_close", 0.7F);
 	}
 	m_shown = screen.active();
 	const auto size = m_worldState.getCamera().getScreenSize();
@@ -143,11 +147,16 @@ bool ScriptScreen::onKey(ska::InputKeyEvent& event) {
 			// (At the next update : the menu does not see the same key open it)
 			m_closing = true;
 		} else if (back && !m_lastBack) {
+			UiSounds::play(UiSound::Back, 0.8F);
 			screen.back();
 		} else if (confirm && !m_lastConfirm) {
+			UiSounds::play(screen.focused().empty() ? UiSound::Page : UiSound::Select, 0.8F);
 			screen.choose();
 		} else if (dx != 0 || dy != 0) {
+			const auto before = screen.focused();
 			screen.move(dx, dx != 0 ? 0 : dy);
+			// (The focus moved ; else at its edge : a tab, a page)
+			UiSounds::play(screen.focused() != before ? UiSound::Cursor : UiSound::Tab, 0.7F);
 		}
 	}
 	const ska::InputAction held[] = { ska::InputAction::ShotSkill1, ska::InputAction::ShotSkill2, ska::InputAction::ShotSkill3, ska::InputAction::ShotSkill4 };

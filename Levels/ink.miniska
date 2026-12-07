@@ -9,6 +9,7 @@ GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
+Audio = import "bind:game.audio"
 
 # Sprites/Charsets/pnj997.png
 Mark = 997
@@ -51,6 +52,8 @@ dig = function(cx: int, cy: int, roll: int) do
 	end
 	what = buried(roll)
 	Bag.add(what[0], what[1])
+	Audio.sound("ink_reveal")
+	Audio.jingle("item")
 	entity = Engine.entity(key("encre", cx, cy))
 	if Engine.exists(entity)
 		Character.remove(entity)

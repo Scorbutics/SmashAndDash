@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "PromptBox.h"
+#include "../../Audio/UiSounds.h"
 #include "Core/Draw/DrawableContainer.h"
 #include "Core/Inputs/InputContextManager.h"
 #include "Core/Inputs/InputAction.h"
@@ -65,10 +66,15 @@ bool PromptBox::onKey(ska::InputKeyEvent& event) {
 	const auto back = actions[ska::Cancel] || actions[ska::DeleteChar];
 	auto& prompt = m_worldState.prompt();
 	if (prompt.active && m_shown && !prompt.answer.has_value()) {
+		const auto before = m_choice.selected();
 		if (m_choice.keys(event.icm)) {
+			UiSounds::play(UiSound::Select, 0.8F);
 			prompt.answer = static_cast<int>(m_choice.selected());
 		} else if (back && !m_lastBack) {
+			UiSounds::play(UiSound::Back, 0.8F);
 			prompt.answer = -1;
+		} else if (m_choice.selected() != before) {
+			UiSounds::play(UiSound::Cursor, 0.7F);
 		}
 	}
 	m_lastBack = back;

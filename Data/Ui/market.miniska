@@ -4,6 +4,7 @@ Bag = import "bind:game.inventory"
 Math = import "bind:std.native.math"
 Ui = import "wd:Data/Ui/ui"
 Peddlers = import "wd:Data/Market/peddlers"
+Audio = import "bind:game.audio"
 
 RowHeight = 46
 # The peddler the screen is of
@@ -89,14 +90,17 @@ trade = function() : bool do
 			return false
 		end
 		Bag.earn(gain)
+		Audio.sound("coins")
 		Screen.notice(Bag.name(item) + " : vendu, " + (gain: string) + " pièces.")
 		return true
 	end
 	if Bag.pay(cost(item)) == false
+		Audio.sound("ui_refuse")
 		Screen.notice("Tu n'as pas assez d'argent.")
 		return false
 	end
 	Bag.add(item, 1)
+	Audio.sound("coins")
 	Screen.notice("Acheté : " + Bag.name(item) + ".")
 	return true
 end

@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "Angler.h"
+#include "../../Audio/Sfx.h"
 #include "Core/Inputs/InputContextManager.h"
 #include "Core/ECS/Basics/Graphic/AnimationComponent.h"
 #include "Graphic/GraphicComponent.h"
@@ -47,6 +48,7 @@ bool Angler::cast(ska::Point<int> block, fishing::Plan plan) {
 	m_nibbled = false;
 	m_logged = fishing::Phase::Cast;
 	HoldPlayerControls(m_entities, *m_trainer);
+	Sfx::play("fish_cast", 0.8F);
 	// Its fishing sheet, its own kept for after
 	auto& graphic = m_entities.getComponent<ska::GraphicComponent>(*m_trainer);
 	m_sheet = graphic.animatedSprites[0];
@@ -88,16 +90,29 @@ void Angler::update(const unsigned int ms) {
 	if (m_line->nibbling() != m_nibbled) {
 		m_nibbled = m_line->nibbling();
 		if (m_nibbled) {
+			Sfx::play("fish_nibble", 0.6F);
 			SLOG(ska::LogLevel::Info) << "Fishing : a nibble";
 		}
 	}
 	if (m_line->phase() != m_logged) {
 		m_logged = m_line->phase();
 		switch (m_logged) {
-		case fishing::Phase::Wait: SLOG(ska::LogLevel::Info) << "Fishing : the float on the water"; break;
-		case fishing::Phase::Bite: SLOG(ska::LogLevel::Info) << "Fishing : it bites"; break;
-		case fishing::Phase::Leap: SLOG(ska::LogLevel::Info) << "Fishing : struck in time, it leaps out"; break;
-		case fishing::Phase::Reel: SLOG(ska::LogLevel::Info) << "Fishing : the line reeled in (" << fishing::Name(m_line->outcome()) << ")"; break;
+		case fishing::Phase::Wait:
+			Sfx::play("fish_plop", 0.7F);
+			SLOG(ska::LogLevel::Info) << "Fishing : the float on the water";
+			break;
+		case fishing::Phase::Bite:
+			Sfx::play("fish_bite");
+			SLOG(ska::LogLevel::Info) << "Fishing : it bites";
+			break;
+		case fishing::Phase::Leap:
+			Sfx::play("fish_leap");
+			SLOG(ska::LogLevel::Info) << "Fishing : struck in time, it leaps out";
+			break;
+		case fishing::Phase::Reel:
+			Sfx::play(m_line->outcome() == fishing::Outcome::Early || m_line->outcome() == fishing::Outcome::Late ? "fish_miss" : "fish_reel", 0.8F);
+			SLOG(ska::LogLevel::Info) << "Fishing : the line reeled in (" << fishing::Name(m_line->outcome()) << ")";
+			break;
 		default: break;
 		}
 	}

@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GridMovementSystem.h"
+#include "../../Audio/Sfx.h"
 #include "../World/WorldStreamer.h"
 #include "Scripting/ScriptVM.h"
 #include "../Mobs/WildPokemonComponent.h"
@@ -475,6 +476,14 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 	if (!moving && !onIce && std::abs(grid.velocity.x) + std::abs(grid.velocity.y) < 8.F) {
 		grid.velocity = {};
 	}
+	// (Let go on the ice at speed : it slides, once a slide)
+	if (controlled) {
+		const auto fast = std::abs(grid.velocity.x) + std::abs(grid.velocity.y) > blockSize * 2.F;
+		if (onIce && !moving && fast && !m_iceSliding) {
+			Sfx::play("ice_slide", 0.6F);
+		}
+		m_iceSliding = onIce && !moving && (fast || m_iceSliding) && std::abs(grid.velocity.x) + std::abs(grid.velocity.y) > 8.F;
+	}
 
 	// It stays on the map (its edges lead to the neighbouring maps by teleports on the edge blocks themselves)
 	if (m_entities.hasComponent<ska::cp::HitboxComponent>(entity)) {
@@ -683,11 +692,13 @@ void GridMovementSystem::walkSounds(ska::EntityId entity, bool running, bool stu
 		}
 	}
 
-	// Its steps when it runs on the ground (not surfing : layer 0, Levels/surf.miniska ; not in the air) : a soft one each
-	// block, the first one soon after it sets off
+	// Its steps when it walks or runs on the ground (not surfing : layer 0, Levels/surf.miniska ; not in the air) : a soft one
+	// each block (softer when it walks), the first one soon after it sets off, by what the feet are on
 	const auto& grid = m_componentAccessor.get<GridMovementComponent>(entity);
-	const auto onGround = m_componentAccessor.get<ska::PositionComponent>(entity).layer > 0 && grid.hopDuration == 0;
-	if (!running || stuck || !onGround) {
+	const auto& position = m_componentAccessor.get<ska::PositionComponent>(entity);
+	const auto onGround = position.layer > 0 && grid.hopDuration == 0;
+	const auto moving = grid.velocity.x != 0.F || grid.velocity.y != 0.F;
+	if (!moving || stuck || !onGround) {
 		m_runDistance = -1.F;
 		return;
 	}
@@ -700,7 +711,34 @@ void GridMovementSystem::walkSounds(ska::EntityId entity, bool running, bool stu
 	if (m_runDistance >= blockSize) {
 		m_runDistance -= blockSize;
 		m_runFoot = !m_runFoot;
-		m_sounds.play(m_runFoot ? MapSound::RunStep : MapSound::RunStepOther, m_runFoot ? RunStepGain : RunStepGain * 0.8F);
+		const auto gain = (running ? RunStepGain : WalkStepGain) * (m_runFoot ? 1.F : 0.8F);
+		m_sounds.step(stepGround(static_cast<int>(position.x / blockSize + 0.5F), static_cast<int>(position.y / blockSize + 0.75F)), !m_runFoot, gain);
+	}
+}
+
+StepGround GridMovementSystem::stepGround(const int x, const int y) {
+	if (!m_worldState.outdoors()) {
+		const auto kind = m_worldState.dungeonKind();
+		return kind.empty() || kind == "arbre" || kind == "atelier" ? StepGround::Wood : StepGround::Stone;
+	}
+	const auto footing = m_worldState.footing(x, y);
+	if (footing == WorldStreamer::Ice) {
+		return StepGround::Stone;
+	}
+	if (footing == WorldStreamer::Drift || m_worldState.season() == 3) {
+		return StepGround::Snow;
+	}
+	if (m_worldState.waterAt(x, y)) {
+		return StepGround::Water;
+	}
+	// (The biome : the plan of the world, coarse at the edge of the water)
+	switch (m_worldState.streamer().groundAt(x, y)) {
+	case chunks::MapGround::Desert:
+		return StepGround::Sand;
+	case chunks::MapGround::Snow:
+		return StepGround::Snow;
+	default:
+		return StepGround::Grass;
 	}
 }
 
@@ -896,6 +934,9 @@ bool GridMovementSystem::react(ska::EntityId entity, GridMovementComponent& grid
 		grid.facing = towards;
 		animation.state = towards;
 		grid.wait = NoticeDelay;
+		if (grid.reaction == GridMovementComponent::Reaction::Approach) {
+			m_sounds.play(MapSound::WildCharge, 0.5F);
+		}
 		SLOG(ska::LogLevel::Info) << "Grid : a character at block (" << std::lround(static_cast<float>(position.x) / blockSize) << ", " << std::lround(static_cast<float>(position.y) / blockSize)
 			<< ") notices the one it " << (grid.reaction == GridMovementComponent::Reaction::Approach ? "approaches" : "avoids");
 		return true;

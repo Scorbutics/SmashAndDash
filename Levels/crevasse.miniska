@@ -4,11 +4,13 @@
 # Started by the game : fall, <map>, <x>, <y>
 Map = import "bind:game.map"
 GameDialog = import "bind:game.dialog"
+Audio = import "bind:game.audio"
 
 run = function(args: string[]) do
 	if args[0] == "fall"
 		Map.shake(600, 8)
 		GameDialog.message("La neige cède sous tes pieds !")
+		Audio.sound("pit_fall")
 		Map.teleport(args[1], (args[2]: int), (args[3]: int))
 		GameDialog.message("Tu glisses le long d'une paroi de glace, jusqu'au fond d'une grotte. Une lueur bleue, au loin : la sortie doit être par là.")
 	end

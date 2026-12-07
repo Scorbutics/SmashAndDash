@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "PaletteGauge.h"
+#include "../../Audio/Sfx.h"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -42,6 +43,23 @@ void PaletteGauge::refresh(const unsigned int ellapsedTime) {
 	if (std::abs(want - m_shown) < 0.01F) {
 		m_shown = want;
 	}
+	// Its sounds : a dab used up, the palette dry (winded, a climb refused), full again
+	const auto& endurance = m_worldState.endurance();
+	const auto level = endurance.level();
+	if (m_level >= 0.F) {
+		if (std::floor(level) < std::floor(m_level) && level > 0.F) {
+			Sfx::play("palette_dab", 0.6F);
+		}
+		if ((endurance.winded() && !m_winded) || (endurance.refused() > 0 && m_refused == 0)) {
+			Sfx::play("palette_dry", 0.7F);
+		}
+		if (endurance.full() && level > m_level && m_level < static_cast<float>(endurance.dabs()) - 0.5F && !m_worldState.enduranceSafe()) {
+			Sfx::play("palette_refill", 0.5F);
+		}
+	}
+	m_level = level;
+	m_winded = endurance.winded();
+	m_refused = endurance.refused();
 }
 
 void PaletteGauge::graphicUpdate(ska::DrawableContainer& drawables) {

@@ -32,6 +32,7 @@ void CarnetNotice::refresh(unsigned int ellapsedTime) {
 	m_shown = m_waiting.front();
 	m_waiting.pop_front();
 	m_age = 0;
+	m_worldState.jingle("carnet");
 	const auto species = m_shown->first;
 	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(species) + ".ini" };
 	m_name = data.exists("Description name") ? data.get<std::string>("Description name") : "?";

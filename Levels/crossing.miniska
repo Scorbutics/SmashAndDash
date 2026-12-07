@@ -15,6 +15,7 @@ Carnet = import "bind:game.carnet"
 Season = import "wd:Levels/season"
 Hints = import "wd:Levels/hints"
 Notes = import "wd:Levels/notes"
+Audio = import "bind:game.audio"
 
 # Sprites/Charsets/pnj991.png (the old stone of the moats)
 Stone = 991
@@ -66,6 +67,7 @@ paint = function(k: int, tints: int, season: int) do
 		Bag.remove(Drops + season, 1)
 		Carnet.claim(paid)
 	end
+	Audio.sound("stone_tint")
 	Engine.setVariable(variable(k), season + 1)
 	reload()
 	if needs(tints, season)

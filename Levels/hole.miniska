@@ -9,6 +9,7 @@ Character = import "bind:game.character"
 Map = import "bind:game.map"
 Battle = import "bind:game.battle"
 Bag = import "bind:game.inventory"
+Audio = import "bind:game.audio"
 
 Heart = 1057
 # What its restless colour becomes once fought (by its place) : Tadmorv, Smogo, Grotadmorv, Smogogo
@@ -51,6 +52,7 @@ fight = function(x: int, y: int, level: int) do
 		return
 	end
 	Engine.setVariable(name(x, y), 1)
+	Audio.jingle("item")
 	for(s = 0
 	 s < 4
 	 s = s + 1) do

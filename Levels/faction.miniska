@@ -14,6 +14,7 @@ Party = import "bind:game.party"
 Battle = import "bind:game.battle"
 Envoys = import "wd:Levels/envoys"
 Notes = import "wd:Levels/notes"
+Audio = import "bind:game.audio"
 
 # The themes : their rival is the one across the list
 NAMES = ["Les Pinceaux", "Les Racines", "Les Forges", "Les Marées"]
@@ -180,6 +181,7 @@ promote = function(faction: int) do
 		if Carnet.claim("rang_" + (faction: string) + "_" + (k: string))
 			Bag.add(1, 2 * k)
 			Bag.add(2, 4 * k)
+			Audio.jingle("keyitem")
 			lesson(faction, k)
 			GameDialog.message(NAMES[faction] + " : te voilà " + RANKS[k] + " !¤Tu reçois " + ((2 * k): string) + " " + Bag.name(1) + " et " + ((4 * k): string) + " " + Bag.name(2) + ".")
 		end
@@ -194,6 +196,7 @@ complete = function(faction: int, place: string) do
 	mark("rep_" + (faction: string) + "_")
 	pay = 200 + 150 * rank(reputation(faction))
 	Bag.earn(pay)
+	Audio.jingle("envoy")
 	GameDialog.message("Merci ! " + NAMES[faction] + " s'en souviendront. (+" + (pay: string) + " pièces)¤Réputation : " + (reputation(faction): string) + ". " + NAMES[rival(faction)] + " l'apprendront aussi...")
 	promote(faction)
 end
@@ -288,6 +291,7 @@ talk = function(map: string, faction: int, roll: int) do
 	if fulfil(faction, roll, done)
 		complete(faction, prefix + (done: string))
 		if done + 1 >= Tasks
+			Audio.jingle("envoy_all")
 			GameDialog.message("C'est tout ce que nous avions à te demander ici. " + nextEnvoy())
 		end
 	end

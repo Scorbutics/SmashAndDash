@@ -11,6 +11,7 @@ Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Ground = import "wd:Levels/ground"
 Notes = import "wd:Levels/notes"
+Audio = import "bind:game.audio"
 
 # Sprites/Charsets : an easel, its canvas white ; painted (the ones of the Croquis) ; 921 : nothing drawn, it blocks (the tarp of the picture)
 White = 943
@@ -72,6 +73,7 @@ use = function(args: string[]) do
 	end
 	Bag.remove(pigment, 1)
 	Carnet.claim("palette_" + (land: string))
+	Audio.jingle("dab")
 	canvas = Engine.entity("campement_" + (land: string))
 	if Engine.exists(canvas)
 		Character.setSprite(canvas, 0 - Painted, false)

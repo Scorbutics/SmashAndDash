@@ -8,6 +8,7 @@ GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Bag = import "bind:game.inventory"
 Season = import "wd:Levels/season"
+Audio = import "bind:game.audio"
 
 Seed = 19
 # Sprites/Charsets/pnj991.png
@@ -31,6 +32,7 @@ plant = function() : bool do
 		return false
 	end
 	Bag.remove(Seed, 1)
+	Audio.sound("seed_grow")
 	return true
 end
 

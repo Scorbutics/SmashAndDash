@@ -7,6 +7,7 @@ Character = import "bind:game.character"
 Map = import "bind:game.map"
 Cave = import "wd:Levels/cave"
 Mouth = import "wd:Levels/cave_mouth"
+Audio = import "bind:game.audio"
 
 # It may go : the room cleared, or by the door it came in
 open = function(door: int) : bool do
@@ -32,6 +33,7 @@ run = function(args: string[]) do
 		return
 	end
 	if args[0] == "through"
+		Audio.sound("door_in")
 		Map.teleport(args[2], (args[3]: int), (args[4]: int))
 		Map.waitTransition()
 	else if args[0] == "out"

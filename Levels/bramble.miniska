@@ -10,6 +10,7 @@ GameDialog = import "bind:game.dialog"
 Bag = import "bind:game.inventory"
 Abilities = import "wd:Levels/abilities"
 Notes = import "wd:Levels/notes"
+Audio = import "bind:game.audio"
 
 # Sprites/Charsets/pnj1062 : a bramble bush (tools/assets/abilities3d.sh)
 Sprite = 1062
@@ -62,6 +63,7 @@ use = function(x: int, y: int) do
 		end
 		return
 	end
+	Audio.sound("cut_bramble")
 	GameDialog.message("La serpe tranche, le Pokémon Plante écarte les tiges : les ronces tombent.")
 	Engine.setVariable(name(x, y), 1)
 	for(k = 0

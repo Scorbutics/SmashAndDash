@@ -230,7 +230,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 					fighter.statusBurst = FighterComponent::StatusBurstDuration;
 					SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " gets " << given;
 					MarkText(entities, stage, target, rules.statusMark(StatusKey(status)), 2);
-					stage.sound(BattleSound::Status);
+					stage.sound(StatusSound(StatusKey(status)));
 					reported(SkillEffect::Kind::Status, target, status);
 				}
 			}
@@ -266,6 +266,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 			if (gain > 0 && healed.hp > 0) {
 				healed.hp = std::min(healed.maxHp, healed.hp + gain);
 				MarkText(entities, stage, user, rules.mark("heal", gain), 1);
+				stage.sound(BattleSound::Heal);
 			} else {
 				MarkText(entities, stage, user, rules.mark("fails"), 1);
 			}
@@ -278,6 +279,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 				SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (self.player ? "the pokemon of the player" : "a wild pokemon") << " is cured of " << StatusKey(self.status);
 				self.clearStatus();
 				MarkText(entities, stage, user, rules.mark("cured"), 1);
+				stage.sound(BattleSound::Heal);
 				mended = true;
 			}
 			const auto percent = skill.rest ? 100 : (skill.heal > 0 ? skill.heal : (skill.healBy.empty() ? 0 : rules.healBy(skill.healBy, stage.season)));
@@ -286,6 +288,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 				healed.hp += gain;
 				SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (self.player ? "the pokemon of the player" : "a wild pokemon") << " heals " << gain << " (" << percent << "%)";
 				MarkText(entities, stage, user, rules.mark("heal", gain), 1);
+				stage.sound(BattleSound::Heal);
 				mended = true;
 			}
 			if (skill.root > 0) {

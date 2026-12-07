@@ -11,6 +11,7 @@ Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Abilities = import "wd:Levels/abilities"
 Notes = import "wd:Levels/notes"
+Audio = import "bind:game.audio"
 
 # Sprites/Charsets : the boulder (pnj1063), its hollow open (pnj1064) ; tools/assets/abilities3d.sh
 Boulder = 1063
@@ -53,6 +54,7 @@ use = function(x: int, y: int) do
 			find = FINDS[((x * 11 + y * 5) % FINDS.size() + FINDS.size()) % FINDS.size()]
 			Bag.add(Ore, 2)
 			Bag.add(find, 1)
+			Audio.jingle("item")
 			GameDialog.message("Au fond du creux : 2 " + Bag.name(Ore) + " et " + Bag.name(find) + " !")
 		else
 			GameDialog.message("Le creux est vide.")
@@ -66,6 +68,7 @@ use = function(x: int, y: int) do
 		end
 		return
 	end
+	Audio.sound("break_boulder")
 	GameDialog.message("Le marteau frappe la fente, le Pokémon pousse : le rocher éclate.")
 	Engine.setVariable(name(x, y), 1)
 	rock = Engine.entity(name(x, y))

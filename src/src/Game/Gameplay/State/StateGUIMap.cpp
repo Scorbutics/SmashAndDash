@@ -15,7 +15,8 @@ StateGUIMap::StateGUIMap(CustomEntityManager& em, PokemonGameEventDispatcher& ge
 	m_ink(worldState),
 	m_palette(worldState),
 	m_air(worldState),
-	m_storm(worldState) {
+	m_storm(worldState),
+	m_ambience(worldState) {
 }
 
 void StateGUIMap::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawables) {
@@ -48,4 +49,5 @@ void StateGUIMap::onEventUpdate(unsigned int ellapsedTime) {
 	m_palette.refresh(ellapsedTime);
 	m_air.refresh(ellapsedTime);
 	m_storm.refresh(ellapsedTime);
+	m_ambience.refresh(ellapsedTime);
 }

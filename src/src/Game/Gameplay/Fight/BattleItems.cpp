@@ -40,7 +40,7 @@ int HealFighter(ska::EntityManager& entities, BattleStage& stage, BattleRules& r
 	bc.hp += healed;
 	bag.remove(item, 1);
 	MarkText(entities, stage, fighter, rules.mark("heal", healed), 1);
-	stage.sound(BattleSound::Status);
+	stage.sound(BattleSound::Heal);
 	return healed;
 }
 

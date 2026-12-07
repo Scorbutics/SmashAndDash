@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "TrapSystem.h"
+#include "../../../Audio/Sfx.h"
 #include <algorithm>
 #include <cmath>
 #include "Core/ECS/Basics/Physic/CollidableComponent.h"
@@ -90,6 +91,10 @@ void TrapSystem::refresh(const unsigned int ellapsedTime) {
 	effect.flash = m_hurt < SafeTime && (m_hurt / 90) % 2 == 0 ? 150 : 0;
 	// (The safe time is for what hurts : a gap of bare paper puts back each time, else who holds a key walks across while it blinks)
 	if (touched && (m_hurt >= SafeTime || !hurt) && m_worldState.trainerControlled()) {
+		// (Its sound once : a gap of bare paper puts back again and again in a row)
+		if (hurt || m_hurt >= SafeTime) {
+			Sfx::play(hurt ? "trap_spring" : "pit_fall", 0.8F);
+		}
 		m_hurt = 0;
 		m_worldState.getCamera().shake(180, 5);
 		if (m_safe.has_value()) {

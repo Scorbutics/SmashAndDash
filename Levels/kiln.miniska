@@ -8,6 +8,7 @@ Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Etude = import "wd:Levels/etude"
+Audio = import "bind:game.audio"
 
 # Sprites/Charsets : the brazier, cold and lit (Levels/brazier.miniska)
 Cold = 989
@@ -48,6 +49,7 @@ use = function(k: int) do
 	Engine.setVariable(Etude.variable(k), 1)
 	Character.setSprite(Engine.entity(named(k)), 0 - Lit, true)
 	Map.shake(400, 3)
+	Audio.sound("kiln_roar")
 	Etude.reload()
 	GameDialog.message("Le four ronfle. Les ronces des Forges s'embrasent et tombent en cendres.")
 end

@@ -15,6 +15,7 @@
 #include "../../Graphic/GUI/PaletteGauge.h"
 #include "../../Graphic/GUI/SeasonAir.h"
 #include "../../Graphic/GUI/StormAir.h"
+#include "../../Audio/Ambience.h"
 
 class WorldState;
 
@@ -44,4 +45,5 @@ private:
 	PaletteGauge m_palette;
 	SeasonAir m_air;
 	StormAir m_storm;
+	Ambience m_ambience;
 };

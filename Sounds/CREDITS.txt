@@ -3,9 +3,14 @@ strings, tables of partials and noise (no sample to credit) ; their instruments 
 
 - tools/assets/audio.py : the clash (clash_*), the pokeball (clash_ball_*), the bond (bond_*), the encounter
   (battle_encounter.wav), the steps of the run, the bump of a wall, the jump and its landing (map_*), Music/clash.ogg.
-- tools/assets/music.py : the musics (Music/title, tree, village, battle, champion, boss, cave) and the jingles
-  (Music/Jingles), after the author's own pieces (their harmony, shapes and builds).
+- tools/assets/music.py : the musics (Music/*.ogg but clash and Greencity : the title, the places, the dungeons, the battles,
+  the storm, the Beyond, the Etudes, the white tower, the ending) and the jingles (Music/Jingles), after the author's own
+  pieces (their harmony, shapes and builds).
 - tools/assets/battle_sounds.py : a statistic rises, falls (battle_stat_up.wav, battle_stat_down.wav).
+- tools/assets/sfx.py : the steps by ground (step_*), the map, the paint, the abilities, the puzzles, the fishing (fish_*), the
+  interface (ui_*), the crafting, the wild Pokemon (wild_*), the casts by type (cast_*), the battle feedbacks and statuses
+  (battle_super, weak, dodge, heal, flee, exp, status_*), the ambient loops (Ambient/*.ogg) and the cries of the 151
+  species (Cries/<id>.ogg, from their weight, types and evolution line).
 - tools/assets/storm.py : the thunder of the storms (storm_thunder.wav).
 - the other battle_*.wav (cast, hit, strong hit, guard, status, dash, K.O.) : made from waves too (2026-11-22).
 

@@ -100,6 +100,7 @@ public:
 	static constexpr unsigned int BumpDelay = 90;
 	static constexpr unsigned int BumpRepeat = 420;
 	static constexpr float RunStepGain = 0.3F;
+	static constexpr float WalkStepGain = 0.18F;
 
 	GridMovementSystem(ska::EntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
 	~GridMovementSystem() override = default;
@@ -142,6 +143,8 @@ private:
 	bool step(ska::EntityId entity, GridMovementComponent& grid, int direction, unsigned int duration);
 	// The sounds of the free walk of the player : its steps when it runs, the bump of the wall it is stuck against
 	void walkSounds(ska::EntityId entity, bool running, bool stuck, unsigned int ellapsedTime);
+	// What the feet are on at a block of the world (the steps)
+	StepGround stepGround(int x, int y);
 	// The next forced step (GridMovementComponent::forcedSteps), through the obstacles
 	void forcedStep(ska::EntityId entity, GridMovementComponent& grid);
 
@@ -162,6 +165,8 @@ private:
 	// has been stuck against a wall since the last bump (ms, -1 : not stuck)
 	float m_runDistance = -1.F;
 	bool m_runFoot = false;
+	// Sliding on the ice (its sound, once a slide)
+	bool m_iceSliding = false;
 	int m_stuckTime = -1;
 	// The start of a new game : the edge of the village told, not before this many ms again
 	unsigned int m_fenceTold = 0;

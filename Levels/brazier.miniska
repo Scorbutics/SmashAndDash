@@ -9,6 +9,7 @@ Map = import "bind:game.map"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Craft = import "wd:Data/Ui/craft"
+Audio = import "bind:game.audio"
 
 # Sprites/Charsets : cold, lit
 Cold = 989
@@ -184,6 +185,7 @@ use = function(x: int, y: int) do
 			return
 		end
 		Carnet.claim(mark(x, y))
+		Audio.sound("brazier_light")
 		Map.shake(300, 3)
 		entity = Engine.entity(named(x, y))
 		if Engine.exists(entity)

@@ -11,6 +11,7 @@
 #include "Graphic/System/CameraFixedStrategy.h"
 #include "../World/WorldState.h"
 #include "StateFight.h"
+#include "../../Audio/Sfx.h"
 #include "../../Graphic/MapLooks.h"
 #include <optional>
 #include "../World/ChunkOwnedComponent.h"
@@ -323,7 +324,15 @@ void StateFight::queueIntro() {
 	const auto gap = static_cast<int>(std::lround((std::abs(static_cast<float>(trainerPosition.x - opponentPosition.x)) + std::abs(static_cast<float>(trainerPosition.y - opponentPosition.y))) / blockPixels));
 	// The encounter : its sound and the music of the battle (by the grade of the wild Pokemon, Data/Music/music.ini), as the battle starts
 	m_sounds.play(BattleSound::Encounter);
-	const auto battleMusic = m_worldState.musics().battle(m_opponentGrade, !m_companionGrades.empty());
+	// (Its cry : Sounds/Cries/<species>.ogg, tools/assets/sfx.py)
+	Sfx::play("Cries/" + std::to_string(m_opponentScriptId), 0.8F);
+	// (The guardian of a small dungeon : its own ; Mewtwo on the white tower : the white one)
+	auto battleMusic = m_worldState.musics().battle(m_opponentGrade, !m_companionGrades.empty());
+	if (m_opponentScriptId == WhiteSpecies && !m_worldState.musics().named("white").empty()) {
+		battleMusic = m_worldState.musics().named("white");
+	} else if (m_opponentGrade == Grade::Boss && m_worldState.getMapName().find("_petit") != std::string::npos && !m_worldState.musics().named("guardian").empty()) {
+		battleMusic = m_worldState.musics().named("guardian");
+	}
 	if (!battleMusic.empty()) {
 		auto music = ska::Music{ battleMusic };
 		auto event = ska::SoundEvent{ &music, ska::SoundEventType::PUSH_MUSIC };
@@ -335,6 +344,11 @@ void StateFight::queueIntro() {
 	}
 	queueTask(std::make_unique<DialogTransition>(0, m_entityManager, m_eventDispatcher, m_trainerId, StepMessage(m_worldState, "intro", m_descriptor.getName(), "Un " + m_descriptor.getName() + " sauvage apparaît !")));
 	queueTask(std::make_unique<PokeballTransition>(m_entityManager, [this]() { return throwPath(); }, m_landing));
+	// (The Pokemon of the player out of its ball : its cry)
+	queueTask(std::make_unique<ska::RunnableLambda>([this]() {
+		Sfx::play("Cries/" + std::to_string(m_pokemonScriptId), 0.7F);
+		return false;
+	}));
 	queueTask(m_loader.load());
 }
 
@@ -582,6 +596,7 @@ bool StateFight::switchTo(int index) {
 	state = fresh;
 	m_stage.playerSerial++;
 	m_stage.sound(BattleSound::BallOpen);
+	Sfx::play("Cries/" + std::to_string(member->id), 0.7F);
 	SLOG(ska::LogLevel::Info) << "Battle : " << "the trainer switches to the pokemon " << member->id << " (the place " << index << " of the team)";
 	return true;
 }

@@ -13,6 +13,7 @@ Battle = import "bind:game.battle"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Party = import "bind:game.party"
+Audio = import "bind:game.audio"
 
 Scraper = 47
 # The grate over the way down of a roof, while the duel lasts (Levels/roof.miniska)
@@ -123,6 +124,8 @@ rise = function(dungeon: string, level: int) do
 		GameDialog.message("Mewtwo te regarde partir. Il t'attend.")
 	end
 	if Carnet.stage(Painted) >= Fought && Carnet.claim("mew")
+		# (The end : its music, until the trainer leaves the roof)
+		Audio.music("ending")
 		Carnet.see(Last)
 		GameDialog.message("Dans ton Carnet, la dernière page n'était pas blanche : un trait léger, à peine visible.¤Un petit être rose, qui rit. Mew.")
 		# (The end : the borders drawn on, World/WorldStreamer)

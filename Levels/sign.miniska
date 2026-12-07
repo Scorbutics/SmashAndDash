@@ -6,6 +6,7 @@ GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Engine = import "bind:ska.engine"
 Hints = import "wd:Levels/hints"
+Audio = import "bind:game.audio"
 
 # The rumour of a boss there ("" : none)
 rumour = function(direction: int[]) : string do
@@ -24,5 +25,6 @@ run = function(args: string[]) do
 		Map.paint(26)
 	end
 	# (Its name only : the rumours of the roads are told by the travellers, Levels/people.miniska)
+	Audio.sound("ui_paper")
 	GameDialog.message(args[0])
 end

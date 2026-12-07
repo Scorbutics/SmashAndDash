@@ -10,6 +10,7 @@ Map = import "bind:game.map"
 Ground = import "wd:Levels/ground"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
+Audio = import "bind:game.audio"
 
 # Sprites/Charsets : by biome (0 meadow, 1 woods, 2 snow, 3 desert) ; cut
 Shrub = 992
@@ -107,6 +108,7 @@ use = function(cx: int, cy: int, biome: int) do
 		return
 	end
 	n = taken()
+	Audio.sound("shrub_pick")
 	Carnet.claim("taille_" + (n: string))
 	Carnet.claim("coupe_" + (cx: string) + "_" + (cy: string) + "_" + (n: string))
 	entity = Engine.entity("arbuste_" + (cx: string) + "_" + (cy: string))

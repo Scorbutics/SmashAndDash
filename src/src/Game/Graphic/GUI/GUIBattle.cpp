@@ -788,6 +788,7 @@ void GUIBattle::feedOutro() {
 	}
 	const auto time = m_stage.phaseTime();
 	if (time < OutroCardDelay) {
+		m_experienceTick = 0;
 		return;
 	}
 	m_outroShown = true;
@@ -803,6 +804,11 @@ void GUIBattle::feedOutro() {
 
 	const auto fill = std::clamp(static_cast<float>(static_cast<int>(time) - static_cast<int>(OutroBarDelay)) / static_cast<float>(OutroBarDuration), 0.F, 1.F);
 	const auto eased = 1.F - (1.F - fill) * (1.F - fill);
+	// (It ticks while it fills)
+	if (fill > 0.F && fill < 1.F && time >= m_experienceTick) {
+		m_experienceTick = time + 70;
+		m_stage.sound(BattleSound::Experience);
+	}
 	const auto before = static_cast<float>(outro.levelBefore) + outro.progressBefore;
 	const auto after = static_cast<float>(outro.levelAfter) + outro.progressAfter;
 	const auto value = before + (after - before) * eased;

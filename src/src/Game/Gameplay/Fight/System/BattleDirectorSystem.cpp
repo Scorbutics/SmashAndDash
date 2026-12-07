@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "BattleDirectorSystem.h"
+#include "../../../Audio/Sfx.h"
 #include "../BattleEffects.h"
 #include <algorithm>
 #include "Base/Values/Numbers/NumberUtils.h"
@@ -311,6 +312,7 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 				}
 				if (team == 0 ? m_stage.canFlee : others == 0) {
 					m_stage.changePhase(BattlePhase::Fled);
+					Sfx::play("teleport", 0.8F);
 					runStep({ team == 0 ? "fled" : "escaped", name(who) });
 					SLOG(ska::LogLevel::Info) << "Battle : " << (team == 0 ? "the player flees" : "the wild pokemon escapes") << " by Téléport";
 				} else {
@@ -320,6 +322,7 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 		}
 		if (m_stage.phase() == BattlePhase::Fight && m_stage.canFlee && present(m_stage.player) && m_componentAccessor.get<FighterComponent>(m_stage.player).outside >= m_stage.fleeDelay) {
 			m_stage.changePhase(BattlePhase::Fled);
+			m_stage.sound(BattleSound::Flee);
 			runStep({ "fled", name(m_stage.player) });
 			SLOG(ska::LogLevel::Info) << "Battle : the player flees, " << m_componentAccessor.get<FighterComponent>(m_stage.player).outside << " ms out of the arena";
 		}

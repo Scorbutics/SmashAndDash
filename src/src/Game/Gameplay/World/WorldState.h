@@ -326,6 +326,12 @@ public:
 	const Musics& musics() const { return m_musics; }
 	// The music now, in place of the one of the map, until another map (a scene : Audio.music ; "" : the one of the map again)
 	void playMusic(const std::string& file);
+	// The music of where the player is changes (outdoors : a storm near, the Beyond, an Etude : Audio/Ambience) : played, faded in ; the
+	// one a battle comes back to
+	void placeMusic(const std::string& file);
+	const std::string& placeMusicFile() const { return m_placeMusic; }
+	// A jingle of Music/Jingles (its name), the music lowered meanwhile ; missing : nothing
+	void jingle(const std::string& name);
 
 	// The world painted, when it was saved last (ms)
 	chunks::Painted m_painted;
@@ -400,6 +406,8 @@ public:
 	// The endurance of the trainer (Control/Endurance : its palette, PaletteGauge) ; the gait of its last step (GridMovementSystem : 0 still,
 	// 1 walking, 2 running), read once by updateEndurance ; its palette shown (not full, a climb refused ; never indoors nor in a village)
 	Endurance& endurance() { return m_endurance; }
+	// Indoors, in a village : the palette is kept full
+	bool enduranceSafe() const { return m_enduranceSafe; }
 	void trainerGait(int gait) { m_trainerGait = std::max(m_trainerGait, gait); }
 	bool enduranceShown();
 	// The carnet de route (Chunks/Journey) : what is painted around the player, a picture of width x height pixels, scale blocks a pixel ;
@@ -425,6 +433,8 @@ public:
 	std::optional<ska::Point<int>> nearestBoss();
 	// A block a wild Pokemon can stand on : no wall, nobody there, on land (water : the water, a swimmer)
 	bool freeBlock(int x, int y, bool water = false);
+	// A block of the world is water (its ground tile ; outside the map loaded : no)
+	bool waterAt(int x, int y) const { return waterBlock(x, y); }
 	bool waterBlock(int x, int y) const;
 	// Another world (the outdoors from a door, a room) : the map, the block of the player in it (none : the one of the
 	// save). The block of the player in the world is given
@@ -453,6 +463,7 @@ private:
 	Musics m_musics;
 	std::vector<Wash> m_washes;
 	ska::Music m_worldBGM;
+	std::string m_placeMusic;
 
 	ska::GraphicSystem* m_graphicSystem = nullptr;
 	ska::ShadowSystem* m_shadowSystem = nullptr;

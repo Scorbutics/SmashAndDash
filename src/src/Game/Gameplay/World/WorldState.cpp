@@ -1662,7 +1662,8 @@ ska::Point<int> WorldState::reinit(const std::string& map, const std::optional<s
 
 	const auto wet = m_firstState ? ska::WorldEventType::WORLD_CREATE : ska::WorldEventType::WORLD_CHANGE;
 	// With the music of the place (Data/Music/music.ini) : the sound module plays it, faded into the one played
-	m_worldBGM = ska::Music{ m_musics.place(map) };
+	m_placeMusic = m_musics.place(map);
+	m_worldBGM = ska::Music{ m_placeMusic };
 	auto we = ska::WorldEvent{ wet, m_worldBGM };
 	we.blocksWidth = m_world.getBlocksX();
 	we.blocksHeight = m_world.getBlocksY();
@@ -1802,6 +1803,27 @@ void WorldState::react(GridMovementComponent& grid, WildPokemonComponent::Attitu
 	const auto fearful = attitude == WildPokemonComponent::Attitude::Fearful;
 	const auto runs = trainerRuns() ? 1 : 0;
 	ReactToPlayer(grid, attitude, trainer, fearful ? m_flightStep[runs] : m_chargeStep[runs], fearful ? m_flightSight : sight);
+}
+
+void WorldState::placeMusic(const std::string& file) {
+	if (file.empty() || file == m_placeMusic) {
+		return;
+	}
+	SLOG(ska::LogLevel::Info) << "Music of the place : " << file;
+	m_placeMusic = file;
+	m_worldBGM = ska::Music{ file };
+	playMusic("");
+}
+
+void WorldState::jingle(const std::string& name) {
+	const auto file = Musics::jingle(name);
+	if (file.empty()) {
+		return;
+	}
+	SLOG(ska::LogLevel::Info) << "Jingle " << name;
+	auto music = ska::Music{ file };
+	auto event = ska::SoundEvent{ &music, ska::SoundEventType::PLAY_JINGLE };
+	m_eventDispatcher.ska::Observable<ska::SoundEvent>::notifyObservers(event);
 }
 
 void WorldState::playMusic(const std::string& file) {

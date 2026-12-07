@@ -38,4 +38,8 @@ private:
 	unsigned int m_time = 0;
 	// 0 hidden .. 1 in place
 	float m_shown = 0.F;
+	// What the palette was (its sounds) ; -1 : not seen yet
+	float m_level = -1.F;
+	bool m_winded = false;
+	unsigned int m_refused = 0;
 };

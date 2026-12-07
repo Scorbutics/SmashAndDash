@@ -58,6 +58,13 @@ void ArrivalSystem::refresh(unsigned int ellapsedTime) {
 		if (arrival.elapsed > arrival.wait + arrival.duration) {
 			continue; // arrived, removed at the end of the frame
 		}
+		// (Its hideout rustles ; a bird's wings as it comes into sight)
+		if (arrival.elapsed == 0 && (arrival.kind == ArrivalComponent::Kind::Emerge || arrival.kind == ArrivalComponent::Kind::Drop)) {
+			m_sounds.play(MapSound::WildRustle, 0.45F);
+		}
+		if (arrival.kind == ArrivalComponent::Kind::Land && arrival.elapsed <= arrival.wait && arrival.elapsed + ellapsedTime > arrival.wait) {
+			m_sounds.play(MapSound::WildWings, 0.45F);
+		}
 		arrival.elapsed += ellapsedTime;
 		const auto t = arrival.progress();
 

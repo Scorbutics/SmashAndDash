@@ -18,6 +18,7 @@ Carnet = import "bind:game.carnet"
 Bag = import "bind:game.inventory"
 Hints = import "wd:Levels/hints"
 Envoys = import "wd:Levels/envoys"
+Audio = import "bind:game.audio"
 
 Prefix = "note_"
 
@@ -26,7 +27,11 @@ remember = function(what: string) : bool do
 	if what.size() == 0
 		return false
 	end
-	return Carnet.claim(Prefix + what)
+	if Carnet.claim(Prefix + what)
+		Audio.sound("ui_note")
+		return true
+	end
+	return false
 end
 
 # The k-th part of a name cut by "_" (croquis_2 : 1 is 2)

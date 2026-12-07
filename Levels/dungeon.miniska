@@ -337,6 +337,7 @@ end
 
 solve = function(args: string[]) do
 	Engine.setVariable(args[4] + "_solved_" + args[5], 1)
+	Audio.sound("puzzle_solve")
 	GameDialog.message("Quelque chose se déverrouille dans la pièce !")
 end
 
@@ -702,6 +703,7 @@ use = function(args: string[]) do
 		end
 		k = (args[6]: int)
 		state = touch(lanterns(args), k)
+		Audio.sound("lantern_light")
 		Engine.setVariable(args[4] + "_lanterns_" + args[5], state + 1)
 		for(i = k - 1
 		 i <= k + 1
@@ -718,6 +720,7 @@ use = function(args: string[]) do
 			return
 		end
 		dials = turn(kept(args, "dials", 111), (args[6]: int))
+		Audio.sound("switch")
 		Engine.setVariable(dungeon + "_dials_" + args[5], dials + 1)
 		Character.setSprite(Engine.entity(name(args)), -944 - digit(dials, (args[6]: int), 3), false)
 	else if what == "furnace"
@@ -728,6 +731,7 @@ use = function(args: string[]) do
 		if count == 3
 			solve(args)
 		else
+			Audio.sound("kiln_roar")
 			GameDialog.message("Le fourneau gronde : " + (count: string) + " sur 3.")
 		end
 	else if what == "shell"
@@ -797,6 +801,7 @@ use = function(args: string[]) do
 		else if good
 			GameDialog.message("La bonne couleur !")
 		else
+			Audio.sound("ui_refuse")
 			GameDialog.message("Une bouillie grise... Tout est à refaire.")
 		end
 	else if what == "crate"
@@ -828,6 +833,7 @@ use = function(args: string[]) do
 		if basin(state, 0) == (args[7]: int)
 			solve(args)
 		else
+			Audio.sound("water_rise")
 			GameDialog.message("La marée passe. Grand : " + (basin(state, 0): string) + ", moyen : " + (basin(state, 1): string) + ", petit : " + (basin(state, 2): string) + ".")
 		end
 	else if what == "canvas"
@@ -848,6 +854,7 @@ use = function(args: string[]) do
 			end
 		end
 		if wiped
+			Audio.sound("ui_refuse")
 			GameDialog.message("Le trait se brise : la couleur s'efface, sauf la première toile.")
 		else if state / 16 == 511
 			solve(args)
@@ -883,6 +890,7 @@ use = function(args: string[]) do
 		Engine.wait(300)
 		Character.setSprite(entity, sprite(args), false)
 		if now == 0
+			Audio.sound("ui_refuse")
 			GameDialog.message("Fausse note... La fleur blanche connaît la chanson.")
 		else if now == SongLength
 			solve(args)
@@ -916,31 +924,39 @@ use = function(args: string[]) do
 	else if what == "key"
 		Engine.setVariable(dungeon + "_keys", Engine.variable(dungeon + "_keys") + 1)
 		finish(args)
+		Audio.jingle("item")
 		GameDialog.message("Vous trouvez une petite clé !")
 	else if what == "bosskey"
 		Engine.setVariable(dungeon + "_bigkey", 1)
 		finish(args)
+		Audio.jingle("keyitem")
 		GameDialog.message("Vous trouvez la grande clé !")
 	else if what == "door"
 		keys = Engine.variable(dungeon + "_keys")
 		if keys > 0
 			Engine.setVariable(dungeon + "_keys", keys - 1)
 			finish(args)
+			Audio.sound("lock_open")
 			GameDialog.message("La petite clé ouvre la porte.")
 		else
+			Audio.sound("ui_refuse")
 			GameDialog.message("La porte est fermée à clé.")
 		end
 	else if what == "bossdoor"
 		if Engine.variable(dungeon + "_bigkey") != 0
 			finish(args)
+			Audio.sound("boss_door")
 			GameDialog.message("La grande clé tourne. Quelque chose d'énorme respire derrière...")
 		else
+			Audio.sound("ui_refuse")
 			GameDialog.message("Une porte énorme. Il lui faut une grande clé.")
 		end
 	else if what == "gate"
 		if over(args)
+			Audio.sound("gate_open")
 			GameDialog.message("Le sceau s'est relâché : le passage s'ouvre.")
 		else
+			Audio.sound("ui_refuse")
 			GameDialog.message("Le passage est scellé : le gardien de cet étage le retient.")
 		end
 	else if what == "obstacle" && Abilities.inDungeon(args[6])
@@ -959,6 +975,7 @@ use = function(args: string[]) do
 			GameDialog.message(Abilities.blocked(args[6]) + "¤" + lacks)
 		else if who == "" && Abilities.typesOf(args[6]).size() > 0
 			# (Its land mastered : the tool alone)
+			Audio.sound("gate_open")
 			GameDialog.message("D'un geste appris du maître, " + Bag.name(Abilities.toolOf(args[6])) + " suffit : le passage s'ouvre !")
 			finish(args)
 		else
@@ -976,6 +993,7 @@ use = function(args: string[]) do
 	else if what == "bar"
 		if behind(args)
 			finish(args)
+			Audio.sound("gate_open")
 			GameDialog.message("La barre est levée. Le passage restera ouvert.")
 		else
 			GameDialog.message("Le passage est barré, de l'autre côté.")
@@ -984,6 +1002,7 @@ use = function(args: string[]) do
 		# (args[6] : the puzzle of its room, if it has one ; args[7] : "small", the chest of a room with a puzzle, off the way)
 		if args.size() > 6
 			if ["3", "4", "5", "6"].contains(args[6]) && solved(args) == false
+				Audio.sound("ui_refuse")
 				GameDialog.message("Le coffre est scellé. Quelque chose dans la pièce doit le retenir.")
 				return
 			end
@@ -995,9 +1014,11 @@ use = function(args: string[]) do
 			return
 		end
 		if args.size() > 7 && args[7] == "small"
+			Audio.jingle("item")
 			Loot.give(Loot.small(dungeon, (args[5]: int)), "Le petit coffre contient :")
 		else
 			Bag.earn(300)
+			Audio.jingle("item")
 			Loot.give(Loot.big(dungeon), "Le coffre contient 300 pièces et :")
 		end
 	else if what == "nest"
@@ -1012,6 +1033,7 @@ use = function(args: string[]) do
 		if fight(args, "champion", (args[7]: int) + Map.harder())
 			Engine.setVariable(dungeon + "_champion", 1)
 			finish(args)
+			Audio.sound("gate_open")
 			GameDialog.message("Le passage se libère.")
 			# (Its tool, once : what it opens outside comes later)
 			if Carnet.claim("outil_" + (Material.tool(dungeon): string))
@@ -1053,6 +1075,7 @@ use = function(args: string[]) do
 					coins = 300
 				end
 				Bag.earn(coins)
+				Audio.jingle("dungeon")
 				GameDialog.message("Le lieu est en paix. Vous recevez " + (coins: string) + " pièces.")
 				if small == IceSmall
 					Bag.add(23, 5)
@@ -1092,7 +1115,7 @@ use = function(args: string[]) do
 			if Carnet.claim(dungeon + "_done")
 				Bag.earn(5000)
 				Bag.add(19, 1)
-				Audio.jingle("keyitem")
+				Audio.jingle("dungeon")
 				Loot.give(Loot.heart(dungeon), "Le lieu est en paix. Vous recevez 5000 pièces et :")
 				GameDialog.message("Au creux du lieu, son coeur vous confie une " + Bag.name(19) + " : plantée n'importe où, elle change la saison de toute une région.")
 				if faction == Tower
@@ -1105,6 +1128,7 @@ use = function(args: string[]) do
 				if faction != Tower && Engine.variable(dungeon + "_chef") != 0
 					Map.shake(1200, 8)
 					Map.paintLand(faction)
+					Audio.jingle("masterpiece")
 					GameDialog.message("Le cœur du lieu bat. Ses couleurs débordent, gagnent les terres " + NEIGHBOURS[faction] + " jusqu'à leurs confins !")
 					if Carnet.claim("maitrise_" + (faction: string))
 						GameDialog.message("Maîtrise des terres " + NEIGHBOURS[faction] + " : " + Abilities.mastery(faction))

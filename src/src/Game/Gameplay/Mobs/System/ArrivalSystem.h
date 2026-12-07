@@ -5,6 +5,7 @@
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "Graphic/GraphicComponent.h"
 #include "../ArrivalComponent.h"
+#include "../../../Audio/MapSounds.h"
 
 // Moves the wild Pokemon arriving on the map or leaving it (ArrivalComponent) : a glide down from the sky, a hop out of a
 // hideout, a flight away ; facing where it goes, its wings beating (its walk frames). Arrived, "arrived" makes it a wild
@@ -35,5 +36,6 @@ protected:
 	void refresh(unsigned int ellapsedTime) override;
 
 private:
+	MapSounds m_sounds;
 	Arrived m_arrived;
 };

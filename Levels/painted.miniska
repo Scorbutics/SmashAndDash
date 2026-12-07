@@ -6,6 +6,7 @@ Carnet = import "bind:game.carnet"
 Battle = import "bind:game.battle"
 Party = import "bind:game.party"
 Map = import "bind:game.map"
+Audio = import "bind:game.audio"
 
 # Species rarely met (never a starter, a fossil, a legend) : the visitor of a region all painted
 RARE = [113, 115, 123, 127, 128, 131, 133, 137, 143]
@@ -47,6 +48,7 @@ reward = function(x: int, y: int, reached: int) do
 		return
 	end
 	paint = drops(reached)
+	Audio.jingle("painted")
 	if reached == 1
 		Bag.add(2, 3)
 		GameDialog.message("Un quart de cette région a retrouvé ses couleurs.¤Vous recevez 3 " + Bag.name(2) + " !")

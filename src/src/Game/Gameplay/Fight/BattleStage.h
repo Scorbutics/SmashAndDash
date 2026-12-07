@@ -46,8 +46,19 @@ enum class BattleSound {
 	Encounter, BondStart, BondCharge, BondPerfect, BondRelease,
 	// A statistic rises, falls (Sounds/battle_stat_up.wav, battle_stat_down.wav : tools/assets/battle_sounds.py)
 	StatUp, StatDown,
+	// The cast of a skill by its type (Sounds/cast_<type>.wav : tools/assets/sfx.py ; missing : Cast) ; a hit super effective, not
+	// very ; a dodge ; a heal ; the player flees ; the bar of the experience fills ; a status given (missing : Status)
+	CastNormal, CastFire, CastWater, CastElectric, CastGrass, CastIce, CastFighting, CastPoison, CastGround, CastFlying, CastPsychic,
+	CastBug, CastRock, CastGhost, CastDragon, CastSteel, CastDark,
+	Super, Weak, Dodge, Heal, Flee, Experience,
+	StatusBurn, StatusPoison, StatusSleep, StatusParalysis, StatusFreeze, StatusConfusion,
 	Count
 };
+
+// The cast of a skill of this type (its name in Data/Types : Feu, Eau...)
+BattleSound CastSound(const std::string& type);
+// A status given (StatusKey : burn, poison...)
+BattleSound StatusSound(const std::string& status);
 
 // A feedback drawn over the battle (in the world) : damage numbers, impacts
 struct BattleMark {

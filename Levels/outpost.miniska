@@ -10,6 +10,7 @@ GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
+Audio = import "bind:game.audio"
 
 # Sprites/Charsets : its crate (pnj916, the chests of the dungeons) ; 921 : nothing drawn, it blocks (the tent of the picture)
 Crate = 916
@@ -57,6 +58,7 @@ use = function(args: string[]) do
 	end
 	Bag.add(MATERIALS[land], 2)
 	Bag.add(Fiber, 3)
+	Audio.jingle("item")
 	GameDialog.message("Un vieux poste abandonné. Dans la caisse : 2 " + Bag.name(MATERIALS[land]) + ", 3 " + Bag.name(Fiber) + ", et une carte ancienne.")
 	shown = 0
 	for(w = 0

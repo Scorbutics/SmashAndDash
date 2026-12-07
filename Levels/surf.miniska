@@ -6,6 +6,7 @@ Party = import "bind:game.party"
 Carnet = import "bind:game.carnet"
 Bag = import "bind:game.inventory"
 GameDialog = import "bind:game.dialog"
+Audio = import "bind:game.audio"
 
 # Block property of the water
 Water = 1
@@ -142,9 +143,11 @@ enter = function(player: int, direction: int) do
 		# Jumps off the water Pokemon
 		Character.setSprite(player, HeroSprite, false)
 		Engine.log("surf out")
+		Audio.sound("surf_end")
 	else
 		Character.setLayer(player, 0)
 		Engine.log("surf in")
+		Audio.sound("surf_start")
 	end
 	Character.playAnimation(player, 2)
 	# One block, on the blocks of the map

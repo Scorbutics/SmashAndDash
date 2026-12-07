@@ -25,6 +25,7 @@ void Escaped(ska::EntityManager& entities, BattleRules& rules, BattleStage& stag
 	fighter.slips++;
 	stage.passed.push_back({ attacker, target, fighter.dashAge });
 	MarkText(entities, stage, target, rules.mark("dodge"), 1);
+	stage.sound(BattleSound::Dodge);
 	SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " gets out of an attack, " << fighter.dashAge << " ms after its dodge";
 }
 
@@ -72,6 +73,7 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 			stage.passed.push_back({ hit.attacker, hit.target, stage.dodge.duration > fighter.dash ? stage.dodge.duration - fighter.dash : 0U });
 		}
 		MarkText(entities, stage, hit.target, rules.mark("dodge"), 1);
+		stage.sound(BattleSound::Dodge);
 		return -1;
 	}
 	// Its evasion raised (Lilliput) : a chance that the hit misses it (Data/Battle/stages.miniska evades)
@@ -294,6 +296,11 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 		stage.hitStop(40);
 	} else if (damage > 0) {
 		stage.sound(strong >= 6 || effectiveness > 100 ? BattleSound::StrongHit : BattleSound::Hit);
+		if (effectiveness > 100) {
+			stage.sound(BattleSound::Super);
+		} else if (effectiveness > 0 && effectiveness < 100) {
+			stage.sound(BattleSound::Weak);
+		}
 		fighter.stun = rules.hitStun(strong) + (counter ? stage.reading.counterStun : 0);
 		fighter.barShake = 320;
 		// (Several hits : each pushes less, the next ones still reach)

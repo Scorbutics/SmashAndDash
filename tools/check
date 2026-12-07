@@ -126,7 +126,7 @@ RULES = (
     # The Croquis : their rooms (World/Dungeon/Croquis), their scripts
     (r"Levels/croquis(_room)?\.miniska|tools/cases/croquis\.py|tools/croquis/.*|tests/croquis_test\.miniska|src/src/Game/Graphic/GUI/SeasonWash\..*", ("build", "tests:game_script_.*", "cases:croquis")),
     # The music, the sounds and the jingles (Audio/Musics, the engine's SoundRenderer : Data/Music/music.ini ; the files : tools/assets)
-    (r"src/src/Game/Audio/.*|Data/Music/.*|tools/assets/(audio|music|synth)\.py|src/scripts/game\.audio\.miniska|tests/fakes/game\.audio\.miniska", ("build", "tests:game_script_.*", "cases:croquis,fight")),
+    (r"src/src/Game/Audio/.*|Data/Music/.*|Sounds/.*|Music/.*|tools/assets/(audio|music|synth|sfx)\.py|src/scripts/game\.audio\.miniska|tests/fakes/game\.audio\.miniska", ("build", "tests:sad_chunks,game_script_.*", "cases:croquis,fight,fishing")),
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),
     # The borders of the painted world : their plan (World/Borders, its lab), the stones of the crossings
     (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|Levels/crossing\.miniska|tools/cases/crossing\.py", ("build", "tests:sad_borders,sad_etudes,sad_dungeon,sad_route,game_script_.*", "cases:crossing,dam,kiln,gallery,haunted,island,place")),

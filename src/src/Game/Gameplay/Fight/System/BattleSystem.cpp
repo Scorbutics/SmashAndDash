@@ -191,7 +191,7 @@ bool BattleSystem::useSkill(unsigned int index, ska::EntityId from, bool anyway)
 	fighter.recoveryDuration = skill.recovery;
 	fighter.pendingSkill = static_cast<int>(index);
 	fighter.contactAttack = skill.contact;
-	m_stage.sound(BattleSound::Cast);
+	m_stage.sound(CastSound(skill.type));
 	const auto position = center(from);
 	const auto toOpponent = center(fighter.opponent) - position;
 	const auto length = std::sqrt(toOpponent.x * toOpponent.x + toOpponent.y * toOpponent.y);

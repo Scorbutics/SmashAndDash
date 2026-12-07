@@ -129,6 +129,7 @@ replace = function(name: string, index: int, skill: int, skillName: string) do
 	forgotten = known[slot]
 	if Party.learn(index, skill, slot)
 		Battle.message("1, 2 et... Tadaa !")
+		Audio.jingle("skill")
 		Battle.message(name + " oublie " + forgotten + " et apprend " + skillName + " !")
 	end
 end
@@ -143,6 +144,7 @@ learn = function(name: string, index: int, from: int, to: int) do
 		skill = learned[k]
 		skillName = Party.skillName(index, skill)
 		if Party.learn(index, skill, -1)
+			Audio.jingle("skill")
 			Battle.message(name + " apprend " + skillName + " !")
 		else
 			replace(name, index, skill, skillName)
@@ -219,6 +221,8 @@ outro = function(args: string[]) do
 		Audio.jingle("victory")
 	else if args[1] == "captured"
 		Audio.jingle("caught")
+	else if args[1] == "lost"
+		Audio.jingle("lost")
 	end
 	if ["won", "captured", "lost"].contains(args[1])
 		Battle.message(message(args[1], args[3]))

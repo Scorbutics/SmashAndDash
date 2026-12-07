@@ -6,16 +6,19 @@ Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Etude = import "wd:Levels/etude"
+Audio = import "bind:game.audio"
 
 enter = function(k: int, side: int, room: string, x: int, y: int) do
 	if Etude.done(k) == false
 		Engine.setVariable(Etude.variable(k) + "_depuis", side + 1)
 	end
+	Audio.sound("door_in")
 	Map.teleport(room, x, y)
 	Map.waitTransition()
 end
 
 leave = function(k: int, side: int, map: string, x: int, y: int, stroke: string) do
+	Audio.sound("door_out")
 	Map.teleport(map, x, y)
 	Map.waitTransition()
 	Etude.reach(k, side, stroke)

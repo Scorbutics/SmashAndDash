@@ -10,6 +10,7 @@ Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
 Carnet = import "bind:game.carnet"
+Audio = import "bind:game.audio"
 
 variable = function(k: int) : string do
 	return "etude_" + (k: string)
@@ -65,6 +66,7 @@ reach = function(k: int, side: int, stroke: string) do
 	if from != 0 && from != side + 1
 		Engine.setVariable(variable(k) + "_fini", 1)
 		Carnet.claim(stroke)
+		Audio.jingle("etude")
 		# (trait_<a>_<b> : its two factions)
 		remember((stroke[6]: int))
 		remember((stroke[8]: int))

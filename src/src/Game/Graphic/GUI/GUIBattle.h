@@ -95,6 +95,8 @@ private:
 
 	ska::EntityManager& m_entities;
 	BattleStage& m_stage;
+	// The next tick of the bar of the experience filling (the time of the phase, ms)
+	unsigned int m_experienceTick = 0;
 	const BattleSystem& m_battle;
 	ska::CameraSystem& m_camera;
 	Ui::Layer m_groundLayer;
