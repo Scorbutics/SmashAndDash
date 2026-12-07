@@ -1,3 +1,5 @@
+#include "Audio/Music.h"
+#include "Core/Data/Events/SoundEvent.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include <set>
 #include <algorithm>
@@ -319,8 +321,15 @@ void StateFight::queueIntro() {
 	const auto& trainerPosition = m_entityManager.getComponent<ska::PositionComponent>(m_trainerId);
 	const auto& opponentPosition = m_entityManager.getComponent<ska::PositionComponent>(m_opponentId);
 	const auto gap = static_cast<int>(std::lround((std::abs(static_cast<float>(trainerPosition.x - opponentPosition.x)) + std::abs(static_cast<float>(trainerPosition.y - opponentPosition.y))) / blockPixels));
-	// The encounter : its sound, as the battle starts
+	// The encounter : its sound and the music of the battle (by the grade of the wild Pokemon, Data/Music/music.ini), as the battle starts
 	m_sounds.play(BattleSound::Encounter);
+	const auto battleMusic = m_worldState.musics().battle(m_opponentGrade, !m_companionGrades.empty());
+	if (!battleMusic.empty()) {
+		auto music = ska::Music{ battleMusic };
+		auto event = ska::SoundEvent{ &music, ska::SoundEventType::PUSH_MUSIC };
+		m_eventDispatcher.ska::Observable<ska::SoundEvent>::notifyObservers(event);
+		m_musicPushed = true;
+	}
 	if (gap < IntroGap) {
 		queueTask(std::make_unique<LeapTransition>(m_entityManager, m_worldState, m_opponentId, m_trainerId, IntroGap - gap));
 	}
@@ -415,6 +424,12 @@ void StateFight::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawables
 void StateFight::beforeUnload() {
 	if (m_clash != nullptr) {
 		m_clash->leave();
+	}
+	// The music before the battle, where it was
+	if (m_musicPushed) {
+		auto event = ska::SoundEvent{ nullptr, ska::SoundEventType::POP_MUSIC };
+		m_eventDispatcher.ska::Observable<ska::SoundEvent>::notifyObservers(event);
+		m_musicPushed = false;
 	}
 	// (Read before the unloading takes its fight away)
 	const auto* opponentFighter = m_entityManager.find<FighterComponent>(m_opponentId);

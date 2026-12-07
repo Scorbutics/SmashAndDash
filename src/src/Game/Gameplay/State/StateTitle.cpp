@@ -1,3 +1,6 @@
+#include "../../Audio/Musics.h"
+#include "Audio/Music.h"
+#include "Core/Data/Events/SoundEvent.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include <algorithm>
 #include <cmath>
@@ -70,6 +73,13 @@ StateTitle::StateTitle(PokemonGameEventDispatcher& ged, std::function<void(const
 	if (!direct.empty()) {
 		play(direct);
 		return;
+	}
+	// Its music (Data/Music/music.ini [Music] title ; the one of the first map comes over it)
+	const auto title = Musics{}.named("title");
+	if (!title.empty()) {
+		auto music = ska::Music{ title };
+		auto event = ska::SoundEvent{ &music, ska::SoundEventType::PLAY_MUSIC };
+		ged.ska::Observable<ska::SoundEvent>::notifyObservers(event);
 	}
 	listEntries();
 }

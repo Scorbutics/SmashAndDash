@@ -1,0 +1,49 @@
+# A Croquis finished (Levels/croquis.miniska finish) : its moment, the canvas painted, the colour it teaches washing over the screen
+# from it (Map.wash), its jingle (the motif in the colours of its season : tools/assets/music.py), what that season does (Season.lesson)
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+Carnet = import "bind:game.carnet"
+GameDialog = import "bind:game.dialog"
+Audio = import "bind:game.audio"
+Map = import "bind:game.map"
+Croquis = import "wd:Levels/croquis"
+Season = import "wd:Levels/season"
+
+fresh = function() do
+	Engine.forget()
+	Carnet.forget()
+	GameDialog.forget()
+	Audio.forget()
+end
+
+run = function(args: string[]) do
+	# Its jingle, by what it teaches
+	Test.equal(Croquis.jingle(0 - 1), "croquis_run", "the run")
+	Test.equal(Croquis.jingle(3), "croquis_3", "the winter")
+	Test.equal(Season.lesson(5), "", "no such season")
+
+	# A Croquis of a land that teaches the winter : the wash from its canvas, its jingle, the colour named, what the winter does
+	fresh()
+	Engine.setVariable("croquis2_conf_teinte", 3)
+	Engine.setEntity("croquis2_toile_fin", 41)
+	Croquis.finish(2)
+	Test.check(Carnet.claimed("croquis_terre_2"), "finished")
+	Test.check(Carnet.claimed("teinte_3"), "its colour known")
+	Test.check(Audio.heard().contains("jingle croquis_3"), "its jingle")
+	washed = Map.washed()
+	Test.equal(washed[washed.size() - 1], "3 41", "the winter washing from its canvas")
+	said = GameDialog.messages()
+	Test.check(said.contains("Dans le dernier trait, une couleur que tu ne connaissais pas : Hiver."), "the colour named")
+	Test.check(said.contains(Season.lesson(3) + "¤Les pierres des passages prendront désormais cette couleur."), "what the winter does")
+
+	# Finished again : nothing more
+	Audio.forget()
+	Croquis.finish(2)
+	Test.check(Audio.heard().size() == 0, "once")
+
+	# The first one (the valley) : the run
+	fresh()
+	Engine.setVariable("croquis_conf_teinte", 0 - 1)
+	Croquis.finish(0)
+	Test.check(Audio.heard().contains("jingle croquis_run"), "the jingle of the run")
+end

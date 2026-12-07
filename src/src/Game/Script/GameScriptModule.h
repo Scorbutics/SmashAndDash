@@ -1,6 +1,10 @@
 #pragma once
 #include <memory>
 #include <string>
+#include <unordered_map>
+#include "Audio/SDLSound.h"
+#include <memory>
+#include <string>
 #include "BytecodeInterpreter/BytecodeScript.h"
 #include "BytecodeInterpreter/Value/BytecodeInterpreterTypes.h"
 #include "std/module.h"
@@ -117,6 +121,16 @@ public:
 	ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, WorldState& worldState);
 };
 
+// The sounds, the jingles and the musics played by the scripts (Audio/Musics.h ; SCRIPTING.md "The music") : Audio = import "bind:game.audio"
+class AudioScriptModule : public GameScriptModule {
+public:
+	AudioScriptModule(ska::scripting::ScriptVM& vm, PokemonGameEventDispatcher& ged, WorldState& worldState);
+
+private:
+	// The sounds played, kept loaded (Sounds/<name>.wav or .ogg)
+	std::unordered_map<std::string, std::unique_ptr<ska::SDLSound>> m_sounds;
+};
+
 // All the game functions given to the scripts.
 // "worldState" : current map (world, physics space), when the functions are called
 struct GameScriptModules {
@@ -136,4 +150,5 @@ struct GameScriptModules {
 	StorageScriptModule storage;
 	SettingsScriptModule settings;
 	ClashScriptModule clash;
+	AudioScriptModule audio;
 };

@@ -1,4 +1,5 @@
 #include "Dungeon/Layout.h"
+#include "Core/Data/Events/SoundEvent.h"
 #include <array>
 #include <cctype>
 #include "Generation/Noise.h"
@@ -124,7 +125,7 @@ WorldState::WorldState(CustomEntityManager& em, PokemonGameEventDispatcher& ed, 
 	// The code sent to the development console (tools/ska-console eval) sees the game modules, under their usual names
 	for (const auto* prelude : { "GameDialog = import \"bind:game.dialog\"", "Character = import \"bind:game.character\"",
 		"Map = import \"bind:game.map\"", "Party = import \"bind:game.party\"", "Interface = import \"bind:game.interface\"",
-		"Battle = import \"bind:game.battle\"", "Save = import \"bind:game.save\"", "Bag = import \"bind:game.inventory\"", "Carnet = import \"bind:game.carnet\"", "Walker = import \"bind:game.walker\"" }) {
+		"Battle = import \"bind:game.battle\"", "Save = import \"bind:game.save\"", "Bag = import \"bind:game.inventory\"", "Carnet = import \"bind:game.carnet\"", "Walker = import \"bind:game.walker\"", "Audio = import \"bind:game.audio\"" }) {
 		m_scripts->addConsolePrelude(prelude);
 	}
 	m_battleRules = std::make_unique<BattleRules>(*m_scripts);
@@ -1660,7 +1661,8 @@ ska::Point<int> WorldState::reinit(const std::string& map, const std::optional<s
 	//FIN WORLD
 
 	const auto wet = m_firstState ? ska::WorldEventType::WORLD_CREATE : ska::WorldEventType::WORLD_CHANGE;
-	// With the music of the world : the sound module plays it
+	// With the music of the place (Data/Music/music.ini) : the sound module plays it, faded into the one played
+	m_worldBGM = ska::Music{ m_musics.place(map) };
 	auto we = ska::WorldEvent{ wet, m_worldBGM };
 	we.blocksWidth = m_world.getBlocksX();
 	we.blocksHeight = m_world.getBlocksY();
@@ -1800,4 +1802,10 @@ void WorldState::react(GridMovementComponent& grid, WildPokemonComponent::Attitu
 	const auto fearful = attitude == WildPokemonComponent::Attitude::Fearful;
 	const auto runs = trainerRuns() ? 1 : 0;
 	ReactToPlayer(grid, attitude, trainer, fearful ? m_flightStep[runs] : m_chargeStep[runs], fearful ? m_flightSight : sight);
+}
+
+void WorldState::playMusic(const std::string& file) {
+	auto music = file.empty() ? m_worldBGM : ska::Music{ file };
+	auto event = ska::SoundEvent{ &music, ska::SoundEventType::PLAY_MUSIC };
+	m_eventDispatcher.ska::Observable<ska::SoundEvent>::notifyObservers(event);
 }

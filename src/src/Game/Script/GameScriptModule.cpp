@@ -1,3 +1,5 @@
+#include "Audio/Music.h"
+#include "Core/Data/Events/SoundEvent.h"
 #include "Game/Gameplay/World/Chunks/ChunkGrid.h"
 #include "Game/Gameplay/Mobs/Grade.h"
 #include "Game/Gameplay/World/Generation/InfiniteFiles.h"
@@ -1033,6 +1035,11 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ !worldState.getSpace().shapeIn(box) };
 	});
 
+	Bind(m_builder, "wash", [&entityManager, &worldState, &handles](int season, const ska::NodeValue& of) {
+		worldState.wash(season, CenterPosition(entityManager, Entity(handles, entityManager, of)));
+		return ska::NodeValue{};
+	});
+
 	Bind(m_builder, "shake", [&worldState](int duration, int intensity) {
 		worldState.getCamera().shake(static_cast<unsigned int>(std::max(0, duration)), intensity);
 		return ska::NodeValue{};
@@ -1835,7 +1842,49 @@ GameScriptModules::GameScriptModules(ska::scripting::ScriptVM& vm, CustomEntityM
 	screen(vm, worldState),
 	storage(vm, worldState),
 	settings(vm, worldState),
-	clash(vm, entityManager, worldState) {
+	clash(vm, entityManager, worldState),
+	audio(vm, ged, worldState) {
+}
+
+AudioScriptModule::AudioScriptModule(ska::scripting::ScriptVM& vm, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+	GameScriptModule(vm, "audio") {
+	Bind(m_builder, "sound", [this](const ska::NodeValue& nameValue) {
+		const auto name = *nameValue.nodeval<ska::StringShared>();
+		auto found = m_sounds.find(name);
+		if (found == m_sounds.end()) {
+			auto file = "./Sounds/" + name + ".wav";
+			if (!ska::Assets::exists(file)) {
+				file = "./Sounds/" + name + ".ogg";
+			}
+			if (!ska::Assets::exists(file)) {
+				throw std::runtime_error("no sound \"" + name + "\" (Sounds/" + name + ".wav or .ogg)");
+			}
+			found = m_sounds.emplace(name, std::make_unique<ska::SDLSound>(file)).first;
+		}
+		found->second->play(1.F);
+		return ska::NodeValue{};
+	});
+	Bind(m_builder, "jingle", [&ged](const ska::NodeValue& nameValue) {
+		const auto name = *nameValue.nodeval<ska::StringShared>();
+		const auto file = Musics::jingle(name);
+		if (file.empty()) {
+			throw std::runtime_error("no jingle \"" + name + "\" (Music/Jingles/" + name + ".ogg)");
+		}
+		auto music = ska::Music{ file };
+		auto event = ska::SoundEvent{ &music, ska::SoundEventType::PLAY_JINGLE };
+		ged.ska::Observable<ska::SoundEvent>::notifyObservers(event);
+		return ska::NodeValue{};
+	});
+	Bind(m_builder, "music", [&worldState](const ska::NodeValue& nameValue) {
+		const auto name = *nameValue.nodeval<ska::StringShared>();
+		const auto file = name.empty() ? std::string{} : worldState.musics().named(name);
+		if (!name.empty() && file.empty()) {
+			throw std::runtime_error("no music \"" + name + "\" ([Music] of Data/Music/music.ini)");
+		}
+		worldState.playMusic(file);
+		return ska::NodeValue{};
+	});
+	m_builder.generate();
 }
 
 CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :

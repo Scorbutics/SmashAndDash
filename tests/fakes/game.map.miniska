@@ -78,6 +78,12 @@ setEnvoyAt = function(block: int[]) do
 end
 
 shake = function(duration: int, intensity: int) do end
+# The washes asked (Map.wash) : "<season> <entity>"
+washes = []: string
+wash = function(season: int, entity: int) do
+	washes = washes + ((season: string) + " " + (entity: string))
+end
+washed = function() : string[] do return washes end
 
 # Test controls (only in the fake)
 setSeason = function(value: int) do

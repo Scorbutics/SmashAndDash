@@ -153,6 +153,9 @@ hauntSolve = function() : bool do return false end
 
 # Shakes the camera during "duration" milliseconds, up to "intensity" pixels (less and less). The script does not wait.
 shake = function(duration: int, intensity: int) do end
+# A season washes over the screen from a character (a Croquis finished : the colour it teaches ; 0 spring .. 3 winter, -1 the run) :
+# a blot of watercolour spreads from it until it covers the screen, then dries away (Graphic/GUI/SeasonWash)
+wash = function(season: int, entity: int) do end
 
 # The tools : no wild Pokemon come of themselves (true), or they do again (false : the game)
 quiet = function(held: bool) do end

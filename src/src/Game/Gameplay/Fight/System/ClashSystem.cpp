@@ -680,8 +680,8 @@ void ClashSystem::music(bool clash) {
 	if (clash == m_musicPlayed) {
 		return;
 	}
-	auto& played = clash ? m_music : m_worldState.getWorldMusic();
-	auto event = ska::SoundEvent{ &played, ska::SoundEventType::PLAY_MUSIC };
+	// Over the music of the battle, and back to it where it was
+	auto event = ska::SoundEvent{ clash ? &m_music : nullptr, clash ? ska::SoundEventType::PUSH_MUSIC : ska::SoundEventType::POP_MUSIC };
 	m_ged.ska::Observable<ska::SoundEvent>::notifyObservers(event);
 	m_musicPlayed = clash;
 }

@@ -1,0 +1,9 @@
+# The sounds, the jingles and the musics played by the scripts (SCRIPTING.md "The music") : Audio = import "bind:game.audio"
+# A name not found fails the script (a sound, a jingle made by tools/assets/audio.py, a music of Data/Music/music.ini).
+
+# A sound, once, over the music (Sounds/<name>.wav or .ogg)
+sound = function(name: string) do end
+# A jingle, once (Music/Jingles/<name>.ogg) : the music lowered meanwhile, raised again after it
+jingle = function(name: string) do end
+# A music in place of the one of the place, until another map ([Music] <name> of Data/Music/music.ini ; "" : the one of the place again)
+music = function(name: string) do end

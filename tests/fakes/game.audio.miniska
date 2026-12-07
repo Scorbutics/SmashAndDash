@@ -1,0 +1,15 @@
+# Fake of the audio for the headless script tests : what was played, in order ("sound <name>", "jingle <name>", "music <name>")
+played = []: string
+sound = function(name: string) do
+	played = played + ("sound " + name)
+end
+jingle = function(name: string) do
+	played = played + ("jingle " + name)
+end
+music = function(name: string) do
+	played = played + ("music " + name)
+end
+heard = function() : string[] do return played end
+forget = function() do
+	played = []: string
+end

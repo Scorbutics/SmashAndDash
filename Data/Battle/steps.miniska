@@ -12,6 +12,7 @@
 #           then the others of the team sent out that won a part of the experience (shared as in the first games), 5 arguments
 #           each : the name, the experience, the level before and after, the place in the team
 # The dialog before the battle comes from "message" (called by the battle : it cannot wait).
+Audio = import "bind:game.audio"
 Battle = import "bind:game.battle"
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
@@ -159,6 +160,7 @@ evolve = function(name: string, index: int, level: int) do
 	Battle.message("Quoi ? " + name + " évolue !")
 	Battle.evolve(index, into)
 	if Party.evolve(index, into)
+		Audio.jingle("keyitem")
 		Battle.message("Félicitations ! Votre " + name + " a évolué en " + Party.species(index) + " !")
 	end
 end
@@ -202,6 +204,7 @@ gains = function(name: string, experience: string, before: string, after: string
 		Battle.message(name + " gagne " + experience + " points d'expérience !")
 	end
 	if after != before
+		Audio.jingle("levelup")
 		Battle.message(name + " monte au niveau " + after + " !")
 		if index != "-1"
 			learn(name, (index: int), (before: int), (after: int))
@@ -211,6 +214,12 @@ gains = function(name: string, experience: string, before: string, after: string
 end
 
 outro = function(args: string[]) do
+	# (Its jingle : won, captured)
+	if args[1] == "won"
+		Audio.jingle("victory")
+	else if args[1] == "captured"
+		Audio.jingle("caught")
+	end
 	if ["won", "captured", "lost"].contains(args[1])
 		Battle.message(message(args[1], args[3]))
 	end

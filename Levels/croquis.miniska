@@ -9,6 +9,7 @@
 # Their variables (<id> 0, the valley's : croquis_traits, croquis_pont_<k>, croquis_pot, the Carnet croquis_1 ; the others croquis<id>_...,
 # croquis_terre_<id>) ; what each one is : croquis<id>_conf_... (from its canvas outdoors).
 Engine = import "bind:ska.engine"
+Audio = import "bind:game.audio"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
@@ -142,18 +143,29 @@ take = function(id: int, n: int, refill: int) do
 	GameDialog.message("Un pot de peinture, encore frais : de quoi " + (refill: string) + " trait(s) de plus. Il t'en reste " + (strokes(id): string) + ".")
 end
 
+# The jingle of a Croquis finished : the motif in the colours of the season it teaches (-1 : the run)
+jingle = function(teaches: int) : string do
+	if teaches < 0
+		return "croquis_run"
+	end
+	return "croquis_" + (teaches: string)
+end
+
 finish = function(id: int) do
 	if Carnet.claimed(done(id))
 		GameDialog.message("La toile est peinte.")
 		return
 	end
 	Carnet.claim(done(id))
+	teaches = conf(id, "teinte")
 	canvas = Engine.entity(prefix(id) + "toile_fin")
+	# (The moment : the canvas painted, its colour washing over the screen from it, its jingle ; Graphic/GUI/SeasonWash, tools/assets/music.py)
 	if Engine.exists(canvas)
 		Character.setSprite(canvas, 0 - Painted, false)
+		Map.wash(teaches, canvas)
 	end
+	Audio.jingle(jingle(teaches))
 	GameDialog.message("Le dernier trait : la toile s'emplit de couleurs.")
-	teaches = conf(id, "teinte")
 	if teaches < 0
 		# (Its way no more on the edge of the screen : Graphic/GUI/Landmarks, w_croquis.landmark)
 		Engine.setVariable("w_croquis_done", 1)
@@ -162,7 +174,8 @@ finish = function(id: int) do
 			GameDialog.message("Tes pas se font plus sûrs : tu peux courir (Maj).")
 		end
 	else if Carnet.claim("teinte_" + (teaches: string))
-		GameDialog.message("Dans le dernier trait, une couleur que tu ne connaissais pas : " + Season.Names[teaches] + ".¤Les pierres des passages la prendront désormais.")
+		GameDialog.message("Dans le dernier trait, une couleur que tu ne connaissais pas : " + Season.Names[teaches] + ".")
+		GameDialog.message(Season.lesson(teaches) + "¤Les pierres des passages prendront désormais cette couleur.")
 		where = Hints.opens(teaches)
 		if where.size() > 0
 			GameDialog.message(where)

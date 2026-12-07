@@ -220,6 +220,33 @@ def wash(size, corner, seed, inset=6, strength=150):
     return Image.merge("RGBA", [white, white, white, alpha])
 
 
+def bloom(size, seed, strength=190):
+    """A blot of watercolour, round, its edge ragged and darker where it dried, a second pool inside (a season spreading from the
+    canvas of a Croquis : Graphic/GUI/SeasonWash). White : tinted when drawn."""
+    octaves = [(1.0, 5), (0.6, 11), (0.35, 29), (0.2, 61)]
+
+    def blot(radius, amplitude, salt):
+        edge = wave(seed + salt, 1.0, octaves)
+        points = []
+        for k in range(720):
+            t = k / 720.0
+            r = (radius + amplitude * (edge(t) - 0.5) * 2) * SS
+            points.append((size * SS / 2 + r * math.cos(2 * math.pi * t), size * SS / 2 + r * math.sin(2 * math.pi * t)))
+        return shape(size, points)
+
+    radius = size * 0.42
+    mask = blot(radius, size * 0.06, 0)
+    inner = blot(radius - size * 0.03, size * 0.06, 0)
+    pool = blot(radius * 0.6, size * 0.08, 7)
+    alpha = Image.new("L", (size, size), min(255, int(strength * 1.3)))
+    alpha.paste(int(strength * 0.8), (0, 0), inner)
+    alpha.paste(strength, (0, 0), pool)
+    fibres = grain(size, 0, seed + 3, 1.5).point(lambda v: max(0, min(255, 226 - int((v - 128) * 2.0))))
+    alpha = ImageChops.multiply(ImageChops.multiply(alpha, fibres), mask).filter(ImageFilter.GaussianBlur(1.2))
+    white = Image.new("L", (size, size), 255)
+    return Image.merge("RGBA", [white, white, white, alpha])
+
+
 def stroke(w, h, seed, dry, both=False, waver=0.09):
     """A stroke of a flat brush : full, then its hairs run dry ("dry" : how much of it). White : tinted when drawn."""
     rng = random.Random(seed)
@@ -315,6 +342,7 @@ def write(root):
         "pencil": pencil(256, 24, graphite, 5),
         "wash": wash(256, 24, 11),
         "wash_thin": wash(256, 24, 19, strength=92),
+        "bloom": bloom(512, 41),
         "stroke_bar": bar,
         "stroke_bar_left": bar.transpose(Image.FLIP_LEFT_RIGHT),
         "stroke_banner": stroke(720, 110, 15, 0.2, both=True, waver=0.05),

@@ -9,6 +9,7 @@
 #include "../../Graphic/GUI/ScriptScreen.h"
 #include "../../Graphic/GUI/ZoneBanner.h"
 #include "../../Graphic/GUI/CarnetNotice.h"
+#include "../../Graphic/GUI/SeasonWash.h"
 #include "../../Graphic/GUI/Landmarks.h"
 #include "../../Graphic/GUI/InkMarks.h"
 #include "../../Graphic/GUI/PaletteGauge.h"
@@ -37,6 +38,7 @@ private:
 	DebugPanel m_debug;
 	ZoneBanner m_zone;
 	CarnetNotice m_carnet;
+	SeasonWash m_wash;
 	Landmarks m_landmarks;
 	InkMarks m_ink;
 	PaletteGauge m_palette;

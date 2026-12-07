@@ -1,10 +1,12 @@
-Every sound here and the music of the clash (Music/clash.ogg) are made by the tools of the repository, from sine waves,
-plucked strings and noise (no sample to credit) :
+Every sound here and the musics of Music/ but Greencity are made by the tools of the repository, from sine waves, plucked
+strings, tables of partials and noise (no sample to credit) ; their instruments : tools/assets/synth.py.
 
 - tools/assets/audio.py : the clash (clash_*), the pokeball (clash_ball_*), the bond (bond_*), the encounter
   (battle_encounter.wav), the steps of the run, the bump of a wall, the jump and its landing (map_*), Music/clash.ogg.
+- tools/assets/music.py : the musics (Music/title, tree, village, battle, champion, boss, cave) and the jingles
+  (Music/Jingles), after the author's own pieces (their harmony, shapes and builds).
 - tools/assets/battle_sounds.py : a statistic rises, falls (battle_stat_up.wav, battle_stat_down.wav).
 - tools/assets/storm.py : the thunder of the storms (storm_thunder.wav).
 - the other battle_*.wav (cast, hit, strong hit, guard, status, dash, K.O.) : made from waves too (2026-11-22).
 
-The music of the world (Music/Greencity.mp3) is the author's.
+The music of the world (Music/Greencity.mp3) is the author's, Scorbutics (Creative Commons Attribution-ShareAlike 3.0).

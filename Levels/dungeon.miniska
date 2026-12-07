@@ -4,6 +4,7 @@
 # <dungeon>_<what>_<room or door> (over), _keys (small keys held), _bigkey, _champion, _help_<type> (a Pokemon of a nest helps).
 # A nest : its Pokemon beaten, it clears the obstacles of its type (even if the team is full) ; a Pokemon of that type does too.
 Engine = import "bind:ska.engine"
+Audio = import "bind:game.audio"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
@@ -1015,6 +1016,7 @@ use = function(args: string[]) do
 			# (Its tool, once : what it opens outside comes later)
 			if Carnet.claim("outil_" + (Material.tool(dungeon): string))
 				Bag.add(Material.tool(dungeon), 1)
+				Audio.jingle("keyitem")
 				GameDialog.message("Le gardien laisse tomber son outil : " + Bag.name(Material.tool(dungeon)) + " !")
 				if Material.tool(dungeon) == 44
 					GameDialog.message("Dans le cuivre, une esquisse gravée : une nouvelle peinture t'attend au chevalet.")
@@ -1060,6 +1062,7 @@ use = function(args: string[]) do
 				tool = SMALL_TOOLS[small]
 				if tool >= 0 && Carnet.claim("outil_" + (tool: string))
 					Bag.add(tool, 1)
+					Audio.jingle("keyitem")
 					GameDialog.message("Le gardien laisse tomber son outil : " + Bag.name(tool) + " !")
 					GameDialog.message(Abilities.taught(tool))
 				end
@@ -1089,6 +1092,7 @@ use = function(args: string[]) do
 			if Carnet.claim(dungeon + "_done")
 				Bag.earn(5000)
 				Bag.add(19, 1)
+				Audio.jingle("keyitem")
 				Loot.give(Loot.heart(dungeon), "Le lieu est en paix. Vous recevez 5000 pièces et :")
 				GameDialog.message("Au creux du lieu, son coeur vous confie une " + Bag.name(19) + " : plantée n'importe où, elle change la saison de toute une région.")
 				if faction == Tower
@@ -1112,6 +1116,7 @@ use = function(args: string[]) do
 					Carnet.claim("chef_" + (faction: string))
 					if Carnet.claimed("chef_0") && Carnet.claimed("chef_1") && Carnet.claimed("chef_2") && Carnet.claimed("chef_3") && Carnet.claim("pinceau_saisons")
 						Bag.add(Season.Pinceau, 1)
+						Audio.jingle("keyitem")
 						GameDialog.message("Le quatrième chef-d'œuvre est achevé. Dans ta main, le pinceau change : " + Bag.name(Season.Pinceau) + " !¤Une goutte d'une saison, et la région autour de toi la prend.")
 					end
 				end

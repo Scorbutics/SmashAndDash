@@ -6,6 +6,7 @@
 # by the season of the region then ; a game quit without saving does not give it again).
 # The ball, when the player talks to it : take, <item>, <flag> : the item goes in the bag, once.
 Engine = import "bind:ska.engine"
+Audio = import "bind:game.audio"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
 Bag = import "bind:game.inventory"
@@ -38,6 +39,7 @@ take = function(item: int, flag: string) : bool do
 		Carnet.claim(flag)
 	end
 	Bag.add(item, 1)
+	Audio.jingle("item")
 	GameDialog.message("Tu as trouvé : " + Bag.name(item) + " !")
 	return true
 end

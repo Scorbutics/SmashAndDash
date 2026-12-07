@@ -2,6 +2,7 @@
 # The game starts it when a chunk comes (WorldStreamer::takeArrived) : arrive, <map>, <x>, <y> (its first block), <season>, <roll>.
 # The heap, when the player talks to it : take, <item>, <flag>.
 Engine = import "bind:ska.engine"
+Audio = import "bind:game.audio"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
@@ -77,6 +78,7 @@ take = function(what: int, flag: string) : bool do
 		return false
 	end
 	Bag.add(what, 1)
+	Audio.jingle("item")
 	GameDialog.message("Sous les feuilles, tu as trouvé : " + Bag.name(what) + " !")
 	return true
 end

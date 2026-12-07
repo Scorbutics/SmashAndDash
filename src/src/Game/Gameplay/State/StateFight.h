@@ -108,6 +108,8 @@ private:
 	const bool m_trainerBattle;
 	// The grade of the wild Pokemon (Mobs/Grade.h)
 	const Grade m_opponentGrade;
+	// The music of the battle played over the one of the map (back to it at the end)
+	bool m_musicPushed = false;
 	const std::vector<Grade> m_companionGrades;
 	void createCompanions(BattleRules& rules);
 	// The others of the team able to fight now ; one of them comes in at the place of the Pokemon of the player

@@ -25,6 +25,7 @@
 #include "ChunkEntities.h"
 #include "Core/Rectangle.h"
 #include "Audio/Music.h"
+#include "../../Audio/Musics.h"
 #include "../../Gameplay/PokemonGameEventDispatcher.h"
 #include "Graphic/System/JumpAnimationStateMachine.h"
 #include "Physic/SpaceCollisionEventSender.h"
@@ -208,6 +209,13 @@ public:
 	void refreshHeard(unsigned int ellapsedTime);
 	// The new stages since the last call (the notices to show)
 	std::vector<std::pair<int, Carnet::Stage>> takeCarnetNews();
+	// A season washing over the screen from a point of the world (pixels : a Croquis finished, Map.wash ; drawn by SeasonWash)
+	struct Wash {
+		int season;
+		ska::Point<float> at;
+	};
+	void wash(int season, ska::Point<float> at) { m_washes.push_back(Wash{ season, at }); }
+	std::vector<Wash> takeWashes() { auto washes = std::move(m_washes); m_washes.clear(); return washes; }
 	ska::cp::Space& getSpace();
 	// Runs the skalang scripts started by the script triggers
 	ska::ScriptRunner& getScriptRunner();
@@ -314,8 +322,10 @@ public:
 	void removeCharacter(ska::EntityId entity);
 	// Its physics bodies leave the map (freed at a next step, once no system has it) : for an entity about to be removed
 	void releaseBodies(ska::EntityId entity);
-	// The music of the map (a clash plays its own one, then this one again)
-	ska::Music& getWorldMusic() { return m_worldBGM; }
+	// The musics of the game (Data/Music/music.ini) : of the places, the battles, the jingles
+	const Musics& musics() const { return m_musics; }
+	// The music now, in place of the one of the map, until another map (a scene : Audio.music ; "" : the one of the map again)
+	void playMusic(const std::string& file);
 
 	// The world painted, when it was saved last (ms)
 	chunks::Painted m_painted;
@@ -440,6 +450,8 @@ private:
 	std::vector<std::pair<int, Carnet::Stage>> m_carnetNews;
 	void carnetChanged(int species, Carnet::Stage stage);
 
+	Musics m_musics;
+	std::vector<Wash> m_washes;
 	ska::Music m_worldBGM;
 
 	ska::GraphicSystem* m_graphicSystem = nullptr;
