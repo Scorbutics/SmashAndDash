@@ -441,13 +441,25 @@ bool worldgen::World::lairOk(int x, int y) const {
 		&& 1 < x % Chunk && x % Chunk < Chunk - 2 && 1 < y % Chunk && y % Chunk < Chunk - 2;
 }
 
+// (A lair is a clearing on dry ground : in the ocean, on an island, its guardian is one that lives out of the water too ;
+// tests/worldgen : none lives only in the water, the rule of WorldState::waterOnly)
+const std::map<std::string, std::vector<int>>& worldgen::LairChampions() {
+	static const std::map<std::string, std::vector<int>> champions{ { "meadow", { 17, 20, 2, 26 } }, { "autumn", { 11, 17, 2, 20 } },
+		{ "snow", { 8, 20, 26 } }, { "desert", { 5, 20, 17 } }, { "ocean", { 87, 99, 8 } } };
+	return champions;
+}
+
+const std::map<std::string, std::vector<int>>& worldgen::LairBosses() {
+	static const std::map<std::string, std::vector<int>> bosses{ { "meadow", { 3, 18 } }, { "autumn", { 12, 3 } }, { "snow", { 9, 26 } },
+		{ "desert", { 6, 18 } }, { "ocean", { 62, 9 } } };
+	return bosses;
+}
+
 void worldgen::World::placeLair() {
 	// The lairs : a champion (a boss) guards a clearing ringed by stone pillars, the first site of the region by
 	// a hash where it fits ; its event places the guardian (Levels/lair.miniska)
-	static const std::map<std::string, std::vector<int>> champions{ { "meadow", { 17, 20, 2, 26 } }, { "autumn", { 11, 17, 2, 20 } },
-		{ "snow", { 8, 20, 26 } }, { "desert", { 5, 20, 17 } }, { "ocean", { 73, 99, 8 } } };
-	static const std::map<std::string, std::vector<int>> bosses{ { "meadow", { 3, 18 } }, { "autumn", { 12, 3 } }, { "snow", { 9, 26 } },
-		{ "desert", { 6, 18 } }, { "ocean", { 130, 9 } } };
+	const auto& champions = LairChampions();
+	const auto& bosses = LairBosses();
 	const auto gx = m_regionX0;
 	const auto gy = m_regionY0;
 	const auto half = m_bossLair ? 4 : 3;

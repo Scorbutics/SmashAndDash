@@ -12,6 +12,9 @@
 // over the characters), the blocks walked on, the events of the maps, the light of the corners, the rooms. A tile is a
 // key (what it shows, the text of the key of the Python generator) : the images are drawn apart (the chipsets).
 namespace worldgen {
+	// The guardians of the lairs by the biome of their chunk ("ocean" : a sea chunk) : the champions, the bosses (monster ids)
+	const std::map<std::string, std::vector<int>>& LairChampions();
+	const std::map<std::string, std::vector<int>>& LairBosses();
 	// A tile on a block : NoTile, a tile of the world (>= 0 : its id in Tiles), an animated tile (AnimatedTile)
 	using TileId = int;
 	constexpr TileId NoTile = -1;
