@@ -297,6 +297,27 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 		if (m_stage.phase() == BattlePhase::Fight) {
 			updateArena();
 		}
+		// Téléport : the player flees (if it can), a wild Pokemon alone escapes ; else it fails
+		if (m_stage.phase() == BattlePhase::Fight && m_stage.teleported != 0) {
+			const auto who = std::exchange(m_stage.teleported, 0);
+			if (present(who) && m_entities.hasComponent<FighterComponent>(who)) {
+				const auto team = m_componentAccessor.get<FighterComponent>(who).team;
+				auto others = 0;
+				for (const auto fighter : m_stage.fighters) {
+					if (fighter != who && present(fighter) && m_componentAccessor.get<FighterComponent>(fighter).team == team
+							&& !m_componentAccessor.get<FighterComponent>(fighter).knockedOut) {
+						others++;
+					}
+				}
+				if (team == 0 ? m_stage.canFlee : others == 0) {
+					m_stage.changePhase(BattlePhase::Fled);
+					runStep({ team == 0 ? "fled" : "escaped", name(who) });
+					SLOG(ska::LogLevel::Info) << "Battle : " << (team == 0 ? "the player flees" : "the wild pokemon escapes") << " by Téléport";
+				} else {
+					MarkText(m_entities, m_stage, who, m_worldState.getBattleRules().mark("fails"), 1);
+				}
+			}
+		}
 		if (m_stage.phase() == BattlePhase::Fight && m_stage.canFlee && present(m_stage.player) && m_componentAccessor.get<FighterComponent>(m_stage.player).outside >= m_stage.fleeDelay) {
 			m_stage.changePhase(BattlePhase::Fled);
 			runStep({ "fled", name(m_stage.player) });

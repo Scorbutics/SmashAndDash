@@ -115,6 +115,15 @@ public:
 	bool cure = false;
 	bool rest = false;
 	unsigned int root = 0;
+	// Its protections, so many ms ([Effects]) : a hit leaves it one hit point at least (endure : Ténacité) ; its statistics cannot be lowered
+	// (mist : Brume) ; no status lands on it (safeguard : Rune Protect). Its target blown back so many pixels (push : Hurlement) ; the
+	// statistics of every fighter as they were (haze : Buée Noire) ; it leaves the battle (teleport : Téléport, BattleStage::teleported)
+	unsigned int endure = 0;
+	unsigned int mist = 0;
+	unsigned int safeguard = 0;
+	int push = 0;
+	bool haze = false;
+	bool teleport = false;
 	// A skill that heals or cures its user : used when it is worth it (rules.miniska healWorth)
 	bool mends() const { return heal > 0 || !healBy.empty() || cure || rest || root > 0; }
 	// What it costs or gives back to its user ([Effects], percents) : a share of the damage dealt heals it (drain : Méga-Sangsue) or

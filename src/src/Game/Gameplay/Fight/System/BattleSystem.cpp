@@ -83,6 +83,10 @@ bool BattleSystem::skillReady(unsigned int index, ska::EntityId from) const {
 
 bool BattleSystem::worthIt(unsigned int index, ska::EntityId from) {
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
+	// (Téléport : the AI of a wild Pokemon only, the autoplay never flees)
+	if (skill.teleport) {
+		return !m_componentAccessor.get<FighterComponent>(from).player;
+	}
 	if (!skill.mends()) {
 		return true;
 	}

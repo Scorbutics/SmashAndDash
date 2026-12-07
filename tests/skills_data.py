@@ -13,7 +13,8 @@ STAGES = {f"{who}_{stat}" for who in ("target", "self") for stat in ("attack", "
 KEYS = STAGES | {"stage_chance", "status", "status_chance", "duration", "fixed_damage", "drain", "recoil", "cost", "miss_cost", "spare", "pierce_guard",
                  "when", "boost", "chain", "rage", "rampage", "delay", "coins", "steal", "blind",
                  "damage_by", "riposte", "stockpile", "swallow",
-                 "heal", "heal_by", "cure", "rest", "root"}
+                 "heal", "heal_by", "cure", "rest", "root",
+                 "endure", "mist", "safeguard", "push", "haze", "teleport"}
 PERCENTS = {"drain", "recoil", "cost", "miss_cost"}
 STATUSES = {"poison", "burn", "paralysis", "sleep", "leech", "flinch", "guard", "freeze", "confusion", "bind"}
 DASH_STYLES = {"rush", "leap", "roll", "burrow"}
@@ -99,11 +100,15 @@ def problems(path):
             yield f"{key}={number} : negative"
         if key == "heal" and not 0 <= number <= 100:
             yield f"{key}={number} : 0 to 100 %"
+        if key in ("endure", "mist", "safeguard") and not 0 <= number <= 30000:
+            yield f"{key}={number} : 0 to 30000 ms"
+        if key == "push" and not 0 <= number <= 1500:
+            yield f"{key}={number} : 0 to 1500"
         if key == "root" and not 0 <= number <= 30000:
             yield f"{key}={number} : 0 to 30000 ms"
         if key == "riposte" and not 0 <= number <= 5000:
             yield f"{key}={number} : 0 to 5000 ms"
-        if key in ("spare", "pierce_guard", "coins", "steal", "stockpile", "swallow", "cure", "rest") and number not in (0, 1):
+        if key in ("spare", "pierce_guard", "coins", "steal", "stockpile", "swallow", "cure", "rest", "haze", "teleport") and number not in (0, 1):
             yield f"{key}={number} : 0 or 1"
     style2 = skill.get("Description", "style_2", fallback="")
     if "delay" in effects and style2 != "Projectile":

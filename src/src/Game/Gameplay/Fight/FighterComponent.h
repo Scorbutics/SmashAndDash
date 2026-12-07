@@ -210,6 +210,10 @@ public:
 	unsigned int root = 0;
 	unsigned int rootTick = 0;
 	static constexpr unsigned int RootPeriod = 1000;
+	// Its protections, ms left : a hit leaves it a hit point (Ténacité), its statistics cannot be lowered (Brume), no status (Rune Protect)
+	unsigned int endure = 0;
+	unsigned int mist = 0;
+	unsigned int safeguard = 0;
 	// The dodge : a short dash, then a delay before the next one ("invulnerable" : nothing touches it)
 	unsigned int dash = 0;
 	unsigned int invulnerable = 0;

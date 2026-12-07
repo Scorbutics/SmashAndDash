@@ -118,6 +118,12 @@ void SkillFactory::Load(SkillDescriptor& sd, const std::string& skillPath, const
 	sd.cure = effect("cure", 0) != 0;
 	sd.rest = effect("rest", 0) != 0;
 	sd.root = static_cast<unsigned int>(std::max(0, effect("root", 0)));
+	sd.endure = static_cast<unsigned int>(std::max(0, effect("endure", 0)));
+	sd.mist = static_cast<unsigned int>(std::max(0, effect("mist", 0)));
+	sd.safeguard = static_cast<unsigned int>(std::max(0, effect("safeguard", 0)));
+	sd.push = std::max(0, effect("push", 0));
+	sd.haze = effect("haze", 0) != 0;
+	sd.teleport = effect("teleport", 0) != 0;
 	sd.drain = effect("drain", 0);
 	sd.recoil = effect("recoil", 0);
 	sd.cost = effect("cost", 0);

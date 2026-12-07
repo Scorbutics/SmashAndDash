@@ -211,6 +211,12 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	if (skill.spare && damage > 0 && defender.hp - damage < 1) {
 		damage = std::max(0, defender.hp - 1);
 	}
+	// It endures (Ténacité) : one hit point left at least
+	if (fighter.endure > 0 && damage > 0 && defender.hp > 1 && defender.hp - damage < 1) {
+		damage = defender.hp - 1;
+		MarkText(entities, stage, hit.target, rules.mark("endured"), 2);
+		SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " endures the hit";
+	}
 	defender.hp -= damage;
 	SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " is hit, "
 		<< damage << " damage, " << defender.hp << " / " << defender.maxHp << " hit points left (effectiveness " << effectiveness << "%)";

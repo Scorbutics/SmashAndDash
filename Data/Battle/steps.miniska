@@ -73,6 +73,7 @@ banner = function(args: string[]) : string do
 			else Texts.banner("ko")
 		end
 		when "fled" then Texts.banner("fled")
+		when "escaped" then Texts.banner("escaped")
 		else ""
 	end
 end

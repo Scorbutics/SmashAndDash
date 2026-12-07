@@ -493,6 +493,8 @@ public:
 	int clashAt = 0;
 	// The season of the region where it is fought (0 spring .. 3 winter, -1 : none ; Synthèse, Rayon Lune : rules.miniska healBy)
 	int season = -1;
+	// A fighter used Téléport (0 : none) : it leaves the battle if it can (BattleDirectorSystem : the player flees, a wild Pokemon alone escapes)
+	ska::EntityId teleported = 0;
 	// The arena turned (Battle.arena), its zones painted
 	ArenaRules arenaTurn;
 	std::vector<ArenaHazard> hazards;

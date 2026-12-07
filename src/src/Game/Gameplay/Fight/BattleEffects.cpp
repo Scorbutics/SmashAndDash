@@ -1,6 +1,7 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "BattleEffects.h"
 #include <algorithm>
+#include <cmath>
 #include <vector>
 #include "Core/ECS/EntityManager.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
@@ -145,8 +146,36 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 	const auto targetFights = target != 0 && entities.hasComponent<FighterComponent>(target) && !entities.getComponent<FighterComponent>(target).knockedOut &&
 		!entities.getComponent<FighterComponent>(target).inBall;
 	if (targetFights) {
-		ChangeStages(entities, stage, rules, target, stages ? skill.targetStages : none, skill.effectDuration, report);
+		// (Its mist : nothing lowers its statistics, Brume)
+		auto changes = stages ? skill.targetStages : none;
+		if (entities.getComponent<FighterComponent>(target).mist > 0 && std::any_of(changes.begin(), changes.end(), [](int c) { return c < 0; })) {
+			for (auto& change : changes) {
+				change = std::max(0, change);
+			}
+			MarkText(entities, stage, target, rules.mark("mist"), 1);
+			SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : the mist keeps the statistics of " << (entities.getComponent<FighterComponent>(target).player ? "the pokemon of the player" : "a wild pokemon");
+		}
+		ChangeStages(entities, stage, rules, target, changes, skill.effectDuration, report);
 		auto& fighter = entities.getComponent<FighterComponent>(target);
+		// Blown back (Hurlement) : away from its user
+		if (skill.push > 0 && user != 0 && entities.hasComponent<ska::PositionComponent>(user) && entities.hasComponent<ska::PositionComponent>(target)) {
+			const auto& from = entities.getComponent<ska::PositionComponent>(user);
+			const auto& to = entities.getComponent<ska::PositionComponent>(target);
+			auto dx = static_cast<float>(to.x - from.x);
+			auto dy = static_cast<float>(to.y - from.y);
+			const auto length = std::sqrt(dx * dx + dy * dy);
+			if (length < 0.001F) {
+				dx = 1.F;
+				dy = 0.F;
+			} else {
+				dx /= length;
+				dy /= length;
+			}
+			fighter.knockback = ska::Point<float>{ dx * static_cast<float>(skill.push), dy * static_cast<float>(skill.push) };
+			fighter.windUp = 0;
+			fighter.pendingSkill = -1;
+			SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " is blown back " << skill.push << " px";
+		}
 		// The dice are rolled here, the rules decide (Data/Battle/status.miniska). One of several ("burn|paralysis|freeze") : by a die
 		auto given = skill.status;
 		if (given.find('|') != std::string::npos) {
@@ -160,6 +189,12 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 				start = bar + 1;
 			}
 			given = choices[static_cast<std::size_t>(ska::NumberUtils::random(0, static_cast<int>(choices.size()) - 1))];
+		}
+		// (Its safeguard : no status, Rune Protect ; flinching all the same)
+		if (!given.empty() && given != "guard" && given != "flinch" && fighter.safeguard > 0) {
+			MarkText(entities, stage, target, rules.mark("safeguard"), 1);
+			SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : the safeguard keeps " << given << " away";
+			given.clear();
 		}
 		if (!given.empty() && given != "guard"
 				&& rules.statusLands(given, skill.statusChance, ska::NumberUtils::random(0, 99), StatusKey(fighter.status))) {
@@ -275,6 +310,34 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 			if (!mended) {
 				MarkText(entities, stage, user, rules.mark("fails"), 1);
 			}
+		}
+		// Its protections (Ténacité, Brume, Rune Protect)
+		const auto protect = [&](unsigned int duration, unsigned int& timer, const char* mark) {
+			if (duration > 0) {
+				timer = duration;
+				MarkText(entities, stage, user, rules.mark(mark), 1);
+			}
+		};
+		protect(skill.endure, self.endure, "endure");
+		protect(skill.mist, self.mist, "mist");
+		protect(skill.safeguard, self.safeguard, "safeguard");
+		// Buée Noire : every fighter's statistics as they were
+		if (skill.haze) {
+			for (const auto fighter : stage.fighters) {
+				if (!entities.hasComponent<FighterComponent>(fighter)) {
+					continue;
+				}
+				auto& reset = entities.getComponent<FighterComponent>(fighter);
+				reset.stages = {};
+				reset.stageTime = {};
+				reset.stageMultipliers.fill(1.F);
+			}
+			SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : the statistics of every fighter reset";
+			MarkText(entities, stage, user, rules.mark("haze"), 1);
+		}
+		// Téléport : it leaves the battle, if it can (BattleDirectorSystem)
+		if (skill.teleport) {
+			stage.teleported = user;
 		}
 		if (skill.status == "guard") {
 			auto& fighter = self;

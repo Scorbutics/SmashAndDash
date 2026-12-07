@@ -45,6 +45,11 @@ mark = function(event: string, value: int) : string do
 		when "fails" then "ÉCHEC"
 		when "cured" then "GUÉRI"
 		when "rooted" then "ENRACINÉ"
+		when "endure" then "TÉNACITÉ"
+		when "endured" then "IL TIENT BON !"
+		when "mist" then "BRUME"
+		when "safeguard" then "RUNE PROTECT"
+		when "haze" then "BUÉE NOIRE"
 		else ""
 	end
 end
@@ -134,6 +139,7 @@ banner = function(event: string) : string do
 		when "kneel" then "IL PLIE !"
 		when "ko" then "K.O. !"
 		when "fled" then "FUITE !"
+		when "escaped" then "IL S'ENFUIT !"
 		when "stormMaster" then "le maître de l'orage"
 		else ""
 	end
