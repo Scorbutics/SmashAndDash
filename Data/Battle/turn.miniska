@@ -964,6 +964,9 @@ run = function(args: string[]) do
 		else if down()
 			knockOut()
 			done = true
+		else if Clash.escaped() && Clash.teleported() >= 0
+			say(Clash.name(Clash.teleported()) + " se téléporte hors du choc !")
+			done = true
 		else if Clash.escaped()
 			say(Clash.name(1) + " se dégage du choc !")
 			done = true

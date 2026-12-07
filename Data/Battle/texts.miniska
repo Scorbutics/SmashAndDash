@@ -43,6 +43,7 @@ mark = function(event: string, value: int) : string do
 		when "riposte" then "RENVOYÉ !"
 		when "stockpile" then "STOCK " + (value: string)
 		when "fails" then "ÉCHEC"
+		when "hits" then (value: string) + " COUPS !"
 		when "cured" then "GUÉRI"
 		when "rooted" then "ENRACINÉ"
 		when "endure" then "TÉNACITÉ"

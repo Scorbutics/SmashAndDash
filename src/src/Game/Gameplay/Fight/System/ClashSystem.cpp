@@ -369,6 +369,7 @@ void ClashSystem::act() {
 	turn.target = side(1 - turn.command.side);
 	turn.skillSprite = skill.id;
 	turn.contact = skill.contact;
+	SLOG(ska::LogLevel::Debug) << "Battle : the clash, " << name(attacker) << " uses " << skill.name;
 	m_stage.sound(BattleSound::ClashAttack);
 	m_stage.sound(BattleSound::Cast);
 }
@@ -382,6 +383,15 @@ void ClashSystem::hit() {
 	// The whole skill at once (no particles to share its power), it cannot miss
 	auto skill = m_entities.getComponent<SkillsHolderComponent>(attacker).skills[static_cast<std::size_t>(turn.command.value)];
 	skill.particleNumber = 1;
+	// A skill of several hits (Furie, Double Dard) : all its hits at once, so many by its die, the power of all of them (not shared)
+	auto struck = 1;
+	if (skill.hitsMax > 1) {
+		struck = ska::NumberUtils::random(skill.hitsMin, skill.hitsMax);
+		skill.power = skill.power > 0 ? std::max(1, skill.power * struck / std::max(1, skill.hits)) : 0;
+	}
+	skill.hits = skill.hitsMin = skill.hitsMax = 1;
+	// (No room to blow back in a clash : Hurlement scares only)
+	skill.push = 0;
 	// (Its place in the chain)
 	skill.power = skill.power > 0 ? std::max(1, skill.power * turn.command.other / 100) : 0;
 	m_stage.sound(BattleSound::ClashHit);
@@ -392,6 +402,11 @@ void ClashSystem::hit() {
 	if (skill.kind == SkillKind::Self) {
 		turn.damaging = false;
 		ApplySkillEffects(m_entities, m_stage, m_rules, skill, attacker, 0, &effects);
+		// Téléport : out of the clash at once (then out of the battle, if it may : BattleDirectorSystem)
+		if (skill.teleport) {
+			turn.escaped = true;
+			SLOG(ska::LogLevel::Info) << "Battle : the clash, " << name(attacker) << " teleports out of it";
+		}
 	} else if (standing(target)) {
 		auto& hp = m_componentAccessor.get<BattleComponent>(target).hp;
 		const auto before = hp;
@@ -418,6 +433,10 @@ void ClashSystem::hit() {
 			ApplySkillEffects(m_entities, m_stage, m_rules, skill, attacker, target, &effects);
 		}
 		turn.damage = std::max(0, before - hp);
+		if (struck > 1 && turn.damage > 0) {
+			MarkText(m_entities, m_stage, target, m_rules.mark("hits", struck), 2);
+			SLOG(ska::LogLevel::Debug) << "Battle : the clash, " << skill.name << " hits " << struck << " times, " << turn.damage << " damage";
+		}
 		if (turn.damage > 0) {
 			turn.combo = attacker == m_stage.player ? turn.combo + 1 : 0;
 		}
@@ -553,8 +572,23 @@ void ClashSystem::wear() {
 			continue;
 		}
 		auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
-		// Protected for its round only
+		// Protected for its round only (Abri ; its stance, Riposte ; Ténacité)
 		fighter.guard = 0;
+		fighter.riposte = 0;
+		fighter.endure = 0;
+		// The time of the round passes : its mist, its safeguard ; rooted, it heals (Racines : so much a second)
+		passed(fighter.mist);
+		passed(fighter.safeguard);
+		if (fighter.root > 0) {
+			auto& bc = m_componentAccessor.get<BattleComponent>(entity);
+			const auto seconds = std::min(time, fighter.root) / 1000;
+			const auto gain = std::min(bc.maxHp - bc.hp, m_rules.rootHeal(bc.maxHp) * static_cast<int>(seconds));
+			passed(fighter.root);
+			if (gain > 0 && bc.hp > 0) {
+				bc.hp += gain;
+				MarkText(m_entities, m_stage, entity, m_rules.mark("heal", gain), 0);
+			}
+		}
 		if (fighter.status != FighterStatus::None && passed(fighter.statusTime)) {
 			worn.emplace_back(StatusKey(fighter.status));
 			fighter.clearStatus();

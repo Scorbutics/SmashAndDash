@@ -79,6 +79,15 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	Bind(m_builder, "name", [turn](int side) {
 		return Value(turn() == nullptr ? std::string{} : (side == 0 ? turn()->pokemon : turn()->opponentName));
 	});
+	// Who teleported out of the clash (Téléport : its side, -1 : none)
+	Bind(m_builder, "teleported", [turn, &worldState]() {
+		const auto* stage = worldState.battleStage();
+		const auto* current = turn();
+		if (stage == nullptr || current == nullptr || stage->teleported == 0) {
+			return Value(static_cast<ska::Integer>(-1));
+		}
+		return Value(static_cast<ska::Integer>(stage->teleported == current->player ? 0 : 1));
+	});
 	Bind(m_builder, "escaped", [turn]() {
 		const auto* current = turn();
 		return ska::NodeValue{ current != nullptr && current->escaped };

@@ -31,6 +31,8 @@ standing = function(side: int) : bool do return points[side] > 0 end
 # (The opponent held at the floor of the clash : setEscaped)
 broke = false
 escaped = function() : bool do return broke end
+teleportedSide = 0 - 1
+teleported = function() : int do return teleportedSide end
 setEscaped = function(value: bool) do
 	broke = value
 end

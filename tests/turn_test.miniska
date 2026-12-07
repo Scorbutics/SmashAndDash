@@ -200,6 +200,18 @@ run = function(args: string[]) do
 	Test.check(said("Rattata se dégage du choc !"), "it breaks free")
 	Clash.setEscaped(false)
 
+	# Téléport in a clash : out of it at once, said by who left (Clash.teleported : its side)
+	Clash.reset()
+	chooses("s0")
+	Clash.setEscaped(true)
+	Clash.teleportedSide = 1
+	Turn.run(["clash", "ordinary"])
+	Test.check(said("Rattata se téléporte hors du choc !"), "it teleports out of the clash")
+	Test.check(said("Rattata se dégage du choc !") == false, "not broken free")
+	Test.equal(Clash.orders()[Clash.orders().size() - 1], "leave", "the clash is left")
+	Clash.setEscaped(false)
+	Clash.teleportedSide = 0 - 1
+
 	# The lesson of the clashes (depart_clash, Levels/start.miniska) : the master explains in dialogs, only then
 	Clash.reset()
 	chooses("s0")
