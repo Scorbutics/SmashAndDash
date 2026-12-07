@@ -1,11 +1,10 @@
-The sounds clash_*.ogg / clash_*.wav and the music Music/clash.ogg (re-encoded, from "wild battle (kanto).ogg")
-come from the Pokémon SDK technical demo (Pokémon Workshop, https://github.com/PokemonWorkshop), its audio/se and
-audio/bgm folders (clash_ball_* : the sounds of the pokeballs). Some are trimmed.
+Every sound here and the music of the clash (Music/clash.ogg) are made by the tools of the repository, from sine waves,
+plucked strings and noise (no sample to credit) :
 
-The sounds map_*.wav (the steps of the run, the bump of a wall, the jump and its landing), battle_encounter.wav and
-bond_*.ogg (the bond cinematic) come from the same demo, its audio/se folder ("se_step_run_dirt", "se_step_road",
-"player bump", "se_jump", "se_jump (landing)", "se_gui_battle_ready", "in-battle_ability_activate", "136-light02",
-"se_shiny", "141-burst01").
+- tools/assets/audio.py : the clash (clash_*), the pokeball (clash_ball_*), the bond (bond_*), the encounter
+  (battle_encounter.wav), the steps of the run, the bump of a wall, the jump and its landing (map_*), Music/clash.ogg.
+- tools/assets/battle_sounds.py : a statistic rises, falls (battle_stat_up.wav, battle_stat_down.wav).
+- tools/assets/storm.py : the thunder of the storms (storm_thunder.wav).
+- the other battle_*.wav (cast, hit, strong hit, guard, status, dash, K.O.) : made from waves too (2026-11-22).
 
-The sounds battle_stat_up.wav and battle_stat_down.wav (a statistic rises, falls in a battle) are made by
-tools/assets/battle_sounds.py (sine waves, no sample).
+The music of the world (Music/Greencity.mp3) is the author's.

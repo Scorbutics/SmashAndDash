@@ -1,8 +1,8 @@
-# Smash & Dash
+# Terres Blanches
 
 How to reach the running game (launch, remote eval in skalang, screenshots, replays): @AGENTS.md
 
-Pokémon fan game with real time battles, built on the ska engine (`external/ska`, with skalang in `external/ska/external/skalang`). The game is a library (`libGame`) loaded by the engine launcher `ska_main`.
+Pokémon fan game with real time battles (its name: Terres Blanches, on the title `Data/Ui/title.ini`, the window `gamesettings.ini`, the page `src/web/shell.html`; its old name Smash & Dash stays in the repository and the identifiers: `sad_`, `smash_and_dash_`, `SAD_`), built on the ska engine (`external/ska`, with skalang in `external/ska/external/skalang`). The game is a library (`libGame`) loaded by the engine launcher `ska_main`.
 
 ## Build and run
 
@@ -24,6 +24,8 @@ Web (browser, WebAssembly): `tools/web/build.sh [build-web]` (needs the Emscript
 Files: every read goes through `ska::Assets` (the engine's `Base/IO/Assets.h`: `read`, `exists`, `list`, `stream` in place of a `std::ifstream`; ska README "Files read"), the writes stay `std::ofstream`/`std::filesystem`: the data, the scripts, the saves and the worlds come from where the platform keeps them (a folder; the package of an Android app through SDL, `Core/SDLAssets.h`, tried on a desktop with `SKA_ASSETS=sdl`); `ctest -R sad_assets` (`tests/assets_seam.py` fails on a new `std::ifstream`).
 
 Linux CI: `.github/workflows/linux.yml` (Debug and Release builds and the script tests, in an Ubuntu 26.04 container for its SDL3 packages).
+
+Sounds and music: no sample from another game. `tools/assets/audio.py` makes the sounds of the clash, the pokeball, the bond, the encounter and the map (`Sounds/clash_*`, `bond_*`, `map_*`, `battle_encounter.wav`) and the music of the clash (`Music/clash.ogg`, a seamless loop), from plucked strings (a koto), a breathy flute, taiko, clappers, bells and the wind of a brush, in the scale miyako-bushi; each as loud as the sound it replaced (its `LOUDNESS`), seeded (the same files each time), about 20 s. `Sounds/CREDITS.txt` says what made each file. The music of the world (`Music/Greencity.mp3`) is the author's: keep it.
 
 Shaders: GLSL fragment shaders in `src/shaders/*.frag`, compiled during the build to `Shaders/<name>.frag.spv` (ska `ska_compile_shaders`, needs `glslangValidator`), loaded with `ska::Shader{ "./Shaders/<name>" }` (ska README "Shaders"). They need the SDL3 `gpu` renderer natively; on the web ska converts them to GLSL ES 1.00 (`cmake/SkaShaderEs.cmake`: `<name>.frag.es`, packed with the page) and draws the world and the screen through them with WebGL (`SDLRenderer::drawThroughWeb`; not the shaders of single drawings). Ex: `battle.frag`, the post-processing of the battles (`GUIBattle`).
 

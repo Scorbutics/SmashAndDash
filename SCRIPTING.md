@@ -1,4 +1,4 @@
-# Scripting Smash & Dash
+# Scripting Terres Blanches
 
 The game is scripted with [skalang](https://github.com/Scorbutics/skalang) (`.miniska` scripts), run by the ska engine (see its README, "Scripting").
 

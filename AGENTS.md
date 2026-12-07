@@ -1,4 +1,4 @@
-# Smash & Dash — how to reach the running game
+# Terres Blanches — how to reach the running game
 
 Agent tools (map and decisions: `docs/agent-map.md`, `toolsmith/decisions.md`; the engine's: `external/ska/AGENTS.md`). Use them before writing an ad-hoc script, a sleep or asking the human to play. `tools/doctor` runs them all against the real game (also in CI).
 
