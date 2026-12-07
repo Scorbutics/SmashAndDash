@@ -335,6 +335,7 @@ void StateFight::beforeLoad(ska::State* lastScene) {
 		const auto room = m_worldState.roomArea();
 		m_stage.mapCenter = ska::Point<float>{ static_cast<float>(room.x + room.w / 2), static_cast<float>(room.y + room.h / 2) };
 	}
+	m_stage.season = m_worldState.season();
 	m_worldState.setBattleStage(&m_stage);
 	/* If already loaded... */
 	/*

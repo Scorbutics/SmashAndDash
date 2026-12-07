@@ -46,6 +46,8 @@ public:
 	// The skill a script asked a fighter to use now (BattleStage::castSkill : Battle.cast)
 	void cast();
 	bool skillReady(unsigned int index, ska::EntityId from) const;
+	// A skill that heals or cures (SkillDescriptor::mends) is chosen when it is worth it (rules.miniska healWorth) : the others always
+	bool worthIt(unsigned int index, ska::EntityId from);
 	// Part of the cooldown of a skill left, from 1 (just used) to 0 (ready)
 	float cooldown(unsigned int index, ska::EntityId from) const;
 	~BattleSystem() override = default;

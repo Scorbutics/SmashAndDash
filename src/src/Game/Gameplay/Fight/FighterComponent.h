@@ -206,6 +206,10 @@ public:
 	bool riposteSpecial = false;
 	// Its force stocked (Stockage : Relâche, Avale spend it)
 	int stockpile = 0;
+	// Rooted (Racines) : ms left, the next heal
+	unsigned int root = 0;
+	unsigned int rootTick = 0;
+	static constexpr unsigned int RootPeriod = 1000;
 	// The dodge : a short dash, then a delay before the next one ("invulnerable" : nothing touches it)
 	unsigned int dash = 0;
 	unsigned int invulnerable = 0;

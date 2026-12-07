@@ -193,6 +193,32 @@ swallowPercent = function(stocked: int) : int do
 	return 0
 end
 
+# A heal by the season of the region (percents of the hit points, [Effects] heal_by ; "season" 0 spring .. 3 winter, -1 none) : "sun"
+# (Synthèse) the most in the summer, the least in the winter ; "moon" (Rayon Lune) the most in the winter, its long nights
+healBy = function(kind: string, season: int) : int do
+	if season < 0 || season == 0 || season == 2
+		return 50
+	end
+	if (kind == "sun" && season == 1) || (kind == "moon" && season == 3)
+		return 67
+	end
+	return 25
+end
+
+# Rooted (Racines, [Effects] root) : the hit points healed every second
+rootHeal = function(maxHp: int) : int do
+	return Math.max(1, maxHp / 16)
+end
+
+# A skill that heals or cures is chosen when it is worth it (the AI : a wild Pokemon, the autoplay ; the player uses it as it likes) :
+# "status" a status it would cure, "rest" it sleeps after (Repos), "heals" it heals
+healWorth = function(hp: int, maxHp: int, status: bool, rest: bool, heals: bool) : bool do
+	if rest
+		return hp * 100 < maxHp * 40 || (status && hp * 100 < maxHp * 70)
+	end
+	return status || (heals && hp * 100 < maxHp * 60)
+end
+
 # The power of a skill by the moment it is used, percents (its [Effects] in Data/Skills) :
 #   "hurt" (boost, Vendetta) : "a" the ms since its user was last hurt ; "target_hurt" (Assurance) : since its target was ; twice
 #   as strong just after

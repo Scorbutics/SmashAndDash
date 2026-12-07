@@ -107,6 +107,16 @@ public:
 	// and Avale ([Effects] swallow : it heals, rules.miniska swallowPercent)
 	bool stockpile = false;
 	bool swallow = false;
+	// It heals its user ([Effects] heal : percents of its hit points, Soin, E-Coque ; heal_by : by the season of the region, "sun" Synthèse,
+	// "moon" Rayon Lune, rules.miniska healBy), cures its status (cure : Régénération, Aromathérapie), both then sleeps (rest : Repos, its
+	// sleep the duration) ; roots it, healing it a little every second so many ms (root : Racines, rules.miniska rootHeal)
+	int heal = 0;
+	std::string healBy;
+	bool cure = false;
+	bool rest = false;
+	unsigned int root = 0;
+	// A skill that heals or cures its user : used when it is worth it (rules.miniska healWorth)
+	bool mends() const { return heal > 0 || !healBy.empty() || cure || rest || root > 0; }
 	// What it costs or gives back to its user ([Effects], percents) : a share of the damage dealt heals it (drain : Méga-Sangsue) or
 	// hurts it (recoil : Damoclès) ; a share of its hit points lost when it goes (cost : Explosion, 100 : it faints) or when it touches
 	// nothing (miss_cost : Pied Sauté) ; it leaves its target one hit point (spare : Faux-Chage) ; it goes through a guard

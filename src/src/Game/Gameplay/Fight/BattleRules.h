@@ -54,6 +54,11 @@ public:
 	int riposte(int damage);
 	int stockpileMost();
 	int swallowPercent(int stocked);
+	// What heals ([Effects] heal_by : by the season, percents ; root : rootHeal, the hit points a second), and whether a skill that heals
+	// or cures is worth using (healWorth : its hit points, a status, whether it sleeps after)
+	int healBy(const std::string& kind, int season);
+	int rootHeal(int maxHp);
+	bool healWorth(int hp, int maxHp, bool status, bool rest, bool heals);
 	// Chance (percents, 1 .. 100) to capture a wild Pokemon with a pokeball : its capture rate, hit points, status
 	// ("none", "poison"...). The battle rolls the dice
 	int captureChance(int rate, int hp, int maxHp, const std::string& status);

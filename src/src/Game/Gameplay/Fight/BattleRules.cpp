@@ -275,6 +275,18 @@ int BattleRules::swallowPercent(int stocked) {
 	return static_cast<int>(std::clamp(call(m_rulesFile, "swallowPercent", { Value(stocked) }, ska::Integer{ 25 }), ska::Integer{ 0 }, ska::Integer{ 100 }));
 }
 
+int BattleRules::healBy(const std::string& kind, int season) {
+	return static_cast<int>(std::clamp(call(m_rulesFile, "healBy", { Value(kind), Value(season) }, ska::Integer{ 50 }), ska::Integer{ 0 }, ska::Integer{ 100 }));
+}
+
+int BattleRules::rootHeal(int maxHp) {
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rulesFile, "rootHeal", { Value(maxHp) }, std::max(1, maxHp / 16))));
+}
+
+bool BattleRules::healWorth(int hp, int maxHp, bool status, bool rest, bool heals) {
+	return callBool(m_rulesFile, "healWorth", { Value(hp), Value(maxHp), Value(status), Value(rest), Value(heals) }, hp * 2 < maxHp || status);
+}
+
 int BattleRules::scatteredCoins(int level) {
 	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rewardsFile, "scattered", { Value(level) }, 0)));
 }

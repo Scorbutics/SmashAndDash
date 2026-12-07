@@ -235,6 +235,47 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 				MarkText(entities, stage, user, rules.mark("fails"), 1);
 			}
 		}
+		// It heals, cures its status, sleeps (Repos), roots (Racines)
+		if (skill.mends() && entities.hasComponent<BattleComponent>(user)) {
+			auto& healed = entities.getComponent<BattleComponent>(user);
+			auto mended = false;
+			if ((skill.cure || skill.rest) && self.status != FighterStatus::None) {
+				SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (self.player ? "the pokemon of the player" : "a wild pokemon") << " is cured of " << StatusKey(self.status);
+				self.clearStatus();
+				MarkText(entities, stage, user, rules.mark("cured"), 1);
+				mended = true;
+			}
+			const auto percent = skill.rest ? 100 : (skill.heal > 0 ? skill.heal : (skill.healBy.empty() ? 0 : rules.healBy(skill.healBy, stage.season)));
+			const auto gain = std::min(healed.maxHp - healed.hp, std::max(1, healed.maxHp * percent / 100));
+			if (percent > 0 && gain > 0 && healed.hp > 0) {
+				healed.hp += gain;
+				SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (self.player ? "the pokemon of the player" : "a wild pokemon") << " heals " << gain << " (" << percent << "%)";
+				MarkText(entities, stage, user, rules.mark("heal", gain), 1);
+				mended = true;
+			}
+			if (skill.root > 0) {
+				self.root = skill.root;
+				self.rootTick = FighterComponent::RootPeriod;
+				MarkText(entities, stage, user, rules.mark("rooted"), 1);
+				mended = true;
+			}
+			// Repos : asleep its duration, whatever it had (a status at a time : the one cured)
+			if (skill.rest && mended && self.status == FighterStatus::None) {
+				self.status = FighterStatus::Sleep;
+				self.statusTime = rules.statusDuration("sleep", skill.effectDuration);
+				self.statusTickPeriod = 0;
+				self.statusDamage = 0;
+				self.statusSpeed = rules.statusSpeedPercent("sleep");
+				self.statusSource = user;
+				self.windUp = 0;
+				self.pendingSkill = -1;
+				self.statusBurst = FighterComponent::StatusBurstDuration;
+				MarkText(entities, stage, user, rules.statusMark("sleep"), 2);
+			}
+			if (!mended) {
+				MarkText(entities, stage, user, rules.mark("fails"), 1);
+			}
+		}
 		if (skill.status == "guard") {
 			auto& fighter = self;
 			fighter.guard = std::min(skill.effectDuration, 1500u);

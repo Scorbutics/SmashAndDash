@@ -79,5 +79,10 @@ run = function(args: string[]) do
 	Test.check(Rules.knocksOut(30, 31, "ordinary", 0) == false, "never on a higher level")
 	Test.check(Rules.knocksOut(60, 30, "boss", 0) == false && Rules.knocksOut(60, 30, "champion", 0) == false, "never on a champion, a boss")
 	Test.equal((Rules.riposte(14): string), "28", "Riposte : doubled")
+	Test.equal((Rules.healBy("sun", 1): string) + " " + (Rules.healBy("sun", 3): string) + " " + (Rules.healBy("moon", 3): string) + " " + (Rules.healBy("moon", -1): string), "67 25 67 50", "Synthèse in summer, in winter ; Rayon Lune in winter ; no season")
+	Test.equal((Rules.rootHeal(160): string), "10", "Racines : a sixteenth a second")
+	Test.check(Rules.healWorth(100, 100, false, false, true) == false && Rules.healWorth(50, 100, false, false, true), "Soin : not at full health, when hurt")
+	Test.check(Rules.healWorth(100, 100, true, false, false) && Rules.healWorth(100, 100, false, false, false) == false, "Régénération : with a status only")
+	Test.check(Rules.healWorth(50, 100, false, true, true) == false && Rules.healWorth(30, 100, false, true, true), "Repos : when it is low only")
 	Test.equal((Rules.swallowPercent(1): string) + " " + (Rules.swallowPercent(3): string) + " " + (Rules.swallowPercent(0): string), "25 100 0", "Avale")
 end

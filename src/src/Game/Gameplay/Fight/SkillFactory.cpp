@@ -113,6 +113,11 @@ void SkillFactory::Load(SkillDescriptor& sd, const std::string& skillPath, const
 	sd.riposte = static_cast<unsigned int>(std::max(0, effect("riposte", 0)));
 	sd.stockpile = effect("stockpile", 0) != 0;
 	sd.swallow = effect("swallow", 0) != 0;
+	sd.heal = std::clamp(effect("heal", 0), 0, 100);
+	sd.healBy = skillData.exists("Effects heal_by") ? skillData.get<std::string>("Effects heal_by") : std::string{};
+	sd.cure = effect("cure", 0) != 0;
+	sd.rest = effect("rest", 0) != 0;
+	sd.root = static_cast<unsigned int>(std::max(0, effect("root", 0)));
 	sd.drain = effect("drain", 0);
 	sd.recoil = effect("recoil", 0);
 	sd.cost = effect("cost", 0);

@@ -81,6 +81,17 @@ bool BattleSystem::skillReady(unsigned int index, ska::EntityId from) const {
 	return skill.particleNumber > 0 && (lastUse == 0 || m_time - lastUse >= skill.cooldown) && conditionMet(index, from);
 }
 
+bool BattleSystem::worthIt(unsigned int index, ska::EntityId from) {
+	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
+	if (!skill.mends()) {
+		return true;
+	}
+	const auto& bc = m_componentAccessor.get<BattleComponent>(from);
+	const auto& fighter = m_componentAccessor.get<FighterComponent>(from);
+	const auto heals = skill.heal > 0 || !skill.healBy.empty() || skill.rest || skill.root > 0;
+	return m_rules.healWorth(bc.hp, bc.maxHp, (skill.cure || skill.rest) && fighter.status != FighterStatus::None, skill.rest, heals);
+}
+
 float BattleSystem::cooldown(unsigned int index, ska::EntityId from) const {
 	if (!standing(from) || index >= 4) {
 		return 0.F;
@@ -241,7 +252,8 @@ void BattleSystem::decide(ska::EntityId entity, FighterComponent& fighter) {
 	auto ready = std::vector<bool>{};
 	auto reach = 0;
 	for (auto index = 0u; index < 4; index++) {
-		const auto skillReadyNow = skillReady(index, entity) && (!asleep || skills[index].when == SkillWhen::Asleep);
+		// (A skill that heals : when it is worth it, rules.miniska healWorth)
+		const auto skillReadyNow = skillReady(index, entity) && (!asleep || skills[index].when == SkillWhen::Asleep) && worthIt(index, entity);
 		if (skillReadyNow && skills[index].kind != SkillKind::Self) {
 			reach = std::max(reach, skills[index].range);
 		}
@@ -330,7 +342,7 @@ void BattleSystem::playTest(ska::EntityId entity, FighterComponent& fighter) {
 	auto reach = 0;
 	auto lastUse = 0UL;
 	for (auto index = 0u; index < 4; index++) {
-		const auto now = skillReady(index, entity);
+		const auto now = skillReady(index, entity) && worthIt(index, entity);
 		// (A damage by a quantity : about a power of 50 for the choices)
 		const auto power = skills[index].damageBy.empty() ? std::max(skills[index].power, skills[index].fixedDamage) : 50;
 		if (now && power > 0 && skills[index].kind != SkillKind::Self) {
@@ -412,7 +424,7 @@ bool BattleSystem::byHabit(ska::EntityId entity, FighterComponent& fighter, floa
 	for (auto index = 0u; index < 4; index++) {
 		const auto& skill = skills[index];
 		const auto hits = skill.hurts();
-		if (!skillReady(index, entity) || hits == setUp || (hits && pixels > static_cast<float>(skill.range))) {
+		if (!skillReady(index, entity) || !worthIt(index, entity) || hits == setUp || (hits && pixels > static_cast<float>(skill.range))) {
 			continue;
 		}
 		if (chosen < 0 || skill.power > skills[static_cast<std::size_t>(chosen)].power) {

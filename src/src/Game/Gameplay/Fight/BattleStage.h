@@ -491,6 +491,8 @@ public:
 	// A clash forced once, when the opponent falls to that share of its hit points (percents, 0 : none ; Battle.clashAt : the lesson of
 	// the clashes, Data/Battle/steps.miniska)
 	int clashAt = 0;
+	// The season of the region where it is fought (0 spring .. 3 winter, -1 : none ; Synthèse, Rayon Lune : rules.miniska healBy)
+	int season = -1;
 	// The arena turned (Battle.arena), its zones painted
 	ArenaRules arenaTurn;
 	std::vector<ArenaHazard> hazards;

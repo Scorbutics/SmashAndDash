@@ -11,6 +11,7 @@
 #include "../../World/WorldState.h"
 #include "../SkillsHolderComponent.h"
 #include "../BattleRules.h"
+#include "../BattleEffects.h"
 #include "../SkillDescriptor.h"
 #include "../../CustomEntityManager.h"
 
@@ -517,6 +518,21 @@ void FighterSystem::updateEffects(ska::EntityId entity, FighterComponent& fighte
 			if (fighter.stageTime[stat] == 0) {
 				fighter.stages[stat] = 0;
 				fighter.stageMultipliers[stat] = 1.F;
+			}
+		}
+	}
+	// Rooted (Racines) : a little healed every period (rules.miniska rootHeal)
+	if (fighter.root > 0 && delta > 0) {
+		fighter.root = Decrease(fighter.root, delta);
+		fighter.rootTick = Decrease(fighter.rootTick, delta);
+		auto& bc = m_componentAccessor.get<BattleComponent>(entity);
+		if (fighter.rootTick == 0 && bc.hp > 0 && !fighter.knockedOut) {
+			fighter.rootTick = FighterComponent::RootPeriod;
+			const auto gain = std::min(m_worldState.getBattleRules().rootHeal(bc.maxHp), bc.maxHp - bc.hp);
+			if (gain > 0) {
+				bc.hp += gain;
+				SLOG(ska::LogLevel::Debug) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " rooted heals " << gain << ", " << bc.hp << " / " << bc.maxHp;
+				MarkText(m_entities, m_stage, entity, m_worldState.getBattleRules().mark("heal", gain), 0);
 			}
 		}
 	}
