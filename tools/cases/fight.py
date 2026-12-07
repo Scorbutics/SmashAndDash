@@ -197,7 +197,8 @@ def around(g, t):
     g.warp(*spots.at((tx - 1, ty)))
     _quiet(g)
     _scene(g, t.seed)
-    g.eval('Engine.script("./tools/agent/battle.miniska", ["100", "45"])\nDev.reply("")')
+    # (Level 26 : before Destruction, learned at 27 ; it would end the fight before it walks around)
+    g.eval('Engine.script("./tools/agent/battle.miniska", ["100", "26"])\nDev.reply("")')
     for _ in range(200):
         if t.logs("fight in the arena"):
             break
