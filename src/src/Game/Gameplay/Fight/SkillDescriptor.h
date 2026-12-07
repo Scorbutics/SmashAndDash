@@ -3,6 +3,13 @@
 #include <string>
 #include "../Data/RawStatistics.h"
 
+// The statistics changed in a battle (FighterComponent::stages ; [Effects] target_<stat>, self_<stat>) : the special ones are those of
+// the special skills (BattleHit) ; the evasion, a chance that a hit on it misses (Data/Battle/stages.miniska evades)
+enum FighterStat { StatAttack = 0, StatDefense = 1, StatSpeed = 2, StatSpeAttack = 3, StatSpeDefense = 4, StatEvasion = 5, StatCount = 6 };
+// Their keys in the files of the skills, in that order
+inline constexpr const char* StatKeys[StatCount] = { "attack", "defense", "speed", "spe_attack", "spe_defense", "evasion" };
+using Stages = std::array<int, StatCount>;
+
 // How a skill reaches : particles thrown towards the opponent, a lunge hitting in front, an area around the Pokemon, the
 // Pokemon itself, dashes of which the last one strikes ([Description] style_2 : Projectile, Contact, Area, Self, Dash)
 enum class SkillKind { Projectile, Contact, Area, Self, Dash };
@@ -81,8 +88,8 @@ public:
 	// a status given to the target ("poison", "burn", "paralysis", "sleep", "leech", "flinch") or to the Pokemon ("guard")
 	// with a chance (percents), their duration (milliseconds), a fixed damage instead of the damage rule ; the changes of the
 	// statistics with a chance of their own (stage_chance, percents : 100 by default, a hit that may lower the defense)
-	std::array<int, 3> targetStages{};
-	std::array<int, 3> selfStages{};
+	Stages targetStages{};
+	Stages selfStages{};
 	int stageChance = 100;
 	std::string status;
 	int statusChance = 100;

@@ -22,6 +22,7 @@ mark = function(event: string, value: int) : string do
 		when "heal" then "+" + (value: string) + " PV"
 		when "counter" then "Contre !"
 		when "miss" then "Raté !"
+		when "evaded" then "ÉVITÉ"
 		when "opening" then "Ouverture !"
 		when "duel" then "Duel !"
 		when "hold" then "Tiens bon !"
@@ -55,27 +56,30 @@ status = function(name: string) : string do
 	end
 end
 
-# Over a fighter whose statistic changes (0 attack, 1 defense, 2 speed ; "up" : it rises)
+# The statistics changed in a battle, in the order of the game (FighterStat : attack, defense, speed, special attack, special defense,
+# evasion) : short (over the fighters, their panels) and whole
+STATS = ["ATQ", "DEF", "VIT", "ATS", "DFS", "ESQ"]
+STAT_NAMES = ["L'Attaque", "La Défense", "La Vitesse", "L'Attaque Spéciale", "La Défense Spéciale", "L'Esquive"]
+
+statShort = function(stat: int) : string do
+	if stat < 0 || stat >= STATS.size()
+		return ""
+	end
+	return STATS[stat]
+end
+
+# Over a fighter whose statistic changes (its number in STATS ; "up" : it rises)
 statMark = function(stat: int, up: bool) : string do
-	short = match stat
-		when 0 then "ATQ"
-		when 1 then "DEF"
-		else "VIT"
-	end
 	if up
-		return short + " +"
+		return statShort(stat) + " +"
 	end
-	return short + " -"
+	return statShort(stat) + " -"
 end
 
 # The message of a change of a statistic : "name" the Pokemon, "change" the stages asked (+1, -2...), "changed" false at its
 # limit
 statChange = function(name: string, stat: int, change: int, changed: bool) : string do
-	subject = match stat
-		when 0 then "L'Attaque"
-		when 1 then "La Défense"
-		else "La Vitesse"
-	end
+	subject = STAT_NAMES[stat]
 	subject = subject + " de " + name
 	if changed == false
 		if change > 0

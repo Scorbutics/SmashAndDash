@@ -144,14 +144,10 @@ health = function(side: int) do
 		at = tag(box, Texts.statusShort(Clash.status(side)), statusColor(Clash.status(side)), at, 70)
 	end
 	stat = 0
-	while stat < 3 do
+	while stat < Texts.STATS.size() do
 		stage = Clash.stage(side, stat)
 		if stage != 0
-			short = match stat
-				when 0 then "ATQ"
-				when 1 then "DEF"
-				else "VIT"
-			end
+			short = Texts.statShort(stat)
 			mark = "+"
 			tint = "stat.down"
 			if stage < 0

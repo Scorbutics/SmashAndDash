@@ -74,6 +74,12 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 		MarkText(entities, stage, hit.target, rules.mark("dodge"), 1);
 		return -1;
 	}
+	// Its evasion raised (Lilliput) : a chance that the hit misses it (Data/Battle/stages.miniska evades)
+	if (fighter.stages[StatEvasion] > 0 && rules.evades(fighter.stages[StatEvasion], ska::NumberUtils::random(0, 99))) {
+		SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << skill.name << " misses, the evasion of its target raised (" << fighter.stages[StatEvasion] << ")";
+		MarkText(entities, stage, hit.target, rules.mark("evaded"), 1);
+		return -1;
+	}
 	// Protected : the hit does nothing (but a feint : [Effects] pierce_guard)
 	if (fighter.guard > 0 && !skill.pierceGuard) {
 		MarkText(entities, stage, hit.target, rules.mark("blocked"), 1);
@@ -88,7 +94,7 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	// The statistics with their changes in the battle ; a burn halves the physical attack
 	auto attack = attacker == nullptr ? 1.F : static_cast<float>(skill.special ? attacker->speAttack : attacker->attack);
 	if (attackerFighter != nullptr) {
-		attack *= attackerFighter->stageMultipliers[StatAttack];
+		attack *= attackerFighter->stageMultipliers[skill.special ? StatSpeAttack : StatAttack];
 		// Its status changes its attack (a burn : the physical attacks, Data/Battle/status.miniska)
 		if (attackerFighter->status != FighterStatus::None) {
 			const auto percent = rules.statusAttackPercent(StatusKey(attackerFighter->status), skill.special);
@@ -97,7 +103,7 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 			}
 		}
 	}
-	const auto defense = static_cast<float>(skill.special ? defender.speDefense : defender.defense) * fighter.stageMultipliers[StatDefense];
+	const auto defense = static_cast<float>(skill.special ? defender.speDefense : defender.defense) * fighter.stageMultipliers[skill.special ? StatSpeDefense : StatDefense];
 	const auto effectiveness = rules.effectiveness(skill.type, defender.type1, defender.type2);
 	if (hit.effectiveness != nullptr) {
 		*hit.effectiveness = effectiveness;

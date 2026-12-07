@@ -100,8 +100,10 @@ void SkillFactory::Load(SkillDescriptor& sd, const std::string& skillPath, const
 	const auto effect = [&skillData](const std::string& key, int fallback) {
 		return skillData.exists("Effects " + key) ? skillData.get<int>("Effects " + key) : fallback;
 	};
-	sd.targetStages = { effect("target_attack", 0), effect("target_defense", 0), effect("target_speed", 0) };
-	sd.selfStages = { effect("self_attack", 0), effect("self_defense", 0), effect("self_speed", 0) };
+	for (auto stat = 0; stat < StatCount; stat++) {
+		sd.targetStages[static_cast<std::size_t>(stat)] = effect(std::string{ "target_" } + StatKeys[stat], 0);
+		sd.selfStages[static_cast<std::size_t>(stat)] = effect(std::string{ "self_" } + StatKeys[stat], 0);
+	}
 	sd.status = skillData.exists("Effects status") ? skillData.get<std::string>("Effects status") : std::string{};
 	sd.statusChance = effect("status_chance", 100);
 	sd.stageChance = effect("stage_chance", 100);

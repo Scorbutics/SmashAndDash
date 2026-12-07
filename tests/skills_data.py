@@ -9,7 +9,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-STAGES = {f"{who}_{stat}" for who in ("target", "self") for stat in ("attack", "defense", "speed")}
+STAGES = {f"{who}_{stat}" for who in ("target", "self") for stat in ("attack", "defense", "speed", "spe_attack", "spe_defense", "evasion")}
 KEYS = STAGES | {"stage_chance", "status", "status_chance", "duration", "fixed_damage", "drain", "recoil", "cost", "miss_cost", "spare", "pierce_guard",
                  "when", "boost", "chain", "rage", "rampage", "delay", "coins", "steal", "blind"}
 PERCENTS = {"drain", "recoil", "cost", "miss_cost"}

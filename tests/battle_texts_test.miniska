@@ -7,6 +7,8 @@ run = function(args: string[]) do
 	Test.equal(Texts.mark("unknown", 0), "", "an unknown event : nothing")
 	Test.equal(Texts.statMark(0, true), "ATQ +", "the attack rises")
 	Test.equal(Texts.statMark(2, false), "VIT -", "the speed falls")
+	Test.equal(Texts.statMark(4, true), "DFS +", "the special defense rises")
+	Test.equal(Texts.statChange("Ptitard", 5, 2, true), "L'Esquive de Ptitard augmente beaucoup !", "the evasion")
 	Test.equal(Texts.statChange("Rattata sauvage", 0, -1, true), "L'Attaque de Rattata sauvage baisse !", "a stage lost")
 	Test.equal(Texts.statChange("Pikachu", 2, 2, true), "La Vitesse de Pikachu augmente beaucoup !", "two stages")
 	Test.equal(Texts.statChange("Pikachu", 1, 1, false), "La Défense de Pikachu ne peut plus augmenter !", "at its limit")

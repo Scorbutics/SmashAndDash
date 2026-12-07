@@ -2,6 +2,7 @@
 #include <array>
 #include <map>
 #include <string>
+#include <vector>
 #include "Canvas.h"
 #include "ScreenOverlay.h"
 #include "ClashArena.h"
@@ -55,6 +56,8 @@ private:
 
 	void renderDeck(ska::Renderer& renderer) const;
 	WorldState* m_worldState = nullptr;
+	// The short names of the statistics (Data/Battle/texts.miniska statShort), asked once
+	std::vector<std::string> m_statShort;
 	mutable ska::Texture m_deck;
 	mutable bool m_deckLoaded = false;
 	mutable float m_deckOpen = 0.F;

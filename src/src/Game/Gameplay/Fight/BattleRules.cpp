@@ -275,6 +275,14 @@ unsigned int BattleRules::stageDuration(unsigned int effect) {
 	return static_cast<unsigned int>(std::max(ska::Integer{ 0 }, call(m_stagesFile, "duration", { Value(effect) }, static_cast<ska::Integer>(effect))));
 }
 
+bool BattleRules::evades(int stage, int roll) {
+	return stage > 0 && callBool(m_stagesFile, "evades", { Value(stage), Value(roll) }, false);
+}
+
+std::string BattleRules::statShort(int stat) {
+	return callString(m_textsFile, "statShort", { Value(stat) }, "");
+}
+
 float BattleRules::stageMultiplier(int stage) {
 	// numerator / denominator : the same float as the formula of before ((2 + stage) / 2, 2 / (2 - stage))
 	const auto numerator = call(m_stagesFile, "numerator", { Value(stage) }, 1);

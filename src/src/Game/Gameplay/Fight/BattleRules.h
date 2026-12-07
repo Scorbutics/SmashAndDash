@@ -92,6 +92,10 @@ public:
 	int stage(int current, int change);
 	unsigned int stageDuration(unsigned int effect);
 	float stageMultiplier(int stage);
+	// Its evasion at that stage : a hit on it misses ? (roll : 0 .. 99)
+	bool evades(int stage, int roll);
+	// The short name of a statistic (FighterStat : "ATQ"...), asked once by the interface
+	std::string statShort(int stat);
 
 	// The encounters (Data/Battle/encounters.miniska) : the attitude of a wild Pokemon on the map ("aggressive" : it
 	// charges the player in sight, "fearful" : it runs away, "passive" : it wanders ; "teamLevel" : the level of the first

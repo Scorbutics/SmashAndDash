@@ -9,5 +9,16 @@ run = function(args: string[]) do
 	Test.equal((Stages.numerator(1): string) + "/" + (Stages.denominator(1): string), "3/2", "+1 : x1.5")
 	Test.equal((Stages.numerator(-2): string) + "/" + (Stages.denominator(-2): string), "2/4", "-2 : x0.5")
 	Test.equal((Stages.numerator(0): string) + "/" + (Stages.denominator(0): string), "2/2", "0 : unchanged")
+	# The evasion : 3 / (3 + stage) of the hits land
+	misses = 0
+	for(roll = 0
+	 roll < 100
+	 roll = roll + 1) do
+		if Stages.evades(2, roll)
+			misses = misses + 1
+		end
+	end
+	Test.equal((misses: string), "40", "+2 : 2 hits in 5 miss")
+	Test.check(Stages.evades(0, 0) == false && Stages.evades(-1, 0) == false, "no evasion raised : every hit lands")
 	Test.equal((Stages.duration(6000): string), "6000", "the duration of the skill")
 end

@@ -440,11 +440,15 @@ void GUIBattle::feedFighter(const std::string& key, ska::EntityId entity) {
 	model.setText(key + ".life", std::to_string(std::max(0, bc.hp)) + " / " + std::to_string(bc.maxHp));
 	// Its status and the changes of its statistics
 	auto tags = StatusShortName(state.status);
-	const char* stats[] = { "ATQ", "DEF", "VIT" };
+	if (m_statShort.empty()) {
+		for (auto stat = 0; stat < StatCount; stat++) {
+			m_statShort.push_back(m_worldState->getBattleRules().statShort(stat));
+		}
+	}
 	for (std::size_t stat = 0; stat < state.stages.size(); stat++) {
 		const auto stage = state.stages[stat];
 		if (stage != 0) {
-			tags += (tags.empty() ? "" : "  ") + std::string{ stats[stat] } + (stage > 0 ? std::string(static_cast<std::size_t>(stage), '+') : std::string(static_cast<std::size_t>(-stage), '-'));
+			tags += (tags.empty() ? "" : "  ") + m_statShort[stat] + (stage > 0 ? std::string(static_cast<std::size_t>(stage), '+') : std::string(static_cast<std::size_t>(-stage), '-'));
 		}
 	}
 	if (state.guard > 0) {

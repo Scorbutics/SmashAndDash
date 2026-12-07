@@ -110,7 +110,7 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	});
 	Bind(m_builder, "stage", [fighter, &entityManager](const ska::NodeValue& side, int stat) {
 		const auto entity = fighter(side);
-		return Value(entity && stat >= 0 && stat < 3 ? static_cast<ska::Integer>(entityManager.getComponent<FighterComponent>(*entity).stages[static_cast<std::size_t>(stat)]) : ska::Integer{ 0 });
+		return Value(entity && stat >= 0 && stat < StatCount ? static_cast<ska::Integer>(entityManager.getComponent<FighterComponent>(*entity).stages[static_cast<std::size_t>(stat)]) : ska::Integer{ 0 });
 	});
 	Bind(m_builder, "protected", [fighter, &entityManager](const ska::NodeValue& side) {
 		const auto entity = fighter(side);

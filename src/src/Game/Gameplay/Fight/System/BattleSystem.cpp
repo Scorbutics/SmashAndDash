@@ -1004,7 +1004,7 @@ void BattleSystem::area(unsigned int index, ska::EntityId entity, FighterCompone
 		// Unleashed : it shakes off what weakens it
 		if (fighter.bondTime > 0) {
 			fighter.clearStatus();
-			for (auto stat = 0; stat < 3; stat++) {
+			for (auto stat = 0; stat < StatCount; stat++) {
 				if (fighter.stages[static_cast<std::size_t>(stat)] < 0) {
 					fighter.stages[static_cast<std::size_t>(stat)] = 0;
 					fighter.stageMultipliers[static_cast<std::size_t>(stat)] = 1.F;
@@ -1059,7 +1059,7 @@ void BattleSystem::area(unsigned int index, ska::EntityId entity, FighterCompone
 		whiff(entity, fighter, false);
 	}
 	// The effects on itself, whatever it touched
-	if (skill.selfStages != std::array<int, 3>{} && (skill.power > 0 || skill.targetStages != std::array<int, 3>{} || !skill.status.empty())) {
+	if (skill.selfStages != Stages{} && (skill.power > 0 || skill.targetStages != Stages{} || !skill.status.empty())) {
 		auto selfOnly = skill;
 		selfOnly.targetStages = {};
 		selfOnly.status.clear();

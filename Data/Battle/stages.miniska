@@ -1,4 +1,4 @@
-# The changes of the statistics in a battle (attack, defense, speed) : stages, asked by the battle when a skill changes
+# The changes of the statistics in a battle (attack, defense, speed, special attack, special defense, evasion : FighterStat) : stages, asked by the battle when a skill changes
 # them (they cannot wait). A stage multiplies its statistic by numerator / denominator.
 
 # The stage after a change : between -3 and 3
@@ -16,6 +16,15 @@ end
 # How long a change lasts (milliseconds), from the duration of the effects of the skill
 duration = function(effect: int) : int do
 	return effect
+end
+
+# A hit on a Pokemon whose evasion is raised misses it ? (roll : 0 .. 99) : 3 / (3 + stage) of them land, as in the first games (+1 : 1 in
+# 4 misses, +2 : 2 in 5)
+evades = function(stage: int, roll: int) : bool do
+	if stage <= 0
+		return false
+	end
+	return roll < 100 - 300 / (3 + stage)
 end
 
 # The factor of a stage : (2 + stage) / 2 over 0, 2 / (2 - stage) under 0

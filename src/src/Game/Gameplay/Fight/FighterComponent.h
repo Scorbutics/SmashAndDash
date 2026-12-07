@@ -11,8 +11,7 @@
 // (freeze), it fails its skills sometimes and hurts itself (confusion), it is held, cannot walk and hurts (bind)
 enum class FighterStatus { None, Poison, Burn, Paralysis, Sleep, Leech, Freeze, Confusion, Bind };
 
-// The statistics changed in a battle (FighterComponent::stages)
-enum FighterStat { StatAttack = 0, StatDefense = 1, StatSpeed = 2 };
+// (The statistics changed in a battle : FighterStat, SkillDescriptor.h)
 
 // The multiplier of a statistic changed in a battle : the rules, Data/Battle/stages.miniska (BattleRules::stageMultiplier)
 
@@ -163,15 +162,15 @@ public:
 	ska::Point<float> knockback;
 
 	// Its statistics changed by skills (stages, see FighterStat), and the time left of each change
-	std::array<int, 3> stages{};
+	Stages stages{};
 	// A boss : its second phase began (at half of its hit points : enraged, its attack and its speed raised)
 	bool enraged = false;
 	// It kneels instead of being K.O. (Data/Battle/rules.miniska kneel), its last hit point left, milliseconds left ; -1 : not yet, 0 : it did
 	int kneel = -1;
 	// The factors of the stages (Data/Battle/stages.miniska), asked when a stage changes : read by the hits and the
 	// speed (every frame)
-	std::array<float, 3> stageMultipliers{ 1.F, 1.F, 1.F };
-	std::array<unsigned int, 3> stageTime{};
+	std::array<float, StatCount> stageMultipliers{ 1.F, 1.F, 1.F, 1.F, 1.F, 1.F };
+	std::array<unsigned int, StatCount> stageTime{};
 	// A statistic just changed : arrows over it, a tint (up : red rising, down : blue falling, as in the first games),
 	// milliseconds left (real time : shown during a clash too)
 	unsigned int statChange = 0;

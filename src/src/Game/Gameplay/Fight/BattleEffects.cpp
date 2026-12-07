@@ -24,12 +24,12 @@ namespace {
 		return FighterStatus::None;
 	}
 
-	void ChangeStages(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, ska::EntityId entity, const std::array<int, 3>& changes, unsigned int duration,
+	void ChangeStages(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, ska::EntityId entity, const Stages& changes, unsigned int duration,
 		std::vector<SkillEffect>* report) {
 		auto& fighter = entities.getComponent<FighterComponent>(entity);
 		auto rose = false;
 		auto fell = false;
-		for (auto stat = 0; stat < 3; stat++) {
+		for (auto stat = 0; stat < StatCount; stat++) {
 			const auto change = changes[static_cast<std::size_t>(stat)];
 			if (change == 0) {
 				continue;
@@ -141,7 +141,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 	};
 	// The changes of the statistics : at each hit, or by a chance of their own (the dice rolled only then : the others' unchanged)
 	const auto stages = skill.stageChance >= 100 || ska::NumberUtils::random(0, 99) < skill.stageChance;
-	const auto none = std::array<int, 3>{};
+	const auto none = Stages{};
 	const auto targetFights = target != 0 && entities.hasComponent<FighterComponent>(target) && !entities.getComponent<FighterComponent>(target).knockedOut &&
 		!entities.getComponent<FighterComponent>(target).inBall;
 	if (targetFights) {
@@ -223,12 +223,12 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 
 void RageRises(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, ska::EntityId fighter) {
 	SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : a hit raises the attack of a raging pokemon";
-	ChangeStages(entities, stage, rules, fighter, { 1, 0, 0 }, entities.getComponent<FighterComponent>(fighter).rage + 4000, nullptr);
+	ChangeStages(entities, stage, rules, fighter, Stages{ 1, 0, 0, 0, 0, 0 }, entities.getComponent<FighterComponent>(fighter).rage + 4000, nullptr);
 	MarkText(entities, stage, fighter, rules.mark("rage"), 1);
 }
 
 void Enrage(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, ska::EntityId fighter) {
-	// For the rest of the battle (a long duration : the rules clamp it)
-	ChangeStages(entities, stage, rules, fighter, { 1, 0, 1 }, 600000, nullptr);
+	// For the rest of the battle (a long duration : the rules clamp it) : its attacks, both of them, and its speed
+	ChangeStages(entities, stage, rules, fighter, Stages{ 1, 0, 1, 1, 0, 0 }, 600000, nullptr);
 	MarkText(entities, stage, fighter, rules.mark("enraged"), 1);
 }
