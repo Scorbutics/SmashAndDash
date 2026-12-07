@@ -14,6 +14,7 @@ Carnet = import "bind:game.carnet"
 Hints = import "wd:Levels/hints"
 Notes = import "wd:Levels/notes"
 Sign = import "wd:Levels/sign"
+Envoys = import "wd:Levels/envoys"
 
 Villager = 0
 Resident = 1
@@ -27,6 +28,8 @@ Sheets = 7
 KnowCroquis = 400
 KnowStone = 350
 KnowBank = 450
+# The first villager of a village knows the envoy this near (blocks)
+KnowEnvoy = 150
 
 SEASONS = ["printemps", "été", "automne", "hiver"]
 # What anyone says
@@ -165,7 +168,16 @@ heard = function(x: int, y: int, roll: int) : string do
 	notes = []: string
 	boss = Sign.rumour(Map.bossDirection())
 	etude = Hints.nearest(x, y)
-	envoy = Sign.envoy(Map.envoyDirection())
+	at = Envoys.near(x, y, 0)
+	# (An envoy not written down yet : told first)
+	if at.size() == 4 && Carnet.claimed(Notes.Prefix + Envoys.note(at)) == false
+		told = Envoys.note(at)
+		return Envoys.words(at, x, y)
+	end
+	envoy = ""
+	if at.size() == 4
+		envoy = Envoys.words(at, x, y)
+	end
 	if boss.size() > 0
 		rumours = rumours + boss
 		notes = notes + ""
@@ -176,7 +188,7 @@ heard = function(x: int, y: int, roll: int) : string do
 	end
 	if envoy.size() > 0
 		rumours = rumours + envoy
-		notes = notes + ""
+		notes = notes + Envoys.note(at)
 	end
 	if rumours.size() == 0
 		return ""
@@ -208,6 +220,16 @@ useful = function(role: int, roll: int) : bool do
 		return roll % 2 == 0
 	end
 	return roll % 3 == 0
+end
+
+# What the first villager of a village knows besides : the envoy near it ("" : none near, or all done)
+envoyNear = function(x: int, y: int) : string do
+	at = Envoys.near(x, y, KnowEnvoy)
+	if at.size() != 4
+		return ""
+	end
+	Notes.remember(Envoys.note(at))
+	return Envoys.words(at, x, y)
 end
 
 # A line of chatter : its role's, its land's, anyone's
@@ -295,7 +317,12 @@ villagers = function(x: int, y: int) do
 			sy = spots[2 * i + 1]
 			if Engine.exists(Engine.entity(name)) == false && Map.blockFree(sx, sy)
 				who = (roll / 11 + i * 37) % 1000
-				e = Character.addCharacter(0 - (1 + (roll + i) % Sheets), sx, sy, name, "Levels/people.miniska", ["talk", (Villager: string), (sx: string), (sy: string), (who: string), (cx: string), (cy: string)])
+				# (The first of them knows the envoy near : Levels/envoys.miniska)
+				first = "0"
+				if i == 0
+					first = "1"
+				end
+				e = Character.addCharacter(0 - (1 + (roll + i) % Sheets), sx, sy, name, "Levels/people.miniska", ["talk", (Villager: string), (sx: string), (sy: string), (who: string), (cx: string), (cy: string), "", first])
 				Character.wander(e)
 			end
 		end
@@ -379,7 +406,14 @@ run = function(args: string[]) do
 				y = Map.blockY(e)
 			end
 		end
-		say(role, x, y, (args[4]: int), name) | (line) do
+		lines = say(role, x, y, (args[4]: int), name)
+		if role == Villager && args.size() > 8 && args[8] == "1"
+			envoy = envoyNear(x, y)
+			if envoy.size() > 0
+				lines = lines + envoy
+			end
+		end
+		lines | (line) do
 			GameDialog.message(line)
 		end
 	end

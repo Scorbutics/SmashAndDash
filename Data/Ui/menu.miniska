@@ -437,7 +437,7 @@ mapLabel = function(area: int, name: string, done: bool, x: int, y: int, right: 
 end
 
 # The marks of the carnet de route (Data/Ui/journey : only what the trainer found) over its picture at (x0, y0), w x h : the lands painted
-# there, large and faded, under the rest ; the landmarks their little picture, their foot on their block ; the Etudes and the other passages
+# there, large and faded, under the rest ; the landmarks their little picture, their foot on their block ; the envoys a banner ; the Etudes and the other passages
 # a square of ink ; the villages a dot. Their names in that order, each where no other is (the seal of the trainer kept clear)
 routeMarks = function(area: int, x0: int, y0: int, w: int, h: int) do
 	lines = Map.journeyMarks()
@@ -467,6 +467,13 @@ routeMarks = function(area: int, x0: int, y0: int, w: int, h: int) do
 					Screen.fill(area, "seal", x - 2, y - 2, 5, 5)
 				end
 				mapLabel(area, m.name, m.done, x + m.w / 2 - 6, y - m.h / 2, x0 + w)
+			end
+			# (An envoy : a banner of its faction's colour, its foot on its block)
+			if inside && pass == "place" && m.kind == "envoy" && y - m.h > y0
+				Screen.fill(area, "ink", x - 1, y - m.h, 3, m.h + 2)
+				Screen.fill(area, "ink", x + 2, y - m.h, m.w - 1, 10)
+				Screen.fill(area, m.image, x + 3, y - m.h + 1, m.w - 3, 8)
+				mapLabel(area, m.name, m.done, x + m.w - 4, y - m.h / 2, x0 + w)
 			end
 			if inside && pass == "etude" && (m.kind == "etude" || m.kind == "crossing")
 				color = "ochre.deep"

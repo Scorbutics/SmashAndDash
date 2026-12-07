@@ -113,6 +113,7 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Levels/titles.miniska
 	${GAME_ROOT_DIR}/Levels/season.miniska
 	${GAME_ROOT_DIR}/Levels/hints.miniska
+	${GAME_ROOT_DIR}/Levels/envoys.miniska
 	${GAME_ROOT_DIR}/Levels/notes.miniska
 	${GAME_ROOT_DIR}/Levels/abilities.miniska
 	${GAME_ROOT_DIR}/Levels/ground.miniska

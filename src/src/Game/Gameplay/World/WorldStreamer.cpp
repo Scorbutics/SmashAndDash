@@ -296,26 +296,25 @@ std::optional<chunks::ChunkSeasons> WorldStreamer::seasonsOf(const chunks::Coord
 		[this](const double x, const double y) { return valleyMix(x, y); });
 }
 
-std::optional<ska::Point<int>> WorldStreamer::nearestEnvoy(const ska::Point<int> block) {
+std::optional<WorldStreamer::Envoy> WorldStreamer::nearestEnvoy(const ska::Point<int> block, const std::function<bool(const std::string&)>& finished) {
 	if (!m_seed || !m_grid.single.empty()) {
 		return std::nullopt;
 	}
 	const auto here = m_grid.at(block.x, block.y);
-	auto best = std::optional<ska::Point<int>>{};
+	auto best = std::optional<Envoy>{};
+	auto bestDistance = 0LL;
 	for (auto ring = 0; ring <= 40; ring++) {
 		for (auto dy = -ring; dy <= ring; dy++) {
 			for (auto dx = -ring; dx <= ring; dx++) {
 				const auto c = chunks::Coordinates{ here.x + dx, here.y + dy };
-				if (std::max(std::abs(dx), std::abs(dy)) != ring || !m_grid.contains(c) || rollOf(c) % 50 != 23) {
+				if (std::max(std::abs(dx), std::abs(dy)) != ring || !m_grid.contains(c) || !envoyIn(c)) {
 					continue;
 				}
 				const auto middle = c == m_startChunk ? m_startDoor : ska::Point<int>{ m_grid.originX(c) + m_grid.chunkWidth / 2, m_grid.originY(c) + m_grid.chunkHeight / 2 };
-				if (biomeAt(middle) == 4) {
-					continue;
-				}
-				const auto to = ska::Point<int>{ middle.x - block.x, middle.y - block.y };
-				if (!best || to.x * to.x + to.y * to.y < best->x * best->x + best->y * best->y) {
-					best = to;
+				const auto distance = static_cast<long long>(middle.x - block.x) * (middle.x - block.x) + static_cast<long long>(middle.y - block.y) * (middle.y - block.y);
+				if ((!best || distance < bestDistance) && !finished(m_grid.name(c))) {
+					best = Envoy{ middle, c };
+					bestDistance = distance;
 				}
 			}
 		}
@@ -323,7 +322,33 @@ std::optional<ska::Point<int>> WorldStreamer::nearestEnvoy(const ska::Point<int>
 			return best;
 		}
 	}
-	return std::nullopt;
+	return best;
+}
+
+bool WorldStreamer::envoyIn(const chunks::Coordinates c) {
+	if (rollOf(c) % 50 != 23) {
+		return false;
+	}
+	const auto middle = c == m_startChunk ? m_startDoor : ska::Point<int>{ m_grid.originX(c) + m_grid.chunkWidth / 2, m_grid.originY(c) + m_grid.chunkHeight / 2 };
+	return biomeAt(middle) != 4;
+}
+
+std::vector<std::string> WorldStreamer::envoysIn(const int left, const int top, const int right, const int bottom) {
+	auto out = std::vector<std::string>{};
+	if (!m_seed || !m_grid.single.empty()) {
+		return out;
+	}
+	const auto from = m_grid.at(left, top);
+	const auto to = m_grid.at(right, bottom);
+	for (auto y = from.y; y <= to.y; y++) {
+		for (auto x = from.x; x <= to.x; x++) {
+			const auto c = chunks::Coordinates{ x, y };
+			if (m_grid.contains(c) && envoyIn(c)) {
+				out.push_back(m_grid.name(c));
+			}
+		}
+	}
+	return out;
 }
 
 int WorldStreamer::rollOf(const chunks::Coordinates c) const {

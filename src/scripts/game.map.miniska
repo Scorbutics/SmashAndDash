@@ -16,6 +16,10 @@ bossDirection = function() : int[] do return []: int end
 
 # The same, to the nearest envoy of a faction (Levels/faction.miniska) ; [] : none near
 envoyDirection = function() : int[] do return []: int end
+# The nearest envoy not done yet (its tasks all done : the next one), within 40 chunks : the middle of its chunk (a block of the world : the
+# door of the first healing centre in the chunk of the start), then its chunk (its map w_<x>_<y> : the one of the start is below its door) ;
+# [] : none, or indoors
+envoyAt = function() : int[] do return []: int end
 
 # The season of the region the player is in : 0 spring, 1 summer, 2 autumn, 3 winter (its water is ice, walked on) ; -1 : none
 # (a room, a dungeon). Levels/season.miniska changes it

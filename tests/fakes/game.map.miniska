@@ -68,6 +68,14 @@ envoyDirection = function() : int[] do return envoy end
 setEnvoyDirection = function(direction: int[]) do
 	envoy = direction
 end
+envoyBlock = []: int
+envoyAt = function() : int[] do return envoyBlock end
+setEnvoyAt = function(block: int[]) do
+	envoyBlock = block
+	if block.size() == 2
+		envoyBlock = [block[0], block[1], block[0] / 40, block[1] / 40]
+	end
+end
 
 shake = function(duration: int, intensity: int) do end
 

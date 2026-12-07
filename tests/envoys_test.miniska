@@ -1,0 +1,106 @@
+# The envoys of the factions, found (Levels/envoys.miniska) : where the nearest one not done waits, told in words, by the envoy done (the next one),
+# the first villager of a village (a near one), a traveller (one not written down first) ; written in the notes of the Carnet, marked on the
+# carnet de route (Data/Ui/journey.miniska). Map.envoyAt (the fake : setEnvoyAt) skips the envoys done : WorldStreamer::nearestEnvoy
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+Map = import "bind:game.map"
+Carnet = import "bind:game.carnet"
+GameDialog = import "bind:game.dialog"
+Envoys = import "wd:Levels/envoys"
+Notes = import "wd:Levels/notes"
+People = import "wd:Levels/people"
+F = import "wd:Levels/faction"
+Journey = import "wd:Data/Ui/journey"
+
+fresh = function() do
+	Engine.forget()
+	Carnet.forget()
+	GameDialog.forget()
+	Map.peopleForget()
+	Map.setEnvoyAt([]: int)
+	# (Nothing else to tell : the first Croquis done, out in the Beyond)
+	Carnet.claim("croquis_1")
+	Map.setLand(5)
+end
+
+run = function(args: string[]) do
+	# Told in words : its faction, the point of the compass, about how far ; here, its banner
+	fresh()
+	Test.equal(Envoys.words([1300, 1000], 1000, 1000), "Un envoyé des Racines attend vers l'est, à quelque 300 pas d'ici.", "its way")
+	Test.equal(Envoys.words([1020, 1010], 1000, 1000), "Un envoyé des Racines attend tout près d'ici, sous sa bannière.", "near : its banner")
+	Test.equal(Envoys.words([660, 20], 660, 400), "Un envoyé des Marées attend vers le nord, à quelque 400 pas d'ici.", "its faction by its square")
+	Test.equal(Envoys.note([1300, 1000, 32, 25]), "envoye_32_25", "its note : its chunk")
+	Test.equal((Envoys.noted(32, 25)[0]: string) + " " + (Envoys.noted(32, 25)[1]: string), "1300 1020", "the middle of its chunk")
+	Test.check(Envoys.finished("w_32_25") == false, "not done")
+	Carnet.claim("tache_w_32_25_3")
+	Test.check(Envoys.finished("w_32_25"), "its 4 tasks done")
+
+	# The envoy done names the next one, written down
+	fresh()
+	Map.setEnvoyAt([300, 0])
+	for(k = 0
+	 k < 4
+	 k = k + 1) do
+		F.complete(0, "tache_c_" + (k: string))
+	end
+	F.talk("c", 0, 23)
+	all = GameDialog.messages()
+	Test.equal(all[all.size() - 1], "Tu as tout fait pour nous ici. Un envoyé des Pinceaux attend vers l'est, à quelque 300 pas d'ici.", "the next envoy")
+	Test.check(Carnet.claimed("note_envoye_7_0"), "written down")
+	# (Its last task done : the next one at once)
+	fresh()
+	Map.setEnvoyAt([0, 640])
+	for(k = 0
+	 k < 3
+	 k = k + 1) do
+		F.complete(1, "tache_d_" + (k: string))
+	end
+	# (The task 3 of roll 0 : (0 / 50 + 3) % 4, the region painted ; not painted : not done)
+	F.talk("d", 1, 0)
+	Test.check(GameDialog.messages().contains("C'est tout ce que nous avions à te demander ici. Un envoyé des Racines attend vers le sud, à quelque 600 pas d'ici.") == false, "not done : nothing")
+	Engine.setVariable("peint_max_0_0", 100)
+	F.talk("d", 1, 0)
+	Test.check(GameDialog.messages().contains("C'est tout ce que nous avions à te demander ici. Un envoyé des Racines attend vers le sud, à quelque 600 pas d'ici."), "its last task : the next one")
+
+	# The first villager of a village : the envoy near, written down ; too far : nothing
+	fresh()
+	Map.setEnvoyAt([1100, 1000])
+	Test.equal(People.envoyNear(1000, 1000), "Un envoyé des Racines attend vers l'est, à quelque 100 pas d'ici.", "near its village")
+	Test.check(Carnet.claimed("note_envoye_27_25"), "written down")
+	Map.setEnvoyAt([1400, 1000])
+	Test.equal(People.envoyNear(1000, 1000), "", "too far for a villager")
+
+	# A traveller : the envoy not written down yet first, before a boss
+	fresh()
+	Map.setEnvoyAt([5300, 5000])
+	Map.setBossDirection([0, 500])
+	Test.equal(People.hint(People.Traveller, 5000, 5000, 1), "Un envoyé des Pinceaux attend vers l'est, à quelque 300 pas d'ici.", "an envoy not known : first")
+	Notes.remember(Envoys.note([5300, 5000, 132, 125]))
+	found = false
+	for(roll = 0
+	 roll < 4
+	 roll = roll + 1) do
+		found = found || People.hint(People.Traveller, 5000, 5000, roll) != "Un envoyé des Pinceaux attend vers l'est, à quelque 300 pas d'ici."
+	end
+	Test.check(found, "known : the other rumours too")
+
+	# The notes : its faction, its land, its way from the trainer (the fake : at 0 0), crossed out when done
+	fresh()
+	Notes.remember("envoye_7_0")
+	Test.equal(Notes.notes()[0], "Un envoyé des Pinceaux attend au-delà des terres, vers l'est, à quelque 300 pas d'ici.", "an envoy written down")
+	Map.setLand(2)
+	Test.equal(Notes.notes()[0], "Un envoyé des Pinceaux attend chez les Forges, vers l'est, à quelque 300 pas d'ici.", "in a land")
+	Carnet.claim("tache_w_7_0_3")
+	Test.equal(Notes.notes()[0][0], "~", "done : crossed out")
+
+	# The carnet de route : its banner, its faction, done
+	fresh()
+	envoy = Journey.mark("12 14 envoy 2 w_20_5")
+	Test.equal(envoy.kind, "envoy", "an envoy")
+	Test.equal(envoy.name, "Envoyé des Forges", "its faction")
+	Test.equal(envoy.image, "faction.forges", "the colour of its banner")
+	Test.check(envoy.done == false, "not done")
+	Carnet.claim("tache_w_20_5_3")
+	Test.check(Journey.mark("12 14 envoy 2 w_20_5").done, "done : its 4 tasks")
+	Test.equal(Journey.mark("1 1 envoy 7 w_1_1").kind, "", "no such faction")
+end

@@ -81,9 +81,16 @@ public:
 	std::optional<ska::Point<int>> nearestBoss(ska::Point<int> block) const;
 	// The world is infinite
 	bool infinite() const { return m_seed.has_value(); }
-	// From a block to the middle of the nearest chunk that has an envoy of a faction (Levels/faction.miniska outpost), within 40
-	// chunks : in blocks, not out at sea ; none in another world
-	std::optional<ska::Point<int>> nearestEnvoy(ska::Point<int> block);
+	// The middle of the nearest chunk to a block that has an envoy of a faction (Levels/faction.miniska outpost), within 40 chunks, a block of
+	// the world (the door of the first healing centre in the chunk of the start) : not out at sea, not one done (finished : its chunk's name) ;
+	// none in another world
+	struct Envoy {
+		ska::Point<int> middle;
+		chunks::Coordinates chunk;
+	};
+	std::optional<Envoy> nearestEnvoy(ska::Point<int> block, const std::function<bool(const std::string&)>& finished);
+	// The chunks with an envoy whose blocks meet a box of blocks (left, top, right, bottom included) : their names
+	std::vector<std::string> envoysIn(int left, int top, int right, int bottom);
 	// The biome of a block (worldgen::Biome ; 2 : the snows of a peak ; 4 : the open sea) ; -1 : not an infinite world, or indoors
 	int biomeAt(ska::Point<int> block);
 	// What a block is on the carnet de route (Chunks/Journey : its biome, the sea, the shallow water), whatever chunk the player is in
@@ -288,4 +295,6 @@ private:
 	chunks::Depth depthAt(int x, int y);
 	// The number of a chunk (0 .. 9999)
 	int rollOf(chunks::Coordinates c) const;
+	// An envoy stands in a chunk (its roll, not out at sea)
+	bool envoyIn(chunks::Coordinates c);
 };

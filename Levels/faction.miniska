@@ -12,6 +12,8 @@ Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Party = import "bind:game.party"
 Battle = import "bind:game.battle"
+Envoys = import "wd:Levels/envoys"
+Notes = import "wd:Levels/notes"
 
 # The themes : their rival is the one across the list
 NAMES = ["Les Pinceaux", "Les Racines", "Les Forges", "Les Marées"]
@@ -31,9 +33,7 @@ Water = 1
 Tasks = 4
 
 factionOf = function(x: int, y: int) : int do
-	cx = x / (Region * 2)
-	cy = y / (Region * 2)
-	return (cx * 7 + cy * 13 + (cx * cy) % 5) % 4
+	return Envoys.factionOf(x, y)
 end
 
 rival = function(faction: int) : int do
@@ -259,6 +259,19 @@ favour = function(faction: int) do
 	end
 end
 
+# Where the next envoy waits (the nearest not done : Levels/envoys.miniska), written down in the Carnet
+nextEnvoy = function() : string do
+	trainer = Engine.entity("trainer")
+	x = Map.blockX(trainer)
+	y = Map.blockY(trainer)
+	at = Envoys.near(x, y, 0)
+	if at.size() != 4
+		return "D'autres envoyés t'attendent ailleurs."
+	end
+	Notes.remember(Envoys.note(at))
+	return Envoys.words(at, x, y)
+end
+
 talk = function(map: string, faction: int, roll: int) do
 	prefix = "tache_" + map + "_"
 	done = marks(prefix)
@@ -268,12 +281,15 @@ talk = function(map: string, faction: int, roll: int) do
 		GameDialog.message("Le maître des Forges t'attend, au fond de sa forge engloutie.")
 	end
 	if done >= Tasks
-		GameDialog.message("Tu as tout fait pour nous ici. D'autres envoyés t'attendent ailleurs.")
+		GameDialog.message("Tu as tout fait pour nous ici. " + nextEnvoy())
 		return
 	end
 	GameDialog.message(ask(faction, roll, done))
 	if fulfil(faction, roll, done)
 		complete(faction, prefix + (done: string))
+		if done + 1 >= Tasks
+			GameDialog.message("C'est tout ce que nous avions à te demander ici. " + nextEnvoy())
+		end
 	end
 end
 
@@ -322,7 +338,16 @@ end
 
 arrive = function(map: string, x: int, y: int, roll: int, doorX: int, doorY: int) do
 	name = "envoye_" + map
-	if outpost(roll) == false || Engine.exists(Engine.entity(name))
+	if outpost(roll) == false
+		return
+	end
+	# (Kept with its chunk : where it stands written once, for a save from before)
+	e = Engine.entity(name)
+	if Engine.exists(e)
+		if Engine.variable(name + "_x") == 0
+			Engine.setVariable(name + "_x", Map.blockX(e))
+			Engine.setVariable(name + "_y", Map.blockY(e))
+		end
 		return
 	end
 	# (The four masters of the start stand there : Levels/start.miniska)
@@ -339,6 +364,9 @@ arrive = function(map: string, x: int, y: int, roll: int, doorX: int, doorY: int
 	if at.size() == 2
 		faction = factionOf(x, y)
 		Character.anchor(Character.addCharacter(-(Sprite + faction), at[0], at[1], name, "Levels/faction.miniska", ["talk", map, (faction: string), (roll: string)]))
+		# (Where it stands : the carnet de route marks it there, WorldState::journey)
+		Engine.setVariable(name + "_x", at[0])
+		Engine.setVariable(name + "_y", at[1])
 	end
 end
 

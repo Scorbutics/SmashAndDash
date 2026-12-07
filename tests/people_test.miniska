@@ -96,10 +96,10 @@ run = function(args: string[]) do
 	fresh()
 	Carnet.claim("croquis_1")
 	Map.setLand(5)
-	Map.setEnvoyDirection([300, 0])
+	Map.setEnvoyAt([5300, 5000])
 	Test.check(has(People.hint(People.Traveller, 5000, 5000, 0), "envoyé"), "a traveller : an envoy")
 	Test.equal(People.hint(People.Villager, 5000, 5000, 0), "", "a villager there : nothing")
-	Map.setEnvoyDirection([]: int)
+	Map.setEnvoyAt([]: int)
 
 	# Chatter : a villager names its village
 	fresh()

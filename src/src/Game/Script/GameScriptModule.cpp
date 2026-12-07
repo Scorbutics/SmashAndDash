@@ -843,9 +843,21 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	});
 	Bind(m_builder, "envoyDirection", [&worldState]() {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
-		if (const auto boss = worldState.nearestEnvoy()) {
-			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(boss->x) });
-			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(boss->y) });
+		const auto player = worldState.playerPosition();
+		if (const auto envoy = worldState.nearestEnvoy(); envoy && player) {
+			const auto size = static_cast<float>(worldState.getWorld().getBlockSize());
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(envoy->middle.x - static_cast<int>(player->x / size)) });
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(envoy->middle.y - static_cast<int>(player->y / size)) });
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
+	});
+	Bind(m_builder, "envoyAt", [&worldState]() {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		if (const auto envoy = worldState.nearestEnvoy()) {
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(envoy->middle.x) });
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(envoy->middle.y) });
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(envoy->chunk.x) });
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(envoy->chunk.y) });
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
 	});

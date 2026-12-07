@@ -1,0 +1,68 @@
+# The envoys of the factions (Levels/faction.miniska) : where the nearest one not done yet stands (Map.envoyAt : the middle of its chunk),
+# told in words, never an arrow (the point of the compass, about how far) : by an envoy done (the next one), the first villager of a village (a
+# near one), a traveller (Levels/people.miniska) ; written down in the Carnet (Levels/notes.miniska : envoye_<chunk x>_<chunk y>).
+Carnet = import "bind:game.carnet"
+Map = import "bind:game.map"
+Hints = import "wd:Levels/hints"
+
+# Who they are (Levels/faction.miniska NAMES), after "un envoyé"
+OF = ["des Pinceaux", "des Racines", "des Forges", "des Marées"]
+Region = 320
+Chunk = 40
+# The tasks of an envoy (Levels/faction.miniska Tasks)
+Tasks = 4
+# Nearer than this (blocks) : here
+Near = 60
+
+# The faction of a block : by squares of 2 x 2 regions (Levels/faction.miniska, dungeon::FactionOf)
+factionOf = function(x: int, y: int) : int do
+	cx = x / (Region * 2)
+	cy = y / (Region * 2)
+	return (cx * 7 + cy * 13 + (cx * cy) % 5) % 4
+end
+
+# All the tasks of the envoy of a chunk (its map : w_<x>_<y>) done
+finished = function(chunk: string) : bool do
+	return Carnet.claimed("tache_" + chunk + "_" + ((Tasks - 1): string))
+end
+
+# The nearest envoy not done yet, within so many blocks of (x, y) (0 : however far) : the middle of its chunk, its chunk (Map.envoyAt) ; [] : none
+near = function(x: int, y: int, within: int) : int[] do
+	at = Map.envoyAt()
+	if at.size() != 4
+		return []: int
+	end
+	if within > 0 && Hints.length([at[0] - x, at[1] - y]) > within
+		return []: int
+	end
+	return at
+end
+
+# Its note (Levels/notes.miniska) : envoye_<chunk x>_<chunk y>
+note = function(at: int[]) : string do
+	return "envoye_" + (at[2]: string) + "_" + (at[3]: string)
+end
+
+# The middle of the chunk of a note
+noted = function(cx: int, cy: int) : int[] do
+	return [cx * Chunk + Chunk / 2, cy * Chunk + Chunk / 2]
+end
+
+# Done : the envoy of a note
+noteDone = function(cx: int, cy: int) : bool do
+	return finished("w_" + (cx: string) + "_" + (cy: string))
+end
+
+# Which way and how far from (x, y)
+way = function(at: int[], x: int, y: int) : string do
+	direction = [at[0] - x, at[1] - y]
+	if Hints.length(direction) < Near
+		return "tout près d'ici, sous sa bannière"
+	end
+	return "vers " + Hints.compass(direction[0], direction[1]) + ", à quelque " + Hints.steps(direction) + " pas d'ici"
+end
+
+# What is said of it from (x, y)
+words = function(at: int[], x: int, y: int) : string do
+	return "Un envoyé " + OF[factionOf(at[0], at[1])] + " attend " + way(at, x, y) + "."
+end

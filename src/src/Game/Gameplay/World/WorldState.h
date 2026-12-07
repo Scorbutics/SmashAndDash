@@ -388,10 +388,15 @@ public:
 	std::string journey(int width, int height, int scale);
 	// Its marks (Chunks/Journey JourneyMarks : "<px> <py> <what>", pixels of the picture) : the lands painted there ("land <n>"), the villages
 	// found ("village <first> <name>"), the landmarks ("place <id>", the white tower "white <id>" : <world>/<id>.landmark), the Etudes
-	// ("etude <crossing> <kind>"), the other crossings ("crossing <k> <land a> <land b>")
+	// ("etude <crossing> <kind>"), the other crossings ("crossing <k> <land a> <land b>"), the envoys ("envoy <faction> <chunk>" : where it
+	// stood, the game variables envoye_<chunk>_x, _y written by Levels/faction.miniska)
 	const std::vector<std::string>& journeyMarks() const { return m_journeyMarks; }
-	// From the player to the nearest envoy, in blocks
-	std::optional<ska::Point<int>> nearestEnvoy();
+	// The middle of the chunk of the nearest envoy to the player not done yet (WorldStreamer::nearestEnvoy), a block of the world
+	std::optional<WorldStreamer::Envoy> nearestEnvoy();
+	// All the tasks of the envoy of a chunk done (Levels/faction.miniska : the Carnet mark tache_<chunk>_<the last>)
+	bool envoyDone(const std::string& chunk) const;
+	// The tasks of an envoy (Levels/faction.miniska Tasks)
+	static constexpr int EnvoyTasks = 4;
 	// The biome the player is in (0 meadow, 1 woods, 2 snow, 3 desert, 4 sea ; -1 : indoors)
 	int biome();
 	// The season of the region of the player (0 spring .. 3 winter), -1 : none (a room, an old world). The one chosen for a

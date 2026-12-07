@@ -3,6 +3,7 @@
 # done or not. A kind not named here is not shown.
 Engine = import "bind:ska.engine"
 Carnet = import "bind:game.carnet"
+Envoys = import "wd:Levels/envoys"
 
 # The lands (World/Borders Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
 LANDS = ["Les Pinceaux", "Les Racines", "Les Forges", "Les Marées", "La Vallée", "L'Au-delà"]
@@ -15,6 +16,8 @@ NAMES = ["L'Arbre creux", "L'Atelier sans couleurs", "La Forge engloutie", "La G
 	"Le Campement du peintre", "Le Château abandonné", "La Tour", "La Mine", "La Grotte aux champignons", "L'Épave", "La Serre"]
 WIDTHS = [30, 30, 30, 30, 20, 26, 28, 28, 28, 14, 26, 26, 26, 26]
 HEIGHTS = [33, 33, 33, 33, 36, 21, 23, 23, 23, 28, 22, 22, 22, 22]
+# The envoys of the factions (Levels/faction.miniska) : the colours of their banners
+BANNERS = ["faction.pinceaux", "faction.racines", "faction.forges", "faction.marees"]
 # The small dungeons of the lands (w_<theme>_petit_<land><which>) : each its theme's small picture
 SmallName = "Un petit lieu"
 
@@ -83,8 +86,8 @@ whiteKnown = function() : bool do
 	return Engine.variable("tour_blanche") != 0
 end
 
-# A mark : its kind (land, village, place, etude, crossing ; "" : not shown), its name, its picture ("" : a sign of ink), its size, done
-# (crossed out)
+# A mark : its kind (land, village, place, etude, crossing, envoy ; "" : not shown), its name, its picture ("" : a sign of ink ; an envoy : the
+# colour of its banner, Data/Ui/theme.ini), its size, done (crossed out)
 Mark = function(px: int, py: int, kind: string, name: string, image: string, w: int, h: int, done: bool): var do
 	return {
 		px = px
@@ -124,6 +127,13 @@ mark = function(line: string) : Mark() do
 	end
 	if what == "crossing"
 		return Mark(px, py, "crossing", "Passage", "", 0, 0, Engine.variable("passage_" + parts[3]) != 0)
+	end
+	if what == "envoy"
+		faction = (parts[3]: int)
+		if faction < 0 || faction >= BANNERS.size()
+			return Mark(px, py, "", "", "", 0, 0, false)
+		end
+		return Mark(px, py, "envoy", "Envoyé " + Envoys.OF[faction], BANNERS[faction], 14, 18, Envoys.finished(parts[4]))
 	end
 	if what == "place" || what == "white"
 		id = parts[3]

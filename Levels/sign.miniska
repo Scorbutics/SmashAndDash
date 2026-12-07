@@ -1,5 +1,5 @@
 # A sign : its text, the name of its village (placed by tools/worldgen). Map event, action key : Levels/sign.miniska, <text>
-# The rumours (the way to the nearest boss : Map.bossDirection, its region, not its lair ; the nearest envoy) are made here and told by the
+# The rumours (the way to the nearest boss : Map.bossDirection, its region, not its lair) are made here and told by the
 # travellers of the roads (Levels/people.miniska), with the nearest Etude not crossed (Levels/hints.miniska)
 Carnet = import "bind:game.carnet"
 GameDialog = import "bind:game.dialog"
@@ -16,17 +16,6 @@ rumour = function(direction: int[]) : string do
 		return "On murmure qu'un Pokémon redoutable règne tout près d'ici..."
 	end
 	return "On murmure qu'un Pokémon redoutable règne vers " + Hints.compass(direction[0], direction[1]) + ", à quelque " + Hints.steps(direction) + " pas d'ici..."
-end
-
-# Where the nearest envoy of a faction stands ("" : none)
-envoy = function(direction: int[]) : string do
-	if direction.size() != 2
-		return ""
-	end
-	if Hints.length(direction) < 100
-		return "Une bannière flotte tout près : un envoyé attend les voyageurs."
-	end
-	return "Un envoyé attend les voyageurs vers " + Hints.compass(direction[0], direction[1]) + ", à quelque " + Hints.steps(direction) + " pas."
 end
 
 run = function(args: string[]) do

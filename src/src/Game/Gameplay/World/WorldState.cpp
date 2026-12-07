@@ -1159,6 +1159,17 @@ std::string WorldState::journey(const int width, const int height, const int sca
 			}
 		}
 	}
+	// (The envoys where they stood : their chunk came once)
+	{
+		const auto left = view.middleX - (view.width / 2) * view.scale, top = view.middleY - (view.height / 2) * view.scale;
+		for (const auto& chunk : m_streamer->envoysIn(left, top, left + view.width * view.scale - 1, top + view.height * view.scale - 1)) {
+			const auto x = static_cast<int>(m_saveManager.getGameVariable("envoye_" + chunk + "_x"));
+			const auto y = static_cast<int>(m_saveManager.getGameVariable("envoye_" + chunk + "_y"));
+			if (x > 0 && y > 0) {
+				spots.push_back({ "envoy " + std::to_string(dungeon::FactionOf(x / worldgen::Region, y / worldgen::Region)) + " " + chunk, x, y, {} });
+			}
+		}
+	}
 	m_journeyMarks.clear();
 	const auto landAt = [edges](const int x, const int y) {
 		const auto land = edges == nullptr ? borders::Land::Paper : edges->landAt(x, y);
@@ -1570,13 +1581,17 @@ float WorldState::mapZoom() const {
 	return std::max(0.4F, wide * std::min(static_cast<float>(screen.x) / RoomPixelsX, static_cast<float>(screen.y) / RoomPixelsY));
 }
 
-std::optional<ska::Point<int>> WorldState::nearestEnvoy() {
+std::optional<WorldStreamer::Envoy> WorldState::nearestEnvoy() {
 	const auto player = playerPosition();
 	if (!player || !outdoors()) {
 		return std::nullopt;
 	}
 	const auto size = static_cast<float>(m_world.getBlockSize());
-	return m_streamer->nearestEnvoy({ static_cast<int>(player->x / size), static_cast<int>(player->y / size) });
+	return m_streamer->nearestEnvoy({ static_cast<int>(player->x / size), static_cast<int>(player->y / size) }, [this](const std::string& chunk) { return envoyDone(chunk); });
+}
+
+bool WorldState::envoyDone(const std::string& chunk) const {
+	return m_carnet.claimed("tache_" + chunk + "_" + std::to_string(EnvoyTasks - 1));
 }
 
 //TODO SRP

@@ -10,11 +10,14 @@
 #   fossile_<x>_<y> : a fossil seen, not taken (Levels/fossil.miniska), done once taken
 #   courant_<x>_<y>, terrier_<x>_<y>, esprit_<x>_<y> : an updraft, a dark burrow, a standing stone (Levels/glide, burrow, spirit), done once used
 #   campement_<land>_<pigment> : the canvas of a painter's camp (Levels/camp.miniska), done once finished
+#   envoye_<chunk x>_<chunk y> : an envoy of a faction (Levels/envoys.miniska), its way from where the trainer stands outdoors, done once its
+#   tasks are
 Engine = import "bind:ska.engine"
 Map = import "bind:game.map"
 Carnet = import "bind:game.carnet"
 Bag = import "bind:game.inventory"
 Hints = import "wd:Levels/hints"
+Envoys = import "wd:Levels/envoys"
 
 Prefix = "note_"
 
@@ -110,10 +113,32 @@ done = function(what: string) : bool do
 	if kind == "campement"
 		return Carnet.claimed("palette_" + (n: string))
 	end
+	if kind == "envoye"
+		return Envoys.noteDone(n, (part(what, 2): int))
+	end
 	if kind == "courant" || kind == "terrier" || kind == "esprit" || kind == "mine" || kind == "tour" || kind == "serre"
 		return Carnet.claimed(what)
 	end
 	return true
+end
+
+# An envoy : its faction, its land, its way from where the trainer stands outdoors
+envoy = function(at: int[]) : string do
+	land = Map.landAt(at[0], at[1])
+	where = "au-delà des terres"
+	if land >= 0 && land < 4
+		where = "chez " + Hints.LANDS[land]
+	else if land == Hints.Valley
+		where = "dans la vallée"
+	end
+	text = "Un envoyé " + Envoys.OF[Envoys.factionOf(at[0], at[1])] + " attend " + where
+	trainer = Engine.entity("trainer")
+	x = Map.blockX(trainer)
+	y = Map.blockY(trainer)
+	if Map.biome(x, y) >= 0
+		return text + ", " + Envoys.way(at, x, y) + "."
+	end
+	return text + "."
 end
 
 # Its words
@@ -125,6 +150,9 @@ words = function(what: string) : string do
 			return "Un petit lieu non loin du premier village garde une toile blanche : son croquis apprend à courir."
 		end
 		return "Une toile attend chez " + Hints.LANDS[n - 1] + ", au fond d'un de leurs petits lieux : elle apprend une couleur."
+	end
+	if kind == "envoye"
+		return envoy(Envoys.noted(n, (part(what, 2): int)))
 	end
 	if kind == "campement"
 		where = "chez " + Hints.LANDS[n]
