@@ -9,7 +9,7 @@
 #   glide : the kite (53) and a Vol : the updrafts at the foot of the cliffs (Levels/glide.miniska)
 #   spirits : the pendulum (54) and a Psy or a Spectre : the standing stones (Levels/spirit.miniska)
 #   light : the lantern (18) and a Feu : the dark burrows (Levels/burrow.miniska)
-#   fish : the rod (55), no type : any water, from its bank (Levels/field.miniska)
+#   fish : the rod (55), no type : any water, from its bank (Levels/fishing.miniska : the action key facing it, or from the bag)
 Engine = import "bind:ska.engine"
 Party = import "bind:game.party"
 Bag = import "bind:game.inventory"
@@ -116,7 +116,7 @@ taught = function(tool: int) : string do
 		return "Avec elle et un Pokémon de type Feu dans l'équipe, les terriers noirs des falaises s'éclairent."
 	end
 	if tool == Rod
-		return "Lancée face à l'eau, depuis la rive : ce qui mord, mord."
+		return "Face à l'eau, depuis la rive : la touche d'action lance la ligne. Quand le bouchon plonge, ferre aussitôt !"
 	end
 	if tool == Trowel
 		return "Avec elle et un Pokémon de type Sol dans l'équipe, les fossiles pris dans la pierre se dégagent."

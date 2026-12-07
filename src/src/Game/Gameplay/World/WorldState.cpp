@@ -60,6 +60,7 @@
 #include "../Fight/BattleRules.h"
 #include "../Data/Team.h"
 #include "../Control/InputHooks.h"
+#include "Angler.h"
 #include "../Control/PlayerControls.h"
 #include "Graphic/GraphicComponent.h"
 #include "../../Script/GameScriptModule.h"
@@ -118,6 +119,7 @@ WorldState::WorldState(CustomEntityManager& em, PokemonGameEventDispatcher& ed, 
 	m_roof = std::make_unique<Roof>(m_entityManager, *this);
 	m_haunt = std::make_unique<Haunt>(*this);
 	m_charge = std::make_unique<Charge>(*this);
+	m_angler = std::make_unique<Angler>(m_eventDispatcher, m_entityManager, *this);
 	m_gameScriptModules = std::make_unique<GameScriptModules>(*m_scripts, m_entityManager, m_eventDispatcher, *this);
 	// The code sent to the development console (tools/ska-console eval) sees the game modules, under their usual names
 	for (const auto* prelude : { "GameDialog = import \"bind:game.dialog\"", "Character = import \"bind:game.character\"",
@@ -216,6 +218,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	m_roof->update(timeStep);
 	m_charge->update();
 	m_haunt->update(timeStep);
+	m_angler->update(timeStep);
 	// The wild Pokemon asked by the scripts, out of their run
 	m_wildlife->update();
 	// The chunks come : what their season hides there
@@ -316,7 +319,11 @@ void WorldState::beforeLoad(ska::State* lastState) {
 		const auto driven = animation.drivenUntil > ska::TimeUtils::getTicks();
 		return grid.mode == GridMovementComponent::Mode::Keys && driven && !graphic.animatedSprites.empty() && Charset::hasGaits(graphic.animatedSprites[0]) ? &grid : nullptr;
 	};
-	const auto posing = [gaits](const ska::EntityId& e) {
+	// (And the trainer fishing : the pose of its line, World/Angler)
+	const auto posing = [this, gaits](const ska::EntityId& e) {
+		if (m_angler != nullptr && m_angler->posing(e)) {
+			return true;
+		}
 		const auto* grid = gaits(e);
 		return grid != nullptr && grid->poseUntil > ska::TimeUtils::getTicks();
 	};
@@ -1748,6 +1755,40 @@ WorldState::~WorldState() {
 
 SavegameManager& WorldState::getSaveGame() {
 	return m_saveManager;
+}
+
+void WorldState::offerFishing() {
+	const auto player = playerPosition();
+	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
+	if (!player || trainer == nullptr || m_angler->fishing() || m_battleStage != nullptr || afloat() || !m_entityManager.hasComponent<GridMovementComponent>(*trainer)) {
+		return;
+	}
+	const auto facing = m_entityManager.getComponent<GridMovementComponent>(*trainer).facing % 4;
+	const int ahead[4][2] = { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } };
+	const auto x = static_cast<int>(std::lround(player->x / units::BlockLength));
+	const auto y = static_cast<int>(std::lround(player->y / units::BlockLength));
+	for (const auto k : { 1, 2 }) {
+		const auto bx = x + ahead[facing][0] * k, by = y + ahead[facing][1] * k;
+		if (waterBlock(bx, by)) {
+			// (Something in the water there : a reef, a swimmer)
+			if (!freeBlock(bx, by, true)) {
+				return;
+			}
+			// Cast out : up to 3 blocks from the trainer, while it is free water
+			auto far = k;
+			while (far < 3 && freeBlock(x + ahead[facing][0] * (far + 1), y + ahead[facing][1] * (far + 1), true)) {
+				far++;
+			}
+			auto context = ska::scripting::ScriptContext{};
+			context.name = FishingFile;
+			getScripts().start(FishingFile, { "offer", std::to_string(x + ahead[facing][0] * far), std::to_string(y + ahead[facing][1] * far) }, context);
+			return;
+		}
+		// (On the ground before the water : free, nobody to talk to)
+		if (!freeBlock(bx, by, false)) {
+			return;
+		}
+	}
 }
 
 bool WorldState::trainerControlled() {

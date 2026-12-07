@@ -14,7 +14,12 @@ startGraded = function(monster: int, level: int, grade: string) : bool do
 	graded = graded + ((monster: string) + " " + (level: string) + " " + grade)
 	return won
 end
-startFrom = function(monster: int, level: int, grade: string, x: int, y: int) : bool do return false end
+# (The fights started from a block : "monster level grade x y")
+fromBlocks = []: string
+startFrom = function(monster: int, level: int, grade: string, x: int, y: int) : bool do
+	fromBlocks = fromBlocks + ((monster: string) + " " + (level: string) + " " + grade + " " + (x: string) + " " + (y: string))
+	return false
+end
 keys = function(on: bool) : bool do return false end
 startWith = function(monsters: int[], levels: int[], canFlee: bool) : bool do return false end
 announce = function(text: string) do
@@ -84,11 +89,15 @@ end
 setFled = function(value: bool) do
 	fled = value
 end
+fromFights = function() : string[] do
+	return fromBlocks
+end
 gradedFights = function() : string[] do
 	return graded
 end
 forget = function() do
 	graded = []: string
+	fromBlocks = []: string
 	outcomes = []: bool
 	fled = false
 	clear = true

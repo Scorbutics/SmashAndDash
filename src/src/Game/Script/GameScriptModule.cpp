@@ -8,6 +8,7 @@
 #include "../Gameplay/Dev/Walker.h"
 #include "Core/Dev/DevConsole.h"
 #include "../Gameplay/World/ChunkOwnedComponent.h"
+#include "../Gameplay/World/Angler.h"
 #include <limits>
 #include <algorithm>
 #include <fstream>
@@ -811,6 +812,40 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(std::lround(at->second / units::BlockLength)) });
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
+	});
+	// The line cast to a block of water (World/Angler, Levels/fishing.miniska) : what bites ("species" 0 : nothing), the nibbles and
+	// the bite after the float lands, the moment to strike (ms) ; its end : "hooked", "early", "late", "nothing", "cancel" ("" : not cast)
+	m_builder.bindField("fish", [&vm, &worldState](std::vector<ska::NodeValue> params) {
+		auto plan = fishing::Plan{};
+		plan.species = std::max(0, ToInt(params[2]));
+		const auto& nibbles = params[3].nodeval<ska::NodeValueArray>();
+		for (std::size_t k = 0; nibbles != nullptr && k < nibbles->size(); k++) {
+			plan.nibbles.push_back(static_cast<unsigned int>(std::max(0, ToInt((*nibbles)[k]))));
+		}
+		plan.bite = static_cast<unsigned int>(std::max(0, ToInt(params[4])));
+		plan.window = static_cast<unsigned int>(std::max(1, ToInt(params[5])));
+		if (!worldState.angler().cast({ ToInt(params[0]), ToInt(params[1]) }, std::move(plan))) {
+			return ska::NodeValue{ std::make_shared<std::string>("") };
+		}
+		vm.suspendUntil([&worldState]() { return !worldState.angler().fishing(); },
+			[&worldState]() { return ska::NodeValue{ std::make_shared<std::string>(fishing::Name(worldState.angler().outcome())) }; });
+		return ska::NodeValue{};
+	});
+	// The line in the water now : "cast", "wait", "bite", "leap", "reel" ("" : none)
+	Bind(m_builder, "fishing", [&worldState]() {
+		const auto& line = worldState.angler().line();
+		auto phase = std::string{};
+		if (line.has_value()) {
+			switch (line->phase()) {
+			case fishing::Phase::Cast: phase = "cast"; break;
+			case fishing::Phase::Wait: phase = "wait"; break;
+			case fishing::Phase::Bite: phase = "bite"; break;
+			case fishing::Phase::Leap: phase = "leap"; break;
+			case fishing::Phase::Reel: phase = "reel"; break;
+			default: break;
+			}
+		}
+		return ska::NodeValue{ std::make_shared<std::string>(phase) };
 	});
 	Bind(m_builder, "plantRod", [&worldState](int x, int y) {
 		return ska::NodeValue{ worldState.storm().plant(static_cast<float>(x) + 0.5F, static_cast<float>(y) + 0.5F) };

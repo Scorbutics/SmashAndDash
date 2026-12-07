@@ -37,6 +37,14 @@ storm = function() : int[] do return []: int end
 stormHeart = function() : int[] do return []: int end
 # The lightning rod planted on a block : a minute, the strikes near it fall on it, the storm stays ; once a storm (false : not under one, already)
 plantRod = function(x: int, y: int) : bool do return false end
+# The line cast to a block of water, as in the modern games (World/Angler, Levels/fishing.miniska) : the trainer swings its rod,
+# the float lands in the middle of the block ; "species" bites (0 : nothing), after the float lands : the nibbles, the bite (ms ;
+# nothing : the line is reeled in then), "window" ms to strike with the action key (the back key gives up). Waits for its end :
+# "hooked" (the Pokemon leapt out of the water at the float : fight it there, Battle.startFrom), "early", "late", "nothing",
+# "cancel" ; "" : not cast (a line already in the water)
+fish = function(x: int, y: int, species: int, nibbles: int[], bite: int, window: int) : string do return "" end
+# The line in the water now : "cast", "wait", "bite", "leap", "reel" ("" : none)
+fishing = function() : string do return "" end
 stormWild = function() : int do return 0 end
 # The tools of the agents (tools/case) : one is there, its middle "distance" blocks from the player (its way leads away) ; no storm, nothing
 # wild around, the dice as given

@@ -51,6 +51,7 @@ class Storm;
 class Roof;
 class Haunt;
 class Charge;
+class Angler;
 class BattleRules;
 class BattleStage;
 
@@ -123,6 +124,8 @@ public:
 	// The scripts of the chunks compiled (onEventUpdate, once)
 	bool m_scriptsPrepared = false;
 	static constexpr auto SurfFile = "./Levels/surf.miniska";
+	// Fishing (World/Angler) : offered by the action key facing the water
+	static constexpr auto FishingFile = "./Levels/fishing.miniska";
 	static constexpr auto RackFile = "./Levels/rack.miniska";
 	static constexpr auto CarnetFile = "./Data/Carnet/carnet.miniska";
 
@@ -369,6 +372,12 @@ public:
 	// The room of the haunted cave played (World/Haunt)
 	Haunt& haunt() { return *m_haunt; }
 	Charge& charge() { return *m_charge; }
+	// The trainer fishing (World/Angler, Map.fish)
+	Angler& angler() { return *m_angler; }
+	// The action key pressed on the map : facing the water from its bank (the block in front, else the one after it : a free block of
+	// the ground before it), nothing else there to talk to, the script of the fishing asked (Levels/fishing.miniska offer : the rod in
+	// the bag, then a question) ; the line goes out up to 3 blocks from the trainer, while the water is free
+	void offerFishing();
 	// The pillars, the coils the spark is at (Levels/puzzles/spark) : the middle of their blocks (pixels)
 	std::vector<ska::Point<float>> litPillars();
 	// The tools : the blocks of an area the feet of the player can be on, from a block, by the pixel as the physics lets it (nothing pushed, no
@@ -513,6 +522,7 @@ private:
 	std::unique_ptr<Roof> m_roof;
 	std::unique_ptr<Haunt> m_haunt;
 	std::unique_ptr<Charge> m_charge;
+	std::unique_ptr<Angler> m_angler;
 	std::unique_ptr<BattleRules> m_battleRules;
 	unsigned int m_battles = 0;
 	bool m_lastBattleWon = false;

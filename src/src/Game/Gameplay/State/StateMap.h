@@ -6,6 +6,7 @@
 #include "StateFight.h"
 #include "Core/State/StateBase.h"
 #include "../../Graphic/GUI/WildPokemonMarks.h"
+#include "../../Graphic/GUI/FishingView.h"
 #include "../Control/WalkFeelSystem.h"
 
 struct WorldStateChanger;
@@ -57,6 +58,8 @@ private:
 	bool m_resume = false;
 	// The marks over the wild Pokemon that notice the player
 	std::unique_ptr<WildPokemonMarks> m_wildMarks;
+	// The line of the trainer fishing
+	std::unique_ptr<FishingView> m_fishing;
 	// How the map looks (painted on paper...)
 	// (shared : its deleter is made where it is complete, StateMap.cpp)
 	std::shared_ptr<MapLooks> m_looks;

@@ -1,11 +1,11 @@
-"""The abilities Glide, Spirits, Light and the rod (Levels/abilities.miniska ; Levels/glide, spirit, burrow.miniska ; Levels/field.miniska fish) :
-each lock put on the open field, talked to without its ability (a note), then with it (what it opens) ; the rod cast at the water of a shore : a bite,
-a battle. Where the generator puts them : the chunks of a run, their events."""
+"""The abilities Glide, Spirits and Light (Levels/abilities.miniska ; Levels/glide, spirit, burrow.miniska) : each lock put on the open field,
+talked to without its ability (a note), then with it (what it opens). Where the generator puts them : the chunks of a run, their events. (The rod :
+tools/cases/fishing.py)"""
 import spots
 from caselib import PLACE, S, _quiet, _scene
 
 SEEDS = 1
-KITE, PENDULUM, LANTERN, ROD = 53, 54, 18, 55
+KITE, PENDULUM, LANTERN = 53, 54, 18
 # (Roucool : Normal and Vol ; Abra : Psy ; Salameche : Feu ; Bulbizarre : none of them)
 VOL, PSY, FEU, NONE = 16, 63, 4, 1
 
@@ -96,22 +96,3 @@ def stone(g, t):
     _team(g, PSY)
     _use(g, x, y)
     t.check("the pendulum and a Psy : woken", _claimed(g, name))
-
-
-def fish(g, t):
-    """At a shore (tools/spots.py shore : the water on the right), the rod cast : a bite and its battle, or nothing ; a few casts give a battle."""
-    g.speed(10)
-    g.warp(*spots.at(S["shore"]))
-    g.wait(500)
-    _quiet(g)
-    # (A team able to fight : the other cases of a warm game may leave it knocked out)
-    g.eval(f'for(i = 0\n i < Party.size()\n i = i + 1) do\nParty.heal(i, 999)\nend\nBag.add({ROD}, 1)\nCharacter.setDirection(Engine.entity("trainer"), 1)\nDev.reply("")')
-    before = int(g.eval("Dev.reply((Battle.battles(): string))"))
-    for _ in range(6):
-        g.eval(f'Engine.script("./tools/agent/use.miniska", ["{ROD}"])\nDev.reply("")')
-        g.wait(1500)
-        _quiet(g)
-        if int(g.eval("Dev.reply((Battle.battles(): string))")) > before:
-            break
-        g.wait(61000 // 10)
-    t.check("a bite : a battle", int(g.eval("Dev.reply((Battle.battles(): string))")) > before)

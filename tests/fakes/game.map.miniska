@@ -115,6 +115,24 @@ paperBlocks = function() : string[] do return paperPlaced end
 callStorm = function(seconds: int) : bool do return true end
 stormHeart = function() : int[] do return []: int end
 plantRod = function(x: int, y: int) : bool do return true end
+# The lines cast ("x y species bite window nibbles") ; how they end : given by the test (fishEnds), in turn, then "nothing"
+casts = []: string
+fishEnds = []: string
+fish = function(x: int, y: int, species: int, nibbles: int[], bite: int, window: int) : string do
+	result = "nothing"
+	if casts.size() < fishEnds.size()
+		result = fishEnds[casts.size()]
+	end
+	casts = casts + ((x: string) + " " + (y: string) + " " + (species: string) + " " + (bite: string) + " " + (window: string) + " " + (nibbles.size(): string))
+	return result
+end
+fishing = function() : string do return "" end
+lines = function() : string[] do
+	return casts
+end
+fishEnd = function(result: string) do
+	fishEnds = fishEnds + result
+end
 stormWild = function() : int do return 0 end
 placeStorm = function(distance: int) do end
 roofIntro = function(whole: bool) do end

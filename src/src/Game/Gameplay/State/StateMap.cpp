@@ -27,6 +27,7 @@
 #include "Physic/Space.h"
 #include <chipmunk/chipmunk.h>
 #include "../World/WildSpawner.h"
+#include "../World/Angler.h"
 
 #define MOB_SPAWNING_DELAY 5000
 
@@ -92,6 +93,7 @@ void StateMap::beforeLoad(ska::State* lastState) {
 	const auto* arrivalSystem = arrivals.get();
 	addLogic(std::move(arrivals));
 	m_wildMarks = std::make_unique<WildPokemonMarks>(m_entityManager, m_worldState.getCamera(), arrivalSystem);
+	m_fishing = std::make_unique<FishingView>(m_entityManager, m_worldState.getCamera(), m_worldState.angler());
 	m_looks = std::make_shared<MapLooks>(m_worldState);
 }
 
@@ -101,6 +103,9 @@ void StateMap::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawables) 
 	}
 	if (m_wildMarks != nullptr) {
 		m_wildMarks->graphicUpdate(drawables);
+	}
+	if (m_fishing != nullptr) {
+		m_fishing->graphicUpdate(drawables);
 	}
 	if (m_looks != nullptr) {
 		m_looks->graphicUpdate(drawables);

@@ -17,6 +17,8 @@ bool InputHooks::onKeyInputEvent(ska::InputKeyEvent& event) {
 	const auto& actions = event.icm.getActions();
 	if (actions[ska::DoAction]) {
 		m_worldState.emitPlayerHook(Action);
+		// Facing the water : the rod (Levels/fishing.miniska)
+		m_worldState.offerFishing();
 	}
 	if (actions[ska::Jump]) {
 		m_worldState.emitPlayerHook(Jump);

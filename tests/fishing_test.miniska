@@ -1,0 +1,80 @@
+# Fishing (Levels/fishing.miniska) : what bites by its roll, when, the moment to strike ; asked facing the water with the rod only ;
+# hooked, fought where it leapt out ; the other ends told
+Test = import "bind:std.native.test"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+GameDialog = import "bind:game.dialog"
+Battle = import "bind:game.battle"
+Engine = import "bind:ska.engine"
+Party = import "bind:game.party"
+Fishing = import "wd:Levels/fishing"
+
+run = function(args: string[]) do
+	# What bites : nothing under 30 in 100, Lokhlass from 97
+	Test.equal((Fishing.species(0): string), "0", "nothing")
+	Test.equal((Fishing.species(29): string), "0", "still nothing")
+	Test.equal((Fishing.species(30): string), "129", "Magicarpe")
+	Test.equal((Fishing.species(35): string), "118", "Poissirène")
+	Test.equal((Fishing.species(97): string), "131", "Lokhlass, rare")
+	# When : 2 to 6.5 s ; its nibbles before, none in its last 0.6 s
+	Test.equal((Fishing.biteAt(0): string), "2000", "soon")
+	Test.equal((Fishing.biteAt(9): string), "6500", "late")
+	nibbled = Fishing.nibbles(4000, 3)
+	Test.equal((nibbled.size(): string), "3", "three nibbles")
+	Test.equal((nibbled[0]: string) + " " + (nibbled[2]: string), "850 2550", "spread over the wait")
+	Test.equal((Fishing.nibbles(3000, 0).size(): string), "0", "none")
+	Test.equal(((Fishing.window(131) < Fishing.window(129)): string), "true", "the rare one is quicker")
+
+	# Where the line goes (the trainer on (0, 0), facing down) : the water in front, out up to 3 blocks while it is water
+	Test.equal((Fishing.ahead().size(): string), "0", "no water in front")
+	Map.setProperty(0, 0, 2, 1)
+	Test.equal((Fishing.ahead()[1]: string), "2", "a block of the bank, then the water")
+	Map.setProperty(0, 0, 3, 1)
+	Test.equal((Fishing.ahead()[1]: string), "3", "out over it")
+	Map.setProperty(0, 0, 2, 0)
+	Test.equal((Fishing.ahead().size(): string), "0", "too far from the bank")
+	Map.setProperty(0, 0, 1, 1)
+	Test.equal((Fishing.ahead()[1]: string), "1", "the water at once, not over the bank between")
+	Map.setProperty(0, 0, 1, 0)
+	Map.setProperty(0, 0, 3, 0)
+
+	# Facing the water without the rod : nothing asked
+	Fishing.offer(3, 0)
+	Test.equal((GameDialog.messages().size(): string), "0", "no rod, no question")
+	Test.equal((Map.lines().size(): string), "0", "no line")
+	# With it : asked ; no, nothing
+	Bag.add(Fishing.Rod, 1)
+	GameDialog.answer(false)
+	Fishing.offer(3, 0)
+	Test.equal((GameDialog.messages().size(): string), "1", "asked")
+	Test.equal((Map.lines().size(): string), "0", "not cast")
+	# A team knocked out : not cast, told
+	Party.setHp(0)
+	GameDialog.forget()
+	GameDialog.answer(true)
+	Fishing.offer(3, 0)
+	Test.equal((Map.lines().size(): string), "0", "nobody to fight it")
+	Test.equal((GameDialog.messages().size(): string), "2", "told")
+	Party.setHp(20)
+	# Yes : cast at the block of water, by its dice ; it leapt out : fought there, at the level of the zone
+	GameDialog.answer(true)
+	Engine.setNextRandom(45)
+	Map.fishEnd("hooked")
+	Fishing.offer(3, 0)
+	Test.equal(Map.lines()[0], "3 0 118 4500 800 1", "Poissirène bites after 4.5 s, a nibble before")
+	Test.equal(Battle.fromFights()[0], "118 5 ordinary 3 0", "fought where it leapt")
+	# The other ends : told, no fight
+	GameDialog.forget()
+	for(k = 0
+	 k < 4
+	 k = k + 1) do
+		Map.fishEnd(["early", "late", "nothing", "cancel"][k])
+		Fishing.castWith(3, 0, 129, []: int, 3000, 800)
+	end
+	said = GameDialog.messages()
+	Test.equal((said.size(): string), "3", "given up : nothing said")
+	Test.equal(said[0], "Trop tôt ! Ce qui rôdait sous la surface a filé.", "too early")
+	Test.equal(said[1], "Trop tard... Il s'est décroché.", "too late")
+	Test.equal(said[2], "Rien ne mord. L'eau reste calme.", "nothing")
+	Test.equal((Battle.fromFights().size(): string), "1", "no other fight")
+end

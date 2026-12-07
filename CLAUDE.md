@@ -49,6 +49,7 @@ Read [SCRIPTING.md](SCRIPTING.md) (where scripts start, the functions given to t
 - The neutral structures of the lands (an old outpost, a painter's camp: `Places::neutrals`, `Levels/outpost.miniska`, `Levels/camp.miniska`; a camp gives a dab of the palette): SCRIPTING.md "The neutral structures".
 - The dye shrubs, the invisible ink (`Levels/shrub.miniska`, `Levels/ink.miniska`, `Graphic/GUI/InkMarks`): SCRIPTING.md.
 - The braziers (`Levels/brazier.miniska`), the moats of the caves and the seeds of season (`World/Dungeon/Moat`, `Levels/seed.miniska`): SCRIPTING.md.
+- Fishing as in the modern games (the action key facing the water, the cast, the bite and its "!", the strike, the Pokemon that leaps out, then the battle): `Levels/fishing.miniska`, `World/Angler`, the line `World/Fishing.h` (plain C++), `Graphic/GUI/FishingView` (SCRIPTING.md "The abilities").
 - The crafting (the easel, the recipes `Data/Craft`, the items used outdoors `Levels/field.miniska`): SCRIPTING.md "The crafting".
 - The peddlers (`World/Peddlers`, `Data/Market`, `Levels/peddler.miniska`): SCRIPTING.md "Bag and shops".
 - The people (villagers, residents, travellers; the hints of the world: `Levels/people.miniska`): SCRIPTING.md "The people".

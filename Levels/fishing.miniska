@@ -1,0 +1,160 @@
+# Fishing (the rod of the Marees, item 55 : the ability "fish", Levels/abilities.miniska), as in the modern games : the action key
+# facing the water from its bank asks for it (WorldState::offerFishing : "offer" and the block of water), or the rod from the bag
+# (Levels/field.miniska). The line is cast (Map.fish : World/Angler, drawn by Graphic/GUI/FishingView) : the float on the water, a few
+# nibbles, then the bite and a "!" over the trainer : the action key at once (too early, too late : it is gone). Struck in time, the
+# Pokemon leaps out of the water at the float and is fought there, at the level of the zone ; sometimes nothing bites
+Engine = import "bind:ska.engine"
+Map = import "bind:game.map"
+Bag = import "bind:game.inventory"
+GameDialog = import "bind:game.dialog"
+Battle = import "bind:game.battle"
+Character = import "bind:game.character"
+Party = import "bind:game.party"
+
+Rod = 55
+Water = 1
+# What bites (by a roll of 100) : nothing under Nothing ; Magicarpe, Poissirène, Kokiyas, Hypotrempe ; Lokhlass from Rare
+BITES = [129, 129, 129, 129, 118, 118, 118, 90, 90, 116]
+Nothing = 30
+Rare = 97
+Lokhlass = 131
+
+species = function(roll: int) : int do
+	if roll < Nothing
+		return 0
+	end
+	if roll >= Rare
+		return Lokhlass
+	end
+	return BITES[roll % BITES.size()]
+end
+
+# When it bites, after the float lands (ms, a roll of 10) : 2 to 6.5 s
+biteAt = function(roll: int) : int do
+	return 2000 + roll * 500
+end
+
+# The nibbles before it (0 to 3) : spread over the wait, none in the last 0.6 s (the bite stands out)
+nibbles = function(bite: int, count: int) : int[] do
+	result = []: int
+	for(k = 0
+	 k < count
+	 k = k + 1) do
+		result = result + ((bite - 600) * (k + 1) / (count + 1))
+	end
+	return result
+end
+
+# The moment to strike (ms) : shorter for the rare one
+window = function(which: int) : int do
+	if which == Lokhlass
+		return 550
+	end
+	return 800
+end
+
+# What the end of the line says ("" : nothing to say)
+told = function(result: string) : string do
+	return match result
+		when "early" then "Trop tôt ! Ce qui rôdait sous la surface a filé."
+		when "late" then "Trop tard... Il s'est décroché."
+		when "nothing" then "Rien ne mord. L'eau reste calme."
+		else ""
+	end
+end
+
+# The level of what bites : the zone's, 3 at least
+level = function() : int do
+	zone = Map.zoneLevel()
+	if zone < 3
+		return 3
+	end
+	return zone
+end
+
+# The line cast to a block of water, what bites and when given (tools/agent/fish.miniska) ; hooked : the battle there. Its end
+castWith = function(x: int, y: int, which: int, nibbled: int[], bite: int, moment: int) : string do
+	result = Map.fish(x, y, which, nibbled, bite, moment)
+	if result == "hooked"
+		Battle.startFrom(which, level(), "ordinary", x, y)
+	else if told(result) != ""
+		GameDialog.message(told(result))
+	end
+	return result
+end
+
+# A Pokemon of the team able to fight what bites
+able = function() : bool do
+	for(i = 0
+	 i < Party.size()
+	 i = i + 1) do
+		if Party.hp(i) > 0
+			return true
+		end
+	end
+	return false
+end
+
+# The line cast to a block of water : its dice ; not with a team knocked out (what bites could not be fought)
+cast = function(x: int, y: int) do
+	if able() == false
+		GameDialog.message("Ton équipe est à bout de forces : ce qui mordrait, personne ne pourrait l'affronter.")
+		return
+	end
+	which = species(Engine.random(100))
+	bite = biteAt(Engine.random(10))
+	castWith(x, y, which, nibbles(bite, Engine.random(4)), bite, window(which))
+end
+
+# The block of water the line goes to : the water in front of the trainer (the next block, else the one after it), out up to 3 blocks
+# from it while it is water (as WorldState::offerFishing) ; [] : none
+ahead = function() : int[] do
+	trainer = Engine.entity("trainer")
+	facing = Character.facing(trainer)
+	x = Map.blockX(trainer)
+	y = Map.blockY(trainer)
+	dx = [0, 1, 0, -1][facing]
+	dy = [1, 0, -1, 0][facing]
+	found = 0
+	for(k = 1
+	 k <= 3
+	 k = k + 1) do
+		if Map.blockHasProperty(0, x + dx * k, y + dy * k, Water)
+			if found == k - 1 || (found == 0 && k == 2)
+				found = k
+			end
+		end
+	end
+	if found == 0
+		return []: int
+	end
+	return [x + dx * found, y + dy * found]
+end
+
+# The action key facing the water (WorldState::offerFishing) : with the rod, asked first
+offer = function(x: int, y: int) do
+	if Bag.count(Rod) == 0 || Map.season() < 0
+		return
+	end
+	if GameDialog.choice("L'eau a l'air poissonneuse... Lancer la ligne ?") == false
+		return
+	end
+	cast(x, y)
+end
+
+# The rod used from the bag (Levels/field.miniska)
+fromBag = function() : bool do
+	water = ahead()
+	if water.size() == 0 || Map.season() < 0
+		GameDialog.message("Il faut de l'eau devant toi pour lancer la ligne.")
+		return false
+	end
+	cast(water[0], water[1])
+	return true
+end
+
+run = function(args: string[]) do
+	if args.size() >= 3 && args[0] == "offer"
+		offer((args[1]: int), (args[2]: int))
+	end
+end

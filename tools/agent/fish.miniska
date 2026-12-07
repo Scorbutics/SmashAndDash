@@ -1,0 +1,21 @@
+# The line cast at the water in front of the trainer (Levels/fishing.miniska castWith), what bites and when given : no dice, no question.
+# Usage : Engine.script("./tools/agent/fish.miniska", ["129", "2500", "800", "900", "1700"]) : the species (0 : nothing), the bite (ms
+# after the float lands), the moment to strike (ms), the nibbles (ms). Then Map.fishing() : the phase of the line ; the log "Fishing : ..."
+Engine = import "bind:ska.engine"
+Fishing = import "wd:Levels/fishing"
+
+run = function(args: string[]) do
+	water = Fishing.ahead()
+	if water.size() == 0
+		Engine.log("Fishing : no water in front of the trainer")
+		return
+	end
+	nibbled = []: int
+	for(k = 3
+	 k < args.size()
+	 k = k + 1) do
+		nibbled = nibbled + (args[k]: int)
+	end
+	result = Fishing.castWith(water[0], water[1], (args[0]: int), nibbled, (args[1]: int), (args[2]: int))
+	Engine.log("Fishing : the script got " + result)
+end

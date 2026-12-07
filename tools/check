@@ -102,7 +102,7 @@ RULES = (
     (r"src/web/.*|tools/web/.*", ("build", "theme", "web-build", "web-page")),
     # The dungeons : their C++ (in the new games, in the web worker), then their data and their scripts
     # The abilities of exploration (a tool and a type : Levels/abilities.miniska) and what they open : the brambles
-    (r"Levels/(abilities|bramble|boulder|fossil|peak|glide|burrow|spirit|field)\.miniska|tools/cases/(bramble|boulder|fossil|peak|explore)\.py|tests/abilities_test\.miniska", ("build", "tests:game_script_.*", "cases:bramble,boulder,fossil,peak,explore,craft")),
+    (r"Levels/(abilities|bramble|boulder|fossil|peak|glide|burrow|spirit|field)\.miniska|tools/cases/(bramble|boulder|fossil|peak|explore)\.py|tests/abilities_test\.miniska", ("build", "tests:game_script_.*", "cases:bramble,boulder,fossil,peak,explore,craft,fishing")),
     # The seasons (the seeds, the Pinceau des saisons)
     (r"Levels/season\.miniska|tools/cases/pinceau\.py|tests/pinceau_test\.miniska", ("build", "tests:game_script_.*", "cases:pinceau,moat")),
     # The envoys of the factions, found (who tells where they are, their notes, their banners on the carnet de route)
@@ -169,6 +169,8 @@ RULES = (
     (r"src/src/Game/Gameplay/World/Chunks/.*", ("build", "tests:sad_chunks", "newgames", "cases:crossing,dam,kiln,storm,walk,run,route")),
     (r"src/src/Game/Gameplay/World/(ChunkWorker|WorldWorker)/.*", ("build", "web-build")),
     # What is only drawn : the pictures, the interface, the look of the paper
+    # Fishing : the line (plain C++), its game side, its drawing, its pictures, its script
+    (r"src/src/Game/Gameplay/World/(Fishing\.h|Angler\..*)|src/src/Game/Graphic/GUI/FishingView\..*|Levels/fishing\.miniska|tools/cases/fishing\.py|tools/agent/fish\.miniska|tests/fishing_test\.miniska|tests/chunks/FishingTest\.cpp|Sprites/Fishing/.*|Sprites/Charsets/1002\.png|tools/render3d/scenes/hero_fish\.js|tools/assets/fishing3d\.sh", ("build", "tests:sad_chunks,game_script_.*", "cases:fishing")),
     # The endurance, its palette
     (r"src/src/Game/Gameplay/Control/Endurance\.h|src/src/Game/Graphic/GUI/PaletteGauge\..*|Menu/palette/.*|tools/render3d/scenes/palette\.js|tools/assets/palette3d\.sh", ("build", "tests:sad_chunks,game_script_.*", "cases:palette,climb,run")),
     (r"Sprites/.*|Menu/.*|Resources/(Chipsets|Etude)/.*|src/src/Game/Graphic/GUI/(Landmarks|WildPokemonMarks|ZoneBanner|LargeText|CarnetNotice)\..*", ("build", "tests")),
