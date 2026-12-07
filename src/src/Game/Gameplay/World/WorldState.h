@@ -386,6 +386,10 @@ public:
 	// The carnet de route (Chunks/Journey) : what is painted around the player, a picture of width x height pixels, scale blocks a pixel ;
 	// its name for the screens (Ui::MemoryPictures), "" : no infinite world. Indoors : around the last block outdoors (a room : its door)
 	std::string journey(int width, int height, int scale);
+	// Its marks (Chunks/Journey JourneyMarks : "<px> <py> <what>", pixels of the picture) : the lands painted there ("land <n>"), the villages
+	// found ("village <first> <name>"), the landmarks ("place <id>", the white tower "white <id>" : <world>/<id>.landmark), the Etudes
+	// ("etude <crossing> <kind>"), the other crossings ("crossing <k> <land a> <land b>")
+	const std::vector<std::string>& journeyMarks() const { return m_journeyMarks; }
 	// From the player to the nearest envoy, in blocks
 	std::optional<ska::Point<int>> nearestEnvoy();
 	// The biome the player is in (0 meadow, 1 woods, 2 snow, 3 desert, 4 sea ; -1 : indoors)
@@ -453,6 +457,7 @@ private:
 	std::optional<ska::Point<int>> m_standing;
 	// The last block outdoors the trainer stood on (the carnet de route indoors)
 	std::optional<ska::Point<int>> m_journeyAt;
+	std::vector<std::string> m_journeyMarks;
 	Endurance m_endurance;
 	int m_trainerGait = 0;
 	bool m_enduranceSafe = true;

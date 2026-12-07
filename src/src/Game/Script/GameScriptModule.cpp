@@ -961,6 +961,13 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	Bind(m_builder, "journey", [&worldState](int width, int height, int scale) {
 		return ska::NodeValue{ std::make_shared<std::string>(worldState.journey(width, height, scale)) };
 	});
+	Bind(m_builder, "journeyMarks", [&worldState]() {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		for (const auto& mark : worldState.journeyMarks()) {
+			result->push_back(ska::NodeValue{ std::make_shared<std::string>(mark) });
+		}
+		return ska::NodeValue{ std::move(result) };
+	});
 	Bind(m_builder, "paintedBlocks", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.paintedBlocks()) };
 	});

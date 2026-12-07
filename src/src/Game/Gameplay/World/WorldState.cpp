@@ -74,6 +74,8 @@
 #include "MapNames.h"
 #include "Sizes.h"
 #include "Base/IO/Assets.h"
+#include "Borders/Borders.h"
+#include <string_view>
 
 //#define PKMN_DRAW_DBG_SHAPES
 
@@ -1097,6 +1099,7 @@ bool WorldState::enduranceShown() {
 
 std::string WorldState::journey(const int width, const int height, const int scale) {
 	// (Indoors the streamer has no seed : the world of the save has one)
+	m_journeyMarks.clear();
 	if (m_streamer == nullptr || !worldgen::InfiniteSeed(WorldDirectory())) {
 		return "";
 	}
@@ -1117,6 +1120,53 @@ std::string WorldState::journey(const int width, const int height, const int sca
 		return "";
 	}
 	const auto view = chunks::JourneyView{ middle->x, middle->y, std::clamp(width, 16, 1024), std::clamp(height, 16, 1024), std::clamp(scale, 1, 32) };
+	// Its marks : what the world holds in the picture, the script names those found
+	auto spots = std::vector<chunks::JourneySpot>{};
+	const auto world = WorldDirectory();
+	auto white = std::string{};
+	ska::Assets::stream(world + "white.txt") >> white;
+	for (const auto& name : ska::Assets::list(world)) {
+		constexpr auto Extension = std::string_view{ ".landmark" };
+		if (name.size() <= Extension.size() || name.compare(name.size() - Extension.size(), Extension.size(), Extension) != 0) {
+			continue;
+		}
+		const auto id = name.substr(0, name.size() - Extension.size());
+		auto in = ska::Assets::stream(world + name);
+		auto x = 0, y = 0;
+		if (in >> x >> y) {
+			spots.push_back({ (id == white ? "white " : "place ") + id, x, y, {} });
+		}
+	}
+	const auto* edges = bordersOf();
+	if (edges != nullptr) {
+		const auto& crossings = edges->plan().crossings;
+		for (auto k = 0u; k < crossings.size(); k++) {
+			const auto& c = crossings[k];
+			const auto etude = borders::EtudeOf(c);
+			// (Its middle is on the paper : found from a bank, its stones)
+			spots.push_back({ etude != borders::Etude::None ? "etude " + std::to_string(k) + " " + std::to_string(static_cast<int>(etude))
+				: "crossing " + std::to_string(k) + " " + std::to_string(static_cast<int>(c.a)) + " " + std::to_string(static_cast<int>(c.b)),
+				c.at.first, c.at.second, { c.at, c.stoneA, c.stoneB } });
+		}
+	}
+	if (auto* infinite = plan(); infinite != nullptr) {
+		const auto left = view.middleX - (view.width / 2) * view.scale, top = view.middleY - (view.height / 2) * view.scale;
+		for (auto j = worldgen::FloorDiv(top, worldgen::VillageCell); j <= worldgen::FloorDiv(top + view.height * view.scale - 1, worldgen::VillageCell); j++) {
+			for (auto i = worldgen::FloorDiv(left, worldgen::VillageCell); i <= worldgen::FloorDiv(left + view.width * view.scale - 1, worldgen::VillageCell); i++) {
+				if (const auto* village = infinite->village(i, j); village != nullptr) {
+					spots.push_back({ "village " + std::string{ village->first ? "1 " : "0 " } + village->v.name, village->v.center.first, village->v.center.second, {} });
+				}
+			}
+		}
+	}
+	m_journeyMarks.clear();
+	const auto landAt = [edges](const int x, const int y) {
+		const auto land = edges == nullptr ? borders::Land::Paper : edges->landAt(x, y);
+		return land == borders::Land::Paper ? -1 : static_cast<int>(land);
+	};
+	for (const auto& mark : chunks::JourneyMarks(m_painted, view, spots, landAt)) {
+		m_journeyMarks.push_back(std::to_string(mark.px) + " " + std::to_string(mark.py) + " " + mark.what);
+	}
 	return Ui::MemoryPictures::put("journey", chunks::Journey(m_painted, view, [this](const int x, const int y) { return m_streamer->groundAt(x, y); }));
 }
 

@@ -46,6 +46,12 @@ painted = function() : int do return 0 end
 blocksPainted = 0
 paintedBlocks = function() : int do return blocksPainted end
 journey = function(width: int, height: int, scale: int) : string do return "memory:journey:" + (scale: string) end
+# The marks of the last picture (test control : setJourneyMarks)
+marksShown = []: string
+setJourneyMarks = function(lines: string[]) do
+	marksShown = lines
+end
+journeyMarks = function() : string[] do return marksShown end
 setPaintedBlocks = function(value: int) do
 	blocksPainted = value
 end

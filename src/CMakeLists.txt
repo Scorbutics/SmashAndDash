@@ -138,6 +138,7 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Data/Market/peddlers.miniska
 	${GAME_ROOT_DIR}/Data/Ui/market.miniska
 	${GAME_ROOT_DIR}/Data/Ui/gallery.miniska
+	${GAME_ROOT_DIR}/Data/Ui/journey.miniska
 	# The screens (game.screen)
 	${GAME_ROOT_DIR}/Data/Ui/ui.miniska
 	${GAME_ROOT_DIR}/Data/Ui/pc.miniska

@@ -90,6 +90,13 @@ void Walker::steer(const int dx, const int dy) {
 bool Walker::calm(const unsigned int elapsed) {
 	m_key = m_key > elapsed ? m_key - elapsed : 0;
 	const auto fighting = m_worldState.battleStage() != nullptr;
+	const auto waits = m_worldState.dialogOpen() ? "a message" : m_worldState.prompt().active ? "a choice" : fighting ? "a fight" : m_worldState.getFade().running() ? "a fade" : "";
+	if (waits != m_waits) {
+		m_waits = waits;
+		if (!m_waits.empty()) {
+			SLOG(ska::LogLevel::Info) << "Walker : waits for " << m_waits;
+		}
+	}
 	if (m_worldState.dialogOpen() || m_worldState.prompt().active) {
 		if (m_key == 0) {
 			ska::DevConsole::get().press("Return", 1);

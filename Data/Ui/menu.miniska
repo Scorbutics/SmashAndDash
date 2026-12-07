@@ -18,6 +18,7 @@ Encounters = import "wd:Data/Battle/encounters"
 Field = import "wd:Levels/field"
 Home = import "wd:Levels/home"
 Told = import "wd:Levels/notes"
+Journey = import "wd:Data/Ui/journey"
 
 TeamTab = 0
 BagTab = 1
@@ -400,8 +401,88 @@ notesPage = function(area: int, sx: int, sw: int, sh: int) do
 	end
 end
 
-# What the trainer painted around it, nothing else (no name, no mark : the hints stay words ; Chunks/Journey) ; a line of 25 pixels
-# for the steps it covers
+# The rectangles of the names written on the map (x, y, w, h each) : a name that would cover one is left out, its mark stays
+written = []: int
+
+free = function(x: int, y: int, w: int, h: int) : bool do
+	for(i = 0
+	 i < written.size() / 4
+	 i = i + 1) do
+		if x < written[4 * i] + written[4 * i + 2] && written[4 * i] < x + w && y < written[4 * i + 1] + written[4 * i + 3] && written[4 * i + 1] < y + h
+			return false
+		end
+	end
+	return true
+end
+
+# A name on the map, beside its mark (to its left near the right edge), where no other name is ; crossed out when done
+mapLabel = function(area: int, name: string, done: bool, x: int, y: int, right: int) do
+	wide = name.size() * 6
+	color = "ink"
+	if done
+		color = "faded.ink"
+	end
+	at = x + 9
+	if at + wide > right
+		at = x - 9 - wide
+	end
+	if free(at, y - 8, wide, 15) == false
+		return
+	end
+	written = written + [at, y - 8, wide, 15]
+	Ui.note(area, name, 13, color, "left", at, y - 9)
+	if done
+		Screen.fill(area, "faded.ink", at, y, wide, 1)
+	end
+end
+
+# The marks of the carnet de route (Data/Ui/journey : only what the trainer found) over its picture at (x0, y0), w x h : the lands painted
+# there, large and faded, under the rest ; the landmarks their little picture, their foot on their block ; the Etudes and the other passages
+# a square of ink ; the villages a dot. Their names in that order, each where no other is (the seal of the trainer kept clear)
+routeMarks = function(area: int, x0: int, y0: int, w: int, h: int) do
+	lines = Map.journeyMarks()
+	written = [x0 + w / 2 - 7, y0 + h / 2 - 7, 14, 14]
+	lines | (line, k) do
+		m = Journey.mark(line)
+		if m.kind == "land"
+			half = m.name.size() * 6
+			Ui.title(area, m.name, 22, "ink/45", "center", Math.clamp(x0 + m.px * Zoom, x0 + half, x0 + w - half), Math.clamp(y0 + m.py * Zoom - 14, y0 + 4, y0 + h - 30))
+		end
+	end
+	["place", "etude", "village"] | (pass, p) do
+		lines | (line, k) do
+			m = Journey.mark(line)
+			x = x0 + m.px * Zoom + Zoom / 2
+			y = y0 + m.py * Zoom + Zoom / 2
+			inside = x > x0 + 4 && x < x0 + w - 4 && y > y0 + 4 && y < y0 + h - 4
+			if inside && pass == "village" && m.kind == "village"
+				Screen.fill(area, "ink", x - 2, y - 2, 5, 5)
+				mapLabel(area, m.name, false, x, y, x0 + w)
+			end
+			if inside && pass == "place" && m.kind == "place"
+				if m.image != "" && Screen.exists(m.image) && y - m.h + 4 > y0
+					Screen.image(area, m.image, x - m.w / 2, y - m.h + 4, m.w, m.h)
+				else
+					Screen.fill(area, "ink", x - 4, y - 4, 9, 9)
+					Screen.fill(area, "seal", x - 2, y - 2, 5, 5)
+				end
+				mapLabel(area, m.name, m.done, x + m.w / 2 - 6, y - m.h / 2, x0 + w)
+			end
+			if inside && pass == "etude" && (m.kind == "etude" || m.kind == "crossing")
+				color = "ochre.deep"
+				if m.kind == "etude"
+					color = "indigo"
+				end
+				Screen.fill(area, "ink", x - 4, y - 4, 9, 9)
+				Screen.fill(area, color, x - 2, y - 2, 5, 5)
+				mapLabel(area, m.name, m.done, x, y, x0 + w)
+			end
+		end
+	end
+end
+
+# What the trainer painted around it (Chunks/Journey), and over it what it found there, named (routeMarks) ; a line of 25 pixels for the steps
+# it covers
 routePage = function(area: int, sx: int, sw: int, sh: int) do
 	Ui.title(area, "Carnet de route", 24, "ink", "center", sx + sw / 2, 12)
 	mapW = sw - 28
@@ -412,6 +493,7 @@ routePage = function(area: int, sx: int, sw: int, sh: int) do
 		return
 	end
 	Screen.image(area, drawn, sx + 14, 52, (mapW / Zoom) * Zoom, (mapH / Zoom) * Zoom)
+	routeMarks(area, sx + 14, 52, (mapW / Zoom) * Zoom, (mapH / Zoom) * Zoom)
 	bar = 25 * Zoom
 	y = 52 + mapH + 12
 	Screen.fill(area, "ink", sx + 18, y + 8, bar, 3)

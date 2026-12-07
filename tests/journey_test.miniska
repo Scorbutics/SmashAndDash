@@ -1,0 +1,52 @@
+# The marks of the carnet de route (Data/Ui/journey.miniska) : named, their pictures, done or not
+Test = import "bind:std.native.test"
+Engine = import "bind:ska.engine"
+Carnet = import "bind:game.carnet"
+Map = import "bind:game.map"
+Journey = import "wd:Data/Ui/journey"
+
+run = function(args: string[]) do
+	# The lands, the villages (their name whole), the Etudes, the passages
+	land = Journey.mark("40 30 land 3")
+	Test.equal(land.kind, "land", "a land")
+	Test.equal(land.name, "Les Marées", "its name")
+	Test.check(land.px == 40, "its pixel")
+	Test.check(land.py == 30, "its row")
+	Test.equal(Journey.mark("1 2 land 6").kind, "", "the paper is not named")
+	village = Journey.mark("5 6 village 1 Bourg des Saules")
+	Test.equal(village.kind, "village", "a village")
+	Test.equal(village.name, "Bourg des Saules", "its name, its words kept")
+	etude = Journey.mark("7 8 etude 9 2")
+	Test.equal(etude.name, "Le Four à charbon", "an Etude, by its kind")
+	Test.check(etude.done == false, "not crossed yet")
+	Engine.setVariable("etude_9_fini", 1)
+	Test.check(Journey.mark("7 8 etude 9 2").done, "crossed : etude_<k>_fini")
+	Test.check(Journey.mark("1 1 crossing 4 4 1").done == false, "a passage not painted")
+	Engine.setVariable("passage_4", 2)
+	Test.check(Journey.mark("1 1 crossing 4 4 1").done, "a passage painted its colour")
+
+	# The landmarks : a masterpiece, a small dungeon, a structure, the white tower
+	forge = Journey.mark("10 12 place w_forge_27_30")
+	Test.equal(forge.name, "La Forge engloutie", "a masterpiece")
+	Test.equal(forge.image, "./Menu/landmarks/forge.png", "its picture")
+	Test.check(forge.done == false, "not done")
+	Engine.setVariable("w_forge_27_30_done", 1)
+	Test.check(Journey.mark("10 12 place w_forge_27_30").done, "done : <id>_done")
+	little = Journey.mark("3 3 place w_grotte_petit_11")
+	Test.equal(little.name, "Un petit lieu", "a small dungeon")
+	Test.equal(little.image, "./Menu/landmarks/grotte_petit.png", "its small picture")
+	mine = Journey.mark("3 3 place w_mine_10120_9870")
+	Test.equal(mine.name, "La Mine", "a structure")
+	Test.check(mine.done == false, "not done")
+	Carnet.claim("mine_10120_9870")
+	Test.check(Journey.mark("3 3 place w_mine_10120_9870").done, "done : its Carnet mark")
+	Carnet.claim("chateau_2")
+	Test.check(Journey.mark("3 3 place w_chateau_2").done, "the castle : chateau_<land>")
+	Test.equal(Journey.mark("3 3 white w_fleche_30_28").name, "La Flèche", "the white tower, not known : a tower")
+	Engine.setVariable("tour_blanche", 1)
+	white = Journey.mark("3 3 white w_fleche_30_28")
+	Test.equal(white.name, "La Tour blanche", "known : its name")
+	Test.equal(white.image, "./Menu/landmarks/blanche.png", "its picture")
+	Test.equal(Journey.mark("3 3 place w_croquis").kind, "", "a Croquis is not marked")
+	Test.equal(Journey.mark("3 3 place w_room_1_2").kind, "", "nor a kind it does not know")
+end

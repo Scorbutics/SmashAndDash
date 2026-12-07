@@ -1,4 +1,7 @@
 #include <doctest.h>
+#include <algorithm>
+#include <string>
+#include <vector>
 #include "Game/Gameplay/World/Chunks/Journey.h"
 
 using chunks::MapGround;
@@ -61,5 +64,39 @@ TEST_CASE("[Journey] far away, a narrow way stays whole") {
 	// (Block 10101 : row (10101 - 9840) / 8 = 32 ; the blocks 10000 .. 10199 : pixels 7 .. 31)
 	for (auto px = 8; px < 31; px++) {
 		CHECK(image.at(px, 32)[1] > image.at(px, 32)[2] + 40);
+	}
+}
+
+TEST_CASE("[Journey] its marks : only the places found, the lands painted there") {
+	auto world = chunks::Painted{};
+	// Painted : a square around the player, a way east to a place found ; another place in the picture, never neared
+	world.paintAll(9980, 9980, 40, 40);
+	world.paintAll(10020, 10000, 50, 2);
+	const auto view = chunks::JourneyView{ 10000, 10000, 80, 60, 2 };
+	auto spots = std::vector<chunks::JourneySpot>{
+		{ "place found", 10071, 10001, {} },
+		{ "place unseen", 9930, 10040, {} },
+		{ "out of the picture", 10200, 10000, {} },
+		// (Seen from another block : the stone of a crossing, its middle on the paper)
+		{ "etude 1 2", 9960, 9960, { { 9990, 9990 } } },
+	};
+	// The west half (x < 10000) a land, the east another
+	const auto landAt = [](int x, int) { return x < 10000 ? 4 : 1; };
+	const auto marks = chunks::JourneyMarks(world, view, spots, landAt);
+	auto has = [&](const std::string& what) {
+		return std::find_if(marks.begin(), marks.end(), [&](const chunks::JourneyMark& m) { return m.what == what; }) != marks.end();
+	};
+	CHECK(has("place found"));
+	CHECK_FALSE(has("place unseen"));
+	CHECK_FALSE(has("out of the picture"));
+	CHECK(has("etude 1 2"));
+	CHECK(has("land 4"));
+	CHECK(has("land 1"));
+	for (const auto& m : marks) {
+		if (m.what == "place found") {
+			// (Block 10071 : pixel (10071 - 9920) / 2 = 75, row (10001 - 9940) / 2 = 30)
+			CHECK(m.px == 75);
+			CHECK(m.py == 30);
+		}
 	}
 }

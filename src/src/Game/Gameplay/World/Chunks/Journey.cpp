@@ -1,5 +1,7 @@
 #include "Journey.h"
 #include <algorithm>
+#include <cmath>
+#include <map>
 #include <vector>
 
 namespace {
@@ -33,6 +35,97 @@ namespace {
 			pixel[c] = static_cast<std::uint8_t>((pixel[c] * (100 - percent) + colour[c] * percent) / 100);
 		}
 	}
+}
+
+namespace {
+	// The block of the first painted cell of a pixel (a pixel is painted when one of its cells is), none
+	bool firstPainted(const chunks::Painted& painted, const int x0, const int y0, const int scale, std::pair<int, int>& out) {
+		for (auto y = y0; y < y0 + scale; y += chunks::Painted::Cell) {
+			for (auto x = x0; x < x0 + scale; x += chunks::Painted::Cell) {
+				if (painted.painted(x, y)) {
+					out = { x, y };
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+}
+
+std::vector<chunks::JourneyMark> chunks::JourneyMarks(const Painted& painted, const JourneyView& view, const std::vector<JourneySpot>& spots, const std::function<int(int, int)>& landAt) {
+	const auto w = std::max(1, view.width), h = std::max(1, view.height), scale = std::max(1, view.scale);
+	const auto left = view.middleX - (w / 2) * scale, top = view.middleY - (h / 2) * scale;
+	auto marks = std::vector<JourneyMark>{};
+	const auto found = [&](const int x, const int y) {
+		for (auto dy = -SpotReach; dy <= SpotReach; dy++) {
+			for (auto dx = -SpotReach; dx <= SpotReach; dx++) {
+				if (painted.painted(x + dx, y + dy)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	};
+	for (const auto& spot : spots) {
+		const auto px = static_cast<int>(std::floor(static_cast<double>(spot.x - left) / scale));
+		const auto py = static_cast<int>(std::floor(static_cast<double>(spot.y - top) / scale));
+		if (px < 0 || py < 0 || px >= w || py >= h) {
+			continue;
+		}
+		auto seen = spot.seen.empty() ? found(spot.x, spot.y) : false;
+		for (const auto& [x, y] : spot.seen) {
+			seen = seen || found(x, y);
+		}
+		if (seen) {
+			marks.push_back({ spot.what, px, py });
+		}
+	}
+	// The lands : their painted pixels (sums, then the one nearest to their middle)
+	struct Sum {
+		long long x = 0, y = 0;
+		int count = 0;
+	};
+	auto sums = std::map<int, Sum>{};
+	auto lands = std::vector<int>(static_cast<std::size_t>(w) * static_cast<std::size_t>(h), -1);
+	for (auto py = 0; py < h; py++) {
+		for (auto px = 0; px < w; px++) {
+			auto block = std::pair<int, int>{};
+			if (!firstPainted(painted, left + px * scale, top + py * scale, scale, block)) {
+				continue;
+			}
+			const auto land = landAt(block.first, block.second);
+			if (land < 0) {
+				continue;
+			}
+			lands[static_cast<std::size_t>(py * w + px)] = land;
+			auto& sum = sums[land];
+			sum.x += px;
+			sum.y += py;
+			sum.count++;
+		}
+	}
+	for (const auto& [land, sum] : sums) {
+		if (sum.count < LandPixels) {
+			continue;
+		}
+		const auto mx = static_cast<double>(sum.x) / sum.count, my = static_cast<double>(sum.y) / sum.count;
+		auto best = -1.;
+		auto at = std::pair<int, int>{};
+		for (auto py = 0; py < h; py++) {
+			for (auto px = 0; px < w; px++) {
+				if (lands[static_cast<std::size_t>(py * w + px)] != land) {
+					continue;
+				}
+				const auto d = (px - mx) * (px - mx) + (py - my) * (py - my);
+				if (best < 0 || d < best) {
+					best = d;
+					at = { px, py };
+				}
+			}
+		}
+		marks.push_back({ "land " + std::to_string(land), at.first, at.second });
+	}
+	return marks;
 }
 
 worldgen::RgbImage chunks::Journey(const Painted& painted, const JourneyView& view, const std::function<MapGround(int, int)>& ground) {

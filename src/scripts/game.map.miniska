@@ -89,6 +89,10 @@ paintedBlocks = function() : int do return 0 end
 # pixel (the rest bare parchment, the player a seal in the middle ; indoors : around the last block outdoors). Its name for Screen.image,
 # "" : no infinite world
 journey = function(width: int, height: int, scale: int) : string do return "" end
+# The marks of the last picture journey made, those the player found : "<px> <py> <what>" (pixels of the picture) ; what : "land <n>" (a land
+# painted there, World/Borders Land), "village <first : 1 or 0> <name>", "place <id>" (a landmark, <world>/<id>.landmark ; the white tower :
+# "white <id>"), "etude <crossing> <kind>" (Map.etudes), "crossing <k> <land a> <land b>" (Map.crossings)
+journeyMarks = function() : string[] do return []: string end
 
 # The species met the least often where the player is (its biome, its level, the water in sight ; 0 : none)
 # (It uses the battle rules, scripts : the script waits for the next update.)

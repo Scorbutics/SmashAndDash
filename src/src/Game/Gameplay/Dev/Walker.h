@@ -55,6 +55,8 @@ private:
 	std::string m_map;
 	bool m_outdoors = false;
 	std::string m_answer;
+	// What it waits for (the log : once each time it changes)
+	std::string m_waits;
 	std::vector<ska::Point<int>> m_path;
 	std::size_t m_next = 0;
 	// The block it set off to, past the traps

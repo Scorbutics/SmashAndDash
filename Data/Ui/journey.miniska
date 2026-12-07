@@ -1,0 +1,153 @@
+# The marks of the carnet de route (Data/Ui/menu.miniska routePage) : what the player found on the map, named. Map.journeyMarks gives only what
+# was found (a painted cell by it : Chunks/Journey JourneyMarks), a line "<px> <py> <what>" each ; here, what each is called, its little picture,
+# done or not. A kind not named here is not shown.
+Engine = import "bind:ska.engine"
+Carnet = import "bind:game.carnet"
+
+# The lands (World/Borders Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
+LANDS = ["Les Pinceaux", "Les Racines", "Les Forges", "Les Marées", "La Vallée", "L'Au-delà"]
+# The Etudes (borders::Etude : 1 the dam .. 6 the amphora)
+ETUDES = ["", "Le Barrage", "Le Four à charbon", "La Grotte hantée", "La Galerie engloutie", "L'Herbier", "L'Amphore"]
+# The landmarks (<world>/w_<kind>_... .landmark) : their kind, their name, the size of their picture on the map (its proportions :
+# Menu/landmarks/<kind>.png)
+KINDS = ["arbre", "atelier", "forge", "grotte", "fleche", "glace", "poste", "campement", "chateau", "tour", "mine", "champignons", "epave", "serre"]
+NAMES = ["L'Arbre creux", "L'Atelier sans couleurs", "La Forge engloutie", "La Grotte des marées", "La Flèche", "La Grotte de glace", "Le Vieux poste",
+	"Le Campement du peintre", "Le Château abandonné", "La Tour", "La Mine", "La Grotte aux champignons", "L'Épave", "La Serre"]
+WIDTHS = [30, 30, 30, 30, 20, 26, 28, 28, 28, 14, 26, 26, 26, 26]
+HEIGHTS = [33, 33, 33, 33, 36, 21, 23, 23, 23, 28, 22, 22, 22, 22]
+# The small dungeons of the lands (w_<theme>_petit_<land><which>) : each its theme's small picture
+SmallName = "Un petit lieu"
+
+# The parts of a line between a separator
+split = function(line: string, separator: string) : string[] do
+	out = []: string
+	part = ""
+	for(i = 0
+	 i < line.size()
+	 i = i + 1) do
+		if line[i] == separator
+			out = out + part
+			part = ""
+		else
+			part = part + line[i]
+		end
+	end
+	return out + part
+end
+
+# The words of a line from the k-th one, as they were
+from = function(line: string, k: int) : string do
+	n = 0
+	out = ""
+	for(i = 0
+	 i < line.size()
+	 i = i + 1) do
+		if n >= k
+			out = out + line[i]
+		end
+		if line[i] == " " && n < k
+			n = n + 1
+		end
+	end
+	return out
+end
+
+# The kind of a landmark (w_<kind>_...), "" : not one
+kindOf = function(id: string) : string do
+	parts = split(id, "_")
+	if parts.size() < 2 || parts[0] != "w"
+		return ""
+	end
+	return parts[1]
+end
+
+# A small dungeon of a land (w_<theme>_petit_<land><which>)
+small = function(id: string) : bool do
+	parts = split(id, "_")
+	return parts.size() > 2 && parts[2] == "petit"
+end
+
+indexOf = function(kind: string) : int do
+	for(k = 0
+	 k < KINDS.size()
+	 k = k + 1) do
+		if KINDS[k] == kind
+			return k
+		end
+	end
+	return -1
+end
+
+# The white tower, known (the fresco told where it is : Levels/white.miniska)
+whiteKnown = function() : bool do
+	return Engine.variable("tour_blanche") != 0
+end
+
+# A mark : its kind (land, village, place, etude, crossing ; "" : not shown), its name, its picture ("" : a sign of ink), its size, done
+# (crossed out)
+Mark = function(px: int, py: int, kind: string, name: string, image: string, w: int, h: int, done: bool): var do
+	return {
+		px = px
+		py = py
+		kind = kind
+		name = name
+		image = image
+		w = w
+		h = h
+		done = done
+	}
+end
+
+# A line of Map.journeyMarks, named
+mark = function(line: string) : Mark() do
+	parts = split(line, " ")
+	px = (parts[0]: int)
+	py = (parts[1]: int)
+	what = parts[2]
+	if what == "land"
+		land = (parts[3]: int)
+		if land < 0 || land >= LANDS.size()
+			return Mark(px, py, "", "", "", 0, 0, false)
+		end
+		return Mark(px, py, "land", LANDS[land], "", 0, 0, false)
+	end
+	if what == "village"
+		return Mark(px, py, "village", from(line, 4), "", 0, 0, false)
+	end
+	if what == "etude"
+		k = parts[3]
+		kind = (parts[4]: int)
+		if kind <= 0 || kind >= ETUDES.size()
+			return Mark(px, py, "", "", "", 0, 0, false)
+		end
+		return Mark(px, py, "etude", ETUDES[kind], "", 0, 0, Engine.variable("etude_" + k + "_fini") != 0)
+	end
+	if what == "crossing"
+		return Mark(px, py, "crossing", "Passage", "", 0, 0, Engine.variable("passage_" + parts[3]) != 0)
+	end
+	if what == "place" || what == "white"
+		id = parts[3]
+		kind = kindOf(id)
+		at = indexOf(kind)
+		if at < 0
+			return Mark(px, py, "", "", "", 0, 0, false)
+		end
+		# (What is done : its variable <id>_done, a dungeon, the outpost, the camp ; the Carnet mark of a structure, <kind>_<x>_<y>, the castle
+		# chateau_<land> : Levels/structure.miniska name)
+		rest = ""
+		for(i = 2
+		 i < id.size()
+		 i = i + 1) do
+			rest = rest + id[i]
+		end
+		done = Engine.variable(id + "_done") != 0 || Carnet.claimed(rest)
+		if small(id)
+			return Mark(px, py, "place", SmallName, "./Menu/landmarks/" + kind + "_petit.png", 20, 24, done)
+		end
+		if what == "white" && whiteKnown()
+			return Mark(px, py, "place", "La Tour blanche", "./Menu/landmarks/blanche.png", WIDTHS[at], HEIGHTS[at], done)
+		end
+		return Mark(px, py, "place", NAMES[at], "./Menu/landmarks/" + kind + ".png", WIDTHS[at], HEIGHTS[at], done)
+	end
+	return Mark(px, py, "", "", "", 0, 0, false)
+end
