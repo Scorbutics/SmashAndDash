@@ -34,10 +34,10 @@ int BondSystem::bestSkill() const {
 	auto most = 0;
 	for (auto i = 0; i < static_cast<int>(skills.size()); i++) {
 		const auto& skill = skills[static_cast<std::size_t>(i)];
-		if (skill.kind == SkillKind::Self || (skill.power <= 0 && skill.fixedDamage <= 0)) {
+		if (skill.kind == SkillKind::Self || !skill.hurts()) {
 			continue;
 		}
-		const auto worth = std::max(skill.power, skill.fixedDamage) * m_worldState.getBattleRules().effectiveness(skill.type, against.type1, against.type2);
+		const auto worth = (skill.damageBy.empty() ? std::max(skill.power, skill.fixedDamage) : 50) * m_worldState.getBattleRules().effectiveness(skill.type, against.type1, against.type2);
 		if (worth > most) {
 			best = i;
 			most = worth;

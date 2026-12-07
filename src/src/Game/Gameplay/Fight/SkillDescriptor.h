@@ -81,7 +81,7 @@ public:
 	SkillKind kind = SkillKind::Projectile;
 	// A close one (a hit, a dash, a blow around it) : using one makes the others wait (BattleRules::closeWait)
 	bool close() const {
-		return kind == SkillKind::Contact || kind == SkillKind::Dash || (kind == SkillKind::Area && power > 0);
+		return kind == SkillKind::Contact || kind == SkillKind::Dash || (kind == SkillKind::Area && hurts());
 	}
 	DashDescriptor dash;
 	// Effects ([Effects]) : changes of the statistics of the target and of the Pokemon (attack, defense, speed : -3 to 3),
@@ -95,6 +95,18 @@ public:
 	int statusChance = 100;
 	unsigned int effectDuration = 6000;
 	int fixedDamage = 0;
+	// Its damage by a quantity instead of the damage rule ([Effects] damage_by : "level" the level of its user, Frappe Atlas ; "endeavor"
+	// its target brought down to the hit points of its user, Effort ; "ohko" a K.O. at once by a chance, Guillotine : Data/Battle/rules.miniska
+	// damageBy, knocksOut)
+	std::string damageBy;
+	// It hurts (a power, a fixed damage, a damage by a quantity) : else a skill of statistics, of status
+	bool hurts() const { return power > 0 || fixedDamage > 0 || !damageBy.empty(); }
+	// A stance so many ms ([Effects] riposte : Riposte ; Voile Miroir, special) : the next hit of its class taken is sent back (rules.miniska riposte)
+	unsigned int riposte = 0;
+	// It stocks its force ([Effects] stockpile : Stockage, up to rules.miniska stockpileMost) ; spent by Relâche (boost=stockpile : the power)
+	// and Avale ([Effects] swallow : it heals, rules.miniska swallowPercent)
+	bool stockpile = false;
+	bool swallow = false;
 	// What it costs or gives back to its user ([Effects], percents) : a share of the damage dealt heals it (drain : Méga-Sangsue) or
 	// hurts it (recoil : Damoclès) ; a share of its hit points lost when it goes (cost : Explosion, 100 : it faints) or when it touches
 	// nothing (miss_cost : Pied Sauté) ; it leaves its target one hit point (spare : Faux-Chage) ; it goes through a guard

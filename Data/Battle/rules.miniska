@@ -149,6 +149,50 @@ wildDamage = function(damage: int) : int do
 	return Math.max(1, damage * 3 / 4)
 end
 
+# A damage by a quantity instead of the damage rule ([Effects] damage_by ; its type only says whether it touches) : "level" (Frappe Atlas,
+# Ombre Nocturne) by the level of its user ; "endeavor" (Effort) its target brought down to the hit points of its user ("hp", "targetHp")
+LevelDamage = 3
+damageBy = function(kind: string, level: int, hp: int, targetHp: int) : int do
+	if kind == "level"
+		return Math.max(1, level * LevelDamage / 2)
+	end
+	if kind == "endeavor"
+		return Math.max(0, targetHp - hp)
+	end
+	return 0
+end
+
+# A K.O. at once ([Effects] damage_by=ohko : Guillotine, Empal'Korne, Abîme, Glaciation), "roll" 0 .. 99 : 30 in 100, a point more by level
+# over its target ; never on a higher level, nor on a champion or a boss (the grades : Mobs/Grade.h)
+knocksOut = function(level: int, targetLevel: int, grade: string, roll: int) : bool do
+	if targetLevel > level || grade == "champion" || grade == "boss"
+		return false
+	end
+	return roll < 30 + level - targetLevel
+end
+
+# A stance ([Effects] riposte : Riposte, the physical hits ; Voile Miroir, the special ones) : the hit taken sent back, doubled
+riposte = function(damage: int) : int do
+	return damage * 2
+end
+
+# Stockage stocks its force, up to 3 times ; Avale spends it to heal (percents of its hit points), Relâche as power (powerPercent stockpile)
+stockpileMost = function() : int do
+	return 3
+end
+swallowPercent = function(stocked: int) : int do
+	if stocked >= 3
+		return 100
+	end
+	if stocked == 2
+		return 50
+	end
+	if stocked == 1
+		return 25
+	end
+	return 0
+end
+
 # The power of a skill by the moment it is used, percents (its [Effects] in Data/Skills) :
 #   "hurt" (boost, Vendetta) : "a" the ms since its user was last hurt ; "target_hurt" (Assurance) : since its target was ; twice
 #   as strong just after
@@ -156,6 +200,10 @@ end
 #   "holding" (Sabotage) : "a" 1 when its target holds something (a wild Pokemon of a grade, not robbed)
 #   "speed" (Boule Élek) : "a" the speed of its user, "b" of its target : the faster than it, the stronger
 #   "chain" (Taillade, Roulade) : "a" the times in a row it landed before, "b" the most counted : doubled each time
+#   "low_hp" (Gigotage, Contre, power 20) : "a" the hit points left of its user in 48ths : the fewer, the stronger (up to 200)
+#   "magnitude" (Ampleur, power 70) : "a" a die 0 .. 99 : the magnitude 4 to 10, a power of 10 to 150
+#   "weight" (Balayage, power 60) : "a" the weight of its target (tenths of kilograms) : 20 to 120
+#   "stockpile" (Relâche, power 100) : "a" the force stocked (Stockage) : 100 each, nothing stocked : it fails (0)
 powerPercent = function(condition: string, a: int, b: int) : int do
 	if condition == "hurt" || condition == "target_hurt"
 		if a < 2000
@@ -189,6 +237,59 @@ powerPercent = function(condition: string, a: int, b: int) : int do
 			return 100
 		end
 		return 67
+	end
+	if condition == "low_hp"
+		if a < 2
+			return 1000
+		end
+		if a < 5
+			return 750
+		end
+		if a < 10
+			return 500
+		end
+		if a < 17
+			return 400
+		end
+		if a < 33
+			return 200
+		end
+		return 100
+	end
+	if condition == "magnitude"
+		power = 150
+		if a < 5
+			power = 10
+		else if a < 15
+			power = 30
+		else if a < 35
+			power = 50
+		else if a < 65
+			power = 70
+		else if a < 85
+			power = 90
+		else if a < 95
+			power = 110
+		end
+		return power * 100 / 70
+	end
+	if condition == "weight"
+		power = 120
+		if a < 100
+			power = 20
+		else if a < 250
+			power = 40
+		else if a < 500
+			power = 60
+		else if a < 1000
+			power = 80
+		else if a < 2000
+			power = 100
+		end
+		return power * 100 / 60
+	end
+	if condition == "stockpile"
+		return Math.max(0, a) * 100
 	end
 	if condition == "chain"
 		value = 100

@@ -249,7 +249,7 @@ void BattleSystem::decide(ska::EntityId entity, FighterComponent& fighter) {
 	}
 	// A wild Pokemon : its habit first
 	if (fighter.team != 0 && !asleep && byHabit(entity, fighter, pixels)) {
-		if (fighter.windUp > 0 && fighter.pendingSkill >= 0 && skills[static_cast<std::size_t>(fighter.pendingSkill)].power > 0) {
+		if (fighter.windUp > 0 && fighter.pendingSkill >= 0 && skills[static_cast<std::size_t>(fighter.pendingSkill)].hurts()) {
 			attacked(entity, fighter);
 		}
 		return;
@@ -259,7 +259,7 @@ void BattleSystem::decide(ska::EntityId entity, FighterComponent& fighter) {
 	fighter.intent = static_cast<FighterIntent>(intent);
 	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "player" : "wild") << " at " << static_cast<int>(center(entity).x) << ", "
 		<< static_cast<int>(center(entity).y) << " distance " << static_cast<int>(pixels) << " px, decision " << decision << ", movement " << intent;
-	if (decision >= 0 && useSkill(static_cast<unsigned int>(decision), entity) && fighter.team != 0 && skills[static_cast<std::size_t>(decision)].power > 0) {
+	if (decision >= 0 && useSkill(static_cast<unsigned int>(decision), entity) && fighter.team != 0 && skills[static_cast<std::size_t>(decision)].hurts()) {
 		attacked(entity, fighter);
 	}
 }
@@ -331,7 +331,8 @@ void BattleSystem::playTest(ska::EntityId entity, FighterComponent& fighter) {
 	auto lastUse = 0UL;
 	for (auto index = 0u; index < 4; index++) {
 		const auto now = skillReady(index, entity);
-		const auto power = std::max(skills[index].power, skills[index].fixedDamage);
+		// (A damage by a quantity : about a power of 50 for the choices)
+		const auto power = skills[index].damageBy.empty() ? std::max(skills[index].power, skills[index].fixedDamage) : 50;
 		if (now && power > 0 && skills[index].kind != SkillKind::Self) {
 			reach = std::max(reach, skills[index].range);
 		}
@@ -380,7 +381,7 @@ const std::string& BattleSystem::habitOf(ska::EntityId entity, FighterComponent&
 		const auto& bc = m_componentAccessor.get<BattleComponent>(entity);
 		auto setups = 0;
 		for (const auto& skill : m_componentAccessor.get<SkillsHolderComponent>(entity).skills) {
-			if (!skill.name.empty() && skill.power <= 0 && skill.fixedDamage <= 0) {
+			if (!skill.name.empty() && !skill.hurts()) {
 				setups++;
 			}
 		}
@@ -410,7 +411,7 @@ bool BattleSystem::byHabit(ska::EntityId entity, FighterComponent& fighter, floa
 	auto chosen = -1;
 	for (auto index = 0u; index < 4; index++) {
 		const auto& skill = skills[index];
-		const auto hits = skill.power > 0 || skill.fixedDamage > 0;
+		const auto hits = skill.hurts();
 		if (!skillReady(index, entity) || hits == setUp || (hits && pixels > static_cast<float>(skill.range))) {
 			continue;
 		}
@@ -1036,7 +1037,7 @@ void BattleSystem::area(unsigned int index, ska::EntityId entity, FighterCompone
 			continue;
 		}
 		touched++;
-		if (skill.power > 0 || skill.fixedDamage > 0) {
+		if (skill.hurts()) {
 			auto hit = BattleHit{};
 			hit.attacker = entity;
 			hit.target = other;

@@ -201,6 +201,11 @@ public:
 	}
 	// Protected (Abri) : the hits do nothing
 	unsigned int guard = 0;
+	// Its stance (Riposte, Voile Miroir : ms left ; special, of the special hits) : the next hit of that class taken is sent back
+	unsigned int riposte = 0;
+	bool riposteSpecial = false;
+	// Its force stocked (Stockage : Relâche, Avale spend it)
+	int stockpile = 0;
 	// The dodge : a short dash, then a delay before the next one ("invulnerable" : nothing touches it)
 	unsigned int dash = 0;
 	unsigned int invulnerable = 0;

@@ -19,6 +19,8 @@ public:
 	std::string type2 = "Aucun";
 	// The grade of a wild Pokemon (Mobs/Grade.h, as an int : 0 ordinary)
 	int grade = 0;
+	// Its weight, tenths of kilograms (the mean of [Random] weight_min, weight_max : Balayage)
+	int weight = 0;
 };
 
 SKA_DECLARE_COMPONENT(BattleComponent);

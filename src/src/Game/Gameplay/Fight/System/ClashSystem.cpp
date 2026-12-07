@@ -388,7 +388,7 @@ void ClashSystem::hit() {
 	// What it did, said after the hit as in the first games
 	auto effects = std::vector<SkillEffect>{};
 	auto effectiveness = 100;
-	turn.damaging = skill.power > 0 || skill.fixedDamage > 0;
+	turn.damaging = skill.hurts();
 	if (skill.kind == SkillKind::Self) {
 		turn.damaging = false;
 		ApplySkillEffects(m_entities, m_stage, m_rules, skill, attacker, 0, &effects);

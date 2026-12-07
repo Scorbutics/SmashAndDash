@@ -147,13 +147,13 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	// What a skill hits with, 0 : none, or one that does not hit
 	Bind(m_builder, "powers", [skills](const ska::NodeValue& side) {
 		return List(skills(side), [](const SkillDescriptor& s) {
-			return Value(static_cast<ska::Integer>(!s.name.empty() && s.particleNumber > 0 ? std::max({ s.power, s.fixedDamage, 1 }) : 0));
+			return Value(static_cast<ska::Integer>(!s.name.empty() && s.particleNumber > 0 ? std::max({ s.power, s.fixedDamage, s.damageBy.empty() ? 1 : 50 }) : 0));
 		});
 	});
 	Bind(m_builder, "hits", [skills](const ska::NodeValue& side, int index) {
 		const auto list = skills(side);
 		return ska::NodeValue{ index >= 0 && index < static_cast<int>(list.size()) && list[static_cast<std::size_t>(index)].kind != SkillKind::Self
-			&& (list[static_cast<std::size_t>(index)].power > 0 || list[static_cast<std::size_t>(index)].fixedDamage > 0) };
+			&& list[static_cast<std::size_t>(index)].hurts() };
 	});
 	Bind(m_builder, "guards", [skills](const ska::NodeValue& side) {
 		return List(skills(side), [](const SkillDescriptor& s) { return ska::NodeValue{ s.status == "guard" }; });

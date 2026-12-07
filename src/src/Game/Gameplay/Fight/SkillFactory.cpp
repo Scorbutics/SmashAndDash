@@ -109,6 +109,10 @@ void SkillFactory::Load(SkillDescriptor& sd, const std::string& skillPath, const
 	sd.stageChance = effect("stage_chance", 100);
 	sd.effectDuration = static_cast<unsigned int>(effect("duration", 6000));
 	sd.fixedDamage = effect("fixed_damage", 0);
+	sd.damageBy = skillData.exists("Effects damage_by") ? skillData.get<std::string>("Effects damage_by") : std::string{};
+	sd.riposte = static_cast<unsigned int>(std::max(0, effect("riposte", 0)));
+	sd.stockpile = effect("stockpile", 0) != 0;
+	sd.swallow = effect("swallow", 0) != 0;
 	sd.drain = effect("drain", 0);
 	sd.recoil = effect("recoil", 0);
 	sd.cost = effect("cost", 0);

@@ -67,4 +67,17 @@ run = function(args: string[]) do
 	Test.equal((Rules.powerPercent("chain", 0, 3): string), "100", "Taillade, the first time")
 	Test.equal((Rules.powerPercent("chain", 2, 3): string), "400", "the third in a row")
 	Test.equal((Rules.powerPercent("chain", 9, 3): string), "800", "at most")
+	Test.equal((Rules.powerPercent("low_hp", 47, 0): string), "100", "Gigotage, its hit points full : as usual")
+	Test.equal((Rules.powerPercent("low_hp", 1, 0): string), "1000", "nearly K.O. : ten times")
+	Test.equal((Rules.powerPercent("magnitude", 0, 0): string) + " " + (Rules.powerPercent("magnitude", 50, 0): string) + " " + (Rules.powerPercent("magnitude", 99, 0): string), "14 100 214", "Ampleur : 4, 7, 10")
+	Test.equal((Rules.powerPercent("weight", 69, 0): string) + " " + (Rules.powerPercent("weight", 4600, 0): string), "33 200", "Balayage on Pikachu, on Ronflex")
+	Test.equal((Rules.powerPercent("stockpile", 0, 0): string) + " " + (Rules.powerPercent("stockpile", 3, 0): string), "0 300", "Relâche : nothing stocked fails, three times")
+	# The damage by a quantity, the K.O. at once, the stances, the force stocked
+	Test.equal((Rules.damageBy("level", 20, 50, 80): string), "30", "Frappe Atlas at the level 20")
+	Test.equal((Rules.damageBy("endeavor", 0, 12, 80): string) + " " + (Rules.damageBy("endeavor", 0, 90, 80): string), "68 0", "Effort : down to its hit points, nothing on fewer")
+	Test.check(Rules.knocksOut(40, 30, "ordinary", 39) && Rules.knocksOut(40, 30, "ordinary", 40) == false, "Guillotine : 30 in 100, a point a level more")
+	Test.check(Rules.knocksOut(30, 31, "ordinary", 0) == false, "never on a higher level")
+	Test.check(Rules.knocksOut(60, 30, "boss", 0) == false && Rules.knocksOut(60, 30, "champion", 0) == false, "never on a champion, a boss")
+	Test.equal((Rules.riposte(14): string), "28", "Riposte : doubled")
+	Test.equal((Rules.swallowPercent(1): string) + " " + (Rules.swallowPercent(3): string) + " " + (Rules.swallowPercent(0): string), "25 100 0", "Avale")
 end

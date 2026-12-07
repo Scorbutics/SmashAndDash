@@ -71,6 +71,9 @@ namespace {
 		fighter.speed = rules.stat(base("speed"), level);
 		fighter.type1 = data.exists("Description type1") ? data.get<std::string>("Description type1") : "Normal";
 		fighter.type2 = data.exists("Description type2") ? data.get<std::string>("Description type2") : "Aucun";
+		if (data.exists("Random weight_min") && data.exists("Random weight_max")) {
+			fighter.weight = static_cast<int>((data.get<float>("Random weight_min") + data.get<float>("Random weight_max")) * 5.F);
+		}
 		SLOG_STATIC(ska::LogLevel::Info, StateFight) << "Battle : pokemon " << monster << " level " << level << ", " << fighter.maxHp << " hit points";
 		return fighter;
 	}

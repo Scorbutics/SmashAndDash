@@ -255,6 +255,26 @@ int BattleRules::powerPercent(const std::string& condition, int a, int b) {
 	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rulesFile, "powerPercent", { Value(condition), Value(a), Value(b) }, 100)));
 }
 
+int BattleRules::damageBy(const std::string& kind, int level, int hp, int targetHp) {
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rulesFile, "damageBy", { Value(kind), Value(level), Value(hp), Value(targetHp) }, 0)));
+}
+
+bool BattleRules::knocksOut(int level, int targetLevel, const std::string& grade, int roll) {
+	return callBool(m_rulesFile, "knocksOut", { Value(level), Value(targetLevel), Value(grade), Value(roll) }, false);
+}
+
+int BattleRules::riposte(int damage) {
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rulesFile, "riposte", { Value(damage) }, damage)));
+}
+
+int BattleRules::stockpileMost() {
+	return static_cast<int>(std::max(ska::Integer{ 1 }, call(m_rulesFile, "stockpileMost", {}, 3)));
+}
+
+int BattleRules::swallowPercent(int stocked) {
+	return static_cast<int>(std::clamp(call(m_rulesFile, "swallowPercent", { Value(stocked) }, ska::Integer{ 25 }), ska::Integer{ 0 }, ska::Integer{ 100 }));
+}
+
 int BattleRules::scatteredCoins(int level) {
 	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rewardsFile, "scattered", { Value(level) }, 0)));
 }

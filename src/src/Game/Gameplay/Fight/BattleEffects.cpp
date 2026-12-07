@@ -212,8 +212,31 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 
 	if (user != 0 && entities.hasComponent<FighterComponent>(user)) {
 		ChangeStages(entities, stage, rules, user, stages ? skill.selfStages : none, skill.effectDuration, report);
+		auto& self = entities.getComponent<FighterComponent>(user);
+		// A stance (Riposte ; special : Voile Miroir) : the next hit of its class taken is sent back
+		if (skill.riposte > 0) {
+			self.riposte = skill.riposte;
+			self.riposteSpecial = skill.special;
+			MarkText(entities, stage, user, rules.mark("stance"), 1);
+		}
+		// Stockage : its force stocked, up to the most (rules.miniska stockpileMost) ; Avale : spent, it heals
+		if (skill.stockpile) {
+			self.stockpile = std::min(self.stockpile + 1, rules.stockpileMost());
+			MarkText(entities, stage, user, rules.mark("stockpile", self.stockpile), 1);
+		}
+		if (skill.swallow && entities.hasComponent<BattleComponent>(user)) {
+			auto& healed = entities.getComponent<BattleComponent>(user);
+			const auto gain = self.stockpile <= 0 ? 0 : std::max(1, healed.maxHp * rules.swallowPercent(self.stockpile) / 100);
+			self.stockpile = 0;
+			if (gain > 0 && healed.hp > 0) {
+				healed.hp = std::min(healed.maxHp, healed.hp + gain);
+				MarkText(entities, stage, user, rules.mark("heal", gain), 1);
+			} else {
+				MarkText(entities, stage, user, rules.mark("fails"), 1);
+			}
+		}
 		if (skill.status == "guard") {
-			auto& fighter = entities.getComponent<FighterComponent>(user);
+			auto& fighter = self;
 			fighter.guard = std::min(skill.effectDuration, 1500u);
 			MarkText(entities, stage, user, rules.mark("guard"), 1);
 			reported(SkillEffect::Kind::Guard, user, FighterStatus::None);

@@ -37,6 +37,12 @@ mark = function(event: string, value: int) : string do
 		when "rage" then "Frénésie !"
 		when "chain" then "x" + (value: string)
 		when "boosted" then "PLUS FORT !"
+		when "ohko" then "K.O. EN UN COUP !"
+		when "ohkoFails" then "ÇA NE PASSE PAS"
+		when "stance" then "EN GARDE"
+		when "riposte" then "RENVOYÉ !"
+		when "stockpile" then "STOCK " + (value: string)
+		when "fails" then "ÉCHEC"
 		else ""
 	end
 end

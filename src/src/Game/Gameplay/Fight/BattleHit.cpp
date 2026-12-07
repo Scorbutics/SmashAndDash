@@ -114,9 +114,27 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	const auto power = skill.power > 0 ? std::max(1, (skill.power + particles - 1) / particles) : skill.power;
 	auto damage = skill.fixedDamage > 0 ? (effectiveness > 0 ? skill.fixedDamage : 0) :
 		rules.damage(power, std::max(1, static_cast<int>(attack)), std::max(1, static_cast<int>(defense)), attacker == nullptr ? 1 : attacker->level, effectiveness, stab);
+	// A damage by a quantity ([Effects] damage_by : the level of its user, its target brought down to its hit points ; a K.O. at once by a
+	// chance, never on a higher level nor a champion, a boss : rules.miniska damageBy, knocksOut) ; its type only says whether it touches
+	if (!skill.damageBy.empty()) {
+		damage = 0;
+		if (effectiveness > 0 && attacker != nullptr) {
+			if (skill.damageBy == "ohko") {
+				if (rules.knocksOut(attacker->level, defender.level, GradeName(static_cast<Grade>(defender.grade)), ska::NumberUtils::random(0, 99))) {
+					damage = std::max(1, defender.hp);
+					MarkText(entities, stage, hit.target, rules.mark("ohko"), 2);
+				} else {
+					MarkText(entities, stage, hit.target, rules.mark("ohkoFails"), 1);
+				}
+				SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << skill.name << " level " << attacker->level << " on level " << defender.level << " : " << (damage > 0 ? "a K.O." : "it fails");
+			} else {
+				damage = rules.damageBy(skill.damageBy, attacker->level, attacker->hp, defender.hp);
+			}
+		}
+	}
 	// The moment makes it stronger ([Effects] boost, chain : rules.miniska powerPercent ; the damage follows the power)
 	auto* user = entities.hasComponent<FighterComponent>(hit.attacker) ? &entities.getComponent<FighterComponent>(hit.attacker) : nullptr;
-	if (damage > 0 && skill.fixedDamage <= 0 && user != nullptr) {
+	if (damage > 0 && skill.fixedDamage <= 0 && skill.damageBy.empty() && user != nullptr) {
 		auto percent = 100;
 		if (!skill.boost.empty()) {
 			auto a = 0;
@@ -129,6 +147,19 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 				a = user->chasing ? 1 : 0;
 			} else if (skill.boost == "holding") {
 				a = defender.grade != 0 && !fighter.snatched ? 1 : 0;
+			} else if (skill.boost == "low_hp" && attacker != nullptr) {
+				// (Gigotage, Contre : its hit points left, in 48ths)
+				a = attacker->hp * 48 / std::max(1, attacker->maxHp);
+			} else if (skill.boost == "magnitude") {
+				// (Ampleur : a die)
+				a = ska::NumberUtils::random(0, 99);
+			} else if (skill.boost == "weight") {
+				// (Balayage : the weight of its target, tenths of kilograms)
+				a = defender.weight;
+			} else if (skill.boost == "stockpile") {
+				// (Relâche : the force stocked, spent)
+				a = user->stockpile;
+				user->stockpile = 0;
 			} else if (skill.boost == "speed" && attacker != nullptr) {
 				const auto speedOf = [](const BattleComponent& stats, const FighterComponent& state) {
 					return static_cast<int>(static_cast<float>(stats.speed) * state.stageMultipliers[StatSpeed] * static_cast<float>(state.statusSpeed) / 100.F);
@@ -152,11 +183,12 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 			percent = percent * chained / 100;
 		}
 		if (percent != 100) {
-			damage = std::max(1, damage * percent / 100);
+			// (0 : it fails, Relâche with nothing stocked)
+			damage = percent <= 0 ? 0 : std::max(1, damage * percent / 100);
 		}
 	}
 	// A wild Pokemon hits softer (the rules)
-	if (attackerFighter != nullptr && attackerFighter->team != 0 && damage > 0) {
+	if (attackerFighter != nullptr && attackerFighter->team != 0 && damage > 0 && skill.damageBy != "ohko") {
 		damage = rules.wildDamage(damage);
 	}
 	// It touched : no miss
@@ -182,9 +214,11 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	defender.hp -= damage;
 	SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " is hit, "
 		<< damage << " damage, " << defender.hp << " / " << defender.maxHp << " hit points left (effectiveness " << effectiveness << "%)";
-	if (skill.power > 0 || skill.fixedDamage > 0) {
+	if (skill.hurts()) {
 		if (effectiveness == 0) {
 			MarkText(entities, stage, hit.target, rules.mark("noEffect"), 0);
+		} else if (!skill.damageBy.empty()) {
+			// (A damage by a quantity : its type says only whether it touches)
 		} else if (effectiveness > 100) {
 			MarkText(entities, stage, hit.target, rules.mark("super"), 2);
 		} else if (effectiveness < 100) {
@@ -288,6 +322,14 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	// The effects of the skill (statistics, status) when it touched
 	if (effectiveness > 0) {
 		ApplySkillEffects(entities, stage, rules, skill, hit.attacker, hit.target, hit.effects);
+	}
+	// Its stance (Riposte, Voile Miroir) : a hit of its class sends it back, more (rules.miniska riposte), once
+	if (damage > 0 && fighter.riposte > 0 && fighter.riposteSpecial == skill.special && defender.hp > 0 && attackerFighter != nullptr && !attackerFighter->knockedOut) {
+		fighter.riposte = 0;
+		const auto back = rules.riposte(damage);
+		SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " sends the hit back, " << back << " damage";
+		MarkText(entities, stage, hit.attacker, rules.mark("riposte"), 2);
+		HurtItself(entities, stage, hit.attacker, back);
 	}
 	// It drains : a share of the damage heals its attacker ([Effects] drain, percents) ; its recoil : a share hurts it ([Effects] recoil)
 	if (damage > 0 && attacker != nullptr && attackerFighter != nullptr && !attackerFighter->knockedOut && attacker->hp > 0) {

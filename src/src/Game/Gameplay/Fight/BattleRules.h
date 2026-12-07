@@ -47,6 +47,13 @@ public:
 	// The power of a skill by the moment (percents, rules.miniska powerPercent : [Effects] boost, chain) : "condition" the boost
 	// ("hurt", "target_hurt", "fleeing", "holding", "speed") or "chain", its values
 	int powerPercent(const std::string& condition, int a, int b);
+	// A damage by a quantity (rules.miniska damageBy : [Effects] damage_by "level", "endeavor"), a K.O. at once (knocksOut : "ohko"), a hit sent
+	// back by a stance (riposte), the force stocked (stockpileMost) and what it heals swallowed (swallowPercent)
+	int damageBy(const std::string& kind, int level, int hp, int targetHp);
+	bool knocksOut(int level, int targetLevel, const std::string& grade, int roll);
+	int riposte(int damage);
+	int stockpileMost();
+	int swallowPercent(int stocked);
 	// Chance (percents, 1 .. 100) to capture a wild Pokemon with a pokeball : its capture rate, hit points, status
 	// ("none", "poison"...). The battle rolls the dice
 	int captureChance(int rate, int hp, int maxHp, const std::string& status);

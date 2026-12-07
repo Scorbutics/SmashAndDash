@@ -96,6 +96,7 @@ void FighterSystem::tickTimers(ska::EntityId entity, FighterComponent& fighter, 
 	fighter.release = Decrease(fighter.release, delta);
 	fighter.flash = Decrease(fighter.flash, ellapsedTime);
 	fighter.guard = Decrease(fighter.guard, delta);
+	fighter.riposte = Decrease(fighter.riposte, delta);
 	if (fighter.dashAge < FighterComponent::NoDash) {
 		fighter.dashAge += delta;
 	}

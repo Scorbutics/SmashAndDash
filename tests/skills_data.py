@@ -11,12 +11,14 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STAGES = {f"{who}_{stat}" for who in ("target", "self") for stat in ("attack", "defense", "speed", "spe_attack", "spe_defense", "evasion")}
 KEYS = STAGES | {"stage_chance", "status", "status_chance", "duration", "fixed_damage", "drain", "recoil", "cost", "miss_cost", "spare", "pierce_guard",
-                 "when", "boost", "chain", "rage", "rampage", "delay", "coins", "steal", "blind"}
+                 "when", "boost", "chain", "rage", "rampage", "delay", "coins", "steal", "blind",
+                 "damage_by", "riposte", "stockpile", "swallow"}
 PERCENTS = {"drain", "recoil", "cost", "miss_cost"}
 STATUSES = {"poison", "burn", "paralysis", "sleep", "leech", "flinch", "guard", "freeze", "confusion", "bind"}
 DASH_STYLES = {"rush", "leap", "roll", "burrow"}
 WHEN = {"asleep", "target_asleep", "first", "target_preparing"}
-BOOSTS = {"hurt", "target_hurt", "fleeing", "holding", "speed"}
+BOOSTS = {"hurt", "target_hurt", "fleeing", "holding", "speed", "low_hp", "magnitude", "weight", "stockpile"}
+DAMAGE_BY = {"level", "endeavor", "ohko"}
 
 
 def problems(path):
@@ -62,6 +64,10 @@ def problems(path):
             if value not in BOOSTS:
                 yield f"boost={value} : {', '.join(sorted(BOOSTS))}"
             continue
+        if key == "damage_by":
+            if value not in DAMAGE_BY:
+                yield f"damage_by={value} : {', '.join(sorted(DAMAGE_BY))}"
+            continue
         if key == "status":
             # (One of several : "burn|paralysis|freeze")
             for one in value.split("|"):
@@ -85,7 +91,9 @@ def problems(path):
             yield f"{key}={number} : 0 to 4"
         if key in ("delay", "blind") and number < 0:
             yield f"{key}={number} : negative"
-        if key in ("spare", "pierce_guard", "coins", "steal") and number not in (0, 1):
+        if key == "riposte" and not 0 <= number <= 5000:
+            yield f"{key}={number} : 0 to 5000 ms"
+        if key in ("spare", "pierce_guard", "coins", "steal", "stockpile", "swallow") and number not in (0, 1):
             yield f"{key}={number} : 0 or 1"
     style2 = skill.get("Description", "style_2", fallback="")
     if "delay" in effects and style2 != "Projectile":
