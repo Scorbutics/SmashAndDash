@@ -383,6 +383,40 @@ recall = function(args: string[]) do
 end
 
 # ---- the mosaic
+# A small dungeon of a land (World/Dungeon/DungeonFiles : w_<kind>_petit_<land><which>) : its model has notes, a mark over it ; the
+# masterpieces have none
+small = function(dungeon: string) : bool do
+	word = "_petit_"
+	for(i = 0
+	 i + word.size() <= dungeon.size()
+	 i = i + 1) do
+		same = true
+		for(j = 0
+		 j < word.size()
+		 j = j + 1) do
+			if dungeon[i + j] != word[j]
+				same = false
+			end
+		end
+		if same
+			return true
+		end
+	end
+	return false
+end
+
+# The model read : in a small dungeon, one more of its notes each time (Mosaic.NOTES : the grammar of the mosaic), then from the first again
+readModel = function(dungeon: string, room: string) do
+	GameDialog.message("Un modèle. Toutes les toiles de la pièce devraient avoir sa couleur.")
+	if small(dungeon) == false
+		return
+	end
+	read = dungeon + "_mosaic_note_" + room
+	k = Engine.variable(read) % Mosaic.NOTES.size()
+	GameDialog.message(Mosaic.NOTES[k])
+	Engine.setVariable(read, k + 1)
+end
+
 mosaicState = function(dungeon: string, room: string, seed: int) : int do
 	kept = Engine.variable(dungeon + "_mosaic_" + room)
 	if kept == 0
@@ -400,6 +434,9 @@ mosaic = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
 		stand(Canvas - Mosaic.colour(state, k), x0 + b % 100, y0 + b / 100, dungeon + "_mosaic_" + room + "_" + (k: string), ["use", "mosaic", dungeon, room, (k: string), (seed: string)])
 	end
 	stand(Model - Mosaic.model(seed), x0 + 2, y0 + 10, dungeon + "_model_" + room, ["use", "model", dungeon, room])
+	if small(dungeon) && solved(dungeon, room) == false
+		Character.mark(Engine.entity(dungeon + "_model_" + room), "?")
+	end
 end
 
 paint = function(args: string[]) do
@@ -415,6 +452,7 @@ paint = function(args: string[]) do
 		Character.setSprite(Engine.entity(args[2] + "_mosaic_" + args[3] + "_" + (k: string)), Canvas - Mosaic.colour(state, k), false)
 	end
 	if Mosaic.done(state, Mosaic.model(seed))
+		Character.mark(Engine.entity(args[2] + "_model_" + args[3]), "")
 		solve(args[2], args[3])
 	end
 end
@@ -914,7 +952,7 @@ run = function(args: string[]) do
 	else if args[1] == "pillar"
 		GameDialog.message("Un pilier d'ardoise. Le fer s'y arrêterait net.")
 	else if args[1] == "model"
-		GameDialog.message("Un modèle. Toutes les toiles de la pièce devraient avoir sa couleur.")
+		readModel(args[2], args[3])
 	else if args[1] == "mould"
 		# (The crucible between them, the player against it : it is what they push)
 		pot = Engine.entity(args[2] + "_crucible_" + args[3])

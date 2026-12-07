@@ -51,4 +51,22 @@ run = function(args: string[]) do
 		end
 		Test.equal((Mosaic.done(state, Mosaic.model(seed * 131)): string), "true", "the mosaic " + (seed: string))
 	end
+	# The grammar the notes of the model tell (the small dungeons) : each recipe changes its canvas alone, by one colour
+	for(k = 0
+	 k < Mosaic.Canvases
+	 k = k + 1) do
+		state = 0
+		Mosaic.alone(k) | (c) do
+			state = Mosaic.touch(state, c)
+		end
+		for(i = 0
+		 i < Mosaic.Canvases
+		 i = i + 1) do
+			wanted = 0
+			if i == k
+				wanted = 1
+			end
+			Test.equal((Mosaic.colour(state, i): string), (wanted: string), "the recipe of the canvas " + (k: string) + " : the canvas " + (i: string))
+		end
+	end
 end

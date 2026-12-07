@@ -87,6 +87,49 @@ layout = function(seed: int) : int do
 	return state
 end
 
+# The notes of the model in the small dungeons of the lands (Levels/puzzle.miniska : one more each time it is read ; the masterpieces have
+# none) : the grammar of the mosaic, each canvas changed alone, then the recipes put together. The recipes they tell, as the canvases
+# touched (0 .. 8, the first row first ; a canvas twice : two touches) : the middle one alone, a side one alone (the one of the top), a
+# corner alone (the one of the top left) ; the others turned. tests/puzzles_test.miniska checks that each changes its canvas only, by one
+# colour
+MIDDLE = [0, 1, 2, 3, 5, 6, 7, 8]
+SIDE = [0, 1, 2, 3, 4, 5, 7, 7]
+CORNER = [0, 0, 1, 2, 2, 3, 4, 6, 6]
+NOTES = ["Au dos du modèle, une note : « Chaque touche fait tourner la toile et ses voisines de côté (pas celles des coins) : rouge, jaune, bleu. Trois fois, et rien n'a bougé. L'ordre des touches ne compte pas. »", "« Pour ne changer que la toile du milieu : touche une fois chacune des huit autres. »", "« Pour ne changer que la toile du milieu d'un bord : touche une fois les trois de son bord et les trois de la ligne du milieu, puis deux fois celle qui lui fait face. »", "« Pour ne changer qu'un coin : touche deux fois ce coin et les deux autres coins de ses bords, puis une fois ses deux voisines et le milieu. Rien d'autre. »", "« Chaque toile a sa recette, qui la fait avancer d'une couleur. Additionne les recettes de ce qui doit changer : ce qui est touché trois fois s'annule. »"]
+
+# A recipe of the top (a side) or of the top left (a corner), turned to its canvas k : 3 (left), 5 (right), 7 (bottom) ; a corner : 2 the
+# top right (as the right), 6 the bottom left (as the bottom), 8 (both)
+turned = function(recipe: int[], k: int) : int[] do
+	result = []: int
+	recipe | (c) do
+		x = c % 3
+		y = c / 3
+		if k == 3
+			result = result + (x * 3 + y)
+		else if k == 5 || k == 2
+			result = result + (x * 3 + 2 - y)
+		else if k == 7 || k == 6
+			result = result + ((2 - y) * 3 + x)
+		else if k == 8
+			result = result + ((2 - x) * 3 + 2 - y)
+		else
+			result = result + c
+		end
+	end
+	return result
+end
+
+# The recipe that changes the canvas k alone, by one colour
+alone = function(k: int) : int[] do
+	if k == 4
+		return MIDDLE
+	end
+	if k % 2 == 1
+		return turned(SIDE, k)
+	end
+	return turned(CORNER, k)
+end
+
 # Where a canvas stands (x + 100 y)
 at = function(k: int) : int do
 	return 4 + (k % 3) * 4 + 100 * (5 + (k / 3) * 2)
