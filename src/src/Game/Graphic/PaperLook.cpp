@@ -12,6 +12,17 @@
 #include "../Utils/IDs.h"
 #include "Graphic/System/CameraSystem.h"
 #include "../Gameplay/World/Sizes.h"
+#include "../Gameplay/Fight/BattleStage.h"
+#include "../Gameplay/Fight/FighterComponent.h"
+#include "../Gameplay/CustomEntityManager.h"
+#include "Core/ECS/Basics/Physic/HitboxComponent.h"
+#include "Core/ECS/Basics/Physic/PositionComponent.h"
+#include <vector>
+
+namespace {
+	// A fight under a storm : what is seen reaches this far past the middle of the arena (its half diagonal)
+	constexpr float ArenaSight = 1.35F;
+}
 
 PaperLook::PaperLook(WorldState& worldState) :
 	m_worldState(worldState),
@@ -50,12 +61,21 @@ void PaperLook::Hook::render(ska::Renderer& renderer) const {
 	m_look.m_renderer = &renderer;
 	const auto s = m_look.m_strength;
 	const auto screen = m_look.m_camera.getScreenSize();
-	// (A battle, a room : no storm on the screen)
+	// (A room : no storm on the screen ; a fight under it : its fog around the arena, what is seen at least the arena)
 	auto& weather = m_look.m_worldState.storm();
 	const auto player = m_look.m_worldState.playerPosition();
-	const auto there = weather.shown() && player && m_look.m_worldState.battleStage() == nullptr;
-	const auto px = there ? player->x + 24.F - static_cast<float>(m_look.m_camera.getDisplay().x) : 0.F;
-	const auto py = there ? player->y + 24.F - static_cast<float>(m_look.m_camera.getDisplay().y) : 0.F;
+	const auto there = weather.shown() && player;
+	const auto* stage = m_look.m_worldState.battleStage();
+	const auto& display = m_look.m_camera.getDisplay();
+	auto px = there ? player->x + 24.F - static_cast<float>(display.x) : 0.F;
+	auto py = there ? player->y + 24.F - static_cast<float>(display.y) : 0.F;
+	auto sight = weather.sight() * units::BlockLength;
+	if (there && stage != nullptr && stage->arena.w > 0) {
+		const auto& arena = stage->arena;
+		px = static_cast<float>(arena.x + arena.w / 2 - display.x);
+		py = static_cast<float>(arena.y + arena.h / 2 - display.y);
+		sight = std::max(sight, ArenaSight * std::hypot(static_cast<float>(arena.w), static_cast<float>(arena.h)) / 2.F);
+	}
 	struct {
 		float paper[4];
 		float screen[4];
@@ -64,7 +84,7 @@ void PaperLook::Hook::render(ska::Renderer& renderer) const {
 	} uniforms{ { s, s, s, s }, { static_cast<float>(screen.x), static_cast<float>(screen.y), 7.13F, m_look.m_worldState.roofView().intro() >= 0.F ? 1.F : 0.F },
 		{ static_cast<float>(m_look.m_camera.getDisplay().x % 48000), static_cast<float>(m_look.m_camera.getDisplay().y % 48000), there ? weather.light() : m_look.m_worldState.roofView().lit(), 0.F },
 		// (In the eye of the storm, on the roof of a tower : its light, hardly its fog)
-		{ there ? weather.fog() : m_look.m_worldState.roofView().storm() ? m_look.m_worldState.roofView().gloom() : 0.F, there ? px : static_cast<float>(m_look.m_camera.getDisplay().w) / 2.F, there ? py : static_cast<float>(m_look.m_camera.getDisplay().h) / 2.F, there ? weather.sight() * units::BlockLength : m_look.m_worldState.roofView().sight() } };
+		{ there ? weather.fog() : m_look.m_worldState.roofView().storm() ? m_look.m_worldState.roofView().gloom() : 0.F, there ? px : static_cast<float>(m_look.m_camera.getDisplay().w) / 2.F, there ? py : static_cast<float>(m_look.m_camera.getDisplay().h) / 2.F, there ? sight : m_look.m_worldState.roofView().sight() } };
 	m_look.m_shader.setUniforms(uniforms);
 	renderer.setWorldShader(&m_look.m_shader);
 }
@@ -76,6 +96,8 @@ namespace {
 	constexpr float Blank = 76.F;
 	// The bare paper of a room (a gap of a Croquis) : as far in as the paper of the borders a few blocks in
 	constexpr int RoomPaper = 40;
+	// A fighter in its colours : as far as (blocks), fading over
+	constexpr float HaloRadius = 2.2F, HaloSoft = 1.2F;
 	unsigned char WorldAlpha(const float painted) {
 		return static_cast<unsigned char>(Sketch + painted * (255.F - Sketch));
 	}
@@ -126,9 +148,30 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 	// Squares of 2 blocks, cut in smaller ones where the colours fade
 	constexpr auto Parts = 8;
 	constexpr auto Part = Cell / Parts;
-	// (A battle is in colours, what is not painted yet too ; the bare paper stays)
-	const auto battle = m_look.m_worldState.battleStage() != nullptr;
-	const auto alpha = [&](const float x, const float y) { return battle ? 1.F : painted->at(x / Block, y / Block) * kept; };
+	// (A fight : the world as painted, its fighters in their colours, a halo around each : they bring them where they stand)
+	static auto fighters = std::vector<ska::Point<float>>{};
+	fighters.clear();
+	if (auto* stage = m_look.m_worldState.battleStage(); stage != nullptr) {
+		auto& entities = m_look.m_worldState.entities();
+		for (const auto entity : stage->fighters) {
+			if (entities.hasComponent<ska::PositionComponent>(entity) && entities.hasComponent<ska::HitboxComponent>(entity)
+				&& (!entities.hasComponent<FighterComponent>(entity) || !entities.getComponent<FighterComponent>(entity).inBall)) {
+				fighters.push_back(ska::PositionComponent::getCenterPosition(entities.getComponent<ska::PositionComponent>(entity), entities.getComponent<ska::HitboxComponent>(entity)));
+			}
+		}
+	}
+	const auto halo = [&](const float x, const float y) {
+		auto most = 0.F;
+		for (const auto& f : fighters) {
+			const auto d = std::hypot(x - f.x, (y - f.y) * 0.8F) / static_cast<float>(Block);
+			most = std::max(most, std::clamp((HaloRadius - d) / HaloSoft, 0.F, 1.F));
+		}
+		return most;
+	};
+	const auto alpha = [&](const float x, const float y) {
+		const auto value = painted->at(x / Block, y / Block) * kept;
+		return fighters.empty() || value >= 1.F ? value : std::max(value, halo(x, y));
+	};
 	// (The squares of a screen, hundreds : drawn all at once, those side by side of one value as one ; a call for each weighed
 	// on a phone)
 	static auto squares = std::vector<std::pair<unsigned char, ska::Rectangle>>{};

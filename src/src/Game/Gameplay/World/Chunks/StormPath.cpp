@@ -47,6 +47,10 @@ float StormPath::Sight(const float distance) {
 	return distance < Edge - 4.F ? between(Middle, Middle + 5.F, 6.F, 10.F) : between(Edge - 4.F, Edge + 6.F, 10.F, 16.F);
 }
 
+float StormPath::WalkPace(const float distance) {
+	return 1.F - (1.F - WalkSlowest) * std::clamp(1.F - distance / Edge, 0.F, 1.F);
+}
+
 float StormPath::Fog(const float distance) {
 	return std::clamp((Edge + 6.F - distance) / 12.F, 0.F, 1.F);
 }

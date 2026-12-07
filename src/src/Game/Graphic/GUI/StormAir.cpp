@@ -27,7 +27,7 @@ StormAir::StormAir(WorldState& worldState) :
 void StormAir::refresh(const unsigned int ellapsedTime) {
 	m_time += ellapsedTime;
 	auto& storm = m_worldState.storm();
-	if (!storm.shown() || storm.distance() > chunks::StormPath::Heard || m_worldState.battleStage() != nullptr) {
+	if (!storm.shown() || storm.distance() > chunks::StormPath::Heard) {
 		m_fallen = false;
 		return;
 	}
@@ -55,7 +55,8 @@ void StormAir::refresh(const unsigned int ellapsedTime) {
 
 void StormAir::graphicUpdate(ska::DrawableContainer& drawables) {
 	auto& storm = m_worldState.storm();
-	if (storm.shown() && storm.distance() < chunks::StormPath::Heard && m_worldState.battleStage() == nullptr && !m_worldState.menuOpen()) {
+	// (A fight under it too : its rain, its strikes on the arena)
+	if (storm.shown() && storm.distance() < chunks::StormPath::Heard && !m_worldState.menuOpen()) {
 		drawables.add(m_layer);
 	}
 }

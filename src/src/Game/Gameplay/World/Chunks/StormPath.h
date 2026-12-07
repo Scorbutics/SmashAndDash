@@ -30,5 +30,10 @@ namespace chunks {
 		// How far is seen there (blocks) ; how thick its fog is (0 : none .. 1)
 		static float Sight(float distance);
 		static float Fog(float distance);
+		// The walk of the trainer under it (World/Storm, GridMovementSystem) : no running, slower and slower towards its heart ; the pace of the walk
+		// (1 out of it, WalkSlowest at its middle)
+		static constexpr float WalkSlowest = 0.5F;
+		static bool Runs(float distance) { return distance >= Edge; }
+		static float WalkPace(float distance);
 	};
 }

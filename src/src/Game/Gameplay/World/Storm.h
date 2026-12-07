@@ -56,6 +56,9 @@ public:
 	// Safe from it : near a lit brazier
 	bool sheltered(float x, float y) const;
 	bool brushWeak() const { return m_ring > 0 && !m_burst; }
+	// The trainer under it walks, it does not run, slower and slower towards its heart (chunks::StormPath : GridMovementSystem)
+	bool letsRun() const { return m_ring == 0 || m_burst; }
+	float walkPace() const { return letsRun() ? 1.F : chunks::StormPath::WalkPace(m_distance); }
 	// Its heart : an alpha, its guards (the pack HeartPack), those it calls (the next packs). None of them is kept with its chunk
 	static constexpr int HeartPack = 900000;
 	static constexpr bool Mine(int pack) { return pack >= HeartPack && pack <= HeartPack + 10000; }
@@ -86,6 +89,9 @@ private:
 	void drain(float px, float py, unsigned int ellapsedTime);
 	void strike(float px, float py, unsigned int ellapsedTime);
 	void fall(Strike& strike, float px, float py);
+	// A fight under it : the lightning falls on its arena, on the fighters of both sides more than half of the times ; what it costs them
+	void battle();
+	void fallOnFighters(const Strike& strike);
 	bool spared(int x, int y);
 	// The roads of a cell of villages, prepared a little at each call (their first lookup is long : a freeze) ; true : there
 	bool prepare(worldgen::Infinite& plan, int i, int j);

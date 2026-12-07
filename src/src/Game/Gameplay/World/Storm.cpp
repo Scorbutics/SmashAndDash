@@ -9,6 +9,10 @@
 
 #include "../Fight/BattleRules.h"
 #include "../Fight/BattleStage.h"
+#include "../Fight/BattleComponent.h"
+#include "../Fight/BattleHit.h"
+#include "../Fight/FighterComponent.h"
+#include "Core/ECS/Basics/Physic/HitboxComponent.h"
 #include "../Fight/FightComponent.h"
 #include "../Mobs/WildPokemonComponent.h"
 #include "../Control/GridMovementComponent.h"
@@ -43,6 +47,8 @@ namespace {
 	constexpr int Pace[] = { 0, 6000, 3000, 1500 };
 	constexpr int Fulgurite[] = { 0, 8, 15, 30 };
 	constexpr auto Touched = 0.9F;
+	// (A fighter : its middle, not its feet)
+	constexpr auto FighterTouched = 1.1F;
 	constexpr auto Safe = 1500U;
 	constexpr auto FulguriteSprite = 1020;
 	// The waves (ms) : the first one, the next ones ; those alive at most
@@ -305,12 +311,92 @@ void Storm::update(const long long time, const unsigned int ellapsedTime) {
 	if (m_drain.releasing()) {
 		m_drain.rush(m_worldState.paintedWorld(), ellapsedTime);
 	}
-	// (A fight, a message, a menu : the strikes wait, the storm goes on)
+	// (A message, a menu : the strikes wait, the storm goes on ; a fight : they fall on its arena)
 	if (reached && !m_burst && m_worldState.battleStage() == nullptr && m_worldState.playerFree()) {
 		drain(px, py, ellapsedTime);
 		strike(px, py, ellapsedTime);
 		waves(px, py, ellapsedTime);
+	} else if (reached && !m_burst && m_worldState.battleStage() != nullptr) {
+		battle();
 	}
+}
+
+void Storm::battle() {
+	auto& stage = *m_worldState.battleStage();
+	// (Its fight only : not while the fighters come nor once one is down ; its time : the hit stops hold it)
+	if (stage.phase() != BattlePhase::Fight) {
+		return;
+	}
+	const auto dt = stage.delta();
+	for (auto& s : m_strikes) {
+		s.age += static_cast<int>(dt);
+		if (!s.fallen && s.age >= Announced) {
+			s.fallen = true;
+			fallOnFighters(s);
+		}
+	}
+	m_strikes.erase(std::remove_if(m_strikes.begin(), m_strikes.end(), [](const Strike& s) { return s.age > Announced + Gone; }), m_strikes.end());
+	m_next -= static_cast<int>(dt);
+	if (m_ring == 0 || m_next > 0) {
+		return;
+	}
+	m_next = static_cast<int>(static_cast<float>(Pace[m_ring]) * (0.8F + 0.4F * random()));
+	// On a fighter standing (either side), more than half of the times ; else anywhere in the arena
+	const auto size = static_cast<float>(WorldStreamer::BlockSize);
+	auto standing = std::vector<ska::Point<float>>{};
+	for (const auto entity : stage.fighters) {
+		if (!m_entityManager.hasComponent<FighterComponent>(entity) || !m_entityManager.hasComponent<ska::HitboxComponent>(entity)) {
+			continue;
+		}
+		const auto& fighter = m_entityManager.getComponent<FighterComponent>(entity);
+		if (!fighter.knockedOut && !fighter.inBall && !fighter.captured) {
+			standing.push_back(ska::PositionComponent::getCenterPosition(m_entityManager.getComponent<ska::PositionComponent>(entity), m_entityManager.getComponent<ska::HitboxComponent>(entity)));
+		}
+	}
+	auto s = Strike{};
+	const auto& arena = stage.arena;
+	if (!standing.empty() && random() < 0.6F) {
+		const auto& at = standing[static_cast<std::size_t>(m_random() % standing.size())];
+		s.x = at.x / size;
+		s.y = at.y / size;
+	} else {
+		s.x = (static_cast<float>(arena.x) + random() * static_cast<float>(arena.w)) / size;
+		s.y = (static_cast<float>(arena.y) + random() * static_cast<float>(arena.h)) / size;
+	}
+	if (!sheltered(s.x, s.y)) {
+		m_strikes.push_back(s);
+	}
+}
+
+void Storm::fallOnFighters(const Strike& strike) {
+	auto& stage = *m_worldState.battleStage();
+	stage.shake(160, 3);
+	const auto size = static_cast<float>(WorldStreamer::BlockSize);
+	auto touched = 0;
+	for (const auto entity : stage.fighters) {
+		if (!m_entityManager.hasComponent<FighterComponent>(entity) || !m_entityManager.hasComponent<BattleComponent>(entity) || !m_entityManager.hasComponent<ska::HitboxComponent>(entity)) {
+			continue;
+		}
+		const auto& fighter = m_entityManager.getComponent<FighterComponent>(entity);
+		// (Dodging : out of it)
+		if (fighter.knockedOut || fighter.inBall || fighter.captured || fighter.invulnerable > 0) {
+			continue;
+		}
+		const auto at = ska::PositionComponent::getCenterPosition(m_entityManager.getComponent<ska::PositionComponent>(entity), m_entityManager.getComponent<ska::HitboxComponent>(entity));
+		if (std::hypot(at.x / size - strike.x, at.y / size - strike.y) > FighterTouched) {
+			continue;
+		}
+		const auto& pokemon = m_entityManager.getComponent<BattleComponent>(entity);
+		const auto typed = [&pokemon](const char* type) { return pokemon.type1 == type || pokemon.type2 == type ? 1 : 0; };
+		const auto percent = ask("fighterCost", { typed("Electrique"), typed("Sol") }, 0);
+		// (It never knocks one out : the storm does not end a fight)
+		const auto damage = std::min(ShareOfMaxHp(m_entityManager, entity, percent), pokemon.hp - 1);
+		if (percent > 0 && damage > 0) {
+			HurtItself(m_entityManager, stage, entity, damage);
+			touched++;
+		}
+	}
+	SLOG(ska::LogLevel::Info) << "Storm : the lightning falls on the arena at " << strike.x << " " << strike.y << ", " << touched << " fighters struck";
 }
 
 bool Storm::prepare(worldgen::Infinite& plan, const int i, const int j) {

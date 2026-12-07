@@ -18,6 +18,7 @@
 #include "World/CollisionProfile.h"
 #include <chipmunk/chipmunk.h>
 #include "Physic/Space.h"
+#include "../World/Storm.h"
 #include "Physic/Body.h"
 #include "Physic/Vect.h"
 #include "../World/WorldState.h"
@@ -298,7 +299,8 @@ void GridMovementSystem::refresh(unsigned int ellapsedTime) {
 		const auto locked = mode != nullptr && mode->mode == "locked";
 		// (The run key : a trainer that runs ; a script makes anyone run)
 		// (Its endurance : the paint of its palette, out of breath it walks : Control/Endurance)
-		const auto running = (mode != nullptr && mode->mode == "run") || (m_toggles[ska::Run] && m_worldState.trainerRuns() && m_worldState.endurance().canRun());
+		// (Under a storm it walks : World/Storm letsRun)
+		const auto running = (mode != nullptr && mode->mode == "run") || (m_toggles[ska::Run] && m_worldState.trainerRuns() && m_worldState.endurance().canRun() && m_worldState.storm().letsRun());
 		const auto blockSize = static_cast<float>(m_worldState.getWorld().getBlockSize());
 
 		auto finished = false;
@@ -409,7 +411,9 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 	}
 	const auto onIce = footing == WorldStreamer::Ice;
 	const auto inDrift = footing == WorldStreamer::Drift;
-	const auto speed = blockSize * 1000.F / static_cast<float>(running ? RunStep : WalkStep) * grid.pace * (onIce ? IceSpeed : inDrift ? DriftSpeed : 1.F);
+	// (Under a storm, slower and slower towards its heart : World/Storm walkPace)
+	const auto weather = controlled ? m_worldState.storm().walkPace() : 1.F;
+	const auto speed = blockSize * 1000.F / static_cast<float>(running ? RunStep : WalkStep) * grid.pace * weather * (onIce ? IceSpeed : inDrift ? DriftSpeed : 1.F);
 	auto target = ska::Point<float>{ static_cast<float>(dx), static_cast<float>(dy) };
 	if (dx != 0 && dy != 0) {
 		target.x *= 0.7071F;

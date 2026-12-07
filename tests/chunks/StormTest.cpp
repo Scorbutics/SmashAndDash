@@ -112,3 +112,19 @@ TEST_CASE("[Storm] a region never loses more than its share") {
 	CHECK(drain.taken(10600, 9700) == StormDrain::MostCells);
 	CHECK(world.percent(10560, 9600, 320, 320) == 80);
 }
+
+TEST_CASE("[Storm] under it the trainer walks, slower and slower towards its heart") {
+	using chunks::StormPath;
+	CHECK(StormPath::Runs(StormPath::Edge + 1.F));
+	CHECK_FALSE(StormPath::Runs(StormPath::Edge - 1.F));
+	CHECK(StormPath::WalkPace(StormPath::Edge + 5.F) == doctest::Approx(1.F));
+	CHECK(StormPath::WalkPace(StormPath::Edge) == doctest::Approx(1.F));
+	CHECK(StormPath::WalkPace(0.F) == doctest::Approx(StormPath::WalkSlowest));
+	auto last = 1.F;
+	for (auto d = StormPath::Edge; d >= 0.F; d -= 2.F) {
+		const auto pace = StormPath::WalkPace(d);
+		CHECK(pace <= last);
+		last = pace;
+	}
+	CHECK(StormPath::WalkPace(StormPath::Heart) < StormPath::WalkPace(StormPath::Middle));
+}

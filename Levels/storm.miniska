@@ -1,5 +1,5 @@
 # The storms (World/Storm) : what they say and cost. The game starts it : announce, <where it comes from, as HEADINGS> ; hit (the lightning
-# falls on the player) ; over, <1 : it goes with what it took>. A fulgurite, when the player talks to it : take.
+# falls on the player) ; the game asks fighterCost (a fight under it : the lightning on its arena) ; over, <1 : it goes with what it took>. A fulgurite, when the player talks to it : take.
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Character = import "bind:game.character"
@@ -25,15 +25,31 @@ first = function() : int do
 	return result
 end
 
-# An electric Pokemon feels nothing, one of the ground half of it
-cost = function(index: int) : int do
-	if index < 0 || Party.hasType(index, "Electrique")
+# An electric Pokemon feels nothing, one of the ground half of it (World/Storm, a fight under it : each fighter struck, its types 1 or 0 ; it
+# never knocks one out there)
+fighterCost = function(electric: int, ground: int) : int do
+	if electric != 0
 		return 0
 	end
-	if Party.hasType(index, "Sol")
+	if ground != 0
 		return Cost / 2
 	end
 	return Cost
+end
+
+cost = function(index: int) : int do
+	if index < 0
+		return 0
+	end
+	electric = 0
+	if Party.hasType(index, "Electrique")
+		electric = 1
+	end
+	ground = 0
+	if Party.hasType(index, "Sol")
+		ground = 1
+	end
+	return fighterCost(electric, ground)
 end
 
 hit = function() do

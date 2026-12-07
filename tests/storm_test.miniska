@@ -10,6 +10,11 @@ run = function(args: string[]) do
 	S.run(["take", "fulgurite_1_2_3"])
 	Test.equal((Bag.count(37): string), "1", "taken once")
 	Test.equal((S.cost(-1): string), "0", "nobody")
+	# A fighter struck on the arena of a fight under it : by its types
+	Test.equal((S.fighterCost(0, 0): string), "12", "a fighter")
+	Test.equal((S.fighterCost(1, 0): string), "0", "an electric one feels nothing")
+	Test.equal((S.fighterCost(0, 1): string), "6", "one of the ground half of it")
+	Test.equal((S.fighterCost(1, 1): string), "0", "electric and ground : nothing")
 	S.run(["announce", "2"])
 	all = GameDialog.messages()
 	Test.equal(all[all.size() - 1], "Au sud, le ciel s'encre. Un orage vient : il boit les couleurs du monde.", "where from")

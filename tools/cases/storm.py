@@ -291,3 +291,55 @@ def rod(g, t):
     g.wait(400)
     _quiet(g)
     t.check("once a storm", len(t.logs("the rod is planted")) == n)
+
+
+def _run_south(g, steps):
+    """The run key held, south (tools/agent/hold.miniska) : the blocks covered."""
+    before = g.where()[1]
+    g.eval(f'Character.setEndurance(300)\nEngine.script("./tools/agent/hold.miniska", ["Left Shift", "{steps + 10}"])\nDev.press("S", {steps})\nDev.reply("")')
+    return g.where()[1] - before
+
+
+def walk(g, t):
+    """Under it the run key only walks, slower and slower towards its heart (World/Storm walkPace : chunks::StormPath, ctest -R sad_chunks)."""
+    g.eval('Character.give("run")\nDev.reply("")')
+    ran = _run_south(g, 120)
+    g.warp(*PLACE)
+    _place(g, 26)
+    edge = _run_south(g, 120)
+    g.warp(*PLACE)
+    _place(g, 2)
+    near = _run_south(g, 120)
+    t.check("its edge : a walk", edge * 3 <= ran * 2, (ran, edge))
+    t.check("its heart : slower", near < edge, (edge, near))
+
+
+def fight(g, t):
+    """A fight under it : the lightning falls on its arena, on the fighters, never a K.O. ; its fog, its rain, the painted world stay (the picture)."""
+    _place(g, 4)
+    g.eval('Engine.script("./tools/agent/battle.miniska", ["19", "64"])\nDev.reply("")')
+    for _ in range(80):
+        g.wait(100)
+        if g.talking():
+            g.press("Return", 3)
+        if g.fighting():
+            break
+    t.check("a fight", g.fighting())
+    struck = lambda: [int(m.group(1)) for line in t.logs("falls on the arena") for m in [re.search(r", (\d+) fighters struck", line)] if m]
+    shot = False
+    for _ in range(300):
+        if not g.fighting():
+            break
+        if struck() and not shot:
+            g.wait(150)
+            t.shot("fight")
+            shot = True
+        if struck() and sum(struck()) > 0:
+            break
+        if g.talking():
+            g.press("Return", 3)
+        g.wait(100)
+    t.check("the lightning falls on the arena", len(struck()) >= 1, [line[-120:] for line in t.logs("Storm")][-5:])
+    t.check("on a fighter", sum(struck()) >= 1, struck())
+    _quiet(g)
+    t.check("no K.O. by it", not t.logs("La foudre !"))
