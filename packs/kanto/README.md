@@ -1,0 +1,26 @@
+# The Kanto pack
+
+The game as it is today, laid over the public base: its 151 species, their pictures, cries and Carnet pages, the moves
+and the items under their names, the balls thrown, the words of the games it follows. It is private, for the author's
+own use, and it never goes into the public base or onto its pages.
+
+The base is checked by `tests/clean_base.py` (`ctest -R sad_clean`): each binary file has its provenance in
+`ASSETS.txt`, and no text holds a word of `clean/names.txt` or a species name. Those words are kept only as hashes,
+in `tests/clean/denied.txt`, which `clean_base.py --denied packs/kanto/clean/names.txt` writes.
+
+## The baseline: the game the pack must give back, exactly
+
+Commit `32744bdf223b18fcf140dafbdc06a6126c44d79c` (origin/master on 2026-12-08, local tag `kanto-baseline`).
+With the pack, the base must be indistinguishable from it to the player:
+
+- the data the game reads (species, skills, items, types, spawns, roles) the same once parsed: the pack's lab
+  (to come, with the overlay of the packs);
+- the interface the same, pixel for pixel: `tools/ui-shots` at the baseline and with the pack, then
+  `tools/ui-shots --compare` (0 pixels that differ);
+- the same dice: seeded battle replays (`--seed 7 --fixed-step`, with a capture, the summon and the recall),
+  their `Battle t=` traces identical;
+- the same world: the worldgen goldens unchanged with the pack (the spawns are in them);
+- the same saves: those of the baseline (`tests/saves`) load and play with the pack.
+
+What may differ: the logs and the documents (for example `Wild pokemon` becoming `Wild creature`).
+To make the baseline's side again: `git worktree add <dir> 32744bdf`, build there, run the same tools.

@@ -1,0 +1,102 @@
+# Where each binary file of the game comes from (pictures, sounds, fonts...), checked by tests/clean_base.py (ctest sad_clean).
+# A line : <pattern> <kind> [argument] ; the first line that matches a file wins (the specific ones first). `**` any folders,
+# `*` within a name. The kinds :
+#   tool <path>...   made by that tool of the repository (made again by running it)
+#   license <path>   under that licence, its text in the repository
+#   own              the author's own work
+#   pack <why>       of the Kanto pack : it moves to packs/kanto (the base has its own in its place)
+#   todo <why>       not clean yet : no tool kept to make it again, or inherited (2014 to 2016) : made by a tool, or removed
+
+# --- The Kanto pack : its species, its balls, what shows them ---
+Sprites/Charsets/[1-9].png                  pack the species of Kanto (tools/render3d/scenes/monsters)
+Sprites/Charsets/[1-9][0-9].png             pack the species of Kanto
+Sprites/Charsets/1[0-4][0-9].png            pack the species of Kanto
+Sprites/Charsets/15[01].png                 pack the species of Kanto
+Sprites/Charsets/pnj1060.png                pack the master of the frozen lake : a sketch of the legend of the peaks (tools/assets/sketch_sprite.py)
+Sprites/Charsets/pnj11.png                  pack a ball on the ground (tools/render3d/scenes/items.js ball=plain) : an ink pot in the base
+Sprites/Charsets/pnj900.png                 pack a ball on the ground (items.js ball=item)
+Menu/carnet/*.png                           pack the pictures of the species of Kanto (tools/assets/carnet_images.py)
+Sounds/Cries/*.ogg                          pack the cries of the species of Kanto (tools/assets/sfx.py, from their weight, types, line)
+Sprites/Fight/pokeball*.png                 pack the ball (tools/tilegen/pokeball.py)
+Sounds/clash_ball_*                         pack the sounds of the ball (tools/assets/audio.py)
+Menu/title/hero.png                         tool tools/assets/title3d.sh
+
+# --- Made by the tools of the repository ---
+Sprites/Charsets/0.png                      tool tools/assets/charsets3d.sh tools/render3d/scenes/hero.js
+Sprites/Charsets/1000.png                   tool tools/assets/charsets3d.sh tools/render3d/scenes/hero_surf.js
+Sprites/Charsets/1001.png                   tool tools/assets/dungeon3d.sh
+Sprites/Charsets/1002.png                   tool tools/assets/fishing3d.sh tools/render3d/scenes/hero_fish.js
+Sprites/Charsets/pnj[1-7].png               tool tools/assets/charsets3d.sh tools/render3d/scenes/people.js
+Sprites/Charsets/pnj101[0-3].png            tool tools/assets/charsets3d.sh tools/render3d/scenes/people.js
+Sprites/Charsets/pnj1061.png                tool tools/assets/crack_sprite.py tools/render3d/scenes/crack.js
+Sprites/Charsets/pnj105[7-9].png            tool tools/assets/ghosts.py
+Sprites/Charsets/pnj106[2-9].png            tool tools/assets/abilities3d.sh tools/render3d/scenes/abilities.js
+Sprites/Charsets/pnj107[0-3].png            tool tools/assets/abilities3d.sh tools/render3d/scenes/abilities.js
+Sprites/Charsets/pnj970.png                 tool tools/assets/dam_cells.sh tools/render3d/scenes/dam.js
+Sprites/Charsets/pnj10.png                  todo the shadow under the trainer surfing : its tool tools/assets/surf_sprite.py was removed
+Sprites/Charsets/pnj*.png                   tool tools/assets/dungeon3d.sh tools/render3d/scenes/dungeon_tree.js
+Sprites/Fishing/bobber.png                  tool tools/assets/fishing3d.sh
+Sprites/Fight/1[5-9].png                    tool tools/assets/skill_sprites.py
+Sprites/Fight/[2-4][0-9].png                tool tools/assets/skill_sprites.py
+Sprites/Icones/10[0-4].png                  tool tools/tilegen/ui.py
+Menu/title/*.png                            tool tools/assets/title3d.sh tools/render3d/scenes/title.js
+Menu/palette/*.png                          tool tools/assets/palette3d.sh tools/render3d/scenes/palette.js
+Menu/landmarks/*_[01].png                   tool tools/assets/landmark_stages.py
+Menu/landmarks/blanche.png                  tool tools/assets/landmark_stages.py
+Menu/landmarks/*_petit.png                  tool tools/assets/abilities3d.sh
+Menu/landmarks/glace.png                    tool tools/assets/abilities3d.sh
+Menu/landmarks/fleche*.png                  tool tools/assets/tower3d.sh
+Menu/landmarks/arbre.png                    tool tools/assets/dungeon3d.sh tools/render3d/scenes/landmark_tree.js
+Menu/landmarks/*.png                        tool tools/assets/abilities3d.sh tools/assets/dungeon3d.sh tools/render3d/scenes/landmarks.js
+Menu/storm_*.png                            tool tools/assets/storm.py
+Menu/roof_*.png                             tool tools/assets/tower3d.sh tools/render3d/scenes/roof_master.js
+Menu/tower_*.png                            tool tools/assets/tower3d.sh tools/render3d/scenes/tower_floor.js
+Menu/ink.png                                tool tools/assets/dungeon3d.sh
+Menu/default_theme/*.png                    tool tools/tilegen/ui.py tools/tilegen/ui_paper.py
+Resources/Dungeon/lac*                      tool tools/assets/lake3d.sh tools/render3d/scenes/lake.js
+Resources/Dungeon/**                        tool tools/assets/dungeon3d.sh tools/render3d/scenes/dungeon_tree.js
+Resources/Etude/cave_*.png                  tool tools/assets/ghosts.py tools/render3d/scenes/cave.js
+Resources/Etude/lake_*.png                  tool tools/assets/lake3d.sh
+Resources/Etude/gallery_*.png               tool tools/render3d/scenes/gallery.js
+Resources/Etude/dam_wall.png                tool tools/assets/dam_cells.sh tools/render3d/scenes/dam.js
+Resources/Etude/*.png                       tool tools/render3d/scenes/kiln.js
+Resources/Worldgen/painted/**               tool tools/worldgen/paint.sh tools/render3d/scenes/tiles.js
+Resources/Worldgen/masks.png                tool tools/worldgen/atlas.py
+Resources/Worldgen/*.png                    tool tools/worldgen/atlas.py
+Sounds/battle_stat_*.wav                    tool tools/assets/battle_sounds.py
+Sounds/storm_thunder.wav                    tool tools/assets/storm.py
+Sounds/battle_encounter.wav                 tool tools/assets/audio.py
+Sounds/bond_*                               tool tools/assets/audio.py
+Sounds/clash_*                              tool tools/assets/audio.py
+Sounds/map_*                                tool tools/assets/audio.py
+Sounds/Ambient/*                            tool tools/assets/sfx.py
+Music/Greencity.mp3                         own the author's own music
+Music/clash.ogg                             tool tools/assets/audio.py
+Music/**                                    tool tools/assets/music.py
+
+# --- Under a licence ---
+Fonts/GenBkBas*.ttf                         license Fonts/Gentium-license.txt
+Resources/Chipsets/corr.png                 own a table of colours (the kinds of the cells of a chipset), the game's own format
+
+# --- Not clean yet ---
+Fonts/Fira*.ttf                             todo the Fira fonts (SIL OFL) : their licence text to add
+Fonts/pkmndp.ttf                            todo a font in the style of the games of the Kanto pack, used nowhere : removed
+Resources/Chipsets/water.png                todo the water cells copied by hand from a generated chipset : a tool to write it
+Sounds/battle_cast.wav                      todo made in 2026-11 by a script not kept : tools/assets/sfx.py to make them
+Sounds/battle_dash.wav                      todo made in 2026-11 by a script not kept
+Sounds/battle_guard.wav                     todo made in 2026-11 by a script not kept
+Sounds/battle_hit.wav                       todo made in 2026-11 by a script not kept
+Sounds/battle_ko.wav                        todo made in 2026-11 by a script not kept
+Sounds/battle_status.wav                    todo made in 2026-11 by a script not kept
+Sounds/battle_strong_hit.wav                todo made in 2026-11 by a script not kept
+Sounds/*                                    tool tools/assets/sfx.py
+Sprites/Fight/*.png                         todo made in 2026-11 by a script not kept, or inherited (2014) : tools/assets/skill_sprites.py
+Sprites/Animations/*.png                    todo inherited (2014-2016) : by id from the scripts (Character animations) ; redrawn or removed
+Sprites/Facesets/*.png                      todo inherited (2014), used nowhere it seems : removed
+Sprites/Icones/*.png                        todo inherited (2014), ska_gui's icons, used nowhere it seems : removed
+Sprites/Inventory/*.png                     todo inherited (2014), used nowhere it seems : removed
+Sprites/Meteo/*.png                         todo inherited (2014), used nowhere it seems : removed
+Sprites/Particles/*.png                     todo inherited (2014-2016), used nowhere it seems : removed
+Sprites/Physics/*.png                       todo inherited (2014), used nowhere it seems : removed
+Sprites/*.png                               todo inherited (2014) : nosuchfile.png (the picture of a file missing, ska), fondu.png
+icon*.ico                                   todo inherited (2014), the icon of the Windows build : made again from the title
