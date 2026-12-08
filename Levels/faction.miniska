@@ -5,6 +5,7 @@
 # The envoy, when the player talks to it : talk, <map>, <faction>, <roll>.
 # All of it is Carnet.claim : saved at once, as the bag (a reload gives nothing twice).
 Engine = import "bind:ska.engine"
+Types = import "wd:Data/Types/types"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
 Map = import "bind:game.map"
@@ -20,7 +21,7 @@ Roles = import "wd:Data/Roster/roles"
 # The themes : their rival is the one across the list
 NAMES = ["Les Pinceaux", "Les Racines", "Les Forges", "Les Marées"]
 CREEDS = ["Le monde attend ses couleurs. Nous les lui rendons.", "Tout ce qui pousse nous écoute.", "La pierre et le feu ne mentent pas.", "L'eau finit toujours par passer."]
-TYPES = ["Normal", "Plante", "Feu", "Eau"]
+TYPES = ["plain", "grass", "fire", "water"]
 # Who fights for them : by strength
 CHAMPIONS = Roles.FACTION_CHAMPIONS
 RANKS = ["Inconnu", "Ami", "Compagnon", "Gardien"]
@@ -98,7 +99,7 @@ end
 ask = function(faction: int, roll: int, done: int) : string do
 	what = task(roll, done)
 	if what == 0
-		return "Montre-nous un {creature} de type " + TYPES[faction] + " dans ton équipe."
+		return "Montre-nous un {creature} de type " + Types.name(TYPES[faction]) + " dans ton équipe."
 	end
 	if what == 1
 		return "Il nous faut " + (amount(roll, done): string) + " " + Bag.name(roll % 2) + ". Peux-tu nous les donner ?"

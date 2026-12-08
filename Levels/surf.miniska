@@ -57,7 +57,7 @@ end
 carrier = function() : bool do
 	i = 0
 	while i < Party.size() do
-		if Party.hasType(i, "Eau")
+		if Party.hasType(i, "water")
 			return true
 		end
 		i = i + 1
@@ -129,9 +129,9 @@ enter = function(player: int, direction: int) do
 			if carrier()
 				GameDialog.message("Ton {creature} pourrait te porter, mais il lui faudrait un harnais. On dit qu'un gardien, au fond d'une grotte, en garde un...")
 			else if harness()
-				GameDialog.message("Le harnais est prêt. Il manque un {creature} de type Eau pour le porter.")
+				GameDialog.message("Le harnais est prêt. Il manque un {creature} de type {type.water} pour le porter.")
 			else
-				GameDialog.message("L'eau est profonde... Il faudrait un {creature} de type Eau, et un harnais pour le monter. Ou une barque.")
+				GameDialog.message("L'eau est profonde... Il faudrait un {creature} de type {type.water}, et un harnais pour le monter. Ou une barque.")
 			end
 		end
 		return

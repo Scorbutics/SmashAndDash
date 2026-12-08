@@ -125,7 +125,7 @@ use = function(args: string[]) do
 	end
 	if kind == "mine"
 		if Abilities.light() == false || Abilities.breaks() == false
-			lock(flag, "Une vieille mine. La galerie est noire, et plus loin un éboulis la ferme.", "de quoi éclairer et un Feu, de quoi briser et un Combat ou une Roche")
+			lock(flag, "Une vieille mine. La galerie est noire, et plus loin un éboulis la ferme.", "de quoi éclairer et {un.fire}, de quoi briser et {un.fight} ou {un.rock}")
 			return
 		end
 		Carnet.claim(flag)
@@ -173,7 +173,7 @@ use = function(args: string[]) do
 	end
 	if kind == "serre"
 		if Abilities.cut() == false
-			lock(flag, "Une serre abandonnée, envahie de ronces.", "de quoi couper les ronces et une Plante")
+			lock(flag, "Une serre abandonnée, envahie de ronces.", "de quoi couper les ronces et {un.grass}")
 			return
 		end
 		Carnet.claim(flag)

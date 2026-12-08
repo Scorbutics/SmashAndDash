@@ -8,9 +8,9 @@ run = function(args: string[]) do
 	Test.equal(Items.kind(3), "", "a fossil : nothing to use")
 	Test.equal((Items.heal(1, 1, 100): string), "40", "a Super Potion")
 	Test.equal((Items.heal(2, 1, 100): string), "0", "a ball does not heal")
-	Test.equal((Items.captureBonus(4, "Eau", ""): string), "150", "a better ball")
-	Test.equal((Items.captureBonus(0, "Eau", ""): string), "0", "a potion is not a ball")
-	Test.equal((Items.captureBonus(30, "Feu", "Insecte"): string) + " " + (Items.captureBonus(30, "Feu", "Vol"): string), "200 100", "a tinted ball, by a type of the target")
+	Test.equal((Items.captureBonus(4, "water", ""): string), "150", "a better ball")
+	Test.equal((Items.captureBonus(0, "water", ""): string), "0", "a potion is not a ball")
+	Test.equal((Items.captureBonus(30, "fire", "bug"): string) + " " + (Items.captureBonus(30, "fire", "flying"): string), "200 100", "a tinted ball, by a type of the target")
 	Test.equal(Items.kind(25) + Items.kind(26), "", "a camp, a bait : not in a fight")
 	# What a kind promises
 	i = 0
@@ -18,7 +18,7 @@ run = function(args: string[]) do
 		if Items.kind(i) == "heal"
 			Test.check(Items.heal(i, 1, 100) > 0, "what heals gives hit points")
 		end
-		Test.check((Items.kind(i) == "capture") == (Items.captureBonus(i, "Eau", "") > 0), "the balls have a chance")
+		Test.check((Items.kind(i) == "capture") == (Items.captureBonus(i, "water", "") > 0), "the balls have a chance")
 		i = i + 1
 	end
 	Test.equal((Items.master(45, 145): string) + " " + (Items.master(45, 25): string) + " " + (Items.master(2, 145): string), "1000 100 100", "the ball of the master of the storms")

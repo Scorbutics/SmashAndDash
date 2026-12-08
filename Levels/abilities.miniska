@@ -17,6 +17,7 @@ Map = import "bind:game.map"
 Battle = import "bind:game.battle"
 Carnet = import "bind:game.carnet"
 Encounters = import "wd:Data/Battle/encounters"
+Types = import "wd:Data/Types/types"
 
 Hook = 48
 Hammer = 49
@@ -68,15 +69,15 @@ team = function(type: string) : bool do
 end
 
 cut = function() : bool do
-	return Bag.count(Hook) > 0 && (team("Plante") || mastered(1))
+	return Bag.count(Hook) > 0 && (team("grass") || mastered(1))
 end
 
 breaks = function() : bool do
-	return Bag.count(Hammer) > 0 && (team("Combat") || team("Roche") || mastered(2))
+	return Bag.count(Hammer) > 0 && (team("fight") || team("rock") || mastered(2))
 end
 
 dig = function() : bool do
-	return Bag.count(Trowel) > 0 && (team("Sol") || mastered(2))
+	return Bag.count(Trowel) > 0 && (team("ground") || mastered(2))
 end
 
 climb = function() : bool do
@@ -84,42 +85,42 @@ climb = function() : bool do
 end
 
 glide = function() : bool do
-	return Bag.count(Kite) > 0 && (team("Vol") || mastered(0))
+	return Bag.count(Kite) > 0 && (team("flying") || mastered(0))
 end
 
 spirits = function() : bool do
-	return Bag.count(Pendulum) > 0 && (team("Psy") || team("Spectre") || mastered(0))
+	return Bag.count(Pendulum) > 0 && (team("mind") || team("ghost") || mastered(0))
 end
 
 light = function() : bool do
-	return Bag.count(Lantern) > 0 && (team("Feu") || mastered(3))
+	return Bag.count(Lantern) > 0 && (team("fire") || mastered(3))
 end
 
 # What the tool given teaches (said as the guardian drops it)
 taught = function(tool: int) : string do
 	if tool == Hook
-		return "Avec elle et un {creature} de type Plante dans l'équipe, les ronces épaisses se coupent."
+		return "Avec elle et un {creature} de type {type.grass} dans l'équipe, les ronces épaisses se coupent."
 	end
 	if tool == Hammer
-		return "Avec lui et un {creature} de type Combat ou Roche dans l'équipe, les rochers fendus se brisent."
+		return "Avec lui et un {creature} de type {type.fight} ou {type.rock} dans l'équipe, les rochers fendus se brisent."
 	end
 	if tool == Crampons
 		return "Avec eux, la glace des pics ne glisse plus : leurs pentes se gravissent. Mais le froid y garde ta palette vide : compte tes touches de peinture."
 	end
 	if tool == Kite
-		return "Avec lui et un {creature} de type Vol dans l'équipe, les courants d'air au pied des falaises te portent jusqu'en haut."
+		return "Avec lui et un {creature} de type {type.flying} dans l'équipe, les courants d'air au pied des falaises te portent jusqu'en haut."
 	end
 	if tool == Pendulum
-		return "Avec lui et un {creature} de type Psy ou Spectre dans l'équipe, les pierres levées s'éveillent."
+		return "Avec lui et un {creature} de type {type.mind} ou {type.ghost} dans l'équipe, les pierres levées s'éveillent."
 	end
 	if tool == Lantern
-		return "Avec elle et un {creature} de type Feu dans l'équipe, les terriers noirs des falaises s'éclairent."
+		return "Avec elle et un {creature} de type {type.fire} dans l'équipe, les terriers noirs des falaises s'éclairent."
 	end
 	if tool == Rod
 		return "Face à l'eau, depuis la rive : la touche d'action lance la ligne. Quand le bouchon plonge, ferre aussitôt !"
 	end
 	if tool == Trowel
-		return "Avec elle et un {creature} de type Sol dans l'équipe, les fossiles pris dans la pierre se dégagent."
+		return "Avec elle et un {creature} de type {type.ground} dans l'équipe, les fossiles pris dans la pierre se dégagent."
 	end
 	return ""
 end
@@ -163,22 +164,22 @@ end
 
 typesOf = function(ability: string) : string[] do
 	if ability == "cut"
-		return ["Plante"]
+		return ["grass"]
 	end
 	if ability == "breaks"
-		return ["Combat", "Roche"]
+		return ["fight", "rock"]
 	end
 	if ability == "dig"
-		return ["Sol"]
+		return ["ground"]
 	end
 	if ability == "glide"
-		return ["Vol"]
+		return ["flying"]
 	end
 	if ability == "spirits"
-		return ["Psy", "Spectre"]
+		return ["mind", "ghost"]
 	end
 	if ability == "light"
-		return ["Feu"]
+		return ["fire"]
 	end
 	return []: string
 end
@@ -234,9 +235,9 @@ missing = function(ability: string, helped: bool) : string do
 	if types.size() == 0 || helped || mastered(landOf(ability))
 		return ""
 	end
-	which = types[0]
+	which = Types.name(types[0])
 	if types.size() > 1
-		which = types[0] + " ou " + types[1]
+		which = which + " ou " + Types.name(types[1])
 	end
 	return "Il faudrait un {creature} de type " + which + " dans l'équipe. Un nid, dans ce lieu, en abrite peut-être un."
 end

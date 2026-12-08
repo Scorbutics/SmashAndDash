@@ -388,7 +388,7 @@ void Storm::fallOnFighters(const Strike& strike) {
 		}
 		const auto& creature = m_entityManager.getComponent<BattleComponent>(entity);
 		const auto typed = [&creature](const char* type) { return creature.type1 == type || creature.type2 == type ? 1 : 0; };
-		const auto percent = ask("fighterCost", { typed("Electrique"), typed("Sol") }, 0);
+		const auto percent = ask("fighterCost", { typed("electric"), typed("ground") }, 0);
 		// (It never knocks one out : the storm does not end a fight)
 		const auto damage = std::min(ShareOfMaxHp(m_entityManager, entity, percent), creature.hp - 1);
 		if (percent > 0 && damage > 0) {

@@ -33,10 +33,12 @@ CAVES = {41, 42}
 # (The single Pokemon of a place are not encounters)
 WALK = {"walk"}
 WATER = {"surf", "old-rod", "good-rod", "super-rod"}
-TYPES = {"Électrik": "Electrique", "Ténèbres": "Tenebres", "Fée": "Fee"}
+TYPES = {"Normal": "plain", "Feu": "fire", "Eau": "water", "Plante": "grass", "Électrik": "electric", "Glace": "ice", "Combat": "fight",
+         "Poison": "poison", "Sol": "ground", "Vol": "flying", "Psy": "mind", "Insecte": "bug", "Roche": "rock", "Spectre": "ghost",
+         "Dragon": "dragon", "Acier": "steel", "Fée": "fairy", "Ténèbres": "dark"}
 # The sprite of a move by its type (Sprites/Fight/<id>.png)
-SPRITES = {"Feu": 7, "Eau": 10, "Plante": 8, "Electrique": 5, "Vol": 2, "Poison": 12, "Sol": 3, "Roche": 3, "Insecte": 11,
-           "Dragon": 14, "Glace": 10, "Psy": 13, "Spectre": 14}
+SPRITES = {"fire": 7, "water": 10, "grass": 8, "electric": 5, "flying": 2, "poison": 12, "ground": 3, "rock": 3, "bug": 11,
+           "dragon": 14, "ice": 10, "mind": 13, "ghost": 14}
 
 
 def key(text):
@@ -152,9 +154,9 @@ def encounters(data, all_species):
             out[n] = (max(1, round(100 * mean)), lowest[n], 0 if how[n] & WALK else 1)
         elif s["before"]:
             # Never met in those games : an evolution, rarely, where it could have evolved
-            out[n] = (15, max(1, all_species[s["before"]]["level"]), 1 if "Eau" in s["types"].values() else 0)
+            out[n] = (15, max(1, all_species[s["before"]]["level"]), 1 if "water" in s["types"].values() else 0)
         else:
-            out[n] = (20, 20, 1 if s["types"].get("1") == "Eau" else 0)
+            out[n] = (20, 20, 1 if s["types"].get("1") == "water" else 0)
     return out
 
 
@@ -197,7 +199,7 @@ name={m['name']}
 type={m['type']}
 style_1=Aucun
 style_2={'Contact' if contact else 'Projectile'}
-description=Une attaque de type {m['type']}.
+description=Une attaque de type {{type.{m['type']}}}.
 class={'Physique' if contact else 'Speciale'}
 context=0
 id={sprite}

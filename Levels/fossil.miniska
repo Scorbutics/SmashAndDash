@@ -83,7 +83,7 @@ take = function(flag: string, x: int, y: int) : bool do
 	if Abilities.dig() == false
 		GameDialog.message("Une pierre en spirale, prise dans la roche. Impossible de la dégager à mains nues.")
 		if Notes.remember("fossile_" + (x: string) + "_" + (y: string))
-			GameDialog.message("(Noté dans le Carnet : de quoi la dégager, et un {creature} de type Sol.)")
+			GameDialog.message("(Noté dans le Carnet : de quoi la dégager, et un {creature} de type {type.ground}.)")
 		end
 		return false
 	end

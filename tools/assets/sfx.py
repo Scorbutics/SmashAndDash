@@ -1056,8 +1056,8 @@ def species():
         c.read(os.path.join(ROOT, "Data", "Monsters", f"{sid}.ini"), encoding="utf-8")
         weight = (float(c.get("Random", "weight_min", fallback="10")) + float(c.get("Random", "weight_max", fallback="10"))) / 2
         nxt = int(c.get("Evolution", "next_species", fallback="-1"))
-        data[sid] = {"name": c.get("Description", "name", fallback=str(sid)), "types": (c.get("Description", "type1", fallback="Normal"),
-                     c.get("Description", "type2", fallback="Aucun")), "weight": weight, "next": nxt}
+        data[sid] = {"name": c.get("Description", "name", fallback=str(sid)), "types": (c.get("Description", "type1", fallback="plain"),
+                     c.get("Description", "type2", fallback="none")), "weight": weight, "next": nxt}
     before = {info["next"]: sid for sid, info in data.items() if 0 < info["next"] <= 151 and info["next"] != sid}
     for sid, info in data.items():
         root, stage = sid, 0
@@ -1074,57 +1074,57 @@ def species():
 
 def colour(p, kind, s):
     """A type colours the voice (s : 1 its first type, 0.5 its second)."""
-    if kind == "Eau":
+    if kind == "water":
         p["bubbles"] += 10 * s
         p["gurgle"] = max(p["gurgle"], 0.35 * s)
         p["vowels_bias"] = "ou"
-    elif kind == "Electrique":
+    elif kind == "electric":
         p["chop"] = (70.0, 0.55 * s)
         p["crackle"] += 0.5 * s
         p["duty"] = 0.25
-    elif kind == "Spectre":
+    elif kind == "ghost":
         p["breath"] += 0.6 * s
         p["vibrato"] = (3.0, 0.05 * s)
         p["room"] += 0.45 * s
         p["attack"] = 0.12
-    elif kind == "Feu":
+    elif kind == "fire":
         p["breath"] += 0.25 * s
         p["crackle"] += 0.35 * s
         p["roar"] += 0.4 * s
-    elif kind == "Plante":
+    elif kind == "grass":
         p["breath"] += 0.2 * s
         p["soft"] = True
         p["rustle"] += 0.4 * s
-    elif kind == "Glace":
+    elif kind == "ice":
         p["bells"] += 0.35 * s
         p["vibrato"] = (9.0, 0.012)
-    elif kind == "Psy":
+    elif kind == "mind":
         p["ring"] += 0.45 * s
         p["vibrato"] = (6.5, 0.025)
         p["room"] += 0.2 * s
-    elif kind == "Roche":
+    elif kind == "rock":
         p["growl"] += 0.5 * s
         p["jitter"] += 0.015 * s
         p["gravel"] += 0.4 * s
-    elif kind == "Sol":
+    elif kind == "ground":
         p["growl"] += 0.4 * s
         p["pitch"] *= 2 ** (-2 * s / 12)
         p["gravel"] += 0.25 * s
-    elif kind == "Poison":
+    elif kind == "poison":
         p["nasal"] += 0.6 * s
         p["gurgle"] = max(p["gurgle"], 0.3 * s)
-    elif kind == "Insecte":
+    elif kind == "bug":
         p["chop"] = (rng_free_insect(p), 0.75 * s)
         p["formants"] *= 1.0 + 0.3 * s
-    elif kind == "Vol":
+    elif kind == "flying":
         p["whistle"] += 0.5 * s
         p["range"] *= 1.0 + 0.5 * s
-    elif kind == "Combat":
+    elif kind == "fight":
         p["attack"] = 0.004
         p["growl"] += 0.2 * s
         p["vowels_bias"] = "a"
         p["range"] *= 0.8
-    elif kind == "Dragon":
+    elif kind == "dragon":
         p["growl"] += 0.7 * s
         p["sub"] += 0.4 * s
         p["room"] += 0.2 * s
@@ -1191,7 +1191,7 @@ def cry(sid, info):
          "gurgle": 0.0, "bubbles": 0.0, "crackle": 0.0, "roar": 0.0, "rustle": 0.0, "bells": 0.0, "ring": 0.0, "gravel": 0.0,
          "room": 0.12, "vowels_bias": None, "line_u": line.random()}
     for kind, s in zip(info["types"], (1.0, 0.5)):
-        if kind != "Aucun":
+        if kind != "none":
             colour(p, kind, s)
     seconds = min(1.2, max(0.5, 0.45 + 0.55 * size + 0.08 * stage + line.uniform(-0.03, 0.12)))
     # The contour of the line : its syllables, their share of the length, their pitches, their vowels

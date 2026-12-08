@@ -1,5 +1,6 @@
 # What the screens share (Data/Ui) : the colours, the pieces, the small menus : Ui = import "wd:Data/Ui/ui"
 Screen = import "bind:game.screen"
+Types = import "wd:Data/Types/types"
 
 Ink = "ink"
 
@@ -7,18 +8,18 @@ Ink = "ink"
 
 typeColor = function(type: string) : string do
 	return match type
-		when "Feu" then "type.feu"
-		when "Eau" then "type.eau"
-		when "Plante" then "type.plante"
-		when "Electrique" then "type.electrique"
-		when "Vol" then "type.vol"
-		when "Poison" then "type.poison"
-		when "Sol" then "type.sol"
-		when "Insecte" then "type.insecte"
-		when "Tenebres" then "type.tenebres"
-		when "Dragon" then "type.dragon"
-		when "Acier" then "type.acier"
-		else "type.normal"
+		when "fire" then "type.fire"
+		when "water" then "type.water"
+		when "grass" then "type.grass"
+		when "electric" then "type.electric"
+		when "flying" then "type.flying"
+		when "poison" then "type.poison"
+		when "ground" then "type.ground"
+		when "bug" then "type.bug"
+		when "dark" then "type.dark"
+		when "dragon" then "type.dragon"
+		when "steel" then "type.steel"
+		else "type.plain"
 	end
 end
 
@@ -68,9 +69,10 @@ end
 pills = function(parent: int, types: string[], x: int, y: int) do
 	at = x
 	types | (type) do
-		w = typeWidth(type)
+		shown = Types.name(type)
+		w = typeWidth(shown)
 		wash(parent, typeColor(type), 215, at, y - 4, w, 30)
-		note(parent, type, 16, Ink, "center", at + w / 2, y - 1)
+		note(parent, shown, 16, Ink, "center", at + w / 2, y - 1)
 		at = at + w
 	end
 end

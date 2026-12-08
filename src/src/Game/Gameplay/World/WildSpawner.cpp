@@ -561,7 +561,7 @@ const std::vector<WildSpawner::Species>& WildSpawner::species() {
 		s.from = spawn("from");
 		// (Met in the water only : it lives there, whatever its type)
 		if (spawn("water") != 0) {
-			s.type1 = "Eau";
+			s.type1 = "water";
 		}
 		m_species.push_back(std::move(s));
 	}
@@ -607,7 +607,7 @@ std::vector<std::pair<int, int>> WildSpawner::cast(const ska::Point<int> block, 
 	const auto place = static_cast<std::int64_t>(worldgen::FloorDiv(region.first, 2)) * 8191 + worldgen::FloorDiv(region.second, 2) * 131 + biome * 17 + (season ? static_cast<int>(*season) : 0);
 	const auto water = [this](const int id) {
 		const auto found = std::find_if(species().begin(), species().end(), [id](const Species& s) { return s.id == id; });
-		return found != species().end() && found->type1 == "Eau";
+		return found != species().end() && found->type1 == "water";
 	};
 	auto keyed = std::vector<std::pair<double, std::pair<int, int>>>{};
 	for (const auto& entry : habitat(biome, level, near)) {

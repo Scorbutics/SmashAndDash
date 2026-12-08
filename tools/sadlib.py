@@ -314,7 +314,7 @@ def puzzle_moves(things):
 # The tools of the small dungeons of each land (Levels/dungeon.miniska SMALL_TOOLS) ; who an ability of a masterpiece asks for, its nest
 # (World/Dungeon/Layout.cpp HelperOf ; "" : the tool alone)
 LAND_TOOLS = {0: (53, 54), 1: (48, 51), 2: (49, 50), 3: (18, 55)}
-HELPER = {"cut": "Plante", "breaks": "Combat", "dig": "Sol", "climb": "", "glide": "Vol", "spirits": "Psy", "light": "Feu", "fish": ""}
+HELPER = {"cut": "grass", "breaks": "fight", "dig": "ground", "climb": "", "glide": "flying", "spirits": "mind", "light": "fire", "fish": ""}
 
 
 class Dungeon:

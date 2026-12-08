@@ -292,13 +292,13 @@ sprite = function(args: string[]) : int do
 	end
 	if what == "obstacle"
 		return match args[6]
-			when "Feu" then -912
-			when "Eau" then -913
-			when "Plante" then -914
-			when "Combat" then -934
-			when "Sol" then -935
-			when "Electrique" then -936
-			when "Psy" then -937
+			when "fire" then -912
+			when "water" then -913
+			when "grass" then -914
+			when "fight" then -934
+			when "ground" then -935
+			when "electric" then -936
+			when "mind" then -937
 			else -915
 		end
 	end
@@ -538,26 +538,26 @@ end
 # What an obstacle is, and how a chromis clears it
 obstacle = function(type: string) : string do
 	return match type
-		when "Feu" then "Des ronces sèches barrent le passage. Une flamme en viendrait à bout."
-		when "Eau" then "Des racines desséchées se sont refermées. Elles ont soif."
-		when "Plante" then "Une fleur géante dort en travers du passage. Une Plante saurait la réveiller."
-		when "Combat" then "Un rocher énorme bloque le passage. Il faudrait des bras solides."
-		when "Sol" then "Un éboulis de sable comble le passage. Qui sait creuser ?"
-		when "Electrique" then "Un mécanisme éteint tient la grille. Il lui faudrait une étincelle."
-		when "Psy" then "Une brume épaisse trouble le passage. Un esprit y verrait clair."
-		else "Une toile épaisse barre le passage. Un Insecte saurait la défaire."
+		when "fire" then "Des ronces sèches barrent le passage. Une flamme en viendrait à bout."
+		when "water" then "Des racines desséchées se sont refermées. Elles ont soif."
+		when "grass" then "Une fleur géante dort en travers du passage. {Un.grass} saurait la réveiller."
+		when "fight" then "Un rocher énorme bloque le passage. Il faudrait des bras solides."
+		when "ground" then "Un éboulis de sable comble le passage. Qui sait creuser ?"
+		when "electric" then "Un mécanisme éteint tient la grille. Il lui faudrait une étincelle."
+		when "mind" then "Une brume épaisse trouble le passage. Un esprit y verrait clair."
+		else "Une toile épaisse barre le passage. {Un.bug} saurait la défaire."
 	end
 end
 
 cleared = function(type: string) : string do
 	return match type
-		when "Feu" then "Les ronces partent en fumée !"
-		when "Eau" then "Les racines boivent, et s'écartent !"
-		when "Plante" then "La fleur s'ouvre et se retire !"
-		when "Combat" then "Le rocher vole en éclats !"
-		when "Sol" then "Le sable est déblayé !"
-		when "Electrique" then "Le mécanisme se met en marche !"
-		when "Psy" then "La brume se dissipe !"
+		when "fire" then "Les ronces partent en fumée !"
+		when "water" then "Les racines boivent, et s'écartent !"
+		when "grass" then "La fleur s'ouvre et se retire !"
+		when "fight" then "Le rocher vole en éclats !"
+		when "ground" then "Le sable est déblayé !"
+		when "electric" then "Le mécanisme se met en marche !"
+		when "mind" then "La brume se dissipe !"
 		else "La toile se défait !"
 	end
 end

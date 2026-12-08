@@ -323,8 +323,8 @@ bool dungeon::IsAbility(const std::string& obstacle) {
 
 std::string dungeon::HelperOf(const std::string& obstacle) {
 	// (Levels/abilities.miniska : breaks a Combat or a Roche, spirits a Psy or a Spectre ; the nest is of the first one)
-	static const std::map<std::string, std::string> Types{ { "cut", "Plante" }, { "breaks", "Combat" }, { "dig", "Sol" }, { "climb", "" }, { "glide", "Vol" },
-		{ "spirits", "Psy" }, { "light", "Feu" }, { "fish", "" } };
+	static const std::map<std::string, std::string> Types{ { "cut", "grass" }, { "breaks", "fight" }, { "dig", "ground" }, { "climb", "" }, { "glide", "flying" },
+		{ "spirits", "mind" }, { "light", "fire" }, { "fish", "" } };
 	const auto found = Types.find(obstacle);
 	return found != Types.end() ? found->second : obstacle;
 }

@@ -215,11 +215,11 @@ end
 # A bolt on the player
 hurt = function(percent: int) do
 	index = Storm.first()
-	if index < 0 || Party.hasType(index, "Electrique")
+	if index < 0 || Party.hasType(index, "electric")
 		return
 	end
 	price = percent
-	if Party.hasType(index, "Sol")
+	if Party.hasType(index, "ground")
 		price = percent / 2
 	end
 	who = Party.species(index)

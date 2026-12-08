@@ -1,0 +1,31 @@
+# The types : their keys are the data's (type1, type2 of Data/Monsters, type of Data/Skills, the types of Data/Dungeons), shared by the
+# packs ; the name shown is the lexicon's (Data/Ui/lexicon.ini : {type.<key>}), each pack its own. Types = import "wd:Data/Types/types"
+
+# The keys of all the types a pack may give a species (none : "none")
+KEYS = ["plain", "fire", "water", "grass", "electric", "ice", "fight", "poison", "ground", "flying", "mind", "bug", "rock", "ghost", "dragon", "steel", "fairy", "dark", "light"]
+
+# The name shown of a type
+name = function(key: string) : string do
+	return match key
+		when "plain" then "{type.plain}"
+		when "fire" then "{type.fire}"
+		when "water" then "{type.water}"
+		when "grass" then "{type.grass}"
+		when "electric" then "{type.electric}"
+		when "ice" then "{type.ice}"
+		when "fight" then "{type.fight}"
+		when "poison" then "{type.poison}"
+		when "ground" then "{type.ground}"
+		when "flying" then "{type.flying}"
+		when "mind" then "{type.mind}"
+		when "bug" then "{type.bug}"
+		when "rock" then "{type.rock}"
+		when "ghost" then "{type.ghost}"
+		when "dragon" then "{type.dragon}"
+		when "steel" then "{type.steel}"
+		when "fairy" then "{type.fairy}"
+		when "dark" then "{type.dark}"
+		when "light" then "{type.light}"
+		else key
+	end
+end

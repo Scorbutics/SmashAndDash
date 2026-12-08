@@ -60,7 +60,7 @@ end
 zone = function(species: int) : int do return 0 end
 highest = function(species: int) : int do return 0 end
 battles = function(species: int) : int do return 0 end
-types = function(species: int) : string[] do return ["Plante"] end
+types = function(species: int) : string[] do return ["grass"] end
 
 # Test controls (only in the fake)
 setStage = function(species: int, value: int) do

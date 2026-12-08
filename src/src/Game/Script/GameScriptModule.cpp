@@ -1930,7 +1930,7 @@ CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		if (ska::Assets::exists(file)) {
 			const auto data = ska::IniReader{ file };
 			for (const auto* key : { "Description type1", "Description type2" }) {
-				if (data.exists(key) && data.get<std::string>(key) != "Aucun") {
+				if (data.exists(key) && data.get<std::string>(key) != "none") {
 					values->push_back(ska::NodeValue{ std::make_shared<std::string>(data.get<std::string>(key)) });
 				}
 			}
@@ -2284,7 +2284,7 @@ StorageScriptModule::StorageScriptModule(ska::scripting::ScriptVM& vm, WorldStat
 	field("types", [](const TeamSheet& s) {
 		auto values = std::make_shared<ska::NodeValueArrayRaw>();
 		for (const auto& type : { s.type1, s.type2 }) {
-			if (!type.empty() && type != "Aucun") {
+			if (!type.empty() && type != "none") {
 				values->push_back(ska::NodeValue{ std::make_shared<std::string>(type) });
 			}
 		}

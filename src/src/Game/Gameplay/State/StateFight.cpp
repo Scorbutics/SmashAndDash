@@ -72,8 +72,8 @@ namespace {
 		fighter.speAttack = rules.stat(base("spe_attack"), level);
 		fighter.speDefense = rules.stat(base("spe_defense"), level);
 		fighter.speed = rules.stat(base("speed"), level);
-		fighter.type1 = data.exists("Description type1") ? data.get<std::string>("Description type1") : "Normal";
-		fighter.type2 = data.exists("Description type2") ? data.get<std::string>("Description type2") : "Aucun";
+		fighter.type1 = data.exists("Description type1") ? data.get<std::string>("Description type1") : "plain";
+		fighter.type2 = data.exists("Description type2") ? data.get<std::string>("Description type2") : "none";
 		if (data.exists("Random weight_min") && data.exists("Random weight_max")) {
 			fighter.weight = static_cast<int>((data.get<float>("Random weight_min") + data.get<float>("Random weight_max")) * 5.F);
 		}

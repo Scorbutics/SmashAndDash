@@ -14,9 +14,9 @@ public:
 	int level = 1;
 	// Data/Monsters/<monster>.ini
 	int monster = 0;
-	// Its types ([Description] type1, type2 : "Aucun" when it has one type)
-	std::string type1 = "Normal";
-	std::string type2 = "Aucun";
+	// Its types ([Description] type1, type2 : "none" when it has one type)
+	std::string type1 = "plain";
+	std::string type2 = "none";
 	// The grade of a wild chromis (Mobs/Grade.h, as an int : 0 ordinary)
 	int grade = 0;
 	// Its weight, tenths of kilograms (the mean of [Random] weight_min, weight_max : Balayage)

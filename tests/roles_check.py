@@ -95,7 +95,7 @@ def check(layers):
                 errors.append(f"{name}[{k}] : 1 to 16 species (worldgen LairPicks), {len(table)}")
             for id_ in table:
                 data = monster(id_, layers) or {}
-                if data.get("Description type1") == "Eau" and data.get("Description lives") != "both":
+                if data.get("Description type1") == "water" and data.get("Description lives") != "both":
                     errors.append(f"{name}[{k}] : {id_} lives only in the water (a lair is on dry ground)")
     pairs = [("HINTED", "HINTS"), ("CARNET_PAGES", "CARNET_NAMES"), ("CARNET_PAGES", "CARNET_KEYS")]
     for a, b in pairs:

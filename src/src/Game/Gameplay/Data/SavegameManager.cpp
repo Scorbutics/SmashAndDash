@@ -68,6 +68,26 @@ void SavegameManager::loadGame(const std::string& pathname) {
 	std::ofstream tmpScriptList((SaveDirectory() + m_pathname + "/tmpscripts.data").c_str(), std::ios::trunc);
 }
 
+namespace {
+	// A variable of a save made before the types had keys (Data/Types/types.miniska) : <dungeon>_help_<the name of the type then>
+	std::string LegacyName(const std::string& name) {
+		static const std::pair<const char*, const char*> Types[] = { { "Normal", "plain" }, { "Feu", "fire" }, { "Eau", "water" }, { "Plante", "grass" },
+			{ "Electrique", "electric" }, { "Glace", "ice" }, { "Combat", "fight" }, { "Poison", "poison" }, { "Sol", "ground" }, { "Vol", "flying" },
+			{ "Psy", "mind" }, { "Insecte", "bug" }, { "Roche", "rock" }, { "Spectre", "ghost" }, { "Dragon", "dragon" } };
+		const auto at = name.rfind("_help_");
+		if (at == std::string::npos) {
+			return name;
+		}
+		const auto type = name.substr(at + 6);
+		for (const auto& [old, key] : Types) {
+			if (type == old) {
+				return name.substr(0, at + 6) + key;
+			}
+		}
+		return name;
+	}
+}
+
 // variables.ini : the [Variable] section, "name=value" (the numbered variables of the old scripts are named "%00001"...)
 void SavegameManager::loadVariables() {
 	m_game_variables.clear();
@@ -87,7 +107,7 @@ void SavegameManager::loadVariables() {
 			continue;
 		}
 		try {
-			m_game_variables[line.substr(0, separator)] = std::stoi(line.substr(separator + 1));
+			m_game_variables[LegacyName(line.substr(0, separator))] = std::stoi(line.substr(separator + 1));
 		} catch (std::exception&) {
 			SLOG(ska::LogLevel::Warn) << "Savegame : invalid variable line \"" << line << "\"";
 		}

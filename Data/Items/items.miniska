@@ -30,11 +30,11 @@ end
 # The types a tinted ball is made for (Data/Craft/recipes.miniska)
 tint = function(item: int) : string[] do
 	return match item
-		when 30 then ["Plante", "Insecte"]
-		when 31 then ["Normal", "Poison", "Spectre"]
-		when 32 then ["Glace", "Eau", "Psy"]
-		when 33 then ["Feu", "Sol", "Roche", "Combat"]
-		when 45 then ["Electrique", "Vol", "Dragon"]
+		when 30 then ["grass", "bug"]
+		when 31 then ["plain", "poison", "ghost"]
+		when 32 then ["ice", "water", "mind"]
+		when 33 then ["fire", "ground", "rock", "fight"]
+		when 45 then ["electric", "flying", "dragon"]
 		else []: string
 	end
 end

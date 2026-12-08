@@ -535,9 +535,9 @@ namespace {
 	}
 }
 
-bool WorldState::swims(const int species) { return OfType(species, "Eau"); }
+bool WorldState::swims(const int species) { return OfType(species, "water"); }
 
-bool WorldState::flies(const int species) { return OfType(species, "Vol"); }
+bool WorldState::flies(const int species) { return OfType(species, "flying"); }
 
 long long WorldState::played() const {
 	return m_chunkEntities->time();
@@ -554,7 +554,7 @@ bool WorldState::waterOnly(const int species) {
 	}
 	const auto data = ska::IniReader{ file };
 	const auto text = [&data](const std::string& key) { return data.exists(key) ? data.get<std::string>(key) : std::string{}; };
-	return text("Description type1") == "Eau" && text("Description lives") != "both";
+	return text("Description type1") == "water" && text("Description lives") != "both";
 }
 
 std::optional<int> WorldState::fighterIndex() {

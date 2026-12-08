@@ -26,12 +26,12 @@ namespace {
 		}
 		return sound == BattleSound::Heal ? BattleSound::Status : BattleSound::Count;
 	}
-	const std::pair<const char*, BattleSound> Types[] = { { "Normal", BattleSound::CastNormal }, { "Feu", BattleSound::CastFire },
-		{ "Eau", BattleSound::CastWater }, { "Electrique", BattleSound::CastElectric }, { "Plante", BattleSound::CastGrass },
-		{ "Glace", BattleSound::CastIce }, { "Combat", BattleSound::CastFighting }, { "Poison", BattleSound::CastPoison },
-		{ "Sol", BattleSound::CastGround }, { "Vol", BattleSound::CastFlying }, { "Psy", BattleSound::CastPsychic },
-		{ "Insecte", BattleSound::CastBug }, { "Roche", BattleSound::CastRock }, { "Spectre", BattleSound::CastGhost },
-		{ "Dragon", BattleSound::CastDragon }, { "Acier", BattleSound::CastSteel }, { "Tenebres", BattleSound::CastDark } };
+	const std::pair<const char*, BattleSound> Types[] = { { "plain", BattleSound::CastNormal }, { "fire", BattleSound::CastFire },
+		{ "water", BattleSound::CastWater }, { "electric", BattleSound::CastElectric }, { "grass", BattleSound::CastGrass },
+		{ "ice", BattleSound::CastIce }, { "fight", BattleSound::CastFighting }, { "poison", BattleSound::CastPoison },
+		{ "ground", BattleSound::CastGround }, { "flying", BattleSound::CastFlying }, { "mind", BattleSound::CastPsychic },
+		{ "bug", BattleSound::CastBug }, { "rock", BattleSound::CastRock }, { "ghost", BattleSound::CastGhost },
+		{ "dragon", BattleSound::CastDragon }, { "steel", BattleSound::CastSteel }, { "dark", BattleSound::CastDark } };
 	const std::pair<const char*, BattleSound> Statuses[] = { { "burn", BattleSound::StatusBurn }, { "poison", BattleSound::StatusPoison },
 		{ "sleep", BattleSound::StatusSleep }, { "paralysis", BattleSound::StatusParalysis }, { "freeze", BattleSound::StatusFreeze },
 		{ "confusion", BattleSound::StatusConfusion }, { "leech", BattleSound::StatusPoison }, { "bind", BattleSound::StatusParalysis } };

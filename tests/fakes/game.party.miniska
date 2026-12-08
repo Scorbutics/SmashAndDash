@@ -51,7 +51,7 @@ end
 moved = function() : string do return moves end
 speciesName = "Bulbizarre"
 setLevel = function(index: int, level: int) : bool do return false end
-typeName = "Plante"
+typeName = "grass"
 hasType = function(index: int, type: string) : bool do return type == typeName end
 species = function(index: int) : string do return speciesName end
 points = 10

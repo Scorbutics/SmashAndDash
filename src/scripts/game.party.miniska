@@ -26,7 +26,7 @@ speciesOf = function(id: int) : string do return "" end
 # Name of the species of a chromis of the team ("" when there is no chromis at this index)
 # The tools of the agents : a chromis of the team at a level, healed, with the first moves it learns up to it. False : no such creature, or level
 setLevel = function(index: int, level: int) : bool do return false end
-# A chromis of the team is of a type ("Feu", "Eau"... : Data/Monsters)
+# A chromis of the team is of a type ("fire", "water"... : Data/Monsters)
 hasType = function(index: int, type: string) : bool do return false end
 species = function(index: int) : string do return "" end
 # Hit points left of a chromis of the team (0 : knocked out, or no chromis at this index)

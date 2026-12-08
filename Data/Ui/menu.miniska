@@ -12,6 +12,7 @@ Map = import "bind:game.map"
 Settings = import "bind:game.settings"
 Math = import "bind:std.native.math"
 Ui = import "wd:Data/Ui/ui"
+Types = import "wd:Data/Types/types"
 Items = import "wd:Data/Items/items"
 Pages = import "wd:Data/Carnet/carnet"
 Encounters = import "wd:Data/Battle/encounters"
@@ -132,10 +133,11 @@ end
 typeNames = function(parent: int, types: string[], right: int, y: int) do
 	at = right
 	types | (type) do
-		w = 26 + type.size() * 8
+		shown = Types.name(type)
+		w = 26 + shown.size() * 8
 		at = at - w
 		Screen.tint(Screen.panel(parent, "wash", 24, 215, at, y, w, 30), Ui.typeColor(type))
-		Ui.note(parent, type, 16, "ink", "center", at + w / 2, y + 3)
+		Ui.note(parent, shown, 16, "ink", "center", at + w / 2, y + 3)
 	end
 end
 
@@ -224,7 +226,7 @@ memberPage = function(area: int, x: int, w: int, h: int, index: int) do
 		return
 	end
 	types = Storage.types(false, index)
-	color = "type.normal"
+	color = "type.plain"
 	if types.size() > 0
 		color = Ui.typeColor(types[0])
 	end
@@ -266,7 +268,7 @@ memberPage = function(area: int, x: int, w: int, h: int, index: int) do
 		at = y + k * row
 		Screen.tint(Screen.panel(area, "wash", 24, 255, left, at + 3, 24, 24), Ui.typeColor(kind))
 		Screen.text(area, skill, 17, "ink", 0, "left", left + 36, at + 4)
-		Ui.note(area, kind, 15, "graphite", "right", left + inner, at + 6)
+		Ui.note(area, Types.name(kind), 15, "graphite", "right", left + inner, at + 6)
 		Screen.stretch(area, "rule", "white", left, at + row - 6, inner, 5)
 	end
 end

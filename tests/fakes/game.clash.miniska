@@ -74,7 +74,7 @@ hurts = function(side: int) : bool do return statuses[side] == "poison" end
 stage = function(side: int, stat: int) : int do return 0 end
 protected = function(side: int) : bool do return false end
 skills = function(side: int) : string[] do return ["Charge", "Rugissement"] end
-types = function(side: int) : string[] do return ["Normal", "Normal"] end
+types = function(side: int) : string[] do return ["plain", "plain"] end
 powers = function(side: int) : int[] do return [40, 0] end
 hits = function(side: int, skill: int) : bool do return skill == 0 end
 # The dice : "dice" (40 : the opponent attacks with its strongest)

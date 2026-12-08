@@ -10,6 +10,7 @@ Battle = import "bind:game.battle"
 Bag = import "bind:game.inventory"
 Math = import "bind:std.native.math"
 Ui = import "wd:Data/Ui/ui"
+Types = import "wd:Data/Types/types"
 Texts = import "wd:Data/Battle/texts"
 Rules = import "wd:Data/Battle/clash"
 Statuses = import "wd:Data/Battle/status"
@@ -280,7 +281,7 @@ warning = function(y: int) do
 	if foreseen == -1
 		return
 	end
-	color = "type.normal"
+	color = "type.plain"
 	types = Clash.types(1)
 	if foreseen >= 0 && foreseen < types.size()
 		color = Ui.typeColor(types[foreseen])
@@ -379,7 +380,7 @@ menuBox = function() do
 					type = types[i]
 				end
 				number = i + 1
-				item = choiceBox(box, "s" + (i: string), (number: string) + "  " + skill, type, Ui.typeColor(type), left + (i % 2) * (boxW + gap), 14 + (i / 2) * (boxH + gap), boxW, boxH)
+				item = choiceBox(box, "s" + (i: string), (number: string) + "  " + skill, Types.name(type), Ui.typeColor(type), left + (i % 2) * (boxW + gap), 14 + (i / 2) * (boxH + gap), boxW, boxH)
 				Screen.hotkey(item, number)
 			end
 		end

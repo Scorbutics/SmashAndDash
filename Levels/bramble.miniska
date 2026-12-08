@@ -59,7 +59,7 @@ use = function(x: int, y: int) do
 	if Abilities.cut() == false
 		GameDialog.message("Des ronces épaisses ferment une clairière. Il y a quelque chose au milieu...")
 		if Notes.remember(name(x, y))
-			GameDialog.message("(Noté dans le Carnet : de quoi couper les ronces, et un {creature} de type Plante.)")
+			GameDialog.message("(Noté dans le Carnet : de quoi couper les ronces, et un {creature} de type {type.grass}.)")
 		end
 		return
 	end

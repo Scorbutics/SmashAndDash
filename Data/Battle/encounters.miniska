@@ -108,7 +108,7 @@ end
 # How much the chromis of a type live in a place (0 .. 100) : the biome (0 meadow, 1 woods, 2 snow, 3 desert, 4 sea), "shore" :
 # water (or the burrows of a dry bed) in sight
 affinity = function(biome: int, type: string, shore: bool) : int do
-	if type == "Eau"
+	if type == "water"
 		if biome == 4
 			return 60
 		end
@@ -118,24 +118,24 @@ affinity = function(biome: int, type: string, shore: bool) : int do
 		return 0
 	end
 	if biome == 4
-		if type == "Vol"
+		if type == "flying"
 			return 15
 		end
 		return 0
 	end
 	row = match type
-		when "Normal" then [40, 20, 20, 15]
-		when "Vol" then [40, 30, 15, 20]
-		when "Plante" then [30, 45, 0, 5]
-		when "Insecte" then [20, 60, 0, 5]
-		when "Poison" then [15, 35, 0, 25]
-		when "Electrique" then [30, 5, 20, 10]
-		when "Feu" then [5, 0, 0, 45]
-		when "Glace" then [0, 0, 60, 0]
-		when "Sol" then [10, 5, 5, 55]
-		when "Roche" then [5, 5, 25, 45]
-		when "Combat" then [15, 15, 15, 20]
-		when "Psy" then [15, 15, 15, 5]
+		when "plain" then [40, 20, 20, 15]
+		when "flying" then [40, 30, 15, 20]
+		when "grass" then [30, 45, 0, 5]
+		when "bug" then [20, 60, 0, 5]
+		when "poison" then [15, 35, 0, 25]
+		when "electric" then [30, 5, 20, 10]
+		when "fire" then [5, 0, 0, 45]
+		when "ice" then [0, 0, 60, 0]
+		when "ground" then [10, 5, 5, 55]
+		when "rock" then [5, 5, 25, 45]
+		when "fight" then [15, 15, 15, 20]
+		when "mind" then [15, 15, 15, 5]
 		else [5, 5, 5, 5]
 	end
 	return row[biome]
@@ -148,12 +148,12 @@ habitat = function(biome: int, type1: string, type2: string, rate: int, from: in
 		return 0
 	end
 	# (The ghosts never live in the open land : restless colours, they haunt the places that hold them, the haunted cave, the dungeons)
-	if type1 == "Spectre" || type2 == "Spectre"
+	if type1 == "ghost" || type2 == "ghost"
 		return 0
 	end
 	best = affinity(biome, type1, shore)
 	# (A chromis of the water stays by the water, whatever its other type)
-	if type1 != "Eau" && type2 != "" && type2 != "Aucun"
+	if type1 != "water" && type2 != "" && type2 != "none"
 		other = affinity(biome, type2, shore)
 		if other > best
 			best = other
@@ -182,19 +182,19 @@ end
 
 # Where a species with no arrival of its own comes from : its type
 arrivalOfType = function(type1: string, type2: string, sea: bool) : string do
-	if type1 == "Eau"
+	if type1 == "water"
 		if sea
 			return "swim"
 		end
 		return "water"
 	end
-	if type1 == "Vol" || type2 == "Vol"
+	if type1 == "flying" || type2 == "flying"
 		return "fly"
 	end
 	return match type1
-		when "Plante" then "grass"
-		when "Roche", "Sol" then "rock"
-		when "Poison" then "hideout"
+		when "grass" then "grass"
+		when "rock", "ground" then "rock"
+		when "poison" then "hideout"
 		else "walk"
 	end
 end

@@ -57,11 +57,11 @@ hp = function(box: bool, index: int) : int do
 	return 0
 end
 maxHp = function(box: bool, index: int) : int do return 10 end
-types = function(box: bool, index: int) : string[] do return ["Plante"] end
+types = function(box: bool, index: int) : string[] do return ["grass"] end
 
 experience = function(box: bool, index: int) : float do return 0.5 end
 skills = function(box: bool, index: int) : string[] do return ["Charge"] end
-skillTypes = function(box: bool, index: int) : string[] do return ["Plante"] end
+skillTypes = function(box: bool, index: int) : string[] do return ["grass"] end
 
 size = function(box: bool) : int do return side(box).size() end
 capacity = function(box: bool) : int do

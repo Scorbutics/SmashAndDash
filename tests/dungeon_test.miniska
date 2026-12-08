@@ -31,14 +31,14 @@ run = function(args: string[]) do
 	Test.equal((D.over(["place", "door", "8", "12", "t", "d1"]): string), "true", "open, for good")
 
 	# The team has a Plante : not a Feu. The chromis of the nest helps
-	Test.equal(D.helper("t", "Plante"), "Bulbizarre", "a creature of the team")
-	fire = ["use", "obstacle", "8", "12", "t", "d2", "Feu"]
+	Test.equal(D.helper("t", "grass"), "Bulbizarre", "a creature of the team")
+	fire = ["use", "obstacle", "8", "12", "t", "d2", "fire"]
 	D.run(fire)
 	Test.equal((Engine.variable("t_obstacle_d2"): string), "0", "nobody can")
-	Engine.setVariable("t_help_Feu", 1)
+	Engine.setVariable("t_help_fire", 1)
 	D.run(fire)
 	Test.equal((Engine.variable("t_obstacle_d2"): string), "1", "the creature of the nest does")
-	Test.equal(D.helper("other", "Feu"), "", "not in another dungeon")
+	Test.equal(D.helper("other", "fire"), "", "not in another dungeon")
 
 	gate = ["use", "gate", "8", "12", "t", "d3"]
 	D.run(gate)
@@ -120,6 +120,6 @@ run = function(args: string[]) do
 	# A fight lost (the fake : startGraded answers false) changes nothing
 	D.run(["use", "boss", "8", "5", "t", "12", "3", "9", "1"])
 	Test.equal((Engine.variable("t_done"): string), "0", "not beaten")
-	D.run(["use", "nest", "8", "4", "t", "5", "7", "6", "Eau"])
-	Test.equal((Engine.variable("t_help_Eau"): string), "0", "no help")
+	D.run(["use", "nest", "8", "4", "t", "5", "7", "6", "water"])
+	Test.equal((Engine.variable("t_help_water"): string), "0", "no help")
 end

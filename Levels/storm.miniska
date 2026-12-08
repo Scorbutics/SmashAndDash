@@ -43,11 +43,11 @@ cost = function(index: int) : int do
 		return 0
 	end
 	electric = 0
-	if Party.hasType(index, "Electrique")
+	if Party.hasType(index, "electric")
 		electric = 1
 	end
 	ground = 0
-	if Party.hasType(index, "Sol")
+	if Party.hasType(index, "ground")
 		ground = 1
 	end
 	return fighterCost(electric, ground)

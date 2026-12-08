@@ -50,7 +50,7 @@ use = function(args: string[]) do
 	if Abilities.glide() == false
 		GameDialog.message("Un courant d'air monte le long de la falaise. Quelque chose pourrait s'y laisser porter...")
 		if Notes.remember(name(x, y))
-			GameDialog.message("(Noté dans le Carnet : un cerf-volant, et un {creature} de type Vol.)")
+			GameDialog.message("(Noté dans le Carnet : un cerf-volant, et un {creature} de type {type.flying}.)")
 		end
 		return
 	end

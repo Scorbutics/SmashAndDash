@@ -4,8 +4,8 @@
 CreatureDescriptor::CreatureDescriptor()
 {
 	m_name = "mob";
-	m_type1 = "Aucun";
-	m_type2 = "Aucun";
+	m_type1 = "none";
+	m_type2 = "none";
 	m_class = "mob";
 	m_description = "Aucune";
 	m_captureRate = 0;
