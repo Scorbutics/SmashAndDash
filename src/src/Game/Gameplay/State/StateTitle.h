@@ -41,6 +41,7 @@ private:
 		std::string label;
 		std::string detail;
 		std::string save; // empty : a new game
+		std::string missing; // the packs it needs that are not in play : not played
 	};
 	enum class Mode { Menu, Confirm, Loading, Started, Failed };
 

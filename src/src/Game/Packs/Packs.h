@@ -47,4 +47,10 @@ namespace packs {
 
 	// The packs in play (Use), the base first
 	const std::vector<Pack>& InPlay();
+
+	// The packs a save is played with ([World] packs of its trainer.ini : their ids, "," between, the base not among them) : those it
+	// had ("before"), then those in play it did not have. Once a pack has been played, the save may hold what it adds
+	std::string Record(const std::vector<Pack>& inPlay, const std::string& before);
+	// The packs of a save not in play : it is not played without them (a save with no packs written, from before the packs : none)
+	std::vector<std::string> Missing(const std::string& recorded, const std::vector<Pack>& inPlay);
 }

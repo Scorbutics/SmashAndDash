@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdlib>
 #include <sstream>
 #include "Base/IO/Assets.h"
@@ -186,4 +187,42 @@ std::vector<packs::Pack> packs::Use(std::vector<std::string>& errors) {
 
 const std::vector<packs::Pack>& packs::InPlay() {
 	return Played();
+}
+
+namespace {
+	std::vector<std::string> Ids(const std::string& recorded) {
+		auto ids = std::vector<std::string>{};
+		auto in = std::istringstream{ recorded };
+		for (auto id = std::string{}; std::getline(in, id, ',');) {
+			id = Trimmed(id);
+			if (!id.empty() && std::find(ids.begin(), ids.end(), id) == ids.end()) {
+				ids.push_back(id);
+			}
+		}
+		return ids;
+	}
+}
+
+std::string packs::Record(const std::vector<Pack>& inPlay, const std::string& before) {
+	auto ids = Ids(before);
+	for (auto k = std::size_t{ 1 }; k < inPlay.size(); k++) {
+		if (std::find(ids.begin(), ids.end(), inPlay[k].id) == ids.end()) {
+			ids.push_back(inPlay[k].id);
+		}
+	}
+	auto text = std::string{};
+	for (const auto& id : ids) {
+		text += (text.empty() ? "" : ",") + id;
+	}
+	return text;
+}
+
+std::vector<std::string> packs::Missing(const std::string& recorded, const std::vector<Pack>& inPlay) {
+	auto missing = std::vector<std::string>{};
+	for (const auto& id : Ids(recorded)) {
+		if (std::none_of(inPlay.begin(), inPlay.end(), [&id](const Pack& pack) { return pack.id == id; })) {
+			missing.push_back(id);
+		}
+	}
+	return missing;
 }

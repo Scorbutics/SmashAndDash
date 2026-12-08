@@ -252,3 +252,17 @@ TEST_CASE("[Packs] two packs never add the same ids ; a species has one owner") 
 	CHECK(packs::OwnerOf({ base, kanto, johto }, 1001) == "base");
 	CHECK(packs::OwnerOf({ base, kanto, johto }, 300).empty());
 }
+
+TEST_CASE("[Packs] a save keeps the packs it was played with, and is not played without them") {
+	const auto base = packs::Read("", std::optional<std::string>{ "[Pack]\nid=base" });
+	const auto kanto = packs::Read("packs/kanto", std::nullopt);
+	const auto johto = packs::Read("packs/johto", std::nullopt);
+	CHECK(packs::Record({ base }, "").empty());
+	CHECK(packs::Record({ base, kanto }, "") == "kanto");
+	// (Those it had kept, in their order, whatever is in play)
+	CHECK(packs::Record({ base, johto }, "kanto") == "kanto,johto");
+	CHECK(packs::Record({ base, kanto, johto }, "johto, kanto") == "johto,kanto");
+	CHECK(packs::Missing("kanto,johto", { base, kanto }) == std::vector<std::string>{ "johto" });
+	CHECK(packs::Missing("kanto", { base, kanto, johto }).empty());
+	CHECK(packs::Missing("", { base }).empty());
+}

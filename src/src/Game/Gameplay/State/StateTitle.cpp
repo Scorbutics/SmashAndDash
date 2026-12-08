@@ -70,7 +70,13 @@ StateTitle::StateTitle(PokemonGameEventDispatcher& ged, std::function<void(const
 	m_backdrop.load("Menu/title/backdrop.png");
 	m_clouds.load("Menu/title/clouds.png");
 	m_hero.load("Menu/title/hero.png");
-	if (!direct.empty()) {
+	if (!direct.empty() && !SaveSlots::MissingPacks(direct).empty()) {
+		auto missing = std::string{};
+		for (const auto& pack : SaveSlots::MissingPacks(direct)) {
+			missing += (missing.empty() ? "" : ", ") + pack;
+		}
+		m_notice = Fill(Fill(text("needs_packs"), "save", direct), "packs", missing);
+	} else if (!direct.empty()) {
 		play(direct);
 		return;
 	}
@@ -94,9 +100,10 @@ void StateTitle::listEntries() {
 		if (m_entries.size() >= MaxSaves) {
 			break;
 		}
-		m_entries.push_back(Entry{ Fill(text("continue"), "save", slot.name), slot.map.empty() ? text("no_world") : Fill(text("on_map"), "map", slot.map), slot.name });
+		const auto detail = !slot.missing.empty() ? Fill(text("missing_packs"), "packs", slot.missing) : slot.map.empty() ? text("no_world") : Fill(text("on_map"), "map", slot.map);
+		m_entries.push_back(Entry{ Fill(text("continue"), "save", slot.name), detail, slot.name, slot.missing });
 	}
-	m_entries.push_back(Entry{ text("new_game"), text("new_game_detail"), "" });
+	m_entries.push_back(Entry{ text("new_game"), text("new_game_detail"), "", "" });
 	m_choices.setCount(m_entries.size());
 }
 
@@ -186,6 +193,10 @@ void StateTitle::choose(const Entry& entry) {
 		const auto name = SaveSlots::NewName();
 		SaveSlots::Create(name, SaveSlots::NewSeed());
 		play(name);
+	} else if (!entry.missing.empty()) {
+		// (A save played with packs not in play : not played, it may hold what they add)
+		m_notice = Fill(Fill(text("needs_packs"), "save", entry.save), "packs", entry.missing);
+		SLOG(ska::LogLevel::Error) << "Title : the save " << entry.save << " needs the packs " << entry.missing;
 	} else {
 		play(entry.save);
 	}

@@ -74,7 +74,8 @@ else
 	SAVE_ENV="SAD_SAVE=$SAVE"
 	READY=eval
 fi
-OUT=$("$SKA_RUN" up "$ID" --cwd "$ROOT" --ready $READY \
+# (A save that needs a pack not in play stays on the title : an error at once, not a wait)
+OUT=$("$SKA_RUN" up "$ID" --cwd "$ROOT" --ready $READY --fail-on 'needs the pack' \
 	"$COPY" "$COPY_ARG" --env "SAD_SAVE_DIR={run}/Saves" --env "$SAVE_ENV" \
 	--env "LD_LIBRARY_PATH=$BUILD/lib" "$@" -- "$BUILD/bin/ska_main") || { echo "$OUT"; exit 1; }
 if [ "$TITLE" = 0 ]; then

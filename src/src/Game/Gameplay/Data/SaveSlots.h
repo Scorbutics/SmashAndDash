@@ -15,6 +15,7 @@ namespace SaveSlots {
 		std::string name;
 		std::string map;   // where the trainer is (empty : a world still to generate)
 		long long played;  // when it was last written (the order of the list : the most recent first)
+		std::string missing; // the packs it is played with that are not in play ("," between ; empty : it can be played)
 	};
 
 	// The saves (not new_game), the most recent first
@@ -32,6 +33,8 @@ namespace SaveSlots {
 	// The seed of the world to generate of a save (a new one, or one not there anymore : a save of before names
 	// ./Data/Worlds/seed<N>/), else nothing (its world is there)
 	std::optional<std::int64_t> WorldToGenerate(const std::string& name);
+	// The packs a save is played with that are not in play (src/src/Game/Packs : [World] packs) : it is not played without them
+	std::vector<std::string> MissingPacks(const std::string& name);
 	// The folder of the world of a save (<save>/World/), as its maps name it
 	std::string WorldPath(const std::string& name);
 	// The world of the save is written : the save names it ; a new world : the trainer starts in its first village

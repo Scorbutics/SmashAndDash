@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <vector>
 #include "SavegameManager.h"
+#include "Game/Packs/Packs.h"
 #include "Base/Values/Strings/StringUtils.h"
 #include "Base/IO/Files/FileUtils.h"
 #include "Base/IO/Readers/IniReader.h"
@@ -128,6 +129,8 @@ void SavegameManager::saveTrainer(const std::string& mapName, int blockX, int bl
 	reader.set("Trainer start_map_name", mapName);
 	reader.set("Trainer start_posx", blockX);
 	reader.set("Trainer start_posy", blockY);
+	// The packs it was played with (src/src/Game/Packs : it may hold what they add, it is not played without them)
+	reader.set("World packs", packs::Record(packs::InPlay(), reader.exists("World packs") ? reader.get<std::string>("World packs") : std::string{}));
 	reader.save(path + "/trainer.ini");
 	m_startMapName = mapName;
 }

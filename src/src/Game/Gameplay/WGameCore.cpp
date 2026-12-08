@@ -29,7 +29,12 @@ WGameCore::WGameCore(CustomEntityManager& em, GameConfPtr&& gc):
 	// The title screen ; a save given by the environment (SAD_SAVE : the agent runs) is played at once (its world
 	// generated before, on the loading screen, when it is to generate)
 	const auto direct = EnvironmentSaveName();
-	if (!direct.empty() && SaveSlots::Exists(direct) && !SaveSlots::WorldToGenerate(direct)) {
+	// (A save that needs packs not in play : the title says so)
+	const auto missing = direct.empty() ? std::vector<std::string>{} : SaveSlots::MissingPacks(direct);
+	for (const auto& pack : missing) {
+		SLOG(ska::LogLevel::Error) << "Game : the save " << direct << " needs the pack " << pack << ", not in play (SAD_PACKS, packs.txt)";
+	}
+	if (!direct.empty() && missing.empty() && SaveSlots::Exists(direct) && !SaveSlots::WorldToGenerate(direct)) {
 		startWorld(direct);
 	} else {
 		m_titleShown = true;

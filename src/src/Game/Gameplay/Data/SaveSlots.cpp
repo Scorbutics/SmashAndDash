@@ -8,6 +8,7 @@
 #include <fstream>
 #include <random>
 #include "SaveSlots.h"
+#include "Game/Packs/Packs.h"
 #include "SavePaths.h"
 #include "Base/IO/Readers/IniReader.h"
 #include "Base/IO/Assets.h"
@@ -66,7 +67,11 @@ std::vector<SaveSlots::Slot> SaveSlots::List() {
 		const auto toGenerate = reader.exists("World generate") && reader.get<bool>("World generate");
 		const auto map = !toGenerate && reader.exists("Trainer start_map_name") ? reader.get<std::string>("Trainer start_map_name") : std::string{};
 		const auto played = fs::last_write_time(trainer, error).time_since_epoch().count();
-		out.push_back(Slot{ name, map, static_cast<long long>(played) });
+		auto missing = std::string{};
+		for (const auto& id : packs::Missing(reader.exists("World packs") ? reader.get<std::string>("World packs") : std::string{}, packs::InPlay())) {
+			missing += (missing.empty() ? "" : ", ") + id;
+		}
+		out.push_back(Slot{ name, map, static_cast<long long>(played), missing });
 	}
 	std::sort(out.begin(), out.end(), [](const Slot& a, const Slot& b) {
 		return a.played != b.played ? a.played > b.played : a.name < b.name;
@@ -120,6 +125,7 @@ void SaveSlots::Create(const std::string& name, std::int64_t seed) {
 	auto reader = ska::IniReader{ Trainer(name) };
 	reader.set("World generate", true);
 	reader.set("World seed", static_cast<long long>(seed));
+	reader.set("World packs", packs::Record(packs::InPlay(), ""));
 	reader.save(Trainer(name));
 	SLOG_STATIC(ska::LogLevel::Info, SaveSlotsLog) << "Savegame : new game " << name << " (world of seed " << seed << ")";
 }
@@ -158,6 +164,14 @@ std::optional<std::int64_t> SaveSlots::WorldToGenerate(const std::string& name) 
 	return std::nullopt;
 }
 
+std::vector<std::string> SaveSlots::MissingPacks(const std::string& name) {
+	if (!Exists(name)) {
+		return {};
+	}
+	auto reader = ska::IniReader{ Trainer(name) };
+	return packs::Missing(reader.exists("World packs") ? reader.get<std::string>("World packs") : std::string{}, packs::InPlay());
+}
+
 std::string SaveSlots::WorldPath(const std::string& name) {
 	return SaveDirectory() + name + "/World/";
 }
@@ -172,6 +186,8 @@ void SaveSlots::WorldGenerated(const std::string& name, std::int64_t seed, const
 	reader.set("World directory", WorldPath(name));
 	reader.set("World generate", false);
 	reader.set("World version", worldgen::WorldVersion);
+	// (The world is made with the packs in play : the wild creatures they add in it)
+	reader.set("World packs", packs::Record(packs::InPlay(), reader.exists("World packs") ? reader.get<std::string>("World packs") : std::string{}));
 	// The village where the game starts (its block of the world) : the wild Pokemon are stronger far from it
 	const auto chunk = start.map.size() > 2 ? start.map.substr(2) : std::string{};
 	const auto separator = chunk.find('_');
