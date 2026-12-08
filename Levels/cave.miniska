@@ -112,7 +112,7 @@ cleared = function() do
 		ghost = Engine.entity("fantome_" + (k: string))
 	end
 	if k > 0
-		GameDialog.message("Les taches peintes s'animent : de vrais Pokémon, à présent.")
+		GameDialog.message("Les taches peintes s'animent : de vrais {creatures}, à présent.")
 	end
 end
 

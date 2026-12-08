@@ -48,6 +48,11 @@ namespace {
 		return range.first == range.last ? std::to_string(range.first) : std::to_string(range.first) + "-" + std::to_string(range.last);
 	}
 
+	std::vector<std::pair<std::string, std::string>>& Lexicon() {
+		static auto lexicon = std::vector<std::pair<std::string, std::string>>{};
+		return lexicon;
+	}
+
 	std::vector<packs::Pack>& Played() {
 		static auto played = std::vector<packs::Pack>{};
 		return played;
@@ -181,12 +186,77 @@ std::vector<packs::Pack> packs::Use(std::vector<std::string>& errors) {
 	}
 	ska::Assets::layer(std::move(layers));
 	ska::Assets::merge(std::move(merged));
+	// The words of the packs, filled into the scripts and the data as they are read
+	ska::Assets::filter(nullptr);
+	Lexicon() = Words(ska::Assets::read("Data/Ui/lexicon.ini"));
+	ska::Assets::filter([](const std::string& path, std::string& content) {
+		const auto dot = path.find_last_of('.');
+		const auto extension = dot == std::string::npos ? std::string{} : path.substr(dot);
+		if ((extension == ".miniska" || extension == ".ini" || extension == ".txt") && content.find('{') != std::string::npos) {
+			content = Fill(content, Lexicon());
+		}
+	});
 	Played() = played;
 	return played;
 }
 
 const std::vector<packs::Pack>& packs::InPlay() {
 	return Played();
+}
+
+std::string packs::Fill(const std::string& text, const std::vector<std::pair<std::string, std::string>>& words) {
+	auto out = std::string{};
+	out.reserve(text.size());
+	auto at = std::size_t{ 0 };
+	while (at < text.size()) {
+		const auto open = text.find('{', at);
+		if (open == std::string::npos) {
+			break;
+		}
+		const auto close = text.find('}', open + 1);
+		out.append(text, at, open - at);
+		const auto key = close == std::string::npos || close - open > 32 ? std::string{} : text.substr(open + 1, close - open - 1);
+		const auto word = std::find_if(words.begin(), words.end(), [&key](const auto& w) { return w.first == key; });
+		if (word != words.end()) {
+			out += word->second;
+			at = close + 1;
+		} else {
+			out += '{';
+			at = open + 1;
+		}
+	}
+	out.append(text, std::min(at, text.size()), std::string::npos);
+	return out;
+}
+
+std::vector<std::pair<std::string, std::string>> packs::Words(const std::optional<std::string>& lexicon) {
+	auto words = std::vector<std::pair<std::string, std::string>>{};
+	if (!lexicon) {
+		return words;
+	}
+	auto in = std::istringstream{ *lexicon };
+	auto section = std::string{};
+	for (auto line = std::string{}; std::getline(in, line);) {
+		line = Trimmed(line);
+		if (line.empty() || line[0] == ';' || line[0] == '#') {
+			continue;
+		}
+		if (line[0] == '[') {
+			section = Trimmed(line.substr(1, line.find(']') - 1));
+			continue;
+		}
+		const auto equal = line.find('=');
+		if (section == "Words" && equal != std::string::npos && !Trimmed(line.substr(0, equal)).empty()) {
+			words.emplace_back(Trimmed(line.substr(0, equal)), Trimmed(line.substr(equal + 1)));
+		}
+	}
+	return words;
+}
+
+std::string packs::Word(const std::string& key) {
+	const auto& words = Lexicon();
+	const auto word = std::find_if(words.begin(), words.end(), [&key](const auto& w) { return w.first == key; });
+	return word == words.end() ? key : word->second;
 }
 
 namespace {

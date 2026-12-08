@@ -52,7 +52,7 @@ bait = function(season: int) : bool do
 		GameDialog.message("Une odeur flotte encore autour de toi : attends qu'elle se dissipe.")
 		return false
 	end
-	if GameDialog.choice("Poser l'appât ? Les Pokémon de saison (" + Season.name(season) + ") viendront un moment.") == false
+	if GameDialog.choice("Poser l'appât ? Les {creatures} de saison (" + Season.name(season) + ") viendront un moment.") == false
 		return false
 	end
 	Bag.remove(Bait + season, 1)

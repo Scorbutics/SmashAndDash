@@ -50,11 +50,11 @@ use = function(args: string[]) do
 	if Abilities.glide() == false
 		GameDialog.message("Un courant d'air monte le long de la falaise. Quelque chose pourrait s'y laisser porter...")
 		if Notes.remember(name(x, y))
-			GameDialog.message("(Noté dans le Carnet : un cerf-volant, et un Pokémon de type Vol.)")
+			GameDialog.message("(Noté dans le Carnet : un cerf-volant, et un {creature} de type Vol.)")
 		end
 		return
 	end
-	GameDialog.message("Le cerf-volant prend le vent, ton Pokémon Vol tire : tu t'envoles !")
+	GameDialog.message("Le cerf-volant prend le vent, ton {creature} Vol tire : tu t'envoles !")
 	# (The terrace above : its chunk, the block in it)
 	tx = (args[3]: int)
 	ty = (args[4]: int)

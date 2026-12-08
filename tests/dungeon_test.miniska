@@ -31,13 +31,13 @@ run = function(args: string[]) do
 	Test.equal((D.over(["place", "door", "8", "12", "t", "d1"]): string), "true", "open, for good")
 
 	# The team has a Plante : not a Feu. The Pokemon of the nest helps
-	Test.equal(D.helper("t", "Plante"), "Bulbizarre", "a Pokemon of the team")
+	Test.equal(D.helper("t", "Plante"), "Bulbizarre", "a creature of the team")
 	fire = ["use", "obstacle", "8", "12", "t", "d2", "Feu"]
 	D.run(fire)
 	Test.equal((Engine.variable("t_obstacle_d2"): string), "0", "nobody can")
 	Engine.setVariable("t_help_Feu", 1)
 	D.run(fire)
-	Test.equal((Engine.variable("t_obstacle_d2"): string), "1", "the Pokemon of the nest does")
+	Test.equal((Engine.variable("t_obstacle_d2"): string), "1", "the creature of the nest does")
 	Test.equal(D.helper("other", "Feu"), "", "not in another dungeon")
 
 	gate = ["use", "gate", "8", "12", "t", "d3"]

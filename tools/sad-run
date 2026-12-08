@@ -8,6 +8,7 @@
 #       --from ID     the save as another run (down) left it : what a reload keeps
 #       --title       the title screen : no save given (the saves of the tests copied in the run folder)
 #       --build DIR   the build directory (default build)
+#   SAD_PACKS=<folder>[:<folder>] in the environment : the game with these packs (relative : from the repository), unless --env gives them
 #   Ready once the game plays the save (WorldState : a world to generate is generated before, on the loading screen),
 #   or once it is paused (--pause-at), or at the title screen (--title).
 #   tools/sad-run down|ps|logs|path|rm ...   as external/ska/tools/ska-run
@@ -74,10 +75,16 @@ else
 	SAVE_ENV="SAD_SAVE=$SAVE"
 	READY=eval
 fi
+# The packs of the environment (SAD_PACKS=packs/kanto tools/<a tool that uses sad-run>), unless --env gives them
+PACKS_ARG=""
+case " $* " in
+	*" SAD_PACKS="*) ;;
+	*) [ -n "${SAD_PACKS:-}" ] && PACKS_ARG="SAD_PACKS=$SAD_PACKS" ;;
+esac
 # (A save that needs a pack not in play stays on the title : an error at once, not a wait)
 OUT=$("$SKA_RUN" up "$ID" --cwd "$ROOT" --ready $READY --fail-on 'needs the pack' \
 	"$COPY" "$COPY_ARG" --env "SAD_SAVE_DIR={run}/Saves" --env "$SAVE_ENV" \
-	--env "LD_LIBRARY_PATH=$BUILD/lib" "$@" -- "$BUILD/bin/ska_main") || { echo "$OUT"; exit 1; }
+	--env "LD_LIBRARY_PATH=$BUILD/lib" ${PACKS_ARG:+--env "$PACKS_ARG"} "$@" -- "$BUILD/bin/ska_main") || { echo "$OUT"; exit 1; }
 if [ "$TITLE" = 0 ]; then
 	# The loading screen : until the game plays the save (or is paused)
 	i=0

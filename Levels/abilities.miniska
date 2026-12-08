@@ -43,10 +43,10 @@ landOf = function(ability: string) : int do
 end
 
 # What its masterpiece over teaches : its two abilities with their tool alone
-MASTERY = ["Le cerf-volant et le pendule t'obéissent seuls, désormais : plus besoin d'un Pokémon Vol, Psy ou Spectre.",
-	"La serpe tranche seule, désormais : plus besoin d'un Pokémon Plante pour les ronces.",
-	"Le marteau et la truelle t'obéissent seuls, désormais : plus besoin d'un Pokémon Combat, Roche ou Sol.",
-	"La lanterne brûle seule, désormais : plus besoin d'un Pokémon Feu pour les terriers noirs."]
+MASTERY = ["Le cerf-volant et le pendule t'obéissent seuls, désormais : plus besoin d'un {creature} Vol, Psy ou Spectre.",
+	"La serpe tranche seule, désormais : plus besoin d'un {creature} Plante pour les ronces.",
+	"Le marteau et la truelle t'obéissent seuls, désormais : plus besoin d'un {creature} Combat, Roche ou Sol.",
+	"La lanterne brûle seule, désormais : plus besoin d'un {creature} Feu pour les terriers noirs."]
 mastery = function(land: int) : string do
 	if land < 0 || land >= MASTERY.size()
 		return ""
@@ -98,28 +98,28 @@ end
 # What the tool given teaches (said as the guardian drops it)
 taught = function(tool: int) : string do
 	if tool == Hook
-		return "Avec elle et un Pokémon de type Plante dans l'équipe, les ronces épaisses se coupent."
+		return "Avec elle et un {creature} de type Plante dans l'équipe, les ronces épaisses se coupent."
 	end
 	if tool == Hammer
-		return "Avec lui et un Pokémon de type Combat ou Roche dans l'équipe, les rochers fendus se brisent."
+		return "Avec lui et un {creature} de type Combat ou Roche dans l'équipe, les rochers fendus se brisent."
 	end
 	if tool == Crampons
 		return "Avec eux, la glace des pics ne glisse plus : leurs pentes se gravissent. Mais le froid y garde ta palette vide : compte tes touches de peinture."
 	end
 	if tool == Kite
-		return "Avec lui et un Pokémon de type Vol dans l'équipe, les courants d'air au pied des falaises te portent jusqu'en haut."
+		return "Avec lui et un {creature} de type Vol dans l'équipe, les courants d'air au pied des falaises te portent jusqu'en haut."
 	end
 	if tool == Pendulum
-		return "Avec lui et un Pokémon de type Psy ou Spectre dans l'équipe, les pierres levées s'éveillent."
+		return "Avec lui et un {creature} de type Psy ou Spectre dans l'équipe, les pierres levées s'éveillent."
 	end
 	if tool == Lantern
-		return "Avec elle et un Pokémon de type Feu dans l'équipe, les terriers noirs des falaises s'éclairent."
+		return "Avec elle et un {creature} de type Feu dans l'équipe, les terriers noirs des falaises s'éclairent."
 	end
 	if tool == Rod
 		return "Face à l'eau, depuis la rive : la touche d'action lance la ligne. Quand le bouchon plonge, ferre aussitôt !"
 	end
 	if tool == Trowel
-		return "Avec elle et un Pokémon de type Sol dans l'équipe, les fossiles pris dans la pierre se dégagent."
+		return "Avec elle et un {creature} de type Sol dans l'équipe, les fossiles pris dans la pierre se dégagent."
 	end
 	return ""
 end
@@ -238,5 +238,5 @@ missing = function(ability: string, helped: bool) : string do
 	if types.size() > 1
 		which = types[0] + " ou " + types[1]
 	end
-	return "Il faudrait un Pokémon de type " + which + " dans l'équipe. Un nid, dans ce lieu, en abrite peut-être un."
+	return "Il faudrait un {creature} de type " + which + " dans l'équipe. Un nid, dans ce lieu, en abrite peut-être un."
 end

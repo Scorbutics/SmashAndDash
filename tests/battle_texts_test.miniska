@@ -20,7 +20,7 @@ run = function(args: string[]) do
 	Test.equal(Texts.mark("counter", 0), "Contre !", "a counter")
 	Test.equal(Texts.mark("stockpile", 2), "STOCK 2", "the force stocked")
 	Test.equal(Texts.mark("endured", 0), "IL TIENT BON !", "Ténacité")
-	Test.equal(Texts.banner("escaped"), "IL S'ENFUIT !", "a wild Pokemon escapes by Téléport")
+	Test.equal(Texts.banner("escaped"), "IL S'ENFUIT !", "a wild creature escapes by Téléport")
 	Test.equal(Texts.grade("leader"), "meneur", "the grade of a leader")
 	Test.equal(Texts.grade("ordinary"), "", "an ordinary one : nothing")
 	Test.equal(Texts.panelLevel(12, false, false), "N. 12", "the level on its panel")

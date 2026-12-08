@@ -14,9 +14,9 @@ rumour = function(direction: int[]) : string do
 		return ""
 	end
 	if Hints.length(direction) < 160
-		return "On murmure qu'un Pokémon redoutable règne tout près d'ici..."
+		return "On murmure qu'un {creature} redoutable règne tout près d'ici..."
 	end
-	return "On murmure qu'un Pokémon redoutable règne vers " + Hints.compass(direction[0], direction[1]) + ", à quelque " + Hints.steps(direction) + " pas d'ici..."
+	return "On murmure qu'un {creature} redoutable règne vers " + Hints.compass(direction[0], direction[1]) + ", à quelque " + Hints.steps(direction) + " pas d'ici..."
 end
 
 run = function(args: string[]) do

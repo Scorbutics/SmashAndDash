@@ -6,7 +6,7 @@ Room = import "wd:Levels/room"
 
 run = function(args: string[]) do
 	room = ["enter", "t", "4", "17", "13", "2", "2", "10", "5", "ordinary", "22", "18", "16", "5", "ordinary", "26", "20", "33", "18", "25", "14"]
-	Test.equal((Room.ways(room): string), "17", "its ways are after its wild Pokemon")
+	Test.equal((Room.ways(room): string), "17", "its ways are after its wild creature")
 	Battle.setClear(false)
 	Room.run(room)
 	Test.equal((Engine.variable("t_clear_4"): string), "0", "the team beaten : not clear")

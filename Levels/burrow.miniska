@@ -37,7 +37,7 @@ use = function(x: int, y: int) do
 	if Abilities.light() == false
 		GameDialog.message("Un terrier noir s'enfonce dans la falaise. On n'y voit rien.")
 		if Notes.remember(name(x, y))
-			GameDialog.message("(Noté dans le Carnet : de quoi l'éclairer, et un Pokémon de type Feu.)")
+			GameDialog.message("(Noté dans le Carnet : de quoi l'éclairer, et un {creature} de type Feu.)")
 		end
 		return
 	end
@@ -46,7 +46,7 @@ use = function(x: int, y: int) do
 	find = FINDS[((x * 5 + y * 11) % FINDS.size() + FINDS.size()) % FINDS.size()]
 	Bag.add(Pearl, 2)
 	Bag.add(find, 1)
-	GameDialog.message("La lanterne s'allume, ton Pokémon Feu souffle dessus : le terrier s'éclaire. Au fond : 2 " + Bag.name(Pearl) + " et " + Bag.name(find) + " !")
+	GameDialog.message("La lanterne s'allume, ton {creature} Feu souffle dessus : le terrier s'éclaire. Au fond : 2 " + Bag.name(Pearl) + " et " + Bag.name(find) + " !")
 end
 
 run = function(args: string[]) do

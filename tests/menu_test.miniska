@@ -74,7 +74,7 @@ run = function(args: string[]) do
 	Screen.does("choose", "2")
 	Menu.open("team")
 	Test.equal(Storage.names(false), "B ", "the last able one stays")
-	Test.equal(last(), "Il te faut un Pokémon en état de se battre.", "told why")
+	Test.equal(last(), "Il te faut un {creature} en état de se battre.", "told why")
 
 	# The summary : A D the others
 	Storage.set(["A", "B"], []: string)

@@ -97,7 +97,7 @@ end
 ask = function(faction: int, roll: int, done: int) : string do
 	what = task(roll, done)
 	if what == 0
-		return "Montre-nous un Pokémon de type " + TYPES[faction] + " dans ton équipe."
+		return "Montre-nous un {creature} de type " + TYPES[faction] + " dans ton équipe."
 	end
 	if what == 1
 		return "Il nous faut " + (amount(roll, done): string) + " " + Bag.name(roll % 2) + ". Peux-tu nous les donner ?"

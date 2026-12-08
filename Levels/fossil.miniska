@@ -83,14 +83,14 @@ take = function(flag: string, x: int, y: int) : bool do
 	if Abilities.dig() == false
 		GameDialog.message("Une pierre en spirale, prise dans la roche. Impossible de la dégager à mains nues.")
 		if Notes.remember("fossile_" + (x: string) + "_" + (y: string))
-			GameDialog.message("(Noté dans le Carnet : de quoi la dégager, et un Pokémon de type Sol.)")
+			GameDialog.message("(Noté dans le Carnet : de quoi la dégager, et un {creature} de type Sol.)")
 		end
 		return false
 	end
 	Carnet.claim(flag)
 	Engine.setVariable("fossile_" + (x: string) + "_" + (y: string), 1)
 	Bag.add(Fossil, 1)
-	GameDialog.message("La truelle gratte, le Pokémon creuse : une pierre en spirale se détache...¤Tu as trouvé : " + Bag.name(Fossil) + " !")
+	GameDialog.message("La truelle gratte, le {creature} creuse : une pierre en spirale se détache...¤Tu as trouvé : " + Bag.name(Fossil) + " !")
 	return true
 end
 

@@ -64,12 +64,12 @@ use = function(x: int, y: int) do
 	if Abilities.breaks() == false
 		GameDialog.message("Un rocher fendu ferme un creux dans la falaise.")
 		if Notes.remember(name(x, y))
-			GameDialog.message("(Noté dans le Carnet : de quoi le briser, et un Pokémon de type Combat ou Roche.)")
+			GameDialog.message("(Noté dans le Carnet : de quoi le briser, et un {creature} de type Combat ou Roche.)")
 		end
 		return
 	end
 	Audio.sound("break_boulder")
-	GameDialog.message("Le marteau frappe la fente, le Pokémon pousse : le rocher éclate.")
+	GameDialog.message("Le marteau frappe la fente, le {creature} pousse : le rocher éclate.")
 	Engine.setVariable(name(x, y), 1)
 	rock = Engine.entity(name(x, y))
 	if Engine.exists(rock)

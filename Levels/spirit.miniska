@@ -39,13 +39,13 @@ use = function(x: int, y: int) do
 	if Abilities.spirits() == false
 		GameDialog.message("Une pierre levée, couverte de traits effacés. Elle semble attendre quelque chose.")
 		if Notes.remember(name(x, y))
-			GameDialog.message("(Noté dans le Carnet : un pendule, et un Pokémon de type Psy ou Spectre.)")
+			GameDialog.message("(Noté dans le Carnet : un pendule, et un {creature} de type Psy ou Spectre.)")
 		end
 		return
 	end
 	Carnet.claim(name(x, y))
 	Engine.setVariable(name(x, y), 1)
-	GameDialog.message("Le pendule tourne, ton Pokémon ferme les yeux. Un esprit s'éveille dans la pierre : « " + saying + " »")
+	GameDialog.message("Le pendule tourne, ton {creature} ferme les yeux. Un esprit s'éveille dans la pierre : « " + saying + " »")
 	Map.paint(Paints)
 	GameDialog.message("Autour de la pierre, le pays reprend ses couleurs.")
 end

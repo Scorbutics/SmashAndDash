@@ -48,6 +48,15 @@ namespace packs {
 	// The packs in play (Use), the base first
 	const std::vector<Pack>& InPlay();
 
+	// The words of the packs (Data/Ui/lexicon.ini [Words], the top pack's) : "{creature}" in a text is the word "creature" of the
+	// lexicon. Filled into the scripts and the data as they are read (Use : ska::Assets::filter), so wrapped and measured as shown ;
+	// a key the lexicon does not have is left as it is
+	std::string Fill(const std::string& text, const std::vector<std::pair<std::string, std::string>>& words);
+	// The words of a lexicon file
+	std::vector<std::pair<std::string, std::string>> Words(const std::optional<std::string>& lexicon);
+	// A word of the lexicon in play (the C++ texts the player reads) ; the key itself when there is none
+	std::string Word(const std::string& key);
+
 	// The packs a save is played with ([World] packs of its trainer.ini : their ids, "," between, the base not among them) : those it
 	// had ("before"), then those in play it did not have. Once a pack has been played, the save may hold what it adds
 	std::string Record(const std::vector<Pack>& inPlay, const std::string& before);

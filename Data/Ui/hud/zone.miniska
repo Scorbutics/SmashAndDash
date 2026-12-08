@@ -17,7 +17,7 @@ end
 
 build = function(name: string, season: int, level: int, painted: int) : bool do
 	wide = 460
-	line = seasonName(season) + "Pokémon sauvages : niveau " + (level: string) + " environ"
+	line = seasonName(season) + "{Creatures} sauvages : niveau " + (level: string) + " environ"
 	if painted >= 0
 		wide = 560
 		line = line + "    peint à " + (painted: string) + " %"

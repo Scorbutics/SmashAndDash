@@ -6,6 +6,6 @@ binary.unknown 0
 words.code 1169
 words.docs 94
 words.other 8
-words.scripts 903
-words.tests 190
+words.scripts 818
+words.tests 159
 words.tools 840

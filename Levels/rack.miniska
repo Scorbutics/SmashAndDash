@@ -36,14 +36,14 @@ end
 
 use = function() do
 	if Party.size() == 0
-		GameDialog.message("Des toiles vierges, posées les unes contre les autres. Les Pokémon qui ne voyagent pas avec toi y attendront.")
+		GameDialog.message("Des toiles vierges, posées les unes contre les autres. Les {creatures} qui ne voyagent pas avec toi y attendront.")
 		return
 	end
 	count = Party.boxSize()
 	if count == 0
-		GameDialog.message("Des toiles vierges. Un Pokémon de ton équipe pourrait s'y reposer.")
+		GameDialog.message("Des toiles vierges. Un {creature} de ton équipe pourrait s'y reposer.")
 	else
-		GameDialog.message("Des toiles posées les unes contre les autres : " + (count: string) + " Pokémon y attendent.")
+		GameDialog.message("Des toiles posées les unes contre les autres : " + (count: string) + " {creatures} y attendent.")
 	end
 	Pc.open()
 end

@@ -127,11 +127,11 @@ enter = function(player: int, direction: int) do
 		if told == false
 			told = true
 			if carrier()
-				GameDialog.message("Ton Pokémon pourrait te porter, mais il lui faudrait un harnais. On dit qu'un gardien, au fond d'une grotte, en garde un...")
+				GameDialog.message("Ton {creature} pourrait te porter, mais il lui faudrait un harnais. On dit qu'un gardien, au fond d'une grotte, en garde un...")
 			else if harness()
-				GameDialog.message("Le harnais est prêt. Il manque un Pokémon de type Eau pour le porter.")
+				GameDialog.message("Le harnais est prêt. Il manque un {creature} de type Eau pour le porter.")
 			else
-				GameDialog.message("L'eau est profonde... Il faudrait un Pokémon de type Eau, et un harnais pour le monter. Ou une barque.")
+				GameDialog.message("L'eau est profonde... Il faudrait un {creature} de type Eau, et un harnais pour le monter. Ou une barque.")
 			end
 		end
 		return

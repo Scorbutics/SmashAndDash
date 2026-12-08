@@ -485,7 +485,7 @@ closed = function(faction: int) : string do
 		return "La porte de la forge reste close. Seul un Compagnon des Forges, ou de leurs rivaux, pourrait défier leur maître."
 	end
 	if Party.level(0) < Faction.Worthy
-		return "La chaleur te repousse. Il te faudrait un Pokémon de niveau " + (Faction.Worthy: string) + " en tête."
+		return "La chaleur te repousse. Il te faudrait un {creature} de niveau " + (Faction.Worthy: string) + " en tête."
 	end
 	return ""
 end
@@ -572,7 +572,7 @@ helper = function(dungeon: string, type: string) : string do
 		end
 	end
 	if Engine.variable(dungeon + "_help_" + type) != 0
-		return "Le Pokémon du nid"
+		return "Le {creature} du nid"
 	end
 	return ""
 end
@@ -1022,7 +1022,7 @@ use = function(args: string[]) do
 			Loot.give(Loot.big(dungeon), "Le coffre contient 300 pièces et :")
 		end
 	else if what == "nest"
-		GameDialog.message("Un Pokémon garde son nid. Il vous défie !")
+		GameDialog.message("Un {creature} garde son nid. Il vous défie !")
 		if fight(args, "ordinary", (args[7]: int) + Map.harder())
 			Engine.setVariable(dungeon + "_help_" + args[8], 1)
 			finish(args)

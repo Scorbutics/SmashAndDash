@@ -205,7 +205,7 @@ end
 healing = function() : bool do
 	if Carnet.claimed(LESSONS[3]) == false
 		GameDialog.message("Le centre est tout près, sous son enseigne orange. Entre et parle à l'infirmière, au comptoir.")
-		GameDialog.message("Elle soigne ton équipe et sauvegarde ; près du comptoir, des toiles gardent les Pokémon qui ne voyagent pas avec toi. Puis reviens.")
+		GameDialog.message("Elle soigne ton équipe et sauvegarde ; près du comptoir, des toiles gardent les {creatures} qui ne voyagent pas avec toi. Puis reviens.")
 		return false
 	end
 	GameDialog.message("Tu connais le chemin. Aucune blessure ne résiste à l'eau, ni à l'infirmière.")
@@ -449,11 +449,11 @@ end
 # The edge of the village : the trainer stays in it until the start is over (GridMovementSystem)
 fence = function() do
 	if Carnet.claimed(LESSONS[0]) == false
-		GameDialog.message("Sans pinceau ni Pokémon, le croquis s'arrête ici. Les quatre maîtres t'attendent à l'atelier, près du tableau.")
+		GameDialog.message("Sans pinceau ni {creature}, le croquis s'arrête ici. Les quatre maîtres t'attendent à l'atelier, près du tableau.")
 	else if ready() == false
 		GameDialog.message("Pas encore : il te reste " + ((4 - lessons()): string) + " leçon(s) auprès des maîtres de l'atelier.")
 	else
-		GameDialog.message("Un dernier coup de pinceau sur une toile de l'atelier, et ton premier Pokémon partira avec toi.")
+		GameDialog.message("Un dernier coup de pinceau sur une toile de l'atelier, et ton premier {creature} partira avec toi.")
 	end
 end
 

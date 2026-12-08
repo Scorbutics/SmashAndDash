@@ -51,7 +51,7 @@ run = function(args: string[]) do
 	Test.equal((S.teach(0): string), "true", "painted")
 	GameDialog.answer(true)
 	Test.equal((S.teach(1): string), "false", "missed once")
-	Test.equal((Party.size(): string), "0", "the Pokemon lent went back")
+	Test.equal((Party.size(): string), "0", "the creature lent went back")
 	GameDialog.answer(true)
 	Test.equal((S.teach(1): string), "true", "missed twice : learned")
 	GameDialog.answer(true)

@@ -102,7 +102,7 @@ message = function(step: string, name: string) : string do
 		when "won" then the(name) + " a été battu."
 		when "captured" then caughtLine(name)
 		when "fled" then "Vous prenez la fuite !"
-		else "Votre Pokémon est K.O."
+		else "Votre {creature} est K.O."
 	end
 end
 

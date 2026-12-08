@@ -8,7 +8,7 @@ Ui = import "wd:Data/Ui/ui"
 Columns = 6
 Rows = 5
 PageSize = Columns * Rows
-NeedsOne = "Il te faut un Pokémon en état de se battre."
+NeedsOne = "Il te faut un {creature} en état de se battre."
 
 # The items of the screen : their side and place
 Cell = function(inBox: bool, at: int): var do
@@ -126,7 +126,7 @@ describe = function(area: int, width: int, height: int) do
 	key = Screen.focused()
 	y = height - 42
 	if cells.has(key) == false
-		Ui.note(area, "Aucun Pokémon ici.", 18, "graphite", "left", 332, y)
+		Ui.note(area, "Aucun {creature} ici.", 18, "graphite", "left", 332, y)
 		return
 	end
 	cell = cells[key]

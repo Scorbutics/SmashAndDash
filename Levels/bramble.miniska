@@ -59,12 +59,12 @@ use = function(x: int, y: int) do
 	if Abilities.cut() == false
 		GameDialog.message("Des ronces épaisses ferment une clairière. Il y a quelque chose au milieu...")
 		if Notes.remember(name(x, y))
-			GameDialog.message("(Noté dans le Carnet : de quoi couper les ronces, et un Pokémon de type Plante.)")
+			GameDialog.message("(Noté dans le Carnet : de quoi couper les ronces, et un {creature} de type Plante.)")
 		end
 		return
 	end
 	Audio.sound("cut_bramble")
-	GameDialog.message("La serpe tranche, le Pokémon Plante écarte les tiges : les ronces tombent.")
+	GameDialog.message("La serpe tranche, le {creature} Plante écarte les tiges : les ronces tombent.")
 	Engine.setVariable(name(x, y), 1)
 	for(k = 0
 	 k < 8

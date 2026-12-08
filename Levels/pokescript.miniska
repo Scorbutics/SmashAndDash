@@ -8,19 +8,19 @@ Carnet = import "bind:game.carnet"
 Bag = import "bind:game.inventory"
 
 run = function(args: string[]) do
-	GameDialog.message("Bienvenue au centre Pokémon !")
+	GameDialog.message("Bienvenue au centre {creature} !")
 	Start.visited()
 	if Party.size() == 0
-		GameDialog.message("Tu n'as pas encore de Pokémon ? Quand tu en auras, je les soignerai ici. Les toiles, là-bas, gardent ceux que ton équipe ne peut pas porter.")
+		GameDialog.message("Tu n'as pas encore de {creature} ? Quand tu en auras, je les soignerai ici. Les toiles, là-bas, gardent ceux que ton équipe ne peut pas porter.")
 		return
 	end
-	GameDialog.message("Je vais soigner tes Pokémon.")
+	GameDialog.message("Je vais soigner tes {creatures}.")
 	for(i = 0
 	 i < 6
 	 i = i + 1) do
 		Party.heal(i, 999)
 	end
-	GameDialog.message("Tes Pokémon sont soignés. Merci de ton attente !")
+	GameDialog.message("Tes {creatures} sont soignés. Merci de ton attente !")
 	# (The fossils : at the easel of the workshop, Levels/revive.miniska)
 	if Bag.count(Revive.Fossil) > 0 && Carnet.claim("fossile_montre")
 		GameDialog.message("Un fossile ? Ici on soigne les vivants. Au chevalet de l'atelier, un pigment lui rendrait ses couleurs.")

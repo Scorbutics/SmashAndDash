@@ -11,7 +11,7 @@ Names = ["Printemps", "Été", "Automne", "Hiver"]
 Region = 320
 
 # What a season does where it reigns (SCRIPTING.md "The seasons") : told when a Croquis teaches its colour (Levels/croquis.miniska)
-LESSONS = ["Le printemps réveille les rives : là où il règne, des Pokémon remontent sur les berges.",
+LESSONS = ["Le printemps réveille les rives : là où il règne, des {creatures} remontent sur les berges.",
 	"L'été boit les eaux peu profondes : là où il règne, leur lit se découvre, ses terriers... et parfois un fossile.",
 	"L'automne couvre le sol : là où il règne, des tas de feuilles cachent des trouvailles. Fouille-les.",
 	"L'hiver fige l'eau : là où il règne, on marche sur la glace, mais on n'y nage plus."]

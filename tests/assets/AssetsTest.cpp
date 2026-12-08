@@ -266,3 +266,26 @@ TEST_CASE("[Packs] a save keeps the packs it was played with, and is not played 
 	CHECK(packs::Missing("kanto", { base, kanto, johto }).empty());
 	CHECK(packs::Missing("", { base }).empty());
 }
+
+TEST_CASE("[Packs] the words of the lexicon filled into a text ; another brace left as it is") {
+	const auto words = packs::Words(std::optional<std::string>{ "; a note\n[Words]\ncreature = lavis\nCreatures=Lavis\n[Other]\nno=yes\n" });
+	REQUIRE(words.size() == 2);
+	CHECK(packs::Fill("Un {creature} sauvage ! {Creatures} et {creature}.", words) == "Un lavis sauvage ! Lavis et lavis.");
+	CHECK(packs::Fill("{no} { } {creature", words) == "{no} { } {creature");
+	CHECK(packs::Fill("x = { a = 1 } -- {creature}}", words) == "x = { a = 1 } -- lavis}");
+	CHECK(packs::Fill("", words).empty());
+	CHECK(packs::Words(std::nullopt).empty());
+}
+
+TEST_CASE("[Assets] a filter changes what is read, for the paths it chooses") {
+	const auto layered = Layered{};
+	ska::Assets::filter([](const std::string& path, std::string& content) {
+		if (path.size() > 4 && path.substr(path.size() - 4) == ".ini") {
+			content = "filtered " + content;
+		}
+	});
+	CHECK(ska::Assets::read("Data/a.ini") == std::optional<std::string>{ "filtered base" });
+	CHECK(ska::Assets::read("Data/base.txt") == std::optional<std::string>{ "only in the base" });
+	ska::Assets::filter(nullptr);
+	CHECK(ska::Assets::read("Data/a.ini") == std::optional<std::string>{ "base" });
+}

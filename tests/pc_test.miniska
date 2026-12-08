@@ -29,7 +29,7 @@ run = function(args: string[]) do
 	Screen.does("choose", "0")
 	Pc.open()
 	Test.equal(Storage.names(false), "B !C ", "nothing is done")
-	Test.equal(last(), "Il te faut un Pokémon en état de se battre.", "it is told why")
+	Test.equal(last(), "Il te faut un {creature} en état de se battre.", "it is told why")
 	Screen.does("choose", "t1")
 	Screen.does("choose", "0")
 	Pc.open()

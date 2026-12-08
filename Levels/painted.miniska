@@ -60,7 +60,7 @@ reward = function(x: int, y: int, reached: int) do
 		Map.paint(0)
 		Bag.add(2, 10)
 		Bag.earn(4000)
-		GameDialog.message("La région a retrouvé toutes ses couleurs ! Vous recevez 10 " + Bag.name(2) + " et 4000 pièces.¤Attiré par elles, un Pokémon rare s'approche...")
+		GameDialog.message("La région a retrouvé toutes ses couleurs ! Vous recevez 10 " + Bag.name(2) + " et 4000 pièces.¤Attiré par elles, un {creature} rare s'approche...")
 		Battle.spawnGraded(visitor(x, y), Party.level(0), "alpha")
 	end
 	if paint.size() > 0

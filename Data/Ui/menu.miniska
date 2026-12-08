@@ -28,11 +28,11 @@ SketchTab = 3
 OptionsTab = 4
 CloseTab = 5
 TabNames = ["Équipe", "Sac", "Carnet", "Esquisses", "Options", "Fermer"]
-TabDetails = ["Vos Pokémon", "Vos objets", "Vos rencontres", "Le son, l'affichage, rentrer", "Retour au jeu"]
+TabDetails = ["Vos {creatures}", "Vos objets", "Vos rencontres", "Le son, l'affichage, rentrer", "Retour au jeu"]
 SettingNames = ["Volume général", "Musique", "Effets sonores", "Météo", "Brouillard"]
 Settable = ["master", "music", "sound", "weather", "fog"]
 Columns = 4
-NeedsOne = "Il te faut un Pokémon en état de se battre."
+NeedsOne = "Il te faut un {creature} en état de se battre."
 
 # An item of the screen : what it is, its place
 Entry = function(kind: string, at: int): var do
@@ -220,7 +220,7 @@ end
 # The right page : one of the team
 memberPage = function(area: int, x: int, w: int, h: int, index: int) do
 	if index >= Storage.size(false)
-		Ui.note(area, "Aucun Pokémon dans l'équipe.", 20, "graphite", "center", x + w / 2, h / 2)
+		Ui.note(area, "Aucun {creature} dans l'équipe.", 20, "graphite", "center", x + w / 2, h / 2)
 		return
 	end
 	types = Storage.types(false, index)
@@ -303,9 +303,9 @@ bagPage = function(area: int, w: int, h: int, chosen: int) do
 	lines = Screen.paragraph(area, Bag.description(item), Math.max(12, (detail - 20) / 10), 24, 16, "ink", x + 10, 74)
 	use = ""
 	if Items.kind(item) == "heal"
-		use = "Soigne un Pokémon de l'équipe."
+		use = "Soigne un {creature} de l'équipe."
 	else if Items.kind(item) == "ball"
-		use = "Se lance sur un Pokémon sauvage, en combat."
+		use = "Se lance sur un {creature} sauvage, en combat."
 	else if Items.outdoors(item)
 		use = "S'utilise dehors."
 	end
@@ -644,7 +644,7 @@ hintFor = function(kind: string): string do
 		when "bag" then "W S : choisir    Entrée : utiliser    Échap : retour"
 		when "option" then "W S : choisir    A D : régler    Échap : retour"
 		when "home" then "W S : choisir    Entrée : rentrer    Échap : retour"
-		when "page" then "W S : une page    D / Entrée : ses Pokémon    Échap : retour"
+		when "page" then "W S : une page    D / Entrée : ses {creatures}    Échap : retour"
 		when "route" then "W S : une page    D / Entrée : plus loin, plus près    Échap : retour"
 		when "notes" then "W S : une page    Échap : retour"
 		when "cell" then "W S A D : choisir    Entrée : sa page    Échap : retour"
@@ -823,7 +823,7 @@ summary = function(start: int) do
 		Screen.clear()
 		area = Screen.item(0, "close", "sheet", "sheet", 40, 255, (Screen.width() - w) / 2, 20, w, h)
 		memberPage(area, 0, w, h, index)
-		Ui.note(0, "A D : autre Pokémon    Échap : retour", 17, "ink", "center", Screen.width() / 2, Screen.height() - 36)
+		Ui.note(0, "A D : autre {creature}    Échap : retour", 17, "ink", "center", Screen.width() / 2, Screen.height() - 36)
 		event = Screen.wait()
 		if event[0] == "edge" && (event[1] == "left" || event[1] == "up")
 			index = (index + count - 1) % count
@@ -896,7 +896,7 @@ useItem = function(item: int) do
 		Screen.clear()
 		boxH = Math.min(h * 2 / 3, 50 + count * 48)
 		box = Screen.panel(0, "sheet", 40, 255, x - 8, 70 + h / 3, w + 16, boxH + 30)
-		Ui.title(box, "Sur quel Pokémon ?", 20, "ink", "left", 26, 16)
+		Ui.title(box, "Sur quel {creature} ?", 20, "ink", "left", 26, 16)
 		i = 0
 		while i < count do
 			row = Screen.item(box, (i: string), "", "", 10, 255, 16, 50 + i * 48, w - 16, 46)
@@ -1013,7 +1013,7 @@ speciesPage = function(start: int) do
 				Ui.note(sheet, "Capturez-le pour peindre sa page.", 18, "seal", "left", x, sh - 50)
 			end
 		end
-		Ui.hint("A D : autre Pokémon    Échap : retour")
+		Ui.hint("A D : autre {creature}    Échap : retour")
 		event = Screen.wait()
 		if event[0] == "edge" && (event[1] == "left" || event[1] == "up")
 			k = (k + species.size() - 1) % species.size()
