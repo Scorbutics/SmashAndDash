@@ -1,0 +1,47 @@
+# The table of the types : how much a skill of a type hurts a chromis of a type (percents), when it is not 100 (the keys :
+# Data/Types/types.miniska). Each pack its own (packs/<pack>/Data/Types/chart.miniska) : read by Data/Battle/rules.miniska.
+# Chart = import "wd:Data/Types/chart"
+chart = [:]: int
+relation = function(attack: string, defenders: string[], percent: int) do
+	defenders | (defender) do
+		chart[attack + ">" + defender] = percent
+	end
+end
+
+# The elements : what everyone knows (fire burns the plants, water puts it out...)
+relation("fire", ["grass", "ice", "bug"], 200)
+relation("fire", ["fire", "water", "rock"], 50)
+relation("water", ["fire", "ground", "rock"], 200)
+relation("water", ["water", "grass"], 50)
+relation("grass", ["water", "ground", "rock"], 200)
+relation("grass", ["fire", "grass", "flying", "bug", "poison"], 50)
+relation("electric", ["water", "flying"], 200)
+relation("electric", ["electric", "grass", "ground"], 50)
+relation("ice", ["grass", "flying", "ground", "dragon"], 200)
+relation("ice", ["fire", "water", "ice"], 50)
+# (The only immunity : the wind is not touched by the earth)
+relation("ground", ["fire", "electric", "poison", "rock"], 200)
+relation("ground", ["grass"], 50)
+relation("ground", ["flying"], 0)
+relation("rock", ["fire", "ice", "flying", "bug"], 200)
+relation("rock", ["fight", "ground"], 50)
+relation("flying", ["grass", "bug", "fight"], 200)
+relation("flying", ["electric", "rock"], 50)
+relation("bug", ["grass", "mind"], 200)
+relation("bug", ["fire", "flying", "fight"], 50)
+relation("poison", ["grass"], 200)
+relation("poison", ["poison", "ground", "rock", "ghost"], 50)
+relation("fight", ["plain", "rock", "ice"], 200)
+relation("fight", ["flying", "bug", "poison", "mind"], 50)
+relation("dragon", ["dragon"], 200)
+
+# The painter's cycle : the ink covers the light, the light shows the shadow, the shadow swallows the spirit, the spirit moves the
+# ink ; each one holds against its own
+relation("plain", ["light"], 200)
+relation("light", ["ghost"], 200)
+relation("ghost", ["mind"], 200)
+relation("mind", ["plain", "fight", "poison"], 200)
+relation("plain", ["plain"], 50)
+relation("light", ["light"], 50)
+relation("ghost", ["ghost"], 50)
+relation("mind", ["mind"], 50)

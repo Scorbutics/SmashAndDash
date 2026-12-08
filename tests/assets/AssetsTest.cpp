@@ -130,6 +130,12 @@ TEST_CASE("[Assets] the packs : a file read from the top pack that has it, else 
 	CHECK(ska::Assets::resolve("./Data/new.txt") == "packs/one/Data/new.txt");
 	CHECK(ska::Assets::resolve("Data/base.txt") == "Data/base.txt");
 	CHECK(ska::Assets::resolve("Data/none.txt") == "Data/none.txt");
+	// (An absolute path in the game is one of its files, in the packs too : a script imported "wd:" ; out of it, the file itself)
+	const auto here = std::filesystem::current_path().generic_string();
+	CHECK(ska::Assets::read(here + "/Data/a.ini") == std::optional<std::string>{ "two" });
+	CHECK(ska::Assets::resolve(here + "/Data/new.txt") == "packs/one/Data/new.txt");
+	CHECK(ska::Assets::resolve(here + "/Data/base.txt") == here + "/Data/base.txt");
+	CHECK(ska::Assets::resolve("/elsewhere/Data/a.ini") == "/elsewhere/Data/a.ini");
 	CHECK(ska::Assets::exists("Data/new.txt"));
 	CHECK(ska::Assets::exists("Data/Monsters/1001.ini"));
 	CHECK_FALSE(ska::Assets::exists("Data/none.txt"));
@@ -200,12 +206,14 @@ TEST_CASE("[Assets] the packs : one that replaces cuts the merged files and fold
 	CHECK(ska::Assets::read("Data/base.txt") == std::optional<std::string>{ "only in the base" });
 }
 
-TEST_CASE("[Assets] the packs : an absolute path is the file itself") {
+TEST_CASE("[Assets] the packs : an absolute path out of the game is the file itself") {
 	const auto layered = Layered{};
 	ska::Assets::layer(Over({ "packs/one" }));
-	const auto absolute = (std::filesystem::current_path() / "Data/a.ini").string();
+	const auto absolute = (std::filesystem::temp_directory_path() / "sad_assets_elsewhere.txt").generic_string();
+	std::ofstream{ absolute } << "elsewhere";
 	CHECK(ska::Assets::resolve(absolute) == absolute);
-	CHECK(ska::Assets::read(absolute) == std::optional<std::string>{ "base" });
+	CHECK(ska::Assets::read(absolute) == std::optional<std::string>{ "elsewhere" });
+	std::filesystem::remove(absolute);
 }
 
 TEST_CASE("[Packs] chosen by SAD_PACKS, else by packs.txt ; none : the base alone") {

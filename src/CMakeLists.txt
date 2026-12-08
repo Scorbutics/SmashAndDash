@@ -127,6 +127,7 @@ set(GAME_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Data/Roster/roles.miniska
 	${GAME_ROOT_DIR}/Data/Types/types.miniska
+	${GAME_ROOT_DIR}/Data/Types/chart.miniska
 	${GAME_ROOT_DIR}/Levels/titles.miniska
 	${GAME_ROOT_DIR}/Levels/season.miniska
 	${GAME_ROOT_DIR}/Levels/hints.miniska
@@ -202,9 +203,11 @@ list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Battle/turn.miniska)
 # The menu of the trainer : started by its cards (MapCards)
 list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Ui/menu.miniska)
 list(REMOVE_ITEM GAME_SCRIPTS ${GAME_SCRIPT_MODULES})
+# The scripts of the packs : the modules they replace (packs/<pack>/Data/Types/chart.miniska...), checked as the base's
+file(GLOB_RECURSE PACK_SCRIPT_MODULES ${GAME_ROOT_DIR}/packs/*.miniska)
 skalang_check_scripts(smash_and_dash_scripts_check
 	SCRIPTS ${GAME_SCRIPTS}
-	MODULES ${GAME_SCRIPT_MODULES}
+	MODULES ${GAME_SCRIPT_MODULES} ${PACK_SCRIPT_MODULES}
 	BIND_DIRECTORIES ${SKA_SCRIPT_TEMPLATES_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/scripts
 	WORKING_DIRECTORY ${GAME_ROOT_DIR})
 

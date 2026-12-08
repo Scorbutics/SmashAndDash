@@ -516,6 +516,7 @@ void ClashSystem::playItem(unsigned int before) {
 				m_stage.sound(BattleSound::ClashShine);
 			} else {
 				turn.result = "free";
+				SLOG(ska::LogLevel::Info) << "Battle : the clash, the wild chromis breaks free";
 				m_stage.sound(BattleSound::BallOpen);
 			}
 			turn.busy = false;
