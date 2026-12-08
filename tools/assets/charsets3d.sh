@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 ids=("$@")
 if [ ${#ids[@]} -eq 0 ]; then
-	ids=($(ls tools/render3d/scenes/monsters | sed -n 's/^\([0-9]*\)\.js$/\1/p' | sort -n) pnj{1..7} pnj{1010..1013} pnj11 pnj900)
+	ids=($( (ls tools/render3d/scenes/monsters tools/render3d/scenes/chromis 2>/dev/null) | sed -n 's/^\([0-9]*\)\.js$/\1/p' | sort -n) pnj{1..7} pnj{1010..1013} pnj11 pnj900)
 fi
 work=build/charsets3d
 for id in "${ids[@]}"; do
@@ -21,7 +21,8 @@ for id in "${ids[@]}"; do
 		pnj11) set -- "items $id no ball=plain" ;;
 		pnj900) set -- "items $id no ball=item" ;;
 		pnj*) set -- "people $id no who=${id#pnj}" ;;
-		*) set -- "monsters/$id $id yes" ;;
+		# (The chromis of the base : scenes/chromis ; the species of a pack : scenes/monsters)
+		*) if [ -f "tools/render3d/scenes/chromis/$id.js" ]; then set -- "chromis/$id $id yes"; else set -- "monsters/$id $id yes"; fi ;;
 		esac
 	fi
 	for entry in "$@"; do

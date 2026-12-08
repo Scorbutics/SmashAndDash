@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The sounds of the world, of the interface, of the battles, the ambiences and the cries of the 151 species, made here (no sample :
+"""The sounds of the world, of the interface, of the battles, the ambiences and the cries of the species, made here (no sample :
 nothing to credit).
 
 The same world as tools/assets/audio.py (its instruments : tools/assets/synth.py) : plucked strings (a koto), a breathy flute (a
@@ -1051,14 +1051,15 @@ VOWELS = {"a": (800, 1200, 2500), "e": (500, 1900, 2600), "i": (300, 2300, 3000)
 def species():
     """Each species : its name, types, weight (kg), the first of its line, its stage in it."""
     data = {}
-    for sid in range(1, 152):
+    folder = os.path.join(ROOT, "Data", "Monsters")
+    for sid in sorted(int(f[:-4]) for f in os.listdir(folder) if f.endswith(".ini") and f[:-4].isdigit()):
         c = configparser.ConfigParser(interpolation=None, strict=False)
         c.read(os.path.join(ROOT, "Data", "Monsters", f"{sid}.ini"), encoding="utf-8")
         weight = (float(c.get("Random", "weight_min", fallback="10")) + float(c.get("Random", "weight_max", fallback="10"))) / 2
         nxt = int(c.get("Evolution", "next_species", fallback="-1"))
         data[sid] = {"name": c.get("Description", "name", fallback=str(sid)), "types": (c.get("Description", "type1", fallback="plain"),
                      c.get("Description", "type2", fallback="none")), "weight": weight, "next": nxt}
-    before = {info["next"]: sid for sid, info in data.items() if 0 < info["next"] <= 151 and info["next"] != sid}
+    before = {info["next"]: sid for sid, info in data.items() if info["next"] in data and info["next"] != sid}
     for sid, info in data.items():
         root, stage = sid, 0
         while root in before and stage < 3:
@@ -1300,7 +1301,7 @@ def job(task):
         channels = loud([cry(int(name), info)], CRY_DB)
         path = os.path.join(out, "Cries", name + ".ogg")
         encode(path, channels, 1)
-        extra = f"  {info['name']} ({'/'.join(t for t in info['types'] if t != 'Aucun')}, {info['weight']:.1f} kg, stage {info['stage']})"
+        extra = f"  {info['name']} ({'/'.join(t for t in info['types'] if t != 'none')}, {info['weight']:.1f} kg, stage {info['stage']})"
     peak = 20 * math.log10(max(abs(s) for c in channels for s in c) + 1e-12)
     return (f"{os.path.relpath(path, out)}  {len(channels[0]) / RATE:.2f} s  {level(channels):.1f} dB  peak {peak:.1f} dB"
             f"  ({time.time() - began:.1f} s){extra}")

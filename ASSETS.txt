@@ -7,6 +7,12 @@
 #   pack <why>       of the Kanto pack : it moves to packs/kanto (the base has its own in its place)
 #   todo <why>       not clean yet : no tool kept to make it again, or inherited (2014 to 2016) : made by a tool, or removed
 
+# --- The chromis of the base (ids 2001 and up : Data/Packs/base.ini) ---
+Sprites/Charsets/2[0-9][0-9][0-9].png       tool tools/assets/charsets3d.sh tools/render3d/scenes/chromis
+Menu/carnet/2[0-9][0-9][0-9].png            tool tools/assets/carnet_images.py tools/render3d/scenes/chromis
+Menu/carnet/2[0-9][0-9][0-9]_sketch.png     tool tools/assets/carnet_images.py tools/render3d/scenes/chromis
+Sounds/Cries/2[0-9][0-9][0-9].ogg           tool tools/assets/sfx.py
+
 # --- The Kanto pack : its species, its balls, what shows them ---
 Sprites/Charsets/[1-9].png                  pack the species of Kanto (tools/render3d/scenes/monsters)
 Sprites/Charsets/[1-9][0-9].png             pack the species of Kanto
