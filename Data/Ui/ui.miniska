@@ -19,6 +19,7 @@ typeColor = function(type: string) : string do
 		when "dark" then "type.dark"
 		when "dragon" then "type.dragon"
 		when "steel" then "type.steel"
+		when "light" then "type.light"
 		else "type.plain"
 	end
 end
