@@ -11,6 +11,46 @@ namespace {
 		}
 		return text.substr(first, text.find_last_not_of(" \t\r\n") - first + 1);
 	}
+
+	// "1-151,160" : 1 to 151, 160 (a part that is not a number nor two : left out)
+	std::vector<packs::Range> Ranges(const std::string& text) {
+		auto ranges = std::vector<packs::Range>{};
+		auto in = std::istringstream{ text };
+		for (auto part = std::string{}; std::getline(in, part, ',');) {
+			part = Trimmed(part);
+			const auto dash = part.find('-', 1);
+			try {
+				const auto first = std::stoi(part.substr(0, dash));
+				const auto last = dash == std::string::npos ? first : std::stoi(part.substr(dash + 1));
+				if (last >= first) {
+					ranges.push_back({ first, last });
+				}
+			} catch (const std::exception&) {
+			}
+		}
+		return ranges;
+	}
+
+	bool Overlap(const std::vector<packs::Range>& a, const std::vector<packs::Range>& b, packs::Range& both) {
+		for (const auto& x : a) {
+			for (const auto& y : b) {
+				if (x.first <= y.last && y.first <= x.last) {
+					both = { std::max(x.first, y.first), std::min(x.last, y.last) };
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	std::string Text(const packs::Range& range) {
+		return range.first == range.last ? std::to_string(range.first) : std::to_string(range.first) + "-" + std::to_string(range.last);
+	}
+
+	std::vector<packs::Pack>& Played() {
+		static auto played = std::vector<packs::Pack>{};
+		return played;
+	}
 }
 
 std::vector<std::string> packs::Roots(const char* asked, const std::optional<std::string>& file) {
@@ -41,8 +81,109 @@ std::vector<std::string> packs::Roots(const char* asked, const std::optional<std
 	return roots;
 }
 
-std::vector<std::string> packs::Use() {
-	auto roots = Roots(std::getenv("SAD_PACKS"), ska::Assets::read("packs.txt"));
-	ska::Assets::layer(roots);
-	return roots;
+packs::Pack packs::Read(const std::string& root, const std::optional<std::string>& ini) {
+	auto pack = Pack{};
+	pack.root = root;
+	auto name = root;
+	while (!name.empty() && (name.back() == '/' || name.back() == '\\')) {
+		name.pop_back();
+	}
+	pack.id = name.substr(name.find_last_of("/\\") + 1);
+	if (!ini) {
+		return pack;
+	}
+	auto in = std::istringstream{ *ini };
+	auto section = std::string{};
+	for (auto line = std::string{}; std::getline(in, line);) {
+		line = Trimmed(line.substr(0, line.find(';')));
+		if (line.empty() || line[0] == '#') {
+			continue;
+		}
+		if (line[0] == '[') {
+			section = Trimmed(line.substr(1, line.find(']') - 1));
+			continue;
+		}
+		const auto equal = line.find('=');
+		if (section != "Pack" || equal == std::string::npos) {
+			continue;
+		}
+		const auto key = Trimmed(line.substr(0, equal));
+		const auto value = Trimmed(line.substr(equal + 1));
+		if (key == "id" && !value.empty()) {
+			pack.id = value;
+		} else if (key == "species") {
+			pack.species = Ranges(value);
+		} else if (key == "items") {
+			pack.items = Ranges(value);
+		} else if (key == "roster") {
+			pack.exclusive = value == "exclusive";
+		}
+	}
+	return pack;
+}
+
+std::vector<std::string> packs::Conflicts(const std::vector<Pack>& packs) {
+	auto conflicts = std::vector<std::string>{};
+	for (auto a = std::size_t{ 0 }; a < packs.size(); a++) {
+		for (auto b = a + 1; b < packs.size(); b++) {
+			auto both = Range{};
+			if (packs[a].id == packs[b].id) {
+				conflicts.push_back("two packs are \"" + packs[a].id + "\" (" + packs[a].root + ", " + packs[b].root + ")");
+			}
+			if (Overlap(packs[a].species, packs[b].species, both)) {
+				conflicts.push_back("the species " + Text(both) + " are both " + packs[a].id + "'s and " + packs[b].id + "'s");
+			}
+			if (Overlap(packs[a].items, packs[b].items, both)) {
+				conflicts.push_back("the items " + Text(both) + " are both " + packs[a].id + "'s and " + packs[b].id + "'s");
+			}
+		}
+	}
+	return conflicts;
+}
+
+std::string packs::OwnerOf(const std::vector<Pack>& packs, const int species) {
+	for (const auto& pack : packs) {
+		for (const auto& range : pack.species) {
+			if (species >= range.first && species <= range.last) {
+				return pack.id;
+			}
+		}
+	}
+	return {};
+}
+
+std::vector<packs::Pack> packs::Use(std::vector<std::string>& errors) {
+	// (Read before the packs are laid : the base's own files)
+	ska::Assets::layer({});
+	auto played = std::vector<Pack>{ Read("", ska::Assets::read("Data/Packs/base.ini")) };
+	played.front().id = played.front().id.empty() ? "base" : played.front().id;
+	for (const auto& root : Roots(std::getenv("SAD_PACKS"), ska::Assets::read("packs.txt"))) {
+		auto pack = Read(root, ska::Assets::read(root + "/pack.ini"));
+		played.push_back(pack);
+		const auto conflicts = Conflicts(played);
+		if (!conflicts.empty()) {
+			played.pop_back();
+			errors.push_back("the pack " + root + " is left out : " + conflicts.front());
+		}
+	}
+	auto merged = std::vector<std::string>{};
+	auto in = ska::Assets::stream("Data/Packs/merge.txt");
+	for (auto line = std::string{}; std::getline(in, line);) {
+		line = Trimmed(line.substr(0, line.find('#')));
+		if (!line.empty()) {
+			merged.push_back(line);
+		}
+	}
+	auto layers = std::vector<ska::Assets::Layer>{};
+	for (auto k = std::size_t{ 1 }; k < played.size(); k++) {
+		layers.push_back({ played[k].root, played[k].exclusive });
+	}
+	ska::Assets::layer(std::move(layers));
+	ska::Assets::merge(std::move(merged));
+	Played() = played;
+	return played;
+}
+
+const std::vector<packs::Pack>& packs::InPlay() {
+	return Played();
 }

@@ -82,6 +82,15 @@ TEST_CASE("[Assets] another reader : every read goes through it, then the folder
 }
 
 namespace {
+	// Packs that replace nothing, the last on top
+	std::vector<ska::Assets::Layer> Over(const std::vector<std::string>& roots) {
+		auto layers = std::vector<ska::Assets::Layer>{};
+		for (const auto& root : roots) {
+			layers.push_back({ root, false });
+		}
+		return layers;
+	}
+
 	// The base and two packs over it, in a folder of their own that is the working directory (the packs lay over relative paths)
 	struct Layered {
 		std::filesystem::path before = std::filesystem::current_path();
@@ -104,6 +113,7 @@ namespace {
 		}
 		~Layered() {
 			ska::Assets::layer({});
+			ska::Assets::merge({});
 			std::filesystem::current_path(before);
 		}
 	};
@@ -111,7 +121,7 @@ namespace {
 
 TEST_CASE("[Assets] the packs : a file read from the top pack that has it, else from the one below, else as given") {
 	const auto layered = Layered{};
-	ska::Assets::layer({ "packs/one", "packs/two/" });
+	ska::Assets::layer(Over({ "packs/one", "packs/two/" }));
 	CHECK(ska::Assets::read("Data/a.ini") == std::optional<std::string>{ "two" });
 	CHECK(ska::Assets::read("./Data/a.ini") == std::optional<std::string>{ "two" });
 	CHECK(ska::Assets::read("Data/new.txt") == std::optional<std::string>{ "new" });
@@ -127,7 +137,7 @@ TEST_CASE("[Assets] the packs : a file read from the top pack that has it, else 
 	CHECK(static_cast<bool>(ska::Assets::stream("Data/a.ini") >> word));
 	CHECK(word == "two");
 	// (The order says which is on top)
-	ska::Assets::layer({ "packs/two", "packs/one" });
+	ska::Assets::layer(Over({ "packs/two", "packs/one" }));
 	CHECK(ska::Assets::read("Data/a.ini") == std::optional<std::string>{ "one" });
 	ska::Assets::layer({});
 	CHECK(ska::Assets::read("Data/a.ini") == std::optional<std::string>{ "base" });
@@ -136,7 +146,7 @@ TEST_CASE("[Assets] the packs : a file read from the top pack that has it, else 
 
 TEST_CASE("[Assets] the packs : a folder lists what all of them hold, sorted, each name once") {
 	const auto layered = Layered{};
-	ska::Assets::layer({ "packs/one", "packs/two" });
+	ska::Assets::layer(Over({ "packs/one", "packs/two" }));
 	CHECK(ska::Assets::list("Data") == std::vector<std::string>{ "Monsters", "a.ini", "base.txt", "list.txt", "new.txt" });
 	CHECK(ska::Assets::list("./Data/Monsters") == std::vector<std::string>{ "1001.ini" });
 	CHECK(ska::Assets::list("Data/none").empty());
@@ -144,15 +154,55 @@ TEST_CASE("[Assets] the packs : a folder lists what all of them hold, sorted, ea
 
 TEST_CASE("[Assets] the packs : each version of a file, the base first, then the packs from the bottom up") {
 	const auto layered = Layered{};
-	ska::Assets::layer({ "packs/one", "packs/two" });
+	ska::Assets::layer(Over({ "packs/one", "packs/two" }));
 	CHECK(ska::Assets::readAll("Data/list.txt") == std::vector<std::string>{ "b\n", "1\n", "2\n" });
 	CHECK(ska::Assets::readAll("Data/new.txt") == std::vector<std::string>{ "new" });
 	CHECK(ska::Assets::readAll("Data/none.txt").empty());
 }
 
+TEST_CASE("[Assets] the packs : a merged file is its versions joined, the base first ; a merged folder what they all hold") {
+	const auto layered = Layered{};
+	ska::Assets::layer(Over({ "packs/one", "packs/two" }));
+	ska::Assets::merge({ "./Data/list.txt", "Data/Monsters/" });
+	CHECK(ska::Assets::read("Data/list.txt") == std::optional<std::string>{ "b\n1\n2\n" });
+	CHECK(ska::Assets::read("./Data/list.txt") == std::optional<std::string>{ "b\n1\n2\n" });
+	auto lines = 0;
+	auto in = ska::Assets::stream("Data/list.txt");
+	for (auto line = std::string{}; std::getline(in, line);) {
+		lines++;
+	}
+	CHECK(lines == 3);
+	// (Not merged : the top one)
+	CHECK(ska::Assets::read("Data/a.ini") == std::optional<std::string>{ "two" });
+}
+
+TEST_CASE("[Assets] the packs : one that replaces cuts the merged files and folders it has, not the others") {
+	const auto layered = Layered{};
+	ska::Assets::merge({ "Data/list.txt", "Data/Monsters", "Data/a.ini" });
+	// (one replaces : its list and the one of two above it, not the base's)
+	ska::Assets::layer(std::vector<ska::Assets::Layer>{ { "packs/one", true }, { "packs/two", false } });
+	CHECK(ska::Assets::read("Data/list.txt") == std::optional<std::string>{ "1\n2\n" });
+	CHECK(ska::Assets::readAll("Data/list.txt") == std::vector<std::string>{ "1\n", "2\n" });
+	CHECK(ska::Assets::list("Data/Monsters") == std::vector<std::string>{ "1001.ini" });
+	// (two replaces : only its own)
+	ska::Assets::layer(std::vector<ska::Assets::Layer>{ { "packs/one", false }, { "packs/two", true } });
+	CHECK(ska::Assets::read("Data/list.txt") == std::optional<std::string>{ "2\n" });
+	CHECK(ska::Assets::read("Data/a.ini") == std::optional<std::string>{ "two" });
+	// (A pack that replaces but has no such file or folder cuts nothing : the base and the packs below it as they are)
+	CHECK(ska::Assets::list("Data/Monsters") == std::vector<std::string>{ "1001.ini" });
+	std::filesystem::create_directories("Data/Monsters");
+	std::ofstream{ "Data/Monsters/1.ini" } << "[Description]";
+	CHECK(ska::Assets::list("Data/Monsters") == std::vector<std::string>{ "1.ini", "1001.ini" });
+	ska::Assets::layer(std::vector<ska::Assets::Layer>{ { "packs/one", true } });
+	CHECK(ska::Assets::list("Data/Monsters") == std::vector<std::string>{ "1001.ini" });
+	ska::Assets::layer(std::vector<ska::Assets::Layer>{ { "packs/two", true } });
+	CHECK(ska::Assets::list("Data/Monsters") == std::vector<std::string>{ "1.ini" });
+	CHECK(ska::Assets::read("Data/base.txt") == std::optional<std::string>{ "only in the base" });
+}
+
 TEST_CASE("[Assets] the packs : an absolute path is the file itself") {
 	const auto layered = Layered{};
-	ska::Assets::layer({ "packs/one" });
+	ska::Assets::layer(Over({ "packs/one" }));
 	const auto absolute = (std::filesystem::current_path() / "Data/a.ini").string();
 	CHECK(ska::Assets::resolve(absolute) == absolute);
 	CHECK(ska::Assets::read(absolute) == std::optional<std::string>{ "base" });
@@ -167,4 +217,38 @@ TEST_CASE("[Packs] chosen by SAD_PACKS, else by packs.txt ; none : the base alon
 	CHECK(packs::Roots(nullptr, file) == std::vector<std::string>{ "packs/kanto", "../johto" });
 	CHECK(packs::Roots("packs/other", file) == std::vector<std::string>{ "packs/other" });
 	CHECK(packs::Roots("", file).empty());
+}
+
+TEST_CASE("[Packs] a pack says its id, the ids it adds, whether it plays alone") {
+	const auto kanto = packs::Read("packs/kanto/", std::optional<std::string>{ "; a note\n[Pack]\nid=kanto\nspecies=1-151, 160\nitems=\nroster=exclusive\n[Other]\nid=no\n" });
+	CHECK(kanto.id == "kanto");
+	CHECK(kanto.root == "packs/kanto/");
+	REQUIRE(kanto.species.size() == 2);
+	CHECK(kanto.species[0].first == 1);
+	CHECK(kanto.species[0].last == 151);
+	CHECK(kanto.species[1].first == 160);
+	CHECK(kanto.species[1].last == 160);
+	CHECK(kanto.items.empty());
+	CHECK(kanto.exclusive);
+	// (No pack.ini : its folder's name, nothing added, merged)
+	const auto plain = packs::Read("../more/johto", std::nullopt);
+	CHECK(plain.id == "johto");
+	CHECK(plain.species.empty());
+	CHECK_FALSE(plain.exclusive);
+}
+
+TEST_CASE("[Packs] two packs never add the same ids ; a species has one owner") {
+	const auto base = packs::Read("", std::optional<std::string>{ "[Pack]\nid=base\nspecies=1001-1999\nitems=100-199" });
+	const auto kanto = packs::Read("packs/kanto", std::optional<std::string>{ "[Pack]\nspecies=1-151" });
+	const auto johto = packs::Read("packs/johto", std::optional<std::string>{ "[Pack]\nspecies=152-251\nitems=200-210" });
+	CHECK(packs::Conflicts({ base, kanto, johto }).empty());
+	const auto greedy = packs::Read("packs/greedy", std::optional<std::string>{ "[Pack]\nspecies=140-160\nitems=150" });
+	const auto conflicts = packs::Conflicts({ base, kanto, greedy });
+	REQUIRE(conflicts.size() == 2);
+	CHECK(conflicts[0] == "the items 150 are both base's and greedy's");
+	CHECK(conflicts[1] == "the species 140-151 are both kanto's and greedy's");
+	CHECK(packs::Conflicts({ base, kanto, kanto }).front() == "two packs are \"kanto\" (packs/kanto, packs/kanto)");
+	CHECK(packs::OwnerOf({ base, kanto, johto }, 25) == "kanto");
+	CHECK(packs::OwnerOf({ base, kanto, johto }, 1001) == "base");
+	CHECK(packs::OwnerOf({ base, kanto, johto }, 300).empty());
 }

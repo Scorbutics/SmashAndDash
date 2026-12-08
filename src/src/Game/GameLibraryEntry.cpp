@@ -31,8 +31,12 @@ SKA_GAME_EXPORT void init() {
 	// The files read through SDL where the platform needs it (the package of an Android app ; SKA_ASSETS=sdl), before any is read
 	ska::UseSDLAssets();
 	// The packs laid over the files (SAD_PACKS, packs.txt : the Kanto pack over the base), before any is read
-	for (const auto& root : packs::Use()) {
-		SLOG_STATIC(ska::LogLevel::Info, PacksTag) << "Pack : " << root;
+	auto errors = std::vector<std::string>{};
+	for (const auto& pack : packs::Use(errors)) {
+		SLOG_STATIC(ska::LogLevel::Info, PacksTag) << "Pack : " << pack.id << (pack.root.empty() ? "" : " (" + pack.root + ")") << (pack.exclusive ? ", played alone" : "");
+	}
+	for (const auto& error : errors) {
+		SLOG_STATIC(ska::LogLevel::Error, PacksTag) << "Pack : " << error;
 	}
 	// The game resources are in the game directory, not in the ska "resources" one
 	ska::SDLFont::DEFAULT_FONT_FILE = "Fonts/FiraSans-Medium.ttf";

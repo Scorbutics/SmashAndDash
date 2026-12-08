@@ -1,0 +1,6 @@
+# The files and folders the packs add to rather than replace (ska::Assets::merge, src/src/Game/Packs/Packs.h) : a file is the
+# versions of the base and of the packs joined, a folder what they all hold ; a pack played alone (roster=exclusive) cuts those
+# below it, for each one it has. A path as the game reads it, from the folder of the game.
+Data/Monsters
+Data/World/spawns.txt
+Data/Battle/spawns.ini

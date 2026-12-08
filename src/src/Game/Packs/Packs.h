@@ -6,10 +6,45 @@
 // The packs laid over the files of the game (ska::Assets::layer) : the Kanto pack over the public base, and others over them, the last
 // one on top (packs/kanto/README.md). Chosen by SAD_PACKS=<folder>[:<folder>...] (";" too), else by the file packs.txt of the game
 // (a folder a line, "#" a note ; kept out of git : what this copy of the game plays) ; none : the base alone. Plain C++.
+//
+// A pack says what it is in <folder>/pack.ini, the base in Data/Packs/base.ini :
+//   [Pack]
+//   id=kanto
+//   species=1-151        the species it adds (their ids its own : no other pack nor the base has them ; "1-151,160")
+//   items=               the items it adds, the same way
+//   roster=exclusive     played alone : the lists the packs add to (Data/Packs/merge.txt) are its own only, those of the base and
+//                        the packs below it cut (when it has that list) ; "merge" (the default) : added to them
+// A file of the base it has too (a picture, a name, an item) it replaces : not an id it adds.
 namespace packs {
+	struct Range {
+		int first = 0;
+		int last = 0;
+	};
+
+	struct Pack {
+		std::string id;
+		std::string root;
+		std::vector<Range> species;
+		std::vector<Range> items;
+		bool exclusive = false;
+	};
+
 	// The folders of the packs, from the bottom one to the top one : those of "asked" (SAD_PACKS) when given, else those of "file"
 	std::vector<std::string> Roots(const char* asked, const std::optional<std::string>& file);
 
-	// The packs of this game laid over its files (SAD_PACKS, packs.txt), before any of them is read ; the folders kept
-	std::vector<std::string> Use();
+	// A pack from its pack.ini (nothing : its folder's name its id, it adds nothing, it merges)
+	Pack Read(const std::string& root, const std::optional<std::string>& ini);
+
+	// Two of them adding the same ids (the base first) : what is wrong, nothing when they agree
+	std::vector<std::string> Conflicts(const std::vector<Pack>& packs);
+
+	// The owner of a species : the id of the pack that adds it ("" : none)
+	std::string OwnerOf(const std::vector<Pack>& packs, int species);
+
+	// The packs of this game laid over its files (SAD_PACKS, packs.txt ; Data/Packs/merge.txt), before any of them is read : the base
+	// first, then those laid over it (a pack whose ids another one below it has is left out, said in "errors")
+	std::vector<Pack> Use(std::vector<std::string>& errors);
+
+	// The packs in play (Use), the base first
+	const std::vector<Pack>& InPlay();
 }
