@@ -5,7 +5,7 @@ style with another, the Kanto pack with its baseline). A battle against a wild c
 - bag : a capture item of the bag used in the real time (Battle.item) : on its way, on the target, its shakes, its end (caught or not) ;
 - recall : its creature called back at the end of a battle won ;
 - clash : a capture item played in a clash (the autoplay plays it first : dev_clash_item, Data/Battle/turn.miniska).
-Two runs compared pixel for pixel : on fresh warm games (tools/case --down first : a game that played other cases has another battle, its
+Two runs compared pixel for pixel : on fresh warm games (tools/case --down first, with the same SAD_PACKS : the warm games of a pack are its own ; a game that played other cases has another battle, its
 AI's timers) ; then only what runs on the real clock differs (the blinking mark of a dialog)."""
 import re
 

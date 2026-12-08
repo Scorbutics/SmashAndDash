@@ -27,7 +27,7 @@ chance = function(event: string) : int do
 end
 
 # The big moments always get their line
-Always = ["start", "knockout", "fainted", "potion", "ball", "low", "super", "bond"]
+Always = ["start", "knockout", "fainted", "potion", "capture", "low", "super", "bond"]
 
 # How long after the last line (milliseconds) this one can be said : the trainer does not talk all the time, but the
 # big moments always get their line
@@ -50,7 +50,7 @@ lines = function(event: string, creature: string, detail: string) : string[] do
 		when "low" then ["Tiens bon, " + creature + " !", "Ne lâche rien, " + creature + " !"]
 		when "dodge" then ["Esquive !", "Bien esquivé !", "Trop lent !"]
 		when "potion" then [detail + " ! Tiens, " + creature + " !", "Courage, " + creature + ", voilà de l'aide !"]
-		when "ball" then [detail + ", go !", "Je te tiens !"]
+		when "capture" then [detail + ", go !", "Je te tiens !"]
 		when "bond" then [creature + ", " + detail + " ! De toutes tes forces !", "Ensemble, " + creature + " ! " + detail + " !", "C'est le moment, " + creature + " ! " + detail + " !"]
 		when "opening" then ["Une ouverture ! Vas-y !"]
 		when "knockout" then ["Bravo, " + creature + " !", "On a gagné !", "Bien joué, " + creature + " !"]

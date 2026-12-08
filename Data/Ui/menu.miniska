@@ -304,7 +304,7 @@ bagPage = function(area: int, w: int, h: int, chosen: int) do
 	use = ""
 	if Items.kind(item) == "heal"
 		use = "Soigne un {creature} de l'équipe."
-	else if Items.kind(item) == "ball"
+	else if Items.kind(item) == "capture"
 		use = "Se lance sur un {creature} sauvage, en combat."
 	else if Items.outdoors(item)
 		use = "S'utilise dehors."
@@ -947,7 +947,7 @@ useBag = function(index: int) do
 		else
 			focusOn("bag", Math.min(index, left - 1))
 		end
-	else if Items.kind(item) == "ball"
+	else if Items.kind(item) == "capture"
 		Screen.notice("Elle se lance pendant un combat.")
 	else if Items.outdoors(item)
 		planting = item

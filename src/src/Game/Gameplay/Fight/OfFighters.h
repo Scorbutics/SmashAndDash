@@ -14,14 +14,14 @@ class OfFighters : public Base {
 protected:
 	explicit OfFighters(ska::EntityManager& entityManager) : Base(entityManager) {}
 
-	// In the battle and able to fight : one of this system, hit points left, neither K.O. nor in a ball
+	// In the battle and able to fight : one of this system, hit points left, neither K.O. nor in a vessel
 	bool standing(ska::EntityId entity) const {
 		const auto& processed = this->getEntities();
 		if (processed.find(entity) == processed.end()) {
 			return false;
 		}
 		const auto& fighter = this->m_componentAccessor.template get<FighterComponent>(entity);
-		return !fighter.knockedOut && !fighter.inBall && this->m_componentAccessor.template get<BattleComponent>(entity).hp > 0;
+		return !fighter.knockedOut && !fighter.inVessel && this->m_componentAccessor.template get<BattleComponent>(entity).hp > 0;
 	}
 
 	// The middle of its body (a system with the position and the hitbox)

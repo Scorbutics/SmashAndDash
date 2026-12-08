@@ -164,7 +164,7 @@ private:
 	mutable std::vector<const ska::Tileset*> m_sheets;
 	// The tilesets without the ground in the tiles that stand (cutGround), when they could be made
 	mutable std::map<int, ska::Texture> m_standingTiles;
-	mutable ska::Texture m_ballTexture;
+	mutable ska::Texture m_vesselTexture;
 	mutable ska::Texture m_burstTexture;
-	mutable bool m_ballLoaded = false;
+	mutable bool m_vesselLoaded = false;
 };

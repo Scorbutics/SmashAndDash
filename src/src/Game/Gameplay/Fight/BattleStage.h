@@ -40,7 +40,7 @@ enum class BattleSound {
 	ClashImpact, ClashWoosh, ClashShatter, ClashVersus, ClashSwoosh, ClashLand, ClashRound, ClashShine, ClashAttack, ClashHit,
 	ClashKnockOut, ClashCursor, ClashSelect,
 	// A capture item in a clash : thrown, the chromis goes in, it drops, it shakes, caught, it breaks free
-	BallThrow, BallIn, BallDrop, BallShake, BallCaught, BallOpen,
+	BallThrow, VesselIn, VesselDrop, BallShake, BallCaught, BallOpen,
 	// A battle starts (the encounter) ; the bond (BondSystem) : the cut-in, the ring that closes, a perfect press, the skill
 	// that goes
 	Encounter, BondStart, BondCharge, BondPerfect, BondRelease,
@@ -100,7 +100,7 @@ struct BattleItemSlot {
 };
 
 // Something that happened in a battle, for the trainer who comments it (TrainerCoachSystem, Data/Battle/lines.miniska) :
-// "hit", "super", "weak" (the chromis of the player touches), "hurt" (it is hit), "potion", "ball" (an item : its name)
+// "hit", "super", "weak" (the chromis of the player touches), "hurt" (it is hit), "potion", "capture" (an item : its name)
 struct BattleCue {
 	std::string event;
 	std::string detail;
@@ -232,18 +232,18 @@ struct BattleTurn {
 	// The opponent held at its floor (BattleStage::clashFloor) : it breaks free of the clash (the script leaves : Clash.escaped)
 	bool escaped = false;
 	// The action played is an item of the bag (-1 : a skill) : a healing item (the hit points given), a capture item thrown at
-	// the opponent (its shakes, caught). The ball : it flies, the chromis goes in, the ball drops, then each shake
+	// the opponent (its shakes, caught). The vessel : it flies, the chromis goes in, the vessel drops, then each shake
 	int item = -1;
 	int healed = 0;
-	bool ball = false;
+	bool vessel = false;
 	int shakes = 0;
 	bool caught = false;
-	static constexpr unsigned int BallFlight = 550;
-	static constexpr unsigned int BallIn = 900;
-	static constexpr unsigned int BallDrop = 1250;
+	static constexpr unsigned int VesselFlight = 550;
+	static constexpr unsigned int VesselIn = 900;
+	static constexpr unsigned int VesselDrop = 1250;
 	static constexpr unsigned int ShakeTime = 700;
-	// The ball has shaken : caught, or it breaks free
-	unsigned int ballEnd() const { return BallDrop + static_cast<unsigned int>(shakes) * ShakeTime + 350; }
+	// The vessel has shaken : caught, or it breaks free
+	unsigned int vesselEnd() const { return VesselDrop + static_cast<unsigned int>(shakes) * ShakeTime + 350; }
 	// The action played is its status hurting the target (poison, burn, leech : at the end of a round) : no attack, a
 	// small hit
 	bool tick = false;

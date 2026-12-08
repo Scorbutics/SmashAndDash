@@ -27,7 +27,7 @@ private:
 	CustomEntityManager& m_entityManager;
 	Path m_path;
 	ska::Point<float>& m_landing;
-	ska::EntityId m_ball = 0;
+	ska::EntityId m_vessel = 0;
 	bool m_thrown = false;
 	unsigned int m_thrownAt = 0;
 	unsigned int m_openedAt = 0;

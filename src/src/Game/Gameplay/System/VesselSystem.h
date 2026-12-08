@@ -5,8 +5,8 @@
 #include "Graphic/GraphicComponent.h"
 #include "Graphic/AnimatedTexture.h"
 
-// The capture items of the battles (VesselComponent) : the flight on its arc (the ball spins), the bounce where it lands,
-// the opening (the open ball and a burst of light that grows and fades), or its return in the hands of the trainer ;
+// The capture items of the battles (VesselComponent) : the flight on its arc (the vessel spins), the bounce where it lands,
+// the opening (the open vessel and a burst of light that grows and fades), or its return in the hands of the trainer ;
 // a capture : it shakes, then it clicks or opens.
 // Its pictures, its look : the capture style (Capture/CaptureStyle : thrown on an arc, or painted on its target).
 class VesselSystem : public ska::System< ska::RequiredComponent<VesselComponent, ska::PositionComponent, ska::GraphicComponent>, ska::PossibleComponent<>>  {
@@ -21,7 +21,7 @@ public:
 
 	static constexpr unsigned int BounceDuration = 220;
 	static constexpr unsigned int OpenDuration = 650;
-	// A capture : the ball still while the chromis goes in, each shake, the click before it fades
+	// A capture : the vessel still while the chromis goes in, each shake, the click before it fades
 	static constexpr unsigned int ShakeDelay = 500;
 	static constexpr unsigned int ShakeDuration = 700;
 	static constexpr unsigned int CaughtDuration = 900;
@@ -32,7 +32,7 @@ protected:
 private:
 	// Its sprite with its bottom centre on a point of the ground, at a height
 	void place(ska::EntityId entity, ska::Point<float> ground, float height, int width, int spriteHeight);
-	void open(ska::EntityId entity, VesselComponent& ball);
+	void open(ska::EntityId entity, VesselComponent& vessel);
 
 	ska::EntityManager& m_entities;
 	ska::AnimatedTexture m_spin;

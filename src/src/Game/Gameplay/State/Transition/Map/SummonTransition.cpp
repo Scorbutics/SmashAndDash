@@ -18,15 +18,15 @@ bool SummonTransition::run(ska::Task&) {
 		m_thrown = true;
 		const auto [from, to] = m_path();
 		m_landing = to;
-		m_ball = VesselSystem::Throw(m_entityManager, from, to, false);
+		m_vessel = VesselSystem::Throw(m_entityManager, from, to, false);
 		m_thrownAt = now;
 		return true;
 	}
 	// Until it opened, and the chromis comes out
-	if (!m_entityManager.hasComponent<VesselComponent>(m_ball) || now - m_thrownAt >= MaxDuration) {
+	if (!m_entityManager.hasComponent<VesselComponent>(m_vessel) || now - m_thrownAt >= MaxDuration) {
 		return false;
 	}
-	if (!m_entityManager.getComponent<VesselComponent>(m_ball).opened()) {
+	if (!m_entityManager.getComponent<VesselComponent>(m_vessel).opened()) {
 		return true;
 	}
 	if (m_openedAt == 0) {

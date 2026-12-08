@@ -24,7 +24,7 @@ int HealFighter(ska::EntityManager& entities, BattleStage& stage, BattleRules& r
 bool RoomForAnother(WorldState& worldState);
 
 // A capture item thrown at a wild chromis : the dice (rolled by the battle), the chance (the battle rules), the shakes of the
-// ball (3 : caught ; fewer the further the roll was)
+// vessel (3 : caught ; fewer the further the roll was)
 struct CaptureRoll {
 	bool caught = false;
 	int shakes = 0;

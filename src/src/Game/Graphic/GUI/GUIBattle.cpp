@@ -280,7 +280,7 @@ void GUIBattle::renderGround(ska::Renderer& renderer) const {
 	// A ring under each fighter : blue for the player, red for the opponent
 	for (const auto entity : m_stage.fighters) {
 		const auto* state = fighter(entity);
-		if (state == nullptr || !visible(entity) || state->knockedOut || state->inBall) {
+		if (state == nullptr || !visible(entity) || state->knockedOut || state->inVessel) {
 			continue;
 		}
 		const auto drawn = sprite(entity);
@@ -761,7 +761,7 @@ void GUIBattle::renderWorldOverlay(ska::Renderer& renderer) const {
 	if (m_stage.phase() != BattlePhase::Outro) {
 		for (const auto entity : m_stage.fighters) {
 			const auto* state = fighter(entity);
-			if (state == nullptr || state->knockedOut || state->inBall || !visible(entity)) {
+			if (state == nullptr || state->knockedOut || state->inVessel || !visible(entity)) {
 				continue;
 			}
 			const auto drawn = sprite(entity);

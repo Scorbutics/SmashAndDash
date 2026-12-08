@@ -7,7 +7,7 @@
 // A capture item thrown (VesselSystem) : from a point on the ground to another, over an arc. Thrown out, it bounces where
 // it lands and opens (a burst of light : the chromis comes out). Thrown back ("returning" : the recall of a chromis), it
 // disappears in the hands of the trainer. Thrown at a wild chromis ("capture") : it lands, shakes "shakes" times, then it
-// is "caught" (the ball clicks, glows and fades) or it opens (the chromis breaks free).
+// is "caught" (the vessel clicks, glows and fades) or it opens (the chromis breaks free).
 class VesselComponent {
 public:
 	enum class State { Flying, Bouncing, Shaking, Caught, Open, Gone };

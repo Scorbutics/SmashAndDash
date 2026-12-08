@@ -98,7 +98,7 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 			return ska::NodeValue{ false };
 		}
 		const auto& state = entityManager.getComponent<FighterComponent>(*entity);
-		return ska::NodeValue{ !state.knockedOut && !state.inBall && entityManager.getComponent<BattleComponent>(*entity).hp > 0 };
+		return ska::NodeValue{ !state.knockedOut && !state.inVessel && entityManager.getComponent<BattleComponent>(*entity).hp > 0 };
 	});
 	const auto battle = [this, fighter, &entityManager](const std::string& field, std::function<ska::Integer(const BattleComponent&)> read) {
 		m_builder.bindField(field, [fighter, &entityManager, read](std::vector<ska::NodeValue> params) {

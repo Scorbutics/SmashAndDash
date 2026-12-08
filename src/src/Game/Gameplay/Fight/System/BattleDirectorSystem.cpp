@@ -102,7 +102,7 @@ void BattleDirectorSystem::updateArena() {
 		auto touched = 0;
 		for (const auto entity : getEntities()) {
 			const auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
-			if (fighter.team != 0 || fighter.knockedOut || fighter.inBall) {
+			if (fighter.team != 0 || fighter.knockedOut || fighter.inVessel) {
 				continue;
 			}
 			const auto at = center(entity);
@@ -230,7 +230,7 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 			std::array<int, 2> standing{ 0, 0 };
 			for (const auto entity : getEntities()) {
 				auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
-				// A master does not fall at once : it kneels, time to catch it (not from a ball : it waits)
+				// A master does not fall at once : it kneels, time to catch it (not from a vessel : it waits)
 				if (fighter.team == 1 && !fighter.knockedOut && !fighter.captured) {
 					auto& kneeling = m_componentAccessor.get<BattleComponent>(entity);
 					if (fighter.kneel < 0 && kneeling.hp <= 0) {
@@ -243,7 +243,7 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 						}
 					}
 					if (fighter.kneel > 0) {
-						fighter.kneel = fighter.inBall ? fighter.kneel : std::max(0, fighter.kneel - static_cast<int>(ellapsedTime));
+						fighter.kneel = fighter.inVessel ? fighter.kneel : std::max(0, fighter.kneel - static_cast<int>(ellapsedTime));
 						kneeling.hp = fighter.kneel > 0 ? 1 : 0;
 						fighter.stun = std::max(fighter.stun, 250U);
 						fighter.windUp = 0;
@@ -285,7 +285,7 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 				m_stage.changePhase(BattlePhase::KnockOut);
 				const auto opponent = m_stage.fighters.size() > 1 ? m_stage.fighters[1] : m_stage.player;
 				const auto byCapture = m_stage.winnerTeam == 0 && m_stage.captured;
-				// A K.O. : a hit stop, a slow motion, a shake (a capture : none, the ball clicked)
+				// A K.O. : a hit stop, a slow motion, a shake (a capture : none, the vessel clicked)
 				if (!byCapture) {
 					m_stage.hitStop(250);
 					m_stage.slowMotion(0.25F, 1400);
@@ -442,10 +442,10 @@ void BattleDirectorSystem::outro() {
 		}
 	}
 
-	// The chromis of the player goes back in its capture item (K.O. : it already disappeared, the ball comes back at once)
+	// The chromis of the player goes back in its capture item (K.O. : it already disappeared, the vessel comes back at once)
 	auto& fighter = m_componentAccessor.get<FighterComponent>(m_stage.player);
 	fighter.recall = fighter.knockedOut ? FighterComponent::RecallDuration : 0;
-	m_recallBall.reset();
+	m_recallVessel.reset();
 	m_recallThrown = false;
 	m_stage.sound(BattleSound::Cast);
 
@@ -466,14 +466,14 @@ void BattleDirectorSystem::updateOutro() {
 	auto& fighter = m_componentAccessor.get<FighterComponent>(m_stage.player);
 	const auto* trainer = m_stage.trainer.has_value() && m_entities.hasComponent<ska::PositionComponent>(*m_stage.trainer) && m_entities.hasComponent<ska::HitboxComponent>(*m_stage.trainer) ?
 		&*m_stage.trainer : nullptr;
-	// Recalled : the ball flies from it back to the trainer (who faces it)
+	// Recalled : the vessel flies from it back to the trainer (who faces it)
 	if (!m_recallThrown && fighter.recall >= FighterComponent::RecallDuration) {
 		m_recallThrown = true;
 		m_recallThrownAt = m_stage.phaseTime();
 		if (trainer != nullptr) {
 			const auto from = center(m_stage.player);
 			const auto to = ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(*trainer), m_entities.getComponent<ska::HitboxComponent>(*trainer));
-			m_recallBall = VesselSystem::Throw(m_entities, from, to, true);
+			m_recallVessel = VesselSystem::Throw(m_entities, from, to, true);
 			if (m_entities.hasComponent<ska::AnimationComponent>(*trainer)) {
 				const auto dx = from.x - to.x;
 				const auto dy = from.y - to.y;
@@ -481,13 +481,13 @@ void BattleDirectorSystem::updateOutro() {
 			}
 		}
 	}
-	const auto ballBack = m_recallThrown && (!m_recallBall.has_value() || !m_entities.hasComponent<VesselComponent>(*m_recallBall) ||
+	const auto vesselBack = m_recallThrown && (!m_recallVessel.has_value() || !m_entities.hasComponent<VesselComponent>(*m_recallVessel) ||
 		m_stage.phaseTime() - m_recallThrownAt >= RecallBallTimeout);
-	if (ballBack && !m_stage.trainerReturns && m_stage.trainerHome) {
+	if (vesselBack && !m_stage.trainerReturns && m_stage.trainerHome) {
 		m_stage.trainerReturns = true;
 		m_stage.trainerBack = false;
 	}
-	if (ballBack && m_stage.phaseTime() >= OutroDuration && stepDone() && m_stage.trainerBack) {
+	if (vesselBack && m_stage.phaseTime() >= OutroDuration && stepDone() && m_stage.trainerBack) {
 		end();
 	}
 }

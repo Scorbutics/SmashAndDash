@@ -144,7 +144,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 	const auto stages = skill.stageChance >= 100 || ska::NumberUtils::random(0, 99) < skill.stageChance;
 	const auto none = Stages{};
 	const auto targetFights = target != 0 && entities.hasComponent<FighterComponent>(target) && !entities.getComponent<FighterComponent>(target).knockedOut &&
-		!entities.getComponent<FighterComponent>(target).inBall;
+		!entities.getComponent<FighterComponent>(target).inVessel;
 	if (targetFights) {
 		// (Its mist : nothing lowers its statistics, Brume)
 		auto changes = stages ? skill.targetStages : none;

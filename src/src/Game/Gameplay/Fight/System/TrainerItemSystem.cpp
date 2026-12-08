@@ -37,7 +37,7 @@ void TrainerItemSystem::updateSlot() {
 	slot.amount = m_item >= 0 ? bag.count(m_item) : 0;
 	const auto data = m_item >= 0 ? Bag::data(m_item) : std::optional<ItemData>{};
 	slot.name = data.has_value() ? data->name : "";
-	slot.cooldown = m_ball.has_value() ? 1.F : static_cast<float>(m_cooldown) / static_cast<float>(Cooldown);
+	slot.cooldown = m_vessel.has_value() ? 1.F : static_cast<float>(m_cooldown) / static_cast<float>(Cooldown);
 }
 void TrainerItemSystem::next() {
 	const auto usable = BattleItems(m_worldState.getBag(), m_worldState.getBattleRules());
@@ -68,18 +68,18 @@ bool TrainerItemSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 }
 
 void TrainerItemSystem::use() {
-	if (m_item < 0 || m_cooldown > 0 || m_ball.has_value()) {
+	if (m_item < 0 || m_cooldown > 0 || m_vessel.has_value()) {
 		return;
 	}
 	const auto data = Bag::data(m_item);
 	if (!data.has_value() || m_worldState.getBag().count(m_item) <= 0) {
 		return;
 	}
-	const auto ball = m_worldState.getBattleRules().itemKind(m_item) == "ball";
-	const auto used = ball ? throwBall(m_item) : heal(m_item);
+	const auto vessel = m_worldState.getBattleRules().itemKind(m_item) == "capture";
+	const auto used = vessel ? throwVessel(m_item) : heal(m_item);
 	if (used) {
 		m_cooldown = Cooldown;
-		m_stage.cue(BattleCue{ ball ? "ball" : "potion", data->name });
+		m_stage.cue(BattleCue{ vessel ? "capture" : "potion", data->name });
 		SLOG(ska::LogLevel::Info) << "Battle : the trainer uses the item " << m_item << " (" << data->name << ")";
 	}
 	updateSlot();
@@ -88,7 +88,7 @@ void TrainerItemSystem::use() {
 bool TrainerItemSystem::heal(int item) {
 	return standing(m_stage.player) && HealFighter(m_entities, m_stage, m_worldState.getBattleRules(), m_worldState.getBag(), item, m_stage.player) > 0;
 }
-bool TrainerItemSystem::throwBall(int item) {
+bool TrainerItemSystem::throwVessel(int item) {
 	// At the opponent of the chromis of the player (else the first wild chromis standing)
 	auto target = ska::EntityId{ 0 };
 	const auto& processed = getEntities();
@@ -118,12 +118,12 @@ bool TrainerItemSystem::throwBall(int item) {
 	m_caught = dice.caught;
 	const auto from = center(*trainer);
 	const auto to = center(target);
-	const auto ball = VesselSystem::Throw(m_entities, from, to, false);
-	auto& component = m_entities.getComponent<VesselComponent>(ball);
+	const auto vessel = VesselSystem::Throw(m_entities, from, to, false);
+	auto& component = m_entities.getComponent<VesselComponent>(vessel);
 	component.capture = true;
 	component.caught = m_caught;
 	component.shakes = dice.shakes;
-	m_ball = ball;
+	m_vessel = vessel;
 	m_target = target;
 	// The trainer faces where it throws (0 : down, 1 : right, 2 : up, 3 : left)
 	if (m_entities.hasComponent<ska::AnimationComponent>(*trainer)) {
@@ -140,10 +140,10 @@ void TrainerItemSystem::release(ska::EntityId target) {
 		return;
 	}
 	auto& fighter = m_entities.getComponent<FighterComponent>(target);
-	if (!fighter.inBall) {
+	if (!fighter.inVessel) {
 		return;
 	}
-	fighter.inBall = false;
+	fighter.inVessel = false;
 	fighter.recall = -1;
 	fighter.appear = 0;
 	MarkText(m_entities, m_stage, target, m_worldState.getBattleRules().mark("released"), 1);
@@ -153,40 +153,40 @@ void TrainerItemSystem::release(ska::EntityId target) {
 void TrainerItemSystem::capture(ska::EntityId target) {
 	CaptureFighter(m_entities, m_ged, m_worldState, m_stage, target);
 }
-void TrainerItemSystem::updateBall() {
-	if (!m_ball.has_value()) {
+void TrainerItemSystem::updateVessel() {
+	if (!m_vessel.has_value()) {
 		return;
 	}
 	const auto& processed = getEntities();
 	const auto targetHere = processed.find(m_target) != processed.end();
-	if (!m_entities.hasComponent<VesselComponent>(*m_ball)) {
-		// The ball is gone (its course is over)
+	if (!m_entities.hasComponent<VesselComponent>(*m_vessel)) {
+		// The vessel is gone (its course is over)
 		if (targetHere && !m_caught) {
 			release(m_target);
 		}
-		m_ball.reset();
+		m_vessel.reset();
 		return;
 	}
-	auto& ball = m_entities.getComponent<VesselComponent>(*m_ball);
+	auto& vessel = m_entities.getComponent<VesselComponent>(*m_vessel);
 	if (!targetHere) {
-		ball.capture = false;
+		vessel.capture = false;
 		return;
 	}
 	auto& fighter = m_componentAccessor.get<FighterComponent>(m_target);
-	switch (ball.state) {
+	switch (vessel.state) {
 	case VesselComponent::State::Flying:
-		// It follows the wild chromis (it moves during the flight) ; K.O. meanwhile : the ball only opens
+		// It follows the wild chromis (it moves during the flight) ; K.O. meanwhile : the vessel only opens
 		if (standing(m_target)) {
-			ball.to = center(m_target);
+			vessel.to = center(m_target);
 		} else {
-			ball.capture = false;
+			vessel.capture = false;
 		}
 		break;
 	case VesselComponent::State::Bouncing:
 	case VesselComponent::State::Shaking:
-		// It goes in the ball : it shrinks into the light (FighterSystem), it does not fight anymore
-		if (ball.capture && !fighter.inBall && !fighter.knockedOut) {
-			fighter.inBall = true;
+		// It goes in the vessel : it shrinks into the light (FighterSystem), it does not fight anymore
+		if (vessel.capture && !fighter.inVessel && !fighter.knockedOut) {
+			fighter.inVessel = true;
 			fighter.recall = 0;
 			fighter.windUp = 0;
 			fighter.lunge = 0;
@@ -197,7 +197,7 @@ void TrainerItemSystem::updateBall() {
 		}
 		break;
 	case VesselComponent::State::Caught:
-		if (fighter.inBall && !fighter.captured) {
+		if (fighter.inVessel && !fighter.captured) {
 			capture(m_target);
 		}
 		break;
@@ -221,17 +221,17 @@ void TrainerItemSystem::refresh(unsigned int) {
 		}
 		m_stage.itemRequested = -1;
 	}
-	updateBall();
+	updateVessel();
 	// The battle ends during a capture (the chromis of the player K.O., or it fled) : the wild chromis comes out
-	if (m_stage.phase() != BattlePhase::Fight && m_stage.phase() != BattlePhase::KnockOut && m_ball.has_value() && !m_caught) {
+	if (m_stage.phase() != BattlePhase::Fight && m_stage.phase() != BattlePhase::KnockOut && m_vessel.has_value() && !m_caught) {
 		const auto& processed = getEntities();
 		if (processed.find(m_target) != processed.end()) {
 			release(m_target);
 		}
-		if (m_entities.hasComponent<VesselComponent>(*m_ball)) {
-			m_entities.getComponent<VesselComponent>(*m_ball).capture = false;
+		if (m_entities.hasComponent<VesselComponent>(*m_vessel)) {
+			m_entities.getComponent<VesselComponent>(*m_vessel).capture = false;
 		}
-		m_ball.reset();
+		m_vessel.reset();
 	}
 	updateSlot();
 }

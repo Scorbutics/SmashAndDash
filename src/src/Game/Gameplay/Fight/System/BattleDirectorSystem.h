@@ -30,9 +30,9 @@ public:
 	static constexpr int ArenaHeight = 7;
 	static constexpr unsigned int KnockOutDuration = 2200;
 	static constexpr unsigned int FleeDuration = 900;
-	// The outro lasts at least this long (the recall, the ball flying back, the experience bar)
+	// The outro lasts at least this long (the recall, the vessel flying back, the experience bar)
 	static constexpr unsigned int OutroDuration = 1800;
-	// The longest flight of the ball back to the trainer (the battle never waits for a lost capture item)
+	// The longest flight of the vessel back to the trainer (the battle never waits for a lost capture item)
 	static constexpr unsigned int RecallBallTimeout = 2500;
 	// The script of the steps, and how long the battle waits for a step at most (a script that never ends)
 	static constexpr auto StepsFile = "./Data/Battle/steps.miniska";
@@ -65,7 +65,7 @@ private:
 	// The result of the battle, saved when the outro is over
 	BattleResult m_result;
 	// The capture item flying back to the trainer (none : no trainer), when it was thrown (outro time)
-	std::optional<ska::EntityId> m_recallBall;
+	std::optional<ska::EntityId> m_recallVessel;
 	bool m_recallThrown = false;
 	unsigned int m_recallThrownAt = 0;
 	// The strongest grade of the wild chromis K.O. (their loot, in the outro)

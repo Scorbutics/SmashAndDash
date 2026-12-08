@@ -237,12 +237,12 @@ public:
 	// What is kept of the rules asked often is asked again (a battle starts : a script read again is seen)
 	void forget();
 
-	// The items (Data/Items/items.miniska) : what one is ("heal", "ball", "" : neither ; kept, asked each frame in a battle),
-	// the hit points it gives, the chance of a ball (percents of a capture item)
+	// The items (Data/Items/items.miniska) : what one is ("heal", "capture", "" : neither ; kept, asked each frame in a battle),
+	// the hit points it gives, the chance of a vessel (percents of a capture item)
 	const std::string& itemKind(int item);
 	int itemHeal(int item, int hp, int maxHp);
-	int itemBall(int item, const std::string& type1, const std::string& type2);
-	// What a ball made for a species adds (percents)
+	int itemCapture(int item, const std::string& type1, const std::string& type2);
+	// What a vessel made for a species adds (percents)
 	int itemMaster(int item, int monster);
 	// How long it kneels before it is K.O. (ms, 0 : it does not)
 	int kneel(int monster, const std::string& grade);

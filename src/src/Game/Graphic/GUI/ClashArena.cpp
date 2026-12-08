@@ -263,10 +263,10 @@ void ClashArena::renderFighter(Ui::Canvas& canvas, const Fighter& f, float build
 		return;
 	}
 	auto shrink = 1.F;
-	if (turn.step == Step::Acting && turn.ball && turn.target == f.entity) {
-		const auto flight = static_cast<float>(BattleTurn::BallFlight);
-		const auto into = static_cast<float>(BattleTurn::BallIn);
-		const auto end = static_cast<float>(turn.ballEnd());
+	if (turn.step == Step::Acting && turn.vessel && turn.target == f.entity) {
+		const auto flight = static_cast<float>(BattleTurn::VesselFlight);
+		const auto into = static_cast<float>(BattleTurn::VesselIn);
+		const auto end = static_cast<float>(turn.vesselEnd());
 		if (t >= flight && t < into) {
 			const auto p = (t - flight) / (into - flight);
 			flash = 255.F;
@@ -510,7 +510,7 @@ void ClashArena::renderItem(Ui::Canvas& canvas, ska::Point<int> offset) const {
 	const auto ox = static_cast<float>(offset.x);
 	const auto oy = static_cast<float>(offset.y);
 	auto& renderer = canvas.renderer();
-	if (!turn.ball) {
+	if (!turn.vessel) {
 		// A healing item : green sparkles rise around the chromis of the player, its hit points
 		if (!turn.hit || turn.healed <= 0) {
 			return;
@@ -531,26 +531,26 @@ void ClashArena::renderItem(Ui::Canvas& canvas, ska::Point<int> offset) const {
 	// The vessel of the capture style (CaptureStyle) : thrown from behind the camera (painted on the opponent), it swallows the
 	// opponent in its light, drops, shakes, then it is caught or bursts open
 	const auto& style = CaptureStyle::Get();
-	if (!m_ballLoaded) {
-		m_ballLoaded = true;
-		m_ballTexture = ska::Texture{ CaptureStyle::Vessel };
+	if (!m_vesselLoaded) {
+		m_vesselLoaded = true;
+		m_vesselTexture = ska::Texture{ CaptureStyle::Vessel };
 		m_burstTexture = ska::Texture{ CaptureStyle::Burst };
 	}
 	const auto target = fighter(turn.target);
-	const auto frameSize = static_cast<int>(m_ballTexture.getHeight());
+	const auto frameSize = static_cast<int>(m_vesselTexture.getHeight());
 	if (frameSize <= 0) {
 		return;
 	}
 	const auto scale = target.scale * style.scale;
 	const auto centre = ska::Point<float>{ target.feet.x + ox, target.feet.y + oy - target.scale * 16.F };
 	const auto ground = target.feet.y + oy - static_cast<float>(frameSize) * scale * 0.5F;
-	const auto flight = static_cast<float>(BattleTurn::BallFlight);
-	const auto into = static_cast<float>(BattleTurn::BallIn);
-	const auto drop = static_cast<float>(BattleTurn::BallDrop);
-	const auto end = static_cast<float>(turn.ballEnd());
+	const auto flight = static_cast<float>(BattleTurn::VesselFlight);
+	const auto into = static_cast<float>(BattleTurn::VesselIn);
+	const auto drop = static_cast<float>(BattleTurn::VesselDrop);
+	const auto end = static_cast<float>(turn.vesselEnd());
 	auto x = centre.x;
 	auto y = centre.y;
-	// (Painted : its last frame, the ring closed ; thrown : the first, the ball shut)
+	// (Painted : its last frame, the ring closed ; thrown : the first, the vessel shut)
 	auto frame = style.travel ? 0 : style.frames - 1;
 	auto angle = 0.0;
 	auto shade = 255.F;
@@ -632,6 +632,6 @@ void ClashArena::renderItem(Ui::Canvas& canvas, ska::Point<int> offset) const {
 	effect.blue = Byte(shade);
 	effect.flash = Byte(flash);
 	renderer.setEffect(&effect);
-	renderer.render(m_ballTexture, static_cast<int>(x) - frameSize / 2, static_cast<int>(y) - frameSize / 2, &clip, angle, nullptr);
+	renderer.render(m_vesselTexture, static_cast<int>(x) - frameSize / 2, static_cast<int>(y) - frameSize / 2, &clip, angle, nullptr);
 	renderer.setEffect(nullptr);
 }

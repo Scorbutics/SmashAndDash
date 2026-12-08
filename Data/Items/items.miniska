@@ -3,11 +3,11 @@
 # (it cannot wait). A new item : its data file, its line here.
 Roles = import "wd:Data/Roster/roles"
 
-# What an item is : "heal" (on a chromis of the trainer), "ball" (thrown at a wild chromis), "" (neither : nothing to use)
+# What an item is : "heal" (on a chromis of the trainer), "capture" (a capture item, used on a wild chromis), "" (neither : nothing to use)
 kind = function(item: int) : string do
 	return match item
 		when 0, 1, 6 then "heal"
-		when 2, 4, 5, 30, 31, 32, 33, 45 then "ball"
+		when 2, 4, 5, 30, 31, 32, 33, 45 then "capture"
 		else ""
 	end
 end
@@ -39,8 +39,8 @@ tint = function(item: int) : string[] do
 	end
 end
 
-# The chance of a ball, percents of the one of a capture item (0 : not a ball), thrown at a chromis of these types
-ball = function(item: int, type1: string, type2: string) : int do
+# The chance of a capture item, percents of the plain one (0 : not one), thrown at a chromis of these types
+captureBonus = function(item: int, type1: string, type2: string) : int do
 	if (item >= 30 && item <= 33) || item == 45
 		if tint(item).contains(type1) || tint(item).contains(type2)
 			return 200

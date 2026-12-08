@@ -155,7 +155,7 @@ void PaperLook::Mask::render(ska::Renderer& renderer) const {
 		auto& entities = m_look.m_worldState.entities();
 		for (const auto entity : stage->fighters) {
 			if (entities.hasComponent<ska::PositionComponent>(entity) && entities.hasComponent<ska::HitboxComponent>(entity)
-				&& (!entities.hasComponent<FighterComponent>(entity) || !entities.getComponent<FighterComponent>(entity).inBall)) {
+				&& (!entities.hasComponent<FighterComponent>(entity) || !entities.getComponent<FighterComponent>(entity).inVessel)) {
 				fighters.push_back(ska::PositionComponent::getCenterPosition(entities.getComponent<ska::PositionComponent>(entity), entities.getComponent<ska::HitboxComponent>(entity)));
 			}
 		}

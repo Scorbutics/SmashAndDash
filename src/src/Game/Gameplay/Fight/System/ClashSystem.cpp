@@ -295,7 +295,7 @@ void ClashSystem::clear() {
 	turn.damage = 0;
 	turn.healed = 0;
 	turn.item = -1;
-	turn.ball = false;
+	turn.vessel = false;
 	turn.caught = false;
 	turn.shakes = 0;
 	turn.length = BattleTurn::ActionDuration;
@@ -470,39 +470,39 @@ void ClashSystem::useItem() {
 	turn.item = item;
 	turn.attacker = turn.player;
 	turn.target = turn.player;
-	if (kind == "ball") {
+	if (kind == "capture") {
 		if (!RoomForAnother(m_worldState) || !standing(turn.opponent)) {
 			turn.item = -1;
 			turn.busy = false;
 			return;
 		}
 		turn.target = turn.opponent;
-		turn.ball = true;
+		turn.vessel = true;
 		bag.remove(item, 1);
 		const auto dice = RollCapture(m_entities, m_worldState, turn.target, item);
 		turn.caught = dice.caught;
 		turn.shakes = dice.shakes;
-		turn.length = turn.ballEnd() + (turn.caught ? 1700U : 1100U);
+		turn.length = turn.vesselEnd() + (turn.caught ? 1700U : 1100U);
 		m_stage.sound(BattleSound::BallThrow);
 	} else {
 		m_stage.sound(BattleSound::Cast);
 	}
-	m_stage.cue(BattleCue{ turn.ball ? "ball" : "potion", data->name });
+	m_stage.cue(BattleCue{ turn.vessel ? "capture" : "potion", data->name });
 }
 
 void ClashSystem::playItem(unsigned int before) {
 	auto& turn = m_stage.turn;
 	const auto crossed = [before, &turn](unsigned int at) { return before < at && turn.time >= at; };
-	if (turn.ball) {
-		const auto end = turn.ballEnd();
-		if (crossed(BattleTurn::BallFlight)) {
-			m_stage.sound(BattleSound::BallIn);
+	if (turn.vessel) {
+		const auto end = turn.vesselEnd();
+		if (crossed(BattleTurn::VesselFlight)) {
+			m_stage.sound(BattleSound::VesselIn);
 		}
-		if (crossed(BattleTurn::BallDrop - 120)) {
-			m_stage.sound(BattleSound::BallDrop);
+		if (crossed(BattleTurn::VesselDrop - 120)) {
+			m_stage.sound(BattleSound::VesselDrop);
 		}
 		for (auto k = 1; k <= turn.shakes; k++) {
-			if (crossed(BattleTurn::BallDrop + static_cast<unsigned int>(k - 1) * BattleTurn::ShakeTime + 200)) {
+			if (crossed(BattleTurn::VesselDrop + static_cast<unsigned int>(k - 1) * BattleTurn::ShakeTime + 200)) {
 				m_stage.sound(BattleSound::BallShake);
 			}
 		}

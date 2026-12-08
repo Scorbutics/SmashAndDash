@@ -805,7 +805,7 @@ end
 
 item = function(id: int) do
 	label = Bag.name(id)
-	ball = Items.kind(id) == "ball"
+	ball = Items.kind(id) == "capture"
 	if ball && Clash.room() == false
 		say(Texts.itemDid("full", ""))
 		return

@@ -80,7 +80,7 @@ public:
 	// A wild chromis in a capture item thrown by the trainer (it shrinks in it : "recall") : it does not fight, it cannot be
 	// hit, until it breaks free (it comes out : "appear") or it is captured ("captured", with "knockedOut" : out of the
 	// battle, it joined the team of the player)
-	bool inBall = false;
+	bool inVessel = false;
 	bool captured = false;
 
 	// The AI against an obstacle : since when it wants to move and does not (ms, where it was), the detour it makes (ms left, its side, how many)
@@ -250,7 +250,7 @@ public:
 	// Busy with an attack (startup, lunge, recovery) or stunned : it cannot move nor attack
 	bool busy() const { return busyAwake() || stopped(); }
 	// Busy but for its sleep (Ronflement can be used asleep)
-	bool busyAwake() const { return knockedOut || inBall || stun > 0 || windUp > 0 || lunge > 0 || recovery > 0 || dash > 0 || dashRecovery > 0 || dashAttack.active(); }
+	bool busyAwake() const { return knockedOut || inVessel || stun > 0 || windUp > 0 || lunge > 0 || recovery > 0 || dash > 0 || dashRecovery > 0 || dashAttack.active(); }
 	// Asleep or frozen : it cannot act at all
 	bool stopped() const { return status == FighterStatus::Sleep || status == FighterStatus::Freeze; }
 };

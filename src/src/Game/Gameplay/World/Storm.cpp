@@ -349,7 +349,7 @@ void Storm::battle() {
 			continue;
 		}
 		const auto& fighter = m_entityManager.getComponent<FighterComponent>(entity);
-		if (!fighter.knockedOut && !fighter.inBall && !fighter.captured) {
+		if (!fighter.knockedOut && !fighter.inVessel && !fighter.captured) {
 			standing.push_back(ska::PositionComponent::getCenterPosition(m_entityManager.getComponent<ska::PositionComponent>(entity), m_entityManager.getComponent<ska::HitboxComponent>(entity)));
 		}
 	}
@@ -379,7 +379,7 @@ void Storm::fallOnFighters(const Strike& strike) {
 		}
 		const auto& fighter = m_entityManager.getComponent<FighterComponent>(entity);
 		// (Dodging : out of it)
-		if (fighter.knockedOut || fighter.inBall || fighter.captured || fighter.invulnerable > 0) {
+		if (fighter.knockedOut || fighter.inVessel || fighter.captured || fighter.invulnerable > 0) {
 			continue;
 		}
 		const auto at = ska::PositionComponent::getCenterPosition(m_entityManager.getComponent<ska::PositionComponent>(entity), m_entityManager.getComponent<ska::HitboxComponent>(entity));

@@ -573,8 +573,8 @@ int BattleRules::kneel(int monster, const std::string& grade) {
 	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_rulesFile, "kneel", { Value(monster), Value(grade) }, ska::Integer{ 0 })));
 }
 
-int BattleRules::itemBall(int item, const std::string& type1, const std::string& type2) {
-	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_itemsFile, "ball", { Value(item), Value(type1), Value(type2) }, ska::Integer{ 100 })));
+int BattleRules::itemCapture(int item, const std::string& type1, const std::string& type2) {
+	return static_cast<int>(std::max(ska::Integer{ 0 }, call(m_itemsFile, "captureBonus", { Value(item), Value(type1), Value(type2) }, ska::Integer{ 100 })));
 }
 
 void BattleRules::forget() {
