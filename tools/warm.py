@@ -27,6 +27,8 @@ def key():
     """What the written regions depend on."""
     # (The key of the spots too : whatever makes another world)
     h = hashlib.sha1(repr((FAR, PLACE, ROOM, spots.key())).encode())
+    # (The packs : a save keeps those it was played with, refused without them)
+    h.update(os.environ.get("SAD_PACKS", "").encode())
     # (The places written, as _regions chooses them)
     import inspect
     h.update(inspect.getsource(_regions).encode())
@@ -105,6 +107,10 @@ def _ready():
     return run
 
 
+def _stamp(base):
+    return base + " " + os.environ.get("SAD_PACKS", "")
+
+
 def warm(name, base):
     """The warm game of this name, as it is when the game was not built since ; its scripts read again."""
     g = Game(name)
@@ -112,7 +118,8 @@ def warm(name, base):
         g.ask("ping", timeout=5)
         stamp = os.path.getmtime(f"{g.folder}/warm.stamp")
         # (From the save of this base : a game from an older one (the regions written then) is started again)
-        same = open(f"{g.folder}/warm.stamp").read().strip() == base
+        # (And with the same packs : SAD_PACKS, a game of the base is not one of the Kanto pack)
+        same = open(f"{g.folder}/warm.stamp").read().strip() == _stamp(base)
         if same and max(os.path.getmtime(p) for p in glob.glob(f"{ROOT}/build/lib/*") + [f"{ROOT}/build/bin/ska_main"]) < stamp:
             g.eval('Dev.reload()\nDev.reply("")')
             return g
@@ -122,7 +129,7 @@ def warm(name, base):
     up(name, "--from", base, *ENV)
     g = Game(name)
     with open(f"{g.folder}/warm.stamp", "w") as stamp:
-        stamp.write(base)
+        stamp.write(_stamp(base))
     # (Not driven, it draws without end : a core)
     g.speed(10)
     g.eval("Walker.settle()")

@@ -462,6 +462,12 @@ ask = function(): Pick() do
 	message = Texts.ask(Clash.name(0))
 	if Clash.autoplay()
 		build()
+		# (The tools : an item of the bag the autoplay plays first, once : the variable dev_clash_item, its number)
+		asked = Engine.variable("dev_clash_item")
+		if planSkill.size() == 0 && planItem.size() == 0 && asked > 0
+			Engine.setVariable("dev_clash_item", 0)
+			return Pick(-1, asked)
+		end
 		best = Rules.strongest(Clash.powers(0))
 		# (A guard against the attack seen ; else its strongest, another one : a skill used again is weaker)
 		if planSkill.size() == 0 && hitting(1, foreseen)
