@@ -14,16 +14,17 @@
 
 #ifdef __EMSCRIPTEN__
 namespace {
-	// The data of the generator, from the files of the game (InfiniteWriter::prepare reads them)
-	void AddFiles(chunks::FileBundle& files, const std::filesystem::path& path) {
-		if (std::filesystem::is_directory(path)) {
-			for (const auto& entry : std::filesystem::directory_iterator{ path }) {
-				AddFiles(files, entry.path());
-			}
+	// The data of the generator, from the files of the game (InfiniteWriter::prepare reads them), as ska::Assets reads them : from the
+	// packs that have them, a folder what all of them hold
+	void AddFiles(chunks::FileBundle& files, const std::string& path) {
+		if (ska::Assets::exists(path)) {
+			const auto file = ska::Assets::read(path).value_or(std::string{});
+			files.emplace_back(std::filesystem::path{ path }.lexically_normal().generic_string(), std::vector<std::uint8_t>(file.begin(), file.end()));
 			return;
 		}
-		const auto file = ska::Assets::read(path.string()).value_or(std::string{});
-		files.emplace_back(path.lexically_normal().generic_string(), std::vector<std::uint8_t>(file.begin(), file.end()));
+		for (const auto& name : ska::Assets::list(path)) {
+			AddFiles(files, path + "/" + name);
+		}
 	}
 }
 
@@ -34,9 +35,7 @@ chunks::FileBundle chunks::WorkerSetup(const std::int64_t seed, const std::strin
 	for (const auto* path : { "Resources/Worldgen/shapes.txt", "Resources/Worldgen/tiles.txt", "Resources/Worldgen/tiles.png",
 		"Resources/Worldgen/painted.png", "Resources/Worldgen/painted.txt", "Resources/Worldgen/masks.png", "Resources/Worldgen/masks.txt", "Resources/Worldgen/rooms", "Resources/Chipsets/corr.png",
 		"Resources/Chipsets/tile_scripts", "Data/Dungeons", "Data/World/spawns.txt" }) {
-		if (std::filesystem::exists(path)) {
-			AddFiles(files, path);
-		}
+		AddFiles(files, path);
 	}
 	return files;
 }

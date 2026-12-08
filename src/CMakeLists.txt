@@ -209,8 +209,8 @@ target_link_libraries(sad_chunks_test Threads::Threads)
 add_test(NAME sad_chunks COMMAND sad_chunks_test WORKING_DIRECTORY ${GAME_ROOT_DIR})
 
 # The files read through ska::Assets (skabase Base/IO/Assets.h : a folder, the package of an Android app)
-add_executable(sad_assets_test ${GAME_ROOT_DIR}/tests/assets/AssetsTest.cpp)
-target_include_directories(sad_assets_test PRIVATE ${GAME_ROOT_DIR}/external/ska/external/doctest)
+add_executable(sad_assets_test ${GAME_ROOT_DIR}/tests/assets/AssetsTest.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp)
+target_include_directories(sad_assets_test PRIVATE ${GAME_ROOT_DIR}/external/ska/external/doctest ${CMAKE_CURRENT_SOURCE_DIR}/src/Game)
 target_compile_features(sad_assets_test PRIVATE cxx_std_17)
 add_test(NAME sad_assets COMMAND sad_assets_test)
 
