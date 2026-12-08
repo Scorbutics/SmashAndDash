@@ -1,13 +1,14 @@
-// Aquarose (Plante / Venin) : the flower in full bloom on a big toad, its petals rose to violet, each paler at its rim (a
-// watercolour wash), the colour running down its sides ; a heart of gold (bud.js : its line)
+// Aquarose (Plante / Encre) : an old brush grown tall as a young tree, its handle a trunk on roots, its tuft a big round mop
+// crowned with roses of watercolour (rose, violet, apricot), their colour running down the bristles ; arms of twigs in leaf
+// (brush.js : its line)
 import { sheet } from "./parts.js";
-import { buildToad } from "./bud.js";
+import { buildBrush } from "./brush.js";
 
 export function build(THREE, S, options = {}) {
-	const t = buildToad(THREE, S, {
-		colors: { skin: "#5eac92", spot: "#2e705e", belly: "#b4dcc8", feet: "#4a9078" },
-		k: 1.2, bloom: 2,
-		bud: { base: "#468e36", petals: ["#d8608a", "#f4c4d4"], inner: ["#9a62c0", "#dcc6ee"], heart: "#f2c84a" },
+	const b = buildBrush(THREE, S, {
+		colors: { wood: "#b88a58", grain: "#6e4c2a", tin: "#9aa0a8", bristle: "#5aa040", tip: "#2a5020", feet: "#8a6440" },
+		handle: [0.44, 0.58, 0.36], tuft: "mop", size: 0.32, arms: "leaf", roots: true,
+		roses: [["#d8507a", "#f6c0d0"], ["#8a56b8", "#dcc8f0"], ["#e8884a", "#f8d8b8"]],
 	});
-	return { root: t.root, views: sheet(S, "aquarose", 40, options, { span: 1.6, y: 0.45 }), pose: t.pose };
+	return { root: b.root, views: sheet(S, "aquarose", 40, options, { span: 1.6, y: 0.6 }), pose: b.pose };
 }
