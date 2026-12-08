@@ -11,8 +11,8 @@
 #include "../BattleRules.h"
 #include "../../Data/Bag.h"
 #include "../../Data/Team.h"
-#include "../../PokeballComponent.h"
-#include "../../System/PokeballSystem.h"
+#include "../../VesselComponent.h"
+#include "../../System/VesselSystem.h"
 #include "../../World/WorldState.h"
 
 TrainerItemSystem::TrainerItemSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage) :
@@ -118,8 +118,8 @@ bool TrainerItemSystem::throwBall(int item) {
 	m_caught = dice.caught;
 	const auto from = center(*trainer);
 	const auto to = center(target);
-	const auto ball = PokeballSystem::Throw(m_entities, from, to, false);
-	auto& component = m_entities.getComponent<PokeballComponent>(ball);
+	const auto ball = VesselSystem::Throw(m_entities, from, to, false);
+	auto& component = m_entities.getComponent<VesselComponent>(ball);
 	component.capture = true;
 	component.caught = m_caught;
 	component.shakes = dice.shakes;
@@ -159,7 +159,7 @@ void TrainerItemSystem::updateBall() {
 	}
 	const auto& processed = getEntities();
 	const auto targetHere = processed.find(m_target) != processed.end();
-	if (!m_entities.hasComponent<PokeballComponent>(*m_ball)) {
+	if (!m_entities.hasComponent<VesselComponent>(*m_ball)) {
 		// The ball is gone (its course is over)
 		if (targetHere && !m_caught) {
 			release(m_target);
@@ -167,14 +167,14 @@ void TrainerItemSystem::updateBall() {
 		m_ball.reset();
 		return;
 	}
-	auto& ball = m_entities.getComponent<PokeballComponent>(*m_ball);
+	auto& ball = m_entities.getComponent<VesselComponent>(*m_ball);
 	if (!targetHere) {
 		ball.capture = false;
 		return;
 	}
 	auto& fighter = m_componentAccessor.get<FighterComponent>(m_target);
 	switch (ball.state) {
-	case PokeballComponent::State::Flying:
+	case VesselComponent::State::Flying:
 		// It follows the wild Pokemon (it moves during the flight) ; K.O. meanwhile : the ball only opens
 		if (standing(m_target)) {
 			ball.to = center(m_target);
@@ -182,8 +182,8 @@ void TrainerItemSystem::updateBall() {
 			ball.capture = false;
 		}
 		break;
-	case PokeballComponent::State::Bouncing:
-	case PokeballComponent::State::Shaking:
+	case VesselComponent::State::Bouncing:
+	case VesselComponent::State::Shaking:
 		// It goes in the ball : it shrinks into the light (FighterSystem), it does not fight anymore
 		if (ball.capture && !fighter.inBall && !fighter.knockedOut) {
 			fighter.inBall = true;
@@ -196,13 +196,13 @@ void TrainerItemSystem::updateBall() {
 			fighter.dashAttack = {};
 		}
 		break;
-	case PokeballComponent::State::Caught:
+	case VesselComponent::State::Caught:
 		if (fighter.inBall && !fighter.captured) {
 			capture(m_target);
 		}
 		break;
-	case PokeballComponent::State::Open:
-	case PokeballComponent::State::Gone:
+	case VesselComponent::State::Open:
+	case VesselComponent::State::Gone:
 		if (!m_caught) {
 			release(m_target);
 		}
@@ -228,8 +228,8 @@ void TrainerItemSystem::refresh(unsigned int) {
 		if (processed.find(m_target) != processed.end()) {
 			release(m_target);
 		}
-		if (m_entities.hasComponent<PokeballComponent>(*m_ball)) {
-			m_entities.getComponent<PokeballComponent>(*m_ball).capture = false;
+		if (m_entities.hasComponent<VesselComponent>(*m_ball)) {
+			m_entities.getComponent<VesselComponent>(*m_ball).capture = false;
 		}
 		m_ball.reset();
 	}

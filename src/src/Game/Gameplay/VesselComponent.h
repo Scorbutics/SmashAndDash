@@ -4,11 +4,11 @@
 #include "Core/ECS/ECSDefines.h"
 #include "Core/Point.h"
 
-// A pokeball thrown (PokeballSystem) : from a point on the ground to another, over an arc. Thrown out, it bounces where
+// A pokeball thrown (VesselSystem) : from a point on the ground to another, over an arc. Thrown out, it bounces where
 // it lands and opens (a burst of light : the Pokemon comes out). Thrown back ("returning" : the recall of a Pokemon), it
 // disappears in the hands of the trainer. Thrown at a wild Pokemon ("capture") : it lands, shakes "shakes" times, then it
 // is "caught" (the ball clicks, glows and fades) or it opens (the Pokemon breaks free).
-class PokeballComponent {
+class VesselComponent {
 public:
 	enum class State { Flying, Bouncing, Shaking, Caught, Open, Gone };
 
@@ -33,4 +33,4 @@ public:
 	bool done() const { return state == State::Gone; }
 };
 
-SKA_DECLARE_COMPONENT(PokeballComponent);
+SKA_DECLARE_COMPONENT(VesselComponent);

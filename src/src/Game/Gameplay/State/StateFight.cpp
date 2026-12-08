@@ -20,7 +20,7 @@
 #include "Base/Task/CompoundTask.h"
 #include "../Fight/FightComponent.h"
 #include "../Data/PokemonDescriptor.h"
-#include "Transition/Map/PokeballTransition.h"
+#include "Transition/Map/SummonTransition.h"
 #include "../Fight/System/TrainerItemSystem.h"
 #include "../Fight/System/TrainerCoachSystem.h"
 #include "../Fight/System/BondSystem.h"
@@ -171,7 +171,7 @@ void StateFight::addMapSystems() {
 	auto cameraSystem = std::make_unique<ska::CameraSystem>(m_entityManager, m_eventDispatcher, std::make_unique<ska::CameraFixedStrategy>(m_fightPos), m_screenSize.x, m_screenSize.y);
 	m_cameraSystem = cameraSystem.get();
 	addLogic(std::move(cameraSystem));	
-	addLogic(std::make_unique<PokeballSystem>(m_entityManager));
+	addLogic(std::make_unique<VesselSystem>(m_entityManager));
 	// The fighters in tall grass too
 	addLogic(std::make_unique<TallGrassSystem>(m_entityManager, m_worldState));
 	// The characters hidden behind the objects of the map : their silhouette
@@ -345,7 +345,7 @@ void StateFight::queueIntro() {
 		queueTask(std::make_unique<LeapTransition>(m_entityManager, m_worldState, m_opponentId, m_trainerId, IntroGap - gap));
 	}
 	queueTask(std::make_unique<DialogTransition>(0, m_entityManager, m_eventDispatcher, m_trainerId, StepMessage(m_worldState, "intro", m_descriptor.getName(), "Un " + m_descriptor.getName() + " sauvage apparaît !")));
-	queueTask(std::make_unique<PokeballTransition>(m_entityManager, [this]() { return throwPath(); }, m_landing));
+	queueTask(std::make_unique<SummonTransition>(m_entityManager, [this]() { return throwPath(); }, m_landing));
 	// (The Pokemon of the player out of its ball : its cry)
 	queueTask(std::make_unique<ska::RunnableLambda>([this]() {
 		Sfx::play("Cries/" + std::to_string(m_pokemonScriptId), 0.7F);

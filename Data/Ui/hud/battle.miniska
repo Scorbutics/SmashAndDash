@@ -56,7 +56,7 @@ panel = function(key: string, player: bool, left: bool, slot: int, pips: int) : 
 		if left
 			ballX = w - 40
 		end
-		ball = Screen.image(box, "./Sprites/Fight/pokeball.png", ballX, 14, 18, 18)
+		ball = Screen.image(box, "./Sprites/Capture/mark.png", ballX, 14, 18, 18)
 		Screen.part(ball, 0, 0, 16, 16)
 		Screen.bindShown(ball, key + ".caught")
 	end

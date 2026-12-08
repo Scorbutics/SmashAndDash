@@ -7,14 +7,14 @@
 
 class CustomEntityManager;
 
-// The trainer throws a pokeball (PokeballSystem) : the task ends once it landed, opened, and the light lets the Pokemon
+// The trainer throws a pokeball (VesselSystem) : the task ends once it landed, opened, and the light lets the Pokemon
 // come out ("landing" : where it opened). "path" gives the points of the throw on the ground when it starts (from, to :
 // world pixels).
-class PokeballTransition : public ska::Task {
+class SummonTransition : public ska::Task {
 public:
 	using Path = std::function<std::pair<ska::Point<float>, ska::Point<float>>()>;
-	PokeballTransition(CustomEntityManager& em, Path path, ska::Point<float>& landing);
-	~PokeballTransition() override = default;
+	SummonTransition(CustomEntityManager& em, Path path, ska::Point<float>& landing);
+	~SummonTransition() override = default;
 
 	// The Pokemon comes out this long after the pokeball opened (the light grows)
 	static constexpr unsigned int AppearDelay = 120;

@@ -2,12 +2,13 @@
 """pokeball : the pokeball of the battles in the style of the tiles (tilegen) : chunky pixels, an ink outline, soft light
 from the top left.
 
-Writes, in Sprites/Fight :
-  pokeball.png        4 frames of 16 x 16 : the ball spinning in the air (PokeballSystem)
-  pokeball-open.png   16 x 16 : the ball open on the ground, light coming out of it
-  pokeball-burst.png  64 x 64 : the light of the ball opening (rays and a halo), scaled and faded by the game
+The capture style of the Kanto pack (Data/Capture/style.ini : thrown). Writes, in its Sprites/Capture :
+  vessel.png          4 frames of 16 x 16 : the ball spinning in the air (VesselSystem)
+  vessel-open.png     16 x 16 : the ball open on the ground, light coming out of it
+  vessel-burst.png    64 x 64 : the light of the ball opening (rays and a halo), scaled and faded by the game
+  mark.png            16 x 16 : its first frame, the mark of a species caught (Data/Ui/hud)
 
-  tools/tilegen/pokeball.py [root]       (default : the current directory)
+  packs/kanto/tools/pokeball.py [pack]   (default : the pack of this tool)
 """
 import math
 import os
@@ -133,15 +134,16 @@ def burst(size=64):
 
 
 def main():
-    root = sys.argv[1] if len(sys.argv) > 1 else "."
-    folder = os.path.join(root, "Sprites", "Fight")
+    root = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    folder = os.path.join(root, "Sprites", "Capture")
     os.makedirs(folder, exist_ok=True)
     spin = Image.new("RGBA", (64, 16), CLEAR)
     for frame in range(4):
         spin.alpha_composite(ball(frame * math.pi / 2.0), (frame * 16, 0))
-    spin.save(os.path.join(folder, "pokeball.png"))
-    open_ball().save(os.path.join(folder, "pokeball-open.png"))
-    burst().save(os.path.join(folder, "pokeball-burst.png"))
+    spin.save(os.path.join(folder, "vessel.png"))
+    spin.crop((0, 0, 16, 16)).save(os.path.join(folder, "mark.png"))
+    open_ball().save(os.path.join(folder, "vessel-open.png"))
+    burst().save(os.path.join(folder, "vessel-burst.png"))
 
 
 if __name__ == "__main__":

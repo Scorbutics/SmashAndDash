@@ -19,8 +19,8 @@
 #include "Game/Gameplay/Data/SavePaths.h"
 #include "Scripting/ScriptVM.h"
 #include "../../Data/Team.h"
-#include "../../PokeballComponent.h"
-#include "../../System/PokeballSystem.h"
+#include "../../VesselComponent.h"
+#include "../../System/VesselSystem.h"
 #include "../../CustomEntityManager.h"
 #include "Core/ECS/Basics/Graphic/AnimationComponent.h"
 
@@ -473,7 +473,7 @@ void BattleDirectorSystem::updateOutro() {
 		if (trainer != nullptr) {
 			const auto from = center(m_stage.player);
 			const auto to = ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(*trainer), m_entities.getComponent<ska::HitboxComponent>(*trainer));
-			m_recallBall = PokeballSystem::Throw(m_entities, from, to, true);
+			m_recallBall = VesselSystem::Throw(m_entities, from, to, true);
 			if (m_entities.hasComponent<ska::AnimationComponent>(*trainer)) {
 				const auto dx = from.x - to.x;
 				const auto dy = from.y - to.y;
@@ -481,7 +481,7 @@ void BattleDirectorSystem::updateOutro() {
 			}
 		}
 	}
-	const auto ballBack = m_recallThrown && (!m_recallBall.has_value() || !m_entities.hasComponent<PokeballComponent>(*m_recallBall) ||
+	const auto ballBack = m_recallThrown && (!m_recallBall.has_value() || !m_entities.hasComponent<VesselComponent>(*m_recallBall) ||
 		m_stage.phaseTime() - m_recallThrownAt >= RecallBallTimeout);
 	if (ballBack && !m_stage.trainerReturns && m_stage.trainerHome) {
 		m_stage.trainerReturns = true;

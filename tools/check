@@ -161,6 +161,9 @@ RULES = (
     # What the cases run on : all of them
     (r"tools/(case|caselib\.py|sadlib\.py|warm\.py)", ("build", "cases")),
     (r"tools/craft", ("build", "craft")),
+    # The capture style (the vessel or the brush ring : Data/Capture/style.ini, its pictures and sounds by role, a pack's over the base)
+    (r"src/src/Game/Gameplay/Capture/.*|src/src/Game/Gameplay/System/VesselSystem\..*|src/src/Game/Gameplay/VesselComponent\.h|src/src/Game/Gameplay/State/Transition/Map/SummonTransition\..*|src/src/Game/Graphic/GUI/ClashArena\..*|Data/Capture/.*|Sprites/Capture/.*|Sounds/capture_.*|tools/assets/ink_capture\.py|tools/cases/capture\.py|packs/kanto/(Data/Capture|Sprites/Capture|tools)/.*",
+     ("build", "tests:game_script_.*", "cases:capture,fight")),
     # The battles : their C++, their rules, the data of the species and of the skills
     (r"src/src/Game/Gameplay/Fight/.*|src/src/Game/Gameplay/State/StateFight\..*|src/src/Game/Graphic/GUI/GUIBattle\..*|Data/Battle/.*|Data/World/.*|src/src/Game/Gameplay/Data/Team\..*",
      ("build", "tests:game_script_.*", "cases:fight,walk,storm,roof,craft,place,lair")),

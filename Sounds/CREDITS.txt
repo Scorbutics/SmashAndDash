@@ -1,7 +1,7 @@
 Every sound here and the musics of Music/ but Greencity are made by the tools of the repository, from sine waves, plucked
 strings, tables of partials and noise (no sample to credit) ; their instruments : tools/assets/synth.py.
 
-- tools/assets/audio.py : the clash (clash_*), the pokeball (clash_ball_*), the bond (bond_*), the encounter
+- tools/assets/audio.py : the clash (clash_*), the capture of the brush (capture_* ; the ball of the Kanto pack : its own), the bond (bond_*), the encounter
   (battle_encounter.wav), the steps of the run, the bump of a wall, the jump and its landing (map_*), Music/clash.ogg.
 - tools/assets/music.py : the musics (Music/*.ogg but clash and Greencity : the title, the places, the dungeons, the battles,
   the storm, the Beyond, the Etudes, the white tower, the ending) and the jingles (Music/Jingles), after the author's own

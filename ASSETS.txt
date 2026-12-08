@@ -17,8 +17,6 @@ Sprites/Charsets/pnj11.png                  pack a ball on the ground (tools/ren
 Sprites/Charsets/pnj900.png                 pack a ball on the ground (items.js ball=item)
 Menu/carnet/*.png                           pack the pictures of the species of Kanto (tools/assets/carnet_images.py)
 Sounds/Cries/*.ogg                          pack the cries of the species of Kanto (tools/assets/sfx.py, from their weight, types, line)
-Sprites/Fight/pokeball*.png                 pack the ball (tools/tilegen/pokeball.py)
-Sounds/clash_ball_*                         pack the sounds of the ball (tools/assets/audio.py)
 Menu/title/hero.png                         tool tools/assets/title3d.sh
 
 # --- Made by the tools of the repository ---
@@ -63,6 +61,8 @@ Resources/Worldgen/painted/**               tool tools/worldgen/paint.sh tools/r
 Resources/Worldgen/masks.png                tool tools/worldgen/atlas.py
 Resources/Worldgen/*.png                    tool tools/worldgen/atlas.py
 Sounds/battle_stat_*.wav                    tool tools/assets/battle_sounds.py
+Sounds/capture_*.wav                        tool tools/assets/audio.py
+Sprites/Capture/*.png                       tool tools/assets/ink_capture.py
 Sounds/storm_thunder.wav                    tool tools/assets/storm.py
 Sounds/battle_encounter.wav                 tool tools/assets/audio.py
 Sounds/bond_*                               tool tools/assets/audio.py

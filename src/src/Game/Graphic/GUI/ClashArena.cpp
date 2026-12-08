@@ -1,5 +1,6 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "ClashArena.h"
+#include "../../Gameplay/Capture/CaptureStyle.h"
 #include "ClashArt.h"
 #include "Draw.h"
 #include <algorithm>
@@ -527,19 +528,20 @@ void ClashArena::renderItem(Ui::Canvas& canvas, ska::Point<int> offset) const {
 		Shout(canvas, "+" + std::to_string(turn.healed) + " PV", 44, Rgba(60, 140, 80), Paper(), who.feet.x + ox + 60.F, who.feet.y + oy - who.scale * 30.F - age * 0.05F, 1.F + 0.8F * (1.F - EaseOut(age / 140.F)), alpha);
 		return;
 	}
-	// A pokeball : thrown from behind the camera, it swallows the opponent in its light, drops, shakes, then it clicks or
-	// bursts open
+	// The vessel of the capture style (CaptureStyle) : thrown from behind the camera (painted on the opponent), it swallows the
+	// opponent in its light, drops, shakes, then it is caught or bursts open
+	const auto& style = CaptureStyle::Get();
 	if (!m_ballLoaded) {
 		m_ballLoaded = true;
-		m_ballTexture = ska::Texture{ "./Sprites/Fight/pokeball.png" };
-		m_burstTexture = ska::Texture{ "./Sprites/Fight/pokeball-burst.png" };
+		m_ballTexture = ska::Texture{ CaptureStyle::Vessel };
+		m_burstTexture = ska::Texture{ CaptureStyle::Burst };
 	}
 	const auto target = fighter(turn.target);
 	const auto frameSize = static_cast<int>(m_ballTexture.getHeight());
 	if (frameSize <= 0) {
 		return;
 	}
-	const auto scale = target.scale * 1.5F;
+	const auto scale = target.scale * style.scale;
 	const auto centre = ska::Point<float>{ target.feet.x + ox, target.feet.y + oy - target.scale * 16.F };
 	const auto ground = target.feet.y + oy - static_cast<float>(frameSize) * scale * 0.5F;
 	const auto flight = static_cast<float>(BattleTurn::BallFlight);
@@ -548,17 +550,21 @@ void ClashArena::renderItem(Ui::Canvas& canvas, ska::Point<int> offset) const {
 	const auto end = static_cast<float>(turn.ballEnd());
 	auto x = centre.x;
 	auto y = centre.y;
-	auto frame = 0;
+	// (Painted : its last frame, the ring closed ; thrown : the first, the ball shut)
+	auto frame = style.travel ? 0 : style.frames - 1;
 	auto angle = 0.0;
 	auto shade = 255.F;
 	auto flash = 0.F;
-	if (t < flight) {
+	if (t < flight && !style.travel) {
+		// Painted on the opponent, its frames once
+		frame = std::min(style.frames - 1, static_cast<int>(t / flight * static_cast<float>(style.frames)));
+	} else if (t < flight) {
 		// Its arc, spinning, a trail
 		const auto p = t / flight;
 		const auto from = ska::Point<float>{ w * 0.08F, h * 1.05F };
 		x = Lerp(from.x, centre.x, p);
 		y = Lerp(from.y, centre.y, p) - std::sin(p * Pi) * h * 0.35F;
-		frame = static_cast<int>(t / 45.F) % 4;
+		frame = static_cast<int>(t / 45.F) % style.frames;
 		angle = static_cast<double>(t * 1.4F);
 		for (auto ghost = 1; ghost <= 4; ghost++) {
 			const auto q = std::max(0.F, p - 0.05F * static_cast<float>(ghost));

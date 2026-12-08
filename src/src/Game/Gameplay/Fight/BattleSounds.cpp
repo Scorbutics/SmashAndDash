@@ -8,7 +8,7 @@ namespace {
 	const char* Files[] = { "battle_cast.wav", "battle_hit.wav", "battle_strong_hit.wav", "battle_guard.wav", "battle_status.wav", "battle_dash.wav", "battle_ko.wav",
 		"clash_impact.ogg", "clash_woosh.ogg", "clash_shatter.wav", "clash_versus.ogg", "clash_swoosh.wav", "clash_land.wav", "clash_round.wav", "clash_shine.ogg",
 		"clash_attack.ogg", "clash_hit.wav", "clash_ko.ogg", "clash_cursor.wav", "clash_select.wav",
-		"clash_ball_throw.wav", "clash_ball_in.wav", "clash_ball_drop.wav", "clash_ball_shake.wav", "clash_ball_caught.wav", "clash_ball_open.wav",
+		"capture_throw.wav", "capture_in.wav", "capture_drop.wav", "capture_shake.wav", "capture_caught.wav", "capture_open.wav",
 		"battle_encounter.wav", "bond_start.ogg", "bond_charge.ogg", "bond_perfect.ogg", "bond_release.ogg",
 		"battle_stat_up.wav", "battle_stat_down.wav",
 		"cast_normal.wav", "cast_fire.wav", "cast_water.wav", "cast_electric.wav", "cast_grass.wav", "cast_ice.wav", "cast_fighting.wav",

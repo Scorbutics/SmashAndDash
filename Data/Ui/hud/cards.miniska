@@ -35,7 +35,7 @@ build = function(lead: int) : bool do
 	name(team, "Équipe")
 
 	bag = card(1, "bag", "Sac")
-	Screen.part(Screen.image(bag, "./Sprites/Fight/pokeball.png", Card / 2 - 17, 13, 34, 34), 0, 0, 16, 16)
+	Screen.part(Screen.image(bag, "./Sprites/Capture/mark.png", Card / 2 - 17, 13, 34, 34), 0, 0, 16, 16)
 	name(bag, "Sac")
 
 	# A sketchbook : its open pages, lines of pencil, a first wash

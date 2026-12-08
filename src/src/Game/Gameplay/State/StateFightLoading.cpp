@@ -5,7 +5,7 @@
 #include "Core/ECS/Basics/Physic/HitboxComponent.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "../Fight/BattleEvent.h"
-#include "../PokeballComponent.h"
+#include "../VesselComponent.h"
 #include "../World/WorldState.h"
 #include "../CustomEntityManager.h"
 #include "Physic/Space.h"

@@ -4,7 +4,7 @@
 #include "Graphic/System/CameraSystem.h"
 #include "Base/IO/Readers/IniReader.h"
 #include "../Data/PokemonDescriptor.h"
-#include "../System/PokeballSystem.h"
+#include "../System/VesselSystem.h"
 #include "../../Physic/System/SkillEntityCollisionResponse.h"
 #include "../Fight/BattleStage.h"
 #include "../Fight/BattleSounds.h"

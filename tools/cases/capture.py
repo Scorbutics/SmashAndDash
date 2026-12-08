@@ -4,7 +4,9 @@ style with another, the Kanto pack with its baseline). A battle against a wild c
 - summon : its creature sent out at the start (in the air, landed, out) ;
 - bag : a capture item of the bag used in the real time (Battle.item) : on its way, on the target, its shakes, its end (caught or not) ;
 - recall : its creature called back at the end of a battle won ;
-- clash : a capture item played in a clash (the autoplay plays it first : dev_clash_item, Data/Battle/turn.miniska)."""
+- clash : a capture item played in a clash (the autoplay plays it first : dev_clash_item, Data/Battle/turn.miniska).
+Two runs compared pixel for pixel : on fresh warm games (tools/case --down first : a game that played other cases has another battle, its
+AI's timers) ; then only what runs on the real clock differs (the blinking mark of a dialog)."""
 import re
 
 from caselib import _quiet, _scene, _team, PLACE
@@ -17,8 +19,10 @@ Item = 2
 def _start(g, t, level=3):
     g.speed(10)
     g.warp(*PLACE)
-    _scene(g, t.seed, quiet=True)
     _team(g, 4, level=level)
+    # (Facing right, whatever it did before in this game : the creature goes out that way)
+    g.eval('Character.setDirection(Engine.entity("trainer"), 1)\nDev.reply("")')
+    _scene(g, t.seed, quiet=True)
     g.eval(f'Bag.add({Item}, 5)\nDev.reply("")')
     g.eval(f'Engine.script("./tools/agent/battle.miniska", ["{Wild}", "{WildLevel}"])\nDev.reply("")')
 

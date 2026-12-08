@@ -33,6 +33,9 @@ LOUDNESS = {
     "clash_versus.ogg": -22.1, "clash_woosh.ogg": -37.8, "map_bump.wav": -21.2, "map_jump.wav": -19.3, "map_land.wav": -21.2,
     "map_run_step2.wav": -37.3, "map_run_step.wav": -28.7, "battle_encounter.wav": -23.3, "bond_charge.ogg": -14.5,
     "bond_perfect.ogg": -14.7, "bond_release.ogg": -14.1, "bond_start.ogg": -19.9, "clash.ogg": -16.3,
+    # (The capture of the brush, as loud as the ball of the Kanto pack it replaces)
+    "capture_caught.wav": -21.9, "capture_drop.wav": -20.7, "capture_in.wav": -15.8, "capture_open.wav": -17.7,
+    "capture_shake.wav": -15.2, "capture_throw.wav": -21.2,
 }
 
 
@@ -252,6 +255,58 @@ def ball_open(rng):
     return trim(out, 0.3)
 
 
+# --- The capture of the brush (the base : Data/Capture/style.ini, an ink ring painted on the creature) ---------------------------------
+
+
+def ink_throw(rng):
+    """The brush sweeps : a stroke of the hairs on the paper, swelling then lifted."""
+    stroke = wind(0.55, rng, 300, 1400, q=1.2, swell=lambda u: math.sin(math.pi * u) ** 0.7)
+    hairs = envelope(bandpass(noise(0.55, rng), 2500, 6000), 4.0, attack=0.08)
+    return trim([s + 0.25 * h for s, h in zip(stroke, hairs)], 0.55)
+
+
+def ink_in(rng):
+    """The creature drawn into the ring : a soft tone falling, the ink soaking in."""
+    seconds = 0.7
+    out = []
+    phase = 0.0
+    for i in range(count(seconds)):
+        t = i / RATE
+        f = 700 * (160 / 700) ** (t / seconds)
+        phase += TAU * f / RATE
+        out.append(math.sin(phase) * min(1.0, t / 0.03) * math.exp(-t * 3.0))
+    soak = envelope(lowpass(noise(seconds, rng), 1800), 3.5, attack=0.05)
+    return [o + 0.35 * s for o, s in zip(out, soak)]
+
+
+def ink_drop(rng):
+    """The ring settles on the ground : a wet dab, then a smaller one."""
+    out = []
+    for at, level in ((0.0, 1.0), (0.22, 0.45)):
+        add(out, glide(420, 180, 0.12, 30.0, shape=0.3), at, level)
+        add(out, envelope(lowpass(noise(0.08, rng), 900), 45.0), at, 0.5 * level)
+    return trim(out, 0.45)
+
+
+def ink_shake(rng):
+    """The ring trembles : the paper rustles."""
+    return trim(envelope(bandpass(noise(0.12, rng), 1800, 5200), 30.0, attack=0.01), 0.12)
+
+
+def ink_caught(rng):
+    """Caught : a seal stamped on the paper, a low bell."""
+    out = wood(260, 0.08, rng, decay=55.0)
+    add(out, bell(midi(79), 0.3, decay=8.0), 0.03, 0.35)
+    return trim(out, 0.3)
+
+
+def ink_open(rng):
+    """It breaks free : the ink splashes away."""
+    splash = envelope(lowpass(noise(0.35, rng), 2600), 18.0)
+    drop = glide(500, 140, 0.3, 12.0, shape=0.1)
+    return trim([0.7 * s + 0.5 * d for s, d in zip(splash, drop)], 0.35)
+
+
 SOUNDS = {
     "map_run_step.wav": lambda rng: run_step(rng, False),
     "map_run_step2.wav": lambda rng: run_step(rng, True),
@@ -276,12 +331,23 @@ SOUNDS = {
     "clash_ko.ogg": ko,
     "clash_cursor.wav": cursor,
     "clash_select.wav": select,
-    "clash_ball_throw.wav": ball_throw,
-    "clash_ball_in.wav": ball_in,
-    "clash_ball_drop.wav": ball_drop,
-    "clash_ball_shake.wav": ball_shake,
-    "clash_ball_caught.wav": ball_caught,
-    "clash_ball_open.wav": ball_open,
+    "capture_throw.wav": ink_throw,
+    "capture_in.wav": ink_in,
+    "capture_drop.wav": ink_drop,
+    "capture_shake.wav": ink_shake,
+    "capture_caught.wav": ink_caught,
+    "capture_open.wav": ink_open,
+}
+
+# The sounds of the Kanto pack's ball (its capture style : thrown), written into the pack (packs/kanto/Sounds) when it is there : its file,
+# the name of its dice (the one it had in the base : the same sound again) and its making
+KANTO = {
+    "capture_throw.wav": ("clash_ball_throw.wav", ball_throw),
+    "capture_in.wav": ("clash_ball_in.wav", ball_in),
+    "capture_drop.wav": ("clash_ball_drop.wav", ball_drop),
+    "capture_shake.wav": ("clash_ball_shake.wav", ball_shake),
+    "capture_caught.wav": ("clash_ball_caught.wav", ball_caught),
+    "capture_open.wav": ("clash_ball_open.wav", ball_open),
 }
 
 
@@ -444,6 +510,14 @@ def main():
             channels = loud([make(random.Random(seed(name)))], LOUDNESS[name])
             write(os.path.join(sounds, name), channels)
             print(f"{name}  {len(channels[0]) / RATE:.2f} s  {level(channels):.1f} dB", flush=True)
+        pack = os.path.join(root, "packs", "kanto", "Sounds") if not args.out else os.path.join(args.out, "kanto")
+        for name, (dice, make) in KANTO.items() if os.path.isdir(os.path.dirname(pack)) else ():
+            if only and name not in only:
+                continue
+            os.makedirs(pack, exist_ok=True)
+            channels = loud([make(random.Random(seed(dice)))], LOUDNESS[dice])
+            write(os.path.join(pack, name), channels)
+            print(f"kanto {name}  {len(channels[0]) / RATE:.2f} s  {level(channels):.1f} dB", flush=True)
     if args.music or not only:
         left, right = clash_music(random.Random(seed("clash.ogg")))
         channels = loud([left, right], LOUDNESS["clash.ogg"])
