@@ -11,6 +11,7 @@ Battle = import "bind:game.battle"
 GameDialog = import "bind:game.dialog"
 Character = import "bind:game.character"
 Map = import "bind:game.map"
+Roles = import "wd:Data/Roster/roles"
 
 # The trainer faces into the room : coming in, put back (its back to the ghosts, they would be on it at once) ; by the top door : down
 Down = 0
@@ -23,9 +24,9 @@ facesIn = function(top: bool) do
 	end
 end
 
-# The ghosts painted step out of their paintings once the room is cleared : Fantominus, Spectrum (the bigger one of its heart, its first)
-Fantominus = 92
-Spectrum = 93
+# The ghosts painted step out of their paintings once the room is cleared (the bigger one of its heart, its first)
+Fantominus = Roles.Ghost
+Spectrum = Roles.GhostHeart
 
 # The sketch walked on (Map.paperBlock)
 Sketch = 3

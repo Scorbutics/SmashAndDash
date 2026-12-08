@@ -441,25 +441,9 @@ bool worldgen::World::lairOk(int x, int y) const {
 		&& 1 < x % Chunk && x % Chunk < Chunk - 2 && 1 < y % Chunk && y % Chunk < Chunk - 2;
 }
 
-// (A lair is a clearing on dry ground : in the ocean, on an island, its guardian is one that lives out of the water too ;
-// tests/worldgen : none lives only in the water, the rule of WorldState::waterOnly)
-const std::map<std::string, std::vector<int>>& worldgen::LairChampions() {
-	static const std::map<std::string, std::vector<int>> champions{ { "meadow", { 17, 20, 2, 26 } }, { "autumn", { 11, 17, 2, 20 } },
-		{ "snow", { 8, 20, 26 } }, { "desert", { 5, 20, 17 } }, { "ocean", { 87, 99, 8 } } };
-	return champions;
-}
-
-const std::map<std::string, std::vector<int>>& worldgen::LairBosses() {
-	static const std::map<std::string, std::vector<int>> bosses{ { "meadow", { 3, 18 } }, { "autumn", { 12, 3 } }, { "snow", { 9, 26 } },
-		{ "desert", { 6, 18 } }, { "ocean", { 62, 9 } } };
-	return bosses;
-}
-
 void worldgen::World::placeLair() {
 	// The lairs : a champion (a boss) guards a clearing ringed by stone pillars, the first site of the region by
-	// a hash where it fits ; its event places the guardian (Levels/lair.miniska)
-	const auto& champions = LairChampions();
-	const auto& bosses = LairBosses();
+	// a hash where it fits ; its event places the guardian (Levels/lair.miniska : the kind of its place and a pick, its species from the roles)
 	const auto gx = m_regionX0;
 	const auto gy = m_regionY0;
 	const auto half = m_bossLair ? 4 : 3;
@@ -505,12 +489,12 @@ void worldgen::World::placeLair() {
 	const auto cy = by / Chunk;
 	const auto& plan = m_terrain.plan();
 	const auto kind = plan.seaChunk(cx, cy) ? std::string{ "ocean" } : std::string{ BiomeName(plan.chunkBiome(cx, cy)) };
-	const auto& table = (m_bossLair ? bosses : champions).at(kind);
-	const auto monster = table[static_cast<std::size_t>(H01(bx, by, m_seed + 711) * static_cast<double>(table.size()))];
+	const auto kindIndex = static_cast<int>(std::find_if(std::begin(LairKinds), std::end(LairKinds), [&kind](const char* k) { return kind == k; }) - std::begin(LairKinds));
+	const auto pick = static_cast<int>(H01(bx, by, m_seed + 711) * static_cast<double>(LairPicks));
 	const auto grade = std::string{ m_bossLair ? "boss" : "champion" };
-	addEvent(cx * Chunk, cy * Chunk, "0 Levels/lair.miniska, place, " + grade + ", " + std::to_string(monster) + ", " + std::to_string(plan.zoneLevel(cx, cy))
-		+ ", " + std::to_string(bx) + ", " + std::to_string(by) + ", lair_" + std::to_string(bx) + "_" + std::to_string(by));
-	m_lairs.push_back({ grade, monster, bx, by });
+	addEvent(cx * Chunk, cy * Chunk, "0 Levels/lair.miniska, lair, " + grade + ", " + std::to_string(kindIndex) + ", " + std::to_string(pick) + ", "
+		+ std::to_string(plan.zoneLevel(cx, cy)) + ", " + std::to_string(bx) + ", " + std::to_string(by) + ", lair_" + std::to_string(bx) + "_" + std::to_string(by));
+	m_lairs.push_back({ grade, kindIndex, pick, bx, by });
 }
 
 void worldgen::World::stamp(const std::string& name, int x0, int y0, std::optional<std::pair<int, int>> door) {

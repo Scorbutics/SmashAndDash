@@ -24,9 +24,10 @@ Battle = import "bind:game.battle"
 Faction = import "wd:Levels/faction"
 Gallery = import "wd:Data/Ui/gallery"
 Audio = import "bind:game.audio"
+Roles = import "wd:Data/Roster/roles"
 
 # First stages that evolve, of about the same strength, by faction (never the same type twice : no type is in two lists)
-SPECIES = [[52, 63, 96], [43, 69, 46, 48], [37, 58, 66, 74, 81, 104], [60, 54, 116, 98, 86]]
+SPECIES = Roles.STARTERS
 TINTS = [2, 0, 3, 1]
 LESSONS = ["depart_pinceau", "depart_filet", "depart_poing", "depart_soin"]
 MASTERS = ["La maîtresse des Pinceaux", "Le maître des Racines", "Le maître d'armes des Forges", "La maîtresse des Marées"]
@@ -59,14 +60,14 @@ Easel = 7
 WALL = [10, 4, 11, 3, 12, 2]
 SIDES = [1, -1]
 # The Pokemon lent (the catching, the fight) and who they meet
-Lent = 16
+Lent = Roles.Lent
 LentLevel = 6
-Wild = 19
+Wild = Roles.FirstWild
 WildLevel = 2
 
 # What a canvas lets guess
-HINTED = [52, 63, 96, 43, 69, 46, 48, 37, 58, 66, 74, 81, 104, 60, 54, 116, 98, 86]
-HINTS = ["des moustaches, et quelque chose qui brille au front", "quelqu'un d'assis, les yeux clos, qui ne dort pas vraiment", "un long nez, et une envie de bâiller en la regardant", "quelques feuilles en bouquet, et rien d'autre au-dessus du sol", "une tige si fine qu'elle plie au moindre souffle", "des pinces, sous deux chapeaux de sous-bois", "un duvet rond, et des yeux immenses", "une fourrure rousse, des queues qui s'enroulent", "une crinière claire, et des oreilles qui guettent", "des épaules larges, des poings serrés", "un caillou, peut-être. Un caillou avec des bras", "un oeil, deux aimants, et un léger bourdonnement", "un crâne trop grand, un os tenu bien fort", "une spirale, et une queue qui frétille", "une tête trop lourde, tenue à deux mains", "un museau en trompette, une queue enroulée", "deux pinces, dont une plus fière que l'autre", "une corne courte, un sourire, de l'eau froide"]
+HINTED = Roles.HINTED
+HINTS = Roles.HINTS
 
 hintOf = function(species: int) : string do
 	text = ""

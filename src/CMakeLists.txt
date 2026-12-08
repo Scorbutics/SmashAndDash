@@ -125,6 +125,7 @@ endif()
 set(GAME_ROOT_DIR ${CMAKE_CURRENT_SOURCE_DIR}/..)
 # Scripts only imported by the other scripts (no "run" function)
 set(GAME_SCRIPT_MODULES
+	${GAME_ROOT_DIR}/Data/Roster/roles.miniska
 	${GAME_ROOT_DIR}/Levels/titles.miniska
 	${GAME_ROOT_DIR}/Levels/season.miniska
 	${GAME_ROOT_DIR}/Levels/hints.miniska
@@ -325,6 +326,8 @@ if(Python3_FOUND)
 	# The public base holds nothing of the Kanto pack : each binary file has its provenance (ASSETS.txt), no denied word (tests/clean_base.py)
 	add_test(NAME sad_clean COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/clean_base.py)
 	# The effects of the skills : only what the battle knows (Data/Skills, [Effects])
+	# The roles of the species name species the game has (Data/Roster/roles.miniska : tests/roles_check.py)
+	add_test(NAME sad_roles COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/roles_check.py)
 	add_test(NAME sad_skills COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/skills_data.py)
 endif()
 

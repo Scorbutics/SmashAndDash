@@ -2,6 +2,7 @@
 # sizes given here (the replays stay the same). A battle starts when the trainer and a wild Pokemon touch : one walks
 # into the other.
 Math = import "bind:std.native.math"
+Roles = import "wd:Data/Roster/roles"
 
 # The attitude of a wild Pokemon on the map, decided when it appears : "aggressive" (it charges the player in sight),
 # "fearful" (it runs away from the player), "passive" (it wanders, the player walks into it to fight). "level" : its
@@ -199,8 +200,9 @@ arrivalOfType = function(type1: string, type2: string, sea: bool) : string do
 end
 
 # What a season adds to the land ("season" : 0 spring, 1 summer, 2 autumn, 3 winter) : a species, in how many of 10000 spawns,
-# and so on. The starters are rare in their season too. Krabby comes only where there is water, or the burrows of a dry bed.
-SEASONAL = [[98, 900, 10, 700, 1, 30, 7, 15], [98, 1500, 99, 60, 25, 700, 4, 30], [19, 900, 10, 900, 1, 15], [25, 600, 19, 400, 7, 30]]
+# and so on (Data/Roster/roles.miniska). The starters are rare in their season too. A burrower comes only where there is water, or the
+# burrows of a dry bed.
+SEASONAL = Roles.SEASONAL
 
 # The species that comes in the place of "monster" ("season" -1 : none ; "roll" 0 .. 9999)
 seasonal = function(monster: int, season: int, roll: int) : int do
@@ -208,7 +210,7 @@ seasonal = function(monster: int, season: int, roll: int) : int do
 		return monster
 	end
 	# (The life of the sea has no season)
-	if [72, 73, 98, 99, 120, 129, 130].contains(monster)
+	if Roles.SEA.contains(monster)
 		return monster
 	end
 	list = SEASONAL[season]
@@ -320,14 +322,14 @@ end
 pack = function(monster: int, zone: int, teamLevel: int, roll: int, roll2: int) : int do
 	kind = arrival(monster)
 	# (A starter is always alone)
-	if kind == "fly" || kind == "swim" || kind == "water" || monster <= 9
+	if kind == "fly" || kind == "swim" || kind == "water" || monster <= Roles.StarterLast
 		return 0
 	end
 	chance = Math.clamp(4 + zone / 2, 4, 35)
 	# (The zone far above the team : more of them, a run there is a risk)
 	chance = Math.clamp(chance + 3 * Math.max(0, zone - teamLevel), 4, 60)
 	# (The rats : half as often)
-	if monster == 19 || monster == 20
+	if Roles.RATS.contains(monster)
 		chance = Math.max(1, chance / 2)
 	end
 	if roll >= chance
@@ -363,43 +365,42 @@ fleeTime = function(gap: int) : int do
 	return Math.clamp(1000 + 250 * (gap - 2), 1000, 4000)
 end
 
-# Under a storm (World/Storm) : what it brings comes often ("roll" 0 .. 99) : Pikachu, sometimes Raichu in a strong zone
+# Under a storm (World/Storm) : what it brings comes often ("roll" 0 .. 99) : the first of STORM_COMMON, sometimes the second in a strong zone
 # ("level" : the one of the zone ; "pick" 0 .. 2)
 stormBrings = function(roll: int) : bool do
 	return roll < 30
 end
 stormSpecies = function(level: int, pick: int) : int do
 	if level >= 30 && pick == 0
-		return 26
+		return Roles.STORM_COMMON[1]
 	end
-	return 25
+	return Roles.STORM_COMMON[0]
 end
 
-# Met in the storms only (the dungeon of the storms apart) : Magnéti, Magnéton, Voltorbe, Électrode, Élektek
+# Met in the storms only (the dungeon of the storms apart)
 stormOnly = function(species: int) : bool do
-	return [81, 82, 100, 101, 125].contains(species)
+	return Roles.STORM_ONLY.contains(species)
 end
 
 # The homes of the rare species (the design, "Rare Pokemon" : each rare species has a home behind a lock, and stays 10 times rarer
 # everywhere else) : the species one of its homes holds ("level" : of its zone), by the kind of home : "bramble" (behind the brambles,
 # Levels/bramble.miniska), "boulder" (the hollow of a cracked boulder), "burrow", "glide", "spirit", "peak" (its cairn), "mine" (a
-# mineshaft, Levels/structure.miniska), "mushrooms" (the cave of the glowing mushrooms : Mélofée, Mélodelfe from the level 30, as on
-# the mountain of the moon)
+# mineshaft, Levels/structure.miniska), "mushrooms" (the cave of the glowing mushrooms : one more from the level 30)
 moonlit = function(level: int) : int[] do
 	if level >= 30
-		return [35, 36, 43]
+		return Roles.MOONLIT_HIGH
 	end
-	return [35, 43]
+	return Roles.MOONLIT
 end
 home = function(kind: string, level: int) : int[] do
 	return match kind
-		when "bramble" then [43, 69, 102, 114]
-		when "boulder" then [74, 95, 50, 111]
-		when "burrow" then [41, 104]
-		when "glide" then [22, 84, 85]
-		when "spirit" then [92, 63, 96]
-		when "peak" then [124]
-		when "mine" then [74, 95]
+		when "bramble" then Roles.HOME_BRAMBLE
+		when "boulder" then Roles.HOME_BOULDER
+		when "burrow" then Roles.HOME_BURROW
+		when "glide" then Roles.HOME_GLIDE
+		when "spirit" then Roles.HOME_SPIRIT
+		when "peak" then Roles.HOME_PEAK
+		when "mine" then Roles.HOME_MINE
 		when "mushrooms" then moonlit(level)
 		else []: int
 	end

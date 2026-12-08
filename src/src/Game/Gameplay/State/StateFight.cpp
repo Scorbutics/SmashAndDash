@@ -326,10 +326,12 @@ void StateFight::queueIntro() {
 	m_sounds.play(BattleSound::Encounter);
 	// (Its cry : Sounds/Cries/<species>.ogg, tools/assets/sfx.py)
 	Sfx::play("Cries/" + std::to_string(m_opponentScriptId), 0.8F);
-	// (The guardian of a small dungeon : its own ; Mewtwo on the white tower : the white one)
+	// (The guardian of a small dungeon : its own ; the one a script asked for : Battle.music, the being of the white tower)
 	auto battleMusic = m_worldState.musics().battle(m_opponentGrade, !m_companionGrades.empty());
-	if (m_opponentScriptId == WhiteSpecies && !m_worldState.musics().named("white").empty()) {
-		battleMusic = m_worldState.musics().named("white");
+	const auto asked = m_worldState.takeBattleMusic();
+	if (!asked.empty() && !m_worldState.musics().named(asked).empty()) {
+		battleMusic = m_worldState.musics().named(asked);
+		SLOG(ska::LogLevel::Info) << "Battle : its music, " << asked;
 	} else if (m_opponentGrade == Grade::Boss && m_worldState.getMapName().find("_petit") != std::string::npos && !m_worldState.musics().named("guardian").empty()) {
 		battleMusic = m_worldState.musics().named("guardian");
 	}

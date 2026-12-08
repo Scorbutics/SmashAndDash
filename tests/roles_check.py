@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""The roles of the species (Data/Roster/roles.miniska : the logic names a role, a pack its species) name species the game has.
+
+- every species a role names has its data (Data/Monsters/<id>.ini), in the base or a pack laid over it ;
+- the guardians of the lairs live out of the water (a lair is on dry ground : the rule of WorldState::waterOnly, its first type
+  Eau and not "lives=both") ;
+- the tables that go together have the same length (the hints and the starters hinted, the pages of the Carnet and their names,
+  their keys), each table of the lairs at most 16 (worldgen LairPicks : picked exactly).
+
+Usage : roles_check.py [<pack folder>...]   the packs laid over the base, the last on top (the roles of the top one)
+"""
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROLES = "Data/Roster/roles.miniska"
+# The values that are not species
+NOT_SPECIES = {"StarterLast", "HINTS", "CARNET_NAMES", "CARNET_KEYS"}
+
+
+def find(path, layers):
+    for root in reversed(layers):
+        if os.path.exists(os.path.join(root, path)):
+            return os.path.join(root, path)
+    return None
+
+
+def roles(text):
+    """The constants of the roles : name -> a number, or a list (of lists) of numbers or texts."""
+    values = {}
+    for line in text.split("\n"):
+        m = re.match(r"^([A-Za-z_]\w*) = (.+)$", line)
+        if not m:
+            continue
+        value = m.group(2).strip()
+        try:
+            values[m.group(1)] = eval(value, {"__builtins__": {}}, {})
+        except Exception as e:
+            values[m.group(1)] = e
+    return values
+
+
+def flat(value):
+    if isinstance(value, list):
+        for v in value:
+            yield from flat(v)
+    else:
+        yield value
+
+
+def monster(id_, layers):
+    path = find(f"Data/Monsters/{id_}.ini", layers)
+    if path is None:
+        return None
+    data, section = {}, ""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            line = line.strip()
+            if line.startswith("["):
+                section = line[1:line.find("]")]
+            elif "=" in line:
+                key, value = line.split("=", 1)
+                data[f"{section} {key.strip()}"] = value.strip()
+    return data
+
+
+def check(layers):
+    path = find(ROLES, layers)
+    if path is None:
+        return [f"{ROLES} : not found"]
+    values = roles(open(path, encoding="utf-8").read())
+    errors = [f"{name} : not read ({v})" for name, v in values.items() if isinstance(v, Exception)]
+    for name, value in values.items():
+        if name in NOT_SPECIES or isinstance(value, Exception):
+            continue
+        ids = list(flat(value))
+        if name == "SEASONAL":
+            ids = [i for row in value for i in row[0::2]]
+        for id_ in ids:
+            if not isinstance(id_, int):
+                errors.append(f"{name} : {id_!r} is not a species")
+            elif monster(id_, layers) is None:
+                errors.append(f"{name} : the species {id_} has no data (Data/Monsters/{id_}.ini)")
+    for name in ("LAIR_CHAMPIONS", "LAIR_BOSSES"):
+        tables = values.get(name, [])
+        if len(tables) != 5:
+            errors.append(f"{name} : a table for each kind of place (worldgen LairKinds : 5), {len(tables)}")
+        for k, table in enumerate(tables):
+            if not 1 <= len(table) <= 16:
+                errors.append(f"{name}[{k}] : 1 to 16 species (worldgen LairPicks), {len(table)}")
+            for id_ in table:
+                data = monster(id_, layers) or {}
+                if data.get("Description type1") == "Eau" and data.get("Description lives") != "both":
+                    errors.append(f"{name}[{k}] : {id_} lives only in the water (a lair is on dry ground)")
+    pairs = [("HINTED", "HINTS"), ("CARNET_PAGES", "CARNET_NAMES"), ("CARNET_PAGES", "CARNET_KEYS")]
+    for a, b in pairs:
+        if len(values.get(a, [])) != len(values.get(b, [])):
+            errors.append(f"{a} ({len(values.get(a, []))}) and {b} ({len(values.get(b, []))}) : the same length")
+    return errors
+
+
+def main():
+    layers = [ROOT] + [os.path.abspath(p) for p in sys.argv[1:]]
+    errors = check(layers)
+    for e in errors:
+        print(e)
+    print(f"roles : {'ok' if not errors else str(len(errors)) + ' wrong'} ({', '.join(os.path.relpath(l, ROOT) for l in layers)})")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -6,16 +6,17 @@
 GameDialog = import "bind:game.dialog"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
+Roles = import "wd:Data/Roster/roles"
 
 Potion = 0
 SuperPotion = 1
 Pokeball = 2
 
-NAMES = ["Les Prairies", "Les Bois", "Les Terres brûlées", "Les Neiges", "Les Rivages", "Le Grand Large", "Les Taillis I", "Les Taillis II", "Les Plaines I", "Les Plaines II", "Les Plaines III", "Les Marais I", "Les Marais II", "Les Sables", "Les Braises", "Les Jardins I", "Les Jardins II", "Les Courants I", "Les Courants II", "Les Courants III", "Les Arènes", "Les Songes", "Les Rocs", "Les Orages", "Les Brumes", "Les Glaces", "Les Écailles", "Les Fossiles", "Les Légendes"]
+NAMES = Roles.CARNET_NAMES
 # The species of each page, the common ones first, then the guardians of the lairs (Levels/lair.miniska)
-SPECIES = [[16, 19, 25, 17, 20, 26, 18], [10, 1, 11, 2, 12, 3], [4, 5, 6], [7, 8, 9], [98, 72, 99, 73], [129, 120, 130], [13, 14, 15, 46, 47, 48, 49, 123], [127], [21, 22, 35, 36, 39, 40, 52, 53], [83, 84, 85, 108, 113, 115, 128, 132], [133, 137, 143], [23, 24, 29, 30, 31, 32, 33, 34], [41, 42, 88, 89, 109, 110], [27, 28, 50, 51, 104, 105, 111, 112], [37, 38, 58, 59, 77, 78, 126, 136], [43, 44, 45, 69, 70, 71, 102, 103], [114], [54, 55, 60, 61, 62, 79, 80, 86], [87, 90, 91, 116, 117, 118, 119, 121], [131, 134], [56, 57, 66, 67, 68, 106, 107], [63, 64, 65, 96, 97, 122], [74, 75, 76, 95], [81, 82, 100, 101, 125, 135], [92, 93, 94], [124], [147, 148, 149], [138, 139, 140, 141, 142], [144, 145, 146, 150, 151]]
+SPECIES = Roles.CARNET_PAGES
 # (Their keys in the rewards taken)
-KEYS = ["prairies", "bois", "terres", "neiges", "rivages", "large", "lestaillisi", "lestaillisii", "lesplainesi", "lesplainesii", "lesplainesiii", "lesmaraisi", "lesmaraisii", "lessables", "lesbraises", "lesjardinsi", "lesjardinsii", "lescourantsi", "lescourantsii", "lescourantsiii", "lesarenes", "lessonges", "lesrocs", "lesorages", "lesbrumes", "lesglaces", "lesecailles", "lesfossiles", "leslegendes"]
+KEYS = Roles.CARNET_KEYS
 
 pageCount = function() : int do
 	return NAMES.size()

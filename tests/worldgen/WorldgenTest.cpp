@@ -59,29 +59,6 @@ int main(int argc, char** argv) {
 	return doctest::Context{ argc, argv }.run();
 }
 
-// A lair is a clearing on dry ground : its guardian never one that lives only in the water (the rule of WorldState::waterOnly : its
-// first type Eau, not "lives=both" ; Data/Monsters)
-TEST_CASE("the guardians of the lairs live out of the water") {
-	const auto waterOnly = [](int monster) {
-		auto file = std::ifstream{ "Data/Monsters/" + std::to_string(monster) + ".ini" };
-		REQUIRE_MESSAGE(file.good(), "Data/Monsters/" << monster << ".ini (run from the repository root)");
-		auto water = false;
-		auto both = false;
-		for (auto line = std::string{}; std::getline(file, line);) {
-			water = water || line.rfind("type1=Eau", 0) == 0;
-			both = both || line.rfind("lives=both", 0) == 0;
-		}
-		return water && !both;
-	};
-	for (const auto* table : { &worldgen::LairChampions(), &worldgen::LairBosses() }) {
-		for (const auto& [biome, monsters] : *table) {
-			for (const auto monster : monsters) {
-				CHECK_MESSAGE(!waterOnly(monster), "the lairs of " << biome << " : " << monster << " lives only in the water");
-			}
-		}
-	}
-}
-
 TEST_CASE("the finite world is the golden one") {
 	Compare(FiniteFile, goldens::Finite());
 }

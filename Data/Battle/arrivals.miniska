@@ -9,6 +9,7 @@
 # player (x, y), two rolls (0 .. 9999).
 Battle = import "bind:game.battle"
 Map = import "bind:game.map"
+Roles = import "wd:Data/Roster/roles"
 
 # How a wild Pokemon arrives (Data/Battle/encounters.miniska "arrival" gives the name of one)
 Arrival = enum fly, hideout, grass, water, rock, tree, walk, swim end
@@ -205,7 +206,7 @@ run = function(args: string[]) do
 	if kind != Arrival.fly && kind != Arrival.walk
 		found = hidingPlaces(px, py, kind)
 		# The crabs come out of the burrows of a dry bed too, and of nothing else than them and the water
-		if [98, 99].contains(monster)
+		if Roles.BURROWERS.contains(monster)
 			holes = burrows(px, py)
 			if holes.size() > 0
 				i = (roll % (holes.size() / 4)) * 4
@@ -213,11 +214,11 @@ run = function(args: string[]) do
 				return
 			end
 			if found.size() == 0
-				# (Nothing to come out on, the open sea : a Magicarpe takes its turn)
+				# (Nothing to come out on, the open sea : the splasher takes its turn)
 				free = surfaces(px, py)
 				if free.size() > 0
 					k = (roll % (free.size() / 2)) * 2
-					Battle.emerge(129, level, attitude, free[k], free[k + 1], free[k], free[k + 1], Rustle, "splash")
+					Battle.emerge(Roles.Splasher, level, attitude, free[k], free[k + 1], free[k], free[k + 1], Rustle, "splash")
 				end
 				return
 			end

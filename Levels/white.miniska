@@ -14,14 +14,15 @@ Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Party = import "bind:game.party"
 Audio = import "bind:game.audio"
+Roles = import "wd:Data/Roster/roles"
 
 Scraper = 47
 # The grate over the way down of a roof, while the duel lasts (Levels/roof.miniska)
 Hatch = "toit_grille"
 Grate = -917
-Storms = 145
-Painted = 150
-Last = 151
+Storms = Roles.StormLegend
+Painted = Roles.WhiteBeing
+Last = Roles.LastPage
 Fought = 2
 Caught = 3
 # The reward : the paper of the borders a sketch, walked on (World/WorldStreamer stage)
@@ -100,10 +101,11 @@ rise = function(dungeon: string, level: int) do
 	again = true
 	won = false
 	while again do
+		Battle.music("white")
 		won = Battle.startGraded(Painted, level, "boss")
 		again = won == false && Carnet.stage(Painted) != Caught && Battle.lastFled() == false && able()
 		if again
-			again = GameDialog.choice("Mewtwo attend, immobile. Envoyer " + Party.species(first()) + " ?")
+			again = GameDialog.choice(Party.speciesOf(Painted) + " attend, immobile. Envoyer " + Party.species(first()) + " ?")
 		end
 	end
 	Engine.setVariable("toit", 0)
@@ -117,17 +119,17 @@ rise = function(dungeon: string, level: int) do
 		Map.paint(1)
 	end
 	if Carnet.stage(Painted) == Caught
-		GameDialog.message("Mewtwo a rejoint ton équipe. Tout ce que les anciens avaient gratté revient, couleur après couleur, jusqu'à l'horizon.")
+		GameDialog.message(Party.speciesOf(Painted) + " a rejoint ton équipe. Tout ce que les anciens avaient gratté revient, couleur après couleur, jusqu'à l'horizon.")
 	else if won
-		GameDialog.message("Mewtwo vacille. Autour de la tour, les couleurs reviennent jusqu'à l'horizon.¤Lui se redresse, et t'attend toujours là-haut.")
+		GameDialog.message(Party.speciesOf(Painted) + " vacille. Autour de la tour, les couleurs reviennent jusqu'à l'horizon.¤Lui se redresse, et t'attend toujours là-haut.")
 	else
-		GameDialog.message("Mewtwo te regarde partir. Il t'attend.")
+		GameDialog.message(Party.speciesOf(Painted) + " te regarde partir. Il t'attend.")
 	end
 	if Carnet.stage(Painted) >= Fought && Carnet.claim("mew")
 		# (The end : its music, until the trainer leaves the roof)
 		Audio.music("ending")
 		Carnet.see(Last)
-		GameDialog.message("Dans ton Carnet, la dernière page n'était pas blanche : un trait léger, à peine visible.¤Un petit être rose, qui rit. Mew.")
+		GameDialog.message("Dans ton Carnet, la dernière page n'était pas blanche : un trait léger, à peine visible.¤Un petit être rose, qui rit. " + Party.speciesOf(Last) + ".")
 		# (The end : the borders drawn on, World/WorldStreamer)
 		Engine.setVariable(Borders, 1)
 		GameDialog.message("Ton pinceau a appris le geste des anciens : le papier des bords ne t'arrête plus.¤Ce que tu traverses, tu le dessines.")

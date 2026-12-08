@@ -7,9 +7,10 @@ Battle = import "bind:game.battle"
 Party = import "bind:game.party"
 Map = import "bind:game.map"
 Audio = import "bind:game.audio"
+Roles = import "wd:Data/Roster/roles"
 
 # Species rarely met (never a starter, a fossil, a legend) : the visitor of a region all painted
-RARE = [113, 115, 123, 127, 128, 131, 133, 137, 143]
+RARE = Roles.VISITORS
 
 visitor = function(x: int, y: int) : int do
 	return RARE[(x * 5 + y * 11) % RARE.size()]

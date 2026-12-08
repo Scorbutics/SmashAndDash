@@ -717,7 +717,7 @@ namespace {
 		const auto world = region.build(TheShapes(), Templates());
 		auto lairs = std::vector<std::string>{};
 		for (const auto& lair : world->lairs()) {
-			lairs.push_back(lair.grade + "," + std::to_string(lair.monster) + "," + std::to_string(lair.x) + "," + std::to_string(lair.y));
+			lairs.push_back(lair.grade + "," + std::to_string(lair.kind) + "," + std::to_string(lair.pick) + "," + std::to_string(lair.x) + "," + std::to_string(lair.y));
 		}
 		out.push_back(Line("rlair", pre, Join(lairs, " ")));
 		// (The tiles of a region named by their keys)

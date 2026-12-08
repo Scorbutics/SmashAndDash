@@ -12,9 +12,11 @@
 // over the characters), the blocks walked on, the events of the maps, the light of the corners, the rooms. A tile is a
 // key (what it shows, the text of the key of the Python generator) : the images are drawn apart (the chipsets).
 namespace worldgen {
-	// The guardians of the lairs by the biome of their chunk ("ocean" : a sea chunk) : the champions, the bosses (monster ids)
-	const std::map<std::string, std::vector<int>>& LairChampions();
-	const std::map<std::string, std::vector<int>>& LairBosses();
+	// The kinds of the places of the lairs (the biome of their chunk, "ocean" : a sea chunk), in the order of their tables of guardians
+	// (Data/Roster/roles.miniska LAIR_CHAMPIONS, LAIR_BOSSES : the world names no species, Levels/lair.miniska picks it)
+	inline constexpr const char* LairKinds[] = { "meadow", "autumn", "snow", "desert", "ocean" };
+	// The pick of a guardian in its table : a table of n species (n dividing it : up to 16) takes the pick / (LairPicks / n)
+	inline constexpr int LairPicks = 720720;
 	// A tile on a block : NoTile, a tile of the world (>= 0 : its id in Tiles), an animated tile (AnimatedTile)
 	using TileId = int;
 	constexpr TileId NoTile = -1;
@@ -143,7 +145,7 @@ namespace worldgen {
 		const std::vector<Item>& items() const { return m_items; }
 		const std::vector<Room>& rooms() const { return m_rooms; }
 		// The lairs of a region : grade ("champion", "boss"), monster, block
-		struct Lair { std::string grade; int monster, x, y; };
+		struct Lair { std::string grade; int kind, pick, x, y; };
 		const std::vector<Lair>& lairs() const { return m_lairs; }
 		// The events of a chunk (the lines of its <map>E.txt, UTF-8) : the edges to the neighbours, the doors, the rest
 		std::vector<std::string> chunkEvents(int cx, int cy) const;

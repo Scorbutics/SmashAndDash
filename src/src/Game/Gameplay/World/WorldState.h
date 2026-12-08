@@ -330,6 +330,9 @@ public:
 	// one a battle comes back to
 	void placeMusic(const std::string& file);
 	const std::string& placeMusicFile() const { return m_placeMusic; }
+	// The music of the next battle a script starts (Battle.music : a name of [Music] ; "" : the one of its grade), taken as it starts
+	void nextBattleMusic(const std::string& name) { m_nextBattleMusic = name; }
+	std::string takeBattleMusic() { return std::exchange(m_nextBattleMusic, std::string{}); }
 	// A jingle of Music/Jingles (its name), the music lowered meanwhile ; missing : nothing
 	void jingle(const std::string& name);
 
@@ -461,6 +464,7 @@ private:
 	void carnetChanged(int species, Carnet::Stage stage);
 
 	Musics m_musics;
+	std::string m_nextBattleMusic;
 	std::vector<Wash> m_washes;
 	ska::Music m_worldBGM;
 	std::string m_placeMusic;

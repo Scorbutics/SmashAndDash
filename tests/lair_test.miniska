@@ -4,6 +4,7 @@ Test = import "bind:std.native.test"
 Battle = import "bind:game.battle"
 Lair = import "wd:Levels/lair"
 Engine = import "bind:ska.engine"
+Roles = import "wd:Data/Roster/roles"
 
 run = function(args: string[]) do
 	Lair.run(["place", "champion", "17", "12", "10048", "9696", "lair_10048_9696"])
@@ -19,4 +20,16 @@ run = function(args: string[]) do
 	Engine.setVariable("lair_7_7", 1)
 	Lair.run(["place", "champion", "17", "12", "7", "7", "lair_7_7"])
 	Test.equal((Battle.arrivals().size(): string), "2", "beaten : not placed again")
+	# The lairs of the world : the kind of the place and a pick, the species from the roles (each of its table, in order)
+	Lair.run(["lair", "champion", "0", "0", "12", "20", "20", "lair_20_20"])
+	all = Battle.arrivals()
+	Test.equal(all[all.size() - 1], "guard " + (Roles.LAIR_CHAMPIONS[0][0]: string) + " champion 20 20", "the first of its table")
+	Lair.run(["lair", "boss", "4", "720719", "40", "21", "21", "lair_21_21"])
+	all = Battle.arrivals()
+	Test.equal(all[all.size() - 1], "guard " + (Roles.LAIR_BOSSES[4][Roles.LAIR_BOSSES[4].size() - 1]: string) + " boss 21 21", "the last")
+	Test.equal((Lair.guardian("champion", 2, 720720 / 3): string), (Roles.LAIR_CHAMPIONS[2][1]: string), "a third of the way : the second of three")
+	Test.equal((Lair.guardian("champion", 2, 720720 / 3 - 1): string), (Roles.LAIR_CHAMPIONS[2][0]: string), "just before : the first")
+	Test.equal((Lair.guardian("champion", 9, 0): string), (0: string), "a kind not known : none")
+	Lair.run(["lair", "champion", "9", "0", "12", "22", "22", "lair_22_22"])
+	Test.equal((Battle.arrivals().size(): string), "4", "none : nobody placed")
 end

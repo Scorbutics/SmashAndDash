@@ -10,10 +10,11 @@ Map = import "bind:game.map"
 Battle = import "bind:game.battle"
 Bag = import "bind:game.inventory"
 Audio = import "bind:game.audio"
+Roles = import "wd:Data/Roster/roles"
 
 Heart = 1057
-# What its restless colour becomes once fought (by its place) : Tadmorv, Smogo, Grotadmorv, Smogogo
-SPECIES = [88, 109, 89, 110]
+# What its restless colour becomes once fought (by its place)
+SPECIES = Roles.RESTLESS
 Drops = 7
 # (A rare find besides : a seed of season, a Super Ball)
 RARE = [19, 4]

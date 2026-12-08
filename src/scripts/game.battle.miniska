@@ -27,6 +27,9 @@ startWith = function(monsters: int[], levels: int[], canFlee: bool) : bool do re
 # The difficulty of the AI of the next battle started by a script (0 easy, as the wild Pokemon ; 1 normal ; 2 hard : a
 # trainer that is a challenge, a gym leader). Back to easy at the end of the battle
 difficulty = function(level: int) do end
+# The music of the next battle started by a script (a name of [Music] in Data/Music/music.ini ; "" or a name not there : the one of
+# its grade), once
+music = function(name: string) do end
 
 # A message of the battle, in the dialog window : the script waits until the player closes it (it closes by itself with
 # SAD_BATTLE_AUTOPLAY). For the steps of the battles (Data/Battle/steps.miniska : the outro)

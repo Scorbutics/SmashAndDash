@@ -7,6 +7,7 @@ Party = import "bind:game.party"
 Map = import "bind:game.map"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
+Roles = import "wd:Data/Roster/roles"
 
 Fulgurite = 37
 # What a strike costs to the first Pokemon able to fight (percents of its hit points)
@@ -65,52 +66,52 @@ hit = function() do
 	end
 end
 
-# Who the heart calls, by the ring (1 its edge, 2 its middle, 3 its heart), the level, a roll (0 .. 99) : 25 and 26 everywhere, the others in the
-# storms only
+# Who the heart calls, by the ring (1 its edge, 2 its middle, 3 its heart), the level, a roll (0 .. 99) : STORM_COMMON everywhere (Data/Roster/roles.miniska), the
+# others in the storms only
 wave = function(ring: int, level: int, roll: int) : int do
 	big = level >= 30
 	if ring >= 3 && roll < 15 && level >= 20
-		return 125
+		return Roles.StormHeart
 	end
 	if ring == 1
 		if roll < 50
 			if big && roll < 20
-				return 26
+				return Roles.STORM_COMMON[1]
 			end
-			return 25
+			return Roles.STORM_COMMON[0]
 		end
 		if big
-			return 101
+			return Roles.STORM_EDGE[1]
 		end
-		return 100
+		return Roles.STORM_EDGE[0]
 	end
 	if roll < 65
 		if big
-			return 82
+			return Roles.STORM_MIDDLE[1]
 		end
-		return 81
+		return Roles.STORM_MIDDLE[0]
 	end
 	if big
-		return 101
+		return Roles.STORM_EDGE[1]
 	end
-	return 100
+	return Roles.STORM_EDGE[0]
 end
 
 # The heart itself
 heart = function(level: int, roll: int) : int do
 	if level >= 20 && roll < 25
-		return 125
+		return Roles.StormHeart
 	end
 	if level < 25
 		if roll < 60
-			return 81
+			return Roles.STORM_MIDDLE[0]
 		end
-		return 100
+		return Roles.STORM_EDGE[0]
 	end
 	if roll < 60
-		return 82
+		return Roles.STORM_MIDDLE[1]
 	end
-	return 101
+	return Roles.STORM_EDGE[1]
 end
 
 # The lightning rod, planted (Levels/field.miniska)

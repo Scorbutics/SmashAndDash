@@ -13,9 +13,10 @@ Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Storm = import "wd:Levels/storm"
 White = import "wd:Levels/white"
+Roles = import "wd:Data/Roster/roles"
 
-Master = 145
-Guard = 125
+Master = Roles.StormLegend
+Guard = Roles.StormHeart
 Rod = 44
 Ball = 45
 Socket = -1045
@@ -154,7 +155,7 @@ duel = function(level: int) do
 		end
 		again = Battle.lastFled() == false && able()
 		if again
-			again = GameDialog.choice("Électhor te regarde, sans bouger. Envoyer " + Party.species(Storm.first()) + " ?")
+			again = GameDialog.choice(Party.speciesOf(Master) + " te regarde, sans bouger. Envoyer " + Party.species(Storm.first()) + " ?")
 		end
 	end
 	clear()

@@ -22,11 +22,12 @@ Carnet = import "bind:game.carnet"
 Battle = import "bind:game.battle"
 Abilities = import "wd:Levels/abilities"
 Notes = import "wd:Levels/notes"
+Roles = import "wd:Data/Roster/roles"
 
 # Sprites/Charsets/pnj921 : nothing drawn, it blocks (the picture is the structure)
 Blocks = 921
-# The guardians of the castles, by land : Spectrum, Empiflor, Machopeur, Tentacruel
-GUARDS = [93, 71, 67, 73]
+# The guardians of the castles, by land
+GUARDS = Roles.CASTLE_GUARDS
 Ore = 12
 Fossil = 3
 Glowing = 56

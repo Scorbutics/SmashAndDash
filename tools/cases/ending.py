@@ -154,6 +154,7 @@ def white(g, t):
     g.wait(1500)
     _quiet(g)
     t.check("Mewtwo, fought", _num(g, "Carnet.stage(150)") >= 2 and bool(t.logs("Battle : ")), _num(g, "Carnet.stage(150)"))
+    t.check("its battle, the white music (Battle.music)", bool(t.logs("Battle : its music, white")))
     t.check("Mew, on the last page", g.eval('Dev.reply((Carnet.claimed("mew"): string))') == "true" and _num(g, "Carnet.stage(151)") >= 1)
     # (Its reward undone : the borders drawn on would open every crossing of the cases after this one in this game)
     g.set("bords_dessines", 0)

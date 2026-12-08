@@ -10,14 +10,15 @@ GameDialog = import "bind:game.dialog"
 Battle = import "bind:game.battle"
 Character = import "bind:game.character"
 Party = import "bind:game.party"
+Roles = import "wd:Data/Roster/roles"
 
 Rod = 55
 Water = 1
-# What bites (by a roll of 100) : nothing under Nothing ; Magicarpe, Poissirène, Kokiyas, Hypotrempe ; Lokhlass from Rare
-BITES = [129, 129, 129, 129, 118, 118, 118, 90, 90, 116]
+# What bites (by a roll of 100) : nothing under Nothing ; the rare one from Rare (Data/Roster/roles.miniska)
+BITES = Roles.BITES
 Nothing = 30
 Rare = 97
-Lokhlass = 131
+Lokhlass = Roles.FishRare
 
 species = function(roll: int) : int do
 	if roll < Nothing

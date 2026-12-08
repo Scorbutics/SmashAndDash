@@ -5,13 +5,14 @@
 GameDialog = import "bind:game.dialog"
 Party = import "bind:game.party"
 Bag = import "bind:game.inventory"
+Roles = import "wd:Data/Roster/roles"
 
 Fossil = 3
 Level = 10
 # (The pigments : the one there is the most of is used)
 Pigments = [21, 22, 23, 24]
-# (Kabuto, Amonita)
-SPECIES = [140, 138]
+# (The fossils)
+SPECIES = Roles.FOSSILS
 
 # The species that have data
 ready = function(species: int[]) : int[] do

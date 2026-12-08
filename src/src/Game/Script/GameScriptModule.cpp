@@ -1416,6 +1416,10 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	Bind(m_builder, "drop", [&worldState](int monster, int level, const std::string& attitude, int leavesX, int leavesY, int x, int y, int rustle) {
 		return ska::NodeValue{ worldState.wildlife().drop(monster, level, attitude, { leavesX, leavesY }, { x, y }, rustle) };
 	});
+	Bind(m_builder, "music", [&worldState](const std::string& name) {
+		worldState.nextBattleMusic(name);
+		return ska::NodeValue{};
+	});
 	Bind(m_builder, "difficulty", [&worldState](int level) {
 		worldState.getBattleRules().setDifficulty(level);
 		return ska::NodeValue{};

@@ -72,6 +72,7 @@ drop = function(monster: int, level: int, attitude: string, leavesX: int, leaves
 	return true
 end
 difficulty = function(level: int) do end
+music = function(name: string) do end
 walkIn = function(monster: int, level: int, attitude: string) : bool do
 	arrived = arrived + ("walk " + (monster: string))
 	return true

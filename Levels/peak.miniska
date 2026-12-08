@@ -17,6 +17,8 @@ Battle = import "bind:game.battle"
 Carnet = import "bind:game.carnet"
 Abilities = import "wd:Levels/abilities"
 Hints = import "wd:Levels/hints"
+Party = import "bind:game.party"
+Roles = import "wd:Data/Roster/roles"
 
 # Sprites/Charsets/pnj1066 : a cairn, a pennant on it (tools/assets/abilities3d.sh)
 Cairn = 1066
@@ -26,7 +28,7 @@ Winter = 10
 # How far the view paints around the summit (blocks)
 View = 60
 # The guardians of the summits of the Beyond, by the dice of the place : Lokhlass, Lamantine, Crustabri, Lippoutou ; 4 colours of the seasons, 7 .. 10
-GUARDS = [131, 87, 91, 124]
+GUARDS = Roles.PEAK_GUARDS
 Seasons = 7
 
 # Its name : sommet_<land> (a land has one), sommet_<x>_<y> (the Beyond : one in each square of 6 x 6 regions, Places::beyondPeak)
@@ -59,7 +61,7 @@ end
 # Artikodin, the legend of the snows (the design, the eternal snow : once in the game, artikodin) : on the cairn of a summit of the Beyond
 # whose view was taken, as it is talked to again (its cry heard at the view : time to heal), LegendAbove levels over its zone, a boss (it kneels : time to catch it). Lost : it waits there, as the cairn
 # is talked to again. True : it came
-Legend = 144
+Legend = Roles.SnowLegend
 LegendAbove = 6
 legend = function(zone: int) : bool do
 	if Carnet.claimed("artikodin")
@@ -68,7 +70,7 @@ legend = function(zone: int) : bool do
 	Map.shake(900, 6)
 	GameDialog.message("Le froid tombe d'un coup. Le blizzard se tait. Une ombre immense se pose sur le cairn, ses ailes chargées de givre...")
 	if Battle.startGraded(Legend, zone + LegendAbove, "boss") == false
-		GameDialog.message("Artikodin reprend son vol vers les cimes. Le cairn l'attend encore.")
+		GameDialog.message(Party.speciesOf(Legend) + " reprend son vol vers les cimes. Le cairn l'attend encore.")
 		return true
 	end
 	Carnet.claim("artikodin")

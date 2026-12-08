@@ -2,6 +2,7 @@
 # When a function fails, the battle logs the error and uses a default value.
 
 Math = import "bind:std.native.math"
+Roles = import "wd:Data/Roster/roles"
 
 # Statistic of a Pokemon at a level, from its base statistic ([BaseStats] of Data/Monsters/<id>.ini)
 stat = function(base: int, level: int) : int do
@@ -350,7 +351,7 @@ end
 # How long a wild Pokemon kneels at its last hit point before it is K.O. (ms, 0 : it does not) : the master of the storms (Levels/roof.miniska),
 # the master of the frozen lake (Levels/lake.miniska), the being of the white tower (Levels/white.miniska), so they can be caught
 kneel = function(monster: int, grade: string) : int do
-	if (monster == 145 || monster == 144 || monster == 150) && grade == "boss"
+	if (monster == Roles.StormLegend || monster == Roles.SnowLegend || monster == Roles.WhiteBeing) && grade == "boss"
 		return 10000
 	end
 	return 0

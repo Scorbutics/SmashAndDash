@@ -1,18 +1,45 @@
 # A lair of the infinite world (placed by the world generator) : a clearing ringed by stone pillars,
 # its guardian in the middle, a champion of the zone or a boss. Map event, as its chunk comes (the first time and each time after :
-# ChunkEntities::placeTraps) : Levels/lair.miniska, place, <grade>, <monster>, <level>, <x>, <y>, <name> : the guardian on the block (x, y) of
-# the world (Battle.guardLair : a wild Pokemon of that grade, passive, it stays ; the player walks into it to fight it), there until it is
-# beaten (the game variable <name>, set by the battle won : StateFight) ; whatever took it away, it is placed again.
+# ChunkEntities::placeTraps) : Levels/lair.miniska, lair, <grade>, <kind>, <pick>, <level>, <x>, <y>, <name> : the guardian on the block
+# (x, y) of the world, its species picked in the table of the kind of its place (Data/Roster/roles.miniska LAIR_CHAMPIONS, LAIR_BOSSES ;
+# worldgen LairKinds, LairPicks : the world names no species) ; Levels/lair.miniska, place, <grade>, <monster>, <level>, <x>, <y>, <name> :
+# that species (the tools). Battle.guardLair : a wild Pokemon of that grade, passive, it stays ; the player walks into it to fight it,
+# there until it is beaten (the game variable <name>, set by the battle won : StateFight) ; whatever took it away, it is placed again.
 Engine = import "bind:ska.engine"
 Battle = import "bind:game.battle"
+Math = import "bind:std.native.math"
+Roles = import "wd:Data/Roster/roles"
+
+# (worldgen LairPicks)
+Picks = 720720
+
+# The guardian of a lair of that grade, by the kind of its place and its pick (0 .. Picks - 1) ; 0 : none (a kind not known)
+guardian = function(grade: string, kind: int, pick: int) : int do
+	tables = Roles.LAIR_CHAMPIONS
+	if grade == "boss"
+		tables = Roles.LAIR_BOSSES
+	end
+	if kind < 0 || kind >= tables.size() || tables[kind].size() == 0
+		return 0
+	end
+	table = tables[kind]
+	return table[Math.clamp(pick / (Picks / table.size()), 0, table.size() - 1)]
+end
+
+place = function(grade: string, monster: int, level: int, x: int, y: int, name: string) do
+	if monster <= 0 || Engine.variable(name) != 0 || Battle.guarded(name)
+		return
+	end
+	Battle.guardLair(monster, level, grade, x, y, name)
+end
 
 run = function(args: string[]) do
+	if args.size() >= 8 && args[0] == "lair"
+		place(args[1], guardian(args[1], (args[2]: int), (args[3]: int)), (args[4]: int), (args[5]: int), (args[6]: int), args[7])
+		return
+	end
 	if args.size() < 7 || args[0] != "place"
 		return
 	end
-	name = args[6]
-	if Engine.variable(name) != 0 || Battle.guarded(name)
-		return
-	end
-	Battle.guardLair((args[2]: int), (args[3]: int), args[1], (args[4]: int), (args[5]: int), name)
+	place(args[1], (args[2]: int), (args[3]: int), (args[4]: int), (args[5]: int), args[6])
 end

@@ -1,0 +1,94 @@
+# The roles of the species (the plan of the packs : the logic names a role, a pack its species) : Roles = import "wd:Data/Roster/roles".
+# Who plays what in the scripts : the starters, the legends, the guardians, who bites on a line, what a storm brings... A pack with
+# its own roster replaces this file (packs/<pack>/Data/Roster/roles.miniska), the same names, its species ; tests/roles_check.py
+# (ctest sad_roles) checks that each species named has its data (Data/Monsters/<id>.ini) and that a lair's lives out of the water.
+# Only numbers here : the names are the data's (Party.speciesOf).
+
+# --- The start (Levels/start.miniska) ---
+# The first stages that evolve, of about the same strength, by faction (never the same type twice : no type is in two lists)
+STARTERS = [[52, 63, 96], [43, 69, 46, 48], [37, 58, 66, 74, 81, 104], [60, 54, 116, 98, 86]]
+# What a canvas lets guess (its hints, Levels/start.miniska HINTS, in this order)
+HINTED = [52, 63, 96, 43, 69, 46, 48, 37, 58, 66, 74, 81, 104, 60, 54, 116, 98, 86]
+HINTS = ["des moustaches, et quelque chose qui brille au front", "quelqu'un d'assis, les yeux clos, qui ne dort pas vraiment", "un long nez, et une envie de bâiller en la regardant", "quelques feuilles en bouquet, et rien d'autre au-dessus du sol", "une tige si fine qu'elle plie au moindre souffle", "des pinces, sous deux chapeaux de sous-bois", "un duvet rond, et des yeux immenses", "une fourrure rousse, des queues qui s'enroulent", "une crinière claire, et des oreilles qui guettent", "des épaules larges, des poings serrés", "un caillou, peut-être. Un caillou avec des bras", "un oeil, deux aimants, et un léger bourdonnement", "un crâne trop grand, un os tenu bien fort", "une spirale, et une queue qui frétille", "une tête trop lourde, tenue à deux mains", "un museau en trompette, une queue enroulée", "deux pinces, dont une plus fière que l'autre", "une corne courte, un sourire, de l'eau froide"]
+# Lent for the first fight, and the wild one met then
+Lent = 16
+FirstWild = 19
+# The lines whose first stage is never in a group, never met by chance (its id at most this one : the starters of the games)
+StarterLast = 9
+
+# --- The factions (Levels/faction.miniska) : who fights for them, by strength ---
+FACTION_CHAMPIONS = [[16, 17, 18], [43, 44, 45], [74, 75, 76], [60, 61, 62]]
+
+# --- The wild ones (Data/Battle/encounters.miniska) ---
+# What a season adds to the land (0 spring .. 3 winter) : a species, in how many of 10000 spawns, and so on
+SEASONAL = [[98, 900, 10, 700, 1, 30, 7, 15], [98, 1500, 99, 60, 25, 700, 4, 30], [19, 900, 10, 900, 1, 15], [25, 600, 19, 400, 7, 30]]
+# The life of the sea : no season
+SEA = [72, 73, 98, 99, 120, 129, 130]
+# Half as often in a group
+RATS = [19, 20]
+# What a storm brings out of it too (Levels/storm.miniska), the second one in a strong zone
+STORM_COMMON = [25, 26]
+# Met in the storms only (the dungeon of the storms apart) : the lines of the waves, the first stage then the second, and their heart
+STORM_EDGE = [100, 101]
+STORM_MIDDLE = [81, 82]
+StormHeart = 125
+STORM_ONLY = [81, 82, 100, 101, 125]
+# The homes of the rare species (Data/Battle/encounters.miniska home)
+HOME_BRAMBLE = [43, 69, 102, 114]
+HOME_BOULDER = [74, 95, 50, 111]
+HOME_BURROW = [41, 104]
+HOME_GLIDE = [22, 84, 85]
+HOME_SPIRIT = [92, 63, 96]
+HOME_PEAK = [124]
+HOME_MINE = [74, 95]
+# The cave of the glowing mushrooms : below the level 30, from it
+MOONLIT = [35, 43]
+MOONLIT_HIGH = [35, 36, 43]
+
+# --- Where they come from (Data/Battle/arrivals.miniska) ---
+# Out of the burrows of a dry bed too
+BURROWERS = [98, 99]
+# Out of the open sea when nothing else can come
+Splasher = 129
+
+# --- The lairs of the world (Levels/lair.miniska : the world generator gives the kind of the place and a pick) ---
+# By kind : 0 meadow, 1 autumn, 2 snow, 3 desert, 4 ocean (one that lives out of the water too : a lair is on dry ground)
+LAIR_CHAMPIONS = [[17, 20, 2, 26], [11, 17, 2, 20], [8, 20, 26], [5, 20, 17], [87, 99, 8]]
+LAIR_BOSSES = [[3, 18], [12, 3], [9, 26], [6, 18], [62, 9]]
+
+# --- The places ---
+# Fishing (Levels/fishing.miniska) : what bites, by a roll ; the rare one
+BITES = [129, 129, 129, 129, 118, 118, 118, 90, 90, 116]
+FishRare = 131
+# The visitor of a region all painted (never a starter, a fossil, a legend : Levels/painted.miniska)
+VISITORS = [113, 115, 123, 127, 128, 131, 133, 137, 143]
+# The restless colour of a hole, once fought, by its place (Levels/hole.miniska)
+RESTLESS = [88, 109, 89, 110]
+# The fossils brought back (Levels/revive.miniska)
+FOSSILS = [140, 138]
+# The guardians of the castles, by land (Levels/structure.miniska)
+CASTLE_GUARDS = [93, 71, 67, 73]
+# The ghosts of the haunted cave, the bigger one of its heart (Levels/cave.miniska)
+Ghost = 92
+GhostHeart = 93
+# The frozen lake (Levels/lake.miniska) : met in its chambers, its champion, its boss
+LAKE_WILD = [86, 90, 120, 60, 72]
+LakeChampion = 87
+LakeBoss = 131
+# The guardians of the summits of the Beyond (Levels/peak.miniska)
+PEAK_GUARDS = [131, 87, 91, 124]
+
+# --- The legends ---
+# Of the snows : the master of the frozen lake, the one of the summits
+SnowLegend = 144
+# Of the storms : the master of their towers (Levels/roof.miniska)
+StormLegend = 145
+# The being of the white tower, and the last page of the Carnet (Levels/white.miniska)
+WhiteBeing = 150
+LastPage = 151
+
+# --- The Carnet (Data/Carnet/carnet.miniska) : the species of each page, the common ones first, then the guardians of the lairs ---
+CARNET_PAGES = [[16, 19, 25, 17, 20, 26, 18], [10, 1, 11, 2, 12, 3], [4, 5, 6], [7, 8, 9], [98, 72, 99, 73], [129, 120, 130], [13, 14, 15, 46, 47, 48, 49, 123], [127], [21, 22, 35, 36, 39, 40, 52, 53], [83, 84, 85, 108, 113, 115, 128, 132], [133, 137, 143], [23, 24, 29, 30, 31, 32, 33, 34], [41, 42, 88, 89, 109, 110], [27, 28, 50, 51, 104, 105, 111, 112], [37, 38, 58, 59, 77, 78, 126, 136], [43, 44, 45, 69, 70, 71, 102, 103], [114], [54, 55, 60, 61, 62, 79, 80, 86], [87, 90, 91, 116, 117, 118, 119, 121], [131, 134], [56, 57, 66, 67, 68, 106, 107], [63, 64, 65, 96, 97, 122], [74, 75, 76, 95], [81, 82, 100, 101, 125, 135], [92, 93, 94], [124], [147, 148, 149], [138, 139, 140, 141, 142], [144, 145, 146, 150, 151]]
+# Their names, and their keys in the rewards taken (saved : a page keeps its key)
+CARNET_NAMES = ["Les Prairies", "Les Bois", "Les Terres brûlées", "Les Neiges", "Les Rivages", "Le Grand Large", "Les Taillis I", "Les Taillis II", "Les Plaines I", "Les Plaines II", "Les Plaines III", "Les Marais I", "Les Marais II", "Les Sables", "Les Braises", "Les Jardins I", "Les Jardins II", "Les Courants I", "Les Courants II", "Les Courants III", "Les Arènes", "Les Songes", "Les Rocs", "Les Orages", "Les Brumes", "Les Glaces", "Les Écailles", "Les Fossiles", "Les Légendes"]
+CARNET_KEYS = ["prairies", "bois", "terres", "neiges", "rivages", "large", "lestaillisi", "lestaillisii", "lesplainesi", "lesplainesii", "lesplainesiii", "lesmaraisi", "lesmaraisii", "lessables", "lesbraises", "lesjardinsi", "lesjardinsii", "lescourantsi", "lescourantsii", "lescourantsiii", "lesarenes", "lessonges", "lesrocs", "lesorages", "lesbrumes", "lesglaces", "lesecailles", "lesfossiles", "leslegendes"]

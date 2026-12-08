@@ -18,16 +18,17 @@ Party = import "bind:game.party"
 Season = import "wd:Levels/season"
 Carnet = import "bind:game.carnet"
 Bag = import "bind:game.inventory"
+Roles = import "wd:Data/Roster/roles"
 
 # Sprites/Charsets : the old stone
 Stone = 991
 Winter = 3
 # Met in its chambers : Otaria, Kokiyas, Stari, Ptitard, Tentacool ; its champion Lamantine, its boss Lokhlass
-WILD = [86, 90, 120, 60, 72]
-Champion = 87
-Boss = 131
+WILD = Roles.LAKE_WILD
+Champion = Roles.LakeChampion
+Boss = Roles.LakeBoss
 # Its master, asleep under the ice of the bottom : its outline (Sprites/Charsets/pnj1060 : tools/assets/sketch_sprite.py 144 1060)
-Master = 144
+Master = Roles.SnowLegend
 Outline = "lac_artikodin"
 Flown = "artikodin_parti"
 # The wax (Data/Craft/recipes.miniska : taught by the outline seen, lac_glace)
@@ -221,11 +222,11 @@ wake = function(level: int) do
 	Carnet.see(Master)
 	Battle.startGraded(Master, level, "boss")
 	if Carnet.stage(Master) == 3
-		GameDialog.message("Artikodin a rejoint ton équipe. Le lac tout entier semble respirer.")
+		GameDialog.message(Party.speciesOf(Master) + " a rejoint ton équipe. Le lac tout entier semble respirer.")
 		return
 	end
 	Engine.setVariable(Flown, 1)
-	GameDialog.message("Artikodin s'envole à travers la glace et disparaît.¤Il ne reviendra pas tant que l'hiver n'aura pas quitté le lac, puis ne l'aura repris.")
+	GameDialog.message(Party.speciesOf(Master) + " s'envole à travers la glace et disparaît.¤Il ne reviendra pas tant que l'hiver n'aura pas quitté le lac, puis ne l'aura repris.")
 end
 
 run = function(args: string[]) do
