@@ -236,6 +236,9 @@ def select(files):
     # (Any file may bring a word of the Kanto pack or a picture without its provenance into the base : sad_clean, whatever the rule)
     if files:
         wanted.setdefault("tests", set()).add("sad_clean")
+    # (A script of the logic may name a species by its number : sad_roles, whatever the rule)
+    if any(re.match(r"(Levels|Data|tools/agent)/.*\.miniska$", f) for f in files):
+        wanted.setdefault("tests", set()).add("sad_roles")
     return wanted, ""
 
 

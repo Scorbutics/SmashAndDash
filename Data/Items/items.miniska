@@ -1,6 +1,8 @@
 # What the items do (their names, descriptions and prices : Data/Items/<id>.ini). One place for the menu of the trainer, the
 # shortcuts of the map, the real time battle and the turns as in the classic battles. The game asks when something happens
 # (it cannot wait). A new item : its data file, its line here.
+Roles = import "wd:Data/Roster/roles"
+
 # What an item is : "heal" (on a Pokemon of the trainer), "ball" (thrown at a wild Pokemon), "" (neither : nothing to use)
 kind = function(item: int) : string do
 	return match item
@@ -55,7 +57,7 @@ end
 
 # What a ball adds against the one it was made for (percents) : the storm ball, the master of the storms
 master = function(item: int, monster: int) : int do
-	if item == 45 && monster == 145
+	if item == 45 && monster == Roles.StormLegend
 		return 1000
 	end
 	return 100

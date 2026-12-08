@@ -7,6 +7,10 @@
 - the tables that go together have the same length (the hints and the starters hinted, the pages of the Carnet and their names,
   their keys), each table of the lairs at most 16 (worldgen LairPicks : picked exactly).
 
+And the logic of the base names no species, only roles (the scripts of Levels, Data, tools/agent ; not the data files) : no verb that
+takes a species given a number (Battle.start(25, ...), Carnet.see(150)...), no species compared with a number (monster == 19), no
+list of numbers asked whether it holds a species ([98, 99].contains(monster)).
+
 Usage : roles_check.py [<pack folder>...]   the packs laid over the base, the last on top (the roles of the top one)
 """
 import os
@@ -100,9 +104,35 @@ def check(layers):
     return errors
 
 
+# The verbs whose first argument is a species
+VERBS = r"(?:Battle\.(?:start|startGraded|startFrom|spawnWild|spawnGraded|guard|guardLair|ambush|land|emerge|drop|walkIn)|" \
+        r"Carnet\.(?:see|stage|seen|caught)|Party\.(?:speciesOf|add[A-Z]\w*))"
+NAMED = [re.compile(VERBS + r"\(\s*\d+\s*[,)]"),
+         re.compile(r"\b(?:monster|species|opponent)\w*\s*(?:==|!=|<=|>=|<|>)\s*[1-9]\d*\b"),
+         re.compile(r"\[\s*\d+(?:\s*,\s*\d+)*\s*\]\.contains\(\s*(?:monster|species)\w*\s*\)")]
+
+
+def logic():
+    """The lines of the scripts of the base that name a species by its number."""
+    found = []
+    folders = ["Levels", "Data", os.path.join("tools", "agent")]
+    for folder in folders:
+        for base, _, names in os.walk(os.path.join(ROOT, folder)):
+            for name in names:
+                path = os.path.join(base, name)
+                if not name.endswith(".miniska") or os.path.relpath(path, ROOT) == ROLES:
+                    continue
+                with open(path, encoding="utf-8") as f:
+                    for number, line in enumerate(f, 1):
+                        code = line.split("#", 1)[0]
+                        if any(r.search(code) for r in NAMED):
+                            found.append(f"{os.path.relpath(path, ROOT)}:{number}: a species by its number (a role : {ROLES}) : {line.strip()[:100]}")
+    return found
+
+
 def main():
     layers = [ROOT] + [os.path.abspath(p) for p in sys.argv[1:]]
-    errors = check(layers)
+    errors = check(layers) + logic()
     for e in errors:
         print(e)
     print(f"roles : {'ok' if not errors else str(len(errors)) + ' wrong'} ({', '.join(os.path.relpath(l, ROOT) for l in layers)})")
