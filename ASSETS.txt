@@ -38,7 +38,6 @@ Sprites/Charsets/pnj*.png                   tool tools/assets/dungeon3d.sh tools
 Sprites/Fishing/bobber.png                  tool tools/assets/fishing3d.sh
 Sprites/Fight/1[5-9].png                    tool tools/assets/skill_sprites.py
 Sprites/Fight/[2-4][0-9].png                tool tools/assets/skill_sprites.py
-Sprites/Icones/10[0-4].png                  tool tools/tilegen/ui.py
 Menu/title/*.png                            tool tools/assets/title3d.sh tools/render3d/scenes/title.js
 Menu/palette/*.png                          tool tools/assets/palette3d.sh tools/render3d/scenes/palette.js
 Menu/landmarks/*_[01].png                   tool tools/assets/landmark_stages.py
@@ -80,7 +79,6 @@ Resources/Chipsets/corr.png                 own a table of colours (the kinds of
 
 # --- Not clean yet ---
 Fonts/Fira*.ttf                             todo the Fira fonts (SIL OFL) : their licence text to add
-Fonts/pkmndp.ttf                            todo a font in the style of the games of the Kanto pack, used nowhere : removed
 Resources/Chipsets/water.png                todo the water cells copied by hand from a generated chipset : a tool to write it
 Sounds/battle_cast.wav                      todo made in 2026-11 by a script not kept : tools/assets/sfx.py to make them
 Sounds/battle_dash.wav                      todo made in 2026-11 by a script not kept
@@ -90,13 +88,7 @@ Sounds/battle_ko.wav                        todo made in 2026-11 by a script not
 Sounds/battle_status.wav                    todo made in 2026-11 by a script not kept
 Sounds/battle_strong_hit.wav                todo made in 2026-11 by a script not kept
 Sounds/*                                    tool tools/assets/sfx.py
-Sprites/Fight/*.png                         todo made in 2026-11 by a script not kept, or inherited (2014) : tools/assets/skill_sprites.py
-Sprites/Animations/*.png                    todo inherited (2014-2016) : by id from the scripts (Character animations) ; redrawn or removed
-Sprites/Facesets/*.png                      todo inherited (2014), used nowhere it seems : removed
-Sprites/Icones/*.png                        todo inherited (2014), ska_gui's icons, used nowhere it seems : removed
-Sprites/Inventory/*.png                     todo inherited (2014), used nowhere it seems : removed
-Sprites/Meteo/*.png                         todo inherited (2014), used nowhere it seems : removed
-Sprites/Particles/*.png                     todo inherited (2014-2016), used nowhere it seems : removed
-Sprites/Physics/*.png                       todo inherited (2014), used nowhere it seems : removed
-Sprites/*.png                               todo inherited (2014) : nosuchfile.png (the picture of a file missing, ska), fondu.png
-icon*.ico                                   todo inherited (2014), the icon of the Windows build : made again from the title
+Sprites/Fight/*.png                         todo the sprites of the skills 0 to 14 (Data/Skills id) : made in 2026-11 by a script not kept, or inherited (2014) : tools/assets/skill_sprites.py
+Sprites/Animations/2.png                    todo inherited (2014) : the splash of the surf (Levels/surf.miniska, Character.playAnimation 2) : redrawn
+Sprites/Animations/13.png                   todo the shadow under the characters (ska ShadowSystem, bank 13) : its tool tools/assets/surf_sprite.py was removed
+Sprites/nosuchfile.png                      todo inherited (2014) : the picture of a file missing (ska NOSUCHFILE) : redrawn

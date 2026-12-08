@@ -74,9 +74,9 @@ DUNGEON = ("build", "tests:sad_dungeon,sad_ghosts,sad_lake,game_script_.*", "roo
 RULES = (
     # (Read by nobody but people)
     (r".*\.md|docs/.*|toolsmith/.*", ()),
-    # (Not the game : the projects of the old IDEs, its icons, the settings of the agents and of git, the workflows of the CI, the launcher of
+    # (Not the game : the settings of the agents and of git, the workflows of the CI, the launcher of
     # the humans, the tools no check runs)
-    (r"SmashAndDash\.(cbp|depend|dev|vcxproj\.filters|workspace|workspace\.layout)|icon\d\.ico|resources\.rc|\.claude/.*|\.gitattributes|"
+    (r"\.claude/.*|\.gitattributes|"
      r"\.github/.*|play|tools/(corner-sweep|roof-view|spark-lab|puzzles-seeds|ui-shots|peddlers)", ()),
     # tools/check itself : its rules and its steps read, every file of the repository known (check-self)
     (r"tools/check", ("check-self",)),

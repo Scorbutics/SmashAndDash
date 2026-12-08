@@ -4,8 +4,7 @@
 pills are washes of their colour (teal, cinnabar, sumi) on the same paper.
 
 Writes the theme of the GUI (Menu/default_theme : the windows and dialogs are a 9-slice of menu.png, 32 px parts ;
-buttons, fields, boxes, sliders, slots, hit point bar, cursors), at the sizes the game expects, and the icons of the
-action buttons (Sprites/Icones/100..104 : bag, trainer card, team, pokedex, settings) as small voxel models.
+buttons, fields, boxes, sliders, slots, hit point bar, cursors), at the sizes the game expects.
 
   tools/tilegen/ui.py [root]       (default : the current directory)
 """
@@ -17,7 +16,6 @@ from PIL import Image
 
 import tilegen as g
 
-KEY = g.KEY + (255,)
 CLEAR = (0, 0, 0, 0)
 INK = (27, 23, 18, 255)                              # sumi
 RAMPS = {
@@ -263,99 +261,6 @@ def cursor(grab=False):
     return img
 
 
-# ---------------------------------------------------------------- the icons (small voxel models)
-
-def icon_scene(w, h):
-    return g.Scene(w, h)
-
-
-def icon_team():
-    """A ball : red top, white bottom, a thin black band, a white button ringed in black."""
-    s = icon_scene(11, 11)
-    pid = s.ellipsoid(5.5, 5.5, 5.2, 5.2, "roofr", 5.0)
-    for y in range(11):
-        for x in range(11):
-            if s.pid[y][x] == pid:
-                if y >= 6:
-                    s.mat[y][x] = "white"
-                if y == 5:
-                    s.mat[y][x], s.tone[y][x] = "ink", 0
-    for x, y in ((5, 4), (4, 5), (6, 5), (5, 6)):
-        s.put(x, y, "ink", 6, pid, 0)
-    s.put(5, 5, "white", 6, pid, 3)
-    g.ink_outline(s)
-    return s.render()
-
-
-def icon_bag():
-    """A backpack : its body, its flap, two pockets, the strap."""
-    s = icon_scene(14, 12)
-    s.box(1, 3, 13, 12, "roofb", 2.0)
-    s.box(2, 1, 12, 5, "roofb", 3.0)
-    for x in range(2, 12):
-        s.put(x, 5, "roofb", 3.0, s.pid[5][x], 1)
-    for x0 in (3, 8):
-        s.box(x0, 7, x0 + 3, 11, "roofb", 3.0, 3)
-        s.put(x0 + 1, 7, "flower", 3.5, s.pid[7][x0], 3)
-    s.box(6, 0, 8, 2, "wood", 3.0)
-    g.ink_outline(s)
-    return s.render()
-
-
-def icon_card():
-    """A trainer card : a white card, a red band, a photo, lines."""
-    s = icon_scene(11, 9)
-    s.box(0, 1, 11, 9, "white", 2.0)
-    for x in range(11):
-        s.put(x, 1, "roofr", 2.0, s.pid[1][0], 2)
-        s.put(x, 2, "roofr", 2.0, s.pid[1][0], 2)
-    s.box(1, 4, 4, 8, "roofb", 2.5, 2)
-    for y in (4, 6):
-        for x in range(5, 10):
-            s.put(x, y, "ink", 2.0, s.pid[4][1], 0)
-    g.ink_outline(s)
-    return s.render()
-
-
-def icon_dex():
-    """A pokedex : a red folding device, its screen, a button."""
-    s = icon_scene(14, 12)
-    s.box(0, 1, 14, 12, "roofr", 2.0)
-    s.box(2, 3, 10, 9, "glass", 3.0, 2)
-    s.ellipsoid(11.5, 9.5, 1.4, 1.4, "roofb", 3.5)
-    s.ellipsoid(2, 0.8, 1.6, 1.2, "glass", 3.0)
-    g.ink_outline(s)
-    return s.render()
-
-
-def icon_settings():
-    """The settings : a light metal gear, its hole."""
-    s = icon_scene(13, 13)
-    pid = s.new_id()
-    for y in range(13):
-        for x in range(13):
-            dx, dy = x + 0.5 - 6.5, y + 0.5 - 6.5
-            d = math.hypot(dx, dy)
-            r = 4.6 + (1.6 if math.cos(math.atan2(dy, dx) * 6) > 0.2 else 0.0)
-            if 1.8 < d <= r:
-                s.put(x, y, "white", 5.0 - d * 0.5, pid)
-    g.ink_outline(s)
-    return s.render()
-
-
-def on_key(img, size):
-    """An icon centred on a transparent (colour key) image of the size the game expects."""
-    out = Image.new("RGBA", size, KEY)
-    out.paste(img, ((size[0] - img.width) // 2, (size[1] - img.height) // 2), img.convert("RGBA").split()[3]
-              if img.mode == "RGBA" else None)
-    pix = out.load()
-    for y in range(out.height):                      # the key colour of the tiles stays the key
-        for x in range(out.width):
-            if pix[x, y][:3] == g.KEY:
-                pix[x, y] = KEY
-    return out
-
-
 def write(root):
     g.use_biome("meadow")
     theme = os.path.join(root, "Menu", "default_theme")
@@ -397,12 +302,7 @@ def write(root):
     }
     for name, img in files.items():
         img.save(os.path.join(theme, name))
-    icons = os.path.join(root, "Sprites", "Icones")
-    for name, (img, size) in {"100": (icon_bag(), (45, 38)), "101": (icon_card(), (32, 32)),
-                              "102": (icon_team(), (32, 32)), "103": (icon_dex(), (45, 37)),
-                              "104": (icon_settings(), (40, 40))}.items():
-        on_key(img, size).convert("RGB").save(os.path.join(icons, name + ".png"))
-    return len(files) + 5
+    return len(files)
 
 
 if __name__ == "__main__":

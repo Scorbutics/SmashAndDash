@@ -1,11 +1,11 @@
 # The most of each count of tests/clean_base.py (the binary files not clean, the lines with a denied word, by place).
 # Lowered as the base gets clean (clean_base.py --write) ; never raised but on purpose (--raise).
 binary.pack 616
-binary.todo 85
+binary.todo 31
 binary.unknown 0
 words.code 1169
 words.docs 94
-words.other 68
-words.scripts 909
+words.other 8
+words.scripts 903
 words.tests 190
-words.tools 842
+words.tools 840
