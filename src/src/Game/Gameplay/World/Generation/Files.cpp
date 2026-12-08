@@ -32,7 +32,7 @@ worldgen::SpawnTable worldgen::LoadSpawns(const std::string& path) {
 		auto spawn = Spawn{};
 		auto rare = std::string{};
 		if (!(words >> spawn.id >> spawn.levelMin >> spawn.levelMax >> spawn.path >> spawn.chance) || (words >> rare && rare != "rare")) {
-			throw std::runtime_error{ "worldgen : " + path + " : not a wild Pokemon : " + line };
+			throw std::runtime_error{ "worldgen : " + path + " : not a wild chromis : " + line };
 		}
 		spawn.rare = rare == "rare";
 		table[kind].push_back(spawn);
@@ -43,7 +43,7 @@ worldgen::SpawnTable worldgen::LoadSpawns(const std::string& path) {
 	}
 	for (const auto& kind : kinds) {
 		if (table.count(kind) == 0) {
-			throw std::runtime_error{ "worldgen : " + path + " : no wild Pokemon for " + kind };
+			throw std::runtime_error{ "worldgen : " + path + " : no wild chromis for " + kind };
 		}
 	}
 	return table;

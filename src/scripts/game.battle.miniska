@@ -1,30 +1,30 @@
 # Battles : Battle = import "bind:game.battle"
-# The rules of the battles (statistics, damage), the behaviour of the wild Pokemon and the steps of a battle (its banners,
+# The rules of the battles (statistics, damage), the behaviour of the wild chromis and the steps of a battle (its banners,
 # its dialogs : Data/Battle/steps.miniska) are scripts : Data/Battle.
 # Hooks : Engine.on("battle.won", ...), Engine.on("battle.lost", ...) and Engine.on("battle.fled", ...) are called at the end
 # of each battle (with the player). The player flees a battle by leaving the arena for 1 second.
 
-# Starts a battle against a wild Pokemon (Data/Monsters/<monster>.ini) of a level, with the first Pokemon of the team.
+# Starts a battle against a wild chromis (Data/Monsters/<monster>.ini) of a level, with the first chromis of the team.
 # The script waits until the end of the battle, back on the map : true when the player won (false : lost or fled).
-# false right away (no battle) when no Pokemon of the team can fight.
+# false right away (no battle) when no chromis of the team can fight.
 # After the battle, the hit points left and the experience won are saved in the team.
 start = function(monster: int, level: int) : bool do return false end
 
-# The same against a wild Pokemon of a grade ("alpha", "champion", "boss"... : src/src/Game/Gameplay/Mobs/Grade.h) : its
+# The same against a wild chromis of a grade ("alpha", "champion", "boss"... : src/src/Game/Gameplay/Mobs/Grade.h) : its
 # level the level given plus the levels of its grade, bigger, its stats raised, its rewards (Data/Battle)
 startGraded = function(monster: int, level: int, grade: string) : bool do return false end
 
-# The same, the wild Pokemon on a block : what stood there (its character, removed first) is what is fought
+# The same, the wild chromis on a block : what stood there (its character, removed first) is what is fought
 startFrom = function(monster: int, level: int, grade: string, x: int, y: int) : bool do return false end
 
-# Starts a battle against a group of wild Pokemon : "monsters" (Data/Monsters/<monster>.ini) and their "levels" (one each).
-# They all fight the Pokemon of the player ; the battle is won when they are all K.O. "canFlee" : false for a story
+# Starts a battle against a group of wild chromis : "monsters" (Data/Monsters/<monster>.ini) and their "levels" (one each).
+# They all fight the chromis of the player ; the battle is won when they are all K.O. "canFlee" : false for a story
 # battle (the arena cannot be left). The script waits as with start.
-# (The tools) the Pokemon of the player played by the keys in the battle going on (on), by the AI (off) ; false : no battle
+# (The tools) the chromis of the player played by the keys in the battle going on (on), by the AI (off) ; false : no battle
 keys = function(on: bool) : bool do return false end
 
 startWith = function(monsters: int[], levels: int[], canFlee: bool) : bool do return false end
-# The difficulty of the AI of the next battle started by a script (0 easy, as the wild Pokemon ; 1 normal ; 2 hard : a
+# The difficulty of the AI of the next battle started by a script (0 easy, as the wild chromis ; 1 normal ; 2 hard : a
 # trainer that is a challenge, a gym leader). Back to easy at the end of the battle
 difficulty = function(level: int) do end
 # The music of the next battle started by a script (a name of [Music] in Data/Music/music.ini ; "" or a name not there : the one of
@@ -42,15 +42,15 @@ aside = function(text: string) do end
 # the battles (Data/Battle/steps.miniska)
 announce = function(text: string) do end
 
-# The evolution of the Pokemon of the team at "index" into the species "into", shown over the battle as in the first games
+# The evolution of the chromis of the team at "index" into the species "into", shown over the battle as in the first games
 # (the light, the two forms that alternate, the flash, the new form) : the script waits for its end (7 s). Only the scene :
-# Party.evolve changes the Pokemon. False at once : no battle. For the outro of the battles (Data/Battle/steps.miniska)
+# Party.evolve changes the chromis. False at once : no battle. For the outro of the battles (Data/Battle/steps.miniska)
 evolve = function(index: int, into: int) : bool do return false end
 
-# A clash now in the battle going on (as when the two Pokemon attack each other at once, close) : the dev tools, the
+# A clash now in the battle going on (as when the two chromis attack each other at once, close) : the dev tools, the
 # tests. The script does not wait. False : no battle, or not fighting (its start, its end, a clash already)
 clash = function() : bool do return false end
-# A fighter uses a skill now (Data/Skills/<skill>.ini, ex : "tornade"), whatever it knows : "side" 0 the Pokemon of the player, 1 the
+# A fighter uses a skill now (Data/Skills/<skill>.ini, ex : "tornade"), whatever it knows : "side" 0 the chromis of the player, 1 the
 # opponent ; in its last slot for this battle, no cooldown : the dev tools (to see an attack at once). The script does not wait.
 # False : no battle fighting, or no such skill
 cast = function(side: int, skill: string) : bool do return false end
@@ -62,7 +62,7 @@ clashFloor = function(percent: int) : bool do return false end
 # of the clashes (Data/Battle/steps.miniska). False : no battle
 clashAt = function(percent: int) : bool do return false end
 # The arena of the master turns against the player (a master's second phase : Data/Battle/steps.miniska turn) : a wave of "count"
-# zones painted on the ground near the Pokemon of the player every "period" ms, each struck "warning" ms later by the skill of the
+# zones painted on the ground near the chromis of the player every "period" ms, each struck "warning" ms later by the skill of the
 # master named (Data/Skills/<skill>.ini : its damage, its effects ; a dodge out of it escapes it), "radius" pixels wide. "" : over.
 # False : no battle fighting, or no such skill
 arena = function(skill: string, period: int, warning: int, radius: int, count: int) : bool do return false end
@@ -71,11 +71,11 @@ arena = function(skill: string, period: int, warning: int, radius: int, count: i
 # False : no battle, or not fighting
 item = function(number: int) : bool do return false end
 
-# The wild Pokemon on the map, one line each : "<monster> <level> <block x> <block y> <attitude>" (attitude : aggressive,
+# The wild chromis on the map, one line each : "<monster> <level> <block x> <block y> <attitude>" (attitude : aggressive,
 # fearful, passive : Data/Battle/encounters.miniska)
 wild = function() : string[] do return []: string end
 
-# A wild Pokemon arrives near the player (from the next frame), as Data/Battle/encounters.miniska wants it ("arrival" :
+# A wild chromis arrives near the player (from the next frame), as Data/Battle/encounters.miniska wants it ("arrival" :
 # flying in, out of a hideout, walking in from out of the screen) ; it is in Battle.wild() once arrived. False : no player
 spawnWild = function(monster: int, level: int) : bool do return false end
 
@@ -83,7 +83,7 @@ spawnWild = function(monster: int, level: int) : bool do return false end
 # level the level given plus the levels of its grade (Data/Battle/encounters.miniska gradeLevel)
 spawnGraded = function(monster: int, level: int, grade: string) : bool do return false end
 
-# A guardian of a lair (Levels/lair.miniska) : a wild Pokemon of a grade ("champion", "boss") on the block (x, y) of the
+# A guardian of a lair (Levels/lair.miniska) : a wild chromis of a grade ("champion", "boss") on the block (x, y) of the
 # world, from the next frame : passive, it stays (it never leaves the map, it is gone once beaten), its level the level
 # given plus the levels of its grade
 guard = function(monster: int, level: int, grade: string, x: int, y: int) do end
@@ -94,31 +94,31 @@ guardLair = function(monster: int, level: int, grade: string, x: int, y: int, la
 # The guardian of a lair is there (on the map, or asked to be placed)
 guarded = function(lair: string) : bool do return false end
 
-# A wild Pokemon on the block (x, y) of the world, from the next frame, of an attitude ("aggressive" : it charges the player)
+# A wild chromis on the block (x, y) of the world, from the next frame, of an attitude ("aggressive" : it charges the player)
 ambush = function(monster: int, level: int, grade: string, attitude: string, x: int, y: int) do end
 
-# How many wild Pokemon stand in a rectangle of blocks
+# How many wild chromis stand in a rectangle of blocks
 wildIn = function(x: int, y: int, width: int, height: int) : int do return 0 end
 
-# Waits until no wild Pokemon stands in a rectangle of blocks the player is in (its battles over) : true ; false : the team is beaten,
+# Waits until no wild chromis stands in a rectangle of blocks the player is in (its battles over) : true ; false : the team is beaten,
 # or the player is not there any more
 waitClear = function(x: int, y: int, width: int, height: int) : bool do return true end
 
-# The arrivals of the wild Pokemon (Data/Battle/arrivals.miniska ; the script does not wait, the wild Pokemon is in
+# The arrivals of the wild chromis (Data/Battle/arrivals.miniska ; the script does not wait, the wild chromis is in
 # Battle.wild() once arrived). False : no player on the map. Attitude : "aggressive", "fearful", "passive".
 # A bird flies in from out of the screen (beyond the block, seen from the player), lands on the block, flies away after
 # "stay" ms (0 : it stays ; a fearful one flies away as soon as it sees the player)
 land = function(monster: int, level: int, attitude: string, x: int, y: int, stay: int) : bool do return false end
-# The hideout (a block) rustles "rustle" ms, then the Pokemon hops out of it onto the block x, y. "effect" : what the
+# The hideout (a block) rustles "rustle" ms, then the chromis hops out of it onto the block x, y. "effect" : what the
 # hideout throws while it rustles ("leaves" : a bush, a bin, tall grass ; "dust" : a rock ; "splash" : the water)
 emerge = function(monster: int, level: int, attitude: string, hideoutX: int, hideoutY: int, x: int, y: int, rustle: int, effect: string) : bool do return false end
-# The leaves of a tree (a block) rustle "rustle" ms, then the Pokemon comes down from them on a silk thread onto the
+# The leaves of a tree (a block) rustle "rustle" ms, then the chromis comes down from them on a silk thread onto the
 # block x, y (under the tree)
 drop = function(monster: int, level: int, attitude: string, leavesX: int, leavesY: int, x: int, y: int, rustle: int) : bool do return false end
 # It walks in from out of the screen (false : no room for it)
 walkIn = function(monster: int, level: int, attitude: string) : bool do return false end
 
-# (The tools : a fighter of the battle going on, its middle at a pixel ; 0 the player's Pokemon, 1 the first wild one ; false : no such fighter)
+# (The tools : a fighter of the battle going on, its middle at a pixel ; 0 the player's chromis, 1 the first wild one ; false : no such fighter)
 put = function(fighter: int, x: int, y: int) : bool do return false end
 
 # Number of battles since the game started, result of the last one
@@ -126,7 +126,7 @@ battles = function() : int do return 0 end
 lastWon = function() : bool do return false end
 lastFled = function() : bool do return false end
 
-# The Pokemon of the team at "index" comes in, in the battle going on (the bots) ; false : no battle
+# The chromis of the team at "index" comes in, in the battle going on (the bots) ; false : no battle
 switchTo = function(index: int) : bool do return false end
 
 # The Lien full, in the battle going on (the dev tools) ; false : no battle

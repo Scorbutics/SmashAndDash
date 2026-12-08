@@ -1,6 +1,6 @@
 # What is behind the battleground of a turn (a clash : turn.miniska) : by the place (the land far away, or the walls of a
 # dungeon, of a room), outdoors by the season (the
-# sky, the sun, what drifts in the air, the colours). The battleground itself is the map around the Pokemon. The game draws
+# sky, the sun, what drifts in the air, the colours). The battleground itself is the map around the chromis. The game draws
 # it (ClashArena) ; the colours "#rrggbb" or "#rrggbbaa".
 Clash = import "bind:game.clash"
 

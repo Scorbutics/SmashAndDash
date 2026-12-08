@@ -4,20 +4,20 @@
 Math = import "bind:std.native.math"
 Roles = import "wd:Data/Roster/roles"
 
-# Statistic of a Pokemon at a level, from its base statistic ([BaseStats] of Data/Monsters/<id>.ini)
+# Statistic of a chromis at a level, from its base statistic ([BaseStats] of Data/Monsters/<id>.ini)
 stat = function(base: int, level: int) : int do
 	return 2 * base * level / 100 + 5
 end
 
-# Hit points of a Pokemon at a level, from its base hit points. Twice the usual value : a real time battle lasts
+# Hit points of a chromis at a level, from its base hit points. Twice the usual value : a real time battle lasts
 # about 20 seconds (a dozen hits for each fighter)
 maxHp = function(baseHp: int, level: int) : int do
 	return 2 * (2 * baseHp * level / 100 + level + 10)
 end
 
-# The experience of a Pokemon when it reaches a level ("needed" : its pace, [Experience] level_1_exp_needed of its data) :
+# The experience of a chromis when it reaches a level ("needed" : its pace, [Experience] level_1_exp_needed of its data) :
 # a curve in cubes as in the first games, needed * (level - 1)^3 / 8 : the levels come slower and slower. With the rewards
-# below, about 25 battles from level 5 to level 16 (the first evolution) against Pokemon of its level
+# below, about 25 battles from level 5 to level 16 (the first evolution) against creature of its level
 levelExperience = function(level: int, needed: int) : int do
 	if needed <= 0 || level <= 1
 		return 0
@@ -26,7 +26,7 @@ levelExperience = function(level: int, needed: int) : int do
 	return needed * steps * steps * steps / 8
 end
 
-# Level of a Pokemon from its experience : the highest level whose experience it has (1 .. 100)
+# Level of a chromis from its experience : the highest level whose experience it has (1 .. 100)
 level = function(experience: int, needed: int) : int do
 	if needed <= 0
 		return 1
@@ -38,9 +38,9 @@ level = function(experience: int, needed: int) : int do
 	return result
 end
 
-# Experience won by defeating a Pokemon ("dropped" : [Experience] level_1_exp_dropped of the defeated Pokemon) of a level,
-# by a Pokemon of the level "own" : the gap counts as in the recent games, ((2 L + 10) / (L + own + 10))^2 : a stronger
-# Pokemon gives more (the danger pays), a weaker one less and less (the player goes farther)
+# Experience won by defeating a chromis ("dropped" : [Experience] level_1_exp_dropped of the defeated creature) of a level,
+# by a chromis of the level "own" : the gap counts as in the recent games, ((2 L + 10) / (L + own + 10))^2 : a stronger
+# Chromis gives more (the danger pays), a weaker one less and less (the player goes farther)
 experience = function(dropped: int, level: int, own: int) : int do
 	base = dropped * level * 4
 	numerator = 2 * level + 10
@@ -59,7 +59,7 @@ experience = function(dropped: int, level: int, own: int) : int do
 	return value
 end
 
-# Types : how much a skill of a type hurts a Pokemon of a type (percents), when it is not 100
+# Types : how much a skill of a type hurts a chromis of a type (percents), when it is not 100
 chart = [:]: int
 relation = function(attack: string, defenders: string[], percent: int) do
 	defenders | (defender) do
@@ -110,7 +110,7 @@ relation("Acier", ["Feu", "Eau", "Electrique", "Acier"], 50)
 relation("Fee", ["Combat", "Dragon", "Tenebres"], 200)
 relation("Fee", ["Feu", "Poison", "Acier"], 50)
 
-# Effectiveness of a skill of the type "skillType" on a Pokemon of the types "type1" and "type2" ("Aucun" : no second
+# Effectiveness of a skill of the type "skillType" on a chromis of the types "type1" and "type2" ("Aucun" : no second
 # type), in percents : 0 (no effect), 25, 50, 100, 200, 400
 effectiveness = function(skillType: string, type1: string, type2: string) : int do
 	percent = 100
@@ -123,7 +123,7 @@ effectiveness = function(skillType: string, type1: string, type2: string) : int 
 	return percent
 end
 
-# Damage of a skill ("power" : [Particle] damage of the skill) hitting a Pokemon : "attack" of the attacker, "defense"
+# Damage of a skill ("power" : [Particle] damage of the skill) hitting a chromis : "attack" of the attacker, "defense"
 # of the target (the special statistics for a special skill, their changes in the battle included), "level" of the
 # attacker, "effectiveness" of the type of the skill (percents), "stab" : the skill has a type of the attacker (+50%).
 # At least 1 damage when the skill has power and an effect
@@ -142,7 +142,7 @@ damage = function(power: int, attack: int, defense: int, level: int, effectivene
 	return Math.max(1, base * effectiveness / 100)
 end
 
-# Damage of a hit given by a wild Pokemon (the player has one Pokemon against the wild ones : they hit a little softer)
+# Damage of a hit given by a wild chromis (the player has one chromis against the wild ones : they hit a little softer)
 wildDamage = function(damage: int) : int do
 	if damage <= 0
 		return 0
@@ -211,7 +211,7 @@ rootHeal = function(maxHp: int) : int do
 	return Math.max(1, maxHp / 16)
 end
 
-# A skill that heals or cures is chosen when it is worth it (the AI : a wild Pokemon, the autoplay ; the player uses it as it likes) :
+# A skill that heals or cures is chosen when it is worth it (the AI : a wild chromis, the autoplay ; the player uses it as it likes) :
 # "status" a status it would cure, "rest" it sleeps after (Repos), "heals" it heals
 healWorth = function(hp: int, maxHp: int, status: bool, rest: bool, heals: bool) : bool do
 	if rest
@@ -224,7 +224,7 @@ end
 #   "hurt" (boost, Vendetta) : "a" the ms since its user was last hurt ; "target_hurt" (Assurance) : since its target was ; twice
 #   as strong just after
 #   "fleeing" (Poursuite) : "a" 1 when its target got away while it prepared it
-#   "holding" (Sabotage) : "a" 1 when its target holds something (a wild Pokemon of a grade, not robbed)
+#   "holding" (Sabotage) : "a" 1 when its target holds something (a wild chromis of a grade, not robbed)
 #   "speed" (Boule Élek) : "a" the speed of its user, "b" of its target : the faster than it, the stronger
 #   "chain" (Taillade, Roulade) : "a" the times in a row it landed before, "b" the most counted : doubled each time
 #   "low_hp" (Gigotage, Contre, power 20) : "a" the hit points left of its user in 48ths : the fewer, the stronger (up to 200)
@@ -330,7 +330,7 @@ powerPercent = function(condition: string, a: int, b: int) : int do
 	return 100
 end
 
-# Chance (percents, 1 .. 100) to capture a wild Pokemon with a pokeball : "rate" its capture rate ([Description]
+# Chance (percents, 1 .. 100) to capture a wild chromis with a capture item : "rate" its capture rate ([Description]
 # capture_rate of Data/Monsters/<id>.ini, 3 .. 255), its hit points, its status ("none", "poison", "burn", "paralysis",
 # "sleep", "leech", "freeze", "confusion", "bind"). Easier when it is hurt (from a third at full hit points to all of it near 0,
 # for the highest rate), asleep or frozen (x2) or with another status (x1.5)
@@ -348,7 +348,7 @@ captureChance = function(rate: int, hp: int, maxHp: int, status: string) : int d
 	return Math.clamp(odds, 1, 100)
 end
 
-# How long a wild Pokemon kneels at its last hit point before it is K.O. (ms, 0 : it does not) : the master of the storms (Levels/roof.miniska),
+# How long a wild chromis kneels at its last hit point before it is K.O. (ms, 0 : it does not) : the master of the storms (Levels/roof.miniska),
 # the master of the frozen lake (Levels/lake.miniska), the being of the white tower (Levels/white.miniska), so they can be caught
 kneel = function(monster: int, grade: string) : int do
 	if (monster == Roles.StormLegend || monster == Roles.SnowLegend || monster == Roles.WhiteBeing) && grade == "boss"
@@ -363,7 +363,7 @@ closeWait = function(cooldown: int) : int do
 	return cooldown * 3 / 4
 end
 
-# A hit that hurts : how long the Pokemon hit is stunned (ms) and how hard it is pushed back (pixels per second). "strength" :
+# A hit that hurts : how long the chromis hit is stunned (ms) and how hard it is pushed back (pixels per second). "strength" :
 # its damage, 12 at most (12 for a skill unleashed by the bond) ; "push" : the push of the skill ([Particle] knockback)
 hitStun = function(strength: int) : int do
 	return 260 + strength * 15
@@ -380,7 +380,7 @@ touchPush = function() : int do
 	return 90
 end
 
-# The walk of a Pokemon in a battle (pixels per second), a little faster when it is fast ("speed" : its statistic)
+# The walk of a chromis in a battle (pixels per second), a little faster when it is fast ("speed" : its statistic)
 walkSpeed = function(speed: int) : int do
 	return Math.min(260, 170 + speed * 3)
 end

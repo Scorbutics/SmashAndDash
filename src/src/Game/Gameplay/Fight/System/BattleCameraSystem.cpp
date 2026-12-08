@@ -32,7 +32,7 @@ void BattleCameraSystem::refresh(unsigned int ellapsedTime) {
 		m_camera.changeStrategy(std::move(strategy));
 	}
 
-	// The Pokemon of the player, its opponents still standing
+	// The chromis of the player, its opponents still standing
 	const auto player = center(m_stage.player);
 	auto enemies = ska::Point<float>{};
 	auto enemyCount = 0;
@@ -51,7 +51,7 @@ void BattleCameraSystem::refresh(unsigned int ellapsedTime) {
 			enemyCount++;
 		}
 	}
-	// The trainer, who follows the fight from behind its Pokemon (TrainerCoachSystem), stays in sight too (its head)
+	// The trainer, who follows the fight from behind its chromis (TrainerCoachSystem), stays in sight too (its head)
 	if (phase == BattlePhase::Fight && m_stage.trainer.has_value() && m_entities.hasComponent<ska::PositionComponent>(*m_stage.trainer) &&
 		m_entities.hasComponent<ska::HitboxComponent>(*m_stage.trainer)) {
 		const auto trainer = ska::PositionComponent::getCenterPosition(m_entities.getComponent<ska::PositionComponent>(*m_stage.trainer), m_entities.getComponent<ska::HitboxComponent>(*m_stage.trainer));
@@ -64,7 +64,7 @@ void BattleCameraSystem::refresh(unsigned int ellapsedTime) {
 		enemies = player;
 	}
 
-	// Its point : towards the Pokemon of the player (the opponents stay in sight), a slow drift
+	// Its point : towards the chromis of the player (the opponents stay in sight), a slow drift
 	auto target = ska::Point<float>{ player.x + (enemies.x - player.x) * 0.4F, player.y + (enemies.y - player.y) * 0.4F };
 	const auto t = static_cast<float>(m_time);
 	target.x += 14.F * std::sin(t / 1700.F);
@@ -77,7 +77,7 @@ void BattleCameraSystem::refresh(unsigned int ellapsedTime) {
 	auto zoom = std::min(static_cast<float>(screen.x) / (2.F * halfWidth), static_cast<float>(screen.y) / (2.F * halfHeight));
 	zoom += 0.02F * std::sin(t / 2600.F);
 
-	// A Pokemon prepares a long attack : the camera looks at it, a little closer
+	// A chromis prepares a long attack : the camera looks at it, a little closer
 	for (const auto entity : processed) {
 		const auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
 		if (!fighter.knockedOut && fighter.windUp > 0 && fighter.windUpDuration >= 400) {
@@ -98,7 +98,7 @@ void BattleCameraSystem::refresh(unsigned int ellapsedTime) {
 	auto speed = 3.F;
 	switch (phase) {
 	case BattlePhase::KnockOut: {
-		// Closer on the last Pokemon K.O.
+		// Closer on the last chromis K.O.
 		auto lastKnockedOut = ska::EntityId{ 0 };
 		auto latest = static_cast<unsigned int>(-1);
 		for (const auto entity : processed) {
@@ -140,7 +140,7 @@ void BattleCameraSystem::refresh(unsigned int ellapsedTime) {
 		break;
 	}
 	zoom = phase == BattlePhase::Outro ? zoom : std::max(MinZoom, std::min(MaxZoom + 0.3F, zoom)) + m_kick;
-	// The bond unleashes a skill (BondSystem) : close on the Pokemon, until its skill goes
+	// The bond unleashes a skill (BondSystem) : close on the chromis, until its skill goes
 	const auto& cinematic = m_stage.cinematic;
 	if (cinematic.active && !cinematic.released && phase == BattlePhase::Fight && m_entities.hasComponent<ska::PositionComponent>(cinematic.user) &&
 		m_entities.hasComponent<ska::HitboxComponent>(cinematic.user)) {
@@ -149,7 +149,7 @@ void BattleCameraSystem::refresh(unsigned int ellapsedTime) {
 		zoom = MaxZoom + 0.6F;
 		speed = 6.F;
 	}
-	// A clash (ClashSystem) : it dives on the two Pokemon, the map breaks around them (then the battleground hides the
+	// A clash (ClashSystem) : it dives on the two chromis, the map breaks around them (then the battleground hides the
 	// world), it stays there until the battleground goes away
 	const auto& turn = m_stage.turn;
 	if (turn.active() && turn.step != BattleTurn::Step::Return && phase == BattlePhase::Fight) {

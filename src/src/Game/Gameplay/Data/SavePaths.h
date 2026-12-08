@@ -45,7 +45,7 @@ inline const std::string& WorldDirectory() {
 	return WorldDirectoryRef();
 }
 
-// The folder of a map of the world (its layers, its .ini, its events, its wild Pokemon, its light)
+// The folder of a map of the world (its layers, its .ini, its events, its wild chromis, its light)
 inline std::string MapDirectory(const std::string& map) {
 	return WorldDirectory() + map;
 }

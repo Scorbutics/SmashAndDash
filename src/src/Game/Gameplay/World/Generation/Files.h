@@ -8,11 +8,11 @@
 
 // The files of a generated world : a folder per
 // map (the chunks w_<x>_<y> and the rooms w_room_<n> : its three layers, its light, its .ini, its events, its wild
-// Pokemon), a chipset per map (Chipsets), as the game reads them (SCRIPTING.md, "The world").
+// Chromis), a chipset per map (Chipsets), as the game reads them (SCRIPTING.md, "The world").
 namespace worldgen {
 	// Where the generator finds its data : Resources/Worldgen (shapes.txt, tiles.png, tiles.txt, rooms),
 	// Resources/Chipsets (corr.png, tile_scripts) ; Data/Dungeons (what lives in them : Dungeon/Catalog.h) ; Data/World/spawns.txt (the
-	// wild Pokemon of the chunks)
+	// wild chromis of the chunks)
 	struct Resources {
 		std::string root = "./Resources";
 		std::string dungeons = "./Data/Dungeons";
@@ -20,14 +20,14 @@ namespace worldgen {
 	};
 
 	// The format of the generated worlds : a save whose world is older is generated again (the same seed, SaveSlots).
-	// 2 : the depth of the tiles in the properties of the chipsets (.prop) ; 3 : the hideouts of the wild Pokemon there ;
+	// 2 : the depth of the tiles in the properties of the chipsets (.prop) ; 3 : the hideouts of the wild chromis there ;
 	// 4 : the front leaves of the tall grass (over the characters in it) ; 5 : the texts of the events in UTF-8 ; 6 : no
 	// front leaves, the tall grass flagged in the chipsets (the legs of the characters in it are not drawn) ; 7 : no tree
 	// canopy over the top of another tree ; 8 : the canopies and the boulders flagged (hideouts) ; 9 : the collision masks of
 	// the tiles (.png.mask : the walls are the solid parts of the tiles, not their whole blocks) ; 10 : the maps of the
 	// outdoors played as one (no teleport on their edges, the items placed on their blocks of the world) ; 11 : the infinite
 	// world (InfiniteFiles.h : its chunks written as the player comes near them) ; 12 : the zones (the level of a chunk in
-	// its .ini, its wild Pokemon at that level) ; 13 : the lairs (a champion in each region, a boss in some : their events) ;
+	// its .ini, its wild chromis at that level) ; 13 : the lairs (a champion in each region, a boss in some : their events) ;
 	// 14 : the dungeons (World/Dungeon : their floors, the event of their tree) ;
 	// 15 : their tree a landmark, their puzzles, the levels of their guardians
 	// 35 : the borders of the painted world (World/Borders : the start may be another village, borders.txt)
@@ -56,8 +56,8 @@ namespace worldgen {
 	// 69 : the updrafts, the dark burrows, the standing stones (Levels/glide, burrow, spirit)
 	// 68 : the peaks : always in winter, their slopes climbed with the crampons, their summit (Levels/peak.miniska)
 	// 67 : the fossils in the faces of the cliffs (Levels/fossil.miniska face : the ability Dig)
-	// 66 : the rare Pokemon : a few in 100 in the spawns of their biomes, their homes behind the locks (the zone level in the events of the brambles, the boulders)
-	constexpr int WorldVersion = 84;
+	// 66 : the rare chromis : a few in 100 in the spawns of their biomes, their homes behind the locks (the zone level in the events of the brambles, the boulders)
+	constexpr int WorldVersion = 85;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village
@@ -74,9 +74,9 @@ namespace worldgen {
 	// The light of a room, one value per block corner : the shade of the back wall and of the furniture
 	RgbImage RoomLight(const Room& room);
 
-	// A wild Pokemon of a kind of chunk (a line of spawns.txt) ; rare : weighed by its chance alone, not by its commonness
+	// A wild chromis of a kind of chunk (a line of spawns.txt) ; rare : weighed by its chance alone, not by its commonness
 	struct Spawn { int id, levelMin, levelMax, path, chance; bool rare = false; };
-	// The wild Pokemon of each kind of chunk, by its name ("meadow", "autumn", "snow", "desert" : its biome ; "ocean" : the chunks mostly sea)
+	// The wild chromis of each kind of chunk, by its name ("meadow", "autumn", "snow", "desert" : its biome ; "ocean" : the chunks mostly sea)
 	using SpawnTable = std::map<std::string, std::vector<Spawn>>;
 	// The table of a spawns.txt ; an error : no file, a line that does not read, a kind of chunk without any
 	SpawnTable LoadSpawns(const std::string& path);
@@ -127,7 +127,7 @@ namespace worldgen {
 	};
 
 	// A world written at once (WorldWriter)
-	// The wild Pokemon of a chunk (its Monsters/<i>.ini, read by MobSpawningSystem) : those of its kind, at the levels of its zone (ZoneSpread
+	// The wild chromis of a chunk (its Monsters/<i>.ini, read by MobSpawningSystem) : those of its kind, at the levels of its zone (ZoneSpread
 	// around ; 0 : those of the table) : the text of each file, in order
 	std::vector<std::string> SpawnFiles(const SpawnTable& table, const std::string& kind, int zone);
 	Start GenerateWorld(std::int64_t seed, const std::string& folder, const std::string& worldPath, const Resources& resources = {});

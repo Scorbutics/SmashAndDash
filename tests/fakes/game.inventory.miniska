@@ -7,7 +7,7 @@ names["0"] = "Potion"
 prices["0"] = 300
 names["1"] = "Super Potion"
 prices["1"] = 700
-names["2"] = "Pokeball"
+names["2"] = "capture item"
 prices["2"] = 200
 wallet = 0
 
@@ -68,6 +68,6 @@ end
 
 description = function(item: int) : string do return "Un objet." end
 
-use = function(item: int, pokemon: int) : bool do
+use = function(item: int, creature: int) : bool do
 	return remove(item, 1)
 end

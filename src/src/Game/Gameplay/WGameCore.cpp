@@ -146,7 +146,7 @@ std::unique_ptr<ska::GameApp> ska::GameApp::get() {
 	auto vdc = std::make_unique<ska::VectorDrawableContainer>(*renderer);
 
 	gc->requireModule<ska::GraphicModule>("Graphic", gc->getEventDispatcher(), std::move(vdc), std::move(renderer), std::move(window));
-	gc->requireModule<ska::SoundModule<PokemonSoundRenderer>>("Sound", gc->getEventDispatcher());
+	gc->requireModule<ska::SoundModule<CreatureSoundRenderer>>("Sound", gc->getEventDispatcher());
 
 	try {
 		return std::make_unique<WGameCore>(core.getEntityManager(), std::move(gc));

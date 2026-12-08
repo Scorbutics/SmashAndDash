@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """tools/odds <monster>:<level>[:<grade>]... --team LEVEL[,LEVEL...] [--times N] [--jobs J] [--save NAME] [--lead PLACE] [--players P,P... [--reaction MS]] : the odds of fights,
-the AI playing the team of a save (default save1, its first Pokemon) at these levels, healed before each : a line for each, won / played,
+the AI playing the team of a save (default save1, its first chromis) at these levels, healed before each : a line for each, won / played,
 the hit points left when it wins (average). The level of a grade is added (champion 8, boss 10 : encounters.miniska).
 Real battles, in fast forward, several runs at once ; a different seed each (--seed K : the first one ; same seeds, same battles).
---players : who plays the Pokemon of the player, compared on the same seeds : "ai" (the AI of the game) or the test players of
+--players : who plays the chromis of the player, compared on the same seeds : "ai" (the AI of the game) or the test players of
 Data/Battle/players.miniska (attacker, stoic, dodger, punisher, reader) ; --setup CODE : a moveset, an item, before each battle ; --reaction : how long they take to see an attack (200 ms).
 A line each, and one for each player over all its fights : won, how long the fight lasted (seconds, median [shortest - longest]),
 hits taken, dodges, openings, calls of the Lien, clashes, relays."""
@@ -23,7 +23,7 @@ p.add_argument("fights", nargs="+")
 p.add_argument("--team", required=True)
 p.add_argument("--times", type=int, default=12)
 p.add_argument("--jobs", type=int, default=4)
-p.add_argument("--lead", type=int, default=0, help="the Pokemon of the team that fights (its place)")
+p.add_argument("--lead", type=int, default=0, help="the chromis of the team that fights (its place)")
 p.add_argument("--save", default="save1")
 p.add_argument("--seed", type=int, default=1)
 p.add_argument("--players", default="ai")
@@ -66,8 +66,8 @@ def battle(run, case, seed):
         with open(os.path.join(game.folder, "stdout.log"), errors="replace") as log:
             text = log.read()
         lasted = re.search(r"the fight lasted (\d+) ms", text)
-        seen = (int(lasted.group(1)) / 1000 if lasted else None, text.count("the pokemon of the player is hit"),
-                text.count("the pokemon of the player dodges"), text.count("Battle : an opening"),
+        seen = (int(lasted.group(1)) / 1000 if lasted else None, text.count("the chromis of the player is hit"),
+                text.count("the chromis of the player dodges"), text.count("Battle : an opening"),
                 text.count("Battle : the bond unleashes") + text.count("the trainer calls, Tiens bon"), text.count("Battle : a clash, a chain"),
                 text.count("the trainer relays"))
         results.append((case, "fled" if fled else won, hp, seen))

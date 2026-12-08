@@ -1,12 +1,12 @@
 #pragma once
 #include "Core/ECS/EntityManager.h"
-#include "../PokemonGameEventDispatcher.h"
+#include "../CreatureGameEventDispatcher.h"
 #include "Core/Data/MemoryScript.h"
 
 class SavegameManager : 
 	public ska::MemoryScript {
 public:
-	explicit SavegameManager(ska::EntityManager& em, PokemonGameEventDispatcher& ged, const std::string& filename = "");
+	explicit SavegameManager(ska::EntityManager& em, CreatureGameEventDispatcher& ged, const std::string& filename = "");
 
 	SavegameManager& operator=(const SavegameManager&) = delete;
 
@@ -35,7 +35,7 @@ private:
 	void saveVariables() const;
 
 	ska::EntityManager& m_entityManager;
-	PokemonGameEventDispatcher& m_ged;
+	CreatureGameEventDispatcher& m_ged;
 
 	std::string m_pathname, m_startMapChipsetName, m_startMapName;
 	std::unordered_map<std::string, int> m_game_variables;

@@ -77,7 +77,7 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		return ska::NodeValue{ player && entityManager.getComponent<FighterComponent>(*player).controlledByAI };
 	});
 	Bind(m_builder, "name", [turn](int side) {
-		return Value(turn() == nullptr ? std::string{} : (side == 0 ? turn()->pokemon : turn()->opponentName));
+		return Value(turn() == nullptr ? std::string{} : (side == 0 ? turn()->creature : turn()->opponentName));
 	});
 	// Who teleported out of the clash (Téléport : its side, -1 : none)
 	Bind(m_builder, "teleported", [turn, &worldState]() {
@@ -218,7 +218,7 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		const auto others = stage->bench();
 		for (const auto& member : others) {
 			if (member.index == place && stage->switchTo(place)) {
-				current->pokemon = member.name;
+				current->creature = member.name;
 				return ska::NodeValue{ true };
 			}
 		}

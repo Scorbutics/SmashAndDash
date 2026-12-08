@@ -119,7 +119,7 @@ run = function(args: string[]) do
 	Engine.setVariable("ronces_100_200", 1)
 	Test.check(Notes.notes()[0][0] == "~", "cut : crossed out")
 
-	# The abilities on the way of a masterpiece (Levels/dungeon.miniska) : what is missing, the tool first, then a Pokemon of its types
+	# The abilities on the way of a masterpiece (Levels/dungeon.miniska) : what is missing, the tool first, then a chromis of its types
 	Test.check(Abilities.inDungeon("breaks") && Abilities.inDungeon("fish") && Abilities.inDungeon("Feu") == false, "the abilities, not the types")
 	all8 = ["cut", "breaks", "dig", "climb", "glide", "spirits", "light", "fish"]
 	for(n = 0

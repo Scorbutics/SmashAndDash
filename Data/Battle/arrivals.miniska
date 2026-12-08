@@ -1,4 +1,4 @@
-# The arrival of a wild Pokemon near the player, when it does not walk in (Data/Battle/encounters.miniska "arrival") : the
+# The arrival of a wild chromis near the player, when it does not walk in (Data/Battle/encounters.miniska "arrival") : the
 # spawner of the map starts this script. A bird flies in and lands on a free block on the screen, it flies away after a
 # while ; the others come out of a hideout on the screen (a property of its tile in the tileset) : a Rattata out of a
 # bin, a bush, a log, a trunk ("hideout") ; a Bulbizarre out of tall grass ("grass") ; a Carapuce out of the water
@@ -11,7 +11,7 @@ Battle = import "bind:game.battle"
 Map = import "bind:game.map"
 Roles = import "wd:Data/Roster/roles"
 
-# How a wild Pokemon arrives (Data/Battle/encounters.miniska "arrival" gives the name of one)
+# How a wild chromis arrives (Data/Battle/encounters.miniska "arrival" gives the name of one)
 Arrival = enum fly, hideout, grass, water, rock, tree, walk, swim end
 
 # The properties of the tiles (the red channel of the .prop of a tileset : tools/worldgen/tiles.py, tile_flags)
@@ -27,7 +27,7 @@ Layers = 3
 SeenX = 6
 SeenY = 3
 Closest = 2
-# A Pokemon comes out of its hideout after it rustled this long (ms)
+# A chromis comes out of its hideout after it rustled this long (ms)
 Rustle = 700
 
 # How long a bird stays on the ground before it flies away (ms ; "roll" : 0 .. 99). A fearful one flies away as soon as
@@ -48,7 +48,7 @@ distance = function(x: int, y: int, px: int, py: int) : int do
 	return dx + dy
 end
 
-# A block a wild Pokemon can stand on : no wall, nobody there, no water, not in a village
+# A block a wild chromis can stand on : no wall, nobody there, no water, not in a village
 standable = function(x: int, y: int) : bool do
 	return Map.blockFree(x, y) && !Map.blockHasProperty(0, x, y, Water) && !Map.village(x, y)
 end

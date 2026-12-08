@@ -1,4 +1,4 @@
-# The arrivals of the wild Pokemon that do not walk in (Data/Battle/arrivals.miniska) : the flights, the hideouts
+# The arrivals of the wild chromis that do not walk in (Data/Battle/arrivals.miniska) : the flights, the hideouts
 Test = import "bind:std.native.test"
 Battle = import "bind:game.battle"
 Map = import "bind:game.map"

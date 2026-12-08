@@ -81,7 +81,7 @@ rank = function(reputation: int) : int do
 	return r
 end
 
-# The task of an envoy, after "done" others : 0 a Pokemon of their type in the team, 1 items, 2 a duel, 3 the region painted
+# The task of an envoy, after "done" others : 0 a chromis of their type in the team, 1 items, 2 a duel, 3 the region painted
 task = function(roll: int, done: int) : int do
 	return (roll / 50 + done) % 4
 end
@@ -120,7 +120,7 @@ ownsType = function(type: string) : bool do
 	return false
 end
 
-# A little below the first Pokemon of the team (a leader is 2 levels more)
+# A little below the first chromis of the team (a leader is 2 levels more)
 duelLevel = function(level: int) : int do
 	if level <= 3
 		return 1

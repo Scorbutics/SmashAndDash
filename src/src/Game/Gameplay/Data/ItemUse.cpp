@@ -22,7 +22,7 @@ bool UseItem(WorldState& worldState, Bag& bag, int item, int teamIndex) {
 	return true;
 }
 
-ItemShortcuts::ItemShortcuts(PokemonGameEventDispatcher& ged, WorldState& worldState) :
+ItemShortcuts::ItemShortcuts(CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	SubObserver<ska::InputKeyEvent>(std::bind(&ItemShortcuts::onKeyInputEvent, this, std::placeholders::_1), ged),
 	m_ged(ged),
 	m_worldState(worldState) {
@@ -33,7 +33,7 @@ void ItemShortcuts::message(const std::string& text) {
 }
 
 bool ItemShortcuts::onKeyInputEvent(ska::InputKeyEvent& event) {
-	// During a battle the items are used by the trainer in the battle (TrainerItemSystem : on the Pokemon fighting)
+	// During a battle the items are used by the trainer in the battle (TrainerItemSystem : on the chromis fighting)
 	if (m_worldState.battleStage() != nullptr || !m_worldState.trainerControlled()) {
 		return true;
 	}

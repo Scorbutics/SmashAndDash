@@ -1,14 +1,14 @@
 # The lines of the trainer during a battle (TrainerCoachSystem : a speech balloon over the trainer). The battle asks
 # "line" when something happens (it cannot wait) ; "" : the trainer says nothing. The events :
-#   start : the fight starts                  attack : its Pokemon uses a skill (detail : the name of the skill)
-#   hit : its Pokemon touches its opponent    super, weak : it touches, super effective / not very effective
-#   hurt : its Pokemon is hit                 low : its Pokemon has few hit points left (once a battle)
+#   start : the fight starts                  attack : its chromis uses a skill (detail : the name of the skill)
+#   hit : its chromis touches its opponent    super, weak : it touches, super effective / not very effective
+#   hurt : its chromis is hit                 low : its chromis has few hit points left (once a battle)
 #   punish, interrupt : it hits while the opponent recovers, prepares (the bond : no line)
-#   dodge : its Pokemon dodges                potion, ball : the trainer uses an item (detail : the name of the item)
-#   knockout : the wild Pokemon is K.O.       fainted : the Pokemon of the trainer is K.O.
-#   bond : the trainer and its Pokemon unleash a skill (detail : the skill, Data/Battle/bond.miniska)
+#   dodge : its chromis dodges                potion, ball : the trainer uses an item (detail : the name of the item)
+#   knockout : the wild chromis is K.O.       fainted : the chromis of the trainer is K.O.
+#   bond : the trainer and its chromis unleash a skill (detail : the skill, Data/Battle/bond.miniska)
 #   clash, opening : a turn as in the classic battles (Data/Battle/clash.miniska)
-# pokemon : the name of the Pokemon of the trainer. The dice are rolled by the battle and given here (the replays of a
+# creature : the name of the chromis of the trainer. The dice are rolled by the battle and given here (the replays of a
 # battle stay the same) : roll (0 .. 99) against the chance of a line, pick (0 .. 999) chooses it.
 
 # One of the lines
@@ -39,31 +39,31 @@ pause = function(event: string) : int do
 end
 
 # The lines the trainer can say for an event (none : it says nothing)
-lines = function(event: string, pokemon: string, detail: string) : string[] do
+lines = function(event: string, creature: string, detail: string) : string[] do
 	return match event
-		when "start" then [pokemon + ", go !", "En avant, " + pokemon + " !", "À toi de jouer, " + pokemon + " !"]
-		when "attack" then [pokemon + ", " + detail + " !", detail + " !", "Utilise " + detail + " !"]
+		when "start" then [creature + ", go !", "En avant, " + creature + " !", "À toi de jouer, " + creature + " !"]
+		when "attack" then [creature + ", " + detail + " !", detail + " !", "Utilise " + detail + " !"]
 		when "hit" then ["Bien joué !", "Touché !", "Continue comme ça !", "Encore !"]
 		when "super" then ["C'est super efficace !", "En plein dans le mille !"]
 		when "weak" then ["Ce n'est pas très efficace...", "Ça ne marche pas très bien..."]
-		when "hurt" then ["Attention, " + pokemon + " !", "Tiens bon !", "Courage !"]
-		when "low" then ["Tiens bon, " + pokemon + " !", "Ne lâche rien, " + pokemon + " !"]
+		when "hurt" then ["Attention, " + creature + " !", "Tiens bon !", "Courage !"]
+		when "low" then ["Tiens bon, " + creature + " !", "Ne lâche rien, " + creature + " !"]
 		when "dodge" then ["Esquive !", "Bien esquivé !", "Trop lent !"]
-		when "potion" then [detail + " ! Tiens, " + pokemon + " !", "Courage, " + pokemon + ", voilà de l'aide !"]
+		when "potion" then [detail + " ! Tiens, " + creature + " !", "Courage, " + creature + ", voilà de l'aide !"]
 		when "ball" then [detail + ", go !", "Je te tiens !"]
-		when "bond" then [pokemon + ", " + detail + " ! De toutes tes forces !", "Ensemble, " + pokemon + " ! " + detail + " !", "C'est le moment, " + pokemon + " ! " + detail + " !"]
+		when "bond" then [creature + ", " + detail + " ! De toutes tes forces !", "Ensemble, " + creature + " ! " + detail + " !", "C'est le moment, " + creature + " ! " + detail + " !"]
 		when "opening" then ["Une ouverture ! Vas-y !"]
-		when "knockout" then ["Bravo, " + pokemon + " !", "On a gagné !", "Bien joué, " + pokemon + " !"]
-		when "fainted" then ["Non, " + pokemon + " !", pokemon + " !"]
+		when "knockout" then ["Bravo, " + creature + " !", "On a gagné !", "Bien joué, " + creature + " !"]
+		when "fainted" then ["Non, " + creature + " !", creature + " !"]
 		else []: string
 	end
 end
 
-line = function(event: string, pokemon: string, detail: string, roll: int, pick: int) : string do
+line = function(event: string, creature: string, detail: string, roll: int, pick: int) : string do
 	if roll >= chance(event)
 		return ""
 	end
-	said = lines(event, pokemon, detail)
+	said = lines(event, creature, detail)
 	if said.size() == 0
 		return ""
 	end

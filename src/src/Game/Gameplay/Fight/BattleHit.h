@@ -2,7 +2,7 @@
 #include "Core/ECS/ECSDefines.h"
 #include "Core/Point.h"
 #include <vector>
-#include "../PokemonGameEventDispatcher.h"
+#include "../CreatureGameEventDispatcher.h"
 #include "BattleEffects.h"
 
 namespace ska {
@@ -36,7 +36,7 @@ void Escaped(ska::EntityManager& entities, BattleRules& rules, BattleStage& stag
 // Applies a hit : damage (battle rules : statistics and their changes, types), the effects of the skill, and its feel
 // (BattleStage) : everything stops a moment (hit stop), the target flashes, is stunned (it blinks), pushed back, the
 // camera shakes, the damage appears. Returns the damage, -1 when the target dodged (a projectile goes on).
-int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, const BattleHit& hit);
+int ApplyBattleHit(ska::EntityManager& entities, CreatureGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, const BattleHit& hit);
 
 // A fighter loses hit points by itself (the recoil of its skill, its cost, a fall after a missed jump, its confusion) : shown as a
 // damage, its bar ; 0 or less : nothing. Its K.O. is seen as any other (BattleDirectorSystem)

@@ -1,4 +1,4 @@
-# The habits of the wild Pokemon (Data/Battle/habits.miniska)
+# The habits of the wild chromis (Data/Battle/habits.miniska)
 Test = import "bind:std.native.test"
 Habits = import "wd:Data/Battle/habits"
 

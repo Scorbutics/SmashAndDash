@@ -3,7 +3,7 @@
 #include "Core/Inputs/InputContextManager.h"
 #include "../World/WorldState.h"
 
-InputHooks::InputHooks(PokemonGameEventDispatcher& ged, WorldState& worldState) :
+InputHooks::InputHooks(CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	SubObserver<ska::InputKeyEvent>(std::bind(&InputHooks::onKeyInputEvent, this, std::placeholders::_1), ged),
 	m_worldState(worldState) {
 }

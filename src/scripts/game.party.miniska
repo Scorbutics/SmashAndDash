@@ -1,65 +1,65 @@
-# Pokemon team of the player : Party = import "bind:game.party"
+# Chromis team of the player : Party = import "bind:game.party"
 
-# Adds a pokemon to the team of the player, or to its PC when the team is full (boxed) : false if it could not (no data for this
-# pokemon, all full)
+# Adds a chromis to the team of the player, or to its PC when the team is full (boxed) : false if it could not (no data for this
+# creature, all full)
 # (It uses the battle rules, scripts : the script waits for the next update.)
-addPokemon = function(id: int) : bool do return false end
+addCreature = function(id: int) : bool do return false end
 
-# The team is saved as it changes. "index" : the place of a Pokemon in the team (0 to 5)
-# The last Pokemon caught or added went to the PC (the team was full) ; how many are there
+# The team is saved as it changes. "index" : the place of a chromis in the team (0 to 5)
+# The last chromis caught or added went to the PC (the team was full) ; how many are there
 boxed = function() : bool do return false end
 boxSize = function() : int do return 0 end
-# Number of Pokemon in the team
+# Number of chromis in the team
 size = function() : int do return 0 end
-# A Pokemon of the team is gone for good (lent : Levels/start.miniska), the next ones move up. False : none there
+# A chromis of the team is gone for good (lent : Levels/start.miniska), the next ones move up. False : none there
 release = function(index: int) : bool do return false end
-# The first Pokemon able to fight loses a share of its hit points (percents), never the last one : the traps
+# The first chromis able to fight loses a share of its hit points (percents), never the last one : the traps
 # (It uses the battle rules, scripts : the script waits for the next update.)
 hurt = function(percent: int) do end
 # The same, the lightning : it can knock it out (the last one standing keeps 1 hit point)
 strike = function(percent: int) do end
-# Moves the Pokemon at "from" to the place "to" (the others follow : the first able to fight follows the player and
+# Moves the chromis at "from" to the place "to" (the others follow : the first able to fight follows the player and
 # fights). False : out of the team. The window of the team shows it at its next load
 move = function(from: int, to: int) : bool do return false end
 # The name of a species, from its data (Data/Monsters/<id>.ini), "" : no data for it
 speciesOf = function(id: int) : string do return "" end
-# Name of the species of a Pokemon of the team ("" when there is no Pokemon at this index)
-# The tools of the agents : a Pokemon of the team at a level, healed, with the first moves it learns up to it. False : no such Pokemon, or level
+# Name of the species of a chromis of the team ("" when there is no chromis at this index)
+# The tools of the agents : a chromis of the team at a level, healed, with the first moves it learns up to it. False : no such creature, or level
 setLevel = function(index: int, level: int) : bool do return false end
-# A Pokemon of the team is of a type ("Feu", "Eau"... : Data/Monsters)
+# A chromis of the team is of a type ("Feu", "Eau"... : Data/Monsters)
 hasType = function(index: int, type: string) : bool do return false end
 species = function(index: int) : string do return "" end
-# Hit points left of a Pokemon of the team (0 : knocked out, or no Pokemon at this index)
+# Hit points left of a chromis of the team (0 : knocked out, or no chromis at this index)
 hp = function(index: int) : int do return 0 end
-# Level of a Pokemon of the team (from its experience, battle rules), 0 when there is no Pokemon at this index
+# Level of a chromis of the team (from its experience, battle rules), 0 when there is no chromis at this index
 # (It uses the battle rules, scripts : the script waits for the next update.)
 level = function(index: int) : int do return 0 end
 
-# The skills of a Pokemon of the team (its moveset : 4 at most) : their names. Its moveset is saved from its first battle
+# The skills of a chromis of the team (its moveset : 4 at most) : their names. Its moveset is saved from its first battle
 # (or from this call) : the skills it learns at its next levels are chosen (learn)
 # (It uses the battle rules, scripts : the script waits for the next update.)
 skills = function(index: int) : string[] do return []: string end
-# The skills a Pokemon of the team learns at the levels after "from" up to "to", that it does not know : their numbers
+# The skills a chromis of the team learns at the levels after "from" up to "to", that it does not know : their numbers
 # (their place in its data)
 # (It uses the battle rules, scripts : the script waits for the next update.)
 learnable = function(index: int, from: int, to: int) : int[] do return []: int end
-# The name of a skill of a Pokemon of the team (its number : learnable)
+# The name of a skill of a chromis of the team (its number : learnable)
 skillName = function(index: int, skill: int) : string do return "" end
-# A Pokemon of the team learns a skill (its number : learnable) : "slot" the skill of its moveset it forgets (0 .. 3),
+# A chromis of the team learns a skill (its number : learnable) : "slot" the skill of its moveset it forgets (0 .. 3),
 # -1 : added (false when it knows 4 skills already)
 # (It uses the battle rules, scripts : the script waits for the next update.)
 learn = function(index: int, skill: int, slot: int) : bool do return false end
 
-# The species a Pokemon of the team evolves into at "level" (the level it reached : in the outro of a battle, its
+# The species a chromis of the team evolves into at "level" (the level it reached : in the outro of a battle, its
 # experience is saved after it), from its data ([Evolution] of Data/Monsters/<id>.ini ; its new species has its data and its
 # sheet) : its id, -1 : none
 evolution = function(index: int, level: int) : int do return -1 end
-# A Pokemon of the team becomes the species "into" : its experience (its level), its moveset and the hit points it lost are
-# kept. False : no Pokemon at this index, no data for that species
+# A chromis of the team becomes the species "into" : its experience (its level), its moveset and the hit points it lost are
+# kept. False : no chromis at this index, no data for that species
 # (It uses the battle rules, scripts : the script waits for the next update.)
 evolve = function(index: int, into: int) : bool do return false end
 
-# Gives hit points to a Pokemon of the team, up to its hit points at its level (nothing when there is no Pokemon at this index)
+# Gives hit points to a chromis of the team, up to its hit points at its level (nothing when there is no chromis at this index)
 # (It uses the battle rules, scripts : the script waits for the next update.)
 heal = function(index: int, value: int) do end
 

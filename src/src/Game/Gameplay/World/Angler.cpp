@@ -11,7 +11,7 @@
 #include "../../Graphic/CharsetSheet.h"
 #include "../../Script/ScriptConstants.h"
 
-Angler::Angler(PokemonGameEventDispatcher& ged, CustomEntityManager& entities, WorldState& world) :
+Angler::Angler(CreatureGameEventDispatcher& ged, CustomEntityManager& entities, WorldState& world) :
 	SubObserver<ska::InputKeyEvent>(std::bind(&Angler::onKey, this, std::placeholders::_1), ged),
 	m_entities(entities),
 	m_world(world) {

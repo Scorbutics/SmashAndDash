@@ -1,4 +1,4 @@
-# The banner of a zone (ZoneBanner) : the name, the season (-1 : none), the level of its Pokemon, how much is painted (-1 : no such world),
+# The banner of a zone (ZoneBanner) : the name, the season (-1 : none), the level of its chromis, how much is painted (-1 : no such world),
 # the share a region needs for the trainer to run there (WorldState::RunShare) ; or a title (Map.title : a masterpiece, its floor) and the
 # line under it
 Screen = import "bind:game.screen"

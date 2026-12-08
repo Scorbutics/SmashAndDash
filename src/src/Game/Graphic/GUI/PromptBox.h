@@ -7,7 +7,7 @@
 #include "Core/Rectangle.h"
 #include "Canvas.h"
 #include "ScreenOverlay.h"
-#include "../../Gameplay/PokemonGameEventDispatcher.h"
+#include "../../Gameplay/CreatureGameEventDispatcher.h"
 
 class WorldState;
 
@@ -21,7 +21,7 @@ class PromptBox :
 	public ska::SubObserver<ska::InputKeyEvent>,
 	public ska::SubObserver<ska::InputMouseEvent> {
 public:
-	PromptBox(PokemonGameEventDispatcher& ged, WorldState& worldState);
+	PromptBox(CreatureGameEventDispatcher& ged, WorldState& worldState);
 	PromptBox(const PromptBox&) = delete;
 	PromptBox& operator=(const PromptBox&) = delete;
 	~PromptBox() override = default;

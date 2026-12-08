@@ -53,7 +53,7 @@ changed = false
 minded = false
 # Who guards this round
 shields = [false, false]
-# The Pokemon that flinched in this round (it loses its action), -1 : none
+# The chromis that flinched in this round (it loses its action), -1 : none
 flinched = -1
 captured = false
 # The chain : a skill, or -1 and an item ; what the opponent does first (-1 : unknown)
@@ -116,7 +116,7 @@ tag = function(parent: int, label: string, color: string, x: int, y: int): int d
 	return x + width + 6
 end
 
-# The panel of a Pokemon, at the top : left the player's, right its opponent
+# The panel of a chromis, at the top : left the player's, right its opponent
 health = function(side: int) do
 	width = Math.min(420, Screen.width() / 2 - 70)
 	x = 16
@@ -694,7 +694,7 @@ stopped = function(side: int): string do
 	return ""
 end
 
-# What the last skill did that changes the round (the marks over the Pokemon tell the rest)
+# What the last skill did that changes the round (the marks over the chromis tell the rest)
 tell = function() do
 	i = 0
 	while i < Clash.effects() do
@@ -829,12 +829,12 @@ down = function(): bool do
 	return Clash.standing(0) == false || Clash.standing(1) == false
 end
 
-# Over before its rounds : a Pokemon K.O., or the opponent held at the floor of the clash, broken free (Battle.clashFloor : a master)
+# Over before its rounds : a chromis K.O., or the opponent held at the floor of the clash, broken free (Battle.clashFloor : a master)
 brokenOff = function() : bool do
 	return down() || Clash.escaped()
 end
 
-# A Pokemon K.O. : the turn is over
+# A chromis K.O. : the turn is over
 knockOut = function() do
 	loser = 1
 	if Clash.standing(0) == false

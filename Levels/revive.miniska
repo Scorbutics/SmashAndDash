@@ -1,7 +1,7 @@
 # A fossil (Data/Items/3.ini) brought back to life with a pigment, at the easel of the workshop (Levels/easel.miniska ; the nurse sends
-# there, Levels/pokescript.miniska) : its colours painted back on the stone.
+# there, Levels/nurse.miniska) : its colours painted back on the stone.
 # What it can become : the species of SPECIES (their number), those with data (Data/Monsters/<id>.ini), at Level. A species
-# is added by its data file and its number here. Only the fossils give them : the wild Pokemon are listed elsewhere.
+# is added by its data file and its number here. Only the fossils give them : the wild chromis are listed elsewhere.
 GameDialog = import "bind:game.dialog"
 Party = import "bind:game.party"
 Bag = import "bind:game.inventory"
@@ -35,7 +35,7 @@ pigment = function() : int do
 	return best
 end
 
-# One species joins the team, for a fossil and a pigment (kept when the Pokemon cannot be added)
+# One species joins the team, for a fossil and a pigment (kept when the chromis cannot be added)
 revive = function(id: int) : bool do
 	if Bag.count(Fossil) < 1
 		return false
@@ -45,7 +45,7 @@ revive = function(id: int) : bool do
 		GameDialog.message("Sur la pierre, une forme se devine. Sans un pigment pour la peindre, elle reste pierre.")
 		return false
 	end
-	if Party.addPokemon(id) == false
+	if Party.addCreature(id) == false
 		return false
 	end
 	Bag.remove(Fossil, 1)

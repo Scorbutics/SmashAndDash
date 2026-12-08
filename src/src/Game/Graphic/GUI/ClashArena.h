@@ -23,23 +23,23 @@ namespace ska {
 
 // The drawing of a clash (BattleStage::turn, ClashSystem), a cross-over of the first games and the fighting games, over
 // the screen (not zoomed with the world) :
-//   Impact   the flash, the focus lines, the bolts and the sparks between the two Pokemon, "CLASH !" stamped
+//   Impact   the flash, the focus lines, the bolts and the sparks between the two chromis, "CLASH !" stamped
 //   Zoom     (the camera dives : BattleCameraSystem) black bars, the vignette, a heartbeat
 //   Shatter  the tiles of the map around them break away, from the middle outwards, to the night behind
-//   Versus   the screen "VS" : the two sides slide in, the two Pokemon big, their names, "VS" lands
+//   Versus   the screen "VS" : the two sides slide in, the two chromis big, their names, "VS" lands
 //   Rebuild  a battleground of those tiles flies in : the sky, the scenery (the trees, the houses of the map north of
-//            the Pokemon of the player), the ground in perspective (seen from behind the Pokemon of the player), the two platforms land
-//   Round    the Pokemon of the player from behind, the opponent in front, "ROUND 1", "FIGHT !"
+//            the chromis of the player), the ground in perspective (seen from behind the chromis of the player), the two platforms land
+//   Round    the chromis of the player from behind, the opponent in front, "ROUND 1", "FIGHT !"
 //   Menu     the battleground waits
 //   Acting   the wind up, the charge or the projectile, the hit (flash, shake, sparks, the damage)
-// The interface of the turn (the panels of the Pokemon, the messages, the menu) is a screen of its script
+// The interface of the turn (the panels of the chromis, the messages, the menu) is a screen of its script
 // (Data/Battle/turn.miniska)
-//   KnockOut "K.O." : the Pokemon sinks
+//   KnockOut "K.O." : the chromis sinks
 //   Return   the battleground breaks, the map is there again
-// The tiles are those of the map (the tileset, the three layers), the Pokemon their character sheets. The battleground is
+// The tiles are those of the map (the tileset, the three layers), the chromis their character sheets. The battleground is
 // in perspective as the racing games of the arcades : the flat tiles on the ground, the tiles that stand (walls, roofs,
 // trees : their depth, Tile properties) upright on the block of their object, scaled by their distance, sorted with the
-// two Pokemon ; the camera drifts sideways (the near things slide faster).
+// two chromis ; the camera drifts sideways (the near things slide faster).
 class ClashArena {
 public:
 	ClashArena(ska::EntityManager& em, const BattleStage& stage, ska::CameraSystem& camera, WorldState& worldState,
@@ -61,7 +61,7 @@ private:
 		std::array<std::optional<ska::Rectangle>, 3> clips;
 		std::array<int, 3> bases{ -1, -1, -1 };
 	};
-	// A tile of the battleground : where it is (blocks in front of the Pokemon of the player, to its right, how high),
+	// A tile of the battleground : where it is (blocks in front of the chromis of the player, to its right, how high),
 	// flat on the ground or standing, its clip, its tint, when it comes
 	struct Piece {
 		ska::Rectangle clip{};
@@ -125,18 +125,18 @@ private:
 	void renderFighter(Ui::Canvas& canvas, const Fighter& fighter, float build, float scatter, ska::Point<int> offset) const;
 	void renderProjectile(Ui::Canvas& canvas, ska::Point<int> offset) const;
 	void renderHit(Ui::Canvas& canvas, ska::Point<int> offset) const;
-	// An item of the bag in a round : the healing, the pokeball (its course, its shakes, caught or open)
+	// An item of the bag in a round : the healing, the capture item (its course, its shakes, caught or open)
 	void renderItem(Ui::Canvas& canvas, ska::Point<int> offset) const;
 	void renderRound(Ui::Canvas& canvas) const;
 	void renderKnockOut(Ui::Canvas& canvas) const;
 
 	// A tile of the tileset, its centre at x y, its size, turned, faded, tinted
 	void tile(ska::Renderer& renderer, int sheet, const ska::Rectangle& clip, float x, float y, float width, float height, double angle, unsigned char alpha, unsigned char shade = 255, unsigned char flash = 0, bool standing = false) const;
-	// A frame of the character sheet of a Pokemon (Sprites/Charsets), its feet at x y
-	void pokemon(ska::Renderer& renderer, int monster, int row, int column, float x, float y, float scale, unsigned char alpha, unsigned char flash = 0, int sink = 0, unsigned char shade = 255, ska::Color tint = ska::Color{ 255, 255, 255, 255 }) const;
+	// A frame of the character sheet of a chromis (Sprites/Charsets), its feet at x y
+	void creature(ska::Renderer& renderer, int monster, int row, int column, float x, float y, float scale, unsigned char alpha, unsigned char flash = 0, int sink = 0, unsigned char shade = 255, ska::Color tint = ska::Color{ 255, 255, 255, 255 }) const;
 	const ska::Texture& charset(int monster) const;
 	int monster(ska::EntityId entity) const;
-	// Where a Pokemon stands on the battleground
+	// Where a chromis stands on the battleground
 	Fighter fighter(ska::EntityId entity) const;
 
 	ska::EntityManager& m_entities;

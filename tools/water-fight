@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/water-fight [--shot] : the fights on the water, in one warm game (save1, an open water of save1) : who fights on a Pokemon (a swimmer, a
+"""tools/water-fight [--shot] : the fights on the water, in one warm game (save1, an open water of save1) : who fights on a chromis (a swimmer, a
 flyer, nobody else), from the boat of the Marees (everyone, on its deck), who may go onto the water ;
 a fight that ends on a doorstep. A line a case, about 15 s."""
 import os
@@ -25,11 +25,11 @@ def check(what, ok, more=""):
 def team(g, *species):
     g.eval('for(i = 0\n i < 6\n i = i + 1) do\nParty.release(0)\nend\nDev.reply("")')
     for k, s in enumerate(species):
-        g.eval(f'Party.addPokemon({s})\nParty.setLevel({k}, 30)\nDev.reply("")')
+        g.eval(f'Party.addCreature({s})\nParty.setLevel({k}, 30)\nDev.reply("")')
 
 
 def fight(g, picture=None):
-    """A wild Pokemon of the sea : the species that comes out (0 : no fight)."""
+    """A wild chromis of the sea : the species that comes out (0 : no fight)."""
     log = open(g.folder + "/stdout.log", errors="replace")
     log.seek(0, 2)
     g.warp(*SEA)
@@ -49,15 +49,15 @@ def fight(g, picture=None):
             shown = True
         if ("Battle won" in text or "Battle lost" in text or "Battle over" in text) and not g.fighting():
             break
-        if "no pokemon of the team can fight" in text:
+        if "no chromis of the team can fight" in text:
             break
     for _ in range(40):
         if not g.fighting():
             break
         g.wait(300)
     g.eval("Walker.settle()")
-    i = text.find("Battle : pokemon ")
-    return int(text[i + 17:].split(" ")[0]) if i >= 0 else 0
+    i = text.find("Battle : creature ")
+    return int(text[i + len("Battle : creature "):].split(" ")[0]) if i >= 0 else 0
 
 
 def main():
@@ -91,7 +91,7 @@ def main():
     check("the boat : the first one fights, on the deck", got == LAND, got)
     if shots:
         g.shot("boat")
-    # A fight on the ground that ends with the trainer on a doorstep (it follows its Pokemon) : it does not go in
+    # A fight on the ground that ends with the trainer on a doorstep (it follows its chromis) : it does not go in
     team(g, FLY)
     door = next(v for v in sorted(os.listdir(f"{g.folder}/Saves/save1/World")) if v.startswith("w_room_")).split("_")[2:4]
     door = [int(v) for v in door]

@@ -1,6 +1,6 @@
 #pragma once
 
-// When the wild Pokemon go away (plain C++, tests/chunks) : far from the player and out of the screen, by chance, the
+// When the wild chromis go away (plain C++, tests/chunks) : far from the player and out of the screen, by chance, the
 // farther ones at once, as Minecraft. Never one the player sees, nor one coming at them. The characters never.
 namespace chunks {
 	// Blocks from the player : under NearRadius they stay, over it they may leave each second, over FarRadius they leave
@@ -8,9 +8,9 @@ namespace chunks {
 	constexpr float FarRadius = 56.F;
 	// Chance each second (percent) between the two
 	constexpr int LeaveChance = 2;
-	// A wild Pokemon of a chunk gone for longer than this (ms of play) is not brought back
+	// A wild chromis of a chunk gone for longer than this (ms of play) is not brought back
 	constexpr long long ForgetAfter = 120000;
-	// Wild Pokemon around the player (SpawnRadius blocks) : no new one past SpawnCap ; a chunk keeps ChunkCap of them ;
+	// Wild chromis around the player (SpawnRadius blocks) : no new one past SpawnCap ; a chunk keeps ChunkCap of them ;
 	// past LiveCap on the map, the farthest leave
 	constexpr float SpawnRadius = 32.F;
 	constexpr int SpawnCap = 8;

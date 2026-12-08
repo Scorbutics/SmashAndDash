@@ -19,7 +19,7 @@ def _warm_blocks(g):
 def setup(g, t):
     g.speed(10)
     _scene(g, t.seed, quiet=True)
-    # (Its own team, whose moves hurt ghosts : its painted ghosts become Pokemon, and a Ronflex left by a case before could not touch them,
+    # (Its own team, whose moves hurt ghosts : its painted ghosts become creature, and a Ronflex left by a case before could not touch them,
     # its fight never over)
     _team(g, FIRE, level=100)
     k, middle, pinceaux, forges = _etude(g, PINCEAUX, FORGES)
@@ -35,7 +35,7 @@ def setup(g, t):
 
 def _clear(g, t, n):
     """The room the trainer is in, cleared by its shortest way."""
-    # (What a run before left in it, a game kept warm : the Pokemon its painted ghosts became)
+    # (What a run before left in it, a game kept warm : the chromis its painted ghosts became)
     _scene(g, t.seed, quiet=True)
     t.check(f"room {n} : a way", g.eval("Dev.reply((Map.hauntSolve(): string))") == "true", g.where())
     for _ in range(80):

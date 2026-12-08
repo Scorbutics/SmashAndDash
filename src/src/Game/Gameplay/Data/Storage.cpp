@@ -8,25 +8,25 @@
 
 TeamSheet LoadTeamSheet(WorldState& worldState, const Team& team, const int index) {
 	auto& rules = worldState.getBattleRules();
-	const auto pokemon = team.member(index);
-	if (!pokemon.has_value()) {
+	const auto creature = team.member(index);
+	if (!creature.has_value()) {
 		return TeamSheet{};
 	}
-	const auto moves = pokemon->skills;
-	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
+	const auto moves = creature->skills;
+	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(creature->id) + ".ini" };
 	auto member = TeamSheet{};
 	member.index = index;
-	member.id = pokemon->id;
+	member.id = creature->id;
 	member.name = data.exists("Description name") ? data.get<std::string>("Description name") : "?";
 	member.type1 = data.exists("Description type1") ? data.get<std::string>("Description type1") : "";
 	member.type2 = data.exists("Description type2") ? data.get<std::string>("Description type2") : "";
 	const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
-	member.level = rules.level(pokemon->experience, needed);
+	member.level = rules.level(creature->experience, needed);
 	member.maxHp = std::max(1, rules.maxHp(data.exists("BaseStats hp") ? data.get<int>("BaseStats hp") : 10, member.level));
-	member.hp = std::clamp(pokemon->hp, 0, member.maxHp);
+	member.hp = std::clamp(creature->hp, 0, member.maxHp);
 	const auto start = rules.levelExperience(member.level, needed);
 	const auto next = rules.levelExperience(member.level + 1, needed);
-	member.experience = next > start ? std::clamp(static_cast<float>(pokemon->experience - start) / static_cast<float>(next - start), 0.F, 1.F) : 0.F;
+	member.experience = next > start ? std::clamp(static_cast<float>(creature->experience - start) / static_cast<float>(next - start), 0.F, 1.F) : 0.F;
 	const auto learnable = LearnableSkills(data);
 	for (const auto skill : moves) {
 		const auto found = std::find_if(learnable.begin(), learnable.end(), [skill](const LearnableSkill& s) { return s.index == skill; });

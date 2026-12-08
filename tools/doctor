@@ -64,10 +64,10 @@ check_fails "eval compile error (line of the code)" 'l.1, c.6) Symbol not found 
 check "map name (game prelude)" "\"value\": \"$START_MAP\"" ska-console --run $RUN eval 'Map.name()'
 check "state" 'states=WorldState' ska-console --run $RUN run external/ska/tools/agent/state.miniska
 check "entities" 'trainer' ska-console --run $RUN run external/ska/tools/agent/entities.miniska trainer
-check "party" 'pokemon' ska-console --run $RUN run tools/agent/party.miniska
+check "party" 'chromis' ska-console --run $RUN run tools/agent/party.miniska
 check "variables" '"ok": true' ska-console --run $RUN run tools/agent/variables.miniska
-check "spawn (a wild Pokemon arrives)" 'arriving' ska-console --run $RUN run tools/agent/spawn.miniska 19 3
-check "wild" 'wild pokemon' ska-console --run $RUN run tools/agent/wild.miniska
+check "spawn (a wild chromis arrives)" 'arriving' ska-console --run $RUN run tools/agent/spawn.miniska 19 3
+check "wild" 'wild chromis' ska-console --run $RUN run tools/agent/wild.miniska
 check "warp" "$ROOM (11,8)" ska-console --run $RUN run tools/agent/warp.miniska $ROOM 11 8
 # Outdoors the chunks are one map : walking east from a chunk of save1 into the next one (tools/spots.py across), no
 # transition, nothing stops the player
@@ -97,7 +97,7 @@ check "Carnet.claim (a reward, once)" '"value": "true"' ska-console --run $RUN e
 check "unpainted : outdoors" "$GROUND_MAP ($GROUND_X,$GROUND_Y)" ska-console --run $RUN run tools/agent/warp.miniska $GROUND_MAP $GROUND_X $GROUND_Y
 check "unpainted : the region is not painted yet" '"value": "[0-9]"' ska-console --run $RUN eval '(Map.painted(): string)'
 check "unpainted : the whole region" '"value": "100"' ska-console --run $RUN eval '(Map.paint(0): string)'
-# The summer dries the shallow water (one of the region of the start, tools/spots.py dried) ; surfing needs a Water Pokemon ; the autumn has its heaps
+# The summer dries the shallow water (one of the region of the start, tools/spots.py dried) ; surfing needs a Water chromis ; the autumn has its heaps
 season() {
 	ska-console --run $RUN eval "Engine.setVariable(\"$SEASON_VAR\", $1)" >/dev/null 2>&1 || true
 	ska-console --run $RUN run tools/agent/warp.miniska $ROOM 11 8 >/dev/null 2>&1 || true

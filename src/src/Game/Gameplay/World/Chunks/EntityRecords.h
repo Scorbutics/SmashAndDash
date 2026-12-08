@@ -16,7 +16,7 @@ namespace chunks {
 		int y = 0;
 		int facing = 0;
 
-		// A wild Pokemon
+		// A wild chromis
 		int monster = 0;
 		int level = 1;
 		std::string attitude = "passive";

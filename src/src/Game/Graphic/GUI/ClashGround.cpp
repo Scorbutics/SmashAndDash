@@ -112,7 +112,7 @@ ClashArena::View ClashArena::view() const {
 	auto v = View{};
 	v.width = w;
 	v.horizon = h * 0.42F;
-	// The Pokemon of the player at 0.69 of the height : its block, "PlayerDepth" from the camera
+	// The chromis of the player at 0.69 of the height : its block, "PlayerDepth" from the camera
 	v.focal = (h * 0.69F - v.horizon) * PlayerDepth / CameraHeight;
 	const auto playerSize = v.focal / PlayerDepth;
 	v.lateral = (w * 0.5F - w * 0.26F) / playerSize + std::sin(static_cast<float>(m_time) / 3300.F) * 0.7F;

@@ -188,7 +188,7 @@ void SaveSlots::WorldGenerated(const std::string& name, std::int64_t seed, const
 	reader.set("World version", worldgen::WorldVersion);
 	// (The world is made with the packs in play : the wild creatures they add in it)
 	reader.set("World packs", packs::Record(packs::InPlay(), reader.exists("World packs") ? reader.get<std::string>("World packs") : std::string{}));
-	// The village where the game starts (its block of the world) : the wild Pokemon are stronger far from it
+	// The village where the game starts (its block of the world) : the wild chromis are stronger far from it
 	const auto chunk = start.map.size() > 2 ? start.map.substr(2) : std::string{};
 	const auto separator = chunk.find('_');
 	if (separator != std::string::npos) {

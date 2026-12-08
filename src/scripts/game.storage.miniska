@@ -1,8 +1,8 @@
 # The team and the PC, for a screen : Storage = import "bind:game.storage"
-# "box" : true for the Pokemon kept in the PC, false for the team ; "index" : the place there. What is done is saved at once.
-# The team always keeps a Pokemon able to fight : what would leave it without is refused (false)
+# "box" : true for the chromis kept in the PC, false for the team ; "index" : the place there. What is done is saved at once.
+# The team always keeps a chromis able to fight : what would leave it without is refused (false)
 
-# Reads some Pokemon (what the functions below tell of them) : again after a change
+# Reads some chromis (what the functions below tell of them) : again after a change
 # (It uses the battle rules, scripts : the script waits for the next update.)
 load = function(box: bool, from: int, count: int) do end
 monster = function(box: bool, index: int) : int do return 0 end

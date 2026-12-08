@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-// The Carnet of the trainer : a sketchbook of the Pokemon met, a page a species. Its stage grows : seen (on the screen : an
+// The Carnet of the trainer : a sketchbook of the chromis met, a page a species. Its stage grows : seen (on the screen : an
 // ink sketch), fought (the notes : its types, where it lives), caught (in the team once : painted). Saved in the save as it
 // changes (<save>/carnet.ini : [Species] <id>=<stage>, [Notes] <id>_zone, <id>_level, <id>_fought, <id>_caught ; [Rewards] list, taken).
 // The pages and their rewards are the script Data/Carnet/carnet.miniska (started at each new stage : WorldState).
@@ -17,7 +17,7 @@ public:
 		int zone = 0;
 		// The highest level it was met at
 		int level = 0;
-		// Battles against it, Pokemon of it caught
+		// Battles against it, creature of it caught
 		int fought = 0;
 		int caught = 0;
 	};
@@ -26,7 +26,7 @@ public:
 
 	// It reaches the stage (or a later one stays) : true when the stage is new for it
 	bool mark(int species, Stage stage, int zone = 0, int level = 0);
-	// A battle against it (its notes), a Pokemon of it caught
+	// A battle against it (its notes), a chromis of it caught
 	void fought(int species, int level);
 	void caught(int species);
 

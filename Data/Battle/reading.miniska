@@ -6,7 +6,7 @@ whiff = function() : int do
 	return 300
 end
 
-# A counter : a hit on a Pokemon that prepares an attack or recovers (from an attack, a miss, a dodge) : its damage
+# A counter : a hit on a chromis that prepares an attack or recovers (from an attack, a miss, a dodge) : its damage
 # (percents), the milliseconds more of its stun
 counterDamage = function() : int do
 	return 130

@@ -43,7 +43,7 @@ namespace {
 	}
 }
 
-DialogBox::DialogBox(CustomEntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+DialogBox::DialogBox(CustomEntityManager& em, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	ska::SubObserver<DialogEvent>(std::bind(&DialogBox::onDialog, this, std::placeholders::_1), ged),
 	ska::SubObserver<ska::InputKeyEvent>(std::bind(&DialogBox::onKey, this, std::placeholders::_1), ged),
 	ska::SubObserver<ska::InputMouseEvent>(std::bind(&DialogBox::onMouse, this, std::placeholders::_1), ged),

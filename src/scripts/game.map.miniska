@@ -40,7 +40,7 @@ plantRod = function(x: int, y: int) : bool do return false end
 # The line cast to a block of water, as in the modern games (World/Angler, Levels/fishing.miniska) : the trainer swings its rod,
 # the float lands in the middle of the block ; "species" bites (0 : nothing), after the float lands : the nibbles, the bite (ms ;
 # nothing : the line is reeled in then), "window" ms to strike with the action key (the back key gives up). Waits for its end :
-# "hooked" (the Pokemon leapt out of the water at the float : fight it there, Battle.startFrom), "early", "late", "nothing",
+# "hooked" (the chromis leapt out of the water at the float : fight it there, Battle.startFrom), "early", "late", "nothing",
 # "cancel" ; "" : not cast (a line already in the water)
 fish = function(x: int, y: int, species: int, nibbles: int[], bite: int, window: int) : string do return "" end
 # The line in the water now : "cast", "wait", "bite", "leap", "reel" ("" : none)
@@ -75,7 +75,7 @@ roofTime = function(time: int) do end
 # A block of the world has its colours (true : indoors, another world)
 paintedAt = function(x: int, y: int) : bool do return true end
 # The biome of a block of the world : 0 meadow, 1 woods, 2 snow, 3 desert, 4 sea ; -1 : indoors, another world
-# In the safe area of a village (outdoors) : no wild Pokemon appears there nor walks in
+# In the safe area of a village (outdoors) : no wild chromis appears there nor walks in
 village = function(x: int, y: int) : bool do return false end
 # The share of the safe area of the village of the player that is painted (percents ; -1 : not in a village)
 villagePainted = function() : int do return -1 end
@@ -125,7 +125,7 @@ blockX = function(entity: int) : int do return 0 end
 
 blockY = function(entity: int) : int do return 0 end
 
-# The block of a layer at a block position has a property (bit mask : 1 water, 2 a hideout of the wild Pokemon, 4 tall
+# The block of a layer at a block position has a property (bit mask : 1 water, 2 a hideout of the wild chromis, 4 tall
 # grass, 8 the leaves of a tree, 16 a rock ; the generated worlds, tools/worldgen/tiles.py tile_flags)
 blockHasProperty = function(layer: int, x: int, y: int, property: int) : bool do return false end
 
@@ -157,7 +157,7 @@ shake = function(duration: int, intensity: int) do end
 # a blot of watercolour spreads from it until it covers the screen, then dries away (Graphic/GUI/SeasonWash)
 wash = function(season: int, entity: int) do end
 
-# The tools : no wild Pokemon come of themselves (true), or they do again (false : the game)
+# The tools : no wild chromis come of themselves (true), or they do again (false : the game)
 quiet = function(held: bool) do end
 # Where the trainer is (WorldState::Place) : 0 the valley, 1 a land (a room too), 2 the Beyond, 3 a Blank island
 place = function() : int do return 1 end
@@ -170,9 +170,9 @@ played = function() : int do return 0 end
 # The Etudes of the borders : "<crossing> <land a> <land b> <x> <y> <kind>" each (kind : 1 the dam, 2 the kiln, 3 the haunted cave, 4 the gallery,
 # 5 the herbarium, 6 the amphora ; lands : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
 etudes = function() : string[] do return []: string end
-# The level of the zone where the trainer is (its wild Pokemon : about this level)
+# The level of the zone where the trainer is (its wild chromis : about this level)
 zoneLevel = function() : int do return 5 end
-# The levels more of the wild Pokemon where the trainer is (outdoors, or the land of its dungeon) : the masterpieces done elsewhere
+# The levels more of the wild chromis where the trainer is (outdoors, or the land of its dungeon) : the masterpieces done elsewhere
 # make a land harder (Data/Battle/encounters.miniska harder ; 0 in the valley, the Beyond, a land whose masterpiece is done)
 harder = function() : int do return 0 end
 # The peak the trainer stands on (World/Dungeon/Places peaks : its land, -1 : none) : always in winter

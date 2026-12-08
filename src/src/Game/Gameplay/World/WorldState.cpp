@@ -46,14 +46,14 @@
 #include "Generation/Region.h"
 #include "DevHooks.h"
 #include "../Control/GridMovementComponent.h"
-#include "../Mobs/WildPokemonComponent.h"
+#include "../Mobs/WildCreatureComponent.h"
 #include "../Data/Settings.h"
 #include "../../Utils/IDs.h"
 #include "Core/Exceptions/CorruptedFileException.h"
 #include "../Fight/FightComponent.h"
 #include "../CustomEntityManager.h"
 #include "Core/Draw/DrawableContainer.h"
-#include "../../Graphic/PokemonAnimationSystem.h"
+#include "../../Graphic/CreatureAnimationSystem.h"
 #include "../../Script/ScriptConstants.h"
 #include "Base/IO/Files/FileUtils.h"
 #include "Scripting/ScriptVM.h"
@@ -81,7 +81,7 @@
 
 //#define PKMN_DRAW_DBG_SHAPES
 
-WorldState::WorldState(CustomEntityManager& em, PokemonGameEventDispatcher& ed, Settings& settings) :
+WorldState::WorldState(CustomEntityManager& em, CreatureGameEventDispatcher& ed, Settings& settings) :
 	SubObserver<ska::GameEvent>(std::bind(&WorldState::onGameEvent, this, std::placeholders::_1), ed),
 	m_settings(settings), 
 	m_saveManager(em, ed, DefaultSaveName()),
@@ -199,7 +199,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	if (!m_villageMargin) {
 		m_villageMargin = std::max(0, m_battleRules->villageMargin());
 		m_villageAreas.clear();
-		// (And how the wild Pokemon walk to or from the trainer : react, also called by a script that creates one)
+		// (And how the wild chromis walk to or from the trainer : react, also called by a script that creates one)
 		for (const auto runs : { false, true }) {
 			m_chargeStep[runs ? 1 : 0] = m_battleRules->reactStep("aggressive", runs);
 			m_flightStep[runs ? 1 : 0] = m_battleRules->reactStep("fearful", runs);
@@ -220,7 +220,7 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 	m_charge->update();
 	m_haunt->update(timeStep);
 	m_angler->update(timeStep);
-	// The wild Pokemon asked by the scripts, out of their run
+	// The wild chromis asked by the scripts, out of their run
 	m_wildlife->update();
 	// The chunks come : what their season hides there
 	for (const auto& chunk : m_streamer->takeArrived()) {
@@ -294,7 +294,7 @@ void WorldState::beforeLoad(ska::State* lastState) {
 	addLogic(std::make_unique<ska::InputSystem>(m_entityManager, m_eventDispatcher));
 	addLogic(std::make_unique<ska::DeleterSystem>(m_entityManager));
 	addLogic(std::make_unique<ska::ZGravityForceSystem>(m_entityManager, 0.90F));
-	auto animSystemPtr = std::make_unique<PokemonAnimationSystem>(m_entityManager);
+	auto animSystemPtr = std::make_unique<CreatureAnimationSystem>(m_entityManager);
 	auto& animSystem = *animSystemPtr.get();
 	addLogic(std::move(animSystemPtr));
 
@@ -377,7 +377,7 @@ void WorldState::give(const std::string& thing) {
 }
 
 void WorldState::placeRack() {
-	// A healing centre (a room with the counter of the nurse : Levels/pokescript.miniska) : the rack of the canvases where the Pokemon that
+	// A healing centre (a room with the counter of the nurse : Levels/nurse.miniska) : the rack of the canvases where the chromis that
 	// do not travel wait, beside the counter (Levels/rack.miniska). Its blocks : the counter's, the first ones
 	if (outdoors()) {
 		return;
@@ -385,7 +385,7 @@ void WorldState::placeRack() {
 	auto events = ska::Assets::stream(MapDirectory(getMapName()) + "/" + getMapName() + "E.txt");
 	auto counter = std::optional<std::array<int, 4>>{};
 	for (auto line = std::string{}; std::getline(events, line);) {
-		if (line.find("Levels/pokescript.miniska") == std::string::npos) {
+		if (line.find("Levels/nurse.miniska") == std::string::npos) {
 			continue;
 		}
 		auto in = std::istringstream{ line };
@@ -459,7 +459,7 @@ void WorldState::equipTrainer() {
 	}
 	if (!starting()) {
 		give("carnet");
-		// (The Pokemon of the team at the start are in the Carnet without a notice)
+		// (The chromis of the team at the start are in the Carnet without a notice)
 		m_carnetNews.clear();
 	}
 }
@@ -563,8 +563,8 @@ std::optional<int> WorldState::fighterIndex() {
 		return team.firstAble();
 	}
 	for (auto index = 0; index < team.size(); index++) {
-		const auto pokemon = team.member(index);
-		if (pokemon && pokemon->hp > 0 && (swims(pokemon->id) || flies(pokemon->id))) {
+		const auto creature = team.member(index);
+		if (creature && creature->hp > 0 && (swims(creature->id) || flies(creature->id))) {
 			return index;
 		}
 	}
@@ -762,7 +762,7 @@ bool WorldState::restore(const std::string& name) {
 	}
 	m_storm->load();
 	m_endurance.fill();
-	// (The characters and the wild Pokemon kept with the chunks : as recorded then ; at the next step, between the scripts : their arrival
+	// (The characters and the wild chromis kept with the chunks : as recorded then ; at the next step, between the scripts : their arrival
 	// asks the rules of the battles, scripts)
 	m_chunksToRestore = save.string();
 	SLOG(ska::LogLevel::Info) << "Snapshot : " << name << " restored";
@@ -814,7 +814,7 @@ ska::EntityId WorldState::addCharacter(const int sprite, const ska::Point<int> b
 }
 
 void WorldState::anchor(const ska::EntityId entity) {
-	// Its physics body is too heavy to be pushed (a fighter in a battle, a wild Pokemon charging) : it stays on its
+	// Its physics body is too heavy to be pushed (a fighter in a battle, a wild chromis charging) : it stays on its
 	// block (the action key finds it in front of the player). Not kinematic : the constraint that ties it to its
 	// control body would join two bodies of infinite mass (the solver divides by zero : its position is lost)
 	constexpr auto AnchoredMass = 1e9;
@@ -846,7 +846,7 @@ void WorldState::releaseBodies(const ska::EntityId entity) {
 void WorldState::removeCharacter(const ska::EntityId entity) {
 	// (Touched, the fight not there yet)
 	if (m_challenged == std::optional<ska::EntityId>{ entity } && m_battleStage == nullptr) {
-		SLOG(ska::LogLevel::Warn) << "The wild pokemon " << entity << " is about to be fought : it stays";
+		SLOG(ska::LogLevel::Warn) << "The wild chromis " << entity << " is about to be fought : it stays";
 		return;
 	}
 	releaseBodies(entity);
@@ -862,13 +862,13 @@ int WorldState::teamLevel() {
 	if (!index.has_value()) {
 		return 1;
 	}
-	const auto pokemon = team.member(*index);
-	if (!pokemon.has_value()) {
+	const auto creature = team.member(*index);
+	if (!creature.has_value()) {
 		return 1;
 	}
-	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
+	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(creature->id) + ".ini" };
 	const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
-	return m_battleRules->level(pokemon->experience, needed);
+	return m_battleRules->level(creature->experience, needed);
 }
 
 ska::Point<int> WorldState::townBlock() {
@@ -1430,7 +1430,7 @@ bool WorldState::freeBlock(const int x, const int y, const bool water) {
 	} else if (collisions.collide(1, static_cast<std::size_t>(x), static_cast<std::size_t>(y))) {
 		return false;
 	}
-	// Nobody there (a character, another wild Pokemon), no solid part of a tile : where a character stands on the block (the
+	// Nobody there (a character, another wild chromis), no solid part of a tile : where a character stands on the block (the
 	// middle of its lower half : ska CollisionProfile::StandCells)
 	const auto blockSize = static_cast<double>(m_world.getBlockSize());
 	const auto margin = 2.;
@@ -1669,7 +1669,7 @@ ska::Point<int> WorldState::reinit(const std::string& map, const std::optional<s
 	we.blocksHeight = m_world.getBlocksY();
 	we.blockSize = m_world.getBlockSize();
 	m_eventDispatcher.ska::Observable<ska::WorldEvent>::notifyObservers(we);
-	// On the water (a reload, a teleport) : on its Water Pokemon
+	// On the water (a reload, a teleport) : on its Water chromis
 	auto context = ska::scripting::ScriptContext{};
 	context.name = SurfFile;
 	getScripts().start(SurfFile, {}, context);
@@ -1717,36 +1717,36 @@ void WorldState::battleEnded(const BattleResult& result) {
 	// The team keeps the hit points left and the experience won
 	if (result.teamIndex >= 0) {
 		auto team = Team{ m_saveManager.getPathName() };
-		auto pokemon = team.member(result.teamIndex);
-		if (pokemon.has_value()) {
-			pokemon->hp = result.hpLeft;
-			pokemon->experience += result.experience;
+		auto creature = team.member(result.teamIndex);
+		if (creature.has_value()) {
+			creature->hp = result.hpLeft;
+			creature->experience += result.experience;
 			// It evolved in the outro (Party.evolve) : the hit points it lost in the battle, out of its new maximum
-			if (result.monster != 0 && pokemon->id != result.monster && result.hpLeft > 0) {
-				const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
+			if (result.monster != 0 && creature->id != result.monster && result.hpLeft > 0) {
+				const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(creature->id) + ".ini" };
 				const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
-				const auto maxHp = m_battleRules->maxHp(data.exists("BaseStats hp") ? data.get<int>("BaseStats hp") : 10, m_battleRules->level(pokemon->experience, needed));
-				pokemon->hp = std::max(1, maxHp - std::max(0, result.maxHp - result.hpLeft));
+				const auto maxHp = m_battleRules->maxHp(data.exists("BaseStats hp") ? data.get<int>("BaseStats hp") : 10, m_battleRules->level(creature->experience, needed));
+				creature->hp = std::max(1, maxHp - std::max(0, result.maxHp - result.hpLeft));
 			}
-			team.setMember(result.teamIndex, *pokemon);
-			SLOG(ska::LogLevel::Info) << "Battle : the pokemon " << pokemon->id << " of the team has " << pokemon->hp << " hit points, " << pokemon->experience << " experience (+" << result.experience << ")";
+			team.setMember(result.teamIndex, *creature);
+			SLOG(ska::LogLevel::Info) << "Battle : the chromis " << creature->id << " of the team has " << creature->hp << " hit points, " << creature->experience << " experience (+" << result.experience << ")";
 		}
 	}
 	// The others sent out : their part of the experience (they keep the hit points they had going back)
 	if (!result.shared.empty()) {
 		auto team = Team{ m_saveManager.getPathName() };
 		for (const auto& [index, experience] : result.shared) {
-			auto pokemon = team.member(index);
-			if (pokemon.has_value() && index != result.teamIndex) {
-				pokemon->experience += experience;
-				team.setMember(index, *pokemon);
-				SLOG(ska::LogLevel::Info) << "Battle : the pokemon " << pokemon->id << " of the team has " << pokemon->experience << " experience (+" << experience << ", shared)";
+			auto creature = team.member(index);
+			if (creature.has_value() && index != result.teamIndex) {
+				creature->experience += experience;
+				team.setMember(index, *creature);
+				SLOG(ska::LogLevel::Info) << "Battle : the chromis " << creature->id << " of the team has " << creature->experience << " experience (+" << experience << ", shared)";
 			}
 		}
 	}
 	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
 	m_engineScriptModule->emit(won ? "battle.won" : (result.fled ? "battle.fled" : "battle.lost"), trainer == nullptr ? std::optional<ska::EntityId>{} : std::optional<ska::EntityId>{ *trainer });
-	// A Pokemon caught, one evolved : in the Carnet
+	// A chromis caught, one evolved : in the Carnet
 	carnetSyncTeam();
 }
 
@@ -1799,8 +1799,8 @@ bool WorldState::trainerControlled() {
 	return trainer != nullptr && HasPlayerControls(m_entityManager, *trainer);
 }
 
-void WorldState::react(GridMovementComponent& grid, WildPokemonComponent::Attitude attitude, ska::EntityId trainer, int sight) {
-	const auto fearful = attitude == WildPokemonComponent::Attitude::Fearful;
+void WorldState::react(GridMovementComponent& grid, WildCreatureComponent::Attitude attitude, ska::EntityId trainer, int sight) {
+	const auto fearful = attitude == WildCreatureComponent::Attitude::Fearful;
 	const auto runs = trainerRuns() ? 1 : 0;
 	ReactToPlayer(grid, attitude, trainer, fearful ? m_flightStep[runs] : m_chargeStep[runs], fearful ? m_flightSight : sight);
 }

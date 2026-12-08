@@ -12,7 +12,7 @@ void StateGUIBattle::onGraphicUpdate(unsigned int ellapsedTime, ska::DrawableCon
 	// (On the roof of a tower, in its rooms : what is drawn under the fight)
 	m_roof.graphicUpdate(drawables);
 	m_tower.graphicUpdate(drawables);
-	//Affiche l'UI des combats et les attaques (disposé après le dessin de la Pokéball)
+	//Affiche l'UI des combats et les attaques (disposé après le dessin de la capture item)
 	m_gui.graphicUpdate(ellapsedTime, drawables);
 }
 

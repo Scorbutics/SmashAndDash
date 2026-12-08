@@ -1,5 +1,5 @@
 # The abilities of exploration (the design, "Exploration abilities" ; World/Dungeon/Route : what the route lab knows of them) : a tool of the
-# bag and a Pokemon of a type in the team (anywhere in it). The tool is the progress, the type the choice of the team. Their tools are given by
+# bag and a chromis of a type in the team (anywhere in it). The tool is the progress, the type the choice of the team. Their tools are given by
 # the guardians of the small dungeons of the lands (Levels/dungeon.miniska SMALL_TOOLS). A land mastered (its masterpiece over : mastered), its
 # two abilities need their tool only.
 #   cut : the pruning hook (48) and a Plante : the brambles (Levels/bramble.miniska)
@@ -54,7 +54,7 @@ mastery = function(land: int) : string do
 	return MASTERY[land]
 end
 
-# A Pokemon of that type in the team
+# A chromis of that type in the team
 team = function(type: string) : bool do
 	found = false
 	for(i = 0
@@ -124,7 +124,7 @@ taught = function(tool: int) : string do
 	return ""
 end
 
-# The home of a rare Pokemon (the design, "Rare Pokemon" : 10 times rarer elsewhere ; "kind" : which home, its species
+# The home of a rare chromis (the design, "Rare chromis" : 10 times rarer elsewhere ; "kind" : which home, its species
 # Data/Battle/encounters.miniska home, the same lists as the wild draw's) : once the
 # lock is open, one of its species there from time to time (each load of its chunk, at most once in Return minutes played : home_<x>_<y>),
 # passive, at the level of its zone (Levels/bramble.miniska, Levels/boulder.miniska, Levels/peak.miniska)
@@ -142,7 +142,7 @@ home = function(x: int, y: int, at: int[], kind: string, level: int) do
 end
 
 # The abilities on the way of a masterpiece (the exam of its land : World/Dungeon/Layout.cpp IsAbility, HelperOf ; Levels/dungeon.miniska) : an
-# obstacle on a door, cleared by its tool and a Pokemon of one of its types, of the team or of a nest of the dungeon (its nest : the first type)
+# obstacle on a door, cleared by its tool and a chromis of one of its types, of the team or of a nest of the dungeon (its nest : the first type)
 inDungeon = function(ability: string) : bool do
 	return ["cut", "breaks", "dig", "climb", "glide", "spirits", "light", "fish"].contains(ability)
 end
@@ -211,7 +211,7 @@ blocked = function(ability: string) : string do
 	end
 end
 
-# The way open ("who" : the Pokemon that helped, "" : the tool alone)
+# The way open ("who" : the chromis that helped, "" : the tool alone)
 cleared = function(ability: string, who: string) : string do
 	return match ability
 		when "cut" then who + " écarte les tiges, la serpe tranche : les ronces tombent !"
@@ -225,7 +225,7 @@ cleared = function(ability: string, who: string) : string do
 	end
 end
 
-# What is missing ("" : nothing) : the tool, else a Pokemon of its types ("helped" : one of them, of the team or of a nest)
+# What is missing ("" : nothing) : the tool, else a chromis of its types ("helped" : one of them, of the team or of a nest)
 missing = function(ability: string, helped: bool) : string do
 	if Bag.count(toolOf(ability)) == 0
 		return "Il faudrait " + Bag.name(toolOf(ability)) + " : un petit lieu de ces terres le garde."

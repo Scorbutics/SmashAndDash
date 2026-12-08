@@ -3,7 +3,7 @@
 #include "../../Audio/Sfx.h"
 #include "../World/WorldStreamer.h"
 #include "Scripting/ScriptVM.h"
-#include "../Mobs/WildPokemonComponent.h"
+#include "../Mobs/WildCreatureComponent.h"
 #include <cmath>
 #include <vector>
 #include <algorithm>
@@ -38,7 +38,7 @@ namespace {
 	}
 }
 
-GridMovementSystem::GridMovementSystem(ska::EntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+GridMovementSystem::GridMovementSystem(ska::EntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	System(entityManager),
 	SubObserver<ska::InputKeyEvent>(std::bind(&GridMovementSystem::onKeyInputEvent, this, std::placeholders::_1), ged),
 	m_entities(entityManager),
@@ -163,8 +163,8 @@ std::optional<ska::Point<float>> GridMovementSystem::nextBlock(ska::EntityId ent
 		m_bumped = true;
 		return {};
 	}
-	// A wild Pokemon does not walk into a village (one in it walks out)
-	if (m_entities.hasComponent<WildPokemonComponent>(entity) && m_worldState.inVillage(next.x, next.y) && !m_worldState.inVillage(static_cast<int>(block.x), static_cast<int>(block.y))) {
+	// A wild chromis does not walk into a village (one in it walks out)
+	if (m_entities.hasComponent<WildCreatureComponent>(entity) && m_worldState.inVillage(next.x, next.y) && !m_worldState.inVillage(static_cast<int>(block.x), static_cast<int>(block.y))) {
 		m_bumped = true;
 		return {};
 	}
@@ -663,7 +663,7 @@ void GridMovementSystem::walkFreely(ska::EntityId entity, GridMovementComponent&
 		m_stuckTime = -1;
 	}
 
-	// The character its shape touches (ex : a wild Pokemon, a battle starts)
+	// The character its shape touches (ex : a wild chromis, a battle starts)
 	if (m_entities.hasComponent<ska::cp::HitboxComponent>(entity)) {
 		const auto& space = m_worldState.getSpace();
 		const auto shape = space.shapeBox(m_entities.getComponent<ska::cp::HitboxComponent>(entity).shapeIndex);
@@ -997,9 +997,9 @@ bool GridMovementSystem::react(ska::EntityId entity, GridMovementComponent& grid
 }
 
 void GridMovementSystem::startAutomaticStep(ska::EntityId entity, GridMovementComponent& grid, unsigned int ellapsedTime, bool walking) {
-	// A wild Pokemon in a village (pushed there by a crowd, put there by a script : it never walks in) walks out at once, towards its nearest
+	// A wild chromis in a village (pushed there by a crowd, put there by a script : it never walks in) walks out at once, towards its nearest
 	// edge, whatever it was doing
-	if (m_entities.hasComponent<WildPokemonComponent>(entity)) {
+	if (m_entities.hasComponent<WildCreatureComponent>(entity)) {
 		const auto blockSize = static_cast<float>(m_worldState.getWorld().getBlockSize());
 		const auto& position = m_componentAccessor.get<ska::PositionComponent>(entity);
 		const auto bx = static_cast<int>(std::lround(static_cast<float>(position.x) / blockSize));

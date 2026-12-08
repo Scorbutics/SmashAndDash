@@ -83,7 +83,7 @@ void VesselSystem::open(ska::EntityId entity, VesselComponent& ball) {
 	auto& position = m_entities.getComponent<ska::PositionComponent>(*ball.burst);
 	const auto size = static_cast<float>(m_burst.getWidth());
 	position.x = ball.to.x - size / 2.F;
-	// Its centre at the middle of the ball, drawn a little over the ground (sorted over the Pokemon coming out)
+	// Its centre at the middle of the ball, drawn a little over the ground (sorted over the chromis coming out)
 	position.y = ball.to.y - size / 2.F + 5.F - static_cast<float>(Height()) / 2.F * m_scale;
 }
 
@@ -148,7 +148,7 @@ void VesselSystem::refresh(unsigned int ellapsedTime) {
 			if (t >= 1.F) {
 				place(entity, ball.to, 0.F, Width(), Height());
 				if (ball.capture) {
-					// The wild Pokemon goes in : the ball shakes on the ground
+					// The wild chromis goes in : the ball shakes on the ground
 					ball.state = VesselComponent::State::Shaking;
 					ball.elapsed = 0;
 				} else {
@@ -158,7 +158,7 @@ void VesselSystem::refresh(unsigned int ellapsedTime) {
 			break;
 		}
 		case VesselComponent::State::Shaking: {
-			// Still while the Pokemon goes in, then each shake : it rocks to one side and back
+			// Still while the chromis goes in, then each shake : it rocks to one side and back
 			graphic.effect = ska::RenderEffect{};
 			graphic.effect.scaleX = graphic.effect.scaleY = m_scale;
 			const auto rocking = ball.elapsed > ShakeDelay ? ball.elapsed - ShakeDelay : 0u;

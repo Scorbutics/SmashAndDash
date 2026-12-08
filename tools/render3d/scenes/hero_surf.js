@@ -1,4 +1,4 @@
-// The hero surfing (Sprites/Charsets/1000.png, Levels/surf.miniska) : the hero of hero.js sitting on a water Pokemon, a
+// The hero surfing (Sprites/Charsets/1000.png, Levels/surf.miniska) : the hero of hero.js sitting on a water chromis, a
 // round blue mount in the manner of Cube World (its head in front, its big eyes, a fin on its back, a curled tail), the
 // ripples of the water around it. The layout of the character sheets : 6 columns (0 to 2 bobbing on the water), 8 rows
 import { build as buildHero } from "./hero.js";

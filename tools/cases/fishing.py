@@ -1,6 +1,6 @@
 """Fishing (Levels/fishing.miniska ; World/Angler, World/Fishing.h ; Graphic/GUI/FishingView) at the shore of the test world (tools/spots.py
 shore : the water on its right) : the action key facing the water asks, with the rod only ; the line cast, the float on the water ; struck
-at the bite, the Pokemon leaps out and is fought ; too early, too late, nothing : reeled in, no fight. What bites and when is given
+at the bite, the chromis leaps out and is fought ; too early, too late, nothing : reeled in, no fight. What bites and when is given
 (tools/agent/fish.miniska), the moments caught as they come (Map.fishing : the game runs only during the requests)."""
 import os
 import re

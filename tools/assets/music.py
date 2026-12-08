@@ -7,7 +7,7 @@ seventh (G with F, D with C), suspended chords over long pedals in the bass, mel
 leap an octave, little percussion, a layer of bells up high, a quiet start, a full part, a break, the full part again.
 - title, tree (the dungeon of the Tree) : after "Forest Heart" (G mixolydian, 70 a minute, a pedal of G, bells falling from up high)
 - village (the rooms) : after "Greencity" (C, the flute by steps, plucked chords)
-- battle (a wild Pokemon), champion : after "Canopy Party" (D mixolydian at 144 a minute, pedals of D and A, a riff of repeated
+- battle (a wild chromis), champion : after "Canopy Party" (D mixolydian at 144 a minute, pedals of D and A, a riff of repeated
   notes and fourths, a lush part on Cmaj7 Bm7 Am7 ; the champion the same in D minor, faster)
 - boss, cave (the caves, the ice) : after "Abyss" (D minor, a deep drone, the notes around C, D and C#, the flat sixth)
 - wild_strong (the packs, the alphas) : the battle at 156, its drums doubled, the koto under the riff and the theme all along
@@ -331,7 +331,7 @@ def pedal(song, root, bar, gain=0.4):
 
 
 def battle(name, minor=False, strong=False):
-    """A wild Pokemon : D mixolydian at 144 a minute (the champion : D minor at 152, heavier ; "strong", the packs and the alphas :
+    """A wild chromis : D mixolydian at 144 a minute (the champion : D minor at 152, heavier ; "strong", the packs and the alphas :
     the same at 156, the drums doubled, the koto under the riff and the theme all along)."""
     song = Song(152 if minor else 156 if strong else 144, 32, seed(name))
     if minor:

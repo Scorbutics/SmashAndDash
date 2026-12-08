@@ -1,4 +1,4 @@
-# The canvases of the healing centres (the PC ; Levels/rack.miniska) : the team on the left, the Pokemon kept on the right, put, taken back, exchanged, released.
+# The canvases of the healing centres (the PC ; Levels/rack.miniska) : the team on the left, the chromis kept on the right, put, taken back, exchanged, released.
 # Pc = import "wd:Data/Ui/pc", Pc.open()
 Screen = import "bind:game.screen"
 Storage = import "bind:game.storage"
@@ -18,7 +18,7 @@ Cell = function(inBox: bool, at: int): var do
 	}
 end
 
-# The page of the PC shown, the Pokemon of the PC waiting for one of the team in exchange (-1 : none)
+# The page of the PC shown, the chromis of the PC waiting for one of the team in exchange (-1 : none)
 page = 0
 exchanged = -1
 cells = [:]: Cell()
@@ -121,7 +121,7 @@ drawBox = function(area: int, width: int, height: int) do
 	end
 end
 
-# The Pokemon that has the focus, at the bottom
+# The chromis that has the focus, at the bottom
 describe = function(area: int, width: int, height: int) do
 	key = Screen.focused()
 	y = height - 42

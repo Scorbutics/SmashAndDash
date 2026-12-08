@@ -175,7 +175,7 @@ def drum(f0, f1, seconds, rng, decay=8.0, skin=0.3, skin_decay=30.0, skin_cut=12
 
 
 def wood(freq, seconds, rng, decay=45.0):
-    """A wooden knock (hyoshigi, the pokeball on the ground) : two partials, a click."""
+    """A wooden knock (hyoshigi, the capture item on the ground) : two partials, a click."""
     tone = glide(freq, freq, seconds, decay)
     over = glide(freq * 2.43, freq * 2.43, seconds, decay * 1.6)
     click = envelope(bandpass(noise(seconds, rng), freq * 3.0, q=1.5), 250.0)

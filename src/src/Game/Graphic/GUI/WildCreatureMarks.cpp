@@ -1,5 +1,5 @@
 #include "Game/__internalConfig/LoggerConfig.h"
-#include "WildPokemonMarks.h"
+#include "WildCreatureMarks.h"
 #include <algorithm>
 #include <cmath>
 #include "Core/Draw/DrawableContainer.h"
@@ -8,7 +8,7 @@
 #include "../../Gameplay/Control/CharacterMarkComponent.h"
 #include "../../Gameplay/World/Sizes.h"
 
-WildPokemonMarks::WildPokemonMarks(ska::EntityManager& entityManager, ska::CameraSystem& camera, const ArrivalSystem* arrivals) :
+WildCreatureMarks::WildCreatureMarks(ska::EntityManager& entityManager, ska::CameraSystem& camera, const ArrivalSystem* arrivals) :
 	System(entityManager),
 	m_entities(entityManager),
 	m_camera(camera),
@@ -16,11 +16,11 @@ WildPokemonMarks::WildPokemonMarks(ska::EntityManager& entityManager, ska::Camer
 	m_layer([this](Ui::Canvas& canvas) { render(canvas); }, WorldOverlayPriority) {
 }
 
-void WildPokemonMarks::graphicUpdate(ska::DrawableContainer& drawables) {
+void WildCreatureMarks::graphicUpdate(ska::DrawableContainer& drawables) {
 	drawables.add(m_layer);
 }
 
-void WildPokemonMarks::render(Ui::Canvas& canvas) {
+void WildCreatureMarks::render(Ui::Canvas& canvas) {
 	const auto& camera = m_camera.getDisplay();
 	// What is still to be done there : a mark that bobs over the character
 	m_time += 16;
@@ -65,14 +65,14 @@ void WildPokemonMarks::render(Ui::Canvas& canvas) {
 				canvas.fill(colour, ska::Rectangle{ x, y, first ? 4 : 3, 3 });
 			}
 		}
-		// The silk threads of the Pokemon coming down from the trees
+		// The silk threads of the chromis coming down from the trees
 		for (const auto& thread : m_arrivals->threads()) {
 			canvas.fill(Theme::color("thread"), ska::Rectangle{ thread.x - camera.x, thread.top - camera.y, 1, thread.bottom - thread.top });
 		}
 	}
 	for (const auto entity : getEntities()) {
 		const auto* gridPtr = m_componentPossibleAccessor.get<GridMovementComponent>(entity);
-		const auto& wild = m_componentAccessor.get<WildPokemonComponent>(entity);
+		const auto& wild = m_componentAccessor.get<WildCreatureComponent>(entity);
 		// Over its sprite, as the GraphicSystem draws it
 		auto& graphic = m_componentAccessor.get<ska::GraphicComponent>(entity);
 		const auto& hc = m_componentAccessor.get<ska::HitboxComponent>(entity);
@@ -105,7 +105,7 @@ void WildPokemonMarks::render(Ui::Canvas& canvas) {
 			continue;
 		}
 		const auto& grid = *gridPtr;
-		if (!grid.seeing || grid.seen >= Duration || wild.calm > 0 || wild.attitude == WildPokemonComponent::Attitude::Passive) {
+		if (!grid.seeing || grid.seen >= Duration || wild.calm > 0 || wild.attitude == WildCreatureComponent::Attitude::Passive) {
 			continue;
 		}
 
@@ -114,7 +114,7 @@ void WildPokemonMarks::render(Ui::Canvas& canvas) {
 		const auto scale = age < 120 ? 1.8F - 0.8F * static_cast<float>(age) / 120.F : 1.F;
 		const auto jump = age < 220 ? static_cast<int>(8.F * std::sin(static_cast<float>(age) / 220.F * 3.1416F)) : 0;
 		const auto alpha = age > Duration - 300 ? static_cast<unsigned char>(255 * (Duration - age) / 300) : static_cast<unsigned char>(255);
-		const auto aggressive = wild.attitude == WildPokemonComponent::Attitude::Aggressive;
+		const auto aggressive = wild.attitude == WildCreatureComponent::Attitude::Aggressive;
 		auto style = Ui::TextStyle{};
 		style.size = 22;
 		style.color = aggressive ? Theme::color("wild.aggressive") : Theme::color("wild.shy");

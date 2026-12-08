@@ -4,7 +4,7 @@
 #include "Base/Values/Strings/StringUtils.h"
 #include "DialogEvent.h"
 
-void ShowDialog(PokemonGameEventDispatcher& ged, std::string text, const int lines, const bool question, std::function<void(bool)> onClose, const bool high) {
+void ShowDialog(CreatureGameEventDispatcher& ged, std::string text, const int lines, const bool question, std::function<void(bool)> onClose, const bool high) {
 	// Each dialog has its own window (the previous one can still be scrolling out)
 	static auto number = 0u;
 	ska::StringUtils::replaceAll(text, "¤", "\n");

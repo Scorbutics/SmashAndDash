@@ -35,7 +35,7 @@ run = function(args: string[]) do
 		kinds = kinds + (F.task(23, k): string)
 	end
 	Test.equal(kinds, "0123", "an envoy asks for each kind")
-	# A Pokemon of their type : the team has a Plante, not a Feu
+	# A chromis of their type : the team has a Plante, not a Feu
 	Test.equal((F.fulfil(1, 23, 0): string), "true", "a Plante")
 	Test.equal((F.fulfil(2, 23, 0): string), "false", "no Feu")
 	# Items : asked, given only on a yes

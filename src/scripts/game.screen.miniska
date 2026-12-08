@@ -31,7 +31,7 @@ panel = function(parent: int, image: string, corner: int, alpha: int, x: int, y:
 item = function(parent: int, key: string, image: string, focusedImage: string, corner: int, alpha: int, x: int, y: int, w: int, h: int) : int do return 0 end
 # A text, its outline in pixels, aligned "left", "center" or "right" on x ; y : its top
 text = function(parent: int, value: string, size: int, color: string, outline: int, align: string, x: int, y: int) : int do return 0 end
-# A Pokemon from the front, walking on the spot ; its feet at x y
+# A chromis from the front, walking on the spot ; its feet at x y
 sprite = function(parent: int, monster: int, scale: float, x: int, y: int) : int do return 0 end
 
 # A bar of the theme, filled to "ratio" (0 to 1) ; x y w h : the inside of its groove
@@ -39,7 +39,7 @@ bar = function(parent: int, ratio: float, color: string, x: int, y: int, w: int,
 # A picture (a file), as wide as w, in the middle of its box ; a file that is there
 image = function(parent: int, file: string, x: int, y: int, w: int, h: int) : int do return 0 end
 exists = function(file: string) : bool do return false end
-# A Pokemon as it stands on the map, facing, still : x y the top left of its frame of 72 pixels, scaled around its centre
+# A chromis as it stands on the map, facing, still : x y the top left of its frame of 72 pixels, scaled around its centre
 sheet = function(parent: int, monster: int, scale: float, alpha: int, x: int, y: int) : int do return 0 end
 # A text cut in lines of "letters" letters at most : the number of lines
 paragraph = function(parent: int, value: string, letters: int, lineHeight: int, size: int, color: string, x: int, y: int) : int do return 0 end

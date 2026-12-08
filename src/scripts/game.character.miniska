@@ -45,7 +45,7 @@ placeAt = function(entity: int, x: int, y: int) do end
 # Removes an entity from the map
 remove = function(entity: int) do end
 
-# The character does not move anymore and nothing pushes it (a fighter in a battle, a wild Pokemon) : an object on its
+# The character does not move anymore and nothing pushes it (a fighter in a battle, a wild chromis) : an object on its
 # block (ex : an item ball)
 anchor = function(entity: int) do end
 
@@ -60,7 +60,7 @@ patrol = function(entity: int, path: string) do end
 pace = function(entity: int, percent: int) do end
 
 # The trainer is given something, its own for good once the start of its game says so (Levels/start.miniska, TrainerThings.h) :
-# "brush" (the world gains its colours where it goes), "carnet" (the Pokemon it meets are noted), "run" (it runs : its own for good with the
+# "brush" (the world gains its colours where it goes), "carnet" (the chromis it meets are noted), "run" (it runs : its own for good with the
 # Carnet mark "course", Levels/croquis.miniska)
 give = function(thing: string) do end
 # The trainer may run here : it has the run (the first Croquis), and outdoors the region is painted enough (WorldState::RunShare, 10 %)

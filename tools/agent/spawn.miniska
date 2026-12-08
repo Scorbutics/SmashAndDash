@@ -1,4 +1,4 @@
-# A wild Pokemon arrives near the player (at the next frame), as the rules want it (Data/Battle/encounters.miniska "arrival",
+# A wild chromis arrives near the player (at the next frame), as the rules want it (Data/Battle/encounters.miniska "arrival",
 # then Data/Battle/arrivals.miniska : a bird flies in and lands, a Rattata comes out of a hideout, the others walk in from
 # out of the screen). Usage :
 # ska-console run tools/agent/spawn.miniska <monster id> <level> [grade]   (then wild.miniska : it is there once arrived ;

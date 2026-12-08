@@ -25,7 +25,7 @@ enum class FighterIntent {
 };
 
 // A dash skill going on (SkillKind::Dash) : a dash to place itself (Move), the time to ask for the next one (Wait), the
-// dash that hits (Strike). BattleSystem runs it, FighterSystem moves the Pokemon
+// dash that hits (Strike). BattleSystem runs it, FighterSystem moves the chromis
 struct DashAttack {
 	enum class Phase { None, Move, Wait, Strike };
 	Phase phase = Phase::None;
@@ -54,11 +54,11 @@ struct DashAttack {
 	bool moving() const { return (phase == Phase::Move || phase == Phase::Strike) && left > 0; }
 };
 
-// A Pokemon fighting in a battle (with its BattleComponent, its statistics) : who it fights, who plays it, what it does
+// A chromis fighting in a battle (with its BattleComponent, its statistics) : who it fights, who plays it, what it does
 // now (an attack, a stun...). Added when the battle starts, removed when it ends (StateFight).
 class FighterComponent {
 public:
-	// Its side : 0 the player, 1 the wild Pokemon. It fights the nearest fighter of the other side still standing
+	// Its side : 0 the player, 1 the wild chromis. It fights the nearest fighter of the other side still standing
 	int team = 0;
 	ska::EntityId opponent = 0;
 	// On the water : its lower body is in it, or it hovers over it
@@ -70,14 +70,14 @@ public:
 	// K.O. : it does not fight anymore (it sinks and disappears), since "knockedOutTime" milliseconds
 	bool knockedOut = false;
 	unsigned int knockedOutTime = 0;
-	// It comes out of its pokeball : milliseconds since (it grows out of the light ; AppearDuration : done)
+	// It comes out of its capture item : milliseconds since (it grows out of the light ; AppearDuration : done)
 	unsigned int appear = AppearDuration;
 	static constexpr unsigned int AppearDuration = 420;
-	// Recalled in its pokeball at the end of the battle : milliseconds since (it turns red and shrinks, then it is not
+	// Recalled in its capture item at the end of the battle : milliseconds since (it turns red and shrinks, then it is not
 	// drawn anymore), -1 : not recalled
 	int recall = -1;
 	static constexpr int RecallDuration = 450;
-	// A wild Pokemon in a pokeball thrown by the trainer (it shrinks in it : "recall") : it does not fight, it cannot be
+	// A wild chromis in a capture item thrown by the trainer (it shrinks in it : "recall") : it does not fight, it cannot be
 	// hit, until it breaks free (it comes out : "appear") or it is captured ("captured", with "knockedOut" : out of the
 	// battle, it joined the team of the player)
 	bool inBall = false;
@@ -110,7 +110,7 @@ public:
 	bool armored = false;
 	// The attack that goes touched something (a miss leaves it open)
 	bool landed = false;
-	// A wild Pokemon : the habit of its species ("" : not asked yet), its attacks since its last breath, the breath it
+	// A wild chromis : the habit of its species ("" : not asked yet), its attacks since its last breath, the breath it
 	// catches (ms left), the battle times of its last setup and dodge
 	std::string habit;
 	int inRow = 0;
@@ -118,8 +118,8 @@ public:
 	unsigned long lastSetup = 0;
 	unsigned long lastDodge = 0;
 	unsigned int flash = 0;
-	// An attack : the startup (the Pokemon prepares it), the lunge of a contact skill (it hits), the recovery. The
-	// Pokemon cannot move during all of it, it can be hit (a hit during the startup cancels the attack)
+	// An attack : the startup (the chromis prepares it), the lunge of a contact skill (it hits), the recovery. The
+	// Chromis cannot move during all of it, it can be hit (a hit during the startup cancels the attack)
 	unsigned int windUp = 0;
 	unsigned int windUpDuration = 0;
 	unsigned int lunge = 0;

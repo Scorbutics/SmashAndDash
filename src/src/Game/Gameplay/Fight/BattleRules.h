@@ -12,7 +12,7 @@ namespace ska {
 	}
 }
 
-// The battle rules and the AI of the wild Pokemon are scripts (Data/Battle) : the battle (C++) asks them for values.
+// The battle rules and the AI of the wild chromis are scripts (Data/Battle) : the battle (C++) asks them for values.
 // When a script fails (or is missing), the error is logged once and a default value is used : the battle goes on. A default is
 // not the rule (the rules are in the scripts only : never copy one here) : a plain value that lets the battle end and gives
 // nothing (no damage added, no status, no experience, no capture). The game checks fail when one is used (tools/sadlib.py).
@@ -25,24 +25,24 @@ public:
 		std::string bondFile = "./Data/Battle/bond.miniska", std::string clashFile = "./Data/Battle/clash.miniska",
 		std::string dashFile = "./Data/Battle/dash.miniska", std::string textsFile = "./Data/Battle/texts.miniska", std::string itemsFile = "./Data/Items/items.miniska");
 
-	// Statistic of a Pokemon at a level, from its base statistic ([BaseStats] of Data/Monsters/<id>.ini)
+	// Statistic of a chromis at a level, from its base statistic ([BaseStats] of Data/Monsters/<id>.ini)
 	int stat(int base, int level);
 	int maxHp(int baseHp, int level);
-	// Level of a Pokemon from its experience ("experienceNeeded" : [Experience] level_1_exp_needed)
+	// Level of a chromis from its experience ("experienceNeeded" : [Experience] level_1_exp_needed)
 	int level(int experience, int experienceNeeded);
-	// The experience a Pokemon has when it reaches a level (the start of the level : its progress bar)
+	// The experience a chromis has when it reaches a level (the start of the level : its progress bar)
 	int levelExperience(int level, int experienceNeeded);
-	// Experience won by defeating a Pokemon ("dropped" : [Experience] level_1_exp_dropped of the defeated Pokemon, "level" : its level)
-	// Experience won against a Pokemon of "level" by a Pokemon of the level "own"
+	// Experience won by defeating a chromis ("dropped" : [Experience] level_1_exp_dropped of the defeated creature, "level" : its level)
+	// Experience won against a chromis of "level" by a chromis of the level "own"
 	int experience(int dropped, int level, int own);
-	// The level of a wild Pokemon on the map (Data/Battle/encounters.miniska) : "level" the one of the data of its biome,
+	// The level of a wild chromis on the map (Data/Battle/encounters.miniska) : "level" the one of the data of its biome,
 	// "distance" in blocks from the village where the game starts (the farther, the stronger), "roll" 0 .. 99
 	int wildLevel(int level, int distance, int roll);
 	// The levels more of a land, "done" the masterpieces done elsewhere (Data/Battle/encounters.miniska harder)
 	int harder(int done);
-	// Damage of a skill hitting a Pokemon : "effectiveness" of its type (percents), "stab" : a type of the attacker
+	// Damage of a skill hitting a chromis : "effectiveness" of its type (percents), "stab" : a type of the attacker
 	int damage(int power, int attack, int defense, int level, int effectiveness, bool stab);
-	// Damage of a hit given by a wild Pokemon (the player has one Pokemon against them : softer), from its damage
+	// Damage of a hit given by a wild chromis (the player has one chromis against them : softer), from its damage
 	int wildDamage(int damage);
 	// The power of a skill by the moment (percents, rules.miniska powerPercent : [Effects] boost, chain) : "condition" the boost
 	// ("hurt", "target_hurt", "fleeing", "holding", "speed") or "chain", its values
@@ -59,12 +59,12 @@ public:
 	int healBy(const std::string& kind, int season);
 	int rootHeal(int maxHp);
 	bool healWorth(int hp, int maxHp, bool status, bool rest, bool heals);
-	// Chance (percents, 1 .. 100) to capture a wild Pokemon with a pokeball : its capture rate, hit points, status
+	// Chance (percents, 1 .. 100) to capture a wild chromis with a capture item : its capture rate, hit points, status
 	// ("none", "poison"...). The battle rolls the dice
 	int captureChance(int rate, int hp, int maxHp, const std::string& status);
-	// Effectiveness of a skill of a type on a Pokemon of two types (percents : 0, 25, 50, 100, 200, 400)
+	// Effectiveness of a skill of a type on a chromis of two types (percents : 0, 25, 50, 100, 200, 400)
 	int effectiveness(const std::string& skillType, const std::string& type1, const std::string& type2);
-	// The difficulty of the AI of the battle (Data/Battle/ai.miniska : 0 easy, the wild Pokemon ; 1 normal ; 2 hard, a trainer
+	// The difficulty of the AI of the battle (Data/Battle/ai.miniska : 0 easy, the wild chromis ; 1 normal ; 2 hard, a trainer
 	// that is a challenge) : the wild battles are easy, a script sets it before a battle (Battle.difficulty), back to easy
 	// at the end of the battle
 	static constexpr int Easy = 0;
@@ -73,11 +73,11 @@ public:
 	int difficulty() const { return m_difficulty; }
 	// How long the AI waits between two decisions (milliseconds)
 	unsigned int pause();
-	// A Pokemon played by the AI dodges the attack coming ("startupLeft" : milliseconds before it goes)
+	// A chromis played by the AI dodges the attack coming ("startupLeft" : milliseconds before it goes)
 	bool dodge(int monster, int startupLeft, int hp, int maxHp);
-	// Skill used by a wild Pokemon (its index), -1 for none. "ready" : the skills it can use now
+	// Skill used by a wild chromis (its index), -1 for none. "ready" : the skills it can use now
 	int decide(int monster, int distanceBlocks, int hp, int maxHp, const std::vector<bool>& ready);
-	// Movement of a Pokemon played by the AI : 0 holds, 1 approaches, 2 retreats, 3 and 4 sidestep (left, right).
+	// Movement of a chromis played by the AI : 0 holds, 1 approaches, 2 retreats, 3 and 4 sidestep (left, right).
 	// "distance" to its opponent and "reach" of its longest ready skill (0 : none ready), in pixels
 	int move(int monster, int distance, int reach, int hp, int maxHp);
 
@@ -94,7 +94,7 @@ public:
 	bool statusLeech(const std::string& status);
 	int statusSpeedPercent(const std::string& status);
 	int statusFailOdds(const std::string& status);
-	// A skill failed by its status hurts the Pokemon : its hit points lost (confused : it hits itself)
+	// A skill failed by its status hurts the chromis : its hit points lost (confused : it hits itself)
 	int statusFailHurts(const std::string& status, int maxHp);
 	int statusAttackPercent(const std::string& status, bool special);
 	bool statusWakes(const std::string& status, int damage);
@@ -111,9 +111,9 @@ public:
 	// The short name of a statistic (FighterStat : "ATQ"...), asked once by the interface
 	std::string statShort(int stat);
 
-	// The encounters (Data/Battle/encounters.miniska) : the attitude of a wild Pokemon on the map ("aggressive" : it
+	// The encounters (Data/Battle/encounters.miniska) : the attitude of a wild chromis on the map ("aggressive" : it
 	// charges the player in sight, "fearful" : it runs away, "passive" : it wanders ; "teamLevel" : the level of the first
-	// Pokemon of the team able to fight, "roll" 0 .. 99), the size of the dice of a group, the companions
+	// Chromis of the team able to fight, "roll" 0 .. 99), the size of the dice of a group, the companions
 	// ("place" : where it appears, WorldState::Place : 0 the valley, 1 a land, 2 the Beyond, 3 a Blank island)
 	std::string attitude(int monster, int level, int teamLevel, int roll, int place = 1);
 	// How it arrives on the map : "fly", "hideout" (Data/Battle/arrivals.miniska places it) or "walk"
@@ -128,7 +128,7 @@ public:
 	int seasonal(int monster, int season, int roll);
 	// The name of a zone from its level (shown when the player comes into a zone of another name)
 	std::string zoneName(int level);
-	// The grades (Mobs/Grade.h, Data/Battle/encounters.miniska) : the grade of a wild Pokemon appearing alone ("roll" 0 ..
+	// The grades (Mobs/Grade.h, Data/Battle/encounters.miniska) : the grade of a wild chromis appearing alone ("roll" 0 ..
 	// 999), the levels a grade adds, its size and its stats (percent) ; the experience it gives (percent,
 	// rewards.miniska)
 	std::string grade(int monster, int level, int roll, int place = 1);
@@ -138,7 +138,7 @@ public:
 	int gradeExperience(const std::string& grade);
 	// 1 time in "groupOdds" a hidden group joins the battle (0 : never)
 	int groupOdds();
-	// The margin around a village where no wild Pokemon appears nor walks (blocks)
+	// The margin around a village where no wild chromis appears nor walks (blocks)
 	int villageMargin();
 	static constexpr int VillageMargin = 4;
 	// The player can flee this battle : in a dungeon, against a trainer ("asked" : what its script allows)
@@ -146,41 +146,41 @@ public:
 	// A pack : how many of them (0 : alone) ; "zone" the level of the zone, the rolls 0 .. 99
 	// A pack : its size (0 : alone) ; "teamLevel" : the zone above the team, more often
 	int pack(int monster, int zone, int teamLevel, int roll, int roll2);
-	// How far an aggressive wild Pokemon sees the player (blocks), "gap" : its level minus the team's
+	// How far an aggressive wild chromis sees the player (blocks), "gap" : its level minus the team's
 	int sight(int gap, int place = 1);
 	// Running is loud : how much farther (percents) a running trainer is seen, its team "gap" levels below the zone (encounters heard)
 	int heard(int gap);
-	// How long the player stays out of the arena to flee (ms), "gap" : the level of the wild Pokemon minus its Pokemon's
+	// How long the player stays out of the arena to flee (ms), "gap" : the level of the wild chromis minus its chromis's
 	unsigned int fleeTime(int gap);
 	int groupSize();
 	int levelSpread();
 	int companionLevel(int level, int offset);
-	// The skills a Pokemon knows (Data/Battle/skills.miniska) : the indexes of its skills in its data ("levels" : the level
+	// The skills a chromis knows (Data/Battle/skills.miniska) : the indexes of its skills in its data ("levels" : the level
 	// each is learned at), "slots" at most
 	std::vector<int> knownSkills(const std::vector<int>& levels, int level, int slots);
 
-	// The rewards of a battle (Data/Battle/rewards.miniska) : the experience won by a Pokemon of the player (its level "own"),
-	// for the wild Pokemon K.O. ("dropped" : the experience of their data, their "levels", "shares" : how many Pokemon of the
+	// The rewards of a battle (Data/Battle/rewards.miniska) : the experience won by a chromis of the player (its level "own"),
+	// for the wild chromis K.O. ("dropped" : the experience of their data, their "levels", "shares" : how many chromis of the
 	// player share each, 0 : not this one)
 	int rewardExperience(const std::vector<int>& dropped, const std::vector<int>& levels, const std::vector<int>& shares, int own, bool won, bool fled);
-	// The coins a hit of Jackpot scatters (the level of the Pokemon of the player) ; the item Implore takes from a wild Pokemon of
+	// The coins a hit of Jackpot scatters (the level of the chromis of the player) ; the item Implore takes from a wild chromis of
 	// a grade (an item of Data/Items, -1 : nothing ; "roll" 0 .. 99)
 	int scatteredCoins(int level);
 	int snatch(const std::string& grade, int roll);
 
 	// The lines of the trainer during a battle (Data/Battle/lines.miniska) : what it says when "event" happens ("" :
 	// nothing ; "roll" 0 .. 99, "pick" 0 .. 999), and how long after its last line it can say it (milliseconds)
-	std::string line(const std::string& event, const std::string& pokemon, const std::string& detail, int roll, int pick);
+	std::string line(const std::string& event, const std::string& creature, const std::string& detail, int roll, int pick);
 	unsigned int linePause(const std::string& event);
-	// The bond between the trainer and its Pokemon (Data/Battle/bond.miniska) : how much an event fills its gauge (0 .. 100),
+	// The bond between the trainer and its chromis (Data/Battle/bond.miniska) : how much an event fills its gauge (0 .. 100),
 	// the damage of the skill unleashed (percents), more for a perfect timing
 	int bondGain(const std::string& event);
 	int bondPower(bool perfect);
-	// How long a call waits (ms) ; a Pokemon played by the AI, stunned and low, holds on rather than strikes
+	// How long a call waits (ms) ; a chromis played by the AI, stunned and low, holds on rather than strikes
 	unsigned int bondCallTime();
 	bool bondHolds(bool stunned, int health);
 	// The turns (Data/Battle/clash.miniska, their script : turn.miniska) : heavy attacks that meet make a clash ? (by the
-	// grade of the opponent), a Pokemon of the game answers a heavy one with its own ? ; the share of its hit points at which
+	// grade of the opponent), a chromis of the game answers a heavy one with its own ? ; the share of its hit points at which
 	// a strong one has its clash ; an attack through a dodge "age" ms after it started makes an opening, the least time
 	// between two (battle ms)
 	bool clashCollides(const std::string& grade);
@@ -207,7 +207,7 @@ public:
 	std::string banner(const std::string& event);
 	std::string bondVerdict(bool perfect);
 	// The words drawn at each frame (asked once, kept until forget) : a grade after a name, the level of a health panel, a
-	// Pokemon to switch to, the screen of a clash, a banner
+	// Chromis to switch to, the screen of a clash, a banner
 	const std::string& gradeName(const std::string& grade);
 	const std::string& panelLevel(int level, bool captured, bool knockedOut);
 	const std::string& choiceName(const std::string& name, int hp);
@@ -215,13 +215,13 @@ public:
 	const std::string& keptBanner(const std::string& event);
 
 	// A hit that hurts (rules.miniska : "strength" its damage, 12 at most) : the stun, the push back ; one that only touches ;
-	// the walk of a Pokemon in a battle (kept)
+	// the walk of a chromis in a battle (kept)
 	unsigned int hitStun(int strength);
 	int knockback(int push, int strength);
 	unsigned int touchStun();
 	int touchPush();
 	int walkSpeed(int speed);
-	// The wild Pokemon on the map (encounters.miniska) : what a storm brings often, the species of the storms only (kept), a
+	// The wild chromis on the map (encounters.miniska) : what a storm brings often, the species of the storms only (kept), a
 	// bait, the walk to or from the trainer and the sight of a fearful one (asked ahead : WorldState::react)
 	bool stormBrings(int roll);
 	int stormSpecies(int level, int pick);
@@ -238,7 +238,7 @@ public:
 	void forget();
 
 	// The items (Data/Items/items.miniska) : what one is ("heal", "ball", "" : neither ; kept, asked each frame in a battle),
-	// the hit points it gives, the chance of a ball (percents of a pokeball)
+	// the hit points it gives, the chance of a ball (percents of a capture item)
 	const std::string& itemKind(int item);
 	int itemHeal(int item, int hp, int maxHp);
 	int itemBall(int item, const std::string& type1, const std::string& type2);
@@ -253,7 +253,7 @@ public:
 	int testAttacks(const std::string& player, const std::vector<bool>& ready, const std::vector<int>& powers, const std::vector<int>& startups, int window, int idle, bool resting, bool baiting);
 	int testMoves(const std::string& player, int distance, int reach, int window, int idle, bool around, const std::string& habit, bool resting);
 
-	// The habits of the wild Pokemon (clash.miniska habit ; Data/Battle/habits.miniska : followed, the next decision after an
+	// The habits of the wild chromis (clash.miniska habit ; Data/Battle/habits.miniska : followed, the next decision after an
 	// attack, the breath, a setup now, a dodge : 1 yes, 0 no, -1 as usual)
 	std::string habit(int attack, int defense, int setups);
 	bool habitFollows(const std::string& grade, int roll);

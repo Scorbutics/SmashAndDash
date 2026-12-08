@@ -51,7 +51,7 @@ end
 
 count = function() : int do return 23 end
 
-# 0 Potion, 1 Super Potion, 2 Pokeball, 4 Super Ball ; 20 the fiber ; 25 the camp, 26 .. 29 the baits, 30 .. 33 the tinted balls , 46 the wax, 47 the scraper
+# 0 Potion, 1 Super Potion, 2 capture item, 4 Super Ball ; 20 the fiber ; 25 the camp, 26 .. 29 the baits, 30 .. 33 the tinted balls , 46 the wax, 47 the scraper
 at = function(k: int) : Recipe() do
 	return match k
 		when 0 then Recipe(2, 1, [AnyPigment, 1, 20, 2], false, "", "")

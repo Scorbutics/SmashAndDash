@@ -11,8 +11,8 @@ COMBAT, OTHER = 66, 1
 
 
 def _team(g, species):
-    """The team : one Pokemon of that species."""
-    g.eval(f'Party.addPokemon({species})\nfor(i = Party.size() - 2\n i >= 0\n i = i - 1) do\nParty.release(i)\nend\nDev.reply("")')
+    """The team : one chromis of that species."""
+    g.eval(f'Party.addCreature({species})\nfor(i = Party.size() - 2\n i >= 0\n i = i - 1) do\nParty.release(i)\nend\nDev.reply("")')
 
 
 def _exists(g, name):

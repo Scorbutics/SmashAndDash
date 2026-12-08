@@ -234,7 +234,7 @@ export function build(THREE, S, options = {}) {
 		return g;
 	};
 
-	// The Pokémon Center (5 x 5 blocks) : white plaster, a teal tiled roof, the sign of the Center, a wide glass door
+	// The chromis Center (5 x 5 blocks) : white plaster, a teal tiled roof, the sign of the Center, a wide glass door
 	const center = (parent, x0, z0) => {
 		const g = new THREE.Group();
 		g.position.set(x0, 0, z0);

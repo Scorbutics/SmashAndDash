@@ -153,7 +153,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 				change = std::max(0, change);
 			}
 			MarkText(entities, stage, target, rules.mark("mist"), 1);
-			SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : the mist keeps the statistics of " << (entities.getComponent<FighterComponent>(target).player ? "the pokemon of the player" : "a wild pokemon");
+			SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : the mist keeps the statistics of " << (entities.getComponent<FighterComponent>(target).player ? "the chromis of the player" : "a wild chromis");
 		}
 		ChangeStages(entities, stage, rules, target, changes, skill.effectDuration, report);
 		auto& fighter = entities.getComponent<FighterComponent>(target);
@@ -174,7 +174,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 			fighter.knockback = ska::Point<float>{ dx * static_cast<float>(skill.push), dy * static_cast<float>(skill.push) };
 			fighter.windUp = 0;
 			fighter.pendingSkill = -1;
-			SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " is blown back " << skill.push << " px";
+			SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the chromis of the player" : "a wild chromis") << " is blown back " << skill.push << " px";
 		}
 		// The dice are rolled here, the rules decide (Data/Battle/status.miniska). One of several ("burn|paralysis|freeze") : by a die
 		auto given = skill.status;
@@ -228,7 +228,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 						fighter.pendingSkill = -1;
 					}
 					fighter.statusBurst = FighterComponent::StatusBurstDuration;
-					SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " gets " << given;
+					SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the chromis of the player" : "a wild chromis") << " gets " << given;
 					MarkText(entities, stage, target, rules.statusMark(StatusKey(status)), 2);
 					stage.sound(StatusSound(StatusKey(status)));
 					reported(SkillEffect::Kind::Status, target, status);
@@ -241,7 +241,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 	if (targetFights && skill.blind > 0) {
 		auto& fighter = entities.getComponent<FighterComponent>(target);
 		fighter.blind = std::max(fighter.blind, skill.blind);
-		SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " gets sand in its eyes";
+		SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the chromis of the player" : "a wild chromis") << " gets sand in its eyes";
 		MarkText(entities, stage, target, rules.mark("blinded"), 2);
 	}
 
@@ -276,7 +276,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 			auto& healed = entities.getComponent<BattleComponent>(user);
 			auto mended = false;
 			if ((skill.cure || skill.rest) && self.status != FighterStatus::None) {
-				SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (self.player ? "the pokemon of the player" : "a wild pokemon") << " is cured of " << StatusKey(self.status);
+				SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (self.player ? "the chromis of the player" : "a wild chromis") << " is cured of " << StatusKey(self.status);
 				self.clearStatus();
 				MarkText(entities, stage, user, rules.mark("cured"), 1);
 				stage.sound(BattleSound::Heal);
@@ -286,7 +286,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 			const auto gain = std::min(healed.maxHp - healed.hp, std::max(1, healed.maxHp * percent / 100));
 			if (percent > 0 && gain > 0 && healed.hp > 0) {
 				healed.hp += gain;
-				SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (self.player ? "the pokemon of the player" : "a wild pokemon") << " heals " << gain << " (" << percent << "%)";
+				SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (self.player ? "the chromis of the player" : "a wild chromis") << " heals " << gain << " (" << percent << "%)";
 				MarkText(entities, stage, user, rules.mark("heal", gain), 1);
 				stage.sound(BattleSound::Heal);
 				mended = true;
@@ -352,7 +352,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 }
 
 void RageRises(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, ska::EntityId fighter) {
-	SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : a hit raises the attack of a raging pokemon";
+	SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : a hit raises the attack of a raging creature";
 	ChangeStages(entities, stage, rules, fighter, Stages{ 1, 0, 0, 0, 0, 0 }, entities.getComponent<FighterComponent>(fighter).rage + 4000, nullptr);
 	MarkText(entities, stage, fighter, rules.mark("rage"), 1);
 }

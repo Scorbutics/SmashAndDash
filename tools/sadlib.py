@@ -148,7 +148,7 @@ class Game:
         return int(m.group(1)), int(m.group(2))
 
     def warp(self, name, x, y):
-        # (A wild Pokemon met meanwhile : its fight first, no teleport during one)
+        # (A wild chromis met meanwhile : its fight first, no teleport during one)
         for _ in range(400):
             if self.talking():
                 self.press("Return", 3)
@@ -206,7 +206,7 @@ class Game:
             self.eval(f"Party.setLevel({i}, {level})")
 
     def fight(self, monster, level, grade="ordinary", limit=900):
-        """A battle to its end (the run : SAD_BATTLE_AUTOPLAY=1) : won, fled, the hit points of the first Pokemon."""
+        """A battle to its end (the run : SAD_BATTLE_AUTOPLAY=1) : won, fled, the hit points of the first chromis."""
         out = self.script("tools/agent/battle.miniska", monster, level, grade, timeout=limit)
         self.check_rules()
         m = re.match(r"won=(\w+) fled=(\w+) hp=(-?\d+)", out)

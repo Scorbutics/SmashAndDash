@@ -96,13 +96,13 @@ int TeamEvolution(WorldState& worldState, int teamIndex, int reached) {
 	}
 	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(member->id) + ".ini" };
 	const auto level = data.exists("Evolution level") ? data.get<int>("Evolution level") : -1;
-	const auto into = data.exists("Evolution next_pokemon_id") ? data.get<int>("Evolution next_pokemon_id") : -1;
+	const auto into = data.exists("Evolution next_species") ? data.get<int>("Evolution next_species") : -1;
 	const auto item = data.exists("Evolution item_id") ? data.get<int>("Evolution item_id") : -1;
 	if (level <= 0 || into <= 0 || item >= 0 || reached < level) {
 		return -1;
 	}
 	if (!ska::Assets::exists("./Data/Monsters/" + std::to_string(into) + ".ini") || !ska::Assets::exists("./Sprites/Charsets/" + std::to_string(into) + ".png")) {
-		SLOG_STATIC(ska::LogLevel::Warn, MovesetLog) << "Team : the Pokemon " << teamIndex << " should evolve into " << into << ", which has no data or no sheet";
+		SLOG_STATIC(ska::LogLevel::Warn, MovesetLog) << "Team : the chromis " << teamIndex << " should evolve into " << into << ", which has no data or no sheet";
 		return -1;
 	}
 	return into;
@@ -142,6 +142,6 @@ bool EvolveTeamMember(WorldState& worldState, int teamIndex, int into) {
 	member->id = into;
 	member->skills = moveset;
 	team.setMember(teamIndex, *member);
-	SLOG_STATIC(ska::LogLevel::Info, MovesetLog) << "Team : the Pokemon " << teamIndex << " evolves into " << into << " (" << member->hp << " / " << maxHp << " hit points)";
+	SLOG_STATIC(ska::LogLevel::Info, MovesetLog) << "Team : the chromis " << teamIndex << " evolves into " << into << " (" << member->hp << " / " << maxHp << " hit points)";
 	return true;
 }

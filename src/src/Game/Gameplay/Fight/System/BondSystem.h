@@ -5,7 +5,7 @@
 #include "Core/ECS/System.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "Core/ECS/Basics/Physic/HitboxComponent.h"
-#include "../../PokemonGameEventDispatcher.h"
+#include "../../CreatureGameEventDispatcher.h"
 #include "../BattleComponent.h"
 #include "../BattleStage.h"
 #include "../FighterComponent.h"
@@ -13,11 +13,11 @@
 class WorldState;
 class BattleSystem;
 
-// The bond between the trainer and its Pokemon in a battle : its gauge (BattleStage::bond) fills when the opponent is read
+// The bond between the trainer and its chromis in a battle : its gauge (BattleStage::bond) fills when the opponent is read
 // (TrainerCoachSystem, Data/Battle/bond.miniska). Full, F (the "Lien" of the pad) : the trainer makes its call, the battle
 // slowed while the player chooses (BattleStage::bondCall) : a skill key unleashes that skill (a cinematic :
 // BattleStage::cinematic, drawn by GUIBattle, framed by BattleCameraSystem ; the battle stops, the trainer calls the skill,
-// a ring closes on the Pokemon : F again when it closes is a perfect timing ; its hits stronger, shaped by its kind), the
+// a ring closes on the chromis : F again when it closes is a perfect timing ; its hits stronger, shaped by its kind), the
 // dodge key is "Tiens bon !" (out of the stun, the souffle full), F again while the opponent prepares an attack is "Duel !"
 // (a clash, now). Played by the AI (SAD_BATTLE_AUTOPLAY) : as soon as full,
 // the skill that hurts the opponent the most, or "Tiens bon !" when stunned and low.
@@ -25,7 +25,7 @@ class BondSystem :
 	public OfFighters<ska::System<ska::RequiredComponent<FighterComponent, BattleComponent, ska::PositionComponent, ska::HitboxComponent>, ska::PossibleComponent<>>>,
 	public ska::SubObserver<ska::InputKeyEvent> {
 public:
-	BondSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, BattleSystem& battle);
+	BondSystem(ska::EntityManager& em, CreatureGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, BattleSystem& battle);
 	BondSystem(const BondSystem&) = delete;
 	BondSystem& operator=(const BondSystem&) = delete;
 	~BondSystem() override = default;
@@ -38,11 +38,11 @@ protected:
 
 private:
 	bool onKeyInputEvent(ska::InputKeyEvent& event);
-	// The skill of the Pokemon of the player that hurts its opponent the most now (-1 : none)
+	// The skill of the chromis of the player that hurts its opponent the most now (-1 : none)
 	int bestSkill() const;
 	// A call can be made now
 	bool callable() const;
-	// The Pokemon of the player and its opponent can take an unleashed skill now
+	// The chromis of the player and its opponent can take an unleashed skill now
 	bool free() const;
 	void open();
 	void close();
@@ -52,7 +52,7 @@ private:
 	bool holds(bool stunned, int health);
 	// "Duel !" : a clash with the opponent, now
 	void duel();
-	// The opponent of the Pokemon of the player prepares an attack
+	// The opponent of the chromis of the player prepares an attack
 	bool preparing() const;
 	void press(bool perfect);
 	void release();

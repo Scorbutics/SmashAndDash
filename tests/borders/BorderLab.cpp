@@ -72,7 +72,7 @@ namespace {
 		return g;
 	}
 
-	// The cells reached from the start with these tints ; "dryOnly" : on the land only (the valley walked, before any Pokemon)
+	// The cells reached from the start with these tints ; "dryOnly" : on the land only (the valley walked, before any chromis)
 	// ("broken" : that crossing needs no tint, as a mistake would : the check must see it)
 	std::vector<int> Flood(const Borders& b, const Grid& g, const int tints, const bool dryOnly, std::vector<int>* from = nullptr, const int broken = -1) {
 		auto seen = std::vector<int>(g.cell.size(), -2);

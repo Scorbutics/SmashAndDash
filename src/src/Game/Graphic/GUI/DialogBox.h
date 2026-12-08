@@ -10,7 +10,7 @@
 #include "Core/Inputs/InputToggle.h"
 #include "Canvas.h"
 #include "ScreenOverlay.h"
-#include "../../Gameplay/PokemonGameEventDispatcher.h"
+#include "../../Gameplay/CreatureGameEventDispatcher.h"
 
 class CustomEntityManager;
 class WorldState;
@@ -30,7 +30,7 @@ class DialogBox :
 	public ska::SubObserver<ska::InputKeyEvent>,
 	public ska::SubObserver<ska::InputMouseEvent> {
 public:
-	DialogBox(CustomEntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	DialogBox(CustomEntityManager& em, CreatureGameEventDispatcher& ged, WorldState& worldState);
 	DialogBox(const DialogBox&) = delete;
 	DialogBox& operator=(const DialogBox&) = delete;
 	~DialogBox() override = default;
@@ -65,7 +65,7 @@ private:
 	void layOut(std::size_t lines, bool question);
 
 	CustomEntityManager& m_entities;
-	PokemonGameEventDispatcher& m_ged;
+	CreatureGameEventDispatcher& m_ged;
 	WorldState& m_worldState;
 	Ui::Layer m_layer;
 	ScreenOverlay m_piece;

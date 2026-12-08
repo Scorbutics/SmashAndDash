@@ -7,7 +7,7 @@
 #include "Graphic/Texture.h"
 #include "Canvas.h"
 #include "ScreenOverlay.h"
-#include "../../Gameplay/PokemonGameEventDispatcher.h"
+#include "../../Gameplay/CreatureGameEventDispatcher.h"
 
 class WorldState;
 
@@ -22,7 +22,7 @@ class MapCards :
 	public ska::SubObserver<ska::InputMouseEvent>,
 	public ska::SubObserver<InterfaceEvent> {
 public:
-	MapCards(PokemonGameEventDispatcher& ged, WorldState& worldState);
+	MapCards(CreatureGameEventDispatcher& ged, WorldState& worldState);
 	MapCards(const MapCards&) = delete;
 	MapCards& operator=(const MapCards&) = delete;
 	~MapCards() override = default;
@@ -44,7 +44,7 @@ private:
 	bool m_lastMenu = true;
 	bool m_lastClick = true;
 	unsigned int m_time = 0;
-	// The first Pokemon of the team (the card of the team), read from time to time
+	// The first chromis of the team (the card of the team), read from time to time
 	int m_leadId = -1;
 	unsigned int m_leadCheck = 1500;
 	ScreenOverlay m_piece;

@@ -14,7 +14,7 @@
 #include "../CustomEntityManager.h"
 #include "../Control/GridMovementComponent.h"
 #include "../Mobs/ArrivalComponent.h"
-#include "../Mobs/WildPokemonComponent.h"
+#include "../Mobs/WildCreatureComponent.h"
 #include "../Fight/FightComponent.h"
 #include "Core/ECS/Basics/Graphic/AnimationComponent.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
@@ -83,7 +83,7 @@ std::vector<std::pair<ska::EntityId, chunks::EntityRecord>> ChunkEntities::captu
 		if (!m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
 			continue;
 		}
-		const auto wild = m_entityManager.hasComponent<WildPokemonComponent>(entity) && m_entityManager.hasComponent<FightComponent>(entity);
+		const auto wild = m_entityManager.hasComponent<WildCreatureComponent>(entity) && m_entityManager.hasComponent<FightComponent>(entity);
 		const auto character = m_entityManager.hasComponent<ChunkOwnedComponent>(entity);
 		if (!wild && !character) {
 			continue;
@@ -97,7 +97,7 @@ std::vector<std::pair<ska::EntityId, chunks::EntityRecord>> ChunkEntities::captu
 		}
 		if (wild) {
 			const auto& fight = m_entityManager.getComponent<FightComponent>(entity);
-			const auto& component = m_entityManager.getComponent<WildPokemonComponent>(entity);
+			const auto& component = m_entityManager.getComponent<WildCreatureComponent>(entity);
 			e.monster = static_cast<int>(fight.opponentScriptId);
 			e.level = static_cast<int>(fight.level);
 			e.attitude = Bearing(AttitudeName(component.attitude), component.grade, component.pack, component.lair);
@@ -131,7 +131,7 @@ chunks::ChunkRecord ChunkEntities::record(const std::vector<std::pair<ska::Entit
 	auto wilds = 0;
 	for (const auto& [entity, e] : entities) {
 		if (e.kind == chunks::EntityRecord::Kind::Wild) {
-			// (A drawing flying away has no Pokemon)
+			// (A drawing flying away has no chromis)
 			// (A guardian of a lair : always kept)
 			const auto guardian = SplitBearing(e.attitude).grade >= Grade::Champion;
 			// (Those of a storm : World/Storm)
@@ -225,7 +225,7 @@ void ChunkEntities::placeTraps(const std::string& name) {
 		const auto hole = script == "Levels/hole.miniska";
 		// (A room of the haunted cave : its ghosts are kept with it, the game that plays them is not : started again, Levels/cave_room.miniska)
 		const auto haunted = script == "Levels/cave_room.miniska";
-		// (The locks of the abilities : the rare Pokemon whose home they are, back from time to time, Levels/bramble.miniska, Levels/boulder.miniska)
+		// (The locks of the abilities : the rare chromis whose home they are, back from time to time, Levels/bramble.miniska, Levels/boulder.miniska)
 		const auto home = script == "Levels/bramble.miniska" || script == "Levels/boulder.miniska" || script == "Levels/peak.miniska" || script == "Levels/glide.miniska"
 			|| script == "Levels/burrow.miniska" || script == "Levels/spirit.miniska";
 		if (traps || pits || lake || lair || item || hole || haunted || home) {
@@ -239,7 +239,7 @@ void ChunkEntities::placeTraps(const std::string& name) {
 
 void ChunkEntities::restore(const chunks::EntityRecord& e, ska::Point<int> block) {
 	if (e.kind == chunks::EntityRecord::Kind::Wild) {
-		// (a swimmer back in its water : it stays there, as a Pokemon on land stays on land)
+		// (a swimmer back in its water : it stays there, as a chromis on land stays on land)
 		if (!m_worldState.freeBlock(block.x, block.y, m_worldState.waterBlock(block.x, block.y)) && !m_worldState.waterBlock(block.x, block.y)) {
 			const auto blockSize = static_cast<int>(m_worldState.getWorld().getBlockSize());
 			const auto target = m_worldState.getWorld().getCollisionProfile().placeOnNearestPracticableBlock(1,
@@ -248,7 +248,7 @@ void ChunkEntities::restore(const chunks::EntityRecord& e, ska::Point<int> block
 		}
 		const auto wild = m_worldState.wildlife().createWild(e.monster, e.level, e.pathType, e.attitude, block,
 			e.stay < 0 ? std::nullopt : std::optional<int>{ e.stay });
-		m_entityManager.getComponent<WildPokemonComponent>(wild).calm = e.calm;
+		m_entityManager.getComponent<WildCreatureComponent>(wild).calm = e.calm;
 		m_entityManager.getComponent<ska::AnimationComponent>(wild).state = e.facing;
 		return;
 	}

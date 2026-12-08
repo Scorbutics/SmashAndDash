@@ -1,4 +1,4 @@
-// The painted tiles of the rooms (the inside of the houses, of the rest houses and of the Pokémon Centers : tools/worldgen
+// The painted tiles of the rooms (the inside of the houses, of the rest houses and of the chromis Centers : tools/worldgen
 // rooms.py, Resources/Worldgen/rooms), in the projection of the map (page.html "oblique" : the ground from above, the
 // heights up the screen ; 48 px a block). The rooms always use the meadow palette : every biome renders the same views.
 // The look of the approved proposal (scenes/proposal.js, its room) : a plank floor, a plaster wall over a wooden
@@ -297,7 +297,7 @@ export function build(THREE, S, options = {}) {
 		group.add(detail(block(-2.44, 0.0, front - 0.02, 2.44, 0.07, front + 0.004, M.teal[2], 0.1, flat)));
 		S.ink(counter);
 		if (machine) {
-			// The machine : a white base, the glass dome of the pokéballs, an orange light
+			// The machine : a white base, the glass dome of the capture items, an orange light
 			const z = -0.32;
 			const base = block(-0.34, height, z - 0.19, 0.34, height + 0.14, z + 0.19, M.white[0], 0.35);
 			group.add(base);

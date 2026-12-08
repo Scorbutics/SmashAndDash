@@ -1,14 +1,14 @@
 #pragma once
 #include <string>
 #include "SettingsChangeEvent.h"
-#include "../PokemonGameEventDispatcher.h"
+#include "../CreatureGameEventDispatcher.h"
 
 // The settings of the player : the volumes (of everything, of the music, of the sounds : percents), the weather, the fog.
 // Their defaults are in gamesettings.ini, the choices of the player in the saves (<SaveDirectory>/settings.ini : the
 // page keeps them on the web), written at each change.
 class Settings {
 public:
-    Settings(PokemonGameEventDispatcher& ged, const std::string& fileName);
+    Settings(CreatureGameEventDispatcher& ged, const std::string& fileName);
 
 	// From 0 to 1 (the sliders of the settings)
 	void setMasterVolume(float volume);
@@ -46,5 +46,5 @@ private:
     float m_soundVol;
 	// Loading : the values are not written back
 	bool m_loading = false;
-	PokemonGameEventDispatcher& m_ged;
+	CreatureGameEventDispatcher& m_ged;
 };

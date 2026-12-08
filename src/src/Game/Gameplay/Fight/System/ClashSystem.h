@@ -7,7 +7,7 @@
 #include "Core/ECS/System.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "Core/ECS/Basics/Physic/HitboxComponent.h"
-#include "../../PokemonGameEventDispatcher.h"
+#include "../../CreatureGameEventDispatcher.h"
 #include "../BattleComponent.h"
 #include "../BattleStage.h"
 #include "../FighterComponent.h"
@@ -28,7 +28,7 @@ class ClashSystem :
 public:
 	static constexpr auto ScriptFile = "./Data/Battle/turn.miniska";
 
-	ClashSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, unsigned int blockSize);
+	ClashSystem(ska::EntityManager& em, CreatureGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, unsigned int blockSize);
 	ClashSystem(const ClashSystem&) = delete;
 	ClashSystem& operator=(const ClashSystem&) = delete;
 	~ClashSystem() override = default;
@@ -78,7 +78,7 @@ private:
 	void interface(bool hidden);
 
 	ska::EntityManager& m_entities;
-	PokemonGameEventDispatcher& m_ged;
+	CreatureGameEventDispatcher& m_ged;
 	WorldState& m_worldState;
 	BattleRules& m_rules;
 	BattleStage& m_stage;

@@ -1,7 +1,7 @@
 #pragma once
 #include "World/TileWorld.h"
 #include "../Data/SettingsChangeEvent.h"
-#include "../PokemonGameEventDispatcher.h"
+#include "../CreatureGameEventDispatcher.h"
 #include "../Weather.h"
 #include "Base/Patterns/SubObserver.h"
 
@@ -15,11 +15,11 @@ class WorldImpl :
 	public ska::SubObserver<SettingsChangeEvent> {
 
 public:
-	WorldImpl(PokemonGameEventDispatcher& ged, unsigned int blockSize);
+	WorldImpl(CreatureGameEventDispatcher& ged, unsigned int blockSize);
 	~WorldImpl() = default;
 
 	WorldImpl& operator=(const WorldImpl&) = delete;
-	// The map the player is on ("<world>/w_5_4") : its wild Pokemon, its weather, its fog
+	// The map the player is on ("<world>/w_5_4") : its wild chromis, its weather, its fog
 	void setMap(const std::string& mapDirectory);
 
 	void loadWeatherFromData(const std::string& stringDataFile);

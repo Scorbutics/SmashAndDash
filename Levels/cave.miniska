@@ -5,7 +5,7 @@
 # Its rooms as they come : Levels/cave_room.miniska (its own file : this one may still run then) ; its mouths Levels/cave_mouth.miniska. World/Haunt tells it : painted, <k>, <x>, <y> ;
 # cleared ; touched, <door x>, <door y> (the block the trainer is put back on). A ghost talked to : ghost, <k>.
 # Its variables, by the map of the room : fantomes_<map> (the ghosts painted : a bit each), fantomes_<map>_fini (cleared), _niveau (the level
-# of its Pokemon), _coeur (its heart).
+# of its chromis), _coeur (its heart).
 Engine = import "bind:ska.engine"
 Battle = import "bind:game.battle"
 GameDialog = import "bind:game.dialog"
@@ -96,7 +96,7 @@ cleared = function() do
 		Engine.wait(90)
 	end
 	GameDialog.message("Le trait et la couleur se rejoignent : la salle s'achève d'elle-même.")
-	# (Painted : real Pokemon now)
+	# (Painted : real creature now)
 	level = Engine.variable(painted() + "_niveau")
 	k = 0
 	ghost = Engine.entity("fantome_0")

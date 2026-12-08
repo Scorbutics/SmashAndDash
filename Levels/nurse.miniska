@@ -1,4 +1,4 @@
-# Pokemon center nurse
+# Chromis center nurse
 GameDialog = import "bind:game.dialog"
 Party = import "bind:game.party"
 Revive = import "wd:Levels/revive"
@@ -25,11 +25,11 @@ run = function(args: string[]) do
 	if Bag.count(Revive.Fossil) > 0 && Carnet.claim("fossile_montre")
 		GameDialog.message("Un fossile ? Ici on soigne les vivants. Au chevalet de l'atelier, un pigment lui rendrait ses couleurs.")
 	end
-	# The Pokemon center is where the game is saved
+	# The chromis center is where the game is saved
 	if Save.save()
 		GameDialog.message("Ta partie a été sauvegardée.")
 	end
-	# (The Pokemon that do not travel wait in the canvases of the centre : Levels/rack.miniska)
+	# (The chromis that do not travel wait in the canvases of the centre : Levels/rack.miniska)
 	if Party.boxSize() > 0 && Carnet.claim("toiles_montrees")
 		GameDialog.message("Ceux qui ne voyagent pas avec toi attendent dans les toiles, là-bas, près du comptoir.")
 	end

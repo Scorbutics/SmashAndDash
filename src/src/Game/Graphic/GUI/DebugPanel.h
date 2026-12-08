@@ -6,7 +6,7 @@
 #include "Core/Data/Events/DebugGUIEvent.h"
 #include "Core/Data/Events/InputKeyEvent.h"
 #include "Canvas.h"
-#include "../../Gameplay/PokemonGameEventDispatcher.h"
+#include "../../Gameplay/CreatureGameEventDispatcher.h"
 
 class WorldState;
 
@@ -16,12 +16,12 @@ namespace ska {
 
 // The panel of the developers (F3 shows it, hides it ; SAD_DEBUG=1 : shown at the start), drawn as the menus : the lines
 // given by the DebugGUIEvent (DebugDrawer : the frames per second, the physics, the position of the trainer, the nearest
-// wild Pokemon), each read again at its own pace, and the map
+// wild chromis), each read again at its own pace, and the map
 class DebugPanel :
 	public ska::SubObserver<ska::DebugGUIEvent>,
 	public ska::SubObserver<ska::InputKeyEvent> {
 public:
-	DebugPanel(PokemonGameEventDispatcher& ged, WorldState& worldState);
+	DebugPanel(CreatureGameEventDispatcher& ged, WorldState& worldState);
 	DebugPanel(const DebugPanel&) = delete;
 	DebugPanel& operator=(const DebugPanel&) = delete;
 	~DebugPanel() override = default;

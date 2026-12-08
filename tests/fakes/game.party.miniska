@@ -1,4 +1,4 @@
-# Fake of the team for the headless script tests : one Pokemon, its moveset and the skills it learns are given by the test
+# Fake of the team for the headless script tests : one chromis, its moveset and the skills it learns are given by the test
 # (the skills : their numbers in a list of names)
 
 names = ["Charge", "Rugissement", "Fouet Lianes", "Vampigraine", "Tranch'Herbe", "Poudre Toxik"]
@@ -6,7 +6,7 @@ known = [0, 1]
 learning = []: int
 
 members = 1
-addPokemon = function(id: int) : bool do
+addCreature = function(id: int) : bool do
 	if members >= 6
 		return false
 	end

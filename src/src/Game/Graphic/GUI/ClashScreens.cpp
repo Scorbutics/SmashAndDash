@@ -65,7 +65,7 @@ void ClashArena::renderImpact(Ui::Canvas& canvas) const {
 		Line(canvas, Paper(linesAlpha * (0.5F + 0.5F * Hash(i, frame, 1))), focus.x + dx * inner, focus.y + dy * inner, focus.x + dx * w * 1.5F, focus.y + dy * w * 1.5F, 1 + static_cast<int>(Hash(i, 9) * 3.F));
 	}
 
-	// The energies of the two Pokemon meet : bolts, a shock wave, sparks
+	// The energies of the two chromis meet : bolts, a shock wave, sparks
 	if (total < 520.F) {
 		const auto reach = EaseOut(total / 120.F) * w * 0.22F;
 		const auto fade = 255.F * (1.F - Clamp01((total - 300.F) / 220.F));
@@ -187,7 +187,7 @@ void ClashArena::renderShatter(Ui::Canvas& canvas) const {
 		}
 	}
 
-	// The two Pokemon stay, lit (as the map draws them)
+	// The two chromis stay, lit (as the map draws them)
 	for (const auto entity : { turn.player, turn.opponent }) {
 		if (!m_entities.hasComponent<ska::GraphicComponent>(entity) || !m_entities.hasComponent<ska::PositionComponent>(entity) || !m_entities.hasComponent<ska::HitboxComponent>(entity)) {
 			continue;
@@ -267,7 +267,7 @@ void ClashArena::renderVersus(Ui::Canvas& canvas) const {
 		}
 	}
 
-	// The two Pokemon, big, their silhouettes then a flash (each faces the other)
+	// The two chromis, big, their silhouettes then a flash (each faces the other)
 	const auto entrance = [&](float delay) { return EaseOutBack((t - delay) / 320.F); };
 	const auto reveal = [&](float at) {
 		if (t < at) { return std::pair<unsigned char, unsigned char>{ 0, 0 }; }
@@ -279,22 +279,22 @@ void ClashArena::renderVersus(Ui::Canvas& canvas) const {
 	{
 		const auto [shade, flash] = reveal(440.F);
 		const auto x = w * 0.24F - (1.F - entrance(80.F)) * w * 0.6F + ox;
-		pokemon(renderer, monster(turn.player), 1, column, x, h * 0.84F + bob + oy, scale, 255, flash, 0, shade);
+		creature(renderer, monster(turn.player), 1, column, x, h * 0.84F + bob + oy, scale, 255, flash, 0, shade);
 	}
 	{
 		const auto [shade, flash] = reveal(520.F);
 		const auto x = w * 0.76F + (1.F - entrance(160.F)) * w * 0.6F + ox;
-		pokemon(renderer, monster(turn.opponent), 3, column, x, h * 0.84F - bob + oy, scale, 255, flash, 0, shade);
+		creature(renderer, monster(turn.opponent), 3, column, x, h * 0.84F - bob + oy, scale, 255, flash, 0, shade);
 	}
 
 	// Their names
 	const auto level = [this](ska::EntityId entity) { return m_entities.hasComponent<BattleComponent>(entity) ? m_entities.getComponent<BattleComponent>(entity).level : 1; };
 	const auto names = EaseOut((t - 300.F) / 300.F);
-	canvas.text(Upper(turn.pokemon), Style(54, Sumi(), 4, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.05F - (1.F - names) * 300.F), static_cast<int>(h * 0.04F), Ui::Align::Left);
+	canvas.text(Upper(turn.creature), Style(54, Sumi(), 4, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.05F - (1.F - names) * 300.F), static_cast<int>(h * 0.04F), Ui::Align::Left);
 	canvas.text(m_worldState.getBattleRules().clashWord("level", level(turn.player)), Style(26, Sumi(), 3, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.05F - (1.F - names) * 300.F), static_cast<int>(h * 0.04F) + 64, Ui::Align::Left);
 	canvas.text(Upper(turn.opponentName), Style(54, Sumi(), 4, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F), Ui::Align::Right);
 	canvas.text(m_worldState.getBattleRules().clashWord("level", level(turn.opponent)), Style(26, Sumi(), 3, Paper(), 1.F, 255.F * names), static_cast<int>(w * 0.95F + (1.F - names) * 300.F), static_cast<int>(h * 0.80F) - 34, Ui::Align::Right);
-	// A wild Pokemon of a grade (Mobs/Grade.h) : its grade over its level, in gold
+	// A wild chromis of a grade (Mobs/Grade.h) : its grade over its level, in gold
 	const auto grade = m_entities.hasComponent<BattleComponent>(turn.opponent) ? static_cast<Grade>(m_entities.getComponent<BattleComponent>(turn.opponent).grade) : Grade::Ordinary;
 	const auto gradeLabel = Upper(m_worldState.getBattleRules().gradeName(GradeName(grade)));
 	if (!gradeLabel.empty()) {

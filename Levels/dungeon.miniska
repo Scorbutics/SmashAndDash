@@ -1,8 +1,8 @@
 # What stands in a dungeon (World/Dungeon/Floors.h : the floors, their doors) : map events, the first time a floor is loaded :
 #   Levels/dungeon.miniska, place, <what>, <x>, <y>, <dungeon>, <room or door>, ... : a character on its block, unless it is over
 # and what it does when the player talks to it : the same arguments, "use" first. The game variables of a dungeon :
-# <dungeon>_<what>_<room or door> (over), _keys (small keys held), _bigkey, _champion, _help_<type> (a Pokemon of a nest helps).
-# A nest : its Pokemon beaten, it clears the obstacles of its type (even if the team is full) ; a Pokemon of that type does too.
+# <dungeon>_<what>_<room or door> (over), _keys (small keys held), _bigkey, _champion, _help_<type> (a chromis of a nest helps).
+# A nest : its chromis beaten, it clears the obstacles of its type (even if the team is full) ; a chromis of that type does too.
 Engine = import "bind:ska.engine"
 Audio = import "bind:game.audio"
 Character = import "bind:game.character"
@@ -251,7 +251,7 @@ swatchSprite = function(state: int, plan: int) : int do
 	return -957 - digit(plan, made, 3)
 end
 
-# The sprites (Sprites/Charsets/pnj<n>.png, tools/assets/dungeon3d.sh) ; a Pokemon : its own
+# The sprites (Sprites/Charsets/pnj<n>.png, tools/assets/dungeon3d.sh) ; a chromis : its own
 sprite = function(args: string[]) : int do
 	what = args[1]
 	if what == "flower"
@@ -535,7 +535,7 @@ knock = function(dungeon: string) do
 	GameDialog.message("La foudre tombe dans le Prisme. Les quatre traits usés s'allument l'un après l'autre, puis le blanc : la porte s'ouvre, pour toujours.")
 end
 
-# What an obstacle is, and how a Pokemon clears it
+# What an obstacle is, and how a chromis clears it
 obstacle = function(type: string) : string do
 	return match type
 		when "Feu" then "Des ronces sèches barrent le passage. Une flamme en viendrait à bout."
@@ -562,7 +562,7 @@ cleared = function(type: string) : string do
 	end
 end
 
-# Who clears an obstacle of a type : a Pokemon of the team, the one of its nest ; "" : nobody yet
+# Who clears an obstacle of a type : a chromis of the team, the one of its nest ; "" : nobody yet
 helper = function(dungeon: string, type: string) : string do
 	for(i = 0
 	 i < Party.size()
@@ -960,7 +960,7 @@ use = function(args: string[]) do
 			GameDialog.message("Le passage est scellé : le gardien de cet étage le retient.")
 		end
 	else if what == "obstacle" && Abilities.inDungeon(args[6])
-		# (An ability of the land : its tool, and a Pokemon of one of its types)
+		# (An ability of the land : its tool, and a chromis of one of its types)
 		types = Abilities.typesOf(args[6])
 		who = ""
 		for(k = 0

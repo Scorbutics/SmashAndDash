@@ -1,4 +1,4 @@
-# Test players : they play the Pokemon of the player in a battle to measure the battles (tools/odds --players), never in the
+# Test players : they play the chromis of the player in a battle to measure the battles (tools/odds --players), never in the
 # game (SAD_BATTLE_AUTOPLAY with SAD_BATTLE_PLAYER=<name>). No dice : each does the same thing in the same place.
 #   attacker : walks in and attacks, nothing else
 #   stoic    : attacks, steps back while nothing is ready, never dodges

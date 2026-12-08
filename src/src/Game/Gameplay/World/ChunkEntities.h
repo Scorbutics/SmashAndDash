@@ -10,7 +10,7 @@ class CustomEntityManager;
 class WorldState;
 
 // The entities of the chunks : taken with their chunk when it leaves (their records kept, <save>/Chunks.txt), brought
-// back when it comes again. The wild Pokemon, the arrivals on their way, the characters of the maps.
+// back when it comes again. The wild chromis, the arrivals on their way, the characters of the maps.
 class ChunkEntities {
 public:
 	ChunkEntities(CustomEntityManager& entityManager, WorldState& worldState);

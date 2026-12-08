@@ -11,7 +11,7 @@
 #include "../../World/WorldState.h"
 #include "BattleSystem.h"
 
-BondSystem::BondSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, BattleSystem& battle) :
+BondSystem::BondSystem(ska::EntityManager& em, CreatureGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, BattleSystem& battle) :
 	OfFighters(em),
 	SubObserver<ska::InputKeyEvent>(std::bind(&BondSystem::onKeyInputEvent, this, std::placeholders::_1), ged),
 	m_entities(em),
@@ -155,9 +155,9 @@ void BondSystem::start(int skillIndex) {
 	cinematic = BondCinematic{};
 	cinematic.active = true;
 	cinematic.user = m_stage.player;
-	cinematic.pokemon = data.exists("Description name") ? data.get<std::string>("Description name") : "?";
+	cinematic.creature = data.exists("Description name") ? data.get<std::string>("Description name") : "?";
 	cinematic.skill = skill.name;
-	cinematic.line = m_worldState.getBattleRules().line("bond", cinematic.pokemon, cinematic.skill, 0, ska::NumberUtils::random(0, 999));
+	cinematic.line = m_worldState.getBattleRules().line("bond", cinematic.creature, cinematic.skill, 0, ska::NumberUtils::random(0, 999));
 	m_stage.bond = 0;
 	m_stage.hitStop(BondCinematic::Release);
 	m_stage.sound(BattleSound::BondStart);
@@ -224,7 +224,7 @@ void BondSystem::refresh(unsigned int ellapsedTime) {
 			} else if (m_silent || m_stage.bondCall <= ellapsedTime) {
 				close();
 			} else {
-				// (A skill asked while the Pokemon cannot : told, the call goes on)
+				// (A skill asked while the chromis cannot : told, the call goes on)
 				if (m_chosen >= 0) {
 					MarkText(m_entities, m_stage, m_stage.player, m_worldState.getBattleRules().mark("notNow"), 2);
 				}
@@ -251,7 +251,7 @@ void BondSystem::refresh(unsigned int ellapsedTime) {
 		}
 		return;
 	}
-	// The cut-in slides in (GUIBattle::renderCinematic), then the ring closes on the Pokemon
+	// The cut-in slides in (GUIBattle::renderCinematic), then the ring closes on the chromis
 	const auto before = cinematic.time;
 	cinematic.time += ellapsedTime;
 	const auto reached = [&](unsigned int time) { return before < time && cinematic.time >= time; };

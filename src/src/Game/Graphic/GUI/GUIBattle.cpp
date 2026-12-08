@@ -119,7 +119,7 @@ const std::string& GUIBattle::name(ska::EntityId entity) const {
 	if (found == m_names.end()) {
 		const auto& bc = m_entities.getComponent<BattleComponent>(entity);
 		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(bc.monster) + ".ini" };
-		// A wild Pokemon of a grade : its grade after its name (Mobs/Grade.h)
+		// A wild chromis of a grade : its grade after its name (Mobs/Grade.h)
 		auto label = data.exists("Description name") ? data.get<std::string>("Description name") : std::string{ "?" };
 		if (bc.grade > 0) {
 			const auto& grade = m_worldState->getBattleRules().gradeName(GradeName(static_cast<Grade>(bc.grade)));
@@ -431,7 +431,7 @@ void GUIBattle::feedFighter(const std::string& key, ska::EntityId entity) {
 	model.set(key + ".shake", state.barShake > 0 ? static_cast<float>(static_cast<int>((state.barShake / 25) % 2 == 0 ? 1 : -1) * static_cast<int>(1 + state.barShake / 80)) : 0.F);
 	model.setText(key + ".name", name(entity));
 	model.setText(key + ".level", m_worldState->getBattleRules().panelLevel(bc.level, state.captured, state.knockedOut));
-	// A wild Pokemon of a species already caught (the Carnet) : the little ball beside its level, as in the official games
+	// A wild chromis of a species already caught (the Carnet) : the little ball beside its level, as in the official games
 	model.set(key + ".caught", !state.player && m_worldState->getCarnet().stage(bc.monster) == Carnet::Stage::Caught ? 1.F : 0.F);
 	const auto maxHp = static_cast<float>(std::max(1, bc.maxHp));
 	const auto hp = std::max(0.F, static_cast<float>(bc.hp));
@@ -526,7 +526,7 @@ void GUIBattle::layOut() {
 	const auto& item = m_stage.itemSlot;
 	const auto label = played && item.item >= 0 ? item.name + " x" + std::to_string(item.amount) : std::string{};
 	signature += (played ? "played " : "") + label;
-	// Another Pokemon came in : its name
+	// Another creature came in : its name
 	if (m_serial != m_stage.playerSerial) {
 		m_serial = m_stage.playerSerial;
 		m_names.erase(m_stage.player);
@@ -637,7 +637,7 @@ void GUIBattle::renderMarks(ska::Renderer& renderer) const {
 	for (const auto& mark : m_stage.marks()) {
 		const auto position = toScreen(mark.position);
 		if (mark.kind == BattleMark::Kind::Ghost) {
-			// The Pokemon as it is drawn, bluish and fading, where it was
+			// The chromis as it is drawn, bluish and fading, where it was
 			const auto entity = static_cast<ska::EntityId>(mark.value);
 			if (!visible(entity)) {
 				continue;
@@ -741,7 +741,7 @@ void GUIBattle::renderMarks(ska::Renderer& renderer) const {
 
 void GUIBattle::renderWorldOverlay(ska::Renderer& renderer) const {
 	const auto canvas = Ui::Canvas{ renderer };
-	// The arrow over the Pokemon of the player
+	// The arrow over the chromis of the player
 	if (visible(m_stage.player) && m_stage.phase() == BattlePhase::Fight) {
 		const auto drawn = sprite(m_stage.player);
 		const auto bob = static_cast<int>(3.F * std::sin(static_cast<float>(m_time) / 140.F));
@@ -765,7 +765,7 @@ void GUIBattle::renderWorldOverlay(ska::Renderer& renderer) const {
 				continue;
 			}
 			const auto drawn = sprite(entity);
-			// The feet of the Pokemon in its frame (Sprites/Charsets : 64 of 72 pixels, tools/assets/align_feet.py), its body
+			// The feet of the chromis in its frame (Sprites/Charsets : 64 of 72 pixels, tools/assets/align_feet.py), its body
 			const auto feet = ska::Point<float>{ static_cast<float>(drawn.position.x) + static_cast<float>(drawn.width) / 2.F,
 				static_cast<float>(drawn.position.y) + static_cast<float>(drawn.height) * 64.F / 72.F };
 			const auto body = static_cast<float>(drawn.height) * 0.45F;
@@ -818,7 +818,7 @@ void GUIBattle::feedOutro() {
 		ratio = outro.progressAfter;
 	}
 
-	model.setText("name", outro.pokemon + "  N. " + std::to_string(level));
+	model.setText("name", outro.creature + "  N. " + std::to_string(level));
 	model.set("experience", std::clamp(ratio, 0.F, 1.F));
 	// A level won : it pops over the card
 	model.set("level", level > outro.levelBefore ? 1.F : 0.F);
@@ -881,7 +881,7 @@ void GUIBattle::renderCinematic(ska::Renderer& renderer) const {
 		canvas.text(Upper(cinematic.skill), Style(40, gold, true, 1.F, alpha), 170 - slide, bandY + 52, Ui::Align::Left);
 	}
 
-	// The ring closes on the Pokemon : F when it reaches the inner ring
+	// The ring closes on the chromis : F when it reaches the inner ring
 	if (visible(cinematic.user) && t >= static_cast<float>(BondCinematic::RingStart) && !cinematic.released) {
 		const auto drawn = sprite(cinematic.user);
 		const auto zoom = m_camera.getZoom();
@@ -1001,7 +1001,7 @@ void GUIBattle::renderEvolution(ska::Renderer& renderer) const {
 	const auto cx = w / 2.F;
 	const auto cy = h * 0.46F;
 
-	// The night falls on the battle ; rays of light turn around the Pokemon
+	// The night falls on the battle ; rays of light turn around the chromis
 	const auto dark = clamp01(t / 500.F);
 	canvas.fill(Theme::color("night", byte(235.F * dark)), ska::Rectangle{ 0, 0, screen.x, screen.y });
 	renderer.setRenderDrawBlendMode(SDL_BLENDMODE_BLEND);
@@ -1030,7 +1030,7 @@ void GUIBattle::renderEvolution(ska::Renderer& renderer) const {
 	}
 	renderer.setRenderDrawBlendMode(SDL_BLENDMODE_NONE);
 
-	// The Pokemon : facing the player (the front of its sheet), big. It turns white, the two forms alternate faster and
+	// The chromis : facing the player (the front of its sheet), big. It turns white, the two forms alternate faster and
 	// faster, a flash, the new form
 	auto shown = evolution.from;
 	auto flash = 0.F;

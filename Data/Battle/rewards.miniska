@@ -1,10 +1,10 @@
-# The rewards of a battle, asked when it ends (they cannot wait) : what the Pokemon of the player wins. The place of the
+# The rewards of a battle, asked when it ends (they cannot wait) : what the chromis of the player wins. The place of the
 # rewards to come (money, items dropped).
 Rules = import "wd:Data/Battle/rules"
 
-# The experience won by a Pokemon of the player : for each wild Pokemon K.O. ("dropped" : [Experience] level_1_exp_dropped
-# of its data, "levels" : its level), the experience rule (rules.miniska : "own" the level of this Pokemon), shared as in
-# the first games between the Pokemon of the player that fought it and stood as it fell ("shares" : how many, 0 : this one
+# The experience won by a chromis of the player : for each wild chromis K.O. ("dropped" : [Experience] level_1_exp_dropped
+# of its data, "levels" : its level), the experience rule (rules.miniska : "own" the level of this chromis), shared as in
+# the first games between the chromis of the player that fought it and stood as it fell ("shares" : how many, 0 : this one
 # did not, nothing). "won", "fled" : the result
 experience = function(dropped: int[], levels: int[], shares: int[], own: int, won: bool, fled: bool) : int do
 	total = 0
@@ -18,7 +18,7 @@ experience = function(dropped: int[], levels: int[], shares: int[], own: int, wo
 	return total
 end
 
-# The experience of a wild Pokemon K.O. of a grade (Data/Battle/encounters.miniska grades) : percent of the experience
+# The experience of a wild chromis K.O. of a grade (Data/Battle/encounters.miniska grades) : percent of the experience
 gradeExperience = function(grade: string) : int do
 	return match grade
 		when "leader" then 150
@@ -29,9 +29,9 @@ gradeExperience = function(grade: string) : int do
 	end
 end
 
-# What a wild Pokemon of a grade K.O. leaves (the strongest of the battle ; "roll" : 0 .. 99) : item, amount, item,
-# amount..., then the money (the items : Data/Items, 0 Potion, 1 Super Potion, 2 Pokeball). Nothing for an ordinary one.
-# The coins of a fight won, whatever it was : from the experience it gave (a stronger Pokemon gives more), "roll" 0 .. 99
+# What a wild chromis of a grade K.O. leaves (the strongest of the battle ; "roll" : 0 .. 99) : item, amount, item,
+# amount..., then the money (the items : Data/Items, 0 Potion, 1 Super Potion, 2 capture item). Nothing for an ordinary one.
+# The coins of a fight won, whatever it was : from the experience it gave (a stronger creature gives more), "roll" 0 .. 99
 coins = function(experience: int, roll: int) : int do
 	value = 15 + experience / 4 + roll / 5
 	if value > 400
@@ -66,12 +66,12 @@ loot = function(grade: string, roll: int, outdoors: bool) : int[] do
 	return [0]
 end
 
-# Jackpot : the coins a hit of the Pokemon of the player scatters ("level" : its level), picked up after the battle
+# Jackpot : the coins a hit of the chromis of the player scatters ("level" : its level), picked up after the battle
 scattered = function(level: int) : int do
 	return 2 * level
 end
 
-# Implore : what the Pokemon of the player takes from a wild Pokemon of a grade it hits, once (an item of Data/Items, 0 Potion, 1 Super
+# Implore : what the chromis of the player takes from a wild chromis of a grade it hits, once (an item of Data/Items, 0 Potion, 1 Super
 # Potion ; -1 : it held nothing), "roll" 0 .. 99. Its loot stays
 snatch = function(grade: string, roll: int) : int do
 	if grade == "ordinary"

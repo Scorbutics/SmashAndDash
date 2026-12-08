@@ -16,7 +16,7 @@
 #include "../FighterComponent.h"
 #include "../../Mobs/Grade.h"
 
-BattleSystem::BattleSystem(CustomEntityManager& em, PokemonGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, unsigned int blockSize) :
+BattleSystem::BattleSystem(CustomEntityManager& em, CreatureGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, unsigned int blockSize) :
 	OfFighters(em),
 	SubObserver<ska::InputKeyEvent>(std::bind(&BattleSystem::onKeyInputEvent, this, std::placeholders::_1), ged),
 	m_customEM(em),
@@ -83,7 +83,7 @@ bool BattleSystem::skillReady(unsigned int index, ska::EntityId from) const {
 
 bool BattleSystem::worthIt(unsigned int index, ska::EntityId from) {
 	const auto& skill = m_componentAccessor.get<SkillsHolderComponent>(from).skills[index];
-	// (Téléport : the AI of a wild Pokemon only, the autoplay never flees)
+	// (Téléport : the AI of a wild chromis only, the autoplay never flees)
 	if (skill.teleport) {
 		return !m_componentAccessor.get<FighterComponent>(from).player;
 	}
@@ -197,7 +197,7 @@ bool BattleSystem::useSkill(unsigned int index, ska::EntityId from, bool anyway)
 	const auto length = std::sqrt(toOpponent.x * toOpponent.x + toOpponent.y * toOpponent.y);
 	fighter.attackDirection = length < 0.001F ? ska::Point<float>{ 1.F, 0.F } : ska::Point<float>{ toOpponent.x / length, toOpponent.y / length };
 	fighter.aimDistance = length;
-	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " uses its skill " << index
+	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the chromis of the player" : "the wild chromis") << " uses its skill " << index
 		<< " (" << m_componentAccessor.get<SkillsHolderComponent>(from).skills[index].name << ") from " << position.x << ", " << position.y;
 	return true;
 }
@@ -263,7 +263,7 @@ void BattleSystem::decide(ska::EntityId entity, FighterComponent& fighter) {
 		}
 		ready.push_back(skillReadyNow && (skills[index].kind == SkillKind::Self || pixels <= static_cast<double>(skills[index].range)));
 	}
-	// A wild Pokemon : its habit first
+	// A wild chromis : its habit first
 	if (fighter.team != 0 && !asleep && byHabit(entity, fighter, pixels)) {
 		if (fighter.windUp > 0 && fighter.pendingSkill >= 0 && skills[static_cast<std::size_t>(fighter.pendingSkill)].hurts()) {
 			attacked(entity, fighter);
@@ -389,7 +389,7 @@ void BattleSystem::whiff(ska::EntityId entity, FighterComponent& fighter, bool r
 		fighter.recoveryDuration += m_stage.reading.whiff;
 	}
 	MarkText(m_customEM, m_stage, entity, m_rules.mark("miss"), 0);
-	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " missed, open";
+	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the chromis of the player" : "a wild chromis") << " missed, open";
 }
 
 const std::string& BattleSystem::habitOf(ska::EntityId entity, FighterComponent& fighter) {
@@ -402,7 +402,7 @@ const std::string& BattleSystem::habitOf(ska::EntityId entity, FighterComponent&
 			}
 		}
 		fighter.habit = m_rules.habit(bc.attack, bc.defense, setups);
-		SLOG(ska::LogLevel::Info) << "Battle : the wild pokemon is " << fighter.habit;
+		SLOG(ska::LogLevel::Info) << "Battle : the wild chromis is " << fighter.habit;
 	}
 	return fighter.habit;
 }
@@ -459,7 +459,7 @@ void BattleSystem::attacked(ska::EntityId entity, FighterComponent& fighter) {
 		fighter.inRow = 0;
 		fighter.intent = FighterIntent::Retreat;
 		MarkText(m_customEM, m_stage, entity, "...", 0);
-		SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : a wild pokemon catches its breath";
+		SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : a wild chromis catches its breath";
 	}
 }
 
@@ -580,7 +580,7 @@ void BattleSystem::rampage(ska::EntityId entity, FighterComponent& fighter) {
 	if (fighter.rampageLeft > 0) {
 		// Again, by itself (no cooldown)
 		fighter.rampageLeft--;
-		SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " rampages on";
+		SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the chromis of the player" : "a wild chromis") << " rampages on";
 		useSkill(slot, entity, true);
 		return;
 	}
@@ -788,7 +788,7 @@ void BattleSystem::startDash(ska::EntityId entity, FighterComponent& fighter) {
 		m_stage.mark(dust);
 	}
 	m_stage.sound(BattleSound::Dash);
-	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon")
+	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the chromis of the player" : "the wild chromis")
 		<< (strike ? " strikes (" : " dashes (") << skill.name << ")";
 }
 
@@ -837,7 +837,7 @@ void BattleSystem::updateDash(ska::EntityId entity, FighterComponent& fighter, u
 		break;
 	case DashAttack::Phase::Strike:
 		if (dash.left == 0) {
-			SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " misses (" << skill.name << ")";
+			SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the chromis of the player" : "the wild chromis") << " misses (" << skill.name << ")";
 			dash = DashAttack{};
 			fighter.recovery = skill.dash.missRecovery;
 			fighter.recoveryDuration = skill.dash.missRecovery;
@@ -895,7 +895,7 @@ bool BattleSystem::dashHit(ska::EntityId entity, FighterComponent& fighter) {
 	if (target == 0) {
 		return false;
 	}
-	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " touches (" << skill.name << ")";
+	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the chromis of the player" : "the wild chromis") << " touches (" << skill.name << ")";
 	auto hit = BattleHit{};
 	hit.attacker = entity;
 	hit.target = target;
@@ -955,7 +955,7 @@ void BattleSystem::contact(unsigned int index, ska::EntityId entity, FighterComp
 	if (!again && fighter.blindMiss) {
 		target = 0;
 	}
-	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " lunges (" << skill.name << "), "
+	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the chromis of the player" : "the wild chromis") << " lunges (" << skill.name << "), "
 		<< static_cast<int>(distance) << " px from its opponent : " << (target != 0 ? "it hits" : "missed");
 	if (target == 0) {
 		// (A next hit of several that finds no one : the others are lost, the first one touched)
@@ -1029,7 +1029,7 @@ void BattleSystem::area(unsigned int index, ska::EntityId entity, FighterCompone
 			}
 		}
 		ApplySkillEffects(m_customEM, m_stage, m_rules, skill, entity, 0);
-		SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " uses " << skill.name << " on itself";
+		SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the chromis of the player" : "a wild chromis") << " uses " << skill.name << " on itself";
 		return;
 	}
 	// Every fighter of the other side in its range, around it (unleashed : wider)
@@ -1082,7 +1082,7 @@ void BattleSystem::area(unsigned int index, ska::EntityId entity, FighterCompone
 		selfOnly.status.clear();
 		ApplySkillEffects(m_customEM, m_stage, m_rules, selfOnly, entity, 0);
 	}
-	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " uses " << skill.name << " around it : " << touched << " touched";
+	SLOG(ska::LogLevel::Debug) << "Battle t=" << m_time << " : " << (fighter.player ? "the chromis of the player" : "a wild chromis") << " uses " << skill.name << " around it : " << touched << " touched";
 }
 
 void BattleSystem::considerDodging(ska::EntityId entity, FighterComponent& fighter) {
@@ -1110,7 +1110,7 @@ void BattleSystem::considerDodging(ska::EntityId entity, FighterComponent& fight
 		if (skill.heavy && !waiting && canAct(entity) && answerHeavy(entity, distanceTo(entity, other), m_rules.clashAnswers(GradeName(static_cast<Grade>(bc.grade)), ska::NumberUtils::random(0, 99)))) {
 			continue;
 		}
-		// A wild Pokemon : its habit first
+		// A wild chromis : its habit first
 		auto habit = -1;
 		if (fighter.team != 0 && followsHabit(entity)) {
 			habit = m_rules.habitDodges(habitOf(entity, fighter), bc.hp * 100 < bc.maxHp * 60,

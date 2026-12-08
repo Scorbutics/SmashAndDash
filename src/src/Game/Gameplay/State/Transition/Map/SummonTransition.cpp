@@ -22,7 +22,7 @@ bool SummonTransition::run(ska::Task&) {
 		m_thrownAt = now;
 		return true;
 	}
-	// Until it opened, and the Pokemon comes out
+	// Until it opened, and the chromis comes out
 	if (!m_entityManager.hasComponent<VesselComponent>(m_ball) || now - m_thrownAt >= MaxDuration) {
 		return false;
 	}

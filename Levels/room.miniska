@@ -1,4 +1,4 @@
-# The rooms of a dungeon that close on the player : its ways out are barred, wild Pokemon come, it opens once they are all beaten (or
+# The rooms of a dungeon that close on the player : its ways out are barred, wild chromis come, it opens once they are all beaten (or
 # the team is). Event under the player, just inside each of its ways (World/Dungeon/Floors.cpp) :
 # Levels/room.miniska, enter, <dungeon>, <room>, <x0>, <y0>, <wilds>, <ways>, (<species>, <level>, <grade>, <x>, <y>) x wilds, (<x>, <y>) x ways.
 # A bar, touched : check, <the same>. (The event adds the blocks of the step after them.) Game variables : <dungeon>_clear_<room>, <dungeon>_wild_<room> (they came), <dungeon>_locked (1 :
@@ -61,7 +61,7 @@ open = function(args: string[]) do
 	Map.shake(120, 1)
 end
 
-# The wild Pokemon of the room, once : aggressive
+# The wild chromis of the room, once : aggressive
 come = function(args: string[]) do
 	if Engine.variable(args[1] + "_wild_" + args[2]) != 0
 		return

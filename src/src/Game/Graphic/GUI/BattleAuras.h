@@ -5,7 +5,7 @@
 
 
 // The animations over a fighter that show its state, drawn the same way in the real time battle (GUIBattle, over the
-// map) and in a clash (ClashArena, its battleground) : from the feet of the Pokemon on the screen and the height of its
+// map) and in a clash (ClashArena, its battleground) : from the feet of the chromis on the screen and the height of its
 // body there (pixels : its drawing is scaled in a clash).
 //   its status   poison : purple bubbles that rise and pop ; burn : flames ; paralysis : sparks that crackle around it ;
 //                sleep : "Z" that rise ; leech : seeds that turn around it, its life drained upwards. Stronger a moment

@@ -2,7 +2,7 @@
 #include "StateGUIMap.h"
 #include "Core/Draw/DrawableContainer.h"
 
-StateGUIMap::StateGUIMap(CustomEntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+StateGUIMap::StateGUIMap(CustomEntityManager& em, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	m_dialogs(em, ged, worldState),
 	m_screen(em, ged, worldState),
 	m_cards(ged, worldState),

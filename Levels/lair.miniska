@@ -3,7 +3,7 @@
 # ChunkEntities::placeTraps) : Levels/lair.miniska, lair, <grade>, <kind>, <pick>, <level>, <x>, <y>, <name> : the guardian on the block
 # (x, y) of the world, its species picked in the table of the kind of its place (Data/Roster/roles.miniska LAIR_CHAMPIONS, LAIR_BOSSES ;
 # worldgen LairKinds, LairPicks : the world names no species) ; Levels/lair.miniska, place, <grade>, <monster>, <level>, <x>, <y>, <name> :
-# that species (the tools). Battle.guardLair : a wild Pokemon of that grade, passive, it stays ; the player walks into it to fight it,
+# that species (the tools). Battle.guardLair : a wild chromis of that grade, passive, it stays ; the player walks into it to fight it,
 # there until it is beaten (the game variable <name>, set by the battle won : StateFight) ; whatever took it away, it is placed again.
 Engine = import "bind:ska.engine"
 Battle = import "bind:game.battle"

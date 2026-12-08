@@ -422,7 +422,7 @@ STANDING = {"lamp", "fence", "flowerpot", "bench", "bin", "mailbox", "barrel", "
 ANIMATED_BASE = {"lamphead": 1, CAMPFIRE_CELL: 0, "fountain_0_0": 1, "fountain_1_0": 1, "fountain_0_1": 0,
                  "fountain_1_1": 0}
 # The properties of the tiles for the game (the bits of the red of the .prop of the chipsets : ska TileProperties
-# bitMask, 1 is the water of the engine) : HIDEOUT, a wild Pokemon may come out of it (a bin, a bush, a trunk... : the
+# bitMask, 1 is the water of the engine) : HIDEOUT, a wild chromis may come out of it (a bin, a bush, a trunk... : the
 # scripts read it, Data/Battle/arrivals.miniska) ; GRASS, tall grass (the legs of a character in it are not drawn :
 # TallGrassSystem ; a Bulbizarre hides in it) ; CANOPY, the leaves of a tree, its top rows too (a Chenipan drops from
 # them, onto a block with no leaves over it) ; ROCK, a

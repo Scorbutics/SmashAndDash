@@ -1,10 +1,10 @@
-# Status rules : the battle asks these functions (they cannot wait) when a skill touches a Pokemon, when a Pokemon uses a
+# Status rules : the battle asks these functions (they cannot wait) when a skill touches a chromis, when a chromis uses a
 # skill, when it is hit. The statuses : "none", "poison", "burn", "paralysis", "sleep", "leech", "freeze" (it cannot act, a hit
 # breaks the ice), "confusion" (its skills fail sometimes, it hurts itself), "bind" (held : it cannot move, it hurts) (they
 # last), "flinch" (a short stun, at once) ; "guard" is the shield of a skill on its user (not a status). The dice are rolled by the battle
 # and given here (a roll : the replays of a battle stay the same).
 
-# The statuses that last (one at a time on a Pokemon)
+# The statuses that last (one at a time on a chromis)
 Lasting = ["poison", "burn", "paralysis", "sleep", "leech", "freeze", "confusion", "bind"]
 # The statuses that hurt over time : every "tickPeriod" milliseconds (0 : never), "tickDamage" hit points
 Hurting = ["poison", "burn", "leech", "bind"]
@@ -104,7 +104,7 @@ failOdds = function(status: string) : int do
 	end
 end
 
-# A skill failed by its status hurts the Pokemon (hit points, of its "maxHp") : confused, it hits itself
+# A skill failed by its status hurts the chromis (hit points, of its "maxHp") : confused, it hits itself
 failHurts = function(status: string, maxHp: int) : int do
 	if status != "confusion"
 		return 0
@@ -120,7 +120,7 @@ stops = function(status: string) : bool do
 	return status == "sleep" || status == "freeze"
 end
 
-# The attack of a Pokemon (percents) for a skill : a burn halves the physical attacks
+# The attack of a chromis (percents) for a skill : a burn halves the physical attacks
 attackPercent = function(status: string, special: bool) : int do
 	if status == "burn" && !special
 		return 50
@@ -128,7 +128,7 @@ attackPercent = function(status: string, special: bool) : int do
 	return 100
 end
 
-# A hit wakes a sleeping Pokemon up, breaks the ice of a frozen one
+# A hit wakes a sleeping creature up, breaks the ice of a frozen one
 wakes = function(status: string, damage: int) : bool do
 	return stops(status) && damage > 0
 end

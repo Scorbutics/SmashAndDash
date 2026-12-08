@@ -136,7 +136,7 @@ void FishingView::render(Ui::Canvas& canvas) {
 		floatY = waterY + line->dip() * 9.F;
 	}
 
-	// The Pokemon out of the water : the line goes to it
+	// The chromis out of the water : the line goes to it
 	const auto leap = line->leap();
 	auto endX = floatX, endY = floatY - 3.F;
 	if (leap >= 0.F && line->plan().species > 0) {

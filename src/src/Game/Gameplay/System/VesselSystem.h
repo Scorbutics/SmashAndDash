@@ -5,7 +5,7 @@
 #include "Graphic/GraphicComponent.h"
 #include "Graphic/AnimatedTexture.h"
 
-// The pokeballs of the battles (VesselComponent) : the flight on its arc (the ball spins), the bounce where it lands,
+// The capture items of the battles (VesselComponent) : the flight on its arc (the ball spins), the bounce where it lands,
 // the opening (the open ball and a burst of light that grows and fades), or its return in the hands of the trainer ;
 // a capture : it shakes, then it clicks or opens.
 // Its pictures, its look : the capture style (Capture/CaptureStyle : thrown on an arc, or painted on its target).
@@ -15,13 +15,13 @@ public:
 	VesselSystem& operator=(const VesselSystem&) = delete;
 	~VesselSystem() override = default;
 
-	// A pokeball thrown from a point on the ground to another (world pixels) : its entity. "returning" : the recall (it
+	// A capture item thrown from a point on the ground to another (world pixels) : its entity. "returning" : the recall (it
 	// disappears at the end)
 	static ska::EntityId Throw(ska::EntityManager& entityManager, ska::Point<float> from, ska::Point<float> to, bool returning);
 
 	static constexpr unsigned int BounceDuration = 220;
 	static constexpr unsigned int OpenDuration = 650;
-	// A capture : the ball still while the Pokemon goes in, each shake, the click before it fades
+	// A capture : the ball still while the chromis goes in, each shake, the click before it fades
 	static constexpr unsigned int ShakeDelay = 500;
 	static constexpr unsigned int ShakeDuration = 700;
 	static constexpr unsigned int CaughtDuration = 900;

@@ -146,7 +146,7 @@ namespace worldgen {
 		bool onRoad(int x, int y);
 		bool nearRoad(int x, int y, int limit = 2);
 
-		// The level of the zone of a chunk (its wild Pokemon) : 2 .. 100
+		// The level of the zone of a chunk (its wild chromis) : 2 .. 100
 		int zoneLevel(int cx, int cy);
 		static constexpr int ZoneSpread = 2;
 

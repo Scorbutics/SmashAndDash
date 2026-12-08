@@ -1,4 +1,4 @@
-# The cards of the map (MapCards) : the first Pokemon of the team (-1 : none). Their keys are the pages of the menu they open
+# The cards of the map (MapCards) : the first chromis of the team (-1 : none). Their keys are the pages of the menu they open
 Screen = import "bind:game.screen"
 Ui = import "wd:Data/Ui/ui"
 

@@ -57,7 +57,7 @@ CaptureRoll RollCapture(ska::EntityManager& entities, WorldState& worldState, sk
 	result.roll = ska::NumberUtils::random(0, 99);
 	result.caught = result.roll < result.chance;
 	result.shakes = result.caught ? 3 : (result.roll - result.chance < 15 ? 2 : (result.roll - result.chance < 40 ? 1 : 0));
-	SLOG_STATIC(ska::LogLevel::Info, BattleItemsLog) << "Battle : a pokeball at the wild pokemon " << bc.monster << " (chance " << result.chance << "%, roll " << result.roll << ")";
+	SLOG_STATIC(ska::LogLevel::Info, BattleItemsLog) << "Battle : a capture item at the wild chromis " << bc.monster << " (chance " << result.chance << "%, roll " << result.roll << ")";
 	return result;
 }
 
@@ -66,7 +66,7 @@ bool RoomForAnother(WorldState& worldState) {
 	return Team{ save }.size() < Team::MaxSize || Team::Box(save).size() < Team::BoxSize;
 }
 
-void CaptureFighter(ska::EntityManager& entities, PokemonGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, ska::EntityId target) {
+void CaptureFighter(ska::EntityManager& entities, CreatureGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, ska::EntityId target) {
 	auto& fighter = entities.getComponent<FighterComponent>(target);
 	const auto& bc = entities.getComponent<BattleComponent>(target);
 	fighter.captured = true;
@@ -89,5 +89,5 @@ void CaptureFighter(ska::EntityManager& entities, PokemonGameEventDispatcher& ge
 	stage.captured = true;
 	stage.capturedName = data.exists("Description name") ? data.get<std::string>("Description name") : std::string{ "?" };
 	stage.sound(BattleSound::Status);
-	SLOG_STATIC(ska::LogLevel::Info, BattleItemsLog) << "Battle : the wild pokemon " << bc.monster << " is captured, level " << bc.level << ", " << member.hp << " hit points";
+	SLOG_STATIC(ska::LogLevel::Info, BattleItemsLog) << "Battle : the wild chromis " << bc.monster << " is captured, level " << bc.level << ", " << member.hp << " hit points";
 }

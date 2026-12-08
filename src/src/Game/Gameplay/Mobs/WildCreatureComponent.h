@@ -5,9 +5,9 @@
 #include "../Control/GridMovementComponent.h"
 #include "Grade.h"
 
-// A wild Pokemon on the map (MobSpawner) : its attitude towards the player, decided when it appears
-// (Data/Battle/encounters.miniska). The battle starts when the trainer and the wild Pokemon touch (FightStartSystem).
-struct WildPokemonComponent {
+// A wild chromis on the map (MobSpawner) : its attitude towards the player, decided when it appears
+// (Data/Battle/encounters.miniska). The battle starts when the trainer and the wild chromis touch (FightStartSystem).
+struct WildCreatureComponent {
 	// Aggressive : it charges the player in sight. Fearful : it runs away from the player. Passive : it wanders.
 	enum class Attitude { Passive, Aggressive, Fearful };
 	Attitude attitude = Attitude::Passive;
@@ -38,23 +38,23 @@ struct WildPokemonComponent {
 
 // Its walk towards the player (GridMovementComponent::reaction) for an attitude : it charges or runs away, a block in "step"
 // milliseconds, when it sees the trainer within "sight" blocks (Data/Battle/encounters.miniska : WorldState::react)
-inline void ReactToPlayer(GridMovementComponent& grid, WildPokemonComponent::Attitude attitude, ska::EntityId trainer, unsigned int step, int sight) {
+inline void ReactToPlayer(GridMovementComponent& grid, WildCreatureComponent::Attitude attitude, ska::EntityId trainer, unsigned int step, int sight) {
 	grid.reaction = GridMovementComponent::Reaction::None;
 	grid.reactTo = trainer;
-	if (attitude == WildPokemonComponent::Attitude::Passive) {
+	if (attitude == WildCreatureComponent::Attitude::Passive) {
 		return;
 	}
-	grid.reaction = attitude == WildPokemonComponent::Attitude::Aggressive ? GridMovementComponent::Reaction::Approach : GridMovementComponent::Reaction::Avoid;
+	grid.reaction = attitude == WildCreatureComponent::Attitude::Aggressive ? GridMovementComponent::Reaction::Approach : GridMovementComponent::Reaction::Avoid;
 	grid.sight = sight;
 	grid.reactStep = step;
 }
 
-inline const char* AttitudeName(WildPokemonComponent::Attitude attitude) {
+inline const char* AttitudeName(WildCreatureComponent::Attitude attitude) {
 	switch (attitude) {
-	case WildPokemonComponent::Attitude::Aggressive: return "aggressive";
-	case WildPokemonComponent::Attitude::Fearful: return "fearful";
+	case WildCreatureComponent::Attitude::Aggressive: return "aggressive";
+	case WildCreatureComponent::Attitude::Fearful: return "fearful";
 	default: return "passive";
 	}
 }
 
-SKA_DECLARE_COMPONENT(WildPokemonComponent);
+SKA_DECLARE_COMPONENT(WildCreatureComponent);

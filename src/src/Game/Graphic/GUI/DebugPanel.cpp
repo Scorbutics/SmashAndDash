@@ -17,7 +17,7 @@ namespace {
 	}
 }
 
-DebugPanel::DebugPanel(PokemonGameEventDispatcher& ged, WorldState& worldState) :
+DebugPanel::DebugPanel(CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	ska::SubObserver<ska::DebugGUIEvent>(std::bind(&DebugPanel::onDebug, this, std::placeholders::_1), ged),
 	ska::SubObserver<ska::InputKeyEvent>(std::bind(&DebugPanel::onKey, this, std::placeholders::_1), ged),
 	m_worldState(worldState),

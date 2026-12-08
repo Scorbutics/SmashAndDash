@@ -194,7 +194,7 @@ file(GLOB AGENT_SCRIPTS CONFIGURE_DEPENDS ${GAME_ROOT_DIR}/tools/agent/*.miniska
 list(APPEND GAME_SCRIPTS ${AGENT_SCRIPTS})
 # The steps of the battles : a script started by the battle (BattleDirectorSystem)
 list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Battle/steps.miniska)
-# The arrivals of the wild Pokemon flying in or out of a hideout : a script started by the spawner (WorldState)
+# The arrivals of the wild chromis flying in or out of a hideout : a script started by the spawner (WorldState)
 list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Battle/arrivals.miniska)
 # The turns as in the classic battles : started by ClashSystem
 list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Battle/turn.miniska)

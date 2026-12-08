@@ -188,7 +188,7 @@ bench = function(names: string[], relay: bool) : bool do
 	return true
 end
 
-# The bond of the trainer and its Pokemon, under the panel of the player
+# The bond of the trainer and its chromis, under the panel of the player
 bond = function() : bool do
 	box = Screen.panel(0, "scrap", 24, 255, 8, PanelH + 8, 236, 36)
 	Screen.bindShown(box, "bond.filling")

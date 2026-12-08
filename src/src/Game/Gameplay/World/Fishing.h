@@ -9,7 +9,7 @@
 //   the cast : the rod back over the head, swung forward ; the float flies to the water and lands, a ring around it
 //   the wait : it floats, bobbing ; a nibble dips it a little, a small ring (the action key then : too early)
 //   the bite : pulled under, a splash, a "!" over the trainer : a moment to press the action key
-//   struck in time : the rod up, the line taut, the Pokemon leaps out of the water at the float and falls back in (then the battle)
+//   struck in time : the rod up, the line taut, the chromis leaps out of the water at the float and falls back in (then the battle)
 //   else (too early, too late, nothing bit, given up with the back key) : the line reeled in, the float back to the rod
 namespace fishing {
 	// The columns of the trainer's sheet (tools/render3d/scenes/hero_fish.js POSES)
@@ -39,13 +39,13 @@ namespace fishing {
 	// The float leaves the rod (the swing), lands on the water
 	constexpr unsigned int FlightStart = 380;
 	constexpr unsigned int NibbleTime = 280;
-	// The Pokemon jumps out (after the strike), falls back in
+	// The chromis jumps out (after the strike), falls back in
 	constexpr unsigned int LeapOut = 250;
 	constexpr unsigned int LeapTime = 1250;
 	constexpr unsigned int ReelTime = 600;
 	// How long a ring is seen
 	constexpr unsigned int RingLife = 1000;
-	// How high the float flies, how high the Pokemon leaps (blocks)
+	// How high the float flies, how high the chromis leaps (blocks)
 	constexpr float CastArc = 1.3F;
 	constexpr float LeapArc = 1.5F;
 
@@ -203,7 +203,7 @@ namespace fishing {
 			return m_phase == Phase::Bite ? static_cast<int>(m_age) : -1;
 		}
 
-		// The Pokemon out of the water : 0 .. 1 along its jump (-1 : not out)
+		// The chromis out of the water : 0 .. 1 along its jump (-1 : not out)
 		float leap() const {
 			if (m_phase != Phase::Leap || m_age < LeapOut) {
 				return -1.F;

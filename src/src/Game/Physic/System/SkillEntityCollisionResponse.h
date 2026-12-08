@@ -1,5 +1,5 @@
 #pragma once
-#include "../../Gameplay/PokemonGameEventDispatcher.h"
+#include "../../Gameplay/CreatureGameEventDispatcher.h"
 #include "Base/Patterns/SubObserver.h"
 #include "Base/Values/MovableNonCopyable.h"
 #include "Core/ECS/EntityManager.h"
@@ -12,13 +12,13 @@ class SkillEntityCollisionResponse :
 	public ska::MovableNonCopyable,
 	public ska::SubObserver<ska::CollisionEvent> {
 public:
-	SkillEntityCollisionResponse(PokemonGameEventDispatcher& ged, ska::EntityManager& entityManager);
+	SkillEntityCollisionResponse(CreatureGameEventDispatcher& ged, ska::EntityManager& entityManager);
 	~SkillEntityCollisionResponse() = default;
 
 private:
 	bool onCollisionEvent(ska::CollisionEvent& e);
 
-	PokemonGameEventDispatcher& m_ged;
+	CreatureGameEventDispatcher& m_ged;
 	ska::EntityManager& m_entityManager;
 
 };

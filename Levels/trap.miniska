@@ -16,7 +16,7 @@ Soon = 600
 Wave = 160
 # A block of the way of a glider (ms)
 Pace = 420
-# What being touched costs to the first Pokemon able to fight (percents of its hit points, never the last one)
+# What being touched costs to the first chromis able to fight (percents of its hit points, never the last one)
 Cost = 12
 
 turn = function(seed: int, line: int) : int do

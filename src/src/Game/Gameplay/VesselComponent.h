@@ -4,10 +4,10 @@
 #include "Core/ECS/ECSDefines.h"
 #include "Core/Point.h"
 
-// A pokeball thrown (VesselSystem) : from a point on the ground to another, over an arc. Thrown out, it bounces where
-// it lands and opens (a burst of light : the Pokemon comes out). Thrown back ("returning" : the recall of a Pokemon), it
-// disappears in the hands of the trainer. Thrown at a wild Pokemon ("capture") : it lands, shakes "shakes" times, then it
-// is "caught" (the ball clicks, glows and fades) or it opens (the Pokemon breaks free).
+// A capture item thrown (VesselSystem) : from a point on the ground to another, over an arc. Thrown out, it bounces where
+// it lands and opens (a burst of light : the chromis comes out). Thrown back ("returning" : the recall of a chromis), it
+// disappears in the hands of the trainer. Thrown at a wild chromis ("capture") : it lands, shakes "shakes" times, then it
+// is "caught" (the ball clicks, glows and fades) or it opens (the chromis breaks free).
 class VesselComponent {
 public:
 	enum class State { Flying, Bouncing, Shaking, Caught, Open, Gone };
@@ -27,7 +27,7 @@ public:
 	// The burst of light of the opening (an entity)
 	std::optional<ska::EntityId> burst;
 
-	// It landed and opened : the Pokemon comes out
+	// It landed and opened : the chromis comes out
 	bool opened() const { return state == State::Open || state == State::Gone; }
 	// Its course is over (opened and faded, or back in the hands of the trainer)
 	bool done() const { return state == State::Gone; }

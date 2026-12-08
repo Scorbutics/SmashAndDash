@@ -1,12 +1,12 @@
-# The encounters with the wild Pokemon, asked by the map (they cannot wait). The dice are rolled by the game with the
-# sizes given here (the replays stay the same). A battle starts when the trainer and a wild Pokemon touch : one walks
+# The encounters with the wild chromis, asked by the map (they cannot wait). The dice are rolled by the game with the
+# sizes given here (the replays stay the same). A battle starts when the trainer and a wild chromis touch : one walks
 # into the other.
 Math = import "bind:std.native.math"
 Roles = import "wd:Data/Roster/roles"
 
-# The attitude of a wild Pokemon on the map, decided when it appears : "aggressive" (it charges the player in sight),
+# The attitude of a wild chromis on the map, decided when it appears : "aggressive" (it charges the player in sight),
 # "fearful" (it runs away from the player), "passive" (it wanders, the player walks into it to fight). "level" : its
-# level, "teamLevel" : the level of the first Pokemon of the team able to fight, "roll" : 0 .. 99.
+# level, "teamLevel" : the level of the first chromis of the team able to fight, "roll" : 0 .. 99.
 # Stronger than the team : more often aggressive ; weaker : more often fearful. "place" : where it appears (WorldState::Place : 0 the
 # valley, calmer ; 1 a land ; 2 the Beyond, fiercer ; 3 a Blank island, 4 a blank hole, very hostile).
 Valley = 0
@@ -42,12 +42,12 @@ flee = function(dungeon: bool, trainer: bool, asked: bool) : bool do
 	return asked && dungeon == false && trainer == false
 end
 
-# The villages are safe : no wild Pokemon appears in one nor walks in, nor this many blocks around the box of its buildings and yards
+# The villages are safe : no wild chromis appears in one nor walks in, nor this many blocks around the box of its buildings and yards
 villageMargin = function() : int do
 	return 4
 end
 
-# The wild Pokemon is not alone : 1 time in "groupOdds", "groupSize" others of its kind join it when the battle starts
+# The wild chromis is not alone : 1 time in "groupOdds", "groupSize" others of its kind join it when the battle starts
 # (0 : never ; the packs on the map replace them : "pack")
 groupOdds = function() : int do
 	return 0
@@ -57,7 +57,7 @@ groupSize = function() : int do
 	return 1
 end
 
-# The level of a companion : the level of the wild Pokemon, give or take "levelSpread" (the offset is rolled)
+# The level of a companion : the level of the wild chromis, give or take "levelSpread" (the offset is rolled)
 levelSpread = function() : int do
 	return 1
 end
@@ -70,7 +70,7 @@ companionLevel = function(level: int, offset: int) : int do
 	return value
 end
 
-# How a wild Pokemon arrives on the map : "fly" (it flies in from out of the screen and lands on a free block near the
+# How a wild chromis arrives on the map : "fly" (it flies in from out of the screen and lands on a free block near the
 # player, it flies away after a while), "hideout" (it comes out of a hideout near the player : a bin, a bush, a log, a
 # trunk), "grass" (out of tall grass), "water" (out of the water), "swim" (it surfaces in the water and stays there : the
 # sea, met surfing), "rock" (from behind a rock), "tree" (down from the
@@ -105,7 +105,7 @@ commonness = function(rate: int) : int do
 	return (value * value * 1000 + 32512) / 65025
 end
 
-# How much the Pokemon of a type live in a place (0 .. 100) : the biome (0 meadow, 1 woods, 2 snow, 3 desert, 4 sea), "shore" :
+# How much the chromis of a type live in a place (0 .. 100) : the biome (0 meadow, 1 woods, 2 snow, 3 desert, 4 sea), "shore" :
 # water (or the burrows of a dry bed) in sight
 affinity = function(biome: int, type: string, shore: bool) : int do
 	if type == "Eau"
@@ -152,7 +152,7 @@ habitat = function(biome: int, type1: string, type2: string, rate: int, from: in
 		return 0
 	end
 	best = affinity(biome, type1, shore)
-	# (A Pokemon of the water stays by the water, whatever its other type)
+	# (A chromis of the water stays by the water, whatever its other type)
 	if type1 != "Eau" && type2 != "" && type2 != "Aucun"
 		other = affinity(biome, type2, shore)
 		if other > best
@@ -226,19 +226,19 @@ seasonal = function(monster: int, season: int, roll: int) : int do
 	return monster
 end
 
-# The level of a wild Pokemon on the map : "level" the one its chunk gives (the level of its zone : the generator,
+# The level of a wild chromis on the map : "level" the one its chunk gives (the level of its zone : the generator,
 # Generation/Infinite zoneLevel, it grows slower and slower with the distance to the first village, higher in the
 # mountains, the snow, the desert and the open sea), "distance" its blocks from the village where the game starts (the
-# zone counts it already), "roll" 0 .. 99 (the grades of the wild Pokemon decide the rest)
+# zone counts it already), "roll" 0 .. 99 (the grades of the wild chromis decide the rest)
 wildLevel = function(level: int, distance: int, roll: int) : int do
-	# Around the first village : gentler, a level less (a new game has its first Pokemon at the level 3)
+	# Around the first village : gentler, a level less (a new game has its first chromis at the level 3)
 	if distance < 160
 		return Math.clamp(level - 1, 1, 100)
 	end
 	return Math.clamp(level, 1, 100)
 end
 
-# The lands harder as their masterpieces are done (as the divine beasts of a Zelda) : the levels more of the wild Pokemon of a
+# The lands harder as their masterpieces are done (as the divine beasts of a Zelda) : the levels more of the wild chromis of a
 # land whose masterpiece is not done yet, "done" the masterpieces done in the other lands (0 .. 3 ; the valley, the Beyond and
 # a land whose masterpiece is done : 0). Outdoors (the spawns, the lairs, the zone) and in its dungeons (WorldState::harder)
 HarderLevels = 5
@@ -263,8 +263,8 @@ zoneName = function(level: int) : string do
 	return "Terres légendaires"
 end
 
-# The grades of the wild Pokemon (src/src/Game/Gameplay/Mobs/Grade.h) : "ordinary", "leader" (it leads a pack), "alpha"
-# (rare, stronger), "champion" (the champion of a zone, in its lair), "boss" (a landmark lair). A wild Pokemon that
+# The grades of the wild chromis (src/src/Game/Gameplay/Mobs/Grade.h) : "ordinary", "leader" (it leads a pack), "alpha"
+# (rare, stronger), "champion" (the champion of a zone, in its lair), "boss" (a landmark lair). A wild chromis that
 # appears alone : an alpha one time in "alphaOdds" ("roll" : 0 .. 999), else ordinary ; the leaders, the champions and the
 # bosses come with their packs and their lairs.
 alphaOdds = function() : int do
@@ -339,7 +339,7 @@ pack = function(monster: int, zone: int, teamLevel: int, roll: int, roll2: int) 
 	return 2 + roll2 % (largest - 1)
 end
 
-# How far an aggressive wild Pokemon sees the player (blocks) : farther when it is above the team ("gap" : its level minus the team's), in
+# How far an aggressive wild chromis sees the player (blocks) : farther when it is above the team ("gap" : its level minus the team's), in
 # the Beyond, on a Blank island most of all
 sight = function(gap: int, place: int) : int do
 	far = Math.clamp(5 + gap / 2, 5, 9)
@@ -351,7 +351,7 @@ sight = function(gap: int, place: int) : int do
 	return far
 end
 
-# Running is loud : how much farther (percents) a wild Pokemon sees a trainer who runs, in a zone "gap" levels above its team (the zone
+# Running is loud : how much farther (percents) a wild chromis sees a trainer who runs, in a zone "gap" levels above its team (the zone
 # minus the first able one) : the brake on who rushes to the high places, not their run (WorldState::heardFar)
 heard = function(gap: int) : int do
 	if gap >= 4
@@ -360,7 +360,7 @@ heard = function(gap: int) : int do
 	return 100
 end
 
-# How long the player stays out of the arena to flee (ms) : longer far below the wild Pokemon ("gap" : its level minus the player's one)
+# How long the player stays out of the arena to flee (ms) : longer far below the wild chromis ("gap" : its level minus the player's one)
 fleeTime = function(gap: int) : int do
 	return Math.clamp(1000 + 250 * (gap - 2), 1000, 4000)
 end
@@ -382,7 +382,7 @@ stormOnly = function(species: int) : bool do
 	return Roles.STORM_ONLY.contains(species)
 end
 
-# The homes of the rare species (the design, "Rare Pokemon" : each rare species has a home behind a lock, and stays 10 times rarer
+# The homes of the rare species (the design, "Rare chromis" : each rare species has a home behind a lock, and stays 10 times rarer
 # everywhere else) : the species one of its homes holds ("level" : of its zone), by the kind of home : "bramble" (behind the brambles,
 # Levels/bramble.miniska), "boulder" (the hollow of a cracked boulder), "burrow", "glide", "spirit", "peak" (its cairn), "mine" (a
 # mineshaft, Levels/structure.miniska), "mushrooms" (the cave of the glowing mushrooms : one more from the level 30)
@@ -406,7 +406,7 @@ home = function(kind: string, level: int) : int[] do
 	end
 end
 
-# 10 times rarer away from its home (the wild Pokemon of the open land, "weight" : its weight in its place, habitat) ; not Lippoutou,
+# 10 times rarer away from its home (the wild chromis of the open land, "weight" : its weight in its place, habitat) ; not Lippoutou,
 # whose home is the whole massif of the snows (World/Dungeon/Places peaks : its biome is there only)
 HOMES = ["bramble", "boulder", "burrow", "glide", "spirit", "mine", "mushrooms"]
 away = function(species: int, weight: int) : int do
@@ -436,7 +436,7 @@ baitWeight = function(rate: int, weight: int) : int do
 	return weight
 end
 
-# How a wild Pokemon walks to or from the trainer on the map : the milliseconds of a block. An aggressive one charges a little
+# How a wild chromis walks to or from the trainer on the map : the milliseconds of a block. An aggressive one charges a little
 # faster than the walk of the player (running, the player gets away ; a trainer that cannot run here : a little slower than its
 # walk), a fearful one runs away hesitating (the player can catch it)
 reactStep = function(attitude: string, runs: bool) : int do

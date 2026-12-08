@@ -148,7 +148,7 @@ void Peddlers::walk(const ska::EntityId entity, Route& route, const int wanted, 
 	if (route.late < 300) {
 		grid.wait = 0;
 	}
-	// Something stands in its way (a Pokemon asleep, an object) : it steps past it, where the road is free behind (never past the player)
+	// Something stands in its way (a chromis asleep, an object) : it steps past it, where the road is free behind (never past the player)
 	constexpr auto Patience = 2500u;
 	const auto after = next + (wanted > route.at ? 1 : -1);
 	const auto player = m_worldState.playerPosition();

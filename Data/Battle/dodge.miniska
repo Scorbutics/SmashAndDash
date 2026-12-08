@@ -1,8 +1,8 @@
-# The dodge of the real time battles : each Pokemon has its "souffle", a few pips under its hit points. A dodge costs one ;
+# The dodge of the real time battles : each chromis has its "souffle", a few pips under its hit points. A dodge costs one ;
 # they come back one at a time. A short step : nothing goes through it, only being out of what is painted on the ground
-# saves ; the Pokemon walks on at once. Asked once as a battle starts.
+# saves ; the chromis walks on at once. Asked once as a battle starts.
 
-# The pips of a Pokemon, the milliseconds of battle for one to come back
+# The pips of a chromis, the milliseconds of battle for one to come back
 pips = function() : int do
 	return 2
 end
@@ -28,7 +28,7 @@ cooldown = function() : int do
 	return 600
 end
 
-# A wild Pokemon (the opponent) prepares its attacks this much longer (milliseconds) : the time to see what is painted and
+# A wild chromis (the opponent) prepares its attacks this much longer (milliseconds) : the time to see what is painted and
 # to walk out of it ; the attacks of the player keep their own startup
 warning = function() : int do
 	return 200

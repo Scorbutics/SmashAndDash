@@ -1,4 +1,4 @@
-# The bond between the trainer and its Pokemon (Data/Battle/bond.miniska)
+# The bond between the trainer and its chromis (Data/Battle/bond.miniska)
 Test = import "bind:std.native.test"
 Bond = import "wd:Data/Battle/bond"
 

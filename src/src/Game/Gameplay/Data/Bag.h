@@ -3,7 +3,7 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include "../PokemonGameEventDispatcher.h"
+#include "../CreatureGameEventDispatcher.h"
 
 // Data of an item : Data/Items/<id>.ini (what it does : Data/Items/items.miniska)
 struct ItemData {
@@ -19,7 +19,7 @@ class Bag {
 public:
 	static constexpr int DefaultMoney = 3000;
 
-	explicit Bag(PokemonGameEventDispatcher& ged);
+	explicit Bag(CreatureGameEventDispatcher& ged);
 
 	void load(const std::string& saveName);
 
@@ -43,7 +43,7 @@ public:
 private:
 	void save();
 
-	PokemonGameEventDispatcher& m_ged;
+	CreatureGameEventDispatcher& m_ged;
 	std::string m_saveName;
 	// Never shrinks : an item with no amount left keeps its entry (its line in the save)
 	std::vector<std::pair<int, int>> m_items;

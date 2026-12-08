@@ -13,9 +13,9 @@ class Angler;
 
 // The line of the trainer fishing (World/Angler, World/Fishing.h), over the world, zoomed with it : the line from the tip of its rod
 // (where its sheet draws it : Sprites/Fishing/tips.txt) to the float (Sprites/Fishing/bobber.png ; tools/assets/fishing3d.sh), sagging
-// when slack ; the rings and the drops on the water ; the "!" over the trainer when it bites ; the Pokemon that leaps out of the water
+// when slack ; the rings and the drops on the water ; the "!" over the trainer when it bites ; the chromis that leaps out of the water
 // at the float (its sheet, facing the trainer), its lower part in the water as it comes out and falls back in. Over the characters,
-// under the light of the map ; the "!" over everything, as the marks of the wild Pokemon
+// under the light of the map ; the "!" over everything, as the marks of the wild chromis
 class FishingView {
 public:
 	FishingView(ska::EntityManager& entities, ska::CameraSystem& camera, const Angler& angler);

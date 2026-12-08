@@ -53,7 +53,7 @@ def guardian(g, t):
 
 
 def shore(g, t):
-    """A Pokemon of the water only (Tentacool) charges the trainer standing on the bank (save1's frozen lake in spring, its
+    """A chromis of the water only (Tentacool) charges the trainer standing on the bank (save1's frozen lake in spring, its
     water 14 blocks around) : it comes to the edge of its water, no battle starts (FightStartSystem : met on the water only)."""
     g.speed(4)
     mx, my = S["lake"]
@@ -72,7 +72,7 @@ def shore(g, t):
 
 
 def bank(g, t):
-    """The trainer on the bank steps into a Pokemon of the water only waiting at the edge of its water (save1's lake in spring) : no battle
+    """The trainer on the bank steps into a chromis of the water only waiting at the edge of its water (save1's lake in spring) : no battle
     (it would come out of its water to fight)."""
     g.speed(4)
     mx, my = S["lake"]
@@ -91,7 +91,7 @@ def bank(g, t):
 
 def pushed(g, t):
     """The trainer facing north against the water, a few pixels deeper than their feet stop (a rim of a bank) : the middle of their block is
-    over the water, they are not on it : a Pokemon of the water only they touch starts no battle (WorldState::afloat)."""
+    over the water, they are not on it : a chromis of the water only they touch starts no battle (WorldState::afloat)."""
     g.speed(4)
     mx, my = S["lake"]
     g.set(f"season_{mx // 320}_{my // 320}", 1)

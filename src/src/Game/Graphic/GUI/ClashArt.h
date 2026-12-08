@@ -13,12 +13,12 @@
 // What the files of the clash drawing share (ClashArena.cpp, ClashGround.cpp, ClashBackdrop.cpp, ClashScreens.cpp) : the
 // sizes of the battleground, its easings, its colours and its strokes
 namespace clash {
-	// The blocks kept around the Pokemon of the player (each side), the blocks that break around the clash
+	// The blocks kept around the chromis of the player (each side), the blocks that break around the clash
 	inline constexpr int Radius = 18;
 	inline constexpr float ShatterRadius = 10.F;
 	// The battleground in perspective (as the racing games of the arcades) : the ground from "NearRow" blocks behind the
-	// Pokemon of the player to "FarRow" blocks in front, "SideBlocks" each side ; the camera "CameraHeight" blocks high,
-	// the Pokemon of the player "PlayerDepth" blocks in front of it
+	// Chromis of the player to "FarRow" blocks in front, "SideBlocks" each side ; the camera "CameraHeight" blocks high,
+	// the chromis of the player "PlayerDepth" blocks in front of it
 	inline constexpr int NearRow = -1;
 	inline constexpr int FarRow = 17;
 	inline constexpr int SideBlocks = 22;

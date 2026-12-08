@@ -1,4 +1,4 @@
-# The skills a Pokemon knows in a battle, asked when the battle starts (they cannot wait) : its skills are in its data
+# The skills a chromis knows in a battle, asked when the battle starts (they cannot wait) : its skills are in its data
 # (Data/Monsters/<id>.ini [Skills]), each with the level it is learned at ("levels", in the order of the data).
 # It knows the last ones it learned at its level, "slots" at most.
 

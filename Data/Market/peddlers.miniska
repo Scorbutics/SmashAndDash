@@ -63,7 +63,7 @@ chance = function(kind: int, item: int) : int do
 	end
 end
 
-# The first village (first) : a Potion, a Pokeball, always ; a drop of each tint the trainer knows (a stone never waits on luck)
+# The first village (first) : a Potion, a capture item, always ; a drop of each tint the trainer knows (a stone never waits on luck)
 stock = function(kind: int, i: int, j: int, season: int, first: bool) : int[] do
 	result = []: int
 	[0, 1, 2, 20, 21, 22, 23, 24, 7, 8, 9, 10] | (item) do

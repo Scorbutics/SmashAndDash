@@ -7,7 +7,7 @@ class CustomEntityManager;
 class WorldState;
 
 // A character hops away from another one, block by block in a straight line (at most "blocks", it stops before a wall),
-// and faces it : the wild Pokemon touched by the trainer jumps back, the room of the battle.
+// and faces it : the wild chromis touched by the trainer jumps back, the room of the battle.
 class LeapTransition : public ska::Task {
 public:
 	LeapTransition(CustomEntityManager& em, WorldState& ws, ska::EntityId jumper, ska::EntityId awayFrom, int blocks);

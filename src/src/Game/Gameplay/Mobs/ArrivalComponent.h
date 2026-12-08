@@ -5,16 +5,16 @@
 #include "Core/ECS/Component.h"
 #include "Core/Point.h"
 
-// A wild Pokemon arriving on the map or leaving it (ArrivalSystem) : only a drawing on a path (no physics body : it flies
+// A wild chromis arriving on the map or leaving it (ArrivalSystem) : only a drawing on a path (no physics body : it flies
 // over the trees, it comes out of a bin), from a point to another (the positions of the corners of their blocks), in
-// the air from a height to another. Arrived (Land, Emerge), it becomes a wild Pokemon on its block (WildSpawner::wildArrived) ;
+// the air from a height to another. Arrived (Land, Emerge), it becomes a wild chromis on its block (WildSpawner::wildArrived) ;
 // gone (TakeOff), it is removed. Its shadow stays on the ground, it is sorted by its feet (the depth of the map).
 struct ArrivalComponent {
 	// Land : it flies in from out of the screen and lands ; Emerge : it hops out of a hideout ; Drop : it comes down from
 	// the leaves of a tree on a silk thread ; TakeOff : it flies away
 	enum class Kind { Land, Emerge, Drop, TakeOff };
 	Kind kind = Kind::Land;
-	// What its hideout throws while it rustles (WildPokemonMarks) : leaves (a bush, a bin, tall grass, a tree), dust and
+	// What its hideout throws while it rustles (WildCreatureMarks) : leaves (a bush, a bin, tall grass, a tree), dust and
 	// pebbles (a rock), drops (the water)
 	enum class Effect { Leaves, Dust, Splash };
 	Effect effect = Effect::Leaves;
@@ -29,7 +29,7 @@ struct ArrivalComponent {
 	unsigned int duration = 1000;
 	unsigned int elapsed = 0;
 
-	// The wild Pokemon it becomes (Land, Emerge)
+	// The wild chromis it becomes (Land, Emerge)
 	int monster = 0;
 	int level = 1;
 	// Its walk (the data of the map : 1, it wanders)

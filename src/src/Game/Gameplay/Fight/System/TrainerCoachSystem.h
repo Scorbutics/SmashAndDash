@@ -13,8 +13,8 @@
 class WorldState;
 class BattleRules;
 
-// The trainer of the player during a battle, as in the anime : it follows the fight from behind its Pokemon (out of the
-// way of the attacks, in the arena : on the screen), it faces its Pokemon, and it comments the battle (a speech balloon
+// The trainer of the player during a battle, as in the anime : it follows the fight from behind its chromis (out of the
+// way of the attacks, in the arena : on the screen), it faces its chromis, and it comments the battle (a speech balloon
 // over it : BattleStage::say, drawn by GUIBattle). What it says comes from Data/Battle/lines.miniska, asked when
 // something happens (the start, a skill, a hit, a dodge, an item, a K.O. : BattleStage::cue), never every frame.
 class TrainerCoachSystem : public OfFighters<ska::System<ska::RequiredComponent<FighterComponent, BattleComponent, ska::PositionComponent, ska::HitboxComponent>, ska::PossibleComponent<>>> {
@@ -24,10 +24,10 @@ public:
 	TrainerCoachSystem& operator=(const TrainerCoachSystem&) = delete;
 	~TrainerCoachSystem() override = default;
 
-	// The trainer stays this far behind its Pokemon (blocks), at least this far from the opponent
+	// The trainer stays this far behind its chromis (blocks), at least this far from the opponent
 	static constexpr float Behind = 2.5F;
 	static constexpr float KeepAway = 2.F;
-	// ... and at least this far from its own Pokemon
+	// ... and at least this far from its own chromis
 	static constexpr float Clear = 1.5F;
 	// Its walk (pixels per second), how often it chooses where to stand (ms)
 	static constexpr float Speed = 120.F;
@@ -39,7 +39,7 @@ protected:
 private:
 	// The trainer can stand there (world pixels : its center) : no wall, no water
 	bool walkable(ska::Point<float> point);
-	// Where it stands now : behind its Pokemon, away from the opponent, in the arena (none : it stays)
+	// Where it stands now : behind its chromis, away from the opponent, in the arena (none : it stays)
 	std::optional<ska::Point<float>> plan(ska::EntityId trainer);
 	void walk(ska::EntityId trainer, unsigned int ellapsedTime);
 	// Back where the fight found it
@@ -47,7 +47,7 @@ private:
 	// What the battle did since the last frame : the lines of the trainer
 	void watch();
 	void comment(const std::string& event, const std::string& detail = "");
-	// The bond between the trainer and its Pokemon grows (BattleStage::bond)
+	// The bond between the trainer and its chromis grows (BattleStage::bond)
 	void feel(const std::string& event);
 	const std::string& monsterName();
 

@@ -454,8 +454,8 @@ int BattleRules::rewardExperience(const std::vector<int>& dropped, const std::ve
 		Value(fled) }, ska::Integer{ 0 })));
 }
 
-std::string BattleRules::line(const std::string& event, const std::string& pokemon, const std::string& detail, int roll, int pick) {
-	return callString(m_linesFile, "line", { Value(event), Value(pokemon), Value(detail), Value(roll), Value(pick) }, "");
+std::string BattleRules::line(const std::string& event, const std::string& creature, const std::string& detail, int roll, int pick) {
+	return callString(m_linesFile, "line", { Value(event), Value(creature), Value(detail), Value(roll), Value(pick) }, "");
 }
 
 unsigned int BattleRules::linePause(const std::string& event) {

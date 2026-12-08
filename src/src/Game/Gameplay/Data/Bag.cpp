@@ -7,7 +7,7 @@
 #include "InventoryEvent.h"
 #include "Base/IO/Assets.h"
 
-Bag::Bag(PokemonGameEventDispatcher& ged) :
+Bag::Bag(CreatureGameEventDispatcher& ged) :
 	m_ged(ged) {
 }
 

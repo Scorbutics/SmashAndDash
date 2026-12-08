@@ -26,11 +26,11 @@ SEEDS = range(int(first), int(last or first) + 1)
 def follow(g, name):
     out = g.eval(f'Walker.useNamed("{name}", -1)', timeout=60)
     if out.startswith("map"):
-        # (A fight left it beside the mat, it stepped out : back in, as a player ; nothing of the start is lost, no Pokemon lent is kept)
+        # (A fight left it beside the mat, it stepped out : back in, as a player ; nothing of the start is lost, no chromis lent is kept)
         g.wait(1500)
         g.eval("Walker.settle()")
         if g.eval("(Party.size(): string)") != "0":
-            raise Failure("out of the workshop with a Pokemon lent")
+            raise Failure("out of the workshop with a chromis lent")
         x, y, _ = g.where()
         through(g, x, y - 1)
         g.wait(1500)
@@ -90,7 +90,7 @@ def play(g, seed):
     # Its canvas in colours in the sketch : the workshop is the one
     if g.eval(f"(Map.paintedAt({ax + 1}, {ay + 1}): string)") != "true" and g.eval(f"(Map.paintedAt({ax - 1}, {ay + 1}): string)") != "true":
         raise Failure("the canvas of the workshop is not in colours")
-    # Without the brush nor a Pokemon : the edge of the village holds, and says why
+    # Without the brush nor a chromis : the edge of the village holds, and says why
     village = lambda px, py: g.eval(f"(Map.village({px}, {py}): string)") == "true"
     # (A side where the way to the edge and past it is dry ground : a pond, a wall, the rim of a terrace (its cliff : the bits 256 to 2048 of
     # its properties) would stop the walk before it)
@@ -141,7 +141,7 @@ def play(g, seed):
     for name in os.listdir(folder):
         if name.startswith("w_room_"):
             for line in open(f"{folder}/{name}/{name}E.txt", encoding="utf-8"):
-                if "pokescript" in line:
+                if "nurse" in line:
                     bx, by = [int(v) for v in name.split("_")[2:4]]
                     rooms.append((abs(bx - ax) + abs(by - ay), name, [int(v) for v in line.split()[:2]]))
     if not rooms:

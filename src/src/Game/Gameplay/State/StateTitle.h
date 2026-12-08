@@ -13,7 +13,7 @@
 #include "Core/Point.h"
 #include "Base/Patterns/SubObserver.h"
 #include "Graphic/Texture.h"
-#include "../PokemonGameEventDispatcher.h"
+#include "../CreatureGameEventDispatcher.h"
 
 namespace chunks {
 	class WorldGeneration;
@@ -30,7 +30,7 @@ class StateTitle :
 	public ska::SubObserver<ska::GameEvent> {
 public:
 	// direct : a save to play at once (generated first when its world is to generate), else the menu
-	StateTitle(PokemonGameEventDispatcher& ged, std::function<void(const std::string&)> start, const std::string& direct = "");
+	StateTitle(CreatureGameEventDispatcher& ged, std::function<void(const std::string&)> start, const std::string& direct = "");
 	~StateTitle() override;
 
 protected:

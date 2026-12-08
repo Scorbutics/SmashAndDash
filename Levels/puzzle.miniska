@@ -746,7 +746,7 @@ pushPillar = function(args: string[]) do
 	if n >= 0
 		b = Crucible.block(n)
 	end
-	# (Nothing else where it goes : the player's Pokemon is a drawing, a wild one is not)
+	# (Nothing else where it goes : the player's chromis is a drawing, a wild one is not)
 	if n < 0 || Map.blockFree(x0 + b % 100, y0 + b / 100) == false
 		Map.shake(60, 1)
 		return

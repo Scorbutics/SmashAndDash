@@ -81,7 +81,7 @@ namespace worldgen {
 		const Climate& climate() const { return *m_climate; }
 		// The biome of a chunk (the one most of its blocks have)
 		Biome chunkBiome(int cx, int cy) const;
-		// A chunk mostly sea (the infinite world) : the wild Pokemon of the ocean
+		// A chunk mostly sea (the infinite world) : the wild chromis of the ocean
 		bool seaChunk(int cx, int cy) const { return m_seaChunks.count({ cx, cy }) > 0; }
 		// The level of the zone of a chunk (the infinite world), 0 : none (the levels of the spawns of its biome)
 		int zoneLevel(int cx, int cy) const {

@@ -77,7 +77,7 @@ ska::EntityId FollowerSystem::make(int species, const TrailPoint& at) {
 	m_appear = 0;
 	m_still = 0;
 	m_last = at;
-	SLOG(ska::LogLevel::Info) << "Follower : pokemon " << species << " comes out";
+	SLOG(ska::LogLevel::Info) << "Follower : creature " << species << " comes out";
 	return follower;
 }
 
@@ -136,7 +136,7 @@ void FollowerSystem::refresh(unsigned int ellapsedTime) {
 	const auto* followerId = m_worldState.getEntityLocator().getEntityId(Name);
 	auto follower = followerId == nullptr ? std::optional<ska::EntityId>{} : std::optional<ska::EntityId>{ *followerId };
 
-	// Its Pokemon : the first one able to fight (read again from time to time)
+	// Its chromis : the first one able to fight (read again from time to time)
 	m_teamCheck += ellapsedTime;
 	if (!m_checked || m_teamCheck >= TeamCheck) {
 		m_teamCheck = 0;
@@ -145,7 +145,7 @@ void FollowerSystem::refresh(unsigned int ellapsedTime) {
 		if (species != m_species) {
 			m_species = species;
 			if (follower.has_value()) {
-				// Another Pokemon : it comes out where the previous one was
+				// Another creature : it comes out where the previous one was
 				const auto& was = m_cem.getComponent<ska::PositionComponent>(*follower);
 				const auto at = TrailPoint{ static_cast<float>(was.x), static_cast<float>(was.y), 0 };
 				m_cem.removeEntity(*follower);
@@ -154,7 +154,7 @@ void FollowerSystem::refresh(unsigned int ellapsedTime) {
 		}
 	}
 
-	// Away : no Pokemon, the player surfs ; it comes back from the player
+	// Away : no chromis, the player surfs ; it comes back from the player
 	const auto surfing = m_cem.getComponent<ska::AnimationComponent>(player).animatedWhenStill;
 	if (!m_species.has_value() || surfing) {
 		if (follower.has_value()) {

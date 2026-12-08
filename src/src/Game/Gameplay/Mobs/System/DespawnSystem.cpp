@@ -31,7 +31,7 @@ void DespawnSystem::refresh(const unsigned int ellapsedTime) {
 	auto staying = std::vector<std::pair<float, ska::EntityId>>{};
 	for (const auto entity : wilds) {
 		// A guardian of a lair (a champion, a boss) stays in its lair
-		if (m_componentAccessor.get<WildPokemonComponent>(entity).grade >= Grade::Champion || m_componentAccessor.get<WildPokemonComponent>(entity).pack == Storm::HeartPack) {
+		if (m_componentAccessor.get<WildCreatureComponent>(entity).grade >= Grade::Champion || m_componentAccessor.get<WildCreatureComponent>(entity).pack == Storm::HeartPack) {
 			continue;
 		}
 		const auto& position = m_componentAccessor.get<ska::PositionComponent>(entity);
@@ -56,7 +56,7 @@ void DespawnSystem::refresh(const unsigned int ellapsedTime) {
 		leaving.push_back(staying[i].second);
 	}
 	for (const auto entity : leaving) {
-		SLOG(ska::LogLevel::Debug) << "Wild pokemon " << entity << " leaves : far from the player";
+		SLOG(ska::LogLevel::Debug) << "Wild chromis " << entity << " leaves : far from the player";
 		m_worldState.removeCharacter(entity);
 	}
 }

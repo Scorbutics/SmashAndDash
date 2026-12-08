@@ -5,4 +5,4 @@
 #include "Graphic/System/RunAnimationStateMachine.h"
 #include "Graphic/System/PoseAnimationStateMachine.h"
 
-using PokemonAnimationSystem = ska::AnimationSystem<ska::WalkAnimationStateMachine, ska::JumpAnimationStateMachine, ska::RunAnimationStateMachine, ska::PoseAnimationStateMachine>;
+using CreatureAnimationSystem = ska::AnimationSystem<ska::WalkAnimationStateMachine, ska::JumpAnimationStateMachine, ska::RunAnimationStateMachine, ska::PoseAnimationStateMachine>;

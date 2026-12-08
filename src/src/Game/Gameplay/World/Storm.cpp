@@ -14,7 +14,7 @@
 #include "../Fight/FighterComponent.h"
 #include "Core/ECS/Basics/Physic/HitboxComponent.h"
 #include "../Fight/FightComponent.h"
-#include "../Mobs/WildPokemonComponent.h"
+#include "../Mobs/WildCreatureComponent.h"
 #include "../Control/GridMovementComponent.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "Game/Gameplay/CustomEntityManager.h"
@@ -386,11 +386,11 @@ void Storm::fallOnFighters(const Strike& strike) {
 		if (std::hypot(at.x / size - strike.x, at.y / size - strike.y) > FighterTouched) {
 			continue;
 		}
-		const auto& pokemon = m_entityManager.getComponent<BattleComponent>(entity);
-		const auto typed = [&pokemon](const char* type) { return pokemon.type1 == type || pokemon.type2 == type ? 1 : 0; };
+		const auto& creature = m_entityManager.getComponent<BattleComponent>(entity);
+		const auto typed = [&creature](const char* type) { return creature.type1 == type || creature.type2 == type ? 1 : 0; };
 		const auto percent = ask("fighterCost", { typed("Electrique"), typed("Sol") }, 0);
 		// (It never knocks one out : the storm does not end a fight)
-		const auto damage = std::min(ShareOfMaxHp(m_entityManager, entity, percent), pokemon.hp - 1);
+		const auto damage = std::min(ShareOfMaxHp(m_entityManager, entity, percent), creature.hp - 1);
 		if (percent > 0 && damage > 0) {
 			HurtItself(m_entityManager, stage, entity, damage);
 			touched++;
@@ -562,8 +562,8 @@ void Storm::fall(Strike& strike, const float px, const float py) {
 std::vector<ska::EntityId> Storm::wild(const int from, const int to) const {
 	auto result = std::vector<ska::EntityId>{};
 	for (const auto entity : m_entityManager.entities()) {
-		if (m_entityManager.hasComponent<WildPokemonComponent>(entity) && m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
-			const auto pack = m_entityManager.getComponent<WildPokemonComponent>(entity).pack;
+		if (m_entityManager.hasComponent<WildCreatureComponent>(entity) && m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
+			const auto pack = m_entityManager.getComponent<WildCreatureComponent>(entity).pack;
 			if (pack >= from && pack <= to) {
 				result.push_back(entity);
 			}
@@ -575,7 +575,7 @@ std::vector<ska::EntityId> Storm::wild(const int from, const int to) const {
 
 std::optional<ska::EntityId> Storm::heartEntity() const {
 	for (const auto entity : wild(HeartPack, HeartPack)) {
-		if (m_entityManager.getComponent<WildPokemonComponent>(entity).grade == Grade::Alpha) {
+		if (m_entityManager.getComponent<WildCreatureComponent>(entity).grade == Grade::Alpha) {
 			return entity;
 		}
 	}
@@ -797,16 +797,16 @@ void Storm::burst() {
 // Those it called run away ; "gone" : the heart and its guards leave with it
 void Storm::scatter(const bool gone) {
 	for (const auto entity : wild(HeartPack + 1, HeartPack + 10000)) {
-		auto& one = m_entityManager.getComponent<WildPokemonComponent>(entity);
-		one.attitude = WildPokemonComponent::Attitude::Fearful;
+		auto& one = m_entityManager.getComponent<WildCreatureComponent>(entity);
+		one.attitude = WildCreatureComponent::Attitude::Fearful;
 		one.pack = 0;
 	}
 	for (const auto entity : wild(HeartPack, HeartPack)) {
 		if (gone && m_worldState.challenged() != std::optional<ska::EntityId>{ entity }) {
 			m_worldState.removeCharacter(entity);
 		} else {
-			auto& one = m_entityManager.getComponent<WildPokemonComponent>(entity);
-			one.attitude = WildPokemonComponent::Attitude::Fearful;
+			auto& one = m_entityManager.getComponent<WildCreatureComponent>(entity);
+			one.attitude = WildCreatureComponent::Attitude::Fearful;
 		}
 	}
 }

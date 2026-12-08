@@ -53,7 +53,7 @@ onWater = function(player: int) : bool do
 	return Map.blockHasProperty(0, Map.blockX(player), Map.blockY(player), Water)
 end
 
-# A Pokemon of the team can carry the player : a Water one
+# A chromis of the team can carry the player : a Water one
 carrier = function() : bool do
 	i = 0
 	while i < Party.size() do
@@ -74,7 +74,7 @@ harness = function() : bool do
 	return Bag.count(Harness) > 0
 end
 
-# On its Pokemon or in its boat : what it was put on tells it, not what it stands against
+# On its chromis or in its boat : what it was put on tells it, not what it stands against
 riding = function() : bool do
 	return Engine.variable(Riding) != 0
 end
@@ -140,7 +140,7 @@ enter = function(player: int, direction: int) do
 	Engine.disableComponent(player, "InputComponent")
 	if surfing
 		Character.setLayer(player, 1)
-		# Jumps off the water Pokemon
+		# Jumps off the water chromis
 		Character.setSprite(player, HeroSprite, false)
 		Engine.log("surf out")
 		Audio.sound("surf_end")
@@ -152,7 +152,7 @@ enter = function(player: int, direction: int) do
 	Character.playAnimation(player, 2)
 	# One block, on the blocks of the map
 	Character.step(player, direction, 1)
-	# On its water Pokemon, bobbing on the water ; or back on the ground
+	# On its water chromis, bobbing on the water ; or back on the ground
 	dress(player, onWater(player))
 	Engine.enableComponent(player, "InputComponent")
 	moving = false

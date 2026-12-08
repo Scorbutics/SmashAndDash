@@ -24,7 +24,7 @@
 #include "../../CustomEntityManager.h"
 #include "Core/ECS/Basics/Graphic/AnimationComponent.h"
 
-BattleDirectorSystem::BattleDirectorSystem(ska::EntityManager& em, WorldState& ws, PokemonGameEventDispatcher& ged, BattleStage& stage, int teamIndex) :
+BattleDirectorSystem::BattleDirectorSystem(ska::EntityManager& em, WorldState& ws, CreatureGameEventDispatcher& ged, BattleStage& stage, int teamIndex) :
 	OfFighters(em),
 	m_entities(em),
 	m_worldState(ws),
@@ -123,7 +123,7 @@ void BattleDirectorSystem::updateArena() {
 		SLOG(ska::LogLevel::Info) << "Battle : the arena strikes (" << rules.skill.name << ") at " << hazard.at.x << ", " << hazard.at.y << ", " << touched << " touched";
 	}
 	m_stage.hazards.erase(std::remove_if(m_stage.hazards.begin(), m_stage.hazards.end(), [](const ArenaHazard& h) { return h.left == 0; }), m_stage.hazards.end());
-	// A wave : the first zone on the Pokemon of the player, the others around it, in the arena
+	// A wave : the first zone on the chromis of the player, the others around it, in the arena
 	rules.next = rules.next > dt ? rules.next - dt : 0;
 	if (rules.next > 0 || !present(m_stage.player)) {
 		return;
@@ -239,7 +239,7 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 							m_stage.announce(m_worldState.getBattleRules().banner("kneel"));
 							m_stage.hitStop(220);
 							m_stage.shake(350, 8);
-							SLOG(ska::LogLevel::Info) << "Battle : a wild pokemon kneels";
+							SLOG(ska::LogLevel::Info) << "Battle : a wild chromis kneels";
 						}
 					}
 					if (fighter.kneel > 0) {
@@ -254,7 +254,7 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 				if (!fighter.knockedOut && m_componentAccessor.get<BattleComponent>(entity).hp <= 0) {
 					fighter.knockedOut = true;
 					fighter.knockedOutTime = 0;
-					// Its experience : for those that fought it and stand (a Pokemon of the player K.O. : none for it)
+					// Its experience : for those that fought it and stand (a chromis of the player K.O. : none for it)
 					if (fighter.player || fighter.team == 1) {
 						m_stage.knockedOut(entity, fighter.player);
 					}
@@ -263,7 +263,7 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 					m_stage.hitStop(180);
 					m_stage.shake(260, 7);
 					m_stage.sound(BattleSound::KnockOut);
-					SLOG(ska::LogLevel::Info) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " is K.O.";
+					SLOG(ska::LogLevel::Info) << "Battle : " << (fighter.player ? "the chromis of the player" : "a wild chromis") << " is K.O.";
 				}
 				if (!fighter.knockedOut && fighter.team >= 0 && fighter.team < 2) {
 					standing[static_cast<std::size_t>(fighter.team)]++;
@@ -298,7 +298,7 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 		if (m_stage.phase() == BattlePhase::Fight) {
 			updateArena();
 		}
-		// Téléport : the player flees (if it can), a wild Pokemon alone escapes ; else it fails
+		// Téléport : the player flees (if it can), a wild chromis alone escapes ; else it fails
 		if (m_stage.phase() == BattlePhase::Fight && m_stage.teleported != 0) {
 			const auto who = std::exchange(m_stage.teleported, 0);
 			if (present(who) && m_entities.hasComponent<FighterComponent>(who)) {
@@ -314,7 +314,7 @@ void BattleDirectorSystem::refresh(unsigned int ellapsedTime) {
 					m_stage.changePhase(BattlePhase::Fled);
 					Sfx::play("teleport", 0.8F);
 					runStep({ team == 0 ? "fled" : "escaped", name(who) });
-					SLOG(ska::LogLevel::Info) << "Battle : " << (team == 0 ? "the player flees" : "the wild pokemon escapes") << " by Téléport";
+					SLOG(ska::LogLevel::Info) << "Battle : " << (team == 0 ? "the player flees" : "the wild chromis escapes") << " by Téléport";
 				} else {
 					MarkText(m_entities, m_stage, who, m_worldState.getBattleRules().mark("fails"), 1);
 				}
@@ -358,17 +358,17 @@ void BattleDirectorSystem::outro() {
 	m_stage.changePhase(BattlePhase::Outro);
 	SLOG(ska::LogLevel::Info) << "Battle " << (fled ? "fled" : (won ? "won" : "lost")) << " : the outro";
 
-	// Result : hit points left of the Pokemon of the player, experience won for each wild Pokemon K.O. (battle rules)
+	// Result : hit points left of the chromis of the player, experience won for each wild chromis K.O. (battle rules)
 	m_result = BattleResult{};
 	m_result.won = won;
 	m_result.fled = fled;
 	m_teamIndex = m_stage.teamIndex;
 	m_result.teamIndex = m_teamIndex;
-	const auto& pokemon = m_componentAccessor.get<BattleComponent>(m_stage.player);
-	m_result.hpLeft = std::max(0, pokemon.hp);
-	m_result.monster = pokemon.monster;
-	m_result.maxHp = pokemon.maxHp;
-	// The rewards (Data/Battle/rewards.miniska) : for the wild Pokemon K.O.
+	const auto& creature = m_componentAccessor.get<BattleComponent>(m_stage.player);
+	m_result.hpLeft = std::max(0, creature.hp);
+	m_result.monster = creature.monster;
+	m_result.maxHp = creature.maxHp;
+	// The rewards (Data/Battle/rewards.miniska) : for the wild chromis K.O.
 	auto dropped = std::vector<int>{};
 	auto levels = std::vector<int>{};
 	auto fallen = std::vector<ska::EntityId>{};
@@ -390,7 +390,7 @@ void BattleDirectorSystem::outro() {
 		fallen.push_back(entity);
 	}
 	auto& rules = m_worldState.getBattleRules();
-	// Shared as in the first games : each wild Pokemon K.O. between the Pokemon of the team that fought it and stood as it
+	// Shared as in the first games : each wild chromis K.O. between the chromis of the team that fought it and stood as it
 	// fell (BattleStage::knockedOut), each its part by its own level. Not from the team : all of it to the one that fought
 	const auto shares = [this, &fallen](int index) {
 		auto parts = std::vector<int>{};
@@ -401,7 +401,7 @@ void BattleDirectorSystem::outro() {
 		}
 		return parts;
 	};
-	m_result.experience = rules.rewardExperience(dropped, levels, shares(m_teamIndex), static_cast<int>(pokemon.level), won, fled);
+	m_result.experience = rules.rewardExperience(dropped, levels, shares(m_teamIndex), static_cast<int>(creature.level), won, fled);
 	// The others sent out : their name, experience, level before and after, place in the team (the outro : their dialogs)
 	auto others = std::vector<std::string>{};
 	const auto team = Team{ m_worldState.getSaveGame().getPathName() };
@@ -423,9 +423,9 @@ void BattleDirectorSystem::outro() {
 	}
 
 	// The experience bar of the outro : the level and its progress, before and after
-	m_stage.outro.pokemon = name(m_stage.player);
+	m_stage.outro.creature = name(m_stage.player);
 	m_stage.outro.experience = m_result.experience;
-	m_stage.outro.levelBefore = m_stage.outro.levelAfter = static_cast<int>(pokemon.level);
+	m_stage.outro.levelBefore = m_stage.outro.levelAfter = static_cast<int>(creature.level);
 	if (m_teamIndex >= 0) {
 		const auto member = team.member(m_teamIndex);
 		if (member.has_value()) {
@@ -442,7 +442,7 @@ void BattleDirectorSystem::outro() {
 		}
 	}
 
-	// The Pokemon of the player goes back in its pokeball (K.O. : it already disappeared, the ball comes back at once)
+	// The chromis of the player goes back in its capture item (K.O. : it already disappeared, the ball comes back at once)
 	auto& fighter = m_componentAccessor.get<FighterComponent>(m_stage.player);
 	fighter.recall = fighter.knockedOut ? FighterComponent::RecallDuration : 0;
 	m_recallBall.reset();
@@ -455,7 +455,7 @@ void BattleDirectorSystem::outro() {
 		std::to_string(m_stage.outro.levelBefore), std::to_string(m_stage.outro.levelAfter), std::to_string(m_teamIndex),
 		// The loot of the strongest grade K.O. (rewards.miniska loot : the dice rolled here)
 		GradeName(m_lootGrade), std::to_string(ska::NumberUtils::random(0, 99)),
-		// What its Pokemon picks up : the coins it scattered (Jackpot), the item it took (Implore, -1 : none)
+		// What its chromis picks up : the coins it scattered (Jackpot), the item it took (Implore, -1 : none)
 		std::to_string(m_stage.coins), std::to_string(m_stage.stolen) };
 	// Then the others that won a part of the experience, 5 arguments each
 	args.insert(args.end(), others.begin(), others.end());
@@ -496,7 +496,7 @@ void BattleDirectorSystem::end() {
 	m_stage.changePhase(BattlePhase::Over);
 	SLOG(ska::LogLevel::Info) << "Battle " << (m_result.fled ? "fled" : (m_result.won ? "won" : "lost"));
 
-	// The wild Pokemon of the map is defeated (the others of its group only exist during the battle : StateFight). Its
+	// The wild chromis of the map is defeated (the others of its group only exist during the battle : StateFight). Its
 	// physics body goes away (the map is not loaded again)
 	// Captured : it is in the team now (the battle can still be lost or fled after)
 	const auto capturedOnMap = m_stage.fighters.size() > 1 && present(m_stage.fighters[1]) && m_componentAccessor.get<FighterComponent>(m_stage.fighters[1]).captured;

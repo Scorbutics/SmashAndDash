@@ -24,7 +24,7 @@ namespace dungeon {
 	// The rooms come in order from the mouth of the Forges : CaveRoom(k, 0) the room of the Forges, 1 its heart, 2 the room of the Pinceaux
 	std::string CaveRoom(int k, int n);
 	constexpr int CaveRooms = 3;
-	// The floors of the haunted cave of the crossing k (its seeds from "seed"), its Pokemon of "level" ; "forges", "pinceaux" : out of each
+	// The floors of the haunted cave of the crossing k (its seeds from "seed"), its chromis of "level" ; "forges", "pinceaux" : out of each
 	// mouth ; "tints" : of the crossing (its stone in the heart : Levels/crossing.miniska) ; "stroke" : the Carnet mark when crossed
 	std::vector<Floor> HauntedCave(int k, std::uint64_t seed, int level, const Mouth& forges, const Mouth& pinceaux, int tints, const std::string& stroke);
 	// Where a mouth leads (side 0 : the one of the Forges, into the bottom of its room ; 1 : the one of the Pinceaux, into the top of its

@@ -90,7 +90,7 @@ statMark = function(stat: int, up: bool) : string do
 	return statShort(stat) + " -"
 end
 
-# The message of a change of a statistic : "name" the Pokemon, "change" the stages asked (+1, -2...), "changed" false at its
+# The message of a change of a statistic : "name" the chromis, "change" the stages asked (+1, -2...), "changed" false at its
 # limit
 statChange = function(name: string, stat: int, change: int, changed: bool) : string do
 	subject = STAT_NAMES[stat]
@@ -146,7 +146,7 @@ banner = function(event: string) : string do
 	end
 end
 
-# The lesson of the clashes (Levels/start.miniska : the master of the Forges forces one in the fight he lends a Pokemon for ; the game
+# The lesson of the clashes (Levels/start.miniska : the master of the Forges forces one in the fight he lends a chromis for ; the game
 # variable depart_clash) : what he says, in dialogs, one after the other (Data/Battle/turn.miniska lecture). The time stands still
 lesson = function(step: int) : string do
 	return match step
@@ -170,7 +170,7 @@ end
 
 # ---- The turns as in the classic battles (turn.miniska) ----
 
-# A Pokemon in the messages ("wild" : the opponent)
+# A chromis in the messages ("wild" : the opponent)
 named = function(name: string, wild: bool) : string do
 	if wild
 		return name + " sauvage"
@@ -247,7 +247,7 @@ end
 uses = function(item: string) : string do
 	return "Tu utilises " + item + " !"
 end
-# What the item did : "caught", "free", "none", "full" (no room for another Pokemon)
+# What the item did : "caught", "free", "none", "full" (no room for another creature)
 itemDid = function(what: string, name: string) : string do
 	return match what
 		when "caught" then "Gotcha ! " + name + " est capturé !"
@@ -258,7 +258,7 @@ itemDid = function(what: string, name: string) : string do
 	end
 end
 
-# Under "K.O." : "name" the Pokemon of the player
+# Under "K.O." : "name" the chromis of the player
 knockOutLine = function(name: string, won: bool) : string do
 	if won
 		return name + " GAGNE !"
@@ -283,7 +283,7 @@ end
 
 # ---- The panels and the screen of a clash ----
 
-# A grade, after the name of a wild Pokemon ("" : an ordinary one)
+# A grade, after the name of a wild chromis ("" : an ordinary one)
 grade = function(name: string) : string do
 	return match name
 		when "leader" then "meneur"
@@ -305,7 +305,7 @@ panelLevel = function(level: int, captured: bool, knockedOut: bool) : string do
 	return "N. " + (level: string)
 end
 
-# A Pokemon of the team that could come in
+# A chromis of the team that could come in
 choice = function(name: string, hp: int) : string do
 	return name + "  (" + (hp: string) + " PV)"
 end

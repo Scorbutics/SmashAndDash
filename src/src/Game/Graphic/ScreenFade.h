@@ -4,7 +4,7 @@
 #include "Core/Point.h"
 
 // The screen darkens, an action is done when it is black (ex : the map changes), then the screen lightens (as the
-// transitions of the classic Pokemon games). Drawn over everything.
+// transitions of the classic creature games). Drawn over everything.
 class ScreenFade : public ska::DrawableFixedPriority {
 public:
 	ScreenFade();

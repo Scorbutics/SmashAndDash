@@ -116,7 +116,7 @@ std::vector<dungeon::Floor> dungeon::LakeFloors(const lake::Plan& plan, const in
 				floor.base[i] = Tile::Mat;
 				event(e.x, e.y + 1, 2, "Levels/lake.miniska, out, " + mouth.map + ", " + S(mouth.x) + ", " + S(mouth.y) + ", " + region);
 			}
-			// As it comes : its wild Pokemon (the chambers, by the seed of the plan), its season told
+			// As it comes : its wild chromis (the chambers, by the seed of the plan), its season told
 			auto chambers = std::string{};
 			for (auto c = 0; c < static_cast<int>(plan.chambers.size()); c++) {
 				if (plan.chambers[static_cast<std::size_t>(c)].floor == f && c != plan.entry && c != plan.goal) {

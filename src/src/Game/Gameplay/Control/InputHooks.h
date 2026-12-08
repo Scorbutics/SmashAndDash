@@ -1,7 +1,7 @@
 #pragma once
 #include "Base/Patterns/SubObserver.h"
 #include "Core/Data/Events/InputKeyEvent.h"
-#include "../PokemonGameEventDispatcher.h"
+#include "../CreatureGameEventDispatcher.h"
 
 class WorldState;
 
@@ -12,7 +12,7 @@ public:
 	static constexpr auto Action = "input.action";
 	static constexpr auto Jump = "input.jump";
 
-	InputHooks(PokemonGameEventDispatcher& ged, WorldState& worldState);
+	InputHooks(CreatureGameEventDispatcher& ged, WorldState& worldState);
 	~InputHooks() override = default;
 
 private:

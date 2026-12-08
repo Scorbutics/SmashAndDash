@@ -18,7 +18,7 @@
 #include "../SkillsHolderComponent.h"
 #include "../../World/WorldState.h"
 
-ClashSystem::ClashSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, unsigned int blockSize) :
+ClashSystem::ClashSystem(ska::EntityManager& em, CreatureGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage, unsigned int blockSize) :
 	OfFighters(em),
 	m_entities(em),
 	m_ged(ged),
@@ -103,7 +103,7 @@ void ClashSystem::watch() {
 		}
 	}
 
-	// An opening : an attack went through the dodge of the Pokemon of the player, at its start
+	// An opening : an attack went through the dodge of the chromis of the player, at its start
 	for (const auto& passed : std::exchange(m_stage.passed, {})) {
 		if (ready && passed.target == player && standing(passed.attacker) && m_componentAccessor.get<FighterComponent>(passed.attacker).team != fighter.team &&
 			m_rules.opening(static_cast<int>(passed.age))) {
@@ -186,7 +186,7 @@ void ClashSystem::start(ska::EntityId opponent) {
 	const auto mine = center(m_stage.player);
 	const auto theirs = center(opponent);
 	turn.center = ska::Point<float>{ (mine.x + theirs.x) / 2.F, (mine.y + theirs.y) / 2.F };
-	turn.pokemon = name(m_stage.player);
+	turn.creature = name(m_stage.player);
 	turn.opponentName = name(opponent);
 	step(BattleTurn::Step::Impact);
 	interface(true);

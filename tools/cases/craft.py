@@ -87,7 +87,7 @@ def easel(g, t):
 
 
 def bait(g, t):
-    """A bait, used once : the wild Pokemon drawn after it are counted ; not twice at once."""
+    """A bait, used once : the wild chromis drawn after it are counted ; not twice at once."""
     use = 'Engine.script("./tools/agent/field.miniska", ["29"])\nDev.reply("")'
     g.set("appat_reste", 0)
     g.eval('Bag.add(29, 2)\nDev.reply("")')

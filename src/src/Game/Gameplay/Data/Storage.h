@@ -5,7 +5,7 @@
 
 class WorldState;
 
-// A Pokemon of the team or of the PC, as a screen shows it
+// A chromis of the team or of the PC, as a screen shows it
 struct TeamSheet {
 	int index = 0;
 	int id = 0;
@@ -22,8 +22,8 @@ struct TeamSheet {
 // (The battle rules : between two steps of the scripts)
 TeamSheet LoadTeamSheet(WorldState& worldState, const Team& team, int index);
 
-// The PC : the team and the Pokemon kept out of it, whoever asks (the scripts, the menu). Nothing here leaves the team without
-// a Pokemon able to fight : false, nothing is done
+// The PC : the team and the chromis kept out of it, whoever asks (the scripts, the menu). Nothing here leaves the team without
+// a chromis able to fight : false, nothing is done
 class Storage {
 public:
 	explicit Storage(const std::string& saveName) : m_team(saveName), m_box(Team::Box(saveName)) {}

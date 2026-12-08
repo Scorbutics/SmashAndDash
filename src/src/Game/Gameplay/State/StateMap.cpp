@@ -31,7 +31,7 @@
 
 #define MOB_SPAWNING_DELAY 5000
 
-StateMap::StateMap(CustomEntityManager& em, PokemonGameEventDispatcher& pged, WorldState& ws, std::string map, std::optional<ska::Point<int>> trainerPosition, bool walkIn, bool resume) :
+StateMap::StateMap(CustomEntityManager& em, CreatureGameEventDispatcher& pged, WorldState& ws, std::string map, std::optional<ska::Point<int>> trainerPosition, bool walkIn, bool resume) :
 	ska::SubObserver<ska::GameEvent>(std::bind(&StateMap::onGameEvent, this, std::placeholders::_1), pged),
 	m_eventDispatcher(pged),
 	m_entityManager(em),
@@ -64,7 +64,7 @@ void StateMap::beforeLoad(ska::State* lastState) {
 	auto walkFeel = std::make_unique<WalkFeelSystem>(m_entityManager, m_worldState.getCamera(), m_worldState.getWorld());
 	m_walkFeel = walkFeel.get();
 	addLogic(std::move(walkFeel));
-	// The first Pokemon of the team follows the player
+	// The first chromis of the team follows the player
 	addLogic(std::make_unique<FollowerSystem>(m_entityManager, m_worldState));
 	// The legs of the characters in tall grass are not drawn
 	addLogic(std::make_unique<TallGrassSystem>(m_entityManager, m_worldState));
@@ -82,17 +82,17 @@ void StateMap::beforeLoad(ska::State* lastState) {
 	m_scriptSystem->addScriptRunner(".miniska", m_worldState.getScriptRunner());
 	addLogic(std::move(scriptSystem));
 	addLogic(std::make_unique<MobSpawningSystem>(m_entityManager, m_worldState.wildlife(), MOB_SPAWNING_DELAY));
-	// The wild Pokemon far from the player leave
+	// The wild chromis far from the player leave
 	addLogic(std::make_unique<DespawnSystem>(m_entityManager, m_worldState));
 	// The traps of the dungeons
 	addLogic(std::make_unique<TrapSystem>(m_entityManager, m_worldState));
 	addLogic(std::make_unique<CarnetSystem>(m_entityManager, m_worldState));
 	addLogic(std::make_unique<FightStartSystem>(m_entityManager, m_eventDispatcher, m_worldState, m_worldState.getEntityLocator()));
-	// The wild Pokemon arriving (flying in, out of a hideout) or flying away
+	// The wild chromis arriving (flying in, out of a hideout) or flying away
 	auto arrivals = std::make_unique<ArrivalSystem>(m_entityManager, [this](const ArrivalComponent& arrival) { m_worldState.wildlife().wildArrived(arrival); });
 	const auto* arrivalSystem = arrivals.get();
 	addLogic(std::move(arrivals));
-	m_wildMarks = std::make_unique<WildPokemonMarks>(m_entityManager, m_worldState.getCamera(), arrivalSystem);
+	m_wildMarks = std::make_unique<WildCreatureMarks>(m_entityManager, m_worldState.getCamera(), arrivalSystem);
 	m_fishing = std::make_unique<FishingView>(m_entityManager, m_worldState.getCamera(), m_worldState.angler());
 	m_looks = std::make_shared<MapLooks>(m_worldState);
 }
@@ -113,7 +113,7 @@ void StateMap::onGraphicUpdate(unsigned int, ska::DrawableContainer& drawables) 
 }
 
 void StateMap::afterLoad(ska::State * lastState){
-	// Back from a battle : the map goes on as it is (its characters, its wild Pokemon, its scripts). Its systems are new :
+	// Back from a battle : the map goes on as it is (its characters, its wild chromis, its scripts). Its systems are new :
 	// they learn its entities (a system only hears of an entity when its components change), else they all stay inert
 	if (!m_resume) {
 		const auto blockSize = static_cast<int>(m_worldState.getWorld().getBlockSize());
@@ -136,7 +136,7 @@ void StateMap::afterLoad(ska::State * lastState){
 		if (m_entityManager.hasComponent<GridMovementComponent>(*trainer)) {
 			grid.facing = m_entityManager.getComponent<GridMovementComponent>(*trainer).facing;
 		}
-		// Back from a battle : it faces where it threw its pokeball
+		// Back from a battle : it faces where it threw its capture item
 		if (m_resume && m_entityManager.hasComponent<ska::AnimationComponent>(*trainer)) {
 			grid.facing = m_entityManager.getComponent<ska::AnimationComponent>(*trainer).state;
 		}

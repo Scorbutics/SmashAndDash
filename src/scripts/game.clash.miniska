@@ -1,11 +1,11 @@
 # The turns as in the classic battles : Clash = import "bind:game.clash"
-# The script of a turn (Data/Battle/turn.miniska) gives the orders, the game plays them. A side : 0 the Pokemon of the
+# The script of a turn (Data/Battle/turn.miniska) gives the orders, the game plays them. A side : 0 the chromis of the
 # player, 1 its opponent. Out of a turn, nothing is done and nothing waits.
 
 active = function() : bool do return false end
 # The speed of the skills played (percents)
 pace = function(percent: int) do end
-# The Pokemon of the player is played by the AI
+# The chromis of the player is played by the AI
 autoplay = function() : bool do return false end
 
 name = function(side: int) : string do return "" end
@@ -39,7 +39,7 @@ hits = function(side: int, skill: int) : bool do return false end
 bench = function() : int[] do return []: int end
 benchName = function(place: int) : string do return "" end
 benchSkills = function(place: int) : string[] do return []: string end
-# The Pokemon of the team at "place" comes in (false : it cannot)
+# The chromis of the team at "place" comes in (false : it cannot)
 relay = function(place: int) : bool do return false end
 # The Lien is full ; it is spent (a move of the chain unleashed)
 bondFull = function() : bool do return false end
@@ -48,7 +48,7 @@ spendBond = function() do end
 carry = function(side: int) do end
 # A roll 0 .. max - 1 of the dice of the battle
 roll = function(max: int) : int do return 0 end
-# A place is left for a captured Pokemon
+# A place is left for a captured creature
 room = function() : bool do return false end
 # Its status shows (it cannot act)
 stumble = function(side: int) do end
@@ -83,14 +83,14 @@ act = function(side: int, skill: int, percent: int) do end
 settle = function() do end
 # Its status takes hit points : how many
 hurt = function(side: int) : int do return 0 end
-# An item of the bag (a healing item on the Pokemon of the player, a ball at the opponent) : back when it is known what it
+# An item of the bag (a healing item on the chromis of the player, a ball at the opponent) : back when it is known what it
 # did : "healed", "none", "caught", "free"
 useItem = function(item: int) : string do return "none" end
 # The time of a round passes (ms) : what wore off on each side (worn)
 wear = function(time: int) do end
 # The statuses gone ("poison"...), "stats" : the statistics back to normal
 worn = function(side: int) : string[] do return []: string end
-# A Pokemon is K.O. : the big words, the line under them
+# A chromis is K.O. : the big words, the line under them
 knockOut = function(side: int, line: string) do end
 # The battleground breaks, the real time goes on
 leave = function() do end

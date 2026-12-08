@@ -8,7 +8,7 @@ water ; what has a pitch is in the scale miyako-bushi (D Eb G A Bb).
 
 - Sounds/*.wav : the one-shots, mono, short (most 0.1 to 0.8 s) : the steps by ground (two of each, the second a little lower, the
   game alternates them), the map (doors, surf, falls), the paint (the brush, the palette), the abilities and the puzzles, the
-  fishing, the interface (paper, the Carnet), the crafting, the wild Pokemon, the battles (a cast by type, the hits, the statuses).
+  fishing, the interface (paper, the Carnet), the crafting, the wild chromis, the battles (a cast by type, the hits, the statuses).
   Each at its mean level (LOUDNESS, dB : the steps about -30, the interface -28, the rewards -20, the impacts -16), its peak -1 dB.
 - Sounds/Ambient/*.ogg : the loops of the places, stereo, 10 to 16 s, quiet (-30 dB) : wind, waves, rain, fire, cave, birds,
   night. Seamless : what rings past the end is carried over the start, the beds of noise cross-faded over it (equal power).
@@ -575,7 +575,7 @@ def craft_done(rng):
     return trim(roomy(out, 0.3, tail=0.2), 0.85)
 
 
-# --- The wild Pokemon --------------------------------------------------------------------------------------------------------------
+# --- The wild chromis --------------------------------------------------------------------------------------------------------------
 
 def wild_wings(rng):
     out = []
@@ -1055,7 +1055,7 @@ def species():
         c = configparser.ConfigParser(interpolation=None, strict=False)
         c.read(os.path.join(ROOT, "Data", "Monsters", f"{sid}.ini"), encoding="utf-8")
         weight = (float(c.get("Random", "weight_min", fallback="10")) + float(c.get("Random", "weight_max", fallback="10"))) / 2
-        nxt = int(c.get("Evolution", "next_pokemon_id", fallback="-1"))
+        nxt = int(c.get("Evolution", "next_species", fallback="-1"))
         data[sid] = {"name": c.get("Description", "name", fallback=str(sid)), "types": (c.get("Description", "type1", fallback="Normal"),
                      c.get("Description", "type2", fallback="Aucun")), "weight": weight, "next": nxt}
     before = {info["next"]: sid for sid, info in data.items() if 0 < info["next"] <= 151 and info["next"] != sid}

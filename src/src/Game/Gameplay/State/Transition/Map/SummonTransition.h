@@ -7,7 +7,7 @@
 
 class CustomEntityManager;
 
-// The trainer throws a pokeball (VesselSystem) : the task ends once it landed, opened, and the light lets the Pokemon
+// The trainer throws a capture item (VesselSystem) : the task ends once it landed, opened, and the light lets the chromis
 // come out ("landing" : where it opened). "path" gives the points of the throw on the ground when it starts (from, to :
 // world pixels).
 class SummonTransition : public ska::Task {
@@ -16,9 +16,9 @@ public:
 	SummonTransition(CustomEntityManager& em, Path path, ska::Point<float>& landing);
 	~SummonTransition() override = default;
 
-	// The Pokemon comes out this long after the pokeball opened (the light grows)
+	// The chromis comes out this long after the capture item opened (the light grows)
 	static constexpr unsigned int AppearDelay = 120;
-	// The longest throw : the Pokemon comes out anyway (the battle never waits for a lost pokeball)
+	// The longest throw : the chromis comes out anyway (the battle never waits for a lost capture item)
 	static constexpr unsigned int MaxDuration = 3000;
 
 private:

@@ -3,7 +3,7 @@
 
 The look of the game is ink and watercolour (SCRIPTING.md "The sketchbook") : its sounds are plucked strings (a koto, Karplus-Strong),
 a breathy flute (a shakuhachi), drums (the big taiko, the small shime), wooden clappers (hyoshigi), bells, the wind of a brush stroke
-(filtered noise), in the scale miyako-bushi (D Eb G A Bb). They replace the sounds of the Pokémon SDK demo (the clash, the pokeball,
+(filtered noise), in the scale miyako-bushi (D Eb G A Bb). They replace the sounds of the chromis SDK demo (the clash, the capture item,
 the bond, the steps of the run, the bump, the jump) under the same names : the game does not change. Each is as loud as the sound it
 replaces (LOUDNESS : its mean level, dB, as ffmpeg's volumedetect measures it), its peak at -1 dB at most.
 
@@ -215,7 +215,7 @@ def ball_throw(rng):
 
 
 def ball_in(rng):
-    """The pokeball takes it in : a tone falling, trembling, a shimmer."""
+    """The capture item takes it in : a tone falling, trembling, a shimmer."""
     seconds = 0.7
     out = []
     phase = 0.0

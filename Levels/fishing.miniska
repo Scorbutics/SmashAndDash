@@ -2,7 +2,7 @@
 # facing the water from its bank asks for it (WorldState::offerFishing : "offer" and the block of water), or the rod from the bag
 # (Levels/field.miniska). The line is cast (Map.fish : World/Angler, drawn by Graphic/GUI/FishingView) : the float on the water, a few
 # nibbles, then the bite and a "!" over the trainer : the action key at once (too early, too late : it is gone). Struck in time, the
-# Pokemon leaps out of the water at the float and is fought there, at the level of the zone ; sometimes nothing bites
+# Chromis leaps out of the water at the float and is fought there, at the level of the zone ; sometimes nothing bites
 Engine = import "bind:ska.engine"
 Map = import "bind:game.map"
 Bag = import "bind:game.inventory"
@@ -84,7 +84,7 @@ castWith = function(x: int, y: int, which: int, nibbled: int[], bite: int, momen
 	return result
 end
 
-# A Pokemon of the team able to fight what bites
+# A chromis of the team able to fight what bites
 able = function() : bool do
 	for(i = 0
 	 i < Party.size()

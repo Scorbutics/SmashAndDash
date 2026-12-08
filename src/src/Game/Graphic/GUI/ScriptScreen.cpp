@@ -22,7 +22,7 @@ namespace {
 
 }
 
-ScriptScreen::ScriptScreen(CustomEntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+ScriptScreen::ScriptScreen(CustomEntityManager& em, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	ska::SubObserver<ska::InputKeyEvent>(std::bind(&ScriptScreen::onKey, this, std::placeholders::_1), ged),
 	ska::SubObserver<ska::InputMouseEvent>(std::bind(&ScriptScreen::onMouse, this, std::placeholders::_1), ged),
 	ska::SubObserver<InterfaceEvent>(std::bind(&ScriptScreen::onInterface, this, std::placeholders::_1), ged),

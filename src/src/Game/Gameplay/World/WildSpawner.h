@@ -14,7 +14,7 @@
 class WorldState;
 struct ArrivalComponent;
 
-// The wild Pokemon of the map (WorldState::wildlife) : who comes where (the species of a place and its season), how they
+// The wild chromis of the map (WorldState::wildlife) : who comes where (the species of a place and its season), how they
 // arrive (walking in, flying in, out of a hideout, from the leaves), their packs and their grades, the guardians of the
 // lairs. The rules are scripts (Data/Battle/encounters.miniska, arrivals.miniska) : none can be called while a script
 // runs, what a script asks is done at the next step (update), what it creates was asked ahead
@@ -30,18 +30,18 @@ public:
 	std::vector<ska::IniReader>& getMobSettings() override;
 	int commonness(int monster) override;
 	int spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rmax, unsigned int nbrSpawns, ska::IniReader* dataSpawn, std::optional<float> heading = std::nullopt) override;
-	// The tools (Map.quiet) : no wild Pokemon come of themselves (a scene of a case)
+	// The tools (Map.quiet) : no wild chromis come of themselves (a scene of a case)
 	bool spawnsHeld() const override { return m_spawnsHeld; }
 	void holdSpawns(bool held) { m_spawnsHeld = held; }
 
-	// A wild Pokemon on a block of the map, with its attitude ("aggressive", "fearful", "passive"), its walk (pathType 1 :
+	// A wild chromis on a block of the map, with its attitude ("aggressive", "fearful", "passive"), its walk (pathType 1 :
 	// it wanders), how long it stays before it flies away (a bird)
 	ska::EntityId createWild(int monster, int level, int pathType, const std::string& attitude, ska::Point<int> block, std::optional<int> stay);
-	// A wild Pokemon arrives near the player at the next step, as the rules want it (flying in, out of a hideout, walking
-	// in : Battle.spawnWild). grade : its grade ("alpha"...), "" : rolled as for any wild Pokemon. False : no player
+	// A wild chromis arrives near the player at the next step, as the rules want it (flying in, out of a hideout, walking
+	// in : Battle.spawnWild). grade : its grade ("alpha"...), "" : rolled as for any wild chromis. False : no player
 	bool spawnWild(int monster, int level, const std::string& grade = "");
 	bool spawnWildNow(int monster, int level, const std::string& grade);
-	// A guardian of a lair (Battle.guard : Levels/lair.miniska) : a wild Pokemon of a grade on its block, passive, it stays
+	// A guardian of a lair (Battle.guard : Levels/lair.miniska) : a wild chromis of a grade on its block, passive, it stays
 	// there (it never leaves the map : DespawnSystem, ChunkEntities) ; its level the level given plus the levels of its grade
 	void guard(int monster, int level, const std::string& grade, ska::Point<int> block, const std::string& lair = {});
 	// The guardian of a lair is there (on the map, or asked to be placed)
@@ -55,27 +55,27 @@ public:
 	// A bird flies in from out of the screen (beyond the block, seen from the player) and lands on the block ; it flies away
 	// after "stay" ms (0 : it stays)
 	bool land(int monster, int level, const std::string& attitude, ska::Point<int> block, int stay);
-	// The hideout rustles "rustle" ms, then the Pokemon hops out of it onto the block. "effect" : what the hideout throws
+	// The hideout rustles "rustle" ms, then the chromis hops out of it onto the block. "effect" : what the hideout throws
 	// while it rustles ("leaves", "dust" : a rock, "splash" : the water)
 	bool emerge(int monster, int level, const std::string& attitude, ska::Point<int> hideout, ska::Point<int> block, int rustle, const std::string& effect);
-	// The leaves of a tree rustle "rustle" ms, then the Pokemon comes down from them on a silk thread onto the block
+	// The leaves of a tree rustle "rustle" ms, then the chromis comes down from them on a silk thread onto the block
 	// (under the tree)
 	bool drop(int monster, int level, const std::string& attitude, ska::Point<int> leaves, ska::Point<int> block, int rustle);
 	// It walks in from out of the screen (no room for it : false)
 	bool walkIn(int monster, int level, const std::string& attitude);
-	// The drawing of a wild Pokemon arriving or leaving (no physics body)
+	// The drawing of a wild chromis arriving or leaving (no physics body)
 	ska::EntityId arrivalDrawing(int monster, ArrivalComponent arrival);
-	// An arrival is over (ArrivalSystem) : the wild Pokemon on its block
+	// An arrival is over (ArrivalSystem) : the wild chromis on its block
 	void wildArrived(const ArrivalComponent& arrival);
-	// A wild bird flies away (its stay is over, a fearful one sees the player) : a drawing flies off, the wild Pokemon goes
+	// A wild bird flies away (its stay is over, a fearful one sees the player) : a drawing flies off, the wild chromis goes
 	void takeOff(ska::EntityId wild);
 	// The birds fly in from this far (blocks) and this high (pixels : over the highest buildings, the air of the drawing)
 	static constexpr float FlightDistance = 13.F;
 	static constexpr int FlightHeight = 280;
 
-	// The members of the pack of a wild Pokemon on a leash to its leader
+	// The members of the pack of a wild chromis on a leash to its leader
 	void linkPack(ska::EntityId wild);
-	// The wild Pokemon in a rectangle of blocks
+	// The wild chromis in a rectangle of blocks
 	int wildIn(const ska::Rectangle& blocks);
 	// The species met the least often where the player is (0 : none) : asks the rules, not in a step of a script
 	int rarest();
@@ -106,7 +106,7 @@ private:
 	const std::vector<std::pair<int, int>>& habitat(int biome, int level, bool near);
 	// The few of them that are there in this season (encounters.miniska castSize) : the same ones in all a square of 2 x 2 regions
 	std::vector<std::pair<int, int>> cast(ska::Point<int> block, int biome, int level, bool near, std::optional<chunks::Season> as = {});
-	// One wild Pokemon near a point (the player) : as its arrival wants it (the script of the arrivals) ; walking in, between
+	// One wild chromis near a point (the player) : as its arrival wants it (the script of the arrivals) ; walking in, between
 	// rmin and rmax pixels away
 	bool spawnOne(int idMob, int level, int pathType, ska::Point<int> near, float angle, unsigned int rmin, unsigned int rmax, const std::vector<unsigned int>& idBlocks, const std::string& forcedGrade = "");
 	bool walkInAt(int idMob, int level, int pathType, const std::string& attitude, ska::Point<int> near, float angle, unsigned int rmin, unsigned int rmax, const std::vector<unsigned int>& idBlocks, ska::EntityId* created = nullptr);
@@ -121,7 +121,7 @@ private:
 	std::map<std::tuple<int, int, bool>, std::vector<std::pair<int, int>>> m_habitats;
 	// How often each species is met (its data read once)
 	std::map<int, int> m_commonness;
-	// The size of each grade met (percent) ; how far an aggressive wild Pokemon of a level sees, by its place : asked as they
+	// The size of each grade met (percent) ; how far an aggressive wild chromis of a level sees, by its place : asked as they
 	// are spawned (createWild is also called by the scripts)
 	std::map<std::string, int> m_gradeScales;
 	std::map<std::pair<int, int>, int> m_sights;

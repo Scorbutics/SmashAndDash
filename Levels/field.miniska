@@ -14,7 +14,7 @@ Fishing = import "wd:Levels/fishing"
 
 SeedItem = 19
 Camp = 25
-# The baits, by season ; how many wild Pokemon one draws
+# The baits, by season ; how many wild chromis one draws
 Bait = 26
 Drawn = 25
 Fire = 34

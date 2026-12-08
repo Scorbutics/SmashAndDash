@@ -7,7 +7,7 @@
 #include "Core/Utils/TimeUtils.h"
 #include "Core/Dev/DevConsole.h"
 
-DialogTransition::DialogTransition(unsigned int, CustomEntityManager& em, PokemonGameEventDispatcher& ged, const ska::EntityId& trainerId, const std::string& message) :
+DialogTransition::DialogTransition(unsigned int, CustomEntityManager& em, CreatureGameEventDispatcher& ged, const ska::EntityId& trainerId, const std::string& message) :
 	ska::Task([&](ska::Task&) {
 		if (m_loadState == 0) {
 			m_loadState++;

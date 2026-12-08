@@ -9,5 +9,5 @@
 #include "Data/InventoryEvent.h"
 
 
-using PokemonGameEventDispatcher = ska::ExtensibleGameEventDispatcher<BattleEvent, StatisticsChangeEvent, SettingsChangeEvent, MapEvent, DialogEvent, InterfaceEvent, InventoryEvent>;
+using CreatureGameEventDispatcher = ska::ExtensibleGameEventDispatcher<BattleEvent, StatisticsChangeEvent, SettingsChangeEvent, MapEvent, DialogEvent, InterfaceEvent, InventoryEvent>;
 

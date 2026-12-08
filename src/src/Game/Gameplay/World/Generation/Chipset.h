@@ -53,7 +53,7 @@ namespace worldgen {
 		bool has(const std::string& key) const { return m_rows.count(key) > 0; }
 		// The depth of a tile (tools/worldgen/tiles.py tile_base : -1 flat, n a part of an object standing n blocks lower)
 		int base(const std::string& key) const;
-		// Its properties for the game (tools/worldgen/tiles.py tile_flags : 2 a hideout of the wild Pokemon)
+		// Its properties for the game (tools/worldgen/tiles.py tile_flags : 2 a hideout of the wild chromis)
 		int flags(const std::string& key) const;
 		// Its collision mask when it blocks (tools/worldgen/tiles.py tile_mask : 4 x 4 cells, a bit by solid cell)
 		int mask(const std::string& key) const;

@@ -1,7 +1,7 @@
 #pragma once
 #include "Core/State/StateBase.h"
 #include "../CustomEntityManager.h"
-#include "../PokemonGameEventDispatcher.h"
+#include "../CreatureGameEventDispatcher.h"
 #include "../../Graphic/GUI/GUIBattle.h"
 #include "../../Graphic/RoofView.h"
 #include "../../Graphic/TowerLight.h"

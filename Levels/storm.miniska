@@ -10,7 +10,7 @@ Carnet = import "bind:game.carnet"
 Roles = import "wd:Data/Roster/roles"
 
 Fulgurite = 37
-# What a strike costs to the first Pokemon able to fight (percents of its hit points)
+# What a strike costs to the first chromis able to fight (percents of its hit points)
 Cost = 12
 HEADINGS = ["À l'est", "Au sud-est", "Au sud", "Au sud-ouest", "À l'ouest", "Au nord-ouest", "Au nord", "Au nord-est"]
 
@@ -26,7 +26,7 @@ first = function() : int do
 	return result
 end
 
-# An electric Pokemon feels nothing, one of the ground half of it (World/Storm, a fight under it : each fighter struck, its types 1 or 0 ; it
+# An electric chromis feels nothing, one of the ground half of it (World/Storm, a fight under it : each fighter struck, its types 1 or 0 ; it
 # never knocks one out there)
 fighterCost = function(electric: int, ground: int) : int do
 	if electric != 0

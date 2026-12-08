@@ -36,7 +36,7 @@ def _hold(g, keys, n):
 
 
 def shore(g, t):
-    """Nobody goes onto the water without a Pokemon for it, from the shore of a block of water either ; read again there, nobody is put on one."""
+    """Nobody goes onto the water without a chromis for it, from the shore of a block of water either ; read again there, nobody is put on one."""
     x, y = SHORE
     over = 0
     for keys in ("W", "S", "A", "D", "WA", "WD", "SA", "SD"):
@@ -150,7 +150,7 @@ def _village(g):
 
 
 def village(g, t):
-    """No wild Pokemon appears in a village nor walks in : called around the player there, the ones that walk, fly in, come out of a hideout."""
+    """No wild chromis appears in a village nor walks in : called around the player there, the ones that walk, fly in, come out of a hideout."""
     box = _village(g)
     t.check("the village of the start is safe", box is not None)
     if not box:
@@ -181,7 +181,7 @@ def village(g, t):
 
 
 def village_out(g, t):
-    """A wild Pokemon in a village (pushed there by a crowd, put there by a script) walks out at once, by its nearest edge."""
+    """A wild chromis in a village (pushed there by a crowd, put there by a script) walks out at once, by its nearest edge."""
     box = _village(g)
     t.check("the village of the start", box is not None)
     if not box:
@@ -220,13 +220,13 @@ def prompt_holds(g, t):
 
 
 def canvases(g, t):
-    """In a healing centre, the rack of the canvases beside the counter : the Pokemon kept are there (the screen of the PC) ; the nurse heals,
+    """In a healing centre, the rack of the canvases beside the counter : the chromis kept are there (the screen of the PC) ; the nurse heals,
     and asks nothing more."""
     g.warp(*ROOM)
     g.wait(400)
     # The nurse first, away from the rack
     asked = len(t.logs("Prompt :"))
-    g.eval('Engine.script("./Levels/pokescript.miniska", []: string)\nDev.reply("")')
+    g.eval('Engine.script("./Levels/nurse.miniska", []: string)\nDev.reply("")')
     for _ in range(30):
         if g.eval("(GameDialog.open(): string)") == "true":
             g.press("Return", 1)
@@ -300,7 +300,7 @@ def subprocess_rm(run):
 
 
 def spawn_ahead(g, t):
-    """Running somewhere, the wild Pokemon come ahead and as often as the blocks walked (one each 20 blocks at least), not only every 5 s
+    """Running somewhere, the wild chromis come ahead and as often as the blocks walked (one each 20 blocks at least), not only every 5 s
     anywhere around (a runner left them behind)."""
     import math
     import re

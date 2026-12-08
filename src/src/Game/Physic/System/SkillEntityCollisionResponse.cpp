@@ -6,7 +6,7 @@
 #include "Game/Gameplay/Fight/BattleComponent.h"
 #include "Core/ECS/EntityManager.h"
 
-SkillEntityCollisionResponse::SkillEntityCollisionResponse(PokemonGameEventDispatcher& ged, ska::EntityManager& em) :
+SkillEntityCollisionResponse::SkillEntityCollisionResponse(CreatureGameEventDispatcher& ged, ska::EntityManager& em) :
 	SubObserver<ska::CollisionEvent>(std::bind(&SkillEntityCollisionResponse::onCollisionEvent, this, std::placeholders::_1), ged),
 	m_ged(ged), 
 	m_entityManager(em) {

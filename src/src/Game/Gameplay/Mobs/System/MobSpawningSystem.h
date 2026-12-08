@@ -3,35 +3,35 @@
 #include <unordered_map>
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "../MobSpawnAreaComponent.h"
-#include "../WildPokemonComponent.h"
+#include "../WildCreatureComponent.h"
 #include "../ArrivalComponent.h"
 #include "Core/ECS/System.h"
 #include "AI/System/IADefinedMovementSystem.h"
 
 class MobSpawner;
 
-// The wild Pokemon on the map : its entities are kept by the ECS
-class WildPokemons : public ska::System<ska::RequiredComponent<WildPokemonComponent>, ska::PossibleComponent<>> {
+// The wild chromis on the map : its entities are kept by the ECS
+class WildCreatures : public ska::System<ska::RequiredComponent<WildCreatureComponent>, ska::PossibleComponent<>> {
 public:
-	explicit WildPokemons(ska::EntityManager& entityManager) : System(entityManager) {}
-	~WildPokemons() override = default;
+	explicit WildCreatures(ska::EntityManager& entityManager) : System(entityManager) {}
+	~WildCreatures() override = default;
 	using System::getEntities;
 protected:
 	void refresh(unsigned int) override {}
 };
 
-// The wild Pokemon arriving (flying in, out of a hideout) or leaving : drawings, not wild Pokemon yet
-class ArrivingPokemons : public ska::System<ska::RequiredComponent<ArrivalComponent>, ska::PossibleComponent<>> {
+// The wild chromis arriving (flying in, out of a hideout) or leaving : drawings, not wild chromis yet
+class ArrivingCreatures : public ska::System<ska::RequiredComponent<ArrivalComponent>, ska::PossibleComponent<>> {
 public:
-	explicit ArrivingPokemons(ska::EntityManager& entityManager) : System(entityManager) {}
-	~ArrivingPokemons() override = default;
+	explicit ArrivingCreatures(ska::EntityManager& entityManager) : System(entityManager) {}
+	~ArrivingCreatures() override = default;
 	using System::getEntities;
 protected:
 	void refresh(unsigned int) override {}
 };
 
-// Wild Pokemon appear around the spawn areas from time to time, up to a number of them around each (the ones still there,
-// and the ones arriving : a map left and found again after a battle keeps its wild Pokemon)
+// Wild chromis appear around the spawn areas from time to time, up to a number of them around each (the ones still there,
+// and the ones arriving : a map left and found again after a battle keeps its wild chromis)
 class MobSpawningSystem : public ska::System< ska::RequiredComponent<ska::PositionComponent, MobSpawnAreaComponent>, ska::PossibleComponent<>> {
 public:
 	MobSpawningSystem(ska::EntityManager& entityManager, MobSpawner& ms, const unsigned int delay);
@@ -39,7 +39,7 @@ public:
 	virtual void refresh(unsigned int ellapsedTime) override;
 
 private:
-	// The wild Pokemon around the spawn areas, and the ones arriving
+	// The wild chromis around the spawn areas, and the ones arriving
 	int around();
 
 	// (The time of the game since the last arrivals, ms)
@@ -55,14 +55,14 @@ private:
 	};
 	std::unordered_map<ska::EntityId, Way> m_ways;
 public:
-	// A wild Pokemon every "delay" ms, or every Every blocks walked (the faster the player, the more it meets) ; ahead of it when it
+	// A wild chromis every "delay" ms, or every Every blocks walked (the faster the player, the more it meets) ; ahead of it when it
 	// goes somewhere, a little farther when it runs (they have the time to see it)
 	static constexpr float Every = 20.F;
 	static constexpr float Running = 5.5F;
 private:
 	ska::EntityManager& m_entities;
-	WildPokemons m_wild;
-	ArrivingPokemons m_arriving;
+	WildCreatures m_wild;
+	ArrivingCreatures m_arriving;
 	MobSpawner& m_mobSpawner;
 };
 

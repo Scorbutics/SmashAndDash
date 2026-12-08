@@ -106,7 +106,7 @@ def still_or_walking(g, t):
 
 
 def electric(g, t):
-    """An electric Pokemon first feels nothing."""
+    """An electric chromis first feels nothing."""
     _team(g, SPARK, BIRD)
     _place(g, 14)
     hp = _num(g, "Party.hp(0)")
@@ -181,7 +181,7 @@ def waves(g, t):
     m = re.search(r"a wave, (\d) of (\d)", (t.logs("Storm : a wave") or [""])[0])
     t.check("3 of them", m and m.group(1) == m.group(2) == "3", m and m.groups())
     t.shot("wave")
-    t.check("they charge", _until(g, lambda: bool(t.logs("wild pokemon touch")), 20000, 250), (g.where(), g.script("tools/agent/wild.miniska")))
+    t.check("they charge", _until(g, lambda: bool(t.logs("wild chromis touch")), 20000, 250), (g.where(), g.script("tools/agent/wild.miniska")))
     _quiet(g)
 
 

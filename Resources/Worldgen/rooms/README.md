@@ -20,7 +20,7 @@ One character per block; the first two rows are the back wall (`#` its top, `=` 
 | `S`  | bookshelf (against the wall : its top covers the wall face above) |
 | `K`  | kitchen counter (against the wall, any width) |
 | `P`  | plant |
-| `C`  | healing counter (any rectangle) ; pressing Action in front of it heals the team (`Levels/pokescript.miniska`) |
+| `C`  | healing counter (any rectangle) ; pressing Action in front of it heals the team (`Levels/nurse.miniska`) |
 | `H`  | healing machine (on the healing counter) |
 
 Furniture blocks the player, rugs and mats do not.

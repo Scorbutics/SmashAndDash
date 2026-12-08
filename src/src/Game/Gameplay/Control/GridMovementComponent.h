@@ -40,12 +40,12 @@ struct GridMovementComponent {
 	// Direction of the wall it walks against (-1 : none) : the wall is touched once (its scripts, ex : the water to surf)
 	int bumpDirection = -1;
 	// The character its last step walked into (refused : that character stands on the block), 0 : none. Set again at each
-	// logic update (ex : the trainer walks into a wild Pokemon : a battle starts). Entity ids start at 0 (the trainer) : none is
+	// logic update (ex : the trainer walks into a wild chromis : a battle starts). Entity ids start at 0 (the trainer) : none is
 	// "no value"
 	std::optional<ska::EntityId> touched;
 
 	// Wander : a character in sight ("reactTo", within "sight" blocks) is approached or avoided instead (the wild
-	// Pokemon : their attitude), with steps of "reactStep" ms and short waits
+	// Chromis : their attitude), with steps of "reactStep" ms and short waits
 	enum class Reaction { None, Approach, Avoid };
 	Reaction reaction = Reaction::None;
 	std::optional<ska::EntityId> reactTo;

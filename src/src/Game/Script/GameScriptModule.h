@@ -11,7 +11,7 @@
 #include "Runtime/Service/BridgeBuilder.h"
 #include "BytecodeInterpreter/BytecodeInterpreter.h"
 
-#include "../Gameplay/PokemonGameEventDispatcher.h"
+#include "../Gameplay/CreatureGameEventDispatcher.h"
 
 class CustomEntityManager;
 class WorldState;
@@ -24,7 +24,7 @@ namespace ska {
 
 // Game functions for the scripts, by domain (ex : Character = import "bind:game.character", see the "game.<domain>" script
 // templates)
-class WildPokemons;
+class WildCreatures;
 
 class GameScriptModule : public ska::lang::Module<ska::bytecode::Interpreter> {
 protected:
@@ -36,65 +36,65 @@ protected:
 // Dialogs with the player : GameDialog = import "bind:game.dialog"
 class DialogScriptModule : public GameScriptModule {
 public:
-	DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState);
 };
 
 // Characters (entities) : movements, look, position : Character = import "bind:game.character"
 class CharacterScriptModule : public GameScriptModule {
 public:
-	CharacterScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	CharacterScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState);
 };
 
 // Maps : teleportation, blocks, map effects : Map = import "bind:game.map"
 class MapScriptModule : public GameScriptModule {
 public:
-	MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState);
 };
 
-// Pokemon team of the player : Party = import "bind:game.party"
+// Chromis team of the player : Party = import "bind:game.party"
 class PartyScriptModule : public GameScriptModule {
 public:
-	PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState);
 };
 
 // Game interface : Interface = import "bind:game.interface"
 class InterfaceScriptModule : public GameScriptModule {
 public:
-	InterfaceScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	InterfaceScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState);
 };
 
 // Battles : Battle = import "bind:game.battle"
 class BattleScriptModule : public GameScriptModule {
 public:
-	BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState);
 	~BattleScriptModule() override;
 private:
-	// The wild Pokemon on the map (Battle.wild)
-	std::unique_ptr<WildPokemons> m_wild;
+	// The wild chromis on the map (Battle.wild)
+	std::unique_ptr<WildCreatures> m_wild;
 };
 
 // Saving the game : Save = import "bind:game.save"
 class SaveScriptModule : public GameScriptModule {
 public:
-	SaveScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	SaveScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState);
 };
 
 // Bag of the player (items, money) : Bag = import "bind:game.inventory"
 class InventoryScriptModule : public GameScriptModule {
 public:
-	InventoryScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	InventoryScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState);
 };
 
 // The player walked by the tools (Gameplay/Dev/Walker.h) : Walker = import "bind:game.walker"
 class WalkerScriptModule : public GameScriptModule {
 public:
-	WalkerScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	WalkerScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState);
 };
 
 // The Carnet of the trainer (Data/Carnet.h) : Carnet = import "bind:game.carnet"
 class CarnetScriptModule : public GameScriptModule {
 public:
-	CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState);
 };
 
 // The screens laid out by the scripts (Data/ScreenModel.h) : Screen = import "bind:game.screen"
@@ -124,7 +124,7 @@ public:
 // The sounds, the jingles and the musics played by the scripts (Audio/Musics.h ; SCRIPTING.md "The music") : Audio = import "bind:game.audio"
 class AudioScriptModule : public GameScriptModule {
 public:
-	AudioScriptModule(ska::scripting::ScriptVM& vm, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	AudioScriptModule(ska::scripting::ScriptVM& vm, CreatureGameEventDispatcher& ged, WorldState& worldState);
 
 private:
 	// The sounds played, kept loaded (Sounds/<name>.wav or .ogg)
@@ -134,7 +134,7 @@ private:
 // All the game functions given to the scripts.
 // "worldState" : current map (world, physics space), when the functions are called
 struct GameScriptModules {
-	GameScriptModules(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	GameScriptModules(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState);
 
 	DialogScriptModule dialog;
 	CharacterScriptModule character;

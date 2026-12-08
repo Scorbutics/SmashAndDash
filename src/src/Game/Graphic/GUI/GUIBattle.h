@@ -24,9 +24,9 @@ namespace ska {
 }
 
 // Interface of a battle, as a fighting game : the bars of the two fighters at the top of the screen (the player on the
-// left, the wild Pokemon on the right), the skills of the player at the bottom, the big announces ("COMBAT !", "K.O. !").
+// left, the wild chromis on the right), the skills of the player at the bottom, the big announces ("COMBAT !", "K.O. !").
 // In the map : the arena (an overlay : the player can leave it to flee), a ring under each fighter (blue : the player,
-// red : the opponent), an arrow over the Pokemon of the player, the damage and the impacts of the hits.
+// red : the opponent), an arrow over the chromis of the player, the damage and the impacts of the hits.
 class GUIBattle {
 public:
 	GUIBattle(ska::EntityManager& em, BattleStage& stage, const BattleSystem& battle, ska::CameraSystem& camera, WorldState& worldState);
@@ -38,7 +38,7 @@ public:
 
 	void renderTelegraphs(ska::Renderer& renderer) const;
 	void renderGround(ska::Renderer& renderer) const;
-	// Over the world, zoomed with it : the damage, the impacts, the arrow over the Pokemon of the player
+	// Over the world, zoomed with it : the damage, the impacts, the arrow over the chromis of the player
 	void renderWorldOverlay(ska::Renderer& renderer) const;
 	void renderOverlay(ska::Renderer& renderer) const;
 
@@ -84,7 +84,7 @@ private:
 	void renderSpeech(ska::Renderer& renderer) const;
 	// The cinematic of the skill the bond unleashes
 	void renderCinematic(ska::Renderer& renderer) const;
-	// The evolution of a Pokemon of the team over the battle (BattleStage::evolution)
+	// The evolution of a chromis of the team over the battle (BattleStage::evolution)
 	void renderEvolution(ska::Renderer& renderer) const;
 	const ska::Texture& charset(int monster) const;
 	static constexpr unsigned int OutroCardDelay = 350;

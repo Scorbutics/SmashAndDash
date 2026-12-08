@@ -363,7 +363,7 @@ int WorldStreamer::biomeAt(const ska::Point<int> block) {
 	if (!m_seed || !m_grid.single.empty() || m_heights == nullptr) {
 		return -1;
 	}
-	// (A peak : the snows, its wild Pokemon and its battles, Data/Battle/encounters.miniska habitat, backdrop.miniska ; its water is ice, always
+	// (A peak : the snows, its wild chromis and its battles, Data/Battle/encounters.miniska habitat, backdrop.miniska ; its water is ice, always
 	// the winter there)
 	if (peakAt(block.x, block.y) >= 0) {
 		return 2;
@@ -735,7 +735,7 @@ void WorldStreamer::commit(Staged staged) {
 		auto kind = std::string{ atelier ? "atelier" : "house" };
 		auto events = ska::Assets::stream(directory + "/" + name + "E.txt");
 		for (auto line = std::string{}; !atelier && std::getline(events, line);) {
-			if (line.find("pokescript") != std::string::npos) {
+			if (line.find("nurse") != std::string::npos) {
 				kind = "center";
 			} else if (line.find("rest.miniska") != std::string::npos) {
 				kind = "rest";

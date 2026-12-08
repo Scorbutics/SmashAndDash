@@ -17,16 +17,16 @@ namespace ska {
 }
 
 enum class BattlePhase {
-	// The fighters appear (dialog, pokeball)
+	// The fighters appear (dialog, capture item)
 	Intro,
 	// The step "start" of the battle runs (Data/Battle/steps.miniska) : the fighters wait in the arena
 	Starting,
 	Fight,
 	// A fighter is K.O. : slow motion, then the end of the battle
 	KnockOut,
-	// The player left the arena (a wild Pokemon) : the battle ends
+	// The player left the arena (a wild chromis) : the battle ends
 	Fled,
-	// The end of the battle : the Pokemon of the player goes back in its pokeball, the experience won, the camera goes
+	// The end of the battle : the chromis of the player goes back in its capture item, the experience won, the camera goes
 	// back to the trainer (the step "outro" : its dialogs)
 	Outro,
 	Over
@@ -39,7 +39,7 @@ enum class BattleSound {
 	// rounds, the attacks, the K.O., the menu
 	ClashImpact, ClashWoosh, ClashShatter, ClashVersus, ClashSwoosh, ClashLand, ClashRound, ClashShine, ClashAttack, ClashHit,
 	ClashKnockOut, ClashCursor, ClashSelect,
-	// A pokeball in a clash : thrown, the Pokemon goes in, it drops, it shakes, caught, it breaks free
+	// A capture item in a clash : thrown, the chromis goes in, it drops, it shakes, caught, it breaks free
 	BallThrow, BallIn, BallDrop, BallShake, BallCaught, BallOpen,
 	// A battle starts (the encounter) ; the bond (BondSystem) : the cut-in, the ring that closes, a perfect press, the skill
 	// that goes
@@ -64,7 +64,7 @@ BattleSound StatusSound(const std::string& status);
 struct BattleMark {
 	// Slash : the sprite of a contact skill where it hits ; Trail : where a projectile passed ("value" : the id of the
 	// sprite of the skill) ; Text : a word over a fighter ("value" : 0 neutral, 1 good for it, 2 bad for it) ; Wave : an
-	// area skill ("value" : its radius) ; Ghost : an afterimage of a Pokemon dashing ("value" : its entity, "position" :
+	// area skill ("value" : its radius) ; Ghost : an afterimage of a chromis dashing ("value" : its entity, "position" :
 	// where its center was)
 	enum class Kind { Damage, Impact, Slash, Trail, Text, Wave, Ghost };
 	Kind kind = Kind::Impact;
@@ -77,10 +77,10 @@ struct BattleMark {
 	std::string text;
 };
 
-// The end of a battle as the interface shows it (BattlePhase::Outro) : the experience won by the Pokemon of the player,
+// The end of a battle as the interface shows it (BattlePhase::Outro) : the experience won by the chromis of the player,
 // its level and its progress towards the next one before and after (0 .. 1)
 struct BattleOutro {
-	std::string pokemon;
+	std::string creature;
 	int experience = 0;
 	int levelBefore = 1;
 	int levelAfter = 1;
@@ -100,14 +100,14 @@ struct BattleItemSlot {
 };
 
 // Something that happened in a battle, for the trainer who comments it (TrainerCoachSystem, Data/Battle/lines.miniska) :
-// "hit", "super", "weak" (the Pokemon of the player touches), "hurt" (it is hit), "potion", "ball" (an item : its name)
+// "hit", "super", "weak" (the chromis of the player touches), "hurt" (it is hit), "potion", "ball" (an item : its name)
 struct BattleCue {
 	std::string event;
 	std::string detail;
 };
 
-// The skill unleashed by the bond between the trainer and its Pokemon (BondSystem) : a cinematic. The battle stops, black
-// bars, the trainer calls the skill, the camera closes on the Pokemon, a ring closes on it (pressed when it closes : a
+// The skill unleashed by the bond between the trainer and its chromis (BondSystem) : a cinematic. The battle stops, black
+// bars, the trainer calls the skill, the camera closes on the chromis, a ring closes on it (pressed when it closes : a
 // perfect timing), then the skill goes. Its times (real time, ms) :
 struct BondCinematic {
 	static constexpr unsigned int RingStart = 650;
@@ -119,7 +119,7 @@ struct BondCinematic {
 	bool active = false;
 	unsigned int time = 0;
 	ska::EntityId user = 0;
-	std::string pokemon;
+	std::string creature;
 	std::string skill;
 	std::string line;
 	// The player pressed (once : too early, it is not perfect), at this time ; the timing was perfect
@@ -131,7 +131,7 @@ struct BondCinematic {
 	bool released = false;
 };
 
-// The evolution of a Pokemon of the team at the end of a battle (Battle.evolve, the outro of Data/Battle/steps.miniska),
+// The evolution of a chromis of the team at the end of a battle (Battle.evolve, the outro of Data/Battle/steps.miniska),
 // drawn over the battle by GUIBattle as in the first games : the light gathers on it, it turns white, the two forms
 // alternate faster and faster, a white flash, the new form. Its times (real time, ms) :
 struct BattleEvolution {
@@ -183,8 +183,8 @@ struct TurnBackdrop {
 };
 
 // A turn as in a cross-over of the classic battles and the fighting games, over the real time battle : the battle stops, the
-// camera dives on the two Pokemon, the map around them breaks tile by tile, a screen "VS", a battleground is rebuilt from
-// those tiles (seen from behind the Pokemon of the player, the opponent in front of it), then rounds as in the first games.
+// camera dives on the two chromis, the map around them breaks tile by tile, a screen "VS", a battleground is rebuilt from
+// those tiles (seen from behind the chromis of the player, the opponent in front of it), then rounds as in the first games.
 // Then the tiles go back, the real time goes on. Its script (Data/Battle/turn.miniska) gives the orders (game.clash),
 // ClashSystem plays them, ClashArena draws them, the script draws the interface (a screen). Its times are real time (ms).
 struct BattleTurn {
@@ -217,9 +217,9 @@ struct BattleTurn {
 	int rounds = 3;
 	ska::EntityId player = 0;
 	ska::EntityId opponent = 0;
-	// Between the two Pokemon (world pixels) : the camera dives there, the tiles around it make the battleground
+	// Between the two chromis (world pixels) : the camera dives there, the tiles around it make the battleground
 	ska::Point<float> center;
-	std::string pokemon;
+	std::string creature;
 	std::string opponentName;
 	// The action played : who, on whom, the skill (its sprite : Sprites/Fight/<id>.png), its hit (the damage, since when)
 	ska::EntityId attacker = 0;
@@ -231,8 +231,8 @@ struct BattleTurn {
 	int damage = 0;
 	// The opponent held at its floor (BattleStage::clashFloor) : it breaks free of the clash (the script leaves : Clash.escaped)
 	bool escaped = false;
-	// The action played is an item of the bag (-1 : a skill) : a healing item (the hit points given), a pokeball thrown at
-	// the opponent (its shakes, caught). The ball : it flies, the Pokemon goes in, the ball drops, then each shake
+	// The action played is an item of the bag (-1 : a skill) : a healing item (the hit points given), a capture item thrown at
+	// the opponent (its shakes, caught). The ball : it flies, the chromis goes in, the ball drops, then each shake
 	int item = -1;
 	int healed = 0;
 	bool ball = false;
@@ -247,11 +247,11 @@ struct BattleTurn {
 	// The action played is its status hurting the target (poison, burn, leech : at the end of a round) : no attack, a
 	// small hit
 	bool tick = false;
-	// The hits in a row of the Pokemon of the player ("2 COUPS !")
+	// The hits in a row of the chromis of the player ("2 COUPS !")
 	int combo = 0;
 	// The speed of the actions (the chain : faster ; an item keeps its time)
 	float speed = 1.F;
-	// The Pokemon K.O. in the turn, what is written then
+	// The chromis K.O. in the turn, what is written then
 	ska::EntityId knockedOut = 0;
 	std::string knockOutLine;
 
@@ -272,7 +272,7 @@ struct BattleTurn {
 	TurnBackdrop backdrop;
 	// The time the action played lasts
 	unsigned int length = ActionDuration;
-	// What the orders gave : the effectiveness of the hit (percents), whether it hit a protected Pokemon, whether the skill
+	// What the orders gave : the effectiveness of the hit (percents), whether it hit a protected creature, whether the skill
 	// takes hit points, its effects ; what an item did ("healed", "none", "caught", "free") ; what wore off on each side
 	int effectiveness = 100;
 	bool guarded = false;
@@ -283,7 +283,7 @@ struct BattleTurn {
 	bool active() const { return kind != Kind::None; }
 };
 
-// The dodge of the Pokemon (Data/Battle/dodge.miniska, asked as a battle starts) : its souffle (the pips, the milliseconds
+// The dodge of the chromis (Data/Battle/dodge.miniska, asked as a battle starts) : its souffle (the pips, the milliseconds
 // for one to come back), the dash (its time, how long it cannot be hit at its start, how long it stands after, the least
 // time to the next one)
 struct DodgeRules {
@@ -314,14 +314,14 @@ struct SwitchRules {
 	unsigned int appear = 420;
 };
 
-// A Pokemon of the team that could come in : its place in the team, its name, its hit points
+// A chromis of the team that could come in : its place in the team, its name, its hit points
 struct BenchMember {
 	int index = 0;
 	std::string name;
 	int hp = 0;
 };
 
-// The choice of a Pokemon to switch to (SwitchSystem) : the cooldown left, the milliseconds left to choose (0 : not
+// The choice of a chromis to switch to (SwitchSystem) : the cooldown left, the milliseconds left to choose (0 : not
 // choosing), the page shown, whether it is the relay of the Lien
 struct SwitchChoice {
 	unsigned int cooldown = 0;
@@ -331,7 +331,7 @@ struct SwitchChoice {
 	std::vector<BenchMember> choices;
 };
 
-// What reading pays (Data/Battle/reading.miniska, asked as a battle starts) : the time more a miss leaves its Pokemon
+// What reading pays (Data/Battle/reading.miniska, asked as a battle starts) : the time more a miss leaves its chromis
 // open, the damage (percents) and the stun more of a counter
 struct ReadingRules {
 	unsigned int whiff = 300;
@@ -340,7 +340,7 @@ struct ReadingRules {
 };
 
 // The arena of a master turned against the player (Battle.arena : Data/Battle/steps.miniska turn, its second phase) : zones painted
-// on the ground near the Pokemon of the player, struck after their warning by a skill of the master (BattleDirectorSystem, its
+// on the ground near the chromis of the player, struck after their warning by a skill of the master (BattleDirectorSystem, its
 // damage and effects as its own hit : a dodge out of it escapes it ; drawn as the attacks prepared, GUIBattle)
 struct ArenaHazard {
 	ska::Point<float> at;
@@ -404,28 +404,28 @@ public:
 	void setCamera(ska::CameraSystem* camera) { m_camera = camera; }
 	ska::CameraSystem* camera() const { return m_camera; }
 
-	// The Pokemon of the player (the keys, its skills in the interface, the result of the battle), all the fighters
+	// The chromis of the player (the keys, its skills in the interface, the result of the battle), all the fighters
 	ska::EntityId player = 0;
 	std::vector<ska::EntityId> fighters;
-	// The members of the pack of the wild Pokemon on the map, set aside during the battle (their copies fight : FightComponent::joined)
+	// The members of the pack of the wild chromis on the map, set aside during the battle (their copies fight : FightComponent::joined)
 	std::vector<ska::EntityId> joined;
-	// The area of the battle (world pixels) : the AI stays in it, the player flees a wild Pokemon by leaving it
+	// The area of the battle (world pixels) : the AI stays in it, the player flees a wild chromis by leaving it
 	ska::Rectangle arena{};
 	// A battle on the water from the boat : its deck covers the water of the arena (nobody swims)
 	bool deck = false;
 	bool canFlee = true;
 	DodgeRules dodge;
 	ReadingRules reading;
-	// The Pokemon whose projectile touched nothing, not looked at yet (BattleSystem : it stands, open)
+	// The chromis whose projectile touched nothing, not looked at yet (BattleSystem : it stands, open)
 	std::vector<ska::EntityId> missed;
 	SwitchRules switching;
 	SwitchChoice swap;
-	// The place in the team of the Pokemon of the player (-1 : not from the team), changed by a switch ; the number of switches
-	// (what keeps something of the Pokemon of the player asks again)
+	// The place in the team of the chromis of the player (-1 : not from the team), changed by a switch ; the number of switches
+	// (what keeps something of the chromis of the player asks again)
 	int teamIndex = -1;
 	unsigned int playerSerial = 0;
-	// The experience as in the first games : the Pokemon of the team sent out in this battle (their places, in order), those
-	// K.O. ; each wild Pokemon K.O. with those that fought it and stood as it fell (they share its experience)
+	// The experience as in the first games : the chromis of the team sent out in this battle (their places, in order), those
+	// K.O. ; each wild chromis K.O. with those that fought it and stood as it fell (they share its experience)
 	std::vector<int> sentOut;
 	std::vector<int> down;
 	std::vector<std::pair<ska::EntityId, std::vector<int>>> sharers;
@@ -452,7 +452,7 @@ public:
 		}
 		sharers.emplace_back(entity, std::move(standing));
 	}
-	// The Pokemon of the team that could come in ; one comes in at its place in the team (false : it cannot) : StateFight
+	// The chromis of the team that could come in ; one comes in at its place in the team (false : it cannot) : StateFight
 	std::function<std::vector<BenchMember>()> bench;
 	std::function<bool(int)> switchTo;
 	// A switch asked by a script (Battle.switchTo : the bots), -1 : none ; the relay of the Lien asked (BondSystem)
@@ -462,15 +462,15 @@ public:
 	bool choosing() const { return bondCall > 0 || swap.picking > 0; }
 	// The attacks that went through a dodge, not looked at yet
 	std::vector<PassedAttack> passed;
-	// How far the nearest attack flying at the Pokemon of the player is (pixels, -1 : none)
+	// How far the nearest attack flying at the chromis of the player is (pixels, -1 : none)
 	float incoming = -1.F;
 	// The side that won (-1 : none yet)
 	int winnerTeam = -1;
-	// The trainer of the player (it throws the pokeball, the camera goes back to it at the end)
+	// The trainer of the player (it throws the capture item, the camera goes back to it at the end)
 	std::optional<ska::EntityId> trainer;
 	// Before the map goes on where it stands : it is not left closed in (StateFight)
 	std::function<void()> freeTrainer;
-	// Where the fight found the trainer : it walks back there once its Pokemon is recalled (TrainerCoachSystem), the fight is over once it is
+	// Where the fight found the trainer : it walks back there once its chromis is recalled (TrainerCoachSystem), the fight is over once it is
 	std::optional<ska::Point<float>> trainerHome;
 	bool trainerReturns = false;
 	bool trainerBack = true;
@@ -481,7 +481,7 @@ public:
 	// What the camera goes back to at the end : the zoom of the map, the middle of the room in a dungeon
 	float mapZoom = 4.F / 3.F;
 	std::optional<ska::Point<float>> mapCenter;
-	// The bond between the trainer and its Pokemon (0 .. BondFull : BondSystem), its cinematic
+	// The bond between the trainer and its chromis (0 .. BondFull : BondSystem), its cinematic
 	static constexpr int BondFull = 100;
 	int bond = 0;
 	// The trainer is about to make its call : the milliseconds left to choose (the battle slowed), 0 : not
@@ -504,7 +504,7 @@ public:
 	int clashAt = 0;
 	// The season of the region where it is fought (0 spring .. 3 winter, -1 : none ; Synthèse, Rayon Lune : rules.miniska healBy)
 	int season = -1;
-	// A fighter used Téléport (0 : none) : it leaves the battle if it can (BattleDirectorSystem : the player flees, a wild Pokemon alone escapes)
+	// A fighter used Téléport (0 : none) : it leaves the battle if it can (BattleDirectorSystem : the player flees, a wild chromis alone escapes)
 	ska::EntityId teleported = 0;
 	// The arena turned (Battle.arena), its zones painted
 	ArenaRules arenaTurn;
@@ -512,11 +512,11 @@ public:
 	// The "Duel !" of the Lien : the call open, the opponent seen preparing an attack (it can be asked) ; asked (ClashSystem)
 	bool duelOpen = false;
 	bool duelAsked = false;
-	// What the Pokemon of the player picks up after the battle : the coins it scattered (Jackpot), the item it took (Implore : an item of
+	// What the chromis of the player picks up after the battle : the coins it scattered (Jackpot), the item it took (Implore : an item of
 	// Data/Items, -1 none)
 	int coins = 0;
 	int stolen = -1;
-	// The last wild Pokemon out of the fight was captured (not K.O.) : the battle is won by a capture, its name
+	// The last wild chromis out of the fight was captured (not K.O.) : the battle is won by a capture, its name
 	bool captured = false;
 	std::string capturedName;
 

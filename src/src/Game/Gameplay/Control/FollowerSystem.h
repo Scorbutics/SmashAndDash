@@ -9,14 +9,14 @@
 class CustomEntityManager;
 class WorldState;
 
-// The Pokemon of the team that follows the player on the map : the first one able to fight (the one the battles send).
+// The chromis of the team that follows the player on the map : the first one able to fight (the one the battles send).
 // It walks the trail of the player (its positions, its hops), Distance pixels behind it : it never cuts a corner, nor
-// gets stuck. A drawing only : no physics body (it blocks nothing, it touches no wild Pokemon), no scripts.
+// gets stuck. A drawing only : no physics body (it blocks nothing, it touches no wild chromis), no scripts.
 // - it comes out (a flash, a pop) once the player walked Distance away from where it appeared : after a map change, a
 //   door, a battle (it starts on the player)
 // - it faces the player when they stand still
 // - away while the player surfs (its sprite bobs on the water : AnimationComponent::animatedWhenStill), during a battle
-//   (StateFight : the same Pokemon comes out of its pokeball there), without a Pokemon able to fight
+//   (StateFight : the same chromis comes out of its capture item there), without a chromis able to fight
 // Its entity is named Name ; the map loads remove it, it is made again.
 class FollowerSystem :
 	public ska::System<ska::RequiredComponent<GridMovementComponent, ska::PositionComponent, ska::AnimationComponent>, ska::PossibleComponent<>> {
@@ -26,7 +26,7 @@ public:
 
 	static constexpr const char* Name = "follower";
 	static constexpr float Distance = 56.F;
-	// Its Pokemon is read again from the team this often (ms) : a capture, a heal, a K.O.
+	// Its chromis is read again from the team this often (ms) : a capture, a heal, a K.O.
 	static constexpr unsigned int TeamCheck = 2000;
 	static constexpr unsigned int AppearTime = 220;
 	// Still this long (ms) : it turns to the player
@@ -45,7 +45,7 @@ private:
 		long z = 0;
 	};
 
-	// The monster id of the Pokemon that follows (none : no follower)
+	// The monster id of the chromis that follows (none : no follower)
 	std::optional<int> lead();
 	// The point of the trail "Distance" behind the player (along it), none when the trail is shorter
 	std::optional<TrailPoint> behind();

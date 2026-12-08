@@ -67,9 +67,9 @@ std::optional<ska::Point<float>> TrainerCoachSystem::plan(ska::EntityId trainer)
 		return std::nullopt;
 	}
 	const auto blockSize = static_cast<float>(m_worldState.getWorld().getBlockSize());
-	const auto pokemon = center(player);
+	const auto creature = center(player);
 	const auto enemy = center(opponent);
-	auto away = ska::Point<float>{ pokemon.x - enemy.x, pokemon.y - enemy.y };
+	auto away = ska::Point<float>{ creature.x - enemy.x, creature.y - enemy.y };
 	const auto length = std::hypot(away.x, away.y);
 	away = length > 1.F ? ska::Point<float>{ away.x / length, away.y / length } : ska::Point<float>{ 0.F, 1.F };
 
@@ -83,17 +83,17 @@ std::optional<ska::Point<float>> TrainerCoachSystem::plan(ska::EntityId trainer)
 		return ska::Point<float>{ std::clamp(p.x, static_cast<float>(arena.x) + margin, static_cast<float>(arena.x + arena.w) - margin),
 			std::clamp(p.y, static_cast<float>(arena.y) + margin, static_cast<float>(arena.y + arena.h) - margin) };
 	};
-	// Right behind its Pokemon, else a bit on a side
+	// Right behind its chromis, else a bit on a side
 	const auto here = center(trainer);
-	// (Pushed against an edge of the arena : on a side, not on its Pokemon ; between the fighters only when nothing else
+	// (Pushed against an edge of the arena : on a side, not on its chromis ; between the fighters only when nothing else
 	// is free)
-	const auto enemyDistance = std::hypot(pokemon.x - enemy.x, pokemon.y - enemy.y);
+	const auto enemyDistance = std::hypot(creature.x - enemy.x, creature.y - enemy.y);
 	for (const auto behindOnly : { true, false }) {
 		for (const auto angle : { 0.F, 0.8F, -0.8F, 1.5F, -1.5F, 2.2F, -2.2F }) {
 			const auto direction = Rotate(away, angle);
-			const auto spot = clampToArena(ska::Point<float>{ pokemon.x + direction.x * Behind * blockSize, pokemon.y + direction.y * Behind * blockSize });
+			const auto spot = clampToArena(ska::Point<float>{ creature.x + direction.x * Behind * blockSize, creature.y + direction.y * Behind * blockSize });
 			const auto fromEnemy = std::hypot(spot.x - enemy.x, spot.y - enemy.y);
-			if (fromEnemy < KeepAway * blockSize || std::hypot(spot.x - pokemon.x, spot.y - pokemon.y) < Clear * blockSize ||
+			if (fromEnemy < KeepAway * blockSize || std::hypot(spot.x - creature.x, spot.y - creature.y) < Clear * blockSize ||
 				(behindOnly && fromEnemy < enemyDistance) || !walkable(spot)) {
 				continue;
 			}
@@ -134,12 +134,12 @@ void TrainerCoachSystem::walk(ska::EntityId trainer, unsigned int ellapsedTime) 
 	if (animation == nullptr) {
 		return;
 	}
-	// Still : it faces its Pokemon (it calls the skill of the bond : it faces the camera)
+	// Still : it faces its chromis (it calls the skill of the bond : it faces the camera)
 	if (m_stage.cinematic.active) {
 		facing = { 0.F, 1.F };
 	} else if (!moving && m_stage.phase() == BattlePhase::Fight && standing(m_stage.player)) {
-		const auto pokemon = center(m_stage.player);
-		facing = { pokemon.x - here.x, pokemon.y - here.y };
+		const auto creature = center(m_stage.player);
+		facing = { creature.x - here.x, creature.y - here.y };
 	}
 	animation->drivenUntil = ska::TimeUtils::getTicks() + 150;
 	animation->walking = moving;
@@ -179,7 +179,7 @@ void TrainerCoachSystem::goHome(ska::EntityId trainer, unsigned int ellapsedTime
 }
 
 void TrainerCoachSystem::comment(const std::string& event, const std::string& detail) {
-	// The bond between the trainer and its Pokemon grows with the battle (Data/Battle/bond.miniska)
+	// The bond between the trainer and its chromis grows with the battle (Data/Battle/bond.miniska)
 	feel(event);
 	if (m_stage.cinematic.active || (m_spoke && m_quiet < m_rules.linePause(event))) {
 		return;
@@ -195,7 +195,7 @@ void TrainerCoachSystem::comment(const std::string& event, const std::string& de
 	m_stage.say(std::move(text), duration);
 	m_quiet = 0;
 	m_spoke = true;
-	// Its words encourage its Pokemon
+	// Its words encourage its chromis
 	feel("encourage");
 }
 
@@ -218,7 +218,7 @@ const std::string& TrainerCoachSystem::monsterName() {
 }
 
 void TrainerCoachSystem::watch() {
-	// Another Pokemon came in : its name, its skills
+	// Another creature came in : its name, its skills
 	if (m_serial != m_stage.playerSerial) {
 		m_serial = m_stage.playerSerial;
 		m_name.clear();
@@ -273,7 +273,7 @@ void TrainerCoachSystem::refresh(unsigned int ellapsedTime) {
 		return;
 	}
 	watch();
-	// It walks during the fight only (the intro and the outro place it : the pokeball thrown, recalled), not during the
+	// It walks during the fight only (the intro and the outro place it : the capture item thrown, recalled), not during the
 	// cinematic of the bond
 	if (m_stage.cinematic.active) {
 		m_target.reset();

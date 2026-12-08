@@ -1,5 +1,5 @@
 """The run (WorldState::trainerRuns) : earned at the first Croquis, then always (a new region, little painted, too). Running is loud
-(Data/Battle/encounters heard, WorldState::heardFar) : in a zone well above the team, the wild Pokemon see a running trainer from farther."""
+(Data/Battle/encounters heard, WorldState::heardFar) : in a zone well above the team, the wild chromis see a running trainer from farther."""
 import spots
 from caselib import ROOM, _num, _quiet, _scene, _team, S
 

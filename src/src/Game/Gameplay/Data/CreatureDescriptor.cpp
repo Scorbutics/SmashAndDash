@@ -1,7 +1,7 @@
-#include "PokemonDescriptor.h"
+#include "CreatureDescriptor.h"
 #include "Base/IO/Readers/IniReader.h"
 
-PokemonDescriptor::PokemonDescriptor()
+CreatureDescriptor::CreatureDescriptor()
 {
 	m_name = "mob";
 	m_type1 = "Aucun";
@@ -11,12 +11,12 @@ PokemonDescriptor::PokemonDescriptor()
 	m_captureRate = 0;
 }
 
-std::string PokemonDescriptor::getName()
+std::string CreatureDescriptor::getName()
 {
 	return m_name;
 }
 
-std::string PokemonDescriptor::getType(unsigned int number)
+std::string CreatureDescriptor::getType(unsigned int number)
 {
 	if(number == 1)
 		return m_type1;
@@ -24,22 +24,22 @@ std::string PokemonDescriptor::getType(unsigned int number)
 		return m_type2;
 }
 
-std::string PokemonDescriptor::getDescription()
+std::string CreatureDescriptor::getDescription()
 {
 	return m_description;
 }
 
-char PokemonDescriptor::getCaptureRate()
+char CreatureDescriptor::getCaptureRate()
 {
 	return m_captureRate;
 }
 
-void PokemonDescriptor::setName(std::string name)
+void CreatureDescriptor::setName(std::string name)
 {
 	m_name = name;
 }
 
-void PokemonDescriptor::setType(unsigned int number, std::string type)
+void CreatureDescriptor::setType(unsigned int number, std::string type)
 {
 	if(number == 1)
 		m_type1 = type;
@@ -47,27 +47,27 @@ void PokemonDescriptor::setType(unsigned int number, std::string type)
 		m_type2 = type;
 }
 
-void PokemonDescriptor::setDescription(std::string description)
+void CreatureDescriptor::setDescription(std::string description)
 {
 	m_description = description;
 }
 
-void PokemonDescriptor::setCaptureRate(char captureRate)
+void CreatureDescriptor::setCaptureRate(char captureRate)
 {
 	m_captureRate = captureRate;
 }
 
-void PokemonDescriptor::setClass( std::string classe )
+void CreatureDescriptor::setClass( std::string classe )
 {
 	m_class = classe;
 }
 
-std::string PokemonDescriptor::getClass()
+std::string CreatureDescriptor::getClass()
 {
 	return m_class;
 }
 
-bool PokemonDescriptor::load(const ska::IniReader& data, const std::string& block)
+bool CreatureDescriptor::load(const ska::IniReader& data, const std::string& block)
 {
 	if(data.isLoaded()) {
 		// A missing field has a default value (some monsters have no "class")
@@ -78,7 +78,7 @@ bool PokemonDescriptor::load(const ska::IniReader& data, const std::string& bloc
 		m_type1 = text("type1", "");
 		m_type2 = text("type2", "");
 		m_class = text("class", "");
-		m_description = text("pokedex", "");
+		m_description = text("description", "");
 		m_captureRate = static_cast<char>(data.exists(block + " capture_rate") ? data.get<int>(block + " capture_rate") : 0);
 
 		return true;
@@ -88,6 +88,6 @@ bool PokemonDescriptor::load(const ska::IniReader& data, const std::string& bloc
 	return false;
 }
 
-PokemonDescriptor::~PokemonDescriptor()
+CreatureDescriptor::~CreatureDescriptor()
 {}
 

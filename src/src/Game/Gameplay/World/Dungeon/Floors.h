@@ -42,7 +42,7 @@ namespace dungeon {
 		bool walk(int x, int y) const;
 	};
 
-	// Where a dungeon is : its names (its maps <id>_<floor>, its game variables <id>_...), the level of its wild Pokemon, where
+	// Where a dungeon is : its names (its maps <id>_<floor>, its game variables <id>_...), the level of its wild chromis, where
 	// its exit leads (a map, a block)
 	struct Place {
 		std::string id;
@@ -64,7 +64,7 @@ namespace dungeon {
 	int SmallPuzzle(const Place& place, std::uint64_t seed, int nth = 0);
 	int BigPuzzle(const Place& place, std::uint64_t seed);
 
-	// A room that closes on the player until its wild Pokemon are beaten (Levels/room.miniska) : 1 room of them in 2
+	// A room that closes on the player until its wild chromis are beaten (Levels/room.miniska) : 1 room of them in 2
 	bool Locks(const Layout& layout, int room);
 	// The species of a dungeon : a few of its theme
 	std::vector<int> WildOf(const Place& place, std::uint64_t seed);
@@ -123,7 +123,7 @@ namespace dungeon {
 	// The block the player comes in on, by the entrance (floor 0)
 	std::pair<int, int> Start(const Layout& layout);
 	std::vector<Floor> Build(const Layout& layout, const Place& place);
-	// The levels of a room's wild Pokemon (five from the entrance to the boss, however many parts), of its guardians before their grade adds
+	// The levels of a room's wild chromis (five from the entrance to the boss, however many parts), of its guardians before their grade adds
 	// its own (8 a champion, 10 a boss : Mobs/Grade.h) : a small dungeon's 6 below its last part, a masterpiece's MasterBoss above its below
 	int RoomLevel(const Layout& layout, const Place& place, int room);
 	int ChampionLevel(const Layout& layout, const Place& place, int room);

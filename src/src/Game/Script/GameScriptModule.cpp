@@ -143,7 +143,7 @@ GameScriptModule::GameScriptModule(ska::scripting::ScriptVM& vm, const std::stri
 	m_builder(ska::BridgeBuilder<ska::bytecode::Interpreter> { m_bridge }) {
 }
 
-DialogScriptModule::DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+DialogScriptModule::DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	GameScriptModule(vm, "dialog") {
 	(void) entityManager;
 
@@ -204,7 +204,7 @@ DialogScriptModule::DialogScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	m_builder.generate();
 }
 
-CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	GameScriptModule(vm, "character") {
 	(void) ged;
 	const auto& handles = worldState.getEntityHandles();
@@ -524,7 +524,7 @@ CharacterScriptModule::CharacterScriptModule(ska::scripting::ScriptVM& vm, Custo
 	m_builder.generate();
 }
 
-MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	GameScriptModule(vm, "map") {
 	const auto& handles = worldState.getEntityHandles();
 
@@ -721,7 +721,7 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	Bind(m_builder, "zoneLevel", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.zoneLevel()) };
 	});
-	// The levels more of the wild Pokemon where the trainer is : its land harder as the masterpieces are done elsewhere (WorldState::harder)
+	// The levels more of the wild chromis where the trainer is : its land harder as the masterpieces are done elsewhere (WorldState::harder)
 	Bind(m_builder, "harder", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.harder()) };
 	});
@@ -1063,16 +1063,16 @@ namespace {
 	}
 }
 
-PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	GameScriptModule(vm, "party") {
 	(void) entityManager;
 	(void) ged;
 
-	Bind(m_builder, "addPokemon", [&vm, &worldState](int id) {
+	Bind(m_builder, "addCreature", [&vm, &worldState](int id) {
 		return AfterStep(vm, [&worldState, id]() {
 		const auto dataFile = "./Data/Monsters/" + std::to_string(id) + ".ini";
 		if (!ska::Assets::exists(dataFile)) {
-			SLOG_STATIC(ska::LogLevel::Warn, GameScriptModule) << "Script : no data for the pokemon " << id << " (" << dataFile << ")";
+			SLOG_STATIC(ska::LogLevel::Warn, GameScriptModule) << "Script : no data for the chromis " << id << " (" << dataFile << ")";
 			return ska::NodeValue{ false };
 		}
 		auto details = ska::IniReader{ dataFile };
@@ -1091,7 +1091,7 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 			return ska::NodeValue{ true };
 		}
 		if (!team.add(member).has_value()) {
-			SLOG_STATIC(ska::LogLevel::Warn, GameScriptModule) << "Script : the team and the PC are full, the pokemon " << id << " is not added";
+			SLOG_STATIC(ska::LogLevel::Warn, GameScriptModule) << "Script : the team and the PC are full, the chromis " << id << " is not added";
 			return ska::NodeValue{ false };
 		}
 		worldState.carnetSyncTeam();
@@ -1108,13 +1108,13 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 			auto team = Team{ worldState.getSaveGame().getPathName() };
 			const auto index = team.firstAble();
 			if (index.has_value()) {
-				auto pokemon = *team.member(*index);
-				const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon.id) + ".ini" };
+				auto creature = *team.member(*index);
+				const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(creature.id) + ".ini" };
 				const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
 				auto& rules = worldState.getBattleRules();
-				const auto most = rules.maxHp(data.get<int>("BaseStats hp"), rules.level(pokemon.experience, needed));
-				pokemon.hp = std::max(1, pokemon.hp - std::max(1, most * percent / 100));
-				team.setMember(*index, pokemon);
+				const auto most = rules.maxHp(data.get<int>("BaseStats hp"), rules.level(creature.experience, needed));
+				creature.hp = std::max(1, creature.hp - std::max(1, most * percent / 100));
+				team.setMember(*index, creature);
 			}
 			return ska::NodeValue{};
 		});
@@ -1125,18 +1125,18 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 			auto team = Team{ worldState.getSaveGame().getPathName() };
 			const auto index = team.firstAble();
 			if (index.has_value()) {
-				auto pokemon = *team.member(*index);
-				const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon.id) + ".ini" };
+				auto creature = *team.member(*index);
+				const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(creature.id) + ".ini" };
 				const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
 				auto& rules = worldState.getBattleRules();
-				const auto most = rules.maxHp(data.get<int>("BaseStats hp"), rules.level(pokemon.experience, needed));
+				const auto most = rules.maxHp(data.get<int>("BaseStats hp"), rules.level(creature.experience, needed));
 				// (The last one standing keeps a breath)
 				auto standing = 0;
 				for (auto i = 0; i < static_cast<int>(team.size()); i++) {
 					standing += team.member(i)->hp > 0 ? 1 : 0;
 				}
-				pokemon.hp = std::max(standing > 1 ? 0 : 1, pokemon.hp - std::max(1, most * percent / 100));
-				team.setMember(*index, pokemon);
+				creature.hp = std::max(standing > 1 ? 0 : 1, creature.hp - std::max(1, most * percent / 100));
+				team.setMember(*index, creature);
 			}
 			return ska::NodeValue{};
 		});
@@ -1157,15 +1157,15 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	Bind(m_builder, "setLevel", [&vm, &worldState](int index, int level) {
 		return AfterStep(vm, [&worldState, index, level]() {
 			auto team = Team{ worldState.getSaveGame().getPathName() };
-			auto pokemon = team.member(index);
-			if (!pokemon.has_value() || level < 1 || level > 100) {
+			auto creature = team.member(index);
+			if (!creature.has_value() || level < 1 || level > 100) {
 				return ska::NodeValue{ false };
 			}
 			auto& rules = worldState.getBattleRules();
-			const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
+			const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(creature->id) + ".ini" };
 			const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
-			pokemon->experience = rules.levelExperience(level, needed);
-			// The first moves it learns, none forgotten for a later one (a player who says no ; the latest ones : a new Pokemon)
+			creature->experience = rules.levelExperience(level, needed);
+			// The first moves it learns, none forgotten for a later one (a player who says no ; the latest ones : a new chromis)
 			auto learned = LearnableSkills(data);
 			std::stable_sort(learned.begin(), learned.end(), [](const LearnableSkill& a, const LearnableSkill& b) { return a.level < b.level; });
 			// (But the ones of the level 1, the first to be forgotten, once there are others)
@@ -1173,16 +1173,16 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 			if (others >= MovesetSize) {
 				learned.erase(std::remove_if(learned.begin(), learned.end(), [](const LearnableSkill& s) { return s.level <= 1; }), learned.end());
 			}
-			pokemon->skills.clear();
+			creature->skills.clear();
 			for (const auto& skill : learned) {
-				if (skill.level <= level && pokemon->skills.size() < static_cast<std::size_t>(MovesetSize)) {
-					pokemon->skills.push_back(skill.index);
+				if (skill.level <= level && creature->skills.size() < static_cast<std::size_t>(MovesetSize)) {
+					creature->skills.push_back(skill.index);
 				}
 			}
 			// (Its file keeps the slots it is not given : none there)
-			pokemon->skills.resize(static_cast<std::size_t>(MovesetSize), -1);
-			pokemon->hp = rules.maxHp(data.exists("BaseStats hp") ? data.get<int>("BaseStats hp") : 10, level);
-			team.setMember(index, *pokemon);
+			creature->skills.resize(static_cast<std::size_t>(MovesetSize), -1);
+			creature->hp = rules.maxHp(data.exists("BaseStats hp") ? data.get<int>("BaseStats hp") : 10, level);
+			team.setMember(index, *creature);
 			return ska::NodeValue{ true };
 		});
 	});
@@ -1195,34 +1195,34 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		return ska::NodeValue{ std::make_shared<std::string>(data.exists("Description name") ? data.get<std::string>("Description name") : std::string{}) };
 	});
 	Bind(m_builder, "hasType", [&worldState](int index, const std::string& typeValue) {
-		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
-		if (!pokemon.has_value()) {
+		const auto creature = Team{ worldState.getSaveGame().getPathName() }.member(index);
+		if (!creature.has_value()) {
 			return ska::NodeValue{ false };
 		}
-		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
+		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(creature->id) + ".ini" };
 		const auto is = [&data, type = typeValue](const std::string& key) { return data.exists(key) && data.get<std::string>(key) == type; };
 		return ska::NodeValue{ is("Description type1") || is("Description type2") };
 	});
 	Bind(m_builder, "species", [&worldState](int index) {
-		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
-		if (!pokemon.has_value()) {
+		const auto creature = Team{ worldState.getSaveGame().getPathName() }.member(index);
+		if (!creature.has_value()) {
 			return ska::NodeValue{ std::make_shared<std::string>() };
 		}
-		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
-		return ska::NodeValue{ std::make_shared<std::string>(data.exists("Description name") ? data.get<std::string>("Description name") : std::to_string(pokemon->id)) };
+		const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(creature->id) + ".ini" };
+		return ska::NodeValue{ std::make_shared<std::string>(data.exists("Description name") ? data.get<std::string>("Description name") : std::to_string(creature->id)) };
 	});
 
 	Bind(m_builder, "hp", [&worldState](int index) {
-		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
-		return ska::NodeValue{ static_cast<ska::Integer>(pokemon.has_value() ? pokemon->hp : 0) };
+		const auto creature = Team{ worldState.getSaveGame().getPathName() }.member(index);
+		return ska::NodeValue{ static_cast<ska::Integer>(creature.has_value() ? creature->hp : 0) };
 	});
 
 	Bind(m_builder, "skills", [&vm, &worldState](int index) {
 		return AfterStep(vm, [&worldState, index]() {
 			auto names = std::make_shared<ska::NodeValueArrayRaw>();
-			const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
-			if (pokemon.has_value()) {
-				const auto learnable = LearnableSkills(ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" });
+			const auto creature = Team{ worldState.getSaveGame().getPathName() }.member(index);
+			if (creature.has_value()) {
+				const auto learnable = LearnableSkills(ska::IniReader{ "./Data/Monsters/" + std::to_string(creature->id) + ".ini" });
 				for (const auto skill : TeamMoveset(worldState, index)) {
 					const auto found = std::find_if(learnable.begin(), learnable.end(), [skill](const LearnableSkill& s) { return s.index == skill; });
 					names->push_back(ska::NodeValue{ std::make_shared<std::string>(found != learnable.end() ? found->name : "?") });
@@ -1235,10 +1235,10 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	Bind(m_builder, "learnable", [&vm, &worldState](int index, int from, int to) {
 		return AfterStep(vm, [&worldState, index, from, to]() {
 			auto skills = std::make_shared<ska::NodeValueArrayRaw>();
-			const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
-			if (pokemon.has_value()) {
+			const auto creature = Team{ worldState.getSaveGame().getPathName() }.member(index);
+			if (creature.has_value()) {
 				const auto known = TeamMoveset(worldState, index);
-				for (const auto skill : LearnedBetween(ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" }, from, to, known)) {
+				for (const auto skill : LearnedBetween(ska::IniReader{ "./Data/Monsters/" + std::to_string(creature->id) + ".ini" }, from, to, known)) {
 					skills->push_back(ska::NodeValue{ static_cast<ska::Integer>(skill) });
 				}
 			}
@@ -1247,10 +1247,10 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	});
 
 	Bind(m_builder, "skillName", [&worldState](int index, int skill) {
-		const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
+		const auto creature = Team{ worldState.getSaveGame().getPathName() }.member(index);
 		auto name = std::string{};
-		if (pokemon.has_value()) {
-			for (const auto& s : LearnableSkills(ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" })) {
+		if (creature.has_value()) {
+			for (const auto& s : LearnableSkills(ska::IniReader{ "./Data/Monsters/" + std::to_string(creature->id) + ".ini" })) {
 				if (s.index == skill) {
 					name = s.name;
 				}
@@ -1262,39 +1262,39 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	Bind(m_builder, "learn", [&vm, &worldState](int index, int skill, int slot) {
 		return AfterStep(vm, [&worldState, index, skill, slot]() {
 			auto team = Team{ worldState.getSaveGame().getPathName() };
-			auto pokemon = team.member(index);
-			if (!pokemon.has_value()) {
+			auto creature = team.member(index);
+			if (!creature.has_value()) {
 				return ska::NodeValue{ false };
 			}
-			pokemon->skills = TeamMoveset(worldState, index);
-			if (std::find(pokemon->skills.begin(), pokemon->skills.end(), skill) != pokemon->skills.end()) {
+			creature->skills = TeamMoveset(worldState, index);
+			if (std::find(creature->skills.begin(), creature->skills.end(), skill) != creature->skills.end()) {
 				return ska::NodeValue{ false };
 			}
 			if (slot < 0) {
-				if (static_cast<int>(pokemon->skills.size()) >= MovesetSize) {
+				if (static_cast<int>(creature->skills.size()) >= MovesetSize) {
 					return ska::NodeValue{ false };
 				}
-				pokemon->skills.push_back(skill);
-			} else if (slot < static_cast<int>(pokemon->skills.size())) {
-				pokemon->skills[static_cast<std::size_t>(slot)] = skill;
+				creature->skills.push_back(skill);
+			} else if (slot < static_cast<int>(creature->skills.size())) {
+				creature->skills[static_cast<std::size_t>(slot)] = skill;
 			} else {
 				return ska::NodeValue{ false };
 			}
-			team.setMember(index, *pokemon);
-			SLOG_STATIC(ska::LogLevel::Info, GameScriptModule) << "Team : the Pokemon " << index << " learns the skill " << skill << (slot >= 0 ? " instead of the slot " + std::to_string(slot) : std::string{});
+			team.setMember(index, *creature);
+			SLOG_STATIC(ska::LogLevel::Info, GameScriptModule) << "Team : the chromis " << index << " learns the skill " << skill << (slot >= 0 ? " instead of the slot " + std::to_string(slot) : std::string{});
 			return ska::NodeValue{ true };
 		});
 	});
 
 	Bind(m_builder, "level", [&vm, &worldState](int index) {
 		return AfterStep(vm, [&worldState, index]() {
-			const auto pokemon = Team{ worldState.getSaveGame().getPathName() }.member(index);
-			if (!pokemon.has_value()) {
+			const auto creature = Team{ worldState.getSaveGame().getPathName() }.member(index);
+			if (!creature.has_value()) {
 				return ska::NodeValue{ ska::Integer{ 0 } };
 			}
-			const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
+			const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(creature->id) + ".ini" };
 			const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
-			return ska::NodeValue{ static_cast<ska::Integer>(worldState.getBattleRules().level(pokemon->experience, needed)) };
+			return ska::NodeValue{ static_cast<ska::Integer>(worldState.getBattleRules().level(creature->experience, needed)) };
 		});
 	});
 
@@ -1317,7 +1317,7 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 	m_builder.generate();
 }
 
-InterfaceScriptModule::InterfaceScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+InterfaceScriptModule::InterfaceScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	GameScriptModule(vm, "interface") {
 	(void) entityManager;
 	(void) ged;
@@ -1338,11 +1338,11 @@ InterfaceScriptModule::InterfaceScriptModule(ska::scripting::ScriptVM& vm, Custo
 
 BattleScriptModule::~BattleScriptModule() = default;
 
-BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	GameScriptModule(vm, "battle"),
-	m_wild(std::make_unique<WildPokemons>(entityManager)) {
+	m_wild(std::make_unique<WildCreatures>(entityManager)) {
 
-	// The wild Pokemon on the map : "<monster> <level> <block x> <block y> <attitude>" each
+	// The wild chromis on the map : "<monster> <level> <block x> <block y> <attitude>" each
 	Bind(m_builder, "wild", [this, &entityManager, &worldState]() {
 		auto lines = std::make_shared<ska::NodeValueArrayRaw>();
 		const auto blockSize = static_cast<float>(worldState.getWorld().getBlockSize());
@@ -1352,7 +1352,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 			}
 			const auto& position = entityManager.getComponent<ska::PositionComponent>(entity);
 			const auto& fight = entityManager.getComponent<FightComponent>(entity);
-			const auto& wild = entityManager.getComponent<WildPokemonComponent>(entity);
+			const auto& wild = entityManager.getComponent<WildCreatureComponent>(entity);
 			lines->push_back(ska::NodeValue{ std::make_shared<std::string>(std::to_string(fight.opponentScriptId) + " " + std::to_string(fight.level) + " " +
 				std::to_string(std::lround(static_cast<float>(position.x) / blockSize)) + " " + std::to_string(std::lround(static_cast<float>(position.y) / blockSize)) + " " +
 				Bearing(AttitudeName(wild.attitude), wild.grade, wild.pack, wild.lair)) });
@@ -1360,7 +1360,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return ska::NodeValue{ std::move(lines) };
 	});
 
-	// A wild Pokemon arrives near the player now (flying in, out of a hideout, walking in)
+	// A wild chromis arrives near the player now (flying in, out of a hideout, walking in)
 	Bind(m_builder, "spawnWild", [&worldState](int monster, int level) {
 		return ska::NodeValue{ worldState.wildlife().spawnWild(monster, level) };
 	});
@@ -1406,7 +1406,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return ska::NodeValue{ worldState.wildlife().spawnWild(monster, level, grade) };
 	});
 
-	// The arrivals (Data/Battle/arrivals.miniska) : the script does not wait, the wild Pokemon is there once arrived
+	// The arrivals (Data/Battle/arrivals.miniska) : the script does not wait, the wild chromis is there once arrived
 	Bind(m_builder, "land", [&worldState](int monster, int level, const std::string& attitude, int x, int y, int stay) {
 		return ska::NodeValue{ worldState.wildlife().land(monster, level, attitude, { x, y }, stay) };
 	});
@@ -1428,18 +1428,18 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return ska::NodeValue{ worldState.wildlife().walkIn(monster, level, attitude) };
 	});
 
-	// A battle against wild Pokemon (the first one, and the others of its group), the script waits for its end
+	// A battle against wild chromis (the first one, and the others of its group), the script waits for its end
 	auto prepareBattle = [&vm, &entityManager, &ged, &worldState](const std::vector<std::pair<int, unsigned int>>& monsters, bool canFlee, Grade grade = Grade::Ordinary, std::optional<ska::Point<int>> from = std::nullopt) {
 		if (worldState.battleStage() != nullptr) {
 			SLOG_STATIC(ska::LogLevel::Error, GameScriptModule) << "Script : a battle cannot start during a battle";
 			return false;
 		}
 		if (monsters.empty()) {
-			throw std::runtime_error("a battle needs at least one wild pokemon");
+			throw std::runtime_error("a battle needs at least one wild chromis");
 		}
 		for (const auto& [monster, level] : monsters) {
 			if (!ska::Assets::exists("./Data/Monsters/" + std::to_string(monster) + ".ini")) {
-				throw std::runtime_error("no data for the pokemon " + std::to_string(monster) + " (Data/Monsters)");
+				throw std::runtime_error("no data for the chromis " + std::to_string(monster) + " (Data/Monsters)");
 			}
 		}
 		const auto* trainer = worldState.getEntityLocator().getEntityId(SCRIPT_ENTITY_TRAINER);
@@ -1447,7 +1447,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 			throw std::runtime_error("a battle needs the player on the map");
 		}
 
-		// The wild Pokemon appears near the player (3 blocks on its right : the Pokemon of the player appears between them ;
+		// The wild chromis appears near the player (3 blocks on its right : the chromis of the player appears between them ;
 		// not free, a wall, the water, a character : on another side, a little nearer or farther)
 		const auto blockSize = static_cast<int>(worldState.getWorld().getBlockSize());
 		const auto& position = entityManager.getComponent<ska::PositionComponent>(*trainer);
@@ -1490,7 +1490,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		entityManager.addComponent<FightComponent>(opponent, std::move(fight));
 
 		if (!StartBattle(entityManager, ged, worldState, *trainer, opponent)) {
-			// No Pokemon of the team can fight : no battle, lost
+			// No chromis of the team can fight : no battle, lost
 			worldState.removeCharacter(opponent);
 			return false;
 		}
@@ -1518,7 +1518,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		const auto monster = ToInt(params[0]);
 		const auto base = ToInt(params[1]);
 		if (!ska::Assets::exists("./Data/Monsters/" + std::to_string(monster) + ".ini")) {
-			throw std::runtime_error("no data for the pokemon " + std::to_string(monster) + " (Data/Monsters)");
+			throw std::runtime_error("no data for the chromis " + std::to_string(monster) + " (Data/Monsters)");
 		}
 		const auto battles = std::make_shared<std::optional<int>>();
 		const auto none = std::make_shared<bool>(false);
@@ -1546,7 +1546,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		return ska::NodeValue{};
 	});
 
-	// (The tools : the Pokemon of the player played by the keys in the battle going on, not by the AI of SAD_BATTLE_AUTOPLAY)
+	// (The tools : the chromis of the player played by the keys in the battle going on, not by the AI of SAD_BATTLE_AUTOPLAY)
 	Bind(m_builder, "keys", [&entityManager, &worldState](bool on) {
 		auto* stage = worldState.battleStage();
 		if (stage == nullptr || !entityManager.hasComponent<FighterComponent>(stage->player)) {
@@ -1560,7 +1560,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		const auto& monsters = monstersValue.nodeval<ska::NodeValueArray>();
 		const auto& levels = levelsValue.nodeval<ska::NodeValueArray>();
 		if (monsters == nullptr || levels == nullptr || monsters->size() != levels->size()) {
-			throw std::runtime_error("Battle.startWith : one level for each pokemon");
+			throw std::runtime_error("Battle.startWith : one level for each chromis");
 		}
 		auto group = std::vector<std::pair<int, unsigned int>>{};
 		for (std::size_t index = 0; index < monsters->size(); index++) {
@@ -1685,7 +1685,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	});
 
 	// The arena of the master turns against the player (its second phase : Data/Battle/steps.miniska turn) : waves of zones painted
-	// near the Pokemon of the player, struck by a skill (Data/Skills/<skill>.ini) of the master. "" : over
+	// near the chromis of the player, struck by a skill (Data/Skills/<skill>.ini) of the master. "" : over
 	Bind(m_builder, "arena", [&worldState](const std::string& skill, int period, int warning, int radius, int count) {
 		auto* stage = worldState.battleStage();
 		if (stage == nullptr || stage->phase() != BattlePhase::Fight) {
@@ -1754,7 +1754,7 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	m_builder.generate();
 }
 
-SaveScriptModule::SaveScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+SaveScriptModule::SaveScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	GameScriptModule(vm, "save") {
 	(void) ged;
 
@@ -1782,7 +1782,7 @@ SaveScriptModule::SaveScriptModule(ska::scripting::ScriptVM& vm, CustomEntityMan
 	m_builder.generate();
 }
 
-InventoryScriptModule::InventoryScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+InventoryScriptModule::InventoryScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	GameScriptModule(vm, "inventory") {
 	(void) entityManager;
 	(void) ged;
@@ -1827,16 +1827,16 @@ InventoryScriptModule::InventoryScriptModule(ska::scripting::ScriptVM& vm, Custo
 		const auto item = Bag::data(itemValue);
 		return ska::NodeValue{ static_cast<ska::Integer>(item.has_value() ? item->price : 0) };
 	});
-	Bind(m_builder, "use", [&vm, &bag, &worldState](int item, int pokemon) {
-		return AfterStep(vm, [&bag, &worldState, item, pokemon]() {
-			return ska::NodeValue{ UseItem(worldState, bag, item, pokemon) };
+	Bind(m_builder, "use", [&vm, &bag, &worldState](int item, int creature) {
+		return AfterStep(vm, [&bag, &worldState, item, creature]() {
+			return ska::NodeValue{ UseItem(worldState, bag, item, creature) };
 		});
 	});
 
 	m_builder.generate();
 }
 
-GameScriptModules::GameScriptModules(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+GameScriptModules::GameScriptModules(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	dialog(vm, entityManager, ged, worldState),
 	character(vm, entityManager, ged, worldState),
 	map(vm, entityManager, ged, worldState),
@@ -1854,7 +1854,7 @@ GameScriptModules::GameScriptModules(ska::scripting::ScriptVM& vm, CustomEntityM
 	audio(vm, ged, worldState) {
 }
 
-AudioScriptModule::AudioScriptModule(ska::scripting::ScriptVM& vm, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+AudioScriptModule::AudioScriptModule(ska::scripting::ScriptVM& vm, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	GameScriptModule(vm, "audio") {
 	Bind(m_builder, "sound", [this](const ska::NodeValue& nameValue) {
 		const auto name = *nameValue.nodeval<ska::StringShared>();
@@ -1897,7 +1897,7 @@ AudioScriptModule::AudioScriptModule(ska::scripting::ScriptVM& vm, PokemonGameEv
 	m_builder.generate();
 }
 
-CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	GameScriptModule(vm, "carnet") {
 	(void) entityManager;
 	(void) ged;
@@ -1957,7 +1957,7 @@ CarnetScriptModule::CarnetScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	m_builder.generate();
 }
 
-WalkerScriptModule::WalkerScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState) :
+WalkerScriptModule::WalkerScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	GameScriptModule(vm, "walker") {
 	(void) ged;
 	// Nothing without the development console : a game played does not walk by itself
@@ -2255,7 +2255,7 @@ StorageScriptModule::StorageScriptModule(ska::scripting::ScriptVM& vm, WorldStat
 			sheets.clear();
 			loaded->from[box ? 1 : 0] = from;
 			for (auto index = from; index < std::min(team.size(), from + count); index++) {
-				// (The moveset of a Pokemon of the team is chosen and saved, the first time)
+				// (The moveset of a chromis of the team is chosen and saved, the first time)
 				if (!box) {
 					TeamMoveset(worldState, index);
 				}

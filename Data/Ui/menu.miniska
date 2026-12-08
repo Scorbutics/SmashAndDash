@@ -44,7 +44,7 @@ end
 
 entries = [:]: Entry()
 tab = 0
-# The page of the species shown (the tab Esquisses) ; the page of the Carnet shown (Route, NotesPage) ; the Pokemon of the team being
+# The page of the species shown (the tab Esquisses) ; the page of the Carnet shown (Route, NotesPage) ; the chromis of the team being
 # moved (-1 : none)
 page = 0
 Route = -1
@@ -689,7 +689,7 @@ build = function() do
 		end
 		y = bookY + 34 + i * 82
 		box = 0
-		# (A Pokemon being moved : the tabs wait)
+		# (A chromis being moved : the tabs wait)
 		if moving < 0
 			box = add("tab", i, 0, image, image, x, y, bookX - x + 26, 70)
 		else
@@ -810,7 +810,7 @@ uncover = function() do
 	covered = false
 end
 
-# The summary of a Pokemon of the team : A D the others
+# The summary of a chromis of the team : A D the others
 summary = function(start: int) do
 	index = start
 	cover()
@@ -882,7 +882,7 @@ drop = function(index: int) do
 	end
 end
 
-# A healing item : on which Pokemon, until it is used up or the player goes back
+# A healing item : on which chromis, until it is used up or the player goes back
 useItem = function(item: int) do
 	cover()
 	chosen = 0

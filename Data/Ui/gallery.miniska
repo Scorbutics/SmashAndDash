@@ -1,4 +1,4 @@
-# The memory canvases : a grid of portraits, the Pokemon caught, to paint one (pick) ; those painted, the gallery of the workshop (show)
+# The memory canvases : a grid of portraits, the chromis caught, to paint one (pick) ; those painted, the gallery of the workshop (show)
 Screen = import "bind:game.screen"
 Carnet = import "bind:game.carnet"
 Party = import "bind:game.party"

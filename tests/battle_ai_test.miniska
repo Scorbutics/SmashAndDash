@@ -1,4 +1,4 @@
-# Behaviour of the Pokemon played by the AI (Data/Battle/ai.miniska)
+# Behaviour of the chromis played by the AI (Data/Battle/ai.miniska)
 Test = import "bind:std.native.test"
 Engine = import "bind:ska.engine"
 AI = import "wd:Data/Battle/ai"

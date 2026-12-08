@@ -29,7 +29,7 @@ namespace borders {
 	// The faded place of a crossing : how wide its way through the paper is
 	constexpr int CrossingWidth = 7;
 	// The Blank islands : in each square of BlankSquare x BlankSquare regions, a disc of BlankRadius blocks in the Beyond, far from its edge :
-	// the world there hardly takes colours (the brush paints 2 blocks), its wild Pokemon very hostile, the best rewards (WorldState::placeAt)
+	// the world there hardly takes colours (the brush paints 2 blocks), its wild chromis very hostile, the best rewards (WorldState::placeAt)
 	constexpr int BlankSquare = 4;
 	constexpr int BlankRadius = 40;
 	// The crossings of the second ring : a patch of paper in the Beyond (Crossing::line), half as wide along its way as this

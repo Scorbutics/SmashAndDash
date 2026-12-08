@@ -19,51 +19,51 @@
 #include "Game/Gameplay/Fight/BattleRules.h"
 #include "../../World/WildSpawner.h"
 
-bool StartBattle(CustomEntityManager& cem, PokemonGameEventDispatcher& ged, WorldState& ws, ska::EntityId trainer, ska::EntityId opponent) {
+bool StartBattle(CustomEntityManager& cem, CreatureGameEventDispatcher& ged, WorldState& ws, ska::EntityId trainer, ska::EntityId opponent) {
 	auto& fc = cem.getComponent<FightComponent>(opponent);
-	// The Pokemon of the player : the first of its team able to fight
+	// The chromis of the player : the first of its team able to fight
 	const auto team = Team{ ws.getSaveGame().getPathName() };
 	// (On the water : one that swims or flies)
 	const auto teamIndex = ws.fighterIndex();
 	if (!teamIndex.has_value()) {
-		SLOG_STATIC(ska::LogLevel::Info, FightStartSystem) << "Battle : no pokemon of the team can fight";
+		SLOG_STATIC(ska::LogLevel::Info, FightStartSystem) << "Battle : no chromis of the team can fight";
 		return false;
 	}
-	const auto pokemon = *team.member(*teamIndex);
-	fc.pokemonScriptId = pokemon.id;
-	fc.pokemonExperience = pokemon.experience;
-	fc.pokemonHp = pokemon.hp;
-	fc.pokemonTeamIndex = *teamIndex;
+	const auto creature = *team.member(*teamIndex);
+	fc.creatureScriptId = creature.id;
+	fc.creatureExperience = creature.experience;
+	fc.creatureHp = creature.hp;
+	fc.creatureTeamIndex = *teamIndex;
 	fc.trainer = trainer;
 	const auto& pc = cem.getComponent<ska::PositionComponent>(opponent);
 	const auto& pcPlayer = cem.getComponent<ska::PositionComponent>(trainer);
 	const int blockSize = ws.getWorld().getBlockSize();
-	// It appears next to the player, towards the wild Pokemon (it has no position until the pokeball opens, but its physics
+	// It appears next to the player, towards the wild chromis (it has no position until the capture item opens, but its physics
 	// body is already there)
 	const auto dx = pc.x - pcPlayer.x;
 	const auto dy = pc.y - pcPlayer.y;
 	const auto horizontal = std::abs(dx) >= std::abs(dy);
-	fc.pokemonPosition = ska::Point<int>(static_cast<int>(pcPlayer.x) + (horizontal ? (dx >= 0 ? blockSize : -blockSize) : 0),
+	fc.creaturePosition = ska::Point<int>(static_cast<int>(pcPlayer.x) + (horizontal ? (dx >= 0 ? blockSize : -blockSize) : 0),
 		static_cast<int>(pcPlayer.y) + (horizontal ? 0 : (dy >= 0 ? blockSize : -blockSize)));
 	// On a free block (not in a wall, the water, a character : the physics would push it far away, out of the arena) : the
-	// one towards the wild Pokemon first, else another one around the trainer
+	// one towards the wild chromis first, else another one around the trainer
 	{
 		const auto tx = static_cast<int>(pcPlayer.x) / blockSize;
 		const auto ty = static_cast<int>(pcPlayer.y) / blockSize;
 		const int around[][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 } };
-		if (!ws.freeBlock(fc.pokemonPosition.x / blockSize, fc.pokemonPosition.y / blockSize)) {
+		if (!ws.freeBlock(fc.creaturePosition.x / blockSize, fc.creaturePosition.y / blockSize)) {
 			for (const auto& side : around) {
 				if (ws.freeBlock(tx + side[0], ty + side[1])) {
-					fc.pokemonPosition = ska::Point<int>((tx + side[0]) * blockSize, (ty + side[1]) * blockSize);
+					fc.creaturePosition = ska::Point<int>((tx + side[0]) * blockSize, (ty + side[1]) * blockSize);
 					break;
 				}
 			}
 		}
 	}
-	fc.fighterPokemon = CustomEntityManager::createMovingCharacterNG(cem, ws.getSpace(), ska::Point<int>(fc.pokemonPosition.x / blockSize, fc.pokemonPosition.y / blockSize), fc.pokemonScriptId, blockSize);
-	cem.removeComponent<ska::PositionComponent>(fc.fighterPokemon);
+	fc.fighterCreature = CustomEntityManager::createMovingCharacterNG(cem, ws.getSpace(), ska::Point<int>(fc.creaturePosition.x / blockSize, fc.creaturePosition.y / blockSize), fc.creatureScriptId, blockSize);
+	cem.removeComponent<ska::PositionComponent>(fc.fighterCreature);
 	fc.fighterOpponent = opponent;
-	SLOG_STATIC(ska::LogLevel::Info, FightStartSystem) << "Battle : pokemon " << fc.pokemonScriptId << " against pokemon " << fc.opponentScriptId << " level " << fc.level;
+	SLOG_STATIC(ska::LogLevel::Info, FightStartSystem) << "Battle : creature " << fc.creatureScriptId << " against creature " << fc.opponentScriptId << " level " << fc.level;
 
 	ws.setChallenged(opponent);
 	MapEvent me(MapEventType::Switch_Battle);
@@ -73,7 +73,7 @@ bool StartBattle(CustomEntityManager& cem, PokemonGameEventDispatcher& ged, Worl
 	return true;
 }
 
-FightStartSystem::FightStartSystem(CustomEntityManager& cem, PokemonGameEventDispatcher& ged, WorldState& ws, const ska::EntityLocator& entityLocator) :
+FightStartSystem::FightStartSystem(CustomEntityManager& cem, CreatureGameEventDispatcher& ged, WorldState& ws, const ska::EntityLocator& entityLocator) :
 	System(cem),
 	m_cem(cem),
 	m_worldScene(ws),
@@ -102,19 +102,19 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 	};
 	// (The systems learn at the end of a step what was removed in it : until then it is in their list, its number perhaps already another's)
 	const auto there = [this](const ska::EntityId entity) {
-		return m_cem.hasComponent<WildPokemonComponent>(entity) && m_cem.hasComponent<FightComponent>(entity) && m_cem.hasComponent<ska::PositionComponent>(entity);
+		return m_cem.hasComponent<WildCreatureComponent>(entity) && m_cem.hasComponent<FightComponent>(entity) && m_cem.hasComponent<ska::PositionComponent>(entity);
 	};
 	auto leaving = std::vector<ska::EntityId>{};
 	for (const auto entityId : getEntities()) {
 		if (!there(entityId)) {
 			continue;
 		}
-		auto& wild = m_componentAccessor.get<WildPokemonComponent>(entityId);
+		auto& wild = m_componentAccessor.get<WildCreatureComponent>(entityId);
 		wild.calm = wild.calm > ellapsedTime ? wild.calm - ellapsedTime : 0;
 		auto* grid = m_componentPossibleAccessor.get<GridMovementComponent>(entityId);
 		if (grid != nullptr) {
 			// (Running is loud : seen from farther in a zone well above the team, WorldState::heardFar)
-			m_worldScene.react(*grid, wild.calm > 0 ? WildPokemonComponent::Attitude::Passive : wild.attitude, *trainer, m_worldScene.heardFar(wild.sight));
+			m_worldScene.react(*grid, wild.calm > 0 ? WildCreatureComponent::Attitude::Passive : wild.attitude, *trainer, m_worldScene.heardFar(wild.sight));
 			grid->around = dungeon;
 			// (Called by the heart of a storm : it sees the player through its fog)
 			if (wild.pack > Storm::HeartPack && Storm::Mine(wild.pack)) {
@@ -136,7 +136,7 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 		// A bird flies away when its stay is over, a fearful one as soon as it sees the player (while the player plays)
 		if (wild.stay.has_value()) {
 			wild.stay = std::max(0, *wild.stay - static_cast<int>(ellapsedTime));
-			const auto scared = wild.attitude == WildPokemonComponent::Attitude::Fearful && wild.calm == 0 && grid != nullptr && grid->seeing;
+			const auto scared = wild.attitude == WildCreatureComponent::Attitude::Fearful && wild.calm == 0 && grid != nullptr && grid->seeing;
 			if (ready && (*wild.stay == 0 || scared)) {
 				leaving.push_back(entityId);
 				continue;
@@ -152,12 +152,12 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 		if (!touched) {
 			continue;
 		}
-		// (A Pokemon of the water only is met on the water : from the shore, its touch starts nothing, it never comes out of it)
+		// (A chromis of the water only is met on the water : from the shore, its touch starts nothing, it never comes out of it)
 		if (m_worldScene.outdoors() && WorldState::waterOnly(m_componentAccessor.get<FightComponent>(entityId).opponentScriptId) && !m_worldScene.afloat()) {
 			continue;
 		}
-		SLOG(ska::LogLevel::Info) << "Battle : the trainer and a " << AttitudeName(wild.attitude) << " wild pokemon touch";
-		// The rules of the encounters (Data/Battle/encounters.miniska) : sometimes the wild Pokemon is not alone, others of
+		SLOG(ska::LogLevel::Info) << "Battle : the trainer and a " << AttitudeName(wild.attitude) << " wild chromis touch";
+		// The rules of the encounters (Data/Battle/encounters.miniska) : sometimes the wild chromis is not alone, others of
 		// its kind join the battle
 		auto& rules = m_worldScene.getBattleRules();
 		auto& fc = m_componentAccessor.get<FightComponent>(entityId);
@@ -172,7 +172,7 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 				if (other == entityId || joining.size() >= 3 || !there(other)) {
 					continue;
 				}
-				const auto& otherWild = m_componentAccessor.get<WildPokemonComponent>(other);
+				const auto& otherWild = m_componentAccessor.get<WildCreatureComponent>(other);
 				const auto& position = m_componentAccessor.get<ska::PositionComponent>(other);
 				if (otherWild.pack != wild.pack || std::hypot(static_cast<float>(position.x - own.x), static_cast<float>(position.y - own.y)) > reach) {
 					continue;
@@ -197,7 +197,7 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 				fc.companions.emplace_back(fc.opponentScriptId, static_cast<unsigned int>(level));
 			}
 		}
-		// A wild Pokemon : the easy AI
+		// A wild chromis : the easy AI
 		rules.setDifficulty(BattleRules::Easy);
 		// The members of its pack : set aside, not removed (not won, they are back where they stood : StateFight). Before the battle
 		// starts : it takes its data then
@@ -208,7 +208,7 @@ void FightStartSystem::refresh(unsigned int ellapsedTime) {
 			CustomEntityManager::place(m_cem, m_worldScene.getSpace(), member, ska::Point<float>{ -100000.F - static_cast<float>(fc.joined.size()) * 200.F, -100000.F });
 		}
 		if (!StartBattle(m_cem, m_ged, m_worldScene, *trainer, entityId)) {
-			// No Pokemon of the team can fight : it leaves the player alone for a while ; its pack back at once
+			// No chromis of the team can fight : it leaves the player alone for a while ; its pack back at once
 			wild.calm = CalmAfterBattle;
 			for (const auto& [member, at] : fc.joined) {
 				CustomEntityManager::place(m_cem, m_worldScene.getSpace(), member, at);

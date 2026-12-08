@@ -1,4 +1,4 @@
-# The rack of the canvases of a healing centre : the Pokemon that do not travel with the trainer wait there, each in its painting (the
+# The rack of the canvases of a healing centre : the chromis that do not travel with the trainer wait there, each in its painting (the
 # screen : Data/Ui/pc.miniska). The game places it as the centre is entered (WorldState::placeRack) : place, <the blocks of the counter of the
 # nurse : x0, y0, x1, y1>. Used : use.
 Engine = import "bind:ska.engine"

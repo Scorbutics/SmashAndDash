@@ -17,7 +17,7 @@ namespace {
 	}
 }
 
-Settings::Settings(PokemonGameEventDispatcher& ged, const std::string& file) :
+Settings::Settings(CreatureGameEventDispatcher& ged, const std::string& file) :
 	m_fileName(file), m_fogActive(false), m_weatherActive(false), m_guiTransparency(false), m_masterVol(100), m_musicVol(30), m_soundVol(60),
 	m_ged(ged){}
 

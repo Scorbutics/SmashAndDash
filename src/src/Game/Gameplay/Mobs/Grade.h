@@ -2,9 +2,9 @@
 #include <cstdlib>
 #include <string>
 
-// The grade of a wild Pokemon : ordinary, the leader of a pack, an alpha (rare, stronger), the champion of a zone (a mini
+// The grade of a wild chromis : ordinary, the leader of a pack, an alpha (rare, stronger), the champion of a zone (a mini
 // boss in its lair), a boss (a landmark lair). The stronger the grade, the higher its level, its size and its stats, the
-// richer its rewards (Data/Battle/encounters.miniska grade*, rewards.miniska). A wild Pokemon carries it after its
+// richer its rewards (Data/Battle/encounters.miniska grade*, rewards.miniska). A wild chromis carries it after its
 // attitude, a colon between them ("aggressive:alpha"), then its pack after an "@" ("passive:leader@1234", "passive@1234" :
 // a member) : the scripts of its arrival and the records of its chunk keep them.
 enum class Grade { Ordinary = 0, Leader = 1, Alpha = 2, Champion = 3, Boss = 4 };

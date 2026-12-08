@@ -1,6 +1,6 @@
-# Starts a battle against a wild Pokemon and waits for its end. Usage : ska-console run tools/agent/battle.miniska <monster id> <level> [grade]
+# Starts a battle against a wild chromis and waits for its end. Usage : ska-console run tools/agent/battle.miniska <monster id> <level> [grade]
 # (grade : "alpha", "champion", "boss", "leader" : its level, its size, its stats, its loot)
-# Unattended : the run started with --env SAD_BATTLE_AUTOPLAY=1 (the AI plays the Pokemon of the player too)
+# Unattended : the run started with --env SAD_BATTLE_AUTOPLAY=1 (the AI plays the chromis of the player too)
 Dev = import "bind:ska.dev"
 Battle = import "bind:game.battle"
 Party = import "bind:game.party"

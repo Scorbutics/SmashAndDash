@@ -4,8 +4,8 @@
 
 #include "Core/GameCore.h"
 #include "CustomEntityManager.h"
-#include "PokemonGameEventDispatcher.h"
-#include "../Audio/PokemonSoundRenderer.h"
+#include "CreatureGameEventDispatcher.h"
+#include "../Audio/CreatureSoundRenderer.h"
 #include "World/WorldState.h"
 #include "State/StateGUIMap.h"
 #include "State/StateMap.h"
@@ -16,7 +16,7 @@
 #include "GraphicModule.h"
 #include "SoundModule.h"
 
-using GameBase = ska::GameCore<PokemonGameEventDispatcher, ska::CoreModule<CustomEntityManager>, ska::GraphicModule, ska::SoundModule<PokemonSoundRenderer>>;
+using GameBase = ska::GameCore<CreatureGameEventDispatcher, ska::CoreModule<CustomEntityManager>, ska::GraphicModule, ska::SoundModule<CreatureSoundRenderer>>;
 
 namespace ska {
 	class StateBase;

@@ -94,7 +94,7 @@ int ClashArena::monster(ska::EntityId entity) const {
 	return m_entities.hasComponent<BattleComponent>(entity) ? m_entities.getComponent<BattleComponent>(entity).monster : 0;
 }
 
-void ClashArena::pokemon(ska::Renderer& renderer, int id, int row, int column, float x, float y, float scale, unsigned char alpha, unsigned char flash, int sink, unsigned char shade, ska::Color tint) const {
+void ClashArena::creature(ska::Renderer& renderer, int id, int row, int column, float x, float y, float scale, unsigned char alpha, unsigned char flash, int sink, unsigned char shade, ska::Color tint) const {
 	const auto& texture = charset(id);
 	const auto frame = static_cast<int>(texture.getHeight()) / 8;
 	if (frame <= 0 || alpha == 0) {
@@ -192,7 +192,7 @@ void ClashArena::renderFighter(Ui::Canvas& canvas, const Fighter& f, float build
 	const auto w = static_cast<float>(screen.x);
 	const auto h = static_cast<float>(screen.y);
 	const auto isPlayer = f.entity == turn.player;
-	// Its entrance : the Pokemon of the player slides in, the opponent drops
+	// Its entrance : the chromis of the player slides in, the opponent drops
 	const auto entrance = Clamp01((build - (isPlayer ? 880.F : 960.F)) / 260.F);
 	if (entrance <= 0.F) {
 		return;
@@ -258,7 +258,7 @@ void ClashArena::renderFighter(Ui::Canvas& canvas, const Fighter& f, float build
 			alpha *= 1.F - Clamp01((since - 1300.F) / 500.F);
 		}
 	}
-	// In a pokeball : it turns to light and shrinks into it, it stays in it, it comes out if it breaks free ; captured : gone
+	// In a capture item : it turns to light and shrinks into it, it stays in it, it comes out if it breaks free ; captured : gone
 	if (m_entities.hasComponent<FighterComponent>(f.entity) && m_entities.getComponent<FighterComponent>(f.entity).captured && turn.step != Step::Acting) {
 		return;
 	}
@@ -294,7 +294,7 @@ void ClashArena::renderFighter(Ui::Canvas& canvas, const Fighter& f, float build
 		tint = state->statChangeUp ? Rgba(255, static_cast<int>(255.F * (1.F - strength)), static_cast<int>(255.F * (1.F - strength)))
 			: Rgba(static_cast<int>(255.F * (1.F - strength)), static_cast<int>(255.F * (1.F - strength * 0.4F)), 255);
 	}
-	pokemon(canvas.renderer(), monster(f.entity), f.row, column, x, y + bob, f.scale * shrink, Byte(alpha), Byte(flash), sink, Byte(shade), tint);
+	creature(canvas.renderer(), monster(f.entity), f.row, column, x, y + bob, f.scale * shrink, Byte(alpha), Byte(flash), sink, Byte(shade), tint);
 	// Its status (its animation), the arrows of a change of its statistics (as on the map : BattleAuras)
 	if (state != nullptr && sink == 0 && shrink > 0.9F && alpha > 128.F) {
 		// The feet in its frame (Sprites/Charsets : 64 of 72 pixels), its body
@@ -439,7 +439,7 @@ void ClashArena::renderHit(Ui::Canvas& canvas, ska::Point<int> offset) const {
 		const auto alpha = 255.F * (1.F - Clamp01((age - 650.F) / 350.F));
 		Shout(canvas, "-" + std::to_string(turn.damage), 46, Seal(), Paper(), cx + 40.F, cy - 40.F * target.scale / 3.F - age * 0.06F, pop, alpha);
 	}
-	// The hits in a row of the Pokemon of the player
+	// The hits in a row of the chromis of the player
 	if (turn.combo >= 2 && turn.attacker == turn.player && age < 1100.F) {
 		const auto pop = 1.F + 1.2F * (1.F - EaseOutBack(age / 220.F));
 		const auto alpha = 255.F * (1.F - Clamp01((age - 850.F) / 250.F));
@@ -485,7 +485,7 @@ void ClashArena::renderScene(Ui::Canvas& canvas, float build, float scatter) con
 	const auto platformAlpha = scatter < 0.F ? 1.F : 1.F - Clamp01(scatter / 400.F);
 	const auto ox = static_cast<float>(offset.x);
 	const auto oy = static_cast<float>(offset.y);
-	// The objects in front of the camera first (the two Pokemon are never hidden : the fight is seen), the Pokemon, then the
+	// The objects in front of the camera first (the two chromis are never hidden : the fight is seen), the chromis, then the
 	// objects beside the camera
 	renderPieces(canvas, m_standing, build, scatter, offset, 0.F, 1e9F);
 	renderPlatform(canvas, ska::Point<float>{ opponent.feet.x + ox, opponent.feet.y + oy }, opponent.scale * 34.F, opponent.scale * 8.F, Clamp01((build - 720.F) / 140.F), platformAlpha);
@@ -511,7 +511,7 @@ void ClashArena::renderItem(Ui::Canvas& canvas, ska::Point<int> offset) const {
 	const auto oy = static_cast<float>(offset.y);
 	auto& renderer = canvas.renderer();
 	if (!turn.ball) {
-		// A healing item : green sparkles rise around the Pokemon of the player, its hit points
+		// A healing item : green sparkles rise around the chromis of the player, its hit points
 		if (!turn.hit || turn.healed <= 0) {
 			return;
 		}

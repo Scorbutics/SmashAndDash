@@ -1,4 +1,4 @@
-# Surfing (Levels/surf.miniska) : a Water Pokemon of the team to go on the water, nothing to leave it
+# Surfing (Levels/surf.miniska) : a Water chromis of the team to go on the water, nothing to leave it
 Test = import "bind:std.native.test"
 Map = import "bind:game.map"
 Bag = import "bind:game.inventory"

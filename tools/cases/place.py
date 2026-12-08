@@ -1,5 +1,5 @@
 """The places of the world (WorldState::placeAt, Map.place : the valley, a land, the Beyond, a Blank island ; SCRIPTING.md "The places") : the
-brush paints less far from the valley (8 blocks, 5 in the Beyond, 2 on a Blank island), the wild Pokemon of the Beyond and more those of a Blank
+brush paints less far from the valley (8 blocks, 5 in the Beyond, 2 on a Blank island), the wild chromis of the Beyond and more those of a Blank
 island are bolder (Data/Battle/encounters.miniska attitude, sight)."""
 import subprocess
 
@@ -38,12 +38,12 @@ def _stand(g, t, x, y):
 
 
 def _told(g, t):
-    """A wild Pokemon brought near : the place the rules were told for it (its log : "Wild pokemon <id> level <l> : place <p>, <attitude>")."""
+    """A wild chromis brought near : the place the rules were told for it (its log : "Wild chromis <id> level <l> : place <p>, <attitude>")."""
     _scene(g, t.seed, quiet=True)
-    before = len(t.logs(f"Wild pokemon {RATTATA} level"))
+    before = len(t.logs(f"Wild chromis {RATTATA} level"))
     g.eval(f'Battle.spawnGraded({RATTATA}, 10, "ordinary")\nDev.reply("")')
     g.wait(300)
-    told = [line for line in t.logs(f"Wild pokemon {RATTATA} level")[before:] if " : place " in line]
+    told = [line for line in t.logs(f"Wild chromis {RATTATA} level")[before:] if " : place " in line]
     _quiet(g)
     return int(told[-1].split(" : place ")[1].split(",")[0]) if told else -1
 
@@ -77,7 +77,7 @@ def valley(g, t):
 
 
 def hostile(g, t):
-    """The place reaches the rules of the wild Pokemon : one brought near on a Blank island is told the island, in the Beyond around it the
+    """The place reaches the rules of the wild chromis : one brought near on a Blank island is told the island, in the Beyond around it the
     Beyond (how bold they are by the place : tests/battle_encounters_test)."""
     x, y = _islands()[0]
     _stand(g, t, x, y)

@@ -51,13 +51,13 @@ def _until(g, ok, ms, step=500):
 def _team(g, *species, level=60):
     g.eval('for(i = 0\n i < 6\n i = i + 1) do\nParty.release(0)\nend\nDev.reply("")')
     for k, s in enumerate(species):
-        g.eval(f'Party.addPokemon({s})\nParty.setLevel({k}, {level})\nDev.reply("")')
+        g.eval(f'Party.addCreature({s})\nParty.setLevel({k}, {level})\nDev.reply("")')
     _quiet(g)
 
 
 def _scene(g, seed, quiet=False):
     """No storm, nothing wild, its dice ; once the player is free. "quiet" : none comes of itself either (Map.quiet : a long walk, a prompt
-    open, a wild Pokemon arriving would charge into the case)."""
+    open, a wild chromis arriving would charge into the case)."""
     for _ in range(60):
         _quiet(g)
         if g.eval(f"(Map.scene({seed}): string)") == "true":
@@ -103,7 +103,7 @@ def _etude_end(g, middle, stone, other):
 
 
 def _warp(g, x, y, seed=1):
-    """A block of the world (the Etudes : their long walks, no wild Pokemon comes of itself meanwhile)."""
+    """A block of the world (the Etudes : their long walks, no wild chromis comes of itself meanwhile)."""
     g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40)
     g.wait(400)
     _scene(g, seed, quiet=True)

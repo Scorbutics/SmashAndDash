@@ -12,7 +12,7 @@
 #include "Graphic/GraphicComponent.h"
 #include "Graphic/System/GraphicSystem.h"
 #include "../Gameplay/Fight/FightComponent.h"
-#include "../Gameplay/Mobs/WildPokemonComponent.h"
+#include "../Gameplay/Mobs/WildCreatureComponent.h"
 
 DebugDrawer::DebugDrawer(ska::GameEventDispatcher& ged, ska::EntityManager& em, ska::EntityLocator& locator, const unsigned int blockSize):
 	m_eventDispatcher(ged),
@@ -80,13 +80,13 @@ void DebugDrawer::setupUI() {
 }
 
 std::string DebugDrawer::wildLine() const {
-	// The nearest wild Pokemon : its monster, its block, its height ; its drawing : how many sprites, its opacity, its
+	// The nearest wild chromis : its monster, its block, its height ; its drawing : how many sprites, its opacity, its
 	// scale, its crop and its silhouette, the offset of its sprite, whether the GraphicSystem draws it
 	auto nearest = std::numeric_limits<long>::max();
 	const ska::EntityId* found = nullptr;
 	auto best = ska::EntityId{};
 	for (const auto entity : m_entityManager.entities()) {
-		if (!m_entityManager.hasComponent<WildPokemonComponent>(entity) || !m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
+		if (!m_entityManager.hasComponent<WildCreatureComponent>(entity) || !m_entityManager.hasComponent<ska::PositionComponent>(entity)) {
 			continue;
 		}
 		const auto& pc = m_entityManager.getComponent<ska::PositionComponent>(entity);

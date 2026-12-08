@@ -389,10 +389,10 @@ def _ink(search, start, old=None):
 
 
 def _healing_center(world, near):
-    """The room of the healing center of the village of the start : the one of the nurse (Levels/pokescript, the rack), nearest."""
+    """The room of the healing center of the village of the start : the one of the nurse (Levels/nurse, the rack), nearest."""
     rooms = []
     for path in glob.glob(f"{world}/w_room_*/*E.txt"):
-        if "pokescript" in open(path, errors="replace").read():
+        if "nurse" in open(path, errors="replace").read():
             name = os.path.basename(os.path.dirname(path))
             x, y = [int(v) for v in name.split("_")[2:]]
             rooms.append((abs(x - near[0]) + abs(y - near[1]), name))

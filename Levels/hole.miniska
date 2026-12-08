@@ -1,5 +1,5 @@
 # The blank holes (SCRIPTING.md "The blank holes" ; World/Dungeon/Places hole) : a few rare places where the paper is torn and sucks the
-# colours around it (the brush does nothing there, its wild Pokemon are hostile, its fights closed in : no fleeing). At its middle, its heart :
+# colours around it (the brush does nothing there, its wild chromis are hostile, its fights closed in : no fleeing). At its middle, its heart :
 # a colour without its line, restless (the sheet of the ghosts awake, pnj1057). Beaten : the hole closes (the variable tache_<x>_<y>), the
 # colours come back around it, a reward. As its chunk comes (the first time and each time after : ChunkEntities::placeTraps) : heart, <x>,
 # <y>, <level> ; talked to : fight, <x>, <y>, <level>.

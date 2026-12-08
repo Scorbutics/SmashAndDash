@@ -7,7 +7,7 @@
 #include "../FighterComponent.h"
 #include "../SkillsHolderComponent.h"
 
-SkillHitSystem::SkillHitSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage) :
+SkillHitSystem::SkillHitSystem(ska::EntityManager& em, CreatureGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage) :
 	System(em),
 	m_entities(em),
 	m_ged(ged),
@@ -68,7 +68,7 @@ void SkillHitSystem::refresh(unsigned int) {
 	if (m_stage.phase() != BattlePhase::Fight || m_stage.frozen()) {
 		return;
 	}
-	// How far the nearest attack flying at the Pokemon of the player is (a test player dodges it)
+	// How far the nearest attack flying at the chromis of the player is (a test player dodges it)
 	m_stage.incoming = -1.F;
 	if (m_entities.hasComponent<ska::PositionComponent>(m_stage.player) && m_entities.hasComponent<FighterComponent>(m_stage.player)) {
 		const auto& there = m_entities.getComponent<ska::PositionComponent>(m_stage.player);
@@ -90,7 +90,7 @@ void SkillHitSystem::refresh(unsigned int) {
 		if (skill.spent || !m_entities.hasComponent<FighterComponent>(skill.battler)) {
 			continue;
 		}
-		// A skill hits the fighters of the other side of the Pokemon that used it (still standing)
+		// A skill hits the fighters of the other side of the chromis that used it (still standing)
 		const auto team = m_entities.getComponent<FighterComponent>(skill.battler).team;
 		for (const auto target : m_stage.fighters) {
 			if (!m_entities.hasComponent<FighterComponent>(target) || !m_entities.hasComponent<BattleComponent>(target)) {

@@ -5,7 +5,7 @@
 #include "Graphic/GraphicComponent.h"
 #include "Graphic/HasShadowComponent.h"
 
-#include "../Mobs/WildPokemonComponent.h"
+#include "../Mobs/WildCreatureComponent.h"
 #include "../Fight/FighterComponent.h"
 class WorldState;
 
@@ -13,9 +13,9 @@ class WorldState;
 // bottom of their drawing is not drawn (GraphicComponent::cropBottom), the grass behind them shows instead of their
 // legs. As much as their footprint (a block under their feet, where they are drawn) is on tall grass : during a step
 // from a block to another the legs sink in or come out progressively, in every direction. Less when they are in the air.
-// The wild Pokemon in the water (a Tentacool, a Magicarpe : they swim), the one of the player fighting there : the same, the water
+// The wild chromis in the water (a Tentacool, a Magicarpe : they swim), the one of the player fighting there : the same, the water
 // over their lower body (not on the deck of the boat).
-class TallGrassSystem : public ska::System<ska::RequiredComponent<ska::PositionComponent, ska::HitboxComponent, ska::GraphicComponent, ska::HasShadowComponent>, ska::PossibleComponent<WildPokemonComponent, FighterComponent>> {
+class TallGrassSystem : public ska::System<ska::RequiredComponent<ska::PositionComponent, ska::HitboxComponent, ska::GraphicComponent, ska::HasShadowComponent>, ska::PossibleComponent<WildCreatureComponent, FighterComponent>> {
 public:
 	TallGrassSystem(ska::EntityManager& entityManager, WorldState& worldState);
 	TallGrassSystem& operator=(const TallGrassSystem&) = delete;

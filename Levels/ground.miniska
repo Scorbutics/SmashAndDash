@@ -1,5 +1,5 @@
 # What lies on the ground (the places of the generator : Levels/item.miniska ; the heaps of leaves) : what the recipes take. A thing that is
-# finished (a Potion, a Pokeball...) is a rare find. The same for a place of the world, always.
+# finished (a Potion, a capture item...) is a rare find. The same for a place of the world, always.
 Pigments = 21
 Fiber = 20
 Drops = 7

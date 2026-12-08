@@ -1,7 +1,7 @@
 # The standing stones (the design, "Neutral structures" and "Exploration abilities" : Spirits) : a stone raised in an open field, placed by the
 # generator of the world in the lands and the Beyond (World/Generation/InfiniteFiles : one region in two). With the pendulum and a Psy or a Spectre in
 # the team (Levels/abilities.miniska) its spirit wakes, once (esprit_<x>_<y>) : it paints the land around it, then it is the home of a rare
-# Pokemon of the spirits (Fantominus, Abra, Soporifik). Without them : a note in the Carnet (note_esprit_<x>_<y>).
+# Chromis of the spirits (Fantominus, Abra, Soporifik). Without them : a note in the Carnet (note_esprit_<x>_<y>).
 # Map event at each load of its chunk : Levels/spirit.miniska, place, <x>, <y>, <level of its zone> ; talked to : use, <x>, <y>
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"

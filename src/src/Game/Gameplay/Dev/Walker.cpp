@@ -15,7 +15,7 @@
 #include "../Control/GridMovementComponent.h"
 #include "../CustomEntityManager.h"
 #include "../Data/Team.h"
-#include "../Mobs/WildPokemonComponent.h"
+#include "../Mobs/WildCreatureComponent.h"
 #include "../World/ChunkOwnedComponent.h"
 #include "../World/WorldState.h"
 #include "../../Script/ScriptConstants.h"
@@ -26,7 +26,7 @@ namespace {
 	// Down, right, up, left
 	constexpr int DX[4] = { 0, 1, 0, -1 }, DY[4] = { 1, 0, -1, 0 };
 	constexpr auto Near = 5;
-	// No way : the wild Pokemon may open it (a room that closes, one in a doorway)
+	// No way : the wild chromis may open it (a room that closes, one in a doorway)
 	constexpr auto Patience = 60000U;
 	constexpr auto Limit = 400000U;
 
@@ -146,8 +146,8 @@ bool Walker::plan() {
 	const auto width = shape.r - shape.l, height = shape.t - shape.b;
 	auto bodies = std::vector<cpBB>{};
 	for (const auto entity : m_entityManager.entities()) {
-		// (The wild Pokemon are met, not walked around)
-		if (entity != me && m_entityManager.hasComponent<ska::cp::HitboxComponent>(entity) && !m_entityManager.hasComponent<WildPokemonComponent>(entity)) {
+		// (The wild chromis are met, not walked around)
+		if (entity != me && m_entityManager.hasComponent<ska::cp::HitboxComponent>(entity) && !m_entityManager.hasComponent<WildCreatureComponent>(entity)) {
 			bodies.push_back(space.shapeBox(m_entityManager.getComponent<ska::cp::HitboxComponent>(entity).shapeIndex));
 		}
 	}

@@ -56,7 +56,7 @@ namespace {
 	}
 }
 
-StateTitle::StateTitle(PokemonGameEventDispatcher& ged, std::function<void(const std::string&)> start, const std::string& direct) :
+StateTitle::StateTitle(CreatureGameEventDispatcher& ged, std::function<void(const std::string&)> start, const std::string& direct) :
 	ska::SubObserver<ska::InputKeyEvent>(std::bind(&StateTitle::onKey, this, std::placeholders::_1), ged),
 	ska::SubObserver<ska::InputMouseEvent>(std::bind(&StateTitle::onMouse, this, std::placeholders::_1), ged),
 	ska::SubObserver<ska::GameEvent>(std::bind(&StateTitle::onGameEvent, this, std::placeholders::_1), ged),

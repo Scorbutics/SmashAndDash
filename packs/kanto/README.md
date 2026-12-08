@@ -22,5 +22,5 @@ With the pack, the base must be indistinguishable from it to the player:
 - the same world: the worldgen goldens unchanged with the pack (the spawns are in them);
 - the same saves: those of the baseline (`tests/saves`) load and play with the pack.
 
-What may differ: the logs and the documents (for example `Wild pokemon` becoming `Wild creature`).
+What may differ: the logs and the documents (for example `Wild pokemon` becoming `Wild chromis`).
 To make the baseline's side again: `git worktree add <dir> 32744bdf`, build there, run the same tools.

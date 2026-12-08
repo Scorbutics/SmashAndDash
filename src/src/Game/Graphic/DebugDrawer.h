@@ -19,7 +19,7 @@ public:
 	void graphicUpdate(unsigned int ellapsedTime);
 
 	ska::Point<int> getPosition() const;
-	// The system that draws the sprites (the line of the nearest wild Pokemon tells whether it draws it)
+	// The system that draws the sprites (the line of the nearest wild chromis tells whether it draws it)
 	void setGraphicSystem(const ska::GraphicSystem* graphicSystem) { m_graphicSystem = graphicSystem; }
 
 private:
@@ -34,7 +34,7 @@ private:
 	double m_fps;
 	double m_physicsPerSecond;
 	const ska::GraphicSystem* m_graphicSystem = nullptr;
-	// The nearest wild Pokemon and the state of its drawing (a Pokemon not seen : what is wrong with its drawing)
+	// The nearest wild chromis and the state of its drawing (a chromis not seen : what is wrong with its drawing)
 	std::string wildLine() const;
 
 	static constexpr auto PHYSICS_PER_SECOND = "Physics : ";

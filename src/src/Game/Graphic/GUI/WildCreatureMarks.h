@@ -5,7 +5,7 @@
 #include "Core/ECS/Basics/Physic/HitboxComponent.h"
 #include "Graphic/GraphicComponent.h"
 #include "../../Gameplay/Control/GridMovementComponent.h"
-#include "../../Gameplay/Mobs/WildPokemonComponent.h"
+#include "../../Gameplay/Mobs/WildCreatureComponent.h"
 #include "../../Gameplay/Mobs/System/ArrivalSystem.h"
 
 namespace ska {
@@ -13,16 +13,16 @@ namespace ska {
 	class DrawableContainer;
 }
 
-// Over the map, zoomed with it : a mark over a wild Pokemon that notices the player (GridMovementComponent::seeing) :
-// a red "!" when it charges, a blue "?!" when it runs away. It pops, then fades. A hideout rustles before a Pokemon comes
+// Over the map, zoomed with it : a mark over a wild chromis that notices the player (GridMovementComponent::seeing) :
+// a red "!" when it charges, a blue "?!" when it runs away. It pops, then fades. A hideout rustles before a chromis comes
 // out of it.
-class WildPokemonMarks :
-	public ska::System<ska::RequiredComponent<WildPokemonComponent, ska::PositionComponent, ska::HitboxComponent, ska::GraphicComponent>, ska::PossibleComponent<GridMovementComponent>> {
+class WildCreatureMarks :
+	public ska::System<ska::RequiredComponent<WildCreatureComponent, ska::PositionComponent, ska::HitboxComponent, ska::GraphicComponent>, ska::PossibleComponent<GridMovementComponent>> {
 public:
 	// arrivals : the hideouts that rustle (bits of leaves and dust jump out of them)
-	WildPokemonMarks(ska::EntityManager& entityManager, ska::CameraSystem& camera, const ArrivalSystem* arrivals = nullptr);
+	WildCreatureMarks(ska::EntityManager& entityManager, ska::CameraSystem& camera, const ArrivalSystem* arrivals = nullptr);
 	// (And the marks over the characters : CharacterMarkComponent)
-	~WildPokemonMarks() override = default;
+	~WildCreatureMarks() override = default;
 
 	static constexpr unsigned int Duration = 1100;
 

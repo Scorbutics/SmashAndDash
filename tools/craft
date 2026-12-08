@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """tools/craft [--shot] : the crafting, in the real game (save1) : the easel of the workshop (reached, its screen), a painting, the camp, a
-bait in the draws of the wild Pokemon, a brazier put down, a memory canvas and its wall, the big brush. A line a check, about 20 s."""
+bait in the draws of the wild chromis, a brazier put down, a memory canvas and its wall, the big brush. A line a check, about 20 s."""
 import os
 import sys
 
@@ -54,7 +54,7 @@ def main():
     balls = count(2)
     g.press("Return", 3)
     g.wait(500)
-    check("a Pokeball painted, from its ingredients", count(2) == balls + 1 and count(20) == 3, (count(2), count(20)))
+    check("a capture item painted, from its ingredients", count(2) == balls + 1 and count(20) == 3, (count(2), count(20)))
     for _ in range(9):
         g.press("s", 3)
         g.wait(120)
@@ -72,7 +72,7 @@ def main():
     g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40 + 1)
     g.wait(800)
     for item in (25, 25):
-        # (The second time : what passed by the first one, a wild Pokemon, a fight)
+        # (The second time : what passed by the first one, a wild chromis, a fight)
         for _ in range(60):
             if not g.fighting():
                 break
@@ -150,7 +150,7 @@ def main():
 
         g.eval(f"Walker.to({wx}, {wy})")
         g.eval('Character.setDirection(Engine.entity("trainer"), 0)\nDev.reply("")')
-        # (A wild Pokemon where it would stand : refused, later)
+        # (A wild chromis where it would stand : refused, later)
         for _ in range(5):
             use(34)
             if count(34) == 1:

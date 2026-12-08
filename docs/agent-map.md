@@ -26,7 +26,7 @@
 **Variants:**
 - native: `LD_LIBRARY_PATH=build/lib build/bin/ska_main` from the repository root (`CLAUDE.md`); every engine handle (`ska-run`, `ska-console`) targets this one first.
 - web (branch `feat/web`): `tools/web/build.sh`, `tools/web/serve.sh`, page `src/web/shell.html`: saves in IndexedDB, environment from the URL (`?SAD_…`, `src/web/shell.html:76`), WebGL without shaders.
-- battle control: `SAD_BATTLE_AUTOPLAY` (the AI plays the player's Pokemon), `SAD_BATTLE_PASSIVE` (the wild Pokemon do nothing) — `src/src/Game/Gameplay/State/StateFight.cpp:114`, `:120`.
+- battle control: `SAD_BATTLE_AUTOPLAY` (the AI plays the player's chromis), `SAD_BATTLE_PASSIVE` (the wild chromis do nothing) — `src/src/Game/Gameplay/State/StateFight.cpp:114`, `:120`.
 
 **In one paragraph:** the *script* side is well tooled — every script is type-checked at build time, `ctest` runs script tests headless with fakes (`setNextRandom` included), and two env flags let a battle play itself. The *running game* is out of reach: it always loads the save `save1` from the repository — a save **tracked in git** that each launch writes into — its logs land in the repository root, an error opens a modal box, and nothing can warp, start a battle or take a screenshot except a human at the keyboard. Once the engine's console exists, the game needs very little of its own: **start every run from a named save fixture in its own folder**, and a handful of **scripts that use the game's existing verbs** (teleport, battle, party, variables) to reach any state; then **replay a battle** deterministically and **drive the web build** in a headless browser.
 
@@ -50,7 +50,7 @@
 | build + script check | launch | check | witness | B11, B4 | `cmake --build build -j8` — fails on a script error with file and line (`smash_and_dash_scripts_check`, `src/CMakeLists.txt:60`) |
 | script tests with fakes | lab | steer, check, freeze | bring out | B4, B8 | `cd build && ctest` — `tests/*_test.miniska` with `tests/fakes` (`src/CMakeLists.txt:66`); `setNextRandom` freezes the draws |
 | `SAD_BATTLE_AUTOPLAY` | state | steer | reach in | B13, B3 | `SAD_BATTLE_AUTOPLAY=1 LD_LIBRARY_PATH=build/lib build/bin/ska_main` — both sides played by `Data/Battle/ai.miniska` |
-| `SAD_BATTLE_PASSIVE` | state | freeze | reach in | B13 | `SAD_BATTLE_PASSIVE=1 …` — the wild Pokemon stand still (`src/src/Game/Gameplay/State/StateFight.cpp:120`) |
+| `SAD_BATTLE_PASSIVE` | state | freeze | reach in | B13 | `SAD_BATTLE_PASSIVE=1 …` — the wild chromis stand still (`src/src/Game/Gameplay/State/StateFight.cpp:120`) |
 | battle trace | eyes | see | witness | B12 | `grep "Battle t=" Game.log.txt` (`src/src/Game/Gameplay/Fight/System/BattleSystem.cpp:89`, `:143`) |
 | web build and server | launch | — | — | B11 | `tools/web/build.sh build-web && tools/web/serve.sh` |
 | web env from the URL | state | steer | reach in | B13 | `http://localhost:8000/?SAD_BATTLE_PASSIVE=1` (`src/web/shell.html:76`) |
@@ -98,7 +98,7 @@ $
 $ external/ska/tools/ska-console run tools/agent/warp.miniska w_room_10127_9882 11 8
 {"ok": true, "value": "w_room_10127_9882 (11,8)", "frames": 30}
 $ external/ska/tools/ska-console run tools/agent/party.miniska
-{"ok": true, "value": "2 pokemon\n#0 Bulbizarre lv4 hp 34\n#1 Pikachu lv4 hp 32", "frames": 0}
+{"ok": true, "value": "2 creature\n#0 Bulbizarre lv4 hp 34\n#1 Pikachu lv4 hp 32", "frames": 0}
 $ external/ska/tools/ska-console --timeout 280 run tools/agent/battle.miniska 25 3      # run started with --env SAD_BATTLE_AUTOPLAY=1
 {"ok": true, "value": "won=false fled=false hp=0", "frames": 4135}
 $ external/ska/tools/ska-console --raw eval 'Map.name()'
@@ -118,10 +118,10 @@ w_1_1
 |---|---|---|
 | `warp` | `run tools/agent/warp.miniska w_room_10127_9882 11 8` → `w_room_10127_9882 (11,8)` | delivered: `Map.name()`, `Map.waitTransition()` |
 | `battle` | `run tools/agent/battle.miniska 25 3` → `won=false fled=false hp=0` | delivered: the messages close under autoplay |
-| `party` | `run tools/agent/party.miniska` → `2 pokemon · #0 Bulbizarre lv4 hp 34 · …` | delivered: `Party.species(index)` |
+| `party` | `run tools/agent/party.miniska` → `2 creature · #0 Bulbizarre lv4 hp 34 · …` | delivered: `Party.species(index)` |
 | `var` | `eval 'Engine.variable("%00012")'` → `{"value":"0"}` | none |
 | `variables` (was `story-step`) | `run tools/agent/variables.miniska [prefix] [all]` → the variables not 0, `name=value` | delivered: `Engine.variables()` |
-| `wild` | `run tools/agent/wild.miniska` → `monster level x y attitude` per wild Pokemon | delivered: `Battle.wild()` |
+| `wild` | `run tools/agent/wild.miniska` → `monster level x y attitude` per wild chromis | delivered: `Battle.wild()` |
 | `walls` | `run tools/agent/walls.miniska 52 54` → a row per block row, `.` free, `#` a wall (the physics) | none: `Map.blockFree` |
 | tile room | `tools/tile-room <save>/World` → the map `w_tiles` (every tile of the generator, its exhibits and where to stand) ; `--walls walls.json --at X Y` → the walls of the game against the generator's | `tools/doctor` (2026-11-26) |
 

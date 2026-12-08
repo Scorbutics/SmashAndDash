@@ -5,7 +5,7 @@
 #include <memory>
 #include "StateFight.h"
 #include "Core/State/StateBase.h"
-#include "../../Graphic/GUI/WildPokemonMarks.h"
+#include "../../Graphic/GUI/WildCreatureMarks.h"
 #include "../../Graphic/GUI/FishingView.h"
 #include "../Control/WalkFeelSystem.h"
 
@@ -25,7 +25,7 @@ class StateMap :
 	public ska::SubObserver<ska::GameEvent> {
 public:
 	// trainerPosition : pixels, in the map (resume : in the world)
-	StateMap(CustomEntityManager& em, PokemonGameEventDispatcher& pged, WorldState& ws, std::string map, std::optional<ska::Point<int>> trainerPosition = std::optional<ska::Point<int>>(), bool walkIn = false, bool resume = false);
+	StateMap(CustomEntityManager& em, CreatureGameEventDispatcher& pged, WorldState& ws, std::string map, std::optional<ska::Point<int>> trainerPosition = std::optional<ska::Point<int>>(), bool walkIn = false, bool resume = false);
 	
 	~StateMap() override = default;
 
@@ -40,7 +40,7 @@ private:
 	void onGraphicUpdate(unsigned int ellapsedTime, ska::DrawableContainer& drawables) override;
 	bool onGameEvent(ska::GameEvent& ge);
 
-	PokemonGameEventDispatcher& m_eventDispatcher;
+	CreatureGameEventDispatcher& m_eventDispatcher;
 	CustomEntityManager& m_entityManager;
 
 	WorldState& m_worldState;
@@ -56,8 +56,8 @@ private:
 	bool m_walkIn = false;
 	// Back from a battle : the map is still there, it is not loaded again (MapEvent::resume)
 	bool m_resume = false;
-	// The marks over the wild Pokemon that notice the player
-	std::unique_ptr<WildPokemonMarks> m_wildMarks;
+	// The marks over the wild chromis that notice the player
+	std::unique_ptr<WildCreatureMarks> m_wildMarks;
 	// The line of the trainer fishing
 	std::unique_ptr<FishingView> m_fishing;
 	// How the map looks (painted on paper...)

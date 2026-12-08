@@ -15,7 +15,7 @@
 #include "../../System/VesselSystem.h"
 #include "../../World/WorldState.h"
 
-TrainerItemSystem::TrainerItemSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage) :
+TrainerItemSystem::TrainerItemSystem(ska::EntityManager& em, CreatureGameEventDispatcher& ged, WorldState& worldState, BattleStage& stage) :
 	OfFighters(em),
 	SubObserver<ska::InputKeyEvent>(std::bind(&TrainerItemSystem::onKeyInputEvent, this, std::placeholders::_1), ged),
 	m_entities(em),
@@ -53,7 +53,7 @@ bool TrainerItemSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 	if (m_stage.phase() != BattlePhase::Fight || m_stage.turn.active() || m_stage.cinematic.active) {
 		return true;
 	}
-	// The Pokemon of the player played by the AI (SAD_BATTLE_AUTOPLAY) : the keys do nothing
+	// The chromis of the player played by the AI (SAD_BATTLE_AUTOPLAY) : the keys do nothing
 	const auto& processed = getEntities();
 	if (processed.find(m_stage.player) == processed.end() || m_componentAccessor.get<FighterComponent>(m_stage.player).controlledByAI) {
 		return true;
@@ -89,7 +89,7 @@ bool TrainerItemSystem::heal(int item) {
 	return standing(m_stage.player) && HealFighter(m_entities, m_stage, m_worldState.getBattleRules(), m_worldState.getBag(), item, m_stage.player) > 0;
 }
 bool TrainerItemSystem::throwBall(int item) {
-	// At the opponent of the Pokemon of the player (else the first wild Pokemon standing)
+	// At the opponent of the chromis of the player (else the first wild chromis standing)
 	auto target = ska::EntityId{ 0 };
 	const auto& processed = getEntities();
 	if (processed.find(m_stage.player) != processed.end() && standing(m_componentAccessor.get<FighterComponent>(m_stage.player).opponent)) {
@@ -147,7 +147,7 @@ void TrainerItemSystem::release(ska::EntityId target) {
 	fighter.recall = -1;
 	fighter.appear = 0;
 	MarkText(m_entities, m_stage, target, m_worldState.getBattleRules().mark("released"), 1);
-	SLOG(ska::LogLevel::Info) << "Battle : the wild pokemon breaks free";
+	SLOG(ska::LogLevel::Info) << "Battle : the wild chromis breaks free";
 }
 
 void TrainerItemSystem::capture(ska::EntityId target) {
@@ -175,7 +175,7 @@ void TrainerItemSystem::updateBall() {
 	auto& fighter = m_componentAccessor.get<FighterComponent>(m_target);
 	switch (ball.state) {
 	case VesselComponent::State::Flying:
-		// It follows the wild Pokemon (it moves during the flight) ; K.O. meanwhile : the ball only opens
+		// It follows the wild chromis (it moves during the flight) ; K.O. meanwhile : the ball only opens
 		if (standing(m_target)) {
 			ball.to = center(m_target);
 		} else {
@@ -222,7 +222,7 @@ void TrainerItemSystem::refresh(unsigned int) {
 		m_stage.itemRequested = -1;
 	}
 	updateBall();
-	// The battle ends during a capture (the Pokemon of the player K.O., or it fled) : the wild Pokemon comes out
+	// The battle ends during a capture (the chromis of the player K.O., or it fled) : the wild chromis comes out
 	if (m_stage.phase() != BattlePhase::Fight && m_stage.phase() != BattlePhase::KnockOut && m_ball.has_value() && !m_caught) {
 		const auto& processed = getEntities();
 		if (processed.find(m_target) != processed.end()) {

@@ -14,7 +14,7 @@
 #include "AI/IADefinedMovementComponent.h"
 #include "GridMovementComponent.h"
 #include "MovementModeComponent.h"
-#include "../PokemonGameEventDispatcher.h"
+#include "../CreatureGameEventDispatcher.h"
 #include "../../Audio/MapSounds.h"
 
 class WorldState;
@@ -41,15 +41,15 @@ protected:
 //   scripts) : the one held, the one it already faces on a diagonal
 // - pushing against a wall in one of the 4 directions touches it once (its scripts, ex : the water to surf, a ledge) ;
 //   walking along a wall does not (ScriptAwareComponent::physicsTouches)
-// - the character its shape touches is "touched" (GridMovementComponent::touched : a battle starts with a wild Pokemon)
-// The other characters move block by block (as the classic Pokemon games) :
+// - the character its shape touches is "touched" (GridMovementComponent::touched : a battle starts with a wild chromis)
+// The other characters move block by block (as the classic creature games) :
 // - a step starts only when the next block is practicable and free (no character on it, nor going to it) : nothing is pushed
 // - the character is placed at each frame (its physics body follows), exactly on the block at the end of the step
 // The free movement of the keys (InputSystem) is disabled for these characters (their move power is 0 on the map : the
 // power of their normal walk is kept by MovementModeComponent, ex : for the battles). Characters moved by a script
 // (IADefinedMovementComponent) or without InputComponent (ex : disabled during a cutscene) do not take steps.
 // The other characters wander (random steps after random waits) or walk a path, with the same rules (they wait when the
-// next block is not free). A wandering character can react to another one in sight (the wild Pokemon and the trainer) :
+// next block is not free). A wandering character can react to another one in sight (the wild chromis and the trainer) :
 // it approaches it (until it walks into it) or runs away from it.
 // A step refused because a character stands on the next block "touches" it (GridMovementComponent::touched).
 // Forced steps (GridMovementComponent::forcedSteps : a script, the player leaving a door, a ledge) are block by block for
@@ -102,7 +102,7 @@ public:
 	static constexpr float RunStepGain = 0.3F;
 	static constexpr float WalkStepGain = 0.18F;
 
-	GridMovementSystem(ska::EntityManager& entityManager, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	GridMovementSystem(ska::EntityManager& entityManager, CreatureGameEventDispatcher& ged, WorldState& worldState);
 	~GridMovementSystem() override = default;
 
 protected:
@@ -149,7 +149,7 @@ private:
 	void forcedStep(ska::EntityId entity, GridMovementComponent& grid);
 
 	ska::EntityManager& m_entities;
-	PokemonGameEventDispatcher& m_ged;
+	CreatureGameEventDispatcher& m_ged;
 	WorldState& m_worldState;
 	ska::InputToggleContainer m_toggles;
 	ska::InputToggleContainer m_receivedToggles;

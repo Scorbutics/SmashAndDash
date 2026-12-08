@@ -1,7 +1,7 @@
 #pragma once
 #include "Core/State/StateBase.h"
 #include "../CustomEntityManager.h"
-#include "../PokemonGameEventDispatcher.h"
+#include "../CreatureGameEventDispatcher.h"
 #include "../../Graphic/GUI/DebugPanel.h"
 #include "../../Graphic/GUI/DialogBox.h"
 #include "../../Graphic/GUI/MapCards.h"
@@ -24,7 +24,7 @@ class WorldState;
 class StateGUIMap :
 	public ska::StateBase {
 public:
-	StateGUIMap(CustomEntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	StateGUIMap(CustomEntityManager& em, CreatureGameEventDispatcher& ged, WorldState& worldState);
     virtual ~StateGUIMap() = default;
 
 protected:

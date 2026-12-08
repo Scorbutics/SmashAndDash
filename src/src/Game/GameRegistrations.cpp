@@ -13,7 +13,7 @@
 #include "Gameplay/Control/GridMovementComponent.h"
 #include "Gameplay/VesselComponent.h"
 #include "Gameplay/Mobs/MobSpawnAreaComponent.h"
-#include "Gameplay/Mobs/WildPokemonComponent.h"
+#include "Gameplay/Mobs/WildCreatureComponent.h"
 #include "Gameplay/World/ChunkOwnedComponent.h"
 #include "Gameplay/Mobs/ArrivalComponent.h"
 #include "Gameplay/Mobs/TrapComponent.h"
@@ -31,7 +31,7 @@ SKA_DEFINE_COMPONENT(RunnerComponent);
 SKA_DEFINE_COMPONENT(GridMovementComponent);
 SKA_DEFINE_COMPONENT(VesselComponent);
 SKA_DEFINE_COMPONENT(MobSpawnAreaComponent);
-SKA_DEFINE_COMPONENT(WildPokemonComponent);
+SKA_DEFINE_COMPONENT(WildCreatureComponent);
 SKA_DEFINE_COMPONENT(ChunkOwnedComponent);
 SKA_DEFINE_COMPONENT(ArrivalComponent);
 SKA_DEFINE_COMPONENT(TrapComponent);

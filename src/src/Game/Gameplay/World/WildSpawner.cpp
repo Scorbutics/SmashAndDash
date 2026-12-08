@@ -46,14 +46,14 @@
 #include "Generation/Region.h"
 #include "DevHooks.h"
 #include "../Control/GridMovementComponent.h"
-#include "../Mobs/WildPokemonComponent.h"
+#include "../Mobs/WildCreatureComponent.h"
 #include "../Data/Settings.h"
 #include "../../Utils/IDs.h"
 #include "Core/Exceptions/CorruptedFileException.h"
 #include "../Fight/FightComponent.h"
 #include "../CustomEntityManager.h"
 #include "Core/Draw/DrawableContainer.h"
-#include "../../Graphic/PokemonAnimationSystem.h"
+#include "../../Graphic/CreatureAnimationSystem.h"
 #include "../../Script/ScriptConstants.h"
 #include "Base/IO/Files/FileUtils.h"
 #include "Scripting/ScriptVM.h"
@@ -86,7 +86,7 @@ std::vector<ska::IniReader>& WildSpawner::getMobSettings() {
 
 bool WildSpawner::guarded(const std::string& lair) {
 	for (const auto entity : m_state.entities().entities()) {
-		if (m_state.entities().hasComponent<WildPokemonComponent>(entity) && m_state.entities().getComponent<WildPokemonComponent>(entity).lair == lair) {
+		if (m_state.entities().hasComponent<WildCreatureComponent>(entity) && m_state.entities().getComponent<WildCreatureComponent>(entity).lair == lair) {
 			return true;
 		}
 	}
@@ -123,9 +123,9 @@ ska::EntityId WildSpawner::arrivalDrawing(const int monster, ArrivalComponent ar
 ska::EntityId WildSpawner::createWild(const int monster, const int level, const int pathType, const std::string& bearing, const ska::Point<int> block, const std::optional<int> stay) {
 	const auto blockSize = m_state.getWorld().getBlockSize();
 	auto mob = CustomEntityManager::createMovingCharacterNG(m_state.entities(), m_state.getSpace(), block, monster, blockSize);
-	auto wild = WildPokemonComponent{};
+	auto wild = WildCreatureComponent{};
 	const auto [attitude, grade, pack, lair] = SplitBearing(bearing);
-	wild.attitude = WildPokemonComponent::FromName(attitude);
+	wild.attitude = WildCreatureComponent::FromName(attitude);
 	wild.grade = grade;
 	wild.pack = pack;
 	wild.lair = lair;
@@ -146,10 +146,10 @@ ska::EntityId WildSpawner::createWild(const int monster, const int level, const 
 	if (sight == m_sights.end()) {
 		sight = std::find_if(m_sights.begin(), m_sights.end(), [level](const auto& s) { return s.first.first == level; });
 	}
-	wild.sight = sight != m_sights.end() ? sight->second : WildPokemonComponent{}.sight;
+	wild.sight = sight != m_sights.end() ? sight->second : WildCreatureComponent{}.sight;
 	// Random : it wanders block by block, as the characters (GridMovementSystem). Predefined paths are not written in the
 	// data : it stays, unless it charges the player or runs away from it
-	if (pathType == 1 || wild.attitude != WildPokemonComponent::Attitude::Passive) {
+	if (pathType == 1 || wild.attitude != WildCreatureComponent::Attitude::Passive) {
 		auto grid = GridMovementComponent{};
 		grid.mode = GridMovementComponent::Mode::Wander;
 		grid.wait = static_cast<unsigned int>(500 + ska::NumberUtils::random(0, 1499));
@@ -157,7 +157,7 @@ ska::EntityId WildSpawner::createWild(const int monster, const int level, const 
 		m_state.react(grid, wild.attitude, trainer == nullptr ? 0 : *trainer, wild.sight);
 		m_state.entities().addComponent<GridMovementComponent>(mob, std::move(grid));
 	}
-	m_state.entities().addComponent<WildPokemonComponent>(mob, std::move(wild));
+	m_state.entities().addComponent<WildCreatureComponent>(mob, std::move(wild));
 	linkPack(mob);
 
 	FightComponent fc;
@@ -167,7 +167,7 @@ ska::EntityId WildSpawner::createWild(const int monster, const int level, const 
 	m_state.entities().addComponent<FightComponent>(mob, std::move(fc));
 	// Exactly on the block (the position of a character is the corner of its block)
 	CustomEntityManager::place(m_state.entities(), m_state.getSpace(), mob, ska::Point<float>(static_cast<float>(block.x * static_cast<int>(blockSize)), static_cast<float>(block.y * static_cast<int>(blockSize))));
-	SLOG(ska::LogLevel::Info) << "Wild pokemon " << monster << " level " << level << " at block (" << block.x << ", " << block.y << "), " << attitude
+	SLOG(ska::LogLevel::Info) << "Wild chromis " << monster << " level " << level << " at block (" << block.x << ", " << block.y << "), " << attitude
 		<< (grade != Grade::Ordinary ? std::string{ ", " } + GradeName(grade) : std::string{});
 	return mob;
 }
@@ -199,9 +199,9 @@ void WildSpawner::takeOff(const ska::EntityId wild) {
 	arrival.fromHeight = 0.F;
 	arrival.toHeight = static_cast<float>(FlightHeight);
 	arrival.duration = 2200;
-	SLOG(ska::LogLevel::Info) << "Wild pokemon " << monster << " flies away from block (" << position.x / static_cast<long>(blockSize) << ", " << position.y / static_cast<long>(blockSize) << ")";
+	SLOG(ska::LogLevel::Info) << "Wild chromis " << monster << " flies away from block (" << position.x / static_cast<long>(blockSize) << ", " << position.y / static_cast<long>(blockSize) << ")";
 	arrivalDrawing(monster, std::move(arrival));
-	// The wild Pokemon leaves
+	// The wild chromis leaves
 	m_state.removeCharacter(wild);
 }
 
@@ -210,7 +210,7 @@ void WildSpawner::wildArrived(const ArrivalComponent& arrival) {
 	auto block = ska::Point<int>{ static_cast<int>(std::lround(arrival.to.x)) / blockSize, static_cast<int>(std::lround(arrival.to.y)) / blockSize };
 	// (Never in a village : the arrivals choose elsewhere, Data/Battle/arrivals.miniska)
 	if (m_state.inVillage(block.x, block.y)) {
-		SLOG(ska::LogLevel::Debug) << "Wild pokemon " << arrival.monster << " : a village, it does not come";
+		SLOG(ska::LogLevel::Debug) << "Wild chromis " << arrival.monster << " : a village, it does not come";
 		return;
 	}
 	// A swimmer (it surfaced in the water) : someone came there meanwhile, the nearest free water (2 blocks at most), else it
@@ -236,7 +236,7 @@ void WildSpawner::wildArrived(const ArrivalComponent& arrival) {
 		return;
 	}
 	if (m_state.outdoors() && WorldState::waterOnly(arrival.monster)) {
-		SLOG(ska::LogLevel::Debug) << "Wild pokemon " << arrival.monster << " : no water there, it does not come";
+		SLOG(ska::LogLevel::Debug) << "Wild chromis " << arrival.monster << " : no water there, it does not come";
 		return;
 	}
 	// Someone came there meanwhile : the nearest free block
@@ -269,7 +269,7 @@ bool WildSpawner::drop(const int monster, const int level, const std::string& at
 	drop.hideout = leaves;
 	drop.effect = ArrivalComponent::Effect::Leaves;
 	arrivalDrawing(monster, std::move(drop));
-	SLOG(ska::LogLevel::Info) << "Wild pokemon " << monster << " comes down from the leaves at block (" << leaves.x << ", " << leaves.y << ")";
+	SLOG(ska::LogLevel::Info) << "Wild chromis " << monster << " comes down from the leaves at block (" << leaves.x << ", " << leaves.y << ")";
 	return true;
 }
 
@@ -292,7 +292,7 @@ bool WildSpawner::emerge(const int monster, const int level, const std::string& 
 	emerge.hideout = hideout;
 	emerge.effect = effect == "splash" ? ArrivalComponent::Effect::Splash : (effect == "dust" ? ArrivalComponent::Effect::Dust : ArrivalComponent::Effect::Leaves);
 	arrivalDrawing(monster, std::move(emerge));
-	SLOG(ska::LogLevel::Info) << "Wild pokemon " << monster << " comes out of the hideout at block (" << hideout.x << ", " << hideout.y << ") : " << effect;
+	SLOG(ska::LogLevel::Info) << "Wild chromis " << monster << " comes out of the hideout at block (" << hideout.x << ", " << hideout.y << ") : " << effect;
 	return true;
 }
 
@@ -318,7 +318,7 @@ bool WildSpawner::land(const int monster, const int level, const std::string& at
 	flight.attitude = attitude;
 	flight.stay = stay > 0 ? std::optional<int>{ stay } : std::nullopt;
 	arrivalDrawing(monster, std::move(flight));
-	SLOG(ska::LogLevel::Info) << "Wild pokemon " << monster << " flies in to block (" << block.x << ", " << block.y << ")";
+	SLOG(ska::LogLevel::Info) << "Wild chromis " << monster << " flies in to block (" << block.x << ", " << block.y << ")";
 	return true;
 }
 
@@ -356,7 +356,7 @@ bool WildSpawner::spawnOne(const int idMob, const int zoneLevel, const int pathT
 
 	const auto attitude = Bearing(m_state.getBattleRules().attitude(idMob, level, m_state.teamLevel(), ska::NumberUtils::random(0, 99), place), GradeFromName(grade));
 	// (Where it comes, as the rules were told : 0 the valley, 1 a land, 2 the Beyond, 3 a Blank island, 4 a blank hole)
-	SLOG(ska::LogLevel::Info) << "Wild pokemon " << idMob << " level " << level << " : place " << place << ", " << attitude;
+	SLOG(ska::LogLevel::Info) << "Wild chromis " << idMob << " level " << level << " : place " << place << ", " << attitude;
 	if (arrival != "walk") {
 		// It flies in, it comes out of a hideout : the script places it (Data/Battle/arrivals.miniska), the dice rolled here
 		const auto playerBlock = ska::Point<int>{ (near.x + blockSize / 2) / blockSize, (near.y + blockSize / 2) / blockSize };
@@ -378,7 +378,7 @@ bool WildSpawner::spawnPack(const int idMob, const int zoneLevel, const int size
 	const auto team = m_state.teamLevel();
 	const auto place = static_cast<int>(m_state.placeAt(near.x / static_cast<int>(m_state.getWorld().getBlockSize()), near.y / static_cast<int>(m_state.getWorld().getBlockSize())));
 	const auto attitude = m_state.getBattleRules().attitude(idMob, leaderLevel, team, ska::NumberUtils::random(0, 99), place);
-	SLOG(ska::LogLevel::Info) << "Wild pokemon " << idMob << " level " << leaderLevel << " : place " << place << ", " << attitude << " (a pack of " << size << ")";
+	SLOG(ska::LogLevel::Info) << "Wild chromis " << idMob << " level " << leaderLevel << " : place " << place << ", " << attitude << " (a pack of " << size << ")";
 	m_sights[{ leaderLevel, place }] = m_state.getBattleRules().sight(leaderLevel - team, place);
 	auto leader = ska::EntityId{};
 	const auto pack = ska::NumberUtils::random(1, 999999999);
@@ -403,7 +403,7 @@ bool WildSpawner::spawnPack(const int idMob, const int zoneLevel, const int size
 			}
 		}
 	}
-	SLOG(ska::LogLevel::Info) << "Wild pokemon " << idMob << " : a pack of " << (members + 1) << " (level " << leaderLevel << " its leader)";
+	SLOG(ska::LogLevel::Info) << "Wild chromis " << idMob << " : a pack of " << (members + 1) << " (level " << leaderLevel << " its leader)";
 	return true;
 }
 
@@ -420,7 +420,7 @@ bool WildSpawner::walkIn(const int monster, const int level, const std::string& 
 			return true;
 		}
 	}
-	SLOG(ska::LogLevel::Info) << "Wild pokemon " << monster << " : no room for it near the player";
+	SLOG(ska::LogLevel::Info) << "Wild chromis " << monster << " : no room for it near the player";
 	return false;
 }
 
@@ -453,7 +453,7 @@ bool WildSpawner::walkInAt(const int idMob, const int level, const int pathType,
 		}
 	}
 	if (!spawnAllowed) {
-		SLOG(ska::LogLevel::Debug) << "Wild pokemon " << idMob << " : no spawn at block (" << bX << ", " << bY << ")";
+		SLOG(ska::LogLevel::Debug) << "Wild chromis " << idMob << " : no spawn at block (" << bX << ", " << bY << ")";
 		return false;
 	}
 	const auto hitbox = ska::Rectangle{ dest.x, dest.y, static_cast<int>(blockSize), static_cast<int>(blockSize) };
@@ -471,7 +471,7 @@ void WildSpawner::ambush(const int monster, const int level, const std::string& 
 
 void WildSpawner::linkPack(const ska::EntityId wild) {
 	// The members of a pack on a leash to their leader (a pack created, or back with its chunk : in any order)
-	const auto own = m_state.entities().getComponent<WildPokemonComponent>(wild);
+	const auto own = m_state.entities().getComponent<WildCreatureComponent>(wild);
 	if (own.pack == 0) {
 		return;
 	}
@@ -483,10 +483,10 @@ void WildSpawner::linkPack(const ska::EntityId wild) {
 		}
 	};
 	for (const auto other : m_state.entities().entities()) {
-		if (other == wild || !m_state.entities().hasComponent<WildPokemonComponent>(other)) {
+		if (other == wild || !m_state.entities().hasComponent<WildCreatureComponent>(other)) {
 			continue;
 		}
-		const auto& otherWild = m_state.entities().getComponent<WildPokemonComponent>(other);
+		const auto& otherWild = m_state.entities().getComponent<WildCreatureComponent>(other);
 		if (otherWild.pack != own.pack) {
 			continue;
 		}
@@ -536,7 +536,7 @@ bool WildSpawner::spawnWildNow(const int monster, const int level, const std::st
 			return true;
 		}
 	}
-	SLOG(ska::LogLevel::Info) << "Wild pokemon " << monster << " : no room for it near the player";
+	SLOG(ska::LogLevel::Info) << "Wild chromis " << monster << " : no room for it near the player";
 	return false;
 }
 
@@ -590,7 +590,7 @@ int WildSpawner::wildIn(const ska::Rectangle& blocks) {
 	const auto size = static_cast<float>(m_state.getWorld().getBlockSize());
 	auto count = 0;
 	for (const auto entity : m_state.entities().entities()) {
-		if (!m_state.entities().hasComponent<WildPokemonComponent>(entity) || !m_state.entities().hasComponent<ska::PositionComponent>(entity)) {
+		if (!m_state.entities().hasComponent<WildCreatureComponent>(entity) || !m_state.entities().hasComponent<ska::PositionComponent>(entity)) {
 			continue;
 		}
 		const auto& position = m_state.entities().getComponent<ska::PositionComponent>(entity);
@@ -634,7 +634,7 @@ void WildSpawner::guard(const int monster, const int level, const std::string& g
 }
 
 int WildSpawner::spawnMob(ska::Rectangle pos, unsigned int rmin, unsigned int rmax, unsigned int nbrSpawns, ska::IniReader* dataSpawn, const std::optional<float> heading) {
-	// (No Pokemon in the team : the blank page of the start, nothing lives there yet)
+	// (No chromis in the team : the blank page of the start, nothing lives there yet)
 	if (nbrSpawns == 0 || Team{ m_state.getSaveGame().getPathName() }.size() == 0) {
 		return 0;
 	}
@@ -733,7 +733,7 @@ int WildSpawner::rarest() {
 }
 
 void WildSpawner::update() {
-	// The wild Pokemon asked by the scripts (Battle.spawnWild), out of their run
+	// The wild chromis asked by the scripts (Battle.spawnWild), out of their run
 	auto wild = std::move(m_wildToSpawn);
 	m_wildToSpawn.clear();
 	for (const auto& [monster, level, grade] : wild) {

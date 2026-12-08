@@ -48,7 +48,7 @@ run = function(args: string[]) do
 	Menu.open("team")
 	Test.equal(Screen.focused(), "tab0", "back : the tab, the menu stays")
 
-	# A Pokemon moved ; given up
+	# A chromis moved ; given up
 	Screen.does("choose", "team2")
 	Screen.does("choose", "1")
 	Screen.does("choose", "team0")
@@ -85,7 +85,7 @@ run = function(args: string[]) do
 	Menu.open("team")
 	Test.equal(Screen.focused(), "team1", "the one last seen")
 
-	# The bag : a healing item on a Pokemon, used up
+	# The bag : a healing item on a chromis, used up
 	Bag.add(0, 1)
 	Bag.add(2, 3)
 	Screen.does("choose", "bag0")

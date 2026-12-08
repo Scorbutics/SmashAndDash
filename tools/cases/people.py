@@ -62,9 +62,9 @@ def resident(g, t):
     for room in sorted(rooms, key=lambda r: (abs(int(r.split("_")[2]) - vx) + abs(int(r.split("_")[3]) - vy), r)):
         x, y = (int(v) for v in room.split("_")[2:4])
         events = open(f"{world}/{room}/{room}E.txt", errors="replace").read()
-        if "pokescript" in events and centre is None:
+        if "nurse" in events and centre is None:
             centre = room
-        elif not any(k in events for k in ("pokescript", "rest.miniska", "start.miniska")) and (x * 7919 + y * 104729) % 100000 % 2 == 0 and house is None:
+        elif not any(k in events for k in ("nurse", "rest.miniska", "start.miniska")) and (x * 7919 + y * 104729) % 100000 % 2 == 0 and house is None:
             house = room
     t.check("a house and a healing centre written", house and centre, (house, centre))
     if not (house and centre):

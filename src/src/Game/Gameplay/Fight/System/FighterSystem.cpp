@@ -30,7 +30,7 @@ namespace {
 	}
 }
 
-FighterSystem::FighterSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& ws, BattleStage& stage) :
+FighterSystem::FighterSystem(ska::EntityManager& em, CreatureGameEventDispatcher& ged, WorldState& ws, BattleStage& stage) :
 	OfFighters(em),
 	SubObserver<ska::InputKeyEvent>(std::bind(&FighterSystem::onKeyInputEvent, this, std::placeholders::_1), ged),
 	m_entities(em),
@@ -155,7 +155,7 @@ void FighterSystem::watchFleeing(FighterComponent& fighter, ska::Point<float> po
 	const auto& arena = m_stage.arena;
 	const auto inside = position.x >= arena.x && position.x <= arena.x + arena.w && position.y >= arena.y && position.y <= arena.y + arena.h;
 	const auto walking = canMove && (keys.x != 0.F || keys.y != 0.F);
-	// Leaving the arena : the player flees a wild Pokemon. Walking out (a key held), not pushed out by a hit
+	// Leaving the arena : the player flees a wild chromis. Walking out (a key held), not pushed out by a hit
 	if (fighter.player && !fighter.controlledByAI && m_stage.canFlee) {
 		fighter.outside = inside || !fighting ? 0 : (walking ? fighter.outside + ellapsedTime : fighter.outside);
 	}
@@ -183,7 +183,7 @@ ska::Point<float> FighterSystem::chooseMove(FighterComponent& fighter, ska::Poin
 	auto move = ska::Point<float>{};
 	if (canMove) {
 		if (!fighter.controlledByAI) {
-			// The keys move the Pokemon of the player ; a wild Pokemon without its AI (SAD_BATTLE_PASSIVE) stays
+			// The keys move the chromis of the player ; a wild chromis without its AI (SAD_BATTLE_PASSIVE) stays
 			move = fighter.player ? keysDirection() : ska::Point<float>{};
 		} else {
 			switch (fighter.intent) {
@@ -261,7 +261,7 @@ void FighterSystem::dodge(ska::EntityId entity, FighterComponent& fighter, ska::
 		fighter.dashCooldown = m_stage.dodge.cooldown;
 		fighter.spentPips++;
 		m_stage.sound(BattleSound::Dash);
-		SLOG(ska::LogLevel::Debug) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " dodges";
+		SLOG(ska::LogLevel::Debug) << "Battle : " << (fighter.player ? "the chromis of the player" : "a wild chromis") << " dodges";
 	}
 	if (fighter.dash > 0) {
 		const auto dashSpeed = static_cast<float>(m_stage.dodge.distance) * 1000.F / static_cast<float>(m_stage.dodge.duration);
@@ -335,7 +335,7 @@ void FighterSystem::control(ska::EntityId entity, FighterComponent& fighter, uns
 	const auto fighting = m_stage.phase() == BattlePhase::Fight;
 	const auto canMove = fighting && !m_stage.frozen() && !fighter.busy();
 
-	// The keys move the Pokemon of the player through this system (the InputSystem does not move it)
+	// The keys move the chromis of the player through this system (the InputSystem does not move it)
 	auto* input = m_componentPossibleAccessor.get<ska::InputComponent>(entity);
 	if (fighter.player && input != nullptr) {
 		if (m_playerPower < 0.F) {
@@ -374,7 +374,7 @@ void FighterSystem::draw(ska::EntityId entity, FighterComponent& fighter) {
 	auto& effect = m_componentAccessor.get<ska::GraphicComponent>(entity).effect;
 	effect = ska::RenderEffect{};
 
-	// Recalled in its pokeball : it turns red, flashes and shrinks into the light, then it is gone
+	// Recalled in its capture item : it turns red, flashes and shrinks into the light, then it is gone
 	if (fighter.recall >= 0) {
 		const auto progress = std::min(1.F, static_cast<float>(fighter.recall) / static_cast<float>(FighterComponent::RecallDuration));
 		if (progress >= 1.F || fighter.knockedOut) {
@@ -389,7 +389,7 @@ void FighterSystem::draw(ska::EntityId entity, FighterComponent& fighter) {
 		return;
 	}
 
-	// Out of its pokeball : it grows out of the light, white, a little too big, then settles
+	// Out of its capture item : it grows out of the light, white, a little too big, then settles
 	if (fighter.appear < FighterComponent::AppearDuration) {
 		const auto progress = static_cast<float>(fighter.appear) / static_cast<float>(FighterComponent::AppearDuration);
 		const auto grow = progress < 0.7F ? 0.15F + 1.0F * progress / 0.7F : 1.15F - 0.15F * (progress - 0.7F) / 0.3F;
@@ -534,7 +534,7 @@ void FighterSystem::updateEffects(ska::EntityId entity, FighterComponent& fighte
 			const auto gain = std::min(m_worldState.getBattleRules().rootHeal(bc.maxHp), bc.maxHp - bc.hp);
 			if (gain > 0) {
 				bc.hp += gain;
-				SLOG(ska::LogLevel::Debug) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " rooted heals " << gain << ", " << bc.hp << " / " << bc.maxHp;
+				SLOG(ska::LogLevel::Debug) << "Battle : " << (fighter.player ? "the chromis of the player" : "a wild chromis") << " rooted heals " << gain << ", " << bc.hp << " / " << bc.maxHp;
 				MarkText(m_entities, m_stage, entity, m_worldState.getBattleRules().mark("heal", gain), 0);
 			}
 		}
@@ -583,7 +583,7 @@ void FighterSystem::refresh(unsigned int ellapsedTime) {
 	}
 
 	const auto& processed = getEntities();
-	// The battle is over : the keys move the Pokemon again (its input goes back to the trainer)
+	// The battle is over : the keys move the chromis again (its input goes back to the trainer)
 	if (m_stage.phase() == BattlePhase::Over && m_playerPower >= 0.F) {
 		auto* input = m_componentPossibleAccessor.get<ska::InputComponent>(m_stage.player);
 		if (input != nullptr) {
@@ -593,9 +593,9 @@ void FighterSystem::refresh(unsigned int ellapsedTime) {
 	for (const auto entity : processed) {
 		auto& fighter = m_componentAccessor.get<FighterComponent>(entity);
 		// Without an opponent (gone) it does not move, but it is still drawn : its animations go on (coming out of a
-		// pokeball, going in it), else its drawing would stay as it was (ex : a few pixels, shrunk in a pokeball)
+		// capture item, going in it), else its drawing would stay as it was (ex : a few pixels, shrunk in a capture item)
 		const auto hasOpponent = processed.find(fighter.opponent) != processed.end();
-		// Coming out of its pokeball, going back in it : real time (the hit stops do not hold them)
+		// Coming out of its capture item, going back in it : real time (the hit stops do not hold them)
 		if (fighter.appear < FighterComponent::AppearDuration) {
 			fighter.appear = std::min(FighterComponent::AppearDuration, fighter.appear + ellapsedTime);
 		}

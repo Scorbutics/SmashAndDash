@@ -1,14 +1,14 @@
 # The steps of a battle (BattleDirectorSystem) : the battle starts this script at each of its steps and waits for its end
 # before going on. Arguments : the step, then
-#   start : the name of the Pokemon of the player, the name and the level of the (first) wild Pokemon
-#   knockout : "won", "captured" (the last wild Pokemon was captured) or "lost", the name of the Pokemon of the player, the name of the (first) wild Pokemon
-#   fled : the name of the Pokemon of the player
+#   start : the name of the chromis of the player, the name and the level of the (first) wild chromis
+#   knockout : "won", "captured" (the last wild chromis was captured) or "lost", the name of the chromis of the player, the name of the (first) wild chromis
+#   fled : the name of the chromis of the player
 #   turn : a boss at half of its hit points, enraged (its second phase) : its name, its species (the battle goes on meanwhile)
-#   outro : "won", "captured", "lost" or "fled", the name of the Pokemon of the player, the name of the (first) wild Pokemon, the
-#           experience won, the level of the Pokemon of the player before and after (it goes back in its pokeball, its
+#   outro : "won", "captured", "lost" or "fled", the name of the chromis of the player, the name of the (first) wild chromis, the
+#           experience won, the level of the chromis of the player before and after (it goes back in its capture item, its
 #           experience bar fills meanwhile : the battle waits for the dialogs), its place in the team (-1 : none), the
-#           strongest grade of the wild Pokemon K.O. ("ordinary", "alpha"... : its loot, rewards.miniska) and a roll (0 .. 99), the
-#           coins its Pokemon scattered (Jackpot) and the item it took (Implore : an item, -1 none), picked up unless it lost ;
+#           strongest grade of the wild chromis K.O. ("ordinary", "alpha"... : its loot, rewards.miniska) and a roll (0 .. 99), the
+#           coins its chromis scattered (Jackpot) and the item it took (Implore : an item, -1 none), picked up unless it lost ;
 #           then the others of the team sent out that won a part of the experience (shared as in the first games), 5 arguments
 #           each : the name, the experience, the level before and after, the place in the team
 # The dialog before the battle comes from "message" (called by the battle : it cannot wait).
@@ -24,13 +24,13 @@ Texts = import "wd:Data/Battle/texts"
 
 # The masters of the masterpieces, fought at the bottom of them (Levels/dungeon.miniska : the game variable combat_maitre, 1 + its
 # faction, during the fight) : their name as the fight starts ; at half of their hit points (the step "turn", their second phase)
-# their arena turns against the player (Battle.arena : a skill of their land struck in zones painted near the Pokemon of the
+# their arena turns against the player (Battle.arena : a skill of their land struck in zones painted near the chromis of the
 # player, a wave every ArenaPeriod ms, painted ArenaWarning ms before, a dodge out of it in time). Its clash at that turning point
 # (the rules of every boss) : it breaks free of it rather than fall (MasterFloor, until its arena has turned)
 MASTERS = ["LE MAÎTRE DE L'ATELIER", "LE CŒUR DE L'ARBRE", "LE MAÎTRE DES FORGES", "LE MAÎTRE DES MARÉES"]
 TURNS = ["L'ENCRE COULE !", "LES RACINES S'ÉVEILLENT !", "LA FORGE S'EMBRASE !", "LA MARÉE MONTE !"]
 ARENAS = ["tirdeboue", "fouetlianes", "danseflammes", "vibraqua"]
-# The lesson of the clashes : the share of its hit points the wild Pokemon is at (percents)
+# The lesson of the clashes : the share of its hit points the wild chromis is at (percents)
 LessonAt = 60
 ArenaPeriod = 4200
 ArenaWarning = 1300
@@ -95,7 +95,7 @@ the = function(name: string) : string do
 	return "Le " + name
 end
 
-# The line of a dialog of the battle : "intro" (it appears), "won", "captured", "lost", "fled" ; name : the wild Pokemon
+# The line of a dialog of the battle : "intro" (it appears), "won", "captured", "lost", "fled" ; name : the wild chromis
 message = function(step: string, name: string) : string do
 	return match step
 		when "intro" then "Un " + name + " sauvage apparaît !"
@@ -134,7 +134,7 @@ replace = function(name: string, index: int, skill: int, skillName: string) do
 	end
 end
 
-# The skills a Pokemon of the team learns at its new levels : at once while it knows fewer than 4, else the player
+# The skills a chromis of the team learns at its new levels : at once while it knows fewer than 4, else the player
 # chooses the one it forgets (or it does not learn it), as in the first games
 learn = function(name: string, index: int, from: int, to: int) do
 	learned = Party.learnable(index, from, to)
@@ -167,7 +167,7 @@ evolve = function(name: string, index: int, level: int) do
 	end
 end
 
-# What a wild Pokemon of a grade left (Rewards.loot : items and amounts, then the money), put in the bag
+# What a wild chromis of a grade left (Rewards.loot : items and amounts, then the money), put in the bag
 loot = function(grade: string, roll: int) do
 	found = Rewards.loot(grade, roll, Map.season() >= 0)
 	i = 0
@@ -187,7 +187,7 @@ loot = function(grade: string, roll: int) do
 	end
 end
 
-# What the Pokemon of the player picks up after the battle : the coins it scattered (Jackpot), the item it took (Implore, -1 : none)
+# What the chromis of the player picks up after the battle : the coins it scattered (Jackpot), the item it took (Implore, -1 : none)
 pickUp = function(name: string, coins: int, stolen: int) do
 	if coins > 0
 		Bag.earn(coins)
@@ -200,7 +200,7 @@ pickUp = function(name: string, coins: int, stolen: int) do
 end
 
 # The dialogs of the end of a battle
-# What a Pokemon of the team won : its experience, its new level, the skills of it, its evolution ("index" -1 : not from the team)
+# What a chromis of the team won : its experience, its new level, the skills of it, its evolution ("index" -1 : not from the team)
 gains = function(name: string, experience: string, before: string, after: string, index: string) do
 	if experience != "0"
 		Battle.message(name + " gagne " + experience + " points d'expérience !")
@@ -270,7 +270,7 @@ run = function(args: string[]) do
 	if args[0] == "start" && master() >= 0
 		Battle.clashFloor(MasterFloor)
 	end
-	# The lesson of the clashes (Levels/start.miniska) : one forced when the wild Pokemon is at half of its hit points
+	# The lesson of the clashes (Levels/start.miniska) : one forced when the wild chromis is at half of its hit points
 	if args[0] == "start" && Engine.variable("depart_clash") == 1
 		Battle.clashAt(LessonAt)
 	end

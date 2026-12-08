@@ -3,7 +3,7 @@
 # (it cannot wait). A new item : its data file, its line here.
 Roles = import "wd:Data/Roster/roles"
 
-# What an item is : "heal" (on a Pokemon of the trainer), "ball" (thrown at a wild Pokemon), "" (neither : nothing to use)
+# What an item is : "heal" (on a chromis of the trainer), "ball" (thrown at a wild chromis), "" (neither : nothing to use)
 kind = function(item: int) : string do
 	return match item
 		when 0, 1, 6 then "heal"
@@ -17,7 +17,7 @@ outdoors = function(item: int) : bool do
 	return item == 19 || item == 34 || item == 43 || item == 44 || item == 52 || item == 55 || (item >= 25 && item <= 29)
 end
 
-# The hit points an item gives to a Pokemon that has "hp" of its "maxHp" (0 : none)
+# The hit points an item gives to a chromis that has "hp" of its "maxHp" (0 : none)
 heal = function(item: int, hp: int, maxHp: int) : int do
 	return match item
 		when 0 then 20
@@ -39,7 +39,7 @@ tint = function(item: int) : string[] do
 	end
 end
 
-# The chance of a ball, percents of the one of a Pokeball (0 : not a ball), thrown at a Pokemon of these types
+# The chance of a ball, percents of the one of a capture item (0 : not a ball), thrown at a chromis of these types
 ball = function(item: int, type1: string, type2: string) : int do
 	if (item >= 30 && item <= 33) || item == 45
 		if tint(item).contains(type1) || tint(item).contains(type2)

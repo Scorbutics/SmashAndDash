@@ -45,7 +45,7 @@ void TallGrassSystem::refresh(unsigned int) {
 		const auto& position = m_componentAccessor.get<ska::PositionComponent>(entity);
 		const auto* fighter = m_componentPossibleAccessor.get<FighterComponent>(entity);
 		const auto* stage = m_worldState.battleStage();
-		const auto swims = (stage == nullptr || !stage->deck) && (m_componentPossibleAccessor.get<WildPokemonComponent>(entity) != nullptr || (fighter != nullptr && (fighter->swims || fighter->team != 0)));
+		const auto swims = (stage == nullptr || !stage->deck) && (m_componentPossibleAccessor.get<WildCreatureComponent>(entity) != nullptr || (fighter != nullptr && (fighter->swims || fighter->team != 0)));
 		const auto origin = graphic.spriteOrigin(position.x, position.y, hitbox);
 		const auto width = static_cast<int>(graphic.animatedSprites[0].getWidth());
 		const auto height = static_cast<int>(graphic.animatedSprites[0].getHeight());

@@ -1,4 +1,4 @@
-# Behaviour of a Pokemon played by the AI during a battle (the wild Pokemon) : the battle asks for a decision regularly
+# Behaviour of a chromis played by the AI during a battle (the wild chromis) : the battle asks for a decision regularly
 # (every 300 ms) : the skill it uses (decide) and how it moves (move).
 
 Engine = import "bind:ska.engine"
@@ -13,7 +13,7 @@ SidestepRight = 4
 # The side it turns around its opponent : it changes sometimes
 side = SidestepLeft
 
-# The difficulty of the AI (the battle gives it : the wild Pokemon are easy, a trainer can be harder : Battle.difficulty)
+# The difficulty of the AI (the battle gives it : the wild chromis are easy, a trainer can be harder : Battle.difficulty)
 Easy = 0
 Normal = 1
 Hard = 2
@@ -27,7 +27,7 @@ pause = function(difficulty: int) : int do
 	end
 end
 
-# Skill used by the Pokemon "monster" (Data/Monsters/<monster>.ini) : its index in the skills it knows, -1 for none.
+# Skill used by the chromis "monster" (Data/Monsters/<monster>.ini) : its index in the skills it knows, -1 for none.
 # "distance" : distance to its opponent, in blocks. "ready" : the skills it can use now (known, not cooling down, reaching)
 decide = function(monster: int, distance: int, hp: int, maxHp: int, ready: bool[], difficulty: int) : int do
 	# Hesitates : an easy one half of the time, a normal one a third (half when it is hurt), a hard one rarely
@@ -76,7 +76,7 @@ aside = function(difficulty: int) : int do
 	return side
 end
 
-# Movement of the Pokemon : "distance" to its opponent and "reach" of its longest ready skill (0 : none ready), in pixels
+# Movement of the chromis : "distance" to its opponent and "reach" of its longest ready skill (0 : none ready), in pixels
 move = function(monster: int, distance: int, reach: int, hp: int, maxHp: int, difficulty: int) : int do
 	if reach > 0
 		# A skill is ready : it comes in reach, then moves around while it attacks

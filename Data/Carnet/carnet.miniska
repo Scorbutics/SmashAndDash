@@ -1,4 +1,4 @@
-# The Carnet of the trainer (game.carnet) : its pages, by the places the Pokemon live in, and their rewards.
+# The Carnet of the trainer (game.carnet) : its pages, by the places the chromis live in, and their rewards.
 # A page is sketched when all its species are seen, painted when all are caught : each gives its reward once (Carnet.claim :
 # <page>_sketched, <page>_painted, saved with the Carnet).
 # The game starts this script at each new stage of a species : "stage", <species>, <seen|fought|caught>.
@@ -10,7 +10,7 @@ Roles = import "wd:Data/Roster/roles"
 
 Potion = 0
 SuperPotion = 1
-Pokeball = 2
+CaptureItem = 2
 
 NAMES = Roles.CARNET_NAMES
 # The species of each page, the common ones first, then the guardians of the lairs (Levels/lair.miniska)
@@ -59,7 +59,7 @@ reward = function(page: int, painted: bool) : int[] do
 		page = 5
 	end
 	if painted
-		return [Pokeball, 5 + page * 2, 2000 + page * 1000]
+		return [CaptureItem, 5 + page * 2, 2000 + page * 1000]
 	end
 	return [Potion, 3 + page, 300 + page * 150]
 end

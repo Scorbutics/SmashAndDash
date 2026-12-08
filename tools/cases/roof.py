@@ -155,7 +155,7 @@ def ball(g, t):
         g.wait(120)
         if _num(g, 'Engine.variable("toit")') == 0 and t.logs("kneels"):
             break
-    rolls = t.logs("a pokeball at the wild pokemon 145")
+    rolls = t.logs("a capture item at the wild chromis 145")
     t.check("thrown", rolls)
     t.check("its chance", all("chance 20%" in l for l in rolls), [l[-60:] for l in rolls])
     _over(g, t)

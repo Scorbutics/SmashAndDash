@@ -11,7 +11,7 @@
 
 #define WEATHER_ALPHA_LVL 85
 
-WorldImpl::WorldImpl(PokemonGameEventDispatcher& ged, const unsigned int blockSize) :
+WorldImpl::WorldImpl(CreatureGameEventDispatcher& ged, const unsigned int blockSize) :
 	TileWorld(ged, blockSize),
 	SubObserver<SettingsChangeEvent>(std::bind(&WorldImpl::onSettingsChange, this, std::placeholders::_1), ged) ,
 	m_fog(*this),
@@ -64,7 +64,7 @@ void WorldImpl::setMap(const std::string& mapDirectory) {
 		loadFogFromData(dataFile);
 	}
 
-	// The wild Pokemon of the map : <map>/Monsters/0.ini, 1.ini... (MobSpawningSystem)
+	// The wild chromis of the map : <map>/Monsters/0.ini, 1.ini... (MobSpawningSystem)
 	m_mobSettings.clear();
 	for (auto index = 0;; index++) {
 		const auto file = mapDirectory + "/Monsters/" + std::to_string(index) + ".ini";

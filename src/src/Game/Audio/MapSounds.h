@@ -5,7 +5,7 @@
 
 // The sounds of the player on the map (Sounds/map_*.wav, step_*.wav : tools/assets/audio.py, sfx.py), played over the music : its
 // steps (the walk and the run, by what the feet are on), the bump of a wall it pushes against, its jumps (the jump key, a ledge)
-// and their landing ; the wild Pokemon : wings (one flies in), a rustle (one comes out of its hideout), the sting of one that charges
+// and their landing ; the wild chromis : wings (one flies in), a rustle (one comes out of its hideout), the sting of one that charges
 enum class MapSound { RunStep, RunStepOther, Bump, Jump, Land, WildWings, WildRustle, WildCharge, Count };
 
 // What the feet are on (the steps : step_<ground>.wav, step_<ground>_2.wav)

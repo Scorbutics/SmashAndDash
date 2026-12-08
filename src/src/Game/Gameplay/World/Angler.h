@@ -6,7 +6,7 @@
 #include "Core/Point.h"
 #include "Graphic/AnimatedTexture.h"
 #include "Fishing.h"
-#include "../PokemonGameEventDispatcher.h"
+#include "../CreatureGameEventDispatcher.h"
 
 class CustomEntityManager;
 class WorldState;
@@ -19,7 +19,7 @@ class Angler : public ska::SubObserver<ska::InputKeyEvent> {
 public:
 	static constexpr int Sheet = 1002;
 
-	Angler(PokemonGameEventDispatcher& ged, CustomEntityManager& entities, WorldState& world);
+	Angler(CreatureGameEventDispatcher& ged, CustomEntityManager& entities, WorldState& world);
 	~Angler() override = default;
 
 	// The line cast to a block of water (the float lands in its middle) ; false : a line is already in the water, no trainer

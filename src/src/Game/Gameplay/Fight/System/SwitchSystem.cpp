@@ -7,7 +7,7 @@
 #include "../SkillsHolderComponent.h"
 #include "BattleSystem.h"
 
-SwitchSystem::SwitchSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, BattleSystem& battle) :
+SwitchSystem::SwitchSystem(ska::EntityManager& em, CreatureGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, BattleSystem& battle) :
 	OfFighters(em),
 	SubObserver<ska::InputKeyEvent>(std::bind(&SwitchSystem::onKeyInputEvent, this, std::placeholders::_1), ged),
 	m_entities(em),

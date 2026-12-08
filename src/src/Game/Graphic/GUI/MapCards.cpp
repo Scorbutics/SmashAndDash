@@ -19,7 +19,7 @@ namespace {
 	constexpr auto MenuFile = "./Data/Ui/menu.miniska";
 }
 
-MapCards::MapCards(PokemonGameEventDispatcher& ged, WorldState& worldState) :
+MapCards::MapCards(CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	ska::SubObserver<ska::InputKeyEvent>(std::bind(&MapCards::onKey, this, std::placeholders::_1), ged),
 	ska::SubObserver<ska::InputMouseEvent>(std::bind(&MapCards::onMouse, this, std::placeholders::_1), ged),
 	ska::SubObserver<InterfaceEvent>(std::bind(&MapCards::onInterface, this, std::placeholders::_1), ged),

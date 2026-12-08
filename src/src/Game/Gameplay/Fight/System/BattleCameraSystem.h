@@ -21,8 +21,8 @@ public:
 	ska::Point<float> point;
 };
 
-// The camera of a battle, as in the anime : it zooms in when the fight starts, follows the Pokemon of the player a little
-// more than its opponents while it shows them all, drifts slowly, pushes in on the hits, looks at a Pokemon preparing a
+// The camera of a battle, as in the anime : it zooms in when the fight starts, follows the chromis of the player a little
+// more than its opponents while it shows them all, drifts slowly, pushes in on the hits, looks at a chromis preparing a
 // long attack, closes in on a K.O.
 class BattleCameraSystem : public OfFighters<ska::System<ska::RequiredComponent<ska::PositionComponent, ska::HitboxComponent, BattleComponent, FighterComponent>, ska::PossibleComponent<>>> {
 public:

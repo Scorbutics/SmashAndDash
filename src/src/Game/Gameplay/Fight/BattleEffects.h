@@ -27,11 +27,11 @@ struct SkillEffect {
 	FighterStatus status = FighterStatus::None;
 };
 
-// The effects of a skill : on its target (0 : none, ex : a self skill), and on the Pokemon that used it : the changes of
+// The effects of a skill : on its target (0 : none, ex : a self skill), and on the chromis that used it : the changes of
 // statistics, the status (rules : Data/Battle/status.miniska), the guard. "report" : what they did (nullptr : not asked)
 void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, const SkillDescriptor& skill, ska::EntityId user, ska::EntityId target,
 	std::vector<SkillEffect>* report = nullptr);
-// The message of an effect, as in the first games ("name" : the Pokemon it changed, "Rattata sauvage")
+// The message of an effect, as in the first games ("name" : the chromis it changed, "Rattata sauvage")
 std::string SkillEffectMessage(BattleRules& rules, const SkillEffect& effect, const std::string& name);
 // The name of a status for the rules ("none", "poison"...)
 const char* StatusKey(FighterStatus status);

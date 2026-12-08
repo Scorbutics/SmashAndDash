@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A sheet of a Pokemon as a sketch (line without colour) : its outline and its inner lines in pencil, nothing painted ; the colour key
+"""A sheet of a chromis as a sketch (line without colour) : its outline and its inner lines in pencil, nothing painted ; the colour key
 around (Sprites/Charsets). The master of the frozen lake asleep under the ice (Levels/lake.miniska : pnj1060, from 144.png).
 Usage : sketch_sprite.py <species> <pnj number>"""
 import sys

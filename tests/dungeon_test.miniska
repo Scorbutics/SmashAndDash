@@ -30,7 +30,7 @@ run = function(args: string[]) do
 	Test.equal((Engine.variable("t_keys"): string), "0", "used up")
 	Test.equal((D.over(["place", "door", "8", "12", "t", "d1"]): string), "true", "open, for good")
 
-	# The team has a Plante : not a Feu. The Pokemon of the nest helps
+	# The team has a Plante : not a Feu. The chromis of the nest helps
 	Test.equal(D.helper("t", "Plante"), "Bulbizarre", "a creature of the team")
 	fire = ["use", "obstacle", "8", "12", "t", "d2", "Feu"]
 	D.run(fire)

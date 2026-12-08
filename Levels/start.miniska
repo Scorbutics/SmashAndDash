@@ -1,13 +1,13 @@
-# The start of a new game : the blank page. The trainer wakes in a world all sketch, no Carnet, no brush, no Pokemon, in front of the
+# The start of a new game : the blank page. The trainer wakes in a world all sketch, no Carnet, no brush, no chromis, in front of the
 # workshop : a house of the first village (worldgen AtelierDoor, its room Resources/Worldgen/rooms/atelier_a.txt). Inside, four
 # masters (one a faction), each by its unfinished canvas : each teaches one thing (painting, catching, fighting, the healing
-# centre). Their lessons done, the last stroke on one canvas wakes the fossil set in it : the first Pokemon, the first reputation
+# centre). Their lessons done, the last stroke on one canvas wakes the fossil set in it : the first chromis, the first reputation
 # of that faction. What each canvas hides is drawn from the world (the block of the door), its name is not told, only a hint.
 # Every new game goes through it, whatever the player's other saves : the four masters, then the choice of a canvas.
 # The game starts it when a chunk comes, as Levels/faction.miniska : arrive, <map>, <x>, <y>, <season>, <roll>, <doorX>, <doorY>,
 # <atelierX>, <atelierY> (-1 : not this chunk). Its room, as it loads : room, <doorX>, <doorY>, <ox>, <oy> (its top left corner).
 # A master : talk, <faction>. A canvas : canvas, <faction>, <species>. The painted canvas at its door : sign.
-# All of it is Carnet.claim : saved at once. Before the first Pokemon the team is empty, but in the fight of a lesson (a Pokemon
+# All of it is Carnet.claim : saved at once. Before the first chromis the team is empty, but in the fight of a lesson (a chromis
 # lent : a game stopped then is cleaned when the room or the chunk comes back). depart_pinceau : the trainer has its brush ;
 # depart_fini : its Carnet (TrainerThings.h)
 Engine = import "bind:ska.engine"
@@ -59,7 +59,7 @@ Easel = 7
 # Those of the gallery
 WALL = [10, 4, 11, 3, 12, 2]
 SIDES = [1, -1]
-# The Pokemon lent (the catching, the fight) and who they meet
+# The chromis lent (the catching, the fight) and who they meet
 Lent = Roles.Lent
 LentLevel = 6
 Wild = Roles.FirstWild
@@ -133,11 +133,11 @@ giveBack = function() do
 	end
 end
 
-# A fight with a Pokemon lent ; true : one was caught or it was won
+# A fight with a chromis lent ; true : one was caught or it was won
 lend = function() : bool do
 	Engine.setVariable(Fight, 1)
 	giveBack()
-	Party.addPokemon(Lent)
+	Party.addCreature(Lent)
 	Party.setLevel(0, LentLevel)
 	won = Battle.start(Wild, WildLevel)
 	Engine.setVariable(Fight, 0)
@@ -213,7 +213,7 @@ healing = function() : bool do
 	return true
 end
 
-# At the counter of a healing centre (Levels/pokescript.miniska)
+# At the counter of a healing centre (Levels/nurse.miniska)
 visited = function() do
 	if Carnet.claimed(Opened) && Carnet.claimed(Over) == false
 		Carnet.claim(LESSONS[3])
@@ -321,7 +321,7 @@ end
 # The last stroke : false if it could not be
 wake = function(faction: int, species: int) : bool do
 	giveBack()
-	if Party.addPokemon(species) == false
+	if Party.addCreature(species) == false
 		return false
 	end
 	Party.setLevel(0, Level)

@@ -8,10 +8,10 @@
 // The plan of a dungeon (plain C++, no engine : ctest -R sad_dungeon, tools/dungeon), a pure function of its seed : rooms on
 // the cells of a few floors, tied by doors. Some doors are locked ; what opens one is always reached before it :
 //   Key      a small key, found in a room, used up by one door (any of them)
-//   Type     an obstacle a Pokemon of a type of the team clears (Feu : brambles, Eau : a dry basin...). A Pokemon of that
+//   Type     an obstacle a chromis of a type of the team clears (Feu : brambles, Eau : a dry basin...). A chromis of that
 //            type lives in a room before it (Nest) : the dungeon is finished with any team. Or, in a masterpiece, an ability of its land
 //            (its type the ability's name, "breaks" ; Levels/abilities.miniska) : the tool its small dungeons gave (held : they open it)
-//            and a Pokemon of the type the ability asks for (HelperOf : its nest before it, as for a type ; none for some)
+//            and a chromis of the type the ability asks for (HelperOf : its nest before it, as for a type ; none for some)
 //   Champion the door behind the champion : it opens once beaten
 //   Boss     the door of the boss : its big key
 //   Bar      a shortcut, barred : it is opened from the side of `to`, then it stays so
@@ -26,7 +26,7 @@ namespace dungeon {
 		int x = 0;
 		int y = 0;
 		RoomKind kind = RoomKind::Fight;
-		// Nest : the type of the Pokemon that lives there
+		// Nest : the type of the chromis that lives there
 		std::string type;
 		// The part of the dungeon it is in : 0 from the entrance, one more behind each lock of the way to the boss
 		int part = 0;
@@ -89,7 +89,7 @@ namespace dungeon {
 		int width = 4;
 		int height = 3;
 	};
-	// The abilities of the dungeons (Levels/abilities.miniska) and the type of Pokemon each asks for : its nest ("" : the tool alone)
+	// The abilities of the dungeons (Levels/abilities.miniska) and the type of chromis each asks for : its nest ("" : the tool alone)
 	bool IsAbility(const std::string& obstacle);
 	// The puzzle of a room by its name (Levels/puzzle.miniska : its number), -1 : none of that name
 	int PuzzleOf(const std::string& name);

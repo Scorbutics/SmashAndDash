@@ -973,7 +973,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		if (FloorDiv(x, Chunk) == cx && FloorDiv(y, Chunk) == cy) {
 			const auto name = mapnames::Chunk(cx, cy);
 			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
-			// (The level of its zone : the rare Pokemon whose home it is, Levels/boulder.miniska)
+			// (The level of its zone : the rare chromis whose home it is, Levels/boulder.miniska)
 			out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/boulder.miniska, place, " << x << ", " << y << ", " << m_world->zoneLevel(cx, cy) << "\n";
 		}
 	}

@@ -17,7 +17,7 @@
 #include "SaveSlots.h"
 #include "Base/IO/Assets.h"
 
-SavegameManager::SavegameManager(ska::EntityManager& em, PokemonGameEventDispatcher& ged, const std::string& filename):
+SavegameManager::SavegameManager(ska::EntityManager& em, CreatureGameEventDispatcher& ged, const std::string& filename):
 	m_entityManager(em),
 	m_ged(ged) {
 

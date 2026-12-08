@@ -26,7 +26,7 @@ void Escaped(ska::EntityManager& entities, BattleRules& rules, BattleStage& stag
 	stage.passed.push_back({ attacker, target, fighter.dashAge });
 	MarkText(entities, stage, target, rules.mark("dodge"), 1);
 	stage.sound(BattleSound::Dodge);
-	SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the pokemon of the player" : "a wild pokemon") << " gets out of an attack, " << fighter.dashAge << " ms after its dodge";
+	SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : " << (fighter.player ? "the chromis of the player" : "a wild chromis") << " gets out of an attack, " << fighter.dashAge << " ms after its dodge";
 }
 
 void HurtItself(ska::EntityManager& entities, BattleStage& stage, ska::EntityId fighter, int hp) {
@@ -50,7 +50,7 @@ void HurtItself(ska::EntityManager& entities, BattleStage& stage, ska::EntityId 
 	mark.value = hp;
 	mark.onPlayer = state.player;
 	stage.mark(mark);
-	SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (state.player ? "the pokemon of the player" : "a wild pokemon") << " hurts itself, " << hp << " damage, " << bc.hp << " / " << bc.maxHp << " hit points left";
+	SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (state.player ? "the chromis of the player" : "a wild chromis") << " hurts itself, " << hp << " damage, " << bc.hp << " / " << bc.maxHp << " hit points left";
 }
 
 int ShareOfMaxHp(ska::EntityManager& entities, ska::EntityId fighter, int percent) {
@@ -60,7 +60,7 @@ int ShareOfMaxHp(ska::EntityManager& entities, ska::EntityId fighter, int percen
 	return std::max(1, entities.getComponent<BattleComponent>(fighter).maxHp * percent / 100);
 }
 
-int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, const BattleHit& hit) {
+int ApplyBattleHit(ska::EntityManager& entities, CreatureGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, const BattleHit& hit) {
 	if (hit.skill == nullptr || !entities.hasComponent<BattleComponent>(hit.target) || !entities.hasComponent<FighterComponent>(hit.target)) {
 		return 0;
 	}
@@ -189,7 +189,7 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 			damage = percent <= 0 ? 0 : std::max(1, damage * percent / 100);
 		}
 	}
-	// A wild Pokemon hits softer (the rules)
+	// A wild chromis hits softer (the rules)
 	if (attackerFighter != nullptr && attackerFighter->team != 0 && damage > 0 && skill.damageBy != "ohko") {
 		damage = rules.wildDamage(damage);
 	}
@@ -197,12 +197,12 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	if (auto* shooter = entities.hasComponent<FighterComponent>(hit.attacker) ? &entities.getComponent<FighterComponent>(hit.attacker) : nullptr) {
 		shooter->landed = true;
 	}
-	// A counter : on a Pokemon that prepares an attack or recovers (not in a turn : its own rules)
+	// A counter : on a chromis that prepares an attack or recovers (not in a turn : its own rules)
 	const auto counter = damage > 0 && !stage.turn.active() && (fighter.windUp > 0 || fighter.lunge > 0 || fighter.recovery > 0 || fighter.dashRecovery > 0 || fighter.dashAttack.active());
 	if (counter) {
 		damage = std::max(damage + 1, damage * stage.reading.counterDamage / 100);
 		MarkText(entities, stage, hit.target, rules.mark("counter"), 2);
-		SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : a counter on " << (fighter.player ? "the pokemon of the player" : "the wild pokemon");
+		SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : a counter on " << (fighter.player ? "the chromis of the player" : "the wild chromis");
 	}
 	// A skill unleashed by the bond with its trainer (BondSystem)
 	const auto bonded = attackerFighter != nullptr && attackerFighter->bondTime > 0 && damage > 0;
@@ -217,10 +217,10 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	if (fighter.endure > 0 && damage > 0 && defender.hp > 1 && defender.hp - damage < 1) {
 		damage = defender.hp - 1;
 		MarkText(entities, stage, hit.target, rules.mark("endured"), 2);
-		SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " endures the hit";
+		SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (fighter.player ? "the chromis of the player" : "the wild chromis") << " endures the hit";
 	}
 	defender.hp -= damage;
-	SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " is hit, "
+	SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (fighter.player ? "the chromis of the player" : "the wild chromis") << " is hit, "
 		<< damage << " damage, " << defender.hp << " / " << defender.maxHp << " hit points left (effectiveness " << effectiveness << "%)";
 	if (skill.hurts()) {
 		if (effectiveness == 0) {
@@ -247,12 +247,12 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 			RageRises(entities, stage, rules, hit.target);
 		}
 	}
-	// The Pokemon of the player scatters coins (Jackpot), takes an item, once (Implore) : picked up after the battle (the outro)
+	// The chromis of the player scatters coins (Jackpot), takes an item, once (Implore) : picked up after the battle (the outro)
 	if (damage > 0 && user != nullptr && user->team == 0 && fighter.team != 0) {
 		if (skill.coins && attacker != nullptr) {
 			const auto coins = rules.scatteredCoins(attacker->level);
 			stage.coins += coins;
-			SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : the pokemon of the player scatters " << coins << " coins";
+			SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : the chromis of the player scatters " << coins << " coins";
 			if (coins > 0) {
 				MarkText(entities, stage, hit.target, rules.mark("coins", coins), 1);
 			}
@@ -260,7 +260,7 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 		if (skill.steal && !fighter.snatched && stage.stolen < 0) {
 			fighter.snatched = true;
 			stage.stolen = rules.snatch(GradeName(static_cast<Grade>(defender.grade)), ska::NumberUtils::random(0, 99));
-			SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : the pokemon of the player takes the item " << stage.stolen;
+			SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : the chromis of the player takes the item " << stage.stolen;
 			if (stage.stolen >= 0) {
 				MarkText(entities, stage, hit.target, rules.mark("snatched"), 1);
 			}
@@ -340,7 +340,7 @@ int ApplyBattleHit(ska::EntityManager& entities, PokemonGameEventDispatcher& ged
 	if (damage > 0 && fighter.riposte > 0 && fighter.riposteSpecial == skill.special && defender.hp > 0 && attackerFighter != nullptr && !attackerFighter->knockedOut) {
 		fighter.riposte = 0;
 		const auto back = rules.riposte(damage);
-		SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (fighter.player ? "the pokemon of the player" : "the wild pokemon") << " sends the hit back, " << back << " damage";
+		SLOG_STATIC(ska::LogLevel::Debug, BattleHit) << "Battle : " << (fighter.player ? "the chromis of the player" : "the wild chromis") << " sends the hit back, " << back << " damage";
 		MarkText(entities, stage, hit.attacker, rules.mark("riposte"), 2);
 		HurtItself(entities, stage, hit.attacker, back);
 	}

@@ -1,5 +1,5 @@
 // The pure C++ of the chunks of the world (src/src/Game/Gameplay/World/Chunks) : the grid, the images, the records of the
-// entities, the rules of the wild Pokemon that leave.
+// entities, the rules of the wild chromis that leave.
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include <chrono>
 #include <filesystem>
@@ -162,7 +162,7 @@ TEST_CASE("The records of the entities are written and read") {
 	CHECK(read.chunks["w_0_0"].entities.empty());
 }
 
-TEST_CASE("The wild Pokemon leave when far and out of the screen") {
+TEST_CASE("The wild chromis leave when far and out of the screen") {
 	// Near, seen or coming at the player : they stay
 	CHECK_FALSE(chunks::Despawns(chunks::NearRadius, false, false, 0));
 	CHECK_FALSE(chunks::Despawns(100.F, true, false, 0));

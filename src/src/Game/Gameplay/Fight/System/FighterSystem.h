@@ -14,7 +14,7 @@
 #include "../BattleComponent.h"
 #include "../BattleStage.h"
 #include "../FighterComponent.h"
-#include "../../PokemonGameEventDispatcher.h"
+#include "../../CreatureGameEventDispatcher.h"
 
 class WorldState;
 
@@ -29,7 +29,7 @@ class FighterSystem :
 		ska::PossibleComponent<ska::InputComponent, ska::MovementComponent>>>,
 	public ska::SubObserver<ska::InputKeyEvent> {
 public:
-	FighterSystem(ska::EntityManager& em, PokemonGameEventDispatcher& ged, WorldState& ws, BattleStage& stage);
+	FighterSystem(ska::EntityManager& em, CreatureGameEventDispatcher& ged, WorldState& ws, BattleStage& stage);
 	FighterSystem(const FighterSystem&) = delete;
 	FighterSystem& operator=(const FighterSystem&) = delete;
 	~FighterSystem() override = default;
@@ -73,7 +73,7 @@ private:
 	bool m_received = false;
 	bool m_dodgeKey = false;
 	unsigned int m_time = 0;
-	// The walk power of the Pokemon of the player (its InputComponent) : the keys move it through this system in a
+	// The walk power of the chromis of the player (its InputComponent) : the keys move it through this system in a
 	// battle, its power is given back at the end
 	float m_playerPower = -1.F;
 };

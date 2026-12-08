@@ -4,10 +4,10 @@
 #include "Base/IO/Readers/IniReader.h"
 
 
-class PokemonDescriptor
+class CreatureDescriptor
 {
 	public:
-	PokemonDescriptor();
+	CreatureDescriptor();
 
 	bool load(const ska::IniReader& data, const std::string& block);
 
@@ -23,7 +23,7 @@ class PokemonDescriptor
 	void setDescription(std::string description);
 	void setCaptureRate(char captureRate);
 
-	~PokemonDescriptor();
+	~CreatureDescriptor();
 
 	private:
 	std::string m_name, m_class;

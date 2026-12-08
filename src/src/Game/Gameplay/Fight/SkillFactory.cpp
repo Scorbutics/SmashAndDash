@@ -168,7 +168,7 @@ void SkillFactory::loadSkills(const ska::IniReader& reader, const ska::EntityId,
 		}
 	}
 
-	// Every Pokemon has Charge (the basic attack) : in the first slot that cannot be used in a battle
+	// Every chromis has Charge (the basic attack) : in the first slot that cannot be used in a battle
 	// (no skill, or a skill without projectile : the buffs do not exist in this version of the game)
 	// (Not twice : its moves can have it)
 	auto basic = SkillDescriptor{};

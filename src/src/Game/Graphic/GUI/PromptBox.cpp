@@ -11,7 +11,7 @@
 #include "../../Gameplay/CustomEntityManager.h"
 #include "../../Script/ScriptConstants.h"
 
-PromptBox::PromptBox(PokemonGameEventDispatcher& ged, WorldState& worldState) :
+PromptBox::PromptBox(CreatureGameEventDispatcher& ged, WorldState& worldState) :
 	ska::SubObserver<ska::InputKeyEvent>(std::bind(&PromptBox::onKey, this, std::placeholders::_1), ged),
 	ska::SubObserver<ska::InputMouseEvent>(std::bind(&PromptBox::onMouse, this, std::placeholders::_1), ged),
 	m_worldState(worldState),

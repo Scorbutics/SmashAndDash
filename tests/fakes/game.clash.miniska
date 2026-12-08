@@ -1,4 +1,4 @@
-# Fake of a turn for the headless script tests : two Pokemon, what their skills do given by the test, the orders recorded
+# Fake of a turn for the headless script tests : two chromis, what their skills do given by the test, the orders recorded
 log = []: string
 points = [30, 30]
 statuses = ["none", "none"]

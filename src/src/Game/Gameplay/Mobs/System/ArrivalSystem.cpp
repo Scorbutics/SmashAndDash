@@ -49,7 +49,7 @@ std::vector<ArrivalSystem::Thread> ArrivalSystem::threads() const {
 }
 
 void ArrivalSystem::refresh(unsigned int ellapsedTime) {
-	// Made wild Pokemon after the loop : a new entity moves the components (no reference into them meanwhile)
+	// Made wild chromis after the loop : a new entity moves the components (no reference into them meanwhile)
 	auto arrived = std::vector<ArrivalComponent>{};
 	for (const auto entity : getEntities()) {
 		auto& arrival = m_componentAccessor.get<ArrivalComponent>(entity);

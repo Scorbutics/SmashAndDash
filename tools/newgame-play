@@ -100,7 +100,7 @@ class Player:
         self.g.wait(1500)
         self.g.eval('Walker.settle()')
         if self.g.eval("(Party.size(): string)") != "1":
-            raise Failure("the start : no Pokemon")
+            raise Failure("the start : no chromis")
         self.g.warp(f"w_{door[0] // 40}_{(door[1] + 1) // 40}", door[0] % 40, (door[1] + 1) % 40)
         self.look()
         self.say(f"it woke {self.g.eval('Party.species(0)')}")
@@ -159,14 +159,14 @@ class Player:
     def items(self):
         """In a fight : what the log says of it, a ball or a potion."""
         for line in self.file.read().splitlines():
-            m = re.search(r"Battle : the (wild pokemon|pokemon of the player) is hit, \d+ damage, (-?\d+) / (\d+)", line)
+            m = re.search(r"Battle : the (wild chromis|chromis of the player) is hit, \d+ damage, (-?\d+) / (\d+)", line)
             if m:
                 share = int(m.group(2)) / max(1, int(m.group(3)))
                 if m.group(1)[0] == "w":
                     self.foe = share
                 else:
                     self.own = share
-            m = re.search(r"Battle : pokemon (\d+) level", line)
+            m = re.search(r"Battle : creature (\d+) level", line)
             if m:
                 self.foe_id, self.known = int(m.group(1)), False
         if self.next_item > 0:
@@ -174,7 +174,7 @@ class Player:
             return
         if not self.foe_id:
             # (The fight began before the log was read : the last one named in it)
-            found = re.findall(r"against pokemon (\d+)", open(self.g.folder + "/stdout.log", errors="replace").read()[-60000:])
+            found = re.findall(r"against creature (\d+)", open(self.g.folder + "/stdout.log", errors="replace").read()[-60000:])
             self.foe_id = int(found[-1]) if found else 0
         bag = [int(v) for v in self.g.eval('n = ""\nBag.items() | (i, k) do\nn = n + (i: string) + ","\nend\nDev.reply(n)').split(",") if v]
         usable = [v for v in bag if v in (0, 1, 2)]
@@ -351,7 +351,7 @@ class Player:
         if self.home is None:
             for f in glob.glob(f"{self.save}/World/w_room_*/w_room_*E.txt"):
                 for line in open(f, encoding="utf-8").read().splitlines():
-                    if "pokescript" in line:
+                    if "nurse" in line:
                         room = os.path.basename(f)[:-5]
                         doors = [int(v) for v in room.split("_")[2:4]]
                         if self.home is None or abs(doors[0] - self.x) + abs(doors[1] - self.y) < abs(self.home[1] - self.x) + abs(self.home[2] - self.y):
@@ -438,7 +438,7 @@ class Player:
             if near:
                 self.go_to(*min(near, key=lambda t: abs(t[1] - self.x) + abs(t[2] - self.y)))
                 continue
-            # A wild Pokemon in sight, not too strong : a fight
+            # A wild chromis in sight, not too strong : a fight
             if sum(self.hp) > 0.5 * sum(mhp) and self.hunt():
                 continue
             # Where it has not been, on its way ; the envoy a sign told of

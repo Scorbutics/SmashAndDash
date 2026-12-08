@@ -1274,7 +1274,7 @@ void worldgen::World::placeRooms(const std::vector<RoomTemplate>& templates) {
 				+ std::to_string(cy) + ", " + std::to_string(lx) + ", " + std::to_string(ly + 1));
 		}
 		for (const auto& [x, y] : counter) {
-			room.events.push_back(std::to_string(x + ox) + " " + std::to_string(y + oy) + " 1 Levels/pokescript.miniska");
+			room.events.push_back(std::to_string(x + ox) + " " + std::to_string(y + oy) + " 1 Levels/nurse.miniska");
 		}
 		if (atelier) {
 			room.events.push_back("0 0 0 Levels/start.miniska, room, " + std::to_string(doorX) + ", " + std::to_string(doorY) + ", " + std::to_string(ox) + ", " + std::to_string(oy));

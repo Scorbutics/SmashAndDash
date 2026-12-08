@@ -13,7 +13,7 @@
 #include "Canvas.h"
 #include "LargeText.h"
 #include "ScreenPainter.h"
-#include "../../Gameplay/PokemonGameEventDispatcher.h"
+#include "../../Gameplay/CreatureGameEventDispatcher.h"
 
 class WorldState;
 class CustomEntityManager;
@@ -30,7 +30,7 @@ class ScriptScreen :
 	public ska::SubObserver<ska::InputMouseEvent>,
 	public ska::SubObserver<InterfaceEvent> {
 public:
-	ScriptScreen(CustomEntityManager& em, PokemonGameEventDispatcher& ged, WorldState& worldState);
+	ScriptScreen(CustomEntityManager& em, CreatureGameEventDispatcher& ged, WorldState& worldState);
 	ScriptScreen(const ScriptScreen&) = delete;
 	ScriptScreen& operator=(const ScriptScreen&) = delete;
 	~ScriptScreen() override = default;

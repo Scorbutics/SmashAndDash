@@ -40,7 +40,7 @@ def main():
     g.speed(20)
     g.eval('Walker.settle()')
     g.eval('Party.setLevel(0, 90)\nDev.reply("")')
-    # (Only the Pokemon it sends : none comes of itself, a fight meanwhile would refuse them)
+    # (Only the chromis it sends : none comes of itself, a fight meanwhile would refuse them)
     g.eval('Map.quiet(true)\nDev.reply("")')
     # (The cave of save1 : the grotto, masterpiece of the Marees, (World/Dungeon/Places, tools/spots.py) ; its region is written by the warp)
     S = spots.load()

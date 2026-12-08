@@ -1,11 +1,11 @@
-# The bond between the trainer and its Pokemon during a battle : a gauge (0 .. 100) that fills mostly from reading the
+# The bond between the trainer and its chromis during a battle : a gauge (0 .. 100) that fills mostly from reading the
 # opponent (the events of Data/Battle/lines.miniska, "punish" : it hits while the other recovers, "interrupt" : while it
 # prepares, "opening", and "encourage" : the trainer said a line). Full, the trainer makes one call (F, then) :
-#   a skill key : that skill unleashed (a cinematic : the battle stops, the trainer calls it, a ring closes on the Pokemon :
+#   a skill key : that skill unleashed (a cinematic : the battle stops, the trainer calls it, a ring closes on the chromis :
 #     pressed when it closes, the hit is perfect) ; a hit cannot be interrupted, a projectile is bigger, an area wider, a
 #     skill on itself heals its status
 #   the dodge key : "Tiens bon !" : out of the stun, its souffle full
-#   the switch key : "Relais !" : another Pokemon comes in attacking (Data/Battle/switch.miniska)
+#   the switch key : "Relais !" : another creature comes in attacking (Data/Battle/switch.miniska)
 #   F again, the opponent seen preparing an attack : "Duel !" : a clash (clash.miniska) ; else nothing is said
 # Called by the battle (it cannot wait).
 
@@ -40,7 +40,7 @@ callTime = function() : int do
 	return 2000
 end
 
-# The Pokemon of a test player (the AI) : stunned and low, it holds on rather than strikes ? (hp : percents)
+# The chromis of a test player (the AI) : stunned and low, it holds on rather than strikes ? (hp : percents)
 holds = function(stunned: bool, health: int) : bool do
 	return stunned && health < 35
 end

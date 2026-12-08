@@ -1,4 +1,4 @@
-# The Carnet of the trainer, a sketchbook of the Pokemon met : Carnet = import "bind:game.carnet"
+# The Carnet of the trainer, a sketchbook of the chromis met : Carnet = import "bind:game.carnet"
 # A species has a stage : 0 unknown, 1 seen (on the screen : an ink sketch), 2 fought (its notes), 3 caught (painted).
 # The Carnet is saved as it changes. Data/Carnet/carnet.miniska is started at each new stage ("stage", <species>,
 # <seen|fought|caught>) : its pages and their rewards.

@@ -16,7 +16,7 @@ Master = 145
 Guard = 125
 Rod = 44
 
-# A roof as the player finds it : a storm on, a Pokemon able to fight, the rod in the bag
+# A roof as the player finds it : a storm on, a chromis able to fight, the rod in the bag
 fresh = function() do
 	Engine.forget()
 	GameDialog.forget()
@@ -92,7 +92,7 @@ run = function(args: string[]) do
 	Test.equal(acts(), "120", "the waves, the bolts, then over")
 	Test.equal((Battle.gradedFights().size(): string), "0", "never grounded : no duel")
 
-	# The duel lost, another Pokemon sent : won the second time
+	# The duel lost, another creature sent : won the second time
 	fresh()
 	Battle.setOutcomes([false, true])
 	GameDialog.answer(true)

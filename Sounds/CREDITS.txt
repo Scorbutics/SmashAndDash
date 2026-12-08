@@ -8,7 +8,7 @@ strings, tables of partials and noise (no sample to credit) ; their instruments 
   pieces (their harmony, shapes and builds).
 - tools/assets/battle_sounds.py : a statistic rises, falls (battle_stat_up.wav, battle_stat_down.wav).
 - tools/assets/sfx.py : the steps by ground (step_*), the map, the paint, the abilities, the puzzles, the fishing (fish_*), the
-  interface (ui_*), the crafting, the wild Pokemon (wild_*), the casts by type (cast_*), the battle feedbacks and statuses
+  interface (ui_*), the crafting, the wild chromis (wild_*), the casts by type (cast_*), the battle feedbacks and statuses
   (battle_super, weak, dodge, heal, flee, exp, status_*), the ambient loops (Ambient/*.ogg) and the cries of the 151
   species (Cries/<id>.ogg, from their weight, types and evolution line).
 - tools/assets/storm.py : the thunder of the storms (storm_thunder.wav).

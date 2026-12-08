@@ -1,21 +1,21 @@
-#include "PokemonSoundRenderer.h"
+#include "CreatureSoundRenderer.h"
 #include "../Gameplay/Data/Settings.h"
-#include "../Gameplay/PokemonGameEventDispatcher.h"
+#include "../Gameplay/CreatureGameEventDispatcher.h"
 
-//const unsigned int PokemonSoundRenderer::SOUND_RENDERER_CHANNELS = 10;
+//const unsigned int CreatureSoundRenderer::SOUND_RENDERER_CHANNELS = 10;
 
-PokemonSoundRenderer::PokemonSoundRenderer(PokemonGameEventDispatcher& ged) :
+CreatureSoundRenderer::CreatureSoundRenderer(CreatureGameEventDispatcher& ged) :
     SoundRenderer(ged),
-	ska::Observer<SettingsChangeEvent>(std::bind(&PokemonSoundRenderer::onSettingsChange, this, std::placeholders::_1)),
+	ska::Observer<SettingsChangeEvent>(std::bind(&CreatureSoundRenderer::onSettingsChange, this, std::placeholders::_1)),
 	m_ged(ged){
 	m_ged.ska::Observable<SettingsChangeEvent>::addObserver(*this);
 }
 
-PokemonSoundRenderer::~PokemonSoundRenderer() {
+CreatureSoundRenderer::~CreatureSoundRenderer() {
 	m_ged.ska::Observable<SettingsChangeEvent>::removeObserver(*this);
 }
 
-bool PokemonSoundRenderer::onSettingsChange(SettingsChangeEvent& sce) {
+bool CreatureSoundRenderer::onSettingsChange(SettingsChangeEvent& sce) {
 	if ((static_cast<int>(sce.eventType) & static_cast<int>(SettingsChangeEventType::MUSIC_VOLUME)) == static_cast<int>(SettingsChangeEventType::MUSIC_VOLUME)) {
 		setMasterVolume(sce.settings.getMasterVolume());
 		setMusicVolume(sce.settings.getMusicVolume());

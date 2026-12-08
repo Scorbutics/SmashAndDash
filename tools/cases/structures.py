@@ -11,7 +11,7 @@ FEU, COMBAT, PLANTE = 5, 66, 1
 
 
 def _team(g, *species):
-    adds = "".join(f"Party.addPokemon({s})\n" for s in species)
+    adds = "".join(f"Party.addCreature({s})\n" for s in species)
     g.eval(f'{adds}for(i = Party.size() - 1 - {len(species)}\n i >= 0\n i = i - 1) do\nParty.release(i)\nend\nfor(i = 0\n i < Party.size()\n i = i + 1) do\nParty.heal(i, 999)\nend\nDev.reply("")')
 
 

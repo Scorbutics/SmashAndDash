@@ -30,5 +30,5 @@ run = function(args: string[]) do
 	Carnet.setStage(5, 3)
 	Carnet.setStage(6, 3)
 	Pages.run(["stage", "6", "caught"])
-	Test.equal(GameDialog.messages()[1], "Une page du Carnet est peinte : Les Terres brûlées !¤Vous recevez 9 Pokeball et 4000 pièces.", "painted : its reward")
+	Test.equal(GameDialog.messages()[1], "Une page du Carnet est peinte : Les Terres brûlées !¤Vous recevez 9 capture item et 4000 pièces.", "painted : its reward")
 end

@@ -1,5 +1,5 @@
 #pragma once
-#include "../Mobs/WildPokemonComponent.h"
+#include "../Mobs/WildCreatureComponent.h"
 #include "../Control/Endurance.h"
 #include <chipmunk/chipmunk.h>
 #include <utility>
@@ -26,7 +26,7 @@
 #include "Core/Rectangle.h"
 #include "Audio/Music.h"
 #include "../../Audio/Musics.h"
-#include "../../Gameplay/PokemonGameEventDispatcher.h"
+#include "../../Gameplay/CreatureGameEventDispatcher.h"
 #include "Graphic/System/JumpAnimationStateMachine.h"
 #include "Physic/SpaceCollisionEventSender.h"
 #include "Base/Patterns/SubObserver.h"
@@ -61,7 +61,7 @@ struct BattleResult {
 	bool won = false;
 	// The player left the arena (neither won nor lost)
 	bool fled = false;
-	// The Pokemon of the player : its index in the team (-1 : not from the team), its hit points left
+	// The chromis of the player : its index in the team (-1 : not from the team), its hit points left
 	int teamIndex = -1;
 	int hpLeft = 0;
 	// Its species and its maximum of hit points in the battle (it may evolve in the outro : the hit points it lost are kept)
@@ -102,7 +102,7 @@ class WorldState :
 	public ska::SubObserver<ska::GameEvent> {
 
 public:
-	WorldState(CustomEntityManager& data, PokemonGameEventDispatcher& pged, Settings& settings);
+	WorldState(CustomEntityManager& data, CreatureGameEventDispatcher& pged, Settings& settings);
 	WorldState(const WorldState&) = delete;
 	WorldState& operator=(const WorldState&) = delete;
 
@@ -140,7 +140,7 @@ public:
 	int harder();
 	// The player is in the world outdoors (not in a room, a floor of a dungeon)
 	bool outdoors();
-	// The wild Pokemon of the map : who comes, how, the guardians
+	// The wild chromis of the map : who comes, how, the guardians
 	WildSpawner& wildlife() { return *m_wildlife; }
 	// The chunks around the player ; what the spawns of its maps list
 	WorldStreamer& streamer() { return *m_streamer; }
@@ -153,7 +153,7 @@ public:
 	// Items and money of the player
 	Bag& getBag() { return m_bag; }
 	// The Carnet of the trainer (Data/Carnet.h) : a species seen on the screen (CarnetSystem), fought (a battle starts), caught
-	// (in the team : after each battle, a Pokemon given by a script). A new stage : its notice (CarnetNotice) and the script
+	// (in the team : after each battle, a chromis given by a script). A new stage : its notice (CarnetNotice) and the script
 	// of the pages (Data/Carnet/carnet.miniska, "stage", <species>, <seen|fought|caught>)
 	Carnet& getCarnet() { return m_carnet; }
 	void carnetSee(int species, int level);
@@ -162,13 +162,13 @@ public:
 	// What the trainer holds (TrainerThings.h) : given now, or as its save says (a trainer just created)
 	void give(const std::string& thing);
 	void equipTrainer();
-	// The player is on the water ; in the boat of the Marees (Levels/surf.miniska), not on a Pokemon
+	// The player is on the water ; in the boat of the Marees (Levels/surf.miniska), not on a chromis
 	// The characters of the chunks whose name begins so : their names, their positions
 	std::vector<std::pair<std::string, ska::Point<float>>> charactersNamed(const std::string& prefix);
 	// The biome of a block : 0 meadow, 1 woods, 2 snow, 3 desert, 4 sea ; -1 : indoors, another world
 	int biome(int x, int y);
 	// In the safe area of a village (outdoors : the box of its buildings and yards, a margin around ; encounters.miniska villageMargin) :
-	// no wild Pokemon appears there nor walks in
+	// no wild chromis appears there nor walks in
 	bool inVillage(int x, int y);
 	// The trainer on a peak (Places::peaks : its land, -1 : none) ; a climb there needs the crampons (item 51 in the bag) :
 	// false, refused (told once in a while : Levels/peak.miniska ice)
@@ -185,11 +185,11 @@ public:
 	int villagePainted(int x, int y);
 	// Paints around a block of the world (outdoors), at once
 	void paintAt(int x, int y, float radius);
-	// On its water Pokemon or in its boat : what Levels/surf.miniska put the player on (not the blocks around : against a bank, the middle of their
+	// On its water chromis or in its boat : what Levels/surf.miniska put the player on (not the blocks around : against a bank, the middle of their
 	// block can be over the water)
 	bool afloat();
 	bool boating();
-	// The Pokemon of the team that fights now (its place) : the first able one ; on the water, without the boat, the first able one that
+	// The chromis of the team that fights now (its place) : the first able one ; on the water, without the boat, the first able one that
 	// swims or flies (none : no fight)
 	std::optional<int> fighterIndex();
 	static bool swims(int species);
@@ -200,12 +200,12 @@ public:
 	bool holdsBrush();
 	// The trainer runs (its RunnerComponent : TrainerThings.h)
 	bool trainerRuns();
-	// Running is loud (Data/Battle/encounters heard) : the sight of a wild Pokemon toward the trainer, its own one (blocks) farther while the
+	// Running is loud (Data/Battle/encounters heard) : the sight of a wild chromis toward the trainer, its own one (blocks) farther while the
 	// trainer runs in a zone well above its team ; refreshed twice a second
 	int heardFar(int sight) const;
-	// A wild Pokemon walks to or from the trainer by its attitude (Data/Battle/encounters.miniska reactStep, flightSight) ;
+	// A wild chromis walks to or from the trainer by its attitude (Data/Battle/encounters.miniska reactStep, flightSight) ;
 	// "sight" : how far an aggressive one sees (blocks)
-	void react(GridMovementComponent& grid, WildPokemonComponent::Attitude attitude, ska::EntityId trainer, int sight);
+	void react(GridMovementComponent& grid, WildCreatureComponent::Attitude attitude, ska::EntityId trainer, int sight);
 	void refreshHeard(unsigned int ellapsedTime);
 	// The new stages since the last call (the notices to show)
 	std::vector<std::pair<int, Carnet::Stage>> takeCarnetNews();
@@ -245,10 +245,10 @@ public:
 	bool prepareMap(const std::string& map, ska::Point<int> position);
 	// Battle rules and AI (scripts)
 	BattleRules& getBattleRules();
-	// The level of the first Pokemon of the team able to fight (1 : none)
+	// The level of the first chromis of the team able to fight (1 : none)
 	int teamLevel();
 	// The block of the world of the village where the game starts ([World] town_x, town_y of the save, written when its
-	// world is generated ; an older save : the middle of the world) : the farther from it, the stronger the wild Pokemon
+	// world is generated ; an older save : the middle of the world) : the farther from it, the stronger the wild chromis
 	ska::Point<int> townBlock();
 	// The battle going on (StateFight), else nullptr : the scripts act on it (Battle.announce)
 	void setBattleStage(BattleStage* stage) { m_battleStage = stage; m_challenged = stage == nullptr ? std::nullopt : m_challenged; }
@@ -267,7 +267,7 @@ public:
 	// What the verbs of game.screen act on : the screen of the scripts, a piece of the interface while its script lays it out
 	Ui::ScreenModel& screenTarget() { return m_screenTarget != nullptr ? *m_screenTarget : m_screen; }
 	void setScreenTarget(Ui::ScreenModel* target) { m_screenTarget = target; }
-	// The last Pokemon caught went to the PC, the team was full
+	// The last chromis caught went to the PC, the team was full
 	void setBoxed(bool boxed) { m_boxed = boxed; }
 	bool boxed() const { return m_boxed; }
 	Settings& getSettings() { return m_settings; }
@@ -306,7 +306,7 @@ public:
 	void saveGame();
 	// The tools (Save.snapshot, Save.restore : a clean state for each case, tools/warm.py) : the save as it is now, kept aside under a
 	// name (its folder but its world : <save>.snapshots/<name>) ; put back, read again in place (the variables, the trainer, the bag, the
-	// Carnet, the team, the PC, the painted world, the storm, the palette, the characters and wild Pokemon kept with the chunks). False : none
+	// Carnet, the team, the PC, the painted world, the storm, the palette, the characters and wild chromis kept with the chunks). False : none
 	bool snapshot(const std::string& name);
 	bool restore(const std::string& name);
 	// What the feet are on outdoors (WorldStreamer::footingAt : 0 the ground, 1 the ice of a massif, 2 a snowdrift)
@@ -378,7 +378,7 @@ public:
 	static constexpr auto LandToPaint = "peindre_terre";
 	int paintedPercent();
 	// Where a block of the world is (World/Borders) : the valley, a land, the Beyond, a Blank island (Borders::blankAt) ; a room, a world without
-	// borders : a land. The brush paints more or less there, the wild Pokemon are calmer or fiercer (Data/Battle/encounters.miniska)
+	// borders : a land. The brush paints more or less there, the wild chromis are calmer or fiercer (Data/Battle/encounters.miniska)
 	enum class Place { Valley = 0, Land = 1, Beyond = 2, Blank = 3, Hole = 4 };
 	Place placeAt(int x, int y);
 	// The trainer stands in a blank hole (its fights : no fleeing, StateFight)
@@ -434,7 +434,7 @@ public:
 	int season();
 	// From the player to the middle of the nearest region of a boss (WorldStreamer::nearestBoss), in blocks
 	std::optional<ska::Point<int>> nearestBoss();
-	// A block a wild Pokemon can stand on : no wall, nobody there, on land (water : the water, a swimmer)
+	// A block a wild chromis can stand on : no wall, nobody there, on land (water : the water, a swimmer)
 	bool freeBlock(int x, int y, bool water = false);
 	// A block of the world is water (its ground tile ; outside the map loaded : no)
 	bool waterAt(int x, int y) const { return waterBlock(x, y); }
@@ -472,7 +472,7 @@ private:
 	ska::GraphicSystem* m_graphicSystem = nullptr;
 	ska::ShadowSystem* m_shadowSystem = nullptr;
 	
-	PokemonGameEventDispatcher& m_eventDispatcher;
+	CreatureGameEventDispatcher& m_eventDispatcher;
 	CustomEntityManager& m_entityManager;
 	ska::WalkAnimationStateMachine* m_walkASM = nullptr;
 	
@@ -481,7 +481,7 @@ private:
 	// The safe areas of the villages by their cell (x0, y0, x1, y1 ; none : no village there), the margin
 	std::map<std::pair<int, int>, std::optional<std::array<int, 4>>> m_villageAreas;
 	std::optional<int> m_villageMargin;
-	// The walk of the wild Pokemon (react), asked as the village margin, the trainer walking or running ; before : plain ones
+	// The walk of the wild chromis (react), asked as the village margin, the trainer walking or running ; before : plain ones
 	unsigned int m_chargeStep[2] = { 280, 280 };
 	unsigned int m_flightStep[2] = { 280, 280 };
 	int m_flightSight = 4;

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The character sheets of the Pokemon in the look of the game (Sprites/Charsets/<id>.png) : the 3D scenes
+# The character sheets of the chromis in the look of the game (Sprites/Charsets/<id>.png) : the 3D scenes
 # tools/render3d/scenes/monsters/<id>.js rendered (tools/render3d/render.mjs, the Okami brush), the colour key around
 # them (and the pictures of their page in the Carnet : Menu/carnet, carnet_images.py), their feet on the row 64 of the frames (the standing frame of each direction ; the walk moved with it). The hero : scenes/hero.js (0.png) and hero_surf.js (1000.png).
 # The people (pnj1 to pnj7, the peddlers pnj1010 to 1013) : scenes/people.js ; the balls on the ground (pnj11, pnj900) : scenes/items.js.

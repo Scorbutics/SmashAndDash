@@ -39,7 +39,7 @@ TEST_CASE("[Fishing] the cast : the rod back, swung, the float flies in an arc a
 	CHECK(line.splashes()[0].strength == 1.F);
 }
 
-TEST_CASE("[Fishing] nibbles dip the float ; the bite pulls it under with a '!' ; struck in time, the Pokemon leaps out") {
+TEST_CASE("[Fishing] nibbles dip the float ; the bite pulls it under with a '!' ; struck in time, the chromis leaps out") {
 	auto line = fishing::Line{ Bites() };
 	Until(line, fishing::Phase::Wait);
 	CHECK(line.dip() < 0.2F);

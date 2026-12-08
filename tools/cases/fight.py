@@ -16,7 +16,7 @@ def setup(g, t):
 
 
 def in_a_wall(g, t):
-    """No wild Pokemon stays in a wall once a fight is over (put in the mushrooms of a dungeon, the braziers of the forge, where the physics leaves them)."""
+    """No wild chromis stays in a wall once a fight is over (put in the mushrooms of a dungeon, the braziers of the forge, where the physics leaves them)."""
     import subprocess
     from PIL import Image
     from sadlib import ROOT, Failure
@@ -59,14 +59,14 @@ def in_a_wall(g, t):
     _quiet(g)
     g.wait(200)
     there = {tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l}
-    moved = t.logs("a wild pokemon was in a wall")
+    moved = t.logs("a wild chromis was in a wall")
     t.check("none in them", (x, y) not in there, (x, y, there))
     t.check("it was", len(moved) == 1 and f"at block {x}, {y}," in moved[0], moved)
     g.warp(*PLACE)
 
 
 def in_a_nook(g, t):
-    """A fight begun in a nook (walls on three sides), a Pokemon in its only way out, that ends in the open : the trainer is back where it began."""
+    """A fight begun in a nook (walls on three sides), a chromis in its only way out, that ends in the open : the trainer is back where it began."""
     # (One of save1 : its only way out is on its left, tools/spots.py nook)
     nook = (*S["nook"], -1, 0)
     x, y, dx, dy = nook
@@ -169,7 +169,7 @@ def behind_bars(g, t):
 
 
 def gone(g, t):
-    """A wild Pokemon removed in the very step its fight would start (a second after the map appears), another arriving in that step : no
+    """A wild chromis removed in the very step its fight would start (a second after the map appears), another arriving in that step : no
     fight with what is not there any more (it froze the game)."""
     for wait in range(715 + t.seed % 5, 770, 5):
         _scene(g, t.seed)
@@ -182,7 +182,7 @@ def gone(g, t):
         for k in range(400):
             if not g.fighting():
                 break
-            if k == 40 and len(t.logs("fight in the arena")) < len(t.logs("against pokemon")):
+            if k == 40 and len(t.logs("fight in the arena")) < len(t.logs("against creature")):
                 t.check("a fight with what is gone", False, wait)
                 return
             if g.talking():
@@ -192,7 +192,7 @@ def gone(g, t):
 
 
 def around(g, t):
-    """A trunk between the wild Pokemon and the player's, held there : it goes around it (two of them once pushed against a trunk for ever)."""
+    """A trunk between the wild chromis and the player's, held there : it goes around it (two of them once pushed against a trunk for ever)."""
     tx, ty = S["trunk"]
     g.warp(*spots.at((tx - 1, ty)))
     _quiet(g)
@@ -227,7 +227,7 @@ def around(g, t):
 
 
 def charge_once(g, t):
-    """A Pokemon that knows Charge has it once (every Pokemon has it, the basic one : not a second time)."""
+    """A chromis that knows Charge has it once (every chromis has it, the basic one : not a second time)."""
     _team(g, 143, level=3)
     _scene(g, t.seed)
     for _ in range(3):
@@ -235,14 +235,14 @@ def charge_once(g, t):
         g.fight(143, 5)
         _quiet(g)
     slots = {}
-    for line in t.logs("the pokemon of the player uses its skill"):
+    for line in t.logs("the chromis of the player uses its skill"):
         m = re.search(r"uses its skill (\d) \((.*?)\)", line)
         slots.setdefault(m.group(2), set()).add(m.group(1))
     t.check("Charge, once", len(slots.get("Charge", ())) == 1, slots)
 
 
 def close_waits(g, t):
-    """The close skills of a Pokemon are not played one as the other ends : after one, the others wait too."""
+    """The close skills of a chromis are not played one as the other ends : after one, the others wait too."""
     _team(g, 53, level=40)
     _scene(g, t.seed)
     for _ in range(3):
@@ -260,7 +260,7 @@ def close_waits(g, t):
         # (Another fight ; a clash : the blow it gives does not wait)
         if "step start" in line or "Sound clash_" in line:
             last = {}
-        m = re.search(r"Battle t=(\d+) : the (\S+) pokemon.*uses its skill \d \((.*?)\)", line) or re.search(r"Battle t=(\d+) : the (pokemon) of the player uses its skill \d \((.*?)\)", line)
+        m = re.search(r"Battle t=(\d+) : the (\S+) chromis.*uses its skill \d \((.*?)\)", line) or re.search(r"Battle t=(\d+) : the (chromis) of the player uses its skill \d \((.*?)\)", line)
         if not m or not skills[m.group(3)][1]:
             continue
         at, who, name = int(m.group(1)), m.group(2), m.group(3)
@@ -296,7 +296,7 @@ def new_skills(g, t):
             g.eval('Party.heal(0, 999)')
             g.fight(143, 40)
             _quiet(g)
-            if any(f"({names[file]})" in l for l in t.logs("the pokemon of the player uses its skill")):
+            if any(f"({names[file]})" in l for l in t.logs("the chromis of the player uses its skill")):
                 break
         else:
             missing.append((file, "never used"))
@@ -333,16 +333,16 @@ def back(g, t):
 
 
 def touched_then_removed(g, t):
-    """A wild Pokemon touched, removed before its fight is there (a storm that ends, the tools) : the fight begins all the same (it waited for ever)."""
+    """A wild chromis touched, removed before its fight is there (a storm that ends, the tools) : the fight begins all the same (it waited for ever)."""
     g.warp(PLACE[0], PLACE[1], PLACE[2] + 2)
     _scene(g, t.seed)
     x, y, _ = g.where()
     g.eval(f'Battle.ambush(81, 13, "ordinary", "aggressive", {x}, {y + 2})\nDev.reply("")')
     for _ in range(300):
         g.wait(17)
-        if t.logs("wild pokemon touch"):
+        if t.logs("wild chromis touch"):
             break
-    t.check("touched", t.logs("wild pokemon touch"))
+    t.check("touched", t.logs("wild chromis touch"))
     g.eval('(Map.scene(1): string)')
     for _ in range(80):
         if t.logs("fight in the arena"):
@@ -356,7 +356,7 @@ def touched_then_removed(g, t):
 
 
 def _flee(g, t, outdoors):
-    """Walks the player's Pokemon out of the arena, by the keys : fled or not."""
+    """Walks the player's chromis out of the arena, by the keys : fled or not."""
     g.heal()
     begun = len(t.logs("fight in the arena"))
     # (Sturdy : the fight lasts while it walks away)
@@ -384,7 +384,7 @@ def _flee(g, t, outdoors):
 
 
 def no_flee(g, t):
-    """Outdoors a wild Pokemon is fled from by leaving the arena ; not in a dungeon : the player is told so."""
+    """Outdoors a wild chromis is fled from by leaving the arena ; not in a dungeon : the player is told so."""
     g.warp(*PLACE)
     _scene(g, t.seed)
     fled, told = _flee(g, t, True)
@@ -403,11 +403,11 @@ def no_flee(g, t):
 
 
 def flee_longer(g, t):
-    """Fleeing a wild Pokemon far above the player's takes longer out of the arena than one at its level (a run past the zones is a risk)."""
+    """Fleeing a wild chromis far above the player's takes longer out of the arena than one at its level (a run past the zones is a risk)."""
     g.warp(*PLACE)
     _scene(g, t.seed)
     found = {}
-    # (A sturdy Pokemon alone, its fight under the keys : no companion nor skill of its own ends the fight before it is fled.
+    # (A sturdy chromis alone, its fight under the keys : no companion nor skill of its own ends the fight before it is fled.
     # A rat at its level (60), one far above it)
     _team(g, 143, level=60)
     for monster, level in (("19", "60"), ("20", "80")):
@@ -440,12 +440,12 @@ def flee_longer(g, t):
 
 
 def _pack(g):
-    """The wild Pokemon of the map : (monster, level, x, y, attitude)."""
+    """The wild chromis of the map : (monster, level, x, y, attitude)."""
     return [tuple(l.split()[:5]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l]
 
 
 def pack_back(g, t):
-    """A pack fought, then fled (or lost) : all its Pokemon are on the map again, not only its leader."""
+    """A pack fought, then fled (or lost) : all its chromis are on the map again, not only its leader."""
     g.warp(*PLACE)
     _scene(g, t.seed)
     g.heal()
@@ -481,7 +481,7 @@ def pack_back(g, t):
     hx, hy, _ = g.where()
     after = [w for w in _pack(g) if abs(int(w[2]) - hx) + abs(int(w[3]) - hy) < 30]
     # (Those K.O. or caught in the fight do not come back)
-    beaten = len(t.logs("a wild pokemon is K.O.")) + len(t.logs("is captured"))
+    beaten = len(t.logs("a wild chromis is K.O.")) + len(t.logs("is captured"))
     t.check("all of them back on the map, near", len(after) == len(before) - beaten, (before, _pack(g), (hx, hy), beaten))
     g.warp(*PLACE)
 

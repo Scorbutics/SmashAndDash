@@ -25,12 +25,12 @@ run = function(args: string[]) do
 		Test.check(Recipes.at(k).takes.size() % 2 == 0, "an item, an amount")
 		Test.check(Recipes.known(k) == (Recipes.at(k).hint == ""), "what is not known has a hint")
 	end
-	# A Pokeball : the most numerous pigment
+	# A capture item : the most numerous pigment
 	Test.check(Recipes.paint(0, false) == false, "nothing to paint with")
 	Bag.add(20, 2)
 	Bag.add(21, 1)
 	Bag.add(23, 3)
-	Test.check(Recipes.paint(0, false), "a Pokeball")
+	Test.check(Recipes.paint(0, false), "a capture item")
 	Test.equal(counts(2, 20, 21) + " " + (Bag.count(23): string), "1 0 1 2", "paid")
 	Test.check(Recipes.paint(0, false) == false, "no fiber left : nothing taken")
 	Test.equal(counts(2, 20, 21), "1 0 1", "untouched")

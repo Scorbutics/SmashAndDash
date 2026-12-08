@@ -27,7 +27,7 @@ std::string Team::read(int index) const {
 }
 
 void Team::write(int index, const std::string& content) const {
-	// (Beside, then in its place : a game stopped meanwhile loses no Pokemon)
+	// (Beside, then in its place : a game stopped meanwhile loses no chromis)
 	ska::FileUtils::createDirectory(m_directory);
 	const auto path = file(index);
 	{
@@ -71,8 +71,8 @@ bool Team::remove(int index) {
 
 bool Team::spares(int index) const {
 	for (auto i = 0; i < size(); i++) {
-		const auto pokemon = member(i);
-		if (i != index && pokemon.has_value() && pokemon->hp > 0) {
+		const auto creature = member(i);
+		if (i != index && creature.has_value() && creature->hp > 0) {
 			return true;
 		}
 	}
@@ -143,7 +143,7 @@ bool Team::move(int from, int to) {
 	if (from == to) {
 		return true;
 	}
-	// The files as they are (every field of a Pokemon goes with it)
+	// The files as they are (every field of a chromis goes with it)
 	auto files = std::vector<std::string>{};
 	for (auto index = 0; index < count; index++) {
 		files.push_back(ska::Assets::read(file(index)).value_or(std::string{}));
@@ -160,8 +160,8 @@ bool Team::move(int from, int to) {
 
 std::optional<int> Team::firstAble() const {
 	for (auto index = 0; index < size(); index++) {
-		const auto pokemon = member(index);
-		if (pokemon.has_value() && pokemon->hp > 0) {
+		const auto creature = member(index);
+		if (creature.has_value() && creature->hp > 0) {
 			return index;
 		}
 	}
@@ -174,15 +174,15 @@ int HealTeamMember(const std::string& saveName, int index, int amount, BattleRul
 
 int HealTeamMember(const std::string& saveName, int index, BattleRules& rules, const std::function<int(int, int)>& amount) {
 	auto team = Team{ saveName };
-	auto pokemon = team.member(index);
-	if (!pokemon.has_value()) {
+	auto creature = team.member(index);
+	if (!creature.has_value()) {
 		return 0;
 	}
-	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(pokemon->id) + ".ini" };
+	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(creature->id) + ".ini" };
 	const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
 	const auto baseHp = data.exists("BaseStats hp") ? data.get<int>("BaseStats hp") : 10;
-	const auto maxHp = rules.maxHp(baseHp, rules.level(pokemon->experience, needed));
-	const auto before = std::max(0, pokemon->hp);
+	const auto maxHp = rules.maxHp(baseHp, rules.level(creature->experience, needed));
+	const auto before = std::max(0, creature->hp);
 	// Not hurt (hit points saved above the maximum by an old version are kept)
 	if (before >= maxHp) {
 		return 0;
@@ -191,7 +191,7 @@ int HealTeamMember(const std::string& saveName, int index, BattleRules& rules, c
 	if (given <= 0) {
 		return 0;
 	}
-	pokemon->hp = std::min(maxHp, before + given);
-	team.setMember(index, *pokemon);
-	return std::max(0, pokemon->hp - before);
+	creature->hp = std::min(maxHp, before + given);
+	team.setMember(index, *creature);
+	return std::max(0, creature->hp - before);
 }

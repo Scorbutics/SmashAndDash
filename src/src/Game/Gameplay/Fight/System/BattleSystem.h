@@ -6,7 +6,7 @@
 #include <unordered_set>
 #include "Base/Patterns/SubObserver.h"
 #include "Core/Data/Events/InputKeyEvent.h"
-#include "../../PokemonGameEventDispatcher.h"
+#include "../../CreatureGameEventDispatcher.h"
 #include "Core/ECS/System.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
 #include "Core/ECS/Basics/Physic/HitboxComponent.h"
@@ -26,16 +26,16 @@ namespace ska {
 class CustomEntityManager;
 class BattleRules;
 
-// Real time battle : the Pokemon of the player uses its skills with the keys 1 to 4, the wild Pokemon uses its skills
-// and moves as its AI (script, see BattleRules) decides. An attack has a startup (the Pokemon prepares it), then a
+// Real time battle : the chromis of the player uses its skills with the keys 1 to 4, the wild chromis uses its skills
+// and moves as its AI (script, see BattleRules) decides. An attack has a startup (the chromis prepares it), then a
 // projectile skill throws its particles towards the opponent, a contact skill (Charge) lunges and hits the opponent in
-// its range, in front of it ; then a recovery. The Pokemon cannot move during the attack. A skill can be used again
+// its range, in front of it ; then a recovery. The chromis cannot move during the attack. A skill can be used again
 // after its cooldown. The time of the battle stops during the hit stops (BattleStage).
 class BattleSystem :
 	public OfFighters<ska::System< ska::RequiredComponent<ska::PositionComponent, ska::HitboxComponent, ska::AnimationComponent, BattleComponent, FighterComponent, SkillsHolderComponent, ska::GraphicComponent>, ska::PossibleComponent<SkillComponent>>>,
 	public ska::SubObserver<ska::InputKeyEvent> {
 public:
-	BattleSystem(CustomEntityManager& em, PokemonGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, unsigned int blockSize);
+	BattleSystem(CustomEntityManager& em, CreatureGameEventDispatcher& ged, BattleRules& rules, BattleStage& stage, unsigned int blockSize);
 	BattleSystem(const BattleSystem&) = delete;
 
 	BattleSystem& operator=(const BattleSystem&) = delete;
@@ -53,7 +53,7 @@ public:
 	~BattleSystem() override = default;
 
 	// (The delay between two decisions of the AI : BattleRules::pause, by the difficulty of the battle)
-	// The active part of a contact skill : the Pokemon lunges forward (it hits at its start)
+	// The active part of a contact skill : the chromis lunges forward (it hits at its start)
 	static constexpr unsigned int LungeDuration = 140;
 	// A dash to place itself cannot be hit at its start
 	static constexpr unsigned int DashAttackInvulnerability = 100;
@@ -97,7 +97,7 @@ private:
 	bool dashHit(ska::EntityId entity, FighterComponent& fighter);
 	// The AI may dodge an attack coming (its script decides)
 	void considerDodging(ska::EntityId entity, FighterComponent& fighter);
-	// A test player plays the Pokemon of the player in place of the AI (SAD_BATTLE_PLAYER, with SAD_BATTLE_AUTOPLAY) : the
+	// A test player plays the chromis of the player in place of the AI (SAD_BATTLE_PLAYER, with SAD_BATTLE_AUTOPLAY) : the
 	// battles measured
 	void playTest(ska::EntityId entity, FighterComponent& fighter);
 	float distanceTo(ska::EntityId from, ska::EntityId to) const;
@@ -105,7 +105,7 @@ private:
 	bool answerHeavy(ska::EntityId entity, float distance, bool wanted);
 	// An attack touched nothing : it stands longer, open ("recovering" : its recovery began long ago, a projectile)
 	void whiff(ska::EntityId entity, FighterComponent& fighter, bool recovering);
-	// A wild Pokemon : the habit of its species (asked once) ; followed this time ? ; what it does by it now (false : as the
+	// A wild chromis : the habit of its species (asked once) ; followed this time ? ; what it does by it now (false : as the
 	// AI decides) ; after an attack of its own : the next one soon, or its breath
 	const std::string& habitOf(ska::EntityId entity, FighterComponent& fighter);
 	bool followsHabit(ska::EntityId entity);
@@ -119,7 +119,7 @@ private:
 	void decide(ska::EntityId entity, FighterComponent& fighter);
 
 	CustomEntityManager& m_customEM;
-	PokemonGameEventDispatcher& m_ged;
+	CreatureGameEventDispatcher& m_ged;
 	BattleRules& m_rules;
 	BattleStage& m_stage;
 	const unsigned int m_blockSize;
@@ -132,7 +132,7 @@ private:
 		unsigned long at = 0;
 	};
 	std::vector<Foreseen> m_foreseen;
-	// A skill key pressed while the Pokemon of the player is busy (attack, stun) : used when it is free, if it comes soon
+	// A skill key pressed while the chromis of the player is busy (attack, stun) : used when it is free, if it comes soon
 	static constexpr unsigned int InputBuffer = 200;
 	int m_bufferedSkill = -1;
 	unsigned long m_bufferedUntil = 0;

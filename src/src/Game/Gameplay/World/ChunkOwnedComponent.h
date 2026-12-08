@@ -4,7 +4,7 @@
 #include "Core/ECS/Component.h"
 
 // A character of the map (Character.addCharacter) : it belongs to the chunk it stands in, saved and brought back with it
-// (ChunkEntities). What it was made with, kept to make it again. The wild Pokemon (WildPokemonComponent) belong to their
+// (ChunkEntities). What it was made with, kept to make it again. The wild chromis (WildCreatureComponent) belong to their
 // chunk too.
 struct ChunkOwnedComponent {
 	int sprite = 0;

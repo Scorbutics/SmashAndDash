@@ -1,13 +1,13 @@
 #pragma once
 #include "Core/ECS/System.h"
 #include "Core/ECS/Basics/Physic/PositionComponent.h"
-#include "../WildPokemonComponent.h"
+#include "../WildCreatureComponent.h"
 
 class WorldState;
 
-// The wild Pokemon far from the player and out of the screen leave the map (World/Chunks/DespawnRules.h), the farthest
+// The wild chromis far from the player and out of the screen leave the map (World/Chunks/DespawnRules.h), the farthest
 // ones past a number of them
-class DespawnSystem : public ska::System<ska::RequiredComponent<ska::PositionComponent, WildPokemonComponent>, ska::PossibleComponent<>> {
+class DespawnSystem : public ska::System<ska::RequiredComponent<ska::PositionComponent, WildCreatureComponent>, ska::PossibleComponent<>> {
 public:
 	// Checked this often (ms)
 	static constexpr unsigned int Delay = 1000;
