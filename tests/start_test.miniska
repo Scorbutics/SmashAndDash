@@ -8,6 +8,7 @@ Map = import "bind:game.map"
 Engine = import "bind:ska.engine"
 S = import "wd:Levels/start"
 Faction = import "wd:Levels/faction"
+Roles = import "wd:Data/Roster/roles"
 
 run = function(args: string[]) do
 	# What the canvases hide : never a first starter, another world another draw
@@ -19,11 +20,11 @@ run = function(args: string[]) do
 		 f < 4
 		 f = f + 1) do
 			species = S.speciesOf(f, 10000 + k * 37, 9900 + k * 11)
-			Test.equal(((species > 9 && species != 25): string), "true", "no first starter")
+			Test.equal(((Roles.HINTED.contains(species) && !Roles.STARTER_LINES.contains(species)): string), "true", "a species of the lists, never a starter of the games")
 			seen[(f: string) + " " + (species: string)] = 1
 		end
 	end
-	Test.equal((seen.size(): string), "18", "every species of the lists is drawn somewhere")
+	Test.equal((seen.size(): string), (Roles.HINTED.size(): string), "every species of the lists is drawn somewhere")
 	# An old save : a team, no start
 	Test.equal((S.going(): string), "false", "an old save")
 	S.visited()

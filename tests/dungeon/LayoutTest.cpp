@@ -336,7 +336,7 @@ int main(int argc, char** argv) {
 			plans++;
 			least = std::min(least, layout.rooms.size());
 			most = std::max(most, layout.rooms.size());
-			Expect(other.faction != 2 || dungeon::BossOf(other, seed).species == 75, "the master of the Forges");
+			Expect(other.faction != 2 || (other.bosses.size() == 1 && dungeon::BossOf(other, seed).species == other.bosses.front().species), "the master of the Forges : its one boss");
 			if (seed % 60 == 0) {
 				auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, other };
 				Expect(dungeon::CheckFloors(layout, place, dungeon::Build(layout, place)).empty(), other.name + ", floors, seed " + std::to_string(seed));

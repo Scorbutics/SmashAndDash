@@ -8,14 +8,15 @@ Battle = import "bind:game.battle"
 Engine = import "bind:ska.engine"
 Party = import "bind:game.party"
 Fishing = import "wd:Levels/fishing"
+Roles = import "wd:Data/Roster/roles"
 
 run = function(args: string[]) do
-	# What bites : nothing under 30 in 100, Lokhlass from 97
+	# What bites : nothing under 30 in 100, the rare one from 97
 	Test.equal((Fishing.species(0): string), "0", "nothing")
 	Test.equal((Fishing.species(29): string), "0", "still nothing")
-	Test.equal((Fishing.species(30): string), "129", "Magicarpe")
-	Test.equal((Fishing.species(35): string), "118", "Poissirène")
-	Test.equal((Fishing.species(97): string), "131", "Lokhlass, rare")
+	Test.equal((Fishing.species(30): string), (Roles.BITES[0]: string), "the most common")
+	Test.equal((Fishing.species(35): string), (Roles.BITES[4]: string), "the second")
+	Test.equal((Fishing.species(97): string), (Roles.FishRare: string), "the rare one")
 	# When : 2 to 6.5 s ; its nibbles before, none in its last 0.6 s
 	Test.equal((Fishing.biteAt(0): string), "2000", "soon")
 	Test.equal((Fishing.biteAt(9): string), "6500", "late")
@@ -23,7 +24,7 @@ run = function(args: string[]) do
 	Test.equal((nibbled.size(): string), "3", "three nibbles")
 	Test.equal((nibbled[0]: string) + " " + (nibbled[2]: string), "850 2550", "spread over the wait")
 	Test.equal((Fishing.nibbles(3000, 0).size(): string), "0", "none")
-	Test.equal(((Fishing.window(131) < Fishing.window(129)): string), "true", "the rare one is quicker")
+	Test.equal(((Fishing.window(Roles.FishRare) < Fishing.window(Roles.BITES[0])): string), "true", "the rare one is quicker")
 
 	# Where the line goes (the trainer on (0, 0), facing down) : the water in front, out up to 3 blocks while it is water
 	Test.equal((Fishing.ahead().size(): string), "0", "no water in front")
@@ -61,15 +62,15 @@ run = function(args: string[]) do
 	Engine.setNextRandom(45)
 	Map.fishEnd("hooked")
 	Fishing.offer(3, 0)
-	Test.equal(Map.lines()[0], "3 0 118 4500 800 1", "Poissirène bites after 4.5 s, a nibble before")
-	Test.equal(Battle.fromFights()[0], "118 5 ordinary 3 0", "fought where it leapt")
+	Test.equal(Map.lines()[0], "3 0 " + (Roles.BITES[4]: string) + " 4500 800 1", "the second bites after 4.5 s, a nibble before")
+	Test.equal(Battle.fromFights()[0], (Roles.BITES[4]: string) + " 5 ordinary 3 0", "fought where it leapt")
 	# The other ends : told, no fight
 	GameDialog.forget()
 	for(k = 0
 	 k < 4
 	 k = k + 1) do
 		Map.fishEnd(["early", "late", "nothing", "cancel"][k])
-		Fishing.castWith(3, 0, 129, []: int, 3000, 800)
+		Fishing.castWith(3, 0, Roles.BITES[0], []: int, 3000, 800)
 	end
 	said = GameDialog.messages()
 	Test.equal((said.size(): string), "3", "given up : nothing said")

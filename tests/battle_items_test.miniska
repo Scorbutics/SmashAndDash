@@ -1,6 +1,7 @@
 # What the items do (Data/Items/items.miniska)
 Test = import "bind:std.native.test"
 Items = import "wd:Data/Items/items"
+Roles = import "wd:Data/Roster/roles"
 
 run = function(args: string[]) do
 	Test.equal(Items.kind(0), "heal", "a potion heals")
@@ -21,5 +22,5 @@ run = function(args: string[]) do
 		Test.check((Items.kind(i) == "capture") == (Items.captureBonus(i, "water", "") > 0), "the balls have a chance")
 		i = i + 1
 	end
-	Test.equal((Items.master(45, 145): string) + " " + (Items.master(45, 25): string) + " " + (Items.master(2, 145): string), "1000 100 100", "the ball of the master of the storms")
+	Test.equal((Items.master(45, Roles.StormLegend): string) + " " + (Items.master(45, Roles.STORM_COMMON[0]): string) + " " + (Items.master(2, Roles.StormLegend): string), "1000 100 100", "the ball of the master of the storms")
 end

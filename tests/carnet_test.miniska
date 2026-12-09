@@ -4,31 +4,38 @@ GameDialog = import "bind:game.dialog"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Pages = import "wd:Data/Carnet/carnet"
+Roles = import "wd:Data/Roster/roles"
 
 run = function(args: string[]) do
-	Test.equal((Pages.pageCount(): string), "29", "its pages")
+	# The third page : three species (the roles of the roster)
+	third = Roles.CARNET_PAGES[2]
+	a = (third[0]: string)
+	b = (third[1]: string)
+	c = (third[2]: string)
+	name = Roles.CARNET_NAMES[2]
+	Test.equal((Pages.pageCount(): string), (Roles.CARNET_PAGES.size(): string), "its pages")
 	Test.equal(Pages.pageName(0), "Les Prairies", "the first page")
-	Test.equal((Pages.pageSpecies(2, 0): string), "4", "Salamèche on the burnt lands")
+	Test.equal((Pages.pageSpecies(2, 0): string), a, "the first species of the third page")
 	Test.equal((Pages.pageSpecies(2, 3): string), "-1", "after the last")
 
 	Test.equal((Pages.reward(20, true)[0 + 1]: string), "15", "the later pages : the reward of the sixth")
-	# Seen : the page of the burnt lands, but Dracaufeu
-	Carnet.setStage(4, 1)
-	Carnet.setStage(5, 2)
-	Pages.run(["stage", "5", "fought"])
+	# Seen : the third page, but its last species
+	Carnet.setStage(third[0], 1)
+	Carnet.setStage(third[1], 2)
+	Pages.run(["stage", b, "fought"])
 	Test.equal((GameDialog.messages().size(): string), "0", "not complete : nothing")
-	Carnet.setStage(6, 1)
-	Pages.run(["stage", "6", "seen"])
-	Test.equal(GameDialog.messages()[0], "Une page du Carnet est esquissée : Les Terres brûlées !¤Vous recevez 5 Potion et 600 pièces.", "sketched : its reward")
+	Carnet.setStage(third[2], 1)
+	Pages.run(["stage", c, "seen"])
+	Test.equal(GameDialog.messages()[0], "Une page du Carnet est esquissée : " + name + " !¤Vous recevez 5 Potion et 600 pièces.", "sketched : its reward")
 	Test.equal((Bag.count(0): string), "5", "the potions")
-	Test.equal((Carnet.claim("terres_sketched"): string), "false", "its reward is taken")
-	Pages.run(["stage", "6", "seen"])
+	Test.equal((Carnet.claim(Roles.CARNET_KEYS[2] + "_sketched"): string), "false", "its reward is taken")
+	Pages.run(["stage", c, "seen"])
 	Test.equal((GameDialog.messages().size(): string), "1", "not again")
 
 	# Caught : painted
-	Carnet.setStage(4, 3)
-	Carnet.setStage(5, 3)
-	Carnet.setStage(6, 3)
-	Pages.run(["stage", "6", "caught"])
-	Test.equal(GameDialog.messages()[1], "Une page du Carnet est peinte : Les Terres brûlées !¤Vous recevez 9 capture item et 4000 pièces.", "painted : its reward")
+	Carnet.setStage(third[0], 3)
+	Carnet.setStage(third[1], 3)
+	Carnet.setStage(third[2], 3)
+	Pages.run(["stage", c, "caught"])
+	Test.equal(GameDialog.messages()[1], "Une page du Carnet est peinte : " + name + " !¤Vous recevez 9 capture item et 4000 pièces.", "painted : its reward")
 end

@@ -10,10 +10,11 @@ Party = import "bind:game.party"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Roof = import "wd:Levels/roof"
+Roles = import "wd:Data/Roster/roles"
 
 Tower = "w_fleche_1"
-Master = 145
-Guard = 125
+Master = Roles.StormLegend
+Guard = Roles.StormHeart
 Rod = 44
 
 # A roof as the player finds it : a storm on, a chromis able to fight, the rod in the bag

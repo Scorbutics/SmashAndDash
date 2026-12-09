@@ -7,6 +7,7 @@ Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Settings = import "bind:game.settings"
 Menu = import "wd:Data/Ui/menu"
+Roles = import "wd:Data/Roster/roles"
 
 last = function() : string do
 	told = Screen.told()
@@ -112,7 +113,7 @@ run = function(args: string[]) do
 	Test.equal((Settings.volume("music"): string), "83", "the volume where it is clicked")
 
 	# The sketches (Esquisses) : the pages of the species, a species met
-	Carnet.setStage(16, 3)
+	Carnet.setStage(Roles.CARNET_PAGES[0][0], 3)
 	Screen.does("choose", "page0")
 	Screen.does("choose", "cell0")
 	Screen.does("edge", "right")
@@ -127,7 +128,7 @@ run = function(args: string[]) do
 	Test.check(Screen.items().contains("page-1") == false && Screen.items().contains("page-2") == false, "no carnet de route, no notes among the sketches")
 	Screen.does("edge", "up")
 	Menu.open("esquisses")
-	Test.equal(Screen.focused(), "page28", "around the pages : the last one")
+	Test.equal(Screen.focused(), "page" + ((Roles.CARNET_PAGES.size() - 1): string), "around the pages : the last one")
 	Test.check(Screen.items().contains("page0") == false, "the pages that fit")
 
 	# The Carnet : the carnet de route, the notes ; no page of species
