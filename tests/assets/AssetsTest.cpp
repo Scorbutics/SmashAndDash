@@ -6,6 +6,9 @@
 #include "Base/IO/Assets.h"
 #include "Packs/Packs.h"
 #include "Gameplay/Data/SaveRenames.h"
+#include "Gameplay/Data/SaveAway.h"
+#include <cstdlib>
+#include <vector>
 
 // The files read through ska::Assets (skabase Base/IO/Assets.h) : the folder by default, another reader when the platform needs one
 // (an Android app : Core/SDLAssets.h)
@@ -321,6 +324,43 @@ TEST_CASE("[Assets] a filter changes what is read, for the paths it chooses") {
 	CHECK(ska::Assets::read("Data/base.txt") == std::optional<std::string>{ "only in the base" });
 	ska::Assets::filter(nullptr);
 	CHECK(ska::Assets::read("Data/a.ini") == std::optional<std::string>{ "base" });
+}
+
+TEST_CASE("[Packs] the chromis of a species no pack played has : set aside, back with their pack (SaveAway.h)") {
+	namespace fs = std::filesystem;
+	const auto save = (fs::temp_directory_path() / ("sad_away_" + std::to_string(std::rand()))).string();
+	fs::remove_all(save);
+	const auto put = [&](const std::string& folder, int index, int species) {
+		fs::create_directories(save + "/" + folder);
+		auto out = std::ofstream{ save + "/" + folder + "/" + std::to_string(index) + ".ini" };
+		out << "[Data]\nid=" << species << "\nexperience=5\n";
+	};
+	const auto at = [&](const std::string& folder, int index) {
+		const auto text = ska::Assets::read(save + "/" + folder + "/" + std::to_string(index) + ".ini");
+		return text ? saveaway::SpeciesOf(*text) : 0;
+	};
+	const auto folders = std::vector<saveaway::Folder>{ { "Team", 3 }, { "Box", 4 } };
+	put("Team", 0, 2001); put("Team", 1, 25); put("Team", 2, 2002); put("Box", 0, 4); put("Box", 1, 2003);
+	const auto base = [](int species) { return species > 2000; };
+	auto moves = saveaway::Settle(save, base, folders);
+	CHECK(moves.away == 2);
+	CHECK(at("Team", 0) == 2001);
+	CHECK(at("Team", 1) == 2002);
+	CHECK(at("Team", 2) == 0);
+	CHECK(at("Box", 0) == 2003);
+	CHECK(at("Box", 1) == 0);
+	// Again on the base : nothing moves
+	CHECK(saveaway::Settle(save, base, folders).away == 0);
+	// A chromis caught meanwhile fills the team : the one of the team comes back to the box
+	put("Team", 2, 2004);
+	moves = saveaway::Settle(save, [](int) { return true; }, folders);
+	CHECK(moves.back == 2);
+	CHECK(at("Box", 1) == 25);
+	CHECK(at("Box", 2) == 4);
+	CHECK(!fs::exists(save + "/Away"));
+	CHECK(saveaway::SpeciesOf("[Stats]\nid=3\n[Data]\r\nid=12\r\n") == 12);
+	CHECK(saveaway::SpeciesOf("nothing") == -1);
+	fs::remove_all(save);
 }
 
 TEST_CASE("[Packs] what a pack renamed : its saves read through it (Data/Packs/renames.ini)") {

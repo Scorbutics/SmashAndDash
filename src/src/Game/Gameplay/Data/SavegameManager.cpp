@@ -1,4 +1,6 @@
 #include "SaveRenames.h"
+#include "SaveAway.h"
+#include "Team.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "Game/Gameplay/Data/SavePaths.h"
 #include <chrono>
@@ -175,6 +177,13 @@ void SavegameManager::prepareSave() {
 
 void SavegameManager::loadTrainer() {
 	prepareSave();
+	// The chromis of a species the packs played do not have : set aside, back when a pack has them again (SaveAway.h)
+	const auto moved = saveaway::Settle(SaveDirectory() + m_pathname, [](const int species) {
+		return species > 0 && ska::Assets::exists("./Data/Monsters/" + std::to_string(species) + ".ini");
+	}, { { "Team", Team::MaxSize }, { "Box", Team::BoxSize } });
+	if (moved.away > 0 || moved.back > 0) {
+		SLOG(ska::LogLevel::Info) << "Savegame : " << moved.away << " chromis set aside (a species no pack played has), " << moved.back << " back";
+	}
 	ska::IniReader reader(SaveDirectory() + m_pathname + "/trainer.ini");
 
 	m_startMapName = reader.get<std::string>("Trainer start_map_name");
