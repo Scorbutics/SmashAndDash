@@ -5,6 +5,9 @@
 #   leak <seed> [out.png]           the picture with no tint : all that is lit beyond the valley is a leak
 #   sites <seed>                    the dungeons of a world, by kind and by land (the regions that have one, with land)
 #   etude <seed> <k> x y w h [season lever done]   the Etude of the crossing k in a state (Borders::etudeCell : its letters in the lab)
+#   etudes <first> <last>          each Etude crossed : closed as found, open once done, a way by its seasons and its lever ; SAD_ACROSS_DUMP=<k> :
+#                                   the walk of the Etude k drawn, each state (R reached, G the other side, w walked, # paper, x a wall)
+#   frame <seed> <k> x y            a block seen by the Etude k : u along its way, t across, its land (by its corner), crossing, part, paper (by its middle)
 #   places <seed>                  where the dungeons are (World/Dungeon/Places) : the masterpiece of each land, those inside the valley and the lands
 #   test <first> <last>             check, exit 1 on a leak, a land unreached, a crossing broken on purpose unseen, fewer than 80 % of the worlds accepted
 cd "$(dirname "$0")/.." || exit 2

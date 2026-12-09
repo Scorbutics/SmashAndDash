@@ -273,9 +273,11 @@ borders::EtudePart borders::Borders::etudePart(const int k, const int x, const i
 	if (std::abs(u) <= CrossingWidth / 2. && std::abs(t) >= Half && std::abs(t) < Half + EtudeLanding && landAt(x, y) != PaperLand()) {
 		return EtudePart::Landing;
 	}
-	// (Its band all of it : a block of land inside it too, an island the edge of the paper left there)
+	// (Its band all of it : a block of land inside it too, an island the edge of the paper left there ; a block of paper of the crossing too,
+	// whatever its middle : the land of a block is that of its corner, which may be in the paper when its middle is not, out of the band it
+	// was a wall between the way and the bank)
 	const auto inside = std::abs(u) <= CrossingWidth / 2. + 0.5 && std::abs(t) < Half;
-	if (inside || (crossingAt(x, y) == k && paperAt(wx, wy, false) >= -0.5)) {
+	if (inside || crossingAt(x, y) == k) {
 		return EtudePart::Band;
 	}
 	return EtudePart::Out;

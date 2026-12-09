@@ -503,6 +503,21 @@ namespace {
 				}
 			}
 		}
+		if (std::getenv("SAD_ACROSS_DUMP") && std::atoi(std::getenv("SAD_ACROSS_DUMP")) == k) {
+			std::fprintf(stderr, "from %d season %d lever %d done %d change %d\n", from, state.season, state.lever ? 1 : 0, state.done ? 1 : 0, change ? 1 : 0);
+			auto reached = std::vector<bool>(static_cast<std::size_t>(side) * side, false);
+			for (const auto& n : queue) reached[static_cast<std::size_t>(n.y - y0) * side + static_cast<std::size_t>(n.x - x0)] = true;
+			for (auto y = y0; y < y0 + side; y++) {
+				auto line = std::string{};
+				for (auto x = x0; x < x0 + side; x++) {
+					const auto i = static_cast<std::size_t>(y - y0) * side + static_cast<std::size_t>(x - x0);
+					const auto cell = b.etudeCell(k, x, y, state);
+					line += reached[i] ? 'R' : goal[i] ? 'G' : walked(x, y, state) ? (cell == Cells::Out ? ',' : 'w') : (b.landAt(x, y) == PaperLand() ? '#' : 'x');
+				}
+				std::fprintf(stderr, "%s\n", line.c_str());
+			}
+			std::fprintf(stderr, "\n");
+		}
 		return false;
 	}
 
@@ -642,6 +657,19 @@ int main(int argc, char** argv) {
 				}
 			}
 		}
+		return 0;
+	}
+	if (mode == "frame" && argc >= 6) {
+		// A block seen by the Etude of the crossing k : its frame (u along the way, t across), its land, its crossing, its part, the paper there
+		auto world = worldgen::Infinite{ std::atoll(argv[2]) };
+		const auto plan = Fit(world);
+		auto b = plan ? Borders{ *plan, world.seed() } : Borders{ world };
+		b.addIslands(world);
+		const auto k = std::atoi(argv[3]), x = std::atoi(argv[4]), y = std::atoi(argv[5]);
+		const auto [u, t] = b.crossingFrame(k, x + 0.5, y + 0.5);
+		const auto part = b.etudePart(k, x, y);
+		std::printf("(%d, %d) : u %.2f t %.2f, land %s, crossing %d, part %s, paper %.2f\n", x, y, u, t, Name(b.landAt(x, y)).c_str(), b.crossingAt(x, y),
+			part == EtudePart::Band ? "band" : part == EtudePart::Landing ? "landing" : "out", b.paperAt(x + 0.5, y + 0.5, false));
 		return 0;
 	}
 	if (mode == "etudes" && argc >= 4) {
