@@ -20,6 +20,12 @@ typeColor = function(type: string) : string do
 		when "dragon" then "type.dragon"
 		when "steel" then "type.steel"
 		when "light" then "type.light"
+		when "ice" then "type.ice"
+		when "fight" then "type.fight"
+		when "mind" then "type.mind"
+		when "rock" then "type.rock"
+		when "ghost" then "type.ghost"
+		when "fairy" then "type.fairy"
 		else "type.plain"
 	end
 end
