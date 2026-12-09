@@ -1,48 +1,86 @@
-// tools/dungeon-sites : what stands around the entrances of the dungeons of a world, before the place is cleared and after
-// sad_dungeon_sites <seed> <regions around the start> <resources>
+// tools/dungeon-sites : what stands around the entrances of the dungeons of a world, before the place is cleared and after ; the world as the
+// game makes it (its borders fitted, the variants of the biomes in their lands, the way on foot to a cave, the moats, the peaks, the lake),
+// the packs of SAD_PACKS laid over the data as the game lays them (from the folder of the game)
+// sad_dungeon_sites <seed> <regions around the start> <resources> [rx ry : that region only]
 #include <cstdio>
 #include <cstdlib>
 #include <chrono>
+#include <filesystem>
 #include <fstream>
 #include <memory>
+#include "Base/IO/Assets.h"
 #include "Game/Gameplay/World/Dungeon/DungeonFiles.h"
 #include "Game/Gameplay/World/Dungeon/Ford.h"
 #include "Game/Gameplay/World/Dungeon/Moat.h"
+#include "Game/Gameplay/World/Generation/Biomes.h"
 #include "Game/Gameplay/World/Generation/Region.h"
+#include "Game/Packs/Packs.h"
 
 int main(int argc, char** argv) {
 	using namespace worldgen;
-	if (argc != 4) {
+	if (argc != 4 && argc != 6) {
 		return 2;
 	}
-	auto infinite = Infinite{ std::atoll(argv[1]) };
-	auto plain = Infinite{ std::atoll(argv[1]) };
-	// (Its borders, as the game fits them : where its dungeons are, World/Dungeon/Places)
-	const auto fitted = borders::Fit(plain);
+	auto errors = std::vector<std::string>{};
+	packs::Use(errors);
+	for (const auto& error : errors) {
+		std::fprintf(stderr, "%s\n", error.c_str());
+	}
+	UseBiomes("./Data/World/biomes.ini");
+	const auto seed = std::atoll(argv[1]);
+	auto infinite = Infinite{ seed };
+	auto plain = Infinite{ seed };
+	// (Its borders, as the game fits them (kept in build/tmp/dungeon-sites for these packs) : where its dungeons are, World/Dungeon/Places)
+	auto packs = std::string{ std::getenv("SAD_PACKS") != nullptr ? std::getenv("SAD_PACKS") : "" };
+	std::replace_if(packs.begin(), packs.end(), [](char c) { return !std::isalnum(static_cast<unsigned char>(c)); }, '_');
+	const auto folder = "build/tmp/dungeon-sites/" + std::to_string(seed) + "_" + packs;
+	std::filesystem::create_directories(folder);
+	const auto fitted = borders::LoadOrFit(folder, plain);
 	auto edges = std::unique_ptr<borders::Borders>{};
 	if (fitted) {
 		infinite.setStart(fitted->village);
 		plain.setStart(fitted->village);
 		edges = std::make_unique<borders::Borders>(*fitted, plain.seed());
+		if (BiomeKinds().hasVariants()) {
+			infinite.setLands([&edges](int x, int y) {
+				const auto land = edges->landAt(x, y);
+				return land == borders::Land::Paper ? -1 : static_cast<int>(land);
+			});
+		}
 	}
 	const auto places = dungeon::Places{ plain, edges.get() };
+	const auto ford = dungeon::FindFord(plain, places).value_or(dungeon::Ford{});
+	infinite.setFord(ford.sand);
 	infinite.setMoats([&plain, &places](int rx, int ry) { return dungeon::MoatOf(plain, places, rx, ry); });
+	infinite.setPeaks([&plain, &places](int rx, int ry) { return places.peakOf(plain, rx, ry); });
+	infinite.setLake(places.lake());
+	const auto catalog = dungeon::LoadCatalog("./Data/Dungeons");
 	const auto root = std::string{ argv[3] } + "/Worldgen";
-	auto shapesFile = std::ifstream{ root + "/shapes.txt" };
+	auto shapesFile = ska::Assets::stream(root + "/shapes.txt");
 	const auto shapes = Shapes::Parse(shapesFile);
 	const auto templates = LoadRoomTemplates(root + "/rooms");
 	const auto [vi, vj] = infinite.start();
 	const auto center = infinite.village(vi, vj)->v.center;
 	const auto [hx, hy] = RegionOf(center.first, center.second);
 	const auto around = std::atoi(argv[2]);
-	for (auto ry = hy - around; ry <= hy + around; ry++) {
-		for (auto rx = hx - around; rx <= hx + around; rx++) {
+	std::printf("the start : block %d %d, region %d %d\n", center.first, center.second, hx, hy);
+	const auto only = argc == 6;
+	for (auto ry = only ? std::atoi(argv[5]) : hy - around; ry <= (only ? std::atoi(argv[5]) : hy + around); ry++) {
+		for (auto rx = only ? std::atoi(argv[4]) : hx - around; rx <= (only ? std::atoi(argv[4]) : hx + around); rx++) {
 			auto plan = RegionBuilder{ infinite, rx, ry };
 			auto world = plan.build(shapes, templates);
-			const auto site = dungeon::SiteOf(dungeon::LoadCatalog(SAD_DUNGEONS), infinite, *world, places, rx, ry, { center.first, center.second }, infinite.moatOf(rx, ry),
+			// (Near what : as the game, InfiniteFiles : the island of its moat, the white tower, the end of the way on foot to a cave)
+			const auto moat = infinite.moatOf(rx, ry);
+			const auto white = places.whiteRegion() == std::pair<int, int>{ rx, ry };
+			const auto near = white ? places.white() : moat ? moat : ford.water > 0 && ford.region == std::pair<int, int>{ rx, ry } ? std::optional{ ford.end } : std::nullopt;
+			const auto site = dungeon::SiteOf(catalog, infinite, *world, places, rx, ry, { center.first, center.second }, near,
 				// (As the game : away from the paper, InfiniteFiles AwayFromPaper)
 				[&edges](int x, int y) { return edges == nullptr || edges->paperAt(x + 0.5, y + 0.5) < -6.; });
 			if (!site) {
+				const auto kind = places.at(infinite, rx, ry, { hx, hy });
+				if (kind) {
+					std::printf("region %d %d : no site for its dungeon (kind %d%s)\n", rx, ry, *kind, near ? ", near a block given" : "");
+				}
 				continue;
 			}
 			// (Its levels : its entrance, its champion and its boss as they are fought, their grade added : Floors RoomLevel, ChampionLevel, BossLevel)

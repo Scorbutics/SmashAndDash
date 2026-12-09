@@ -3,6 +3,7 @@
 # and what it does when the player talks to it : the same arguments, "use" first. The game variables of a dungeon :
 # <dungeon>_<what>_<room or door> (over), _keys (small keys held), _bigkey, _champion, _help_<type> (a chromis of a nest helps).
 # A nest : its chromis beaten, it clears the obstacles of its type (even if the team is full) ; a chromis of that type does too.
+Lands = import "wd:Data/World/lands"
 Engine = import "bind:ska.engine"
 Audio = import "bind:game.audio"
 Character = import "bind:game.character"
@@ -443,9 +444,9 @@ finish = function(args: string[]) do
 end
 
 # The places, by their faction (0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees) : outside, in peace, to the player
-OUTSIDE = ["Un atelier sans couleurs, sa porte entrouverte. Quelqu'un peint dans le noir...", "Un arbre immense, creux. Quelque chose bouge à l'intérieur...", "Une forge engloutie. Ses feux brûlent encore...", "Une grotte que la marée découvre. L'eau y chante...", "La Flèche. Là-haut, la foudre tourne en rond..."]
-PEACE = ["L'atelier est en paix. Ses toiles battent", "L'arbre est en paix. Son cœur bat", "La forge est en paix. Ses braises battent", "La grotte est en paix. Ses vagues battent", "La Flèche est en paix. Sa lumière bat"]
-WAKES = ["Une ombre se détache de la toile...", "Le cœur de l'arbre s'éveille...", "Le maître des Forges pose son marteau.", "Les eaux se soulèvent...", "L'air se fige. Tout ce qui est en fer se tourne vers lui."]
+OUTSIDE = Lands.OUTSIDE
+PEACE = Lands.PEACE
+WAKES = Lands.WAKES
 
 # A text of a dungeon : its kind of a pack's (Data/Dungeons/<name>.ini text.<what>=, Map.dungeonTheme), else the game's
 said = function(dungeon: string, what: string, game: string) : string do
@@ -473,8 +474,8 @@ end
 
 # The masterpieces opened by the two small dungeons of their land (the design, "Inside a land" : petit_<land>_<which>, set as their guardian
 # is beaten). The Etudes are passages : their strokes open nothing more
-UNFINISHED = ["Un atelier à peine esquissé : sa porte n'est qu'un trait de crayon.", "Un arbre immense, à peine esquissé : sa porte n'est qu'un trait de crayon.", "Une forge à peine esquissée : sa porte n'est qu'un trait de crayon.", "Une grotte à peine esquissée : son entrée n'est qu'un trait de crayon."]
-NEIGHBOURS = ["des Pinceaux", "des Racines", "des Forges", "des Marées"]
+UNFINISHED = Lands.UNFINISHED
+NEIGHBOURS = Lands.OF
 
 # The small dungeons of a land done (0 to 2)
 smallsDone = function(land: int) : int do
@@ -491,13 +492,14 @@ end
 
 # Why the entrance stays closed ("" : it is open) : a masterpiece unfinished, until the two small dungeons of its land are done ; the forge,
 # until its faction knows the player (Faction.challenges)
-closed = function(faction: int) : string do
+# ... of that dungeon (a kind of a pack : its text.unfinished)
+closedAt = function(faction: int, dungeon: string) : string do
 	if faction >= 0 && faction < 4 && smallsDone(faction) < 2
 		left = "ses deux petits lieux"
 		if smallsDone(faction) == 1
 			left = "le second de ses petits lieux"
 		end
-		return UNFINISHED[faction] + "¤Il lui manque des couleurs : " + left + ", sur les terres " + NEIGHBOURS[faction] + ", les lui donneraient. Leur lueur en montre le chemin."
+		return said(dungeon, "unfinished", UNFINISHED[faction]) + "¤Il lui manque des couleurs : " + left + ", sur les terres " + NEIGHBOURS[faction] + ", les lui donneraient. Leur lueur en montre le chemin."
 	end
 	if faction != 2 || Carnet.claimed(Faction.Beaten)
 		return ""
@@ -509,6 +511,10 @@ closed = function(faction: int) : string do
 		return "La chaleur te repousse. Il te faudrait un {creature} de niveau " + (Faction.Worthy: string) + " en tête."
 	end
 	return ""
+end
+# (Of the game's masterpiece)
+closed = function(faction: int) : string do
+	return closedAt(faction, "")
 end
 
 # The tower of the storms : nobody's
@@ -692,7 +698,7 @@ use = function(args: string[]) do
 			knock(dungeon)
 			return
 		end
-		why = closed(faction)
+		why = closedAt(faction, dungeon)
 		if why.size() > 0
 			GameDialog.message(why)
 			return

@@ -138,6 +138,7 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Levels/ground.miniska
 	${GAME_ROOT_DIR}/Levels/field.miniska
 	${GAME_ROOT_DIR}/Levels/home.miniska
+	${GAME_ROOT_DIR}/Data/World/lands.miniska
 	${GAME_ROOT_DIR}/Data/Craft/recipes.miniska
 	${GAME_ROOT_DIR}/Levels/material.miniska
 	${GAME_ROOT_DIR}/Levels/loot.miniska
@@ -254,17 +255,17 @@ if(NOT EMSCRIPTEN)
 	add_test(NAME sad_tile_room COMMAND sad_tile_room WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# tools/roof-view : what is seen from the roof of a tower
 	# tools/dungeon-sites : the entrances of the dungeons of a world
-	add_executable(sad_dungeon_sites ${GAME_ROOT_DIR}/tests/dungeon/Sites.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	add_executable(sad_dungeon_sites ${GAME_ROOT_DIR}/tests/dungeon/Sites.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 	target_include_directories(sad_dungeon_sites PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_dungeon_sites PRIVATE cxx_std_17)
-	target_link_libraries(sad_dungeon_sites Threads::Threads)
+	target_link_libraries(sad_dungeon_sites skabase Threads::Threads)
 	target_compile_definitions(sad_dungeon_sites PRIVATE SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")
 
 	# tools/border-lab : the borders of the painted world (World/Borders), without the game
-	add_executable(sad_border_lab ${GAME_ROOT_DIR}/tests/borders/BorderLab.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	add_executable(sad_border_lab ${GAME_ROOT_DIR}/tests/borders/BorderLab.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 	target_include_directories(sad_border_lab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_border_lab PRIVATE cxx_std_17)
-	target_link_libraries(sad_border_lab Threads::Threads)
+	target_link_libraries(sad_border_lab skabase Threads::Threads)
 	add_test(NAME sad_borders COMMAND sad_border_lab test 1 24 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# The puzzle of each Etude (closed as found, crossed by its seasons and its lever, open once done), 8 worlds : about 30 s
 	add_test(NAME sad_etudes COMMAND sad_border_lab etudes 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
@@ -274,10 +275,10 @@ if(NOT EMSCRIPTEN)
 	target_compile_features(sad_biome_lab PRIVATE cxx_std_17)
 	target_link_libraries(sad_biome_lab skalang_bytecode_interpreter skalang_bytecode_generator skalang skalog skabase Threads::Threads)
 	add_test(NAME sad_biomes COMMAND sad_biome_lab test WORKING_DIRECTORY ${GAME_ROOT_DIR})
-	add_executable(sad_route_lab ${GAME_ROOT_DIR}/tests/route/RouteLab.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	add_executable(sad_route_lab ${GAME_ROOT_DIR}/tests/route/RouteLab.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 	target_include_directories(sad_route_lab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_route_lab PRIVATE cxx_std_17)
-	target_link_libraries(sad_route_lab Threads::Threads)
+	target_link_libraries(sad_route_lab skabase Threads::Threads)
 	target_compile_definitions(sad_route_lab PRIVATE SAD_RESOURCES="${GAME_ROOT_DIR}/Resources" SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")
 	add_test(NAME sad_route COMMAND sad_route_lab test 1 24 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 

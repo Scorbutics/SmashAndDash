@@ -17,6 +17,8 @@ namespace dungeon {
 		std::vector<Theme> variants;
 		// The theme of the dungeon of a region of the Beyond of that faction : a kind of a pack by its share (drawn from the region), else none
 		const Theme* variantOf(int faction, int rx, int ry, std::int64_t seed) const;
+		// The masterpiece of the land of that faction when a kind of a pack takes its place (masterpiece=true), else none
+		const Theme* masterpieceOf(int faction) const;
 	};
 	// "folder" : Data/Dungeons. Throws (the file, the line) on a missing file, an unknown or a missing key, a value that cannot be used
 	Catalog LoadCatalog(const std::string& folder);

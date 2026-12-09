@@ -11,7 +11,8 @@ their order), each puzzle it adds (its Data/Dungeons/puzzles/<name>.ini) :
   named : drawn in the rooms of the keys.
 
 And its other scripts : its hooks of the regions (Data/World/regions/*.miniska, SCRIPTING.md "The hooks of the regions") compile with no function
-of the game (pure : the generator runs them with no engine, in the web worker too), the scripts of its Levels compile against the templates ;
+of the game (pure : the generator runs them with no engine, in the web worker too), the scripts of its Levels and of its Data compile against
+the templates, and a script of the game's data it replaces (Data/World/lands.miniska...) leaves the game's scripts that import it compiling ;
 its structures (SCRIPTING.md "The structures of the packs") have their drawings, of their size, and their rooms ; its kinds of dungeons
 their tileset and landmark, its abilities their script, sprite and tool.
 
@@ -145,6 +146,19 @@ def main():
                 continue
             puzzles = {os.path.splitext(os.path.basename(p))[0] for p in glob.glob(f"{ROOT}/{folder}/Data/Dungeons/puzzles/*.ini")}
             others = [(p, ["--module"], "a hook of the regions") for p in sorted(glob.glob(f"{ROOT}/{folder}/Data/World/regions/*.miniska"))]
+            # (The data a pack replaces as scripts : Data/World/lands.miniska, the recipes... compiled against the templates)
+            for path in sorted(glob.glob(f"{ROOT}/{folder}/Data/**/*.miniska", recursive=True)):
+                if "/Data/World/regions/" in path:
+                    continue
+                kind = lambda script: bind if "\nrun = function(" in "\n" + open(script, encoding="utf-8").read() else ["--module", *bind]
+                others.append((path, kind(path), "a script of its data"))
+                # (One the base has, replaced : the base's scripts that import it, over the pack, still compile)
+                relative = os.path.relpath(path, f"{ROOT}/{folder}")
+                if os.path.exists(f"{ROOT}/{relative}"):
+                    wanted = f'import "wd:{os.path.splitext(relative)[0]}"'
+                    for user in sorted(glob.glob(f"{ROOT}/Levels/**/*.miniska", recursive=True) + glob.glob(f"{ROOT}/Data/**/*.miniska", recursive=True)):
+                        if wanted in open(user, encoding="utf-8").read():
+                            others.append((user, kind(user), f"a script of the game over its {relative} :"))
             for path in sorted(glob.glob(f"{ROOT}/{folder}/Levels/**/*.miniska", recursive=True)):
                 relative = os.path.relpath(path, f"{ROOT}/{folder}/Levels/puzzles")
                 if relative.startswith("..") or os.path.splitext(os.path.basename(path))[0] not in puzzles:

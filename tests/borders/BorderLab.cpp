@@ -9,6 +9,8 @@
 //   sad_border_lab etudes <first> <last>           the puzzle of each Etude of each world (Borders::etudeCell), on foot from the landing of a side to the
 //                                                  other's : closed as it is found, crossed by changing its season (one of its two, on a landing or its
 //                                                  crest) and its lever (the basin of the dam, the fire of the kiln), open both ways once done ; exit 1 if not
+#include "Game/Packs/Packs.h"
+#include "Game/Gameplay/World/Generation/Biomes.h"
 #include <algorithm>
 #include <array>
 #include <optional>
@@ -547,6 +549,15 @@ namespace {
 
 int main(int argc, char** argv) {
 	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
+	// (SAD_PACKS : their world, laid over the data as the game lays them : their biomes move the lands, the places ; from the folder of the game)
+	if (std::getenv("SAD_PACKS") != nullptr && mode != "test") {
+		auto errors = std::vector<std::string>{};
+		packs::Use(errors);
+		for (const auto& error : errors) {
+			std::fprintf(stderr, "%s\n", error.c_str());
+		}
+		worldgen::UseBiomes("./Data/World/biomes.ini");
+	}
 	if ((mode == "check" || mode == "test") && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
 		return Checks(std::atoll(argv[2]), std::atoll(argv[3]), jobs, mode == "test");

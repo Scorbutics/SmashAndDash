@@ -10,6 +10,7 @@
 # All of it is Carnet.claim : saved at once. Before the first chromis the team is empty, but in the fight of a lesson (a chromis
 # lent : a game stopped then is cleaned when the room or the chunk comes back). depart_pinceau : the trainer has its brush ;
 # depart_fini : its Carnet (TrainerThings.h)
+Lands = import "wd:Data/World/lands"
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
@@ -30,7 +31,7 @@ Roles = import "wd:Data/Roster/roles"
 SPECIES = Roles.STARTERS
 TINTS = [2, 0, 3, 1]
 LESSONS = ["depart_pinceau", "depart_filet", "depart_poing", "depart_soin"]
-MASTERS = ["La maîtresse des Pinceaux", "Le maître des Racines", "Le maître d'armes des Forges", "La maîtresse des Marées"]
+MASTERS = Lands.MASTERS
 Opened = "depart_ouvert"
 Over = "depart_fini"
 Chosen = "depart_choix_"

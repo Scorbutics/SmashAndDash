@@ -1,12 +1,13 @@
 # The marks of the carnet de route (Data/Ui/menu.miniska routePage) : what the player found on the map, named. Map.journeyMarks gives only what
 # was found (a painted cell by it : Chunks/Journey JourneyMarks), a line "<px> <py> <what>" each ; here, what each is called, its little picture,
 # done or not. A kind not named here is not shown.
+Lands = import "wd:Data/World/lands"
 Engine = import "bind:ska.engine"
 Carnet = import "bind:game.carnet"
 Envoys = import "wd:Levels/envoys"
 
 # The lands (World/Borders Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
-LANDS = ["Les Pinceaux", "Les Racines", "Les Forges", "Les Marées", "La Vallée", "L'Au-delà"]
+LANDS = Lands.NAMES
 # The Etudes (borders::Etude : 1 the dam .. 6 the amphora)
 ETUDES = ["", "Le Barrage", "Le Four à charbon", "La Grotte hantée", "La Galerie engloutie", "L'Herbier", "L'Amphore"]
 # The landmarks (<world>/w_<kind>_... .landmark) : their kind, their name, the size of their picture on the map (its proportions :

@@ -1,22 +1,16 @@
 # The hints of the world, never an arrow (the signs : Levels/sign.miniska ; the doors of the masterpieces : Levels/dungeon.miniska ; the stones
 # of the crossings : Levels/crossing.miniska) : the point of the compass, about how far, what lies beyond. The Etudes : Map.etudes (World/Borders).
+Lands = import "wd:Data/World/lands"
 Engine = import "bind:ska.engine"
 Carnet = import "bind:game.carnet"
 Map = import "bind:game.map"
 
 # The lands (World/Borders Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
-LANDS = ["les Pinceaux", "les Racines", "les Forges", "les Marées", "la vallée", "l'Au-delà"]
+LANDS = Lands.THE
 # The kinds of the Etudes (borders::Etude : 1 the dam .. 6 the amphora)
 ETUDES = ["", "un barrage", "un four à charbon", "une grotte hantée", "une galerie engloutie", "un herbier", "une amphore"]
 # What each land holds (its masterpiece, its Croquis, its Etudes : never the season it needs)
-HOLDS = [
-	"On dit que les Pinceaux y gardent leur Atelier, inachevé, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.",
-	"On dit que les Racines y prennent leur source, que leur Arbre se dresse dans la vallée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.",
-	"On dit que les Forges y cachent leur Forge, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.",
-	"On dit que les Marées y gardent leur Grotte, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.",
-	"La vallée, où tout a commencé : l'atelier, le premier croquis, l'Arbre des Racines.",
-	"L'Au-delà : rien n'y est encore tout à fait dessiné. Des îles blanches, des tours, un lac gelé, dit-on."
-]
+HOLDS = Lands.HOLDS
 
 # The colour of each season, in a sentence (Levels/season.miniska : 0 spring .. 3 winter)
 COLOURS = ["du printemps", "de l'été", "de l'automne", "de l'hiver"]

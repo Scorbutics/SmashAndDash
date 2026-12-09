@@ -88,8 +88,13 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	const auto cy = FloorDiv(site.y, Chunk);
 	site.place.first = home;
 	site.place.theme = catalog.of(*kind);
-	// (In the Beyond, a kind of a pack may take the place of the one it is like : not the Tree of the start, a tower, a masterpiece of a land)
-	if (!home && !tower && !places.landOf(rx, ry)) {
+	// (In the Beyond, a kind of a pack may take the place of the one it is like, by its share ; the masterpiece of a land (the Tree of the
+	// start : the arbre's), the one of masterpiece=true ; never a tower)
+	if (!tower && (home || places.landOf(rx, ry))) {
+		if (const auto* masterpiece = catalog.masterpieceOf(*kind)) {
+			site.place.theme = *masterpiece;
+		}
+	} else if (!tower) {
 		if (const auto* variant = catalog.variantOf(*kind, rx, ry, seed)) {
 			site.place.theme = *variant;
 		}

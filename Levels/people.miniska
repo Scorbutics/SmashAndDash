@@ -6,6 +6,7 @@
 # The game starts it when a chunk comes (as Levels/faction.miniska) : arrive, <map>, <x>, <y>, ... ; when a room comes : room,
 # <w_room_<door x>_<door y>>, <its kind : house, center, rest, atelier> ;
 # talked to : talk, <role>, <x>, <y>, <roll> (x, y : where it stands in the world ; a resident : the door of its house).
+Lands = import "wd:Data/World/lands"
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
@@ -67,14 +68,7 @@ ROAD = [
 	"J'ai vu des tours au loin, dans l'Au-delà. Personne n'ose y monter."
 ]
 # What anyone says of its land (World/Borders Land)
-LAND = [
-	"Ici, chez les Pinceaux, on dit que tout se peint, même le vent.",
-	"Les Racines écoutent tout ce qui pousse. Les arbres d'ici en savent long.",
-	"Chez les Forges, la pierre et le feu ne mentent pas.",
-	"Les Marées vont et viennent. L'eau finit toujours par passer.",
-	"La vallée, c'est là où tout a commencé.",
-	"L'Au-delà... rien n'y est tout à fait dessiné. Je n'aime pas trop ça."
-]
+LAND = Lands.SAYINGS
 
 # The note of the last hint given (Levels/notes.miniska : written down in the Carnet when it is told)
 told = ""

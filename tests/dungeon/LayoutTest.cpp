@@ -123,7 +123,9 @@ static void CheckPackKinds() {
 	Expect(catalog.variants.size() == 1, "one kind of the sample pack");
 	const auto& barrow = catalog.variants.front();
 	Expect(barrow.variant == "tumulus" && barrow.kind == "grotte" && barrow.faction == 3 && barrow.chipset == "tumulus" && barrow.share == 50
-		&& barrow.name == "Le Tumulus", "the barrow : like the grotte, its own chipset, half the grottes of the Beyond");
+		&& barrow.name == "Le Tumulus" && barrow.masterpiece, "the barrow : like the grotte, its own chipset, half the grottes of the Beyond, a masterpiece");
+	Expect(catalog.masterpieceOf(3) == &barrow && catalog.masterpieceOf(1) == nullptr && catalog.masterpieceOf(0) == nullptr,
+		"the barrow : the masterpiece of the Marees, the others the game's");
 	Expect(dungeon::IsAbility("moss") && dungeon::HelperOf("moss") == "grass" && dungeon::PackAbilityOf("moss")->sprite == 1300
 		&& dungeon::PackAbilityOf("moss")->tool == 300, "the moss : an ability, its nest the grass's, its sprite, its tool");
 	// Half the grottes of the Beyond, none of the others
@@ -169,7 +171,18 @@ static void CheckPackKinds() {
 		return std::string{};
 	};
 	Expect(replaced("tumulus.ini", "like=grotte", "like=fleche").find("like=") != std::string::npos, "a kind like the tower");
-	Expect(replaced("tumulus.ini", "share=50", "share=0").find("share=") != std::string::npos, "a share of 0");
+	Expect(replaced("tumulus.ini", "share=50", "share=0").empty(), "a share of 0 : only its masterpiece");
+	Expect(replaced("tumulus.ini", "share=50\nmasterpiece=true", "share=0\nmasterpiece=false").find("share=") != std::string::npos, "a share of 0, no masterpiece");
+	Expect(replaced("tumulus.ini", "masterpiece=true", "masterpiece=yes").find("masterpiece=true or false") != std::string::npos, "masterpiece=yes");
+	laid("", "");
+	std::filesystem::copy_file(folder / "tumulus.ini", folder / "cairn.ini");
+	text = {};
+	try {
+		dungeon::LoadCatalog(folder.string());
+	} catch (const std::runtime_error& e) {
+		text = e.what();
+	}
+	Expect(text.find("already the masterpiece") != std::string::npos, "two masterpieces of the grotte : " + text);
 	Expect(replaced("tumulus.ini", "abilities=moss", "abilities=mos").find("mos is not one") != std::string::npos, "an ability unknown");
 	Expect(replaced("abilities/moss.ini", "type=grass", "type=wood").find("no nest") != std::string::npos, "an ability whose type has no nest");
 	// (The base again : no ability of a pack)

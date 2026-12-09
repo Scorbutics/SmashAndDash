@@ -2,13 +2,11 @@
 # 3 the grotto of the Marees ; their names as in Data/Dungeons/<kind>.ini) : the banner as the trainer enters one, then each floor
 # (Map.title : Levels/dungeon.miniska, Levels/teleport.miniska ; the stairs of a masterpiece carry its faction and the floor they lead to,
 # World/Dungeon/Floors)
+Lands = import "wd:Data/World/lands"
 Map = import "bind:game.map"
 
-NAMES = ["L'Atelier sans couleurs", "L'Arbre creux", "La Forge engloutie", "La Grotte des marées"]
-FLOORS = [["L'Antichambre", "La Salle des esquisses", "La Galerie", "Les Combles", "La Verrière"],
-	["Les Racines", "Le Tronc", "Le Cœur du bois", "Les Branches", "La Canopée"],
-	["Le Seuil", "Les Soufflets", "La Fonderie", "Le Creuset", "La Gueule du feu"],
-	["La Grève", "Les Bassins", "La Nef", "Les Profondeurs", "L'Œil de la marée"]]
+NAMES = Lands.MASTERPIECES
+FLOORS = Lands.FLOORS
 ORDINALS = ["Premier étage", "Deuxième étage", "Troisième étage", "Quatrième étage", "Cinquième étage"]
 
 # The line under the name of a floor ("" : no such floor)

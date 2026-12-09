@@ -1,12 +1,13 @@
 # The envoys of the factions (Levels/faction.miniska) : where the nearest one not done yet stands (Map.envoyAt : the middle of its chunk),
 # told in words, never an arrow (the point of the compass, about how far) : by an envoy done (the next one), the first villager of a village (a
 # near one), a traveller (Levels/people.miniska) ; written down in the Carnet (Levels/notes.miniska : envoye_<chunk x>_<chunk y>).
+Lands = import "wd:Data/World/lands"
 Carnet = import "bind:game.carnet"
 Map = import "bind:game.map"
 Hints = import "wd:Levels/hints"
 
 # Who they are (Levels/faction.miniska NAMES), after "un envoyé"
-OF = ["des Pinceaux", "des Racines", "des Forges", "des Marées"]
+OF = Lands.OF
 Region = 320
 Chunk = 40
 # The tasks of an envoy (Levels/faction.miniska Tasks)

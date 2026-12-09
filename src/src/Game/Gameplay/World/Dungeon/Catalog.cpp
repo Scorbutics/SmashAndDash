@@ -152,6 +152,11 @@ namespace {
 				theme.kind = value;
 			} else if (pack && key == "share") {
 				theme.share = Number(value);
+			} else if (pack && key == "masterpiece") {
+				if (value != "true" && value != "false") {
+					throw std::invalid_argument{ "masterpiece=true or false" };
+				}
+				theme.masterpiece = value == "true";
 			} else if (pack && key.rfind("text.", 0) == 0) {
 				// (Its texts : Map.themeText, Levels/dungeon.miniska)
 			} else {
@@ -253,10 +258,13 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 		if (like < 0 || like == 4) {
 			throw std::runtime_error{ path + " : like=<kind> : atelier, arbre, forge, grotte (a kind of the Beyond)" };
 		}
-		if (theme.share <= 0 || theme.share > 100) {
-			throw std::runtime_error{ path + " : share= the dungeons of its kind in the Beyond it takes, 1 .. 100 (percent)" };
+		if (theme.share < 0 || theme.share > 100 || (theme.share == 0 && !theme.masterpiece)) {
+			throw std::runtime_error{ path + " : share= the dungeons of its kind in the Beyond it takes, 1 .. 100 (percent ; 0 : only its masterpiece, masterpiece=true)" };
 		}
 		theme.faction = like;
+		if (theme.masterpiece && catalog.masterpieceOf(like) != nullptr) {
+			throw std::runtime_error{ path + " : masterpiece=true : " + catalog.masterpieceOf(like)->variant + " is already the masterpiece of " + theme.kind };
+		}
 		if (theme.chipset.empty()) {
 			theme.chipset = theme.variant;
 		}
@@ -277,6 +285,15 @@ const dungeon::Theme* dungeon::Catalog::variantOf(const int faction, const int r
 			return &theme;
 		}
 		roll -= theme.share;
+	}
+	return nullptr;
+}
+
+const dungeon::Theme* dungeon::Catalog::masterpieceOf(const int faction) const {
+	for (const auto& theme : variants) {
+		if (theme.faction == faction && theme.masterpiece) {
+			return &theme;
+		}
 	}
 	return nullptr;
 }

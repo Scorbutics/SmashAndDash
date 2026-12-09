@@ -8,6 +8,8 @@
 //   sad_route_lab climbs <first> <last> [jobs]  the peaks of each world (each land's, the Beyond's of the square of the start) : the fewest terraces
 //                                               climbed from the edge of its region to its summit (the dabs it takes : the palette does not refill
 //                                               there ; walking, the stairs and the drops cost nothing), its region built as the game builds it
+#include "Game/Packs/Packs.h"
+#include "Game/Gameplay/World/Generation/Biomes.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -500,6 +502,15 @@ namespace {
 
 int main(int argc, char** argv) {
 	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
+	// (SAD_PACKS : their world, laid over the data as the game lays them : their biomes move the lands, the places ; from the folder of the game)
+	if (std::getenv("SAD_PACKS") != nullptr && mode != "test") {
+		auto errors = std::vector<std::string>{};
+		packs::Use(errors);
+		for (const auto& error : errors) {
+			std::fprintf(stderr, "%s\n", error.c_str());
+		}
+		worldgen::UseBiomes("./Data/World/biomes.ini");
+	}
 	if ((mode == "check" || mode == "test") && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
 		return Checks(std::atoll(argv[2]), std::atoll(argv[3]), jobs, mode == "test");

@@ -1,3 +1,4 @@
 #!/bin/sh
-# tools/dungeon-sites [seed] [regions] : what stands around the entrances of the dungeons of a world, before and after the place is cleared
-cd "$(dirname "$0")/.." && exec build/bin/sad_dungeon_sites "${1:-7}" "${2:-2}" Resources
+# tools/dungeon-sites [seed] [regions] [rx ry] : what stands around the entrances of the dungeons of a world, before and after the place is
+# cleared (the world as the game makes it ; SAD_PACKS laid over the data ; rx ry : that region only ; a region whose dungeon finds no site said)
+cd "$(dirname "$0")/.." && exec build/bin/sad_dungeon_sites "${1:-7}" "${2:-2}" Resources $3 $4
