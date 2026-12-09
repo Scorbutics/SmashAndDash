@@ -1,5 +1,5 @@
 // The line of Blairot (2041 Blairot, 2042 Blairaud) : a badger whose fur is the bristles of a shaving brush (a "blaireau" in
-// French, both). A low grey body, its face white with two black stripes over the eyes, its tail a shaving brush (a handle of
+// French, both). A low grey body, its face white with two black stripes over the crown, behind the eyes, its tail a shaving brush (a handle of
 // horn, a tuft) ; the second bigger, a crest of bristles down its back, its face striped by strokes of ink. It trots. (Not a
 // scene : the pipeline renders the numbered ones.)
 //   spec : { colors: { fur, belly, face, stripe, handle, tuft, feet, ink }, k, crest }
@@ -42,12 +42,12 @@ export function buildBadger(THREE, S, spec) {
 	nose.position.set(0, -0.02 * k, 0.185 * k);
 	head.add(nose);
 	for (const side of [-1, 1]) {
-		const stripe = S.box(0.05 * k, 0.012, 0.24 * k, C.stripe, 0.4);
-		stripe.position.set(side * 0.065 * k, 0.1 * k, 0.02 * k);
-		stripe.rotation.x = 0.1;
+		// On the crown and the cheeks, behind the eyes : the face stays white around them
+		const stripe = S.box(0.045 * k, 0.012, 0.15 * k, C.stripe, 0.4);
+		stripe.position.set(side * 0.07 * k, 0.1 * k, -0.035 * k);
 		head.add(stripe);
-		const side2 = S.box(0.012, 0.1 * k, 0.16 * k, C.stripe, 0.4);
-		side2.position.set(side * 0.131 * k, 0.03 * k, 0.0);
+		const side2 = S.box(0.012, 0.08 * k, 0.1 * k, C.stripe, 0.4);
+		side2.position.set(side * 0.131 * k, 0.04 * k, -0.05 * k);
 		head.add(side2);
 		const ear = S.blob(0.035 * k, 0.03 * k, 0.02 * k, C.stripe);
 		ear.position.set(side * 0.1 * k, 0.1 * k, -0.08 * k);
