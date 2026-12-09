@@ -254,10 +254,29 @@ static void CheckPackKinds() {
 	Expect(!dungeon::IsAbility("moss") && Dungeons().variants.empty(), "the base : no kind nor ability of a pack");
 }
 
+// The file of a dungeon outdoors (<id>.landmark : "<x> <y> [<theme>] [land=<land>]") and the land it belongs to
+static void CheckLandmarks() {
+	const auto read = [](const std::string& text) {
+		auto in = std::istringstream{ text };
+		return dungeon::ReadLandmark(in);
+	};
+	const auto base = read("10 20\n");
+	Expect(base && base->x == 10 && base->y == 20 && base->theme.empty() && base->land == -1, "a landmark of the base");
+	Expect(base && dungeon::LandOfKind("forge", *base) == 2 && dungeon::LandOfKind("fleche", *base) == -1, "the land of a kind of the base");
+	const auto variant = read("1 2 tumulus\n");
+	Expect(variant && variant->theme == "tumulus" && dungeon::LandOfKind("grotte", *variant) == 3, "a kind of a pack : its theme, the land of its like");
+	const auto borrowed = read("1 2 land=4\n");
+	Expect(borrowed && borrowed->theme.empty() && dungeon::LandOfKind("arbre", *borrowed) == 4, "a land borrowing a kind : its own number, no theme");
+	const auto both = read("1 2 tumulus land=5\n");
+	Expect(both && both->theme == "tumulus" && dungeon::LandOfKind("grotte", *both) == 5, "a kind of a pack in a land borrowing it");
+	Expect(!read("nothing"), "not a landmark");
+}
+
 int main(int argc, char** argv) {
 	CheckSpecies();
 	CheckErrors();
 	CheckPackKinds();
+	CheckLandmarks();
 	const auto theme = Dungeons().of(1);
 	// rooms <faction> <seed> : its floors, a letter a block
 	if (argc == 4 && std::string{ argv[1] } == "rooms") {

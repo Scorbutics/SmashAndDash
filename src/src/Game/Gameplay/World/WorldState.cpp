@@ -520,7 +520,16 @@ bool WorldState::afloat() {
 }
 
 bool WorldState::boating() {
-	return afloat() && m_carnet.claimed("rang_3_2");
+	// (The second rank of a land of the sea, the base's Marees : its boat)
+	if (!afloat()) {
+		return false;
+	}
+	for (auto land = 0; land < borders::LandCount(); land++) {
+		if (borders::Like(land) == 3 && m_carnet.claimed("rang_" + std::to_string(land) + "_2")) {
+			return true;
+		}
+	}
+	return false;
 }
 
 namespace {
@@ -1026,8 +1035,8 @@ void WorldState::updateEndurance(const unsigned int ellapsedTime) {
 	for (auto season = 0; season < 4; season++) {
 		tints += m_carnet.claimed("teinte_" + std::to_string(season)) ? 1 : 0;
 	}
-	// (And one for each canvas of a painter's camp finished : Levels/camp.miniska, palette_<land> ; the valley's, 4)
-	for (auto land = 0; land < 5; land++) {
+	// (And one for each canvas of a painter's camp finished : Levels/camp.miniska, palette_<land> ; the valley's, the number after the lands)
+	for (auto land = 0; land <= borders::LandCount(); land++) {
 		tints += m_carnet.claimed("palette_" + std::to_string(land)) ? 1 : 0;
 		// (And one for each castle's guardian beaten : Levels/structure.miniska)
 		tints += m_carnet.claimed("palette_chateau_" + std::to_string(land)) ? 1 : 0;

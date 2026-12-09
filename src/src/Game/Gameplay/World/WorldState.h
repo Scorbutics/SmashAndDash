@@ -517,7 +517,8 @@ public:
 private:
 	// The levels more of a land (borders::Land), cached by the masterpieces done (harder)
 	int harderIn(int land);
-	std::array<int, 5> m_harderLevels{ -1, -1, -1, -1, -1 };
+	// (By the count of lands done, 0 to all of them)
+	std::array<int, borders::MaxLands + 1> m_harderLevels = [] { auto a = std::array<int, borders::MaxLands + 1>{}; a.fill(-1); return a; }();
 	std::unique_ptr<WorldStreamer> m_streamer;
 	std::unique_ptr<WildSpawner> m_wildlife;
 	std::map<std::string, std::map<std::pair<int, int>, int>> m_paperBlocks;

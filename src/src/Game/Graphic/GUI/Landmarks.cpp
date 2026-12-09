@@ -8,6 +8,7 @@
 #include "Core/Priorized.h"
 #include "Graphic/System/CameraSystem.h"
 #include "../../Gameplay/Data/SavePaths.h"
+#include "../../Gameplay/World/Dungeon/Layout.h"
 #include "../../Gameplay/World/WorldState.h"
 #include "../../Gameplay/World/WorldStreamer.h"
 #include "../../Utils/IDs.h"
@@ -29,16 +30,6 @@ namespace {
 		// (The crevasse of an ice cave too : found by walking the massif)
 		return kind == "poste" || kind == "campement" || kind == "chateau" || kind == "mine" || kind == "tour" || kind == "champignons" || kind == "epave" || kind == "serre"
 			|| kind == "glace";
-	}
-	// The faction of a kind of masterpiece (borders::Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees), -1 : none
-	int FactionOf(const std::string& kind) {
-		constexpr const char* Kinds[] = { "atelier", "arbre", "forge", "grotte" };
-		for (auto k = 0; k < 4; k++) {
-			if (kind == Kinds[k]) {
-				return k;
-			}
-		}
-		return -1;
 	}
 }
 
@@ -67,8 +58,10 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 			auto landmark = Landmark{};
 			landmark.id = entry.path().stem().string();
 			auto in = ska::Assets::stream(entry.path());
-			if (in >> landmark.x >> landmark.y) {
-				in >> landmark.theme;
+			if (const auto file = dungeon::ReadLandmark(in)) {
+				landmark.x = file->x;
+				landmark.y = file->y;
+				landmark.theme = file->theme;
 				const auto variable = [this](const std::string& v) { return m_worldState.getSaveGame().getGameVariable(v); };
 				landmark.over = variable(landmark.id + "_done") != 0;
 				// (The Croquis of a land : its light once that land is open, Levels/croquis.miniska, crossing.miniska)
@@ -81,7 +74,7 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 					landmark.over = landmark.over || variable("tour_blanche") == 0;
 				}
 				// (A masterpiece : its sketch until the two small dungeons of its land are done, Levels/dungeon.miniska petit_<land>_<which>)
-				if (const auto faction = FactionOf(Kind(landmark.id)); faction >= 0 && !Small(landmark.id)) {
+				if (const auto faction = dungeon::LandOfKind(Kind(landmark.id), *file); faction >= 0 && !Small(landmark.id)) {
 					const auto f = std::to_string(faction);
 					landmark.strokes = (variable("petit_" + f + "_0") != 0 ? 1 : 0) + (variable("petit_" + f + "_1") != 0 ? 1 : 0);
 				}

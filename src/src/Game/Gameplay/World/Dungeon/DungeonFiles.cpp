@@ -365,7 +365,13 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 	{
 		auto landmark = std::ofstream{ fs::path{ folder } / (site.place.id + ".landmark") };
 		// (A kind of a pack : its name, its picture Menu/landmarks/<name>.png, its texts : Map.dungeonTheme)
-		landmark << site.x << " " << site.y << (site.place.theme.variant.empty() ? "" : " " + site.place.theme.variant) << "\n";
+		landmark << site.x << " " << site.y << (site.place.theme.variant.empty() ? "" : " " + site.place.theme.variant);
+		// (A land that borrows the kind of another : its own number, the base's never)
+		const auto faction = site.place.theme.faction;
+		if (faction >= 0 && faction < borders::LandCount() && borders::Like(faction) != faction) {
+			landmark << " land=" << faction;
+		}
+		landmark << "\n";
 	}
 	// (An ice cave : where a fall into a crevasse of its massif lands, its first floor, 2 blocks further in than where its door leads (not on
 	// its way out, stepped on at once) : <id>.entry, WorldStreamer)
@@ -489,3 +495,4 @@ void dungeon::AddEntrance(const Site& site, const std::string& folder, const int
 	out << site.place.x << " " << site.place.y - 1 << " 0 Levels/dungeon.miniska, place, entrance, " << site.x << ", " << site.y << ", " << site.place.id << ", 0, "
 		<< site.place.id << "_0, " << sx << ", " << sy << ", " << site.place.theme.faction << (site.place.small >= 0 ? ", " + std::to_string(site.place.small) : std::string{}) << "\n";
 }
+

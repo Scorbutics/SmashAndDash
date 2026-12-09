@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <map>
+#include <istream>
 #include <string>
 #include <vector>
 #include "../Borders/Lands.h"
@@ -68,6 +69,18 @@ namespace dungeon {
 	constexpr int Factions = 5;
 	// The kind of the theme of a base faction : the workshop, the tree, the forge, the sea cave, the tower
 	const char* KindOf(int faction);
+	// The file of a dungeon <world>/<id>.landmark (DungeonFiles Write) : "<x> <y> [<theme>] [land=<land>]" : the kind of a pack it is (Data/Dungeons/<theme>.ini), the land it
+	// belongs to when it is not that of its kind (a land of a pack borrowing a kind of the base : its LIKE)
+	struct Landmark {
+		int x = 0;
+		int y = 0;
+		std::string theme;
+		int land = -1;
+	};
+	std::optional<Landmark> ReadLandmark(std::istream& in);
+	// The land of a dungeon of the kind "kind" (w_<kind>_...) : its landmark's when it says one, else the faction of the base of that kind
+	// (atelier, arbre, forge, grotte : 0 to 3), -1 : none
+	int LandOfKind(const std::string& kind, const Landmark& landmark);
 
 	// What a theme asks for : its types of obstacles, its size ; its content is data (Catalog.h)
 	// A puzzle of the rooms (Data/Dungeons/puzzles/<name>.ini, a pack adds its own : the folder is merged) : its rules

@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <mutex>
 #include "Layout.h"
 #include <algorithm>
@@ -529,4 +530,33 @@ std::string dungeon::Draw(const Layout& layout) {
 		}
 	}
 	return out.str();
+}
+
+std::optional<dungeon::Landmark> dungeon::ReadLandmark(std::istream& in) {
+	auto landmark = Landmark{};
+	if (!(in >> landmark.x >> landmark.y)) {
+		return std::nullopt;
+	}
+	auto word = std::string{};
+	while (in >> word) {
+		if (word.rfind("land=", 0) == 0) {
+			landmark.land = std::atoi(word.c_str() + 5);
+		} else if (landmark.theme.empty()) {
+			landmark.theme = word;
+		}
+	}
+	return landmark;
+}
+
+int dungeon::LandOfKind(const std::string& kind, const Landmark& landmark) {
+	if (landmark.land >= 0) {
+		return landmark.land;
+	}
+	constexpr const char* Kinds[] = { "atelier", "arbre", "forge", "grotte" };
+	for (auto k = 0; k < borders::BaseLands; k++) {
+		if (kind == Kinds[k]) {
+			return k;
+		}
+	}
+	return -1;
 }

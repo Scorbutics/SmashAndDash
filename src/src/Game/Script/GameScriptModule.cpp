@@ -4,6 +4,7 @@
 #include "Game/Gameplay/Mobs/Grade.h"
 #include "Game/Gameplay/World/Generation/InfiniteFiles.h"
 #include "Game/Gameplay/World/Borders/Borders.h"
+#include "Game/Gameplay/World/Dungeon/Layout.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GameScriptModule.h"
 #include "../Audio/Sfx.h"
@@ -772,12 +773,20 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 			id = id.substr(0, id.rfind('_'));
 		}
 		auto in = ska::Assets::stream(WorldDirectory() + id + ".landmark");
-		auto x = 0, y = 0;
-		auto theme = std::string{};
-		if (in >> x >> y) {
-			in >> theme;
+		const auto landmark = dungeon::ReadLandmark(in);
+		return ska::NodeValue{ std::make_shared<std::string>(landmark ? landmark->theme : std::string{}) };
+	});
+	Bind(m_builder, "dungeonLand", [](const std::string& name) {
+		auto id = name;
+		if (!ska::Assets::exists(WorldDirectory() + id + ".landmark") && id.rfind('_') != std::string::npos) {
+			id = id.substr(0, id.rfind('_'));
 		}
-		return ska::NodeValue{ std::make_shared<std::string>(theme) };
+		auto in = ska::Assets::stream(WorldDirectory() + id + ".landmark");
+		const auto landmark = dungeon::ReadLandmark(in);
+		// (Its kind : w_<kind>_...)
+		const auto first = id.find('_'), second = id.find('_', first + 1);
+		const auto kind = first == std::string::npos ? std::string{} : id.substr(first + 1, second == std::string::npos ? std::string::npos : second - first - 1);
+		return static_cast<ska::Integer>(landmark ? dungeon::LandOfKind(kind, *landmark) : -1);
 	});
 	Bind(m_builder, "themeText", [](const std::string& theme, const std::string& key) {
 		auto in = ska::Assets::stream("./Data/Dungeons/" + theme + ".ini");
