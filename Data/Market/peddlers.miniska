@@ -2,6 +2,7 @@
 # buys ; what it says (Levels/peddler.miniska). Kinds : 0 Garance, 1 Anselme, 2 Cuivre, 3 Pépin
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
+Land = import "wd:Data/World/land"
 
 Names = ["Garance", "Anselme", "Cuivre", "Pépin"]
 Garance = 0
@@ -81,7 +82,7 @@ stock = function(kind: int, i: int, j: int, season: int, first: bool) : int[] do
 		end
 	end
 	if kind == Cuivre
-		if Carnet.claimed("rang_2_1")
+		if Land.ranked(2, 1)
 			result = result + 4
 		end
 		if Carnet.claimed("forges_battues")

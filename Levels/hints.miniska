@@ -1,11 +1,13 @@
 # The hints of the world, never an arrow (the signs : Levels/sign.miniska ; the doors of the masterpieces : Levels/dungeon.miniska ; the stones
 # of the crossings : Levels/crossing.miniska) : the point of the compass, about how far, what lies beyond. The Etudes : Map.etudes (World/Borders).
 Lands = import "wd:Data/World/lands"
+Land = import "wd:Data/World/land"
 Engine = import "bind:ska.engine"
 Carnet = import "bind:game.carnet"
 Map = import "bind:game.map"
 
-# The lands (World/Borders Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
+# The lands (World/Borders Land : the lands 0 .. N - 1, the base's 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees ; then the valley,
+# the Beyond : Data/World/land.miniska)
 LANDS = Lands.THE
 # The kinds of the Etudes (borders::Etude : 1 the dam .. 6 the amphora)
 # What each land holds (its masterpiece, its Croquis, its Etudes : never the season it needs)
@@ -13,10 +15,21 @@ HOLDS = Lands.HOLDS
 
 # The colour of each season, in a sentence (Levels/season.miniska : 0 spring .. 3 winter)
 COLOURS = ["du printemps", "de l'été", "de l'automne", "de l'hiver"]
-# The land whose Croquis teaches each season (World/Dungeon/Croquis.cpp, the plans : the Marees spring, the Pinceaux summer, the Forges
-# autumn, the Racines winter)
-TAUGHT = [3, 0, 2, 1]
-Valley = 4
+Valley = Land.valley()
+
+# The land whose Croquis teaches a season (World/Dungeon/Croquis CroquisTeaches : the season of the next land around the valley ; the base's
+# the Marees spring, the Pinceaux summer, the Forges autumn, the Racines winter), -1 : no land needs it
+taught = function(season: int) : int do
+	n = Land.count()
+	for(k = 0
+	 k < n
+	 k = k + 1) do
+		if Land.season(Lands.AROUND[(k + 1) % n]) == season
+			return Lands.AROUND[k]
+		end
+	end
+	return -1
+end
 
 absolute = function(value: int) : int do
 	if value < 0

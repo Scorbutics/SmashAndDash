@@ -34,6 +34,8 @@ SAYINGS = ["Ici, chez les Pinceaux, on dit que tout se peint, même le vent.", "
 
 # The master of each faction, met at the start (Levels/start.miniska)
 MASTERS = ["La maîtresse des Pinceaux", "Le maître des Racines", "La maîtresse des Marées"]
+# The banner of the master at the bottom of each masterpiece, as its fight starts (Data/Battle/steps.miniska)
+BANNERS = ["LE MAÎTRE DE L'ATELIER", "LE CŒUR DE L'ARBRE", "LE MAÎTRE DES MARÉES"]
 # The creed of each faction
 CREEDS = ["Le monde attend ses couleurs. Nous les lui rendons.", "Tout ce qui pousse nous écoute.", "L'eau finit toujours par passer."]
 

@@ -34,7 +34,7 @@ def five(v):
     v['KEYS'].append('brumes'); v['SEASONS'].append(0); v['AROUND'] = [1, 2, 0, 4, 3]; v['LIKE'].append(1)
     for k in ['NAMES', 'THE', 'HOLDS', 'SAYINGS']:
         v[k].insert(4, {'NAMES': 'Les Brumes', 'THE': 'les Brumes', 'HOLDS': "On dit que les Brumes y cachent leur Arbre, qu'un croquis y attend au fond d'un petit lieu.", 'SAYINGS': 'Les Brumes ne disent rien. Elles attendent.'}[k])
-    for k, x in [('OF', 'des Brumes'), ('MASTERS', 'La gardienne des Brumes'), ('CREEDS', 'Ce qui est caché finit par paraître.'), ('MASTERPIECES', "L'Arbre des brumes"),
+    for k, x in [('OF', 'des Brumes'), ('MASTERS', 'La gardienne des Brumes'), ('BANNERS', 'LA GARDIENNE DES BRUMES'), ('CREEDS', 'Ce qui est caché finit par paraître.'), ('MASTERPIECES', "L'Arbre des brumes"),
                  ('UNFINISHED', 'Un arbre dans la brume, à peine esquissé : sa porte n\'est qu\'un trait de crayon.')]:
         v[k].append(x)
     v['FLOORS'].append(["La Lisière", "Le Voile", "Le Cœur gris", "Les Hauteurs", "Le Sommet"])
@@ -43,7 +43,7 @@ def five(v):
 # lands3 : the Pinceaux, the Racines, the Marees (renumbered 0 1 2) ; winter opens no land
 def three(v):
     keep = [0, 1, 3]
-    for k in ['KEYS', 'SEASONS', 'LIKE', 'OF', 'MASTERS', 'CREEDS', 'MASTERPIECES', 'FLOORS', 'UNFINISHED']:
+    for k in ['KEYS', 'SEASONS', 'LIKE', 'OF', 'MASTERS', 'BANNERS', 'CREEDS', 'MASTERPIECES', 'FLOORS', 'UNFINISHED']:
         v[k] = [v[k][i] for i in keep]
     for k in ['NAMES', 'THE', 'HOLDS', 'SAYINGS']:
         v[k] = [v[k][i] for i in keep + [4, 5]]

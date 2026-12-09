@@ -2,7 +2,7 @@
 # neutrals ; World/Generation/InfiniteFiles writes it, its picture near it : Graphic/GUI/Landmarks, Menu/landmarks/poste.png). Its crate, once
 # (poste_<land>) : the material of its land, fibre, and an old map : the carnet de route painted around the small dungeons of its land not done.
 # Map event, the first time its chunk loads : Levels/outpost.miniska, place, <x>, <y>, <land>, <small 0 x>, <small 0 y>, <small 1 x>, <small 1 y>
-# (the places of its small dungeons, Places::smalls ; the valley's, land 4 : the stones of its two ways out nearest to it) ; its crate talked
+# (the places of its small dungeons, Places::smalls ; the valley's, the land after the lands : the stones of its two ways out nearest to it) ; its crate talked
 # to : use, then the same
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
@@ -11,15 +11,24 @@ Map = import "bind:game.map"
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Audio = import "bind:game.audio"
+Land = import "wd:Data/World/land"
 
 # Sprites/Charsets : its crate (pnj916, the chests of the dungeons) ; 921 : nothing drawn, it blocks (the tent of the picture)
 Crate = 916
 Blocks = 921
 # The material of each land (Data/Items : the Pinceaux the raw pigment, the Racines the amber sap, the Forges the ingot of embers, the Marees
 # the pearl of the tides) ; fibre
+# (By the base faction a land is like ; the last one the valley's)
 MATERIALS = [14, 11, 12, 13, 14]
 # The valley's (its land 4, World/Dungeon/Places valleyNeutrals) : its map, the stones of its two ways out nearest to it
-Valley = 4
+Valley = Land.valley()
+
+material = function(land: int) : int do
+	if Land.isLand(land)
+		return MATERIALS[Land.like(land)]
+	end
+	return MATERIALS[4]
+end
 Fiber = 20
 # How far around a small dungeon its map paints (blocks)
 Shown = 14
@@ -56,10 +65,10 @@ use = function(args: string[]) do
 		GameDialog.message("Un vieux poste abandonné. La caisse est vide.")
 		return
 	end
-	Bag.add(MATERIALS[land], 2)
+	Bag.add(material(land), 2)
 	Bag.add(Fiber, 3)
 	Audio.jingle("item")
-	GameDialog.message("Un vieux poste abandonné. Dans la caisse : 2 " + Bag.name(MATERIALS[land]) + ", 3 " + Bag.name(Fiber) + ", et une carte ancienne.")
+	GameDialog.message("Un vieux poste abandonné. Dans la caisse : 2 " + Bag.name(material(land)) + ", 3 " + Bag.name(Fiber) + ", et une carte ancienne.")
 	shown = 0
 	for(w = 0
 	 w < 2

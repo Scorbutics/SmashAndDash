@@ -1,0 +1,37 @@
+# The numbers of the lands for the scripts (Data/World/land.miniska) and what follows from them : the base's four lands give what the
+# scripts gave when they were four by hand (a pack's other count : tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/lands5)
+Test = import "bind:std.native.test"
+Carnet = import "bind:game.carnet"
+Land = import "wd:Data/World/land"
+Hints = import "wd:Levels/hints"
+Dungeon = import "wd:Levels/dungeon"
+Start = import "wd:Levels/start"
+Faction = import "wd:Levels/faction"
+
+run = function(args: string[]) do
+	Test.equal((Land.count(): string) + " " + (Land.valley(): string) + " " + (Land.beyond(): string) + " " + (Land.tower(): string), "4 4 5 4", "four lands, the valley, the Beyond, the tower")
+	Test.equal((Land.isLand(3): string) + " " + (Land.isLand(4): string) + " " + (Land.isLand(-1): string), "true false false", "a land")
+	Test.equal((Land.like(2): string) + " " + (Land.like(4): string), "2 4", "each land is itself ; the tower")
+	Test.equal((Land.season(0): string) + (Land.season(1): string) + (Land.season(2): string) + (Land.season(3): string) + (Land.season(4): string), "2031-1", "the seasons that open them")
+	# (The base's rivals : across, (faction + 2) % 4)
+	Test.equal((Faction.rival(0): string) + (Faction.rival(1): string) + (Faction.rival(2): string) + (Faction.rival(3): string), "2301", "the rivals")
+	# (The land whose Croquis teaches each season, as the table it replaces : the Marees spring, the Pinceaux summer, the Forges autumn, the
+	# Racines winter)
+	Test.equal((Hints.taught(0): string) + (Hints.taught(1): string) + (Hints.taught(2): string) + (Hints.taught(3): string), "3021", "the Croquis of each season")
+	# (The tools of the small dungeons, by 2 x the land + which ; the valley's and the ice cave's none)
+	tools = ""
+	for(small = 0
+	 small < 10
+	 small = small + 1) do
+		tools = tools + (Dungeon.smallTool(small): string) + " "
+	end
+	Test.equal(tools, "53 54 48 51 49 50 18 55 -1 -1 ", "the tools of the small dungeons")
+	Test.equal((Dungeon.ValleySmall: string) + " " + (Dungeon.IceSmall: string) + " " + (Dungeon.Tower: string), "8 9 4", "the valley's, the ice cave's, the tower")
+	# (The masters of the start in a row, their canvases 4 columns apart)
+	Test.equal((Start.columnOf(0): string) + " " + (Start.columnOf(3): string) + " " + (Start.rowOf(3): string) + " " + (Start.rowOf(4): string), "1 13 3 5", "the places of the start")
+	Test.equal((Start.needed(): string), "4", "four lessons")
+	# (A rank of a land like a base faction)
+	Test.equal((Land.ranked(3, 2): string), "false", "no boat yet")
+	Carnet.claim("rang_3_2")
+	Test.equal((Land.ranked(3, 2): string) + " " + Land.rankMark(2, 1), "true rang_2_1", "the boats of the Marees ; the mark of a rank")
+end

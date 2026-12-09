@@ -1,0 +1,99 @@
+# The numbers of the lands for the scripts (SCRIPTING.md "The factions") : how many (Data/World/lands.miniska, a pack's), the valley and the
+# Beyond after them, the base faction each borrows from (LIKE). Not data : a pack replaces lands.miniska, never this.
+Lands = import "wd:Data/World/lands"
+Carnet = import "bind:game.carnet"
+
+# The base's factions, what LIKE names (0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees ; 4 the tower)
+BaseTower = 4
+
+# How many lands (each a faction)
+count = function() : int do
+	return Lands.KEYS.size()
+end
+
+# The valley (a place of the borders : Map.landAt) ; of the dungeons, the tower's faction
+valley = function() : int do
+	return Lands.KEYS.size()
+end
+
+tower = function() : int do
+	return Lands.KEYS.size()
+end
+
+beyond = function() : int do
+	return Lands.KEYS.size() + 1
+end
+
+# A land, a faction (0 .. count() - 1)
+isLand = function(land: int) : bool do
+	return land >= 0 && land < Lands.KEYS.size()
+end
+
+# The base faction a land borrows from (its dungeons, abilities, Croquis, starters...) ; the tower and what is no land : the tower
+like = function(land: int) : int do
+	if isLand(land)
+		return Lands.LIKE[land]
+	end
+	return BaseTower
+end
+
+# The season that opens a land (0 spring .. 3 winter), -1 : none
+season = function(land: int) : int do
+	if isLand(land)
+		return Lands.SEASONS[land]
+	end
+	return -1
+end
+
+# The first land that borrows from the base faction "base", -1 : none
+ofLike = function(base: int) : int do
+	for(land = 0
+	land < Lands.KEYS.size()
+	land = land + 1) do
+		if Lands.LIKE[land] == base
+			return land
+		end
+	end
+	return -1
+end
+
+# A rank of a land like the base faction "base" reached (Levels/faction.miniska : rang_<land>_<rank>) : the boats of the Marees, the wares
+# of the Forges...
+ranked = function(base: int, rank: int) : bool do
+	for(land = 0
+	land < Lands.KEYS.size()
+	land = land + 1) do
+		if Lands.LIKE[land] == base && Carnet.claimed("rang_" + (land: string) + "_" + (rank: string))
+			return true
+		end
+	end
+	return false
+end
+
+# The mark of a rank of the first land like the base faction "base" ("" : none)
+rankMark = function(base: int, rank: int) : string do
+	land = ofLike(base)
+	if land < 0
+		return ""
+	end
+	return "rang_" + (land: string) + "_" + (rank: string)
+end
+
+# Its rival : the land of the rival kind (the base's : across, the Pinceaux and the Forges, the Racines and the Marees), else the land across
+# the ring around the valley (AROUND)
+rival = function(land: int) : int do
+	other = ofLike((like(land) + 2) % 4)
+	if other >= 0 && other != land
+		return other
+	end
+	n = Lands.KEYS.size()
+	at = 0
+	for(k = 0
+	k < n
+	k = k + 1) do
+		if Lands.AROUND[k] == land
+			at = k
+		end
+	end
+	return Lands.AROUND[(at + n / 2) % n]
+end

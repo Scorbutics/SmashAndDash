@@ -4,7 +4,7 @@
 # passage_<k> : 1 + the season ; WorldStreamer reads it as its chunks come) : the one it needs opens it (into the Marees : the summer, its
 # shallow water dries). The generator places them (InfiniteWriter::write) : place, <k>, <side>, <x>, <y>, <tints> (a bit a season) ;
 # talked to : use, <k>, <tints>, <side> (what lies beyond it : its land, what it holds ; the colour it waits for, and where a colour not known
-# is learned : the Croquis of a land, Levels/hints.miniska TAUGHT). The tools : paint, <k>,
+# is learned : the Croquis of a land, Levels/hints.miniska taught). The tools : paint, <k>,
 # <tints>, <season> (as chosen at the stone).
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
@@ -14,6 +14,7 @@ Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Season = import "wd:Levels/season"
 Hints = import "wd:Levels/hints"
+Land = import "wd:Data/World/land"
 Notes = import "wd:Levels/notes"
 Audio = import "bind:game.audio"
 
@@ -79,7 +80,7 @@ paint = function(k: int, tints: int, season: int) do
 			if land == Hints.Valley
 				land = lands[1]
 			end
-			if land >= 0 && land < 4
+			if Land.isLand(land)
 				Engine.setVariable("w_croquis_" + ((land + 1): string) + "_open", 1)
 				Notes.remember("croquis_" + ((land + 1): string))
 			end
@@ -128,8 +129,8 @@ waits = function(tints: int) : string[] do
 	end
 	lines = lines + (text + ".")
 	wanted | (s) do
-		if known(s) == false
-			lines = lines + ("La couleur " + Hints.COLOURS[s] + " s'apprend en achevant la toile qui attend chez " + Hints.LANDS[Hints.TAUGHT[s]] + ", près de la rive où arrive le chemin de la vallée.")
+		if known(s) == false && Hints.taught(s) >= 0
+			lines = lines + ("La couleur " + Hints.COLOURS[s] + " s'apprend en achevant la toile qui attend chez " + Hints.LANDS[Hints.taught(s)] + ", près de la rive où arrive le chemin de la vallée.")
 		end
 	end
 	return lines
@@ -154,7 +155,7 @@ use = function(k: int, tints: int, side: int) do
 		lands = Map.crossing(k)
 		if lands.size() == 2 && (lands[0] == Hints.Valley || lands[1] == Hints.Valley)
 			Notes.remember("pierre_" + (k: string))
-		else if lands.size() == 2 && lands[0] < 4 && lands[1] < 4
+		else if lands.size() == 2 && Land.isLand(lands[0]) && Land.isLand(lands[1])
 			Notes.remember("etude_" + (k: string))
 		end
 	end

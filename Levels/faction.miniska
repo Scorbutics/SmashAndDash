@@ -5,6 +5,7 @@
 # The envoy, when the player talks to it : talk, <map>, <faction>, <roll>.
 # All of it is Carnet.claim : saved at once, as the bag (a reload gives nothing twice).
 Lands = import "wd:Data/World/lands"
+Land = import "wd:Data/World/land"
 Engine = import "bind:ska.engine"
 Types = import "wd:Data/Types/types"
 Character = import "bind:game.character"
@@ -19,7 +20,7 @@ Notes = import "wd:Levels/notes"
 Audio = import "bind:game.audio"
 Roles = import "wd:Data/Roster/roles"
 
-# The themes : their rival is the one across the list
+# The themes (a land of a pack : those of the base faction it borrows from, Land.like) ; their rival : Land.rival
 NAMES = Lands.NAMES
 CREEDS = Lands.CREEDS
 TYPES = ["plain", "grass", "fire", "water"]
@@ -28,7 +29,7 @@ CHAMPIONS = Roles.FACTION_CHAMPIONS
 RANKS = ["Inconnu", "Ami", "Compagnon", "Gardien"]
 # The reputation of each rank
 STEPS = [0, 3, 8, 15]
-# Sprites/Charsets/pnj930 to 933.png (tools/assets/dungeon3d.sh)
+# Sprites/Charsets/pnj930 to 933.png (tools/assets/dungeon3d.sh) : by the base faction a land is like
 Sprite = 930
 Region = 320
 Chunk = 40
@@ -41,7 +42,7 @@ factionOf = function(x: int, y: int) : int do
 end
 
 rival = function(faction: int) : int do
-	return (faction + 2) % 4
+	return Land.rival(faction)
 end
 
 # 2 chunks in 100 have an outpost
@@ -100,7 +101,7 @@ end
 ask = function(faction: int, roll: int, done: int) : string do
 	what = task(roll, done)
 	if what == 0
-		return "Montre-nous un {creature} de type " + Types.name(TYPES[faction]) + " dans ton équipe."
+		return "Montre-nous un {creature} de type " + Types.name(TYPES[Land.like(faction)]) + " dans ton équipe."
 	end
 	if what == 1
 		return "Il nous faut " + (amount(roll, done): string) + " " + Bag.name(roll % 2) + ". Peux-tu nous les donner ?"
@@ -136,14 +137,14 @@ champion = function(faction: int, rank: int) : int do
 	if k > 2
 		k = 2
 	end
-	return CHAMPIONS[faction][k]
+	return CHAMPIONS[Land.like(faction)][k]
 end
 
 # The task is done (it takes what it asks, it fights) : true
 fulfil = function(faction: int, roll: int, done: int) : bool do
 	what = task(roll, done)
 	if what == 0
-		return ownsType(TYPES[faction])
+		return ownsType(TYPES[Land.like(faction)])
 	end
 	if what == 1
 		if Bag.count(roll % 2) < amount(roll, done)
@@ -169,8 +170,8 @@ end
 # What a rank teaches at the easel (Data/Craft/recipes.miniska)
 lesson = function(faction: int, rank: int) do
 	if rank == 1
-		GameDialog.message(NAMES[faction] + " t'apprennent une peinture : " + Bag.name([30, 31, 33, 32][faction]) + ".")
-	else if rank == 2 && faction == 2
+		GameDialog.message(NAMES[faction] + " t'apprennent une peinture : " + Bag.name([30, 31, 33, 32][Land.like(faction)]) + ".")
+	else if rank == 2 && Land.like(faction) == 2
 		GameDialog.message(NAMES[faction] + " t'apprennent une peinture : " + Bag.name(4) + ".")
 	end
 end
@@ -209,12 +210,12 @@ opened = function(faction: int, rank: int) : bool do
 	return Carnet.claimed("rang_" + (faction: string) + "_" + (rank: string))
 end
 
-# The Forges are beaten : their best works can be bought (Data/Market/peddlers.miniska)
+# The Forges are beaten (a land like them : Land.like 2) : their best works can be bought (Data/Market/peddlers.miniska)
 Beaten = "forges_battues"
 
 # Their master takes a challenge from who they know well, or from who their rival does
-challenges = function() : bool do
-	return Carnet.claimed(Beaten) == false && (opened(2, 2) || opened(0, 2))
+challenges = function(faction: int) : bool do
+	return Carnet.claimed(Beaten) == false && (opened(faction, 2) || opened(rival(faction), 2))
 end
 
 # The level of the master (a boss is 10 levels more), from the team's : about 1 fight in 2 won by the AI (tools/odds)
@@ -237,31 +238,32 @@ masterBeaten = function(faction: int) do
 		mark("rep_" + (faction: string) + "_")
 	end
 	GameDialog.message(NAMES[faction] + " te respectent. (Réputation : " + (reputation(faction): string) + ")")
-	if faction == 2 && Carnet.claim(Beaten)
-		GameDialog.message("Le maître s'incline. Les Forges ouvrent leurs coffres : leurs plus belles pièces partent chez Cuivre, sur les routes !")
+	if Land.like(faction) == 2 && Carnet.claim(Beaten)
+		GameDialog.message("Le maître s'incline. " + NAMES[faction] + " ouvrent leurs coffres : leurs plus belles pièces partent chez Cuivre, sur les routes !")
 	end
 	promote(faction)
 end
 
-# What an envoy does for a friend, at each visit
+# What an envoy does for a friend, at each visit (by the base faction its land is like)
 favour = function(faction: int) do
-	if faction == 0 && opened(0, 1)
+	like = Land.like(faction)
+	if like == 0 && opened(faction, 1)
 		if Map.painted() < 100
 			Map.paint(100)
-			GameDialog.message("Les Pinceaux déploient leurs couleurs autour de toi.")
+			GameDialog.message(NAMES[faction] + " déploient leurs couleurs autour de toi.")
 		end
 	end
-	if faction == 1 && opened(1, 1)
+	if like == 1 && opened(faction, 1)
 		name = Party.speciesOf(Map.rarest())
 		if name.size() > 0
-			GameDialog.message("Les Racines murmurent : le plus rare, par ici, c'est " + name + ".")
+			GameDialog.message(NAMES[faction] + " murmurent : le plus rare, par ici, c'est " + name + ".")
 		end
 	end
-	if faction == 2 && opened(2, 1)
-		GameDialog.message("Les Forges confient leurs {capture.supers} à Cuivre, sur les routes.")
+	if like == 2 && opened(faction, 1)
+		GameDialog.message(NAMES[faction] + " confient leurs {capture.supers} à Cuivre, sur les routes.")
 	end
-	if faction == 3 && opened(3, 2)
-		GameDialog.message("Les Marées te portent : leurs barques t'attendent sur toutes les rives.")
+	if like == 3 && opened(faction, 2)
+		GameDialog.message(NAMES[faction] + " te portent : leurs barques t'attendent sur toutes les rives.")
 	end
 end
 
@@ -283,8 +285,8 @@ talk = function(map: string, faction: int, roll: int) do
 	done = marks(prefix)
 	GameDialog.message(NAMES[faction] + " : " + CREEDS[faction] + "¤(" + RANKS[rank(reputation(faction))] + ", réputation " + (reputation(faction): string) + ")")
 	favour(faction)
-	if faction == 2 && challenges()
-		GameDialog.message("Le maître des Forges t'attend, au fond de sa forge engloutie.")
+	if Land.like(faction) == 2 && challenges(faction)
+		GameDialog.message("Le maître " + Lands.OF[faction] + " t'attend, au fond de sa forge engloutie.")
 	end
 	if done >= Tasks
 		GameDialog.message("Tu as tout fait pour nous ici. " + nextEnvoy())
@@ -370,7 +372,7 @@ arrive = function(map: string, x: int, y: int, roll: int, doorX: int, doorY: int
 	end
 	if at.size() == 2
 		faction = factionOf(x, y)
-		Character.anchor(Character.addCharacter(-(Sprite + faction), at[0], at[1], name, "Levels/faction.miniska", ["talk", map, (faction: string), (roll: string)]))
+		Character.anchor(Character.addCharacter(-(Sprite + Land.like(faction)), at[0], at[1], name, "Levels/faction.miniska", ["talk", map, (faction: string), (roll: string)]))
 		# (Where it stands : the carnet de route marks it there, WorldState::journey)
 		Engine.setVariable(name + "_x", at[0])
 		Engine.setVariable(name + "_y", at[1])

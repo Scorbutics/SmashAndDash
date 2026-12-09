@@ -20,6 +20,8 @@ Party = import "bind:game.party"
 Bag = import "bind:game.inventory"
 Map = import "bind:game.map"
 Rewards = import "wd:Data/Battle/rewards"
+Lands = import "wd:Data/World/lands"
+Land = import "wd:Data/World/land"
 Texts = import "wd:Data/Battle/texts"
 
 # The masters of the masterpieces, fought at the bottom of them (Levels/dungeon.miniska : the game variable combat_maitre, 1 + its
@@ -27,7 +29,8 @@ Texts = import "wd:Data/Battle/texts"
 # their arena turns against the player (Battle.arena : a skill of their land struck in zones painted near the chromis of the
 # player, a wave every ArenaPeriod ms, painted ArenaWarning ms before, a dodge out of it in time). Its clash at that turning point
 # (the rules of every boss) : it breaks free of it rather than fall (MasterFloor, until its arena has turned)
-MASTERS = ["LE MAÎTRE DE L'ATELIER", "LE CŒUR DE L'ARBRE", "LE MAÎTRE DES FORGES", "LE MAÎTRE DES MARÉES"]
+# (Its banner by its land, Data/World/lands.miniska ; its turn and its arena by the base faction its land is like, Land.like)
+MASTERS = Lands.BANNERS
 TURNS = ["L'ENCRE COULE !", "LES RACINES S'ÉVEILLENT !", "LA FORGE S'EMBRASE !", "LA MARÉE MONTE !"]
 ARENAS = ["tirdeboue", "fouetlianes", "danseflammes", "vibraqua"]
 # The lesson of the clashes : the share of its hit points the wild chromis is at (percents)
@@ -55,8 +58,8 @@ turn = function() do
 	end
 	# (After the banner of its rage)
 	Engine.wait(900)
-	Battle.announce(TURNS[m])
-	Battle.arena(ARENAS[m], ArenaPeriod, ArenaWarning, ArenaRadius, ArenaCount)
+	Battle.announce(TURNS[Land.like(m)])
+	Battle.arena(ARENAS[Land.like(m)], ArenaPeriod, ArenaWarning, ArenaRadius, ArenaCount)
 	# (Its arena turned : it may fall in a clash now)
 	Battle.clashFloor(0)
 end

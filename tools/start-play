@@ -18,6 +18,7 @@ p.add_argument("--seeds", default="1-4")
 p.add_argument("--jobs", type=int, default=4)
 p.add_argument("--shot", action="store_true")
 p.add_argument("--keep", action="store_true", help="a game where it went wrong stays up (start<seed>), to be asked")
+p.add_argument("--env", action="append", default=[], help="NAME=VALUE given to each game (ex: SAD_PACKS=tests/packs/lands5)")
 a = p.parse_args()
 first, _, last = a.seeds.partition("-")
 SEEDS = range(int(first), int(last or first) + 1)
@@ -211,7 +212,7 @@ def one(seed):
     run, began, ok = f"start{seed}", time.time(), False
     try:
         down(run)
-        up(run, "--save", f"start_{seed}", "--env", f"SAD_WORLD_SEED={seed}", "--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0")
+        up(run, "--save", f"start_{seed}", "--env", f"SAD_WORLD_SEED={seed}", "--env", "SAD_BATTLE_AUTOPLAY=1", "--env", "SKA_VSYNC=0", *[x for e in a.env for x in ("--env", e)])
         g = Game(run)
         g.speed(20)
         t = int(g.ask("ping")["step"]) if "step" in g.ask("ping") else 0

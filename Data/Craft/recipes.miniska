@@ -3,6 +3,8 @@
 # colour), where, who teaches it.
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
+Land = import "wd:Data/World/land"
+Lands = import "wd:Data/World/lands"
 
 AnyPigment = -1
 AnyMaterial = -2
@@ -49,6 +51,23 @@ Recipe = function(result: int, amount: int, takes: int[], workshop: bool, taught
 	}
 end
 
+# Taught by a rank of the first land like the base faction "base" (Land.rankMark ; no such land : never), and said so
+rankOf = function(base: int, rank: int) : string do
+	mark = Land.rankMark(base, rank)
+	if mark == ""
+		return "rang_aucun"
+	end
+	return mark
+end
+
+teaches = function(base: int, who: string) : string do
+	land = Land.ofLike(base)
+	if land < 0
+		return ""
+	end
+	return Lands.NAMES[land] + " l'enseignent à leurs " + who + "."
+end
+
 count = function() : int do return 23 end
 
 # 0 Potion, 1 Super Potion, 2 capture item, 4 Encre fine ; 20 the fiber ; 25 the camp, 26 .. 29 the baits, 30 .. 33 the tinted inks, 46 the wax, 47 the scraper
@@ -57,15 +76,15 @@ at = function(k: int) : Recipe() do
 		when 0 then Recipe(2, 1, [AnyPigment, 1, 20, 2], false, "", "")
 		when 1 then Recipe(0, 1, [21, 1, 20, 1], false, "", "")
 		when 2 then Recipe(1, 1, [21, 2, 20, 2], false, "", "")
-		when 3 then Recipe(4, 1, [12, 1, 20, 2], true, "rang_2_2", "Les Forges l'enseignent à leurs compagnons.")
+		when 3 then Recipe(4, 1, [12, 1, 20, 2], true, rankOf(2, 2), teaches(2, "compagnons"))
 		when 4 then Recipe(25, 1, [20, 4], false, "", "")
 		when 5 then Recipe(26, 1, [AnyPigment, 2, 7, 1], false, "", "")
 		when 6 then Recipe(27, 1, [AnyPigment, 2, 8, 1], false, "", "")
 		when 7 then Recipe(28, 1, [AnyPigment, 2, 9, 1], false, "", "")
 		when 8 then Recipe(29, 1, [AnyPigment, 2, 10, 1], false, "", "")
-		when 9 then Recipe(30, 1, [21, 1, AnyMaterial, 1, 2, 1], true, "rang_0_1", "Les Pinceaux l'enseignent à leurs amis.")
-		when 10 then Recipe(31, 1, [22, 1, AnyMaterial, 1, 2, 1], true, "rang_1_1", "Les Racines l'enseignent à leurs amis.")
-		when 11 then Recipe(33, 1, [24, 1, AnyMaterial, 1, 2, 1], true, "rang_2_1", "Les Forges l'enseignent à leurs amis.")
+		when 9 then Recipe(30, 1, [21, 1, AnyMaterial, 1, 2, 1], true, rankOf(0, 1), teaches(0, "amis"))
+		when 10 then Recipe(31, 1, [22, 1, AnyMaterial, 1, 2, 1], true, rankOf(1, 1), teaches(1, "amis"))
+		when 11 then Recipe(33, 1, [24, 1, AnyMaterial, 1, 2, 1], true, rankOf(2, 1), teaches(2, "amis"))
 		when 13 then Recipe(34, 1, [12, 3, 20, 4], true, Master, MasterHint)
 		when 14 then Recipe(19, 1, [7, 1, 8, 1, 9, 1, 10, 1, AnyMaterial, 1], true, Master, MasterHint)
 		when 15 then Recipe(Brush, 1, [21, 5, 22, 5, 23, 5, 24, 5, 11, 1, 12, 1, 13, 1, 14, 1], true, Master, MasterHint)
@@ -76,7 +95,7 @@ at = function(k: int) : Recipe() do
 		when 20 then Recipe(Storm, 1, [37, 3, 8, 1, 19, 1], true, Painted, "Qui tiendra le Prisme saura appeler l'orage.")
 		when 21 then Recipe(45, 1, [37, 1, 20, 1, 2, 1], true, Rod, RodHint)
 		when 22 then Recipe(Lantern, 1, [Glowing, 3, 20, 2], true, Mushrooms, MushroomsHint)
-		else Recipe(32, 1, [23, 1, AnyMaterial, 1, 2, 1], true, "rang_3_1", "Les Marées l'enseignent à leurs amis.")
+		else Recipe(32, 1, [23, 1, AnyMaterial, 1, 2, 1], true, rankOf(3, 1), teaches(3, "amis"))
 	end
 end
 

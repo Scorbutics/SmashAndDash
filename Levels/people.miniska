@@ -7,6 +7,7 @@
 # <w_room_<door x>_<door y>>, <its kind : house, center, rest, atelier> ;
 # talked to : talk, <role>, <x>, <y>, <roll> (x, y : where it stands in the world ; a resident : the door of its house).
 Lands = import "wd:Data/World/lands"
+Land = import "wd:Data/World/land"
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
@@ -21,8 +22,8 @@ Villager = 0
 Resident = 1
 Traveller = 2
 # (World/Borders Land)
-Valley = 4
-Beyond = 5
+Valley = Land.valley()
+Beyond = Land.beyond()
 # The people's sheets (Sprites/Charsets/pnj1 .. pnj7 : tools/render3d/scenes/people.js)
 Sheets = 7
 # How far they know (blocks) : the first Croquis, a stone, the bank of their land
@@ -149,7 +150,7 @@ end
 
 # The Croquis of the land one stands in, not finished : in one of its small dungeons ("" : none)
 landCroquis = function(x: int, y: int, land: int) : string do
-	if land < 0 || land > 3 || Carnet.claimed("croquis_terre_" + ((land + 1): string))
+	if Land.isLand(land) == false || Carnet.claimed("croquis_terre_" + ((land + 1): string))
 		return ""
 	end
 	told = "croquis_" + ((land + 1): string)

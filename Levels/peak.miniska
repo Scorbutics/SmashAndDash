@@ -19,6 +19,7 @@ Abilities = import "wd:Levels/abilities"
 Hints = import "wd:Levels/hints"
 Party = import "bind:game.party"
 Roles = import "wd:Data/Roster/roles"
+Land = import "wd:Data/World/land"
 
 # Sprites/Charsets/pnj1066 : a cairn, a pennant on it (tools/assets/abilities3d.sh)
 Cairn = 1066
@@ -33,7 +34,7 @@ Seasons = 7
 
 # Its name : sommet_<land> (a land has one), sommet_<x>_<y> (the Beyond : one in each square of 6 x 6 regions, Places::beyondPeak)
 name = function(args: string[]) : string do
-	if (args[3]: int) < 4
+	if Land.isLand((args[3]: int))
 		return "sommet_" + args[3]
 	end
 	return "sommet_" + args[1] + "_" + args[2]
@@ -80,7 +81,7 @@ end
 
 use = function(args: string[]) do
 	land = (args[3]: int)
-	if land >= 4 && Carnet.claimed(name(args)) == false && Carnet.claimed("gardien_" + name(args)) == false
+	if Land.isLand(land) == false && Carnet.claimed(name(args)) == false && Carnet.claimed("gardien_" + name(args)) == false
 		x = (args[1]: int)
 		y = (args[2]: int)
 		GameDialog.message("Le blizzard se fend : quelque chose garde le cairn du sommet...")
@@ -98,7 +99,7 @@ use = function(args: string[]) do
 	end
 	if Carnet.claim(name(args)) == false
 		# (The legend of the snows : once in the game, on the cairn of a summit of the Beyond whose view was taken)
-		if land >= 4 && legend((args[4]: int))
+		if Land.isLand(land) == false && legend((args[4]: int))
 			return
 		end
 		GameDialog.message("Le cairn du sommet. Le vent siffle entre les pierres.")
@@ -107,14 +108,14 @@ use = function(args: string[]) do
 	Map.paint(View)
 	Bag.add(Frost, 3)
 	Bag.add(Winter, 2)
-	if land < 4
+	if Land.isLand(land)
 		GameDialog.message("Du sommet du pic, " + Hints.LANDS[land] + " s'étendent sous tes yeux : ce que tu vois de là-haut prend ses couleurs.")
 	else
 		GameDialog.message("Du sommet du pic, l'Au-delà s'étend à perte de vue : ce que tu vois de là-haut prend ses couleurs.")
 	end
 	GameDialog.message("Entre les pierres du cairn : 3 " + Bag.name(Frost) + " et 2 " + Bag.name(Winter) + ".")
 	# (The legend comes the next time : time to heal the team)
-	if land >= 4 && Carnet.claimed("legende_neiges") == false
+	if Land.isLand(land) == false && Carnet.claimed("legende_neiges") == false
 		GameDialog.message("Au loin, au-dessus des nuages, un cri glacé. Quelque chose a vu les couleurs revenir sur le sommet...")
 	end
 end

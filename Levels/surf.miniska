@@ -7,6 +7,7 @@ Carnet = import "bind:game.carnet"
 Bag = import "bind:game.inventory"
 GameDialog = import "bind:game.dialog"
 Audio = import "bind:game.audio"
+Land = import "wd:Data/World/land"
 
 # Block property of the water
 Water = 1
@@ -65,9 +66,9 @@ carrier = function() : bool do
 	return false
 end
 
-# The boats of the Marees, for their companions (Levels/faction.miniska)
+# The boats of the Marees (of a land like them), for their companions (Levels/faction.miniska)
 ferry = function() : bool do
-	return Carnet.claimed("rang_3_2")
+	return Land.ranked(3, 2)
 end
 
 harness = function() : bool do

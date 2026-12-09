@@ -2,6 +2,7 @@
 # told in words, never an arrow (the point of the compass, about how far) : by an envoy done (the next one), the first villager of a village (a
 # near one), a traveller (Levels/people.miniska) ; written down in the Carnet (Levels/notes.miniska : envoye_<chunk x>_<chunk y>).
 Lands = import "wd:Data/World/lands"
+Land = import "wd:Data/World/land"
 Carnet = import "bind:game.carnet"
 Map = import "bind:game.map"
 Hints = import "wd:Levels/hints"
@@ -15,11 +16,15 @@ Tasks = 4
 # Nearer than this (blocks) : here
 Near = 60
 
-# The faction of a block : by squares of 2 x 2 regions (Levels/faction.miniska, dungeon::FactionOf)
+# The faction of a block : by squares of 2 x 2 regions (Levels/faction.miniska, dungeon::FactionOf : the base's four lands as their worlds were
+# made, another count of lands evenly)
 factionOf = function(x: int, y: int) : int do
 	cx = x / (Region * 2)
 	cy = y / (Region * 2)
-	return (cx * 7 + cy * 13 + (cx * cy) % 5) % 4
+	if Land.count() == 4
+		return (cx * 7 + cy * 13 + (cx * cy) % 5) % 4
+	end
+	return (cx * 11 + cy * 13 + (cx * cy) % 17) % Land.count()
 end
 
 # All the tasks of the envoy of a chunk (its map : w_<x>_<y>) done

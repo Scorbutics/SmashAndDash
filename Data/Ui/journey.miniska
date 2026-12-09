@@ -2,12 +2,13 @@
 # was found (a painted cell by it : Chunks/Journey JourneyMarks), a line "<px> <py> <what>" each ; here, what each is called, its little picture,
 # done or not. A kind not named here is not shown.
 Lands = import "wd:Data/World/lands"
+Land = import "wd:Data/World/land"
 Engine = import "bind:ska.engine"
 Map = import "bind:game.map"
 Carnet = import "bind:game.carnet"
 Envoys = import "wd:Levels/envoys"
 
-# The lands (World/Borders Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
+# The lands (World/Borders Land : the lands, then the valley, the Beyond : Data/World/land.miniska)
 LANDS = Lands.NAMES
 # The landmarks (<world>/w_<kind>_... .landmark) : their kind, their name, the size of their picture on the map (its proportions :
 # Menu/landmarks/<kind>.png)
@@ -16,8 +17,10 @@ NAMES = ["L'Arbre creux", "L'Atelier sans couleurs", "La Forge engloutie", "La G
 	"Le Campement du peintre", "Le Château abandonné", "La Tour", "La Mine", "La Grotte aux champignons", "L'Épave", "La Serre"]
 WIDTHS = [30, 30, 30, 30, 20, 26, 28, 28, 28, 14, 26, 26, 26, 26]
 HEIGHTS = [33, 33, 33, 33, 36, 21, 23, 23, 23, 28, 22, 22, 22, 22]
-# The envoys of the factions (Levels/faction.miniska) : the colours of their banners
+# The envoys of the factions (Levels/faction.miniska) : the colours of their banners (by the base faction their land is like)
 BANNERS = ["faction.pinceaux", "faction.racines", "faction.forges", "faction.marees"]
+# The kinds of the masterpieces (the first ones of KINDS) : named by the land of the dungeon (Map.dungeonLand, Data/World/lands.miniska)
+Masterpieces = 4
 # The small dungeons of the lands (w_<theme>_petit_<land><which>) : each its theme's small picture
 SmallName = "Un petit lieu"
 
@@ -131,10 +134,10 @@ mark = function(line: string) : Mark() do
 	end
 	if what == "envoy"
 		faction = (parts[3]: int)
-		if faction < 0 || faction >= BANNERS.size()
+		if Land.isLand(faction) == false
 			return Mark(px, py, "", "", "", 0, 0, false)
 		end
-		return Mark(px, py, "envoy", "Envoyé " + Envoys.OF[faction], BANNERS[faction], 14, 18, Envoys.finished(parts[4]))
+		return Mark(px, py, "envoy", "Envoyé " + Envoys.OF[faction], BANNERS[Land.like(faction)], 14, 18, Envoys.finished(parts[4]))
 	end
 	if what == "place" || what == "white"
 		id = parts[3]
@@ -158,7 +161,12 @@ mark = function(line: string) : Mark() do
 		if what == "white" && whiteKnown()
 			return Mark(px, py, "place", "La Tour blanche", "./Menu/landmarks/blanche.png", WIDTHS[at], HEIGHTS[at], done)
 		end
-		return Mark(px, py, "place", NAMES[at], "./Menu/landmarks/" + kind + ".png", WIDTHS[at], HEIGHTS[at], done)
+		name = NAMES[at]
+		land = Map.dungeonLand(id)
+		if at < Masterpieces && Land.isLand(land)
+			name = Lands.MASTERPIECES[land]
+		end
+		return Mark(px, py, "place", name, "./Menu/landmarks/" + kind + ".png", WIDTHS[at], HEIGHTS[at], done)
 	end
 	return Mark(px, py, "", "", "", 0, 0, false)
 end

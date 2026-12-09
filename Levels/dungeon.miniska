@@ -4,6 +4,7 @@
 # <dungeon>_<what>_<room or door> (over), _keys (small keys held), _bigkey, _champion, _help_<type> (a chromis of a nest helps).
 # A nest : its chromis beaten, it clears the obstacles of its type (even if the team is full) ; a chromis of that type does too.
 Lands = import "wd:Data/World/lands"
+Land = import "wd:Data/World/land"
 Engine = import "bind:ska.engine"
 Audio = import "bind:game.audio"
 Character = import "bind:game.character"
@@ -494,18 +495,18 @@ end
 # until its faction knows the player (Faction.challenges)
 # ... of that dungeon (a kind of a pack : its text.unfinished)
 closedAt = function(faction: int, dungeon: string) : string do
-	if faction >= 0 && faction < 4 && smallsDone(faction) < 2
+	if Land.isLand(faction) && smallsDone(faction) < 2
 		left = "ses deux petits lieux"
 		if smallsDone(faction) == 1
 			left = "le second de ses petits lieux"
 		end
 		return said(dungeon, "unfinished", UNFINISHED[faction]) + "¤Il lui manque des couleurs : " + left + ", sur les terres " + NEIGHBOURS[faction] + ", les lui donneraient. Leur lueur en montre le chemin."
 	end
-	if faction != 2 || Carnet.claimed(Faction.Beaten)
+	if Land.like(faction) != 2 || Carnet.claimed(Faction.Beaten)
 		return ""
 	end
-	if Faction.challenges() == false
-		return "La porte de la forge reste close. Seul un Compagnon des Forges, ou de leurs rivaux, pourrait défier leur maître."
+	if Faction.challenges(faction) == false
+		return "La porte de la forge reste close. Seul un Compagnon " + NEIGHBOURS[faction] + ", ou de leurs rivaux, pourrait défier leur maître."
 	end
 	if Party.level(0) < Faction.Worthy
 		return "La chaleur te repousse. Il te faudrait un {creature} de niveau " + (Faction.Worthy: string) + " en tête."
@@ -517,21 +518,31 @@ closed = function(faction: int) : string do
 	return closedAt(faction, "")
 end
 
-# The tower of the storms : nobody's
-Tower = 4
+# The tower of the storms : nobody's (the faction after the lands)
+Tower = Land.tower()
 # The small dungeons of the lands (World/Dungeon/DungeonFiles SmallSiteOf ; the design, "Inside a land") : their door and their guardian
 # tell which one (2 x its land + which, -1 : a dungeon of a region). Their guardian gives the tool of an ability, once (Data/Items) :
 # the Pinceaux the kite (53) and the pendulum (54) ; the Racines' first, the pruning hook (48), their second the crampons (51) ; the Marees the lantern
-# (18, the Atelier's champion gives one too) and the rod (55) ; the Forges' first, the hammer (49), their second the trowel (50). Done, they stay open, in peace
-SMALL_TOOLS = [53, 54, 48, 51, 49, 50, 18, 55, -1, -1]
+# (18, the Atelier's champion gives one too) and the rod (55) ; the Forges' first, the hammer (49), their second the trowel (50) : by the base
+# faction its land is like (Land.like, as World/Dungeon/Route SmallAbilityOf). Done, they stay open, in peace
+SMALL_TOOLS = [53, 54, 48, 51, 49, 50, 18, 55]
 # The small dungeon of the valley (World/Dungeon/DungeonFiles ValleySiteOf : the first Croquis in its rest room) : no tool, its guardian a
 # leader (the first one met)
-ValleySmall = 8
+ValleySmall = 2 * Land.count()
 # The ice cave of a massif of the Beyond (World/Dungeon/DungeonFiles IceSiteOf : its crevasse below the summit) : no tool, the colours of
 # the snow (5 Bleu de givre, 3 Gouttes d'hiver)
-IceSmall = 9
+IceSmall = 2 * Land.count() + 1
 SMALL_DOORS = ["Une hutte de peintre, la porte entrouverte.", "Une souche creuse, une porte dans ses racines.", "Une porte de fer, prise dans la roche.", "Une bouche de grotte, l'eau clapote au fond."]
 SMALL_WAKES = ["Une silhouette se décolle du mur...", "Les racines se resserrent...", "Le métal chauffe et se tord...", "L'eau du bassin se lève..."]
+# The tool of a small dungeon (2 x its land + which ; the valley's, the ice cave's : none)
+smallTool = function(small: int) : int do
+	if small < 0 || small >= ValleySmall
+		return -1
+	end
+	return SMALL_TOOLS[2 * Land.like(small / 2) + small % 2]
+end
+# The masterpieces all done : the n-th
+ORDINALS = ["premier", "deuxième", "troisième", "quatrième", "cinquième", "sixième", "septième", "huitième"]
 smallOf = function(args: string[], at: int) : int do
 	if args.size() > at
 		return (args[at]: int)
@@ -667,7 +678,7 @@ use = function(args: string[]) do
 			if Engine.variable(dungeon + "_done") != 0
 				GameDialog.message("Le lieu est en paix.")
 			end
-			door = said(dungeon, "small", SMALL_DOORS[faction]) + " Entrer ?"
+			door = said(dungeon, "small", SMALL_DOORS[Land.like(faction)]) + " Entrer ?"
 			if smallOf(args, 10) == IceSmall
 				door = "Une crevasse s'ouvre dans la neige. Tout au fond, une lueur bleue. Descendre ?"
 			end
@@ -708,7 +719,7 @@ use = function(args: string[]) do
 			return
 		end
 		# A masterpiece open : the first time, its door takes its colours (its two small dungeons done)
-		if faction < Tower && Map.place() < 2 && Carnet.claim("porte_" + dungeon)
+		if Land.isLand(faction) && Map.place() < 2 && Carnet.claim("porte_" + dungeon)
 			Map.shake(800, 5)
 			GameDialog.message("Le trait de crayon de la porte se remplit de couleur, de bas en haut. Les deux petits lieux des terres " + NEIGHBOURS[faction] + " lui ont rendu ses teintes.")
 		end
@@ -718,11 +729,11 @@ use = function(args: string[]) do
 		end
 		if GameDialog.choice(outside + " Entrer ?")
 			# (The masterpiece of its land, not a dungeon of the Beyond of its theme : its end paints the land)
-			if faction < Tower && Map.place() < 2
+			if Land.isLand(faction) && Map.place() < 2
 				Engine.setVariable(dungeon + "_chef", 1)
 			end
 			Map.teleport(args[6], (args[7]: int), (args[8]: int))
-			if faction < Tower || Map.dungeonTheme(dungeon) != ""
+			if Land.isLand(faction) || Map.dungeonTheme(dungeon) != ""
 				Titles.show(faction, 0, dungeon)
 			end
 		end
@@ -936,7 +947,7 @@ use = function(args: string[]) do
 		end
 		hint = "Une cage de racines protège la petite clé.¤Les cinq lanternes de la pièce devraient toutes brûler."
 		if what == "key"
-			hint = match faction
+			hint = match Land.like(faction)
 				when 0 then "Un vernis épais retient la petite clé.¤L'échantillon montre une couleur : deux pots suffisent. Trois fois de suite."
 				when 2 then "Un verrou à trois cadrans retient la petite clé.¤Le fourneau sait combien sont justes."
 				when 3 then "Des coquillages gardent la petite clé.¤Chacun a son pareil."
@@ -944,7 +955,7 @@ use = function(args: string[]) do
 			end
 		end
 		if what == "bosskey"
-			hint = match faction
+			hint = match Land.like(faction)
 				when 0 then "Une toile blanche retient la grande clé.¤Que tout soit peint d'un seul trait, de proche en proche !"
 				when 2 then "Une grille retient la grande clé.¤Les trois plaques attendent leur poids. (Les caisses reprennent leur place.)"
 				when 3 then "Un tourbillon garde la grande clé.¤Les bassins parlent de la marée."
@@ -952,7 +963,7 @@ use = function(args: string[]) do
 			end
 		end
 		GameDialog.message(hint)
-		if what == "bosskey" && faction == 2
+		if what == "bosskey" && Land.like(faction) == 2
 			reset(args[4], args[5])
 		end
 	else if what == "key"
@@ -1092,7 +1103,7 @@ use = function(args: string[]) do
 	else if what == "boss" && smallOf(args, 9) >= 0
 		small = smallOf(args, 9)
 		faction = (args[8]: int)
-		GameDialog.message(SMALL_WAKES[faction])
+		GameDialog.message(SMALL_WAKES[Land.like(faction)])
 		# (A guardian, not a master : the grade of a champion ; the valley's, the first one met, a leader's)
 		grade = "champion"
 		if small == ValleySmall
@@ -1121,7 +1132,7 @@ use = function(args: string[]) do
 					Bag.add(10, 3)
 					GameDialog.message("Au fond de la glace, prises dans le givre : 5 " + Bag.name(23) + " et 3 " + Bag.name(10) + ".")
 				end
-				tool = SMALL_TOOLS[small]
+				tool = smallTool(small)
 				if tool >= 0 && Carnet.claim("outil_" + (tool: string))
 					Bag.add(tool, 1)
 					Audio.jingle("keyitem")
@@ -1137,12 +1148,12 @@ use = function(args: string[]) do
 		GameDialog.message(said(args[4], "wakes", WAKES[faction]))
 		won = false
 		# (A master of a masterpiece : its name, its arena that turns, Data/Battle/steps.miniska)
-		if faction < Tower
+		if Land.isLand(faction)
 			Map.shake(700, 7)
 			Engine.setVariable("combat_maitre", faction + 1)
 		end
-		# (The master of the Forges : its level follows the player)
-		if faction == 2
+		# (The master of the Forges, of a land like them : its level follows the player)
+		if Land.like(faction) == 2
 			won = fight(args, "boss", Faction.masterLevel(Party.level(0)))
 		else
 			won = fight(args, "boss", (args[7]: int) + Map.harder())
@@ -1175,12 +1186,18 @@ use = function(args: string[]) do
 				end
 				if faction != Tower
 					Faction.masterBeaten(faction)
-					# (The four masterpieces done : the Pinceau des saisons, Levels/season.miniska)
+					# (The masterpieces of all the lands done : the Pinceau des saisons, Levels/season.miniska)
 					Carnet.claim("chef_" + (faction: string))
-					if Carnet.claimed("chef_0") && Carnet.claimed("chef_1") && Carnet.claimed("chef_2") && Carnet.claimed("chef_3") && Carnet.claim("pinceau_saisons")
+					all = true
+					for(l = 0
+					 l < Land.count()
+					 l = l + 1) do
+						all = all && Carnet.claimed("chef_" + (l: string))
+					end
+					if all && Carnet.claim("pinceau_saisons")
 						Bag.add(Season.Pinceau, 1)
 						Audio.jingle("keyitem")
-						GameDialog.message("Le quatrième chef-d'œuvre est achevé. Dans ta main, le pinceau change : " + Bag.name(Season.Pinceau) + " !¤Une goutte d'une saison, et la région autour de toi la prend.")
+						GameDialog.message("Le " + ORDINALS[Land.count() - 1] + " chef-d'œuvre est achevé. Dans ta main, le pinceau change : " + Bag.name(Season.Pinceau) + " !¤Une goutte d'une saison, et la région autour de toi la prend.")
 					end
 				end
 			else

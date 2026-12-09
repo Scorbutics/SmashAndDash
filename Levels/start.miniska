@@ -11,6 +11,7 @@
 # lent : a game stopped then is cleaned when the room or the chunk comes back). depart_pinceau : the trainer has its brush ;
 # depart_fini : its Carnet (TrainerThings.h)
 Lands = import "wd:Data/World/lands"
+Land = import "wd:Data/World/land"
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
@@ -27,11 +28,14 @@ Gallery = import "wd:Data/Ui/gallery"
 Audio = import "bind:game.audio"
 Roles = import "wd:Data/Roster/roles"
 
-# First stages that evolve, of about the same strength, by faction (never the same type twice : no type is in two lists)
+# First stages that evolve, of about the same strength, by base faction (never the same type twice : no type is in two lists) ; a land of a
+# pack : those of the faction it is like (Land.like), its own lesson that one's too
 SPECIES = Roles.STARTERS
-TINTS = [2, 0, 3, 1]
 LESSONS = ["depart_pinceau", "depart_filet", "depart_poing", "depart_soin"]
 MASTERS = Lands.MASTERS
+# How many masters, said ("Quatre maîtres")
+COUNTS = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit"]
+CAPITALS = ["Zéro", "Un", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit"]
 Opened = "depart_ouvert"
 Over = "depart_fini"
 Chosen = "depart_choix_"
@@ -52,7 +56,8 @@ Drops = 7
 Balls = 5
 Potions = 3
 Level = 5
-# The room : the column of each canvas, their row (its master 2 blocks on its right) ; beside the door
+# The room : the column of each canvas, their row (its master 2 blocks on its right) ; beside the door. More than four lands : the others two
+# rows lower, in the same columns (the rows between free : each is talked to from above or below)
 COLUMNS = [1, 5, 9, 13]
 Row = 3
 # The column of the easel, against the wall
@@ -81,8 +86,22 @@ hintOf = function(species: int) : string do
 end
 
 speciesOf = function(faction: int, doorX: int, doorY: int) : int do
-	list = SPECIES[faction]
+	list = SPECIES[Land.like(faction)]
 	return list[((doorX * (31 + faction * 58) + doorY * (17 + faction * 74)) / (3 + faction * 2)) % list.size()]
+end
+
+# Where the canvas of a faction stands in the room (from its top left corner)
+columnOf = function(faction: int) : int do
+	return COLUMNS[faction % 4]
+end
+
+rowOf = function(faction: int) : int do
+	return Row + 2 * (faction / 4)
+end
+
+# The lesson of the master of a faction : that of the base faction its land is like
+lessonOf = function(faction: int) : string do
+	return LESSONS[Land.like(faction)]
 end
 
 masterName = function(faction: int) : string do
@@ -93,10 +112,22 @@ canvasName = function(faction: int) : string do
 	return "depart_toile_" + (faction: string)
 end
 
+# The lessons the masters of the lands teach (one each base faction some land is like)
+needed = function() : int do
+	n = 0
+	LESSONS | (lesson, k) do
+		if Land.ofLike(k) >= 0
+			n = n + 1
+		end
+	end
+	return n
+end
+
+# Those learned
 lessons = function() : int do
 	n = 0
 	LESSONS | (lesson, k) do
-		if Carnet.claimed(lesson + "_su")
+		if Land.ofLike(k) >= 0 && Carnet.claimed(lesson + "_su")
 			n = n + 1
 		end
 	end
@@ -222,30 +253,31 @@ visited = function() do
 end
 
 teach = function(faction: int) : bool do
-	if faction == 0
+	like = Land.like(faction)
+	if like == 0
 		return painting()
 	end
-	if faction == 1
+	if like == 1
 		return catching()
 	end
-	if faction == 2
+	if like == 2
 		return fighting()
 	end
 	return healing()
 end
 
 ready = function() : bool do
-	return lessons() >= 4
+	return lessons() >= needed()
 end
 
 # A mark over each master whose lesson is still to learn ; once they are all learned, over the canvases
 marks = function() do
 	for(k = 0
-	 k < 4
+	 k < Land.count()
 	 k = k + 1) do
 		master = Engine.entity(masterName(k))
 		if Engine.exists(master)
-			if Carnet.claimed(LESSONS[k] + "_su") || Carnet.claimed(Over)
+			if Carnet.claimed(lessonOf(k) + "_su") || Carnet.claimed(Over)
 				Character.mark(master, "")
 			else
 				Character.mark(master, "!")
@@ -267,16 +299,16 @@ talk = function(faction: int) do
 		return
 	end
 	GameDialog.message(MASTERS[faction] + " : " + Faction.CREEDS[faction])
-	if Carnet.claimed(LESSONS[faction] + "_su") == false
+	if Carnet.claimed(lessonOf(faction) + "_su") == false
 		if teach(faction)
-			Carnet.claim(LESSONS[faction] + "_su")
+			Carnet.claim(lessonOf(faction) + "_su")
 		end
 	end
 	marks()
-	left = 4 - lessons()
+	left = needed() - lessons()
 	if left == 0
-		GameDialog.message("Tu es prêt. Un dernier coup de pinceau sur l'une des quatre toiles, et ce qui y dort s'éveillera.")
-	else if Carnet.claimed(LESSONS[faction] + "_su")
+		GameDialog.message("Tu es prêt. Un dernier coup de pinceau sur l'une des " + COUNTS[Land.count()] + " toiles, et ce qui y dort s'éveillera.")
+	else if Carnet.claimed(lessonOf(faction) + "_su")
 		GameDialog.message("Encore " + (left: string) + " leçon(s) auprès des autres maîtres.")
 	end
 end
@@ -299,10 +331,10 @@ end
 leave = function(chosen: int) do
 	mine = Engine.entity(canvasName(chosen))
 	if Engine.exists(mine)
-		furnish(Map.blockX(mine) - COLUMNS[chosen], Map.blockY(mine) - Row)
+		furnish(Map.blockX(mine) - columnOf(chosen), Map.blockY(mine) - rowOf(chosen))
 	end
 	for(k = 0
-	 k < 4
+	 k < Land.count()
 	 k = k + 1) do
 		master = Engine.entity(masterName(k))
 		if Engine.exists(master)
@@ -332,7 +364,7 @@ wake = function(faction: int, species: int) : bool do
 	Carnet.claim(Chosen + (faction: string))
 	# Its tint : the season that opens the way into the land of that faction (World/Borders : Pinceaux autumn, Racines spring, Forges
 	# winter, Marees summer ; Levels/crossing.miniska)
-	Carnet.claim("teinte_" + (TINTS[faction]: string))
+	Carnet.claim("teinte_" + (Land.season(faction): string))
 	Audio.jingle("tint")
 	Carnet.claim(LESSONS[0])
 	Character.give("brush")
@@ -340,7 +372,7 @@ wake = function(faction: int, species: int) : bool do
 	refill(Ball, Balls)
 	refill(Potion, Potions)
 	# (A drop of its tint : enough for the first stone of its way)
-	Bag.add(Drops + TINTS[faction], 1)
+	Bag.add(Drops + Land.season(faction), 1)
 	Faction.mark("rep_" + (faction: string) + "_")
 	return true
 end
@@ -352,7 +384,7 @@ canvas = function(faction: int, species: int) do
 	end
 	GameDialog.message("Une toile inachevée (" + Faction.NAMES[faction] + "). Un fossile y est serti ; autour, quelques traits : " + hintOf(species) + ".")
 	if ready() == false
-		GameDialog.message("Il manque une main sûre pour la finir. Les maîtres ont des choses à t'apprendre (" + (lessons(): string) + " / 4).")
+		GameDialog.message("Il manque une main sûre pour la finir. Les maîtres ont des choses à t'apprendre (" + (lessons(): string) + " / " + (needed(): string) + ").")
 		return
 	end
 	if GameDialog.choice("Donner le dernier coup de pinceau à cette toile ? Les autres resteront blanches.") == false
@@ -369,15 +401,15 @@ canvas = function(faction: int, species: int) do
 	GameDialog.message(Faction.NAMES[faction] + " n'oublieront pas ton choix. Tu reçois " + (Balls: string) + " " + Bag.name(Ball) + " et " + (Potions: string) + " " + Bag.name(Potion) + ".")
 	GameDialog.message("On te confie ton Carnet : sa première page est déjà peinte. Le reste est à toi.")
 	# (Its tint : where it opens a way out of the valley)
-	first = "Sur ta palette, une première couleur : " + Season.Names[TINTS[faction]] + "."
-	where = Hints.opens(TINTS[faction])
+	first = "Sur ta palette, une première couleur : " + Season.Names[Land.season(faction)] + "."
+	where = Hints.opens(Land.season(faction))
 	if where.size() > 0
 		first = first + "¤" + where
 	end
 	GameDialog.message(first)
 	# (Written down in the Carnet : Levels/notes.miniska)
 	Notes.remember("croquis_0")
-	way = Hints.opensWhich(TINTS[faction])
+	way = Hints.opensWhich(Land.season(faction))
 	if way >= 0
 		Notes.remember("pierre_" + (way: string))
 	end
@@ -393,20 +425,21 @@ enter = function(doorX: int, doorY: int, ox: int, oy: int) do
 		giveBack()
 	end
 	for(k = 0
-	 k < 4
+	 k < Land.count()
 	 k = k + 1) do
 		species = speciesOf(k, doorX, doorY)
 		painted = Carnet.claimed(Chosen + (k: string))
-		x = ox + COLUMNS[k]
+		x = ox + columnOf(k)
+		y = oy + rowOf(k)
 		if (on || painted) && Engine.exists(Engine.entity(canvasName(k))) == false
 			sprite = White
 			if painted
 				sprite = Done
 			end
-			Character.anchor(Character.addCharacter(0 - sprite, x, oy + Row, canvasName(k), "Levels/start.miniska", ["canvas", (k: string), (species: string)]))
+			Character.anchor(Character.addCharacter(0 - sprite, x, y, canvasName(k), "Levels/start.miniska", ["canvas", (k: string), (species: string)]))
 		end
 		if on && Engine.exists(Engine.entity(masterName(k))) == false
-			Character.anchor(Character.addCharacter(0 - (Faction.Sprite + k), x + 2, oy + Row, masterName(k), "Levels/start.miniska", ["talk", (k: string)]))
+			Character.anchor(Character.addCharacter(0 - (Faction.Sprite + Land.like(k)), x + 2, y, masterName(k), "Levels/start.miniska", ["talk", (k: string)]))
 		end
 	end
 	if on == false
@@ -416,7 +449,7 @@ enter = function(doorX: int, doorY: int, ox: int, oy: int) do
 	if on && Carnet.claim("depart_entree")
 		# (The trainer walks in, off the mat : a message would hold it there)
 		Engine.wait(1200)
-		GameDialog.message("Ici, les couleurs n'ont pas quitté les murs. Quatre maîtres, quatre toiles inachevées.")
+		GameDialog.message("Ici, les couleurs n'ont pas quitté les murs. " + CAPITALS[Land.count()] + " maîtres, " + COUNTS[Land.count()] + " toiles inachevées.")
 		GameDialog.message("Parle à chacun, dans l'ordre que tu veux.")
 	end
 end
@@ -451,9 +484,9 @@ end
 # The edge of the village : the trainer stays in it until the start is over (GridMovementSystem)
 fence = function() do
 	if Carnet.claimed(LESSONS[0]) == false
-		GameDialog.message("Sans pinceau ni {creature}, le croquis s'arrête ici. Les quatre maîtres t'attendent à l'atelier, près du tableau.")
+		GameDialog.message("Sans pinceau ni {creature}, le croquis s'arrête ici. Les " + COUNTS[Land.count()] + " maîtres t'attendent à l'atelier, près du tableau.")
 	else if ready() == false
-		GameDialog.message("Pas encore : il te reste " + ((4 - lessons()): string) + " leçon(s) auprès des maîtres de l'atelier.")
+		GameDialog.message("Pas encore : il te reste " + ((needed() - lessons()): string) + " leçon(s) auprès des maîtres de l'atelier.")
 	else
 		GameDialog.message("Un dernier coup de pinceau sur une toile de l'atelier, et ton premier {creature} partira avec toi.")
 	end
@@ -471,6 +504,6 @@ run = function(args: string[]) do
 	else if args[0] == "fence"
 		fence()
 	else if args[0] == "sign"
-		GameDialog.message("L'atelier des quatre maîtres.")
+		GameDialog.message("L'atelier des " + COUNTS[Land.count()] + " maîtres.")
 	end
 end

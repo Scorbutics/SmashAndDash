@@ -17,6 +17,7 @@ Map = import "bind:game.map"
 Carnet = import "bind:game.carnet"
 Bag = import "bind:game.inventory"
 Hints = import "wd:Levels/hints"
+Land = import "wd:Data/World/land"
 Envoys = import "wd:Levels/envoys"
 Audio = import "bind:game.audio"
 
@@ -131,7 +132,7 @@ end
 envoy = function(at: int[]) : string do
 	land = Map.landAt(at[0], at[1])
 	where = "au-delà des terres"
-	if land >= 0 && land < 4
+	if Land.isLand(land)
 		where = "chez " + Hints.LANDS[land]
 	else if land == Hints.Valley
 		where = "dans la vallée"
@@ -161,7 +162,7 @@ words = function(what: string) : string do
 	end
 	if kind == "campement"
 		where = "chez " + Hints.LANDS[n]
-		if n == 4
+		if n == Land.valley()
 			where = "dans la vallée"
 		end
 		return "Un campement de peintre " + where + " : sa toile attend " + some(Bag.name((part(what, 2): int))) + "."
@@ -169,7 +170,7 @@ words = function(what: string) : string do
 	if kind == "ronces" || kind == "rocher" || kind == "fossile" || kind == "courant" || kind == "terrier" || kind == "esprit" || kind == "mine" || kind == "tour" || kind == "serre"
 		land = Map.landAt(n, (part(what, 2): int))
 		where = "au-delà des terres"
-		if land >= 0 && land < 4
+		if Land.isLand(land)
 			where = "chez " + Hints.LANDS[land]
 		end
 		if kind == "mine"
@@ -214,8 +215,8 @@ words = function(what: string) : string do
 			return ""
 		end
 		text = "La pierre du passage vers " + Hints.LANDS[land] + " attend la couleur " + Hints.COLOURS[seasons[0]] + "."
-		if Carnet.claimed("teinte_" + (seasons[0]: string)) == false
-			text = text + " Elle s'apprend chez " + Hints.LANDS[Hints.TAUGHT[seasons[0]]] + "."
+		if Carnet.claimed("teinte_" + (seasons[0]: string)) == false && Hints.taught(seasons[0]) >= 0
+			text = text + " Elle s'apprend chez " + Hints.LANDS[Hints.taught(seasons[0])] + "."
 		end
 		return text
 	end

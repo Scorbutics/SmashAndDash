@@ -5,7 +5,7 @@
 #   mine         a mineshaft at the foot of a cliff : the Light and Break abilities (dark, its gallery walled) : ore, sometimes a fossil, then the
 #                home of a rock species
 #   tour         a high tower : the crampons (its stairs iced) : the view from the top (80 blocks painted) and a find ; the valley's (land
-#                4 : World/Dungeon/Places valleyNeutrals), a lookout open to all : the view (70 blocks)
+#                after the lands : World/Dungeon/Places valleyNeutrals), a lookout open to all : the view (70 blocks)
 #   champignons  a cave of glowing mushrooms in the woods : no lock : the mushrooms (the lantern's recipe, Data/Craft champignons), the home of
 #                the moonlit ones (Data/Roster/roles.miniska MOONLIT, MOONLIT_HIGH from the level 30 ; Data/Battle/encounters.miniska home)
 #   epave        a shipwreck in the shallows : reached on the water : balls, pearls, coins
@@ -23,10 +23,11 @@ Battle = import "bind:game.battle"
 Abilities = import "wd:Levels/abilities"
 Notes = import "wd:Levels/notes"
 Roles = import "wd:Data/Roster/roles"
+Land = import "wd:Data/World/land"
 
 # Sprites/Charsets/pnj921 : nothing drawn, it blocks (the picture is the structure)
 Blocks = 921
-# The guardians of the castles, by land
+# The guardians of the castles, by base faction (a land : those of the one it is like)
 GUARDS = Roles.CASTLE_GUARDS
 Ore = 12
 Fossil = 3
@@ -114,7 +115,7 @@ use = function(args: string[]) do
 	end
 	if kind == "chateau"
 		GameDialog.message("Un château abandonné. Dans la cour, quelque chose garde encore les lieux...")
-		if Battle.startGraded(GUARDS[land], level + 4 + Map.harder(), "champion") == false
+		if Battle.startGraded(GUARDS[Land.like(land)], level + 4 + Map.harder(), "champion") == false
 			return
 		end
 		Carnet.claim(flag)
@@ -138,7 +139,7 @@ use = function(args: string[]) do
 		return
 	end
 	# (The valley's lookout tower : nothing to open, its view over the valley)
-	if kind == "tour" && land == 4
+	if kind == "tour" && land == Land.valley()
 		Carnet.claim(flag)
 		Map.paint(70)
 		GameDialog.message("Une vieille tour de guet. Du sommet, toute la vallée s'étale : ses villages, ses chemins, et au loin les pierres de ses passages. Autour de la tour, tout prend ses couleurs.")

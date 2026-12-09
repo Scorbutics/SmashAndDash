@@ -19,6 +19,7 @@ Battle = import "bind:game.battle"
 Carnet = import "bind:game.carnet"
 Encounters = import "wd:Data/Battle/encounters"
 Types = import "wd:Data/Types/types"
+Land = import "wd:Data/World/land"
 
 Hook = 48
 Hammer = 49
@@ -34,7 +35,8 @@ mastered = function(land: int) : bool do
 	return Carnet.claimed("maitrise_" + (land: string))
 end
 
-# The land whose small dungeons teach an ability (Levels/dungeon.miniska SMALL_TOOLS : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees)
+# The base faction whose small dungeons teach an ability (Levels/dungeon.miniska SMALL_TOOLS : 0 the Pinceaux, 1 the Racines, 2 the Forges,
+# 3 the Marees ; the lands like it teach it too, Land.like)
 landOf = function(ability: string) : int do
 	return match ability
 		when "glide", "spirits" then 0
@@ -44,16 +46,28 @@ landOf = function(ability: string) : int do
 	end
 end
 
-# What its masterpiece over teaches : its two abilities with their tool alone
+# Mastered by a land like that base faction (Land.like) : its masterpiece over
+masteredLike = function(base: int) : bool do
+	for(land = 0
+	 land < Land.count()
+	 land = land + 1) do
+		if Land.like(land) == base && mastered(land)
+			return true
+		end
+	end
+	return false
+end
+
+# What its masterpiece over teaches : its two abilities with their tool alone (by the base faction its land is like)
 MASTERY = ["Le cerf-volant et le pendule t'obéissent seuls, désormais : plus besoin d'un {creature} Vol, Psy ou Spectre.",
 	"La serpe tranche seule, désormais : plus besoin d'un {creature} Plante pour les ronces.",
 	"Le marteau et la truelle t'obéissent seuls, désormais : plus besoin d'un {creature} Combat, Roche ou Sol.",
 	"La lanterne brûle seule, désormais : plus besoin d'un {creature} Feu pour les terriers noirs."]
 mastery = function(land: int) : string do
-	if land < 0 || land >= MASTERY.size()
+	if Land.isLand(land) == false
 		return ""
 	end
-	return MASTERY[land]
+	return MASTERY[Land.like(land)]
 end
 
 # A chromis of that type in the team
@@ -243,7 +257,7 @@ missing = function(ability: string, helped: bool) : string do
 		return "Il faudrait " + Bag.name(toolOf(ability)) + " : un petit lieu de ces terres le garde."
 	end
 	types = typesOf(ability)
-	if types.size() == 0 || helped || mastered(landOf(ability))
+	if types.size() == 0 || helped || masteredLike(landOf(ability))
 		return ""
 	end
 	which = Types.name(types[0])
