@@ -79,7 +79,8 @@ def check(game, kind, seed):
         return traps(game, seed)
     game.script("tools/agent/traps.miniska", "clear")
     p = PUZZLES[kind]
-    answer = game.script("tools/agent/puzzle.miniska", kind, seed, *p["things"])
+    # (What it placed, and what it keeps : cleared before)
+    answer = game.script("tools/agent/puzzle.miniska", kind, seed, *p["things"], *([p["keep"]] if p["keep"] else []))
     if answer.startswith("not reloaded"):
         return answer
     for _ in range(40):

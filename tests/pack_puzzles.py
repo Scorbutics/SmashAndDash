@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""The puzzles of the rooms of every pack, solved without the game (SCRIPTING.md "The PC, the edges", the puzzles of the rooms) : for the
+base and each pack (packs/*, tests/packs/* : a folder with a pack.ini), played over the base and the packs it requires (requires=, in
+their order), each puzzle it adds (its Data/Dungeons/puzzles/<name>.ini) :
+
+- its rules (Levels/puzzles/<name>.miniska) run : solution(seed) is not empty, for several seeds ; when they have check(seed, moves) : bool,
+  the moves of solution(seed) solve layout(seed) by it (an independent replay of the rules) ;
+- its room (Levels/puzzles/play/<name>.miniska) compiles against the functions of the game (the templates : what the game gives) ;
+- its .ini has the keys the generator reads (spot) ;
+- a theme of the layers (Data/Dungeons/<theme>.ini, puzzles=) names it : else it is never met.
+
+The scripts read as the game reads them : the packs laid over the base (skalang_check --layer). The base's own puzzles have their deeper
+checks in tests/puzzles_test.miniska ; here only that they solve.
+
+Usage : pack_puzzles.py <skalang_check> <bind directory>...    exit 1 with each problem
+"""
+import configparser
+import glob
+import os
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SEEDS = {"base": 3}
+PACK_SEEDS = 24
+
+
+def ini(path):
+    data = configparser.ConfigParser(strict=False, interpolation=None)
+    data.optionxform = str
+    with open(path, encoding="utf-8") as f:
+        data.read_string(f.read())
+    return data
+
+
+def packs():
+    """{id : (its folder relative to ROOT, the ids it requires)}, the base included (folder "")."""
+    found = {"base": ("", [])}
+    for path in sorted(glob.glob(f"{ROOT}/packs/*/pack.ini") + glob.glob(f"{ROOT}/tests/packs/*/pack.ini")):
+        section = ini(path)["Pack"]
+        folder = os.path.relpath(os.path.dirname(path), ROOT)
+        found[section.get("id", os.path.basename(folder))] = (folder, [r.strip() for r in section.get("requires", "").split(",") if r.strip()])
+    return found
+
+
+def layers(all_packs, pack):
+    """The folders laid over the base for a pack : what it requires first, itself on top."""
+    folder, requires = all_packs[pack]
+    out = []
+    for required in requires:
+        out += [f for f in layers(all_packs, required) if f not in out]
+    return out + ([folder] if folder else [])
+
+
+def binds(directories):
+    out = []
+    for directory in directories:
+        for template in sorted(glob.glob(f"{directory}/*.miniska")):
+            out += ["--bind", f"{os.path.splitext(os.path.basename(template))[0]}={template}"]
+    return out
+
+
+def themes_naming(over):
+    """The puzzles the themes name, read as the game reads them (the top layer that has the theme's file)."""
+    named = set()
+    files = {os.path.basename(p) for d in [""] + over for p in glob.glob(f"{ROOT}/{d}/Data/Dungeons/*.ini".replace("//", "/"))}
+    for name in files - {"nests.ini"}:
+        path = next((f"{ROOT}/{d}/Data/Dungeons/{name}" for d in reversed(over) if os.path.exists(f"{ROOT}/{d}/Data/Dungeons/{name}")), f"{ROOT}/Data/Dungeons/{name}")
+        theme = ini(path)
+        if theme.has_section("Theme"):
+            named |= {p.strip() for p in theme["Theme"].get("puzzles", "").split(",") if p.strip()}
+    return named
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    check, bind = sys.argv[1], binds(sys.argv[2:])
+    wrong = []
+    all_packs = packs()
+    with tempfile.TemporaryDirectory() as work:
+        for pack, (folder, _) in all_packs.items():
+            over = layers(all_packs, pack)
+            layer_args = [a for f in over for a in ("--layer", f)]
+            named = themes_naming(over)
+            seeds = SEEDS.get(pack, PACK_SEEDS)
+            for path in sorted(glob.glob(f"{ROOT}/{folder}/Data/Dungeons/puzzles/*.ini".replace("//", "/"))):
+                name = os.path.splitext(os.path.basename(path))[0]
+                where = f"{pack} : the puzzle {name}"
+                if not ini(path).has_section("Puzzle") or "spot" not in ini(path)["Puzzle"]:
+                    wrong.append(f"{where} : no [Puzzle] spot= ({os.path.relpath(path, ROOT)})")
+                if name not in named:
+                    wrong.append(f"{where} : no theme names it (Data/Dungeons/<theme>.ini puzzles=)")
+                rules = f"{ROOT}/{folder}/Levels/puzzles/{name}.miniska".replace("//", "/")
+                play = f"{ROOT}/{folder}/Levels/puzzles/play/{name}.miniska".replace("//", "/")
+                for need in (rules, play):
+                    if not os.path.exists(need):
+                        wrong.append(f"{where} : no {os.path.relpath(need, ROOT)}")
+                if not os.path.exists(rules) or not os.path.exists(play):
+                    continue
+                checked = "\ncheck = function(" in "\n" + open(rules, encoding="utf-8").read()
+                test = f"{work}/{pack}_{name}_test.miniska"
+                with open(test, "w", encoding="utf-8") as f:
+                    f.write(f'P = import "wd:Levels/puzzles/{name}"\nTest = import "bind:std.native.test"\n'
+                            f'run = function(args: string[]) do\n'
+                            f'\tfor(k = 1\n\t k <= {seeds}\n\t k = k + 1) do\n'
+                            f'\t\tseed = k * 131\n\t\tmoves = P.solution(seed)\n'
+                            f'\t\tTest.equal(((moves.size() > 0): string), "true", "{where}, seed " + (seed: string) + " : a solution")\n'
+                            + (f'\t\tTest.equal((P.check(seed, moves): string), "true", "{where}, seed " + (seed: string) + " : its solution solves it (check)")\n' if checked else "")
+                            + '\tend\nend\n')
+                for args, what in (([test], "its rules"), ([play], "its room")):
+                    run = ["--run"] if args == [test] else []
+                    out = subprocess.run([check, *run, *bind, "--wd", ROOT, *layer_args, *args], capture_output=True, text=True, timeout=600)
+                    if out.returncode:
+                        wrong.append(f"{where} : {what} : {(out.stderr or out.stdout).strip()}")
+                print(f"ok    {where}{' (check)' if checked else ''}" if not any(w.startswith(where + " :") for w in wrong) else f"FAIL  {where}", flush=True)
+    for w in wrong:
+        print(w)
+    sys.exit(1 if wrong else 0)
+
+
+if __name__ == "__main__":
+    main()

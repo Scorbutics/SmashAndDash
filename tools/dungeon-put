@@ -29,7 +29,7 @@ def put(kind, seed, level, world):
     for d in glob.glob(f"{world}/w_{kind}_*_{seed}_*"):
         subprocess.run(["rm", "-rf", d])
     out = subprocess.run([exe, str(KINDS[kind]), str(seed), str(level), ident, PLACE[0], str(PLACE[1]), str(PLACE[2]), f"{ROOT}/Resources/Chipsets/corr.png", world],
-                         capture_output=True, text=True)
+                         capture_output=True, text=True, cwd=ROOT)
     if out.returncode:
         raise Failure(f"sad_dungeon_put : {out.stderr}")
     floor, x, y, floors = out.stdout.split()

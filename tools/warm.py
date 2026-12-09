@@ -83,7 +83,9 @@ def _regions(g):
 
 def _ready():
     # (Of this worktree : another one has its own, its sessions play beside)
-    run = f"ready-{hashlib.sha1(ROOT.encode()).hexdigest()[:4]}-{key()}"
+    # (And of its packs : the base's and a pack's kept side by side, a change of SAD_PACKS does not write them again)
+    packs = hashlib.sha1(os.environ.get("SAD_PACKS", "").encode()).hexdigest()[:4]
+    run = f"ready-{hashlib.sha1(ROOT.encode()).hexdigest()[:4]}-{packs}-{key()}"
     folder = os.path.join(os.environ.get("SKA_RUNS_DIR", f"/tmp/ska-runs-{os.getuid()}"), run)
     if os.path.exists(f"{folder}/ready.stamp"):
         return run

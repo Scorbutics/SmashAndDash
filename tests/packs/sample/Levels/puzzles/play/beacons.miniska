@@ -1,0 +1,60 @@
+# Beacons, the room (its rules : Levels/puzzles/beacons.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska, Data/Dungeons/puzzles/beacons.ini)
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+Room = import "wd:Levels/puzzles/play/room"
+Beacons = import "wd:Levels/puzzles/beacons"
+
+Script = "Levels/puzzles/play/beacons.miniska"
+
+# Its state kept : <dungeon>_beacons_<room>, the state + 1 (0 : not touched yet, its layout)
+state = function(dungeon: string, room: string, seed: int) : int do
+	kept = Engine.variable(dungeon + "_beacons_" + room)
+	if kept == 0
+		return Beacons.layout(seed)
+	end
+	return kept - 1
+end
+
+sprite = function(s: int, k: int) : int do
+	if Beacons.lit(s, k)
+		return Room.LampLit
+	end
+	return Room.Lamp
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	s = state(dungeon, room, seed)
+	for(k = 0
+	 k < Beacons.Lamps
+	 k = k + 1) do
+		b = Beacons.at(k)
+		Room.stand(sprite(s, k), x0 + b % 100, y0 + b / 100, dungeon + "_beacon_" + room + "_" + (k: string), Script, ["use", "beacon", dungeon, room, (k: string), (seed: string)])
+	end
+end
+
+touch = function(args: string[]) do
+	dungeon = args[2]
+	room = args[3]
+	if Room.solved(dungeon, room)
+		return
+	end
+	s = Beacons.touch(state(dungeon, room, (args[5]: int)), (args[4]: int))
+	Engine.setVariable(dungeon + "_beacons_" + room, s + 1)
+	for(k = 0
+	 k < Beacons.Lamps
+	 k = k + 1) do
+		Character.setSprite(Engine.entity(dungeon + "_beacon_" + room + "_" + (k: string)), sprite(s, k), false)
+	end
+	if s == Beacons.All
+		Room.solve(dungeon, room)
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[1] == "beacon"
+		touch(args)
+	end
+end

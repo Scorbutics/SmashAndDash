@@ -140,6 +140,9 @@ TEST_CASE("[Assets] the packs : a file read from the top pack that has it, else 
 	CHECK(ska::Assets::resolve(here + "/Data/new.txt") == "packs/one/Data/new.txt");
 	CHECK(ska::Assets::resolve(here + "/Data/base.txt") == here + "/Data/base.txt");
 	CHECK(ska::Assets::resolve("/elsewhere/Data/a.ini") == "/elsewhere/Data/a.ini");
+	// (A path of the game through a folder and back : the labs' <game>/src/../Data)
+	CHECK(ska::Assets::read(here + "/packs/../Data/a.ini") == std::optional<std::string>{ "two" });
+	CHECK(ska::Assets::list(here + "/packs/../Data").size() == 5);
 	CHECK(ska::Assets::exists("Data/new.txt"));
 	CHECK(ska::Assets::exists("Data/Monsters/1001.ini"));
 	CHECK_FALSE(ska::Assets::exists("Data/none.txt"));

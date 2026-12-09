@@ -1,0 +1,99 @@
+# Beacons, the rules (pure : no game function ; the room : Levels/puzzles/play/beacons.miniska). Four lamps in a row, a state a bit each
+# (1 : lit) ; touching one flips it and its neighbours ; solved when all four are lit. Every state can be solved (a row of four).
+# A move : the block of the lamp touched, x + 100 y in the room. tests/pack_puzzles.py : solution(seed) solves layout(seed) by check
+Dice = import "wd:Levels/puzzles/dice"
+
+Lamps = 4
+All = 15
+
+# The block of the lamp k in the room
+at = function(k: int) : int do
+	return 5 + 2 * k + 100 * 5
+end
+
+bit = function(k: int) : int do
+	b = 1
+	for(i = 0
+	 i < k
+	 i = i + 1) do
+		b = b * 2
+	end
+	return b
+end
+
+lit = function(state: int, k: int) : bool do
+	return (state / bit(k)) % 2 == 1
+end
+
+flip = function(state: int, k: int) : int do
+	if lit(state, k)
+		return state - bit(k)
+	end
+	return state + bit(k)
+end
+
+touch = function(state: int, k: int) : int do
+	s = flip(state, k)
+	if k > 0
+		s = flip(s, k - 1)
+	end
+	if k < Lamps - 1
+		s = flip(s, k + 1)
+	end
+	return s
+end
+
+# Its start : never solved already, never one touch from it
+layout = function(seed: int) : int do
+	dice = Dice.from(seed)
+	return [3, 5, 6, 9, 10, 12, 0, 4, 1][Dice.roll(dice, 9)]
+end
+
+# The fewest touches : each subset of the lamps tried, the smallest first
+solution = function(seed: int) : int[] do
+	start = layout(seed)
+	best = -1
+	size = Lamps + 1
+	for(mask = 0
+	 mask <= All
+	 mask = mask + 1) do
+		s = start
+		n = 0
+		for(k = 0
+		 k < Lamps
+		 k = k + 1) do
+			if lit(mask, k)
+				s = touch(s, k)
+				n = n + 1
+			end
+		end
+		if s == All && n < size
+			best = mask
+			size = n
+		end
+	end
+	moves = []: int
+	for(k = 0
+	 k < Lamps
+	 k = k + 1) do
+		if best >= 0 && lit(best, k)
+			moves = moves + at(k)
+		end
+	end
+	return moves
+end
+
+# The moves played on its start : solved (tests/pack_puzzles.py, apart from how solution found them)
+check = function(seed: int, moves: int[]) : bool do
+	s = layout(seed)
+	moves | (m) do
+		for(k = 0
+		 k < Lamps
+		 k = k + 1) do
+			if at(k) == m
+				s = touch(s, k)
+			end
+		end
+	end
+	return s == All
+end

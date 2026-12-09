@@ -1,14 +1,22 @@
 // tools/dungeon-put : writes a dungeon (its floors, its landmark) in the world of a run, without generating a region.
 // sad_dungeon_put <faction> <seed> <level> <id> <map> <x> <y> <corr.png> <folder> : its way out, the block <x> <y> of <map> (an id w_<kind>_petit_<n> : a small
-// dungeon of a land, World/Dungeon/Layout GenerateSmall)
+// dungeon of a land, World/Dungeon/Layout GenerateSmall). The packs of SAD_PACKS laid over the data as the game lays them (from the
+// folder of the game : its working directory)
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <vector>
 #include "Game/Gameplay/World/Dungeon/DungeonFiles.h"
+#include "Game/Packs/Packs.h"
 
 int main(int argc, char** argv) {
 	if (argc != 10) {
 		return 2;
+	}
+	auto errors = std::vector<std::string>{};
+	packs::Use(errors);
+	for (const auto& error : errors) {
+		std::fprintf(stderr, "%s\n", error.c_str());
 	}
 	auto site = dungeon::Site{};
 	site.place.theme = dungeon::LoadCatalog(SAD_DUNGEONS).of(std::atoi(argv[1]));

@@ -240,7 +240,7 @@ add_test(NAME sad_dungeon COMMAND sad_dungeon_test)
 
 # tools/dungeon-put : a dungeon written in the world of a run
 if(NOT EMSCRIPTEN)
-	add_executable(sad_dungeon_put ${GAME_ROOT_DIR}/tests/dungeon/PutDungeon.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	add_executable(sad_dungeon_put ${GAME_ROOT_DIR}/tests/dungeon/PutDungeon.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 	target_include_directories(sad_dungeon_put PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_dungeon_put PRIVATE cxx_std_17)
 	target_link_libraries(sad_dungeon_put Threads::Threads)
@@ -328,6 +328,9 @@ if(Python3_FOUND)
 	add_test(NAME sad_skills COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/skills_data.py)
 	# The packs hold together : their species' skills, their pictures, their words, what they require (tests/packs_check.py)
 	add_test(NAME sad_packs COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/packs_check.py)
+	# The puzzles of the rooms of every pack (packs/*, tests/packs/*) solved without the game, their rooms compiled over their layers
+	add_test(NAME sad_pack_puzzles COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/pack_puzzles.py $<TARGET_FILE:skalang_check>
+		${SKA_SCRIPT_TEMPLATES_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/scripts ${GAME_ROOT_DIR}/tests/fakes)
 endif()
 
 # The plain C++ of the game (the generator, its labs and tests, the web workers) reads its files through ska::Assets (skabase)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The packs hold together (src/src/Game/Packs/Packs.h : pack.ini, the base's Data/Packs/base.ini) : for the base and each pack of packs/,
+"""The packs hold together (src/src/Game/Packs/Packs.h : pack.ini, the base's Data/Packs/base.ini) : for the base and each pack of packs/ (and the samples of tests/packs/),
 played over the base and the packs it requires (requires=, in their order), the last on top :
 
 - each species it adds names skills that one of those layers has (Data/Skills/<key>.ini) : its own, the base's, a required pack's ;
@@ -70,7 +70,7 @@ class Pack:
 def packs():
     base = Pack(ROOT, os.path.join(ROOT, "Data/Packs/base.ini"))
     found = {"base": base}
-    for ini_path in sorted(glob.glob(os.path.join(ROOT, "packs/*/pack.ini"))):
+    for ini_path in sorted(glob.glob(os.path.join(ROOT, "packs/*/pack.ini")) + glob.glob(os.path.join(ROOT, "tests/packs/*/pack.ini"))):
         pack = Pack(os.path.dirname(ini_path), ini_path)
         found[pack.id] = pack
     return base, found
