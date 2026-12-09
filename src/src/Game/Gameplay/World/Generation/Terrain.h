@@ -6,6 +6,7 @@
 #include <string>
 #include <tuple>
 #include <vector>
+#include "Biomes.h"
 #include "Villages.h"
 
 // The terrain of a generated world (the C++ port of tools/worldgen : World.plan_routes, astar, height, classify, clean,
@@ -34,7 +35,8 @@ namespace worldgen {
 		std::string kind; // "camp", "ruins", "rest"
 		int x, y, w, h;
 		std::vector<Block> spur;
-		Biome biome;
+		// Its kind of biome (Data/World/biomes.ini)
+		Kind biome;
 	};
 
 	// The 8 neighbours : N E S W, then NE SE SW NW

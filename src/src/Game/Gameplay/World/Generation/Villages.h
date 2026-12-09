@@ -7,6 +7,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "Biomes.h"
 #include "Climate.h"
 
 // The villages of a generated world, the distance to them, the biome weights of each block and the mixes of the corners
@@ -38,7 +39,8 @@ namespace worldgen {
 		std::vector<std::string> words;
 		std::string line;
 	};
-	const VillageStyle& StyleOf(Biome biome);
+	// The style of the villages of a kind of biome (Data/World/biomes.ini)
+	VillageStyle StyleOf(Kind kind);
 	// The name of a village : a form of NAME_FORMS (0 .. 3) and a word
 	std::string NameForm(std::size_t form, const std::string& word);
 
@@ -57,7 +59,8 @@ namespace worldgen {
 		Block center;
 		Blocks road, footprint, flowers, yard, pond, pondRing, cells;
 		std::vector<Building> buildings;
-		Biome biome = Biome::Meadow;
+		// Its kind of biome (Data/World/biomes.ini)
+		Kind biome = 0;
 		std::string name; // UTF-8
 	};
 
@@ -79,8 +82,9 @@ namespace worldgen {
 
 		std::int64_t seed() const { return m_seed; }
 		const Climate& climate() const { return *m_climate; }
-		// The biome of a chunk (the one most of its blocks have)
-		Biome chunkBiome(int cx, int cy) const;
+		// The kind of biome of a chunk (the one most of its blocks have), its look
+		Kind chunkKind(int cx, int cy) const;
+		Biome chunkBiome(int cx, int cy) const { return BiomeKinds()[chunkKind(cx, cy)].look; }
 		// A chunk mostly sea (the infinite world) : the wild chromis of the ocean
 		bool seaChunk(int cx, int cy) const { return m_seaChunks.count({ cx, cy }) > 0; }
 		// The level of the zone of a chunk (the infinite world), 0 : none (the levels of the spawns of its biome)
@@ -93,8 +97,9 @@ namespace worldgen {
 		int maxLevel() const { return m_maxLevel; }
 		const std::vector<Village>& villages() const { return m_villages; }
 		const std::map<Block, int>& nearVillage() const { return m_nearVillage; }
-		// The weight of a biome on a block (0 .. 1)
-		double weight(int x, int y, Biome biome) const { return m_weights[index(x, y) * BiomeCount + static_cast<std::size_t>(biome)]; }
+		// The weight of a kind of biome on a block (0 .. 1)
+		double weight(int x, int y, Kind kind) const { return m_weights[index(x, y) * m_kinds + static_cast<std::size_t>(kind)]; }
+		std::size_t kinds() const { return m_kinds; }
 		// The mix of the biomes at a corner of the blocks (i, j : 0 .. width, 0 .. height) : MixSteps shares
 		const std::array<std::uint8_t, BiomeCount>& corner(int i, int j) const { return m_corners[static_cast<std::size_t>(j - m_y0) * static_cast<std::size_t>(m_width + 1) + static_cast<std::size_t>(i - m_x0)]; }
 
@@ -112,13 +117,15 @@ namespace worldgen {
 		std::optional<Climate> m_climate;
 		// The blocks of the weights and the corners
 		int m_x0 = 0, m_y0 = 0, m_width = 0, m_height = 0;
-		std::map<std::pair<int, int>, Biome> m_chunkBiomes;
+		std::map<std::pair<int, int>, Kind> m_chunkBiomes;
 		std::set<std::pair<int, int>> m_seaChunks;
 		std::map<std::pair<int, int>, int> m_zones;
 		Block m_town;
 		std::vector<Village> m_villages;
 		std::map<Block, int> m_nearVillage;
-		std::map<Block, Biome> m_villageBiome;
+		std::map<Block, Kind> m_villageBiome;
+		// The weights of the kinds of biomes, m_kinds a block
+		std::size_t m_kinds = BiomeCount;
 		std::vector<double> m_weights;
 		std::vector<std::array<std::uint8_t, BiomeCount>> m_corners;
 	};

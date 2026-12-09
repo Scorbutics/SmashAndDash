@@ -698,7 +698,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				} else if (kind == "tour") {
 					at = first(open);
 				} else if (kind == "champignons") {
-					at = first([&](int x, int y) { return open(x, y) && m_world->biome(x, y) == Biome::Autumn; });
+					at = first([&](int x, int y) { return open(x, y) && BiomeKinds()[m_world->biome(x, y)].look == Biome::Autumn; });
 				} else if (kind == "epave") {
 					at = first([&](int x, int y) {
 						if (built->world->walk(x, y) || m_world->ocean(x, y) != Sea::Shallows) {

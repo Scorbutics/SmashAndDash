@@ -88,25 +88,13 @@ namespace {
 		return style == "round" ? round : narrow;
 	}
 
-	// The tree of a biome (tilegen BIOMES)
-	std::string BiomeTree(Biome biome) {
-		switch (biome) {
-		case Biome::Snow: return "snowpine";
-		case Biome::Desert: return "cactus";
-		default: return "round";
-		}
+	// The tree of a kind of biome, its vegetation, the name of its look : Data/World/biomes.ini (tilegen BIOMES, NATURE)
+	std::string BiomeTree(Kind kind) {
+		return BiomeKinds()[kind].tree;
 	}
-
-	// The vegetation of the biomes (NATURE)
-	struct Nature { double forest, grove, lone, tall, boulder; };
-	constexpr std::array<Nature, BiomeCount> NatureTable{ {
-		{ 0.52, 0.64, 0.015, 0.60, 0.010 },
-		{ 0.47, 0.60, 0.025, 0.58, 0.008 },
-		{ 0.50, 0.62, 0.020, 0.64, 0.012 },
-		{ 9.00, 9.00, 0.035, 0.66, 0.025 },
-	} };
-	// The biomes sorted by their names (autumn, desert, meadow, snow)
-	constexpr std::array<Biome, BiomeCount> ByName{ Biome::Autumn, Biome::Desert, Biome::Meadow, Biome::Snow };
+	std::string LookName(Kind kind) {
+		return BiomeName(BiomeKinds()[kind].look);
+	}
 
 	// The rectangles of a letter of a room template (each connected group, read as its bounding box)
 	std::vector<std::array<int, 4>> Rects(const std::vector<std::string>& rows, char letter) {
@@ -488,7 +476,11 @@ void worldgen::World::placeLair() {
 	const auto cx = bx / Chunk;
 	const auto cy = by / Chunk;
 	const auto& plan = m_terrain.plan();
-	const auto kind = plan.seaChunk(cx, cy) ? std::string{ "ocean" } : std::string{ BiomeName(plan.chunkBiome(cx, cy)) };
+	// (A kind of biome the lairs do not know : the one of its look)
+	auto kind = plan.seaChunk(cx, cy) ? std::string{ "ocean" } : BiomeKinds()[plan.chunkKind(cx, cy)].name;
+	if (std::find_if(std::begin(LairKinds), std::end(LairKinds), [&kind](const char* k) { return kind == k; }) == std::end(LairKinds)) {
+		kind = BiomeName(plan.chunkBiome(cx, cy));
+	}
 	const auto kindIndex = static_cast<int>(std::find_if(std::begin(LairKinds), std::end(LairKinds), [&kind](const char* k) { return kind == k; }) - std::begin(LairKinds));
 	const auto pick = static_cast<int>(H01(bx, by, m_seed + 711) * static_cast<double>(LairPicks));
 	const auto grade = std::string{ m_bossLair ? "boss" : "champion" };
@@ -523,7 +515,7 @@ void worldgen::World::stamp(const std::string& name, int x0, int y0, std::option
 
 void worldgen::World::placeTown() {
 	for (const auto& v : m_terrain.plan().villages()) {
-		const auto biome = std::string{ BiomeName(v.biome) };
+		const auto biome = LookName(v.biome);
 		for (const auto& b : v.buildings) {
 			const auto name = b.kind == "center" ? "center_" + biome : "house_" + b.roof + "_" + biome;
 			stamp(name, b.x0, b.y0, std::make_pair(b.door, b.doorRow));
@@ -640,7 +632,7 @@ void worldgen::World::decorate(const Village& v) {
 				putObject(Layer::Middle, b.x0 + b.door - 1, my, m_tiles.cell(K({ S("flowerpot"), S(pot) }), false), 0.4);
 			}
 		}
-		if ((v.biome == Biome::Desert || v.biome == Biome::Autumn) && rng.random() < 0.6 && decoOk(b.x0 + b.w, b.y0 + b.h - 1)) {
+		if (BiomeKinds()[v.biome].barrels && rng.random() < 0.6 && decoOk(b.x0 + b.w, b.y0 + b.h - 1)) {
 			putObject(Layer::Middle, b.x0 + b.w, b.y0 + b.h - 1, m_tiles.cell(K({ S("barrel") }), false), 0.5);
 		}
 		if (rng.random() < 0.6) { // bushes along a side
@@ -764,7 +756,12 @@ void worldgen::World::decorate(const Village& v) {
 std::string worldgen::World::treeStyle(int x, int y) const {
 	auto sum = 0.0;
 	auto style = std::string{};
-	for (const auto b : ByName) {
+	const auto& byName = BiomeKinds().byName();
+	const auto kinds = m_terrain.plan().kinds();
+	for (const auto b : byName) {
+		if (b >= kinds) {
+			continue;
+		}
 		const auto w = weight(x, y, b);
 		if (w > 0.0) {
 			sum += w;
@@ -772,7 +769,10 @@ std::string worldgen::World::treeStyle(int x, int y) const {
 		}
 	}
 	auto r = H01(x, y, m_seed + 403) * sum;
-	for (const auto b : ByName) {
+	for (const auto b : byName) {
+		if (b >= kinds) {
+			continue;
+		}
 		const auto w = weight(x, y, b);
 		if (w > 0.0) {
 			r -= w;
@@ -840,12 +840,14 @@ void worldgen::World::placeNature() {
 	const auto nature = [this](int x, int y) {
 		auto total = 0.0;
 		auto out = Nature{ 0.0, 0.0, 0.0, 0.0, 0.0 };
-		for (auto b = 0; b < BiomeCount; b++) {
-			total += weight(x, y, static_cast<Biome>(b));
+		const auto& biomes = BiomeKinds();
+		const auto kinds = m_terrain.plan().kinds();
+		for (auto b = std::size_t{ 0 }; b < kinds; b++) {
+			total += weight(x, y, static_cast<Kind>(b));
 		}
-		for (auto b = 0; b < BiomeCount; b++) {
-			const auto w = weight(x, y, static_cast<Biome>(b));
-			const auto& n = NatureTable[static_cast<std::size_t>(b)];
+		for (auto b = std::size_t{ 0 }; b < kinds; b++) {
+			const auto w = weight(x, y, static_cast<Kind>(b));
+			const auto& n = biomes[static_cast<Kind>(b)].nature;
 			out.forest += n.forest * w;
 			out.grove += n.grove * w;
 			out.lone += n.lone * w;
@@ -946,7 +948,7 @@ void worldgen::World::placePois() {
 		} else {
 			const auto& roofs = StyleOf(p.biome).roofs;
 			const auto roof = roofs[static_cast<std::size_t>(H01(ax, ay, 5) * static_cast<double>(roofs.size()))];
-			stamp("house_" + roof + "_" + BiomeName(p.biome), ax + 1, ay + p.h - 5, std::make_pair(2, 3));
+			stamp("house_" + roof + "_" + LookName(p.biome), ax + 1, ay + p.h - 5, std::make_pair(2, 3));
 			m_loneBuildings.push_back(Building{ "rest", roof, ax + 1, ay + p.h - 5, 4, 4, 2, 3 });
 		}
 	}

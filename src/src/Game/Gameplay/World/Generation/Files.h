@@ -3,6 +3,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include "Biomes.h"
 #include <vector>
 #include "Chipset.h"
 
@@ -129,6 +130,8 @@ namespace worldgen {
 	// A world written at once (WorldWriter)
 	// The wild chromis of a chunk (its Monsters/<i>.ini, read by MobSpawningSystem) : those of its kind, at the levels of its zone (ZoneSpread
 	// around ; 0 : those of the table) : the text of each file, in order
+	// The kind of spawns of a kind of biome : its name when spawns.txt has lines for it, else its look's
+	std::string SpawnKind(const SpawnTable& table, Kind kind);
 	std::vector<std::string> SpawnFiles(const SpawnTable& table, const std::string& kind, int zone);
 	Start GenerateWorld(std::int64_t seed, const std::string& folder, const std::string& worldPath, const Resources& resources = {});
 }

@@ -332,8 +332,8 @@ namespace {
 		auto weights = Sum{}, mixes = Sum{};
 		for (auto y = 0; y < plan.climate().height(); y++) {
 			for (auto x = 0; x < plan.climate().width(); x++) {
-				for (auto b = 0; b < worldgen::BiomeCount; b++) {
-					weights.put<double>(plan.weight(x, y, static_cast<worldgen::Biome>(b)));
+				for (auto b = std::size_t{ 0 }; b < plan.kinds(); b++) {
+					weights.put<double>(plan.weight(x, y, static_cast<worldgen::Kind>(b)));
 				}
 				for (const auto& [i, j] : { std::pair<int, int>{ x, y }, { x + 1, y }, { x, y + 1 }, { x + 1, y + 1 } }) {
 					mixes.bytes(plan.corner(i, j));
@@ -693,8 +693,8 @@ namespace {
 		auto weights = Sum{}, mixes = Sum{};
 		for (auto y = w.y0; y < w.y0 + w.height; y++) {
 			for (auto x = w.x0; x < w.x0 + w.width; x++) {
-				for (auto b = 0; b < worldgen::BiomeCount; b++) {
-					weights.put<double>(plan.weight(x, y, static_cast<worldgen::Biome>(b)));
+				for (auto b = std::size_t{ 0 }; b < plan.kinds(); b++) {
+					weights.put<double>(plan.weight(x, y, static_cast<worldgen::Kind>(b)));
 				}
 				for (const auto& corner : worldgen::BlockMix(plan, x, y)) {
 					mixes.bytes(corner);

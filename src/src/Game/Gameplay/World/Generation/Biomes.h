@@ -1,0 +1,68 @@
+#pragma once
+#include <cstdint>
+#include <string>
+#include <vector>
+#include "Climate.h"
+
+// The biomes of the infinite world as data (Data/World/biomes.ini, merged by the packs : a pack adds its own) : what each one is (its
+// climate, its relief, its vegetation, its villages, its wild chromis by its name in Data/World/spawns.txt) and the look it is drawn with,
+// one of the drawn biomes (Biome : the tiles of the atlas, the blend of the corners). A biome of the data is a kind ; the base's are the
+// drawn ones themselves, in their order (meadow, autumn, snow, desert : their kinds 0 .. 3, as Biome), so its worlds stay as they were.
+// Plain C++ (the web worker too : the file sent with the data of the generator).
+namespace worldgen {
+	using Kind = std::uint8_t;
+	constexpr int MaxKinds = 32;
+
+	// The vegetation of a biome : how much forest, grove, lone trees, tall grass, boulders (NATURE)
+	struct Nature {
+		double forest = 0.5, grove = 0.6, lone = 0.02, tall = 0.6, boulder = 0.01;
+	};
+
+	struct BiomeKind {
+		std::string name;
+		Biome look = Biome::Meadow;
+		// Its place in the table of the climate : tried by "order", the smallest first (the file's order between equal ones) ; "climate" :
+		// its temperature and humidity (their ranks, 0 .. 1) above (">") and at most ("<=") : t>0.78, h>0.55 t<=0.5 ; empty : any ; never
+		int order = 100;
+		bool never = false;
+		double tAbove = -1.0, tAtMost = 2.0, hAbove = -1.0, hAtMost = 2.0;
+		// Raises the land (dry deserts : 0.05)
+		double lift = 0.0;
+		// The levels of its zones, more (the desert : 2)
+		double zone = 0.0;
+		Nature nature;
+		// Its tree (a tree of the atlas : round, pine, snowpine, cactus)
+		std::string tree = "round";
+		// Its villages : their roofs, the words of their names, the line of their signs ; barrels beside their houses ; the first village may
+		// grow there (the start)
+		std::vector<std::string> roofs{ "roofr" };
+		std::vector<std::string> words{ "Village" };
+		std::string line;
+		bool barrels = false;
+		bool start = false;
+	};
+
+	class Biomes {
+	public:
+		// From the text of a biomes.ini ; a mistake : std::runtime_error with its line
+		static Biomes Parse(const std::string& text);
+
+		int size() const { return static_cast<int>(m_kinds.size()); }
+		const BiomeKind& operator[](Kind kind) const { return m_kinds[kind]; }
+		// The kind of that name, -1 : none
+		int find(const std::string& name) const;
+		// The kind of a climate (the first of the table whose box holds it ; none : the first kind)
+		Kind climate(double t, double h) const;
+		// The kinds sorted by their names (the ties : the first by name)
+		const std::vector<Kind>& byName() const { return m_byName; }
+
+	private:
+		std::vector<BiomeKind> m_kinds;
+		std::vector<Kind> m_table;
+		std::vector<Kind> m_byName;
+	};
+
+	// The biomes the generator uses : read once from the file (UseBiomes : its path ; ./Data/World/biomes.ini by default, through ska::Assets)
+	void UseBiomes(const std::string& path);
+	const Biomes& BiomeKinds();
+}

@@ -83,9 +83,10 @@ namespace worldgen {
 		// smoothing ; the biome before the villages ; the biome of a block
 		double continent(int x, int y) const;
 		double relief(int x, int y) const;
-		Biome climateAt(int x, int y);
-		Biome baseBiome(int x, int y);
-		Biome biome(int x, int y);
+		// (Kinds of biomes : Data/World/biomes.ini, Biomes.h ; the look of one : BiomeKinds()[kind].look)
+		Kind climateAt(int x, int y);
+		Kind baseBiome(int x, int y);
+		Kind biome(int x, int y);
 
 		// The height of a block (levelled around a village), before the villages ; its kind of sea
 		double height(int x, int y);
@@ -127,7 +128,7 @@ namespace worldgen {
 
 		// The villages : the site of a cell and its biome, the cell of the first village, the village of a cell, of the
 		// cell of a block (nullptr : none)
-		std::optional<std::pair<Block, Biome>> site(int i, int j);
+		std::optional<std::pair<Block, Kind>> site(int i, int j);
 		Cell2 start();
 		// Another village is the first one (World/Borders : the game only) : what was kept of the villages and the roads is forgotten
 		void setStart(Cell2 cell);
@@ -173,16 +174,19 @@ namespace worldgen {
 		};
 
 		std::int64_t m_seed;
+		// The kinds of biomes (read once : BiomeKinds) ; the kind of the snow of the peaks (-1 : none)
+		const Biomes* m_kinds;
+		int m_snow;
 		double m_ox, m_oy;
-		std::unordered_map<std::uint64_t, Biome> m_climate;
-		std::unordered_map<std::uint64_t, Biome> m_base;
+		std::unordered_map<std::uint64_t, Kind> m_climate;
+		std::unordered_map<std::uint64_t, Kind> m_base;
 		std::map<Cell2, std::unique_ptr<CellVillage>> m_villages;
 		std::map<std::pair<Cell2, Cell2>, RoadEntry> m_roads;
 		std::map<Cell2, std::unordered_set<std::uint64_t>> m_cellRoads;
 		std::map<Cell2, std::vector<Cell2>> m_nearest;
 		// What was forgotten, not freed yet (forgetLater)
 		struct Forgotten {
-			std::unordered_map<std::uint64_t, Biome> climate, base;
+			std::unordered_map<std::uint64_t, Kind> climate, base;
 			std::map<Cell2, std::unique_ptr<CellVillage>> villages;
 			std::map<std::pair<Cell2, Cell2>, RoadEntry> roads;
 			std::map<Cell2, std::unordered_set<std::uint64_t>> cellRoads;

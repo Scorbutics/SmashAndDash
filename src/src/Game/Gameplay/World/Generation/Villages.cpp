@@ -232,14 +232,9 @@ worldgen::Village::Village(int cx, int cy, Rng& rng, const std::vector<std::stri
 	}
 }
 
-const worldgen::VillageStyle& worldgen::StyleOf(Biome biome) {
-	static const auto styles = std::map<Biome, VillageStyle>{
-		{ Biome::Meadow, VillageStyle{ { "roofr", "roofb", "roofg", "roofo" }, { "Trèfle", "Verdure", "Prairie", "Bourgeon", "Coquelicot" }, "Un village paisible au milieu des prés." } },
-		{ Biome::Autumn, VillageStyle{ { "roofr", "roofo", "roofg" }, { "Châtaigne", "Noisette", "Feuillage", "Brume", "Rousse" }, "Les feuilles y tombent toute l'année." } },
-		{ Biome::Snow, VillageStyle{ { "roofb", "roofr", "roofg" }, { "Givre", "Frimas", "Flocon", "Glace", "Neige" }, "L'hiver ne finit jamais ici." } },
-		{ Biome::Desert, VillageStyle{ { "roofo", "roofr" }, { "Dune", "Sable", "Ocre", "Mirage", "Soleil" }, "La chaleur ne fait pas peur à ses habitants." } },
-	};
-	return styles.at(biome);
+worldgen::VillageStyle worldgen::StyleOf(Kind kind) {
+	const auto& b = BiomeKinds()[kind];
+	return VillageStyle{ b.roofs, b.words, b.line };
 }
 
 std::string worldgen::Village::buildingsRepr() const {
@@ -344,12 +339,13 @@ worldgen::Block worldgen::WorldPlan::villageSite() const {
 	return best;
 }
 
-worldgen::Biome worldgen::WorldPlan::chunkBiome(int cx, int cy) const {
+worldgen::Kind worldgen::WorldPlan::chunkKind(int cx, int cy) const {
+	// (The finite world : its climate's biomes, the kinds of the base, in the same order)
 	if (m_climate) {
-		return m_climate->chunkBiome(cx, cy);
+		return static_cast<Kind>(m_climate->chunkBiome(cx, cy));
 	}
 	const auto found = m_chunkBiomes.find({ cx, cy });
-	return found == m_chunkBiomes.end() ? Biome::Meadow : found->second;
+	return found == m_chunkBiomes.end() ? Kind{ 0 } : found->second;
 }
 
 void worldgen::WorldPlan::planVillages() {
@@ -403,9 +399,9 @@ void worldgen::WorldPlan::planVillages() {
 	for (auto i = 0u; i < sites.size(); i++) {
 		const auto& [site, biome] = sites[i];
 		auto rng = Rng{ m_seed + 1000 * static_cast<std::int64_t>(i) };
-		const auto& style = StyleOf(biome);
+		const auto style = StyleOf(static_cast<Kind>(biome));
 		auto village = Village{ site.first, site.second, rng, style.roofs, i == 0 ? 5 : 3, i == 0 ? 8 : 6 };
-		village.biome = biome;
+		village.biome = static_cast<Kind>(biome);
 		auto words = std::vector<std::string>{};
 		for (const auto& word : style.words) {
 			if (used.count(word) == 0) {
@@ -434,7 +430,7 @@ void worldgen::WorldPlan::biomeField() {
 	for (auto y = 0; y < H; y++) {
 		for (auto x = 0; x < W; x++) {
 			const auto found = m_villageBiome.find({ x, y });
-			label[index(x, y)] = found != m_villageBiome.end() ? found->second : m_climate->label(x, y);
+			label[index(x, y)] = found != m_villageBiome.end() ? static_cast<Biome>(found->second) : m_climate->label(x, y);
 		}
 	}
 	const auto r = 5;

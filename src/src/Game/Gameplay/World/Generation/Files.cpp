@@ -37,6 +37,7 @@ worldgen::SpawnTable worldgen::LoadSpawns(const std::string& path) {
 		spawn.rare = rare == "rare";
 		table[kind].push_back(spawn);
 	}
+	// (The drawn biomes, the ocean : a kind of biome of the data without lines of its own has those of its look, SpawnKind)
 	auto kinds = std::vector<std::string>{ "ocean" };
 	for (auto b = 0; b < BiomeCount; b++) {
 		kinds.push_back(BiomeName(static_cast<Biome>(b)));
@@ -47,6 +48,11 @@ worldgen::SpawnTable worldgen::LoadSpawns(const std::string& path) {
 		}
 	}
 	return table;
+}
+
+std::string worldgen::SpawnKind(const SpawnTable& table, const Kind kind) {
+	const auto& b = BiomeKinds()[kind];
+	return table.count(b.name) > 0 ? b.name : std::string{ BiomeName(b.look) };
 }
 
 std::vector<std::string> worldgen::SpawnFiles(const SpawnTable& table, const std::string& kind, const int zone) {
@@ -185,7 +191,7 @@ namespace {
 		const auto zone = plan.zoneLevel(cx, cy);
 		WriteText(map / (name + ".ini"), MapIniText(chipPath + "/chipset_" + name + ".png") + (zone > 0 ? "\n[Zone]\nlevel=" + std::to_string(zone) + "\n" : std::string{}));
 		WriteText(map / (name + "E.txt"), EventsText(world.chunkEvents(cx, cy)));
-		const auto spawns = SpawnFiles(table, plan.seaChunk(cx, cy) ? "ocean" : BiomeName(plan.chunkBiome(cx, cy)), zone);
+		const auto spawns = SpawnFiles(table, plan.seaChunk(cx, cy) ? "ocean" : SpawnKind(table, plan.chunkKind(cx, cy)), zone);
 		for (auto i = 0u; i < spawns.size(); i++) {
 			WriteText(map / "Monsters" / (std::to_string(i) + ".ini"), spawns[i]);
 		}

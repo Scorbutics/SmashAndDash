@@ -58,19 +58,8 @@ namespace {
 	constexpr int CleanPasses = 2, StairRounds = 1, TerraceOpen = 32;
 	constexpr int CleanReach = 17, StairReach = TerraceOpen + 3;
 	constexpr int Apron = CleanPasses * CleanReach + StairRounds * (StairReach + CleanReach) + StairReach;
-	constexpr std::array<double, BiomeCount> BiomeLift{ 0.0, 0.015, 0.0, 0.05 };
-
-	Biome InfiniteClimateBiome(double t, double h) {
-		// (No biome of snow : the cold lands are meadows and woods, white in winter only)
-		if (t > Hot) {
-			return Biome::Desert;
-		}
-		return h > Wet ? Biome::Autumn : Biome::Meadow;
-	}
-
-	bool ByName(Biome a, Biome b) {
-		return std::string{ BiomeName(a) } < std::string{ BiomeName(b) };
-	}
+	// (The table of the climate, the lifts : Data/World/biomes.ini. No biome of snow there : the cold lands are meadows and woods, white
+	// in winter only ; the snow of the peaks)
 
 	double Clamp01(double v) {
 		return std::max(0.0, std::min(1.0, v));
@@ -340,6 +329,8 @@ std::int64_t worldgen::CellSeed(std::int64_t seed, std::int64_t i, std::int64_t 
 
 worldgen::Infinite::Infinite(std::int64_t seed) :
 	m_seed(seed),
+	m_kinds(&BiomeKinds()),
+	m_snow(m_kinds->find("snow")),
 	m_ox(H01(seed, 1, 301) * 500),
 	m_oy(H01(seed, 2, 301) * 500) {
 }
@@ -358,7 +349,7 @@ double worldgen::Infinite::relief(int x, int y) const {
 	return Smooth(Clamp01((r - ReliefFrom) / (ReliefFull - ReliefFrom)));
 }
 
-worldgen::Biome worldgen::Infinite::climateAt(int x, int y) {
+worldgen::Kind worldgen::Infinite::climateAt(int x, int y) {
 	const auto key = Key(x, y);
 	if (const auto found = m_climate.find(key); found != m_climate.end()) {
 		return found->second;
@@ -368,7 +359,7 @@ worldgen::Biome worldgen::Infinite::climateAt(int x, int y) {
 	const auto wy = y + 12 * (Fbm(x / 30.0, y / 30.0, s + 405, 2) - 0.5) / 0.25 + 4 * (Fbm(x / 9.0, y / 9.0, s + 401, 3) - 0.5) / 0.25;
 	const auto t = Rank3(Fbm((wx + m_ox) / BiomeScale, (wy + m_oy) / BiomeScale, s + 300, 3));
 	const auto h = Rank3(Fbm((wx + m_ox) / BiomeScale, (wy + m_oy) / BiomeScale, s + 310, 3));
-	const auto biome = InfiniteClimateBiome(t, h);
+	const auto biome = (*m_kinds).climate(t, h);
 	m_climate.emplace(key, biome);
 	return biome;
 }
@@ -382,11 +373,11 @@ bool worldgen::Infinite::InSnow(const Peak& peak, const int x, const int y, cons
 	return d < static_cast<double>(peak.snow) * (1. + wave);
 }
 
-worldgen::Biome worldgen::Infinite::biome(int x, int y) {
-	// (The eternal snow of a peak : the game only, as the peaks)
+worldgen::Kind worldgen::Infinite::biome(int x, int y) {
+	// (The eternal snow of a peak : the game only, as the peaks ; the kind "snow" of the data)
 	if (m_peaks) {
-		if (const auto* peak = peakOfBlock(x, y); peak != nullptr && InSnow(*peak, x, y, m_seed)) {
-			return Biome::Snow;
+		if (const auto* peak = peakOfBlock(x, y); m_snow >= 0 && peak != nullptr && InSnow(*peak, x, y, m_seed)) {
+			return static_cast<Kind>(m_snow);
 		}
 	}
 	const auto* v = villageOf(x, y);
@@ -396,14 +387,14 @@ worldgen::Biome worldgen::Infinite::biome(int x, int y) {
 	return baseBiome(x, y);
 }
 
-worldgen::Biome worldgen::Infinite::baseBiome(int x, int y) {
+worldgen::Kind worldgen::Infinite::baseBiome(int x, int y) {
 	const auto gx = FloorDiv(x, BiomeStep) * BiomeStep;
 	const auto gy = FloorDiv(y, BiomeStep) * BiomeStep;
 	const auto key = Key(gx, gy);
 	if (const auto found = m_base.find(key); found != m_base.end()) {
 		return found->second;
 	}
-	auto count = std::array<int, BiomeCount>{};
+	auto count = std::array<int, MaxKinds>{};
 	constexpr auto r = BiomeFilter / BiomeStep;
 	for (auto j = -r; j <= r; j++) {
 		for (auto i = -r; i <= r; i++) {
@@ -418,9 +409,9 @@ worldgen::Biome worldgen::Infinite::baseBiome(int x, int y) {
 	auto biome = own;
 	if (count[static_cast<std::size_t>(own)] != best) {
 		auto found = false;
-		for (auto b = 0; b < BiomeCount; b++) {
-			const auto candidate = static_cast<Biome>(b);
-			if (count[static_cast<std::size_t>(b)] == best && (!found || ByName(candidate, biome))) {
+		for (auto b = 0; b < (*m_kinds).size(); b++) {
+			const auto candidate = static_cast<Kind>(b);
+			if (count[static_cast<std::size_t>(b)] == best && (!found || (*m_kinds)[candidate].name < (*m_kinds)[biome].name)) {
 				biome = candidate;
 				found = true;
 			}
@@ -449,7 +440,7 @@ double worldgen::Infinite::height(int x, int y) {
 double worldgen::Infinite::landHeight(int x, int y) {
 	const auto s = m_seed;
 	auto h = 0.6 * Fbm(x / 30.0, y / 30.0, s) + 0.4 * Fbm(x / 11.0, y / 11.0, s + 50, 3);
-	h += BiomeLift[static_cast<std::size_t>(baseBiome(x, y))];
+	h += (*m_kinds)[baseBiome(x, y)].lift;
 	h += 0.06 * relief(x, y);
 	const auto land = continent(x, y);
 	const auto sea = 1.0 - land;
@@ -488,13 +479,13 @@ worldgen::Sea worldgen::Infinite::ocean(int x, int y) {
 
 // ---------------------------------------------------------------- the villages
 
-std::optional<std::pair<worldgen::Block, worldgen::Biome>> worldgen::Infinite::site(int i, int j) {
+std::optional<std::pair<worldgen::Block, worldgen::Kind>> worldgen::Infinite::site(int i, int j) {
 	const auto cs = CellSeed(m_seed, i, j);
 	if (H01(cs, 0, 77) >= VillageChance) {
 		return std::nullopt;
 	}
 	constexpr auto span = (VillageCell - 2 * VillageMargin) / VillageTries;
-	auto best = std::optional<std::pair<Block, Biome>>{};
+	auto best = std::optional<std::pair<Block, Kind>>{};
 	auto bestScore = 0.0;
 	for (auto t = 0; t < VillageTries * VillageTries; t++) {
 		const auto x = i * VillageCell + VillageMargin + t % VillageTries * span + static_cast<int>(H01(cs, 2 * t + 1, 77) * span);
@@ -531,7 +522,8 @@ worldgen::Cell2 worldgen::Infinite::start() {
 	}
 	const auto c = Center / VillageCell;
 	auto found = std::optional<Cell2>{};
-	for (const auto want : { std::optional<Biome>{ Biome::Meadow }, std::optional<Biome>{} }) {
+	// (First a village where the first one may grow : start=1, the meadows ; else any)
+	for (const auto wantStart : { true, false }) {
 		auto best = std::optional<std::pair<std::tuple<long long, int, int>, Cell2>>{};
 		for (auto r = 0; r <= StartSearch; r++) {
 			for (auto j = c - r; j <= c + r; j++) {
@@ -540,7 +532,7 @@ worldgen::Cell2 worldgen::Infinite::start() {
 						continue;
 					}
 					const auto got = site(i, j);
-					if (!got || (want && got->second != *want)) {
+					if (!got || (wantStart && !(*m_kinds)[got->second].start)) {
 						continue;
 					}
 					const auto dx = static_cast<long long>(got->first.first - Center);
@@ -808,10 +800,7 @@ int worldgen::Infinite::zoneLevel(int cx, int cy) {
 	const auto d = std::sqrt(static_cast<double>(dx * dx + dy * dy));
 	auto level = ZoneBase + ZoneSlope * std::sqrt(d / 20.0);
 	auto mods = 4.0 * relief(x, y);
-	const auto b = biome(x, y);
-	if (b == Biome::Desert) {
-		mods += 2.0;
-	}
+	mods += (*m_kinds)[biome(x, y)].zone;
 	const auto sea = ocean(x, y);
 	if (sea == Sea::Deep) {
 		mods += 4.0;

@@ -162,17 +162,24 @@ void worldgen::RegionBuilder::biomeField(Infinite& world) {
 	const auto x0 = m_options.x0 - m;
 	const auto y0 = m_options.y0 - m;
 	const auto n = W + 2 * m;
-	auto label = std::vector<Biome>(static_cast<std::size_t>(n) * static_cast<std::size_t>(n));
+	// (The kinds of biomes of the data : each one blurred ; the corners mix the looks they are drawn with)
+	const auto& kinds = BiomeKinds();
+	const auto K = static_cast<std::size_t>(kinds.size());
+	auto label = std::vector<Kind>(static_cast<std::size_t>(n) * static_cast<std::size_t>(n));
+	auto present = std::vector<bool>(K, false);
 	for (auto j = 0; j < n; j++) {
 		for (auto i = 0; i < n; i++) {
-			label[static_cast<std::size_t>(j) * static_cast<std::size_t>(n) + static_cast<std::size_t>(i)] = world.biome(x0 + i, y0 + j);
+			const auto k = world.biome(x0 + i, y0 + j);
+			label[static_cast<std::size_t>(j) * static_cast<std::size_t>(n) + static_cast<std::size_t>(i)] = k;
+			present[k] = true;
 		}
 	}
 	p.m_x0 = m_options.x0;
 	p.m_y0 = m_options.y0;
 	p.m_width = W;
 	p.m_height = H;
-	p.m_weights.assign(static_cast<std::size_t>(W) * static_cast<std::size_t>(H) * BiomeCount, 0.0);
+	p.m_kinds = K;
+	p.m_weights.assign(static_cast<std::size_t>(W) * static_cast<std::size_t>(H) * K, 0.0);
 	// A grid of width x height (by rows) summed over 11 blocks along its rows : width - 10 columns
 	const auto boxRows = [](const std::vector<long long>& g, int width, int height) {
 		auto out = std::vector<long long>(static_cast<std::size_t>(width - 10) * static_cast<std::size_t>(height));
@@ -203,10 +210,14 @@ void worldgen::RegionBuilder::biomeField(Infinite& world) {
 		return out;
 	};
 	constexpr auto full = 11.0 * 11 * 11 * 11;
-	for (auto b = 0; b < BiomeCount; b++) {
+	for (auto b = std::size_t{ 0 }; b < K; b++) {
+		// (A kind not in the window : nothing to blur)
+		if (!present[b]) {
+			continue;
+		}
 		auto g = std::vector<long long>(label.size());
 		for (auto k = 0u; k < label.size(); k++) {
-			g[k] = label[k] == static_cast<Biome>(b) ? 1 : 0;
+			g[k] = label[k] == static_cast<Kind>(b) ? 1 : 0;
 		}
 		g = boxRows(g, n, n);
 		g = boxColumns(g, n - 10, n);
@@ -216,7 +227,7 @@ void worldgen::RegionBuilder::biomeField(Infinite& world) {
 			for (auto i = 0; i < W; i++) {
 				const auto v = g[static_cast<std::size_t>(j) * static_cast<std::size_t>(W) + static_cast<std::size_t>(i)];
 				if (static_cast<double>(v) > 0.001 * full) {
-					p.m_weights[(static_cast<std::size_t>(j) * static_cast<std::size_t>(W) + static_cast<std::size_t>(i)) * BiomeCount + static_cast<std::size_t>(b)] = static_cast<double>(v) / full;
+					p.m_weights[(static_cast<std::size_t>(j) * static_cast<std::size_t>(W) + static_cast<std::size_t>(i)) * K + b] = static_cast<double>(v) / full;
 				}
 			}
 		}
@@ -229,8 +240,13 @@ void worldgen::RegionBuilder::biomeField(Infinite& world) {
 				for (const auto dy : { -1, 0 }) {
 					const auto bx = std::min(W - 1, std::max(0, i + dx));
 					const auto by = std::min(H - 1, std::max(0, j + dy));
+					// (The weights of the kinds of a look summed, in the order of the kinds : the base's one each, as they were)
+					auto look = std::array<double, BiomeCount>{};
+					for (auto k = std::size_t{ 0 }; k < K; k++) {
+						look[static_cast<std::size_t>(kinds[static_cast<Kind>(k)].look)] += p.m_weights[(static_cast<std::size_t>(by) * static_cast<std::size_t>(W) + static_cast<std::size_t>(bx)) * K + k];
+					}
 					for (auto k = 0; k < BiomeCount; k++) {
-						acc[static_cast<std::size_t>(k)] += p.m_weights[(static_cast<std::size_t>(by) * static_cast<std::size_t>(W) + static_cast<std::size_t>(bx)) * BiomeCount + static_cast<std::size_t>(k)];
+						acc[static_cast<std::size_t>(k)] += look[static_cast<std::size_t>(k)];
 					}
 				}
 			}
@@ -261,15 +277,15 @@ void worldgen::RegionBuilder::biomeField(Infinite& world) {
 	}
 	// The biome of each chunk : the most of its blocks (every other block), a tie to the first by name
 	for (const auto& [cx, cy] : m_options.chunks) {
-		auto count = std::array<int, BiomeCount>{};
+		auto count = std::array<int, MaxKinds>{};
 		for (auto y = cy * Chunk; y < cy * Chunk + Chunk; y += 2) {
 			for (auto x = cx * Chunk; x < cx * Chunk + Chunk; x += 2) {
 				count[static_cast<std::size_t>(world.biome(x, y))]++;
 			}
 		}
-		auto best = Biome::Meadow;
+		auto best = Kind{ 0 };
 		auto bestCount = -1;
-		for (const auto b : { Biome::Autumn, Biome::Desert, Biome::Meadow, Biome::Snow }) {
+		for (const auto b : kinds.byName()) {
 			const auto c = count[static_cast<std::size_t>(b)];
 			if (c > 0 && c > bestCount) {
 				best = b;

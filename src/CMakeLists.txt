@@ -264,15 +264,21 @@ if(NOT EMSCRIPTEN)
 	target_include_directories(sad_border_lab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_border_lab PRIVATE cxx_std_17)
 	target_link_libraries(sad_border_lab Threads::Threads)
-	add_test(NAME sad_borders COMMAND sad_border_lab test 1 24)
+	add_test(NAME sad_borders COMMAND sad_border_lab test 1 24 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# The puzzle of each Etude (closed as found, crossed by its seasons and its lever, open once done), 8 worlds : about 30 s
-	add_test(NAME sad_etudes COMMAND sad_border_lab etudes 1 8)
+	add_test(NAME sad_etudes COMMAND sad_border_lab etudes 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	# tools/biome-lab : the biomes as data (Data/World/biomes.ini), without the game ; a pack's biome checked over the base
+	add_executable(sad_biome_lab ${GAME_ROOT_DIR}/tests/worldgen/BiomeLab.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	target_include_directories(sad_biome_lab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+	target_compile_features(sad_biome_lab PRIVATE cxx_std_17)
+	target_link_libraries(sad_biome_lab Threads::Threads)
+	add_test(NAME sad_biomes COMMAND sad_biome_lab test WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	add_executable(sad_route_lab ${GAME_ROOT_DIR}/tests/route/RouteLab.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 	target_include_directories(sad_route_lab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_route_lab PRIVATE cxx_std_17)
 	target_link_libraries(sad_route_lab Threads::Threads)
 	target_compile_definitions(sad_route_lab PRIVATE SAD_RESOURCES="${GAME_ROOT_DIR}/Resources" SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")
-	add_test(NAME sad_route COMMAND sad_route_lab test 1 24)
+	add_test(NAME sad_route COMMAND sad_route_lab test 1 24 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 
 	# tools/case cave : a room of ghosts written in the world of a run
 	add_executable(sad_cave_put ${GAME_ROOT_DIR}/tests/dungeon/PutCave.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
@@ -334,7 +340,7 @@ if(Python3_FOUND)
 endif()
 
 # The plain C++ of the game (the generator, its labs and tests, the web workers) reads its files through ska::Assets (skabase)
-foreach(plain sad_assets_test sad_worldgen_test sad_chunks_test sad_dungeon_test sad_dungeon_put sad_tile_room sad_dungeon_sites sad_border_lab
+foreach(plain sad_assets_test sad_worldgen_test sad_chunks_test sad_dungeon_test sad_dungeon_put sad_tile_room sad_dungeon_sites sad_border_lab sad_biome_lab
 		sad_route_lab sad_cave_put sad_ghost_lab sad_lake_put sad_lake_lab sad_roof_view sad_screen_test)
 	if(TARGET ${plain})
 		target_link_libraries(${plain} skabase)

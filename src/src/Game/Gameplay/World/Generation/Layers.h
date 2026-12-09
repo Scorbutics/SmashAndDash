@@ -177,7 +177,7 @@ namespace worldgen {
 		bool taken(int x, int y) const { return m_taken.count({ x, y }) > 0; }
 		void take(int x, int y) { m_taken.insert({ x, y }); }
 		bool plain(int x, int y) const;
-		double weight(int x, int y, Biome biome) const { return m_terrain.plan().weight(x, y, biome); }
+		double weight(int x, int y, Kind kind) const { return m_terrain.plan().weight(x, y, kind); }
 
 		void build();
 		void placeSea();

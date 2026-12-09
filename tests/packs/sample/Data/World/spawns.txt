@@ -1,0 +1,4 @@
+# The wild chromis of the heath of the sample pack (the base's Data/World/spawns.txt says the columns ; merged : these lines added)
+heath 2001 2 5 2 100
+heath 2006 2 4 1 60
+heath 2041 2 4 1 40

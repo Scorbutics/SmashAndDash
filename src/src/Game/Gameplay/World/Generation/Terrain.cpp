@@ -8,8 +8,6 @@
 
 namespace {
 	constexpr double NoCost = -1.0;
-	// The lift of each biome (BIOME_LIFT), in the order of the biomes
-	constexpr std::array<double, worldgen::BiomeCount> BiomeLift{ 0.0, 0.015, 0.0, 0.05 };
 
 	double Dist(int ax, int ay, int bx, int by) {
 		// math.dist of whole numbers : correctly rounded, as the square root of their exact sum
@@ -63,10 +61,12 @@ double worldgen::Terrain::heightAt(int x, int y) const {
 	// The biomes raise the land a little : the deserts are dry, blended at their borders
 	auto lift = 0.0;
 	auto total = 0.0;
-	for (auto b = 0; b < BiomeCount; b++) {
-		const auto w = m_plan.weight(x, y, static_cast<Biome>(b));
+	// (The lift of each kind : Data/World/biomes.ini, BIOME_LIFT)
+	const auto& kinds = BiomeKinds();
+	for (auto b = std::size_t{ 0 }; b < m_plan.kinds(); b++) {
+		const auto w = m_plan.weight(x, y, static_cast<Kind>(b));
 		if (w != 0.0) {
-			lift += BiomeLift[static_cast<std::size_t>(b)] * w;
+			lift += kinds[static_cast<Kind>(b)].lift * w;
 			total += w;
 		}
 	}
@@ -485,7 +485,7 @@ void worldgen::Terrain::planPois() {
 			for (const auto& [cx, cy] : spur) {
 				m_terrain[index(cx, cy)] = Cell{ Ground::Path, 0 };
 			}
-			m_pois.push_back(Poi{ kind, ax, ay, w, h, spur, m_plan.climate().label(ax, ay) });
+			m_pois.push_back(Poi{ kind, ax, ay, w, h, spur, static_cast<Kind>(m_plan.climate().label(ax, ay)) });
 			n++;
 		}
 	}
