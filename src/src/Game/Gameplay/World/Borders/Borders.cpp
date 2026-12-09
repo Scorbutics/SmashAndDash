@@ -19,20 +19,9 @@ namespace {
 	double Sector() {
 		return 2. * Pi / borders::LandCount();
 	}
-	// How far the lines wave (blocks ; the rays : radians)
-	constexpr double ValleyWave = 24.;
-	constexpr double OuterWave = 40.;
-	constexpr double RayWave = 0.12;
-	// The shapes tried (blocks), the rotations tried
-	constexpr std::array<int, 4> Valleys = { 170, 190, 210, 230 };
-	constexpr std::array<int, 3> Outers = { 540, 600, 660 };
-	constexpr int Rotations = 48;
+	// The shapes tried, how far their lines wave, what makes a world good : the layout (Data/World/layout.miniska, borders::Layout)
 	// The grid the shares of land are counted on (blocks)
 	constexpr int Sample = 12;
-	// What makes a world good : the land (percents) of the valley, of the lands that are not the sea land, of the sea land
-	constexpr int ValleyLand = 60;
-	constexpr int LandShare = 30;
-	constexpr int MareesShare = 10;
 	// The stones of a crossing : this far from the line of its border ; the ground looked at on each bank
 	constexpr int Bank = borders::Paper / 2 + 3;
 	// The villages are kept this far from the paper (blocks, beyond their own size)
@@ -75,7 +64,7 @@ namespace {
 }
 
 double borders::Borders::valleyAt(const double angle) const {
-	auto r = m_plan.valley + ValleyWave * Circular(angle, 2.5, m_seed + 3100);
+	auto r = m_plan.valley + Layout().valleyWave * Circular(angle, 2.5, m_seed + 3100);
 	for (const auto& b : m_plan.bends) {
 		r += b.line == 0 ? b.amount * Flat(Signed(angle - b.at) / b.width) : 0.;
 	}
@@ -83,7 +72,7 @@ double borders::Borders::valleyAt(const double angle) const {
 }
 
 double borders::Borders::outerAt(const double angle) const {
-	auto r = m_plan.outer + OuterWave * Circular(angle, 3.5, m_seed + 3101);
+	auto r = m_plan.outer + Layout().outerWave * Circular(angle, 3.5, m_seed + 3101);
 	for (const auto& b : m_plan.bends) {
 		r += b.line == 1 ? b.amount * Flat(Signed(angle - b.at) / b.width) : 0.;
 	}
@@ -91,7 +80,7 @@ double borders::Borders::outerAt(const double angle) const {
 }
 
 double borders::Borders::rayAt(const int k, const double radius) const {
-auto a = m_plan.rotation + k * Sector() + RayWave * (2. * worldgen::ValueNoise(radius / 110., k * 7.31, m_seed + 3110) - 1.);
+auto a = m_plan.rotation + k * Sector() + Layout().rayWave * (2. * worldgen::ValueNoise(radius / 110., k * 7.31, m_seed + 3110) - 1.);
 	for (const auto& b : m_plan.bends) {
 		a += b.line == 2 + k ? b.amount * Flat((radius - b.at) / b.width) : 0.;
 	}
@@ -148,7 +137,7 @@ int borders::Borders::bend() {
 	// (Bent too far : the valley too small, the lands too thin)
 	for (auto n = 0; n < 64; n++) {
 		const auto a = n * 2. * Pi / 64.;
-		if (valleyAt(a) < 110. || outerAt(a) - valleyAt(a) < 220.) {
+		if (valleyAt(a) < Layout().valleyLeast || outerAt(a) - valleyAt(a) < Layout().ringLeast) {
 			cut += 100;
 			break;
 		}
@@ -482,7 +471,8 @@ void borders::Borders::choose(worldgen::Infinite& world) {
 		std::array<double, MaxLands> rays;
 		bool dry;
 	};
-	const auto reach = Outers.back() + static_cast<int>(OuterWave) + Sample;
+	const auto& layout = Layout();
+	const auto reach = *std::max_element(layout.outers.begin(), layout.outers.end()) + static_cast<int>(layout.outerWave) + Sample;
 	auto points = std::vector<Point>{};
 	for (auto y = -reach; y <= reach; y += Sample) {
 		for (auto x = -reach; x <= reach; x += Sample) {
@@ -491,10 +481,10 @@ void borders::Borders::choose(worldgen::Infinite& world) {
 				continue;
 			}
 			auto p = Point{ r, std::atan2(static_cast<double>(y), static_cast<double>(x)), 0., 0., {}, Dry(world, m_plan.start.first + x, m_plan.start.second + y) };
-			p.valleyWave = ValleyWave * Circular(p.a, 2.5, m_seed + 3100);
-			p.outerWave = OuterWave * Circular(p.a, 3.5, m_seed + 3101);
+			p.valleyWave = layout.valleyWave * Circular(p.a, 2.5, m_seed + 3100);
+			p.outerWave = layout.outerWave * Circular(p.a, 3.5, m_seed + 3101);
 			for (auto k = 0; k < LandCount(); k++) {
-				p.rays[static_cast<std::size_t>(k)] = k * Sector() + RayWave * (2. * worldgen::ValueNoise(r / 110., k * 7.31, m_seed + 3110) - 1.);
+				p.rays[static_cast<std::size_t>(k)] = k * Sector() + layout.rayWave * (2. * worldgen::ValueNoise(r / 110., k * 7.31, m_seed + 3110) - 1.);
 			}
 			points.push_back(p);
 		}
@@ -535,10 +525,10 @@ void borders::Borders::choose(worldgen::Infinite& world) {
 	for (auto k = 0; k < lands; k++) {
 		seaSector = static_cast<int>(Around(k)) == SeaLand() ? k : seaSector;
 	}
-	for (const auto valley : Valleys) {
-		for (const auto outer : Outers) {
-			for (auto turn = 0; turn < Rotations; turn++) {
-				const auto rotation = turn * 2. * Pi / Rotations;
+	for (const auto valley : layout.valleys) {
+		for (const auto outer : layout.outers) {
+			for (auto turn = 0; turn < layout.rotations; turn++) {
+				const auto rotation = turn * 2. * Pi / layout.rotations;
 				auto dry = std::array<int, MaxLands + 1>{}, all = std::array<int, MaxLands + 1>{};
 				for (const auto& p : points) {
 					if (p.r < valley + p.valleyWave) {
@@ -581,7 +571,7 @@ void borders::Borders::choose(worldgen::Infinite& world) {
 		const auto& t = tried[static_cast<std::size_t>(n)];
 		m_plan.valley = t.valley;
 		m_plan.outer = t.outer;
-		m_plan.rotation = t.turn * 2. * Pi / Rotations;
+		m_plan.rotation = t.turn * 2. * Pi / layout.rotations;
 		m_plan.cut = bend();
 		for (auto k = 0; k < LandCount(); k++) {
 			m_plan.land[static_cast<std::size_t>(Around(k))] = t.land[static_cast<std::size_t>(k)];
@@ -716,8 +706,8 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 		{
 			const auto before = Around((k + LandCount() - 1) % LandCount());
 			auto best = Found{};
-			const auto from = m_plan.valley + ValleyWave + Paper + CrossingWidth * 2.;
-			const auto to = m_plan.outer - OuterWave - Paper - CrossingWidth * 2.;
+			const auto from = m_plan.valley + Layout().valleyWave + Paper + CrossingWidth * 2.;
+			const auto to = m_plan.outer - Layout().outerWave - Paper - CrossingWidth * 2.;
 			for (auto r = from; r <= to; r += 6.) {
 				const auto a = rayAt(k, r);
 				const auto side = (Bank + 1.) / r;
@@ -788,13 +778,13 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 	if (m_plan.cut > 0) {
 		why.push_back(std::to_string(m_plan.cut) + " village(s) on the paper");
 	}
-	if (m_plan.valleyLand < ValleyLand) {
+	if (m_plan.valleyLand < Layout().valleyLand) {
 		why.push_back("the valley is " + std::to_string(m_plan.valleyLand) + " % land");
 	}
 	for (auto k = 0; k < LandCount(); k++) {
 		const auto land = Around(k);
 		const auto share = m_plan.land[static_cast<std::size_t>(land)];
-		if (share < (static_cast<int>(land) == SeaLand() ? MareesShare : LandShare)) {
+		if (share < (static_cast<int>(land) == SeaLand() ? Layout().seaShare : Layout().landShare)) {
 			why.push_back("land " + std::to_string(static_cast<int>(land)) + " is " + std::to_string(share) + " % land");
 		}
 		if (m_plan.villages[static_cast<std::size_t>(land)] == 0) {
@@ -817,11 +807,11 @@ borders::Borders::Borders(worldgen::Infinite& world, const std::optional<worldge
 	choose(world);
 	const auto chosen = std::chrono::steady_clock::now();
 	// (Refused already : its crossings are not looked for)
-	auto shaped = m_plan.cut == 0 && m_plan.valleyLand >= ValleyLand;
+	auto shaped = m_plan.cut == 0 && m_plan.valleyLand >= Layout().valleyLand;
 	for (auto k = 0; k < LandCount(); k++) {
 		const auto land = Around(k);
 		const auto l = static_cast<std::size_t>(land);
-		shaped = shaped && m_plan.villages[l] > 0 && m_plan.land[l] >= (static_cast<int>(land) == SeaLand() ? MareesShare : LandShare);
+		shaped = shaped && m_plan.villages[l] > 0 && m_plan.land[l] >= (static_cast<int>(land) == SeaLand() ? Layout().seaShare : Layout().landShare);
 	}
 	place(world, shaped);
 	const auto ms = [](auto a, auto b) { return static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count()); };

@@ -128,6 +128,16 @@ namespace {
 			return static_cast<int>(value.nodeval<ska::Integer>());
 		}
 
+		static double Float(const ska::NodeValue& value, const std::string& what) {
+			if (value.is<double>()) {
+				return value.nodeval<double>();
+			}
+			if (value.is<ska::Integer>()) {
+				return static_cast<double>(value.nodeval<ska::Integer>());
+			}
+			throw std::runtime_error{ what + " : not a float" };
+		}
+
 		// (A string[] : its strings)
 		static std::vector<std::string> Strings(const ska::NodeValue& value, const std::string& what) {
 			if (!value.is<ska::NodeValueArray>()) {
@@ -377,6 +387,36 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 		setup.like = BareScripts::Ints(scripts.value(*index, "LIKE"), "LIKE");
 		setup.sea = BareScripts::Int(scripts.value(*index, "SEA"), "SEA");
 		setup.home = BareScripts::Int(scripts.value(*index, "HOME"), "HOME");
+		// Where they are (Data/World/layout.miniska : each value left out, the base's)
+		if (const auto layout = ska::Assets::exists("./Data/World/layout.miniska") ? scripts.compile("./Data/World/layout.miniska") : std::nullopt) {
+			auto& l = setup.layout;
+			const auto ints = [&](const char* name, std::vector<int>& to) {
+				if (scripts.typeOf(*layout, name)) {
+					to = BareScripts::Ints(scripts.value(*layout, name), name);
+				}
+			};
+			const auto integer = [&](const char* name, int& to) {
+				if (scripts.typeOf(*layout, name)) {
+					to = BareScripts::Int(scripts.value(*layout, name), name);
+				}
+			};
+			const auto real = [&](const char* name, double& to) {
+				if (scripts.typeOf(*layout, name)) {
+					to = BareScripts::Float(scripts.value(*layout, name), name);
+				}
+			};
+			ints("VALLEY", l.valleys);
+			real("VALLEY_WAVE", l.valleyWave);
+			integer("VALLEY_LEAST", l.valleyLeast);
+			ints("RING", l.outers);
+			real("RING_WAVE", l.outerWave);
+			real("RAY_WAVE", l.rayWave);
+			integer("RING_LEAST", l.ringLeast);
+			integer("ROTATIONS", l.rotations);
+			integer("VALLEY_LAND", l.valleyLand);
+			integer("LAND_SHARE", l.landShare);
+			integer("SEA_SHARE", l.seaShare);
+		}
 		errors = borders::SetLandSetup(std::move(setup));
 	} catch (const std::exception& e) {
 		errors.push_back(e.what());

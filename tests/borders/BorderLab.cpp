@@ -367,6 +367,62 @@ namespace {
 		worldgen::WriteFile(out, worldgen::EncodePng(image));
 	}
 
+	// The fingerprint of a world's borders : its plan as saved, the place of every block around the start (landAt, crossingAt) and the
+	// paper (paperAt, to a thousandth) : the same line, the same borders (a change of their code that must change nothing : before, after)
+	std::string Fingerprint(const std::int64_t seed) {
+		auto world = worldgen::Infinite{ seed };
+		const auto plan = Fit(world);
+		if (!plan) {
+			return std::to_string(seed) + " refused";
+		}
+		const auto b = Borders{ *plan, world.seed() };
+		auto saved = std::ostringstream{};
+		Save(*plan, saved);
+		auto h = std::uint64_t{ 1469598103934665603ULL };
+		const auto mix = [&h](const std::int64_t v) {
+			h ^= static_cast<std::uint64_t>(v);
+			h *= 1099511628211ULL;
+		};
+		for (const auto c : saved.str()) {
+			mix(c);
+		}
+		const auto planHash = h;
+		constexpr auto Reach = 760;
+		const auto [sx, sy] = plan->start;
+		for (auto y = sy - Reach; y <= sy + Reach; y++) {
+			for (auto x = sx - Reach; x <= sx + Reach; x++) {
+				mix(static_cast<int>(b.landAt(x, y)));
+				mix(b.crossingAt(x, y));
+				if ((x & 3) == 0 && (y & 3) == 0) {
+					mix(std::llround(b.paperAt(x + 0.5, y + 0.5) * 1000.));
+				}
+			}
+		}
+		char line[96];
+		std::snprintf(line, sizeof line, "%lld plan %016llx blocks %016llx", static_cast<long long>(seed), static_cast<unsigned long long>(planHash), static_cast<unsigned long long>(h));
+		return line;
+	}
+
+	int Fingerprints(const std::int64_t first, const std::int64_t last, const int jobs) {
+		auto lines = std::vector<std::string>(static_cast<std::size_t>(last - first + 1));
+		auto next = std::atomic<std::int64_t>{ first };
+		auto workers = std::vector<std::thread>{};
+		for (auto w = 0; w < jobs; w++) {
+			workers.emplace_back([&]() {
+				for (auto seed = next++; seed <= last; seed = next++) {
+					lines[static_cast<std::size_t>(seed - first)] = Fingerprint(seed);
+				}
+			});
+		}
+		for (auto& w : workers) {
+			w.join();
+		}
+		for (const auto& l : lines) {
+			std::printf("%s\n", l.c_str());
+		}
+		return 0;
+	}
+
 	int Checks(const std::int64_t first, const std::int64_t last, const int jobs, const bool test) {
 		auto next = std::atomic<std::int64_t>{ first };
 		auto lock = std::mutex{};
@@ -581,6 +637,10 @@ int main(int argc, char** argv) {
 	if ((mode == "check" || mode == "test") && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
 		return Checks(std::atoll(argv[2]), std::atoll(argv[3]), jobs, mode == "test");
+	}
+	if (mode == "hash" && argc >= 4) {
+		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
+		return Fingerprints(std::atoll(argv[2]), std::atoll(argv[3]), jobs);
 	}
 	if (mode == "land" && argc >= 7) {
 		// The land of each block of a window : # paper, = a crossing, . the valley, R F P M the lands, ~ beyond (as walls.miniska prints them)

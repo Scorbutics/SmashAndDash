@@ -18,6 +18,27 @@ namespace borders {
 	constexpr int BaseLands = 4;
 	constexpr int BaseTower = 4;
 
+	// Where the places are (Data/World/layout.miniska ; without it, the base's) : the valley around the start, the ring of the lands around it
+	// cut by rays (the lands of LandSetup::around), the Beyond around all. Their sizes tried (blocks), how far their lines wave, what makes a
+	// world good (World/Borders : Fit tries the shapes, keeps the best)
+	struct LayoutSetup {
+		// The radii of the valley tried, how far its edge waves (blocks), the least it may be bent to around the villages
+		std::vector<int> valleys = { 170, 190, 210, 230 };
+		double valleyWave = 24.;
+		int valleyLeast = 110;
+		// The outer radii of the ring tried, how far its edge waves (blocks), how far its rays wave (radians), the least depth of the ring
+		std::vector<int> outers = { 540, 600, 660 };
+		double outerWave = 40.;
+		double rayWave = 0.12;
+		int ringLeast = 220;
+		// The rotations of the rays tried (a turn in so many)
+		int rotations = 48;
+		// What makes a world good : the land (percents, not water) of the valley, of each land, of the sea land
+		int valleyLand = 60;
+		int landShare = 30;
+		int seaShare = 10;
+	};
+
 	struct LandSetup {
 		// Their names in the data (the biomes of a land : Data/World/biomes.ini land=)
 		std::vector<std::string> keys = { "pinceaux", "racines", "forges", "marees" };
@@ -31,6 +52,8 @@ namespace borders {
 		int home = 1;
 		// The base faction each land borrows what a pack does not give it (0 .. 3)
 		std::vector<int> like = { 0, 1, 2, 3 };
+		// Where they are
+		LayoutSetup layout;
 	};
 
 	// The setup of the lands (the base's when none was set) ; set once, before the world is made (not while it is read)
@@ -39,6 +62,7 @@ namespace borders {
 	std::vector<std::string> SetLandSetup(LandSetup setup);
 
 	inline int LandCount() { return static_cast<int>(Lands().keys.size()); }
+	inline const LayoutSetup& Layout() { return Lands().layout; }
 	inline Land LandOf(const int k) { return static_cast<Land>(k); }
 	inline Land Valley() { return LandOf(LandCount()); }
 	inline Land Beyond() { return LandOf(LandCount() + 1); }

@@ -64,6 +64,26 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 	if (setup.home < 0 || setup.home >= n) {
 		errors.push_back("HOME : a land, not " + std::to_string(setup.home));
 	}
+	const auto& l = setup.layout;
+	const auto positive = [&](const std::vector<int>& values, const char* name) {
+		if (values.empty()) {
+			errors.push_back(std::string{ name } + " : at least one radius");
+		}
+		for (const auto v : values) {
+			if (v <= 0) {
+				errors.push_back(std::string{ name } + " : a radius is more than 0, not " + std::to_string(v));
+			}
+		}
+	};
+	positive(l.valleys, "VALLEY");
+	positive(l.outers, "RING");
+	if (!l.valleys.empty() && !l.outers.empty()
+		&& *std::min_element(l.outers.begin(), l.outers.end()) - *std::max_element(l.valleys.begin(), l.valleys.end()) < l.ringLeast) {
+		errors.push_back("RING : each outer radius at least RING_LEAST (" + std::to_string(l.ringLeast) + ") past each radius of the VALLEY");
+	}
+	if (l.rotations < 1 || l.valleyWave < 0. || l.outerWave < 0. || l.rayWave < 0. || l.valleyLeast < 0 || l.ringLeast < 0) {
+		errors.push_back("ROTATIONS at least 1, the waves and the least sizes not below 0");
+	}
 	auto keys = std::set<std::string>{ "valley", "beyond", "paper" };
 	for (const auto& key : setup.keys) {
 		if (key.empty() || !keys.insert(key).second) {
