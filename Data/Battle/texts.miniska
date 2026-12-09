@@ -242,7 +242,7 @@ end
 
 # The items
 throws = function(item: string) : string do
-	return "Tu lances une " + item + " !"
+	return "{capture.throw} " + item + " !"
 end
 uses = function(item: string) : string do
 	return "Tu utilises " + item + " !"
@@ -250,7 +250,7 @@ end
 # What the item did : "caught", "free", "none", "full" (no room for another creature)
 itemDid = function(what: string, name: string) : string do
 	return match what
-		when "caught" then "Gotcha ! " + name + " est capturé !"
+		when "caught" then "{capture.caught} " + name + " est capturé !"
 		when "free" then "Oh non ! " + name + " s'est libéré !"
 		when "full" then "Plus une toile de libre !"
 		when "none" then "Ça n'a aucun effet..."

@@ -16,7 +16,7 @@ Audio = import "bind:game.audio"
 # Sprites/Charsets : the boulder (pnj1063), its hollow open (pnj1064) ; tools/assets/abilities3d.sh
 Boulder = 1063
 Hollow = 1064
-# What a hollow hides : two ingots of embers, and by the dice of its place a seed of season, a Super Ball, a Super Potion, a capture item
+# What a hollow hides : two ingots of embers, and by the dice of its place a seed of season, an Encre fine, a Super Potion, a capture item
 Ore = 12
 FINDS = [19, 4, 1, 2]
 

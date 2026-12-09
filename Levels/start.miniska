@@ -168,7 +168,7 @@ catching = function() : bool do
 	if GameDialog.choice("Je te prête " + Party.speciesOf(Lent) + " et " + (Balls: string) + " " + Bag.name(Ball) + ". Essayons ?") == false
 		return false
 	end
-	GameDialog.message("Affaiblis-le, puis lance une Ball (E ; R pour changer d'objet).")
+	GameDialog.message("Affaiblis-le, puis {capture.how} (E ; R pour changer d'objet).")
 	refill(Ball, Balls)
 	lend()
 	caught = Party.size() > 1

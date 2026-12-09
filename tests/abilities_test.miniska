@@ -55,7 +55,7 @@ run = function(args: string[]) do
 	Test.check(Abilities.taught(Abilities.Trowel).size() > 0, "the trowel says what it does")
 	Map.setLand(0)
 	Test.check(Notes.remember("fossile_500_600"), "the fossil noted")
-	Test.equal(Notes.notes()[0], "Une pierre en spirale, prise dans la pierre chez les Pinceaux : il faudrait de quoi la dégager, et un {creature} de type {type.ground}.", "its words")
+	Test.equal(Notes.notes()[0], "{Fossil.stone}, prise dans la pierre chez les Pinceaux : il faudrait de quoi la dégager, et un {creature} de type {type.ground}.", "its words")
 	Engine.setVariable("fossile_500_600", 1)
 	Test.check(Notes.notes()[0][0] == "~", "taken : crossed out")
 	Party.setType("grass")

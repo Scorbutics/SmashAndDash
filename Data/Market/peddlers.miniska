@@ -137,8 +137,8 @@ end
 
 greeting = function(kind: int, season: int, visit: int) : string do
 	lines = match kind
-		when 0 then ["Bouge pas ! ... Non, trop tard. La lumière était parfaite.", "Tu as du bleu sur la joue. Ça te va bien, je te le compte pas.", "Toutes les couleurs du monde, et pas une seule Ball. J'attrape les reflets, moi."]
-		when 1 then ["Hmm ? Ah. Un client. Assieds-toi. Ou reste debout. Les plantes ne sont pas pressées, moi non plus.", "J'ai marché tout doucement depuis l'aube. On voit mieux les herbes.", "Des Balls ? Jamais. Une tisane, ça oui."]
+		when 0 then ["Bouge pas ! ... Non, trop tard. La lumière était parfaite.", "Tu as du bleu sur la joue. Ça te va bien, je te le compte pas.", "Toutes les couleurs du monde, et pas une seule {capture.one}. J'attrape les reflets, moi."]
+		when 1 then ["Hmm ? Ah. Un client. Assieds-toi. Ou reste debout. Les plantes ne sont pas pressées, moi non plus.", "J'ai marché tout doucement depuis l'aube. On voit mieux les herbes.", "Des {capture.some} ? Jamais. Une tisane, ça oui."]
 		when 2 then ["Vite, le métal refroidit ! Qu'est-ce qu'il te faut ?", "Touche pas au chaudron. La dernière personne a encore la marque.", "Frappé main, garanti une vie. La tienne, pas la mienne."]
 		else ["Attends, attends, attends ! J'ai EXACTEMENT ce qu'il te faut ! C'est... quoi, déjà ?", "Prix d'ami ! Enfin, prix d'aujourd'hui. Demain, on verra.", "J'ai couru tout le chemin ! J'ai perdu la moitié du stock, mais j'ai couru !"]
 	end

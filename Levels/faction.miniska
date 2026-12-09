@@ -257,7 +257,7 @@ favour = function(faction: int) do
 		end
 	end
 	if faction == 2 && opened(2, 1)
-		GameDialog.message("Les Forges confient leurs Super Balls à Cuivre, sur les routes.")
+		GameDialog.message("Les Forges confient leurs {capture.supers} à Cuivre, sur les routes.")
 	end
 	if faction == 3 && opened(3, 2)
 		GameDialog.message("Les Marées te portent : leurs barques t'attendent sur toutes les rives.")

@@ -16,7 +16,7 @@ Heart = 1057
 # What its restless colour becomes once fought (by its place)
 SPECIES = Roles.RESTLESS
 Drops = 7
-# (A rare find besides : a seed of season, a Super Ball)
+# (A rare find besides : a seed of season, an Encre fine)
 RARE = [19, 4]
 
 name = function(x: int, y: int) : string do

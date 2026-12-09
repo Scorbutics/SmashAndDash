@@ -133,7 +133,7 @@ use = function(args: string[]) do
 		GameDialog.message("La lanterne éclaire la galerie, le marteau ouvre l'éboulis. Au fond : 3 " + Bag.name(Ore) + " !")
 		if (x + y) % 3 == 0
 			Bag.add(Fossil, 1)
-			GameDialog.message("Dans les déblais, une pierre en spirale : " + Bag.name(Fossil) + " !")
+			GameDialog.message("Dans les déblais, {fossil.stone} : " + Bag.name(Fossil) + " !")
 		end
 		return
 	end

@@ -15,7 +15,7 @@ Notes = import "wd:Levels/notes"
 
 # Sprites/Charsets/pnj1067 : the updraft (tools/assets/abilities3d.sh)
 Sprite = 1067
-# What the nest holds, by the dice of its place : a Super Ball, a seed of season, a Super Potion, a capture item
+# What the nest holds, by the dice of its place : an Encre fine, a seed of season, a Super Potion, a capture item
 NEST = [4, 19, 1, 2]
 Chunk = 40
 

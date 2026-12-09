@@ -191,7 +191,7 @@ words = function(what: string) : string do
 			return "Une pierre levée attend " + where + " : un pendule, et un {creature} de type {type.mind} ou {type.ghost}, pour l'éveiller."
 		end
 		if kind == "fossile"
-			return "Une pierre en spirale, prise dans la pierre " + where + " : il faudrait de quoi la dégager, et un {creature} de type {type.ground}."
+			return "{Fossil.stone}, prise dans la pierre " + where + " : il faudrait de quoi la dégager, et un {creature} de type {type.ground}."
 		end
 		if kind == "rocher"
 			return "Un rocher fendu ferme un creux dans une falaise " + where + " : il faudrait de quoi le briser, et un {creature} de type {type.fight} ou {type.rock}."

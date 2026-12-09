@@ -130,7 +130,7 @@ run = function(args: string[]) do
 	Screen.does("choose", "s0")
 	Turn.run(["clash", "ordinary"])
 	Test.equal(orders(), "intro, round 1, item 2, leave, ", "caught")
-	Test.check(said("Gotcha ! Rattata est capturé !"), "told")
+	Test.check(said("{capture.caught} Rattata est capturé !"), "told")
 	Clash.reset()
 	Clash.setRoom(false)
 	Screen.forget()
