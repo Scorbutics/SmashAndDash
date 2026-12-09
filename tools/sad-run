@@ -42,19 +42,30 @@ COPY_ARG="Data/Saves/$SAVE:Saves/$SAVE"
 # A fixture (tests/saves : save1, save2) : as git has it (Data/Saves : the saves of who plays here)
 # (A folder of another user, in a container : git refuses to read it, unless told)
 repo() { git -c safe.directory="$ROOT" -C "$ROOT" "$@"; }
-# (A pack played has its own fixtures, packs/<pack>/tests/saves : the top one that has this save, else the base's)
+# (A pack played has its own fixtures, packs/<pack>/tests/saves : the top one that has this save, else the base's ; a pack in a repository
+# of its own, packs/kanto : as its git has them)
 SAVES=tests/saves
 PLAYED=$(printf '%s' "$REST" | grep -o "SAD_PACKS=[^' ]*" | tail -1 | sed 's/^SAD_PACKS=//')
 PLAYED=${PLAYED:-${SAD_PACKS:-}}
+GIT_DIR_OF=$ROOT
+SAVES_IN=$SAVES
 for PACK in $(printf '%s' "$PLAYED" | tr ':;' '  '); do
-	repo cat-file -e "HEAD:${PACK%/}/tests/saves/$SAVE" 2>/dev/null && SAVES="${PACK%/}/tests/saves"
+	PACK=${PACK%/}
+	if [ -e "$ROOT/$PACK/.git" ]; then
+		if git -c safe.directory="$ROOT/$PACK" -C "$ROOT/$PACK" cat-file -e "HEAD:tests/saves/$SAVE" 2>/dev/null; then
+			SAVES="$PACK/tests/saves" SAVES_IN="tests/saves" GIT_DIR_OF="$ROOT/$PACK"
+		fi
+	elif repo cat-file -e "HEAD:$PACK/tests/saves/$SAVE" 2>/dev/null; then
+		SAVES="$PACK/tests/saves" SAVES_IN="$PACK/tests/saves" GIT_DIR_OF=$ROOT
+	fi
 done
-if repo cat-file -e "HEAD:$SAVES/$SAVE" 2>/dev/null; then
-	TREE=$(repo rev-parse "HEAD:$SAVES/$SAVE")
+fixtures() { git -c safe.directory="$GIT_DIR_OF" -C "$GIT_DIR_OF" "$@"; }
+if fixtures cat-file -e "HEAD:$SAVES_IN/$SAVE" 2>/dev/null; then
+	TREE=$(fixtures rev-parse "HEAD:$SAVES_IN/$SAVE")
 	FIXTURE="$ROOT/build/fixtures/$SAVE-$TREE"
 	if [ ! -d "$FIXTURE" ]; then
 		mkdir -p "$FIXTURE.$$"
-		repo archive "$TREE" | tar x -C "$FIXTURE.$$"
+		fixtures archive "$TREE" | tar x -C "$FIXTURE.$$"
 		mv -T "$FIXTURE.$$" "$FIXTURE" 2>/dev/null || rm -rf "$FIXTURE.$$"   # (another run made it meanwhile)
 	fi
 	COPY_ARG="$FIXTURE:Saves/$SAVE"
