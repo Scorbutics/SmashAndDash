@@ -257,8 +257,32 @@ TEST_CASE("[Packs] two packs never add the same ids ; a species has one owner") 
 	CHECK(conflicts[1] == "the species 140-151 are both kanto's and greedy's");
 	CHECK(packs::Conflicts({ base, kanto, kanto }).front() == "two packs are \"kanto\" (packs/kanto, packs/kanto)");
 	CHECK(packs::OwnerOf({ base, kanto, johto }, 25) == "kanto");
+	// (The pictures of the skills : the same)
+	const auto painter = packs::Read("packs/painter", std::optional<std::string>{ "[Pack]\nsprites=46-60" });
+	const auto copier = packs::Read("packs/copier", std::optional<std::string>{ "[Pack]\nsprites=50" });
+	CHECK(packs::Conflicts({ base, painter }).empty());
+	CHECK(packs::Conflicts({ base, painter, copier }).front() == "the pictures of skills 50 are both painter's and copier's");
 	CHECK(packs::OwnerOf({ base, kanto, johto }, 1001) == "base");
 	CHECK(packs::OwnerOf({ base, kanto, johto }, 300).empty());
+}
+
+TEST_CASE("[Packs] a pack that reuses another one is played only above it") {
+	const auto base = packs::Read("", std::optional<std::string>{ "[Pack]\nid=base" });
+	const auto kanto = packs::Read("packs/kanto", std::nullopt);
+	const auto more = packs::Read("packs/more", std::optional<std::string>{ "[Pack]\nrequires=kanto, johto\nsprites=46-50" });
+	REQUIRE(more.required == std::vector<std::string>{ "kanto", "johto" });
+	CHECK(packs::Unmet({ base, kanto }, more) == std::vector<std::string>{ "johto" });
+	CHECK(packs::Unmet({ base, kanto, packs::Read("packs/johto", std::nullopt) }, more).empty());
+	CHECK(packs::Unmet({ base }, kanto).empty());
+}
+
+TEST_CASE("[Packs] a lexicon over another one : its words replace theirs, the others kept") {
+	const auto base = packs::Words(std::optional<std::string>{ "[Words]\ncreature=chromis\nskill.a=Trait\nskill.b=Lavis" });
+	const auto kanto = packs::Words(std::optional<std::string>{ "[Words]\ncreature=Pokemon\nskill.b=Ball\nnew=yes" });
+	const auto words = packs::Over(base, kanto);
+	REQUIRE(words.size() == 4);
+	CHECK(packs::Fill("{creature} {skill.a} {skill.b} {new}", words) == "Pokemon Trait Ball yes");
+	CHECK(packs::Fill("{creature}", packs::Over(base, {})) == "chromis");
 }
 
 TEST_CASE("[Packs] a save keeps the packs it was played with, and is not played without them") {

@@ -121,6 +121,15 @@ packs::Pack packs::Read(const std::string& root, const std::optional<std::string
 			pack.species = Ranges(value);
 		} else if (key == "items") {
 			pack.items = Ranges(value);
+		} else if (key == "sprites") {
+			pack.sprites = Ranges(value);
+		} else if (key == "requires") {
+			auto ids = std::istringstream{ value };
+			for (auto id = std::string{}; std::getline(ids, id, ',');) {
+				if (!Trimmed(id).empty()) {
+					pack.required.push_back(Trimmed(id));
+				}
+			}
 		} else if (key == "roster") {
 			pack.exclusive = value == "exclusive";
 		}
@@ -142,9 +151,34 @@ std::vector<std::string> packs::Conflicts(const std::vector<Pack>& packs) {
 			if (Overlap(packs[a].items, packs[b].items, both)) {
 				conflicts.push_back("the items " + Text(both) + " are both " + packs[a].id + "'s and " + packs[b].id + "'s");
 			}
+			if (Overlap(packs[a].sprites, packs[b].sprites, both)) {
+				conflicts.push_back("the pictures of skills " + Text(both) + " are both " + packs[a].id + "'s and " + packs[b].id + "'s");
+			}
 		}
 	}
 	return conflicts;
+}
+
+std::vector<std::string> packs::Unmet(const std::vector<Pack>& below, const Pack& pack) {
+	auto unmet = std::vector<std::string>{};
+	for (const auto& id : pack.required) {
+		if (std::none_of(below.begin(), below.end(), [&id](const Pack& p) { return p.id == id; })) {
+			unmet.push_back(id);
+		}
+	}
+	return unmet;
+}
+
+std::vector<std::pair<std::string, std::string>> packs::Over(std::vector<std::pair<std::string, std::string>> below, const std::vector<std::pair<std::string, std::string>>& top) {
+	for (const auto& word : top) {
+		const auto there = std::find_if(below.begin(), below.end(), [&word](const auto& w) { return w.first == word.first; });
+		if (there != below.end()) {
+			there->second = word.second;
+		} else {
+			below.push_back(word);
+		}
+	}
+	return below;
 }
 
 std::string packs::OwnerOf(const std::vector<Pack>& packs, const int species) {
@@ -165,6 +199,11 @@ std::vector<packs::Pack> packs::Use(std::vector<std::string>& errors) {
 	played.front().id = played.front().id.empty() ? "base" : played.front().id;
 	for (const auto& root : Roots(std::getenv("SAD_PACKS"), ska::Assets::read("packs.txt"))) {
 		auto pack = Read(root, ska::Assets::read(root + "/pack.ini"));
+		const auto unmet = Unmet(played, pack);
+		if (!unmet.empty()) {
+			errors.push_back("the pack " + root + " is left out : it needs the pack " + unmet.front() + " under it");
+			continue;
+		}
 		played.push_back(pack);
 		const auto conflicts = Conflicts(played);
 		if (!conflicts.empty()) {
@@ -188,7 +227,10 @@ std::vector<packs::Pack> packs::Use(std::vector<std::string>& errors) {
 	ska::Assets::merge(std::move(merged));
 	// The words of the packs, filled into the scripts and the data as they are read
 	ska::Assets::filter(nullptr);
-	Lexicon() = Words(ska::Assets::read("Data/Ui/lexicon.ini"));
+	Lexicon() = {};
+	for (const auto& version : ska::Assets::readAll("Data/Ui/lexicon.ini")) {
+		Lexicon() = Over(Lexicon(), Words(version));
+	}
 	ska::Assets::filter([](const std::string& path, std::string& content) {
 		const auto dot = path.find_last_of('.');
 		const auto extension = dot == std::string::npos ? std::string{} : path.substr(dot);

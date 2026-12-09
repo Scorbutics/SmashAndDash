@@ -98,6 +98,8 @@ RULES = (
     (r"tests/assets/.*|tests/assets_seam\.py", ("build", "tests:sad_assets.*")),
     # The public base holds nothing of the Kanto pack : the provenance of the binary files, the denied words (tests/clean_base.py)
     (r"ASSETS\.txt|tests/clean/.*|tests/clean_base\.py|packs/.*", ("tests:sad_clean",)),
+    # (The packs hold together : their species' skills, their pictures, their words, what they require)
+    (r"packs/.*|Data/Packs/.*|Data/Monsters/.*|Data/Skills/.*|Sprites/Fight/.*|Data/Ui/lexicon\.ini|tests/packs_check\.py|src/src/Game/Packs/.*", ("tests:sad_packs,sad_assets",)),
     # The recipes, the goods of the peddlers
     (r"Data/(Craft|Market)/.*", ("build", "tests:game_script_.*", "craft", "cases:craft")),
     # The roles of the species (who plays what in the scripts : the starters, the legends, the lairs...) and the species they name

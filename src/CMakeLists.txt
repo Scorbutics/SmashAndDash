@@ -333,6 +333,8 @@ if(Python3_FOUND)
 	# The roles of the species name species the game has (Data/Roster/roles.miniska : tests/roles_check.py)
 	add_test(NAME sad_roles COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/roles_check.py)
 	add_test(NAME sad_skills COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/skills_data.py)
+	# The packs hold together : their species' skills, their pictures, their words, what they require (tests/packs_check.py)
+	add_test(NAME sad_packs COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/packs_check.py)
 endif()
 
 # The plain C++ of the game (the generator, its labs and tests, the web workers) reads its files through ska::Assets (skabase)

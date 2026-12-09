@@ -12,6 +12,10 @@
 //   id=kanto
 //   species=1-151        the species it adds (their ids its own : no other pack nor the base has them ; "1-151,160")
 //   items=               the items it adds, the same way
+//   sprites=             the pictures of skills it adds (Sprites/Fight/<id>.png, the "id" of a skill : Data/Skills/<key>.ini), the same
+//                        way. Its skills are its own files Data/Skills/<key>.ini (a key no pack below has : one they have it replaces) ;
+//                        its species may name any skill of the base and of the packs under it
+//   requires=kanto       the packs it reuses (their species, their skills, their pictures), "," between : played only above them
 //   roster=exclusive     played alone : the lists the packs add to (Data/Packs/merge.txt) are its own only, those of the base and
 //                        the packs below it cut (when it has that list) ; "merge" (the default) : added to them
 // A file of the base it has too (a picture, a name, an item) it replaces : not an id it adds.
@@ -26,6 +30,8 @@ namespace packs {
 		std::string root;
 		std::vector<Range> species;
 		std::vector<Range> items;
+		std::vector<Range> sprites;
+		std::vector<std::string> required;
 		bool exclusive = false;
 	};
 
@@ -48,7 +54,15 @@ namespace packs {
 	// The packs in play (Use), the base first
 	const std::vector<Pack>& InPlay();
 
-	// The words of the packs (Data/Ui/lexicon.ini [Words], the top pack's) : "{creature}" in a text is the word "creature" of the
+	// The words a pack needs and that no pack under it is ("" : none), in the order of its requires=
+	std::vector<std::string> Unmet(const std::vector<Pack>& below, const Pack& pack);
+
+	// The words of a lexicon over another one : each word of "top" replaces the one of "below", the others kept (in the order of below, then
+	// the new ones of top)
+	std::vector<std::pair<std::string, std::string>> Over(std::vector<std::pair<std::string, std::string>> below, const std::vector<std::pair<std::string, std::string>>& top);
+
+	// The words of the packs (Data/Ui/lexicon.ini [Words] of the base and of each pack, word by word : a pack's word replaces the one under
+	// it, a word it does not have is the one under it ; a pack played alone too) : "{creature}" in a text is the word "creature" of the
 	// lexicon. Filled into the scripts and the data as they are read (Use : ska::Assets::filter), so wrapped and measured as shown ;
 	// a key the lexicon does not have is left as it is
 	std::string Fill(const std::string& text, const std::vector<std::pair<std::string, std::string>>& words);
