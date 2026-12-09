@@ -1,4 +1,4 @@
-# The dash skills (Vive-Attaque) : dashes to place itself, then one that hits. The keys aim the dashes of the player ; these
+# The dash skills (Attaque éclair) : dashes to place itself, then one that hits. The keys aim the dashes of the player ; these
 # rules aim those they do not (the AI, no key held). The battle rolls the dice ("roll" 0 .. 99) and gives them.
 
 # A dash to place itself : its angle from the direction of the opponent (degrees), to one side or the other

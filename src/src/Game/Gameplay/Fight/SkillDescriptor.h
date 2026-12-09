@@ -16,14 +16,14 @@ enum class SkillKind { Projectile, Contact, Area, Self, Dash };
 
 // The way the particles of a projectile go ([Particle] path) : straight at where it aimed ; falling from above onto the opponent
 // (a lightning, icicles, stars : where it stood at the release, in the range) ; a ray (its trail at each update) ; a boomerang (it
-// comes back at the end of its range, and hits on its way out and on its way back) ; bouncing on the ground (Rebondifeu : drawn hopping)
+// comes back at the end of its range, and hits on its way out and on its way back) ; bouncing on the ground (Bond de braise : drawn hopping)
 enum class SkillPath { Straight, Fall, Beam, Boomerang, Bounce };
 
-// How a dash skill goes ([Dash] style) : a rush on the ground ; a jump in an arc (leap : Pied Sauté, Piqué) ; a spin (roll : Roulade) ;
+// How a dash skill goes ([Dash] style) : a rush on the ground ; a jump in an arc (leap : Pied bondissant, Piqué) ; a spin (roll : Roulade) ;
 // under the ground, out of reach, then out under its opponent (burrow : Tunnel)
 enum class DashStyle { Rush, Leap, Roll, Burrow };
 // When a skill can be used ([Effects] when) : always ; only while its user sleeps (asleep : Ronflement, it can even then) ; only on a
-// sleeping target (target_asleep : Dévorêve) ; only as the first skill of its user in the battle (first : Bluff) ; only while its
+// sleeping target (target_asleep : Mange-rêve) ; only as the first skill of its user in the battle (first : Bluff) ; only while its
 // target prepares an attack (target_preparing : Coup Bas)
 enum class SkillWhen { Always, Asleep, TargetAsleep, First, TargetPreparing };
 
@@ -95,20 +95,20 @@ public:
 	int statusChance = 100;
 	unsigned int effectDuration = 6000;
 	int fixedDamage = 0;
-	// Its damage by a quantity instead of the damage rule ([Effects] damage_by : "level" the level of its user, Frappe Atlas ; "endeavor"
+	// Its damage by a quantity instead of the damage rule ([Effects] damage_by : "level" the level of its user, Projection ; "endeavor"
 	// its target brought down to the hit points of its user, Effort ; "ohko" a K.O. at once by a chance, Guillotine : Data/Battle/rules.miniska
 	// damageBy, knocksOut)
 	std::string damageBy;
 	// It hurts (a power, a fixed damage, a damage by a quantity) : else a skill of statistics, of status
 	bool hurts() const { return power > 0 || fixedDamage > 0 || !damageBy.empty(); }
-	// A stance so many ms ([Effects] riposte : Riposte ; Voile Miroir, special) : the next hit of its class taken is sent back (rules.miniska riposte)
+	// A stance so many ms ([Effects] riposte : Riposte ; Voile reflet, special) : the next hit of its class taken is sent back (rules.miniska riposte)
 	unsigned int riposte = 0;
 	// It stocks its force ([Effects] stockpile : Stockage, up to rules.miniska stockpileMost) ; spent by Relâche (boost=stockpile : the power)
 	// and Avale ([Effects] swallow : it heals, rules.miniska swallowPercent)
 	bool stockpile = false;
 	bool swallow = false;
-	// It heals its user ([Effects] heal : percents of its hit points, Soin, E-Coque ; heal_by : by the season of the region, "sun" Synthèse,
-	// "moon" Rayon Lune, rules.miniska healBy), cures its status (cure : Régénération, Aromathérapie), both then sleeps (rest : Repos, its
+	// It heals its user ([Effects] heal : percents of its hit points, Soin, Œuf réconfortant ; heal_by : by the season of the region, "sun" Synthèse,
+	// "moon" Clair de lune, rules.miniska healBy), cures its status (cure : Régénération, Aromathérapie), both then sleeps (rest : Repos, its
 	// sleep the duration) ; roots it, healing it a little every second so many ms (root : Racines, rules.miniska rootHeal)
 	int heal = 0;
 	std::string healBy;
@@ -116,7 +116,7 @@ public:
 	bool rest = false;
 	unsigned int root = 0;
 	// Its protections, so many ms ([Effects]) : a hit leaves it one hit point at least (endure : Ténacité) ; its statistics cannot be lowered
-	// (mist : Brume) ; no status lands on it (safeguard : Rune Protect). Its target blown back so many pixels (push : Hurlement) ; the
+	// (mist : Brume) ; no status lands on it (safeguard : Rune gardienne). Its target blown back so many pixels (push : Hurlement) ; the
 	// statistics of every fighter as they were (haze : Buée Noire) ; it leaves the battle (teleport : Téléport, BattleStage::teleported)
 	unsigned int endure = 0;
 	unsigned int mist = 0;
@@ -126,9 +126,9 @@ public:
 	bool teleport = false;
 	// A skill that heals or cures its user : used when it is worth it (rules.miniska healWorth)
 	bool mends() const { return heal > 0 || !healBy.empty() || cure || rest || root > 0; }
-	// What it costs or gives back to its user ([Effects], percents) : a share of the damage dealt heals it (drain : Méga-Sangsue) or
+	// What it costs or gives back to its user ([Effects], percents) : a share of the damage dealt heals it (drain : Sève puisée) or
 	// hurts it (recoil : Damoclès) ; a share of its hit points lost when it goes (cost : Explosion, 100 : it faints) or when it touches
-	// nothing (miss_cost : Pied Sauté) ; it leaves its target one hit point (spare : Faux-Chage) ; it goes through a guard
+	// nothing (miss_cost : Pied bondissant) ; it leaves its target one hit point (spare : Coup retenu) ; it goes through a guard
 	// (pierce_guard : Feinte)
 	int drain = 0;
 	int recoil = 0;
@@ -136,14 +136,14 @@ public:
 	int missCost = 0;
 	bool spare = false;
 	bool pierceGuard = false;
-	// A contact that hits several times ([Particle] hits : Double Pied ; "2-5" : so many by a die, Furie), the power shared by the
+	// A contact that hits several times ([Particle] hits : Double coup de pied ; "2-5" : so many by a die, Furie), the power shared by the
 	// hits (hits : their mean)
 	int hits = 1;
 	int hitsMin = 1;
 	int hitsMax = 1;
 	// The moment changes it ([Effects]) : when it can be used (when) ; its power by a condition (boost : "hurt" its user hurt just before,
 	// Vendetta ; "target_hurt" its target, Assurance ; "fleeing" its target got away, Poursuite ; "holding" its target holds something,
-	// Sabotage ; "speed" by the speeds, Boule Élek : Data/Battle/rules.miniska powerPercent) ; stronger each time in a row it lands
+	// Sabotage ; "speed" by the speeds, Boule d'étincelles : Data/Battle/rules.miniska powerPercent) ; stronger each time in a row it lands
 	// (chain : so many times at most, Taillade, Roulade) ; a hit taken raises the attack of its user for its duration (rage : so many times at most a use, Frénésie) ;
 	// its user goes on with it 1 to "rampage" times more, then is confused (Mania, Colère) ; it strikes so many ms later (delay :
 	// Prescience, its particles fall onto the target then) ; it scatters coins (coins : Jackpot) ; it takes an item (steal : Implore) ;

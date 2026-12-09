@@ -118,7 +118,7 @@ statusGiven = function(name: string, status: string) : string do
 		when "burn" then name + " est brûlé !"
 		when "paralysis" then name + " est paralysé ! Il aura du mal à attaquer !"
 		when "sleep" then name + " s'endort !"
-		when "leech" then name + " est infecté par Vampigraine !"
+		when "leech" then name + " est infecté par {skill.vampigraine} !"
 		when "freeze" then name + " est gelé !"
 		when "confusion" then name + " est confus !"
 		when "bind" then name + " est ligoté !"
@@ -217,7 +217,7 @@ end
 # The status that takes hit points
 suffers = function(name: string, status: string) : string do
 	return match status
-		when "leech" then "Vampigraine draine l'énergie de " + name + " !"
+		when "leech" then "{skill.vampigraine} draine l'énergie de " + name + " !"
 		when "burn" then name + " souffre de sa brûlure !"
 		when "bind" then name + " est serré par l'étreinte !"
 		else name + " souffre du poison !"
@@ -231,7 +231,7 @@ wornOff = function(name: string, what: string) : string do
 		when "poison" then name + " n'est plus empoisonné."
 		when "burn" then "La brûlure de " + name + " est guérie."
 		when "paralysis" then name + " n'est plus paralysé."
-		when "leech" then "Vampigraine se dissipe."
+		when "leech" then "{skill.vampigraine} se dissipe."
 		when "freeze" then name + " dégèle !"
 		when "confusion" then name + " n'est plus confus."
 		when "bind" then name + " se libère de l'étreinte !"

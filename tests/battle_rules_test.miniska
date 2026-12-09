@@ -64,7 +64,7 @@ run = function(args: string[]) do
 	Test.equal((Rules.powerPercent("fleeing", 1, 0): string), "200", "Poursuite on one getting away")
 	Test.equal((Rules.powerPercent("holding", 0, 0): string), "100", "Sabotage on one holding nothing")
 	Test.equal((Rules.powerPercent("holding", 1, 0): string), "150", "on one holding something")
-	Test.equal((Rules.powerPercent("speed", 100, 20): string), "250", "Boule Élek, five times faster")
+	Test.equal((Rules.powerPercent("speed", 100, 20): string), "250", "Boule d'étincelles, five times faster")
 	Test.equal((Rules.powerPercent("speed", 40, 20): string), "133", "twice")
 	Test.equal((Rules.powerPercent("speed", 10, 20): string), "67", "slower")
 	Test.equal((Rules.powerPercent("chain", 0, 3): string), "100", "Taillade, the first time")
@@ -76,7 +76,7 @@ run = function(args: string[]) do
 	Test.equal((Rules.powerPercent("weight", 69, 0): string) + " " + (Rules.powerPercent("weight", 4600, 0): string), "33 200", "Balayage on Pikachu, on Ronflex")
 	Test.equal((Rules.powerPercent("stockpile", 0, 0): string) + " " + (Rules.powerPercent("stockpile", 3, 0): string), "0 300", "Relâche : nothing stocked fails, three times")
 	# The damage by a quantity, the K.O. at once, the stances, the force stocked
-	Test.equal((Rules.damageBy("level", 20, 50, 80): string), "30", "Frappe Atlas at the level 20")
+	Test.equal((Rules.damageBy("level", 20, 50, 80): string), "30", "Projection at the level 20")
 	Test.equal((Rules.damageBy("endeavor", 0, 12, 80): string) + " " + (Rules.damageBy("endeavor", 0, 90, 80): string), "68 0", "Effort : down to its hit points, nothing on fewer")
 	Test.check(Rules.knocksOut(40, 30, "ordinary", 39) && Rules.knocksOut(40, 30, "ordinary", 40) == false, "Guillotine : 30 in 100, a point a level more")
 	Test.check(Rules.knocksOut(30, 31, "ordinary", 0) == false, "never on a higher level")

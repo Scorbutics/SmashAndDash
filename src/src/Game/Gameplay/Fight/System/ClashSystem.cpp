@@ -383,7 +383,7 @@ void ClashSystem::hit() {
 	// The whole skill at once (no particles to share its power), it cannot miss
 	auto skill = m_entities.getComponent<SkillsHolderComponent>(attacker).skills[static_cast<std::size_t>(turn.command.value)];
 	skill.particleNumber = 1;
-	// A skill of several hits (Furie, Double Dard) : all its hits at once, so many by its die, the power of all of them (not shared)
+	// A skill of several hits (Furie, Dards jumeaux) : all its hits at once, so many by its die, the power of all of them (not shared)
 	auto struck = 1;
 	if (skill.hitsMax > 1) {
 		struck = ska::NumberUtils::random(skill.hitsMin, skill.hitsMax);

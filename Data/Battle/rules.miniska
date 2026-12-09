@@ -100,8 +100,8 @@ wildDamage = function(damage: int) : int do
 	return Math.max(1, damage * 3 / 4)
 end
 
-# A damage by a quantity instead of the damage rule ([Effects] damage_by ; its type only says whether it touches) : "level" (Frappe Atlas,
-# Ombre Nocturne) by the level of its user ; "endeavor" (Effort) its target brought down to the hit points of its user ("hp", "targetHp")
+# A damage by a quantity instead of the damage rule ([Effects] damage_by ; its type only says whether it touches) : "level" (Projection,
+# Ombre de la nuit) by the level of its user ; "endeavor" (Effort) its target brought down to the hit points of its user ("hp", "targetHp")
 LevelDamage = 3
 damageBy = function(kind: string, level: int, hp: int, targetHp: int) : int do
 	if kind == "level"
@@ -113,7 +113,7 @@ damageBy = function(kind: string, level: int, hp: int, targetHp: int) : int do
 	return 0
 end
 
-# A K.O. at once ([Effects] damage_by=ohko : Guillotine, Empal'Korne, Abîme, Glaciation), "roll" 0 .. 99 : 30 in 100, a point more by level
+# A K.O. at once ([Effects] damage_by=ohko : Guillotine, Vrille de corne, Abîme, Glaciation), "roll" 0 .. 99 : 30 in 100, a point more by level
 # over its target ; never on a higher level, nor on a champion or a boss (the grades : Mobs/Grade.h)
 knocksOut = function(level: int, targetLevel: int, grade: string, roll: int) : bool do
 	if targetLevel > level || grade == "champion" || grade == "boss"
@@ -122,7 +122,7 @@ knocksOut = function(level: int, targetLevel: int, grade: string, roll: int) : b
 	return roll < 30 + level - targetLevel
 end
 
-# A stance ([Effects] riposte : Riposte, the physical hits ; Voile Miroir, the special ones) : the hit taken sent back, doubled
+# A stance ([Effects] riposte : Riposte, the physical hits ; Voile reflet, the special ones) : the hit taken sent back, doubled
 riposte = function(damage: int) : int do
 	return damage * 2
 end
@@ -145,7 +145,7 @@ swallowPercent = function(stocked: int) : int do
 end
 
 # A heal by the season of the region (percents of the hit points, [Effects] heal_by ; "season" 0 spring .. 3 winter, -1 none) : "sun"
-# (Synthèse) the most in the summer, the least in the winter ; "moon" (Rayon Lune) the most in the winter, its long nights
+# (Synthèse) the most in the summer, the least in the winter ; "moon" (Clair de lune) the most in the winter, its long nights
 healBy = function(kind: string, season: int) : int do
 	if season < 0 || season == 0 || season == 2
 		return 50
@@ -175,7 +175,7 @@ end
 #   as strong just after
 #   "fleeing" (Poursuite) : "a" 1 when its target got away while it prepared it
 #   "holding" (Sabotage) : "a" 1 when its target holds something (a wild chromis of a grade, not robbed)
-#   "speed" (Boule Élek) : "a" the speed of its user, "b" of its target : the faster than it, the stronger
+#   "speed" (Boule d'étincelles) : "a" the speed of its user, "b" of its target : the faster than it, the stronger
 #   "chain" (Taillade, Roulade) : "a" the times in a row it landed before, "b" the most counted : doubled each time
 #   "low_hp" (Gigotage, Contre, power 20) : "a" the hit points left of its user in 48ths : the fewer, the stronger (up to 200)
 #   "magnitude" (Ampleur, power 70) : "a" a die 0 .. 99 : the magnitude 4 to 10, a power of 10 to 150

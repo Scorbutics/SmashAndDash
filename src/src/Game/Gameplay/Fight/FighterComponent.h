@@ -201,7 +201,7 @@ public:
 	}
 	// Protected (Abri) : the hits do nothing
 	unsigned int guard = 0;
-	// Its stance (Riposte, Voile Miroir : ms left ; special, of the special hits) : the next hit of that class taken is sent back
+	// Its stance (Riposte, Voile reflet : ms left ; special, of the special hits) : the next hit of that class taken is sent back
 	unsigned int riposte = 0;
 	bool riposteSpecial = false;
 	// Its force stocked (Stockage : Relâche, Avale spend it)
@@ -210,7 +210,7 @@ public:
 	unsigned int root = 0;
 	unsigned int rootTick = 0;
 	static constexpr unsigned int RootPeriod = 1000;
-	// Its protections, ms left : a hit leaves it a hit point (Ténacité), its statistics cannot be lowered (Brume), no status (Rune Protect)
+	// Its protections, ms left : a hit leaves it a hit point (Ténacité), its statistics cannot be lowered (Brume), no status (Rune gardienne)
 	unsigned int endure = 0;
 	unsigned int mist = 0;
 	unsigned int safeguard = 0;

@@ -111,7 +111,7 @@ int ApplyBattleHit(ska::EntityManager& entities, CreatureGameEventDispatcher& ge
 		*hit.effectiveness = effectiveness;
 	}
 	const auto stab = attacker != nullptr && (skill.type == attacker->type1 || skill.type == attacker->type2);
-	// The power of a skill is shared by its particles (Bulles d'O : 3 bubbles, each a third of it)
+	// The power of a skill is shared by its particles (Bulles : 3 bubbles, each a third of it)
 	const auto particles = std::max(std::max(1, skill.particleNumber), skill.hits);
 	const auto power = skill.power > 0 ? std::max(1, (skill.power + particles - 1) / particles) : skill.power;
 	auto damage = skill.fixedDamage > 0 ? (effectiveness > 0 ? skill.fixedDamage : 0) :
@@ -209,7 +209,7 @@ int ApplyBattleHit(ska::EntityManager& entities, CreatureGameEventDispatcher& ge
 	if (bonded) {
 		damage = std::max(1, damage * attackerFighter->bondPower / 100);
 	}
-	// It spares its target ([Effects] spare : Faux-Chage) : one hit point left at least
+	// It spares its target ([Effects] spare : Coup retenu) : one hit point left at least
 	if (skill.spare && damage > 0 && defender.hp - damage < 1) {
 		damage = std::max(0, defender.hp - 1);
 	}
@@ -336,7 +336,7 @@ int ApplyBattleHit(ska::EntityManager& entities, CreatureGameEventDispatcher& ge
 	if (effectiveness > 0) {
 		ApplySkillEffects(entities, stage, rules, skill, hit.attacker, hit.target, hit.effects);
 	}
-	// Its stance (Riposte, Voile Miroir) : a hit of its class sends it back, more (rules.miniska riposte), once
+	// Its stance (Riposte, Voile reflet) : a hit of its class sends it back, more (rules.miniska riposte), once
 	if (damage > 0 && fighter.riposte > 0 && fighter.riposteSpecial == skill.special && defender.hp > 0 && attackerFighter != nullptr && !attackerFighter->knockedOut) {
 		fighter.riposte = 0;
 		const auto back = rules.riposte(damage);

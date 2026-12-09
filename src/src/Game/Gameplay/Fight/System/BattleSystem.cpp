@@ -228,7 +228,7 @@ bool BattleSystem::onKeyInputEvent(ska::InputKeyEvent& event) {
 			continue;
 		}
 		if (actions[skillActions[index]] && !useSkill(index, player) && m_stage.phase() == BattlePhase::Fight) {
-			// Ready, but not now (Dévorêve on one awake, Bluff after the first, Coup Bas with nothing coming, a rampage) : told
+			// Ready, but not now (Mange-rêve on one awake, Bluff after the first, Coup Bas with nothing coming, a rampage) : told
 			if (cooldown(index, player) <= 0.F && !conditionMet(index, player) && (canAct(player) || canActAsleep(player))) {
 				MarkText(m_customEM, m_stage, player, m_rules.mark("cannot"), 0);
 				continue;
@@ -965,7 +965,7 @@ void BattleSystem::contact(unsigned int index, ska::EntityId entity, FighterComp
 		}
 		whiff(entity, fighter, false);
 		if (skill.missCost > 0) {
-			// It crashes ([Effects] miss_cost : Pied Sauté)
+			// It crashes ([Effects] miss_cost : Pied bondissant)
 			MarkText(m_customEM, m_stage, entity, m_rules.mark("recoil"), 2);
 			HurtItself(m_customEM, m_stage, entity, ShareOfMaxHp(m_customEM, entity, skill.missCost));
 		}

@@ -190,7 +190,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 			}
 			given = choices[static_cast<std::size_t>(ska::NumberUtils::random(0, static_cast<int>(choices.size()) - 1))];
 		}
-		// (Its safeguard : no status, Rune Protect ; flinching all the same)
+		// (Its safeguard : no status, Rune gardienne ; flinching all the same)
 		if (!given.empty() && given != "guard" && given != "flinch" && fighter.safeguard > 0) {
 			MarkText(entities, stage, target, rules.mark("safeguard"), 1);
 			SLOG_STATIC(ska::LogLevel::Debug, FighterComponent) << "Battle : the safeguard keeps " << given << " away";
@@ -248,7 +248,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 	if (user != 0 && entities.hasComponent<FighterComponent>(user)) {
 		ChangeStages(entities, stage, rules, user, stages ? skill.selfStages : none, skill.effectDuration, report);
 		auto& self = entities.getComponent<FighterComponent>(user);
-		// A stance (Riposte ; special : Voile Miroir) : the next hit of its class taken is sent back
+		// A stance (Riposte ; special : Voile reflet) : the next hit of its class taken is sent back
 		if (skill.riposte > 0) {
 			self.riposte = skill.riposte;
 			self.riposteSpecial = skill.special;
@@ -314,7 +314,7 @@ void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleR
 				MarkText(entities, stage, user, rules.mark("fails"), 1);
 			}
 		}
-		// Its protections (Ténacité, Brume, Rune Protect)
+		// Its protections (Ténacité, Brume, Rune gardienne)
 		const auto protect = [&](unsigned int duration, unsigned int& timer, const char* mark) {
 			if (duration > 0) {
 				timer = duration;
