@@ -32,7 +32,7 @@ dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borde
 	const auto reach = plan.outer / RegionSide + 2;
 	// Each land but the home land (the base's Racines : the Tree of the valley is their masterpiece) : the region with the most of that land on
 	// dry ground (100 points over it : in the land, out of the sea ; 4 at least, the Marees are islands : its entrance stands there,
-	// Places::stands), the nearest to the start between two as good
+	// Places::stands), the nearest to the start between two as good ; a region each
 	for (auto l = 0; l < borders::LandCount(); l++) {
 		if (l == borders::HomeLand()) {
 			continue;
@@ -41,7 +41,8 @@ dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borde
 		auto best = std::optional<std::tuple<int, int, std::pair<int, int>>>{};
 		for (auto ry = home.second - reach; ry <= home.second + reach; ry++) {
 			for (auto rx = home.first - reach; rx <= home.first + reach; rx++) {
-				if (worldgen::Cell2{ rx, ry } == home) {
+				// (A region of the masterpiece of a land before : narrow lands may have the same best region, one would be lost)
+				if (worldgen::Cell2{ rx, ry } == home || m_masterpieces.count({ rx, ry }) > 0) {
 					continue;
 				}
 				auto ours = 0;
@@ -571,4 +572,41 @@ std::optional<worldgen::Infinite::Peak> dungeon::Places::peakOf(worldgen::Infini
 	}
 const auto beyond = land == static_cast<int>(borders::Beyond());
 	return worldgen::Infinite::Peak{ *summitOf(plain, rx, ry), beyond ? BeyondRise : 5, beyond ? BeyondRing : 14, beyond ? BeyondZone : 0, beyond ? BeyondSnow : LandSnow };
+}
+
+std::string dungeon::PlacesMissing(const borders::Plan& plan, worldgen::Infinite& world) {
+	const auto b = borders::Borders{ plan, world.seed() };
+	const auto places = Places{ world, &b };
+	auto missing = std::string{};
+	const auto add = [&missing](const std::string& what) {
+		missing += (missing.empty() ? "" : ", ") + what;
+	};
+	if (places.masterpieces().size() != static_cast<std::size_t>(borders::LandCount() - 1)) {
+		add("a masterpiece");
+	}
+	const auto& smalls = places.smalls(world);
+	const auto& neutrals = places.neutrals(world);
+	const auto& peaks = places.peaks(world);
+	for (auto l = 0; l < borders::LandCount(); l++) {
+		const auto at = static_cast<std::size_t>(l);
+		const auto land = " of land " + std::to_string(l);
+		if (!smalls[at][0] || !smalls[at][1]) {
+			add("a small dungeon" + land);
+		}
+		if (std::any_of(neutrals[at].begin(), neutrals[at].end(), [](const auto& n) { return !n; })) {
+			add("a neutral structure" + land);
+		}
+		if (!peaks[at]) {
+			add("the peak" + land);
+		}
+	}
+	const auto& valley = places.valleyNeutrals(world);
+	if (std::any_of(valley.begin(), valley.end(), [](const auto& n) { return !n; })) {
+		add("a structure of the valley");
+	}
+	return missing.empty() ? missing : "no room for " + missing;
+}
+
+void dungeon::UsePlacesCheck() {
+	borders::SetPlanCheck(PlacesMissing);
 }

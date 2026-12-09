@@ -854,12 +854,27 @@ std::vector<worldgen::Cell2> borders::StartCandidates(worldgen::Infinite& world,
 	return result;
 }
 
+namespace {
+	borders::PlanCheck& Checked() {
+		static auto check = borders::PlanCheck{};
+		return check;
+	}
+}
+
+void borders::SetPlanCheck(PlanCheck check) {
+	Checked() = std::move(check);
+}
+
 std::optional<borders::Plan> borders::Fit(worldgen::Infinite& world) {
 	const auto candidates = StartCandidates(world, Tries);
 	for (auto n = 0u; n < candidates.size(); n++) {
 		// (The first village is larger : the one tried is the first one)
 		world.setStart(candidates[n]);
 		auto plan = Borders{ world, candidates[n] }.plan();
+		// (Good borders, and room in each land for what stands there : else the next start)
+		if (plan.refused.empty() && Checked()) {
+			plan.refused = Checked()(plan, world);
+		}
 		if (plan.refused.empty()) {
 			plan.moved = static_cast<int>(n);
 			return plan;

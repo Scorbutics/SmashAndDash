@@ -33,6 +33,7 @@
 #include "std/module/math.h"
 #include "../Borders/Etudes.h"
 #include "../Borders/Lands.h"
+#include "../Dungeon/Places.h"
 #include "../Chunks/ChunkGenerator.h"
 #include "Service/ScriptNameBuilder.h"
 #include "../Generation/Infinite.h"
@@ -391,6 +392,8 @@ void worldgen::UseScriptHooks() {
 	ReadLandSetup();
 	SetRegionHooks([] { return std::make_unique<ScriptHooks>(); });
 	borders::SetEtudeRules([] { return std::make_unique<ScriptEtudes>(); });
+	// (A world kept only when each land has room for what stands there : the lands are the packs' now)
+	dungeon::UsePlacesCheck();
 }
 
 std::string chunks::WorkerStandardLibrary() {

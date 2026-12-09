@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <iosfwd>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -157,6 +158,10 @@ namespace borders {
 	// start as it was)
 	constexpr int Tries = 8;
 	std::optional<Plan> Fit(worldgen::Infinite& world);
+	// What a plan must give besides good borders (the places of the lands : dungeon::Places, set by dungeon::UsePlacesCheck) : why it is
+	// refused, empty : it is kept ; none set : every plan with good borders
+	using PlanCheck = std::function<std::string(const Plan& plan, worldgen::Infinite& world)>;
+	void SetPlanCheck(PlanCheck check);
 	// A plan as text (the file of a world : what a load reads instead of fitting it again) ; std::nullopt : not a plan
 	void Save(const Plan& plan, std::ostream& out);
 	std::optional<Plan> Load(std::istream& in);

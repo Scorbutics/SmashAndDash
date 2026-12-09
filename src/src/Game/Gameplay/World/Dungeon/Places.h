@@ -97,4 +97,10 @@ namespace dungeon {
 		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_beyondOf;
 		std::optional<worldgen::Block> beyondOf(worldgen::Infinite& plain, int rx, int ry) const;
 	};
+
+	// What a plan of the borders leaves without room (empty : nothing) : the masterpiece of each land but the home's, its two small
+	// dungeons, its neutral structures, its peak, the valley's structures ; set as the check of borders::Fit by UsePlacesCheck (a world
+	// that cannot be finished is not kept : its next start is tried)
+	std::string PlacesMissing(const borders::Plan& plan, worldgen::Infinite& world);
+	void UsePlacesCheck();
 }
