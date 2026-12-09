@@ -65,3 +65,5 @@ __pycache__/
 
 # The packs this copy of the game plays (src/src/Game/Packs/Packs.h)
 /packs.txt
+# The Kanto pack : a private repository of its own (Scorbutics/kanto), cloned there to play it (SAD_PACKS=packs/kanto)
+/packs/kanto/
