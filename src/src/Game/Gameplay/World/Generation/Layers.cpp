@@ -490,7 +490,13 @@ void worldgen::World::placeLair() {
 }
 
 void worldgen::World::stamp(const std::string& name, int x0, int y0, std::optional<std::pair<int, int>> door) {
-	const auto& shape = m_shapes.stamps.at(name);
+	// (A structure of a pack : every block of it)
+	const auto pack = BiomeKinds().structures().find(name);
+	auto whole = Shape{};
+	if (pack != BiomeKinds().structures().end()) {
+		whole = Shape{ pack->second.w, pack->second.h, std::vector<bool>(static_cast<std::size_t>(pack->second.w * pack->second.h), true) };
+	}
+	const auto& shape = pack != BiomeKinds().structures().end() ? whole : m_shapes.stamps.at(name);
 	for (auto r = 0; r < shape.h; r++) {
 		for (auto c = 0; c < shape.w; c++) {
 			if (!shape.at(c, r)) {
@@ -517,7 +523,7 @@ void worldgen::World::placeTown() {
 	for (const auto& v : m_terrain.plan().villages()) {
 		const auto biome = LookName(v.biome);
 		for (const auto& b : v.buildings) {
-			const auto name = b.kind == "center" ? "center_" + biome : "house_" + b.roof + "_" + biome;
+			const auto name = !b.structure.empty() ? b.structure : b.kind == "center" ? "center_" + biome : "house_" + b.roof + "_" + biome;
 			stamp(name, b.x0, b.y0, std::make_pair(b.door, b.doorRow));
 		}
 		const auto colour = static_cast<std::size_t>(H01(v.center.first, v.center.second, 9) * FlowerbedColours.size());
@@ -1210,9 +1216,12 @@ void worldgen::World::placeRooms(const std::vector<RoomTemplate>& templates) {
 		const auto atelier = m_atelier && *m_atelier == std::pair<int, int>{ doorX, doorY };
 		auto choices = std::vector<const RoomTemplate*>{};
 		for (const auto& t : templates) {
-			if (t.name.rfind((atelier ? "atelier" : kind) + "_", 0) == 0) {
+			if (t.name.rfind((atelier ? "atelier" : building.room.empty() ? kind : building.room) + "_", 0) == 0) {
 				choices.push_back(&t);
 			}
+		}
+		if (choices.empty()) {
+			throw std::runtime_error{ "worldgen : no room template " + building.room + "_<n>.txt (Resources/Worldgen/rooms) for the structure " + building.structure };
 		}
 		const auto pick = m_region ? H01(doorX, doorY, m_seed + 31) : H01(i, m_seed, 31);
 		const auto& chosen = *choices[static_cast<std::size_t>(pick * static_cast<double>(choices.size()))];

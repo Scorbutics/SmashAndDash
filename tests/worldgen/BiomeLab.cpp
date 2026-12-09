@@ -23,6 +23,7 @@
 #include "Game/Gameplay/World/Generation/Biomes.h"
 #include "Game/Gameplay/World/Borders/Borders.h"
 #include "Game/Gameplay/World/Generation/Files.h"
+#include "Game/Gameplay/World/Generation/Chipset.h"
 #include "Game/Gameplay/World/Generation/Infinite.h"
 #include "Game/Gameplay/World/Generation/InfiniteFiles.h"
 #include "Game/Gameplay/World/Hooks/ScriptHooks.h"
@@ -129,7 +130,33 @@ namespace {
 			const auto at = nearest.count(b.name) > 0 ? nearest[b.name].second : std::pair<int, int>{ -1, -1 };
 			std::printf("  %-10s look %-7s%s %5.1f %% of the land, the nearest at %d %d (w_%d_%d %d %d)\n", b.name.c_str(), BiomeName(b.look), b.tiles.empty() ? "" : (" (its own : " + b.tiles + ")").c_str(), land > 0 ? 100.0 * c / land : 0.0,
 				at.first, at.second, at.first / Chunk, at.second / Chunk, at.first % Chunk, at.second % Chunk);
+		}		// The villages of the structures of the packs in the window, the nearest first : the door of each structure (where to warp to see it)
+		auto villages = std::vector<std::pair<long long, std::string>>{};
+		for (auto j = FloorDiv(cy - blocks / 2, VillageCell); j <= FloorDiv(cy + blocks / 2, VillageCell); j++) {
+			for (auto i = FloorDiv(cx - blocks / 2, VillageCell); i <= FloorDiv(cx + blocks / 2, VillageCell); i++) {
+				const auto* v = world.village(i, j);
+				if (v == nullptr) {
+					continue;
+				}
+				auto line = std::string{};
+				for (const auto& b : v->v.buildings) {
+					if (!b.structure.empty()) {
+						const auto dx = b.x0 + b.door, dy = b.y0 + b.doorRow + 1;
+						line += " " + b.structure + (b.kind == "center" ? " (centre)" : "") + " " + std::to_string(dx) + " " + std::to_string(dy)
+							+ " (w_" + std::to_string(dx / 40) + "_" + std::to_string(dy / 40) + " " + std::to_string(dx % 40) + " " + std::to_string(dy % 40) + ")";
+					}
+				}
+				if (!line.empty()) {
+					const auto d = static_cast<long long>(v->v.center.first - cx) * (v->v.center.first - cx) + static_cast<long long>(v->v.center.second - cy) * (v->v.center.second - cy);
+					villages.emplace_back(d, kinds[v->v.biome].name + " village at " + std::to_string(v->v.center.first) + " " + std::to_string(v->v.center.second) + " :" + line);
+				}
+			}
 		}
+		std::sort(villages.begin(), villages.end());
+		for (auto k = std::size_t{ 0 }; k < std::min<std::size_t>(villages.size(), 4); k++) {
+			std::printf("  %s\n", villages[k].second.c_str());
+		}
+
 		return 0;
 	}
 
@@ -246,6 +273,13 @@ namespace {
 		Expect(ErrorOf("[Biome a]\nlook=jungle\n").find("biomes.ini:2") != std::string::npos, "a look that is not drawn");
 		Expect(ErrorOf("[Biome a]\nclimate=t>0.5 x<3\n").find("biomes.ini:2") != std::string::npos, "a climate mistyped");
 		Expect(ErrorOf("look=meadow\n").find("biomes.ini:1") != std::string::npos, "a key before any biome");
+		// The structures of the packs : their keys, the buildings of a biome that name them
+		Expect(ErrorOf("[Biome a]\nlook=meadow\nbuildings=hall:1\n").find("no [Structure hall]") != std::string::npos, "a building with no structure");
+		Expect(ErrorOf("[Structure hall]\nsize=5 5\ndoor=5\n[Biome a]\nlook=meadow\n").find("door=") != std::string::npos, "a door out of its structure");
+		Expect(ErrorOf("[Structure hall]\nsize=5 1\ndoor=2\n[Biome a]\nlook=meadow\n").find("size=") != std::string::npos, "a structure with no wall");
+		Expect(ErrorOf("[Structure hall]\nsize=5 5\ndoor=2\nroof=x\n").find("biomes.ini:4") != std::string::npos, "an unknown key of a structure");
+		Expect(ErrorOf("[Structure hall]\nsize=5 5\ndoor=2\n[Biome a]\nlook=meadow\nbuildings=hall:0\n").find("weight") != std::string::npos, "a weight of 0");
+		Expect(ErrorOf("[Structure hall]\nsize=5 5\ndoor=2\nroom=hall\n[Biome a]\nlook=meadow\nbuildings=hall:1, house:2\ncenter=hall\n").empty(), "a structure and its buildings");
 		Expect(ErrorOf("; nothing\n").find("no biome") != std::string::npos, "no biome");
 		Expect(ErrorOf("[Biome a]\nlook=meadow\ntiles=x\n[Biome b]\nlook=snow\ntiles=x\n").find("drawn as two biomes") != std::string::npos, "a look of a pack drawn as two biomes");
 		auto many = std::string{};
@@ -341,6 +375,35 @@ namespace {
 			met += found ? 1 : 0;
 		}
 		Expect(met >= 2, "the heath met in worlds (" + std::to_string(met) + " of 4)");
+		// Its structures : the halls among the houses of the heath, its moot-house their centre, their drawings in the atlas
+		Expect(over.structures().size() == 2 && over.structures().count("hall") > 0 && over.structures().at("hall").room == "hall"
+			&& over.structures().at("moot").w == 6 && over[static_cast<Kind>(heath)].center == "moot", "the sample pack's structures");
+		{
+			auto halls = 0, moots = 0, houses = 0, others = 0;
+			for (auto seed = 1; seed <= 4; seed++) {
+				auto world = Infinite{ seed };
+				for (auto j = -6; j <= 6; j++) {
+					for (auto i = -6; i <= 6; i++) {
+						const auto* v = world.village(Center / VillageCell + i, Center / VillageCell + j);
+						if (v == nullptr) {
+							continue;
+						}
+						for (const auto& b : v->v.buildings) {
+							const auto ofHeath = v->v.biome == heath;
+							halls += b.structure == "hall" && ofHeath && b.kind == "house" && b.room == "hall" && b.w == 5 ? 1 : 0;
+							moots += b.structure == "moot" && ofHeath && b.kind == "center" ? 1 : 0;
+							houses += b.structure.empty() && ofHeath && b.kind == "house" ? 1 : 0;
+							others += !b.structure.empty() && !ofHeath ? 1 : 0;
+						}
+					}
+				}
+			}
+			std::printf("  the heath's villages : %d halls, %d moot-houses, %d houses\n", halls, moots, houses);
+			Expect(halls > 0 && moots > 0 && houses > halls && others == 0, "the halls and the moot-houses in the villages of the heath only");
+			const auto atlas = LoadAtlas("./Resources/Worldgen");
+			Expect(atlas->has("('stamp', 'hall', 4, 4)") && atlas->base("('stamp', 'hall', 0, 0)") == 4 && atlas->mask("('stamp', 'moot', 3, 2)") == 0xFFFF
+				&& atlas->frames("('stamp', 'moot', 5, 4)", 2).front().side == TileSize, "the structures' drawings in the atlas, in every look");
+		}
 		// Its meadows of the Racines : in that land only (a land of the game's borders : here the west half), the rest of the world as it was
 		const auto racines = over.find("meadow_racines");
 		Expect(racines >= 0 && over.variant(static_cast<Kind>(Biome::Meadow), 1) == racines, "the sample pack's meadows of the Racines");

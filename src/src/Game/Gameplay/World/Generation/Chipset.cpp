@@ -365,6 +365,39 @@ void worldgen::Atlas::addLook(const Look look, const Biome like, const RgbImage&
 	m_likes[look] = like;
 }
 
+void worldgen::Atlas::addStructure(const std::string& name, const int w, const int h, const RgbImage& image) {
+	if (m_painted.width == 0) {
+		throw std::runtime_error{ "worldgen : a structure of a pack needs the painted tiles of the base (painted.png)" };
+	}
+	if (image.width != w * TileSize || image.height != h * TileSize) {
+		throw std::runtime_error{ "worldgen : the structure " + name + " : its drawing is " + std::to_string(w * TileSize) + " x " + std::to_string(h * TileSize)
+			+ " pixels (size= " + std::to_string(w) + " " + std::to_string(h) + ", 48 a block)" };
+	}
+	// Its cells after the others, a row of cells at a time
+	const auto columns = m_painted.width / TileSize;
+	const auto first = (m_painted.height / TileSize) * columns;
+	const auto rows = (w * h + columns - 1) / columns;
+	m_painted.rgb.resize(m_painted.rgb.size() + static_cast<std::size_t>(rows * TileSize * m_painted.width * 3));
+	m_painted.height += rows * TileSize;
+	for (auto r = 0; r < h; r++) {
+		for (auto c = 0; c < w; c++) {
+			const auto cell = first + r * w + c;
+			for (auto py = 0; py < TileSize; py++) {
+				const auto* src = image.at(c * TileSize, r * TileSize + py);
+				std::copy(src, src + TileSize * 3, m_painted.at((cell % columns) * TileSize, (cell / columns) * TileSize + py));
+			}
+			const auto key = "('stamp', '" + name + "', " + std::to_string(c) + ", " + std::to_string(r) + ")";
+			m_rows[key] = { 0, 1 };
+			m_bases[key] = h - 1 - r;
+			m_flags[key] = 0;
+			m_masks[key] = 0xFFFF;
+			for (auto look = 0; look < MaxLooks; look++) {
+				m_paintedRows[{ look, key }] = cell;
+			}
+		}
+	}
+}
+
 std::vector<worldgen::TileImage> worldgen::Atlas::frames(const std::string& key, Look look) const {
 	const auto found = m_rows.find(key);
 	if (found == m_rows.end()) {

@@ -11,7 +11,8 @@ their order), each puzzle it adds (its Data/Dungeons/puzzles/<name>.ini) :
   named : drawn in the rooms of the keys.
 
 And its other scripts : its hooks of the regions (Data/World/regions/*.miniska, SCRIPTING.md "The hooks of the regions") compile with no function
-of the game (pure : the generator runs them with no engine, in the web worker too), the scripts of its Levels compile against the templates.
+of the game (pure : the generator runs them with no engine, in the web worker too), the scripts of its Levels compile against the templates ;
+its structures (SCRIPTING.md "The structures of the packs") have their drawings, of their size, and their rooms.
 
 The scripts read as the game reads them : the packs laid over the base (skalang_check --layer). The base's own puzzles have their deeper
 checks in tests/puzzles_test.miniska ; here only that they solve.
@@ -55,6 +56,20 @@ def layers(all_packs, pack):
     for required in requires:
         out += [f for f in layers(all_packs, required) if f not in out]
     return out + ([folder] if folder else [])
+
+
+def structures(path):
+    """The [Structure <name>] sections of a biomes.ini : {name : {key : value}}."""
+    out, current = {}, None
+    for line in open(path, encoding="utf-8"):
+        line = line.strip()
+        if line.startswith("["):
+            name = line.strip("[]").strip()
+            current = out.setdefault(name[len("Structure "):].strip(), {}) if name.startswith("Structure ") else None
+        elif current is not None and "=" in line and not line.startswith(";"):
+            key, value = line.split("=", 1)
+            current[key.strip()] = value.strip()
+    return out
 
 
 def binds(directories):
@@ -138,6 +153,27 @@ def main():
                 if out.returncode:
                     wrong.append(f"{where} : {(out.stderr or out.stdout).strip()}")
                 print(f"ok    {where}" if not out.returncode else f"FAIL  {where}", flush=True)
+            # Its structures ([Structure <name>] in its Data/World/biomes.ini) : their drawings, w x h blocks of 48 pixels ; their rooms
+            biomes = f"{ROOT}/{folder}/Data/World/biomes.ini"
+            if os.path.exists(biomes):
+                from PIL import Image
+                tops = [ROOT] + [f"{ROOT}/{f}" for f in layers(all_packs, pack)]
+                for name, keys in structures(biomes).items():
+                    where = f"{pack} : the structure {name}"
+                    image = next((f"{t}/Resources/Worldgen/structures/{name}.png" for t in reversed(tops) if os.path.exists(f"{t}/Resources/Worldgen/structures/{name}.png")), None)
+                    w, h = (int(v) for v in keys.get("size", "0 0").split())
+                    room = keys.get("room", "")
+                    if image is None:
+                        problem = f"no Resources/Worldgen/structures/{name}.png"
+                    elif Image.open(image).size != (w * 48, h * 48):
+                        problem = f"its drawing is {Image.open(image).size}, size={w} {h} wants {(w * 48, h * 48)}"
+                    elif room and not any(glob.glob(f"{t}/Resources/Worldgen/rooms/{room}_*.txt") for t in tops):
+                        problem = f"no room template Resources/Worldgen/rooms/{room}_<n>.txt"
+                    else:
+                        problem = ""
+                    if problem:
+                        wrong.append(f"{where} : {problem}")
+                    print(f"ok    {where}" if not problem else f"FAIL  {where}", flush=True)
     for w in wrong:
         print(w)
     sys.exit(1 if wrong else 0)

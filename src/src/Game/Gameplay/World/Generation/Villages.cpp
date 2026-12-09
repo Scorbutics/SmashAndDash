@@ -44,7 +44,8 @@ std::string worldgen::NameForm(std::size_t form, const std::string& word) {
 	}
 }
 
-worldgen::Village::Village(int cx, int cy, Rng& rng, const std::vector<std::string>& roofs, int housesMin, int housesMax) :
+worldgen::Village::Village(int cx, int cy, Rng& rng, const std::vector<std::string>& roofs, int housesMin, int housesMax,
+	const std::vector<std::pair<std::string, int>>& structures, const std::string& center) :
 	center{ cx, cy } {
 	// The plaza : a rough disc
 	for (auto y = cy - 3; y < cy + 4; y++) {
@@ -97,11 +98,31 @@ worldgen::Village::Village(int cx, int cy, Rng& rng, const std::vector<std::stri
 		}
 	}
 	// Buildings : along the roads, set back from them, a short path to their door
-	struct Kind { std::string kind, roof; int w, h, door; };
-	auto kinds = std::vector<Kind>{ Kind{ "center", "", 5, 5, 2 } };
+	struct Kind { std::string kind, roof; int w, h, door; std::string structure, room; };
+	// (A structure of a pack : its size, its door, its room)
+	const auto pack = [](const std::string& kind, const std::string& name) {
+		const auto& s = BiomeKinds().structures().at(name);
+		return Kind{ kind, "", s.w, s.h, s.door, name, s.room };
+	};
+	auto kinds = std::vector<Kind>{ center.empty() ? Kind{ "center", "", 5, 5, 2, "", "" } : pack("center", center) };
 	const auto houses = rng.randint(housesMin, housesMax);
+	auto total = 0;
+	for (const auto& [name, weight] : structures) {
+		total += weight;
+	}
 	for (auto i = 0; i < houses; i++) {
-		kinds.push_back(Kind{ "house", roofs[rng.choice(roofs.size())], 4, 4, 2 });
+		if (total == 0) {
+			kinds.push_back(Kind{ "house", roofs[rng.choice(roofs.size())], 4, 4, 2, "", "" });
+			continue;
+		}
+		// Drawn by their weights
+		auto pick = static_cast<int>(rng.choice(static_cast<std::size_t>(total)));
+		auto chosen = structures.begin();
+		while (pick >= chosen->second) {
+			pick -= chosen->second;
+			++chosen;
+		}
+		kinds.push_back(chosen->first == "house" ? Kind{ "house", roofs[rng.choice(roofs.size())], 4, 4, 2, "", "" } : pack("house", chosen->first));
 	}
 	struct Spot { double key; std::string side; int rx, ry; };
 	auto spots = std::vector<Spot>{};
@@ -158,7 +179,7 @@ worldgen::Village::Village(int cx, int cy, Rng& rng, const std::vector<std::stri
 			if (std::abs(x0 - cx) > 19 || std::abs(y0 - cy) > 17) {
 				continue;
 			}
-			buildings.push_back(Building{ kind.kind, kind.roof, x0, y0, kind.w, kind.h, kind.door, kind.h - 1 });
+			buildings.push_back(Building{ kind.kind, kind.roof, x0, y0, kind.w, kind.h, kind.door, kind.h - 1, kind.structure, kind.room });
 			for (auto bx = x0 - 1; bx < x0 + kind.w + 1; bx++) {
 				for (auto by = y0 - 1; by < y0 + kind.h; by++) {
 					footprint.insert({ bx, by });
@@ -234,7 +255,7 @@ worldgen::Village::Village(int cx, int cy, Rng& rng, const std::vector<std::stri
 
 worldgen::VillageStyle worldgen::StyleOf(Kind kind) {
 	const auto& b = BiomeKinds()[kind];
-	return VillageStyle{ b.roofs, b.words, b.line };
+	return VillageStyle{ b.roofs, b.words, b.line, b.buildings, b.center };
 }
 
 std::string worldgen::Village::buildingsRepr() const {
@@ -400,7 +421,7 @@ void worldgen::WorldPlan::planVillages() {
 		const auto& [site, biome] = sites[i];
 		auto rng = Rng{ m_seed + 1000 * static_cast<std::int64_t>(i) };
 		const auto style = StyleOf(static_cast<Kind>(biome));
-		auto village = Village{ site.first, site.second, rng, style.roofs, i == 0 ? 5 : 3, i == 0 ? 8 : 6 };
+		auto village = Village{ site.first, site.second, rng, style.roofs, i == 0 ? 5 : 3, i == 0 ? 8 : 6, style.buildings, style.center };
 		village.biome = static_cast<Kind>(biome);
 		auto words = std::vector<std::string>{};
 		for (const auto& word : style.words) {

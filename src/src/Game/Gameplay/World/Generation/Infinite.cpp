@@ -579,7 +579,7 @@ const worldgen::CellVillage* worldgen::Infinite::village(int i, int j) {
 		const auto first = key == start();
 		auto rng = Rng{ CellSeed(m_seed + 1000, i, j) };
 		const auto& style = StyleOf(b);
-		made = std::make_unique<CellVillage>(Village{ at.first, at.second, rng, style.roofs, first ? 5 : 3, first ? 8 : 6 });
+		made = std::make_unique<CellVillage>(Village{ at.first, at.second, rng, style.roofs, first ? 5 : 3, first ? 8 : 6, style.buildings, style.center });
 		auto& v = made->v;
 		v.biome = b;
 		made->first = first;

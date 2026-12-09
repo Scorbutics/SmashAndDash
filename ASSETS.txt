@@ -61,6 +61,7 @@ Resources/Worldgen/painted/**               tool tools/worldgen/paint.sh tools/r
 Resources/Worldgen/masks.png                tool tools/worldgen/atlas.py
 Resources/Worldgen/*.png                    tool tools/worldgen/atlas.py
 tests/packs/*/Resources/Worldgen/looks/*.png tool tools/worldgen/look.sh tools/render3d/scenes/tiles.js
+tests/packs/sample/Resources/Worldgen/structures/*.png tool tests/packs/sample/tools/structures.py
 Sounds/battle_stat_*.wav                    tool tools/assets/battle_sounds.py
 Sounds/capture_*.wav                        tool tools/assets/audio.py
 Sprites/Capture/*.png                       tool tools/assets/ink_capture.py

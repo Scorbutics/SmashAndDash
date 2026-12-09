@@ -33,7 +33,7 @@ chunks::FileBundle chunks::WorkerSetup(const std::int64_t seed, const std::strin
 	const auto world = std::to_string(seed) + "\n" + worldPath;
 	files.emplace_back("world", std::vector<std::uint8_t>(world.begin(), world.end()));
 	for (const auto* path : { "Resources/Worldgen/shapes.txt", "Resources/Worldgen/tiles.txt", "Resources/Worldgen/tiles.png",
-		"Resources/Worldgen/painted.png", "Resources/Worldgen/painted.txt", "Resources/Worldgen/masks.png", "Resources/Worldgen/masks.txt", "Resources/Worldgen/rooms", "Resources/Worldgen/looks", "Resources/Chipsets/corr.png",
+		"Resources/Worldgen/painted.png", "Resources/Worldgen/painted.txt", "Resources/Worldgen/masks.png", "Resources/Worldgen/masks.txt", "Resources/Worldgen/rooms", "Resources/Worldgen/looks", "Resources/Worldgen/structures", "Resources/Chipsets/corr.png",
 		"Resources/Chipsets/tile_scripts", "Data/Dungeons", "Data/World/spawns.txt", "Data/World/biomes.ini", "Data/World/regions" }) {
 		AddFiles(files, path);
 	}

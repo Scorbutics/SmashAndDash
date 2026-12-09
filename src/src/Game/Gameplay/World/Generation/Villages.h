@@ -38,6 +38,9 @@ namespace worldgen {
 		std::vector<std::string> roofs;
 		std::vector<std::string> words;
 		std::string line;
+		// The structures of the packs in its villages (BiomeKind buildings, center)
+		std::vector<std::pair<std::string, int>> buildings;
+		std::string center;
 	};
 	// The style of the villages of a kind of biome (Data/World/biomes.ini)
 	VillageStyle StyleOf(Kind kind);
@@ -48,11 +51,15 @@ namespace worldgen {
 		std::string kind;   // "center", "house"
 		std::string roof;   // "" for none (the centre)
 		int x0, y0, w, h, door, doorRow;
+		// A structure of a pack (its stamp ; "" : the game's) and the templates of its room ("" : its kind's)
+		std::string structure = "";
+		std::string room = "";
 	};
 
 	// A village grown like the villages of Minecraft : roads from a plaza, buildings along them
 	struct Village {
-		Village(int cx, int cy, Rng& rng, const std::vector<std::string>& roofs, int housesMin, int housesMax);
+		Village(int cx, int cy, Rng& rng, const std::vector<std::string>& roofs, int housesMin, int housesMax,
+			const std::vector<std::pair<std::string, int>>& structures = {}, const std::string& center = "");
 		// The buildings as the Python generator prints them (repr of its list of tuples)
 		std::string buildingsRepr() const;
 

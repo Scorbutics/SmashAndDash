@@ -1,4 +1,5 @@
 #pragma once
+#include <map>
 #include <array>
 #include <cstdint>
 #include <string>
@@ -59,6 +60,20 @@ namespace worldgen {
 		// in the table of the climate : the blocks of that biome in that land are of it (Infinite::setLands, the game's borders)
 		int of = -1;
 		int land = -1;
+		// The buildings of its villages from the packs ([Structure <name>]) : buildings=<structure>:<weight>, house:<weight> (house : a house of
+		// the game, its roof from roofs=) ; empty : houses only. center= : the centre of its villages (its room : a healing centre ; empty : the
+		// game's)
+		std::vector<std::pair<std::string, int>> buildings;
+		std::string center;
+	};
+
+	// A structure of a pack ([Structure <name>] in biomes.ini) : its drawing Resources/Worldgen/structures/<name>.png, 48 pixels a block,
+	// size= w h blocks ; its first row over the player (a roof), the others walls ; door= the column of its door, on its last row ; room= the
+	// templates of its room (Resources/Worldgen/rooms/<room>_<n>.txt), a house's by default, the centre's for a centre
+	struct Structure {
+		std::string name;
+		int w = 0, h = 0, door = -1;
+		std::string room;
 	};
 
 	class Biomes {
@@ -85,8 +100,11 @@ namespace worldgen {
 			return land < 0 || land >= LandCount || m_variants.empty() ? kind : static_cast<Kind>(m_variants[static_cast<std::size_t>(kind) * LandCount + static_cast<std::size_t>(land)]);
 		}
 		bool hasVariants() const { return !m_variants.empty(); }
+		// The structures of the packs, by name
+		const std::map<std::string, Structure>& structures() const { return m_structures; }
 
 	private:
+		std::map<std::string, Structure> m_structures;
 		std::vector<PackLook> m_looks;
 		std::vector<Kind> m_variants; // kind * LandCount + land -> kind (empty : no variant)
 		std::vector<BiomeKind> m_kinds;

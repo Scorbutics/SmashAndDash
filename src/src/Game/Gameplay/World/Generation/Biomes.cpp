@@ -111,6 +111,18 @@ namespace {
 			kind.barrels = value == "1";
 		} else if (key == "start") {
 			kind.start = value == "1";
+		} else if (key == "buildings") {
+			kind.buildings.clear();
+			for (const auto& part : List(value)) {
+				const auto colon = part.find(':');
+				const auto weight = colon == std::string::npos ? 1 : static_cast<int>(Number(Trim(part.substr(colon + 1))));
+				if (weight <= 0) {
+					throw std::invalid_argument{ "buildings= : <structure>:<weight>, a weight above 0" };
+				}
+				kind.buildings.emplace_back(Trim(part.substr(0, colon)), weight);
+			}
+		} else if (key == "center") {
+			kind.center = value;
 		} else {
 			throw std::invalid_argument{ "unknown key \"" + key + "\"" };
 		}
@@ -136,6 +148,7 @@ worldgen::Biomes worldgen::Biomes::Parse(const std::string& text) {
 	auto line = std::string{};
 	auto number = 0;
 	BiomeKind* current = nullptr;
+	Structure* structure = nullptr;
 	// (A section just opened : of= may come, its first key)
 	auto fresh = false;
 	while (std::getline(in, line)) {
@@ -148,8 +161,16 @@ worldgen::Biomes worldgen::Biomes::Parse(const std::string& text) {
 			if (line.front() == '[') {
 				// [Biome <name>] ; the same name again (a pack over the base) : its keys over the ones before
 				const auto name = Trim(line.substr(1, line.find(']') - 1));
+				if (line.back() == ']' && name.rfind("Structure ", 0) == 0 && !Trim(name.substr(10)).empty()) {
+					// [Structure <name>] : a structure of a pack (the same name again : its keys over the ones before)
+					structure = &out.m_structures[Trim(name.substr(10))];
+					structure->name = Trim(name.substr(10));
+					current = nullptr;
+					continue;
+				}
+				structure = nullptr;
 				if (line.back() != ']' || name.rfind("Biome ", 0) != 0 || Trim(name.substr(6)).empty()) {
-					throw std::invalid_argument{ "[Biome <name>] expected" };
+					throw std::invalid_argument{ "[Biome <name>] or [Structure <name>] expected" };
 				}
 				const auto id = Trim(name.substr(6));
 				const auto found = out.find(id);
@@ -169,6 +190,23 @@ worldgen::Biomes worldgen::Biomes::Parse(const std::string& text) {
 				continue;
 			}
 			const auto equal = line.find('=');
+			if (structure != nullptr && equal != std::string::npos) {
+				const auto key = Trim(line.substr(0, equal));
+				const auto value = Trim(line.substr(equal + 1));
+				if (key == "size") {
+					auto in = std::istringstream{ value };
+					if (!(in >> structure->w >> structure->h) || structure->w < 1 || structure->h < 2 || structure->w > 16 || structure->h > 16) {
+						throw std::invalid_argument{ "size=<w> <h> : 1 .. 16 blocks wide, 2 .. 16 high (a roof and a wall)" };
+					}
+				} else if (key == "door") {
+					structure->door = static_cast<int>(Number(value));
+				} else if (key == "room") {
+					structure->room = value;
+				} else {
+					throw std::invalid_argument{ "unknown key \"" + key + "\" of a structure (size, door, room)" };
+				}
+				continue;
+			}
 			if (equal == std::string::npos || current == nullptr) {
 				throw std::invalid_argument{ current == nullptr ? "a key before any [Biome <name>]" : "key=value expected" };
 			}
@@ -198,6 +236,27 @@ worldgen::Biomes worldgen::Biomes::Parse(const std::string& text) {
 	}
 	if (out.m_kinds.empty()) {
 		throw std::runtime_error{ "biomes.ini : no biome" };
+	}
+	// The structures, and the buildings of the biomes : each one known, its door on it
+	for (const auto& [name, st] : out.m_structures) {
+		if (st.w == 0 || st.door < 0 || st.door >= st.w) {
+			throw std::runtime_error{ "biomes.ini : the structure " + name + " : size=<w> <h> and door=<column> (0 .. w - 1)" };
+		}
+	}
+	for (const auto& kind : out.m_kinds) {
+		const auto known = [&out, &kind](const std::string& name) {
+			if (out.m_structures.count(name) == 0) {
+				throw std::runtime_error{ "biomes.ini : " + kind.name + " : no [Structure " + name + "]" };
+			}
+		};
+		for (const auto& [name, weight] : kind.buildings) {
+			if (name != "house") {
+				known(name);
+			}
+		}
+		if (!kind.center.empty()) {
+			known(kind.center);
+		}
 	}
 	// The looks : its biome's, or one of the packs (BiomeCount on, in the order of the kinds ; two kinds may share one)
 	for (auto& kind : out.m_kinds) {

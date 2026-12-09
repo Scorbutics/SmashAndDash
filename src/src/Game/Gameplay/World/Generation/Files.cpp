@@ -77,6 +77,14 @@ std::unique_ptr<worldgen::Atlas> worldgen::LoadAtlas(const std::string& folder) 
 		}
 		atlas->addLook(BiomeCount + static_cast<Look>(i), looks[i].like, ReadPng(base + ".png"), lookIndex);
 	}
+	// The structures of the packs ([Structure <name>] in biomes.ini)
+	for (const auto& [name, structure] : BiomeKinds().structures()) {
+		const auto path = folder + "/structures/" + name + ".png";
+		if (!ska::Assets::exists(path)) {
+			throw std::runtime_error{ "worldgen : the structure " + name + " : no " + path };
+		}
+		atlas->addStructure(name, structure.w, structure.h, ReadPng(path));
+	}
 	return atlas;
 }
 
