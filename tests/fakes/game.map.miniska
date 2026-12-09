@@ -283,6 +283,25 @@ end
 shownTitles = function() : string[] do
 	return titles
 end
+# The kinds of the packs : a dungeon's theme (its landmark), the texts of a theme (Data/Dungeons/<theme>.ini)
+themeKeys = []: string
+themeValues = []: string
+setTheme = function(key: string, value: string) do
+	themeKeys = themeKeys + key
+	themeValues = themeValues + value
+end
+themeValue = function(key: string) : string do
+	for(i = 0
+	 i < themeKeys.size()
+	 i = i + 1) do
+		if themeKeys[i] == key
+			return themeValues[i]
+		end
+	end
+	return ""
+end
+dungeonTheme = function(name: string) : string do return themeValue(name) end
+themeText = function(theme: string, key: string) : string do return themeValue(theme + "." + key) end
 lands = []: int
 paintLand = function(land: int) : int do
 	lands = lands + land

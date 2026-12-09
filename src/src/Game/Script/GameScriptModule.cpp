@@ -760,6 +760,38 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ std::move(result) };
 	});
+	Bind(m_builder, "dungeonTheme", [](const std::string& name) {
+		// (A floor : its dungeon, w_<kind>_<rx>_<ry>)
+		auto id = name;
+		if (!ska::Assets::exists(WorldDirectory() + id + ".landmark") && id.rfind('_') != std::string::npos) {
+			id = id.substr(0, id.rfind('_'));
+		}
+		auto in = ska::Assets::stream(WorldDirectory() + id + ".landmark");
+		auto x = 0, y = 0;
+		auto theme = std::string{};
+		if (in >> x >> y) {
+			in >> theme;
+		}
+		return ska::NodeValue{ std::make_shared<std::string>(theme) };
+	});
+	Bind(m_builder, "themeText", [](const std::string& theme, const std::string& key) {
+		auto in = ska::Assets::stream("./Data/Dungeons/" + theme + ".ini");
+		auto line = std::string{};
+		while (std::getline(in, line)) {
+			const auto equal = line.find('=');
+			if (equal == std::string::npos || line[0] == ';') {
+				continue;
+			}
+			const auto trim = [](std::string text) {
+				const auto first = text.find_first_not_of(" \t\r");
+				return first == std::string::npos ? std::string{} : text.substr(first, text.find_last_not_of(" \t\r") - first + 1);
+			};
+			if (trim(line.substr(0, equal)) == key) {
+				return ska::NodeValue{ std::make_shared<std::string>(trim(line.substr(equal + 1))) };
+			}
+		}
+		return ska::NodeValue{ std::make_shared<std::string>() };
+	});
 	Bind(m_builder, "villages", [&worldState](int xValue, int yValue, int width, int height) {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		if (auto* infinite = worldState.plan(); infinite != nullptr) {

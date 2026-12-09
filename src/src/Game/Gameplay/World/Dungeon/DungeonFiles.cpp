@@ -88,6 +88,12 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	const auto cy = FloorDiv(site.y, Chunk);
 	site.place.first = home;
 	site.place.theme = catalog.of(*kind);
+	// (In the Beyond, a kind of a pack may take the place of the one it is like : not the Tree of the start, a tower, a masterpiece of a land)
+	if (!home && !tower && !places.landOf(rx, ry)) {
+		if (const auto* variant = catalog.variantOf(*kind, rx, ry, seed)) {
+			site.place.theme = *variant;
+		}
+	}
 	site.place.id = mapnames::Dungeon(site.place.theme.kind, rx, ry);
 	// (The tower : for who beat the four others)
 	constexpr auto TowerLevel = 35;
@@ -344,7 +350,8 @@ bool dungeon::WriteFloor(const Floor& floor, const std::string& kind, const bool
 void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std::string& folder) {
 	{
 		auto landmark = std::ofstream{ fs::path{ folder } / (site.place.id + ".landmark") };
-		landmark << site.x << " " << site.y << "\n";
+		// (A kind of a pack : its name, its picture Menu/landmarks/<name>.png, its texts : Map.dungeonTheme)
+		landmark << site.x << " " << site.y << (site.place.theme.variant.empty() ? "" : " " + site.place.theme.variant) << "\n";
 	}
 	// (An ice cave : where a fall into a crevasse of its massif lands, its first floor, 2 blocks further in than where its door leads (not on
 	// its way out, stepped on at once) : <id>.entry, WorldStreamer)

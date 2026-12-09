@@ -19,8 +19,18 @@ floor = function(faction: int, k: int) : string do
 	return ORDINALS[k] + " : " + FLOORS[faction][k]
 end
 
-# Its banner : the name of the masterpiece, the floor
-show = function(faction: int, k: int) do
+# Its banner : the name of the masterpiece, the floor ; a kind of a pack : its name=, its text.floor1 .. (Data/Dungeons/<name>.ini) ;
+# map : the dungeon or the floor entered (Map.teleport does not wait : Map.name() is still the one left)
+show = function(faction: int, k: int, map: string) do
+	theme = Map.dungeonTheme(map)
+	if theme != ""
+		line = Map.themeText(theme, "text.floor" + ((k + 1): string))
+		if line != "" && k < ORDINALS.size()
+			line = ORDINALS[k] + " : " + line
+		end
+		Map.title(Map.themeText(theme, "name"), line)
+		return
+	end
 	if faction >= 0 && faction < NAMES.size()
 		Map.title(NAMES[faction], floor(faction, k))
 	end

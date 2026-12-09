@@ -98,9 +98,90 @@ static void CheckErrors() {
 	std::filesystem::remove_all(folder);
 }
 
+// The kinds and the abilities of the packs (SCRIPTING.md "The kinds of the packs") : the sample pack's barrow (like=grotte) and its moss, its data
+// laid over the base's as the game lays them ; their mistakes said
+static void CheckPackKinds() {
+	const auto folder = std::filesystem::temp_directory_path() / "sad_dungeon_pack";
+	const auto sample = std::filesystem::path{ SAD_DUNGEONS } / ".." / ".." / "tests" / "packs" / "sample" / "Data" / "Dungeons";
+	const auto laid = [&folder, &sample](const std::string& file, const std::string& more) {
+		std::filesystem::remove_all(folder);
+		std::filesystem::copy(SAD_DUNGEONS, folder, std::filesystem::copy_options::recursive);
+		std::filesystem::copy(sample, folder, std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing);
+		if (!file.empty()) {
+			std::ofstream{ folder / file, std::ios::app } << more;
+		}
+		auto error = std::string{};
+		try {
+			dungeon::LoadCatalog(folder.string());
+		} catch (const std::runtime_error& e) {
+			error = e.what();
+		}
+		return error;
+	};
+	Expect(laid("", "").empty(), "the sample pack's dungeons : " + laid("", ""));
+	const auto catalog = dungeon::LoadCatalog(folder.string());
+	Expect(catalog.variants.size() == 1, "one kind of the sample pack");
+	const auto& barrow = catalog.variants.front();
+	Expect(barrow.variant == "tumulus" && barrow.kind == "grotte" && barrow.faction == 3 && barrow.chipset == "tumulus" && barrow.share == 50
+		&& barrow.name == "Le Tumulus", "the barrow : like the grotte, its own chipset, half the grottes of the Beyond");
+	Expect(dungeon::IsAbility("moss") && dungeon::HelperOf("moss") == "grass" && dungeon::PackAbilityOf("moss")->sprite == 1300
+		&& dungeon::PackAbilityOf("moss")->tool == 300, "the moss : an ability, its nest the grass's, its sprite, its tool");
+	// Half the grottes of the Beyond, none of the others
+	auto taken = 0, others = 0;
+	for (auto ry = 0; ry < 20; ry++) {
+		for (auto rx = 0; rx < 20; rx++) {
+			taken += catalog.variantOf(3, rx, ry, 7) != nullptr ? 1 : 0;
+			others += catalog.variantOf(1, rx, ry, 7) != nullptr || catalog.variantOf(4, rx, ry, 7) != nullptr ? 1 : 0;
+		}
+	}
+	std::printf("the sample pack's barrow : %d grottes of 400 regions\n", taken);
+	Expect(taken > 140 && taken < 260 && others == 0, "the barrow takes about half the grottes (" + std::to_string(taken) + "), nothing else");
+	// Its floors : the curtains of moss on their doors, its sprite in their events ; checked as the game's
+	auto curtains = 0;
+	for (auto seed = 1u; seed <= 60u; seed++) {
+		const auto place = dungeon::Place{ "w_grotte_9_9", 20, "w_0_0", 1, 2, barrow };
+		const auto layout = dungeon::Generate(barrow, seed);
+		const auto floors = dungeon::Build(layout, place);
+		const auto wall = dungeon::CheckFloors(layout, place, floors);
+		Expect(wall.empty(), "the barrow " + std::to_string(seed) + " : " + wall);
+		for (const auto& floor : floors) {
+			for (const auto& line : floor.events) {
+				curtains += line.find("place, obstacle") != std::string::npos && line.find(", moss, 1300") != std::string::npos ? 1 : 0;
+			}
+		}
+	}
+	Expect(curtains > 0, "curtains of moss in the barrows (" + std::to_string(curtains) + ")");
+	// Its mistakes
+	Expect(laid("tumulus.ini", "").empty() && laid("abilities/moss.ini", "sprte=3\n").find("unknown key") != std::string::npos, "an ability mistyped");
+	auto text = std::string{};
+	const auto replaced = [&folder, &laid](const std::string& file, const std::string& from, const std::string& to) {
+		laid("", "");
+		auto in = std::stringstream{};
+		in << std::ifstream{ folder / file }.rdbuf();
+		auto all = in.str();
+		all.replace(all.find(from), from.size(), to);
+		std::ofstream{ folder / file } << all;
+		try {
+			dungeon::LoadCatalog(folder.string());
+		} catch (const std::runtime_error& e) {
+			return std::string{ e.what() };
+		}
+		return std::string{};
+	};
+	Expect(replaced("tumulus.ini", "like=grotte", "like=fleche").find("like=") != std::string::npos, "a kind like the tower");
+	Expect(replaced("tumulus.ini", "share=50", "share=0").find("share=") != std::string::npos, "a share of 0");
+	Expect(replaced("tumulus.ini", "abilities=moss", "abilities=mos").find("mos is not one") != std::string::npos, "an ability unknown");
+	Expect(replaced("abilities/moss.ini", "type=grass", "type=wood").find("no nest") != std::string::npos, "an ability whose type has no nest");
+	// (The base again : no ability of a pack)
+	std::filesystem::remove_all(folder);
+	dungeon::LoadCatalog(SAD_DUNGEONS);
+	Expect(!dungeon::IsAbility("moss") && Dungeons().variants.empty(), "the base : no kind nor ability of a pack");
+}
+
 int main(int argc, char** argv) {
 	CheckSpecies();
 	CheckErrors();
+	CheckPackKinds();
 	const auto theme = Dungeons().of(1);
 	// rooms <faction> <seed> : its floors, a letter a block
 	if (argc == 4 && std::string{ argv[1] } == "rooms") {

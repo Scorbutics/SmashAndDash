@@ -12,7 +12,8 @@ their order), each puzzle it adds (its Data/Dungeons/puzzles/<name>.ini) :
 
 And its other scripts : its hooks of the regions (Data/World/regions/*.miniska, SCRIPTING.md "The hooks of the regions") compile with no function
 of the game (pure : the generator runs them with no engine, in the web worker too), the scripts of its Levels compile against the templates ;
-its structures (SCRIPTING.md "The structures of the packs") have their drawings, of their size, and their rooms.
+its structures (SCRIPTING.md "The structures of the packs") have their drawings, of their size, and their rooms ; its kinds of dungeons
+their tileset and landmark, its abilities their script, sprite and tool.
 
 The scripts read as the game reads them : the packs laid over the base (skalang_check --layer). The base's own puzzles have their deeper
 checks in tests/puzzles_test.miniska ; here only that they solve.
@@ -29,6 +30,7 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SEEDS = {"base": 3}
 PACK_SEEDS = 24
+BASE_THEMES = ("atelier", "arbre", "forge", "grotte", "fleche", "glace", "nests")
 
 
 def ini(path):
@@ -174,6 +176,33 @@ def main():
                     if problem:
                         wrong.append(f"{where} : {problem}")
                     print(f"ok    {where}" if not problem else f"FAIL  {where}", flush=True)
+            # Its kinds of dungeons (Data/Dungeons/<name>.ini but the base's : SCRIPTING.md "The kinds of the packs") : their tileset, their
+            # landmark ; its abilities (Data/Dungeons/abilities/<name>.ini) : their script, their sprite, their tool (the generator checks the rest)
+            tops = [ROOT] + [f"{ROOT}/{f}" for f in layers(all_packs, pack)]
+            found = lambda relative: any(os.path.exists(f"{t}/{relative}") for t in tops)
+            for path in sorted(glob.glob(f"{ROOT}/{folder}/Data/Dungeons/*.ini")):
+                name = os.path.splitext(os.path.basename(path))[0]
+                if name in BASE_THEMES:
+                    continue
+                theme = ini(path)["Theme"] if ini(path).has_section("Theme") else {}
+                chipset = theme.get("chipset", name)
+                needs = [f"Resources/Dungeon/{chipset}.png", f"Menu/landmarks/{name}.png"]
+                problem = ", ".join(f"no {n}" for n in needs if not found(n))
+                if theme.get("like", "") not in ("atelier", "arbre", "forge", "grotte"):
+                    problem = (problem + ", " if problem else "") + "like= : atelier, arbre, forge or grotte"
+                where = f"{pack} : the kind {name}"
+                if problem:
+                    wrong.append(f"{where} : {problem}")
+                print(f"ok    {where}" if not problem else f"FAIL  {where}", flush=True)
+            for path in sorted(glob.glob(f"{ROOT}/{folder}/Data/Dungeons/abilities/*.ini")):
+                name = os.path.splitext(os.path.basename(path))[0]
+                keys = ini(path)["Ability"] if ini(path).has_section("Ability") else {}
+                needs = [f"Levels/abilities/{name}.miniska", f"Sprites/Charsets/pnj{keys.get('sprite', '?')}.png", f"Data/Items/{keys.get('tool', '?')}.ini"]
+                problem = ", ".join(f"no {n}" for n in needs if not found(n))
+                where = f"{pack} : the ability {name}"
+                if problem:
+                    wrong.append(f"{where} : {problem}")
+                print(f"ok    {where}" if not problem else f"FAIL  {where}", flush=True)
     for w in wrong:
         print(w)
     sys.exit(1 if wrong else 0)

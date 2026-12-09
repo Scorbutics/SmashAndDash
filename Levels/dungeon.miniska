@@ -287,6 +287,10 @@ sprite = function(args: string[]) : int do
 	if ["nest", "champion", "boss"].contains(what)
 		return (args[6]: int)
 	end
+	# (An ability of a pack : its sprite after it, Sprites/Charsets/pnj<n>.png ; World/Dungeon/Floors)
+	if what == "obstacle" && args.size() > 7
+		return 0 - (args[7]: int)
+	end
 	if what == "obstacle" && Abilities.inDungeon(args[6])
 		return Abilities.sprite(args[6])
 	end
@@ -442,6 +446,18 @@ end
 OUTSIDE = ["Un atelier sans couleurs, sa porte entrouverte. Quelqu'un peint dans le noir...", "Un arbre immense, creux. Quelque chose bouge à l'intérieur...", "Une forge engloutie. Ses feux brûlent encore...", "Une grotte que la marée découvre. L'eau y chante...", "La Flèche. Là-haut, la foudre tourne en rond..."]
 PEACE = ["L'atelier est en paix. Ses toiles battent", "L'arbre est en paix. Son cœur bat", "La forge est en paix. Ses braises battent", "La grotte est en paix. Ses vagues battent", "La Flèche est en paix. Sa lumière bat"]
 WAKES = ["Une ombre se détache de la toile...", "Le cœur de l'arbre s'éveille...", "Le maître des Forges pose son marteau.", "Les eaux se soulèvent...", "L'air se fige. Tout ce qui est en fer se tourne vers lui."]
+
+# A text of a dungeon : its kind of a pack's (Data/Dungeons/<name>.ini text.<what>=, Map.dungeonTheme), else the game's
+said = function(dungeon: string, what: string, game: string) : string do
+	theme = Map.dungeonTheme(dungeon)
+	if theme != ""
+		text = Map.themeText(theme, "text." + what)
+		if text != ""
+			return text
+		end
+	end
+	return game
+end
 
 # A bar : a shortcut, opened from the side its way out is the opposite of (E : from the east)
 behind = function(args: string[]) : bool do
@@ -662,7 +678,7 @@ use = function(args: string[]) do
 				GameDialog.message("Le lieu respire. Autour de lui, les couleurs reviennent jusqu'aux confins de la région !")
 			end
 			# (Over, it is closed for good)
-			if GameDialog.choice(PEACE[faction] + " au rythme des saisons, et sa porte s'est refermée. Changer la saison ?")
+			if GameDialog.choice(said(dungeon, "peace", PEACE[faction]) + " au rythme des saisons, et sa porte s'est refermée. Changer la saison ?")
 				Season.choose()
 			end
 			return
@@ -686,7 +702,7 @@ use = function(args: string[]) do
 			Map.shake(800, 5)
 			GameDialog.message("Le trait de crayon de la porte se remplit de couleur, de bas en haut. Les deux petits lieux des terres " + NEIGHBOURS[faction] + " lui ont rendu ses teintes.")
 		end
-		outside = OUTSIDE[faction]
+		outside = said(dungeon, "outside", OUTSIDE[faction])
 		if faction == Tower && White.white(dungeon)
 			outside = White.outside()
 		end
@@ -697,7 +713,7 @@ use = function(args: string[]) do
 			end
 			Map.teleport(args[6], (args[7]: int), (args[8]: int))
 			if faction < Tower
-				Titles.show(faction, 0)
+				Titles.show(faction, 0, dungeon)
 			end
 		end
 	else if what == "trunk"
@@ -967,6 +983,10 @@ use = function(args: string[]) do
 			Audio.sound("ui_refuse")
 			GameDialog.message("Le passage est scellé : le gardien de cet étage le retient.")
 		end
+	else if what == "obstacle" && args.size() > 7
+		# (An ability of a pack : its script, Levels/abilities/<name>.miniska run(["use", dungeon, variable]), says what it takes and opens it :
+		# Abilities.open(variable) ; Data/Dungeons/abilities/<name>.ini. Not waited for)
+		Engine.script("./Levels/abilities/" + args[6] + ".miniska", ["use", args[4], flag(args)])
 	else if what == "obstacle" && Abilities.inDungeon(args[6])
 		# (An ability of the land : its tool, and a chromis of one of its types)
 		types = Abilities.typesOf(args[6])
@@ -1104,7 +1124,7 @@ use = function(args: string[]) do
 		end
 	else if what == "boss"
 		faction = (args[8]: int)
-		GameDialog.message(WAKES[faction])
+		GameDialog.message(said(args[4], "wakes", WAKES[faction]))
 		won = false
 		# (A master of a masterpiece : its name, its arena that turns, Data/Battle/steps.miniska)
 		if faction < Tower

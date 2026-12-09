@@ -956,7 +956,10 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			const auto what = door.lock == Lock::Key ? "door" : door.lock == Lock::Type ? "obstacle" : door.lock == Lock::Champion ? "gate" : door.lock == Lock::Bar ? "bar" : "bossdoor";
 			// (A bar : the way out of the side it is opened from)
 			const auto from = door.lock != Lock::Bar ? std::string{} : std::string{ ", " } + (a.x < b.x ? "E" : a.x > b.x ? "O" : a.y < b.y ? "S" : "N");
-			builder.event(cx, cy, 0, script + "place, " + what + ", " + S(cx) + ", " + S(cy) + ", " + place.id + ", d" + S(d) + (door.type.empty() ? "" : ", " + door.type) + from);
+			// (An ability of a pack : its sprite after it, Levels/dungeon.miniska opens it by its script)
+			const auto pack = door.lock == Lock::Type ? PackAbilityOf(door.type) : std::nullopt;
+			builder.event(cx, cy, 0, script + "place, " + what + ", " + S(cx) + ", " + S(cy) + ", " + place.id + ", d" + S(d) + (door.type.empty() ? "" : ", " + door.type)
+				+ (pack ? ", " + S(pack->sprite) : std::string{}) + from);
 		}
 	}
 	// The walls, once all of them stand

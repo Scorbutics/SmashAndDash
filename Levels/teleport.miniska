@@ -13,6 +13,6 @@ run = function(args: string[]) do
 	Audio.sound(sound)
 	Map.teleport(args[0], (args[1]: int), (args[2]: int))
 	if args.size() > 4
-		Titles.show((args[3]: int), (args[4]: int))
+		Titles.show((args[3]: int), (args[4]: int), args[0])
 	end
 end

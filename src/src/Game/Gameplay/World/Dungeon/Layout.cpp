@@ -1,3 +1,4 @@
+#include <mutex>
 #include "Layout.h"
 #include <algorithm>
 #include <map>
@@ -316,12 +317,37 @@ namespace {
 	};
 }
 
+namespace {
+	std::mutex& PackLock() {
+		static auto lock = std::mutex{};
+		return lock;
+	}
+	std::map<std::string, dungeon::PackAbility>& Packs() {
+		static auto abilities = std::map<std::string, dungeon::PackAbility>{};
+		return abilities;
+	}
+}
+
+void dungeon::UsePackAbilities(std::map<std::string, PackAbility> abilities) {
+	const auto lock = std::lock_guard<std::mutex>{ PackLock() };
+	Packs() = std::move(abilities);
+}
+
+std::optional<dungeon::PackAbility> dungeon::PackAbilityOf(const std::string& name) {
+	const auto lock = std::lock_guard<std::mutex>{ PackLock() };
+	const auto found = Packs().find(name);
+	return found == Packs().end() ? std::nullopt : std::optional<PackAbility>{ found->second };
+}
+
 bool dungeon::IsAbility(const std::string& obstacle) {
 	static const std::set<std::string> Abilities{ "cut", "breaks", "dig", "climb", "glide", "spirits", "light", "fish" };
-	return Abilities.count(obstacle) != 0;
+	return Abilities.count(obstacle) != 0 || PackAbilityOf(obstacle).has_value();
 }
 
 std::string dungeon::HelperOf(const std::string& obstacle) {
+	if (const auto pack = PackAbilityOf(obstacle)) {
+		return pack->type;
+	}
 	// (Levels/abilities.miniska : breaks a Combat or a Roche, spirits a Psy or a Spectre ; the nest is of the first one)
 	static const std::map<std::string, std::string> Types{ { "cut", "grass" }, { "breaks", "fight" }, { "dig", "ground" }, { "climb", "" }, { "glide", "flying" },
 		{ "spirits", "mind" }, { "light", "fire" }, { "fish", "" } };

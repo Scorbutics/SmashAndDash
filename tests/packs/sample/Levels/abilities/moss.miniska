@@ -1,0 +1,35 @@
+# The sample pack's ability, the moss (Data/Dungeons/abilities/moss.ini) : a curtain of moss on a door of a dungeon. Started by
+# Levels/dungeon.miniska when the player talks to it : run(["use", <dungeon>, <variable>]) ; it says what it takes, and opens it :
+# Abilities.open(<variable>) (the variable set, the curtain taken away : the base's Levels/abilities.miniska). Its helper : a chromis of the grass type in the team, or the nest's (<dungeon>_help_grass)
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Party = import "bind:game.party"
+Bag = import "bind:game.inventory"
+Abilities = import "wd:Levels/abilities"
+
+Knife = 300
+
+run = function(args: string[]) do
+	if args[0] != "use"
+		return
+	end
+	who = ""
+	for(i = 0
+	 i < Party.size()
+	 i = i + 1) do
+		if who == "" && Party.hasType(i, "grass")
+			who = Party.species(i)
+		end
+	end
+	if who == "" && Engine.variable(args[1] + "_help_grass") != 0
+		who = "Le {creature} du nid"
+	end
+	if Bag.count(Knife) == 0
+		GameDialog.message("Un rideau de mousse épais ferme le passage. Il faudrait une lame large pour le trancher.")
+	else if who == ""
+		GameDialog.message("Le couteau à tourbe glisse sur la mousse. Il faudrait un {creature} de type {type.grass} pour la tenir.")
+	else
+		GameDialog.message(who + " tient la mousse, le couteau à tourbe la tranche : le passage s'ouvre !")
+		Abilities.open(args[2])
+	end
+end

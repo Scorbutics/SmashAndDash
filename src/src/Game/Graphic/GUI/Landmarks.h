@@ -38,6 +38,8 @@ private:
 		int strokes = 2;
 		// The white tower (Levels/white.miniska : the variables <id>_blanche, <id>_grattee) : its sketch until its crown is scraped
 		bool sketch = false;
+		// A kind of a pack (the third word of its .landmark : Data/Dungeons/<theme>.ini) : its pictures Menu/landmarks/<theme>*.png
+		std::string theme;
 	};
 	void renderTree(Ui::Canvas& canvas) const;
 	// What lies on the ground around it (Menu/landmarks/<kind>_ground.png, when there is one)

@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 #include <array>
 #include <cstdint>
 #include <map>
@@ -107,8 +108,23 @@ namespace dungeon {
 		std::vector<std::string> abilities;
 		int width = 4;
 		int height = 3;
+		// A kind of a pack (Data/Dungeons/<name>.ini with like=<kind>) : its name ; it plays as the kind it is like (its maps w_<kind>_..., its
+		// rules, its faction), with its own creatures, puzzles, abilities, chipset (Resources/Dungeon/<name>.png), landmark
+		// (Menu/landmarks/<name>.png) and texts ; share= the dungeons of that kind in the Beyond it takes, in percent. "" : a kind of the game
+		std::string variant;
+		int share = 0;
 	};
-	// The abilities of the dungeons (Levels/abilities.miniska) and the type of chromis each asks for : its nest ("" : the tool alone)
+	// An ability of a pack (Data/Dungeons/abilities/<name>.ini : type= the chromis that help, its nest ; sprite= its obstacle,
+	// Sprites/Charsets/pnj<sprite>.png ; tool= its item, for the tools) : opened by its script, Levels/abilities/<name>.miniska
+	struct PackAbility {
+		std::string name, type;
+		int sprite = 0;
+		int tool = 0;
+	};
+	// The abilities of the packs (LoadCatalog : <folder>/abilities), by name ; an ability of a pack, none
+	void UsePackAbilities(std::map<std::string, PackAbility> abilities);
+	std::optional<PackAbility> PackAbilityOf(const std::string& name);
+	// The abilities of the dungeons (Levels/abilities.miniska ; the packs' too) and the type of chromis each asks for : its nest ("" : the tool alone)
 	bool IsAbility(const std::string& obstacle);
 	// Who clears an obstacle : the type of its nest ("" : nobody needed)
 	std::string HelperOf(const std::string& obstacle);

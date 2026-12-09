@@ -68,6 +68,7 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 			landmark.id = entry.path().stem().string();
 			auto in = ska::Assets::stream(entry.path());
 			if (in >> landmark.x >> landmark.y) {
+				in >> landmark.theme;
 				const auto variable = [this](const std::string& v) { return m_worldState.getSaveGame().getGameVariable(v); };
 				landmark.over = variable(landmark.id + "_done") != 0;
 				// (The Croquis of a land : its light once that land is open, Levels/croquis.miniska, crossing.miniska)
@@ -156,8 +157,10 @@ void Landmarks::renderTree(Ui::Canvas& canvas) const {
 	}
 	// (Unfinished : its sketch, when it has one)
 	const auto small = Small(m_near->id);
-	const auto* unfinished = m_near->strokes < 2 && !small ? picture(kind + "_" + std::to_string(std::max(0, m_near->strokes))) : nullptr;
-	const auto& shown = m_near->sketch ? *picture("blanche") : unfinished != nullptr && unfinished->getWidth() > 0 ? *unfinished : *picture(small ? kind + "_petit" : kind);
+	// (A kind of a pack : its own pictures)
+	const auto look = m_near->theme.empty() ? kind : m_near->theme;
+	const auto* unfinished = m_near->strokes < 2 && !small ? picture(look + "_" + std::to_string(std::max(0, m_near->strokes))) : nullptr;
+	const auto& shown = m_near->sketch ? *picture("blanche") : unfinished != nullptr && unfinished->getWidth() > 0 ? *unfinished : *picture(small ? look + "_petit" : look);
 	const auto& camera = m_worldState.getCamera().getDisplay();
 	const auto size = static_cast<int>(WorldStreamer::BlockSize);
 	const auto x = m_near->x * size + size / 2 - camera.x - static_cast<int>(shown.getWidth()) / 2;

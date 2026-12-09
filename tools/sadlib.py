@@ -449,6 +449,21 @@ LAND_TOOLS = {0: (53, 54), 1: (48, 51), 2: (49, 50), 3: (18, 55)}
 HELPER = {"cut": "grass", "breaks": "fight", "dig": "ground", "climb": "", "glide": "flying", "spirits": "mind", "light": "fire", "fish": ""}
 
 
+def pack_ability(name):
+    """An ability of a pack (Data/Dungeons/abilities/<name>.ini) : {type, sprite, tool} ; None : the game's, or none."""
+    path = data(f"Data/Dungeons/abilities/{name}.ini")
+    if name in HELPER or not os.path.exists(path):
+        return None
+    keys = dict(re.findall(r"^(\w+)=(.*)$", open(path, encoding="utf-8").read(), re.M))
+    return {"type": keys.get("type", "").strip(), "sprite": int(keys["sprite"]), "tool": int(keys["tool"])}
+
+
+def helper(obstacle):
+    """The type of the chromis that clear an obstacle ("" : the tool alone) : an ability's, the game's or a pack's ; a type : itself."""
+    pack = pack_ability(obstacle)
+    return pack["type"] if pack else HELPER.get(obstacle, obstacle)
+
+
 class Dungeon:
     # ORDER : the way to the boss and all the rest of it, what is done, in this order, found from its floors (its story is drawn : the
     # first dungeon of a world is entrance lanterns key door nest1 obstacle1 nest2 obstacle2 champion gate song bosskey bossdoor boss,
@@ -492,6 +507,9 @@ class Dungeon:
                     self.things.append(Thing(floor, rest))
                 elif trigger == "2" and "teleport" in line:
                     self.ways.append((floor, int(x), int(y), rest))
+        # (The abilities of the packs on its doors : their tools in the bag, as a player who found them)
+        for tool in sorted({pack_ability(t.more[0])["tool"] for t in self.things if t.what == "obstacle" and t.more and pack_ability(t.more[0])}):
+            game.eval(f'if Bag.count({tool}) == 0\nBag.add({tool}, 1)\nend\nDev.reply("")')
         self.steps, self.results, self.keys, self.sides, self.early = {}, {}, {}, {}, {}
         self.ORDER = self._order()
 
@@ -546,7 +564,7 @@ class Dungeon:
         rank = ["bosskey", "bossdoor", "key", "nest", "champion", "gate", "door", "obstacle", "bar", "chest", "boss"]
         while True:
             sides = near()
-            ready = lambda t: {"door": keys > 0, "obstacle": t.what == "obstacle" and HELPER.get(t.more[0], t.more[0]) in helps | {""}, "gate": champion, "bossdoor": bigkey,
+            ready = lambda t: {"door": keys > 0, "obstacle": t.what == "obstacle" and helper(t.more[0]) in helps | {""}, "gate": champion, "bossdoor": bigkey,
                                "bar": t.what == "bar" and sides.get(id(t)) == BEHIND[t.more[0]]}.get(t.what, t.what in rank)
             here = [t for t in self.things if id(t) in sides and id(t) not in gone and t.what in rank]
             closed = {id(t) for t in here if t.what in ("door", "bossdoor", "bar") and not ready(t)}
@@ -600,7 +618,7 @@ class Dungeon:
         return [o for o in order if o != "boss"] + ["boss", "exit"]
 
     def _at(self, ident):
-        return [int(v) for v in open(f"{self.world}/{ident}.landmark").read().split()]
+        return [int(v) for v in open(f"{self.world}/{ident}.landmark").read().split()[:2]]
 
     def chunk(self):
         return f"w_{self.x // 40}_{self.y // 40}", self.x % 40, self.y % 40

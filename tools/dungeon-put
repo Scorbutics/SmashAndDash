@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """tools/dungeon-put <kind>[:<seed>] [--small] [--level N] [--run NAME] [--roof] [--shot] : a dungeon in a warm game (tools/warm.py), its player at its entrance, in about 2 s :
-no region is generated (--roof : on the roof of a tower ; --small : a small dungeon of a land, w_<kind>_petit_<n>, its guardian the pruning hook). Its floors : w_<kind>_<n>_<seed>_<floor> (printed). Kinds : arbre forge grotte atelier fleche. --shot : a picture of each room (all its
+no region is generated (--roof : on the roof of a tower ; --small : a small dungeon of a land, w_<kind>_petit_<n>, its guardian the pruning hook). Its floors : w_<kind>_<n>_<seed>_<floor> (printed). Kinds : arbre forge grotte atelier fleche, or a kind of a pack (Data/Dungeons/<name>.ini, like= : SAD_PACKS=tests/packs/sample tumulus:1). --shot : a picture of each room (all its
 things there), in one sheet. Then : tools/dungeon-ctl <run> all --id <its name> (run : "case1" by default).
 tools/dungeon-put --sheet <kind> : what it is drawn with, without the game : its tiles, its first floors, the things of its rooms."""
 import glob
@@ -11,7 +11,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import ROOT, Failure, mine  # noqa: E402
+from sadlib import ROOT, Failure, layers, mine  # noqa: E402
 from warm import PLACE, ready, warm  # noqa: E402
 
 KINDS = {"atelier": 0, "arbre": 1, "forge": 2, "grotte": 3, "fleche": 4}
@@ -40,14 +40,26 @@ def site(g):
     raise Failure(f"no open block around {px} {py} to put a dungeon")
 
 
+def like(kind):
+    """A kind of a pack (Data/Dungeons/<kind>.ini, like=, in the packs of SAD_PACKS) : the kind of the game it plays as ; None : none."""
+    for top in reversed(layers()):
+        path = f"{top}/Data/Dungeons/{kind}.ini"
+        if os.path.exists(path):
+            found = re.search(r"^like=(\w+)", open(path, encoding="utf-8").read(), re.M)
+            return found.group(1) if found else None
+    return None
+
+
 def put(kind, seed, level, world, place=PLACE):
     """Its first floor, its entrance, how many floors."""
     exe = next(p for p in (f"{ROOT}/build/bin/sad_dungeon_put", f"{ROOT}/build/tmp/sad_dungeon_put") if os.path.exists(p))
     # (A name of its own each time : the variables of a game kept warm)
-    ident = f"w_{kind}_petit_{int(time.time() * 10) % 1000000}{seed}" if "--small" in sys.argv else f"w_{kind}_{int(time.time() * 10) % 1000000}_{seed}"
-    for d in glob.glob(f"{world}/w_{kind}_*_{seed}_*"):
+    # (A kind of a pack : its maps its kind's, w_<like>_...)
+    named = like(kind) or kind
+    ident = f"w_{named}_petit_{int(time.time() * 10) % 1000000}{seed}" if "--small" in sys.argv else f"w_{named}_{int(time.time() * 10) % 1000000}_{seed}"
+    for d in glob.glob(f"{world}/w_{named}_*_{seed}_*"):
         subprocess.run(["rm", "-rf", d])
-    out = subprocess.run([exe, str(KINDS[kind]), str(seed), str(level), ident, place[0], str(place[1]), str(place[2]), f"{ROOT}/Resources/Chipsets/corr.png", world],
+    out = subprocess.run([exe, str(KINDS[kind]) if kind in KINDS else kind, str(seed), str(level), ident, place[0], str(place[1]), str(place[2]), f"{ROOT}/Resources/Chipsets/corr.png", world],
                          capture_output=True, text=True, cwd=ROOT)
     if out.returncode:
         raise Failure(f"sad_dungeon_put : {out.stderr}")
@@ -106,7 +118,7 @@ def main():
         print(sheet(option("--sheet", "arbre")))
         return 0
     kind, _, seed = (sys.argv[1] if len(sys.argv) > 1 else "").partition(":")
-    if kind not in KINDS:
+    if kind not in KINDS and like(kind) is None:
         sys.exit(__doc__)
     run = option("--run", mine("case1"))
     g = warm(run, ready())
@@ -128,13 +140,13 @@ def main():
     place = site(g)
     floor, x, y, floors = put(kind, int(seed or 1), int(option("--level", 30)), world, place)
     # (Its entrance outside, as the generator puts it)
-    bx, by = (int(v) for v in open(f"{world}/{floor[:-2]}.landmark").read().split())
+    bx, by = (int(v) for v in open(f"{world}/{floor[:-2]}.landmark").read().split()[:2])
     with open(record, "a") as out:
         out.write(floor[:-2] + "\n")
     g.warp(*place[:1], place[1], place[2] + 2)
     g.eval(f'e = Engine.entity("{floor[:-2]}_entrance_0")\nif Engine.exists(e)\nCharacter.remove(e)\nend\nDev.reply("")')
     small = ', "2"' if "--small" in sys.argv else ""
-    g.eval(f'Engine.script("./Levels/dungeon.miniska", ["place", "entrance", "{bx}", "{by}", "{floor[:-2]}", "0", "{floor}", "{x}", "{y}", "{KINDS[kind]}"{small}])\nDev.reply("")')
+    g.eval(f'Engine.script("./Levels/dungeon.miniska", ["place", "entrance", "{bx}", "{by}", "{floor[:-2]}", "0", "{floor}", "{x}", "{y}", "{KINDS.get(kind, KINDS.get(like(kind), 0))}"{small}])\nDev.reply("")')
     if kind == "fleche" and "--closed" not in sys.argv:
         g.eval(f'Carnet.claim("{floor[:-2]}_foudre")\nDev.reply("")')
     g.wait(200)

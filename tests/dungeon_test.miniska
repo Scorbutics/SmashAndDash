@@ -4,6 +4,8 @@ Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Bag = import "bind:game.inventory"
 D = import "wd:Levels/dungeon"
+Titles = import "wd:Levels/titles"
+Map = import "bind:game.map"
 
 last = function() : string do
 	all = GameDialog.messages()
@@ -122,4 +124,14 @@ run = function(args: string[]) do
 	Test.equal((Engine.variable("t_done"): string), "0", "not beaten")
 	D.run(["use", "nest", "8", "4", "t", "5", "7", "6", "water"])
 	Test.equal((Engine.variable("t_help_water"): string), "0", "no help")
+
+	# The banner of a kind of a pack : its name and its floors, read from the dungeon entered (Map.teleport does not wait)
+	Map.setTheme("w_grotte_9_9", "tumulus")
+	Map.setTheme("tumulus.name", "Le Tumulus")
+	Map.setTheme("tumulus.text.floor2", "La Chambre")
+	Titles.show(3, 1, "w_grotte_9_9")
+	Titles.show(3, 0, "w_grotte_8_8")
+	shown = Map.shownTitles()
+	Test.equal(shown[shown.size() - 2], "Le Tumulus / Deuxième étage : La Chambre", "its name, its floor")
+	Test.equal(shown[shown.size() - 1], "La Grotte des marées / Premier étage : La Grève", "the game's")
 end

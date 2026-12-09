@@ -116,28 +116,11 @@ std::map<std::string, dungeon::Puzzle> dungeon::LoadPuzzles(const std::string& f
 	return puzzles;
 }
 
-dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
-	const auto puzzles = LoadPuzzles(folder);
-	auto nests = std::map<std::string, int>{};
-	Read(folder + "/nests.ini", [&nests](const std::string& type, const std::string& species) { nests[type] = Number(species); });
-
-	auto catalog = Catalog{};
-	for (auto faction = 0; faction <= Factions; faction++) {
-		// (The last one : the ice cave, apart)
-		const auto ice = faction == Factions;
-		auto& theme = ice ? catalog.ice : catalog.themes[static_cast<std::size_t>(faction)];
-		theme.faction = ice ? 3 : faction;
-		theme.kind = ice ? "glace" : KindOf(faction);
-		theme.nests = nests;
-		for (const auto& [name, puzzle] : puzzles) {
-			if (puzzle.key == "small") {
-				theme.smallKeys.push_back(puzzle);
-			} else if (puzzle.key == "big") {
-				theme.bigKeys.push_back(puzzle);
-			}
-		}
-		const auto path = folder + "/" + theme.kind + ".ini";
-		Read(path, [&theme, &puzzles](const std::string& key, const std::string& value) {
+namespace {
+	// A theme from its file (a kind of a pack : pack, its keys like=, share=, text.<what>=)
+	void ReadTheme(dungeon::Theme& theme, const std::string& path, const std::map<std::string, dungeon::Puzzle>& puzzles, const bool pack) {
+		using namespace dungeon;
+		Read(path, [&theme, &puzzles, pack](const std::string& key, const std::string& value) {
 			if (key == "name") {
 				theme.name = value;
 			} else if (key == "types") {
@@ -165,6 +148,12 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 				theme.abilities = Split(value);
 			} else if (key == "chipset") {
 				theme.chipset = value;
+			} else if (pack && key == "like") {
+				theme.kind = value;
+			} else if (pack && key == "share") {
+				theme.share = Number(value);
+			} else if (pack && key.rfind("text.", 0) == 0) {
+				// (Its texts : Map.themeText, Levels/dungeon.miniska)
 			} else {
 				throw std::invalid_argument{ "unknown key \"" + key + "\"" };
 			}
@@ -185,9 +174,109 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 		}
 		need(theme.abilities.empty() || theme.abilities.size() == 2, "abilities : two or none");
 		for (const auto& ability : theme.abilities) {
-			need(IsAbility(ability), "abilities : " + ability + " is not one (Layout.cpp IsAbility)");
+			need(IsAbility(ability), "abilities : " + ability + " is not one (Layout.cpp IsAbility, Data/Dungeons/abilities)");
 			need(HelperOf(ability).empty() || theme.nests.count(HelperOf(ability)) != 0, "the ability " + ability + " : its type " + HelperOf(ability) + " has no nest (nests.ini)");
 		}
 	}
+}
+
+dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
+	const auto puzzles = LoadPuzzles(folder);
+	auto nests = std::map<std::string, int>{};
+	Read(folder + "/nests.ini", [&nests](const std::string& type, const std::string& species) { nests[type] = Number(species); });
+	// The abilities of the packs (<folder>/abilities/<name>.ini)
+	auto abilities = std::map<std::string, PackAbility>{};
+	for (const auto& file : ska::Assets::list(folder + "/abilities")) {
+		if (file.size() <= 4 || file.compare(file.size() - 4, 4, ".ini") != 0) {
+			continue;
+		}
+		auto ability = PackAbility{};
+		ability.name = file.substr(0, file.size() - 4);
+		const auto path = folder + "/abilities/" + file;
+		Read(path, [&ability](const std::string& key, const std::string& value) {
+			if (key == "type") {
+				ability.type = value;
+			} else if (key == "sprite") {
+				ability.sprite = Number(value);
+			} else if (key == "tool") {
+				ability.tool = Number(value);
+			} else {
+				throw std::invalid_argument{ "unknown key \"" + key + "\" (type, sprite, tool)" };
+			}
+		});
+		if (ability.sprite == 0 || ability.tool == 0) {
+			throw std::runtime_error{ path + " : sprite= and tool=" };
+		}
+		if (ability.type.empty() ? false : nests.count(ability.type) == 0) {
+			throw std::runtime_error{ path + " : the type " + ability.type + " has no nest (nests.ini)" };
+		}
+		abilities[ability.name] = ability;
+	}
+	UsePackAbilities(abilities);
+
+	auto catalog = Catalog{};
+	const auto fresh = [&nests, &puzzles](Theme& theme) {
+		theme.nests = nests;
+		for (const auto& [name, puzzle] : puzzles) {
+			if (puzzle.key == "small") {
+				theme.smallKeys.push_back(puzzle);
+			} else if (puzzle.key == "big") {
+				theme.bigKeys.push_back(puzzle);
+			}
+		}
+	};
+	for (auto faction = 0; faction <= Factions; faction++) {
+		// (The last one : the ice cave, apart)
+		const auto ice = faction == Factions;
+		auto& theme = ice ? catalog.ice : catalog.themes[static_cast<std::size_t>(faction)];
+		theme.faction = ice ? 3 : faction;
+		theme.kind = ice ? "glace" : KindOf(faction);
+		fresh(theme);
+		ReadTheme(theme, folder + "/" + theme.kind + ".ini", puzzles, false);
+	}
+	// The kinds of the packs : any other <name>.ini, like= one of the game's
+	const auto game = std::set<std::string>{ "atelier", "arbre", "forge", "grotte", "fleche", "glace", "nests" };
+	for (const auto& file : ska::Assets::list(folder)) {
+		if (file.size() <= 4 || file.compare(file.size() - 4, 4, ".ini") != 0 || game.count(file.substr(0, file.size() - 4)) > 0) {
+			continue;
+		}
+		auto theme = Theme{};
+		theme.variant = file.substr(0, file.size() - 4);
+		theme.kind = "";
+		fresh(theme);
+		const auto path = folder + "/" + file;
+		ReadTheme(theme, path, puzzles, true);
+		auto like = -1;
+		for (auto f = 0; f < Factions; f++) {
+			like = theme.kind == KindOf(f) ? f : like;
+		}
+		if (like < 0 || like == 4) {
+			throw std::runtime_error{ path + " : like=<kind> : atelier, arbre, forge, grotte (a kind of the Beyond)" };
+		}
+		if (theme.share <= 0 || theme.share > 100) {
+			throw std::runtime_error{ path + " : share= the dungeons of its kind in the Beyond it takes, 1 .. 100 (percent)" };
+		}
+		theme.faction = like;
+		if (theme.chipset.empty()) {
+			theme.chipset = theme.variant;
+		}
+		catalog.variants.push_back(std::move(theme));
+	}
 	return catalog;
+}
+
+const dungeon::Theme* dungeon::Catalog::variantOf(const int faction, const int rx, const int ry, const std::int64_t seed) const {
+	// (A roll of the region, the same whatever was asked before ; the kinds of the packs of that faction one after the other)
+	auto roll = static_cast<int>((static_cast<std::uint64_t>(rx) * 73856093ULL ^ static_cast<std::uint64_t>(ry) * 19349663ULL
+		^ static_cast<std::uint64_t>(seed) * 83492791ULL ^ 0x5eedULL) % 100ULL);
+	for (const auto& theme : variants) {
+		if (theme.faction != faction) {
+			continue;
+		}
+		if (roll < theme.share) {
+			return &theme;
+		}
+		roll -= theme.share;
+	}
+	return nullptr;
 }

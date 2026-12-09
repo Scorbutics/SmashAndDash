@@ -1,7 +1,8 @@
 // tools/dungeon-put : writes a dungeon (its floors, its landmark) in the world of a run, without generating a region.
-// sad_dungeon_put <faction> <seed> <level> <id> <map> <x> <y> <corr.png> <folder> : its way out, the block <x> <y> of <map> (an id w_<kind>_petit_<n> : a small
+// sad_dungeon_put <faction or a kind of a pack> <seed> <level> <id> <map> <x> <y> <corr.png> <folder> : its way out, the block <x> <y> of <map> (an id w_<kind>_petit_<n> : a small
 // dungeon of a land, World/Dungeon/Layout GenerateSmall). The packs of SAD_PACKS laid over the data as the game lays them (from the
 // folder of the game : its working directory)
+#include <cctype>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -19,7 +20,24 @@ int main(int argc, char** argv) {
 		std::fprintf(stderr, "%s\n", error.c_str());
 	}
 	auto site = dungeon::Site{};
-	site.place.theme = dungeon::LoadCatalog(SAD_DUNGEONS).of(std::atoi(argv[1]));
+	// (A kind of a pack by its name : Data/Dungeons/<name>.ini, like=)
+	const auto catalog = dungeon::LoadCatalog(SAD_DUNGEONS);
+	const auto wanted = std::string{ argv[1] };
+	if (!wanted.empty() && std::isdigit(static_cast<unsigned char>(wanted[0]))) {
+		site.place.theme = catalog.of(std::atoi(argv[1]));
+	} else {
+		auto found = false;
+		for (const auto& theme : catalog.variants) {
+			if (theme.variant == wanted) {
+				site.place.theme = theme;
+				found = true;
+			}
+		}
+		if (!found) {
+			std::fprintf(stderr, "no kind %s (Data/Dungeons/%s.ini, like=)\n", argv[1], argv[1]);
+			return 2;
+		}
+	}
 	site.place.level = std::atoi(argv[3]);
 	site.place.id = argv[4];
 	site.place.map = argv[5];

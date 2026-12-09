@@ -1,11 +1,14 @@
 # The sample pack's cairn of the heath, placed by its hook of the regions (Data/World/regions/cairns.miniska) : a standing stone ; talked to, a
-# line of the heath. Map event at each load of its chunk : Levels/sample/cairn.miniska, place, <x>, <y>, <level of its zone> ; talked to : use
+# line of the heath ; the first one, the peat knife (the tool of the moss). Map event at each load of its chunk : Levels/sample/cairn.miniska, place, <x>, <y>, <level of its zone> ; talked to : use
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
+Bag = import "bind:game.inventory"
 
 # Sprites/Charsets/pnj1069 : the standing stone of the base
 Sprite = 1069
+# Data/Items/300.ini : the peat knife, given by the first cairn talked to
+Knife = 300
 
 name = function(x: int, y: int) : string do
 	return "cairn_" + (x: string) + "_" + (y: string)
@@ -20,5 +23,10 @@ run = function(args: string[]) do
 		end
 	else
 		GameDialog.message("Un cairn de pierres plates, perdu dans la bruyère. Quelqu'un l'a dressé ici, région après région.")
+		# (The tool of the sample pack's ability, the moss : Data/Dungeons/abilities/moss.ini)
+		if Bag.count(Knife) == 0
+			Bag.add(Knife, 1)
+			GameDialog.message("Entre deux pierres, un couteau large, à la lame noire de tourbe : " + Bag.name(Knife) + " !")
+		end
 	end
 end

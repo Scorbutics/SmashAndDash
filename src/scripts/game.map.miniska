@@ -187,6 +187,10 @@ landAt = function(x: int, y: int) : int do return -1 end
 crossings = function() : string[] do return []: string end
 # A landmark of the world (<world>/<name>.landmark : w_croquis, the first Croquis ; a dungeon) : [x, y], [] : none
 landmark = function(name: string) : int[] do return []: int end
+# The kind of a pack of a dungeon (or of one of its floors) : its name (Data/Dungeons/<name>.ini, like=), "" : a kind of the game
+dungeonTheme = function(name: string) : string do return "" end
+# A key of the file of a kind of a pack (Data/Dungeons/<theme>.ini : name, text.outside, text.peace, text.wakes, text.floor1 ..), "" : none
+themeText = function(theme: string, key: string) : string do return "" end
 # The villages whose middle is in a window of the world : "<x> <y> <first : 1 or 0> <name>" each
 villages = function(x: int, y: int, width: int, height: int) : string[] do return []: string end
 # Blocks of the streets of the village of a block : x, y, x, y... ("count" of them, the same for the same "roll" ; [] : no village there)

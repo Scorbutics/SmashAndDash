@@ -11,6 +11,7 @@
 #   light : the lantern (18) and a Feu : the dark burrows (Levels/burrow.miniska)
 #   fish : the rod (55), no type : any water, from its bank (Levels/fishing.miniska : the action key facing it, or from the bag)
 Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
 Party = import "bind:game.party"
 Bag = import "bind:game.inventory"
 Map = import "bind:game.map"
@@ -140,6 +141,16 @@ home = function(x: int, y: int, at: int[], kind: string, level: int) do
 	Engine.setVariable(flag, Map.played() + 1)
 	which = ((x * 5 + y * 3) % species.size() + species.size()) % species.size()
 	Battle.ambush(species[which], level + 2, "ordinary", "passive", at[0], at[1])
+end
+
+# An obstacle of an ability of a pack opened (Levels/abilities/<name>.miniska : its variable, the name of its entity too) : set, the obstacle taken
+# away (Levels/dungeon.miniska does not wait for the script of a pack : it opens it itself)
+open = function(variable: string) do
+	Engine.setVariable(variable, 1)
+	entity = Engine.entity(variable)
+	if Engine.exists(entity)
+		Character.remove(entity)
+	end
 end
 
 # The abilities on the way of a masterpiece (the exam of its land : World/Dungeon/Layout.cpp IsAbility, HelperOf ; Levels/dungeon.miniska) : an
