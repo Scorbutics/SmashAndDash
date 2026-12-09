@@ -19,6 +19,7 @@ With the pack, the base must be indistinguishable from it to the player:
   `tools/ui-shots --compare` (0 pixels that differ);
 - the same dice: seeded battle replays (`--seed 7 --fixed-step`, with a capture, the summon and the recall),
   their `Battle t=` traces identical;
+  `packs/kanto/tools/replay.sh <baseline worktree>` (5 battles, 2 min; identical on 2026-12-09, with the base's chromis);
 - the same world: the worldgen goldens unchanged with the pack (the spawns are in them);
 - the same saves: those of the baseline (`tests/saves`) load and play with the pack.
 
