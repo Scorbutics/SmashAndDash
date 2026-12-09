@@ -1,7 +1,7 @@
 """The blank holes (World/Dungeon/Places hole, Levels/hole.miniska) : the blank hole of save1 nearest its start (tools/spots.py hole). In
 it : the place is the hole (Map.place 4), the brush paints nothing ; its heart, fought with no way to flee, beaten : cleared (tache_<x>_<y>),
 its colours back, a drop of each season."""
-from caselib import _num, _quiet, _scene, _team, S
+from caselib import SPARK, _num, _quiet, _scene, _team, S
 
 SEEDS = 1
 X, Y = S["hole"]
@@ -11,7 +11,7 @@ NAME = f"tache_{X}_{Y}"
 def heart(g, t):
     g.speed(4)
     g.set(NAME, 0)
-    _team(g, 25, 25, 25, level=80)
+    _team(g, SPARK, SPARK, SPARK, level=80)
     g.warp(f"w_{X // 40}_{(Y + 6) // 40}", X % 40, (Y + 6) % 40)
     g.wait(900)
     _scene(g, t.seed, quiet=True)

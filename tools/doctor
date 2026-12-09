@@ -66,7 +66,8 @@ check "state" 'states=WorldState' ska-console --run $RUN run external/ska/tools/
 check "entities" 'trainer' ska-console --run $RUN run external/ska/tools/agent/entities.miniska trainer
 check "party" 'chromis' ska-console --run $RUN run tools/agent/party.miniska
 check "variables" '"ok": true' ska-console --run $RUN run tools/agent/variables.miniska
-check "spawn (a wild chromis arrives)" 'arriving' ska-console --run $RUN run tools/agent/spawn.miniska 19 3
+RAT=$(python3 -c "import sys ; sys.path.insert(0, '$ROOT/tools') ; import sadlib ; print(sadlib.species()['RAT'])")
+check "spawn (a wild chromis arrives)" 'arriving' ska-console --run $RUN run tools/agent/spawn.miniska $RAT 3
 check "wild" 'wild chromis' ska-console --run $RUN run tools/agent/wild.miniska
 check "warp" "$ROOM (11,8)" ska-console --run $RUN run tools/agent/warp.miniska $ROOM 11 8
 # Outdoors the chunks are one map : walking east from a chunk of save1 into the next one (tools/spots.py across), no
@@ -152,7 +153,7 @@ trap - EXIT
 fi
 
 if part lab; then
-check "odds" 'won   4 /   4' tools/odds 19:2 --team 40 --times 4 --jobs 4
+check "odds" 'won   4 /   4' tools/odds $RAT:2 --team 40 --times 4 --jobs 4
 check "dungeon-lab (200 dungeons as data)" '0 wrong' tools/dungeon-lab --seeds 1-40
 check "dungeon : a plan" 'L.Arbre creux, seed 7' tools/dungeon 7
 fi

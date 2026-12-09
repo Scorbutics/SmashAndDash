@@ -45,6 +45,72 @@ class Failure(Exception):
     pass
 
 
+def layers():
+    """The folders the game reads, the base then the packs of SAD_PACKS (relative : from the repository), the last on top."""
+    packs = [p for p in re.split(r"[:;]", os.environ.get("SAD_PACKS", "")) if p]
+    return [ROOT] + [p if os.path.isabs(p) else os.path.join(ROOT, p) for p in packs]
+
+
+def data(relative):
+    """A file of the game as it reads it : the top layer that has it (Data/Monsters/2001.ini...)."""
+    for layer in reversed(layers()):
+        path = os.path.join(layer, relative)
+        if os.path.exists(path):
+            return path
+    return os.path.join(ROOT, relative)
+
+
+def words(text):
+    """A text of the data as the game shows it : its words of the lexicon filled ({skill.<key>}, {creature}... : Data/Ui/lexicon.ini, word by
+    word across the layers, the top one first)."""
+    import configparser
+    known = {}
+    for layer in layers():
+        path = os.path.join(layer, "Data/Ui/lexicon.ini")
+        if os.path.exists(path):
+            found = configparser.ConfigParser(interpolation=None, strict=False)
+            found.optionxform = str
+            found.read(path, encoding="utf-8")
+            if found.has_section("Words"):
+                known.update({k: v.strip() for k, v in found["Words"].items()})
+    return re.sub(r"\{([A-Za-z][\w.]*)\}", lambda m: known.get(m.group(1), m.group(0)), text)
+
+
+def skills():
+    """Each skill of the layers, by its key (the name of its file) : its fields, "name" as the game shows it."""
+    out = {}
+    for layer in layers():
+        for path in glob.glob(os.path.join(layer, "Data/Skills/*.ini")):
+            fields = dict(line.strip().split("=", 1) for line in open(path, encoding="utf-8") if "=" in line)
+            fields["name"] = words(fields.get("name", ""))
+            out[os.path.basename(path)[:-4]] = fields
+    return out
+
+
+def roles():
+    """The roles of the species (Data/Roster/roles.miniska of the top layer that has it) : {"HOME_BRAMBLE": [2057, ...], "Splasher": 2027, ...}
+    (the numbers only, the lists of lists flattened)."""
+    out = {}
+    for line in open(data("Data/Roster/roles.miniska"), encoding="utf-8"):
+        m = re.match(r"([A-Za-z_]\w*) = ([\[\]\d, ]+)$", line.strip())
+        if m:
+            values = [int(v) for v in re.findall(r"\d+", m.group(2))]
+            out[m.group(1)] = values if "[" in m.group(2) else values[0]
+    return out
+
+
+def species():
+    """The species the checks play, by what they are for (tests/species.ini ; a pack's own : packs/<pack>/tests/species.ini) : {"FIRE": 2015,
+    ..., "LEARNS": {"hydrocanon": 2018, ...}}."""
+    import configparser
+    found = configparser.ConfigParser(interpolation=None)
+    found.optionxform = str
+    found.read(data("tests/species.ini"), encoding="utf-8")
+    out = {k: int(v) for k, v in found["Species"].items() if k != "LEARNS"}
+    out["LEARNS"] = {k: int(v) for k, v in (pair.split(":") for pair in found["Species"].get("LEARNS", "").split())}
+    return out
+
+
 def up(run, *args):
     out = subprocess.run([f"{ROOT}/tools/sad-run", "up", run, *args], capture_output=True, text=True, timeout=120)
     if out.returncode:

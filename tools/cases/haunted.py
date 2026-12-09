@@ -19,7 +19,7 @@ def _warm_blocks(g):
 def setup(g, t):
     g.speed(10)
     _scene(g, t.seed, quiet=True)
-    # (Its own team, whose moves hurt ghosts : its painted ghosts become creature, and a Ronflex left by a case before could not touch them,
+    # (Its own team, whose moves hurt ghosts : its painted ghosts become creature, and a sturdy one left by a case before could not touch them,
     # its fight never over)
     _team(g, FIRE, level=100)
     k, middle, pinceaux, forges = _etude(g, PINCEAUX, FORGES)

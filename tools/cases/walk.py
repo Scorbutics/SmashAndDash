@@ -1,7 +1,7 @@
 """What the player walks onto."""
 import threading
 
-from caselib import BIRD, FIRE, PLACE, _quiet, _scene, _team, ROOM, VILLAGE, S
+from caselib import STURDY, SP, RAT, SPLASHER, GRASS, BIRD, FIRE, PLACE, _quiet, _scene, _team, ROOM, VILLAGE, S
 
 # The end of a channel of save1 : a block of water, water on its right half only, the ground to walk on beside it
 SHORE = tuple(S["shore"])
@@ -99,7 +99,7 @@ def after_fight(g, t):
         _quiet(g)
         outside = g.where()[2]
         _scene(g, t.seed)
-        g.eval('Engine.script("./tools/agent/battle.miniska", ["129", "5"])\nDev.reply("")')
+        g.eval(f'Engine.script("./tools/agent/battle.miniska", ["{SPLASHER}", "5"])\nDev.reply("")')
         for _ in range(100):
             g.wait(60)
             if g.fighting():
@@ -121,11 +121,24 @@ def after_fight(g, t):
     g.warp(*PLACE)
 
 
+def unknown(g, t):
+    """A species no pack played has (a world, a save, a script of a pack no longer played) : said, nothing comes, the game goes on."""
+    t.allow("Wild chromis 1999 : no data for it")
+    _scene(g, t.seed)
+    g.warp(*PLACE)
+    out = g.eval('(Battle.spawnWild(1999, 3): string)')
+    g.eval('Battle.ambush(1999, 3, "ordinary", "passive", 10, 10)\nDev.reply("")')
+    g.wait(300)
+    t.check("not spawned", out == "false", out)
+    t.check("said", len(t.logs("Wild chromis 1999 : no data for it")) >= 2, t.logs("Wild chromis 1999"))
+    t.check("the game goes on", g.eval('(Map.name(): string)') != "")
+
+
 def at_once(g, t):
     """A character put on a block is on it at once, for the script that put it there (the crates of the dungeons), and after."""
     g.warp(*ROOM)
     block = '(Map.blockX(e): string) + " " + (Map.blockY(e): string)'
-    for sprite in (-922, -953, 143):
+    for sprite in (-922, -953, STURDY):
         made = g.eval(f'e = Character.addCharacter({sprite}, 8, 8, "essai", "", []: string)\nCharacter.anchor(e)\nDev.reply({block})')
         g.wait(100)
         stays = g.eval(f'e = Engine.entity("essai")\nDev.reply({block})')
@@ -158,7 +171,7 @@ def village(g, t):
     x0, y0, x1, y1 = box
     _scene(g, t.seed)
     # (Called in its middle : the places 8 to 13 blocks around fall in it or beside it)
-    for monster in (16, 19, 10, 43, 1, 21) * 4:
+    for monster in (BIRD, RAT, SP["TREE"], SP["WALKER"], GRASS, SP["GLIDER"]) * 4:
         g.eval(f'(Battle.spawnWild({monster}, 3): string)')
         g.wait(120)
     g.wait(4000)
@@ -169,7 +182,7 @@ def village(g, t):
     # Wandering at its edge, outside : they stay out
     _scene(g, t.seed)
     for k in range(6):
-        g.eval(f'Battle.ambush(19, 3, "ordinary", "passive", {x0 - 1}, {y0 + 2 + k * 3})\nDev.reply("")')
+        g.eval(f'Battle.ambush({RAT}, 3, "ordinary", "passive", {x0 - 1}, {y0 + 2 + k * 3})\nDev.reply("")')
     g.warp(*VILLAGE)
     for _ in range(8):
         g.wait(5000)
@@ -190,7 +203,7 @@ def village_out(g, t):
     _scene(g, t.seed)
     x = (x0 + x1) // 2
     # (A wanderer : a passive one put by Battle.ambush stands still, as a guardian)
-    g.eval(f'Battle.ambush(19, 3, "ordinary", "fearful", {x}, {y0 + 2})\nDev.reply("")')
+    g.eval(f'Battle.ambush({RAT}, 3, "ordinary", "fearful", {x}, {y0 + 2})\nDev.reply("")')
     inside = lambda: [w for w in [tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l] if x0 <= w[0] <= x1 and y0 <= w[1] <= y1]
     g.wait(200)
     t.check("put in it", bool(inside()))

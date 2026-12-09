@@ -2,12 +2,12 @@
 talked to without its ability (a note), then with it (what it opens). Where the generator puts them : the chunks of a run, their events. (The rod :
 tools/cases/fishing.py)"""
 import spots
-from caselib import PLACE, S, _quiet, _scene
+from caselib import BIRD, MIND, FIRE, GRASS, PLACE, S, _quiet, _scene
 
 SEEDS = 1
 KITE, PENDULUM, LANTERN = 53, 54, 18
-# (Roucool : Normal and Vol ; Abra : Psy ; Salameche : Feu ; Bulbizarre : none of them)
-VOL, PSY, FEU, NONE = 16, 63, 4, 1
+# (Fusinet : plain and flying ; Obscurine : mind ; Braisillon : fire ; Pousseau : none of them)
+VOL, PSY, FEU, NONE = BIRD, MIND, FIRE, GRASS
 
 
 def _team(g, species):

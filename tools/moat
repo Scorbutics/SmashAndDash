@@ -8,7 +8,8 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import spots  # noqa: E402
-from sadlib import Failure, Game, down, up  # noqa: E402
+from sadlib import Failure, Game, down, up, species  # noqa: E402
+SP = species()
 
 failed = 0
 
@@ -68,7 +69,7 @@ def main():
     way = lambda: g.eval(f"Walker.to({x}, {y + 2})", timeout=60)
     out = way()
     check("closed on foot", out.startswith("no way"), out)
-    # Who lives in the water : there with it, gone with it ; a crab is at home on the bed
+    # Who lives in the water : there with it, gone with it ; a burrower is at home on the bed
     count = lambda n: sum(1 for l in g.eval('n = ""\nBattle.wild() | (w, k) do\nn = n + w + ";"\nend\nDev.reply(n)').split(";") if l.startswith(f"{n} "))
     def send(n):
         for _ in range(12):
@@ -78,7 +79,7 @@ def main():
                 return True
             g.eval("Walker.settle()")
         return False
-    check("a Magicarpe surfaces in the moat", send(129))
+    check("the splasher surfaces in the moat", send(SP["SPLASHER"]))
     stone = f"pierre_{x}_{y + 10}"
     g.eval(f'Walker.useNamed("{stone}", -1)')
     check("the stone, without a seed", g.eval("(Map.season(): string)") == season)
@@ -88,18 +89,18 @@ def main():
         g.eval(f'Engine.setVariable("{var}", {target + 1})\nDev.reply("")')
         g.warp(spots.load()["room"], 11, 8)
         bank(g, x, y)
-        check(f"{name} : no Magicarpe out of the water", count(129) == 0 and not send(129))
+        check(f"{name} : no splasher out of the water", count(SP["SPLASHER"]) == 0 and not send(SP["SPLASHER"]))
         if name == "summer":
             # (On the bed, its burrows around)
-            # (The crabs come out of the burrows of the dry bed, Data/Battle/arrivals.miniska, near where they are sent from : each side of the
+            # (The burrowers come out of the burrows of the dry bed, Data/Battle/arrivals.miniska, near where they are sent from : each side of the
             # moat in turn, its bed)
             crab = False
             for bx, by in ((x, y + 6), (x, y - 6), (x + 6, y), (x - 6, y)):
                 g.warp(f"w_{bx // 40}_{by // 40}", bx % 40, by % 40)
-                if send(98):
+                if send(SP["BURROWER"]):
                     crab = True
                     break
-            check("summer : a Krabby", crab)
+            check("summer : a burrower", crab)
             bank(g, x, y)
         picture(g, name)
         check(f"{name} : the season", g.eval("(Map.season(): string)") == str(target))

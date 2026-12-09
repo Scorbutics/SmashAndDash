@@ -13,16 +13,11 @@ Menu/carnet/2[0-9][0-9][0-9].png            tool tools/assets/carnet_images.py t
 Menu/carnet/2[0-9][0-9][0-9]_sketch.png     tool tools/assets/carnet_images.py tools/render3d/scenes/chromis
 Sounds/Cries/2[0-9][0-9][0-9].ogg           tool tools/assets/sfx.py
 
-# --- The Kanto pack : its species, its balls, what shows them ---
-Sprites/Charsets/[1-9].png                  pack the species of Kanto (tools/render3d/scenes/monsters)
-Sprites/Charsets/[1-9][0-9].png             pack the species of Kanto
-Sprites/Charsets/1[0-4][0-9].png            pack the species of Kanto
-Sprites/Charsets/15[01].png                 pack the species of Kanto
-Sprites/Charsets/pnj1060.png                pack the master of the frozen lake : a sketch of the legend of the peaks (tools/assets/sketch_sprite.py)
-Sprites/Charsets/pnj11.png                  pack a ball on the ground (tools/render3d/scenes/items.js ball=plain) : an ink pot in the base
-Sprites/Charsets/pnj900.png                 pack a ball on the ground (items.js ball=item)
-Menu/carnet/*.png                           pack the pictures of the species of Kanto (tools/assets/carnet_images.py)
-Sounds/Cries/*.ogg                          pack the cries of the species of Kanto (tools/assets/sfx.py, from their weight, types, line)
+# --- What shows the things of the world (the base's own ; the Kanto pack has its balls and its sketch : packs/kanto) ---
+# (pnj1060 : the master of the frozen lake asleep, a sketch of the legend of the snows, sketch_sprite.py 2064 1060 ; pnj11 : an ink pot on the ground, items.js ball=plain ; pnj900 : an ink pot to find, ball=item)
+Sprites/Charsets/pnj1060.png                tool tools/assets/sketch_sprite.py
+Sprites/Charsets/pnj11.png                  tool tools/assets/charsets3d.sh tools/render3d/scenes/items.js
+Sprites/Charsets/pnj900.png                 tool tools/assets/charsets3d.sh tools/render3d/scenes/items.js
 Menu/title/hero.png                         tool tools/assets/title3d.sh
 
 # --- Made by the tools of the repository ---

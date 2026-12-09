@@ -3,12 +3,12 @@ brush paints less far from the valley (8 blocks, 5 in the Beyond, 2 on a Blank i
 island are bolder (Data/Battle/encounters.miniska attitude, sight)."""
 import subprocess
 
-from caselib import _num, _quiet, _scene, _team, _warp, S
+from caselib import RAT, _num, _quiet, _scene, _team, _warp, S
 from sadlib import Failure
 
 VALLEY, LAND, BEYOND, BLANK = 0, 1, 2, 3
 SEED = 7
-RATTATA = 19
+RATTATA = RAT
 
 
 def _islands():

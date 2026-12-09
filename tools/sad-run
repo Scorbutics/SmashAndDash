@@ -2,7 +2,8 @@
 # sad-run : runs Smash & Dash unattended (the engine's ska-run, with the game's options), from a copy of a save.
 #
 #   tools/sad-run up <id> [--save NAME] [--build DIR] [ska-run options : --seed N --fixed-step --env K=V --display ...]
-#       --save NAME   the save it starts from, copied in the run folder (default save1 ; one of tests/saves, else of Data/Saves) :
+#       --save NAME   the save it starts from, copied in the run folder (default save1 ; one of tests/saves (a pack played : its own
+#                     packs/<pack>/tests/saves when it has it), else of Data/Saves) :
 #                     the saves of the repository (Data/Saves) are never written. A name with no save there : a new
 #                     game (the game makes it from new_game and generates its world ; --env SAD_WORLD_SEED=N : its seed)
 #       --from ID     the save as another run (down) left it : what a reload keeps
@@ -41,8 +42,15 @@ COPY_ARG="Data/Saves/$SAVE:Saves/$SAVE"
 # A fixture (tests/saves : save1, save2) : as git has it (Data/Saves : the saves of who plays here)
 # (A folder of another user, in a container : git refuses to read it, unless told)
 repo() { git -c safe.directory="$ROOT" -C "$ROOT" "$@"; }
-if repo cat-file -e "HEAD:tests/saves/$SAVE" 2>/dev/null; then
-	TREE=$(repo rev-parse "HEAD:tests/saves/$SAVE")
+# (A pack played has its own fixtures, packs/<pack>/tests/saves : the top one that has this save, else the base's)
+SAVES=tests/saves
+PLAYED=$(printf '%s' "$REST" | grep -o "SAD_PACKS=[^' ]*" | tail -1 | sed 's/^SAD_PACKS=//')
+PLAYED=${PLAYED:-${SAD_PACKS:-}}
+for PACK in $(printf '%s' "$PLAYED" | tr ':;' '  '); do
+	repo cat-file -e "HEAD:${PACK%/}/tests/saves/$SAVE" 2>/dev/null && SAVES="${PACK%/}/tests/saves"
+done
+if repo cat-file -e "HEAD:$SAVES/$SAVE" 2>/dev/null; then
+	TREE=$(repo rev-parse "HEAD:$SAVES/$SAVE")
 	FIXTURE="$ROOT/build/fixtures/$SAVE-$TREE"
 	if [ ! -d "$FIXTURE" ]; then
 		mkdir -p "$FIXTURE.$$"
@@ -50,8 +58,8 @@ if repo cat-file -e "HEAD:tests/saves/$SAVE" 2>/dev/null; then
 		mv -T "$FIXTURE.$$" "$FIXTURE" 2>/dev/null || rm -rf "$FIXTURE.$$"   # (another run made it meanwhile)
 	fi
 	COPY_ARG="$FIXTURE:Saves/$SAVE"
-elif [ -d "$ROOT/tests/saves/$SAVE" ]; then           # (git cannot say : never a new game instead)
-	echo "sad-run: git cannot read tests/saves/$SAVE here" >&2
+elif [ -d "$ROOT/$SAVES/$SAVE" ]; then           # (git cannot say : never a new game instead)
+	echo "sad-run: git cannot read $SAVES/$SAVE here" >&2
 	exit 2
 elif [ ! -d "$ROOT/Data/Saves/$SAVE" ]; then         # a new game : nothing to copy
 	COPY="--env"
@@ -68,7 +76,7 @@ fi
 eval "set -- $REST"
 if [ "$TITLE" = 1 ]; then
 	COPY="--copy"
-	COPY_ARG="tests/saves:Saves"
+	COPY_ARG="$SAVES:Saves"
 	SAVE_ENV="SAD_TITLE=1"
 	READY=ping                                     # no script VM before a save is played
 else

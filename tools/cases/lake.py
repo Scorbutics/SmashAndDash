@@ -5,7 +5,7 @@ import glob
 import shutil
 import subprocess
 
-from caselib import _closed, _num, _quiet, _scene, _team, _warp, VILLAGE
+from caselib import SPARK, _closed, _num, _quiet, _scene, _team, _warp, VILLAGE
 from sadlib import ROOT, Failure
 
 SEEDS = 6
@@ -147,7 +147,7 @@ def master(g, t):
     """Artikodin, asleep under the ice of the bottom (its outline, pnj1060), only in winter : its boss there, nothing ; no wax, nothing ;
     the wax, its outline painted : the duel. Not caught, it flies away ; back once the lake was in another season, then winter again."""
     _inside(g, t)
-    _team(g, *[25] * 3, level=70)
+    _team(g, *[SPARK] * 3, level=70)
     goal = next(step for step in t.data if step.startswith("goal")).split()
     x, y = int(goal[1]), int(goal[2])
     g.set("artikodin_parti", 0)

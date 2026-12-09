@@ -2,12 +2,12 @@
 not opened (its note), then its ability given (what it holds, once) ; the castle's guardian fought (the dab more) ; the mushrooms (the lantern's recipe
 taught). Where the generator puts them : the chunks of a run, their events and their landmarks."""
 import spots
-from caselib import S, _quiet, _scene
+from caselib import FIRE2, FIGHT, GRASS, S, _quiet, _scene
 
 SEEDS = 1
 HAMMER, LANTERN, CRAMPONS, HOOK = 49, 18, 51, 48
-# (Charmeleon : Feu ; Machoc : Combat ; Bulbizarre : Plante)
-FEU, COMBAT, PLANTE = 5, 66, 1
+# (Fourneau : fire ; Blairaud : fight ; Pousseau : grass)
+FEU, COMBAT, PLANTE = FIRE2, FIGHT, GRASS
 
 
 def _team(g, *species):
@@ -87,12 +87,13 @@ def mushrooms(g, t):
     glowing = _count(g, 56)
     _use(g, "champignons", x, y)
     t.check("its mushrooms, the lantern's recipe taught", _count(g, 56) == glowing + 3 and _claimed(g, "champignons"))
-    # (Then the home of Mélofée as its chunk comes again : Data/Battle/encounters.miniska home "mushrooms", Levels/abilities.miniska home)
+    from sadlib import roles
+    # (Then the home of the moonlit ones (MOONLIT_HIGH) as its chunk comes again : Data/Battle/encounters.miniska home "mushrooms", Levels/abilities.miniska home)
     g.eval(f'Engine.setVariable("home_{x}_{y}", 0)\nEngine.script("./Levels/structure.miniska", ["place", "{x}", "{y}", "champignons", "1", "12"])\nDev.reply("")')
     g.wait(300)
     lines = g.eval('w = Battle.wild()\nout = ""\nw | (line) do\nout = out + line + ";"\nend\nDev.reply(out)').split(";")
-    home = [line for line in lines if line.split() and int(line.split()[0]) in (35, 36, 43) and abs(int(line.split()[2]) - (x + 1)) <= 1 and abs(int(line.split()[3]) - (y + 1)) <= 1]
-    t.check("then its home : Mélofée or Mystherbe", len(home) == 1, lines)
+    home = [line for line in lines if line.split() and int(line.split()[0]) in roles()["MOONLIT_HIGH"] and abs(int(line.split()[2]) - (x + 1)) <= 1 and abs(int(line.split()[3]) - (y + 1)) <= 1]
+    t.check("then its home : one of the moonlit", len(home) == 1, lines)
 
 
 def wreck(g, t):

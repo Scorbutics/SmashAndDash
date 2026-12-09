@@ -5,7 +5,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import Game, down, up  # noqa: E402
+from sadlib import Game, down, up, species  # noqa: E402
+SP = species()
 
 failed = 0
 # Where the player comes in
@@ -169,7 +170,7 @@ def main():
         g.warp(f"w_{cx}_{cy}", wx % 40, wy % 40)
         check("still there once its chunk was away", put is not None and there() == put, (put, there()))
     # A memory canvas, then the gallery
-    g.eval('Carnet.see(16)\nBag.add(18, 1)\nDev.reply("")')
+    g.eval(f'Carnet.see({SP["BIRD"]})\nBag.add(18, 1)\nDev.reply("")')
     caught = g.eval('n = 0\nCarnet.species() | (id, k) do\nif Carnet.stage(id) >= 3\nn = n + 1\nend\nend\nDev.reply((n: string))')
     g.warp(room, *ENTRY)
     g.wait(1500)
@@ -183,9 +184,9 @@ def main():
     while g.talking():
         g.press("Return", 3)
         g.wait(500)
-    # (The memory canvas : the sixth from the end of the list, from its top : the list turns round ; after it the wax, the scraper, the Prism,
-    # the storm seed, the storm ball, Data/Craft/recipes.miniska)
-    for _ in range(6):
+    # (The memory canvas : the seventh from the end of the list, from its top : the list turns round ; after it the wax, the scraper, the Prism,
+    # the storm seed, the rod, the lantern, Data/Craft/recipes.miniska)
+    for _ in range(7):
         g.press("w", 3)
         g.wait(300)
     if shots:

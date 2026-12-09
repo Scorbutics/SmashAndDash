@@ -1,11 +1,11 @@
 """The fossils (Levels/fossil.miniska ; the ability Dig, Levels/abilities.miniska) : a fossil put in a cliff above the open field (as the generator puts
 one, `face`), talked to without the trowel (a note in the Carnet, not taken), with the trowel and no Sol (not taken), with both : taken, once."""
-from caselib import PLACE, _quiet, _scene
+from caselib import GROUND, GRASS, PLACE, _quiet, _scene
 
 SEEDS = 1
 Trowel, Fossil = 50, 3
-# (Sabelette : a Sol ; Bulbizarre : not)
-SOL, OTHER = 27, 1
+# (Molettin : a ground ; Pousseau : not)
+SOL, OTHER = GROUND, GRASS
 
 
 def _team(g, species):

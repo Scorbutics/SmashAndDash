@@ -6,16 +6,18 @@ import os
 import re
 
 import spots
-from caselib import S, _quiet, _scene
+from caselib import SPARK, SPLASHER, _team, S, _quiet, _scene
 
 ROD = 55
-MAGICARPE = 129
+MAGICARPE = SPLASHER
 
 
 def _start(g, t, rod=True):
     g.speed(10)
     g.warp(*spots.at(S["shore"]))
     _scene(g, t.seed, quiet=True)
+    # (A team that wins what bites : a fight lost ends in its outro, the next cast would come during it)
+    _team(g, SPARK, level=40)
     give = f"Bag.add({ROD}, 1)\n" if rod else ""
     g.eval(f'for(i = 0\n i < Party.size()\n i = i + 1) do\nParty.heal(i, 999)\nend\nBag.remove({ROD}, Bag.count({ROD}))\n{give}'
            'Character.setDirection(Engine.entity("trainer"), 1)\nDev.reply("")')

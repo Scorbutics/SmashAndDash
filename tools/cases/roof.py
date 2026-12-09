@@ -4,9 +4,8 @@ import os
 import re
 import subprocess
 
-from caselib import BIRD, FIRE, PLACE, _num, _quiet, _scene, _team
+from caselib import SP, ROCK, BIRD, FIRE, PLACE, _num, _quiet, _scene, _team
 
-ROCK = 111
 
 
 def setup(g, t):
@@ -155,11 +154,11 @@ def ball(g, t):
         g.wait(120)
         if _num(g, 'Engine.variable("toit")') == 0 and t.logs("kneels"):
             break
-    rolls = t.logs("a capture item at the wild chromis 145")
+    rolls = t.logs(f"a capture item at the wild chromis {SP['STORM_LEGEND']}")
     t.check("thrown", rolls)
     t.check("its chance", all("chance 20%" in l for l in rolls), [l[-60:] for l in rolls])
     _over(g, t)
-    caught = _num(g, "Carnet.stage(145)") == 3
+    caught = _num(g, f"Carnet.stage({SP['STORM_LEGEND']})") == 3
     # (Caught : the storm is over for good in this game, the duel of the next case would never end as it should : a fresh game after it)
     t.spent = t.spent or caught
     t.check("gone, or caught", caught or _num(g, 'Engine.variable("electhor_parti")') != 0)

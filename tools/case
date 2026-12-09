@@ -44,11 +44,17 @@ class Case:
         # Set by a case that leaves marks the others read (a master beaten, its gifts) : the next one has a fresh game
         self.spent = False
         self.shots = "--shot" in sys.argv
+        # The errors the case asks for (t.allow : the game says what it refuses), not a failure
+        self.allowed = []
 
     def check(self, what, ok, more=""):
         if not ok:
             self.wrong.append(f"{what} {more}")
         return ok
+
+    def allow(self, text):
+        """An error of the log that has this text is what the case asks for : not a failure."""
+        self.allowed.append(text)
 
     def shot(self, name):
         return self.game.shot(f"{self.name}_{name}") if self.shots else None
@@ -85,7 +91,7 @@ class Case:
             if path.endswith(".miniska") and path.startswith(("Levels/", "Data/")):
                 self.scripts.add(path)
         for line in self.logs("Error"):
-            if "[Error" in line and "Fight/6.png" not in line:
+            if "[Error" in line and "Fight/6.png" not in line and not any(text in line for text in self.allowed):
                 self.wrong.append(line.strip()[:200])
 
     def keep(self):

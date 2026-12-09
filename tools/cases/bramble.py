@@ -1,12 +1,12 @@
 """The brambles (Levels/bramble.miniska ; the ability Cut, Levels/abilities.miniska) : a thicket put on the open field, talked to without the ability (a
 note in the Carnet, nothing cut), then with the pruning hook but no Plante (nothing cut), then with both : cut for good, its clearing's ball taken.
 The thickets the generator places : tools/route-lab ; the small dungeon that gives the hook : tools/dungeon-put <kind> --small, tools/dungeon-play."""
-from caselib import PLACE, _quiet, _scene
+from caselib import GRASS, FIRE, PLACE, _quiet, _scene
 
 SEEDS = 1
 Hook = 48
-# (Bulbizarre : a Plante ; Salameche : none)
-PLANTE, OTHER = 1, 4
+# (Pousseau : a grass ; Braisillon : none)
+PLANTE, OTHER = GRASS, FIRE
 
 
 def _thicket(g):
@@ -65,7 +65,8 @@ def home(g, t):
     cx, cy = (int(v) for v in PLACE[0].split("_")[1:3])
     x, y = cx * 40 + PLACE[1] + 6, cy * 40 + PLACE[2] - 4
     g.eval(f'Engine.setVariable("ronces_{x}_{y}", 1)\nEngine.setVariable("home_{x}_{y}", 0)\nDev.reply("")')
-    rare = {43, 69, 102, 114}
+    from sadlib import roles
+    rare = set(roles()["HOME_BRAMBLE"])
 
     def there():
         lines = g.eval('w = Battle.wild()\nout = ""\nw | (line) do\nout = out + line + ";"\nend\nDev.reply(out)').split(";")

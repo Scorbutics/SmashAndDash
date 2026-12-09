@@ -9,17 +9,17 @@ Two runs compared pixel for pixel : on fresh warm games (tools/case --down first
 AI's timers) ; then only what runs on the real clock differs (the blinking mark of a dialog)."""
 import re
 
-from caselib import _quiet, _scene, _team, PLACE
+from caselib import RAT, FIRE, _quiet, _scene, _team, PLACE
 from sadlib import Failure
 
-Wild, WildLevel = 19, 6
+Wild, WildLevel = RAT, 6
 Item = 2
 
 
 def _start(g, t, level=3):
     g.speed(10)
     g.warp(*PLACE)
-    _team(g, 4, level=level)
+    _team(g, FIRE, level=level)
     # (Facing right, whatever it did before in this game : the creature goes out that way)
     g.eval('Character.setDirection(Engine.entity("trainer"), 1)\nDev.reply("")')
     _scene(g, t.seed, quiet=True)
@@ -63,8 +63,8 @@ def bag(g, t):
     t.check("the item used", g.eval(f"Dev.reply((Battle.item({Item}): string))") == "true")
     _shots(g, t, [(400, "way"), (1000, "target"), (2200, "shake"), (4400, "end")], "bag")
     _quiet(g)
-    t.check("rolled", _logged(t, "Battle : the trainer uses the item 2") and _logged(t, r"at the wild \w+ 19 \(chance"))
-    t.check("caught or broken free", bool(_logged(t, r"the wild \w+ 19 is captured") or _logged(t, r"the wild \w+ breaks free")))
+    t.check("rolled", _logged(t, "Battle : the trainer uses the item 2") and _logged(t, rf"at the wild \w+ {Wild} \(chance"))
+    t.check("caught or broken free", bool(_logged(t, rf"the wild \w+ {Wild} is captured") or _logged(t, r"the wild \w+ breaks free")))
 
 
 def recall(g, t):
@@ -81,8 +81,8 @@ def clash(g, t):
     g.wait(2700)
     g.set("dev_clash_item", Item)
     t.check("a clash", g.eval("Dev.reply((Battle.clash(): string))") == "true")
-    if not _until(g, t, r"at the wild \w+ 19 \(chance", 20000):
+    if not _until(g, t, rf"at the wild \w+ {Wild} \(chance", 20000):
         raise Failure("no capture item played in the clash")
     _shots(g, t, [(300, "thrown"), (900, "in"), (1800, "shake"), (6000, "end")], "clash")
     _quiet(g)
-    t.check("caught or broken free", bool(_logged(t, r"the wild \w+ 19 is captured") or _logged(t, "breaks free")))
+    t.check("caught or broken free", bool(_logged(t, rf"the wild \w+ {Wild} is captured") or _logged(t, "breaks free")))

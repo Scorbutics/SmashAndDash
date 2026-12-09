@@ -10,6 +10,7 @@ import threading
 import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sadlib
+SP = sadlib.species()
 
 RUN = "uishots%d" % (os.getpid() % 1000)
 
@@ -65,8 +66,8 @@ def play(film):
         film.shot("zone")
         film.step(300)
         film.shot("cards")
-        film.now("Carnet.stage(4)")
-        film.now("Carnet.see(4)")
+        film.now(f"Carnet.stage({SP['FIRE']})")
+        film.now(f"Carnet.see({SP['FIRE']})")
         film.step(30)
         film.shot("notice")
         film.step(220)
@@ -149,7 +150,7 @@ def play(film):
         film.key("F3", 10)
         film.shot("debug")
         film.key("F3", 10)
-        film.later("Battle.start(25, 8)")
+        film.later(f"Battle.start({SP['SPARK']}, 8)")
         film.step(60)
         for _ in range(3):
             film.key("Return", 20)

@@ -2,7 +2,7 @@
 import re
 
 import spots
-from caselib import BIRD, FIRE, PLACE, _quiet, _scene, _team, S
+from caselib import FIGHT, SP, RAT, RAT2, SPLASHER, BATTERY, STURDY, CLAWS, SPARK, BIRD, FIRE, PLACE, _quiet, _scene, _team, S
 
 
 def setup(g, t):
@@ -53,9 +53,9 @@ def in_a_wall(g, t):
         raise Failure("no room to fight in")
     g.warp(floor, *max(open_, key=lambda p: abs(p[0] - x) + abs(p[1] - y)))
     _quiet(g)
-    g.eval(f'Battle.ambush(66, 3, "ordinary", "passive", {x}, {y})\nDev.reply("")')
+    g.eval(f'Battle.ambush({FIGHT}, 3, "ordinary", "passive", {x}, {y})\nDev.reply("")')
     g.wait(200)
-    g.fight(19, 3)
+    g.fight(RAT, 3)
     _quiet(g)
     g.wait(200)
     there = {tuple(int(v) for v in l.split()[2:4]) for l in g.script("tools/agent/wild.miniska").split("\n")[1:] if l}
@@ -73,9 +73,9 @@ def in_a_nook(g, t):
     to = (x + dx * 3, y + dy * 3)
     g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40)
     _quiet(g)
-    g.eval(f'Battle.ambush(43, 3, "ordinary", "passive", {x + dx}, {y + dy})\nDev.reply("")')
+    g.eval(f'Battle.ambush({SP["WALKER"]}, 3, "ordinary", "passive", {x + dx}, {y + dy})\nDev.reply("")')
     g.wait(150)
-    g.eval('Engine.script("./tools/agent/battle.miniska", ["129", "40"])\nDev.reply("")')
+    g.eval(f'Engine.script("./tools/agent/battle.miniska", ["{SPLASHER}", "40"])\nDev.reply("")')
     for _ in range(80):
         g.wait(100)
         if g.talking():
@@ -110,7 +110,7 @@ def in_a_door(g, t):
     # (From its right ; left a little on its left, in it)
     g.warp(floor, x + 1, y)
     _quiet(g)
-    g.eval('Engine.script("./tools/agent/battle.miniska", ["129", "40"])\nDev.reply("")')
+    g.eval(f'Engine.script("./tools/agent/battle.miniska", ["{SPLASHER}", "40"])\nDev.reply("")')
     for _ in range(80):
         g.wait(100)
         if g.talking():
@@ -147,7 +147,7 @@ def behind_bars(g, t):
         # (From its right ; left there, by the pixel : above its middle, beyond it)
         g.warp(floor, x + 1, y)
         _quiet(g)
-        g.eval('Engine.script("./tools/agent/battle.miniska", ["129", "40"])\nDev.reply("")')
+        g.eval(f'Engine.script("./tools/agent/battle.miniska", ["{SPLASHER}", "40"])\nDev.reply("")')
         for _ in range(80):
             g.wait(100)
             if g.talking():
@@ -175,8 +175,8 @@ def gone(g, t):
         _scene(g, t.seed)
         g.warp(PLACE[0], PLACE[1], PLACE[2] + (wait // 10) % 2)
         x, y, _ = g.where()
-        g.eval(f'Battle.ambush(100, 13, "ordinary", "aggressive", {x}, {y - 1})\nBattle.ambush(100, 13, "ordinary", "aggressive", {x + 1}, {y})\nEngine.wait({wait + 1})\n'
-               f'Map.scene(1)\nBattle.land(16, 5, "passive", {x + 6}, {y + 3}, 0)\nBattle.land(16, 5, "passive", {x + 7}, {y + 3}, 0)\nDev.reply("")')
+        g.eval(f'Battle.ambush({BATTERY}, 13, "ordinary", "aggressive", {x}, {y - 1})\nBattle.ambush({BATTERY}, 13, "ordinary", "aggressive", {x + 1}, {y})\nEngine.wait({wait + 1})\n'
+               f'Map.scene(1)\nBattle.land({BIRD}, 5, "passive", {x + 6}, {y + 3}, 0)\nBattle.land({BIRD}, 5, "passive", {x + 7}, {y + 3}, 0)\nDev.reply("")')
         g.wait(300)
         # (A real fight can be long ; frozen, it never begins : no arena)
         for k in range(400):
@@ -197,8 +197,8 @@ def around(g, t):
     g.warp(*spots.at((tx - 1, ty)))
     _quiet(g)
     _scene(g, t.seed)
-    # (Level 26 : before Destruction, learned at 27 ; it would end the fight before it walks around)
-    g.eval('Engine.script("./tools/agent/battle.miniska", ["100", "26"])\nDev.reply("")')
+    # (Level 26 : a Leydon, nothing that ends the fight before it walks around, as Destruction would)
+    g.eval(f'Engine.script("./tools/agent/battle.miniska", ["{BATTERY}", "26"])\nDev.reply("")')
     for _ in range(200):
         if t.logs("fight in the arena"):
             break
@@ -228,11 +228,11 @@ def around(g, t):
 
 def charge_once(g, t):
     """A chromis that knows Charge has it once (every chromis has it, the basic one : not a second time)."""
-    _team(g, 143, level=3)
+    _team(g, STURDY, level=3)
     _scene(g, t.seed)
     for _ in range(3):
         g.eval('Party.heal(0, 999)')
-        g.fight(143, 5)
+        g.fight(STURDY, 5)
         _quiet(g)
     slots = {}
     for line in t.logs("the chromis of the player uses its skill"):
@@ -243,17 +243,15 @@ def charge_once(g, t):
 
 def close_waits(g, t):
     """The close skills of a chromis are not played one as the other ends : after one, the others wait too."""
-    _team(g, 53, level=40)
+    _team(g, CLAWS, level=40)
     _scene(g, t.seed)
     for _ in range(3):
         g.eval('Party.heal(0, 999)')
-        g.fight(143, 60)
+        g.fight(STURDY, 60)
         _quiet(g)
-    from sadlib import ROOT
-    import glob
+    from sadlib import skills as all_skills
     skills = {}
-    for path in glob.glob(f"{ROOT}/Data/Skills/*.ini"):
-        d = dict(line.strip().split("=", 1) for line in open(path) if "=" in line)
+    for d in all_skills().values():
         skills[d["name"]] = (int(d["cooldown"]), "Contact" in (d["style_1"], d["style_2"]) or d["style_2"] == "Dash" or (d["style_2"] == "Area" and int(d.get("damage", 0)) > 0))
     last, seen, short = {}, 0, []
     for line in t.logs("Battle"):
@@ -275,16 +273,17 @@ def close_waits(g, t):
 
 def new_skills(g, t):
     """The skills of the starters and of the first wild ones, each used in a fight, by its name ; each learned at its level."""
-    from sadlib import ROOT
-    wanted = {"hydroqueue": 7, "murdefer": 7, "hydrocanon": 7, "canongraine": 1, "rebondifeu": 4, "lanceflammes": 4, "danseflammes": 4, "feudenfer": 4, "cruailes": 16, "hate": 16,
-              "ventarriere": 16, "lamedair": 16, "ventviolent": 16, "crocfatal": 19, "ruse": 25, "coupdjus": 25, "murlumiere": 25}
-    names = {f: re.search(r"(?m)^name=(.*)", open(f"{ROOT}/Data/Skills/{f}.ini").read()).group(1).strip() for f in wanted}
+    from sadlib import data
+    wanted = SP["LEARNS"]
+    names = {}
     missing = []
     for file, species in list(wanted.items())[t.seed % 3::3]:
-        data = open(f"{ROOT}/Data/Monsters/{species}.ini").read()
-        index = int(re.search(rf"(?m)^(\d+)=\./Data/Skills/{file}\.ini", data).group(1))
-        level = int(re.search(rf"(?m)^{index}_level=(\d+)", data).group(1))
+        sheet = open(data(f"Data/Monsters/{species}.ini")).read()
+        index = int(re.search(rf"(?m)^(\d+)=\./Data/Skills/{file}\.ini", sheet).group(1))
+        level = int(re.search(rf"(?m)^{index}_level=(\d+)", sheet).group(1))
         _team(g, species, level=1)
+        # (Its name as the game says it : the lexicon's word, {skill.<key>}, or the name of its file)
+        names[file] = g.eval(f'Dev.reply(Party.skillName(0, {index}))')
         learnable = g.eval(f'r = ""\nParty.learnable(0, {level - 1}, {level}) | (v, k) do\nr = r + Party.skillName(0, v) + ";"\nend\nDev.reply(r)').split(";")
         if names[file] not in learnable:
             missing.append((file, "not learned", learnable))
@@ -294,7 +293,7 @@ def new_skills(g, t):
         g.eval(f'Party.learn(0, {index}, 0)\nDev.reply("")')
         for _ in range(4):
             g.eval('Party.heal(0, 999)')
-            g.fight(143, 40)
+            g.fight(STURDY, 40)
             _quiet(g)
             if any(f"({names[file]})" in l for l in t.logs("the chromis of the player uses its skill")):
                 break
@@ -314,7 +313,7 @@ def back(g, t):
         g.eval(f'Character.placeAt(Engine.entity("trainer"), {x * 48 + dx}, {(y + 2) * 48 + dy})\nDev.reply("")')
         g.wait(60)
         found, over = len(t.logs("the fight found the trainer")), len(t.logs("Battle over : the trainer at"))
-        g.eval('Engine.script("./tools/agent/battle.miniska", ["143", "45"])\nDev.reply("")')
+        g.eval(f'Engine.script("./tools/agent/battle.miniska", ["{STURDY}", "45"])\nDev.reply("")')
         seen = []
         for _ in range(600):
             g.wait(120)
@@ -337,7 +336,7 @@ def touched_then_removed(g, t):
     g.warp(PLACE[0], PLACE[1], PLACE[2] + 2)
     _scene(g, t.seed)
     x, y, _ = g.where()
-    g.eval(f'Battle.ambush(81, 13, "ordinary", "aggressive", {x}, {y + 2})\nDev.reply("")')
+    g.eval(f'Battle.ambush({BATTERY}, 13, "ordinary", "aggressive", {x}, {y + 2})\nDev.reply("")')
     for _ in range(300):
         g.wait(17)
         if t.logs("wild chromis touch"):
@@ -360,7 +359,7 @@ def _flee(g, t, outdoors):
     g.heal()
     begun = len(t.logs("fight in the arena"))
     # (Sturdy : the fight lasts while it walks away)
-    g.eval('Engine.script("./tools/agent/battle.miniska", ["143", "60"])\nDev.reply("")')
+    g.eval(f'Engine.script("./tools/agent/battle.miniska", ["{STURDY}", "60"])\nDev.reply("")')
     for _ in range(300):
         if g.eval('(Battle.keys(true): string)') == "true" and len(t.logs("fight in the arena")) > begun:
             break
@@ -408,9 +407,9 @@ def flee_longer(g, t):
     _scene(g, t.seed)
     found = {}
     # (A sturdy chromis alone, its fight under the keys : no companion nor skill of its own ends the fight before it is fled.
-    # A rat at its level (60), one far above it)
-    _team(g, 143, level=60)
-    for monster, level in (("19", "60"), ("20", "80")):
+    # A rat at its level (60), the same far above it)
+    _team(g, STURDY, level=60)
+    for monster, level in ((str(RAT), "60"), (str(RAT), "80")):
         g.heal()
         begun = len(t.logs("fight in the arena"))
         g.eval(f'Engine.script("./tools/agent/battle.miniska", ["{monster}", "{level}"])\nDev.reply("")')
@@ -432,9 +431,9 @@ def flee_longer(g, t):
         g.eval('(Battle.keys(false): string)')
         _quiet(g)
         out = t.logs("the player flees")[fled:]
-        found[monster] = (delay, int(re.search(r"(\d+) ms out", out[0]).group(1)) if out else None)
-    t.check("fled both", found["19"][1] is not None and found["20"][1] is not None, found)
-    t.check("the rule : longer far above", found["19"][0] < found["20"][0], found)
+        found[level] = (delay, int(re.search(r"(\d+) ms out", out[0]).group(1)) if out else None)
+    t.check("fled both", found["60"][1] is not None and found["80"][1] is not None, found)
+    t.check("the rule : longer far above", found["60"][0] < found["80"][0], found)
     t.check("in the game : that long out of the arena", all(v[1] is None or v[0] <= v[1] < v[0] + 500 for v in found.values()), found)
     g.warp(*PLACE)
 
@@ -449,7 +448,7 @@ def pack_back(g, t):
     g.warp(*PLACE)
     _scene(g, t.seed)
     g.heal()
-    g.eval('(Battle.spawnGraded(19, 3, "pack"): string)')
+    g.eval(f'(Battle.spawnGraded({RAT}, 3, "pack"): string)')
     for _ in range(40):
         g.wait(250)
         if len(_pack(g)) >= 4:

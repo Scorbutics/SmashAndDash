@@ -2,7 +2,7 @@
 import math
 
 import spots
-from sadlib import Failure
+from sadlib import Failure, species
 
 # The places of save1, found in its world (tools/spots.py) : an open field out of the region of the start, the healing center of the village
 # of the start, an open block by the start
@@ -10,7 +10,11 @@ S = spots.load()
 PLACE = spots.at(S["place"])
 ROOM = (S["room"], 11, 8)
 VILLAGE = spots.at(S["village"])
-FIRE, BIRD, SPARK, GROUND = 4, 16, 25, 27
+# The species the cases play, by what they are for (tests/species.ini, a pack's own with SAD_PACKS : sadlib.species())
+SP = species()
+FIRE, BIRD, SPARK, GROUND, GRASS, MIND = SP["FIRE"], SP["BIRD"], SP["SPARK"], SP["GROUND"], SP["GRASS"], SP["MIND"]
+FIRE2, FIGHT, ROCK = SP["FIRE2"], SP["FIGHT"], SP["ROCK"]
+RAT, RAT2, SPLASHER, STURDY, CLAWS, BATTERY = SP["RAT"], SP["RAT2"], SP["SPLASHER"], SP["STURDY"], SP["CLAWS"], SP["BATTERY"]
 
 
 def _num(g, code):

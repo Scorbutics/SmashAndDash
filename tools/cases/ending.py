@@ -3,7 +3,7 @@ ground ; the scraper lifts their paint, a fragment of the fresco of the ancients
 import subprocess
 
 import spots
-from caselib import _num, _quiet, _scene, _team, _warp, ROOM, S
+from caselib import SP, SPARK, _num, _quiet, _scene, _team, _warp, ROOM, S
 from sadlib import ROOT, Failure
 
 LANTERN, SCRAPER = 18, 47
@@ -112,7 +112,7 @@ def _white(g):
 
 def white(g, t):
     g.speed(10)
-    _team(g, *[25] * 6, level=90)
+    _team(g, *[SPARK] * 6, level=90)
     tower, x, y = _white(g)
     g.eval(f'Bag.remove({SCRAPER}, Bag.count({SCRAPER}))\nDev.reply("")')
     g.set("toit", 0)
@@ -125,16 +125,16 @@ def white(g, t):
     t.shot("sketch")
     # (A warm game keeps its Carnet : the tower opened by a case before stays open, its door is only played closed the first time)
     opened = g.eval(f'Dev.reply((Carnet.claimed("{tower}_foudre"): string))') == "true"
-    fought = _num(g, "Carnet.stage(145)") >= 2
+    fought = _num(g, f"Carnet.stage({SP['STORM_LEGEND']})") >= 2
     if not fought and not opened:
         _use(g, x, y)
         t.check("the master of the storms never fought : closed", bool(t.logs("oiseau des orages")) and _num(g, f'Engine.variable("{tower}_grattee")') == 0)
-        g.eval('Battle.startGraded(145, 20, "ordinary")\nDev.reply("")')
+        g.eval(f'Battle.startGraded({SP["STORM_LEGEND"]}, 20, "ordinary")\nDev.reply("")')
         _quiet(g)
         g.warp(f"w_{x // 40}_{(y + 1) // 40}", x % 40, (y + 1) % 40)
         g.wait(800)
     if not opened:
-        t.check("the master of the storms fought", _num(g, "Carnet.stage(145)") >= 2, _num(g, "Carnet.stage(145)"))
+        t.check("the master of the storms fought", _num(g, f"Carnet.stage({SP['STORM_LEGEND']})") >= 2, _num(g, f"Carnet.stage({SP['STORM_LEGEND']})"))
         _use(g, x, y)
         t.check("no scraper : closed", bool(t.logs("Une lame pourrait")) and _num(g, f'Engine.variable("{tower}_grattee")') == 0)
         g.eval(f'Bag.add({SCRAPER}, 1)\nDev.reply("")')
@@ -153,9 +153,9 @@ def white(g, t):
     g.eval("Dev.reply(Walker.to(8, 6))", timeout=120)
     g.wait(1500)
     _quiet(g)
-    t.check("Mewtwo, fought", _num(g, "Carnet.stage(150)") >= 2 and bool(t.logs("Battle : ")), _num(g, "Carnet.stage(150)"))
+    t.check("Mewtwo, fought", _num(g, f"Carnet.stage({SP['WHITE_BEING']})") >= 2 and bool(t.logs("Battle : ")), _num(g, f"Carnet.stage({SP['WHITE_BEING']})"))
     t.check("its battle, the white music (Battle.music)", bool(t.logs("Battle : its music, white")))
-    t.check("Mew, on the last page", g.eval('Dev.reply((Carnet.claimed("mew"): string))') == "true" and _num(g, "Carnet.stage(151)") >= 1)
+    t.check("Mew, on the last page", g.eval('Dev.reply((Carnet.claimed("mew"): string))') == "true" and _num(g, f"Carnet.stage({SP['LAST_PAGE']})") >= 1)
     # (Its reward undone : the borders drawn on would open every crossing of the cases after this one in this game)
     g.set("bords_dessines", 0)
 

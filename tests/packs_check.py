@@ -3,6 +3,7 @@
 played over the base and the packs it requires (requires=, in their order), the last on top :
 
 - each species it adds names skills that one of those layers has (Data/Skills/<key>.ini) : its own, the base's, a required pack's ;
+  but those it says the game leaves out (pack.ini unplayed=<keys> : the game skips a skill with no file, as the baseline did) ;
 - each skill it has shows a picture one of those layers has (Sprites/Fight/<id>.png, its [Description] id) ;
 - a picture of skill it adds itself (Sprites/Fight/<id>.png in its folder) is one of its ids (sprites=) ;
 - a skill it adds (a key no layer under it has) shows one of its own pictures, or one of a layer under it ;
@@ -59,6 +60,7 @@ class Pack:
         self.species = ranges(section.get("species", ""))
         self.sprites = ranges(section.get("sprites", ""))
         self.requires = [r.strip() for r in section.get("requires", "").split(",") if r.strip()]
+        self.unplayed = {u.strip() for u in section.get("unplayed", "").split(",") if u.strip()}
 
     def path(self, relative):
         return os.path.join(self.root, relative)
@@ -111,6 +113,8 @@ def check(pack, base, found):
             if key.endswith("_level"):
                 continue
             relative = value.strip().lstrip("./")
+            if os.path.basename(relative)[:-4] in pack.unplayed:
+                continue
             if not has(layers, relative):
                 problems.append(f"{pack.id} : the species {name} names the skill {value.strip()}, which none of {[l.id for l in layers]} has")
     # Its skills : their pictures

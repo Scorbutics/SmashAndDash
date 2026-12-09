@@ -2,12 +2,12 @@
 the ability (a note in the Carnet, nothing broken), then with the hammer but no Combat nor Roche (nothing), then with both : broken for good, its
 hollow open, what it hid taken once. Where the generator puts them (on the faces of cliffs) : the chunks of a run, Levels/boulder.miniska events ;
 the small dungeon that gives the hammer : tools/dungeon-put forge:<seed> --small."""
-from caselib import PLACE, _quiet, _scene
+from caselib import FIGHT, GRASS, PLACE, _quiet, _scene
 
 SEEDS = 1
 Hammer = 49
-# (Machoc : a Combat ; Bulbizarre : neither)
-COMBAT, OTHER = 66, 1
+# (Blairaud : a fight ; Pousseau : neither)
+COMBAT, OTHER = FIGHT, GRASS
 
 
 def _team(g, species):
@@ -66,7 +66,8 @@ def home(g, t):
     cx, cy = (int(v) for v in PLACE[0].split("_")[1:3])
     x, y = cx * 40 + PLACE[1] - 6, cy * 40 + PLACE[2] - 4
     g.eval(f'Engine.setVariable("rocher_{x}_{y}", 1)\nEngine.setVariable("home_{x}_{y}", 0)\nDev.reply("")')
-    rare = {74, 95, 50, 111}
+    from sadlib import roles
+    rare = set(roles()["HOME_BOULDER"])
 
     def there():
         lines = g.eval('w = Battle.wild()\nout = ""\nw | (line) do\nout = out + line + ";"\nend\nDev.reply(out)').split(";")

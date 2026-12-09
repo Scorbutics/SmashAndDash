@@ -2,7 +2,7 @@
 import re
 
 import spots
-from caselib import _place, PLACE, ROOM, FIRE, BIRD, SPARK, GROUND, _num, _list, _quiet, _wait, _until, _team, _scene, S, VILLAGE  # noqa: E402
+from caselib import RAT, _place, PLACE, ROOM, FIRE, BIRD, SPARK, GROUND, _num, _list, _quiet, _wait, _until, _team, _scene, S, VILLAGE  # noqa: E402
 
 
 def setup(g, t):
@@ -317,7 +317,7 @@ def walk(g, t):
 def fight(g, t):
     """A fight under it : the lightning falls on its arena, on the fighters, never a K.O. ; its fog, its rain, the painted world stay (the picture)."""
     _place(g, 4)
-    g.eval('Engine.script("./tools/agent/battle.miniska", ["19", "64"])\nDev.reply("")')
+    g.eval(f'Engine.script("./tools/agent/battle.miniska", ["{RAT}", "64"])\nDev.reply("")')
     for _ in range(80):
         g.wait(100)
         if g.talking():

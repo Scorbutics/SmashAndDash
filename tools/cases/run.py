@@ -1,7 +1,7 @@
 """The run (WorldState::trainerRuns) : earned at the first Croquis, then always (a new region, little painted, too). Running is loud
 (Data/Battle/encounters heard, WorldState::heardFar) : in a zone well above the team, the wild chromis see a running trainer from farther."""
 import spots
-from caselib import ROOM, _num, _quiet, _scene, _team, S
+from caselib import RAT, ROOM, _num, _quiet, _scene, _team, S
 
 SEEDS = 1
 
@@ -32,7 +32,7 @@ def regions(g, t):
 
 def loud(g, t):
     """A team far below its zone, the trainer running there : heard from farther (the log of WorldState::refreshHeard) ; walking : not."""
-    _team(g, 19, level=2)
+    _team(g, RAT, level=2)
     g.warp(*spots.at(S["farther"]))
     g.wait(800)
     _scene(g, t.seed, quiet=True)

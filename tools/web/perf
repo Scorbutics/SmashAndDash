@@ -17,6 +17,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from sadlib import species  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SADWEB = os.path.join(ROOT, "tools/web/sad-web")
 
@@ -163,7 +166,7 @@ def region(run):
 
 
 def clash(run):
-    skalang(run, 'Party.setLevel(0, 40)\nEngine.script("./tools/agent/battle.miniska", ["19", "30"])\nDev.reply("")')
+    skalang(run, f'Party.setLevel(0, 40)\nEngine.script("./tools/agent/battle.miniska", ["{species()["RAT"]}", "30"])\nDev.reply("")')
     time.sleep(6)
     skalang(run, 'Battle.clash()\nDev.reply("")')
     time.sleep(10)
