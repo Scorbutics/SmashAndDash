@@ -377,7 +377,7 @@ worldgen::Kind worldgen::Infinite::biome(int x, int y) {
 	// (The eternal snow of a peak : the game only, as the peaks ; the kind "snow" of the data)
 	if (m_peaks) {
 		if (const auto* peak = peakOfBlock(x, y); m_snow >= 0 && peak != nullptr && InSnow(*peak, x, y, m_seed)) {
-			return static_cast<Kind>(m_snow);
+			return m_lands && m_kinds->hasVariants() ? m_kinds->variant(static_cast<Kind>(m_snow), m_lands(x, y)) : static_cast<Kind>(m_snow);
 		}
 	}
 	const auto* v = villageOf(x, y);
@@ -416,6 +416,10 @@ worldgen::Kind worldgen::Infinite::baseBiome(int x, int y) {
 				found = true;
 			}
 		}
+	}
+	// (Its variant in its land of the borders)
+	if (m_lands && m_kinds->hasVariants()) {
+		biome = m_kinds->variant(biome, m_lands(gx, gy));
 	}
 	m_base.emplace(key, biome);
 	return biome;

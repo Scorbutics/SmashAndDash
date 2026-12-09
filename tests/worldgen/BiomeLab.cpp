@@ -4,6 +4,10 @@
 //       step blocks ; the sea blue, the base's kinds their colours, a pack's kinds others), the share of each kind ; 1 s
 //   sad_biome_lab test : the file read (its mistakes said with their line), the base's kinds as drawn, the table of the climate ; a pack's
 //       biome (tests/packs/sample : heath) found in worlds, the base's kinds kept (ctest sad_biomes)
+#include <algorithm>
+#include <cctype>
+#include <filesystem>
+#include <memory>
 #include <set>
 #include <sstream>
 #include <array>
@@ -15,6 +19,7 @@
 #include "Base/IO/Assets.h"
 #include "Core/Utils/Png.h"
 #include "Game/Gameplay/World/Generation/Biomes.h"
+#include "Game/Gameplay/World/Borders/Borders.h"
 #include "Game/Gameplay/World/Generation/Files.h"
 #include "Game/Gameplay/World/Generation/Infinite.h"
 #include "Game/Packs/Packs.h"
@@ -52,12 +57,27 @@ namespace {
 
 	int Draw(std::int64_t seed, int blocks, int step, const std::string& out, const std::pair<int, int>* at) {
 		const auto& kinds = BiomeKinds();
+		// The world as the game makes it : its borders (fitted once, kept in build/tmp/biome-lab for these packs), its start, the variants of
+		// the biomes in their lands
+		auto plain = Infinite{ seed };
+		auto packs = std::string{ std::getenv("SAD_PACKS") != nullptr ? std::getenv("SAD_PACKS") : "" };
+		std::replace_if(packs.begin(), packs.end(), [](char c) { return !std::isalnum(static_cast<unsigned char>(c)); }, '_');
+		const auto folder = "build/tmp/biome-lab/" + std::to_string(seed) + "_" + packs;
+		std::filesystem::create_directories(folder);
+		const auto plan = borders::LoadOrFit(folder, plain);
 		auto world = Infinite{ seed };
-		const auto [i, j] = world.start();
-		const auto* v = world.village(i, j);
-		// (Around the first village of the generator, or a block given : the start of a game, w_253_247 in save1, is the one of its valley)
-		const auto cx = at != nullptr ? at->first : v != nullptr ? v->v.center.first : worldgen::Center;
-		const auto cy = at != nullptr ? at->second : v != nullptr ? v->v.center.second : worldgen::Center;
+		auto edges = std::unique_ptr<borders::Borders>{};
+		if (plan) {
+			world.setStart(plan->village);
+			edges = std::make_unique<borders::Borders>(*plan, seed);
+			world.setLands([&edges](int x, int y) {
+				const auto land = edges->landAt(x, y);
+				return land == borders::Land::Paper ? -1 : static_cast<int>(land);
+			});
+		}
+		// (Around the start of the game, or a block given)
+		const auto cx = at != nullptr ? at->first : plan ? plan->start.first : worldgen::Center;
+		const auto cy = at != nullptr ? at->second : plan ? plan->start.second : worldgen::Center;
 		const auto n = blocks / step;
 		auto image = ska::png::RgbImage{ n, n };
 		auto count = std::map<std::string, int>{};
@@ -71,6 +91,11 @@ namespace {
 				auto* p = image.at(x, y);
 				if (world.ocean(bx, by) != Sea::None) {
 					p[0] = 40, p[1] = 80, p[2] = 150;
+					continue;
+				}
+				// (The paper between the lands : grey)
+				if (edges != nullptr && edges->landAt(bx, by) == borders::Land::Paper) {
+					p[0] = p[1] = p[2] = 150;
 					continue;
 				}
 				const auto k = world.biome(bx, by);
@@ -92,7 +117,7 @@ namespace {
 			}
 		}
 		ska::png::WriteFile(out, ska::png::EncodePng(image));
-		std::printf("%s : %d x %d blocks around (%d, %d), a pixel every %d\n", out.c_str(), blocks, blocks, cx, cy, step);
+		std::printf("%s : %d x %d blocks around (%d, %d) (the paper grey), a pixel every %d\n", out.c_str(), blocks, blocks, cx, cy, step);
 		for (auto k = 0; k < kinds.size(); k++) {
 			const auto& b = kinds[static_cast<Kind>(k)];
 			const auto c = count[b.name];
@@ -116,6 +141,20 @@ namespace {
 			many += "[Biome b" + std::to_string(k) + "]\ntiles=t" + std::to_string(k) + "\n";
 		}
 		Expect(ErrorOf(many).find("looks of their own") != std::string::npos, "more looks of packs than the corners hold");
+		// The variants of the lands : of= first, with land=, of a biome before it, one a biome and a land
+		Expect(ErrorOf("[Biome a]\n[Biome b]\nland=racines\nof=a\n").find("biomes.ini:4 : of= is the first key") != std::string::npos, "of= after another key");
+		Expect(ErrorOf("[Biome a]\n[Biome b]\nof=a\n").find("go together") != std::string::npos, "of= without land=");
+		Expect(ErrorOf("[Biome a]\n[Biome b]\nof=z\nland=racines\n").find("biomes.ini:3") != std::string::npos, "of= a biome that is not there");
+		Expect(ErrorOf("[Biome a]\n[Biome b]\nof=a\nland=atlantis\n").find("biomes.ini:4") != std::string::npos, "a land that is not");
+		Expect(ErrorOf("[Biome a]\n[Biome b]\nof=a\nland=forges\n[Biome c]\nof=a\nland=forges\n").find("already the variant") != std::string::npos, "two variants of a biome in a land");
+		{
+			const auto v = Biomes::Parse("[Biome a]\nlook=desert\nlift=0.05\nstart=1\n[Biome b]\nof=a\nland=forges\nroofs=roofg\n");
+			const auto& b = v[1];
+			Expect(b.look == Biome::Desert && b.lift == 0.05 && b.never && !b.start && b.roofs == std::vector<std::string>{ "roofg" } && b.name == "b",
+				"a variant : the keys of its biome, its own over them, never in the climate");
+			Expect(v.variant(0, 2) == 1 && v.variant(0, 1) == 0 && v.variant(0, -1) == 0 && v.variant(1, 2) == 1, "the variant of a biome in its land only");
+			Expect(v.climate(0.5, 0.5) == 0, "a variant not in the table of the climate");
+		}
 		// The base : its kinds the drawn biomes, in their order ; its table of the climate
 		const auto& base = BiomeKinds();
 		Expect(base.size() == BiomeCount, "the base has the four drawn biomes");
@@ -146,7 +185,7 @@ namespace {
 		}
 		const auto heath = over.find("heath");
 		// Its own look : the fifth, its painted tiles over the meadow's ; what it does not paint (the villages), the meadow's
-		Expect(heath >= 0 && over[static_cast<Kind>(heath)].drawn == BiomeCount && over.looks().size() == 1 && over.looks()[0].name == "heath"
+		Expect(heath >= 0 && over[static_cast<Kind>(heath)].drawn == BiomeCount && over.looks().size() == 2 && over.looks()[0].name == "heath" && over.looks()[1].name == "racines"
 			&& over.looks()[0].like == Biome::Meadow, "the heath drawn in its own look, the first of the packs, like a meadow");
 		const auto atlas = LoadAtlas("./Resources/Worldgen");
 		auto painted = std::set<std::string>{};
@@ -190,6 +229,29 @@ namespace {
 			met += found ? 1 : 0;
 		}
 		Expect(met >= 2, "the heath met in worlds (" + std::to_string(met) + " of 4)");
+		// Its meadows of the Racines : in that land only (a land of the game's borders : here the west half), the rest of the world as it was
+		const auto racines = over.find("meadow_racines");
+		Expect(racines >= 0 && over.variant(static_cast<Kind>(Biome::Meadow), 1) == racines, "the sample pack's meadows of the Racines");
+		{
+			auto plain = Infinite{ 7 };
+			auto lands = Infinite{ 7 };
+			lands.setLands([](int x, int) { return x < worldgen::Center ? 1 : 4; });
+			auto inside = 0, outside = 0, wrong = 0;
+			for (auto y = worldgen::Center - 1200; y < worldgen::Center + 1200; y += 16) {
+				for (auto x = worldgen::Center - 1200; x < worldgen::Center + 1200; x += 16) {
+					if (std::abs(x - worldgen::Center) < 64) {
+						continue;
+					}
+					const auto a = plain.biome(x, y);
+					const auto b = lands.biome(x, y);
+					const auto expected = x < worldgen::Center ? over.variant(a, 1) : a;
+					wrong += b == expected ? 0 : 1;
+					inside += x < worldgen::Center && b == racines ? 1 : 0;
+					outside += x >= worldgen::Center && b == racines ? 1 : 0;
+				}
+			}
+			Expect(wrong == 0 && inside > 0 && outside == 0, "the variant in its land only (" + std::to_string(inside) + " blocks, " + std::to_string(wrong) + " wrong)");
+		}
 	}
 }
 

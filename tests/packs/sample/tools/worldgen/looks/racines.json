@@ -1,0 +1,11 @@
+{
+	"like": "meadow",
+	"leaves": ["#7cbf5a", "#3f8a3c", "#24582a"],
+	"grass": ["#86c87a", "#4a9a4c", "#2a6a36"],
+	"conifer": ["#5a9e5a", "#2c6e40", "#18482c"],
+	"shadow": "#3e6e34",
+	"trunk": "#5a3a2a",
+	"ground": { "grass": "#5f9e4a", "path": "#9a6a48" },
+	"tuft": "#3a7030",
+	"bloom": ["#fff4f8", "#f4b8cc", "#c87898"]
+}

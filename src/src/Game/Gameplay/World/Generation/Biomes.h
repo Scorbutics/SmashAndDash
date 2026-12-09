@@ -19,6 +19,9 @@ namespace worldgen {
 	constexpr int MaxLooks = 8;
 	// The looks at a corner of the blocks : MixSteps shares of each
 	using Corner = std::array<std::uint8_t, MaxLooks>;
+	// The lands of the borders a biome may have a variant in (land= ; the order of borders::Land, World/Borders)
+	constexpr int LandCount = 6;
+	constexpr std::array<const char*, LandCount> LandNames{ "pinceaux", "racines", "forges", "marees", "valley", "beyond" };
 
 	// The vegetation of a biome : how much forest, grove, lone trees, tall grass, boulders (NATURE)
 	struct Nature {
@@ -52,6 +55,10 @@ namespace worldgen {
 		std::string line;
 		bool barrels = false;
 		bool start = false;
+		// A variant in a land of the borders : of= the biome it replaces there (its keys copied, of= first), land= the land ; -1 : none. Never
+		// in the table of the climate : the blocks of that biome in that land are of it (Infinite::setLands, the game's borders)
+		int of = -1;
+		int land = -1;
 	};
 
 	class Biomes {
@@ -73,9 +80,15 @@ namespace worldgen {
 			Biome like = Biome::Meadow;
 		};
 		const std::vector<PackLook>& looks() const { return m_looks; }
+		// The kind of a block of the kind "kind" in a land (LandNames ; -1 : out of the lands) : its variant there, else itself
+		Kind variant(Kind kind, int land) const {
+			return land < 0 || land >= LandCount || m_variants.empty() ? kind : static_cast<Kind>(m_variants[static_cast<std::size_t>(kind) * LandCount + static_cast<std::size_t>(land)]);
+		}
+		bool hasVariants() const { return !m_variants.empty(); }
 
 	private:
 		std::vector<PackLook> m_looks;
+		std::vector<Kind> m_variants; // kind * LandCount + land -> kind (empty : no variant)
 		std::vector<BiomeKind> m_kinds;
 		std::vector<Kind> m_table;
 		std::vector<Kind> m_byName;

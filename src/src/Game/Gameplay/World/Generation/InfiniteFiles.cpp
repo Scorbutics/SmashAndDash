@@ -116,6 +116,14 @@ void worldgen::InfiniteWriter::prepare() {
 	if (const auto plan = borders::LoadOrFit(m_folder, *m_plain)) {
 		m_world->setStart(plan->village);
 		m_borders = std::make_unique<borders::Borders>(*plan, m_seed);
+		// (The variants of the biomes in the lands : worldgen::LandNames in the order of borders::Land, the paper none)
+		static_assert(static_cast<int>(borders::Land::Beyond) == LandCount - 1 && static_cast<int>(borders::Land::Pinceaux) == 0, "LandNames : the order of borders::Land");
+		if (BiomeKinds().hasVariants()) {
+			m_world->setLands([edges = m_borders.get()](int x, int y) {
+				const auto land = edges->landAt(x, y);
+				return land == borders::Land::Paper ? -1 : static_cast<int>(land);
+			});
+		}
 	}
 	m_places = dungeon::Places{ *m_plain, m_borders.get() };
 	const auto kept = m_ford.has_value();

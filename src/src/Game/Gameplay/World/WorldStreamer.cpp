@@ -359,6 +359,17 @@ int WorldStreamer::rollOf(const chunks::Coordinates c) const {
 	return static_cast<int>(worldgen::H01(c.x, c.y, *m_seed + 930) * 10000);
 }
 
+int WorldStreamer::lookAt(const int x, const int y) {
+	// (Its biome, or its variant in its land of the borders, as the generator : worldgen::Infinite::setLands)
+	const auto& kinds = worldgen::BiomeKinds();
+	auto kind = m_heights->baseBiome(x, y);
+	if (kinds.hasVariants() && m_borders != nullptr) {
+		const auto land = m_borders->landAt(x, y);
+		kind = kinds.variant(kind, land == borders::Land::Paper ? -1 : static_cast<int>(land));
+	}
+	return static_cast<int>(kinds[kind].look);
+}
+
 int WorldStreamer::biomeAt(const ska::Point<int> block) {
 	if (!m_seed || !m_grid.single.empty() || m_heights == nullptr) {
 		return -1;
@@ -368,7 +379,8 @@ int WorldStreamer::biomeAt(const ska::Point<int> block) {
 	if (peakAt(block.x, block.y) >= 0) {
 		return 2;
 	}
-	return m_heights->continent(block.x, block.y) < 0.4 ? 4 : static_cast<int>(m_heights->baseBiome(block.x, block.y));
+	// (A biome of the data : the drawn biome it is, a pack's heath a meadow ; 4 the sea)
+	return m_heights->continent(block.x, block.y) < 0.4 ? 4 : static_cast<int>(lookAt(block.x, block.y));
 }
 
 chunks::MapGround WorldStreamer::groundAt(const int x, const int y) {
@@ -389,7 +401,7 @@ chunks::MapGround WorldStreamer::groundAt(const int x, const int y) {
 		if (height < 0.40) {
 			return height >= 0.355 && plan.continent(x, y) > 0.6 ? chunks::MapGround::Shallow : chunks::MapGround::Sea;
 		}
-		return static_cast<chunks::MapGround>(plan.baseBiome(x, y));
+		return static_cast<chunks::MapGround>(worldgen::BiomeKinds()[plan.baseBiome(x, y)].look);
 	}
 	if (m_heights->continent(x, y) < 0.4) {
 		return chunks::MapGround::Sea;
@@ -400,7 +412,7 @@ chunks::MapGround WorldStreamer::groundAt(const int x, const int y) {
 	case chunks::Depth::Shallow:
 		return chunks::MapGround::Shallow;
 	default:
-		return static_cast<chunks::MapGround>(m_heights->baseBiome(x, y));
+		return static_cast<chunks::MapGround>(lookAt(x, y));
 	}
 }
 

@@ -123,6 +123,10 @@ namespace worldgen {
 		// 0 none there, 1 its island, 2 its water, 3 the flat ground around (a moat or the lake)
 		int moat(int x, int y);
 		const std::optional<Block>& moatOf(int rx, int ry);
+		// The land of the borders of a block (LandNames, -1 none : World/Borders, the game only) : the variants of the biomes there
+		// (Biomes::variant ; none in the data : not asked). Before anything is asked of the world
+		using LandOf = std::function<int(int x, int y)>;
+		void setLands(LandOf lands) { m_lands = std::move(lands); m_base.clear(); m_villages.clear(); m_roads.clear(); m_cellRoads.clear(); m_nearest.clear(); }
 		// The blocks of water that are sand (World/Dungeon/Ford : the game only)
 		void setFord(std::unordered_set<std::uint64_t> blocks) { m_ford = std::move(blocks); }
 
@@ -197,6 +201,7 @@ namespace worldgen {
 		Moats m_moats;
 		std::map<Cell2, std::optional<Block>> m_moat;
 		Peaks m_peaks;
+		LandOf m_lands;
 		std::map<Cell2, std::optional<Peak>> m_peak;
 		std::optional<Pond> m_lake;
 		std::optional<Cell2> m_start;

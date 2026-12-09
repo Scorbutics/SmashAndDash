@@ -65,8 +65,19 @@ namespace {
 		throw std::invalid_argument{ "\"" + name + "\" is not a drawn biome (meadow, autumn, snow, desert)" };
 	}
 
+	int LandNamed(const std::string& name) {
+		for (auto l = 0; l < worldgen::LandCount; l++) {
+			if (name == worldgen::LandNames[static_cast<std::size_t>(l)]) {
+				return l;
+			}
+		}
+		throw std::invalid_argument{ "\"" + name + "\" is not a land (pinceaux, racines, forges, marees, valley, beyond)" };
+	}
+
 	void Set(worldgen::BiomeKind& kind, const std::string& key, const std::string& value) {
-		if (key == "look") {
+		if (key == "land") {
+			kind.land = LandNamed(value);
+		} else if (key == "look") {
 			kind.look = Look(value);
 		} else if (key == "tiles") {
 			kind.tiles = value;
@@ -125,6 +136,8 @@ worldgen::Biomes worldgen::Biomes::Parse(const std::string& text) {
 	auto line = std::string{};
 	auto number = 0;
 	BiomeKind* current = nullptr;
+	// (A section just opened : of= may come, its first key)
+	auto fresh = false;
 	while (std::getline(in, line)) {
 		number++;
 		line = Trim(line);
@@ -149,14 +162,36 @@ worldgen::Biomes worldgen::Biomes::Parse(const std::string& text) {
 					out.m_kinds.push_back(BiomeKind{});
 					current = &out.m_kinds.back();
 					current->name = id;
+					fresh = true;
+					continue;
 				}
+				fresh = false;
 				continue;
 			}
 			const auto equal = line.find('=');
 			if (equal == std::string::npos || current == nullptr) {
 				throw std::invalid_argument{ current == nullptr ? "a key before any [Biome <name>]" : "key=value expected" };
 			}
-			Set(*current, Trim(line.substr(0, equal)), Trim(line.substr(equal + 1)));
+			const auto key = Trim(line.substr(0, equal));
+			const auto value = Trim(line.substr(equal + 1));
+			if (key == "of") {
+				// A variant : the keys of the biome it replaces, then its own
+				const auto base = out.find(value);
+				if (!fresh) {
+					throw std::invalid_argument{ "of= is the first key of a new biome" };
+				}
+				if (base < 0 || out.m_kinds[static_cast<std::size_t>(base)].of >= 0) {
+					throw std::invalid_argument{ "of=" + value + " : no such biome before it (a variant of a biome, not of a variant)" };
+				}
+				const auto name = current->name;
+				*current = out.m_kinds[static_cast<std::size_t>(base)];
+				current->name = name;
+				current->of = base;
+				current->start = false;
+			} else {
+				Set(*current, key, value);
+			}
+			fresh = false;
 		} catch (const std::exception& e) {
 			throw std::runtime_error{ "biomes.ini:" + std::to_string(number) + " : " + e.what() };
 		}
@@ -181,6 +216,28 @@ worldgen::Biomes worldgen::Biomes::Parse(const std::string& text) {
 			throw std::runtime_error{ "biomes.ini : the look " + kind.tiles + " drawn as two biomes (" + kind.name + ")" };
 		}
 		kind.drawn = BiomeCount + static_cast<Look>(found - out.m_looks.begin());
+	}
+	// The variants of the lands : never in the climate, one a biome and a land
+	for (auto k = 0; k < out.size(); k++) {
+		auto& kind = out.m_kinds[static_cast<std::size_t>(k)];
+		if ((kind.of >= 0) != (kind.land >= 0)) {
+			throw std::runtime_error{ "biomes.ini : " + kind.name + " : of= and land= go together (a variant of a biome in a land)" };
+		}
+		if (kind.of < 0) {
+			continue;
+		}
+		kind.never = true;
+		if (out.m_variants.empty()) {
+			out.m_variants.resize(out.m_kinds.size() * LandCount);
+			for (auto b = std::size_t{ 0 }; b < out.m_variants.size(); b++) {
+				out.m_variants[b] = static_cast<Kind>(b / LandCount);
+			}
+		}
+		auto& slot = out.m_variants[static_cast<std::size_t>(kind.of) * LandCount + static_cast<std::size_t>(kind.land)];
+		if (slot != kind.of) {
+			throw std::runtime_error{ "biomes.ini : " + kind.name + " : " + out.m_kinds[slot].name + " is already the variant of " + out.m_kinds[static_cast<std::size_t>(kind.of)].name + " in " + LandNames[static_cast<std::size_t>(kind.land)] };
+		}
+		slot = static_cast<Kind>(k);
 	}
 	for (auto k = 0; k < out.size(); k++) {
 		if (!out.m_kinds[static_cast<std::size_t>(k)].never) {

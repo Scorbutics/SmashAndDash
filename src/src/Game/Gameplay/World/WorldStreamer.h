@@ -93,6 +93,8 @@ public:
 	std::vector<std::string> envoysIn(int left, int top, int right, int bottom);
 	// The biome of a block (worldgen::Biome ; 2 : the snows of a peak ; 4 : the open sea) ; -1 : not an infinite world, or indoors
 	int biomeAt(ska::Point<int> block);
+	// The drawn biome of a block (its kind in its land, worldgen::Biomes::variant ; the look : 0 meadow .. 3 desert)
+	int lookAt(int x, int y);
 	// What a block is on the carnet de route (Chunks/Journey : its biome, the sea, the shallow water), whatever chunk the player is in
 	chunks::MapGround groundAt(int x, int y);
 	// The plan of the infinite world ; none indoors, in another world
