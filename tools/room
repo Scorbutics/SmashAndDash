@@ -13,13 +13,13 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import ROOT, Failure, Game, down, mine, up  # noqa: E402
+from sadlib import ROOT, Failure, Game, down, mine, puzzle_solution, puzzles, up  # noqa: E402
 
-KINDS = ["hedges", "lianas", "tides", "crucible", "mosaic", "circuit", "magnets", "flash", "spark", "charge", "traps"]
-THEMES = ["arbre", "arbre", "grotte", "forge", "atelier", "fleche", "fleche", "fleche", "fleche", "fleche", "arbre"]
-# Where the player stands once it is solved (the block in front of the chest) ; none : the room itself tells it
-GOALS = [(8, 8), (8, 6), (8, 8), None, None, None, None, (8, 8), None, None]
-KEEP = ["cuts", "lianas", "water", "crucible", "mosaic", "circuit", "magnets", "", "spark", "solved"]
+# The puzzles of every pack layer (Data/Dungeons/puzzles/<name>.ini : its test theme, what it keeps, its goal : where the player stands once it is
+# solved, none : the room itself tells it ; how it is played and left), then the traps
+PUZZLES = puzzles()
+KINDS = sorted(PUZZLES) + ["traps"]
+THEMES = {**{name: p["test_theme"] for name, p in PUZZLES.items()}, "traps": "arbre"}
 
 
 def option(name, default=None):
@@ -32,7 +32,7 @@ def lab(game):
     world = glob.glob(f"{game.folder}/Saves/*/World")[0]
     corr = Image.open(f"{ROOT}/Resources/Chipsets/corr.png").convert("RGB")
     tile = lambda t: corr.getpixel((6 + t, 0))
-    for theme in set(THEMES):
+    for theme in set(THEMES.values()):
         name = f"w_{theme}_0_0_0"
         os.makedirs(f"{world}/{name}", exist_ok=True)
         base, middle = Image.new("RGB", (17, 13), tile(0)), Image.new("RGB", (17, 13), (255, 255, 255))
@@ -70,8 +70,7 @@ def warm(k):
 
 def check(game, kind, seed):
     """One puzzle : "" when it works, else what does not."""
-    k = KINDS.index(kind)
-    floor = f"w_{THEMES[k]}_0_0_0"
+    floor = f"w_{THEMES[kind]}_0_0_0"
     if game.where()[2] != floor:
         game.warp(floor, 8, 11)
     else:
@@ -79,7 +78,8 @@ def check(game, kind, seed):
     if kind == "traps":
         return traps(game, seed)
     game.script("tools/agent/traps.miniska", "clear")
-    answer = game.script("tools/agent/puzzle.miniska", k, seed)
+    p = PUZZLES[kind]
+    answer = game.script("tools/agent/puzzle.miniska", kind, seed, *p["things"])
     if answer.startswith("not reloaded"):
         return answer
     for _ in range(40):
@@ -88,43 +88,43 @@ def check(game, kind, seed):
             break
     if "--shot" in sys.argv:
         print("      " + game.shot(f"{kind}_{seed}"))
-    moves = [int(m) for m in game.eval(f'P = import "wd:Levels/puzzle"\nP.solution({k}, {seed}) | (m) do\nDev.reply((m: string))\nend').split()]
+    moves = puzzle_solution(game, kind, seed)
     if not moves:
         return "no solution"
 
     def play(moves):
         for n, m in enumerate(moves):
             # (Solved before its last move : another way to it)
-            if n > 0 and k == 5 and game.variable("essai_solved_0"):
+            if n > 0 and p["early"] and game.variable("essai_solved_0"):
                 return ""
-            side = {0: 2, 1: 3, 2: 0, 3: 1}[m // 10000] if k in (3, 8) else -1
-            before = [game.variable(f"essai_{KEEP[k]}_0"), game.variable("essai_solved_0")]
+            side = {0: 2, 1: 3, 2: 0, 3: 1}[m // 10000] if p["sides"] else -1
+            before = [game.variable(f"essai_{p['keep']}_0"), game.variable("essai_solved_0")]
             answer = game.eval(f"Walker.use({m % 100}, {m % 10000 // 100}, {side})")
             if answer.startswith("no way"):
                 return f"move {n + 1} of {len(moves)} : {answer}"
             for wait in (0, 800):
                 game.wait(wait) if wait else None
-                if [game.variable(f"essai_{KEEP[k]}_0"), game.variable("essai_solved_0")] != before:
+                if [game.variable(f"essai_{p['keep']}_0"), game.variable("essai_solved_0")] != before:
                     break
             else:
                 return f"move {n + 1} of {len(moves)} : nothing happened at {m % 100} {m % 10000 // 100}"
         return ""
-    wrong = flash(game, moves) if k == 7 else charge(game, moves) if k == 9 else play(moves)
+    wrong = flash(game, moves) if p["play"] == "walk" else charge(game, moves) if p["play"] == "carry" else play(moves)
     if wrong:
         return wrong
-    if k == 7:
+    if p["play"] == "walk":
         game.script("tools/agent/traps.miniska", "clear")
-    if GOALS[k] is None:
+    if p["goal"] is None:
         if game.variable("essai_solved_0") != 1:
             return "not solved"
     else:
-        answer = game.eval(f"Walker.to({GOALS[k][0]}, {GOALS[k][1]})")
+        answer = game.eval(f"Walker.to({p['goal'][0]}, {p['goal'][1]})")
         if answer != "arrived":
             return f"the chest : {answer}"
     # And out
-    if k == 1:
+    if p["out"] == "back":
         wrong = play(moves[::-1])
-    elif k == 2:
+    elif p["out"] == "valves":
         wrong = "" if game.eval("Walker.to(8, 11)") == "arrived" else out_by_valves(game)
     if wrong:
         return f"out : {wrong}"
@@ -231,7 +231,7 @@ def main():
         ready = time.time()
         todo = queue.Queue()
         # (By theme : a map less to change)
-        for case in sorted(cases, key=lambda c: THEMES[KINDS.index(c[0])]):
+        for case in sorted(cases, key=lambda c: THEMES[c[0]]):
             todo.put(case)
         failures = []
 

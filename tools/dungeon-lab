@@ -12,7 +12,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import ROOT, Dungeon, Failure, Thing, nothing_to_do  # noqa: E402
+from sadlib import ROOT, Dungeon, Failure, Thing, nothing_to_do, puzzle_room  # noqa: E402
 
 FACTIONS = {"atelier": 0, "arbre": 1, "forge": 2, "grotte": 3, "fleche": 4}
 CLOSING = ("door", "obstacle", "gate", "bossdoor")
@@ -41,7 +41,8 @@ class Data(Dungeon):
                         self.lifts.append((floor, int(rest[2]), int(rest[3])))
                     continue
                 if rest and rest[0] == "room":
-                    self.rooms[rest[5]] = (floor, int(rest[1]), int(rest[2]), int(rest[3]), int(rest[6]))
+                    name, x0, y0, _, room, seed = puzzle_room(script, rest)
+                    self.rooms[room] = (floor, name, x0, y0, seed)
                 elif trigger == "0":
                     self.things.append(Thing(floor, rest))
                 elif trigger == "2" and "teleport" in script:
@@ -59,7 +60,7 @@ class Data(Dungeon):
         self.inner = {}
         for room, (f, kind, x0, y0, _) in self.rooms.items():
             # (The ring around it : x 1 2 14 15, y 2 3 11 ; the lianas one more line)
-            self.inner[room] = {(f, x0 + x, y0 + y) for x in range(3, 14) for y in range(4, 11)} | ({(f, x0 + x, y0 + y) for x in (2, 14) for y in range(4, 11)} if kind == 1 else set())
+            self.inner[room] = {(f, x0 + x, y0 + y) for x in range(3, 14) for y in range(4, 11)} | ({(f, x0 + x, y0 + y) for x in (2, 14) for y in range(4, 11)} if kind == "lianas" else set())
         self.steps, self.results, self.keys, self.sides, self.early = {}, {}, {}, {}, {}
 
     def walkable(self, floor):

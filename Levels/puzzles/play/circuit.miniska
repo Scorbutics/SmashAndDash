@@ -1,0 +1,103 @@
+# Conduits turned until the ink of the source lights the lamp : the room of the puzzle circuit (its rules : Levels/puzzles/circuit.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska,
+# Data/Dungeons/puzzles/circuit.ini)
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Circuit = import "wd:Levels/puzzles/circuit"
+
+# Its sprites
+Conduit = -1021
+Lit = -1027
+Source = -1033
+
+Script = "Levels/puzzles/play/circuit.miniska"
+
+put = function(sprite: int, x: int, y: int, name: string, args: string[]) do
+	Room.stand(sprite, x, y, name, Script, args)
+end
+
+CORNERS = [3, 6, 12, 9]
+
+conduit = function(sides: int, on: bool) : int do
+	k = 0
+	if sides == 5
+		k = 1
+	else if sides != 10
+		CORNERS | (c, i) do
+			if c == sides
+				k = 2 + i
+			end
+		end
+	end
+	if on
+		return Lit - k
+	end
+	return Conduit - k
+end
+
+circuitState = function(dungeon: string, room: string) : int do
+	kept = Engine.variable(dungeon + "_circuit_" + room)
+	if kept == 0
+		return 0
+	end
+	return kept - 1
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	p = Circuit.layout(seed)
+	sides = Circuit.now(p, circuitState(dungeon, room))
+	on = Circuit.lit(sides, p[Circuit.Count])
+	sides | (s, k) do
+		b = Circuit.at(k)
+		put(conduit(s, on.contains(k)), x0 + b % 100, y0 + b / 100, dungeon + "_circuit_" + room + "_" + (k: string), ["use", "conduit", dungeon, room, (k: string), (seed: string)])
+	end
+	put(Source, x0 + 2, y0 + 5 + 2 * p[Circuit.Count], dungeon + "_source_" + room, ["use", "source", dungeon, room])
+	lamp = Room.Lamp
+	if Room.solved(dungeon, room)
+		lamp = Room.LampLit
+	end
+	put(lamp, x0 + 14, y0 + 5 + 2 * p[Circuit.Count + 1], dungeon + "_lamp_" + room, ["use", "lamp", dungeon, room])
+end
+
+turnConduit = function(args: string[]) do
+	if Room.solved(args[2], args[3])
+		return
+	end
+	k = (args[4]: int)
+	p = Circuit.layout((args[5]: int))
+	state = circuitState(args[2], args[3])
+	weight = 1
+	for(i = 0
+	 i < k
+	 i = i + 1) do
+		weight = weight * 4
+	end
+	digit = (state / weight) % 4
+	state = state + weight * ((digit + 1) % 4 - digit)
+	Engine.setVariable(args[2] + "_circuit_" + args[3], state + 1)
+	sides = Circuit.now(p, state)
+	on = Circuit.lit(sides, p[Circuit.Count])
+	sides | (s, i) do
+		Character.setSprite(Engine.entity(args[2] + "_circuit_" + args[3] + "_" + (i: string)), conduit(s, on.contains(i)), false)
+	end
+	if Circuit.done(sides, p[Circuit.Count], p[Circuit.Count + 1])
+		Character.setSprite(Engine.entity(args[2] + "_lamp_" + args[3]), Room.LampLit, false)
+		Map.shake(200, 3)
+		Room.solve(args[2], args[3])
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[1] == "conduit"
+		turnConduit(args)
+	else if args[1] == "source"
+		GameDialog.message("Une bobine ancienne, encore vive. L'encre des conduits voudrait la suivre.")
+	else if args[1] == "lamp"
+		GameDialog.message("Une lampe de verre. Cinq traits sur son pied.")
+	end
+end

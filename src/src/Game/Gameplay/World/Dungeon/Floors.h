@@ -69,9 +69,8 @@ namespace dungeon {
 	// The species of a dungeon : a few of its theme
 	std::vector<int> WildOf(const Place& place, std::uint64_t seed);
 
-	// The puzzle of a room (its treasure, or a fight room that does not close : Levels/puzzle.miniska : 0 the hedges, 1 the lianas, 2 the
-	// tides, 3 the crucible, 4 the mosaic, 5 the circuit, 6 the magnets, 7 the flash, 8 the spark, 9 the charge), -1 : none. Not where
-	// there are stairs : it fills the room
+	// The puzzle of a room (its treasure, or a fight room that does not close) : its index in the puzzles of its theme (Data/Dungeons/puzzles),
+	// -1 : none. Not where there are stairs : it fills the room
 	int RoomPuzzle(const Layout& layout, const Place& place, int room);
 
 	// The tower : the design of the floor of each room (Menu/tower_floor_<k>.png, a picture of the ground, tools/render3d/scenes/tower_floor.js). The guardians, the

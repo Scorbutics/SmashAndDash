@@ -1,0 +1,91 @@
+# A charge carried from the coil to the lamp : the bare floor drinks it, the slabs less (World/Charge) : the room of the puzzle charge (its rules : Levels/puzzles/charge.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska,
+# Data/Dungeons/puzzles/charge.ini)
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Charge = import "wd:Levels/puzzles/charge"
+
+# Its sprites
+Slab = 1053
+ChargeCoil = -1056
+
+Script = "Levels/puzzles/play/charge.miniska"
+
+put = function(sprite: int, x: int, y: int, name: string, args: string[]) do
+	Room.stand(sprite, x, y, name, Script, args)
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	p = Charge.layout(seed)
+	Charge.things(p, 1) | (b) do
+		put(Room.Pillar, x0 + b % 100, y0 + b / 100, dungeon + "_pillar_" + room + "_" + (b: string), ["use", "chargepillar", dungeon, room])
+	end
+	# (A drawing that never springs)
+	Charge.things(p, 2) | (b) do
+		Map.trap(0 - Slab, x0 + b % 100, y0 + b / 100, x0 + b % 100, y0 + b / 100, 100000, 0, 0, 0)
+	end
+	c = Charge.coilAt(p)
+	l = Charge.lampAt(p)
+	put(ChargeCoil, x0 + c % 100, y0 + c / 100, dungeon + "_chargecoil_" + room, ["use", "chargecoil", dungeon, room, (seed: string), (x0: string), (y0: string)])
+	lamp = Room.Lamp
+	if Room.solved(dungeon, room)
+		lamp = Room.LampLit
+	end
+	put(lamp, x0 + l % 100, y0 + l / 100, dungeon + "_lamp_" + room, ["use", "chargelamp", dungeon, room])
+end
+
+takeCharge = function(args: string[]) do
+	if Room.solved(args[2], args[3])
+		GameDialog.message("La bobine ronronne : la lampe est allumée.")
+		return
+	end
+	p = Charge.layout((args[4]: int))
+	blocks = []: int
+	Charge.things(p, 2) | (b) do
+		blocks = blocks + ((args[5]: int) + b % 100)
+		blocks = blocks + ((args[6]: int) + b / 100)
+	end
+	closed = []: int
+	solids = Charge.things(p, 1) + (Charge.coilAt(p) + 0) + (Charge.lampAt(p) + 0)
+	solids | (b) do
+		closed = closed + ((args[5]: int) + b % 100)
+		closed = closed + ((args[6]: int) + b / 100)
+	end
+	if Engine.variable("charge_dite") == 0
+		Engine.setVariable("charge_dite", 1)
+		GameDialog.message("La bobine te confie une charge. Le sol nu la boit, le verre presque pas.")
+	end
+	Map.charge(Charge.budget(p), blocks, closed)
+	Map.shake(90, 1)
+end
+
+lightLamp = function(args: string[]) do
+	if Room.solved(args[2], args[3])
+		return
+	end
+	if Map.charged() <= 0
+		GameDialog.message("Une lampe de verre, éteinte. Il lui faudrait une charge.")
+		return
+	end
+	Map.charge(0, []: int, []: int)
+	Character.setSprite(Engine.entity(args[2] + "_lamp_" + args[3]), Room.LampLit, false)
+	Map.shake(220, 3)
+	Room.solve(args[2], args[3])
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[1] == "chargecoil"
+		takeCharge(args)
+	else if args[1] == "chargelamp"
+		lightLamp(args)
+	else if args[1] == "lost"
+		GameDialog.message("La charge s'éteint dans le sol.")
+	else if args[1] == "chargepillar"
+		GameDialog.message("Un pilier d'ardoise.")
+	end
+end

@@ -1,0 +1,178 @@
+# Slate pillars pushed until the spark jumps from the coil to the lamp ; a lever puts them back : the room of the puzzle spark (its rules : Levels/puzzles/spark.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska,
+# Data/Dungeons/puzzles/spark.ini)
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Spark = import "wd:Levels/puzzles/spark"
+Crucible = import "wd:Levels/puzzles/crucible"
+
+# Its sprites
+SparkCoil = -1048
+Pushed = -1049
+PushedLit = -1050
+Slate = -1051
+SlateLit = -1052
+SparkLamp = -1054
+SparkLampLit = -1055
+
+Script = "Levels/puzzles/play/spark.miniska"
+
+put = function(sprite: int, x: int, y: int, name: string, args: string[]) do
+	Room.stand(sprite, x, y, name, Script, args)
+end
+
+sparkState = function(dungeon: string, room: string) : int do
+	kept = Engine.variable(dungeon + "_spark_" + room)
+	if kept == 0
+		return 0
+	end
+	return kept - 1
+end
+
+sparkName = function(dungeon: string, room: string, k: int) : string do
+	return dungeon + "_spark_" + room + "_" + (k: string)
+end
+
+sparkSprite = function(k: int, lit: bool) : int do
+	if k < Spark.Moving
+		if lit
+			return PushedLit
+		end
+		return Pushed
+	end
+	if lit
+		return SlateLit
+	end
+	return Slate
+end
+
+# Each pillar as the spark comes to it or not
+sparkShow = function(dungeon: string, room: string, cells: int[], coil: int, lamp: int) do
+	on = Spark.reached(cells, coil, lamp)
+	for(k = 0
+	 k < cells.size()
+	 k = k + 1) do
+		e = Engine.entity(sparkName(dungeon, room, k))
+		if Engine.exists(e)
+			Character.setSprite(e, sparkSprite(k, on.contains(k)), false)
+		end
+	end
+	e = Engine.entity(dungeon + "_sparklamp_" + room)
+	if Engine.exists(e) && on.contains(0 - 1)
+		Character.setSprite(e, SparkLampLit, false)
+	end
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	p = Spark.layout(seed)
+	cells = Spark.now(p, sparkState(dungeon, room))
+	coil = p[Spark.Pillars]
+	lamp = p[Spark.Pillars + 1]
+	on = Spark.reached(cells, coil, lamp)
+	cells | (c, k) do
+		b = Crucible.block(c)
+		# (What it needs, in its arguments : drawn once)
+		args = ["use", "spark", dungeon, room, (k: string), (x0: string), (y0: string)]
+		for(i = 0
+		 i < Spark.Pillars + 2
+		 i = i + 1) do
+			args = args + (p[i]: string)
+		end
+		put(sparkSprite(k, on.contains(k)), x0 + b % 100, y0 + b / 100, sparkName(dungeon, room, k), args)
+	end
+	put(SparkCoil, x0 + Spark.CoilX, y0 + Crucible.Top + coil, dungeon + "_sparkcoil_" + room, ["use", "sparkcoil", dungeon, room])
+	sprite = SparkLamp
+	if Room.solved(dungeon, room)
+		sprite = SparkLampLit
+	end
+	put(sprite, x0 + Spark.LampX, y0 + Crucible.Top + lamp, dungeon + "_sparklamp_" + room, ["use", "lamp", dungeon, room])
+	levers = ["use", "unspark", dungeon, room, (x0: string), (y0: string)]
+	for(i = 0
+	 i < Spark.Pillars + 2
+	 i = i + 1) do
+		levers = levers + (p[i]: string)
+	end
+	put(Room.Lever, x0 + 1, y0 + 11, dungeon + "_lever_" + room, levers)
+end
+
+# The layout, from the arguments
+sparkOf = function(args: string[], at: int) : int[] do
+	p = []: int
+	for(i = 0
+	 i < Spark.Pillars + 2
+	 i = i + 1) do
+		p = p + (args[at + i]: int)
+	end
+	return p
+end
+
+pushPillar = function(args: string[]) do
+	k = (args[4]: int)
+	if k >= Spark.Moving
+		GameDialog.message("Un pilier d'ardoise scellé dans le sol. L'étincelle pourrait y sauter.")
+		return
+	end
+	if Room.solved(args[2], args[3])
+		return
+	end
+	x0 = (args[5]: int)
+	y0 = (args[6]: int)
+	p = sparkOf(args, 7)
+	cells = Spark.now(p, sparkState(args[2], args[3]))
+	d = Character.facing(Engine.entity("trainer"))
+	n = Spark.pushed(cells, k, d)
+	e = Engine.entity(sparkName(args[2], args[3], k))
+	b = 0
+	if n >= 0
+		b = Crucible.block(n)
+	end
+	# (Nothing else where it goes : the player's chromis is a drawing, a wild one is not)
+	if n < 0 || Map.blockFree(x0 + b % 100, y0 + b / 100) == false
+		Map.shake(60, 1)
+		return
+	end
+	cells[k] = n
+	Engine.setVariable(args[2] + "_spark_" + args[3], 1 + Spark.state(cells))
+	Character.place(e, x0 + b % 100, y0 + b / 100)
+	Map.shake(90, 1)
+	sparkShow(args[2], args[3], cells, p[Spark.Pillars], p[Spark.Pillars + 1])
+	if Spark.done(cells, p[Spark.Pillars], p[Spark.Pillars + 1])
+		Map.shake(260, 4)
+		Room.solve(args[2], args[3])
+	end
+end
+
+unspark = function(args: string[]) do
+	if Room.solved(args[2], args[3])
+		return
+	end
+	if GameDialog.select("Un levier. Remettre les piliers où ils étaient ?", ["Non", "Oui"]) == 1
+		p = sparkOf(args, 6)
+		cells = Spark.now(p, 0)
+		Engine.setVariable(args[2] + "_spark_" + args[3], 0)
+		for(k = 0
+		 k < Spark.Moving
+		 k = k + 1) do
+			b = Crucible.block(cells[k])
+			Character.place(Engine.entity(sparkName(args[2], args[3], k)), (args[4]: int) + b % 100, (args[5]: int) + b / 100)
+		end
+		sparkShow(args[2], args[3], cells, p[Spark.Pillars], p[Spark.Pillars + 1])
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[1] == "spark"
+		pushPillar(args)
+	else if args[1] == "unspark"
+		unspark(args)
+	else if args[1] == "sparkcoil"
+		GameDialog.message("Une bobine. L'étincelle saute au pilier le plus proche, à moins de trois pas.")
+	else if args[1] == "lamp"
+		GameDialog.message("Une lampe de verre. Cinq traits sur son pied.")
+	end
+end

@@ -1,0 +1,32 @@
+# Pits in the dark, seen in the flash of each turn only : the room of the puzzle flash (its rules : Levels/puzzles/flash.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska,
+# Data/Dungeons/puzzles/flash.ini)
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Flash = import "wd:Levels/puzzles/flash"
+Crucible = import "wd:Levels/puzzles/crucible"
+
+# Its sprites
+Pit = 1042
+
+Script = "Levels/puzzles/play/flash.miniska"
+
+put = function(sprite: int, x: int, y: int, name: string, args: string[]) do
+	Room.stand(sprite, x, y, name, Script, args)
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	Flash.pits(seed) | (k) do
+		b = Crucible.block(k)
+		Map.trap(0 - Pit, x0 + b % 100, y0 + b / 100, x0 + b % 100, y0 + b / 100, Flash.Turn, Flash.Turn + 1, Flash.Light, 0)
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	end
+end

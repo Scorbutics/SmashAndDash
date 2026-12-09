@@ -26,7 +26,7 @@ void Charge::lost() {
 	m_left = 0;
 	SLOG(ska::LogLevel::Info) << "Charge : lost at " << m_at.first << " " << m_at.second;
 	auto context = ska::scripting::ScriptContext{};
-	context.name = "./Levels/puzzle.miniska";
+	context.name = "./Levels/puzzles/play/charge.miniska";
 	m_worldState.getScripts().start(context.name, { "use", "lost" }, context);
 }
 

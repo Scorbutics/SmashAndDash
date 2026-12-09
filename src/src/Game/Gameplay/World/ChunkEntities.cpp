@@ -21,6 +21,21 @@
 #include "Core/ECS/Basics/Script/ScriptSleepComponent.h"
 #include "WildSpawner.h"
 #include "Base/IO/Assets.h"
+#include "Dungeon/Catalog.h"
+
+namespace {
+	// A puzzle's room (Levels/puzzles/play/<name>.miniska) that digs pits (Data/Dungeons/puzzles/<name>.ini : read once)
+	bool PuzzleDigs(const std::string& script) {
+		static const auto puzzles = dungeon::LoadPuzzles("./Data/Dungeons");
+		const auto prefix = std::string{ "Levels/puzzles/play/" };
+		const auto suffix = std::string{ ".miniska" };
+		if (script.size() <= prefix.size() + suffix.size() || script.compare(0, prefix.size(), prefix) != 0) {
+			return false;
+		}
+		const auto found = puzzles.find(script.substr(prefix.size(), script.size() - prefix.size() - suffix.size()));
+		return found != puzzles.end() && found->second.pits;
+	}
+}
 
 namespace {
 	constexpr auto FileName = "/Chunks.txt";
@@ -213,8 +228,9 @@ void ChunkEntities::placeTraps(const std::string& name) {
 		const auto script = parts.front();
 		// (A Croquis : its gaps, its bridges as they are, Levels/croquis_room.miniska)
 		const auto traps = script == "Levels/trap.miniska" || script == "Levels/croquis_room.miniska";
-		// (The flash, the charge : Levels/puzzle.miniska)
-		const auto pits = script == "Levels/puzzle.miniska" && parts.size() > 2 && parts[1] == "room" && (parts[2] == "7" || parts[2] == "9");
+		// (A puzzle that digs pits : the flash, the charge, Data/Dungeons/puzzles pits ; in a world written before, Levels/puzzle.miniska 7 and 9)
+		const auto pits = (script == "Levels/puzzle.miniska" && parts.size() > 2 && parts[1] == "room" && (parts[2] == "7" || parts[2] == "9"))
+			|| (parts.size() > 1 && parts[1] == "room" && PuzzleDigs(script));
 		// (The bottom of the frozen lake : its master asleep there, back after it flew away, Levels/lake.miniska)
 		const auto lake = script == "Levels/lake.miniska" && parts.size() > 1 && parts[1] == "goal";
 		// (A lair : its guardian, there until it is beaten, Levels/lair.miniska)

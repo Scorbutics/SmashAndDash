@@ -81,7 +81,38 @@ namespace {
 	}
 }
 
+std::map<std::string, dungeon::Puzzle> dungeon::LoadPuzzles(const std::string& folder) {
+	auto puzzles = std::map<std::string, Puzzle>{};
+	for (const auto& file : ska::Assets::list(folder + "/puzzles")) {
+		if (file.size() <= 4 || file.compare(file.size() - 4, 4, ".ini") != 0) {
+			continue;
+		}
+		auto puzzle = Puzzle{};
+		puzzle.name = file.substr(0, file.size() - 4);
+		Read(folder + "/puzzles/" + file, [&puzzle](const std::string& key, const std::string& value) {
+			if (key == "spot") {
+				const auto at = Split(value);
+				if (at.size() != 2) {
+					throw std::invalid_argument{ "spot : x, y" };
+				}
+				puzzle.spotX = Number(at[0]);
+				puzzle.spotY = Number(at[1]);
+			} else if (key == "pits") {
+				puzzle.pits = Number(value) != 0;
+			} else if (key == "sealed") {
+				puzzle.sealed = Number(value) != 0;
+			} else if (key != "test_theme" && key != "keep" && key != "goal" && key != "sides" && key != "play" && key != "out" && key != "early" && key != "things") {
+				// (Those : tools/room)
+				throw std::invalid_argument{ "unknown key \"" + key + "\"" };
+			}
+		});
+		puzzles[puzzle.name] = puzzle;
+	}
+	return puzzles;
+}
+
 dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
+	const auto puzzles = LoadPuzzles(folder);
 	auto nests = std::map<std::string, int>{};
 	Read(folder + "/nests.ini", [&nests](const std::string& type, const std::string& species) { nests[type] = Number(species); });
 
@@ -94,7 +125,7 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 		theme.kind = ice ? "glace" : KindOf(faction);
 		theme.nests = nests;
 		const auto path = folder + "/" + theme.kind + ".ini";
-		Read(path, [&theme](const std::string& key, const std::string& value) {
+		Read(path, [&theme, &puzzles](const std::string& key, const std::string& value) {
 			if (key == "name") {
 				theme.name = value;
 			} else if (key == "types") {
@@ -109,10 +140,11 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 				theme.bosses = Guardians(value);
 			} else if (key == "puzzles") {
 				for (const auto& puzzle : Split(value)) {
-					if (PuzzleOf(puzzle) < 0) {
-						throw std::invalid_argument{ "\"" + puzzle + "\" is not a puzzle (Layout.cpp PuzzleOf)" };
+					const auto found = puzzles.find(puzzle);
+					if (found == puzzles.end()) {
+						throw std::invalid_argument{ "\"" + puzzle + "\" is not a puzzle (Data/Dungeons/puzzles/" + puzzle + ".ini)" };
 					}
-					theme.puzzles.push_back(PuzzleOf(puzzle));
+					theme.puzzles.push_back(found->second);
 				}
 			} else if (key == "abilities") {
 				theme.abilities = Split(value);

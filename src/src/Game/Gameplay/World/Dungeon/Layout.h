@@ -67,6 +67,19 @@ namespace dungeon {
 	const char* KindOf(int faction);
 
 	// What a theme asks for : its types of obstacles, its size ; its content is data (Catalog.h)
+	// A puzzle of the rooms (Data/Dungeons/puzzles/<name>.ini, a pack adds its own : the folder is merged) : its rules
+	// Levels/puzzles/<name>.miniska, its room Levels/puzzles/play/<name>.miniska
+	struct Puzzle {
+		std::string name;
+		// Where its chest stands, in the blocks of the room
+		int spotX = 8;
+		int spotY = 7;
+		// It digs pits : kept with its chunk as traps (ChunkEntities)
+		bool pits = false;
+		// Its chest stays sealed until it is solved (Levels/dungeon.miniska chest)
+		bool sealed = false;
+	};
+
 	struct Theme {
 		std::string name;
 		// Its maps w_<kind>_<rx>_<ry>_<floor>, its chipset Resources/Dungeon/<kind>.png, its landmark Menu/landmarks/<kind>.png
@@ -82,8 +95,8 @@ namespace dungeon {
 		// (Drawn from the seed)
 		std::vector<Guardian> champions, bosses;
 		std::vector<std::string> types;
-		// The puzzles of its rooms, one after the other (PuzzleOf)
-		std::vector<int> puzzles;
+		// The puzzles of its rooms, one after the other (Data/Dungeons/puzzles)
+		std::vector<Puzzle> puzzles;
 		// The abilities its masterpiece asks for : the two its land's small dungeons teach (Levels/dungeon.miniska SMALL_TOOLS)
 		std::vector<std::string> abilities;
 		int width = 4;
@@ -91,8 +104,6 @@ namespace dungeon {
 	};
 	// The abilities of the dungeons (Levels/abilities.miniska) and the type of chromis each asks for : its nest ("" : the tool alone)
 	bool IsAbility(const std::string& obstacle);
-	// The puzzle of a room by its name (Levels/puzzle.miniska : its number), -1 : none of that name
-	int PuzzleOf(const std::string& name);
 	// Who clears an obstacle : the type of its nest ("" : nobody needed)
 	std::string HelperOf(const std::string& obstacle);
 	// The faction of a region (the same as Levels/faction.miniska factionOf)

@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <map>
 #include <string>
 #include "Layout.h"
 
@@ -13,4 +14,6 @@ namespace dungeon {
 	};
 	// "folder" : Data/Dungeons. Throws (the file, the line) on a missing file, an unknown or a missing key, a value that cannot be used
 	Catalog LoadCatalog(const std::string& folder);
+	// The puzzles of the rooms (<folder>/puzzles/<name>.ini : those of the base and of the packs), by name
+	std::map<std::string, Puzzle> LoadPuzzles(const std::string& folder);
 }

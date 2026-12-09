@@ -1,0 +1,78 @@
+# Hedges to cut : the shears blunt after a few cuts, their stump makes them new and everything grows again ; flowered thorns resist : the room of the puzzle hedges (its rules : Levels/puzzles/hedges.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska,
+# Data/Dungeons/puzzles/hedges.ini)
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Hedges = import "wd:Levels/puzzles/hedges"
+
+# Its sprites
+Hedge = -962
+Stump = -964
+
+Script = "Levels/puzzles/play/hedges.miniska"
+
+put = function(sprite: int, x: int, y: int, name: string, args: string[]) do
+	Room.stand(sprite, x, y, name, Script, args)
+end
+
+cutName = function(dungeon: string, room: string, k: int) : string do
+	return dungeon + "_cut_" + room + "_" + (k: string)
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	cells = Hedges.layout(seed)
+	budget = (Hedges.budget(cells): string)
+	cells | (cell, k) do
+		x = x0 + Hedges.Left + k % Hedges.Width
+		y = y0 + Hedges.Top + k / Hedges.Width
+		name = cutName(dungeon, room, k)
+		if cell == 2 && (k == Hedges.index(Hedges.ChestX, Hedges.ChestY)) == false
+			put(Room.Thorns, x, y, name, ["use", "thorns", dungeon, room])
+		else if cell == 1 && Engine.variable(name) == 0
+			put(Hedge, x, y, name, ["use", "hedge", dungeon, room, (k: string), budget])
+		end
+	end
+	put(Stump, x0 + Hedges.Stump % 100, y0 + Hedges.Stump / 100, dungeon + "_stump_" + room, ["use", "stump", dungeon, room, budget, (x0: string), (y0: string), (seed: string)])
+end
+
+cut = function(dungeon: string, room: string, k: int, budget: int) do
+	used = Engine.variable(dungeon + "_cuts_" + room)
+	if used >= budget
+		GameDialog.message("Le sécateur est émoussé. Sa souche le rendra comme neuf, et tout repoussera.")
+		return
+	end
+	Engine.setVariable(dungeon + "_cuts_" + room, used + 1)
+	Engine.setVariable(cutName(dungeon, room, k), 1)
+	Room.gone(cutName(dungeon, room, k))
+	Map.shake(90, 1)
+end
+
+regrow = function(dungeon: string, room: string, budget: int, x0: int, y0: int, seed: int) do
+	left = budget - Engine.variable(dungeon + "_cuts_" + room)
+	if GameDialog.select("Le sécateur du jardinier : il reste " + (left: string) + " coupes sur " + (budget: string) + ". Les ronces à fleurs lui résistent.", ["Continuer", "Laisser tout repousser"]) == 1
+		Engine.setVariable(dungeon + "_cuts_" + room, 0)
+		for(k = 0
+		 k < Hedges.Width * Hedges.Height
+		 k = k + 1) do
+			if Engine.variable(cutName(dungeon, room, k)) != 0
+				Engine.setVariable(cutName(dungeon, room, k), 0)
+			end
+		end
+		place(x0, y0, dungeon, room, seed)
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[1] == "hedge"
+		cut(args[2], args[3], (args[4]: int), (args[5]: int))
+	else if args[1] == "stump"
+		regrow(args[2], args[3], (args[4]: int), (args[5]: int), (args[6]: int), (args[7]: int))
+	else if args[1] == "thorns"
+		GameDialog.message("Des ronces à fleurs, dures comme du fer.")
+	end
+end

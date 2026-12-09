@@ -1,0 +1,117 @@
+# A crucible pushed on its rails until it stops, into its mould ; a lever brings it back : the room of the puzzle crucible (its rules : Levels/puzzles/crucible.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska,
+# Data/Dungeons/puzzles/crucible.ini)
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Crucible = import "wd:Levels/puzzles/crucible"
+
+# Its sprites
+CruciblePot = -971
+Mould = -972
+Slag = -973
+
+Script = "Levels/puzzles/play/crucible.miniska"
+
+put = function(sprite: int, x: int, y: int, name: string, args: string[]) do
+	Room.stand(sprite, x, y, name, Script, args)
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	p = Crucible.layout(seed)
+	for(k = 0
+	 k < Crucible.Cells
+	 k = k + 1) do
+		if p[k] == 1
+			b = Crucible.block(k)
+			put(Slag, x0 + b % 100, y0 + b / 100, dungeon + "_slag_" + room + "_" + (k: string), ["use", "slag", dungeon, room])
+		end
+	end
+	a = Crucible.block(p[Crucible.Cells])
+	m = Crucible.block(p[Crucible.Cells + 1])
+	where = [(x0: string), (y0: string), (a: string), (m: string)]
+	put(Mould, x0 + m % 100, y0 + m / 100, dungeon + "_mould_" + room, ["use", "mould", dungeon, room] + where)
+	if Room.solved(dungeon, room) == false
+		put(CruciblePot, x0 + a % 100, y0 + a / 100, dungeon + "_crucible_" + room, ["use", "crucible", dungeon, room] + where)
+	end
+	# (In the corner : the player pushes it from the ring)
+	put(Room.Lever, x0 + 1, y0 + 11, dungeon + "_lever_" + room, ["use", "lever", dungeon, room] + where)
+end
+
+pushed = function(args: string[]) do
+	pot = Engine.entity(args[2] + "_crucible_" + args[3])
+	x0 = (args[4]: int)
+	y0 = (args[5]: int)
+	mould = (args[7]: int)
+	d = Character.facing(Engine.entity("trainer"))
+	x = Map.blockX(pot) - x0
+	y = Map.blockY(pot) - y0
+	caught = false
+	going = true
+	while going do
+		nx = x + Crucible.DX[d]
+		ny = y + Crucible.DY[d]
+		if nx + 100 * ny == mould
+			caught = true
+			going = false
+			x = nx
+			y = ny
+		else if Crucible.inside(nx - Crucible.Left, ny - Crucible.Top) == false || Map.blockFree(x0 + nx, y0 + ny) == false
+			going = false
+		else
+			x = nx
+			y = ny
+			Character.place(pot, x0 + x, y0 + y)
+			Engine.wait(45)
+		end
+	end
+	Engine.setVariable(args[2] + "_crucible_" + args[3], 1 + x + 100 * y)
+	Map.shake(120, 2)
+	if caught
+		Room.gone(args[2] + "_crucible_" + args[3])
+		Room.solve(args[2], args[3])
+	end
+end
+
+recall = function(args: string[]) do
+	pot = Engine.entity(args[2] + "_crucible_" + args[3])
+	if Engine.exists(pot) == false
+		return
+	end
+	at = (args[6]: int)
+	if GameDialog.select("Un levier sur des rails. Ramener le creuset ?", ["Non", "Oui"]) == 1
+		Character.place(pot, (args[4]: int) + at % 100, (args[5]: int) + at / 100)
+		Engine.setVariable(args[2] + "_crucible_" + args[3], 1 + at)
+	end
+end
+
+# The mould : the crucible between them, the player against it, is what they push
+mould = function(args: string[]) do
+	pot = Engine.entity(args[2] + "_crucible_" + args[3])
+	player = Engine.entity("trainer")
+	if Engine.exists(pot)
+		dx = Map.blockX(pot) - Map.blockX(player)
+		dy = Map.blockY(pot) - Map.blockY(player)
+		if dx * dx + dy * dy <= 1
+			pushed(args)
+			return
+		end
+	end
+	GameDialog.message("Un moule vide, encore chaud. Il attend son creuset.")
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[1] == "crucible"
+		pushed(args)
+	else if args[1] == "lever"
+		recall(args)
+	else if args[1] == "mould"
+		mould(args)
+	else if args[1] == "slag"
+		GameDialog.message("Des scories. Un creuset s'y arrêterait net.")
+	end
+end

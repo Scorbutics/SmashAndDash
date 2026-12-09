@@ -78,7 +78,7 @@ def again(g, t):
     """Back on a floor, its pits and its traps are there as the first time."""
     import re
     import subprocess
-    from sadlib import ROOT, Failure
+    from sadlib import ROOT, Failure, puzzle_solution
     out = subprocess.run([f"{ROOT}/tools/dungeon-put", "fleche:3", "--run", g.run], capture_output=True, text=True).stdout
     m = re.search(r"(w_fleche_\S+) :", out)
     if not m:
@@ -108,25 +108,25 @@ def _puzzle(g, kind):
     import glob
     import re
     import subprocess
-    from sadlib import ROOT, Failure
+    from sadlib import ROOT, Failure, puzzle_solution
     for seed in range(3, 14):
         out = subprocess.run([f"{ROOT}/tools/dungeon-put", f"fleche:{seed}", "--run", g.run], capture_output=True, text=True).stdout
         name = re.search(r"(w_fleche_\S+) :", out).group(1)
         for path in sorted(glob.glob(f"{g.folder}/Saves/save1/World/{name}_?/{name}_?E.txt")):
-            m = re.search(rf"puzzle.miniska, room, {kind}, (\d+), (\d+), \S+, (\d+), (\d+)", open(path).read())
+            m = re.search(rf"puzzles/play/{kind}.miniska, room, (\d+), (\d+), \S+, (\d+), (\d+)", open(path).read())
             if m:
                 floor = path.split("/")[-2]
                 g.speed(10)
                 g.warp(floor, int(m.group(1)) + 8, int(m.group(2)) + 11)
                 g.wait(400)
-                moves = [int(v) for v in g.eval(f'P = import "wd:Levels/puzzle"\nP.solution({kind}, {m.group(4)}) | (m) do\nDev.reply((m: string))\nend').split()]
+                moves = puzzle_solution(g, kind, int(m.group(4)))
                 return floor, int(m.group(1)), int(m.group(2)), name, m.group(3), moves
     raise Failure(f"no tower with the puzzle {kind}")
 
 
 def spark(g, t):
     """Its pillars are where they were left, its spark too ; the lever puts them back ; solved, for good."""
-    floor, x, y, name, room, moves = _puzzle(g, 8)
+    floor, x, y, name, room, moves = _puzzle(g, "spark")
     sides = {0: 2, 1: 3, 2: 0, 3: 1}
 
     def push(m):
@@ -167,7 +167,7 @@ def spark(g, t):
 
 def charge(g, t):
     """Too far, it is lost ; on another map, gone ; by its way, the lamp."""
-    floor, x, y, name, room, moves = _puzzle(g, 9)
+    floor, x, y, name, room, moves = _puzzle(g, "charge")
     spot = lambda m: (x + m % 100, y + m // 100)
 
     def take():

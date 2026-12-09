@@ -1,0 +1,71 @@
+# What the rooms of the puzzles share. A puzzle is three files, found by its name (a pack adds its own) :
+#   Data/Dungeons/puzzles/<name>.ini    where its chest stands, whether it digs pits, its chest sealed until it is solved (the dungeon generator) ;
+#                                       how tools/room plays it
+#   Levels/puzzles/<name>.miniska       its rules, pure : layout(seed), solution(seed) (the blocks to touch, x + 100 y, + 10000 * the side
+#                                       pushed from when its .ini says sides=1), run headless by the tools and the tests
+#   Levels/puzzles/play/<name>.miniska  its room : run(["room", x0, y0, dungeon, room, seed]) the first time its floor is loaded (x0 y0 : the
+#                                       first block of the room), run(["use", what, dungeon, room, ...]) when the player talks to what it put there
+# What is done of it : game variables <dungeon>_<what>_<room>... ; solved : <dungeon>_solved_<room> (Levels/dungeon.miniska : its chest)
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+
+# The sprites several puzzles use : thorns, a lever, a pillar, a lamp dark then lit
+Thorns = -963
+Lever = -974
+Pillar = -1043
+Lamp = -1034
+LampLit = -1035
+
+# A character of the puzzle, its script the room of the puzzle ("script"), once
+stand = function(sprite: int, x: int, y: int, name: string, script: string, args: string[]) do
+	if Engine.exists(Engine.entity(name))
+		return
+	end
+	Character.anchor(Character.addCharacter(sprite, x, y, name, script, args))
+end
+
+gone = function(name: string) do
+	entity = Engine.entity(name)
+	if Engine.exists(entity)
+		Character.remove(entity)
+	end
+end
+
+# The puzzle of a room solved : its chest opens (Levels/dungeon.miniska)
+solved = function(dungeon: string, room: string) : bool do
+	return Engine.variable(dungeon + "_solved_" + room) != 0
+end
+
+solve = function(dungeon: string, room: string) do
+	Engine.setVariable(dungeon + "_solved_" + room, 1)
+	GameDialog.message("Quelque chose se déverrouille dans la pièce !")
+end
+
+# A small dungeon of a land (World/Dungeon/DungeonFiles : w_<kind>_petit_<land><which>)
+small = function(dungeon: string) : bool do
+	word = "_petit_"
+	for(i = 0
+	 i + word.size() <= dungeon.size()
+	 i = i + 1) do
+		same = true
+		for(j = 0
+		 j < word.size()
+		 j = j + 1) do
+			if dungeon[i + j] != word[j]
+				same = false
+			end
+		end
+		if same
+			return true
+		end
+	end
+	return false
+end
+
+# Placed (for the tools : tools/room, tools/agent/puzzle.miniska, the dungeon "essai")
+placed = function(dungeon: string) do
+	if dungeon == "essai"
+		Engine.setVariable("essai_placed", 1)
+	end
+end

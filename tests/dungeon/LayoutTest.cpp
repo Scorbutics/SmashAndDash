@@ -66,7 +66,7 @@ static void CheckErrors() {
 	const auto folder = std::filesystem::temp_directory_path() / "sad_dungeon_data";
 	const auto fails = [&folder](const std::string& file, const std::string& more, const std::string& expected) {
 		std::filesystem::remove_all(folder);
-		std::filesystem::copy(SAD_DUNGEONS, folder);
+		std::filesystem::copy(SAD_DUNGEONS, folder, std::filesystem::copy_options::recursive);
 		std::ofstream{ folder / file, std::ios::app } << more;
 		auto error = std::string{};
 		try {
@@ -79,9 +79,10 @@ static void CheckErrors() {
 	fails("forge.ini", "wlid=3\n", "unknown key");
 	fails("forge.ini", "wild=3\n", "a second time");
 	fails("nests.ini", "Glace=abc\n", "is not a number");
+	fails("puzzles/tides.ini", "sopt=3, 4\n", "unknown key");
 	// A puzzle mistyped
 	std::filesystem::remove_all(folder);
-	std::filesystem::copy(SAD_DUNGEONS, folder);
+	std::filesystem::copy(SAD_DUNGEONS, folder, std::filesystem::copy_options::recursive);
 	auto forge = std::stringstream{};
 	forge << std::ifstream{ folder / "forge.ini" }.rdbuf();
 	auto text = forge.str();

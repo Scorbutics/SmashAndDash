@@ -87,7 +87,7 @@ layout = function(seed: int) : int do
 	return state
 end
 
-# The notes of the model in the small dungeons of the lands (Levels/puzzle.miniska : one more each time it is read ; the masterpieces have
+# The notes of the model in the small dungeons of the lands (Levels/puzzles/play/mosaic.miniska : one more each time it is read ; the masterpieces have
 # none) : the grammar of the mosaic, each canvas changed alone, then the recipes put together. The recipes they tell, as the canvases
 # touched (0 .. 8, the first row first ; a canvas twice : two touches) : the middle one alone, a side one alone (the one of the top), a
 # corner alone (the one of the top left) ; the others turned. tests/puzzles_test.miniska checks that each changes its canvas only, by one

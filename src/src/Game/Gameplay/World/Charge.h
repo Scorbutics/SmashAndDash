@@ -6,7 +6,7 @@
 class WorldState;
 
 // The charge carried in a room of the tower (Levels/puzzles/charge) : it empties as the player walks, a slab takes 1, the bare floor 3. Lost when it
-// is empty, in a fight, on another map : the script is told (Levels/puzzle.miniska, lost). Its light around the player : Graphic/TowerLight
+// is empty, in a fight, on another map : the script is told (Levels/puzzles/play/charge.miniska, use, lost). Its light around the player : Graphic/TowerLight
 class Charge {
 public:
 	static constexpr int Slab = 1, Bare = 3;

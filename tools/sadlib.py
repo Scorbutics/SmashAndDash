@@ -60,6 +60,52 @@ def data(relative):
     return os.path.join(ROOT, relative)
 
 
+def puzzles():
+    """The puzzles of the rooms (Data/Dungeons/puzzles/<name>.ini, the base's and the packs', the top one first) : name -> its fields
+    (spot, pits, sealed, test_theme, keep, goal : (x, y) or None, sides : bool, play : moves|carry|walk, out : walk|back|valves, early : bool,
+    things : the names of what it places, for tools/agent/puzzle.miniska to clear). What a puzzle is : Levels/puzzles/play/room.miniska."""
+    import configparser
+    found = {}
+    for layer in layers():
+        for path in sorted(glob.glob(os.path.join(layer, "Data/Dungeons/puzzles/*.ini"))):
+            ini = configparser.ConfigParser(interpolation=None, strict=False)
+            ini.read(path, encoding="utf-8")
+            p = ini["Puzzle"]
+            pair = lambda text: tuple(int(v) for v in text.split(",")) if text.strip() else None
+            found[os.path.basename(path)[:-4]] = {"spot": pair(p.get("spot", "")), "pits": p.get("pits", "0") == "1",
+                                                  "sealed": p.get("sealed", "0") == "1", "test_theme": p.get("test_theme", "arbre"),
+                                                  "keep": p.get("keep", "solved"), "goal": pair(p.get("goal", "")), "sides": p.get("sides", "0") == "1",
+                                                  "play": p.get("play", "moves"), "out": p.get("out", "walk"), "early": p.get("early", "0") == "1",
+                                                  "things": [t.strip() for t in p.get("things", "").split(",") if t.strip()]}
+    return found
+
+
+# The numbers of the puzzles in the worlds written before they were named (Levels/puzzle.miniska)
+OLD_PUZZLES = ["hedges", "lianas", "tides", "crucible", "mosaic", "circuit", "magnets", "flash", "spark", "charge"]
+
+
+def puzzle_room(head, rest):
+    """A line of the events that puts a puzzle in a room : (its name, x0, y0, dungeon, room, seed) ; None : another line.
+    Levels/puzzles/play/<name>.miniska, room, x0, y0, dungeon, room, seed ; or, in a world written before, Levels/puzzle.miniska, room, <number>, ..."""
+    if not rest or rest[0] != "room":
+        return None
+    m = re.search(r"Levels/puzzles/play/(\w+)\.miniska$", head)
+    if m and len(rest) >= 6:
+        return m.group(1), int(rest[1]), int(rest[2]), rest[3], rest[4], int(rest[5])
+    if head.endswith("Levels/puzzle.miniska") and len(rest) >= 7:
+        return (OLD_PUZZLES[int(rest[1])] if rest[1].isdigit() else rest[1]), int(rest[2]), int(rest[3]), rest[4], rest[5], int(rest[6])
+    return None
+
+
+PUZZLE_ROOM = r"Levels/puzzles/play/(\w+)\.miniska, room, (\d+), (\d+), (\S+), (\d+), (\d+)"
+
+
+def puzzle_solution(game, name, seed):
+    """What is to be touched to solve it, in order (the blocks of the room x + 100 y, + 10000 * the side when its .ini says sides=1) :
+    its rules, Levels/puzzles/<name>.miniska."""
+    return [int(m) for m in game.eval(f'P = import "wd:Levels/puzzles/{name}"\nP.solution({seed}) | (m) do\nDev.reply((m: string))\nend').split()]
+
+
 def words(text):
     """A text of the data as the game shows it : its words of the lexicon filled ({skill.<key>}, {creature}... : Data/Ui/lexicon.ini, word by
     word across the layers, the top one first)."""
@@ -426,9 +472,10 @@ class Dungeon:
                 # (The traps of a room, the lift and the roof of a tower : nothing to do there)
                 if nothing_to_do(head):
                     continue
-                if rest and rest[0] == "room" and "puzzle.miniska" in head:
-                    # (A puzzle that fills its room : Levels/puzzle.miniska)
-                    self.rooms[rest[5]] = (floor, int(rest[1]), int(rest[2]), int(rest[3]), int(rest[6]))
+                if puzzle_room(head, rest):
+                    # (A puzzle that fills its room : Levels/puzzles/play/<name>.miniska)
+                    name, x0, y0, _, room, seed = puzzle_room(head, rest)
+                    self.rooms[room] = (floor, name, x0, y0, seed)
                 elif trigger == "0":
                     self.things.append(Thing(floor, rest))
                 elif trigger == "2" and "teleport" in line:

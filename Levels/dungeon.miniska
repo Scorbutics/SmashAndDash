@@ -999,9 +999,10 @@ use = function(args: string[]) do
 			GameDialog.message("Le passage est barré, de l'autre côté.")
 		end
 	else if what == "chest"
-		# (args[6] : the puzzle of its room, if it has one ; args[7] : "small", the chest of a room with a puzzle, off the way)
+		# (args[6] : "sealed" until the puzzle of its room is solved, "open" (in a world written before : the number of its puzzle, 3 to 6
+		# sealed) ; args[7] : "small", the chest of a room with a puzzle, off the way)
 		if args.size() > 6
-			if ["3", "4", "5", "6"].contains(args[6]) && solved(args) == false
+			if ["sealed", "3", "4", "5", "6"].contains(args[6]) && solved(args) == false
 				Audio.sound("ui_refuse")
 				GameDialog.message("Le coffre est scellé. Quelque chose dans la pièce doit le retenir.")
 				return

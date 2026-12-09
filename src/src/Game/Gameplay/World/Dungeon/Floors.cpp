@@ -364,13 +364,13 @@ int dungeon::RoomPuzzle(const Layout& layout, const Place& place, const int room
 	for (auto i = 0; i < room; i++) {
 		before += HasPuzzle(layout, i) ? 1 : 0;
 	}
-	const auto& own = place.theme.puzzles;
-	return own[static_cast<std::size_t>((layout.seed / 3 + static_cast<std::uint64_t>(before)) % own.size())];
+	return static_cast<int>((layout.seed / 3 + static_cast<std::uint64_t>(before)) % place.theme.puzzles.size());
 }
 
 std::pair<int, int> dungeon::Spot(const Layout& layout, const Place& place, const int room, const int which) {
 	if (const auto puzzle = RoomPuzzle(layout, place, room); puzzle >= 0) {
-		return puzzle >= 3 && puzzle != 7 ? std::make_pair(13, 2) : std::make_pair(8, puzzle == 1 ? 5 : 7);
+		const auto& kind = place.theme.puzzles[static_cast<std::size_t>(puzzle)];
+		return std::make_pair(kind.spotX, kind.spotY);
 	}
 	switch (layout.rooms[static_cast<std::size_t>(room)].kind) {
 	case RoomKind::Fight:
@@ -684,10 +684,11 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		};
 		const auto level = RoomLevel(layout, place, i);
 		const auto [sx, sy] = Spot(layout, place, i);
-		// A puzzle that fills the room (Levels/puzzle.miniska), its chest
+		// A puzzle that fills the room (Levels/puzzles/play/<name>.miniska), its chest (sealed until it is solved, or not)
 		const auto puzzled = [&](const int puzzle, const std::string& more) {
-			placed("chest", sx, sy, S(puzzle) + more);
-			builder.event(x0 + sx, y0 + sy, 0, "Levels/puzzle.miniska, room, " + S(puzzle) + ", " + S(x0) + ", " + S(y0) + ", " + place.id + ", " + S(i) + ", "
+			const auto& kind = place.theme.puzzles[static_cast<std::size_t>(puzzle)];
+			placed("chest", sx, sy, (kind.sealed ? std::string{ "sealed" } : std::string{ "open" }) + more);
+			builder.event(x0 + sx, y0 + sy, 0, "Levels/puzzles/play/" + kind.name + ".miniska, room, " + S(x0) + ", " + S(y0) + ", " + place.id + ", " + S(i) + ", "
 				+ S(1 + static_cast<int>((layout.seed / 5 + static_cast<std::uint64_t>(i) * 7919) % 100000)));
 		};
 		// (The events read by the script : a room, its lines, the blocks of each)

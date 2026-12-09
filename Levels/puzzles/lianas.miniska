@@ -255,3 +255,13 @@ end
 layout = function(seed: int) : int[] do
 	return draw(Dice.from(SEEDS[seed % SEEDS.size()]))
 end
+
+# What is to be touched to solve it, in order : the lianas to pull (the blocks of the room x + 100 y)
+solution = function(seed: int) : int[] do
+	p = layout(seed)
+	result = []: int
+	pulls(p) | (k) do
+		result = result + PULLS[p[Curtains + k]]
+	end
+	return result
+end

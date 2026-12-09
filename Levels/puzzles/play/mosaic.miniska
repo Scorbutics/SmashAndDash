@@ -1,0 +1,81 @@
+# Canvases that change colour with their neighbours, all of the colour of the model : the room of the puzzle mosaic (its rules : Levels/puzzles/mosaic.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska,
+# Data/Dungeons/puzzles/mosaic.ini)
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Mosaic = import "wd:Levels/puzzles/mosaic"
+
+# Its sprites
+Canvas = -975
+Model = -978
+
+Script = "Levels/puzzles/play/mosaic.miniska"
+
+put = function(sprite: int, x: int, y: int, name: string, args: string[]) do
+	Room.stand(sprite, x, y, name, Script, args)
+end
+
+# The model read : in a small dungeon, one more of its notes each time (Mosaic.NOTES : the grammar of the mosaic), then from the first again
+readModel = function(dungeon: string, room: string) do
+	GameDialog.message("Un modèle. Toutes les toiles de la pièce devraient avoir sa couleur.")
+	if Room.small(dungeon) == false
+		return
+	end
+	read = dungeon + "_mosaic_note_" + room
+	k = Engine.variable(read) % Mosaic.NOTES.size()
+	GameDialog.message(Mosaic.NOTES[k])
+	Engine.setVariable(read, k + 1)
+end
+
+mosaicState = function(dungeon: string, room: string, seed: int) : int do
+	kept = Engine.variable(dungeon + "_mosaic_" + room)
+	if kept == 0
+		return Mosaic.layout(seed)
+	end
+	return kept - 1
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	state = mosaicState(dungeon, room, seed)
+	for(k = 0
+	 k < Mosaic.Canvases
+	 k = k + 1) do
+		b = Mosaic.at(k)
+		put(Canvas - Mosaic.colour(state, k), x0 + b % 100, y0 + b / 100, dungeon + "_mosaic_" + room + "_" + (k: string), ["use", "mosaic", dungeon, room, (k: string), (seed: string)])
+	end
+	put(Model - Mosaic.model(seed), x0 + 2, y0 + 10, dungeon + "_model_" + room, ["use", "model", dungeon, room])
+	if Room.small(dungeon) && Room.solved(dungeon, room) == false
+		Character.mark(Engine.entity(dungeon + "_model_" + room), "?")
+	end
+end
+
+paint = function(args: string[]) do
+	if Room.solved(args[2], args[3])
+		return
+	end
+	seed = (args[5]: int)
+	state = Mosaic.touch(mosaicState(args[2], args[3], seed), (args[4]: int))
+	Engine.setVariable(args[2] + "_mosaic_" + args[3], state + 1)
+	for(k = 0
+	 k < Mosaic.Canvases
+	 k = k + 1) do
+		Character.setSprite(Engine.entity(args[2] + "_mosaic_" + args[3] + "_" + (k: string)), Canvas - Mosaic.colour(state, k), false)
+	end
+	if Mosaic.done(state, Mosaic.model(seed))
+		Character.mark(Engine.entity(args[2] + "_model_" + args[3]), "")
+		Room.solve(args[2], args[3])
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[1] == "mosaic"
+		paint(args)
+	else if args[1] == "model"
+		readModel(args[2], args[3])
+	end
+end

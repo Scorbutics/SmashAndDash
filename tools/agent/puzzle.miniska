@@ -1,6 +1,6 @@
-# A puzzle in the room of a dungeon the player is in, at once : puzzle.miniska <kind : 0 the hedges, 1 the lianas, 2 the tides, 3 the crucible, 4 the mosaic,
-# 5 the circuit, 6 the magnets, 7 the flash, 8 the spark, 9 the charge> <seed>
-# (the scripts edited are read again first ; what the last one placed goes)
+# A puzzle in the room of a dungeon the player is in, at once : puzzle.miniska <name : a Levels/puzzles/play/<name>.miniska of a pack layer ; -1 : the room
+# emptied> <seed> [what...] (the scripts edited are read again first ; what the last one placed goes : the things of the puzzles of the base, and the
+# whats given : the things key of its Data/Dungeons/puzzles/<name>.ini, essai_<what>_0 and essai_<what>_0_<k> removed, the variable essai_<what>_0 at 0)
 Engine = import "bind:ska.engine"
 Dev = import "bind:ska.dev"
 Map = import "bind:game.map"
@@ -33,10 +33,26 @@ run = function(args: string[]) do
 		end
 	end
 	Engine.setVariable("essai_cuts_0", 0)
+	for(n = 2
+	 n < args.size()
+	 n = n + 1) do
+		name = "essai_" + args[n] + "_0"
+		Engine.setVariable(name, 0)
+		if Engine.exists(Engine.entity(name))
+			Character.remove(Engine.entity(name))
+		end
+		for(k = 0
+		 k < 1500
+		 k = k + 1) do
+			if Engine.exists(Engine.entity(name + "_" + (k: string)))
+				Character.remove(Engine.entity(name + "_" + (k: string)))
+			end
+		end
+	end
 	Engine.setVariable("essai_lianas_0", 0)
 	# (-1 : the room emptied, nothing placed)
 	if args[0] == "-1"
 		return
 	end
-	Engine.script("./Levels/puzzle.miniska", ["room", args[0], (x: string), (y: string), "essai", "0", args[1]])
+	Engine.script("./Levels/puzzles/play/" + args[0] + ".miniska", ["room", (x: string), (y: string), "essai", "0", args[1]])
 end

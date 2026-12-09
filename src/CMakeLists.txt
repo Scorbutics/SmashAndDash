@@ -140,17 +140,6 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Data/Craft/recipes.miniska
 	${GAME_ROOT_DIR}/Levels/material.miniska
 	${GAME_ROOT_DIR}/Levels/loot.miniska
-	${GAME_ROOT_DIR}/Levels/puzzles/dice.miniska
-	${GAME_ROOT_DIR}/Levels/puzzles/hedges.miniska
-	${GAME_ROOT_DIR}/Levels/puzzles/lianas.miniska
-	${GAME_ROOT_DIR}/Levels/puzzles/tides.miniska
-	${GAME_ROOT_DIR}/Levels/puzzles/crucible.miniska
-	${GAME_ROOT_DIR}/Levels/puzzles/mosaic.miniska
-	${GAME_ROOT_DIR}/Levels/puzzles/circuit.miniska
-	${GAME_ROOT_DIR}/Levels/puzzles/magnets.miniska
-	${GAME_ROOT_DIR}/Levels/puzzles/spark.miniska
-	${GAME_ROOT_DIR}/Levels/puzzles/charge.miniska
-	${GAME_ROOT_DIR}/Levels/puzzles/flash.miniska
 	${GAME_ROOT_DIR}/Levels/revive.miniska
 	${GAME_ROOT_DIR}/Levels/dialog.miniska
 	${GAME_ROOT_DIR}/Levels/jump_wall.miniska
@@ -190,6 +179,10 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Data/Items/items.miniska
 	${GAME_ROOT_DIR}/Data/Battle/backdrop.miniska
 	${GAME_ROOT_DIR}/Data/World/brush.miniska)
+# The rules of the puzzles of the rooms (Levels/puzzles/<name>.miniska, pure : imported by their room, Levels/puzzles/play/<name>.miniska, and
+# by the tools) and what their rooms share : modules
+file(GLOB PUZZLE_RULES CONFIGURE_DEPENDS ${GAME_ROOT_DIR}/Levels/puzzles/*.miniska)
+list(APPEND GAME_SCRIPT_MODULES ${PUZZLE_RULES} ${GAME_ROOT_DIR}/Levels/puzzles/play/room.miniska)
 file(GLOB_RECURSE GAME_SCRIPTS CONFIGURE_DEPENDS ${GAME_ROOT_DIR}/Levels/*.miniska ${GAME_ROOT_DIR}/Resources/*.miniska)
 # The agent scripts (run by tools/ska-console : tools/agent of the game and of the engine)
 file(GLOB AGENT_SCRIPTS CONFIGURE_DEPENDS ${GAME_ROOT_DIR}/tools/agent/*.miniska ${GAME_ROOT_DIR}/external/ska/tools/agent/*.miniska)

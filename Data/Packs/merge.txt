@@ -4,3 +4,4 @@
 Data/Monsters
 Data/World/spawns.txt
 Data/Battle/spawns.ini
+Data/Dungeons/puzzles

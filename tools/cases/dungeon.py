@@ -59,7 +59,7 @@ def brambles(g, t):
     """The thicket, the lianas : the feet are only where the blocks are open, no gap to slip or to be held in."""
     for seed in range(2 + t.seed, 12 + t.seed):
         _, floors = _put(g, "arbre", seed)
-        found = [(floor, *map(int, m)) for floor, text in floors for m in re.findall(r"puzzle.miniska, room, ([01]), (\d+), (\d+)", text)]
+        found = [(floor, kind, int(x), int(y)) for floor, text in floors for kind, x, y in re.findall(r"puzzles/play/(hedges|lianas).miniska, room, (\d+), (\d+)", text)]
         if found:
             break
     for floor, kind, x0, y0 in found:
