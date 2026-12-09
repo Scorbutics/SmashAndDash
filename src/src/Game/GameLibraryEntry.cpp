@@ -12,6 +12,8 @@
 #include "Core/SDLAssets.h"
 #include "Packs/Packs.h"
 #include "Gameplay/World/Hooks/ScriptHooks.h"
+#include "Scripting/ScriptVM.h"
+#include "Service/ScriptNameBuilder.h"
 
 #if defined(_WIN32)
 #define SKA_GAME_EXPORT extern "C" __declspec(dllexport)
@@ -39,7 +41,10 @@ SKA_GAME_EXPORT void init() {
 	for (const auto& error : errors) {
 		SLOG_STATIC(ska::LogLevel::Error, PacksTag) << "Pack : " << error;
 	}
-	// The hooks of the packs in the regions of the world (Data/World/regions), run by skalang
+	// The hooks of the packs in the regions of the world (Data/World/regions) and the rules of the Etudes, run by skalang : their
+	// standard library is the game's (next to the executable) from the start, not only once the script VM of a save is made (a world
+	// is generated on the title screen ; the web page sends it to the world worker)
+	ska::ScriptNameStandardLibraryPath() = ska::scripting::ScriptVM::DefaultStandardLibraryPath();
 	worldgen::UseScriptHooks();
 	// The game resources are in the game directory, not in the ska "resources" one
 	ska::SDLFont::DEFAULT_FONT_FILE = "Fonts/FiraSans-Medium.ttf";

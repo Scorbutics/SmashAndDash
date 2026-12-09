@@ -168,9 +168,11 @@ placeAt = function(x: int, y: int) : int do return 1 end
 camera = function() : int[] do return [0, 0] end
 # The minutes played (what lies on the ground grows again : Levels/item.miniska)
 played = function() : int do return 0 end
-# The Etudes of the borders : "<crossing> <land a> <land b> <x> <y> <kind>" each (kind : 1 the dam, 2 the kiln, 3 the haunted cave, 4 the gallery,
-# 5 the herbarium, 6 the amphora ; lands : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
+# The Etudes of the borders : "<crossing> <land a> <land b> <x> <y> <kind>" each (kind : the name of its rules, Data/World/etudes/<kind>.miniska :
+# dam, kiln, cave, gallery, herbarium, amphora in the base ; lands : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
 etudes = function() : string[] do return []: string end
+# A text of an Etude : its script's NAME (as the carnet de route names it), HINT (as the people say it) ; Data/World/etudes/<kind>.miniska, "" : none
+etudeText = function(kind: string, what: string) : string do return "" end
 # The level of the zone where the trainer is (its wild chromis : about this level)
 zoneLevel = function() : int do return 5 end
 # The levels more of the wild chromis where the trainer is (outdoors, or the land of its dungeon) : the masterpieces done elsewhere

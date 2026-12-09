@@ -1,0 +1,5 @@
+# The Etudes between two lands (SCRIPTING.md "The Etudes") : "<land a> <land b> <name>" (the lands : 0 the Pinceaux, 1 the Racines, 2 the Forges,
+# 3 the Marees, Data/World/lands.miniska), its rules Data/World/etudes/<name>.miniska (cave : the haunted cave, built in). Read by the generator
+# (World/Borders/Etudes) : the neighbours around the valley meet at their crossing ; the lands that do not touch, on a patch of paper in the
+# Beyond (the second ring). A pair with none : its crossing stays bare paper. Data : a pack replaces this file whole
+ETUDES = ["1 3 dam", "1 2 kiln", "0 2 cave", "0 3 gallery", "0 1 herbarium", "2 3 amphora"]

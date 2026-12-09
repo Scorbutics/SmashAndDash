@@ -276,94 +276,45 @@ borders::EtudePart borders::Borders::etudePart(const int k, const int x, const i
 	return EtudePart::Out;
 }
 
-namespace {
-	// The way through the basin, the ravine of the Racines : a band about 3 blocks wide that wanders across
-	bool Path(const double u, const double t) {
-		return std::abs(u - 1.1 * std::sin(t * 0.6)) < 1.5;
-	}
-
-	// A block of the band of an Etude, out of its crest, on the side of the land "land"
-	borders::EtudeCell EtudeSide(const borders::Etude etude, const borders::Land land, const double u, const double t, const borders::EtudeState& s) {
-		const auto racines = land == borders::Land::Racines;
-		switch (etude) {
-		case borders::Etude::Dam:
-			// The Racines : their lilies, the basin high and in spring ; the Marees : their bed, low (the one of the Racines high) and in summer
-			if (racines) {
-				return (s.done || (s.lever && s.season == 0)) && Path(u, t) ? borders::EtudeCell::Lily : s.lever || s.done ? borders::EtudeCell::Water : borders::EtudeCell::Rocks;
-			}
-			return s.done || (s.lever && s.season == 1) ? borders::EtudeCell::Bed : borders::EtudeCell::Water;
-		case borders::Etude::Kiln:
-			// The Racines : a ravine, the vines grown across it in spring (the kiln lit burns them) ; the Forges : a thicket, burnt by the kiln lit
-			// (painted winter on the crest to light it)
-			if (racines) {
-				return (s.done || (s.season == 0 && !s.lever)) && Path(u, t) ? borders::EtudeCell::Vines : borders::EtudeCell::Ravine;
-			}
-			return s.done || s.lever ? borders::EtudeCell::Ashes : borders::EtudeCell::Thicket;
-		case borders::Etude::Gallery:
-			// The Pinceaux : the water of the gallery, the leaves of the autumn a raft along the way ; the Marees : drained in summer, its bed,
-			// its canvases standing off the way
-			if (land == borders::Land::Pinceaux) {
-				return (s.done || s.season == 2) && Path(u, t) ? borders::EtudeCell::Raft : borders::EtudeCell::Water;
-			}
-			if (!(s.done || s.season == 1)) {
-				return borders::EtudeCell::Water;
-			}
-			return Path(u, t) || (static_cast<int>(std::floor(u)) + static_cast<int>(std::floor(t))) % 2 != 0 ? borders::EtudeCell::Bed : borders::EtudeCell::Canvas;
-		case borders::Etude::Herbarium:
-			// The Racines : a ravine, its vines grown across in spring ; the Pinceaux : water, the raft of the leaves of the autumn
-			if (land == borders::Land::Racines) {
-				return (s.done || s.season == 0) && Path(u, t) ? borders::EtudeCell::Vines : borders::EtudeCell::Ravine;
-			}
-			return (s.done || s.season == 2) && Path(u, t) ? borders::EtudeCell::Raft : borders::EtudeCell::Water;
-		case borders::Etude::Amphora:
-			// The Forges : a chasm, its ice in winter along the way ; the Marees : water, drained in summer
-			if (land == borders::Land::Forges) {
-				return (s.done || s.season == 3) && Path(u, t) ? borders::EtudeCell::Ice : borders::EtudeCell::Chasm;
-			}
-			return s.done || s.season == 1 ? borders::EtudeCell::Bed : borders::EtudeCell::Water;
-		case borders::Etude::Cave:
-			// (Its rock all over the band, its mouths : etudeCell)
-			return borders::EtudeCell::Rock;
-		case borders::Etude::None:
-			break;
-		}
-		return borders::EtudeCell::Out;
-	}
-}
-
 borders::EtudeCell borders::Borders::etudeCell(const int k, const int x, const int y, const EtudeState& state) const {
 	const auto part = etudePart(k, x, y);
 	if (part == EtudePart::Out) {
-		return EtudeCell::Out;
+		return Cells::Out;
 	}
 	const auto& crossing = m_plan.crossings[static_cast<std::size_t>(k)];
 	const auto [u, t] = crossingFrame(k, x + 0.5, y + 0.5);
 	const auto land = t < 0. ? crossing.a : crossing.b;
-	if (EtudeOf(crossing) == Etude::Cave) {
-		// The haunted cave : a rock face across the way, a mouth in it on each side ; before the one of the Forges a chasm (its ice in winter),
-		// over the one of the Pinceaux a curtain of dead leaves (fallen in autumn) ; crossed once : open for good
+	const auto& etude = EtudeOf(crossing);
+	if (IsCave(etude)) {
+		// The haunted cave : a rock face across the way, a mouth in it on each side ; before the one of the higher land (the Forges) a chasm
+		// (its ice in its season : winter), over the one of the other (the Pinceaux) a curtain of dead leaves (fallen in its season : autumn) ;
+		// crossed once : open for good
 		constexpr auto Half = Paper / 2.;
+		const auto high = static_cast<int>(std::max(crossing.a, crossing.b)), low = static_cast<int>(std::min(crossing.a, crossing.b));
+		const auto chasm = static_cast<int>(land) == high;
 		if (part == EtudePart::Landing) {
-			return land != Land::Forges ? EtudeCell::CaveFloor : state.done || state.season == 3 ? EtudeCell::Ice : EtudeCell::Chasm;
+			return !chasm ? Cells::CaveFloor : state.done || state.season == TintOf[static_cast<std::size_t>(high)] ? Cells::Ice : Cells::Chasm;
 		}
 		if (std::abs(u) <= 1.5 && std::abs(t) >= Half - 1.5) {
-			return land == Land::Forges || state.done || state.season == 2 ? EtudeCell::Mouth : EtudeCell::Curtain;
+			return chasm || state.done || state.season == TintOf[static_cast<std::size_t>(low)] ? Cells::Mouth : Cells::Curtain;
 		}
-		return EtudeCell::Rock;
+		return Cells::Rock;
 	}
 	if (part == EtudePart::Landing) {
-		return EtudeCell::Deck;
+		return Cells::Deck;
 	}
-	// The crest across the middle ; each land its side
+	// The crest across the middle ; each land its side, its script's (Data/World/etudes/<name>.miniska cell)
 	// (Ways about 3 blocks wide : a way of 1 or 2 between two waters, the trainer brushes the water all along, the surf stops it)
 	if (std::abs(t) < 1.25) {
-		return EtudeCell::Deck;
+		return Cells::Deck;
 	}
-	// (The dam : its wall on the side of the Marees, below its crest, but for its sluice where the way goes through)
-	if (EtudeOf(crossing) == Etude::Dam && land == Land::Marees && std::abs(t) < 2.25 && !Path(u, t)) {
-		return EtudeCell::DamWall;
+	auto* rules = Rules();
+	if (rules == nullptr) {
+		return Cells::Out;
 	}
-	return EtudeSide(EtudeOf(crossing), land, u, t, state);
+	KindOf(etude);
+	const auto cell = CellNamed(rules->cell(etude, static_cast<int>(land), u, t, state));
+	return cell < 0 ? Cells::Out : cell;
 }
 
 worldgen::Block borders::Borders::etudeSpot(const int k, const double u, const double t) const {

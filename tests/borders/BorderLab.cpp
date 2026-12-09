@@ -6,13 +6,16 @@
 //   sad_border_lab leak <seed> <out.png>           draw with no tint : all that is lit beyond the valley is a leak
 //   sad_border_lab land <seed> <x> <y> <w> <h>      the land of each block of a window (# paper, = crossing, . valley, R F P M, ~ beyond)
 //   sad_border_lab test <first> <last>             check, and fails (exit 1) on a leak, a land unreached, a broken crossing unseen, fewer than 80 % accepted
+//   sad_border_lab etudes-dump <first> <last>      every block of every Etude in each state (the rules of the Etudes changed : the same)
 //   sad_border_lab etudes <first> <last>           the puzzle of each Etude of each world (Borders::etudeCell), on foot from the landing of a side to the
 //                                                  other's : closed as it is found, crossed by changing its season (one of its two, on a landing or its
 //                                                  crest) and its lever (the basin of the dam, the fire of the kiln), open both ways once done ; exit 1 if not
 #include "Game/Packs/Packs.h"
+#include "Game/Gameplay/World/Hooks/ScriptHooks.h"
 #include "Game/Gameplay/World/Generation/Biomes.h"
 #include <algorithm>
 #include <array>
+#include <map>
 #include <optional>
 #include <atomic>
 #include <chrono>
@@ -402,26 +405,7 @@ namespace {
 namespace {
 	// A block of an Etude the trainer walks on (WorldStreamer::stageEtude : its floors, the bed dried ; the water, the walls, the rocks stop)
 	bool Walked(const EtudeCell c) {
-		switch (c) {
-		case EtudeCell::Deck: case EtudeCell::Lily: case EtudeCell::Bed: case EtudeCell::Vines: case EtudeCell::Ashes: case EtudeCell::Raft:
-		case EtudeCell::Ice: case EtudeCell::Mouth: case EtudeCell::CaveFloor:
-			return true;
-		default:
-			return false;
-		}
-	}
-
-	const char* EtudeName(const Etude e) {
-		switch (e) {
-		case Etude::Dam: return "dam";
-		case Etude::Kiln: return "kiln";
-		case Etude::Cave: return "cave";
-		case Etude::Gallery: return "gallery";
-		case Etude::Herbarium: return "herbarium";
-		case Etude::Amphora: return "amphora";
-		case Etude::None: break;
-		}
-		return "none";
+		return CellOf(c).walked();
 	}
 
 	// The window of an Etude (its band, its landings, the ground around them)
@@ -460,7 +444,7 @@ namespace {
 		};
 		const auto walked = [&](const int x, const int y, const EtudeState& s) {
 			const auto cell = b.etudeCell(k, x, y, s);
-			return cell == EtudeCell::Out ? !Ring2(b, k) && b.landAt(x, y) != Land::Paper : Walked(cell);
+			return cell == Cells::Out ? !Ring2(b, k) && b.landAt(x, y) != Land::Paper : Walked(cell);
 		};
 		auto goal = std::vector<bool>(static_cast<std::size_t>(side) * side, false);
 		for (const auto& [x, y] : Sides(b, k, -from)) {
@@ -513,9 +497,9 @@ namespace {
 			auto b = plan ? Borders{ *plan, world.seed() } : Borders{ world };
 			b.addIslands(world);
 			for (auto k = 0; k < static_cast<int>(b.plan().crossings.size()); k++) {
-				const auto e = EtudeOf(b.plan().crossings[static_cast<std::size_t>(k)]);
+				const auto& e = EtudeOf(b.plan().crossings[static_cast<std::size_t>(k)]);
 				// (The haunted cave : crossed through its rooms, World/Dungeon/Cave : sad_dungeon)
-				if (e == Etude::None || e == Etude::Cave) {
+				if (e.empty() || IsCave(e)) {
 					continue;
 				}
 				etudes++;
@@ -539,7 +523,7 @@ namespace {
 				}
 				failures += wrong.empty() ? 0 : 1;
 				const auto& at = b.plan().crossings[static_cast<std::size_t>(k)].at;
-				std::printf("%lld %s %d at (%d, %d) :%s\n", seed, EtudeName(e), k, at.first, at.second, wrong.empty() ? " ok" : wrong.c_str());
+				std::printf("%lld %s %d at (%d, %d) :%s\n", seed, e.c_str(), k, at.first, at.second, wrong.empty() ? " ok" : wrong.c_str());
 			}
 		}
 		std::printf("etudes %d : %d wrong\n", etudes, failures);
@@ -549,6 +533,8 @@ namespace {
 
 int main(int argc, char** argv) {
 	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
+	// (The rules of the Etudes, their pairs : their scripts, Data/World/etudes, from the folder of the game)
+	worldgen::UseScriptHooks();
 	// (SAD_PACKS : their world, laid over the data as the game lays them : their biomes move the lands, the places ; from the folder of the game)
 	if (std::getenv("SAD_PACKS") != nullptr && mode != "test") {
 		auto errors = std::vector<std::string>{};
@@ -693,6 +679,38 @@ int main(int argc, char** argv) {
 		std::printf("all %d\n", all);
 		return 0;
 	}
+	if (mode == "etudes-dump" && argc >= 4) {
+		// Every block of every Etude of each world, in each of its states (the season -1 .. 3, its lever, done) : a line a block, "<seed> <k>
+		// <x> <y> <season> <lever> <done> <cell>" (Borders::etudeCell) ; the same before and after a change of the rules of the Etudes
+		for (auto seed = std::atoll(argv[2]); seed <= std::atoll(argv[3]); seed++) {
+			auto world = worldgen::Infinite{ seed };
+			const auto plan = Fit(world);
+			if (!plan) {
+				continue;
+			}
+			auto b = Borders{ *plan, world.seed() };
+			b.addIslands(world);
+			for (auto k = 0; k < static_cast<int>(b.plan().crossings.size()); k++) {
+				const auto& c = b.plan().crossings[static_cast<std::size_t>(k)];
+				if (EtudeOf(c).empty()) {
+					continue;
+				}
+				for (auto y = c.at.second - 24; y <= c.at.second + 24; y++) {
+					for (auto x = c.at.first - 24; x <= c.at.first + 24; x++) {
+						for (auto season = -1; season < 4; season++) {
+							for (auto flags = 0; flags < 4; flags++) {
+								const auto cell = b.etudeCell(k, x, y, EtudeState{ season, (flags & 1) != 0, (flags & 2) != 0 });
+								if (cell != Cells::Out) {
+									std::printf("%lld %d %d %d %d %d %d %s\n", seed, k, x, y, season, flags & 1, flags >> 1, CellOf(cell).name.c_str());
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		return 0;
+	}
 	if (mode == "etude" && argc >= 8) {
 		// The Etude of the crossing k (Borders::etudeCell), in a state (the season painted, -1 none ; its lever ; done) : . out, = a deck (its
 		// landings, its crest), ~ water, _ a bed, o lilies, r rocks, # the ravine, v vines, t the thicket, , ashes ; the cave : k its rock,
@@ -704,13 +722,21 @@ int main(int argc, char** argv) {
 		const auto k = std::atoi(argv[3]);
 		const auto x0 = std::atoi(argv[4]), y0 = std::atoi(argv[5]), w = std::atoi(argv[6]), h = std::atoi(argv[7]);
 		const auto state = EtudeState{ argc > 8 ? std::atoi(argv[8]) : -1, argc > 9 && std::atoi(argv[9]) != 0, argc > 10 && std::atoi(argv[10]) != 0 };
-		constexpr auto Letters = ".~_or=#vt,kmcxifaCw";
+		// (A letter a cell : the base's, the first letter of the name of another)
+		const auto letter = [](const EtudeCell cell) {
+			static const auto letters = std::map<std::string, char>{ { "out", '.' }, { "water", '~' }, { "bed", '_' }, { "lily", 'o' }, { "rocks", 'r' }, { "deck", '=' },
+				{ "ravine", '#' }, { "vines", 'v' }, { "thicket", 't' }, { "ashes", ',' }, { "rock", 'k' }, { "mouth", 'm' }, { "curtain", 'c' }, { "chasm", 'x' },
+				{ "ice", 'i' }, { "cave_floor", 'f' }, { "raft", 'a' }, { "canvas", 'C' }, { "dam_wall", 'w' } };
+			const auto& name = CellOf(cell).name;
+			const auto found = letters.find(name);
+			return found != letters.end() ? found->second : name.empty() ? '?' : name[0];
+		};
 		for (auto y = y0; y < y0 + h; y++) {
 			auto line = std::string{};
 			for (auto x = x0; x < x0 + w; x++) {
 				const auto cell = b.etudeCell(k, x, y, state);
-				const auto letter = Letters[static_cast<int>(cell)];
-				line += cell != EtudeCell::Out && b.etudePart(k, x, y) == EtudePart::Band && b.landAt(x, y) != Land::Paper ? static_cast<char>(std::toupper(letter)) : letter;
+				const auto shown = letter(cell);
+				line += cell != Cells::Out && b.etudePart(k, x, y) == EtudePart::Band && b.landAt(x, y) != Land::Paper ? static_cast<char>(std::toupper(shown)) : shown;
 			}
 			std::printf("%s\n", line.c_str());
 		}

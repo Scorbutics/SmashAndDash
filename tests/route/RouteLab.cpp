@@ -9,6 +9,7 @@
 //                                               climbed from the edge of its region to its summit (the dabs it takes : the palette does not refill
 //                                               there ; walking, the stairs and the drops cost nothing), its region built as the game builds it
 #include "Game/Packs/Packs.h"
+#include "Game/Gameplay/World/Hooks/ScriptHooks.h"
 #include "Game/Gameplay/World/Generation/Biomes.h"
 #include <algorithm>
 #include <atomic>
@@ -502,6 +503,8 @@ namespace {
 
 int main(int argc, char** argv) {
 	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
+	// (The rules of the Etudes, their pairs : their scripts, Data/World/etudes, from the folder of the game)
+	worldgen::UseScriptHooks();
 	// (SAD_PACKS : their world, laid over the data as the game lays them : their biomes move the lands, the places ; from the folder of the game)
 	if (std::getenv("SAD_PACKS") != nullptr && mode != "test") {
 		auto errors = std::vector<std::string>{};

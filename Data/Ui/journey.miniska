@@ -3,13 +3,12 @@
 # done or not. A kind not named here is not shown.
 Lands = import "wd:Data/World/lands"
 Engine = import "bind:ska.engine"
+Map = import "bind:game.map"
 Carnet = import "bind:game.carnet"
 Envoys = import "wd:Levels/envoys"
 
 # The lands (World/Borders Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
 LANDS = Lands.NAMES
-# The Etudes (borders::Etude : 1 the dam .. 6 the amphora)
-ETUDES = ["", "Le Barrage", "Le Four à charbon", "La Grotte hantée", "La Galerie engloutie", "L'Herbier", "L'Amphore"]
 # The landmarks (<world>/w_<kind>_... .landmark) : their kind, their name, the size of their picture on the map (its proportions :
 # Menu/landmarks/<kind>.png)
 KINDS = ["arbre", "atelier", "forge", "grotte", "fleche", "glace", "poste", "campement", "chateau", "tour", "mine", "champignons", "epave", "serre"]
@@ -120,11 +119,12 @@ mark = function(line: string) : Mark() do
 	end
 	if what == "etude"
 		k = parts[3]
-		kind = (parts[4]: int)
-		if kind <= 0 || kind >= ETUDES.size()
+		# (Its kind : its name, Data/World/etudes/<kind>.miniska NAME)
+		name = Map.etudeText(parts[4], "NAME")
+		if name == ""
 			return Mark(px, py, "", "", "", 0, 0, false)
 		end
-		return Mark(px, py, "etude", ETUDES[kind], "", 0, 0, Engine.variable("etude_" + k + "_fini") != 0)
+		return Mark(px, py, "etude", name, "", 0, 0, Engine.variable("etude_" + k + "_fini") != 0)
 	end
 	if what == "crossing"
 		return Mark(px, py, "crossing", "Passage", "", 0, 0, Engine.variable("passage_" + parts[3]) != 0)

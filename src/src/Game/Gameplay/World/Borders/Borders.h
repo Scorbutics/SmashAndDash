@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include "../Generation/Infinite.h"
+#include "Etudes.h"
 
 // The borders of the painted world (plain C++, the game only : the Python reference does not know them ; tools/border-lab,
 // ctest -R sad_borders). A painting has edges : around the start, the valley ; around it, four lands, one a faction ; between them and
@@ -52,48 +53,23 @@ namespace borders {
 		double param = 0.;
 	};
 
-	// The Etudes : the crossings between two neighbouring lands, a puzzle each (SCRIPTING.md "The Etudes" ; their blocks :
-	// WorldStreamer::stageEtude, their scripts : Levels/etude.miniska and one of their own). The Racines and the Marees : the dam (spring and
-	// summer : Levels/dam.miniska) ; the Racines and the Forges : the charcoal kiln (spring and winter : Levels/kiln.miniska) ; the Pinceaux and
-	// the Forges : the haunted cave (autumn and winter : its rooms, World/Dungeon/Cave) ; the Pinceaux and the Marees : the drowned gallery
-	// (autumn and summer : a raft of leaves on the side of the Pinceaux, its bed drained on the side of the Marees, its canvases standing there)
-	enum class Etude { None, Dam, Kiln, Cave, Gallery, Herbarium, Amphora };
-	inline Etude EtudeOf(const Crossing& c) {
+	// The Etudes : the crossings between two lands, a puzzle each (SCRIPTING.md "The Etudes" ; which one and its rules : World/Borders/Etudes,
+	// Data/World/etudes ; their blocks : WorldStreamer::stageEtude, their scripts : Levels/etude.miniska and one of their own). The base's : the
+	// Racines and the Marees, the dam (spring and summer) ; the Racines and the Forges, the charcoal kiln (spring and winter) ; the Pinceaux and
+	// the Forges, the haunted cave (autumn and winter : its rooms, World/Dungeon/Cave) ; the Pinceaux and the Marees, the drowned gallery (autumn
+	// and summer) ; the second ring (Island : the lands that do not touch), the herbarium (the Pinceaux and the Racines), the amphora (the Forges
+	// and the Marees). Its name, "" : a crossing that is none
+	inline const std::string& EtudeOf(const Crossing& c) {
+		static const auto none = std::string{};
 		const auto a = static_cast<int>(c.a), b = static_cast<int>(c.b);
-		const auto low = std::min(a, b), high = std::max(a, b);
-		if (low == static_cast<int>(Land::Racines)) {
-			return high == static_cast<int>(Land::Marees) ? Etude::Dam : high == static_cast<int>(Land::Forges) ? Etude::Kiln : Etude::None;
-		}
-		// The Pinceaux and the Forges : the haunted cave (winter and autumn : Levels/cave_mouth.miniska, World/Dungeon/Cave) ; the Pinceaux and
-		// the Marees : the drowned gallery (autumn and summer)
-		// The lands that do not touch (the second ring, Island : in the Beyond) : the Pinceaux and the Racines, the herbarium (autumn and
-		// spring) ; the Forges and the Marees, the amphora (winter and summer)
-		if (low == static_cast<int>(Land::Pinceaux)) {
-			return high == static_cast<int>(Land::Forges) ? Etude::Cave : high == static_cast<int>(Land::Marees) ? Etude::Gallery
-				: high == static_cast<int>(Land::Racines) ? Etude::Herbarium : Etude::None;
-		}
-		return low == static_cast<int>(Land::Forges) && high == static_cast<int>(Land::Marees) ? Etude::Amphora : Etude::None;
+		return a < Lands && b < Lands ? EtudeBetween(a, b) : none;
 	}
+	// The haunted cave : built in (its rooms)
+	inline bool IsCave(const std::string& etude) { return etude == "cave"; }
 
 	// Where a block is in an Etude : out of it, its landings (a deck 2 blocks onto each bank), its band (the crest, each land its side)
 	enum class EtudePart { Out, Landing, Band };
 	constexpr double EtudeLanding = 2.;
-	// What a block of an Etude is (WorldStreamer::stageEtude draws it : its floors walked on, its walls)
-	enum class EtudeCell { Out, Water, Bed, Lily, Rocks, Deck, Ravine, Vines, Thicket, Ashes,
-		// The haunted cave : its rock face, its mouths, the curtain of dead leaves over the one of the Pinceaux, the chasm before the one of
-		// the Forges (its ice in winter), the floor before a mouth
-		Rock, Mouth, Curtain, Chasm, Ice, CaveFloor,
-		// The drowned gallery : a raft of fallen leaves on its water, a canvas standing in it
-		Raft, Canvas,
-		// The dam : its wall below its crest on the side of the Marees (its sluice open where the way goes : a wall elsewhere)
-		DamWall };
-	// The state of an Etude : the season painted on its stones (-1 none), its lever (etude_<k> : the dam, the basin of the Racines high ;
-	// the kiln, lit), crossed once (etude_<k>_fini : open for good)
-	struct EtudeState {
-		int season = -1;
-		bool lever = false;
-		bool done = false;
-	};
 	struct Plan {
 		worldgen::Block start;
 		// The village of the start (its cell), how many were tried before it (0 : the first village of the generator)

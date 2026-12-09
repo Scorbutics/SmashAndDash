@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <memory>
 #include <string>
 #include "World/Streaming/ChunkGeneration.h"
@@ -32,5 +33,8 @@ namespace chunks {
 	// generator (Resources, Data/Dungeons)
 	FileBundle WorkerSetup(std::int64_t seed, const std::string& worldPath);
 #endif
+	// The folder of the scripts of the standard library on the page (the math the rules of the Etudes import : std/std.math.miniska sent to
+	// the worker ; defined by who runs the scripts, World/Hooks/ScriptHooks.cpp)
+	std::string WorkerStandardLibrary();
 	std::unique_ptr<worldgen::InfiniteWriter> TakeOver(const std::string& folder);
 }

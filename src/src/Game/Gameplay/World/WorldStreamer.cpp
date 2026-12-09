@@ -668,7 +668,7 @@ bool WorldStreamer::standable(const int x, const int y) const {
 	}
 	// (A crossing that needs more than one tint, between two lands, out of them : paper still ; the Etudes are their own blocks)
 	const auto& crossing = edges->plan().crossings[static_cast<std::size_t>(k)];
-	return OneTint(crossing) || borders::EtudeOf(crossing) != borders::Etude::None;
+	return OneTint(crossing) || !borders::EtudeOf(crossing).empty();
 }
 
 bool WorldStreamer::crossingOpen(const int k) const {

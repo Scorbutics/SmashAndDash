@@ -1,0 +1,19 @@
+# What the Etudes share (Data/World/etudes/<name>.miniska ; SCRIPTING.md "The Etudes") : the numbers of the lands, the way through their band
+Math = import "bind:std.native.math"
+
+# The lands (World/Borders Land, the order of Data/World/lands.miniska)
+Pinceaux = 0
+Racines = 1
+Forges = 2
+Marees = 3
+
+# The seasons (painted on the stones of an Etude : its state's season, -1 none)
+Spring = 0
+Summer = 1
+Autumn = 2
+Winter = 3
+
+# The way through the band : about 3 blocks wide, it wanders across (u along the border, t across it)
+path = function(u: float, t: float) : bool do
+	return Math.absFloat(u - 1.1 * Math.sin(t * 0.6)) < 1.5
+end

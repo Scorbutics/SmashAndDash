@@ -1,12 +1,16 @@
-// The hooks of the regions run by skalang (Generation/Hooks.h) : a VM of their own, with no engine and no native module (a hook is a pure
-// function of its region : it imports at most other scripts, "wd:"), made for each writer (a thread natively, the world worker on the web).
-// Used by the game (Packs), the web worker (WorldWorkerMain), tools/biome-lab : UseScriptHooks.
+// The hooks of the regions (Generation/Hooks.h) and the rules of the Etudes (Borders/Etudes.h) run by skalang : a VM of their own, with no
+// engine and no native module but the mathematics (std.native.math : a hook, a rule is a pure function ; it imports at most other scripts,
+// "wd:"), made for each writer, each thread (a thread natively, the world worker on the web). Used by the game (Packs), the web worker
+// (WorldWorkerMain), the labs : UseScriptHooks.
 #include <algorithm>
+#include <cstdio>
+#include <tuple>
 #include <memory>
 #include <optional>
 #include <map>
 #include <set>
 #include <sstream>
+#include "Config/LoggerConfigLang.h"
 #include "Service/ReservedKeywordsPool.h"
 #include "Service/StatementParser.h"
 #include "Service/SemanticTypeChecker.h"
@@ -26,20 +30,118 @@
 #include "Base/IO/Assets.h"
 #include "Base/IO/Files/FileUtils.h"
 #include "ScriptHooks.h"
+#include "std/module/math.h"
+#include "../Borders/Etudes.h"
+#include "../Chunks/ChunkGenerator.h"
+#include "Service/ScriptNameBuilder.h"
 #include "../Generation/Infinite.h"
 
 namespace {
+	// A VM of its own : the scripts compiled once, their exports called or read
+	class BareScripts {
+	public:
+		BareScripts() :
+			m_parser(m_reservedKeywords),
+			m_typeBuilder(m_parser, m_typeCrosser),
+			m_typeChecker(m_parser, m_typeCrosser),
+			m_generator(m_reservedKeywords),
+			m_interpreter(m_parser, m_generator, m_reservedKeywords),
+			m_modules(m_scriptCache.astCache, m_typeBuilder, m_typeChecker, m_reservedKeywords, m_parser, m_scriptCache, m_interpreter),
+			m_math(m_modules) {
+		}
+
+		// A script, compiled the first time (throws : it does not, the first time ; none after : nullopt)
+		std::optional<std::size_t> compile(const std::string& path) {
+			if (const auto found = m_compiled.find(path); found != m_compiled.end()) {
+				return found->second;
+			}
+			if (m_failed.count(path) > 0) {
+				return std::nullopt;
+			}
+			try {
+				if (!ska::Assets::exists(path)) {
+					throw std::runtime_error{ "no file " + path };
+				}
+				auto file = ska::Assets::stream(path);
+				auto ast = m_parser.subParse(m_scriptCache.astCache, ska::FileUtils::getCanonicalPath(path), file);
+				const auto& generated = m_generator.generate(m_scriptCache, ska::bytecode::ScriptGenerationHelper{ m_scriptCache, *ast });
+				const auto index = generated.id();
+				m_compiled.emplace(path, index);
+				return index;
+			} catch (const std::exception&) {
+				m_failed.insert(path);
+				throw;
+			}
+		}
+
+		// The type of an export, none
+		std::optional<ska::Type> typeOf(const std::size_t index, const std::string& name) {
+			for (const auto& exported : m_scriptCache.getExportedSymbols(index)) {
+				if (exported.has_value() && exported->symbol != nullptr && exported->symbol->name() == name) {
+					return exported->symbol->type();
+				}
+			}
+			return std::nullopt;
+		}
+
+		// A function it exports, called with these arguments : its result
+		ska::NodeValue call(const std::size_t index, const std::string& name, std::vector<ska::NodeValue> arguments) {
+			auto function = m_interpreter.exported(m_executor, index, m_scriptCache, name);
+			auto coroutine = m_interpreter.start(m_executor, m_scriptCache, function, std::move(arguments));
+			if (coroutine.suspended()) {
+				throw std::runtime_error{ name + " cannot wait" };
+			}
+			return coroutine.result();
+		}
+
+		// A value it exports (a variable of the script)
+		ska::NodeValue value(const std::size_t index, const std::string& name) {
+			return m_interpreter.exported(m_executor, index, m_scriptCache, name);
+		}
+
+		static std::string Signature(const ska::Type& type) {
+			auto text = std::stringstream{};
+			text << type;
+			return text.str();
+		}
+
+		// (A string[] : its strings)
+		static std::vector<std::string> Strings(const ska::NodeValue& value, const std::string& what) {
+			if (!value.is<ska::NodeValueArray>()) {
+				throw std::runtime_error{ what + " : not a string[]" };
+			}
+			auto out = std::vector<std::string>{};
+			for (const auto& item : *value.nodeval<ska::NodeValueArray>()) {
+				if (!item.is<ska::StringShared>()) {
+					throw std::runtime_error{ what + " : not a string[]" };
+				}
+				out.push_back(*item.nodeval<ska::StringShared>());
+			}
+			return out;
+		}
+
+	private:
+		ska::ReservedKeywordsPool m_reservedKeywords;
+		ska::TypeCrosser m_typeCrosser;
+		ska::StatementParser m_parser;
+		ska::TypeBuilder m_typeBuilder;
+		ska::SemanticTypeChecker m_typeChecker;
+		ska::bytecode::ScriptCache m_scriptCache;
+		ska::bytecode::Generator m_generator;
+		ska::bytecode::Interpreter m_interpreter;
+		ska::bytecode::Executor m_executor;
+		ska::lang::ModuleConfiguration<ska::bytecode::Interpreter> m_modules;
+		ska::lang::MathModule<ska::bytecode::Interpreter> m_math;
+		std::map<std::string, std::size_t> m_compiled;
+		std::set<std::string> m_failed;
+	};
+
 	// The function a hook exports : place(rx, ry, seed, land, kinds) : string[]
 	constexpr const char* Function = "place";
 
 	class ScriptHooks : public worldgen::RegionHooks {
 	public:
-		ScriptHooks() :
-			m_parser(m_reservedKeywords),
-			m_typeBuilder(m_parser, m_typeCrosser),
-			m_typeChecker(m_parser, m_typeCrosser),
-			m_generator(m_reservedKeywords),
-			m_interpreter(m_parser, m_generator, m_reservedKeywords) {
+		ScriptHooks() {
 			m_folder = worldgen::RegionHooksFolder();
 			auto files = ska::Assets::list(m_folder);
 			std::sort(files.begin(), files.end());
@@ -69,21 +171,9 @@ namespace {
 					}
 					auto arguments = std::vector<ska::NodeValue>{ ska::NodeValue{ static_cast<ska::Integer>(region.rx) }, ska::NodeValue{ static_cast<ska::Integer>(region.ry) },
 						ska::NodeValue{ static_cast<ska::Integer>(region.seed) }, ska::NodeValue{ std::make_shared<std::string>(region.land) }, ska::NodeValue{ ska::NodeValueArray{ kinds } } };
-					auto function = m_interpreter.exported(m_executor, *index, m_scriptCache, Function);
-					auto coroutine = m_interpreter.start(m_executor, m_scriptCache, function, std::move(arguments));
-					if (coroutine.suspended()) {
-						throw std::runtime_error{ "it cannot wait" };
-					}
-					const auto& result = coroutine.result();
-					if (!result.is<ska::NodeValueArray>()) {
-						throw std::runtime_error{ "place returned no list" };
-					}
 					auto places = std::vector<worldgen::HookPlace>{};
-					for (const auto& item : *result.nodeval<ska::NodeValueArray>()) {
-						if (!item.is<ska::StringShared>()) {
-							throw std::runtime_error{ "place returns a string[]" };
-						}
-						places.push_back(worldgen::ParseHookPlace(name, *item.nodeval<ska::StringShared>(), worldgen::Region));
+					for (const auto& line : BareScripts::Strings(m_scripts.call(*index, Function, std::move(arguments)), "place returns a string[]")) {
+						places.push_back(worldgen::ParseHookPlace(name, line, worldgen::Region));
 					}
 					out.insert(out.end(), places.begin(), places.end());
 				} catch (const std::exception& e) {
@@ -100,24 +190,16 @@ namespace {
 		}
 
 	private:
+		// (Its type checked the first time : place(rx : int, ry : int, seed : int, land : string, kinds : string[]) : string[])
 		std::optional<std::size_t> compile(const std::string& name) {
-			if (const auto found = m_compiled.find(name); found != m_compiled.end()) {
-				return found->second;
-			}
 			if (m_failed.count(name) > 0) {
 				return std::nullopt;
 			}
-			const auto path = m_folder + "/" + name + ".miniska";
 			try {
-				if (!ska::Assets::exists(path)) {
-					throw std::runtime_error{ "no file " + path };
+				const auto index = m_scripts.compile(m_folder + "/" + name + ".miniska");
+				if (index && m_checked.insert(name).second) {
+					check(*index);
 				}
-				auto file = ska::Assets::stream(path);
-				auto ast = m_parser.subParse(m_scriptCache.astCache, ska::FileUtils::getCanonicalPath(path), file);
-				const auto& generated = m_generator.generate(m_scriptCache, ska::bytecode::ScriptGenerationHelper{ m_scriptCache, *ast });
-				const auto index = generated.id();
-				check(index);
-				m_compiled.emplace(name, index);
 				return index;
 			} catch (const std::exception& e) {
 				m_failed.insert(name);
@@ -126,47 +208,140 @@ namespace {
 			}
 		}
 
-		// place(rx : int, ry : int, seed : int, land : string, kinds : string[]) : string[]
 		void check(const std::size_t index) {
-			for (const auto& exported : m_scriptCache.getExportedSymbols(index)) {
-				if (!exported.has_value() || exported->symbol == nullptr || exported->symbol->name() != Function) {
-					continue;
-				}
-				const auto& type = exported->symbol->type();
-				const auto wanted = std::vector<ska::ExpressionType>{ ska::ExpressionType::INT, ska::ExpressionType::INT, ska::ExpressionType::INT, ska::ExpressionType::STRING,
-					ska::ExpressionType::ARRAY, ska::ExpressionType::ARRAY };
-				auto fits = type == ska::ExpressionType::FUNCTION && type.size() == wanted.size();
-				for (auto i = std::size_t{ 0 }; fits && i < wanted.size(); i++) {
-					fits = type[i].type() == wanted[i];
-				}
-				if (!fits) {
-					auto signature = std::stringstream{};
-					signature << type;
-					throw std::runtime_error{ "place is " + signature.str() + ", not function(rx: int, ry: int, seed: int, land: string, kinds: string[]): string[]" };
-				}
-				return;
+			const auto type = m_scripts.typeOf(index, Function);
+			if (!type) {
+				throw std::runtime_error{ "no function place(rx: int, ry: int, seed: int, land: string, kinds: string[]): string[]" };
 			}
-			throw std::runtime_error{ "no function place(rx: int, ry: int, seed: int, land: string, kinds: string[]): string[]" };
+			const auto wanted = std::vector<ska::ExpressionType>{ ska::ExpressionType::INT, ska::ExpressionType::INT, ska::ExpressionType::INT, ska::ExpressionType::STRING,
+				ska::ExpressionType::ARRAY, ska::ExpressionType::ARRAY };
+			auto fits = *type == ska::ExpressionType::FUNCTION && type->size() == wanted.size();
+			for (auto i = std::size_t{ 0 }; fits && i < wanted.size(); i++) {
+				fits = (*type)[i].type() == wanted[i];
+			}
+			if (!fits) {
+				throw std::runtime_error{ "place is " + BareScripts::Signature(*type) + ", not function(rx: int, ry: int, seed: int, land: string, kinds: string[]): string[]" };
+			}
 		}
 
-		ska::ReservedKeywordsPool m_reservedKeywords;
-		ska::TypeCrosser m_typeCrosser;
-		ska::StatementParser m_parser;
-		ska::TypeBuilder m_typeBuilder;
-		ska::SemanticTypeChecker m_typeChecker;
-		ska::bytecode::ScriptCache m_scriptCache;
-		ska::bytecode::Generator m_generator;
-		ska::bytecode::Interpreter m_interpreter;
-		ska::bytecode::Executor m_executor;
+		BareScripts m_scripts;
 		std::string m_folder;
 		std::vector<std::string> m_names;
-		std::map<std::string, std::size_t> m_compiled;
+		std::set<std::string> m_checked;
 		std::set<std::string> m_failed;
 		std::vector<std::string> m_errors;
 	};
 
+	// The rules of the Etudes (Borders/Etudes.h) : Data/World/etudes/<name>.miniska, their pairs Data/World/etudes.miniska ETUDES
+	class ScriptEtudes : public borders::EtudeRules {
+	public:
+		std::string cell(const std::string& etude, const int land, const double u, const double t, const borders::EtudeState& state) override {
+			// (Asked again and again for the same blocks : the labs walk each state, the chunks are staged again ; a pure function)
+			const auto key = std::make_tuple(etude, land, u, t, state.season, state.lever, state.done);
+			if (const auto found = m_cells.find(key); found != m_cells.end()) {
+				return found->second;
+			}
+			auto answer = std::string{};
+			try {
+				if (const auto index = load(etude)) {
+					const auto result = m_scripts.call(*index, "cell", { ska::NodeValue{ static_cast<ska::Integer>(land) }, ska::NodeValue{ u }, ska::NodeValue{ t },
+						ska::NodeValue{ static_cast<ska::Integer>(state.season) }, ska::NodeValue{ state.lever }, ska::NodeValue{ state.done } });
+					if (!result.is<ska::StringShared>()) {
+						throw std::runtime_error{ "cell returns a string" };
+					}
+					answer = *result.nodeval<ska::StringShared>();
+					const auto& known = cells(etude);
+					if (std::none_of(known.begin(), known.end(), [&answer](const std::string& line) { return line.rfind(answer + " ", 0) == 0; })) {
+						throw std::runtime_error{ "cell returned \"" + answer + "\", not one of its CELLS" };
+					}
+				}
+			} catch (const std::exception& e) {
+				fail(etude, e.what());
+				answer.clear();
+			}
+			if (m_cells.size() > 400000) {
+				m_cells.clear();
+			}
+			m_cells.emplace(key, answer);
+			return answer;
+		}
+
+		std::vector<std::string> cells(const std::string& etude) override { return strings(etude, "CELLS"); }
+		std::vector<std::string> things(const std::string& etude) override { return strings(etude, "THINGS"); }
+
+		std::string text(const std::string& etude, const std::string& what) override {
+			try {
+				if (const auto index = load(etude); index && m_scripts.typeOf(*index, what)) {
+					const auto value = m_scripts.value(*index, what);
+					return value.is<ska::StringShared>() ? *value.nodeval<ska::StringShared>() : std::string{};
+				}
+			} catch (const std::exception& e) {
+				fail(etude, e.what());
+			}
+			return {};
+		}
+
+		std::vector<std::string> pairs() override {
+			try {
+				if (const auto index = m_scripts.compile("./Data/World/etudes.miniska"); index && m_scripts.typeOf(*index, "ETUDES")) {
+					return BareScripts::Strings(m_scripts.value(*index, "ETUDES"), "Data/World/etudes.miniska ETUDES");
+				}
+			} catch (const std::exception& e) {
+				m_errors.push_back(std::string{ "Data/World/etudes.miniska : " } + e.what());
+			}
+			return {};
+		}
+
+		std::vector<std::string> errors() override {
+			auto out = std::move(m_errors);
+			m_errors.clear();
+			return out;
+		}
+
+	private:
+		std::optional<std::size_t> load(const std::string& etude) {
+			if (m_failed.count(etude) > 0) {
+				return std::nullopt;
+			}
+			try {
+				return m_scripts.compile("./Data/World/etudes/" + etude + ".miniska");
+			} catch (const std::exception& e) {
+				fail(etude, e.what());
+				return std::nullopt;
+			}
+		}
+
+		std::vector<std::string> strings(const std::string& etude, const std::string& name) {
+			try {
+				if (const auto index = load(etude); index && m_scripts.typeOf(*index, name)) {
+					return BareScripts::Strings(m_scripts.value(*index, name), name);
+				}
+			} catch (const std::exception& e) {
+				fail(etude, e.what());
+			}
+			return {};
+		}
+
+		// (Told once : the Etude is drawn as none after)
+		void fail(const std::string& etude, const std::string& why) {
+			if (m_failed.insert(etude).second) {
+				m_errors.push_back("Etude " + etude + " (Data/World/etudes/" + etude + ".miniska) : " + why);
+				std::fprintf(stderr, "%s\n", m_errors.back().c_str());
+			}
+		}
+
+		BareScripts m_scripts;
+		std::map<std::tuple<std::string, int, double, double, int, bool, bool>, std::string> m_cells;
+		std::set<std::string> m_failed;
+		std::vector<std::string> m_errors;
+	};
 }
 
 void worldgen::UseScriptHooks() {
 	SetRegionHooks([] { return std::make_unique<ScriptHooks>(); });
+	borders::SetEtudeRules([] { return std::make_unique<ScriptEtudes>(); });
+}
+
+std::string chunks::WorkerStandardLibrary() {
+	return ska::ScriptNameStandardLibraryPath();
 }

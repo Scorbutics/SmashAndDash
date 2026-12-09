@@ -1,0 +1,23 @@
+# The ford (the sample pack's Etude, SCRIPTING.md "The Etudes") : between the Pinceaux and the Marees, autumn and summer. The Pinceaux : a wall of
+# reeds, laid flat along the way in autumn ; the Marees : water, its stepping stones out along the way in summer. Its drawings :
+# Resources/Etude/reeds.png, reed_mat.png, stepping.png (tests/packs/sample/tools/gue.py). cell(land, u, t, season, lever, done), one of CELLS
+Etude = import "wd:Data/World/etudes/common"
+
+NAME = "Le Gué"
+HINT = "un gué"
+CELLS = ["reeds wall reeds", "reed_mat floor reed_mat", "water water", "stepping floor stepping"]
+THINGS = []: string
+
+cell = function(land: int, u: float, t: float, season: int, lever: bool, done: bool) : string do
+	path = Etude.path(u, t)
+	if land == Etude.Pinceaux
+		if (done || season == Etude.Autumn) && path
+			return "reed_mat"
+		end
+		return "reeds"
+	end
+	if (done || season == Etude.Summer) && path
+		return "stepping"
+	end
+	return "water"
+end

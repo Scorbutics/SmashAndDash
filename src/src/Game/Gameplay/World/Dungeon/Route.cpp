@@ -40,7 +40,7 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 		auto goal = Goal{};
 		goal.id = "crossing_" + std::to_string(k);
 		goal.tints = c.tints;
-		const auto etude = borders::EtudeOf(c);
+		const auto& etude = borders::EtudeOf(c);
 		if (c.line == borders::Island) {
 			// (In the Beyond : walked around, its stroke only)
 			goal.from = { Land::Beyond };
@@ -48,8 +48,8 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 			goal.from = { c.a, c.b };
 			goal.opens = { c.a, c.b };
 		}
-		goal.words = std::string{ etude != borders::Etude::None ? "the Etude between " : "the crossing between " } + LandName(c.a) + " and " + LandName(c.b);
-		if (etude != borders::Etude::None) {
+		goal.words = std::string{ !etude.empty() ? "the Etude between " : "the crossing between " } + LandName(c.a) + " and " + LandName(c.b);
+		if (!etude.empty()) {
 			for (const auto land : { c.a, c.b }) {
 				if (static_cast<int>(land) < borders::Lands) {
 					strokes[static_cast<std::size_t>(land)].push_back(goal.id);

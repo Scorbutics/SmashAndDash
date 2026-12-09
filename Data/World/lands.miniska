@@ -1,6 +1,6 @@
 # The lands and their factions (SCRIPTING.md "The factions", "The borders") : what the game calls them, what their people say. Data : a pack
-# replaces this file whole (its own peoples, their masterpieces) ; the lands stay four, their places and seasons the generator's (World/Borders :
-# the quadrants around the valley, the season that opens each). Their colours : Data/Ui/theme.ini faction.<name>. What a script says of one
+# replaces this file whole (its own peoples, their masterpieces ; its Etudes : Data/World/etudes.miniska) ; the lands stay four, their places and seasons the generator's
+# (World/Borders : the quadrants around the valley, the season that opens each). Their colours : Data/Ui/theme.ini faction.<name>. What a script says of one
 # land only (a master beaten, a reward) stays in that script.
 
 # Their names (0 to 3 the lands of the factions, World/Borders Land, in the order of Levels/faction.miniska ; 4 the valley, 5 the Beyond) :
@@ -50,3 +50,4 @@ WAKES = ["Une ombre se détache de la toile...", "Le cœur de l'arbre s'éveille
 
 # ... not yet opened (its two small dungeons not done)
 UNFINISHED = ["Un atelier à peine esquissé : sa porte n'est qu'un trait de crayon.", "Un arbre immense, à peine esquissé : sa porte n'est qu'un trait de crayon.", "Une forge à peine esquissée : sa porte n'est qu'un trait de crayon.", "Une grotte à peine esquissée : son entrée n'est qu'un trait de crayon."]
+

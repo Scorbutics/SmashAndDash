@@ -694,23 +694,28 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	Bind(m_builder, "played", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.played() / 60000) };
 	});
-	// The Etudes of the borders (World/Borders) : "<crossing> <land a> <land b> <x> <y> <kind>" each (kind : borders::Etude, 1 the dam .. 6 the
-	// amphora) ; the lands of a crossing [a, b] ([] : none)
+	// The Etudes of the borders (World/Borders) : "<crossing> <land a> <land b> <x> <y> <kind>" each (kind : its name, Data/World/etudes/<kind>.miniska) ;
+	// the lands of a crossing [a, b] ([] : none)
 	Bind(m_builder, "etudes", [&worldState]() {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		if (const auto* edges = worldState.bordersOf(); edges != nullptr) {
 			const auto& crossings = edges->plan().crossings;
 			for (auto k = 0u; k < crossings.size(); k++) {
-				const auto kind = borders::EtudeOf(crossings[k]);
-				if (kind == borders::Etude::None) {
+				const auto& kind = borders::EtudeOf(crossings[k]);
+				if (kind.empty()) {
 					continue;
 				}
 				const auto& c = crossings[k];
 				result->push_back(ska::NodeValue{ std::make_shared<std::string>(std::to_string(k) + " " + std::to_string(static_cast<int>(c.a)) + " " + std::to_string(static_cast<int>(c.b)) + " "
-					+ std::to_string(c.at.first) + " " + std::to_string(c.at.second) + " " + std::to_string(static_cast<int>(kind))) });
+					+ std::to_string(c.at.first) + " " + std::to_string(c.at.second) + " " + kind) });
 			}
 		}
 		return ska::NodeValue{ std::move(result) };
+	});
+	// A text of an Etude (its script's NAME, HINT : Data/World/etudes/<kind>.miniska), "" : none
+	Bind(m_builder, "etudeText", [](const std::string& kind, const std::string& what) {
+		auto* rules = borders::Rules();
+		return ska::NodeValue{ std::make_shared<std::string>(rules != nullptr ? rules->text(kind, what) : std::string{}) };
 	});
 	Bind(m_builder, "crossing", [&worldState](int k) {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();

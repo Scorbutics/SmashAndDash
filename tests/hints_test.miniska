@@ -8,7 +8,7 @@ Hints = import "wd:Levels/hints"
 run = function(args: string[]) do
 	Test.equal(Hints.far([40, 0]) + " | " + Hints.far([0, 500]) + " | " + Hints.far([2000, 0]), "tout près d'ici | assez loin d'ici | loin d'ici", "how far, in words")
 	# (The dam between the Racines and the Marees, south-east ; the kiln between the Racines and the Forges, west)
-	Map.setEtudes(["3 1 3 1500 1400 1", "5 1 2 -200 1000 2"])
+	Map.setEtudes(["3 1 3 1500 1400 dam", "5 1 2 -200 1000 kiln"])
 	needs = Hints.missing(1, 1000, 1000)
 	Test.equal((needs.size(): string), "2", "the Racines : two Etudes to find")
 	Test.equal(needs[0], "un barrage, là où les Racines touchent les Marées, plutôt vers le sud-est, assez loin d'ici", "the dam, its way")

@@ -14,7 +14,7 @@ And its other scripts : its hooks of the regions (Data/World/regions/*.miniska, 
 of the game (pure : the generator runs them with no engine, in the web worker too), the scripts of its Levels and of its Data compile against
 the templates, and a script of the game's data it replaces (Data/World/lands.miniska...) leaves the game's scripts that import it compiling ;
 its structures (SCRIPTING.md "The structures of the packs") have their drawings, of their size, and their rooms ; its kinds of dungeons
-their tileset and landmark, its abilities their script, sprite and tool.
+their tileset and landmark, its abilities their script, sprite and tool ; its Etudes (Data/World/etudes.miniska) their rules and their drawings.
 
 The scripts read as the game reads them : the packs laid over the base (skalang_check --layer). The base's own puzzles have their deeper
 checks in tests/puzzles_test.miniska ; here only that they solve.
@@ -24,6 +24,7 @@ Usage : pack_puzzles.py <skalang_check> <bind directory>...    exit 1 with each 
 import configparser
 import glob
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -217,6 +218,25 @@ def main():
                 needs = [f"Levels/abilities/{name}.miniska", f"Sprites/Charsets/pnj{keys.get('sprite', '?')}.png", f"Data/Items/{keys.get('tool', '?')}.ini"]
                 problem = ", ".join(f"no {n}" for n in needs if not found(n))
                 where = f"{pack} : the ability {name}"
+                if problem:
+                    wrong.append(f"{where} : {problem}")
+                print(f"ok    {where}" if not problem else f"FAIL  {where}", flush=True)
+            # Its Etudes (SCRIPTING.md "The Etudes") : each one its pairs name (Data/World/etudes.miniska, the top layer's) has its rules
+            # (Data/World/etudes/<name>.miniska ; cave : built in) ; each cell of its own rules its drawing (Resources/Etude/<drawing>.png)
+            top = lambda relative: next((f"{t}/{relative}" for t in reversed(tops) if os.path.exists(f"{t}/{relative}")), None)
+            pairs = top("Data/World/etudes.miniska")
+            mine = sorted(glob.glob(f"{ROOT}/{folder}/Data/World/etudes/*.miniska"))
+            if os.path.exists(f"{ROOT}/{folder}/Data/World/etudes.miniska") or mine:
+                named = re.findall(r'"\s*\d+\s+\d+\s+(\w+)\s*"', open(pairs, encoding="utf-8").read()) if pairs else []
+                problem = ", ".join(f"no Data/World/etudes/{n}.miniska" for n in named if n != "cave" and not found(f"Data/World/etudes/{n}.miniska"))
+                for path in mine:
+                    text = open(path, encoding="utf-8").read()
+                    cells = re.search(r"^CELLS\s*=\s*\[(.*)\]", text, re.M)
+                    for line in re.findall(r'"([^"]*)"', cells.group(1)) if cells else []:
+                        words = line.split()
+                        if len(words) == 3 and words[1] != "obstacle" and not found(f"Resources/Etude/{words[2]}.png"):
+                            problem = (problem + ", " if problem else "") + f"no Resources/Etude/{words[2]}.png ({os.path.basename(path)})"
+                where = f"{pack} : its Etudes ({', '.join(named)})"
                 if problem:
                     wrong.append(f"{where} : {problem}")
                 print(f"ok    {where}" if not problem else f"FAIL  {where}", flush=True)

@@ -8,7 +8,6 @@ Map = import "bind:game.map"
 # The lands (World/Borders Land : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond)
 LANDS = Lands.THE
 # The kinds of the Etudes (borders::Etude : 1 the dam .. 6 the amphora)
-ETUDES = ["", "un barrage", "un four à charbon", "une grotte hantée", "une galerie engloutie", "un herbier", "une amphore"]
 # What each land holds (its masterpiece, its Croquis, its Etudes : never the season it needs)
 HOLDS = Lands.HOLDS
 
@@ -182,10 +181,25 @@ opens = function(season: int) : string do
 	return told
 end
 
-# An Etude as a hint (a line of Map.etudes) : what it is, between which lands, which way from (x, y)
+# The last word of a line
+lastWord = function(line: string) : string do
+	word = ""
+	for(i = 0
+	 i < line.size()
+	 i = i + 1) do
+		if line[i] == " "
+			word = ""
+		else
+			word = word + line[i]
+		end
+	end
+	return word
+end
+
+# An Etude as a hint (a line of Map.etudes : its kind the last word, its words its script's HINT) : what it is, between which lands, which way from (x, y)
 etude = function(line: string, x: int, y: int) : string do
 	way = [field(line, 3) - x, field(line, 4) - y]
-	return ETUDES[field(line, 5)] + ", là où " + LANDS[field(line, 1)] + " touchent " + LANDS[field(line, 2)] + ", plutôt vers " + compass(way[0], way[1]) + ", " + far(way)
+	return Map.etudeText(lastWord(line), "HINT") + ", là où " + LANDS[field(line, 1)] + " touchent " + LANDS[field(line, 2)] + ", plutôt vers " + compass(way[0], way[1]) + ", " + far(way)
 end
 
 # The Etudes a land still needs (their strokes not in the Carnet), as hints from (x, y)

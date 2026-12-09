@@ -1,3 +1,4 @@
+#include <set>
 #include <algorithm>
 #include <cmath>
 #include <chrono>
@@ -111,33 +112,36 @@ void WorldStreamer::stageEtude(chunks::Images& images, const chunks::Coordinates
 	const auto state = borders::EtudeState{ (m_crossingSeason ? m_crossingSeason(k) : 0) - 1, variable("etude_" + id) == 1, variable("etude_" + id + "_fini") != 0 };
 	using What = borders::EtudeCell;
 	auto& ground = images.image[chunks::Ground];
-	auto what = std::vector<What>(static_cast<std::size_t>(ground.width) * static_cast<std::size_t>(ground.height), What::Out);
+	auto what = std::vector<What>(static_cast<std::size_t>(ground.width) * static_cast<std::size_t>(ground.height), borders::Cells::Out);
 	const auto at = [&](const int x, const int y) -> What {
 		if (x < 0 || y < 0 || x >= ground.width || y >= ground.height) {
-			return What::Out;
+			return borders::Cells::Out;
 		}
 		return what[static_cast<std::size_t>(y * ground.width + x)];
 	};
 	auto any = false;
+	auto used = std::set<What>{};
 	for (auto y = 0; y < ground.height; y++) {
 		for (auto x = 0; x < ground.width; x++) {
 			const auto cell = edges->etudeCell(k, originX + x, originY + y, state);
 			what[static_cast<std::size_t>(y * ground.width + x)] = cell;
-			any = any || cell != What::Out;
+			any = any || cell != borders::Cells::Out;
+			used.insert(cell);
 		}
 	}
 	if (!any) {
 		return;
 	}
-	// The dam : the water first, all of it, nothing over it ; then the beds dried. The others : their own ground, nothing over it
-	const auto kind = borders::EtudeOf(crossing);
-	const auto wet = kind == borders::Etude::Dam || kind == borders::Etude::Gallery || kind == borders::Etude::Herbarium || kind == borders::Etude::Amphora;
+	// A wet Etude (some of its cells hold water : its script's) : the water first, all of it, nothing over it ; then the beds dried. The
+	// others : their own ground, nothing over it
+	const auto& etude = borders::EtudeOf(crossing);
+	const auto wet = !borders::IsCave(etude) && borders::KindOf(etude).wet;
 	if (wet) {
 		ensureWater(images);
 	}
 	for (auto y = 0; y < ground.height; y++) {
 		for (auto x = 0; x < ground.width; x++) {
-			if (at(x, y) == What::Out) {
+			if (at(x, y) == borders::Cells::Out) {
 				continue;
 			}
 			if (wet) {
@@ -154,21 +158,30 @@ void WorldStreamer::stageEtude(chunks::Images& images, const chunks::Coordinates
 	if (wet) {
 		chunks::Dry(images, m_corr, [&](const int x, const int y) {
 			const auto w = at(x, y);
-			return w == What::Bed || w == What::Rocks || w == What::Canvas ? chunks::Depth::Shallow : w == What::Out ? chunks::Depth::Land : chunks::Depth::Deep;
+			return w == borders::Cells::Out ? chunks::Depth::Land : borders::CellOf(w).shallow() ? chunks::Depth::Shallow : chunks::Depth::Deep;
 		}, originX, originY);
 	}
-	// The floors, walked on ; the walls
-	for (const auto& [cell, name] : { std::pair{ What::Lily, "lily" }, std::pair{ What::Deck, "deck" }, std::pair{ What::Vines, "vines" }, std::pair{ What::Ashes, "ashes" },
-			 std::pair{ What::Mouth, "cave_mouth" }, std::pair{ What::Ice, "cave_ice" }, std::pair{ What::CaveFloor, "cave_floor" }, std::pair{ What::Raft, "gallery_raft" } }) {
-		chunks::Floor(images, m_corr, etudeDrawing(name), 1, 4, [&, cell = cell](int x, int y) { return at(x, y) == cell; });
+	// The floors, walked on ; then the walls (their ground replaced, as the floors : an object on a ground cell is drawn over the middle
+	// layer) ; then the obstacles
+	// (By their names : the same chipset whatever Etude defined its cells first)
+	using Kind = borders::Cell::What;
+	auto named = std::vector<What>(used.begin(), used.end());
+	std::sort(named.begin(), named.end(), [](const What a, const What b) { return borders::CellOf(a).name < borders::CellOf(b).name; });
+	for (const auto pass : { Kind::Floor, Kind::Wall }) {
+		for (const auto cell : named) {
+			const auto& c = borders::CellOf(cell);
+			const auto wall = c.what == Kind::Wall || c.what == Kind::BedWall;
+			if (cell == borders::Cells::Out || c.drawing.empty() || wall != (pass == Kind::Wall)) {
+				continue;
+			}
+			chunks::Floor(images, m_corr, etudeDrawing(c.drawing), 1, 4, [&, cell = cell](int x, int y) { return at(x, y) == cell; }, wall);
+		}
 	}
-	// (The walls of the kiln : their ground replaced, as the floors : an object on a ground cell is drawn over the middle layer)
-	for (const auto& [cell, name] : { std::pair{ What::Ravine, "ravine" }, std::pair{ What::Thicket, "thicket" }, std::pair{ What::Rock, "cave_rock" },
-			 std::pair{ What::Curtain, "cave_curtain" }, std::pair{ What::Chasm, "cave_chasm" }, std::pair{ What::Canvas, "gallery_canvas" },
-			 std::pair{ What::DamWall, "dam_wall" } }) {
-		chunks::Floor(images, m_corr, etudeDrawing(name), 1, 4, [&, cell = cell](int x, int y) { return at(x, y) == cell; }, true);
+	for (const auto cell : named) {
+		if (const auto& c = borders::CellOf(cell); c.what == Kind::Obstacle) {
+			chunks::Obstacle(images, m_corr, obstacleDrawing(c.sprite), [&, cell = cell](int x, int y) { return at(x, y) == cell; });
+		}
 	}
-	chunks::Obstacle(images, m_corr, obstacleDrawing(969), [&](int x, int y) { return at(x, y) == What::Rocks; });
 }
 
 void WorldStreamer::stageLake(chunks::Images& images, const chunks::Coordinates c) {
@@ -325,7 +338,7 @@ WorldStreamer::ChunkPaper WorldStreamer::paperMask(const chunks::Coordinates c, 
 	// (A crossing that needs more than one tint, between two lands, out of them : paper still, its obstacles to come)
 	const auto closedPaper = [&](const int x, const int y) {
 		const auto k = crossingOf(x, y);
-		return k >= 0 && !OneTint(edges.plan().crossings[static_cast<std::size_t>(k)]) && borders::EtudeOf(edges.plan().crossings[static_cast<std::size_t>(k)]) == borders::Etude::None;
+		return k >= 0 && !OneTint(edges.plan().crossings[static_cast<std::size_t>(k)]) && borders::EtudeOf(edges.plan().crossings[static_cast<std::size_t>(k)]).empty();
 	};
 	constexpr auto Side = units::ChunkBlocks;
 	const auto alphaOf = [](const double in) { return static_cast<std::uint8_t>(in <= 0. ? 255 : PaperAlpha * std::min(in, PaperFar) / PaperFar); };
@@ -404,7 +417,7 @@ void WorldStreamer::stageBorders(Staging& staging) {
 	// (The Etudes : their own blocks ; their cells keep the colours they are drawn with, whatever the season : drawn)
 	drawn.first = images.image[chunks::Chipset].height / static_cast<int>(BlockSize);
 	for (auto k = 0u; k < edges->plan().crossings.size(); k++) {
-		if (borders::EtudeOf(edges->plan().crossings[k]) != borders::Etude::None) {
+		if (!borders::EtudeOf(edges->plan().crossings[k]).empty()) {
 			stageEtude(images, c, static_cast<int>(k));
 		}
 	}

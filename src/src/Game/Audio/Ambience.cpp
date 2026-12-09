@@ -43,7 +43,7 @@ Ambience::Around Ambience::look() {
 	around.wild = around.beyond || streamer.peakAt(x, y) >= 0;
 	if (const auto* borders = streamer.borders()) {
 		const auto k = borders->crossingAt(x, y);
-		around.etude = k >= 0 && k < static_cast<int>(borders->plan().crossings.size()) && borders::EtudeOf(borders->plan().crossings[static_cast<std::size_t>(k)]) != borders::Etude::None;
+		around.etude = k >= 0 && k < static_cast<int>(borders->plan().crossings.size()) && !borders::EtudeOf(borders->plan().crossings[static_cast<std::size_t>(k)]).empty();
 	}
 	auto water = 0;
 	auto all = 0;

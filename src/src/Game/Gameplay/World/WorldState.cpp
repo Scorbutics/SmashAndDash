@@ -1150,9 +1150,9 @@ std::string WorldState::journey(const int width, const int height, const int sca
 		const auto& crossings = edges->plan().crossings;
 		for (auto k = 0u; k < crossings.size(); k++) {
 			const auto& c = crossings[k];
-			const auto etude = borders::EtudeOf(c);
+			const auto& etude = borders::EtudeOf(c);
 			// (Its middle is on the paper : found from a bank, its stones)
-			spots.push_back({ etude != borders::Etude::None ? "etude " + std::to_string(k) + " " + std::to_string(static_cast<int>(etude))
+			spots.push_back({ !etude.empty() ? "etude " + std::to_string(k) + " " + etude
 				: "crossing " + std::to_string(k) + " " + std::to_string(static_cast<int>(c.a)) + " " + std::to_string(static_cast<int>(c.b)),
 				c.at.first, c.at.second, { c.at, c.stoneA, c.stoneB } });
 		}

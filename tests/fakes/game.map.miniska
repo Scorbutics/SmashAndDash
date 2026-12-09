@@ -199,6 +199,25 @@ setEtudes = function(lines: string[]) do
 	etudesShown = lines
 end
 etudes = function() : string[] do return etudesShown end
+# (The texts of the base's Etudes, as their scripts say them)
+etudeText = function(kind: string, what: string) : string do
+	kinds = ["dam", "kiln", "cave", "gallery", "herbarium", "amphora"]
+	names = ["Le Barrage", "Le Four à charbon", "La Grotte hantée", "La Galerie engloutie", "L'Herbier", "L'Amphore"]
+	hints = ["un barrage", "un four à charbon", "une grotte hantée", "une galerie engloutie", "un herbier", "une amphore"]
+	for(i = 0
+	 i < kinds.size()
+	 i = i + 1) do
+		if kinds[i] == kind
+			if what == "NAME"
+				return names[i]
+			end
+			if what == "HINT"
+				return hints[i]
+			end
+		end
+	end
+	return ""
+end
 # The lands of a crossing [a, b] ([] : none)
 crossingLands = []: int
 setCrossing = function(lands: int[]) do
