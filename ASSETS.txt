@@ -64,6 +64,10 @@ tests/packs/*/Resources/Worldgen/looks/*.png tool tools/worldgen/look.sh tools/r
 tests/packs/sample/Resources/Worldgen/structures/*.png tool tests/packs/sample/tools/structures.py
 tests/packs/sample/Resources/Dungeon/tumulus.* tool tests/packs/sample/tools/tumulus.py
 tests/packs/sample/Menu/landmarks/tumulus.png tool tests/packs/sample/tools/tumulus.py
+tests/packs/sample/Menu/landmarks/tumulus_petit.png tool tests/packs/sample/tools/tumulus.py
+tests/packs/sample/Resources/Dungeon/vigie.* tool tests/packs/sample/tools/tumulus.py
+tests/packs/sample/Menu/landmarks/vigie.png tool tests/packs/sample/tools/tumulus.py
+tests/packs/sample/Menu/landmarks/vigie_ground.png tool tests/packs/sample/tools/tumulus.py
 tests/packs/sample/Sprites/Charsets/pnj1300.png tool tests/packs/sample/tools/tumulus.py
 Sounds/battle_stat_*.wav                    tool tools/assets/battle_sounds.py
 Sounds/capture_*.wav                        tool tools/assets/audio.py

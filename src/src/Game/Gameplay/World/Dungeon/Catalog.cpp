@@ -152,6 +152,8 @@ namespace {
 				theme.kind = value;
 			} else if (pack && key == "share") {
 				theme.share = Number(value);
+			} else if (pack && key == "small") {
+				theme.small = Number(value);
 			} else if (pack && key == "masterpiece") {
 				if (value != "true" && value != "false") {
 					throw std::invalid_argument{ "masterpiece=true or false" };
@@ -255,11 +257,15 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 		for (auto f = 0; f < Factions; f++) {
 			like = theme.kind == KindOf(f) ? f : like;
 		}
-		if (like < 0 || like == 4) {
-			throw std::runtime_error{ path + " : like=<kind> : atelier, arbre, forge, grotte (a kind of the Beyond)" };
+		if (like < 0) {
+			throw std::runtime_error{ path + " : like=<kind> : atelier, arbre, forge, grotte, fleche (the tower)" };
 		}
-		if (theme.share < 0 || theme.share > 100 || (theme.share == 0 && !theme.masterpiece)) {
-			throw std::runtime_error{ path + " : share= the dungeons of its kind in the Beyond it takes, 1 .. 100 (percent ; 0 : only its masterpiece, masterpiece=true)" };
+		if (like == 4 && (theme.masterpiece || theme.small != 0)) {
+			throw std::runtime_error{ path + " : like=fleche : a tower is no masterpiece and no small dungeon (masterpiece=, small=)" };
+		}
+		if (theme.share < 0 || theme.share > 100 || theme.small < 0 || theme.small > 100 || (theme.share == 0 && !theme.masterpiece && theme.small == 0)) {
+			throw std::runtime_error{ path + " : share= the dungeons of its kind in the Beyond it takes, 0 .. 100 (percent), small= the small dungeons of "
+				"its theme, 0 .. 100 ; one of them, or masterpiece=true" };
 		}
 		theme.faction = like;
 		if (theme.masterpiece && catalog.masterpieceOf(like) != nullptr) {
@@ -294,6 +300,22 @@ const dungeon::Theme* dungeon::Catalog::masterpieceOf(const int faction) const {
 		if (theme.faction == faction && theme.masterpiece) {
 			return &theme;
 		}
+	}
+	return nullptr;
+}
+
+const dungeon::Theme* dungeon::Catalog::smallOf(const int faction, const int land, const int which, const std::int64_t seed) const {
+	// (A roll of the small dungeon, the same whatever was asked before ; the kinds of the packs of that faction one after the other)
+	auto roll = static_cast<int>((static_cast<std::uint64_t>(land) * 2654435761ULL ^ static_cast<std::uint64_t>(which) * 40503ULL
+		^ static_cast<std::uint64_t>(seed) * 83492791ULL ^ 0x5a11ULL) % 100ULL);
+	for (const auto& theme : variants) {
+		if (theme.faction != faction || theme.small == 0) {
+			continue;
+		}
+		if (roll < theme.small) {
+			return &theme;
+		}
+		roll -= theme.small;
 	}
 	return nullptr;
 }

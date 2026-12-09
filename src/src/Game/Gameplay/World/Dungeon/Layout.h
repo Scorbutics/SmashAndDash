@@ -115,6 +115,9 @@ namespace dungeon {
 		int share = 0;
 		// (masterpiece=true : it is the masterpiece of the land of its faction, in place of the game's ; the Tree of the start for the arbre)
 		bool masterpiece = false;
+		// (small= : the small dungeons of the lands of that kind's theme it takes, in percent, Menu/landmarks/<name>_petit.png ; like=fleche : the
+		// towers of the storms, share= of them, never the white tower)
+		int small = 0;
 	};
 	// An ability of a pack (Data/Dungeons/abilities/<name>.ini : type= the chromis that help, its nest ; sprite= its obstacle,
 	// Sprites/Charsets/pnj<sprite>.png ; tool= its item, for the tools) : opened by its script, Levels/abilities/<name>.miniska

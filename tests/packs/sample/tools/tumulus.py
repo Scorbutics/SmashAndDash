@@ -3,7 +3,10 @@
 moss.ini) : their pictures made from the base's, recoloured (a pack draws its own ; these show where each goes) :
 - Resources/Dungeon/tumulus.png (+ .col, .mask, .prop, its folder of tile scripts) : the grotte's tileset in the stones and the heather of the heath ;
 - Menu/landmarks/tumulus.png : its entrance outdoors, the grotte's in the same colours ;
-- Sprites/Charsets/pnj1300.png : the moss curtain on its doors, the base's brambles (pnj1062) in moss greens.
+- Menu/landmarks/tumulus_petit.png : its small dungeons, the grotte's ;
+- Sprites/Charsets/pnj1300.png : the moss curtain on its doors, the base's brambles (pnj1062) in moss greens ;
+and its tower, the watchtower (Data/Dungeons/vigie.ini, like=fleche) : Resources/Dungeon/vigie.png (the fleche's tileset in the greys and blues of
+the winds), Menu/landmarks/vigie.png and vigie_ground.png (the fleche's, so).
 The colour key (190 151 255) and the transparent pixels kept. python3 tests/packs/sample/tools/tumulus.py"""
 import colorsys
 import os
@@ -42,6 +45,13 @@ def main():
         shutil.copyfile(f"{ROOT}/Resources/Dungeon/grotte.png{extension}", f"{dungeon}/tumulus.png{extension}")
     shutil.copytree(f"{ROOT}/Resources/Dungeon/grotte", f"{dungeon}/tumulus", dirs_exist_ok=True)
     recolour(f"{ROOT}/Menu/landmarks/grotte.png", f"{PACK}/Menu/landmarks/tumulus.png", 0.78, 0.45, 0.95)
+    recolour(f"{ROOT}/Menu/landmarks/grotte_petit.png", f"{PACK}/Menu/landmarks/tumulus_petit.png", 0.78, 0.45, 0.95)
+    recolour(f"{ROOT}/Resources/Dungeon/fleche.png", f"{dungeon}/vigie.png", 0.58, 0.35, 1.0)
+    for extension in (".col", ".mask", ".prop"):
+        shutil.copyfile(f"{ROOT}/Resources/Dungeon/fleche.png{extension}", f"{dungeon}/vigie.png{extension}")
+    shutil.copytree(f"{ROOT}/Resources/Dungeon/fleche", f"{dungeon}/vigie", dirs_exist_ok=True)
+    for name in ("", "_ground"):
+        recolour(f"{ROOT}/Menu/landmarks/fleche{name}.png", f"{PACK}/Menu/landmarks/vigie{name}.png", 0.58, 0.35, 1.0)
     recolour(f"{ROOT}/Sprites/Charsets/pnj1062.png", f"{PACK}/Sprites/Charsets/pnj1300.png", 0.27, 1.1, 0.85)
 
 

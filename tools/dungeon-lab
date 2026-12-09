@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""tools/dungeon-lab [--theme arbre|forge|grotte|atelier|fleche] [--seeds 1-200] [--jobs 8] : dungeons played as data, without the game : their floors (the
+"""tools/dungeon-lab [--theme arbre|forge|grotte|atelier|fleche|<a kind of a pack>] [--seeds 1-200] [--jobs 8] (a kind of a pack : with SAD_PACKS,
+its Data/Dungeons laid over the base's as the game does, in build/tmp/dungeon-lab) : dungeons played as data, without the game : their floors (the
 code of the generator, sad_dungeon_test dump), what stands there, the order it is done in. Each one : everything can be done (doors, keys,
 nests, obstacles, bars, chests, the boss), from everywhere the player can come back to the entrance, what closes a way closes it (no way
 around, the diagonals too), nothing stands on the ways of a puzzle (its ring), each event is on a block that can be walked to.
@@ -7,15 +8,18 @@ The puzzles themselves : ctest -R puzzles (all their seeds). What only the physi
 import collections
 import concurrent.futures
 import os
+import re
 import subprocess
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import ROOT, Dungeon, Failure, Thing, nothing_to_do, puzzle_room  # noqa: E402
+from sadlib import ROOT, Dungeon, Failure, Thing, nothing_to_do, puzzle_room, puzzles  # noqa: E402
 
 FACTIONS = {"atelier": 0, "arbre": 1, "forge": 2, "grotte": 3, "fleche": 4}
 CLOSING = ("door", "obstacle", "gate", "bossdoor")
+# (The puzzles of the keys, the base's and those of SAD_PACKS : name -> small|big)
+KEYED = {name: fields.get("key", "") for name, fields in puzzles().items()}
 
 
 def option(name, default):
@@ -113,17 +117,34 @@ def check(lines):
             dx, dy = {"W": (0, -1), "S": (0, 1), "A": (-1, 0), "D": (1, 0)}[d.sides[step]]
             if (t.floor, t.x + dx, t.y + dy) in flood(d, {(t.floor, t.x, t.y)} | bars, True):
                 wrong.append(f"{t} can be walked around")
-    # A room that a puzzle fills : what stands on its ring bars its ways
+    # A room that a puzzle fills : what stands on its ring bars its ways (a puzzle of a key, key=small|big : no ring, what it places its own
+    # spots, as the game's four)
     for room, (f, kind, x0, y0, _) in d.rooms.items():
+        if KEYED.get(kind):
+            continue
         for t in d.things:
             if t.floor == f and x0 < t.x < x0 + 16 and y0 < t.y < y0 + 12 and t.room != room:
                 wrong.append(f"{t} in the room {room} of a puzzle")
     return wrong
 
 
+def laid():
+    """The Data/Dungeons of the base and of the packs of SAD_PACKS, the last on top, in one folder (what the game reads)."""
+    import shutil
+    from sadlib import layers
+    folder = os.path.join(ROOT, "build", "tmp", "dungeon-lab", re.sub(r"[^A-Za-z0-9]", "_", os.environ.get("SAD_PACKS", "")) or "base")
+    if os.path.isdir(folder):
+        shutil.rmtree(folder, ignore_errors=True)
+    for layer in layers():
+        if os.path.isdir(os.path.join(layer, "Data", "Dungeons")):
+            shutil.copytree(os.path.join(layer, "Data", "Dungeons"), folder, dirs_exist_ok=True)
+    return folder
+
+
 def batch(job):
     theme, first, count, start = job
-    out = subprocess.run([f"{ROOT}/build/bin/sad_dungeon_test", "dump", str(FACTIONS[theme]), str(first), str(count)] + (["first"] if start else []), capture_output=True, text=True, timeout=300).stdout
+    out = subprocess.run([f"{ROOT}/build/bin/sad_dungeon_test", "dump", str(FACTIONS.get(theme, theme)), str(first), str(count)] + (["first"] if start else []),
+                         capture_output=True, text=True, timeout=300).stdout
     result, current, seed = [], [], None
     for line in out.split("\n") + ["dungeon -1"]:
         if line.startswith("dungeon "):
@@ -139,6 +160,8 @@ def main():
     first, _, last = option("--seeds", "1-200").partition("-")
     first, last = int(first), int(last or first)
     themes = [option("--theme", "")] if "--theme" in sys.argv else list(FACTIONS)
+    # (A kind of a pack : read from the folders laid, once)
+    os.environ["SAD_DUNGEON_FOLDER"] = laid()
     jobs = []
     for theme in themes:
         for start in ([False, True] if theme == "arbre" else [False]):

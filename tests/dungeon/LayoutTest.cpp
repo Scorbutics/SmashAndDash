@@ -1,5 +1,7 @@
 // The plans of the dungeons : ctest -R sad_dungeon ; `sad_dungeon_test draw <seed>` draws one (tools/dungeon)
 #include <sstream>
+#include <cctype>
+#include <cstdlib>
 #include <algorithm>
 #include <filesystem>
 #include <array>
@@ -26,6 +28,23 @@ static void Expect(bool ok, const std::string& what) {
 static const dungeon::Catalog& Dungeons() {
 	static const auto catalog = dungeon::LoadCatalog(SAD_DUNGEONS);
 	return catalog;
+}
+
+// The theme of a faction (0 .. 4), or a kind of a pack by its name : from SAD_DUNGEON_FOLDER, the base's and the packs' Data/Dungeons laid
+// (tools/dungeon-lab --theme <name>)
+static dungeon::Theme ThemeNamed(const std::string& name) {
+	if (!name.empty() && std::isdigit(static_cast<unsigned char>(name[0]))) {
+		return Dungeons().of(std::atoi(name.c_str()));
+	}
+	const auto* folder = std::getenv("SAD_DUNGEON_FOLDER");
+	const auto catalog = dungeon::LoadCatalog(folder != nullptr ? folder : SAD_DUNGEONS);
+	for (const auto& theme : catalog.variants) {
+		if (theme.variant == name) {
+			return theme;
+		}
+	}
+	std::fprintf(stderr, "no kind %s (SAD_DUNGEON_FOLDER)\n", name.c_str());
+	std::exit(2);
 }
 
 // A place of the hollow tree
@@ -120,24 +139,64 @@ static void CheckPackKinds() {
 	};
 	Expect(laid("", "").empty(), "the sample pack's dungeons : " + laid("", ""));
 	const auto catalog = dungeon::LoadCatalog(folder.string());
-	Expect(catalog.variants.size() == 1, "one kind of the sample pack");
-	const auto& barrow = catalog.variants.front();
+	Expect(catalog.variants.size() == 2, "two kinds of the sample pack");
+	const auto named = [&catalog](const std::string& name) {
+		const auto found = std::find_if(catalog.variants.begin(), catalog.variants.end(), [&name](const dungeon::Theme& t) { return t.variant == name; });
+		Expect(found != catalog.variants.end(), "the sample pack's kind " + name);
+		return &*found;
+	};
+	const auto& barrow = *named("tumulus");
 	Expect(barrow.variant == "tumulus" && barrow.kind == "grotte" && barrow.faction == 3 && barrow.chipset == "tumulus" && barrow.share == 50
-		&& barrow.name == "Le Tumulus" && barrow.masterpiece, "the barrow : like the grotte, its own chipset, half the grottes of the Beyond, a masterpiece");
-	Expect(catalog.masterpieceOf(3) == &barrow && catalog.masterpieceOf(1) == nullptr && catalog.masterpieceOf(0) == nullptr,
+		&& barrow.small == 50 && barrow.name == "Le Tumulus" && barrow.masterpiece, "the barrow : like the grotte, its own chipset, half the grottes of the Beyond and of the small dungeons, a masterpiece");
+	const auto& watch = *named("vigie");
+	Expect(watch.kind == "fleche" && watch.faction == 4 && watch.chipset == "vigie" && watch.share == 50 && watch.small == 0 && !watch.masterpiece,
+		"the watchtower : like the tower, its own chipset, half the towers");
+	Expect(catalog.masterpieceOf(3) == &barrow && catalog.masterpieceOf(1) == nullptr && catalog.masterpieceOf(0) == nullptr && catalog.masterpieceOf(4) == nullptr,
 		"the barrow : the masterpiece of the Marees, the others the game's");
 	Expect(dungeon::IsAbility("moss") && dungeon::HelperOf("moss") == "grass" && dungeon::PackAbilityOf("moss")->sprite == 1300
 		&& dungeon::PackAbilityOf("moss")->tool == 300, "the moss : an ability, its nest the grass's, its sprite, its tool");
-	// Half the grottes of the Beyond, none of the others
-	auto taken = 0, others = 0;
+	// Half the grottes of the Beyond, half the towers, none of the others
+	auto taken = 0, towers = 0, others = 0;
 	for (auto ry = 0; ry < 20; ry++) {
 		for (auto rx = 0; rx < 20; rx++) {
-			taken += catalog.variantOf(3, rx, ry, 7) != nullptr ? 1 : 0;
-			others += catalog.variantOf(1, rx, ry, 7) != nullptr || catalog.variantOf(4, rx, ry, 7) != nullptr ? 1 : 0;
+			taken += catalog.variantOf(3, rx, ry, 7) == &barrow ? 1 : 0;
+			towers += catalog.variantOf(4, rx, ry, 7) == &watch ? 1 : 0;
+			others += catalog.variantOf(1, rx, ry, 7) != nullptr || catalog.variantOf(0, rx, ry, 7) != nullptr ? 1 : 0;
 		}
 	}
-	std::printf("the sample pack's barrow : %d grottes of 400 regions\n", taken);
-	Expect(taken > 140 && taken < 260 && others == 0, "the barrow takes about half the grottes (" + std::to_string(taken) + "), nothing else");
+	std::printf("the sample pack's barrow : %d grottes of 400 regions, its watchtower %d towers\n", taken, towers);
+	Expect(taken > 140 && taken < 260 && towers > 140 && towers < 260 && others == 0, "the barrow takes about half the grottes (" + std::to_string(taken)
+		+ "), the watchtower half the towers (" + std::to_string(towers) + "), nothing else");
+	// Half the small dungeons of the grotte's theme (any land, either of the two), none of the others
+	auto smalls = 0, otherSmalls = 0;
+	for (auto seed = 1; seed <= 50; seed++) {
+		for (auto land = 0; land < 4; land++) {
+			for (auto which = 0; which < 2; which++) {
+				smalls += catalog.smallOf(3, land, which, seed) == &barrow ? 1 : 0;
+				for (const auto faction : { 0, 1, 2 }) {
+					otherSmalls += catalog.smallOf(faction, land, which, seed) != nullptr ? 1 : 0;
+				}
+			}
+		}
+	}
+	std::printf("the sample pack's barrow : %d small dungeons of the grotte's theme of 400\n", smalls);
+	Expect(smalls > 140 && smalls < 260 && otherSmalls == 0, "the barrow takes about half the small dungeons of the grotte's theme (" + std::to_string(smalls) + "), nothing else");
+	// The watchtower's floors : a banner on each stairs (its floors named : Levels/titles.miniska)
+	auto banners = 0;
+	for (auto seed = 1u; seed <= 30u; seed++) {
+		const auto place = dungeon::Place{ "w_fleche_9_9", 35, "w_0_0", 1, 2, watch };
+		const auto layout = dungeon::Generate(watch, seed);
+		const auto floors = dungeon::Build(layout, place);
+		// (Its plan as the generator checks it ; its floors climbed by its lift, as the tower's : tools/dungeon-lab --theme vigie, SAD_PACKS)
+		const auto wrong = dungeon::Check(watch, layout);
+		Expect(wrong.empty(), "the watchtower " + std::to_string(seed) + " : " + wrong);
+		for (const auto& floor : floors) {
+			for (const auto& line : floor.events) {
+				banners += line.find("Levels/teleport.miniska, w_fleche_9_9_") != std::string::npos && line.find(", 4, ") != std::string::npos ? 1 : 0;
+			}
+		}
+	}
+	Expect(banners > 0, "the banners of the watchtower's floors (" + std::to_string(banners) + ")");
 	// Its floors : the curtains of moss on their doors, its sprite in their events ; checked as the game's
 	auto curtains = 0;
 	for (auto seed = 1u; seed <= 60u; seed++) {
@@ -170,9 +229,13 @@ static void CheckPackKinds() {
 		}
 		return std::string{};
 	};
-	Expect(replaced("tumulus.ini", "like=grotte", "like=fleche").find("like=") != std::string::npos, "a kind like the tower");
-	Expect(replaced("tumulus.ini", "share=50", "share=0").empty(), "a share of 0 : only its masterpiece");
-	Expect(replaced("tumulus.ini", "share=50\nmasterpiece=true", "share=0\nmasterpiece=false").find("share=") != std::string::npos, "a share of 0, no masterpiece");
+	Expect(replaced("tumulus.ini", "like=grotte", "like=fleche").find("a tower is no masterpiece") != std::string::npos, "a tower that is a masterpiece");
+	Expect(replaced("vigie.ini", "share=50", "share=50\nsmall=20").find("a tower is no masterpiece and no small dungeon") != std::string::npos, "a tower in the small dungeons");
+	Expect(replaced("tumulus.ini", "like=grotte", "like=tour").find("like=<kind>") != std::string::npos, "a kind like nothing");
+	Expect(replaced("tumulus.ini", "share=50", "share=0").empty(), "a share of 0 : its masterpiece and its small dungeons");
+	Expect(replaced("tumulus.ini", "small=50", "small=101").find("small=") != std::string::npos, "small=101");
+	Expect(replaced("vigie.ini", "share=50", "share=0").find("share=") != std::string::npos, "a tower with a share of 0");
+	Expect(replaced("tumulus.ini", "share=50\nmasterpiece=true", "share=0\nmasterpiece=false").empty(), "a share of 0, no masterpiece : its small dungeons");
 	Expect(replaced("tumulus.ini", "masterpiece=true", "masterpiece=yes").find("masterpiece=true or false") != std::string::npos, "masterpiece=yes");
 	laid("", "");
 	std::filesystem::copy_file(folder / "tumulus.ini", folder / "cairn.ini");
@@ -219,12 +282,12 @@ int main(int argc, char** argv) {
 		}
 		return 0;
 	}
-	// dump <faction> <first seed> <count> [first] : floors as data (tools/dungeon-lab) : "dungeon", its floors, a letter a block (# it blocks, ^ v
+	// dump <faction | a kind of a pack> <first seed> <count> [first] : floors as data (tools/dungeon-lab) : "dungeon", its floors, a letter a block (# it blocks, ^ v
 	// stairs, . free), its events
 	if (argc >= 5 && std::string{ argv[1] } == "dump") {
 		const auto from = std::strtoull(argv[3], nullptr, 10), many = std::strtoull(argv[4], nullptr, 10);
 		for (auto seed = from; seed < from + many; seed++) {
-			auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, Dungeons().of(std::atoi(argv[2])) };
+			auto place = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, ThemeNamed(argv[2]) };
 			place.first = argc > 5;
 			const auto layout = dungeon::Generate(place.theme, seed, place.first);
 			std::printf("dungeon %llu\n", static_cast<unsigned long long>(seed));

@@ -191,7 +191,7 @@ def main():
                         wrong.append(f"{where} : {problem}")
                     print(f"ok    {where}" if not problem else f"FAIL  {where}", flush=True)
             # Its kinds of dungeons (Data/Dungeons/<name>.ini but the base's : SCRIPTING.md "The kinds of the packs") : their tileset, their
-            # landmark ; its abilities (Data/Dungeons/abilities/<name>.ini) : their script, their sprite, their tool (the generator checks the rest)
+            # landmark (and that of their small dungeons) ; its abilities (Data/Dungeons/abilities/<name>.ini) : their script, their sprite, their tool (the generator checks the rest)
             tops = [ROOT] + [f"{ROOT}/{f}" for f in layers(all_packs, pack)]
             found = lambda relative: any(os.path.exists(f"{t}/{relative}") for t in tops)
             for path in sorted(glob.glob(f"{ROOT}/{folder}/Data/Dungeons/*.ini")):
@@ -201,9 +201,12 @@ def main():
                 theme = ini(path)["Theme"] if ini(path).has_section("Theme") else {}
                 chipset = theme.get("chipset", name)
                 needs = [f"Resources/Dungeon/{chipset}.png", f"Menu/landmarks/{name}.png"]
+                # (small= : its small dungeons have their own picture ; a tower of a pack may have its ground, <name>_ground.png, else the fleche's)
+                if theme.get("small", "0").strip() not in ("", "0"):
+                    needs.append(f"Menu/landmarks/{name}_petit.png")
                 problem = ", ".join(f"no {n}" for n in needs if not found(n))
-                if theme.get("like", "") not in ("atelier", "arbre", "forge", "grotte"):
-                    problem = (problem + ", " if problem else "") + "like= : atelier, arbre, forge or grotte"
+                if theme.get("like", "") not in ("atelier", "arbre", "forge", "grotte", "fleche"):
+                    problem = (problem + ", " if problem else "") + "like= : atelier, arbre, forge, grotte or fleche"
                 where = f"{pack} : the kind {name}"
                 if problem:
                     wrong.append(f"{where} : {problem}")

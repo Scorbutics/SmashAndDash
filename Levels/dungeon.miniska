@@ -667,12 +667,16 @@ use = function(args: string[]) do
 			if Engine.variable(dungeon + "_done") != 0
 				GameDialog.message("Le lieu est en paix.")
 			end
-			door = SMALL_DOORS[faction] + " Entrer ?"
+			door = said(dungeon, "small", SMALL_DOORS[faction]) + " Entrer ?"
 			if smallOf(args, 10) == IceSmall
 				door = "Une crevasse s'ouvre dans la neige. Tout au fond, une lueur bleue. Descendre ?"
 			end
 			if GameDialog.choice(door)
 				Map.teleport(args[6], (args[7]: int), (args[8]: int))
+				# (A kind of a pack : its banner)
+				if Map.dungeonTheme(dungeon) != ""
+					Titles.show(faction, 0, dungeon)
+				end
 			end
 			return
 		end
@@ -718,7 +722,7 @@ use = function(args: string[]) do
 				Engine.setVariable(dungeon + "_chef", 1)
 			end
 			Map.teleport(args[6], (args[7]: int), (args[8]: int))
-			if faction < Tower
+			if faction < Tower || Map.dungeonTheme(dungeon) != ""
 				Titles.show(faction, 0, dungeon)
 			end
 		end

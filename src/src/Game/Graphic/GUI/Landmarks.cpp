@@ -174,7 +174,9 @@ void Landmarks::renderGround(Ui::Canvas& canvas) const {
 	if (Kind(m_near->id) != "fleche" || m_near->sketch) {
 		return;
 	}
-	const auto& shown = *picture("fleche_ground");
+	// (A tower of a pack : its own ground, when it has one)
+	const auto* own = m_near->theme.empty() ? nullptr : picture(m_near->theme + "_ground");
+	const auto& shown = own != nullptr && own->getWidth() > 0 ? *own : *picture("fleche_ground");
 	canvas.image(shown, m_near->x * size + size / 2 - camera.x - static_cast<int>(shown.getWidth()) / 2, (m_near->y + 1) * size - camera.y - GroundFoot);
 }
 

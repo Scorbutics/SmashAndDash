@@ -88,13 +88,13 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	const auto cy = FloorDiv(site.y, Chunk);
 	site.place.first = home;
 	site.place.theme = catalog.of(*kind);
-	// (In the Beyond, a kind of a pack may take the place of the one it is like, by its share ; the masterpiece of a land (the Tree of the
-	// start : the arbre's), the one of masterpiece=true ; never a tower)
+	// (In the Beyond, a kind of a pack may take the place of the one it is like, by its share (a tower too, never the white one) ; the
+	// masterpiece of a land (the Tree of the start : the arbre's), the one of masterpiece=true)
 	if (!tower && (home || places.landOf(rx, ry))) {
 		if (const auto* masterpiece = catalog.masterpieceOf(*kind)) {
 			site.place.theme = *masterpiece;
 		}
-	} else if (!tower) {
+	} else if (!white) {
 		if (const auto* variant = catalog.variantOf(*kind, rx, ry, seed)) {
 			site.place.theme = *variant;
 		}
@@ -261,6 +261,10 @@ std::optional<dungeon::Site> dungeon::SmallSiteOf(const Catalog& catalog, worldg
 	const auto cx = FloorDiv(site.x, Chunk);
 	const auto cy = FloorDiv(site.y, Chunk);
 	site.place.theme = catalog.of(small->theme);
+	// (A kind of a pack may take its place, by its small=)
+	if (const auto* variant = catalog.smallOf(small->theme, land, which, infinite.seed())) {
+		site.place.theme = *variant;
+	}
 	site.place.small = 2 * land + which;
 	site.place.croquis = which == 0 ? 1 + land : -1;
 	site.place.id = SmallId(site.place.theme.kind, land, which);
