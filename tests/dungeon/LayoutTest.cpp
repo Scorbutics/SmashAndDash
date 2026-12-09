@@ -444,6 +444,67 @@ int main(int argc, char** argv) {
 			place.first = true;
 			Expect(dungeon::SmallPuzzle(place, 77) == faction && dungeon::BigPuzzle(place, 78) == faction, "the first dungeon : its own");
 		}
+		// The puzzles of the keys of a pack (Data/Dungeons/puzzles key=small|big) : drawn after the game's four, never a theme's own ; their room open,
+		// their key caged on their spot by its name, their room's script started there ; none in the base
+		Expect(Dungeons().of(1).smallKeys.empty() && Dungeons().of(1).bigKeys.empty(), "the base : no puzzle of a key of a pack");
+		auto theme = Dungeons().of(1);
+		auto bells = dungeon::Puzzle{};
+		bells.name = "bells";
+		bells.key = "small";
+		bells.spotX = 8;
+		bells.spotY = 4;
+		auto gong = bells;
+		gong.name = "gong";
+		gong.key = "big";
+		gong.spotX = 7;
+		theme.smallKeys = { bells };
+		theme.bigKeys = { gong };
+		auto packed = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, theme };
+		auto small = std::map<int, int>{}, big = std::map<int, int>{};
+		auto same = 0;
+		const auto plain = dungeon::Place{ "w_x_0_0", 5, "w_0_0", 1, 2, Dungeons().of(1) };
+		for (auto seed = 0ULL; seed < 2000; seed++) {
+			small[dungeon::SmallPuzzle(packed, seed)]++;
+			big[dungeon::BigPuzzle(packed, seed)]++;
+			same += dungeon::SmallPuzzle(packed, seed) == dungeon::SmallPuzzle(plain, seed) ? 1 : 0;
+		}
+		Expect(small.size() == 5 && big.size() == 5 && small[4] > 100 && big[4] > 100 && small[1] > 900, "a pack's puzzles of the keys drawn among the game's");
+		Expect(same > 1000, "the theme's own puzzle kept as often");
+		Expect(dungeon::KeyPuzzleName(packed, 1, false) == "lanterns" && dungeon::KeyPuzzleName(packed, 4, false) == "bells" && dungeon::KeyPuzzleName(packed, 4, true) == "gong"
+			&& dungeon::KeyPuzzle(packed, 3, true) == nullptr, "the puzzles of the keys by name");
+		auto found = std::array<std::uint64_t, 2>{ 0, 0 };
+		for (auto seed = 1ULL; seed < 400 && (found[0] == 0 || found[1] == 0); seed++) {
+			const auto layout = dungeon::Generate(theme, seed, false);
+			for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
+				const auto* pack = dungeon::PackKeyPuzzle(layout, packed, i);
+				if (pack == nullptr) {
+					continue;
+				}
+				const auto big = layout.rooms[static_cast<std::size_t>(i)].kind == dungeon::RoomKind::BossKey;
+				// (The first of each, checked whole)
+				if (found[big ? 1 : 0] != 0) {
+					continue;
+				}
+				found[big ? 1 : 0] = seed;
+				const auto shape = dungeon::Shape(layout, packed, i);
+				const auto inside = std::count(shape.begin(), shape.end(), dungeon::Ground::Floor);
+				Expect(inside >= 15 * 10, "the room of a pack's puzzle of a key open (" + std::to_string(inside) + " blocks)");
+				const auto floors = dungeon::Build(layout, packed);
+				const auto& room = layout.rooms[static_cast<std::size_t>(i)];
+				const auto x0 = room.x * dungeon::RoomWidth, y0 = room.y * dungeon::RoomHeight;
+				const auto key = "Levels/dungeon.miniska, place, " + std::string{ big ? "bosskey" : "key" } + ", " + std::to_string(x0 + pack->spotX) + ", " + std::to_string(y0 + pack->spotY) + ", w_x_0_0, " + std::to_string(i) + ", " + pack->name;
+				const auto play = "Levels/puzzles/play/" + pack->name + ".miniska, room, " + std::to_string(x0) + ", " + std::to_string(y0) + ", w_x_0_0, " + std::to_string(i) + ", ";
+				auto hasKey = false, hasPlay = false;
+				for (const auto& line : floors[static_cast<std::size_t>(room.floor)].events) {
+					hasKey = hasKey || line.find(key) != std::string::npos;
+					hasPlay = hasPlay || line.find(play) != std::string::npos;
+				}
+				Expect(hasKey && hasPlay, "a pack's puzzle of a key : its key caged on its spot, its room's script (" + pack->name + ", seed " + std::to_string(seed) + ")");
+				Expect(dungeon::CheckFloors(layout, packed, floors).empty(), "its floors walked");
+			}
+		}
+		Expect(found[0] != 0 && found[1] != 0, "a pack's puzzle of each key met");
+		std::printf("a pack's puzzle of a key : of the small key in arbre:%llu, of the big key in arbre:%llu\n", static_cast<unsigned long long>(found[0]), static_cast<unsigned long long>(found[1]));
 	}
 	{
 		// The traps : in about a room in 5 ; never against a way or what stands there, safe ground on both sides

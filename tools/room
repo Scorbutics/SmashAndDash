@@ -2,7 +2,7 @@
 """tools/room [<kind>[:<seed>]]... [--seeds N] [--jobs N] [--shot] [--theme arbre|forge|grotte|atelier] [--down] : the puzzles of the rooms (Levels/puzzles), at
 once, in games kept warm (runs warm1, warm2... : started the first time, or when the game was built again ; the scripts are read again each
 time). Each puzzle is put in an empty room, solved on foot (bind:game.walker) as its own solution says, its goal reached, and the player comes back
-out. A line each ; exit 1 when one fails. Kinds : hedges lianas tides crucible mosaic circuit magnets flash spark charge traps (none : all of them, --seeds of each, default 6).
+out ; a puzzle of a key (its .ini key=small|big) : its key caged on its spot, refused before, taken after. A line each ; exit 1 when one fails. Kinds : hedges lianas tides crucible mosaic circuit magnets flash spark charge traps (none : all of them, --seeds of each, default 6).
 --shot : a picture of each, before. --down : the warm games stop."""
 import concurrent.futures
 import glob
@@ -79,14 +79,26 @@ def check(game, kind, seed):
         return traps(game, seed)
     game.script("tools/agent/traps.miniska", "clear")
     p = PUZZLES[kind]
-    # (What it placed, and what it keeps : cleared before)
-    answer = game.script("tools/agent/puzzle.miniska", kind, seed, *p["things"], *([p["keep"]] if p["keep"] else []))
+    # (What it placed, and what it keeps : cleared before ; a puzzle of a key : its key and what it gives)
+    keys = ["key", "bosskey"] if p["key"] else []
+    answer = game.script("tools/agent/puzzle.miniska", kind, seed, *p["things"], *([p["keep"]] if p["keep"] else []), *keys)
     if answer.startswith("not reloaded"):
         return answer
     for _ in range(40):
         game.wait(100)
         if game.eval('(Map.blockFree(8, 11): string)') and int(game.eval(f'(Engine.variable("essai_placed"): string)')) == 1:
             break
+    # (A puzzle of a key : its key caged on its spot, as the game puts it, Levels/dungeon.miniska ; it stays there until the puzzle is solved)
+    what, holds = ("bosskey", "essai_bigkey") if p["key"] == "big" else ("key", "essai_keys")
+    if p["key"]:
+        sx, sy = p["spot"]
+        game.eval('Engine.setVariable("essai_keys", 0)\nEngine.setVariable("essai_bigkey", 0)\nDev.reply("")')
+        game.eval(f'Engine.script("./Levels/dungeon.miniska", ["place", "{what}", "{sx}", "{sy}", "essai", "0", "{kind}"])')
+        game.wait(200)
+        answer = game.eval(f"Walker.use({sx}, {sy}, -1)")
+        game.close()
+        if game.variable(holds) != 0:
+            return f"its key taken before it is solved ({answer})"
     if "--shot" in sys.argv:
         print("      " + game.shot(f"{kind}_{seed}"))
     moves = puzzle_solution(game, kind, seed)
@@ -118,6 +130,12 @@ def check(game, kind, seed):
     if p["goal"] is None:
         if game.variable("essai_solved_0") != 1:
             return "not solved"
+        if p["key"]:
+            game.close()
+            answer = game.eval(f"Walker.use({p['spot'][0]}, {p['spot'][1]}, -1)")
+            game.close()
+            if game.variable(holds) != 1:
+                return f"its key not taken once solved ({answer})"
     else:
         answer = game.eval(f"Walker.to({p['goal'][0]}, {p['goal'][1]})")
         if answer != "arrived":

@@ -1,0 +1,64 @@
+# Bells, the rules (pure : no game function ; the room : Levels/puzzles/play/bells.miniska). Four bells in a row, an order (the bells by their
+# number, each once) ; ringing the next one of the order goes on, another one starts it over. A move : the block of the bell rung, x + 100 y in
+# the room. tests/pack_puzzles.py : solution(seed) solves layout(seed) by check
+Dice = import "wd:Levels/puzzles/dice"
+
+Bells = 4
+
+# The block of the bell k in the room (the stairs of a room stay free : 3, 2 and 13, 2)
+at = function(k: int) : int do
+	return 4 + 3 * k + 100 * 8
+end
+
+# The order : the bells, shuffled ; never 0 1 2 3
+layout = function(seed: int) : int[] do
+	dice = Dice.from(seed)
+	order = [0, 1, 2, 3]
+	for(k = Bells - 1
+	 k > 0
+	 k = k - 1) do
+		j = Dice.roll(dice, k + 1)
+		v = order[k]
+		order[k] = order[j]
+		order[j] = v
+	end
+	if order[0] == 0 && order[1] == 1 && order[2] == 2
+		order[0] = 1
+		order[1] = 0
+	end
+	return order
+end
+
+# How far the order is rung after the bell k, from "done" bells rung right
+ring = function(order: int[], done: int, k: int) : int do
+	if order[done] == k
+		return done + 1
+	end
+	if order[0] == k
+		return 1
+	end
+	return 0
+end
+
+solution = function(seed: int) : int[] do
+	moves = []: int
+	layout(seed) | (k) do
+		moves = moves + at(k)
+	end
+	return moves
+end
+
+check = function(seed: int, moves: int[]) : bool do
+	order = layout(seed)
+	done = 0
+	moves | (m) do
+		for(k = 0
+		 k < Bells
+		 k = k + 1) do
+			if at(k) == m && done < Bells
+				done = ring(order, done, k)
+			end
+		end
+	end
+	return done == Bells
+end

@@ -101,6 +101,11 @@ std::map<std::string, dungeon::Puzzle> dungeon::LoadPuzzles(const std::string& f
 				puzzle.pits = Number(value) != 0;
 			} else if (key == "sealed") {
 				puzzle.sealed = Number(value) != 0;
+			} else if (key == "key") {
+				if (value != "small" && value != "big") {
+					throw std::invalid_argument{ "key : small or big" };
+				}
+				puzzle.key = value;
 			} else if (key != "test_theme" && key != "keep" && key != "goal" && key != "sides" && key != "play" && key != "out" && key != "early" && key != "things") {
 				// (Those : tools/room)
 				throw std::invalid_argument{ "unknown key \"" + key + "\"" };
@@ -124,6 +129,13 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 		theme.faction = ice ? 3 : faction;
 		theme.kind = ice ? "glace" : KindOf(faction);
 		theme.nests = nests;
+		for (const auto& [name, puzzle] : puzzles) {
+			if (puzzle.key == "small") {
+				theme.smallKeys.push_back(puzzle);
+			} else if (puzzle.key == "big") {
+				theme.bigKeys.push_back(puzzle);
+			}
+		}
 		const auto path = folder + "/" + theme.kind + ".ini";
 		Read(path, [&theme, &puzzles](const std::string& key, const std::string& value) {
 			if (key == "name") {
@@ -143,6 +155,9 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 					const auto found = puzzles.find(puzzle);
 					if (found == puzzles.end()) {
 						throw std::invalid_argument{ "\"" + puzzle + "\" is not a puzzle (Data/Dungeons/puzzles/" + puzzle + ".ini)" };
+					}
+					if (!found->second.key.empty()) {
+						throw std::invalid_argument{ "\"" + puzzle + "\" is a puzzle of a key (key=" + found->second.key + ") : drawn in the rooms of the keys, not named" };
 					}
 					theme.puzzles.push_back(found->second);
 				}

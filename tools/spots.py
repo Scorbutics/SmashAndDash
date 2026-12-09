@@ -47,7 +47,13 @@ def load(again=False):
         fcntl.flock(lock, fcntl.LOCK_EX)
         if again or not os.path.exists(path):
             print("spots : the world changed, its places searched (about 1 min)", file=sys.stderr, flush=True)
-            found = find()
+            # (The spots are the base's : its world, whatever the packs of the game that asks, SAD_PACKS left out of the search)
+            packs = os.environ.pop("SAD_PACKS", None)
+            try:
+                found = find()
+            finally:
+                if packs is not None:
+                    os.environ["SAD_PACKS"] = packs
             with open(path + ".part", "w") as out:
                 json.dump(found, out, indent=1)
             os.replace(path + ".part", path)

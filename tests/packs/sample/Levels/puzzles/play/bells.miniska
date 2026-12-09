@@ -1,0 +1,102 @@
+# Bells, the room (its rules : Levels/puzzles/bells.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska, Data/Dungeons/puzzles/bells.ini).
+# A puzzle of a small key : its key caged by the game (Levels/dungeon.miniska), opened once it is solved ; asked for the hint ("hint").
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Room = import "wd:Levels/puzzles/play/room"
+Bells = import "wd:Levels/puzzles/bells"
+
+Script = "Levels/puzzles/play/bells.miniska"
+WORDS = ["un trait", "deux traits", "trois traits", "quatre traits"]
+
+# The bells rung right so far : <dungeon>_bells_<room>, + 1 (0 : none yet)
+done = function(dungeon: string, room: string) : int do
+	kept = Engine.variable(dungeon + "_bells_" + room)
+	if kept == 0
+		return 0
+	end
+	return kept - 1
+end
+
+# Lit : rung right (its place in the order before "done")
+sprite = function(order: int[], d: int, k: int) : int do
+	for(n = 0
+	 n < d
+	 n = n + 1) do
+		if order[n] == k
+			return Room.LampLit
+		end
+	end
+	return Room.Lamp
+end
+
+show = function(dungeon: string, room: string, seed: int) do
+	order = Bells.layout(seed)
+	d = done(dungeon, room)
+	if Room.solved(dungeon, room)
+		d = Bells.Bells
+	end
+	for(k = 0
+	 k < Bells.Bells
+	 k = k + 1) do
+		entity = Engine.entity(dungeon + "_bell_" + room + "_" + (k: string))
+		if Engine.exists(entity)
+			Character.setSprite(entity, sprite(order, d, k), false)
+		end
+	end
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	order = Bells.layout(seed)
+	for(k = 0
+	 k < Bells.Bells
+	 k = k + 1) do
+		b = Bells.at(k)
+		Room.stand(Room.Lamp, x0 + b % 100, y0 + b / 100, dungeon + "_bell_" + room + "_" + (k: string), Script, ["use", "bell", dungeon, room, (k: string), (seed: string)])
+	end
+	Room.stand(Room.Pillar, x0 + 8, y0 + 6, dungeon + "_tablet_" + room, Script, ["use", "tablet", dungeon, room, "0", (seed: string)])
+	show(dungeon, room, seed)
+end
+
+rung = function(args: string[]) do
+	dungeon = args[2]
+	room = args[3]
+	if Room.solved(dungeon, room)
+		return
+	end
+	seed = (args[5]: int)
+	order = Bells.layout(seed)
+	d = Bells.ring(order, done(dungeon, room), (args[4]: int))
+	Engine.setVariable(dungeon + "_bells_" + room, d + 1)
+	show(dungeon, room, seed)
+	if d == Bells.Bells
+		Room.solve(dungeon, room)
+	else if d == 0
+		GameDialog.message("La cloche sonne faux. Les autres se taisent.")
+	end
+end
+
+tablet = function(args: string[]) do
+	order = Bells.layout((args[5]: int))
+	text = "Sur la tablette, quatre marques : "
+	order | (k, n) do
+		if n > 0
+			text = text + ", "
+		end
+		text = text + WORDS[k]
+	end
+	GameDialog.message(text + ".¤(Les cloches portent, de gauche à droite, un à quatre traits.)")
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[0] == "hint"
+		GameDialog.message("Une cage de bronze retient la clé.¤Les cloches attendent leur ordre : la tablette le garde.")
+	else if args[1] == "bell"
+		rung(args)
+	else if args[1] == "tablet"
+		tablet(args)
+	end
+end

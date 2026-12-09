@@ -270,16 +270,52 @@ int dungeon::FirstCanvas(const std::uint64_t seed, const int room) {
 int dungeon::SmallPuzzle(const Place& place, const std::uint64_t seed, const int nth) {
 	std::uint64_t value = seed * 2654435761ULL + 1009ULL;
 	const auto own = Roll(value, 2) == 0;
-	const auto drawn = Roll(value, 4);
+	const auto count = GameKeyPuzzles + static_cast<int>(place.theme.smallKeys.size());
+	const auto drawn = Roll(value, count);
 	// (The tower has none of its own)
-	return ((place.first || (own && place.theme.faction < 4) ? place.theme.faction : drawn) + nth * (1 + static_cast<int>(seed % 3))) % 4;
+	return ((place.first || (own && place.theme.faction < 4) ? place.theme.faction : drawn) + nth * (1 + static_cast<int>(seed % 3))) % count;
 }
 
 int dungeon::BigPuzzle(const Place& place, const std::uint64_t seed) {
 	std::uint64_t value = seed * 2654435761ULL + 2003ULL;
 	const auto own = Roll(value, 2) == 0;
-	const auto drawn = Roll(value, 4);
+	const auto drawn = Roll(value, GameKeyPuzzles + static_cast<int>(place.theme.bigKeys.size()));
 	return place.first || (own && place.theme.faction < 4) ? place.theme.faction : drawn;
+}
+
+const dungeon::Puzzle* dungeon::KeyPuzzle(const Place& place, const int puzzle, const bool big) {
+	const auto& packs = big ? place.theme.bigKeys : place.theme.smallKeys;
+	return puzzle >= GameKeyPuzzles && puzzle - GameKeyPuzzles < static_cast<int>(packs.size()) ? &packs[static_cast<std::size_t>(puzzle - GameKeyPuzzles)] : nullptr;
+}
+
+std::string dungeon::KeyPuzzleName(const Place& place, const int puzzle, const bool big) {
+	static const char* small[] = { "pots", "lanterns", "dials", "shells" };
+	static const char* bigs[] = { "canvases", "song", "crates", "basins" };
+	if (const auto* pack = KeyPuzzle(place, puzzle, big)) {
+		return pack->name;
+	}
+	return puzzle >= 0 && puzzle < GameKeyPuzzles ? (big ? bigs : small)[puzzle] : "";
+}
+
+int dungeon::KeyRoomPuzzle(const Layout& layout, const Place& place, const int room) {
+	const auto kind = layout.rooms[static_cast<std::size_t>(room)].kind;
+	if (kind == RoomKind::BossKey) {
+		return BigPuzzle(place, layout.seed);
+	}
+	if (kind != RoomKind::Key) {
+		return -1;
+	}
+	// (The rooms of a small key before it : another puzzle each)
+	auto nth = 0;
+	for (auto i = 0; i < room; i++) {
+		nth += layout.rooms[static_cast<std::size_t>(i)].kind == RoomKind::Key ? 1 : 0;
+	}
+	return SmallPuzzle(place, layout.seed, nth);
+}
+
+const dungeon::Puzzle* dungeon::PackKeyPuzzle(const Layout& layout, const Place& place, const int room) {
+	const auto puzzle = KeyRoomPuzzle(layout, place, room);
+	return puzzle < 0 ? nullptr : KeyPuzzle(place, puzzle, layout.rooms[static_cast<std::size_t>(room)].kind == RoomKind::BossKey);
 }
 
 bool dungeon::Locks(const Layout& layout, const int room) {
@@ -421,7 +457,8 @@ std::vector<dungeon::Ground> dungeon::Shape(const Layout& layout, const Place& p
 			}
 		}
 	}
-	if (RoomPuzzle(layout, place, room) >= 0) {
+	// (A puzzle that fills it : a room's, a pack's of a key)
+	if (RoomPuzzle(layout, place, room) >= 0 || PackKeyPuzzle(layout, place, room) != nullptr) {
 		return open;
 	}
 	const auto drawn = fight || here.kind == RoomKind::Nest || here.kind == RoomKind::Treasure || here.kind == RoomKind::Rest;
@@ -684,12 +721,21 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		};
 		const auto level = RoomLevel(layout, place, i);
 		const auto [sx, sy] = Spot(layout, place, i);
+		// The room of a puzzle (Levels/puzzles/play/<name>.miniska) : the first time its floor is loaded
+		const auto puzzleRoom = [&](const Puzzle& kind, const int x, const int y) {
+			builder.event(x0 + x, y0 + y, 0, "Levels/puzzles/play/" + kind.name + ".miniska, room, " + S(x0) + ", " + S(y0) + ", " + place.id + ", " + S(i) + ", "
+				+ S(1 + static_cast<int>((layout.seed / 5 + static_cast<std::uint64_t>(i) * 7919) % 100000)));
+		};
+		// A pack's puzzle of a key : its key caged on its spot (its name : Levels/dungeon.miniska asks its room for the hint), the room of the puzzle
+		const auto keyed = [&](const Puzzle& kind, const std::string& what) {
+			placed(what, kind.spotX, kind.spotY, kind.name);
+			puzzleRoom(kind, kind.spotX, kind.spotY);
+		};
 		// A puzzle that fills the room (Levels/puzzles/play/<name>.miniska), its chest (sealed until it is solved, or not)
 		const auto puzzled = [&](const int puzzle, const std::string& more) {
 			const auto& kind = place.theme.puzzles[static_cast<std::size_t>(puzzle)];
 			placed("chest", sx, sy, (kind.sealed ? std::string{ "sealed" } : std::string{ "open" }) + more);
-			builder.event(x0 + sx, y0 + sy, 0, "Levels/puzzles/play/" + kind.name + ".miniska, room, " + S(x0) + ", " + S(y0) + ", " + place.id + ", " + S(i) + ", "
-				+ S(1 + static_cast<int>((layout.seed / 5 + static_cast<std::uint64_t>(i) * 7919) % 100000)));
+			puzzleRoom(kind, sx, sy);
 		};
 		// (The events read by the script : a room, its lines, the blocks of each)
 		if (const auto traps = Traps(layout, place, i); !traps.empty()) {
@@ -778,6 +824,10 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		// (The small key : once the lanterns are all lit, each one lights or puts out its neighbours too)
 		case RoomKind::Key: {
 			const auto small = SmallPuzzle(place, layout.seed, keys++);
+			if (const auto* pack = KeyPuzzle(place, small, false)) {
+				keyed(*pack, "key");
+				break;
+			}
 			placed("key", 8, 4, S(small));
 			if (small == 2) {
 				for (auto k = 0; k < 3; k++) {
@@ -824,6 +874,10 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		}
 		// (The big key : once the flowers are picked in the order the white one sings)
 		case RoomKind::BossKey:
+			if (const auto* pack = KeyPuzzle(place, big, true)) {
+				keyed(*pack, "bosskey");
+				break;
+			}
 			placed("bosskey", 8, 4, S(big));
 			if (big == 2) {
 				const auto plan = CratePlan(layout.seed, i);

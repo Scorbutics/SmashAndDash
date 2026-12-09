@@ -7,7 +7,8 @@ their order), each puzzle it adds (its Data/Dungeons/puzzles/<name>.ini) :
   the moves of solution(seed) solve layout(seed) by it (an independent replay of the rules) ;
 - its room (Levels/puzzles/play/<name>.miniska) compiles against the functions of the game (the templates : what the game gives) ;
 - its .ini has the keys the generator reads (spot) ;
-- a theme of the layers (Data/Dungeons/<theme>.ini, puzzles=) names it : else it is never met.
+- a theme of the layers (Data/Dungeons/<theme>.ini, puzzles=) names it : else it is never met ; a puzzle of a key (key=small|big) is not
+  named : drawn in the rooms of the keys.
 
 And its other scripts : its hooks of the regions (Data/World/regions/*.miniska, SCRIPTING.md "The hooks of the regions") compile with no function
 of the game (pure : the generator runs them with no engine, in the web worker too), the scripts of its Levels compile against the templates.
@@ -93,7 +94,12 @@ def main():
                 where = f"{pack} : the puzzle {name}"
                 if not ini(path).has_section("Puzzle") or "spot" not in ini(path)["Puzzle"]:
                     wrong.append(f"{where} : no [Puzzle] spot= ({os.path.relpath(path, ROOT)})")
-                if name not in named:
+                key = ini(path)["Puzzle"].get("key", "") if ini(path).has_section("Puzzle") else ""
+                if key and key not in ("small", "big"):
+                    wrong.append(f"{where} : key={key} : small or big")
+                if key and name in named:
+                    wrong.append(f"{where} : a puzzle of a key (key={key}) named by a theme : it is drawn in the rooms of the keys")
+                if not key and name not in named:
                     wrong.append(f"{where} : no theme names it (Data/Dungeons/<theme>.ini puzzles=)")
                 rules = f"{ROOT}/{folder}/Levels/puzzles/{name}.miniska".replace("//", "/")
                 play = f"{ROOT}/{folder}/Levels/puzzles/play/{name}.miniska".replace("//", "/")

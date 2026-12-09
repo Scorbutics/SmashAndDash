@@ -330,6 +330,11 @@ name = function(args: string[]) : string do
 	return args[4] + "_" + args[1] + "_" + args[5]
 end
 
+# The puzzle of the key of a room : one of the game's (its number, args[6]), or a pack's (its name : Levels/puzzles/play/<name>.miniska)
+packPuzzle = function(args: string[]) : bool do
+	return args.size() > 6 && args[6].size() > 0 && ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].contains(args[6][0]) == false
+end
+
 # The key of a room, caged until its puzzle is solved
 caged = function(args: string[]) : bool do
 	return solved(args) == false
@@ -895,6 +900,9 @@ use = function(args: string[]) do
 		else if now == SongLength
 			solve(args)
 		end
+	else if ["key", "bosskey"].contains(what) && caged(args) && packPuzzle(args)
+		# (A pack's puzzle of a key, by its name : its room tells the hint, Levels/puzzles/play/room.miniska)
+		Engine.script("./Levels/puzzles/play/" + args[6] + ".miniska", ["hint", args[4], args[5]])
 	else if ["key", "bosskey"].contains(what) && caged(args)
 		faction = 1
 		if args.size() > 6

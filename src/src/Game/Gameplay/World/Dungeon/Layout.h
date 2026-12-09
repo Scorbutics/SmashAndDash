@@ -78,6 +78,9 @@ namespace dungeon {
 		bool pits = false;
 		// Its chest stays sealed until it is solved (Levels/dungeon.miniska chest)
 		bool sealed = false;
+		// A puzzle of a key (key=small, key=big) : in the room of a small key, of the big key, its key caged on its spot until it is solved (no
+		// chest) ; drawn among the key puzzles of the game (Floors.h SmallPuzzle), never named by a theme. Empty : a puzzle of the rooms
+		std::string key;
 	};
 
 	struct Theme {
@@ -97,6 +100,9 @@ namespace dungeon {
 		std::vector<std::string> types;
 		// The puzzles of its rooms, one after the other (Data/Dungeons/puzzles)
 		std::vector<Puzzle> puzzles;
+		// The puzzles of the keys of the packs (Data/Dungeons/puzzles key=small, key=big : the same in every theme, by name), drawn after the
+		// four of each the game draws itself (Floors.h SmallPuzzle)
+		std::vector<Puzzle> smallKeys, bigKeys;
 		// The abilities its masterpiece asks for : the two its land's small dungeons teach (Levels/dungeon.miniska SMALL_TOOLS)
 		std::vector<std::string> abilities;
 		int width = 4;

@@ -61,8 +61,18 @@ namespace dungeon {
 	// The puzzles of a dungeon, drawn from its seed : of the small key (0 the pots, 1 the lanterns, 2 the dials, 3 the shells), of the big
 	// key (0 the canvases, 1 the song, 2 the crates, 3 the basins) ; rather the ones of its theme (1 time in 2)
 	// (nth : of the rooms of a small key, another one each)
+	// The four of the game first ; then those of the packs (Theme::smallKeys, bigKeys : 4 + their place), drawn as the others (a pack's are
+	// never a theme's own) : without them, the same as ever
 	int SmallPuzzle(const Place& place, std::uint64_t seed, int nth = 0);
 	int BigPuzzle(const Place& place, std::uint64_t seed);
+	constexpr int GameKeyPuzzles = 4;
+	// The names of the puzzles of the keys, by their number (the game's : pots lanterns dials shells, canvases song crates basins)
+	std::string KeyPuzzleName(const Place& place, int puzzle, bool big);
+	// A pack's puzzle of a key (Levels/puzzles/play/<name>.miniska plays it), null : one of the game's
+	const Puzzle* KeyPuzzle(const Place& place, int puzzle, bool big);
+	// The puzzle of the room of a key (its number : SmallPuzzle, BigPuzzle), -1 : not one ; a pack's there, null : none
+	int KeyRoomPuzzle(const Layout& layout, const Place& place, int room);
+	const Puzzle* PackKeyPuzzle(const Layout& layout, const Place& place, int room);
 
 	// A room that closes on the player until its wild chromis are beaten (Levels/room.miniska) : 1 room of them in 2
 	bool Locks(const Layout& layout, int room);

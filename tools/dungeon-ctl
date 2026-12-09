@@ -16,7 +16,7 @@ The run : --env SAD_BATTLE_AUTOPLAY=1. Fast forward while it works (the console 
 import sys
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
-from sadlib import NUMBERED, Dungeon, Failure, Game, puzzle_moves  # noqa: E402
+from sadlib import NUMBERED, Dungeon, Failure, Game, PackPuzzle, puzzle_moves, puzzle_solution, puzzles  # noqa: E402
 
 SPEED = 30
 
@@ -63,8 +63,12 @@ def at(game, dungeon, step, level=None):
     room = (puzzle[0] if isinstance(puzzle, list) else puzzle).room
     for name in ("song", "basins", "from", "canvas"):
         game.set(f"{dungeon.id}_{name}_{room}", 0)
+    for other in dungeon.steps.values():
+        # (A pack's puzzle of a key : what it keeps)
+        if isinstance(other, PackPuzzle):
+            game.set(f"{dungeon.id}_{puzzles()[other.name]['keep']}_{other.room}", 0)
     for other in dungeon.steps:
-        if other.startswith("lanterns"):
+        if other.startswith("lanterns") and not isinstance(dungeon.steps[other], PackPuzzle):
             for name in ("dials", "shells", "mix"):
                 game.set(f"{dungeon.id}_{name}_{dungeon.steps[other][0].room}", 0)
     if level:
@@ -160,7 +164,15 @@ def play(game, dungeon, step, level):
         if abs(x - dungeon.x) > 1 or abs(y - dungeon.y) > 3:
             raise Failure(f"out, but at {x} {y}, the tree is at {dungeon.x} {dungeon.y}")
         return
-    if step.startswith("lanterns"):
+    if isinstance(dungeon.steps.get(step), PackPuzzle):
+        # (A pack's puzzle of a key : its moves, Levels/puzzles/<name>.miniska solution ; walked to)
+        t = dungeon.steps[step]
+        sides = puzzles()[t.name]["sides"]
+        for m in puzzle_solution(game, t.name, t.seed):
+            side = {0: 2, 1: 3, 2: 0, 3: 1}[m // 10000] if sides else -1
+            game.eval(f"Walker.use({t.x0 + m % 100}, {t.y0 + m % 10000 // 100}, {side})")
+            game.close()
+    elif step.startswith("lanterns"):
         for t, key, x, y in puzzle_moves(dungeon.steps[step]):
             in_front(game, t.floor, x, y, key)
             use(game)

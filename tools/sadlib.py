@@ -63,7 +63,7 @@ def data(relative):
 def puzzles():
     """The puzzles of the rooms (Data/Dungeons/puzzles/<name>.ini, the base's and the packs', the top one first) : name -> its fields
     (spot, pits, sealed, test_theme, keep, goal : (x, y) or None, sides : bool, play : moves|carry|walk, out : walk|back|valves, early : bool,
-    things : the names of what it places, for tools/agent/puzzle.miniska to clear). What a puzzle is : Levels/puzzles/play/room.miniska."""
+    things : the names of what it places, for tools/agent/puzzle.miniska to clear ; key : small|big for a puzzle of a key, "" a room's). What a puzzle is : Levels/puzzles/play/room.miniska."""
     import configparser
     found = {}
     for layer in layers():
@@ -76,7 +76,8 @@ def puzzles():
                                                   "sealed": p.get("sealed", "0") == "1", "test_theme": p.get("test_theme", "arbre"),
                                                   "keep": p.get("keep", "solved"), "goal": pair(p.get("goal", "")), "sides": p.get("sides", "0") == "1",
                                                   "play": p.get("play", "moves"), "out": p.get("out", "walk"), "early": p.get("early", "0") == "1",
-                                                  "things": [t.strip() for t in p.get("things", "").split(",") if t.strip()]}
+                                                  "things": [t.strip() for t in p.get("things", "").split(",") if t.strip()],
+                                                  "key": p.get("key", "")}
     return found
 
 
@@ -348,6 +349,17 @@ class Thing:
         return f"{self.what:9} {self.room:4} {self.floor[-1]}:{self.x},{self.y} {' '.join(self.more)}"
 
 
+class PackPuzzle:
+    """The puzzle of a key a pack adds (Data/Dungeons/puzzles/<name>.ini key=small|big ; Levels/puzzles/play/<name>.miniska) : a step of a
+    dungeon, its key (where it stands) and its room (its name, x0, y0, seed : sadlib puzzle_solution)."""
+    def __init__(self, key, name, x0, y0, seed):
+        self.key, self.name, self.x0, self.y0, self.seed = key, name, x0, y0, seed
+        self.what, self.floor, self.x, self.y, self.room, self.more = "pack", key.floor, key.x, key.y, key.room, [name]
+
+    def __str__(self):
+        return f"{self.name:9} {self.room:4} {self.floor[-1]}:{self.x},{self.y}"
+
+
 # The things a room has several of (their number in their name)
 NUMBERED = ("lantern", "flower", "crate", "basin", "canvas", "dial", "shell", "pot")
 SMALL = ("lantern", "dial", "furnace", "shell", "pot", "swatch")
@@ -542,7 +554,12 @@ class Dungeon:
             if not can:
                 break
             t = can[0]
-            if t.what in ("key", "bosskey"):
+            if t.what in ("key", "bosskey") and t.room in self.rooms:
+                # (A pack's puzzle of a key : its room plays it)
+                _, name, x0, y0, seed = self.rooms[t.room]
+                add(named("lanterns") if t.what == "key" else "song", PackPuzzle(t, name, x0, y0, seed), {f"{self.id}_solved_{t.room}": 1}, t)
+                closed = set()
+            elif t.what in ("key", "bosskey"):
                 solved = {f"{self.id}_solved_{t.room}": 1}
                 if t.what == "key":
                     puzzle = sorted((o for o in self.things if o.what in SMALL and o.room == t.room), key=lambda o: o.what not in NUMBERED)

@@ -14,7 +14,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import Dungeon, Failure, Game, puzzle_moves, puzzle_solution, puzzles  # noqa: E402
+from sadlib import Dungeon, Failure, Game, PackPuzzle, puzzle_moves, puzzle_solution, puzzles  # noqa: E402
 
 args = [a for a in sys.argv[1:] if not a.startswith("--") and sys.argv[sys.argv.index(a) - 1] not in ("--id", "--level")]
 if not args:
@@ -238,6 +238,12 @@ class Play:
         if step.startswith("lanterns") or step == "song":
             first = t[0] if isinstance(t, list) else t
             self.closed(next(o for o in self.d.things if o.what in ("key", "bosskey") and o.room == first.room))
+            if isinstance(t, PackPuzzle):
+                # (A pack's puzzle of a key : as a room's, its rules give the moves)
+                self.filled(t.room)
+                if game.variable(f"{self.d.id}_solved_{t.room}") != 1:
+                    fail(f"the puzzle {t.name} of the key of the room {t.room} is not solved")
+                return
             self.puzzle(t) if isinstance(t, list) else self.song(t)
             return
         out = self.filled(t.room) if t.what == "chest" and t.room in self.d.rooms else []

@@ -5,6 +5,9 @@
 #                                       pushed from when its .ini says sides=1), run headless by the tools and the tests
 #   Levels/puzzles/play/<name>.miniska  its room : run(["room", x0, y0, dungeon, room, seed]) the first time its floor is loaded (x0 y0 : the
 #                                       first block of the room), run(["use", what, dungeon, room, ...]) when the player talks to what it put there
+# A puzzle of a key (its .ini key=small or key=big : a pack's, drawn in the rooms of the keys after the game's own) : no chest, the game cages the
+# key on its spot (Levels/dungeon.miniska) until it is solved ; run(["hint", dungeon, room]) when the player touches the caged key. The stairs of
+# a room of a key stay free : the blocks 3, 2 to 3, 4 and 13, 2 to 13, 4.
 # What is done of it : game variables <dungeon>_<what>_<room>... ; solved : <dungeon>_solved_<room> (Levels/dungeon.miniska : its chest)
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
