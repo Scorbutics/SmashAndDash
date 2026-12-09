@@ -108,7 +108,7 @@ def _ready():
 
 
 def _stamp(base):
-    return base + " " + os.environ.get("SAD_PACKS", "")
+    return (base + " " + os.environ.get("SAD_PACKS", "")).strip()
 
 
 def warm(name, base):
