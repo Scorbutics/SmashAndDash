@@ -8,4 +8,4 @@ words.docs 0
 words.other 0
 words.scripts 0
 words.tests 0
-words.tools 688
+words.tools 0

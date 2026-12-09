@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""tools/species/import_pokeapi.py <folder of the CSV files> [--write] [--overwrite] : the species of the game from a dataset
+"""packs/kanto/tools/species/import_pokeapi.py <folder of the CSV files> [--write] [--overwrite] : the species of the game from a dataset
 given by the user (the CSV files of PokeAPI, data/v2/csv, kept out of the repository). Run it with python3 -I.
+It writes in the pack (packs/kanto) and reads the skills and their sprites of the base under it.
 
 Without --write : a preview, nothing is written. What it makes, for the species 1 .. 151 :
   Data/Monsters/<id>.ini   its names (French), types (those of the first generation), base statistics, capture rate, evolution,
@@ -9,7 +10,7 @@ Without --write : a preview, nothing is written. What it makes, for the species 
   Data/Battle/spawns.ini   the official rates of the wild encounters (Yellow, else FireRed and LeafGreen) : the mean share of a species in the
                            places it is met (a hundredth of a percent), the lowest level, if only met in the water
 The Pokedex texts of the dataset are not copied (a line from the kind of the species instead). Then it checks every file of
-Data/Monsters and Data/Skills (--check : only that, exit 1 when there is one)."""
+the pack's Data/Monsters and of the Data/Skills of both (--check : only that, exit 1 when there is one)."""
 import argparse
 import collections
 import csv
@@ -19,7 +20,18 @@ import re
 import sys
 import unicodedata
 
+# The pack (its species, their sheets, the skills only they learn), over the base (the skills, their sprites)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+BASE = os.path.dirname(os.path.dirname(ROOT))
+
+
+def layered(pattern):
+    """The files of the base and of the pack that match, the pack's over the base's : name -> path."""
+    return {os.path.basename(f): f for root in (BASE, ROOT) for f in sorted(glob.glob(root + "/" + pattern))}
+
+
+def found(rel):
+    return os.path.exists(f"{ROOT}/{rel}") or os.path.exists(f"{BASE}/{rel}")
 LAST = 151
 FRENCH = "5"
 MOVES_FROM = "7"                          # FireRed / LeafGreen
@@ -164,7 +176,7 @@ def moves(data, all_species):
     """The damaging moves and those the game has, by level : species -> [(level, file)] ; the skills to make."""
     french = {r["move_id"]: r["name"] for r in data.rows("move_names") if r["local_language_id"] == FRENCH}
     info = data.one("moves", "id")
-    have = {os.path.basename(f)[:-4] for f in glob.glob(ROOT + "/Data/Skills/*.ini")}
+    have = {name[:-4] for name in layered("Data/Skills/*.ini")}
     learned, made = collections.defaultdict(dict), {}
     for r in data.rows("pokemon_moves"):
         n = int(r["pokemon_id"])
@@ -256,13 +268,13 @@ WAITING = {"soucigraine", "synthese", "atterrissage", "mimique", "dansepluie", "
 def check():
     """What is missing or wrong in the files : a line each."""
     problems = []
-    skills = {os.path.basename(f): read_ini(f) for f in glob.glob(ROOT + "/Data/Skills/*.ini")}
+    skills = {name: read_ini(f) for name, f in layered("Data/Skills/*.ini").items()}
     for name, s in skills.items():
         for k in ("Description name", "Description type", "Description style_2", "Description context", "Description id", "Stats cooldown", "Particle damage"):
             if k not in s:
                 problems.append(f"Data/Skills/{name} : no [{k.replace(' ', '] ')}")
         sprite = s.get("Description id", "0")
-        if s.get("Particle show_sprite") == "1" and not os.path.exists(f"{ROOT}/Sprites/Fight/{sprite}.png"):
+        if s.get("Particle show_sprite") == "1" and not found(f"Sprites/Fight/{sprite}.png"):
             problems.append(f"Data/Skills/{name} : no Sprites/Fight/{sprite}.png")
     count = 0
     for path in sorted(glob.glob(ROOT + "/Data/Monsters/*.ini")):
@@ -274,7 +286,7 @@ def check():
         for k in ("Description name", "Description type1", "Description capture_rate", "BaseStats hp", "BaseStats speed", "Experience level_1_exp_needed"):
             if k not in s:
                 problems.append(f"Data/Monsters/{name}.ini : no [{k.replace(' ', '] ')}")
-        if not os.path.exists(f"{ROOT}/Sprites/Charsets/{name}.png"):
+        if not found(f"Sprites/Charsets/{name}.png"):
             problems.append(f"Data/Monsters/{name}.ini : no sheet Sprites/Charsets/{name}.png")
         known = [k for k in s if re.fullmatch(r"Skills \d+", k)]
         there = [k for k in known if os.path.basename(s[k]) in skills]
@@ -309,6 +321,7 @@ def main():
         print("wild :", sum(1 for r in rates.values() if r[0] > 0), "; never :", sum(1 for r in rates.values() if r[0] == 0))
         if a.write:
             for file, m in made.items():
+                os.makedirs(f"{ROOT}/Data/Skills", exist_ok=True)
                 with open(f"{ROOT}/Data/Skills/{file}.ini", "w", encoding="utf-8") as out:
                     out.write(skill_text(m))
             for n in new:

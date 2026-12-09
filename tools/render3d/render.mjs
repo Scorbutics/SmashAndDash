@@ -2,7 +2,7 @@
 // tools/render3d/render.mjs : renders a 3D scene of tools/render3d/scenes in headless Chromium (three.js, the look of
 // style.js), its views as PNGs.
 //   node tools/render3d/render.mjs <scene> [--out DIR] [--option key=value ...]
-// A scene is a module scenes/<scene>.js : build(THREE, S, options) -> { root, views: [{ name, size: [w, h], ... }], pose(view) }
+// A scene is a module scenes/<scene>.js (a pack's : ../pack/<id>/scenes/<scene>, packs/<id>/tools/render3d/scenes) : build(THREE, S, options) -> { root, views: [{ name, size: [w, h], ... }], pose(view) }
 // (see page.html for the fields of a view). "--sheet" assembles the views named "<row>_<column>" into <scene>.png, the
 // layout of the character sheets of the game (Graphic/CharsetSheet.h : 72 px frames, 8 rows, the columns of the walk).
 import { chromium } from "playwright";
@@ -40,7 +40,10 @@ try {
 	// The files : the page, the style, the scenes, three.js (node_modules)
 	await page.route("http://render3d.local/**", async (route) => {
 		const url = new URL(route.request().url());
-		const file = url.pathname.startsWith("/three/") ? path.join(here, "node_modules", url.pathname.slice(1)) : path.join(here, url.pathname.slice(1));
+		// (A pack's scenes : /pack/<id>/... is packs/<id>/tools/render3d/... ; they import the base's by their address, /scenes/sheet.js)
+		const pack = url.pathname.match(/^\/pack\/([\w-]+)\/(.*)$/);
+		const file = pack ? path.join(here, "..", "..", "packs", pack[1], "tools", "render3d", pack[2])
+			: url.pathname.startsWith("/three/") ? path.join(here, "node_modules", url.pathname.slice(1)) : path.join(here, url.pathname.slice(1));
 		if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "" });
 		await route.fulfill({ status: 200, contentType: types[path.extname(file)] ?? "application/octet-stream", body: fs.readFileSync(file) });
 	});

@@ -3,6 +3,7 @@
 #include "../Gameplay/Fight/BattleRules.h"
 #include <algorithm>
 #include <cmath>
+#include "Base/IO/Assets.h"
 #include "Base/IO/Readers/IniReader.h"
 #include "Core/Draw/DrawableContainer.h"
 #include "Core/Draw/Renderer.h"
@@ -11,7 +12,6 @@
 #include "../Utils/IDs.h"
 
 namespace {
-	constexpr auto Master = "145";
 	// Where the colours gather (pixels from the middle of the floor)
 	constexpr auto Top = -215.F;
 	// The strokes of the rune of the floor (tools/render3d/scenes/tower_roof.js) : their middle, half their length (pixels from the middle)
@@ -37,9 +37,13 @@ void RoofIntro::load() const {
 		m_spark.load("./Menu/tower_spark.png");
 		m_master.load("./Menu/roof_master.png");
 		m_shadow.load("./Menu/roof_shadow.png");
-		const auto data = ska::IniReader{ "./Data/Monsters/" + std::string{ Master } + ".ini" };
-		m_name = data.get<std::string>("Description name");
 		m_loaded = true;
+	}
+	// The name of its master, as the scripts tell it (none told, a species without its data : no name)
+	if (const auto master = m_worldState.roofView().master(); master != m_named) {
+		const auto path = "./Data/Monsters/" + std::to_string(master) + ".ini";
+		m_name = master > 0 && ska::Assets::exists(path) ? ska::IniReader{ path }.get<std::string>("Description name") : std::string{};
+		m_named = master;
 	}
 }
 

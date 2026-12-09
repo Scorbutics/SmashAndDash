@@ -158,7 +158,7 @@ RULES = (
     (r"Levels/start\.miniska|tools/(start-play|newgame-play)", ("build", "tests:game_script_.*", "starts", "newgames", "doctor-new")),
     # The script tests and their fakes ; the tools of the assets (their outputs have rules of their own) ; the labs
     (r"tests/[a-z_]+_test\.miniska|tests/fakes/.*", ("build", "tests:game_script_.*")),
-    (r"tools/(assets|render3d|species|tilegen)/.*|tools/(ghost-lab|border-lab|lake-lab)", ()),
+    (r"tools/(assets|render3d|tilegen)/.*|packs/[^/]+/tools/render3d/.*|tools/(ghost-lab|border-lab|lake-lab)", ()),
     (r"tools/agent/.*\.miniska", ("build",)),
     # What the cases run on : all of them
     (r"tools/(case|caselib\.py|sadlib\.py|warm\.py)", ("build", "cases")),
@@ -171,7 +171,7 @@ RULES = (
     # The battles : their C++, their rules, the data of the species and of the skills
     (r"src/src/Game/Gameplay/Fight/.*|src/src/Game/Gameplay/State/StateFight\..*|src/src/Game/Graphic/GUI/GUIBattle\..*|Data/Battle/.*|Data/World/.*|src/src/Game/Gameplay/Data/Team\..*",
      ("build", "tests:game_script_.*", "cases:fight,walk,storm,roof,craft,place,lair")),
-    (r"Data/Monsters/.*|Data/Skills/.*|Data/Types/.*|tests/skills_data\.py|Sprites/Fight/[0-9]+\.png|tools/assets/skill_sprites\.py", ("build", "tests:game_script_.*,sad_skills,sad_roles", "species", "cases:fight,walk,storm,roof,craft")),
+    (r"Data/Monsters/.*|Data/Skills/.*|packs/kanto/(Data/Monsters|Data/Skills|tools/species)/.*|Data/Types/.*|tests/skills_data\.py|Sprites/Fight/[0-9]+\.png|tools/assets/skill_sprites\.py", ("build", "tests:game_script_.*,sad_skills,sad_roles", "species", "cases:fight,walk,storm,roof,craft")),
     # The wild chromis on the map, the traps
     (r"src/src/Game/Gameplay/Mobs/.*", ("build", "tests", "rooms", "cases:fight,walk,storm,dungeon,tower")),
     # (Which come, where, the homes of the rare ones, the guards : World/WildSpawner)
@@ -314,7 +314,7 @@ def steps(parts=()):
         Step("theme", "tools/ui-theme .", 1, 60),
         # tools/check itself : it reads, its rules ask for steps it has, its list of the files no rule knows
         Step("check-self", "python3 -m py_compile tools/check && tools/check --list --all >/dev/null && tools/check --gaps", 1, 60, "files no rule knows"),
-        Step("species", "python3 -I tools/species/import_pokeapi.py --check", 1, 60, " 0 problems"),
+        Step("species", "python3 -I packs/kanto/tools/species/import_pokeapi.py --check", 1, 60, " 0 problems"),
     ]
     for name, limit in (("game", 400), ("fast", 400), ("lab", 200), ("title", 100), ("new", 150), ("fires", 200), ("moat", 200), ("finds", 250), ("water", 200)):
         result.append(Step(f"doctor-{name}", f"tools/doctor --only {name}" + (",data" if name == "title" else ""), 4 if name == "lab" else 1, limit, "untouched", ["build"]))

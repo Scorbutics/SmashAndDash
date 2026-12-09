@@ -1,6 +1,6 @@
 // The master of the storm, large : what shows itself on the roof of the tower (Graphic/RoofIntro), in front ; from above, its shadow over the
-// land. Its model is the one of its sheet. tools/assets/tower3d.sh
-import { build as master } from "./monsters/145.js";
+// land. Its model is the one of its sheet (Toile-d'orage, Data/Roster/roles.miniska StormLegend). tools/assets/tower3d.sh
+import { build as master } from "./chromis/2065.js";
 export function build(THREE, S, options = {}) {
 	const scene = master(THREE, S, options);
 	const base = scene.views.find((v) => v.frame) ?? scene.views[0];

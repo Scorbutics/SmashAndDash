@@ -607,6 +607,10 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		vm.suspendUntil([&worldState]() { return worldState.roofView().intro() < 0.F; });
 		return ska::NodeValue{};
 	});
+	Bind(m_builder, "roofMaster", [&worldState](int species) {
+		worldState.roofView().setMaster(species);
+		return ska::NodeValue{};
+	});
 	Bind(m_builder, "roofAct", [&worldState](int act, int seed) {
 		worldState.roofView().act(std::clamp(act, 0, 2), static_cast<unsigned int>(std::max(0, seed)));
 		return ska::NodeValue{};

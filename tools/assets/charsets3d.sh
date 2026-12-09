@@ -1,19 +1,21 @@
 #!/usr/bin/env bash
 # The character sheets of the chromis in the look of the game (Sprites/Charsets/<id>.png) : the 3D scenes
-# tools/render3d/scenes/monsters/<id>.js rendered (tools/render3d/render.mjs, the Okami brush), the colour key around
+# tools/render3d/scenes/chromis/<id>.js (a pack's species : packs/<pack>/tools/render3d/scenes/monsters/<id>.js, its pictures in the pack) rendered (tools/render3d/render.mjs, the Okami brush), the colour key around
 # them (and the pictures of their page in the Carnet : Menu/carnet, carnet_images.py), their feet on the row 64 of the frames (the standing frame of each direction ; the walk moved with it). The hero : scenes/hero.js (0.png) and hero_surf.js (1000.png).
 # The people (pnj1 to pnj7, the peddlers pnj1010 to 1013) : scenes/people.js ; the balls on the ground (pnj11, pnj900) : scenes/items.js.
 # Needs npm install --prefix tools/render3d.
-#   tools/assets/charsets3d.sh [id ...]   (default : every scene of monsters/, the people, the balls ; "hero" : the hero
+#   tools/assets/charsets3d.sh [id ...]   (default : every chromis, the species of the packs, the people, the ink pots ; "hero" : the hero
 #   and its surfing sheet)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 ids=("$@")
 if [ ${#ids[@]} -eq 0 ]; then
-	ids=($( (ls tools/render3d/scenes/monsters tools/render3d/scenes/chromis 2>/dev/null) | sed -n 's/^\([0-9]*\)\.js$/\1/p' | sort -n) pnj{1..7} pnj{1010..1013} pnj11 pnj900)
+	ids=($( (ls tools/render3d/scenes/chromis packs/*/tools/render3d/scenes/monsters 2>/dev/null) | sed -n 's/^\([0-9]*\)\.js$/\1/p' | sort -n) pnj{1..7} pnj{1010..1013} pnj11 pnj900)
 fi
 work=build/charsets3d
 for id in "${ids[@]}"; do
+	# (Where its pictures go : the base, or the pack whose scene it is)
+	dest=.
 	if [ "$id" = hero ]; then
 		set -- "hero 0 no" "hero_surf 1000 no"
 	else
@@ -21,8 +23,15 @@ for id in "${ids[@]}"; do
 		pnj11) set -- "items $id no ball=plain" ;;
 		pnj900) set -- "items $id no ball=item" ;;
 		pnj*) set -- "people $id no who=${id#pnj}" ;;
-		# (The chromis of the base : scenes/chromis ; the species of a pack : scenes/monsters)
-		*) if [ -f "tools/render3d/scenes/chromis/$id.js" ]; then set -- "chromis/$id $id yes"; else set -- "monsters/$id $id yes"; fi ;;
+		# (The chromis of the base : scenes/chromis ; the species of a pack : its scenes/monsters, served at /pack/<pack>/ by render.mjs)
+		*) if [ -f "tools/render3d/scenes/chromis/$id.js" ]; then set -- "chromis/$id $id yes"
+			else
+				found=$(ls packs/*/tools/render3d/scenes/monsters/$id.js 2>/dev/null | head -1)
+				[ -n "$found" ] || { echo "no scene for $id" >&2; exit 1; }
+				pack=${found#packs/}; pack=${pack%%/*}
+				dest=packs/$pack
+				set -- "../pack/$pack/scenes/monsters/$id $id yes"
+			fi ;;
 		esac
 	fi
 	for entry in "$@"; do
@@ -32,7 +41,7 @@ for id in "${ids[@]}"; do
 		# (A ball : its one frame, repeated in the whole sheet)
 		picture=sheet
 		if [ "$scene" = items ]; then picture=frame; fi
-		python3 - "$work/$out/$picture.png" "Sprites/Charsets/$out.png" "$align" <<'PY'
+		python3 - "$work/$out/$picture.png" "$dest/Sprites/Charsets/$out.png" "$align" <<'PY'
 import sys
 sys.path.insert(0, "tools/assets")
 from PIL import Image
@@ -79,8 +88,8 @@ sheet.save(sys.argv[2])
 PY
 		# The pictures of its page in the Carnet (painted, sketched), from its big view
 		if [ "$align" = yes ]; then
-			python3 tools/assets/carnet_images.py "$(ls "$work/$out/"*_big.png | head -1)" "$out"
+			python3 tools/assets/carnet_images.py "$(ls "$work/$out/"*_big.png | head -1)" "$out" --out "$dest/Menu/carnet"
 		fi
-		echo "Sprites/Charsets/$out.png"
+		echo "$dest/Sprites/Charsets/$out.png"
 	done
 done

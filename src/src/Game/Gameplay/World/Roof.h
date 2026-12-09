@@ -47,6 +47,9 @@ public:
 	// It starts ; "moment" : frozen there (the tools of the agents), less than 0 : no more
 	// (From its flash : it was already seen)
 	void startIntro(bool whole);
+	// Its master (the species the scripts name : Levels/roof.miniska, Data/Roster/roles.miniska StormLegend ; 0 : none told)
+	void setMaster(int species) { m_master = species; }
+	int master() const { return m_master; }
 	void freezeIntro(float moment) { m_intro = moment; m_frozen = moment >= 0.F; }
 	void skipIntro();
 	// Where it is, less than 0 : none
@@ -86,6 +89,7 @@ private:
 	std::pair<int, int> m_foot;
 	std::optional<ska::EntityId> m_held;
 	float m_intro = -1.F;
+	int m_master = 0;
 	bool m_frozen = false;
 	float m_blown = 0.F;
 	float m_gaze = 0.F;

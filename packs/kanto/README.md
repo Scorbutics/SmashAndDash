@@ -25,3 +25,13 @@ With the pack, the base must be indistinguishable from it to the player:
 
 What may differ: the logs and the documents (for example `Wild pokemon` becoming `Wild chromis`).
 To make the baseline's side again: `git worktree add <dir> 32744bdf`, build there, run the same tools.
+
+## Its tools
+
+- `tools/render3d/scenes/monsters/<id>.js`: the 3D scenes of its species (`common.js`: the base's `scenes/sheet.js`), rendered
+  by the base's `tools/assets/charsets3d.sh <id>` into the pack (`Sprites/Charsets`, `Menu/carnet`); `render.mjs` serves
+  them at `/pack/kanto/`.
+- `tools/render3d/scenes/roof_master.js`: the master of the roof, its storm bird; `tools/assets/tower3d.sh` makes its
+  `Menu/roof_master.png` and `roof_shadow.png` with the base's.
+- `tools/species/import_pokeapi.py`: its species, moves and spawns from a PokeAPI dataset kept out of the repository,
+  written in the pack over the base's skills (`--check`: the step `species` of `tools/check`).

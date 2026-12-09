@@ -33,5 +33,6 @@ private:
 	Ui::Layer m_layer;
 	mutable ska::Texture m_spark, m_master, m_shadow;
 	mutable std::string m_name;
+	mutable int m_named = 0;
 	mutable bool m_loaded = false;
 };

@@ -1,10 +1,10 @@
 // A glade of the forest, as the references show it : the ground washed with light, a path, the trees, bushes and tall
-// grass, the hero and Pikachu. Two views : the camera of the map (looking down, orthographic : what the game would show)
+// grass, the hero and Crépitin. Two views : the camera of the map (looking down, orthographic : what the game would show)
 // and a low camera as in the references (a battle, a clash, a cinematic)
 import { tuft, bush } from "./grass.js";
 import { build as tree } from "./tree.js";
 import { build as hero } from "./hero.js";
-import { build as pikachu } from "./pikachu.js";
+import { build as companion } from "./chromis/2006.js";
 
 export function build(THREE, S, options = {}) {
 	const rand = S.random(Number(options.seed ?? 11));
@@ -82,13 +82,13 @@ export function build(THREE, S, options = {}) {
 		root.add(g);
 	}
 
-	// The hero and Pikachu, in the glade
+	// The hero and Crépitin, in the glade
 	const h = hero(THREE, S);
 	h.pose({ row: 6, column: 1 });
 	h.root.position.set(-0.4, 0, 1.2);
 	h.root.rotation.y += 0.3;
 	root.add(h.root);
-	const p = pikachu(THREE, S);
+	const p = companion(THREE, S);
 	p.pose({ row: 2, column: 1 });
 	p.root.position.set(0.9, 0, 0.8);
 	p.root.rotation.y = -0.5;

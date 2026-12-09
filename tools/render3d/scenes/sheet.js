@@ -1,11 +1,11 @@
-// What the scenes of the Pokemon share (tools/render3d/scenes/monsters/<id>.js : the character sheet of the species <id>,
+// What the scenes of the chromis share (tools/render3d/scenes/chromis/<id>.js, a pack's scenes/monsters/<id>.js : the character sheet of the species <id>,
 // Sprites/Charsets/<id>.png, made by tools/assets/charsets3d.sh). A scene : build(THREE, S, options) -> { root, views,
 // pose(view) }, its views from sheet() ; its pose turns it to the direction of the row (turn) and moves its parts for the
 // step of the column (step : 1 a step, 0 standing, -1 the other step).
 //   Cube World proportions (style.js, scenes/hero.js) : soft blocks (S.box), a big head, big eyes low on the face
 //   (S.eyes), short legs ; the colours of the species, bright ; S.ink(root) at the end of the model.
 //   The size : "unit" the pixels of a world unit in the 72 px frame, the feet on its row 64 (charsets3d.sh aligns them) :
-//   a small Pokemon (Rattata, Chenipan) about 30 px tall, a middle one 40 to 48, a big last evolution up to 62 (its
+//   a small chromis (Blairot, Tubeline) about 30 px tall, a middle one 40 to 48, a big last evolution up to 62 (its
 //   whole body in the frame in the 8 directions : a long tail or wings too).
 //   The front of the model looks to +z, its feet at y = 0, x its right.
 

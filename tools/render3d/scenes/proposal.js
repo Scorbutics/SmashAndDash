@@ -5,7 +5,7 @@
 import { build as tree } from "./tree.js";
 import { tuft } from "./grass.js";
 import { build as hero } from "./hero.js";
-import { build as pikachu } from "./monsters/25.js";
+import { build as companion } from "./chromis/2006.js";
 import { TONES, MATERIALS } from "./tones.js";
 
 const OBLIQUE = 0.8;
@@ -412,7 +412,7 @@ export function build(THREE, S, options = {}) {
 	const h = hero(THREE, S);
 	h.pose({ row: 2, column: 1 });
 	add(village, h.root, 0.1, 0, 2.6);
-	const p = pikachu(THREE, S);
+	const p = companion(THREE, S);
 	p.pose({ row: 6, column: 1 });
 	add(village, p.root, 0.9, 0, 3.2);
 	p.root.rotation.y = -0.4;

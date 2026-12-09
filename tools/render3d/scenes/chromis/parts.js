@@ -1,8 +1,8 @@
 // What the chromis of the base share (tools/render3d/scenes/chromis/<id>.js : the character sheet of the species <id>,
-// Sprites/Charsets/<id>.png, made by tools/assets/charsets3d.sh ; the conventions of monsters/common.js : Cube World
+// Sprites/Charsets/<id>.png, made by tools/assets/charsets3d.sh ; the conventions of sheet.js : Cube World
 // proportions, the front to +z, the feet at y = 0). A chromis is a creature of paint : drawn in ink, it takes its colours as
 // it grows ; its signs are brush strokes (a tail, a crest : a stroke that swells then tapers, sumi black at its tip).
-export { sheet, turn, step } from "../monsters/common.js";
+export { sheet, turn, step } from "../sheet.js";
 
 // A brush stroke through the points ([x, y, z]), "width" wide and "thick" deep at its start, tapering to "taper" of it at its
 // end ; its colour from "color" to "tip" (the ink at the end of the stroke)

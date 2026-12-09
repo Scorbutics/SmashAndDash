@@ -235,6 +235,7 @@ end
 run = function(args: string[]) do
 	if args[0] == "place"
 		Engine.setVariable("toit", 0)
+		Map.roofMaster(Master)
 		# (The roof of the white tower : no storm there)
 		Map.roofCalm(caught() || gone() || (args.size() > 1 && White.white(args[1])))
 	else if args[0] == "rise"

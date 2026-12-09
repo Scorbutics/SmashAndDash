@@ -142,6 +142,7 @@ end
 stormWild = function() : int do return 0 end
 placeStorm = function(distance: int) do end
 roofIntro = function(whole: bool) do end
+roofMaster = function(species: int) do end
 acts = []: int
 roofAct = function(act: int, seed: int) do
 	acts = acts + act
