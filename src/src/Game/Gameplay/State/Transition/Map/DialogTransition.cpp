@@ -18,7 +18,7 @@ DialogTransition::DialogTransition(unsigned int, CustomEntityManager& em, Creatu
 			return true;
 		}
 		// SAD_BATTLE_AUTOPLAY : nobody plays, the message is closed after a moment as if the action key was pressed ; again a moment later
-		// while it is open (a press as the box opens is lost : the battle waited forever, tools/odds against a Lippoutou)
+		// while it is open (a press as the box opens is lost : the battle waited forever, tools/odds against the home of the peaks)
 		static const auto autoplay = std::getenv("SAD_BATTLE_AUTOPLAY") != nullptr;
 		if (autoplay && !*m_closed && ska::TimeUtils::getTicks() - m_shownAt >= AutoplayMessageDelay) {
 			m_shownAt = ska::TimeUtils::getTicks();

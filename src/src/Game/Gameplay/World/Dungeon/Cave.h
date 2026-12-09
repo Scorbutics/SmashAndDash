@@ -7,7 +7,7 @@
 
 // The haunted cave (the Etude of the Forges and the Pinceaux : SCRIPTING.md "The Etudes") : three rooms of ghosts as floors of the dungeons
 // (dungeon::WriteFloor, the tiles of the cave "grotte"), crossed either way : the room of the Forges, its heart (three ghosts, the bigger one
-// Spectrum ; a stone of the crossing : its season painted again there), the room of the Pinceaux. What stands there is Levels/cave_room.miniska
+// its heart, Data/Roster/roles.miniska GhostHeart ; a stone of the crossing : its season painted again there), the room of the Pinceaux. What stands there is Levels/cave_room.miniska
 // and Levels/cave.miniska ; their ghosts move by World/Haunt ; its mouths Levels/cave_mouth.miniska.
 namespace dungeon {
 	// A room of ghosts (ghosts::Make of its seed : the same room the game plays) as a floor named "name" : its walls, its two doors (the middle

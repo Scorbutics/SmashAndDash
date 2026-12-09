@@ -102,7 +102,7 @@ arrival = function(monster: int) : string do
 end
 
 # How often a species is met, from its capture rate (Data/Monsters [Description] capture_rate, 3 .. 255) : it multiplies its
-# chance in its biome. 1000 the most common (Roucool, Rattata : 255), 776 Krabby, 553 Pikachu (190), 30 the starters and the
+# chance in its biome. 1000 the most common (255), 776 (225), 553 (190), 30 the starters and the
 # last evolutions (45).
 commonness = function(rate: int) : int do
 	# The starters, the last evolutions : never a casual encounter
@@ -414,7 +414,7 @@ home = function(kind: string, level: int) : int[] do
 	end
 end
 
-# 10 times rarer away from its home (the wild chromis of the open land, "weight" : its weight in its place, habitat) ; not Lippoutou,
+# 10 times rarer away from its home (the wild chromis of the open land, "weight" : its weight in its place, habitat) ; not the home of the peaks (Data/Roster/roles.miniska HOME_PEAK),
 # whose home is the whole massif of the snows (World/Dungeon/Places peaks : its biome is there only)
 HOMES = ["bramble", "boulder", "burrow", "glide", "spirit", "mine", "mushrooms"]
 away = function(species: int, weight: int) : int do

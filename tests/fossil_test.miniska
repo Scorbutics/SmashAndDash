@@ -33,7 +33,7 @@ run = function(args: string[]) do
 	Test.equal((Bag.count(3): string), "1", "in the bag")
 	Test.equal((Fossil.take("fossile_w_1_1", 410, 810): string), "false", "once")
 	Party.setType("grass")
-	# The burrows : where a Krabby comes out
+	# The burrows : where a Épongeon comes out
 	Test.equal((Arrivals.burrows(405, 810).size(): string), "0", "no burrow")
 	Map.setProperty(0, 410, 810, 96)
 	Test.equal((Arrivals.burrows(405, 810).size(): string), "4", "a burrow, and the block it comes out on")

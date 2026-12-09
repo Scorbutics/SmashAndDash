@@ -1,3 +1,4 @@
+#include "SaveRenames.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "Game/Gameplay/Data/SavePaths.h"
 #include <chrono>
@@ -107,7 +108,7 @@ void SavegameManager::loadVariables() {
 			continue;
 		}
 		try {
-			m_game_variables[LegacyName(line.substr(0, separator))] = std::stoi(line.substr(separator + 1));
+			m_game_variables[saverenames::Variable(LegacyName(line.substr(0, separator)))] = std::stoi(line.substr(separator + 1));
 		} catch (std::exception&) {
 			SLOG(ska::LogLevel::Warn) << "Savegame : invalid variable line \"" << line << "\"";
 		}

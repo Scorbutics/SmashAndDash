@@ -54,7 +54,7 @@ run = function(args: string[]) do
 	end
 	# The Forges
 	Carnet.claim("rang_2_1")
-	Test.equal((P.stock(2, 60, 60, 0, false).contains(4): string) + (P.stock(3, 60, 60, 0, false).contains(4): string), "truefalse", "the Super Ball : Cuivre")
+	Test.equal((P.stock(2, 60, 60, 0, false).contains(4): string) + (P.stock(3, 60, 60, 0, false).contains(4): string), "truefalse", "the Encre fine : Cuivre")
 	Carnet.claim("forges_battues")
 	Test.equal((P.stock(2, 60, 60, 0, false).contains(5): string) + (P.stock(1, 60, 60, 0, false).contains(6): string), "truefalse", "the late works : Cuivre")
 	# The screen : a Potion (Anselme's first, always), then no money ; then a fiber sold

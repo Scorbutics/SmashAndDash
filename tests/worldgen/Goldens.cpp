@@ -218,7 +218,7 @@ namespace {
 		~OwnFolder() { std::filesystem::remove_all(path); }
 	};
 
-	// The files written, summed up, in the order of their names (their wild Pokemon, Monsters/ : the lines "spawns")
+	// The files written, summed up, in the order of their names (their wild chromis, Monsters/ : the lines "spawns")
 	void Files(Out& out, const std::string& head, const std::filesystem::path& root) {
 		auto lines = Out{};
 		for (const auto& entry : std::filesystem::recursive_directory_iterator{ root }) {
@@ -280,7 +280,7 @@ namespace {
 		}
 	}
 
-	// The wild Pokemon of each kind of chunk, as a chunk writes them : the levels of the table (zone 0 : the finite
+	// The wild chromis of each kind of chunk, as a chunk writes them : the levels of the table (zone 0 : the finite
 	// world) and of a few zones of the infinite world
 	void Spawns(Out& out) {
 		for (const auto* kind : { "meadow", "autumn", "snow", "desert", "ocean" }) {

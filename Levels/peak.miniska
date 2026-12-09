@@ -1,11 +1,11 @@
 # The peaks (the design, "The peaks" ; World/Dungeon/Places peaks : in each land the region of its highest ground, always in winter) : their slopes
 # climbed with the crampons only (the ability Climb : WorldState::mayClimb ; without them : ice, told here), the palette not refilled there (the
 # cold : the climb is a budget of dabs, the camps of the painters add some). On the summit a cairn (the generator : the highest block walked on of
-# the region) : the view, once (sommet_<land>, sommet_<x>_<y> in the Beyond : painted around, frost colours), and the home of a rare chromis of the ice (Lippoutou).
+# the region) : the view, once (sommet_<land>, sommet_<x>_<y> in the Beyond : painted around, frost colours), and the home of a rare chromis of the ice (Data/Roster/roles.miniska HOME_PEAK).
 # A peak of the Beyond is an end-game zone : bigger, higher, its zone up to 10 levels more (Infinite::zoneLevel), the wild chromis of the snows,
 # its blizzard that takes the paint of the palette (WorldState::updateEndurance : told here, "blizzard") ; its cairn guarded (a boss, once :
-# gardien_sommet_<x>_<y>), beaten : 3 drops of each season, 3000 coins, then the view ; after the first view of the Beyond, Artikodin on its
-# cairn, once in the game (legend : artikodin).
+# gardien_sommet_<x>_<y>), beaten : 3 drops of each season, 3000 coins, then the view ; after the first view of the Beyond, the legend of
+# the snows on its cairn, once in the game (legende_neiges : Data/Roster/roles.miniska SnowLegend).
 # Map event at each load of its chunk : Levels/peak.miniska, place, <x>, <y>, <land>, <level of its zone> ; the cairn talked to : use, then the
 # same ; the game : ice (a climb refused)
 Engine = import "bind:ska.engine"
@@ -27,7 +27,7 @@ Frost = 23
 Winter = 10
 # How far the view paints around the summit (blocks)
 View = 60
-# The guardians of the summits of the Beyond, by the dice of the place : Lokhlass, Lamantine, Crustabri, Lippoutou ; 4 colours of the seasons, 7 .. 10
+# The guardians of the summits of the Beyond, by the dice of the place (Data/Roster/roles.miniska PEAK_GUARDS) ; 4 colours of the seasons, 7 .. 10
 GUARDS = Roles.PEAK_GUARDS
 Seasons = 7
 
@@ -58,22 +58,22 @@ place = function(args: string[]) do
 	Abilities.home(x, y, [x + 1, y + 1], "peak", (args[4]: int))
 end
 
-# Artikodin, the legend of the snows (the design, the eternal snow : once in the game, artikodin) : on the cairn of a summit of the Beyond
+# The legend of the snows (the design, the eternal snow : once in the game, legende_neiges) : on the cairn of a summit of the Beyond
 # whose view was taken, as it is talked to again (its cry heard at the view : time to heal), LegendAbove levels over its zone, a boss (it kneels : time to catch it). Lost : it waits there, as the cairn
 # is talked to again. True : it came
 Legend = Roles.SnowLegend
 LegendAbove = 6
 legend = function(zone: int) : bool do
-	if Carnet.claimed("artikodin")
+	if Carnet.claimed("legende_neiges")
 		return false
 	end
 	Map.shake(900, 6)
-	GameDialog.message("Le froid tombe d'un coup. Le blizzard se tait. Une ombre immense se pose sur le cairn, ses ailes chargées de givre...")
+	GameDialog.message("Le froid tombe d'un coup. Le blizzard se tait. {legend.lands}")
 	if Battle.startGraded(Legend, zone + LegendAbove, "boss") == false
 		GameDialog.message(Party.speciesOf(Legend) + " reprend son vol vers les cimes. Le cairn l'attend encore.")
 		return true
 	end
-	Carnet.claim("artikodin")
+	Carnet.claim("legende_neiges")
 	GameDialog.message("Le silence revient sur les cimes de l'Au-delà. La légende des neiges ne reviendra plus.")
 	return true
 end
@@ -114,7 +114,7 @@ use = function(args: string[]) do
 	end
 	GameDialog.message("Entre les pierres du cairn : 3 " + Bag.name(Frost) + " et 2 " + Bag.name(Winter) + ".")
 	# (The legend comes the next time : time to heal the team)
-	if land >= 4 && Carnet.claimed("artikodin") == false
+	if land >= 4 && Carnet.claimed("legende_neiges") == false
 		GameDialog.message("Au loin, au-dessus des nuages, un cri glacé. Quelque chose a vu les couleurs revenir sur le sommet...")
 	end
 end

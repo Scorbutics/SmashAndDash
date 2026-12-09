@@ -2,7 +2,8 @@
 always in winter ; the palette not refilled there ; a terrace of its slopes not climbed without the crampons (the ice told), climbed with them ;
 its summit's cairn, once."""
 import spots
-from caselib import FIRE, PLACE, S, _quiet, _scene, _team
+from sadlib import name as species_name
+from caselib import SP, FIRE, PLACE, S, _quiet, _scene, _team
 
 SEEDS = 1
 Crampons = 51
@@ -108,17 +109,17 @@ def beyond(g, t):
     _quiet(g)
     t.check("its guardian beaten : the drops of the seasons, the view", int(g.eval("Dev.reply((Bag.count(7)): string)")) == drops + 3
             and g.eval(f'Dev.reply((Carnet.claimed("{name}"): string))') == "true")
-    # (Then the legend of the snows on its cairn as it is talked to again, the team healed : Artikodin, once in the game, Levels/peak.miniska legend)
+    # (Then the legend of the snows on its cairn as it is talked to again, the team healed : the legend, once in the game, Levels/peak.miniska legend)
     _team(g, FIRE, level=90)
     g.eval(f'Engine.script("./Levels/peak.miniska", ["use", "place", "{x}", "{y}", "{Beyond}", "{zone}"])\nDev.reply("")')
     for _ in range(90):
-        if t.logs("Un Artikodin sauvage") and not g.fighting():
+        if t.logs(f"Un {species_name(SP['SNOW_LEGEND'])} sauvage") and not g.fighting():
             break
         g.wait(1000)
         _quiet(g)
     _quiet(g)
     # (Met : its fight played to its end ; won or lost, the dice of the fight say : lost, it waits on its cairn)
-    t.check("then Artikodin on its cairn, its fight", bool(t.logs("Un Artikodin sauvage")) and bool(t.logs("Battle : the side")), t.logs("Battle : the side"))
+    t.check("then the legend on its cairn, its fight", bool(t.logs(f"Un {species_name(SP['SNOW_LEGEND'])} sauvage")) and bool(t.logs("Battle : the side")), t.logs("Battle : the side"))
 
 
 def ice(g, t):

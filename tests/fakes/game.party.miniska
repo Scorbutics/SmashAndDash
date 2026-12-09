@@ -36,10 +36,10 @@ end
 # (Only the species 1 and 7 have data)
 speciesOf = function(id: int) : string do
 	if id == 1
-		return "Bulbizarre"
+		return "Pousseau"
 	end
 	if id == 7
-		return "Carapuce"
+		return "Godetin"
 	end
 	return ""
 end
@@ -49,7 +49,7 @@ move = function(from: int, to: int) : bool do
 	return true
 end
 moved = function() : string do return moves end
-speciesName = "Bulbizarre"
+speciesName = "Pousseau"
 setLevel = function(index: int, level: int) : bool do return false end
 typeName = "grass"
 hasType = function(index: int, type: string) : bool do return type == typeName end
@@ -114,7 +114,7 @@ evolutions = []: int
 evolution = function(index: int, level: int) : int do return evolvesInto end
 evolve = function(index: int, into: int) : bool do
 	evolutions = evolutions + into
-	speciesName = "Herbizarre"
+	speciesName = "Bourgeau"
 	evolvesInto = -1
 	return true
 end

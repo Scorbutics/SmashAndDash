@@ -141,7 +141,7 @@ void Roof::burst() {
 	m_version++;
 }
 
-float Roof::gloom() const {
+float Roof::murk() const {
 	constexpr auto Usual = 0.55F;
 	if (intro() < 0.F) {
 		return Usual;

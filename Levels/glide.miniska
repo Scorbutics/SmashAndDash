@@ -1,7 +1,7 @@
 # The updrafts (the design, "Exploration abilities" : Glide) : at the foot of a cliff that looks down, a current of air between its stones, placed by
 # the generator of the world in the lands and the Beyond (World/Generation/InfiniteFiles : one region in two). With the kite and a Vol in the team
 # (Levels/abilities.miniska) it lifts the trainer onto the terrace above ; the first time a nest there gives what it holds (courant_<x>_<y>),
-# then it is the home of a rare bird (Rapasdepic, Doduo, Dodrio). Without them : a note in the Carnet (note_courant_<x>_<y>).
+# then it is the home of a rare flyer (Data/Roster/roles.miniska HOME_GLIDE). Without them : a note in the Carnet (note_courant_<x>_<y>).
 # Map event at each load of its chunk : Levels/glide.miniska, place, <x>, <y>, <top x>, <top y>, <level of its zone> (the block of the face, the
 # block of the terrace above) ; talked to : use, then the same
 Engine = import "bind:ska.engine"

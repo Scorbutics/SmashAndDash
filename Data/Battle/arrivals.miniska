@@ -1,9 +1,9 @@
 # The arrival of a wild chromis near the player, when it does not walk in (Data/Battle/encounters.miniska "arrival") : the
 # spawner of the map starts this script. A bird flies in and lands on a free block on the screen, it flies away after a
-# while ; the others come out of a hideout on the screen (a property of its tile in the tileset) : a Rattata out of a
-# bin, a bush, a log, a trunk ("hideout") ; a Bulbizarre out of tall grass ("grass") ; a Carapuce out of the water
-# ("water") ; a Salameche from behind a rock ("rock") ; a Chenipan down from the leaves of a tree, on a silk thread
-# ("tree") ; a Tentacool surfaces in the water, a splash, and stays in it ("swim" : the edge of the water is a wall for
+# while ; the others come out of a hideout on the screen (a property of its tile in the tileset) : a rat out of a
+# bin, a bush, a log, a trunk ("hideout") ; a sprout out of tall grass ("grass") ; a sponge out of the water
+# ("water") ; a spark of fire from behind a rock ("rock") ; a larva down from the leaves of a tree, on a silk thread
+# ("tree") ; a swimmer surfaces in the water (Data/Roster/roles.miniska ARRIVE_*), a splash, and stays in it ("swim" : the edge of the water is a wall for
 # it). Nowhere to arrive : it walks in (a swimmer : it does not come). The dice are rolled by the game (the replays stay the same).
 # Arguments : the arrival (the name of a value of Arrival), the monster, its level, its attitude, the block of the
 # player (x, y), two rolls (0 .. 9999).

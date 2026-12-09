@@ -70,7 +70,7 @@ run = function(args: string[]) do
 	Test.equal((F.challenges(): string), "false", "the master of the Forges does not know the player")
 	Test.equal((Peddlers.stock(2, 60, 60, 0, false).contains(4): string), "false", "the smith : the first items")
 	Carnet.claim("rang_2_1")
-	Test.equal((Peddlers.stock(2, 60, 60, 0, false).contains(4): string), "true", "a friend of the Forges : the Super Ball")
+	Test.equal((Peddlers.stock(2, 60, 60, 0, false).contains(4): string), "true", "a friend of the Forges : the Encre fine")
 	Test.equal(((Peddlers.stock(2, 60, 60, 0, false).contains(5) || Peddlers.stock(2, 60, 60, 0, false).contains(6)): string), "false", "nothing of the late game")
 	Carnet.claim("rang_2_2")
 	Carnet.claim("rang_2_3")

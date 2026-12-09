@@ -73,7 +73,7 @@ run = function(args: string[]) do
 	Test.equal((Rules.powerPercent("low_hp", 47, 0): string), "100", "Gigotage, its hit points full : as usual")
 	Test.equal((Rules.powerPercent("low_hp", 1, 0): string), "1000", "nearly K.O. : ten times")
 	Test.equal((Rules.powerPercent("magnitude", 0, 0): string) + " " + (Rules.powerPercent("magnitude", 50, 0): string) + " " + (Rules.powerPercent("magnitude", 99, 0): string), "14 100 214", "Ampleur : 4, 7, 10")
-	Test.equal((Rules.powerPercent("weight", 69, 0): string) + " " + (Rules.powerPercent("weight", 4600, 0): string), "33 200", "Balayage on Pikachu, on Ronflex")
+	Test.equal((Rules.powerPercent("weight", 69, 0): string) + " " + (Rules.powerPercent("weight", 4600, 0): string), "33 200", "Balayage on Crépitin, on a heavy one")
 	Test.equal((Rules.powerPercent("stockpile", 0, 0): string) + " " + (Rules.powerPercent("stockpile", 3, 0): string), "0 300", "Relâche : nothing stocked fails, three times")
 	# The damage by a quantity, the K.O. at once, the stances, the force stocked
 	Test.equal((Rules.damageBy("level", 20, 50, 80): string), "30", "Projection at the level 20")

@@ -31,7 +31,7 @@ run = function(args: string[]) do
 	Test.equal((D.over(["place", "door", "8", "12", "t", "d1"]): string), "true", "open, for good")
 
 	# The team has a Plante : not a Feu. The chromis of the nest helps
-	Test.equal(D.helper("t", "grass"), "Bulbizarre", "a creature of the team")
+	Test.equal(D.helper("t", "grass"), "Pousseau", "a creature of the team")
 	fire = ["use", "obstacle", "8", "12", "t", "d2", "fire"]
 	D.run(fire)
 	Test.equal((Engine.variable("t_obstacle_d2"): string), "0", "nobody can")

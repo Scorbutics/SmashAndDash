@@ -49,7 +49,7 @@ for y in range(sheet.height):
         if pixels[x, y][3] < 128:
             pixels[x, y] = (190, 151, 255, 255)
         elif pixels[x, y][:3] == (190, 151, 255):
-            # (A drawn pixel of the colour of the key would be a hole : Rattata's purple)
+            # (A drawn pixel of the colour of the key would be a hole : the purple of a rat's fur)
             pixels[x, y] = (188, 151, 255, 255)
         else:
             pixels[x, y] = pixels[x, y][:3] + (255,)

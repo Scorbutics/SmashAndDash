@@ -9,7 +9,6 @@ import spots
 from caselib import SPARK, SPLASHER, _team, S, _quiet, _scene
 
 ROD = 55
-MAGICARPE = SPLASHER
 
 
 def _start(g, t, rod=True):
@@ -79,7 +78,7 @@ def hooked(g, t):
     """It bites, struck at once : it leaps out of the water at the float, then the battle."""
     _start(g, t)
     before = int(g.eval("Dev.reply((Battle.battles(): string))"))
-    _cast(g, MAGICARPE, 1500, 800, 700)
+    _cast(g, SPLASHER, 1500, 800, 700)
     t.check("a nibble, then it bites", _until(g, {"bite"}) == "bite")
     g.wait(80)
     t.shot("bite")
@@ -101,14 +100,14 @@ def missed(g, t):
     _start(g, t)
     before = int(g.eval("Dev.reply((Battle.battles(): string))"))
     ended = len(_ends(g))
-    _cast(g, MAGICARPE, 3000, 800, 1000)
+    _cast(g, SPLASHER, 3000, 800, 1000)
     _until(g, {"wait"})
     g.wait(1050)
     g.press("Return", 2)
     _until(g, {""})
     t.check("too early : told", g.talking())
     _quiet(g)
-    _cast(g, MAGICARPE, 1000, 500)
+    _cast(g, SPLASHER, 1000, 500)
     _until(g, {"bite"})
     t.shot("late")
     _until(g, {""})

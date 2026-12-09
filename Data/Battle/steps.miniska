@@ -87,7 +87,7 @@ caughtLine = function(name: string) : string do
 	return name + " rejoint votre équipe !"
 end
 
-# "Le Rattata", "L'Artikodin" : the article before a name, elided before a vowel
+# "Le Blairot", "L'Aquarose" : the article before a name, elided before a vowel
 the = function(name: string) : string do
 	if name.size() > 0 && ["A", "E", "I", "O", "U", "Y", "É", "È", "Ê"].contains(name[0])
 		return "L'" + name

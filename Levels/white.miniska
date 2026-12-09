@@ -2,9 +2,9 @@
 # a Blank island (dungeon::Places white ; a tower of the storms, w_fleche_<rx>_<ry>, its floors as the others'). Its mark, as its chunk comes
 # the first time : mark, <id> (the variable <id>_blanche : Graphic/GUI/Landmarks draws it as its sketch until its crown is scraped,
 # <id>_grattee ; its way shown once the fresco told where it is, the variable tour_blanche : Levels/crack.miniska).
-# Its door (Levels/dungeon.miniska : its entrance, the tower's) : the master of the storms fought (the Carnet : Electhor noted at least), the
+# Its door (Levels/dungeon.miniska : its entrance, the tower's) : the master of the storms fought (the Carnet : the legend of the storms noted at least), the
 # scraper : its crown scraped, the older painting under it, its door open for good. Its roof (Levels/roof.miniska) : the being they painted,
-# Mewtwo ; then Mew, on the last page of the Carnet, and the borders drawn on (bords_dessines : their paper a sketch, walked on).
+# the white being ; then the last page of the Carnet (derniere_page), and the borders drawn on (bords_dessines : their paper a sketch, walked on).
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Character = import "bind:game.character"
@@ -58,7 +58,7 @@ end
 knock = function(dungeon: string, opened: string) do
 	GameDialog.message("Une tour d'esquisse, sans une couleur. Sa porte n'est qu'un trait de crayon, sa couronne craquelée comme une vieille peinture.")
 	if Carnet.stage(Storms) < Fought
-		GameDialog.message("Les anciens ont laissé un signe au-dessus de la porte : l'oiseau des orages. Qui ne l'a jamais affronté n'y comprendra rien.")
+		GameDialog.message("Les anciens ont laissé un signe au-dessus de la porte : {legend.sign}. Qui ne l'a jamais affronté n'y comprendra rien.")
 		return
 	end
 	if Bag.count(Scraper) == 0
@@ -93,7 +93,7 @@ rise = function(dungeon: string, level: int) do
 	if Engine.exists(Engine.entity(Hatch)) == false
 		Character.anchor(Character.addCharacter(Grate, 8, 9, Hatch, "Levels/socket.miniska", ["shut"]))
 	end
-	if Carnet.claim("mewtwo_vu")
+	if Carnet.claim("etre_blanc_vu")
 		GameDialog.message("Au milieu de la couronne, une silhouette peinte d'un seul trait. Elle n'a jamais existé avant les anciens.¤Elle se retourne.")
 	end
 	Carnet.see(Painted)
@@ -125,7 +125,7 @@ rise = function(dungeon: string, level: int) do
 	else
 		GameDialog.message(Party.speciesOf(Painted) + " te regarde partir. Il t'attend.")
 	end
-	if Carnet.stage(Painted) >= Fought && Carnet.claim("mew")
+	if Carnet.stage(Painted) >= Fought && Carnet.claim("derniere_page")
 		# (The end : its music, until the trainer leaves the roof)
 		Audio.music("ending")
 		Carnet.see(Last)

@@ -59,11 +59,11 @@ run = function(args: string[]) do
 	Roof.run(["rise", Tower, "50"])
 	Test.equal(acts(), "1200", "the acts in turn : the waves, the great bolts, the duel (each ended)")
 	Test.equal(Battle.gradedFights()[0], (Master: string) + " 35 boss", "the duel : the master, a boss, 15 levels below the tower")
-	Test.equal((Engine.variable("electhor_parti"): string), "1", "beaten : flown away")
-	Test.equal((Engine.variable("electhor_orage"): string), "7", "with this storm")
+	Test.equal((Engine.variable("maitre_parti"): string), "1", "beaten : flown away")
+	Test.equal((Engine.variable("maitre_orage"): string), "7", "with this storm")
 	Test.equal((Engine.variable("toit"): string), "0", "the fight over")
 	Test.equal((Map.roofBursts(): string), "1", "the sky opens")
-	Test.check(Carnet.claimed("electhor_vu"), "seen")
+	Test.check(Carnet.claimed("maitre_vu"), "seen")
 
 	# Flown away : not there again under the same storm ; back with the next one
 	Battle.forget()
@@ -84,7 +84,7 @@ run = function(args: string[]) do
 	Test.equal(acts(), "10", "the waves only, then over")
 	Test.equal((Battle.gradedFights().size(): string), "0", "no duel")
 	Test.equal((Engine.variable("toit"): string), "0", "over")
-	Test.equal((Engine.variable("electhor_parti"): string), "0", "not flown : it waits")
+	Test.equal((Engine.variable("maitre_parti"): string), "0", "not flown : it waits")
 
 	# The great bolts never grounded : no duel
 	fresh()
@@ -99,7 +99,7 @@ run = function(args: string[]) do
 	GameDialog.answer(true)
 	Roof.run(["act", "3", Tower, "50"])
 	Test.equal((Battle.gradedFights().size(): string), "2", "lost, another one sent : a second fight")
-	Test.equal((Engine.variable("electhor_parti"): string), "1", "won then : flown away")
+	Test.equal((Engine.variable("maitre_parti"): string), "1", "won then : flown away")
 
 	# The duel lost, none sent : it waits up there, nothing given back
 	fresh()
@@ -107,7 +107,7 @@ run = function(args: string[]) do
 	GameDialog.answer(false)
 	Roof.run(["act", "3", Tower, "50"])
 	Test.equal((Battle.gradedFights().size(): string), "1", "none sent : one fight")
-	Test.equal((Engine.variable("electhor_parti"): string), "0", "not flown")
+	Test.equal((Engine.variable("maitre_parti"): string), "0", "not flown")
 	Test.equal((Map.roofBursts(): string), "0", "the sky not given back")
 	Test.check(said("Il remonte dans ses nuages. L'orage gronde encore : il t'attend."), "it waits")
 
@@ -129,7 +129,7 @@ run = function(args: string[]) do
 	fresh()
 	Carnet.setStage(Master, 3)
 	Roof.run(["act", "3", Tower, "50"])
-	Test.equal((Engine.variable("electhor_parti"): string), "0", "caught : not flown away")
+	Test.equal((Engine.variable("maitre_parti"): string), "0", "caught : not flown away")
 	Test.equal((Map.roofBursts(): string), "1", "the sky opens")
 	Test.check(said("L'orage n'a plus de maître. Le ciel s'ouvre, et rend au pays tout ce qu'il avait bu."), "the storm has no master")
 	Battle.forget()

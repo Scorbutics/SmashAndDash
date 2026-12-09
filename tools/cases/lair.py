@@ -53,7 +53,7 @@ def guardian(g, t):
 
 
 def shore(g, t):
-    """A chromis of the water only (Tentacool) charges the trainer standing on the bank (a Tentacool in the Kanto pack ; save1's frozen lake in spring, its
+    """A chromis of the water only (tests/species.ini SEA_ONLY) charges the trainer standing on the bank ( save1's frozen lake in spring, its
     water 14 blocks around) : it comes to the edge of its water, no battle starts (FightStartSystem : met on the water only)."""
     g.speed(4)
     mx, my = S["lake"]

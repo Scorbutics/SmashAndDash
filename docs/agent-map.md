@@ -98,7 +98,7 @@ $
 $ external/ska/tools/ska-console run tools/agent/warp.miniska w_room_10127_9882 11 8
 {"ok": true, "value": "w_room_10127_9882 (11,8)", "frames": 30}
 $ external/ska/tools/ska-console run tools/agent/party.miniska
-{"ok": true, "value": "2 creature\n#0 Bulbizarre lv4 hp 34\n#1 Pikachu lv4 hp 32", "frames": 0}
+{"ok": true, "value": "2 creature\n#0 Pousseau lv4 hp 34\n#1 Crépitin lv4 hp 32", "frames": 0}
 $ external/ska/tools/ska-console --timeout 280 run tools/agent/battle.miniska 25 3      # run started with --env SAD_BATTLE_AUTOPLAY=1
 {"ok": true, "value": "won=false fled=false hp=0", "frames": 4135}
 $ external/ska/tools/ska-console --raw eval 'Map.name()'
@@ -118,7 +118,7 @@ w_1_1
 |---|---|---|
 | `warp` | `run tools/agent/warp.miniska w_room_10127_9882 11 8` → `w_room_10127_9882 (11,8)` | delivered: `Map.name()`, `Map.waitTransition()` |
 | `battle` | `run tools/agent/battle.miniska 25 3` → `won=false fled=false hp=0` | delivered: the messages close under autoplay |
-| `party` | `run tools/agent/party.miniska` → `2 creature · #0 Bulbizarre lv4 hp 34 · …` | delivered: `Party.species(index)` |
+| `party` | `run tools/agent/party.miniska` → `2 creature · #0 Pousseau lv4 hp 34 · …` | delivered: `Party.species(index)` |
 | `var` | `eval 'Engine.variable("%00012")'` → `{"value":"0"}` | none |
 | `variables` (was `story-step`) | `run tools/agent/variables.miniska [prefix] [all]` → the variables not 0, `name=value` | delivered: `Engine.variables()` |
 | `wild` | `run tools/agent/wild.miniska` → `monster level x y attitude` per wild chromis | delivered: `Battle.wild()` |

@@ -25,8 +25,8 @@ facesIn = function(top: bool) do
 end
 
 # The ghosts painted step out of their paintings once the room is cleared (the bigger one of its heart, its first)
-Fantominus = Roles.Ghost
-Spectrum = Roles.GhostHeart
+Ghost = Roles.Ghost
+Heart = Roles.GhostHeart
 
 # The sketch walked on (Map.paperBlock)
 Sketch = 3
@@ -104,9 +104,9 @@ cleared = function() do
 		x = Map.blockX(ghost)
 		y = Map.blockY(ghost)
 		Character.remove(ghost)
-		species = Fantominus
+		species = Ghost
 		if k == 0 && Engine.variable(painted() + "_coeur") == 1
-			species = Spectrum
+			species = Heart
 		end
 		Battle.guard(species, level, "ordinary", x, y)
 		k = k + 1

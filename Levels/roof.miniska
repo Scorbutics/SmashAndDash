@@ -2,7 +2,7 @@
 # under the player on the middle of it : the intro, then three acts : the waves, the great bolts (the rod in the sockets), the duel. act, <1 .. 3>,
 # <tower>, <level> : from that one (the tools). (What is touched meanwhile : socket.miniska.) hit, greatHit, grounded, missed : the bolts (World/Roof).
 # place, <tower> : the roof entered (World/Roof). stairs, <tower>, <x>, <y> : the way up, once the tower is in peace (Levels/dungeon.miniska).
-# The variables : electhor_parti, electhor_orage (when it flew away : gone until the next storm) ; toit (1 : the fight is on).
+# The variables : maitre_parti, maitre_orage (when it flew away : gone until the next storm) ; toit (1 : the fight is on).
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Character = import "bind:game.character"
@@ -36,19 +36,19 @@ caught = function() : bool do return Carnet.stage(Master) == 3 end
 
 # It flew away : it comes back with the next storm, on any tower
 gone = function() : bool do
-	if Engine.variable("electhor_parti") == 0
+	if Engine.variable("maitre_parti") == 0
 		return false
 	end
 	# (Under a calm sky, gone ; under a storm, gone while it is the one it flew from : orage_debut, Levels/storm.miniska)
 	if Engine.variable("orage") != 0
-		return Engine.variable("orage_debut") == Engine.variable("electhor_orage")
+		return Engine.variable("orage_debut") == Engine.variable("maitre_orage")
 	end
 	return true
 end
 
 flown = function() do
-	Engine.setVariable("electhor_parti", 1)
-	Engine.setVariable("electhor_orage", Engine.variable("orage_debut"))
+	Engine.setVariable("maitre_parti", 1)
+	Engine.setVariable("maitre_orage", Engine.variable("orage_debut"))
 end
 
 able = function() : bool do return Storm.first() >= 0 end
@@ -208,7 +208,7 @@ rise = function(args: string[]) do
 		return
 	end
 	Engine.setVariable("toit", 1)
-	Map.roofIntro(Carnet.claim("electhor_vu"))
+	Map.roofIntro(Carnet.claim("maitre_vu"))
 	acts(1, level)
 end
 

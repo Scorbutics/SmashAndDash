@@ -42,7 +42,7 @@ CHATTER = [
 	"Je ne m'éloigne jamais trop du village. On ne sait pas ce qu'il y a au bout du dessin.",
 	"Les vieux disent que chaque saison a sa couleur, et chaque couleur son chemin.",
 	"Si tu passes par l'atelier, salue le maître de ma part.",
-	"Mon grand-père jurait avoir vu un Mystherbe derrière des ronces, là où personne ne passe.",
+	"Mon grand-père jurait avoir vu {people.bramble} derrière des ronces, là où personne ne passe.",
 	"Les rochers fendus des falaises sonnent creux. Il paraît que des {creatures} de la roche y dorment."
 ]
 # What a villager says of its village (<name> : the village)

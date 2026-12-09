@@ -424,9 +424,9 @@ ANIMATED_BASE = {"lamphead": 1, CAMPFIRE_CELL: 0, "fountain_0_0": 1, "fountain_1
 # The properties of the tiles for the game (the bits of the red of the .prop of the chipsets : ska TileProperties
 # bitMask, 1 is the water of the engine) : HIDEOUT, a wild chromis may come out of it (a bin, a bush, a trunk... : the
 # scripts read it, Data/Battle/arrivals.miniska) ; GRASS, tall grass (the legs of a character in it are not drawn :
-# TallGrassSystem ; a Bulbizarre hides in it) ; CANOPY, the leaves of a tree, its top rows too (a Chenipan drops from
+# TallGrassSystem ; a sprout hides in it) ; CANOPY, the leaves of a tree, its top rows too (a larva drops from
 # them, onto a block with no leaves over it) ; ROCK, a
-# boulder (a Salameche hides behind it)
+# boulder (a spark of fire hides behind it)
 HIDEOUT = 2
 GRASS = 4
 CANOPY = 8
@@ -447,7 +447,7 @@ def tile_flags(key):
         parts = TREE_SHAPES[style][1]
         if any(part == "trunk" and part_row == row for _, part_row, part in parts):
             return HIDEOUT
-        # The leaves : its canopy and its top rows (a Chenipan drops from the canopy, onto a block with no leaves over it)
+        # The leaves : its canopy and its top rows (a larva drops from the canopy, onto a block with no leaves over it)
         leaves = style != "cactus" and any(part in ("canopy", "top") and part_row == row for _, part_row, part in parts)
         return CANOPY if leaves else 0
     if key[0] == "cliff":

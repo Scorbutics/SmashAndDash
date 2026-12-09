@@ -59,8 +59,8 @@ public:
 	// The light of a strike (0 .. 1), of the flash of the intro
 	float lit() const;
 	// How dark the storm makes it (0 .. 1), how far is seen (pixels)
-	float gloom() const;
-	float sight() const { return 900.F - 260.F * (gloom() - 0.55F) / 0.45F; }
+	float murk() const;
+	float sight() const { return 900.F - 260.F * (murk() - 0.55F) / 0.45F; }
 	static constexpr unsigned int Strike = 3400U, Light = 380U;
 	// Near a tower, outside : 0 far .. 1 before its gate. The camera goes back and looks up
 	float gaze() const { return m_gaze; }

@@ -8,7 +8,6 @@ from sadlib import Failure
 
 VALLEY, LAND, BEYOND, BLANK = 0, 1, 2, 3
 SEED = 7
-RATTATA = RAT
 
 
 def _islands():
@@ -40,10 +39,10 @@ def _stand(g, t, x, y):
 def _told(g, t):
     """A wild chromis brought near : the place the rules were told for it (its log : "Wild chromis <id> level <l> : place <p>, <attitude>")."""
     _scene(g, t.seed, quiet=True)
-    before = len(t.logs(f"Wild chromis {RATTATA} level"))
-    g.eval(f'Battle.spawnGraded({RATTATA}, 10, "ordinary")\nDev.reply("")')
+    before = len(t.logs(f"Wild chromis {RAT} level"))
+    g.eval(f'Battle.spawnGraded({RAT}, 10, "ordinary")\nDev.reply("")')
     g.wait(300)
-    told = [line for line in t.logs(f"Wild chromis {RATTATA} level")[before:] if " : place " in line]
+    told = [line for line in t.logs(f"Wild chromis {RAT} level")[before:] if " : place " in line]
     _quiet(g)
     return int(told[-1].split(" : place ")[1].split(",")[0]) if told else -1
 

@@ -7,7 +7,7 @@
 #   tour         a high tower : the crampons (its stairs iced) : the view from the top (80 blocks painted) and a find ; the valley's (land
 #                4 : World/Dungeon/Places valleyNeutrals), a lookout open to all : the view (70 blocks)
 #   champignons  a cave of glowing mushrooms in the woods : no lock : the mushrooms (the lantern's recipe, Data/Craft champignons), the home of
-#                Mélofée (Mélodelfe from the level 30 ; Data/Battle/encounters.miniska home)
+#                the moonlit ones (Data/Roster/roles.miniska MOONLIT, MOONLIT_HIGH from the level 30 ; Data/Battle/encounters.miniska home)
 #   epave        a shipwreck in the shallows : reached on the water : balls, pearls, coins
 #   serre        a greenhouse near a village, overgrown : Cut : seeds of season
 # The generator places them (World/Generation/InfiniteFiles : one region in two, the castles in the lands). Map event at each load of its chunk :
@@ -32,7 +32,7 @@ Ore = 12
 Fossil = 3
 Glowing = 56
 Pearl = 13
-SuperBall = 4
+FineInk = 4
 Seed = 19
 FINDS = [19, 4, 1, 2]
 
@@ -165,10 +165,10 @@ use = function(args: string[]) do
 	end
 	if kind == "epave"
 		Carnet.claim(flag)
-		Bag.add(SuperBall, 3)
+		Bag.add(FineInk, 3)
 		Bag.add(Pearl, 2)
 		Bag.earn(1000)
-		GameDialog.message("Une épave, à moitié dans l'eau. Dans la cale : 3 " + Bag.name(SuperBall) + ", 2 " + Bag.name(Pearl) + " et 1000 pièces.")
+		GameDialog.message("Une épave, à moitié dans l'eau. Dans la cale : 3 " + Bag.name(FineInk) + ", 2 " + Bag.name(Pearl) + " et 1000 pièces.")
 		return
 	end
 	if kind == "serre"

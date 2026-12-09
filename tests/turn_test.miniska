@@ -42,9 +42,9 @@ run = function(args: string[]) do
 	Turn.run(["clash", "ordinary"])
 	Test.equal(orders(), "intro, round 1, act 0 0, act 1 0, wear 2000, act 0 0, act 1 0, wear 2000, leave, ", "a chain, nobody hurt more : the souffle as it is")
 	Test.equal(percents(), "100 100 70 70 ", "the same again : weaker, on both sides")
-	Test.check(said("Rattata prépare Charge"), "its first move is shown")
+	Test.check(said("Blairot prépare Charge"), "its first move is shown")
 	Test.check(said("Habitude") == false, "its habit : not painted yet")
-	Test.check(said("Bulbizarre utilise Charge !") == false, "no text")
+	Test.check(said("Pousseau utilise Charge !") == false, "no text")
 	Test.check(Screen.opened() == false, "the screen is closed")
 	# A strong one : three rounds
 	Clash.reset()
@@ -74,7 +74,7 @@ run = function(args: string[]) do
 	Screen.does("choose", "s0")
 	Turn.run(["clash", "ordinary"])
 	Test.equal(Clash.orders()[2], "act 0 1", "the setup goes")
-	Test.check(said("Rattata va se garder"), "its guard shown")
+	Test.check(said("Blairot va se garder"), "its guard shown")
 	# One change of mind, before the second move
 	Clash.reset()
 	Screen.forget()
@@ -98,7 +98,7 @@ run = function(args: string[]) do
 	Test.equal(Clash.orders()[2], "spend", "the Lien spent")
 	Test.equal(percents(), "200 100 70 ", "twice as strong ; the relay does not hit")
 	Test.check(Clash.orders().contains("relay 1"), "another one comes in")
-	Test.check(said("Relais : Salamèche"), "told in the chain")
+	Test.check(said("Relais : Braisillon"), "told in the chain")
 
 	# The slower one second
 	Clash.reset()
@@ -112,12 +112,12 @@ run = function(args: string[]) do
 	Clash.setPoints(1, 5)
 	chooses("s0")
 	Turn.run(["clash", "ordinary"])
-	Test.equal(orders(), "intro, round 1, act 0 0, ko 1 Bulbizarre GAGNE !, carry 0, leave, ", "a knock out")
+	Test.equal(orders(), "intro, round 1, act 0 0, ko 1 Pousseau GAGNE !, carry 0, leave, ", "a knock out")
 	Clash.reset()
 	Clash.setPoints(0, 5)
 	chooses("s1")
 	Turn.run(["clash", "ordinary"])
-	Test.equal(orders(), "intro, round 1, act 1 0, ko 0 Bulbizarre EST K.O. !, carry 1, leave, ", "the player's")
+	Test.equal(orders(), "intro, round 1, act 1 0, ko 0 Pousseau EST K.O. !, carry 1, leave, ", "the player's")
 
 	# An item goes first ; a ball that catches ends it ; none without room
 	Clash.reset()
@@ -130,7 +130,7 @@ run = function(args: string[]) do
 	Screen.does("choose", "s0")
 	Turn.run(["clash", "ordinary"])
 	Test.equal(orders(), "intro, round 1, item 2, leave, ", "caught")
-	Test.check(said("{capture.caught} Rattata est capturé !"), "told")
+	Test.check(said("{capture.caught} Blairot est capturé !"), "told")
 	Clash.reset()
 	Clash.setRoom(false)
 	Screen.forget()
@@ -197,7 +197,7 @@ run = function(args: string[]) do
 	Turn.run(["clash", "boss"])
 	Test.check(Clash.orders().contains("act 0 0") == false, "broken free : nothing more played")
 	Test.equal(Clash.orders()[Clash.orders().size() - 1], "leave", "the clash is left")
-	Test.check(said("Rattata se dégage du choc !"), "it breaks free")
+	Test.check(said("Blairot se dégage du choc !"), "it breaks free")
 	Clash.setEscaped(false)
 
 	# Téléport in a clash : out of it at once, said by who left (Clash.teleported : its side)
@@ -206,8 +206,8 @@ run = function(args: string[]) do
 	Clash.setEscaped(true)
 	Clash.teleportedSide = 1
 	Turn.run(["clash", "ordinary"])
-	Test.check(said("Rattata se téléporte hors du choc !"), "it teleports out of the clash")
-	Test.check(said("Rattata se dégage du choc !") == false, "not broken free")
+	Test.check(said("Blairot se téléporte hors du choc !"), "it teleports out of the clash")
+	Test.check(said("Blairot se dégage du choc !") == false, "not broken free")
 	Test.equal(Clash.orders()[Clash.orders().size() - 1], "leave", "the clash is left")
 	Clash.setEscaped(false)
 	Clash.teleportedSide = 0 - 1

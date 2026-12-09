@@ -84,7 +84,7 @@ void PaperLook::Hook::render(ska::Renderer& renderer) const {
 	} uniforms{ { s, s, s, s }, { static_cast<float>(screen.x), static_cast<float>(screen.y), 7.13F, m_look.m_worldState.roofView().intro() >= 0.F ? 1.F : 0.F },
 		{ static_cast<float>(m_look.m_camera.getDisplay().x % 48000), static_cast<float>(m_look.m_camera.getDisplay().y % 48000), there ? weather.light() : m_look.m_worldState.roofView().lit(), 0.F },
 		// (In the eye of the storm, on the roof of a tower : its light, hardly its fog)
-		{ there ? weather.fog() : m_look.m_worldState.roofView().storm() ? m_look.m_worldState.roofView().gloom() : 0.F, there ? px : static_cast<float>(m_look.m_camera.getDisplay().w) / 2.F, there ? py : static_cast<float>(m_look.m_camera.getDisplay().h) / 2.F, there ? sight : m_look.m_worldState.roofView().sight() } };
+		{ there ? weather.fog() : m_look.m_worldState.roofView().storm() ? m_look.m_worldState.roofView().murk() : 0.F, there ? px : static_cast<float>(m_look.m_camera.getDisplay().w) / 2.F, there ? py : static_cast<float>(m_look.m_camera.getDisplay().h) / 2.F, there ? sight : m_look.m_worldState.roofView().sight() } };
 	m_look.m_shader.setUniforms(uniforms);
 	renderer.setWorldShader(&m_look.m_shader);
 }

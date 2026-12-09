@@ -3,6 +3,7 @@ ground ; the scraper lifts their paint, a fragment of the fresco of the ancients
 import subprocess
 
 import spots
+from sadlib import words
 from caselib import SP, SPARK, _num, _quiet, _scene, _team, _warp, ROOM, S
 from sadlib import ROOT, Failure
 
@@ -128,7 +129,7 @@ def white(g, t):
     fought = _num(g, f"Carnet.stage({SP['STORM_LEGEND']})") >= 2
     if not fought and not opened:
         _use(g, x, y)
-        t.check("the master of the storms never fought : closed", bool(t.logs("oiseau des orages")) and _num(g, f'Engine.variable("{tower}_grattee")') == 0)
+        t.check("the master of the storms never fought : closed", bool(t.logs(words("{legend.sign}"))) and _num(g, f'Engine.variable("{tower}_grattee")') == 0)
         g.eval(f'Battle.startGraded({SP["STORM_LEGEND"]}, 20, "ordinary")\nDev.reply("")')
         _quiet(g)
         g.warp(f"w_{x // 40}_{(y + 1) // 40}", x % 40, (y + 1) % 40)
@@ -153,9 +154,9 @@ def white(g, t):
     g.eval("Dev.reply(Walker.to(8, 6))", timeout=120)
     g.wait(1500)
     _quiet(g)
-    t.check("Mewtwo, fought", _num(g, f"Carnet.stage({SP['WHITE_BEING']})") >= 2 and bool(t.logs("Battle : ")), _num(g, f"Carnet.stage({SP['WHITE_BEING']})"))
+    t.check("the white being, fought", _num(g, f"Carnet.stage({SP['WHITE_BEING']})") >= 2 and bool(t.logs("Battle : ")), _num(g, f"Carnet.stage({SP['WHITE_BEING']})"))
     t.check("its battle, the white music (Battle.music)", bool(t.logs("Battle : its music, white")))
-    t.check("Mew, on the last page", g.eval('Dev.reply((Carnet.claimed("mew"): string))') == "true" and _num(g, f"Carnet.stage({SP['LAST_PAGE']})") >= 1)
+    t.check("the last page", g.eval('Dev.reply((Carnet.claimed("derniere_page"): string))') == "true" and _num(g, f"Carnet.stage({SP['LAST_PAGE']})") >= 1)
     # (Its reward undone : the borders drawn on would open every crossing of the cases after this one in this game)
     g.set("bords_dessines", 0)
 

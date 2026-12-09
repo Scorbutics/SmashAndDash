@@ -23,9 +23,9 @@ percents = []: int
 autoplay = function() : bool do return false end
 name = function(side: int) : string do
 	if side == 0
-		return "Bulbizarre"
+		return "Pousseau"
 	end
-	return "Rattata"
+	return "Blairot"
 end
 standing = function(side: int) : bool do return points[side] > 0 end
 # (The opponent held at the floor of the clash : setEscaped)
@@ -48,7 +48,7 @@ shieldsOf = [false, false]
 guards = function(side: int) : bool[] do return shieldsOf end
 benchList = []: int
 bench = function() : int[] do return benchList end
-benchName = function(place: int) : string do return "Salamèche" end
+benchName = function(place: int) : string do return "Braisillon" end
 benchSkills = function(place: int) : string[] do return ["Griffe", "Flammèche"] end
 relay = function(place: int) : bool do
 	log = log + ("relay " + (place: string))

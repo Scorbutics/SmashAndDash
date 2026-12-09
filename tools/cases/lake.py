@@ -144,19 +144,19 @@ def above(g, t):
 
 
 def master(g, t):
-    """Artikodin, asleep under the ice of the bottom (its outline, pnj1060), only in winter : its boss there, nothing ; no wax, nothing ;
+    """The legend of the snows, asleep under the ice of the bottom (its outline, pnj1060), only in winter : its boss there, nothing ; no wax, nothing ;
     the wax, its outline painted : the duel. Not caught, it flies away ; back once the lake was in another season, then winter again."""
     _inside(g, t)
     _team(g, *[SPARK] * 3, level=70)
     goal = next(step for step in t.data if step.startswith("goal")).split()
     x, y = int(goal[1]), int(goal[2])
-    g.set("artikodin_parti", 0)
+    g.set("dormeur_parti", 0)
     g.set("lac_boss", 0)
     g.eval('Bag.remove(46, Bag.count(46))\nDev.reply("")')
     g.warp("w_lac_2_3", x, y + 1)
     g.wait(800)
     _quiet(g)
-    t.check("its outline, in winter", g.eval('Dev.reply((Engine.exists(Engine.entity("lac_artikodin")): string))') == "true")
+    t.check("its outline, in winter", g.eval('Dev.reply((Engine.exists(Engine.entity("lac_dormeur")): string))') == "true")
     got = _use(g, x, y)
     t.check("its boss there : nothing", bool(t.logs("veille encore")) and not t.logs("Battle : ") and _outline(g), got)
     g.set("lac_boss", 1)
@@ -165,7 +165,7 @@ def master(g, t):
     g.eval('Bag.add(46, 1)\nDev.reply("")')
     _use(g, x, y)
     t.check("the wax, painted : the duel", bool(t.logs("ouvre les yeux")) and _num(g, "Bag.count(46)") == 0)
-    t.check("not caught : flown away, gone", _num(g, 'Engine.variable("artikodin_parti")') == 1 and not _outline(g))
+    t.check("not caught : flown away, gone", _num(g, 'Engine.variable("dormeur_parti")') == 1 and not _outline(g))
     g.warp("w_lac_2_3", x, y + 1)
     g.wait(800)
     t.check("still gone in winter", not _outline(g))
@@ -177,7 +177,7 @@ def master(g, t):
 
 
 def _outline(g):
-    return g.eval('Dev.reply((Engine.exists(Engine.entity("lac_artikodin")): string))') == "true"
+    return g.eval('Dev.reply((Engine.exists(Engine.entity("lac_dormeur")): string))') == "true"
 
 
 def _use(g, x, y):

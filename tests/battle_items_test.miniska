@@ -5,7 +5,7 @@ Roles = import "wd:Data/Roster/roles"
 
 run = function(args: string[]) do
 	Test.equal(Items.kind(0), "heal", "a potion heals")
-	Test.equal(Items.kind(5), "capture", "a Hyper Ball is thrown")
+	Test.equal(Items.kind(5), "capture", "an Encre dense is thrown")
 	Test.equal(Items.kind(3), "", "a fossil : nothing to use")
 	Test.equal((Items.heal(1, 1, 100): string), "40", "a Super Potion")
 	Test.equal((Items.heal(2, 1, 100): string), "0", "a ball does not heal")

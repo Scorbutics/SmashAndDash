@@ -3,9 +3,9 @@
 binary.pack 0
 binary.todo 31
 binary.unknown 0
-words.code 10
-words.docs 31
+words.code 0
+words.docs 0
 words.other 0
-words.scripts 46
-words.tests 107
-words.tools 715
+words.scripts 0
+words.tests 0
+words.tools 688

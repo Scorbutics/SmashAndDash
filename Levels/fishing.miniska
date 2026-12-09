@@ -18,14 +18,14 @@ Water = 1
 BITES = Roles.BITES
 Nothing = 30
 Rare = 97
-Lokhlass = Roles.FishRare
+RareSpecies = Roles.FishRare
 
 species = function(roll: int) : int do
 	if roll < Nothing
 		return 0
 	end
 	if roll >= Rare
-		return Lokhlass
+		return RareSpecies
 	end
 	return BITES[roll % BITES.size()]
 end
@@ -48,7 +48,7 @@ end
 
 # The moment to strike (ms) : shorter for the rare one
 window = function(which: int) : int do
-	if which == Lokhlass
+	if which == RareSpecies
 		return 550
 	end
 	return 800

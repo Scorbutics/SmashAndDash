@@ -5,6 +5,7 @@
 #include <map>
 #include "Base/IO/Assets.h"
 #include "Packs/Packs.h"
+#include "Gameplay/Data/SaveRenames.h"
 
 // The files read through ska::Assets (skabase Base/IO/Assets.h) : the folder by default, another reader when the platform needs one
 // (an Android app : Core/SDLAssets.h)
@@ -278,10 +279,10 @@ TEST_CASE("[Packs] a pack that reuses another one is played only above it") {
 
 TEST_CASE("[Packs] a lexicon over another one : its words replace theirs, the others kept") {
 	const auto base = packs::Words(std::optional<std::string>{ "[Words]\ncreature=chromis\nskill.a=Trait\nskill.b=Lavis" });
-	const auto kanto = packs::Words(std::optional<std::string>{ "[Words]\ncreature=Pokemon\nskill.b=Ball\nnew=yes" });
+	const auto kanto = packs::Words(std::optional<std::string>{ "[Words]\ncreature=Bestiole\nskill.b=Boule\nnew=yes" });
 	const auto words = packs::Over(base, kanto);
 	REQUIRE(words.size() == 4);
-	CHECK(packs::Fill("{creature} {skill.a} {skill.b} {new}", words) == "Pokemon Trait Ball yes");
+	CHECK(packs::Fill("{creature} {skill.a} {skill.b} {new}", words) == "Bestiole Trait Boule yes");
 	CHECK(packs::Fill("{creature}", packs::Over(base, {})) == "chromis");
 }
 
@@ -320,4 +321,13 @@ TEST_CASE("[Assets] a filter changes what is read, for the paths it chooses") {
 	CHECK(ska::Assets::read("Data/base.txt") == std::optional<std::string>{ "only in the base" });
 	ska::Assets::filter(nullptr);
 	CHECK(ska::Assets::read("Data/a.ini") == std::optional<std::string>{ "base" });
+}
+
+TEST_CASE("[Packs] what a pack renamed : its saves read through it (Data/Packs/renames.ini)") {
+	const auto table = saverenames::Parse("; a note\r\n[Variables]\r\nold_gone=new_gone\n[Claims]\nold=new\n[Other]\nx=y\n");
+	CHECK(saverenames::Renamed(table.variables, "old_gone") == "new_gone");
+	CHECK(saverenames::Renamed(table.variables, "kept") == "kept");
+	CHECK(saverenames::Renamed(table.claims, "old") == "new");
+	CHECK(table.claims.count("x") == 0);
+	CHECK(saverenames::Parse("").variables.empty());
 }

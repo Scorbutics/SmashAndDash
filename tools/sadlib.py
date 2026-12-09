@@ -99,6 +99,14 @@ def roles():
     return out
 
 
+def name(species):
+    """The name of a species as its data says it (Data/Monsters/<id>.ini of the top layer)."""
+    for line in open(data(f"Data/Monsters/{species}.ini"), encoding="utf-8"):
+        if line.startswith("name="):
+            return line[5:].strip()
+    return str(species)
+
+
 def species():
     """The species the checks play, by what they are for (tests/species.ini ; a pack's own : packs/<pack>/tests/species.ini) : {"FIRE": 2015,
     ..., "LEARNS": {"hydrocanon": 2018, ...}}."""

@@ -23,14 +23,14 @@ Roles = import "wd:Data/Roster/roles"
 # Sprites/Charsets : the old stone
 Stone = 991
 Winter = 3
-# Met in its chambers : Otaria, Kokiyas, Stari, Ptitard, Tentacool ; its champion Lamantine, its boss Lokhlass
+# Met in its chambers, its champion, its boss : Data/Roster/roles.miniska LAKE_WILD, LakeChampion, LakeBoss
 WILD = Roles.LAKE_WILD
 Champion = Roles.LakeChampion
 Boss = Roles.LakeBoss
 # Its master, asleep under the ice of the bottom : its outline (Sprites/Charsets/pnj1060 : tools/assets/sketch_sprite.py 144 1060)
 Master = Roles.SnowLegend
-Outline = "lac_artikodin"
-Flown = "artikodin_parti"
+Outline = "lac_dormeur"
+Flown = "dormeur_parti"
 # The wax (Data/Craft/recipes.miniska : taught by the outline seen, lac_glace)
 Wax = 46
 Ice = "lac_glace"
@@ -188,7 +188,7 @@ champion = function(x: int, y: int, level: int) do
 end
 
 # The bottom : its pool, the boss before it ; in winter, its master asleep under the ice, a line without colour (pnj1060) : not caught, not
-# flown away (artikodin_parti : until the lake is in another season)
+# flown away (dormeur_parti : until the lake is in another season)
 goal = function(x: int, y: int, level: int, s: int) do
 	guard("boss", Boss, level, "boss", x, y + 3)
 	if s == Winter && Carnet.stage(Master) != 3 && Engine.variable(Flown) == 0
@@ -200,7 +200,7 @@ end
 # the wax, its outline painted
 wake = function(level: int) do
 	if Carnet.claim(Ice)
-		GameDialog.message("Sous la glace, le contour d'un grand oiseau, sans une couleur. Il dort.¤La peinture se diluerait dans l'eau, dessous : il faudrait de quoi la fixer. De la cire...")
+		GameDialog.message("Sous la glace, {legend.outline}, sans une couleur. Il dort.¤La peinture se diluerait dans l'eau, dessous : il faudrait de quoi la fixer. De la cire...")
 	end
 	if Engine.variable("lac_boss") == 0
 		GameDialog.message("Quelque chose veille encore sur ce sommeil, tout près.")
@@ -218,7 +218,7 @@ wake = function(level: int) do
 	if Engine.exists(outline)
 		Character.remove(outline)
 	end
-	GameDialog.message("La couleur prend et ne s'en va plus. Sous la glace, l'oiseau ouvre les yeux.")
+	GameDialog.message("La couleur prend et ne s'en va plus. Sous la glace, {legend.wakes} ouvre les yeux.")
 	Carnet.see(Master)
 	Battle.startGraded(Master, level, "boss")
 	if Carnet.stage(Master) == 3

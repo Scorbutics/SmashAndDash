@@ -126,7 +126,7 @@ run = function(args: string[]) do
 	 n < all8.size()
 	 n = n + 1) do
 		Test.check(Abilities.toolOf(all8[n]) > 0 && Abilities.sprite(all8[n]) < 0, all8[n] + " : its tool, its picture")
-		Test.check(Abilities.blocked(all8[n]).size() > 0 && Abilities.cleared(all8[n], "Abra").size() > 0, all8[n] + " : its words")
+		Test.check(Abilities.blocked(all8[n]).size() > 0 && Abilities.cleared(all8[n], "Obscurine").size() > 0, all8[n] + " : its words")
 	end
 	Test.check(Abilities.sprite("climb") != Abilities.sprite("fish"), "the ice wall, the chain")
 	Party.setType("fire")

@@ -14,7 +14,7 @@ class SkillDescriptor;
 // The effects of the skills beyond their damage : changes of the statistics (attack, defense, speed), statuses (poison,
 // burn, paralysis, sleep, leech, flinch), protection (guard). Shown over the fighters (BattleStage marks).
 
-// What the effects of a skill did (the messages of a clash, as in the first games : "L'Attaque de Rattata baisse !")
+// What the effects of a skill did (the messages of a clash, as in the first games : "L'Attaque de Blairot baisse !")
 struct SkillEffect {
 	enum class Kind { Stat, Status, Flinch, Guard };
 	Kind kind = Kind::Stat;
@@ -31,7 +31,7 @@ struct SkillEffect {
 // statistics, the status (rules : Data/Battle/status.miniska), the guard. "report" : what they did (nullptr : not asked)
 void ApplySkillEffects(ska::EntityManager& entities, BattleStage& stage, BattleRules& rules, const SkillDescriptor& skill, ska::EntityId user, ska::EntityId target,
 	std::vector<SkillEffect>* report = nullptr);
-// The message of an effect, as in the first games ("name" : the chromis it changed, "Rattata sauvage")
+// The message of an effect, as in the first games ("name" : the chromis it changed, "Blairot sauvage")
 std::string SkillEffectMessage(BattleRules& rules, const SkillEffect& effect, const std::string& name);
 // The name of a status for the rules ("none", "poison"...)
 const char* StatusKey(FighterStatus status);

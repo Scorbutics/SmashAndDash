@@ -5,6 +5,7 @@
 #include <sstream>
 #include "Base/IO/Readers/IniReader.h"
 #include "Base/IO/Assets.h"
+#include "SaveRenames.h"
 
 void Carnet::load(const std::string& saveName) {
 	m_saveName = saveName;
@@ -38,7 +39,7 @@ void Carnet::load(const std::string& saveName) {
 	if (reader.exists("Rewards list")) {
 		auto list = std::istringstream{ reader.get<std::string>("Rewards list") };
 		for (auto reward = std::string{}; std::getline(list, reward, ';');) {
-			m_claimed.insert(reward);
+			m_claimed.insert(saverenames::Claim(reward));
 		}
 	}
 }

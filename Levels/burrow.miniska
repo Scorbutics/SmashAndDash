@@ -1,7 +1,7 @@
 # The dark burrows (the design, "Exploration abilities" : Light) : a black hole in the face of a cliff that looks down, placed by the generator of
 # the world in the lands and the Beyond (World/Generation/InfiniteFiles : one region in two). Lit with the lantern and a Feu in the team
 # (Levels/abilities.miniska) : what it hides, once (terrier_<x>_<y> : pearls of the tides and a find), then the home of a rare chromis of the dark
-# (Nosferapti, Osselait). Without them : a note in the Carnet (note_terrier_<x>_<y>).
+# (Data/Roster/roles.miniska HOME_BURROW). Without them : a note in the Carnet (note_terrier_<x>_<y>).
 # Map event at each load of its chunk : Levels/burrow.miniska, place, <x>, <y>, <level of its zone> ; talked to : use, <x>, <y>
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"

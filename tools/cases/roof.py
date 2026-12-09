@@ -15,7 +15,7 @@ def setup(g, t):
         g.warp(*PLACE)
     _team(g, ROCK, FIRE, BIRD, level=90)
     _scene(g, t.seed)
-    for name in ("electhor_parti", "electhor_orage", "toit"):
+    for name in ("maitre_parti", "maitre_orage", "toit"):
         g.set(name, 0)
     if _num(g, "Bag.count(44)") == 0:
         g.eval('Bag.add(44, 1)\nDev.reply("")')
@@ -129,7 +129,7 @@ def whole(g, t):
         g.wait(250)
     t.check("three grounded", _ground(g, t) >= 3)
     _over(g, t)
-    t.check("it knelt, flew away", t.logs("kneels") and _num(g, 'Engine.variable("electhor_parti")') != 0)
+    t.check("it knelt, flew away", t.logs("kneels") and _num(g, 'Engine.variable("maitre_parti")') != 0)
     # (The lift, from the entrance)
     lift = re.search(r"socket.miniska, lift, \S+, (\d+), (\d+)", open(f"{g.folder}/Saves/save1/World/{name}_0/{name}_0E.txt").read())
     g.warp(f"{name}_0", int(lift.group(1)) + 3, int(lift.group(2)))
@@ -161,4 +161,4 @@ def ball(g, t):
     caught = _num(g, f"Carnet.stage({SP['STORM_LEGEND']})") == 3
     # (Caught : the storm is over for good in this game, the duel of the next case would never end as it should : a fresh game after it)
     t.spent = t.spent or caught
-    t.check("gone, or caught", caught or _num(g, 'Engine.variable("electhor_parti")') != 0)
+    t.check("gone, or caught", caught or _num(g, 'Engine.variable("maitre_parti")') != 0)

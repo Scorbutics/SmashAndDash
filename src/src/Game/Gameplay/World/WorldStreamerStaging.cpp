@@ -462,7 +462,7 @@ void WorldStreamer::stageSeasons(Staging& staging) {
 			}
 		}
 		// (The eternal snow of a peak : its water is ice whatever the season, but a few open pools, patches of about 6 blocks, where the
-		// swimmers of the ice surface : Kokiyas, Crustabri)
+		// swimmers of the ice surface)
 		const auto region = worldgen::RegionOf(originX, originY);
 		const auto snowy = m_heights != nullptr && m_places.peakAt(*m_heights, region.first, region.second) >= 0;
 		const auto underSnow = [&](const int x, const int y) {
