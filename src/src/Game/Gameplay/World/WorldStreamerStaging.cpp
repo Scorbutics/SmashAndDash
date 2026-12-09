@@ -88,8 +88,11 @@ void WorldStreamer::ensureWater(chunks::Images& images) {
 			return;
 		}
 	}
+	// The region of the water only (6 columns of the 4 first rows, 3 of the 4 next : Generation/Chipset InWaterRegion) : the cells beside it
+	// are the chunk's own animated tiles
 	for (auto y = 0; y < std::min(m_water.height, 8 * Tile); y++) {
-		std::copy(m_water.at(0, y), m_water.at(0, y) + std::min(m_water.width, 6 * Tile) * 3, chipset.at(0, y));
+		const auto columns = y < 4 * Tile ? 6 : 3;
+		std::copy(m_water.at(0, y), m_water.at(0, y) + std::min(m_water.width, columns * Tile) * 3, chipset.at(0, y));
 	}
 }
 

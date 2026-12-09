@@ -800,6 +800,49 @@ def status_confusion(rng):
     return trim(roomy(out, 0.3, tail=0.1), 0.7)
 
 
+# The sounds every battle plays (Fight/BattleSounds : an attack set off, a hit, a strong hit, a guard, a status, a dash, a K.O.)
+def battle_cast(rng):
+    # Set off, whatever its type (each type has its own : cast_<type>) : a brush flicked, a clapper
+    return trim(mixed((whoosh(0.22, rng, 1800, 900, q=1.1, peak=0.25), 0, 1.0), (wood(1100, 0.08, rng), 0.02, 0.6)), 0.22)
+
+
+def battle_hit(rng):
+    # A blow lands : the small drum struck, a dry clap
+    return trim(mixed((drum(170, 90, 0.16, rng, decay=22.0, skin=0.7, skin_cut=2600), 0, 1.0), (wood(700, 0.06, rng, decay=70.0), 0, 0.5),
+                      (lowpass(envelope(noise(0.08, rng), 45.0), 2500), 0, 0.4)), 0.18)
+
+
+def battle_strong_hit(rng):
+    # A heavy blow : the big drum, its skin ringing, the clapper twice
+    return trim(mixed((drum(95, 45, 0.32, rng, decay=10.0, skin=0.7, skin_cut=1800), 0, 1.0), (drum(150, 80, 0.2, rng, decay=20.0, skin=0.6), 0, 0.6),
+                      (wood(620, 0.08, rng), 0, 0.5), (wood(540, 0.08, rng), 0.05, 0.35)), 0.32)
+
+
+def battle_guard(rng):
+    # A blow stopped : wood against wood, a bell muffled
+    return trim(roomy(mixed((wood(480, 0.12, rng, decay=30.0), 0, 1.0), (bell(midi(scale(7)), 0.35, decay=9.0), 0.0, 0.35),
+                            (thump(0.12, 120, rng, dull=0.7), 0, 0.5)), 0.2, tail=0.1), 0.4)
+
+
+def battle_status(rng):
+    # A status taken (each its own : status_<name>) : three notes of the koto falling, a breath
+    out = mixed((pluck(midi(scale(8)), 0.3, rng, bright=0.5), 0, 0.6), (pluck(midi(scale(6)), 0.3, rng, bright=0.5), 0.08, 0.6),
+                (pluck(midi(scale(4)), 0.3, rng, bright=0.5), 0.16, 0.6), (whoosh(0.4, rng, 900, 400, q=1.0, peak=0.2), 0.05, 0.4))
+    return trim(out, 0.45)
+
+
+def battle_dash(rng):
+    # A dash across the arena : the wind of a long stroke, the feet pushing off
+    return trim(mixed((whoosh(0.25, rng, 600, 2600, q=0.9, peak=0.35), 0, 1.0), (thump(0.08, 110, rng, dull=0.5), 0, 0.4)), 0.25)
+
+
+def battle_ko(rng):
+    # Down : the big drum once, the koto falling an octave, the room ringing
+    out = mixed((drum(80, 40, 0.6, rng, decay=5.0, skin=0.5), 0, 1.0), (pluck(midi(scale(5)), 0.7, rng, bright=0.4, sustain=0.9), 0.05, 0.5),
+                (pluck(midi(scale(0)), 0.8, rng, bright=0.35, sustain=1.0), 0.25, 0.5), (whoosh(0.6, rng, 1200, 200, q=0.8, peak=0.2), 0.1, 0.4))
+    return trim(roomy(out, 0.35, tail=0.3), 0.9)
+
+
 # The one-shots : their mean level (dB)
 SOUNDS = {}
 LOUDNESS = {}
@@ -838,6 +881,9 @@ for _name, _make, _db in (
         ("cast_flying", cast_flying, -18.0), ("cast_psychic", cast_psychic, -18.0), ("cast_bug", cast_bug, -18.0),
         ("cast_rock", cast_rock, -17.0), ("cast_ghost", cast_ghost, -19.0), ("cast_dragon", cast_dragon, -17.0),
         ("cast_steel", cast_steel, -18.0), ("cast_dark", cast_dark, -18.0),
+        ("battle_cast", battle_cast, -18.0), ("battle_hit", battle_hit, -15.0), ("battle_strong_hit", battle_strong_hit, -14.0),
+        ("battle_guard", battle_guard, -17.0), ("battle_status", battle_status, -19.0), ("battle_dash", battle_dash, -20.0),
+        ("battle_ko", battle_ko, -16.0),
         ("battle_super", battle_super, -15.0), ("battle_weak", battle_weak, -20.0),
         ("battle_dodge", battle_dodge, -22.0), ("battle_heal", battle_heal, -20.0), ("battle_flee", battle_flee, -22.0),
         ("battle_exp", battle_exp, -28.0),

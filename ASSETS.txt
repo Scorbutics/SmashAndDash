@@ -32,7 +32,6 @@ Sprites/Charsets/pnj105[7-9].png            tool tools/assets/ghosts.py
 Sprites/Charsets/pnj106[2-9].png            tool tools/assets/abilities3d.sh tools/render3d/scenes/abilities.js
 Sprites/Charsets/pnj107[0-3].png            tool tools/assets/abilities3d.sh tools/render3d/scenes/abilities.js
 Sprites/Charsets/pnj970.png                 tool tools/assets/dam_cells.sh tools/render3d/scenes/dam.js
-Sprites/Charsets/pnj10.png                  todo the shadow under the trainer surfing : its tool tools/assets/surf_sprite.py was removed
 Sprites/Charsets/pnj*.png                   tool tools/assets/dungeon3d.sh tools/render3d/scenes/dungeon_tree.js
 Sprites/Fishing/bobber.png                  tool tools/assets/fishing3d.sh
 Sprites/Fight/1[5-9].png                    tool tools/assets/skill_sprites.py
@@ -79,17 +78,10 @@ Fonts/GenBkBas*.ttf                         license Fonts/Gentium-license.txt
 Resources/Chipsets/corr.png                 own a table of colours (the kinds of the cells of a chipset), the game's own format
 
 # --- Not clean yet ---
-Fonts/Fira*.ttf                             todo the Fira fonts (SIL OFL) : their licence text to add
-Resources/Chipsets/water.png                todo the water cells copied by hand from a generated chipset : a tool to write it
-Sounds/battle_cast.wav                      todo made in 2026-11 by a script not kept : tools/assets/sfx.py to make them
-Sounds/battle_dash.wav                      todo made in 2026-11 by a script not kept
-Sounds/battle_guard.wav                     todo made in 2026-11 by a script not kept
-Sounds/battle_hit.wav                       todo made in 2026-11 by a script not kept
-Sounds/battle_ko.wav                        todo made in 2026-11 by a script not kept
-Sounds/battle_status.wav                    todo made in 2026-11 by a script not kept
-Sounds/battle_strong_hit.wav                todo made in 2026-11 by a script not kept
+Fonts/Fira*.ttf                             license Fonts/Fira-license.txt
+Resources/Chipsets/water.png                tool tools/assets/water_cells.sh
 Sounds/*                                    tool tools/assets/sfx.py
-Sprites/Fight/*.png                         todo the sprites of the skills 0 to 14 (Data/Skills id) : made in 2026-11 by a script not kept, or inherited (2014) : tools/assets/skill_sprites.py
-Sprites/Animations/2.png                    todo inherited (2014) : the splash of the surf (Levels/surf.miniska, Character.playAnimation 2) : redrawn
-Sprites/Animations/13.png                   todo the shadow under the characters (ska ShadowSystem, bank 13) : its tool tools/assets/surf_sprite.py was removed
-Sprites/nosuchfile.png                      todo inherited (2014) : the picture of a file missing (ska NOSUCHFILE) : redrawn
+Sprites/Fight/*.png                         tool tools/assets/skill_sprites.py
+Sprites/Animations/2.png                    tool tools/assets/world_marks.py
+Sprites/Animations/13.png                   tool tools/assets/world_marks.py
+Sprites/nosuchfile.png                      tool tools/assets/world_marks.py

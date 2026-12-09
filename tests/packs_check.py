@@ -5,7 +5,8 @@ played over the base and the packs it requires (requires=, in their order), the 
 - each species it adds names skills that one of those layers has (Data/Skills/<key>.ini) : its own, the base's, a required pack's ;
   but those it says the game leaves out (pack.ini unplayed=<keys> : the game skips a skill with no file, as the baseline did) ;
 - each skill it has shows a picture one of those layers has (Sprites/Fight/<id>.png, its [Description] id) ;
-- a picture of skill it adds itself (Sprites/Fight/<id>.png in its folder) is one of its ids (sprites=) ;
+- a picture of skill it adds itself (Sprites/Fight/<id>.png in its folder, not one a layer under it has : that one it replaces) is one
+  of its ids (sprites=) ;
 - a skill it adds (a key no layer under it has) shows one of its own pictures, or one of a layer under it ;
 - each word of the lexicon its texts use ({creature}, {skill.<key>}...) is one of the lexicons of those layers ;
 - what it requires is a pack of packs/.
@@ -132,7 +133,8 @@ def check(pack, base, found):
     # Its own pictures of skills
     for path in sorted(glob.glob(pack.path("Sprites/Fight/*.png"))):
         name = os.path.basename(path)[:-4]
-        if name.isdigit() and not within(int(name), pack.sprites):
+        # (One a layer under it has too : it replaces it, its own look of that skill ; not an id it adds)
+        if name.isdigit() and not within(int(name), pack.sprites) and not has(below, f"Sprites/Fight/{name}.png"):
             problems.append(f"{pack.id} : the picture of skill {name} is not one of its ids (sprites=)")
     # Its words
     known = words(layers)
