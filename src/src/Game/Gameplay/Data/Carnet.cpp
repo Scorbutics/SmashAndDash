@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <sstream>
 #include "Base/IO/Readers/IniReader.h"
+#include "Base/IO/Assets.h"
 
 void Carnet::load(const std::string& saveName) {
 	m_saveName = saveName;
@@ -14,8 +15,13 @@ void Carnet::load(const std::string& saveName) {
 	if (!reader.load(SaveDirectory() + saveName + "/carnet.ini")) {
 		return;
 	}
-	// (The species of the game : Data/Monsters, ids up to 151 and a few more)
-	for (auto id = 1; id <= 400; id++) {
+	// (The species of the packs played : Data/Monsters/<id>.ini ; the others stay in the file, Carnet::save writes over it)
+	for (const auto& file : ska::Assets::list("./Data/Monsters")) {
+		const auto name = file.substr(file.find_last_of('/') + 1);
+		if (name.size() < 5 || name.compare(name.size() - 4, 4, ".ini") != 0 || name.find_first_not_of("0123456789") != name.size() - 4) {
+			continue;
+		}
+		const auto id = std::stoi(name.substr(0, name.size() - 4));
 		const auto key = std::to_string(id);
 		if (!reader.exists("Species " + key)) {
 			continue;
