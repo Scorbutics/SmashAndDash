@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 #include "Files.h"
+#include "Hooks.h"
 #include "Region.h"
 
 // The files of an infinite world (Infinite.h, Region.h) : its chunks w_<cx>_<cy> written as the player comes near them,
@@ -68,6 +69,9 @@ namespace worldgen {
 		// The regions kept, the last used first
 		std::list<std::unique_ptr<Built>> m_regions;
 		std::optional<Start> m_start;
+		// The hooks of the packs (Hooks.h : asked once a region ; none : the programs that do not run them, a game without them)
+		std::unique_ptr<RegionHooks> m_hooks;
+		bool m_hooksMade = false;
 		void checkStop() const { CheckStop(); }
 	};
 

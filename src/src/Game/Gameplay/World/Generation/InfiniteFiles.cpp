@@ -1,3 +1,4 @@
+#include <iostream>
 #include <array>
 #include <cmath>
 #include <functional>
@@ -66,6 +67,8 @@ struct worldgen::InfiniteWriter::Built {
 	std::optional<std::pair<Block, int>> summit;
 	// Its neutral structures (dungeon::Places::neutrals) : the land, which one (0 the outpost, 1 the camp), where it stands
 	std::vector<std::tuple<int, int, Block>> neutrals;
+	// What the hooks of the packs placed (Hooks.h) : the block, its event line (its marks replaced in write)
+	std::vector<std::pair<Block, std::string>> hooked;
 };
 
 std::optional<std::int64_t> worldgen::InfiniteSeed(const std::string& folder) {
@@ -720,6 +723,72 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				}
 			}
 		}
+		// The hooks of the packs (Hooks.h) : each thing at the nearest block that fits its need, in the region, off the paper, away from the other places
+		// of the region and from each other
+		if (!m_hooksMade) {
+			m_hooksMade = true;
+			m_hooks = MakeRegionHooks();
+		}
+		if (m_hooks != nullptr) {
+			auto asked = HookRegion{};
+			asked.rx = rx;
+			asked.ry = ry;
+			asked.seed = m_seed;
+			const auto middle = m_borders->landAt(rx * Region + Region / 2, ry * Region + Region / 2);
+			asked.land = middle == borders::Land::Paper ? "paper" : LandNames[static_cast<std::size_t>(middle)];
+			for (auto j = 0; j < RegionChunks; j++) {
+				for (auto i = 0; i < RegionChunks; i++) {
+					asked.kinds.emplace_back(BiomeKinds()[m_world->biome((rx * RegionChunks + i) * Chunk + Chunk / 2, (ry * RegionChunks + j) * Chunk + Chunk / 2)].name);
+				}
+			}
+			const auto places = m_hooks->place(asked);
+			for (const auto& error : m_hooks->errors()) {
+				std::cerr << "Region hooks : " << error << "\n";
+			}
+			const auto fits = [&](const int x, const int y, const bool open) {
+				const auto land = m_borders->landAt(x, y);
+				if (RegionOf(x, y) != Cell2{ rx, ry } || land == borders::Land::Paper || m_borders->blankAt(x, y) || m_borders->paperAt(x + 0.5, y + 0.5) > -(AwayFromPaper + 2.)
+					|| FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4) {
+					return false;
+				}
+				const auto near = [x, y](const Block& b, const int d) { return std::abs(b.first - x) < d && std::abs(b.second - y) < d; };
+				if (std::any_of(used.begin(), used.end(), [&](const Block& b) { return near(b, 8); })
+					|| std::any_of(built->thickets.begin(), built->thickets.end(), [&](const Block& b) { return near(b, 8); })
+					|| std::any_of(built->neutrals.begin(), built->neutrals.end(), [&](const std::tuple<int, int, Block>& n) { return near(std::get<2>(n), 16); })
+					|| (built->dungeon && near({ built->dungeon->x, built->dungeon->y }, 16)) || (built->stone && near(*built->stone, 8))
+					|| (built->structure && near(built->structure->second, 12))
+					|| std::any_of(built->smalls.begin(), built->smalls.end(), [&](const dungeon::Site& site) { return near({ site.x, site.y }, 16); })) {
+					return false;
+				}
+				const auto reach = open ? 2 : 0;
+				for (auto j = -reach; j <= reach; j++) {
+					for (auto i = -reach; i <= reach; i++) {
+						if (!free(x + i, y + j)) {
+							return false;
+						}
+					}
+				}
+				return true;
+			};
+			for (const auto& place : places) {
+				const auto wx = rx * Region + place.x, wy = ry * Region + place.y;
+				auto at = std::optional<Block>{};
+				// (Ring by ring around the block asked, within 48 blocks ; on a ring, the first in its order)
+				for (auto r = 0; r <= 48 && !at; r++) {
+					for (auto j = -r; j <= r && !at; j++) {
+						for (auto i = -r; i <= r && !at; i++) {
+							if ((std::abs(i) == r || std::abs(j) == r) && fits(wx + i, wy + j, place.need == "open")) {
+								at = Block{ wx + i, wy + j };
+							}
+						}
+					}
+				}
+				if (at) {
+					used.push_back(*at);
+					built->hooked.emplace_back(*at, place.line);
+				}
+			}
+		}
 	}
 	// The summit of a peak (dungeon::Places::peaks) : its stairs iced (the game makes them walls : WorldStreamer, <world>/peak_<rx>_<ry>.txt), its
 	// summit the highest block reached from its edge by climbs (Generation/Climb)
@@ -957,6 +1026,9 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 			auto landmark = std::ofstream{ (fs::path{ m_folder } / (mapnames::Dungeon(kind, at.first, at.second) + ".landmark")).string() };
 			landmark << at.first << " " << at.second << "\n";
 		}
+	}
+	for (const auto& [at, line] : built.hooked) {
+		append(at, HookEvent(line, at.first, at.second, m_world->zoneLevel(cx, cy), static_cast<int>(m_borders->landAt(at.first, at.second))));
 	}
 	if (built.stone) {
 		append(*built.stone, "Levels/spirit.miniska, place, " + std::to_string(built.stone->first) + ", " + std::to_string(built.stone->second) + ", " + zone);

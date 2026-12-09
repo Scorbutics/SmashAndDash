@@ -1,0 +1,13 @@
+# The sample pack's hook of the regions (SCRIPTING.md "The hooks of the regions") : a cairn of the heath in each region that has some, in its
+# first chunk of heath (Levels/sample/cairn.miniska). Asked once a region, by the generator of the world : a pure function of what it is told.
+place = function(rx: int, ry: int, seed: int, land: string, kinds: string[]): string[] do
+	out = []: string
+	kinds | (kind, index) do
+		if kind == "heath" && out.size() == 0
+			x = (index % 8) * 40 + 20
+			y = (index / 8) * 40 + 20
+			out = out + ((x: string) + " " + (y: string) + " free Levels/sample/cairn.miniska, place, $x, $y, $zone")
+		end
+	end
+	return out
+end

@@ -9,6 +9,9 @@ their order), each puzzle it adds (its Data/Dungeons/puzzles/<name>.ini) :
 - its .ini has the keys the generator reads (spot) ;
 - a theme of the layers (Data/Dungeons/<theme>.ini, puzzles=) names it : else it is never met.
 
+And its other scripts : its hooks of the regions (Data/World/regions/*.miniska, SCRIPTING.md "The hooks of the regions") compile with no function
+of the game (pure : the generator runs them with no engine, in the web worker too), the scripts of its Levels compile against the templates.
+
 The scripts read as the game reads them : the packs laid over the base (skalang_check --layer). The base's own puzzles have their deeper
 checks in tests/puzzles_test.miniska ; here only that they solve.
 
@@ -115,6 +118,20 @@ def main():
                     if out.returncode:
                         wrong.append(f"{where} : {what} : {(out.stderr or out.stdout).strip()}")
                 print(f"ok    {where}{' (check)' if checked else ''}" if not any(w.startswith(where + " :") for w in wrong) else f"FAIL  {where}", flush=True)
+            if not folder:
+                continue
+            puzzles = {os.path.splitext(os.path.basename(p))[0] for p in glob.glob(f"{ROOT}/{folder}/Data/Dungeons/puzzles/*.ini")}
+            others = [(p, ["--module"], "a hook of the regions") for p in sorted(glob.glob(f"{ROOT}/{folder}/Data/World/regions/*.miniska"))]
+            for path in sorted(glob.glob(f"{ROOT}/{folder}/Levels/**/*.miniska", recursive=True)):
+                relative = os.path.relpath(path, f"{ROOT}/{folder}/Levels/puzzles")
+                if relative.startswith("..") or os.path.splitext(os.path.basename(path))[0] not in puzzles:
+                    others.append((path, bind, "a script"))
+            for path, binding, what in others:
+                where = f"{pack} : {what} {os.path.relpath(path, ROOT)}"
+                out = subprocess.run([check, *binding, "--wd", ROOT, *layer_args, path], capture_output=True, text=True, timeout=600)
+                if out.returncode:
+                    wrong.append(f"{where} : {(out.stderr or out.stdout).strip()}")
+                print(f"ok    {where}" if not out.returncode else f"FAIL  {where}", flush=True)
     for w in wrong:
         print(w)
     sys.exit(1 if wrong else 0)

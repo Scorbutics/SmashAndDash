@@ -183,6 +183,8 @@ RULES = (
     (r"src/src/Game/Gameplay/World/Generation/.*|Data/World/spawns\.txt|Data/World/biomes\.ini|tests/worldgen/.*|tools/worldgen/.*|Resources/Worldgen/.*", ("build", "tests:sad_worldgen,sad_tile_room,sad_chunks,sad_dungeon,sad_biomes,sad_borders,sad_route", "newgames", "doctor-new", "cases:crossing,dam,kiln,croquis,home,run")),
     (r"src/src/Game/Gameplay/World/Chunks/.*", ("build", "tests:sad_chunks", "newgames", "cases:crossing,dam,kiln,storm,walk,run,route")),
     (r"src/src/Game/Gameplay/World/(ChunkWorker|WorldWorker)/.*", ("build", "web-build")),
+    # The hooks of the regions run by skalang (World/Hooks : the game, the web worker, the biome lab)
+    (r"src/src/Game/Gameplay/World/Hooks/.*", ("build", "tests:sad_biomes,sad_pack_puzzles", "web-build")),
     # What is only drawn : the pictures, the interface, the look of the paper
     # Fishing : the line (plain C++), its game side, its drawing, its pictures, its script
     (r"src/src/Game/Gameplay/World/(Fishing\.h|Angler\..*)|src/src/Game/Graphic/GUI/FishingView\..*|Levels/fishing\.miniska|tools/cases/fishing\.py|tools/agent/fish\.miniska|tests/fishing_test\.miniska|tests/chunks/FishingTest\.cpp|Sprites/Fishing/.*|Sprites/Charsets/1002\.png|tools/render3d/scenes/hero_fish\.js|tools/assets/fishing3d\.sh", ("build", "tests:sad_chunks,game_script_.*", "cases:fishing")),

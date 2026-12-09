@@ -11,6 +11,7 @@
 #include "GUI/GUI.h"
 #include "Core/SDLAssets.h"
 #include "Packs/Packs.h"
+#include "Gameplay/World/Hooks/ScriptHooks.h"
 
 #if defined(_WIN32)
 #define SKA_GAME_EXPORT extern "C" __declspec(dllexport)
@@ -38,6 +39,8 @@ SKA_GAME_EXPORT void init() {
 	for (const auto& error : errors) {
 		SLOG_STATIC(ska::LogLevel::Error, PacksTag) << "Pack : " << error;
 	}
+	// The hooks of the packs in the regions of the world (Data/World/regions), run by skalang
+	worldgen::UseScriptHooks();
 	// The game resources are in the game directory, not in the ska "resources" one
 	ska::SDLFont::DEFAULT_FONT_FILE = "Fonts/FiraSans-Medium.ttf";
 	// The titles, the notes (Ui::TextStyle::font)

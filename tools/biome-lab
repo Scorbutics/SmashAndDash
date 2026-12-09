@@ -3,10 +3,12 @@
 # the game ; the packs of SAD_PACKS laid over the base (SAD_PACKS=tests/packs/sample : its heath)
 #   draw <seed> [blocks] [step] [out.png] [x y]   a picture of the kinds around the first village (or the block x y : 10140 9900 the start of save1 ; 4096 blocks, a pixel every 8 ; the sea blue, the base's
 #                                           kinds their colours, a pack's others ; the start a black cross), the share of each kind ; 1 s
+#   hooks <seed> [rx ry]                    the hooks of the regions of the packs (Data/World/regions) : what they ask around the start (1 s) ; a region built
+#                                           and written as the game does : the events they placed, their blocks (12 s)
 #   test                                    the file, the base's kinds, a pack's biome (ctest -R sad_biomes)
 cd "$(dirname "$0")/.." || exit 2
 mode=$1; shift
 case $mode in
-	draw) mkdir -p build/tmp; exec build/bin/sad_biome_lab draw "$@" ;;
+	draw|hooks) mkdir -p build/tmp; exec build/bin/sad_biome_lab draw "$@" ;;
 	*) exec build/bin/sad_biome_lab "$mode" "$@" ;;
 esac

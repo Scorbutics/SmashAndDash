@@ -8,6 +8,7 @@
 #include <sstream>
 #include "../Chunks/FileBundle.h"
 #include "../Generation/InfiniteFiles.h"
+#include "../Hooks/ScriptHooks.h"
 
 namespace {
 	constexpr const char* Folder = "/world/";
@@ -24,7 +25,7 @@ namespace {
 }
 
 // The data of the generator : "world" (its seed, a line, then the folder of the world as the maps name it) and the files
-// of Resources, Data/Dungeons, Data/World/spawns.txt and biomes.ini (read from "./Data/World/biomes.ini" : the folder of the worker is "/") (their paths from the game : "Resources/Worldgen/tiles.png"...)
+// of Resources, Data/Dungeons, Data/World/spawns.txt, biomes.ini and the hooks Data/World/regions (read from "./Data/World/biomes.ini" : the folder of the worker is "/") (their paths from the game : "Resources/Worldgen/tiles.png"...)
 extern "C" EMSCRIPTEN_KEEPALIVE void setupWorld(char* data, int size) {
 	try {
 		auto files = chunks::UnpackBundle(reinterpret_cast<const std::uint8_t*>(data), static_cast<std::size_t>(size));
@@ -42,6 +43,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void setupWorld(char* data, int size) {
 			}
 		}
 		chunks::WriteBundle(resources, "/");
+		worldgen::UseScriptHooks();
 		Writer = std::make_unique<worldgen::InfiniteWriter>(seed, Folder, worldPath, worldgen::Resources{ "/Resources", "/Data/Dungeons", "/Data/World/spawns.txt" });
 		Writer->prepare();
 		std::filesystem::remove_all(Folder);
@@ -71,6 +73,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE void generateWorld(char* data, int size) {
 			}
 		}
 		chunks::WriteBundle(resources, "/");
+		worldgen::UseScriptHooks();
 		auto writer = worldgen::InfiniteWorldWriter{ seed, Folder, worldPath, worldgen::Resources{ "/Resources", "/Data/Dungeons", "/Data/World/spawns.txt" } };
 		while (writer.step()) {
 			const auto step = std::to_string(writer.progress()) + "\n" + writer.stage();

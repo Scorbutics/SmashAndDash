@@ -2,6 +2,8 @@
 // SAD_PACKS laid over the data as the game lays them (from the folder of the game).
 //   sad_biome_lab draw <seed> [blocks] [step] [out.png] : a picture of the kinds of biomes around the start (blocks wide, a pixel every
 //       step blocks ; the sea blue, the base's kinds their colours, a pack's kinds others), the share of each kind ; 1 s
+//   sad_biome_lab hooks <seed> [rx ry] : the hooks of the regions of the packs (Data/World/regions, Generation/Hooks.h) : what they ask in the
+//       regions around the start (1 s) ; with a region, built and written as the game does (3 s) : the events they placed, where to warp
 //   sad_biome_lab test : the file read (its mistakes said with their line), the base's kinds as drawn, the table of the climate ; a pack's
 //       biome (tests/packs/sample : heath) found in worlds, the base's kinds kept (ctest sad_biomes)
 #include <algorithm>
@@ -22,6 +24,9 @@
 #include "Game/Gameplay/World/Borders/Borders.h"
 #include "Game/Gameplay/World/Generation/Files.h"
 #include "Game/Gameplay/World/Generation/Infinite.h"
+#include "Game/Gameplay/World/Generation/InfiniteFiles.h"
+#include "Game/Gameplay/World/Hooks/ScriptHooks.h"
+#include <fstream>
 #include "Game/Packs/Packs.h"
 
 namespace {
@@ -125,6 +130,113 @@ namespace {
 			std::printf("  %-10s look %-7s%s %5.1f %% of the land, the nearest at %d %d (w_%d_%d %d %d)\n", b.name.c_str(), BiomeName(b.look), b.tiles.empty() ? "" : (" (its own : " + b.tiles + ")").c_str(), land > 0 ? 100.0 * c / land : 0.0,
 				at.first, at.second, at.first / Chunk, at.second / Chunk, at.first % Chunk, at.second % Chunk);
 		}
+		return 0;
+	}
+
+	// The world of the lab : as the game makes it (its borders fitted once, kept in build/tmp/biome-lab for these packs)
+	std::string LabFolder(std::int64_t seed) {
+		auto packs = std::string{ std::getenv("SAD_PACKS") != nullptr ? std::getenv("SAD_PACKS") : "" };
+		std::replace_if(packs.begin(), packs.end(), [](char c) { return !std::isalnum(static_cast<unsigned char>(c)); }, '_');
+		return "build/tmp/biome-lab/" + std::to_string(seed) + "_" + packs;
+	}
+
+	int Hooks(std::int64_t seed, const std::pair<int, int>* region) {
+		UseScriptHooks();
+		auto hooks = MakeRegionHooks();
+		if (hooks == nullptr) {
+			std::printf("no hook of the regions (%s/*.miniska) in these packs\n", RegionHooksFolder().c_str());
+			return 0;
+		}
+		for (const auto& name : hooks->names()) {
+			std::printf("hook %s\n", name.c_str());
+		}
+		const auto folder = LabFolder(seed);
+		std::filesystem::create_directories(folder);
+		auto plain = Infinite{ seed };
+		const auto plan = borders::LoadOrFit(folder, plain);
+		if (!plan) {
+			std::printf("no borders fit this world : no hook (the game's writer asks them in the lands)\n");
+			return 1;
+		}
+		auto world = Infinite{ seed };
+		world.setStart(plan->village);
+		const auto edges = borders::Borders{ *plan, seed };
+		world.setLands([&edges](int x, int y) {
+			const auto land = edges.landAt(x, y);
+			return land == borders::Land::Paper ? -1 : static_cast<int>(land);
+		});
+		if (region == nullptr) {
+			// (What they ask, region by region around the start : the blocks asked, before the writer moves them to one that fits)
+			const auto [sx, sy] = RegionOf(plan->start.first, plan->start.second);
+			auto asked = 0;
+			for (auto ry = sy - 3; ry <= sy + 3; ry++) {
+				for (auto rx = sx - 3; rx <= sx + 3; rx++) {
+					auto r = HookRegion{};
+					r.rx = rx;
+					r.ry = ry;
+					r.seed = seed;
+					const auto middle = edges.landAt(rx * Region + Region / 2, ry * Region + Region / 2);
+					r.land = middle == borders::Land::Paper ? "paper" : LandNames[static_cast<std::size_t>(middle)];
+					for (auto j = 0; j < RegionChunks; j++) {
+						for (auto i = 0; i < RegionChunks; i++) {
+							r.kinds.emplace_back(BiomeKinds()[world.biome((rx * RegionChunks + i) * Chunk + Chunk / 2, (ry * RegionChunks + j) * Chunk + Chunk / 2)].name);
+						}
+					}
+					for (const auto& place : hooks->place(r)) {
+						asked++;
+						std::printf("  region %d %d (%s) : %s asks %d %d (%s) : %s\n", rx, ry, r.land.c_str(), place.hook.c_str(), rx * Region + place.x, ry * Region + place.y, place.need.c_str(), place.line.c_str());
+					}
+				}
+			}
+			for (const auto& error : hooks->errors()) {
+				std::printf("ERROR %s\n", error.c_str());
+				asked = -1;
+			}
+			std::printf("%d things asked in the 7 x 7 regions around the start (region %d %d) ; built : hooks %lld <rx> <ry>\n", asked < 0 ? 0 : asked, sx, sy, static_cast<long long>(seed));
+			return asked < 0 ? 1 : 0;
+		}
+		// The region built and written as the game does : the events of the hooks' scripts in its chunks
+		auto scripts = std::set<std::string>{};
+		{
+			auto r = HookRegion{};
+			r.rx = region->first;
+			r.ry = region->second;
+			r.seed = seed;
+			r.land = "valley";
+			r.kinds.assign(RegionChunks * RegionChunks, "heath");
+			for (auto k = 0; k < BiomeKinds().size(); k++) {
+				r.kinds.assign(RegionChunks * RegionChunks, BiomeKinds()[static_cast<Kind>(k)].name);
+				for (const auto& place : hooks->place(r)) {
+					scripts.insert(place.line.substr(0, place.line.find(',')));
+				}
+			}
+			hooks->errors();
+		}
+		const auto out = folder + "/world";
+		std::filesystem::remove_all(out);
+		auto writer = InfiniteWriter{ seed, out, out };
+		writer.prepare();
+		auto found = 0;
+		for (auto j = 0; j < RegionChunks; j++) {
+			for (auto i = 0; i < RegionChunks; i++) {
+				const auto cx = region->first * RegionChunks + i, cy = region->second * RegionChunks + j;
+				writer.write(cx, cy);
+				const auto name = "w_" + std::to_string(cx) + "_" + std::to_string(cy);
+				auto in = std::ifstream{ out + "/" + name + "/" + name + "E.txt" };
+				for (auto line = std::string{}; std::getline(in, line);) {
+					auto words = std::istringstream{ line };
+					auto x = 0, y = 0, z = 0;
+					auto rest = std::string{};
+					words >> x >> y >> z;
+					std::getline(words >> std::ws, rest);
+					if (scripts.count(rest.substr(0, rest.find(','))) > 0) {
+						found++;
+						std::printf("  %s %d %d (world %d %d) : %s\n", name.c_str(), x, y, cx * Chunk + x, cy * Chunk + y, rest.c_str());
+					}
+				}
+			}
+		}
+		std::printf("%d events of the hooks in the region %d %d (warp : tools/agent/warp.miniska <map> <x> <y+1>, a new game with these packs and seed)\n", found, region->first, region->second);
 		return 0;
 	}
 
@@ -252,6 +364,66 @@ namespace {
 			}
 			Expect(wrong == 0 && inside > 0 && outside == 0, "the variant in its land only (" + std::to_string(inside) + " blocks, " + std::to_string(wrong) + " wrong)");
 		}
+		// The hooks of the regions (Generation/Hooks.h) : what one answers read, its mistakes said ; the sample pack's cairns in the regions with heath
+		{
+			const auto error = [](const std::string& text) {
+				try {
+					ParseHookPlace("h", text, Region);
+				} catch (const std::exception& e) {
+					return std::string{ e.what() };
+				}
+				return std::string{};
+			};
+			const auto place = ParseHookPlace("h", "12 30 open Levels/x.miniska, place, $x, $y, $zone", Region);
+			Expect(place.x == 12 && place.y == 30 && place.need == "open" && place.line == "Levels/x.miniska, place, $x, $y, $zone", "a place read");
+			Expect(HookEvent(place.line, 10012, 9030, 7, 1) == "Levels/x.miniska, place, 10012, 9030, 7", "its marks replaced");
+			Expect(error("12 open Levels/x.miniska").find("is not") != std::string::npos, "a place without its block");
+			Expect(error("12 30 flat Levels/x.miniska").find("free or open") != std::string::npos, "a need unknown");
+			Expect(error("12 320 free Levels/x.miniska").find("in the region") != std::string::npos, "a block out of the region");
+			Expect(error("12 30 free hello").find("no event") != std::string::npos, "no event");
+		}
+		{
+			UseScriptHooks();
+			auto hooks = MakeRegionHooks();
+			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns" }, "the sample pack's hook of the regions");
+			if (hooks != nullptr) {
+				auto r = HookRegion{};
+				r.rx = 30;
+				r.ry = 31;
+				r.seed = 7;
+				r.land = "valley";
+				r.kinds.assign(RegionChunks * RegionChunks, "meadow");
+				Expect(hooks->place(r).empty(), "no cairn without heath");
+				r.kinds[10] = "heath";
+				r.kinds[20] = "heath";
+				const auto places = hooks->place(r);
+				Expect(places.size() == 1 && places[0].x == 2 * Chunk + Chunk / 2 && places[0].y == Chunk + Chunk / 2 && places[0].need == "free"
+					&& places[0].line == "Levels/sample/cairn.miniska, place, $x, $y, $zone", "a cairn in the first chunk of heath");
+				const auto errors = hooks->errors();
+				Expect(errors.empty(), "the sample's hook runs (" + (errors.empty() ? std::string{} : errors[0]) + ")");
+			}
+			// A hook that is not one : said, the others go on
+			const auto folder = std::string{ "build/tmp/biome-lab/hooks" };
+			std::filesystem::create_directories(folder);
+			std::ofstream{ folder + "/a.miniska" } << "place = function(rx: int, ry: int): string[] do\n\treturn []: string\nend\n";
+			std::ofstream{ folder + "/b.miniska" } << "place = function(rx: int, ry: int, seed: int, land: string, kinds: string[]): string[] do\n\treturn [\"1 2 free Levels/b.miniska, $x\", \"5 5 wide x\"]\nend\n";
+			std::ofstream{ folder + "/c.miniska" } << "place = function(rx: int, ry: int, seed: int, land: string, kinds: string[]): string[] do\n\treturn [land + \" 2 free Levels/c.miniska\"]\nend\n";
+			const auto kept = RegionHooksFolder();
+			RegionHooksFolder() = folder;
+			auto broken = MakeRegionHooks();
+			RegionHooksFolder() = kept;
+			auto r = HookRegion{};
+			r.land = "racines";
+			const auto places = broken->place(r);
+			const auto errors = broken->errors();
+			auto said = std::string{};
+			for (const auto& e : errors) {
+				said += e + " | ";
+			}
+			Expect(places.empty() && errors.size() == 3 && said.find("hook a : place is") != std::string::npos && said.find("hook b, region 0 0 : b : \"5 5 wide x\"") != std::string::npos
+				&& said.find("hook c, region 0 0 : c : \"racines 2") != std::string::npos, "the hooks that fail said, nothing of them placed (" + said + ")");
+			Expect(broken->place(r).empty() && broken->errors().size() == 2, "a hook that does not compile said once");
+		}
 	}
 }
 
@@ -271,6 +443,16 @@ int main(int argc, char** argv) {
 		const auto at = std::pair<int, int>{ argc > 7 ? std::atoi(argv[6]) : 0, argc > 7 ? std::atoi(argv[7]) : 0 };
 		return Draw(std::atoll(argv[2]), argc > 3 ? std::atoi(argv[3]) : 4096, argc > 4 ? std::atoi(argv[4]) : 8, argc > 5 ? argv[5] : "build/tmp/biomes.png", argc > 7 ? &at : nullptr);
 	}
-	std::fprintf(stderr, "sad_biome_lab draw <seed> [blocks] [step] [out.png] [x y] | test\n");
+	if (mode == "hooks" && argc > 2) {
+		auto errors = std::vector<std::string>{};
+		packs::Use(errors);
+		for (const auto& error : errors) {
+			std::fprintf(stderr, "%s\n", error.c_str());
+		}
+		UseBiomes("./Data/World/biomes.ini");
+		const auto region = std::pair<int, int>{ argc > 4 ? std::atoi(argv[3]) : 0, argc > 4 ? std::atoi(argv[4]) : 0 };
+		return Hooks(std::atoll(argv[2]), argc > 4 ? &region : nullptr);
+	}
+	std::fprintf(stderr, "sad_biome_lab draw <seed> [blocks] [step] [out.png] [x y] | hooks <seed> [rx ry] | test\n");
 	return 2;
 }

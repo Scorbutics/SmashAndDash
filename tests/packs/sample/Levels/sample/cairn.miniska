@@ -1,0 +1,24 @@
+# The sample pack's cairn of the heath, placed by its hook of the regions (Data/World/regions/cairns.miniska) : a standing stone ; talked to, a
+# line of the heath. Map event at each load of its chunk : Levels/sample/cairn.miniska, place, <x>, <y>, <level of its zone> ; talked to : use
+Engine = import "bind:ska.engine"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+
+# Sprites/Charsets/pnj1069 : the standing stone of the base
+Sprite = 1069
+
+name = function(x: int, y: int) : string do
+	return "cairn_" + (x: string) + "_" + (y: string)
+end
+
+run = function(args: string[]) do
+	x = (args[1]: int)
+	y = (args[2]: int)
+	if args[0] == "place"
+		if Engine.exists(Engine.entity(name(x, y))) == false
+			Character.anchor(Character.addCharacter(0 - Sprite, x, y, name(x, y), "Levels/sample/cairn.miniska", ["use", (x: string), (y: string)]))
+		end
+	else
+		GameDialog.message("Un cairn de pierres plates, perdu dans la bruyère. Quelqu'un l'a dressé ici, région après région.")
+	end
+end
