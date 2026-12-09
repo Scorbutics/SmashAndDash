@@ -1,0 +1,54 @@
+# The packs of the tests that change the lands (lands5, lands3) : their Data/World/lands.miniska made from the base's (python3 tests/packs/lands.py)
+import ast, json, re, sys
+base = ROOT = __import__('os').path.dirname(__import__('os').path.abspath(__file__)) + '/../..'
+base = None
+base = open(ROOT + '/Data/World/lands.miniska', encoding='utf-8').read()
+def tables(text):
+    out = {}
+    for m in re.finditer(r'^([A-Z_]+) = ', text, re.M):
+        start = m.end()
+        if text[start] != '[':
+            out[m.group(1)] = (m.start(), text.index('\n', start), ast.literal_eval(text[start:text.index('\n', start)]))
+            continue
+        depth = 0; i = start; inq = False
+        while True:
+            c = text[i]
+            if c == '"': inq = not inq
+            elif not inq and c == '[': depth += 1
+            elif not inq and c == ']':
+                depth -= 1
+                if depth == 0: break
+            i += 1
+        out[m.group(1)] = (m.start(), i + 1, ast.literal_eval(text[start:i + 1]))
+    return out
+def write(path, header, change):
+    t = tables(base)
+    values = {k: v[2] for k, v in t.items()}
+    change(values)
+    text = base
+    for name, (a, b, _) in sorted(t.items(), key=lambda kv: -kv[1][0]):
+        text = text[:a] + name + ' = ' + json.dumps(values[name], ensure_ascii=False) + text[b:]
+    open(path, 'w', encoding='utf-8').write(header + text)
+# lands5 : a fifth land, the Brumes, like the Racines, its season the spring (the Racines' too, not its neighbours), between the Pinceaux and the Marees
+def five(v):
+    v['KEYS'].append('brumes'); v['SEASONS'].append(0); v['AROUND'] = [1, 2, 0, 4, 3]; v['LIKE'].append(1)
+    for k in ['NAMES', 'THE', 'HOLDS', 'SAYINGS']:
+        v[k].insert(4, {'NAMES': 'Les Brumes', 'THE': 'les Brumes', 'HOLDS': "On dit que les Brumes y cachent leur Arbre, qu'un croquis y attend au fond d'un petit lieu.", 'SAYINGS': 'Les Brumes ne disent rien. Elles attendent.'}[k])
+    for k, x in [('OF', 'des Brumes'), ('MASTERS', 'La gardienne des Brumes'), ('CREEDS', 'Ce qui est caché finit par paraître.'), ('MASTERPIECES', "L'Arbre des brumes"),
+                 ('UNFINISHED', 'Un arbre dans la brume, à peine esquissé : sa porte n\'est qu\'un trait de crayon.')]:
+        v[k].append(x)
+    v['FLOORS'].append(["La Lisière", "Le Voile", "Le Cœur gris", "Les Hauteurs", "Le Sommet"])
+    for k, x in [('OUTSIDE', 'Un arbre noyé de brume. Quelque chose y respire...'), ('PEACE', "L'arbre des brumes est en paix. Son souffle bat"), ('WAKES', 'La brume se lève...')]:
+        v[k].insert(4, x)
+# lands3 : the Pinceaux, the Racines, the Marees (renumbered 0 1 2) ; winter opens no land
+def three(v):
+    keep = [0, 1, 3]
+    for k in ['KEYS', 'SEASONS', 'LIKE', 'OF', 'MASTERS', 'CREEDS', 'MASTERPIECES', 'FLOORS', 'UNFINISHED']:
+        v[k] = [v[k][i] for i in keep]
+    for k in ['NAMES', 'THE', 'HOLDS', 'SAYINGS']:
+        v[k] = [v[k][i] for i in keep + [4, 5]]
+    for k in ['OUTSIDE', 'PEACE', 'WAKES']:
+        v[k] = [v[k][i] for i in keep + [4]]
+    v['AROUND'] = [1, 0, 2]; v['SEA'] = 2; v['HOME'] = 1
+write(ROOT + '/tests/packs/lands5/Data/World/lands.miniska', '# A pack of the tests : five lands (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/lands5), made from the base\'s by tests/packs/lands.py\n', five)
+write(ROOT + '/tests/packs/lands3/Data/World/lands.miniska', '# A pack of the tests : three lands (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/lands3), made from the base\'s by tests/packs/lands.py\n', three)

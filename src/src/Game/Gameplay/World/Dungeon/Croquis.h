@@ -15,7 +15,8 @@
 // short walk from where the valley comes in : it teaches the tint of the next land around the valley (Racines, Forges, Pinceaux, Marees,
 // Racines). Their plans are solved by tools/croquis/solve.py (one way each, its dead ends).
 namespace dungeon {
-	// The rooms : 0 the valley, 1 + a land (borders::Land : 0 the Pinceaux .. 3 the Marees)
+	// The rooms : 0 the valley, 1 + a land (borders::Land : the base's 0 the Pinceaux .. 3 the Marees ; a land of a pack : the room of the base
+	// faction it is like, borders::Like) ; the base's rooms
 	constexpr int CroquisCount = 5;
 	// The map of a room (the valley's : w_croquis, its game variables croquis_... ; the others w_croquis_<id>, croquis<id>_...)
 	std::string CroquisMap(int id);
@@ -35,7 +36,9 @@ namespace dungeon {
 		int strokes = 1;
 		int teaches = -1;
 	};
-	const CroquisPlan& CroquisPlanOf(int id);
+	CroquisPlan CroquisPlanOf(int id);
+	// The season the Croquis of a land teaches : the tint of the next land around the valley (Lands.h Around)
+	int CroquisTeaches(int land);
 
 	// Its room : "outMap", "outX", "outY" where its door leads (a block of that map)
 	Floor CroquisRoom(int id, const std::string& outMap, int outX, int outY);

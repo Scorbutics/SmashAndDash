@@ -212,7 +212,7 @@ std::string WorldStreamer::caveOf(const int x, const int y) const {
 		return {};
 	}
 	const auto region = worldgen::RegionOf(x, y);
-	if (m_places.peakAt(*m_heights, region.first, region.second) != static_cast<int>(borders::Land::Beyond)) {
+	if (m_places.peakAt(*m_heights, region.first, region.second) != static_cast<int>(borders::Beyond())) {
 		return {};
 	}
 	const auto top = m_places.summitOf(*m_heights, region.first, region.second);
@@ -365,7 +365,7 @@ int WorldStreamer::lookAt(const int x, const int y) {
 	auto kind = m_heights->baseBiome(x, y);
 	if (kinds.hasVariants() && m_borders != nullptr) {
 		const auto land = m_borders->landAt(x, y);
-		kind = kinds.variant(kind, land == borders::Land::Paper ? -1 : static_cast<int>(land));
+		kind = kinds.variant(kind, land == borders::PaperLand() ? -1 : static_cast<int>(land));
 	}
 	return static_cast<int>(kinds[kind].look);
 }
@@ -664,7 +664,7 @@ bool WorldStreamer::standable(const int x, const int y) const {
 	}
 	const auto k = edges->crossingAt(x, y);
 	if (k < 0) {
-		return edges->landAt(x, y) != borders::Land::Paper;
+		return edges->landAt(x, y) != borders::PaperLand();
 	}
 	// (A crossing that needs more than one tint, between two lands, out of them : paper still ; the Etudes are their own blocks)
 	const auto& crossing = edges->plan().crossings[static_cast<std::size_t>(k)];

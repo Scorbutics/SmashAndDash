@@ -268,8 +268,12 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 				"its theme, 0 .. 100 ; one of them, or masterpiece=true" };
 		}
 		theme.faction = like;
-		if (theme.masterpiece && catalog.masterpieceOf(like) != nullptr) {
-			throw std::runtime_error{ path + " : masterpiece=true : " + catalog.masterpieceOf(like)->variant + " is already the masterpiece of " + theme.kind };
+		if (theme.masterpiece) {
+			for (const auto& other : catalog.variants) {
+				if (other.masterpiece && other.faction == like) {
+					throw std::runtime_error{ path + " : masterpiece=true : " + other.variant + " is already the masterpiece of " + theme.kind };
+				}
+			}
 		}
 		if (theme.chipset.empty()) {
 			theme.chipset = theme.variant;
@@ -284,7 +288,7 @@ const dungeon::Theme* dungeon::Catalog::variantOf(const int faction, const int r
 	auto roll = static_cast<int>((static_cast<std::uint64_t>(rx) * 73856093ULL ^ static_cast<std::uint64_t>(ry) * 19349663ULL
 		^ static_cast<std::uint64_t>(seed) * 83492791ULL ^ 0x5eedULL) % 100ULL);
 	for (const auto& theme : variants) {
-		if (theme.faction != faction) {
+		if (theme.faction != borders::Like(faction)) {
 			continue;
 		}
 		if (roll < theme.share) {
@@ -297,7 +301,7 @@ const dungeon::Theme* dungeon::Catalog::variantOf(const int faction, const int r
 
 const dungeon::Theme* dungeon::Catalog::masterpieceOf(const int faction) const {
 	for (const auto& theme : variants) {
-		if (theme.faction == faction && theme.masterpiece) {
+		if (theme.faction == borders::Like(faction) && theme.masterpiece) {
 			return &theme;
 		}
 	}
@@ -309,7 +313,7 @@ const dungeon::Theme* dungeon::Catalog::smallOf(const int faction, const int lan
 	auto roll = static_cast<int>((static_cast<std::uint64_t>(land) * 2654435761ULL ^ static_cast<std::uint64_t>(which) * 40503ULL
 		^ static_cast<std::uint64_t>(seed) * 83492791ULL ^ 0x5a11ULL) % 100ULL);
 	for (const auto& theme : variants) {
-		if (theme.faction != faction || theme.small == 0) {
+		if (theme.faction != borders::Like(faction) || theme.small == 0) {
 			continue;
 		}
 		if (roll < theme.small) {

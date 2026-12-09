@@ -14,13 +14,17 @@ namespace route {
 	enum class Ability { Cut, Break, Dig, Deep, Light, Glide, Spirits, Climb, Rod };
 	constexpr int Abilities = 9;
 	const char* Name(Ability ability);
-	// The ability given by each small dungeon of a land (borders::Land 0 .. 3), the first one the one with the Croquis of the land. The Marees'
+	// The ability given by each small dungeon of a base faction (0 .. 3), the first one the one with the Croquis of the land. The Marees'
 	// second is a proposal (the rod) : their harness (Deep) is the guardian of their masterpiece, as today
-	constexpr std::array<std::array<Ability, 2>, borders::Lands> SmallAbility = { {
+	constexpr std::array<std::array<Ability, 2>, borders::BaseLands> SmallAbility = { {
 		{ Ability::Glide, Ability::Spirits },
 		{ Ability::Cut, Ability::Climb },
 		{ Ability::Break, Ability::Dig },
 		{ Ability::Light, Ability::Rod } } };
+	// ... of a land (those of the base faction it is like)
+	inline Ability SmallAbilityOf(const int land, const int which) {
+		return SmallAbility[static_cast<std::size_t>(borders::Like(land))][static_cast<std::size_t>(which)];
+	}
 
 	struct Goal {
 		// "croquis_<id>", "crossing_<k>", "small_<land>_<i>", "masterpiece_<land>"
@@ -60,6 +64,6 @@ namespace route {
 		int tints = 0;
 		int abilities = 0;
 	};
-	// From the start of a faction (borders::Land 0 .. 3 : its canvas gives its tint)
+	// From the start of a faction (a land : its canvas gives its tint)
 	Walk Solve(const Route& route, int faction);
 }

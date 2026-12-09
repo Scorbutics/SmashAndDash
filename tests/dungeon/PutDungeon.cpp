@@ -9,6 +9,7 @@
 #include <vector>
 #include "Game/Gameplay/World/Dungeon/DungeonFiles.h"
 #include "Game/Packs/Packs.h"
+#include "Game/Gameplay/World/Hooks/ScriptHooks.h"
 
 int main(int argc, char** argv) {
 	if (argc != 10) {
@@ -19,6 +20,8 @@ int main(int argc, char** argv) {
 	for (const auto& error : errors) {
 		std::fprintf(stderr, "%s\n", error.c_str());
 	}
+	// (The lands : the packs' data, Data/World/lands.miniska)
+	worldgen::UseScriptHooks();
 	auto site = dungeon::Site{};
 	// (A kind of a pack by its name : Data/Dungeons/<name>.ini, like=)
 	const auto catalog = dungeon::LoadCatalog(SAD_DUNGEONS);

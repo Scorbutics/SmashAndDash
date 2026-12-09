@@ -78,7 +78,7 @@ namespace {
 			edges = std::make_unique<borders::Borders>(*plan, seed);
 			world.setLands([&edges](int x, int y) {
 				const auto land = edges->landAt(x, y);
-				return land == borders::Land::Paper ? -1 : static_cast<int>(land);
+				return land == borders::PaperLand() ? -1 : static_cast<int>(land);
 			});
 		}
 		// (Around the start of the game, or a block given)
@@ -100,7 +100,7 @@ namespace {
 					continue;
 				}
 				// (The paper between the lands : grey)
-				if (edges != nullptr && edges->landAt(bx, by) == borders::Land::Paper) {
+				if (edges != nullptr && edges->landAt(bx, by) == borders::PaperLand()) {
 					p[0] = p[1] = p[2] = 150;
 					continue;
 				}
@@ -190,7 +190,7 @@ namespace {
 		const auto edges = borders::Borders{ *plan, seed };
 		world.setLands([&edges](int x, int y) {
 			const auto land = edges.landAt(x, y);
-			return land == borders::Land::Paper ? -1 : static_cast<int>(land);
+			return land == borders::PaperLand() ? -1 : static_cast<int>(land);
 		});
 		if (region == nullptr) {
 			// (What they ask, region by region around the start : the blocks asked, before the writer moves them to one that fits)
@@ -203,7 +203,7 @@ namespace {
 					r.ry = ry;
 					r.seed = seed;
 					const auto middle = edges.landAt(rx * Region + Region / 2, ry * Region + Region / 2);
-					r.land = middle == borders::Land::Paper ? "paper" : LandNames[static_cast<std::size_t>(middle)];
+r.land = LandName(static_cast<int>(middle));
 					for (auto j = 0; j < RegionChunks; j++) {
 						for (auto i = 0; i < RegionChunks; i++) {
 							r.kinds.emplace_back(BiomeKinds()[world.biome((rx * RegionChunks + i) * Chunk + Chunk / 2, (ry * RegionChunks + j) * Chunk + Chunk / 2)].name);

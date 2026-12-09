@@ -363,7 +363,16 @@ const char* dungeon::KindOf(const int faction) {
 int dungeon::FactionOf(const int rx, const int ry) {
 	const auto cx = rx / 2;
 	const auto cy = ry / 2;
-	return (cx * 7 + cy * 13 + (cx * cy) % 5) % 4;
+	const auto lands = borders::LandCount();
+	// (The base's four lands : the formula its worlds were made with. Another count : a mix as even, the base's one leans to the last of 5)
+	if (lands == borders::BaseLands) {
+		return (cx * 7 + cy * 13 + (cx * cy) % 5) % lands;
+	}
+	auto h = static_cast<std::uint32_t>(cx) * 0x9E3779B1u ^ static_cast<std::uint32_t>(cy) * 0x85EBCA77u;
+	h ^= h >> 15;
+	h *= 0x2C1B3C6Du;
+	h ^= h >> 12;
+	return static_cast<int>(h % static_cast<std::uint32_t>(lands));
 }
 
 dungeon::Guardian dungeon::ChampionOf(const Theme& theme, const std::uint64_t seed) {

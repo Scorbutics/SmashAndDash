@@ -65,11 +65,11 @@ namespace {
 			for (auto i = 0; i < Side; i++) {
 				const auto x = g.x(i), y = g.y(j);
 				const auto land = b.landAt(x, y);
-				const auto c = land == Land::Paper ? b.crossingAt(x, y) : -1;
+				const auto c = land == PaperLand() ? b.crossingAt(x, y) : -1;
 				const auto k = static_cast<std::size_t>(j) * Side + i;
 				g.cell[k] = c >= 0 ? static_cast<std::uint8_t>(CrossingCell + c) : static_cast<std::uint8_t>(land);
 				// (The ground : the valley walked, the picture)
-				if (world != nullptr && (land == Land::Valley || drawn)) {
+				if (world != nullptr && (land == Valley() || drawn)) {
 					g.dry[k] = world->ocean(x, y) == worldgen::Sea::None && world->height(x, y) >= 0.40 ? 1 : 0;
 				}
 			}
@@ -90,7 +90,7 @@ namespace {
 				const auto need = c - CrossingCell == broken ? 0 : b.plan().crossings[c - CrossingCell].tints;
 				return (tints & need) == need;
 			}
-			return static_cast<Land>(c) != Land::Paper;
+			return static_cast<Land>(c) != PaperLand();
 		};
 		const auto first = static_cast<std::size_t>(Side / 2) * Side + Side / 2;
 		auto stack = std::vector<std::size_t>{ first };
@@ -117,11 +117,12 @@ namespace {
 		if (from != nullptr) {
 			*from = seen;
 		}
-		auto reached = std::vector<int>(8, 0);
+		// (By land ; the crossings last)
+		auto reached = std::vector<int>(MaxLands + 4, 0);
 		for (auto k = 0u; k < g.cell.size(); k++) {
 			if (seen[k] != -2) {
 				const auto c = g.cell[k];
-				reached[c >= CrossingCell ? 7 : c]++;
+				reached[c >= CrossingCell ? MaxLands + 3 : c]++;
 			}
 		}
 		return reached;
@@ -132,9 +133,16 @@ namespace {
 		bool accepted = false, leak = false, unreached = false;
 	};
 
-	const char* Name(const Land l) {
-		static const char* names[] = { "Pinceaux", "Racines", "Forges", "Marees", "Valley", "Beyond", "Paper" };
-		return names[static_cast<int>(l)];
+	// (A land : its key capitalised, the base's Pinceaux, Racines, Forges, Marees)
+	std::string Name(const Land l) {
+		const auto n = static_cast<int>(l) - LandCount();
+		if (n >= 0) {
+			static const char* others[] = { "Valley", "Beyond", "Paper" };
+			return others[n];
+		}
+		auto name = Lands().keys[static_cast<std::size_t>(l)];
+		name[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(name[0])));
+		return name;
 	}
 
 	Result Check(const std::int64_t seed) {
@@ -177,7 +185,7 @@ namespace {
 		// The stones of the crossings : each on its bank, a block of its land (never of the paper : nobody could paint it)
 		for (const auto& c : plan->crossings) {
 			// (Those of the second ring stand in the Beyond, between lands that do not touch)
-			if (c.line != Island && (b.landAt(c.stoneA.first, c.stoneA.second) != c.a || b.landAt(c.stoneB.first, c.stoneB.second) != c.b)) {
+			if (c.line != IslandLine() && (b.landAt(c.stoneA.first, c.stoneA.second) != c.a || b.landAt(c.stoneB.first, c.stoneB.second) != c.b)) {
 				r.unreached = true;
 				problems += std::string{ " STONE off its bank : " } + Name(c.a) + " - " + Name(c.b) + " at " + std::to_string(c.at.first) + "," + std::to_string(c.at.second)
 					+ " (" + Name(b.landAt(c.stoneA.first, c.stoneA.second)) + ", " + Name(b.landAt(c.stoneB.first, c.stoneB.second)) + ")";
@@ -196,7 +204,7 @@ namespace {
 		// A crossing is where it is only : never at the point across the start from it (the same radius, the sine of the angle near 0 there too)
 		for (auto k = 0u; k < plan->crossings.size(); k++) {
 			const auto& c = plan->crossings[k];
-			if (c.line >= 2 && c.line != Island) {
+			if (c.line >= 2 && c.line != IslandLine()) {
 				const auto x = 2 * plan->start.first - c.at.first, y = 2 * plan->start.second - c.at.second;
 				if (std::abs(b.crossingFrame(static_cast<int>(k), x + 0.5, y + 0.5).second) < Paper / 2.) {
 					r.leak = true;
@@ -206,35 +214,38 @@ namespace {
 		}
 		// No tint : the valley only
 		const auto none = Flood(b, g, 0, false);
-		for (const auto l : { Land::Pinceaux, Land::Racines, Land::Forges, Land::Marees, Land::Beyond }) {
-			if (none[static_cast<int>(l)] > 0) {
+		for (auto n = 0; n <= LandCount() + 1; n++) {
+			const auto l = LandOf(n);
+			if (l != Valley() && none[static_cast<std::size_t>(n)] > 0) {
 				r.leak = true;
 				problems += std::string{ " LEAK into " } + Name(l);
 			}
 		}
-		// One tint : the valley and its land
-		for (auto k = 0; k < Lands; k++) {
-			const auto land = static_cast<Land>(k);
-			const auto got = Flood(b, g, 1 << TintOf[static_cast<std::size_t>(k)], false);
-			for (auto o = 0; o < Lands; o++) {
-				if (o == k && got[o] == 0) {
+		// One tint : the valley and its land (those of its season : two may share one)
+		for (auto k = 0; k < LandCount(); k++) {
+			const auto land = LandOf(k);
+			const auto got = Flood(b, g, TintOf(land), false);
+			for (auto o = 0; o < LandCount(); o++) {
+				const auto same = SeasonOf(LandOf(o)) == SeasonOf(land);
+				if (same && got[static_cast<std::size_t>(o)] == 0) {
 					r.unreached = true;
-					problems += std::string{ " " } + Name(land) + " unreached with its tint";
+					problems += std::string{ " " } + Name(LandOf(o)) + " unreached with its tint";
 				}
-				if (o != k && got[o] > 0) {
+				if (!same && got[static_cast<std::size_t>(o)] > 0) {
 					r.leak = true;
-					problems += std::string{ " LEAK into " } + Name(static_cast<Land>(o)) + " with the tint of " + Name(land);
+					problems += std::string{ " LEAK into " } + Name(LandOf(o)) + " with the tint of " + Name(land);
 				}
 			}
-			if (got[static_cast<int>(Land::Beyond)] > 0) {
+			if (got[static_cast<std::size_t>(Beyond())] > 0) {
 				r.leak = true;
 				problems += std::string{ " LEAK beyond with the tint of " } + Name(land);
 			}
 		}
 		// All of them : everything (and back : the ways are both ways)
-		const auto all = Flood(b, g, 15, false);
-		for (const auto l : { Land::Pinceaux, Land::Racines, Land::Forges, Land::Marees, Land::Beyond }) {
-			if (all[static_cast<int>(l)] == 0) {
+		const auto all = Flood(b, g, AllTints(), false);
+		for (auto n = 0; n <= LandCount() + 1; n++) {
+			const auto l = LandOf(n);
+			if (l != Valley() && all[static_cast<std::size_t>(n)] == 0) {
 				r.unreached = true;
 				problems += std::string{ " " } + Name(l) + " unreached with all tints";
 			}
@@ -243,18 +254,23 @@ namespace {
 		const auto walked = Flood(b, g, 0, true);
 		auto valleyDry = 0;
 		for (auto k = 0u; k < g.cell.size(); k++) {
-			valleyDry += g.cell[k] == static_cast<std::uint8_t>(Land::Valley) && g.dry[k] != 0 ? 1 : 0;
+			valleyDry += g.cell[k] == static_cast<std::uint8_t>(Valley()) && g.dry[k] != 0 ? 1 : 0;
 		}
-		const auto walkedShare = valleyDry == 0 ? 0 : 100 * walked[static_cast<int>(Land::Valley)] / valleyDry;
+		const auto walkedShare = valleyDry == 0 ? 0 : 100 * walked[static_cast<int>(Valley())] / valleyDry;
 		auto roads = 0, valleyRoads = 0;
 		for (const auto& c : plan->crossings) {
 			roads += c.road ? 1 : 0;
-			valleyRoads += c.road && c.a == Land::Valley ? 1 : 0;
+			valleyRoads += c.road && c.a == Valley() ? 1 : 0;
 		}
 		const auto ms = [](auto a, auto b) { return static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count()); };
-		std::snprintf(buffer, sizeof buffer, "%lld ok start+%d valley %d (land %d%%, walked %d%%, %d villages) outer %d lands R%d%%/%dv F%d%%/%dv P%d%%/%dv M%d%%/%dv crossings %zu (roads %d, out of the valley %d) fit %lld ms (last start : shape %lld, crossings %lld) check %lld ms%s",
-			static_cast<long long>(seed), plan->moved, plan->valley, plan->valleyLand, walkedShare, plan->valleyVillages, plan->outer,
-			plan->land[1], plan->villages[1], plan->land[2], plan->villages[2], plan->land[0], plan->villages[0], plan->land[3], plan->villages[3],
+		// (The lands around the valley : the first letter of each, its share of land, its villages)
+		auto lands = std::string{};
+		for (auto k = 0; k < LandCount(); k++) {
+			const auto l = static_cast<std::size_t>(Around(k));
+			lands += (lands.empty() ? "" : " ") + Name(Around(k)).substr(0, 1) + std::to_string(plan->land[l]) + "%/" + std::to_string(plan->villages[l]) + "v";
+		}
+		std::snprintf(buffer, sizeof buffer, "%lld ok start+%d valley %d (land %d%%, walked %d%%, %d villages) outer %d lands %s crossings %zu (roads %d, out of the valley %d) fit %lld ms (last start : shape %lld, crossings %lld) check %lld ms%s",
+			static_cast<long long>(seed), plan->moved, plan->valley, plan->valleyLand, walkedShare, plan->valleyVillages, plan->outer, lands.c_str(),
 			plan->crossings.size(), roads, valleyRoads, ms(begin, fitted), plan->chooseMs, plan->placeMs, ms(fitted, std::chrono::steady_clock::now()), problems.c_str());
 		r.line = buffer;
 		return r;
@@ -269,10 +285,11 @@ namespace {
 			{ 235, 215, 150 }, // Valley
 			{ 160, 160, 160 }, // Beyond
 		} };
-		if (l == Land::Paper) {
+		if (l == PaperLand()) {
 			return { 250, 246, 232 };
 		}
-		auto c = lands[static_cast<std::size_t>(l)];
+		// (A land : the colour of the base faction it is like)
+		auto c = lands[static_cast<std::size_t>(IsLand(l) ? Like(static_cast<int>(l)) : 4 + static_cast<int>(l) - LandCount())];
 		if (!dry) {
 			for (auto& v : c) {
 				v = static_cast<std::uint8_t>(v * 0.45);
@@ -311,7 +328,7 @@ namespace {
 				} else {
 					colour = Colour(static_cast<Land>(c), g.dry[k] != 0);
 				}
-				if (tints >= 0 && reached[k] == -2 && static_cast<Land>(c) != Land::Paper) {
+				if (tints >= 0 && reached[k] == -2 && static_cast<Land>(c) != PaperLand()) {
 					for (auto& v : colour) {
 						v = static_cast<std::uint8_t>(v / 3);
 					}
@@ -385,7 +402,7 @@ namespace {
 			const auto g = Make(b, &world);
 			for (auto k = 0u; k < plan->crossings.size(); k++) {
 				const auto& c = plan->crossings[k];
-				if (c.a != Land::Valley) {
+				if (c.a != Valley()) {
 					continue;
 				}
 				broken++;
@@ -412,7 +429,7 @@ namespace {
 	constexpr int EtudeReach = Paper / 2 + 6;
 
 	// The second ring (Island) : a patch of paper in the Beyond, the Beyond all around it (walked around : its puzzle is the patch alone)
-	bool Ring2(const Borders& b, const int k) { return b.plan().crossings[static_cast<std::size_t>(k)].line == Island; }
+	bool Ring2(const Borders& b, const int k) { return b.plan().crossings[static_cast<std::size_t>(k)].line == IslandLine(); }
 
 	// Where the trainer comes from on a side of the Etude k (-1 : the land a, 1 : b) : the ground of that land around it (a side may have no
 	// landing : the border bends, its band meets the land) ; the second ring : its landings
@@ -444,7 +461,7 @@ namespace {
 		};
 		const auto walked = [&](const int x, const int y, const EtudeState& s) {
 			const auto cell = b.etudeCell(k, x, y, s);
-			return cell == Cells::Out ? !Ring2(b, k) && b.landAt(x, y) != Land::Paper : Walked(cell);
+			return cell == Cells::Out ? !Ring2(b, k) && b.landAt(x, y) != PaperLand() : Walked(cell);
 		};
 		auto goal = std::vector<bool>(static_cast<std::size_t>(side) * side, false);
 		for (const auto& [x, y] : Sides(b, k, -from)) {
@@ -533,8 +550,6 @@ namespace {
 
 int main(int argc, char** argv) {
 	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
-	// (The rules of the Etudes, their pairs : their scripts, Data/World/etudes, from the folder of the game)
-	worldgen::UseScriptHooks();
 	// (SAD_PACKS : their world, laid over the data as the game lays them : their biomes move the lands, the places ; from the folder of the game)
 	if (std::getenv("SAD_PACKS") != nullptr && mode != "test") {
 		auto errors = std::vector<std::string>{};
@@ -542,6 +557,10 @@ int main(int argc, char** argv) {
 		for (const auto& error : errors) {
 			std::fprintf(stderr, "%s\n", error.c_str());
 		}
+	}
+	// (The rules of the Etudes, their pairs, the lands : their scripts, Data/World, from the folder of the game ; the packs laid first)
+	worldgen::UseScriptHooks();
+	if (std::getenv("SAD_PACKS") != nullptr && mode != "test") {
 		worldgen::UseBiomes("./Data/World/biomes.ini");
 	}
 	if ((mode == "check" || mode == "test") && argc >= 4) {
@@ -558,7 +577,7 @@ int main(int argc, char** argv) {
 			auto line = std::string{};
 			for (auto x = x0; x < x0 + w; x++) {
 				const auto l = b.landAt(x, y);
-				line += b.crossingAt(x, y) >= 0 ? '=' : l == Land::Paper ? '#' : l == Land::Valley ? '.' : l == Land::Beyond ? '~' : "PRFM"[static_cast<int>(l)];
+				line += b.crossingAt(x, y) >= 0 ? '=' : l == PaperLand() ? '#' : l == Valley() ? '.' : l == Beyond() ? '~' : Name(l)[0];
 			}
 			std::printf("%s\n", line.c_str());
 		}
@@ -579,7 +598,7 @@ int main(int argc, char** argv) {
 		const auto names = std::array<const char*, 5>{ "atelier", "arbre", "forge", "grotte", "fleche" };
 		for (const auto& [region, faction] : places.masterpieces()) {
 			std::printf("masterpiece %s : region %d %d, its middle in %s\n", names[static_cast<std::size_t>(faction)], region.first, region.second,
-				Name(b.landAt(region.first * 320 + 160, region.second * 320 + 160)));
+				Name(b.landAt(region.first * 320 + 160, region.second * 320 + 160)).c_str());
 		}
 		const auto home = worldgen::RegionOf(plan->start.first, plan->start.second);
 		auto inside = 0, beyond = 0;
@@ -590,9 +609,9 @@ int main(int argc, char** argv) {
 					continue;
 				}
 				const auto land = b.landAt(rx * 320 + 160, ry * 320 + 160);
-				(land == Land::Beyond ? beyond : inside)++;
-				if (land != Land::Beyond) {
-					std::printf("inside : %s at region %d %d (%s)\n", names[static_cast<std::size_t>(*kind)], rx, ry, Name(land));
+				(land == Beyond() ? beyond : inside)++;
+				if (land != Beyond()) {
+					std::printf("inside : %s at region %d %d (%s)\n", names[static_cast<std::size_t>(*kind)], rx, ry, Name(land).c_str());
 				}
 			}
 		}
@@ -600,7 +619,7 @@ int main(int argc, char** argv) {
 		for (auto ry = home.second - 4; ry <= home.second + 4; ry++) {
 			for (auto rx = home.first - 4; rx <= home.first + 4; rx++) {
 				if (const auto hole = places.hole(world, rx, ry)) {
-					std::printf("blank hole at %d %d (region %d %d, %s)\n", hole->first, hole->second, rx, ry, Name(b.landAt(hole->first, hole->second)));
+					std::printf("blank hole at %d %d (region %d %d, %s)\n", hole->first, hole->second, rx, ry, Name(b.landAt(hole->first, hole->second)).c_str());
 				}
 			}
 		}
@@ -639,9 +658,22 @@ int main(int argc, char** argv) {
 		const auto start = b.plan().start;
 		const auto home = std::pair<int, int>{ worldgen::FloorDiv(start.first, worldgen::Region), worldgen::FloorDiv(start.second, worldgen::Region) };
 		constexpr auto Regions = worldgen::WorldChunks / worldgen::RegionChunks;
-		const char* kinds[] = { "atelier (Pinceaux)", "arbre (Racines)", "forge (Forges)", "grotte (Marees)", "fleche (tower)", "arbre (the start)" };
-		const char* lands[] = { "Pinceaux", "Racines", "Forges", "Marees", "valley", "beyond", "paper" };
-		int count[6][7] = {}, sea[6] = {};
+		// (A kind a faction, named by the kind of the base it borrows (Like), then the tower and the tree of the start ; a land each, then the
+		// valley, the Beyond and the paper)
+		const auto factions = LandCount();
+		const char* borrowed[] = { "atelier", "arbre", "forge", "grotte" };
+		auto kinds = std::vector<std::string>{};
+		for (auto f = 0; f < factions; f++) {
+			kinds.push_back(std::string{ borrowed[Like(f)] } + " (" + Name(LandOf(f)) + ")");
+		}
+		kinds.push_back("fleche (tower)");
+		kinds.push_back("arbre (the start)");
+		auto lands = std::vector<std::string>{};
+		for (auto l = 0; l < factions + 3; l++) {
+			lands.push_back(l < factions ? Name(LandOf(l)) : std::string{ l == factions ? "valley" : l == factions + 1 ? "beyond" : "paper" });
+		}
+		auto count = std::vector<std::vector<int>>(kinds.size(), std::vector<int>(lands.size(), 0));
+		auto sea = std::vector<int>(kinds.size(), 0);
 		for (auto ry = 0; ry < Regions; ry++) {
 			for (auto rx = 0; rx < Regions; rx++) {
 				const auto first = std::pair<int, int>{ rx, ry } == home;
@@ -650,7 +682,7 @@ int main(int argc, char** argv) {
 				if (!first && !chosen && !tower) {
 					continue;
 				}
-				const auto kind = first ? 5 : tower ? 4 : dungeon::FactionOf(rx, ry);
+				const auto kind = static_cast<std::size_t>(first ? factions + 1 : tower ? factions : dungeon::FactionOf(rx, ry));
 				auto land = 0;
 				for (auto i = 0; i < 25; i++) {
 					land += world.ocean(rx * worldgen::Region + 32 + 64 * (i % 5), ry * worldgen::Region + 32 + 64 * (i / 5)) == worldgen::Sea::None ? 1 : 0;
@@ -659,22 +691,22 @@ int main(int argc, char** argv) {
 					sea[kind]++;
 					continue;
 				}
-				count[kind][static_cast<int>(b.landAt(rx * worldgen::Region + worldgen::Region / 2, ry * worldgen::Region + worldgen::Region / 2))]++;
+				count[kind][static_cast<std::size_t>(b.landAt(rx * worldgen::Region + worldgen::Region / 2, ry * worldgen::Region + worldgen::Region / 2))]++;
 			}
 		}
 		std::printf("seed %s : %d x %d regions, the start in region (%d, %d), valley radius %d, outer %d\n", argv[2], Regions, Regions, home.first, home.second, b.plan().valley, b.plan().outer);
 		auto all = 0;
-		for (auto k = 0; k < 6; k++) {
+		for (std::size_t k = 0; k < kinds.size(); k++) {
 			auto total = 0;
 			auto line = std::string{};
-			for (auto l = 0; l < 7; l++) {
+			for (std::size_t l = 0; l < lands.size(); l++) {
 				total += count[k][l];
 				if (count[k][l] > 0) {
-					line += std::string{ " " } + lands[l] + " " + std::to_string(count[k][l]);
+					line += " " + lands[l] + " " + std::to_string(count[k][l]);
 				}
 			}
 			all += total;
-			std::printf("%-20s %4d  (%s ) ; %d more at sea\n", kinds[k], total, line.c_str(), sea[k]);
+			std::printf("%-20s %4d  (%s ) ; %d more at sea\n", kinds[k].c_str(), total, line.c_str(), sea[k]);
 		}
 		std::printf("all %d\n", all);
 		return 0;
@@ -736,7 +768,7 @@ int main(int argc, char** argv) {
 			for (auto x = x0; x < x0 + w; x++) {
 				const auto cell = b.etudeCell(k, x, y, state);
 				const auto shown = letter(cell);
-				line += cell != Cells::Out && b.etudePart(k, x, y) == EtudePart::Band && b.landAt(x, y) != Land::Paper ? static_cast<char>(std::toupper(shown)) : shown;
+				line += cell != Cells::Out && b.etudePart(k, x, y) == EtudePart::Band && b.landAt(x, y) != PaperLand() ? static_cast<char>(std::toupper(shown)) : shown;
 			}
 			std::printf("%s\n", line.c_str());
 		}
@@ -749,7 +781,7 @@ int main(int argc, char** argv) {
 		std::printf("start (%d, %d) moved %d valley %d outer %d rotation %.2f%s%s\n", b.plan().start.first, b.plan().start.second, plan ? plan->moved : -1, b.plan().valley, b.plan().outer,
 			b.plan().rotation, b.plan().refused.empty() ? "" : " refused : ", b.plan().refused.c_str());
 		for (const auto& c : b.plan().crossings) {
-			std::printf("crossing %s - %s at (%d, %d) tints %d%s\n", Name(c.a), Name(c.b), c.at.first, c.at.second, c.tints, c.road ? " road" : "");
+			std::printf("crossing %s - %s at (%d, %d) tints %d%s\n", Name(c.a).c_str(), Name(c.b).c_str(), c.at.first, c.at.second, c.tints, c.road ? " road" : "");
 		}
 		const auto g = Make(b, &world, true);
 		Draw(world, b, g, argv[3], mode == "leak" ? 0 : (argc > 4 ? std::atoi(argv[4]) : -1));

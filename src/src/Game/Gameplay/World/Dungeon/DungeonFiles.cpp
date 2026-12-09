@@ -18,13 +18,13 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	using namespace worldgen;
 	const auto seed = infinite.seed();
 	const auto home = RegionOf(start.first, start.second) == Cell2{ rx, ry };
-	// (The one of the start : the tree, whatever the faction there)
+	// (The one of the start : the masterpiece of the home land, the base's Tree of the Racines, whatever the faction there)
 	const auto start_region = RegionOf(start.first, start.second);
-	const auto kind = home ? std::optional<int>{ 1 } : places.at(infinite, rx, ry, { start_region.first, start_region.second });
+	const auto kind = home ? std::optional<int>{ borders::HomeLand() } : places.at(infinite, rx, ry, { start_region.first, start_region.second });
 	if (!kind) {
 		return std::nullopt;
 	}
-	const auto tower = *kind == 4;
+	const auto tower = *kind == borders::Tower();
 	// An open place, off what stands there, not on the edge of a chunk ; the one of the start : a short walk from the village
 	auto best = std::optional<std::tuple<double, int, int>>{};
 	// (On the island of its moat : its middle)
@@ -99,6 +99,8 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 			site.place.theme = *variant;
 		}
 	}
+	// (Its faction the one of the place : a land like a base faction borrows its content)
+	site.place.theme.faction = *kind;
 	site.place.id = mapnames::Dungeon(site.place.theme.kind, rx, ry);
 	// (The tower : for who beat the four others)
 	constexpr auto TowerLevel = 35;
@@ -106,7 +108,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	// (A masterpiece : the peak of its land, above its two small dungeons wherever it stands : its rooms from MasterLift above their level,
 	// its champion and its boss above their guardian ; Floors : the boss)
 	constexpr auto MasterLift = 6;
-	if (!tower && *kind >= 0 && *kind < 4) {
+	if (!tower && *kind >= 0 && *kind < borders::LandCount()) {
 		site.place.level = std::max(site.place.level, places.smallLevel(infinite, *kind) + MasterLift);
 	}
 	site.place.map = mapnames::Chunk(cx, cy);
@@ -160,11 +162,11 @@ std::optional<dungeon::Site> dungeon::ValleySiteOf(const Catalog& catalog, world
 	site.y = found->second;
 	const auto cx = FloorDiv(site.x, Chunk);
 	const auto cy = FloorDiv(site.y, Chunk);
-	// (A painter's hut : the Croquis are drawn in the workshop's way)
-	site.place.theme = catalog.of(0);
-	site.place.small = ValleySmall;
+	// (A painter's hut : the Croquis are drawn in the workshop's way, the base's ; its "land" the valley)
+	site.place.theme = catalog.themes[0];
+	site.place.small = ValleySmall();
 	site.place.croquis = 0;
-	site.place.id = SmallId(site.place.theme.kind, ValleySmall / 2, ValleySmall % 2);
+	site.place.id = SmallId(site.place.theme.kind, ValleySmall() / 2, ValleySmall() % 2);
 	// (The valley : its own zone, a little above the first fights)
 	site.place.level = std::max(4, infinite.zoneLevel(cx, cy));
 	site.place.map = mapnames::Chunk(cx, cy);
@@ -209,7 +211,9 @@ std::optional<dungeon::Site> dungeon::IceSiteOf(const Catalog& catalog, worldgen
 	const auto cx = FloorDiv(site.x, Chunk);
 	const auto cy = FloorDiv(site.y, Chunk);
 	site.place.theme = catalog.ice;
-	site.place.small = IceSmall;
+	// (Its words the sea land's, the base's Marees)
+	site.place.theme.faction = std::max(0, borders::SeaLand());
+	site.place.small = IceSmall();
 	site.place.id = "w_" + site.place.theme.kind + "_" + std::to_string(rx) + "_" + std::to_string(ry);
 	// (The level of the massif there, a little more)
 	site.place.level = infinite.zoneLevel(cx, cy) + 2;
@@ -264,6 +268,7 @@ std::optional<dungeon::Site> dungeon::SmallSiteOf(const Catalog& catalog, worldg
 	// (A kind of a pack may take its place, by its small=)
 	if (const auto* variant = catalog.smallOf(small->theme, land, which, infinite.seed())) {
 		site.place.theme = *variant;
+		site.place.theme.faction = small->theme;
 	}
 	site.place.small = 2 * land + which;
 	site.place.croquis = which == 0 ? 1 + land : -1;
@@ -283,7 +288,7 @@ std::string dungeon::SmallId(const std::string& kind, const int land, const int 
 
 std::vector<std::pair<int, int>> dungeon::Surroundings(const Site& site) {
 	// (An ellipse : the plaza of the tower, as it is drawn ; the foot of the others ; the way to its door)
-	const auto tower = site.place.theme.faction == 4;
+	const auto tower = site.place.theme.faction == borders::Tower();
 	// (A small dungeon : its door is smaller)
 	const auto small = site.place.small >= 0;
 	const auto wide = tower ? 9 : small ? 4 : 6, up = tower ? 12 : small ? 4 : 5, down = tower ? 8 : small ? 4 : 6;
@@ -364,7 +369,7 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 	}
 	// (An ice cave : where a fall into a crevasse of its massif lands, its first floor, 2 blocks further in than where its door leads (not on
 	// its way out, stepped on at once) : <id>.entry, WorldStreamer)
-	if (site.place.small == IceSmall) {
+	if (site.place.small == IceSmall()) {
 		const auto [sx, sy] = Start(site.layout);
 		auto entry = std::ofstream{ fs::path{ folder } / (site.place.id + ".entry") };
 		entry << site.place.id << "_0 " << sx << " " << sy - 2 << "\n";
@@ -403,7 +408,7 @@ void dungeon::Write(const Site& site, const worldgen::RgbImage& corr, const std:
 			break;
 		}
 	}
-	const auto tower = site.place.theme.faction == 4;
+	const auto tower = site.place.theme.faction == borders::Tower();
 	if (tower) {
 		floors.push_back(Roof(site.layout, site.place));
 	}
@@ -469,7 +474,7 @@ void dungeon::AddEntrance(const Site& site, const std::string& folder, const int
 			<< (dx + 1) + 3 * (dy + 1) << "\n";
 	}
 	// (The foot of the tower)
-	if (site.place.theme.faction == 4) {
+	if (site.place.theme.faction == borders::Tower()) {
 		for (auto dy = -5; dy <= 0; dy++) {
 			for (auto dx = -3; dx <= 3; dx++) {
 				const auto trunk = (std::abs(dx) == 1 && dy == 0) || (std::abs(dx) <= 1 && dy == -1);

@@ -10,6 +10,7 @@
 #include <memory>
 #include "Base/IO/Assets.h"
 #include "Game/Gameplay/World/Dungeon/DungeonFiles.h"
+#include "Game/Gameplay/World/Hooks/ScriptHooks.h"
 #include "Game/Gameplay/World/Dungeon/Ford.h"
 #include "Game/Gameplay/World/Dungeon/Moat.h"
 #include "Game/Gameplay/World/Generation/Biomes.h"
@@ -26,6 +27,8 @@ int main(int argc, char** argv) {
 	for (const auto& error : errors) {
 		std::fprintf(stderr, "%s\n", error.c_str());
 	}
+	// (The lands, the Etudes : the packs' data, Data/World)
+	UseScriptHooks();
 	UseBiomes("./Data/World/biomes.ini");
 	const auto seed = std::atoll(argv[1]);
 	auto infinite = Infinite{ seed };
@@ -44,7 +47,7 @@ int main(int argc, char** argv) {
 		if (BiomeKinds().hasVariants()) {
 			infinite.setLands([&edges](int x, int y) {
 				const auto land = edges->landAt(x, y);
-				return land == borders::Land::Paper ? -1 : static_cast<int>(land);
+				return land == borders::PaperLand() ? -1 : static_cast<int>(land);
 			});
 		}
 	}

@@ -66,12 +66,15 @@ namespace {
 	}
 
 	int LandNamed(const std::string& name) {
-		for (auto l = 0; l < worldgen::LandCount; l++) {
-			if (name == worldgen::LandNames[static_cast<std::size_t>(l)]) {
-				return l;
+		const auto land = worldgen::LandNumber(name);
+		if (land < 0) {
+			auto names = std::string{};
+			for (auto l = 0; l < borders::LandCount() + 2; l++) {
+				names += (names.empty() ? "" : ", ") + worldgen::LandName(l);
 			}
+			throw std::invalid_argument{ "\"" + name + "\" is not a land (" + names + ")" };
 		}
-		throw std::invalid_argument{ "\"" + name + "\" is not a land (pinceaux, racines, forges, marees, valley, beyond)" };
+		return land;
 	}
 
 	void Set(worldgen::BiomeKind& kind, const std::string& key, const std::string& value) {
@@ -294,7 +297,7 @@ worldgen::Biomes worldgen::Biomes::Parse(const std::string& text) {
 		}
 		auto& slot = out.m_variants[static_cast<std::size_t>(kind.of) * LandCount + static_cast<std::size_t>(kind.land)];
 		if (slot != kind.of) {
-			throw std::runtime_error{ "biomes.ini : " + kind.name + " : " + out.m_kinds[slot].name + " is already the variant of " + out.m_kinds[static_cast<std::size_t>(kind.of)].name + " in " + LandNames[static_cast<std::size_t>(kind.land)] };
+		throw std::runtime_error{ "biomes.ini : " + kind.name + " : " + out.m_kinds[slot].name + " is already the variant of " + out.m_kinds[static_cast<std::size_t>(kind.of)].name + " in " + LandName(kind.land) };
 		}
 		slot = static_cast<Kind>(k);
 	}
@@ -344,4 +347,18 @@ const worldgen::Biomes& worldgen::BiomeKinds() {
 		Loaded() = std::make_unique<Biomes>(Biomes::Parse(*text));
 	}
 	return *Loaded();
+}
+
+std::string worldgen::LandName(const int land) {
+	const auto n = borders::LandCount();
+	return land >= 0 && land < n ? borders::Lands().keys[static_cast<std::size_t>(land)] : land == n ? "valley" : land == n + 1 ? "beyond" : "paper";
+}
+
+int worldgen::LandNumber(const std::string& name) {
+	for (auto l = 0; l < borders::LandCount() + 2; l++) {
+		if (name == LandName(l)) {
+			return l;
+		}
+	}
+	return -1;
 }

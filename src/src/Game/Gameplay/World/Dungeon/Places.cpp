@@ -18,7 +18,7 @@ namespace {
 }
 
 bool dungeon::Places::inside(const int rx, const int ry) const {
-	return m_borders != nullptr && m_borders->landAt(rx * RegionSide + RegionSide / 2, ry * RegionSide + RegionSide / 2) != borders::Land::Beyond;
+	return m_borders != nullptr && m_borders->landAt(rx * RegionSide + RegionSide / 2, ry * RegionSide + RegionSide / 2) != borders::Beyond();
 }
 
 dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borders) : m_borders(borders) {
@@ -30,10 +30,14 @@ dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borde
 	const auto home = worldgen::RegionOf(sx, sy);
 	m_home = { home.first, home.second };
 	const auto reach = plan.outer / RegionSide + 2;
-	// Each land but the Racines (the Tree of the valley is their masterpiece) : the region with the most of that land on dry ground (100
-	// points over it : in the land, out of the sea ; 4 at least, the Marees are islands : its entrance stands there, Places::stands), the
-	// nearest to the start between two as good
-	for (const auto land : { borders::Land::Pinceaux, borders::Land::Forges, borders::Land::Marees }) {
+	// Each land but the home land (the base's Racines : the Tree of the valley is their masterpiece) : the region with the most of that land on
+	// dry ground (100 points over it : in the land, out of the sea ; 4 at least, the Marees are islands : its entrance stands there,
+	// Places::stands), the nearest to the start between two as good
+	for (auto l = 0; l < borders::LandCount(); l++) {
+		if (l == borders::HomeLand()) {
+			continue;
+		}
+		const auto land = borders::LandOf(l);
 		auto best = std::optional<std::tuple<int, int, std::pair<int, int>>>{};
 		for (auto ry = home.second - reach; ry <= home.second + reach; ry++) {
 			for (auto rx = home.first - reach; rx <= home.first + reach; rx++) {
@@ -81,7 +85,7 @@ dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borde
 		}
 	}
 	// The frozen lake : the Beyond, ring after ring around the start (the nearest first, then the first along a ring), away from the paper
-	const auto keep = [borders](const int x, const int y) { return borders->landAt(x, y) == borders::Land::Beyond && borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper; };
+	const auto keep = [borders](const int x, const int y) { return borders->landAt(x, y) == borders::Beyond() && borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper; };
 	for (auto ring = 1; ring <= reach + 3 && !m_lake; ring++) {
 		for (auto j = -ring; j <= ring && !m_lake; j++) {
 			for (auto i = -ring; i <= ring && !m_lake; i++) {
@@ -106,7 +110,7 @@ std::optional<worldgen::Block> dungeon::Places::hole(worldgen::Infinite& plain, 
 		&& worldgen::H01(rx, ry, plain.seed() + 989) < 0.25) {
 		const auto keep = [this](const int x, const int y) {
 			const auto land = m_borders->landAt(x, y);
-			return land != borders::Land::Paper && land != borders::Land::Valley && m_borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper && !m_borders->blankAt(x, y);
+return land != borders::PaperLand() && land != borders::Valley() && m_borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper && !m_borders->blankAt(x, y);
 		};
 		site = HoleSite(plain, rx, ry, keep);
 	}
@@ -132,7 +136,7 @@ std::optional<int> dungeon::Places::at(worldgen::Infinite& plain, const int rx, 
 		return std::nullopt;
 	}
 	if (whiteRegion() == std::make_pair(rx, ry)) {
-		return 4;
+		return borders::Tower();
 	}
 	if (inside(rx, ry)) {
 		const auto found = m_masterpieces.find({ rx, ry });
@@ -143,7 +147,7 @@ std::optional<int> dungeon::Places::at(worldgen::Infinite& plain, const int rx, 
 	}
 	// (A tower : the first region of its square in the Beyond that can have it)
 	if (Tower(plain, rx, ry, home, [this](int x, int y) { return !inside(x, y); })) {
-		return 4;
+		return borders::Tower();
 	}
 	return std::nullopt;
 }
@@ -158,7 +162,7 @@ bool dungeon::Places::stands(const int rx, const int ry, const int x, const int 
 	return !land || (m_borders != nullptr && m_borders->landAt(x, y) == *land);
 }
 
-const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::Lands>& dungeon::Places::smalls(worldgen::Infinite& plain) const {
+const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::MaxLands>& dungeon::Places::smalls(worldgen::Infinite& plain) const {
 	if (m_smalls) {
 		return *m_smalls;
 	}
@@ -174,8 +178,8 @@ const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::
 	constexpr auto Away = 12.;
 	const auto reach = plan.outer + 120;
 	const auto wrap = [](double a) { return std::remainder(a, 6.283185307179586); };
-	for (auto l = 0; l < borders::Lands; l++) {
-		const auto land = static_cast<borders::Land>(l);
+	for (auto l = 0; l < borders::LandCount(); l++) {
+		const auto land = borders::LandOf(l);
 		// The direction of the land (the mean of its blocks seen from the start), then its span on each side of it
 		auto mx = 0., my = 0.;
 		auto all = std::vector<std::pair<double, double>>{};
@@ -211,7 +215,7 @@ const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::
 			for (auto out = borders::Paper + 4.; out < borders::Paper + 60.; out += 4.) {
 				const auto a = middle + side + (side < 0. ? -out : out) / radius;
 				const auto found = m_borders->landAt(sx + static_cast<int>(radius * std::cos(a)), sy + static_cast<int>(radius * std::sin(a)));
-				if (static_cast<int>(found) < borders::Lands && found != land) {
+if (borders::IsLand(found) && found != land) {
 					return static_cast<int>(found);
 				}
 			}
@@ -250,7 +254,7 @@ const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::
 	return *m_smalls;
 }
 
-const std::array<std::array<std::optional<worldgen::Block>, dungeon::Places::Neutrals>, borders::Lands>& dungeon::Places::neutrals(worldgen::Infinite& plain) const {
+const std::array<std::array<std::optional<worldgen::Block>, dungeon::Places::Neutrals>, borders::MaxLands>& dungeon::Places::neutrals(worldgen::Infinite& plain) const {
 	if (m_neutrals) {
 		return *m_neutrals;
 	}
@@ -265,8 +269,8 @@ const std::array<std::array<std::optional<worldgen::Block>, dungeon::Places::Neu
 	constexpr auto Step = 8;
 	constexpr auto Away = 12.;
 	const auto reach = plan.outer + 120;
-	for (auto l = 0; l < borders::Lands; l++) {
-		const auto land = static_cast<borders::Land>(l);
+	for (auto l = 0; l < borders::LandCount(); l++) {
+		const auto land = borders::LandOf(l);
 		auto mx = 0., my = 0.;
 		auto dry = std::vector<worldgen::Block>{};
 		for (auto y = sy - reach; y <= sy + reach; y += Step) {
@@ -345,7 +349,7 @@ const std::array<std::optional<worldgen::Block>, dungeon::Places::Neutrals>& dun
 	auto dry = std::vector<worldgen::Block>{};
 	for (auto y = sy - plan.valley - 40; y <= sy + plan.valley + 40; y += Step) {
 		for (auto x = sx - plan.valley - 40; x <= sx + plan.valley + 40; x += Step) {
-			if (m_borders->landAt(x, y) == borders::Land::Valley && plain.ocean(x, y) == worldgen::Sea::None && m_borders->paperAt(x + 0.5, y + 0.5) < -Away
+if (m_borders->landAt(x, y) == borders::Valley() && plain.ocean(x, y) == worldgen::Sea::None && m_borders->paperAt(x + 0.5, y + 0.5) < -Away
 				&& std::hypot(x - sx, y - sy) > FromVillage) {
 				dry.emplace_back(x, y);
 			}
@@ -388,7 +392,7 @@ const std::array<std::optional<worldgen::Block>, dungeon::Places::Neutrals>& dun
 	return *m_valleyNeutrals;
 }
 
-const std::array<std::optional<worldgen::Block>, borders::Lands>& dungeon::Places::peaks(worldgen::Infinite& plain) const {
+const std::array<std::optional<worldgen::Block>, borders::MaxLands>& dungeon::Places::peaks(worldgen::Infinite& plain) const {
 	if (m_peaks) {
 		return *m_peaks;
 	}
@@ -401,8 +405,8 @@ const std::array<std::optional<worldgen::Block>, borders::Lands>& dungeon::Place
 	const auto home = worldgen::RegionOf(sx, sy);
 	constexpr auto Step = 8;
 	const auto reach = plan.outer + 120;
-	for (auto l = 0; l < borders::Lands; l++) {
-		const auto land = static_cast<borders::Land>(l);
+	for (auto l = 0; l < borders::LandCount(); l++) {
+		const auto land = borders::LandOf(l);
 		auto best = std::optional<std::pair<double, worldgen::Block>>{};
 		for (auto y = sy - reach; y <= sy + reach; y += Step) {
 			for (auto x = sx - reach; x <= sx + reach; x += Step) {
@@ -448,7 +452,7 @@ std::optional<worldgen::Block> dungeon::Places::beyondPeak(worldgen::Infinite& p
 					for (auto x = rx * RegionSide + Step / 2; x < (rx + 1) * RegionSide; x += Step) {
 						// (The land's height, not the villages' levelling : no village cell is made for it)
 						const auto h = plain.landHeight(x, y);
-						if ((best && h <= best->first) || plain.ocean(x, y) != worldgen::Sea::None || m_borders->landAt(x, y) != borders::Land::Beyond || m_borders->blankAt(x, y)
+						if ((best && h <= best->first) || plain.ocean(x, y) != worldgen::Sea::None || m_borders->landAt(x, y) != borders::Beyond() || m_borders->blankAt(x, y)
 							|| m_borders->paperAt(x + 0.5, y + 0.5) > -20.) {
 							continue;
 						}
@@ -495,13 +499,13 @@ bool dungeon::Places::Joined(worldgen::Infinite& plain, const int x, const int y
 
 int dungeon::Places::peakAt(worldgen::Infinite& plain, const int rx, const int ry) const {
 	const auto& all = peaks(plain);
-	for (auto l = 0; l < borders::Lands; l++) {
+	for (auto l = 0; l < borders::LandCount(); l++) {
 		const auto& p = all[static_cast<std::size_t>(l)];
 		if (p && worldgen::RegionOf(p->first, p->second) == worldgen::Cell2{ rx, ry }) {
 			return l;
 		}
 	}
-	return beyondOf(plain, rx, ry) ? static_cast<int>(borders::Land::Beyond) : -1;
+return beyondOf(plain, rx, ry) ? static_cast<int>(borders::Beyond()) : -1;
 }
 
 std::optional<worldgen::Block> dungeon::Places::beyondOf(worldgen::Infinite& plain, const int rx, const int ry) const {
@@ -542,7 +546,7 @@ std::optional<worldgen::Block> dungeon::Places::summitOf(worldgen::Infinite& pla
 	if (land < 0) {
 		return std::nullopt;
 	}
-	if (land < borders::Lands) {
+	if (land < borders::LandCount()) {
 		return peaks(plain)[static_cast<std::size_t>(land)];
 	}
 	return beyondOf(plain, rx, ry);
@@ -565,6 +569,6 @@ std::optional<worldgen::Infinite::Peak> dungeon::Places::peakOf(worldgen::Infini
 	if (land < 0) {
 		return std::nullopt;
 	}
-	const auto beyond = land == static_cast<int>(borders::Land::Beyond);
+const auto beyond = land == static_cast<int>(borders::Beyond());
 	return worldgen::Infinite::Peak{ *summitOf(plain, rx, ry), beyond ? BeyondRise : 5, beyond ? BeyondRing : 14, beyond ? BeyondZone : 0, beyond ? BeyondSnow : LandSnow };
 }

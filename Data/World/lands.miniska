@@ -1,7 +1,21 @@
-# The lands and their factions (SCRIPTING.md "The factions", "The borders") : what the game calls them, what their people say. Data : a pack
-# replaces this file whole (its own peoples, their masterpieces ; its Etudes : Data/World/etudes.miniska) ; the lands stay four, their places and seasons the generator's
-# (World/Borders : the quadrants around the valley, the season that opens each). Their colours : Data/Ui/theme.ini faction.<name>. What a script says of one
-# land only (a master beaten, a reward) stays in that script.
+# The lands and their factions (SCRIPTING.md "The factions", "The borders") : how many, where, what the game calls them, what their people say.
+# Data : a pack replaces this file whole (its own peoples, their masterpieces ; its Etudes : Data/World/etudes.miniska). Their colours :
+# Data/Ui/theme.ini faction.<name>. What a script says of one land only (a master beaten, a reward) stays in that script.
+#
+# The numbers : the lands 0 .. N - 1 (each a faction), then N the valley (and, of the dungeons, the tower), N + 1 the Beyond. Each table below
+# has a line a land, those that name the valley and the Beyond (or the tower) after them.
+
+# What the generator reads (World/Borders/Lands.h, read once by World/Hooks/ScriptHooks : 3 to 8 lands ; a mistake : the base's four kept, told) :
+# their names in the data (Data/World/biomes.ini land=), the season that opens each (0 spring, 1 summer, 2 autumn, 3 winter : two may share
+# one ; then a season may open none), the lands around the valley turning (neighbours meet at an Etude : Data/World/etudes.miniska), the sea land
+# (-1 none : mostly water, opened by its season where the water dries), the land whose masterpiece stands in the valley (the dungeon of the
+# start), the base faction each borrows what this pack does not give it (0 to 3 : its dungeons, abilities, Croquis, starters...)
+KEYS = ["pinceaux", "racines", "forges", "marees"]
+SEASONS = [2, 0, 3, 1]
+AROUND = [1, 2, 0, 3]
+SEA = 3
+HOME = 1
+LIKE = [0, 1, 2, 3]
 
 # Their names (0 to 3 the lands of the factions, World/Borders Land, in the order of Levels/faction.miniska ; 4 the valley, 5 the Beyond) :
 # capitalised (the carnet de route, the banners, a sentence that begins with them), plural (the lands are their peoples : "Les Forges

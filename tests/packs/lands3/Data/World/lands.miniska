@@ -1,0 +1,51 @@
+# A pack of the tests : three lands (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/lands3), made from the base's by tests/packs/lands.py
+# The lands and their factions (SCRIPTING.md "The factions", "The borders") : how many, where, what the game calls them, what their people say.
+# Data : a pack replaces this file whole (its own peoples, their masterpieces ; its Etudes : Data/World/etudes.miniska). Their colours :
+# Data/Ui/theme.ini faction.<name>. What a script says of one land only (a master beaten, a reward) stays in that script.
+#
+# The numbers : the lands 0 .. N - 1 (each a faction), then N the valley (and, of the dungeons, the tower), N + 1 the Beyond. Each table below
+# has a line a land, those that name the valley and the Beyond (or the tower) after them.
+
+# What the generator reads (World/Borders/Lands.h, read once by World/Hooks/ScriptHooks : 3 to 8 lands ; a mistake : the base's four kept, told) :
+# their names in the data (Data/World/biomes.ini land=), the season that opens each (0 spring, 1 summer, 2 autumn, 3 winter : two may share
+# one ; then a season may open none), the lands around the valley turning (neighbours meet at an Etude : Data/World/etudes.miniska), the sea land
+# (-1 none : mostly water, opened by its season where the water dries), the land whose masterpiece stands in the valley (the dungeon of the
+# start), the base faction each borrows what this pack does not give it (0 to 3 : its dungeons, abilities, Croquis, starters...)
+KEYS = ["pinceaux", "racines", "marees"]
+SEASONS = [2, 0, 1]
+AROUND = [1, 0, 2]
+SEA = 2
+HOME = 1
+LIKE = [0, 1, 3]
+
+# Their names (0 to 3 the lands of the factions, World/Borders Land, in the order of Levels/faction.miniska ; 4 the valley, 5 the Beyond) :
+# capitalised (the carnet de route, the banners, a sentence that begins with them), plural (the lands are their peoples : "Les Forges
+# t'apprennent")
+NAMES = ["Les Pinceaux", "Les Racines", "Les Marées", "La Vallée", "L'Au-delà"]
+# ... in a sentence ("le passage vers les Forges")
+THE = ["les Pinceaux", "les Racines", "les Marées", "la vallée", "l'Au-delà"]
+# ... after "des terres", "un envoyé" (0 to 3)
+OF = ["des Pinceaux", "des Racines", "des Marées"]
+
+# What each land holds, said by the stones of its crossing (its masterpiece, its Croquis, its Etudes : never the season it needs)
+HOLDS = ["On dit que les Pinceaux y gardent leur Atelier, inachevé, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "On dit que les Racines y prennent leur source, que leur Arbre se dresse dans la vallée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "On dit que les Marées y gardent leur Grotte, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "La vallée, où tout a commencé : l'atelier, le premier croquis, l'Arbre des Racines.", "L'Au-delà : rien n'y est encore tout à fait dessiné. Des îles blanches, des tours, un lac gelé, dit-on."]
+# What anyone says of its land (Levels/people.miniska)
+SAYINGS = ["Ici, chez les Pinceaux, on dit que tout se peint, même le vent.", "Les Racines écoutent tout ce qui pousse. Les arbres d'ici en savent long.", "Les Marées vont et viennent. L'eau finit toujours par passer.", "La vallée, c'est là où tout a commencé.", "L'Au-delà... rien n'y est tout à fait dessiné. Je n'aime pas trop ça."]
+
+# The master of each faction, met at the start (Levels/start.miniska)
+MASTERS = ["La maîtresse des Pinceaux", "Le maître des Racines", "La maîtresse des Marées"]
+# The creed of each faction
+CREEDS = ["Le monde attend ses couleurs. Nous les lui rendons.", "Tout ce qui pousse nous écoute.", "L'eau finit toujours par passer."]
+
+# The masterpiece of each land (Data/Dungeons atelier, arbre, forge, grotte : Levels/titles.miniska) and its floors
+MASTERPIECES = ["L'Atelier sans couleurs", "L'Arbre creux", "La Grotte des marées"]
+FLOORS = [["L'Antichambre", "La Salle des esquisses", "La Galerie", "Les Combles", "La Verrière"], ["Les Racines", "Le Tronc", "Le Cœur du bois", "Les Branches", "La Canopée"], ["La Grève", "Les Bassins", "La Nef", "Les Profondeurs", "L'Œil de la marée"]]
+
+# Each masterpiece (4 : the tower) : outside, in peace, its master waking (Levels/dungeon.miniska ; a kind of a pack : its text.*)
+OUTSIDE = ["Un atelier sans couleurs, sa porte entrouverte. Quelqu'un peint dans le noir...", "Un arbre immense, creux. Quelque chose bouge à l'intérieur...", "Une grotte que la marée découvre. L'eau y chante...", "La Flèche. Là-haut, la foudre tourne en rond..."]
+PEACE = ["L'atelier est en paix. Ses toiles battent", "L'arbre est en paix. Son cœur bat", "La grotte est en paix. Ses vagues battent", "La Flèche est en paix. Sa lumière bat"]
+WAKES = ["Une ombre se détache de la toile...", "Le cœur de l'arbre s'éveille...", "Les eaux se soulèvent...", "L'air se fige. Tout ce qui est en fer se tourne vers lui."]
+
+# ... not yet opened (its two small dungeons not done)
+UNFINISHED = ["Un atelier à peine esquissé : sa porte n'est qu'un trait de crayon.", "Un arbre immense, à peine esquissé : sa porte n'est qu'un trait de crayon.", "Une grotte à peine esquissée : son entrée n'est qu'un trait de crayon."]
+

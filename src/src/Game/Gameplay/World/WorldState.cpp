@@ -589,7 +589,7 @@ WorldState::Place WorldState::placeAt(const int x, const int y) {
 		return Place::Hole;
 	}
 	const auto land = edges->landAt(x, y);
-	return land == borders::Land::Valley ? Place::Valley : land == borders::Land::Beyond ? Place::Beyond : Place::Land;
+	return land == borders::Valley() ? Place::Valley : land == borders::Beyond() ? Place::Beyond : Place::Land;
 }
 
 bool WorldState::inHole() {
@@ -894,11 +894,11 @@ int WorldState::zoneLevel() {
 }
 
 int WorldState::harderIn(const int land) {
-	if (land < 0 || land > static_cast<int>(borders::Land::Marees) || m_carnet.claimed("chef_" + std::to_string(land))) {
+	if (land < 0 || land >= borders::LandCount() || m_carnet.claimed("chef_" + std::to_string(land))) {
 		return 0;
 	}
 	auto done = 0;
-	for (auto other = 0; other <= static_cast<int>(borders::Land::Marees); other++) {
+	for (auto other = 0; other < borders::LandCount(); other++) {
 		done += m_carnet.claimed("chef_" + std::to_string(other)) ? 1 : 0;
 	}
 	if (done == 0) {
@@ -1048,7 +1048,7 @@ void WorldState::updateEndurance(const unsigned int ellapsedTime) {
 	// (On a peak the cold keeps the paint from coming back : the climb is a budget of dabs ; on one of the Beyond the blizzard takes it, told
 	// as the trainer steps onto it : Levels/peak.miniska)
 	const auto peak = onPeak();
-	const auto blizzard = peak == static_cast<int>(borders::Land::Beyond);
+	const auto blizzard = peak == static_cast<int>(borders::Beyond());
 	const auto told = m_blizzardTold;
 	m_blizzardTold = blizzard;
 	if (blizzard && !told) {
@@ -1180,8 +1180,8 @@ std::string WorldState::journey(const int width, const int height, const int sca
 	}
 	m_journeyMarks.clear();
 	const auto landAt = [edges](const int x, const int y) {
-		const auto land = edges == nullptr ? borders::Land::Paper : edges->landAt(x, y);
-		return land == borders::Land::Paper ? -1 : static_cast<int>(land);
+		const auto land = edges == nullptr ? borders::PaperLand() : edges->landAt(x, y);
+		return land == borders::PaperLand() ? -1 : static_cast<int>(land);
 	};
 	for (const auto& mark : chunks::JourneyMarks(m_painted, view, spots, landAt)) {
 		m_journeyMarks.push_back(std::to_string(mark.px) + " " + std::to_string(mark.py) + " " + mark.what);
@@ -1344,7 +1344,7 @@ int WorldState::paint(const int radius) {
 }
 
 int WorldState::paintLand(const int land) {
-	if (land < 0 || land >= borders::Lands) {
+	if (land < 0 || land >= borders::LandCount()) {
 		return 0;
 	}
 	const auto* edges = bordersOf();

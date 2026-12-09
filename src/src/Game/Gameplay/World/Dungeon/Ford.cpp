@@ -18,8 +18,10 @@ namespace {
 	constexpr int Step = 16;
 	// A step in the water, for one on the land
 	constexpr int WaterCost = 40;
-	// The faction of the caves
-	constexpr int Cave = 3;
+	// The caves : a land like the base's Marees (their grotto)
+	bool IsCave(const std::optional<int> faction) {
+		return faction && *faction < borders::LandCount() && borders::Like(*faction) == 3;
+	}
 
 	bool Wet(worldgen::Infinite& infinite, const int x, const int y) {
 		return infinite.ocean(x, y) != worldgen::Sea::None || infinite.height(x, y) < 0.40;
@@ -95,7 +97,7 @@ std::optional<dungeon::Ford> dungeon::FindFord(worldgen::Infinite& infinite, con
 			}
 			const auto region = RegionOf(x * Step, y * Step);
 				// (Beside its entrance : the middle of its moat)
-		if (region != home && places.at(infinite, region.first, region.second, home) == Cave) {
+		if (region != home && IsCave(places.at(infinite, region.first, region.second, home))) {
 			auto found = moats.find(region);
 			if (found == moats.end()) {
 				found = moats.emplace(region, MoatOf(infinite, places, region.first, region.second)).first;

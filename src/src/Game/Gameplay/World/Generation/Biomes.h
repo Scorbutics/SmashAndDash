@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include "Climate.h"
+#include "../Borders/Lands.h"
 
 // The biomes of the infinite world as data (Data/World/biomes.ini, merged by the packs : a pack adds its own) : what each one is (its
 // climate, its relief, its vegetation, its villages, its wild chromis by its name in Data/World/spawns.txt) and the look it is drawn with,
@@ -20,9 +21,12 @@ namespace worldgen {
 	constexpr int MaxLooks = 8;
 	// The looks at a corner of the blocks : MixSteps shares of each
 	using Corner = std::array<std::uint8_t, MaxLooks>;
-	// The lands of the borders a biome may have a variant in (land= ; the order of borders::Land, World/Borders)
-	constexpr int LandCount = 6;
-	constexpr std::array<const char*, LandCount> LandNames{ "pinceaux", "racines", "forges", "marees", "valley", "beyond" };
+	// The lands of the borders a biome may have a variant in (land= : the keys of the lands, World/Borders/Lands.h, then valley, beyond ; their
+	// numbers borders::Land's) : at most this many
+	constexpr int LandCount = borders::MaxLands + 2;
+	// The name of a land (land=), its number (-1 : none)
+	std::string LandName(int land);
+	int LandNumber(const std::string& name);
 
 	// The vegetation of a biome : how much forest, grove, lone trees, tall grass, boulders (NATURE)
 	struct Nature {

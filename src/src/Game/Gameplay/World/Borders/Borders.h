@@ -8,6 +8,7 @@
 #include <vector>
 #include "../Generation/Infinite.h"
 #include "Etudes.h"
+#include "Lands.h"
 
 // The borders of the painted world (plain C++, the game only : the Python reference does not know them ; tools/border-lab,
 // ctest -R sad_borders). A painting has edges : around the start, the valley ; around it, four lands, one a faction ; between them and
@@ -17,14 +18,9 @@
 // The shapes are polar around the start : the valley inside a wavy circle (radius Plan::valley), the lands between it and another one
 // (Plan::outer), cut by four wavy rays ; the paper a band Paper blocks wide along each of these lines.
 namespace borders {
-	// Where a block is. The lands in the order of the factions of Levels/faction.miniska (0 Pinceaux, 1 Racines, 2 Forges, 3 Marees)
-	enum class Land : std::uint8_t { Pinceaux = 0, Racines = 1, Forges = 2, Marees = 3, Valley = 4, Beyond = 5, Paper = 6 };
-	constexpr int Lands = 4;
-	// The season (chunks::Season : 0 spring, 1 summer, 2 autumn, 3 winter) that opens the way into a land, its tint
-	constexpr std::array<int, Lands> TintOf = { 2, 0, 3, 1 };
-	// The lands around the valley, turning (the pairs of neighbours meet at a crossing of both tints : their Etude ; the other two
-	// pairs, Pinceaux-Racines and Forges-Marees, are of the second ring)
-	constexpr std::array<Land, Lands> Around = { Land::Racines, Land::Forges, Land::Pinceaux, Land::Marees };
+	// Where a block is : a land (0 .. N - 1), the valley, the Beyond, the paper (Lands.h : the lands as data, their numbers ; the base's four, in the
+	// order of the factions of Levels/faction.miniska : 0 Pinceaux, 1 Racines, 2 Forges, 3 Marees). Their seasons, their order around the
+	// valley : Lands.h (SeasonOf, TintOf, Around)
 
 	constexpr int Paper = 16;
 	// The faded place of a crossing : how wide its way through the paper is
@@ -33,8 +29,7 @@ namespace borders {
 	// the world there hardly takes colours (the brush paints 2 blocks), its wild chromis very hostile, the best rewards (WorldState::placeAt)
 	constexpr int BlankSquare = 4;
 	constexpr int BlankRadius = 40;
-	// The crossings of the second ring : a patch of paper in the Beyond (Crossing::line), half as wide along its way as this
-	constexpr int Island = 6;
+	// The crossings of the second ring (Crossing::line IslandLine()) : a patch of paper in the Beyond, half as wide along its way as this
 	constexpr double IslandWide = CrossingWidth / 2. + 4.5;
 
 	struct Crossing {
@@ -47,7 +42,7 @@ namespace borders {
 		// A road goes through it
 		bool road = false;
 		// The border it is on : 0 the edge of the valley, 1 the outer edge (at the angle "param"), 2 + k the ray k (at the radius "param") ;
-		// Island (6) : no border, a patch of bare paper in the Beyond with its way through, "param" the angle of the way (the Etudes of the
+		// IslandLine() (2 + the count of the lands : the base's 6) : no border, a patch of bare paper in the Beyond with its way through, "param" the angle of the way (the Etudes of the
 		// second ring : between two lands that do not touch)
 		int line = 0;
 		double param = 0.;
@@ -62,7 +57,7 @@ namespace borders {
 	inline const std::string& EtudeOf(const Crossing& c) {
 		static const auto none = std::string{};
 		const auto a = static_cast<int>(c.a), b = static_cast<int>(c.b);
-		return a < Lands && b < Lands ? EtudeBetween(a, b) : none;
+		return IsLand(c.a) && IsLand(c.b) ? EtudeBetween(a, b) : none;
 	}
 	// The haunted cave : built in (its rooms)
 	inline bool IsCave(const std::string& etude) { return etude == "cave"; }
@@ -77,7 +72,7 @@ namespace borders {
 		int moved = 0;
 		int valley = 0;
 		int outer = 0;
-		// The angle of the first ray (radians), the four rays of the lands from it (a land between ray k and k + 1 : Around[k])
+		// The angle of the first ray (radians), the rays of the lands from it (a land between ray k and k + 1 : Around(k))
 		double rotation = 0.;
 		std::vector<Crossing> crossings;
 		// Where a line bends around a village : the line (as Crossing::line), where (an angle, a radius), how wide (radians, blocks), how far
@@ -89,8 +84,8 @@ namespace borders {
 		std::vector<Bend> bends;
 		// What decided it : the share of land (not water) of the valley, of each land (by Land) ; its villages ; the paper on villages
 		int valleyLand = 0;
-		std::array<int, Lands> land{};
-		std::array<int, Lands> villages{};
+		std::array<int, MaxLands> land{};
+		std::array<int, MaxLands> villages{};
 		int valleyVillages = 0;
 		int cut = 0;
 		// How long it took (ms) : the shape chosen, the crossings placed
@@ -122,7 +117,8 @@ namespace borders {
 		// The block of the Etude of the crossing k nearest to the point of its frame (u along, "t" across : its sign the side, < 0 : a) ; its
 		// band and landings only (the haunted cave : before its mouths, where the trainer comes out)
 		worldgen::Block etudeSpot(int k, double u, double t) const;
-		// The Etudes of the second ring (Island) : placed in the Beyond, past the way out of their first land (the Racines : the herbarium ;
+		// The Etudes of the second ring (IslandLine : four lands only, the two pairs that do not touch, Around(0) and (2), Around(3) and (1)) : placed in
+		// the Beyond, past the way out of their first land (the base's : the Racines, the herbarium ;
 		// the Marees : the amphora), on dry ground ; none placed yet (a plan saved before them) : added. True : added
 		bool addIslands(worldgen::Infinite& world);
 		// The middle of the Blank island of a square of regions (BlankSquare), none ; a block in one

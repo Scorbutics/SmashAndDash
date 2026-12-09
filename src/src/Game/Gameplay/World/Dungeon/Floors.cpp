@@ -272,15 +272,17 @@ int dungeon::SmallPuzzle(const Place& place, const std::uint64_t seed, const int
 	const auto own = Roll(value, 2) == 0;
 	const auto count = GameKeyPuzzles + static_cast<int>(place.theme.smallKeys.size());
 	const auto drawn = Roll(value, count);
-	// (The tower has none of its own)
-	return ((place.first || (own && place.theme.faction < 4) ? place.theme.faction : drawn) + nth * (1 + static_cast<int>(seed % 3))) % count;
+	// (The tower has none of its own ; a land, those of the base faction it is like)
+	const auto base = borders::Like(place.theme.faction);
+	return ((place.first || (own && base < 4) ? base : drawn) + nth * (1 + static_cast<int>(seed % 3))) % count;
 }
 
 int dungeon::BigPuzzle(const Place& place, const std::uint64_t seed) {
 	std::uint64_t value = seed * 2654435761ULL + 2003ULL;
 	const auto own = Roll(value, 2) == 0;
 	const auto drawn = Roll(value, GameKeyPuzzles + static_cast<int>(place.theme.bigKeys.size()));
-	return place.first || (own && place.theme.faction < 4) ? place.theme.faction : drawn;
+	const auto base = borders::Like(place.theme.faction);
+	return place.first || (own && base < 4) ? base : drawn;
 }
 
 const dungeon::Puzzle* dungeon::KeyPuzzle(const Place& place, const int puzzle, const bool big) {
@@ -522,7 +524,7 @@ std::vector<dungeon::Ground> dungeon::Shape(const Layout& layout, const Place& p
 		enum Style { Corners, Corridors, Cave, Partition, Lake, Colonnade };
 		static const std::vector<Style> styles[] = { { Colonnade, Partition, Corners, Lake, Colonnade, Corridors }, { Cave, Corners, Corridors, Lake, Cave, Partition },
 			{ Corridors, Partition, Colonnade, Corners, Lake, Corridors }, { Cave, Lake, Corners, Lake, Corridors, Cave }, { Colonnade, Corridors, Partition, Colonnade, Corners, Lake } };
-		const auto style = styles[static_cast<std::size_t>(place.theme.faction)][static_cast<std::size_t>(Roll(value, 6))];
+		const auto style = styles[static_cast<std::size_t>(borders::Like(place.theme.faction))][static_cast<std::size_t>(Roll(value, 6))];
 		switch (style) {
 		case Corners: corners(5, 4); break;
 		case Corridors: {
@@ -739,7 +741,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		};
 		// (The events read by the script : a room, its lines, the blocks of each)
 		if (const auto traps = Traps(layout, place, i); !traps.empty()) {
-			auto text = "Levels/trap.miniska, room, " + S(place.theme.faction % 4) + ", " + S(static_cast<int>(layout.seed % 1000) + i * 7) + ", " + S(static_cast<int>(traps.size()));
+			auto text = "Levels/trap.miniska, room, " + S(borders::Like(place.theme.faction) % 4) + ", " + S(static_cast<int>(layout.seed % 1000) + i * 7) + ", " + S(static_cast<int>(traps.size()));
 			for (const auto& line : traps) {
 				text += ", " + S(static_cast<int>(line.size()));
 				for (const auto& [tx, ty] : line) {
@@ -755,7 +757,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			builder.event(x0 + 11, y0 + 9, 1, "Levels/rest.miniska");
 			builder.set(x0 + MiddleX, y0 + RoomHeight - 2, Tile::Mat);
 			// (The lift to the roof of a tower, once it is in peace)
-			if (place.theme.faction == 4) {
+			if (place.theme.faction == borders::Tower()) {
 				builder.event(x0 + 5, y0 + 9, 0, "Levels/socket.miniska, lift, " + place.id + ", " + S(x0 + 5) + ", " + S(y0 + 9));
 			}
 			// (A block further : the player comes from the block behind its arrival, which is not to be the hollow, that blocks)
@@ -937,7 +939,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			}
 			// (A masterpiece : its faction and the floor they lead to, its banner : Levels/titles.miniska)
 			// (A masterpiece, a dungeon of the Beyond, a tower of a pack : the banner of each floor)
-			const auto titled = [&place](const int floor) { return place.small < 0 && (place.theme.faction < 4 || !place.theme.variant.empty()) ? ", " + S(place.theme.faction) + ", " + S(floor) : std::string{}; };
+			const auto titled = [&place](const int floor) { return place.small < 0 && (place.theme.faction < borders::LandCount() || !place.theme.variant.empty()) ? ", " + S(place.theme.faction) + ", " + S(floor) : std::string{}; };
 			builder.event(x0 + UpX, y0 + StairsY, 2, "Levels/teleport.miniska, " + place.id + "_" + S(b.floor) + ", " + S(x0 + DownX) + ", " + S(y0 + StairsY + 1) + titled(b.floor));
 			upper.event(x0 + DownX, y0 + StairsY, 2, "Levels/teleport.miniska, " + place.id + "_" + S(a.floor) + ", " + S(x0 + UpX) + ", " + S(y0 + StairsY + 2) + titled(a.floor));
 		} else {
@@ -968,7 +970,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		FinishWalls(floor);
 	}
 	// The tower : its floors and its walls are not all the same (a pipe goes on along its wall)
-	if (place.theme.faction == 4) {
+	if (place.theme.faction == borders::Tower()) {
 		for (auto& floor : floors) {
 			for (auto y = 0; y < floor.height; y++) {
 				for (auto x = 0; x < floor.width; x++) {
@@ -1230,15 +1232,15 @@ int dungeon::BossLevel(const Layout& layout, const Place& place) {
 	const auto level = RoomLevel(layout, place, layout.boss);
 	// (The valley's : the first guardian met, 2 below its last part, its grade a leader's : Levels/dungeon.miniska)
 	constexpr auto ValleyBelow = 2;
-	if (place.small == ValleySmall) {
+	if (place.small == ValleySmall()) {
 		return std::max(1, level - ValleyBelow);
 	}
 	if (place.small >= 0) {
 		return std::max(1, level - SmallBelow);
 	}
-	auto boss = std::max(1, level - BossOf(place.theme, layout.seed).below + (place.theme.faction < 4 ? MasterBoss : 0));
+	auto boss = std::max(1, level - BossOf(place.theme, layout.seed).below + (place.theme.faction < borders::LandCount() ? MasterBoss : 0));
 	// (Fought 3 levels above its champion at least : the grade of a boss adds 2 more than a champion's)
-	if (place.theme.faction < 4) {
+	if (place.theme.faction < borders::LandCount()) {
 		for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
 			if (layout.rooms[static_cast<std::size_t>(i)].kind == RoomKind::Champion) {
 				boss = std::max(boss, ChampionLevel(layout, place, i) + 1);

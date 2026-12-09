@@ -259,7 +259,7 @@ int WorldStreamer::blankPaper(chunks::Images& images, const chunks::Coordinates 
 			}
 			const auto [u, t] = edges.crossingFrame(static_cast<int>(k), wx + 0.5, wy + 0.5);
 			if (std::abs(u) <= borders::CrossingWidth / 2. + 1.5 && std::abs(t) <= borders::Paper / 2. + ApproachLong
-				&& (edges.crossingAt(wx, wy) == static_cast<int>(k) || edges.landAt(wx, wy) != borders::Land::Paper)) {
+				&& (edges.crossingAt(wx, wy) == static_cast<int>(k) || edges.landAt(wx, wy) != borders::PaperLand())) {
 				return true;
 			}
 		}

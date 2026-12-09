@@ -234,7 +234,7 @@ target_compile_features(sad_assets_test PRIVATE cxx_std_17)
 add_test(NAME sad_assets COMMAND sad_assets_test)
 
 # The plans of the dungeons (World/Dungeon, plain C++)
-add_executable(sad_dungeon_test ${GAME_ROOT_DIR}/tests/dungeon/LayoutTest.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Layout.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Floors.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Catalog.cpp)
+add_executable(sad_dungeon_test ${GAME_ROOT_DIR}/tests/dungeon/LayoutTest.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Layout.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Floors.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Catalog.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Borders/Lands.cpp)
 target_compile_definitions(sad_dungeon_test PRIVATE SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")
 target_include_directories(sad_dungeon_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World)
 target_compile_features(sad_dungeon_test PRIVATE cxx_std_17)
@@ -246,10 +246,10 @@ add_test(NAME sad_dungeon COMMAND sad_dungeon_test)
 
 # tools/dungeon-put : a dungeon written in the world of a run
 if(NOT EMSCRIPTEN)
-	add_executable(sad_dungeon_put ${GAME_ROOT_DIR}/tests/dungeon/PutDungeon.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	add_executable(sad_dungeon_put ${GAME_ROOT_DIR}/tests/dungeon/PutDungeon.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Hooks/ScriptHooks.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 	target_include_directories(sad_dungeon_put PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_dungeon_put PRIVATE cxx_std_17)
-	target_link_libraries(sad_dungeon_put Threads::Threads)
+	target_link_libraries(sad_dungeon_put skalang_std skalang_bytecode_interpreter skalang_bytecode_generator skalang skalog skabase Threads::Threads)
 	target_compile_definitions(sad_dungeon_put PRIVATE SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")
 	# tools/tile-room : the map of every tile of the generator, written in the world of a run
 	add_executable(sad_tile_room ${GAME_ROOT_DIR}/tests/worldgen/TileRoom.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
@@ -259,10 +259,10 @@ if(NOT EMSCRIPTEN)
 	add_test(NAME sad_tile_room COMMAND sad_tile_room WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# tools/roof-view : what is seen from the roof of a tower
 	# tools/dungeon-sites : the entrances of the dungeons of a world
-	add_executable(sad_dungeon_sites ${GAME_ROOT_DIR}/tests/dungeon/Sites.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	add_executable(sad_dungeon_sites ${GAME_ROOT_DIR}/tests/dungeon/Sites.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Hooks/ScriptHooks.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 	target_include_directories(sad_dungeon_sites PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_dungeon_sites PRIVATE cxx_std_17)
-	target_link_libraries(sad_dungeon_sites skabase Threads::Threads)
+	target_link_libraries(sad_dungeon_sites skalang_std skalang_bytecode_interpreter skalang_bytecode_generator skalang skalog skabase Threads::Threads)
 	target_compile_definitions(sad_dungeon_sites PRIVATE SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")
 
 	# tools/border-lab : the borders of the painted world (World/Borders), without the game

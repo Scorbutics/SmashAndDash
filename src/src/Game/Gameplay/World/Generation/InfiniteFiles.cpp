@@ -137,12 +137,11 @@ void worldgen::InfiniteWriter::prepare() {
 	if (const auto plan = borders::LoadOrFit(m_folder, *m_plain)) {
 		m_world->setStart(plan->village);
 		m_borders = std::make_unique<borders::Borders>(*plan, m_seed);
-		// (The variants of the biomes in the lands : worldgen::LandNames in the order of borders::Land, the paper none)
-		static_assert(static_cast<int>(borders::Land::Beyond) == LandCount - 1 && static_cast<int>(borders::Land::Pinceaux) == 0, "LandNames : the order of borders::Land");
+		// (The variants of the biomes in the lands : by the numbers of borders::Land, the paper none)
 		if (BiomeKinds().hasVariants()) {
 			m_world->setLands([edges = m_borders.get()](int x, int y) {
 				const auto land = edges->landAt(x, y);
-				return land == borders::Land::Paper ? -1 : static_cast<int>(land);
+				return land == borders::PaperLand() ? -1 : static_cast<int>(land);
 			});
 		}
 	}
@@ -310,7 +309,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	// Its small dungeons (the lands : two each, Places::smalls), their place cleared the same way
 	if (m_borders != nullptr) {
 		auto cleared = false;
-		for (auto land = 0; land < borders::Lands; land++) {
+		for (auto land = 0; land < borders::LandCount(); land++) {
 			for (auto which = 0; which < 2; which++) {
 				const auto& small = m_places.smalls(*m_world)[static_cast<std::size_t>(land)][static_cast<std::size_t>(which)];
 				if (!dungeon::Places::SmallBuilt(land, which) || !small || RegionOf(small->entrance.first, small->entrance.second) != Cell2{ rx, ry }) {
@@ -346,9 +345,9 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 		// The ice cave of a massif of the Beyond : its crevasse in the snow near its summit, in the region of its top
-		if (m_places.peakAt(*m_world, rx, ry) == static_cast<int>(borders::Land::Beyond)) {
+		if (m_places.peakAt(*m_world, rx, ry) == static_cast<int>(borders::Beyond())) {
 			if (const auto top = m_places.summitOf(*m_world, rx, ry); top && RegionOf(top->first, top->second) == Cell2{ rx, ry }) {
-				const auto snowy = [this](int x, int y) { return m_borders->landAt(x, y) == borders::Land::Beyond && m_borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper; };
+				const auto snowy = [this](int x, int y) { return m_borders->landAt(x, y) == borders::Beyond() && m_borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper; };
 				// (Below it, else beside it, above it, nearer : the first open ground of its region)
 				for (const auto& [dx, dy] : { Block{ 0, 20 }, Block{ 20, 0 }, Block{ -20, 0 }, Block{ 0, -20 }, Block{ 0, 10 }, Block{ 10, 0 }, Block{ -10, 0 }, Block{ 0, -10 } }) {
 					const auto near = Block{ top->first + dx, top->second + dy };
@@ -366,10 +365,10 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 		// Its neutral structures : open ground near their place (a structure, the way around it), in the region, the nearest first ; the lands'
-		// and the valley's (land borders::Lands : borders::Land::Valley)
-		for (auto land = 0; land <= borders::Lands; land++) {
+		// and the valley's (land borders::LandCount() : borders::Valley())
+		for (auto land = 0; land <= borders::LandCount(); land++) {
 			for (auto k = 0; k < dungeon::Places::Neutrals; k++) {
-				const auto& place = land < borders::Lands ? m_places.neutrals(*m_world)[static_cast<std::size_t>(land)][static_cast<std::size_t>(k)]
+				const auto& place = land < borders::LandCount() ? m_places.neutrals(*m_world)[static_cast<std::size_t>(land)][static_cast<std::size_t>(k)]
 					: m_places.valleyNeutrals(*m_world)[static_cast<std::size_t>(k)];
 				if (!place || RegionOf(place->first, place->second) != Cell2{ rx, ry }) {
 					continue;
@@ -418,7 +417,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		// The way up a peak : on its ground alone, by walks and climbs (its stairs iced), what stands there cut along it (Generation/Climb WayUp)
 		if (m_places.peakAt(*m_world, rx, ry) >= 0) {
 			const auto& stairs = built->world->terrain().stairs();
-			const auto big = m_places.peakAt(*m_world, rx, ry) == static_cast<int>(borders::Land::Beyond);
+			const auto big = m_places.peakAt(*m_world, rx, ry) == static_cast<int>(borders::Beyond());
 			for (const auto& [x, y] : WayUp(built->world->terrain(), rx, ry, *m_places.summitOf(*m_world, rx, ry), [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; }, big ? BigClimbMargin : ClimbMargin)) {
 				for (const auto& [dx, dy] : { Block{ 0, 0 }, Block{ 1, 0 }, Block{ -1, 0 }, Block{ 0, 1 }, Block{ 0, -1 } }) {
 					clear.emplace_back(x + dx, y + dy);
@@ -459,7 +458,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	// walking)
 	for (const auto& [land, k, at] : built->neutrals) {
 		// (The valley's third : its lookout tower, w_tour_<x>_<y>)
-		const auto file = land == borders::Lands && k == 2 ? "w_tour_" + std::to_string(at.first) + "_" + std::to_string(at.second)
+		const auto file = land == borders::LandCount() && k == 2 ? "w_tour_" + std::to_string(at.first) + "_" + std::to_string(at.second)
 			: (k == 0 ? "w_poste_" : k == 1 ? "w_campement_" : "w_chateau_") + std::to_string(land);
 		auto landmark = std::ofstream{ (fs::path{ m_folder } / (file + ".landmark")).string() };
 		landmark << at.first << " " << at.second << "\n";
@@ -483,7 +482,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				"atelier", false, false, m_data->corr, m_folder);
 		};
 		// (In the small dungeon of the valley when there is one : its light leads to its door, Graphic/GUI/Landmarks ; else its room outdoors)
-		const auto valley = std::find_if(built->smalls.begin(), built->smalls.end(), [](const dungeon::Site& small) { return small.place.small == dungeon::ValleySmall; });
+		const auto valley = std::find_if(built->smalls.begin(), built->smalls.end(), [](const dungeon::Site& small) { return small.place.small == dungeon::ValleySmall(); });
 		if (valley != built->smalls.end()) {
 			auto landmark = std::ofstream{ (fs::path{ m_folder } / (dungeon::CroquisMap(0) + ".landmark")).string() };
 			landmark << valley->x << " " << valley->y << "\n";
@@ -528,7 +527,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 					continue;
 				}
 				const auto land = m_borders->landAt(x, y);
-				if (land == borders::Land::Valley || land == borders::Land::Paper || m_borders->blankAt(x, y) || m_borders->paperAt(x + 0.5, y + 0.5) > -(AwayFromPaper + 4.) || busy(x, y)) {
+if (land == borders::Valley() || land == borders::PaperLand() || m_borders->blankAt(x, y) || m_borders->paperAt(x + 0.5, y + 0.5) > -(AwayFromPaper + 4.) || busy(x, y)) {
 					continue;
 				}
 				auto open = true;
@@ -581,7 +580,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 					continue;
 				}
 				const auto land = m_borders->landAt(x, y);
-				if (land == borders::Land::Valley || land == borders::Land::Paper || m_borders->blankAt(x, y) || m_borders->paperAt(x + 0.5, y + 0.5) > -(AwayFromPaper + 4.)) {
+				if (land == borders::Valley() || land == borders::PaperLand() || m_borders->blankAt(x, y) || m_borders->paperAt(x + 0.5, y + 0.5) > -(AwayFromPaper + 4.)) {
 					continue;
 				}
 				const auto near = [x = x, y = y](const Block& b, const int d) { return std::abs(b.first - x) < d && std::abs(b.second - y) < d; };
@@ -633,7 +632,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 					continue;
 				}
 				const auto land = m_borders->landAt(x, y);
-				if (land == borders::Land::Valley || land == borders::Land::Paper || m_borders->blankAt(x, y) || m_borders->paperAt(x + 0.5, y + 0.5) > -(AwayFromPaper + 4.)) {
+				if (land == borders::Valley() || land == borders::PaperLand() || m_borders->blankAt(x, y) || m_borders->paperAt(x + 0.5, y + 0.5) > -(AwayFromPaper + 4.)) {
 					continue;
 				}
 				for (auto up = 2; up <= 5; up++) {
@@ -677,7 +676,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			};
 			const auto allowed = [&](const int x, const int y) {
 				const auto land = m_borders->landAt(x, y);
-				return land != borders::Land::Valley && land != borders::Land::Paper && !m_borders->blankAt(x, y) && m_borders->paperAt(x + 0.5, y + 0.5) < -(AwayFromPaper + 6.)
+return land != borders::Valley() && land != borders::PaperLand() && !m_borders->blankAt(x, y) && m_borders->paperAt(x + 0.5, y + 0.5) < -(AwayFromPaper + 6.)
 					&& FloorMod(x, Chunk) >= 4 && FloorMod(x, Chunk) <= Chunk - 5 && FloorMod(y, Chunk) >= 4 && FloorMod(y, Chunk) <= Chunk - 5;
 			};
 			const auto open = [&](const int x, const int y) {
@@ -753,7 +752,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			asked.ry = ry;
 			asked.seed = m_seed;
 			const auto middle = m_borders->landAt(rx * Region + Region / 2, ry * Region + Region / 2);
-			asked.land = middle == borders::Land::Paper ? "paper" : LandNames[static_cast<std::size_t>(middle)];
+			asked.land = LandName(static_cast<int>(middle));
 			for (auto j = 0; j < RegionChunks; j++) {
 				for (auto i = 0; i < RegionChunks; i++) {
 					asked.kinds.emplace_back(BiomeKinds()[m_world->biome((rx * RegionChunks + i) * Chunk + Chunk / 2, (ry * RegionChunks + j) * Chunk + Chunk / 2)].name);
@@ -765,7 +764,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 			const auto fits = [&](const int x, const int y, const bool open) {
 				const auto land = m_borders->landAt(x, y);
-				if (RegionOf(x, y) != Cell2{ rx, ry } || land == borders::Land::Paper || m_borders->blankAt(x, y) || m_borders->paperAt(x + 0.5, y + 0.5) > -(AwayFromPaper + 2.)
+				if (RegionOf(x, y) != Cell2{ rx, ry } || land == borders::PaperLand() || m_borders->blankAt(x, y) || m_borders->paperAt(x + 0.5, y + 0.5) > -(AwayFromPaper + 2.)
 					|| FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4) {
 					return false;
 				}
@@ -824,7 +823,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				}
 			}
 		}
-		const auto big = land == static_cast<int>(borders::Land::Beyond);
+		const auto big = land == static_cast<int>(borders::Beyond());
 		if (const auto summit = own ? SummitOf(*built->world, rx, ry, top, [&](int x, int y) { return stairs.count({ x, y }) > 0; }, big ? BigClimbMargin : ClimbMargin) : std::nullopt) {
 			if (FloorMod(summit->at.first, Chunk) >= 2 && FloorMod(summit->at.first, Chunk) <= Chunk - 3) {
 				built->summit = std::pair{ summit->at, land };
@@ -884,7 +883,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 				auto words = std::istringstream{ line };
 				auto x = 0, y = 0;
 				const auto bx = cx * Chunk, by = cy * Chunk;
-				if (words >> x >> y && m_borders->landAt(bx + x, by + y) == borders::Land::Paper && m_borders->crossingAt(bx + x, by + y) < 0) {
+				if (words >> x >> y && m_borders->landAt(bx + x, by + y) == borders::PaperLand() && m_borders->crossingAt(bx + x, by + y) < 0) {
 					dropped++;
 					continue;
 				}
@@ -1012,7 +1011,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		}
 		const auto name = mapnames::Chunk(cx, cy);
 		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
-		const auto valley = land == borders::Lands;
+		const auto valley = land == borders::LandCount();
 		out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/" << (k == 0 ? "outpost" : k == 1 ? "camp" : "structure") << ".miniska, place, " << x << ", " << y << ", " << (k == 2 ? (valley ? "tour, " : "chateau, ") : "") << land;
 		if (k == 2) {
 			out << ", " << m_world->zoneLevel(cx, cy);

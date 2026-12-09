@@ -32,6 +32,7 @@
 #include "ScriptHooks.h"
 #include "std/module/math.h"
 #include "../Borders/Etudes.h"
+#include "../Borders/Lands.h"
 #include "../Chunks/ChunkGenerator.h"
 #include "Service/ScriptNameBuilder.h"
 #include "../Generation/Infinite.h"
@@ -103,6 +104,27 @@ namespace {
 			auto text = std::stringstream{};
 			text << type;
 			return text.str();
+		}
+
+		// (An int[] : its numbers)
+		static std::vector<int> Ints(const ska::NodeValue& value, const std::string& what) {
+			if (!value.is<ska::NodeValueArray>()) {
+				throw std::runtime_error{ what + " : not an int[]" };
+			}
+			auto out = std::vector<int>{};
+			for (const auto& item : *value.nodeval<ska::NodeValueArray>()) {
+				if (!item.is<ska::Integer>()) {
+					throw std::runtime_error{ what + " : not an int[]" };
+				}
+				out.push_back(static_cast<int>(item.nodeval<ska::Integer>()));
+			}
+			return out;
+		}
+		static int Int(const ska::NodeValue& value, const std::string& what) {
+			if (!value.is<ska::Integer>()) {
+				throw std::runtime_error{ what + " : not an int" };
+			}
+			return static_cast<int>(value.nodeval<ska::Integer>());
 		}
 
 		// (A string[] : its strings)
@@ -337,7 +359,36 @@ namespace {
 	};
 }
 
+std::vector<std::string> worldgen::ReadLandSetup() {
+	// (Data/World/lands.miniska without KEYS : the base's four)
+	auto errors = std::vector<std::string>{};
+	try {
+		auto scripts = BareScripts{};
+		const auto path = std::string{ "./Data/World/lands.miniska" };
+		const auto index = scripts.compile(path);
+		if (!index || !scripts.typeOf(*index, "KEYS")) {
+			return errors;
+		}
+		auto setup = borders::LandSetup{};
+		setup.keys = BareScripts::Strings(scripts.value(*index, "KEYS"), "KEYS");
+		setup.seasons = BareScripts::Ints(scripts.value(*index, "SEASONS"), "SEASONS");
+		setup.around = BareScripts::Ints(scripts.value(*index, "AROUND"), "AROUND");
+		setup.like = BareScripts::Ints(scripts.value(*index, "LIKE"), "LIKE");
+		setup.sea = BareScripts::Int(scripts.value(*index, "SEA"), "SEA");
+		setup.home = BareScripts::Int(scripts.value(*index, "HOME"), "HOME");
+		errors = borders::SetLandSetup(std::move(setup));
+	} catch (const std::exception& e) {
+		errors.push_back(e.what());
+	}
+	for (auto& error : errors) {
+		error = "Data/World/lands.miniska : " + error + " (the base's four lands kept)";
+		std::fprintf(stderr, "%s\n", error.c_str());
+	}
+	return errors;
+}
+
 void worldgen::UseScriptHooks() {
+	ReadLandSetup();
 	SetRegionHooks([] { return std::make_unique<ScriptHooks>(); });
 	borders::SetEtudeRules([] { return std::make_unique<ScriptEtudes>(); });
 }

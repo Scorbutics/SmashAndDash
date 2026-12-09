@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <tuple>
+#include "../Borders/Lands.h"
 #include "../Generation/Noise.h"
 #include "../Generation/Region.h"
 
@@ -97,8 +98,25 @@ std::string dungeon::CroquisMap(const int id) {
 	return id == 0 ? std::string{ "w_croquis" } : "w_croquis_" + S(id);
 }
 
-const dungeon::CroquisPlan& dungeon::CroquisPlanOf(const int id) {
-	return Plans()[static_cast<std::size_t>(id)];
+dungeon::CroquisPlan dungeon::CroquisPlanOf(const int id) {
+	if (id == 0) {
+		return Plans()[0];
+	}
+	// (A land : the room of the base faction it borrows from, the tint of the next land around the valley)
+	const auto land = id - 1;
+	auto plan = Plans()[static_cast<std::size_t>(1 + borders::Like(land))];
+	plan.teaches = CroquisTeaches(land);
+	return plan;
+}
+
+int dungeon::CroquisTeaches(const int land) {
+	const auto n = borders::LandCount();
+	for (auto k = 0; k < n; k++) {
+		if (static_cast<int>(borders::Around(k)) == land) {
+			return borders::SeasonOf(borders::Around((k + 1) % n));
+		}
+	}
+	return -1;
 }
 
 dungeon::Floor dungeon::CroquisRoom(const int id, const std::string& outMap, const int outX, const int outY) {

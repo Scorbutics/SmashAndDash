@@ -31,14 +31,20 @@
 #include "Game/Gameplay/World/Generation/Climb.h"
 #include "Game/Gameplay/World/Dungeon/Moat.h"
 #include "Game/Gameplay/World/Dungeon/Catalog.h"
+#include <cctype>
 #include <deque>
 #include <fstream>
 
 namespace {
 	using borders::Land;
-	const char* LandName(const int land) {
-		static const char* names[] = { "Pinceaux", "Racines", "Forges", "Marees", "Valley", "Beyond", "Paper" };
-		return names[land];
+	std::string LandName(const int land) {
+		if (land >= borders::LandCount()) {
+			static const char* others[] = { "Valley", "Beyond", "Paper" };
+			return others[land - borders::LandCount()];
+		}
+		auto name = borders::Lands().keys[static_cast<std::size_t>(land)];
+		name[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(name[0])));
+		return name;
 	}
 
 	struct World {
@@ -67,7 +73,7 @@ namespace {
 		out.plan = b.plan();
 		const auto places = dungeon::Places{ world, &b };
 		const auto& smalls = places.smalls(world);
-		for (auto l = 0; l < borders::Lands; l++) {
+		for (auto l = 0; l < borders::LandCount(); l++) {
 			for (std::size_t i = 0; i < 2; i++) {
 				const auto& s = smalls[static_cast<std::size_t>(l)][i];
 				if (!s) {
@@ -78,7 +84,7 @@ namespace {
 				if (detail) {
 					out.smalls += std::string{ "  " } + LandName(l) + " " + std::to_string(i) + " : " + std::to_string(s->entrance.first) + " " + std::to_string(s->entrance.second)
 						+ " (region " + std::to_string(region.first) + " " + std::to_string(region.second) + "), theme " + LandName(s->theme) + ", gives "
-						+ route::Name(route::SmallAbility[static_cast<std::size_t>(l)][i]) + "\n";
+						+ route::Name(route::SmallAbilityOf(l, static_cast<int>(i))) + "\n";
 				}
 				if (s->theme == l || b.landAt(s->entrance.first, s->entrance.second) != static_cast<Land>(l)) {
 					out.problems += std::string{ " small dungeon " } + std::to_string(i) + " of the " + LandName(l) + " misplaced;";
@@ -91,7 +97,7 @@ namespace {
 		}
 		// (The neutral structures : an old outpost and a painter's camp in each land)
 		const auto& neutrals = places.neutrals(world);
-		for (auto l = 0; l < borders::Lands; l++) {
+		for (auto l = 0; l < borders::LandCount(); l++) {
 			for (std::size_t k = 0; k < dungeon::Places::Neutrals; k++) {
 				const auto& n = neutrals[static_cast<std::size_t>(l)][k];
 				const auto* what = k == 0 ? "outpost" : k == 1 ? "camp" : "castle";
@@ -114,7 +120,7 @@ namespace {
 		}
 		// (The peaks : one in each land)
 		const auto& peaks = places.peaks(world);
-		for (auto l = 0; l < borders::Lands; l++) {
+		for (auto l = 0; l < borders::LandCount(); l++) {
 			const auto& p = peaks[static_cast<std::size_t>(l)];
 			if (!p) {
 				out.problems += std::string{ " no peak in the " } + LandName(l) + ";";
@@ -136,11 +142,12 @@ namespace {
 				out.smalls += "  the peak of the Beyond of the square of the start : " + std::to_string(near->first) + " " + std::to_string(near->second) + "\n";
 			}
 		}
-		if (places.masterpieces().size() != 3) {
-			out.problems += " " + std::to_string(places.masterpieces().size()) + " masterpieces placed of 3;";
+		const auto masterpieces = static_cast<std::size_t>(borders::LandCount() - 1);
+		if (places.masterpieces().size() != masterpieces) {
+			out.problems += " " + std::to_string(places.masterpieces().size()) + " masterpieces placed of " + std::to_string(masterpieces) + ";";
 		}
 		const auto r = route::Of(b.plan(), route::Rules{});
-		for (auto f = 0; f < borders::Lands; f++) {
+		for (auto f = 0; f < borders::LandCount(); f++) {
 			const auto walk = route::Solve(r, f);
 			for (const auto& [id, why] : walk.unreached) {
 				out.problems += std::string{ " from the " } + LandName(f) + ", " + id + " never (" + why + ");";
@@ -163,7 +170,7 @@ namespace {
 		const auto places = dungeon::Places{ world, &b };
 		std::printf("world %lld, start %d %d\nsmall dungeons, neutral structures :\n%s", static_cast<long long>(seed), plan->start.first, plan->start.second, judged.smalls.c_str());
 		for (const auto& [region, faction] : places.masterpieces()) {
-			std::printf("  masterpiece of the %s : region %d %d\n", LandName(faction), region.first, region.second);
+			std::printf("  masterpiece of the %s : region %d %d\n", LandName(faction).c_str(), region.first, region.second);
 		}
 		auto rules = route::Rules{};
 		rules.smallDungeons = rules.croquisInside = !today;
@@ -172,9 +179,9 @@ namespace {
 		for (const auto& g : r.goals) {
 			words[g.id] = g.words;
 		}
-		for (auto f = 0; f < borders::Lands; f++) {
+		for (auto f = 0; f < borders::LandCount(); f++) {
 			const auto walk = route::Solve(r, f);
-			std::printf("from the %s (%zu rounds) :\n", LandName(f), walk.rounds.size());
+			std::printf("from the %s (%zu rounds) :\n", LandName(f).c_str(), walk.rounds.size());
 			for (std::size_t n = 0; n < walk.rounds.size(); n++) {
 				auto line = std::string{};
 				for (const auto& id : walk.rounds[n]) {
@@ -275,7 +282,7 @@ namespace {
 		infinite.setMoats([&plain, &places](int rx, int ry) { return dungeon::MoatOf(plain, places, rx, ry); });
 		infinite.setPeaks([&plain, &places](int rx, int ry) { return places.peakOf(plain, rx, ry); });
 		auto top = std::optional<worldgen::Block>{};
-		for (auto l = 0; l < borders::Lands; l++) {
+		for (auto l = 0; l < borders::LandCount(); l++) {
 			if (which == LandName(l)) {
 				top = places.peaks(plain)[static_cast<std::size_t>(l)];
 			}
@@ -391,7 +398,7 @@ namespace {
 					infinite.setMoats([&plain, &places](int rx, int ry) { return dungeon::MoatOf(plain, places, rx, ry); });
 					infinite.setPeaks([&plain, &places](int rx, int ry) { return places.peakOf(plain, rx, ry); });
 					auto tops = std::vector<std::pair<std::string, worldgen::Block>>{};
-					for (auto l = 0; l < borders::Lands; l++) {
+					for (auto l = 0; l < borders::LandCount(); l++) {
 						if (const auto& p = places.peaks(plain)[static_cast<std::size_t>(l)]) {
 							tops.emplace_back(LandName(l), *p);
 						}
@@ -447,7 +454,7 @@ namespace {
 		const auto places = dungeon::Places{ plain, &b };
 		const auto catalog = dungeon::LoadCatalog(SAD_DUNGEONS);
 		const auto start = plan->start;
-		for (auto l = 0; l < borders::Lands; l++) {
+		for (auto l = 0; l < borders::LandCount(); l++) {
 			for (auto w = 0; w < 2; w++) {
 				const auto& s = places.smalls(plain)[static_cast<std::size_t>(l)][static_cast<std::size_t>(w)];
 				if (!s) {
@@ -461,7 +468,7 @@ namespace {
 				const auto layout = dungeon::GenerateSmall(theme, static_cast<std::uint64_t>(seed) * 1000003ULL + static_cast<std::uint64_t>(l) * 7919ULL + static_cast<std::uint64_t>(w) * 104729ULL + 17ULL);
 				const auto boss = dungeon::BossOf(theme, layout.seed);
 				const auto fought = std::max(1, level + 5 - 6);
-				std::printf("%s %d (%s) : %d blocks from the start, zone %d, its guardian %d level %d, fought at %d (a champion)\n", LandName(l), w, theme.kind.c_str(),
+				std::printf("%s %d (%s) : %d blocks from the start, zone %d, its guardian %d level %d, fought at %d (a champion)\n", LandName(l).c_str(), w, theme.kind.c_str(),
 					static_cast<int>(std::hypot(s->entrance.first - start.first, s->entrance.second - start.second)), level, boss.species, fought, fought + 8);
 			}
 		}
@@ -503,8 +510,6 @@ namespace {
 
 int main(int argc, char** argv) {
 	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
-	// (The rules of the Etudes, their pairs : their scripts, Data/World/etudes, from the folder of the game)
-	worldgen::UseScriptHooks();
 	// (SAD_PACKS : their world, laid over the data as the game lays them : their biomes move the lands, the places ; from the folder of the game)
 	if (std::getenv("SAD_PACKS") != nullptr && mode != "test") {
 		auto errors = std::vector<std::string>{};
@@ -512,6 +517,10 @@ int main(int argc, char** argv) {
 		for (const auto& error : errors) {
 			std::fprintf(stderr, "%s\n", error.c_str());
 		}
+	}
+	// (The rules of the Etudes, their pairs, the lands : their scripts, Data/World, from the folder of the game ; the packs laid first)
+	worldgen::UseScriptHooks();
+	if (std::getenv("SAD_PACKS") != nullptr && mode != "test") {
 		worldgen::UseBiomes("./Data/World/biomes.ini");
 	}
 	if ((mode == "check" || mode == "test") && argc >= 4) {

@@ -5,6 +5,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "../Borders/Lands.h"
 
 // The plan of a dungeon (plain C++, no engine : ctest -R sad_dungeon, tools/dungeon), a pure function of its seed : rooms on
 // the cells of a few floors, tied by doors. Some doors are locked ; what opens one is always reached before it :
@@ -63,8 +64,9 @@ namespace dungeon {
 		int below = 0;
 	};
 
+	// The base factions and their kinds (0 .. 3 the base's lands, 4 the tower : a land of a pack borrows the kind of one, borders::Like)
 	constexpr int Factions = 5;
-	// The kind of the theme of a faction : the workshop, the tree, the forge, the sea cave, the tower
+	// The kind of the theme of a base faction : the workshop, the tree, the forge, the sea cave, the tower
 	const char* KindOf(int faction);
 
 	// What a theme asks for : its types of obstacles, its size ; its content is data (Catalog.h)
@@ -90,7 +92,8 @@ namespace dungeon {
 		std::string kind;
 		// Another chipset than its kind's (Resources/Dungeon/<chipset>.png ; the ice cave : the frozen lake's), empty : its kind's
 		std::string chipset;
-		// Its faction (Levels/faction.miniska) : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees ; 4 : the tower, nobody's
+		// Its faction (Levels/faction.miniska) : a land (the base's 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees), borders::Tower()
+		// (the base's 4) : the tower, nobody's. In the Catalog : the base faction (KindOf) ; Catalog::of : the faction asked for
 		int faction = 1;
 		// The species of the nest of each type
 		std::map<std::string, int> nests;
@@ -133,7 +136,7 @@ namespace dungeon {
 	bool IsAbility(const std::string& obstacle);
 	// Who clears an obstacle : the type of its nest ("" : nobody needed)
 	std::string HelperOf(const std::string& obstacle);
-	// The faction of a region (the same as Levels/faction.miniska factionOf)
+	// The faction of a region (a land : the same as Levels/faction.miniska factionOf)
 	int FactionOf(int rx, int ry);
 
 	Guardian ChampionOf(const Theme& theme, std::uint64_t seed);

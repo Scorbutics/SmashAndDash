@@ -7,7 +7,7 @@
 #include "../Generation/Infinite.h"
 
 // Where the dungeons are (World/Dungeon/DungeonFiles SiteOf, the moats, the ford of the first cave) : in the painted world (World/Borders),
-// the valley has the Tree (the region of the start : SiteOf), each land but the Racines its masterpiece (the Tree is theirs : the Pinceaux
+// the valley has the Tree (the region of the start : SiteOf), each land but the home land (borders::HomeLand, the base's Racines) its masterpiece (the Tree is theirs : the Pinceaux
 // the workshop, the Forges the forge, the Marees the grotto), in a region of that land ; nothing else there. The Beyond, a world without
 // borders : the regions drawn from their square (Chosen, FactionOf), the towers (Tower). Plain C++.
 namespace dungeon {
@@ -16,7 +16,7 @@ namespace dungeon {
 		// No borders : the regions drawn, everywhere
 		Places() = default;
 		Places(worldgen::Infinite& plain, const borders::Borders* borders);
-		// The kind of the dungeon of a region (the faction of its theme : 0 to 3, 4 the tower), none ; "home" : the region of the start (its
+		// The kind of the dungeon of a region (its faction : a land 0 .. N - 1, borders::Tower() the tower), none ; "home" : the region of the start (its
 		// Tree is SiteOf's, none here)
 		std::optional<int> at(worldgen::Infinite& plain, int rx, int ry, std::pair<int, int> home) const;
 		// The land a masterpiece stands in (its entrance only there), none : any
@@ -37,27 +37,27 @@ namespace dungeon {
 		// one of a place of its own (the lake, the white tower, a masterpiece) ; its middle, none
 		std::optional<worldgen::Block> hole(worldgen::Infinite& plain, int rx, int ry) const;
 		// The small dungeons of the lands (the design : docs, "Inside a land") : two in each land, each in the part of the land along one of
-		// its neighbours (its theme the neighbour's : "theme", a land 0 .. 3), their entrance on dry ground away from the paper, out of the
+		// its neighbours (its theme the neighbour's : "theme", a land), their entrance on dry ground away from the paper, out of the
 		// region of the start and of the masterpiece ; none : no room there. Drawn the first time they are asked for
 		struct Small {
 			worldgen::Block entrance;
 			int theme = 0;
 		};
-		const std::array<std::array<std::optional<Small>, 2>, borders::Lands>& smalls(worldgen::Infinite& plain) const;
+		const std::array<std::array<std::optional<Small>, 2>, borders::MaxLands>& smalls(worldgen::Infinite& plain) const;
 		// The neutral structures of the lands (the design, "Neutral structures") : in each land an old outpost (0 : near its way out to the
 		// Beyond, a little inside), a painter's camp (1 : in the middle of the land) and an abandoned castle (2 : toward its outer edge, off its
 		// middle), on dry ground away from the paper, out of the region of the start and of the masterpiece, away from the small dungeons and each
 		// other ; none : no room. Their place, the block their site is looked for near
 		static constexpr int Neutrals = 3;
-		const std::array<std::array<std::optional<worldgen::Block>, Neutrals>, borders::Lands>& neutrals(worldgen::Infinite& plain) const;
+		const std::array<std::array<std::optional<worldgen::Block>, Neutrals>, borders::MaxLands>& neutrals(worldgen::Infinite& plain) const;
 		// Those of the valley (no lock : nothing is known yet) : an old outpost inside from its nearest way out (its map : the stones of its ways
 		// out), a painter's camp across the valley, a lookout tower to the side (Levels/structure.miniska tour, open : the view), away from the
-		// village of the start ; the Places' land of the valley is borders::Land::Valley (4)
+		// village of the start ; the Places' land of the valley is borders::Valley() (the base's 4)
 		const std::array<std::optional<worldgen::Block>, Neutrals>& valleyNeutrals(worldgen::Infinite& plain) const;
 		// The peaks (the design, "The peaks") : in each land the region of its highest ground (dry, away from the paper ; not the region of the
 		// start nor of the masterpiece) : always in winter (WorldStreamer::regionSeason), its slopes
 		// climbed with the crampons only, the palette not refilled there (WorldState::onPeak) ; its summit (the highest of its samples), none
-		const std::array<std::optional<worldgen::Block>, borders::Lands>& peaks(worldgen::Infinite& plain) const;
+		const std::array<std::optional<worldgen::Block>, borders::MaxLands>& peaks(worldgen::Infinite& plain) const;
 		// The peaks of the Beyond : one at most in each square of BeyondPeaks x BeyondPeaks regions, its highest ground (dry, away from the paper ;
 		// not the region of a place of its own : the lake, the white tower) ; its summit, none
 		static constexpr int BeyondPeaks = 6;
@@ -66,7 +66,7 @@ namespace dungeon {
 		static constexpr int BeyondRise = 8, BeyondRing = 24, BeyondReach = BeyondRise * BeyondRing, BeyondZone = 10;
 		// (Their eternal snow, its radius : a land's peak its top, the Beyond's a massif)
 		static constexpr int LandSnow = 42, BeyondSnow = 120;
-		// Whose peak this region is part of : a land (0 .. 3 : its own region), the Beyond (borders::Land::Beyond : every region of the Beyond
+		// Whose peak this region is part of : a land (its own region), the Beyond (borders::Beyond() : every region of the Beyond
 		// within BeyondReach of its summit, an end-game zone), -1 : none ; its summit (the highest of its samples)
 		int peakAt(worldgen::Infinite& plain, int rx, int ry) const;
 		// A block joined to the edge of its region by land (samples 4 blocks apart, well out of the water) : not an island nor a headland the sea cuts
@@ -88,10 +88,10 @@ namespace dungeon {
 		std::optional<worldgen::Block> m_white;
 		std::pair<int, int> m_home{};
 		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_holes;
-		mutable std::optional<std::array<std::array<std::optional<Small>, 2>, borders::Lands>> m_smalls;
-		mutable std::optional<std::array<std::array<std::optional<worldgen::Block>, Neutrals>, borders::Lands>> m_neutrals;
+		mutable std::optional<std::array<std::array<std::optional<Small>, 2>, borders::MaxLands>> m_smalls;
+		mutable std::optional<std::array<std::array<std::optional<worldgen::Block>, Neutrals>, borders::MaxLands>> m_neutrals;
 		mutable std::optional<std::array<std::optional<worldgen::Block>, Neutrals>> m_valleyNeutrals;
-		mutable std::optional<std::array<std::optional<worldgen::Block>, borders::Lands>> m_peaks;
+		mutable std::optional<std::array<std::optional<worldgen::Block>, borders::MaxLands>> m_peaks;
 		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_beyondPeaks;
 		// (The summit of the Beyond's peak a region is part of)
 		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_beyondOf;
