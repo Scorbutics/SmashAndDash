@@ -21,14 +21,33 @@ def option(name, default):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
 
 
-def put(kind, seed, level, world):
+def site(g):
+    """Where its tree stands : the open field of the spots (tools/spots.py), else the nearest block around it whose door is walked to, the
+    world as it is (a pack's is not the base's : the field of the spots may be by the water there). The player is warped beside it."""
+    cx, cy = (int(v) for v in PLACE[0][2:].split("_"))
+    px, py = cx * 40 + PLACE[1], cy * 40 + PLACE[2]
+    g.warp(PLACE[0], PLACE[1], PLACE[2] + 3)
+    g.wait(600)
+    for r in range(0, 9):
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if max(abs(dx), abs(dy)) != r:
+                    continue
+                x, y = px + dx * 2, py + dy * 2
+                # (The tree, its door, the blocks before it : on the ground, walked to)
+                if all(g.eval(f"Dev.reply(Walker.way({x}, {y + k}))").startswith("way") for k in (0, 1, 2)):
+                    return f"w_{x // 40}_{y // 40}", x % 40, y % 40
+    raise Failure(f"no open block around {px} {py} to put a dungeon")
+
+
+def put(kind, seed, level, world, place=PLACE):
     """Its first floor, its entrance, how many floors."""
     exe = next(p for p in (f"{ROOT}/build/bin/sad_dungeon_put", f"{ROOT}/build/tmp/sad_dungeon_put") if os.path.exists(p))
     # (A name of its own each time : the variables of a game kept warm)
     ident = f"w_{kind}_petit_{int(time.time() * 10) % 1000000}{seed}" if "--small" in sys.argv else f"w_{kind}_{int(time.time() * 10) % 1000000}_{seed}"
     for d in glob.glob(f"{world}/w_{kind}_*_{seed}_*"):
         subprocess.run(["rm", "-rf", d])
-    out = subprocess.run([exe, str(KINDS[kind]), str(seed), str(level), ident, PLACE[0], str(PLACE[1]), str(PLACE[2]), f"{ROOT}/Resources/Chipsets/corr.png", world],
+    out = subprocess.run([exe, str(KINDS[kind]), str(seed), str(level), ident, place[0], str(place[1]), str(place[2]), f"{ROOT}/Resources/Chipsets/corr.png", world],
                          capture_output=True, text=True, cwd=ROOT)
     if out.returncode:
         raise Failure(f"sad_dungeon_put : {out.stderr}")
@@ -97,10 +116,22 @@ def main():
             break
         g.press("Return", 3) if g.talking() else g.wait(500)
     world = f"{g.folder}/Saves/save1/World"
-    floor, x, y, floors = put(kind, int(seed or 1), int(option("--level", 30)), world)
+    # (The trees of the dungeons put before in this game : removed, a new one is put where they stand, its door behind theirs)
+    record = f"{g.folder}/dungeon-put.txt"
+    # (Their chunk loaded : the characters of a chunk away are kept aside, back with it)
+    g.warp(PLACE[0], PLACE[1], PLACE[2] + 3)
+    g.wait(600)
+    for old in open(record).read().split() if os.path.exists(record) else []:
+        g.eval(f'e = Engine.entity("{old}_entrance_0")\nif Engine.exists(e)\nCharacter.remove(e)\nend\nDev.reply("")')
+        if os.path.exists(f"{world}/{old}.landmark"):
+            os.remove(f"{world}/{old}.landmark")
+    place = site(g)
+    floor, x, y, floors = put(kind, int(seed or 1), int(option("--level", 30)), world, place)
     # (Its entrance outside, as the generator puts it)
     bx, by = (int(v) for v in open(f"{world}/{floor[:-2]}.landmark").read().split())
-    g.warp(*PLACE[:1], PLACE[1], PLACE[2] + 2)
+    with open(record, "a") as out:
+        out.write(floor[:-2] + "\n")
+    g.warp(*place[:1], place[1], place[2] + 2)
     g.eval(f'e = Engine.entity("{floor[:-2]}_entrance_0")\nif Engine.exists(e)\nCharacter.remove(e)\nend\nDev.reply("")')
     small = ', "2"' if "--small" in sys.argv else ""
     g.eval(f'Engine.script("./Levels/dungeon.miniska", ["place", "entrance", "{bx}", "{by}", "{floor[:-2]}", "0", "{floor}", "{x}", "{y}", "{KINDS[kind]}"{small}])\nDev.reply("")')

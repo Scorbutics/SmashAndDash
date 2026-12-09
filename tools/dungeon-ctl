@@ -47,6 +47,8 @@ def side(dungeon, step):
 def at(game, dungeon, step, level=None):
     if step not in dungeon.ORDER:
         raise Failure(f"no step {step} : {' '.join(dungeon.ORDER)}")
+    # (A fight a chromis of the floor started, its messages : over first, the keys of the step would go to them)
+    settle(game)
     k = dungeon.ORDER.index(step)
     wanted = {}
     for s in dungeon.ORDER[k:]:
@@ -77,10 +79,13 @@ def at(game, dungeon, step, level=None):
     chunk, x, y = dungeon.chunk()
     # Each floor as these variables want it : its things placed again (they are kept once loaded), the old ones removed
     things = {"entrance": None, "exit": None}.get(step, dungeon.steps.get(step))
+    # (Outdoors, the dice of the step : no wild chromis to charge the player in front of the tree, none coming ; indoors the game's, its nests)
+    game.eval('Map.quiet(false)\nDev.reply("")')
     if step == "entrance":
         game.warp(chunk, x, y + 3)
         # (A chunk just loaded : its events place the tree in the next steps)
         game.wait(1200)
+        scene(game)
         in_front(game, chunk, x, y, "W", 2)
         game.press("W", 14)
         game.wait(250)
@@ -89,6 +94,7 @@ def at(game, dungeon, step, level=None):
         # (Past the tree first, as a player : what stands there is then there when it comes out)
         game.warp(chunk, x, y + 2)
         game.wait(600)
+        scene(game)
         floor, wx, wy, _ = next(w for w in dungeon.ways if not w[3][0].startswith(dungeon.id))
         refresh(game, dungeon, floor)
         game.warp(floor, wx, wy - 2)
@@ -97,6 +103,24 @@ def at(game, dungeon, step, level=None):
     thing = things[0] if isinstance(things, list) else things
     refresh(game, dungeon, thing.floor)
     in_front(game, thing.floor, thing.x, thing.y, side(dungeon, step))
+    # (A room that closes on the player the first time : its chromis come, fought, then its loot told ; in front of the thing again after)
+    for _ in range(3):
+        game.wait(600)
+        if not game.talking() and not game.fighting():
+            return
+        settle(game)
+        in_front(game, thing.floor, thing.x, thing.y, side(dungeon, step))
+
+
+def scene(game, seed=7):
+    """Nothing wild around nor coming, the dice given (Map.scene : once the player is free)."""
+    for _ in range(60):
+        settle(game)
+        if game.eval(f"(Map.scene({seed}): string)") == "true":
+            game.eval('Map.quiet(true)\nDev.reply("")')
+            return
+        game.wait(250)
+    raise Failure("the player is not free")
 
 
 def refresh(game, dungeon, floor):
@@ -134,6 +158,7 @@ def settle(game, limit=240):
 
 
 def use(game):
+    settle(game)
     game.press("Return", 4)
     game.wait(300)
     settle(game)
@@ -142,7 +167,8 @@ def use(game):
 def play(game, dungeon, step, level):
     at(game, dungeon, step, level)
     if step == "entrance":
-        game.press("Return", 4)
+        # (The walker to its door, from where it can : the block before it may be water, a pack's world is not the base's)
+        game.eval(f"Dev.reply(Walker.use({dungeon.x}, {dungeon.y}, -1))", timeout=100)
         for _ in range(40):
             game.wait(250)
             if game.where()[2].startswith(dungeon.id):
@@ -244,6 +270,9 @@ def main():
             return 2
     finally:
         game.speed(1)
+        # (The wild chromis come again once the steps are played ; "at" leaves its scene for the "use" that follows)
+        if command in ("step", "all"):
+            game.eval('Map.quiet(false)\nDev.reply("")')
     return 0
 
 
