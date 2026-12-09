@@ -13,8 +13,8 @@ HINTS = ["des moustaches, et quelque chose qui brille au front", "quelqu'un d'as
 # Lent for the first fight, and the wild one met then
 Lent = 16
 FirstWild = 19
-# The lines whose first stage is never in a group, never met by chance (its id at most this one : the starters of the games)
-StarterLast = 9
+# The lines of the starters of the games : always alone, never in a group (Data/Battle/encounters.miniska pack)
+STARTER_LINES = [1, 2, 3, 4, 5, 6, 7, 8, 9]
 
 # --- The factions (Levels/faction.miniska) : who fights for them, by strength ---
 FACTION_CHAMPIONS = [[16, 17, 18], [43, 44, 45], [74, 75, 76], [60, 61, 62]]
@@ -50,6 +50,15 @@ MOONLIT_HIGH = [35, 36, 43]
 BURROWERS = [98, 99]
 # Out of the open sea when nothing else can come
 Splasher = 129
+# How each one arrives (Data/Battle/encounters.miniska arrival) : flying in, out of a hideout, of the tall grass, of the water onto
+# the shore, swimming, from behind a rock, down from a tree ; the others walk in
+ARRIVE_FLY = [16, 17, 18, 21, 22]
+ARRIVE_HIDEOUT = [19, 20]
+ARRIVE_GRASS = [1]
+ARRIVE_WATER = [7, 98, 99]
+ARRIVE_SWIM = [72, 73, 120, 129, 130]
+ARRIVE_ROCK = [4]
+ARRIVE_TREE = [10]
 
 # --- The lairs of the world (Levels/lair.miniska : the world generator gives the kind of the place and a pick) ---
 # By kind : 0 meadow, 1 autumn, 2 snow, 3 desert, 4 ocean (one that lives out of the water too : a lair is on dry ground)

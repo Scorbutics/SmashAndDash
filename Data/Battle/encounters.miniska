@@ -75,22 +75,30 @@ end
 # trunk), "grass" (out of tall grass), "water" (out of the water), "swim" (it surfaces in the water and stays there : the
 # sea, met surfing), "rock" (from behind a rock), "tree" (down from the
 # leaves of a tree, on a silk thread), "walk" (it appears out of the screen). The flights and the hideouts :
-# Data/Battle/arrivals.miniska. The birds fly : Roucool (16), Roucoups (17), Roucarnage (18), Piafabec (21), Rapasdepic
-# (22) ; the rats hide : Rattata (19), Rattatac (20).
-# Bulbizarre (1) in the tall grass, Carapuce (7) in the water, Salameche (4) behind the rocks, Chenipan (10) in the trees.
-# The sea : Tentacool (72), Tentacruel (73), Magicarpe (129), Leviator (130), Stari (120) swim ; Krabby (98), Krabboss
-# (99) come out of the water onto the beach.
+# Data/Battle/arrivals.miniska. Who arrives how : the roles ARRIVE_* (Data/Roster/roles.miniska, a pack its own).
 arrival = function(monster: int) : string do
-	return match monster
-		when 16, 17, 18, 21, 22 then "fly"
-		when 19, 20 then "hideout"
-		when 1 then "grass"
-		when 7, 98, 99 then "water"
-		when 72, 73, 120, 129, 130 then "swim"
-		when 4 then "rock"
-		when 10 then "tree"
-		else "walk"
+	if Roles.ARRIVE_FLY.contains(monster)
+		return "fly"
 	end
+	if Roles.ARRIVE_HIDEOUT.contains(monster)
+		return "hideout"
+	end
+	if Roles.ARRIVE_GRASS.contains(monster)
+		return "grass"
+	end
+	if Roles.ARRIVE_WATER.contains(monster)
+		return "water"
+	end
+	if Roles.ARRIVE_SWIM.contains(monster)
+		return "swim"
+	end
+	if Roles.ARRIVE_ROCK.contains(monster)
+		return "rock"
+	end
+	if Roles.ARRIVE_TREE.contains(monster)
+		return "tree"
+	end
+	return "walk"
 end
 
 # How often a species is met, from its capture rate (Data/Monsters [Description] capture_rate, 3 .. 255) : it multiplies its
@@ -322,7 +330,7 @@ end
 pack = function(monster: int, zone: int, teamLevel: int, roll: int, roll2: int) : int do
 	kind = arrival(monster)
 	# (A starter is always alone)
-	if kind == "fly" || kind == "swim" || kind == "water" || monster <= Roles.StarterLast
+	if kind == "fly" || kind == "swim" || kind == "water" || Roles.STARTER_LINES.contains(monster)
 		return 0
 	end
 	chance = Math.clamp(4 + zone / 2, 4, 35)

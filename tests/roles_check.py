@@ -20,7 +20,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROLES = "Data/Roster/roles.miniska"
 # The values that are not species
-NOT_SPECIES = {"StarterLast", "HINTS", "CARNET_NAMES", "CARNET_KEYS"}
+NOT_SPECIES = {"HINTS", "CARNET_NAMES", "CARNET_KEYS"}
 
 
 def find(path, layers):
