@@ -239,6 +239,10 @@ void ChunkEntities::placeTraps(const std::string& name) {
 
 void ChunkEntities::restore(const chunks::EntityRecord& e, ska::Point<int> block) {
 	if (e.kind == chunks::EntityRecord::Kind::Wild) {
+		// (A species no pack played has : left out, WildSpawner::Known)
+		if (!WildSpawner::Known(e.monster)) {
+			return;
+		}
 		// (a swimmer back in its water : it stays there, as a chromis on land stays on land)
 		if (!m_worldState.freeBlock(block.x, block.y, m_worldState.waterBlock(block.x, block.y)) && !m_worldState.waterBlock(block.x, block.y)) {
 			const auto blockSize = static_cast<int>(m_worldState.getWorld().getBlockSize());

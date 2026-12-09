@@ -120,6 +120,14 @@ ska::EntityId WildSpawner::arrivalDrawing(const int monster, ArrivalComponent ar
 	return entity;
 }
 
+bool WildSpawner::Known(const int monster) {
+	if (ska::Assets::exists("./Data/Monsters/" + std::to_string(monster) + ".ini")) {
+		return true;
+	}
+	SLOG_STATIC(ska::LogLevel::Error, WildSpawner) << "Wild chromis " << monster << " : no data for it (Data/Monsters), not placed";
+	return false;
+}
+
 ska::EntityId WildSpawner::createWild(const int monster, const int level, const int pathType, const std::string& bearing, const ska::Point<int> block, const std::optional<int> stay) {
 	const auto blockSize = m_state.getWorld().getBlockSize();
 	auto mob = CustomEntityManager::createMovingCharacterNG(m_state.entities(), m_state.getSpace(), block, monster, blockSize);
@@ -297,6 +305,9 @@ bool WildSpawner::emerge(const int monster, const int level, const std::string& 
 }
 
 bool WildSpawner::land(const int monster, const int level, const std::string& attitude, const ska::Point<int> block, const int stay) {
+	if (!Known(monster)) {
+		return false;
+	}
 	const auto player = m_state.playerPosition();
 	if (!player.has_value()) {
 		return false;
@@ -323,6 +334,9 @@ bool WildSpawner::land(const int monster, const int level, const std::string& at
 }
 
 bool WildSpawner::spawnOne(const int idMob, const int zoneLevel, const int pathType, const ska::Point<int> near, const float angle, const unsigned int rmin, const unsigned int rmax, const std::vector<unsigned int>& idBlocks, const std::string& forcedGrade) {
+	if (!Known(idMob)) {
+		return false;
+	}
 	const auto blockSize = static_cast<int>(m_state.getWorld().getBlockSize());
 	// Its grade (an alpha, rarely : Mobs/Grade.h), the levels it adds ; how it arrives (Data/Battle/encounters.miniska) ;
 	// its attitude towards the player, its grade after it ("aggressive:alpha" : the arrival keeps it)
@@ -372,6 +386,9 @@ bool WildSpawner::spawnOne(const int idMob, const int zoneLevel, const int pathT
 }
 
 bool WildSpawner::spawnPack(const int idMob, const int zoneLevel, const int size, const ska::Point<int> near, const float angle, const unsigned int rmin, const unsigned int rmax, const std::vector<unsigned int>& idBlocks) {
+	if (!Known(idMob)) {
+		return false;
+	}
 	// The leader walks in (out of the screen), its members around it ; all of them wander (on a leash : the members) and
 	// share its attitude
 	const auto leaderLevel = std::min(100, zoneLevel + m_state.getBattleRules().gradeLevel(GradeName(Grade::Leader)));
@@ -466,6 +483,9 @@ bool WildSpawner::walkInAt(const int idMob, const int level, const int pathType,
 }
 
 void WildSpawner::ambush(const int monster, const int level, const std::string& grade, const std::string& attitude, const ska::Point<int> block) {
+	if (!Known(monster)) {
+		return;
+	}
 	m_guardsToPlace.push_back({ monster, level, grade, block, attitude });
 }
 
@@ -514,6 +534,9 @@ bool WildSpawner::shore(const ska::Point<int> block) {
 }
 
 bool WildSpawner::spawnWild(const int monster, const int level, const std::string& grade) {
+	if (!Known(monster)) {
+		return false;
+	}
 	const auto* trainer = m_state.getEntityLocator().getEntityId(SCRIPT_ENTITY_TRAINER);
 	if (trainer == nullptr || !m_state.entities().hasComponent<ska::PositionComponent>(*trainer)) {
 		return false;
@@ -524,6 +547,9 @@ bool WildSpawner::spawnWild(const int monster, const int level, const std::strin
 }
 
 bool WildSpawner::spawnWildNow(const int monster, const int level, const std::string& grade) {
+	if (!Known(monster)) {
+		return false;
+	}
 	const auto player = m_state.playerPosition();
 	if (!player.has_value()) {
 		return false;
@@ -629,6 +655,9 @@ std::vector<std::pair<int, int>> WildSpawner::cast(const ska::Point<int> block, 
 }
 
 void WildSpawner::guard(const int monster, const int level, const std::string& grade, const ska::Point<int> block, const std::string& lair) {
+	if (!Known(monster)) {
+		return;
+	}
 	// Asked by a script : the rules cannot be called while it runs, the next frame places it
 	m_guardsToPlace.push_back({ monster, level, grade, block, "passive", lair });
 }

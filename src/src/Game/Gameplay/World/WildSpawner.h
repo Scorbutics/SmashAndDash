@@ -37,6 +37,9 @@ public:
 	// A wild chromis on a block of the map, with its attitude ("aggressive", "fearful", "passive"), its walk (pathType 1 :
 	// it wanders), how long it stays before it flies away (a bird)
 	ska::EntityId createWild(int monster, int level, int pathType, const std::string& attitude, ska::Point<int> block, std::optional<int> stay);
+	// Has this species its data (Data/Monsters/<id>.ini, the packs played) ; none : said, and nothing comes (a world, a save, a script
+	// of a pack no longer played : never the game stopped)
+	static bool Known(int monster);
 	// A wild chromis arrives near the player at the next step, as the rules want it (flying in, out of a hideout, walking
 	// in : Battle.spawnWild). grade : its grade ("alpha"...), "" : rolled as for any wild chromis. False : no player
 	bool spawnWild(int monster, int level, const std::string& grade = "");
