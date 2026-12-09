@@ -101,7 +101,7 @@ namespace worldgen {
 		double weight(int x, int y, Kind kind) const { return m_weights[index(x, y) * m_kinds + static_cast<std::size_t>(kind)]; }
 		std::size_t kinds() const { return m_kinds; }
 		// The mix of the biomes at a corner of the blocks (i, j : 0 .. width, 0 .. height) : MixSteps shares
-		const std::array<std::uint8_t, BiomeCount>& corner(int i, int j) const { return m_corners[static_cast<std::size_t>(j - m_y0) * static_cast<std::size_t>(m_width + 1) + static_cast<std::size_t>(i - m_x0)]; }
+		const Corner& corner(int i, int j) const { return m_corners[static_cast<std::size_t>(j - m_y0) * static_cast<std::size_t>(m_width + 1) + static_cast<std::size_t>(i - m_x0)]; }
 
 	private:
 		int m_maxLevel = 4;
@@ -127,6 +127,6 @@ namespace worldgen {
 		// The weights of the kinds of biomes, m_kinds a block
 		std::size_t m_kinds = BiomeCount;
 		std::vector<double> m_weights;
-		std::vector<std::array<std::uint8_t, BiomeCount>> m_corners;
+		std::vector<Corner> m_corners;
 	};
 }

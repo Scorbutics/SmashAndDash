@@ -235,17 +235,17 @@ void worldgen::RegionBuilder::biomeField(Infinite& world) {
 	p.m_corners.assign(static_cast<std::size_t>(W + 1) * static_cast<std::size_t>(H + 1), {});
 	for (auto j = 0; j <= H; j++) {
 		for (auto i = 0; i <= W; i++) {
-			auto acc = std::array<double, BiomeCount>{};
+			auto acc = std::array<double, MaxLooks>{};
 			for (const auto dx : { -1, 0 }) {
 				for (const auto dy : { -1, 0 }) {
 					const auto bx = std::min(W - 1, std::max(0, i + dx));
 					const auto by = std::min(H - 1, std::max(0, j + dy));
 					// (The weights of the kinds of a look summed, in the order of the kinds : the base's one each, as they were)
-					auto look = std::array<double, BiomeCount>{};
+					auto look = std::array<double, MaxLooks>{};
 					for (auto k = std::size_t{ 0 }; k < K; k++) {
-						look[static_cast<std::size_t>(kinds[static_cast<Kind>(k)].look)] += p.m_weights[(static_cast<std::size_t>(by) * static_cast<std::size_t>(W) + static_cast<std::size_t>(bx)) * K + k];
+						look[static_cast<std::size_t>(kinds[static_cast<Kind>(k)].drawn)] += p.m_weights[(static_cast<std::size_t>(by) * static_cast<std::size_t>(W) + static_cast<std::size_t>(bx)) * K + k];
 					}
-					for (auto k = 0; k < BiomeCount; k++) {
+					for (auto k = 0; k < MaxLooks; k++) {
 						acc[static_cast<std::size_t>(k)] += look[static_cast<std::size_t>(k)];
 					}
 				}
@@ -254,23 +254,27 @@ void worldgen::RegionBuilder::biomeField(Infinite& world) {
 			for (const auto a : acc) {
 				total += a;
 			}
-			auto raw = std::array<double, BiomeCount>{};
-			auto q = std::array<int, BiomeCount>{};
+			// (The largest remainders round up : a look absent never does, its remainder 0 and after the others)
+			auto raw = std::array<double, MaxLooks>{};
+			auto q = std::array<int, MaxLooks>{};
 			auto sum = 0;
-			for (auto k = 0; k < BiomeCount; k++) {
+			for (auto k = 0; k < MaxLooks; k++) {
 				raw[static_cast<std::size_t>(k)] = acc[static_cast<std::size_t>(k)] / total * MixSteps;
 				q[static_cast<std::size_t>(k)] = static_cast<int>(raw[static_cast<std::size_t>(k)]);
 				sum += q[static_cast<std::size_t>(k)];
 			}
-			auto order = std::array<int, BiomeCount>{ 0, 1, 2, 3 };
+			auto order = std::array<int, MaxLooks>{};
+			for (auto k = 0; k < MaxLooks; k++) {
+				order[static_cast<std::size_t>(k)] = k;
+			}
 			std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
 				return -(raw[static_cast<std::size_t>(a)] - q[static_cast<std::size_t>(a)]) < -(raw[static_cast<std::size_t>(b)] - q[static_cast<std::size_t>(b)]);
 			});
-			for (auto k = 0; k < MixSteps - sum && k < BiomeCount; k++) {
+			for (auto k = 0; k < MixSteps - sum && k < MaxLooks; k++) {
 				q[static_cast<std::size_t>(order[static_cast<std::size_t>(k)])]++;
 			}
 			auto& c = p.m_corners[static_cast<std::size_t>(j) * static_cast<std::size_t>(W + 1) + static_cast<std::size_t>(i)];
-			for (auto k = 0; k < BiomeCount; k++) {
+			for (auto k = 0; k < MaxLooks; k++) {
 				c[static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(q[static_cast<std::size_t>(k)]);
 			}
 		}

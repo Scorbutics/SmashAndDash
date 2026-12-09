@@ -104,6 +104,8 @@ def use_mix(a, b, t):
 # replace the voxel drawings of their biome, tile by tile as they are made (tools/worldgen/paint.sh)
 PAINTED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Resources", "Worldgen", "painted")
 _PAINTED = {}
+# The folder of the painted tiles of a biome in place of PAINTED/<biome> (tools/worldgen/atlas.py --look : the tiles of a look of a pack)
+PAINTED_DIRS = {}
 
 
 def painted(name):
@@ -111,7 +113,7 @@ def painted(name):
     palette is a mix of biomes : the voxel drawing)."""
     if PAL != biome_palette(BIOME):
         return None
-    path = os.path.join(PAINTED, BIOME, name + ".png")
+    path = os.path.join(PAINTED_DIRS.get(BIOME, os.path.join(PAINTED, BIOME)), name + ".png")
     if path not in _PAINTED:
         _PAINTED[path] = Image.open(path).convert("RGBA") if os.path.exists(path) else None
     image = _PAINTED[path]

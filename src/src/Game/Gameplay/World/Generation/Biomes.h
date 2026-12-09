@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -12,6 +13,12 @@
 namespace worldgen {
 	using Kind = std::uint8_t;
 	constexpr int MaxKinds = 32;
+	// The looks the tiles are drawn in : the drawn biomes (Biome, 0 .. 3 : the atlas), then the looks of the packs (4 .. : their painted
+	// tiles, Resources/Worldgen/looks/<name>.png, a tile they do not paint drawn as their biome)
+	using Look = int;
+	constexpr int MaxLooks = 8;
+	// The looks at a corner of the blocks : MixSteps shares of each
+	using Corner = std::array<std::uint8_t, MaxLooks>;
 
 	// The vegetation of a biome : how much forest, grove, lone trees, tall grass, boulders (NATURE)
 	struct Nature {
@@ -20,7 +27,12 @@ namespace worldgen {
 
 	struct BiomeKind {
 		std::string name;
+		// The drawn biome it is (its tiles, its wild chromis when it has none of its own, its lairs)
 		Biome look = Biome::Meadow;
+		// Its own look : the painted tiles of Resources/Worldgen/looks/<tiles>.png (tools/worldgen/look.sh) ; empty : its biome's
+		std::string tiles;
+		// The look its tiles are drawn in (Biomes::Parse : its biome, or one of the looks of the packs)
+		Look drawn = 0;
 		// Its place in the table of the climate : tried by "order", the smallest first (the file's order between equal ones) ; "climate" :
 		// its temperature and humidity (their ranks, 0 .. 1) above (">") and at most ("<=") : t>0.78, h>0.55 t<=0.5 ; empty : any ; never
 		int order = 100;
@@ -55,8 +67,15 @@ namespace worldgen {
 		Kind climate(double t, double h) const;
 		// The kinds sorted by their names (the ties : the first by name)
 		const std::vector<Kind>& byName() const { return m_byName; }
+		// The looks of the packs (BiomeCount + i), each with the drawn biome of a tile it does not paint
+		struct PackLook {
+			std::string name;
+			Biome like = Biome::Meadow;
+		};
+		const std::vector<PackLook>& looks() const { return m_looks; }
 
 	private:
+		std::vector<PackLook> m_looks;
 		std::vector<BiomeKind> m_kinds;
 		std::vector<Kind> m_table;
 		std::vector<Kind> m_byName;

@@ -152,10 +152,12 @@ worldgen::TileImage worldgen::Atlas::paintedCell(int cell) const {
 	return image;
 }
 
-std::optional<worldgen::TileImage> worldgen::Atlas::texture(const std::string& name, Biome biome) const {
-	const auto found = m_paintedRows.find({ static_cast<int>(biome), "texture " + name });
+std::optional<worldgen::TileImage> worldgen::Atlas::texture(const std::string& name, Look look) const {
+	const auto found = m_paintedRows.find({ look, "texture " + name });
 	if (found == m_paintedRows.end()) {
-		return std::nullopt;
+		// (A look of a pack without this ground : its biome's)
+		const auto like = m_likes.find(look);
+		return like != m_likes.end() ? texture(name, static_cast<Look>(like->second)) : std::nullopt;
 	}
 	return paintedCell(found->second);
 }
@@ -216,7 +218,7 @@ namespace {
 	}
 }
 
-std::optional<worldgen::TileImage> worldgen::Atlas::compose(const std::string& key, Biome biome) const {
+std::optional<worldgen::TileImage> worldgen::Atlas::compose(const std::string& key, Look look) const {
 	if (m_maskCells.empty() || key.rfind("('ground', ", 0) != 0 && key.rfind("('bank', ", 0) != 0) {
 		return std::nullopt;
 	}
@@ -259,7 +261,7 @@ std::optional<worldgen::TileImage> worldgen::Atlas::compose(const std::string& k
 	if (words[0] == "bank" && words.size() == 10) {
 		// worldgen.water_overlay : the bank, its darker rim, a line of foam on the water (the key colour : the water)
 		const auto& over = words[1];
-		auto ground = texture(TextureOf(over, 0), biome);
+		auto ground = texture(TextureOf(over, 0), look);
 		const auto m = maskOf(over == "pave", bitsOf(2));
 		if (!ground || !m) {
 			return std::nullopt;
@@ -293,12 +295,12 @@ std::optional<worldgen::TileImage> worldgen::Atlas::compose(const std::string& k
 	const auto plain = words.size() == 6;
 	const auto variant = plain ? std::stoi(words[5]) : 0;
 	const auto shade = plain ? words[4] == "True" : words[11] == "True";
-	auto out = texture(TextureOf(mat, variant), biome);
+	auto out = texture(TextureOf(mat, variant), look);
 	if (!out) {
 		return std::nullopt;
 	}
 	if (!plain) {
-		auto over = texture(TextureOf(words[2], variant), biome);
+		auto over = texture(TextureOf(words[2], variant), look);
 		const auto m = maskOf(mat == "pave", bitsOf(3));
 		if (!over || !m) {
 			return std::nullopt;
@@ -327,18 +329,54 @@ std::optional<worldgen::TileImage> worldgen::Atlas::compose(const std::string& k
 	return out;
 }
 
-std::vector<worldgen::TileImage> worldgen::Atlas::frames(const std::string& key, Biome biome) const {
+void worldgen::Atlas::addLook(const Look look, const Biome like, const RgbImage& painted, std::istream& index) {
+	if (look < BiomeCount || look >= MaxLooks || m_likes.count(look) > 0) {
+		throw std::runtime_error{ "worldgen : the look " + std::to_string(look) + " added twice, or not a look of a pack" };
+	}
+	if (m_painted.width == 0) {
+		throw std::runtime_error{ "worldgen : a look of a pack needs the painted tiles of the base (painted.png)" };
+	}
+	if (painted.width != m_painted.width || painted.height % TileSize != 0) {
+		throw std::runtime_error{ "worldgen : the tiles of a look are " + std::to_string(m_painted.width) + " pixels wide, cells of " + std::to_string(TileSize) };
+	}
+	// Its cells after the base's
+	const auto columns = m_painted.width / TileSize;
+	const auto first = (m_painted.height / TileSize) * columns;
+	auto line = std::string{};
+	auto last = -1;
+	while (std::getline(index, line)) {
+		if (line.empty()) {
+			continue;
+		}
+		// "<cell> <key>"
+		const auto space = line.find(' ');
+		if (space == std::string::npos) {
+			throw std::runtime_error{ "worldgen : the index of a look : \"<cell> <key>\" : " + line };
+		}
+		const auto cell = std::stoi(line.substr(0, space));
+		m_paintedRows[{ look, line.substr(space + 1) }] = first + cell;
+		last = std::max(last, cell);
+	}
+	if (last >= 0 && painted.height < (last / columns + 1) * TileSize) {
+		throw std::runtime_error{ "worldgen : the tiles of a look are smaller than their index" };
+	}
+	m_painted.rgb.insert(m_painted.rgb.end(), painted.rgb.begin(), painted.rgb.end());
+	m_painted.height += painted.height;
+	m_likes[look] = like;
+}
+
+std::vector<worldgen::TileImage> worldgen::Atlas::frames(const std::string& key, Look look) const {
 	const auto found = m_rows.find(key);
 	if (found == m_rows.end()) {
 		throw std::runtime_error{ "worldgen : the tile " + key + " is not in the atlas (tools/worldgen/atlas.py)" };
 	}
 	const auto [row, count] = found->second;
-	if (auto composed = compose(key, biome)) {
+	if (auto composed = compose(key, look)) {
 		return { std::move(*composed) };
 	}
 	auto out = std::vector<TileImage>(static_cast<std::size_t>(count));
-	// Painted in this biome : its pixels
-	const auto painted = m_paintedRows.find({ static_cast<int>(biome), key });
+	// Painted in this look : its pixels
+	const auto painted = m_paintedRows.find({ look, key });
 	if (painted != m_paintedRows.end()) {
 		// Its frames in the cells that follow the first one
 		const auto columns = m_painted.width / TileSize;
@@ -354,10 +392,18 @@ std::vector<worldgen::TileImage> worldgen::Atlas::frames(const std::string& key,
 		}
 		return out;
 	}
+	// A look of a pack : the tiles it does not paint, its biome's
+	const auto like = m_likes.find(look);
+	if (like != m_likes.end()) {
+		return frames(key, static_cast<Look>(like->second));
+	}
+	if (look < 0 || look >= BiomeCount) {
+		throw std::runtime_error{ "worldgen : no look " + std::to_string(look) + " (Resources/Worldgen/looks)" };
+	}
 	for (auto f = 0; f < count; f++) {
 		auto& image = out[static_cast<std::size_t>(f)];
 		image.rgb.resize(static_cast<std::size_t>(Voxels * Voxels * 3));
-		const auto x0 = (static_cast<int>(biome) * 4 + f) * Voxels;
+		const auto x0 = (look * 4 + f) * Voxels;
 		for (auto vy = 0; vy < Voxels; vy++) {
 			const auto* src = m_image.at(x0, row * Voxels + vy);
 			std::copy(src, src + Voxels * 3, image.rgb.begin() + vy * Voxels * 3);
@@ -366,10 +412,10 @@ std::vector<worldgen::TileImage> worldgen::Atlas::frames(const std::string& key,
 	return out;
 }
 
-const std::vector<worldgen::TileImage>& worldgen::TileImages::pure(TileId tile, Biome biome) {
-	auto found = m_pure.find({ tile, biome });
+const std::vector<worldgen::TileImage>& worldgen::TileImages::pure(TileId tile, Look look) {
+	auto found = m_pure.find({ tile, look });
 	if (found == m_pure.end()) {
-		found = m_pure.emplace(std::make_pair(tile, biome), m_atlas.frames(key(tile), biome)).first;
+		found = m_pure.emplace(std::make_pair(tile, look), m_atlas.frames(key(tile), look)).first;
 	}
 	return found->second;
 }
@@ -383,7 +429,7 @@ const std::vector<worldgen::TileImage>& worldgen::TileImages::frames(TileId tile
 	// each biome (PIL Image.composite : (out * (255 - mask) + in * mask) / 255, rounded as PIL does)
 	auto out = std::vector<TileImage>{};
 	auto total = std::array<double, 4>{};
-	for (auto k = 0; k < BiomeCount; k++) {
+	for (auto k = 0; k < MaxLooks; k++) {
 		auto w = std::array<double, 4>{};
 		auto any = false;
 		for (auto i = 0u; i < 4; i++) {
@@ -393,7 +439,7 @@ const std::vector<worldgen::TileImage>& worldgen::TileImages::frames(TileId tile
 		if (!any) {
 			continue;
 		}
-		const auto& images = pure(tile, static_cast<Biome>(k));
+		const auto& images = pure(tile, k);
 		if (out.empty()) {
 			out = images;
 			total = w;

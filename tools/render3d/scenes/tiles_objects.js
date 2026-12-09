@@ -15,7 +15,7 @@
 //   fountain_<c>_<r>_<f> (2 x 2, key), flowerbed_<c>_<f> (opaque, they tile)
 // A block is a world unit, its centre at (x, z) ; a voxel of the drawings is 1/16 of it. A point at the height h is drawn
 // 0.8 h higher on the screen than its ground point.
-import { TONES, MATERIALS } from "./tones.js";
+import { tonesOf, MATERIALS } from "./tones.js";
 
 const OBLIQUE = 0.8;
 const U = 1 / 16;
@@ -35,9 +35,8 @@ const LEAF = ["#86c22c", "#6fb03a"];
 
 export function build(THREE, S, options = {}) {
 	const biome = options.biome ?? "meadow";
-	const tones = TONES[biome];
-	if (!tones) throw new Error(`tiles_objects : no biome ${biome}`);
-	const M = { ...MATERIALS, flower: BLOOM[biome] };
+	const tones = tonesOf(options);
+	const M = { ...MATERIALS, flower: tones.bloom ?? BLOOM[options.tones ? tones.like ?? "meadow" : biome] };
 	const grass = tones.ground.grass;
 	const root = new THREE.Group();
 	const parts = {};

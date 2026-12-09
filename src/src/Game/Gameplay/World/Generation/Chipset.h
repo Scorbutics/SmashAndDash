@@ -22,8 +22,7 @@ namespace worldgen {
 	constexpr int ChipRows = 64;  // Resources/Chipsets/corr.png names 30 x 64 cells
 	constexpr int MaskCells = 4;  // the collision mask of a tile : 4 x 4 cells (tools/worldgen/tiles.py tile_mask)
 
-	// The biomes of the 4 corners of a block (NW NE SW SE) : MixSteps shares of each biome
-	using Corner = std::array<std::uint8_t, BiomeCount>;
+	// The looks of the 4 corners of a block (NW NE SW SE) : MixSteps shares of each look (Corner, Biomes.h)
 	using Mix = std::array<Corner, 4>;
 	Mix PureMix(Biome biome);
 
@@ -48,8 +47,11 @@ namespace worldgen {
 		// composed from the painted grounds ("texture <name>" in painted.txt), as tools/worldgen/tiles.py painted_ground and
 		// water_overlay do, bit for bit
 		Atlas(RgbImage image, std::istream& index, RgbImage painted, std::istream& paintedIndex, RgbImage masks, std::istream& masksIndex);
-		// The frames (1, or 4 for an animated tile) of a tile (its key, the name of an animated tile) in a biome
-		std::vector<TileImage> frames(const std::string& key, Biome biome) const;
+		// The painted tiles of a look of a pack (Resources/Worldgen/looks/<name>.png : cells of 48 px as painted.png, the same width ;
+		// <name>.txt "<cell> <key>", "texture <name>" its grounds) : the look BiomeCount + i, a tile it does not paint drawn as "like"
+		void addLook(Look look, Biome like, const RgbImage& painted, std::istream& index);
+		// The frames (1, or 4 for an animated tile) of a tile (its key, the name of an animated tile) in a look
+		std::vector<TileImage> frames(const std::string& key, Look look) const;
 		bool has(const std::string& key) const { return m_rows.count(key) > 0; }
 		// The depth of a tile (tools/worldgen/tiles.py tile_base : -1 flat, n a part of an object standing n blocks lower)
 		int base(const std::string& key) const;
@@ -60,9 +62,9 @@ namespace worldgen {
 	private:
 		// A painted cell (its first frame) as a tile
 		TileImage paintedCell(int cell) const;
-		std::optional<TileImage> texture(const std::string& name, Biome biome) const;
-		// A ground or a bank composed (none : not painted in this biome, or not such a key)
-		std::optional<TileImage> compose(const std::string& key, Biome biome) const;
+		std::optional<TileImage> texture(const std::string& name, Look look) const;
+		// A ground or a bank composed (none : not painted in this look, or not such a key)
+		std::optional<TileImage> compose(const std::string& key, Look look) const;
 
 		RgbImage m_image;
 		RgbImage m_edgeMasks;
@@ -72,7 +74,8 @@ namespace worldgen {
 		std::map<std::string, int> m_flags;
 		std::map<std::string, int> m_masks;
 		RgbImage m_painted;
-		std::map<std::pair<int, std::string>, int> m_paintedRows; // (biome, key) -> the cell of its first frame
+		std::map<std::pair<int, std::string>, int> m_paintedRows; // (look, key) -> the cell of its first frame
+		std::map<Look, Biome> m_likes; // the looks of the packs : the biome of the tiles they do not paint
 	};
 
 	// The frames of the tiles of a world in the mixes of the biomes (cached)
@@ -89,11 +92,11 @@ namespace worldgen {
 		// Walked on : no solid part
 		int mask(TileId tile) const { return walkable(tile) ? 0 : m_atlas.mask(key(tile)); }
 	private:
-		const std::vector<TileImage>& pure(TileId tile, Biome biome);
+		const std::vector<TileImage>& pure(TileId tile, Look look);
 
 		const Atlas& m_atlas;
 		const Tiles& m_tiles;
-		std::map<std::pair<TileId, Biome>, std::vector<TileImage>> m_pure;
+		std::map<std::pair<TileId, Look>, std::vector<TileImage>> m_pure;
 		std::map<std::pair<TileId, Mix>, std::vector<TileImage>> m_cache;
 	};
 

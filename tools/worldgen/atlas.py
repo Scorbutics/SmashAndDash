@@ -147,7 +147,55 @@ def is_painted(img):
     return img.tobytes() != voxels(img).resize((T, T), Image.NEAREST).tobytes()
 
 
+def look(name, like, rendered, out):
+    """The painted tiles of a look of a pack (tools/worldgen/look.sh) : the tiles rendered in its colours (rendered : a folder as
+    Resources/Worldgen/painted/<biome>), drawn as the biome "like" ; out/<name>.png (cells of 48 px, PAINTED_COLUMNS a row, as
+    painted.png) and out/<name>.txt, "<cell> <key>" a line. Only what it paints : the generator draws the rest as "like"."""
+    g.PAINTED_DIRS[like] = rendered
+    g.use_biome(like)
+    painted = []
+    for row, (key_name, frames, _, draw, key) in enumerate(entries_of()):
+        images = [draw(f) for f in range(frames)]
+        if any(is_painted(img) for img in images) and not (key is not None and composed(key)):
+            painted.append((key_name, [img.convert("RGB") for img in images]))
+    for t in TEXTURES:
+        image = g.painted(t)
+        if image is not None:
+            painted.append((f"texture {t}", [image.convert("RGB")]))
+    g.PAINTED_DIRS.pop(like)
+    g.use_biome("meadow")
+    if not painted:
+        raise SystemExit(f"atlas : no painted tile in {rendered}")
+    cells = sum(len(images) for _, images in painted)
+    sheet = Image.new("RGB", (PAINTED_COLUMNS * T, (cells + PAINTED_COLUMNS - 1) // PAINTED_COLUMNS * T), g.KEY)
+    lines, cell = [], 0
+    for key_name, images in painted:
+        lines.append(f"{cell} {key_name}\n")
+        for img in images:
+            sheet.paste(img, ((cell % PAINTED_COLUMNS) * T, (cell // PAINTED_COLUMNS) * T))
+            cell += 1
+    os.makedirs(out, exist_ok=True)
+    sheet.save(os.path.join(out, f"{name}.png"), optimize=True)
+    with open(os.path.join(out, f"{name}.txt"), "w") as f:
+        f.write("".join(lines))
+    print(f"{out}/{name}.png : {len(painted)} tiles painted, {cells} cells, the others drawn as {like}")
+
+
+def entries_of():
+    entries = [(name, 4, (w.tile_base(name), w.tile_flags(name), w.tile_mask(name, False)), lambda f, n=name: w.ANIMATED[n](f), None)
+               for name in w.ANIMATED]
+    for key, walkable in keys():
+        entries.append((repr(key), 1, (w.tile_base(key), w.tile_flags(key), w.tile_mask(key, False)),
+                        lambda f, k=key, wk=walkable: w.draw_key(k, wk), key))
+    return entries
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--look":
+        if len(sys.argv) != 6:
+            raise SystemExit("usage : atlas.py --look <name> <like> <rendered folder> <out folder>")
+        look(*sys.argv[2:6])
+        return
     folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "Resources", "Worldgen")
     entries = [(name, 4, (w.tile_base(name), w.tile_flags(name), w.tile_mask(name, False)), lambda f, n=name: w.ANIMATED[n](f), None)
                for name in w.ANIMATED]

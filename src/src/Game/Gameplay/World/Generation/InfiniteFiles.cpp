@@ -137,17 +137,7 @@ void worldgen::InfiniteWriter::prepare() {
 	}
 	data->shapes = Shapes::Parse(shapesFile);
 	data->templates = LoadRoomTemplates(root + "/rooms");
-	auto paintedIndex = ska::Assets::stream(root + "/painted.txt");
-	if (paintedIndex.good()) {
-		auto masksIndex = ska::Assets::stream(root + "/masks.txt");
-		if (masksIndex.good()) {
-			data->atlas = std::make_unique<Atlas>(ReadPng(root + "/tiles.png"), index, ReadPng(root + "/painted.png"), paintedIndex, ReadPng(root + "/masks.png"), masksIndex);
-		} else {
-			data->atlas = std::make_unique<Atlas>(ReadPng(root + "/tiles.png"), index, ReadPng(root + "/painted.png"), paintedIndex);
-		}
-	} else {
-		data->atlas = std::make_unique<Atlas>(ReadPng(root + "/tiles.png"), index);
-	}
+	data->atlas = LoadAtlas(root);
 	data->corr = ReadPng(m_resources.root + "/Chipsets/corr.png");
 	data->spawns = LoadSpawns(m_resources.spawns);
 	m_data = std::move(data);

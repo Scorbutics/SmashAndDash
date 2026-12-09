@@ -7,7 +7,7 @@
 //                its trunk in the middle column of the row 3, where the voxel tree stands (its collision mask)
 //   tall_<f>     the tall grass, 4 frames (the blades sway) : a tile that makes one field with its neighbours
 import { build as tree } from "./tree.js";
-import { TONES } from "./tones.js";
+import { tonesOf } from "./tones.js";
 
 const OBLIQUE = 0.8;
 
@@ -59,8 +59,7 @@ function tuft(THREE, S, tones, given = null, fold = 0.7) {
 
 export function build(THREE, S, options = {}) {
 	const root = new THREE.Group();
-	const tones = TONES[options.biome ?? "meadow"];
-	if (!tones) throw new Error(`tiles : no biome ${options.biome}`);
+	const tones = tonesOf(options);
 
 	// The tree : on its block (0, 0), its shadow on the grass around its foot
 	const treeGroup = new THREE.Group();

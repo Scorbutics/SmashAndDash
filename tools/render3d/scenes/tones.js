@@ -18,6 +18,20 @@ const TONES = {
 		ground: { grass: "#e6b672", path: "#c98a52", sand: "#f2dcae", pave: "#dccab0", joint: "#a08868", pebble: "#d0b898", rock: "#e2c6a2", stone: "#ccbea6" }, tuft: "#c08848" },
 };
 
+// The tones of a scene's options : its biome's ; a look of a pack (options.tones, the JSON of <pack>/tools/worldgen/looks/<name>.json,
+// tools/worldgen/look.sh) : its colours over the ones of the biome it is drawn as ("like"), its ground and its flowers ("bloom") too
+export function tonesOf(options = {}) {
+	if (!options.tones) {
+		const tones = TONES[options.biome ?? "meadow"];
+		if (!tones) throw new Error(`no biome ${options.biome}`);
+		return tones;
+	}
+	const own = JSON.parse(options.tones);
+	const base = TONES[own.like ?? "meadow"];
+	if (!base) throw new Error(`a look like no biome : ${own.like}`);
+	return { ...base, ...own, ground: { ...base.ground, ...(own.ground ?? {}) } };
+}
+
 // The materials that do not change with the biome (the buildings, the objects, the rooms) : light, base, deep
 export const MATERIALS = {
 	wood: ["#d9a56a", "#a8703f", "#6e4526"],

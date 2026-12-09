@@ -68,6 +68,8 @@ namespace {
 	void Set(worldgen::BiomeKind& kind, const std::string& key, const std::string& value) {
 		if (key == "look") {
 			kind.look = Look(value);
+		} else if (key == "tiles") {
+			kind.tiles = value;
 		} else if (key == "order") {
 			kind.order = static_cast<int>(Number(value));
 		} else if (key == "climate") {
@@ -161,6 +163,24 @@ worldgen::Biomes worldgen::Biomes::Parse(const std::string& text) {
 	}
 	if (out.m_kinds.empty()) {
 		throw std::runtime_error{ "biomes.ini : no biome" };
+	}
+	// The looks : its biome's, or one of the packs (BiomeCount on, in the order of the kinds ; two kinds may share one)
+	for (auto& kind : out.m_kinds) {
+		kind.drawn = static_cast<Look>(kind.look);
+		if (kind.tiles.empty()) {
+			continue;
+		}
+		auto found = std::find_if(out.m_looks.begin(), out.m_looks.end(), [&kind](const PackLook& l) { return l.name == kind.tiles; });
+		if (found == out.m_looks.end()) {
+			if (BiomeCount + static_cast<int>(out.m_looks.size()) >= MaxLooks) {
+				throw std::runtime_error{ "biomes.ini : more than " + std::to_string(MaxLooks - BiomeCount) + " looks of their own (tiles=)" };
+			}
+			out.m_looks.push_back({ kind.tiles, kind.look });
+			found = out.m_looks.end() - 1;
+		} else if (found->like != kind.look) {
+			throw std::runtime_error{ "biomes.ini : the look " + kind.tiles + " drawn as two biomes (" + kind.name + ")" };
+		}
+		kind.drawn = BiomeCount + static_cast<Look>(found - out.m_looks.begin());
 	}
 	for (auto k = 0; k < out.size(); k++) {
 		if (!out.m_kinds[static_cast<std::size_t>(k)].never) {

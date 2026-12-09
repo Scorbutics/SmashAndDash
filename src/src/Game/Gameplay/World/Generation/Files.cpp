@@ -50,6 +50,36 @@ worldgen::SpawnTable worldgen::LoadSpawns(const std::string& path) {
 	return table;
 }
 
+std::unique_ptr<worldgen::Atlas> worldgen::LoadAtlas(const std::string& folder) {
+	auto index = ska::Assets::stream(folder + "/tiles.txt");
+	if (!index) {
+		throw std::runtime_error{ "worldgen : no " + folder + "/tiles.txt" };
+	}
+	auto atlas = std::unique_ptr<Atlas>{};
+	// The painted tiles (tools/render3d), when there are
+	auto paintedIndex = ska::Assets::stream(folder + "/painted.txt");
+	if (paintedIndex.good()) {
+		auto masksIndex = ska::Assets::stream(folder + "/masks.txt");
+		if (masksIndex.good()) {
+			atlas = std::make_unique<Atlas>(ReadPng(folder + "/tiles.png"), index, ReadPng(folder + "/painted.png"), paintedIndex, ReadPng(folder + "/masks.png"), masksIndex);
+		} else {
+			atlas = std::make_unique<Atlas>(ReadPng(folder + "/tiles.png"), index, ReadPng(folder + "/painted.png"), paintedIndex);
+		}
+	} else {
+		atlas = std::make_unique<Atlas>(ReadPng(folder + "/tiles.png"), index);
+	}
+	const auto& looks = BiomeKinds().looks();
+	for (auto i = std::size_t{ 0 }; i < looks.size(); i++) {
+		const auto base = folder + "/looks/" + looks[i].name;
+		auto lookIndex = ska::Assets::stream(base + ".txt");
+		if (!lookIndex.good() || !ska::Assets::exists(base + ".png")) {
+			throw std::runtime_error{ "worldgen : the look " + looks[i].name + " of a biome (tiles=) : no " + base + ".png and .txt (tools/worldgen/look.sh)" };
+		}
+		atlas->addLook(BiomeCount + static_cast<Look>(i), looks[i].like, ReadPng(base + ".png"), lookIndex);
+	}
+	return atlas;
+}
+
 std::string worldgen::SpawnKind(const SpawnTable& table, const Kind kind) {
 	const auto& b = BiomeKinds()[kind];
 	return table.count(b.name) > 0 ? b.name : std::string{ BiomeName(b.look) };
@@ -375,18 +405,7 @@ bool worldgen::WorldWriter::step() {
 		}
 		s.shapes = Shapes::Parse(shapesFile);
 		s.templates = LoadRoomTemplates(data + "/rooms");
-		// The painted tiles (tools/render3d), when there are
-		auto paintedIndex = ska::Assets::stream(data + "/painted.txt");
-		if (paintedIndex.good()) {
-			auto masksIndex = ska::Assets::stream(data + "/masks.txt");
-			if (masksIndex.good()) {
-				s.atlas = std::make_unique<Atlas>(ReadPng(data + "/tiles.png"), index, ReadPng(data + "/painted.png"), paintedIndex, ReadPng(data + "/masks.png"), masksIndex);
-			} else {
-				s.atlas = std::make_unique<Atlas>(ReadPng(data + "/tiles.png"), index, ReadPng(data + "/painted.png"), paintedIndex);
-			}
-		} else {
-			s.atlas = std::make_unique<Atlas>(ReadPng(data + "/tiles.png"), index);
-		}
+		s.atlas = LoadAtlas(data);
 		s.corr = ReadPng(m_resources.root + "/Chipsets/corr.png");
 		s.spawns = LoadSpawns(m_resources.spawns);
 		PrepareFolder(m_folder);

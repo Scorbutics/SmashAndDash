@@ -45,6 +45,20 @@ namespace {
 			return *this;
 		}
 
+		// The looks of a corner : the drawn biomes', then the looks of the packs when there are (none : as the corners of 4 biomes were)
+		Sum& corner(const worldgen::Corner& c) {
+			auto used = std::size_t{ worldgen::BiomeCount };
+			for (auto k = used; k < c.size(); k++) {
+				if (c[k] != 0) {
+					used = c.size();
+				}
+			}
+			for (auto k = std::size_t{ 0 }; k < used; k++) {
+				m_data.push_back(c[k]);
+			}
+			return *this;
+		}
+
 		std::string str() const {
 			auto h = 0xcbf29ce484222325ULL;
 			for (const auto b : m_data) {
@@ -336,7 +350,7 @@ namespace {
 					weights.put<double>(plan.weight(x, y, static_cast<worldgen::Kind>(b)));
 				}
 				for (const auto& [i, j] : { std::pair<int, int>{ x, y }, { x + 1, y }, { x, y + 1 }, { x + 1, y + 1 } }) {
-					mixes.bytes(plan.corner(i, j));
+					mixes.corner(plan.corner(i, j));
 				}
 			}
 		}
@@ -697,7 +711,7 @@ namespace {
 					weights.put<double>(plan.weight(x, y, static_cast<worldgen::Kind>(b)));
 				}
 				for (const auto& corner : worldgen::BlockMix(plan, x, y)) {
-					mixes.bytes(corner);
+					mixes.corner(corner);
 				}
 			}
 		}

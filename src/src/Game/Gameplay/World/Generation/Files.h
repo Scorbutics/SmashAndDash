@@ -81,6 +81,9 @@ namespace worldgen {
 	using SpawnTable = std::map<std::string, std::vector<Spawn>>;
 	// The table of a spawns.txt ; an error : no file, a line that does not read, a kind of chunk without any
 	SpawnTable LoadSpawns(const std::string& path);
+	// The tiles of the generator (folder : Resources/Worldgen) : the atlas, its painted tiles and the masks of the grounds when there are,
+	// and the looks of the packs the biomes name (looks/<name>.png, .txt : BiomeKinds().looks())
+	std::unique_ptr<Atlas> LoadAtlas(const std::string& folder);
 
 	// Writes the world in folder (replaced) ; worldPath : the folder as the maps name it (the "file" of their chipset)
 	void WriteWorld(const World& world, TileImages& images, const RgbImage& corr, const SpawnTable& spawns, const std::string& tileScripts,

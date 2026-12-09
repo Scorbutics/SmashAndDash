@@ -4,6 +4,8 @@
 //       step blocks ; the sea blue, the base's kinds their colours, a pack's kinds others), the share of each kind ; 1 s
 //   sad_biome_lab test : the file read (its mistakes said with their line), the base's kinds as drawn, the table of the climate ; a pack's
 //       biome (tests/packs/sample : heath) found in worlds, the base's kinds kept (ctest sad_biomes)
+#include <set>
+#include <sstream>
 #include <array>
 #include <cstdio>
 #include <cstdlib>
@@ -13,6 +15,7 @@
 #include "Base/IO/Assets.h"
 #include "Core/Utils/Png.h"
 #include "Game/Gameplay/World/Generation/Biomes.h"
+#include "Game/Gameplay/World/Generation/Files.h"
 #include "Game/Gameplay/World/Generation/Infinite.h"
 #include "Game/Packs/Packs.h"
 
@@ -47,13 +50,14 @@ namespace {
 		return others[static_cast<std::size_t>(k) % others.size()];
 	}
 
-	int Draw(std::int64_t seed, int blocks, int step, const std::string& out) {
+	int Draw(std::int64_t seed, int blocks, int step, const std::string& out, const std::pair<int, int>* at) {
 		const auto& kinds = BiomeKinds();
 		auto world = Infinite{ seed };
 		const auto [i, j] = world.start();
 		const auto* v = world.village(i, j);
-		const auto cx = v != nullptr ? v->v.center.first : worldgen::Center;
-		const auto cy = v != nullptr ? v->v.center.second : worldgen::Center;
+		// (Around the first village of the generator, or a block given : the start of a game, w_253_247 in save1, is the one of its valley)
+		const auto cx = at != nullptr ? at->first : v != nullptr ? v->v.center.first : worldgen::Center;
+		const auto cy = at != nullptr ? at->second : v != nullptr ? v->v.center.second : worldgen::Center;
 		const auto n = blocks / step;
 		auto image = ska::png::RgbImage{ n, n };
 		auto count = std::map<std::string, int>{};
@@ -88,12 +92,12 @@ namespace {
 			}
 		}
 		ska::png::WriteFile(out, ska::png::EncodePng(image));
-		std::printf("%s : %d x %d blocks around the start (%d, %d), a pixel every %d\n", out.c_str(), blocks, blocks, cx, cy, step);
+		std::printf("%s : %d x %d blocks around (%d, %d), a pixel every %d\n", out.c_str(), blocks, blocks, cx, cy, step);
 		for (auto k = 0; k < kinds.size(); k++) {
 			const auto& b = kinds[static_cast<Kind>(k)];
 			const auto c = count[b.name];
 			const auto at = nearest.count(b.name) > 0 ? nearest[b.name].second : std::pair<int, int>{ -1, -1 };
-			std::printf("  %-10s look %-7s %5.1f %% of the land, the nearest at %d %d (w_%d_%d %d %d)\n", b.name.c_str(), BiomeName(b.look), land > 0 ? 100.0 * c / land : 0.0,
+			std::printf("  %-10s look %-7s%s %5.1f %% of the land, the nearest at %d %d (w_%d_%d %d %d)\n", b.name.c_str(), BiomeName(b.look), b.tiles.empty() ? "" : (" (its own : " + b.tiles + ")").c_str(), land > 0 ? 100.0 * c / land : 0.0,
 				at.first, at.second, at.first / Chunk, at.second / Chunk, at.first % Chunk, at.second % Chunk);
 		}
 		return 0;
@@ -106,6 +110,12 @@ namespace {
 		Expect(ErrorOf("[Biome a]\nclimate=t>0.5 x<3\n").find("biomes.ini:2") != std::string::npos, "a climate mistyped");
 		Expect(ErrorOf("look=meadow\n").find("biomes.ini:1") != std::string::npos, "a key before any biome");
 		Expect(ErrorOf("; nothing\n").find("no biome") != std::string::npos, "no biome");
+		Expect(ErrorOf("[Biome a]\nlook=meadow\ntiles=x\n[Biome b]\nlook=snow\ntiles=x\n").find("drawn as two biomes") != std::string::npos, "a look of a pack drawn as two biomes");
+		auto many = std::string{};
+		for (auto k = 0; k <= MaxLooks - BiomeCount; k++) {
+			many += "[Biome b" + std::to_string(k) + "]\ntiles=t" + std::to_string(k) + "\n";
+		}
+		Expect(ErrorOf(many).find("looks of their own") != std::string::npos, "more looks of packs than the corners hold");
 		// The base : its kinds the drawn biomes, in their order ; its table of the climate
 		const auto& base = BiomeKinds();
 		Expect(base.size() == BiomeCount, "the base has the four drawn biomes");
@@ -117,6 +127,10 @@ namespace {
 		Expect(base[base.climate(0.5, 0.6)].name == "autumn", "wet : autumn");
 		Expect(base[base.climate(0.1, 0.1)].name == "meadow", "else : meadow");
 		Expect(base[base.climate(0.78, 0.2)].name == "meadow", "t>0.78 : above, not at");
+		Expect(base.looks().empty(), "the base : no look of a pack");
+		for (auto b = 0; b < base.size(); b++) {
+			Expect(base[static_cast<Kind>(b)].drawn == static_cast<Look>(base[static_cast<Kind>(b)].look), "the base's kinds drawn as their biome");
+		}
 		// A pack's biome over the base : the base's kinds kept, its own after them, met in worlds
 #ifndef _WIN32
 		setenv("SAD_PACKS", "tests/packs/sample", 1);
@@ -131,6 +145,39 @@ namespace {
 			Expect(over[static_cast<Kind>(b)].name == BiomeName(static_cast<Biome>(b)), "the base's kinds kept under a pack");
 		}
 		const auto heath = over.find("heath");
+		// Its own look : the fifth, its painted tiles over the meadow's ; what it does not paint (the villages), the meadow's
+		Expect(heath >= 0 && over[static_cast<Kind>(heath)].drawn == BiomeCount && over.looks().size() == 1 && over.looks()[0].name == "heath"
+			&& over.looks()[0].like == Biome::Meadow, "the heath drawn in its own look, the first of the packs, like a meadow");
+		const auto atlas = LoadAtlas("./Resources/Worldgen");
+		auto painted = std::set<std::string>{};
+		{
+			auto index = ska::Assets::stream("./Resources/Worldgen/looks/heath.txt");
+			auto line = std::string{};
+			while (std::getline(index, line)) {
+				painted.insert(line.substr(line.find(' ') + 1));
+			}
+		}
+		auto tiles = ska::Assets::stream("./Resources/Worldgen/tiles.txt");
+		auto line = std::string{};
+		auto own = 0, kept = 0, ground = 0;
+		while (std::getline(tiles, line)) {
+			auto words = std::istringstream{ line };
+			auto skip = std::string{};
+			words >> skip >> skip >> skip >> skip;
+			const auto key = line.substr(static_cast<std::size_t>(words.tellg()) + 1);
+			const auto same = atlas->frames(key, BiomeCount) == atlas->frames(key, static_cast<Look>(Biome::Meadow));
+			if (key.rfind("('ground', 'grass', None", 0) == 0) {
+				ground += same ? 0 : 1;
+			} else if (painted.count(key) > 0) {
+				own += same ? 0 : 1;
+			} else if (key.rfind("('ground'", 0) != 0 && key.rfind("('bank'", 0) != 0) {
+				kept += same ? 1 : -1000;
+			}
+		}
+		std::printf("  the heath's look : %d tiles painted, %d grounds composed, %d drawn as the meadow\n", own, ground, kept);
+		Expect(own > 100, "the heath's painted tiles its own (" + std::to_string(own) + ")");
+		Expect(ground > 0, "its grass composed from its own ground");
+		Expect(kept > 0, "the tiles it does not paint, the meadow's (" + std::to_string(kept) + ")");
 		auto met = 0;
 		for (auto seed = 1; seed <= 4; seed++) {
 			auto world = Infinite{ seed };
@@ -159,8 +206,9 @@ int main(int argc, char** argv) {
 		for (const auto& error : errors) {
 			std::fprintf(stderr, "%s\n", error.c_str());
 		}
-		return Draw(std::atoll(argv[2]), argc > 3 ? std::atoi(argv[3]) : 4096, argc > 4 ? std::atoi(argv[4]) : 8, argc > 5 ? argv[5] : "build/tmp/biomes.png");
+		const auto at = std::pair<int, int>{ argc > 7 ? std::atoi(argv[6]) : 0, argc > 7 ? std::atoi(argv[7]) : 0 };
+		return Draw(std::atoll(argv[2]), argc > 3 ? std::atoi(argv[3]) : 4096, argc > 4 ? std::atoi(argv[4]) : 8, argc > 5 ? argv[5] : "build/tmp/biomes.png", argc > 7 ? &at : nullptr);
 	}
-	std::fprintf(stderr, "sad_biome_lab draw <seed> [blocks] [step] [out.png] | test\n");
+	std::fprintf(stderr, "sad_biome_lab draw <seed> [blocks] [step] [out.png] [x y] | test\n");
 	return 2;
 }

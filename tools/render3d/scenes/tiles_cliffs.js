@@ -8,7 +8,7 @@
 // under it (1.3125 blocks of screen : a height of 1.64 in the oblique projection, 0.8). So a plateau is modelled with its
 // footprint moved south by its projected height, its top lands on its blocks. The rocks are the same on every block (a
 // face continues from a tile to the next).
-import { TONES } from "./tones.js";
+import { tonesOf } from "./tones.js";
 
 const OBLIQUE = 0.8;
 const HEIGHT = 1.64;
@@ -32,7 +32,7 @@ function masks() {
 }
 
 export function build(THREE, S, options = {}) {
-	const tones = TONES[options.biome ?? "meadow"];
+	const tones = tonesOf(options);
 	const root = new THREE.Group();
 	const rockColor = tones.ground.rock;
 	// (the body of a plateau, where it shows between the rocks : mossy earth, not a grey wall)

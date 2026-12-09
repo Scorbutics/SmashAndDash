@@ -1,0 +1,33 @@
+{
+	"like": "meadow",
+	"conifer": [
+		"#5f8f5a",
+		"#2f6248",
+		"#1c4234"
+	],
+	"leaves": [
+		"#b4c070",
+		"#7e9046",
+		"#4e622e"
+	],
+	"grass": [
+		"#d6a6dc",
+		"#a46ab4",
+		"#6e3e86"
+	],
+	"shadow": "#6f7044",
+	"trunk": "#6a5040",
+	"ground": {
+		"grass": "#a3a45e",
+		"path": "#b48c68",
+		"sand": "#d8cdb0",
+		"rock": "#cfc8c4",
+		"stone": "#aea6ae"
+	},
+	"tuft": "#8e56a2",
+	"bloom": [
+		"#fff27a",
+		"#f2cc2a",
+		"#b88a14"
+	]
+}

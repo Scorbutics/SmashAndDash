@@ -1,7 +1,7 @@
 #!/bin/sh
 # tools/biome-lab : the biomes of the infinite world as data (Data/World/biomes.ini, src/src/Game/Gameplay/World/Generation/Biomes.h), without
 # the game ; the packs of SAD_PACKS laid over the base (SAD_PACKS=tests/packs/sample : its heath)
-#   draw <seed> [blocks] [step] [out.png]   a picture of the kinds around the start (4096 blocks, a pixel every 8 ; the sea blue, the base's
+#   draw <seed> [blocks] [step] [out.png] [x y]   a picture of the kinds around the first village (or the block x y : 10140 9900 the start of save1 ; 4096 blocks, a pixel every 8 ; the sea blue, the base's
 #                                           kinds their colours, a pack's others ; the start a black cross), the share of each kind ; 1 s
 #   test                                    the file, the base's kinds, a pack's biome (ctest -R sad_biomes)
 cd "$(dirname "$0")/.." || exit 2
