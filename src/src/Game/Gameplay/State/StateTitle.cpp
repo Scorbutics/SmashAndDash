@@ -70,13 +70,8 @@ StateTitle::StateTitle(CreatureGameEventDispatcher& ged, std::function<void(cons
 	m_backdrop.load("Menu/title/backdrop.png");
 	m_clouds.load("Menu/title/clouds.png");
 	m_hero.load("Menu/title/hero.png");
-	if (!direct.empty() && !SaveSlots::MissingPacks(direct).empty()) {
-		auto missing = std::string{};
-		for (const auto& pack : SaveSlots::MissingPacks(direct)) {
-			missing += (missing.empty() ? "" : ", ") + pack;
-		}
-		m_notice = Fill(Fill(text("needs_packs"), "save", direct), "packs", missing);
-	} else if (!direct.empty()) {
+	// (A save given played at once, whatever packs it was played with : WGameCore said which are gone)
+	if (!direct.empty()) {
 		play(direct);
 		return;
 	}
@@ -193,10 +188,12 @@ void StateTitle::choose(const Entry& entry) {
 		const auto name = SaveSlots::NewName();
 		SaveSlots::Create(name, SaveSlots::NewSeed());
 		play(name);
-	} else if (!entry.missing.empty()) {
-		// (A save played with packs not in play : not played, it may hold what they add)
+	} else if (!entry.missing.empty() && m_warned != entry.save) {
+		// (A save played with packs not in play : said once, played when chosen again ; their lands stay as they were written, the rest blank,
+		// their chromis set aside until they come back, SCRIPTING.md "The lands in the saves")
 		m_notice = Fill(Fill(text("needs_packs"), "save", entry.save), "packs", entry.missing);
-		SLOG(ska::LogLevel::Error) << "Title : the save " << entry.save << " needs the packs " << entry.missing;
+		m_warned = entry.save;
+		SLOG(ska::LogLevel::Warn) << "Title : the save " << entry.save << " was played with the packs " << entry.missing << ", not in play";
 	} else {
 		play(entry.save);
 	}

@@ -403,7 +403,7 @@ namespace {
 	// A land of its own file (Data/World/lands/<key>.miniska)
 	struct LandFile {
 		std::string key;
-		bool faction = false, open = false;
+		bool faction = false, open = false, blank = false;
 		int season = -1, like = -1;
 		std::string place, outpost, edge, name, the, holds, saying;
 		std::string of, master, banner, creed, masterpiece, outside, peace, wakes, unfinished;
@@ -498,8 +498,14 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 		// with no faction last
 		const auto out = [&without](const std::string& key) { return std::find(without.begin(), without.end(), key) != without.end(); };
 		auto keys = std::vector<std::string>{};
+		// (A land of the save whose file is not in play any more, its pack taken away : kept in its place, blank ; the valley excepted)
+		auto gone = std::vector<std::string>{};
 		for (const auto& key : SavedOrder()) {
-			if (std::find(files.begin(), files.end(), key) != files.end() && !out(key) && std::find(keys.begin(), keys.end(), key) == keys.end()) {
+			const auto here = std::find(files.begin(), files.end(), key) != files.end();
+			if (!here && key != start && std::find(keys.begin(), keys.end(), key) == keys.end()) {
+				keys.push_back(key);
+				gone.push_back(key);
+			} else if (here && !out(key) && std::find(keys.begin(), keys.end(), key) == keys.end()) {
 				keys.push_back(key);
 			}
 		}
@@ -513,8 +519,31 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 				keys.push_back(key);
 			}
 		}
+		// The Beyond and the tower (and the words of a land gone)
+		const auto beyond = scripts.compile("./Data/World/beyond.miniska");
+		const auto said = [&](const char* name) { return BareScripts::String(scripts.value(*beyond, name), std::string{ "beyond.miniska " } + name); };
 		auto lands = std::vector<LandFile>{};
 		for (const auto& key : keys) {
+			if (std::find(gone.begin(), gone.end(), key) != gone.end()) {
+				// (A faction still, so that the numbers after it stay ; nothing of it is placed : borders::IsBlank)
+				auto land = LandFile{ key };
+				land.faction = true;
+				land.blank = true;
+				land.season = 0;
+				land.like = 0;
+				land.place = "land";
+				land.outpost = "ways";
+				land.edge = "paper";
+				land.name = said("BLANK_NAME");
+				land.the = said("BLANK_THE");
+				land.holds = said("BLANK_HOLDS");
+				land.saying = said("BLANK_SAYING");
+				land.of = said("BLANK_THE");
+				// (No masterpiece : one floor with no name, an empty list has no type in a list)
+				land.floors = { "" };
+				lands.push_back(std::move(land));
+				continue;
+			}
 			const auto path = "./Data/World/lands/" + key + ".miniska";
 			const auto index = scripts.compile(path);
 			const auto what = [&key](const char* name) { return "lands/" + key + ".miniska " + name; };
@@ -584,9 +613,6 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 		if (std::none_of(lands.begin(), lands.end(), [&start](const LandFile& land) { return land.key == start; })) {
 			throw std::runtime_error{ "layout.miniska START : no land \"" + start + "\"" };
 		}
-		// The Beyond and the tower
-		const auto beyond = scripts.compile("./Data/World/beyond.miniska");
-		const auto said = [&](const char* name) { return BareScripts::String(scripts.value(*beyond, name), std::string{ "beyond.miniska " } + name); };
 		// The module, as the scripts and the generator read it
 		const auto of = [&lands](auto field, std::size_t count) {
 			auto values = std::vector<decltype(field(lands.front()))>{};
@@ -628,6 +654,10 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 		text += "PLACE = " + texts(of([](const LandFile& l) { return l.place; }, all), "PLACE") + "\n";
 		text += "OUTPOST = " + texts(of([](const LandFile& l) { return l.outpost; }, all), "OUTPOST") + "\n";
 		text += "EDGES = " + texts(of([](const LandFile& l) { return l.edge; }, all), "EDGES") + "\n";
+		// (Only when a land of the save is gone : the base's file the same)
+		if (!gone.empty()) {
+			text += "BLANK = " + bools(of([](const LandFile& l) { return l.blank; }, all)) + "\n";
+		}
 		text += "START = " + Quoted(start, "START") + "\n";
 		text += "\n# Their names : capitalised, in a sentence, after \"des terres\" (the factions) ; what the stones of a crossing say a land holds ; what anyone says of it\n";
 		text += "NAMES = " + texts(named([](const LandFile& l) { return l.name; }, said("TOWER_NAME"), said("NAME")), "NAMES") + "\n";
@@ -688,6 +718,12 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 			const auto outpost = BareScripts::Strings(scripts.value(*index, "OUTPOST"), "OUTPOST");
 			// (EDGES : a pack of before them, none : an island's a moat, the others' the paper)
 			const auto edges = scripts.typeOf(*index, "EDGES") ? BareScripts::Strings(scripts.value(*index, "EDGES"), "EDGES") : std::vector<std::string>{};
+			const auto blank = scripts.typeOf(*index, "BLANK") ? BareScripts::Bools(scripts.value(*index, "BLANK"), "BLANK") : std::vector<bool>{};
+			for (std::size_t k = 0; k < blank.size(); k++) {
+				if (blank[k]) {
+					setup.blank.push_back(static_cast<int>(k));
+				}
+			}
 			const auto n = setup.keys.size();
 			if (faction.size() != n || open.size() != n || place.size() != n || outpost.size() != n || setup.seasons.size() != n || setup.like.size() != n
 				|| (!edges.empty() && edges.size() != n)) {
@@ -812,7 +848,9 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 		if (SavedPlaced()) {
 			for (auto k = 0; k < static_cast<int>(setup.keys.size()); k++) {
 				const auto isle = std::any_of(setup.layout.isles.begin(), setup.layout.isles.end(), [k](const borders::LayoutSetup::Isle& i) { return i.land == k; });
-				if (!isle && std::find(setup.around.begin(), setup.around.end(), k) == setup.around.end()) {
+				// (A land gone stays where its save placed it : in an outer ring, else nowhere)
+				const auto blank = std::find(setup.blank.begin(), setup.blank.end(), k) != setup.blank.end();
+				if (!isle && std::find(setup.around.begin(), setup.around.end(), k) == setup.around.end() && !blank) {
 					setup.outer.push_back(k);
 					if (static_cast<std::size_t>(k) < setup.edges.size()) {
 						setup.edges[static_cast<std::size_t>(k)] = "paper";

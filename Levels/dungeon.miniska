@@ -1192,12 +1192,13 @@ use = function(args: string[]) do
 					for(l = 0
 					 l < Land.count()
 					 l = l + 1) do
-						all = all && Carnet.claimed("chef_" + Land.key(l))
+						# (A land whose pack is gone : nothing to finish there)
+						all = all && (Carnet.claimed("chef_" + Land.key(l)) || Land.blank(l))
 					end
 					if all && Carnet.claim("pinceau_saisons")
 						Bag.add(Season.Pinceau, 1)
 						Audio.jingle("keyitem")
-						GameDialog.message("Le " + ORDINALS[Land.count() - 1] + " chef-d'œuvre est achevé. Dans ta main, le pinceau change : " + Bag.name(Season.Pinceau) + " !¤Une goutte d'une saison, et la région autour de toi la prend.")
+						GameDialog.message("Le " + ORDINALS[Land.present() - 1] + " chef-d'œuvre est achevé. Dans ta main, le pinceau change : " + Bag.name(Season.Pinceau) + " !¤Une goutte d'une saison, et la région autour de toi la prend.")
 					end
 				end
 			else

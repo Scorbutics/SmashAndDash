@@ -25,10 +25,20 @@ factionOf = function(x: int, y: int) : int do
 	if Land.count() == 0
 		return Land.tower()
 	end
+	f = (cx * 11 + cy * 13 + (cx * cy) % 17) % Land.count()
 	if Land.count() == 4
-		return (cx * 7 + cy * 13 + (cx * cy) % 5) % 4
+		f = (cx * 7 + cy * 13 + (cx * cy) % 5) % 4
 	end
-	return (cx * 11 + cy * 13 + (cx * cy) % 17) % Land.count()
+	# (A land whose pack is gone sends none : the next one that is there)
+	for(k = 0
+	 k < Land.count() && Land.blank(f)
+	 k = k + 1) do
+		f = (f + 1) % Land.count()
+	end
+	if Land.blank(f)
+		return Land.tower()
+	end
+	return f
 end
 
 # All the tasks of the envoy of a chunk (its map : w_<x>_<y>) done

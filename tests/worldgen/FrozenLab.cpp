@@ -247,9 +247,11 @@ namespace {
 				note("written otherwise :");
 			}
 		}
+		// (SAD_FROZEN_KEPT : a pack taken away, its lands blank from now : only the files on disk count, what would be written again differs)
+		const auto kept = std::getenv("SAD_FROZEN_KEPT") != nullptr;
 		auto wrong = 0;
 		for (const auto& [region, c] : by) {
-			const auto bad = c.changed + c.differ + c.missing;
+			const auto bad = kept ? c.changed : c.changed + c.differ + c.missing;
 			wrong += bad;
 			std::printf("%s %s : %d files, %d changed on disk, %d written otherwise, %d not written again\n", bad == 0 ? "ok   " : "MOVED", region.c_str(), c.files, c.changed, c.differ, c.missing);
 			for (const auto& f : c.first) {

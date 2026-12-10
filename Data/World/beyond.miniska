@@ -10,3 +10,9 @@ TOWER_THE = "la Flèche"
 TOWER_OUTSIDE = "La Flèche. Là-haut, la foudre tourne en rond..."
 TOWER_PEACE = "La Flèche est en paix. Sa lumière bat"
 TOWER_WAKES = "L'air se fige. Tout ce qui est en fer se tourne vers lui."
+# A land of a save whose pack is not in play any more (SCRIPTING.md "The lands in the saves") : what is written of it stays, the rest is
+# blank, as a Blank island ; what it is called then, what the stones say it holds, what anyone says of it
+BLANK_NAME = "Les Terres effacées"
+BLANK_THE = "les Terres effacées"
+BLANK_HOLDS = "Des terres effacées : leur peuple est parti avec ses couleurs. Il n'en reste que le papier."
+BLANK_SAYING = "Il y avait des gens, là-bas. Un jour, on n'a plus vu que du blanc."

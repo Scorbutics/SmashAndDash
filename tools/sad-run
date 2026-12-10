@@ -100,8 +100,7 @@ case " $* " in
 	*" SAD_PACKS="*) ;;
 	*) [ -n "${SAD_PACKS:-}" ] && PACKS_ARG="SAD_PACKS=$SAD_PACKS" ;;
 esac
-# (A save that needs a pack not in play stays on the title : an error at once, not a wait)
-OUT=$("$SKA_RUN" up "$ID" --cwd "$ROOT" --ready $READY --fail-on 'needs the pack' \
+OUT=$("$SKA_RUN" up "$ID" --cwd "$ROOT" --ready $READY \
 	"$COPY" "$COPY_ARG" --env "SAD_SAVE_DIR={run}/Saves" --env "$SAVE_ENV" \
 	--env "LD_LIBRARY_PATH=$BUILD/lib" ${PACKS_ARG:+--env "$PACKS_ARG"} "$@" -- "$BUILD/bin/ska_main") || { echo "$OUT"; exit 1; }
 if [ "$TITLE" = 0 ]; then

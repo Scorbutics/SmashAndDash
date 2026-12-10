@@ -309,6 +309,8 @@ if(NOT EMSCRIPTEN)
 	add_test(NAME sad_frozen COMMAND ${GAME_ROOT_DIR}/tools/frozen-lab --name ctest WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# The same save walked on with a pack of a fifth land : its land in an outer ring, the regions written before the same
 	add_test(NAME sad_frozen_lands5 COMMAND ${GAME_ROOT_DIR}/tools/frozen-lab --name ctest_lands5 --after tests/packs/lands5 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	# A save written with that pack, walked on without it : its files kept, its land blank from now (borders::IsBlank)
+	add_test(NAME sad_frozen_gone5 COMMAND ${GAME_ROOT_DIR}/tools/frozen-lab --name ctest_gone5 --before tests/packs/lands5 --kept WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# tools/biome-lab : the biomes as data (Data/World/biomes.ini), without the game ; a pack's biome checked over the base
 	add_executable(sad_biome_lab ${GAME_ROOT_DIR}/tests/worldgen/BiomeLab.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Hooks/ScriptHooks.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 	target_include_directories(sad_biome_lab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

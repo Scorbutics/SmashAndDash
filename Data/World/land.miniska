@@ -173,6 +173,26 @@ edge = function(land: int) : string do
 	return traits[2]
 end
 
+# A land of the save whose pack is not in play any more (SCRIPTING.md "The lands in the saves") : no master, no masterpiece, nothing of it to do ;
+# its name the Terres effacées
+blank = function(land: int) : bool do
+	traits = Map.landTraits(land)
+	return traits.size() > 3 && traits[3] == "blank"
+end
+
+# How many lands are still there (blank : not counted)
+present = function() : int do
+	n = 0
+	for(l = 0
+	 l < count()
+	 l = l + 1) do
+		if blank(l) == false
+			n = n + 1
+		end
+	end
+	return n
+end
+
 moat = function(land: int) : bool do
 	return edge(land) != "paper"
 end

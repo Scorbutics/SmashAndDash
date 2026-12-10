@@ -53,7 +53,8 @@ int Bag::count(int item) const {
 std::vector<int> Bag::items() const {
 	auto result = std::vector<int>{};
 	for (const auto& [id, amount] : m_items) {
-		if (amount > 0 && std::find(result.begin(), result.end(), id) == result.end()) {
+		// (An item of a pack not in play : kept, not shown)
+		if (amount > 0 && std::find(result.begin(), result.end(), id) == result.end() && ska::Assets::exists("./Data/Items/" + std::to_string(id) + ".ini")) {
 			result.push_back(id);
 		}
 	}

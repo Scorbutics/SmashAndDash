@@ -815,6 +815,10 @@ std::optional<worldgen::Block> borders::Borders::blankIsland(const int sx, const
 }
 
 bool borders::Borders::blankAt(const int x, const int y) const {
+	// (A land of the save whose pack is gone : all of it, as a Blank island)
+	if (!Lands().blank.empty() && IsBlank(landAt(x, y))) {
+		return true;
+	}
 	constexpr auto Side = 320 * BlankSquare;
 	const auto sx = worldgen::FloorDiv(x, Side), sy = worldgen::FloorDiv(y, Side);
 	for (auto j = sy - 1; j <= sy + 1; j++) {

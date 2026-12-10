@@ -54,6 +54,12 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 				errors.push_back("ISLANDS : the coast of an island is a land of the ring (AROUND) or the Beyond, not " + std::to_string(isle.coast));
 			}
 		}
+		// (A land gone, nowhere but in a ring of the plan : placed as it was)
+		for (const auto land : setup.blank) {
+			if (std::find(sorted.begin(), sorted.end(), land) == sorted.end()) {
+				sorted.push_back(land);
+			}
+		}
 		std::sort(sorted.begin(), sorted.end());
 		auto once = static_cast<int>(sorted.size()) == n;
 		for (auto k = 0; once && k < n; k++) {

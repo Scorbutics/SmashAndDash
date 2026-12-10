@@ -31,7 +31,7 @@ taught = function(season: int) : int do
 	for(l = 0
 	 l < Land.count()
 	 l = l + 1) do
-		if Land.island(l) && Land.season(l) == season
+		if Land.island(l) && Land.season(l) == season && Land.blank(l) == false
 			return l
 		end
 	end

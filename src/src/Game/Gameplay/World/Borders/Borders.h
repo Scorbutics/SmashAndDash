@@ -155,6 +155,7 @@ namespace borders {
 		bool addIslands(worldgen::Infinite& world);
 		// The middle of the Blank island of a square of regions (BlankSquare), none ; a block in one
 		std::optional<worldgen::Block> blankIsland(int sx, int sy) const;
+		// (A block of a Blank island, or of a land whose pack is gone : LandSetup::blank)
 		bool blankAt(int x, int y) const;
 		// The moat of an island at a block : how much of its water there is (0 none, 1 all of it ; its shore between), "ford" : on its ford
 		// (shallow : dried in summer ; else deep, frozen in winter only). The terrain lowered there (worldgen::Infinite::setMoatOf)

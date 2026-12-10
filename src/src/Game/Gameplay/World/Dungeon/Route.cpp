@@ -76,7 +76,7 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 		goal.words = std::string{ "the moat of the " } + LandName(land);
 		goal.from = { borders::LandOf(borders::Layout().isles[i].coast) };
 		for (auto l = 0; l < borders::LandCount(); l++) {
-			if (borders::LandOf(l) != land) {
+			if (borders::LandOf(l) != land && !borders::IsBlank(borders::LandOf(l))) {
 				goal.after.push_back("masterpiece_" + std::to_string(l));
 			}
 		}
@@ -100,7 +100,7 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 			}
 		}
 		for (auto l = 0; l < borders::LandCount(); l++) {
-			if (borders::LandOf(l) != land) {
+			if (borders::LandOf(l) != land && !borders::IsBlank(borders::LandOf(l))) {
 				goal.after.push_back("masterpiece_" + std::to_string(l));
 			}
 		}
@@ -113,6 +113,10 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 	for (auto l = 0; l < borders::LandCount(); l++) {
 		const auto land = borders::LandOf(l);
 		const auto lands = std::to_string(l);
+		// (A land whose pack is gone : nothing of it to reach)
+		if (borders::IsBlank(land)) {
+			continue;
+		}
 		// Its two small dungeons, an ability each
 		for (auto i = 0; i < 2; i++) {
 			auto small = Goal{ "small_" + lands + "_" + std::to_string(i), std::string{ "a small dungeon of the " } + LandName(land), { land } };

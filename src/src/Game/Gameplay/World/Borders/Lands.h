@@ -91,6 +91,9 @@ namespace borders {
 		// The lands of the rings past the first (borders::Plan::rings) or still to place there : those a save never placed in its ring nor as
 		// islands (a pack added since : the gathering of the save's lands, World/Hooks/ScriptHooks UsePlaced) ; none in a world fitted now
 		std::vector<int> outer;
+		// The lands of a save whose files are not in play any more (a pack taken away : World/Hooks/ScriptHooks, BLANK) : their number kept, what
+		// is written of them kept, the rest blank (no place of theirs, no goal of the route ; a Blank island's place : WorldState::placeAt)
+		std::vector<int> blank;
 		// The land that may be mostly water (its share of land wanted lower, its bank wet where the summer dries it), -1 : none
 		int sea = 3;
 		// The land whose masterpiece stands in the valley (the Tree of the Racines : the dungeon of the start)
@@ -206,6 +209,11 @@ namespace borders {
 	inline Land Around(const int k) { return LandOf(Lands().around[static_cast<std::size_t>(k)]); }
 	// How many lands the ring has (the others : islands, the outer rings)
 	inline int RingCount() { return static_cast<int>(Lands().around.size()); }
+	// A land of a save whose pack is not in play (LandSetup::blank)
+	inline bool IsBlank(const Land land) {
+		const auto& blank = Lands().blank;
+		return std::find(blank.begin(), blank.end(), static_cast<int>(land)) != blank.end();
+	}
 	// A land of the outer rings (or to place there)
 	inline bool IsOuter(const Land land) {
 		const auto& outer = Lands().outer;

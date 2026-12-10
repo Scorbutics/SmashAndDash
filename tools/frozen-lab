@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Is the past of a world frozen ? (the design "lands as packs" : what a save has written never changes, whatever packs come after it)
-#   tools/frozen-lab [--seed 7] [--before <packs>] [--after <packs>] [--first "0,0"] [--then "1,0"] [--name <name>]
+#   tools/frozen-lab [--seed 7] [--before <packs>] [--after <packs>] [--first "0,0"] [--then "1,0"] [--name <name>] [--kept]
 # Writes the regions --first (from the region of the start) with the packs --before (SAD_PACKS ; "" : the base), records each file, walks
 # on to the regions --then with the packs --after, then writes the regions recorded again from the save's plan with the packs --after :
 # each file recorded must be the same on disk and the same written again ("frozen", exit 0), else the regions that moved, their files.
+# --kept : a pack taken away (--before it, --after without) : only the files on disk count, its lands blank from now (written otherwise).
 # Without the game (build/bin/sad_frozen_lab), about 30 s ; the worlds in build/frozen/<name> (kept, to look at).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -16,7 +17,8 @@ while [ $# -gt 0 ]; do
 		--first) first="$2"; shift 2 ;;
 		--then) then="$2"; shift 2 ;;
 		--name) name="$2"; shift 2 ;;
-		*) sed -n '2,8p' "$0"; exit 2 ;;
+		--kept) export SAD_FROZEN_KEPT=1; shift ;;
+		*) sed -n '2,9p' "$0"; exit 2 ;;
 	esac
 done
 [ -n "$name" ] || name="$(echo "${seed}_${before:-base}_${after:-base}" | tr '/:' '__')"

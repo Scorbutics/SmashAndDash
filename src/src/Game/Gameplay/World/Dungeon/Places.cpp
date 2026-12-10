@@ -102,7 +102,8 @@ dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borde
 	// dry ground (100 points over it : in the land, out of the sea ; 4 at least, the Marees are islands : its entrance stands there,
 	// Places::stands), the nearest to the start between two as good ; a region each
 	for (auto l = 0; l < borders::LandCount(); l++) {
-		if (l == borders::HomeLand() && HomeInValley()) {
+		// (A land whose pack is gone : nothing of it placed)
+		if ((l == borders::HomeLand() && HomeInValley()) || borders::IsBlank(borders::LandOf(l))) {
 			continue;
 		}
 		const auto land = borders::LandOf(l);
@@ -251,6 +252,9 @@ const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::
 	const auto wrap = [](double a) { return std::remainder(a, 6.283185307179586); };
 	for (auto l = 0; l < borders::LandCount(); l++) {
 		const auto land = borders::LandOf(l);
+		if (borders::IsBlank(land)) {
+			continue;
+		}
 		// The direction of the land (the mean of its blocks seen from the start), then its span on each side of it
 		auto mx = 0., my = 0.;
 		auto all = std::vector<std::pair<double, double>>{};
@@ -390,6 +394,9 @@ const std::array<std::array<std::optional<worldgen::Block>, dungeon::Places::Neu
 	const auto reach = Window(*m_borders, Step);
 	for (auto l = 0; l < borders::LandCount(); l++) {
 		const auto land = borders::LandOf(l);
+		if (borders::IsBlank(land)) {
+			continue;
+		}
 		auto mx = 0., my = 0.;
 		auto dry = std::vector<worldgen::Block>{};
 		for (auto y = sy - reach; y <= sy + reach; y += Step) {
@@ -542,6 +549,9 @@ const std::array<std::optional<worldgen::Block>, borders::MaxLands>& dungeon::Pl
 	const auto reach = Window(*m_borders, Step);
 	for (auto l = 0; l < borders::LandCount(); l++) {
 		const auto land = borders::LandOf(l);
+		if (borders::IsBlank(land)) {
+			continue;
+		}
 		auto best = std::optional<std::pair<double, worldgen::Block>>{};
 		for (auto y = sy - reach; y <= sy + reach; y += Step) {
 			for (auto x = sx - reach; x <= sx + reach; x += Step) {
@@ -717,9 +727,9 @@ std::string dungeon::PlacesMissing(const borders::Plan& plan, worldgen::Infinite
 	};
 	// (A land of the outer rings with no ring yet : nowhere, nothing of it asked)
 	const auto nowhere = [&plan](const int l) {
-		return borders::IsOuter(borders::LandOf(l)) && std::none_of(plan.rings.begin(), plan.rings.end(), [l](const borders::Plan::Ring& ring) {
+		return borders::IsBlank(borders::LandOf(l)) || (borders::IsOuter(borders::LandOf(l)) && std::none_of(plan.rings.begin(), plan.rings.end(), [l](const borders::Plan::Ring& ring) {
 			return std::find(ring.lands.begin(), ring.lands.end(), borders::LandOf(l)) != ring.lands.end();
-		});
+		}));
 	};
 	auto placed = borders::LandCount() - (HomeInValley() ? 1 : 0);
 	for (auto l = 0; l < borders::LandCount(); l++) {
@@ -763,6 +773,9 @@ void dungeon::UsePlacesCheck() {
 		}
 		const auto route = route::Of(plan, route::Rules{});
 		for (auto f = 0; f < borders::LandCount(); f++) {
+			if (borders::IsBlank(borders::LandOf(f))) {
+				continue;
+			}
 			const auto walk = route::Solve(route, f);
 			if (!walk.unreached.empty()) {
 				return "a route not finished : from land " + std::to_string(f) + ", " + walk.unreached.front().first + " (" + walk.unreached.front().second + ")";

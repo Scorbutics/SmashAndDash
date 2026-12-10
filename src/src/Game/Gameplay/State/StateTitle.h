@@ -72,7 +72,8 @@ private:
 	Ui::ChoiceList m_choices;
 	Ui::ChoiceList m_confirm;
 	std::string m_removed; // the save whose removal is asked
-	std::string m_notice;  // why a save could not be removed
+	std::string m_notice;  // why a save could not be removed, which packs a save chosen was played with
+	std::string m_warned;  // the save whose packs not in play were told (chosen again : played)
 	bool m_lastBack = true;
 	unsigned int m_askedAt = 0;
 

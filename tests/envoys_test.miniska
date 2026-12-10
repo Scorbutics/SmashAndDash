@@ -103,4 +103,9 @@ run = function(args: string[]) do
 	Carnet.claim("tache_w_20_5_3")
 	Test.check(Journey.mark("12 14 envoy 2 w_20_5").done, "done : its 4 tasks")
 	Test.equal(Journey.mark("1 1 envoy 7 w_1_1").kind, "", "no such faction")
+	# (A land whose pack is gone sends no envoy : the next land there in its place)
+	f = Envoys.factionOf(0, 0)
+	Map.setTheme("traits." + (f: string), "land ways paper blank")
+	g = Envoys.factionOf(0, 0)
+	Test.check(g != f && g >= 0 && g < 4, "a land gone : another faction's envoy")
 end

@@ -57,4 +57,8 @@ run = function(args: string[]) do
 	# (A land of the ring with a moat, here the Pinceaux : its canvas gives the tint of the next land around, the Racines, its neighbour on the paper)
 	Map.setTheme("traits.0", "land smalls moat")
 	Test.equal((Land.startSeason(0): string), "0", "a moat in the ring : the tint of the next land around")
+	# (A land of the save whose pack is gone : blank, not counted among those there)
+	Test.equal((Land.blank(3): string) + " " + (Land.present(): string), "false 4", "no land gone")
+	Map.setTheme("traits.3", "land smalls moat blank")
+	Test.equal((Land.blank(3): string) + " " + (Land.blank(1): string) + " " + (Land.present(): string), "true false 3", "the Marees gone : blank")
 end

@@ -1183,7 +1183,7 @@ int main(int argc, char** argv) {
 				// (Its route : every goal, the new lands' too, from the start of each faction)
 				const auto r = route::Of(b.plan(), route::Rules{});
 				for (auto f = 0; f < LandCount(); f++) {
-					for (const auto& [id, lacks] : route::Solve(r, f).unreached) {
+					for (const auto& [id, lacks] : IsBlank(LandOf(f)) ? route::Walk{}.unreached : route::Solve(r, f).unreached) {
 						why += " from land " + std::to_string(f) + ", " + id + " never (" + lacks + ")";
 					}
 				}

@@ -7,6 +7,7 @@
 #include "../../Gameplay/Fight/BattleRules.h"
 #include "../../Utils/IDs.h"
 #include "../../Gameplay/World/Sizes.h"
+#include "../../Gameplay/World/Borders/Borders.h"
 
 ZoneBanner::ZoneBanner(WorldState& worldState) :
 	m_worldState(worldState),
@@ -37,10 +38,13 @@ void ZoneBanner::refresh(unsigned int ellapsedTime) {
 	if (level <= 0) {
 		return;
 	}
-	// (A Blank island : its own name, whatever the level there)
+	// (A Blank island : its own name, whatever the level there ; a land whose pack is gone : the Terres effacées, Data/World/beyond.miniska)
 	const auto player = m_worldState.playerPosition();
-	const auto blank = player && m_worldState.placeAt(static_cast<int>((player->x + 24.F) / units::BlockLength), static_cast<int>((player->y + 36.F) / units::BlockLength)) == WorldState::Place::Blank;
-	const auto name = blank ? std::string{ "Île blanche" } : m_worldState.getBattleRules().zoneName(level);
+	const auto bx = player ? static_cast<int>((player->x + 24.F) / units::BlockLength) : 0, by = player ? static_cast<int>((player->y + 36.F) / units::BlockLength) : 0;
+	const auto blank = player && m_worldState.placeAt(bx, by) == WorldState::Place::Blank;
+	const auto* edges = m_worldState.bordersOf();
+	const auto gone = blank && edges != nullptr && borders::IsBlank(edges->landAt(bx, by));
+	const auto name = gone ? std::string{ "Terres effacées" } : blank ? std::string{ "Île blanche" } : m_worldState.getBattleRules().zoneName(level);
 	const auto season = m_worldState.season();
 	if (name.empty() || (name == m_zone && (season == m_season || season < 0))) {
 		return;
