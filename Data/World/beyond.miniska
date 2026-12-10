@@ -1,0 +1,12 @@
+# The Beyond and the tower (SCRIPTING.md "The lands as files" : Data/World/lands.miniska gathers them after the lands) : what the game
+# calls the Beyond, what the stones say it holds, what anyone says of it ; the tower : its names in a world with no valley (its number
+# the tower's then), outside, in peace, its master waking (Levels/dungeon.miniska)
+NAME = "L'Au-delà"
+THE = "l'Au-delà"
+HOLDS = "L'Au-delà : rien n'y est encore tout à fait dessiné. Des îles blanches, des tours, un lac gelé, dit-on."
+SAYING = "L'Au-delà... rien n'y est tout à fait dessiné. Je n'aime pas trop ça."
+TOWER_NAME = "La Flèche"
+TOWER_THE = "la Flèche"
+TOWER_OUTSIDE = "La Flèche. Là-haut, la foudre tourne en rond..."
+TOWER_PEACE = "La Flèche est en paix. Sa lumière bat"
+TOWER_WAKES = "L'air se fige. Tout ce qui est en fer se tourne vers lui."

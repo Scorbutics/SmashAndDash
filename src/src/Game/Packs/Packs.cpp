@@ -3,6 +3,7 @@
 #include <sstream>
 #include "Base/IO/Assets.h"
 #include "Packs.h"
+#include "Served.h"
 
 namespace {
 	std::string Trimmed(const std::string& text) {
@@ -232,6 +233,10 @@ std::vector<packs::Pack> packs::Use(std::vector<std::string>& errors) {
 		Lexicon() = Over(Lexicon(), Words(version));
 	}
 	ska::Assets::filter([](const std::string& path, std::string& content) {
+		// (A file the game makes from others : Served.h)
+		if (const auto* served = ServedFor(path)) {
+			content = *served;
+		}
 		const auto dot = path.find_last_of('.');
 		const auto extension = dot == std::string::npos ? std::string{} : path.substr(dot);
 		if ((extension == ".miniska" || extension == ".ini" || extension == ".txt") && content.find('{') != std::string::npos) {

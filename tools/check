@@ -133,6 +133,8 @@ RULES = (
     (r"Levels/croquis(_room)?\.miniska|tools/cases/croquis\.py|tools/croquis/.*|tests/croquis_test\.miniska|src/src/Game/Graphic/GUI/SeasonWash\..*", ("build", "tests:game_script_.*", "cases:croquis")),
     # The music, the sounds and the jingles (Audio/Musics, the engine's SoundRenderer : Data/Music/music.ini ; the files : tools/assets)
     (r"src/src/Game/Audio/.*|Data/Music/.*|Sounds/.*|Music/.*|tools/assets/(audio|music|synth|sfx)\.py|src/scripts/game\.audio\.miniska|tests/fakes/game\.audio\.miniska", ("build", "tests:sad_chunks,game_script_.*", "cases:croquis,fight,fishing")),
+    # The lands, each its file, gathered (World/Hooks/ScriptHooks GatheredLands ; the base's Data/World/lands.miniska checked : sad_lands)
+    (r"Data/World/lands/.*|Data/World/(lands|beyond|layout)\.miniska|src/src/Game/Gameplay/World/Hooks/.*|src/src/Game/Packs/.*|tests/packs/.*", ("build", "tests:sad_lands,sad_borders,sad_route,sad_frozen,game_script_.*", "starts")),
     # The names of a save by the keys of its lands (an old save read once with them)
     (r"src/src/Game/Gameplay/Data/LandNames\.h|tests/lands/.*", ("build", "tests:sad_land_names,game_script_.*", "cases:neutral,croquis")),
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),

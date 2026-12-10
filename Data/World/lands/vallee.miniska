@@ -1,0 +1,18 @@
+# A land of the painted world, its own file (SCRIPTING.md "The lands as files" : Data/World/lands.miniska gathers them ; a land pack
+# adds its own, Data/World/lands/<key>.miniska, the key its name). Its place among the others : Data/World/layout.miniska
+
+# What the generator reads : a faction or not, walked with no tint, the season that opens it (0 spring .. 3 winter ; -1 its four mixed),
+# the base faction it borrows from what its pack does not give (0 to 3 ; -1 none), the brush of the place ("land", "valley"), what the old
+# map of its outpost shows ("smalls", "ways")
+FACTION = false
+OPEN = true
+SEASON = -1
+LIKE = -1
+PLACE = "valley"
+OUTPOST = "ways"
+
+# Its names : capitalised, in a sentence ; what the stones of its crossing say it holds ; what anyone says of it (Levels/people.miniska)
+NAME = "La Vallée"
+THE = "la vallée"
+HOLDS = "La vallée, où tout a commencé : l'atelier, le premier croquis, l'Arbre des Racines."
+SAYING = "La vallée, c'est là où tout a commencé."

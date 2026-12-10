@@ -1,0 +1,31 @@
+# A land of the painted world, its own file (SCRIPTING.md "The lands as files" : Data/World/lands.miniska gathers them ; a land pack
+# adds its own, Data/World/lands/<key>.miniska, the key its name). Its place among the others : Data/World/layout.miniska
+
+# What the generator reads : a faction or not, walked with no tint, the season that opens it (0 spring .. 3 winter ; -1 its four mixed),
+# the base faction it borrows from what its pack does not give (0 to 3 ; -1 none), the brush of the place ("land", "valley"), what the old
+# map of its outpost shows ("smalls", "ways")
+FACTION = true
+OPEN = false
+SEASON = 1
+LIKE = 3
+PLACE = "land"
+OUTPOST = "smalls"
+
+# Its names : capitalised, in a sentence ; what the stones of its crossing say it holds ; what anyone says of it (Levels/people.miniska)
+NAME = "Les Marées"
+THE = "les Marées"
+HOLDS = "On dit que les Marées y gardent leur Grotte, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages."
+SAYING = "Les Marées vont et viennent. L'eau finit toujours par passer."
+
+# Its faction : after "des terres", "un envoyé" ; its master met at the start, the banner at the bottom of its masterpiece, its creed
+OF = "des Marées"
+MASTER = "La maîtresse des Marées"
+BANNER = "LE MAÎTRE DES MARÉES"
+CREED = "L'eau finit toujours par passer."
+# Its masterpiece (Levels/titles.miniska), its floors ; outside, in peace, its master waking, not yet opened (Levels/dungeon.miniska)
+MASTERPIECE = "La Grotte des marées"
+FLOORS = ["La Grève", "Les Bassins", "La Nef", "Les Profondeurs", "L'Œil de la marée"]
+OUTSIDE = "Une grotte que la marée découvre. L'eau y chante..."
+PEACE = "La grotte est en paix. Ses vagues battent"
+WAKES = "Les eaux se soulèvent..."
+UNFINISHED = "Une grotte à peine esquissée : son entrée n'est qu'un trait de crayon."

@@ -30,6 +30,7 @@
 #include "Base/IO/Assets.h"
 #include "Base/IO/Files/FileUtils.h"
 #include "ScriptHooks.h"
+#include "../../../Packs/Served.h"
 #include "std/module/math.h"
 #include "../Borders/Etudes.h"
 #include "../Borders/Lands.h"
@@ -151,6 +152,12 @@ namespace {
 				out.push_back(item.nodeval<bool>());
 			}
 			return out;
+		}
+		static bool Bool(const ska::NodeValue& value, const std::string& what) {
+			if (!value.is<bool>()) {
+				throw std::runtime_error{ what + " : not a bool" };
+			}
+			return value.nodeval<bool>();
 		}
 		static std::string String(const ska::NodeValue& value, const std::string& what) {
 			if (!value.is<ska::StringShared>()) {
@@ -391,6 +398,234 @@ namespace {
 	};
 }
 
+namespace {
+	// A land of its own file (Data/World/lands/<key>.miniska)
+	struct LandFile {
+		std::string key;
+		bool faction = false, open = false;
+		int season = -1, like = -1;
+		std::string place, outpost, name, the, holds, saying;
+		std::string of, master, banner, creed, masterpiece, outside, peace, wakes, unfinished;
+		std::vector<std::string> floors;
+	};
+
+	// (A text as skalang reads it)
+	std::string Quoted(const std::string& text, const std::string& what) {
+		if (text.find_first_of("\"\\\n") != std::string::npos) {
+			throw std::runtime_error{ what + " : no \", \\ nor line break in a text" };
+		}
+		return "\"" + text + "\"";
+	}
+
+	template <class T, class F>
+	std::string List(const std::vector<T>& values, F written, const char* empty) {
+		if (values.empty()) {
+			return std::string{ "[]: " } + empty;
+		}
+		auto out = std::string{ "[" };
+		for (std::size_t k = 0; k < values.size(); k++) {
+			out += (k == 0 ? "" : ", ") + written(values[k]);
+		}
+		return out + "]";
+	}
+}
+
+std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
+	constexpr auto Path = "Data/World/lands.miniska";
+	try {
+		// (A pack that has its own lands.miniska, whole : as it is, a pack of before the files of the lands ; a world whose lands have no
+		// files (the world worker : it is sent lands.miniska gathered) : as it is)
+		if (ska::Assets::readAll(Path).size() > 1) {
+			return {};
+		}
+		auto files = std::vector<std::string>{};
+		for (const auto& name : ska::Assets::list("Data/World/lands")) {
+			constexpr auto Extension = std::string_view{ ".miniska" };
+			if (name.size() > Extension.size() && name.compare(name.size() - Extension.size(), Extension.size(), Extension) == 0) {
+				files.push_back(name.substr(0, name.size() - Extension.size()));
+			}
+		}
+		if (files.empty()) {
+			return {};
+		}
+		auto scripts = BareScripts{};
+		// Their place (Data/World/layout.miniska ; a value left out : the base's)
+		auto order = std::vector<std::string>{ "pinceaux", "racines", "forges", "marees", "vallee" };
+		auto without = std::vector<std::string>{};
+		auto around = std::vector<std::string>{ "racines", "forges", "pinceaux" };
+		auto sea = std::string{ "marees" }, home = std::string{ "racines" }, start = std::string{ "vallee" };
+		auto islands = std::vector<std::string>{ "marees racines" };
+		if (const auto layout = ska::Assets::exists("./Data/World/layout.miniska") ? scripts.compile("./Data/World/layout.miniska") : std::nullopt) {
+			const auto strings = [&](const char* name, std::vector<std::string>& to) {
+				if (scripts.typeOf(*layout, name)) {
+					to = BareScripts::Strings(scripts.value(*layout, name), std::string{ "layout.miniska " } + name);
+				}
+			};
+			const auto string = [&](const char* name, std::string& to) {
+				if (scripts.typeOf(*layout, name)) {
+					to = BareScripts::String(scripts.value(*layout, name), std::string{ "layout.miniska " } + name);
+				}
+			};
+			strings("LANDS", order);
+			strings("WITHOUT", without);
+			strings("AROUND", around);
+			strings("ISLANDS", islands);
+			string("SEA", sea);
+			string("HOME", home);
+			string("START", start);
+		}
+		// Their order : those listed, then the others by their key ; the land with no faction last
+		const auto out = [&without](const std::string& key) { return std::find(without.begin(), without.end(), key) != without.end(); };
+		auto keys = std::vector<std::string>{};
+		for (const auto& key : order) {
+			if (std::find(files.begin(), files.end(), key) != files.end() && !out(key) && std::find(keys.begin(), keys.end(), key) == keys.end()) {
+				keys.push_back(key);
+			}
+		}
+		for (const auto& key : files) {
+			if (!out(key) && std::find(keys.begin(), keys.end(), key) == keys.end()) {
+				keys.push_back(key);
+			}
+		}
+		auto lands = std::vector<LandFile>{};
+		for (const auto& key : keys) {
+			const auto path = "./Data/World/lands/" + key + ".miniska";
+			const auto index = scripts.compile(path);
+			const auto what = [&key](const char* name) { return "lands/" + key + ".miniska " + name; };
+			const auto text = [&](const char* name) {
+				if (!scripts.typeOf(*index, name)) {
+					throw std::runtime_error{ what(name) + " : missing" };
+				}
+				return BareScripts::String(scripts.value(*index, name), what(name));
+			};
+			auto land = LandFile{ key };
+			land.faction = BareScripts::Bool(scripts.value(*index, "FACTION"), what("FACTION"));
+			land.open = BareScripts::Bool(scripts.value(*index, "OPEN"), what("OPEN"));
+			land.season = BareScripts::Int(scripts.value(*index, "SEASON"), what("SEASON"));
+			land.like = BareScripts::Int(scripts.value(*index, "LIKE"), what("LIKE"));
+			land.place = text("PLACE");
+			land.outpost = text("OUTPOST");
+			land.name = text("NAME");
+			land.the = text("THE");
+			land.holds = text("HOLDS");
+			land.saying = text("SAYING");
+			if (land.faction) {
+				land.of = text("OF");
+				land.master = text("MASTER");
+				land.banner = text("BANNER");
+				land.creed = text("CREED");
+				land.masterpiece = text("MASTERPIECE");
+				land.floors = BareScripts::Strings(scripts.value(*index, "FLOORS"), what("FLOORS"));
+				land.outside = text("OUTSIDE");
+				land.peace = text("PEACE");
+				land.wakes = text("WAKES");
+				land.unfinished = text("UNFINISHED");
+			}
+			lands.push_back(std::move(land));
+		}
+		// (The land with no faction, the valley : one at most, last)
+		std::stable_partition(lands.begin(), lands.end(), [](const LandFile& land) { return land.faction; });
+		const auto factions = static_cast<int>(std::count_if(lands.begin(), lands.end(), [](const LandFile& land) { return land.faction; }));
+		if (static_cast<int>(lands.size()) - factions > 1) {
+			throw std::runtime_error{ "one land with no faction at most (the valley)" };
+		}
+		const auto* valley = static_cast<int>(lands.size()) > factions ? &lands.back() : nullptr;
+		const auto numberOf = [&lands, factions](const std::string& key) {
+			for (auto k = 0; k < factions; k++) {
+				if (lands[static_cast<std::size_t>(k)].key == key) {
+					return k;
+				}
+			}
+			return -1;
+		};
+		// Around the valley : those listed there, then the other lands of a faction but the islands
+		auto ring = std::vector<int>{};
+		for (const auto& key : around) {
+			if (const auto n = numberOf(key); n >= 0 && std::find(ring.begin(), ring.end(), n) == ring.end()) {
+				ring.push_back(n);
+			}
+		}
+		for (auto k = 0; k < factions; k++) {
+			const auto& key = lands[static_cast<std::size_t>(k)].key;
+			const auto isle = std::any_of(islands.begin(), islands.end(), [&key](const std::string& line) { return line.substr(0, line.find(' ')) == key; });
+			if (!isle && std::find(ring.begin(), ring.end(), k) == ring.end()) {
+				ring.push_back(k);
+			}
+		}
+		if (std::none_of(lands.begin(), lands.end(), [&start](const LandFile& land) { return land.key == start; })) {
+			throw std::runtime_error{ "layout.miniska START : no land \"" + start + "\"" };
+		}
+		// The Beyond and the tower
+		const auto beyond = scripts.compile("./Data/World/beyond.miniska");
+		const auto said = [&](const char* name) { return BareScripts::String(scripts.value(*beyond, name), std::string{ "beyond.miniska " } + name); };
+		// The module, as the scripts and the generator read it
+		const auto of = [&lands](auto field, std::size_t count) {
+			auto values = std::vector<decltype(field(lands.front()))>{};
+			for (std::size_t k = 0; k < count; k++) {
+				values.push_back(field(lands[k]));
+			}
+			return values;
+		};
+		const auto all = lands.size(), n = static_cast<std::size_t>(factions);
+		const auto texts = [](const std::vector<std::string>& values, const char* what) {
+			return List(values, [what](const std::string& text) { return Quoted(text, what); }, "string");
+		};
+		const auto numbers = [](const std::vector<int>& values) { return List(values, [](int v) { return std::to_string(v); }, "int"); };
+		const auto bools = [](const std::vector<bool>& values) { return List(values, [](bool v) { return std::string{ v ? "true" : "false" }; }, "bool"); };
+		// (The names : the lands, then the valley (in a world without one, the tower), then the Beyond)
+		const auto named = [&](auto field, const std::string& tower, const std::string& far) {
+			auto values = of(field, n);
+			values.push_back(valley != nullptr ? field(*valley) : tower);
+			values.push_back(far);
+			return values;
+		};
+		const auto keysOf = of([](const LandFile& l) { return l.key; }, all);
+		auto text = std::string{};
+		text += "# The lands of the world, gathered by the game from their files (Data/World/lands/<key>.miniska, their place Data/World/layout.miniska,\n";
+		text += "# the Beyond and the tower Data/World/beyond.miniska ; World/Hooks/ScriptHooks GatheredLands ; SCRIPTING.md \"The lands as files\") : do not\n";
+		text += "# change this file, change theirs. This one is the base's (checked : ctest -R sad_lands ; tools/border-lab lands --write) ; with packs,\n";
+		text += "# the game reads it gathered from theirs too. The numbers : the lands of a faction 0 .. N - 1, the valley N (of the dungeons : the\n";
+		text += "# tower), the Beyond N + 1.\n";
+		text += "KEYS = " + texts(keysOf, "KEYS") + "\n";
+		text += "SEASONS = " + numbers(of([](const LandFile& l) { return l.season; }, all)) + "\n";
+		text += "AROUND = " + numbers(ring) + "\n";
+		text += "SEA = " + std::to_string(numberOf(sea)) + "\n";
+		text += "HOME = " + std::to_string(numberOf(home)) + "\n";
+		text += "LIKE = " + numbers(of([](const LandFile& l) { return l.like; }, all)) + "\n";
+		text += "FACTION = " + bools(of([](const LandFile& l) { return l.faction; }, all)) + "\n";
+		text += "OPEN = " + bools(of([](const LandFile& l) { return l.open; }, all)) + "\n";
+		text += "PLACE = " + texts(of([](const LandFile& l) { return l.place; }, all), "PLACE") + "\n";
+		text += "OUTPOST = " + texts(of([](const LandFile& l) { return l.outpost; }, all), "OUTPOST") + "\n";
+		text += "START = " + Quoted(start, "START") + "\n";
+		text += "\n# Their names : capitalised, in a sentence, after \"des terres\" (the factions) ; what the stones of a crossing say a land holds ; what anyone says of it\n";
+		text += "NAMES = " + texts(named([](const LandFile& l) { return l.name; }, said("TOWER_NAME"), said("NAME")), "NAMES") + "\n";
+		text += "THE = " + texts(named([](const LandFile& l) { return l.the; }, said("TOWER_THE"), said("THE")), "THE") + "\n";
+		text += "OF = " + texts(of([](const LandFile& l) { return l.of; }, n), "OF") + "\n";
+		text += "HOLDS = " + texts(named([](const LandFile& l) { return l.holds; }, "", said("HOLDS")), "HOLDS") + "\n";
+		text += "SAYINGS = " + texts(named([](const LandFile& l) { return l.saying; }, "", said("SAYING")), "SAYINGS") + "\n";
+		text += "\n# The factions : their masters, the banners of their masterpieces, their creeds ; their masterpieces, their floors ; outside, in peace,\n";
+		text += "# the master waking (then the tower's) ; not yet opened\n";
+		text += "MASTERS = " + texts(of([](const LandFile& l) { return l.master; }, n), "MASTERS") + "\n";
+		text += "BANNERS = " + texts(of([](const LandFile& l) { return l.banner; }, n), "BANNERS") + "\n";
+		text += "CREEDS = " + texts(of([](const LandFile& l) { return l.creed; }, n), "CREEDS") + "\n";
+		text += "MASTERPIECES = " + texts(of([](const LandFile& l) { return l.masterpiece; }, n), "MASTERPIECES") + "\n";
+		text += "FLOORS = " + List(of([](const LandFile& l) { return l.floors; }, n), [&texts](const std::vector<std::string>& floors) { return texts(floors, "FLOORS"); }, "string[]") + "\n";
+		auto outside = of([](const LandFile& l) { return l.outside; }, n), peace = of([](const LandFile& l) { return l.peace; }, n), wakes = of([](const LandFile& l) { return l.wakes; }, n);
+		outside.push_back(said("TOWER_OUTSIDE"));
+		peace.push_back(said("TOWER_PEACE"));
+		wakes.push_back(said("TOWER_WAKES"));
+		text += "OUTSIDE = " + texts(outside, "OUTSIDE") + "\n";
+		text += "PEACE = " + texts(peace, "PEACE") + "\n";
+		text += "WAKES = " + texts(wakes, "WAKES") + "\n";
+		text += "UNFINISHED = " + texts(of([](const LandFile& l) { return l.unfinished; }, n), "UNFINISHED") + "\n";
+		return text;
+	} catch (const std::exception& e) {
+		errors.push_back(std::string{ "the files of the lands (Data/World/lands) : " } + e.what() + " (Data/World/lands.miniska read as it is)");
+		std::fprintf(stderr, "%s\n", errors.back().c_str());
+		return {};
+	}
+}
+
 std::vector<std::string> worldgen::ReadLandSetup() {
 	// (Data/World/lands.miniska without KEYS : the base's four)
 	auto errors = std::vector<std::string>{};
@@ -541,6 +776,9 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 }
 
 void worldgen::UseScriptHooks() {
+	// (The lands gathered from their files, read in place of Data/World/lands.miniska by all : the generator, the scripts)
+	auto errors = std::vector<std::string>{};
+	packs::Serve("Data/World/lands.miniska", GatheredLands(errors));
 	ReadLandSetup();
 	SetRegionHooks([] { return std::make_unique<ScriptHooks>(); });
 	borders::SetEtudeRules([] { return std::make_unique<ScriptEtudes>(); });

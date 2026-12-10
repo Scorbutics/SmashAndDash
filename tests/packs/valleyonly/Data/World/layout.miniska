@@ -40,3 +40,15 @@ DIP = 70
 DISTANCE = 160
 # The least land of an island (percents, not water)
 ISLAND_LAND = 45
+
+# The lands (each its file, Data/World/lands/<key>.miniska, gathered into Data/World/lands.miniska ; SCRIPTING.md "The lands as files") :
+# their order (their numbers : the lands of a faction, then the land with none, the valley ; a land not listed comes after them, by its
+# key), those left out (a pack without them), those around the valley turning (a land of a faction not listed there and not an island
+# comes after them), the land of the sea ("" : none : mostly water, opened by its season where the water dries), the land whose masterpiece
+# stands in the valley (the dungeon of the start ; "" none), the land the trainer wakes in (the start village, the workshop, the first Croquis)
+LANDS = ["pinceaux", "racines", "forges", "marees", "vallee"]
+WITHOUT = ["pinceaux", "racines", "forges", "marees"]
+AROUND = []: string
+SEA = ""
+HOME = ""
+START = "vallee"

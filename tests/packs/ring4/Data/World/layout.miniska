@@ -40,3 +40,4 @@ DIP = 70
 DISTANCE = 160
 # The least land of an island (percents, not water)
 ISLAND_LAND = 45
+

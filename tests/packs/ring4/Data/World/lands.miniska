@@ -1,25 +1,5 @@
-# A pack of the tests : the base's four in a ring, the Marees between the Forges and the Racines (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/ring4), made from the base's by tests/packs/lands.py
-# The lands and their factions (SCRIPTING.md "The factions", "The borders") : how many, where, what the game calls them, what their people say.
-# Data : a pack replaces this file whole (its own peoples, their masterpieces ; its Etudes : Data/World/etudes.miniska). Their colours :
-# Data/Ui/theme.ini faction.<name>. What a script says of one land only (a master beaten, a reward) stays in that script.
-#
-# The numbers : the lands 0 .. N - 1 (each a faction), then N the valley (and, of the dungeons, the tower), N + 1 the Beyond. Each table below
-# has a line a land, those that name the valley and the Beyond (or the tower) after them.
-
-# What the generator reads (World/Borders/Lands.h, read once by World/Hooks/ScriptHooks : 1 to 8 lands, or none : the valley alone ; a mistake : the base's four kept, told) :
-# their names in the data (Data/World/biomes.ini land=), the season that opens each (0 spring, 1 summer, 2 autumn, 3 winter : two may share
-# one ; then a season may open none), the lands around the valley turning (neighbours meet at an Etude : Data/World/etudes.miniska ; a land
-# not in it is an island : Data/World/layout.miniska ISLANDS, the base's Marees off the coast of the Racines), the sea land
-# (-1 none : mostly water, opened by its season where the water dries), the land whose masterpiece stands in the valley (the dungeon of the
-# start), the base faction each borrows what this pack does not give it (0 to 3 : its dungeons, abilities, Croquis, starters...)
-# The valley is a land of KEYS too, the last : the land with no faction (its number after theirs ; AROUND, SEA, HOME count the lands
-# without it). Its traits and theirs, a value a land of KEYS : FACTION (a people, a master, a masterpiece, Croquis and small dungeons of its
-# own), OPEN (walked with no tint : the crossings out of it are those a season painted on their stones opens), SEASONS -1 (its four seasons
-# mixed, the spring around the start), LIKE -1, PLACE (the brush and the boldness of the wild chromis there : "valley", "land"), OUTPOST (what
-# the old map of its outpost shows : "ways" the stones of its ways out, "smalls" its small dungeons) ; START the land the trainer wakes in
-# (the start village, the workshop, the first Croquis). The START may be a land of the ring (no valley : CENTER "", its disc around the start, its tint held), the valley may be alone (no
-# faction, AROUND [] : a sandbox), one or two lands around it : a faction that is not there, its abilities are the pack's to give (SCRIPTING.md
-# "The factions"). OPEN : for now the valley only ; a land of a faction may have the valley's PLACE and an OUTPOST of its "ways"
+# A pack of the tests : the base's four in a ring, the Marees between the Forges and the Racines, a pack of before the files of the lands
+# and their traits : its whole lands.miniska (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/ring4), made by tests/packs/lands.py
 KEYS = ["pinceaux", "racines", "forges", "marees"]
 SEASONS = [2, 0, 3, 1]
 AROUND = [1, 2, 0, 3]
@@ -27,36 +7,21 @@ SEA = 3
 HOME = 1
 LIKE = [0, 1, 2, 3]
 
-# Their names (0 to 3 the lands of the factions, World/Borders Land, in the order of Levels/faction.miniska ; 4 the valley, 5 the Beyond) :
-# capitalised (the carnet de route, the banners, a sentence that begins with them), plural (the lands are their peoples : "Les Forges
-# t'apprennent")
+# Their names : capitalised, in a sentence, after "des terres" (the factions) ; what the stones of a crossing say a land holds ; what anyone says of it
 NAMES = ["Les Pinceaux", "Les Racines", "Les Forges", "Les Marées", "La Vallée", "L'Au-delà"]
-# ... in a sentence ("le passage vers les Forges")
 THE = ["les Pinceaux", "les Racines", "les Forges", "les Marées", "la vallée", "l'Au-delà"]
-# ... after "des terres", "un envoyé" (0 to 3)
 OF = ["des Pinceaux", "des Racines", "des Forges", "des Marées"]
-
-# What each land holds, said by the stones of its crossing (its masterpiece, its Croquis, its Etudes : never the season it needs)
 HOLDS = ["On dit que les Pinceaux y gardent leur Atelier, inachevé, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "On dit que les Racines y prennent leur source, que leur Arbre se dresse dans la vallée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "On dit que les Forges y cachent leur Forge, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "On dit que les Marées y gardent leur Grotte, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "La vallée, où tout a commencé : l'atelier, le premier croquis, l'Arbre des Racines.", "L'Au-delà : rien n'y est encore tout à fait dessiné. Des îles blanches, des tours, un lac gelé, dit-on."]
-# What anyone says of its land (Levels/people.miniska)
 SAYINGS = ["Ici, chez les Pinceaux, on dit que tout se peint, même le vent.", "Les Racines écoutent tout ce qui pousse. Les arbres d'ici en savent long.", "Chez les Forges, la pierre et le feu ne mentent pas.", "Les Marées vont et viennent. L'eau finit toujours par passer.", "La vallée, c'est là où tout a commencé.", "L'Au-delà... rien n'y est tout à fait dessiné. Je n'aime pas trop ça."]
 
-# The master of each faction, met at the start (Levels/start.miniska)
+# The factions : their masters, the banners of their masterpieces, their creeds ; their masterpieces, their floors ; outside, in peace,
+# the master waking (then the tower's) ; not yet opened
 MASTERS = ["La maîtresse des Pinceaux", "Le maître des Racines", "Le maître d'armes des Forges", "La maîtresse des Marées"]
-# The banner of the master at the bottom of each masterpiece, as its fight starts (Data/Battle/steps.miniska)
 BANNERS = ["LE MAÎTRE DE L'ATELIER", "LE CŒUR DE L'ARBRE", "LE MAÎTRE DES FORGES", "LE MAÎTRE DES MARÉES"]
-# The creed of each faction
 CREEDS = ["Le monde attend ses couleurs. Nous les lui rendons.", "Tout ce qui pousse nous écoute.", "La pierre et le feu ne mentent pas.", "L'eau finit toujours par passer."]
-
-# The masterpiece of each land (Data/Dungeons atelier, arbre, forge, grotte : Levels/titles.miniska) and its floors
 MASTERPIECES = ["L'Atelier sans couleurs", "L'Arbre creux", "La Forge engloutie", "La Grotte des marées"]
 FLOORS = [["L'Antichambre", "La Salle des esquisses", "La Galerie", "Les Combles", "La Verrière"], ["Les Racines", "Le Tronc", "Le Cœur du bois", "Les Branches", "La Canopée"], ["Le Seuil", "Les Soufflets", "La Fonderie", "Le Creuset", "La Gueule du feu"], ["La Grève", "Les Bassins", "La Nef", "Les Profondeurs", "L'Œil de la marée"]]
-
-# Each masterpiece (4 : the tower) : outside, in peace, its master waking (Levels/dungeon.miniska ; a kind of a pack : its text.*)
 OUTSIDE = ["Un atelier sans couleurs, sa porte entrouverte. Quelqu'un peint dans le noir...", "Un arbre immense, creux. Quelque chose bouge à l'intérieur...", "Une forge engloutie. Ses feux brûlent encore...", "Une grotte que la marée découvre. L'eau y chante...", "La Flèche. Là-haut, la foudre tourne en rond..."]
 PEACE = ["L'atelier est en paix. Ses toiles battent", "L'arbre est en paix. Son cœur bat", "La forge est en paix. Ses braises battent", "La grotte est en paix. Ses vagues battent", "La Flèche est en paix. Sa lumière bat"]
 WAKES = ["Une ombre se détache de la toile...", "Le cœur de l'arbre s'éveille...", "Le maître des Forges pose son marteau.", "Les eaux se soulèvent...", "L'air se fige. Tout ce qui est en fer se tourne vers lui."]
-
-# ... not yet opened (its two small dungeons not done)
 UNFINISHED = ["Un atelier à peine esquissé : sa porte n'est qu'un trait de crayon.", "Un arbre immense, à peine esquissé : sa porte n'est qu'un trait de crayon.", "Une forge à peine esquissée : sa porte n'est qu'un trait de crayon.", "Une grotte à peine esquissée : son entrée n'est qu'un trait de crayon."]
-

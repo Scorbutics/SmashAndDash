@@ -548,10 +548,17 @@ namespace {
 	}
 }
 
+// The packs laid (SAD_PACKS) : in "test" only when it names some (the base's tests not played with the packs.txt of a copy of the game ; those of
+// a pack name it : ctest sad_route_novalley...)
+static bool Packed(const std::string& mode) {
+	const auto* packs = std::getenv("SAD_PACKS");
+	return packs != nullptr && (mode != "test" || *packs != '\0');
+}
+
 int main(int argc, char** argv) {
 	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
 	// (SAD_PACKS : their world, laid over the data as the game lays them : their biomes move the lands, the places ; from the folder of the game)
-	if ((std::getenv("SAD_PACKS") != nullptr && mode != "test") || mode == "sites") {
+	if ((Packed(mode)) || mode == "sites") {
 		auto errors = std::vector<std::string>{};
 		packs::Use(errors);
 		for (const auto& error : errors) {
@@ -560,7 +567,7 @@ int main(int argc, char** argv) {
 	}
 	// (The rules of the Etudes, their pairs, the lands : their scripts, Data/World, from the folder of the game ; the packs laid first)
 	worldgen::UseScriptHooks();
-	if ((std::getenv("SAD_PACKS") != nullptr && mode != "test") || mode == "sites") {
+	if ((Packed(mode)) || mode == "sites") {
 		worldgen::UseBiomes("./Data/World/biomes.ini");
 	}
 	if ((mode == "check" || mode == "test") && argc >= 4) {

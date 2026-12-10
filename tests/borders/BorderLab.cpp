@@ -4,6 +4,8 @@
 //   sad_border_lab check <first> <last> [jobs]     each world : its plan, then what can be reached on foot (any ground, the water
 //                                                  too : only the paper stops) with no tint, each one, all : a line a world
 //   sad_border_lab leak <seed> <out.png>           draw with no tint : all that is lit beyond the valley is a leak
+//   sad_border_lab lands [--write | --check]         the lands gathered from their files (Data/World/lands/<key>.miniska) as the game
+//                                                  reads them ; --write : the base's Data/World/lands.miniska, --check : it is
 //   sad_border_lab land <seed> <x> <y> <w> <h>      the land of each block of a window (# paper, = crossing, . valley, R F P M, ~ beyond)
 //   sad_border_lab test <first> <last>             check, and fails (exit 1) on a leak, a land unreached, a broken crossing unseen, fewer than 80 % accepted
 //   sad_border_lab etudes-dump <first> <last>      every block of every Etude in each state (the rules of the Etudes changed : the same)
@@ -21,6 +23,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 #include <cstdlib>
 #include <fstream>
 #include <mutex>
@@ -730,10 +733,17 @@ namespace {
 	}
 }
 
+// The packs laid (SAD_PACKS) : in "test" only when it names some (the base's tests not played with the packs.txt of a copy of the game ; those of
+// a pack name it : ctest sad_route_novalley...)
+static bool Packed(const std::string& mode) {
+	const auto* packs = std::getenv("SAD_PACKS");
+	return packs != nullptr && (mode != "test" || *packs != '\0');
+}
+
 int main(int argc, char** argv) {
 	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
 	// (SAD_PACKS : their world, laid over the data as the game lays them : their biomes move the lands, the places ; from the folder of the game)
-	if (std::getenv("SAD_PACKS") != nullptr && mode != "test") {
+	if (Packed(mode)) {
 		auto errors = std::vector<std::string>{};
 		packs::Use(errors);
 		for (const auto& error : errors) {
@@ -742,7 +752,7 @@ int main(int argc, char** argv) {
 	}
 	// (The rules of the Etudes, their pairs, the lands : their scripts, Data/World, from the folder of the game ; the packs laid first)
 	worldgen::UseScriptHooks();
-	if (std::getenv("SAD_PACKS") != nullptr && mode != "test") {
+	if (Packed(mode)) {
 		worldgen::UseBiomes("./Data/World/biomes.ini");
 	}
 	if (!Layout().isles.empty()) {
@@ -752,6 +762,34 @@ int main(int argc, char** argv) {
 	if ((mode == "check" || mode == "test") && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
 		return Checks(std::atoll(argv[2]), std::atoll(argv[3]), jobs, mode == "test");
+	}
+	if (mode == "lands") {
+		// The lands gathered from their files (Data/World/lands/<key>.miniska) : printed ; --write : the base's Data/World/lands.miniska ;
+		// --check : it is the base's gathered
+		auto errors = std::vector<std::string>{};
+		const auto gathered = worldgen::GatheredLands(errors);
+		if (gathered.empty()) {
+			std::fprintf(stderr, "nothing gathered (a pack with its own lands.miniska, or a mistake)\n");
+			return 1;
+		}
+		const auto option = std::string{ argc > 2 ? argv[2] : "" };
+		if (option == "--write") {
+			std::ofstream{ "Data/World/lands.miniska", std::ios::binary } << gathered;
+			std::printf("Data/World/lands.miniska written\n");
+			return 0;
+		}
+		if (option == "--check") {
+			auto file = std::ifstream{ "Data/World/lands.miniska", std::ios::binary };
+			const auto disk = std::string{ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
+			if (disk != gathered) {
+				std::printf("Data/World/lands.miniska is not the lands gathered from Data/World/lands : tools/border-lab lands --write\n");
+				return 1;
+			}
+			std::printf("Data/World/lands.miniska : the lands gathered from their files\n");
+			return 0;
+		}
+		std::printf("%s", gathered.c_str());
+		return 0;
 	}
 	if (mode == "hash" && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));

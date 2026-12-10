@@ -7,3 +7,4 @@ Data/Battle/spawns.ini
 Data/Dungeons/puzzles
 Data/Dungeons/abilities
 Data/World/biomes.ini
+Data/World/lands
