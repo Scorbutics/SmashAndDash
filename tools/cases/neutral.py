@@ -93,12 +93,12 @@ def valley(g, t):
         path = f"{world}/{name}.landmark"
         return tuple(int(v) for v in open(path).read().split()) if os.path.exists(path) else None
 
-    door = at("w_atelier_petit_40")
+    door = at("w_atelier_petit_80")
     t.check("its small dungeon", door is not None)
     t.check("the first Croquis' light at its door", at("w_croquis") == door, (at("w_croquis"), door))
     lookout = tuple(S["valley"]["lookout"])
     towers = [p for p in glob.glob(f"{world}/w_tour_*.landmark") if abs(int(open(p).read().split()[0]) - lookout[0]) < 30]
-    places = {"outpost": at("w_poste_4"), "camp": at("w_campement_4"), "lookout": tuple(int(v) for v in open(towers[0]).read().split()) if towers else None}
+    places = {"outpost": at("w_poste_8"), "camp": at("w_campement_8"), "lookout": tuple(int(v) for v in open(towers[0]).read().split()) if towers else None}
     t.check("its outpost, camp, lookout", all(places.values()), places)
     if not all(places.values()):
         return

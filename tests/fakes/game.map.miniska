@@ -323,11 +323,11 @@ dungeonTheme = function(name: string) : string do return themeValue(name) end
 themeText = function(theme: string, key: string) : string do return themeValue(theme + "." + key) end
 # The land of a dungeon : as the game (dungeon::LandOfKind), the one set for it first (setTheme("land." + name, "<land>")), else that of its
 # kind w_<kind>_...
-# The numbers of the lands : those set first (setTheme("lands", "<factions> <valley> <start> <center>")), else the base's
+# The numbers of the lands : those set first (setTheme("lands", "<factions> <valley> <start> <center> <tower> <beyond>")), else the base's
 lands = function() : int[] do
 	set = themeValue("lands")
 	if set == ""
-		return [4, 4, 4, 4]
+		return [4, 8, 8, 8, 8, 9]
 	end
 	out = []: int
 	word = ""
@@ -387,15 +387,15 @@ paintedLands = function() : int[] do
 end
 footing = function(x: int, y: int) : int do return 0 end
 
-# The traits of a land : those set first (setTheme("traits.<land>", "<place> <outpost> <edge>")), else the base's (the valley 4 : "valley ways
-# paper", the Beyond 5 : "beyond", the lands : "land smalls paper", the Marees 3 an island : "moat")
+# The traits of a land : those set first (setTheme("traits.<land>", "<place> <outpost> <edge>")), else the base's (the valley 8 : "valley ways
+# paper", the Beyond 9 : "beyond", the lands : "land smalls paper", the Marees 3 an island : "moat")
 landTraits = function(land: int) : string[] do
 	set = themeValue("traits." + (land: string))
 	if set == ""
-		if land == 4
+		if land == 8
 			return ["valley", "ways", "paper"]
 		end
-		if land == 5
+		if land == 9
 			return ["beyond", "", "paper"]
 		end
 		if land == 3

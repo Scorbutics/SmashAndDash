@@ -11,9 +11,9 @@ namespace {
 	// (Its key capitalised : the base's Pinceaux, Racines, Forges, Marees)
 	std::string LandName(const Land land) {
 		const auto l = static_cast<int>(land);
-		if (l >= borders::LandCount()) {
+		if (l >= borders::ValleyNumber) {
 			static const std::array<const char*, 3> others = { "Valley", "Beyond", "Paper" };
-			return others[static_cast<std::size_t>(l - borders::LandCount())];
+			return others[static_cast<std::size_t>(l - borders::ValleyNumber)];
 		}
 		auto name = borders::Lands().keys[static_cast<std::size_t>(l)];
 		name[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(name[0])));

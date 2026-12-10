@@ -43,9 +43,9 @@
 namespace {
 	using borders::Land;
 	std::string LandName(const int land) {
-		if (land >= borders::LandCount()) {
+		if (land >= borders::ValleyNumber) {
 			static const char* others[] = { "Valley", "Beyond", "Paper" };
-			return others[land - borders::LandCount()];
+			return others[land - borders::ValleyNumber];
 		}
 		auto name = borders::Lands().keys[static_cast<std::size_t>(land)];
 		name[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(name[0])));

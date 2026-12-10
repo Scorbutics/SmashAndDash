@@ -371,8 +371,8 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 		// Its neutral structures : open ground near their place (a structure, the way around it), in the region, the nearest first ; the lands'
-		// and the valley's (land borders::LandCount() : borders::Valley())
-		for (auto land = 0; land <= borders::LandCount(); land++) {
+		// and the valley's (land borders::ValleyNumber : borders::Valley())
+		for (const auto land : borders::LandsAndValley()) {
 			for (auto k = 0; k < dungeon::Places::Neutrals; k++) {
 				const auto& place = land < borders::LandCount() ? m_places.neutrals(*m_world)[static_cast<std::size_t>(land)][static_cast<std::size_t>(k)]
 					: m_places.valleyNeutrals(*m_world)[static_cast<std::size_t>(k)];
@@ -464,7 +464,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 	// walking)
 	for (const auto& [land, k, at] : built->neutrals) {
 		// (The valley's third : its lookout tower, w_tour_<x>_<y>)
-		const auto file = land == borders::LandCount() && k == 2 ? "w_tour_" + std::to_string(at.first) + "_" + std::to_string(at.second)
+		const auto file = land == borders::ValleyNumber && k == 2 ? "w_tour_" + std::to_string(at.first) + "_" + std::to_string(at.second)
 			: (k == 0 ? "w_poste_" : k == 1 ? "w_campement_" : "w_chateau_") + std::to_string(land);
 		auto landmark = std::ofstream{ (fs::path{ m_folder } / (file + ".landmark")).string() };
 		landmark << at.first << " " << at.second << "\n";
@@ -1041,7 +1041,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		}
 		const auto name = mapnames::Chunk(cx, cy);
 		auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
-		const auto valley = land == borders::LandCount();
+		const auto valley = land == borders::ValleyNumber;
 		out << x - cx * Chunk << " " << y - cy * Chunk << " 0 Levels/" << (k == 0 ? "outpost" : k == 1 ? "camp" : "structure") << ".miniska, place, " << x << ", " << y << ", " << (k == 2 ? (valley ? "tour, " : "chateau, ") : "") << land;
 		if (k == 2) {
 			out << ", " << m_world->zoneLevel(cx, cy);

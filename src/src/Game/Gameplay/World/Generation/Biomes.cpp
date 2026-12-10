@@ -69,9 +69,10 @@ namespace {
 		const auto land = worldgen::LandNumber(name);
 		if (land < 0) {
 			auto names = std::string{};
-			for (auto l = 0; l < borders::LandCount() + 2; l++) {
+			for (auto l = 0; l < borders::LandCount(); l++) {
 				names += (names.empty() ? "" : ", ") + worldgen::LandName(l);
 			}
+			names += ", " + worldgen::LandName(borders::ValleyNumber) + ", beyond";
 			throw std::invalid_argument{ "\"" + name + "\" is not a land (" + names + ")" };
 		}
 		return land;
@@ -353,18 +354,18 @@ std::string worldgen::LandName(const int land) {
 	const auto n = borders::LandCount();
 	// (The valley : its key in lands.miniska, the base's "vallee")
 	return land >= 0 && land < n ? borders::Lands().keys[static_cast<std::size_t>(land)]
-		: land == n ? (borders::HasValley() ? borders::Lands().valley : std::string{ "valley" }) : land == n + 1 ? "beyond" : "paper";
+		: land == borders::ValleyNumber ? (borders::HasValley() ? borders::Lands().valley : std::string{ "valley" }) : land == borders::BeyondNumber ? "beyond" : "paper";
 }
 
 int worldgen::LandNumber(const std::string& name) {
 	// (The word of the game for the valley, whatever its key)
 	if (name == "valley") {
-		return borders::LandCount();
+		return borders::ValleyNumber;
 	}
-	for (auto l = 0; l < borders::LandCount() + 2; l++) {
+	for (auto l = 0; l < borders::LandCount(); l++) {
 		if (name == LandName(l)) {
 			return l;
 		}
 	}
-	return -1;
+	return name == LandName(borders::ValleyNumber) ? borders::ValleyNumber : name == "beyond" ? borders::BeyondNumber : -1;
 }

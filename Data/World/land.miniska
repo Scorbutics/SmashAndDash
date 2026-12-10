@@ -1,5 +1,5 @@
 # The numbers of the lands for the scripts (SCRIPTING.md "The factions") : how many (Data/World/lands.miniska, a pack's), the valley and the
-# Beyond after them, the base faction each borrows from (LIKE). Not data : a pack replaces lands.miniska, never this.
+# Beyond numbers of their own after the most there may be, the base faction each borrows from (LIKE). Not data : a pack replaces lands.miniska, never this.
 Lands = import "wd:Data/World/lands"
 Carnet = import "bind:game.carnet"
 Map = import "bind:game.map"
@@ -12,7 +12,7 @@ count = function() : int do
 	return Map.lands()[0]
 end
 
-# The valley (a place of the borders : Map.landAt ; the land with no faction, its number after theirs), -1 : none in this layout
+# The valley (a place of the borders : Map.landAt ; the land with no faction, its number the tower's), -1 : none in this layout
 valley = function() : int do
 	return Map.lands()[1]
 end
@@ -26,25 +26,26 @@ center = function() : int do
 	return Map.lands()[3]
 end
 
-# Of the dungeons, the tower's faction (the number after the factions, whether a valley or not)
+# Of the dungeons, the tower's faction (the valley's number, whether a valley or not), the Beyond : numbers of their own, after the most
+# lands there may be (Lands.h ValleyNumber, BeyondNumber : a land added never moves them)
 tower = function() : int do
-	return count()
+	return Map.lands()[4]
 end
 
 beyond = function() : int do
-	return count() + 1
+	return Map.lands()[5]
 end
 
 # The key of a land in the saves (Gameplay/Data/LandNames.h, borders::KeyOf) : a land of a faction its KEYS, the valley's number its key
 # ("vallee" with none : the tower's), the Beyond "audela" ; never its number : a save stays the same whatever packs come after it
 key = function(land: int) : string do
-	if land >= 0 && land < Lands.KEYS.size()
+	if land >= 0 && land < count()
 		return Lands.KEYS[land]
 	end
-	if land == count()
+	if land == tower()
 		return "vallee"
 	end
-	if land == count() + 1
+	if land == beyond()
 		return "audela"
 	end
 	return (land: string)
@@ -53,12 +54,18 @@ end
 # The land of a key (-1 : none)
 ofKey = function(name: string) : int do
 	found = -1
-	for(land = count() + 1
+	for(land = count() - 1
 	land >= 0
 	land = land - 1) do
 		if key(land) == name
 			found = land
 		end
+	end
+	if found < 0 && name == "vallee"
+		found = tower()
+	end
+	if found < 0 && name == "audela"
+		found = beyond()
 	end
 	return found
 end

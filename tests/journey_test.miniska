@@ -12,7 +12,7 @@ run = function(args: string[]) do
 	Test.equal(land.name, "Les Marées", "its name")
 	Test.check(land.px == 40, "its pixel")
 	Test.check(land.py == 30, "its row")
-	Test.equal(Journey.mark("1 2 land 6").kind, "", "the paper is not named")
+	Test.equal(Journey.mark("1 2 land 10").kind, "", "the paper is not named")
 	village = Journey.mark("5 6 village 1 Bourg des Saules")
 	Test.equal(village.kind, "village", "a village")
 	Test.equal(village.name, "Bourg des Saules", "its name, its words kept")

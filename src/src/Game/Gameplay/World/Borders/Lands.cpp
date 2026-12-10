@@ -49,7 +49,7 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 		auto sorted = setup.around;
 		for (const auto& isle : setup.layout.isles) {
 			sorted.push_back(isle.land);
-			if (isle.coast != n + 1 && std::find(setup.around.begin(), setup.around.end(), isle.coast) == setup.around.end()) {
+			if (isle.coast != BeyondNumber && std::find(setup.around.begin(), setup.around.end(), isle.coast) == setup.around.end()) {
 				errors.push_back("ISLANDS : the coast of an island is a land of the ring (AROUND) or the Beyond, not " + std::to_string(isle.coast));
 			}
 		}
@@ -135,7 +135,7 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 		errors.push_back("SEA : a land or -1, not " + std::to_string(setup.sea));
 	}
 	// (The valley, when there is one : the start and the disc around it ; none : the start in a land of the ring, the disc its own)
-	if (!setup.valley.empty() && (setup.start != n || setup.layout.center != n)) {
+	if (!setup.valley.empty() && (setup.start != ValleyNumber || setup.layout.center != ValleyNumber)) {
 		errors.push_back("the valley (a land with FACTION false) is the START and the CENTER, for now");
 	}
 	if (setup.valley.empty() && (setup.layout.center != -1 || std::find(setup.around.begin(), setup.around.end(), setup.start) == setup.around.end())) {

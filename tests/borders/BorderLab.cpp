@@ -149,9 +149,16 @@ namespace {
 		bool accepted = false, leak = false, unreached = false;
 	};
 
+	// (The numbers of the lands, the valley and the Beyond)
+	std::vector<int> Placed() {
+		auto out = LandsAndValley();
+		out.push_back(BeyondNumber);
+		return out;
+	}
+
 	// (A land : its key capitalised, the base's Pinceaux, Racines, Forges, Marees)
 	std::string Name(const Land l) {
-		const auto n = static_cast<int>(l) - LandCount();
+		const auto n = static_cast<int>(l) - ValleyNumber;
 		if (n >= 0) {
 			static const char* others[] = { "Valley", "Beyond", "Paper" };
 			return others[n];
@@ -270,7 +277,7 @@ namespace {
 		// No tint : the valley only (the start land ; the sandbox : the Beyond too)
 		const auto none = Flood(b, g, held, false);
 		const auto open = reachable(held);
-		for (auto n = 0; n <= LandCount() + 1; n++) {
+		for (const auto n : Placed()) {
 			const auto l = LandOf(n);
 			if (open.count(l) == 0 && none[static_cast<std::size_t>(n)] > 0) {
 				r.leak = true;
@@ -366,7 +373,7 @@ namespace {
 		}
 		// All of them : everything (and back : the ways are both ways)
 		const auto all = Flood(b, g, AllTints(), false, nullptr, -1, 1);
-		for (auto n = 0; n <= LandCount() + 1; n++) {
+		for (const auto n : Placed()) {
 			const auto l = LandOf(n);
 			if (l != Valley() && all[static_cast<std::size_t>(n)] == 0) {
 				r.unreached = true;
@@ -421,7 +428,7 @@ namespace {
 			return { 250, 246, 232 };
 		}
 		// (A land : the colour of the base faction it is like)
-		auto c = lands[static_cast<std::size_t>(IsLand(l) ? Like(static_cast<int>(l)) : 4 + static_cast<int>(l) - LandCount())];
+		auto c = lands[static_cast<std::size_t>(IsLand(l) ? Like(static_cast<int>(l)) : 4 + static_cast<int>(l) - ValleyNumber)];
 		if (!dry) {
 			for (auto& v : c) {
 				v = static_cast<std::uint8_t>(v * 0.45);

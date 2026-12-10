@@ -112,7 +112,7 @@ mark = function(line: string) : Mark() do
 	what = parts[2]
 	if what == "land"
 		land = (parts[3]: int)
-		if land < 0 || land >= LANDS.size()
+		if land < 0 || land >= LANDS.size() || LANDS[land] == ""
 			return Mark(px, py, "", "", "", 0, 0, false)
 		end
 		return Mark(px, py, "land", LANDS[land], "", 0, 0, false)

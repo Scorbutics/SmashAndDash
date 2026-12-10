@@ -21,7 +21,7 @@ run = function(args: string[]) do
 	# The Etudes the trainer can cross now : their two colours known (the dam : spring and summer ; the kiln : spring and winter)
 	Engine.forget()
 	Carnet.forget()
-	Map.setCrossings(["3 1 3 1500 1400 3", "5 1 2 -200 1000 9", "6 4 0 1000 600 4", "0 4 1 1000 1300 1"])
+	Map.setCrossings(["3 1 3 1500 1400 3", "5 1 2 -200 1000 9", "6 8 0 1000 600 4", "0 8 1 1000 1300 1"])
 	Carnet.claim("teinte_2")
 	Test.equal((Hints.crossableMissing(1, 1000, 1000).size(): string), "0", "autumn only (the Pinceaux) : no Etude of the Racines to cross")
 	# (Where its colour leads first : the way to the Pinceaux, north)

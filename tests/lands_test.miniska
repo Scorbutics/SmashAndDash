@@ -10,10 +10,10 @@ Start = import "wd:Levels/start"
 Faction = import "wd:Levels/faction"
 
 run = function(args: string[]) do
-	Test.equal((Land.count(): string) + " " + (Land.valley(): string) + " " + (Land.beyond(): string) + " " + (Land.tower(): string), "4 4 5 4", "four lands, the valley, the Beyond, the tower")
-	Test.equal((Land.isLand(3): string) + " " + (Land.isLand(4): string) + " " + (Land.isLand(-1): string), "true false false", "a land")
-	Test.equal((Land.like(2): string) + " " + (Land.like(4): string), "2 4", "each land is itself ; the tower")
-	Test.equal((Land.season(0): string) + (Land.season(1): string) + (Land.season(2): string) + (Land.season(3): string) + (Land.season(4): string), "2031-1", "the seasons that open them")
+	Test.equal((Land.count(): string) + " " + (Land.valley(): string) + " " + (Land.beyond(): string) + " " + (Land.tower(): string), "4 8 9 8", "four lands, the valley, the Beyond, the tower : numbers of their own")
+	Test.equal((Land.isLand(3): string) + " " + (Land.isLand(4): string) + " " + (Land.isLand(8): string) + " " + (Land.isLand(-1): string), "true false false false", "a land")
+	Test.equal((Land.like(2): string) + " " + (Land.like(8): string), "2 4", "each land is itself ; the tower, the base's")
+	Test.equal((Land.season(0): string) + (Land.season(1): string) + (Land.season(2): string) + (Land.season(3): string) + (Land.season(8): string), "2031-1", "the seasons that open them")
 	# (The base's rivals : across, (faction + 2) % 4)
 	Test.equal((Faction.rival(0): string) + (Faction.rival(1): string) + (Faction.rival(2): string) + (Faction.rival(3): string), "2301", "the rivals")
 	# (The land whose Croquis teaches each season : in the ring the land before the one it opens, the Pinceaux spring, the Forges autumn, the
@@ -27,7 +27,7 @@ run = function(args: string[]) do
 		tools = tools + (Dungeon.smallTool(small): string) + " "
 	end
 	Test.equal(tools, "53 54 48 51 49 50 18 55 -1 -1 ", "the tools of the small dungeons")
-	Test.equal((Dungeon.ValleySmall: string) + " " + (Dungeon.IceSmall: string) + " " + (Dungeon.Tower: string), "8 9 4", "the valley's, the ice cave's, the tower")
+	Test.equal((Dungeon.ValleySmall: string) + " " + (Dungeon.IceSmall: string) + " " + (Dungeon.Tower: string), "16 17 8", "the valley's, the ice cave's, the tower")
 	# (The masters of the start in a row, their canvases 4 columns apart)
 	Test.equal((Start.columnOf(0): string) + " " + (Start.columnOf(3): string) + " " + (Start.rowOf(3): string) + " " + (Start.rowOf(4): string), "1 13 3 5", "the places of the start")
 	Test.equal((Start.needed(): string), "4", "four lessons")
@@ -42,18 +42,18 @@ run = function(args: string[]) do
 	Test.equal((Hints.taught(0): string) + " " + (Hints.taught(1): string), "0 3", "the Croquis of each season")
 	# (The valley, a land of lands.miniska with no faction : the start and the disc around it ; a layout without one (the game's Map.lands) :
 	# the trainer wakes in a land, no disc)
-	Test.equal((Land.start(): string) + " " + (Land.center(): string), "4 4", "the valley is the start and the disc")
-	Map.setTheme("lands", "4 -1 1 -1")
-	Test.equal((Land.count(): string) + " " + (Land.valley(): string) + " " + (Land.start(): string) + " " + (Land.center(): string) + " " + (Land.tower(): string), "4 -1 1 -1 4", "no valley : the start in the Racines, the tower after the lands")
+	Test.equal((Land.start(): string) + " " + (Land.center(): string), "8 8", "the valley is the start and the disc")
+	Map.setTheme("lands", "4 -1 1 -1 8 9")
+	Test.equal((Land.count(): string) + " " + (Land.valley(): string) + " " + (Land.start(): string) + " " + (Land.center(): string) + " " + (Land.tower(): string), "4 -1 1 -1 8", "no valley : the start in the Racines, the tower its own number")
 	# (The traits of a land as the game read them, its name after "de")
-	Test.equal(Land.place(4) + " " + Land.outpost(4) + " " + Land.place(1) + " " + Land.outpost(1), "valley ways land smalls", "the places, the outposts")
+	Test.equal(Land.place(8) + " " + Land.outpost(8) + " " + Land.place(1) + " " + Land.outpost(1), "valley ways land smalls", "the places, the outposts")
 	# (Their edges : the Marees an island, its moat ; the others the paper ; a pack of before them : the paper)
-	Test.equal(Land.edge(3) + " " + Land.edge(1) + " " + Land.edge(4) + " " + (Land.moat(3): string) + " " + (Land.moat(0): string), "moat paper paper true false", "the edges")
+	Test.equal(Land.edge(3) + " " + Land.edge(1) + " " + Land.edge(8) + " " + (Land.moat(3): string) + " " + (Land.moat(0): string), "moat paper paper true false", "the edges")
 	Map.setTheme("traits.2", "land smalls")
 	Test.equal(Land.edge(2), "paper", "no edge said : the paper")
 	Map.setTheme("traits.1", "valley ways")
 	Test.equal(Land.place(1) + " " + Land.outpost(1), "valley ways", "a land of a faction with the valley's place and outpost")
-	Test.equal(Land.ofThe(4) + ", " + Land.ofThe(1) + ", " + Land.ofThe(5) + ", " + Land.the(-1), "de la vallée, des Racines, de l'Au-delà, ", "a land after de")
+	Test.equal(Land.ofThe(8) + ", " + Land.ofThe(1) + ", " + Land.ofThe(9) + ", " + Land.the(-1), "de la vallée, des Racines, de l'Au-delà, ", "a land after de")
 	# (A land of the ring with a moat, here the Pinceaux : its canvas gives the tint of the next land around, the Racines, its neighbour on the paper)
 	Map.setTheme("traits.0", "land smalls moat")
 	Test.equal((Land.startSeason(0): string), "0", "a moat in the ring : the tint of the next land around")

@@ -789,9 +789,11 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return static_cast<ska::Integer>(landmark ? dungeon::LandOfKind(kind, *landmark) : -1);
 	});
 	Bind(m_builder, "lands", []() {
-		// (The numbers of the lands, Lands.h : the factions, the valley (-1 : none), the land of the start, the land of the disc (-1 : none))
+		// (The numbers of the lands, Lands.h : the factions, the valley (-1 : none), the land of the start, the land of the disc (-1 : none), the
+		// tower (the valley's number, whether a valley or not), the Beyond)
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
-		for (const auto v : { borders::LandCount(), borders::HasValley() ? borders::LandCount() : -1, borders::StartLand(), borders::CenterLand() }) {
+		for (const auto v : { borders::LandCount(), borders::HasValley() ? borders::ValleyNumber : -1, borders::StartLand(), borders::CenterLand(), borders::ValleyNumber,
+				 borders::BeyondNumber }) {
 			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(v) });
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };

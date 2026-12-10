@@ -39,7 +39,7 @@ run = function(args: string[]) do
 	# The way out of the valley into the Forges opened : the light of their Croquis (w_croquis_3) ; another season : nothing
 	Engine.forget()
 	Carnet.claim("passage_paye_5")
-	Map.setCrossing([4, 2])
+	Map.setCrossing([8, 2])
 	Crossing.paint(5, Winter, 0)
 	Test.equal((Engine.variable("w_croquis_3_open"): string), "0", "the wrong colour : the land not open")
 	Crossing.paint(5, Winter, 3)
@@ -52,7 +52,7 @@ run = function(args: string[]) do
 	Test.equal(((Engine.variable("w_croquis_3_open") + Engine.variable("w_croquis_2_open")): string), "0", "an Etude opened : no Croquis light")
 
 	# A tint learned : where it opens a way out of the valley (the winter : the way to the Forges) ; no such way : nothing
-	Map.setCrossings(["2 4 1 1000 1200 1", "5 4 2 1300 900 8", "6 1 2 1500 1500 9"])
+	Map.setCrossings(["2 8 1 1000 1200 1", "5 8 2 1300 900 8", "6 1 2 1500 1500 9"])
 	Test.equal(Hints.opens(3), "La pierre du passage vers les Forges la prendra.", "winter : the way to the Forges")
 	Test.equal(Hints.opens(0), "La pierre du passage vers les Racines la prendra.", "spring : the way to the Racines")
 	Test.equal(Hints.opens(2), "", "autumn : no way of the valley here")

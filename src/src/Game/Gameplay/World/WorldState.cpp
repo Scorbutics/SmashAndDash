@@ -1038,7 +1038,7 @@ void WorldState::updateEndurance(const unsigned int ellapsedTime) {
 		tints += m_carnet.claimed("teinte_" + std::to_string(season)) ? 1 : 0;
 	}
 	// (And one for each canvas of a painter's camp finished : Levels/camp.miniska, palette_<key of the land> ; the valley's too)
-	for (auto land = 0; land <= borders::LandCount(); land++) {
+	for (const auto land : borders::LandsAndValley()) {
 		tints += m_carnet.claimed("palette_" + borders::KeyOf(land)) ? 1 : 0;
 		// (And one for each castle's guardian beaten : Levels/structure.miniska)
 		tints += m_carnet.claimed("palette_chateau_" + borders::KeyOf(land)) ? 1 : 0;

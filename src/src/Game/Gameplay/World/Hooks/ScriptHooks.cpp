@@ -575,9 +575,11 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 		};
 		const auto numbers = [](const std::vector<int>& values) { return List(values, [](int v) { return std::to_string(v); }, "int"); };
 		const auto bools = [](const std::vector<bool>& values) { return List(values, [](bool v) { return std::string{ v ? "true" : "false" }; }, "bool"); };
-		// (The names : the lands, then the valley (in a world without one, the tower), then the Beyond)
+		// (The names, by the number of the land : the lands, then the valley (in a world without one, the tower) at borders::ValleyNumber, the
+		// Beyond at BeyondNumber ; nothing between)
 		const auto named = [&](auto field, const std::string& tower, const std::string& far) {
 			auto values = of(field, n);
+			values.resize(static_cast<std::size_t>(borders::ValleyNumber));
 			values.push_back(valley != nullptr ? field(*valley) : tower);
 			values.push_back(far);
 			return values;
@@ -587,8 +589,8 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 		text += "# The lands of the world, gathered by the game from their files (Data/World/lands/<key>.miniska, their place Data/World/layout.miniska,\n";
 		text += "# the Beyond and the tower Data/World/beyond.miniska ; World/Hooks/ScriptHooks GatheredLands ; SCRIPTING.md \"The lands as files\") : do not\n";
 		text += "# change this file, change theirs. This one is the base's (checked : ctest -R sad_lands ; tools/border-lab lands --write) ; with packs,\n";
-		text += "# the game reads it gathered from theirs too. The numbers : the lands of a faction 0 .. N - 1, the valley N (of the dungeons : the\n";
-		text += "# tower), the Beyond N + 1.\n";
+		text += "# the game reads it gathered from theirs too. The numbers : the lands of a faction 0 .. N - 1 (KEYS to EDGES : then the valley's) ;\n";
+		text += "# the names, the texts of the dungeons by the number of the land : the valley (of the dungeons : the tower) 8, the Beyond 9.\n";
 		text += "KEYS = " + texts(keysOf, "KEYS") + "\n";
 		text += "SEASONS = " + numbers(of([](const LandFile& l) { return l.season; }, all)) + "\n";
 		text += "AROUND = " + numbers(ring) + "\n";
@@ -615,6 +617,9 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 		text += "MASTERPIECES = " + texts(of([](const LandFile& l) { return l.masterpiece; }, n), "MASTERPIECES") + "\n";
 		text += "FLOORS = " + List(of([](const LandFile& l) { return l.floors; }, n), [&texts](const std::vector<std::string>& floors) { return texts(floors, "FLOORS"); }, "string[]") + "\n";
 		auto outside = of([](const LandFile& l) { return l.outside; }, n), peace = of([](const LandFile& l) { return l.peace; }, n), wakes = of([](const LandFile& l) { return l.wakes; }, n);
+		for (auto* list : { &outside, &peace, &wakes }) {
+			list->resize(static_cast<std::size_t>(borders::ValleyNumber));
+		}
 		outside.push_back(said("TOWER_OUTSIDE"));
 		peace.push_back(said("TOWER_PEACE"));
 		wakes.push_back(said("TOWER_WAKES"));
@@ -701,7 +706,7 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 		// (A land by its key : the valley N, a land its number, -1 : none)
 		const auto landOf = [&setup](const std::string& key, const char* what) {
 			if (!setup.valley.empty() && key == setup.valley) {
-				return static_cast<int>(setup.keys.size());
+				return borders::ValleyNumber;
 			}
 			const auto found = std::find(setup.keys.begin(), setup.keys.end(), key);
 			if (found == setup.keys.end()) {
@@ -710,7 +715,7 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 			return static_cast<int>(found - setup.keys.begin());
 		};
 		setup.start = landOf(startKey, "START");
-		setup.layout.center = setup.valley.empty() ? -1 : static_cast<int>(setup.keys.size());
+		setup.layout.center = setup.valley.empty() ? -1 : borders::ValleyNumber;
 		// Where they are (Data/World/layout.miniska : each value left out, the base's)
 		if (const auto layout = ska::Assets::exists("./Data/World/layout.miniska") ? scripts.compile("./Data/World/layout.miniska") : std::nullopt) {
 			auto& l = setup.layout;
@@ -749,7 +754,7 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 			if (scripts.typeOf(*layout, "ISLANDS")) {
 				const auto keyOf = [&setup](const std::string& key) {
 					if (key == "beyond") {
-						return static_cast<int>(setup.keys.size()) + 1;
+						return borders::BeyondNumber;
 					}
 					const auto found = std::find(setup.keys.begin(), setup.keys.end(), key);
 					if (found == setup.keys.end()) {

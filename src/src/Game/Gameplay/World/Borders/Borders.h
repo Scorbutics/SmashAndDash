@@ -43,7 +43,7 @@ namespace borders {
 		// A road goes through it
 		bool road = false;
 		// The border it is on : 0 the edge of the valley, 1 the outer edge (at the angle "param"), 2 + k the ray k (at the radius "param") ;
-		// IslandLine() (2 + the count of the lands : the base's 6) : no border, a patch of bare paper in the Beyond with its way through, "param" the angle of the way (the Etudes of the
+		// IslandLine() (2 + MaxLands : 10) : no border, a patch of bare paper in the Beyond with its way through, "param" the angle of the way (the Etudes of the
 		// second ring : between two lands that do not touch)
 		int line = 0;
 		double param = 0.;

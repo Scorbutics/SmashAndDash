@@ -20,13 +20,19 @@ namespace borders {
 	// The base factions (the content a land borrows : its dungeons, their themes, its abilities, its Croquis... : Like) and the tower
 	constexpr int BaseLands = 4;
 	constexpr int BaseTower = 4;
+	// The places that are no land of a faction have numbers of their own, after the most lands there may be : the valley (and the tower, the
+	// faction of the dungeons of the Beyond), the Beyond, the paper ; the lands 0 .. N - 1 before them. A land added never moves them : the
+	// numbers written in a world stay what they were (the design "lands as packs", stage 4)
+	constexpr int ValleyNumber = MaxLands;
+	constexpr int BeyondNumber = MaxLands + 1;
+	constexpr int PaperNumber = MaxLands + 2;
 
 	// Where the places are (Data/World/layout.miniska ; without it, the base's) : the valley around the start, the ring of the lands around it
 	// cut by rays (the lands of LandSetup::around), the Beyond around all. Their sizes tried (blocks), how far their lines wave, what makes a
 	// world good (World/Borders : Fit tries the shapes, keeps the best)
 	struct LayoutSetup {
 		// The land drawn as the wavy disc around the start (layout.miniska CENTER : its key, "" none) : the valley's number, -1 : none
-		int center = BaseLands;
+		int center = ValleyNumber;
 		// The radii of the valley tried, how far its edge waves (blocks), the least it may be bent to around the villages
 		std::vector<int> valleys = { 170, 190, 210, 230 };
 		double valleyWave = 24.;
@@ -45,7 +51,7 @@ namespace borders {
 		// (The coast of the sea land when it is an island, the sea it stands in : -1 the land share)
 		int coastShare = 20;
 		// The lands set apart, islands off a coast (not in the ring : LandSetup::around) : the land, the land of the ring it faces (or the
-		// Beyond, LandCount() + 1 : an island out there, "distance" blocks at least past the outer edge of the ring). Its moat
+		// Beyond, BeyondNumber : an island out there, "distance" blocks at least past the outer edge of the ring). Its moat
 		// (deep water around it, frozen in winter ; its ford on the side of the coast, shallow, dried in summer) is the way in
 		struct Isle {
 			int land;
@@ -101,7 +107,7 @@ namespace borders {
 		// place the valley's (PLACE), its outpost's map its ways out (OUTPOST)
 		std::string valley = "vallee";
 		// The land the trainer wakes in (START : the start village, the workshop, the first Croquis) : the valley's number, or a land's
-		int start = BaseLands;
+		int start = ValleyNumber;
 		// Where they are
 		LayoutSetup layout;
 	};
@@ -114,38 +120,38 @@ namespace borders {
 	inline int LandCount() { return static_cast<int>(Lands().keys.size()); }
 	inline const LayoutSetup& Layout() { return Lands().layout; }
 	inline Land LandOf(const int k) { return static_cast<Land>(k); }
-	inline Land Valley() { return LandOf(LandCount()); }
+	inline Land Valley() { return LandOf(ValleyNumber); }
 	// A layout with a valley (a land with no faction), the land the trainer wakes in, the land of the disc around the start (-1 : none)
 	inline bool HasValley() { return !Lands().valley.empty(); }
 	inline int StartLand() { return Lands().start; }
 	inline int CenterLand() { return Lands().layout.center; }
-	inline Land Beyond() { return LandOf(LandCount() + 1); }
+	inline Land Beyond() { return LandOf(BeyondNumber); }
 	// The key of a land in the saves (Gameplay/Data/LandNames.h) : a land of a faction its KEYS, the valley's number its key ("vallee" with
 	// none : the tower's), the Beyond "audela" ; and back (-1 : none)
 	inline std::string KeyOf(const int land) {
 		if (land >= 0 && land < LandCount()) {
 			return Lands().keys[static_cast<std::size_t>(land)];
 		}
-		if (land == LandCount()) {
+		if (land == ValleyNumber) {
 			return Lands().valley.empty() ? std::string{ "vallee" } : Lands().valley;
 		}
-		return land == LandCount() + 1 ? "audela" : std::to_string(land);
+		return land == BeyondNumber ? "audela" : std::to_string(land);
 	}
 	inline int LandOfKey(const std::string& key) {
-		for (auto land = 0; land <= LandCount() + 1; land++) {
+		for (auto land = 0; land < LandCount(); land++) {
 			if (KeyOf(land) == key) {
 				return land;
 			}
 		}
-		return -1;
+		return key == KeyOf(ValleyNumber) ? ValleyNumber : key == KeyOf(BeyondNumber) ? BeyondNumber : -1;
 	}
-	// The keys of the lands of the saves, by number : the factions, then the valley
+	// The keys of the lands of the saves as [Lands] keys lists them (and as the numbers of before them were : the factions, then the valley)
 	inline std::vector<std::string> SaveKeys() {
 		auto keys = Lands().keys;
-		keys.push_back(KeyOf(LandCount()));
+		keys.push_back(KeyOf(ValleyNumber));
 		return keys;
 	}
-	inline Land PaperLand() { return LandOf(LandCount() + 2); }
+	inline Land PaperLand() { return LandOf(PaperNumber); }
 	inline bool IsLand(const Land land) { return static_cast<int>(land) < LandCount(); }
 	// The place of a land ("valley", "land" ; the Beyond "beyond", "" : the paper) and what the map of its outpost shows ("ways", "smalls" ; the valley :
 	// its ways out)
@@ -221,7 +227,16 @@ namespace borders {
 	// The base faction a faction borrows from (the tower : the base's tower)
 	inline int Like(const int faction) { return faction < 0 || faction >= LandCount() ? BaseTower : Lands().like[static_cast<std::size_t>(faction)]; }
 	// The faction of the tower (the dungeons : 0 .. N - 1 the lands', N the tower)
-	inline int Tower() { return LandCount(); }
+	inline int Tower() { return ValleyNumber; }
+	// The lands of the factions then the valley's number (whether a valley or not : its neutral structures, its camp's canvas)
+	inline std::vector<int> LandsAndValley() {
+		auto out = std::vector<int>{};
+		for (auto land = 0; land < LandCount(); land++) {
+			out.push_back(land);
+		}
+		out.push_back(ValleyNumber);
+		return out;
+	}
 	// The line of the crossings of the second ring (Crossing::line : 0 the valley, 1 the outer edge, 2 + k the ray k, then this)
-	inline int IslandLine() { return 2 + LandCount(); }
+	inline int IslandLine() { return 2 + MaxLands; }
 }

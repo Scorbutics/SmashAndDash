@@ -8,7 +8,7 @@ Carnet = import "bind:game.carnet"
 People = import "wd:Levels/people"
 
 # (A crossing out of the valley into the Racines, its middle at 1000 1000 ; the first Croquis at 1100 1000)
-Way = "3 4 1 1000 1000 1"
+Way = "3 8 1 1000 1000 1"
 
 fresh = function() do
 	Engine.forget()
@@ -53,16 +53,16 @@ run = function(args: string[]) do
 	# The stone of the way out of the valley : told in the valley, never its season ; only one whose colour is known ; painted : not any more
 	fresh()
 	Carnet.claim("croquis_1")
-	Map.setLand(4)
-	Test.equal(People.stone(1000, 1200, 4), "", "its colour not known (the spring of the Racines, a player of the Pinceaux) : not told")
+	Map.setLand(8)
+	Test.equal(People.stone(1000, 1200, 8), "", "its colour not known (the spring of the Racines, a player of the Pinceaux) : not told")
 	Carnet.claim("teinte_0")
 	stone = People.hint(People.Villager, 1000, 1200, 0)
 	Test.check(has(stone, "pierre") && has(stone, "les Racines") && has(stone, "le nord"), "the stone of the way to the Racines, to the north : " + stone)
 	Test.check(seasonless(stone), "never the season it needs")
 	Engine.setVariable("passage_3", 4)
-	Test.check(People.stone(1000, 1200, 4).size() > 0, "painted another colour : still to open, told")
+	Test.check(People.stone(1000, 1200, 8).size() > 0, "painted another colour : still to open, told")
 	Engine.setVariable("passage_3", 1)
-	Test.equal(People.stone(1000, 1200, 4), "", "painted its colour : not told")
+	Test.equal(People.stone(1000, 1200, 8), "", "painted its colour : not told")
 
 	# In the land past it : its Croquis in its first small dungeon ; finished : nothing more
 	Map.setLand(1)
@@ -81,12 +81,12 @@ run = function(args: string[]) do
 
 	# Nearest first : the first Croquis before the stone
 	fresh()
-	Map.setLand(4)
+	Map.setLand(8)
 	Test.check(has(People.hint(People.Villager, 1000, 1050, 0), "toile blanche"), "the first Croquis before the stone")
 
 	# Who is useful : one in three, a traveller one in two ; the others only chat (one line)
 	fresh()
-	Map.setLand(4)
+	Map.setLand(8)
 	Test.equal((People.say(People.Villager, 1000, 1050, 3, "").size(): string), "2", "useful (roll 3) : chatter and the hint")
 	Test.equal((People.say(People.Villager, 1000, 1050, 4, "").size(): string), "1", "not useful (roll 4) : chatter only")
 	Test.equal((People.say(People.Traveller, 1000, 1050, 4, "").size(): string), "2", "a traveller (roll 4) : useful")
@@ -95,7 +95,7 @@ run = function(args: string[]) do
 	# A traveller far from it all : what the roads say (an envoy)
 	fresh()
 	Carnet.claim("croquis_1")
-	Map.setLand(5)
+	Map.setLand(9)
 	Map.setEnvoyAt([5300, 5000])
 	Test.check(has(People.hint(People.Traveller, 5000, 5000, 0), "envoyé"), "a traveller : an envoy")
 	Test.equal(People.hint(People.Villager, 5000, 5000, 0), "", "a villager there : nothing")

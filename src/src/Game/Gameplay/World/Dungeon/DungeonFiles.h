@@ -34,11 +34,11 @@ namespace dungeon {
 	// Its names (its maps <id>_<floor>, its game variables <id>_...) : w_<kind of its theme>_petit_<land><which>
 	std::string SmallId(const std::string& kind, int land, int which);
 	// The small dungeon of the valley (the first Croquis in its rest room, its door near "near" : CroquisSite, a short walk from the village) :
-	// a painter's hut, its own zone, no tool ; Place::small ValleySmall (2 x the valley + 0 : the base's 8)
-	inline int ValleySmall() { return 2 * borders::LandCount(); }
+	// a painter's hut, its own zone, no tool ; Place::small ValleySmall (2 x the valley + 0 : 16)
+	inline int ValleySmall() { return 2 * borders::ValleyNumber; }
 	// The ice cave of a massif of the Beyond (Catalog ice : a small dungeon, its floors the winter's, its rooms of ice), its crevasse on open
-	// ground near "near" (below its summit) : Place::small IceSmall (the base's 9), its maps w_glace_<rx>_<ry>_<floor>
-	inline int IceSmall() { return 2 * borders::LandCount() + 1; }
+	// ground near "near" (below its summit) : Place::small IceSmall (17), its maps w_glace_<rx>_<ry>_<floor>
+	inline int IceSmall() { return 2 * borders::ValleyNumber + 1; }
 	std::optional<Site> IceSiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, int rx, int ry, std::pair<int, int> near,
 		const std::function<bool(int, int)>& open);
 	std::optional<Site> ValleySiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, std::pair<int, int> near, const std::function<bool(int, int)>& open);

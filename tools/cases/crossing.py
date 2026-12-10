@@ -7,22 +7,24 @@ import os
 from caselib import _num, _quiet, _scene, _stone
 
 # (Borders : the valley, the Marees ; the bit of the summer)
-VALLEY, MAREES, SUMMER = 4, 3, 2
-# The drop of paint of the summer (Data/Items/8.ini)
-DROP = 8
+# (The valley : its number after the most lands there may be, borders::ValleyNumber)
+VALLEY, MAREES = 8, 3
+# The drops of paint, a season each (Data/Items/7.ini the spring .. 10.ini the winter)
+DROP_FIRST = 7
 # (Their dice change nothing : nothing wild around, Map.scene ; the walks of the Walker are the same)
 SEEDS = 1
 
 
-def _crossing(g, wanted=SUMMER):
-    """The crossing out of the valley that needs these tints (a bit a season) : its index, its middle, its stones (blocks of the world)."""
+def _crossing(g, wanted=None):
+    """The crossing out of the valley that needs these tints (a bit a season ; None : the first one, the summer's none since the Marees are an
+    island) : its index, its middle, its stones (blocks of the world), its tints."""
     path = f"{g.folder}/Saves/save1/World/borders.txt"
     lines = open(path).read().split("\n")
     first = next(i for i, line in enumerate(lines) if line.startswith("crossings")) + 1
     for k, line in enumerate(lines[first:first + int(lines[first - 1].split()[1])]):
         a, b, ax, ay, sax, say, sbx, sby, tints = map(int, line.split()[:9])
-        if a == VALLEY and tints == wanted:
-            return k, (ax, ay), (sax, say), (sbx, sby)
+        if a == VALLEY and (tints == wanted or wanted is None and tints & (tints - 1) == 0):
+            return k, (ax, ay), (sax, say), (sbx, sby), tints
     raise RuntimeError(f"no crossing out of the valley for the tints {wanted}")
 
 
@@ -108,7 +110,7 @@ def setup(g, t):
 
 def seasons(g, t):
     """The region in summer, in winter : the crossing keeps its own season (no bed, no ice)."""
-    k, middle, a, b = t.data
+    k, middle, a, b, tints = t.data
     _paint(g, k, 0)
     region = f"season_{middle[0] // 320}_{middle[1] // 320}"
     for season in (2, 4):
@@ -119,14 +121,15 @@ def seasons(g, t):
 
 
 def painted(g, t):
-    """Its stone painted summer (the tint known, a drop the first time ; its script, as talked to) : walked across, and back."""
-    k, middle, a, b = t.data
+    """Its stone painted its season (the tint known, a drop the first time ; its script, as talked to) : walked across, and back."""
+    k, middle, a, b, tints = t.data
+    season = tints.bit_length() - 1
     _paint(g, k, 0)
     _warp(g, *_exit(g, middle, -1))
     t.check("closed", _closed(g, middle))
-    g.eval(f'Carnet.claim("teinte_1")\nBag.add({DROP}, 1)\nDev.reply("")')
-    _talk(g, k, SUMMER)
-    t.check("the stone painted summer", _num(g, f'Engine.variable("passage_{k}")') == SUMMER, _num(g, f'Engine.variable("passage_{k}")'))
+    g.eval(f'Carnet.claim("teinte_{season}")\nBag.add({DROP_FIRST + season}, 1)\nDev.reply("")')
+    _talk(g, k, tints)
+    t.check("the stone painted its season", _num(g, f'Engine.variable("passage_{k}")') == season + 1, _num(g, f'Engine.variable("passage_{k}")'))
     got = _walk(g, *_exit(g, middle, 1), middle=middle)
     t.check("across", got == "arrived", got)
     # (From the other bank, set there : the end of a walk can leave the body against the corner of a wall)
@@ -138,11 +141,11 @@ def painted(g, t):
 def _through(season):
     """A crossing out of the valley : closed, then its stone painted (its tint known, a drop), walked across and back."""
     def play(g, t):
-        k, middle, a, b = _crossing(g, 1 << season)
+        k, middle, a, b, _ = _crossing(g, 1 << season)
         _paint(g, k, 0)
         _warp(g, *_exit(g, middle, -1))
         t.check("closed", _closed(g, middle))
-        g.eval(f'Carnet.claim("teinte_{season}")\nBag.add({7 + season}, 1)\nDev.reply("")')
+        g.eval(f'Carnet.claim("teinte_{season}")\nBag.add({DROP_FIRST + season}, 1)\nDev.reply("")')
         _warp(g, *_exit(g, middle, -1))
         _talk(g, k, 1 << season)
         t.check("its stone painted", _num(g, f'Engine.variable("passage_{k}")') == season + 1, _num(g, f'Engine.variable("passage_{k}")'))

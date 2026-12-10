@@ -528,15 +528,15 @@ Tower = Land.tower()
 SMALL_TOOLS = [53, 54, 48, 51, 49, 50, 18, 55]
 # The small dungeon of the valley (World/Dungeon/DungeonFiles ValleySiteOf : the first Croquis in its rest room) : no tool, its guardian a
 # leader (the first one met)
-ValleySmall = 2 * Land.count()
+ValleySmall = 2 * Land.tower()
 # The ice cave of a massif of the Beyond (World/Dungeon/DungeonFiles IceSiteOf : its crevasse below the summit) : no tool, the colours of
 # the snow (5 Bleu de givre, 3 Gouttes d'hiver)
-IceSmall = 2 * Land.count() + 1
+IceSmall = 2 * Land.tower() + 1
 SMALL_DOORS = ["Une hutte de peintre, la porte entrouverte.", "Une souche creuse, une porte dans ses racines.", "Une porte de fer, prise dans la roche.", "Une bouche de grotte, l'eau clapote au fond."]
 SMALL_WAKES = ["Une silhouette se décolle du mur...", "Les racines se resserrent...", "Le métal chauffe et se tord...", "L'eau du bassin se lève..."]
 # The tool of a small dungeon (2 x its land + which ; the valley's, the ice cave's : none)
 smallTool = function(small: int) : int do
-	if small < 0 || small >= ValleySmall
+	if small < 0 || small >= 2 * Land.count()
 		return -1
 	end
 	return SMALL_TOOLS[2 * Land.like(small / 2) + small % 2]
