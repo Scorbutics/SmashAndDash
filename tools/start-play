@@ -99,13 +99,19 @@ def play(g, seed):
     dry = lambda px, py: g.eval(f"(Map.blockFree({px}, {py}): string)") == "true" and g.eval(f"(Map.blockHasProperty(0, {px}, {py}, 1): string)") == "false" \
         and not rim(px, py)
     told = len(said(g))
-    for key, dx, dy in (("S", 0, 1), ("D", 1, 0), ("A", -1, 0), ("W", 0, -1)):
-        edge = next(k for k in range(1, 80) if not village(x + dx * k, y + dy * k))
-        if all(dry(x + dx * k, y + dy * k) for k in range(edge - 2, edge + 3)):
-            break
-    else:
+    # (Straight lines towards the four sides, through the trainer then shifted aside : one key walks each ; a village by the water or a wall
+    # on the four lines of the trainer has a dry stretch of its edge further along)
+    def side():
+        for shift in (0, 4, -4, 8, -8, 12, -12, 16, -16, 24, -24, 32, -32, 40, -40):
+            for key, dx, dy in (("S", 0, 1), ("D", 1, 0), ("A", -1, 0), ("W", 0, -1)):
+                ox, oy = x + dy * shift, y + dx * shift
+                if not village(ox, oy):
+                    continue
+                edge = next((k for k in range(1, 80) if not village(ox + dx * k, oy + dy * k)), None)
+                if edge is not None and edge > 2 and all(dry(ox + dx * k, oy + dy * k) for k in range(edge - 2, edge + 3)):
+                    return key, ox + dx * (edge - 2), oy + dy * (edge - 2)
         raise Failure("no dry way out of the village to try")
-    sx, sy = x + dx * (edge - 2), y + dy * (edge - 2)
+    key, sx, sy = side()
     g.warp(f"w_{sx // 40}_{sy // 40}", sx % 40, sy % 40)
     g.eval("Walker.settle()")
     g.press(key, 120)
