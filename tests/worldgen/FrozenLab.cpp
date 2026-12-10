@@ -5,6 +5,8 @@
 //   record <folder>                    each file of the world now, its hash, and the regions written : <folder>/frozen.txt
 //   again <folder> <out>               the regions recorded written again in <out>, from the plan of the save (borders.txt) and the packs
 //                                      of now : each file recorded the same on disk, and the same written again ; what differs, by region
+// The order of the lands of the world kept beside it as a save keeps it (<folder>/lands.txt, its [World] lands : SaveSlots::UseLands) : a
+// land a pack adds numbered after them
 #include "Game/Packs/Packs.h"
 #include "Game/Gameplay/World/Hooks/ScriptHooks.h"
 #include "Game/Gameplay/World/Generation/Biomes.h"
@@ -29,6 +31,25 @@ namespace {
 	constexpr const char* Record = "frozen.txt";
 	// (The regions written, beside the files : a run that goes on adds its own)
 	constexpr const char* Written = "frozen-regions.txt";
+	// (The order of its lands, as the save's [World] lands)
+	constexpr const char* Order = "lands.txt";
+
+	// The lands numbered as the world numbers them (its order kept), then that order written again (the lands added after them)
+	void UseOrder(const fs::path& folder) {
+		auto keys = std::vector<std::string>{};
+		auto in = std::ifstream{ folder / Order };
+		for (auto key = std::string{}; in >> key;) {
+			keys.push_back(key);
+		}
+		worldgen::UseLandOrder(keys);
+	}
+
+	void KeepOrder(const fs::path& folder) {
+		auto out = std::ofstream{ folder / Order };
+		for (const auto& key : worldgen::LandOrder()) {
+			out << key << "\n";
+		}
+	}
 
 	std::uint64_t Hash(const fs::path& path) {
 		auto in = std::ifstream{ path, std::ios::binary };
@@ -51,7 +72,7 @@ namespace {
 				continue;
 			}
 			const auto name = fs::relative(e.path(), folder).generic_string();
-			if (name == Record || name == Written) {
+			if (name == Record || name == Written || name == Order) {
 				continue;
 			}
 			out[name] = Hash(e.path());
@@ -101,6 +122,8 @@ namespace {
 
 	int Write(const fs::path& folder, const std::int64_t seed, const std::vector<std::string>& offsets) {
 		fs::create_directories(folder);
+		UseOrder(folder);
+		KeepOrder(folder);
 		auto writer = worldgen::InfiniteWriter{ seed, folder.string() + "/", folder.string() + "/" };
 		writer.prepare();
 		const auto start = writer.start();
@@ -152,7 +175,8 @@ namespace {
 			std::fprintf(stderr, "no world in %s\n", folder.string().c_str());
 			return 2;
 		}
-		// Written again from the plan of the save, with the packs of now
+		// Written again from the plan of the save, with the packs of now (its lands numbered as it numbers them)
+		UseOrder(folder);
 		fs::remove_all(again);
 		fs::create_directories(again);
 		if (fs::exists(folder / borders::File)) {

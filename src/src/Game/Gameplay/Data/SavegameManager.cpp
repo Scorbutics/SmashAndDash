@@ -1,5 +1,6 @@
 #include "SaveRenames.h"
 #include "LandNames.h"
+#include "Game/Gameplay/World/Hooks/ScriptHooks.h"
 #include "Game/Gameplay/World/Borders/Lands.h"
 #include "SaveAway.h"
 #include "Team.h"
@@ -162,6 +163,8 @@ void SavegameManager::saveTrainer(const std::string& mapName, int blockX, int bl
 	reader.set("Trainer start_map_name", mapName);
 	reader.set("Trainer start_posx", blockX);
 	reader.set("Trainer start_posy", blockY);
+	// The lands as it numbers them (SaveSlots::UseLands : a land a pack adds after them)
+	reader.set("World lands", landnames::Join(worldgen::LandOrder()));
 	// The packs it was played with (src/src/Game/Packs : it may hold what they add, it is not played without them)
 	reader.set("World packs", packs::Record(packs::InPlay(), reader.exists("World packs") ? reader.get<std::string>("World packs") : std::string{}));
 	reader.save(path + "/trainer.ini");
@@ -174,6 +177,7 @@ void SavegameManager::prepareSave() {
 	if (!SaveSlots::Exists(m_pathname)) {
 		SaveSlots::Create(m_pathname, SaveSlots::NewSeed());
 	}
+	SaveSlots::UseLands(m_pathname);
 	const auto seed = SaveSlots::WorldToGenerate(m_pathname);
 	if (!seed) {
 		return;

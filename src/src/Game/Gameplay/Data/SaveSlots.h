@@ -35,6 +35,9 @@ namespace SaveSlots {
 	std::optional<std::int64_t> WorldToGenerate(const std::string& name);
 	// The packs a save is played with that are not in play (src/src/Game/Packs : [World] packs) : it is not played without them
 	std::vector<std::string> MissingPacks(const std::string& name);
+	// The lands numbered as the save numbers them ([World] lands : the keys of its lands of a faction ; a land a pack added since after
+	// them, World/Hooks/ScriptHooks UseLandOrder) : before its world is generated or played
+	void UseLands(const std::string& name);
 	// The folder of the world of a save (<save>/World/), as its maps name it
 	std::string WorldPath(const std::string& name);
 	// The world of the save is written : the save names it ; a new world : the trainer starts in its first village

@@ -64,6 +64,11 @@ brumes('lands5')
 layout('lands5', 'five lands in a ring, the Brumes added by their file (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/lands5)',
        AROUND=['racines', 'forges', 'pinceaux', 'brumes', 'marees'], ISLANDS=[])
 brumes('isle5')
+# first5 : the same five, the Brumes first of LANDS : a world of the base played with it keeps its numbers (SaveSlots::UseLands : its order
+# first, the Brumes after them ; tools/border-lab order)
+brumes('first5')
+layout('first5', 'five lands in a ring, the Brumes first of LANDS (tools/border-lab order with SAD_PACKS=tests/packs/first5)',
+       LANDS=['brumes', 'pinceaux', 'racines', 'forges', 'marees', 'vallee'], AROUND=['racines', 'forges', 'pinceaux', 'brumes', 'marees'], ISLANDS=[])
 layout('isle5', 'five lands, the Brumes an island out in the Beyond', ISLANDS=['brumes beyond'])
 # lands3 : the Pinceaux, the Racines, the Marees in a ring (the Forges left out) ; winter opens no land
 layout('lands3', 'three lands in a ring, the Forges left out (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/lands3)',

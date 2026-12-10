@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <sstream>
 #include <tuple>
 #include <filesystem>
 #include <fstream>
@@ -14,6 +15,8 @@
 #include "Base/IO/Assets.h"
 #include "Game/Gameplay/World/Generation/Files.h"
 #include "Game/Gameplay/World/Generation/Climate.h"
+#include "Game/Gameplay/World/Hooks/ScriptHooks.h"
+#include "LandNames.h"
 #include "../World/Chunks/ChunkGrid.h"
 #include "../World/MapNames.h"
 
@@ -172,6 +175,18 @@ std::vector<std::string> SaveSlots::MissingPacks(const std::string& name) {
 	return packs::Missing(reader.exists("World packs") ? reader.get<std::string>("World packs") : std::string{}, packs::InPlay());
 }
 
+void SaveSlots::UseLands(const std::string& name) {
+	auto keys = std::vector<std::string>{};
+	if (Exists(name)) {
+		auto reader = ska::IniReader{ Trainer(name) };
+		auto words = std::istringstream{ reader.exists("World lands") ? reader.get<std::string>("World lands") : std::string{} };
+		for (auto key = std::string{}; words >> key;) {
+			keys.push_back(key);
+		}
+	}
+	worldgen::UseLandOrder(keys);
+}
+
 std::string SaveSlots::WorldPath(const std::string& name) {
 	return SaveDirectory() + name + "/World/";
 }
@@ -186,6 +201,8 @@ void SaveSlots::WorldGenerated(const std::string& name, std::int64_t seed, const
 	reader.set("World directory", WorldPath(name));
 	reader.set("World generate", false);
 	reader.set("World version", worldgen::WorldVersion);
+	// (The world is made with the lands in play, numbered so : SaveSlots::UseLands)
+	reader.set("World lands", landnames::Join(worldgen::LandOrder()));
 	// (The world is made with the packs in play : the wild creatures they add in it)
 	reader.set("World packs", packs::Record(packs::InPlay(), reader.exists("World packs") ? reader.get<std::string>("World packs") : std::string{}));
 	// The village where the game starts (its block of the world) : the wild chromis are stronger far from it

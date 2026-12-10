@@ -430,6 +430,14 @@ namespace {
 	}
 }
 
+namespace {
+	// (The order of the lands of the save played : worldgen::UseLandOrder)
+	std::vector<std::string>& SavedOrder() {
+		static auto order = std::vector<std::string>{};
+		return order;
+	}
+}
+
 std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 	constexpr auto Path = "Data/World/lands.miniska";
 	try {
@@ -474,9 +482,15 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 			string("HOME", home);
 			string("START", start);
 		}
-		// Their order : those listed, then the others by their key ; the land with no faction last
+		// Their order : those of the save first (UseLandOrder : their numbers kept), then those listed, then the others by their key ; the land
+		// with no faction last
 		const auto out = [&without](const std::string& key) { return std::find(without.begin(), without.end(), key) != without.end(); };
 		auto keys = std::vector<std::string>{};
+		for (const auto& key : SavedOrder()) {
+			if (std::find(files.begin(), files.end(), key) != files.end() && !out(key) && std::find(keys.begin(), keys.end(), key) == keys.end()) {
+				keys.push_back(key);
+			}
+		}
 		for (const auto& key : order) {
 			if (std::find(files.begin(), files.end(), key) != files.end() && !out(key) && std::find(keys.begin(), keys.end(), key) == keys.end()) {
 				keys.push_back(key);
@@ -788,6 +802,20 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 		std::fprintf(stderr, "%s\n", error.c_str());
 	}
 	return errors;
+}
+
+void worldgen::UseLandOrder(const std::vector<std::string>& keys) {
+	if (keys == SavedOrder()) {
+		return;
+	}
+	SavedOrder() = keys;
+	auto errors = std::vector<std::string>{};
+	packs::Serve("Data/World/lands.miniska", GatheredLands(errors));
+	ReadLandSetup();
+}
+
+std::vector<std::string> worldgen::LandOrder() {
+	return borders::Lands().keys;
 }
 
 void worldgen::UseScriptHooks() {

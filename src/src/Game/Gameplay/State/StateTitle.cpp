@@ -207,6 +207,7 @@ void StateTitle::play(const std::string& save) {
 	if (!SaveSlots::Exists(save)) {
 		SaveSlots::Create(save, SaveSlots::NewSeed());
 	}
+	SaveSlots::UseLands(save);
 	const auto seed = SaveSlots::WorldToGenerate(save);
 	m_mode = Mode::Loading;
 	m_framesShown = 0;

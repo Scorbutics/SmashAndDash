@@ -283,6 +283,9 @@ if(NOT EMSCRIPTEN)
 	add_test(NAME sad_borders COMMAND sad_border_lab test 1 24 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# Data/World/lands.miniska : the base's lands gathered from their files (tools/border-lab lands --write)
 	add_test(NAME sad_lands COMMAND sad_border_lab lands --check WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	# (A save keeps the numbers of its lands : a pack that lists its land first numbers it after them, SaveSlots::UseLands)
+	add_test(NAME sad_lands_order COMMAND sad_border_lab order pinceaux racines forges marees WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	set_tests_properties(sad_lands_order PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/first5")
 	# Other layouts (tests/packs/ring4 : the four lands in a ring, the second ring of Etudes ; isle5 : five lands, the Brumes an island out in the
 	# Beyond) : no leak, each land reached, an island across its moat frozen and at its ford dried, by nothing else
 	add_test(NAME sad_borders_ring4 COMMAND sad_border_lab check 1 10 WORKING_DIRECTORY ${GAME_ROOT_DIR})

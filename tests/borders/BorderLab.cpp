@@ -792,6 +792,22 @@ int main(int argc, char** argv) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
 		return Checks(std::atoll(argv[2]), std::atoll(argv[3]), jobs, mode == "test");
 	}
+	if (mode == "order") {
+		// The lands numbered as a save numbers them (its order, World/Hooks/ScriptHooks UseLandOrder : the keys given, as its [World] lands) :
+		// each land of the save keeps its number, those added after them ; printed, "kept" or "MOVED"
+		const auto saved = std::vector<std::string>(argv + 2, argv + argc);
+		worldgen::UseLandOrder(saved);
+		const auto now = worldgen::LandOrder();
+		auto kept = true;
+		for (std::size_t k = 0; k < now.size(); k++) {
+			std::printf("%zu %s\n", k, now[k].c_str());
+		}
+		for (std::size_t k = 0; k < saved.size(); k++) {
+			kept = kept && k < now.size() && now[k] == saved[k];
+		}
+		std::printf("%s\n", kept ? "kept" : "MOVED");
+		return kept ? 0 : 1;
+	}
 	if (mode == "lands") {
 		// The lands gathered from their files (Data/World/lands/<key>.miniska) : printed ; --write : the base's Data/World/lands.miniska ;
 		// --check : it is the base's gathered
