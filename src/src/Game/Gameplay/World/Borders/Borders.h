@@ -143,7 +143,10 @@ namespace borders {
 		bool blankAt(int x, int y) const;
 		// The moat of an island at a block : how much of its water there is (0 none, 1 all of it ; its shore between), "ford" : on its ford
 		// (shallow : dried in summer ; else deep, frozen in winter only). The terrain lowered there (worldgen::Infinite::setMoatOf)
-		double moatAt(int x, int y, bool& ford) const;
+		double moatAt(int x, int y, bool& ford, Land* whose = nullptr) const;
+		// The same for the moats of water only (a kind of moat : its band dry ground, its obstacle drawn on it as its chunks come) : the
+		// terrain lowered, the water of the game
+		double waterAt(int x, int y, bool& ford) const;
 		// The ground out of the water at the ends of the ford of an island, on both banks : kept flat (Infinite::setFordWay), no terrace
 		// between the ford and the land around (as beside the roads)
 		bool fordWay(int x, int y) const;
@@ -151,8 +154,9 @@ namespace borders {
 		std::vector<worldgen::Block> fordEnds() const;
 		// There are moats : islands, or lands of the ring with a moat
 		bool hasMoats() const { return !m_plan.isles.empty() || !m_plan.fords.empty() || m_ringMoats; }
-		// A region (of worldgen::Region blocks a side) has some of the water of a moat : never in summer nor winter until a season is chosen
-		bool moatRegion(int rx, int ry) const;
+		// The seasons a region (of worldgen::Region blocks a side) never has by nature, a bit each, until a season is chosen there : the
+		// water of a moat, the summer and the winter ; a kind of moat, its season
+		int moatSeasons(int rx, int ry) const;
 		// How far from the start the places reach (blocks : the ring, the islands and their moats)
 		int reach() const;
 		// The crossing a block is in (its way through the paper), -1 : none

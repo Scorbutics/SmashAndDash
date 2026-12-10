@@ -1,6 +1,8 @@
 #include "Lands.h"
 #include <algorithm>
 #include <set>
+#include <sstream>
+#include "Base/IO/Assets.h"
 
 namespace {
 	borders::LandSetup& Current() {
@@ -82,10 +84,40 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 				errors.push_back("EDGE : \"" + setup.keys[static_cast<std::size_t>(k)] + "\" is an island : its edge is its moat");
 			} else if (!isle && moat && setup.layout.center < 0) {
 				errors.push_back("EDGE : \"" + setup.keys[static_cast<std::size_t>(k)] + "\" : a moat around a land of the ring needs the valley, for now");
-			} else if (moat && edge != "moat" && edge != "moat water") {
-				errors.push_back("EDGE : \"" + edge + "\" : the moat of water only, for now");
 			}
 		}
+	}
+	// The kinds of the moats (Data/World/moats/<kind>.ini : sheet, season, way ; the water built in)
+	setup.moats.clear();
+	for (auto k = std::size_t{ 0 }; k < setup.edges.size(); k++) {
+		auto kind = MoatKind{};
+		const auto& edge = setup.edges[k];
+		if (edge.rfind("moat ", 0) == 0 && edge != "moat water") {
+			kind.name = edge.substr(5);
+			const auto path = "./Data/World/moats/" + kind.name + ".ini";
+			if (!ska::Assets::exists(path)) {
+				errors.push_back("EDGE : \"" + edge + "\" : no kind of moat " + kind.name + " (" + path + ")");
+			} else {
+				auto in = ska::Assets::stream(path);
+				auto line = std::string{};
+				kind.season = -1;
+				while (std::getline(in, line)) {
+					const auto equal = line.find('=');
+					if (line.empty() || line[0] == '#' || line[0] == ';' || equal == std::string::npos) {
+						continue;
+					}
+					const auto key = line.substr(0, equal);
+					const auto value = std::atoi(line.c_str() + equal + 1);
+					kind.sheet = key == "sheet" ? value : kind.sheet;
+					kind.season = key == "season" ? value : kind.season;
+					kind.way = key == "way" ? value : kind.way;
+				}
+				if (kind.sheet <= 0 || kind.season < 0 || kind.season > 3 || kind.way < 2) {
+					errors.push_back(path + " : sheet (a sheet of Sprites/Charsets), season 0 to 3, way 2 blocks at least");
+				}
+			}
+		}
+		setup.moats.push_back(kind);
 	}
 	// (Two moats of the ring side by side : whose is the water between them ; not yet)
 	if (!setup.edges.empty() && setup.around.size() > 1) {

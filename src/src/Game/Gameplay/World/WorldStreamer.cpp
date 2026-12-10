@@ -166,9 +166,15 @@ chunks::Season WorldStreamer::regionSeason(const int rx, const int ry) const {
 	if (m_places.lakeRegion() == std::make_pair(rx, ry)) {
 		natural = chunks::Season::Winter;
 	}
-	// (The region of a cave, of the moat of an island : its moat is water until a season is chosen there)
-	if ((natural == chunks::Season::Summer || natural == chunks::Season::Winter) && m_borders != nullptr && m_borders->moatRegion(rx, ry)) {
-		natural = natural == chunks::Season::Summer ? chunks::Season::Spring : chunks::Season::Autumn;
+	// (The region of a moat : its water is water, a kind of moat closed, until a season is chosen there ; the summer a spring, the winter an
+	// autumn, another season the first one it may have)
+	if (const auto barred = m_borders != nullptr && m_borders->hasMoats() ? m_borders->moatSeasons(rx, ry) : 0; (barred & (1 << static_cast<int>(natural))) != 0) {
+		const auto first = natural == chunks::Season::Summer ? chunks::Season::Spring : natural == chunks::Season::Winter ? chunks::Season::Autumn
+			: natural == chunks::Season::Spring ? chunks::Season::Autumn : chunks::Season::Spring;
+		natural = first;
+		for (auto s = 0; s < 4 && (barred & (1 << static_cast<int>(natural))) != 0; s++) {
+			natural = static_cast<chunks::Season>(s);
+		}
 	}
 	if (m_heights != nullptr && (natural == chunks::Season::Summer || natural == chunks::Season::Winter) && dungeon::CaveRegion(*m_heights, m_places, rx, ry)) {
 		natural = natural == chunks::Season::Summer ? chunks::Season::Spring : chunks::Season::Autumn;
@@ -435,7 +441,7 @@ chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
 	auto shoreFord = false;
 	if (m_borders != nullptr && m_borders->hasMoats()) {
 		auto ford = false;
-		const auto water = m_borders->moatAt(x, y, ford);
+		const auto water = m_borders->waterAt(x, y, ford);
 		if (water >= 1.) {
 			return ford ? chunks::Depth::Shallow : chunks::Depth::Deep;
 		}

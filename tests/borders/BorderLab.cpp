@@ -843,7 +843,7 @@ int main(int argc, char** argv) {
 		const auto b = plan ? Borders{ *plan, world.seed() } : Borders{ world };
 		auto lowered = worldgen::Infinite{ world.seed() };
 		lowered.setStart(b.plan().village);
-		lowered.setLandMoat([&b](int x, int y, bool& ford) { return b.moatAt(x, y, ford); });
+		lowered.setLandMoat([&b](int x, int y, bool& ford) { return b.waterAt(x, y, ford); });
 		lowered.setFordWay([&b](int x, int y) { return b.fordWay(x, y); }, b.fordEnds());
 		const auto x0 = std::atoi(argv[3]), y0 = std::atoi(argv[4]), w = std::atoi(argv[5]), h = std::atoi(argv[6]);
 		for (auto y = y0; y < y0 + h; y++) {

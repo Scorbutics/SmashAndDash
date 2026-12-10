@@ -319,6 +319,35 @@ WorldStreamer::Crossed WorldStreamer::dressCrossings(chunks::Images& images, con
 				return std::abs(edges.crossingFrame(k, originX + x + 0.5, originY + y + 0.5).second) <= 1.2;
 			});
 		}
+		// The kinds of moat (EDGE "moat <kind>" : Data/World/moats) : their obstacle all over their band (what stood there taken away), but on
+		// their way through while its region is in their season
+		if (edges.hasMoats()) {
+			auto sheets = std::set<int>{};
+			for (auto l = 0; l < borders::LandCount(); l++) {
+				const auto kind = borders::MoatOf(borders::LandOf(l));
+				if (borders::IsMoatLand(borders::LandOf(l)) && !kind.water()) {
+					sheets.insert(kind.sheet);
+				}
+			}
+			for (const auto sheet : sheets) {
+				const auto band = [&](const int x, const int y, bool& open) {
+					auto way = false;
+					auto land = borders::PaperLand();
+					if (edges.moatAt(originX + x, originY + y, way, &land) < 1.) {
+						return false;
+					}
+					const auto kind = borders::MoatOf(land);
+					if (kind.water() || kind.sheet != sheet) {
+						return false;
+					}
+					const auto region = worldgen::RegionOf(originX + x, originY + y);
+					open = way && static_cast<int>(regionSeason(region.first, region.second)) == kind.season;
+					return true;
+				};
+				chunks::ClearObjects(images, m_corr, [&](const int x, const int y) { auto open = false; return band(x, y, open); }, true);
+				obstacles += chunks::Obstacle(images, m_corr, obstacleDrawing(sheet), [&](const int x, const int y) { auto open = false; return band(x, y, open) && !open; });
+			}
+		}
 		// (Painted summer : its bed, walked on ; the water in the way through of the other crossings : their bed, always)
 		bed = chunks::Dry(images, m_corr, [&](const int x, const int y) {
 			const auto k = crossingOf(x, y);

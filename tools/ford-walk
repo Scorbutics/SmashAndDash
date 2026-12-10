@@ -67,6 +67,20 @@ def moat_width(packs):
     return 26
 
 
+def kind_season(g, packs, land):
+    """The season that opens the moat of a land : None, the water (summer and winter) ; a kind of moat, its season (Data/World/moats)."""
+    edge = g.eval(f"Dev.reply(Map.landTraits({land})[2])")
+    if not edge.startswith("moat ") or edge == "moat water":
+        return None
+    for folder in [p for p in reversed(packs.split(":")) if p] + [""]:
+        path = os.path.join(ROOT, folder, "Data/World/moats", edge[5:] + ".ini")
+        if os.path.exists(path):
+            for line in open(path, encoding="utf-8"):
+                if line.startswith("season="):
+                    return int(line.split("=")[1])
+    sys.exit(f"no kind of moat {edge[5:]}")
+
+
 def free(g, x, y):
     """The nearest block that is dry and free around (x, y)."""
     for r in range(0, 8):
@@ -115,7 +129,7 @@ def main():
         ways = []
         for land, middle, radius, ford in isles(g, save):
             at = lambda r, middle=middle, ford=ford: (round(middle[0] + r * math.cos(ford)), round(middle[1] + r * math.sin(ford)))
-            ways.append((f"island {land} at {middle}", at(radius + 26 + 20), at(radius - 15), at(radius + 13)))
+            ways.append((f"island {land} at {middle}", at(radius + 26 + 20), at(radius - 15), at(radius + 13), land))
         moat, half = moat_width(packs), 8
         sx, sy = start(g, save) or (0, 0)
         for a, b, at, line in fords(g, save):
@@ -128,16 +142,19 @@ def main():
                     break
             # (Its ends as the generator makes them, 12 blocks from its water on both banks (Borders::fordEnds : flat, a road from each) ;
             # farther, a terrace may come down to it, a ledge one way)
-            ways.append((f"ford {a} - {b} at {at}", point(-half - 12, dx, dy), point(moat - half + 12, dx, dy), point(moat / 2 - half, dx, dy)))
+            ways.append((f"ford {a} - {b} at {at}", point(-half - 12, dx, dy), point(moat - half + 12, dx, dy), point(moat / 2 - half, dx, dy), b))
         if not ways:
             print("no moat in this world")
-        for label, outside, inside, water in ways:
+        for label, outside, inside, water, land in ways:
+            # (The water : closed in its own season, open in summer and winter ; a kind of moat : open in its season only)
+            opens = kind_season(g, packs, land)
+            seasons = ((-1, False), (SUMMER, True), (WINTER, True)) if opens is None else ((-1, False), (opens, True), ((opens + 1) % 4, False))
             region = water
             variable = f"season_{region[0] // 320}_{region[1] // 320}"
             # (The seasons are read as the chunks are prepared : far away first, then back)
             rooms = sorted(n for n in os.listdir(f"{g.folder}/Saves/{save}/World") if n.startswith("w_room_"))
             room = os.environ.get("FORD_ROOM", f"{rooms[0]} 5 5").split()
-            for season, want in ((-1, False), (SUMMER, True), (WINTER, True)):
+            for season, want in seasons:
                 g.set(variable, 0 if season < 0 else season + 1)
                 t0 = time.time()
                 g.warp(room[0], int(room[1]), int(room[2]))
@@ -146,7 +163,7 @@ def main():
                 warp(g, *outside)
                 coast = free(g, *outside)
                 warp(g, *coast)
-                name = ("summer", "winter")[season == WINTER] if season >= 0 else "its own season"
+                name = ("spring", "summer", "autumn", "winter")[season] if season >= 0 else "its own season"
                 target = free(g, *inside)
                 way = g.eval(f"Dev.reply(Walker.way({target[0]}, {target[1]}))", timeout=30)
                 there = walk(g, *target) if way.startswith("way") else way

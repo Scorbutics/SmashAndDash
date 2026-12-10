@@ -63,6 +63,17 @@ namespace borders {
 		int distance = 160;
 	};
 
+	// A kind of moat (EDGE "moat <kind>" : Data/World/moats/<kind>.ini, a pack adds its own) : the drawing of its obstacle (sheet : a sheet of
+	// Sprites/Charsets, pnj<sheet>.png, its first frame), the season that opens its way through (0 .. 3 : that way bare while its region is
+	// in that season), how wide that way is (blocks) ; the water built in (season -1 : deep, frozen in winter ; its ford, FORD wide, dried in summer)
+	struct MoatKind {
+		std::string name = "water";
+		int sheet = 0;
+		int season = -1;
+		int way = 6;
+		bool water() const { return season < 0; }
+	};
+
 	struct LandSetup {
 		// Their names in the data (the biomes of a land : Data/World/biomes.ini land=)
 		std::vector<std::string> keys = { "pinceaux", "racines", "forges", "marees" };
@@ -84,6 +95,8 @@ namespace borders {
 		// The edge of each land of a faction (EDGE : "paper", its paper and its Etudes ; "moat", a band of water around it, "moat <kind>" a band
 		// of a kind of moat ; never both) ; none : an island's a moat, the others' the paper
 		std::vector<std::string> edges;
+		// The kind of the moat of each land of a faction (its EDGE's ; the paper, the water : the water's), read by SetLandSetup
+		std::vector<MoatKind> moats;
 		// The land with no faction, the valley (its key in KEYS, last ; "" : none) : walked with no tint (OPEN), its four seasons mixed, its
 		// place the valley's (PLACE), its outpost's map its ways out (OUTPOST)
 		std::string valley = "vallee";
@@ -166,6 +179,16 @@ namespace borders {
 		return edge == "paper" ? std::string{} : edge == "moat" ? std::string{ "water" } : edge.substr(5);
 	}
 	inline bool IsMoatLand(const Land land) { return !MoatKindOf(land).empty(); }
+	// The kind of the moat of a land (the water's when its edge is the paper or the water ; its way the layout's FORD)
+	inline MoatKind MoatOf(const Land land) {
+		const auto k = static_cast<std::size_t>(land);
+		if (IsLand(land) && k < Lands().moats.size() && !Lands().moats[k].water()) {
+			return Lands().moats[k];
+		}
+		auto water = MoatKind{};
+		water.way = Lands().layout.ford;
+		return water;
+	}
 	// The season that opens a land, its tint (1 << season)
 	inline int SeasonOf(const Land land) { return Lands().seasons[static_cast<std::size_t>(land)]; }
 	inline int TintOf(const Land land) { return 1 << SeasonOf(land); }

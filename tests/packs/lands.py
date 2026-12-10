@@ -88,6 +88,15 @@ open(ROOT + '/tests/packs/moat4/Data/World/lands/marees.miniska', 'w', encoding=
 layout('moat4', 'the base\'s four in a ring, the Marees with a moat (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/moat4)',
        AROUND=['racines', 'forges', 'pinceaux', 'marees'], ISLANDS=[])
 
+# thicket4 : the same, its moat a thicket (EDGE "moat thicket", Data/World/moats/thicket.ini : its way through bare in autumn)
+os.makedirs(ROOT + '/tests/packs/thicket4/Data/World/lands', exist_ok=True)
+open(ROOT + '/tests/packs/thicket4/Data/World/lands/marees.miniska', 'w', encoding='utf-8').write(
+    open(ROOT + '/Data/World/lands/marees.miniska', encoding='utf-8').read().replace(
+        '# A land', '# A land of a pack of the tests (tests/packs/lands.py : the Marees behind a thicket in the ring) ; from the base\'s :\n# A land', 1)
+    + 'EDGE = "moat thicket"\n')
+layout('thicket4', 'the base\'s four in a ring, the Marees behind a thicket (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/thicket4)',
+       AROUND=['racines', 'forges', 'pinceaux', 'marees'], ISLANDS=[])
+
 
 # ring4 : the base's four in a ring, the Marees between the Forges and the Racines (as before their island ; its second ring of Etudes),
 # written as a pack of before the files of the lands and their traits : its whole lands.miniska (no valley in KEYS : the game adds the base's)

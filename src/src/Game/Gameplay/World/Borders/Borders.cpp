@@ -447,7 +447,9 @@ bool borders::Borders::fordWay(const int x, const int y) const {
 		const auto d = std::sqrt(dx * dx + dy * dy);
 		const auto a = std::atan2(dy, dx);
 		const auto land = isleAt(i, isle.ford), edge = land + Layout().moat;
-		if (std::abs(Signed(a - isle.ford)) * d <= Layout().ford / 2. + Wide && ((d >= land - Approach && d < land) || (d > edge && d <= edge + Approach))) {
+		// (A kind of moat : across its band too, its ground not lowered)
+		const auto kind = MoatOf(isle.land);
+		if (std::abs(Signed(a - isle.ford)) * d <= kind.way / 2. + Wide && ((d >= land - Approach && d < land) || (d > edge && d <= edge + Approach) || (!kind.water() && d >= land && d <= edge))) {
 			return true;
 		}
 	}
@@ -458,14 +460,25 @@ bool borders::Borders::fordWay(const int x, const int y) const {
 			continue;
 		}
 		const auto [along, depth] = fordFrame(f, x, y);
-		if (std::abs(along) <= Layout().ford / 2. + Wide && ((depth >= -Approach && depth < 0.) || (depth >= moat && depth <= moat + Approach))) {
+		const auto kind = MoatOf(f.b);
+		if (std::abs(along) <= kind.way / 2. + Wide && ((depth >= -Approach && depth < 0.) || (depth >= moat && depth <= moat + Approach) || (!kind.water() && depth >= 0. && depth < moat))) {
 			return true;
 		}
 	}
 	return false;
 }
 
-double borders::Borders::moatAt(const int x, const int y, bool& ford) const {
+double borders::Borders::waterAt(const int x, const int y, bool& ford) const {
+	auto land = PaperLand();
+	const auto water = moatAt(x, y, ford, &land);
+	if (water > 0. && !MoatOf(land).water()) {
+		ford = false;
+		return 0.;
+	}
+	return water;
+}
+
+double borders::Borders::moatAt(const int x, const int y, bool& ford, Land* const whose) const {
 	// (Its shore : the land goes down to the water over a few blocks, on both sides)
 	constexpr auto Shore = 6.;
 	ford = false;
@@ -484,8 +497,11 @@ double borders::Borders::moatAt(const int x, const int y, bool& ford) const {
 		if (water <= 0.) {
 			continue;
 		}
-		// (The ford : across the moat, where its banks are dry)
-		ford = std::abs(Signed(a - isle.ford)) * d <= Layout().ford / 2.;
+		// (The ford : across the moat, where its banks are dry ; a kind of moat : its way through)
+		ford = std::abs(Signed(a - isle.ford)) * d <= MoatOf(isle.land).way / 2.;
+		if (whose != nullptr) {
+			*whose = isle.land;
+		}
 		return water;
 	}
 	// (A moat of the ring : as ringAt, the corner of the block)
@@ -501,10 +517,13 @@ double borders::Borders::moatAt(const int x, const int y, bool& ford) const {
 					continue;
 				}
 				const auto [along, depth] = fordFrame(f, x, y);
-				if (std::abs(along) <= Layout().ford / 2. && depth > -Shore && depth < moat + Shore) {
+				if (std::abs(along) <= MoatOf(f.b).way / 2. && depth > -Shore && depth < moat + Shore) {
 					ford = true;
 					break;
 				}
+			}
+			if (whose != nullptr) {
+				*whose = Around(m->sector);
 			}
 			return water;
 		}
@@ -512,7 +531,13 @@ double borders::Borders::moatAt(const int x, const int y, bool& ford) const {
 	return 0.;
 }
 
-bool borders::Borders::moatRegion(const int rx, const int ry) const {
+int borders::Borders::moatSeasons(const int rx, const int ry) const {
+	// (The water : the summer dries its ford, the winter freezes it ; a kind of moat : its season opens its way)
+	const auto barred = [](const Land land) {
+		const auto kind = MoatOf(land);
+		return kind.water() ? (1 << static_cast<int>(1)) | (1 << static_cast<int>(3)) : 1 << kind.season;
+	};
+	auto seasons = 0;
 	for (const auto& isle : m_plan.isles) {
 		const auto x0 = static_cast<double>(rx * worldgen::Region), y0 = static_cast<double>(ry * worldgen::Region);
 		const auto x1 = x0 + worldgen::Region, y1 = y0 + worldgen::Region;
@@ -520,27 +545,28 @@ bool borders::Borders::moatRegion(const int rx, const int ry) const {
 		const auto near = std::hypot(std::clamp(mx, x0, x1) - mx, std::clamp(my, y0, y1) - my);
 		const auto far = std::hypot(std::max(std::abs(mx - x0), std::abs(mx - x1)), std::max(std::abs(my - y0), std::abs(my - y1)));
 		if (near <= isle.radius * 1.08 + Layout().moat + 8. && far >= isle.radius * 0.92 - 8.) {
-			return true;
+			seasons |= barred(isle.land);
 		}
 	}
-	// (A moat of the ring : its blocks looked at, every 12 (narrower than its water))
+	// (A moat of the ring : its blocks looked at, every 12 (narrower than its band))
 	if (m_ringMoats) {
 		const auto x0 = rx * worldgen::Region, y0 = ry * worldgen::Region;
 		const auto mx = static_cast<double>(m_plan.start.first), my = static_cast<double>(m_plan.start.second);
 		const auto near = std::hypot(std::clamp(mx, 1. * x0, 1. * x0 + worldgen::Region) - mx, std::clamp(my, 1. * y0, 1. * y0 + worldgen::Region) - my);
 		if (near > m_plan.outer + Layout().outerWave) {
-			return false;
+			return seasons;
 		}
-		bool ford = false;
+		auto ford = false;
 		for (auto y = y0; y <= y0 + worldgen::Region; y += 12) {
 			for (auto x = x0; x <= x0 + worldgen::Region; x += 12) {
-				if (moatAt(x, y, ford) > 0.) {
-					return true;
+				auto land = PaperLand();
+				if (moatAt(x, y, ford, &land) > 0.) {
+					seasons |= barred(land);
 				}
 			}
 		}
 	}
-	return false;
+	return seasons;
 }
 
 int borders::Borders::reach() const {
