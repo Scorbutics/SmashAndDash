@@ -424,10 +424,12 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 			for (auto k = std::size_t{ 0 }; k < n; k++) {
 				const auto& key = setup.keys[k];
 				if (faction[k]) {
-					// (A land of a faction : closed by its tint, its places, its outpost's map its small dungeons)
-					if (open[k] || place[k] != "land" || outpost[k] != "smalls") {
-						throw std::runtime_error{ "\"" + key + "\" : a land of a faction is OPEN false, PLACE \"land\", OUTPOST \"smalls\" (for now)" };
+					// (A land of a faction : closed by its tint ; its place "land" or "valley", its outpost's map its small dungeons or its ways out)
+					if (open[k] || (place[k] != "land" && place[k] != "valley") || (outpost[k] != "smalls" && outpost[k] != "ways")) {
+						throw std::runtime_error{ "\"" + key + "\" : a land of a faction is OPEN false (for now), PLACE \"land\" or \"valley\", OUTPOST \"smalls\" or \"ways\"" };
 					}
+					setup.places.push_back(place[k]);
+					setup.outposts.push_back(outpost[k]);
 					if (!setup.valley.empty()) {
 						throw std::runtime_error{ "\"" + setup.valley + "\" : the land with no faction is the last of KEYS" };
 					}

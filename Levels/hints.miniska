@@ -193,7 +193,7 @@ opens = function(season: int) : string do
 			end
 			told = "La pierre du passage vers " + LANDS[land] + " la prendra"
 			if at.size() == 2
-				told = told + ", vers " + compass(field(line, 3) - at[0], field(line, 4) - at[1]) + " de la vallée"
+				told = told + ", vers " + compass(field(line, 3) - at[0], field(line, 4) - at[1]) + " " + Land.ofThe(Valley)
 			end
 			told = told + "."
 		end
@@ -289,7 +289,7 @@ ownWay = function() : string do
 					end
 					told = "Ta couleur t'ouvre d'abord le passage vers " + LANDS[land]
 					if at.size() == 2
-						told = told + ", vers " + compass(field(line, 3) - at[0], field(line, 4) - at[1]) + " de la vallée"
+						told = told + ", vers " + compass(field(line, 3) - at[0], field(line, 4) - at[1]) + " " + Land.ofThe(Valley)
 					end
 					told = told + "."
 				end

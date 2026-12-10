@@ -434,7 +434,7 @@ canvas = function(faction: int, species: int) do
 	GameDialog.message("La pierre se fend, la couleur coule... " + Party.speciesOf(species) + " s'éveille et te rejoint !")
 	if Land.isLand(faction) == false
 		GameDialog.message("Près du chevalet, un pinceau, un Carnet, " + (Balls: string) + " " + Bag.name(Ball) + " et " + (Potions: string) + " " + Bag.name(Potion) + ". Personne pour te les confier : ils sont à toi.")
-		GameDialog.message("Au-delà de la vallée, rien n'est encore dessiné. Va où tu veux.")
+		GameDialog.message("Au-delà " + Land.ofThe(Land.valley()) + ", rien n'est encore dessiné. Va où tu veux.")
 		Notes.remember("croquis_0")
 		return
 	end

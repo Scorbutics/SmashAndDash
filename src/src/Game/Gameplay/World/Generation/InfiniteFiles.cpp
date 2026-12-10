@@ -1022,18 +1022,24 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		if (k == 2) {
 			out << ", " << m_world->zoneLevel(cx, cy);
 		}
-		// (The outpost : its old map shows where the small dungeons of its land are, Levels/outpost.miniska ; the valley's, the stones of its two
-		// ways out nearest to it)
-		if (k == 0 && !valley) {
+		// (The outpost : its old map shows where the small dungeons of its land are, Levels/outpost.miniska ; the valley's, a land's of OUTPOST
+		// "ways", the stones of its two ways out nearest to it)
+		const auto ways = borders::OutpostOf(static_cast<borders::Land>(land)) == "ways";
+		if (k == 0 && !ways) {
 			for (const auto& small : m_places.smalls(*m_world)[static_cast<std::size_t>(land)]) {
 				out << ", " << (small ? small->entrance.first : 0) << ", " << (small ? small->entrance.second : 0);
 			}
 		}
-		if (k == 0 && valley && m_borders != nullptr) {
+		if (k == 0 && ways && m_borders != nullptr) {
 			auto stones = std::vector<std::pair<double, Block>>{};
+			const auto self = static_cast<borders::Land>(land);
 			for (const auto& c : m_borders->plan().crossings) {
-				if (c.line == 0) {
+				// (The valley : its ways out, their first stone inside it, as before ; a land : its stone on its side)
+				if (valley && c.line == 0) {
 					stones.emplace_back(std::hypot(c.stoneA.first - x, c.stoneA.second - y), c.stoneA);
+				} else if (!valley && (c.a == self || c.b == self)) {
+					const auto stone = m_borders->landAt(c.stoneA.first, c.stoneA.second) == self ? c.stoneA : c.stoneB;
+					stones.emplace_back(std::hypot(stone.first - x, stone.second - y), stone);
 				}
 			}
 			std::sort(stones.begin(), stones.end());

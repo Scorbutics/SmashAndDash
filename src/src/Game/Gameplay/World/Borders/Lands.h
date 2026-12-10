@@ -76,6 +76,10 @@ namespace borders {
 		int home = 1;
 		// The base faction each land borrows what a pack does not give it (0 .. 3)
 		std::vector<int> like = { 0, 1, 2, 3 };
+		// The place of each land of a faction (PLACE : "land", or "valley" : the brush and the boldness of the wild chromis of the valley there),
+		// what the old map of its outpost shows (OUTPOST : "smalls" its small dungeons, "ways" the stones of its ways out) ; none : the base's
+		std::vector<std::string> places;
+		std::vector<std::string> outposts;
 		// The land with no faction, the valley (its key in KEYS, last ; "" : none) : walked with no tint (OPEN), its four seasons mixed, its
 		// place the valley's (PLACE), its outpost's map its ways out (OUTPOST)
 		std::string valley = "vallee";
@@ -101,6 +105,16 @@ namespace borders {
 	inline Land Beyond() { return LandOf(LandCount() + 1); }
 	inline Land PaperLand() { return LandOf(LandCount() + 2); }
 	inline bool IsLand(const Land land) { return static_cast<int>(land) < LandCount(); }
+	// The place of a land ("valley", "land" ; the Beyond "beyond", "" : the paper) and what the map of its outpost shows ("ways", "smalls" ; the valley :
+	// its ways out)
+	inline std::string PlaceOf(const Land land) {
+		const auto k = static_cast<std::size_t>(land);
+		return IsLand(land) ? (k < Lands().places.size() ? Lands().places[k] : "land") : land == Valley() ? "valley" : land == Beyond() ? "beyond" : "";
+	}
+	inline std::string OutpostOf(const Land land) {
+		const auto k = static_cast<std::size_t>(land);
+		return IsLand(land) ? (k < Lands().outposts.size() ? Lands().outposts[k] : "smalls") : land == Valley() ? "ways" : "";
+	}
 	// The season that opens a land, its tint (1 << season)
 	inline int SeasonOf(const Land land) { return Lands().seasons[static_cast<std::size_t>(land)]; }
 	inline int TintOf(const Land land) { return 1 << SeasonOf(land); }

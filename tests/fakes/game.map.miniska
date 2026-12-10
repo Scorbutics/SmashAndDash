@@ -386,3 +386,32 @@ paintedLands = function() : int[] do
 	return landsPainted
 end
 footing = function(x: int, y: int) : int do return 0 end
+
+# The traits of a land : those set first (setTheme("traits.<land>", "<place> <outpost>")), else the base's (the valley 4 : "valley ways", the
+# Beyond 5 : "beyond", the lands : "land smalls")
+landTraits = function(land: int) : string[] do
+	set = themeValue("traits." + (land: string))
+	if set == ""
+		if land == 4
+			return ["valley", "ways"]
+		end
+		if land == 5
+			return ["beyond", ""]
+		end
+		return ["land", "smalls"]
+	end
+	out = []: string
+	word = ""
+	for(i = 0
+	i < set.size()
+	i = i + 1) do
+		c = set[i]
+		if c == " "
+			out = out + word
+			word = ""
+		else
+			word = word + c
+		end
+	end
+	return out + word
+end

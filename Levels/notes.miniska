@@ -135,7 +135,7 @@ envoy = function(at: int[]) : string do
 	if Land.isLand(land)
 		where = "chez " + Hints.LANDS[land]
 	else if land == Hints.Valley
-		where = "dans la vallée"
+		where = "dans " + Land.the(Land.valley())
 	end
 	text = "Un envoyé " + Envoys.OF[Envoys.factionOf(at[0], at[1])] + " attend " + where
 	trainer = Engine.entity("trainer")
@@ -163,7 +163,7 @@ words = function(what: string) : string do
 	if kind == "campement"
 		where = "chez " + Hints.LANDS[n]
 		if n == Land.valley()
-			where = "dans la vallée"
+			where = "dans " + Land.the(Land.valley())
 		end
 		return "Un campement de peintre " + where + " : sa toile attend " + some(Bag.name((part(what, 2): int))) + "."
 	end

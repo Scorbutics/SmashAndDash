@@ -95,7 +95,7 @@ firstCroquis = function(x: int, y: int) : string do
 		return ""
 	end
 	told = "croquis_0"
-	return "Un petit lieu de la vallée garde une toile blanche, " + way(x, y, at[0], at[1]) + ". Ceux qui la finissent ont le pas plus sûr, à ce qu'on dit."
+	return "Un petit lieu " + Land.ofThe(Land.start()) + " garde une toile blanche, " + way(x, y, at[0], at[1]) + ". Ceux qui la finissent ont le pas plus sûr, à ce qu'on dit."
 end
 
 # A way out of the valley the trainer can open now : its colour known, not open yet (painted another colour : still to open). (It pointed
@@ -143,7 +143,7 @@ stone = function(x: int, y: int, land: int) : string do
 		beyond = field(best, 2)
 	end
 	if land != Valley
-		return "Le passage vers la vallée est " + way(x, y, field(best, 3), field(best, 4)) + ". Il y a une pierre au bord du chemin : elle prend la couleur qu'on lui donne."
+		return "Le passage vers " + Land.the(Valley) + " est " + way(x, y, field(best, 3), field(best, 4)) + ". Il y a une pierre au bord du chemin : elle prend la couleur qu'on lui donne."
 	end
 	return "Le chemin vers " + Hints.LANDS[beyond] + " passe " + way(x, y, field(best, 3), field(best, 4)) + ". Une pierre attend au bord : on dit qu'il suffit d'y peindre la bonne couleur pour que le passage s'ouvre."
 end
@@ -154,7 +154,7 @@ landCroquis = function(x: int, y: int, land: int) : string do
 		return ""
 	end
 	told = "croquis_" + ((land + 1): string)
-	return "Une toile attend au fond d'un de nos petits lieux, celui qu'on trouve le premier en venant de la vallée. Qui l'achève y trouve une couleur que personne ici ne connaît."
+	return "Une toile attend au fond d'un de nos petits lieux, celui qu'on trouve le premier en venant " + Land.ofThe(Land.start()) + ". Qui l'achève y trouve une couleur que personne ici ne connaît."
 end
 
 # What a traveller heard on the road : a boss, the nearest Etude not crossed, an envoy ("" : none)

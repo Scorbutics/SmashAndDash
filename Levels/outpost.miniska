@@ -2,7 +2,7 @@
 # neutrals ; World/Generation/InfiniteFiles writes it, its picture near it : Graphic/GUI/Landmarks, Menu/landmarks/poste.png). Its crate, once
 # (poste_<land>) : the material of its land, fibre, and an old map : the carnet de route painted around the small dungeons of its land not done.
 # Map event, the first time its chunk loads : Levels/outpost.miniska, place, <x>, <y>, <land>, <small 0 x>, <small 0 y>, <small 1 x>, <small 1 y>
-# (the places of its small dungeons, Places::smalls ; the valley's, the land after the lands : the stones of its two ways out nearest to it) ; its crate talked
+# (the places of its small dungeons, Places::smalls ; the valley's, a land's of OUTPOST "ways" : the stones of its two ways out nearest to it) ; its crate talked
 # to : use, then the same
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
@@ -20,8 +20,8 @@ Blocks = 921
 # the pearl of the tides) ; fibre
 # (By the base faction a land is like ; the last one the valley's)
 MATERIALS = [14, 11, 12, 13, 14]
-# The valley's (its land 4, World/Dungeon/Places valleyNeutrals) : its map, the stones of its two ways out nearest to it
-Valley = Land.valley()
+# The valley's (World/Dungeon/Places valleyNeutrals), a land's of OUTPOST "ways" (Data/World/lands.miniska) : its map, the stones of its two
+# ways out nearest to it
 
 material = function(land: int) : int do
 	if Land.isLand(land)
@@ -75,13 +75,13 @@ use = function(args: string[]) do
 	 w = w + 1) do
 		sx = (args[4 + 2 * w]: int)
 		sy = (args[5 + 2 * w]: int)
-		if (sx != 0 || sy != 0) && (land == Valley || Engine.variable("petit_" + (land: string) + "_" + (w: string)) == 0)
+		if (sx != 0 || sy != 0) && (Land.outpost(land) == "ways" || Engine.variable("petit_" + (land: string) + "_" + (w: string)) == 0)
 			Map.paintAt(sx, sy, Shown)
 			shown = shown + 1
 		end
 	end
-	if shown > 0 && land == Valley
-		GameDialog.message("Sur la carte, les pierres des chemins qui sortent de la vallée, entourées d'un trait. Ton carnet de route se colore là où elles sont.")
+	if shown > 0 && Land.outpost(land) == "ways"
+		GameDialog.message("Sur la carte, les pierres des chemins qui en sortent, entourées d'un trait. Ton carnet de route se colore là où elles sont.")
 	else if shown > 0
 		GameDialog.message("Sur la carte, des lieux entourés d'un trait. Ton carnet de route se colore là où ils sont.")
 	end

@@ -130,3 +130,45 @@ startSeason = function(faction: int) : int do
 	end
 	return season(Lands.AROUND[0])
 end
+
+# The place of a land ("valley", "land", "beyond", "" the paper : Data/World/lands.miniska PLACE) and what the old map of its outpost shows
+# ("ways" the stones of its ways out, "smalls" its small dungeons : OUTPOST), as the game read them
+place = function(land: int) : string do
+	return Map.landTraits(land)[0]
+end
+
+outpost = function(land: int) : string do
+	return Map.landTraits(land)[1]
+end
+
+# A land in a sentence ("la vallée", "les Racines" : Data/World/lands.miniska THE), after "de" ("de la vallée", "des Racines", "du Val", "de
+# l'Au-delà")
+the = function(land: int) : string do
+	if land < 0 || land >= Lands.THE.size()
+		return ""
+	end
+	return Lands.THE[land]
+end
+
+ofThe = function(land: int) : string do
+	name = the(land)
+	if name.size() > 4 && name[0] == "l" && name[1] == "e" && name[2] == "s" && name[3] == " "
+		rest = ""
+		for(i = 4
+		i < name.size()
+		i = i + 1) do
+			rest = rest + name[i]
+		end
+		return "des " + rest
+	end
+	if name.size() > 3 && name[0] == "l" && name[1] == "e" && name[2] == " "
+		rest = ""
+		for(i = 3
+		i < name.size()
+		i = i + 1) do
+			rest = rest + name[i]
+		end
+		return "du " + rest
+	end
+	return "de " + name
+end

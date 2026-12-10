@@ -142,7 +142,7 @@ use = function(args: string[]) do
 	if kind == "tour" && land == Land.valley()
 		Carnet.claim(flag)
 		Map.paint(70)
-		GameDialog.message("Une vieille tour de guet. Du sommet, toute la vallée s'étale : ses villages, ses chemins, et au loin les pierres de ses passages. Autour de la tour, tout prend ses couleurs.")
+		GameDialog.message("Une vieille tour de guet. Du sommet, on voit tout : les villages, les chemins, et au loin les pierres des passages. Autour de la tour, tout prend ses couleurs.")
 		return
 	end
 	if kind == "tour"

@@ -598,7 +598,9 @@ WorldState::Place WorldState::placeAt(const int x, const int y) {
 		return Place::Hole;
 	}
 	const auto land = edges->landAt(x, y);
-	return land == borders::Valley() ? Place::Valley : land == borders::Beyond() ? Place::Beyond : Place::Land;
+	// (The place of its land : Data/World/lands.miniska PLACE)
+	const auto place = borders::PlaceOf(land);
+	return place == "valley" ? Place::Valley : place == "beyond" ? Place::Beyond : Place::Land;
 }
 
 bool WorldState::inHole() {

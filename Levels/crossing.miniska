@@ -131,7 +131,7 @@ waits = function(tints: int) : string[] do
 	wanted | (s) do
 		if known(s) == false && Hints.taught(s) >= 0
 			# (An island's Croquis : on the island, past its moat)
-			where = ", près de la rive où arrive le chemin de la vallée."
+			where = ", près de la rive où arrive le chemin " + Land.ofThe(Land.valley()) + "."
 			if Hints.Land.island(Hints.taught(s))
 				where = ", sur leur île, au-delà de l'eau."
 			end
