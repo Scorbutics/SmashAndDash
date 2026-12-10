@@ -1628,6 +1628,17 @@ namespace {
 }
 
 namespace {
+	borders::PlanCheck& RingChecked() {
+		static auto check = borders::PlanCheck{};
+		return check;
+	}
+}
+
+void borders::SetRingCheck(PlanCheck check) {
+	RingChecked() = std::move(check);
+}
+
+namespace {
 	borders::RingKeep& Kept() {
 		static auto keep = borders::RingKeep{};
 		return keep;
@@ -1801,8 +1812,8 @@ bool borders::Borders::fitRing(worldgen::Infinite& world, const std::vector<Land
 			why = settleStones(world, first);
 		}
 		// (Room in its lands for what stands there, as for the lands of a plan fitted)
-		if (why.empty() && Checked()) {
-			why = Checked()(m_plan, world);
+		if (why.empty() && (RingChecked() || Checked())) {
+			why = RingChecked() ? RingChecked()(m_plan, world) : Checked()(m_plan, world);
 		}
 		if (why.empty()) {
 			return true;

@@ -259,6 +259,9 @@ namespace borders {
 	class Borders;
 	using RingKeep = std::function<std::vector<std::array<int, 4>>(const Borders& before, worldgen::Infinite& world)>;
 	void SetRingKeep(RingKeep keep);
+	// What an outer ring fitted must give besides its crossings (dungeon::UsePlacesCheck : room for the places of its lands, every goal of the
+	// route reached from the start of each faction) : why it is refused, empty : kept ; none set : the plan check (SetPlanCheck)
+	void SetRingCheck(PlanCheck check);
 	// A plan as text (the file of a world : what a load reads instead of fitting it again) ; std::nullopt : not a plan
 	void Save(const Plan& plan, std::ostream& out);
 	std::optional<Plan> Load(std::istream& in);

@@ -10,6 +10,7 @@
 #include "Ford.h"
 #include "Layout.h"
 #include "Moat.h"
+#include "Route.h"
 #include "../Generation/Noise.h"
 
 namespace {
@@ -755,6 +756,20 @@ std::string dungeon::PlacesMissing(const borders::Plan& plan, worldgen::Infinite
 
 void dungeon::UsePlacesCheck() {
 	borders::SetPlanCheck(PlacesMissing);
+	// (An outer ring : room for the places of its lands, and its route finished from the start of each faction, as the route lab asks)
+	borders::SetRingCheck([](const borders::Plan& plan, worldgen::Infinite& world) {
+		if (auto missing = PlacesMissing(plan, world); !missing.empty()) {
+			return missing;
+		}
+		const auto route = route::Of(plan, route::Rules{});
+		for (auto f = 0; f < borders::LandCount(); f++) {
+			const auto walk = route::Solve(route, f);
+			if (!walk.unreached.empty()) {
+				return "a route not finished : from land " + std::to_string(f) + ", " + walk.unreached.front().first + " (" + walk.unreached.front().second + ")";
+			}
+		}
+		return std::string{};
+	});
 	// (An outer ring fitted later leaves the places of the Beyond where they were : the white tower, its island and the paper away from it ;
 	// the region of the frozen lake and the paper away from it)
 	borders::SetRingKeep([](const borders::Borders& before, worldgen::Infinite& world) {
