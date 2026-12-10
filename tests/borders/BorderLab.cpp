@@ -76,7 +76,7 @@ namespace {
 				const auto c = land == PaperLand() ? b.crossingAt(x, y) : -1;
 				const auto k = static_cast<std::size_t>(j) * Side + i;
 				g.cell[k] = c >= 0 ? static_cast<std::uint8_t>(CrossingCell + c) : static_cast<std::uint8_t>(land);
-				if (!b.plan().isles.empty()) {
+				if (b.hasMoats()) {
 					auto ford = false;
 					g.moat[k] = b.moatAt(x, y, ford) >= 1. ? (ford ? 2 : 1) : 0;
 				}
@@ -180,7 +180,7 @@ namespace {
 		const auto b = Borders{ world, plan->village };
 		auto g = Make(b, &world);
 		// (The sand the generator lays so that a cave is walked to (World/Dungeon/Ford) : across a moat, the moat crossed in any season)
-		if (!b.plan().isles.empty()) {
+		if (b.hasMoats()) {
 			const auto places = dungeon::Places{ world, &b };
 			if (const auto ford = dungeon::FindFord(world, places)) {
 				for (const auto key : ford->sand) {
@@ -288,8 +288,8 @@ namespace {
 			const auto got = Flood(b, g, tints, false, &path);
 			const auto expected = reachable(tints);
 			for (auto o = 0; o < LandCount(); o++) {
-				// (An island : across its moat only, never by a tint)
-				auto isle = false;
+				// (An island, a land of the ring with a moat : across its moat only, never by a tint)
+				auto isle = IsMoatLand(LandOf(o));
 				for (const auto& i : plan->isles) {
 					isle = isle || static_cast<int>(i.land) == o;
 				}
@@ -340,6 +340,28 @@ namespace {
 					r.leak = true;
 					problems += std::string{ " LEAK beyond from the island " } + Name(isle.land);
 				}
+			}
+		}
+		// A land of the ring with a moat : from the valley across its water, frozen or at its fords dried (no tint), never into the Beyond
+		for (auto k = 0; k < RingCount(); k++) {
+			const auto land = Around(k);
+			if (!IsMoatLand(land) || IsIsle(land)) {
+				continue;
+			}
+			for (const auto moats : { 1, 2 }) {
+				const auto got = Flood(b, g, held, false, nullptr, -1, moats);
+				if (got[static_cast<std::size_t>(land)] == 0) {
+					r.unreached = true;
+					problems += std::string{ " " } + Name(land) + (moats == 1 ? " unreached across its moat frozen" : " unreached across its fords");
+				}
+				if (got[static_cast<std::size_t>(Beyond())] > 0) {
+					r.leak = true;
+					problems += std::string{ " LEAK beyond across the moat of " } + Name(land);
+				}
+			}
+			if (std::count_if(plan->fords.begin(), plan->fords.end(), [land](const Crossing& f) { return f.b == land; }) != (Rays() > 0 ? 3 : 1)) {
+				r.unreached = true;
+				problems += std::string{ " the moat of " } + Name(land) + " lacks a ford";
 			}
 		}
 		// All of them : everything (and back : the ways are both ways)
@@ -1049,6 +1071,9 @@ int main(int argc, char** argv) {
 			b.plan().rotation, b.plan().refused.empty() ? "" : " refused : ", b.plan().refused.c_str());
 		for (const auto& c : b.plan().crossings) {
 			std::printf("crossing %s - %s at (%d, %d) tints %d%s\n", Name(c.a).c_str(), Name(c.b).c_str(), c.at.first, c.at.second, c.tints, c.road ? " road" : "");
+		}
+		for (const auto& f : b.plan().fords) {
+			std::printf("ford %s - %s at (%d, %d)%s\n", Name(f.a).c_str(), Name(f.b).c_str(), f.at.first, f.at.second, f.road ? " road" : "");
 		}
 		const auto g = Make(b, &world, true);
 		Draw(world, b, g, argv[3], mode == "leak" ? 0 : (argc > 4 ? std::atoi(argv[4]) : -1));

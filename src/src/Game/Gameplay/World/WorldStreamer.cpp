@@ -433,7 +433,7 @@ chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
 	// (The moat of an island : deep, its ford shallow, whatever the terrain ; its shores lowered as the generator does, Infinite::landHeight)
 	auto shore = -1.;
 	auto shoreFord = false;
-	if (m_borders != nullptr && !m_borders->plan().isles.empty()) {
+	if (m_borders != nullptr && m_borders->hasMoats()) {
 		auto ford = false;
 		const auto water = m_borders->moatAt(x, y, ford);
 		if (water >= 1.) {
@@ -627,7 +627,7 @@ void WorldStreamer::openGenerator() {
 		const auto plan = borders::LoadOrFit(WorldDirectory(), infinite);
 		m_borders = plan ? std::make_unique<borders::Borders>(*plan, *seed) : nullptr;
 		// (No village near the moat of an island : the villages of the world written, Generation/InfiniteFiles)
-		if (m_borders != nullptr && !m_borders->plan().isles.empty()) {
+		if (m_borders != nullptr && m_borders->hasMoats()) {
 			infinite.setVillageMoat([edges = m_borders.get()](int x, int y, bool& ford) { return edges->moatAt(x, y, ford); });
 		}
 		m_places = dungeon::Places{ infinite, m_borders.get() };

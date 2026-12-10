@@ -92,6 +92,10 @@ namespace borders {
 			double ford = 0.;
 		};
 		std::vector<Isle> isles;
+		// The fords of the moats of the lands of the ring (EDGE "moat" : their water in place of the paper of their lines, the valley's edge
+		// and their rays ; the outer edge stays the paper) : a ford a line, as a crossing would be there (b : the land of the moat ; line,
+		// param : where), the shallow way across its water, dried in summer
+		std::vector<Crossing> fords;
 		// What decided it : the share of land (not water) of the valley, of each land (by Land) ; its villages ; the paper on villages
 		int valleyLand = 0;
 		std::array<int, MaxLands> land{};
@@ -145,6 +149,8 @@ namespace borders {
 		bool fordWay(int x, int y) const;
 		// The two ends of the ford of each island, on dry ground : the island's, the coast's (roads from them, Infinite::setFordWay)
 		std::vector<worldgen::Block> fordEnds() const;
+		// There are moats : islands, or lands of the ring with a moat
+		bool hasMoats() const { return !m_plan.isles.empty() || !m_plan.fords.empty() || m_ringMoats; }
 		// A region (of worldgen::Region blocks a side) has some of the water of a moat : never in summer nor winter until a season is chosen
 		bool moatRegion(int rx, int ry) const;
 		// How far from the start the places reach (blocks : the ring, the islands and their moats)
@@ -172,6 +178,17 @@ namespace borders {
 		// The ring alone : the valley, its lands, the Beyond, the paper of their lines
 		Land ringAt(int x, int y) const;
 		double ringPaperAt(double x, double y) const;
+		// The moat of a land of the ring at a point (the corner of a block, as ringAt) : how deep into it (blocks from its outer bank : 0 ..
+		// Layout().moat its water, < 0 the bank outside, more : the land inside), its sector ; none near (or the outer paper, the Beyond)
+		struct RingMoat {
+			double depth;
+			int sector;
+		};
+		std::optional<RingMoat> ringMoat(double x, double y) const;
+		// The frame of a ford of a ring moat : along its line (0 its middle), how deep into the moat across it (as RingMoat::depth)
+		std::pair<double, double> fordFrame(const Crossing& ford, double x, double y) const;
+		// Which sectors of the ring have a moat (their land's EDGE)
+		void readMoats();
 		// The sector of the ring at an angle (the land Around(k) between ray k and k + 1)
 		int sectorAt(double a, double r) const;
 		// An island : the radius of its land at an angle from its middle, the outer edge of its moat ; the coast lies past its moat there
@@ -184,6 +201,8 @@ namespace borders {
 
 		Plan m_plan;
 		std::int64_t m_seed = 0;
+		std::vector<bool> m_moatSector;
+		bool m_ringMoats = false;
 		std::vector<Near> m_villages;
 	};
 

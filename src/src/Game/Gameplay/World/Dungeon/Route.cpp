@@ -84,6 +84,30 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 		goal.opens = { land };
 		route.goals.push_back(goal);
 	}
+	// The lands of the ring with a moat (its water in place of the paper of their lines : the valley's edge, their rays) : across it from any land
+	// on its banks, frozen or at a ford dried, as an island's ; its water a way between all of them (the valley, the land, its two neighbours)
+	for (auto k = 0; k < borders::RingCount() && borders::CenterLand() >= 0; k++) {
+		const auto land = borders::Around(k);
+		if (!borders::IsMoatLand(land) || borders::IsIsle(land)) {
+			continue;
+		}
+		auto goal = Goal{};
+		goal.id = "moat_" + std::to_string(static_cast<int>(land));
+		goal.words = std::string{ "the moat of the " } + LandName(land);
+		for (const auto l : { borders::Valley(), land, borders::Around((k + borders::RingCount() - 1) % borders::RingCount()), borders::Around((k + 1) % borders::RingCount()) }) {
+			if (std::find(goal.from.begin(), goal.from.end(), l) == goal.from.end()) {
+				goal.from.push_back(l);
+			}
+		}
+		for (auto l = 0; l < borders::LandCount(); l++) {
+			if (borders::LandOf(l) != land) {
+				goal.after.push_back("masterpiece_" + std::to_string(l));
+			}
+		}
+		goal.atLeast = 1;
+		goal.opens = goal.from;
+		route.goals.push_back(goal);
+	}
 	// The first Croquis, in the valley (it teaches the run ; no valley : the start land)
 	route.goals.push_back(Goal{ "croquis_0", "the first Croquis", { borders::LandOf(borders::StartLand()) } });
 	for (auto l = 0; l < borders::LandCount(); l++) {

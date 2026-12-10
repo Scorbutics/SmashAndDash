@@ -146,19 +146,6 @@ island = function(land: int) : bool do
 	return isLand(land) && Lands.AROUND.contains(land) == false
 end
 
-# The season whose tint the canvas of a faction gives at the start (Levels/start.miniska) : its land's ; an island's, the season of the
-# land it is reached from (its coast ; out in the Beyond, the first land of the ring) : the way to it opened (World/Dungeon/Route StartTint)
-startSeason = function(faction: int) : int do
-	if island(faction) == false
-		return season(faction)
-	end
-	coast = Map.coast(faction)
-	if isLand(coast)
-		return season(coast)
-	end
-	return season(Lands.AROUND[0])
-end
-
 # The place of a land ("valley", "land", "beyond", "" the paper : Data/World/lands.miniska PLACE) and what the old map of its outpost shows
 # ("ways" the stones of its ways out, "smalls" its small dungeons : OUTPOST), as the game read them
 place = function(land: int) : string do
@@ -181,6 +168,32 @@ end
 
 moat = function(land: int) : bool do
 	return edge(land) != "paper"
+end
+
+# The season whose tint the canvas of a faction gives at the start (Levels/start.miniska) : its land's ; an island's, the season of the
+# land it is reached from (its coast ; out in the Beyond, the first land of the ring) ; a land of the ring with a moat, the season of the
+# next land around (its neighbour on the paper) : the way to it opened (World/Dungeon/Route StartTint)
+startSeason = function(faction: int) : int do
+	if island(faction) == false
+		if moat(faction) && Lands.AROUND.size() > 1
+			n = Lands.AROUND.size()
+			at = 0
+			for(k = 0
+			k < n
+			k = k + 1) do
+				if Lands.AROUND[k] == faction
+					at = k
+				end
+			end
+			return season(Lands.AROUND[(at + 1) % n])
+		end
+		return season(faction)
+	end
+	coast = Map.coast(faction)
+	if isLand(coast)
+		return season(coast)
+	end
+	return season(Lands.AROUND[0])
 end
 
 # A land in a sentence ("la vallée", "les Racines" : Data/World/lands.miniska THE), after "de" ("de la vallée", "des Racines", "du Val", "de

@@ -23,10 +23,10 @@ namespace {
 	int Far(const borders::Borders& b) {
 		return b.plan().isles.empty() ? b.plan().outer : b.reach();
 	}
-	// Open ground : out of the sea and of the moat of an island
+	// Open ground : out of the sea and of the moats
 	bool Open(worldgen::Infinite& plain, const borders::Borders& b, const int x, const int y) {
 		auto ford = false;
-		return plain.ocean(x, y) == worldgen::Sea::None && (b.plan().isles.empty() || b.moatAt(x, y, ford) <= 0.);
+		return plain.ocean(x, y) == worldgen::Sea::None && (!b.hasMoats() || b.moatAt(x, y, ford) <= 0.);
 	}
 	// The island of a land, none
 	const borders::Plan::Isle* IsleOf(const borders::Plan& plan, const borders::Land land) {

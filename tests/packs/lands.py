@@ -78,6 +78,17 @@ layout('racines1', 'the Racines alone around the valley', WITHOUT=['pinceaux', '
 layout('racines2', 'the Racines and the Forges around the valley', WITHOUT=['pinceaux', 'marees'], AROUND=['racines', 'forges'], SEA='""', ISLANDS=[])
 
 
+# moat4 : the base's four in a ring, the Marees with a moat between the Pinceaux and the Racines (their file with EDGE "moat") : its water in
+# place of the paper of its lines (the valley's edge, its two rays), a ford into it from the valley and from each neighbour, no Etude with them
+os.makedirs(ROOT + '/tests/packs/moat4/Data/World/lands', exist_ok=True)
+open(ROOT + '/tests/packs/moat4/Data/World/lands/marees.miniska', 'w', encoding='utf-8').write(
+    open(ROOT + '/Data/World/lands/marees.miniska', encoding='utf-8').read().replace(
+        '# A land', '# A land of a pack of the tests (tests/packs/lands.py : the Marees with a moat in the ring) ; from the base\'s :\n# A land', 1)
+    + 'EDGE = "moat"\n')
+layout('moat4', 'the base\'s four in a ring, the Marees with a moat (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/moat4)',
+       AROUND=['racines', 'forges', 'pinceaux', 'marees'], ISLANDS=[])
+
+
 # ring4 : the base's four in a ring, the Marees between the Forges and the Racines (as before their island ; its second ring of Etudes),
 # written as a pack of before the files of the lands and their traits : its whole lands.miniska (no valley in KEYS : the game adds the base's)
 def tables(text):
@@ -106,7 +117,7 @@ values = {k: v[2] for k, v in t.items()}
 values['AROUND'] = [1, 2, 0, 3]
 for k in ['KEYS', 'SEASONS', 'LIKE']:
     values[k] = values[k][:-1]
-for k in ['FACTION', 'OPEN', 'PLACE', 'OUTPOST', 'START']:
+for k in ['FACTION', 'OPEN', 'PLACE', 'OUTPOST', 'START', 'EDGES']:
     values[k] = None
 text = base[base.index('KEYS = '):]
 for name, (a, b, _) in sorted(t.items(), key=lambda kv: -kv[1][0]):

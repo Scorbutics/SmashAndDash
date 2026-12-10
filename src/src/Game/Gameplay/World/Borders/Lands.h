@@ -1,4 +1,5 @@
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <string>
@@ -182,6 +183,12 @@ namespace borders {
 			if (isle.land == faction) {
 				return TintOf(LandOf(isle.coast < LandCount() ? isle.coast : Lands().around[0]));
 			}
+		}
+		// (A land of the ring with a moat : the tint of the next land around, its neighbour on the paper, as an island's coast)
+		const auto& around = Lands().around;
+		const auto at = std::find(around.begin(), around.end(), faction);
+		if (at != around.end() && around.size() > 1 && IsMoatLand(LandOf(faction))) {
+			return TintOf(LandOf(around[static_cast<std::size_t>((at - around.begin() + 1) % static_cast<std::ptrdiff_t>(around.size()))]));
 		}
 		return TintOf(LandOf(faction));
 	}

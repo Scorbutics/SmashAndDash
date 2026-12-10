@@ -18,14 +18,13 @@ namespace {
 	constexpr int Step = 16;
 	// A step in the water, for one on the land
 	constexpr int WaterCost = 40;
-	// The caves : a land like the base's Marees (their grotto) ; not on an island of the borders (the base's Marees) : its moat is the way, by
+	// The caves : a land like the base's Marees (their grotto) ; not a land with a moat (the base's Marees, an island) : its moat is the way, by
 	// its seasons, no sand across it
 	bool IsCave(const std::optional<int> faction) {
 		if (!faction || *faction >= borders::LandCount() || borders::Like(*faction) != 3) {
 			return false;
 		}
-		const auto& isles = borders::Layout().isles;
-		return std::none_of(isles.begin(), isles.end(), [&](const borders::LayoutSetup::Isle& isle) { return isle.land == *faction; });
+		return !borders::IsMoatLand(borders::LandOf(*faction));
 	}
 
 	bool Wet(worldgen::Infinite& infinite, const int x, const int y) {

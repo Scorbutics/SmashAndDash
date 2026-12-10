@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""tools/ford-walk [--run ID] [--save NAME] [--shot] : the islands of a world walked across, in the game (World/Borders, its islands, their moat
-and ford ; SCRIPTING.md "The borders") : for each island of the save's borders, from dry ground 20 blocks into its coast to dry ground 15 blocks
-into the island and back, with Walker.to on the real physics : in its own season (closed), in summer (along its dried ford), in winter (over the
-ice). The terraces, the cliffs, the sea behind a strip of coast are what the labs do not see : this checks them. A run is started when none is
-given (the save save1 by default ; stopped after). About 10 s on a run up, 40 s with its start (Walker.way first ; driven at full speed : a closed way is told at once ; the seasons read again through a room, FORD_ROOM, else the first room of the world). Exit 1 when one is wrong.
-Needs nothing of the cases (no spots) : the borders of the save (<run>/Saves/<save>/World/borders.txt)."""
+"""tools/ford-walk [--run ID] [--save NAME] [--packs FOLDER --seed N] [--shot] : the moats of a world walked across, in the game (World/Borders :
+its islands, their moat and ford ; the lands of the ring with a moat, their fords ; SCRIPTING.md "The borders") : for each island of the save's
+borders, from dry ground 20 blocks into its coast to dry ground 15 blocks into the island and back ; for each ford of a moat of the ring, between
+its two ends (12 blocks from its water on each bank, where the generator makes them flat with a road from each) ; with Walker.to on the real physics : in its own
+season (closed), in summer (along its dried ford), in winter (over the ice). The terraces, the cliffs, the sea behind a strip of coast are
+what the labs do not see : this checks them. A run is started when none is given (the save save1 by default ; with --packs, a new game of
+that seed with those packs, ex : --packs tests/packs/moat4 --seed 7 ; stopped after). About 10 s a ford on a run up, 40 s with its start
+(Walker.way first ; driven at full speed : a closed way is told at once ; the seasons read again through a room, FORD_ROOM, else the first
+room of the world). Exit 1 when one is wrong. Needs nothing of the cases (no spots) : the borders of the save (<run>/Saves/<save>/World/borders.txt)."""
 import math
 import os
 import subprocess
@@ -32,6 +35,36 @@ def isles(g, save):
         land, x, y, r, ford = line.split()
         out.append((int(land), (int(x), int(y)), int(r), float(ford)))
     return out
+
+
+def fords(g, save):
+    """The fords of the moats of the ring : (a, b, (x, y), line), b the land of the moat."""
+    lines = open(f"{g.folder}/Saves/{save}/World/borders.txt").read().split("\n")
+    top = next((i for i, line in enumerate(lines) if line.startswith("fords")), None)
+    if top is None:
+        return []
+    out = []
+    for line in lines[top + 1:top + 1 + int(lines[top].split()[1])]:
+        a, b, x, y, _road, kind, _param = line.split()
+        out.append((int(a), int(b), (int(x), int(y)), int(kind)))
+    return out
+
+
+def start(g, save):
+    for line in open(f"{g.folder}/Saves/{save}/World/borders.txt"):
+        if line.startswith("start "):
+            return int(line.split()[1]), int(line.split()[2])
+
+
+def moat_width(packs):
+    """MOAT of the layout (the top pack's, else the base's)."""
+    for folder in [p for p in reversed(packs.split(":")) if p] + [ROOT]:
+        path = os.path.join(ROOT, folder, "Data/World/layout.miniska")
+        if os.path.exists(path):
+            for line in open(path, encoding="utf-8"):
+                if line.startswith("MOAT = "):
+                    return int(line.split("=")[1])
+    return 26
 
 
 def free(g, x, y):
@@ -62,24 +95,44 @@ def walk(g, x, y):
 
 
 def main():
-    run, save = option("--run"), option("--save", "save1")
+    packs, seed = option("--packs", ""), option("--seed")
+    run, save = option("--run"), option("--save", "fordwalk" if packs else "save1")
     started = run is None
     if started:
         run = "fordwalk"
         subprocess.run([f"{ROOT}/tools/sad-run", "down", run], capture_output=True, timeout=60)
-        up = subprocess.run([f"{ROOT}/tools/sad-run", "up", run, "--save", save], capture_output=True, text=True, timeout=200)
+        extra = []
+        if packs:
+            extra = ["--env", f"SAD_PACKS={':'.join(os.path.join(ROOT, p) for p in packs.split(':'))}", "--env", f"SAD_WORLD_SEED={seed or 7}"]
+        up = subprocess.run([f"{ROOT}/tools/sad-run", "up", run, "--save", save] + extra, capture_output=True, text=True, timeout=200)
         if up.returncode != 0:
             sys.exit(f"up failed : {up.stdout[-300:]} {up.stderr[-300:]}")
     g = sadlib.Game(run)
     wrong = 0
     try:
         g.speed(30)
-        found = isles(g, save)
-        if not found:
-            print("no island in this world")
-        for land, middle, radius, ford in found:
-            at = lambda r: (round(middle[0] + r * math.cos(ford)), round(middle[1] + r * math.sin(ford)))
-            region = at(radius + 13)
+        # The ways across : a name, dry ground out of the moat, dry ground in its land, a block of its water (its region's season)
+        ways = []
+        for land, middle, radius, ford in isles(g, save):
+            at = lambda r, middle=middle, ford=ford: (round(middle[0] + r * math.cos(ford)), round(middle[1] + r * math.sin(ford)))
+            ways.append((f"island {land} at {middle}", at(radius + 26 + 20), at(radius - 15), at(radius + 13)))
+        moat, half = moat_width(packs), 8
+        sx, sy = start(g, save) or (0, 0)
+        for a, b, at, line in fords(g, save):
+            d = math.hypot(at[0] - sx, at[1] - sy)
+            ux, uy = (at[0] - sx) / d, (at[1] - sy) / d
+            point = lambda t, dx, dy, at=at: (round(at[0] + t * dx), round(at[1] + t * dy))
+            # (Into the land of the moat : out from the start across the edge of the valley, across a ray toward its side)
+            for dx, dy in ([(ux, uy), (-ux, -uy)] if line == 0 else [(-uy, ux), (uy, -ux)]):
+                if g.eval(f"Dev.reply((Map.landAt({point(moat - half + 20, dx, dy)[0]}, {point(moat - half + 20, dx, dy)[1]}): string))") == str(b):
+                    break
+            # (Its ends as the generator makes them, 12 blocks from its water on both banks (Borders::fordEnds : flat, a road from each) ;
+            # farther, a terrace may come down to it, a ledge one way)
+            ways.append((f"ford {a} - {b} at {at}", point(-half - 12, dx, dy), point(moat - half + 12, dx, dy), point(moat / 2 - half, dx, dy)))
+        if not ways:
+            print("no moat in this world")
+        for label, outside, inside, water in ways:
+            region = water
             variable = f"season_{region[0] // 320}_{region[1] // 320}"
             # (The seasons are read as the chunks are prepared : far away first, then back)
             rooms = sorted(n for n in os.listdir(f"{g.folder}/Saves/{save}/World") if n.startswith("w_room_"))
@@ -88,20 +141,22 @@ def main():
                 g.set(variable, 0 if season < 0 else season + 1)
                 t0 = time.time()
                 g.warp(room[0], int(room[1]), int(room[2]))
-                warp(g, *at(radius + 26 + 20))
-                coast = free(g, *at(radius + 26 + 20))
+                # (Its far end first : its region written before the walk, else its chunks come after the trainer, a wall to the walker)
+                warp(g, *inside)
+                warp(g, *outside)
+                coast = free(g, *outside)
                 warp(g, *coast)
                 name = ("summer", "winter")[season == WINTER] if season >= 0 else "its own season"
-                target = free(g, *at(radius - 15))
+                target = free(g, *inside)
                 way = g.eval(f"Dev.reply(Walker.way({target[0]}, {target[1]}))", timeout=30)
                 there = walk(g, *target) if way.startswith("way") else way
                 print(f"      {name} : way {way[:40]}, from {coast} to {target}", flush=True)
                 back = walk(g, *coast) if there == "arrived" else "-"
                 ok = (there == "arrived" and back == "arrived") if want else there != "arrived"
                 wrong += 0 if ok else 1
-                print(f"{'ok   ' if ok else 'WRONG'} island {land} at {middle}, {name} : to it {there} ; back {back} ({time.time() - t0:.0f} s)", flush=True)
+                print(f"{'ok   ' if ok else 'WRONG'} {label}, {name} : to it {there} ; back {back} ({time.time() - t0:.0f} s)", flush=True)
                 if "--shot" in sys.argv:
-                    print("     ", g.shot(f"ford_{land}_{name.replace(' ', '_')}"))
+                    print("     ", g.shot(f"ford_{label.split(' at ')[0].replace(' ', '_')}_{name.replace(' ', '_')}"))
     finally:
         if started:
             subprocess.run([f"{ROOT}/tools/sad-run", "down", run], capture_output=True, timeout=60)

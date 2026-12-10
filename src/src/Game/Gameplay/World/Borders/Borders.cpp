@@ -216,6 +216,12 @@ borders::Land borders::Borders::landAt(const int x, const int y) const {
 }
 
 borders::Land borders::Borders::ringAt(const int x, const int y) const {
+	// (The moat of a land of the ring : its water in place of the paper of its lines)
+	if (m_ringMoats) {
+		if (const auto m = ringMoat(x, y); m && m->depth >= 0. && m->depth < Layout().moat) {
+			return Around(m->sector);
+		}
+	}
 	const auto dx = static_cast<double>(x - m_plan.start.first), dy = static_cast<double>(y - m_plan.start.second);
 	const auto r = std::sqrt(dx * dx + dy * dy);
 	const auto a = std::atan2(dy, dx);
@@ -310,7 +316,81 @@ double borders::Borders::ringPaperAt(const double x, const double y) const {
 			}
 		}
 	}
+	if (m_ringMoats) {
+		if (const auto m = ringMoat(x, y); m && m->depth >= 0. && m->depth < Layout().moat) {
+			in = std::min(in, -0.5 - std::min(m->depth, Layout().moat - m->depth));
+		}
+	}
 	return in;
+}
+
+void borders::Borders::readMoats() {
+	m_moatSector.assign(static_cast<std::size_t>(std::max(0, RingCount())), false);
+	m_ringMoats = false;
+	// (Without the valley : none, for now, Lands.cpp)
+	if (CenterLand() < 0) {
+		return;
+	}
+	for (auto k = 0; k < RingCount(); k++) {
+		const auto land = Around(k);
+		if (IsMoatLand(land) && !IsIsle(land)) {
+			m_moatSector[static_cast<std::size_t>(k)] = true;
+			m_ringMoats = true;
+		}
+	}
+}
+
+std::optional<borders::Borders::RingMoat> borders::Borders::ringMoat(const double x, const double y) const {
+	constexpr auto Half = Paper / 2.;
+	// (Its shore, as an island's)
+	constexpr auto Shore = 6.;
+	const auto dx = x - m_plan.start.first, dy = y - m_plan.start.second;
+	const auto r = std::sqrt(dx * dx + dy * dy);
+	const auto a = std::atan2(dy, dx);
+	const auto v = r - valleyAt(a);
+	// (Deep in the valley ; the outer paper and the Beyond past it : no moat)
+	if (v < -Half - Shore || r - outerAt(a) >= -Half) {
+		return std::nullopt;
+	}
+	const auto sector = sectorAt(a, r);
+	for (auto k = 0; k < RingCount(); k++) {
+		if (!m_moatSector[static_cast<std::size_t>(k)]) {
+			continue;
+		}
+		// Its depth : from the nearest of its outer banks, the valley's (half the paper short of the line) and its rays' (on the side of the
+		// neighbour, half the paper from the ray) ; near it : in its sector, or across one of its rays by less than half the paper and the shore
+		auto near = sector == k;
+		auto depth = v + Half;
+		for (auto side = 0; side < (Rays() > 0 ? 2 : 0); side++) {
+			const auto j = side == 0 ? k : (k + 1) % RingCount();
+			const auto d = Signed(a - rayAt(j, r));
+			if (std::abs(d) >= Quarter) {
+				continue;
+			}
+			const auto q = (side == 0 ? 1. : -1.) * r * std::sin(d);
+			near = near || q > -Half - Shore;
+			depth = std::min(depth, q + Half);
+		}
+		if (near) {
+			return RingMoat{ depth, k };
+		}
+	}
+	return std::nullopt;
+}
+
+std::pair<double, double> borders::Borders::fordFrame(const Crossing& ford, const double x, const double y) const {
+	constexpr auto Half = Paper / 2.;
+	const auto dx = x - m_plan.start.first, dy = y - m_plan.start.second;
+	const auto r = std::sqrt(dx * dx + dy * dy);
+	const auto a = std::atan2(dy, dx);
+	if (ford.line == 0) {
+		return { valleyAt(ford.param) * Signed(a - ford.param), r - valleyAt(a) + Half };
+	}
+	const auto j = ford.line - 2;
+	const auto d = Signed(a - rayAt(j, r));
+	// (The land of the moat after the ray : the sector j)
+	const auto into = Around(j) == ford.b ? 1. : -1.;
+	return { r - ford.param, std::abs(d) < Quarter ? into * r * std::sin(d) + Half : -1e9 };
 }
 
 double borders::Borders::isleAt(const std::size_t i, const double angle) const {
@@ -335,6 +415,23 @@ std::vector<worldgen::Block> borders::Borders::fordEnds() const {
 			out.push_back({ isle.middle.first + static_cast<int>(std::lround(r * std::cos(isle.ford))), isle.middle.second + static_cast<int>(std::lround(r * std::sin(isle.ford))) });
 		}
 	}
+	// (A ring moat : its depth -12 and 12 past its water, across the middle of its ford)
+	constexpr auto Half = Paper / 2.;
+	const auto [sx, sy] = m_plan.start;
+	for (const auto& f : m_plan.fords) {
+		for (const auto depth : { -12., Layout().moat + 12. }) {
+			auto r = 0., a = 0.;
+			if (f.line == 0) {
+				a = f.param;
+				r = valleyAt(a) - Half + depth;
+			} else {
+				const auto j = f.line - 2;
+				r = f.param;
+				a = rayAt(j, r) + (Around(j) == f.b ? 1. : -1.) * (depth - Half) / r;
+			}
+			out.push_back({ sx + static_cast<int>(std::lround(r * std::cos(a))), sy + static_cast<int>(std::lround(r * std::sin(a))) });
+		}
+	}
 	return out;
 }
 
@@ -351,6 +448,17 @@ bool borders::Borders::fordWay(const int x, const int y) const {
 		const auto a = std::atan2(dy, dx);
 		const auto land = isleAt(i, isle.ford), edge = land + Layout().moat;
 		if (std::abs(Signed(a - isle.ford)) * d <= Layout().ford / 2. + Wide && ((d >= land - Approach && d < land) || (d > edge && d <= edge + Approach))) {
+			return true;
+		}
+	}
+	const auto moat = static_cast<double>(Layout().moat);
+	for (const auto& f : m_plan.fords) {
+		const auto far = moat + Approach + Paper + 8.;
+		if (std::abs(x - f.at.first) > far || std::abs(y - f.at.second) > far) {
+			continue;
+		}
+		const auto [along, depth] = fordFrame(f, x, y);
+		if (std::abs(along) <= Layout().ford / 2. + Wide && ((depth >= -Approach && depth < 0.) || (depth >= moat && depth <= moat + Approach))) {
 			return true;
 		}
 	}
@@ -380,6 +488,27 @@ double borders::Borders::moatAt(const int x, const int y, bool& ford) const {
 		ford = std::abs(Signed(a - isle.ford)) * d <= Layout().ford / 2.;
 		return water;
 	}
+	// (A moat of the ring : as ringAt, the corner of the block)
+	if (m_ringMoats) {
+		if (const auto m = ringMoat(x, y)) {
+			const auto moat = static_cast<double>(Layout().moat);
+			const auto water = m->depth < 0. ? 1. + m->depth / Shore : m->depth >= moat ? 1. - (m->depth - moat) / Shore : 1.;
+			if (water <= 0.) {
+				return 0.;
+			}
+			for (const auto& f : m_plan.fords) {
+				if (f.b != Around(m->sector)) {
+					continue;
+				}
+				const auto [along, depth] = fordFrame(f, x, y);
+				if (std::abs(along) <= Layout().ford / 2. && depth > -Shore && depth < moat + Shore) {
+					ford = true;
+					break;
+				}
+			}
+			return water;
+		}
+	}
 	return 0.;
 }
 
@@ -392,6 +521,23 @@ bool borders::Borders::moatRegion(const int rx, const int ry) const {
 		const auto far = std::hypot(std::max(std::abs(mx - x0), std::abs(mx - x1)), std::max(std::abs(my - y0), std::abs(my - y1)));
 		if (near <= isle.radius * 1.08 + Layout().moat + 8. && far >= isle.radius * 0.92 - 8.) {
 			return true;
+		}
+	}
+	// (A moat of the ring : its blocks looked at, every 12 (narrower than its water))
+	if (m_ringMoats) {
+		const auto x0 = rx * worldgen::Region, y0 = ry * worldgen::Region;
+		const auto mx = static_cast<double>(m_plan.start.first), my = static_cast<double>(m_plan.start.second);
+		const auto near = std::hypot(std::clamp(mx, 1. * x0, 1. * x0 + worldgen::Region) - mx, std::clamp(my, 1. * y0, 1. * y0 + worldgen::Region) - my);
+		if (near > m_plan.outer + Layout().outerWave) {
+			return false;
+		}
+		bool ford = false;
+		for (auto y = y0; y <= y0 + worldgen::Region; y += 12) {
+			for (auto x = x0; x <= x0 + worldgen::Region; x += 12) {
+				if (moatAt(x, y, ford) > 0.) {
+					return true;
+				}
+			}
 		}
 	}
 	return false;
@@ -553,6 +699,10 @@ bool borders::Borders::addIslands(worldgen::Infinite& world) {
 	const auto pairs = std::array<std::pair<Land, Land>, 2>{ std::pair{ Around(0), Around(2) }, std::pair{ Around(3), Around(1) } };
 	auto added = false;
 	for (const auto& [first, second] : pairs) {
+		// (A land with a moat : no Etude, the second ring's neither)
+		if (IsMoatLand(first) || IsMoatLand(second)) {
+			continue;
+		}
 		// Past the way out of the first land (its outer crossing ; none or no room there : of the second one), near its angle, the nearest place
 		// whose banks are dry (what is walked on : its landings, its banks, its stones ; its band is drawn again all over, its paper a wall)
 		auto found = std::optional<Crossing>{};
@@ -1085,7 +1235,11 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 		return false;
 	};
 	m_plan.crossings.clear();
+	m_plan.fords.clear();
 	auto refuse = std::string{};
+	// (Into a land with a moat : its ford, not a crossing ; its bank on the side of the moat past its water)
+	const auto moatOf = [this](const int k) { return m_moatSector[static_cast<std::size_t>(k)]; };
+	const auto past = static_cast<double>(Layout().moat) - Paper / 2. + 3.;
 	for (auto k = 0; k < RingCount() && crossings; k++) {
 		const auto land = Around(k);
 		const auto tint = TintOf(land);
@@ -1115,7 +1269,8 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 				for (auto d = -Paper / 2; d <= Paper / 2; d += 2) {
 					middle.push_back(at(edge + d, a));
 				}
-				auto found = judge(c, { std::make_pair(edge - Bank, a), std::make_pair(edge + Bank, a) }, middle);
+				const auto ford = line == 0 && moatOf(k);
+				auto found = judge(c, { std::make_pair(edge - Bank, a), std::make_pair(ford ? edge + past : edge + Bank, a) }, middle);
 				found.middle = middle;
 				// (On a straight stretch of the border : bent sharply around a village, its way through is a long slant)
 				if (found.score >= 0.) {
@@ -1130,7 +1285,13 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 			}
 			if (best.score < 0.) {
 				refuse += refuse.empty() ? "" : ", ";
-				refuse += std::string{ line == 0 ? "no dry crossing from the valley into land " : "no dry crossing out of land " } + std::to_string(static_cast<int>(land));
+				refuse += std::string{ line == 0 ? (moatOf(k) ? "no dry ford from the valley into land " : "no dry crossing from the valley into land ") : "no dry crossing out of land " } + std::to_string(static_cast<int>(land));
+				continue;
+			}
+			if (line == 0 && moatOf(k)) {
+				best.c.tints = 0;
+				best.c.stoneA = best.c.stoneB = best.c.at;
+				m_plan.fords.push_back(best.c);
 				continue;
 			}
 			m_plan.crossings.push_back(best.c);
@@ -1151,8 +1312,9 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 				for (auto d = -Paper / 2; d <= Paper / 2; d += 2) {
 					middle.push_back(at(r, a + d / r));
 				}
-				// (The middle of the ray first)
-				auto found = judge(c, { std::make_pair(r, a - side), std::make_pair(r, a + side) }, middle);
+				// (The middle of the ray first ; a ford : its bank on the side of the moat past its water)
+				const auto beforeSide = moatOf((k + RingCount() - 1) % RingCount()) ? past / r : side, afterSide = moatOf(k) ? past / r : side;
+				auto found = judge(c, { std::make_pair(r, a - beforeSide), std::make_pair(r, a + afterSide) }, middle);
 				found.middle = middle;
 				found.score -= std::abs(r - (from + to) / 2.) / 1000.;
 				if (found.score > best.score) {
@@ -1162,6 +1324,16 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 			if (best.score < 0.) {
 				refuse += refuse.empty() ? "" : ", ";
 				refuse += "no dry crossing between lands " + std::to_string(static_cast<int>(before)) + " and " + std::to_string(static_cast<int>(land));
+				continue;
+			}
+			// (A ford : the land of the moat its b)
+			if (moatOf(k) || moatOf((k + RingCount() - 1) % RingCount())) {
+				if (moatOf((k + RingCount() - 1) % RingCount())) {
+					std::swap(best.c.a, best.c.b);
+				}
+				best.c.tints = 0;
+				best.c.stoneA = best.c.stoneB = best.c.at;
+				m_plan.fords.push_back(best.c);
 				continue;
 			}
 			m_plan.crossings.push_back(best.c);
@@ -1248,6 +1420,7 @@ borders::Borders::Borders(worldgen::Infinite& world, const std::optional<worldge
 	m_plan.village = village ? *village : world.start();
 	const auto* v = world.village(m_plan.village.first, m_plan.village.second);
 	m_plan.start = v != nullptr ? v->v.center : Block{ worldgen::Center, worldgen::Center };
+	readMoats();
 	const auto begin = std::chrono::steady_clock::now();
 	choose(world);
 	const auto chosen = std::chrono::steady_clock::now();
@@ -1325,6 +1498,7 @@ std::optional<borders::Plan> borders::Fit(worldgen::Infinite& world) {
 }
 
 borders::Borders::Borders(Plan plan, const std::int64_t seed) : m_plan(std::move(plan)), m_seed(seed) {
+	readMoats();
 }
 
 void borders::Save(const Plan& plan, std::ostream& out) {
@@ -1346,6 +1520,13 @@ void borders::Save(const Plan& plan, std::ostream& out) {
 		out << "isles " << plan.isles.size() << "\n";
 		for (const auto& isle : plan.isles) {
 			out << static_cast<int>(isle.land) << " " << isle.middle.first << " " << isle.middle.second << " " << isle.radius << " " << isle.ford << "\n";
+		}
+	}
+	// (The fords of the moats of the ring : none, nothing written)
+	if (!plan.fords.empty()) {
+		out << "fords " << plan.fords.size() << "\n";
+		for (const auto& f : plan.fords) {
+			out << static_cast<int>(f.a) << " " << static_cast<int>(f.b) << " " << f.at.first << " " << f.at.second << " " << (f.road ? 1 : 0) << " " << f.line << " " << f.param << "\n";
 		}
 	}
 }
@@ -1388,7 +1569,10 @@ std::optional<borders::Plan> borders::Load(std::istream& in) {
 		c.road = road != 0;
 		plan.crossings.push_back(c);
 	}
-	if (in >> word && word == "isles" && in >> count) {
+	if (!(in >> word)) {
+		return plan;
+	}
+	if (word == "isles" && in >> count) {
 		for (auto k = std::size_t{ 0 }; k < count; k++) {
 			auto isle = Plan::Isle{};
 			auto land = 0;
@@ -1397,6 +1581,23 @@ std::optional<borders::Plan> borders::Load(std::istream& in) {
 			}
 			isle.land = static_cast<Land>(land);
 			plan.isles.push_back(isle);
+		}
+		if (!(in >> word)) {
+			return plan;
+		}
+	}
+	if (word == "fords" && in >> count) {
+		for (auto k = std::size_t{ 0 }; k < count; k++) {
+			auto f = Crossing{};
+			auto a = 0, b = 0, road = 0;
+			if (!(in >> a >> b >> f.at.first >> f.at.second >> road >> f.line >> f.param)) {
+				return std::nullopt;
+			}
+			f.a = static_cast<Land>(a);
+			f.b = static_cast<Land>(b);
+			f.road = road != 0;
+			f.stoneA = f.stoneB = f.at;
+			plan.fords.push_back(f);
 		}
 	}
 	return plan;

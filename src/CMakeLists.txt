@@ -320,7 +320,9 @@ if(NOT EMSCRIPTEN)
 	set_tests_properties(sad_route_novalley PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/novalley")
 	# The valley alone, no faction (tests/packs/valleyonly : a sandbox, its edge open into the Beyond) ; a land alone around it, two
 	# (racines1, racines2 : the abilities of the factions not there, the pack's to give)
-	foreach(pack valleyonly racines1 racines2)
+	# (moat4 : the Marees in the ring with a moat, EDGE "moat" : its water in place of the paper of its lines, its fords ; reached across it
+	# frozen or at a ford dried, never into the Beyond ; its canvas the tint of the next land around)
+	foreach(pack valleyonly racines1 racines2 moat4)
 		add_test(NAME sad_borders_${pack} COMMAND sad_border_lab check 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 		set_tests_properties(sad_borders_${pack} PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/${pack}" PASS_REGULAR_EXPRESSION "accepted [1-9][0-9]* .*leaks 0, unreached 0")
 		add_test(NAME sad_route_${pack} COMMAND sad_route_lab test 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})

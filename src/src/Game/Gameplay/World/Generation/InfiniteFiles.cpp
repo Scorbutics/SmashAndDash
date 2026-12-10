@@ -146,7 +146,7 @@ void worldgen::InfiniteWriter::prepare() {
 		}
 	}
 	// (The moats of the islands : the land lowered under their water, the roads around it ; the plain world as it is, its places off them)
-	if (m_borders != nullptr && !m_borders->plan().isles.empty()) {
+	if (m_borders != nullptr && m_borders->hasMoats()) {
 		m_world->setLandMoat([edges = m_borders.get()](int x, int y, bool& ford) { return edges->moatAt(x, y, ford); });
 		m_world->setFordWay([edges = m_borders.get()](int x, int y) { return edges->fordWay(x, y); }, m_borders->fordEnds());
 		m_plain->setVillageMoat([edges = m_borders.get()](int x, int y, bool& ford) { return edges->moatAt(x, y, ford); });

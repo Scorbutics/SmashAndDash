@@ -70,7 +70,7 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 			}
 		}
 	}
-	// The edges : the paper or a moat, never both (an island : a moat ; a moat in the ring : to come, the design "lands as packs" stage 3)
+	// The edges : the paper or a moat, never both (an island : a moat ; a land of the ring : either, its moat in place of the paper of its lines)
 	if (!setup.edges.empty() && sized(std::vector<int>(setup.edges.size()), "EDGE")) {
 		for (auto k = 0; k < n; k++) {
 			const auto& edge = setup.edges[static_cast<std::size_t>(k)];
@@ -80,10 +80,22 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 				errors.push_back("EDGE : \"paper\", \"moat\" or \"moat <kind>\", not \"" + edge + "\"");
 			} else if (isle && !moat) {
 				errors.push_back("EDGE : \"" + setup.keys[static_cast<std::size_t>(k)] + "\" is an island : its edge is its moat");
-			} else if (!isle && moat) {
-				errors.push_back("EDGE : \"" + setup.keys[static_cast<std::size_t>(k)] + "\" : a moat around a land of the ring, not yet (an island only)");
+			} else if (!isle && moat && setup.layout.center < 0) {
+				errors.push_back("EDGE : \"" + setup.keys[static_cast<std::size_t>(k)] + "\" : a moat around a land of the ring needs the valley, for now");
 			} else if (moat && edge != "moat" && edge != "moat water") {
 				errors.push_back("EDGE : \"" + edge + "\" : the moat of water only, for now");
+			}
+		}
+	}
+	// (Two moats of the ring side by side : whose is the water between them ; not yet)
+	if (!setup.edges.empty() && setup.around.size() > 1) {
+		const auto moatAround = [&](const std::size_t i) {
+			const auto land = static_cast<std::size_t>(setup.around[i % setup.around.size()]);
+			return land < setup.edges.size() && setup.edges[land] != "paper";
+		};
+		for (auto i = std::size_t{ 0 }; i < setup.around.size(); i++) {
+			if (moatAround(i) && moatAround(i + 1) && (setup.around.size() > 2 || i == 0)) {
+				errors.push_back("EDGE : two lands of the ring side by side with a moat each, not yet");
 			}
 		}
 	}

@@ -54,4 +54,7 @@ run = function(args: string[]) do
 	Map.setTheme("traits.1", "valley ways")
 	Test.equal(Land.place(1) + " " + Land.outpost(1), "valley ways", "a land of a faction with the valley's place and outpost")
 	Test.equal(Land.ofThe(4) + ", " + Land.ofThe(1) + ", " + Land.ofThe(5) + ", " + Land.the(-1), "de la vallée, des Racines, de l'Au-delà, ", "a land after de")
+	# (A land of the ring with a moat, here the Pinceaux : its canvas gives the tint of the next land around, the Racines, its neighbour on the paper)
+	Map.setTheme("traits.0", "land smalls moat")
+	Test.equal((Land.startSeason(0): string), "0", "a moat in the ring : the tint of the next land around")
 end
