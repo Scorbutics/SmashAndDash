@@ -21,6 +21,10 @@ Near = 60
 factionOf = function(x: int, y: int) : int do
 	cx = x / (Region * 2)
 	cy = y / (Region * 2)
+	# (No faction : the towers', dungeon::FactionOf)
+	if Land.count() == 0
+		return Land.tower()
+	end
 	if Land.count() == 4
 		return (cx * 7 + cy * 13 + (cx * cy) % 5) % 4
 	end

@@ -117,7 +117,9 @@ def play(g, seed):
     g.press(key, 120)
     if not village(*g.where()[:2]):
         raise Failure(f"out of the village before the start is over : {g.where()}")
-    if not [line for line in said(g)[told:] if "maîtres" in line]:
+    # (No master, the sandbox : the canvas to finish)
+    word = "maîtres" if g.eval("(Map.lands()[0]: string)") != "0" else "toile"
+    if not [line for line in said(g)[told:] if word in line]:
         raise Failure("held at the edge of the village, not told why")
     g.close()
     g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40)
@@ -129,21 +131,29 @@ def play(g, seed):
     g.eval("Walker.settle()")
     if a.shot:
         g.shot("atelier")
-    for k in range(4):
-        follow(g, f"depart_toile_{k}")
+    # (The lands of the game, its pack's : a master a faction, the base faction each is like ; none, the sandbox : the four canvases alone)
+    likes = [int(v) for v in g.eval('L = import "wd:Data/World/lands"\nt = ""\nfor(k = 0\n k < Map.lands()[0]\n k = k + 1) do\nt = t + " " + (L.LIKE[k]: string)\nend\nDev.reply(t)').split()]
+    canvases = len(likes) if likes else 4
+    master = lambda like: next((k for k, l in enumerate(likes) if l == like), None)
+    for k in range(canvases):
+        # (No master : ready at once, a canvas talked to is the one painted ; each only there)
+        if likes:
+            follow(g, f"depart_toile_{k}")
+        elif g.eval(f'(Engine.exists(Engine.entity("depart_toile_{k}")): string)') != "true":
+            raise Failure(f"no canvas {k}")
     if claimed(g, "depart_fini") or g.eval("(Carnet.count(1): string)") != "0":
         raise Failure("the Carnet before it is given, or the start over")
-    for k in (0, 1, 2, 3):
+    for k, like in enumerate(likes):
         for _ in range(6):
             follow(g, f"depart_maitre_{k}")
-            if k in (0, 3) or claimed(g, ["", "depart_filet", "depart_poing"][k] + "_su"):
+            if like in (0, 3) or claimed(g, ["", "depart_filet", "depart_poing"][like] + "_su"):
                 break
         else:
-            raise Failure(f"the lesson {k} is not learned")
+            raise Failure(f"the lesson of master {k} is not learned")
     if a.shot:
         g.shot("lessons")
     through(g, *exit_of(folder, atelier))
-    # The counter of the healing centre
+    # The counter of the healing centre (a master teaches it)
     rooms = []
     for name in os.listdir(folder):
         if name.startswith("w_room_"):
@@ -151,15 +161,16 @@ def play(g, seed):
                 if "nurse" in line:
                     bx, by = [int(v) for v in name.split("_")[2:4]]
                     rooms.append((abs(bx - ax) + abs(by - ay), name, [int(v) for v in line.split()[:2]]))
-    if not rooms:
+    if not rooms and master(3) is not None:
         raise Failure("no healing centre")
-    _, room, counter = min(rooms)
-    dx, dy = [int(v) for v in room.split("_")[2:4]]
-    through(g, dx, dy)
-    out = g.eval(f"Walker.use({counter[0]}, {counter[1]}, -1)", timeout=60)
-    if not claimed(g, "depart_soin"):
-        raise Failure(f"the counter : {out}")
-    through(g, *exit_of(folder, room))
+    if master(3) is not None:
+        _, room, counter = min(rooms)
+        dx, dy = [int(v) for v in room.split("_")[2:4]]
+        through(g, dx, dy)
+        out = g.eval(f"Walker.use({counter[0]}, {counter[1]}, -1)", timeout=60)
+        if not claimed(g, "depart_soin"):
+            raise Failure(f"the counter : {out}")
+        through(g, *exit_of(folder, room))
     # A walk : the village is painted, from one end to the other (its share : depart_village_peint, kept by the game)
     g.warp(f"w_{ax // 40}_{(ay + 1) // 40}", ax % 40, (ay + 1) % 40)
     village = lambda px, py: g.eval(f"(Map.village({px}, {py}): string)") == "true"
@@ -169,25 +180,35 @@ def play(g, seed):
     y1 = ay + 1 + next(k for k in range(1, 90) if not village(ax, ay + 1 + k)) - 1
     rows = g.script("tools/agent/walls.miniska", x1 - x0 + 1, y1 - y0 + 1, x0, y0).split("\n")[1:]
     spots = [(x0 + i, y0 + j) for j, row in enumerate(rows) for i, c in enumerate(row) if c == "." and i % 7 == 3 and j % 7 == 3]
-    for px, py in spots:
+    for px, py in spots if master(0) is not None else []:
         if g.variable("depart_village_peint") >= 70:
             break
         g.warp(f"w_{px // 40}_{py // 40}", px % 40, py % 40)
         g.wait(150)
-    if g.variable("depart_village_peint") < 70:
+    if master(0) is not None and g.variable("depart_village_peint") < 70:
         raise Failure(f"the walk does not paint the village : {g.variable('depart_village_peint')} %")
     g.warp(f"w_{ax // 40}_{(ay + 1) // 40}", ax % 40, (ay + 1) % 40)
     if a.shot:
         g.shot("painted")
     through(g, ax, ay)
-    follow(g, "depart_maitre_0")
-    follow(g, "depart_maitre_3")
-    follow(g, f"depart_toile_{seed % 4}")
+    for like in (0, 3):
+        if master(like) is not None:
+            follow(g, f"depart_maitre_{master(like)}")
+    follow(g, f"depart_toile_{seed % canvases}")
     if not claimed(g, "depart_fini"):
         raise Failure("the canvas does not wake")
     state = g.eval('Dev.reply((Party.size(): string) + " " + (Party.level(0): string) + " " + Party.species(0) + " " + (Bag.count(2): string) + " " + (Bag.count(0): string) + " " + (Carnet.count(3): string))')
     if not state.startswith("1 5 ") or not state.endswith(" 5 3 1"):
         raise Failure(f"it starts with : {state}")
+    # (Its tints : no valley, the one of the land it wakes in too ; no faction, none)
+    tints = g.eval('Land = import "wd:Data/World/land"\nt = ""\nfor(k = 0\n k < 4\n k = k + 1) do\nif Carnet.claimed("teinte_" + (k: string))\nt = t + " " + (k: string)\nend\nend\nDev.reply(t + " ; " + (Land.valley(): string) + " " + (Land.startSeason(Land.start()): string))')
+    held, lands = tints.split(" ; ")
+    held = held.split()
+    valley, home = lands.split()
+    if not likes and held:
+        raise Failure(f"a tint with no faction : {held}")
+    if likes and valley == "-1" and home not in held:
+        raise Failure(f"no valley, and not the tint of the land it wakes in ({home}) : {held}")
     if a.shot:
         g.shot("awake")
     easel = lambda: g.eval('(Engine.exists(Engine.entity("chevalet")): string)')

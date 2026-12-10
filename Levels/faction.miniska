@@ -347,7 +347,8 @@ end
 
 arrive = function(map: string, x: int, y: int, roll: int, doorX: int, doorY: int) do
 	name = "envoye_" + map
-	if outpost(roll) == false
+	# (No faction : the valley alone, no envoy)
+	if outpost(roll) == false || Land.count() == 0
 		return
 	end
 	# (Kept with its chunk : where it stands written once, for a save from before)
