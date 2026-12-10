@@ -52,6 +52,10 @@ bool dungeon::HomeInValley() {
 			return std::vector<std::string>{};
 		}
 	}();
+	// (No land : no masterpiece)
+	if (borders::HomeLand() < 0 || borders::HomeLand() >= borders::LandCount()) {
+		return false;
+	}
 	for (const auto& w : where) {
 		if (w == "valley" && borders::CenterLand() >= 0) {
 			return true;
@@ -307,7 +311,9 @@ if (borders::IsLand(found) && found != land) {
 		auto chosen = std::array<std::optional<Small>, 2>{};
 		const auto sides = std::array<double, 2>{ low, high };
 		for (std::size_t i = 0; i < 2; i++) {
-			const auto theme = neighbour(sides[i]);
+			// (No neighbour, a land alone in the ring : its own theme ; the abilities of the factions not there, the pack's to give)
+			const auto next = neighbour(sides[i]);
+			const auto theme = next >= 0 ? next : static_cast<int>(land);
 			const auto a = middle + sides[i] * 0.6;
 			const auto tx = sx + radius * std::cos(a), ty = sy + radius * std::sin(a);
 			auto best = std::optional<std::pair<double, worldgen::Block>>{};

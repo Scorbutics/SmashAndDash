@@ -299,6 +299,14 @@ if(NOT EMSCRIPTEN)
 	# Without a valley (tests/packs/novalley : the trainer wakes in the Racines, their disc around the start) : every world can be finished
 	add_test(NAME sad_route_novalley COMMAND sad_route_lab test 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	set_tests_properties(sad_route_novalley PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/novalley")
+	# The valley alone, no faction (tests/packs/valleyonly : a sandbox, its edge open into the Beyond) ; a land alone around it, two
+	# (racines1, racines2 : the abilities of the factions not there, the pack's to give)
+	foreach(pack valleyonly racines1 racines2)
+		add_test(NAME sad_borders_${pack} COMMAND sad_border_lab check 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+		set_tests_properties(sad_borders_${pack} PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/${pack}" PASS_REGULAR_EXPRESSION "accepted [1-9][0-9]* .*leaks 0, unreached 0")
+		add_test(NAME sad_route_${pack} COMMAND sad_route_lab test 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+		set_tests_properties(sad_route_${pack} PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/${pack}")
+	endforeach()
 
 	# tools/case cave : a room of ghosts written in the world of a run
 	add_executable(sad_cave_put ${GAME_ROOT_DIR}/tests/dungeon/PutCave.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)

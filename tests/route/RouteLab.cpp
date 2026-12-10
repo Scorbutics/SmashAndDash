@@ -86,12 +86,13 @@ namespace {
 						+ " (region " + std::to_string(region.first) + " " + std::to_string(region.second) + "), theme " + LandName(s->theme) + ", gives "
 						+ route::Name(route::SmallAbilityOf(l, static_cast<int>(i))) + "\n";
 				}
-				if (s->theme == l || b.landAt(s->entrance.first, s->entrance.second) != static_cast<Land>(l)) {
+				// (Its theme a neighbour's ; a land alone in the ring : its own)
+				if ((s->theme == l && borders::Rays() > 0) || b.landAt(s->entrance.first, s->entrance.second) != static_cast<Land>(l)) {
 					out.problems += std::string{ " small dungeon " } + std::to_string(i) + " of the " + LandName(l) + " misplaced;";
 				}
 			}
 			const auto& pair = smalls[static_cast<std::size_t>(l)];
-			if (pair[0] && pair[1] && pair[0]->theme == pair[1]->theme) {
+			if (pair[0] && pair[1] && pair[0]->theme == pair[1]->theme && borders::RingCount() > 2) {
 				out.problems += std::string{ " both small dungeons of the " } + LandName(l) + " of the same theme;";
 			}
 		}

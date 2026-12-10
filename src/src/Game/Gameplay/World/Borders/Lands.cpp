@@ -24,7 +24,9 @@ int borders::AllTints() {
 std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 	auto errors = std::vector<std::string>{};
 	const auto n = static_cast<int>(setup.keys.size());
-	if (n < MinLands || n > MaxLands) {
+	// (None : the valley alone, a sandbox ; no ring, no island)
+	const auto sandbox = n == 0 && !setup.valley.empty() && setup.around.empty() && setup.layout.isles.empty();
+	if ((n < MinLands && !sandbox) || n > MaxLands) {
 		errors.push_back("KEYS : " + std::to_string(MinLands) + " to " + std::to_string(MaxLands) + " lands, not " + std::to_string(n));
 	}
 	const auto sized = [&](const std::vector<int>& values, const char* name) {
@@ -57,8 +59,8 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 		if (!once) {
 			errors.push_back("AROUND and the ISLANDS of the layout : each land once (0 to " + std::to_string(n - 1) + ")");
 		}
-		if (setup.around.size() < 2) {
-			errors.push_back("AROUND : the ring has 2 lands at least");
+		if (setup.around.empty() && !sandbox) {
+			errors.push_back("AROUND : the ring has a land at least (none : the valley alone, no island)");
 		}
 	}
 	if (sized(setup.like, "LIKE")) {
@@ -78,7 +80,7 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 	if (setup.valley.empty() && (setup.layout.center != -1 || std::find(setup.around.begin(), setup.around.end(), setup.start) == setup.around.end())) {
 		errors.push_back("without a valley : no CENTER, the START a land of the ring (AROUND)");
 	}
-	if (setup.home < 0 || setup.home >= n) {
+	if ((setup.home < 0 || setup.home >= n) && !(sandbox && setup.home == -1)) {
 		errors.push_back("HOME : a land, not " + std::to_string(setup.home));
 	}
 	const auto& l = setup.layout;

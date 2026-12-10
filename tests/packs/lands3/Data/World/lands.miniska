@@ -6,7 +6,7 @@
 # The numbers : the lands 0 .. N - 1 (each a faction), then N the valley (and, of the dungeons, the tower), N + 1 the Beyond. Each table below
 # has a line a land, those that name the valley and the Beyond (or the tower) after them.
 
-# What the generator reads (World/Borders/Lands.h, read once by World/Hooks/ScriptHooks : 3 to 8 lands ; a mistake : the base's four kept, told) :
+# What the generator reads (World/Borders/Lands.h, read once by World/Hooks/ScriptHooks : 1 to 8 lands, or none : the valley alone ; a mistake : the base's four kept, told) :
 # their names in the data (Data/World/biomes.ini land=), the season that opens each (0 spring, 1 summer, 2 autumn, 3 winter : two may share
 # one ; then a season may open none), the lands around the valley turning (neighbours meet at an Etude : Data/World/etudes.miniska ; a land
 # not in it is an island : Data/World/layout.miniska ISLANDS, the base's Marees off the coast of the Racines), the sea land

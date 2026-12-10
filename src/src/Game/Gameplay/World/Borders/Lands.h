@@ -15,7 +15,7 @@ namespace borders {
 	enum class Land : std::uint8_t {};
 	// The most lands a world may have (the arrays kept by land)
 	constexpr int MaxLands = 8;
-	constexpr int MinLands = 3;
+	constexpr int MinLands = 1;
 	// The base factions (the content a land borrows : its dungeons, their themes, its abilities, its Croquis... : Like) and the tower
 	constexpr int BaseLands = 4;
 	constexpr int BaseTower = 4;
@@ -109,6 +109,8 @@ namespace borders {
 	inline Land Around(const int k) { return LandOf(Lands().around[static_cast<std::size_t>(k)]); }
 	// How many lands the ring has (the others : islands)
 	inline int RingCount() { return static_cast<int>(Lands().around.size()); }
+	// The rays between the lands of the ring (a land alone in it : none, it meets no other)
+	inline int Rays() { return RingCount() > 1 ? RingCount() : 0; }
 	// The tint the canvas of a faction gives at the start : its land's ; an island's, that of the land it is reached from (its coast ; out in
 	// the Beyond, the first land of the ring) (Data/World/land.miniska startSeason)
 	inline int StartTint(const int faction) {

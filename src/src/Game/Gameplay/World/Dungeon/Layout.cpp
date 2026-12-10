@@ -365,6 +365,10 @@ int dungeon::FactionOf(const int rx, const int ry) {
 	const auto cx = rx / 2;
 	const auto cy = ry / 2;
 	const auto lands = borders::LandCount();
+	// (No land : the valley alone, its dungeons of the Beyond the towers')
+	if (lands == 0) {
+		return borders::Tower();
+	}
 	// (The base's four lands : the formula its worlds were made with. Another count : a mix as even (11, 13 and 17 prime to any count of
 	// lands : the base's leans to the last of 5) ; the same in the scripts, Levels/envoys.miniska factionOf)
 	if (lands == borders::BaseLands) {

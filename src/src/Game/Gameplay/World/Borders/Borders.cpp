@@ -119,7 +119,7 @@ int borders::Borders::bend() {
 			}
 		}
 		if (v.r > valleyAt(v.a) && v.r < outerAt(v.a)) {
-			for (auto k = 0; k < RingCount(); k++) {
+			for (auto k = 0; k < Rays(); k++) {
 				const auto d = Signed(v.a - rayAt(k, v.r));
 				const auto across = v.r * std::sin(d);
 				if (std::abs(d) < Quarter && std::abs(across) < keep) {
@@ -221,14 +221,19 @@ borders::Land borders::Borders::ringAt(const int x, const int y) const {
 	const auto a = std::atan2(dy, dx);
 	constexpr auto Half = Paper / 2.;
 	const auto v = r - valleyAt(a);
-	// (No valley : the disc is the start land's ; its edge paper against the other lands only, open into the start land's own sector)
+	// (No valley : the disc is the start land's ; its edge paper against the other lands only, open into the start land's own sector. The
+	// valley alone, no land around it : its edge open into the Beyond, a sandbox)
 	const auto center = CenterLand() >= 0;
-	const auto open = !center && Around(sectorAt(a, r)) == LandOf(StartLand());
+	const auto alone = RingCount() == 0;
+	const auto open = alone || (!center && Around(sectorAt(a, r)) == LandOf(StartLand()));
 	if (std::abs(v) < Half && !open) {
 		return PaperLand();
 	}
 	if (v < 0.) {
 		return center ? Valley() : LandOf(StartLand());
+	}
+	if (alone) {
+		return Beyond();
 	}
 	const auto o = r - outerAt(a);
 	if (std::abs(o) < Half) {
@@ -237,7 +242,7 @@ borders::Land borders::Borders::ringAt(const int x, const int y) const {
 	if (o > 0.) {
 		return Beyond();
 	}
-	for (auto k = 0; k < RingCount(); k++) {
+	for (auto k = 0; k < Rays(); k++) {
 		const auto d = Signed(a - rayAt(k, r));
 		if (std::abs(d) < Quarter && r * std::abs(std::sin(d)) < Half) {
 			return PaperLand();
@@ -291,13 +296,13 @@ double borders::Borders::ringPaperAt(const double x, const double y) const {
 	constexpr auto Half = Paper / 2.;
 	const auto v = r - valleyAt(a);
 	// (No valley : no paper on the edge of the disc into the start land's own sector)
-	const auto open = CenterLand() < 0 && Around(sectorAt(a, r)) == LandOf(StartLand());
+	const auto open = RingCount() == 0 || (CenterLand() < 0 && Around(sectorAt(a, r)) == LandOf(StartLand()));
 	auto in = open ? -1e9 : Half - std::abs(v);
-	if (v > 0.) {
+	if (v > 0. && RingCount() > 0) {
 		const auto o = r - outerAt(a);
 		in = std::max(in, Half - std::abs(o));
 		if (o < 0.) {
-			for (auto k = 0; k < RingCount(); k++) {
+			for (auto k = 0; k < Rays(); k++) {
 				const auto d = Signed(a - rayAt(k, r));
 				if (std::abs(d) < Quarter) {
 					in = std::max(in, Half - r * std::abs(std::sin(d)));
@@ -942,7 +947,7 @@ void borders::Borders::choose(worldgen::Infinite& world) {
 					if (p.r < valley + p.valleyWave) {
 						all[static_cast<std::size_t>(startSector)]++;
 						dry[static_cast<std::size_t>(startSector)] += p.dry ? 1 : 0;
-					} else if (p.r < outer + p.outerWave) {
+					} else if (lands > 0 && p.r < outer + p.outerWave) {
 						auto sector = 0;
 						auto least = 10.;
 						for (auto k = 0; k < lands; k++) {
@@ -1130,8 +1135,8 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 			}
 			m_plan.crossings.push_back(best.c);
 		}
-		// The ray k : between the land before it and this one, both tints (their Etude)
-		{
+		// The ray k : between the land before it and this one, both tints (their Etude ; a land alone in the ring : none)
+		if (Rays() > 0) {
 			const auto before = Around((k + RingCount() - 1) % RingCount());
 			auto best = Found{};
 			const auto from = m_plan.valley + Layout().valleyWave + Paper + CrossingWidth * 2.;

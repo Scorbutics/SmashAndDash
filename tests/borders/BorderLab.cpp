@@ -244,19 +244,11 @@ namespace {
 		// (Where the trainer wakes : the valley ; without one, the start land, whose tint it holds from the start)
 		const auto home = LandOf(StartLand());
 		const auto held = HasValley() ? 0 : TintOf(home);
-		// No tint : the valley only (the start land)
-		const auto none = Flood(b, g, held, false);
-		for (auto n = 0; n <= LandCount() + 1; n++) {
-			const auto l = LandOf(n);
-			if (l != home && none[static_cast<std::size_t>(n)] > 0) {
-				r.leak = true;
-				problems += std::string{ " LEAK into " } + Name(l);
-			}
-		}
 		// One tint : the valley and its land (those of its season : two may share one) ; what the crossings the tints open lead to from the start
 		// (without a valley : the Etudes of the start land, its tint and this one)
 		const auto reachable = [&](const int tints) {
-			auto in = std::set<Land>{ home };
+			// (The valley alone, no land around it : its edge open into the Beyond, a sandbox)
+			auto in = RingCount() == 0 ? std::set<Land>{ home, Beyond() } : std::set<Land>{ home };
 			for (auto grown = true; grown;) {
 				grown = false;
 				for (const auto& c : plan->crossings) {
@@ -272,6 +264,20 @@ namespace {
 			}
 			return in;
 		};
+		// No tint : the valley only (the start land ; the sandbox : the Beyond too)
+		const auto none = Flood(b, g, held, false);
+		const auto open = reachable(held);
+		for (auto n = 0; n <= LandCount() + 1; n++) {
+			const auto l = LandOf(n);
+			if (open.count(l) == 0 && none[static_cast<std::size_t>(n)] > 0) {
+				r.leak = true;
+				problems += std::string{ " LEAK into " } + Name(l);
+			}
+			if (l == Beyond() && open.count(l) > 0 && none[static_cast<std::size_t>(n)] == 0) {
+				r.unreached = true;
+				problems += " the Beyond unreached with no tint";
+			}
+		}
 		for (auto k = 0; k < LandCount(); k++) {
 			const auto land = LandOf(k);
 			auto path = std::vector<int>{};
