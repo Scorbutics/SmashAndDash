@@ -4,11 +4,13 @@
 #include <string>
 #include <vector>
 
-// The lands of the painted world, as data (Data/World/lands.miniska : KEYS, SEASONS, AROUND, SEA, HOME, LIKE ; read once at the start by who runs
-// the scripts, World/Hooks/ScriptHooks : SetLandSetup ; without it, the base's four). Plain C++.
+// The lands of the painted world, as data (Data/World/lands.miniska : KEYS, SEASONS, AROUND, SEA, HOME, LIKE, the traits FACTION, OPEN, PLACE,
+// OUTPOST, START ; read once at the start by who runs the scripts, World/Hooks/ScriptHooks : SetLandSetup ; without it, the base's four). Plain C++.
 //
 // The numbers : the lands 0 .. N - 1 (each a faction : the factions are the lands), then N the valley (and, of the dungeons, the tower), N + 1 the
 // Beyond, N + 2 the paper. The base's four : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond, 6 the paper.
+// The valley is a land of lands.miniska too (the base's "vallee", last in KEYS : FACTION false, OPEN, its seasons mixed : SEASONS -1), the one
+// land with no faction : its number stays N, after the factions ; a layout may have none (LandSetup::valley empty : N is then no block's).
 namespace borders {
 	enum class Land : std::uint8_t {};
 	// The most lands a world may have (the arrays kept by land)
@@ -22,6 +24,8 @@ namespace borders {
 	// cut by rays (the lands of LandSetup::around), the Beyond around all. Their sizes tried (blocks), how far their lines wave, what makes a
 	// world good (World/Borders : Fit tries the shapes, keeps the best)
 	struct LayoutSetup {
+		// The land drawn as the wavy disc around the start (layout.miniska CENTER : its key, "" none) : the valley's number, -1 : none
+		int center = BaseLands;
 		// The radii of the valley tried, how far its edge waves (blocks), the least it may be bent to around the villages
 		std::vector<int> valleys = { 170, 190, 210, 230 };
 		double valleyWave = 24.;
@@ -72,6 +76,11 @@ namespace borders {
 		int home = 1;
 		// The base faction each land borrows what a pack does not give it (0 .. 3)
 		std::vector<int> like = { 0, 1, 2, 3 };
+		// The land with no faction, the valley (its key in KEYS, last ; "" : none) : walked with no tint (OPEN), its four seasons mixed, its
+		// place the valley's (PLACE), its outpost's map its ways out (OUTPOST)
+		std::string valley = "vallee";
+		// The land the trainer wakes in (START : the start village, the workshop, the first Croquis) : the valley's number, or a land's
+		int start = BaseLands;
 		// Where they are
 		LayoutSetup layout;
 	};
@@ -85,6 +94,10 @@ namespace borders {
 	inline const LayoutSetup& Layout() { return Lands().layout; }
 	inline Land LandOf(const int k) { return static_cast<Land>(k); }
 	inline Land Valley() { return LandOf(LandCount()); }
+	// A layout with a valley (a land with no faction), the land the trainer wakes in, the land of the disc around the start (-1 : none)
+	inline bool HasValley() { return !Lands().valley.empty(); }
+	inline int StartLand() { return Lands().start; }
+	inline int CenterLand() { return Lands().layout.center; }
 	inline Land Beyond() { return LandOf(LandCount() + 1); }
 	inline Land PaperLand() { return LandOf(LandCount() + 2); }
 	inline bool IsLand(const Land land) { return static_cast<int>(land) < LandCount(); }

@@ -40,4 +40,9 @@ run = function(args: string[]) do
 	Map.setTheme("coast.3", "1")
 	Test.equal((Land.island(3): string) + " " + (Land.startSeason(3): string) + " " + (Land.startSeason(0): string), "true 0 2", "the island, the tints of the start")
 	Test.equal((Hints.taught(0): string) + " " + (Hints.taught(1): string), "0 3", "the Croquis of each season")
+	# (The valley, a land of lands.miniska with no faction : the start and the disc around it ; a layout without one (the game's Map.lands) :
+	# the trainer wakes in a land, no disc)
+	Test.equal((Land.start(): string) + " " + (Land.center(): string), "4 4", "the valley is the start and the disc")
+	Map.setTheme("lands", "4 -1 1 -1")
+	Test.equal((Land.count(): string) + " " + (Land.valley(): string) + " " + (Land.start(): string) + " " + (Land.center(): string) + " " + (Land.tower(): string), "4 -1 1 -1 4", "no valley : the start in the Racines, the tower after the lands")
 end

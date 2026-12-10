@@ -138,6 +138,27 @@ namespace {
 			throw std::runtime_error{ what + " : not a float" };
 		}
 
+		// (A bool[] : its values)
+		static std::vector<bool> Bools(const ska::NodeValue& value, const std::string& what) {
+			if (!value.is<ska::NodeValueArray>()) {
+				throw std::runtime_error{ what + " : not a bool[]" };
+			}
+			auto out = std::vector<bool>{};
+			for (const auto& item : *value.nodeval<ska::NodeValueArray>()) {
+				if (!item.is<bool>()) {
+					throw std::runtime_error{ what + " : not a bool[]" };
+				}
+				out.push_back(item.nodeval<bool>());
+			}
+			return out;
+		}
+		static std::string String(const ska::NodeValue& value, const std::string& what) {
+			if (!value.is<ska::StringShared>()) {
+				throw std::runtime_error{ what + " : not a string" };
+			}
+			return *value.nodeval<ska::StringShared>();
+		}
+
 		// (A string[] : its strings)
 		static std::vector<std::string> Strings(const ska::NodeValue& value, const std::string& what) {
 			if (!value.is<ska::NodeValueArray>()) {
@@ -387,6 +408,62 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 		setup.like = BareScripts::Ints(scripts.value(*index, "LIKE"), "LIKE");
 		setup.sea = BareScripts::Int(scripts.value(*index, "SEA"), "SEA");
 		setup.home = BareScripts::Int(scripts.value(*index, "HOME"), "HOME");
+		// The traits of each land (FACTION, OPEN, PLACE, OUTPOST, START) : the land with no faction, the valley, is last in KEYS and taken out of
+		// the lists of the factions (its number stays N, after them). A pack without them : the valley of the base after its lands
+		auto startKey = std::string{};
+		if (scripts.typeOf(*index, "FACTION")) {
+			const auto faction = BareScripts::Bools(scripts.value(*index, "FACTION"), "FACTION");
+			const auto open = BareScripts::Bools(scripts.value(*index, "OPEN"), "OPEN");
+			const auto place = BareScripts::Strings(scripts.value(*index, "PLACE"), "PLACE");
+			const auto outpost = BareScripts::Strings(scripts.value(*index, "OUTPOST"), "OUTPOST");
+			const auto n = setup.keys.size();
+			if (faction.size() != n || open.size() != n || place.size() != n || outpost.size() != n || setup.seasons.size() != n || setup.like.size() != n) {
+				throw std::runtime_error{ "FACTION, OPEN, PLACE, OUTPOST, SEASONS, LIKE : one value a land of KEYS (" + std::to_string(n) + ")" };
+			}
+			setup.valley.clear();
+			for (auto k = std::size_t{ 0 }; k < n; k++) {
+				const auto& key = setup.keys[k];
+				if (faction[k]) {
+					// (A land of a faction : closed by its tint, its places, its outpost's map its small dungeons)
+					if (open[k] || place[k] != "land" || outpost[k] != "smalls") {
+						throw std::runtime_error{ "\"" + key + "\" : a land of a faction is OPEN false, PLACE \"land\", OUTPOST \"smalls\" (for now)" };
+					}
+					if (!setup.valley.empty()) {
+						throw std::runtime_error{ "\"" + setup.valley + "\" : the land with no faction is the last of KEYS" };
+					}
+				} else {
+					if (!setup.valley.empty()) {
+						throw std::runtime_error{ "\"" + key + "\" : one land with no faction at most (the valley)" };
+					}
+					if (!open[k] || place[k] != "valley" || outpost[k] != "ways" || setup.seasons[k] != -1 || setup.like[k] != -1) {
+						throw std::runtime_error{ "\"" + key + "\" : the land with no faction is OPEN true, PLACE \"valley\", OUTPOST \"ways\", SEASONS -1, LIKE -1 (for now)" };
+					}
+					setup.valley = key;
+				}
+			}
+			if (!setup.valley.empty()) {
+				setup.keys.pop_back();
+				setup.seasons.pop_back();
+				setup.like.pop_back();
+			}
+			startKey = BareScripts::String(scripts.value(*index, "START"), "START");
+		} else {
+			setup.valley = "vallee";
+			startKey = setup.valley;
+		}
+		// (A land by its key : the valley N, a land its number, -1 : none)
+		const auto landOf = [&setup](const std::string& key, const char* what) {
+			if (!setup.valley.empty() && key == setup.valley) {
+				return static_cast<int>(setup.keys.size());
+			}
+			const auto found = std::find(setup.keys.begin(), setup.keys.end(), key);
+			if (found == setup.keys.end()) {
+				throw std::runtime_error{ std::string{ what } + " : no land \"" + key + "\" in KEYS" };
+			}
+			return static_cast<int>(found - setup.keys.begin());
+		};
+		setup.start = landOf(startKey, "START");
+		setup.layout.center = setup.valley.empty() ? -1 : static_cast<int>(setup.keys.size());
 		// Where they are (Data/World/layout.miniska : each value left out, the base's)
 		if (const auto layout = ska::Assets::exists("./Data/World/layout.miniska") ? scripts.compile("./Data/World/layout.miniska") : std::nullopt) {
 			auto& l = setup.layout;
@@ -405,6 +482,10 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 					to = BareScripts::Float(scripts.value(*layout, name), name);
 				}
 			};
+			if (scripts.typeOf(*layout, "CENTER")) {
+				const auto center = BareScripts::String(scripts.value(*layout, "CENTER"), "CENTER");
+				l.center = center.empty() ? -1 : landOf(center, "CENTER");
+			}
 			ints("VALLEY", l.valleys);
 			real("VALLEY_WAVE", l.valleyWave);
 			integer("VALLEY_LEAST", l.valleyLeast);

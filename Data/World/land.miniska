@@ -7,27 +7,37 @@ Map = import "bind:game.map"
 # The base's factions, what LIKE names (0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees ; 4 the tower)
 BaseTower = 4
 
-# How many lands (each a faction)
+# How many lands with a faction (lands.miniska KEYS but the valley, the land with none : as the game read it, Map.lands)
 count = function() : int do
-	return Lands.KEYS.size()
+	return Map.lands()[0]
 end
 
-# The valley (a place of the borders : Map.landAt) ; of the dungeons, the tower's faction
+# The valley (a place of the borders : Map.landAt ; the land with no faction, its number after theirs), -1 : none in this layout
 valley = function() : int do
-	return Lands.KEYS.size()
+	return Map.lands()[1]
 end
 
+# The land the trainer wakes in (lands.miniska START : the valley, or a land), the land of the disc around the start (-1 : none)
+start = function() : int do
+	return Map.lands()[2]
+end
+
+center = function() : int do
+	return Map.lands()[3]
+end
+
+# Of the dungeons, the tower's faction (the number after the factions, whether a valley or not)
 tower = function() : int do
-	return Lands.KEYS.size()
+	return count()
 end
 
 beyond = function() : int do
-	return Lands.KEYS.size() + 1
+	return count() + 1
 end
 
 # A land, a faction (0 .. count() - 1)
 isLand = function(land: int) : bool do
-	return land >= 0 && land < Lands.KEYS.size()
+	return land >= 0 && land < count()
 end
 
 # The base faction a land borrows from (its dungeons, abilities, Croquis, starters...) ; the tower and what is no land : the tower
@@ -49,7 +59,7 @@ end
 # The first land that borrows from the base faction "base", -1 : none
 ofLike = function(base: int) : int do
 	for(land = 0
-	land < Lands.KEYS.size()
+	land < count()
 	land = land + 1) do
 		if Lands.LIKE[land] == base
 			return land
@@ -62,7 +72,7 @@ end
 # of the Forges...
 ranked = function(base: int, rank: int) : bool do
 	for(land = 0
-	land < Lands.KEYS.size()
+	land < count()
 	land = land + 1) do
 		if Lands.LIKE[land] == base && Carnet.claimed("rang_" + (land: string) + "_" + (rank: string))
 			return true

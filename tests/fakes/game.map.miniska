@@ -323,6 +323,27 @@ dungeonTheme = function(name: string) : string do return themeValue(name) end
 themeText = function(theme: string, key: string) : string do return themeValue(theme + "." + key) end
 # The land of a dungeon : as the game (dungeon::LandOfKind), the one set for it first (setTheme("land." + name, "<land>")), else that of its
 # kind w_<kind>_...
+# The numbers of the lands : those set first (setTheme("lands", "<factions> <valley> <start> <center>")), else the base's
+lands = function() : int[] do
+	set = themeValue("lands")
+	if set == ""
+		return [4, 4, 4, 4]
+	end
+	out = []: int
+	word = ""
+	for(i = 0
+	i < set.size()
+	i = i + 1) do
+		c = set[i]
+		if c == " "
+			out = out + (word: int)
+			word = ""
+		else
+			word = word + c
+		end
+	end
+	return out + (word: int)
+end
 # The coast of an island : the one set for it first (setTheme("coast.<land>", "<coast>")), else none (the base's ring)
 coast = function(land: int) : int do
 	set = themeValue("coast." + (land: string))
@@ -356,12 +377,12 @@ dungeonLand = function(name: string) : int do
 	end
 	return found
 end
-lands = []: int
+landsPainted = []: int
 paintLand = function(land: int) : int do
-	lands = lands + land
+	landsPainted = landsPainted + land
 	return 1
 end
 paintedLands = function() : int[] do
-	return lands
+	return landsPainted
 end
 footing = function(x: int, y: int) : int do return 0 end

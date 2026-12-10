@@ -11,12 +11,23 @@
 # not in it is an island : Data/World/layout.miniska ISLANDS, the base's Marees off the coast of the Racines), the sea land
 # (-1 none : mostly water, opened by its season where the water dries), the land whose masterpiece stands in the valley (the dungeon of the
 # start), the base faction each borrows what this pack does not give it (0 to 3 : its dungeons, abilities, Croquis, starters...)
-KEYS = ["pinceaux", "racines", "forges", "marees"]
-SEASONS = [2, 0, 3, 1]
+# The valley is a land of KEYS too, the last : the land with no faction (its number after theirs ; AROUND, SEA, HOME count the lands
+# without it). Its traits and theirs, a value a land of KEYS : FACTION (a people, a master, a masterpiece, Croquis and small dungeons of its
+# own), OPEN (walked with no tint : the crossings out of it are those a season painted on their stones opens), SEASONS -1 (its four seasons
+# mixed, the spring around the start), LIKE -1, PLACE (the brush and the boldness of the wild chromis there : "valley", "land"), OUTPOST (what
+# the old map of its outpost shows : "ways" the stones of its ways out, "smalls" its small dungeons) ; START the land the trainer wakes in
+# (the start village, the workshop, the first Croquis). For now : the valley is the START and the disc around it (layout.miniska CENTER)
+KEYS = ["pinceaux", "racines", "forges", "marees", "vallee"]
+SEASONS = [2, 0, 3, 1, -1]
 AROUND = [1, 2, 0]
 SEA = 3
 HOME = 1
-LIKE = [0, 1, 2, 3]
+LIKE = [0, 1, 2, 3, -1]
+FACTION = [true, true, true, true, false]
+OPEN = [false, false, false, false, true]
+PLACE = ["land", "land", "land", "land", "valley"]
+OUTPOST = ["smalls", "smalls", "smalls", "smalls", "ways"]
+START = "vallee"
 
 # Their names (0 to 3 the lands of the factions, World/Borders Land, in the order of Levels/faction.miniska ; 4 the valley, 5 the Beyond) :
 # capitalised (the carnet de route, the banners, a sentence that begins with them), plural (the lands are their peoples : "Les Forges

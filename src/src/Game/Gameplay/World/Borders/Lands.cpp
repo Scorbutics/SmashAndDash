@@ -71,6 +71,10 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 	if (setup.sea < -1 || setup.sea >= n) {
 		errors.push_back("SEA : a land or -1, not " + std::to_string(setup.sea));
 	}
+	// (The valley : the start and the disc around it, for now ; a start in a land, no disc : World/Borders to come)
+	if (setup.valley.empty() || setup.start != n || setup.layout.center != n) {
+		errors.push_back("the valley (a land with FACTION false) is the START and the CENTER, for now");
+	}
 	if (setup.home < 0 || setup.home >= n) {
 		errors.push_back("HOME : a land, not " + std::to_string(setup.home));
 	}
@@ -98,7 +102,11 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 		errors.push_back("ROTATIONS at least 1, the waves and the least sizes not below 0");
 	}
 	auto keys = std::set<std::string>{ "valley", "beyond", "paper" };
-	for (const auto& key : setup.keys) {
+	auto all = setup.keys;
+	if (!setup.valley.empty()) {
+		all.push_back(setup.valley);
+	}
+	for (const auto& key : all) {
 		if (key.empty() || !keys.insert(key).second) {
 			errors.push_back("KEYS : \"" + key + "\" twice, empty or a word of the game (valley, beyond, paper)");
 		}

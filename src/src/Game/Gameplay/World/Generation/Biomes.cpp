@@ -351,10 +351,16 @@ const worldgen::Biomes& worldgen::BiomeKinds() {
 
 std::string worldgen::LandName(const int land) {
 	const auto n = borders::LandCount();
-	return land >= 0 && land < n ? borders::Lands().keys[static_cast<std::size_t>(land)] : land == n ? "valley" : land == n + 1 ? "beyond" : "paper";
+	// (The valley : its key in lands.miniska, the base's "vallee")
+	return land >= 0 && land < n ? borders::Lands().keys[static_cast<std::size_t>(land)]
+		: land == n ? (borders::HasValley() ? borders::Lands().valley : std::string{ "valley" }) : land == n + 1 ? "beyond" : "paper";
 }
 
 int worldgen::LandNumber(const std::string& name) {
+	// (The word of the game for the valley, whatever its key)
+	if (name == "valley") {
+		return borders::LandCount();
+	}
 	for (auto l = 0; l < borders::LandCount() + 2; l++) {
 		if (name == LandName(l)) {
 			return l;

@@ -197,6 +197,9 @@ dungeonLand = function(name: string) : int do return -1 end
 # An island of the layout (Data/World/layout.miniska ISLANDS) : the land of the ring it faces, the Beyond's number when it lies out there ;
 # -1 : a land of the ring
 coast = function(land: int) : int do return -1 end
+# The numbers of the lands (Data/World/lands.miniska as the game read it, World/Borders/Lands.h) : [the factions, the valley (-1 : none), the
+# land the trainer wakes in, the land of the disc around the start (-1 : none)] ; Data/World/land.miniska asks it
+lands = function() : int[] do return []: int end
 # A key of the file of a kind of a pack (Data/Dungeons/<theme>.ini : name, text.outside, text.peace, text.wakes, text.floor1 ..), "" : none
 themeText = function(theme: string, key: string) : string do return "" end
 # The villages whose middle is in a window of the world : "<x> <y> <first : 1 or 0> <name>" each
