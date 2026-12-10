@@ -1,4 +1,5 @@
 #include "Etudes.h"
+#include "Lands.h"
 #include <algorithm>
 #include <deque>
 #include <map>
@@ -133,6 +134,10 @@ const std::string& borders::EtudeBetween(const int a, const int b) {
 			pairs[{ std::min(x, y), std::max(x, y) }] = name;
 		}
 	});
+	// (A land with a moat meets its neighbours by it : no Etude, Lands.h EdgeOf)
+	if (borders::IsMoatLand(borders::LandOf(a)) || borders::IsMoatLand(borders::LandOf(b))) {
+		return none;
+	}
 	const auto found = pairs.find({ std::min(a, b), std::max(a, b) });
 	return found == pairs.end() ? none : found->second;
 }

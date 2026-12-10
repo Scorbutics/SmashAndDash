@@ -1,0 +1,36 @@
+#!/bin/sh
+# tools/base-same : is the world of the base (and of two packs of the lands) the same as at a commit, without building it again
+# (tools/border-lab hash : the plan and the blocks of each world). About a minute.
+#   tools/base-same --record [name]   the hashes of this build, kept as build/base-same/<name>.txt (the commit HEAD by default : after a commit)
+#   tools/base-same [name]            this build against them (HEAD's ; else the newest kept) : "same", or the worlds that moved
+# Worlds : the base 1-16, tests/packs/lands5 1-6, tests/packs/novalley 1-6 (BASE_SAME_WORLDS=40 : more of the base)
+cd "$(dirname "$0")/.." || exit 2
+mode=compare
+[ "$1" = "--record" ] && { mode=record; shift; }
+name=${1:-$(git rev-parse --short HEAD)}
+worlds=${BASE_SAME_WORLDS:-16}
+mkdir -p build/base-same
+out=build/base-same/now.$$.txt
+t0=$(date +%s)
+{
+	echo "== base"; SAD_PACKS= timeout 600 build/bin/sad_border_lab hash 1 "$worlds"
+	echo "== lands5"; SAD_PACKS=tests/packs/lands5 timeout 600 build/bin/sad_border_lab hash 1 6
+	echo "== novalley"; SAD_PACKS=tests/packs/novalley timeout 600 build/bin/sad_border_lab hash 1 6
+} > "$out" 2>/dev/null || { echo "the border lab failed (build it : cmake --build build --target sad_border_lab)"; rm -f "$out"; exit 2; }
+if [ $mode = record ]; then
+	mv "$out" "build/base-same/$name.txt"
+	echo "recorded build/base-same/$name.txt ($(( $(date +%s) - t0 )) s)"
+	exit 0
+fi
+ref=build/base-same/$name.txt
+[ -f "$ref" ] || ref=$(ls -t build/base-same/*.txt 2>/dev/null | grep -v "/now\." | head -1)
+[ -n "$ref" ] && [ -f "$ref" ] || { echo "nothing recorded : tools/base-same --record (on the build of a commit)"; rm -f "$out"; exit 2; }
+if cmp -s "$ref" "$out"; then
+	echo "same as $(basename "$ref" .txt) ($(( $(date +%s) - t0 )) s)"
+	rm -f "$out"
+	exit 0
+fi
+echo "moved since $(basename "$ref" .txt) :"
+diff "$ref" "$out" | grep "^[<>]" | head -20
+rm -f "$out"
+exit 1

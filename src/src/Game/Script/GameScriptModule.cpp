@@ -797,9 +797,9 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
 	});
 	Bind(m_builder, "landTraits", [](const ska::Integer land) {
-		// (Its place, what the map of its outpost shows : Lands.h PlaceOf, OutpostOf)
+		// (Its place, what the map of its outpost shows, its edge : Lands.h PlaceOf, OutpostOf, EdgeOf)
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
-		for (const auto& v : { borders::PlaceOf(static_cast<borders::Land>(land)), borders::OutpostOf(static_cast<borders::Land>(land)) }) {
+		for (const auto& v : { borders::PlaceOf(static_cast<borders::Land>(land)), borders::OutpostOf(static_cast<borders::Land>(land)), borders::EdgeOf(static_cast<borders::Land>(land)) }) {
 			result->push_back(ska::NodeValue{ std::make_shared<std::string>(v) });
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };

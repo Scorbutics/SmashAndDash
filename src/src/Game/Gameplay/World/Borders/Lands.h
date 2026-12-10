@@ -80,6 +80,9 @@ namespace borders {
 		// what the old map of its outpost shows (OUTPOST : "smalls" its small dungeons, "ways" the stones of its ways out) ; none : the base's
 		std::vector<std::string> places;
 		std::vector<std::string> outposts;
+		// The edge of each land of a faction (EDGE : "paper", its paper and its Etudes ; "moat", a band of water around it, "moat <kind>" a band
+		// of a kind of moat ; never both) ; none : an island's a moat, the others' the paper
+		std::vector<std::string> edges;
 		// The land with no faction, the valley (its key in KEYS, last ; "" : none) : walked with no tint (OPEN), its four seasons mixed, its
 		// place the valley's (PLACE), its outpost's map its ways out (OUTPOST)
 		std::string valley = "vallee";
@@ -140,6 +143,28 @@ namespace borders {
 		const auto k = static_cast<std::size_t>(land);
 		return IsLand(land) ? (k < Lands().outposts.size() ? Lands().outposts[k] : "smalls") : land == Valley() ? "ways" : "";
 	}
+	// The edge of a land ("paper" ; "moat" : water, "moat <kind>") : an island's a moat, whatever its EDGE ; the valley's, the Beyond's the paper
+	inline bool IsIsle(const Land land) {
+		for (const auto& isle : Lands().layout.isles) {
+			if (isle.land == static_cast<int>(land)) {
+				return true;
+			}
+		}
+		return false;
+	}
+	inline std::string EdgeOf(const Land land) {
+		const auto k = static_cast<std::size_t>(land);
+		if (!IsLand(land)) {
+			return "paper";
+		}
+		return k < Lands().edges.size() ? Lands().edges[k] : IsIsle(land) ? "moat" : "paper";
+	}
+	// The kind of the moat of a land ("water" ; "" : its edge is the paper)
+	inline std::string MoatKindOf(const Land land) {
+		const auto edge = EdgeOf(land);
+		return edge == "paper" ? std::string{} : edge == "moat" ? std::string{ "water" } : edge.substr(5);
+	}
+	inline bool IsMoatLand(const Land land) { return !MoatKindOf(land).empty(); }
 	// The season that opens a land, its tint (1 << season)
 	inline int SeasonOf(const Land land) { return Lands().seasons[static_cast<std::size_t>(land)]; }
 	inline int TintOf(const Land land) { return 1 << SeasonOf(land); }

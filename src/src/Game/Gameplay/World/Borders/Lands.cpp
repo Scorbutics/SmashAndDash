@@ -70,6 +70,23 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 			}
 		}
 	}
+	// The edges : the paper or a moat, never both (an island : a moat ; a moat in the ring : to come, the design "lands as packs" stage 3)
+	if (!setup.edges.empty() && sized(std::vector<int>(setup.edges.size()), "EDGE")) {
+		for (auto k = 0; k < n; k++) {
+			const auto& edge = setup.edges[static_cast<std::size_t>(k)];
+			const auto isle = std::any_of(setup.layout.isles.begin(), setup.layout.isles.end(), [k](const LayoutSetup::Isle& i) { return i.land == k; });
+			const auto moat = edge == "moat" || (edge.rfind("moat ", 0) == 0 && edge.size() > 5 && edge.find(' ', 5) == std::string::npos);
+			if (edge != "paper" && !moat) {
+				errors.push_back("EDGE : \"paper\", \"moat\" or \"moat <kind>\", not \"" + edge + "\"");
+			} else if (isle && !moat) {
+				errors.push_back("EDGE : \"" + setup.keys[static_cast<std::size_t>(k)] + "\" is an island : its edge is its moat");
+			} else if (!isle && moat) {
+				errors.push_back("EDGE : \"" + setup.keys[static_cast<std::size_t>(k)] + "\" : a moat around a land of the ring, not yet (an island only)");
+			} else if (moat && edge != "moat" && edge != "moat water") {
+				errors.push_back("EDGE : \"" + edge + "\" : the moat of water only, for now");
+			}
+		}
+	}
 	if (setup.sea < -1 || setup.sea >= n) {
 		errors.push_back("SEA : a land or -1, not " + std::to_string(setup.sea));
 	}

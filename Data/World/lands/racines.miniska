@@ -3,7 +3,9 @@
 
 # What the generator reads : a faction or not, walked with no tint, the season that opens it (0 spring .. 3 winter ; -1 its four mixed),
 # the base faction it borrows from what its pack does not give (0 to 3 ; -1 none), the brush of the place ("land", "valley"), what the old
-# map of its outpost shows ("smalls", "ways")
+# map of its outpost shows ("smalls", "ways"), its edge ("paper" : its paper, its crossings, its Etudes with its neighbours ; "moat" : a band
+# of water around it, "moat <kind>" a band of a kind of moat, the way in by its season, no Etude ; never both ; EDGE left out, as its place
+# says : an island's its moat, a land of the ring's the paper)
 FACTION = true
 OPEN = false
 SEASON = 0

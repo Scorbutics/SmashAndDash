@@ -404,7 +404,7 @@ namespace {
 		std::string key;
 		bool faction = false, open = false;
 		int season = -1, like = -1;
-		std::string place, outpost, name, the, holds, saying;
+		std::string place, outpost, edge, name, the, holds, saying;
 		std::string of, master, banner, creed, masterpiece, outside, peace, wakes, unfinished;
 		std::vector<std::string> floors;
 	};
@@ -505,6 +505,9 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 			land.like = BareScripts::Int(scripts.value(*index, "LIKE"), what("LIKE"));
 			land.place = text("PLACE");
 			land.outpost = text("OUTPOST");
+			// (EDGE left out : an island's its moat, the others' the paper)
+			const auto isle = std::any_of(islands.begin(), islands.end(), [&key](const std::string& line) { return line.substr(0, line.find(' ')) == key; });
+			land.edge = scripts.typeOf(*index, "EDGE") ? text("EDGE") : isle ? "moat" : "paper";
 			land.name = text("NAME");
 			land.the = text("THE");
 			land.holds = text("HOLDS");
@@ -596,6 +599,7 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 		text += "OPEN = " + bools(of([](const LandFile& l) { return l.open; }, all)) + "\n";
 		text += "PLACE = " + texts(of([](const LandFile& l) { return l.place; }, all), "PLACE") + "\n";
 		text += "OUTPOST = " + texts(of([](const LandFile& l) { return l.outpost; }, all), "OUTPOST") + "\n";
+		text += "EDGES = " + texts(of([](const LandFile& l) { return l.edge; }, all), "EDGES") + "\n";
 		text += "START = " + Quoted(start, "START") + "\n";
 		text += "\n# Their names : capitalised, in a sentence, after \"des terres\" (the factions) ; what the stones of a crossing say a land holds ; what anyone says of it\n";
 		text += "NAMES = " + texts(named([](const LandFile& l) { return l.name; }, said("TOWER_NAME"), said("NAME")), "NAMES") + "\n";
@@ -651,9 +655,12 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 			const auto open = BareScripts::Bools(scripts.value(*index, "OPEN"), "OPEN");
 			const auto place = BareScripts::Strings(scripts.value(*index, "PLACE"), "PLACE");
 			const auto outpost = BareScripts::Strings(scripts.value(*index, "OUTPOST"), "OUTPOST");
+			// (EDGES : a pack of before them, none : an island's a moat, the others' the paper)
+			const auto edges = scripts.typeOf(*index, "EDGES") ? BareScripts::Strings(scripts.value(*index, "EDGES"), "EDGES") : std::vector<std::string>{};
 			const auto n = setup.keys.size();
-			if (faction.size() != n || open.size() != n || place.size() != n || outpost.size() != n || setup.seasons.size() != n || setup.like.size() != n) {
-				throw std::runtime_error{ "FACTION, OPEN, PLACE, OUTPOST, SEASONS, LIKE : one value a land of KEYS (" + std::to_string(n) + ")" };
+			if (faction.size() != n || open.size() != n || place.size() != n || outpost.size() != n || setup.seasons.size() != n || setup.like.size() != n
+				|| (!edges.empty() && edges.size() != n)) {
+				throw std::runtime_error{ "FACTION, OPEN, PLACE, OUTPOST, EDGES, SEASONS, LIKE : one value a land of KEYS (" + std::to_string(n) + ")" };
 			}
 			setup.valley.clear();
 			for (auto k = std::size_t{ 0 }; k < n; k++) {
@@ -665,6 +672,9 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 					}
 					setup.places.push_back(place[k]);
 					setup.outposts.push_back(outpost[k]);
+					if (!edges.empty()) {
+						setup.edges.push_back(edges[k]);
+					}
 					if (!setup.valley.empty()) {
 						throw std::runtime_error{ "\"" + setup.valley + "\" : the land with no faction is the last of KEYS" };
 					}
@@ -672,8 +682,8 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 					if (!setup.valley.empty()) {
 						throw std::runtime_error{ "\"" + key + "\" : one land with no faction at most (the valley)" };
 					}
-					if (!open[k] || place[k] != "valley" || outpost[k] != "ways" || setup.seasons[k] != -1 || setup.like[k] != -1) {
-						throw std::runtime_error{ "\"" + key + "\" : the land with no faction is OPEN true, PLACE \"valley\", OUTPOST \"ways\", SEASONS -1, LIKE -1 (for now)" };
+					if (!open[k] || place[k] != "valley" || outpost[k] != "ways" || setup.seasons[k] != -1 || setup.like[k] != -1 || (!edges.empty() && edges[k] != "paper")) {
+						throw std::runtime_error{ "\"" + key + "\" : the land with no faction is OPEN true, PLACE \"valley\", OUTPOST \"ways\", EDGE \"paper\", SEASONS -1, LIKE -1 (for now)" };
 					}
 					setup.valley = key;
 				}

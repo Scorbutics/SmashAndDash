@@ -169,6 +169,20 @@ outpost = function(land: int) : string do
 	return Map.landTraits(land)[1]
 end
 
+# The edge of a land ("paper" : its paper, its crossings, its Etudes ; "moat" : a band of water around it, "moat <kind>" a band of a kind of
+# moat : the way in by its season, no Etude ; Data/World/lands/<key>.miniska EDGE, as the game read it)
+edge = function(land: int) : string do
+	traits = Map.landTraits(land)
+	if traits.size() < 3
+		return "paper"
+	end
+	return traits[2]
+end
+
+moat = function(land: int) : bool do
+	return edge(land) != "paper"
+end
+
 # A land in a sentence ("la vallée", "les Racines" : Data/World/lands.miniska THE), after "de" ("de la vallée", "des Racines", "du Val", "de
 # l'Au-delà")
 the = function(land: int) : string do
