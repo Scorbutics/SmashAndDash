@@ -168,6 +168,10 @@ namespace {
 }
 
 bool borders::Borders::insideValley(const double x, const double y) const {
+	// (No valley : the disc is the start land's, its seasons its regions')
+	if (CenterLand() < 0) {
+		return false;
+	}
 	const auto dx = x - m_plan.start.first, dy = y - m_plan.start.second;
 	return std::hypot(dx, dy) < valleyAt(std::atan2(dy, dx));
 }
@@ -217,11 +221,14 @@ borders::Land borders::Borders::ringAt(const int x, const int y) const {
 	const auto a = std::atan2(dy, dx);
 	constexpr auto Half = Paper / 2.;
 	const auto v = r - valleyAt(a);
-	if (std::abs(v) < Half) {
+	// (No valley : the disc is the start land's ; its edge paper against the other lands only, open into the start land's own sector)
+	const auto center = CenterLand() >= 0;
+	const auto open = !center && Around(sectorAt(a, r)) == LandOf(StartLand());
+	if (std::abs(v) < Half && !open) {
 		return PaperLand();
 	}
 	if (v < 0.) {
-		return Valley();
+		return center ? Valley() : LandOf(StartLand());
 	}
 	const auto o = r - outerAt(a);
 	if (std::abs(o) < Half) {
@@ -230,20 +237,51 @@ borders::Land borders::Borders::ringAt(const int x, const int y) const {
 	if (o > 0.) {
 		return Beyond();
 	}
-	auto sector = 0;
-	auto least = 10.;
 	for (auto k = 0; k < RingCount(); k++) {
 		const auto d = Signed(a - rayAt(k, r));
 		if (std::abs(d) < Quarter && r * std::abs(std::sin(d)) < Half) {
 			return PaperLand();
 		}
-		const auto after = Wrap(d);
+	}
+	return Around(sectorAt(a, r));
+}
+
+int borders::Borders::sectorAt(const double a, const double r) const {
+	auto sector = 0;
+	auto least = 10.;
+	for (auto k = 0; k < RingCount(); k++) {
+		const auto after = Wrap(Signed(a - rayAt(k, r)));
 		if (after < least) {
 			least = after;
 			sector = k;
 		}
 	}
-	return Around(sector);
+	return sector;
+}
+
+std::optional<borders::Crossing> borders::Borders::entryOf(const Land land) const {
+	// (The way from the valley into it ; no valley : the Etude between it and the start land, else its first)
+	const auto& crossings = m_plan.crossings;
+	for (const auto& c : crossings) {
+		if (c.line == 0 && c.b == land) {
+			return c;
+		}
+	}
+	if (CenterLand() >= 0) {
+		return std::nullopt;
+	}
+	const auto start = LandOf(StartLand());
+	for (const auto& c : crossings) {
+		if (c.line >= 2 && c.line < IslandLine() && ((c.a == land && c.b == start) || (c.b == land && c.a == start))) {
+			return c;
+		}
+	}
+	for (const auto& c : crossings) {
+		if (c.line >= 2 && c.line < IslandLine() && (c.a == land || c.b == land)) {
+			return c;
+		}
+	}
+	return std::nullopt;
 }
 
 double borders::Borders::ringPaperAt(const double x, const double y) const {
@@ -252,7 +290,9 @@ double borders::Borders::ringPaperAt(const double x, const double y) const {
 	const auto a = std::atan2(dy, dx);
 	constexpr auto Half = Paper / 2.;
 	const auto v = r - valleyAt(a);
-	auto in = Half - std::abs(v);
+	// (No valley : no paper on the edge of the disc into the start land's own sector)
+	const auto open = CenterLand() < 0 && Around(sectorAt(a, r)) == LandOf(StartLand());
+	auto in = open ? -1e9 : Half - std::abs(v);
 	if (v > 0.) {
 		const auto o = r - outerAt(a);
 		in = std::max(in, Half - std::abs(o));
@@ -883,6 +923,11 @@ void borders::Borders::choose(worldgen::Infinite& world) {
 	};
 	auto tried = std::vector<Tried>{};
 	const auto lands = RingCount();
+	// (No valley : the disc is the start land's, its sector)
+	auto startSector = lands;
+	for (auto k = 0; k < lands && CenterLand() < 0; k++) {
+		startSector = Around(k) == LandOf(StartLand()) ? k : startSector;
+	}
 	// (The sector of the sea land : its share of land wanted lower ; -1 none)
 	auto seaSector = -1;
 	for (auto k = 0; k < lands; k++) {
@@ -895,8 +940,8 @@ void borders::Borders::choose(worldgen::Infinite& world) {
 				auto dry = std::array<int, MaxLands + 1>{}, all = std::array<int, MaxLands + 1>{};
 				for (const auto& p : points) {
 					if (p.r < valley + p.valleyWave) {
-						all[static_cast<std::size_t>(lands)]++;
-						dry[static_cast<std::size_t>(lands)] += p.dry ? 1 : 0;
+						all[static_cast<std::size_t>(startSector)]++;
+						dry[static_cast<std::size_t>(startSector)] += p.dry ? 1 : 0;
 					} else if (p.r < outer + p.outerWave) {
 						auto sector = 0;
 						auto least = 10.;
@@ -917,8 +962,9 @@ void borders::Borders::choose(worldgen::Infinite& world) {
 				for (auto s = 0; s < lands; s++) {
 					least = s != seaSector ? std::min(least, share(s)) : least;
 				}
-				auto t = Tried{ 3. * std::min(least, 60) + (seaSector >= 0 ? std::min(share(seaSector), 30) : 0) + 2. * std::min(share(lands), 75), valley, outer, turn, {},
-					share(lands) };
+				const auto valleyShare = CenterLand() >= 0 ? share(lands) : 100;
+				auto t = Tried{ 3. * std::min(least, 60) + (seaSector >= 0 ? std::min(share(seaSector), 30) : 0) + 2. * std::min(valleyShare, 75), valley, outer, turn, {},
+					valleyShare };
 				for (auto s = 0; s < lands; s++) {
 					t.land[static_cast<std::size_t>(s)] = share(s);
 				}
@@ -1040,6 +1086,10 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 		const auto tint = TintOf(land);
 		// The valley to the land : along the edge of the valley, inside the sector, away from its rays
 		for (const auto line : { 0, 1 }) {
+			// (No valley : no way out of it)
+			if (line == 0 && CenterLand() < 0) {
+				continue;
+			}
 			auto best = Found{};
 			const auto radius = line == 0 ? m_plan.valley : m_plan.outer;
 			const auto [from, to] = sectorAngles(k, radius);

@@ -71,9 +71,12 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 	if (setup.sea < -1 || setup.sea >= n) {
 		errors.push_back("SEA : a land or -1, not " + std::to_string(setup.sea));
 	}
-	// (The valley : the start and the disc around it, for now ; a start in a land, no disc : World/Borders to come)
-	if (setup.valley.empty() || setup.start != n || setup.layout.center != n) {
+	// (The valley, when there is one : the start and the disc around it ; none : the start in a land of the ring, the disc its own)
+	if (!setup.valley.empty() && (setup.start != n || setup.layout.center != n)) {
 		errors.push_back("the valley (a land with FACTION false) is the START and the CENTER, for now");
+	}
+	if (setup.valley.empty() && (setup.layout.center != -1 || std::find(setup.around.begin(), setup.around.end(), setup.start) == setup.around.end())) {
+		errors.push_back("without a valley : no CENTER, the START a land of the ring (AROUND)");
 	}
 	if (setup.home < 0 || setup.home >= n) {
 		errors.push_back("HOME : a land, not " + std::to_string(setup.home));

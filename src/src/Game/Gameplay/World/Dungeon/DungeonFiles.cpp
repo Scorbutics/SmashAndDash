@@ -17,7 +17,8 @@ namespace fs = std::filesystem;
 std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::Infinite& infinite, const worldgen::World& world, const Places& places, const int rx, const int ry, const std::pair<int, int> start, const std::optional<std::pair<int, int>> near, const std::function<bool(int, int)>& open) {
 	using namespace worldgen;
 	const auto seed = infinite.seed();
-	const auto home = RegionOf(start.first, start.second) == Cell2{ rx, ry };
+	// (The masterpiece of the home land there when its kind stands in the valley, dungeon::HomeInValley ; else the region of the start is as any)
+	const auto home = RegionOf(start.first, start.second) == Cell2{ rx, ry } && HomeInValley();
 	// (The one of the start : the masterpiece of the home land, the base's Tree of the Racines, whatever the faction there)
 	const auto start_region = RegionOf(start.first, start.second);
 	const auto kind = home ? std::optional<int>{ borders::HomeLand() } : places.at(infinite, rx, ry, { start_region.first, start_region.second });

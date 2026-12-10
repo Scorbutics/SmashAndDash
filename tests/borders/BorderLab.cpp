@@ -24,6 +24,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <mutex>
+#include <set>
 #include <sstream>
 #include <string>
 #include <thread>
@@ -240,27 +241,50 @@ namespace {
 				}
 			}
 		}
-		// No tint : the valley only
-		const auto none = Flood(b, g, 0, false);
+		// (Where the trainer wakes : the valley ; without one, the start land, whose tint it holds from the start)
+		const auto home = LandOf(StartLand());
+		const auto held = HasValley() ? 0 : TintOf(home);
+		// No tint : the valley only (the start land)
+		const auto none = Flood(b, g, held, false);
 		for (auto n = 0; n <= LandCount() + 1; n++) {
 			const auto l = LandOf(n);
-			if (l != Valley() && none[static_cast<std::size_t>(n)] > 0) {
+			if (l != home && none[static_cast<std::size_t>(n)] > 0) {
 				r.leak = true;
 				problems += std::string{ " LEAK into " } + Name(l);
 			}
 		}
-		// One tint : the valley and its land (those of its season : two may share one)
+		// One tint : the valley and its land (those of its season : two may share one) ; what the crossings the tints open lead to from the start
+		// (without a valley : the Etudes of the start land, its tint and this one)
+		const auto reachable = [&](const int tints) {
+			auto in = std::set<Land>{ home };
+			for (auto grown = true; grown;) {
+				grown = false;
+				for (const auto& c : plan->crossings) {
+					if (c.line == IslandLine() || (c.tints & tints) != c.tints) {
+						continue;
+					}
+					for (const auto& [from, to] : { std::pair{ c.a, c.b }, std::pair{ c.b, c.a } }) {
+						if (in.count(from) > 0 && in.insert(to).second) {
+							grown = true;
+						}
+					}
+				}
+			}
+			return in;
+		};
 		for (auto k = 0; k < LandCount(); k++) {
 			const auto land = LandOf(k);
 			auto path = std::vector<int>{};
-			const auto got = Flood(b, g, TintOf(land), false, &path);
+			const auto tints = TintOf(land) | held;
+			const auto got = Flood(b, g, tints, false, &path);
+			const auto expected = reachable(tints);
 			for (auto o = 0; o < LandCount(); o++) {
 				// (An island : across its moat only, never by a tint)
 				auto isle = false;
 				for (const auto& i : plan->isles) {
 					isle = isle || static_cast<int>(i.land) == o;
 				}
-				const auto same = !isle && SeasonOf(LandOf(o)) == SeasonOf(land);
+				const auto same = !isle && expected.count(LandOf(o)) > 0;
 				if (same && got[static_cast<std::size_t>(o)] == 0) {
 					r.unreached = true;
 					problems += std::string{ " " } + Name(LandOf(o)) + " unreached with its tint";
@@ -281,7 +305,7 @@ namespace {
 					}
 				}
 			}
-			if (got[static_cast<std::size_t>(Beyond())] > 0) {
+			if (got[static_cast<std::size_t>(Beyond())] > 0 && expected.count(Beyond()) == 0) {
 				r.leak = true;
 				problems += std::string{ " LEAK beyond with the tint of " } + Name(land);
 			}
@@ -291,7 +315,7 @@ namespace {
 		for (auto i = std::size_t{ 0 }; i < plan->isles.size(); i++) {
 			const auto& isle = plan->isles[i];
 			const auto coast = Layout().isles[i].coast;
-			const auto tints = coast == static_cast<int>(Beyond()) ? AllTints() : TintOf(LandOf(coast));
+			const auto tints = coast == static_cast<int>(Beyond()) ? AllTints() : TintOf(LandOf(coast)) | held;
 			// (Neither frozen nor dried : not reached, whatever lies across its moat (the sand to a cave, World/Dungeon/Ford))
 			if (Flood(b, g, tints, false, nullptr, -1, 0)[static_cast<std::size_t>(isle.land)] > 0) {
 				r.leak = true;
@@ -319,12 +343,12 @@ namespace {
 			}
 		}
 		// The valley on foot, on the land
-		const auto walked = Flood(b, g, 0, true);
+		const auto walked = Flood(b, g, held, true);
 		auto valleyDry = 0;
 		for (auto k = 0u; k < g.cell.size(); k++) {
-			valleyDry += g.cell[k] == static_cast<std::uint8_t>(Valley()) && g.dry[k] != 0 ? 1 : 0;
+			valleyDry += g.cell[k] == static_cast<std::uint8_t>(home) && g.dry[k] != 0 ? 1 : 0;
 		}
-		const auto walkedShare = valleyDry == 0 ? 0 : 100 * walked[static_cast<int>(Valley())] / valleyDry;
+		const auto walkedShare = valleyDry == 0 ? 0 : 100 * walked[static_cast<int>(home)] / valleyDry;
 		auto roads = 0, valleyRoads = 0;
 		for (const auto& c : plan->crossings) {
 			roads += c.road ? 1 : 0;

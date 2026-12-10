@@ -112,7 +112,7 @@ namespace {
 		const auto& valley = places.valleyNeutrals(world);
 		for (std::size_t k = 0; k < dungeon::Places::Neutrals; k++) {
 			const auto* what = k == 0 ? "outpost" : k == 1 ? "camp" : "lookout";
-			if (!valley[k]) {
+			if (!valley[k] && borders::HasValley()) {
 				out.problems += std::string{ " no room for the " } + what + " of the valley;";
 			} else if (detail) {
 				out.smalls += std::string{ "  Valley " } + what + " : " + std::to_string(valley[k]->first) + " " + std::to_string(valley[k]->second) + "\n";
@@ -142,7 +142,8 @@ namespace {
 				out.smalls += "  the peak of the Beyond of the square of the start : " + std::to_string(near->first) + " " + std::to_string(near->second) + "\n";
 			}
 		}
-		const auto masterpieces = static_cast<std::size_t>(borders::LandCount() - 1);
+		// (The home land's in the region of the start when it stands in the valley, dungeon::HomeInValley)
+		const auto masterpieces = static_cast<std::size_t>(borders::LandCount() - (dungeon::HomeInValley() ? 1 : 0));
 		if (places.masterpieces().size() != masterpieces) {
 			out.problems += " " + std::to_string(places.masterpieces().size()) + " masterpieces placed of " + std::to_string(masterpieces) + ";";
 		}

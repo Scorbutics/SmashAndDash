@@ -6,6 +6,7 @@
 #include <tuple>
 #include "../Generation/Infinite.h"
 #include "../Generation/Region.h"
+#include "Catalog.h"
 #include "Ford.h"
 #include "Layout.h"
 #include "Moat.h"
@@ -38,6 +39,31 @@ namespace {
 	}
 }
 
+bool dungeon::HomeInValley() {
+	// (The where= of the kind of the home land's masterpiece, Data/Dungeons : a kind of a pack that takes its place, else the base's ; read once)
+	static const auto where = []() {
+		try {
+			const auto catalog = LoadCatalog("./Data/Dungeons");
+			const auto home = borders::HomeLand();
+			const auto* pack = catalog.masterpieceOf(home);
+			const auto& own = pack != nullptr && !pack->where.empty() ? pack->where : catalog.of(home).where;
+			return own;
+		} catch (const std::exception&) {
+			return std::vector<std::string>{};
+		}
+	}();
+	for (const auto& w : where) {
+		if (w == "valley" && borders::CenterLand() >= 0) {
+			return true;
+		}
+		if (w == "land") {
+			return false;
+		}
+	}
+	// (None : the valley, then its land)
+	return borders::CenterLand() >= 0;
+}
+
 bool dungeon::Places::inside(const int rx, const int ry) const {
 	return m_borders != nullptr && m_borders->landAt(rx * RegionSide + RegionSide / 2, ry * RegionSide + RegionSide / 2) != borders::Beyond();
 }
@@ -55,7 +81,7 @@ dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borde
 	// dry ground (100 points over it : in the land, out of the sea ; 4 at least, the Marees are islands : its entrance stands there,
 	// Places::stands), the nearest to the start between two as good ; a region each
 	for (auto l = 0; l < borders::LandCount(); l++) {
-		if (l == borders::HomeLand()) {
+		if (l == borders::HomeLand() && HomeInValley()) {
 			continue;
 		}
 		const auto land = borders::LandOf(l);
@@ -212,9 +238,12 @@ const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::
 					continue;
 				}
 				const auto a = std::atan2(y - sy, x - sx), r = std::hypot(x - sx, y - sy);
-				mx += std::cos(a);
-				my += std::sin(a);
-				all.emplace_back(a, r);
+				// (Without a valley the start land wraps the disc around the start : its direction and its span are those of its sector)
+				if (!(borders::CenterLand() < 0 && land == borders::LandOf(borders::StartLand()) && r < plan.valley + borders::Layout().valleyWave + borders::Paper)) {
+					mx += std::cos(a);
+					my += std::sin(a);
+					all.emplace_back(a, r);
+				}
 				const auto region = worldgen::RegionOf(x, y);
 				if (region != home && m_masterpieces.count({ region.first, region.second }) == 0 && Open(plain, *m_borders, x, y)
 					&& m_borders->paperAt(x + 0.5, y + 0.5) < -Away) {
@@ -296,8 +325,8 @@ if (borders::IsLand(found) && found != land) {
 			}
 		}
 		// The first one : the nearest to where the valley comes into the land (its Croquis, the first met)
-		const auto in = std::find_if(plan.crossings.begin(), plan.crossings.end(), [land](const borders::Crossing& c) { return c.line == 0 && c.b == land; });
-		if (in != plan.crossings.end() && chosen[0] && chosen[1]) {
+		const auto in = m_borders->entryOf(land);
+		if (in && chosen[0] && chosen[1]) {
 			const auto far = [&](const Small& s) { return std::hypot(s.entrance.first - in->at.first, s.entrance.second - in->at.second); };
 			if (far(*chosen[1]) < far(*chosen[0])) {
 				std::swap(chosen[0], chosen[1]);
@@ -399,6 +428,10 @@ const std::array<std::optional<worldgen::Block>, dungeon::Places::Neutrals>& dun
 		return *m_valleyNeutrals;
 	}
 	m_valleyNeutrals.emplace();
+	// (No valley : none, the start land has those of a land)
+	if (!borders::HasValley()) {
+		return *m_valleyNeutrals;
+	}
 	if (m_borders == nullptr) {
 		return *m_valleyNeutrals;
 	}
@@ -618,10 +651,10 @@ int dungeon::Places::smallLevel(worldgen::Infinite& plain, const int land) const
 	if (m_borders == nullptr) {
 		return 3;
 	}
-	for (const auto& c : m_borders->plan().crossings) {
-		if (c.line == 0 && static_cast<int>(c.b) == land) {
-			return std::max(3, plain.zoneLevel(worldgen::FloorDiv(c.stoneB.first, worldgen::Chunk), worldgen::FloorDiv(c.stoneB.second, worldgen::Chunk)));
-		}
+	// (Its bank where the way in comes : the side of the land)
+	if (const auto c = m_borders->entryOf(borders::LandOf(land))) {
+		const auto& bank = static_cast<int>(c->b) == land ? c->stoneB : c->stoneA;
+		return std::max(3, plain.zoneLevel(worldgen::FloorDiv(bank.first, worldgen::Chunk), worldgen::FloorDiv(bank.second, worldgen::Chunk)));
 	}
 	return 3;
 }
@@ -642,7 +675,7 @@ std::string dungeon::PlacesMissing(const borders::Plan& plan, worldgen::Infinite
 	const auto add = [&missing](const std::string& what) {
 		missing += (missing.empty() ? "" : ", ") + what;
 	};
-	if (places.masterpieces().size() != static_cast<std::size_t>(borders::LandCount() - 1)) {
+	if (places.masterpieces().size() != static_cast<std::size_t>(borders::LandCount() - (HomeInValley() ? 1 : 0))) {
 		add("a masterpiece");
 	}
 	const auto& smalls = places.smalls(world);
@@ -662,7 +695,7 @@ std::string dungeon::PlacesMissing(const borders::Plan& plan, worldgen::Infinite
 		}
 	}
 	const auto& valley = places.valleyNeutrals(world);
-	if (std::any_of(valley.begin(), valley.end(), [](const auto& n) { return !n; })) {
+	if (borders::HasValley() && std::any_of(valley.begin(), valley.end(), [](const auto& n) { return !n; })) {
 		add("a structure of the valley");
 	}
 	return missing.empty() ? missing : "no room for " + missing;

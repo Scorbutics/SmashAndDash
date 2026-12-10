@@ -131,6 +131,9 @@ namespace dungeon {
 		int share = 0;
 		// (masterpiece=true : it is the masterpiece of the land of its faction, in place of the game's ; the Tree of the start for the arbre)
 		bool masterpiece = false;
+		// Where the masterpiece of the home land (lands.miniska HOME) stands, the first the world meets : "valley" (the region of the start,
+		// when there is a valley), "land" (its own land, as the others) ; none : valley, then land (dungeon::HomeInValley)
+		std::vector<std::string> where;
 		// (small= : the small dungeons of the lands of that kind's theme it takes, in percent, Menu/landmarks/<name>_petit.png ; like=fleche : the
 		// towers of the storms, share= of them, never the white tower)
 		int small = 0;

@@ -115,6 +115,9 @@ namespace borders {
 		Land landAt(int x, int y) const;
 		// A point is inside the line of the edge of the valley (the middle of its paper) : where the seasons of the valley are (chunks::ValleyMix)
 		bool insideValley(double x, double y) const;
+		// The way into a land first met : from the valley ; without a valley, the Etude between it and the start land, else one of its Etudes
+		// (none : the start land without a valley, an island)
+		std::optional<Crossing> entryOf(Land land) const;
 		// How far in the paper a point is (blocks, its block's middle at x + 0.5) : > 0 in it (up to Paper / 2), < 0 out of it, as far ;
 		// in the way through a crossing : out of it (unless "crossings" is false : the band as it is). Smooth : the edge drawn (PaperLook), when the walls are the blocks (landAt)
 		double paperAt(double x, double y, bool crossings = true) const;
@@ -169,6 +172,8 @@ namespace borders {
 		// The ring alone : the valley, its lands, the Beyond, the paper of their lines
 		Land ringAt(int x, int y) const;
 		double ringPaperAt(double x, double y) const;
+		// The sector of the ring at an angle (the land Around(k) between ray k and k + 1)
+		int sectorAt(double a, double r) const;
 		// An island : the radius of its land at an angle from its middle, the outer edge of its moat ; the coast lies past its moat there
 		double isleAt(std::size_t i, double angle) const;
 		bool coastAt(std::size_t i, double angle) const;

@@ -4,6 +4,7 @@
 #include <map>
 #include <set>
 #include "Croquis.h"
+#include "Places.h"
 
 namespace {
 	using borders::Land;
@@ -83,8 +84,8 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 		goal.opens = { land };
 		route.goals.push_back(goal);
 	}
-	// The first Croquis, in the valley (it teaches the run)
-	route.goals.push_back(Goal{ "croquis_0", "the first Croquis", { borders::Valley() } });
+	// The first Croquis, in the valley (it teaches the run ; no valley : the start land)
+	route.goals.push_back(Goal{ "croquis_0", "the first Croquis", { borders::LandOf(borders::StartLand()) } });
 	for (auto l = 0; l < borders::LandCount(); l++) {
 		const auto land = borders::LandOf(l);
 		const auto lands = std::to_string(l);
@@ -103,7 +104,7 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 		route.goals.push_back(croquis);
 		// Its masterpiece (that of the home land stands in the valley, the base's Tree of the Racines ; a grotto, the base's of the Marees, gives
 		// the harness)
-		auto masterpiece = Goal{ "masterpiece_" + lands, std::string{ "the masterpiece of the " } + LandName(land), { l == borders::HomeLand() ? borders::Valley() : land } };
+		auto masterpiece = Goal{ "masterpiece_" + lands, std::string{ "the masterpiece of the " } + LandName(land), { l == borders::HomeLand() && dungeon::HomeInValley() ? borders::Valley() : land } };
 		if (rules.smallDungeons) {
 			masterpiece.after = { "small_" + lands + "_0", "small_" + lands + "_1" };
 		} else {
@@ -121,7 +122,11 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 route::Walk route::Solve(const Route& route, const int faction) {
 	auto walk = Walk{};
 	walk.tints = borders::StartTint(faction);
-	auto places = std::set<Land>{ borders::Valley() };
+	// (Woken in the valley ; without one, in the start land, its tint held : Levels/start.miniska)
+	auto places = std::set<Land>{ borders::LandOf(borders::StartLand()) };
+	if (!borders::HasValley()) {
+		walk.tints |= borders::TintOf(borders::LandOf(borders::StartLand()));
+	}
 	auto done = std::set<std::string>{};
 	const auto ready = [&](const Goal& goal) {
 		const auto here = std::any_of(goal.from.begin(), goal.from.end(), [&](Land l) { return places.count(l) > 0; });

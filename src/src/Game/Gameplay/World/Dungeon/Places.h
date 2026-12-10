@@ -102,5 +102,8 @@ namespace dungeon {
 	// dungeons, its neutral structures, its peak, the valley's structures ; set as the check of borders::Fit by UsePlacesCheck (a world
 	// that cannot be finished is not kept : its next start is tried)
 	std::string PlacesMissing(const borders::Plan& plan, worldgen::Infinite& world);
+	// The masterpiece of the home land (lands.miniska HOME, the base's Tree) stands in the region of the start : the where= of its kind
+	// (Data/Dungeons : "valley" met when there is a valley, else "land" : its own land, as the others)
+	bool HomeInValley();
 	void UsePlacesCheck();
 }

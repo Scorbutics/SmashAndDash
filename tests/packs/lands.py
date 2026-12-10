@@ -19,7 +19,7 @@ def tables(text):
                 depth -= 1
                 if depth == 0: break
             i += 1
-        out[m.group(1)] = (m.start(), i + 1, ast.literal_eval(text[start:i + 1]))
+        out[m.group(1)] = (m.start(), i + 1, ast.literal_eval(text[start:i + 1].replace("true", "True").replace("false", "False")))
     return out
 def write(path, header, change):
     t = tables(base)
@@ -27,11 +27,17 @@ def write(path, header, change):
     change(values)
     text = base
     for name, (a, b, _) in sorted(t.items(), key=lambda kv: -kv[1][0]):
-        text = text[:a] + name + ' = ' + json.dumps(values[name], ensure_ascii=False) + text[b:]
+        # (None : the value left out, a pack of before the traits)
+        text = text[:a] + text[b + 1:] if values[name] is None else text[:a] + name + ' = ' + json.dumps(values[name], ensure_ascii=False) + text[b:]
     open(path, 'w', encoding='utf-8').write(header + text)
+# The lists of a value a land of KEYS (the valley last : the land with no faction)
+TRAITS = ['KEYS', 'SEASONS', 'LIKE', 'FACTION', 'OPEN', 'PLACE', 'OUTPOST']
+def add_land(v, key, season, like):
+    for k, x in zip(TRAITS, [key, season, like, True, False, 'land', 'smalls']):
+        v[k].insert(len(v[k]) - 1, x)
 # lands5 : a fifth land, the Brumes, like the Racines, its season the spring (the Racines' too, not its neighbours), between the Pinceaux and the Marees
 def five(v):
-    v['KEYS'].append('brumes'); v['SEASONS'].append(0); v['AROUND'] = [1, 2, 0, 4, 3]; v['LIKE'].append(1)
+    add_land(v, 'brumes', 0, 1); v['AROUND'] = [1, 2, 0, 4, 3]
     for k in ['NAMES', 'THE', 'HOLDS', 'SAYINGS']:
         v[k].insert(4, {'NAMES': 'Les Brumes', 'THE': 'les Brumes', 'HOLDS': "On dit que les Brumes y cachent leur Arbre, qu'un croquis y attend au fond d'un petit lieu.", 'SAYINGS': 'Les Brumes ne disent rien. Elles attendent.'}[k])
     for k, x in [('OF', 'des Brumes'), ('MASTERS', 'La gardienne des Brumes'), ('BANNERS', 'LA GARDIENNE DES BRUMES'), ('CREEDS', 'Ce qui est caché finit par paraître.'), ('MASTERPIECES', "L'Arbre des brumes"),
@@ -43,7 +49,9 @@ def five(v):
 # lands3 : the Pinceaux, the Racines, the Marees (renumbered 0 1 2) ; winter opens no land
 def three(v):
     keep = [0, 1, 3]
-    for k in ['KEYS', 'SEASONS', 'LIKE', 'OF', 'MASTERS', 'BANNERS', 'CREEDS', 'MASTERPIECES', 'FLOORS', 'UNFINISHED']:
+    for k in TRAITS:
+        v[k] = [v[k][i] for i in keep + [4]]
+    for k in ['OF', 'MASTERS', 'BANNERS', 'CREEDS', 'MASTERPIECES', 'FLOORS', 'UNFINISHED']:
         v[k] = [v[k][i] for i in keep]
     for k in ['NAMES', 'THE', 'HOLDS', 'SAYINGS']:
         v[k] = [v[k][i] for i in keep + [4, 5]]
@@ -55,6 +63,16 @@ write(ROOT + '/tests/packs/lands3/Data/World/lands.miniska', '# A pack of the te
 # ring4 : the base's four in a ring, the Marees between the Forges and the Racines (as before their island ; its second ring of Etudes)
 def ring4(v):
     v['AROUND'] = [1, 2, 0, 3]
+    # (Written as a pack of before the traits : no valley in KEYS, the game adds the base's)
+    for k in TRAITS:
+        v[k] = v[k][:-1]
+    for k in ['FACTION', 'OPEN', 'PLACE', 'OUTPOST', 'START']:
+        v[k] = None
+# novalley : the base's lands without a valley, the trainer wakes in the Racines (their disc around the start, the Marees their island)
+def novalley(v):
+    for k in TRAITS:
+        v[k] = v[k][:-1]
+    v['START'] = 'racines'
 # isle5 : the five of lands5, the Brumes an island out in the Beyond
 def isle5(v):
     five(v); v['AROUND'] = [1, 2, 0, 3]
@@ -65,8 +83,11 @@ for name in ['lands5', 'lands3']:
     layout = re.sub(r'^ISLANDS = .*$', 'ISLANDS = []: string', layout, flags=re.M)
     open(ROOT + '/tests/packs/' + name + '/Data/World/layout.miniska', 'w', encoding='utf-8').write('# A pack of the tests : a ring of all its lands, no island, made by tests/packs/lands.py\n' + layout)
 for name, change, header, islands in [('ring4', ring4, 'the base\'s four in a ring, the Marees between the Forges and the Racines', '[]: string'),
-                                      ('isle5', isle5, 'five lands, the Brumes an island out in the Beyond', '["brumes beyond"]')]:
+                                      ('isle5', isle5, 'five lands, the Brumes an island out in the Beyond', '["brumes beyond"]'),
+                                      ('novalley', novalley, 'the base\'s lands without a valley, the start in the Racines', '["marees racines"]')]:
     os.makedirs(ROOT + '/tests/packs/' + name + '/Data/World', exist_ok=True)
     write(ROOT + '/tests/packs/' + name + '/Data/World/lands.miniska', '# A pack of the tests : ' + header + ' (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/' + name + '), made from the base\'s by tests/packs/lands.py\n', change)
     layout = re.sub(r'^ISLANDS = .*$', 'ISLANDS = ' + islands, open(ROOT + '/Data/World/layout.miniska', encoding='utf-8').read(), flags=re.M)
+    if name == 'novalley':
+        layout = re.sub(r'^CENTER = .*$', 'CENTER = ""', layout, flags=re.M)
     open(ROOT + '/tests/packs/' + name + '/Data/World/layout.miniska', 'w', encoding='utf-8').write('# A pack of the tests : ' + header + ', made by tests/packs/lands.py\n' + layout)

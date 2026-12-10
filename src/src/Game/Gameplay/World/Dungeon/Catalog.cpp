@@ -148,6 +148,13 @@ namespace {
 				theme.abilities = Split(value);
 			} else if (key == "chipset") {
 				theme.chipset = value;
+			} else if (key == "where") {
+				theme.where = Split(value);
+				for (const auto& w : theme.where) {
+					if (w != "valley" && w != "land") {
+						throw std::invalid_argument{ "where= valley, land (the first the world meets), not \"" + w + "\"" };
+					}
+				}
 			} else if (pack && key == "like") {
 				theme.kind = value;
 			} else if (pack && key == "share") {

@@ -277,6 +277,9 @@ if(NOT EMSCRIPTEN)
 	# Beyond) : no leak, each land reached, an island across its moat frozen and at its ford dried, by nothing else
 	add_test(NAME sad_borders_ring4 COMMAND sad_border_lab check 1 10 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	set_tests_properties(sad_borders_ring4 PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/ring4" PASS_REGULAR_EXPRESSION "accepted [1-9][0-9]* .*leaks 0, unreached 0")
+	# (novalley : no valley, the start in the Racines, their disc ; their tint held from the start)
+	add_test(NAME sad_borders_novalley COMMAND sad_border_lab check 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	set_tests_properties(sad_borders_novalley PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/novalley" PASS_REGULAR_EXPRESSION "accepted [1-9][0-9]* .*leaks 0, unreached 0")
 	add_test(NAME sad_borders_isle5 COMMAND sad_border_lab check 1 10 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	set_tests_properties(sad_borders_isle5 PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/isle5" PASS_REGULAR_EXPRESSION "accepted [1-9][0-9]* .*leaks 0, unreached 0")
 	# The puzzle of each Etude (closed as found, crossed by its seasons and its lever, open once done), 8 worlds : about 30 s
@@ -293,6 +296,9 @@ if(NOT EMSCRIPTEN)
 	target_link_libraries(sad_route_lab skalang_std skalang_bytecode_interpreter skalang_bytecode_generator skalang skalog skabase Threads::Threads)
 	target_compile_definitions(sad_route_lab PRIVATE SAD_RESOURCES="${GAME_ROOT_DIR}/Resources" SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")
 	add_test(NAME sad_route COMMAND sad_route_lab test 1 24 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	# Without a valley (tests/packs/novalley : the trainer wakes in the Racines, their disc around the start) : every world can be finished
+	add_test(NAME sad_route_novalley COMMAND sad_route_lab test 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	set_tests_properties(sad_route_novalley PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/novalley")
 
 	# tools/case cave : a room of ghosts written in the world of a run
 	add_executable(sad_cave_put ${GAME_ROOT_DIR}/tests/dungeon/PutCave.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
