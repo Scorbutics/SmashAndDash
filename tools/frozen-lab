@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Is the past of a world frozen ? (the design "lands as packs" : what a save has written never changes, whatever packs come after it)
+#   tools/frozen-lab [--seed 7] [--before <packs>] [--after <packs>] [--first "0,0"] [--then "1,0"] [--name <name>]
+# Writes the regions --first (from the region of the start) with the packs --before (SAD_PACKS ; "" : the base), records each file, walks
+# on to the regions --then with the packs --after, then writes the regions recorded again from the save's plan with the packs --after :
+# each file recorded must be the same on disk and the same written again ("frozen", exit 0), else the regions that moved, their files.
+# Without the game (build/bin/sad_frozen_lab), about 30 s ; the worlds in build/frozen/<name> (kept, to look at).
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+seed=7 before="" after="" first="0,0" then="1,0" name=""
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--seed) seed="$2"; shift 2 ;;
+		--before) before="$2"; shift 2 ;;
+		--after) after="$2"; shift 2 ;;
+		--first) first="$2"; shift 2 ;;
+		--then) then="$2"; shift 2 ;;
+		--name) name="$2"; shift 2 ;;
+		*) sed -n '2,8p' "$0"; exit 2 ;;
+	esac
+done
+[ -n "$name" ] || name="$(echo "${seed}_${before:-base}_${after:-base}" | tr '/:' '__')"
+lab="$ROOT/build/bin/sad_frozen_lab"
+world="build/frozen/$name"
+cd "$ROOT"
+rm -rf "$world" "$world.again"
+echo "== written with ${before:-the base} : $first"
+SAD_PACKS="$before" timeout 600 "$lab" write "$world" "$seed" $first
+timeout 120 "$lab" record "$world"
+echo "== walked on with ${after:-the base} : $then"
+SAD_PACKS="$after" timeout 600 "$lab" write "$world" "$seed" $then
+echo "== written again with ${after:-the base}, from the plan of the save"
+SAD_PACKS="$after" timeout 900 "$lab" again "$world" "$world.again" | grep -v '^region .* written'

@@ -135,7 +135,7 @@ RULES = (
     (r"src/src/Game/Audio/.*|Data/Music/.*|Sounds/.*|Music/.*|tools/assets/(audio|music|synth|sfx)\.py|src/scripts/game\.audio\.miniska|tests/fakes/game\.audio\.miniska", ("build", "tests:sad_chunks,game_script_.*", "cases:croquis,fight,fishing")),
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),
     # The borders of the painted world : their plan (World/Borders, its lab), the stones of the crossings
-    (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|Levels/crossing\.miniska|tools/cases/crossing\.py|tools/ford-walk", ("build", "tests:sad_borders,sad_etudes,sad_dungeon,sad_route,game_script_.*", "fords", "cases:crossing,dam,kiln,gallery,haunted,island,place")),
+    (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|tools/frozen-lab|Levels/crossing\.miniska|tools/cases/crossing\.py|tools/ford-walk", ("build", "tests:sad_borders,sad_etudes,sad_dungeon,sad_route,sad_frozen,game_script_.*", "fords", "cases:crossing,dam,kiln,gallery,haunted,island,place")),
     # The places (WorldState::placeAt : the brush, the boldness of the wild chromis by place ; the Blank islands : World/Borders above)
     (r"tools/cases/place\.py", ("build", "tests:game_script_.*", "cases:place")),
     # The ending : the cracks, the scraper (SCRIPTING.md "The ending")
@@ -180,7 +180,7 @@ RULES = (
     # The world generated (its files : the golden tests ; its events : the cases of the crossings and of the start region)
     # (The packs' puzzles and the sample pack : their checks without the game ; its biome too)
     (r"tests/pack_puzzles\.py|tests/packs/.*|tools/biome-lab|tools/worldgen/look\.sh", ("build", "tests:sad_packs,sad_pack_puzzles,sad_biomes")),
-    (r"src/src/Game/Gameplay/World/Generation/.*|Data/World/spawns\.txt|Data/World/biomes\.ini|tests/worldgen/.*|tools/worldgen/.*|Resources/Worldgen/.*", ("build", "tests:sad_worldgen,sad_tile_room,sad_chunks,sad_dungeon,sad_biomes,sad_borders,sad_route", "fords", "newgames", "doctor-new", "cases:crossing,dam,kiln,croquis,home,run")),
+    (r"src/src/Game/Gameplay/World/Generation/.*|Data/World/spawns\.txt|Data/World/biomes\.ini|tests/worldgen/.*|tools/worldgen/.*|Resources/Worldgen/.*", ("build", "tests:sad_worldgen,sad_tile_room,sad_chunks,sad_dungeon,sad_biomes,sad_borders,sad_route,sad_frozen", "fords", "newgames", "doctor-new", "cases:crossing,dam,kiln,croquis,home,run")),
     (r"src/src/Game/Gameplay/World/Chunks/.*", ("build", "tests:sad_chunks", "newgames", "cases:crossing,dam,kiln,storm,walk,run,route")),
     (r"src/src/Game/Gameplay/World/(ChunkWorker|WorldWorker)/.*", ("build", "web-build")),
     # The hooks of the regions run by skalang (World/Hooks : the game, the web worker, the biome lab)

@@ -284,6 +284,13 @@ if(NOT EMSCRIPTEN)
 	set_tests_properties(sad_borders_isle5 PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/isle5" PASS_REGULAR_EXPRESSION "accepted [1-9][0-9]* .*leaks 0, unreached 0")
 	# The puzzle of each Etude (closed as found, crossed by its seasons and its lever, open once done), 8 worlds : about 30 s
 	add_test(NAME sad_etudes COMMAND sad_border_lab etudes 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	# tools/frozen-lab : the regions a save has written stay as they are, whatever packs come after them (the design "lands as packs")
+	add_executable(sad_frozen_lab ${GAME_ROOT_DIR}/tests/worldgen/FrozenLab.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Hooks/ScriptHooks.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
+	target_include_directories(sad_frozen_lab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+	target_compile_features(sad_frozen_lab PRIVATE cxx_std_17)
+	target_link_libraries(sad_frozen_lab skalang_std skalang_bytecode_interpreter skalang_bytecode_generator skalang skalog skabase Threads::Threads)
+	# The base after the base : a region written, walked on, written again from the save's plan : not a file moves (about 30 s)
+	add_test(NAME sad_frozen COMMAND ${GAME_ROOT_DIR}/tools/frozen-lab --name ctest WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# tools/biome-lab : the biomes as data (Data/World/biomes.ini), without the game ; a pack's biome checked over the base
 	add_executable(sad_biome_lab ${GAME_ROOT_DIR}/tests/worldgen/BiomeLab.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Hooks/ScriptHooks.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 	target_include_directories(sad_biome_lab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
