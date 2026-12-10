@@ -47,6 +47,7 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 	}
 	{
 		auto sorted = setup.around;
+		sorted.insert(sorted.end(), setup.outer.begin(), setup.outer.end());
 		for (const auto& isle : setup.layout.isles) {
 			sorted.push_back(isle.land);
 			if (isle.coast != BeyondNumber && std::find(setup.around.begin(), setup.around.end(), isle.coast) == setup.around.end()) {
@@ -59,7 +60,7 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 			once = sorted[static_cast<std::size_t>(k)] == k;
 		}
 		if (!once) {
-			errors.push_back("AROUND and the ISLANDS of the layout : each land once (0 to " + std::to_string(n - 1) + ")");
+			errors.push_back("AROUND, the ISLANDS of the layout and the outer rings : each land once (0 to " + std::to_string(n - 1) + ")");
 		}
 		if (setup.around.empty() && !sandbox) {
 			errors.push_back("AROUND : the ring has a land at least (none : the valley alone, no island)");

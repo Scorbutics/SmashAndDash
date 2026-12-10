@@ -286,6 +286,9 @@ if(NOT EMSCRIPTEN)
 	# (A save keeps the numbers of its lands : a pack that lists its land first numbers it after them, SaveSlots::UseLands)
 	add_test(NAME sad_lands_order COMMAND sad_border_lab order pinceaux racines forges marees WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	set_tests_properties(sad_lands_order PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/first5")
+	# A save of the base played with a pack of a fifth land : that land in an outer ring, nothing of before moved (Borders::growRings)
+	add_test(NAME sad_rings_lands5 COMMAND sad_border_lab rings 1 6 pinceaux,racines,forges,marees racines,forges,pinceaux marees:racines WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	set_tests_properties(sad_rings_lands5 PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/lands5")
 	# Other layouts (tests/packs/ring4 : the four lands in a ring, the second ring of Etudes ; isle5 : five lands, the Brumes an island out in the
 	# Beyond) : no leak, each land reached, an island across its moat frozen and at its ford dried, by nothing else
 	add_test(NAME sad_borders_ring4 COMMAND sad_border_lab check 1 10 WORKING_DIRECTORY ${GAME_ROOT_DIR})
@@ -304,6 +307,8 @@ if(NOT EMSCRIPTEN)
 	target_link_libraries(sad_frozen_lab skalang_std skalang_bytecode_interpreter skalang_bytecode_generator skalang skalog skabase Threads::Threads)
 	# The base after the base : a region written, walked on, written again from the save's plan : not a file moves (about 30 s)
 	add_test(NAME sad_frozen COMMAND ${GAME_ROOT_DIR}/tools/frozen-lab --name ctest WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	# The same save walked on with a pack of a fifth land : its land in an outer ring, the regions written before the same
+	add_test(NAME sad_frozen_lands5 COMMAND ${GAME_ROOT_DIR}/tools/frozen-lab --name ctest_lands5 --after tests/packs/lands5 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# tools/biome-lab : the biomes as data (Data/World/biomes.ini), without the game ; a pack's biome checked over the base
 	add_executable(sad_biome_lab ${GAME_ROOT_DIR}/tests/worldgen/BiomeLab.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Hooks/ScriptHooks.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 	target_include_directories(sad_biome_lab PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

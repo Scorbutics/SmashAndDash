@@ -7,6 +7,7 @@
 #include "ChunkGenerator.h"
 #include "../Generation/InfiniteFiles.h"
 #include "../Generation/Stop.h"
+#include "../Borders/Borders.h"
 #include "Base/IO/Assets.h"
 #ifdef __EMSCRIPTEN__
 #include <filesystem>
@@ -37,6 +38,15 @@ chunks::FileBundle chunks::WorkerSetup(const std::int64_t seed, const std::strin
 		"Resources/Chipsets/tile_scripts", "Data/Dungeons", "Data/World/spawns.txt", "Data/World/biomes.ini", "Data/World/regions", "Data/World/etudes.miniska", "Data/World/lands.miniska",
 		"Data/World/etudes" }) {
 		AddFiles(files, path);
+	}
+	// (The plan of the borders as the page wrote it, its outer rings placed past what this world has written : the worker's own folder
+	// holds nothing written, it would place them otherwise ; WorldWorkerMain reads it from /world)
+	{
+		const auto plan = (std::filesystem::path{ worldPath } / borders::File).generic_string();
+		if (ska::Assets::exists(plan)) {
+			const auto file = ska::Assets::read(plan).value_or(std::string{});
+			files.emplace_back(std::string{ "world/" } + borders::File, std::vector<std::uint8_t>(file.begin(), file.end()));
+		}
 	}
 	// (The math of the scripts of the generator : the worker reads it from /std)
 	{

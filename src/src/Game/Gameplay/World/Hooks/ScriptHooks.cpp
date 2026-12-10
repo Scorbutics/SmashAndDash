@@ -34,6 +34,7 @@
 #include "std/module/math.h"
 #include "../Borders/Etudes.h"
 #include "../Borders/Lands.h"
+#include "../Borders/Borders.h"
 #include "../Dungeon/Places.h"
 #include "../Chunks/ChunkGenerator.h"
 #include "Service/ScriptNameBuilder.h"
@@ -436,6 +437,12 @@ namespace {
 		static auto order = std::vector<std::string>{};
 		return order;
 	}
+	// (What the save placed : worldgen::UseLandOrder)
+	std::optional<worldgen::Placed>& SavedPlaced() {
+		static auto placed = std::optional<worldgen::Placed>{};
+		return placed;
+	}
+
 }
 
 std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
@@ -478,6 +485,11 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 			strings("WITHOUT", without);
 			strings("AROUND", around);
 			strings("ISLANDS", islands);
+			// (A save : its own ring and islands, those of the layout it never placed in its outer rings)
+			if (const auto& placed = SavedPlaced()) {
+				around = placed->around;
+				islands = placed->isles;
+			}
 			string("SEA", sea);
 			string("HOME", home);
 			string("START", start);
@@ -562,7 +574,7 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 				ring.push_back(n);
 			}
 		}
-		for (auto k = 0; k < factions; k++) {
+		for (auto k = 0; k < factions && !SavedPlaced(); k++) {
 			const auto& key = lands[static_cast<std::size_t>(k)].key;
 			const auto isle = std::any_of(islands.begin(), islands.end(), [&key](const std::string& line) { return line.substr(0, line.find(' ')) == key; });
 			if (!isle && std::find(ring.begin(), ring.end(), k) == ring.end()) {
@@ -765,7 +777,7 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 			integer("SEA_SHARE", l.seaShare);
 			integer("COAST_SHARE", l.coastShare);
 			// (The islands by the keys of their lands : "<land> <coast>", the coast a land of the ring or "beyond")
-			if (scripts.typeOf(*layout, "ISLANDS")) {
+			if (SavedPlaced() || scripts.typeOf(*layout, "ISLANDS")) {
 				const auto keyOf = [&setup](const std::string& key) {
 					if (key == "beyond") {
 						return borders::BeyondNumber;
@@ -777,7 +789,9 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 					return static_cast<int>(found - setup.keys.begin());
 				};
 				l.isles.clear();
-				for (const auto& line : BareScripts::Strings(scripts.value(*layout, "ISLANDS"), "ISLANDS")) {
+				// (A save : its own islands, as its plan placed them)
+				const auto& placed = SavedPlaced();
+				for (const auto& line : placed ? placed->isles : BareScripts::Strings(scripts.value(*layout, "ISLANDS"), "ISLANDS")) {
 					auto words = std::istringstream{ line };
 					auto land = std::string{}, coast = std::string{};
 					if (!(words >> land >> coast)) {
@@ -793,6 +807,19 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 			integer("DISTANCE", l.distance);
 			integer("ISLAND_LAND", l.isleLand);
 		}
+		// (A save : the lands it placed in neither its ring nor as islands, those of its outer rings or to place there ; their edge the paper, for
+		// now : no moat in the outer rings)
+		if (SavedPlaced()) {
+			for (auto k = 0; k < static_cast<int>(setup.keys.size()); k++) {
+				const auto isle = std::any_of(setup.layout.isles.begin(), setup.layout.isles.end(), [k](const borders::LayoutSetup::Isle& i) { return i.land == k; });
+				if (!isle && std::find(setup.around.begin(), setup.around.end(), k) == setup.around.end()) {
+					setup.outer.push_back(k);
+					if (static_cast<std::size_t>(k) < setup.edges.size()) {
+						setup.edges[static_cast<std::size_t>(k)] = "paper";
+					}
+				}
+			}
+		}
 		errors = borders::SetLandSetup(std::move(setup));
 	} catch (const std::exception& e) {
 		errors.push_back(e.what());
@@ -804,14 +831,43 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 	return errors;
 }
 
-void worldgen::UseLandOrder(const std::vector<std::string>& keys) {
-	if (keys == SavedOrder()) {
+void worldgen::UseLandOrder(const std::vector<std::string>& keys, const std::optional<Placed>& placed) {
+	if (keys == SavedOrder() && placed == SavedPlaced()) {
 		return;
 	}
 	SavedOrder() = keys;
+	SavedPlaced() = placed;
 	auto errors = std::vector<std::string>{};
 	packs::Serve("Data/World/lands.miniska", GatheredLands(errors));
 	ReadLandSetup();
+}
+
+void worldgen::UseWorldLands(const std::vector<std::string>& keys, const std::string& worldFolder) {
+	auto placed = std::optional<Placed>{};
+	if (!worldFolder.empty()) {
+		auto in = ska::Assets::stream(worldFolder + "/" + borders::File);
+		if (const auto plan = borders::Load(in); plan && !plan->around.empty()) {
+			// (Its numbers its own : by the keys it numbered its lands with ; none, a save of before them : those of now)
+			const auto order = keys.empty() ? LandOrder() : keys;
+			const auto keyOf = [&order](const int land) { return land >= 0 && land < static_cast<int>(order.size()) ? order[static_cast<std::size_t>(land)] : std::string{}; };
+			placed = Placed{};
+			for (const auto land : plan->around) {
+				placed->around.push_back(keyOf(land));
+			}
+			auto known = plan->coasts.size() == plan->isles.size();
+			for (auto i = std::size_t{ 0 }; known && i < plan->isles.size(); i++) {
+				const auto land = keyOf(static_cast<int>(plan->isles[i].land));
+				const auto coast = plan->coasts[i] == borders::BeyondNumber ? std::string{ "beyond" } : keyOf(plan->coasts[i]);
+				known = !land.empty() && !coast.empty();
+				placed->isles.push_back(land + " " + coast);
+			}
+			known = known && std::none_of(placed->around.begin(), placed->around.end(), [](const std::string& k) { return k.empty(); });
+			if (!known) {
+				placed.reset();
+			}
+		}
+	}
+	UseLandOrder(keys, placed);
 }
 
 std::vector<std::string> worldgen::LandOrder() {

@@ -92,10 +92,25 @@ namespace borders {
 			double ford = 0.;
 		};
 		std::vector<Isle> isles;
+		// The coast of each island (the layout's when it was fitted : a land of the ring, or the Beyond) : a save played with another layout keeps
+		// its islands
+		std::vector<int> coasts;
 		// The fords of the moats of the lands of the ring (EDGE "moat" : their water in place of the paper of their lines, the valley's edge
 		// and their rays ; the outer edge stays the paper) : a ford a line, as a crossing would be there (b : the land of the moat ; line,
 		// param : where), the shallow way across its water, dried in summer
 		std::vector<Crossing> fords;
+		// The lands of its ring, turning (the setup's AROUND when it was fitted : a save played with more lands keeps its ring, LandSetup::outer)
+		std::vector<int> around;
+		// The rings past the first, fitted as the world is played (a land a pack added since : LandSetup::outer) : an entry each, in order, never
+		// fitted again once one of its chunks is written (a journal) ; a ring is a band from "inner" to "inner + width" (blocks from the start,
+		// waving), its lands side by side from the angle "rotation", "span" (radians) each, the Beyond on both ends. Its crossings are in
+		// "crossings" (RingLine)
+		struct Ring {
+			int inner = 0, width = 0;
+			double rotation = 0., span = 0.;
+			std::vector<Land> lands;
+		};
+		std::vector<Ring> rings;
 		// What decided it : the share of land (not water) of the valley, of each land (by Land) ; its villages ; the paper on villages
 		int valleyLand = 0;
 		std::array<int, MaxLands> land{};
@@ -159,10 +174,18 @@ namespace borders {
 		int moatSeasons(int rx, int ry) const;
 		// How far from the start the places reach (blocks : the ring, the islands and their moats)
 		int reach() const;
+		// (The ring of the lands and its islands, without the outer rings)
+		int innerReach() const;
 		// The crossing a block is in (its way through the paper), -1 : none
 		int crossingAt(int x, int y) const;
 		// The player, with these tints (a bit each) and those crossings opened (a bit each), may stand on this block
 		bool mayStand(int x, int y, int tints) const;
+		// The lands of LandSetup::outer not in a ring yet given a ring past the others, on dry ground, no nearer than "least" blocks from the
+		// start (past what is written) ; the last ring dropped first when none of its chunks is written yet ("written" : a chunk is) and its
+		// lands are not those to place now. True : the plan changed (refused : why, nothing changed)
+		bool growRings(worldgen::Infinite& world, const std::function<bool(int cx, int cy)>& written, int least, std::string& refused);
+		// The farthest ring's outer edge (the start : the ring of the lands)
+		int ringsReach() const;
 
 	private:
 		struct Near {
@@ -202,6 +225,18 @@ namespace borders {
 		int placeIsles(worldgen::Infinite& world);
 		// The way through of a crossing, as distances (along the border, across it)
 		bool inCrossing(const Crossing& c, int x, int y) const;
+		// The stones of the crossings from "first", each on its bank (the nearest block of its land beside the way, off the paper, dry first) ;
+		// none found : why
+		std::string settleStones(worldgen::Infinite& world, std::size_t first);
+		// An outer ring (Plan::rings) : its edges, its ray k (between its lands k - 1 and k : 0 and its count its ends, against the Beyond) at a
+		// radius, the place of a point in it (none : out of it ; its paper ; a land), how far in its paper a point is (as ringPaperAt)
+		double ringInnerAt(int i, double angle) const;
+		double ringOuterAt(int i, double angle) const;
+		double ringRayAt(int i, int k, double radius) const;
+		std::optional<Land> outerAt(int i, double r, double a) const;
+		double outerPaperAt(int i, double r, double a) const;
+		// An outer ring fitted for these lands from "inner" (blocks) : its crossings placed (refused : why)
+		bool fitRing(worldgen::Infinite& world, const std::vector<Land>& lands, int inner, std::string& refused);
 
 		Plan m_plan;
 		std::int64_t m_seed = 0;
@@ -219,6 +254,11 @@ namespace borders {
 	// refused, empty : it is kept ; none set : every plan with good borders
 	using PlanCheck = std::function<std::string(const Plan& plan, worldgen::Infinite& world)>;
 	void SetPlanCheck(PlanCheck check);
+	// What an outer ring must leave to the Beyond (the places of the Beyond the plan before it has : dungeon::Places, its white tower and
+	// its frozen lake, set by dungeon::UsePlacesCheck) : boxes of blocks (x0, y0, x1, y1), none touched by a ring fitted after them
+	class Borders;
+	using RingKeep = std::function<std::vector<std::array<int, 4>>(const Borders& before, worldgen::Infinite& world)>;
+	void SetRingKeep(RingKeep keep);
 	// A plan as text (the file of a world : what a load reads instead of fitting it again) ; std::nullopt : not a plan
 	void Save(const Plan& plan, std::ostream& out);
 	std::optional<Plan> Load(std::istream& in);

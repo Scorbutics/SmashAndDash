@@ -6,6 +6,12 @@
 //   sad_border_lab leak <seed> <out.png>           draw with no tint : all that is lit beyond the valley is a leak
 //   sad_border_lab lands [--write | --check]         the lands gathered from their files (Data/World/lands/<key>.miniska) as the game
 //                                                  reads them ; --write : the base's Data/World/lands.miniska, --check : it is
+//   sad_border_lab rings <first> <last> <order> <around> [<isle>:<coast>...]  the saves made before a pack (SAD_PACKS : the lands now) : the save's
+//                                                  order (keys, a comma between them), what its world placed (its ring, its islands) ; the lands
+//                                                  it did not place given an outer ring (Borders::growRings) : the places of before where they were
+//                                                  (the white tower, the frozen lake, those of each land), room for the new lands' places, the route
+//                                                  finished from each faction ; exit 1 if not (SAD_RING_PNG=<out.png> and one world : its picture)
+//   sad_border_lab world <folder> <out.png>        a world as written (its plan, its outer rings, lands.txt the frozen lab's) : its crossings, its picture
 //   sad_border_lab land <seed> <x> <y> <w> <h>      the land of each block of a window (# paper, = crossing, . valley, R F P M, ~ beyond)
 //   sad_border_lab test <first> <last>             check, and fails (exit 1) on a leak, a land unreached, a broken crossing unseen, fewer than 80 % accepted
 //   sad_border_lab etudes-dump <first> <last>      every block of every Etude in each state (the rules of the Etudes changed : the same)
@@ -33,7 +39,9 @@
 #include <thread>
 #include <vector>
 #include "Game/Gameplay/World/Borders/Borders.h"
+#include "Game/Gameplay/World/Generation/InfiniteFiles.h"
 #include "Game/Gameplay/World/Dungeon/Places.h"
+#include "Game/Gameplay/World/Dungeon/Route.h"
 #include "Game/Gameplay/World/Generation/Region.h"
 #include "Game/Gameplay/World/Dungeon/Ford.h"
 #include "Game/Gameplay/World/Dungeon/Layout.h"
@@ -525,8 +533,15 @@ namespace {
 			h ^= static_cast<std::uint64_t>(v);
 			h *= 1099511628211ULL;
 		};
-		for (const auto c : saved.str()) {
-			mix(c);
+		// (Without what the plan keeps for the saves made before a pack, its lands placed : the ring "around", the coasts of the islands)
+		auto text = std::istringstream{ saved.str() };
+		for (auto line = std::string{}; std::getline(text, line);) {
+			if (line.rfind("around ", 0) == 0 || line.rfind("coasts ", 0) == 0) {
+				continue;
+			}
+			for (const auto c : line + "\n") {
+				mix(c);
+			}
 		}
 		const auto planHash = h;
 		// (The base's : 760 ; wider for islands)
@@ -1084,6 +1099,167 @@ int main(int argc, char** argv) {
 			}
 			std::printf("%s\n", line.c_str());
 		}
+		return 0;
+	}
+	if (mode == "rings" && argc >= 6) {
+		// The outer rings of the saves made before a pack (SAD_PACKS : the lands now) : the save's order and what its world placed (its ring
+		// "around", its islands "<land>:<coast>"), the lands it did not place given a ring past it (Borders::growRings) ; for each world, the
+		// places of the Beyond (the white tower, the frozen lake) where they were before it, the ring fitted : "ok", else why
+		const auto first = std::atoll(argv[2]), last = std::atoll(argv[3]);
+		const auto split = [](const std::string& text, const char by) {
+			auto out = std::vector<std::string>{};
+			auto in = std::istringstream{ text };
+			for (auto item = std::string{}; std::getline(in, item, by);) {
+				if (!item.empty()) {
+					out.push_back(item);
+				}
+			}
+			return out;
+		};
+		auto placed = worldgen::Placed{};
+		placed.around = split(argv[5], ',');
+		for (auto a = 6; a < argc; a++) {
+			const auto pair = split(argv[a], ':');
+			if (pair.size() == 2) {
+				placed.isles.push_back(pair[0] + " " + pair[1]);
+			}
+		}
+		worldgen::UseLandOrder(split(argv[4], ','), placed);
+		const auto one = [&](const std::int64_t seed) -> std::string {
+			auto world = worldgen::Infinite{ seed };
+			const auto plan = Fit(world);
+			if (!plan) {
+				return std::string{ "seed " } + std::to_string(seed) + " : no plan";
+			}
+			// (Before : the borders of the plan as it is, its places all found now ; they keep a pointer to their borders)
+			const auto kept = Borders{ *plan, seed };
+			const auto before = dungeon::Places{ world, &kept };
+			before.smalls(world);
+			before.neutrals(world);
+			before.peaks(world);
+			auto b = Borders{ *plan, seed };
+			auto refused = std::string{};
+			const auto grown = b.growRings(world, [](int, int) { return false; }, 0, refused);
+			auto why = std::string{};
+			if (!grown || b.plan().rings.empty()) {
+				why = "no ring : " + refused;
+			} else {
+				const auto after = dungeon::Places{ world, &b };
+				if (before.white() != after.white()) {
+					why += " the white tower moved";
+				}
+				if (before.lakeRegion() != after.lakeRegion()) {
+					why += " the frozen lake moved";
+				}
+				// (The places of the lands of before : where they were)
+				for (auto l = 0; l < LandCount(); l++) {
+					const auto at = static_cast<std::size_t>(l);
+					if (IsOuter(LandOf(l))) {
+						continue;
+					}
+					const auto same = [](const auto& a, const auto& b) { return a.has_value() == b.has_value() && (!a || *a == *b); };
+					for (std::size_t k = 0; k < 2; k++) {
+						const auto& s0 = before.smalls(world)[at][k];
+						const auto& s1 = after.smalls(world)[at][k];
+						if (s0.has_value() != s1.has_value() || (s0 && s0->entrance != s1->entrance)) {
+							why += " a small dungeon of land " + std::to_string(l) + " moved";
+						}
+					}
+					for (std::size_t k = 0; k < dungeon::Places::Neutrals; k++) {
+						if (!same(before.neutrals(world)[at][k], after.neutrals(world)[at][k])) {
+							why += " a neutral structure of land " + std::to_string(l) + " moved";
+						}
+					}
+					if (!same(before.peaks(world)[at], after.peaks(world)[at])) {
+						why += " the peak of land " + std::to_string(l) + " moved";
+					}
+				}
+				for (const auto& [region, land] : before.masterpieces()) {
+					const auto found = after.masterpieces().find(region);
+					if (found == after.masterpieces().end() || found->second != land) {
+						why += " the masterpiece of land " + std::to_string(land) + " moved";
+					}
+				}
+				// (Its route : every goal, the new lands' too, from the start of each faction)
+				const auto r = route::Of(b.plan(), route::Rules{});
+				for (auto f = 0; f < LandCount(); f++) {
+					for (const auto& [id, lacks] : route::Solve(r, f).unreached) {
+						why += " from land " + std::to_string(f) + ", " + id + " never (" + lacks + ")";
+					}
+				}
+				// (The places of its lands : room for each, as for the lands of a plan fitted)
+				if (const auto missing = dungeon::PlacesMissing(b.plan(), world); !missing.empty()) {
+					why += " " + missing;
+				}
+			}
+			const auto& ring = b.plan().rings.empty() ? Plan::Ring{} : b.plan().rings.back();
+			char line[64];
+			std::snprintf(line, sizeof line, " (ring from %d, at %.2f)", ring.inner, ring.rotation);
+			// (SAD_RING_PNG, one world : its picture)
+			if (const auto* png = std::getenv("SAD_RING_PNG"); png != nullptr && first == last) {
+				Reach = b.reach() + 40;
+				Side = 2 * Reach / Step + 1;
+				Draw(world, b, Make(b, &world, true), png, -1);
+			}
+			return std::string{ "seed " } + std::to_string(seed) + " : " + (why.empty() ? std::string{ "ok" } : "WRONG" + why) + line;
+		};
+		// (A world a thread, printed in their order)
+		auto lines = std::vector<std::string>(static_cast<std::size_t>(last - first + 1));
+		auto next = std::atomic<std::int64_t>{ first };
+		auto threads = std::vector<std::thread>{};
+		const auto jobs = std::min<std::int64_t>(last - first + 1, std::max(1U, std::thread::hardware_concurrency()));
+		for (auto t = 0; t < jobs; t++) {
+			threads.emplace_back([&] {
+				for (auto seed = next++; seed <= last; seed = next++) {
+					lines[static_cast<std::size_t>(seed - first)] = one(seed);
+				}
+			});
+		}
+		for (auto& thread : threads) {
+			thread.join();
+		}
+		auto failures = 0;
+		for (const auto& line : lines) {
+			std::printf("%s\n", line.c_str());
+			failures += line.find("WRONG") != std::string::npos ? 1 : 0;
+		}
+		std::printf("%d wrong\n", failures);
+		return failures == 0 ? 0 : 1;
+	}
+	if (mode == "world" && argc >= 4) {
+		// A world as written (a folder : its plan, borders.txt, with its outer rings ; its lands numbered as lands.txt says, the frozen lab's) :
+		// its crossings, its picture
+		const auto folder = std::string{ argv[2] };
+		auto keys = std::vector<std::string>{};
+		auto order = std::ifstream{ folder + "/lands.txt" };
+		for (auto key = std::string{}; order >> key;) {
+			keys.push_back(key);
+		}
+		worldgen::UseWorldLands(keys, folder);
+		const auto seed = worldgen::InfiniteSeed(folder + "/");
+		auto in = std::ifstream{ folder + "/" + File };
+		const auto plan = Load(in);
+		if (!seed || !plan) {
+			std::fprintf(stderr, "no world in %s\n", folder.c_str());
+			return 2;
+		}
+		auto world = worldgen::Infinite{ *seed };
+		world.setStart(plan->village);
+		const auto b = Borders{ *plan, *seed };
+		Reach = b.reach() + 40;
+		Side = 2 * Reach / Step + 1;
+		for (const auto& ring : b.plan().rings) {
+			std::printf("ring from %d, %d wide, at %.2f, %.2f a land :", ring.inner, ring.width, ring.rotation, ring.span);
+			for (const auto land : ring.lands) {
+				std::printf(" %s", Name(land).c_str());
+			}
+			std::printf("\n");
+		}
+		for (const auto& c : b.plan().crossings) {
+			std::printf("crossing %s - %s at (%d, %d) tints %d line %d\n", Name(c.a).c_str(), Name(c.b).c_str(), c.at.first, c.at.second, c.tints, c.line);
+		}
+		const auto g = Make(b, &world, true);
+		Draw(world, b, g, argv[3], -1);
 		return 0;
 	}
 	if ((mode == "draw" || mode == "leak") && argc >= 4) {

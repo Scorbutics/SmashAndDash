@@ -88,6 +88,9 @@ namespace borders {
 		// The lands around the valley, turning (a land between ray k and k + 1 : around[k] ; the neighbours meet at a crossing of both seasons, their Etude) ;
 		// each land once, here or an island of the layout (LayoutSetup::isles)
 		std::vector<int> around = { 1, 2, 0 };
+		// The lands of the rings past the first (borders::Plan::rings) or still to place there : those a save never placed in its ring nor as
+		// islands (a pack added since : the gathering of the save's lands, World/Hooks/ScriptHooks UsePlaced) ; none in a world fitted now
+		std::vector<int> outer;
 		// The land that may be mostly water (its share of land wanted lower, its bank wet where the summer dries it), -1 : none
 		int sea = 3;
 		// The land whose masterpiece stands in the valley (the Tree of the Racines : the dungeon of the start)
@@ -201,8 +204,13 @@ namespace borders {
 	// The tints of all the lands (the way out to the Beyond needs them all : the base's 15)
 	int AllTints();
 	inline Land Around(const int k) { return LandOf(Lands().around[static_cast<std::size_t>(k)]); }
-	// How many lands the ring has (the others : islands)
+	// How many lands the ring has (the others : islands, the outer rings)
 	inline int RingCount() { return static_cast<int>(Lands().around.size()); }
+	// A land of the outer rings (or to place there)
+	inline bool IsOuter(const Land land) {
+		const auto& outer = Lands().outer;
+		return std::find(outer.begin(), outer.end(), static_cast<int>(land)) != outer.end();
+	}
 	// The rays between the lands of the ring (a land alone in it : none, it meets no other)
 	inline int Rays() { return RingCount() > 1 ? RingCount() : 0; }
 	// The tint the canvas of a faction gives at the start : its land's ; an island's, that of the land it is reached from (its coast ; out in
@@ -239,4 +247,10 @@ namespace borders {
 	}
 	// The line of the crossings of the second ring (Crossing::line : 0 the valley, 1 the outer edge, 2 + k the ray k, then this)
 	inline int IslandLine() { return 2 + MaxLands; }
+	// The lines of the crossings of the outer ring "ring" (0 : the first past the lands, Plan::rings) : its inner edge (from the Beyond into its
+	// lands), its outer edge (out to the Beyond past it), 2 + k the ray k (between its lands k - 1 and k)
+	inline int RingLine(const int ring) { return IslandLine() + 1 + ring * (3 + MaxLands); }
+	// The outer ring of a line (-1 : none), its part (0 inner, 1 outer, 2 + k the ray k)
+	inline int RingOfLine(const int line) { return line > IslandLine() ? (line - IslandLine() - 1) / (3 + MaxLands) : -1; }
+	inline int RingPart(const int line) { return line > IslandLine() ? (line - IslandLine() - 1) % (3 + MaxLands) : -1; }
 }

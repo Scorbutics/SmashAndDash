@@ -184,7 +184,7 @@ void SaveSlots::UseLands(const std::string& name) {
 			keys.push_back(key);
 		}
 	}
-	worldgen::UseLandOrder(keys);
+	worldgen::UseWorldLands(keys, Exists(name) ? WorldPath(name) : std::string{});
 }
 
 std::string SaveSlots::WorldPath(const std::string& name) {

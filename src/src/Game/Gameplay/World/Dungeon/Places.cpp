@@ -21,12 +21,28 @@ namespace {
 namespace {
 	// How far the lands reach from the start (blocks) : the ring (the base's : its outer radius), the islands past it
 	int Far(const borders::Borders& b) {
-		return b.plan().isles.empty() ? b.plan().outer : b.reach();
+		return b.plan().isles.empty() && b.plan().rings.empty() ? b.plan().outer : b.reach();
+	}
+	// The window of blocks looked at around the start, sampled every "step" blocks from its corner : the outer rings widen it by whole steps,
+	// the blocks sampled without them sampled again (the places of the lands of before where they were)
+	int Window(const borders::Borders& b, const int step) {
+		const auto inner = (b.plan().isles.empty() ? b.plan().outer : b.innerReach()) + 120;
+		const auto more = std::max(0, Far(b) + 120 - inner);
+		return inner + (more + step - 1) / step * step;
 	}
 	// Open ground : out of the sea and of the moats
 	bool Open(worldgen::Infinite& plain, const borders::Borders& b, const int x, const int y) {
 		auto ford = false;
 		return plain.ocean(x, y) == worldgen::Sea::None && (!b.hasMoats() || b.moatAt(x, y, ford) <= 0.);
+	}
+	// The radii of the ring of a land (from the start, blocks) : the ring of the lands', or its outer ring's
+	std::pair<double, double> RadiiOf(const borders::Plan& plan, const borders::Land land) {
+		for (const auto& ring : plan.rings) {
+			if (std::find(ring.lands.begin(), ring.lands.end(), land) != ring.lands.end()) {
+				return { static_cast<double>(ring.inner), static_cast<double>(ring.inner + ring.width) };
+			}
+		}
+		return { static_cast<double>(plan.valley), static_cast<double>(plan.outer) };
 	}
 	// The island of a land, none
 	const borders::Plan::Isle* IsleOf(const borders::Plan& plan, const borders::Land land) {
@@ -230,7 +246,7 @@ const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::
 	constexpr auto Away = 12.;
 	constexpr auto InsideRegion = 24;
 	constexpr auto InLand = 20;
-	const auto reach = Far(*m_borders) + 120;
+	const auto reach = Window(*m_borders, Step);
 	const auto wrap = [](double a) { return std::remainder(a, 6.283185307179586); };
 	for (auto l = 0; l < borders::LandCount(); l++) {
 		const auto land = borders::LandOf(l);
@@ -276,7 +292,8 @@ const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::
 			low = std::min(low, wrap(a - middle));
 			high = std::max(high, wrap(a - middle));
 		}
-		const auto radius = (plan.valley + plan.outer) / 2.;
+		const auto [inner, outer] = RadiiOf(plan, land);
+		const auto radius = (inner + outer) / 2.;
 		// (An island : its two on it, either side of its middle ; their theme the coast's, out in the Beyond its own)
 		if (const auto* isle = IsleOf(plan, land)) {
 			const auto toward = std::atan2(static_cast<double>(sy - isle->middle.second), static_cast<double>(sx - isle->middle.first));
@@ -369,7 +386,7 @@ const std::array<std::array<std::optional<worldgen::Block>, dungeon::Places::Neu
 	const auto& smalls = this->smalls(plain);
 	constexpr auto Step = 8;
 	constexpr auto Away = 12.;
-	const auto reach = Far(*m_borders) + 120;
+	const auto reach = Window(*m_borders, Step);
 	for (auto l = 0; l < borders::LandCount(); l++) {
 		const auto land = borders::LandOf(l);
 		auto mx = 0., my = 0.;
@@ -398,17 +415,21 @@ const std::array<std::array<std::optional<worldgen::Block>, dungeon::Places::Neu
 		const auto middle = std::atan2(my, mx);
 		// (The outpost : 50 blocks inside from the way out of the land to the Beyond ; the camp : the middle of the land)
 		auto targets = std::array<std::pair<double, double>, Neutrals>{};
-		const auto out = std::find_if(plan.crossings.begin(), plan.crossings.end(), [land](const borders::Crossing& c) { return c.line == 1 && c.a == land; });
-		const auto radius = (plan.valley + plan.outer) / 2.;
+		// (A land of an outer ring : its edges are the ring's, its way out the outer edge of its ring)
+		const auto [inner, outer] = RadiiOf(plan, land);
+		const auto out = std::find_if(plan.crossings.begin(), plan.crossings.end(), [land](const borders::Crossing& c) {
+			return (c.line == 1 || borders::RingPart(c.line) == 1) && c.a == land;
+		});
+		const auto radius = (inner + outer) / 2.;
 		if (out != plan.crossings.end()) {
 			const auto d = std::max(1., std::hypot(out->at.first - sx, out->at.second - sy));
 			targets[0] = { out->at.first - (out->at.first - sx) / d * 50., out->at.second - (out->at.second - sy) / d * 50. };
 		} else {
-			targets[0] = { sx + plan.outer * 0.8 * std::cos(middle), sy + plan.outer * 0.8 * std::sin(middle) };
+			targets[0] = { sx + outer * 0.8 * std::cos(middle), sy + outer * 0.8 * std::sin(middle) };
 		}
 		targets[1] = { sx + radius * std::cos(middle), sy + radius * std::sin(middle) };
 		{
-			const auto a = middle + 0.35, r = plan.valley + (plan.outer - plan.valley) * 0.8;
+			const auto a = middle + 0.35, r = inner + (outer - inner) * 0.8;
 			targets[2] = { sx + r * std::cos(a), sy + r * std::sin(a) };
 		}
 		// (An island : the outpost on the side of its coast, the camp in its middle, the third across it)
@@ -517,7 +538,7 @@ const std::array<std::optional<worldgen::Block>, borders::MaxLands>& dungeon::Pl
 	const auto [sx, sy] = plan.start;
 	const auto home = worldgen::RegionOf(sx, sy);
 	constexpr auto Step = 8;
-	const auto reach = Far(*m_borders) + 120;
+	const auto reach = Window(*m_borders, Step);
 	for (auto l = 0; l < borders::LandCount(); l++) {
 		const auto land = borders::LandOf(l);
 		auto best = std::optional<std::pair<double, worldgen::Block>>{};
@@ -693,13 +714,26 @@ std::string dungeon::PlacesMissing(const borders::Plan& plan, worldgen::Infinite
 	const auto add = [&missing](const std::string& what) {
 		missing += (missing.empty() ? "" : ", ") + what;
 	};
-	if (places.masterpieces().size() != static_cast<std::size_t>(borders::LandCount() - (HomeInValley() ? 1 : 0))) {
+	// (A land of the outer rings with no ring yet : nowhere, nothing of it asked)
+	const auto nowhere = [&plan](const int l) {
+		return borders::IsOuter(borders::LandOf(l)) && std::none_of(plan.rings.begin(), plan.rings.end(), [l](const borders::Plan::Ring& ring) {
+			return std::find(ring.lands.begin(), ring.lands.end(), borders::LandOf(l)) != ring.lands.end();
+		});
+	};
+	auto placed = borders::LandCount() - (HomeInValley() ? 1 : 0);
+	for (auto l = 0; l < borders::LandCount(); l++) {
+		placed -= nowhere(l) ? 1 : 0;
+	}
+	if (places.masterpieces().size() != static_cast<std::size_t>(placed)) {
 		add("a masterpiece");
 	}
 	const auto& smalls = places.smalls(world);
 	const auto& neutrals = places.neutrals(world);
 	const auto& peaks = places.peaks(world);
 	for (auto l = 0; l < borders::LandCount(); l++) {
+		if (nowhere(l)) {
+			continue;
+		}
 		const auto at = static_cast<std::size_t>(l);
 		const auto land = " of land " + std::to_string(l);
 		if (!smalls[at][0] || !smalls[at][1]) {
@@ -721,4 +755,19 @@ std::string dungeon::PlacesMissing(const borders::Plan& plan, worldgen::Infinite
 
 void dungeon::UsePlacesCheck() {
 	borders::SetPlanCheck(PlacesMissing);
+	// (An outer ring fitted later leaves the places of the Beyond where they were : the white tower, its island and the paper away from it ;
+	// the region of the frozen lake and the paper away from it)
+	borders::SetRingKeep([](const borders::Borders& before, worldgen::Infinite& world) {
+		const auto places = Places{ world, &before };
+		auto boxes = std::vector<std::array<int, 4>>{};
+		if (const auto& white = places.white()) {
+			const auto m = borders::BlankRadius + borders::Paper + 4;
+			boxes.push_back({ white->first - m, white->second - m, white->first + m, white->second + m });
+		}
+		if (const auto region = places.lakeRegion()) {
+			const auto m = static_cast<int>(AwayFromPaper) + borders::Paper + 4;
+			boxes.push_back({ region->first * RegionSide - m, region->second * RegionSide - m, (region->first + 1) * RegionSide + m, (region->second + 1) * RegionSide + m });
+		}
+		return boxes;
+	});
 }

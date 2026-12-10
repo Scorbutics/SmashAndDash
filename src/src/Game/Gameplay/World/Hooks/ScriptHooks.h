@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <optional>
 #include <vector>
 #include "../Generation/Hooks.h"
 
@@ -17,7 +18,15 @@ namespace worldgen {
 	// The order of the lands of a save (trainer.ini [World] lands : the keys of its lands of a faction, as they were numbered when it was
 	// played last) : gathered first in that order, the others after them, so a land a pack adds never moves the numbers of a save. Gathered
 	// again and read when it changes (before the world of that save is generated or played : SaveSlots::UseLands) ; empty : the layout's
-	void UseLandOrder(const std::vector<std::string>& keys);
+	// What a save placed (its plan, borders.txt : the lands of its ring, turning, its islands as "<land> <coast>") : the others are the lands of its outer rings, or
+	// to place there (borders::LandSetup::outer) ; none : a world fitted now, the layout's
+	struct Placed {
+		std::vector<std::string> around, isles;
+		bool operator==(const Placed& o) const { return around == o.around && isles == o.isles; }
+	};
+	void UseLandOrder(const std::vector<std::string>& keys, const std::optional<Placed>& placed = std::nullopt);
+	// The lands of a save : its order, what its world placed (<world folder>/borders.txt : its ring, its islands ; none yet : the layout's)
+	void UseWorldLands(const std::vector<std::string>& keys, const std::string& worldFolder);
 	// The keys of the lands of a faction in play, by their numbers
 	std::vector<std::string> LandOrder();
 }

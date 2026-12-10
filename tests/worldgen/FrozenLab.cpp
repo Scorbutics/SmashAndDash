@@ -13,6 +13,7 @@
 #include "Game/Gameplay/World/Generation/InfiniteFiles.h"
 #include "Game/Gameplay/World/Generation/Region.h"
 #include "Game/Gameplay/World/Borders/Borders.h"
+#include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
@@ -41,7 +42,7 @@ namespace {
 		for (auto key = std::string{}; in >> key;) {
 			keys.push_back(key);
 		}
-		worldgen::UseLandOrder(keys);
+		worldgen::UseWorldLands(keys, folder.string());
 	}
 
 	void KeepOrder(const fs::path& folder) {
@@ -64,6 +65,26 @@ namespace {
 		return h;
 	}
 
+	// The plan of the world, a journal : what it held before its outer rings (they are added as the world is played, a ring once one of its
+	// chunks is written never changes : the regions say it)
+	std::uint64_t PlanHash(const fs::path& path) {
+		auto in = std::ifstream{ path };
+		auto plan = borders::Load(in);
+		if (!plan) {
+			return Hash(path);
+		}
+		plan->rings.clear();
+		plan->crossings.erase(std::remove_if(plan->crossings.begin(), plan->crossings.end(), [](const borders::Crossing& c) { return borders::RingOfLine(c.line) >= 0; }),
+			plan->crossings.end());
+		auto text = std::ostringstream{};
+		borders::Save(*plan, text);
+		auto h = std::uint64_t{ 1469598103934665603ULL };
+		for (const auto c : text.str()) {
+			h = (h ^ static_cast<unsigned char>(c)) * 1099511628211ULL;
+		}
+		return h;
+	}
+
 	// The files of a world : their path in it, their hash (the records of the lab left out)
 	std::map<std::string, std::uint64_t> Files(const fs::path& folder) {
 		auto out = std::map<std::string, std::uint64_t>{};
@@ -75,7 +96,7 @@ namespace {
 			if (name == Record || name == Written || name == Order) {
 				continue;
 			}
-			out[name] = Hash(e.path());
+			out[name] = name == borders::File ? PlanHash(e.path()) : Hash(e.path());
 		}
 		return out;
 	}
