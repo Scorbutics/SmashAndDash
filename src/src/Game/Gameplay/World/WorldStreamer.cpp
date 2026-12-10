@@ -120,6 +120,10 @@ const chunks::Paths& WorldStreamer::pathsOf(const chunks::Coordinates c) {
 	if (ini.exists("Zone level")) {
 		m_zones[c] = ini.get<int>("Zone level");
 	}
+	// (Written by an older generator : kept as it is, said once ; none written : before the versions of the generator)
+	if (const auto version = ini.exists("Generator version") ? ini.get<int>("Generator version") : 0; version < worldgen::GeneratorVersion) {
+		SLOG(ska::LogLevel::Info) << "Chunk " << name << " : written by the generator " << (version > 0 ? std::to_string(version) : std::string{ "before the versions" }) << ", kept";
+	}
 	return m_paths.emplace(c, chunks::PathsOf(MapDirectory(name), name, chipset + ".png")).first->second;
 }
 

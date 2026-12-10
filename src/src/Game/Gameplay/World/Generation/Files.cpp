@@ -227,7 +227,8 @@ namespace {
 		}
 		WriteFile((map / (name + "L.png")).string(), EncodePng(light));
 		const auto zone = plan.zoneLevel(cx, cy);
-		WriteText(map / (name + ".ini"), MapIniText(chipPath + "/chipset_" + name + ".png") + (zone > 0 ? "\n[Zone]\nlevel=" + std::to_string(zone) + "\n" : std::string{}));
+		WriteText(map / (name + ".ini"), MapIniText(chipPath + "/chipset_" + name + ".png") + (zone > 0 ? "\n[Zone]\nlevel=" + std::to_string(zone) + "\n" : std::string{})
+			+ "\n[Generator]\nversion=" + std::to_string(GeneratorVersion) + "\n");
 		WriteText(map / (name + "E.txt"), EventsText(world.chunkEvents(cx, cy)));
 		const auto spawns = SpawnFiles(table, plan.seaChunk(cx, cy) ? "ocean" : SpawnKind(table, plan.chunkKind(cx, cy)), zone);
 		for (auto i = 0u; i < spawns.size(); i++) {

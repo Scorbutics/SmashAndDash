@@ -61,6 +61,12 @@ namespace worldgen {
 	// 92 : the Marees on their island off the coast of the Racines (Data/World/layout.miniska ISLANDS : its moat, its ford ; World/Borders ; no sand across it, World/Dungeon/Ford ; no village near it ; its ford shallow up its shores, flat ground at its ends, its banks dry far in, a road from each of its ends to a village)
 	// 93 : the valley, the Beyond and the paper numbered after the most lands there may be (borders::ValleyNumber 8, BeyondNumber 9, PaperNumber 10 : a land a pack adds never moves them ; the events, the landmarks, borders.txt)
 	constexpr int WorldVersion = 93;
+	// The version of what the generator makes (the design "lands as packs" : as in Minecraft, a new one applies to the chunks written after it,
+	// never to those written before ; a region half written when it changed is finished by the new one) : written in each chunk
+	// (<chunk>.ini [Generator] version), a world never generated again for it. WorldVersion is the format of the files of a world : a change
+	// the game cannot read in a world written before (it is generated again, from its seed). Bump GeneratorVersion for a change of what is
+	// placed, WorldVersion only when the files change
+	constexpr int GeneratorVersion = 93;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village
