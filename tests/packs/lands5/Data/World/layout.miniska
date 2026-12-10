@@ -1,0 +1,39 @@
+# A pack of the tests : a ring of all its lands, no island, made by tests/packs/lands.py
+# Where the places of the painted world are (SCRIPTING.md "The borders" ; World/Borders, read with Data/World/lands.miniska by
+# World/Hooks/ScriptHooks) : the valley around the start, the ring of the lands around it (lands.miniska AROUND, turning), cut by wavy
+# rays, the Beyond around all ; the bare paper along each of their lines, crossed at the crossings. Fit tries every shape below around the
+# start (and the next starts), keeps the best (the land that is not water, the villages, the room of what stands in each land).
+# Data : a pack replaces this file whole ; a value left out : the base's.
+
+# The radii of the valley tried (blocks), how far its edge waves, the least it may be bent to around a village
+VALLEY = [170, 190, 210, 230]
+VALLEY_WAVE = 24.0
+VALLEY_LEAST = 110
+# The outer radii of the ring of the lands tried, how far its edge waves (blocks), how far its rays wave (radians), its least depth
+RING = [540, 600, 660]
+RING_WAVE = 40.0
+RAY_WAVE = 0.12
+RING_LEAST = 220
+# The rotations of the rays tried (a turn in so many)
+ROTATIONS = 48
+# What makes a world good : the land (percents, not water) of the valley, of each land, of the sea land (lands.miniska SEA)
+VALLEY_LAND = 60
+LAND_SHARE = 30
+SEA_SHARE = 10
+# (The coast of the sea land when it is an island : the sea it stands in, its share lower ; -1 : LAND_SHARE)
+COAST_SHARE = 20
+
+# The lands set apart, islands off a coast (not in AROUND) : "<land> <coast>", the coast a land of the ring (the island faces it past its
+# outer edge, reaching into it : its moat is the shore) or "beyond" (out there, DISTANCE blocks at least past the ring). Their moat : deep
+# water around them (ice in winter), a ford of shallow water where both its banks are dry ground, the nearest to the side of the start (dry
+# in summer) ; its regions never in summer nor winter until a season is chosen there (a seed of season). No village grows near a moat :
+# an island has one well inside it. The base : the Marees, off the coast of the Racines
+ISLANDS = []: string
+# The radii of an island's land tried, how wide its moat, its ford, how far it reaches into the ring (blocks)
+ISLAND_RADII = [120, 140, 160]
+MOAT = 26
+FORD = 6
+DIP = 70
+DISTANCE = 160
+# The least land of an island (percents, not water)
+ISLAND_LAND = 45

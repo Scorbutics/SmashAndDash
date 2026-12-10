@@ -37,6 +37,8 @@ namespace borders {
 		int valleyLand = 60;
 		int landShare = 30;
 		int seaShare = 10;
+		// (The coast of the sea land when it is an island, the sea it stands in : -1 the land share)
+		int coastShare = 20;
 		// The lands set apart, islands off a coast (not in the ring : LandSetup::around) : the land, the land of the ring it faces (or the
 		// Beyond, LandCount() + 1 : an island out there, "distance" blocks at least past the outer edge of the ring). Its moat
 		// (deep water around it, frozen in winter ; its ford on the side of the coast, shallow, dried in summer) is the way in
@@ -44,7 +46,7 @@ namespace borders {
 			int land;
 			int coast;
 		};
-		std::vector<Isle> isles;
+		std::vector<Isle> isles = { { 3, 1 } };
 		// The radii of an island tried (its land, the moat around), how wide its moat, its ford (blocks), how far the island reaches into the
 		// ring past its outer edge (the coast it faces, the moat its shore)
 		std::vector<int> isleRadii = { 120, 140, 160 };
@@ -52,7 +54,7 @@ namespace borders {
 		int ford = 6;
 		int dip = 70;
 		// The least land of an island (percents, not water)
-		int isleLand = 55;
+		int isleLand = 45;
 		int distance = 160;
 	};
 
@@ -63,7 +65,7 @@ namespace borders {
 		std::vector<int> seasons = { 2, 0, 3, 1 };
 		// The lands around the valley, turning (a land between ray k and k + 1 : around[k] ; the neighbours meet at a crossing of both seasons, their Etude) ;
 		// each land once, here or an island of the layout (LayoutSetup::isles)
-		std::vector<int> around = { 1, 2, 0, 3 };
+		std::vector<int> around = { 1, 2, 0 };
 		// The land that may be mostly water (its share of land wanted lower, its bank wet where the summer dries it), -1 : none
 		int sea = 3;
 		// The land whose masterpiece stands in the valley (the Tree of the Racines : the dungeon of the start)

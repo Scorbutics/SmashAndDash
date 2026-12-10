@@ -130,7 +130,12 @@ waits = function(tints: int) : string[] do
 	lines = lines + (text + ".")
 	wanted | (s) do
 		if known(s) == false && Hints.taught(s) >= 0
-			lines = lines + ("La couleur " + Hints.COLOURS[s] + " s'apprend en achevant la toile qui attend chez " + Hints.LANDS[Hints.taught(s)] + ", près de la rive où arrive le chemin de la vallée.")
+			# (An island's Croquis : on the island, past its moat)
+			where = ", près de la rive où arrive le chemin de la vallée."
+			if Hints.Land.island(Hints.taught(s))
+				where = ", sur leur île, au-delà de l'eau."
+			end
+			lines = lines + ("La couleur " + Hints.COLOURS[s] + " s'apprend en achevant la toile qui attend chez " + Hints.LANDS[Hints.taught(s)] + where)
 		end
 	end
 	return lines

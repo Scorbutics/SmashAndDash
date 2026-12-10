@@ -432,6 +432,7 @@ chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
 	}
 	// (The moat of an island : deep, its ford shallow, whatever the terrain ; its shores lowered as the generator does, Infinite::landHeight)
 	auto shore = -1.;
+	auto shoreFord = false;
 	if (m_borders != nullptr && !m_borders->plan().isles.empty()) {
 		auto ford = false;
 		const auto water = m_borders->moatAt(x, y, ford);
@@ -439,6 +440,7 @@ chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
 			return ford ? chunks::Depth::Shallow : chunks::Depth::Deep;
 		}
 		shore = water;
+		shoreFord = ford;
 	}
 	auto moat = m_moats.find(region);
 	if (moat == m_moats.end()) {
@@ -455,10 +457,14 @@ chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
 	auto height = m_heights->landHeight(x, y);
 	if (shore > 0.) {
 		const auto w = worldgen::Smooth(shore);
-		height = std::min(height, height * (1. - w) + 0.30 * w);
+		height = std::min(height, height * (1. - w) + (shoreFord ? 0.375 : 0.30) * w);
 	}
 	if (height >= 0.40) {
 		return chunks::Depth::Land;
+	}
+	// (The ford up its shores : shallow to the dry ground, the summer dries all of it)
+	if (shore > 0. && shoreFord) {
+		return chunks::Depth::Shallow;
 	}
 	return height >= 0.355 && m_heights->continent(x, y) > 0.6 ? chunks::Depth::Shallow : chunks::Depth::Deep;
 }
@@ -620,6 +626,10 @@ void WorldStreamer::openGenerator() {
 		std::filesystem::create_directories(WorldDirectory());
 		const auto plan = borders::LoadOrFit(WorldDirectory(), infinite);
 		m_borders = plan ? std::make_unique<borders::Borders>(*plan, *seed) : nullptr;
+		// (No village near the moat of an island : the villages of the world written, Generation/InfiniteFiles)
+		if (m_borders != nullptr && !m_borders->plan().isles.empty()) {
+			infinite.setVillageMoat([edges = m_borders.get()](int x, int y, bool& ford) { return edges->moatAt(x, y, ford); });
+		}
 		m_places = dungeon::Places{ infinite, m_borders.get() };
 		for (const auto& peak : m_places.peaks(infinite)) {
 			if (peak) {

@@ -1,4 +1,4 @@
-# The packs of the tests that change the lands (lands5, lands3, isle, isle5) : their Data/World/lands.miniska made from the base's (python3 tests/packs/lands.py)
+# The packs of the tests that change the lands (lands5, lands3, ring4, isle5) : their Data/World/lands.miniska made from the base's (python3 tests/packs/lands.py)
 import ast, json, re, sys
 base = ROOT = __import__('os').path.dirname(__import__('os').path.abspath(__file__)) + '/../..'
 base = None
@@ -52,16 +52,21 @@ def three(v):
     v['AROUND'] = [1, 0, 2]; v['SEA'] = 2; v['HOME'] = 1
 write(ROOT + '/tests/packs/lands5/Data/World/lands.miniska', '# A pack of the tests : five lands (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/lands5), made from the base\'s by tests/packs/lands.py\n', five)
 write(ROOT + '/tests/packs/lands3/Data/World/lands.miniska', '# A pack of the tests : three lands (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/lands3), made from the base\'s by tests/packs/lands.py\n', three)
-# isle : the base's four, the Marees an island off the coast of the Racines (its layout : Data/World/layout.miniska ISLANDS)
-def isle(v):
-    v['AROUND'] = [1, 2, 0]
+# ring4 : the base's four in a ring, the Marees between the Forges and the Racines (as before their island ; its second ring of Etudes)
+def ring4(v):
+    v['AROUND'] = [1, 2, 0, 3]
 # isle5 : the five of lands5, the Brumes an island out in the Beyond
 def isle5(v):
     five(v); v['AROUND'] = [1, 2, 0, 3]
 import os
-for name, change, header, islands in [('isle', isle, 'the base\'s four, the Marees an island off the coast of the Racines', '["marees racines"]'),
+# (The packs of a ring of all their lands : a layout without islands)
+for name in ['lands5', 'lands3']:
+    layout = open(ROOT + '/Data/World/layout.miniska', encoding='utf-8').read()
+    layout = re.sub(r'^ISLANDS = .*$', 'ISLANDS = []: string', layout, flags=re.M)
+    open(ROOT + '/tests/packs/' + name + '/Data/World/layout.miniska', 'w', encoding='utf-8').write('# A pack of the tests : a ring of all its lands, no island, made by tests/packs/lands.py\n' + layout)
+for name, change, header, islands in [('ring4', ring4, 'the base\'s four in a ring, the Marees between the Forges and the Racines', '[]: string'),
                                       ('isle5', isle5, 'five lands, the Brumes an island out in the Beyond', '["brumes beyond"]')]:
     os.makedirs(ROOT + '/tests/packs/' + name + '/Data/World', exist_ok=True)
     write(ROOT + '/tests/packs/' + name + '/Data/World/lands.miniska', '# A pack of the tests : ' + header + ' (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/' + name + '), made from the base\'s by tests/packs/lands.py\n', change)
-    layout = open(ROOT + '/Data/World/layout.miniska', encoding='utf-8').read().replace('ISLANDS = []: string', 'ISLANDS = ' + islands)
+    layout = re.sub(r'^ISLANDS = .*$', 'ISLANDS = ' + islands, open(ROOT + '/Data/World/layout.miniska', encoding='utf-8').read(), flags=re.M)
     open(ROOT + '/tests/packs/' + name + '/Data/World/layout.miniska', 'w', encoding='utf-8').write('# A pack of the tests : ' + header + ', made by tests/packs/lands.py\n' + layout)

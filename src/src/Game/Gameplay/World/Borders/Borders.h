@@ -137,6 +137,11 @@ namespace borders {
 		// The moat of an island at a block : how much of its water there is (0 none, 1 all of it ; its shore between), "ford" : on its ford
 		// (shallow : dried in summer ; else deep, frozen in winter only). The terrain lowered there (worldgen::Infinite::setMoatOf)
 		double moatAt(int x, int y, bool& ford) const;
+		// The ground out of the water at the ends of the ford of an island, on both banks : kept flat (Infinite::setFordWay), no terrace
+		// between the ford and the land around (as beside the roads)
+		bool fordWay(int x, int y) const;
+		// The two ends of the ford of each island, on dry ground : the island's, the coast's (roads from them, Infinite::setFordWay)
+		std::vector<worldgen::Block> fordEnds() const;
 		// A region (of worldgen::Region blocks a side) has some of the water of a moat : never in summer nor winter until a season is chosen
 		bool moatRegion(int rx, int ry) const;
 		// How far from the start the places reach (blocks : the ring, the islands and their moats)
@@ -167,7 +172,7 @@ namespace borders {
 		// An island : the radius of its land at an angle from its middle, the outer edge of its moat ; the coast lies past its moat there
 		double isleAt(std::size_t i, double angle) const;
 		bool coastAt(std::size_t i, double angle) const;
-		// The islands placed on the ring chosen (choose) : the share of land of each, its villages cut
+		// The islands placed on the ring chosen (choose) : the share of land of each ; 100 when one finds no room (a cut, refused)
 		int placeIsles(worldgen::Infinite& world);
 		// The way through of a crossing, as distances (along the border, across it)
 		bool inCrossing(const Crossing& c, int x, int y) const;
@@ -180,7 +185,7 @@ namespace borders {
 	// The first village (by the order of the generator, nearest to the middle of the world first) whose borders are good, from the
 	// first one : a world given by its seed keeps its seed, its start moves (world.setStart ; std::nullopt : none of the Tries, the
 	// start as it was)
-	constexpr int Tries = 8;
+	constexpr int Tries = 14;
 	std::optional<Plan> Fit(worldgen::Infinite& world);
 	// What a plan must give besides good borders (the places of the lands : dungeon::Places, set by dungeon::UsePlacesCheck) : why it is
 	// refused, empty : it is kept ; none set : every plan with good borders

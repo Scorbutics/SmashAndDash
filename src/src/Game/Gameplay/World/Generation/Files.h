@@ -58,7 +58,8 @@ namespace worldgen {
 	// 68 : the peaks : always in winter, their slopes climbed with the crampons, their summit (Levels/peak.miniska)
 	// 67 : the fossils in the faces of the cliffs (Levels/fossil.miniska face : the ability Dig)
 	// 66 : the rare chromis : a few in 100 in the spawns of their biomes, their homes behind the locks (the zone level in the events of the brambles, the boulders)
-	constexpr int WorldVersion = 85;
+	// 92 : the Marees on their island off the coast of the Racines (Data/World/layout.miniska ISLANDS : its moat, its ford ; World/Borders ; no sand across it, World/Dungeon/Ford ; no village near it ; its ford shallow up its shores, flat ground at its ends, its banks dry far in, a road from each of its ends to a village)
+	constexpr int WorldVersion = 92;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

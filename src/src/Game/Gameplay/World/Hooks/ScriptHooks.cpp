@@ -416,6 +416,7 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 			integer("VALLEY_LAND", l.valleyLand);
 			integer("LAND_SHARE", l.landShare);
 			integer("SEA_SHARE", l.seaShare);
+			integer("COAST_SHARE", l.coastShare);
 			// (The islands by the keys of their lands : "<land> <coast>", the coast a land of the ring or "beyond")
 			if (scripts.typeOf(*layout, "ISLANDS")) {
 				const auto keyOf = [&setup](const std::string& key) {
@@ -428,6 +429,7 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 					}
 					return static_cast<int>(found - setup.keys.begin());
 				};
+				l.isles.clear();
 				for (const auto& line : BareScripts::Strings(scripts.value(*layout, "ISLANDS"), "ISLANDS")) {
 					auto words = std::istringstream{ line };
 					auto land = std::string{}, coast = std::string{};

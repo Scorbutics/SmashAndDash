@@ -18,9 +18,14 @@ namespace {
 	constexpr int Step = 16;
 	// A step in the water, for one on the land
 	constexpr int WaterCost = 40;
-	// The caves : a land like the base's Marees (their grotto)
+	// The caves : a land like the base's Marees (their grotto) ; not on an island of the borders (the base's Marees) : its moat is the way, by
+	// its seasons, no sand across it
 	bool IsCave(const std::optional<int> faction) {
-		return faction && *faction < borders::LandCount() && borders::Like(*faction) == 3;
+		if (!faction || *faction >= borders::LandCount() || borders::Like(*faction) != 3) {
+			return false;
+		}
+		const auto& isles = borders::Layout().isles;
+		return std::none_of(isles.begin(), isles.end(), [&](const borders::LayoutSetup::Isle& isle) { return isle.land == *faction; });
 	}
 
 	bool Wet(worldgen::Infinite& infinite, const int x, const int y) {
@@ -60,6 +65,14 @@ bool dungeon::Tower(worldgen::Infinite& infinite, const int rx, const int ry, co
 
 std::optional<dungeon::Ford> dungeon::FindFord(worldgen::Infinite& infinite, const Places& places) {
 	using namespace worldgen;
+	// (No land with a cave : nothing to walk to, no search (the base : its Marees on their island ; the search would go over all its reach, 14 s))
+	auto caves = false;
+	for (auto land = 0; land < borders::LandCount(); land++) {
+		caves = caves || IsCave(land);
+	}
+	if (!caves) {
+		return std::nullopt;
+	}
 	const auto [vi, vj] = infinite.start();
 	const auto* village = infinite.village(vi, vj);
 	const auto from = village != nullptr ? village->v.center : Block{ Center, Center };

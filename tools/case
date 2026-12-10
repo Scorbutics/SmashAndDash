@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """tools/case [<part>[:<seed>]]... [--jobs N] [--seeds N] [--seed-from K] [--shot] [--profile] [--list] [--down] : the cases of tools/cases/*.py, each alone, on its own
 state and its own dice, several at once in warm games (tools/warm.py). <part> : those whose name has it (storm, storm.heart...) ; none : all.
-A case : def name(g, t) in tools/cases/<family>.py ; t.check(what, ok, more) ; its family can have a setup(g, t), played before each.
+A case : def name(g, t) in tools/cases/<family>.py ; t.check(what, ok, more) ; t.skip(why) (not in this world) ; its family can have a setup(g, t), played before each.
 --seeds N : each with N seeds (default 1 : the seed 1 ; a family whose dice change nothing caps it : its SEEDS). --seed-from K : the seeds from
 K (a family with SEEDS m : taken around its m seeds). --down : the warm games stop. A failure replays with <name>:<seed>.
 The longest first (the time each took last : build/case-times.json ; one never played : first), the games end together.
@@ -46,6 +46,11 @@ class Case:
         self.shots = "--shot" in sys.argv
         # The errors the case asks for (t.allow : the game says what it refuses), not a failure
         self.allowed = []
+        # (Not in this world : an Etude of a pack's layout, t.skip(why) ; its setup skips its play)
+        self.skipped = None
+
+    def skip(self, why):
+        self.skipped = why
 
     def check(self, what, ok, more=""):
         if not ok:
@@ -79,7 +84,8 @@ class Case:
             game.eval(f'Dev.reply((Map.scene({dice}): string))')
             if self.setup:
                 self.setup(game, self)
-            self.play(game, self)
+            if self.skipped is None:
+                self.play(game, self)
         except Failure as e:
             self.wrong.append(str(e)[:300])
         except Exception:
@@ -222,6 +228,8 @@ def main():
                     down(game.run)
                     game = warm(game.run, base)
                     print(f"FAIL  {c.name}:{c.seed}  {time.time() - t:.1f} s  {' | '.join(c.wrong)} ; {kept}", flush=True)
+                elif c.skipped is not None:
+                    print(f"skip  {c.name}:{c.seed}  {c.skipped}", flush=True)
                 else:
                     print(f"ok    {c.name}:{c.seed}  {time.time() - t:.1f} s", flush=True)
                 if sadlib.PROFILE is not None:

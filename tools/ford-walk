@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""tools/ford-walk [--run ID] [--save NAME] [--shot] : the islands of a world walked across, in the game (World/Borders, its islands, their moat
+and ford ; SCRIPTING.md "The borders") : for each island of the save's borders, from dry ground 20 blocks into its coast to dry ground 15 blocks
+into the island and back, with Walker.to on the real physics : in its own season (closed), in summer (along its dried ford), in winter (over the
+ice). The terraces, the cliffs, the sea behind a strip of coast are what the labs do not see : this checks them. A run is started when none is
+given (the save save1 by default ; stopped after). About 10 s on a run up, 40 s with its start (Walker.way first ; driven at full speed : a closed way is told at once ; the seasons read again through a room, FORD_ROOM, else the first room of the world). Exit 1 when one is wrong.
+Needs nothing of the cases (no spots) : the borders of the save (<run>/Saves/<save>/World/borders.txt)."""
+import math
+import os
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sadlib  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SPRING, SUMMER, AUTUMN, WINTER = 0, 1, 2, 3
+
+
+def option(name, default=None):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
+
+
+def isles(g, save):
+    lines = open(f"{g.folder}/Saves/{save}/World/borders.txt").read().split("\n")
+    top = next((i for i, line in enumerate(lines) if line.startswith("isles")), None)
+    if top is None:
+        return []
+    out = []
+    for line in lines[top + 1:top + 1 + int(lines[top].split()[1])]:
+        land, x, y, r, ford = line.split()
+        out.append((int(land), (int(x), int(y)), int(r), float(ford)))
+    return out
+
+
+def free(g, x, y):
+    """The nearest block that is dry and free around (x, y)."""
+    for r in range(0, 8):
+        for j in range(-r, r + 1):
+            for i in range(-r, r + 1):
+                if max(abs(i), abs(j)) == r and g.eval(f"Dev.reply((Map.blockFree({x + i}, {y + j}): string) + (Map.blockHasProperty(0, {x + i}, {y + j}, 1): string))") == "truefalse":
+                    return x + i, y + j
+    return x, y
+
+
+def warp(g, x, y):
+    g.warp(f"w_{x // 40}_{y // 40}", x % 40, y % 40)
+    g.wait(300)
+    g.eval('Map.scene(1)\nMap.quiet(true)\nDev.reply("")')
+
+
+def walk(g, x, y):
+    got = ""
+    for _ in range(3):
+        got = g.eval(f"Dev.reply(Walker.to({x}, {y}))", timeout=90)
+        if got == "arrived" or g.eval("Dev.reply((GameDialog.open(): string))") != "true":
+            break
+        g.eval('Dev.reply("")')
+        subprocess.run([f"{ROOT}/external/ska/tools/ska-console", "--run", g.run, "press", "Return", "2"], capture_output=True, timeout=30)
+    return got
+
+
+def main():
+    run, save = option("--run"), option("--save", "save1")
+    started = run is None
+    if started:
+        run = "fordwalk"
+        subprocess.run([f"{ROOT}/tools/sad-run", "down", run], capture_output=True, timeout=60)
+        up = subprocess.run([f"{ROOT}/tools/sad-run", "up", run, "--save", save], capture_output=True, text=True, timeout=200)
+        if up.returncode != 0:
+            sys.exit(f"up failed : {up.stdout[-300:]} {up.stderr[-300:]}")
+    g = sadlib.Game(run)
+    wrong = 0
+    try:
+        g.speed(30)
+        found = isles(g, save)
+        if not found:
+            print("no island in this world")
+        for land, middle, radius, ford in found:
+            at = lambda r: (round(middle[0] + r * math.cos(ford)), round(middle[1] + r * math.sin(ford)))
+            region = at(radius + 13)
+            variable = f"season_{region[0] // 320}_{region[1] // 320}"
+            # (The seasons are read as the chunks are prepared : far away first, then back)
+            rooms = sorted(n for n in os.listdir(f"{g.folder}/Saves/{save}/World") if n.startswith("w_room_"))
+            room = os.environ.get("FORD_ROOM", f"{rooms[0]} 5 5").split()
+            for season, want in ((-1, False), (SUMMER, True), (WINTER, True)):
+                g.set(variable, 0 if season < 0 else season + 1)
+                t0 = time.time()
+                g.warp(room[0], int(room[1]), int(room[2]))
+                warp(g, *at(radius + 26 + 20))
+                coast = free(g, *at(radius + 26 + 20))
+                warp(g, *coast)
+                name = ("summer", "winter")[season == WINTER] if season >= 0 else "its own season"
+                target = free(g, *at(radius - 15))
+                way = g.eval(f"Dev.reply(Walker.way({target[0]}, {target[1]}))", timeout=30)
+                there = walk(g, *target) if way.startswith("way") else way
+                print(f"      {name} : way {way[:40]}, from {coast} to {target}", flush=True)
+                back = walk(g, *coast) if there == "arrived" else "-"
+                ok = (there == "arrived" and back == "arrived") if want else there != "arrived"
+                wrong += 0 if ok else 1
+                print(f"{'ok   ' if ok else 'WRONG'} island {land} at {middle}, {name} : to it {there} ; back {back} ({time.time() - t0:.0f} s)", flush=True)
+                if "--shot" in sys.argv:
+                    print("     ", g.shot(f"ford_{land}_{name.replace(' ', '_')}"))
+    finally:
+        if started:
+            subprocess.run([f"{ROOT}/tools/sad-run", "down", run], capture_output=True, timeout=60)
+    sys.exit(1 if wrong else 0)
+
+
+if __name__ == "__main__":
+    main()

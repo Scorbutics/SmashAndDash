@@ -77,6 +77,15 @@ def _place(g, distance):
     _quiet(g)
 
 
+def _has_etude(g, first, second):
+    """Whether the world has an Etude between two lands (a layout without one : Data/World/etudes.miniska, the base's Marees an island)."""
+    try:
+        _etude(g, first, second)
+        return True
+    except Failure:
+        return False
+
+
 def _etude(g, first, second):
     """The Etude between two lands (the crossing of the borders, tools/cases dam, kiln) : its index, its middle, the stones of their banks."""
     lines = open(f"{g.folder}/Saves/save1/World/borders.txt").read().split("\n")

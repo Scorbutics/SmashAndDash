@@ -8,7 +8,8 @@
 
 # What the generator reads (World/Borders/Lands.h, read once by World/Hooks/ScriptHooks : 3 to 8 lands ; a mistake : the base's four kept, told) :
 # their names in the data (Data/World/biomes.ini land=), the season that opens each (0 spring, 1 summer, 2 autumn, 3 winter : two may share
-# one ; then a season may open none), the lands around the valley turning (neighbours meet at an Etude : Data/World/etudes.miniska), the sea land
+# one ; then a season may open none), the lands around the valley turning (neighbours meet at an Etude : Data/World/etudes.miniska ; a land
+# not in it is an island : Data/World/layout.miniska ISLANDS, the base's Marees off the coast of the Racines), the sea land
 # (-1 none : mostly water, opened by its season where the water dries), the land whose masterpiece stands in the valley (the dungeon of the
 # start), the base faction each borrows what this pack does not give it (0 to 3 : its dungeons, abilities, Croquis, starters...)
 KEYS = ["pinceaux", "racines", "marees"]

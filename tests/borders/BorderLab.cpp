@@ -174,7 +174,21 @@ namespace {
 		const auto fitted = std::chrono::steady_clock::now();
 		r.accepted = true;
 		const auto b = Borders{ world, plan->village };
-		const auto g = Make(b, &world);
+		auto g = Make(b, &world);
+		// (The sand the generator lays so that a cave is walked to (World/Dungeon/Ford) : across a moat, the moat crossed in any season)
+		if (!b.plan().isles.empty()) {
+			const auto places = dungeon::Places{ world, &b };
+			if (const auto ford = dungeon::FindFord(world, places)) {
+				for (const auto key : ford->sand) {
+					// (worldgen::Key : x in the high half, y in the low one)
+					const auto x = static_cast<int>(static_cast<std::uint32_t>(key >> 32)), y = static_cast<int>(static_cast<std::uint32_t>(key & 0xffffffffU));
+					const auto i = (x - g.sx + Reach) / Step, j = (y - g.sy + Reach) / Step;
+					if (i >= 0 && j >= 0 && i < Side && j < Side) {
+						g.moat[static_cast<std::size_t>(j) * Side + i] = 0;
+					}
+				}
+			}
+		}
 		auto problems = std::string{};
 		// The plan as the game reads it back (borders.txt) : the same land everywhere
 		{
@@ -278,6 +292,11 @@ namespace {
 			const auto& isle = plan->isles[i];
 			const auto coast = Layout().isles[i].coast;
 			const auto tints = coast == static_cast<int>(Beyond()) ? AllTints() : TintOf(LandOf(coast));
+			// (Neither frozen nor dried : not reached, whatever lies across its moat (the sand to a cave, World/Dungeon/Ford))
+			if (Flood(b, g, tints, false, nullptr, -1, 0)[static_cast<std::size_t>(isle.land)] > 0) {
+				r.leak = true;
+				problems += std::string{ " LEAK onto the island " } + Name(isle.land) + " in its own seasons";
+			}
 			for (const auto moats : { 1, 2 }) {
 				const auto got = Flood(b, g, tints, false, nullptr, -1, moats);
 				if (got[static_cast<std::size_t>(isle.land)] == 0) {
@@ -728,13 +747,14 @@ int main(int argc, char** argv) {
 	}
 	if (mode == "terrain" && argc >= 7) {
 		// The ground of each block of a window, the moats of the islands lowered as the game makes them : ~ water, , sand, . land, # paper
-		// (the island's land in capitals : M), w f the moat and its ford where it is water
+		// (the island's land in capitals : M), w f the moat and its ford where it is water, = a road, + the flat ground at the ends of a ford
 		auto world = worldgen::Infinite{ std::atoll(argv[2]) };
 		const auto plan = Fit(world);
 		const auto b = plan ? Borders{ *plan, world.seed() } : Borders{ world };
 		auto lowered = worldgen::Infinite{ world.seed() };
 		lowered.setStart(b.plan().village);
 		lowered.setLandMoat([&b](int x, int y, bool& ford) { return b.moatAt(x, y, ford); });
+		lowered.setFordWay([&b](int x, int y) { return b.fordWay(x, y); }, b.fordEnds());
 		const auto x0 = std::atoi(argv[3]), y0 = std::atoi(argv[4]), w = std::atoi(argv[5]), h = std::atoi(argv[6]);
 		for (auto y = y0; y < y0 + h; y++) {
 			auto line = std::string{};
@@ -743,7 +763,7 @@ int main(int argc, char** argv) {
 				const auto height = lowered.height(x, y);
 				auto ford = false;
 				const auto moat = b.moatAt(x, y, ford) >= 1.;
-				line += l == PaperLand() ? '#' : height < 0.40 ? (moat ? (ford ? 'f' : 'w') : '~') : height < 0.425 ? ',' : '.';
+				line += l == PaperLand() ? '#' : height < 0.40 ? (moat ? (ford ? 'f' : 'w') : '~') : lowered.onRoad(x, y) ? '=' : b.fordWay(x, y) ? '+' : height < 0.425 ? ',' : '.';
 			}
 			std::printf("%s\n", line.c_str());
 		}

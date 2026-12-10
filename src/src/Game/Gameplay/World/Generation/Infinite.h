@@ -130,7 +130,12 @@ namespace worldgen {
 		// The moats of the islands of the borders (World/Borders moatAt, the game only) : how much of a block is their water (0 .. 1, its shore
 		// between), "ford" its shallow ford ; the land lowered there, under the water. Before anything is asked of the world
 		using LandMoat = std::function<double(int x, int y, bool& ford)>;
-		void setLandMoat(LandMoat moat) { m_landMoat = std::move(moat); m_base.clear(); m_villages.clear(); m_roads.clear(); m_cellRoads.clear(); m_nearest.clear(); }
+		void setLandMoat(LandMoat moat) { m_villageMoat = moat; m_landMoat = std::move(moat); m_base.clear(); m_villages.clear(); m_roads.clear(); m_cellRoads.clear(); m_nearest.clear(); }
+		// (The ground at the ends of the ford of an island : flat, as beside a road ; a road from each of its ends to the nearest village
+		// on its side (none across water) : the ford walked to whatever the terraces)
+		void setFordWay(std::function<bool(int, int)> way, std::vector<Block> ends) { m_fordWay = std::move(way); m_fordEnds = std::move(ends); m_fordRoads.reset(); m_cellRoads.clear(); }
+		// (Only no village near a moat, the land as it is : the world the places and the game read, the same villages as the world written)
+		void setVillageMoat(LandMoat moat) { m_villageMoat = std::move(moat); m_villages.clear(); m_roads.clear(); m_cellRoads.clear(); m_nearest.clear(); }
 		// The blocks of water that are sand (World/Dungeon/Ford : the game only)
 		void setFord(std::unordered_set<std::uint64_t> blocks) { m_ford = std::move(blocks); }
 
@@ -154,6 +159,8 @@ namespace worldgen {
 		const std::unordered_set<std::uint64_t>& roadsOfCell(int i, int j);
 		bool onRoad(int x, int y);
 		bool nearRoad(int x, int y, int limit = 2);
+		// A road from a block to the nearest village reached over the land (the ends of a ford : World/Borders) ; none : no village reached
+		std::optional<std::vector<Block>> roadToVillage(Block end, const std::function<bool(int, int)>& blocked, const std::function<bool(const Block&)>& villageOk);
 
 		// The level of the zone of a chunk (its wild chromis) : 2 .. 100
 		int zoneLevel(int cx, int cy);
@@ -206,7 +213,13 @@ namespace worldgen {
 		std::map<Cell2, std::optional<Block>> m_moat;
 		Peaks m_peaks;
 		LandOf m_lands;
+		bool nearMoat(int x, int y) const;
 		LandMoat m_landMoat;
+		LandMoat m_villageMoat;
+		std::function<bool(int, int)> m_fordWay;
+		std::vector<Block> m_fordEnds;
+		std::optional<std::unordered_set<std::uint64_t>> m_fordRoads;
+		const std::unordered_set<std::uint64_t>& fordRoads();
 		std::map<Cell2, std::optional<Peak>> m_peak;
 		std::optional<Pond> m_lake;
 		std::optional<Cell2> m_start;

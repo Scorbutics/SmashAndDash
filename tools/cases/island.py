@@ -2,7 +2,7 @@
 the herbarium (the Racines and the Pinceaux : vines over a ravine in spring, a raft of leaves in autumn), the amphora (the Marees and the
 Forges : its water drained in summer, ice over a chasm in winter). Closed ; the season of the first land, across its half to the crest ; there
 the season of the other one, across : done (open for good, the stroke of the two lands), and back."""
-from caselib import _etude, _etude_end, _free, _num, _quiet, _scene, _stone, _use, _walk, _warp
+from caselib import _etude, _has_etude, _etude_end, _free, _num, _quiet, _scene, _stone, _use, _walk, _warp
 
 
 def _go(g, t, x, y):
@@ -22,6 +22,8 @@ SEEDS = 1
 
 
 def _cross(g, t, first, second, seasons, stroke):
+    if not _has_etude(g, first, second):
+        return t.skip(f"no Etude between {first} and {second} in this world")
     _scene(g, t.seed, quiet=True)
     k, middle, near, far = _etude(g, first, second)
     for name in (f"passage_{k}", f"etude_{k}", f"etude_{k}_fini", f"etude_{k}_depuis"):

@@ -491,6 +491,23 @@ worldgen::Sea worldgen::Infinite::ocean(int x, int y) {
 
 // ---------------------------------------------------------------- the villages
 
+// (A village levels the ground around it : near the moat of an island it would fill it)
+bool worldgen::Infinite::nearMoat(int x, int y) const {
+	if (!m_villageMoat) {
+		return false;
+	}
+	auto ford = false;
+	for (const auto r : { 0, 20, 40, 60 }) {
+		for (auto m = 0; m < (r == 0 ? 1 : 12); m++) {
+			const auto a = m * 2. * 3.141592653589793 / 12.;
+			if (m_villageMoat(x + static_cast<int>(std::lround(r * std::cos(a))), y + static_cast<int>(std::lround(r * std::sin(a))), ford) > 0.) {
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 std::optional<std::pair<worldgen::Block, worldgen::Kind>> worldgen::Infinite::site(int i, int j) {
 	const auto cs = CellSeed(m_seed, i, j);
 	if (H01(cs, 0, 77) >= VillageChance) {
@@ -504,6 +521,9 @@ std::optional<std::pair<worldgen::Block, worldgen::Kind>> worldgen::Infinite::si
 		const auto y = j * VillageCell + VillageMargin + t / VillageTries * span + static_cast<int>(H01(cs, 2 * t + 2, 77) * span);
 		const auto r = relief(x, y);
 		if (continent(x, y) < VillageLand || r > 0.55 || landHeight(x, y) < 0.45) {
+			continue;
+		}
+		if (nearMoat(x, y)) {
 			continue;
 		}
 		const auto b = baseBiome(x, y);
@@ -775,7 +795,82 @@ const std::unordered_set<std::uint64_t>& worldgen::Infinite::roadsOfCell(int i, 
 			}
 		}
 	}
+	for (const auto key : fordRoads()) {
+		const auto x = static_cast<int>(static_cast<std::uint32_t>(key >> 32)), y = static_cast<int>(static_cast<std::uint32_t>(key & 0xffffffffU));
+		if (x0 <= x && x <= x1 && y0 <= y && y <= y1) {
+			out.insert(key);
+		}
+	}
 	return m_cellRoads.emplace(Cell2{ i, j }, std::move(out)).first->second;
+}
+
+// A road from a block to the nearest village the A* reaches over the land, as a road between two villages goes ("blocked" : blocks it
+// does not cross ; "villageOk" : the villages it may go to) : its blocks, none if no village is reached
+std::optional<std::vector<worldgen::Block>> worldgen::Infinite::roadToVillage(const Block end, const std::function<bool(int, int)>& blocked,
+	const std::function<bool(const Block&)>& villageOk) {
+	constexpr auto Cells = 3, Tries = 4;
+	const auto ci = FloorDiv(end.first, VillageCell), cj = FloorDiv(end.second, VillageCell);
+	auto near = std::vector<std::pair<long long, Block>>{};
+	for (auto j = cj - Cells; j <= cj + Cells; j++) {
+		for (auto i = ci - Cells; i <= ci + Cells; i++) {
+			if (const auto* v = village(i, j); v != nullptr && (!villageOk || villageOk(v->v.center))) {
+				const auto dx = static_cast<long long>(v->v.center.first - end.first), dy = static_cast<long long>(v->v.center.second - end.second);
+				near.emplace_back(dx * dx + dy * dy, v->v.center);
+			}
+		}
+	}
+	std::sort(near.begin(), near.end());
+	for (auto n = 0u; n < near.size() && n < static_cast<unsigned>(Tries); n++) {
+		const auto goal = near[n].second;
+		const auto box = std::array<int, 4>{ std::min(end.first, goal.first) - RoadMargin, std::min(end.second, goal.second) - RoadMargin,
+			std::max(end.first, goal.first) + RoadMargin, std::max(end.second, goal.second) + RoadMargin };
+		auto memo = std::unordered_map<std::uint64_t, double>{};
+		const auto cost = [&](int x, int y) {
+			const auto key = Key(x, y);
+			if (const auto found = memo.find(key); found != memo.end()) {
+				return found->second;
+			}
+			auto c = -1.0;
+			if (box[0] <= x && x <= box[2] && box[1] <= y && y <= box[3] && height(x, y) >= 0.41 && !(blocked && blocked(x, y))) {
+				const auto* o = villageOf(x, y);
+				const auto inside = o != nullptr && (o->v.footprint.count({ x, y }) > 0 || o->v.pond.count({ x, y }) > 0);
+				c = inside ? -1.0 : 1.0 + 10.0 * relief(x, y) + 3.0 * Fbm(x / 6.0, y / 6.0, m_seed + 500, 2);
+			}
+			memo.emplace(key, c);
+			return c;
+		};
+		if (const auto path = AStar(cost, end, goal)) {
+			auto out = std::vector<Block>{};
+			for (auto k = 0u; k < path->size(); k++) {
+				const auto [x, y] = (*path)[k];
+				out.push_back({ x, y });
+				const auto [nx, ny] = (*path)[std::min<std::size_t>(k + 1, path->size() - 1)];
+				const auto side = nx == x ? Block{ x + 1, y } : Block{ x, y + 1 };
+				if (cost(side.first, side.second) >= 0.0) {
+					out.push_back(side);
+				}
+			}
+			return out;
+		}
+	}
+	return std::nullopt;
+}
+
+// The roads of the fords of the islands : from each of their ends to a village (on the land : no road across the moat)
+const std::unordered_set<std::uint64_t>& worldgen::Infinite::fordRoads() {
+	if (m_fordRoads) {
+		return *m_fordRoads;
+	}
+	auto out = std::unordered_set<std::uint64_t>{};
+	for (const auto& end : m_fordEnds) {
+		if (const auto road = roadToVillage(end, nullptr, nullptr)) {
+			for (const auto& [x, y] : *road) {
+				out.insert(Key(x, y));
+			}
+		}
+	}
+	m_fordRoads = std::move(out);
+	return *m_fordRoads;
 }
 
 bool worldgen::Infinite::onRoad(int x, int y) {
@@ -906,7 +1001,7 @@ worldgen::Cell worldgen::Infinite::classify(int x, int y) {
 			return { Ground::Grass, 0 };
 		}
 	}
-	if (nearRoad(x, y)) {
+	if (nearRoad(x, y) || (m_fordWay && m_fordWay(x, y))) {
 		return { Ground::Grass, 0 };
 	}
 	const auto a = relief(x, y) * continent(x, y);
