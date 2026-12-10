@@ -323,6 +323,14 @@ dungeonTheme = function(name: string) : string do return themeValue(name) end
 themeText = function(theme: string, key: string) : string do return themeValue(theme + "." + key) end
 # The land of a dungeon : as the game (dungeon::LandOfKind), the one set for it first (setTheme("land." + name, "<land>")), else that of its
 # kind w_<kind>_...
+# The coast of an island : the one set for it first (setTheme("coast.<land>", "<coast>")), else none (the base's ring)
+coast = function(land: int) : int do
+	set = themeValue("coast." + (land: string))
+	if set != ""
+		return (set: int)
+	end
+	return -1
+end
 dungeonLand = function(name: string) : int do
 	set = themeValue("land." + name)
 	if set != ""

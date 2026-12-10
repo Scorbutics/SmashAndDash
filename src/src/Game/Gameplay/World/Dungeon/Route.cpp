@@ -66,6 +66,23 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 		}
 		route.goals.push_back(goal);
 	}
+	// The islands : across their moat from their coast, its water frozen or its ford dried by a seed of season (the heart of a dungeon in
+	// peace gives one : any masterpiece done before)
+	for (std::size_t i = 0; i < plan.isles.size() && i < borders::Layout().isles.size(); i++) {
+		const auto land = plan.isles[i].land;
+		auto goal = Goal{};
+		goal.id = "moat_" + std::to_string(static_cast<int>(land));
+		goal.words = std::string{ "the moat of the " } + LandName(land);
+		goal.from = { borders::LandOf(borders::Layout().isles[i].coast) };
+		for (auto l = 0; l < borders::LandCount(); l++) {
+			if (borders::LandOf(l) != land) {
+				goal.after.push_back("masterpiece_" + std::to_string(l));
+			}
+		}
+		goal.atLeast = 1;
+		goal.opens = { land };
+		route.goals.push_back(goal);
+	}
 	// The first Croquis, in the valley (it teaches the run)
 	route.goals.push_back(Goal{ "croquis_0", "the first Croquis", { borders::Valley() } });
 	for (auto l = 0; l < borders::LandCount(); l++) {
@@ -103,7 +120,7 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 
 route::Walk route::Solve(const Route& route, const int faction) {
 	auto walk = Walk{};
-	walk.tints = borders::TintOf(borders::LandOf(faction));
+	walk.tints = borders::StartTint(faction);
 	auto places = std::set<Land>{ borders::Valley() };
 	auto done = std::set<std::string>{};
 	const auto ready = [&](const Goal& goal) {

@@ -19,3 +19,18 @@ ROTATIONS = 48
 VALLEY_LAND = 60
 LAND_SHARE = 30
 SEA_SHARE = 10
+
+# The lands set apart, islands off a coast (not in AROUND) : "<land> <coast>", the coast a land of the ring (the island faces it past its
+# outer edge, reaching into it : its moat is the shore) or "beyond" (out there, DISTANCE blocks at least past the ring). Their moat : deep
+# water around them (ice in winter), a ford of shallow water where both its banks are dry ground, the nearest to the side of the start (dry
+# in summer) ; its regions never in summer nor
+# winter until a season is chosen there (a seed of season). The base : none
+ISLANDS = []: string
+# The radii of an island's land tried, how wide its moat, its ford, how far it reaches into the ring (blocks)
+ISLAND_RADII = [120, 140, 160]
+MOAT = 26
+FORD = 6
+DIP = 70
+DISTANCE = 160
+# The least land of an island (percents, not water)
+ISLAND_LAND = 55

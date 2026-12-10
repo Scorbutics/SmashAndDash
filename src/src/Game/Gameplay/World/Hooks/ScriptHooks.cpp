@@ -416,6 +416,33 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 			integer("VALLEY_LAND", l.valleyLand);
 			integer("LAND_SHARE", l.landShare);
 			integer("SEA_SHARE", l.seaShare);
+			// (The islands by the keys of their lands : "<land> <coast>", the coast a land of the ring or "beyond")
+			if (scripts.typeOf(*layout, "ISLANDS")) {
+				const auto keyOf = [&setup](const std::string& key) {
+					if (key == "beyond") {
+						return static_cast<int>(setup.keys.size()) + 1;
+					}
+					const auto found = std::find(setup.keys.begin(), setup.keys.end(), key);
+					if (found == setup.keys.end()) {
+						throw std::runtime_error{ "ISLANDS : no land \"" + key + "\" in KEYS" };
+					}
+					return static_cast<int>(found - setup.keys.begin());
+				};
+				for (const auto& line : BareScripts::Strings(scripts.value(*layout, "ISLANDS"), "ISLANDS")) {
+					auto words = std::istringstream{ line };
+					auto land = std::string{}, coast = std::string{};
+					if (!(words >> land >> coast)) {
+						throw std::runtime_error{ "ISLANDS : \"" + line + "\" is not \"<land> <coast>\"" };
+					}
+					l.isles.push_back({ keyOf(land), keyOf(coast) });
+				}
+			}
+			ints("ISLAND_RADII", l.isleRadii);
+			integer("MOAT", l.moat);
+			integer("FORD", l.ford);
+			integer("DIP", l.dip);
+			integer("DISTANCE", l.distance);
+			integer("ISLAND_LAND", l.isleLand);
 		}
 		errors = borders::SetLandSetup(std::move(setup));
 	} catch (const std::exception& e) {

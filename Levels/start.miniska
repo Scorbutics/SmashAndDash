@@ -363,8 +363,8 @@ wake = function(faction: int, species: int) : bool do
 	end
 	Carnet.claim(Chosen + (faction: string))
 	# Its tint : the season that opens the way into the land of that faction (World/Borders : Pinceaux autumn, Racines spring, Forges
-	# winter, Marees summer ; Levels/crossing.miniska)
-	Carnet.claim("teinte_" + (Land.season(faction): string))
+	# winter, Marees summer ; Levels/crossing.miniska) ; an island's, the way to its coast
+	Carnet.claim("teinte_" + (Land.startSeason(faction): string))
 	Audio.jingle("tint")
 	Carnet.claim(LESSONS[0])
 	Character.give("brush")

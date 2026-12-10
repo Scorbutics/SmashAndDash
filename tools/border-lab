@@ -2,6 +2,7 @@
 # tools/border-lab : the borders of the painted world (World/Borders, without the game ; ctest -R sad_borders)
 #   draw <seed> [out.png] [tints]   a picture of the start of a world (2 blocks a pixel ; tints : the bits of the seasons, what they reach lit)
 #   check <first> <last> [jobs]     each world : its plan, what can be reached with no tint, each one, all of them (only the paper stops)
+#   terrain <seed> x y w h          the ground of each block (~ water , sand . land # paper, w f the moat of an island and its ford), the moats lowered as in the game
 #   hash <first> <last> [jobs]      the fingerprint of each world's borders (its plan, the place and paper of every block) : before and after a change that must change nothing, diff
 #   leak <seed> [out.png]           the picture with no tint : all that is lit beyond the valley is a leak
 #   sites <seed>                    the dungeons of a world, by kind and by land (the regions that have one, with land)

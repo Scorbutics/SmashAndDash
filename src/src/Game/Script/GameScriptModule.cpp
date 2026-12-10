@@ -788,6 +788,15 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		const auto kind = first == std::string::npos ? std::string{} : id.substr(first + 1, second == std::string::npos ? std::string::npos : second - first - 1);
 		return static_cast<ska::Integer>(landmark ? dungeon::LandOfKind(kind, *landmark) : -1);
 	});
+	Bind(m_builder, "coast", [](const ska::Integer land) {
+		// (An island of the layout : the land of the ring it faces, the Beyond's number out there ; -1 a land of the ring)
+		for (const auto& isle : borders::Layout().isles) {
+			if (isle.land == land) {
+				return static_cast<ska::Integer>(isle.coast);
+			}
+		}
+		return ska::Integer{ -1 };
+	});
 	Bind(m_builder, "themeText", [](const std::string& theme, const std::string& key) {
 		auto in = ska::Assets::stream("./Data/Dungeons/" + theme + ".ini");
 		auto line = std::string{};

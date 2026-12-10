@@ -1366,7 +1366,7 @@ int WorldState::paintLand(const int land) {
 	const auto target = static_cast<borders::Land>(land);
 	const auto& plan = edges->plan();
 	// (The lands lie between the valley and the outer line, wavy : within it and some more, around the start)
-	const auto reach = plan.outer * 3 / 2 + 120;
+	const auto reach = std::max(plan.outer * 3 / 2, edges->reach()) + 120;
 	constexpr auto Chunk = units::ChunkBlocks;
 	const auto from = std::chrono::steady_clock::now();
 	auto cells = 0;

@@ -110,13 +110,14 @@ dungeon::CroquisPlan dungeon::CroquisPlanOf(const int id) {
 }
 
 int dungeon::CroquisTeaches(const int land) {
-	const auto n = borders::LandCount();
+	const auto n = borders::RingCount();
 	for (auto k = 0; k < n; k++) {
 		if (static_cast<int>(borders::Around(k)) == land) {
 			return borders::SeasonOf(borders::Around((k + 1) % n));
 		}
 	}
-	return -1;
+	// (An island : its own season, the one the ring may not give)
+	return borders::SeasonOf(borders::LandOf(land));
 }
 
 dungeon::Floor dungeon::CroquisRoom(const int id, const std::string& outMap, const int outX, const int outY) {

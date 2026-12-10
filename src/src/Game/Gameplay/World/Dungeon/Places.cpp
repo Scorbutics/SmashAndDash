@@ -17,6 +17,27 @@ namespace {
 	constexpr double AwayFromPaper = 6.;
 }
 
+namespace {
+	// How far the lands reach from the start (blocks) : the ring (the base's : its outer radius), the islands past it
+	int Far(const borders::Borders& b) {
+		return b.plan().isles.empty() ? b.plan().outer : b.reach();
+	}
+	// Open ground : out of the sea and of the moat of an island
+	bool Open(worldgen::Infinite& plain, const borders::Borders& b, const int x, const int y) {
+		auto ford = false;
+		return plain.ocean(x, y) == worldgen::Sea::None && (b.plan().isles.empty() || b.moatAt(x, y, ford) <= 0.);
+	}
+	// The island of a land, none
+	const borders::Plan::Isle* IsleOf(const borders::Plan& plan, const borders::Land land) {
+		for (const auto& isle : plan.isles) {
+			if (isle.land == land) {
+				return &isle;
+			}
+		}
+		return nullptr;
+	}
+}
+
 bool dungeon::Places::inside(const int rx, const int ry) const {
 	return m_borders != nullptr && m_borders->landAt(rx * RegionSide + RegionSide / 2, ry * RegionSide + RegionSide / 2) != borders::Beyond();
 }
@@ -29,7 +50,7 @@ dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borde
 	const auto [sx, sy] = plan.start;
 	const auto home = worldgen::RegionOf(sx, sy);
 	m_home = { home.first, home.second };
-	const auto reach = plan.outer / RegionSide + 2;
+	const auto reach = Far(*borders) / RegionSide + 2;
 	// Each land but the home land (the base's Racines : the Tree of the valley is their masterpiece) : the region with the most of that land on
 	// dry ground (100 points over it : in the land, out of the sea ; 4 at least, the Marees are islands : its entrance stands there,
 	// Places::stands), the nearest to the start between two as good ; a region each
@@ -49,7 +70,7 @@ dungeon::Places::Places(worldgen::Infinite& plain, const borders::Borders* borde
 				for (auto i = 0; i < 100; i++) {
 					const auto x = rx * RegionSide + 16 + 32 * (i % 10), y = ry * RegionSide + 16 + 32 * (i / 10);
 					// (Where an entrance may stand : InfiniteFiles keeps them AwayFromPaper of the paper)
-					ours += borders->landAt(x, y) == land && plain.ocean(x, y) == worldgen::Sea::None && borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper ? 1 : 0;
+					ours += borders->landAt(x, y) == land && Open(plain, *borders, x, y) && borders->paperAt(x + 0.5, y + 0.5) < -AwayFromPaper ? 1 : 0;
 				}
 				if (ours < 4) {
 					continue;
@@ -177,7 +198,7 @@ const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::
 	constexpr auto Step = 8;
 	// (Away from the paper as a Croquis : out of the way of its band and its crossings)
 	constexpr auto Away = 12.;
-	const auto reach = plan.outer + 120;
+	const auto reach = Far(*m_borders) + 120;
 	const auto wrap = [](double a) { return std::remainder(a, 6.283185307179586); };
 	for (auto l = 0; l < borders::LandCount(); l++) {
 		const auto land = borders::LandOf(l);
@@ -195,7 +216,7 @@ const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::
 				my += std::sin(a);
 				all.emplace_back(a, r);
 				const auto region = worldgen::RegionOf(x, y);
-				if (region != home && m_masterpieces.count({ region.first, region.second }) == 0 && plain.ocean(x, y) == worldgen::Sea::None
+				if (region != home && m_masterpieces.count({ region.first, region.second }) == 0 && Open(plain, *m_borders, x, y)
 					&& m_borders->paperAt(x + 0.5, y + 0.5) < -Away) {
 					dry.emplace_back(x, y);
 				}
@@ -211,6 +232,38 @@ const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::
 			high = std::max(high, wrap(a - middle));
 		}
 		const auto radius = (plan.valley + plan.outer) / 2.;
+		// (An island : its two on it, either side of its middle ; their theme the coast's, out in the Beyond its own)
+		if (const auto* isle = IsleOf(plan, land)) {
+			const auto toward = std::atan2(static_cast<double>(sy - isle->middle.second), static_cast<double>(sx - isle->middle.first));
+			// (Their themes : the land of its coast, the next one around the ring ; out in the Beyond, the first two of the ring)
+			const auto index = static_cast<std::size_t>(isle - plan.isles.data());
+			const auto coast = index < borders::Layout().isles.size() ? borders::Layout().isles[index].coast : -1;
+			auto at = 0;
+			for (auto k = 0; k < borders::RingCount(); k++) {
+				at = static_cast<int>(borders::Around(k)) == coast ? k : at;
+			}
+			const auto themes = std::array<int, 2>{ static_cast<int>(borders::Around(at)), static_cast<int>(borders::Around((at + 1) % borders::RingCount())) };
+			auto chosen = std::array<std::optional<Small>, 2>{};
+			for (std::size_t i = 0; i < 2; i++) {
+				const auto a = toward + (i == 0 ? 1.2 : -1.2);
+				const auto tx = isle->middle.first + isle->radius * 0.5 * std::cos(a), ty = isle->middle.second + isle->radius * 0.5 * std::sin(a);
+				auto best = std::optional<std::pair<double, worldgen::Block>>{};
+				for (const auto& b : dry) {
+					if (i == 1 && chosen[0] && std::hypot(b.first - chosen[0]->entrance.first, b.second - chosen[0]->entrance.second) < 80.) {
+						continue;
+					}
+					const auto d = std::hypot(b.first - tx, b.second - ty);
+					if (!best || d < best->first) {
+						best = std::pair{ d, b };
+					}
+				}
+				if (best) {
+					chosen[i] = Small{ best->second, themes[i] };
+				}
+			}
+			(*m_smalls)[static_cast<std::size_t>(l)] = chosen;
+			continue;
+		}
 		// The neighbour on each side : the land past its paper there
 		const auto neighbour = [&](double side) {
 			for (auto out = borders::Paper + 4.; out < borders::Paper + 60.; out += 4.) {
@@ -269,7 +322,7 @@ const std::array<std::array<std::optional<worldgen::Block>, dungeon::Places::Neu
 	const auto& smalls = this->smalls(plain);
 	constexpr auto Step = 8;
 	constexpr auto Away = 12.;
-	const auto reach = plan.outer + 120;
+	const auto reach = Far(*m_borders) + 120;
 	for (auto l = 0; l < borders::LandCount(); l++) {
 		const auto land = borders::LandOf(l);
 		auto mx = 0., my = 0.;
@@ -286,7 +339,7 @@ const std::array<std::array<std::optional<worldgen::Block>, dungeon::Places::Neu
 				const auto nearSmall = std::any_of(smalls[static_cast<std::size_t>(l)].begin(), smalls[static_cast<std::size_t>(l)].end(), [x = x, y = y](const std::optional<Small>& s) {
 					return s && std::hypot(s->entrance.first - x, s->entrance.second - y) < 60.;
 				});
-				if (region != home && m_masterpieces.count({ region.first, region.second }) == 0 && !nearSmall && plain.ocean(x, y) == worldgen::Sea::None
+				if (region != home && m_masterpieces.count({ region.first, region.second }) == 0 && !nearSmall && Open(plain, *m_borders, x, y)
 					&& m_borders->paperAt(x + 0.5, y + 0.5) < -Away) {
 					dry.emplace_back(x, y);
 				}
@@ -310,6 +363,14 @@ const std::array<std::array<std::optional<worldgen::Block>, dungeon::Places::Neu
 		{
 			const auto a = middle + 0.35, r = plan.valley + (plan.outer - plan.valley) * 0.8;
 			targets[2] = { sx + r * std::cos(a), sy + r * std::sin(a) };
+		}
+		// (An island : the outpost on the side of its coast, the camp in its middle, the third across it)
+		if (const auto* isle = IsleOf(plan, land)) {
+			const auto toward = std::atan2(static_cast<double>(sy - isle->middle.second), static_cast<double>(sx - isle->middle.first));
+			const auto mx = static_cast<double>(isle->middle.first), my = static_cast<double>(isle->middle.second), r = isle->radius * 0.6;
+			targets[0] = { mx + r * std::cos(toward), my + r * std::sin(toward) };
+			targets[1] = { mx, my };
+			targets[2] = { mx + r * std::cos(toward + 2.4), my + r * std::sin(toward + 2.4) };
 		}
 		auto& chosen = (*m_neutrals)[static_cast<std::size_t>(l)];
 		for (std::size_t k = 0; k < Neutrals; k++) {
@@ -405,7 +466,7 @@ const std::array<std::optional<worldgen::Block>, borders::MaxLands>& dungeon::Pl
 	const auto [sx, sy] = plan.start;
 	const auto home = worldgen::RegionOf(sx, sy);
 	constexpr auto Step = 8;
-	const auto reach = plan.outer + 120;
+	const auto reach = Far(*m_borders) + 120;
 	for (auto l = 0; l < borders::LandCount(); l++) {
 		const auto land = borders::LandOf(l);
 		auto best = std::optional<std::pair<double, worldgen::Block>>{};
@@ -416,7 +477,7 @@ const std::array<std::optional<worldgen::Block>, borders::MaxLands>& dungeon::Pl
 				}
 				const auto r = worldgen::RegionOf(x, y);
 				const auto region = std::make_pair(r.first, r.second);
-				if (r == home || m_masterpieces.count(region) > 0 || plain.ocean(x, y) != worldgen::Sea::None
+				if (r == home || m_masterpieces.count(region) > 0 || !Open(plain, *m_borders, x, y)
 					|| m_borders->paperAt(x + 0.5, y + 0.5) > -20.) {
 					continue;
 				}

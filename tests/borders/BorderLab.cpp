@@ -39,15 +39,18 @@
 namespace {
 	using namespace borders;
 	// The grid of the flood : a cell each Step blocks, out to Reach blocks from the start
+	// (Wider when the layout has islands : off a coast, out in the Beyond ; set in main)
 	constexpr int Step = 2;
-	constexpr int Reach = 740;
-	constexpr int Side = 2 * Reach / Step + 1;
+	int Reach = 740;
+	int Side = 2 * Reach / Step + 1;
 	// What a cell is : its land (Land), or a crossing (Crossing + its index)
 	constexpr std::uint8_t CrossingCell = 32;
 
 	struct Grid {
 		std::vector<std::uint8_t> cell;
 		std::vector<std::uint8_t> dry;
+		// The water of the moats of the islands : 1 deep (crossed frozen only), 2 its ford (crossed dried too)
+		std::vector<std::uint8_t> moat;
 		int sx = 0, sy = 0;
 		int x(int i) const { return sx - Reach + i * Step; }
 		int y(int j) const { return sy - Reach + j * Step; }
@@ -58,6 +61,7 @@ namespace {
 		g.sx = b.plan().start.first;
 		g.sy = b.plan().start.second;
 		g.cell.assign(static_cast<std::size_t>(Side) * Side, 0);
+		g.moat.assign(g.cell.size(), 0);
 		if (world != nullptr) {
 			g.dry.assign(g.cell.size(), 0);
 		}
@@ -68,6 +72,10 @@ namespace {
 				const auto c = land == PaperLand() ? b.crossingAt(x, y) : -1;
 				const auto k = static_cast<std::size_t>(j) * Side + i;
 				g.cell[k] = c >= 0 ? static_cast<std::uint8_t>(CrossingCell + c) : static_cast<std::uint8_t>(land);
+				if (!b.plan().isles.empty()) {
+					auto ford = false;
+					g.moat[k] = b.moatAt(x, y, ford) >= 1. ? (ford ? 2 : 1) : 0;
+				}
 				// (The ground : the valley walked, the picture)
 				if (world != nullptr && (land == Valley() || drawn)) {
 					g.dry[k] = world->ocean(x, y) == worldgen::Sea::None && world->height(x, y) >= 0.40 ? 1 : 0;
@@ -79,11 +87,15 @@ namespace {
 
 	// The cells reached from the start with these tints ; "dryOnly" : on the land only (the valley walked, before any chromis)
 	// ("broken" : that crossing needs no tint, as a mistake would : the check must see it)
-	std::vector<int> Flood(const Borders& b, const Grid& g, const int tints, const bool dryOnly, std::vector<int>* from = nullptr, const int broken = -1) {
+	// ("moats" : the water of the moats crossed, 0 never, 1 frozen (all of it), 2 its ford dried)
+	std::vector<int> Flood(const Borders& b, const Grid& g, const int tints, const bool dryOnly, std::vector<int>* from = nullptr, const int broken = -1, const int moats = 0) {
 		auto seen = std::vector<int>(g.cell.size(), -2);
 		const auto open = [&](const std::size_t k) {
 			const auto c = g.cell[k];
 			if (dryOnly && g.dry[k] == 0) {
+				return false;
+			}
+			if (g.moat[k] != 0 && !(moats == 1 || (moats == 2 && g.moat[k] == 2))) {
 				return false;
 			}
 			if (c >= CrossingCell) {
@@ -153,7 +165,9 @@ namespace {
 		char buffer[1024];
 		if (!plan) {
 			const auto first = Borders{ world };
-			std::snprintf(buffer, sizeof buffer, "%lld refused : %s", static_cast<long long>(seed), first.plan().refused.c_str());
+			// (Good borders whose places did not fit : what lacked room, at the first start)
+			const auto why = first.plan().refused.empty() ? dungeon::PlacesMissing(first.plan(), world) : first.plan().refused;
+			std::snprintf(buffer, sizeof buffer, "%lld refused : %s", static_cast<long long>(seed), why.c_str());
 			r.line = buffer;
 			return r;
 		}
@@ -224,9 +238,15 @@ namespace {
 		// One tint : the valley and its land (those of its season : two may share one)
 		for (auto k = 0; k < LandCount(); k++) {
 			const auto land = LandOf(k);
-			const auto got = Flood(b, g, TintOf(land), false);
+			auto path = std::vector<int>{};
+			const auto got = Flood(b, g, TintOf(land), false, &path);
 			for (auto o = 0; o < LandCount(); o++) {
-				const auto same = SeasonOf(LandOf(o)) == SeasonOf(land);
+				// (An island : across its moat only, never by a tint)
+				auto isle = false;
+				for (const auto& i : plan->isles) {
+					isle = isle || static_cast<int>(i.land) == o;
+				}
+				const auto same = !isle && SeasonOf(LandOf(o)) == SeasonOf(land);
 				if (same && got[static_cast<std::size_t>(o)] == 0) {
 					r.unreached = true;
 					problems += std::string{ " " } + Name(LandOf(o)) + " unreached with its tint";
@@ -234,6 +254,17 @@ namespace {
 				if (!same && got[static_cast<std::size_t>(o)] > 0) {
 					r.leak = true;
 					problems += std::string{ " LEAK into " } + Name(LandOf(o)) + " with the tint of " + Name(land);
+					// (Where : the way in, its last cells out of that land)
+					for (auto k = 0u; k < g.cell.size(); k++) {
+						if (path[k] != -2 && g.cell[k] == o) {
+							auto at = static_cast<int>(k);
+							for (auto back = 0; back < 400 && path[static_cast<std::size_t>(at)] >= 0 && g.cell[static_cast<std::size_t>(at)] == o; back++) {
+								at = path[static_cast<std::size_t>(at)];
+							}
+							problems += " (by " + std::to_string(g.x(at % Side)) + "," + std::to_string(g.y(at / Side)) + ")";
+							break;
+						}
+					}
 				}
 			}
 			if (got[static_cast<std::size_t>(Beyond())] > 0) {
@@ -241,8 +272,26 @@ namespace {
 				problems += std::string{ " LEAK beyond with the tint of " } + Name(land);
 			}
 		}
+		// An island : from its coast across its moat, frozen or at its ford dried (the tint of the coast ; the Beyond : all of them), nothing
+		// else
+		for (auto i = std::size_t{ 0 }; i < plan->isles.size(); i++) {
+			const auto& isle = plan->isles[i];
+			const auto coast = Layout().isles[i].coast;
+			const auto tints = coast == static_cast<int>(Beyond()) ? AllTints() : TintOf(LandOf(coast));
+			for (const auto moats : { 1, 2 }) {
+				const auto got = Flood(b, g, tints, false, nullptr, -1, moats);
+				if (got[static_cast<std::size_t>(isle.land)] == 0) {
+					r.unreached = true;
+					problems += std::string{ " " } + Name(isle.land) + (moats == 1 ? " unreached across its moat frozen" : " unreached across its ford");
+				}
+				if (coast != static_cast<int>(Beyond()) && got[static_cast<std::size_t>(Beyond())] > 0) {
+					r.leak = true;
+					problems += std::string{ " LEAK beyond from the island " } + Name(isle.land);
+				}
+			}
+		}
 		// All of them : everything (and back : the ways are both ways)
-		const auto all = Flood(b, g, AllTints(), false);
+		const auto all = Flood(b, g, AllTints(), false, nullptr, -1, 1);
 		for (auto n = 0; n <= LandCount() + 1; n++) {
 			const auto l = LandOf(n);
 			if (l != Valley() && all[static_cast<std::size_t>(n)] == 0) {
@@ -265,9 +314,18 @@ namespace {
 		const auto ms = [](auto a, auto b) { return static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count()); };
 		// (The lands around the valley : the first letter of each, its share of land, its villages)
 		auto lands = std::string{};
-		for (auto k = 0; k < LandCount(); k++) {
+		for (auto k = 0; k < RingCount(); k++) {
 			const auto l = static_cast<std::size_t>(Around(k));
 			lands += (lands.empty() ? "" : " ") + Name(Around(k)).substr(0, 1) + std::to_string(plan->land[l]) + "%/" + std::to_string(plan->villages[l]) + "v";
+		}
+		for (const auto& isle : plan->isles) {
+			const auto l = static_cast<std::size_t>(isle.land);
+			// (Its middle, the middle of its ford)
+			const auto toward = isle.ford;
+			const auto ford = isle.radius + Layout().moat / 2.;
+			lands += " island " + Name(isle.land).substr(0, 1) + std::to_string(plan->land[l]) + "%/" + std::to_string(plan->villages[l]) + "v r" + std::to_string(isle.radius)
+				+ " at " + std::to_string(isle.middle.first) + "," + std::to_string(isle.middle.second) + " ford " + std::to_string(isle.middle.first + static_cast<int>(std::lround(ford * std::cos(toward))))
+				+ "," + std::to_string(isle.middle.second + static_cast<int>(std::lround(ford * std::sin(toward))));
 		}
 		std::snprintf(buffer, sizeof buffer, "%lld ok start+%d valley %d (land %d%%, walked %d%%, %d villages) outer %d lands %s crossings %zu (roads %d, out of the valley %d) fit %lld ms (last start : shape %lld, crossings %lld) check %lld ms%s",
 			static_cast<long long>(seed), plan->moved, plan->valley, plan->valleyLand, walkedShare, plan->valleyVillages, plan->outer, lands.c_str(),
@@ -325,6 +383,9 @@ namespace {
 					}
 					const auto striped = second < 4 && crossing.tints != 15 && ((i + j) / 2) % 2 == 1;
 					colour = crossing.tints == 15 ? std::array<std::uint8_t, 3>{ 40, 40, 40 } : Seasons[static_cast<std::size_t>(striped ? second : season)];
+				} else if (g.moat[k] != 0) {
+					// (The moat of an island : deep, its ford lighter)
+					colour = g.moat[k] == 2 ? std::array<std::uint8_t, 3>{ 120, 200, 240 } : std::array<std::uint8_t, 3>{ 30, 70, 160 };
 				} else {
 					colour = Colour(static_cast<Land>(c), g.dry[k] != 0);
 				}
@@ -387,7 +448,8 @@ namespace {
 			mix(c);
 		}
 		const auto planHash = h;
-		constexpr auto Reach = 760;
+		// (The base's : 760 ; wider for islands)
+		const auto Reach = std::max(760, b.reach() + 40);
 		const auto [sx, sy] = plan->start;
 		for (auto y = sy - Reach; y <= sy + Reach; y++) {
 			for (auto x = sx - Reach; x <= sx + Reach; x++) {
@@ -634,6 +696,10 @@ int main(int argc, char** argv) {
 	if (std::getenv("SAD_PACKS") != nullptr && mode != "test") {
 		worldgen::UseBiomes("./Data/World/biomes.ini");
 	}
+	if (!Layout().isles.empty()) {
+		Reach = 1500;
+		Side = 2 * Reach / Step + 1;
+	}
 	if ((mode == "check" || mode == "test") && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
 		return Checks(std::atoll(argv[2]), std::atoll(argv[3]), jobs, mode == "test");
@@ -643,7 +709,7 @@ int main(int argc, char** argv) {
 		return Fingerprints(std::atoll(argv[2]), std::atoll(argv[3]), jobs);
 	}
 	if (mode == "land" && argc >= 7) {
-		// The land of each block of a window : # paper, = a crossing, . the valley, R F P M the lands, ~ beyond (as walls.miniska prints them)
+		// The land of each block of a window : # paper, = a crossing, . the valley, R F P M the lands, ~ beyond, w the moat of an island, f its ford (as walls.miniska prints them)
 		auto world = worldgen::Infinite{ std::atoll(argv[2]) };
 		const auto plan = Fit(world);
 		const auto b = plan ? Borders{ *plan, world.seed() } : Borders{ world };
@@ -652,7 +718,32 @@ int main(int argc, char** argv) {
 			auto line = std::string{};
 			for (auto x = x0; x < x0 + w; x++) {
 				const auto l = b.landAt(x, y);
-				line += b.crossingAt(x, y) >= 0 ? '=' : l == PaperLand() ? '#' : l == Valley() ? '.' : l == Beyond() ? '~' : Name(l)[0];
+				auto ford = false;
+				const auto water = b.moatAt(x, y, ford) >= 1.;
+				line += b.crossingAt(x, y) >= 0 ? '=' : l == PaperLand() ? '#' : water ? (ford ? 'f' : 'w') : l == Valley() ? '.' : l == Beyond() ? '~' : Name(l)[0];
+			}
+			std::printf("%s\n", line.c_str());
+		}
+		return 0;
+	}
+	if (mode == "terrain" && argc >= 7) {
+		// The ground of each block of a window, the moats of the islands lowered as the game makes them : ~ water, , sand, . land, # paper
+		// (the island's land in capitals : M), w f the moat and its ford where it is water
+		auto world = worldgen::Infinite{ std::atoll(argv[2]) };
+		const auto plan = Fit(world);
+		const auto b = plan ? Borders{ *plan, world.seed() } : Borders{ world };
+		auto lowered = worldgen::Infinite{ world.seed() };
+		lowered.setStart(b.plan().village);
+		lowered.setLandMoat([&b](int x, int y, bool& ford) { return b.moatAt(x, y, ford); });
+		const auto x0 = std::atoi(argv[3]), y0 = std::atoi(argv[4]), w = std::atoi(argv[5]), h = std::atoi(argv[6]);
+		for (auto y = y0; y < y0 + h; y++) {
+			auto line = std::string{};
+			for (auto x = x0; x < x0 + w; x++) {
+				const auto l = b.landAt(x, y);
+				const auto height = lowered.height(x, y);
+				auto ford = false;
+				const auto moat = b.moatAt(x, y, ford) >= 1.;
+				line += l == PaperLand() ? '#' : height < 0.40 ? (moat ? (ford ? 'f' : 'w') : '~') : height < 0.425 ? ',' : '.';
 			}
 			std::printf("%s\n", line.c_str());
 		}

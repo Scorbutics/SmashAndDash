@@ -166,7 +166,10 @@ chunks::Season WorldStreamer::regionSeason(const int rx, const int ry) const {
 	if (m_places.lakeRegion() == std::make_pair(rx, ry)) {
 		natural = chunks::Season::Winter;
 	}
-	// (The region of a cave : its moat is water until a season is chosen there)
+	// (The region of a cave, of the moat of an island : its moat is water until a season is chosen there)
+	if ((natural == chunks::Season::Summer || natural == chunks::Season::Winter) && m_borders != nullptr && m_borders->moatRegion(rx, ry)) {
+		natural = natural == chunks::Season::Summer ? chunks::Season::Spring : chunks::Season::Autumn;
+	}
 	if (m_heights != nullptr && (natural == chunks::Season::Summer || natural == chunks::Season::Winter) && dungeon::CaveRegion(*m_heights, m_places, rx, ry)) {
 		natural = natural == chunks::Season::Summer ? chunks::Season::Spring : chunks::Season::Autumn;
 	}
@@ -427,6 +430,16 @@ chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
 			return d <= lake->island * lake->island + lake->island ? chunks::Depth::Land : chunks::Depth::Shallow;
 		}
 	}
+	// (The moat of an island : deep, its ford shallow, whatever the terrain ; its shores lowered as the generator does, Infinite::landHeight)
+	auto shore = -1.;
+	if (m_borders != nullptr && !m_borders->plan().isles.empty()) {
+		auto ford = false;
+		const auto water = m_borders->moatAt(x, y, ford);
+		if (water >= 1.) {
+			return ford ? chunks::Depth::Shallow : chunks::Depth::Deep;
+		}
+		shore = water;
+	}
 	auto moat = m_moats.find(region);
 	if (moat == m_moats.end()) {
 		auto in = ska::Assets::stream(WorldDirectory() + dungeon::MoatFile(region.first, region.second));
@@ -439,7 +452,11 @@ chunks::Depth WorldStreamer::depthAt(const int x, const int y) {
 			return d <= dungeon::MoatIsland * dungeon::MoatIsland + dungeon::MoatIsland ? chunks::Depth::Land : chunks::Depth::Shallow;
 		}
 	}
-	const auto height = m_heights->landHeight(x, y);
+	auto height = m_heights->landHeight(x, y);
+	if (shore > 0.) {
+		const auto w = worldgen::Smooth(shore);
+		height = std::min(height, height * (1. - w) + 0.30 * w);
+	}
 	if (height >= 0.40) {
 		return chunks::Depth::Land;
 	}

@@ -41,14 +41,24 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 			}
 		}
 	}
-	if (sized(setup.around, "AROUND")) {
+	{
 		auto sorted = setup.around;
-		std::sort(sorted.begin(), sorted.end());
-		for (auto k = 0; k < n; k++) {
-			if (sorted[static_cast<std::size_t>(k)] != k) {
-				errors.push_back("AROUND : each land once (0 to " + std::to_string(n - 1) + ")");
-				break;
+		for (const auto& isle : setup.layout.isles) {
+			sorted.push_back(isle.land);
+			if (isle.coast != n + 1 && std::find(setup.around.begin(), setup.around.end(), isle.coast) == setup.around.end()) {
+				errors.push_back("ISLANDS : the coast of an island is a land of the ring (AROUND) or the Beyond, not " + std::to_string(isle.coast));
 			}
+		}
+		std::sort(sorted.begin(), sorted.end());
+		auto once = static_cast<int>(sorted.size()) == n;
+		for (auto k = 0; once && k < n; k++) {
+			once = sorted[static_cast<std::size_t>(k)] == k;
+		}
+		if (!once) {
+			errors.push_back("AROUND and the ISLANDS of the layout : each land once (0 to " + std::to_string(n - 1) + ")");
+		}
+		if (setup.around.size() < 2) {
+			errors.push_back("AROUND : the ring has 2 lands at least");
 		}
 	}
 	if (sized(setup.like, "LIKE")) {
@@ -80,6 +90,9 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 	if (!l.valleys.empty() && !l.outers.empty()
 		&& *std::min_element(l.outers.begin(), l.outers.end()) - *std::max_element(l.valleys.begin(), l.valleys.end()) < l.ringLeast) {
 		errors.push_back("RING : each outer radius at least RING_LEAST (" + std::to_string(l.ringLeast) + ") past each radius of the VALLEY");
+	}
+	if (!l.isles.empty() && (l.isleRadii.empty() || l.moat < 4 || l.ford < 0 || l.ford * 2 > l.moat * 4 || l.dip < l.moat)) {
+		errors.push_back("ISLAND_RADII : at least one ; MOAT at least 4 ; FORD from 0 ; DIP at least the MOAT");
 	}
 	if (l.rotations < 1 || l.valleyWave < 0. || l.outerWave < 0. || l.rayWave < 0. || l.valleyLeast < 0 || l.ringLeast < 0) {
 		errors.push_back("ROTATIONS at least 1, the waves and the least sizes not below 0");

@@ -17,7 +17,7 @@ namespace {
 	constexpr double Quarter = Pi / 2.;
 	// The angle between two rays (the base's four : a quarter)
 	double Sector() {
-		return 2. * Pi / borders::LandCount();
+		return 2. * Pi / borders::RingCount();
 	}
 	// The shapes tried, how far their lines wave, what makes a world good : the layout (Data/World/layout.miniska, borders::Layout)
 	// The grid the shares of land are counted on (blocks)
@@ -105,7 +105,7 @@ int borders::Borders::bend() {
 			}
 		}
 		if (v.r > valleyAt(v.a) && v.r < outerAt(v.a)) {
-			for (auto k = 0; k < LandCount(); k++) {
+			for (auto k = 0; k < RingCount(); k++) {
 				const auto d = Signed(v.a - rayAt(k, v.r));
 				const auto across = v.r * std::sin(d);
 				if (std::abs(d) < Quarter && std::abs(across) < keep) {
@@ -168,6 +168,36 @@ borders::Land borders::Borders::landAt(const int x, const int y) const {
 			}
 		}
 	}
+	// (An island : its land, its moat ; the paper around it but on its coast)
+	constexpr auto Edge = Paper / 2.;
+	for (auto i = std::size_t{ 0 }; i < m_plan.isles.size(); i++) {
+		const auto& isle = m_plan.isles[i];
+		const auto dx = static_cast<double>(x - isle.middle.first), dy = static_cast<double>(y - isle.middle.second);
+		const auto bound = isle.radius * 1.1 + Layout().moat + Edge + 1.;
+		if (std::abs(dx) > bound || std::abs(dy) > bound) {
+			continue;
+		}
+		const auto d = std::sqrt(dx * dx + dy * dy);
+		const auto a = std::atan2(dy, dx);
+		const auto edge = isleAt(i, a) + Layout().moat;
+		if (d >= edge + Edge) {
+			continue;
+		}
+		if (!coastAt(i, a)) {
+			return d > edge - Edge ? PaperLand() : isle.land;
+		}
+		// (On its coast the moat ends where its water does : the middle of the block, as moatAt)
+		if (std::hypot(dx + 0.5, dy + 0.5) <= isleAt(i, std::atan2(dy + 0.5, dx + 0.5)) + Layout().moat) {
+			return isle.land;
+		}
+		// (The coast of a land of the ring : its outer edge reaches the moat, the Beyond past it behind the paper)
+		const auto r = ringAt(x, y);
+		return r == Beyond() && static_cast<int>(Beyond()) != Layout().isles[i].coast ? PaperLand() : r;
+	}
+	return ringAt(x, y);
+}
+
+borders::Land borders::Borders::ringAt(const int x, const int y) const {
 	const auto dx = static_cast<double>(x - m_plan.start.first), dy = static_cast<double>(y - m_plan.start.second);
 	const auto r = std::sqrt(dx * dx + dy * dy);
 	const auto a = std::atan2(dy, dx);
@@ -188,7 +218,7 @@ borders::Land borders::Borders::landAt(const int x, const int y) const {
 	}
 	auto sector = 0;
 	auto least = 10.;
-	for (auto k = 0; k < LandCount(); k++) {
+	for (auto k = 0; k < RingCount(); k++) {
 		const auto d = Signed(a - rayAt(k, r));
 		if (std::abs(d) < Quarter && r * std::abs(std::sin(d)) < Half) {
 			return PaperLand();
@@ -202,8 +232,7 @@ borders::Land borders::Borders::landAt(const int x, const int y) const {
 	return Around(sector);
 }
 
-double borders::Borders::paperAt(const double x, const double y, const bool crossings) const {
-	// (The blocks are named by their corner : landAt(x, y) looks at the corner, so does this)
+double borders::Borders::ringPaperAt(const double x, const double y) const {
 	const auto dx = x - m_plan.start.first, dy = y - m_plan.start.second;
 	const auto r = std::sqrt(dx * dx + dy * dy);
 	const auto a = std::atan2(dy, dx);
@@ -214,12 +243,101 @@ double borders::Borders::paperAt(const double x, const double y, const bool cros
 		const auto o = r - outerAt(a);
 		in = std::max(in, Half - std::abs(o));
 		if (o < 0.) {
-			for (auto k = 0; k < LandCount(); k++) {
+			for (auto k = 0; k < RingCount(); k++) {
 				const auto d = Signed(a - rayAt(k, r));
 				if (std::abs(d) < Quarter) {
 					in = std::max(in, Half - r * std::abs(std::sin(d)));
 				}
 			}
+		}
+	}
+	return in;
+}
+
+double borders::Borders::isleAt(const std::size_t i, const double angle) const {
+	const auto radius = static_cast<double>(m_plan.isles[i].radius);
+	return radius + 0.08 * radius * Circular(angle, 2., m_seed + 3200 + static_cast<std::int64_t>(i));
+}
+
+bool borders::Borders::coastAt(const std::size_t i, const double angle) const {
+	const auto& isle = m_plan.isles[i];
+	const auto past = isleAt(i, angle) + Layout().moat + Paper / 2. + 2.;
+	const auto x = isle.middle.first + static_cast<int>(std::lround(past * std::cos(angle)));
+	const auto y = isle.middle.second + static_cast<int>(std::lround(past * std::sin(angle)));
+	return i < Layout().isles.size() && static_cast<int>(ringAt(x, y)) == Layout().isles[i].coast;
+}
+
+double borders::Borders::moatAt(const int x, const int y, bool& ford) const {
+	// (Its shore : the land goes down to the water over a few blocks, on both sides)
+	constexpr auto Shore = 6.;
+	ford = false;
+	for (auto i = std::size_t{ 0 }; i < m_plan.isles.size(); i++) {
+		const auto& isle = m_plan.isles[i];
+		const auto dx = x + 0.5 - isle.middle.first, dy = y + 0.5 - isle.middle.second;
+		const auto bound = isle.radius * 1.1 + Layout().moat + Shore + 1.;
+		if (std::abs(dx) > bound || std::abs(dy) > bound) {
+			continue;
+		}
+		const auto d = std::sqrt(dx * dx + dy * dy);
+		const auto a = std::atan2(dy, dx);
+		const auto land = isleAt(i, a);
+		const auto edge = land + Layout().moat;
+		const auto water = d < land ? 1. - (land - d) / Shore : d > edge ? 1. - (d - edge) / Shore : 1.;
+		if (water <= 0.) {
+			continue;
+		}
+		// (The ford : across the moat, where its banks are dry)
+		ford = std::abs(Signed(a - isle.ford)) * d <= Layout().ford / 2.;
+		return water;
+	}
+	return 0.;
+}
+
+bool borders::Borders::moatRegion(const int rx, const int ry) const {
+	for (const auto& isle : m_plan.isles) {
+		const auto x0 = static_cast<double>(rx * worldgen::Region), y0 = static_cast<double>(ry * worldgen::Region);
+		const auto x1 = x0 + worldgen::Region, y1 = y0 + worldgen::Region;
+		const auto mx = static_cast<double>(isle.middle.first), my = static_cast<double>(isle.middle.second);
+		const auto near = std::hypot(std::clamp(mx, x0, x1) - mx, std::clamp(my, y0, y1) - my);
+		const auto far = std::hypot(std::max(std::abs(mx - x0), std::abs(mx - x1)), std::max(std::abs(my - y0), std::abs(my - y1)));
+		if (near <= isle.radius * 1.08 + Layout().moat + 8. && far >= isle.radius * 0.92 - 8.) {
+			return true;
+		}
+	}
+	return false;
+}
+
+int borders::Borders::reach() const {
+	auto most = m_plan.outer + Layout().outerWave;
+	for (const auto& isle : m_plan.isles) {
+		most = std::max(most, std::hypot(isle.middle.first - m_plan.start.first, isle.middle.second - m_plan.start.second) + isle.radius * 1.08 + Layout().moat);
+	}
+	return static_cast<int>(std::ceil(most));
+}
+
+double borders::Borders::paperAt(const double x, const double y, const bool crossings) const {
+	// (The blocks are named by their corner : landAt(x, y) looks at the corner, so does this)
+	constexpr auto Half = Paper / 2.;
+	auto in = ringPaperAt(x, y);
+	// (An island : its moat out of the paper of the ring, the paper around it but on its coast)
+	for (auto i = std::size_t{ 0 }; i < m_plan.isles.size(); i++) {
+		const auto& isle = m_plan.isles[i];
+		const auto dx = x - isle.middle.first, dy = y - isle.middle.second;
+		const auto bound = isle.radius * 1.1 + Layout().moat + Paper + 2.;
+		if (std::abs(dx) > bound || std::abs(dy) > bound) {
+			continue;
+		}
+		const auto d = std::sqrt(dx * dx + dy * dy);
+		const auto a = std::atan2(dy, dx);
+		const auto edge = isleAt(i, a) + Layout().moat;
+		const auto coast = coastAt(i, a);
+		if (d < edge) {
+			in = coast ? d - edge - 1. : Half - (edge - d);
+		} else if (coast) {
+			const auto bx = static_cast<int>(std::floor(x)), by = static_cast<int>(std::floor(y));
+			in = d < edge + Half && ringAt(bx, by) == Beyond() && static_cast<int>(Beyond()) != Layout().isles[i].coast ? std::max(in, 0.5) : in;
+		} else {
+			in = std::max(in, Half - (d - edge));
 		}
 	}
 	for (const auto& c : m_plan.crossings) {
@@ -333,7 +451,7 @@ worldgen::Block borders::Borders::etudeSpot(const int k, const double u, const d
 
 bool borders::Borders::addIslands(worldgen::Infinite& world) {
 	// (Four lands only : the two pairs that do not touch ; more lands, their Etudes are between neighbours only ; three all touch)
-	if (LandCount() != 4) {
+	if (RingCount() != 4) {
 		return false;
 	}
 	for (const auto& c : m_plan.crossings) {
@@ -465,6 +583,151 @@ bool borders::Borders::mayStand(const int x, const int y, const int tints) const
 	return landAt(x, y) != PaperLand();
 }
 
+int borders::Borders::placeIsles(worldgen::Infinite& world) {
+	const auto& layout = Layout();
+	m_plan.isles.clear();
+	constexpr auto Half = Paper / 2.;
+	const auto [sx, sy] = m_plan.start;
+	auto cut = 0;
+	for (auto i = std::size_t{ 0 }; i < layout.isles.size(); i++) {
+		const auto& want = layout.isles[i];
+		const auto beyond = want.coast == static_cast<int>(Beyond());
+		auto k = -1;
+		for (auto kk = 0; kk < RingCount(); kk++) {
+			k = static_cast<int>(Around(kk)) == want.coast ? kk : k;
+		}
+		// The angles tried : across the sector of its coast, all around for the Beyond
+		const auto from = beyond ? 0. : rayAt(k, m_plan.outer);
+		const auto to = beyond ? 2. * Pi : rayAt((k + 1) % RingCount(), m_plan.outer) + (k + 1 == RingCount() ? 2. * Pi : 0.);
+		struct Best {
+			double score;
+			Plan::Isle isle;
+			int share, cut;
+		};
+		auto best = std::optional<Best>{};
+		constexpr auto Steps = 24;
+		for (const auto radius : layout.isleRadii) {
+			const auto zone = radius * 1.08 + layout.moat;
+			for (auto n = 0; n < Steps; n++) {
+				const auto a = from + (to - from) * (n + 0.5) / Steps;
+				const auto rc = beyond ? outerAt(a) + Paper + layout.distance + zone : outerAt(a) + zone - layout.dip;
+				const auto middle = Block{ sx + static_cast<int>(std::lround(rc * std::cos(a))), sy + static_cast<int>(std::lround(rc * std::sin(a))) };
+				// Around it : the sector of its coast (away from its rays and from the valley), or the Beyond ; away from the islands placed
+				auto fits = true;
+				for (auto m = 0; m < 48 && fits; m++) {
+					const auto b = m * 2. * Pi / 48.;
+					const auto rr = zone + Half + 2.;
+					const auto px = middle.first + rr * std::cos(b), py = middle.second + rr * std::sin(b);
+					const auto r = std::hypot(px - sx, py - sy), ap = std::atan2(py - sy, px - sx);
+					if (r < outerAt(ap) + Half + 2.) {
+						if (beyond || r < valleyAt(ap) + Paper + 20.) {
+							fits = false;
+							break;
+						}
+						auto sector = 0;
+						auto least = 10.;
+						for (auto kk = 0; kk < RingCount(); kk++) {
+							const auto d = Signed(ap - rayAt(kk, r));
+							if (std::abs(d) < Quarter && r * std::abs(std::sin(d)) < Half + CrossingWidth * 2.) {
+								fits = false;
+							}
+							const auto after = Wrap(d);
+							if (after < least) {
+								least = after;
+								sector = kk;
+							}
+						}
+						fits = fits && sector == k;
+					}
+					for (const auto& placed : m_plan.isles) {
+						fits = fits && std::hypot(px - placed.middle.first, py - placed.middle.second) > placed.radius * 1.08 + layout.moat + Paper * 2.;
+					}
+				}
+				if (!fits) {
+					continue;
+				}
+				// Its land dry ; the villages in it or away from its moat
+				auto dry = 0, all = 0;
+				const auto inner = radius * 0.92;
+				for (auto y = -radius; y <= radius; y += Sample) {
+					for (auto x = -radius; x <= radius; x += Sample) {
+						if (x * x + y * y < inner * inner) {
+							all++;
+							dry += Dry(world, middle.first + x, middle.second + y) ? 1 : 0;
+						}
+					}
+				}
+				auto inside = 0, cuts = 0;
+				for (const auto& v : m_villages) {
+					const auto d = std::hypot(v.center.first - middle.first, v.center.second - middle.second);
+					if (d + v.size < inner - 8.) {
+						inside++;
+					} else if (d - v.size < zone + Half + VillageMargin + 6.) {
+						cuts++;
+					}
+				}
+				const auto share = all == 0 ? 0 : 100 * dry / all;
+				if (share < layout.isleLand) {
+					continue;
+				}
+				// Its ford : on its coast, both its banks dry (the island's, the coast's), the nearest to the side of the start
+				m_plan.isles.push_back(Plan::Isle{ LandOf(want.land), middle, radius, 0. });
+				const auto toward = std::atan2(static_cast<double>(sy - middle.second), static_cast<double>(sx - middle.first));
+				auto ford = std::optional<double>{};
+				for (auto m = 0; m <= 64 && !ford; m++) {
+					const auto f = toward + (m % 2 == 0 ? 1. : -1.) * ((m + 1) / 2) * 2. * Pi / 64.;
+					if (!coastAt(i, f)) {
+						continue;
+					}
+					const auto land = isleAt(i, f), edge = land + layout.moat;
+					// (All of it in one region : a seed of summer dries all of it)
+					const auto point = [&](const double r, const double b) {
+						return Block{ middle.first + static_cast<int>(std::lround(r * std::cos(b))), middle.second + static_cast<int>(std::lround(r * std::sin(b))) };
+					};
+					auto one = true;
+					const auto regionOf = [](const Block& b) { return std::make_pair(worldgen::FloorDiv(b.first, worldgen::Region), worldgen::FloorDiv(b.second, worldgen::Region)); };
+					const auto region = regionOf(point(land, f));
+					for (const auto r : { land - 2., edge + 2. }) {
+						for (const auto side : { -1., 1. }) {
+							const auto b = point(r, f + side * (layout.ford / 2. + 1.) / r);
+							one = one && regionOf(b) == region;
+						}
+					}
+					if (!one) {
+						continue;
+					}
+					auto banks = true;
+					for (const auto r : { land - 12., land - 6., edge + 6., edge + 12. }) {
+						for (const auto side : { -1., 0., 1. }) {
+							const auto b = f + side * layout.ford / 2. / r;
+							banks = banks && Dry(world, middle.first + static_cast<int>(std::lround(r * std::cos(b))), middle.second + static_cast<int>(std::lround(r * std::sin(b))));
+						}
+					}
+					if (banks) {
+						ford = f;
+					}
+				}
+				m_plan.isles.pop_back();
+				if (!ford) {
+					continue;
+				}
+				const auto score = 3. * std::min(share, 60) - 1000. * cuts - 300. * (inside == 0 ? 1 : 0) - std::abs(n - Steps / 2) * 0.5;
+				if (!best || score > best->score) {
+					best = Best{ score, Plan::Isle{ LandOf(want.land), middle, radius, Wrap(*ford) }, share, cuts };
+				}
+			}
+		}
+		if (!best) {
+			// (No room : refused, the next islands not placed)
+			return cut + 100;
+		}
+		m_plan.isles.push_back(best->isle);
+		m_plan.land[static_cast<std::size_t>(want.land)] = best->share;
+		cut += best->cut;
+	}
+	return cut;
+}
+
 void borders::Borders::choose(worldgen::Infinite& world) {
 	struct Point {
 		double r, a, valleyWave, outerWave;
@@ -483,7 +746,7 @@ void borders::Borders::choose(worldgen::Infinite& world) {
 			auto p = Point{ r, std::atan2(static_cast<double>(y), static_cast<double>(x)), 0., 0., {}, Dry(world, m_plan.start.first + x, m_plan.start.second + y) };
 			p.valleyWave = layout.valleyWave * Circular(p.a, 2.5, m_seed + 3100);
 			p.outerWave = layout.outerWave * Circular(p.a, 3.5, m_seed + 3101);
-			for (auto k = 0; k < LandCount(); k++) {
+			for (auto k = 0; k < RingCount(); k++) {
 				p.rays[static_cast<std::size_t>(k)] = k * Sector() + layout.rayWave * (2. * worldgen::ValueNoise(r / 110., k * 7.31, m_seed + 3110) - 1.);
 			}
 			points.push_back(p);
@@ -519,7 +782,7 @@ void borders::Borders::choose(worldgen::Infinite& world) {
 		int valleyLand;
 	};
 	auto tried = std::vector<Tried>{};
-	const auto lands = LandCount();
+	const auto lands = RingCount();
 	// (The sector of the sea land : its share of land wanted lower ; -1 none)
 	auto seaSector = -1;
 	for (auto k = 0; k < lands; k++) {
@@ -573,7 +836,10 @@ void borders::Borders::choose(worldgen::Infinite& world) {
 		m_plan.outer = t.outer;
 		m_plan.rotation = t.turn * 2. * Pi / layout.rotations;
 		m_plan.cut = bend();
-		for (auto k = 0; k < LandCount(); k++) {
+		if (!Layout().isles.empty()) {
+			m_plan.cut += placeIsles(world);
+		}
+		for (auto k = 0; k < RingCount(); k++) {
 			m_plan.land[static_cast<std::size_t>(Around(k))] = t.land[static_cast<std::size_t>(k)];
 		}
 		m_plan.valleyLand = t.valleyLand;
@@ -657,11 +923,19 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 	};
 
 	const auto sectorAngles = [&](const int k, const double r) {
-		return std::make_pair(rayAt(k, r), rayAt((k + 1) % LandCount(), r) + (k + 1 == LandCount() ? 2. * Pi : 0.));
+		return std::make_pair(rayAt(k, r), rayAt((k + 1) % RingCount(), r) + (k + 1 == RingCount() ? 2. * Pi : 0.));
+	};
+	const auto nearIsle = [this](const Block& b) {
+		for (const auto& isle : m_plan.isles) {
+			if (std::hypot(b.first - isle.middle.first, b.second - isle.middle.second) < isle.radius * 1.08 + Layout().moat + Paper + CrossingWidth * 2.) {
+				return true;
+			}
+		}
+		return false;
 	};
 	m_plan.crossings.clear();
 	auto refuse = std::string{};
-	for (auto k = 0; k < LandCount() && crossings; k++) {
+	for (auto k = 0; k < RingCount() && crossings; k++) {
 		const auto land = Around(k);
 		const auto tint = TintOf(land);
 		// The valley to the land : along the edge of the valley, inside the sector, away from its rays
@@ -674,6 +948,10 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 			for (auto n = 0; n <= Steps; n++) {
 				const auto a = from + margin + (to - from - 2. * margin) * n / Steps;
 				const auto edge = line == 0 ? valleyAt(a) : outerAt(a);
+				// (Never across the moat of an island)
+				if (line == 1 && nearIsle(at(edge, a))) {
+					continue;
+				}
 				// (The stones beside the way, never in it : on the bank, just past the side of the way through)
 				const auto aside = CrossingWidth / 2. + 1.5;
 				auto c = Crossing{ line == 0 ? Valley() : land, line == 0 ? land : Beyond(), at(edge, a), at(edge - Bank, a + aside / (edge - Bank)),
@@ -704,7 +982,7 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 		}
 		// The ray k : between the land before it and this one, both tints (their Etude)
 		{
-			const auto before = Around((k + LandCount() - 1) % LandCount());
+			const auto before = Around((k + RingCount() - 1) % RingCount());
 			auto best = Found{};
 			const auto from = m_plan.valley + Layout().valleyWave + Paper + CrossingWidth * 2.;
 			const auto to = m_plan.outer - Layout().outerWave - Paper - CrossingWidth * 2.;
@@ -781,7 +1059,7 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 	if (m_plan.valleyLand < Layout().valleyLand) {
 		why.push_back("the valley is " + std::to_string(m_plan.valleyLand) + " % land");
 	}
-	for (auto k = 0; k < LandCount(); k++) {
+	for (auto k = 0; k < RingCount(); k++) {
 		const auto land = Around(k);
 		const auto share = m_plan.land[static_cast<std::size_t>(land)];
 		if (share < (static_cast<int>(land) == SeaLand() ? Layout().seaShare : Layout().landShare)) {
@@ -790,6 +1068,18 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 		if (m_plan.villages[static_cast<std::size_t>(land)] == 0) {
 			why.push_back("land " + std::to_string(static_cast<int>(land)) + " has no village");
 		}
+	}
+	for (const auto& isle : m_plan.isles) {
+		const auto l = static_cast<std::size_t>(isle.land);
+		if (m_plan.land[l] < (static_cast<int>(isle.land) == SeaLand() ? Layout().seaShare : Layout().landShare)) {
+			why.push_back("island " + std::to_string(static_cast<int>(isle.land)) + " is " + std::to_string(m_plan.land[l]) + " % land");
+		}
+		if (m_plan.villages[l] == 0) {
+			why.push_back("island " + std::to_string(static_cast<int>(isle.land)) + " has no village");
+		}
+	}
+	if (m_plan.isles.size() != Layout().isles.size()) {
+		why.push_back("no room for an island");
 	}
 	if (!refuse.empty()) {
 		why.push_back(refuse);
@@ -808,11 +1098,16 @@ borders::Borders::Borders(worldgen::Infinite& world, const std::optional<worldge
 	const auto chosen = std::chrono::steady_clock::now();
 	// (Refused already : its crossings are not looked for)
 	auto shaped = m_plan.cut == 0 && m_plan.valleyLand >= Layout().valleyLand;
-	for (auto k = 0; k < LandCount(); k++) {
+	for (auto k = 0; k < RingCount(); k++) {
 		const auto land = Around(k);
 		const auto l = static_cast<std::size_t>(land);
 		shaped = shaped && m_plan.villages[l] > 0 && m_plan.land[l] >= (static_cast<int>(land) == SeaLand() ? Layout().seaShare : Layout().landShare);
 	}
+	for (const auto& isle : m_plan.isles) {
+		const auto l = static_cast<std::size_t>(isle.land);
+		shaped = shaped && m_plan.villages[l] > 0 && m_plan.land[l] >= (static_cast<int>(isle.land) == SeaLand() ? Layout().seaShare : Layout().landShare);
+	}
+	shaped = shaped && m_plan.isles.size() == Layout().isles.size();
 	place(world, shaped);
 	const auto ms = [](auto a, auto b) { return static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count()); };
 	m_plan.chooseMs = ms(begin, chosen);
@@ -891,6 +1186,13 @@ void borders::Save(const Plan& plan, std::ostream& out) {
 		out << static_cast<int>(c.a) << " " << static_cast<int>(c.b) << " " << c.at.first << " " << c.at.second << " " << c.stoneA.first << " " << c.stoneA.second << " "
 			<< c.stoneB.first << " " << c.stoneB.second << " " << c.tints << " " << (c.road ? 1 : 0) << " " << c.line << " " << c.param << "\n";
 	}
+	// (Its islands : none, nothing written, a plan as before them)
+	if (!plan.isles.empty()) {
+		out << "isles " << plan.isles.size() << "\n";
+		for (const auto& isle : plan.isles) {
+			out << static_cast<int>(isle.land) << " " << isle.middle.first << " " << isle.middle.second << " " << isle.radius << " " << isle.ford << "\n";
+		}
+	}
 }
 
 std::optional<borders::Plan> borders::Load(std::istream& in) {
@@ -930,6 +1232,17 @@ std::optional<borders::Plan> borders::Load(std::istream& in) {
 		c.b = static_cast<Land>(b);
 		c.road = road != 0;
 		plan.crossings.push_back(c);
+	}
+	if (in >> word && word == "isles" && in >> count) {
+		for (auto k = std::size_t{ 0 }; k < count; k++) {
+			auto isle = Plan::Isle{};
+			auto land = 0;
+			if (!(in >> land >> isle.middle.first >> isle.middle.second >> isle.radius >> isle.ford)) {
+				return std::nullopt;
+			}
+			isle.land = static_cast<Land>(land);
+			plan.isles.push_back(isle);
+		}
 	}
 	return plan;
 }

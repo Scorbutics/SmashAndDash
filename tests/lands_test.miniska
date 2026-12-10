@@ -34,4 +34,7 @@ run = function(args: string[]) do
 	Test.equal((Land.ranked(3, 2): string), "false", "no boat yet")
 	Carnet.claim("rang_3_2")
 	Test.equal((Land.ranked(3, 2): string) + " " + Land.rankMark(2, 1), "true rang_2_1", "the boats of the Marees ; the mark of a rank")
+	# (No island in the base : each canvas gives its own land's tint ; the Croquis of the Marees teaches the spring)
+	Test.equal((Land.island(3): string) + " " + (Land.startSeason(3): string) + " " + (Land.startSeason(0): string), "false 1 2", "no island, the tints of the start")
+	Test.equal((Hints.taught(0): string) + " " + (Hints.taught(1): string), "3 0", "the Croquis of each season")
 end

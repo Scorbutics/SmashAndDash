@@ -194,6 +194,9 @@ dungeonTheme = function(name: string) : string do return "" end
 # The land a dungeon (or one of its floors) belongs to : its landmark's (a land of a pack borrowing a kind), else that of its kind (atelier 0,
 # arbre 1, forge 2, grotte 3), -1 : none (a tower, a neutral place)
 dungeonLand = function(name: string) : int do return -1 end
+# An island of the layout (Data/World/layout.miniska ISLANDS) : the land of the ring it faces, the Beyond's number when it lies out there ;
+# -1 : a land of the ring
+coast = function(land: int) : int do return -1 end
 # A key of the file of a kind of a pack (Data/Dungeons/<theme>.ini : name, text.outside, text.peace, text.wakes, text.floor1 ..), "" : none
 themeText = function(theme: string, key: string) : string do return "" end
 # The villages whose middle is in a window of the world : "<x> <y> <first : 1 or 0> <name>" each

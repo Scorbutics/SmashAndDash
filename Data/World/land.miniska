@@ -2,6 +2,7 @@
 # Beyond after them, the base faction each borrows from (LIKE). Not data : a pack replaces lands.miniska, never this.
 Lands = import "wd:Data/World/lands"
 Carnet = import "bind:game.carnet"
+Map = import "bind:game.map"
 
 # The base's factions, what LIKE names (0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees ; 4 the tower)
 BaseTower = 4
@@ -86,8 +87,8 @@ rival = function(land: int) : int do
 	if other >= 0 && other != land
 		return other
 	end
-	n = Lands.KEYS.size()
-	at = 0
+	n = Lands.AROUND.size()
+	at = -1
 	for(k = 0
 	k < n
 	k = k + 1) do
@@ -95,5 +96,27 @@ rival = function(land: int) : int do
 			at = k
 		end
 	end
+	# (An island : the land across the ring from the first one)
+	if at < 0
+		return Lands.AROUND[n / 2]
+	end
 	return Lands.AROUND[(at + n / 2) % n]
+end
+
+# A land set apart, an island (Data/World/layout.miniska ISLANDS : not in the ring)
+island = function(land: int) : bool do
+	return isLand(land) && Lands.AROUND.contains(land) == false
+end
+
+# The season whose tint the canvas of a faction gives at the start (Levels/start.miniska) : its land's ; an island's, the season of the
+# land it is reached from (its coast ; out in the Beyond, the first land of the ring) : the way to it opened (World/Dungeon/Route StartTint)
+startSeason = function(faction: int) : int do
+	if island(faction) == false
+		return season(faction)
+	end
+	coast = Map.coast(faction)
+	if isLand(coast)
+		return season(coast)
+	end
+	return season(Lands.AROUND[0])
 end

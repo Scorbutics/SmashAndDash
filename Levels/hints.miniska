@@ -17,15 +17,22 @@ HOLDS = Lands.HOLDS
 COLOURS = ["du printemps", "de l'été", "de l'automne", "de l'hiver"]
 Valley = Land.valley()
 
-# The land whose Croquis teaches a season (World/Dungeon/Croquis CroquisTeaches : the season of the next land around the valley ; the base's
-# the Marees spring, the Pinceaux summer, the Forges autumn, the Racines winter), -1 : no land needs it
+# The land whose Croquis teaches a season (World/Dungeon/Croquis CroquisTeaches : the season of the next land around the valley, an island
+# its own ; the base's the Marees spring, the Pinceaux summer, the Forges autumn, the Racines winter), -1 : no land needs it
 taught = function(season: int) : int do
-	n = Land.count()
+	n = Lands.AROUND.size()
 	for(k = 0
 	 k < n
 	 k = k + 1) do
 		if Land.season(Lands.AROUND[(k + 1) % n]) == season
 			return Lands.AROUND[k]
+		end
+	end
+	for(l = 0
+	 l < Land.count()
+	 l = l + 1) do
+		if Land.island(l) && Land.season(l) == season
+			return l
 		end
 	end
 	return -1

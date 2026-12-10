@@ -454,6 +454,14 @@ double worldgen::Infinite::landHeight(int x, int y) {
 	if (isles > 0.6) {
 		h += 0.55 * sea * Smooth(std::min(1.0, (isles - 0.6) / 0.18));
 	}
+	// The moat of an island of the borders : deep water (its ford shallow), its shores sloping down to it
+	if (m_landMoat) {
+		auto ford = false;
+		if (const auto water = m_landMoat(x, y, ford); water > 0.) {
+			const auto w = Smooth(std::min(1.0, water));
+			h = std::min(h, h * (1. - w) + (ford ? 0.375 : 0.30) * w);
+		}
+	}
 	return h;
 }
 

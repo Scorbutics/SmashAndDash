@@ -273,6 +273,12 @@ if(NOT EMSCRIPTEN)
 	target_compile_features(sad_border_lab PRIVATE cxx_std_17)
 	target_link_libraries(sad_border_lab skalang_std skalang_bytecode_interpreter skalang_bytecode_generator skalang skalog skabase Threads::Threads)
 	add_test(NAME sad_borders COMMAND sad_border_lab test 1 24 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	# The islands of a layout (tests/packs/isle : the Marees off the coast of the Racines ; isle5 : the Brumes out in the Beyond) : no leak,
+	# each island reached across its moat frozen and at its ford dried, by nothing else
+	add_test(NAME sad_borders_isle COMMAND sad_border_lab check 1 10 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	set_tests_properties(sad_borders_isle PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/isle" PASS_REGULAR_EXPRESSION "accepted [1-9][0-9]* .*leaks 0, unreached 0")
+	add_test(NAME sad_borders_isle5 COMMAND sad_border_lab check 1 10 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	set_tests_properties(sad_borders_isle5 PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/isle5" PASS_REGULAR_EXPRESSION "accepted [1-9][0-9]* .*leaks 0, unreached 0")
 	# The puzzle of each Etude (closed as found, crossed by its seasons and its lever, open once done), 8 worlds : about 30 s
 	add_test(NAME sad_etudes COMMAND sad_border_lab etudes 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# tools/biome-lab : the biomes as data (Data/World/biomes.ini), without the game ; a pack's biome checked over the base

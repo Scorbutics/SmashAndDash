@@ -83,6 +83,15 @@ namespace borders {
 			double at, width, amount;
 		};
 		std::vector<Bend> bends;
+		// The islands (the layout's, in its order) : their land, their middle, the radius of their land (the moat around it), the angle of
+		// their ford from their middle (both its banks dry)
+		struct Isle {
+			Land land;
+			worldgen::Block middle;
+			int radius;
+			double ford = 0.;
+		};
+		std::vector<Isle> isles;
 		// What decided it : the share of land (not water) of the valley, of each land (by Land) ; its villages ; the paper on villages
 		int valleyLand = 0;
 		std::array<int, MaxLands> land{};
@@ -125,6 +134,13 @@ namespace borders {
 		// The middle of the Blank island of a square of regions (BlankSquare), none ; a block in one
 		std::optional<worldgen::Block> blankIsland(int sx, int sy) const;
 		bool blankAt(int x, int y) const;
+		// The moat of an island at a block : how much of its water there is (0 none, 1 all of it ; its shore between), "ford" : on its ford
+		// (shallow : dried in summer ; else deep, frozen in winter only). The terrain lowered there (worldgen::Infinite::setMoatOf)
+		double moatAt(int x, int y, bool& ford) const;
+		// A region (of worldgen::Region blocks a side) has some of the water of a moat : never in summer nor winter until a season is chosen
+		bool moatRegion(int rx, int ry) const;
+		// How far from the start the places reach (blocks : the ring, the islands and their moats)
+		int reach() const;
 		// The crossing a block is in (its way through the paper), -1 : none
 		int crossingAt(int x, int y) const;
 		// The player, with these tints (a bit each) and those crossings opened (a bit each), may stand on this block
@@ -145,6 +161,14 @@ namespace borders {
 		double valleyAt(double angle) const;
 		double outerAt(double angle) const;
 		double rayAt(int k, double radius) const;
+		// The ring alone : the valley, its lands, the Beyond, the paper of their lines
+		Land ringAt(int x, int y) const;
+		double ringPaperAt(double x, double y) const;
+		// An island : the radius of its land at an angle from its middle, the outer edge of its moat ; the coast lies past its moat there
+		double isleAt(std::size_t i, double angle) const;
+		bool coastAt(std::size_t i, double angle) const;
+		// The islands placed on the ring chosen (choose) : the share of land of each, its villages cut
+		int placeIsles(worldgen::Infinite& world);
 		// The way through of a crossing, as distances (along the border, across it)
 		bool inCrossing(const Crossing& c, int x, int y) const;
 

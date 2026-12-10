@@ -37,6 +37,23 @@ namespace borders {
 		int valleyLand = 60;
 		int landShare = 30;
 		int seaShare = 10;
+		// The lands set apart, islands off a coast (not in the ring : LandSetup::around) : the land, the land of the ring it faces (or the
+		// Beyond, LandCount() + 1 : an island out there, "distance" blocks at least past the outer edge of the ring). Its moat
+		// (deep water around it, frozen in winter ; its ford on the side of the coast, shallow, dried in summer) is the way in
+		struct Isle {
+			int land;
+			int coast;
+		};
+		std::vector<Isle> isles;
+		// The radii of an island tried (its land, the moat around), how wide its moat, its ford (blocks), how far the island reaches into the
+		// ring past its outer edge (the coast it faces, the moat its shore)
+		std::vector<int> isleRadii = { 120, 140, 160 };
+		int moat = 26;
+		int ford = 6;
+		int dip = 70;
+		// The least land of an island (percents, not water)
+		int isleLand = 55;
+		int distance = 160;
 	};
 
 	struct LandSetup {
@@ -44,7 +61,8 @@ namespace borders {
 		std::vector<std::string> keys = { "pinceaux", "racines", "forges", "marees" };
 		// The season that opens the way into each (chunks::Season : 0 spring, 1 summer, 2 autumn, 3 winter ; two may share one)
 		std::vector<int> seasons = { 2, 0, 3, 1 };
-		// The lands around the valley, turning (a land between ray k and k + 1 : around[k] ; the neighbours meet at a crossing of both seasons, their Etude)
+		// The lands around the valley, turning (a land between ray k and k + 1 : around[k] ; the neighbours meet at a crossing of both seasons, their Etude) ;
+		// each land once, here or an island of the layout (LayoutSetup::isles)
 		std::vector<int> around = { 1, 2, 0, 3 };
 		// The land that may be mostly water (its share of land wanted lower, its bank wet where the summer dries it), -1 : none
 		int sea = 3;
@@ -74,6 +92,18 @@ namespace borders {
 	// The tints of all the lands (the way out to the Beyond needs them all : the base's 15)
 	int AllTints();
 	inline Land Around(const int k) { return LandOf(Lands().around[static_cast<std::size_t>(k)]); }
+	// How many lands the ring has (the others : islands)
+	inline int RingCount() { return static_cast<int>(Lands().around.size()); }
+	// The tint the canvas of a faction gives at the start : its land's ; an island's, that of the land it is reached from (its coast ; out in
+	// the Beyond, the first land of the ring) (Data/World/land.miniska startSeason)
+	inline int StartTint(const int faction) {
+		for (const auto& isle : Lands().layout.isles) {
+			if (isle.land == faction) {
+				return TintOf(LandOf(isle.coast < LandCount() ? isle.coast : Lands().around[0]));
+			}
+		}
+		return TintOf(LandOf(faction));
+	}
 	// The sea land (-1 : none), the land of the valley's masterpiece
 	inline int SeaLand() { return Lands().sea; }
 	inline int HomeLand() { return Lands().home; }
