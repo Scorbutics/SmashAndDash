@@ -228,6 +228,8 @@ const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::
 	constexpr auto Step = 8;
 	// (Away from the paper as a Croquis : out of the way of its band and its crossings)
 	constexpr auto Away = 12.;
+	constexpr auto InsideRegion = 24;
+	constexpr auto InLand = 20;
 	const auto reach = Far(*m_borders) + 120;
 	const auto wrap = [](double a) { return std::remainder(a, 6.283185307179586); };
 	for (auto l = 0; l < borders::LandCount(); l++) {
@@ -249,7 +251,17 @@ const std::array<std::array<std::optional<dungeon::Places::Small>, 2>, borders::
 					all.emplace_back(a, r);
 				}
 				const auto region = worldgen::RegionOf(x, y);
-				if (region != home && m_masterpieces.count({ region.first, region.second }) == 0 && Open(plain, *m_borders, x, y)
+				// (Inside its region : its site is looked for around it in that region, DungeonFiles SmallSiteOf ; at its edge, half the ground is
+				// another region's)
+				const auto inside = std::min({ worldgen::FloorMod(x, worldgen::Region), worldgen::FloorMod(y, worldgen::Region),
+					worldgen::Region - 1 - worldgen::FloorMod(x, worldgen::Region), worldgen::Region - 1 - worldgen::FloorMod(y, worldgen::Region) }) >= InsideRegion;
+				// (Deep in its land : not on a strip of it along a moat or a neighbour, its ground there taken by the water, the paper)
+				const auto ours = [this, land](int bx, int by) {
+					auto ford = false;
+					return m_borders->landAt(bx, by) == land && m_borders->moatAt(bx, by, ford) <= 0.;
+				};
+				const auto deep = inside && ours(x - InLand, y) && ours(x + InLand, y) && ours(x, y - InLand) && ours(x, y + InLand);
+				if (region != home && deep && m_masterpieces.count({ region.first, region.second }) == 0 && Open(plain, *m_borders, x, y)
 					&& m_borders->paperAt(x + 0.5, y + 0.5) < -Away) {
 					dry.emplace_back(x, y);
 				}

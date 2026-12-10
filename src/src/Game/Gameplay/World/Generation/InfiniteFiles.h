@@ -9,6 +9,8 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <tuple>
+#include <vector>
 #include "Files.h"
 #include "Hooks.h"
 #include "Region.h"
@@ -44,6 +46,10 @@ namespace worldgen {
 		void plan(int rx, int ry);
 		// The files of a chunk written (and the rooms of its region, once)
 		void write(int cx, int cy);
+		// The small dungeons of the lands the world places (Places::smalls : the land, which, the block of their place) ; those a region holds
+		// once planned (their ids) : a place with no site there is a small dungeon missing (tools/route-lab sites)
+		std::vector<std::tuple<int, int, Block>> smallPlaces();
+		std::vector<std::string> smallsIn(int rx, int ry);
 		// Asked to stop (the game closes : Stop.h, the flag of the thread that writes) : a region is not built further (worldgen::Stopped is
 		// thrown ; nothing is left half done : a region is kept whole or not at all, a chunk and the rooms write their last file last)
 		using Stopped = worldgen::Stopped;

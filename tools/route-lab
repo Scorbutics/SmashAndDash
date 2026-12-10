@@ -6,5 +6,6 @@
 #   test <first> <last>          check, exit 1 on a world that cannot be finished
 #   climbs <first> <last>        the fewest terraces climbed to each peak's summit (the dabs it takes)
 #   guardians <seed>             the guardians of the small dungeons : species, level fought
+#   sites <first> <last>         each small dungeon placed has its site in its region, planned as the game writes it (20 to 50 s a world)
 cd "$(dirname "$0")/.." || exit 2
 exec build/bin/sad_route_lab "$@"

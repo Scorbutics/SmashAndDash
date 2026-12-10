@@ -8,6 +8,8 @@
 //   sad_route_lab climbs <first> <last> [jobs]  the peaks of each world (each land's, the Beyond's of the square of the start) : the fewest terraces
 //                                               climbed from the edge of its region to its summit (the dabs it takes : the palette does not refill
 //                                               there ; walking, the stairs and the drops cost nothing), its region built as the game builds it
+//   sad_route_lab sites <first> <last>          each world : every small dungeon placed has its site, its region planned as the game writes it
+//                                               (InfiniteWriter, in build/tmp/sites) ; exit 1 on one missing (its land, which, its place)
 #include "Game/Packs/Packs.h"
 #include "Game/Gameplay/World/Hooks/ScriptHooks.h"
 #include "Game/Gameplay/World/Generation/Biomes.h"
@@ -31,6 +33,9 @@
 #include "Game/Gameplay/World/Generation/Climb.h"
 #include "Game/Gameplay/World/Dungeon/Moat.h"
 #include "Game/Gameplay/World/Dungeon/Catalog.h"
+#include "Game/Gameplay/World/Dungeon/DungeonFiles.h"
+#include "Game/Gameplay/World/Generation/InfiniteFiles.h"
+#include <filesystem>
 #include <cctype>
 #include <deque>
 #include <fstream>
@@ -157,6 +162,39 @@ namespace {
 		}
 		out.ms = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
 		return out;
+	}
+
+	// Every small dungeon a world places has a site in its region (DungeonFiles SmallSiteOf : open ground near its place), the region
+	// planned as the game writes it
+	int Sites(const std::int64_t first, const std::int64_t last) {
+		auto missing = 0;
+		for (auto seed = first; seed <= last; seed++) {
+			const auto t0 = std::chrono::steady_clock::now();
+			const auto folder = std::filesystem::path{ "build/tmp/sites" } / std::to_string(seed);
+			std::filesystem::remove_all(folder);
+			std::filesystem::create_directories(folder);
+			auto writer = worldgen::InfiniteWriter{ seed, folder.string() + "/", folder.string() + "/" };
+			writer.prepare();
+			auto line = std::string{};
+			auto count = 0;
+			for (const auto& [land, which, at] : writer.smallPlaces()) {
+				const auto region = worldgen::RegionOf(at.first, at.second);
+				const auto ids = writer.smallsIn(region.first, region.second);
+				const auto found = std::any_of(ids.begin(), ids.end(), [land = land, which = which](const std::string& id) {
+					return id.size() > 2 && id.compare(id.size() - 2, 2, std::to_string(land) + std::to_string(which)) == 0 && id.find("_petit_") != std::string::npos;
+				});
+				count++;
+				if (!found) {
+					missing++;
+					line += " no site for the small dungeon " + std::to_string(which) + " of the " + LandName(land) + " (" + std::to_string(at.first) + " " + std::to_string(at.second) + ");";
+				}
+			}
+			std::printf("world %lld : %d small dungeons%s (%lld ms)\n", static_cast<long long>(seed), count, line.empty() ? ", each its site" : line.c_str(),
+				static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count()));
+			std::fflush(stdout);
+			std::filesystem::remove_all(folder);
+		}
+		return missing == 0 ? 0 : 1;
 	}
 
 	int Show(const std::int64_t seed, const bool today) {
@@ -513,7 +551,7 @@ namespace {
 int main(int argc, char** argv) {
 	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
 	// (SAD_PACKS : their world, laid over the data as the game lays them : their biomes move the lands, the places ; from the folder of the game)
-	if (std::getenv("SAD_PACKS") != nullptr && mode != "test") {
+	if ((std::getenv("SAD_PACKS") != nullptr && mode != "test") || mode == "sites") {
 		auto errors = std::vector<std::string>{};
 		packs::Use(errors);
 		for (const auto& error : errors) {
@@ -522,7 +560,7 @@ int main(int argc, char** argv) {
 	}
 	// (The rules of the Etudes, their pairs, the lands : their scripts, Data/World, from the folder of the game ; the packs laid first)
 	worldgen::UseScriptHooks();
-	if (std::getenv("SAD_PACKS") != nullptr && mode != "test") {
+	if ((std::getenv("SAD_PACKS") != nullptr && mode != "test") || mode == "sites") {
 		worldgen::UseBiomes("./Data/World/biomes.ini");
 	}
 	if ((mode == "check" || mode == "test") && argc >= 4) {
@@ -538,6 +576,9 @@ int main(int argc, char** argv) {
 	if (mode == "climbs" && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
 		return ClimbsOf(std::atoll(argv[2]), std::atoll(argv[3]), jobs);
+	}
+	if (mode == "sites" && argc >= 4) {
+		return Sites(std::atoll(argv[2]), std::atoll(argv[3]));
 	}
 	if (mode == "show" && argc >= 3) {
 		return Show(std::atoll(argv[2]), argc > 3 && std::string{ argv[3] } == "today");

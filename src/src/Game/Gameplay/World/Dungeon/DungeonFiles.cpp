@@ -233,28 +233,34 @@ std::optional<dungeon::Site> dungeon::SmallSiteOf(const Catalog& catalog, worldg
 	}
 	const auto seed = infinite.seed();
 	const auto [ex, ey] = small->entrance;
-	// Open ground near its place, off what stands there, not on the edge of a chunk, the nearest first (then by the dice)
-	constexpr auto Near = 18;
+	// Open ground near its place, off what stands there, not on the edge of a chunk, the nearest first (then by the dice) ; none so near (the
+	// ground taken : a village, a moat, a cliff) : farther, in the region of its place (its chunks are written with it)
+	const auto home = RegionOf(ex, ey);
+	const auto x0 = home.first * Region, y0 = home.second * Region;
 	auto best = std::optional<std::tuple<double, int, int>>{};
-	for (auto y = ey - Near; y <= ey + Near; y++) {
-		for (auto x = ex - Near; x <= ex + Near; x++) {
-			if (FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4) {
-				continue;
-			}
-			const auto rated = std::make_tuple(std::hypot(x - ex, y - ey) / Near + H01(x, y, seed + 812) * 0.5, y, x);
-			// (In the region of its place : its chunks are written with it)
-			if ((best && !(rated < *best)) || (open && !open(x, y)) || RegionOf(x, y) != RegionOf(ex, ey)) {
-				continue;
-			}
-			auto ok = true;
-			for (auto j = -3; j <= 3 && ok; j++) {
-				for (auto i = -2; i <= 2 && ok; i++) {
-					ok = world.walk(x + i, y + j) && world.taken().count({ x + i, y + j }) == 0;
+	for (const auto Near : { 18, 48, Region }) {
+		for (auto y = std::max(ey - Near, y0); y <= std::min(ey + Near, y0 + Region - 1); y++) {
+			for (auto x = std::max(ex - Near, x0); x <= std::min(ex + Near, x0 + Region - 1); x++) {
+				if (FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4) {
+					continue;
+				}
+				const auto rated = std::make_tuple(std::hypot(x - ex, y - ey) / Near + H01(x, y, seed + 812) * 0.5, y, x);
+				if ((best && !(rated < *best)) || (open && !open(x, y))) {
+					continue;
+				}
+				auto ok = true;
+				for (auto j = -3; j <= 3 && ok; j++) {
+					for (auto i = -2; i <= 2 && ok; i++) {
+						ok = world.walk(x + i, y + j) && world.taken().count({ x + i, y + j }) == 0;
+					}
+				}
+				if (ok) {
+					best = rated;
 				}
 			}
-			if (ok) {
-				best = rated;
-			}
+		}
+		if (best) {
+			break;
 		}
 	}
 	if (!best) {

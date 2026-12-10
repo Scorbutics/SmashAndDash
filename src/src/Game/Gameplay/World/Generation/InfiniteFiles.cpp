@@ -874,6 +874,30 @@ void worldgen::InfiniteWriter::plan(int rx, int ry) {
 	region(rx, ry);
 }
 
+std::vector<std::tuple<int, int, worldgen::Block>> worldgen::InfiniteWriter::smallPlaces() {
+	auto out = std::vector<std::tuple<int, int, Block>>{};
+	if (m_borders == nullptr) {
+		return out;
+	}
+	for (auto land = 0; land < borders::LandCount(); land++) {
+		for (auto which = 0; which < 2; which++) {
+			const auto& small = m_places.smalls(*m_world)[static_cast<std::size_t>(land)][static_cast<std::size_t>(which)];
+			if (small && dungeon::Places::SmallBuilt(land, which)) {
+				out.emplace_back(land, which, small->entrance);
+			}
+		}
+	}
+	return out;
+}
+
+std::vector<std::string> worldgen::InfiniteWriter::smallsIn(int rx, int ry) {
+	auto out = std::vector<std::string>{};
+	for (const auto& site : region(rx, ry).smalls) {
+		out.push_back(site.place.id);
+	}
+	return out;
+}
+
 void worldgen::InfiniteWriter::write(int cx, int cy) {
 	auto& built = region(FloorDiv(cx, RegionChunks), FloorDiv(cy, RegionChunks));
 	WriteRegionChunk(*built.world, *built.images, m_data->corr, m_data->spawns, m_resources.root + "/Chipsets/tile_scripts", m_folder, m_worldPath, cx, cy);
