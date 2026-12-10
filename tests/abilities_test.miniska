@@ -103,9 +103,9 @@ run = function(args: string[]) do
 
 	# A painter's camp (Levels/camp.miniska) : its canvas waits for a pigment, noted ; finished (palette_<land>) : crossed out
 	Bag.names["24"] = "Ocre"
-	Test.check(Notes.remember("campement_3_24"), "the camp noted")
+	Test.check(Notes.remember("campement_marees_24"), "the camp noted")
 	Test.equal(Notes.notes()[0], "Un campement de peintre chez les Marées : sa toile attend de l'Ocre.", "its words")
-	Carnet.claim("palette_3")
+	Carnet.claim("palette_marees")
 	Test.check(Notes.notes()[0][0] == "~", "finished : crossed out")
 	Carnet.forget()
 
@@ -148,7 +148,7 @@ run = function(args: string[]) do
 	Bag.add(Abilities.Hammer, 1)
 	Test.check(Abilities.breaks() == false, "the hammer, no Combat nor Roche : no")
 	Test.check(Abilities.landOf("breaks") == 2 && Abilities.landOf("glide") == 0 && Abilities.landOf("fish") == 3, "the land of each")
-	Carnet.claim("maitrise_2")
+	Carnet.claim("maitrise_forges")
 	Test.check(Abilities.breaks() && Abilities.dig(), "the Forges mastered : the hammer and the trowel alone")
 	Test.equal(Abilities.missing("dig", false), "", "in a dungeon too")
 	Test.check(Abilities.cut() == false, "not the Racines' : the hook still asks a Plante")

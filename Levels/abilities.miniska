@@ -30,9 +30,9 @@ Pendulum = 54
 Lantern = 18
 Rod = 55
 
-# A land mastered : its masterpiece over (Levels/dungeon.miniska : maitrise_<land>) ; its two abilities need their tool only
+# A land mastered : its masterpiece over (Levels/dungeon.miniska : maitrise_<key of the land>) ; its two abilities need their tool only
 mastered = function(land: int) : bool do
-	return Carnet.claimed("maitrise_" + (land: string))
+	return Carnet.claimed("maitrise_" + Land.key(land))
 end
 
 # The base faction whose small dungeons teach an ability (Levels/dungeon.miniska SMALL_TOOLS : 0 the Pinceaux, 1 the Racines, 2 the Forges,

@@ -6,8 +6,9 @@
 # dungeon of that land, World/Dungeon/DungeonFiles), as its map comes : entrance, <x>, <y>, <id>, <strokes>, <bridges>, <pots>,
 # <door x>, <door y>, <what it teaches> (-1 : the run ; a season : its tint) (a white canvas). Talked to : enter, <id> ; use, <id>, <k> (an
 # easel) ; take, <id>, <n>, <refill> (a pot) ; finish, <id> (the canvas).
-# Their variables (<id> 0, the valley's : croquis_traits, croquis_pont_<k>, croquis_pot, the Carnet croquis_1 ; the others croquis<id>_...,
-# croquis_terre_<id>) ; what each one is : croquis<id>_conf_... (from its canvas outdoors).
+# Their variables (<id> 0, the valley's : croquis_traits, croquis_pont_<k>, croquis_pot, the Carnet croquis_1 ; the others by the key of
+# their land, croquis_<key>_..., the Carnet croquis_terre_<key>) ; what each one is : croquis_<key>_conf_... (from its canvas outdoors) ; their
+# characters by their number (croquis<id>_pot, _toile : the names of the world stay numbered)
 Engine = import "bind:ska.engine"
 Audio = import "bind:game.audio"
 Character = import "bind:game.character"
@@ -17,6 +18,7 @@ Carnet = import "bind:game.carnet"
 Season = import "wd:Levels/season"
 Hints = import "wd:Levels/hints"
 Notes = import "wd:Levels/notes"
+Land = import "wd:Data/World/land"
 
 # Sprites/Charsets : an easel, its canvas white ; painted ; a pot of paint
 White = 943
@@ -24,8 +26,16 @@ Painted = 943 + 1
 Pot = 954
 Run = "course"
 
-# Its names : of its variables, its characters, its room
+# Its names : of its variables (by the key of its land, Land.key : the saves), of its characters (by its number : they are kept with
+# the room, in the world), its room
 prefix = function(id: int) : string do
+	if id == 0
+		return "croquis_"
+	end
+	return "croquis_" + Land.key(id - 1) + "_"
+end
+
+named = function(id: int) : string do
 	if id == 0
 		return "croquis_"
 	end
@@ -43,7 +53,7 @@ done = function(id: int) : string do
 	if id == 0
 		return "croquis_1"
 	end
-	return "croquis_terre_" + (id: string)
+	return "croquis_terre_" + Land.key(id - 1)
 end
 
 conf = function(id: int, what: string) : int do
@@ -58,11 +68,19 @@ painted = function(id: int, k: int) : bool do
 	return Engine.variable(prefix(id) + "pont_" + (k: string)) != 0
 end
 
-potName = function(id: int, n: int) : string do
+# A pot of paint : taken once (its variable, by the key of the land), its character (by its number)
+potVariable = function(id: int, n: int) : string do
 	if n == 0
 		return prefix(id) + "pot"
 	end
 	return prefix(id) + "pot_" + (n: string)
+end
+
+potName = function(id: int, n: int) : string do
+	if n == 0
+		return named(id) + "pot"
+	end
+	return named(id) + "pot_" + (n: string)
 end
 
 # All as it was : its strokes, the bridges sketched, the pots back ; the trainer at the door
@@ -71,7 +89,7 @@ reset = function(id: int) do
 	for(n = 0
 	 n < conf(id, "pots")
 	 n = n + 1) do
-		Engine.setVariable(potName(id, n), 0)
+		Engine.setVariable(potVariable(id, n), 0)
 	end
 	for(k = 0
 	 k < conf(id, "ponts")
@@ -131,10 +149,10 @@ use = function(id: int, k: int) do
 end
 
 take = function(id: int, n: int, refill: int) do
-	if Engine.variable(potName(id, n)) != 0
+	if Engine.variable(potVariable(id, n)) != 0
 		return
 	end
-	Engine.setVariable(potName(id, n), 1)
+	Engine.setVariable(potVariable(id, n), 1)
 	Engine.setVariable(prefix(id) + "traits", strokes(id) + refill)
 	pot = Engine.entity(potName(id, n))
 	if Engine.exists(pot)
@@ -158,7 +176,7 @@ finish = function(id: int) do
 	end
 	Carnet.claim(done(id))
 	teaches = conf(id, "teinte")
-	canvas = Engine.entity(prefix(id) + "toile_fin")
+	canvas = Engine.entity(named(id) + "toile_fin")
 	# (The moment : the canvas painted, its colour washing over the screen from it, its jingle ; Graphic/GUI/SeasonWash, tools/assets/music.py)
 	if Engine.exists(canvas)
 		Character.setSprite(canvas, 0 - Painted, false)
@@ -202,10 +220,10 @@ entrance = function(args: string[]) do
 	if Carnet.claimed(done(id))
 		sprite = Painted
 	end
-	placed(prefix(id) + "toile", sprite, (args[1]: int), (args[2]: int), ["enter", args[3]])
+	placed(named(id) + "toile", sprite, (args[1]: int), (args[2]: int), ["enter", args[3]])
 	# (The Croquis of a land, in a small dungeon of that land : seen, noted)
 	if id > 0
-		Notes.remember("croquis_" + (id: string))
+		Notes.remember("croquis_" + Land.key(id - 1))
 	end
 end
 

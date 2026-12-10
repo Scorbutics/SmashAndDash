@@ -2,14 +2,14 @@
 # said : the start, a tint learned, a stone talked to, a light seen, someone met), crossed out once done. The Carnet shows them
 # (Data/Ui/menu.miniska, the page "Notes"). Each note is a Carnet mark (note_<kind>_<what>, saved as the bag) ; its words are made as the
 # page is shown, from what it is about :
-#   croquis_<id> : a Croquis (0 the first one, 1 + a land the one of a land), done once finished
+#   croquis_<0 | key> : a Croquis (0 the first one, the key of a land the one of that land, Land.key), done once finished
 #   pierre_<k> : the stone of the crossing k, the colour it waits for (and where it is learned while not known), done once open
 #   etude_<k> : an Etude (where two lands meet), done once crossed
 #   ronces_<x>_<y> : a thicket of brambles (Levels/bramble.miniska), done once cut
 #   rocher_<x>_<y> : a cracked boulder (Levels/boulder.miniska), done once broken
 #   fossile_<x>_<y> : a fossil seen, not taken (Levels/fossil.miniska), done once taken
 #   courant_<x>_<y>, terrier_<x>_<y>, esprit_<x>_<y> : an updraft, a dark burrow, a standing stone (Levels/glide, burrow, spirit), done once used
-#   campement_<land>_<pigment> : the canvas of a painter's camp (Levels/camp.miniska), done once finished
+#   campement_<key of the land>_<pigment> : the canvas of a painter's camp (Levels/camp.miniska), done once finished
 #   envoye_<chunk x>_<chunk y> : an envoy of a faction (Levels/envoys.miniska), its way from where the trainer stands outdoors, done once its
 #   tasks are
 Engine = import "bind:ska.engine"
@@ -35,7 +35,7 @@ remember = function(what: string) : bool do
 	return false
 end
 
-# The k-th part of a name cut by "_" (croquis_2 : 1 is 2)
+# The k-th part of a name cut by "_" (croquis_racines : 1 is racines)
 part = function(name: string, k: int) : string do
 	n = 0
 	word = ""
@@ -95,12 +95,17 @@ end
 # Done : what the note is about is behind the trainer
 done = function(what: string) : bool do
 	kind = part(what, 0)
-	n = (part(what, 1): int)
+	# (A Croquis, a camp : the key of their land, Land.key ; the first Croquis 0 ; the others a number)
+	first = part(what, 1)
+	n = 0
+	if kind != "croquis" && kind != "campement"
+		n = (first: int)
+	end
 	if kind == "croquis"
-		if n == 0
+		if first == "0"
 			return Carnet.claimed("croquis_1")
 		end
-		return Carnet.claimed("croquis_terre_" + (n: string))
+		return Carnet.claimed("croquis_terre_" + first)
 	end
 	if kind == "pierre"
 		line = crossingLine(n)
@@ -117,7 +122,7 @@ done = function(what: string) : bool do
 		return Engine.variable(what) != 0
 	end
 	if kind == "campement"
-		return Carnet.claimed("palette_" + (n: string))
+		return Carnet.claimed("palette_" + first)
 	end
 	if kind == "envoye"
 		return Envoys.noteDone(n, (part(what, 2): int))
@@ -150,19 +155,25 @@ end
 # Its words
 words = function(what: string) : string do
 	kind = part(what, 0)
-	n = (part(what, 1): int)
+	# (A Croquis, a camp : the key of their land, Land.key ; the first Croquis 0 ; the others a number)
+	first = part(what, 1)
+	n = 0
+	if kind != "croquis" && kind != "campement"
+		n = (first: int)
+	end
 	if kind == "croquis"
-		if n == 0
+		if first == "0"
 			return "Un petit lieu non loin du premier village garde une toile blanche : son croquis apprend à courir."
 		end
-		return "Une toile attend chez " + Hints.LANDS[n - 1] + ", au fond d'un de leurs petits lieux : elle apprend une couleur."
+		return "Une toile attend chez " + Hints.LANDS[Land.ofKey(first)] + ", au fond d'un de leurs petits lieux : elle apprend une couleur."
 	end
 	if kind == "envoye"
 		return envoy(Envoys.noted(n, (part(what, 2): int)))
 	end
 	if kind == "campement"
-		where = "chez " + Hints.LANDS[n]
-		if n == Land.valley()
+		land = Land.ofKey(first)
+		where = "chez " + Hints.LANDS[land]
+		if land == Land.valley()
 			where = "dans " + Land.the(Land.valley())
 		end
 		return "Un campement de peintre " + where + " : sa toile attend " + some(Bag.name((part(what, 2): int))) + "."

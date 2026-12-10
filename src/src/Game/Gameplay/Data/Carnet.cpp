@@ -6,6 +6,8 @@
 #include "Base/IO/Readers/IniReader.h"
 #include "Base/IO/Assets.h"
 #include "SaveRenames.h"
+#include "LandNames.h"
+#include "Game/Gameplay/World/Borders/Lands.h"
 
 void Carnet::load(const std::string& saveName) {
 	m_saveName = saveName;
@@ -36,10 +38,14 @@ void Carnet::load(const std::string& saveName) {
 		entry.caught = note("caught");
 		m_entries[id] = entry;
 	}
+	// (A Carnet from before the keys of the lands : its claims named by the numbers of the lands, Gameplay/Data/LandNames.h)
+	const auto numbered = !reader.exists("Lands keys");
+	const auto keys = borders::SaveKeys();
 	if (reader.exists("Rewards list")) {
 		auto list = std::istringstream{ reader.get<std::string>("Rewards list") };
 		for (auto reward = std::string{}; std::getline(list, reward, ';');) {
-			m_claimed.insert(saverenames::Claim(reward));
+			const auto renamed = saverenames::Claim(reward);
+			m_claimed.insert(numbered ? landnames::Old(renamed, true, keys) : renamed);
 		}
 	}
 }
@@ -66,6 +72,7 @@ void Carnet::save() const {
 		}
 		reader.set("Rewards list", list);
 	}
+	reader.set("Lands keys", landnames::Join(borders::SaveKeys()));
 	reader.save(path);
 }
 

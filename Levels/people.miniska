@@ -150,10 +150,10 @@ end
 
 # The Croquis of the land one stands in, not finished : in one of its small dungeons ("" : none)
 landCroquis = function(x: int, y: int, land: int) : string do
-	if Land.isLand(land) == false || Carnet.claimed("croquis_terre_" + ((land + 1): string))
+	if Land.isLand(land) == false || Carnet.claimed("croquis_terre_" + Land.key(land))
 		return ""
 	end
-	told = "croquis_" + ((land + 1): string)
+	told = "croquis_" + Land.key(land)
 	return "Une toile attend au fond d'un de nos petits lieux, celui qu'on trouve le premier en venant " + Land.ofThe(Land.start()) + ". Qui l'achève y trouve une couleur que personne ici ne connaît."
 end
 

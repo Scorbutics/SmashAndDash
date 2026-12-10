@@ -33,8 +33,8 @@ run = function(args: string[]) do
 	Test.equal((Start.needed(): string), "4", "four lessons")
 	# (A rank of a land like a base faction)
 	Test.equal((Land.ranked(3, 2): string), "false", "no boat yet")
-	Carnet.claim("rang_3_2")
-	Test.equal((Land.ranked(3, 2): string) + " " + Land.rankMark(2, 1), "true rang_2_1", "the boats of the Marees ; the mark of a rank")
+	Carnet.claim("rang_marees_2")
+	Test.equal((Land.ranked(3, 2): string) + " " + Land.rankMark(2, 1), "true rang_forges_1", "the boats of the Marees ; the mark of a rank")
 	# (The base's Marees : an island off the Racines (Data/World/layout.miniska ISLANDS, the game's Map.coast) ; their canvas gives the tint of
 	# the Racines, the way to them ; the others their own land's)
 	Map.setTheme("coast.3", "1")

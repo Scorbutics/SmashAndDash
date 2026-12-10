@@ -59,7 +59,7 @@ def dungeon(run, id="", save="save1"):
     """A dungeon on foot, whole, in a game of its own."""
     return (f"trap 'tools/sad-run down {run} >/dev/null 2>&1; tools/sad-run rm {run} >/dev/null 2>&1' EXIT; "
             f"tools/sad-run down {run} >/dev/null 2>&1; tools/sad-run up {run} --save {save} --env SAD_BATTLE_AUTOPLAY=1 --env SKA_VSYNC=0 && "
-            f"external/ska/tools/ska-console --run {run} eval 'Dev.reply((Carnet.claim(\"rang_2_2\"): string))' && "
+            f"external/ska/tools/ska-console --run {run} eval 'Dev.reply((Carnet.claim(\"rang_forges_2\"): string))' && "
             f"timeout 150 tools/dungeon-play {run} --level 64 --time" + (f" --id {id}" if id else ""))
 
 
@@ -133,6 +133,8 @@ RULES = (
     (r"Levels/croquis(_room)?\.miniska|tools/cases/croquis\.py|tools/croquis/.*|tests/croquis_test\.miniska|src/src/Game/Graphic/GUI/SeasonWash\..*", ("build", "tests:game_script_.*", "cases:croquis")),
     # The music, the sounds and the jingles (Audio/Musics, the engine's SoundRenderer : Data/Music/music.ini ; the files : tools/assets)
     (r"src/src/Game/Audio/.*|Data/Music/.*|Sounds/.*|Music/.*|tools/assets/(audio|music|synth|sfx)\.py|src/scripts/game\.audio\.miniska|tests/fakes/game\.audio\.miniska", ("build", "tests:sad_chunks,game_script_.*", "cases:croquis,fight,fishing")),
+    # The names of a save by the keys of its lands (an old save read once with them)
+    (r"src/src/Game/Gameplay/Data/LandNames\.h|tests/lands/.*", ("build", "tests:sad_land_names,game_script_.*", "cases:neutral,croquis")),
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),
     # The borders of the painted world : their plan (World/Borders, its lab), the stones of the crossings
     (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|tools/frozen-lab|Levels/crossing\.miniska|tools/cases/crossing\.py|tools/ford-walk", ("build", "tests:sad_borders,sad_etudes,sad_dungeon,sad_route,sad_frozen,game_script_.*", "fords", "cases:crossing,dam,kiln,gallery,haunted,island,place")),

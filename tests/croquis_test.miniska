@@ -24,10 +24,10 @@ run = function(args: string[]) do
 
 	# A Croquis of a land that teaches the winter : the wash from its canvas, its jingle, the colour named, what the winter does
 	fresh()
-	Engine.setVariable("croquis2_conf_teinte", 3)
+	Engine.setVariable("croquis_racines_conf_teinte", 3)
 	Engine.setEntity("croquis2_toile_fin", 41)
 	Croquis.finish(2)
-	Test.check(Carnet.claimed("croquis_terre_2"), "finished")
+	Test.check(Carnet.claimed("croquis_terre_racines"), "finished")
 	Test.check(Carnet.claimed("teinte_3"), "its colour known")
 	Test.check(Audio.heard().contains("jingle croquis_3"), "its jingle")
 	washed = Map.washed()

@@ -35,6 +35,34 @@ beyond = function() : int do
 	return count() + 1
 end
 
+# The key of a land in the saves (Gameplay/Data/LandNames.h, borders::KeyOf) : a land of a faction its KEYS, the valley's number its key
+# ("vallee" with none : the tower's), the Beyond "audela" ; never its number : a save stays the same whatever packs come after it
+key = function(land: int) : string do
+	if land >= 0 && land < Lands.KEYS.size()
+		return Lands.KEYS[land]
+	end
+	if land == count()
+		return "vallee"
+	end
+	if land == count() + 1
+		return "audela"
+	end
+	return (land: string)
+end
+
+# The land of a key (-1 : none)
+ofKey = function(name: string) : int do
+	found = -1
+	for(land = count() + 1
+	land >= 0
+	land = land - 1) do
+		if key(land) == name
+			found = land
+		end
+	end
+	return found
+end
+
 # A land, a faction (0 .. count() - 1)
 isLand = function(land: int) : bool do
 	return land >= 0 && land < count()
@@ -68,13 +96,13 @@ ofLike = function(base: int) : int do
 	return -1
 end
 
-# A rank of a land like the base faction "base" reached (Levels/faction.miniska : rang_<land>_<rank>) : the boats of the Marees, the wares
+# A rank of a land like the base faction "base" reached (Levels/faction.miniska : rang_<key of the land>_<rank>) : the boats of the Marees, the wares
 # of the Forges...
 ranked = function(base: int, rank: int) : bool do
 	for(land = 0
 	land < count()
 	land = land + 1) do
-		if Lands.LIKE[land] == base && Carnet.claimed("rang_" + (land: string) + "_" + (rank: string))
+		if Lands.LIKE[land] == base && Carnet.claimed("rang_" + key(land) + "_" + (rank: string))
 			return true
 		end
 	end
@@ -87,7 +115,7 @@ rankMark = function(base: int, rank: int) : string do
 	if land < 0
 		return ""
 	end
-	return "rang_" + (land: string) + "_" + (rank: string)
+	return "rang_" + key(land) + "_" + (rank: string)
 end
 
 # Its rival : the land of the rival kind (the base's : across, the Pinceaux and the Forges, the Racines and the Marees), else the land across
@@ -172,3 +200,4 @@ ofThe = function(land: int) : string do
 	end
 	return "de " + name
 end
+

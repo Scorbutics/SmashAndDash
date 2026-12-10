@@ -1,6 +1,6 @@
 # The painters' camps (the design, "Neutral structures") : one in each land, in its middle (World/Dungeon/Places neutrals ; its picture near it :
 # Graphic/GUI/Landmarks, Menu/landmarks/campement.png). Its easel holds a canvas left unfinished : it waits for the pigment of the ground
-# around it (Levels/ground.miniska colour : its biome, in summer). Given, the canvas is finished (palette_<land>) : a dab more on the palette of
+# around it (Levels/ground.miniska colour : its biome, in summer). Given, the canvas is finished (palette_<key of the land>) : a dab more on the palette of
 # the trainer (WorldState::updateEndurance : 3, one a season tint, one a camp). Without it : a note in the Carnet (campement_<land>_<pigment>).
 # Map event, the first time its chunk loads : Levels/camp.miniska, place, <x>, <y>, <land> ; its easel talked to : use, then the same
 Engine = import "bind:ska.engine"
@@ -12,6 +12,7 @@ Carnet = import "bind:game.carnet"
 Ground = import "wd:Levels/ground"
 Notes = import "wd:Levels/notes"
 Audio = import "bind:game.audio"
+Land = import "wd:Data/World/land"
 
 # Sprites/Charsets : an easel, its canvas white ; painted (the ones of the Croquis) ; 921 : nothing drawn, it blocks (the tarp of the picture)
 White = 943
@@ -20,7 +21,7 @@ Blocks = 921
 TARP = [-1, -1, 0, -1, 1, -1]
 
 finished = function(land: int) : bool do
-	return Carnet.claimed("palette_" + (land: string))
+	return Carnet.claimed("palette_" + Land.key(land))
 end
 
 # The pigment its canvas waits for : the one the ground around gives
@@ -66,13 +67,13 @@ use = function(args: string[]) do
 	pigment = wanted(x, y)
 	if Bag.count(pigment) == 0
 		GameDialog.message("Un campement de peintre, abandonné. Sur le chevalet, une toile inachevée : il lui manque " + Notes.some(Bag.name(pigment)) + ". Le sol d'ici en donne.")
-		if Notes.remember("campement_" + (land: string) + "_" + (pigment: string))
+		if Notes.remember("campement_" + Land.key(land) + "_" + (pigment: string))
 			GameDialog.message("(Noté dans le Carnet.)")
 		end
 		return
 	end
 	Bag.remove(pigment, 1)
-	Carnet.claim("palette_" + (land: string))
+	Carnet.claim("palette_" + Land.key(land))
 	Audio.jingle("dab")
 	canvas = Engine.entity("campement_" + (land: string))
 	if Engine.exists(canvas)

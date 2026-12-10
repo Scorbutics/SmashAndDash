@@ -69,14 +69,14 @@ run = function(args: string[]) do
 	croquis = People.hint(People.Villager, 1000, 900, 0)
 	Test.check(has(croquis, "toile") && has(croquis, "petits lieux"), "the Croquis of the Racines, in a small dungeon : " + croquis)
 	Test.check(seasonless(croquis), "nor the colour it teaches")
-	Carnet.claim("croquis_terre_2")
+	Carnet.claim("croquis_terre_racines")
 	Test.equal(People.hint(People.Villager, 1000, 900, 0), "", "finished : nothing left to tell")
 	# (Another land : its own Croquis, in its own small dungeon, whatever the ways from the valley ; finished : nothing more)
 	fresh()
 	Carnet.claim("croquis_1")
 	Map.setLand(2)
 	Test.check(has(People.landCroquis(1000, 900, 2), "petits lieux"), "the Forges : their own Croquis")
-	Carnet.claim("croquis_terre_3")
+	Carnet.claim("croquis_terre_forges")
 	Test.equal(People.landCroquis(1000, 900, 2), "", "the Forges' finished : nothing more")
 
 	# Nearest first : the first Croquis before the stone

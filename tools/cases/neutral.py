@@ -2,6 +2,7 @@
 the open field. The outpost's crate : the material of its land and fibre, once, its map painting where its small dungeons are. The camp's canvas :
 noted without its pigment, finished with it, a dab more on the palette."""
 from caselib import PLACE, S, _quiet, _scene
+from sadlib import LAND_KEYS
 
 SEEDS = 1
 
@@ -42,7 +43,7 @@ def outpost(g, t):
     x, y = _origin(g)
     x, y = x - 4, y - 3
     # (Its land : the Marees ; its small dungeons, far : 60 blocks away)
-    fresh = g.eval('Dev.reply((Carnet.claimed("poste_3"): string))') == "false"
+    fresh = g.eval('Dev.reply((Carnet.claimed("poste_marees"): string))') == "false"
     _put(g, "outpost", ["place", x, y, 3, x + 60, y, x, y + 60])
     pearls, fibres = _num(g, "Bag.count(13)"), _num(g, "Bag.count(20)")
     _use(g, x, y)
@@ -62,7 +63,7 @@ def camp(g, t):
     x, y = _origin(g)
     x, y = x + 4, y - 3
     land = 2
-    if g.eval(f'Dev.reply((Carnet.claimed("palette_{land}"): string))') == "true":
+    if g.eval(f'Dev.reply((Carnet.claimed("palette_{LAND_KEYS[land]}"): string))') == "true":
         t.check("finished before, in this warm game", True)
         return
     _put(g, "camp", ["place", x, y, land])
@@ -70,12 +71,12 @@ def camp(g, t):
         g.eval(f'Bag.remove({item}, Bag.count({item}))\nDev.reply("")')
     dabs = int(g.eval('Dev.reply(Character.endurance())').split()[1])
     _use(g, x, y)
-    t.check("without its pigment : not finished", g.eval(f'Dev.reply((Carnet.claimed("palette_{land}"): string))') == "false")
+    t.check("without its pigment : not finished", g.eval(f'Dev.reply((Carnet.claimed("palette_{LAND_KEYS[land]}"): string))') == "false")
     for item in range(21, 25):
         g.eval(f'Bag.add({item}, 1)\nDev.reply("")')
     _use(g, x, y)
     g.wait(300)
-    t.check("finished : a dab more", g.eval(f'Dev.reply((Carnet.claimed("palette_{land}"): string))') == "true"
+    t.check("finished : a dab more", g.eval(f'Dev.reply((Carnet.claimed("palette_{LAND_KEYS[land]}"): string))') == "true"
             and int(g.eval('Dev.reply(Character.endurance())').split()[1]) == dabs + 1)
     t.check("its pigment spent", sum(_num(g, f"Bag.count({i})") for i in range(21, 25)) == 3)
 
@@ -109,7 +110,7 @@ def valley(g, t):
 
     x, y = places["outpost"]
     go(x, y)
-    fresh = g.eval('Dev.reply((Carnet.claimed("poste_4"): string))') == "false"
+    fresh = g.eval('Dev.reply((Carnet.claimed("poste_vallee"): string))') == "false"
     pigments, fibres = _num(g, "Bag.count(14)"), _num(g, "Bag.count(20)")
     _use(g, x, y)
     got = (_num(g, "Bag.count(14)") - pigments, _num(g, "Bag.count(20)") - fibres)
@@ -120,14 +121,14 @@ def valley(g, t):
     t.check("the lookout's view", g.eval(f'Dev.reply((Carnet.claimed("tour_{x}_{y}"): string))') == "true" and g.eval(f'Dev.reply((Map.paintedAt({x}, {y + 30}): string))') == "true")
     x, y = places["camp"]
     go(x, y)
-    if g.eval('Dev.reply((Carnet.claimed("palette_4"): string))') == "true":
+    if g.eval('Dev.reply((Carnet.claimed("palette_vallee"): string))') == "true":
         return t.check("its camp finished before, in this warm game", True)
     for item in range(21, 25):
         g.eval(f'Bag.add({item}, 1)\nDev.reply("")')
     dabs = int(g.eval('Dev.reply(Character.endurance())').split()[1])
     _use(g, x, y)
     g.wait(300)
-    t.check("the camp's canvas : a dab more", g.eval('Dev.reply((Carnet.claimed("palette_4"): string))') == "true"
+    t.check("the camp's canvas : a dab more", g.eval('Dev.reply((Carnet.claimed("palette_vallee"): string))') == "true"
             and int(g.eval('Dev.reply(Character.endurance())').split()[1]) == min(15, dabs + 1))
 
 

@@ -37,7 +37,7 @@ run = function(args: string[]) do
 	# A tinted ball : learned, at the workshop
 	Bag.add(13, 1)
 	Test.equal(Recipes.refused(9, true), "Les Pinceaux l'enseignent à leurs amis.", "not learned")
-	Carnet.claim("rang_0_1")
+	Carnet.claim("rang_pinceaux_1")
 	Test.equal(Recipes.refused(9, false), "Elle se peint à l'atelier.", "not at a brazier")
 	Test.check(Recipes.paint(9, true), "painted")
 	Test.equal(counts(30, 13, 2), "1 0 0", "its material, its ball")

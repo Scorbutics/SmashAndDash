@@ -82,7 +82,7 @@ paint = function(k: int, tints: int, season: int) do
 			end
 			if Land.isLand(land)
 				Engine.setVariable("w_croquis_" + ((land + 1): string) + "_open", 1)
-				Notes.remember("croquis_" + ((land + 1): string))
+				Notes.remember("croquis_" + Land.key(land))
 			end
 		end
 	else

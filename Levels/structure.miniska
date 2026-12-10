@@ -119,7 +119,7 @@ use = function(args: string[]) do
 			return
 		end
 		Carnet.claim(flag)
-		Carnet.claim("palette_chateau_" + (land: string))
+		Carnet.claim("palette_chateau_" + Land.key(land))
 		Bag.earn(2000)
 		GameDialog.message("Le gardien s'efface. Au trésor du château : 2000 pièces, et un godet de couleur vide. Sur ta palette, une alvéole de plus !")
 		return

@@ -103,6 +103,31 @@ namespace borders {
 	inline int StartLand() { return Lands().start; }
 	inline int CenterLand() { return Lands().layout.center; }
 	inline Land Beyond() { return LandOf(LandCount() + 1); }
+	// The key of a land in the saves (Gameplay/Data/LandNames.h) : a land of a faction its KEYS, the valley's number its key ("vallee" with
+	// none : the tower's), the Beyond "audela" ; and back (-1 : none)
+	inline std::string KeyOf(const int land) {
+		if (land >= 0 && land < LandCount()) {
+			return Lands().keys[static_cast<std::size_t>(land)];
+		}
+		if (land == LandCount()) {
+			return Lands().valley.empty() ? std::string{ "vallee" } : Lands().valley;
+		}
+		return land == LandCount() + 1 ? "audela" : std::to_string(land);
+	}
+	inline int LandOfKey(const std::string& key) {
+		for (auto land = 0; land <= LandCount() + 1; land++) {
+			if (KeyOf(land) == key) {
+				return land;
+			}
+		}
+		return -1;
+	}
+	// The keys of the lands of the saves, by number : the factions, then the valley
+	inline std::vector<std::string> SaveKeys() {
+		auto keys = Lands().keys;
+		keys.push_back(KeyOf(LandCount()));
+		return keys;
+	}
 	inline Land PaperLand() { return LandOf(LandCount() + 2); }
 	inline bool IsLand(const Land land) { return static_cast<int>(land) < LandCount(); }
 	// The place of a land ("valley", "land" ; the Beyond "beyond", "" : the paper) and what the map of its outpost shows ("ways", "smalls" ; the valley :

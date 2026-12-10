@@ -115,6 +115,10 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 		if (key.empty() || !keys.insert(key).second) {
 			errors.push_back("KEYS : \"" + key + "\" twice, empty or a word of the game (valley, beyond, paper)");
 		}
+		// (A key names the land in the saves, in the notes split on "_" : no "_", not a number)
+		if (key.find_first_of("_ ;=") != std::string::npos || key.find_first_not_of("0123456789") == std::string::npos) {
+			errors.push_back("KEYS : \"" + key + "\" has no \"_\", no space, and is not a number");
+		}
 	}
 	if (errors.empty()) {
 		auto tints = 0;

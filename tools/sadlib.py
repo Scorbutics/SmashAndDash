@@ -445,6 +445,8 @@ def puzzle_moves(things):
 
 # The tools of the small dungeons of each land (Levels/dungeon.miniska SMALL_TOOLS) ; who an ability of a masterpiece asks for, its nest
 # (World/Dungeon/Layout.cpp HelperOf ; "" : the tool alone)
+# The keys of the lands in the saves (Data/World/lands.miniska KEYS, Land.key : the variables and the claims of a land by its key)
+LAND_KEYS = ["pinceaux", "racines", "forges", "marees", "vallee"]
 LAND_TOOLS = {0: (53, 54), 1: (48, 51), 2: (49, 50), 3: (18, 55)}
 HELPER = {"cut": "grass", "breaks": "fight", "dig": "ground", "climb": "", "glide": "flying", "spirits": "mind", "light": "fire", "fish": ""}
 
@@ -488,7 +490,7 @@ class Dungeon:
         if faction is not None and "_petit_" not in self.id:
             # (and holds the tools they gave : the abilities of its land are on its way, Levels/abilities.miniska)
             tools = "".join(f'if Bag.count({k}) == 0\nBag.add({k}, 1)\nend\n' for k in LAND_TOOLS[faction])
-            game.eval(f'Engine.setVariable("petit_{faction}_0", 1)\nEngine.setVariable("petit_{faction}_1", 1)\n{tools}Dev.reply("")')
+            game.eval(f'Engine.setVariable("petit_{LAND_KEYS[faction]}_0", 1)\nEngine.setVariable("petit_{LAND_KEYS[faction]}_1", 1)\n{tools}Dev.reply("")')
         # (Not the roof of a tower)
         self.floors = sorted(os.path.basename(f) for f in glob.glob(f"{self.world}/{self.id}_*") if os.path.isdir(f) and not f.endswith("_9"))
         self.things, self.ways, self.rooms = [], [], {}

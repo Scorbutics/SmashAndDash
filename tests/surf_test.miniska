@@ -17,7 +17,7 @@ run = function(args: string[]) do
 	Test.equal((Surf.allowed(false): string), "true", "a Water creature in its harness carries")
 	Party.setType("grass")
 	Test.equal((Surf.allowed(false): string), "false", "a harness alone")
-	Carnet.claim("rang_3_2")
+	Carnet.claim("rang_marees_2")
 	Test.equal((Surf.allowed(false): string), "true", "the boat")
 	# A reload on the water
 	Map.setProperty(0, 0, 0, 1)

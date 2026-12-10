@@ -26,12 +26,12 @@ run = function(args: string[]) do
 		if Croquis.painted(id, (args[2]: int))
 			sprite = Croquis.Painted
 		end
-		name = Croquis.prefix(id) + "chevalet_" + args[2]
+		name = Croquis.named(id) + "chevalet_" + args[2]
 		Croquis.placed(name, sprite, (args[3]: int), (args[4]: int), ["use", args[1], args[2]])
 		Character.setSprite(Engine.entity(name), 0 - sprite, false)
 	else if what == "pot"
 		n = (args[2]: int)
-		if Engine.variable(Croquis.potName(id, n)) == 0
+		if Engine.variable(Croquis.potVariable(id, n)) == 0
 			Croquis.placed(Croquis.potName(id, n), Croquis.Pot, (args[3]: int), (args[4]: int), ["take", args[1], args[2], args[5]])
 		end
 	else if what == "canvas"
@@ -39,6 +39,6 @@ run = function(args: string[]) do
 		if Carnet.claimed(Croquis.done(id))
 			sprite = Croquis.Painted
 		end
-		Croquis.placed(Croquis.prefix(id) + "toile_fin", sprite, (args[2]: int), (args[3]: int), ["finish", args[1]])
+		Croquis.placed(Croquis.named(id) + "toile_fin", sprite, (args[2]: int), (args[3]: int), ["finish", args[1]])
 	end
 end

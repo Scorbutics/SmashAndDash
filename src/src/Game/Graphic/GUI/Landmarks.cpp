@@ -1,3 +1,4 @@
+#include "Game/Gameplay/World/Borders/Lands.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "Landmarks.h"
 #include <algorithm>
@@ -75,7 +76,7 @@ void Landmarks::refresh(const unsigned int ellapsedTime) {
 				}
 				// (A masterpiece : its sketch until the two small dungeons of its land are done, Levels/dungeon.miniska petit_<land>_<which>)
 				if (const auto faction = dungeon::LandOfKind(Kind(landmark.id), *file); faction >= 0 && !Small(landmark.id)) {
-					const auto f = std::to_string(faction);
+					const auto f = borders::KeyOf(faction);
 					landmark.strokes = (variable("petit_" + f + "_0") != 0 ? 1 : 0) + (variable("petit_" + f + "_1") != 0 ? 1 : 0);
 				}
 				m_all.push_back(landmark);

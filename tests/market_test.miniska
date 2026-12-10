@@ -53,7 +53,7 @@ run = function(args: string[]) do
 		Test.equal((P.offer(3, m): string), "0", "a material is not for sale")
 	end
 	# The Forges
-	Carnet.claim("rang_2_1")
+	Carnet.claim("rang_forges_1")
 	Test.equal((P.stock(2, 60, 60, 0, false).contains(4): string) + (P.stock(3, 60, 60, 0, false).contains(4): string), "truefalse", "the Encre fine : Cuivre")
 	Carnet.claim("forges_battues")
 	Test.equal((P.stock(2, 60, 60, 0, false).contains(5): string) + (P.stock(1, 60, 60, 0, false).contains(6): string), "truefalse", "the late works : Cuivre")

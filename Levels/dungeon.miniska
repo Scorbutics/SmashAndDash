@@ -473,7 +473,7 @@ behind = function(args: string[]) : bool do
 	end
 end
 
-# The masterpieces opened by the two small dungeons of their land (the design, "Inside a land" : petit_<land>_<which>, set as their guardian
+# The masterpieces opened by the two small dungeons of their land (the design, "Inside a land" : petit_<key of the land>_<which>, set as their guardian
 # is beaten). The Etudes are passages : their strokes open nothing more
 UNFINISHED = Lands.UNFINISHED
 NEIGHBOURS = Lands.OF
@@ -484,7 +484,7 @@ smallsDone = function(land: int) : int do
 	for(w = 0
 	 w < 2
 	 w = w + 1) do
-		if Engine.variable("petit_" + (land: string) + "_" + (w: string)) != 0
+		if Engine.variable("petit_" + Land.key(land) + "_" + (w: string)) != 0
 			done = done + 1
 		end
 	end
@@ -1113,9 +1113,9 @@ use = function(args: string[]) do
 			finish(args)
 			Engine.setVariable(dungeon + "_done", 1)
 			# (Which one of its land : the masterpiece of the land opens once both are done, closed)
-			Engine.setVariable("petit_" + ((small / 2): string) + "_" + ((small % 2): string), 1)
+			Engine.setVariable("petit_" + Land.key(small / 2) + "_" + ((small % 2): string), 1)
 			# (Both of its land : its masterpiece takes its colours, far away)
-			if small < ValleySmall && smallsDone(small / 2) == 2 && Carnet.claim("chef_ouvert_" + ((small / 2): string))
+			if small < ValleySmall && smallsDone(small / 2) == 2 && Carnet.claim("chef_ouvert_" + Land.key(small / 2))
 				Map.shake(600, 4)
 				GameDialog.message("Au loin, quelque chose prend ses couleurs : " + Titles.NAMES[small / 2] + ". Sa porte est peinte, désormais.")
 			end
@@ -1180,19 +1180,19 @@ use = function(args: string[]) do
 					Map.paintLand(faction)
 					Audio.jingle("masterpiece")
 					GameDialog.message("Le cœur du lieu bat. Ses couleurs débordent, gagnent les terres " + NEIGHBOURS[faction] + " jusqu'à leurs confins !")
-					if Carnet.claim("maitrise_" + (faction: string))
+					if Carnet.claim("maitrise_" + Land.key(faction))
 						GameDialog.message("Maîtrise des terres " + NEIGHBOURS[faction] + " : " + Abilities.mastery(faction))
 					end
 				end
 				if faction != Tower
 					Faction.masterBeaten(faction)
 					# (The masterpieces of all the lands done : the Pinceau des saisons, Levels/season.miniska)
-					Carnet.claim("chef_" + (faction: string))
+					Carnet.claim("chef_" + Land.key(faction))
 					all = true
 					for(l = 0
 					 l < Land.count()
 					 l = l + 1) do
-						all = all && Carnet.claimed("chef_" + (l: string))
+						all = all && Carnet.claimed("chef_" + Land.key(l))
 					end
 					if all && Carnet.claim("pinceau_saisons")
 						Bag.add(Season.Pinceau, 1)

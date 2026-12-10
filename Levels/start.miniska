@@ -378,7 +378,7 @@ wake = function(faction: int, species: int) : bool do
 	if Carnet.claim(Over) == false
 		return false
 	end
-	Carnet.claim(Chosen + (faction: string))
+	Carnet.claim(Chosen + Land.key(faction))
 	# (No valley : the tint of the land it wakes in, held from the start ; World/Dungeon/Route)
 	if Land.valley() < 0 && Land.isLand(Land.start())
 		Carnet.claim("teinte_" + (Land.startSeason(Land.start()): string))
@@ -403,7 +403,7 @@ wake = function(faction: int, species: int) : bool do
 	refill(Potion, Potions)
 	# (A drop of its tint : enough for the first stone of its way)
 	Bag.add(Drops + Land.season(faction), 1)
-	Faction.mark("rep_" + (faction: string) + "_")
+	Faction.mark("rep_" + Land.key(faction) + "_")
 	return true
 end
 
@@ -468,7 +468,7 @@ enter = function(doorX: int, doorY: int, ox: int, oy: int) do
 	 k < canvases()
 	 k = k + 1) do
 		species = speciesOf(k, doorX, doorY)
-		painted = Carnet.claimed(Chosen + (k: string))
+		painted = Carnet.claimed(Chosen + Land.key(k))
 		x = ox + columnOf(k)
 		y = oy + rowOf(k)
 		if (on || painted) && Engine.exists(Engine.entity(canvasName(k))) == false

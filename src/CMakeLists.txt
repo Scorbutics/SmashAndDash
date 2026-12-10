@@ -235,6 +235,12 @@ target_include_directories(sad_assets_test PRIVATE ${GAME_ROOT_DIR}/external/ska
 target_compile_features(sad_assets_test PRIVATE cxx_std_17)
 add_test(NAME sad_assets COMMAND sad_assets_test)
 
+# The names of an old save read with the keys of its lands (Gameplay/Data/LandNames.h, plain C++)
+add_executable(sad_land_names_test ${GAME_ROOT_DIR}/tests/lands/LandNamesTest.cpp)
+target_include_directories(sad_land_names_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay)
+target_compile_features(sad_land_names_test PRIVATE cxx_std_17)
+add_test(NAME sad_land_names COMMAND sad_land_names_test)
+
 # The plans of the dungeons (World/Dungeon, plain C++)
 add_executable(sad_dungeon_test ${GAME_ROOT_DIR}/tests/dungeon/LayoutTest.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Layout.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Floors.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Catalog.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Borders/Lands.cpp)
 target_compile_definitions(sad_dungeon_test PRIVATE SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")

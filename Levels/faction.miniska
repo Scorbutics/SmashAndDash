@@ -65,7 +65,7 @@ end
 
 # What was earned, less what helping its rival cost (1 for 3 tasks)
 reputation = function(faction: int) : int do
-	value = marks("rep_" + (faction: string) + "_") - marks("rep_" + (rival(faction): string) + "_") / 3
+	value = marks("rep_" + Land.key(faction) + "_") - marks("rep_" + Land.key(rival(faction)) + "_") / 3
 	if value < 0
 		return 0
 	end
@@ -182,7 +182,7 @@ promote = function(faction: int) do
 	for(k = 1
 	 k <= reached
 	 k = k + 1) do
-		if Carnet.claim("rang_" + (faction: string) + "_" + (k: string))
+		if Carnet.claim("rang_" + Land.key(faction) + "_" + (k: string))
 			Bag.add(1, 2 * k)
 			Bag.add(2, 4 * k)
 			Audio.jingle("keyitem")
@@ -197,7 +197,7 @@ complete = function(faction: int, place: string) do
 	if Carnet.claim(place) == false
 		return
 	end
-	mark("rep_" + (faction: string) + "_")
+	mark("rep_" + Land.key(faction) + "_")
 	pay = 200 + 150 * rank(reputation(faction))
 	Bag.earn(pay)
 	Audio.jingle("envoy")
@@ -207,7 +207,7 @@ end
 
 # What a rank opens, for good (the gifts of the ranks are marks) : a faction that minds later does not take it back
 opened = function(faction: int, rank: int) : bool do
-	return Carnet.claimed("rang_" + (faction: string) + "_" + (rank: string))
+	return Carnet.claimed("rang_" + Land.key(faction) + "_" + (rank: string))
 end
 
 # The Forges are beaten (a land like them : Land.like 2) : their best works can be bought (Data/Market/peddlers.miniska)
@@ -235,7 +235,7 @@ masterBeaten = function(faction: int) do
 	for(k = 0
 	 k < 3
 	 k = k + 1) do
-		mark("rep_" + (faction: string) + "_")
+		mark("rep_" + Land.key(faction) + "_")
 	end
 	GameDialog.message(NAMES[faction] + " te respectent. (Réputation : " + (reputation(faction): string) + ")")
 	if Land.like(faction) == 2 && Carnet.claim(Beaten)

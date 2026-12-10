@@ -1,4 +1,6 @@
 #include "SaveRenames.h"
+#include "LandNames.h"
+#include "Game/Gameplay/World/Borders/Lands.h"
 #include "SaveAway.h"
 #include "Team.h"
 #include "Game/__internalConfig/LoggerConfig.h"
@@ -97,12 +99,16 @@ void SavegameManager::loadVariables() {
 	auto file = ska::Assets::stream(SaveDirectory() + m_pathname + "/variables.ini");
 	auto line = std::string{};
 	auto inVariables = false;
+	// (Variables from before the keys of the lands, no [Lands] : those named by the numbers of the lands renamed, Gameplay/Data/LandNames.h)
+	auto numbered = true;
+	auto read = std::vector<std::pair<std::string, int>>{};
 	while (std::getline(file, line)) {
 		if (!line.empty() && line.back() == '\r') {
 			line.pop_back();
 		}
 		if (!line.empty() && line.front() == '[') {
 			inVariables = line == "[Variable]";
+			numbered = numbered && line != "[Lands]";
 			continue;
 		}
 		const auto separator = line.find('=');
@@ -110,10 +116,14 @@ void SavegameManager::loadVariables() {
 			continue;
 		}
 		try {
-			m_game_variables[saverenames::Variable(LegacyName(line.substr(0, separator)))] = std::stoi(line.substr(separator + 1));
+			read.emplace_back(saverenames::Variable(LegacyName(line.substr(0, separator))), std::stoi(line.substr(separator + 1)));
 		} catch (std::exception&) {
 			SLOG(ska::LogLevel::Warn) << "Savegame : invalid variable line \"" << line << "\"";
 		}
+	}
+	const auto keys = borders::SaveKeys();
+	for (const auto& [name, value] : read) {
+		m_game_variables[numbered ? landnames::Old(name, false, keys) : name] = value;
 	}
 }
 
@@ -124,7 +134,7 @@ void SavegameManager::saveVariables() const {
 	}
 	std::sort(names.begin(), names.end());
 	auto file = std::ofstream{ SaveDirectory() + m_pathname + "/variables.ini", std::ios::trunc };
-	file << "[Game]\nvar_number=" << names.size() << "\n[Variable]\n";
+	file << "[Game]\nvar_number=" << names.size() << "\n[Lands]\nkeys=" << landnames::Join(borders::SaveKeys()) << "\n[Variable]\n";
 	for (const auto& name : names) {
 		file << name << "=" << m_game_variables.at(name) << "\n";
 	}

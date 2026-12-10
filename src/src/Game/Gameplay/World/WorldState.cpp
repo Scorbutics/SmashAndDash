@@ -525,7 +525,7 @@ bool WorldState::boating() {
 		return false;
 	}
 	for (auto land = 0; land < borders::LandCount(); land++) {
-		if (borders::Like(land) == 3 && m_carnet.claimed("rang_" + std::to_string(land) + "_2")) {
+		if (borders::Like(land) == 3 && m_carnet.claimed("rang_" + borders::KeyOf(land) + "_2")) {
 			return true;
 		}
 	}
@@ -905,12 +905,12 @@ int WorldState::zoneLevel() {
 }
 
 int WorldState::harderIn(const int land) {
-	if (land < 0 || land >= borders::LandCount() || m_carnet.claimed("chef_" + std::to_string(land))) {
+	if (land < 0 || land >= borders::LandCount() || m_carnet.claimed("chef_" + borders::KeyOf(land))) {
 		return 0;
 	}
 	auto done = 0;
 	for (auto other = 0; other < borders::LandCount(); other++) {
-		done += m_carnet.claimed("chef_" + std::to_string(other)) ? 1 : 0;
+		done += m_carnet.claimed("chef_" + borders::KeyOf(other)) ? 1 : 0;
 	}
 	if (done == 0) {
 		return 0;
@@ -1037,11 +1037,11 @@ void WorldState::updateEndurance(const unsigned int ellapsedTime) {
 	for (auto season = 0; season < 4; season++) {
 		tints += m_carnet.claimed("teinte_" + std::to_string(season)) ? 1 : 0;
 	}
-	// (And one for each canvas of a painter's camp finished : Levels/camp.miniska, palette_<land> ; the valley's, the number after the lands)
+	// (And one for each canvas of a painter's camp finished : Levels/camp.miniska, palette_<key of the land> ; the valley's too)
 	for (auto land = 0; land <= borders::LandCount(); land++) {
-		tints += m_carnet.claimed("palette_" + std::to_string(land)) ? 1 : 0;
+		tints += m_carnet.claimed("palette_" + borders::KeyOf(land)) ? 1 : 0;
 		// (And one for each castle's guardian beaten : Levels/structure.miniska)
-		tints += m_carnet.claimed("palette_chateau_" + std::to_string(land)) ? 1 : 0;
+		tints += m_carnet.claimed("palette_chateau_" + borders::KeyOf(land)) ? 1 : 0;
 	}
 	m_endurance.setDabs(Endurance::FirstDabs + tints);
 	const auto gait = m_trainerGait;
