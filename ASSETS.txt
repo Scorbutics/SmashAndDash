@@ -54,6 +54,10 @@ Resources/Dungeon/lac*                      tool tools/assets/lake3d.sh tools/re
 Resources/Dungeon/**                        tool tools/assets/dungeon3d.sh tools/render3d/scenes/dungeon_tree.js
 Resources/Etude/cave_*.png                  tool tools/assets/ghosts.py tools/render3d/scenes/cave.js
 Resources/Etude/lake_*.png                  tool tools/assets/lake3d.sh
+Resources/Etude/lava.png                    tool tools/assets/lava.py
+Resources/Etude/crust.png                   tool tools/assets/lava.py
+Resources/Etude/stream.png                  tool tools/assets/lava.py
+Resources/Etude/bed.png                     tool tools/assets/lava.py
 Resources/Etude/gallery_*.png               tool tools/render3d/scenes/gallery.js
 Resources/Etude/dam_wall.png                tool tools/assets/dam_cells.sh tools/render3d/scenes/dam.js
 Resources/Etude/*.png                       tool tools/render3d/scenes/kiln.js

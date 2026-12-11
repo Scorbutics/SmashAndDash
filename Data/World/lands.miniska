@@ -14,6 +14,7 @@ OPEN = [false, false, false, false, true]
 PLACE = ["land", "land", "land", "land", "valley"]
 OUTPOST = ["smalls", "smalls", "smalls", "smalls", "ways"]
 EDGES = ["paper", "paper", "paper", "moat", "paper"]
+PEAKS = ["snow", "snow", "volcano", "snow", "snow"]
 START = "vallee"
 
 # Their names : capitalised, in a sentence, after "des terres" (the factions) ; what the stones of a crossing say a land holds ; what anyone says of it

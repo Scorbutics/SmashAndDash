@@ -65,7 +65,7 @@ export function build(THREE, S, options = {}) {
 	// The tree : on its block (0, 0), its shadow on the grass around its foot
 	const treeGroup = new THREE.Group();
 	// A look's own shapes (tools/worldgen/looks/<name>.json "shapes") : tree "giant" (a giant tree of the jungle on its buttress
-	// roots) or "palm" ; pine "palm" (the pines and the snowy pines of its biome a palm)
+	// roots), "palm" or "bent" (a mountain pine bent by the wind, its foliage in layers) ; pine "palm" (the pines and the snowy pines of its biome a palm)
 	const shapes = tones.shapes ?? {};
 	const jungle = (shapes.tree || shapes.pine) ? jungleKit(THREE, S, {
 		leaves: tones.leaves, palm: tones.conifer, fern: [tones.grass[0], tones.grass[1]], trunk: tones.trunk,
@@ -79,6 +79,22 @@ export function build(THREE, S, options = {}) {
 			const g = jungle.giant(canopy, 0, 0, 4.4);
 			g.rotation.y = 0.6;
 			canopy.scale.setScalar(0.62);
+		} else if (shapes.tree === "bent") {
+			// A mountain pine bent by the wind (the Forges) : a twisted trunk, its foliage in flat layers
+			const h = 3.2, lean = 0.3;
+			const curve = new THREE.CatmullRomCurve3([[0, 0, 0], [lean * 0.4, h * 0.4, 0.05], [lean, h * 0.75, -0.05], [lean * 0.7, h, 0]].map((p) => new THREE.Vector3(...p)));
+			canopy.add(S.part(new THREE.TubeGeometry(curve, 12, 0.13, 7), tones.trunk, { steps: 3 }));
+			// (its layers : flat tiers of faceted clumps, gaps between them, pushed to one side : the wind)
+			const lr = S.random(77);
+			[[0.52, 0.95], [0.74, 0.74], [0.94, 0.48]].forEach(([t, r], k) => {
+				const p = curve.getPointAt(t);
+				for (let c = 0; c < 3; c++) {
+					const clump = S.clump(r * (c === 1 ? 0.75 : 0.55), tones.leaves[c === 1 ? Math.min(2, k) === 2 ? 0 : 1 : (k === 0 ? 2 : 1)], lr, 1);
+					clump.scale.set(1.15, 0.34, 0.72);
+					clump.position.set(p.x + (c - 1) * r * 0.45 + 0.1 * k, p.y + (c === 1 ? 0.08 : 0), p.z + (c === 1 ? 0.12 : -0.08));
+					canopy.add(clump);
+				}
+			});
 		} else {
 			jungle.palm(canopy, 0, 0, 3.0, 0.25, 1.25);
 		}
@@ -89,12 +105,12 @@ export function build(THREE, S, options = {}) {
 		if (child.isMesh && !child.userData.hull && child.geometry.type === "CylinderGeometry") child.material = S.toon(tones.trunk);
 	});
 	const t = built.root;
-	if (!shapes.tree) {
+	if (!shapes.tree || shapes.tree === "bent") {
 		// Its canopy centred over its trunk (the trunk stays on its block : its collision mask)
 		const box = new THREE.Box3().setFromObject(built.canopy);
 		built.canopy.position.x -= (box.min.x + box.max.x) / 2;
-		// Its canopy spread over the 3 columns of its tiles (the broadleaf of the old games), a little lower
-		t.scale.set(1.15, 0.8, 1.05);
+		// Its canopy spread over the 3 columns of its tiles (the broadleaf of the old games), a little lower (not the bent pine)
+		if (!shapes.tree) t.scale.set(1.15, 0.8, 1.05);
 	}
 	treeGroup.add(t);
 	const shadow = S.part(new THREE.CircleGeometry(1, 24), tones.shadow, { flat: true });

@@ -107,6 +107,8 @@ namespace borders {
 		// The edge of each land of a faction (EDGE : "paper", its paper and its Etudes ; "moat", a band of water around it, "moat <kind>" a band
 		// of a kind of moat ; never both) ; none : an island's a moat, the others' the paper
 		std::vector<std::string> edges;
+		// The peak of each land of a faction (PEAK : "snow", under its eternal snow ; "volcano", ringed by its lava : Places::volcanoes) ; none : the snow
+		std::vector<std::string> peaks;
 		// The kind of the moat of each land of a faction (its EDGE's ; the paper, the water : the water's), read by SetLandSetup
 		std::vector<MoatKind> moats;
 		// The land with no faction, the valley (its key in KEYS, last ; "" : none) : walked with no tint (OPEN), its four seasons mixed, its
@@ -184,6 +186,11 @@ namespace borders {
 			return "paper";
 		}
 		return k < Lands().edges.size() ? Lands().edges[k] : IsIsle(land) ? "moat" : "paper";
+	}
+	// The peak of a land ("snow", "volcano")
+	inline std::string PeakOf(const Land land) {
+		const auto k = static_cast<std::size_t>(land);
+		return IsLand(land) && k < Lands().peaks.size() ? Lands().peaks[k] : "snow";
 	}
 	// The kind of the moat of a land ("water" ; "" : its edge is the paper)
 	inline std::string MoatKindOf(const Land land) {

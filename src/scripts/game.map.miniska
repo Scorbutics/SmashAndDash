@@ -96,6 +96,10 @@ paintLand = function(land: int) : int do return 0 end
 title = function(name: string, line: string) do end
 # What the feet are on at a block of the world outdoors : 0 the ground, 1 the ice of a massif (the trainer slides), 2 a snowdrift (slow)
 footing = function(x: int, y: int) : int do return 0 end
+# The ring of lava of a volcano and its stream at a block of the world outdoors (SCRIPTING.md "The volcano") : 0 none, 1 its lava (a wall),
+# 2 its crust (flooded by the stream in spring), 3 the stream running (spring), 4 its bed dry ; its crater at the summit : 5 its pool of lava (a
+# wall), 6 its rim of crust
+lava = function(x: int, y: int) : int do return 0 end
 # How many blocks are painted, in the whole world (known in a room too)
 paintedBlocks = function() : int do return 0 end
 # The carnet de route (Data/Ui/menu.miniska) : what is painted around the player, a picture of width x height pixels, "scale" blocks a

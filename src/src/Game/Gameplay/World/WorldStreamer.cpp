@@ -183,6 +183,14 @@ chunks::Season WorldStreamer::regionSeason(const int rx, const int ry) const {
 	if (m_heights != nullptr && (natural == chunks::Season::Summer || natural == chunks::Season::Winter) && dungeon::CaveRegion(*m_heights, m_places, rx, ry)) {
 		natural = natural == chunks::Season::Summer ? chunks::Season::Spring : chunks::Season::Autumn;
 	}
+	// (The spring of a volcano : no spring, its stream floods its lava then, until a season is chosen there : as a moat)
+	if (natural == chunks::Season::Spring && m_heights != nullptr) {
+		for (const auto& v : m_places.volcanoes(*m_heights)) {
+			if (v.radius > 0 && worldgen::RegionOf(v.source.first, v.source.second) == worldgen::Cell2{ rx, ry }) {
+				natural = chunks::Season::Summer;
+			}
+		}
+	}
 	// (A peak : its eternal snow is its own, Infinite::InSnow ; its region lives its seasons)
 	return m_seasons[{ rx, ry }] = chosen.value_or(natural);
 }
@@ -205,6 +213,29 @@ bool WorldStreamer::icedStair(const int x, const int y) const {
 		found = m_icedStairs.emplace(std::make_pair(region.first, region.second), std::move(stairs)).first;
 	}
 	return found->second.count({ x, y }) > 0;
+}
+
+chunks::LavaKind WorldStreamer::lavaAt(const int x, const int y) const {
+	if (m_heights == nullptr || m_borders == nullptr) {
+		return chunks::LavaKind::None;
+	}
+	const auto seed = m_heights->seed();
+	for (const auto& v : m_places.volcanoes(*m_heights)) {
+		if (const auto crater = dungeon::Places::CraterAt(v, x, y, seed); crater != 0) {
+			return crater == 1 ? chunks::LavaKind::Pool : chunks::LavaKind::Rim;
+		}
+		const auto lava = dungeon::Places::LavaAt(v, x, y, seed);
+		if (!lava && !dungeon::Places::StreamAt(v, x, y, seed)) {
+			continue;
+		}
+		const auto source = worldgen::RegionOf(v.source.first, v.source.second);
+		const auto spring = regionSeason(source.first, source.second) == chunks::Season::Spring;
+		if (lava) {
+			return spring && dungeon::Places::FloodAt(v, x, y, seed) ? chunks::LavaKind::Crust : chunks::LavaKind::Molten;
+		}
+		return spring ? chunks::LavaKind::Stream : chunks::LavaKind::Bed;
+	}
+	return chunks::LavaKind::None;
 }
 
 bool WorldStreamer::openPool(const int x, const int y) const {

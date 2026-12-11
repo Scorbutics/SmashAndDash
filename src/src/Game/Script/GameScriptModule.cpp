@@ -586,6 +586,9 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	Bind(m_builder, "footing", [&worldState](int x, int y) {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.footing(x, y)) };
 	});
+	Bind(m_builder, "lava", [&worldState](int x, int y) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.lava(x, y)) };
+	});
 	Bind(m_builder, "title", [&worldState](const std::string& name, const std::string& line) {
 		worldState.title(name, line);
 		return ska::NodeValue{};

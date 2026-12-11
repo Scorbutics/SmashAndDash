@@ -1784,6 +1784,10 @@ void WorldState::offerFishing() {
 	for (const auto k : { 1, 2 }) {
 		const auto bx = x + ahead[facing][0] * k, by = y + ahead[facing][1] * k;
 		if (waterBlock(bx, by)) {
+			// (The lava of a volcano over the water : not fished)
+			if (outdoors() && m_streamer->lavaAt(bx, by) != chunks::LavaKind::None) {
+				return;
+			}
 			// (Something in the water there : a reef, a swimmer)
 			if (!freeBlock(bx, by, true)) {
 				return;
@@ -1800,6 +1804,32 @@ void WorldState::offerFishing() {
 		}
 		// (On the ground before the water : free, nobody to talk to)
 		if (!freeBlock(bx, by, false)) {
+			return;
+		}
+	}
+}
+
+int WorldState::lava(const int x, const int y) {
+	return m_streamer != nullptr && outdoors() ? static_cast<int>(m_streamer->lavaAt(x, y)) : 0;
+}
+
+void WorldState::offerLava() {
+	const auto player = playerPosition();
+	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
+	if (!player || trainer == nullptr || m_streamer == nullptr || !outdoors() || m_battleStage != nullptr || !m_entityManager.hasComponent<GridMovementComponent>(*trainer)) {
+		return;
+	}
+	const auto facing = m_entityManager.getComponent<GridMovementComponent>(*trainer).facing % 4;
+	const int ahead[4][2] = { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } };
+	// (The blocks of the world are those of the map ; the lava in front, or past a block of its rim)
+	const auto px = static_cast<int>(std::lround(player->x / units::BlockLength));
+	const auto py = static_cast<int>(std::lround(player->y / units::BlockLength));
+	for (const auto k : { 1, 2 }) {
+		const auto x = px + ahead[facing][0] * k, y = py + ahead[facing][1] * k;
+		if (const auto kind = m_streamer->lavaAt(x, y); kind == chunks::LavaKind::Molten || kind == chunks::LavaKind::Pool) {
+			auto context = ska::scripting::ScriptContext{};
+			context.name = LavaFile;
+			getScripts().start(LavaFile, { "offer", std::to_string(x), std::to_string(y) }, context);
 			return;
 		}
 	}

@@ -150,6 +150,13 @@ def is_painted(img):
     return img.tobytes() != voxels(img).resize((T, T), Image.NEAREST).tobytes()
 
 
+def is_empty(img):
+    """Only the colour key : a cell a painted tile leaves empty (its shape another than the voxel one : the cell of a tree its
+    canopy does not reach)."""
+    colours = img.convert("RGB").getcolors(1)
+    return colours is not None and colours[0][1] == g.KEY
+
+
 def look(name, like, rendered, out):
     """The painted tiles of a look of a pack (tools/worldgen/look.sh) : the tiles rendered in its colours (rendered : a folder as
     Resources/Worldgen/painted/<biome>), drawn as the biome "like" ; out/<name>.png (cells of 48 px, PAINTED_COLUMNS a row, as
@@ -159,7 +166,8 @@ def look(name, like, rendered, out):
     painted = []
     for row, (key_name, frames, _, draw, key) in enumerate(entries_of()):
         images = [draw(f) for f in range(frames)]
-        if any(is_painted(img) for img in images) and not (key is not None and composed(key)):
+        # (an empty cell too : the look's tile leaves it empty, never drawn as "like")
+        if any(is_painted(img) or is_empty(img) for img in images) and not (key is not None and composed(key)):
             painted.append((key_name, [img.convert("RGB") for img in images]))
     for t in TEXTURES:
         image = g.painted(t)

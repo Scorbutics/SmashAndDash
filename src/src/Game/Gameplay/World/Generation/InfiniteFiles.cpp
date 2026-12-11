@@ -106,6 +106,15 @@ namespace {
 	constexpr double AwayFromPaper = 6.;
 }
 
+bool worldgen::InfiniteWriter::craterAt(const int x, const int y) const {
+	for (const auto& v : m_places.volcanoes(*m_plain)) {
+		if (dungeon::Places::CraterAt(v, x, y, m_seed) != 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
 worldgen::InfiniteWriter::InfiniteWriter(std::int64_t seed, std::string folder, std::string worldPath, Resources resources) :
 	m_seed(seed), m_folder(std::move(folder)), m_worldPath(std::move(worldPath)), m_resources(std::move(resources)),
 	m_world(std::make_unique<Infinite>(seed)), m_plain(std::make_unique<Infinite>(seed)) {
@@ -293,6 +302,23 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 	}
+	// (The ring of lava of a volcano, its stream and its crater : nothing on them, an item, a sign, an updraft would stand in the lava ; the game draws them,
+	// WorldStreamer::stageLava)
+	for (const auto& v : m_places.volcanoes(*m_plain)) {
+		const auto reach = static_cast<int>(dungeon::Places::RingRoom(v.radius)) + dungeon::Places::StreamReach + 2;
+		const auto home = RegionOf(v.summit.first, v.summit.second);
+		if (v.radius == 0 || std::abs(home.first - rx) > 1 || std::abs(home.second - ry) > 1) {
+			continue;
+		}
+		for (auto dy = -reach; dy <= reach; dy++) {
+			for (auto dx = -reach; dx <= reach; dx++) {
+				const auto x = v.summit.first + dx, y = v.summit.second + dy;
+				if (dungeon::Places::LavaAt(v, x, y, m_seed) || dungeon::Places::StreamAt(v, x, y, m_seed) || dungeon::Places::CraterAt(v, x, y, m_seed) != 0) {
+					clear.emplace_back(x, y);
+				}
+			}
+		}
+	}
 	built->plan->setClear(clear);
 	// The hooks of the packs (Hooks.h) asked what they place : their ruins built with the region (World::placeRemains), their events after it
 	if (!m_hooksMade) {
@@ -474,7 +500,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		if (m_places.peakAt(*m_world, rx, ry) >= 0) {
 			const auto& stairs = built->world->terrain().stairs();
 			const auto big = m_places.peakAt(*m_world, rx, ry) == static_cast<int>(borders::Beyond());
-			for (const auto& [x, y] : WayUp(built->world->terrain(), rx, ry, *m_places.summitOf(*m_world, rx, ry), [&stairs](int x, int y) { return stairs.count({ x, y }) > 0; }, big ? BigClimbMargin : ClimbMargin)) {
+			for (const auto& [x, y] : WayUp(built->world->terrain(), rx, ry, *m_places.summitOf(*m_world, rx, ry), [&](int x, int y) { return stairs.count({ x, y }) > 0 || craterAt(x, y); }, big ? BigClimbMargin : ClimbMargin)) {
 				for (const auto& [dx, dy] : { Block{ 0, 0 }, Block{ 1, 0 }, Block{ -1, 0 }, Block{ 0, 1 }, Block{ 0, -1 } }) {
 					clear.emplace_back(x + dx, y + dy);
 				}
@@ -864,7 +890,8 @@ return land != borders::Valley() && land != borders::PaperLand() && !m_borders->
 			}
 		}
 		const auto big = land == static_cast<int>(borders::Beyond());
-		if (const auto summit = own ? SummitOf(*built->world, rx, ry, top, [&](int x, int y) { return stairs.count({ x, y }) > 0; }, big ? BigClimbMargin : ClimbMargin) : std::nullopt) {
+		// (A volcano's : its summit out of its crater)
+		if (const auto summit = own ? SummitOf(*built->world, rx, ry, top, [&](int x, int y) { return stairs.count({ x, y }) > 0 || craterAt(x, y); }, big ? BigClimbMargin : ClimbMargin) : std::nullopt) {
 			if (FloorMod(summit->at.first, Chunk) >= 2 && FloorMod(summit->at.first, Chunk) <= Chunk - 3) {
 				built->summit = std::pair{ summit->at, land };
 			}

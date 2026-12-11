@@ -12,6 +12,9 @@ SEASON = 3
 LIKE = 2
 PLACE = "land"
 OUTPOST = "smalls"
+# Its peak ("snow" : under the eternal snow, left out ; "volcano" : a volcano ringed by its lava, the stream of its spring flooding an arc
+# of it into a crust while its region is in spring : SCRIPTING.md "The volcano")
+PEAK = "volcano"
 
 # Its names : capitalised, in a sentence ; what the stones of its crossing say it holds ; what anyone says of it (Levels/people.miniska)
 NAME = "Les Forges"

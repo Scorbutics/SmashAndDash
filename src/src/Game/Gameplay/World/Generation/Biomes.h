@@ -21,7 +21,7 @@ namespace worldgen {
 	// The looks the tiles are drawn in : the drawn biomes (Biome, 0 .. 3 : the atlas), then the looks of the packs (4 .. : their painted
 	// tiles, Resources/Worldgen/looks/<name>.png, a tile they do not paint drawn as their biome)
 	using Look = int;
-	constexpr int MaxLooks = 8;
+	constexpr int MaxLooks = 12;
 	// The looks at a corner of the blocks : MixSteps shares of each
 	using Corner = std::array<std::uint8_t, MaxLooks>;
 	// The lands of the borders a biome may have a variant in (land= : the keys of the lands, World/Borders/Lands.h, then valley, beyond ; their

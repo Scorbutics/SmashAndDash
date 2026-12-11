@@ -1,0 +1,28 @@
+# The capital of the Forges : the city of the smiths (SCRIPTING.md "The cities" ; biomes.ini city=forges). A city up the flank of the mountain,
+# terrace over terrace of basalt from its gate to the Great Forge at the top (the approved design : tools/render3d/scenes/proposal_forges.js) :
+# its streets paved with basalt (cobbles low, slabs higher), its plazas of pebbles and their pieces (the
+# basin of lava on the main one, open hearths, beacons), the houses of rust stone under their roofs of copper, smithies ; its structures drawn
+# by tools/render3d/scenes/structures.js of this pack (tools/worldgen/city.sh packs/forges) ; its streets lit by the torches of the roads
+# (City.lamp), not the game's iron lamps.
+City = import "bind:world.city"
+Terraces = import "wd:Data/World/cities/terraces"
+
+plan = function(x: int, y: int, seed: int, land: string) do
+	s = Terraces.Style()
+	s.columns = 9
+	s.rows = 7
+	s.step = 7
+	s.levels = 5
+	s.floors = ["cobble", "cobble", "slab"]
+	s.plaza = "pebble"
+	s.buildings = ["forge_house", "forge_house_big", "forge_smithy"]
+	s.weights = [5, 2, 2]
+	s.center = "forge_centre"
+	s.shop = "forge_shop"
+	s.temple = "forge_temple"
+	s.pieces = ["forge_basin", "forge_hearth", "forge_beacon", "forge_anvil"]
+	s.plazas = 4
+	s.gardens = 90
+	Terraces.build(x, y, s)
+	City.lamp("forge_torch")
+end

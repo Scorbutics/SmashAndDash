@@ -144,6 +144,23 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 		}
 		route.goals.push_back(masterpiece);
 	}
+	// The volcanoes (a land whose PEAK is "volcano" : SCRIPTING.md "The volcano") : across their ring of lava from their land, where the stream
+	// of their spring floods it in spring (never the season of its region of itself : the Pinceau des saisons, a seed of season, any
+	// masterpiece done)
+	for (auto l = 0; l < borders::LandCount(); l++) {
+		const auto land = borders::LandOf(l);
+		if (borders::IsBlank(land) || borders::PeakOf(land) != "volcano") {
+			continue;
+		}
+		auto volcano = Goal{ "volcano_" + std::to_string(l), std::string{ "the volcano of the " } + LandName(land), { land } };
+		for (auto m = 0; m < borders::LandCount(); m++) {
+			if (!borders::IsBlank(borders::LandOf(m))) {
+				volcano.after.push_back("masterpiece_" + std::to_string(m));
+			}
+		}
+		volcano.atLeast = 1;
+		route.goals.push_back(volcano);
+	}
 	return route;
 }
 

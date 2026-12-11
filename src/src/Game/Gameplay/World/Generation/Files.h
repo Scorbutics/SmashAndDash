@@ -69,7 +69,11 @@ namespace worldgen {
 	// (103 : the Racines a pack that comes with the game, packs/racines : their biomes after the base's, their look blended in another order)
 	// (104 : the Marees a pack that comes with the game too, packs/marees : the looks blended in their order of before again)
 	// (105 : the lights of the lands : the Racines' lanterns and torches, the Marées' crystal pillars (City.lamp) and shell lamps)
-	constexpr int GeneratorVersion = 105;
+	// (106 : the lights of the Marées a glowing plant ; the Racines lit by their lanterns only)
+	// (107 : the Forges a pack that comes with the game : their look, their city, the buildings of their villages ; the looks keep the cells their tiles leave empty)
+	// (108 : the peak of the Forges a volcano : no eternal snow, its summit where its ring of lava has room, nothing placed on its ring nor
+	// on the stream of its spring, Places::volcanoes)
+	constexpr int GeneratorVersion = 108;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

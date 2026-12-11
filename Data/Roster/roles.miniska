@@ -40,6 +40,8 @@ HOME_BURROW = [2041, 2033]
 HOME_GLIDE = [2036, 2010, 2035]
 HOME_SPIRIT = [2054, 2056, 2037]
 HOME_PEAK = [2049]
+# (The crater of a volcano, at its summit : Levels/peak.miniska)
+HOME_VOLCANO = [2016]
 HOME_MINE = [2043, 2031]
 # The cave of the glowing mushrooms : below the level 30, from it
 MOONLIT = [2037, 2021]

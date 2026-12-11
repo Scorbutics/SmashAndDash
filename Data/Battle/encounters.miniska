@@ -408,6 +408,7 @@ home = function(kind: string, level: int) : int[] do
 		when "glide" then Roles.HOME_GLIDE
 		when "spirit" then Roles.HOME_SPIRIT
 		when "peak" then Roles.HOME_PEAK
+		when "volcano" then Roles.HOME_VOLCANO
 		when "mine" then Roles.HOME_MINE
 		when "mushrooms" then moonlit(level)
 		else []: int

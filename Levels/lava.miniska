@@ -1,0 +1,30 @@
+# The ring of lava of a volcano (SCRIPTING.md "The volcano" ; a land whose PEAK is "volcano" : World/Dungeon/Places volcanoes) : a band of
+# lava around its summit, a wall (WorldStreamer::lavaAt). A stream runs down to it from its spring : while the region of the spring is in
+# spring (never its own season : the Pinceau des saisons, a seed of season), its water floods the lava it reaches, a crust walked on.
+# Its crater at the summit, a pool of lava : only told. Started by the action key facing the lava (WorldState::offerLava) : offer, <x>, <y>
+# (the block faced, of the world) : told, a note.
+Map = import "bind:game.map"
+GameDialog = import "bind:game.dialog"
+Land = import "wd:Data/World/land"
+Notes = import "wd:Levels/notes"
+
+offer = function(x: int, y: int) do
+	if Map.lava(x, y) == 5
+		GameDialog.message("Le cratère bouillonne. Une chaleur sèche monte de la lave, et le sol tremble sous les pas...")
+		return
+	end
+	if Map.lava(x, y) != 1
+		return
+	end
+	GameDialog.message("La lave coule, brûlante : rien ne passe ici. Plus loin, un torrent descend vers elle et s'y perd dans la vapeur...")
+	land = Map.landAt(x, y)
+	if Land.isLand(land) && Notes.remember("lave_" + Land.key(land))
+		GameDialog.message("(Noté dans le Carnet : au printemps, les eaux du torrent figeraient peut-être la lave.)")
+	end
+end
+
+run = function(args: string[]) do
+	if args.size() >= 3 && args[0] == "offer"
+		offer((args[1]: int), (args[2]: int))
+	end
+end

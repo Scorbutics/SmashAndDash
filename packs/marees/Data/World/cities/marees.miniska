@@ -1,7 +1,7 @@
 # The capital of the Marées : the city of the tides (SCRIPTING.md "The cities" ; biomes.ini city=marees). A stepped city of pearl stone down
 # from its temple, its streets paved by level (cobbles at the bottom, the mosaic at the top), its plazas of pebbles ; its structures drawn by
-# tools/render3d/scenes/structures.js of this pack (tools/worldgen/city.sh packs/marees) ; its streets lit by pillars of pearl stone crowned
-# with the glowing crystals of the sanctuary (City.lamp), not the game's iron lamps.
+# tools/render3d/scenes/structures.js of this pack (tools/worldgen/city.sh packs/marees) ; its streets lit by glowing plants of the shore
+# (City.lamp), not the game's iron lamps.
 City = import "bind:world.city"
 Terraces = import "wd:Data/World/cities/terraces"
 

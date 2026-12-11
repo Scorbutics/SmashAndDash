@@ -127,6 +127,7 @@ public:
 	static constexpr auto SurfFile = "./Levels/surf.miniska";
 	// Fishing (World/Angler) : offered by the action key facing the water
 	static constexpr auto FishingFile = "./Levels/fishing.miniska";
+	static constexpr auto LavaFile = "./Levels/lava.miniska";
 	static constexpr auto RackFile = "./Levels/rack.miniska";
 	static constexpr auto CarnetFile = "./Data/Carnet/carnet.miniska";
 
@@ -397,6 +398,11 @@ public:
 	// the ground before it), nothing else there to talk to, the script of the fishing asked (Levels/fishing.miniska offer : the rod in
 	// the bag, then a question) ; the line goes out up to 3 blocks from the trainer, while the water is free
 	void offerFishing();
+	// The action key facing the lava of a volcano (WorldStreamer::lavaAt) : Levels/lava.miniska offer, the block faced (of the world)
+	void offerLava();
+	// The ring of lava of a volcano and its stream at a block of the world outdoors (chunks::LavaKind : 0 none, 1 its lava, 2 its crust, 3 the
+	// stream, 4 its bed)
+	int lava(int x, int y);
 	// The pillars, the coils the spark is at (Levels/puzzles/spark) : the middle of their blocks (pixels)
 	std::vector<ska::Point<float>> litPillars();
 	// The tools : the blocks of an area the feet of the player can be on, from a block, by the pixel as the physics lets it (nothing pushed, no

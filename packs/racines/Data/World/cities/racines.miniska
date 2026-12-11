@@ -1,7 +1,7 @@
 # The capital of the Racines : the city of the roots (SCRIPTING.md "The cities" ; biomes.ini city=racines). The ceremonial heart of an old
 # culture of carved stone in the jungle (the approved design : tools/render3d/scenes/proposal_racines.js) : its acropolis at the top, the
 # stepped temple between two shrines, a grand stair down to the plaza of the stelae (the healing centre and the market on its sides), three
-# causeways out of it lit by torches, the households in the jungle (their houses round a patio, a lane to the nearest way), giant trees,
+# causeways out of it lit by lanterns of carved stone, the households in the jungle (their houses round a patio, a lane to the nearest way), giant trees,
 # palms and undergrowth everywhere else. Its structures root_* drawn by tools/render3d/scenes/structures.js of this pack (tools/worldgen/city.sh packs/racines).
 City = import "bind:world.city"
 Math = import "bind:std.native.math"
@@ -87,7 +87,7 @@ plan = function(x: int, y: int, seed: int, land: string) do
 	City.building("root_centre", "center", px0 + 2, py0 + 3)
 	City.building("root_shop", "shop", px1 - 5, py0 + 4)
 
-	# The causeways : south to the gate, west and east into the jungle (3 wide, slabs), torches along them
+	# The causeways : south to the gate, west and east into the jungle (3 wide, slabs), lanterns of stone along them
 	City.fill(cx - 1, py1 + 1, 3, H - py1 - 1, "street")
 	City.pave(cx - 1, py1 + 1, 3, H - py1 - 1, "slab")
 	City.gate(cx)
@@ -98,11 +98,11 @@ plan = function(x: int, y: int, seed: int, land: string) do
 	for(b = py1 + 3
 	b + 2 < H
 	b = b + 6) do
-		City.piece("root_torch", cx - 3, b)
-		City.piece("root_torch", cx + 3, b)
+		City.piece("root_lantern", cx - 3, b)
+		City.piece("root_lantern", cx + 3, b)
 	end
 	[3, px1 + 3] | (a) do
-		City.piece("root_torch", a, 22)
+		City.piece("root_lantern", a, 22)
 	end
 
 	# The households : a patio of pebbles (5 x 3), two houses (or a big one) above it, a lane to the nearest way (the jungle around it)

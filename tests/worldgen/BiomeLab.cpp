@@ -391,7 +391,7 @@ r.land = LandName(static_cast<int>(middle));
 			}
 			return names;
 		};
-		Expect(lookNames(base) == std::vector<std::string>{ "racines", "marees", "marees" }, "the base : the looks of its lands (packs/racines, packs/marees : the Marees tinted, twice)");
+		Expect(lookNames(base) == std::vector<std::string>{ "racines", "marees", "marees", "forges" }, "the base : the looks of its lands (packs/racines, packs/marees, packs/forges : the Marees tinted, twice)");
 		{
 			const auto marees = base.find("meadow_marees");
 			Expect(marees >= 0 && base[static_cast<Kind>(marees)].drawnTo == base[static_cast<Kind>(marees)].drawn + 1
@@ -425,8 +425,8 @@ r.land = LandName(static_cast<int>(middle));
 		// Its own look, after the base's, its painted tiles over the meadow's ; what it does not paint (the villages), the meadow's ; its Racines
 		// over the base's (the same look, its own colours)
 		const auto heathLook = heath >= 0 ? over[static_cast<Kind>(heath)].drawn : BiomeCount;
-		Expect(heath >= 0 && lookNames(over) == std::vector<std::string>{ "racines", "marees", "marees", "heath" } && heathLook == BiomeCount + 3
-			&& over.looks()[3].like == Biome::Meadow, "the heath drawn in its own look, after the base's, like a meadow");
+		Expect(heath >= 0 && lookNames(over) == std::vector<std::string>{ "racines", "marees", "marees", "forges", "heath" } && heathLook == BiomeCount + 4
+			&& over.looks()[4].like == Biome::Meadow, "the heath drawn in its own look, after the base's, like a meadow");
 		const auto atlas = LoadAtlas("./Resources/Worldgen");
 		auto painted = std::set<std::string>{};
 		{
@@ -557,7 +557,7 @@ r.land = LandName(static_cast<int>(middle));
 		{
 			UseScriptHooks();
 			auto hooks = MakeRegionHooks();
-			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns", "remains", "ruins_racines" }, "the sample pack's hook of the regions, the base's");
+			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns", "remains", "ruins_forges", "ruins_racines" }, "the sample pack's hook of the regions, the base's");
 			if (hooks != nullptr) {
 				auto r = HookRegion{};
 				r.rx = 30;
@@ -589,6 +589,15 @@ r.land = LandName(static_cast<int>(middle));
 				});
 				const auto standing = std::count_if(racines.begin(), racines.end(), [](const HookPlace& p) { return p.ruin && p.ruin->path.empty(); });
 				Expect(standing > 6 && standing < 30 && structures, "the ruins of the Racines : " + std::to_string(standing) + " ruins of their structures in a region of the land");
+				// The base's ruins of the Forges : the same, their structures [Structure forge_ruin_*]
+				r.kinds.assign(RegionChunks * RegionChunks, "desert_forges");
+				const auto forges = hooks->place(r);
+				const auto theirs = std::all_of(forges.begin(), forges.end(), [](const HookPlace& p) {
+					return p.ruin && (p.ruin->path.size() > 0 || std::all_of(p.ruin->stamps.begin(), p.ruin->stamps.end(), [](const auto& s) {
+						return s.first.rfind("forge_ruin_", 0) == 0 && BiomeKinds().structures().count(s.first) > 0; }));
+				});
+				const auto standingForges = std::count_if(forges.begin(), forges.end(), [](const HookPlace& p) { return p.ruin && p.ruin->path.empty(); });
+				Expect(standingForges > 4 && standingForges < 25 && theirs, "the ruins of the Forges : " + std::to_string(standingForges) + " ruins of their structures in a region of the land");
 				const auto errors = hooks->errors();
 				Expect(errors.empty(), "the sample's hook runs (" + (errors.empty() ? std::string{} : errors[0]) + ")");
 			}

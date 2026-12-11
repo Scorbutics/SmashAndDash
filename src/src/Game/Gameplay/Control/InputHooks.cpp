@@ -19,6 +19,8 @@ bool InputHooks::onKeyInputEvent(ska::InputKeyEvent& event) {
 		m_worldState.emitPlayerHook(Action);
 		// Facing the water : the rod (Levels/fishing.miniska)
 		m_worldState.offerFishing();
+		// Facing the lava of a volcano : told, a note (Levels/lava.miniska)
+		m_worldState.offerLava();
 	}
 	if (actions[ska::Jump]) {
 		m_worldState.emitPlayerHook(Jump);

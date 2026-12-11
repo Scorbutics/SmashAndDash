@@ -831,7 +831,7 @@ namespace {
 		std::string key;
 		bool faction = false, open = false, blank = false;
 		int season = -1, like = -1;
-		std::string place, outpost, edge, name, the, holds, saying;
+		std::string place, outpost, edge, peak = "snow", name, the, holds, saying;
 		std::string of, master, banner, creed, masterpiece, outside, peace, wakes, unfinished;
 		std::vector<std::string> floors;
 	};
@@ -989,6 +989,11 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 			// (EDGE left out : an island's its moat, the others' the paper)
 			const auto isle = std::any_of(islands.begin(), islands.end(), [&key](const std::string& line) { return line.substr(0, line.find(' ')) == key; });
 			land.edge = scripts.typeOf(*index, "EDGE") ? text("EDGE") : isle ? "moat" : "paper";
+			// (PEAK left out : its peak under the eternal snow ; "volcano" : a volcano ringed by its lava, Places::volcanoes)
+			land.peak = scripts.typeOf(*index, "PEAK") ? text("PEAK") : "snow";
+			if (land.peak != "snow" && land.peak != "volcano") {
+				throw std::runtime_error{ what("PEAK") + " : \"snow\" or \"volcano\"" };
+			}
 			land.name = text("NAME");
 			land.the = text("THE");
 			land.holds = text("HOLDS");
@@ -1080,6 +1085,7 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 		text += "PLACE = " + texts(of([](const LandFile& l) { return l.place; }, all), "PLACE") + "\n";
 		text += "OUTPOST = " + texts(of([](const LandFile& l) { return l.outpost; }, all), "OUTPOST") + "\n";
 		text += "EDGES = " + texts(of([](const LandFile& l) { return l.edge; }, all), "EDGES") + "\n";
+		text += "PEAKS = " + texts(of([](const LandFile& l) { return l.peak; }, all), "PEAKS") + "\n";
 		// (Only when a land of the save is gone : the base's file the same)
 		if (!gone.empty()) {
 			text += "BLANK = " + bools(of([](const LandFile& l) { return l.blank; }, all)) + "\n";
@@ -1144,6 +1150,8 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 			const auto outpost = BareScripts::Strings(scripts.value(*index, "OUTPOST"), "OUTPOST");
 			// (EDGES : a pack of before them, none : an island's a moat, the others' the paper)
 			const auto edges = scripts.typeOf(*index, "EDGES") ? BareScripts::Strings(scripts.value(*index, "EDGES"), "EDGES") : std::vector<std::string>{};
+			// (PEAKS : a pack of before them, none : every peak under the snow)
+			const auto peaks = scripts.typeOf(*index, "PEAKS") ? BareScripts::Strings(scripts.value(*index, "PEAKS"), "PEAKS") : std::vector<std::string>{};
 			const auto blank = scripts.typeOf(*index, "BLANK") ? BareScripts::Bools(scripts.value(*index, "BLANK"), "BLANK") : std::vector<bool>{};
 			for (std::size_t k = 0; k < blank.size(); k++) {
 				if (blank[k]) {
@@ -1152,7 +1160,7 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 			}
 			const auto n = setup.keys.size();
 			if (faction.size() != n || open.size() != n || place.size() != n || outpost.size() != n || setup.seasons.size() != n || setup.like.size() != n
-				|| (!edges.empty() && edges.size() != n)) {
+				|| (!edges.empty() && edges.size() != n) || (!peaks.empty() && peaks.size() != n)) {
 				throw std::runtime_error{ "FACTION, OPEN, PLACE, OUTPOST, EDGES, SEASONS, LIKE : one value a land of KEYS (" + std::to_string(n) + ")" };
 			}
 			setup.valley.clear();
@@ -1168,6 +1176,7 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 					if (!edges.empty()) {
 						setup.edges.push_back(edges[k]);
 					}
+					setup.peaks.push_back(peaks.empty() ? "snow" : peaks[k]);
 					if (!setup.valley.empty()) {
 						throw std::runtime_error{ "\"" + setup.valley + "\" : the land with no faction is the last of KEYS" };
 					}

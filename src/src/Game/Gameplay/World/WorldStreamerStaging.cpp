@@ -219,6 +219,34 @@ void WorldStreamer::stageLake(chunks::Images& images, const chunks::Coordinates 
 	}
 }
 
+void WorldStreamer::stageLava(chunks::Images& images, const chunks::Coordinates c) {
+	if (m_heights == nullptr) {
+		return;
+	}
+	const auto originX = m_grid.originX(c), originY = m_grid.originY(c);
+	const auto near = [&](const dungeon::Places::Volcano& v) {
+		const auto reach = static_cast<int>(dungeon::Places::RingRoom(v.radius)) + dungeon::Places::StreamReach + 3;
+		return v.radius > 0 && v.summit.first + reach >= originX && v.summit.first - reach < originX + units::ChunkBlocks
+			&& v.summit.second + reach >= originY && v.summit.second - reach < originY + units::ChunkBlocks;
+	};
+	const auto& volcanoes = m_places.volcanoes(*m_heights);
+	if (std::none_of(volcanoes.begin(), volcanoes.end(), near)) {
+		return;
+	}
+	const auto begin = std::chrono::steady_clock::now();
+	const auto at = [&](const int x, const int y) { return lavaAt(originX + x, originY + y); };
+	const auto band = [&](const int x, const int y) { return at(x, y) != chunks::LavaKind::None; };
+	chunks::ClearObjects(images, m_corr, band, true);
+	// (Its ground flat : a cliff under it would be a wall nobody sees on the crust, on the bed of the stream)
+	chunks::Level(images, m_corr, band);
+	const auto drawn = chunks::Lava(images, m_corr, { &etudeDrawing("lava"), &etudeDrawing("crust"), &etudeDrawing("stream"), &etudeDrawing("bed") }, at, originX,
+		originY);
+	if (drawn > 0) {
+		SLOG(ska::LogLevel::Info) << "Chunk " << m_grid.name(c) << " : " << drawn << " blocks of the ring of lava, "
+			<< std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
+	}
+}
+
 WorldStreamer::Staging WorldStreamer::stageBegin(const chunks::Coordinates c, chunks::Images images) {
 	// (The chipset as read, when it was repainted ahead : the cells changed from here on are painted here, PaintFrom)
 	const auto asRead = images.repainted.empty() ? worldgen::RgbImage{} : images.image[chunks::Chipset];
@@ -451,6 +479,7 @@ void WorldStreamer::stageBorders(Staging& staging) {
 		}
 	}
 	stageLake(images, c);
+	stageLava(images, c);
 	drawn.second = images.image[chunks::Chipset].height / static_cast<int>(BlockSize);
 	auto any = false;
 	// (The end of the game : the borders drawn on, Levels/white.miniska ; their paper is a sketch of the land under it, walked on)

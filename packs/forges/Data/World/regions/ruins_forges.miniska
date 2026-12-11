@@ -1,0 +1,157 @@
+# The ruins of the Forges (SCRIPTING.md "The hooks of the regions") : what is left of the old smiths on the flanks of their mountain, their
+# fires gone out : a furnace gone cold, its top fallen ; a gate of two pillars of basalt, its lintel cracked ; a great anvil half sunk and a
+# crucible tipped over, its slag set as obsidian ; a colonnade broken ; a ring of broken pillars. Each on the plaza of its flagstones (the
+# paving "ancient", in the stone of the Forges : their look), their structures forge_ruin_* (biomes.ini, tools/render3d/scenes/structures.js) ;
+# the old roads of those flagstones between them, worn, some broken off. Asked once a region by the generator of the world : a pure function
+# of what it is told. All of it data, as the Racines' (packs/racines : regions/ruins_racines.miniska).
+
+Math = import "bind:std.native.math"
+
+# The biomes of the Forges (Data/World/biomes.ini)
+KINDS = ["meadow_forges", "autumn_forges", "desert_forges"]
+# The chance of a ruin in a chunk of them (per thousand) : fewer than the Racines', the mountain is bare
+CHANCE = 180
+# The old roads of flagstones : between two ruins at most this far (blocks), the chance of one from a ruin to its nearest (per thousand) ;
+# else of a road broken off
+ROAD = 170
+LINKED = 650
+LOST = 250
+
+# Dice : 0 .. 999, the same for the same numbers
+dice = function(a: int, b: int, seed: int, salt: int) : int do
+	h = ((a % 65536 + 65536) % 65536) * 7919 + ((b % 65536 + 65536) % 65536) * 104729 + ((seed % 1000003 + 1000003) % 1000003) * 31 + salt * 6151
+	h = h % 2147483647
+	h = (h * 48271) % 2147483647
+	h = (h * 48271) % 2147483647
+	return h % 1000
+end
+
+# A chunk of the Forges whose neighbours in the region are too (its ruin's plaza all in the land's look)
+inland = function(kinds: string[], i: int, j: int) : bool do
+	if !KINDS.contains(kinds[j * 8 + i])
+		return false
+	end
+	ok = true
+	if i > 0 && !KINDS.contains(kinds[j * 8 + i - 1])
+		ok = false
+	end
+	if i < 7 && !KINDS.contains(kinds[j * 8 + i + 1])
+		ok = false
+	end
+	if j > 0 && !KINDS.contains(kinds[(j - 1) * 8 + i])
+		ok = false
+	end
+	if j < 7 && !KINDS.contains(kinds[(j + 1) * 8 + i])
+		ok = false
+	end
+	return ok
+end
+
+# The ruin of a site : its structures around its block, the medallion of its plaza
+ruin = function(x: int, y: int, seed: int) : string do
+	pick = dice(x, y, seed, 4)
+	radius = 30 + dice(x, y, seed, 5) * 16 / 1000
+	if pick < 220
+		radius = radius + 8
+	end
+	head = "ruin paving=ancient radius=" + ((radius / 10): string) + "." + ((radius % 10): string)
+	if pick < 220
+		return head + " mark=0,1 forge_ruin_furnace@-1,-4 forge_ruin_pillar@-3,-1"
+	end
+	if pick < 420
+		return head + " mark=0,1 forge_ruin_gate@-1,-2 forge_ruin_pillar@-3,-1 forge_ruin_pillar@3,-1"
+	end
+	if pick < 620
+		return head + " mark=0,1 forge_ruin_anvil@-2,-1 forge_ruin_crucible@1,-1"
+	end
+	if pick < 800
+		return head + " mark=0,0 forge_ruin_columns@-3,-2 forge_ruin_columns@1,1"
+	end
+	# A ring of broken pillars, the medallion in its middle
+	out = head + " mark=0,0"
+	spots = [-2, -2, 2, -2, -2, 1, 2, 1]
+	count = 0
+	for(k = 0
+	k < 4
+	k = k + 1) do
+		dx = spots[k * 2]
+		dy = spots[k * 2 + 1]
+		if dice(x + dx, y + dy, seed, 6) < 750
+			out = out + " forge_ruin_pillar@" + (dx: string) + "," + (dy: string)
+			count = count + 1
+		end
+	end
+	if count == 0
+		out = out + " forge_ruin_pillar@-2,-2"
+	end
+	return out
+end
+
+# A path of flagstones from a to b (in the region) : its line through two points pushed aside of the straight one (the same each time : the
+# dice of its block w)
+road = function(ax: int, ay: int, bx: int, by: int, wx: int, wy: int, seed: int) : string do
+	line = ((ax: string) + " " + (ay: string) + " path paving=ancient width=" + ((2 + dice(wx, wy, seed, 24) * 2 / 1000): string))
+	dx = bx - ax
+	dy = by - ay
+	for(k = 1
+	k < 3
+	k = k + 1) do
+		bend = (dice(wx, wy, seed, 25 + k) - 500) * 12 / 1000
+		px = Math.max(1, Math.min(318, ax + dx * k / 3 - dy * bend / 40))
+		py = Math.max(1, Math.min(318, ay + dy * k / 3 + dx * bend / 40))
+		line = line + " " + (px: string) + "," + (py: string)
+	end
+	return line + " " + (bx: string) + "," + (by: string)
+end
+
+place = function(rx: int, ry: int, seed: int, land: string, kinds: string[]): string[] do
+	out = []: string
+	sitesX = []: int
+	sitesY = []: int
+	for(j = 0
+	j < 8
+	j = j + 1) do
+		for(i = 0
+		i < 8
+		i = i + 1) do
+			cx = rx * 8 + i
+			cy = ry * 8 + j
+			if inland(kinds, i, j) && dice(cx, cy, seed, 1) < CHANCE
+				x = i * 40 + 8 + dice(cx, cy, seed, 2) * 24 / 1000
+				y = j * 40 + 8 + dice(cx, cy, seed, 3) * 24 / 1000
+				out = out + ((x: string) + " " + (y: string) + " " + ruin(rx * 320 + x, ry * 320 + y, seed))
+				sitesX = sitesX + x
+				sitesY = sitesY + y
+			end
+		end
+	end
+	# The old roads between them : from a ruin to its nearest within ROAD blocks (some), bending through two points pushed aside ; and some
+	# that lead nowhere now, broken off in the grass
+	sitesX | (ax, a) do
+		ay = sitesY[a]
+		near = -1
+		best = ROAD * ROAD
+		sitesX | (bx, b) do
+			by = sitesY[b]
+			d = (bx - ax) * (bx - ax) + (by - ay) * (by - ay)
+			if b != a && d < best
+				best = d
+				near = b
+			end
+		end
+		wx = rx * 320 + ax
+		wy = ry * 320 + ay
+		if near >= 0 && dice(wx, wy, seed, 20) < LINKED
+			out = out + road(ax, ay, sitesX[near], sitesY[near], wx, wy, seed)
+		else if dice(wx, wy, seed, 21) < LOST
+			# (Out to 20 .. 44 blocks, a way of the eight)
+			way = dice(wx, wy, seed, 22) * 8 / 1000
+			ways = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, -1, 1, 1, -1, -1, -1]
+			length = 20 + dice(wx, wy, seed, 23) * 24 / 1000
+			tx = Math.max(4, Math.min(315, ax + ways[way * 2] * length))
+			ty = Math.max(4, Math.min(315, ay + ways[way * 2 + 1] * length))
+			out = out + road(ax, ay, tx, ty, wx, wy, seed)
+		end
+	end
+	return out
+end

@@ -552,7 +552,9 @@ const std::array<std::optional<worldgen::Block>, borders::MaxLands>& dungeon::Pl
 		if (borders::IsBlank(land)) {
 			continue;
 		}
-		auto best = std::optional<std::pair<double, worldgen::Block>>{};
+		// (A volcano : the highest ground with room for its whole ring of lava, else for the least of it, else the highest : volcanoes)
+		const auto volcano = borders::PeakOf(land) == "volcano";
+		auto candidates = std::vector<std::pair<double, worldgen::Block>>{};
 		for (auto y = sy - reach; y <= sy + reach; y += Step) {
 			for (auto x = sx - reach; x <= sx + reach; x += Step) {
 				if (m_borders->landAt(x, y) != land) {
@@ -564,14 +566,40 @@ const std::array<std::optional<worldgen::Block>, borders::MaxLands>& dungeon::Pl
 					|| m_borders->paperAt(x + 0.5, y + 0.5) > -20.) {
 					continue;
 				}
-				const auto h = plain.height(x, y);
-				if ((!best || h > best->first) && Joined(plain, x, y)) {
-					best = std::pair{ h, worldgen::Block{ x, y } };
+				candidates.emplace_back(plain.height(x, y), worldgen::Block{ x, y });
+			}
+		}
+		// (The highest first ; the same height : the first sampled)
+		std::stable_sort(candidates.begin(), candidates.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+		auto best = std::optional<worldgen::Block>{};
+		auto fallback = std::optional<worldgen::Block>{};
+		for (const auto& [h, at] : candidates) {
+			if (!Joined(plain, at.first, at.second)) {
+				continue;
+			}
+			if (!volcano) {
+				best = at;
+				break;
+			}
+			const auto room = roomAt(plain, at, nullptr);
+			if (room >= RingRoom(LavaRadius)) {
+				best = at;
+				break;
+			}
+			if (!fallback && room >= RingRoom(LavaLeast)) {
+				fallback = at;
+			}
+		}
+		if (!best && volcano) {
+			best = fallback;
+			for (std::size_t k = 0; k < candidates.size() && !best; k++) {
+				if (Joined(plain, candidates[k].second.first, candidates[k].second.second)) {
+					best = candidates[k].second;
 				}
 			}
 		}
 		if (best) {
-			(*m_peaks)[static_cast<std::size_t>(l)] = best->second;
+			(*m_peaks)[static_cast<std::size_t>(l)] = *best;
 		}
 	}
 	return *m_peaks;
@@ -715,7 +743,299 @@ std::optional<worldgen::Infinite::Peak> dungeon::Places::peakOf(worldgen::Infini
 		return std::nullopt;
 	}
 const auto beyond = land == static_cast<int>(borders::Beyond());
-	return worldgen::Infinite::Peak{ *summitOf(plain, rx, ry), beyond ? BeyondRise : 5, beyond ? BeyondRing : 14, beyond ? BeyondZone : 0, beyond ? BeyondSnow : LandSnow };
+	// (A volcano : no eternal snow, its ring of lava : volcanoes)
+	const auto volcano = !beyond && borders::PeakOf(borders::LandOf(land)) == "volcano";
+	return worldgen::Infinite::Peak{ *summitOf(plain, rx, ry), beyond ? BeyondRise : 5, beyond ? BeyondRing : 14, beyond ? BeyondZone : 0, beyond ? BeyondSnow : volcano ? 0 : LandSnow };
+}
+
+namespace {
+	// How far the ring of lava of a volcano waves (a share of its radius), around its summit
+	constexpr double LavaWave = 0.1;
+	double LavaEdge(const dungeon::Places::Volcano& volcano, const double angle, const std::int64_t seed) {
+		const auto n = worldgen::ValueNoise(50. + 3. * std::cos(angle), 50. + 3. * std::sin(angle), seed + 7411);
+		return volcano.radius * (1. + LavaWave * (2. * n - 1.));
+	}
+}
+
+bool dungeon::Places::LavaAt(const Volcano& volcano, const int x, const int y, const std::int64_t seed) {
+	if (volcano.radius <= 0) {
+		return false;
+	}
+	const auto dx = static_cast<double>(x - volcano.summit.first), dy = static_cast<double>(y - volcano.summit.second);
+	const auto d = std::hypot(dx, dy);
+	if (d < volcano.radius * (1. - LavaWave) - 1. || d > volcano.radius * (1. + LavaWave) + LavaWidth + 1.) {
+		return false;
+	}
+	const auto edge = LavaEdge(volcano, std::atan2(dy, dx), seed);
+	return d >= edge && d < edge + LavaWidth;
+}
+
+namespace {
+	constexpr double Turn = 6.283185307179586;
+	// (The side of a block along the stream, the distance across it : from the summit along the angle of the spring)
+	std::pair<double, double> AlongStream(const dungeon::Places::Volcano& volcano, const int x, const int y) {
+		const auto dx = static_cast<double>(x - volcano.summit.first), dy = static_cast<double>(y - volcano.summit.second);
+		const auto c = std::cos(volcano.spring), s = std::sin(volcano.spring);
+		return { dx * c + dy * s, dy * c - dx * s };
+	}
+
+	// Its meanders : how far its middle is off the straight way, "along" blocks out from the lava (two waves, their phases from its summit ;
+	// straight where it meets the lava, Bend blocks to sway in), and its slope there
+	constexpr double Sway = 2.6, Wave = 13., Bend = 4.;
+	std::pair<double, double> Meander(const dungeon::Places::Volcano& volcano, const double along, const std::int64_t seed) {
+		const auto a = worldgen::H01(volcano.summit.first, volcano.summit.second, seed + 7461) * Turn;
+		const auto b = worldgen::H01(volcano.summit.second, volcano.summit.first, seed + 7487) * Turn;
+		const auto w = Turn / Wave;
+		const auto t = std::max(along, 0.);
+		const auto wave = std::sin(w * t + a) - std::sin(a) + 0.45 * (std::sin(2.3 * w * t + b) - std::sin(b));
+		const auto slope = w * std::cos(w * t + a) + 0.45 * 2.3 * w * std::cos(2.3 * w * t + b);
+		const auto in = std::min(t / Bend, 1.);
+		return { Sway * wave * in, along <= 0. ? 0. : Sway * (slope * in + (t < Bend ? wave / Bend : 0.)) };
+	}
+}
+
+bool dungeon::Places::StreamAt(const Volcano& volcano, const int x, const int y, const std::int64_t seed) {
+	if (volcano.radius <= 0 || LavaAt(volcano, x, y, seed)) {
+		return false;
+	}
+	const auto [along, across] = AlongStream(volcano, x, y);
+	const auto edge = LavaEdge(volcano, volcano.spring, seed) + LavaWidth;
+	if (along < edge - 2. || along > edge + StreamReach) {
+		return false;
+	}
+	// (About 3 blocks wide across its way, on its bends too)
+	const auto [middle, slope] = Meander(volcano, along - edge, seed);
+	return std::abs(across - middle) <= 1.4 * std::sqrt(1. + slope * slope);
+}
+
+bool dungeon::Places::FloodAt(const Volcano& volcano, const int x, const int y, const std::int64_t seed) {
+	if (!LavaAt(volcano, x, y, seed)) {
+		return false;
+	}
+	const auto dx = static_cast<double>(x - volcano.summit.first), dy = static_cast<double>(y - volcano.summit.second);
+	auto turn = std::fmod(std::atan2(dy, dx) - volcano.spring + Turn * 1.5, Turn) - Turn / 2.;
+	return std::abs(turn) * std::hypot(dx, dy) <= FloodHalf + 0.5;
+}
+
+int dungeon::Places::CraterAt(const Volcano& volcano, const int x, const int y, const std::int64_t seed) {
+	if (volcano.radius <= 0) {
+		return 0;
+	}
+	const auto dx = x - volcano.crater.first, dy = y - volcano.crater.second;
+	const auto d = std::hypot(dx, dy);
+	if (d > (CraterPool + CraterRim) * 1.25) {
+		return 0;
+	}
+	const auto a = std::atan2(dy, dx);
+	const auto p = worldgen::H01(volcano.summit.first, volcano.summit.second, seed + 7523) * Turn;
+	const auto q = worldgen::H01(volcano.summit.second, volcano.summit.first, seed + 7541) * Turn;
+	const auto pool = CraterPool * (1. + 0.14 * std::sin(3. * a + p) + 0.07 * std::sin(5. * a + q));
+	const auto rim = pool + CraterRim * (1. + 0.2 * std::sin(2. * a + q) + 0.1 * std::sin(7. * a + p));
+	return d < pool ? 1 : d < rim ? 2 : 0;
+}
+
+double dungeon::Places::roomAt(worldgen::Infinite& plain, const worldgen::Block& top, std::string* why) const {
+	const auto& small = smalls(plain);
+	const auto& neutral = neutrals(plain);
+	const auto& valley = valleyNeutrals(plain);
+	const auto [sx, sy] = top;
+	// The room around the summit : the outer edge of the ring short of what must stay out of it
+	auto room = (LavaRadius * (1. + LavaWave)) + LavaWidth;
+	auto limit = std::string{};
+	const auto shorter = [&](const double r, const char* what) {
+		if (r < room) {
+			room = r;
+			limit = what;
+		}
+	};
+	const char* what = "";
+	const auto keep = [&](const worldgen::Block& b, const double margin) {
+		shorter(std::hypot(static_cast<double>(b.first - sx), static_cast<double>(b.second - sy)) - margin, what);
+	};
+	what = "a small dungeon";
+	for (const auto& lands : small) {
+		for (const auto& s : lands) {
+			if (s) {
+				keep(s->entrance, 10.);
+			}
+		}
+	}
+	what = "a neutral structure";
+	for (const auto& lands : neutral) {
+		for (const auto& n : lands) {
+			if (n) {
+				keep(*n, 14.);
+			}
+		}
+	}
+	for (const auto& n : valley) {
+		if (n) {
+			keep(*n, 14.);
+		}
+	}
+	// (A masterpiece : its entrance anywhere in its region)
+	for (const auto& [region, faction] : m_masterpieces) {
+		const auto dx = std::max({ region.first * RegionSide - sx, 0, sx - ((region.first + 1) * RegionSide - 1) });
+		const auto dy = std::max({ region.second * RegionSide - sy, 0, sy - ((region.second + 1) * RegionSide - 1) });
+		shorter(std::hypot(dx, dy) - 12., "a masterpiece");
+	}
+	// (A village : its streets and its houses, a city the widest)
+	what = "a village";
+	const auto ci = worldgen::FloorDiv(sx, worldgen::VillageCell), cj = worldgen::FloorDiv(sy, worldgen::VillageCell);
+	for (auto j = cj - 1; j <= cj + 1; j++) {
+		for (auto i = ci - 1; i <= ci + 1; i++) {
+			if (const auto* v = plain.village(i, j)) {
+				keep(v->v.center, 56.);
+			}
+		}
+	}
+	// (The paper : its crossings, its Etudes)
+	what = "the paper";
+	const auto far = static_cast<int>(std::ceil(room)) + 8;
+	for (auto y = sy - far; y <= sy + far; y += 2) {
+		for (auto x = sx - far; x <= sx + far; x += 2) {
+			if (m_borders->paperAt(x + 0.5, y + 0.5) > -8.) {
+				keep({ x, y }, 2.);
+			}
+		}
+	}
+	if (why != nullptr) {
+		*why = limit;
+	}
+	return room;
+}
+
+void dungeon::Places::springOf(worldgen::Infinite& plain, Volcano& volcano) const {
+	// The first of 16 ways around (from a turn of its dice) whose stream and spring are on the land, off the paper, the villages, the dungeons
+	// and the structures ; none : the first (tools/route-lab volcano says it)
+	const auto& small = smalls(plain);
+	const auto& neutral = neutrals(plain);
+	const auto [sx, sy] = volcano.summit;
+	const auto free = [&](const int x, const int y) {
+		// (Off the lakes too : the terrain's water under 0.40 of height, Terrain::classify)
+		if (plain.groundAt(x, y) != "land" || plain.height(x, y) < 0.45 || m_borders->paperAt(x + 0.5, y + 0.5) > -8.) {
+			return false;
+		}
+		const auto near = [&](const worldgen::Block& b, const double margin) { return std::hypot(static_cast<double>(b.first - x), static_cast<double>(b.second - y)) < margin; };
+		for (const auto& lands : small) {
+			for (const auto& s : lands) {
+				if (s && near(s->entrance, 8.)) {
+					return false;
+				}
+			}
+		}
+		for (const auto& lands : neutral) {
+			for (const auto& n : lands) {
+				if (n && near(*n, 10.)) {
+					return false;
+				}
+			}
+		}
+		const auto ci = worldgen::FloorDiv(x, worldgen::VillageCell), cj = worldgen::FloorDiv(y, worldgen::VillageCell);
+		for (auto j = cj - 1; j <= cj + 1; j++) {
+			for (auto i = ci - 1; i <= ci + 1; i++) {
+				if (const auto* v = plain.village(i, j); v && near(v->v.center, 50.)) {
+					return false;
+				}
+			}
+		}
+		return true;
+	};
+	constexpr auto Ways = 16;
+	const auto first = worldgen::H01(sx, sy, plain.seed() + 7457);
+	const auto at = [&](const double angle) {
+		auto way = volcano;
+		way.spring = angle;
+		const auto edge = way.radius * 1.1 + LavaWidth;
+		const auto reach = edge + StreamReach + 2.;
+		for (auto y = static_cast<int>(sy - reach) - 1; y <= sy + reach + 1; y++) {
+			for (auto x = static_cast<int>(sx - reach) - 1; x <= sx + reach + 1; x++) {
+				if (StreamAt(way, x, y, plain.seed()) && !free(x, y)) {
+					return false;
+				}
+			}
+		}
+		return true;
+	};
+	volcano.spring = first * Turn;
+	for (auto k = 0; k < Ways; k++) {
+		const auto angle = std::fmod(first + static_cast<double>(k) / Ways, 1.) * Turn;
+		if (at(angle)) {
+			volcano.spring = angle;
+			break;
+		}
+	}
+	// (Its spring : the middle of its way a block before its end, a block of the stream whatever the rounding)
+	const auto edge = LavaEdge(volcano, volcano.spring, plain.seed()) + LavaWidth + StreamReach - 1.;
+	const auto off = Meander(volcano, StreamReach - 1., plain.seed()).first;
+	const auto c = std::cos(volcano.spring), s = std::sin(volcano.spring);
+	volcano.source = { sx + static_cast<int>(std::lround(edge * c - off * s)), sy + static_cast<int>(std::lround(edge * s + off * c)) };
+}
+
+void dungeon::Places::craterOf(worldgen::Infinite& plain, Volcano& volcano) const {
+	// The ways around (16, from a turn of its dice) and how far (3 to 7 blocks) : the one whose crater lies the most on the level of the
+	// summit, within the top of the peak (its rings rise around the summit : Infinite::peakRise, 14 blocks, the level before it here)
+	const auto [sx, sy] = volcano.summit;
+	const auto level = plain.classify(sx, sy).level;
+	const auto first = worldgen::H01(sy, sx, plain.seed() + 7559);
+	constexpr auto Ways = 16;
+	constexpr auto Top = 13.;
+	auto best = -1;
+	for (auto far = 3; far <= 7; far++) {
+		for (auto k = 0; k < Ways; k++) {
+			const auto angle = std::fmod(first + static_cast<double>(k) / Ways, 1.) * Turn;
+			auto way = volcano;
+			way.crater = { sx + 0.5 + far * std::cos(angle), sy + 0.5 + far * std::sin(angle) };
+			// (Its lava off the summit and the blocks beside it : the way up goes there)
+			auto score = 0;
+			for (auto dy = -1; dy <= 1; dy++) {
+				for (auto dx = -1; dx <= 1; dx++) {
+					score -= CraterAt(way, sx + dx, sy + dy, plain.seed()) == 1 ? 1000 : 0;
+				}
+			}
+			const auto r = static_cast<int>((CraterPool + CraterRim) * 1.25) + 1;
+			for (auto y = static_cast<int>(way.crater.second) - r; y <= way.crater.second + r; y++) {
+				for (auto x = static_cast<int>(way.crater.first) - r; x <= way.crater.first + r; x++) {
+					if (CraterAt(way, x, y, plain.seed()) == 0) {
+						continue;
+					}
+					const auto cell = plain.classify(x, y);
+					score += std::hypot(x - sx, y - sy) < Top && cell.level == level && cell.ground == worldgen::Ground::Grass ? 1 : -2;
+				}
+			}
+			if (score > best) {
+				best = score;
+				volcano.crater = way.crater;
+			}
+		}
+	}
+}
+
+const std::vector<dungeon::Places::Volcano>& dungeon::Places::volcanoes(worldgen::Infinite& plain) const {
+	if (m_volcanoes) {
+		return *m_volcanoes;
+	}
+	m_volcanoes.emplace();
+	if (m_borders == nullptr) {
+		return *m_volcanoes;
+	}
+	const auto& tops = peaks(plain);
+	for (auto l = 0; l < borders::LandCount(); l++) {
+		const auto& top = tops[static_cast<std::size_t>(l)];
+		if (!top || borders::PeakOf(borders::LandOf(l)) != "volcano") {
+			continue;
+		}
+		auto limit = std::string{};
+		const auto room = roomAt(plain, *top, &limit);
+		const auto radius = static_cast<int>(std::floor((room - LavaWidth) / (1. + LavaWave)));
+		auto volcano = Volcano{ *top, radius >= LavaLeast ? std::min(radius, LavaRadius) : 0, l, limit };
+		if (volcano.radius > 0) {
+			springOf(plain, volcano);
+			craterOf(plain, volcano);
+		}
+		m_volcanoes->push_back(volcano);
+	}
+	return *m_volcanoes;
 }
 
 std::string dungeon::PlacesMissing(const borders::Plan& plan, worldgen::Infinite& world) {

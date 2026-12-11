@@ -1,0 +1,75 @@
+{
+	"like": "desert",
+	"shapes": {
+		"tree": "bent",
+		"cliff": "columns"
+	},
+	"leaves": [
+		"#c4482c",
+		"#8a2c22",
+		"#4e1a1a"
+	],
+	"conifer": [
+		"#9a8e52",
+		"#665e38",
+		"#3e3a28"
+	],
+	"grass": [
+		"#ecc862",
+		"#c8963e",
+		"#8e5e2c"
+	],
+	"shadow": "#8a4e32",
+	"trunk": "#6e4426",
+	"ground": {
+		"grass": "#b8704a",
+		"path": "#8a7e80",
+		"sand": "#cc8e5c",
+		"pave": "#8a8090",
+		"joint": "#3a3442",
+		"pebble": "#9a8a86",
+		"rock": "#7a7088",
+		"stone": "#6a6070"
+	},
+	"rock": "#7a7088",
+	"tuft": "#8a4e32",
+	"bloom": [
+		"#ff7a1e",
+		"#ffd24a",
+		"#e0461c"
+	],
+	"water": {
+		"light": "#7ac0c8",
+		"base": "#3e8a9a",
+		"deep": "#2a6070",
+		"sheen": "#bfe6e8"
+	},
+	"ancient": {
+		"top": "#8a8090",
+		"pale": "#9a90a0",
+		"deep": "#7a7088",
+		"groove": "#3a3442",
+		"relief": "#b0a6b4",
+		"moss": "#c8963e",
+		"dust": "#9a7a6a",
+		"dirt": "#7a4e3a",
+		"earth": "#b8704a",
+		"sand": "#cc8e5c",
+		"pearl": "#9a90a0",
+		"pearlShade": "#7a7088",
+		"aqua": "#ff7a1e",
+		"aquaDeep": "#c8501c",
+		"gold": "#e0a040",
+		"dome": "#9a90a0",
+		"rib": "#ff7a1e",
+		"water": "#3e8a9a",
+		"slabLight": "#a89eac",
+		"slabJoint": "#4a4252",
+		"pebbleLight": "#b0a6b4",
+		"cobbles": [
+			"#7a7088",
+			"#8a8090",
+			"#6a6070"
+		]
+	}
+}

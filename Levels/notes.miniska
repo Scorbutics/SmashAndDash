@@ -10,6 +10,7 @@
 #   fossile_<x>_<y> : a fossil seen, not taken (Levels/fossil.miniska), done once taken
 #   courant_<x>_<y>, terrier_<x>_<y>, esprit_<x>_<y> : an updraft, a dark burrow, a standing stone (Levels/glide, burrow, spirit), done once used
 #   campement_<key of the land>_<pigment> : the canvas of a painter's camp (Levels/camp.miniska), done once finished
+#   lave_<key of the land> : the ring of lava of its volcano (Levels/lava.miniska), done once its summit's view is taken (sommet_<land>)
 #   envoye_<chunk x>_<chunk y> : an envoy of a faction (Levels/envoys.miniska), its way from where the trainer stands outdoors, done once its
 #   tasks are
 Engine = import "bind:ska.engine"
@@ -98,7 +99,7 @@ done = function(what: string) : bool do
 	# (A Croquis, a camp : the key of their land, Land.key ; the first Croquis 0 ; the others a number)
 	first = part(what, 1)
 	n = 0
-	if kind != "croquis" && kind != "campement"
+	if kind != "croquis" && kind != "campement" && kind != "lave"
 		n = (first: int)
 	end
 	if kind == "croquis"
@@ -123,6 +124,9 @@ done = function(what: string) : bool do
 	end
 	if kind == "campement"
 		return Carnet.claimed("palette_" + first)
+	end
+	if kind == "lave"
+		return Carnet.claimed("sommet_" + (Land.ofKey(first): string))
 	end
 	if kind == "envoye"
 		return Envoys.noteDone(n, (part(what, 2): int))
@@ -158,7 +162,7 @@ words = function(what: string) : string do
 	# (A Croquis, a camp : the key of their land, Land.key ; the first Croquis 0 ; the others a number)
 	first = part(what, 1)
 	n = 0
-	if kind != "croquis" && kind != "campement"
+	if kind != "croquis" && kind != "campement" && kind != "lave"
 		n = (first: int)
 	end
 	if kind == "croquis"
@@ -166,6 +170,9 @@ words = function(what: string) : string do
 			return "Un petit lieu non loin du premier village garde une toile blanche : son croquis apprend à courir."
 		end
 		return "Une toile attend chez " + Hints.LANDS[Land.ofKey(first)] + ", au fond d'un de leurs petits lieux : elle apprend une couleur."
+	end
+	if kind == "lave"
+		return "Un anneau de lave cerne le volcan, chez " + Hints.LANDS[Land.ofKey(first)] + " : nul n'y passe. Un torrent descend vers elle depuis sa source ; au printemps, ses eaux la figeraient peut-être."
 	end
 	if kind == "envoye"
 		return envoy(Envoys.noted(n, (part(what, 2): int)))

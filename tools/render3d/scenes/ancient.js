@@ -190,7 +190,7 @@ export function kit(THREE, S, { grass = "#b8cc5a", seed = 61, stone = {} } = {})
 				grooves.push(R([[a * s, -h], [a * s, 0]]));
 				grooves.push(R([[b * s, 0], [b * s, h]]));
 			}
-			return { tones: [STONE.pearl, STONE.pearlShade, "#ece6da"], pattern: "plaster", scale: 1.5, grooves, reliefs, groove: "#b8b4bc", relief: STONE.aqua };
+			return { tones: [STONE.pearl, STONE.pearlShade, STONE.slabLight ?? "#ece6da"], pattern: "plaster", scale: 1.5, grooves, reliefs, groove: STONE.slabJoint ?? "#b8b4bc", relief: STONE.aqua };
 		}
 		// Cobbles : sandy (the streets by the sea), pearl (the plazas) ; a ring and a star in the medallion
 		if (kind === "medallion") {
@@ -201,7 +201,8 @@ export function kit(THREE, S, { grass = "#b8cc5a", seed = 61, stone = {} } = {})
 			}
 		}
 		const pebble = paving === "pebble";
-		return { tones: pebble ? [STONE.pearl, STONE.pearlShade, "#efe9de"] : [STONE.sand, "#e8cc88", "#f2dca6"], pattern: "cobble",
+		// (a look's own tones : "slabLight", "slabJoint", "pebbleLight", "cobbles" [3] in its "ancient" ; the Forges' basalt)
+		return { tones: pebble ? [STONE.pearl, STONE.pearlShade, STONE.pebbleLight ?? "#efe9de"] : (STONE.cobbles ?? [STONE.sand, "#e8cc88", "#f2dca6"]), pattern: "cobble",
 			scale: kind === "lattice" ? 2.2 : pebble ? 2.5 : 3, grooves, reliefs, groove: pebble ? STONE.aquaDeep : STONE.dirt, relief: STONE.aqua };
 	};
 

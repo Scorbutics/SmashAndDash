@@ -48,6 +48,30 @@ export function build(THREE, S, options = {}) {
 	const rockShapes = [];
 	// (a look's "shapes.cliff" "blocks" : carved stone, squared blocks instead of the boulders)
 	const blocks = tones.shapes?.cliff === "blocks";
+	// (... "columns" : the faces are rows of hexagonal columns of basalt, their tops a little below the plateau, two rows staggered)
+	const columns = tones.shapes?.cliff === "columns";
+	const columnGeometry = new THREE.CylinderGeometry(1, 1.02, 1, 6);
+	columnGeometry.rotateY(Math.PI / 6);
+	columnGeometry.translate(0, 0.5, 0);
+	const columnTop = new THREE.CylinderGeometry(0.92, 0.92, 0.03, 6);
+	columnTop.rotateY(Math.PI / 6);
+	const columnLight = new THREE.Color(rockColor).lerp(new THREE.Color("#ffffff"), 0.18).getStyle();
+	// A column : its foot on the ground, its height, its slot (the same on every block : a face goes on from a tile to the next)
+	const column = (parent, slot, r, x, h, z, color = rockColor) => {
+		const m = new THREE.Mesh(columnGeometry, S.toon(slot % 3 === 1 ? columnLight : color, { steps: 3 }));
+		m.scale.set(r, h, r);
+		m.position.set(x, 0, z);
+		parent.add(m);
+		const top = new THREE.Mesh(columnTop, S.toon(columnLight, { steps: 3 }));
+		top.scale.set(r, 1, r);
+		top.position.set(x, h + 0.012, z);
+		top.userData.noInk = true;
+		parent.add(top);
+		return m;
+	};
+	// The heights of the columns of a face, by their slot (a half block) : a little uneven, never above the top
+	const COLUMN_BACK = [0.99, 0.95, 1.0, 0.93];
+	const COLUMN_FRONT = [0.8, 0.88, 0.74, 0.84];
 	for (let i = 0; i < 6; i++) {
 		rockShapes.push(blocks ? S.box(1.7 + (i % 3) * 0.15, 1.5, 1.6, rockColor, 0.1, { steps: 3 }).geometry
 			: S.clump(1, rockColor, S.random(101 + i * 17), 0).geometry);
@@ -134,6 +158,15 @@ export function build(THREE, S, options = {}) {
 						const slot = ((k % 2) + 2) % 2;
 						const inStairs = hasStairs(dx, dz) && x > dx + 0.2 && x < dx + 0.8;
 						if (inStairs) continue;
+						if (columns) {
+							// (two rows of columns, the front one lower and between the back ones ; tufts at their feet)
+							const s4 = ((k % 4) + 4) % 4;
+							column(g, s4, 0.25, x, HEIGHT * COLUMN_BACK[s4], z1 + DROP - 0.12);
+							if (x + 0.25 < x1 - 0.05) column(g, s4 + 1, 0.23, x + 0.25, HEIGHT * COLUMN_FRONT[s4], z1 + DROP + 0.1);
+							clump(g, x - 0.12, 0, z1 + DROP + 0.38, 0.4, false, slot);
+							clump(g, x + 0.06, HEIGHT - 0.06, z1 + DROP - 0.16, 0.24, true, slot);
+							continue;
+						}
 						// (three rows, out of the face : they cover it ; the lowest mossy, in tufts of grass)
 						rock(g, slot, 0.4, x, 0.36, z1 + DROP + 0.04, 0.95, mossColor);
 						clump(g, x - 0.18, 0, z1 + DROP + 0.34, 0.48, false, slot);
@@ -161,6 +194,14 @@ export function build(THREE, S, options = {}) {
 					if (!low(ox, 0)) continue;
 					for (let k = Math.floor((z0 + DROP) * 2); k < (z1 + DROP) * 2; k++) {
 						const z = (k + 0.5) / 2;
+						if (columns) {
+							const s4 = ((k % 4) + 4) % 4;
+							// (low ones, inside the side : their tops never stand out over the rim)
+							const m = column(g, s4, 0.2, xe - ox * 0.16, HEIGHT * 0.5 * COLUMN_FRONT[s4], z);
+							m.userData.side = true;
+							clump(g, xe + ox * 0.3, 0, z + 0.1, 0.3, false, k);
+							continue;
+						}
 						rock(g, 2 + (((k % 2) + 2) % 2), 0.32, xe - ox * 0.06, HEIGHT * 0.5, z, 0.95);
 						clump(g, xe + ox * 0.3, 0, z + 0.1, 0.3, false, k);
 					}

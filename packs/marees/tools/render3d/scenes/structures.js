@@ -172,12 +172,31 @@ export function build(THREE, S, options = {}) {
 		add(g, S.box(1.3, 0.24, 0.2, K.P.plankDeep, 0.3, { steps: 3, pattern: "planks", scale: 3 }), 0, -0.06, -0.12);
 		for (const x of [-0.3, 0.3]) add(g, mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.3, 8), K.P.plank, { steps: 3 }), x, -0.02, -0.06);
 	});
-	// The lights of the streets (City.lamp) : a pillar of pearl stone, an aqua band, the glowing crystals of the sanctuary on top
+	// The lights of the streets (City.lamp) : a glowing plant of the shore, its stalks curling up from a coral foot, luminous bulbs at their tips
+	// and along them, two broad leaves at its foot
 	structure("tide_lamp", 1, 2, (g) => {
-		add(g, mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.7, 10), C.pearl, { steps: 3 }), 0, 0.35, -0.45);
-		add(g, mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 10), C.aqua, { steps: 3 }), 0, 0.5, -0.45);
-		add(g, mesh(new THREE.CylinderGeometry(0.2, 0.14, 0.08, 12), C.gold, { steps: 3 }), 0, 0.74, -0.45);
-		K.crystal(g, 0, 0.78, -0.45, 0.6);
+		add(g, S.blob(0.2, 0.1, 0.17, C.coral[0]), 0, 0.05, -0.45);
+		add(g, S.blob(0.12, 0.08, 0.1, C.coral[2]), 0.12, 0.08, -0.38);
+		const stalks = [[[0, 0.05, -0.45], [-0.04, 0.5, -0.45], [0.06, 0.95, -0.45], [-0.02, 1.25, -0.45]],
+			[[-0.03, 0.05, -0.45], [-0.16, 0.4, -0.45], [-0.24, 0.72, -0.45], [-0.17, 0.92, -0.45]],
+			[[0.03, 0.05, -0.45], [0.15, 0.35, -0.45], [0.22, 0.6, -0.45], [0.16, 0.78, -0.45]]];
+		stalks.forEach((points, k) => {
+			const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+			add(g, mesh(new THREE.TubeGeometry(curve, 16, k === 0 ? 0.035 : 0.026, 6), C.aquaDeep, { steps: 3 }));
+			const tip = points[points.length - 1];
+			const r = k === 0 ? 0.13 : 0.09;
+			add(g, mesh(new THREE.SphereGeometry(r, 14, 10), C.glow, { flat: true }), tip[0], tip[1] + r * 0.6, tip[2]);
+			add(g, mesh(new THREE.SphereGeometry(r * 0.55, 12, 8), C.glowCore, { flat: true }), tip[0], tip[1] + r * 0.7, tip[2] + r * 0.35);
+			for (const t of [0.45, 0.7]) {
+				const q = curve.getPointAt(t);
+				add(g, mesh(new THREE.SphereGeometry(0.035, 8, 6), C.glow, { flat: true }), q.x + 0.05, q.y, q.z + 0.03);
+			}
+		});
+		for (const side of [-1, 1]) {
+			const leaf = S.blob(0.2, 0.03, 0.08, C.palm[1], { facets: true });
+			leaf.rotation.set(0, 0, side * 0.5);
+			add(g, leaf, side * 0.16, 0.16, -0.35);
+		}
 	});
 	// The lights of the ports : a bent pole of driftwood, a scallop shell open upward holding a glowing pearl
 	structure("tide_shell", 1, 2, (g) => {

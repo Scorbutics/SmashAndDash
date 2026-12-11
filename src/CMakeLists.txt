@@ -345,6 +345,8 @@ if(NOT EMSCRIPTEN)
 	add_test(NAME sad_route COMMAND sad_route_lab test 1 24 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# Each small dungeon placed has its site (save1's world : its regions planned as the game writes them, 20 s)
 	add_test(NAME sad_route_sites COMMAND sad_route_lab sites 7 7 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	# The ring of lava of each volcano closed (no way in on foot, nor by a climb, until it is cooled : SCRIPTING.md "The volcano"), its inside walked
+	add_test(NAME sad_volcano COMMAND sad_route_lab volcanoes 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# Without a valley (tests/packs/novalley : the trainer wakes in the Racines, their disc around the start) : every world can be finished
 	add_test(NAME sad_route_novalley COMMAND sad_route_lab test 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	set_tests_properties(sad_route_novalley PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/novalley")

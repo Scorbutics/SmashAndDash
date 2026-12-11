@@ -140,7 +140,7 @@ export function build(THREE, S, options = {}) {
 	structure("root_stela", 1, 3, (g) => {
 		scaled(g, 0, -0.7, 0.72, (h) => R.stela(h, 0, 0, 1.4));
 	});
-	// A brazier (a fire of the temples ; the streets are lit by the lanterns and the torches below)
+	// A brazier (a fire of the temples ; the streets are lit by the lanterns below)
 	structure("root_brazier", 1, 2, (g) => {
 		brazier(g, 0, -0.45, 0.62);
 	});
@@ -248,8 +248,8 @@ export function build(THREE, S, options = {}) {
 		R.moss(h, 0.45, 0.9, 0.2, 0.12);
 		R.fern(h, -0.75, 0.3, 0.5);
 	});
-	// The lights of the streets (City.lamp, the villages) : a lantern of carved stone, a window of fire under a stepped cap ; a torch, a pole of
-	// dark wood with red bands, a liana around it, a basket of fire (the causeways, the roads)
+	// The lights of the streets (the plazas, the causeways, the roads of the villages) : a lantern of carved stone, a window of fire under a
+	// stepped cap
 	const flames = (parent, x, y, z, s = 1) => {
 		for (const [r, hgt, c, dx] of [[0.17, 0.34, RC.flowers[0], -0.03], [0.12, 0.46, RC.flowers[1], 0.04], [0.07, 0.38, RC.flowers[2], 0]]) {
 			R.plain(add(parent, mesh(new THREE.ConeGeometry(r * s, hgt * s, 7), c, { flat: true }), x + dx * s, y + hgt * s / 2, z));
@@ -266,15 +266,6 @@ export function build(THREE, S, options = {}) {
 		R.block(g, [-0.18, 1.1, -0.58], [0.18, 1.18, -0.32], RC.stoneLight, 0.15);
 		R.block(g, [-0.09, 1.18, -0.5], [0.09, 1.26, -0.4], RC.stone, 0.2);
 		R.moss(g, -0.15, 1.1, -0.45, 0.08);
-	});
-	structure("root_torch", 1, 2, (g) => {
-		const h = 1.25;
-		add(g, mesh(new THREE.CylinderGeometry(0.05, 0.07, h, 8), RC.bark, { steps: 3 }), 0, h / 2, -0.45);
-		for (let k = 0; k < 3; k++) R.block(g, [-0.075, 0.3 + k * 0.32, -0.52], [0.075, 0.36 + k * 0.32, -0.38], RC.band, 0.3);
-		add(g, mesh(new THREE.CylinderGeometry(0.17, 0.08, 0.16, 10), RC.thatch[2], { steps: 3 }), 0, h + 0.05, -0.45);
-		flames(g, 0, h + 0.12, -0.45, 0.8);
-		R.liana(g, [[0.02, h - 0.1, -0.4], [0.08, 0.8, -0.38], [-0.06, 0.45, -0.38], [0.05, 0.05, -0.36]]);
-		R.block(g, [-0.16, 0, -0.6], [0.16, 0.08, -0.3], RC.stoneDeep, 0.3);
 	});
 	void rand;
 

@@ -78,7 +78,7 @@ _LABS = {}
 
 def _start_labs():
     """The route lab's answers the search needs (its show, the Beyond's peak map), started at once beside the game's search."""
-    for name, args in (("show", ["show", str(SEED)]), ("peakmap", ["peakmap", str(SEED), "Beyond", "0"])):
+    for name, args in (("show", ["show", str(SEED)]), ("peakmap", ["peakmap", str(SEED), "Beyond", "0"]), ("volcano", ["volcano", str(SEED), "1"])):
         if name not in _LABS:
             _LABS[name] = subprocess.Popen([f"{ROOT}/tools/route-lab", *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
 
@@ -99,6 +99,18 @@ def _peak(land):
     if not m:
         raise Failure(f"route-lab : no peak of the {land}")
     return int(m.group(1)), int(m.group(2))
+
+
+def _volcano():
+    """The volcano of the Forges (World/Dungeon/Places volcanoes, tools/route-lab volcano) : its spring, a block before the arc its stream floods
+    (outside, closed off in another season), one inside reached across it only : {what : [x, y]}."""
+    out = _route("volcano")
+    spring = re.search(r"spring (-?\d+) (-?\d+)", out)
+    by = re.search(r"^by the flood : (-?\d+) (-?\d+)", out, re.M)
+    inside = re.search(r"^inside : (-?\d+) (-?\d+)", out, re.M)
+    if not spring or not by or not inside:
+        raise Failure(f"route-lab : the volcano {out}")
+    return {"spring": [int(v) for v in spring.groups()], "by": [int(v) for v in by.groups()], "inside": [int(v) for v in inside.groups()]}
 
 
 def _valley():
@@ -494,6 +506,7 @@ def find():
         s["peak"] = [px, py]
         s["beyond_summit"] = list(_beyond_summit())
         s["valley"] = _valley()
+        s["volcano"] = _volcano()
         search.told("the climb of a peak")
     finally:
         down(run)
