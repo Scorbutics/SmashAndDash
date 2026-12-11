@@ -204,7 +204,7 @@ std::optional<std::vector<worldgen::Block>> worldgen::Terrain::astar(const std::
 
 worldgen::Cell worldgen::Terrain::classify(int x, int y) const {
 	for (const auto& v : m_plan.villages()) {
-		if ((v.road.count({ x, y }) > 0 && v.deck.count({ x, y }) == 0) || v.pondRing.count({ x, y }) > 0) {
+		if ((v.road.count({ x, y }) > 0 && v.deck.count({ x, y }) == 0 && v.paving.count({ x, y }) == 0) || v.pondRing.count({ x, y }) > 0) {
 			return { Ground::Pave, 0 };
 		}
 		if (v.pond.count({ x, y }) > 0) {

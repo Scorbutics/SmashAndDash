@@ -1,11 +1,19 @@
 # The remains of an older people in the Marées (SCRIPTING.md "The hooks of the regions") : ruins of pearl stone on the plain grass of the
 # land (a fin arch, a fallen shrine, a dry basin, a ring of columns), each on the plaza of its flagstones (the paving "ancient" : its tiles by
-# their corners, tools/render3d/scenes/ancient.js). Asked once a region by the generator of the world : a pure function of what it is told.
+# their corners, tools/render3d/scenes/ancient.js) ; the old roads of those flagstones between them, worn, some broken off in the grass.
+# Asked once a region by the generator of the world : a pure function of what it is told.
+
+Math = import "bind:std.native.math"
 
 # The biomes of the Marées (Data/World/biomes.ini)
 KINDS = ["meadow_marees", "autumn_marees", "desert_marees"]
 # The chance of a ruin in a chunk of them (per thousand)
 CHANCE = 350
+# The old roads of flagstones : between two ruins at most this far (blocks), the chance of one from a ruin to its nearest (per thousand) ;
+# else of a road broken off
+ROAD = 170
+LINKED = 650
+LOST = 250
 
 # Dice : 0 .. 999, the same for the same numbers
 dice = function(a: int, b: int, seed: int, salt: int) : int do
@@ -75,8 +83,27 @@ ruin = function(x: int, y: int, seed: int) : string do
 	return out
 end
 
+# A path of flagstones from a to b (in the region) : its line through two points pushed aside of the straight one (the same each time : the
+# dice of its block w)
+road = function(ax: int, ay: int, bx: int, by: int, wx: int, wy: int, seed: int) : string do
+	line = ((ax: string) + " " + (ay: string) + " path paving=ancient width=" + ((2 + dice(wx, wy, seed, 24) * 2 / 1000): string))
+	dx = bx - ax
+	dy = by - ay
+	for(k = 1
+	k < 3
+	k = k + 1) do
+		bend = (dice(wx, wy, seed, 25 + k) - 500) * 12 / 1000
+		px = Math.max(1, Math.min(318, ax + dx * k / 3 - dy * bend / 40))
+		py = Math.max(1, Math.min(318, ay + dy * k / 3 + dx * bend / 40))
+		line = line + " " + (px: string) + "," + (py: string)
+	end
+	return line + " " + (bx: string) + "," + (by: string)
+end
+
 place = function(rx: int, ry: int, seed: int, land: string, kinds: string[]): string[] do
 	out = []: string
+	sitesX = []: int
+	sitesY = []: int
 	for(j = 0
 	j < 8
 	j = j + 1) do
@@ -89,7 +116,37 @@ place = function(rx: int, ry: int, seed: int, land: string, kinds: string[]): st
 				x = i * 40 + 8 + dice(cx, cy, seed, 2) * 24 / 1000
 				y = j * 40 + 8 + dice(cx, cy, seed, 3) * 24 / 1000
 				out = out + ((x: string) + " " + (y: string) + " " + ruin(rx * 320 + x, ry * 320 + y, seed))
+				sitesX = sitesX + x
+				sitesY = sitesY + y
 			end
+		end
+	end
+	# The old roads between them : from a ruin to its nearest within ROAD blocks (some), bending through two points pushed aside ; and some
+	# that lead nowhere now, broken off in the grass
+	sitesX | (ax, a) do
+		ay = sitesY[a]
+		near = -1
+		best = ROAD * ROAD
+		sitesX | (bx, b) do
+			by = sitesY[b]
+			d = (bx - ax) * (bx - ax) + (by - ay) * (by - ay)
+			if b != a && d < best
+				best = d
+				near = b
+			end
+		end
+		wx = rx * 320 + ax
+		wy = ry * 320 + ay
+		if near >= 0 && dice(wx, wy, seed, 20) < LINKED
+			out = out + road(ax, ay, sitesX[near], sitesY[near], wx, wy, seed)
+		else if dice(wx, wy, seed, 21) < LOST
+			# (Out to 20 .. 44 blocks, a way of the eight)
+			way = dice(wx, wy, seed, 22) * 8 / 1000
+			ways = [1, 0, -1, 0, 0, 1, 0, -1, 1, 1, -1, 1, 1, -1, -1, -1]
+			length = 20 + dice(wx, wy, seed, 23) * 24 / 1000
+			tx = Math.max(4, Math.min(315, ax + ways[way * 2] * length))
+			ty = Math.max(4, Math.min(315, ay + ways[way * 2 + 1] * length))
+			out = out + road(ax, ay, tx, ty, wx, wy, seed)
 		end
 	end
 	return out

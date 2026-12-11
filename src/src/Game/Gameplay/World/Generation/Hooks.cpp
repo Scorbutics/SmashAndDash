@@ -23,11 +23,45 @@ worldgen::HookPlace worldgen::ParseHookPlace(const std::string& hook, const std:
 	if (!(in >> place.x >> place.y >> place.need)) {
 		throw std::runtime_error{ hook + " : \"" + text + "\" is not \"<x> <y> <need> <event>\"" };
 	}
-	if (place.need != "free" && place.need != "open" && place.need != "ruin") {
-		throw std::runtime_error{ hook + " : \"" + text + "\" : the need is free, open or ruin, not " + place.need };
+	if (place.need != "free" && place.need != "open" && place.need != "ruin" && place.need != "path") {
+		throw std::runtime_error{ hook + " : \"" + text + "\" : the need is free, open, ruin or path, not " + place.need };
 	}
 	if (place.x < 0 || place.y < 0 || place.x >= regionSize || place.y >= regionSize) {
 		throw std::runtime_error{ hook + " : \"" + text + "\" : the block is in the region, 0 .. " + std::to_string(regionSize - 1) };
+	}
+	if (place.need == "path") {
+		const auto wrong = [&](const std::string& why) { return std::runtime_error{ hook + " : \"" + text + "\" : " + why }; };
+		auto path = HookRuin{};
+		path.hook = hook;
+		path.x = place.x;
+		path.y = place.y;
+		path.path.emplace_back(place.x, place.y);
+		for (auto word = std::string{}; in >> word;) {
+			if (word.rfind("paving=", 0) == 0) {
+				path.paving = word.substr(7);
+				if (!PavingDrawn(path.paving)) {
+					throw wrong("no paving " + path.paving + " (ancient, mosaic, slab, cobble, pebble)");
+				}
+			} else if (word.rfind("width=", 0) == 0) {
+				auto value = std::istringstream{ word.substr(6) };
+				if (!(value >> path.width) || !(value >> std::ws).eof() || path.width < 1. || path.width > 6.) {
+					throw wrong("the width is 1 .. 6");
+				}
+			} else {
+				auto at = std::istringstream{ word };
+				auto x = 0, y = 0;
+				auto comma = ' ';
+				if (!(at >> x >> comma >> y) || comma != ',' || !(at >> std::ws).eof() || x < 0 || y < 0 || x >= regionSize || y >= regionSize) {
+					throw wrong("\"" + word + "\" is not paving=, width= nor a point <x>,<y> of the region");
+				}
+				path.path.emplace_back(x, y);
+			}
+		}
+		if (path.paving.empty() || path.width == 0. || path.path.size() < 2) {
+			throw wrong("a path has its paving=, its width= and a point at least");
+		}
+		place.ruin = path;
+		return place;
 	}
 	if (place.need == "ruin") {
 		const auto wrong = [&](const std::string& why) { return std::runtime_error{ hook + " : \"" + text + "\" : " + why }; };

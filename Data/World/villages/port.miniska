@@ -5,7 +5,9 @@
 # onto the streets, none past the boardwalk nor on the sand ; a jetty out to the sea, 1 or 2 huts on stilts on its platform (decks : the
 # sea under them) ; racks of fish drying by the boardwalk, on its side of the sea ; its own dressing
 # (not the game's) : boats on the sand, nets, a fire pit, barrels, palms. No sea near (its cell has no shore : where the game put it) : a
-# hamlet inland, its huts around the plaza, its racks and nets along the street across it, no boardwalk, no jetty, no boats. The design : tools/render3d/scenes/proposal_marees.js port=1.
+# village inland in the look of their city : its houses (tide_drum, tide_conch, tide_hall_small, tide_storeys), its healing centre
+# tide_centre, a plaza of pebbles and its fountain, crystals, a market stall, streets of slabs (Village.pave) ; no boardwalk, jetty nor
+# boats. The design : tools/render3d/scenes/proposal_marees.js port=1 (the ports), city=1 (the look of the city).
 Village = import "bind:world.village"
 Math = import "bind:std.native.math"
 
@@ -87,7 +89,7 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 			end
 		end
 	end
-	# (No sea near, a hamlet inland where the game put it : no boardwalk, no jetty, no boats ; its street across the plaza in their place)
+	# (No sea near, a village inland where the game put it, in the look of the city : no boardwalk, no jetty, no boats)
 	coast = best >= 0
 	sx = 0
 	sy = 1
@@ -101,17 +103,27 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 	ax = Math.abs(sy)
 	ay = Math.abs(sx)
 
-	# The plaza : a rough disc
-	for(y = cy - 3
-	y < cy + 4
+	# The plaza : a rough disc (inland a wider one, of pebbles, its fountain on its north side : the middle free, where the roads come)
+	plazaReach = 3
+	plazaRadius = 2.2
+	if coast == false
+		plazaReach = 4
+		plazaRadius = 3.4
+	end
+	for(y = cy - plazaReach
+	y < cy + plazaReach + 1
 	y = y + 1) do
-		for(x = cx - 3
-		x < cx + 4
+		for(x = cx - plazaReach
+		x < cx + plazaReach + 1
 		x = x + 1) do
-			if Math.sqrt((((x - cx) * (x - cx) + (y - cy) * (y - cy)): float)) < 2.2 + (roll(): float) * 0.0013
+			if Math.sqrt((((x - cx) * (x - cx) + (y - cy) * (y - cy)): float)) < plazaRadius + (roll(): float) * 0.0013
 				Village.mark(x, y, 1, 1, "road")
 			end
 		end
+	end
+	if coast == false
+		Village.piece("tide_fountain", cx - 1, cy - 3)
+		Village.mark(cx - 1, cy - 3, 3, 2, "footprint")
 	end
 	# The decks : planks (pieces of a ground : tide_deck, tide_deck_b in a checker ; tide_deck_edge their front over the sea), not levelled
 	# (the sea stays under them) ; on a road (the boardwalk) its planks instead of its paving. Marked as they come, their pieces at the end
@@ -175,6 +187,10 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 	kinds = []: string
 	colours = []: string
 	center = Village.center()
+	# (Inland : the houses of the city of the tides, its healing centre)
+	if coast == false
+		center = "tide_centre"
+	end
 	if center == ""
 		center = "center"
 	end
@@ -183,6 +199,10 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 	colours = colours + ""
 	structures = Village.buildings()
 	weights = Village.weights()
+	if coast == false
+		structures = ["tide_drum", "tide_conch", "tide_hall_small", "tide_storeys"]
+		weights = [3, 3, 2, 2]
+	end
 	total = 0
 	weights | (weight) do
 		total = total + weight
@@ -403,7 +423,7 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 	end
 	racks = between(1, 3)
 	attempt = 0
-	while racks > 0 && attempt < 40 do
+	while racks > 0 && attempt < 40 && coast do
 		k = between(-half + 1, half - 2)
 		px = bx + ax * k + outX
 		py = by + ay * k + outY
@@ -488,16 +508,31 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 	# Nets drying beside the boardwalk, on its side of the sea
 	nets = between(0, 2)
 	attempt = 0
-	while nets > 0 && attempt < 30 do
+	while nets > 0 && attempt < 30 && coast do
 		k = between(-half + 1, half - 2)
 		if put("tide_nets", 2, 2, bx + ax * k + outX, by + ay * k + outY, "land", true)
 			nets = nets - 1
 		end
 		attempt = attempt + 1
 	end
-	# A fire pit near the plaza
+	# Inland : crystals on either side of the fountain, a market stall by a street (the pieces of the city)
+	if coast == false
+		[-1, 1] | (side) do
+			if put("tide_crystal", 1, 2, cx + side * 4, cy - 4, "land", true) == false
+				put("tide_crystal", 1, 2, cx + side * 5, cy - 4, "land", true)
+			end
+		end
+		attempt = 0
+		while attempt < 40 do
+			if put("tide_stall", 3, 2, cx + between(-12, 9), cy + between(-10, 8), "land", true)
+				attempt = 40
+			end
+			attempt = attempt + 1
+		end
+	end
+	# A fire pit near the plaza (by the sea)
 	attempt = 0
-	while attempt < 30 do
+	while attempt < 30 && coast do
 		if put("tide_fire", 3, 2, cx + between(-9, 6), cy + between(-8, 6), "land", true)
 			attempt = 30
 		end
@@ -539,13 +574,19 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 		end
 	end
 
-	# Yards : sand in front of the huts
+	# Inland : its streets of slabs, its plaza of pebbles (the pavings of the city)
+	if coast == false
+		Village.pave(cx - 31, cy - 31, 62, 62, "slab")
+		Village.pave(cx - 4, cy - 4, 9, 9, "pebble")
+	end
+
+	# Yards : sand in front of the huts (by the sea ; inland the doors open onto the slabs)
 	placedX | (hx, h) do
 		front = placedY[h] + placedH[h]
 		for(x = hx
 		x < hx + placedW[h]
 		x = x + 1) do
-			if Village.has(x, front, "road") == false && Village.has(x, front, "footprint") == false
+			if coast && Village.has(x, front, "road") == false && Village.has(x, front, "footprint") == false
 				Village.mark(x, front, 1, 1, "yard")
 			end
 		end

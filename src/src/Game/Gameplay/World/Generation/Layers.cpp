@@ -570,11 +570,41 @@ void worldgen::World::placeTown() {
 			}
 		}
 		m_taken.insert(v.cells.begin(), v.cells.end());
+		placePaving(v);
 		if (v.dressed) {
 			decorate(v);
 		}
 	}
 	m_taken.insert(m_terrain.routes().begin(), m_terrain.routes().end());
+}
+
+void worldgen::World::placePaving(const Village& v) {
+	// The roads of a village paved by a paving of the cities (Village.pave) : their corners of stone, a corner worn now and then where the road
+	// meets the grass ; the lattice here and there (as a city's streets, placeCity)
+	const auto face = [this](int x, int y) { return Any(m_terrain.lowMask(x, y)) || m_terrain.isFoot(x, y); };
+	const auto paved = [&](int x, int y, const std::string& paving) {
+		const auto found = v.paving.find({ x, y });
+		return found != v.paving.end() && found->second == paving && v.road.count({ x, y }) > 0 && v.deck.count({ x, y }) == 0 && !face(x, y);
+	};
+	const auto touches = [&](int vx, int vy, const std::string& paving) {
+		return (paved(vx - 1, vy - 1, paving) ? 1 : 0) + (paved(vx, vy - 1, paving) ? 1 : 0) + (paved(vx - 1, vy, paving) ? 1 : 0) + (paved(vx, vy, paving) ? 1 : 0);
+	};
+	for (const auto& [block, paving] : v.paving) {
+		const auto [x, y] = block;
+		if (!inMap(x, y) || !paved(x, y, paving)) {
+			continue;
+		}
+		const std::array<std::array<int, 2>, 4> verts{ { { x, y }, { x + 1, y }, { x + 1, y + 1 }, { x, y + 1 } } };
+		const auto worn = H01(x, y, m_seed + 826) < 0.3 ? static_cast<int>(H01(y, x, m_seed + 827) * 4) : -1;
+		auto name = std::string{};
+		for (auto k = 0; k < 4; k++) {
+			name += k == worn && touches(verts[static_cast<std::size_t>(k)][0], verts[static_cast<std::size_t>(k)][1], paving) < 4 ? '0' : '1';
+		}
+		if (name == "1111" && H01(x, y, m_seed + 828) < 0.35) {
+			name = "1111b";
+		}
+		set(Layer::Base, x, y, m_tiles.cell(K({ S(paving), S(name) }), true));
+	}
 }
 
 void worldgen::World::placeCity(const Village& v) {
@@ -979,7 +1009,15 @@ void worldgen::World::placeRemains() {
 	// nearest block where its stamps stand on plain grass and its plaza is whole in the region (the same in any window), its paving around it by
 	// the corners of a grid (each corner stone or grass : tools/render3d scenes/ancient.js draws each set of corners) out to a worn radius
 	constexpr auto Reach = RuinReach;
+	// The stones of every plaza and path by their paving (their corners), the blocks they may pave, the marks of the plazas : drawn at the end,
+	// a path meeting a plaza joined to its flagstones
+	auto stonesOf = std::map<std::string, Blocks>{};
+	auto pavable = std::map<std::string, Blocks>{};
+	auto marks = Blocks{};
 	for (const auto& ruin : m_ruins) {
+		if (!ruin.path.empty()) {
+			continue;
+		}
 		const auto missing = std::find_if(ruin.stamps.begin(), ruin.stamps.end(), [this](const auto& s) { return m_shapes.stamps.count(s.first) == 0; });
 		if (missing != ruin.stamps.end()) {
 			std::cerr << "Region hooks : " << ruin.hook << " : no stamp " << missing->first << " (Resources/Worldgen/shapes.txt)\n";
@@ -1057,35 +1095,94 @@ void worldgen::World::placeRemains() {
 					}
 				}
 			}
+			stonesOf[ruin.paving].insert(stones.begin(), stones.end());
+			// (Its blocks of flagstones taken now : the next ruins keep off them ; drawn at the end)
 			const auto at = [&stones](int vx, int vy) { return stones.count({ vx, vy }) > 0; };
 			for (auto y = sy - Reach; y <= sy + Reach; y++) {
 				for (auto x = sx - Reach; x <= sx + Reach; x++) {
-					if (feet.count({ x, y }) > 0) {
-						continue;
+					if (feet.count({ x, y }) == 0 && (at(x, y) || at(x + 1, y) || at(x + 1, y + 1) || at(x, y + 1))) {
+						pavable[ruin.paving].insert({ x, y });
+						take(x, y);
 					}
-					const std::array<bool, 4> corners{ at(x, y), at(x + 1, y), at(x + 1, y + 1), at(x, y + 1) };
-					if (!corners[0] && !corners[1] && !corners[2] && !corners[3]) {
-						continue;
-					}
-					auto name = std::string{};
-					for (const auto c : corners) {
-						name += c ? '1' : '0';
-					}
-					if (name == "1111") {
-						// Its mark ; the lattice here and there
-						if (ruin.mark && x == sx + ruin.mark->first && y == sy + ruin.mark->second) {
-							name = "m";
-						} else if (H01(x, y, m_seed + 819) < 0.3) {
-							name = "1111b";
-						}
-					}
-					set(Layer::Base, x, y, m_tiles.cell(K({ S(ruin.paving), S(name) }), true));
-					take(x, y);
 				}
+			}
+			if (ruin.mark) {
+				marks.insert({ sx + ruin.mark->first, sy + ruin.mark->second });
 			}
 		}
 		for (const auto& [name, offset] : ruin.stamps) {
 			stamp(name, sx + offset.first, sy + offset.second, std::nullopt);
+		}
+	}
+	// The paths : the corners within half their width of their line (its edge wavering), worn (stretches gone under the grass, a stone here
+	// and there), their four blocks plain ground or a plaza's of their paving, inside the region (the same in any window)
+	for (const auto& path : m_ruins) {
+		if (path.path.empty()) {
+			continue;
+		}
+		auto& stones = stonesOf[path.paving];
+		auto& open = pavable[path.paving];
+		const auto inside = [this](int x, int y) {
+			return x > m_regionX0 && y > m_regionY0 && x < m_regionX0 + m_regionSize - 1 && y < m_regionY0 + m_regionSize - 1;
+		};
+		// (A block of grass walked on, nothing on it, not a cliff nor its foot : up to the edge of a terrace, not over it)
+		const auto ground = [this](int x, int y) {
+			return !taken(x, y) && mat(x, y) == Ground::Grass && walk(x, y) && !Any(m_terrain.lowMask(x, y)) && !m_terrain.isFoot(x, y)
+				&& tile(Layer::Base, x, y) != AnimatedTile(Animated::Flower);
+		};
+		const auto usable = [&](int x, int y) { return inside(x, y) && (open.count({ x, y }) > 0 || ground(x, y)); };
+		const auto level4 = [this](int vx, int vy) {
+			const auto lv = level(vx, vy);
+			return level(vx - 1, vy - 1) == lv && level(vx, vy - 1) == lv && level(vx - 1, vy) == lv;
+		};
+		const auto half = path.width / 2.;
+		for (auto k = 0u; k + 1 < path.path.size(); k++) {
+			const auto [ax, ay] = path.path[k];
+			const auto [bx, by] = path.path[k + 1];
+			const auto reach = static_cast<int>(std::ceil(half)) + 2;
+			for (auto vy = std::min(ay, by) - reach; vy <= std::max(ay, by) + reach; vy++) {
+				for (auto vx = std::min(ax, bx) - reach; vx <= std::max(ax, bx) + reach; vx++) {
+					// (The distance of the corner to the segment)
+					const auto dx = static_cast<double>(bx - ax), dy = static_cast<double>(by - ay);
+					const auto len = dx * dx + dy * dy;
+					const auto t = len == 0. ? 0. : std::max(0., std::min(1., ((vx - ax) * dx + (vy - ay) * dy) / len));
+					const auto d = std::hypot(vx - (ax + t * dx), vy - (ay + t * dy));
+					const auto edge = half + 0.45 * std::sin(vx * 0.9 + vy * 1.3 + 2.1 * static_cast<double>(k));
+					if (d >= edge || ValueNoise(vx / 7., vy / 7., m_seed + 820) < 0.22 || H01(vx, vy, m_seed + 821) < 0.06) {
+						continue;
+					}
+					if (usable(vx - 1, vy - 1) && usable(vx, vy - 1) && usable(vx - 1, vy) && usable(vx, vy) && level4(vx, vy)) {
+						stones.insert({ vx, vy });
+						for (const auto& b : { Block{ vx - 1, vy - 1 }, Block{ vx, vy - 1 }, Block{ vx - 1, vy }, Block{ vx, vy } }) {
+							open.insert(b);
+						}
+					}
+				}
+			}
+		}
+	}
+	// The flagstones : each block that may be paved by the corners of stone around it (its tile <paving>_<corners>)
+	for (const auto& [paving, stones] : stonesOf) {
+		const auto at = [&stones](int vx, int vy) { return stones.count({ vx, vy }) > 0; };
+		for (const auto& [x, y] : pavable[paving]) {
+			const std::array<bool, 4> corners{ at(x, y), at(x + 1, y), at(x + 1, y + 1), at(x, y + 1) };
+			if (!corners[0] && !corners[1] && !corners[2] && !corners[3]) {
+				continue;
+			}
+			auto name = std::string{};
+			for (const auto c : corners) {
+				name += c ? '1' : '0';
+			}
+			if (name == "1111") {
+				// Its mark ; the lattice here and there
+				if (marks.count({ x, y }) > 0) {
+					name = "m";
+				} else if (H01(x, y, m_seed + 819) < 0.3) {
+					name = "1111b";
+				}
+			}
+			set(Layer::Base, x, y, m_tiles.cell(K({ S(paving), S(name) }), true));
+			take(x, y);
 		}
 	}
 }

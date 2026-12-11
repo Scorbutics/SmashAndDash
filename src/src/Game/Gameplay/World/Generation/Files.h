@@ -66,7 +66,7 @@ namespace worldgen {
 	// (<chunk>.ini [Generator] version), a world never generated again for it. WorldVersion is the format of the files of a world : a change
 	// the game cannot read in a world written before (it is generated again, from its seed). Bump GeneratorVersion for a change of what is
 	// placed, WorldVersion only when the files change
-	constexpr int GeneratorVersion = 99;
+	constexpr int GeneratorVersion = 100;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

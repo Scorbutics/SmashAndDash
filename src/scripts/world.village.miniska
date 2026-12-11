@@ -12,6 +12,9 @@ start = function(x: int, y: int) do end
 # them), "flowers" (a garden), "yard" (sand before a door), "pond" (water), "ring" (the paving around a pond), "deck" (taken, not levelled :
 # the sea under it stays the sea ; its planks a piece, a structure layer=ground, a building over it on stilts)
 mark = function(x: int, y: int, w: int, h: int, what: string) do end
+# The paving of its roads in a rectangle (a paving of the cities, its tiles by corners : ancient, mosaic, slab, cobble, pebble ; "" : the
+# biome's, the default) : the roads of those blocks paved so, worn where they meet the grass
+pave = function(x: int, y: int, w: int, h: int, paving: string) do end
 # A block is of one of them ; a rectangle has a block of one of them
 has = function(x: int, y: int, what: string) : bool do return false end
 any = function(x: int, y: int, w: int, h: int, what: string) : bool do return false end

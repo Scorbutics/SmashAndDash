@@ -39,6 +39,9 @@ namespace worldgen {
 		std::vector<std::pair<std::string, std::pair<int, int>>> stamps;
 		// Its mark in the paving (the medallion : <paving>_m), from its block
 		std::optional<std::pair<int, int>> mark;
+		// A path (its need "path" : no stamps) : the points of its line (in the region, then in the world), from its block ; its width (blocks)
+		std::vector<std::pair<int, int>> path;
+		double width = 0.;
 	};
 	// How far a ruin moves to fit, its plaza at most (blocks from its block)
 	constexpr int RuinReach = 8;
@@ -46,7 +49,7 @@ namespace worldgen {
 	bool PavingDrawn(const std::string& paving);
 
 	// A thing a hook places : the block it wants (in the region, 0 .. its size - 1), the ground it needs ("free" : a block walked on, nothing on
-	// it ; "open" : the 5 x 5 blocks around it so ; "ruin" : a ruin, HookRuin), the event line ("<script>, <arguments>" ; $x $y the block chosen,
+	// it ; "open" : the 5 x 5 blocks around it so ; "ruin" : a ruin, "path" : a path of flagstones, HookRuin), the event line ("<script>, <arguments>" ; $x $y the block chosen,
 	// $zone the level of its zone, $land the number of its land ; none for a ruin)
 	struct HookPlace {
 		std::string hook;
@@ -56,7 +59,9 @@ namespace worldgen {
 		std::optional<HookRuin> ruin;
 	};
 
-	// "<x> <y> <need> <event line>", "<x> <y> ruin paving=<paving> radius=<r> [mark=<dx>,<dy>] <stamp>@<dx>,<dy>..." : throws when it is not so
+	// "<x> <y> <need> <event line>", "<x> <y> ruin paving=<paving> radius=<r> [mark=<dx>,<dy>] <stamp>@<dx>,<dy>...", "<x> <y> path
+	// paving=<paving> width=<w> <x>,<y>..." (a path of a paving, worn, on the plain ground along the line from its block through its points, all
+	// of them in the region) : throws when it is not so
 	HookPlace ParseHookPlace(const std::string& hook, const std::string& text, int regionSize);
 	// The event line of a place, its marks replaced
 	std::string HookEvent(const std::string& line, int x, int y, int zone, int land);

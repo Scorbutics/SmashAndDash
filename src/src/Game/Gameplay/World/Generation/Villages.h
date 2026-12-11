@@ -73,6 +73,9 @@ namespace worldgen {
 		Blocks road, footprint, flowers, yard, pond, pondRing, cells;
 		// Its decks (on the water too) : not levelled, not in its cells (the sea under them stays the sea)
 		Blocks deck;
+		// The paving of some of its roads (a paving of the cities : its tiles by corners, ancient, mosaic, slab, cobble, pebble) ; the others the
+		// biome's
+		std::map<Block, std::string> paving;
 		std::vector<Building> buildings;
 		// The pieces among them (a [Structure <name>] without a door : a rack, a stall), their top left
 		struct Piece {

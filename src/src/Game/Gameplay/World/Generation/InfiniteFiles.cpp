@@ -328,6 +328,10 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				auto ruin = *place.ruin;
 				ruin.x += rx * Region;
 				ruin.y += ry * Region;
+				for (auto& [x, y] : ruin.path) {
+					x += rx * Region;
+					y += ry * Region;
+				}
 				ruins.push_back(std::move(ruin));
 			}
 		}

@@ -1143,7 +1143,7 @@ worldgen::Cell worldgen::Infinite::classify(int x, int y) {
 	}
 	if (v != nullptr) {
 		const auto b = Block{ x, y };
-		if ((v->v.road.count(b) > 0 && v->v.deck.count(b) == 0) || v->v.pondRing.count(b) > 0) {
+		if ((v->v.road.count(b) > 0 && v->v.deck.count(b) == 0 && v->v.paving.count(b) == 0) || v->v.pondRing.count(b) > 0) {
 			return { Ground::Pave, 0 };
 		}
 		if (v->v.pond.count(b) > 0) {

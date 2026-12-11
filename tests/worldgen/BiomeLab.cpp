@@ -285,10 +285,25 @@ r.land = LandName(static_cast<int>(middle));
 				const auto& world = writer.regionWorld(rx, ry);
 				const auto keyOf = [&world](TileId tile) { return tile == NoTile || IsAnimated(tile) ? std::string{} : world.tiles().key(tile); };
 				auto stones = 0;
+				// (Its picture, 2 px a block : the flagstones grey, the ruins brown, the water blue, the walls dark : build/tmp/remains_<rx>_<ry>.png)
+				auto image = ska::png::RgbImage{ Region * 2, Region * 2 };
 				for (auto y = ry * Region; y < (ry + 1) * Region; y++) {
 					for (auto x = rx * Region; x < (rx + 1) * Region; x++) {
 						const auto base = keyOf(world.tile(Layer::Base, x, y));
 						stones += base.rfind("('ancient'", 0) == 0 ? 1 : 0;
+						auto colour = std::array<int, 3>{ 110, 170, 120 };
+						if (!world.walk(x, y)) colour = { 70, 100, 80 };
+						if (world.tile(Layer::Base, x, y) == AnimatedTile(Animated::Water)) colour = { 80, 140, 220 };
+						if (base.rfind("('ancient'", 0) == 0) colour = { 225, 220, 205 };
+						if (keyOf(world.tile(Layer::Top, x, y)).find("'remain_") != std::string::npos || keyOf(world.tile(Layer::Middle, x, y)).find("'remain_") != std::string::npos) colour = { 150, 90, 50 };
+						for (auto py = 0; py < 2; py++) {
+							for (auto px = 0; px < 2; px++) {
+								auto* p = image.at((x - rx * Region) * 2 + px, (y - ry * Region) * 2 + py);
+								for (auto k = 0; k < 3; k++) {
+									p[k] = static_cast<std::uint8_t>(colour[static_cast<std::size_t>(k)]);
+								}
+							}
+						}
 						const auto top = keyOf(world.tile(Layer::Top, x, y));
 						if (top.find("'remain_") != std::string::npos && top.find(", 0, 0)") != std::string::npos) {
 							ruins++;
@@ -298,7 +313,9 @@ r.land = LandName(static_cast<int>(middle));
 					}
 				}
 				if (stones > 0) {
-					std::printf("region %d %d : %d flagstones\n", rx, ry, stones);
+					const auto picture = "build/tmp/remains_" + std::to_string(rx) + "_" + std::to_string(ry) + ".png";
+					ska::png::WriteFile(picture, ska::png::EncodePng(image));
+					std::printf("region %d %d : %d flagstones (%s)\n", rx, ry, stones, picture.c_str());
 				}
 			}
 		}
@@ -509,7 +526,7 @@ r.land = LandName(static_cast<int>(middle));
 			Expect(place.x == 12 && place.y == 30 && place.need == "open" && place.line == "Levels/x.miniska, place, $x, $y, $zone", "a place read");
 			Expect(HookEvent(place.line, 10012, 9030, 7, 1) == "Levels/x.miniska, place, 10012, 9030, 7", "its marks replaced");
 			Expect(error("12 open Levels/x.miniska").find("is not") != std::string::npos, "a place without its block");
-			Expect(error("12 30 flat Levels/x.miniska").find("free, open or ruin") != std::string::npos, "a need unknown");
+			Expect(error("12 30 flat Levels/x.miniska").find("free, open, ruin or path") != std::string::npos, "a need unknown");
 			// A ruin : its paving, radius, mark and stamps
 			const auto ruin = ParseHookPlace("h", "40 50 ruin paving=ancient radius=4.2 mark=0,1 remain_arch@-1,-1 remain_column_True@2,-2", Region);
 			Expect(ruin.ruin && ruin.ruin->paving == "ancient" && ruin.ruin->radius == 4.2 && ruin.ruin->mark == std::pair{ 0, 1 } && ruin.ruin->stamps.size() == 2
@@ -517,6 +534,12 @@ r.land = LandName(static_cast<int>(middle));
 			Expect(error("40 50 ruin paving=marble radius=4 remain_arch@0,0").find("no paving marble") != std::string::npos, "a paving not drawn");
 			Expect(error("40 50 ruin paving=ancient radius=4").find("a stamp at least") != std::string::npos, "a ruin without a stamp");
 			Expect(error("40 50 ruin paving=ancient remain_arch@0,20").find("within") != std::string::npos, "a stamp too far");
+			// A path : its paving, its width, its line from its block through its points
+			const auto path = ParseHookPlace("h", "40 50 path paving=ancient width=2 60,70 90,72", Region);
+			Expect(path.ruin && path.ruin->paving == "ancient" && path.ruin->width == 2. && path.ruin->stamps.empty() && path.ruin->path.size() == 3
+				&& path.ruin->path[0] == std::pair{ 40, 50 } && path.ruin->path[2] == std::pair{ 90, 72 }, "a path read");
+			Expect(error("40 50 path paving=ancient width=2").find("a point at least") != std::string::npos, "a path without a point");
+			Expect(error("40 50 path paving=ancient width=2 400,10").find("a point") != std::string::npos, "a path out of the region");
 			Expect(error("40 50 ruin paving=ancient radius=9 remain_arch@0,0").find("radius") != std::string::npos, "a plaza too wide");
 			Expect(error("12 320 free Levels/x.miniska").find("in the region") != std::string::npos, "a block out of the region");
 			Expect(error("12 30 free hello").find("no event") != std::string::npos, "no event");
@@ -541,8 +564,12 @@ r.land = LandName(static_cast<int>(middle));
 				// The base's remains of the Marées : ruins in about a third of their chunks, none elsewhere ; each read (Hooks.h)
 				r.kinds.assign(RegionChunks * RegionChunks, "meadow_marees");
 				const auto ruins = hooks->place(r);
-				const auto all = std::all_of(ruins.begin(), ruins.end(), [](const HookPlace& p) { return p.ruin && p.ruin->paving == "ancient" && !p.ruin->stamps.empty(); });
-				Expect(ruins.size() > 10 && ruins.size() < 35 && all, "the remains of the Marées : " + std::to_string(ruins.size()) + " ruins in a region of the land");
+				// (and the old roads between them : paths)
+				const auto all = std::all_of(ruins.begin(), ruins.end(), [](const HookPlace& p) { return p.ruin && p.ruin->paving == "ancient" && (p.ruin->stamps.empty() != p.ruin->path.empty()); });
+				const auto paths = std::count_if(ruins.begin(), ruins.end(), [](const HookPlace& p) { return p.ruin && !p.ruin->path.empty(); });
+				const auto count = static_cast<long>(ruins.size()) - paths;
+				Expect(count > 10 && count < 35 && paths > 3 && paths <= count && all, "the remains of the Marées : " + std::to_string(count) + " ruins, " + std::to_string(paths)
+					+ " paths in a region of the land");
 				const auto errors = hooks->errors();
 				Expect(errors.empty(), "the sample's hook runs (" + (errors.empty() ? std::string{} : errors[0]) + ")");
 			}

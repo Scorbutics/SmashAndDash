@@ -192,6 +192,7 @@ namespace worldgen {
 		void decorate(const Village& v);
 		// A city (City.h) : its pavings by the corners of their grid, its hedges, the pieces of its plazas, its lamps
 		void placeCity(const Village& v);
+		void placePaving(const Village& v);
 		void putObject(Layer layer, int x, int y, TileId tile, double height);
 		std::string treeStyle(int x, int y) const;
 		bool freeCell(int x, int y) const;

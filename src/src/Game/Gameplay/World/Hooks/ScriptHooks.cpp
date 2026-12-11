@@ -253,6 +253,22 @@ namespace {
 				rect("Village.mark", integer(a[0]), integer(a[1]), integer(a[2]), integer(a[3]), [&set](int x, int y) { set.insert({ x, y }); return false; });
 				return NodeValue{};
 			});
+			m_builder.bindField("pave", [this, integer, text](std::vector<NodeValue> a) {
+				const auto paving = text(a[4]);
+				if (!paving.empty() && !worldgen::PavingDrawn(paving)) {
+					throw std::runtime_error{ "Village.pave : no paving " + paving + " (ancient, mosaic, slab, cobble, pebble ; \"\" : the biome's)" };
+				}
+				auto& v = village("Village.pave");
+				rect("Village.pave", integer(a[0]), integer(a[1]), integer(a[2]), integer(a[3]), [&v, &paving](int x, int y) {
+					if (paving.empty()) {
+						v.paving.erase({ x, y });
+					} else {
+						v.paving[{ x, y }] = paving;
+					}
+					return false;
+				});
+				return NodeValue{};
+			});
 			m_builder.bindField("has", [this, integer, text](std::vector<NodeValue> a) {
 				return NodeValue{ setOf("Village.has", text(a[2])).count({ integer(a[0]), integer(a[1]) }) > 0 };
 			});
