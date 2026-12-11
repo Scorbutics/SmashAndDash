@@ -35,7 +35,7 @@ chunks::FileBundle chunks::WorkerSetup(const std::int64_t seed, const std::strin
 	files.emplace_back("world", std::vector<std::uint8_t>(world.begin(), world.end()));
 	for (const auto* path : { "Resources/Worldgen/shapes.txt", "Resources/Worldgen/tiles.txt", "Resources/Worldgen/tiles.png",
 		"Resources/Worldgen/painted.png", "Resources/Worldgen/painted.txt", "Resources/Worldgen/masks.png", "Resources/Worldgen/masks.txt", "Resources/Worldgen/rooms", "Resources/Worldgen/looks", "Resources/Worldgen/structures", "Resources/Chipsets/corr.png",
-		"Resources/Chipsets/tile_scripts", "Data/Dungeons", "Data/World/spawns.txt", "Data/World/biomes.ini", "Data/World/regions", "Data/World/etudes.miniska", "Data/World/lands.miniska",
+		"Resources/Chipsets/tile_scripts", "Data/Dungeons", "Data/World/spawns.txt", "Data/World/biomes.ini", "Data/World/regions", "Data/World/cities", "Data/World/villages", "Data/World/etudes.miniska", "Data/World/lands.miniska",
 		"Data/World/etudes" }) {
 		AddFiles(files, path);
 	}
@@ -48,12 +48,12 @@ chunks::FileBundle chunks::WorkerSetup(const std::int64_t seed, const std::strin
 			files.emplace_back(std::string{ "world/" } + borders::File, std::vector<std::uint8_t>(file.begin(), file.end()));
 		}
 	}
-	// (The math of the scripts of the generator : the worker reads it from /std)
-	{
-		const auto math = WorkerStandardLibrary() + "/std.math.miniska";
-		if (ska::Assets::exists(math)) {
-			const auto file = ska::Assets::read(math).value_or(std::string{});
-			files.emplace_back("std/std.math.miniska", std::vector<std::uint8_t>(file.begin(), file.end()));
+	// (The templates of the scripts of the generator, the math and the verbs of the cities : the worker reads them from /std)
+	for (const auto* name : { "std.math.miniska", "world.city.miniska", "world.village.miniska" }) {
+		const auto path = WorkerStandardLibrary() + "/" + name;
+		if (ska::Assets::exists(path)) {
+			const auto file = ska::Assets::read(path).value_or(std::string{});
+			files.emplace_back(std::string{ "std/" } + name, std::vector<std::uint8_t>(file.begin(), file.end()));
 		}
 	}
 	return files;

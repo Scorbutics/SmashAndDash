@@ -32,7 +32,7 @@ COAST_SHARE = 20
 # an island has one well inside it. The base : the Marees, off the coast of the Racines
 ISLANDS = ["marees racines"]
 # The radii of an island's land tried, how wide its moat, its ford, how far it reaches into the ring (blocks)
-ISLAND_RADII = [120, 140, 160]
+ISLAND_RADII = [260, 280, 300]
 MOAT = 26
 FORD = 6
 DIP = 70

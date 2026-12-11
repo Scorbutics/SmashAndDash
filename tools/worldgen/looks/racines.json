@@ -1,0 +1,14 @@
+{
+	"like": "meadow",
+	"shapes": { "tree": "giant", "pine": "palm", "cliff": "blocks" },
+	"leaves": ["#9ad438", "#3f9a2c", "#226c36"],
+	"conifer": ["#b8e04a", "#5cb036", "#2c7a30"],
+	"grass": ["#8ccf3a", "#4a9a30", "#2a6a2a"],
+	"shadow": "#3f8a2a",
+	"trunk": "#8c7a62",
+	"ground": { "grass": "#5aa62e", "path": "#b8824a", "sand": "#e8cf98", "pave": "#dcbc84", "joint": "#8e7048", "pebble": "#c8a878", "rock": "#dcbc84", "stone": "#c8a878" },
+	"rock": "#c8a878",
+	"tuft": "#3f8a2a",
+	"bloom": ["#e8463c", "#f08a2c", "#ffc83a"],
+	"water": { "light": "#6a7ee0", "base": "#4a5cc8", "deep": "#3c48a8", "sheen": "#a8b8f4" }
+}

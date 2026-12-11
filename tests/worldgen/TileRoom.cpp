@@ -99,7 +99,11 @@ namespace worldgen {
 			auto out = std::vector<Block>{};
 			for (auto y = 0; y < H; y++) {
 				for (auto x = 0; x < W; x++) {
-					const auto based = !m_world->walk(x, y + 1) && y + 1 < H || !m_world->walk(x, y + 2) && y + 2 < H || !m_world->walk(x, y + 3) && y + 3 < H;
+					auto based = !m_world->walk(x, y + 1) && y + 1 < H || !m_world->walk(x, y + 2) && y + 2 < H || !m_world->walk(x, y + 3) && y + 3 < H;
+					// (a lintel over a passage : an arch, its legs blocking on each side)
+					for (auto d = 1; d <= 3 && !based && y + d < H; d++) {
+						based = x > 0 && x + 1 < W && !m_world->walk(x - 1, y + d) && !m_world->walk(x + 1, y + d);
+					}
 					if (m_world->tile(Layer::Top, x, y) != NoTile && m_world->walk(x, y) && !based) {
 						out.push_back({ x, y });
 					}
@@ -328,6 +332,28 @@ namespace worldgen {
 			}
 			stamp("pillar_False", std::nullopt);
 			stamp("pillar_True", std::nullopt);
+
+			// The remains of the Marées (the hooks of the regions : World::placeRemains) and the pavings of the cities (City.h), by their
+			// corners : whole, the lattice, the medallion, a corner worn
+			x = 3;
+			for (const auto* name : { "remain_arch", "remain_shrine", "remain_basin", "remain_column_False", "remain_column_True" }) {
+				const auto& shape = m_shapes.stamps.at(name);
+				m_world->stamp(name, x, 30, std::nullopt);
+				show(name, x, 30 + shape.h);
+				x += shape.w + 1;
+			}
+			for (const auto* paving : { "ancient", "mosaic", "slab", "cobble", "pebble" }) {
+				auto i = 0;
+				for (const auto* corners : { "1111", "1111b", "m", "0111" }) {
+					set(Layer::Base, x + i, 31, cell({ Quoted(paving), Quoted(corners) }, true));
+					i++;
+				}
+				show(std::string{ "paving " } + paving, x, 32);
+				x += 5;
+				if (x > W - 5) {
+					throw std::runtime_error{ "tile room : the map is too narrow for the pavings" };
+				}
+			}
 
 			// The furniture of the rooms, on their floor and walls
 			const auto room = m_world->buildRoom("house", Furniture, 1);

@@ -1,0 +1,47 @@
+# The plan of a village, drawn by its script (SCRIPTING.md "The villages") : Village = import "bind:world.village"
+# A village's script, Data/World/villages/<name>.miniska (biomes.ini village=<name> ; the base's : grown), exports plan(x, y, seed, first, land) :
+# the generator asks it once for each village of the world (where they stand is the generator's : one at most in each cell of 144 blocks,
+# the roads between them its too) ; the script calls start first, then grows the village with these verbs. A pure function of what it is
+# told : the same village each time (the dice : Village.dice). Only in the plan of a village (the hooks' VM). The blocks are those of the
+# world ; the village keeps within 32 blocks of its middle (the roads come to its middle).
+
+# A new plan : its middle (the block the roads come to)
+start = function(x: int, y: int) do end
+
+# Blocks of the village (a rectangle) : "road" (walked on, paved as its biome paves), "footprint" (taken : the buildings and the blocks around
+# them), "flowers" (a garden), "yard" (sand before a door), "pond" (water), "ring" (the paving around a pond), "deck" (taken, not levelled :
+# the sea under it stays the sea ; its planks a piece, a structure layer=ground, a building over it on stilts)
+mark = function(x: int, y: int, w: int, h: int, what: string) do end
+# A block is of one of them ; a rectangle has a block of one of them
+has = function(x: int, y: int, what: string) : bool do return false end
+any = function(x: int, y: int, w: int, h: int, what: string) : bool do return false end
+# The blocks of one of them, x then y for each, sorted (by x, then y)
+blocks = function(what: string) : int[] do return []: int end
+
+# The style of the villages of its biome (biomes.ini) : the colours of the roofs of its houses (roofs=), its structures and their weights
+# (buildings= : "house" a house of the game), its centre (center= ; "" : the game's)
+roofs = function() : string[] do return []: string end
+buildings = function() : string[] do return []: string end
+weights = function() : int[] do return []: int end
+center = function() : string do return "" end
+# The size of a building : [width, height, the column of its door (-1 : none)] ; "house" a house of the game (4 x 4), "center" the game's
+# healing centre (5 x 5), else a structure ([Structure <name>] of biomes.ini) ; [] : none
+structure = function(name: string) : int[] do return []: int end
+# A building, its top left : name as structure ; kind "house", "center" (its counter heals), "shop" (its counter sells) ; roof : the colour of
+# the roof of a house of the game ("" else). Its door on its last row ; nothing is marked (footprint, road : the script's)
+building = function(name: string, kind: string, roof: string, x: int, y: int) do end
+
+# Dressed by the game (true, the default : the base's fountain, lamps, benches, mailboxes, garden, well, trees) ; false : its pieces only
+dress = function(dressed: bool) do end
+# A piece (a structure of biomes.ini, with or without a door : a rack, a stall ; layer=ground : a deck, under the others), its top left ;
+# nothing is marked
+piece = function(name: string, x: int, y: int) do end
+
+# The ground of a block, within 64 blocks of the middle, as the world was before its villages : "deep" (the open sea), "water" (the shallows,
+# a reef), "sand" (a shore), "land" ; the village levels the ground within 8 blocks of what it marks but its decks (a beach kept : marks 8 blocks from it)
+ground = function(x: int, y: int) : string do return "land" end
+
+# Dice : 0 .. 999, the same for the same numbers and the seed of the village
+dice = function(a: int, b: int, salt: int) : int do return 0 end
+# The indices of the keys, sorted by their keys (the same keys : in their order)
+order = function(keys: int[]) : int[] do return []: int end

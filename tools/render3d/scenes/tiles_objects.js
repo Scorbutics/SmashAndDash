@@ -16,6 +16,7 @@
 // A block is a world unit, its centre at (x, z) ; a voxel of the drawings is 1/16 of it. A point at the height h is drawn
 // 0.8 h higher on the screen than its ground point.
 import { tonesOf, MATERIALS } from "./tones.js";
+import { kit as ancientKit, CORNER_KEYS, PAVINGS } from "./ancient.js";
 
 const OBLIQUE = 0.8;
 const U = 1 / 16;
@@ -27,9 +28,9 @@ const BLOOM = { meadow: ["#fff07a", "#f8d040", "#d09a20"], autumn: ["#fff07a", "
 const FRAMES = [0, 1, 2, 3];
 // The colours of the proposal : its woods, its pale rock, its stones, its water, its soil
 const WOOD = { post: "#9a6a3a", fence: "#b88a56", rail: "#c9995e", bench: "#c08a50", barrel: "#b07a44", stump: "#8a6a48", cut: "#d9b68a" };
-const ROCK = "#dcd4c2";
+const ROCK0 = "#dcd4c2";
 const COBBLE = "#cfc7d6";
-const WATER = { base: "#4aa2e6", light: "#64b2ea", deep: "#3f86c8", sheen: "#a8dcff", ripple: "#ffffff" };
+const WATER0 = { base: "#4aa2e6", light: "#64b2ea", deep: "#3f86c8", sheen: "#a8dcff", ripple: "#ffffff" };
 const SOIL = { ground: "#7a4e2e", furrow: "#8a5a36" };
 const LEAF = ["#86c22c", "#6fb03a"];
 
@@ -38,6 +39,9 @@ export function build(THREE, S, options = {}) {
 	const tones = tonesOf(options);
 	const M = { ...MATERIALS, flower: tones.bloom ?? BLOOM[options.tones ? tones.like ?? "meadow" : biome] };
 	const grass = tones.ground.grass;
+	// A look's own water and rock (tools/worldgen/looks/<name>.json "water" : base, light, deep, sheen, ripple ; "rock")
+	const WATER = { ...WATER0, ...(tones.water ?? {}) };
+	const ROCK = tones.rock ?? ROCK0;
 	const root = new THREE.Group();
 	const parts = {};
 	const views = [];
@@ -270,7 +274,32 @@ export function build(THREE, S, options = {}) {
 		[[0.1, -0.34, 0.16], [-0.26, -0.06, 0.22], [0.22, 0.16, 0.2], [-0.1, 0.4, 0.12]],
 		[[-0.3, -0.36, 0.1], [0.04, -0.18, 0.22], [-0.22, 0.12, 0.14], [0.24, 0.3, 0.2]],
 	];
-	DEEP.forEach((strokes, v) => {
+	// A look's own deep sea ("deep" : fill, crest, foam) : the whole block in its colour, rows of stylised crests (an arc,
+	// its foam on its top), a few to a block, the variants shifted
+	const CRESTS = [
+		[[-0.22, -0.26, 0.2], [0.18, 0.02, 0.22], [-0.16, 0.3, 0.16]],
+		[[0.12, -0.3, 0.18], [-0.24, 0.0, 0.2], [0.2, 0.28, 0.17]],
+		[[-0.28, -0.2, 0.15], [0.08, -0.1, 0.21], [-0.06, 0.32, 0.19]],
+	];
+	if (tones.deep) {
+		CRESTS.forEach((crests, v) => {
+			const g = group(`deep_${v}`);
+			const sea = S.part(new THREE.PlaneGeometry(1.4, 1.4), tones.deep.fill, { flat: true });
+			sea.rotation.x = -Math.PI / 2;
+			add(g, accent(sea), 0, 0, 0, true);
+			for (const [x, z, r] of crests) {
+				for (const [color, width, dy, dz] of [[tones.deep.crest, 0.028, 0.003, 0], [tones.deep.foam, 0.014, 0.005, -0.018]]) {
+					const arc = S.part(new THREE.TorusGeometry(r, width, 4, 24, Math.PI * 0.8), color, { flat: true });
+					arc.rotation.x = -Math.PI / 2;
+					arc.rotation.z = Math.PI / 2 - Math.PI * 0.4;
+					arc.scale.set(1, 0.6, 1);
+					add(g, accent(arc), x, dy, z + dz + r * 0.3, true);
+				}
+			}
+			object(`obj_deep_${v}`, `deep_${v}`, { key: false });
+		});
+	}
+	if (!tones.deep) DEEP.forEach((strokes, v) => {
 		const g = group(`deep_${v}`);
 		for (const [x, z, rx] of strokes) {
 			disc(g, x, z, rx, 0.045, "#3a76bc", 0.002);
@@ -695,6 +724,38 @@ export function build(THREE, S, options = {}) {
 			}
 		});
 		for (const c of COLOURS) for (const f of FRAMES) field(`flowerbed_${c}_${f}`, "flowerbed", { step: f, colour: c, wash: 0.6 });
+	}
+
+	// The remains of an older people (a look with "ancient" : scenes/ancient.js) : the flagstones of their plazas by their
+	// corners, ancient_<corners> (opaque, on the grass ; ancient_1111b the lattice, ancient_m the medallion), and the
+	// leftovers of their buildings, stamp_remain_<name> (key ; the flagstones under their feet), the ground (0, 0) the
+	// middle of their bottom row
+	if (tones.ancient) {
+		const A = ancientKit(THREE, S, { grass: tones.grass?.[1] ?? grass });
+		// (and the other pavings of their cities, <paving>_<corners> : scenes/ancient.js PAVINGS)
+		const floors = [...CORNER_KEYS.map((c) => [c, c, "ogee"]), ["1111b", "1111", "lattice"], ["m", "1111", "medallion"]];
+		for (const paving of PAVINGS) {
+			floors.forEach(([name, corners, kind], i) => {
+				const g = group(`${paving}_${name}`);
+				grassPlane(g);
+				A.flagstone(g, corners, kind, { seed: i, paving });
+				field(`${paving}_${name}`, `${paving}_${name}`, { wash: 0.5 });
+			});
+		}
+		const REMAINS = [
+			["arch", 3, 2, (g) => A.arch(g), [-1, 1]],
+			["shrine", 3, 2, (g) => A.shrine(g), [-1, 0, 1]],
+			["basin", 2, 2, (g) => A.basin(g), [-0.5, 0.5]],
+			["column_False", 1, 2, (g) => A.column(g, false), [0]],
+			["column_True", 1, 2, (g) => A.column(g, true), [0]],
+		];
+		for (const [name, w, h, make, feet] of REMAINS) {
+			const g = group(`remain_${name}`);
+			feet.forEach((fx, i) => A.flagstone(g, "1111", "ogee", { x: fx, z: 0, seed: 40 + i }));
+			make(g);
+			S.ink(g);
+			views.push({ name: `stamp_remain_${name}`, size: [w * 48, h * 48], oblique: OBLIQUE, target: [0, (24 - h * 24) / 48], key: true, wash: 0.4, part: `remain_${name}`, shadows: 3, shadowCenter: [0, 0, 0], ...LOOK });
+		}
 	}
 
 	return {

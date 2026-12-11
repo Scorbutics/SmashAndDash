@@ -366,7 +366,19 @@ def stamp_makers():
         out[f"tent_{canvas}"] = lambda cv=canvas: g.tent(cv)
     for broken in (False, True):
         out[f"pillar_{broken}"] = lambda br=broken: g.pillar(br)
+    # The remains of the Marées (World::placeRemains)
+    out["remain_arch"] = g.remain_arch
+    out["remain_shrine"] = g.remain_shrine
+    out["remain_basin"] = g.remain_basin
+    for broken in (False, True):
+        out[f"remain_column_{broken}"] = lambda br=broken: g.remain_column(br)
     return out
+
+
+# The flagstones of the remains by their corners ("1011" : -x-z, +x-z, +x+z, -x+z), the lattice, the medallion ; the pavings of the cities
+# (Generation/City.h floors= : tools/render3d scenes/ancient.js PAVINGS, Generation/Hooks.cpp PavingDrawn)
+ANCIENT = [format(i, "04b") for i in range(1, 16)] + ["1111b", "m"]
+PAVINGS = ["ancient", "mosaic", "slab", "cobble", "pebble"]
 
 
 def crop(img, c, r):
@@ -396,6 +408,8 @@ def draw_key(key, walkable):
         return tree_part(style, row, c)
     if kind == "emblem":
         return g.emblem(*key[1:])
+    if kind in PAVINGS:
+        return g.paving(kind, key[1])
     if kind == "lamp":
         return g.lamp().crop((0, T, T, 2 * T))
     if kind == "fence":

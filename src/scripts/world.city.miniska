@@ -1,0 +1,39 @@
+# The plan of a city, drawn by its script (SCRIPTING.md "The cities") : City = import "bind:world.city"
+# A city's script, Data/World/cities/<name>.miniska, exports plan(x, y, seed, land) : the generator asks it for the capital of a land (its
+# village nearest the land's middle whose biome has city=<name>, Data/World/biomes.ini) ; the script calls start first, then draws the
+# blocks, the buildings and the gate with these verbs. The generator checks the plan (a door on a street, a stair a level above the block
+# below it, the gate below the south edge on the level 0 ; else it is a village) and builds it : its terraces, its tiles, its rooms.
+# A pure function of what it is told : the same city each time (the dice : City.dice). Only in the plan of a city (the hooks' VM).
+# The blocks are in the city's own frame : 0 .. width - 1, 0 .. height - 1 (its top left the block start was given).
+
+# A new plan : its top left in the world, its size (96 blocks a side at most) ; every block a garden on the level 0
+start = function(x0: int, y0: int, width: int, height: int) do end
+width = function() : int do return 0 end
+height = function() : int do return 0 end
+
+# What blocks are (a rectangle) : "garden" (grass, its trees), "street", "plaza" (walked on), "stairs" (a stair : City.stairs), "wall" (the
+# face of a terrace : its cliff, the foot under it), "building" (City.building, City.piece), "hedge", "out" (not of the city)
+fill = function(x: int, y: int, w: int, h: int, cell: string) do end
+# What a block is ("out" : outside the plan)
+cell = function(x: int, y: int) : string do return "" end
+# The level of the blocks (a rectangle) : the terraces, 0 the land around, one level a cliff
+level = function(x: int, y: int, w: int, h: int, level: int) do end
+levelAt = function(x: int, y: int) : int do return 0 end
+# The paving of the blocks walked on (a rectangle ; "" : none) : its tiles by corners, ancient, mosaic, slab, cobble, pebble
+pave = function(x: int, y: int, w: int, h: int, paving: string) do end
+# A stair down a terrace : the block (made "stairs") above the face, its level one more than the block below it
+stairs = function(x: int, y: int) do end
+
+# The size of a structure ([Structure <name>] of biomes.ini) : [width, height, the column of its door (-1 : none)] ; [] : none
+structure = function(name: string) : int[] do return []: int end
+# A building : a structure, its top left ; its blocks made "building" ; kind : "house", "center" (a healing centre : its room's counter
+# heals), "shop" (its room's counter sells : Levels/shop.miniska) ; its door on its last row, a block walked on below it
+building = function(structure: string, kind: string, x: int, y: int) do end
+# A piece of a plaza (a fountain, a statue : a structure without a door), its top left ; its blocks made "building"
+piece = function(structure: string, x: int, y: int) do end
+# The gate : the block below the south edge the roads come to (x : its column) ; the middle : where the main plaza is (its name's sign)
+gate = function(x: int) do end
+middle = function(x: int, y: int) do end
+
+# Dice : 0 .. 999, the same for the same numbers and the seed of the city
+dice = function(a: int, b: int, salt: int) : int do return 0 end

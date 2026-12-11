@@ -1,0 +1,49 @@
+{
+	"like": "meadow",
+	"shapes": {
+		"tree": "palm",
+		"pine": "palm"
+	},
+	"leaves": [
+		"#a8d060",
+		"#5e9e44",
+		"#336e38"
+	],
+	"conifer": [
+		"#c8e070",
+		"#78b848",
+		"#3a7a34"
+	],
+	"grass": [
+		"#d8d890",
+		"#a8b060",
+		"#748040"
+	],
+	"shadow": "#8e9a5a",
+	"trunk": "#8a6a48",
+	"ground": {
+		"grass": "#a8c060",
+		"path": "#d8b880",
+		"sand": "#f2e2b0",
+		"rock": "#c8bca8",
+		"stone": "#b8ae9c"
+	},
+	"tuft": "#8e9a5a",
+	"bloom": [
+		"#fff4f8",
+		"#f4b8cc",
+		"#c87898"
+	],
+	"water": {
+		"light": "#4ad0c8",
+		"base": "#34b4c0",
+		"deep": "#2a90b0",
+		"sheen": "#bff4ee"
+	},
+	"deep": {
+		"fill": "#4a3c9c",
+		"crest": "#33287a",
+		"foam": "#c8c0ff"
+	},
+	"ancient": true
+}

@@ -1,0 +1,22 @@
+# The capital of the Marées : the city of the tides (SCRIPTING.md "The cities" ; biomes.ini city=marees). A stepped city of pearl stone down
+# from its temple, its streets paved by level (cobbles at the bottom, the mosaic at the top), its plazas of pebbles ; its structures drawn by
+# tools/render3d/scenes/tiles_city.js (tools/worldgen/city.sh).
+Terraces = import "wd:Data/World/cities/terraces"
+
+plan = function(x: int, y: int, seed: int, land: string) do
+	s = Terraces.Style()
+	s.columns = 9
+	s.rows = 6
+	s.step = 5
+	s.levels = 3
+	s.floors = ["cobble", "ancient", "slab", "mosaic"]
+	s.plaza = "pebble"
+	s.buildings = ["tide_drum", "tide_hall", "tide_hall_small", "tide_conch", "tide_storeys"]
+	s.weights = [3, 3, 1, 3, 2]
+	s.center = "tide_centre"
+	s.shop = "tide_shop"
+	s.temple = "tide_temple"
+	s.pieces = ["tide_fountain", "tide_crystal", "tide_stall"]
+	s.plazas = 3
+	Terraces.build(x, y, s)
+end

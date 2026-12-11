@@ -1,9 +1,12 @@
 #include <algorithm>
 #include <cmath>
 #include <deque>
+#include <mutex>
+#include <utility>
 #include <sstream>
 #include <tuple>
 #include "Villages.h"
+#include <set>
 #include "Noise.h"
 
 double worldgen::Rng::random() {
@@ -44,213 +47,135 @@ std::string worldgen::NameForm(std::size_t form, const std::string& word) {
 	}
 }
 
-worldgen::Village::Village(int cx, int cy, Rng& rng, const std::vector<std::string>& roofs, int housesMin, int housesMax,
-	const std::vector<std::pair<std::string, int>>& structures, const std::string& center) :
-	center{ cx, cy } {
-	// The plaza : a rough disc
-	for (auto y = cy - 3; y < cy + 4; y++) {
-		for (auto x = cx - 3; x < cx + 4; x++) {
-			const auto d = Hypot(x - cx, y - cy);
-			if (d < 2.2 + rng.random() * 1.3) {
+worldgen::Village::Village(int cx, int cy) : center{ cx, cy } {
+	for (auto y = cy - 2; y <= cy + 2; y++) {
+		for (auto x = cx - 2; x <= cx + 2; x++) {
+			if (std::abs(x - cx) + std::abs(y - cy) <= 3) {
 				road.insert({ x, y });
+				cells.insert({ x, y });
 			}
 		}
 	}
-	// Roads : a few walks from the plaza, 2 blocks wide, each segment straight then a turn, sometimes a branch
-	struct Walk { int x, y, dx, dy, depth; };
-	const std::array<std::array<int, 2>, 4> dirs{ { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } };
-	auto queue = std::deque<Walk>{};
-	for (const auto& [dx, dy] : dirs) {
-		if (rng.random() < 0.8) {
-			queue.push_back(Walk{ cx, cy, dx, dy, 0 });
-		}
-	}
-	if (queue.empty()) {
-		queue.push_back(Walk{ cx, cy, 1, 0, 0 });
-	}
-	while (!queue.empty()) {
-		auto walk = queue.front();
-		queue.pop_front();
-		auto x = walk.x, y = walk.y, dx = walk.dx, dy = walk.dy;
-		const auto segments = walk.depth == 0 ? rng.randint(1, 3) : rng.randint(1, 2);
-		for (auto s = 0; s < segments; s++) {
-			const auto steps = rng.randint(4, 9);
-			for (auto k = 0; k < steps; k++) {
-				x += dx;
-				y += dy;
-				if (std::abs(x - cx) > 17 || std::abs(y - cy) > 15) {
-					break;
-				}
-				road.insert({ x, y });
-				road.insert({ x + std::abs(dy), y + std::abs(dx) });
-				if (walk.depth < 2 && rng.random() < 0.07) {
-					const auto side = rng.choice(2);
-					queue.push_back(side == 0 ? Walk{ x, y, dy, dx, walk.depth + 1 } : Walk{ x, y, -dy, -dx, walk.depth + 1 });
-				}
-			}
-			if (rng.random() < 0.5) {
-				const auto turn = rng.choice(2);
-				const auto ndx = turn == 0 ? dy : -dy;
-				const auto ndy = turn == 0 ? dx : -dx;
-				dx = ndx;
-				dy = ndy;
-			}
-		}
-	}
-	// Buildings : along the roads, set back from them, a short path to their door
-	struct Kind { std::string kind, roof; int w, h, door; std::string structure, room; };
-	// (A structure of a pack : its size, its door, its room)
-	const auto pack = [](const std::string& kind, const std::string& name) {
-		const auto& s = BiomeKinds().structures().at(name);
-		return Kind{ kind, "", s.w, s.h, s.door, name, s.room };
+}
+
+namespace {
+	using VillageKey = std::tuple<int, std::string, int, int, std::int64_t, bool, worldgen::Kind, std::string, std::int64_t>;
+	// (The villages kept planned, at most)
+	constexpr std::size_t VillageCache = 16384;
+	struct VillagePlanners {
+		std::mutex mutex;
+		worldgen::VillagePlanner planner;
+		worldgen::VillageSiter siter;
+		std::set<std::string> siteFailed;
+		std::vector<std::string> errors;
+		std::map<VillageKey, std::shared_ptr<const worldgen::Village>> planned;
 	};
-	auto kinds = std::vector<Kind>{ center.empty() ? Kind{ "center", "", 5, 5, 2, "", "" } : pack("center", center) };
-	const auto houses = rng.randint(housesMin, housesMax);
-	auto total = 0;
-	for (const auto& [name, weight] : structures) {
-		total += weight;
+	VillagePlanners& ThePlanners() {
+		static auto planners = VillagePlanners{};
+		return planners;
 	}
-	for (auto i = 0; i < houses; i++) {
-		if (total == 0) {
-			kinds.push_back(Kind{ "house", roofs[rng.choice(roofs.size())], 4, 4, 2, "", "" });
-			continue;
-		}
-		// Drawn by their weights
-		auto pick = static_cast<int>(rng.choice(static_cast<std::size_t>(total)));
-		auto chosen = structures.begin();
-		while (pick >= chosen->second) {
-			pick -= chosen->second;
-			++chosen;
-		}
-		kinds.push_back(chosen->first == "house" ? Kind{ "house", roofs[rng.choice(roofs.size())], 4, 4, 2, "", "" } : pack("house", chosen->first));
+}
+
+void worldgen::SetVillagePlanner(VillagePlanner planner) {
+	auto& p = ThePlanners();
+	const auto lock = std::lock_guard{ p.mutex };
+	p.planner = std::move(planner);
+	p.planned.clear();
+}
+
+void worldgen::SetVillageSiter(VillageSiter siter) {
+	auto& p = ThePlanners();
+	const auto lock = std::lock_guard{ p.mutex };
+	p.siter = std::move(siter);
+	p.siteFailed.clear();
+}
+
+std::optional<int> worldgen::SiteVillage(const VillageSite& site) {
+	auto& p = ThePlanners();
+	auto siter = VillageSiter{};
+	{
+		const auto lock = std::lock_guard{ p.mutex };
+		siter = p.siter;
 	}
-	struct Spot { double key; std::string side; int rx, ry; };
-	auto spots = std::vector<Spot>{};
-	for (const auto& [rx, ry] : road) {
-		if (road.count({ rx, ry - 1 }) == 0) {
-			spots.push_back(Spot{ 0, "north", rx, ry });
-		}
-		if (road.count({ rx - 1, ry }) == 0 && road.count({ rx, ry - 1 }) > 0) {
-			spots.push_back(Spot{ 0, "west", rx, ry });
-		}
-		if (road.count({ rx + 1, ry }) == 0 && road.count({ rx, ry - 1 }) > 0) {
-			spots.push_back(Spot{ 0, "east", rx, ry });
-		}
+	if (!siter) {
+		return std::nullopt;
 	}
-	for (auto& spot : spots) {
-		spot.key = H01(static_cast<std::int64_t>(spot.rx) * 3 + static_cast<std::int64_t>(spot.side.size()), spot.ry, rng.seed() + 17);
+	auto error = std::string{};
+	const auto scored = siter(site, error);
+	if (!error.empty()) {
+		// (Told once a script : the game's choice in its place)
+		const auto lock = std::lock_guard{ p.mutex };
+		if (p.siteFailed.insert(site.script).second) {
+			p.errors.push_back("the site of a village (" + VillageScript(site.script) + ") : " + error);
+		}
+		return std::nullopt;
 	}
-	std::sort(spots.begin(), spots.end(), [](const Spot& a, const Spot& b) {
-		return std::tie(a.key, a.side, a.rx, a.ry) < std::tie(b.key, b.side, b.rx, b.ry);
-	});
-	for (const auto& kind : kinds) {
-		for (const auto& spot : spots) {
-			const auto gap = rng.randint(0, 2);
-			auto x0 = 0, y0 = 0;
-			auto path = Blocks{};
-			if (spot.side == "north") {
-				x0 = spot.rx - kind.door;
-				y0 = spot.ry - gap - kind.h;
-				for (auto py = spot.ry - gap; py < spot.ry; py++) {
-					path.insert({ spot.rx, py });
-				}
-			} else if (spot.side == "west") {
-				x0 = spot.rx - 1 - gap - kind.w;
-				y0 = spot.ry - kind.h;
-				for (auto px = x0 + kind.door; px < spot.rx; px++) {
-					path.insert({ px, spot.ry });
-				}
-			} else {
-				x0 = spot.rx + 2 + gap;
-				y0 = spot.ry - kind.h;
-				for (auto px = spot.rx + 1; px < x0 + kind.door + 1; px++) {
-					path.insert({ px, spot.ry });
-				}
-			}
-			auto body = Blocks{};
-			for (auto bx = x0 - 1; bx < x0 + kind.w + 1; bx++) {
-				for (auto by = y0; by < y0 + kind.h; by++) {
-					body.insert({ bx, by });
-				}
-			}
-			if (Intersects(body, road) || Intersects(body, footprint) || Intersects(path, footprint) || Intersects(path, body)) {
-				continue;
-			}
-			if (std::abs(x0 - cx) > 19 || std::abs(y0 - cy) > 17) {
-				continue;
-			}
-			buildings.push_back(Building{ kind.kind, kind.roof, x0, y0, kind.w, kind.h, kind.door, kind.h - 1, kind.structure, kind.room });
-			for (auto bx = x0 - 1; bx < x0 + kind.w + 1; bx++) {
-				for (auto by = y0 - 1; by < y0 + kind.h; by++) {
-					footprint.insert({ bx, by });
-				}
-			}
-			road.insert(path.begin(), path.end());
-			break;
+	return scored;
+}
+
+std::string worldgen::VillageScript(const std::string& name) {
+	return "Data/World/villages/" + name + ".miniska";
+}
+
+worldgen::Village worldgen::PlanVillage(const VillageSite& site) {
+	auto& p = ThePlanners();
+	// (The same site asked again, a world fitted again and again : planned once ; the planner runs outside the lock, a VM a thread)
+	const auto key = VillageKey{ BiomeKindsGeneration(), site.script, site.x, site.y, site.seed, site.first, site.biome, site.land, site.world };
+	auto planner = VillagePlanner{};
+	{
+		const auto lock = std::lock_guard{ p.mutex };
+		if (const auto found = p.planned.find(key); found != p.planned.end()) {
+			return *found->second;
+		}
+		planner = p.planner;
+	}
+	if (!planner) {
+		return Village{ site.x, site.y };
+	}
+	auto error = std::string{};
+	auto planned = planner(site, error);
+	auto village = std::make_shared<Village>(planned ? std::move(*planned) : Village{ site.x, site.y });
+	village->script = site.script;
+	if (planned) {
+		village->center = { site.x, site.y };
+		for (const auto* set : { &village->road, &village->footprint, &village->flowers, &village->yard, &village->pond, &village->pondRing }) {
+			village->cells.insert(set->begin(), set->end());
 		}
 	}
-	// Gardens : flowers along some buildings
-	for (const auto& b : buildings) {
-		if (b.kind == "house" && rng.random() < 0.6) {
-			const auto side = rng.random() < 0.5 ? b.x0 - 1 : b.x0 + b.w;
-			for (auto y = b.y0 + 1; y < b.y0 + b.h; y++) {
-				if (road.count({ side, y }) == 0) {
-					flowers.insert({ side, y });
-				}
-			}
-		}
+	const auto lock = std::lock_guard{ p.mutex };
+	if (!planned) {
+		p.errors.push_back("the village at " + std::to_string(site.x) + " " + std::to_string(site.y) + " (" + VillageScript(site.script) + ") : " + error);
 	}
-	// Yards : sand in front of the buildings
-	for (const auto& b : buildings) {
-		for (auto x = b.x0; x < b.x0 + b.w; x++) {
-			if (road.count({ x, b.y0 + b.h }) == 0 && footprint.count({ x, b.y0 + b.h }) == 0) {
-				yard.insert({ x, b.y0 + b.h });
+	if (p.planned.size() >= VillageCache) {
+		p.planned.clear();
+	}
+	p.planned.emplace(key, village);
+	return *village;
+}
+
+std::vector<std::string> worldgen::VillageErrors() {
+	auto& p = ThePlanners();
+	const auto lock = std::lock_guard{ p.mutex };
+	return std::exchange(p.errors, {});
+}
+
+worldgen::Village::Village(std::shared_ptr<const CityPlan> plan) : center(plan->gate), city(plan) {
+	const auto& p = *plan;
+	for (auto y = p.y0; y < p.y0 + p.height; y++) {
+		for (auto x = p.x0; x < p.x0 + p.width; x++) {
+			footprint.insert({ x, y });
+			cells.insert({ x, y });
+			if (p.walked(x, y)) {
+				road.insert({ x, y });
 			}
 		}
 	}
-	// A pond near the plaza (half of the villages) : 4 x 3 water in a ring of paving
-	if (rng.random() < 0.6) {
-		auto taken = road;
-		taken.insert(footprint.begin(), footprint.end());
-		taken.insert(flowers.begin(), flowers.end());
-		taken.insert(yard.begin(), yard.end());
-		for (auto attempt = 0; attempt < 40; attempt++) {
-			const auto px = cx + rng.randint(-12, 8);
-			const auto py = cy + rng.randint(-10, 7);
-			auto ring = Blocks{};
-			for (auto x = px - 1; x < px + 5; x++) {
-				for (auto y = py - 1; y < py + 4; y++) {
-					ring.insert({ x, y });
-				}
-			}
-			auto blocked = Intersects(ring, taken);
-			for (auto it = ring.begin(); !blocked && it != ring.end(); ++it) {
-				for (const auto& [dx, dy] : D8) {
-					if (taken.count({ it->first + dx, it->second + dy }) > 0) {
-						blocked = true;
-						break;
-					}
-				}
-			}
-			if (blocked) {
-				continue;
-			}
-			for (auto x = px; x < px + 4; x++) {
-				for (auto y = py; y < py + 3; y++) {
-					pond.insert({ x, y });
-				}
-			}
-			for (const auto& c : ring) {
-				if (pond.count(c) == 0) {
-					pondRing.insert(c);
-				}
-			}
-			break;
-		}
+	// (Its gate, and the block before it : the roads end there)
+	for (auto dy = 0; dy < 2; dy++) {
+		road.insert({ p.gate.first, p.gate.second + dy });
+		cells.insert({ p.gate.first, p.gate.second + dy });
 	}
-	for (const auto* set : { &road, &footprint, &flowers, &yard, &pond, &pondRing }) {
-		cells.insert(set->begin(), set->end());
-	}
+	buildings = p.buildings;
 }
 
 worldgen::VillageStyle worldgen::StyleOf(Kind kind) {
@@ -421,7 +346,7 @@ void worldgen::WorldPlan::planVillages() {
 		const auto& [site, biome] = sites[i];
 		auto rng = Rng{ m_seed + 1000 * static_cast<std::int64_t>(i) };
 		const auto style = StyleOf(static_cast<Kind>(biome));
-		auto village = Village{ site.first, site.second, rng, style.roofs, i == 0 ? 5 : 3, i == 0 ? 8 : 6, style.buildings, style.center };
+		auto village = PlanVillage(VillageSite{ BiomeKinds()[static_cast<Kind>(biome)].village, site.first, site.second, m_seed + 1000 * static_cast<std::int64_t>(i), i == 0, static_cast<Kind>(biome), "" });
 		village.biome = static_cast<Kind>(biome);
 		auto words = std::vector<std::string>{};
 		for (const auto& word : style.words) {

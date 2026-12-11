@@ -3,6 +3,7 @@
 // "wd:"), made for each writer, each thread (a thread natively, the world worker on the web). Used by the game (Packs), the web worker
 // (WorldWorkerMain), the labs : UseScriptHooks.
 #include <algorithm>
+#include <filesystem>
 #include <cstdio>
 #include <tuple>
 #include <memory>
@@ -39,8 +40,396 @@
 #include "../Chunks/ChunkGenerator.h"
 #include "Service/ScriptNameBuilder.h"
 #include "../Generation/Infinite.h"
+#include "../Generation/Biomes.h"
+#include "../Generation/City.h"
+#include "../Generation/Hooks.h"
+#include "../Generation/Noise.h"
+#include "../Generation/Villages.h"
+#include "Runtime/Service/BridgeBuilder.h"
 
 namespace {
+	// The verbs of the plan of a city (Generation/City.h) : City = import "bind:world.city" (src/scripts/world.city.miniska). They draw the
+	// plan being made (start), in the city's own frame
+	class CityModule : public ska::lang::Module<ska::bytecode::Interpreter> {
+	public:
+		explicit CityModule(ska::lang::ModuleConfiguration<ska::bytecode::Interpreter>& config) :
+			ska::lang::Module<ska::bytecode::Interpreter>{ config, "world.city", "std:world.city" },
+			m_builder(ska::BridgeBuilder<ska::bytecode::Interpreter>{ m_bridge }) {
+			using ska::NodeValue;
+			const auto integer = [](const NodeValue& v) { return static_cast<int>(v.nodeval<ska::Integer>()); };
+			const auto text = [](const NodeValue& v) { return *v.nodeval<ska::StringShared>(); };
+			m_builder.bindField("start", [this, integer](std::vector<NodeValue> a) {
+				auto& p = *(m_plan = std::make_shared<worldgen::CityPlan>());
+				p.x0 = integer(a[0]);
+				p.y0 = integer(a[1]);
+				p.width = integer(a[2]);
+				p.height = integer(a[3]);
+				if (p.width < 3 || p.height < 3 || p.width > worldgen::CityMost || p.height > worldgen::CityMost) {
+					throw std::runtime_error{ "City.start : 3 to " + std::to_string(worldgen::CityMost) + " blocks a side" };
+				}
+				const auto size = static_cast<std::size_t>(p.width) * static_cast<std::size_t>(p.height);
+				p.cells.assign(size, worldgen::CityCell::Garden);
+				p.levels.assign(size, 0);
+				p.paving.assign(size, 255);
+				p.gate = { p.x0 + p.width / 2, p.y0 + p.height };
+				p.middle = { p.x0 + p.width / 2, p.y0 + p.height / 2 };
+				return NodeValue{};
+			});
+			m_builder.bindField("width", [this](std::vector<NodeValue>) { return NodeValue{ static_cast<ska::Integer>(plan().width) }; });
+			m_builder.bindField("height", [this](std::vector<NodeValue>) { return NodeValue{ static_cast<ska::Integer>(plan().height) }; });
+			m_builder.bindField("fill", [this, integer, text](std::vector<NodeValue> a) {
+				const auto cell = worldgen::CityCellNamed(text(a[4]));
+				rect("City.fill", integer(a[0]), integer(a[1]), integer(a[2]), integer(a[3]), [&](std::size_t i) { plan().cells[i] = cell; });
+				return NodeValue{};
+			});
+			m_builder.bindField("cell", [this, integer](std::vector<NodeValue> a) {
+				const auto& p = plan();
+				return NodeValue{ std::make_shared<std::string>(worldgen::CityCellName(p.cell(p.x0 + integer(a[0]), p.y0 + integer(a[1])))) };
+			});
+			m_builder.bindField("level", [this, integer](std::vector<NodeValue> a) {
+				const auto level = integer(a[4]);
+				if (level < 0 || level > 15) {
+					throw std::runtime_error{ "City.level : 0 to 15" };
+				}
+				rect("City.level", integer(a[0]), integer(a[1]), integer(a[2]), integer(a[3]), [&](std::size_t i) { plan().levels[i] = static_cast<std::uint8_t>(level); });
+				return NodeValue{};
+			});
+			m_builder.bindField("levelAt", [this, integer](std::vector<NodeValue> a) {
+				const auto& p = plan();
+				return NodeValue{ static_cast<ska::Integer>(p.level(p.x0 + integer(a[0]), p.y0 + integer(a[1]))) };
+			});
+			m_builder.bindField("pave", [this, integer, text](std::vector<NodeValue> a) {
+				auto& p = plan();
+				const auto name = text(a[4]);
+				auto index = std::uint8_t{ 255 };
+				if (!name.empty()) {
+					const auto found = std::find(p.pavings.begin(), p.pavings.end(), name);
+					if (found == p.pavings.end()) {
+						if (!worldgen::PavingDrawn(name)) {
+							throw std::runtime_error{ "City.pave : no paving " + name + " drawn (ancient, mosaic, slab, cobble, pebble)" };
+						}
+						p.pavings.push_back(name);
+					}
+					index = static_cast<std::uint8_t>(std::find(p.pavings.begin(), p.pavings.end(), name) - p.pavings.begin());
+				}
+				rect("City.pave", integer(a[0]), integer(a[1]), integer(a[2]), integer(a[3]), [&](std::size_t i) { p.paving[i] = index; });
+				return NodeValue{};
+			});
+			m_builder.bindField("stairs", [this, integer](std::vector<NodeValue> a) {
+				auto& p = plan();
+				const auto x = integer(a[0]), y = integer(a[1]);
+				rect("City.stairs", x, y, 1, 1, [&](std::size_t i) { p.cells[i] = worldgen::CityCell::Stairs; });
+				p.stairs.push_back({ p.x0 + x, p.y0 + y });
+				return NodeValue{};
+			});
+			m_builder.bindField("structure", [text](std::vector<NodeValue> a) {
+				auto out = std::make_shared<ska::NodeValueArrayRaw>();
+				const auto& structures = worldgen::BiomeKinds().structures();
+				if (const auto found = structures.find(text(a[0])); found != structures.end()) {
+					const auto& st = found->second;
+					for (const auto n : { st.w, st.h, st.doorless ? -1 : st.door }) {
+						out->push_back(NodeValue{ static_cast<ska::Integer>(n) });
+					}
+				}
+				return NodeValue{ ska::NodeValueArray{ out } };
+			});
+			m_builder.bindField("building", [this, integer, text](std::vector<NodeValue> a) {
+				const auto name = text(a[0]), kind = text(a[1]);
+				if (kind != "house" && kind != "center" && kind != "shop") {
+					throw std::runtime_error{ "City.building : the kind " + kind + " (house, center, shop)" };
+				}
+				const auto& st = structureOf("City.building", name);
+				if (st.doorless) {
+					throw std::runtime_error{ "City.building : " + name + " has no door (a piece : City.piece)" };
+				}
+				auto& p = plan();
+				const auto x = integer(a[2]), y = integer(a[3]);
+				rect("City.building", x, y, st.w, st.h, [&](std::size_t i) { p.cells[i] = worldgen::CityCell::Building; });
+				p.buildings.push_back(worldgen::Building{ kind, "", p.x0 + x, p.y0 + y, st.w, st.h, st.door, st.h - 1, name, st.room });
+				return NodeValue{};
+			});
+			m_builder.bindField("piece", [this, integer, text](std::vector<NodeValue> a) {
+				const auto name = text(a[0]);
+				const auto& st = structureOf("City.piece", name);
+				auto& p = plan();
+				const auto x = integer(a[1]), y = integer(a[2]);
+				rect("City.piece", x, y, st.w, st.h, [&](std::size_t i) { p.cells[i] = worldgen::CityCell::Building; });
+				p.pieces.push_back({ name, p.x0 + x, p.y0 + y });
+				return NodeValue{};
+			});
+			m_builder.bindField("gate", [this, integer](std::vector<NodeValue> a) {
+				auto& p = plan();
+				p.gate = { p.x0 + integer(a[0]), p.y0 + p.height };
+				return NodeValue{};
+			});
+			m_builder.bindField("middle", [this, integer](std::vector<NodeValue> a) {
+				auto& p = plan();
+				p.middle = { p.x0 + integer(a[0]), p.y0 + integer(a[1]) };
+				return NodeValue{};
+			});
+			m_builder.bindField("dice", [this, integer](std::vector<NodeValue> a) {
+				const auto h = worldgen::H01(integer(a[0]), integer(a[1]), m_seed + 7919 * integer(a[2]));
+				return NodeValue{ static_cast<ska::Integer>(std::min(999, static_cast<int>(h * 1000))) };
+			});
+			m_builder.generate();
+		}
+		~CityModule() override = default;
+
+		// A new plan is asked : its dice
+		void begin(std::int64_t seed) {
+			m_plan = nullptr;
+			m_seed = seed;
+		}
+		std::shared_ptr<worldgen::CityPlan> take() { return std::exchange(m_plan, nullptr); }
+
+	private:
+		worldgen::CityPlan& plan() {
+			if (m_plan == nullptr) {
+				throw std::runtime_error{ "City : no plan (City.start first)" };
+			}
+			return *m_plan;
+		}
+		template <class F>
+		void rect(const char* verb, int x, int y, int w, int h, F&& f) {
+			auto& p = plan();
+			if (w < 0 || h < 0 || x < 0 || y < 0 || x + w > p.width || y + h > p.height) {
+				throw std::runtime_error{ std::string{ verb } + " : (" + std::to_string(x) + ", " + std::to_string(y) + ") " + std::to_string(w) + " x "
+					+ std::to_string(h) + " out of the plan (" + std::to_string(p.width) + " x " + std::to_string(p.height) + ")" };
+			}
+			for (auto b = y; b < y + h; b++) {
+				for (auto a = x; a < x + w; a++) {
+					f(static_cast<std::size_t>(b) * static_cast<std::size_t>(p.width) + static_cast<std::size_t>(a));
+				}
+			}
+		}
+		static const worldgen::Structure& structureOf(const char* verb, const std::string& name) {
+			const auto& structures = worldgen::BiomeKinds().structures();
+			const auto found = structures.find(name);
+			if (found == structures.end()) {
+				throw std::runtime_error{ std::string{ verb } + " : no [Structure " + name + "] (biomes.ini)" };
+			}
+			return found->second;
+		}
+
+		ska::BridgeBuilder<ska::bytecode::Interpreter> m_builder;
+		std::shared_ptr<worldgen::CityPlan> m_plan;
+		std::int64_t m_seed = 0;
+	};
+
+	// The verbs of the plan of a village (Generation/Villages.h) : Village = import "bind:world.village" (src/scripts/world.village.miniska).
+	// They grow the village being made (start), in the blocks of the world
+	class VillageModule : public ska::lang::Module<ska::bytecode::Interpreter> {
+	public:
+		// (A village keeps within this of its middle)
+		static constexpr int Reach = 32;
+
+		explicit VillageModule(ska::lang::ModuleConfiguration<ska::bytecode::Interpreter>& config) :
+			ska::lang::Module<ska::bytecode::Interpreter>{ config, "world.village", "std:world.village" },
+			m_builder(ska::BridgeBuilder<ska::bytecode::Interpreter>{ m_bridge }) {
+			using ska::NodeValue;
+			const auto integer = [](const NodeValue& v) { return static_cast<int>(v.nodeval<ska::Integer>()); };
+			const auto text = [](const NodeValue& v) { return *v.nodeval<ska::StringShared>(); };
+			const auto strings = [](const std::vector<std::string>& items) {
+				auto out = std::make_shared<ska::NodeValueArrayRaw>();
+				for (const auto& item : items) {
+					out->push_back(NodeValue{ std::make_shared<std::string>(item) });
+				}
+				return NodeValue{ ska::NodeValueArray{ out } };
+			};
+			const auto ints = [](const std::vector<int>& items) {
+				auto out = std::make_shared<ska::NodeValueArrayRaw>();
+				for (const auto item : items) {
+					out->push_back(NodeValue{ static_cast<ska::Integer>(item) });
+				}
+				return NodeValue{ ska::NodeValueArray{ out } };
+			};
+			m_builder.bindField("start", [this, integer](std::vector<NodeValue> a) {
+				m_village = worldgen::Village{};
+				m_village->center = { integer(a[0]), integer(a[1]) };
+				return NodeValue{};
+			});
+			m_builder.bindField("mark", [this, integer, text](std::vector<NodeValue> a) {
+				auto& set = setOf("Village.mark", text(a[4]));
+				rect("Village.mark", integer(a[0]), integer(a[1]), integer(a[2]), integer(a[3]), [&set](int x, int y) { set.insert({ x, y }); return false; });
+				return NodeValue{};
+			});
+			m_builder.bindField("has", [this, integer, text](std::vector<NodeValue> a) {
+				return NodeValue{ setOf("Village.has", text(a[2])).count({ integer(a[0]), integer(a[1]) }) > 0 };
+			});
+			m_builder.bindField("any", [this, integer, text](std::vector<NodeValue> a) {
+				const auto& set = setOf("Village.any", text(a[4]));
+				return NodeValue{ rect(nullptr, integer(a[0]), integer(a[1]), integer(a[2]), integer(a[3]), [&set](int x, int y) { return set.count({ x, y }) > 0; }) };
+			});
+			m_builder.bindField("blocks", [this, ints, text](std::vector<NodeValue> a) {
+				auto out = std::vector<int>{};
+				for (const auto& [x, y] : setOf("Village.blocks", text(a[0]))) {
+					out.push_back(x);
+					out.push_back(y);
+				}
+				return ints(out);
+			});
+			m_builder.bindField("roofs", [this, strings](std::vector<NodeValue>) { return strings(kind().roofs); });
+			m_builder.bindField("buildings", [this, strings](std::vector<NodeValue>) {
+				auto out = std::vector<std::string>{};
+				for (const auto& [name, weight] : kind().buildings) {
+					out.push_back(name);
+				}
+				return strings(out);
+			});
+			m_builder.bindField("weights", [this, ints](std::vector<NodeValue>) {
+				auto out = std::vector<int>{};
+				for (const auto& [name, weight] : kind().buildings) {
+					out.push_back(weight);
+				}
+				return ints(out);
+			});
+			m_builder.bindField("center", [this](std::vector<NodeValue>) { return NodeValue{ std::make_shared<std::string>(kind().center) }; });
+			m_builder.bindField("structure", [ints, text](std::vector<NodeValue> a) {
+				const auto found = Size(text(a[0]));
+				return ints(found ? std::vector<int>{ found->w, found->h, found->door } : std::vector<int>{});
+			});
+			m_builder.bindField("building", [this, integer, text](std::vector<NodeValue> a) {
+				const auto name = text(a[0]), kind = text(a[1]), roof = text(a[2]);
+				if (kind != "house" && kind != "center" && kind != "shop") {
+					throw std::runtime_error{ "Village.building : the kind " + kind + " (house, center, shop)" };
+				}
+				const auto size = Size(name);
+				if (!size || size->door < 0) {
+					throw std::runtime_error{ "Village.building : " + name + " is no building (house, center, a [Structure <name>] with a door)" };
+				}
+				if (name == "house" && roof.empty()) {
+					throw std::runtime_error{ "Village.building : a house of the game has a roof (Village.roofs)" };
+				}
+				const auto x = integer(a[3]), y = integer(a[4]);
+				village("Village.building");
+				rect("Village.building", x, y, size->w, size->h, [](int, int) { return false; });
+				const auto builtIn = name == "house" || name == "center";
+				const auto room = builtIn ? std::string{} : worldgen::BiomeKinds().structures().at(name).room;
+				m_village->buildings.push_back(worldgen::Building{ kind, name == "house" ? roof : "", x, y, size->w, size->h, size->door, size->h - 1, builtIn ? "" : name, room });
+				return NodeValue{};
+			});
+			m_builder.bindField("dice", [this, integer](std::vector<NodeValue> a) {
+				const auto h = worldgen::H01(integer(a[0]), integer(a[1]), m_seed + 7919 * integer(a[2]));
+				return NodeValue{ static_cast<ska::Integer>(std::min(999, static_cast<int>(h * 1000))) };
+			});
+			m_builder.bindField("piece", [this, integer, text](std::vector<NodeValue> a) {
+				const auto name = text(a[0]);
+				const auto& structures = worldgen::BiomeKinds().structures();
+				if (structures.find(name) == structures.end()) {
+					throw std::runtime_error{ "Village.piece : " + name + " is no structure ([Structure <name>] of biomes.ini)" };
+				}
+				const auto size = Size(name);
+				const auto x = integer(a[1]), y = integer(a[2]);
+				village("Village.piece");
+				rect("Village.piece", x, y, size->w, size->h, [](int, int) { return false; });
+				m_village->pieces.push_back({ name, x, y });
+				return NodeValue{};
+			});
+			m_builder.bindField("dress", [this](std::vector<NodeValue> a) {
+				village("Village.dress").dressed = a[0].nodeval<bool>();
+				return NodeValue{};
+			});
+			m_builder.bindField("ground", [this, integer](std::vector<NodeValue> a) {
+				const auto x = integer(a[0]), y = integer(a[1]);
+				village("Village.ground");
+				if (std::abs(x - m_village->center.first) > 2 * Reach || std::abs(y - m_village->center.second) > 2 * Reach) {
+					throw std::runtime_error{ "Village.ground : " + std::to_string(x) + " " + std::to_string(y) + " is too far from the middle : " + std::to_string(2 * Reach) + " blocks at most" };
+				}
+				return NodeValue{ std::make_shared<std::string>(m_ground ? m_ground(x, y) : std::string{ "land" }) };
+			});
+			m_builder.bindField("order", [ints](std::vector<NodeValue> a) {
+				auto keys = std::vector<ska::Integer>{};
+				for (const auto& item : *a[0].nodeval<ska::NodeValueArray>()) {
+					keys.push_back(item.nodeval<ska::Integer>());
+				}
+				auto out = std::vector<int>(keys.size());
+				for (auto i = std::size_t{ 0 }; i < out.size(); i++) {
+					out[i] = static_cast<int>(i);
+				}
+				std::stable_sort(out.begin(), out.end(), [&keys](int x, int y) { return keys[static_cast<std::size_t>(x)] < keys[static_cast<std::size_t>(y)]; });
+				return ints(out);
+			});
+			m_builder.generate();
+		}
+		~VillageModule() override = default;
+
+		void begin(const worldgen::VillageSite& site) {
+			m_village.reset();
+			m_seed = site.seed;
+			m_kind = site.biome;
+			m_ground = site.ground;
+		}
+		// (Asked where it stands : its block the middle of an empty plan, the ground around it)
+		void beginSite(const worldgen::VillageSite& site) {
+			begin(site);
+			m_village = worldgen::Village{};
+			m_village->center = { site.x, site.y };
+		}
+		std::optional<worldgen::Village> take() { return std::exchange(m_village, std::nullopt); }
+
+	private:
+		struct Sized { int w, h, door; };
+		static std::optional<Sized> Size(const std::string& name) {
+			if (name == "house") {
+				return Sized{ 4, 4, 2 };
+			}
+			if (name == "center") {
+				return Sized{ 5, 5, 2 };
+			}
+			const auto& structures = worldgen::BiomeKinds().structures();
+			const auto found = structures.find(name);
+			if (found == structures.end()) {
+				return std::nullopt;
+			}
+			return Sized{ found->second.w, found->second.h, found->second.doorless ? -1 : found->second.door };
+		}
+		const worldgen::BiomeKind& kind() const { return worldgen::BiomeKinds()[m_kind]; }
+		worldgen::Village& village(const char* verb) {
+			if (!m_village) {
+				throw std::runtime_error{ std::string{ verb } + " : no plan (Village.start first)" };
+			}
+			return *m_village;
+		}
+		worldgen::Blocks& setOf(const char* verb, const std::string& what) {
+			auto& v = village(verb);
+			if (what == "road") return v.road;
+			if (what == "footprint") return v.footprint;
+			if (what == "flowers") return v.flowers;
+			if (what == "yard") return v.yard;
+			if (what == "pond") return v.pond;
+			if (what == "ring") return v.pondRing;
+			if (what == "deck") return v.deck;
+			throw std::runtime_error{ std::string{ verb } + " : \"" + what + "\" (road, footprint, flowers, yard, pond, ring, deck)" };
+		}
+		// Each block of a rectangle (within Reach of the middle : a verb fails out of it ; none : a question, the blocks out of it are not)
+		template <class F>
+		bool rect(const char* verb, int x, int y, int w, int h, F&& f) {
+			const auto& v = village(verb != nullptr ? verb : "Village.any");
+			if (w < 0 || h < 0) {
+				throw std::runtime_error{ std::string{ verb != nullptr ? verb : "Village.any" } + " : a negative size" };
+			}
+			const auto [cx, cy] = v.center;
+			if (verb != nullptr && w > 0 && h > 0 && (std::abs(x - cx) > Reach || std::abs(y - cy) > Reach || std::abs(x + w - 1 - cx) > Reach || std::abs(y + h - 1 - cy) > Reach)) {
+				throw std::runtime_error{ std::string{ verb } + " : (" + std::to_string(x - cx) + ", " + std::to_string(y - cy) + ") " + std::to_string(w) + " x " + std::to_string(h)
+					+ " from the middle : " + std::to_string(Reach) + " blocks at most" };
+			}
+			for (auto b = y; b < y + h; b++) {
+				for (auto a = x; a < x + w; a++) {
+					if (f(a, b)) {
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
+		ska::BridgeBuilder<ska::bytecode::Interpreter> m_builder;
+		std::optional<worldgen::Village> m_village;
+		std::int64_t m_seed = 0;
+		worldgen::Kind m_kind = 0;
+		std::function<std::string(int, int)> m_ground;
+	};
+
 	// A VM of its own : the scripts compiled once, their exports called or read
 	class BareScripts {
 	public:
@@ -51,8 +440,13 @@ namespace {
 			m_generator(m_reservedKeywords),
 			m_interpreter(m_parser, m_generator, m_reservedKeywords),
 			m_modules(m_scriptCache.astCache, m_typeBuilder, m_typeChecker, m_reservedKeywords, m_parser, m_scriptCache, m_interpreter),
-			m_math(m_modules) {
+			m_math(m_modules),
+			m_city(m_modules),
+			m_village(m_modules) {
 		}
+
+		CityModule& city() { return m_city; }
+		VillageModule& village() { return m_village; }
 
 		// A script, compiled the first time (throws : it does not, the first time ; none after : nullopt)
 		std::optional<std::size_t> compile(const std::string& path) {
@@ -194,6 +588,8 @@ namespace {
 		ska::bytecode::Executor m_executor;
 		ska::lang::ModuleConfiguration<ska::bytecode::Interpreter> m_modules;
 		ska::lang::MathModule<ska::bytecode::Interpreter> m_math;
+		CityModule m_city;
+		VillageModule m_village;
 		std::map<std::string, std::size_t> m_compiled;
 		std::set<std::string> m_failed;
 	};
@@ -912,7 +1308,95 @@ std::vector<std::string> worldgen::LandOrder() {
 	return borders::Lands().keys;
 }
 
+void worldgen::UseScriptPlans() {
+#ifndef __EMSCRIPTEN__
+	// (The templates of the game's bindings, world.city : deployed in "std" next to the executables ; a lab has the skalang sources' else)
+	if (!std::filesystem::exists(ska::ScriptNameStandardLibraryPath() + "/world.city.miniska")) {
+		auto error = std::error_code{};
+		const auto here = std::filesystem::read_symlink("/proc/self/exe", error).parent_path() / "std";
+		if (!error && std::filesystem::exists(here / "world.city.miniska") && std::filesystem::exists(here / "std.math.miniska")) {
+			ska::ScriptNameStandardLibraryPath() = here.generic_string();
+		}
+	}
+#endif
+	// The plans of the cities : their scripts, plan(x, y, seed, land) drawing with the verbs of world.city (a VM of their own, asked under
+	// the lock of PlanCity)
+	worldgen::SetCityPlanner([scripts = std::shared_ptr<BareScripts>{}](const worldgen::CitySite& site, std::string& error) mutable -> std::shared_ptr<const worldgen::CityPlan> {
+		try {
+			if (scripts == nullptr) {
+				scripts = std::make_shared<BareScripts>();
+			}
+			const auto index = scripts->compile("./" + worldgen::CityScript(site.city));
+			if (!index) {
+				error = "its script does not compile (said before)";
+				return nullptr;
+			}
+			scripts->city().begin(site.seed);
+			scripts->call(*index, "plan", { ska::NodeValue{ static_cast<ska::Integer>(site.x) }, ska::NodeValue{ static_cast<ska::Integer>(site.y) },
+				ska::NodeValue{ static_cast<ska::Integer>(site.seed) }, ska::NodeValue{ std::make_shared<std::string>(site.land) } });
+			auto plan = scripts->city().take();
+			if (plan == nullptr) {
+				error = "plan drew nothing (City.start first)";
+				return nullptr;
+			}
+			plan->style = site.city;
+			return plan;
+		} catch (const std::exception& e) {
+			error = e.what();
+			return nullptr;
+		}
+	});
+	// The plans of the villages : their scripts, plan(x, y, seed, first, land) growing with the verbs of world.village (as the cities)
+	// (A VM a thread : the threads that build the worlds plan their villages at once)
+	static const auto threadScripts = []() -> BareScripts& {
+		thread_local auto scripts = std::unique_ptr<BareScripts>{};
+		if (scripts == nullptr) {
+			scripts = std::make_unique<BareScripts>();
+		}
+		return *scripts;
+	};
+	worldgen::SetVillageSiter([](const worldgen::VillageSite& site, std::string& error) -> std::optional<int> {
+		try {
+			auto& scripts = threadScripts();
+			const auto index = scripts.compile("./" + worldgen::VillageScript(site.script));
+			if (!index || !scripts.typeOf(*index, "site")) {
+				return std::nullopt;
+			}
+			scripts.village().beginSite(site);
+			const auto score = scripts.call(*index, "site", { ska::NodeValue{ static_cast<ska::Integer>(site.x) }, ska::NodeValue{ static_cast<ska::Integer>(site.y) },
+				ska::NodeValue{ std::make_shared<std::string>(site.land) } });
+			scripts.village().take();
+			return static_cast<int>(score.nodeval<ska::Integer>());
+		} catch (const std::exception& e) {
+			error = e.what();
+			return std::nullopt;
+		}
+	});
+	worldgen::SetVillagePlanner([](const worldgen::VillageSite& site, std::string& error) -> std::optional<worldgen::Village> {
+		try {
+			auto* scripts = &threadScripts();
+			const auto index = scripts->compile("./" + worldgen::VillageScript(site.script));
+			if (!index) {
+				error = "its script does not compile (said before)";
+				return std::nullopt;
+			}
+			scripts->village().begin(site);
+			scripts->call(*index, "plan", { ska::NodeValue{ static_cast<ska::Integer>(site.x) }, ska::NodeValue{ static_cast<ska::Integer>(site.y) },
+				ska::NodeValue{ static_cast<ska::Integer>(site.seed) }, ska::NodeValue{ site.first }, ska::NodeValue{ std::make_shared<std::string>(site.land) } });
+			auto village = scripts->village().take();
+			if (!village) {
+				error = "plan drew nothing (Village.start first)";
+			}
+			return village;
+		} catch (const std::exception& e) {
+			error = e.what();
+			return std::nullopt;
+		}
+	});
+}
+
 void worldgen::UseScriptHooks() {
+	UseScriptPlans();
 	// (The lands gathered from their files, read in place of Data/World/lands.miniska by all : the generator, the scripts)
 	auto errors = std::vector<std::string>{};
 	packs::Serve("Data/World/lands.miniska", GatheredLands(errors));

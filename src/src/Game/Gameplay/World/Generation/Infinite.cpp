@@ -123,12 +123,26 @@ namespace {
 					m_t[idx(i, j)] = world.classify(x0 + i, y0 + j);
 				}
 			}
-			// The yards and the ponds of the villages stay
+			// The yards and the ponds of the villages stay ; the cities as they are planned, their stairs theirs
+			m_fixed.assign(m_t.size(), 0);
 			for (auto cj = FloorDiv(y0, VillageCell); cj <= FloorDiv(y1 - 1, VillageCell); cj++) {
 				for (auto ci = FloorDiv(x0, VillageCell); ci <= FloorDiv(x1 - 1, VillageCell); ci++) {
 					const auto* v = world.village(ci, cj);
 					if (v == nullptr) {
 						continue;
+					}
+					if (const auto& city = v->v.city) {
+						for (auto y = std::max(y0, city->y0); y < std::min(y1, city->y0 + city->height); y++) {
+							for (auto x = std::max(x0, city->x0); x < std::min(x1, city->x0 + city->width); x++) {
+								m_fixed[idx(x - x0, y - y0)] = 1;
+								m_ground[idx(x - x0, y - y0)] = 1;
+							}
+						}
+						for (const auto& [x, y] : city->stairs) {
+							if (in(x - x0, y - y0)) {
+								m_cityStairs.push_back({ x - x0, y - y0 });
+							}
+						}
 					}
 					for (const auto* set : { &v->v.yard, &v->v.pond, &v->v.pondRing }) {
 						for (const auto& [x, y] : *set) {
@@ -219,6 +233,9 @@ namespace {
 			for (auto j = 0; j < m_h; j++) {
 				for (auto i = 0; i < m_w; i++) {
 					const auto lv = m_t[idx(i, j)].level;
+					if (m_fixed[idx(i, j)] != 0) {
+						continue;
+					}
 					if (lv > 0 && ((level(i, j - 1) < lv && level(i, j + 1) < lv) || (level(i - 1, j) < lv && level(i + 1, j) < lv)
 						|| (level(i, j - 1) > lv && any(low4(i, j))))) {
 						next[idx(i, j)].level = lv - 1;
@@ -253,10 +270,13 @@ namespace {
 			m_stairs.assign(m_t.size(), 0);
 			for (auto j = 0; j < m_h; j++) {
 				for (auto i = 0; i < m_w; i++) {
-					if (FloorMod(m_x0 + i, 9) == 4 && H01(FloorDiv(m_x0 + i, 9), m_y0 + j, seed + 5) < 0.5 && stairOk(i, j)) {
+					if (FloorMod(m_x0 + i, 9) == 4 && H01(FloorDiv(m_x0 + i, 9), m_y0 + j, seed + 5) < 0.5 && m_fixed[idx(i, j)] == 0 && stairOk(i, j)) {
 						m_stairs[idx(i, j)] = 1;
 					}
 				}
+			}
+			for (const auto& [i, j] : m_cityStairs) {
+				m_stairs[idx(i, j)] = 1;
 			}
 			auto unreached = std::vector<std::vector<Block>>{};
 			for (auto& patch : patches([](const Cell& a, const Cell& b) { return a.level == b.level; })) {
@@ -279,7 +299,7 @@ namespace {
 				}
 				auto ok = std::vector<Block>{};
 				for (const auto& [i, j] : patch) {
-					if (stairOk(i, j)) {
+					if (m_fixed[idx(i, j)] == 0 && stairOk(i, j)) {
 						ok.push_back({ j, i });
 					}
 				}
@@ -287,6 +307,9 @@ namespace {
 					std::sort(ok.begin(), ok.end());
 					const auto [j, i] = ok[ok.size() / 2];
 					m_stairs[idx(i, j)] = 1;
+				} else if (std::any_of(patch.begin(), patch.end(), [this](const Block& c) { return m_fixed[idx(c.first, c.second)] != 0; })) {
+					// (A terrace of a city cut by the window : its stairs out of it)
+					continue;
 				} else if (lower && m_world.peakRise(m_x0 + patch[0].first, m_y0 + patch[0].second) == 0) {
 					for (const auto& [i, j] : patch) {
 						m_t[idx(i, j)].level = lv - 1;
@@ -305,6 +328,8 @@ namespace {
 		int m_x0, m_y0, m_w, m_h;
 		std::vector<Cell> m_t;
 		std::vector<char> m_ground;
+		std::vector<char> m_fixed;
+		std::vector<Block> m_cityStairs;
 		std::vector<char> m_stairs;
 		std::vector<std::vector<Block>> m_unreached;
 	};
@@ -442,6 +467,34 @@ double worldgen::Infinite::height(int x, int y) {
 }
 
 double worldgen::Infinite::landHeight(int x, int y) {
+	auto h = bareHeight(x, y);
+	// The moat of an island of the borders : deep water (its ford shallow), its shores sloping down to it
+	if (m_landMoat) {
+		auto ford = false;
+		if (const auto water = m_landMoat(x, y, ford); water > 0.) {
+			const auto w = Smooth(std::min(1.0, water));
+			h = std::min(h, h * (1. - w) + (ford ? 0.375 : 0.30) * w);
+		}
+	}
+	return h;
+}
+
+std::string worldgen::Infinite::groundAt(int x, int y) {
+	const auto h = bareHeight(x, y);
+	const auto land = continent(x, y);
+	if (land <= 0.6 && h < 0.27) {
+		return "deep";
+	}
+	if (land <= 0.6 && h < 0.40) {
+		return "water";
+	}
+	if (h < 0.425 || (land < 0.3 && h < 0.415)) {
+		return "sand";
+	}
+	return "land";
+}
+
+double worldgen::Infinite::bareHeight(int x, int y) {
 	const auto s = m_seed;
 	auto h = 0.6 * Fbm(x / 30.0, y / 30.0, s) + 0.4 * Fbm(x / 11.0, y / 11.0, s + 50, 3);
 	h += (*m_kinds)[baseBiome(x, y)].lift;
@@ -453,14 +506,6 @@ double worldgen::Infinite::landHeight(int x, int y) {
 	const auto isles = Fbm(x / 46.0, y / 46.0, s + 520, 3);
 	if (isles > 0.6) {
 		h += 0.55 * sea * Smooth(std::min(1.0, (isles - 0.6) / 0.18));
-	}
-	// The moat of an island of the borders : deep water (its ford shallow), its shores sloping down to it
-	if (m_landMoat) {
-		auto ford = false;
-		if (const auto water = m_landMoat(x, y, ford); water > 0.) {
-			const auto w = Smooth(std::min(1.0, water));
-			h = std::min(h, h * (1. - w) + (ford ? 0.375 : 0.30) * w);
-		}
 	}
 	return h;
 }
@@ -508,19 +553,44 @@ bool worldgen::Infinite::nearMoat(int x, int y) const {
 	return false;
 }
 
-std::optional<std::pair<worldgen::Block, worldgen::Kind>> worldgen::Infinite::site(int i, int j) {
+std::optional<std::pair<worldgen::Block, worldgen::Kind>> worldgen::Infinite::site(int i, int j, const bool scripted) {
+	const auto key = std::make_pair(Cell2{ i, j }, scripted);
+	if (const auto found = m_sites.find(key); found != m_sites.end()) {
+		return found->second;
+	}
+	auto chosen = chooseSite(i, j, scripted);
+	// (Its script took none of its blocks, a port far from the sea : its village all the same, where the game chose, grown)
+	if (scripted && !chosen) {
+		chosen = site(i, j, false);
+		if (chosen) {
+			m_inland.insert(Cell2{ i, j });
+		}
+	}
+	m_sites.emplace(key, chosen);
+	return chosen;
+}
+
+std::optional<std::pair<worldgen::Block, worldgen::Kind>> worldgen::Infinite::chooseSite(int i, int j, const bool scripted) {
 	const auto cs = CellSeed(m_seed, i, j);
 	if (H01(cs, 0, 77) >= VillageChance) {
 		return std::nullopt;
 	}
 	constexpr auto span = (VillageCell - 2 * VillageMargin) / VillageTries;
+	// (A script that chooses its sites : more blocks tried, over more of the cell, its shores)
+	constexpr auto ScriptTries = 5, ScriptMargin = 16;
+	constexpr auto scriptSpan = (VillageCell - 2 * ScriptMargin) / ScriptTries;
 	auto best = std::optional<std::pair<Block, Kind>>{};
 	auto bestScore = 0.0;
-	for (auto t = 0; t < VillageTries * VillageTries; t++) {
-		const auto x = i * VillageCell + VillageMargin + t % VillageTries * span + static_cast<int>(H01(cs, 2 * t + 1, 77) * span);
-		const auto y = j * VillageCell + VillageMargin + t / VillageTries * span + static_cast<int>(H01(cs, 2 * t + 2, 77) * span);
+	auto byScript = false;
+	for (auto t = 0; t < VillageTries * VillageTries + (byScript ? ScriptTries * ScriptTries : 0); t++) {
+		const auto more = t >= VillageTries * VillageTries;
+		const auto u = more ? t - VillageTries * VillageTries : t;
+		const auto x = more ? i * VillageCell + ScriptMargin + u % ScriptTries * scriptSpan + static_cast<int>(H01(cs, 2 * u + 1, 78) * scriptSpan)
+			: i * VillageCell + VillageMargin + t % VillageTries * span + static_cast<int>(H01(cs, 2 * t + 1, 77) * span);
+		const auto y = more ? j * VillageCell + ScriptMargin + u / ScriptTries * scriptSpan + static_cast<int>(H01(cs, 2 * u + 2, 78) * scriptSpan)
+			: j * VillageCell + VillageMargin + t / VillageTries * span + static_cast<int>(H01(cs, 2 * t + 2, 77) * span);
 		const auto r = relief(x, y);
-		if (continent(x, y) < VillageLand || r > 0.55 || landHeight(x, y) < 0.45) {
+		if (r > 0.55 || landHeight(x, y) < 0.45) {
 			continue;
 		}
 		if (nearMoat(x, y)) {
@@ -539,7 +609,18 @@ std::optional<std::pair<worldgen::Block, worldgen::Kind>> worldgen::Infinite::si
 		if (share < VillageShare) {
 			continue;
 		}
-		const auto score = share - r + 0.05 * H01(x, y, m_seed + 7);
+		// (Its script's choice : its score of the block, -1 never there)
+		const auto scored = scripted ? SiteVillage(VillageSite{ (*m_kinds)[b].village, x, y, cs, false, b, m_lands ? LandName(m_lands(x, y)) : std::string{}, m_seed,
+			[this](int gx, int gy) { return groundAt(gx, gy); } }) : std::nullopt;
+		byScript = byScript || scored.has_value();
+		if (scored && *scored < 0) {
+			continue;
+		}
+		// (The game's choice : well into the land ; a script's own, by its shore if it likes)
+		if (!scored && continent(x, y) < VillageLand) {
+			continue;
+		}
+		const auto score = scored ? *scored / 1000.0 + 0.05 * H01(x, y, m_seed + 7) : share - r + 0.05 * H01(x, y, m_seed + 7);
 		if (!best || score > bestScore) {
 			best = std::make_pair(Block{ x, y }, b);
 			bestScore = score;
@@ -594,6 +675,9 @@ void worldgen::Infinite::setStart(const Cell2 cell) {
 	m_roads.clear();
 	m_cellRoads.clear();
 	m_nearest.clear();
+	if (m_roadCosts) {
+		m_roadCosts->clear();
+	}
 }
 
 const worldgen::CellVillage* worldgen::Infinite::village(int i, int j) {
@@ -602,12 +686,31 @@ const worldgen::CellVillage* worldgen::Infinite::village(int i, int j) {
 		return found->second.get();
 	}
 	auto made = std::unique_ptr<CellVillage>{};
-	if (const auto got = site(i, j)) {
+	// (The capital of a land stands where the game chose : the scripts of the villages do not move it ; the others where theirs choose)
+	auto got = site(i, j);
+	if (const auto plain = site(i, j, false); plain && !(*m_kinds)[plain->second].city.empty() && m_lands && m_landMiddle && key != start()) {
+		if (const auto capitalCell = capital(m_lands(plain->first.first, plain->first.second)); capitalCell && *capitalCell == key) {
+			got = plain;
+		}
+	}
+	if (got) {
 		const auto [at, b] = *got;
 		const auto first = key == start();
 		auto rng = Rng{ CellSeed(m_seed + 1000, i, j) };
 		const auto& style = StyleOf(b);
-		made = std::make_unique<CellVillage>(Village{ at.first, at.second, rng, style.roofs, first ? 5 : 3, first ? 8 : 6, style.buildings, style.center });
+		// (The capital of its land : a city, never the first village)
+		const auto& cityName = (*m_kinds)[b].city;
+		auto city = std::shared_ptr<const CityPlan>{};
+		if (!first && !cityName.empty() && m_lands && m_landMiddle) {
+			const auto land = m_lands(at.first, at.second);
+			const auto capitalCell = capital(land);
+			if (capitalCell && *capitalCell == key) {
+				city = PlanCity(CitySite{ cityName, at.first, at.second, CellSeed(m_seed + 1001, i, j), LandName(land) });
+			}
+		}
+		const auto& script = m_inland.count(key) > 0 ? std::string{ "grown" } : (*m_kinds)[b].village;
+		made = std::make_unique<CellVillage>(city ? Village{ city } : PlanVillage(VillageSite{ script, at.first, at.second, CellSeed(m_seed + 1000, i, j), first, b,
+			m_lands ? LandName(m_lands(at.first, at.second)) : std::string{}, m_seed, [this](int x, int y) { return groundAt(x, y); } }));
 		auto& v = made->v;
 		v.biome = b;
 		made->first = first;
@@ -624,6 +727,43 @@ const worldgen::CellVillage* worldgen::Infinite::village(int i, int j) {
 	}
 	const auto* out = made.get();
 	m_villages.emplace(key, std::move(made));
+	return out;
+}
+
+std::optional<worldgen::Cell2> worldgen::Infinite::capital(const int land) {
+	if (const auto found = m_capitals.find(land); found != m_capitals.end()) {
+		return found->second;
+	}
+	auto best = std::optional<std::pair<long long, Cell2>>{};
+	const auto middle = land >= 0 && m_lands && m_landMiddle ? m_landMiddle(land) : std::nullopt;
+	if (middle) {
+		// Ring by ring around the cell of the middle, the site nearest it (its land's, its biome a city's) ; done when a ring is past it
+		constexpr auto Search = 8;
+		const auto c = Cell2{ FloorDiv(middle->first, VillageCell), FloorDiv(middle->second, VillageCell) };
+		for (auto r = 0; r <= Search; r++) {
+			for (auto j = c.second - r; j <= c.second + r; j++) {
+				for (auto i = c.first - r; i <= c.first + r; i++) {
+					if (std::max(std::abs(i - c.first), std::abs(j - c.second)) != r) {
+						continue;
+					}
+					const auto got = site(i, j, false);
+					if (!got || (*m_kinds)[got->second].city.empty() || m_lands(got->first.first, got->first.second) != land) {
+						continue;
+					}
+					const auto dx = static_cast<long long>(got->first.first - middle->first);
+					const auto dy = static_cast<long long>(got->first.second - middle->second);
+					if (!best || dx * dx + dy * dy < best->first) {
+						best = std::make_pair(dx * dx + dy * dy, Cell2{ i, j });
+					}
+				}
+			}
+			if (best && static_cast<long long>(r - 1) * VillageCell * static_cast<long long>(r - 1) * VillageCell > best->first) {
+				break;
+			}
+		}
+	}
+	const auto out = best ? std::optional<Cell2>{ best->second } : std::nullopt;
+	m_capitals.emplace(land, out);
 	return out;
 }
 
@@ -806,6 +946,26 @@ const std::unordered_set<std::uint64_t>& worldgen::Infinite::roadsOfCell(int i, 
 
 // A road from a block to the nearest village the A* reaches over the land, as a road between two villages goes ("blocked" : blocks it
 // does not cross ; "villageOk" : the villages it may go to) : its blocks, none if no village is reached
+// The cost of a block for a road : -1 not walked (water, a village's footprint or pond)
+double worldgen::Infinite::roadCost(int x, int y) {
+	const auto key = Key(x, y);
+	if (m_roadCosts) {
+		if (const auto found = m_roadCosts->find(key); found != m_roadCosts->end()) {
+			return found->second;
+		}
+	}
+	auto c = -1.0;
+	if (height(x, y) >= 0.41) {
+		const auto* o = villageOf(x, y);
+		const auto inside = o != nullptr && (o->v.footprint.count({ x, y }) > 0 || o->v.pond.count({ x, y }) > 0);
+		c = inside ? -1.0 : 1.0 + 10.0 * relief(x, y) + 3.0 * Fbm(x / 6.0, y / 6.0, m_seed + 500, 2);
+	}
+	if (m_roadCosts) {
+		m_roadCosts->emplace(key, c);
+	}
+	return c;
+}
+
 std::optional<std::vector<worldgen::Block>> worldgen::Infinite::roadToVillage(const Block end, const std::function<bool(int, int)>& blocked,
 	const std::function<bool(const Block&)>& villageOk) {
 	constexpr auto Cells = 3, Tries = 4;
@@ -820,22 +980,21 @@ std::optional<std::vector<worldgen::Block>> worldgen::Infinite::roadToVillage(co
 		}
 	}
 	std::sort(near.begin(), near.end());
+	// (The cost of each block the same for every village tried : kept from one to the next)
+	auto memo = std::unordered_map<std::uint64_t, double>{};
 	for (auto n = 0u; n < near.size() && n < static_cast<unsigned>(Tries); n++) {
 		const auto goal = near[n].second;
 		const auto box = std::array<int, 4>{ std::min(end.first, goal.first) - RoadMargin, std::min(end.second, goal.second) - RoadMargin,
 			std::max(end.first, goal.first) + RoadMargin, std::max(end.second, goal.second) + RoadMargin };
-		auto memo = std::unordered_map<std::uint64_t, double>{};
 		const auto cost = [&](int x, int y) {
+			if (x < box[0] || box[2] < x || y < box[1] || box[3] < y) {
+				return -1.0;
+			}
 			const auto key = Key(x, y);
 			if (const auto found = memo.find(key); found != memo.end()) {
 				return found->second;
 			}
-			auto c = -1.0;
-			if (box[0] <= x && x <= box[2] && box[1] <= y && y <= box[3] && height(x, y) >= 0.41 && !(blocked && blocked(x, y))) {
-				const auto* o = villageOf(x, y);
-				const auto inside = o != nullptr && (o->v.footprint.count({ x, y }) > 0 || o->v.pond.count({ x, y }) > 0);
-				c = inside ? -1.0 : 1.0 + 10.0 * relief(x, y) + 3.0 * Fbm(x / 6.0, y / 6.0, m_seed + 500, 2);
-			}
+			const auto c = blocked && blocked(x, y) ? -1.0 : roadCost(x, y);
 			memo.emplace(key, c);
 			return c;
 		};
@@ -966,9 +1125,13 @@ worldgen::Cell worldgen::Infinite::classify(int x, int y) {
 		return { kind == 2 ? Ground::Water : Ground::Grass, 0 };
 	}
 	const auto* v = villageOf(x, y);
+	if (v != nullptr && v->v.city && v->v.city->inside(x, y)) {
+		// (A city : its terraces ; its streets paved by the tiles of its pavings, Layers)
+		return { Ground::Grass, v->v.city->level(x, y) };
+	}
 	if (v != nullptr) {
 		const auto b = Block{ x, y };
-		if (v->v.road.count(b) > 0 || v->v.pondRing.count(b) > 0) {
+		if ((v->v.road.count(b) > 0 && v->v.deck.count(b) == 0) || v->v.pondRing.count(b) > 0) {
 			return { Ground::Pave, 0 };
 		}
 		if (v->v.pond.count(b) > 0) {

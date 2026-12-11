@@ -1,0 +1,43 @@
+# The counter of a shop of a city (the generator : a room shop_<n>.txt, its counter C) : <door x>, <door y> (the block of its door in the world).
+# Its wares are those of a peddler (Data/Market/peddlers.miniska), the cell of its village and a kind of peddler from it : the same shop
+# sells the same things in a season.
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Market = import "wd:Data/Ui/market"
+Peddlers = import "wd:Data/Market/peddlers"
+
+Cell = 144
+
+# The kind of peddler whose wares a shop sells, from the cell of its village
+kindOf = function(i: int, j: int) : int do
+	k = (i * 7 + j * 13) % Peddlers.Names.size()
+	if k < 0
+		k = k + Peddlers.Names.size()
+	end
+	return k
+end
+
+talk = function(x: int, y: int) do
+	i = x / Cell
+	j = y / Cell
+	GameDialog.message("Bienvenue au comptoir ! Tout ce que la marée apporte, et ce que les colporteurs laissent en passant.")
+	if Character.has("brush") == false
+		GameDialog.message("Reviens quand tu auras un pinceau : mes couleurs ne servent qu'à qui peint.")
+		return
+	end
+	season = Map.season()
+	if season < 0
+		season = 0
+	end
+	bought = Market.open(kindOf(i, j), i, j, season, false)
+	if bought
+		GameDialog.message("Merci ! Que le courant te porte.")
+	else
+		GameDialog.message("À la prochaine marée, alors.")
+	end
+end
+
+run = function(args: string[]) do
+	talk((args[1]: int), (args[2]: int))
+end

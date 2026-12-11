@@ -81,6 +81,9 @@ def keys():
     for c in range(2):
         for r in range(2):
             out.append((("emblem", c, r), True))
+    for paving in w.PAVINGS:
+        for corners in w.ANCIENT:
+            out.append(((paving, corners), True))
     out.append((("lamp", 1), False))
     for kind in ("tl", "tr", None, "v"):
         out.append((("fence", kind), False))

@@ -8,6 +8,7 @@
 //   tall_<f>     the tall grass, 4 frames (the blades sway) : a tile that makes one field with its neighbours
 import { build as tree } from "./tree.js";
 import { tonesOf } from "./tones.js";
+import { kit as jungleKit } from "./jungle.js";
 
 const OBLIQUE = 0.8;
 
@@ -63,16 +64,38 @@ export function build(THREE, S, options = {}) {
 
 	// The tree : on its block (0, 0), its shadow on the grass around its foot
 	const treeGroup = new THREE.Group();
-	const built = tree(THREE, S, { seed: Number(options.seed ?? 21), height: 3.1, leaves: tones.leaves });
+	// A look's own shapes (tools/worldgen/looks/<name>.json "shapes") : tree "giant" (a giant tree of the jungle on its buttress
+	// roots) or "palm" ; pine "palm" (the pines and the snowy pines of its biome a palm)
+	const shapes = tones.shapes ?? {};
+	const jungle = (shapes.tree || shapes.pine) ? jungleKit(THREE, S, {
+		leaves: tones.leaves, palm: tones.conifer, fern: [tones.grass[0], tones.grass[1]], trunk: tones.trunk,
+		bark: "#" + new THREE.Color(tones.trunk).multiplyScalar(0.78).getHexString(), liana: tones.leaves[2], groundDeep: tones.shadow,
+		flowers: tones.bloom ?? ["#e8463c", "#f08a2c", "#ffc83a"],
+	}, 41) : null;
+	const built = shapes.tree ? (() => {
+		const r = new THREE.Group();
+		const canopy = new THREE.Group();
+		if (shapes.tree === "giant") {
+			const g = jungle.giant(canopy, 0, 0, 4.4);
+			g.rotation.y = 0.6;
+			canopy.scale.setScalar(0.62);
+		} else {
+			jungle.palm(canopy, 0, 0, 3.0, 0.25, 1.25);
+		}
+		r.add(canopy);
+		return { root: r, canopy };
+	})() : tree(THREE, S, { seed: Number(options.seed ?? 21), height: 3.1, leaves: tones.leaves });
 	built.root.traverse((child) => {
 		if (child.isMesh && !child.userData.hull && child.geometry.type === "CylinderGeometry") child.material = S.toon(tones.trunk);
 	});
 	const t = built.root;
-	// Its canopy centred over its trunk (the trunk stays on its block : its collision mask)
-	const box = new THREE.Box3().setFromObject(built.canopy);
-	built.canopy.position.x -= (box.min.x + box.max.x) / 2;
-	// Its canopy spread over the 3 columns of its tiles (the broadleaf of the old games), a little lower
-	t.scale.set(1.15, 0.8, 1.05);
+	if (!shapes.tree) {
+		// Its canopy centred over its trunk (the trunk stays on its block : its collision mask)
+		const box = new THREE.Box3().setFromObject(built.canopy);
+		built.canopy.position.x -= (box.min.x + box.max.x) / 2;
+		// Its canopy spread over the 3 columns of its tiles (the broadleaf of the old games), a little lower
+		t.scale.set(1.15, 0.8, 1.05);
+	}
 	treeGroup.add(t);
 	const shadow = S.part(new THREE.CircleGeometry(1, 24), tones.shadow, { flat: true });
 	shadow.rotation.x = -Math.PI / 2;
@@ -134,6 +157,11 @@ export function build(THREE, S, options = {}) {
 	const [light, base, deep] = tones.conifer;
 	for (const snowy of [false, true]) {
 		const pine = conifer(snowy ? "snowpine" : "pine");
+		if (shapes.pine === "palm") {
+			pine.children[0].scale.set(0.5, 0.5, 1);
+			jungle.palm(pine, 0, 0, 2.25, 0.18, 0.95);
+			continue;
+		}
 		const trunk = S.part(new THREE.CylinderGeometry(0.08, 0.11, 0.6, 7), tones.trunk);
 		trunk.position.y = 0.3;
 		pine.add(trunk);

@@ -5,10 +5,18 @@
 #                                           kinds their colours, a pack's others ; the start a black cross), the share of each kind ; 1 s
 #   hooks <seed> [rx ry]                    the hooks of the regions of the packs (Data/World/regions) : what they ask around the start (1 s) ; a region built
 #                                           and written as the game does : the events they placed, their blocks (12 s)
+#   village <biome> [count]                 the villages of a biome planned by their script (biomes.ini village=, Data/World/villages) : their time,
+#                                           their buildings, the faults ; the first drawn (build/tmp/village_<biome>.png) ; 1 s
+#   city <seed>                             the capitals of the lands (biomes.ini city=, Data/World/cities : Generation/City.h) : where, what they hold, their
+#                                           plans drawn (build/tmp/city_<land>.png) ; 2 s
+#   ports <seed> [land] [count]             the villages of a land (marees : its old ports, Data/World/villages/port.miniska) in the world as the game makes it :
+#                                           where (a block to warp to), what they hold ; the first drawn over their ground (build/tmp/port_<n>.png) ; 10 s
+#   remains <seed> rx ry [rx1 ry1]          the remains of the Marées (the hook Data/World/regions/remains.miniska, World::placeRemains) in those regions, built as the game does :
+#                                           each ruin, a block to warp to in a new game with this seed ; their flagstones (12 s a region)
 #   test                                    the file, the base's kinds, a pack's biome (ctest -R sad_biomes)
 cd "$(dirname "$0")/.." || exit 2
 mode=$1; shift
 case $mode in
-	draw|hooks) mkdir -p build/tmp; exec build/bin/sad_biome_lab draw "$@" ;;
+	draw|hooks|city|village|ports) mkdir -p build/tmp; exec build/bin/sad_biome_lab "$mode" "$@" ;;
 	*) exec build/bin/sad_biome_lab "$mode" "$@" ;;
 esac

@@ -1,7 +1,9 @@
 #pragma once
 #include <array>
+#include <functional>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -56,20 +58,65 @@ namespace worldgen {
 		std::string room = "";
 	};
 
-	// A village grown like the villages of Minecraft : roads from a plaza, buildings along them
+	// A village : its plaza and its roads, its buildings along them, its gardens, its yards, its pond. Its plan is a script's
+	// (Data/World/villages/<name>.miniska, biomes.ini village= : SCRIPTING.md "The villages"), drawn with the verbs of "bind:world.village"
 	struct Village {
-		Village(int cx, int cy, Rng& rng, const std::vector<std::string>& roofs, int housesMin, int housesMax,
-			const std::vector<std::pair<std::string, int>>& structures = {}, const std::string& center = "");
+		Village() = default;
+		// A bare village (no script to plan it, or its plan failed) : its plaza only
+		Village(int cx, int cy);
+		// A city (City.h) : its blocks, its walks, its buildings ; its center the gate the roads come to
+		explicit Village(std::shared_ptr<const CityPlan> plan);
 		// The buildings as the Python generator prints them (repr of its list of tuples)
 		std::string buildingsRepr() const;
 
 		Block center;
 		Blocks road, footprint, flowers, yard, pond, pondRing, cells;
+		// Its decks (on the water too) : not levelled, not in its cells (the sea under them stays the sea)
+		Blocks deck;
 		std::vector<Building> buildings;
-		// Its kind of biome (Data/World/biomes.ini)
+		// The pieces among them (a [Structure <name>] without a door : a rack, a stall), their top left
+		struct Piece {
+			std::string structure;
+			int x0 = 0, y0 = 0;
+		};
+		std::vector<Piece> pieces;
+		// Dressed by the game (the base's : a fountain, lamps, benches, mailboxes, a garden, a well, trees ; World::decorate) ; else its pieces only
+		bool dressed = true;
+		// Its kind of biome (Data/World/biomes.ini) ; the script that planned it (its biome's village=, grown where that one took no block)
 		Kind biome = 0;
+		std::string script;
 		std::string name; // UTF-8
+		// A city : its plan (null : a village)
+		std::shared_ptr<const CityPlan> city;
 	};
+
+	// What a village is told : its script (biomes.ini village=), its site (its middle), the seed of its cell, the first village of the world
+	// (the start : more houses), its kind of biome (its roofs, its structures), its land
+	struct VillageSite {
+		std::string script;
+		int x = 0, y = 0;
+		std::int64_t seed = 0;
+		bool first = false;
+		Kind biome = 0;
+		std::string land;
+		// The seed of the world, and its ground there (Village.ground : "deep", "water", "sand", "land" ; before the villages, without the
+		// moats of the borders : a pure function of the world's seed and the block ; none : land)
+		std::int64_t world = 0;
+		std::function<std::string(int, int)> ground;
+	};
+	// Who plans the villages : the plan of the script, nullopt when it fails (its fault in "error") ; a pure function of the site
+	using VillagePlanner = std::function<std::optional<Village>(const VillageSite& site, std::string& error)>;
+	void SetVillagePlanner(VillagePlanner planner);
+	// The plan of a village (a bare village : no planner, or its plan failed : told once in VillageErrors)
+	Village PlanVillage(const VillageSite& site);
+	// Where a village stands, by its script : site(x, y, land) of Data/World/villages/<name>.miniska scores a block of its cell (0 .. 1000 ; -1 :
+	// never there ; Village.ground around it) ; nullopt : the script has no site (the game's choice : the widest biome, the flattest ground)
+	using VillageSiter = std::function<std::optional<int>(const VillageSite& site, std::string& error)>;
+	void SetVillageSiter(VillageSiter siter);
+	std::optional<int> SiteVillage(const VillageSite& site);
+	std::vector<std::string> VillageErrors();
+	// The script of the villages of a name
+	std::string VillageScript(const std::string& name);
 
 	// The house of the village that is the workshop of the start (the game : the first village), the nearest to its healing centre :
 	// the block of its door ; the centre of the village without a house

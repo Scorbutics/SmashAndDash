@@ -2,7 +2,9 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 // The hooks of the regions (SCRIPTING.md "The hooks of the regions") : the scripts of the packs, Data/World/regions/<name>.miniska, asked once
@@ -24,17 +26,37 @@ namespace worldgen {
 		std::vector<std::string> kinds;
 	};
 
+	// A ruin a hook places (its need "ruin") : drawn structures (their stamps, Resources/Worldgen/shapes.txt : remain_arch...) around its block,
+	// on plain grass, and the plaza of a paving under them (the tiles of its corners, <paving>_<corners> : ancient), out to a worn radius. Built
+	// with the region, before what grows (Layers : World::placeRemains), moved to the nearest block that fits within RuinReach
+	struct HookRuin {
+		std::string hook;
+		// Its block : in the region (a hook's answer), then in the world (RegionOptions)
+		int x = 0, y = 0;
+		std::string paving;
+		double radius = 0.;
+		// The stamps, their top left from its block
+		std::vector<std::pair<std::string, std::pair<int, int>>> stamps;
+		// Its mark in the paving (the medallion : <paving>_m), from its block
+		std::optional<std::pair<int, int>> mark;
+	};
+	// How far a ruin moves to fit, its plaza at most (blocks from its block)
+	constexpr int RuinReach = 8;
+	// The pavings drawn (their tiles <paving>_<corners>, _1111b, _m : tools/worldgen/tiles.py ANCIENT)
+	bool PavingDrawn(const std::string& paving);
+
 	// A thing a hook places : the block it wants (in the region, 0 .. its size - 1), the ground it needs ("free" : a block walked on, nothing on
-	// it ; "open" : the 5 x 5 blocks around it so), the event line ("<script>, <arguments>" ; $x $y the block chosen, $zone the level of its
-	// zone, $land the number of its land)
+	// it ; "open" : the 5 x 5 blocks around it so ; "ruin" : a ruin, HookRuin), the event line ("<script>, <arguments>" ; $x $y the block chosen,
+	// $zone the level of its zone, $land the number of its land ; none for a ruin)
 	struct HookPlace {
 		std::string hook;
 		int x = 0, y = 0;
 		std::string need;
 		std::string line;
+		std::optional<HookRuin> ruin;
 	};
 
-	// "<x> <y> <need> <event line>" : throws when it is not so
+	// "<x> <y> <need> <event line>", "<x> <y> ruin paving=<paving> radius=<r> [mark=<dx>,<dy>] <stamp>@<dx>,<dy>..." : throws when it is not so
 	HookPlace ParseHookPlace(const std::string& hook, const std::string& text, int regionSize);
 	// The event line of a place, its marks replaced
 	std::string HookEvent(const std::string& line, int x, int y, int zone, int land);

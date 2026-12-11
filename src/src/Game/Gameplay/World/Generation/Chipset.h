@@ -8,6 +8,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "Biomes.h"
 #include "Layers.h"
 #include "Png.h"
 #include "../Sizes.h"
@@ -52,7 +53,7 @@ namespace worldgen {
 		void addLook(Look look, Biome like, const RgbImage& painted, std::istream& index);
 		// A structure of a pack (Resources/Worldgen/structures/<name>.png : w x h cells of 48 px, the colour key 190 151 255 where it is not) :
 		// its tiles ('stamp', '<name>', c, r) the same in every look, solid but its roof (the first row, drawn over the player)
-		void addStructure(const std::string& name, int w, int h, const RgbImage& image);
+		void addStructure(const Structure& structure, const RgbImage& image);
 		// The frames (1, or 4 for an animated tile) of a tile (its key, the name of an animated tile) in a look
 		std::vector<TileImage> frames(const std::string& key, Look look) const;
 		bool has(const std::string& key) const { return m_rows.count(key) > 0; }

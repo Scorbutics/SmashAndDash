@@ -7,6 +7,8 @@
 //   sad_biome_lab test : the file read (its mistakes said with their line), the base's kinds as drawn, the table of the climate ; a pack's
 //       biome (tests/packs/sample : heath) found in worlds, the base's kinds kept (ctest sad_biomes)
 #include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <cctype>
 #include <filesystem>
 #include <memory>
@@ -267,7 +269,46 @@ r.land = LandName(static_cast<int>(middle));
 		return 0;
 	}
 
+	// The ruins the hooks ask for (the remains of the Marées : Data/World/regions/remains.miniska, World::placeRemains) in the regions rx0 .. rx1,
+	// ry0 .. ry1, built as the game does : each ruin, its
+	// flagstones, a block in front of it to warp to (a new game with this seed)
+	int Remains(std::int64_t seed, int rx0, int ry0, int rx1, int ry1) {
+		UseScriptHooks();
+		const auto out = LabFolder(seed) + "/remains";
+		std::filesystem::remove_all(out);
+		std::filesystem::create_directories(out);
+		auto writer = InfiniteWriter{ seed, out, out };
+		writer.prepare();
+		auto ruins = 0;
+		for (auto ry = ry0; ry <= ry1; ry++) {
+			for (auto rx = rx0; rx <= rx1; rx++) {
+				const auto& world = writer.regionWorld(rx, ry);
+				const auto keyOf = [&world](TileId tile) { return tile == NoTile || IsAnimated(tile) ? std::string{} : world.tiles().key(tile); };
+				auto stones = 0;
+				for (auto y = ry * Region; y < (ry + 1) * Region; y++) {
+					for (auto x = rx * Region; x < (rx + 1) * Region; x++) {
+						const auto base = keyOf(world.tile(Layer::Base, x, y));
+						stones += base.rfind("('ancient'", 0) == 0 ? 1 : 0;
+						const auto top = keyOf(world.tile(Layer::Top, x, y));
+						if (top.find("'remain_") != std::string::npos && top.find(", 0, 0)") != std::string::npos) {
+							ruins++;
+							const auto cx = FloorDiv(x, Chunk), cy = FloorDiv(y, Chunk);
+							std::printf("  %s at %d %d : warp w_%d_%d %d %d\n", top.c_str(), x, y, cx, cy, x - cx * Chunk, y - cy * Chunk + 3);
+						}
+					}
+				}
+				if (stones > 0) {
+					std::printf("region %d %d : %d flagstones\n", rx, ry, stones);
+				}
+			}
+		}
+		std::printf("%d ruins\n", ruins);
+		return 0;
+	}
+
 	void Test() {
+		// (The villages and the cities planned by their scripts, as in the game)
+		UseScriptPlans();
 		// The mistakes, with their line
 		Expect(ErrorOf("[Biome a]\nlook=meadow\nfroest=1\n").find("biomes.ini:3 : unknown key \"froest\"") != std::string::npos, "an unknown key");
 		Expect(ErrorOf("[Biome a]\nlook=jungle\n").find("biomes.ini:2") != std::string::npos, "a look that is not drawn");
@@ -301,9 +342,14 @@ r.land = LandName(static_cast<int>(middle));
 			Expect(v.variant(0, 2) == 1 && v.variant(0, 1) == 0 && v.variant(0, -1) == 0 && v.variant(1, 2) == 1, "the variant of a biome in its land only");
 			Expect(v.climate(0.5, 0.5) == 0, "a variant not in the table of the climate");
 		}
-		// The base : its kinds the drawn biomes, in their order ; its table of the climate
+		// The base : its kinds the drawn biomes, in their order, then the variants of its lands (their own looks : the Racines, the Marées) ; its
+		// table of the climate
 		const auto& base = BiomeKinds();
-		Expect(base.size() == BiomeCount, "the base has the four drawn biomes");
+		const auto baseStructures = base.structures().size();
+		Expect(base.size() >= BiomeCount, "the base has the four drawn biomes first");
+		for (auto b = BiomeCount; b < base.size(); b++) {
+			Expect(base[static_cast<Kind>(b)].of >= 0, "the base's kinds after the drawn biomes are variants of the lands (" + base[static_cast<Kind>(b)].name + ")");
+		}
 		for (auto b = 0; b < BiomeCount && b < base.size(); b++) {
 			const auto& kind = base[static_cast<Kind>(b)];
 			Expect(kind.name == BiomeName(static_cast<Biome>(b)) && kind.look == static_cast<Biome>(b), "the kind " + std::to_string(b) + " is the drawn biome " + BiomeName(static_cast<Biome>(b)));
@@ -312,8 +358,28 @@ r.land = LandName(static_cast<int>(middle));
 		Expect(base[base.climate(0.5, 0.6)].name == "autumn", "wet : autumn");
 		Expect(base[base.climate(0.1, 0.1)].name == "meadow", "else : meadow");
 		Expect(base[base.climate(0.78, 0.2)].name == "meadow", "t>0.78 : above, not at");
-		Expect(base.looks().empty(), "the base : no look of a pack");
-		for (auto b = 0; b < base.size(); b++) {
+		const auto lookNames = [](const Biomes& kinds) {
+			auto names = std::vector<std::string>{};
+			for (const auto& look : kinds.looks()) {
+				names.push_back(look.name);
+			}
+			return names;
+		};
+		Expect(lookNames(base) == std::vector<std::string>{ "racines", "marees", "marees" }, "the base : the looks of its lands (the Marees tinted : twice)");
+		{
+			const auto marees = base.find("meadow_marees");
+			Expect(marees >= 0 && base[static_cast<Kind>(marees)].drawnTo == base[static_cast<Kind>(marees)].drawn + 1
+				&& base.looks()[1].hue == 136.0 && base.looks()[2].hue == 166.0, "a tint : its two hues, two looks of the same tiles");
+			auto low = 1.0, high = 0.0;
+			for (auto y = 0; y < 2000; y += 7) {
+				for (auto x = 0; x < 2000; x += 7) {
+					low = std::min(low, TintShare(x, y));
+					high = std::max(high, TintShare(x, y));
+				}
+			}
+			Expect(low == 0.0 && high == 1.0, "the share of a tint reaches both of its hues");
+		}
+		for (auto b = 0; b < BiomeCount; b++) {
 			Expect(base[static_cast<Kind>(b)].drawn == static_cast<Look>(base[static_cast<Kind>(b)].look), "the base's kinds drawn as their biome");
 		}
 		// A pack's biome over the base : the base's kinds kept, its own after them, met in worlds
@@ -330,9 +396,11 @@ r.land = LandName(static_cast<int>(middle));
 			Expect(over[static_cast<Kind>(b)].name == BiomeName(static_cast<Biome>(b)), "the base's kinds kept under a pack");
 		}
 		const auto heath = over.find("heath");
-		// Its own look : the fifth, its painted tiles over the meadow's ; what it does not paint (the villages), the meadow's
-		Expect(heath >= 0 && over[static_cast<Kind>(heath)].drawn == BiomeCount && over.looks().size() == 2 && over.looks()[0].name == "heath" && over.looks()[1].name == "racines"
-			&& over.looks()[0].like == Biome::Meadow, "the heath drawn in its own look, the first of the packs, like a meadow");
+		// Its own look, after the base's, its painted tiles over the meadow's ; what it does not paint (the villages), the meadow's ; its Racines
+		// over the base's (the same look, its own colours)
+		const auto heathLook = heath >= 0 ? over[static_cast<Kind>(heath)].drawn : BiomeCount;
+		Expect(heath >= 0 && lookNames(over) == std::vector<std::string>{ "racines", "marees", "marees", "heath" } && heathLook == BiomeCount + 3
+			&& over.looks()[3].like == Biome::Meadow, "the heath drawn in its own look, after the base's, like a meadow");
 		const auto atlas = LoadAtlas("./Resources/Worldgen");
 		auto painted = std::set<std::string>{};
 		{
@@ -350,7 +418,7 @@ r.land = LandName(static_cast<int>(middle));
 			auto skip = std::string{};
 			words >> skip >> skip >> skip >> skip;
 			const auto key = line.substr(static_cast<std::size_t>(words.tellg()) + 1);
-			const auto same = atlas->frames(key, BiomeCount) == atlas->frames(key, static_cast<Look>(Biome::Meadow));
+			const auto same = atlas->frames(key, heathLook) == atlas->frames(key, static_cast<Look>(Biome::Meadow));
 			if (key.rfind("('ground', 'grass', None", 0) == 0) {
 				ground += same ? 0 : 1;
 			} else if (painted.count(key) > 0) {
@@ -376,7 +444,7 @@ r.land = LandName(static_cast<int>(middle));
 		}
 		Expect(met >= 2, "the heath met in worlds (" + std::to_string(met) + " of 4)");
 		// Its structures : the halls among the houses of the heath, its moot-house their centre, their drawings in the atlas
-		Expect(over.structures().size() == 2 && over.structures().count("hall") > 0 && over.structures().at("hall").room == "hall"
+		Expect(over.structures().size() == baseStructures + 2 && over.structures().count("hall") > 0 && over.structures().at("hall").room == "hall"
 			&& over.structures().at("moot").w == 6 && over[static_cast<Kind>(heath)].center == "moot", "the sample pack's structures");
 		{
 			auto halls = 0, moots = 0, houses = 0, others = 0;
@@ -441,14 +509,22 @@ r.land = LandName(static_cast<int>(middle));
 			Expect(place.x == 12 && place.y == 30 && place.need == "open" && place.line == "Levels/x.miniska, place, $x, $y, $zone", "a place read");
 			Expect(HookEvent(place.line, 10012, 9030, 7, 1) == "Levels/x.miniska, place, 10012, 9030, 7", "its marks replaced");
 			Expect(error("12 open Levels/x.miniska").find("is not") != std::string::npos, "a place without its block");
-			Expect(error("12 30 flat Levels/x.miniska").find("free or open") != std::string::npos, "a need unknown");
+			Expect(error("12 30 flat Levels/x.miniska").find("free, open or ruin") != std::string::npos, "a need unknown");
+			// A ruin : its paving, radius, mark and stamps
+			const auto ruin = ParseHookPlace("h", "40 50 ruin paving=ancient radius=4.2 mark=0,1 remain_arch@-1,-1 remain_column_True@2,-2", Region);
+			Expect(ruin.ruin && ruin.ruin->paving == "ancient" && ruin.ruin->radius == 4.2 && ruin.ruin->mark == std::pair{ 0, 1 } && ruin.ruin->stamps.size() == 2
+				&& ruin.ruin->stamps[1].first == "remain_column_True" && ruin.ruin->stamps[1].second == std::pair{ 2, -2 }, "a ruin read");
+			Expect(error("40 50 ruin paving=marble radius=4 remain_arch@0,0").find("no paving marble") != std::string::npos, "a paving not drawn");
+			Expect(error("40 50 ruin paving=ancient radius=4").find("a stamp at least") != std::string::npos, "a ruin without a stamp");
+			Expect(error("40 50 ruin paving=ancient remain_arch@0,20").find("within") != std::string::npos, "a stamp too far");
+			Expect(error("40 50 ruin paving=ancient radius=9 remain_arch@0,0").find("radius") != std::string::npos, "a plaza too wide");
 			Expect(error("12 320 free Levels/x.miniska").find("in the region") != std::string::npos, "a block out of the region");
 			Expect(error("12 30 free hello").find("no event") != std::string::npos, "no event");
 		}
 		{
 			UseScriptHooks();
 			auto hooks = MakeRegionHooks();
-			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns" }, "the sample pack's hook of the regions");
+			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns", "remains" }, "the sample pack's hook of the regions, the base's");
 			if (hooks != nullptr) {
 				auto r = HookRegion{};
 				r.rx = 30;
@@ -462,6 +538,11 @@ r.land = LandName(static_cast<int>(middle));
 				const auto places = hooks->place(r);
 				Expect(places.size() == 1 && places[0].x == 2 * Chunk + Chunk / 2 && places[0].y == Chunk + Chunk / 2 && places[0].need == "free"
 					&& places[0].line == "Levels/sample/cairn.miniska, place, $x, $y, $zone", "a cairn in the first chunk of heath");
+				// The base's remains of the Marées : ruins in about a third of their chunks, none elsewhere ; each read (Hooks.h)
+				r.kinds.assign(RegionChunks * RegionChunks, "meadow_marees");
+				const auto ruins = hooks->place(r);
+				const auto all = std::all_of(ruins.begin(), ruins.end(), [](const HookPlace& p) { return p.ruin && p.ruin->paving == "ancient" && !p.ruin->stamps.empty(); });
+				Expect(ruins.size() > 10 && ruins.size() < 35 && all, "the remains of the Marées : " + std::to_string(ruins.size()) + " ruins in a region of the land");
 				const auto errors = hooks->errors();
 				Expect(errors.empty(), "the sample's hook runs (" + (errors.empty() ? std::string{} : errors[0]) + ")");
 			}
@@ -488,7 +569,297 @@ r.land = LandName(static_cast<int>(middle));
 			Expect(broken->place(r).empty() && broken->errors().size() == 2, "a hook that does not compile said once");
 		}
 	}
+	// The capitals of the lands (biomes.ini city=, [City <name>]) : where, their plan drawn (build/tmp/city_<land>.png, 8 pixels a block)
+	// The villages of a biome planned by its script (biomes.ini village=, Data/World/villages) without the world : "count" of them, their time,
+	// their buildings, the faults ; the first drawn (build/tmp/village_<biome>.png, 8 px a block)
+	int Villages(const std::string& biome, int count) {
+		UseScriptPlans();
+		const auto kind = BiomeKinds().find(biome);
+		if (kind < 0) {
+			std::printf("no biome %s\n", biome.c_str());
+			return 1;
+		}
+		auto buildings = 0u;
+		auto bare = 0;
+		auto sizes = 0., widest = 0.;
+		auto first = Village{};
+		const auto start = std::chrono::steady_clock::now();
+		for (auto i = 0; i < count; i++) {
+			auto v = PlanVillage(VillageSite{ BiomeKinds()[static_cast<Kind>(kind)].village, 10000 + i * 144, 10000, 1000 + i, i == 0, static_cast<Kind>(kind), "" });
+			buildings += static_cast<unsigned>(v.buildings.size());
+			bare += v.buildings.empty() ? 1 : 0;
+			// (Its farthest block from its middle, as the borders see a village ; world.village's verbs reach 32 blocks each way at most)
+			auto size = 0.;
+			for (const auto* set : { &v.footprint, &v.cells }) {
+				for (const auto& [x, y] : *set) {
+					size = std::max(size, std::hypot(x - v.center.first, y - v.center.second));
+				}
+			}
+			sizes += size;
+			widest = std::max(widest, size);
+			if (i == 0) {
+				first = std::move(v);
+			}
+		}
+		const auto ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+		auto failed = 0;
+		for (const auto& error : VillageErrors()) {
+			std::printf("FAILED : %s\n", error.c_str());
+			failed++;
+		}
+		std::printf("%s (%s) : %d villages, %.2f ms each, %.1f buildings each, %d without any\n", biome.c_str(), VillageScript(BiomeKinds()[static_cast<Kind>(kind)].village).c_str(),
+			count, ms / count, static_cast<double>(buildings) / count, bare);
+		std::printf("    farthest block : %.1f on average, %.1f at most\n", sizes / count, widest);
+		// (The first : . a road, # a building, d its door, * flowers, y a yard, ~ the pond, o its ring)
+		constexpr auto R = 33, Px = 8;
+		auto image = ska::png::RgbImage{ (2 * R + 1) * Px, (2 * R + 1) * Px };
+		for (auto y = -R; y <= R; y++) {
+			for (auto x = -R; x <= R; x++) {
+				const auto b = Block{ first.center.first + x, first.center.second + y };
+				auto colour = std::array<int, 3>{ 110, 170, 120 };
+				if (first.road.count(b)) colour = { 215, 205, 180 };
+				if (first.flowers.count(b)) colour = { 230, 120, 170 };
+				if (first.yard.count(b)) colour = { 235, 215, 150 };
+				if (first.pond.count(b)) colour = { 80, 140, 220 };
+				if (first.pondRing.count(b)) colour = { 180, 180, 190 };
+				for (const auto& bd : first.buildings) {
+					if (bd.x0 <= b.first && b.first < bd.x0 + bd.w && bd.y0 <= b.second && b.second < bd.y0 + bd.h) {
+						colour = b == Block{ bd.x0 + bd.door, bd.y0 + bd.doorRow } ? std::array<int, 3>{ 255, 255, 255 } : bd.kind == "center" ? std::array<int, 3>{ 200, 80, 80 } : std::array<int, 3>{ 120, 90, 160 };
+					}
+				}
+				for (auto py = 0; py < Px; py++) {
+					for (auto px = 0; px < Px; px++) {
+						auto* p = image.at((x + R) * Px + px, (y + R) * Px + py);
+						for (auto k = 0; k < 3; k++) {
+							p[k] = static_cast<std::uint8_t>(x == 0 && y == 0 ? 0 : colour[static_cast<std::size_t>(k)]);
+						}
+					}
+				}
+			}
+		}
+		const auto out = "build/tmp/village_" + biome + ".png";
+		ska::png::WriteFile(out, ska::png::EncodePng(image));
+		std::printf("    %s\n", out.c_str());
+		return failed == 0 && bare == 0 ? 0 : 1;
+	}
+
+	int Ports(std::int64_t seed, const std::string& landName, int count) {
+		// The villages of a land (the base's Marées : their old ports, Data/World/villages/port.miniska) in the world as the game makes it : where,
+		// what they hold, each drawn over its ground (Village.ground : the sea, the sand, the land) ; build/tmp/port_<n>.png
+		UseScriptHooks();
+		const auto folder = LabFolder(seed) + "/ports";
+		std::filesystem::remove_all(folder);
+		std::filesystem::create_directories(folder);
+		auto writer = InfiniteWriter{ seed, folder, folder };
+		writer.prepare();
+		auto& world = writer.infinite();
+		const auto* edges = writer.edges();
+		auto land = -1;
+		for (auto l = 0; l < worldgen::LandCount; l++) {
+			land = worldgen::LandName(l) == landName ? l : land;
+		}
+		const auto middle = edges != nullptr && land >= 0 ? edges->middleOf(static_cast<borders::Land>(land)) : std::nullopt;
+		if (!middle) {
+			std::printf("no land %s in the world %lld\n", landName.c_str(), static_cast<long long>(seed));
+			return 1;
+		}
+		const auto ci = FloorDiv(middle->first, VillageCell), cj = FloorDiv(middle->second, VillageCell);
+		auto drawn = 0, seen = 0;
+		for (auto r = 0; r <= 5; r++) {
+			for (auto j = cj - r; j <= cj + r; j++) {
+				for (auto i = ci - r; i <= ci + r; i++) {
+					if (std::max(std::abs(i - ci), std::abs(j - cj)) != r) {
+						continue;
+					}
+					const auto* cv = world.village(i, j);
+					if (cv == nullptr || static_cast<int>(edges->landAt(cv->v.center.first, cv->v.center.second)) != land) {
+						continue;
+					}
+					const auto& v = cv->v;
+					seen++;
+					const auto [vx, vy] = v.center;
+					std::printf("%s at %d %d (w_%d_%d %d %d) : %s, %zu buildings, %zu pieces, %s\n", v.name.c_str(), vx, vy, vx / worldgen::Chunk, vy / worldgen::Chunk,
+						vx % worldgen::Chunk, vy % worldgen::Chunk, v.city ? "the city" : VillageScript(v.script).c_str(), v.buildings.size(), v.pieces.size(),
+						BiomeKinds()[v.biome].name.c_str());
+					if (v.city || drawn >= count) {
+						continue;
+					}
+					for (const auto& b : v.buildings) {
+						const auto dx = b.x0 + b.door, dy = b.y0 + b.h;
+						std::printf("    the door of %s %s : the block before it %d %d (w_%d_%d %d %d)\n", b.kind.c_str(), b.structure.c_str(), dx, dy, dx / worldgen::Chunk,
+							dy / worldgen::Chunk, dx % worldgen::Chunk, dy % worldgen::Chunk);
+					}
+					// (. land ~ water = deep , sand ; the village : its roads, its yards, its buildings, their doors white, its pieces brown)
+					constexpr auto R = 40, Px = 6;
+					auto image = ska::png::RgbImage{ (2 * R + 1) * Px, (2 * R + 1) * Px };
+					for (auto y = -R; y <= R; y++) {
+						for (auto x = -R; x <= R; x++) {
+							const auto b = Block{ vx + x, vy + y };
+							const auto g = world.groundAt(b.first, b.second);
+							auto colour = g == "deep" ? std::array<int, 3>{ 40, 80, 150 } : g == "water" ? std::array<int, 3>{ 90, 160, 220 } : g == "sand" ? std::array<int, 3>{ 230, 210, 150 } : std::array<int, 3>{ 110, 170, 120 };
+							if (v.road.count(b)) colour = { 215, 205, 180 };
+							if (v.yard.count(b)) colour = { 235, 215, 150 };
+							for (const auto& bd : v.buildings) {
+								if (bd.x0 <= b.first && b.first < bd.x0 + bd.w && bd.y0 <= b.second && b.second < bd.y0 + bd.h) {
+									colour = b == Block{ bd.x0 + bd.door, bd.y0 + bd.doorRow } ? std::array<int, 3>{ 255, 255, 255 } : bd.kind == "center" ? std::array<int, 3>{ 200, 80, 80 } : std::array<int, 3>{ 230, 140, 70 };
+								}
+							}
+							for (const auto& pc : v.pieces) {
+								if (pc.x0 <= b.first && b.first < pc.x0 + 2 && pc.y0 <= b.second && b.second < pc.y0 + 2) {
+									colour = { 120, 80, 50 };
+								}
+							}
+							for (auto py = 0; py < Px; py++) {
+								for (auto px = 0; px < Px; px++) {
+									auto* p = image.at((x + R) * Px + px, (y + R) * Px + py);
+									for (auto k = 0; k < 3; k++) {
+										p[k] = static_cast<std::uint8_t>(x == 0 && y == 0 ? 0 : colour[static_cast<std::size_t>(k)]);
+									}
+								}
+							}
+						}
+					}
+					const auto out = "build/tmp/port_" + std::to_string(drawn) + ".png";
+					ska::png::WriteFile(out, ska::png::EncodePng(image));
+					std::printf("    %s\n", out.c_str());
+					drawn++;
+				}
+			}
+		}
+		for (const auto& error : VillageErrors()) {
+			std::printf("FAILED : %s\n", error.c_str());
+			Failures++;
+		}
+		std::printf("%d villages of %s\n", seen, landName.c_str());
+		return Failures == 0 && seen > 0 ? 0 : 1;
+	}
+
+	int Cities(std::int64_t seed) {
+		// The world as the game makes it (its layout read by the scripts, its borders, its moats, its places : InfiniteWriter)
+		UseScriptHooks();
+		const auto folder = LabFolder(seed) + "/cities";
+		std::filesystem::remove_all(folder);
+		std::filesystem::create_directories(folder);
+		auto writer = InfiniteWriter{ seed, folder, folder };
+		writer.prepare();
+		auto& world = writer.infinite();
+		const auto* edges = writer.edges();
+		if (edges == nullptr) {
+			std::printf("no borders for the seed %lld : no lands, no capitals\n", static_cast<long long>(seed));
+			return 1;
+		}
+		auto found = 0;
+		for (auto land = 0; land < worldgen::LandCount; land++) {
+			const auto middle = edges->middleOf(static_cast<borders::Land>(land));
+			if (!middle) {
+				continue;
+			}
+			const auto cell = world.capital(land);
+			std::printf("%-9s middle %d %d : ", worldgen::LandName(land).c_str(), middle->first, middle->second);
+			if (!cell) {
+				std::printf("no capital (no village of a biome with city=)\n");
+				continue;
+			}
+			const auto* v = world.village(cell->first, cell->second);
+			if (v == nullptr || !v->v.city) {
+				std::printf("the cell %d %d is no city\n", cell->first, cell->second);
+				Failures++;
+				continue;
+			}
+			found++;
+			const auto& c = *v->v.city;
+			auto kinds = std::map<std::string, int>{};
+			for (const auto& b : c.buildings) {
+				kinds[b.kind == "house" ? b.structure : b.kind + " " + b.structure]++;
+			}
+			const auto [gx, gy] = c.gate;
+			std::printf("%s, the city %s %d x %d at %d %d, %zu buildings, %zu stairs, %zu pieces ; its gate %d %d (w_%d_%d %d %d)\n", v->v.name.c_str(), c.style.c_str(),
+				c.width, c.height, c.x0, c.y0, c.buildings.size(), c.stairs.size(), c.pieces.size(), gx, gy, gx / worldgen::Chunk, gy / worldgen::Chunk,
+				gx % worldgen::Chunk, gy % worldgen::Chunk);
+			for (const auto& [name, n] : kinds) {
+				std::printf("    %3d %s\n", n, name.c_str());
+			}
+			// (the doors of its centre, its shop, its temple : the block before them, where to warp)
+			for (const auto& b : c.buildings) {
+				if (b.kind != "house" || b.y0 == c.buildings.front().y0) {
+					const auto dx = b.x0 + b.door, dy = b.y0 + b.h;
+					std::printf("    the door of %s %s : %d %d (w_%d_%d %d %d)\n", b.kind.c_str(), b.structure.c_str(), dx, dy - 1, dx / worldgen::Chunk, dy / worldgen::Chunk,
+						dx % worldgen::Chunk, dy % worldgen::Chunk);
+				}
+			}
+			// Its plan : a colour a cell, darker down its terraces ; the buildings by their structure, their doors white
+			constexpr auto Px = 8;
+			auto image = ska::png::RgbImage{ c.width * Px, c.height * Px };
+			for (auto y = 0; y < c.height; y++) {
+				for (auto x = 0; x < c.width; x++) {
+					const auto bx = c.x0 + x, by = c.y0 + y;
+					auto colour = std::array<int, 3>{ 110, 170, 120 };
+					switch (c.cell(bx, by)) {
+					case CityCell::Street: colour = { 215, 205, 180 }; break;
+					case CityCell::Plaza: colour = { 240, 230, 200 }; break;
+					case CityCell::Stairs: colour = { 250, 160, 60 }; break;
+					case CityCell::Wall: colour = { 120, 120, 130 }; break;
+					case CityCell::Hedge: colour = { 40, 110, 60 }; break;
+					case CityCell::Building: colour = { 90, 140, 200 }; break;
+					default: break;
+					}
+					const auto shade = 0.7 + 0.1 * c.level(bx, by);
+					for (auto j = 0; j < Px; j++) {
+						for (auto i = 0; i < Px; i++) {
+							auto* p = image.at(x * Px + i, y * Px + j);
+							const auto line = i == 0 || j == 0;
+							for (auto k = 0; k < 3; k++) {
+								p[k] = static_cast<std::uint8_t>(std::clamp(static_cast<int>(colour[static_cast<std::size_t>(k)] * shade) - (line ? 20 : 0), 0, 255));
+							}
+						}
+					}
+				}
+			}
+			for (const auto& b : c.buildings) {
+				const auto h = std::hash<std::string>{}(b.structure);
+				const auto colour = std::array<int, 3>{ static_cast<int>(60 + h % 150), static_cast<int>(60 + (h / 150) % 150), static_cast<int>(60 + (h / 22500) % 150) };
+				for (auto y = (b.y0 - c.y0) * Px + 1; y < (b.y0 - c.y0 + b.h) * Px - 1; y++) {
+					for (auto x = (b.x0 - c.x0) * Px + 1; x < (b.x0 - c.x0 + b.w) * Px - 1; x++) {
+						const auto door = x / Px == b.x0 - c.x0 + b.door && y / Px == b.y0 - c.y0 + b.h - 1;
+						auto* p = image.at(x, y);
+						for (auto k = 0; k < 3; k++) {
+							p[k] = static_cast<std::uint8_t>(door ? 255 : colour[static_cast<std::size_t>(k)] - (b.kind == "center" ? 50 : 0));
+						}
+					}
+				}
+			}
+			// (As text, with SAD_CITY_TEXT=1 : . a street, : a plaza, s a stair, = a face, h a hedge, # a building, d a door, , a garden ; its level
+			// beside each row)
+			if (std::getenv("SAD_CITY_TEXT") != nullptr) {
+				auto doors = std::set<std::pair<int, int>>{};
+				for (const auto& b : c.buildings) {
+					doors.insert({ b.x0 + b.door, b.y0 + b.h - 1 });
+				}
+				for (auto y = c.y0; y < c.y0 + c.height; y++) {
+					auto row = std::string{ "    " };
+					for (auto x = c.x0; x < c.x0 + c.width; x++) {
+						static const char letters[] = { ' ', ',', '.', ':', 's', '=', '#', 'h' };
+						row += doors.count({ x, y }) > 0 ? 'd' : letters[static_cast<int>(c.cell(x, y))];
+					}
+					std::printf("%s %d\n", row.c_str(), c.level(c.x0, y));
+				}
+			}
+			const auto out = "build/tmp/city_" + worldgen::LandName(land) + ".png";
+			ska::png::WriteFile(out, ska::png::EncodePng(image));
+			std::printf("    %s\n", out.c_str());
+		}
+		for (const auto& error : CityErrors()) {
+			std::printf("FAILED : %s\n", error.c_str());
+			Failures++;
+		}
+		if (found == 0) {
+			std::printf("no city\n");
+			Failures++;
+		}
+		return Failures == 0 ? 0 : 1;
+	}
 }
+
 
 int main(int argc, char** argv) {
 	const auto mode = argc > 1 ? std::string{ argv[1] } : std::string{};
@@ -506,6 +877,15 @@ int main(int argc, char** argv) {
 		const auto at = std::pair<int, int>{ argc > 7 ? std::atoi(argv[6]) : 0, argc > 7 ? std::atoi(argv[7]) : 0 };
 		return Draw(std::atoll(argv[2]), argc > 3 ? std::atoi(argv[3]) : 4096, argc > 4 ? std::atoi(argv[4]) : 8, argc > 5 ? argv[5] : "build/tmp/biomes.png", argc > 7 ? &at : nullptr);
 	}
+	if (mode == "remains" && argc > 4) {
+		auto errors = std::vector<std::string>{};
+		packs::Use(errors);
+		for (const auto& error : errors) {
+			std::fprintf(stderr, "%s\n", error.c_str());
+		}
+		const auto rx0 = std::atoi(argv[3]), ry0 = std::atoi(argv[4]);
+		return Remains(std::atoll(argv[2]), rx0, ry0, argc > 6 ? std::atoi(argv[5]) : rx0, argc > 6 ? std::atoi(argv[6]) : ry0);
+	}
 	if (mode == "hooks" && argc > 2) {
 		auto errors = std::vector<std::string>{};
 		packs::Use(errors);
@@ -516,6 +896,29 @@ int main(int argc, char** argv) {
 		const auto region = std::pair<int, int>{ argc > 4 ? std::atoi(argv[3]) : 0, argc > 4 ? std::atoi(argv[4]) : 0 };
 		return Hooks(std::atoll(argv[2]), argc > 4 ? &region : nullptr);
 	}
-	std::fprintf(stderr, "sad_biome_lab draw <seed> [blocks] [step] [out.png] [x y] | hooks <seed> [rx ry] | test\n");
+	if (mode == "village" && argc > 2) {
+		auto errors = std::vector<std::string>{};
+		packs::Use(errors);
+		return Villages(argv[2], argc > 3 ? std::atoi(argv[3]) : 50);
+	}
+	if (mode == "ports" && argc >= 3) {
+		auto errors = std::vector<std::string>{};
+		packs::Use(errors);
+		for (const auto& error : errors) {
+			std::fprintf(stderr, "%s\n", error.c_str());
+		}
+		UseBiomes("./Data/World/biomes.ini");
+		return Ports(std::atoll(argv[2]), argc > 3 ? argv[3] : "marees", argc > 4 ? std::atoi(argv[4]) : 4);
+	}
+	if (mode == "city" && argc > 2) {
+		auto errors = std::vector<std::string>{};
+		packs::Use(errors);
+		for (const auto& error : errors) {
+			std::fprintf(stderr, "%s\n", error.c_str());
+		}
+		UseBiomes("./Data/World/biomes.ini");
+		return Cities(std::atoll(argv[2]));
+	}
+	std::fprintf(stderr, "sad_biome_lab draw <seed> [blocks] [step] [out.png] [x y] | hooks <seed> [rx ry] | city <seed> | village <biome> [count] | ports <seed> [land] [count] | test\n");
 	return 2;
 }

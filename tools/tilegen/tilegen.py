@@ -756,6 +756,108 @@ def pillar(broken=False):
     return s.render()
 
 
+# ---------------------------------------------------------------- the remains of an older people (the Marées)
+# Painted by a look with "ancient" (tools/render3d scenes/ancient.js) ; these voxel drawings are their footprints (the
+# shapes of the stamps, their collisions) and what a look without them shows
+
+# The stone of each paving (its voxel colour ; tools/render3d scenes/ancient.js PAVINGS paints them)
+PAVING_STONE = {"ancient": "roof", "mosaic": "white", "slab": "white", "cobble": "sand", "pebble": "white"}
+
+
+def paving(kind, corners="1111"):
+    """A flagstone of a paving (the remains : ancient ; the cities : mosaic, slab, cobble, pebble) by its corners."""
+    return _paving(kind, corners)
+
+
+def ancient(corners="1111"):
+    return _paving("ancient", corners)
+
+
+def _paving(kind, corners="1111"):
+    """A flagstone of their plazas by its corners ("1011" : -x-z, +x-z, +x+z, -x+z, 1 stone ; "1111b" the lattice, "m"
+    the medallion) : stone where the blend of its corners passes a half, a carved border, on the grass."""
+    c = [1, 1, 1, 1] if corners in ("1111b", "m") else [int(k) for k in corners]
+    s = Scene(N, N)
+    grass_field(s)
+    pid = s.new_id()
+    for y in range(N):
+        for x in range(N):
+            u, v = (x + 0.5) / N, (y + 0.5) / N
+            f = c[0] * (1 - u) * (1 - v) + c[1] * u * (1 - v) + c[2] * u * v + c[3] * (1 - u) * v
+            if f >= 0.5:
+                edge = x in (1, N - 2) or y in (1, N - 2)
+                lattice = (x + y) % 6 == 0 or (x - y) % 6 == 0
+                s.put(x, y, PAVING_STONE[kind], 0.5, pid, 1 if edge or (lattice and corners != "m") else 2)
+    if corners == "m":
+        for y in range(N):
+            for x in range(N):
+                if abs(math.hypot(x + 0.5 - N / 2, y + 0.5 - N / 2) - 5) < 0.7:
+                    s.put(x, y, PAVING_STONE[kind], 0.5, pid, 1)
+    return s.render()
+
+
+def _remain_foot(s, cx, cy, rx=2.6, ry=1.4):
+    s.ellipsoid(cx, cy, rx, ry, "white", 1.5)
+
+
+def remain_arch():
+    """A fin arch, 3 x 2 tiles : its feet in columns 0 and 2 of row 1, the way under it open (the middle of row 1 empty)."""
+    W, H = 3 * N, 2 * N
+    s = Scene(W, H)
+    pid = s.new_id()
+    for a in range(0, 181, 2):
+        t = math.radians(a)
+        x, y = W / 2 + math.cos(t) * 16, H - 5 - math.sin(t) * 24
+        for dx in range(-2, 3):
+            for dy in range(-2, 3):
+                if dx * dx + dy * dy <= 4:
+                    xx, yy = int(x + dx), int(y + dy)
+                    if not (N <= xx < 2 * N and yy >= N):
+                        s.put(xx, yy, "white", 6.0, pid, 2 if dy < 0 else 1)
+    _remain_foot(s, 8, H - 4)
+    _remain_foot(s, W - 8, H - 4)
+    ink_outline(s)
+    return s.render()
+
+
+def remain_shrine():
+    """A fallen shrine, 3 x 2 tiles : a round platform, broken pillars, its dome cracked open."""
+    W, H = 3 * N, 2 * N
+    s = Scene(W, H)
+    s.ellipsoid(W / 2, H - 7, 22, 5.5, "white", 1.5)
+    for px, top in ((7, 6), (17, 14), (30, 3), (40, 12)):
+        s.box(px - 2, top, px + 2, H - 8, "roof" if px == 30 else "white", 4.0)
+    s.ellipsoid(20, H - 9, 6, 4, "roof", 3.0)
+    ink_outline(s)
+    return s.render()
+
+
+def remain_basin():
+    """A dry basin and its leaping fish, 2 x 2 tiles."""
+    W, H = 2 * N, 2 * N
+    s = Scene(W, H)
+    s.ellipsoid(W / 2, H - 8, 13, 6, "white", 2.0)
+    s.ellipsoid(W / 2, H - 8, 10, 4, "soil", 0.5)
+    s.box(W // 2 - 2, 9, W // 2 + 2, H - 9, "white", 4.0)
+    s.ellipsoid(W / 2 + 1, 7, 4, 3, "white", 2.0)
+    ink_outline(s)
+    return s.render()
+
+
+def remain_column(broken=False):
+    """A column of pearl, 1 x 2 tiles, an aqua band ; broken : snapped."""
+    W, H = N, 2 * N
+    s = Scene(W, H)
+    _remain_foot(s, 8, H - 3, 6, 2)
+    top = 13 if broken else 3
+    pid = s.new_id()
+    for y in range(top, H - 3):
+        for x in range(5, 11):
+            s.put(x, y, "roof" if y in (H - 9, H - 10) else "white", 4.0, pid, 3 if x < 7 else 1 if x > 8 else 2)
+    ink_outline(s)
+    return s.render()
+
+
 def healing_center():
     """5 x 5 tiles : row 0 the top of the roof (over the characters), the sliding door in column 2 of row 4."""
     W, H = 5 * N, 5 * N
@@ -1285,5 +1387,7 @@ water = _painted_or(lambda f: f"water_{f}")(water)
 flowers = _painted_or(lambda f: f"flower_{f}")(flowers)
 campfire = _painted_or(lambda f: f"campfire_{f}")(campfire)
 butterfly = _painted_or(lambda f: f"butterfly_{f}")(butterfly)
+ancient = _painted_or(lambda corners="1111": f"ancient_{corners}")(ancient)
+paving = _painted_or(lambda kind, corners="1111": f"{kind}_{corners}")(paving)
 fountain = _painted_or(lambda c, r, f: f"fountain_{c}_{r}_{f}")(fountain)
 flowerbed_anim = _painted_or(lambda colour, f: f"flowerbed_{colour}_{f}")(flowerbed_anim)

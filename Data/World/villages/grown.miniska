@@ -1,0 +1,292 @@
+# The villages of the base (SCRIPTING.md "The villages" ; biomes.ini village=grown, the default) : grown like the villages of Minecraft. A plaza,
+# roads walked from it (2 blocks wide, straight then a turn, a branch now and then), the buildings along them (set back, a short path to their
+# door : the healing centre first, then the houses of its biome by their weights), flowers along some houses, sand before the doors, a pond
+# near the plaza in some villages. It grows with the verbs of world.village.
+Village = import "bind:world.village"
+Math = import "bind:std.native.math"
+
+plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
+	Village.start(cx, cy)
+	# The dice, one after the other
+	count = 0
+	roll = function() : int do
+		count = count + 1
+		return Village.dice(count, 0, 1)
+	end
+	between = function(low: int, high: int) : int do
+		return low + roll() * (high - low + 1) / 1000
+	end
+
+	# The plaza : a rough disc
+	for(y = cy - 3
+	y < cy + 4
+	y = y + 1) do
+		for(x = cx - 3
+		x < cx + 4
+		x = x + 1) do
+			if Math.sqrt((((x - cx) * (x - cx) + (y - cy) * (y - cy)): float)) < 2.2 + (roll(): float) * 0.0013
+				Village.mark(x, y, 1, 1, "road")
+			end
+		end
+	end
+
+	# Roads : a few walks from the plaza, 2 blocks wide, each segment straight then a turn, sometimes a branch
+	walkX = []: int
+	walkY = []: int
+	walkDx = []: int
+	walkDy = []: int
+	walkDepth = []: int
+	push = function(wx: int, wy: int, wdx: int, wdy: int, depth: int) do
+		walkX = walkX + wx
+		walkY = walkY + wy
+		walkDx = walkDx + wdx
+		walkDy = walkDy + wdy
+		walkDepth = walkDepth + depth
+	end
+	dirX = [1, -1, 0, 0]
+	dirY = [0, 0, 1, -1]
+	dirX | (ddx, d) do
+		if roll() < 800
+			push(cx, cy, ddx, dirY[d], 0)
+		end
+	end
+	if walkX.size() == 0
+		push(cx, cy, 1, 0, 0)
+	end
+	head = 0
+	while head < walkX.size() do
+		x = walkX[head]
+		y = walkY[head]
+		dx = walkDx[head]
+		dy = walkDy[head]
+		depth = walkDepth[head]
+		head = head + 1
+		segments = between(1, 2)
+		if depth == 0
+			segments = between(1, 3)
+		end
+		for(s = 0
+		s < segments
+		s = s + 1) do
+			steps = between(4, 9)
+			k = 0
+			while k < steps do
+				x = x + dx
+				y = y + dy
+				if Math.abs(x - cx) > 17 || Math.abs(y - cy) > 15
+					k = steps
+				else
+					Village.mark(x, y, 1, 1, "road")
+					Village.mark(x + Math.abs(dy), y + Math.abs(dx), 1, 1, "road")
+					if depth < 2 && roll() < 70
+						if roll() < 500
+							push(x, y, dy, dx, depth + 1)
+						else
+							push(x, y, -dy, -dx, depth + 1)
+						end
+					end
+					k = k + 1
+				end
+			end
+			if roll() < 500
+				ndx = -dy
+				ndy = -dx
+				if roll() < 500
+					ndx = dy
+					ndy = dx
+				end
+				dx = ndx
+				dy = ndy
+			end
+		end
+	end
+
+	# The buildings to place : the healing centre first (its biome's, else the game's), then the houses (its biome's structures by their
+	# weights ; "house" : a house of the game, a roof of its biome)
+	roofs = Village.roofs()
+	names = []: string
+	kinds = []: string
+	colours = []: string
+	center = Village.center()
+	if center == ""
+		center = "center"
+	end
+	names = names + center
+	kinds = kinds + "center"
+	colours = colours + ""
+	structures = Village.buildings()
+	weights = Village.weights()
+	total = 0
+	weights | (weight) do
+		total = total + weight
+	end
+	houses = between(3, 6)
+	if first
+		houses = between(5, 8)
+	end
+	for(i = 0
+	i < houses
+	i = i + 1) do
+		chosen = "house"
+		if total > 0
+			pick = roll() * total / 1000
+			found = false
+			structures | (name, w) do
+				if found == false
+					if pick < weights[w]
+						chosen = name
+						found = true
+					else
+						pick = pick - weights[w]
+					end
+				end
+			end
+		end
+		names = names + chosen
+		kinds = kinds + "house"
+		if chosen == "house"
+			colours = colours + roofs[roll() * roofs.size() / 1000]
+		else
+			colours = colours + ""
+		end
+	end
+
+	# The spots along the roads : north of a road (a door onto it), west or east of a road going north, in an order of the dice
+	road = Village.blocks("road")
+	spotX = []: int
+	spotY = []: int
+	spotSide = []: int
+	spotKey = []: int
+	addSpot = function(rx: int, ry: int, side: int) do
+		spotX = spotX + rx
+		spotY = spotY + ry
+		spotSide = spotSide + side
+		spotKey = spotKey + (Village.dice(rx * 3 + side, ry, 17) * 4 + side)
+	end
+	for(r = 0
+	r < road.size()
+	r = r + 2) do
+		rx = road[r]
+		ry = road[r + 1]
+		above = Village.has(rx, ry - 1, "road")
+		if above == false
+			addSpot(rx, ry, 0)
+		end
+		if above && Village.has(rx - 1, ry, "road") == false
+			addSpot(rx, ry, 1)
+		end
+		if above && Village.has(rx + 1, ry, "road") == false
+			addSpot(rx, ry, 2)
+		end
+	end
+	spots = Village.order(spotKey)
+
+	# Each building at the first spot it fits : set back from the road (0 to 2 blocks), a short path to its door, a block free around it
+	placedX = []: int
+	placedY = []: int
+	placedW = []: int
+	placedH = []: int
+	placedHouse = []: bool
+	names | (name, b) do
+		size = Village.structure(name)
+		bw = size[0]
+		bh = size[1]
+		door = size[2]
+		placed = false
+		spots | (spot) do
+			if placed == false
+				rx = spotX[spot]
+				ry = spotY[spot]
+				gap = between(0, 2)
+				# (the path : x0 y0 w h)
+				x0 = rx + 2 + gap
+				y0 = ry - bh
+				pathX = rx + 1
+				pathY = ry
+				pathW = x0 + door - rx
+				pathH = 1
+				if spotSide[spot] == 0
+					x0 = rx - door
+					y0 = ry - gap - bh
+					pathX = rx
+					pathY = ry - gap
+					pathW = 1
+					pathH = gap
+				else if spotSide[spot] == 1
+					x0 = rx - 1 - gap - bw
+					pathX = x0 + door
+					pathW = rx - pathX
+				end
+				pathW = Math.max(0, pathW)
+				# (its body, a block on each side ; the path not across it)
+				across = pathW > 0 && pathH > 0 && pathX < x0 + bw + 1 && x0 - 1 < pathX + pathW && pathY < y0 + bh && y0 < pathY + pathH
+				ok = across == false && Math.abs(x0 - cx) <= 19 && Math.abs(y0 - cy) <= 17
+				ok = ok && Village.any(x0 - 1, y0, bw + 2, bh, "road") == false && Village.any(x0 - 1, y0, bw + 2, bh, "footprint") == false
+				ok = ok && Village.any(pathX, pathY, pathW, pathH, "footprint") == false
+				if ok
+					Village.building(name, kinds[b], colours[b], x0, y0)
+					Village.mark(x0 - 1, y0 - 1, bw + 2, bh + 1, "footprint")
+					Village.mark(pathX, pathY, pathW, pathH, "road")
+					placedX = placedX + x0
+					placedY = placedY + y0
+					placedW = placedW + bw
+					placedH = placedH + bh
+					placedHouse = placedHouse + (kinds[b] == "house")
+					placed = true
+				end
+			end
+		end
+	end
+
+	# Gardens : flowers along some houses
+	placedX | (bx, b) do
+		if placedHouse[b] && roll() < 600
+			side = bx + placedW[b]
+			if roll() < 500
+				side = bx - 1
+			end
+			for(y = placedY[b] + 1
+			y < placedY[b] + placedH[b]
+			y = y + 1) do
+				if Village.has(side, y, "road") == false
+					Village.mark(side, y, 1, 1, "flowers")
+				end
+			end
+		end
+	end
+	# Yards : sand in front of the buildings
+	placedX | (bx, b) do
+		front = placedY[b] + placedH[b]
+		for(x = bx
+		x < bx + placedW[b]
+		x = x + 1) do
+			if Village.has(x, front, "road") == false && Village.has(x, front, "footprint") == false
+				Village.mark(x, front, 1, 1, "yard")
+			end
+		end
+	end
+	# A pond near the plaza (some of the villages) : 4 x 3 water in a ring of paving, nothing else around it
+	if roll() < 600
+		attempt = 0
+		while attempt < 40 do
+			px = cx + between(-12, 8)
+			py = cy + between(-10, 7)
+			free = true
+			["road", "footprint", "flowers", "yard"] | (what) do
+				if free && Village.any(px - 2, py - 2, 8, 7, what)
+					free = false
+				end
+			end
+			if free
+				Village.mark(px, py, 4, 3, "pond")
+				Village.mark(px - 1, py - 1, 6, 1, "ring")
+				Village.mark(px - 1, py + 3, 6, 1, "ring")
+				Village.mark(px - 1, py, 1, 3, "ring")
+				Village.mark(px + 4, py, 1, 3, "ring")
+				attempt = 40
+			else
+				attempt = attempt + 1
+			end
+		end
+	end
+end

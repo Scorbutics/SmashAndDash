@@ -44,6 +44,11 @@ namespace worldgen {
 		bool written(int cx, int cy) const;
 		// The region of a chunk planned and built (kept : its chunks are then written quickly)
 		void plan(int rx, int ry);
+		// The world of a region as it is written (planned and built first : the labs look into it)
+		const World& regionWorld(int rx, int ry);
+		// The infinite world as the game makes it (its borders, its moats, its capitals : the labs)
+		Infinite& infinite() { return *m_world; }
+		const borders::Borders* edges() const { return m_borders.get(); }
 		// The files of a chunk written (and the rooms of its region, once)
 		void write(int cx, int cy);
 		// The small dungeons of the lands the world places (Places::smalls : the land, which, the block of their place) ; those a region holds

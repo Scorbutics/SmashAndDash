@@ -19,6 +19,20 @@ namespace {
 		return (c.first < 6 && c.second < 4) || (c.first < 3 && c.second >= 4 && c.second < 8);
 	}
 
+	// The water of a block : the water of the look it has most of, never blended (a look with its own water, a land's, would
+	// make a kind of water for each blend of its border, more than the chipset has room for) ; the same water in every look
+	// (the base's) : the same picture as blended
+	worldgen::Mix WaterMix(const worldgen::Mix& mix) {
+		auto shares = std::array<int, worldgen::MaxLooks>{};
+		for (const auto& corner : mix) {
+			for (auto l = 0u; l < corner.size(); l++) {
+				shares[l] += corner[l];
+			}
+		}
+		const auto most = std::max_element(shares.begin(), shares.end()) - shares.begin();
+		return worldgen::PureMix(static_cast<worldgen::Biome>(most));
+	}
+
 	std::vector<Block> WaterSlots() {
 		auto out = std::vector<Block>{ { 1, 4 } };
 		for (auto x = 0; x < 6; x++) {
@@ -365,7 +379,9 @@ void worldgen::Atlas::addLook(const Look look, const Biome like, const RgbImage&
 	m_likes[look] = like;
 }
 
-void worldgen::Atlas::addStructure(const std::string& name, const int w, const int h, const RgbImage& image) {
+void worldgen::Atlas::addStructure(const Structure& structure, const RgbImage& image) {
+	const auto& name = structure.name;
+	const auto w = structure.w, h = structure.h;
 	if (m_painted.width == 0) {
 		throw std::runtime_error{ "worldgen : a structure of a pack needs the painted tiles of the base (painted.png)" };
 	}
@@ -388,9 +404,9 @@ void worldgen::Atlas::addStructure(const std::string& name, const int w, const i
 			}
 			const auto key = "('stamp', '" + name + "', " + std::to_string(c) + ", " + std::to_string(r) + ")";
 			m_rows[key] = { 0, 1 };
-			m_bases[key] = h - 1 - r;
+			m_bases[key] = structure.ground ? -1 : h - 1 - r;
 			m_flags[key] = 0;
-			m_masks[key] = 0xFFFF;
+			m_masks[key] = !structure.ground && (r == 0 || structure.wall(c, r)) ? 0xFFFF : 0;
 			for (auto look = 0; look < MaxLooks; look++) {
 				m_paintedRows[{ look, key }] = cell;
 			}
@@ -537,7 +553,7 @@ worldgen::Chipset::Chipset(TileImages& images, const std::set<TileUse>& usedTile
 		if (!IsAnimated(tile)) {
 			continue;
 		}
-		const auto& frames = images.frames(tile, mix);
+		const auto& frames = images.frames(tile, AnimatedOf(tile) == Animated::Water ? WaterMix(mix) : mix);
 		const auto sig = std::make_pair(tile, frames);
 		auto found = animatedCells.find(sig);
 		if (found == animatedCells.end()) {

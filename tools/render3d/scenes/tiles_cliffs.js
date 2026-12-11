@@ -46,13 +46,18 @@ export function build(THREE, S, options = {}) {
 	};
 	// The rocks : 6 shapes, the same on every block (a seed per slot)
 	const rockShapes = [];
-	for (let i = 0; i < 6; i++) rockShapes.push(S.clump(1, rockColor, S.random(101 + i * 17), 0).geometry);
+	// (a look's "shapes.cliff" "blocks" : carved stone, squared blocks instead of the boulders)
+	const blocks = tones.shapes?.cliff === "blocks";
+	for (let i = 0; i < 6; i++) {
+		rockShapes.push(blocks ? S.box(1.7 + (i % 3) * 0.15, 1.5, 1.6, rockColor, 0.1, { steps: 3 }).geometry
+			: S.clump(1, rockColor, S.random(101 + i * 17), 0).geometry);
+	}
 	// The lowest rocks : mossy, they fade into the grass
 	const mossColor = new THREE.Color(rockColor).lerp(new THREE.Color(tones.ground.grass), 0.35).getStyle();
 	const rock = (parent, slot, r, x, y, z, squash = 0.85, color = rockColor) => {
 		const m = new THREE.Mesh(rockShapes[slot % rockShapes.length], S.toon(color, { facets: true }));
 		m.scale.set(r * 1.15, r * squash, r);
-		m.rotation.y = slot * 1.3;
+		m.rotation.y = blocks ? (slot % 2 ? 0.08 : -0.06) : slot * 1.3;
 		m.position.set(x, y, z);
 		parent.add(m);
 		return m;

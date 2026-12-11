@@ -1,9 +1,12 @@
 #pragma once
+#include <algorithm>
 #include <map>
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
+#include "City.h"
 #include "Climate.h"
 #include "../Borders/Lands.h"
 
@@ -41,6 +44,10 @@ namespace worldgen {
 		std::string tiles;
 		// The look its tiles are drawn in (Biomes::Parse : its biome, or one of the looks of the packs)
 		Look drawn = 0;
+		// Its look tinted (tint=<hue> <hue> : the yellow-greens of its painted tiles moved toward each hue, degrees) : drawn in two looks,
+		// "drawn" and "drawnTo", each block between them by a slow noise of the world (TintShare) : a gradient, the same tiles
+		std::optional<std::pair<double, double>> tint;
+		Look drawnTo = -1;
 		// Its place in the table of the climate : tried by "order", the smallest first (the file's order between equal ones) ; "climate" :
 		// its temperature and humidity (their ranks, 0 .. 1) above (">") and at most ("<=") : t>0.78, h>0.55 t<=0.5 ; empty : any ; never
 		int order = 100;
@@ -64,20 +71,38 @@ namespace worldgen {
 		// in the table of the climate : the blocks of that biome in that land are of it (Infinite::setLands, the game's borders)
 		int of = -1;
 		int land = -1;
+		// (land= names a land not in play, the lands of the packs differ : the variant is never met)
+		bool landAway = false;
 		// The buildings of its villages from the packs ([Structure <name>]) : buildings=<structure>:<weight>, house:<weight> (house : a house of
 		// the game, its roof from roofs=) ; empty : houses only. center= : the centre of its villages (its room : a healing centre ; empty : the
 		// game's)
 		std::vector<std::pair<std::string, int>> buildings;
 		std::string center;
+		// The capital of a land (city=<name> : the script Data/World/cities/<name>.miniska plans it, City.h) : the village of its land nearest the middle of the land whose biome has
+		// city= is that city ; empty : none
+		std::string city;
+		// The plan of its villages : the script Data/World/villages/<village>.miniska (SCRIPTING.md "The villages")
+		std::string village = "grown";
 	};
 
 	// A structure of a pack ([Structure <name>] in biomes.ini) : its drawing Resources/Worldgen/structures/<name>.png, 48 pixels a block,
-	// size= w h blocks ; its first row over the player (a roof), the others walls ; door= the column of its door, on its last row ; room= the
-	// templates of its room (Resources/Worldgen/rooms/<room>_<n>.txt), a house's by default, the centre's for a centre
+	// size= w h blocks ; its first row over the player (a roof), the others walls ; door= the column of its door, on its last row (door=- : none,
+	// a piece of a plaza of a city) ; room= the
+	// templates of its room (Resources/Worldgen/rooms/<room>_<n>.txt), a house's by default, the centre's for a centre ; layer=ground : a ground
+	// (1 high or more), drawn under the player, walked on everywhere
 	struct Structure {
 		std::string name;
 		int w = 0, h = 0, door = -1;
+		bool doorless = false;
 		std::string room;
+		// Its walls (solid= : the cells c r ; none : all of its rows but the first, the roof over the player)
+		std::vector<std::pair<int, int>> solid;
+		bool solidGiven = false;
+		// A ground (layer=ground : a deck of planks, over the water too) : every row under the player, walked on, never water
+		bool ground = false;
+		bool wall(int c, int r) const {
+			return !ground && r > 0 && (!solidGiven || std::find(solid.begin(), solid.end(), std::make_pair(c, r)) != solid.end());
+		}
 	};
 
 	class Biomes {
@@ -97,6 +122,8 @@ namespace worldgen {
 		struct PackLook {
 			std::string name;
 			Biome like = Biome::Meadow;
+			// The hue its yellow-greens are moved toward (tint= ; -1 : as painted)
+			double hue = -1.0;
 		};
 		const std::vector<PackLook>& looks() const { return m_looks; }
 		// The kind of a block of the kind "kind" in a land (LandNames ; -1 : out of the lands) : its variant there, else itself
@@ -119,4 +146,13 @@ namespace worldgen {
 	// The biomes the generator uses : read once from the file (UseBiomes : its path ; ./Data/World/biomes.ini by default, through ska::Assets)
 	void UseBiomes(const std::string& path);
 	const Biomes& BiomeKinds();
+	// A number that changes each time the biomes are read again (another pack) : what was made of the ones before is not of these
+	int BiomeKindsGeneration();
+
+	// The share of the second look of a tint (tint=) at a corner of the blocks : a slow noise of the world, 0 .. 1 (about 3 screens
+	// from one end to the other ; the same in any window)
+	double TintShare(int x, int y);
+	// The painted tiles of a look moved toward a hue : its yellow-greens (the grass, its tufts, the fronds), faded at the ends of their
+	// band ; the pale and grey colours (stone, sand, wood, water) as painted ; the colour key of the structures kept
+	void TintImage(std::vector<std::uint8_t>& rgb, double hue);
 }

@@ -7,6 +7,7 @@
 #include <sstream>
 #include <stdexcept>
 #include "InfiniteFiles.h"
+#include "City.h"
 #include <cstdio>
 #include "../Borders/Borders.h"
 #include "Png.h"
@@ -143,6 +144,8 @@ void worldgen::InfiniteWriter::prepare() {
 				const auto land = edges->landAt(x, y);
 				return land == borders::PaperLand() ? -1 : static_cast<int>(land);
 			});
+			// (The capitals of the lands : their cities)
+			m_world->setLandMiddles([edges = m_borders.get()](int land) { return edges->middleOf(static_cast<borders::Land>(land)); });
 		}
 	}
 	// (The moats of the islands : the land lowered under their water, the roads around it ; the plain world as it is, its places off them)
@@ -218,6 +221,10 @@ bool worldgen::InfiniteWriter::written(int cx, int cy) const {
 	return fs::exists(fs::path{ m_folder } / name / "scripts.data");
 }
 
+const worldgen::World& worldgen::InfiniteWriter::regionWorld(int rx, int ry) {
+	return *region(rx, ry).world;
+}
+
 worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry) {
 	for (auto it = m_regions.begin(); it != m_regions.end(); ++it) {
 		if ((*it)->rx == rx && (*it)->ry == ry) {
@@ -287,6 +294,45 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		}
 	}
 	built->plan->setClear(clear);
+	// The hooks of the packs (Hooks.h) asked what they place : their ruins built with the region (World::placeRemains), their events after it
+	if (!m_hooksMade) {
+		m_hooksMade = true;
+		m_hooks = MakeRegionHooks();
+	}
+	for (const auto& error : CityErrors()) {
+		std::cerr << "Cities : " << error << "\n";
+	}
+	for (const auto& error : VillageErrors()) {
+		std::cerr << "Villages : " << error << "\n";
+	}
+	auto hooked = std::vector<HookPlace>{};
+	if (m_hooks != nullptr) {
+		auto asked = HookRegion{};
+		asked.rx = rx;
+		asked.ry = ry;
+		asked.seed = m_seed;
+		const auto middle = m_borders->landAt(rx * Region + Region / 2, ry * Region + Region / 2);
+		asked.land = LandName(static_cast<int>(middle));
+		for (auto j = 0; j < RegionChunks; j++) {
+			for (auto i = 0; i < RegionChunks; i++) {
+				asked.kinds.emplace_back(BiomeKinds()[m_world->biome((rx * RegionChunks + i) * Chunk + Chunk / 2, (ry * RegionChunks + j) * Chunk + Chunk / 2)].name);
+			}
+		}
+		hooked = m_hooks->place(asked);
+		for (const auto& error : m_hooks->errors()) {
+			std::cerr << "Region hooks : " << error << "\n";
+		}
+		auto ruins = std::vector<HookRuin>{};
+		for (const auto& place : hooked) {
+			if (place.ruin) {
+				auto ruin = *place.ruin;
+				ruin.x += rx * Region;
+				ruin.y += ry * Region;
+				ruins.push_back(std::move(ruin));
+			}
+		}
+		built->plan->setRuins(std::move(ruins));
+	}
 	built->world = built->plan->build(m_data->shapes, m_data->templates);
 	checkStop();
 	// Its dungeon (its moat : its entrance stands on its island ; without one : at the end of the ford). Around it nothing grows : built
@@ -748,26 +794,7 @@ return land != borders::Valley() && land != borders::PaperLand() && !m_borders->
 		}
 		// The hooks of the packs (Hooks.h) : each thing at the nearest block that fits its need, in the region, off the paper, away from the other places
 		// of the region and from each other
-		if (!m_hooksMade) {
-			m_hooksMade = true;
-			m_hooks = MakeRegionHooks();
-		}
-		if (m_hooks != nullptr) {
-			auto asked = HookRegion{};
-			asked.rx = rx;
-			asked.ry = ry;
-			asked.seed = m_seed;
-			const auto middle = m_borders->landAt(rx * Region + Region / 2, ry * Region + Region / 2);
-			asked.land = LandName(static_cast<int>(middle));
-			for (auto j = 0; j < RegionChunks; j++) {
-				for (auto i = 0; i < RegionChunks; i++) {
-					asked.kinds.emplace_back(BiomeKinds()[m_world->biome((rx * RegionChunks + i) * Chunk + Chunk / 2, (ry * RegionChunks + j) * Chunk + Chunk / 2)].name);
-				}
-			}
-			const auto places = m_hooks->place(asked);
-			for (const auto& error : m_hooks->errors()) {
-				std::cerr << "Region hooks : " << error << "\n";
-			}
+		if (!hooked.empty()) {
 			const auto fits = [&](const int x, const int y, const bool open) {
 				const auto land = m_borders->landAt(x, y);
 				if (RegionOf(x, y) != Cell2{ rx, ry } || land == borders::PaperLand() || m_borders->blankAt(x, y) || m_borders->paperAt(x + 0.5, y + 0.5) > -(AwayFromPaper + 2.)
@@ -793,7 +820,10 @@ return land != borders::Valley() && land != borders::PaperLand() && !m_borders->
 				}
 				return true;
 			};
-			for (const auto& place : places) {
+			for (const auto& place : hooked) {
+				if (place.ruin) {
+					continue;
+				}
 				const auto wx = rx * Region + place.x, wy = ry * Region + place.y;
 				auto at = std::optional<Block>{};
 				// (Ring by ring around the block asked, within 48 blocks ; on a ring, the first in its order)

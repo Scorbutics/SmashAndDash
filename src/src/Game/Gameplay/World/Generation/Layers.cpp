@@ -1,3 +1,5 @@
+#include <cstdio>
+#include <iostream>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -258,6 +260,7 @@ worldgen::World::World(const Terrain& terrain, const Shapes& shapes, const std::
 		m_regionX0 = region->regionX0;
 		m_regionY0 = region->regionY0;
 		m_regionSize = region->regionSize;
+		m_ruins = region->ruins;
 		m_sea = region->sea;
 		m_bossLair = region->bossLair;
 	} else {
@@ -295,6 +298,7 @@ worldgen::World::World(const Terrain& terrain, const Shapes& shapes, const std::
 			take(x, y + dy);
 		}
 	}
+	placeRemains();
 	placeNature();
 	placeSigns();
 	placeItems();
@@ -506,9 +510,21 @@ void worldgen::World::stamp(const std::string& name, int x0, int y0, std::option
 			const auto y = y0 + r;
 			const auto key = K({ S("stamp"), S(name), I(c), I(r) });
 			take(x, y);
+			if (pack != BiomeKinds().structures().end() && pack->second.ground) {
+				// (a ground : the block itself, over the water too : walked on, never water for the game)
+				set(Layer::Base, x, y, m_tiles.cell(key, true));
+				set(Layer::Middle, x, y, NoTile);
+				setWalk(x, y, true);
+				continue;
+			}
 			m_objects[{ x, y }] = 1.3;
 			if (r == 0) {
 				set(Layer::Top, x, y, m_tiles.cell(key, true));
+			} else if (pack != BiomeKinds().structures().end()) {
+				// (a structure of a pack is drawn on the colour key : over the ground of its block ; its walls its cells solid=)
+				const auto walk = (door.has_value() && *door == std::make_pair(c, r)) || !pack->second.wall(c, r);
+				set(Layer::Middle, x, y, m_tiles.cell(key, walk));
+				setWalk(x, y, walk);
 			} else {
 				const auto walk = door.has_value() && *door == std::make_pair(c, r);
 				set(Layer::Base, x, y, m_tiles.cell(key, walk));
@@ -520,11 +536,31 @@ void worldgen::World::stamp(const std::string& name, int x0, int y0, std::option
 }
 
 void worldgen::World::placeTown() {
+	const auto isGround = [](const std::string& name) {
+		const auto found = BiomeKinds().structures().find(name);
+		return found != BiomeKinds().structures().end() && found->second.ground;
+	};
 	for (const auto& v : m_terrain.plan().villages()) {
 		const auto biome = LookName(v.biome);
+		// (Its grounds first : its decks under its huts)
+		for (const auto& piece : v.pieces) {
+			if (isGround(piece.structure)) {
+				stamp(piece.structure, piece.x0, piece.y0, std::nullopt);
+			}
+		}
+		m_taken.insert(v.deck.begin(), v.deck.end());
 		for (const auto& b : v.buildings) {
 			const auto name = !b.structure.empty() ? b.structure : b.kind == "center" ? "center_" + biome : "house_" + b.roof + "_" + biome;
 			stamp(name, b.x0, b.y0, std::make_pair(b.door, b.doorRow));
+		}
+		for (const auto& piece : v.pieces) {
+			if (!isGround(piece.structure)) {
+				stamp(piece.structure, piece.x0, piece.y0, std::nullopt);
+			}
+		}
+		if (v.city) {
+			placeCity(v);
+			continue;
 		}
 		const auto colour = static_cast<std::size_t>(H01(v.center.first, v.center.second, 9) * FlowerbedColours.size());
 		for (const auto& [x, y] : v.flowers) { // flower beds along some houses (they sway)
@@ -534,9 +570,105 @@ void worldgen::World::placeTown() {
 			}
 		}
 		m_taken.insert(v.cells.begin(), v.cells.end());
-		decorate(v);
+		if (v.dressed) {
+			decorate(v);
+		}
 	}
 	m_taken.insert(m_terrain.routes().begin(), m_terrain.routes().end());
+}
+
+void worldgen::World::placeCity(const Village& v) {
+	const auto& p = *v.city;
+	m_taken.insert(v.cells.begin(), v.cells.end());
+	for (const auto& piece : p.pieces) {
+		stamp(piece.structure, piece.x0, piece.y0, std::nullopt);
+	}
+	// (The face of a terrace and its stairs : the terrain's tiles)
+	const auto face = [this](int x, int y) { return Any(m_terrain.lowMask(x, y)) || m_terrain.isFoot(x, y); };
+	const auto paved = [&](int x, int y, const std::string& paving) { return p.walked(x, y) && !face(x, y) && p.pavingAt(x, y) == paving; };
+	// A corner of the blocks : how many of the four blocks around it are of that paving
+	const auto touches = [&](int vx, int vy, const std::string& paving) {
+		return (paved(vx - 1, vy - 1, paving) ? 1 : 0) + (paved(vx, vy - 1, paving) ? 1 : 0) + (paved(vx - 1, vy, paving) ? 1 : 0) + (paved(vx, vy, paving) ? 1 : 0);
+	};
+	for (auto y = std::max(m_y0, p.y0); y < std::min(m_y0 + m_height, p.y0 + p.height); y++) {
+		for (auto x = std::max(m_x0, p.x0); x < std::min(m_x0 + m_width, p.x0 + p.width); x++) {
+			const auto cell = p.cell(x, y);
+			if (face(x, y)) {
+				continue;
+			}
+			if (cell == CityCell::Hedge) {
+				putObject(Layer::Middle, x, y, m_tiles.cell(K({ S("bush") }), false), 0.5);
+				continue;
+			}
+			// The corners of stone (as the design : its street whole, a worn corner now and then where it touches the grass ; a block of
+			// the grass beside it, a corner or a side spilled from the street now and then)
+			const std::array<std::array<int, 2>, 4> verts{ { { x, y }, { x + 1, y }, { x + 1, y + 1 }, { x, y + 1 } } };
+			auto corners = std::array<bool, 4>{};
+			auto paving = std::string{};
+			if (p.walked(x, y) && !p.pavingAt(x, y).empty()) {
+				paving = p.pavingAt(x, y);
+				const auto worn = H01(x, y, m_seed + 820) < 0.3 ? static_cast<int>(H01(y, x, m_seed + 821) * 4) : -1;
+				for (auto k = 0; k < 4; k++) {
+					corners[static_cast<std::size_t>(k)] = !(k == worn && touches(verts[static_cast<std::size_t>(k)][0], verts[static_cast<std::size_t>(k)][1], paving) < 4);
+				}
+			} else if (cell == CityCell::Garden && tile(Layer::Middle, x, y) == NoTile) {
+				for (const auto& [dx, dy] : { std::pair<int, int>{ 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }) {
+					if (paving.empty() && p.walked(x + dx, y + dy) && p.level(x + dx, y + dy) == p.level(x, y) && !face(x + dx, y + dy)) {
+						paving = p.pavingAt(x + dx, y + dy);
+					}
+				}
+				if (paving.empty() || H01(x, y, m_seed + 822) > 0.5) {
+					continue;
+				}
+				const auto keep = H01(x, y, m_seed + 823) < 0.5 ? 1 : 2;
+				auto kept = 0;
+				for (auto k = 0; k < 4; k++) {
+					const auto [vx, vy] = verts[static_cast<std::size_t>(k)];
+					corners[static_cast<std::size_t>(k)] = touches(vx, vy, paving) >= 2 && kept < keep && H01(vx, vy, m_seed + 824) < 0.8;
+					kept += corners[static_cast<std::size_t>(k)] ? 1 : 0;
+				}
+			} else {
+				continue;
+			}
+			auto name = std::string{};
+			for (const auto c : corners) {
+				name += c ? '1' : '0';
+			}
+			if (name == "0000") {
+				continue;
+			}
+			if (name == "1111") {
+				// A medallion at a crossing (three streets or more) and the middle of the main plaza ; the lattice here and there
+				auto ways = 0;
+				for (const auto& [dx, dy] : { std::pair<int, int>{ 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }) {
+					ways += paved(x + dx, y + dy, paving) ? 1 : 0;
+				}
+				const auto crossing = ways >= 3 && p.cell(x, y) == CityCell::Street && !p.walked(x - 1, y - 1) && !p.walked(x + 1, y + 1);
+				if (crossing || Block{ x, y } == p.middle) {
+					name = "m";
+				} else if (H01(x, y, m_seed + 825) < 0.35) {
+					name = "1111b";
+				}
+			}
+			set(Layer::Base, x, y, m_tiles.cell(K({ S(paving), S(name) }), true));
+		}
+	}
+	// Lamps along the streets : on a garden block beside one, every 7 blocks or so
+	auto lamps = std::vector<Block>{};
+	for (auto y = std::max(m_y0 + 1, p.y0); y < std::min(m_y0 + m_height, p.y0 + p.height); y++) {
+		for (auto x = std::max(m_x0, p.x0); x < std::min(m_x0 + m_width, p.x0 + p.width); x++) {
+			if (p.cell(x, y) != CityCell::Garden || face(x, y) || tile(Layer::Middle, x, y) != NoTile || tile(Layer::Top, x, y - 1) != NoTile
+				|| p.cell(x, y - 1) == CityCell::Building || H01(x, y, m_seed + 826) > 0.25) {
+				continue;
+			}
+			const auto beside = p.walked(x - 1, y) || p.walked(x + 1, y) || p.walked(x, y + 1);
+			const auto close = std::any_of(lamps.begin(), lamps.end(), [x, y](const Block& l) { return std::abs(x - l.first) + std::abs(y - l.second) < 7; });
+			if (beside && !close) {
+				putLamp(x, y);
+				lamps.push_back({ x, y });
+			}
+		}
+	}
 }
 
 bool worldgen::World::decoOk(int x, int y) const {
@@ -840,6 +972,122 @@ bool worldgen::World::treeAt(int x, int y, const std::string& style) {
 		}
 	}
 	return true;
+}
+
+void worldgen::World::placeRemains() {
+	// The ruins the hooks of the region ask for (Hooks.h HookRuin : Data/World/regions/remains.miniska, the remains of the Marées) : each at the
+	// nearest block where its stamps stand on plain grass and its plaza is whole in the region (the same in any window), its paving around it by
+	// the corners of a grid (each corner stone or grass : tools/render3d scenes/ancient.js draws each set of corners) out to a worn radius
+	constexpr auto Reach = RuinReach;
+	for (const auto& ruin : m_ruins) {
+		const auto missing = std::find_if(ruin.stamps.begin(), ruin.stamps.end(), [this](const auto& s) { return m_shapes.stamps.count(s.first) == 0; });
+		if (missing != ruin.stamps.end()) {
+			std::cerr << "Region hooks : " << ruin.hook << " : no stamp " << missing->first << " (Resources/Worldgen/shapes.txt)\n";
+			continue;
+		}
+		// The blocks of its stamps around a site : all of them, those they stand on (their rows under the first) ; none when one is not free
+		const auto footprint = [&](int sx, int sy, Blocks& all, Blocks& feet) {
+			if (sx - Reach < m_regionX0 || sx + Reach + 1 >= m_regionX0 + m_regionSize || sy - Reach < m_regionY0 || sy + Reach + 1 >= m_regionY0 + m_regionSize) {
+				return false;
+			}
+			for (const auto& [name, offset] : ruin.stamps) {
+				const auto& shape = m_shapes.stamps.at(name);
+				for (auto r = 0; r < shape.h; r++) {
+					for (auto c = 0; c < shape.w; c++) {
+						if (!shape.at(c, r)) {
+							continue;
+						}
+						const auto x = sx + offset.first + c;
+						const auto y = sy + offset.second + r;
+						if (!freeCell(x, y)) {
+							return false;
+						}
+						all.insert({ x, y });
+						if (r > 0) {
+							feet.insert({ x, y });
+						}
+					}
+				}
+			}
+			return true;
+		};
+		// (Ring by ring around the block asked, on a ring the first in its order)
+		auto all = Blocks{};
+		auto feet = Blocks{};
+		auto site = std::optional<Block>{};
+		for (auto r = 0; r <= Reach && !site; r++) {
+			for (auto j = -r; j <= r && !site; j++) {
+				for (auto i = -r; i <= r && !site; i++) {
+					if (std::abs(i) != r && std::abs(j) != r) {
+						continue;
+					}
+					all.clear();
+					feet.clear();
+					if (footprint(ruin.x + i, ruin.y + j, all, feet)) {
+						site = Block{ ruin.x + i, ruin.y + j };
+					}
+				}
+			}
+		}
+		if (!site) {
+			continue;
+		}
+		const auto [sx, sy] = *site;
+		if (ruin.paving != "-") {
+			// The corners of stone : within the worn radius, the four blocks around free (or the ruin's) ; the corners of its feet
+			const auto phase = 6.283 * H01(sx, sy, m_seed + 818);
+			const auto usable = [&](int x, int y) { return all.count({ x, y }) > 0 || freeCell(x, y); };
+			const auto stone = [&](int vx, int vy) {
+				for (const auto& [fx, fy] : feet) {
+					if ((vx == fx || vx == fx + 1) && (vy == fy || vy == fy + 1)) {
+						return true;
+					}
+				}
+				const auto dx = vx - (sx + 0.5);
+				const auto dy = vy - (sy + 0.5);
+				const auto edge = ruin.radius + 0.7 * std::sin(3.0 * std::atan2(dy, dx) + phase) + 0.3 * std::sin(vx * 1.7 + vy * 2.3);
+				return std::hypot(dx, dy) < edge && usable(vx - 1, vy - 1) && usable(vx, vy - 1) && usable(vx - 1, vy) && usable(vx, vy);
+			};
+			// (All of them first : the blocks taken by the flagstones would end the plaza)
+			auto stones = Blocks{};
+			for (auto vy = sy - Reach; vy <= sy + Reach + 1; vy++) {
+				for (auto vx = sx - Reach; vx <= sx + Reach + 1; vx++) {
+					if (stone(vx, vy)) {
+						stones.insert({ vx, vy });
+					}
+				}
+			}
+			const auto at = [&stones](int vx, int vy) { return stones.count({ vx, vy }) > 0; };
+			for (auto y = sy - Reach; y <= sy + Reach; y++) {
+				for (auto x = sx - Reach; x <= sx + Reach; x++) {
+					if (feet.count({ x, y }) > 0) {
+						continue;
+					}
+					const std::array<bool, 4> corners{ at(x, y), at(x + 1, y), at(x + 1, y + 1), at(x, y + 1) };
+					if (!corners[0] && !corners[1] && !corners[2] && !corners[3]) {
+						continue;
+					}
+					auto name = std::string{};
+					for (const auto c : corners) {
+						name += c ? '1' : '0';
+					}
+					if (name == "1111") {
+						// Its mark ; the lattice here and there
+						if (ruin.mark && x == sx + ruin.mark->first && y == sy + ruin.mark->second) {
+							name = "m";
+						} else if (H01(x, y, m_seed + 819) < 0.3) {
+							name = "1111b";
+						}
+					}
+					set(Layer::Base, x, y, m_tiles.cell(K({ S(ruin.paving), S(name) }), true));
+					take(x, y);
+				}
+			}
+		}
+		for (const auto& [name, offset] : ruin.stamps) {
+			stamp(name, sx + offset.first, sy + offset.second, std::nullopt);
+		}
+	}
 }
 
 void worldgen::World::placeNature() {
@@ -1231,7 +1479,8 @@ void worldgen::World::placeRooms(const std::vector<RoomTemplate>& templates) {
 		const auto rh = static_cast<int>(rows.size());
 		const auto letter = [&rows](int x, int y) { return rows[static_cast<std::size_t>(y)][static_cast<std::size_t>(x)]; };
 
-		const auto [base, mid, walk, counter] = buildRoom(kind, rows, furniture);
+		// (A shop of a city is drawn as a house : its counter opens the market)
+		const auto [base, mid, walk, counter] = buildRoom(kind == "shop" ? "house" : kind, rows, furniture);
 		const auto at = [rw](int x, int y) { return static_cast<std::size_t>(y * rw + x); };
 		auto exits = std::vector<Block>{};
 		auto beds = std::vector<Block>{};
@@ -1285,7 +1534,8 @@ void worldgen::World::placeRooms(const std::vector<RoomTemplate>& templates) {
 				+ std::to_string(cy) + ", " + std::to_string(lx) + ", " + std::to_string(ly + 1));
 		}
 		for (const auto& [x, y] : counter) {
-			room.events.push_back(std::to_string(x + ox) + " " + std::to_string(y + oy) + " 1 Levels/nurse.miniska");
+			room.events.push_back(std::to_string(x + ox) + " " + std::to_string(y + oy) + " 1 "
+				+ (kind == "shop" ? "Levels/shop.miniska, " + std::to_string(doorX) + ", " + std::to_string(doorY) : std::string{ "Levels/nurse.miniska" }));
 		}
 		if (atelier) {
 			room.events.push_back("0 0 0 Levels/start.miniska, room, " + std::to_string(doorX) + ", " + std::to_string(doorY) + ", " + std::to_string(ox) + ", " + std::to_string(oy));

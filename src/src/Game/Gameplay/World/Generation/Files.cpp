@@ -75,7 +75,11 @@ std::unique_ptr<worldgen::Atlas> worldgen::LoadAtlas(const std::string& folder) 
 		if (!lookIndex.good() || !ska::Assets::exists(base + ".png")) {
 			throw std::runtime_error{ "worldgen : the look " + looks[i].name + " of a biome (tiles=) : no " + base + ".png and .txt (tools/worldgen/look.sh)" };
 		}
-		atlas->addLook(BiomeCount + static_cast<Look>(i), looks[i].like, ReadPng(base + ".png"), lookIndex);
+		auto painted = ReadPng(base + ".png");
+		if (looks[i].hue >= 0.0) {
+			TintImage(painted.rgb, looks[i].hue);
+		}
+		atlas->addLook(BiomeCount + static_cast<Look>(i), looks[i].like, painted, lookIndex);
 	}
 	// The structures of the packs ([Structure <name>] in biomes.ini)
 	for (const auto& [name, structure] : BiomeKinds().structures()) {
@@ -83,7 +87,7 @@ std::unique_ptr<worldgen::Atlas> worldgen::LoadAtlas(const std::string& folder) 
 		if (!ska::Assets::exists(path)) {
 			throw std::runtime_error{ "worldgen : the structure " + name + " : no " + path };
 		}
-		atlas->addStructure(name, structure.w, structure.h, ReadPng(path));
+		atlas->addStructure(structure, ReadPng(path));
 	}
 	return atlas;
 }

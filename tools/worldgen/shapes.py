@@ -30,7 +30,7 @@ def mask(img):
 
 def furniture():
     sizes = set()
-    for kind in ("house", "center", "rest"):
+    for kind in ("house", "center", "rest", "shop"):
         for _, rows in rooms.templates(kind):
             for char in "BTcPSKC":
                 for _, _, rw, rh in rooms.rects(rows, char):

@@ -241,9 +241,18 @@ void worldgen::RegionBuilder::biomeField(Infinite& world) {
 					const auto bx = std::min(W - 1, std::max(0, i + dx));
 					const auto by = std::min(H - 1, std::max(0, j + dy));
 					// (The weights of the kinds of a look summed, in the order of the kinds : the base's one each, as they were)
+					// (a kind with a tint= : its weight shared between its two looks by the noise of the corner)
 					auto look = std::array<double, MaxLooks>{};
 					for (auto k = std::size_t{ 0 }; k < K; k++) {
-						look[static_cast<std::size_t>(kinds[static_cast<Kind>(k)].drawn)] += p.m_weights[(static_cast<std::size_t>(by) * static_cast<std::size_t>(W) + static_cast<std::size_t>(bx)) * K + k];
+						const auto& kind = kinds[static_cast<Kind>(k)];
+						const auto weight = p.m_weights[(static_cast<std::size_t>(by) * static_cast<std::size_t>(W) + static_cast<std::size_t>(bx)) * K + k];
+						if (kind.drawnTo >= 0 && weight > 0.0) {
+							const auto share = TintShare(p.m_x0 + i, p.m_y0 + j);
+							look[static_cast<std::size_t>(kind.drawn)] += weight * (1.0 - share);
+							look[static_cast<std::size_t>(kind.drawnTo)] += weight * share;
+						} else {
+							look[static_cast<std::size_t>(kind.drawn)] += weight;
+						}
 					}
 					for (auto k = 0; k < MaxLooks; k++) {
 						acc[static_cast<std::size_t>(k)] += look[static_cast<std::size_t>(k)];

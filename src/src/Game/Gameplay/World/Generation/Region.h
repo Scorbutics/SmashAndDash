@@ -30,6 +30,8 @@ namespace worldgen {
 		// The door of the workshop of the start
 		void setClear(std::vector<std::pair<int, int>> blocks) { m_options.clear = std::move(blocks); }
 		void setAtelier(Block door) { m_options.atelier = door; }
+		// The ruins the hooks ask for (World::placeRemains)
+		void setRuins(std::vector<HookRuin> ruins) { m_options.ruins = std::move(ruins); }
 		// The world of the region (its tiles)
 		std::unique_ptr<World> build(const Shapes& shapes, const std::vector<RoomTemplate>& templates) const;
 

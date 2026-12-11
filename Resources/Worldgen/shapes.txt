@@ -20,6 +20,11 @@ stamp house_roofr_meadow 4 4 ####/####/####/####
 stamp house_roofr_snow 4 4 ####/####/####/####
 stamp pillar_False 1 2 #/#
 stamp pillar_True 1 2 #/#
+stamp remain_arch 3 2 ###/#.#
+stamp remain_basin 2 2 ##/##
+stamp remain_column_False 1 2 #/#
+stamp remain_column_True 1 2 #/#
+stamp remain_shrine 3 2 ###/###
 stamp tent_roofb 2 2 ##/##
 stamp tent_roofg 2 2 ##/##
 stamp tent_roofo 2 2 ##/##

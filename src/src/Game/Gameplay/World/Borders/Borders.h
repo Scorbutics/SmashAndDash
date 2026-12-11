@@ -3,6 +3,9 @@
 #include <array>
 #include <cstdint>
 #include <iosfwd>
+#include <map>
+#include <memory>
+#include <mutex>
 #include <functional>
 #include <optional>
 #include <string>
@@ -173,6 +176,10 @@ namespace borders {
 		// The seasons a region (of worldgen::Region blocks a side) never has by nature, a bit each, until a season is chosen there : the
 		// water of a moat, the summer and the winter ; a kind of moat, its season
 		int moatSeasons(int rx, int ry) const;
+		// The middle of a land : its block deepest in it (farthest from its edges, on a grid of MiddleStep blocks ; none : not there). The
+		// capital of a land is the village nearest it (worldgen::Infinite::setLandMiddles)
+		static constexpr int MiddleStep = 16;
+		std::optional<worldgen::Block> middleOf(Land land) const;
 		// How far from the start the places reach (blocks : the ring, the islands and their moats)
 		int reach() const;
 		// (The ring of the lands and its islands, without the outer rings)
@@ -244,6 +251,12 @@ namespace borders {
 		std::vector<bool> m_moatSector;
 		bool m_ringMoats = false;
 		std::vector<Near> m_villages;
+		// (The middles of the lands, found once : middleOf)
+		struct Middles {
+			std::once_flag once;
+			std::map<int, worldgen::Block> blocks;
+		};
+		std::shared_ptr<Middles> m_middles = std::make_shared<Middles>();
 	};
 
 	// The first village (by the order of the generator, nearest to the middle of the world first) whose borders are good, from the

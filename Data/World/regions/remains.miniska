@@ -1,0 +1,96 @@
+# The remains of an older people in the Marées (SCRIPTING.md "The hooks of the regions") : ruins of pearl stone on the plain grass of the
+# land (a fin arch, a fallen shrine, a dry basin, a ring of columns), each on the plaza of its flagstones (the paving "ancient" : its tiles by
+# their corners, tools/render3d/scenes/ancient.js). Asked once a region by the generator of the world : a pure function of what it is told.
+
+# The biomes of the Marées (Data/World/biomes.ini)
+KINDS = ["meadow_marees", "autumn_marees", "desert_marees"]
+# The chance of a ruin in a chunk of them (per thousand)
+CHANCE = 350
+
+# Dice : 0 .. 999, the same for the same numbers
+dice = function(a: int, b: int, seed: int, salt: int) : int do
+	h = ((a % 65536 + 65536) % 65536) * 7919 + ((b % 65536 + 65536) % 65536) * 104729 + ((seed % 1000003 + 1000003) % 1000003) * 31 + salt * 6151
+	h = h % 2147483647
+	h = (h * 48271) % 2147483647
+	h = (h * 48271) % 2147483647
+	return h % 1000
+end
+
+# A chunk of the Marées whose neighbours in the region are too (its ruin's plaza all in the land's look)
+inland = function(kinds: string[], i: int, j: int) : bool do
+	if !KINDS.contains(kinds[j * 8 + i])
+		return false
+	end
+	ok = true
+	if i > 0 && !KINDS.contains(kinds[j * 8 + i - 1])
+		ok = false
+	end
+	if i < 7 && !KINDS.contains(kinds[j * 8 + i + 1])
+		ok = false
+	end
+	if j > 0 && !KINDS.contains(kinds[(j - 1) * 8 + i])
+		ok = false
+	end
+	if j < 7 && !KINDS.contains(kinds[(j + 1) * 8 + i])
+		ok = false
+	end
+	return ok
+end
+
+# The ruin of a site : its stamps around its block, the medallion of its plaza
+ruin = function(x: int, y: int, seed: int) : string do
+	pick = dice(x, y, seed, 4)
+	radius = 34 + dice(x, y, seed, 5) * 16 / 1000
+	head = "ruin paving=ancient radius=" + ((radius / 10): string) + "." + ((radius % 10): string)
+	if pick < 300
+		return head + " mark=0,1 remain_arch@-1,-1"
+	end
+	if pick < 550
+		return head + " mark=0,1 remain_shrine@-1,-1"
+	end
+	if pick < 800
+		return head + " mark=0,1 remain_basin@-1,-1"
+	end
+	# A ring of columns, some fallen, the medallion in its middle
+	out = head + " mark=0,0"
+	spots = [-2, -2, 2, -2, -2, 1, 2, 1]
+	count = 0
+	for(k = 0
+	k < 4
+	k = k + 1) do
+		dx = spots[k * 2]
+		dy = spots[k * 2 + 1]
+		if dice(x + dx, y + dy, seed, 6) < 800
+			fallen = "False"
+			if dice(x + dx, y + dy, seed, 7) < 500
+				fallen = "True"
+			end
+			out = out + " remain_column_" + fallen + "@" + (dx: string) + "," + (dy: string)
+			count = count + 1
+		end
+	end
+	if count == 0
+		out = out + " remain_column_False@-2,-2"
+	end
+	return out
+end
+
+place = function(rx: int, ry: int, seed: int, land: string, kinds: string[]): string[] do
+	out = []: string
+	for(j = 0
+	j < 8
+	j = j + 1) do
+		for(i = 0
+		i < 8
+		i = i + 1) do
+			cx = rx * 8 + i
+			cy = ry * 8 + j
+			if inland(kinds, i, j) && dice(cx, cy, seed, 1) < CHANCE
+				x = i * 40 + 8 + dice(cx, cy, seed, 2) * 24 / 1000
+				y = j * 40 + 8 + dice(cx, cy, seed, 3) * 24 / 1000
+				out = out + ((x: string) + " " + (y: string) + " " + ruin(rx * 320 + x, ry * 320 + y, seed))
+			end
+		end
+	end
+	return out
+end

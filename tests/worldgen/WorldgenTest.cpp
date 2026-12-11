@@ -16,6 +16,7 @@
 #include "Game/Gameplay/World/Generation/Infinite.h"
 #include "Game/Gameplay/World/Generation/Layers.h"
 #include "Game/Gameplay/World/Generation/Region.h"
+#include "Game/Gameplay/World/Hooks/ScriptHooks.h"
 
 namespace {
 	const char* const FiniteFile = "tests/worldgen/golden.txt";
@@ -52,6 +53,8 @@ namespace {
 }
 
 int main(int argc, char** argv) {
+	// (The villages and the cities : planned by their scripts, Data/World/villages, Data/World/cities)
+	worldgen::UseScriptPlans();
 	if (argc == 2 && std::strcmp(argv[1], "--write") == 0) {
 		const auto finite = Write(FiniteFile, goldens::Finite());
 		return Write(InfiniteFile, goldens::Infinite()) && finite ? 0 : 1;

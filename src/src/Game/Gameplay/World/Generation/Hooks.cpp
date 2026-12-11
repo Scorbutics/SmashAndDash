@@ -1,4 +1,5 @@
 #include "Hooks.h"
+#include <cstdlib>
 #include <sstream>
 #include <stdexcept>
 
@@ -22,17 +23,63 @@ worldgen::HookPlace worldgen::ParseHookPlace(const std::string& hook, const std:
 	if (!(in >> place.x >> place.y >> place.need)) {
 		throw std::runtime_error{ hook + " : \"" + text + "\" is not \"<x> <y> <need> <event>\"" };
 	}
-	if (place.need != "free" && place.need != "open") {
-		throw std::runtime_error{ hook + " : \"" + text + "\" : the need is free or open, not " + place.need };
+	if (place.need != "free" && place.need != "open" && place.need != "ruin") {
+		throw std::runtime_error{ hook + " : \"" + text + "\" : the need is free, open or ruin, not " + place.need };
 	}
 	if (place.x < 0 || place.y < 0 || place.x >= regionSize || place.y >= regionSize) {
 		throw std::runtime_error{ hook + " : \"" + text + "\" : the block is in the region, 0 .. " + std::to_string(regionSize - 1) };
+	}
+	if (place.need == "ruin") {
+		const auto wrong = [&](const std::string& why) { return std::runtime_error{ hook + " : \"" + text + "\" : " + why }; };
+		// "<dx>,<dy>" within the reach of a ruin
+		const auto offset = [&](const std::string& word) {
+			auto at = std::istringstream{ word };
+			auto dx = 0, dy = 0;
+			auto comma = ' ';
+			if (!(at >> dx >> comma >> dy) || comma != ',' || !(at >> std::ws).eof() || std::abs(dx) > RuinReach || std::abs(dy) > RuinReach) {
+				throw wrong("\"" + word + "\" is not <dx>,<dy> within " + std::to_string(RuinReach));
+			}
+			return std::pair{ dx, dy };
+		};
+		auto ruin = HookRuin{};
+		ruin.hook = hook;
+		ruin.x = place.x;
+		ruin.y = place.y;
+		for (auto word = std::string{}; in >> word;) {
+			if (word.rfind("paving=", 0) == 0) {
+				ruin.paving = word.substr(7);
+				if (ruin.paving != "-" && !PavingDrawn(ruin.paving)) {
+					throw wrong("no paving " + ruin.paving + " (ancient, mosaic, slab, cobble, pebble, or - : none)");
+				}
+			} else if (word.rfind("radius=", 0) == 0) {
+				auto value = std::istringstream{ word.substr(7) };
+				if (!(value >> ruin.radius) || !(value >> std::ws).eof() || ruin.radius < 0. || ruin.radius > RuinReach - 2) {
+					throw wrong("the radius is 0 .. " + std::to_string(RuinReach - 2));
+				}
+			} else if (word.rfind("mark=", 0) == 0) {
+				ruin.mark = offset(word.substr(5));
+			} else if (const auto a = word.find('@'); a != std::string::npos && a > 0) {
+				ruin.stamps.emplace_back(word.substr(0, a), offset(word.substr(a + 1)));
+			} else {
+				throw wrong("\"" + word + "\" is not paving=, radius=, mark= nor <stamp>@<dx>,<dy>");
+			}
+		}
+		if (ruin.paving.empty() || ruin.stamps.empty()) {
+			throw wrong("a ruin has its paving= and a stamp at least");
+		}
+		place.ruin = ruin;
+		return place;
 	}
 	std::getline(in >> std::ws, place.line);
 	if (place.line.find(".miniska") == std::string::npos) {
 		throw std::runtime_error{ hook + " : \"" + text + "\" : no event (<script>.miniska, <arguments>)" };
 	}
 	return place;
+}
+
+bool worldgen::PavingDrawn(const std::string& paving) {
+	// (tools/render3d scenes/ancient.js PAVINGS)
+	return paving == "ancient" || paving == "mosaic" || paving == "slab" || paving == "cobble" || paving == "pebble";
 }
 
 std::string worldgen::HookEvent(const std::string& line, const int x, const int y, const int zone, const int land) {

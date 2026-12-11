@@ -1,0 +1,527 @@
+# The old ports of the Marées (SCRIPTING.md "The villages" ; biomes.ini village=port) : small villages of fishers on the shore (site : where
+# they stand), turned to the sea. A boardwalk along
+# the shore of planks (above its beach, 9 blocks short of the water at least : the village levels the ground 8 blocks around what it marks), a way down
+# to it from the plaza, a street across the plaza, another behind it ; the round huts on stilts between them (the big one their healing centre : biomes.ini center=), their doors
+# onto the streets, none past the boardwalk nor on the sand ; a jetty out to the sea, 1 or 2 huts on stilts on its platform (decks : the
+# sea under them) ; racks of fish drying by the boardwalk, on its side of the sea ; its own dressing
+# (not the game's) : boats on the sand, nets, a fire pit, barrels, palms. No sea within 50 blocks : the same, as if
+# the sea were south. The design : tools/render3d/scenes/proposal_marees.js port=1.
+Village = import "bind:world.village"
+Math = import "bind:std.native.math"
+
+# Where a port stands (asked for blocks of its cell, the best kept) : on the shore, its water 10 to 20 blocks away along one of the eight
+# ways, the best about 13 (room for its boardwalk above the beach) ; never inland
+site = function(x: int, y: int, land: string) : int do
+	if Village.ground(x, y) != "land"
+		return -1
+	end
+	wayX = [1, -1, 0, 0, 1, 1, -1, -1]
+	wayY = [0, 0, 1, -1, 1, -1, 1, -1]
+	nearest = 99
+	wayX | (wx, w) do
+		wy = wayY[w]
+		t = 3
+		while t <= 20 && t < nearest do
+			g = Village.ground(x + wx * t, y + wy * t)
+			if g == "water" || g == "deep"
+				nearest = t
+			end
+			t = t + 1
+		end
+	end
+	if nearest < 10 || nearest > 20
+		return -1
+	end
+	return 1000 - Math.abs(nearest - 13) * 60
+end
+
+plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
+	Village.start(cx, cy)
+	# The dice, one after the other
+	count = 0
+	roll = function() : int do
+		count = count + 1
+		return Village.dice(count, 0, 1)
+	end
+	between = function(low: int, high: int) : int do
+		return low + roll() * (high - low + 1) / 1000
+	end
+
+	# The sea : the nearest water along the eight ways (within 60 blocks, 44 steps across), its shore where the sand before it starts (not the
+	# patches of sand inland : the sand touching that water) ; the boardwalk 2 blocks short of the shore, 9 short of the water at least. Across,
+	# the port turns north or south (the doors of the huts open south) : its distances the steps along that way
+	wayX = [1, -1, 0, 0, 1, 1, -1, -1]
+	wayY = [0, 0, 1, -1, 1, -1, 1, -1]
+	turnTo = [0, 1, 2, 3, 2, 3, 2, 3]
+	dirX = [1, -1, 0, 0]
+	dirY = [0, 0, 1, -1]
+	best = -1
+	nearest = 99999
+	water = 99
+	beach = 99
+	wayX | (wx, w) do
+		wy = wayY[w]
+		far = 60
+		step = 100
+		if wx != 0 && wy != 0
+			far = 44
+			step = 141
+		end
+		found = 0
+		t = 3
+		while t <= far && found == 0 do
+			g = Village.ground(cx + wx * t, cy + wy * t)
+			if g == "water" || g == "deep"
+				found = t
+			else
+				t = t + 1
+			end
+		end
+		if found > 0 && found * step < nearest
+			nearest = found * step
+			water = found
+			best = turnTo[w]
+			beach = found
+			while beach > 3 && Village.ground(cx + wx * (beach - 1), cy + wy * (beach - 1)) == "sand" do
+				beach = beach - 1
+			end
+		end
+	end
+	sx = 0
+	sy = 1
+	offset = 12
+	if best >= 0
+		sx = dirX[best]
+		sy = dirY[best]
+		offset = Math.max(3, Math.min(18, Math.min(beach - 2, water - 9)))
+	end
+	# (Along the shore)
+	ax = Math.abs(sy)
+	ay = Math.abs(sx)
+
+	# The plaza : a rough disc
+	for(y = cy - 3
+	y < cy + 4
+	y = y + 1) do
+		for(x = cx - 3
+		x < cx + 4
+		x = x + 1) do
+			if Math.sqrt((((x - cx) * (x - cx) + (y - cy) * (y - cy)): float)) < 2.2 + (roll(): float) * 0.0013
+				Village.mark(x, y, 1, 1, "road")
+			end
+		end
+	end
+	# The decks : planks (pieces of a ground : tide_deck, tide_deck_b in a checker), not levelled (the sea stays under them) ; on a road
+	# (the boardwalk) its planks instead of its paving
+	sea = function(x: int, y: int) : bool do
+		g = Village.ground(x, y)
+		return g == "water" || g == "deep"
+	end
+	deckAt = function(x: int, y: int) do
+		if Village.has(x, y, "deck") == false
+			if (x + y) % 2 == 0
+				Village.piece("tide_deck", x, y)
+			else
+				Village.piece("tide_deck_b", x, y)
+			end
+			Village.mark(x, y, 1, 1, "deck")
+		end
+	end
+
+	# The boardwalk : 2 blocks wide along the shore, its second lane on the side of the land, of planks
+	bx = cx + sx * offset
+	by = cy + sy * offset
+	half = between(10, 15)
+	for(k = -half
+	k <= half
+	k = k + 1) do
+		Village.mark(bx + ax * k, by + ay * k, 1, 1, "road")
+		Village.mark(bx + ax * k - sx, by + ay * k - sy, 1, 1, "road")
+		deckAt(bx + ax * k, by + ay * k)
+		deckAt(bx + ax * k - sx, by + ay * k - sy)
+	end
+	# The way from the plaza down to it, 2 blocks wide
+	for(k = 0
+	k <= offset
+	k = k + 1) do
+		Village.mark(cx + sx * k, cy + sy * k, 1, 1, "road")
+		Village.mark(cx + sx * k + ax, cy + sy * k + ay, 1, 1, "road")
+	end
+	# The street across the plaza, along the boardwalk
+	street = between(6, 10)
+	for(k = -street
+	k <= street
+	k = k + 1) do
+		Village.mark(cx + ax * k, cy + ay * k, 1, 1, "road")
+		Village.mark(cx + ax * k - sx, cy + ay * k - sy, 1, 1, "road")
+	end
+
+	# The back street, 7 blocks inland of the plaza, along it ; the way from the plaza to it
+	backX = cx - sx * 7
+	backY = cy - sy * 7
+	for(k = 0
+	k <= 7
+	k = k + 1) do
+		Village.mark(cx - sx * k, cy - sy * k, 1, 1, "road")
+		Village.mark(cx - sx * k + ax, cy - sy * k + ay, 1, 1, "road")
+	end
+	for(k = -street + 2
+	k <= street - 2
+	k = k + 1) do
+		Village.mark(backX + ax * k, backY + ay * k, 1, 1, "road")
+		Village.mark(backX + ax * k + sx, backY + ay * k + sy, 1, 1, "road")
+	end
+
+	# The buildings to place : the healing centre first (its biome's, else the game's), then the huts (its biome's structures by their weights)
+	roofs = Village.roofs()
+	names = []: string
+	kinds = []: string
+	colours = []: string
+	center = Village.center()
+	if center == ""
+		center = "center"
+	end
+	names = names + center
+	kinds = kinds + "center"
+	colours = colours + ""
+	structures = Village.buildings()
+	weights = Village.weights()
+	total = 0
+	weights | (weight) do
+		total = total + weight
+	end
+	houses = between(2, 4)
+	if first
+		houses = between(4, 6)
+	end
+	for(i = 0
+	i < houses
+	i = i + 1) do
+		chosen = "house"
+		if total > 0
+			pick = roll() * total / 1000
+			found = false
+			structures | (name, w) do
+				if found == false
+					if pick < weights[w]
+						chosen = name
+						found = true
+					else
+						pick = pick - weights[w]
+					end
+				end
+			end
+		end
+		names = names + chosen
+		kinds = kinds + "house"
+		if chosen == "house" && roofs.size() > 0
+			colours = colours + roofs[roll() * roofs.size() / 1000]
+		else
+			colours = colours + ""
+		end
+	end
+
+	# The spots along the streets : north of a street (a door onto it), west or east of a street going north, in an order of the dice
+	road = Village.blocks("road")
+	spotX = []: int
+	spotY = []: int
+	spotSide = []: int
+	spotKey = []: int
+	addSpot = function(rx: int, ry: int, side: int) do
+		spotX = spotX + rx
+		spotY = spotY + ry
+		spotSide = spotSide + side
+		spotKey = spotKey + (Village.dice(rx * 3 + side, ry, 17) * 4 + side)
+	end
+	for(r = 0
+	r < road.size()
+	r = r + 2) do
+		rx = road[r]
+		ry = road[r + 1]
+		above = Village.has(rx, ry - 1, "road")
+		if above == false
+			addSpot(rx, ry, 0)
+		end
+		if above && Village.has(rx - 1, ry, "road") == false
+			addSpot(rx, ry, 1)
+		end
+		if above && Village.has(rx + 1, ry, "road") == false
+			addSpot(rx, ry, 2)
+		end
+	end
+	spots = Village.order(spotKey)
+
+	# A block on the side of the land of the boardwalk, on the land
+	inland = function(x: int, y: int) : bool do
+		return (x - cx) * sx + (y - cy) * sy < offset - 1 && Village.ground(x, y) == "land"
+	end
+	# Each building at the first spot it fits : set back from the street (0 to 2 blocks), a short path to its door, a block free around it, all
+	# of it on the side of the land, on the land
+	placedX = []: int
+	placedY = []: int
+	placedW = []: int
+	placedH = []: int
+	names | (name, b) do
+		size = Village.structure(name)
+		bw = size[0]
+		bh = size[1]
+		door = size[2]
+		placed = false
+		spots | (spot) do
+			if placed == false
+				rx = spotX[spot]
+				ry = spotY[spot]
+				gap = between(0, 2)
+				# (the path : x0 y0 w h)
+				x0 = rx + 2 + gap
+				y0 = ry - bh
+				pathX = rx + 1
+				pathY = ry
+				pathW = x0 + door - rx
+				pathH = 1
+				if spotSide[spot] == 0
+					x0 = rx - door
+					y0 = ry - gap - bh
+					pathX = rx
+					pathY = ry - gap
+					pathW = 1
+					pathH = gap
+				else if spotSide[spot] == 1
+					x0 = rx - 1 - gap - bw
+					pathX = x0 + door
+					pathW = rx - pathX
+				end
+				pathW = Math.max(0, pathW)
+				across = pathW > 0 && pathH > 0 && pathX < x0 + bw + 1 && x0 - 1 < pathX + pathW && pathY < y0 + bh && y0 < pathY + pathH
+				ok = across == false && x0 - 1 >= cx - 31 && x0 + bw + 1 <= cx + 31 && y0 - 1 >= cy - 31 && y0 + bh + 1 <= cy + 31
+				ok = ok && inland(x0, y0) && inland(x0 + bw - 1, y0) && inland(x0, y0 + bh - 1) && inland(x0 + bw - 1, y0 + bh - 1)
+				ok = ok && Village.any(x0 - 1, y0, bw + 2, bh, "road") == false && Village.any(x0 - 1, y0, bw + 2, bh, "footprint") == false
+				ok = ok && Village.any(pathX, pathY, pathW, pathH, "footprint") == false
+				if ok
+					Village.building(name, kinds[b], colours[b], x0, y0)
+					Village.mark(x0 - 1, y0 - 1, bw + 2, bh + 1, "footprint")
+					Village.mark(pathX, pathY, pathW, pathH, "road")
+					placedX = placedX + x0
+					placedY = placedY + y0
+					placedW = placedW + bw
+					placedH = placedH + bh
+					placed = true
+				end
+			end
+		end
+	end
+
+	# The jetty : 2 blocks wide from the boardwalk out to the sea, over the beach then 2 to 4 blocks over the water, its platform at its end
+	# (the deep sea or the shallows under it, nothing of the land) and on it 1 or 2 huts on stilts, the deck around them (a row above, 2 on
+	# each side, 2 in front of their doors) ; the decks are not levelled (the sea stays under them) ; none where no platform fits
+	if best >= 0
+		stilts = between(1, 2)
+		platW = 3 + stilts * 5 - 1
+		platH = 8
+		tries = 0
+		built = false
+		while built == false && tries < 8 do
+			k = between(-half + 2, half - 3)
+			# (where the water starts, along the jetty)
+			wet = 0
+			t = 1
+			while wet == 0 && t <= 24 do
+				if sea(bx + ax * k + sx * t, by + ay * k + sy * t) && sea(bx + ax * (k + 1) + sx * t, by + ay * (k + 1) + sy * t)
+					wet = t
+				end
+				t = t + 1
+			end
+			reach = wet + between(2, 4)
+			ex = bx + ax * k + sx * reach
+			ey = by + ay * k + sy * reach
+			px = ex - platW / 2 + 1
+			py = ey + 1
+			if sy < 0
+				py = ey - platH
+			else if sx > 0
+				px = ex + 1
+				py = ey - platH / 2 + 1
+			else if sx < 0
+				px = ex - platW
+				py = ey - platH / 2 + 1
+			end
+			fits = wet > 0 && px - 1 >= cx - 31 && px + platW + 1 <= cx + 31 && py - 1 >= cy - 31 && py + platH + 1 <= cy + 31
+			for(j = 0
+			j < platH && fits
+			j = j + 1) do
+				for(i = 0
+				i < platW && fits
+				i = i + 1) do
+					fits = sea(px + i, py + j)
+				end
+			end
+			for(u = 1
+			u <= reach && fits
+			u = u + 1) do
+				fits = Village.any(bx + ax * k + sx * u, by + ay * k + sy * u, 1 + ax, 1 + ay, "road") == false
+				fits = fits && Village.any(bx + ax * k + sx * u, by + ay * k + sy * u, 1 + ax, 1 + ay, "footprint") == false
+			end
+			if fits
+				for(u = 1
+				u <= reach
+				u = u + 1) do
+					deckAt(bx + ax * k + sx * u, by + ay * k + sy * u)
+					deckAt(bx + ax * (k + 1) + sx * u, by + ay * (k + 1) + sy * u)
+				end
+				for(j = 0
+				j < platH
+				j = j + 1) do
+					for(i = 0
+					i < platW
+					i = i + 1) do
+						deckAt(px + i, py + j)
+					end
+				end
+				for(h = 0
+				h < stilts
+				h = h + 1) do
+					Village.building("tide_hut", "house", "", px + 2 + h * 5, py + 1)
+				end
+				built = true
+			end
+			tries = tries + 1
+		end
+	end
+
+	# Racks of fish drying by the boardwalk, on its side of the sea, on the land above the beach : a few
+	dry = function(x: int, y: int) : bool do
+		return Village.ground(x, y) == "land"
+	end
+	outX = 0
+	if sx > 0
+		outX = 2
+	else if sx < 0
+		outX = -3
+	end
+	outY = 0
+	if sy > 0
+		outY = 2
+	else if sy < 0
+		outY = -3
+	end
+	racks = between(1, 3)
+	attempt = 0
+	while racks > 0 && attempt < 40 do
+		k = between(-half + 1, half - 2)
+		px = bx + ax * k + outX
+		py = by + ay * k + outY
+		free = Village.any(px - 1, py - 1, 4, 4, "road") == false && Village.any(px - 1, py - 1, 4, 4, "footprint") == false
+		free = free && Village.any(px - 1, py - 1, 4, 4, "deck") == false
+		free = free && dry(px, py) && dry(px + 1, py) && dry(px, py + 1) && dry(px + 1, py + 1)
+		if free
+			Village.piece("tide_rack", px, py)
+			Village.mark(px, py, 2, 2, "footprint")
+			racks = racks - 1
+		end
+		attempt = attempt + 1
+	end
+
+	# Its own dressing, not the game's (no lamps, no benches, no fountain) : pieces of the design
+	Village.dress(false)
+	# A piece where it fits : nothing marked in it nor around it, its blocks of the ground asked (land, sand) ; marked (its blocks taken), or
+	# not (on the beach : the ground there is not levelled ; the pieces put there kept apart by themselves)
+	looseX = []: int
+	looseY = []: int
+	looseW = []: int
+	looseH = []: int
+	put = function(name: string, w: int, h: int, x: int, y: int, ground: string, mark: bool) : bool do
+		if x - 1 < cx - 31 || x + w + 1 > cx + 31 || y - 1 < cy - 31 || y + h + 1 > cy + 31
+			return false
+		end
+		fits = Village.any(x - 1, y - 1, w + 2, h + 2, "road") == false && Village.any(x - 1, y - 1, w + 2, h + 2, "footprint") == false
+		fits = fits && Village.any(x, y, w, h, "yard") == false && Village.any(x - 1, y - 1, w + 2, h + 2, "deck") == false
+		for(j = 0
+		j < h && fits
+		j = j + 1) do
+			for(i = 0
+			i < w && fits
+			i = i + 1) do
+				fits = Village.ground(x + i, y + j) == ground
+			end
+		end
+		looseX | (lx, l) do
+			if fits && x - 1 < lx + looseW[l] && lx - 1 < x + w && y - 1 < looseY[l] + looseH[l] && looseY[l] - 1 < y + h
+				fits = false
+			end
+		end
+		if fits
+			Village.piece(name, x, y)
+			if mark
+				Village.mark(x, y, w, h, "footprint")
+			else
+				looseX = looseX + x
+				looseY = looseY + y
+				looseW = looseW + w
+				looseH = looseH + h
+			end
+		end
+		return fits
+	end
+	# Boats drawn up on the sand, 7 blocks past the boardwalk at least (its levelling reaches 7)
+	if best >= 0
+		boats = between(1, 3)
+		attempt = 0
+		while boats > 0 && attempt < 40 do
+			k = between(-half, half)
+			d = between(7, 14)
+			if put("tide_boat", 3, 2, bx + ax * k + sx * d - 1, by + ay * k + sy * d, "sand", false)
+				boats = boats - 1
+			end
+			attempt = attempt + 1
+		end
+	end
+	# Nets drying beside the boardwalk, on its side of the sea
+	nets = between(0, 2)
+	attempt = 0
+	while nets > 0 && attempt < 30 do
+		k = between(-half + 1, half - 2)
+		if put("tide_nets", 2, 2, bx + ax * k + outX, by + ay * k + outY, "land", true)
+			nets = nets - 1
+		end
+		attempt = attempt + 1
+	end
+	# A fire pit near the plaza
+	attempt = 0
+	while attempt < 30 do
+		if put("tide_fire", 3, 2, cx + between(-9, 6), cy + between(-8, 6), "land", true)
+			attempt = 30
+		end
+		attempt = attempt + 1
+	end
+	# Barrels beside some of the huts, against their front row
+	placedX | (hx, h) do
+		if roll() < 500
+			side = hx + placedW[h]
+			if roll() < 500
+				side = hx - 1
+			end
+			put("tide_barrels", 1, 2, side, placedY[h] + placedH[h] - 2, "land", true)
+		end
+	end
+	# Palms : around the huts and along the boardwalk, on the land
+	palms = between(4, 8)
+	attempt = 0
+	while palms > 0 && attempt < 80 do
+		if put("tide_palm", 3, 4, cx + between(-24, 21), cy + between(-24, 20), "land", true)
+			palms = palms - 1
+		end
+		attempt = attempt + 1
+	end
+
+	# Yards : sand in front of the huts
+	placedX | (hx, h) do
+		front = placedY[h] + placedH[h]
+		for(x = hx
+		x < hx + placedW[h]
+		x = x + 1) do
+			if Village.has(x, front, "road") == false && Village.has(x, front, "footprint") == false
+				Village.mark(x, front, 1, 1, "yard")
+			end
+		end
+	end
+end

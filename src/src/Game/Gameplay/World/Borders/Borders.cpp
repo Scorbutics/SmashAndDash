@@ -8,6 +8,7 @@
 #include <map>
 #include <set>
 #include <tuple>
+#include <unordered_map>
 #include "../Generation/Noise.h"
 #include "Base/IO/Assets.h"
 
@@ -61,6 +62,42 @@ namespace {
 	bool Dry(worldgen::Infinite& world, const int x, const int y) {
 		return world.ocean(x, y) == worldgen::Sea::None && world.height(x, y) >= 0.40;
 	}
+
+	// The share of dry land of a disc, sampled on a lattice of the world (Sample blocks) : the same samples for every disc, every shape and
+	// every start tried, kept while borders::Fit tries them (FitScope). Dry without the villages, which level the ground around them and
+	// change with the start : its answer the same whatever start asked first
+	struct DryLattice {
+		std::unordered_map<std::int64_t, bool> dry;
+	};
+	thread_local DryLattice* Lattice = nullptr;
+
+	bool DryBare(worldgen::Infinite& world, const int x, const int y) {
+		const auto land = world.continent(x, y);
+		const auto h = world.landHeight(x, y);
+		return land > 0.6 ? h >= 0.40 : h >= 0.415 || (h >= 0.40 && land >= 0.3);
+	}
+
+	bool DryOnLattice(worldgen::Infinite& world, const int gx, const int gy) {
+		if (Lattice == nullptr) {
+			return DryBare(world, gx * Sample, gy * Sample);
+		}
+		const auto key = (static_cast<std::int64_t>(gx) << 32) ^ static_cast<std::int64_t>(static_cast<std::uint32_t>(gy));
+		if (const auto found = Lattice->dry.find(key); found != Lattice->dry.end()) {
+			return found->second;
+		}
+		const auto dry = DryBare(world, gx * Sample, gy * Sample);
+		Lattice->dry.emplace(key, dry);
+		return dry;
+	}
+
+	struct FitScope {
+		DryLattice lattice;
+		DryLattice* before;
+		FitScope() : before{ Lattice } { Lattice = &lattice; }
+		~FitScope() { Lattice = before; }
+		FitScope(const FitScope&) = delete;
+		FitScope& operator=(const FitScope&) = delete;
+	};
 }
 
 namespace {
@@ -580,6 +617,63 @@ int borders::Borders::moatSeasons(const int rx, const int ry) const {
 	return seasons;
 }
 
+std::optional<worldgen::Block> borders::Borders::middleOf(const Land land) const {
+	std::call_once(m_middles->once, [this] {
+		// The land of each point of a grid around the start, how far each is from a point of another (4 neighbours) : the farthest of each land
+		const auto r = reach() + MiddleStep;
+		const auto n = 2 * (r / MiddleStep) + 1;
+		const auto x0 = m_plan.start.first - (n / 2) * MiddleStep, y0 = m_plan.start.second - (n / 2) * MiddleStep;
+		const auto size = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
+		auto lands = std::vector<int>(size);
+		for (auto j = 0; j < n; j++) {
+			for (auto i = 0; i < n; i++) {
+				lands[static_cast<std::size_t>(j * n + i)] = static_cast<int>(landAt(x0 + i * MiddleStep, y0 + j * MiddleStep));
+			}
+		}
+		auto depth = std::vector<int>(size, -1);
+		auto front = std::vector<int>{};
+		for (auto j = 0; j < n; j++) {
+			for (auto i = 0; i < n; i++) {
+				const auto k = j * n + i;
+				auto edge = i == 0 || j == 0 || i == n - 1 || j == n - 1;
+				for (const auto& [di, dj] : { std::pair<int, int>{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) {
+					const auto a = i + di, b = j + dj;
+					edge = edge || (a >= 0 && b >= 0 && a < n && b < n && lands[static_cast<std::size_t>(b * n + a)] != lands[static_cast<std::size_t>(k)]);
+				}
+				if (edge) {
+					depth[static_cast<std::size_t>(k)] = 0;
+					front.push_back(k);
+				}
+			}
+		}
+		for (auto f = std::size_t{ 0 }; f < front.size(); f++) {
+			const auto k = front[f];
+			const auto i = k % n, j = k / n;
+			for (const auto& [di, dj] : { std::pair<int, int>{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) {
+				const auto a = i + di, b = j + dj;
+				const auto o = b * n + a;
+				if (a >= 0 && b >= 0 && a < n && b < n && depth[static_cast<std::size_t>(o)] < 0) {
+					depth[static_cast<std::size_t>(o)] = depth[static_cast<std::size_t>(k)] + 1;
+					front.push_back(o);
+				}
+			}
+		}
+		auto best = std::map<int, int>{};
+		for (auto k = 0; k < n * n; k++) {
+			const auto l = lands[static_cast<std::size_t>(k)];
+			const auto found = best.find(l);
+			if (found == best.end() || depth[static_cast<std::size_t>(k)] > depth[static_cast<std::size_t>(found->second)]) {
+				best[l] = k;
+			}
+		}
+		for (const auto& [l, k] : best) {
+			m_middles->blocks[l] = { x0 + (k % n) * MiddleStep, y0 + (k / n) * MiddleStep };
+		}
+	});
+	const auto found = m_middles->blocks.find(static_cast<int>(land));
+	return found == m_middles->blocks.end() ? std::nullopt : std::optional<worldgen::Block>{ found->second };
+}
+
 int borders::Borders::reach() const {
 	return std::max(innerReach(), ringsReach());
 }
@@ -957,18 +1051,8 @@ int borders::Borders::placeIsles(worldgen::Infinite& world) {
 				if (!fits) {
 					continue;
 				}
-				// Its land dry ; the villages in it or away from its moat
-				auto dry = 0, all = 0;
+				// A village well inside it (a village near the moat does not grow : worldgen::Infinite::nearMoat ; one well inside it stays)
 				const auto inner = radius * 0.92;
-				for (auto y = -radius; y <= radius; y += Sample) {
-					for (auto x = -radius; x <= radius; x += Sample) {
-						if (x * x + y * y < inner * inner) {
-							all++;
-							dry += Dry(world, middle.first + x, middle.second + y) ? 1 : 0;
-						}
-					}
-				}
-				// (A village near the moat does not grow : worldgen::Infinite::nearMoat ; one well inside it stays)
 				auto inside = 0;
 				for (const auto& v : m_villages) {
 					const auto d = std::hypot(v.center.first - middle.first, v.center.second - middle.second);
@@ -976,10 +1060,21 @@ int borders::Borders::placeIsles(worldgen::Infinite& world) {
 						inside++;
 					}
 				}
-				const auto share = all == 0 ? 0 : 100 * dry / all;
 				if (inside == 0) {
 					continue;
 				}
+				// Its land dry : the samples of the lattice inside it
+				auto dry = 0, all = 0;
+				for (auto gy = worldgen::FloorDiv(middle.second - radius, Sample) + 1; gy * Sample <= middle.second + radius; gy++) {
+					for (auto gx = worldgen::FloorDiv(middle.first - radius, Sample) + 1; gx * Sample <= middle.first + radius; gx++) {
+						const auto x = static_cast<double>(gx * Sample - middle.first), y = static_cast<double>(gy * Sample - middle.second);
+						if (x * x + y * y < inner * inner) {
+							all++;
+							dry += DryOnLattice(world, gx, gy) ? 1 : 0;
+						}
+					}
+				}
+				const auto share = all == 0 ? 0 : 100 * dry / all;
 				if (share < layout.isleLand) {
 					continue;
 				}
@@ -994,6 +1089,16 @@ int borders::Borders::placeIsles(worldgen::Infinite& world) {
 					// (The coast on both of its sides, not beside the paper)
 					const auto side = (layout.ford / 2. + 8.) / edge;
 					if (!coastAt(i, f) || !coastAt(i, f - side) || !coastAt(i, f + side)) {
+						continue;
+					}
+					// (Its mouth on the land of its coast : from its water to where the road of its coast starts, not over the paper of the ring's edge)
+					auto mouth = true;
+					for (auto r = edge - 2.; r <= edge + 13. && mouth; r += 1.) {
+						const auto x = middle.first + static_cast<int>(std::lround(r * std::cos(f))), y = middle.second + static_cast<int>(std::lround(r * std::sin(f)));
+						auto ford = false;
+						mouth = moatAt(x, y, ford) >= 1. || static_cast<int>(landAt(x, y)) == want.coast;
+					}
+					if (!mouth) {
 						continue;
 					}
 					// (All of it in one region : a seed of summer dries all of it)
@@ -1201,7 +1306,11 @@ void borders::Borders::choose(worldgen::Infinite& world) {
 		m_plan.outer = t.outer;
 		m_plan.rotation = t.turn * 2. * Pi / layout.rotations;
 		m_plan.cut = bend();
-		if (!Layout().isles.empty()) {
+		// (Its islands placed when it cuts no village : else refused whatever they are, counted as not placed)
+		if (!Layout().isles.empty() && m_plan.cut > 0) {
+			m_plan.isles.clear();
+			m_plan.cut += 100;
+		} else if (!Layout().isles.empty()) {
 			m_plan.cut += placeIsles(world);
 		}
 		for (auto k = 0; k < RingCount(); k++) {
@@ -1929,6 +2038,8 @@ void borders::SetRingKeep(RingKeep keep) {
 
 std::optional<borders::Plan> borders::Fit(worldgen::Infinite& world) {
 	const auto candidates = StartCandidates(world, Tries);
+	const auto scope = FitScope{};
+	world.keepRoadCosts(true);
 	for (auto n = 0u; n < candidates.size(); n++) {
 		// (The first village is larger : the one tried is the first one)
 		world.setStart(candidates[n]);
@@ -1939,9 +2050,11 @@ std::optional<borders::Plan> borders::Fit(worldgen::Infinite& world) {
 		}
 		if (plan.refused.empty()) {
 			plan.moved = static_cast<int>(n);
+			world.keepRoadCosts(false);
 			return plan;
 		}
 	}
+	world.keepRoadCosts(false);
 	world.setStart(candidates.front());
 	return std::nullopt;
 }

@@ -1,0 +1,585 @@
+# A stepped city (SCRIPTING.md "The cities") : its terraces down from its temple at the top, a maze of streets on a grid of nodes (a spanning
+# tree from its gate and some loops), a stair where a street goes down a terrace, a promenade along the top of each terrace, plazas at some
+# nodes with a piece in their middle, a building on each plot whose door has a street below it (else a lane to the street beside it), a
+# garden now and then. A library of the scripts of the cities : Terraces = import "wd:Data/World/cities/terraces", its Style() set, then
+# Terraces.build(x, y, style) in their plan (Data/World/cities/marees.miniska). It draws with the verbs of world.city.
+City = import "bind:world.city"
+Math = import "bind:std.native.math"
+
+# The parameters of a city : its grid, its terraces, its pavings, its structures (the [Structure <name>] of biomes.ini)
+Style = function() : var do
+	return {
+		# The nodes of its grid (its streets), blocks between two of them (its plots step - 1 a side ; 5 .. 9)
+		columns = 9
+		rows = 6
+		step = 5
+		# Its terraces : the top row of nodes this high, the last row 0 (the land around) ; rows - 1 at most
+		levels = 3
+		# The pavings of its streets by level, the lowest first (the last one for the levels above), its plazas' ("" : the streets')
+		floors = ["ancient"]
+		plaza = ""
+		# Its buildings and their weights ; its healing centre, its shop (by the main plaza), its temple (the top middle, 2 x step - 1 wide
+		# at most) ; the pieces of its big plazas (1 or 3 wide, 3 high at most : the first on the main plaza) ; its small plazas
+		buildings = []: string
+		weights = []: int
+		center = ""
+		shop = ""
+		temple = ""
+		pieces = []: string
+		plazas = 3
+		# The share of the edges of the grid added to the maze (per thousand ; the streets across twice as often : the doors are on them)
+		loops = 180
+		# The share of the plots left a garden (per thousand)
+		gardens = 120
+	}
+end
+
+# (if as a value)
+pick = function(yes: bool, a: int, b: int) : int do
+	if yes
+		return a
+	end
+	return b
+end
+word = function(yes: bool, a: string, b: string) : string do
+	if yes
+		return a
+	end
+	return b
+end
+
+# The city of a style around a block (its middle)
+build = function(cx: int, cy: int, s: Style()) do
+	columns = s.columns
+	rows = s.rows
+	step = s.step
+	middle = columns / 2
+	# The dice, one after the other
+	count = 0
+	roll = function() : int do
+		count = count + 1
+		return City.dice(count, 0, 1)
+	end
+	# The level of each row of nodes : the top row s.levels high, the last 0, the rows between down by steps (rounded)
+	levels = []: int
+	for(j = 0
+	j < rows
+	j = j + 1) do
+		levels = levels + pick(rows <= 1, 0, (2 * s.levels * (rows - 1 - j) + rows - 1) / (2 * (rows - 1)))
+	end
+	gap = function(j: int) : bool do
+		return j + 1 < rows && levels[j] != levels[j + 1]
+	end
+	# The rows of the nodes : step blocks between two, two more where a terrace goes down (its cliff, the foot under it)
+	ny = [1]
+	for(j = 0
+	j + 1 < rows
+	j = j + 1) do
+		ny = ny + (ny[j] + step + pick(gap(j), 2, 0))
+	end
+	nx = function(i: int) : int do
+		return 1 + i * step
+	end
+	width = (columns - 1) * step + 3
+	height = ny[rows - 1] + 2
+	City.start(cx - width / 2, cy - height / 2, width, height)
+
+	# The level of each row of blocks : its band's ; the face of a terrace : its cliff the band above, its foot the band below
+	rowLevel = []: int
+	for(y = 0
+	y < height
+	y = y + 1) do
+		j = 0
+		while j + 1 < rows && y >= ny[j + 1] - pick(gap(j), 1, 0) do
+			j = j + 1
+		end
+		rowLevel = rowLevel + levels[j]
+		City.level(0, y, width, 1, levels[j])
+	end
+
+	# The maze : the edges of the grid of nodes (east : (i, j) - (i + 1, j), south : (i, j) - (i, j + 1)) ; forced the street along the bottom,
+	# the main axis up from the gate, the street before the temple ; a spanning tree from the gate, some loops
+	key = function(i: int, j: int, d: int) : int do
+		return (j * columns + i) * 2 + d
+	end
+	edges = []: bool
+	seen = []: bool
+	for(k = 0
+	k < columns * rows
+	k = k + 1) do
+		edges = edges + [false, false]
+		seen = seen + false
+	end
+	for(i = 0
+	i + 1 < columns
+	i = i + 1) do
+		edges[key(i, rows - 1, 0)] = true
+	end
+	for(j = 1
+	j + 1 < rows
+	j = j + 1) do
+		edges[key(middle, j, 1)] = true
+	end
+	temple = s.temple != "" && rows >= 3
+	if temple
+		edges[key(middle - 1, 1, 0)] = true
+		edges[key(middle, 1, 0)] = true
+	end
+	# (The temple stands on the node at the top of the axis : no street to it)
+	banned = function(e: int) : bool do
+		return temple && (e == key(middle, 0, 1) || e == key(middle - 1, 0, 0) || e == key(middle, 0, 0))
+	end
+	stackI = [middle]
+	stackJ = [rows - 1]
+	top = 1
+	seen[(rows - 1) * columns + middle] = true
+	di = [1, -1, 0, 0]
+	dj = [0, 0, 1, -1]
+	while top > 0 do
+		i = stackI[top - 1]
+		j = stackJ[top - 1]
+		nextA = []: int
+		nextB = []: int
+		nextE = []: int
+		for(d = 0
+		d < 4
+		d = d + 1) do
+			a = i + di[d]
+			b = j + dj[d]
+			if a >= 0 && b >= 0 && a < columns && b < rows && seen[b * columns + a] == false
+				e = pick(di[d] != 0, key(Math.min(i, a), j, 0), key(i, Math.min(j, b), 1))
+				if banned(e) == false
+					nextA = nextA + a
+					nextB = nextB + b
+					nextE = nextE + e
+				end
+			end
+		end
+		if nextA.size() == 0
+			top = top - 1
+		else
+			choice = roll() * nextA.size() / 1000
+			seen[nextB[choice] * columns + nextA[choice]] = true
+			edges[nextE[choice]] = true
+			if top == stackI.size()
+				stackI = stackI + nextA[choice]
+				stackJ = stackJ + nextB[choice]
+			else
+				stackI[top] = nextA[choice]
+				stackJ[top] = nextB[choice]
+			end
+			top = top + 1
+		end
+	end
+	for(j = 0
+	j < rows
+	j = j + 1) do
+		for(i = 0
+		i < columns
+		i = i + 1) do
+			for(d = 0
+			d < 2
+			d = d + 1) do
+				inGrid = (d == 0 && i + 1 < columns) || (d == 1 && j + 1 < rows)
+				if inGrid && banned(key(i, j, d)) == false && roll() < s.loops * pick(d == 0, 2, 1)
+					edges[key(i, j, d)] = true
+				end
+			end
+		end
+	end
+
+	# The lines of the grid : a street where the maze goes, a hedge else ; the margin a hedge (the cliff of a terrace where it is high)
+	for(y = 0
+	y < height
+	y = y + 1) do
+		edge = word(rowLevel[y] > 0, "wall", "hedge")
+		if y == 0 || y == height - 1
+			City.fill(0, y, width, 1, edge)
+		else
+			City.fill(0, y, 1, 1, edge)
+			City.fill(width - 1, y, 1, 1, edge)
+		end
+	end
+	# (a line : a street, or a hedge where no street is)
+	line = function(x: int, y: int, w: int, h: int, street: bool) do
+		if street
+			City.fill(x, y, w, h, "street")
+		else
+			for(b = y
+			b < y + h
+			b = b + 1) do
+				for(a = x
+				a < x + w
+				a = a + 1) do
+					if City.cell(a, b) != "street"
+						City.fill(a, b, 1, 1, "hedge")
+					end
+				end
+			end
+		end
+	end
+	for(j = 0
+	j < rows
+	j = j + 1) do
+		for(i = 0
+		i + 1 < columns
+		i = i + 1) do
+			line(nx(i), ny[j], step + 1, 1, edges[key(i, j, 0)])
+		end
+	end
+	for(j = 0
+	j + 1 < rows
+	j = j + 1) do
+		for(i = 0
+		i < columns
+		i = i + 1) do
+			line(nx(i), ny[j] + 1, 1, ny[j + 1] - ny[j] - 1, edges[key(i, j, 1)])
+		end
+		# The face of the terrace : its cliff and its foot, a stair where a street goes down ; a promenade along its top
+		if gap(j)
+			cliff = ny[j] + step
+			City.fill(1, cliff - 1, width - 2, 1, "street")
+			City.fill(1, cliff, width - 2, 2, "wall")
+			for(i = 0
+			i < columns
+			i = i + 1) do
+				if edges[key(i, j, 1)]
+					City.stairs(nx(i), cliff)
+					City.fill(nx(i), cliff + 1, 1, 1, "street")
+				end
+			end
+		end
+	end
+	# (A node with no street : a hedge)
+	for(j = 0
+	j < rows
+	j = j + 1) do
+		for(i = 0
+		i < columns
+		i = i + 1) do
+			touched = edges[key(i, j, 0)] || edges[key(i, j, 1)] || (i > 0 && edges[key(i - 1, j, 0)]) || (j > 0 && edges[key(i, j - 1, 1)])
+			City.fill(nx(i), ny[j], 1, 1, word(touched, "street", "hedge"))
+		end
+	end
+	# The gate : the axis out through the margin
+	City.fill(nx(middle), height - 1, 1, 1, "street")
+	City.gate(nx(middle))
+
+	# The plazas : the main one on the axis, half way up (the first piece in its middle), the others at nodes off the axis and the edges
+	# (5 x 5 with a piece, 3 x 3 else) ; all their blocks on the level of their node, no face of a terrace among them
+	plazaI = []: int
+	plazaJ = []: int
+	plazaR = []: int
+	plazaOk = function(i: int, j: int, r: int) : bool do
+		x = nx(i)
+		y = ny[j]
+		if x - r < 1 || x + r > width - 2 || y - r < 1 || y + r > height - 2
+			return false
+		end
+		for(b = y - r
+		b <= y + r
+		b = b + 1) do
+			for(a = x - r
+			a <= x + r
+			a = a + 1) do
+				kind = City.cell(a, b)
+				if rowLevel[b] != rowLevel[y] || kind == "wall" || kind == "stairs"
+					return false
+				end
+			end
+		end
+		far = true
+		plazaI | (pi, k) do
+			if Math.abs(pi - i) + Math.abs(plazaJ[k] - j) < 2
+				far = false
+			end
+		end
+		return far
+	end
+	mainRow = Math.max(1, rows / 2)
+	while mainRow < rows - 1 && plazaOk(middle, mainRow, 2) == false do
+		mainRow = mainRow + 1
+	end
+	if plazaOk(middle, mainRow, 2)
+		plazaI = plazaI + middle
+		plazaJ = plazaJ + mainRow
+		plazaR = plazaR + 2
+	end
+	# (the other nodes in an order of the dice)
+	candI = []: int
+	candJ = []: int
+	candKey = []: int
+	for(j = pick(temple, 2, 1)
+	j + 1 < rows
+	j = j + 1) do
+		for(i = 1
+		i + 1 < columns
+		i = i + 1) do
+			if i != middle
+				k = roll()
+				at = candKey.size()
+				while at > 0 && candKey[at - 1] > k do
+					at = at - 1
+				end
+				candKey = candKey + 0
+				candI = candI + 0
+				candJ = candJ + 0
+				for(m = candKey.size() - 1
+				m > at
+				m = m - 1) do
+					candKey[m] = candKey[m - 1]
+					candI[m] = candI[m - 1]
+					candJ[m] = candJ[m - 1]
+				end
+				candKey[at] = k
+				candI[at] = i
+				candJ[at] = j
+			end
+		end
+	end
+	big = pick(s.pieces.size() > 1, s.pieces.size() - 1, 0)
+	small = Math.max(0, s.plazas)
+	candI | (i, k) do
+		j = candJ[k]
+		if big > 0 && plazaOk(i, j, 2)
+			plazaI = plazaI + i
+			plazaJ = plazaJ + j
+			plazaR = plazaR + 2
+			big = big - 1
+		else if small > 0 && plazaOk(i, j, 1)
+			plazaI = plazaI + i
+			plazaJ = plazaJ + j
+			plazaR = plazaR + 1
+			small = small - 1
+		end
+	end
+	piece = 0
+	plazaI | (i, k) do
+		x = nx(i)
+		y = ny[plazaJ[k]]
+		r = plazaR[k]
+		City.fill(x - r, y - r, 2 * r + 1, 2 * r + 1, "plaza")
+		if r == 2 && piece < s.pieces.size()
+			name = s.pieces[piece]
+			piece = piece + 1
+			st = City.structure(name)
+			# (Centred : 1 or 3 wide, 1 to 3 high, over the node : a ring around it walked on)
+			City.piece(name, x - st[0] / 2, y - pick(st[1] == 1, 0, 1))
+		end
+	end
+	mx = width / 2
+	my = height / 2
+	if plazaI.size() > 0
+		mx = nx(plazaI[0])
+		my = ny[plazaJ[0]]
+		City.middle(mx, my)
+	end
+
+	# The plots : between the lines, above the promenade of a terrace
+	plotX0 = []: int
+	plotY0 = []: int
+	plotX1 = []: int
+	plotY1 = []: int
+	for(j = 0
+	j + 1 < rows
+	j = j + 1) do
+		for(i = 0
+		i + 1 < columns
+		i = i + 1) do
+			# (the temple's two plots at the top of the axis : its own)
+			if temple == false || j > 0 || (i != middle - 1 && i != middle)
+				plotX0 = plotX0 + (nx(i) + 1)
+				plotY0 = plotY0 + (ny[j] + 1)
+				plotX1 = plotX1 + (nx(i + 1) - 1)
+				plotY1 = plotY1 + pick(gap(j), ny[j] + step - 2, ny[j + 1] - 1)
+			end
+		end
+	end
+	# The temple : over the node at the top of the axis, its door on the axis, on the street or the promenade below it
+	if temple
+		st = City.structure(s.temple)
+		x0 = nx(middle - 1) + 1
+		x1 = nx(middle + 1) - 1
+		y1 = pick(gap(0), ny[0] + step - 2, ny[1] - 1)
+		for(y = 1
+		y <= y1
+		y = y + 1) do
+			for(x = x0
+			x <= x1
+			x = x + 1) do
+				if City.cell(x, y) == "hedge" || City.cell(x, y) == "street"
+					City.fill(x, y, 1, 1, "garden")
+				end
+			end
+		end
+		City.building(s.temple, "house", nx(middle) - st[2], Math.max(1, y1 - st[1] + 1))
+	end
+	# (the plots nearest the main plaza first ; a little of the dice between two as far)
+	order = []: int
+	orderKey = []: int
+	plotX0 | (px, k) do
+		dx = ((px + plotX1[k]): float) / 2.0 - (mx: float)
+		dy = ((plotY0[k] + plotY1[k]): float) / 2.0 - (my: float)
+		d = ((Math.sqrt(dx * dx + dy * dy) * 1000.0): int) + roll() / 100
+		at = order.size()
+		while at > 0 && orderKey[at - 1] > d do
+			at = at - 1
+		end
+		order = order + 0
+		orderKey = orderKey + 0
+		for(m = order.size() - 1
+		m > at
+		m = m - 1) do
+			order[m] = order[m - 1]
+			orderKey[m] = orderKey[m - 1]
+		end
+		order[at] = k
+		orderKey[at] = d
+	end
+	# Where a structure fits in a plot : [x, y, lane] (lane : -1 west, 1 east, 0 none : its door on the street below) ; [] : nowhere. A plot
+	# whose door has no street below it : its last row a lane from the door to a street beside the plot, the building over it
+	fits = function(name: string, k: int) : int[] do
+		st = City.structure(name)
+		px0 = plotX0[k]
+		py0 = plotY0[k]
+		px1 = plotX1[k]
+		py1 = plotY1[k]
+		west = City.cell(px0 - 1, py1) == "street"
+		east = City.cell(px1 + 1, py1) == "street"
+		side = 0
+		if west && (east == false || City.dice(px0, py0, 5) < 500)
+			side = -1
+		else if east
+			side = 1
+		end
+		modes = [0]
+		if side != 0
+			modes = modes + side
+		end
+		found = []: int
+		modes | (mode) do
+			y1 = py1 - pick(mode == 0, 0, 1)
+			if found.size() == 0 && st[0] <= px1 - px0 + 1 && st[1] <= y1 - py0 + 1
+				by = y1 - st[1] + 1
+				# (Centred first, then to each side)
+				centred = px0 + (px1 - px0 + 1 - st[0]) / 2
+				for(t = 0
+				t <= px1 - px0 && found.size() == 0
+				t = t + 1) do
+					x = centred + pick(t % 2 == 0, t / 2, -(t + 1) / 2)
+					if x >= px0 && x + st[0] - 1 <= px1
+						ok = true
+						for(y = by
+						y < by + st[1] && ok
+						y = y + 1) do
+							for(a = x
+							a < x + st[0] && ok
+							a = a + 1) do
+								ok = City.cell(a, y) == "garden"
+							end
+						end
+						doorX = x + st[2]
+						doorY = by + st[1]
+						if ok && mode == 0
+							below = City.cell(doorX, doorY)
+							ok = doorY < height && (below == "street" || below == "plaza")
+						else if ok
+							# (the lane : the plot's row from the door to its side, garden)
+							from = Math.min(doorX, pick(mode < 0, px0, px1))
+							to = Math.max(doorX, pick(mode < 0, px0, px1))
+							for(a = from
+							a <= to && ok
+							a = a + 1) do
+								ok = City.cell(a, doorY) == "garden"
+							end
+						end
+						if ok
+							found = [x, by, mode]
+						end
+					end
+				end
+			end
+		end
+		return found
+	end
+	put = function(name: string, kind: string, k: int, at: int[]) do
+		st = City.structure(name)
+		City.building(name, kind, at[0], at[1])
+		if at[2] != 0
+			doorX = at[0] + st[2]
+			edgeX = pick(at[2] < 0, plotX0[k], plotX1[k])
+			City.fill(Math.min(doorX, edgeX), at[1] + st[1], Math.abs(doorX - edgeX) + 1, 1, "street")
+		end
+	end
+	used = []: bool
+	order | (k) do
+		used = used + false
+	end
+	["" + s.center, "" + s.shop] | (name, which) do
+		if name != ""
+			placed = false
+			order | (k) do
+				if placed == false && used[k] == false
+					spot = fits(name, k)
+					if spot.size() > 0
+						put(name, word(which == 0, "center", "shop"), k, spot)
+						used[k] = true
+						placed = true
+					end
+				end
+			end
+		end
+	end
+	order | (k) do
+		# A garden now and then ; else the structures by their weights, the first that fits
+		if used[k] == false && s.buildings.size() > 0 && roll() >= s.gardens
+			names = []: string
+			keys = []: float
+			s.buildings | (name, b) do
+				u = ((roll() + 1): float) / 1001.0
+				w = Math.pow(u, 1.0 / (s.weights[b]: float))
+				at = names.size()
+				while at > 0 && keys[at - 1] < w do
+					at = at - 1
+				end
+				names = names + ""
+				keys = keys + 0.0
+				for(m = names.size() - 1
+				m > at
+				m = m - 1) do
+					names[m] = names[m - 1]
+					keys[m] = keys[m - 1]
+				end
+				names[at] = name
+				keys[at] = w
+			end
+			done = false
+			names | (name) do
+				if done == false
+					spot = fits(name, k)
+					if spot.size() > 0
+						put(name, "house", k, spot)
+						done = true
+					end
+				end
+			end
+		end
+	end
+
+	# The pavings : the streets by their level, the plazas
+	for(y = 0
+	y < height
+	y = y + 1) do
+		floor = s.floors[Math.min(rowLevel[y], s.floors.size() - 1)]
+		for(x = 0
+		x < width
+		x = x + 1) do
+			what = City.cell(x, y)
+			if what == "street"
+				City.pave(x, y, 1, 1, floor)
+			else if what == "plaza"
+				City.pave(x, y, 1, 1, word(s.plaza != "", s.plaza, floor))
+			end
+		end
+	end
+end

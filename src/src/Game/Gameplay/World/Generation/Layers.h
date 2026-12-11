@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "Hooks.h"
 #include "Terrain.h"
 
 // The tiles of a generated world on its blocks : the three layers of each block (the ground, the middle, the top
@@ -111,6 +112,8 @@ namespace worldgen {
 		// The sea of the blocks built, by rows : SeaNone, SeaReef (a rock out of the water), SeaDeep (darker waves)
 		std::vector<std::uint8_t> sea;
 		static constexpr std::uint8_t SeaNone = 0, SeaReef = 1, SeaDeep = 2;
+		// The ruins the hooks of the region ask for (Hooks.h : their blocks in the world, their stamps known)
+		std::vector<HookRuin> ruins;
 	};
 
 	// A room drawn from the rows of its template : its floor, walls and furniture, the blocks walked on, those of its counters
@@ -187,11 +190,14 @@ namespace worldgen {
 		void placeTown();
 		bool decoOk(int x, int y) const;
 		void decorate(const Village& v);
+		// A city (City.h) : its pavings by the corners of their grid, its hedges, the pieces of its plazas, its lamps
+		void placeCity(const Village& v);
 		void putObject(Layer layer, int x, int y, TileId tile, double height);
 		std::string treeStyle(int x, int y) const;
 		bool freeCell(int x, int y) const;
 		bool treeAt(int x, int y, const std::string& style);
 		void placeNature();
+		void placeRemains();
 		void itemEvent(int x, int y, int item, bool ruin = false);
 		void addEvent(int x, int y, const std::string& line);
 		void placePois();
@@ -210,6 +216,7 @@ namespace worldgen {
 		bool m_region = false;
 		int m_regionX0 = 0, m_regionY0 = 0, m_regionSize = 0;
 		std::vector<std::uint8_t> m_sea;
+		std::vector<HookRuin> m_ruins;
 		bool m_bossLair = false;
 		std::vector<Lair> m_lairs;
 		std::array<std::vector<TileId>, 3> m_layers;
