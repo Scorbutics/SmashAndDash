@@ -29,11 +29,15 @@ structure = function(name: string) : int[] do return []: int end
 # A building : a structure, its top left ; its blocks made "building" ; kind : "house", "center" (a healing centre : its room's counter
 # heals), "shop" (its room's counter sells : Levels/shop.miniska) ; its door on its last row, a block walked on below it
 building = function(structure: string, kind: string, x: int, y: int) do end
-# A piece of a plaza (a fountain, a statue : a structure without a door), its top left ; its blocks made "building"
+# A piece of a plaza (a fountain, a statue : a structure without a door), its top left ; its blocks made "building" ; the paving given to its
+# blocks (City.pave) drawn under it
 piece = function(structure: string, x: int, y: int) do end
 # The gate : the block below the south edge the roads come to (x : its column) ; the middle : where the main plaza is (its name's sign)
 gate = function(x: int) do end
 middle = function(x: int, y: int) do end
+
+# The iron lamps of the game along its streets (true : the default) ; false : none, the city lights them with its own pieces
+lamps = function(on: bool) do end
 
 # Dice : 0 .. 999, the same for the same numbers and the seed of the city
 dice = function(a: int, b: int, salt: int) : int do return 0 end

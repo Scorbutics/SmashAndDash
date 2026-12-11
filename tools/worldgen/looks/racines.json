@@ -10,5 +10,8 @@
 	"rock": "#c8a878",
 	"tuft": "#3f8a2a",
 	"bloom": ["#e8463c", "#f08a2c", "#ffc83a"],
-	"water": { "light": "#6a7ee0", "base": "#4a5cc8", "deep": "#3c48a8", "sheen": "#a8b8f4" }
+	"water": { "light": "#6a7ee0", "base": "#4a5cc8", "deep": "#3c48a8", "sheen": "#a8b8f4" },
+	"ancient": { "top": "#dcbc84", "pale": "#e8cc94", "deep": "#c8a470", "groove": "#7a5a38", "relief": "#f4e2b4", "moss": "#6aae34", "dust": "#b49c6c",
+		"dirt": "#8a6e48", "earth": "#bfa070", "sand": "#e8cf98", "pearl": "#ecd4a4", "pearlShade": "#d8bc8c", "aqua": "#c8563c", "aquaDeep": "#9a3e2c",
+		"gold": "#e8bf5c", "dome": "#ecd4a4", "rib": "#c8563c", "water": "#4a5cc8" }
 }

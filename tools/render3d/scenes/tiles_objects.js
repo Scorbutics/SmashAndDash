@@ -731,7 +731,7 @@ export function build(THREE, S, options = {}) {
 	// leftovers of their buildings, stamp_remain_<name> (key ; the flagstones under their feet), the ground (0, 0) the
 	// middle of their bottom row
 	if (tones.ancient) {
-		const A = ancientKit(THREE, S, { grass: tones.grass?.[1] ?? grass });
+		const A = ancientKit(THREE, S, { grass: tones.grass?.[1] ?? grass, stone: typeof tones.ancient === "object" ? tones.ancient : {} });
 		// (and the other pavings of their cities, <paving>_<corners> : scenes/ancient.js PAVINGS)
 		const floors = [...CORNER_KEYS.map((c) => [c, c, "ogee"]), ["1111b", "1111", "lattice"], ["m", "1111", "medallion"]];
 		for (const paving of PAVINGS) {

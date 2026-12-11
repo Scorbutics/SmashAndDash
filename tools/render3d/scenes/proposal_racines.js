@@ -271,6 +271,7 @@ export function build(THREE, S, options = {}) {
 	};
 	// A soft shadow on the ground
 	function shade(parent, x, z, rx, rz) {
+		if (options.kit) return; // (the structures of the game : the ground of the world under them)
 		const s = plain(S.part(new THREE.CircleGeometry(1, 24), C.groundDeep, { flat: true }));
 		s.rotation.x = -Math.PI / 2;
 		s.scale.set(rx, rz, 1);
@@ -484,6 +485,9 @@ export function build(THREE, S, options = {}) {
 		fretWall(b, -0.3, -0.12, 0.23, 2, 0.3);
 		moss(parent, x, 0.38, z, 0.16);
 	};
+
+	// (The pieces of the land, for the structures of the game : scenes/tiles_city.js)
+	if (options.kit) return { kit: { C, add, mesh, block, plain, flat, poly, ellipse, fretWall, fretGround, paving, moss, wall, stela, liana, crown, palm, fern, bigLeaf, flowers, grassTuft, shade, giant, temple, house, pool, channel, stairs, fallen } };
 
 	// ------------------------------------------------------------------ the place (the map, the diorama) : 16 x 12 blocks
 	const place = new THREE.Group();

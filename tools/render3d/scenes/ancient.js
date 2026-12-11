@@ -9,9 +9,12 @@
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { tuft } from "./grass.js";
 
-export const STONE = { top: "#74c2bc", pale: "#86cdc4", deep: "#68b2b4", groove: "#2a6676", relief: "#b4ece2", moss: "#9cbc50",
+const TIDES = { top: "#74c2bc", pale: "#86cdc4", deep: "#68b2b4", groove: "#2a6676", relief: "#b4ece2", moss: "#9cbc50",
 	dust: "#b49c6c", dirt: "#8a6e48", earth: "#bfa070", sand: "#f0d89a",
 	pearl: "#f7f2e8", pearlShade: "#dde3ee", aqua: "#7fd4e0", aquaDeep: "#4fb0c4", gold: "#e8bf5c", dome: "#c4eef0", rib: "#7cc6d8", water: "#3ccac4" };
+
+// (the stone of the Marées ; a look gives its own : "ancient": { its colours } in its tones, the Racines)
+export const STONE = TIDES;
 
 // The pavings drawn by their corners (their tiles <paving>_<corners> : the cities of tools/worldgen, Generation/City.h floors=) : the
 // ancient flagstones ; the mosaic of the temples (pearl, rings of waves) ; pearl slabs in a running bond ; sandy cobbles ; pearl cobbles (the
@@ -21,7 +24,8 @@ export const PAVINGS = ["ancient", "mosaic", "slab", "cobble", "pebble"];
 // The corners of a flagstone, in the order of its key : -x-z, +x-z, +x+z, -x+z (the top left of the block first, clockwise)
 export const CORNER_KEYS = Array.from({ length: 15 }, (_, i) => (i + 1).toString(2).padStart(4, "0"));
 
-export function kit(THREE, S, { grass = "#b8cc5a", seed = 61 } = {}) {
+export function kit(THREE, S, { grass = "#b8cc5a", seed = 61, stone = {} } = {}) {
+	const STONE = { ...TIDES, ...stone };
 	const rand = S.random(seed);
 	const mat = (color, o = {}) => S.toon(color, o);
 	const mesh = (geometry, color, o = {}) => new THREE.Mesh(geometry, mat(color, o));

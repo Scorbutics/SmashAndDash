@@ -6,6 +6,7 @@
 #include <fstream>
 #include <functional>
 #include <initializer_list>
+#include <set>
 #include <sstream>
 #include <tuple>
 #include "Layers.h"
@@ -615,7 +616,18 @@ void worldgen::World::placeCity(const Village& v) {
 	}
 	// (The face of a terrace and its stairs : the terrain's tiles)
 	const auto face = [this](int x, int y) { return Any(m_terrain.lowMask(x, y)) || m_terrain.isFoot(x, y); };
-	const auto paved = [&](int x, int y, const std::string& paving) { return p.walked(x, y) && !face(x, y) && p.pavingAt(x, y) == paving; };
+	// (The blocks under the pieces : the paving the plan gave them, as the plaza they stand on)
+	auto under = std::set<Block>{};
+	for (const auto& piece : p.pieces) {
+		const auto& st = BiomeKinds().structures().at(piece.structure);
+		for (auto y = piece.y0; y < piece.y0 + st.h; y++) {
+			for (auto x = piece.x0; x < piece.x0 + st.w; x++) {
+				under.insert({ x, y });
+			}
+		}
+	}
+	const auto floor = [&](int x, int y) { return p.walked(x, y) || under.count({ x, y }) > 0; };
+	const auto paved = [&](int x, int y, const std::string& paving) { return floor(x, y) && !face(x, y) && p.pavingAt(x, y) == paving; };
 	// A corner of the blocks : how many of the four blocks around it are of that paving
 	const auto touches = [&](int vx, int vy, const std::string& paving) {
 		return (paved(vx - 1, vy - 1, paving) ? 1 : 0) + (paved(vx, vy - 1, paving) ? 1 : 0) + (paved(vx - 1, vy, paving) ? 1 : 0) + (paved(vx, vy, paving) ? 1 : 0);
@@ -635,7 +647,7 @@ void worldgen::World::placeCity(const Village& v) {
 			const std::array<std::array<int, 2>, 4> verts{ { { x, y }, { x + 1, y }, { x + 1, y + 1 }, { x, y + 1 } } };
 			auto corners = std::array<bool, 4>{};
 			auto paving = std::string{};
-			if (p.walked(x, y) && !p.pavingAt(x, y).empty()) {
+			if (floor(x, y) && !p.pavingAt(x, y).empty()) {
 				paving = p.pavingAt(x, y);
 				const auto worn = H01(x, y, m_seed + 820) < 0.3 ? static_cast<int>(H01(y, x, m_seed + 821) * 4) : -1;
 				for (auto k = 0; k < 4; k++) {
@@ -685,7 +697,7 @@ void worldgen::World::placeCity(const Village& v) {
 	}
 	// Lamps along the streets : on a garden block beside one, every 7 blocks or so
 	auto lamps = std::vector<Block>{};
-	for (auto y = std::max(m_y0 + 1, p.y0); y < std::min(m_y0 + m_height, p.y0 + p.height); y++) {
+	for (auto y = std::max(m_y0 + 1, p.y0); p.lamps && y < std::min(m_y0 + m_height, p.y0 + p.height); y++) {
 		for (auto x = std::max(m_x0, p.x0); x < std::min(m_x0 + m_width, p.x0 + p.width); x++) {
 			if (p.cell(x, y) != CityCell::Garden || face(x, y) || tile(Layer::Middle, x, y) != NoTile || tile(Layer::Top, x, y - 1) != NoTile
 				|| p.cell(x, y - 1) == CityCell::Building || H01(x, y, m_seed + 826) > 0.25) {

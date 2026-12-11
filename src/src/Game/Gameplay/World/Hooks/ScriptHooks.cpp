@@ -167,6 +167,10 @@ namespace {
 				p.middle = { p.x0 + integer(a[0]), p.y0 + integer(a[1]) };
 				return NodeValue{};
 			});
+			m_builder.bindField("lamps", [this](std::vector<NodeValue> a) {
+				plan().lamps = a[0].nodeval<bool>();
+				return NodeValue{};
+			});
 			m_builder.bindField("dice", [this, integer](std::vector<NodeValue> a) {
 				const auto h = worldgen::H01(integer(a[0]), integer(a[1]), m_seed + 7919 * integer(a[2]));
 				return NodeValue{ static_cast<ska::Integer>(std::min(999, static_cast<int>(h * 1000))) };
