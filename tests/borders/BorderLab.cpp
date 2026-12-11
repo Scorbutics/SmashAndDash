@@ -155,6 +155,8 @@ namespace {
 	struct Result {
 		std::string line;
 		bool accepted = false, leak = false, unreached = false;
+		// (The crossings out of the valley, each opened with no tint : those that leak into their land, as they must)
+		int broken = 0, caught = 0;
 	};
 
 	// (The numbers of the lands, the valley and the Beyond)
@@ -192,8 +194,16 @@ namespace {
 		}
 		const auto fitted = std::chrono::steady_clock::now();
 		r.accepted = true;
-		const auto b = Borders{ world, plan->village };
+		// (The borders of the plan, as the game reads them back : not fitted again)
+		const auto b = Borders{ *plan, seed };
 		auto g = Make(b, &world);
+		// The check can fail : each crossing out of the valley opened with no tint leaks into its land (on the grid as made, before the sand)
+		for (auto k = 0u; k < plan->crossings.size(); k++) {
+			if (plan->crossings[k].a == Valley()) {
+				r.broken++;
+				r.caught += Flood(b, g, 0, false, nullptr, static_cast<int>(k))[static_cast<int>(plan->crossings[k].b)] > 0 ? 1 : 0;
+			}
+		}
 		// (The sand the generator lays so that a cave is walked to (World/Dungeon/Ford) : across a moat, the moat crossed in any season)
 		if (b.hasMoats()) {
 			const auto places = dungeon::Places{ world, &b };
@@ -585,6 +595,8 @@ namespace {
 		auto next = std::atomic<std::int64_t>{ first };
 		auto lock = std::mutex{};
 		auto accepted = 0, leaks = 0, unreached = 0, total = 0, moved = 0;
+		// (The first world accepted, in the order of the seeds : its crossings opened by mistake)
+		auto opened = std::map<std::int64_t, std::pair<int, int>>{};
 		auto workers = std::vector<std::thread>{};
 		for (auto w = 0; w < jobs; w++) {
 			workers.emplace_back([&]() {
@@ -598,29 +610,22 @@ namespace {
 					moved += r.accepted && r.line.find(" ok start+0 ") == std::string::npos ? 1 : 0;
 					leaks += r.leak ? 1 : 0;
 					unreached += r.unreached ? 1 : 0;
+					if (r.accepted) {
+						opened[seed] = { r.broken, r.caught };
+					}
 				}
 			});
 		}
 		for (auto& w : workers) {
 			w.join();
 		}
-		// The check can fail : in the first world accepted, each crossing out of the valley opened with no tint must leak into its land
-		auto caught = 0, broken = 0;
-		for (auto seed = first; seed <= last && broken == 0; seed++) {
-			auto world = worldgen::Infinite{ seed };
-			const auto plan = Fit(world);
-			if (!plan) {
-				continue;
-			}
-			const auto b = Borders{ world, plan->village };
-			const auto g = Make(b, &world);
-			for (auto k = 0u; k < plan->crossings.size(); k++) {
-				const auto& c = plan->crossings[k];
-				if (c.a != Valley()) {
-					continue;
-				}
-				broken++;
-				caught += Flood(b, g, 0, false, nullptr, static_cast<int>(k))[static_cast<int>(c.b)] > 0 ? 1 : 0;
+		// The check can fail : in the first world accepted, each crossing out of the valley opened with no tint must leak into its land (Check)
+		auto broken = 0, caught = 0;
+		for (const auto& [seed, crossings] : opened) {
+			if (crossings.first > 0) {
+				broken = crossings.first;
+				caught = crossings.second;
+				break;
 			}
 		}
 		std::printf("crossings opened by mistake : %d of %d seen\n", caught, broken);

@@ -66,12 +66,17 @@ namespace {
 	}
 
 	// worldgen.World.astar over a cost function (a negative cost : not crossed) : 4 neighbours, the Manhattan heuristic,
-	// the ties of the heap broken by the block
+	// the ties of the heap broken by the block ; within a box (x0 y0 x1 y1, the cost negative out of it : its blocks kept in arrays)
 	template <class Cost>
-	std::optional<std::vector<Block>> AStar(Cost&& cost, Block start, Block goal) {
-		auto best = std::unordered_map<std::uint64_t, double>{};
-		auto came = std::unordered_map<std::uint64_t, Block>{};
-		best[Key(start.first, start.second)] = 0.0;
+	std::optional<std::vector<Block>> AStar(Cost&& cost, Block start, Block goal, const std::array<int, 4>& box) {
+		const auto width = static_cast<std::size_t>(box[2] - box[0] + 1), height = static_cast<std::size_t>(box[3] - box[1] + 1);
+		const auto at = [&](int x, int y) { return static_cast<std::size_t>(y - box[1]) * width + static_cast<std::size_t>(x - box[0]); };
+		if (start.first < box[0] || box[2] < start.first || start.second < box[1] || box[3] < start.second) {
+			return std::nullopt;
+		}
+		auto best = std::vector<double>(width * height, 1e18);
+		auto came = std::vector<std::int32_t>(width * height, -1);
+		best[at(start.first, start.second)] = 0.0;
 		using Entry = std::tuple<double, int, int>;
 		auto heap = std::priority_queue<Entry, std::vector<Entry>, std::greater<Entry>>{};
 		heap.push(Entry{ 0.0, start.first, start.second });
@@ -80,28 +85,25 @@ namespace {
 			heap.pop();
 			if (Block{ x, y } == goal) {
 				auto path = std::vector<Block>{ { x, y } };
-				auto cur = Block{ x, y };
-				for (auto found = came.find(Key(x, y)); found != came.end(); found = came.find(Key(cur.first, cur.second))) {
-					cur = found->second;
-					path.push_back(cur);
+				for (auto i = came[at(x, y)]; i >= 0; i = came[static_cast<std::size_t>(i)]) {
+					path.push_back({ box[0] + static_cast<int>(static_cast<std::size_t>(i) % width), box[1] + static_cast<int>(static_cast<std::size_t>(i) / width) });
 				}
 				std::reverse(path.begin(), path.end());
 				return path;
 			}
-			const auto g0 = best[Key(x, y)];
+			const auto g0 = best[at(x, y)];
 			for (auto k = 0u; k < 4; k++) {
 				const auto nx = x + D8[k][0];
 				const auto ny = y + D8[k][1];
 				const auto c = cost(nx, ny);
-				if (c < 0.0) {
+				if (c < 0.0 || nx < box[0] || box[2] < nx || ny < box[1] || box[3] < ny) {
 					continue;
 				}
 				const auto g = g0 + c;
-				const auto key = Key(nx, ny);
-				const auto known = best.find(key);
-				if (g < (known == best.end() ? 1e18 : known->second)) {
-					best[key] = g;
-					came[key] = Block{ x, y };
+				const auto i = at(nx, ny);
+				if (g < best[i]) {
+					best[i] = g;
+					came[i] = static_cast<std::int32_t>(at(x, y));
 					heap.push(Entry{ g + std::abs(nx - goal.first) + std::abs(ny - goal.second), nx, ny });
 				}
 			}
@@ -868,7 +870,7 @@ const worldgen::Blocks* worldgen::Infinite::road(Cell2 ca, Cell2 cb) {
 		memo.emplace(key, c);
 		return c;
 	};
-	auto path = AStar(cost, a.center, b.center);
+	auto path = AStar(cost, a.center, b.center, box);
 	if (path) {
 		auto blocks = Blocks{};
 		for (auto n = 0u; n < path->size(); n++) {
@@ -980,9 +982,29 @@ std::optional<std::vector<worldgen::Block>> worldgen::Infinite::roadToVillage(co
 		}
 	}
 	std::sort(near.begin(), near.end());
-	// (The cost of each block the same for every village tried : kept from one to the next)
-	auto memo = std::unordered_map<std::uint64_t, double>{};
-	for (auto n = 0u; n < near.size() && n < static_cast<unsigned>(Tries); n++) {
+	if (near.size() > static_cast<std::size_t>(Tries)) {
+		near.resize(static_cast<std::size_t>(Tries));
+	}
+	if (near.empty()) {
+		return std::nullopt;
+	}
+	// (The cost of each block the same for every village tried : kept from one to the next, over the boxes of all of them)
+	auto all = std::array<int, 4>{ end.first, end.second, end.first, end.second };
+	for (const auto& [d, goal] : near) {
+		all = { std::min(all[0], goal.first), std::min(all[1], goal.second), std::max(all[2], goal.first), std::max(all[3], goal.second) };
+	}
+	all = { all[0] - RoadMargin, all[1] - RoadMargin, all[2] + RoadMargin, all[3] + RoadMargin };
+	const auto width = all[2] - all[0] + 1, height = all[3] - all[1] + 1;
+	constexpr auto Unknown = -2.0;
+	auto memo = std::vector<double>(static_cast<std::size_t>(width) * static_cast<std::size_t>(height), Unknown);
+	const auto known = [&](int x, int y) {
+		auto& c = memo[static_cast<std::size_t>(y - all[1]) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x - all[0])];
+		if (c == Unknown) {
+			c = blocked && blocked(x, y) ? -1.0 : roadCost(x, y);
+		}
+		return c;
+	};
+	for (auto n = 0u; n < near.size(); n++) {
 		const auto goal = near[n].second;
 		const auto box = std::array<int, 4>{ std::min(end.first, goal.first) - RoadMargin, std::min(end.second, goal.second) - RoadMargin,
 			std::max(end.first, goal.first) + RoadMargin, std::max(end.second, goal.second) + RoadMargin };
@@ -990,15 +1012,9 @@ std::optional<std::vector<worldgen::Block>> worldgen::Infinite::roadToVillage(co
 			if (x < box[0] || box[2] < x || y < box[1] || box[3] < y) {
 				return -1.0;
 			}
-			const auto key = Key(x, y);
-			if (const auto found = memo.find(key); found != memo.end()) {
-				return found->second;
-			}
-			const auto c = blocked && blocked(x, y) ? -1.0 : roadCost(x, y);
-			memo.emplace(key, c);
-			return c;
+			return known(x, y);
 		};
-		if (const auto path = AStar(cost, end, goal)) {
+		if (const auto path = AStar(cost, end, goal, box)) {
 			auto out = std::vector<Block>{};
 			for (auto k = 0u; k < path->size(); k++) {
 				const auto [x, y] = (*path)[k];

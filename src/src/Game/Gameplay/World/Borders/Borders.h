@@ -9,6 +9,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include "../Generation/Infinite.h"
 #include "Etudes.h"
@@ -257,6 +258,10 @@ namespace borders {
 			std::map<int, worldgen::Block> blocks;
 		};
 		std::shared_ptr<Middles> m_middles = std::make_shared<Middles>();
+		// (ringAt kept while the islands are placed on a shape (placeIsles : the shape the same, its roads asking the same blocks again) ; else
+		// not kept)
+		mutable std::unordered_map<std::uint64_t, Land> m_ringKept;
+		mutable bool m_keepRing = false;
 	};
 
 	// The first village (by the order of the generator, nearest to the middle of the world first) whose borders are good, from the

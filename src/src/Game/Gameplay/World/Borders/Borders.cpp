@@ -254,6 +254,17 @@ borders::Land borders::Borders::landAt(const int x, const int y) const {
 }
 
 borders::Land borders::Borders::ringAt(const int x, const int y) const {
+	if (m_keepRing) {
+		const auto key = worldgen::Key(x, y);
+		if (const auto found = m_ringKept.find(key); found != m_ringKept.end()) {
+			return found->second;
+		}
+		m_keepRing = false;
+		const auto land = ringAt(x, y);
+		m_keepRing = true;
+		m_ringKept.emplace(key, land);
+		return land;
+	}
 	// (The moat of a land of the ring : its water in place of the paper of its lines)
 	if (m_ringMoats) {
 		if (const auto m = ringMoat(x, y); m && m->depth >= 0. && m->depth < Layout().moat) {
@@ -982,6 +993,12 @@ bool borders::Borders::mayStand(const int x, const int y, const int tints) const
 }
 
 int borders::Borders::placeIsles(worldgen::Infinite& world) {
+	// (Its shape the same throughout : the land of the ring of a block kept, its roads ask them again and again)
+	struct Keep {
+		const Borders& b;
+		explicit Keep(const Borders& borders) : b(borders) { b.m_ringKept.clear(); b.m_keepRing = true; }
+		~Keep() { b.m_keepRing = false; b.m_ringKept.clear(); }
+	} keep{ *this };
 	const auto& layout = Layout();
 	m_plan.isles.clear();
 	constexpr auto Half = Paper / 2.;
@@ -1392,9 +1409,10 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 		Crossing c;
 		std::vector<Block> middle;
 	};
-	// The roads that go from a side of a border to the other (their villages are not of the same land) : their way, an A* each
+	// The roads that go from a side of a border to the other (their villages are not of the same land) : their way, an A* each (for the
+	// crossings only : none looked for, none needed)
 	auto roadBlocks = std::set<Block>{};
-	for (const auto& v : m_villages) {
+	for (const auto& v : crossings ? m_villages : std::vector<Near>{}) {
 		for (const auto& other : world.links(v.cell.first, v.cell.second)) {
 			const auto* o = world.village(other.first, other.second);
 			if (other <= v.cell || o == nullptr || landAt(v.center.first, v.center.second) == landAt(o->v.center.first, o->v.center.second)) {
