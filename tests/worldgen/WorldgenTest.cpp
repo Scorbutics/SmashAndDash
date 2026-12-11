@@ -17,6 +17,7 @@
 #include "Game/Gameplay/World/Generation/Layers.h"
 #include "Game/Gameplay/World/Generation/Region.h"
 #include "Game/Gameplay/World/Hooks/ScriptHooks.h"
+#include "Game/Packs/Packs.h"
 
 namespace {
 	const char* const FiniteFile = "tests/worldgen/golden.txt";
@@ -53,6 +54,12 @@ namespace {
 }
 
 int main(int argc, char** argv) {
+	// (The packs as the game lays them : the base and the packs that come with it, packs/racines)
+	auto errors = std::vector<std::string>{};
+	packs::Use(errors);
+	for (const auto& error : errors) {
+		std::fprintf(stderr, "%s\n", error.c_str());
+	}
 	// (The villages and the cities : planned by their scripts, Data/World/villages, Data/World/cities)
 	worldgen::UseScriptPlans();
 	if (argc == 2 && std::strcmp(argv[1], "--write") == 0) {

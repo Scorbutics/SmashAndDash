@@ -18,6 +18,8 @@
 //   requires=kanto       the packs it reuses (their species, their skills, their pictures), "," between : played only above them
 //   roster=exclusive     played alone : the lists the packs add to (Data/Packs/merge.txt) are its own only, those of the base and
 //                        the packs below it cut (when it has that list) ; "merge" (the default) : added to them
+//   packs=packs/racines  (the base's only) the packs that come with the game, "," between : always laid first, under those chosen
+//                        (SAD_PACKS, packs.txt) ; one of them left out by "-<its folder's name>" among those chosen ("-racines")
 // A file of the base it has too (a picture, a name, an item) it replaces : not an id it adds.
 namespace packs {
 	struct Range {
@@ -33,10 +35,16 @@ namespace packs {
 		std::vector<Range> sprites;
 		std::vector<std::string> required;
 		bool exclusive = false;
+		// (The base's : the packs that come with the game)
+		std::vector<std::string> builtin;
 	};
 
 	// The folders of the packs, from the bottom one to the top one : those of "asked" (SAD_PACKS) when given, else those of "file"
 	std::vector<std::string> Roots(const char* asked, const std::optional<std::string>& file);
+
+	// The folders laid over the base, from the bottom one up : the packs that come with the game ("builtin") but those left out by
+	// "-<folder's name>" in "chosen", then the others of "chosen" (one of the builtin named again : once)
+	std::vector<std::string> Laid(const std::vector<std::string>& builtin, const std::vector<std::string>& chosen);
 
 	// A pack from its pack.ini (nothing : its folder's name its id, it adds nothing, it merges)
 	Pack Read(const std::string& root, const std::optional<std::string>& ini);

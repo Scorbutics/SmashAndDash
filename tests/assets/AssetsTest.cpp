@@ -234,6 +234,18 @@ TEST_CASE("[Packs] chosen by SAD_PACKS, else by packs.txt ; none : the base alon
 	CHECK(packs::Roots("", file).empty());
 }
 
+TEST_CASE("[Packs] the packs that come with the game laid first, under those chosen ; one left out by -<its folder's name>") {
+	const auto builtin = std::vector<std::string>{ "packs/racines", "packs/marees" };
+	CHECK(packs::Laid(builtin, {}) == builtin);
+	CHECK(packs::Laid(builtin, { "packs/kanto" }) == std::vector<std::string>{ "packs/racines", "packs/marees", "packs/kanto" });
+	CHECK(packs::Laid(builtin, { "-racines", "tests/packs/sample" }) == std::vector<std::string>{ "packs/marees", "tests/packs/sample" });
+	CHECK(packs::Laid(builtin, { "packs/racines/", "packs/kanto" }) == std::vector<std::string>{ "packs/racines", "packs/marees", "packs/kanto" });
+	CHECK(packs::Laid(builtin, { "-racines", "-marees" }).empty());
+	CHECK(packs::Laid({}, { "-racines", "packs/kanto" }) == std::vector<std::string>{ "packs/kanto" });
+	const auto base = packs::Read("", std::optional<std::string>{ "[Pack]\nid=base\npacks=packs/racines, packs/marees\n" });
+	CHECK(base.builtin == builtin);
+}
+
 TEST_CASE("[Packs] a pack says its id, the ids it adds, whether it plays alone") {
 	const auto kanto = packs::Read("packs/kanto/", std::optional<std::string>{ "; a note\n[Pack]\nid=kanto\nspecies=1-151, 160\nitems=\nroster=exclusive\n[Other]\nid=no\n" });
 	CHECK(kanto.id == "kanto");

@@ -6,8 +6,8 @@
 // plates (the paving, the plants, the water, the buildings).
 //   node tools/render3d/render.mjs proposal_racines --option brush=1 --out build/design/racines
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { tuft } from "./grass.js";
-import { build as hero } from "./hero.js";
+import { tuft } from "/scenes/grass.js";
+import { build as hero } from "/scenes/hero.js";
 
 const OBLIQUE = 0.8;
 

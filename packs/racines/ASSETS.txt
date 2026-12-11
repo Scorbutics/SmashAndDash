@@ -1,0 +1,3 @@
+# The provenance of the binary files of this pack (the base's tests/clean_base.py checks the base's ASSETS.txt ; packs/ is a pack's own)
+Resources/Worldgen/looks/racines.png tool tools/worldgen/look.sh packs/racines racines (tools/render3d/scenes/tiles*.js, jungle.js, ancient.js ; tools/worldgen/looks/racines.json)
+Resources/Worldgen/structures/root_*.png tool tools/worldgen/city.sh packs/racines (tools/render3d/scenes/structures.js, proposal_racines.js)

@@ -88,6 +88,36 @@ std::vector<std::string> packs::Roots(const char* asked, const std::optional<std
 	return roots;
 }
 
+namespace {
+	std::string FolderName(std::string root) {
+		while (!root.empty() && (root.back() == '/' || root.back() == '\\')) {
+			root.pop_back();
+		}
+		return root.substr(root.find_last_of("/\\") + 1);
+	}
+}
+
+std::vector<std::string> packs::Laid(const std::vector<std::string>& builtin, const std::vector<std::string>& chosen) {
+	const auto left = [&chosen](const std::string& root) {
+		return std::any_of(chosen.begin(), chosen.end(), [&root](const std::string& c) { return c.size() > 1 && c[0] == '-' && c.substr(1) == FolderName(root); });
+	};
+	auto laid = std::vector<std::string>{};
+	for (const auto& root : builtin) {
+		if (!left(root)) {
+			laid.push_back(root);
+		}
+	}
+	for (const auto& root : chosen) {
+		if (root.empty() || root[0] == '-') {
+			continue;
+		}
+		if (std::none_of(builtin.begin(), builtin.end(), [&root](const std::string& b) { return FolderName(b) == FolderName(root); })) {
+			laid.push_back(root);
+		}
+	}
+	return laid;
+}
+
 packs::Pack packs::Read(const std::string& root, const std::optional<std::string>& ini) {
 	auto pack = Pack{};
 	pack.root = root;
@@ -133,6 +163,13 @@ packs::Pack packs::Read(const std::string& root, const std::optional<std::string
 			}
 		} else if (key == "roster") {
 			pack.exclusive = value == "exclusive";
+		} else if (key == "packs") {
+			auto roots = std::istringstream{ value };
+			for (auto root = std::string{}; std::getline(roots, root, ',');) {
+				if (!Trimmed(root).empty()) {
+					pack.builtin.push_back(Trimmed(root));
+				}
+			}
 		}
 	}
 	return pack;
@@ -198,7 +235,7 @@ std::vector<packs::Pack> packs::Use(std::vector<std::string>& errors) {
 	ska::Assets::layer({});
 	auto played = std::vector<Pack>{ Read("", ska::Assets::read("Data/Packs/base.ini")) };
 	played.front().id = played.front().id.empty() ? "base" : played.front().id;
-	for (const auto& root : Roots(std::getenv("SAD_PACKS"), ska::Assets::read("packs.txt"))) {
+	for (const auto& root : Laid(played.front().builtin, Roots(std::getenv("SAD_PACKS"), ska::Assets::read("packs.txt")))) {
 		auto pack = Read(root, ska::Assets::read(root + "/pack.ini"));
 		const auto unmet = Unmet(played, pack);
 		if (!unmet.empty()) {
