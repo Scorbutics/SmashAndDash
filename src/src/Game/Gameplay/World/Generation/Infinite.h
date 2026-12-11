@@ -5,7 +5,6 @@
 #include <map>
 #include <memory>
 #include <optional>
-#include <set>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -130,7 +129,7 @@ namespace worldgen {
 		// The land of the borders of a block (LandNames, -1 none : World/Borders, the game only) : the variants of the biomes there
 		// (Biomes::variant ; none in the data : not asked). Before anything is asked of the world
 		using LandOf = std::function<int(int x, int y)>;
-		void setLands(LandOf lands) { m_lands = std::move(lands); m_base.clear(); m_sites.clear(); m_inland.clear(); m_villages.clear(); m_roads.clear(); m_cellRoads.clear(); m_nearest.clear(); if (m_roadCosts) { m_roadCosts->clear(); } }
+		void setLands(LandOf lands) { m_lands = std::move(lands); m_base.clear(); m_sites.clear(); m_villages.clear(); m_roads.clear(); m_cellRoads.clear(); m_nearest.clear(); if (m_roadCosts) { m_roadCosts->clear(); } }
 		// The middle of a land of the borders (LandNames : World/Borders, the game only ; none : the land is not there) : its capital, the
 		// village of that land nearest it whose biome has city= (biomes.ini [City <name>], City.h). Before anything is asked of the world
 		using LandMiddle = std::function<std::optional<Block>(int land)>;
@@ -140,12 +139,12 @@ namespace worldgen {
 		// The moats of the islands of the borders (World/Borders moatAt, the game only) : how much of a block is their water (0 .. 1, its shore
 		// between), "ford" its shallow ford ; the land lowered there, under the water. Before anything is asked of the world
 		using LandMoat = std::function<double(int x, int y, bool& ford)>;
-		void setLandMoat(LandMoat moat) { m_villageMoat = moat; m_landMoat = std::move(moat); m_base.clear(); m_sites.clear(); m_inland.clear(); m_villages.clear(); m_roads.clear(); m_cellRoads.clear(); m_nearest.clear(); if (m_roadCosts) { m_roadCosts->clear(); } }
+		void setLandMoat(LandMoat moat) { m_villageMoat = moat; m_landMoat = std::move(moat); m_base.clear(); m_sites.clear(); m_villages.clear(); m_roads.clear(); m_cellRoads.clear(); m_nearest.clear(); if (m_roadCosts) { m_roadCosts->clear(); } }
 		// (The ground at the ends of the ford of an island : flat, as beside a road ; a road from each of its ends to the nearest village
 		// on its side (none across water) : the ford walked to whatever the terraces)
 		void setFordWay(std::function<bool(int, int)> way, std::vector<Block> ends) { m_fordWay = std::move(way); m_fordEnds = std::move(ends); m_fordRoads.reset(); m_cellRoads.clear(); }
 		// (Only no village near a moat, the land as it is : the world the places and the game read, the same villages as the world written)
-		void setVillageMoat(LandMoat moat) { m_villageMoat = std::move(moat); m_sites.clear(); m_inland.clear(); m_villages.clear(); m_roads.clear(); m_cellRoads.clear(); m_nearest.clear(); }
+		void setVillageMoat(LandMoat moat) { m_villageMoat = std::move(moat); m_sites.clear(); m_villages.clear(); m_roads.clear(); m_cellRoads.clear(); m_nearest.clear(); }
 		// The blocks of water that are sand (World/Dungeon/Ford : the game only)
 		void setFord(std::unordered_set<std::uint64_t> blocks) { m_ford = std::move(blocks); }
 
@@ -216,8 +215,6 @@ namespace worldgen {
 		std::unordered_map<std::uint64_t, Kind> m_base;
 		std::map<Cell2, std::unique_ptr<CellVillage>> m_villages;
 		std::map<std::pair<Cell2, bool>, std::optional<std::pair<Block, Kind>>> m_sites;
-		// (The cells whose script took none of their blocks : their village where the game chose, grown as the base grows them)
-		std::set<Cell2> m_inland;
 		std::map<std::pair<Cell2, Cell2>, RoadEntry> m_roads;
 		std::map<Cell2, std::unordered_set<std::uint64_t>> m_cellRoads;
 		std::map<Cell2, std::vector<Cell2>> m_nearest;

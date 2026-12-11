@@ -82,7 +82,7 @@ namespace worldgen {
 		std::vector<Piece> pieces;
 		// Dressed by the game (the base's : a fountain, lamps, benches, mailboxes, a garden, a well, trees ; World::decorate) ; else its pieces only
 		bool dressed = true;
-		// Its kind of biome (Data/World/biomes.ini) ; the script that planned it (its biome's village=, grown where that one took no block)
+		// Its kind of biome (Data/World/biomes.ini) ; the script that planned it (its biome's village=)
 		Kind biome = 0;
 		std::string script;
 		std::string name; // UTF-8

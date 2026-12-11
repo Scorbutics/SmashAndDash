@@ -4,8 +4,8 @@
 # to it from the plaza, a street across the plaza, another behind it ; the round huts on stilts between them (the big one their healing centre : biomes.ini center=), their doors
 # onto the streets, none past the boardwalk nor on the sand ; a jetty out to the sea, 1 or 2 huts on stilts on its platform (decks : the
 # sea under them) ; racks of fish drying by the boardwalk, on its side of the sea ; its own dressing
-# (not the game's) : boats on the sand, nets, a fire pit, barrels, palms. No sea within 50 blocks : the same, as if
-# the sea were south. The design : tools/render3d/scenes/proposal_marees.js port=1.
+# (not the game's) : boats on the sand, nets, a fire pit, barrels, palms. No sea near (its cell has no shore : where the game put it) : a
+# hamlet inland, its huts around the plaza, its racks and nets along the street across it, no boardwalk, no jetty, no boats. The design : tools/render3d/scenes/proposal_marees.js port=1.
 Village = import "bind:world.village"
 Math = import "bind:std.native.math"
 
@@ -87,10 +87,12 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 			end
 		end
 	end
+	# (No sea near, a hamlet inland where the game put it : no boardwalk, no jetty, no boats ; its street across the plaza in their place)
+	coast = best >= 0
 	sx = 0
 	sy = 1
-	offset = 12
-	if best >= 0
+	offset = 0
+	if coast
 		sx = dirX[best]
 		sy = dirY[best]
 		offset = Math.max(3, Math.min(18, Math.min(beach - 2, water - 9)))
@@ -111,19 +113,14 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 			end
 		end
 	end
-	# The decks : planks (pieces of a ground : tide_deck, tide_deck_b in a checker), not levelled (the sea stays under them) ; on a road
-	# (the boardwalk) its planks instead of its paving
+	# The decks : planks (pieces of a ground : tide_deck, tide_deck_b in a checker ; tide_deck_edge their front over the sea), not levelled
+	# (the sea stays under them) ; on a road (the boardwalk) its planks instead of its paving. Marked as they come, their pieces at the end
 	sea = function(x: int, y: int) : bool do
 		g = Village.ground(x, y)
 		return g == "water" || g == "deep"
 	end
 	deckAt = function(x: int, y: int) do
 		if Village.has(x, y, "deck") == false
-			if (x + y) % 2 == 0
-				Village.piece("tide_deck", x, y)
-			else
-				Village.piece("tide_deck_b", x, y)
-			end
 			Village.mark(x, y, 1, 1, "deck")
 		end
 	end
@@ -133,7 +130,7 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 	by = cy + sy * offset
 	half = between(10, 15)
 	for(k = -half
-	k <= half
+	k <= half && coast
 	k = k + 1) do
 		Village.mark(bx + ax * k, by + ay * k, 1, 1, "road")
 		Village.mark(bx + ax * k - sx, by + ay * k - sy, 1, 1, "road")
@@ -142,7 +139,7 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 	end
 	# The way from the plaza down to it, 2 blocks wide
 	for(k = 0
-	k <= offset
+	k <= offset && coast
 	k = k + 1) do
 		Village.mark(cx + sx * k, cy + sy * k, 1, 1, "road")
 		Village.mark(cx + sx * k + ax, cy + sy * k + ay, 1, 1, "road")
@@ -253,7 +250,7 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 
 	# A block on the side of the land of the boardwalk, on the land
 	inland = function(x: int, y: int) : bool do
-		return (x - cx) * sx + (y - cy) * sy < offset - 1 && Village.ground(x, y) == "land"
+		return ((x - cx) * sx + (y - cy) * sy < offset - 1 || coast == false) && Village.ground(x, y) == "land"
 	end
 	# Each building at the first spot it fits : set back from the street (0 to 2 blocks), a short path to its door, a block free around it, all
 	# of it on the side of the land, on the land
@@ -469,7 +466,20 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 		while boats > 0 && attempt < 40 do
 			k = between(-half, half)
 			d = between(7, 14)
-			if put("tide_boat", 3, 2, bx + ax * k + sx * d - 1, by + ay * k + sy * d, "sand", false)
+			px = bx + ax * k + sx * d - 1
+			py = by + ay * k + sy * d
+			# (no water beside it : drawn up on the sand, not on the bank)
+			wet = false
+			for(j = -1
+			j <= 2 && wet == false
+			j = j + 1) do
+				for(i = -1
+				i <= 3 && wet == false
+				i = i + 1) do
+					wet = sea(px + i, py + j)
+				end
+			end
+			if wet == false && put("tide_boat", 3, 2, px, py, "sand", false)
 				boats = boats - 1
 			end
 			attempt = attempt + 1
@@ -511,6 +521,22 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 			palms = palms - 1
 		end
 		attempt = attempt + 1
+	end
+
+	# The planks of the decks : the front of a deck over the sea its edge (a beam, its posts)
+	decks = Village.blocks("deck")
+	for(d = 0
+	d < decks.size()
+	d = d + 2) do
+		x = decks[d]
+		y = decks[d + 1]
+		if Village.has(x, y + 1, "deck") == false && sea(x, y + 1)
+			Village.piece("tide_deck_edge", x, y)
+		else if (x + y) % 2 == 0
+			Village.piece("tide_deck", x, y)
+		else
+			Village.piece("tide_deck_b", x, y)
+		end
 	end
 
 	# Yards : sand in front of the huts

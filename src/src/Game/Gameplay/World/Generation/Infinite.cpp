@@ -561,12 +561,9 @@ std::optional<std::pair<worldgen::Block, worldgen::Kind>> worldgen::Infinite::si
 		return found->second;
 	}
 	auto chosen = chooseSite(i, j, scripted);
-	// (Its script took none of its blocks, a port far from the sea : its village all the same, where the game chose, grown)
+	// (Its script took none of its blocks, a port far from the sea : its village all the same, where the game chose, planned by its script)
 	if (scripted && !chosen) {
 		chosen = site(i, j, false);
-		if (chosen) {
-			m_inland.insert(Cell2{ i, j });
-		}
 	}
 	m_sites.emplace(key, chosen);
 	return chosen;
@@ -710,8 +707,7 @@ const worldgen::CellVillage* worldgen::Infinite::village(int i, int j) {
 				city = PlanCity(CitySite{ cityName, at.first, at.second, CellSeed(m_seed + 1001, i, j), LandName(land) });
 			}
 		}
-		const auto& script = m_inland.count(key) > 0 ? std::string{ "grown" } : (*m_kinds)[b].village;
-		made = std::make_unique<CellVillage>(city ? Village{ city } : PlanVillage(VillageSite{ script, at.first, at.second, CellSeed(m_seed + 1000, i, j), first, b,
+		made = std::make_unique<CellVillage>(city ? Village{ city } : PlanVillage(VillageSite{ (*m_kinds)[b].village, at.first, at.second, CellSeed(m_seed + 1000, i, j), first, b,
 			m_lands ? LandName(m_lands(at.first, at.second)) : std::string{}, m_seed, [this](int x, int y) { return groundAt(x, y); } }));
 		auto& v = made->v;
 		v.biome = b;

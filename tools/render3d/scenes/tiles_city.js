@@ -156,6 +156,22 @@ export function build(THREE, S, options = {}) {
 			}
 		});
 	}
+	// The front of a deck over the sea (its block below not a deck) : its planks, the beam along its edge and the tops of its posts
+	structure("tide_deck_edge", 1, 1, (g) => {
+		add(g, S.box(1.3, 0.04, 1.3, K.P.plankDeep, 0.25, { steps: 3 }), 0, -0.05, -0.5);
+		for (let k = 0; k < 4; k++) {
+			const z = -1.06 + k * 0.226 + 0.113;
+			const joint = ((k * 0.37 + 0.25) % 1) - 0.5;
+			for (const [x0, x1] of [[-0.62, joint], [joint, 0.62]]) {
+				if (x1 - x0 < 0.05) continue;
+				const tone = (k + (x0 < joint ? 0 : 1)) % 3 ? K.P.plankPale : K.P.plank;
+				add(g, S.box(x1 - x0 - 0.02, 0.06, 0.21, tone, 0.25, { steps: 3, pattern: "planks", scale: 4 }), (x0 + x1) / 2, 0.0, z);
+			}
+		}
+		// (the beam : its face down to the water, the bottom of the block)
+		add(g, S.box(1.3, 0.24, 0.2, K.P.plankDeep, 0.3, { steps: 3, pattern: "planks", scale: 3 }), 0, -0.06, -0.12);
+		for (const x of [-0.3, 0.3]) add(g, mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.3, 8), K.P.plank, { steps: 3 }), x, -0.02, -0.06);
+	});
 	void rand;
 
 	return {
