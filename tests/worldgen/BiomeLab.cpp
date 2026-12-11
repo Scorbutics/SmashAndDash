@@ -295,7 +295,9 @@ r.land = LandName(static_cast<int>(middle));
 						if (!world.walk(x, y)) colour = { 70, 100, 80 };
 						if (world.tile(Layer::Base, x, y) == AnimatedTile(Animated::Water)) colour = { 80, 140, 220 };
 						if (base.rfind("('ancient'", 0) == 0) colour = { 225, 220, 205 };
-						if (keyOf(world.tile(Layer::Top, x, y)).find("'remain_") != std::string::npos || keyOf(world.tile(Layer::Middle, x, y)).find("'remain_") != std::string::npos) colour = { 150, 90, 50 };
+						// (a ruin : a drawn remain, or a structure of the packs named *_ruin_*)
+						const auto ruinKey = [](const std::string& k) { return k.find("'remain_") != std::string::npos || k.find("_ruin_") != std::string::npos; };
+						if (ruinKey(keyOf(world.tile(Layer::Top, x, y))) || ruinKey(keyOf(world.tile(Layer::Middle, x, y)))) colour = { 150, 90, 50 };
 						for (auto py = 0; py < 2; py++) {
 							for (auto px = 0; px < 2; px++) {
 								auto* p = image.at((x - rx * Region) * 2 + px, (y - ry * Region) * 2 + py);
@@ -305,7 +307,7 @@ r.land = LandName(static_cast<int>(middle));
 							}
 						}
 						const auto top = keyOf(world.tile(Layer::Top, x, y));
-						if (top.find("'remain_") != std::string::npos && top.find(", 0, 0)") != std::string::npos) {
+						if (ruinKey(top) && top.find(", 0, 0)") != std::string::npos) {
 							ruins++;
 							const auto cx = FloorDiv(x, Chunk), cy = FloorDiv(y, Chunk);
 							std::printf("  %s at %d %d : warp w_%d_%d %d %d\n", top.c_str(), x, y, cx, cy, x - cx * Chunk, y - cy * Chunk + 3);
@@ -502,8 +504,9 @@ r.land = LandName(static_cast<int>(middle));
 					if (std::abs(x - worldgen::Center) < 64) {
 						continue;
 					}
-					const auto a = plain.biome(x, y);
-					const auto b = lands.biome(x, y);
+					// (the biome of the climate in its land : a village lays its own around it, and the villages of a land may be its own)
+					const auto a = plain.baseBiome(x, y);
+					const auto b = lands.baseBiome(x, y);
 					const auto expected = x < worldgen::Center ? over.variant(a, 1) : a;
 					wrong += b == expected ? 0 : 1;
 					inside += x < worldgen::Center && b == racines ? 1 : 0;
@@ -547,7 +550,7 @@ r.land = LandName(static_cast<int>(middle));
 		{
 			UseScriptHooks();
 			auto hooks = MakeRegionHooks();
-			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns", "remains" }, "the sample pack's hook of the regions, the base's");
+			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns", "remains", "ruins_racines" }, "the sample pack's hook of the regions, the base's");
 			if (hooks != nullptr) {
 				auto r = HookRegion{};
 				r.rx = 30;
@@ -570,6 +573,15 @@ r.land = LandName(static_cast<int>(middle));
 				const auto count = static_cast<long>(ruins.size()) - paths;
 				Expect(count > 10 && count < 35 && paths > 3 && paths <= count && all, "the remains of the Marées : " + std::to_string(count) + " ruins, " + std::to_string(paths)
 					+ " paths in a region of the land");
+				// The base's ruins of the Racines : structures of the packs ([Structure root_ruin_*]) on their plazas, the roads between them
+				r.kinds.assign(RegionChunks * RegionChunks, "meadow_racines");
+				const auto racines = hooks->place(r);
+				const auto structures = std::all_of(racines.begin(), racines.end(), [](const HookPlace& p) {
+					return p.ruin && (p.ruin->path.size() > 0 || std::all_of(p.ruin->stamps.begin(), p.ruin->stamps.end(), [](const auto& s) {
+						return s.first.rfind("root_ruin_", 0) == 0 && BiomeKinds().structures().count(s.first) > 0; }));
+				});
+				const auto standing = std::count_if(racines.begin(), racines.end(), [](const HookPlace& p) { return p.ruin && p.ruin->path.empty(); });
+				Expect(standing > 6 && standing < 30 && structures, "the ruins of the Racines : " + std::to_string(standing) + " ruins of their structures in a region of the land");
 				const auto errors = hooks->errors();
 				Expect(errors.empty(), "the sample's hook runs (" + (errors.empty() ? std::string{} : errors[0]) + ")");
 			}

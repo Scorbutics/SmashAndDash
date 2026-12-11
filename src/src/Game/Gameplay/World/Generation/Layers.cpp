@@ -1030,18 +1030,27 @@ void worldgen::World::placeRemains() {
 		if (!ruin.path.empty()) {
 			continue;
 		}
-		const auto missing = std::find_if(ruin.stamps.begin(), ruin.stamps.end(), [this](const auto& s) { return m_shapes.stamps.count(s.first) == 0; });
+		// (Its stamps : a drawn shape, or a structure of the packs, every block of it)
+		const auto& structures = BiomeKinds().structures();
+		const auto missing = std::find_if(ruin.stamps.begin(), ruin.stamps.end(),
+			[&](const auto& s) { return m_shapes.stamps.count(s.first) == 0 && structures.count(s.first) == 0; });
 		if (missing != ruin.stamps.end()) {
-			std::cerr << "Region hooks : " << ruin.hook << " : no stamp " << missing->first << " (Resources/Worldgen/shapes.txt)\n";
+			std::cerr << "Region hooks : " << ruin.hook << " : no stamp " << missing->first << " (Resources/Worldgen/shapes.txt, [Structure] of biomes.ini)\n";
 			continue;
 		}
+		const auto shapeOf = [&](const std::string& name) {
+			if (const auto found = structures.find(name); found != structures.end()) {
+				return Shape{ found->second.w, found->second.h, std::vector<bool>(static_cast<std::size_t>(found->second.w * found->second.h), true) };
+			}
+			return m_shapes.stamps.at(name);
+		};
 		// The blocks of its stamps around a site : all of them, those they stand on (their rows under the first) ; none when one is not free
 		const auto footprint = [&](int sx, int sy, Blocks& all, Blocks& feet) {
 			if (sx - Reach < m_regionX0 || sx + Reach + 1 >= m_regionX0 + m_regionSize || sy - Reach < m_regionY0 || sy + Reach + 1 >= m_regionY0 + m_regionSize) {
 				return false;
 			}
 			for (const auto& [name, offset] : ruin.stamps) {
-				const auto& shape = m_shapes.stamps.at(name);
+				const auto shape = shapeOf(name);
 				for (auto r = 0; r < shape.h; r++) {
 					for (auto c = 0; c < shape.w; c++) {
 						if (!shape.at(c, r)) {

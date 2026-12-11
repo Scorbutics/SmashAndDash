@@ -184,7 +184,7 @@ RULES = (
     # The world generated (its files : the golden tests ; its events : the cases of the crossings and of the start region)
     # (The packs' puzzles and the sample pack : their checks without the game ; its biome too)
     (r"tests/pack_puzzles\.py|tests/packs/.*|tools/biome-lab|tools/worldgen/look\.sh", ("build", "tests:sad_packs,sad_pack_puzzles,sad_biomes")),
-    (r"src/src/Game/Gameplay/World/Generation/.*|Data/World/spawns\.txt|Data/World/biomes\.ini|tests/worldgen/.*|tools/worldgen/.*|Resources/Worldgen/.*", ("build", "tests:sad_worldgen,sad_tile_room,sad_chunks,sad_dungeon,sad_biomes,sad_borders,sad_route,sad_frozen", "fords", "newgames", "doctor-new", "cases:crossing,dam,kiln,croquis,home,run")),
+    (r"src/src/Game/Gameplay/World/Generation/.*|src/scripts/world\.\w+\.miniska|Data/World/spawns\.txt|Data/World/biomes\.ini|tests/worldgen/.*|tools/worldgen/.*|Resources/Worldgen/.*", ("build", "tests:sad_worldgen,sad_tile_room,sad_chunks,sad_dungeon,sad_biomes,sad_borders,sad_route,sad_frozen", "fords", "newgames", "doctor-new", "cases:crossing,dam,kiln,croquis,home,run")),
     (r"src/src/Game/Gameplay/World/Chunks/.*", ("build", "tests:sad_chunks", "newgames", "cases:crossing,dam,kiln,storm,walk,run,route")),
     (r"src/src/Game/Gameplay/World/(ChunkWorker|WorldWorker)/.*", ("build", "web-build")),
     # The hooks of the regions run by skalang (World/Hooks : the game, the web worker, the biome lab)

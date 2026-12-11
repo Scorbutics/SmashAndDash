@@ -298,6 +298,92 @@ export function build(THREE, S, options = {}) {
 		R.fallen(g, -0.35, -0.5, 0.4);
 		R.fallen(g, 0.45, -0.35, -0.3);
 	});
+	// The ruins of the Racines (a region hook : Data/World/regions/ruins_racines.miniska, on a plaza of their flagstones) : what the jungle left
+	// of the old culture. A stepped temple fallen in, a tree on its top (5 x 6) ; a corbel arch, its capstone (3 x 3) ; a stretch of carved
+	// wall (3 x 2) ; a broken stela, its top in the grass (1 x 2) ; a great carved head half in the ground (2 x 2)
+	const ruinTemple = (g) => {
+		const h = new THREE.Group();
+		h.position.set(0, 0, -1.7);
+		g.add(h);
+		// (its lower tier whole, the upper one broken : blocks gone, a corner slumped)
+		R.block(h, [-2.1, 0, -1.4], [2.1, 0.6, 1.4], RC.stone, 0.06);
+		R.block(h, [-2.14, 0.52, -1.44], [2.14, 0.62, 1.44], RC.stoneLight, 0.1);
+		R.fretWall(h, -1.9, 0.16, 1.4, 4, 0.32);
+		R.fretWall(h, 0.62, 0.16, 1.4, 4, 0.32);
+		R.block(h, [-1.6, 0.62, -1.0], [0.9, 1.22, 0.95], RC.stone, 0.06);
+		R.block(h, [-1.64, 1.14, -1.04], [0.94, 1.24, 0.99], RC.stoneLight, 0.1);
+		R.block(h, [-1.0, 1.24, -0.6], [0.2, 1.7, 0.4], RC.stoneDeep, 0.08);
+		// (its stair, worn : every other step gone)
+		for (let k = 0; k < 6; k++) {
+			if (k % 3 === 2) continue;
+			R.block(h, [-0.55, 0, 1.85 - (k + 1) * 0.08], [0.55, (k + 1) * 0.2, 1.85 - k * 0.08 + 0.02], k % 2 ? RC.stoneLight : RC.stone, 0.1);
+		}
+		// (the slumped corner : blocks tumbled down its side)
+		for (const [x, z, r] of [[1.3, 0.7, 0.4], [1.75, 1.6, -0.5], [1.05, 1.75, 1.0], [2.2, 0.1, 0.2]]) R.fallen(h, x, z, r);
+		// (a tree on its top, its roots down the face ; moss, ferns, lianas)
+		R.palm(h, -0.5, -0.1, 1.6, 0.25);
+		h.children[h.children.length - 1].position.y = 1.7;
+		for (const x of [-1.3, 0.4]) R.liana(h, [[x, 1.22, 0.95], [x + 0.1, 0.8, 1.1], [x - 0.05, 0.3, 1.42], [x + 0.1, 0.02, 1.6]]);
+		for (const [x, y, z] of [[-1.8, 0.62, 0.9], [0.6, 1.24, 0.5], [-0.3, 1.7, 0.2], [1.8, 0.62, -0.6], [-2.0, 0.62, -0.8]]) R.moss(h, x, y, z, 0.18);
+		R.fern(h, 1.6, 1.3, 0.6);
+		R.bigLeaf(h, -2.0, 1.7, 0.7);
+	};
+	structure("root_ruin_temple", 5, 6, ruinTemple);
+	structure("root_ruin_arch", 3, 3, (g) => {
+		const h = new THREE.Group();
+		h.position.set(0, 0, -0.55);
+		g.add(h);
+		// (two jambs of stacked blocks, the courses stepping in to the capstone)
+		for (const s of [-1, 1]) {
+			for (let k = 0; k < 4; k++) R.block(h, [s * 0.75 - 0.3, k * 0.42, -0.3], [s * 0.75 + 0.3, (k + 1) * 0.42 - 0.03, 0.3], k % 2 ? RC.stoneLight : RC.stone, 0.08);
+			for (let k = 0; k < 3; k++) R.block(h, [s < 0 ? -1.05 + k * 0.18 : 0.45 - k * 0.18 + 0.0, 1.68 + k * 0.3, -0.3], [s < 0 ? -0.45 + k * 0.18 : 1.05 - k * 0.18, 1.96 + k * 0.3, 0.3], RC.stone, 0.08);
+		}
+		R.block(h, [-0.5, 2.58, -0.32], [0.5, 2.86, 0.32], RC.stoneLight, 0.08);
+		R.fretWall(h, -0.45, 2.6, 0.32, 3, 0.3);
+		R.liana(h, [[0.9, 2.3, 0.32], [1.0, 1.6, 0.4], [0.85, 0.9, 0.38], [0.95, 0.1, 0.45]]);
+		R.liana(h, [[-0.3, 2.86, 0.3], [-0.35, 2.3, 0.36], [-0.2, 1.8, 0.34]]);
+		R.moss(h, 0, 2.86, 0, 0.2);
+		R.moss(h, -0.75, 1.68, 0.1, 0.16);
+		R.fallen(h, 1.5, 0.5, 0.7);
+	});
+	structure("root_ruin_wall", 3, 2, (g) => {
+		const h = new THREE.Group();
+		h.position.set(0, 0, -0.45);
+		g.add(h);
+		R.wall(h, -1.35, 0.55, 0.2, 2, 0.34, 0.4, true);
+		R.block(h, [0.6, 0, -0.2], [1.3, 0.34, 0.2], RC.stone, 0.1);
+		R.fallen(h, 1.0, 0.55, 0.5);
+		R.fern(h, 1.15, 0.1, 0.55);
+	});
+	structure("root_ruin_stela", 1, 2, (g) => {
+		const h = new THREE.Group();
+		h.position.set(0, 0, -0.45);
+		g.add(h);
+		R.block(h, [-0.3, 0, -0.2], [0.3, 0.12, 0.2], RC.stoneDeep, 0.15);
+		R.block(h, [-0.22, 0.12, -0.11], [0.22, 0.72, 0.11], RC.stone, 0.1);
+		for (let r = 0; r < 2; r++) for (const sx of [-1, 1]) S.ink(R.block(h, [sx * 0.09 - 0.07, 0.24 + r * 0.2, 0.11], [sx * 0.09 + 0.07, 0.38 + r * 0.2, 0.13], RC.carve, 0.3), 0.4);
+		const top = add(h, S.box(0.44, 0.5, 0.2, RC.stone, 0.1, { steps: 3 }), 0.25, 0.1, 0.32);
+		top.rotation.set(-1.45, 0.4, 0);
+		R.moss(h, 0, 0.72, 0, 0.12);
+	});
+	structure("root_ruin_head", 2, 2, (g) => {
+		const h = new THREE.Group();
+		h.position.set(0, 0, -0.55);
+		g.add(h);
+		// (a great head of stone sunk to its chin : its brow, its eyes, its broad nose, its lips ; a helmet, moss on it)
+		const head = add(h, S.blob(0.68, 0.62, 0.55, RC.stone), 0, 0.42, 0);
+		head.userData.facets = true;
+		R.block(h, [-0.62, 0.86, -0.4], [0.62, 1.08, 0.45], RC.stoneDeep, 0.3);
+		for (const s of [-1, 1]) {
+			R.block(h, [s * 0.24 - 0.14, 0.6, 0.46], [s * 0.24 + 0.14, 0.7, 0.52], RC.carve, 0.4);
+			R.block(h, [s * 0.24 - 0.06, 0.6, 0.5], [s * 0.24 + 0.06, 0.68, 0.54], RC.opening, 0.4, { flat: true });
+		}
+		R.block(h, [-0.12, 0.36, 0.48], [0.12, 0.56, 0.6], RC.stoneLight, 0.4);
+		R.block(h, [-0.22, 0.2, 0.46], [0.22, 0.29, 0.52], RC.stoneDeep, 0.4);
+		R.moss(h, -0.2, 1.08, 0.0, 0.2);
+		R.moss(h, 0.45, 0.9, 0.2, 0.12);
+		R.fern(h, -0.75, 0.3, 0.5);
+	});
 	void rand;
 
 	return {
