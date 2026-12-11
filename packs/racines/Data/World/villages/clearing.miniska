@@ -1,8 +1,8 @@
 # The villages of the Racines (SCRIPTING.md "The villages" ; biomes.ini village=clearing) : a clearing in the jungle around a square of slabs in a
-# band of carved flagstones, a stela over it between two braziers ; causeways of slabs walked from it (as the base's grown villages : 2 blocks
+# band of carved flagstones, a stela over it between two lanterns of stone ; causeways of slabs walked from it (as the base's grown villages : 2 blocks
 # wide, straight then a turn, a branch now and then) ; the buildings of its biome along them (the oval houses of the city of the roots, its
 # long house of healing, a shrine now and then : biomes.ini buildings=, center=) ; heliconias by some houses ; not dressed by the game : its
-# braziers along the causeways, and around it the jungle (giant trees, palms, ferns, fallen carved blocks), where it levelled the ground.
+# torches along the causeways, and around it the jungle (giant trees, palms, ferns, fallen carved blocks), where it levelled the ground.
 Village = import "bind:world.village"
 Math = import "bind:std.native.math"
 
@@ -290,13 +290,13 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 		end
 		return fits
 	end
-	# The stela over the square (or beside it), its two braziers
+	# The stela over the square (or beside it), two lanterns of stone
 	if put("root_stela", cx, cy - 6, 0, true) == false
 		put("root_stela", cx - 5, cy - 2, 0, true)
 	end
-	put("root_brazier", cx - 4, cy - 5, 0, true)
-	put("root_brazier", cx + 4, cy - 5, 0, true)
-	# Braziers along the causeways : beside a road, every 7 blocks or so
+	put("root_lantern", cx - 4, cy - 5, 0, true)
+	put("root_lantern", cx + 4, cy - 5, 0, true)
+	# Torches along the causeways : beside a road, every 7 blocks or so
 	litX = []: int
 	litY = []: int
 	road | (rx, r) do
@@ -313,7 +313,7 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 				sides = [-1, 1]
 				done = false
 				sides | (side) do
-					if done == false && Village.has(rx + side, ry, "road") == false && put("root_brazier", rx + side, ry - 1, 0, true)
+					if done == false && Village.has(rx + side, ry, "road") == false && put("root_torch", rx + side, ry - 1, 0, true)
 						done = true
 					end
 				end

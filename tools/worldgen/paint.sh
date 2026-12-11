@@ -10,7 +10,6 @@ for biome in meadow autumn snow desert; do
 	out="Resources/Worldgen/painted/$biome"
 	rm -rf "$out"
 	for scene in tools/render3d/scenes/tiles*.js; do
-		[ "$(basename "$scene")" = tiles_city.js ] && continue   # (the structures of the cities : tools/worldgen/city.sh)
 		node tools/render3d/render.mjs "$(basename "$scene" .js)" --option "biome=$biome" --option brush=1 --out "$out"
 	done
 done

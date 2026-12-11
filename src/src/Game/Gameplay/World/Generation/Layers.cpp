@@ -695,18 +695,32 @@ void worldgen::World::placeCity(const Village& v) {
 			set(Layer::Base, x, y, m_tiles.cell(K({ S(paving), S(name) }), true));
 		}
 	}
-	// Lamps along the streets : on a garden block beside one, every 7 blocks or so
+	// Lamps along the streets : on a garden block beside one, every 7 blocks or so ; the game's iron lamp or the city's own (City.lamp : a
+	// structure, its foot on that block)
 	auto lamps = std::vector<Block>{};
-	for (auto y = std::max(m_y0 + 1, p.y0); p.lamps && y < std::min(m_y0 + m_height, p.y0 + p.height); y++) {
+	const auto tall = p.lamp.empty() ? 2 : BiomeKinds().structures().at(p.lamp).h;
+	const auto above = [&](int x, int y) {
+		for (auto k = 1; k < tall; k++) {
+			if (tile(Layer::Top, x, y - k) != NoTile || p.cell(x, y - k) == CityCell::Building || (!p.lamp.empty() && tile(Layer::Middle, x, y - k) != NoTile)) {
+				return false;
+			}
+		}
+		return true;
+	};
+	for (auto y = std::max(m_y0 + tall - 1, p.y0); p.lamps && y < std::min(m_y0 + m_height, p.y0 + p.height); y++) {
 		for (auto x = std::max(m_x0, p.x0); x < std::min(m_x0 + m_width, p.x0 + p.width); x++) {
-			if (p.cell(x, y) != CityCell::Garden || face(x, y) || tile(Layer::Middle, x, y) != NoTile || tile(Layer::Top, x, y - 1) != NoTile
-				|| p.cell(x, y - 1) == CityCell::Building || H01(x, y, m_seed + 826) > 0.25) {
+			if (p.cell(x, y) != CityCell::Garden || face(x, y) || tile(Layer::Middle, x, y) != NoTile || !above(x, y)
+				|| H01(x, y, m_seed + 826) > 0.25) {
 				continue;
 			}
 			const auto beside = p.walked(x - 1, y) || p.walked(x + 1, y) || p.walked(x, y + 1);
 			const auto close = std::any_of(lamps.begin(), lamps.end(), [x, y](const Block& l) { return std::abs(x - l.first) + std::abs(y - l.second) < 7; });
 			if (beside && !close) {
-				putLamp(x, y);
+				if (p.lamp.empty()) {
+					putLamp(x, y);
+				} else {
+					stamp(p.lamp, x, y - (tall - 1), std::nullopt);
+				}
 				lamps.push_back({ x, y });
 			}
 		}
@@ -1017,7 +1031,7 @@ bool worldgen::World::treeAt(int x, int y, const std::string& style) {
 }
 
 void worldgen::World::placeRemains() {
-	// The ruins the hooks of the region ask for (Hooks.h HookRuin : Data/World/regions/remains.miniska, the remains of the Marées) : each at the
+	// The ruins the hooks of the region ask for (Hooks.h HookRuin : packs/marees/Data/World/regions/remains.miniska, the remains of the Marées) : each at the
 	// nearest block where its stamps stand on plain grass and its plaza is whole in the region (the same in any window), its paving around it by
 	// the corners of a grid (each corner stone or grass : tools/render3d scenes/ancient.js draws each set of corners) out to a worn radius
 	constexpr auto Reach = RuinReach;

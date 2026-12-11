@@ -1,0 +1,3 @@
+# The provenance of the binary files of this pack (the base's tests/clean_base.py checks the base's ASSETS.txt ; packs/ is a pack's own)
+Resources/Worldgen/looks/marees.png tool tools/worldgen/look.sh packs/marees marees (tools/render3d/scenes/tiles*.js, ancient.js ; tools/worldgen/looks/marees.json)
+Resources/Worldgen/structures/tide_*.png tool tools/worldgen/city.sh packs/marees (tools/render3d/scenes/structures.js, proposal_marees.js)

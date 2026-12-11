@@ -1,21 +1,19 @@
 #!/usr/bin/env bash
 # The structures of the cities and the villages ([Structure <name>] of Data/World/biomes.ini) : a scene of their buildings rendered with
 # the brush, each view structure_<name> into Resources/Worldgen/structures/<name>.png (RGB on the colour key 190 151 255, 48 px a block).
-#   tools/worldgen/city.sh                the base's : tools/render3d/scenes/tiles_city.js (the pieces of scenes/proposal_marees.js)
 #   tools/worldgen/city.sh <pack>         a pack's : <pack>/tools/render3d/scenes/structures.js into <pack>/Resources/Worldgen/structures
-#                                         (a pack of packs/ : the render tool reads its scenes there ; ex : packs/racines)
+#                                         (a pack of packs/ : the render tool reads its scenes there ; packs/racines, packs/marees)
 # (needs npm install --prefix tools/render3d ; about 10 s)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-scene=tiles_city
-dst=Resources/Worldgen/structures
-if [ $# -ge 1 ]; then
+[ $# -ge 1 ] || { sed -n '2,6p' "$0" >&2; exit 2; }
+{
 	pack="${1%/}"
 	[ -f "$pack/tools/render3d/scenes/structures.js" ] || { echo "city.sh : no $pack/tools/render3d/scenes/structures.js" >&2; exit 1; }
 	[ "$(cd "$(dirname "$pack")" && pwd)" = "$PWD/packs" ] || { echo "city.sh : $pack is not a folder of packs/" >&2; exit 1; }
 	scene="../pack/$(basename "$pack")/scenes/structures"
 	dst="$pack/Resources/Worldgen/structures"
-fi
+}
 out=build/tmp/city
 rm -rf "$out"
 mkdir -p "$out"

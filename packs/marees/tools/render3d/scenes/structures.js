@@ -1,10 +1,10 @@
 // The structures of the Marées (their capital : Data/World/cities/marees.miniska ; their old ports : Data/World/villages/port.miniska ; their
-// [Structure tide_*] in Data/World/biomes.ini),
-// rendered into Resources/Worldgen/structures/<name>.png by tools/worldgen/city.sh : 48 px a block, on the colour key (190 151 255),
-// in the projection of the map (scenes/tiles_village.js : the ground from above, the heights up the screen). A structure is w x h
-// blocks : its last rows its walls (their footprint : the front of the building on the last row), its first row over the player ;
-// its door in the column door= of its last row. The pieces are those of the approved design (scenes/proposal_marees.js city=1 : its kit).
-//   node tools/render3d/render.mjs tiles_city --option brush=1 --out <dir>
+// [Structure tide_*] in Data/World/biomes.ini), rendered into Resources/Worldgen/structures/<name>.png of this pack by
+// tools/worldgen/city.sh packs/marees : 48 px a block, on the colour key (190 151 255), in the projection of the map (the base's
+// scenes/tiles_village.js : the ground from above, the heights up the screen). A structure is w x h blocks : its last rows its walls (their
+// footprint : the front of the building on the last row), its first row over the player ; its door in the column door= of its last row.
+// The pieces are those of the approved design (scenes/proposal_marees.js city=1 : its kit).
+//   node tools/render3d/render.mjs ../pack/marees/scenes/structures --option brush=1 --out <dir>
 import { build as marees } from "./proposal_marees.js";
 
 const OBLIQUE = 0.8;
@@ -171,6 +171,30 @@ export function build(THREE, S, options = {}) {
 		// (the beam : its face down to the water, the bottom of the block)
 		add(g, S.box(1.3, 0.24, 0.2, K.P.plankDeep, 0.3, { steps: 3, pattern: "planks", scale: 3 }), 0, -0.06, -0.12);
 		for (const x of [-0.3, 0.3]) add(g, mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.3, 8), K.P.plank, { steps: 3 }), x, -0.02, -0.06);
+	});
+	// The lights of the streets (City.lamp) : a pillar of pearl stone, an aqua band, the glowing crystals of the sanctuary on top
+	structure("tide_lamp", 1, 2, (g) => {
+		add(g, mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.7, 10), C.pearl, { steps: 3 }), 0, 0.35, -0.45);
+		add(g, mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 10), C.aqua, { steps: 3 }), 0, 0.5, -0.45);
+		add(g, mesh(new THREE.CylinderGeometry(0.2, 0.14, 0.08, 12), C.gold, { steps: 3 }), 0, 0.74, -0.45);
+		K.crystal(g, 0, 0.78, -0.45, 0.6);
+	});
+	// The lights of the ports : a bent pole of driftwood, a scallop shell open upward holding a glowing pearl
+	structure("tide_shell", 1, 2, (g) => {
+		const curve = new THREE.CatmullRomCurve3([[0.1, 0, -0.45], [0.14, 0.5, -0.45], [0.04, 0.95, -0.45], [-0.06, 1.1, -0.45]].map((p) => new THREE.Vector3(...p)));
+		add(g, mesh(new THREE.TubeGeometry(curve, 16, 0.045, 6), C.woodPale, { steps: 3 }));
+		const cup = new THREE.Group();
+		for (let k = 0; k < 7; k++) {
+			const rib = mesh(new THREE.ConeGeometry(0.06, 0.3, 4), k % 2 ? C.shell : C.coral[1], { facets: true });
+			rib.position.set(0, 0.13, 0);
+			const arm = new THREE.Group();
+			arm.add(rib);
+			arm.rotation.z = (k - 3) * 0.26;
+			cup.add(arm);
+		}
+		add(g, cup, -0.06, 1.08, -0.45);
+		add(g, mesh(new THREE.SphereGeometry(0.09, 12, 8), C.glowCore, { flat: true }), -0.06, 1.24, -0.45);
+		add(g, mesh(new THREE.CylinderGeometry(0.15, 0.19, 0.08, 10), C.rock, { steps: 3 }), 0.1, 0.04, -0.45);
 	});
 	void rand;
 

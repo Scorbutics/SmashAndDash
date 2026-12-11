@@ -1,7 +1,7 @@
 # The ruins of the Racines (SCRIPTING.md "The hooks of the regions") : what the jungle left of the old culture of carved stone, on the grass of
 # the land : a stepped temple fallen in, a tree on its top ; a corbel arch between stelae ; a great carved head and its stela ; stretches of
 # carved wall ; a ring of broken stelae. Each on the plaza of its flagstones (the paving "ancient", in the stone of the Racines : their look),
-# their structures root_ruin_* (biomes.ini, tools/render3d/scenes/tiles_city.js) ; the old roads of those flagstones between them, worn, some
+# their structures root_ruin_* (biomes.ini, tools/render3d/scenes/structures.js) ; the old roads of those flagstones between them, worn, some
 # broken off in the grass. Asked once a region by the generator of the world : a pure function of what it is told. All of it data : a pack of
 # a land brings its own the same way (its structures, its look, this script).
 

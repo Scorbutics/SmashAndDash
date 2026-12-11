@@ -60,8 +60,6 @@ Resources/Etude/*.png                       tool tools/render3d/scenes/kiln.js
 Resources/Worldgen/painted/**               tool tools/worldgen/paint.sh tools/render3d/scenes/tiles.js
 Resources/Worldgen/masks.png                tool tools/worldgen/atlas.py
 Resources/Worldgen/*.png                    tool tools/worldgen/atlas.py
-Resources/Worldgen/looks/*.png              tool tools/worldgen/look.sh tools/render3d/scenes/tiles.js tools/render3d/scenes/jungle.js tools/render3d/scenes/ancient.js
-Resources/Worldgen/structures/*.png         tool tools/worldgen/city.sh tools/render3d/scenes/tiles_city.js tools/render3d/scenes/proposal_marees.js
 tests/packs/*/Resources/Worldgen/looks/*.png tool tools/worldgen/look.sh tools/render3d/scenes/tiles.js
 tests/packs/sample/Resources/Worldgen/structures/*.png tool tests/packs/sample/tools/structures.py
 tests/packs/sample/Resources/Dungeon/tumulus.* tool tests/packs/sample/tools/tumulus.py

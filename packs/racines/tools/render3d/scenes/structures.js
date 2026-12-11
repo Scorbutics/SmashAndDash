@@ -1,7 +1,7 @@
 // The structures of the Racines (their capital : Data/World/cities/racines.miniska ; their villages : villages/clearing.miniska ; their
 // ruins : regions/ruins_racines.miniska ; their [Structure root_*] in Data/World/biomes.ini), rendered into
 // Resources/Worldgen/structures/<name>.png of this pack by tools/worldgen/city.sh packs/racines : 48 px a block, on the colour key
-// (190 151 255), in the projection of the map (as the base's scenes/tiles_city.js : the ground from above, the heights up the screen).
+// (190 151 255), in the projection of the map (as scenes/tiles_village.js : the ground from above, the heights up the screen).
 // A structure is w x h blocks : its last rows its walls, its first row over the player ; its door in the column door= of its last row.
 // The pieces are those of the approved design of the land (scenes/proposal_racines.js : its kit).
 //   node tools/render3d/render.mjs ../pack/racines/scenes/structures --option brush=1 --out <dir>
@@ -140,6 +140,7 @@ export function build(THREE, S, options = {}) {
 	structure("root_stela", 1, 3, (g) => {
 		scaled(g, 0, -0.7, 0.72, (h) => R.stela(h, 0, 0, 1.4));
 	});
+	// A brazier (a fire of the temples ; the streets are lit by the lanterns and the torches below)
 	structure("root_brazier", 1, 2, (g) => {
 		brazier(g, 0, -0.45, 0.62);
 	});
@@ -246,6 +247,34 @@ export function build(THREE, S, options = {}) {
 		R.moss(h, -0.2, 1.08, 0.0, 0.2);
 		R.moss(h, 0.45, 0.9, 0.2, 0.12);
 		R.fern(h, -0.75, 0.3, 0.5);
+	});
+	// The lights of the streets (City.lamp, the villages) : a lantern of carved stone, a window of fire under a stepped cap ; a torch, a pole of
+	// dark wood with red bands, a liana around it, a basket of fire (the causeways, the roads)
+	const flames = (parent, x, y, z, s = 1) => {
+		for (const [r, hgt, c, dx] of [[0.17, 0.34, RC.flowers[0], -0.03], [0.12, 0.46, RC.flowers[1], 0.04], [0.07, 0.38, RC.flowers[2], 0]]) {
+			R.plain(add(parent, mesh(new THREE.ConeGeometry(r * s, hgt * s, 7), c, { flat: true }), x + dx * s, y + hgt * s / 2, z));
+		}
+	};
+	structure("root_lantern", 1, 2, (g) => {
+		R.block(g, [-0.2, 0, -0.65], [0.2, 0.12, -0.25], RC.stoneDeep, 0.2);
+		R.block(g, [-0.1, 0.12, -0.55], [0.1, 0.62, -0.35], RC.stone, 0.15);
+		R.block(g, [-0.22, 0.62, -0.62], [0.22, 1.02, -0.28], RC.stone, 0.1);
+		R.block(g, [-0.15, 0.67, -0.29], [0.15, 0.97, -0.25], RC.opening, 0.2, { flat: true });
+		R.block(g, [-0.12, 0.69, -0.26], [0.12, 0.95, -0.23], RC.flowers[1], 0.3, { flat: true });
+		R.block(g, [-0.07, 0.72, -0.24], [0.07, 0.9, -0.21], RC.flowers[2], 0.3, { flat: true });
+		R.block(g, [-0.26, 1.02, -0.66], [0.26, 1.1, -0.24], RC.stoneDeep, 0.15);
+		R.block(g, [-0.18, 1.1, -0.58], [0.18, 1.18, -0.32], RC.stoneLight, 0.15);
+		R.block(g, [-0.09, 1.18, -0.5], [0.09, 1.26, -0.4], RC.stone, 0.2);
+		R.moss(g, -0.15, 1.1, -0.45, 0.08);
+	});
+	structure("root_torch", 1, 2, (g) => {
+		const h = 1.25;
+		add(g, mesh(new THREE.CylinderGeometry(0.05, 0.07, h, 8), RC.bark, { steps: 3 }), 0, h / 2, -0.45);
+		for (let k = 0; k < 3; k++) R.block(g, [-0.075, 0.3 + k * 0.32, -0.52], [0.075, 0.36 + k * 0.32, -0.38], RC.band, 0.3);
+		add(g, mesh(new THREE.CylinderGeometry(0.17, 0.08, 0.16, 10), RC.thatch[2], { steps: 3 }), 0, h + 0.05, -0.45);
+		flames(g, 0, h + 0.12, -0.45, 0.8);
+		R.liana(g, [[0.02, h - 0.1, -0.4], [0.08, 0.8, -0.38], [-0.06, 0.45, -0.38], [0.05, 0.05, -0.36]]);
+		R.block(g, [-0.16, 0, -0.6], [0.16, 0.08, -0.3], RC.stoneDeep, 0.3);
 	});
 	void rand;
 

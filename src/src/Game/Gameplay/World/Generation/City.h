@@ -48,8 +48,10 @@ namespace worldgen {
 		};
 		std::vector<Piece> pieces;
 		std::pair<int, int> gate, middle;
-		// The iron lamps along its streets (City.lamps : a city lights its streets with its own pieces)
+		// The lamps along its streets (City.lamps : a city lights its streets with its own pieces) : the game's iron lamps, or a structure of
+		// its land 1 block wide, its foot where the lamp would stand (City.lamp)
 		bool lamps = true;
+		std::string lamp;
 
 		bool inside(int x, int y) const { return x0 <= x && x < x0 + width && y0 <= y && y < y0 + height; }
 		CityCell cell(int x, int y) const { return inside(x, y) ? cells[index(x, y)] : CityCell::Out; }

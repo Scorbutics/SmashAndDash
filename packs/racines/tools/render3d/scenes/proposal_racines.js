@@ -486,7 +486,7 @@ export function build(THREE, S, options = {}) {
 		moss(parent, x, 0.38, z, 0.16);
 	};
 
-	// (The pieces of the land, for the structures of the game : scenes/tiles_city.js)
+	// (The pieces of the land, for the structures of the game : scenes/structures.js)
 	if (options.kit) return { kit: { C, add, mesh, block, plain, flat, poly, ellipse, fretWall, fretGround, paving, moss, wall, stela, liana, crown, palm, fern, bigLeaf, flowers, grassTuft, shade, giant, temple, house, pool, channel, stairs, fallen } };
 
 	// ------------------------------------------------------------------ the place (the map, the diorama) : 16 x 12 blocks

@@ -67,7 +67,9 @@ namespace worldgen {
 	// the game cannot read in a world written before (it is generated again, from its seed). Bump GeneratorVersion for a change of what is
 	// placed, WorldVersion only when the files change
 	// (103 : the Racines a pack that comes with the game, packs/racines : their biomes after the base's, their look blended in another order)
-	constexpr int GeneratorVersion = 103;
+	// (104 : the Marees a pack that comes with the game too, packs/marees : the looks blended in their order of before again)
+	// (105 : the lights of the lands : the Racines' lanterns and torches, the Marées' crystal pillars (City.lamp) and shell lamps)
+	constexpr int GeneratorVersion = 105;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

@@ -9,9 +9,9 @@
 #                                           their buildings, the faults ; the first drawn (build/tmp/village_<biome>.png) ; 1 s
 #   city <seed>                             the capitals of the lands (biomes.ini city=, Data/World/cities : Generation/City.h) : where, what they hold, their
 #                                           plans drawn (build/tmp/city_<land>.png) ; 2 s
-#   ports <seed> [land] [count]             the villages of a land (marees : its old ports, Data/World/villages/port.miniska) in the world as the game makes it :
+#   ports <seed> [land] [count]             the villages of a land (marees : its old ports, packs/marees/Data/World/villages/port.miniska) in the world as the game makes it :
 #                                           where (a block to warp to), what they hold ; the first drawn over their ground (build/tmp/port_<n>.png) ; 10 s
-#   remains <seed> rx ry [rx1 ry1]          the remains of the Marées (the hook Data/World/regions/remains.miniska, World::placeRemains) in those regions, built as the game does :
+#   remains <seed> rx ry [rx1 ry1]          the remains of the Marées (the hook packs/marees/Data/World/regions/remains.miniska, World::placeRemains) in those regions, built as the game does :
 #                                           each ruin, a block to warp to in a new game with this seed ; their flagstones (12 s a region)
 #   test                                    the file, the base's kinds, a pack's biome (ctest -R sad_biomes)
 cd "$(dirname "$0")/.." || exit 2

@@ -538,6 +538,40 @@ plan = function(cx: int, cy: int, seed: int, first: bool, land: string) do
 		end
 		attempt = attempt + 1
 	end
+	# Shell lamps beside the roads and the boardwalk, every 7 blocks or so : a block of land beside a road, nothing marked on it nor above it
+	litX = []: int
+	litY = []: int
+	lights = Village.blocks("road")
+	for(r = 0
+	r < lights.size()
+	r = r + 2) do
+		rx = lights[r]
+		ry = lights[r + 1]
+		near = Math.abs(rx - cx) <= 3 && Math.abs(ry - cy) <= 3
+		litX | (lx, l) do
+			if Math.abs(lx - rx) + Math.abs(litY[l] - ry) < 7
+				near = true
+			end
+		end
+		if near == false && Village.dice(rx, ry, 31) < 300
+			done = false
+			[-1, 1] | (side) do
+				x = rx + side
+				free = done == false && Village.any(x, ry - 1, 1, 2, "road") == false && Village.any(x, ry - 1, 1, 2, "footprint") == false
+				free = free && Village.any(x, ry - 1, 1, 2, "deck") == false && Village.any(x, ry - 1, 1, 2, "yard") == false
+				free = free && Village.ground(x, ry) == "land" && Village.ground(x, ry - 1) == "land"
+				if free
+					Village.piece("tide_shell", x, ry - 1)
+					Village.mark(x, ry - 1, 1, 2, "footprint")
+					done = true
+				end
+			end
+			if done
+				litX = litX + rx
+				litY = litY + ry
+			end
+		end
+	end
 	# Barrels beside some of the huts, against their front row
 	placedX | (hx, h) do
 		if roll() < 500

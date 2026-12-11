@@ -38,6 +38,9 @@ middle = function(x: int, y: int) do end
 
 # The iron lamps of the game along its streets (true : the default) ; false : none, the city lights them with its own pieces
 lamps = function(on: bool) do end
+# Its own lamps along its streets in place of the game's, where they would stand : a structure of its land, a piece 1 block wide (door=-),
+# its foot on the block of the lamp
+lamp = function(structure: string) do end
 
 # Dice : 0 .. 999, the same for the same numbers and the seed of the city
 dice = function(a: int, b: int, salt: int) : int do return 0 end

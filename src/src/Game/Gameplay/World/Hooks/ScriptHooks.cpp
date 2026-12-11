@@ -171,6 +171,16 @@ namespace {
 				plan().lamps = a[0].nodeval<bool>();
 				return NodeValue{};
 			});
+			m_builder.bindField("lamp", [this, text](std::vector<NodeValue> a) {
+				const auto name = text(a[0]);
+				const auto& st = structureOf("City.lamp", name);
+				if (st.w != 1 || !st.doorless) {
+					throw std::runtime_error{ "City.lamp : " + name + " is not a piece 1 block wide (door=-)" };
+				}
+				plan().lamps = true;
+				plan().lamp = name;
+				return NodeValue{};
+			});
 			m_builder.bindField("dice", [this, integer](std::vector<NodeValue> a) {
 				const auto h = worldgen::H01(integer(a[0]), integer(a[1]), m_seed + 7919 * integer(a[2]));
 				return NodeValue{ static_cast<ska::Integer>(std::min(999, static_cast<int>(h * 1000))) };

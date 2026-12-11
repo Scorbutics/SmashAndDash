@@ -6,8 +6,8 @@
 // diorama (3/4, the same place), plates (the water, the stilt house, the shore).
 //   node tools/render3d/render.mjs proposal_marees --option brush=1 --out build/design/marees
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { tuft } from "./grass.js";
-import { build as hero } from "./hero.js";
+import { tuft } from "/scenes/grass.js";
+import { build as hero } from "/scenes/hero.js";
 
 const OBLIQUE = 0.8;
 

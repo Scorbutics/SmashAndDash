@@ -269,7 +269,7 @@ r.land = LandName(static_cast<int>(middle));
 		return 0;
 	}
 
-	// The ruins the hooks ask for (the remains of the Marées : Data/World/regions/remains.miniska, World::placeRemains) in the regions rx0 .. rx1,
+	// The ruins the hooks ask for (the remains of the Marées : packs/marees/Data/World/regions/remains.miniska, World::placeRemains) in the regions rx0 .. rx1,
 	// ry0 .. ry1, built as the game does : each ruin, its
 	// flagstones, a block in front of it to warp to (a new game with this seed)
 	int Remains(std::int64_t seed, int rx0, int ry0, int rx1, int ry1) {
@@ -391,11 +391,11 @@ r.land = LandName(static_cast<int>(middle));
 			}
 			return names;
 		};
-		Expect(lookNames(base) == std::vector<std::string>{ "marees", "marees", "racines" }, "the base : the looks of its lands (the Marees tinted : twice ; the Racines, packs/racines, after the base's)");
+		Expect(lookNames(base) == std::vector<std::string>{ "racines", "marees", "marees" }, "the base : the looks of its lands (packs/racines, packs/marees : the Marees tinted, twice)");
 		{
 			const auto marees = base.find("meadow_marees");
 			Expect(marees >= 0 && base[static_cast<Kind>(marees)].drawnTo == base[static_cast<Kind>(marees)].drawn + 1
-				&& base.looks()[0].hue == 136.0 && base.looks()[1].hue == 166.0, "a tint : its two hues, two looks of the same tiles");
+				&& base.looks()[1].hue == 136.0 && base.looks()[2].hue == 166.0, "a tint : its two hues, two looks of the same tiles");
 			auto low = 1.0, high = 0.0;
 			for (auto y = 0; y < 2000; y += 7) {
 				for (auto x = 0; x < 2000; x += 7) {
@@ -425,7 +425,7 @@ r.land = LandName(static_cast<int>(middle));
 		// Its own look, after the base's, its painted tiles over the meadow's ; what it does not paint (the villages), the meadow's ; its Racines
 		// over the base's (the same look, its own colours)
 		const auto heathLook = heath >= 0 ? over[static_cast<Kind>(heath)].drawn : BiomeCount;
-		Expect(heath >= 0 && lookNames(over) == std::vector<std::string>{ "marees", "marees", "racines", "heath" } && heathLook == BiomeCount + 3
+		Expect(heath >= 0 && lookNames(over) == std::vector<std::string>{ "racines", "marees", "marees", "heath" } && heathLook == BiomeCount + 3
 			&& over.looks()[3].like == Biome::Meadow, "the heath drawn in its own look, after the base's, like a meadow");
 		const auto atlas = LoadAtlas("./Resources/Worldgen");
 		auto painted = std::set<std::string>{};
@@ -690,7 +690,7 @@ r.land = LandName(static_cast<int>(middle));
 	}
 
 	int Ports(std::int64_t seed, const std::string& landName, int count) {
-		// The villages of a land (the base's Marées : their old ports, Data/World/villages/port.miniska) in the world as the game makes it : where,
+		// The villages of a land (the Marées : their old ports, packs/marees/Data/World/villages/port.miniska) in the world as the game makes it : where,
 		// what they hold, each drawn over its ground (Village.ground : the sea, the sand, the land) ; build/tmp/port_<n>.png
 		UseScriptHooks();
 		const auto folder = LabFolder(seed) + "/ports";

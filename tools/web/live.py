@@ -14,7 +14,7 @@ import threading
 import time
 
 ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))
-WATCHED = ["src", "external", "packs/racines", "Data", "Levels", "Sprites", "Sounds", "Music", "Fonts", "Menu", "Resources", "gamesettings.ini"]
+WATCHED = ["src", "external", "packs/racines", "packs/marees", "Data", "Levels", "Sprites", "Sounds", "Music", "Fonts", "Menu", "Resources", "gamesettings.ini"]
 SKIPPED_DIRS = {".git", "node_modules", "Saves", "build", "build-web", "tools", "doc", "docs"}
 SKIPPED_SUFFIXES = (".log.txt", "Log.txt", "LogError.txt", "~", ".swp", ".tmp")
 QUIET = 1.0  # seconds without a change before building

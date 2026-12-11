@@ -2,7 +2,7 @@
 # tree from its gate and some loops), a stair where a street goes down a terrace, a promenade along the top of each terrace, plazas at some
 # nodes with a piece in their middle, a building on each plot whose door has a street below it (else a lane to the street beside it), a
 # garden now and then. A library of the scripts of the cities : Terraces = import "wd:Data/World/cities/terraces", its Style() set, then
-# Terraces.build(x, y, style) in their plan (Data/World/cities/marees.miniska). It draws with the verbs of world.city.
+# Terraces.build(x, y, style) in their plan (packs/marees/Data/World/cities/marees.miniska). It draws with the verbs of world.city.
 City = import "bind:world.city"
 Math = import "bind:std.native.math"
 

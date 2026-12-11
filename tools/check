@@ -185,8 +185,8 @@ RULES = (
     # (The packs' puzzles and the sample pack : their checks without the game ; its biome too)
     (r"tests/pack_puzzles\.py|tests/packs/.*|tools/biome-lab|tools/worldgen/look\.sh", ("build", "tests:sad_packs,sad_pack_puzzles,sad_biomes")),
     (r"src/src/Game/Gameplay/World/Generation/.*|src/scripts/world\.\w+\.miniska|Data/World/spawns\.txt|Data/World/biomes\.ini|tests/worldgen/.*|tools/worldgen/.*|Resources/Worldgen/.*", ("build", "tests:sad_worldgen,sad_tile_room,sad_chunks,sad_dungeon,sad_biomes,sad_borders,sad_route,sad_frozen", "fords", "newgames", "doctor-new", "cases:crossing,dam,kiln,croquis,home,run")),
-    # The packs that come with the game (Data/Packs/base.ini packs=) : the Racines' world (their biomes, look, city, villages, ruins), in the web package
-    (r"packs/racines/.*|Data/Packs/base\.ini", ("build", "tests:sad_worldgen,sad_biomes,sad_cities,sad_frozen,sad_packs,sad_pack_puzzles,sad_clean", "web-build")),
+    # The packs that come with the game (Data/Packs/base.ini packs=) : the Racines' and the Marées' worlds (their biomes, looks, cities, villages, ruins), in the web package
+    (r"packs/(racines|marees)/.*|Data/Packs/base\.ini", ("build", "tests:sad_worldgen,sad_biomes,sad_cities,sad_frozen,sad_packs,sad_pack_puzzles,sad_clean", "web-build")),
     (r"src/src/Game/Gameplay/World/Chunks/.*", ("build", "tests:sad_chunks", "newgames", "cases:crossing,dam,kiln,storm,walk,run,route")),
     (r"src/src/Game/Gameplay/World/(ChunkWorker|WorldWorker)/.*", ("build", "web-build")),
     # The hooks of the regions run by skalang (World/Hooks : the game, the web worker, the biome lab)

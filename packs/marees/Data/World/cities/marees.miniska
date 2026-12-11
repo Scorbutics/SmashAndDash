@@ -1,6 +1,8 @@
 # The capital of the Marées : the city of the tides (SCRIPTING.md "The cities" ; biomes.ini city=marees). A stepped city of pearl stone down
 # from its temple, its streets paved by level (cobbles at the bottom, the mosaic at the top), its plazas of pebbles ; its structures drawn by
-# tools/render3d/scenes/tiles_city.js (tools/worldgen/city.sh).
+# tools/render3d/scenes/structures.js of this pack (tools/worldgen/city.sh packs/marees) ; its streets lit by pillars of pearl stone crowned
+# with the glowing crystals of the sanctuary (City.lamp), not the game's iron lamps.
+City = import "bind:world.city"
 Terraces = import "wd:Data/World/cities/terraces"
 
 plan = function(x: int, y: int, seed: int, land: string) do
@@ -19,4 +21,5 @@ plan = function(x: int, y: int, seed: int, land: string) do
 	s.pieces = ["tide_fountain", "tide_crystal", "tide_stall"]
 	s.plazas = 3
 	Terraces.build(x, y, s)
+	City.lamp("tide_lamp")
 end
