@@ -6,6 +6,7 @@ strokes : Levels/etude.miniska), made from their painted picture (Menu/landmarks
 Usage : landmark_stages.py [kind...]  (default : arbre) ; landmark_stages.py --white : the white tower (blanche.png)
 """
 import math
+import glob
 import os
 import random
 import sys
@@ -70,8 +71,16 @@ def rising(size, frac, seed=1):
     return mask.filter(ImageFilter.GaussianBlur(4))
 
 
+def home(kind):
+    """Where a kind's pictures are : the pack whose Data/Dungeons/<kind>.ini it is (a pack that comes with the game), else the base."""
+    for pack in sorted(glob.glob(os.path.join(ROOT, "packs", "*"))):
+        if os.path.exists(os.path.join(pack, "Data", "Dungeons", kind + ".ini")):
+            return pack
+    return ROOT
+
+
 def stages(kind):
-    folder = os.path.join(ROOT, "Menu", "landmarks")
+    folder = os.path.join(home(kind), "Menu", "landmarks")
     painted = Image.open(os.path.join(folder, kind + ".png")).convert("RGBA")
     alpha = painted.getchannel("A")
     paper = Image.new("RGBA", painted.size, PAPER + (0,))

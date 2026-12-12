@@ -18,8 +18,8 @@
 //   requires=kanto       the packs it reuses (their species, their skills, their pictures), "," between : played only above them
 //   roster=exclusive     played alone : the lists the packs add to (Data/Packs/merge.txt) are its own only, those of the base and
 //                        the packs below it cut (when it has that list) ; "merge" (the default) : added to them
-//   packs=packs/racines  (the base's only) the packs that come with the game, "," between : always laid first, under those chosen
-//                        (SAD_PACKS, packs.txt) ; one of them left out by "-<its folder's name>" among those chosen ("-racines")
+//   packs=packs/<land>   (the base's only) the packs that come with the game, "," between : always laid first, under those chosen
+//                        (SAD_PACKS, packs.txt) ; one of them left out by "-<its folder's name>" among those chosen ("-<land>")
 // A file of the base it has too (a picture, a name, an item) it replaces : not an id it adds.
 namespace packs {
 	struct Range {

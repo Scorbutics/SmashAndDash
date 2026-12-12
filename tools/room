@@ -79,9 +79,9 @@ def check(game, kind, seed):
         return traps(game, seed)
     game.script("tools/agent/traps.miniska", "clear")
     p = PUZZLES[kind]
-    # (What it placed, and what it keeps : cleared before ; a puzzle of a key : its key and what it gives)
-    keys = ["key", "bosskey"] if p["key"] else []
-    answer = game.script("tools/agent/puzzle.miniska", kind, seed, *p["things"], *([p["keep"]] if p["keep"] else []), *keys)
+    # (What the puzzles place, and what this one keeps : cleared before, a puzzle before it may have left its things on its blocks ; a puzzle of
+    # a key : its key and what it gives)
+    answer = game.script("tools/agent/puzzle.miniska", kind, seed, *placed(), *([p["keep"]] if p["keep"] else []))
     if answer.startswith("not reloaded"):
         return answer
     for _ in range(40):
@@ -193,9 +193,16 @@ def flash(game, moves):
     return ""
 
 
+def placed():
+    """What the puzzles place (their things, the keys of the puzzles of the keys, their variables) : cleared before one is put, a puzzle
+    before it may have left them on its blocks."""
+    # (And what they keep : the basins keep their water apart from the one touched first, their keep)
+    return list(dict.fromkeys([t for q in PUZZLES.values() for t in q["things"]] + [q["keep"] for q in PUZZLES.values() if q["keep"]] + ["key", "bosskey", "basins"]))
+
+
 def traps(game, seed):
     """Two lines of traps : crossed both ways untouched by who waits for them ; they touch who stays on them, and put it back."""
-    game.script("tools/agent/puzzle.miniska", -1, 1)
+    game.script("tools/agent/puzzle.miniska", -1, 1, *placed())
     game.script("tools/agent/traps.miniska", seed % 4, seed)
     game.wait(300)
     game.eval("Walker.care(false)")

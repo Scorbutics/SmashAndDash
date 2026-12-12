@@ -4,6 +4,7 @@
 #include <set>
 #include <stdexcept>
 #include "Base/IO/Assets.h"
+#include "../Borders/Lands.h"
 
 namespace {
 	std::string Trim(const std::string& text) {
@@ -232,10 +233,21 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 	const auto fresh = [&nests, &puzzles](Theme& theme) {
 		theme.nests = nests;
 		for (const auto& [name, puzzle] : puzzles) {
-			if (puzzle.key == "small") {
-				theme.smallKeys.push_back(puzzle);
-			} else if (puzzle.key == "big") {
-				theme.bigKeys.push_back(puzzle);
+			if (puzzle.key != "small" && puzzle.key != "big") {
+				continue;
+			}
+			const auto big = puzzle.key == "big";
+			// (One a base faction names : in its place, its number)
+			auto named = false;
+			for (auto f = 0; f < static_cast<int>(theme.baseSmall.size()); f++) {
+				const auto* faction = borders::FactionKindOf(f);
+				if (faction != nullptr && (big ? faction->keyBig : faction->keySmall) == name) {
+					(big ? theme.baseBig : theme.baseSmall)[static_cast<std::size_t>(f)] = puzzle;
+					named = true;
+				}
+			}
+			if (!named) {
+				(big ? theme.bigKeys : theme.smallKeys).push_back(puzzle);
 			}
 		}
 	};
@@ -246,10 +258,17 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 		theme.faction = ice ? 3 : faction;
 		theme.kind = ice ? "glace" : KindOf(faction);
 		fresh(theme);
+		if (theme.kind.empty()) {
+			// (A faction no pack in play brings)
+			continue;
+		}
 		ReadTheme(theme, folder + "/" + theme.kind + ".ini", puzzles, false);
 	}
 	// The kinds of the packs : any other <name>.ini, like= one of the game's
-	const auto game = std::set<std::string>{ "atelier", "arbre", "forge", "grotte", "fleche", "glace", "nests" };
+	auto game = std::set<std::string>{ "glace", "nests" };
+	for (auto faction = 0; faction < Factions; faction++) {
+		game.insert(KindOf(faction));
+	}
 	for (const auto& file : ska::Assets::list(folder)) {
 		if (file.size() <= 4 || file.compare(file.size() - 4, 4, ".ini") != 0 || game.count(file.substr(0, file.size() - 4)) > 0) {
 			continue;
@@ -262,13 +281,13 @@ dungeon::Catalog dungeon::LoadCatalog(const std::string& folder) {
 		ReadTheme(theme, path, puzzles, true);
 		auto like = -1;
 		for (auto f = 0; f < Factions; f++) {
-			like = theme.kind == KindOf(f) ? f : like;
+			like = !theme.kind.empty() && theme.kind == KindOf(f) ? f : like;
 		}
 		if (like < 0) {
-			throw std::runtime_error{ path + " : like=<kind> : atelier, arbre, forge, grotte, fleche (the tower)" };
+			throw std::runtime_error{ path + " : like=<kind> : the masterpiece of a faction in play (Data/World/factions)" };
 		}
-		if (like == 4 && (theme.masterpiece || theme.small != 0)) {
-			throw std::runtime_error{ path + " : like=fleche : a tower is no masterpiece and no small dungeon (masterpiece=, small=)" };
+		if (like == borders::BaseTower && (theme.masterpiece || theme.small != 0)) {
+			throw std::runtime_error{ path + " : like=" + theme.kind + " : a tower is no masterpiece and no small dungeon (masterpiece=, small=)" };
 		}
 		if (theme.share < 0 || theme.share > 100 || theme.small < 0 || theme.small > 100 || (theme.share == 0 && !theme.masterpiece && theme.small == 0)) {
 			throw std::runtime_error{ path + " : share= the dungeons of its kind in the Beyond it takes, 0 .. 100 (percent), small= the small dungeons of "

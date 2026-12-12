@@ -9,7 +9,9 @@ played over the base and the packs it requires (requires=, in their order), the 
   of its ids (sprites=) ;
 - a skill it adds (a key no layer under it has) shows one of its own pictures, or one of a layer under it ;
 - each word of the lexicon its texts use ({creature}, {skill.<key>}...) is one of the lexicons of those layers ;
-- what it requires is a pack of packs/.
+- what it requires is a pack of packs/ ;
+- each kind of peak a land's file names (PEAK "<kind>", Data/World/lands/*.miniska) is "snow" or brought by one of them
+  (Data/World/peaks/<kind>.ini : a land whose pack is not in play has the snow, borders::SetLandSetup ; this catches a kind no pack has).
 
 Usage : packs_check.py            exit 1 with each problem
 """
@@ -149,11 +151,29 @@ def check(pack, base, found):
     return problems
 
 
+PEAK = re.compile(r'^PEAKS?\s*=\s*(.*)$', re.M)
+
+
+def peaks(found):
+    """The kinds of peak the lands name that no pack (nor the base) brings."""
+    kinds = {os.path.basename(p)[:-4] for pack in found.values() for p in glob.glob(pack.path("Data/World/peaks/*.ini"))}
+    problems = []
+    for pack in found.values():
+        for path in sorted(glob.glob(pack.path("Data/World/lands/*.miniska")) + glob.glob(pack.path("Data/World/lands.miniska"))):
+            with open(path, encoding="utf-8") as f:
+                for line in PEAK.findall(f.read()):
+                    for kind in re.findall(r'"([^"]*)"', line):
+                        if kind != "snow" and kind not in kinds:
+                            problems.append(f"{pack.id} : {os.path.relpath(path, pack.root)} names the kind of peak {kind}, which no pack brings (Data/World/peaks/{kind}.ini)")
+    return problems
+
+
 def main():
     base, found = packs()
     problems = []
     for pack in found.values():
         problems += check(pack, base, found)
+    problems += peaks(found)
     for problem in problems:
         print(problem)
     print(f"packs : {'ok' if not problems else str(len(problems)) + ' problems'} ({', '.join(found)})")

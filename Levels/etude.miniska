@@ -2,7 +2,7 @@
 # SCRIPTING.md "The Etudes"). What they share : the variable etude_<k> (the lever of each : Levels/dam.miniska its handwheel, Levels/kiln.miniska
 # its fire) ; crossed from a bank to the other, open for good (etude_<k>_fini) and the stroke of its two lands (the Carnet mark
 # trait_<a>_<b> : what their masterpieces ask for).
-# The strokes of a faction (a land, borders::Land : the base's 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees) open its masterpiece, 2 of its 3
+# The strokes of a faction (a land, borders::Land : its number, Data/World/lands.miniska) open its masterpiece, 2 of its 3
 # (Levels/dungeon.miniska closed) ; their count is kept in the variable traits_<key of the faction> too, for the drawing of the masterpiece
 # (Graphic/GUI/Landmarks : Menu/landmarks/<kind>_<count>.png until it is 2).
 # The generator places them (InfiniteWriter::write) : reach, <k>, <side>, <stroke> (the ends of its way, 0 and 1).

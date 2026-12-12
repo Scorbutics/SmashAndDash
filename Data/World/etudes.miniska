@@ -1,5 +1,6 @@
-# The Etudes between two lands (SCRIPTING.md "The Etudes") : "<land a> <land b> <name>" (the lands : 0 the Pinceaux, 1 the Racines, 2 the Forges,
-# 3 the Marees, Data/World/lands.miniska), its rules Data/World/etudes/<name>.miniska (cave : the haunted cave, built in). Read by the generator
-# (World/Borders/Etudes) : the neighbours around the valley meet at their crossing ; the lands that do not touch, on a patch of paper in the
-# Beyond (the second ring). A pair with none : its crossing stays bare paper. Data : a pack replaces this file whole
-ETUDES = ["1 3 dam", "1 2 kiln", "0 2 cave", "0 3 gallery", "0 1 herbarium", "2 3 amphora"]
+# The Etudes between two lands (SCRIPTING.md "The Etudes") : each one names its two lands itself (LANDS in Data/World/etudes/<name>.miniska,
+# the base's and each pack's : the Etudes of a land come with its pack). Read by the generator (World/Borders/Etudes) : the neighbours around
+# the valley meet at their crossing ; the lands that do not touch, on a patch of paper in the Beyond (the second ring). A pair with none, or
+# a land not there : its crossing stays bare paper. A pack may replace this list whole : "<key of land a> <key of land b> <name>" (the first
+# land the side 0 of its cell, Data/World/etudes/common.miniska First), then only those
+ETUDES = []: string

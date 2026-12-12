@@ -23,14 +23,19 @@ Roles = import "wd:Data/Roster/roles"
 # The themes (a land of a pack : those of the base faction it borrows from, Land.like) ; their rival : Land.rival
 NAMES = Lands.NAMES
 CREEDS = Lands.CREEDS
-TYPES = ["plain", "grass", "fire", "water"]
 # Who fights for them : by strength
 CHAMPIONS = Roles.FACTION_CHAMPIONS
 RANKS = ["Inconnu", "Ami", "Compagnon", "Gardien"]
 # The reputation of each rank
 STEPS = [0, 3, 8, 15]
-# Sprites/Charsets/pnj930 to 933.png (tools/assets/dungeon3d.sh) : by the base faction a land is like
-Sprite = 930
+# Their envoys : the sprite of the base faction a land is like (its envoy_sprite, Data/World/factions)
+spriteOf = function(faction: int) : int do
+	return Land.saidNumber(Land.like(faction), "envoy_sprite")
+end
+# The type its envoys ask for (its type)
+typeOf = function(faction: int) : string do
+	return Land.saidOf(faction, "type")
+end
 Region = 320
 Chunk = 40
 Water = 1
@@ -101,7 +106,7 @@ end
 ask = function(faction: int, roll: int, done: int) : string do
 	what = task(roll, done)
 	if what == 0
-		return "Montre-nous un {creature} de type " + Types.name(TYPES[Land.like(faction)]) + " dans ton équipe."
+		return "Montre-nous un {creature} de type " + Types.name(typeOf(faction)) + " dans ton équipe."
 	end
 	if what == 1
 		return "Il nous faut " + (amount(roll, done): string) + " " + Bag.name(roll % 2) + ". Peux-tu nous les donner ?"
@@ -144,7 +149,7 @@ end
 fulfil = function(faction: int, roll: int, done: int) : bool do
 	what = task(roll, done)
 	if what == 0
-		return ownsType(TYPES[Land.like(faction)])
+		return ownsType(typeOf(faction))
 	end
 	if what == 1
 		if Bag.count(roll % 2) < amount(roll, done)
@@ -167,12 +172,15 @@ fulfil = function(faction: int, roll: int, done: int) : bool do
 	return Map.painted() >= share(done) || best >= share(done)
 end
 
-# What a rank teaches at the easel (Data/Craft/recipes.miniska)
+# What a rank teaches at the easel (Data/Craft/recipes.miniska) : the painting of the base faction its land is like (its painting, painting_2)
 lesson = function(faction: int, rank: int) do
-	if rank == 1
-		GameDialog.message(NAMES[faction] + " t'apprennent une peinture : " + Bag.name([30, 31, 33, 32][Land.like(faction)]) + ".")
-	else if rank == 2 && Land.like(faction) == 2
-		GameDialog.message(NAMES[faction] + " t'apprennent une peinture : " + Bag.name(4) + ".")
+	key = "painting"
+	if rank > 1
+		key = "painting_" + (rank: string)
+	end
+	item = Land.saidNumber(Land.like(faction), key)
+	if item >= 0
+		GameDialog.message(NAMES[faction] + " t'apprennent une peinture : " + Bag.name(item) + ".")
 	end
 end
 
@@ -210,12 +218,14 @@ opened = function(faction: int, rank: int) : bool do
 	return Carnet.claimed("rang_" + Land.key(faction) + "_" + (rank: string))
 end
 
-# The Forges are beaten (a land like them : Land.like 2) : their best works can be bought (Data/Market/peddlers.miniska)
-Beaten = "forges_battues"
+# Its master takes challenges (its level follows the player's, its door closed until its faction knows the player)
+challenging = function(faction: int) : bool do
+	return Land.isLand(faction) && Land.saidOf(faction, "master") == "challenge"
+end
 
 # Their master takes a challenge from who they know well, or from who their rival does
 challenges = function(faction: int) : bool do
-	return Carnet.claimed(Beaten) == false && (opened(faction, 2) || opened(rival(faction), 2))
+	return Carnet.claimed(Land.saidOf(faction, "master_mark")) == false && (opened(faction, 2) || opened(rival(faction), 2))
 end
 
 # The level of the master (a boss is 10 levels more), from the team's : about 1 fight in 2 won by the AI (tools/odds)
@@ -229,8 +239,8 @@ end
 # Who is too weak is not taken on
 Worthy = 25
 
-# A master of a faction beaten, at the bottom of its dungeon (Levels/dungeon.miniska) : the reputation it is worth ; the Forges
-# open their chests
+# A master of a faction beaten, at the bottom of its dungeon (Levels/dungeon.miniska) : the reputation it is worth ; one who takes challenges :
+# its faction opens its chests
 masterBeaten = function(faction: int) do
 	for(k = 0
 	 k < 3
@@ -238,31 +248,34 @@ masterBeaten = function(faction: int) do
 		mark("rep_" + Land.key(faction) + "_")
 	end
 	GameDialog.message(NAMES[faction] + " te respectent. (Réputation : " + (reputation(faction): string) + ")")
-	if Land.like(faction) == 2 && Carnet.claim(Beaten)
+	# (Beaten : its master_mark, Data/World/factions ; its best works can be bought, Data/Market/peddlers.miniska, Land.lateOpen)
+	if challenging(faction) && Carnet.claim(Land.saidOf(faction, "master_mark"))
 		GameDialog.message("Le maître s'incline. " + NAMES[faction] + " ouvrent leurs coffres : leurs plus belles pièces partent chez Cuivre, sur les routes !")
 	end
 	promote(faction)
 end
 
-# What an envoy does for a friend, at each visit (by the base faction its land is like)
+# What an envoy does for a friend, at each visit, from a rank (the favour of the base faction its land is like, its favour_rank : paint, the
+# region around ; rarest, the rarest chromis around named ; supers, its balls sold by Cuivre ; boats, its boats on every shore)
 favour = function(faction: int) do
 	like = Land.like(faction)
-	if like == 0 && opened(faction, 1)
+	what = Land.said(like, "favour")
+	if what == "" || opened(faction, Land.saidNumber(like, "favour_rank")) == false
+		return
+	end
+	if what == "paint"
 		if Map.painted() < 100
 			Map.paint(100)
 			GameDialog.message(NAMES[faction] + " déploient leurs couleurs autour de toi.")
 		end
-	end
-	if like == 1 && opened(faction, 1)
+	else if what == "rarest"
 		name = Party.speciesOf(Map.rarest())
 		if name.size() > 0
 			GameDialog.message(NAMES[faction] + " murmurent : le plus rare, par ici, c'est " + name + ".")
 		end
-	end
-	if like == 2 && opened(faction, 1)
+	else if what == "supers"
 		GameDialog.message(NAMES[faction] + " confient leurs {capture.supers} à Cuivre, sur les routes.")
-	end
-	if like == 3 && opened(faction, 2)
+	else if what == "boats"
 		GameDialog.message(NAMES[faction] + " te portent : leurs barques t'attendent sur toutes les rives.")
 	end
 end
@@ -285,8 +298,8 @@ talk = function(map: string, faction: int, roll: int) do
 	done = marks(prefix)
 	GameDialog.message(NAMES[faction] + " : " + CREEDS[faction] + "¤(" + RANKS[rank(reputation(faction))] + ", réputation " + (reputation(faction): string) + ")")
 	favour(faction)
-	if Land.like(faction) == 2 && challenges(faction)
-		GameDialog.message("Le maître " + Lands.OF[faction] + " t'attend, au fond de sa forge engloutie.")
+	if challenging(faction) && challenges(faction)
+		GameDialog.message("Le maître " + Lands.OF[faction] + " " + Land.saidOf(faction, "master_waits"))
 	end
 	if done >= Tasks
 		GameDialog.message("Tu as tout fait pour nous ici. " + nextEnvoy())
@@ -373,7 +386,7 @@ arrive = function(map: string, x: int, y: int, roll: int, doorX: int, doorY: int
 	end
 	if at.size() == 2
 		faction = factionOf(x, y)
-		Character.anchor(Character.addCharacter(-(Sprite + Land.like(faction)), at[0], at[1], name, "Levels/faction.miniska", ["talk", map, (faction: string), (roll: string)]))
+		Character.anchor(Character.addCharacter(0 - spriteOf(faction), at[0], at[1], name, "Levels/faction.miniska", ["talk", map, (faction: string), (roll: string)]))
 		# (Where it stands : the carnet de route marks it there, WorldState::journey)
 		Engine.setVariable(name + "_x", at[0])
 		Engine.setVariable(name + "_y", at[1])

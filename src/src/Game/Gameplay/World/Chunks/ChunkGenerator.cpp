@@ -49,7 +49,7 @@ chunks::FileBundle chunks::WorkerSetup(const std::int64_t seed, const std::strin
 		}
 	}
 	// (The templates of the scripts of the generator, the math and the verbs of the cities : the worker reads them from /std)
-	for (const auto* name : { "std.math.miniska", "world.city.miniska", "world.village.miniska" }) {
+	for (const auto* name : { "std.math.miniska", "world.city.miniska", "world.village.miniska", "world.region.miniska" }) {
 		const auto path = WorkerStandardLibrary() + "/" + name;
 		if (ska::Assets::exists(path)) {
 			const auto file = ska::Assets::read(path).value_or(std::string{});

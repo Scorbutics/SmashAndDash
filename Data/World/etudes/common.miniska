@@ -1,11 +1,9 @@
-# What the Etudes share (Data/World/etudes/<name>.miniska ; SCRIPTING.md "The Etudes") : the numbers of the lands, the way through their band
+# What the Etudes share (Data/World/etudes/<name>.miniska ; SCRIPTING.md "The Etudes") : the sides of their band, the way through it
 Math = import "bind:std.native.math"
 
-# The lands (World/Borders Land, the order of Data/World/lands.miniska)
-Pinceaux = 0
-Racines = 1
-Forges = 2
-Marees = 3
+# The sides of an Etude, as its cell(land, ...) is told : its first land (the first key of its LANDS), its second
+First = 0
+Second = 1
 
 # The seasons (painted on the stones of an Etude : its state's season, -1 none)
 Spring = 0

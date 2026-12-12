@@ -70,7 +70,7 @@ std::string dungeon::CaveEntry(const int k, const std::uint64_t seed, const int 
 	return side == 0 ? Inside(k, Seeds(k, seed), 0, false) : Inside(k, Seeds(k, seed), CaveRooms - 1, true);
 }
 
-std::vector<dungeon::Floor> dungeon::HauntedCave(const int k, const std::uint64_t seed, const int level, const Mouth& forges, const Mouth& pinceaux, const int tints,
+std::vector<dungeon::Floor> dungeon::HauntedCave(const int k, const std::uint64_t seed, const int level, const Mouth& high, const Mouth& low, const int tints,
 	const std::string& stroke) {
 	const auto seeds = Seeds(k, seed);
 	const auto counts = Counts;
@@ -82,9 +82,9 @@ std::vector<dungeon::Floor> dungeon::HauntedCave(const int k, const std::uint64_
 	const auto through = [&](const int door, const std::string& to) { return "Levels/cave_door.miniska, through, " + S(door) + ", " + to; };
 	auto floors = std::vector<Floor>{};
 	for (auto n = 0; n < CaveRooms; n++) {
-		// (Below : towards the Forges ; above : towards the Pinceaux)
-		const auto bottom = n == 0 ? out(0, 0, forges) : through(0, inside(n - 1, true));
-		const auto top = n == CaveRooms - 1 ? out(1, 1, pinceaux) : through(1, inside(n + 1, false));
+		// (Below : towards the higher land of the crossing ; above : towards the lower one)
+		const auto bottom = n == 0 ? out(0, 0, high) : through(0, inside(n - 1, true));
+		const auto top = n == CaveRooms - 1 ? out(1, 1, low) : through(1, inside(n + 1, false));
 		auto more = std::vector<std::string>{};
 		if (n == 1) {
 			// Its stone : on its bottom wall, 2 blocks left of its door (talked to from the block above it : always floor, nothing starts

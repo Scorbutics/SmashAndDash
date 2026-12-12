@@ -10,6 +10,7 @@
 # a room of a key stay free : the blocks 3, 2 to 3, 4 and 13, 2 to 13, 4.
 # What is done of it : game variables <dungeon>_<what>_<room>... ; solved : <dungeon>_solved_<room> (Levels/dungeon.miniska : its chest)
 Engine = import "bind:ska.engine"
+Audio = import "bind:game.audio"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
 
@@ -42,6 +43,7 @@ end
 
 solve = function(dungeon: string, room: string) do
 	Engine.setVariable(dungeon + "_solved_" + room, 1)
+	Audio.sound("puzzle_solve")
 	GameDialog.message("Quelque chose se déverrouille dans la pièce !")
 end
 
@@ -64,6 +66,32 @@ small = function(dungeon: string) : bool do
 		end
 	end
 	return false
+end
+
+# What a room keeps of its puzzle : <dungeon>_<what>_<room>, 1 + it (0 : as at the start, "start")
+kept = function(dungeon: string, what: string, room: string, start: int) : int do
+	value = Engine.variable(dungeon + "_" + what + "_" + room)
+	if value == 0
+		return start
+	end
+	return value - 1
+end
+
+keep = function(dungeon: string, what: string, room: string, value: int) do
+	Engine.setVariable(dungeon + "_" + what + "_" + room, value + 1)
+end
+
+# A thing of a puzzle, several in a room : <dungeon>_<what>_<room>_<k>
+named = function(dungeon: string, what: string, room: string, k: int) : string do
+	return dungeon + "_" + what + "_" + room + "_" + (k: string)
+end
+
+# Its sprite changed, when it stands there
+show = function(name: string, sprite: int) do
+	entity = Engine.entity(name)
+	if Engine.exists(entity)
+		Character.setSprite(entity, sprite, false)
+	end
 end
 
 # Placed (for the tools : tools/room, tools/agent/puzzle.miniska, the dungeon "essai")

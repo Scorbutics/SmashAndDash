@@ -1,0 +1,83 @@
+# The canvases, the rules (pure ; the room : Levels/puzzles/play/canvases.miniska). Nine canvases, 3 x 3, the first one painted ; each painted
+# beside the last one, never twice : all of them in one stroke, solved ; a wrong one and all is wiped but the first. A move : the block of a
+# canvas painted.
+Dice = import "wd:Levels/puzzles/dice"
+
+Canvases = 9
+
+at = function(k: int) : int do
+	return 4 + 4 * (k % 3) + 100 * (6 + 2 * (k / 3))
+end
+
+# The first one : a corner or the middle (else no stroke paints them all)
+layout = function(seed: int) : int[] do
+	return [Dice.roll(Dice.from(seed), 5) * 2]
+end
+
+distance = function(a: int, b: int) : int do
+	dx = a % 3 - b % 3
+	dy = a / 3 - b / 3
+	if dx < 0
+		dx = -dx
+	end
+	if dy < 0
+		dy = -dy
+	end
+	return dx + dy
+end
+
+# A stroke from the first one through all of them (a search, the canvases beside the last one in turn)
+stroke = function(path: int[]) : int[] do
+	if path.size() == Canvases
+		return path
+	end
+	last = path[path.size() - 1]
+	for(k = 0
+	 k < Canvases
+	 k = k + 1) do
+		painted = false
+		path | (p) do
+			painted = painted || p == k
+		end
+		if painted == false && distance(last, k) == 1
+			found = stroke(path + k)
+			if found.size() == Canvases
+				return found
+			end
+		end
+	end
+	return []: int
+end
+
+solution = function(seed: int) : int[] do
+	moves = []: int
+	stroke(layout(seed)) | (k, n) do
+		if n > 0
+			moves = moves + at(k)
+		end
+	end
+	return moves
+end
+
+check = function(seed: int, moves: int[]) : bool do
+	first = layout(seed)[0]
+	path = [first]
+	moves | (m) do
+		for(k = 0
+		 k < Canvases
+		 k = k + 1) do
+			if at(k) == m && path.size() < Canvases
+				painted = false
+				path | (p) do
+					painted = painted || p == k
+				end
+				if painted || distance(path[path.size() - 1], k) != 1
+					path = [first]
+				else
+					path = path + k
+				end
+			end
+		end
+	end
+	return path.size() == Canvases
+end

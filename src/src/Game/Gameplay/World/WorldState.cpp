@@ -520,12 +520,13 @@ bool WorldState::afloat() {
 }
 
 bool WorldState::boating() {
-	// (The second rank of a land of the sea, the base's Marees : its boat)
+	// (The rank of a land whose base faction gives the boat : Data/World/factions boat)
 	if (!afloat()) {
 		return false;
 	}
 	for (auto land = 0; land < borders::LandCount(); land++) {
-		if (borders::Like(land) == 3 && m_carnet.claimed("rang_" + borders::KeyOf(land) + "_2")) {
+		const auto* kind = borders::FactionKindOf(borders::Like(land));
+		if (kind != nullptr && kind->boat > 0 && m_carnet.claimed("rang_" + borders::KeyOf(land) + "_" + std::to_string(kind->boat))) {
 			return true;
 		}
 	}
@@ -936,7 +937,7 @@ int WorldState::harder() {
 		return harderAt(static_cast<int>(player->x / blockSize), static_cast<int>(player->y / blockSize));
 	}
 	// A dungeon : a small one of a land is w_<kind>_petit_<land><which> (DungeonFiles), the others w_<kind>_<rx>_<ry>[_<floor>], in
-	// their region (the Tree in the valley, the towers in the Beyond : none) ; a room w_room_<x>_<y> at its door. The frozen lake and the
+	// their region (the masterpiece of the home land in the valley, the towers in the Beyond : none) ; a room w_room_<x>_<y> at its door. The frozen lake and the
 	// haunted cave (w_lac_, w_hantee_ : between the lands) : none
 	const auto name = getMapName();
 	if (name.rfind("w_lac_", 0) == 0 || name.rfind("w_hantee_", 0) == 0) {
@@ -1098,7 +1099,7 @@ int WorldState::onPeak() {
 }
 
 bool WorldState::mayClimb() {
-	// (The crampons in the bag : the tool of the second small dungeon of the Racines, Levels/dungeon.miniska SMALL_TOOLS, Levels/abilities.miniska)
+	// (The crampons in the bag : the tool of the ability climb, Data/World/factions tools=, Levels/abilities.miniska)
 	constexpr auto Crampons = 51;
 	if (onPeak() < 0 || m_bag.count(Crampons) > 0) {
 		return true;
@@ -1484,9 +1485,9 @@ std::vector<cpBB> WorldState::postsNear(const cpBB& box) {
 }
 
 std::string WorldState::dungeonKind() const {
-	for (const auto faction : { 0, 1, 2, 3, 4 }) {
-		const std::string kind = dungeon::KindOf(faction);
-		if (mapnames::IsDungeon(m_mapName, kind)) {
+	for (auto faction = 0; faction < dungeon::Factions; faction++) {
+		const auto kind = dungeon::KindOf(faction);
+		if (!kind.empty() && mapnames::IsDungeon(m_mapName, kind)) {
 			return kind;
 		}
 	}
@@ -1582,8 +1583,8 @@ bool WorldState::roof() const {
 }
 
 bool WorldState::dungeon() const {
-	for (const auto faction : { 0, 1, 2, 3, 4 }) {
-		if (mapnames::IsDungeon(m_mapName, dungeon::KindOf(faction))) {
+	for (auto faction = 0; faction < dungeon::Factions; faction++) {
+		if (const auto kind = dungeon::KindOf(faction); !kind.empty() && mapnames::IsDungeon(m_mapName, kind)) {
 			return true;
 		}
 	}
@@ -1784,8 +1785,8 @@ void WorldState::offerFishing() {
 	for (const auto k : { 1, 2 }) {
 		const auto bx = x + ahead[facing][0] * k, by = y + ahead[facing][1] * k;
 		if (waterBlock(bx, by)) {
-			// (The lava of a volcano over the water : not fished)
-			if (outdoors() && m_streamer->lavaAt(bx, by) != chunks::LavaKind::None) {
+			// (The ring of a peak over the water : not fished)
+			if (outdoors() && m_streamer->ringAt(bx, by) != chunks::RingKind::None) {
 				return;
 			}
 			// (Something in the water there : a reef, a swimmer)
@@ -1809,11 +1810,11 @@ void WorldState::offerFishing() {
 	}
 }
 
-int WorldState::lava(const int x, const int y) {
-	return m_streamer != nullptr && outdoors() ? static_cast<int>(m_streamer->lavaAt(x, y)) : 0;
+int WorldState::ring(const int x, const int y) {
+	return m_streamer != nullptr && outdoors() ? static_cast<int>(m_streamer->ringAt(x, y)) : 0;
 }
 
-void WorldState::offerLava() {
+void WorldState::offerRing() {
 	const auto player = playerPosition();
 	const auto* trainer = m_entityLocator.getEntityId(SCRIPT_ENTITY_TRAINER);
 	if (!player || trainer == nullptr || m_streamer == nullptr || !outdoors() || m_battleStage != nullptr || !m_entityManager.hasComponent<GridMovementComponent>(*trainer)) {
@@ -1821,15 +1822,20 @@ void WorldState::offerLava() {
 	}
 	const auto facing = m_entityManager.getComponent<GridMovementComponent>(*trainer).facing % 4;
 	const int ahead[4][2] = { { 0, 1 }, { 1, 0 }, { 0, -1 }, { -1, 0 } };
-	// (The blocks of the world are those of the map ; the lava in front, or past a block of its rim)
+	// (The blocks of the world are those of the map ; the band or the pit in front, or past a block of its rim)
 	const auto px = static_cast<int>(std::lround(player->x / units::BlockLength));
 	const auto py = static_cast<int>(std::lround(player->y / units::BlockLength));
 	for (const auto k : { 1, 2 }) {
 		const auto x = px + ahead[facing][0] * k, y = py + ahead[facing][1] * k;
-		if (const auto kind = m_streamer->lavaAt(x, y); kind == chunks::LavaKind::Molten || kind == chunks::LavaKind::Pool) {
-			auto context = ska::scripting::ScriptContext{};
-			context.name = LavaFile;
-			getScripts().start(LavaFile, { "offer", std::to_string(x), std::to_string(y) }, context);
+		const dungeon::Places::Ring* ring = nullptr;
+		if (const auto kind = m_streamer->ringAt(x, y, &ring); kind == chunks::RingKind::Band || kind == chunks::RingKind::Pit) {
+			// (Its kind's script, if it has one : Data/World/peaks/<kind>.ini script)
+			if (ring != nullptr && !ring->kind.script.empty()) {
+				const auto file = "./" + ring->kind.script;
+				auto context = ska::scripting::ScriptContext{};
+				context.name = file;
+				getScripts().start(file, { "offer", std::to_string(x), std::to_string(y) }, context);
+			}
 			return;
 		}
 	}

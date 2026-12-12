@@ -4,6 +4,17 @@ Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Bag = import "bind:game.inventory"
 D = import "wd:Levels/dungeon"
+Lanterns = import "wd:Levels/puzzles/lanterns"
+Basins = import "wd:Levels/puzzles/basins"
+Song = import "wd:Levels/puzzles/song"
+Dials = import "wd:Levels/puzzles/dials"
+PlayLanterns = import "wd:Levels/puzzles/play/lanterns"
+PlaySong = import "wd:Levels/puzzles/play/song"
+PlayBasins = import "wd:Levels/puzzles/play/basins"
+PlayCanvases = import "wd:Levels/puzzles/play/canvases"
+PlayDials = import "wd:Levels/puzzles/play/dials"
+PlayShells = import "wd:Levels/puzzles/play/shells"
+PlayPots = import "wd:Levels/puzzles/play/pots"
 Titles = import "wd:Levels/titles"
 Map = import "bind:game.map"
 
@@ -16,18 +27,23 @@ run = function(args: string[]) do
 	door = ["use", "door", "8", "12", "t", "d1"]
 	D.run(door)
 	Test.equal(last(), "La porte est fermée à clé.", "no key")
-	# The key is caged until the five lanterns are lit : 2 and 3 dark... each touch changes its neighbours too
-	D.run(["use", "key", "8", "4", "t", "3"])
+	# The key is caged until the five lanterns are lit (its puzzle : Levels/puzzles/play/lanterns.miniska) : 2 and 3 dark... each touch changes its neighbours too
+	D.run(["use", "key", "8", "4", "t", "3", "lanterns"])
 	Test.equal((Engine.variable("t_keys"): string), "0", "caged")
-	Test.equal((D.touch(0, 0): string), "3", "the first one and its neighbour")
-	Test.equal((D.touch(31, 2): string), "17", "the middle one and its two neighbours")
-	start = (D.touch(D.touch(31, 1), 4): string)
-	D.run(["use", "lantern", "6", "9", "t", "3", "1", start])
+	Test.equal((Lanterns.touch(0, 0): string), "3", "the first one and its neighbour")
+	Test.equal((Lanterns.touch(31, 2): string), "17", "the middle one and its two neighbours")
+	start = (Lanterns.touch(Lanterns.touch(31, 1), 4): string)
+	PlayLanterns.run(["use", "lantern", "t", "3", "1", start])
 	Test.equal((Engine.variable("t_solved_3"): string), "0", "not yet")
-	D.run(["use", "lantern", "12", "9", "t", "3", "4", start])
+	PlayLanterns.run(["use", "lantern", "t", "3", "4", start])
 	Test.equal((Engine.variable("t_solved_3"): string), "1", "all lit")
-	D.run(["use", "key", "8", "4", "t", "3"])
+	D.run(["use", "key", "8", "4", "t", "3", "lanterns"])
 	Test.equal((Engine.variable("t_keys"): string), "1", "a key")
+	# A dungeon written before : the number of the faction whose puzzle it was (1 : the lanterns)
+	Engine.setVariable("t_solved_33", 1)
+	D.run(["use", "key", "8", "4", "t", "33", "1"])
+	Test.equal((Engine.variable("t_keys"): string), "2", "a key of before")
+	Engine.setVariable("t_keys", 1)
 	D.run(door)
 	Test.equal((Engine.variable("t_keys"): string), "0", "used up")
 	Test.equal((D.over(["place", "door", "8", "12", "t", "d1"]): string), "true", "open, for good")
@@ -56,62 +72,59 @@ run = function(args: string[]) do
 	D.run(["use", "bossdoor", "8", "12", "t", "d4"])
 	Test.equal((Engine.variable("t_bossdoor_d4"): string), "0", "no big key")
 	# The big key : the flowers in the order of the song, 1 1 3 2
-	D.run(["use", "bosskey", "8", "4", "t", "9"])
+	D.run(["use", "bosskey", "8", "4", "t", "9", "song"])
 	Test.equal((Engine.variable("t_bigkey"): string), "0", "caged")
-	Test.equal((D.note(1132, 2): string), "3", "the third note")
-	Test.equal((D.follow(1132, 2, 1): string), "1", "wrong, but it is the first note again")
-	Test.equal((D.follow(1132, 2, 2): string), "0", "wrong")
+	Test.equal((Song.follow([1, 1, 3, 2], 2, 1): string), "1", "wrong, but it is the first note again")
+	Test.equal((Song.follow([1, 1, 3, 2], 2, 2): string), "0", "wrong")
 	["0", "0", "1", "0", "0", "2", "1"] | (k, i) do
-		D.run(["use", "flower", "4", "7", "t", "9", k, "1132"])
+		PlaySong.run(["use", "flower", "t", "9", k, "1132"])
 	end
 	Test.equal((Engine.variable("t_solved_9"): string), "1", "sung, after a wrong note")
-	D.run(["use", "bosskey", "8", "4", "t", "9"])
+	D.run(["use", "bosskey", "8", "4", "t", "9", "song"])
 	D.run(["use", "bossdoor", "8", "12", "t", "d4"])
 	Test.equal((Engine.variable("t_bossdoor_d4"): string), "1", "open")
 
 	# The basins : 8 0 0, poured as wanted
-	Test.equal((D.pour(800, 0, 1): string), "350", "the big one into the middle one")
-	Test.equal((D.pour(350, 1, 2): string), "323", "no more than the small one holds")
-	Test.equal((D.pour(350, 1, 1): string), "350", "into itself : nothing")
-	D.run(["use", "basin", "4", "8", "t", "20", "0", "3"])
+	Test.equal((Basins.pour(800, 0, 1): string), "350", "the big one into the middle one")
+	Test.equal((Basins.pour(350, 1, 2): string), "323", "no more than the small one holds")
+	Test.equal((Basins.pour(350, 1, 1): string), "350", "into itself : nothing")
+	PlayBasins.run(["use", "basin", "t", "20", "0", "3"])
 	Test.equal((Engine.variable("t_from_20"): string), "1", "the big one chosen")
-	D.run(["use", "basin", "8", "8", "t", "20", "1", "3"])
+	PlayBasins.run(["use", "basin", "t", "20", "1", "3"])
 	Test.equal((Engine.variable("t_solved_20"): string), "1", "3 left in it")
 	# The canvases : in one stroke from the middle one
-	D.run(["use", "canvas", "4", "6", "t", "21", "0", "4"])
+	PlayCanvases.run(["use", "canvas", "t", "21", "0", "4"])
 	Test.equal((Engine.variable("t_canvas_21"): string), ((16 * 16 + 4 + 1): string), "not beside the last one : wiped")
 	["1", "0", "3", "6", "7", "8", "5", "2"] | (k, i) do
-		D.run(["use", "canvas", "4", "6", "t", "21", k, "4"])
+		PlayCanvases.run(["use", "canvas", "t", "21", k, "4"])
 	end
 	Test.equal((Engine.variable("t_solved_21"): string), "1", "painted")
 	# The dials : 111, turned, told how many are right
-	Test.equal((D.turn(114, 2): string) + " " + (D.turn(111, 0): string), "111 211", "a dial goes round")
-	Test.equal((D.right(211, 243): string), "1", "one right")
+	Test.equal((Dials.turn(114, 2): string) + " " + (Dials.turn(111, 0): string), "111 211", "a dial goes round")
+	Test.equal((Dials.right(211, 243): string), "1", "one right")
 	["0", "1", "1", "1", "2", "2"] | (k, i) do
-		D.run(["use", "dial", "5", "8", "t", "30", k, "243"])
+		PlayDials.run(["use", "dial", "t", "30", k, "243"])
 	end
-	D.run(["use", "furnace", "3", "9", "t", "30", "243"])
+	PlayDials.run(["use", "furnace", "t", "30", "0", "243"])
 	Test.equal((Engine.variable("t_solved_30"): string), "1", "2 4 3")
 	# The shells : 1 2 1 3 2 3
 	["0", "1"] | (k, i) do
-		D.run(["use", "shell", "4", "6", "t", "31", k, "121323"])
+		PlayShells.run(["use", "shell", "t", "31", k, "121323"])
 	end
 	Test.equal((Engine.variable("t_shells_31"): string), "1", "not a pair : closed")
 	["0", "2", "1", "4", "3", "5"] | (k, i) do
-		D.run(["use", "shell", "4", "6", "t", "31", k, "121323"])
+		PlayShells.run(["use", "shell", "t", "31", k, "121323"])
 	end
 	Test.equal((Engine.variable("t_solved_31"): string), "1", "three pairs")
 	# The pots : without the blue, without the red, without the yellow
 	["0", "1", "0", "1"] | (k, i) do
-		D.run(["use", "pot", "4", "8", "t", "32", k, "312"])
+		PlayPots.run(["use", "pot", "t", "32", k, "312"])
 	end
 	Test.equal((Engine.variable("t_mix_32"): string), "1", "wrong : all again")
 	["0", "1", "1", "2", "2", "0"] | (k, i) do
-		D.run(["use", "pot", "4", "8", "t", "32", k, "312"])
+		PlayPots.run(["use", "pot", "t", "32", k, "312"])
 	end
 	Test.equal((Engine.variable("t_solved_32"): string), "1", "mixed")
-	# The crates : never along the walls
-	Test.equal((D.inside(17 + 2, 13 + 6): string) + (D.inside(17 + 1, 13 + 5): string) + (D.inside(17 + 14, 13 + 10): string), "truefalsefalse", "where they go")
 	# A chest, once : emptied by a game not saved, it is empty
 	D.run(["use", "chest", "8", "4", "t", "6"])
 	Test.equal((Bag.money(): string), "300", "its coins")

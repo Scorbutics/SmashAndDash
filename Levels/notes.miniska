@@ -10,7 +10,8 @@
 #   fossile_<x>_<y> : a fossil seen, not taken (Levels/fossil.miniska), done once taken
 #   courant_<x>_<y>, terrier_<x>_<y>, esprit_<x>_<y> : an updraft, a dark burrow, a standing stone (Levels/glide, burrow, spirit), done once used
 #   campement_<key of the land>_<pigment> : the canvas of a painter's camp (Levels/camp.miniska), done once finished
-#   lave_<key of the land> : the ring of lava of its volcano (Levels/lava.miniska), done once its summit's view is taken (sommet_<land>)
+#   mot_<word>_<mark> : a note of a pack (ex : the ring of a peak, Levels/peaks/<kind>.miniska) : its words a word of the lexicon ({<word>},
+#   Data/Ui/lexicon.ini : a pack's own), done once the Carnet mark <mark> is (the rest of the name : sommet_2)
 #   envoye_<chunk x>_<chunk y> : an envoy of a faction (Levels/envoys.miniska), its way from where the trainer stands outdoors, done once its
 #   tasks are
 Engine = import "bind:ska.engine"
@@ -21,6 +22,7 @@ Hints = import "wd:Levels/hints"
 Land = import "wd:Data/World/land"
 Envoys = import "wd:Levels/envoys"
 Audio = import "bind:game.audio"
+Interface = import "bind:game.interface"
 
 Prefix = "note_"
 
@@ -57,6 +59,23 @@ part = function(name: string, k: int) : string do
 		return word
 	end
 	return ""
+end
+
+# What follows the k-th "_" of a name (mot_note.lave_sommet_2 : 2 is sommet_2), "" : none
+after = function(name: string, k: int) : string do
+	n = 0
+	out = ""
+	for(i = 0
+	 i < name.size()
+	 i = i + 1) do
+		if n >= k
+			out = out + name[i]
+		end
+		if name[i] == "_" && n < k
+			n = n + 1
+		end
+	end
+	return out
 end
 
 # The line of a crossing (Map.crossings : "<k> <land a> <land b> <x> <y> <tints>"), "" : none
@@ -99,7 +118,7 @@ done = function(what: string) : bool do
 	# (A Croquis, a camp : the key of their land, Land.key ; the first Croquis 0 ; the others a number)
 	first = part(what, 1)
 	n = 0
-	if kind != "croquis" && kind != "campement" && kind != "lave"
+	if kind != "croquis" && kind != "campement" && kind != "mot"
 		n = (first: int)
 	end
 	if kind == "croquis"
@@ -125,8 +144,8 @@ done = function(what: string) : bool do
 	if kind == "campement"
 		return Carnet.claimed("palette_" + first)
 	end
-	if kind == "lave"
-		return Carnet.claimed("sommet_" + (Land.ofKey(first): string))
+	if kind == "mot"
+		return Carnet.claimed(after(what, 2))
 	end
 	if kind == "envoye"
 		return Envoys.noteDone(n, (part(what, 2): int))
@@ -162,7 +181,7 @@ words = function(what: string) : string do
 	# (A Croquis, a camp : the key of their land, Land.key ; the first Croquis 0 ; the others a number)
 	first = part(what, 1)
 	n = 0
-	if kind != "croquis" && kind != "campement" && kind != "lave"
+	if kind != "croquis" && kind != "campement" && kind != "mot"
 		n = (first: int)
 	end
 	if kind == "croquis"
@@ -171,8 +190,8 @@ words = function(what: string) : string do
 		end
 		return "Une toile attend chez " + Hints.LANDS[Land.ofKey(first)] + ", au fond d'un de leurs petits lieux : elle apprend une couleur."
 	end
-	if kind == "lave"
-		return "Un anneau de lave cerne le volcan, chez " + Hints.LANDS[Land.ofKey(first)] + " : nul n'y passe. Un torrent descend vers elle depuis sa source ; au printemps, ses eaux la figeraient peut-être."
+	if kind == "mot"
+		return Interface.word(first)
 	end
 	if kind == "envoye"
 		return envoy(Envoys.noted(n, (part(what, 2): int)))

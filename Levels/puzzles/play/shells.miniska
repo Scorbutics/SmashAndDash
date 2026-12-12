@@ -1,0 +1,116 @@
+# The shells, the room (its rules : Levels/puzzles/shells.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska, Data/Dungeons/puzzles/shells.ini).
+# A puzzle of a small key : its key caged by the game (Levels/dungeon.miniska) until it is solved ; asked for the hint ("hint"). A room written
+# before it was a script : its things placed by "legacy" (Levels/dungeon.miniska, their old events : legacy, what, x, y, dungeon, room, k, plan...)
+Engine = import "bind:ska.engine"
+Audio = import "bind:game.audio"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Shells = import "wd:Levels/puzzles/shells"
+
+Script = "Levels/puzzles/play/shells.miniska"
+
+Closed = -950
+
+power = function(k: int) : int do
+	result = 1
+	for(i = 0
+	 i < k
+	 i = i + 1) do
+		result = result * 2
+	end
+	return result
+end
+
+# What the room keeps : a bit each found, the open one (0 none, 1 + it) : bits * 8 + open
+isOpen = function(state: int, k: int) : bool do
+	return (state / 8 / power(k)) % 2 == 1 || state % 8 == k + 1
+end
+
+hidden = function(plan: int, k: int) : int do
+	rest = plan
+	for(i = Shells.Shells - 1
+	 i > k
+	 i = i - 1) do
+		rest = rest / 10
+	end
+	return rest % 10
+end
+
+sprite = function(state: int, k: int, plan: int) : int do
+	if isOpen(state, k)
+		return Closed - hidden(plan, k)
+	end
+	return Closed
+end
+
+stand = function(x: int, y: int, dungeon: string, room: string, k: int, plan: int) do
+	state = Room.kept(dungeon, "shells", room, 0)
+	Room.stand(sprite(state, k, plan), x, y, Room.named(dungeon, "shell", room, k), Script, ["use", "shell", dungeon, room, (k: string), (plan: string)])
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	plan = Shells.number(Shells.layout(seed))
+	for(k = 0
+	 k < Shells.Shells
+	 k = k + 1) do
+		b = Shells.at(k)
+		stand(x0 + b % 100, y0 + b / 100, dungeon, room, k, plan)
+	end
+end
+
+legacy = function(args: string[]) do
+	stand((args[2]: int), (args[3]: int), args[4], args[5], (args[6]: int), (args[7]: int))
+end
+
+hint = function(dungeon: string, room: string) do
+	GameDialog.message("Des coquillages gardent la petite clé.¤Chacun a son pareil.")
+end
+
+use = function(args: string[]) do
+	dungeon = args[2]
+	room = args[3]
+	k = (args[4]: int)
+	plan = (args[5]: int)
+	state = Room.kept(dungeon, "shells", room, 0)
+	if Room.solved(dungeon, room) || isOpen(state, k)
+		return
+	end
+	open = state % 8
+	if open == 0
+		state = state + k + 1
+		Room.keep(dungeon, "shells", room, state)
+		Room.show(Room.named(dungeon, "shell", room, k), sprite(state, k, plan))
+		return
+	end
+	# The second one, shown a moment : its pair, or both close
+	Room.show(Room.named(dungeon, "shell", room, k), Closed - hidden(plan, k))
+	Engine.wait(700)
+	found = state / 8
+	if hidden(plan, open - 1) == hidden(plan, k)
+		found = found + power(open - 1) + power(k)
+	end
+	Room.keep(dungeon, "shells", room, found * 8)
+	for(i = 0
+	 i < Shells.Shells
+	 i = i + 1) do
+		Room.show(Room.named(dungeon, "shell", room, i), sprite(found * 8, i, plan))
+	end
+	if found == 63
+		Room.solve(dungeon, room)
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[0] == "legacy"
+		legacy(args)
+	else if args[0] == "hint"
+		hint(args[1], args[2])
+	else
+		use(args)
+	end
+end

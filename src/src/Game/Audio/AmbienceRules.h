@@ -1,4 +1,5 @@
 #pragma once
+#include "../Gameplay/World/Borders/Lands.h"
 #include <algorithm>
 #include <array>
 #include <string>
@@ -27,20 +28,23 @@ namespace ambience {
 	// How far a fire is heard (blocks)
 	constexpr auto FireHeard = 9.F;
 
-	// The dungeons of stone (a cave's air) ; the others are woods, workshops
+	// The dungeons of stone (a cave's air) : the ice cave, the frozen lake, the haunted cave, a faction's that says it (Data/World/factions
+	// stony=) ; the others are woods, workshops
 	inline bool Stony(const std::string& kind) {
-		return kind == "grotte" || kind == "glace" || kind == "lac" || kind == "hantee" || kind == "forge";
+		const auto* faction = borders::FactionOfKind(kind);
+		return kind == "glace" || kind == "lac" || kind == "hantee" || (faction != nullptr && faction->stony);
 	}
 
 	// Each loop (0 .. 1) : the wind outdoors (stronger in the winter, the Beyond and the peaks, a storm), the birds of the spring and
 	// the summer, the insects of the summer and the autumn (both quiet as a storm comes), the waves near the water (none in the
-	// winter : ice), the rain of a storm, a lit brazier near, the air of a cave and the fires of the forge in their dungeons ; a
+	// winter : ice), the rain of a storm, a lit brazier near, the air of a cave and the fires in the dungeons that have them (Data/World/factions) ; a
 	// battle : all lower but the rain
 	inline std::array<float, Count> Gains(const Around& around) {
 		auto gains = std::array<float, Count>{};
 		if (!around.dungeon.empty()) {
 			gains[Cave] = Stony(around.dungeon) ? 0.6F : 0.F;
-			gains[Fire] = around.dungeon == "forge" ? 0.35F : 0.F;
+			const auto* faction = borders::FactionOfKind(around.dungeon);
+			gains[Fire] = faction != nullptr ? faction->fire : 0.F;
 		}
 		if (around.outdoors) {
 			const auto calm = 1.F - around.storm;

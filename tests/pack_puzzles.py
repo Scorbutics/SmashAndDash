@@ -53,10 +53,19 @@ def packs():
     return found
 
 
+def built_in():
+    """The packs that come with the game (Data/Packs/base.ini packs=), always laid first, in their order."""
+    line = ini(f"{ROOT}/Data/Packs/base.ini")["Pack"].get("packs", "")
+    return [f.strip().rstrip("/") for f in line.split(",") if f.strip()]
+
+
 def layers(all_packs, pack):
-    """The folders laid over the base for a pack : what it requires first, itself on top."""
+    """The folders laid over the base for a pack : the packs that come with the game under it (up to itself, when it is one), what it
+    requires, itself on top."""
     folder, requires = all_packs[pack]
-    out = []
+    first = built_in()
+    out = first[:first.index(folder)] if folder in first else first
+    out = list(out)
     for required in requires:
         out += [f for f in layers(all_packs, required) if f not in out]
     return out + ([folder] if folder else [])
@@ -146,7 +155,7 @@ def main():
             if not folder:
                 continue
             puzzles = {os.path.splitext(os.path.basename(p))[0] for p in glob.glob(f"{ROOT}/{folder}/Data/Dungeons/puzzles/*.ini")}
-            others = [(p, ["--module"], "a hook of the regions") for p in sorted(glob.glob(f"{ROOT}/{folder}/Data/World/regions/*.miniska"))]
+            others = [(p, ["--module", *bind], "a hook of the regions") for p in sorted(glob.glob(f"{ROOT}/{folder}/Data/World/regions/*.miniska"))]
             # (The data a pack replaces as scripts : Data/World/lands.miniska, the recipes... compiled against the templates)
             for path in sorted(glob.glob(f"{ROOT}/{folder}/Data/**/*.miniska", recursive=True)):
                 if "/Data/World/regions/" in path:
@@ -221,13 +230,15 @@ def main():
                 if problem:
                     wrong.append(f"{where} : {problem}")
                 print(f"ok    {where}" if not problem else f"FAIL  {where}", flush=True)
-            # Its Etudes (SCRIPTING.md "The Etudes") : each one its pairs name (Data/World/etudes.miniska, the top layer's) has its rules
+            # Its Etudes (SCRIPTING.md "The Etudes") : each one its pairs name (Data/World/etudes.miniska, the top layer's, or its LANDS) has its rules
             # (Data/World/etudes/<name>.miniska ; cave : built in) ; each cell of its own rules its drawing (Resources/Etude/<drawing>.png)
             top = lambda relative: next((f"{t}/{relative}" for t in reversed(tops) if os.path.exists(f"{t}/{relative}")), None)
             pairs = top("Data/World/etudes.miniska")
             mine = sorted(glob.glob(f"{ROOT}/{folder}/Data/World/etudes/*.miniska"))
             if os.path.exists(f"{ROOT}/{folder}/Data/World/etudes.miniska") or mine:
-                named = re.findall(r'"\s*\d+\s+\d+\s+(\w+)\s*"', open(pairs, encoding="utf-8").read()) if pairs else []
+                # (The pairs : the list of the top layer, "<key a> <key b> <name>" ; none : the LANDS of each Etude, its own here)
+                named = re.findall(r'"\s*\w+\s+\w+\s+(\w+)\s*"', open(pairs, encoding="utf-8").read()) if pairs else []
+                named += [os.path.splitext(os.path.basename(p))[0] for p in mine if re.search(r"^LANDS\s*=", open(p, encoding="utf-8").read(), re.M)]
                 problem = ", ".join(f"no Data/World/etudes/{n}.miniska" for n in named if n != "cave" and not found(f"Data/World/etudes/{n}.miniska"))
                 for path in mine:
                     text = open(path, encoding="utf-8").read()

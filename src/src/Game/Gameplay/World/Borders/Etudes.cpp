@@ -114,32 +114,57 @@ borders::EtudeRules* borders::Rules() {
 	return rules.get();
 }
 
+namespace {
+	// The Etudes and their two lands, by the keys of the lands (Data/World/lands : "<key a> <key b> <name>") : the lands of the save they
+	// are played in give their numbers (a land not there : its Etudes are none). Read once, by the first thread that asks : the same for all
+	struct EtudePair {
+		std::string a, b, name;
+	};
+
+	const std::vector<EtudePair>& Pairs() {
+		static auto pairs = std::vector<EtudePair>{};
+		static auto once = std::once_flag{};
+		std::call_once(once, [] {
+			auto* rules = borders::Rules();
+			if (rules == nullptr) {
+				return;
+			}
+			for (const auto& line : rules->pairs()) {
+				auto in = std::istringstream{ line };
+				auto pair = EtudePair{};
+				if (!(in >> pair.a >> pair.b >> pair.name) || pair.a == pair.b) {
+					throw std::runtime_error{ "the Etudes : \"" + line + "\" : <key of land a> <key of land b> <name>" };
+				}
+				pairs.push_back(std::move(pair));
+			}
+		});
+		return pairs;
+	}
+}
+
 const std::string& borders::EtudeBetween(const int a, const int b) {
 	static const auto none = std::string{};
-	// (Read once, by the first thread that asks : the same for all)
-	static auto pairs = std::map<std::pair<int, int>, std::string>{};
-	static auto once = std::once_flag{};
-	std::call_once(once, [] {
-		auto* rules = Rules();
-		if (rules == nullptr) {
-			return;
-		}
-		for (const auto& line : rules->pairs()) {
-			auto in = std::istringstream{ line };
-			auto x = -1, y = -1;
-			auto name = std::string{};
-			if (!(in >> x >> y >> name) || x < 0 || y < 0 || x == y) {
-				throw std::runtime_error{ "Data/World/etudes.miniska ETUDES : \"" + line + "\" : <land a> <land b> <name>" };
-			}
-			pairs[{ std::min(x, y), std::max(x, y) }] = name;
-		}
-	});
 	// (A land with a moat meets its neighbours by it : no Etude, Lands.h EdgeOf)
 	if (borders::IsMoatLand(borders::LandOf(a)) || borders::IsMoatLand(borders::LandOf(b))) {
 		return none;
 	}
-	const auto found = pairs.find({ std::min(a, b), std::max(a, b) });
-	return found == pairs.end() ? none : found->second;
+	const auto ka = KeyOf(a), kb = KeyOf(b);
+	for (const auto& pair : Pairs()) {
+		if ((pair.a == ka && pair.b == kb) || (pair.a == kb && pair.b == ka)) {
+			return pair.name;
+		}
+	}
+	return none;
+}
+
+int borders::EtudeSide(const std::string& etude, const int land) {
+	const auto key = KeyOf(land);
+	for (const auto& pair : Pairs()) {
+		if (pair.name == etude && (pair.a == key || pair.b == key)) {
+			return pair.a == key ? 0 : 1;
+		}
+	}
+	return 0;
 }
 
 const borders::EtudeKind& borders::KindOf(const std::string& etude) {

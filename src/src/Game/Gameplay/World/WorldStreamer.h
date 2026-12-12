@@ -14,7 +14,7 @@
 #include <functional>
 #include "Chunks/ChunkGrid.h"
 #include "Chunks/Season.h"
-#include "Chunks/Lava.h"
+#include "Chunks/Ring.h"
 #include "Chunks/Journey.h"
 #include "Generation/Infinite.h"
 #include "Borders/Borders.h"
@@ -140,10 +140,10 @@ public:
 	// (Its open pools, patches of 6 blocks one in six ; its drifts, heaps of a smooth noise, about a tenth of its open snowy ground)
 	bool openPool(int x, int y) const;
 	bool driftPatch(int x, int y) const;
-	// The ring of lava of a volcano and its stream (Places::volcanoes, SCRIPTING.md "The volcano") : none, its lava (a wall), its crust (walked
-	// on : the arc its stream floods while its spring's region is in spring), the stream running (in spring), its bed dry ; its crater at the
-	// summit (Places::CraterAt) : its pool, its rim of crust
-	chunks::LavaKind lavaAt(int x, int y) const;
+	// The ring of a peak and its stream (Places::rings, SCRIPTING.md "The peaks") : none, its band (a wall), the arc opened (walked on : the
+	// arc its stream opens while its spring's region is in the season of the stream), the stream running (then), its bed dry ; its pit at the
+	// summit (Places::PitAt) : its middle, its rim ; the ring there (none : nullptr)
+	chunks::RingKind ringAt(int x, int y, const dungeon::Places::Ring** ring = nullptr) const;
 	// A stair of a peak : iced, a wall (only climbs lead up : the dabs count ; <world>/peak_<rx>_<ry>.txt, written by the generator)
 	bool icedStair(int x, int y) const;
 	worldgen::Infinite* plan() const { return m_seed && m_grid.single.empty() ? m_heights.get() : nullptr; }
@@ -268,14 +268,16 @@ private:
 	void stageEtude(chunks::Images& images, chunks::Coordinates c, int k);
 	// The frozen lake (World/Dungeon/Places lake) : the mouth of its cave on its islet ; its water too thin an ice to walk on in winter
 	void stageLake(chunks::Images& images, chunks::Coordinates c);
-	// The ring of lava of a volcano on the chunk : what stood there taken away, its lava and its crust drawn
-	void stageLava(chunks::Images& images, chunks::Coordinates c);
+	// The rings of the peaks on the chunk : what stood there taken away, their bands, streams and pits drawn
+	void stageRing(chunks::Images& images, chunks::Coordinates c);
 	// The drawings of the obstacles of the crossings (a sheet of Sprites/Charsets : its first frame as a cell of the chipsets)
 	std::map<int, worldgen::RgbImage> m_obstacles;
 	const worldgen::RgbImage& obstacleDrawing(int sheet);
-	// The cells of the Etudes (Resources/Etude, tools/render3d scenes/dam.js : lily, deck ; kiln.js : ravine, vines, ashes)
+	// The cells of the Etudes (Resources/Etude, of the base or of a pack : the cells its Etudes name)
 	std::map<std::string, worldgen::RgbImage> m_etudeDrawings;
 	const worldgen::RgbImage& etudeDrawing(const std::string& name);
+	// (A drawing by its path, from the root of the game : "Resources/...png")
+	const worldgen::RgbImage& drawing(const std::string& path);
 	// The water cells of a chipset (its first 6 columns, 8 rows) : a chunk with no water of its own has none drawn ; a crossing, a dam
 	// flooding it copies them there (Resources/Chipsets/water.png)
 	worldgen::RgbImage m_water;

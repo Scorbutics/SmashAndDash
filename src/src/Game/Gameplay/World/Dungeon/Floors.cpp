@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdlib>
 #include <deque>
+#include <map>
 #include <set>
 #include <tuple>
 
@@ -148,125 +149,6 @@ bool dungeon::Floor::walk(int x, int y) const {
 	return base[i] != Tile::None && !Solid(base[i]) && !Solid(middle[i]);
 }
 
-int dungeon::LanternStart(const std::uint64_t seed, const int room) {
-	// From all lit, some of them touched : what is touched again lights them all. Not lit at the start, nor one touch away
-	for (auto k = 0U;; k++) {
-		const auto touches = static_cast<int>((seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 40503ULL + k * 7919ULL) >> 7U) & ((1 << Lanterns) - 1);
-		auto lit = (1 << Lanterns) - 1;
-		auto count = 0;
-		for (auto i = 0; i < Lanterns; i++) {
-			if ((touches >> i) & 1) {
-				lit ^= Touch(i);
-				count++;
-			}
-		}
-		auto near = lit == (1 << Lanterns) - 1;
-		for (auto i = 0; i < Lanterns; i++) {
-			near = near || (lit ^ Touch(i)) == (1 << Lanterns) - 1;
-		}
-		if (!near && count > 1) {
-			return lit;
-		}
-	}
-}
-
-int dungeon::Touch(const int lantern) {
-	return ((1 << lantern) | (1 << (lantern + 1)) | (lantern > 0 ? 1 << (lantern - 1) : 0)) & ((1 << Lanterns) - 1);
-}
-
-int dungeon::Song(const std::uint64_t seed, const int room) {
-	std::uint64_t value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 97ULL;
-	auto song = 0;
-	auto last = 0;
-	auto repeats = 0;
-	for (auto k = 0; k < SongLength; k++) {
-		value = value * 6364136223846793005ULL + 1442695040888963407ULL;
-		auto note = static_cast<int>((value >> 33U) % 3U) + 1;
-		// (Not the same one three times, nor all along)
-		repeats = note == last ? repeats + 1 : 0;
-		if (repeats > 0 && k % 2 == 1) {
-			note = note % 3 + 1;
-			repeats = 0;
-		}
-		last = note;
-		song = song * 10 + note;
-	}
-	return song;
-}
-
-int dungeon::DialCode(const std::uint64_t seed, const int room) {
-	std::uint64_t value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 389ULL;
-	auto code = 111;
-	while (code == 111) {
-		code = (1 + Roll(value, 4)) * 100;
-		code += (1 + Roll(value, 4)) * 10;
-		code += 1 + Roll(value, 4);
-	}
-	return code;
-}
-
-int dungeon::ShellPlan(const std::uint64_t seed, const int room) {
-	std::uint64_t value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 577ULL;
-	int shells[] = { 1, 1, 2, 2, 3, 3 };
-	for (auto i = 5; i > 0; i--) {
-		std::swap(shells[i], shells[Roll(value, i + 1)]);
-	}
-	auto plan = 0;
-	for (const auto shell : shells) {
-		plan = plan * 10 + shell;
-	}
-	return plan;
-}
-
-int dungeon::MixPlan(const std::uint64_t seed, const int room) {
-	std::uint64_t value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 769ULL;
-	auto plan = 0;
-	auto last = -1;
-	for (auto k = 0; k < 3; k++) {
-		auto mix = Roll(value, 3);
-		// (Not the same one twice in a row) ; 1 to 3 : no digit lost
-		mix = mix == last ? (mix + 1) % 3 : mix;
-		last = mix;
-		plan = plan * 10 + mix + 1;
-	}
-	return plan;
-}
-
-std::vector<int> dungeon::CratePlan(const std::uint64_t seed, const int room) {
-	std::uint64_t value = seed * 2654435761ULL + static_cast<std::uint64_t>(room) * 193ULL;
-	const auto next = [&value](const int n) {
-		value = value * 6364136223846793005ULL + 1442695040888963407ULL;
-		return static_cast<int>((value >> 33U) % static_cast<std::uint64_t>(n));
-	};
-	// A block at least between two of them (drawn again when there is no room left)
-	auto plan = std::vector<int>{};
-	auto tries = 0;
-	while (static_cast<int>(plan.size()) < 2 * Crates) {
-		if (++tries % 60 == 0) {
-			plan.clear();
-		}
-		const auto x = PushLeft + next(PushRight - PushLeft + 1);
-		const auto y = PushTop + next(PushBottom - PushTop + 1);
-		auto ok = true;
-		for (const auto other : plan) {
-			ok = ok && std::max(std::abs(other % 100 - x), std::abs(other / 100 - y)) > 1;
-		}
-		if (ok) {
-			plan.push_back(x + 100 * y);
-		}
-	}
-	return plan;
-}
-
-int dungeon::BasinGoal(const std::uint64_t seed, const int room) {
-	static const int goals[] = { 4, 1, 7, 6, 2 };
-	return goals[(seed / 11 + static_cast<std::uint64_t>(room)) % 5];
-}
-
-int dungeon::FirstCanvas(const std::uint64_t seed, const int room) {
-	return static_cast<int>((seed / 13 + static_cast<std::uint64_t>(room)) % 5) * 2;
-}
-
 int dungeon::SmallPuzzle(const Place& place, const std::uint64_t seed, const int nth) {
 	std::uint64_t value = seed * 2654435761ULL + 1009ULL;
 	const auto own = Roll(value, 2) == 0;
@@ -286,17 +168,19 @@ int dungeon::BigPuzzle(const Place& place, const std::uint64_t seed) {
 }
 
 const dungeon::Puzzle* dungeon::KeyPuzzle(const Place& place, const int puzzle, const bool big) {
-	const auto& packs = big ? place.theme.bigKeys : place.theme.smallKeys;
-	return puzzle >= GameKeyPuzzles && puzzle - GameKeyPuzzles < static_cast<int>(packs.size()) ? &packs[static_cast<std::size_t>(puzzle - GameKeyPuzzles)] : nullptr;
-}
-
-std::string dungeon::KeyPuzzleName(const Place& place, const int puzzle, const bool big) {
-	static const char* small[] = { "pots", "lanterns", "dials", "shells" };
-	static const char* bigs[] = { "canvases", "song", "crates", "basins" };
-	if (const auto* pack = KeyPuzzle(place, puzzle, big)) {
-		return pack->name;
+	const auto& base = big ? place.theme.baseBig : place.theme.baseSmall;
+	const auto& others = big ? place.theme.bigKeys : place.theme.smallKeys;
+	const auto count = GameKeyPuzzles + static_cast<int>(others.size());
+	for (auto k = 0; k < count && puzzle >= 0; k++) {
+		const auto n = (puzzle + k) % count;
+		if (n >= GameKeyPuzzles) {
+			return &others[static_cast<std::size_t>(n - GameKeyPuzzles)];
+		}
+		if (base[static_cast<std::size_t>(n)]) {
+			return &*base[static_cast<std::size_t>(n)];
+		}
 	}
-	return puzzle >= 0 && puzzle < GameKeyPuzzles ? (big ? bigs : small)[puzzle] : "";
+	return nullptr;
 }
 
 int dungeon::KeyRoomPuzzle(const Layout& layout, const Place& place, const int room) {
@@ -315,7 +199,7 @@ int dungeon::KeyRoomPuzzle(const Layout& layout, const Place& place, const int r
 	return SmallPuzzle(place, layout.seed, nth);
 }
 
-const dungeon::Puzzle* dungeon::PackKeyPuzzle(const Layout& layout, const Place& place, const int room) {
+const dungeon::Puzzle* dungeon::KeyRoomPuzzleOf(const Layout& layout, const Place& place, const int room) {
 	const auto puzzle = KeyRoomPuzzle(layout, place, room);
 	return puzzle < 0 ? nullptr : KeyPuzzle(place, puzzle, layout.rooms[static_cast<std::size_t>(room)].kind == RoomKind::BossKey);
 }
@@ -459,8 +343,8 @@ std::vector<dungeon::Ground> dungeon::Shape(const Layout& layout, const Place& p
 			}
 		}
 	}
-	// (A puzzle that fills it : a room's, a pack's of a key)
-	if (RoomPuzzle(layout, place, room) >= 0 || PackKeyPuzzle(layout, place, room) != nullptr) {
+	// (A puzzle that fills it : a room's, a key's)
+	if (RoomPuzzle(layout, place, room) >= 0 || KeyRoomPuzzleOf(layout, place, room) != nullptr) {
 		return open;
 	}
 	const auto drawn = fight || here.kind == RoomKind::Nest || here.kind == RoomKind::Treasure || here.kind == RoomKind::Rest;
@@ -521,10 +405,14 @@ std::vector<dungeon::Ground> dungeon::Shape(const Layout& layout, const Place& p
 	// (The start of the ways : a block of the room that is one, else what stands there)
 	const auto root = std::make_pair(things[0].first, things[0].second + 1);
 	if (drawn) {
+		// (The styles of its base faction, drawn : Data/World/factions styles)
 		enum Style { Corners, Corridors, Cave, Partition, Lake, Colonnade };
-		static const std::vector<Style> styles[] = { { Colonnade, Partition, Corners, Lake, Colonnade, Corridors }, { Cave, Corners, Corridors, Lake, Cave, Partition },
-			{ Corridors, Partition, Colonnade, Corners, Lake, Corridors }, { Cave, Lake, Corners, Lake, Corridors, Cave }, { Colonnade, Corridors, Partition, Colonnade, Corners, Lake } };
-		const auto style = styles[static_cast<std::size_t>(borders::Like(place.theme.faction))][static_cast<std::size_t>(Roll(value, 6))];
+		static const std::map<std::string, Style> named = { { "corners", Corners }, { "corridors", Corridors }, { "cave", Cave }, { "partition", Partition },
+			{ "lake", Lake }, { "colonnade", Colonnade } };
+		const auto* faction = borders::FactionKindOf(borders::Like(place.theme.faction));
+		const auto drawnStyle = static_cast<std::size_t>(Roll(value, 6));
+		const auto found = faction != nullptr && drawnStyle < faction->styles.size() ? named.find(faction->styles[drawnStyle]) : named.end();
+		const auto style = found != named.end() ? found->second : Corners;
 		switch (style) {
 		case Corners: corners(5, 4); break;
 		case Corridors: {
@@ -666,9 +554,7 @@ std::vector<dungeon::Ground> dungeon::Shape(const Layout& layout, const Place& p
 		}
 		return grid;
 	}
-	// (The crates are walked around by the walls)
-	const auto crates = here.kind == RoomKind::BossKey && BigPuzzle(place, layout.seed) == 2;
-	if (!crates && Roll(value, 4) != 0) {
+	if (Roll(value, 4) != 0) {
 		corners(2, 2);
 		for (const auto& [x, y] : kept) {
 			fill(x, y, x, y, Ground::Floor);
@@ -728,7 +614,7 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			builder.event(x0 + x, y0 + y, 0, "Levels/puzzles/play/" + kind.name + ".miniska, room, " + S(x0) + ", " + S(y0) + ", " + place.id + ", " + S(i) + ", "
 				+ S(1 + static_cast<int>((layout.seed / 5 + static_cast<std::uint64_t>(i) * 7919) % 100000)));
 		};
-		// A pack's puzzle of a key : its key caged on its spot (its name : Levels/dungeon.miniska asks its room for the hint), the room of the puzzle
+		// A puzzle of a key : its key caged on its spot (its name : Levels/dungeon.miniska asks its room for the hint), the room of the puzzle
 		const auto keyed = [&](const Puzzle& kind, const std::string& what) {
 			placed(what, kind.spotX, kind.spotY, kind.name);
 			puzzleRoom(kind, kind.spotX, kind.spotY);
@@ -741,7 +627,8 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 		};
 		// (The events read by the script : a room, its lines, the blocks of each)
 		if (const auto traps = Traps(layout, place, i); !traps.empty()) {
-			auto text = "Levels/trap.miniska, room, " + S(borders::Like(place.theme.faction) % 4) + ", " + S(static_cast<int>(layout.seed % 1000) + i * 7) + ", " + S(static_cast<int>(traps.size()));
+			const auto* faction = borders::FactionKindOf(borders::Like(place.theme.faction));
+			auto text = "Levels/trap.miniska, room, " + S(faction != nullptr ? faction->traps : 0) + ", " + S(static_cast<int>(layout.seed % 1000) + i * 7) + ", " + S(static_cast<int>(traps.size()));
 			for (const auto& line : traps) {
 				text += ", " + S(static_cast<int>(line.size()));
 				for (const auto& [tx, ty] : line) {
@@ -823,39 +710,14 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			placed("wild", Spot(layout, place, i, 1).first, Spot(layout, place, i, 1).second, S(wild[static_cast<std::size_t>(i + room.part + 1) % wild.size()]) + ", " + S(level));
 			break;
 		case RoomKind::Nest: placed("nest", sx, sy, S(place.theme.nests.at(room.type)) + ", " + S(level) + ", " + room.type); break;
-		// (The small key : once the lanterns are all lit, each one lights or puts out its neighbours too)
-		case RoomKind::Key: {
-			const auto small = SmallPuzzle(place, layout.seed, keys++);
-			if (const auto* pack = KeyPuzzle(place, small, false)) {
-				keyed(*pack, "key");
-				break;
-			}
-			placed("key", 8, 4, S(small));
-			if (small == 2) {
-				for (auto k = 0; k < 3; k++) {
-					placed("dial", 5 + k * 3, 8, S(k) + ", " + S(DialCode(layout.seed, i)));
-				}
-				placed("furnace", 3, 9, S(DialCode(layout.seed, i)));
-				break;
-			}
-			if (small == 3) {
-				for (auto k = 0; k < 6; k++) {
-					placed("shell", 4 + (k % 3) * 4, 6 + (k / 3) * 3, S(k) + ", " + S(ShellPlan(layout.seed, i)));
-				}
-				break;
-			}
-			if (small == 0) {
-				for (auto k = 0; k < 3; k++) {
-					placed("pot", 4 + k * 4, 8, S(k) + ", " + S(MixPlan(layout.seed, i)));
-				}
-				placed("swatch", 12, 5, S(MixPlan(layout.seed, i)));
-				break;
-			}
-			for (auto k = 0; k < Lanterns; k++) {
-				placed("lantern", 4 + k * 2, 9, S(k) + ", " + S(LanternStart(layout.seed, i)));
+		// The small key : caged until the puzzle of its room is solved (Levels/puzzles/play/<name>.miniska)
+		case RoomKind::Key:
+			if (const auto* puzzle = KeyPuzzle(place, SmallPuzzle(place, layout.seed, keys++), false)) {
+				keyed(*puzzle, "key");
+			} else {
+				placed("key", 8, 4, "");
 			}
 			break;
-		}
 		case RoomKind::Treasure:
 			if (const auto puzzle = RoomPuzzle(layout, place, i); puzzle < 0) {
 				placed("chest", sx, sy);
@@ -874,42 +736,12 @@ std::vector<dungeon::Floor> dungeon::Build(const Layout& layout, const Place& pl
 			placed("champion", sx, sy, S(champion.species) + ", " + S(ChampionLevel(layout, place, i)));
 			break;
 		}
-		// (The big key : once the flowers are picked in the order the white one sings)
+		// The big key : the same
 		case RoomKind::BossKey:
-			if (const auto* pack = KeyPuzzle(place, big, true)) {
-				keyed(*pack, "bosskey");
-				break;
-			}
-			placed("bosskey", 8, 4, S(big));
-			if (big == 2) {
-				const auto plan = CratePlan(layout.seed, i);
-				auto plates = std::string{};
-				for (auto k = Crates; k < 2 * Crates; k++) {
-					const auto at = plan[static_cast<std::size_t>(k)];
-					builder.set(x0 + at % 100, y0 + at / 100, Tile::Mat);
-					plates += ", " + S(x0 + at % 100) + ", " + S(y0 + at / 100);
-				}
-				for (auto k = 0; k < Crates; k++) {
-					const auto at = plan[static_cast<std::size_t>(k)];
-					placed("crate", at % 100, at / 100, S(k) + plates);
-				}
-				break;
-			}
-			if (big == 3) {
-				for (auto k = 0; k < Basins; k++) {
-					placed("basin", 4 + k * 4, 8, S(k) + ", " + S(BasinGoal(layout.seed, i)));
-				}
-				break;
-			}
-			if (big == 0) {
-				for (auto k = 0; k < Canvases; k++) {
-					placed("canvas", 4 + (k % 3) * 4, 6 + (k / 3) * 2, S(k) + ", " + S(FirstCanvas(layout.seed, i)));
-				}
-				break;
-			}
-			placed("singer", 8, 9, S(Song(layout.seed, i)));
-			for (auto k = 0; k < 3; k++) {
-				placed("flower", 4 + k * 4, k == 1 ? 6 : 7, S(k) + ", " + S(Song(layout.seed, i)));
+			if (const auto* puzzle = KeyPuzzle(place, big, true)) {
+				keyed(*puzzle, "bosskey");
+			} else {
+				placed("bosskey", 8, 4, "");
 			}
 			break;
 		case RoomKind::Boss: {

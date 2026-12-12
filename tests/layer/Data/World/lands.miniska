@@ -1,0 +1,38 @@
+# The lands of the world, gathered by the game from their files (Data/World/lands/<key>.miniska, their place Data/World/layout.miniska,
+# the Beyond and the tower Data/World/beyond.miniska ; World/Hooks/ScriptHooks GatheredLands ; SCRIPTING.md "The lands as files") : do not
+# change this file, change theirs. This one is the base's (checked : ctest -R sad_lands ; tools/border-lab lands --write) ; with packs,
+# the game reads it gathered from theirs too. The numbers : the lands of a faction 0 .. N - 1 (KEYS to EDGES : then the valley's) ;
+# the names, the texts of the dungeons by the number of the land : the valley (of the dungeons : the tower) 8, the Beyond 9.
+KEYS = ["pinceaux", "racines", "forges", "marees", "vallee"]
+SEASONS = [2, 0, 3, 1, -1]
+AROUND = [1, 2, 0]
+SEA = 3
+HOME = 1
+LIKE = [0, 1, 2, 3, -1]
+FACTION = [true, true, true, true, false]
+OPEN = [false, false, false, false, true]
+PLACE = ["land", "land", "land", "land", "valley"]
+OUTPOST = ["smalls", "smalls", "smalls", "smalls", "ways"]
+EDGES = ["paper", "paper", "paper", "moat", "paper"]
+PEAKS = ["snow", "snow", "lava", "snow", "snow"]
+START = "vallee"
+ISLANDS = ["marees racines"]
+
+# Their names : capitalised, in a sentence, after "des terres" (the factions) ; what the stones of a crossing say a land holds ; what anyone says of it
+NAMES = ["Les Pinceaux", "Les Racines", "Les Forges", "Les Marées", "", "", "", "", "La Vallée", "L'Au-delà"]
+THE = ["les Pinceaux", "les Racines", "les Forges", "les Marées", "", "", "", "", "la vallée", "l'Au-delà"]
+OF = ["des Pinceaux", "des Racines", "des Forges", "des Marées"]
+HOLDS = ["On dit que les Pinceaux y gardent leur Atelier, inachevé, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "On dit que les Racines y prennent leur source, que leur Arbre se dresse dans la vallée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "On dit que les Forges y cachent leur Forge, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "On dit que les Marées y gardent leur Grotte, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "", "", "", "", "La vallée, où tout a commencé : l'atelier, le premier croquis, le premier lieu.", "L'Au-delà : rien n'y est encore tout à fait dessiné. Des îles blanches, des tours, un lac gelé, dit-on."]
+SAYINGS = ["Ici, chez les Pinceaux, on dit que tout se peint, même le vent.", "Les Racines écoutent tout ce qui pousse. Les arbres d'ici en savent long.", "Chez les Forges, la pierre et le feu ne mentent pas.", "Les Marées vont et viennent. L'eau finit toujours par passer.", "", "", "", "", "La vallée, c'est là où tout a commencé.", "L'Au-delà... rien n'y est tout à fait dessiné. Je n'aime pas trop ça."]
+
+# The factions : their masters, the banners of their masterpieces, their creeds ; their masterpieces, their floors ; outside, in peace,
+# the master waking (then the tower's) ; not yet opened
+MASTERS = ["La maîtresse des Pinceaux", "Le maître des Racines", "Le maître d'armes des Forges", "La maîtresse des Marées"]
+BANNERS = ["LE MAÎTRE DE L'ATELIER", "LE CŒUR DE L'ARBRE", "LE MAÎTRE DES FORGES", "LE MAÎTRE DES MARÉES"]
+CREEDS = ["Le monde attend ses couleurs. Nous les lui rendons.", "Tout ce qui pousse nous écoute.", "La pierre et le feu ne mentent pas.", "L'eau finit toujours par passer."]
+MASTERPIECES = ["L'Atelier sans couleurs", "L'Arbre creux", "La Forge engloutie", "La Grotte des marées"]
+FLOORS = [["L'Antichambre", "La Salle des esquisses", "La Galerie", "Les Combles", "La Verrière"], ["Les Racines", "Le Tronc", "Le Cœur du bois", "Les Branches", "La Canopée"], ["Le Seuil", "Les Soufflets", "La Fonderie", "Le Creuset", "La Gueule du feu"], ["La Grève", "Les Bassins", "La Nef", "Les Profondeurs", "L'Œil de la marée"]]
+OUTSIDE = ["Un atelier sans couleurs, sa porte entrouverte. Quelqu'un peint dans le noir...", "Un arbre immense, creux. Quelque chose bouge à l'intérieur...", "Une forge engloutie. Ses feux brûlent encore...", "Une grotte que la marée découvre. L'eau y chante...", "", "", "", "", "La Flèche. Là-haut, la foudre tourne en rond..."]
+PEACE = ["L'atelier est en paix. Ses toiles battent", "L'arbre est en paix. Son cœur bat", "La forge est en paix. Ses braises battent", "La grotte est en paix. Ses vagues battent", "", "", "", "", "La Flèche est en paix. Sa lumière bat"]
+WAKES = ["Une ombre se détache de la toile...", "Le cœur de l'arbre s'éveille...", "Le maître des Forges pose son marteau.", "Les eaux se soulèvent...", "", "", "", "", "L'air se fige. Tout ce qui est en fer se tourne vers lui."]
+UNFINISHED = ["Un atelier à peine esquissé : sa porte n'est qu'un trait de crayon.", "Un arbre immense, à peine esquissé : sa porte n'est qu'un trait de crayon.", "Une forge à peine esquissée : sa porte n'est qu'un trait de crayon.", "Une grotte à peine esquissée : son entrée n'est qu'un trait de crayon."]

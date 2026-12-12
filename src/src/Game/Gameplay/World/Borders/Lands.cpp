@@ -1,6 +1,7 @@
 #include "Lands.h"
 #include <algorithm>
 #include <set>
+#include <mutex>
 #include <sstream>
 #include "Base/IO/Assets.h"
 
@@ -13,6 +14,237 @@ namespace {
 		static auto tints = 15;
 		return tints;
 	}
+}
+
+std::pair<borders::PeakKind, std::string> borders::ParsePeakKind(const std::string& name) {
+	auto kind = PeakKind{};
+	kind.name = name;
+	const auto path = "./Data/World/peaks/" + name + ".ini";
+	if (name.empty() || name.find_first_of("/. ") != std::string::npos || !ska::Assets::exists(path)) {
+		return { kind, "no kind of peak " + name + " (" + path + ")" };
+	}
+	auto in = ska::Assets::stream(path);
+	auto line = std::string{};
+	auto wrong = std::string{};
+	const auto textures = std::array<const char*, 4>{ "texture_band", "texture_opened", "texture_stream", "texture_bed" };
+	const auto colours = std::array<const char*, 5>{ "colour_edge", "colour_edge_light", "colour_glow", "colour_bank", "colour_bank_light" };
+	while (std::getline(in, line)) {
+		while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) {
+			line.pop_back();
+		}
+		const auto equal = line.find('=');
+		if (line.empty() || line[0] == '#' || line[0] == ';' || equal == std::string::npos) {
+			continue;
+		}
+		const auto key = line.substr(0, equal);
+		const auto text = line.substr(equal + 1);
+		const auto number = std::atof(text.c_str());
+		const auto whole = static_cast<int>(number);
+		auto known = true;
+		if (key == "snow") { kind.snow = whole != 0; }
+		else if (key == "ring") { kind.radius = whole; }
+		else if (key == "ring_least") { kind.least = whole; }
+		else if (key == "ring_width") { kind.width = whole; }
+		else if (key == "ring_wave") { kind.wave = number; }
+		else if (key == "stream") { kind.stream = whole; }
+		else if (key == "stream_opens") { kind.opens = whole; }
+		else if (key == "stream_season") { kind.season = whole; }
+		else if (key == "pit") { kind.pit = number; }
+		else if (key == "pit_rim") { kind.rim = number; }
+		else if (key == "pit_reach") { kind.pitReach = whole; }
+		else { known = false; }
+		for (std::size_t k = 0; k < textures.size(); k++) {
+			if (key == textures[k]) {
+				kind.textures[k] = text;
+				known = true;
+			}
+		}
+		for (std::size_t k = 0; k < colours.size(); k++) {
+			if (key == colours[k]) {
+				auto rgb = std::istringstream{ text };
+				int r = -1, g = -1, b = -1;
+				rgb >> r >> g >> b;
+				if (r < 0 || g < 0 || b < 0 || r > 255 || g > 255 || b > 255) {
+					wrong += " " + key + " : \"r g b\" ;";
+				}
+				kind.colours[k] = { static_cast<std::uint8_t>(r), static_cast<std::uint8_t>(g), static_cast<std::uint8_t>(b) };
+				known = true;
+			}
+		}
+		if (!known) {
+			wrong += " no key " + key + " ;";
+		}
+	}
+	if (kind.radius < 0 || (kind.ring() && (kind.least <= 0 || kind.least > kind.radius || kind.width < 1 || kind.wave < 0. || kind.wave >= 1.))) {
+		wrong += " ring : a radius, ring_least 1 to it, ring_width 1 at least, ring_wave 0 to 1 ;";
+	}
+	if (kind.stream < 0 || kind.season < 0 || kind.season > 3 || kind.opens < 0 || (kind.stream > 0 && !kind.ring())) {
+		wrong += " stream : a length (a ring around), stream_season 0 to 3, stream_opens 0 at least ;";
+	}
+	if (kind.pit < 0. || kind.rim < 0. || (kind.pit > 0. && (!kind.ring() || kind.pitReach < kind.pit + kind.rim))) {
+		wrong += " pit : a radius (a ring around), pit_rim 0 at least, pit_reach past both ;";
+	}
+	if (kind.ring()) {
+		for (std::size_t k = 0; k < textures.size(); k++) {
+			if (kind.textures[k].empty() || !ska::Assets::exists("./" + kind.textures[k])) {
+				wrong += std::string{ " " } + textures[k] + " : a picture (" + kind.textures[k] + ") ;";
+			}
+		}
+	}
+	// (Its script : Levels/peaks/<kind>.miniska)
+	kind.script = "Levels/peaks/" + name + ".miniska";
+	if (!ska::Assets::exists("./" + kind.script)) {
+		wrong += " no script " + kind.script + " ;";
+	}
+	return { kind, wrong.empty() ? std::string{} : path + " :" + wrong };
+}
+
+namespace {
+	std::mutex& FactionLock() {
+		static auto lock = std::mutex{};
+		return lock;
+	}
+	std::optional<std::array<std::optional<borders::FactionKind>, borders::BaseTower + 1>>& FactionsRead() {
+		static auto read = std::optional<std::array<std::optional<borders::FactionKind>, borders::BaseTower + 1>>{};
+		return read;
+	}
+
+	std::vector<std::string> Split(const std::string& text, const char by) {
+		auto out = std::vector<std::string>{};
+		auto in = std::istringstream{ text };
+		for (auto part = std::string{}; std::getline(in, part, by);) {
+			const auto first = part.find_first_not_of(' ');
+			const auto last = part.find_last_not_of(' ');
+			if (first != std::string::npos) {
+				out.push_back(part.substr(first, last - first + 1));
+			}
+		}
+		return out;
+	}
+
+	std::vector<int> Numbers(const std::string& text) {
+		auto out = std::vector<int>{};
+		auto in = std::istringstream{ text };
+		for (auto n = 0; in >> n;) {
+			out.push_back(n);
+		}
+		return out;
+	}
+
+	std::array<std::optional<borders::FactionKind>, borders::BaseTower + 1> ReadFactions(std::vector<std::string>& errors) {
+		auto out = std::array<std::optional<borders::FactionKind>, borders::BaseTower + 1>{};
+		const auto folder = std::string{ "./Data/World/factions" };
+		for (const auto& file : ska::Assets::list(folder)) {
+			if (file.size() <= 4 || file.compare(file.size() - 4, 4, ".ini") != 0) {
+				continue;
+			}
+			const auto path = folder + "/" + file;
+			auto kind = borders::FactionKind{};
+			kind.key = file.substr(0, file.size() - 4);
+			auto in = ska::Assets::stream(path);
+			auto wrong = std::string{};
+			for (auto line = std::string{}; std::getline(in, line);) {
+				while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) {
+					line.pop_back();
+				}
+				const auto equal = line.find('=');
+				if (line.empty() || line[0] == '#' || line[0] == ';' || equal == std::string::npos) {
+					continue;
+				}
+				const auto key = line.substr(0, equal);
+				const auto value = line.substr(equal + 1);
+				kind.values.emplace_back(key, value);
+				if (key == "number") { kind.number = std::atoi(value.c_str()); }
+				else if (key == "masterpiece") { kind.masterpiece = value; }
+				else if (key == "small") {
+					const auto parts = Split(value, ',');
+					if (parts.size() != 2) {
+						wrong += " small : two abilities ;";
+					} else {
+						kind.small = { parts[0], parts[1] };
+					}
+				}
+				else if (key == "styles") { kind.styles = Split(value, ','); }
+				else if (key == "key_small") { kind.keySmall = value; }
+				else if (key == "key_big") { kind.keyBig = value; }
+				else if (key == "traps") { kind.traps = std::atoi(value.c_str()); }
+				else if (key == "deep") { kind.deep = value == "true"; }
+				else if (key == "boat") { kind.boat = std::atoi(value.c_str()); }
+				else if (key == "cave") { kind.cave = value == "true"; }
+				else if (key == "croquis") { kind.croquis.push_back(value); }
+				else if (key == "croquis_bridges") { kind.croquisBridges = value; }
+				else if (key == "croquis_easels" || key == "croquis_pots") {
+					for (const auto& part : Split(value, ',')) {
+						const auto n = Numbers(part);
+						if (key == "croquis_easels" && n.size() == 2) {
+							kind.croquisEasels.emplace_back(n[0], n[1]);
+						} else if (key == "croquis_pots" && n.size() == 3) {
+							kind.croquisPots.push_back({ n[0], n[1], n[2] });
+						} else {
+							wrong += " " + key + " : \"" + part + "\" ;";
+						}
+					}
+				}
+				else if (key == "croquis_canvas") {
+					const auto n = Numbers(value);
+					if (n.size() == 2) {
+						kind.croquisCanvas = { n[0], n[1] };
+					} else {
+						wrong += " croquis_canvas : x y ;";
+					}
+				}
+				else if (key == "croquis_strokes") { kind.croquisStrokes = std::atoi(value.c_str()); }
+				else if (key == "steps") {
+					kind.steps = value;
+					if (value != "wood" && value != "stone") {
+						wrong += " steps : wood or stone ;";
+					}
+				}
+				else if (key == "stony") { kind.stony = value == "true"; }
+				else if (key == "fire") { kind.fire = static_cast<float>(std::clamp(std::atoi(value.c_str()), 0, 100)) / 100.F; }
+				else if (key.rfind("backdrop_", 0) == 0) {
+					kind.backdrop.emplace_back(key.substr(9), Split(value, ','));
+				}
+				// (Another key : the scripts' (Map.faction), its name lower case words joined by "_")
+				else if (key.empty() || key.find_first_not_of("abcdefghijklmnopqrstuvwxyz_0123456789") != std::string::npos) {
+					wrong += " \"" + key + "\" is not a key ;";
+				}
+			}
+			if (kind.number < 0 || kind.number > borders::BaseTower || kind.masterpiece.empty() || kind.styles.size() != 6) {
+				wrong += " number 0 to " + std::to_string(borders::BaseTower) + ", masterpiece, six styles ;";
+			}
+			if (!kind.croquis.empty() && (kind.croquisBridges.size() != kind.croquisEasels.size())) {
+				wrong += " croquis : an easel a bridge ;";
+			}
+			if (wrong.empty() && out[static_cast<std::size_t>(kind.number)]) {
+				wrong += " its number is " + out[static_cast<std::size_t>(kind.number)]->key + "'s too ;";
+			}
+			if (!wrong.empty()) {
+				errors.push_back(path + " :" + wrong);
+				continue;
+			}
+			out[static_cast<std::size_t>(kind.number)] = kind;
+		}
+		return out;
+	}
+}
+
+const std::array<std::optional<borders::FactionKind>, borders::BaseTower + 1>& borders::FactionKinds() {
+	const auto lock = std::lock_guard<std::mutex>{ FactionLock() };
+	auto& read = FactionsRead();
+	if (!read) {
+		auto errors = std::vector<std::string>{};
+		read = ReadFactions(errors);
+	}
+	return *read;
+}
+
+std::vector<std::string> borders::ReadFactionKinds() {
+	auto errors = std::vector<std::string>{};
+	auto kinds = ReadFactions(errors);
+	const auto lock = std::lock_guard<std::mutex>{ FactionLock() };
+	FactionsRead() = std::move(kinds);
+	return errors;
 }
 
 const borders::LandSetup& borders::Lands() {
@@ -72,10 +304,14 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 			errors.push_back("AROUND : the ring has a land at least (none : the valley alone, no island)");
 		}
 	}
+	// (The base factions as they are laid now : Data/World/factions)
+	for (const auto& error : ReadFactionKinds()) {
+		errors.push_back(error);
+	}
 	if (sized(setup.like, "LIKE")) {
 		for (const auto l : setup.like) {
-			if (l < 0 || l >= BaseLands) {
-				errors.push_back("LIKE : a base faction is 0 to 3, not " + std::to_string(l));
+			if (l < 0 || l >= BaseLands || FactionKindOf(l) == nullptr) {
+				errors.push_back("LIKE : a base faction in play (Data/World/factions : its number, 0 to 3), not " + std::to_string(l));
 			}
 		}
 	}
@@ -125,6 +361,20 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 			}
 		}
 		setup.moats.push_back(kind);
+	}
+	// The kinds of the peaks (Data/World/peaks/<kind>.ini ; the snow built in ; a kind no pack in play brings : the snow, as a land whose pack
+	// is not there is played all the same : tests/packs_check.py checks that each kind named is brought by a pack)
+	setup.peakKinds.clear();
+	for (const auto& peak : setup.peaks) {
+		auto kind = PeakKind{};
+		if (peak != "snow" && ska::Assets::exists("./Data/World/peaks/" + peak + ".ini")) {
+			const auto parsed = ParsePeakKind(peak);
+			if (!parsed.second.empty()) {
+				errors.push_back("PEAK : \"" + peak + "\" : " + parsed.second);
+			}
+			kind = parsed.first;
+		}
+		setup.peakKinds.push_back(kind);
 	}
 	// (Two moats of the ring side by side : whose is the water between them ; not yet)
 	if (!setup.edges.empty() && setup.around.size() > 1) {

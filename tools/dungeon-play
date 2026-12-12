@@ -14,7 +14,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import Dungeon, Failure, Game, PackPuzzle, puzzle_moves, puzzle_solution, puzzles  # noqa: E402
+from sadlib import Dungeon, Failure, Game, puzzle_solution, puzzles  # noqa: E402
 
 args = [a for a in sys.argv[1:] if not a.startswith("--") and sys.argv[sys.argv.index(a) - 1] not in ("--id", "--level")]
 if not args:
@@ -152,43 +152,6 @@ class Play:
         if now != name or (x - t.x) * dx + (y - t.y) * dy > 0:
             fail(f"the closed {t} is walked through")
 
-    def puzzle(self, things):
-        """A puzzle of keys (sadlib puzzle_moves)."""
-        t0 = things[0]
-        self.go(t0.floor)
-        keep = {"lantern": "lanterns", "dial": "dials", "shell": "shells", "pot": "mix", "basin": "basins", "canvas": "canvas"}
-        moves = puzzle_moves(things)
-        for t, key, x, y in moves:
-            flag = f"{self.d.id}_{keep.get(t.what, 'solved')}_{t.room}"
-            if t.what == "crate":
-                dx, dy = {"D": (1, 0), "A": (-1, 0), "S": (0, 1), "W": (0, -1)}[key]
-                name = f"{self.d.id}_crate_{t.room}_{t.more[0]}"
-                for _ in range(3):
-                    walker("use", x, y, SIDES[key])
-                    at = game.eval(f'e = Engine.entity("{name}")\nDev.reply((Map.blockX(e): string) + " " + (Map.blockY(e): string))')
-                    if at == f"{x + dx} {y + dy}":
-                        break
-                else:
-                    fail(f"the crate at {x} {y} is not pushed {key} : it is at {at}")
-            elif t.what in ("basin", "furnace"):
-                walker("use", x, y, -1)
-            elif not self.use(t, [flag, f"{self.d.id}_solved_{t.room}"]):
-                fail(f"{t} : nothing happened")
-        if game.variable(f"{self.d.id}_solved_{t0.room}") != 1:
-            fail(f"the puzzle of the room {t0.room} is not solved ({t0.what})")
-        ok(f"the {t0.what}s ({len(moves)} moves)")
-
-    def song(self, t):
-        walker("use", t.x, t.y, -1)
-        game.wait(4500)
-        for note in t.more[0]:
-            f = next(f for f in self.d.things if f.what == "flower" and f.room == t.room and f.more[0] == str(int(note) - 1))
-            if not self.use(f, [f"{self.d.id}_song_{t.room}", f"{self.d.id}_solved_{t.room}"]):
-                fail(f"{f} : nothing happened")
-        if game.variable(f"{self.d.id}_solved_{t.room}") != 1:
-            fail("the song is not solved")
-        ok(f"the song ({t.more[0]})")
-
     def filled(self, room):
         """The puzzle that fills a room (Levels/puzzles/play/<name>.miniska, its Data/Dungeons/puzzles/<name>.ini) ; what brings back out of it."""
         floor, kind, x0, y0, seed = self.d.rooms[room]
@@ -236,15 +199,11 @@ class Play:
         for door in self.d.early[step]:
             self.closed(door)
         if step.startswith("lanterns") or step == "song":
-            first = t[0] if isinstance(t, list) else t
-            self.closed(next(o for o in self.d.things if o.what in ("key", "bosskey") and o.room == first.room))
-            if isinstance(t, PackPuzzle):
-                # (A pack's puzzle of a key : as a room's, its rules give the moves)
-                self.filled(t.room)
-                if game.variable(f"{self.d.id}_solved_{t.room}") != 1:
-                    fail(f"the puzzle {t.name} of the key of the room {t.room} is not solved")
-                return
-            self.puzzle(t) if isinstance(t, list) else self.song(t)
+            self.closed(next(o for o in self.d.things if o.what in ("key", "bosskey") and o.room == t.room))
+            # (The puzzle of a key : as a room's, its rules give the moves)
+            self.filled(t.room)
+            if game.variable(f"{self.d.id}_solved_{t.room}") != 1:
+                fail(f"the puzzle {t.name} of the key of the room {t.room} is not solved")
             return
         out = self.filled(t.room) if t.what == "chest" and t.room in self.d.rooms else []
         if step == "gate":

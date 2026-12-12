@@ -23,8 +23,8 @@
 // The shapes are polar around the start : the valley inside a wavy circle (radius Plan::valley), the lands between it and another one
 // (Plan::outer), cut by four wavy rays ; the paper a band Paper blocks wide along each of these lines.
 namespace borders {
-	// Where a block is : a land (0 .. N - 1), the valley, the Beyond, the paper (Lands.h : the lands as data, their numbers ; the base's four, in the
-	// order of the factions of Levels/faction.miniska : 0 Pinceaux, 1 Racines, 2 Forges, 3 Marees). Their seasons, their order around the
+	// Where a block is : a land (0 .. N - 1), the valley, the Beyond, the paper (Lands.h : the lands as data, their numbers : Data/World/lands.miniska).
+	// Their seasons, their order around the
 	// valley : Lands.h (SeasonOf, TintOf, Around)
 
 	constexpr int Paper = 16;
@@ -54,11 +54,8 @@ namespace borders {
 	};
 
 	// The Etudes : the crossings between two lands, a puzzle each (SCRIPTING.md "The Etudes" ; which one and its rules : World/Borders/Etudes,
-	// Data/World/etudes ; their blocks : WorldStreamer::stageEtude, their scripts : Levels/etude.miniska and one of their own). The base's : the
-	// Racines and the Marees, the dam (spring and summer) ; the Racines and the Forges, the charcoal kiln (spring and winter) ; the Pinceaux and
-	// the Forges, the haunted cave (autumn and winter : its rooms, World/Dungeon/Cave) ; the Pinceaux and the Marees, the drowned gallery (autumn
-	// and summer) ; the second ring (Island : the lands that do not touch), the herbarium (the Pinceaux and the Racines), the amphora (the Forges
-	// and the Marees). Its name, "" : a crossing that is none
+	// Data/World/etudes ; their blocks : WorldStreamer::stageEtude, their scripts : Levels/etude.miniska and one of their own ; the haunted cave :
+	// its rooms, World/Dungeon/Cave ; the second ring : Island, the lands that do not touch). Its name, "" : a crossing that is none
 	inline const std::string& EtudeOf(const Crossing& c) {
 		static const auto none = std::string{};
 		const auto a = static_cast<int>(c.a), b = static_cast<int>(c.b);
@@ -154,8 +151,8 @@ namespace borders {
 		// band and landings only (the haunted cave : before its mouths, where the trainer comes out)
 		worldgen::Block etudeSpot(int k, double u, double t) const;
 		// The Etudes of the second ring (IslandLine : four lands only, the two pairs that do not touch, Around(0) and (2), Around(3) and (1)) : placed in
-		// the Beyond, past the way out of their first land (the base's : the Racines, the herbarium ;
-		// the Marees : the amphora), on dry ground ; none placed yet (a plan saved before them) : added. True : added
+		// the Beyond, past the way out of their first land, on dry ground ;
+		// none placed yet (a plan saved before them) : added. True : added
 		bool addIslands(worldgen::Infinite& world);
 		// The middle of the Blank island of a square of regions (BlankSquare), none ; a block in one
 		std::optional<worldgen::Block> blankIsland(int sx, int sy) const;

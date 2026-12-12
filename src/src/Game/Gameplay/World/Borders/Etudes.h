@@ -11,7 +11,7 @@
 // skalang : the game, the web worker, the labs) ; a program that does not has no Etude (its crossings between two lands : paper). The haunted
 // cave is built in ("cave" : its rooms, World/Dungeon/Cave), its texts in its script.
 namespace borders {
-	// The state of an Etude : the season painted on its stones (-1 none), its lever (etude_<k> : the dam, the basin of the Racines high ;
+	// The state of an Etude : the season painted on its stones (-1 none), its lever (etude_<k> : the dam, the basin high ;
 	// the kiln, lit), crossed once (etude_<k>_fini : open for good)
 	struct EtudeState {
 		int season = -1;
@@ -51,9 +51,9 @@ namespace borders {
 	class EtudeRules {
 	public:
 		virtual ~EtudeRules() = default;
-		// The block of the band of an Etude (out of its landings and its crest), on the side of the land "land" (0 .. : its number), at (u, t)
+		// The block of the band of an Etude (out of its landings and its crest), on the side "side" (EtudeSide : 0 its first land, 1 its second), at (u, t)
 		// in its frame (along the border, across it : its sign the side), in that state : its cell (by name, its cells())
-		virtual std::string cell(const std::string& etude, int land, double u, double t, const EtudeState& state) = 0;
+		virtual std::string cell(const std::string& etude, int side, double u, double t, const EtudeState& state) = 0;
 		// Its cells, "<name> <what> [<drawing> | <sprite>]"
 		virtual std::vector<std::string> cells(const std::string& etude) = 0;
 		// What it places beside its stones and on its crest (InfiniteWriter) : "stones <dx> <dy> <event>" (beside each stone of a bank),
@@ -61,7 +61,8 @@ namespace borders {
 		virtual std::vector<std::string> things(const std::string& etude) = 0;
 		// A text of it (NAME : as the carnet de route names it, HINT : as the people say it)
 		virtual std::string text(const std::string& etude, const std::string& what) = 0;
-		// The Etudes between the lands (Data/World/etudes.miniska ETUDES : "<land a> <land b> <name>")
+		// The Etudes between the lands : "<key of land a> <key of land b> <name>" (Data/World/etudes.miniska ETUDES, a list a pack replaces
+		// whole ; none : the LANDS of each Etude, Data/World/etudes/<name>.miniska)
 		virtual std::vector<std::string> pairs() = 0;
 		// The failures since the last call
 		virtual std::vector<std::string> errors() = 0;
@@ -73,6 +74,8 @@ namespace borders {
 
 	// The Etude between two lands (their numbers, either order), "" : none (no rules : none)
 	const std::string& EtudeBetween(int a, int b);
+	// The side of a land in its Etude, as its cell(...) is told : 0 the first land of its pair, 1 the second
+	int EtudeSide(const std::string& etude, int land);
 	// Its cells defined (wet : some of them hold water) ; cached
 	struct EtudeKind {
 		std::vector<EtudeCell> cells;

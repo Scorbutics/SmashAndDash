@@ -707,6 +707,10 @@ const worldgen::CellVillage* worldgen::Infinite::village(int i, int j) {
 				city = PlanCity(CitySite{ cityName, at.first, at.second, CellSeed(m_seed + 1001, i, j), LandName(land) });
 			}
 		}
+		// (A town : the other villages of a biome with town=, a small city ; its plan failed : a village)
+		if (!first && !city && !(*m_kinds)[b].town.empty()) {
+			city = PlanCity(CitySite{ (*m_kinds)[b].town, at.first, at.second, CellSeed(m_seed + 1002, i, j), m_lands ? LandName(m_lands(at.first, at.second)) : std::string{} });
+		}
 		made = std::make_unique<CellVillage>(city ? Village{ city } : PlanVillage(VillageSite{ (*m_kinds)[b].village, at.first, at.second, CellSeed(m_seed + 1000, i, j), first, b,
 			m_lands ? LandName(m_lands(at.first, at.second)) : std::string{}, m_seed, [this](int x, int y) { return groundAt(x, y); } }));
 		auto& v = made->v;

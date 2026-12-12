@@ -1,0 +1,153 @@
+# The crates, the room (its rules : Levels/puzzles/crates.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska, Data/Dungeons/puzzles/crates.ini).
+# A puzzle of a big key : its key caged by the game (Levels/dungeon.miniska) until it is solved ; asked for the hint ("hint"). A room written
+# before it was a script : its things placed by "legacy" (Levels/dungeon.miniska, their old events : legacy, what, x, y, dungeon, room, k, plan...)
+Engine = import "bind:ska.engine"
+Audio = import "bind:game.audio"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Crates = import "wd:Levels/puzzles/crates"
+
+Script = "Levels/puzzles/play/crates.miniska"
+
+Crate = -942
+# A plate, drawn on the floor (a trap that never springs : it blocks nothing)
+Plate = 1074
+
+# Its crates, the plates after them : use, crate, dungeon, room, k, the plates (x, y in the world)...
+stand = function(x: int, y: int, dungeon: string, room: string, k: int, plates: string[]) do
+	Room.stand(Crate, x, y, Room.named(dungeon, "crate", room, k), Script, ["use", "crate", dungeon, room, (k: string)] + plates)
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	start = Crates.layout(seed)
+	plates = []: string
+	for(k = Crates.Crates
+	 k < 2 * Crates.Crates
+	 k = k + 1) do
+		x = x0 + start[k] % 100
+		y = y0 + start[k] / 100
+		Map.trap(0 - Plate, x, y, x, y, 100000, 0, 0, 0)
+		plates = plates + (x: string) + (y: string)
+	end
+	for(k = 0
+	 k < Crates.Crates
+	 k = k + 1) do
+		# (Where it was before its first push : not yet)
+		Engine.setVariable(dungeon + "_home_" + room + "_" + (k: string), 0)
+		stand(x0 + start[k] % 100, y0 + start[k] / 100, dungeon, room, k, plates)
+	end
+end
+
+# (Its plates were tiles of the floor then : legacy, crate, x, y, dungeon, room, k, the plates...)
+legacy = function(args: string[]) do
+	plates = []: string
+	for(p = 7
+	 p < args.size()
+	 p = p + 1) do
+		plates = plates + args[p]
+	end
+	stand((args[2]: int), (args[3]: int), args[4], args[5], (args[6]: int), plates)
+end
+
+# The crates of a room, back where they were (<dungeon>_home_<room>_<k>, 1 + x + 1000 y, kept at the first push)
+reset = function(dungeon: string, room: string) do
+	for(k = 0
+	 k < Crates.Crates
+	 k = k + 1) do
+		home = Engine.variable(dungeon + "_home_" + room + "_" + (k: string))
+		crate = Engine.entity(Room.named(dungeon, "crate", room, k))
+		if home != 0 && Engine.exists(crate)
+			Character.place(crate, (home - 1) % 1000, (home - 1) / 1000)
+		end
+	end
+end
+
+hint = function(dungeon: string, room: string) do
+	GameDialog.message("Une grille retient la grande clé.¤Les trois plaques attendent leur poids. (Les caisses reprennent leur place.)")
+	reset(dungeon, room)
+end
+
+# A crate on that block
+crateAt = function(args: string[], x: int, y: int) : bool do
+	there = false
+	for(k = 0
+	 k < Crates.Crates
+	 k = k + 1) do
+		crate = Engine.entity(Room.named(args[2], "crate", args[3], k))
+		if Engine.exists(crate) && Map.blockX(crate) == x && Map.blockY(crate) == y
+			there = true
+		end
+	end
+	return there
+end
+
+# A plate on that block
+plateAt = function(args: string[], x: int, y: int) : bool do
+	there = false
+	for(p = 5
+	 p + 1 < args.size()
+	 p = p + 2) do
+		there = there || ((args[p]: int) == x && (args[p + 1]: int) == y)
+	end
+	return there
+end
+
+# All the plates have a crate
+loaded = function(args: string[]) : bool do
+	all = true
+	for(p = 5
+	 p + 1 < args.size()
+	 p = p + 2) do
+		all = all && crateAt(args, (args[p]: int), (args[p + 1]: int))
+	end
+	return all
+end
+
+# The player pushes a crate, a block away from them, where they face
+use = function(args: string[]) do
+	dungeon = args[2]
+	room = args[3]
+	if Room.solved(dungeon, room)
+		return
+	end
+	crate = Engine.entity(Room.named(dungeon, "crate", room, (args[4]: int)))
+	d = Character.facing(Engine.entity("trainer"))
+	x = Map.blockX(crate)
+	y = Map.blockY(crate)
+	to = x % 17 + Crates.DX[d] + 100 * (y % 13 + Crates.DY[d])
+	toX = x + Crates.DX[d]
+	toY = y + Crates.DY[d]
+	# (A plate is a mark on the floor, not in the way : Map.blockFree counts it)
+	free = Map.blockFree(toX, toY)
+	if plateAt(args, toX, toY)
+		free = crateAt(args, toX, toY) == false
+	end
+	if Crates.inside(to) == false || free == false
+		return
+	end
+	home = dungeon + "_home_" + room + "_" + args[4]
+	if Engine.variable(home) == 0
+		Engine.setVariable(home, 1 + x + 1000 * y)
+	end
+	Character.place(crate, toX, toY)
+	Room.keep(dungeon, "crates", room, Room.kept(dungeon, "crates", room, 0) + 1)
+	Map.shake(120, 2)
+	if loaded(args)
+		Room.solve(dungeon, room)
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[0] == "legacy"
+		legacy(args)
+	else if args[0] == "hint"
+		hint(args[1], args[2])
+	else
+		use(args)
+	end
+end

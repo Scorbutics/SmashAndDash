@@ -1,0 +1,110 @@
+# The lanterns, the rules (pure : no game function ; the room : Levels/puzzles/play/lanterns.miniska). Five lanterns in a row, a bit each lit ;
+# touching one lights or puts out itself and its neighbours ; all lit : solved. A move : the block of the lantern touched, x + 100 y in the room.
+# tests/keys_test.miniska, tests/pack_puzzles.py : solution(seed) solves layout(seed) by check
+Dice = import "wd:Levels/puzzles/dice"
+
+Lanterns = 5
+All = 31
+
+# The block of the lantern k in the room
+at = function(k: int) : int do
+	return 4 + 2 * k + 100 * 9
+end
+
+power = function(k: int) : int do
+	result = 1
+	for(i = 0
+	 i < k
+	 i = i + 1) do
+		result = result * 2
+	end
+	return result
+end
+
+isLit = function(state: int, k: int) : bool do
+	return (state / power(k)) % 2 == 1
+end
+
+flip = function(state: int, k: int) : int do
+	if k < 0 || k >= Lanterns
+		return state
+	end
+	if isLit(state, k)
+		return state - power(k)
+	end
+	return state + power(k)
+end
+
+touch = function(state: int, k: int) : int do
+	return flip(flip(flip(state, k - 1), k), k + 1)
+end
+
+# The lanterns touched from all lit to the start (a bit each, two at least) : touched again, they are all lit. Not lit at the start, nor one
+# touch away
+touches = function(seed: int) : int do
+	dice = Dice.from(seed)
+	while true do
+		chosen = Dice.roll(dice, All + 1)
+		state = All
+		count = 0
+		for(k = 0
+		 k < Lanterns
+		 k = k + 1) do
+			if isLit(chosen, k)
+				state = touch(state, k)
+				count = count + 1
+			end
+		end
+		near = state == All
+		for(k = 0
+		 k < Lanterns
+		 k = k + 1) do
+			near = near || touch(state, k) == All
+		end
+		if near == false && count > 1
+			return chosen
+		end
+	end
+	return 0
+end
+
+# The lanterns lit at the start (a bit each)
+layout = function(seed: int) : int[] do
+	chosen = touches(seed)
+	state = All
+	for(k = 0
+	 k < Lanterns
+	 k = k + 1) do
+		if isLit(chosen, k)
+			state = touch(state, k)
+		end
+	end
+	return [state]
+end
+
+solution = function(seed: int) : int[] do
+	chosen = touches(seed)
+	moves = []: int
+	for(k = 0
+	 k < Lanterns
+	 k = k + 1) do
+		if isLit(chosen, k)
+			moves = moves + at(k)
+		end
+	end
+	return moves
+end
+
+check = function(seed: int, moves: int[]) : bool do
+	state = layout(seed)[0]
+	moves | (m) do
+		for(k = 0
+		 k < Lanterns
+		 k = k + 1) do
+			if at(k) == m && state != All
+				state = touch(state, k)
+			end
+		end
+	end
+	return state == All
+end

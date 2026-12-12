@@ -10,7 +10,7 @@ THINGS = []: string
 
 cell = function(land: int, u: float, t: float, season: int, lever: bool, done: bool) : string do
 	path = Etude.path(u, t)
-	if land == Etude.Pinceaux
+	if land == Etude.First
 		if (done || season == Etude.Autumn) && path
 			return "reed_mat"
 		end

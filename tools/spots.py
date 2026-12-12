@@ -78,9 +78,11 @@ _LABS = {}
 
 def _start_labs():
     """The route lab's answers the search needs (its show, the Beyond's peak map), started at once beside the game's search."""
-    for name, args in (("show", ["show", str(SEED)]), ("peakmap", ["peakmap", str(SEED), "Beyond", "0"]), ("volcano", ["volcano", str(SEED), "1"])):
+    for name, args in (("show", ["show", str(SEED)]), ("peakmap", ["peakmap", str(SEED), "Beyond", "0"]), ("ring", ["ring", str(SEED), "1"])):
         if name not in _LABS:
-            _LABS[name] = subprocess.Popen([f"{ROOT}/tools/route-lab", *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            # (The rings of the peaks : their kinds are the packs', laid as the game lays them, the packs that come with it at least)
+            env = dict(os.environ, SAD_PACKS=os.environ.get("SAD_PACKS", "")) if name == "ring" else None
+            _LABS[name] = subprocess.Popen([f"{ROOT}/tools/route-lab", *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
 
 
 def _route(name):
@@ -102,15 +104,19 @@ def _peak(land):
 
 
 def _volcano():
-    """The volcano of the Forges (World/Dungeon/Places volcanoes, tools/route-lab volcano) : its spring, a block before the arc its stream floods
-    (outside, closed off in another season), one inside reached across it only : {what : [x, y]}."""
-    out = _route("volcano")
+    """The volcano of the Forges (its kind of peak packs/forges/Data/World/peaks/lava.ini : World/Dungeon/Places rings, tools/route-lab ring) :
+    its spring, a block before the arc its stream floods
+    (outside, closed off in another season), one inside reached across it only, its summit (the middle of its rings, its crater near it) :
+    {what : [x, y]}."""
+    out = _route("ring")
     spring = re.search(r"spring (-?\d+) (-?\d+)", out)
-    by = re.search(r"^by the flood : (-?\d+) (-?\d+)", out, re.M)
+    summit = re.search(r"summit (-?\d+) (-?\d+)", out)
+    by = re.search(r"^by the arc : (-?\d+) (-?\d+)", out, re.M)
     inside = re.search(r"^inside : (-?\d+) (-?\d+)", out, re.M)
-    if not spring or not by or not inside:
+    if not spring or not by or not inside or not summit:
         raise Failure(f"route-lab : the volcano {out}")
-    return {"spring": [int(v) for v in spring.groups()], "by": [int(v) for v in by.groups()], "inside": [int(v) for v in inside.groups()]}
+    return {"spring": [int(v) for v in spring.groups()], "by": [int(v) for v in by.groups()], "inside": [int(v) for v in inside.groups()],
+            "summit": [int(v) for v in summit.groups()]}
 
 
 def _valley():

@@ -31,8 +31,10 @@ Audio = import "bind:game.audio"
 Roles = import "wd:Data/Roster/roles"
 
 # First stages that evolve, of about the same strength, by base faction (never the same type twice : no type is in two lists) ; a land of a
-# pack : those of the faction it is like (Land.like), its own lesson that one's too
+# pack : those of the faction it is like (Land.like)
 SPECIES = Roles.STARTERS
+# The lessons of the masters (the lesson= of the base faction a land is like, Data/World/factions) and their marks
+LESSON_KINDS = ["painting", "catching", "fighting", "healing"]
 LESSONS = ["depart_pinceau", "depart_filet", "depart_poing", "depart_soin"]
 MASTERS = Lands.MASTERS
 # How many masters, said ("Quatre maîtres")
@@ -87,19 +89,42 @@ hintOf = function(species: int) : string do
 	return text
 end
 
-# The canvases : one a faction ; none (the sandbox) : one a base faction, the k-th like k
+# The canvases : one a faction ; none (the sandbox) : one a base faction in play, in their order
 canvases = function() : int do
 	if Land.count() > 0
 		return Land.count()
 	end
-	return LESSONS.size()
+	return Land.bases().size()
 end
 
 likeOf = function(canvas: int) : int do
 	if Land.count() > 0
 		return Land.like(canvas)
 	end
-	return canvas
+	return Land.bases()[canvas]
+end
+
+# The lesson of a land (its number in LESSON_KINDS, -1 : none)
+lessonKind = function(faction: int) : int do
+	kind = Land.saidOf(faction, "lesson")
+	found = -1
+	LESSON_KINDS | (name, k) do
+		if name == kind
+			found = k
+		end
+	end
+	return found
+end
+
+# A land teaches that lesson
+taught = function(k: int) : bool do
+	found = false
+	for(land = 0
+	 land < Land.count()
+	 land = land + 1) do
+		found = found || lessonKind(land) == k
+	end
+	return found
 end
 
 speciesOf = function(faction: int, doorX: int, doorY: int) : int do
@@ -118,7 +143,11 @@ end
 
 # The lesson of the master of a faction : that of the base faction its land is like
 lessonOf = function(faction: int) : string do
-	return LESSONS[Land.like(faction)]
+	k = lessonKind(faction)
+	if k < 0
+		return ""
+	end
+	return LESSONS[k]
 end
 
 masterName = function(faction: int) : string do
@@ -133,7 +162,7 @@ end
 needed = function() : int do
 	n = 0
 	LESSONS | (lesson, k) do
-		if Land.ofLike(k) >= 0
+		if taught(k)
 			n = n + 1
 		end
 	end
@@ -144,7 +173,7 @@ end
 lessons = function() : int do
 	n = 0
 	LESSONS | (lesson, k) do
-		if Land.ofLike(k) >= 0 && Carnet.claimed(lesson + "_su")
+		if taught(k) && Carnet.claimed(lesson + "_su")
 			n = n + 1
 		end
 	end
@@ -270,14 +299,14 @@ visited = function() do
 end
 
 teach = function(faction: int) : bool do
-	like = Land.like(faction)
-	if like == 0
+	kind = lessonKind(faction)
+	if kind == 0
 		return painting()
 	end
-	if like == 1
+	if kind == 1
 		return catching()
 	end
-	if like == 2
+	if kind == 2
 		return fighting()
 	end
 	return healing()
@@ -479,7 +508,7 @@ enter = function(doorX: int, doorY: int, ox: int, oy: int) do
 			Character.anchor(Character.addCharacter(0 - sprite, x, y, canvasName(k), "Levels/start.miniska", ["canvas", (k: string), (species: string)]))
 		end
 		if on && Land.isLand(k) && Engine.exists(Engine.entity(masterName(k))) == false
-			Character.anchor(Character.addCharacter(0 - (Faction.Sprite + Land.like(k)), x + 2, y, masterName(k), "Levels/start.miniska", ["talk", (k: string)]))
+			Character.anchor(Character.addCharacter(0 - Faction.spriteOf(k), x + 2, y, masterName(k), "Levels/start.miniska", ["talk", (k: string)]))
 		end
 	end
 	if on == false

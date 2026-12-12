@@ -1,0 +1,26 @@
+# The towns of the Forges (SCRIPTING.md "The cities" ; biomes.ini town=forge_town) : their villages but the first, each a small stepped town up
+# the flank of the mountain, the smithy of the town at its top (the temple of the stepped city : the top middle), two terraces of basalt
+# under it, its cobbled streets and their stairs, a plaza with its hearth, the houses of rust stone under their roofs of copper ; lit by the
+# torches of the roads (City.lamp). The stepped city of the base (Data/World/cities/terraces.miniska), smaller ; its plan failed : a village of
+# Data/World/villages/forge.miniska.
+City = import "bind:world.city"
+Terraces = import "wd:Data/World/cities/terraces"
+
+plan = function(x: int, y: int, seed: int, land: string) do
+	s = Terraces.Style()
+	s.columns = 5
+	s.rows = 3
+	s.step = 6
+	s.levels = 2
+	s.floors = ["cobble"]
+	s.plaza = "pebble"
+	s.buildings = ["forge_house", "forge_house_big", "forge_smithy"]
+	s.weights = [6, 2, 1]
+	s.center = "forge_centre"
+	s.temple = "forge_smithy"
+	s.pieces = ["forge_hearth", "forge_beacon", "forge_anvil"]
+	s.plazas = 1
+	s.gardens = 160
+	Terraces.build(x, y, s)
+	City.lamp("forge_torch")
+end

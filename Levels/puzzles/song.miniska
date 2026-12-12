@@ -1,0 +1,74 @@
+# The song, the rules (pure ; the room : Levels/puzzles/play/song.miniska). The white flower sings four notes (1 to 3 : the three flowers), the
+# flowers picked in that order ; a wrong one starts it over (it may be the first note again). A move : the block of the flower picked.
+Dice = import "wd:Levels/puzzles/dice"
+
+Notes = 4
+
+# The block of the flower k (0 to 2), of the white one that sings
+at = function(k: int) : int do
+	y = 7
+	if k == 1
+		y = 6
+	end
+	return 4 + 4 * k + 100 * y
+end
+Singer = 8 + 100 * 9
+
+# Its notes, the first one first : never the same one three times in a row
+layout = function(seed: int) : int[] do
+	dice = Dice.from(seed)
+	song = []: int
+	for(k = 0
+	 k < Notes
+	 k = k + 1) do
+		note = 1 + Dice.roll(dice, 3)
+		if k >= 2 && note == song[k - 1] && note == song[k - 2]
+			note = note % 3 + 1
+		end
+		song = song + note
+	end
+	return song
+end
+
+# As a number (its digits, the first one first : what the room keeps in its events)
+number = function(song: int[]) : int do
+	result = 0
+	song | (n) do
+		result = result * 10 + n
+	end
+	return result
+end
+
+# How many notes are right after the flower "played" (1 to 3) is picked, "picked" right before ; 0 : wrong
+follow = function(song: int[], picked: int, played: int) : int do
+	if picked < Notes && song[picked] == played
+		return picked + 1
+	end
+	if song[0] == played
+		return 1
+	end
+	return 0
+end
+
+solution = function(seed: int) : int[] do
+	moves = []: int
+	layout(seed) | (n) do
+		moves = moves + at(n - 1)
+	end
+	return moves
+end
+
+check = function(seed: int, moves: int[]) : bool do
+	song = layout(seed)
+	picked = 0
+	moves | (m) do
+		for(k = 0
+		 k < 3
+		 k = k + 1) do
+			if at(k) == m && picked < Notes
+				picked = follow(song, picked, k + 1)
+			end
+		end
+	end
+	return picked == Notes
+end

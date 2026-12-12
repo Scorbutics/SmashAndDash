@@ -47,15 +47,19 @@ namespace {
 }
 
 const worldgen::RgbImage& WorldStreamer::etudeDrawing(const std::string& name) {
-	auto found = m_etudeDrawings.find(name);
+	return drawing("Resources/Etude/" + name + ".png");
+}
+
+const worldgen::RgbImage& WorldStreamer::drawing(const std::string& path) {
+	auto found = m_etudeDrawings.find(path);
 	if (found == m_etudeDrawings.end()) {
 		auto cell = worldgen::RgbImage{};
 		try {
-			cell = worldgen::ReadPng("./Resources/Etude/" + name + ".png");
+			cell = worldgen::ReadPng("./" + path);
 		} catch (const std::exception& e) {
-			SLOG(ska::LogLevel::Error) << "Borders : no drawing " << name << " for the Etudes : " << e.what();
+			SLOG(ska::LogLevel::Error) << "Borders : no drawing " << path << " : " << e.what();
 		}
-		found = m_etudeDrawings.emplace(name, std::move(cell)).first;
+		found = m_etudeDrawings.emplace(path, std::move(cell)).first;
 	}
 	return found->second;
 }
@@ -219,31 +223,37 @@ void WorldStreamer::stageLake(chunks::Images& images, const chunks::Coordinates 
 	}
 }
 
-void WorldStreamer::stageLava(chunks::Images& images, const chunks::Coordinates c) {
+void WorldStreamer::stageRing(chunks::Images& images, const chunks::Coordinates c) {
 	if (m_heights == nullptr) {
 		return;
 	}
 	const auto originX = m_grid.originX(c), originY = m_grid.originY(c);
-	const auto near = [&](const dungeon::Places::Volcano& v) {
-		const auto reach = static_cast<int>(dungeon::Places::RingRoom(v.radius)) + dungeon::Places::StreamReach + 3;
-		return v.radius > 0 && v.summit.first + reach >= originX && v.summit.first - reach < originX + units::ChunkBlocks
-			&& v.summit.second + reach >= originY && v.summit.second - reach < originY + units::ChunkBlocks;
+	const auto near = [&](const dungeon::Places::Ring& r) {
+		const auto reach = dungeon::Places::RingReach(r) + 3;
+		return r.radius > 0 && r.summit.first + reach >= originX && r.summit.first - reach < originX + units::ChunkBlocks
+			&& r.summit.second + reach >= originY && r.summit.second - reach < originY + units::ChunkBlocks;
 	};
-	const auto& volcanoes = m_places.volcanoes(*m_heights);
-	if (std::none_of(volcanoes.begin(), volcanoes.end(), near)) {
-		return;
-	}
-	const auto begin = std::chrono::steady_clock::now();
-	const auto at = [&](const int x, const int y) { return lavaAt(originX + x, originY + y); };
-	const auto band = [&](const int x, const int y) { return at(x, y) != chunks::LavaKind::None; };
-	chunks::ClearObjects(images, m_corr, band, true);
-	// (Its ground flat : a cliff under it would be a wall nobody sees on the crust, on the bed of the stream)
-	chunks::Level(images, m_corr, band);
-	const auto drawn = chunks::Lava(images, m_corr, { &etudeDrawing("lava"), &etudeDrawing("crust"), &etudeDrawing("stream"), &etudeDrawing("bed") }, at, originX,
-		originY);
-	if (drawn > 0) {
-		SLOG(ska::LogLevel::Info) << "Chunk " << m_grid.name(c) << " : " << drawn << " blocks of the ring of lava, "
-			<< std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
+	for (const auto& ring : m_places.rings(*m_heights)) {
+		if (!near(ring)) {
+			continue;
+		}
+		const auto begin = std::chrono::steady_clock::now();
+		const auto at = [&](const int x, const int y) {
+			const dungeon::Places::Ring* which = nullptr;
+			const auto kind = ringAt(originX + x, originY + y, &which);
+			return which == &ring ? kind : chunks::RingKind::None;
+		};
+		const auto band = [&](const int x, const int y) { return at(x, y) != chunks::RingKind::None; };
+		chunks::ClearObjects(images, m_corr, band, true);
+		// (Its ground flat : a cliff under it would be a wall nobody sees on the arc opened, on the bed of the stream)
+		chunks::Level(images, m_corr, band);
+		const auto& t = ring.kind.textures;
+		const auto drawn = chunks::Ring(images, m_corr, { &drawing(t[0]), &drawing(t[1]), &drawing(t[2]), &drawing(t[3]) }, ring.kind.colours, at, originX,
+			originY);
+		if (drawn > 0) {
+			SLOG(ska::LogLevel::Info) << "Chunk " << m_grid.name(c) << " : " << drawn << " blocks of the ring of the peak (" << ring.kind.name << "), "
+				<< std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count() << " us";
+		}
 	}
 }
 
@@ -479,7 +489,7 @@ void WorldStreamer::stageBorders(Staging& staging) {
 		}
 	}
 	stageLake(images, c);
-	stageLava(images, c);
+	stageRing(images, c);
 	drawn.second = images.image[chunks::Chipset].height / static_cast<int>(BlockSize);
 	auto any = false;
 	// (The end of the game : the borders drawn on, Levels/white.miniska ; their paper is a sketch of the land under it, walked on)

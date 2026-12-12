@@ -1,0 +1,89 @@
+# The dials, the room (its rules : Levels/puzzles/dials.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska, Data/Dungeons/puzzles/dials.ini).
+# A puzzle of a small key : its key caged by the game (Levels/dungeon.miniska) until it is solved ; asked for the hint ("hint"). A room written
+# before it was a script : its things placed by "legacy" (Levels/dungeon.miniska, their old events : legacy, what, x, y, dungeon, room, k, plan...)
+Engine = import "bind:ska.engine"
+Audio = import "bind:game.audio"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Dials = import "wd:Levels/puzzles/dials"
+
+Script = "Levels/puzzles/play/dials.miniska"
+
+Furnace = -949
+
+dial = function(dials: int, k: int) : int do
+	return -944 - Dials.digit(dials, k, 3)
+end
+
+stand = function(what: string, x: int, y: int, dungeon: string, room: string, k: int, code: int) do
+	name = dungeon + "_furnace_" + room
+	sprite = Furnace
+	if what == "dial"
+		name = Room.named(dungeon, "dial", room, k)
+		sprite = dial(Room.kept(dungeon, "dials", room, Dials.Start), k)
+	end
+	Room.stand(sprite, x, y, name, Script, ["use", what, dungeon, room, (k: string), (code: string)])
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	code = Dials.layout(seed)[0]
+	for(k = 0
+	 k < Dials.Dials
+	 k = k + 1) do
+		b = Dials.at(k)
+		stand("dial", x0 + b % 100, y0 + b / 100, dungeon, room, k, code)
+	end
+	stand("furnace", x0 + Dials.Furnace % 100, y0 + Dials.Furnace / 100, dungeon, room, 0, code)
+end
+
+# (A dial : legacy, dial, x, y, dungeon, room, k, code ; the furnace : ..., code)
+legacy = function(args: string[]) do
+	if args[1] == "furnace"
+		stand("furnace", (args[2]: int), (args[3]: int), args[4], args[5], 0, (args[6]: int))
+	else
+		stand("dial", (args[2]: int), (args[3]: int), args[4], args[5], (args[6]: int), (args[7]: int))
+	end
+end
+
+hint = function(dungeon: string, room: string) do
+	GameDialog.message("Un verrou à trois cadrans retient la petite clé.¤Le fourneau sait combien sont justes.")
+end
+
+use = function(args: string[]) do
+	dungeon = args[2]
+	room = args[3]
+	if Room.solved(dungeon, room)
+		return
+	end
+	dials = Room.kept(dungeon, "dials", room, Dials.Start)
+	if args[1] == "dial"
+		k = (args[4]: int)
+		dials = Dials.turn(dials, k)
+		Audio.sound("switch")
+		Room.keep(dungeon, "dials", room, dials)
+		Room.show(Room.named(dungeon, "dial", room, k), dial(dials, k))
+		return
+	end
+	count = Dials.right(dials, (args[5]: int))
+	if count == Dials.Dials
+		Room.solve(dungeon, room)
+	else
+		Audio.sound("kiln_roar")
+		GameDialog.message("Le fourneau gronde : " + (count: string) + " sur 3.")
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[0] == "legacy"
+		legacy(args)
+	else if args[0] == "hint"
+		hint(args[1], args[2])
+	else
+		use(args)
+	end
+end

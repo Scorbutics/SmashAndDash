@@ -31,6 +31,7 @@
 #include "Game/Gameplay/World/Hooks/ScriptHooks.h"
 #include <fstream>
 #include "Game/Packs/Packs.h"
+#include "Game/Packs/Served.h"
 
 namespace {
 	using namespace worldgen;
@@ -333,8 +334,13 @@ r.land = LandName(static_cast<int>(middle));
 			Expect(errors.empty(), "the packs that come with the game laid");
 			UseBiomes("./Data/World/biomes.ini");
 		}
-		// (The villages and the cities planned by their scripts, as in the game)
+		// (The villages and the cities planned by their scripts, the lands read from their data, as in the game)
 		UseScriptPlans();
+		{
+			auto errors = std::vector<std::string>{};
+			packs::Serve("Data/World/lands.miniska", GatheredLands(errors));
+			Expect(ReadLandSetup().empty() && errors.empty(), "the lands read from their data");
+		}
 		// The mistakes, with their line
 		Expect(ErrorOf("[Biome a]\nlook=meadow\nfroest=1\n").find("biomes.ini:3 : unknown key \"froest\"") != std::string::npos, "an unknown key");
 		Expect(ErrorOf("[Biome a]\nlook=jungle\n").find("biomes.ini:2") != std::string::npos, "a look that is not drawn");
@@ -557,7 +563,7 @@ r.land = LandName(static_cast<int>(middle));
 		{
 			UseScriptHooks();
 			auto hooks = MakeRegionHooks();
-			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns", "remains", "ruins_forges", "ruins_racines" }, "the sample pack's hook of the regions, the base's");
+			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns", "remains", "ruins_forges", "ruins_racines", "vents_forges" }, "the sample pack's hook of the regions, the base's");
 			if (hooks != nullptr) {
 				auto r = HookRegion{};
 				r.rx = 30;
@@ -598,6 +604,17 @@ r.land = LandName(static_cast<int>(middle));
 				});
 				const auto standingForges = std::count_if(forges.begin(), forges.end(), [](const HookPlace& p) { return p.ruin && p.ruin->path.empty(); });
 				Expect(standingForges > 4 && standingForges < 25 && theirs, "the ruins of the Forges : " + std::to_string(standingForges) + " ruins of their structures in a region of the land");
+				// The fumaroles of the Forges : around the pit of the region (Region.pit), out of its reach ; none without a pit
+				r.kinds.assign(RegionChunks * RegionChunks, "meadow");
+				Expect(hooks->place(r).empty(), "no fumarole without a pit");
+				r.pit = { 150, 160, 7 };
+				const auto vents = hooks->place(r);
+				const auto around = std::all_of(vents.begin(), vents.end(), [](const HookPlace& p) {
+					const auto d = std::hypot(p.x - 150., p.y - 160.);
+					return p.ruin && p.ruin->paving == "-" && p.ruin->stamps.size() == 1 && p.ruin->stamps[0].first == "forge_vent" && d >= 8. && d <= 12.;
+				});
+				Expect(vents.size() >= 2 && vents.size() <= 5 && around, "the fumaroles of the Forges : " + std::to_string(vents.size()) + " around the pit, out of it");
+				r.pit.clear();
 				const auto errors = hooks->errors();
 				Expect(errors.empty(), "the sample's hook runs (" + (errors.empty() ? std::string{} : errors[0]) + ")");
 			}

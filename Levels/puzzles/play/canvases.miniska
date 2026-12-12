@@ -1,0 +1,106 @@
+# The canvases, the room (its rules : Levels/puzzles/canvases.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska, Data/Dungeons/puzzles/canvases.ini).
+# A puzzle of a big key : its key caged by the game (Levels/dungeon.miniska) until it is solved ; asked for the hint ("hint"). A room written
+# before it was a script : its things placed by "legacy" (Levels/dungeon.miniska, their old events : legacy, what, x, y, dungeon, room, k, plan...)
+Engine = import "bind:ska.engine"
+Audio = import "bind:game.audio"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Canvases = import "wd:Levels/puzzles/canvases"
+
+Script = "Levels/puzzles/play/canvases.miniska"
+
+Painted = -944
+Blank = -943
+
+power = function(k: int) : int do
+	result = 1
+	for(i = 0
+	 i < k
+	 i = i + 1) do
+		result = result * 2
+	end
+	return result
+end
+
+# What the room keeps : a bit each painted, the last one : bits * 16 + last (at the start : the first one)
+start = function(first: int) : int do
+	return power(first) * 16 + first
+end
+
+painted = function(state: int, k: int) : bool do
+	return (state / 16 / power(k)) % 2 == 1
+end
+
+sprite = function(state: int, k: int) : int do
+	if painted(state, k)
+		return Painted
+	end
+	return Blank
+end
+
+stand = function(x: int, y: int, dungeon: string, room: string, k: int, first: int) do
+	state = Room.kept(dungeon, "canvas", room, start(first))
+	Room.stand(sprite(state, k), x, y, Room.named(dungeon, "canvas", room, k), Script, ["use", "canvas", dungeon, room, (k: string), (first: string)])
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	first = Canvases.layout(seed)[0]
+	for(k = 0
+	 k < Canvases.Canvases
+	 k = k + 1) do
+		b = Canvases.at(k)
+		stand(x0 + b % 100, y0 + b / 100, dungeon, room, k, first)
+	end
+end
+
+legacy = function(args: string[]) do
+	stand((args[2]: int), (args[3]: int), args[4], args[5], (args[6]: int), (args[7]: int))
+end
+
+hint = function(dungeon: string, room: string) do
+	GameDialog.message("Une toile blanche retient la grande clé.¤Que tout soit peint d'un seul trait, de proche en proche !")
+end
+
+use = function(args: string[]) do
+	dungeon = args[2]
+	room = args[3]
+	if Room.solved(dungeon, room)
+		return
+	end
+	k = (args[4]: int)
+	first = (args[5]: int)
+	state = Room.kept(dungeon, "canvas", room, start(first))
+	wiped = painted(state, k) || Canvases.distance(state % 16, k) != 1
+	if wiped
+		state = start(first)
+	else
+		state = (state / 16 + power(k)) * 16 + k
+	end
+	Room.keep(dungeon, "canvas", room, state)
+	for(i = 0
+	 i < Canvases.Canvases
+	 i = i + 1) do
+		Room.show(Room.named(dungeon, "canvas", room, i), sprite(state, i))
+	end
+	if wiped
+		Audio.sound("ui_refuse")
+		GameDialog.message("Le trait se brise : la couleur s'efface, sauf la première toile.")
+	else if state / 16 == 511
+		Room.solve(dungeon, room)
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[0] == "legacy"
+		legacy(args)
+	else if args[0] == "hint"
+		hint(args[1], args[2])
+	else
+		use(args)
+	end
+end

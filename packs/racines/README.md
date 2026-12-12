@@ -20,6 +20,12 @@ What it holds, all data and scripts (no C++):
 
 The land itself (its faction, its master, its masterpiece: `Data/World/lands/racines.miniska`) is still the base's.
 
+Its land and its people: its land file (`Data/World/lands/racines.miniska`: its names, its master, its masterpiece and their texts; its place in the
+base's `Data/World/layout.miniska`), its faction (`Data/World/factions/racines.ini`: its masterpiece, the abilities of its small dungeons, the
+styles of their rooms, its key puzzles, its traps, its Croquis, the look of its masterpiece), the kind of its masterpiece
+(`Data/Dungeons/arbre.ini`), its tiles (`Resources/Dungeon/arbre.png`, `tools/assets/dungeon3d.sh` from its scene `tools/render3d/scenes/dungeon_arbre.js`, with its envoy) and its pictures outside
+(`Menu/landmarks/arbre*.png`, its scene `landmark_arbre.js`). Played without it (`SAD_PACKS=-racines`): its land is not in the world.
+
 Its pictures are made by the tools named above (`ASSETS.txt`).
 
 Checks: `ctest -R "sad_biomes|sad_cities|sad_worldgen"`, `tools/biome-lab city 7`, `tools/biome-lab village meadow_racines 4`,

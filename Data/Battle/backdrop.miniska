@@ -102,41 +102,27 @@ airOf = function(biome: int, season: int) do
 	end
 end
 
-# Inside a dungeon : its walls, its light, what drifts there. True : "place" is one
+# Inside a dungeon : its walls, its light, what drifts there, as its faction says them (Data/World/factions backdrop_sky=,
+# backdrop_land=, backdrop_air=). True : "place" is one
 dungeon = function(place: string) : bool do
-	if place == "arbre"
-		# The hollow of the great tree : warm wood, the light of its holes, leaves that fall
-		Clash.sky("#4a2e1c", "#8a5c34")
-		Clash.land("hollow", "#80522eff", "#4e3020ff", "#d8e89ce6")
-		Clash.air("leaves", "#a8c850c8")
-	else if place == "grotte"
-		# The cave of the tides : blue rock, glints of shells, water that drips
-		Clash.sky("#0e2430", "#24586a")
-		Clash.land("cave", "#1e4454f0", "#102832ff", "#7ce8dcd2")
-		Clash.air("drops", "#a8f0ecd2")
-	else if place == "forge"
-		# The sunken forge : dark bricks, the furnaces, embers that rise
-		Clash.sky("#1c1210", "#4c241a")
-		Clash.land("forge", "#4a2a22ff", "#24140eff", "#f4822ceb")
-		Clash.air("embers", "#ffb446e6")
-	else if place == "fleche"
-		# The tower of the storms : dark slate, the light of the bolts, sparks that rise
-		Clash.sky("#12121e", "#2c2c48")
-		Clash.land("forge", "#34344aff", "#181824ff", "#f4ecb4eb")
-		Clash.air("embers", "#f4f0c8e6")
-	else if place == "atelier"
-		# The workshop without colours : grey walls, pale windows, the last splashes of paint
-		Clash.sky("#a8a8a6", "#d4d2cc")
-		Clash.land("workshop", "#b8b6b0ff", "#76746eff", "#eeeee8ff")
-		Clash.air("motes", "#ffffff96")
-	else
+	sky = Clash.look(place, "sky")
+	land = Clash.look(place, "land")
+	if sky.size() < 2 || land.size() < 4
 		return false
+	end
+	Clash.sky(sky[0], sky[1])
+	Clash.land(land[0], land[1], land[2], land[3])
+	air = Clash.look(place, "air")
+	if air.size() >= 2
+		Clash.air(air[0], air[1])
+	else
+		Clash.air("", "#00000000")
 	end
 	Clash.sun("#00000000", 0, 0)
 	return true
 end
 
-# "place" : "outdoors", "indoors", or a dungeon ("arbre", "grotte", "forge", "atelier") ; biome, season : -1 indoors
+# "place" : "outdoors", "indoors", or the kind of a dungeon ; biome, season : -1 indoors
 paint = function(place: string, biome: int, season: int) do
 	if dungeon(place)
 		return

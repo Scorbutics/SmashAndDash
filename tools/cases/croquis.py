@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 from caselib import _closed, _quiet, _scene
-from sadlib import LAND_KEYS
+from sadlib import land_key
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "croquis"))
 import solve  # noqa: E402
@@ -41,11 +41,11 @@ def _warm_blocks(g):
 
 def _conf(g, ident):
     """What its canvas outdoors keeps (Levels/croquis.miniska entrance) : as the game writes it, from its plan."""
-    plan = solve.plans()[ident]
+    plan = solve.plans()[ident][1]
     rows = plan["plan"]
     door = next((x, y) for y, r in enumerate(rows) for x, c in enumerate(r) if c == "D")
     start = next(((door[0] + dx, door[1] + dy) for dx, dy in ((0, -1), (-1, 0), (1, 0)) if rows[door[1] + dy][door[0] + dx] == "."), door)
-    pre = "croquis_" if ident == 0 else f"croquis_{LAND_KEYS[ident - 1]}_"
+    pre = "croquis_" if ident == 0 else f"croquis_{land_key(g, ident - 1)}_"
     teaches = {0: -1, 1: 1, 2: 3, 3: 2, 4: 0}[ident]
     for name, value in (("traits", plan["strokes"]), ("ponts", len(plan["easels"])), ("pots", len(plan["pots"])), ("x", start[0]), ("y", start[1]), ("teinte", teaches)):
         g.set(f"{pre}conf_{name}", value)
@@ -136,7 +136,7 @@ def _land(g, t, ident):
         _use(g, target)
     t.check("the canvas reached", _use(g, plan["canvas"]) == "done", wins[0])
     taught = {1: 1, 2: 3, 3: 2, 4: 0}[ident]
-    t.check(f"finished, its tint taught ({taught})", g.eval(f'Dev.reply((Carnet.claimed("croquis_terre_{LAND_KEYS[ident - 1]}"): string) + " " + (Carnet.claimed("teinte_{taught}"): string))') == "true true")
+    t.check(f"finished, its tint taught ({taught})", g.eval(f'Dev.reply((Carnet.claimed("croquis_terre_{land_key(g, ident - 1)}"): string) + " " + (Carnet.claimed("teinte_{taught}"): string))') == "true true")
 
 
 def pinceaux(g, t):

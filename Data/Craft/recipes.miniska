@@ -4,6 +4,7 @@
 Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 Land = import "wd:Data/World/land"
+Map = import "bind:game.map"
 Lands = import "wd:Data/World/lands"
 
 AnyPigment = -1
@@ -25,10 +26,11 @@ RodHint = "Le gardien de la Flèche en garde le secret."
 Wax = 46
 Ice = "lac_glace"
 IceHint = "Sous la glace d'un lac gelé, une couleur qui ne tiendrait pas."
-# The scraper : its blade forged at a Forge, sharpened at a Workshop (their shards in the Carnet : Levels/loot.miniska)
+# The scraper : its blade forged by the faction whose material serves it (material_for=scraper, Data/World/factions ; none : any material), sharpened at a
+# Workshop (their shards in the Carnet : Levels/loot.miniska)
 Scraper = 47
 Blade = "grattoir"
-BladeHint = "Une lame des Forges, affûtée dans un Atelier : leurs éclats en garderaient la forme."
+BladeHint = "Une lame forgée, affûtée dans un Atelier : leurs éclats en garderaient la forme."
 # Who taught the last ones : the guardian of a workshop, by its tool
 Lantern = 18
 Master = "outil_18"
@@ -37,8 +39,67 @@ MasterHint = "Le gardien d'un Atelier en garde le secret."
 Glowing = 56
 Mushrooms = "champignons"
 MushroomsHint = "Une grotte où les champignons brillent dans le noir."
-Pigments = [21, 22, 23, 24]
-Materials = [11, 12, 13, 14]
+# What a key of the base factions in play names (Data/World/factions : pigment, material, shard)
+inPlay = function(key: string) : int[] do
+	out = []: int
+	Land.bases() | (base, k) do
+		n = Land.saidNumber(base, key)
+		if n >= 0
+			out = out + n
+		end
+	end
+	return out
+end
+
+pigments = function() : int[] do return inPlay("pigment") end
+materials = function() : int[] do return inPlay("material") end
+
+# Each of a list, so many
+each = function(items: int[], amount: int) : int[] do
+	out = []: int
+	items | (item, k) do
+		out = out + item
+		out = out + amount
+	end
+	return out
+end
+
+# The base faction in play whose material serves a recipe (material_for= in its file, Data/World/factions : scraper, brazier, wax), -1 : none
+serving = function(recipe: string) : int do
+	found = -1
+	Land.bases() | (base, k) do
+		Map.faction(base, "material_for") | (line, i) do
+			if found < 0 && Land.listed(line, recipe)
+				found = base
+			end
+		end
+	end
+	return found
+end
+
+# Its material ; none : any material of a dungeon
+materialFor = function(recipe: string) : int do
+	if serving(recipe) < 0
+		return AnyMaterial
+	end
+	return Land.saidNumber(serving(recipe), "material")
+end
+
+# The base faction that forges the blade of the scraper, -1 : none
+blader = function() : int do
+	return serving("scraper")
+end
+
+# Its shard and the workshop's known (the Carnet : eclat_<the shard less 38>)
+bladeKnown = function() : bool do
+	if Carnet.claimed("eclat_" + ((Land.saidNumber(0, "shard") - 38): string)) == false
+		return false
+	end
+	if blader() < 0
+		return true
+	end
+	return Carnet.claimed("eclat_" + ((Land.saidNumber(blader(), "shard") - 38): string))
+end
 
 Recipe = function(result: int, amount: int, takes: int[], workshop: bool, taught: string, hint: string): var do
 	return {
@@ -70,41 +131,75 @@ end
 
 count = function() : int do return 23 end
 
+# The painting the first rank of a base faction teaches (painting=, its tinted ink : its pigment, a material, a capture item), to its
+# friends ; the base faction not in play : none (result -1)
+tinted = function(base: int) : Recipe() do
+	pigment = Land.saidNumber(base, "pigment") + 0
+	material = AnyMaterial + 0
+	return Recipe(Land.saidNumber(base, "painting"), 1, [pigment, 1, material, 1, 2, 1], true, rankOf(base, 1), teaches(base, "amis"))
+end
+
+# The painting the second rank of a base faction teaches (painting_2= : the first that has one), of its material, to its companions ; none
+# in play : none (result -1)
+second = function() : Recipe() do
+	found = -1
+	Land.bases() | (base, k) do
+		if found < 0 && Land.saidNumber(base, "painting_2") >= 0
+			found = base
+		end
+	end
+	material = Land.saidNumber(found, "material")
+	return Recipe(Land.saidNumber(found, "painting_2"), 1, [material, 1, 20, 2], true, rankOf(found, 2), teaches(found, "compagnons"))
+end
+
 # 0 Potion, 1 Super Potion, 2 capture item, 4 Encre fine ; 20 the fiber ; 25 the camp, 26 .. 29 the baits, 30 .. 33 the tinted inks, 46 the wax, 47 the scraper
 at = function(k: int) : Recipe() do
 	return match k
 		when 0 then Recipe(2, 1, [AnyPigment, 1, 20, 2], false, "", "")
 		when 1 then Recipe(0, 1, [21, 1, 20, 1], false, "", "")
 		when 2 then Recipe(1, 1, [21, 2, 20, 2], false, "", "")
-		when 3 then Recipe(4, 1, [12, 1, 20, 2], true, rankOf(2, 2), teaches(2, "compagnons"))
+		when 3 then second()
 		when 4 then Recipe(25, 1, [20, 4], false, "", "")
 		when 5 then Recipe(26, 1, [AnyPigment, 2, 7, 1], false, "", "")
 		when 6 then Recipe(27, 1, [AnyPigment, 2, 8, 1], false, "", "")
 		when 7 then Recipe(28, 1, [AnyPigment, 2, 9, 1], false, "", "")
 		when 8 then Recipe(29, 1, [AnyPigment, 2, 10, 1], false, "", "")
-		when 9 then Recipe(30, 1, [21, 1, AnyMaterial, 1, 2, 1], true, rankOf(0, 1), teaches(0, "amis"))
-		when 10 then Recipe(31, 1, [22, 1, AnyMaterial, 1, 2, 1], true, rankOf(1, 1), teaches(1, "amis"))
-		when 11 then Recipe(33, 1, [24, 1, AnyMaterial, 1, 2, 1], true, rankOf(2, 1), teaches(2, "amis"))
-		when 13 then Recipe(34, 1, [12, 3, 20, 4], true, Master, MasterHint)
+		when 9 then tinted(0)
+		when 10 then tinted(1)
+		when 11 then tinted(2)
+		when 13 then Recipe(34, 1, [materialFor("brazier"), 3, 20, 4], true, Master, MasterHint)
 		when 14 then Recipe(19, 1, [7, 1, 8, 1, 9, 1, 10, 1, AnyMaterial, 1], true, Master, MasterHint)
-		when 15 then Recipe(Brush, 1, [21, 5, 22, 5, 23, 5, 24, 5, 11, 1, 12, 1, 13, 1, 14, 1], true, Master, MasterHint)
+		when 15 then Recipe(Brush, 1, each(pigments(), 5) + each(materials(), 1), true, Master, MasterHint)
 		when 16 then Recipe(Memory, 1, [OneColour, 3, AnyMaterial, 1], true, Master, MasterHint)
-		when 17 then Recipe(Wax, 1, [11, 1, 10, 1, 20, 1], false, Ice, IceHint)
-		when 18 then Recipe(Scraper, 1, [12, 2, 14, 2, 20, 1], true, Blade, BladeHint)
-		when 19 then Recipe(Prism, 1, [38, 1, 39, 1, 40, 1, 41, 1], true, Shards, ShardsHint)
+		when 17 then Recipe(Wax, 1, [materialFor("wax"), 1, 10, 1, 20, 1], false, Ice, IceHint)
+		when 18 then Recipe(Scraper, 1, [materialFor("scraper"), 2, 14, 2, 20, 1], true, Blade, BladeHint)
+		when 19 then Recipe(Prism, 1, each(inPlay("shard"), 1), true, Shards, ShardsHint)
 		when 20 then Recipe(Storm, 1, [37, 3, 8, 1, 19, 1], true, Painted, "Qui tiendra le Prisme saura appeler l'orage.")
 		when 21 then Recipe(45, 1, [37, 1, 20, 1, 2, 1], true, Rod, RodHint)
 		when 22 then Recipe(Lantern, 1, [Glowing, 3, 20, 2], true, Mushrooms, MushroomsHint)
-		else Recipe(32, 1, [23, 1, AnyMaterial, 1, 2, 1], true, rankOf(3, 1), teaches(3, "amis"))
+		else tinted(3)
 	end
+end
+
+# The recipes there are (a slot of a base faction not in play : none) : by their number
+shown = function() : int[] do
+	out = []: int
+	for(k = 0
+	 k < count()
+	 k = k + 1) do
+		if at(k).result >= 0
+			out = out + k
+		end
+	end
+	return out
 end
 
 group = function(item: int) : int[] do
 	if item == AnyPigment || item == OneColour
-		return Pigments
+		return pigments()
 	end
 	if item == AnyMaterial
-		return Materials
+		return materials()
 	end
 	return [item]
 end
@@ -126,7 +221,7 @@ end
 owned = function(item: int) : int do
 	total = 0
 	if item == OneColour
-		Pigments | (id, k) do
+		pigments() | (id, k) do
 			if Bag.count(id) > total
 				total = Bag.count(id)
 			end
@@ -141,7 +236,7 @@ end
 
 known = function(k: int) : bool do
 	taught = at(k).taught
-	return taught == "" || Carnet.claimed(taught) || (taught == Master && Bag.count(Lantern) > 0) || (taught == Blade && Carnet.claimed("eclat_1") && Carnet.claimed("eclat_3"))
+	return taught == "" || Carnet.claimed(taught) || (taught == Master && Bag.count(Lantern) > 0) || (taught == Blade && bladeKnown())
 end
 
 # An ingredient named takes first, what is left is for "any" of them
@@ -190,8 +285,8 @@ end
 # Takes an ingredient ("any" : the most numerous first)
 spend = function(item: int, amount: int) do
 	if item == OneColour
-		most = Pigments[0]
-		Pigments | (id, k) do
+		most = pigments()[0]
+		pigments() | (id, k) do
 			if Bag.count(id) > Bag.count(most)
 				most = id
 			end

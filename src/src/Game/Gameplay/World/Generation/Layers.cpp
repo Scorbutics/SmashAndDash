@@ -1031,7 +1031,7 @@ bool worldgen::World::treeAt(int x, int y, const std::string& style) {
 }
 
 void worldgen::World::placeRemains() {
-	// The ruins the hooks of the region ask for (Hooks.h HookRuin : packs/marees/Data/World/regions/remains.miniska, the remains of the Marées) : each at the
+	// The ruins the hooks of the region ask for (Hooks.h HookRuin : a pack's Data/World/regions/<name>.miniska) : each at the
 	// nearest block where its stamps stand on plain grass and its plaza is whole in the region (the same in any window), its paving around it by
 	// the corners of a grid (each corner stone or grass : tools/render3d scenes/ancient.js draws each set of corners) out to a worn radius
 	constexpr auto Reach = RuinReach;

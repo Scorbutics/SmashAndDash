@@ -1,3 +1,3 @@
-# The Etudes of the five lands of the tests (Data/World/etudes.miniska) : the base's between the lands that still touch ; the Brumes and their
+# The Etudes of the five lands of the tests (Data/World/etudes.miniska : "<key of land a> <key of land b> <name>", the first the side 0 of its cell) : the base's between the lands that still touch ; the Brumes and their
 # neighbours (the Pinceaux, the Marees) : plain crossings, both tints
-ETUDES = ["1 3 dam", "1 2 kiln", "0 2 cave"]
+ETUDES = ["racines marees dam", "racines forges kiln", "pinceaux forges cave"]

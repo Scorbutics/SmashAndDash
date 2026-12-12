@@ -14,9 +14,10 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from sadlib import ROOT, Dungeon, Failure, Thing, nothing_to_do, puzzle_room, puzzles  # noqa: E402
+from sadlib import ROOT, Dungeon, Failure, Thing, masterpieces, nothing_to_do, puzzle_room, puzzles  # noqa: E402
 
-FACTIONS = {"atelier": 0, "arbre": 1, "forge": 2, "grotte": 3, "fleche": 4}
+# (The kinds of the masterpieces and their base faction : Data/World/factions masterpiece=, the base and the packs in play)
+FACTIONS = masterpieces()
 CLOSING = ("door", "obstacle", "gate", "bossdoor")
 # (The puzzles of the keys, the base's and those of SAD_PACKS : name -> small|big)
 KEYED = {name: fields.get("key", "") for name, fields in puzzles().items()}
@@ -164,7 +165,7 @@ def main():
     os.environ["SAD_DUNGEON_FOLDER"] = laid()
     jobs = []
     for theme in themes:
-        for start in ([False, True] if theme == "arbre" else [False]):
+        for start in ([False, True] if FACTIONS.get(theme) == 1 else [False]):
             for seed in range(first, last + 1, 25):
                 jobs.append((theme, seed, min(25, last + 1 - seed), start))
     begin = time.time()

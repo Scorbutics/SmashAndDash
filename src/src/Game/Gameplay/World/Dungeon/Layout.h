@@ -67,8 +67,8 @@ namespace dungeon {
 
 	// The base factions and their kinds (0 .. 3 the base's lands, 4 the tower : a land of a pack borrows the kind of one, borders::Like)
 	constexpr int Factions = 5;
-	// The kind of the theme of a base faction : the workshop, the tree, the forge, the sea cave, the tower
-	const char* KindOf(int faction);
+	// The kind of the theme of a base faction (Data/World/factions masterpiece : Data/Dungeons/<kind>.ini), "" : none in play
+	std::string KindOf(int faction);
 	// The file of a dungeon <world>/<id>.landmark (DungeonFiles Write) : "<x> <y> [<theme>] [land=<land>]" : the kind of a pack it is (Data/Dungeons/<theme>.ini), the land it
 	// belongs to when it is not that of its kind (a land of a pack borrowing a kind of the base : its LIKE)
 	struct Landmark {
@@ -78,8 +78,8 @@ namespace dungeon {
 		int land = -1;
 	};
 	std::optional<Landmark> ReadLandmark(std::istream& in);
-	// The land of a dungeon of the kind "kind" (w_<kind>_...) : its landmark's when it says one, else the faction of the base of that kind
-	// (atelier, arbre, forge, grotte : 0 to 3), -1 : none
+	// The land of a dungeon of the kind "kind" (w_<kind>_...) : its landmark's when it says one, else the base faction of that kind (0 to 3,
+	// KindOf), -1 : none
 	int LandOfKind(const std::string& kind, const Landmark& landmark);
 
 	// What a theme asks for : its types of obstacles, its size ; its content is data (Catalog.h)
@@ -105,7 +105,7 @@ namespace dungeon {
 		std::string kind;
 		// Another chipset than its kind's (Resources/Dungeon/<chipset>.png ; the ice cave : the frozen lake's), empty : its kind's
 		std::string chipset;
-		// Its faction (Levels/faction.miniska) : a land (the base's 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees), borders::Tower()
+		// Its faction (Levels/faction.miniska) : a land (its number : Data/World/lands.miniska), borders::Tower()
 		// (the base's 4) : the tower, nobody's. In the Catalog : the base faction (KindOf) ; Catalog::of : the faction asked for
 		int faction = 1;
 		// The species of the nest of each type
@@ -117,10 +117,11 @@ namespace dungeon {
 		std::vector<std::string> types;
 		// The puzzles of its rooms, one after the other (Data/Dungeons/puzzles)
 		std::vector<Puzzle> puzzles;
-		// The puzzles of the keys of the packs (Data/Dungeons/puzzles key=small, key=big : the same in every theme, by name), drawn after the
-		// four of each the game draws itself (Floors.h SmallPuzzle)
+		// The puzzles of the keys (Data/Dungeons/puzzles key=small, key=big : the same in every theme) : those a base faction names, by its
+		// number (Data/World/factions key_small=, key_big=), and the others, by name, drawn after them (Floors.h SmallPuzzle)
+		std::array<std::optional<Puzzle>, 4> baseSmall, baseBig;
 		std::vector<Puzzle> smallKeys, bigKeys;
-		// The abilities its masterpiece asks for : the two its land's small dungeons teach (Levels/dungeon.miniska SMALL_TOOLS)
+		// The abilities its masterpiece asks for : the two its land's small dungeons teach (Data/World/factions tools=)
 		std::vector<std::string> abilities;
 		int width = 4;
 		int height = 3;
@@ -129,7 +130,7 @@ namespace dungeon {
 		// (Menu/landmarks/<name>.png) and texts ; share= the dungeons of that kind in the Beyond it takes, in percent. "" : a kind of the game
 		std::string variant;
 		int share = 0;
-		// (masterpiece=true : it is the masterpiece of the land of its faction, in place of the game's ; the Tree of the start for the arbre)
+		// (masterpiece=true : it is the masterpiece of the land of its faction, in place of the game's ; the dungeon of the start for the kind of the home land)
 		bool masterpiece = false;
 		// Where the masterpiece of the home land (lands.miniska HOME) stands, the first the world meets : "valley" (the region of the start,
 		// when there is a valley), "land" (its own land, as the others) ; none : valley, then land (dungeon::HomeInValley)

@@ -1,0 +1,29 @@
+# The drowned gallery (an Etude, SCRIPTING.md "The Etudes") : between the Pinceaux and the Marees, autumn and summer. The Pinceaux : the water of
+# the gallery, the leaves of the autumn a raft along the way ; the Marees : drained in summer, its bed, its canvases standing off the way.
+# cell(land, u, t, season, lever, done), one of CELLS
+Etude = import "wd:Data/World/etudes/common"
+# Its two lands (their keys : the first the side 0 of cell, Etude.First)
+LANDS = "pinceaux marees"
+Math = import "bind:std.native.math"
+
+NAME = "La Galerie engloutie"
+HINT = "une galerie engloutie"
+CELLS = ["water water", "raft floor gallery_raft", "bed bed", "canvas bedwall gallery_canvas"]
+THINGS = []: string
+
+cell = function(land: int, u: float, t: float, season: int, lever: bool, done: bool) : string do
+	path = Etude.path(u, t)
+	if land == Etude.First
+		if (done || season == Etude.Autumn) && path
+			return "raft"
+		end
+		return "water"
+	end
+	if !(done || season == Etude.Summer)
+		return "water"
+	end
+	if path || (Math.floor(u) + Math.floor(t)) % 2 != 0
+		return "bed"
+	end
+	return "canvas"
+end

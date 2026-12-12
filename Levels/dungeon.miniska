@@ -25,267 +25,39 @@ Roof = import "wd:Levels/roof"
 Abilities = import "wd:Levels/abilities"
 Titles = import "wd:Levels/titles"
 
-# The puzzles (Floors.h). The lanterns of a room : the variable <dungeon>_lanterns_<room>, 1 + a bit by lantern lit (0 : as at
-# the start, args[7]) ; touching one changes it and its neighbours. All lit : <dungeon>_solved_<room>
-Lanterns = 5
+# The puzzles of the keys are their own scripts (Levels/puzzles/play/<name>.miniska, Data/Dungeons/puzzles/<name>.ini key=) ; a dungeon
+# written before them (its things events of this script) : forwarded to them, their thing, the puzzle that plays it
+LEGACY_THINGS = ["lantern", "flower", "singer", "dial", "furnace", "shell", "pot", "swatch", "crate", "basin", "canvas"]
+LEGACY_PUZZLES = ["lanterns", "song", "song", "dials", "dials", "shells", "pots", "pots", "crates", "basins", "canvases"]
+# (Its key : the number of the base faction whose puzzle it was, 0 to 3)
+OLD_SMALL = ["pots", "lanterns", "dials", "shells"]
+OLD_BIG = ["canvases", "song", "crates", "basins"]
 
-power = function(k: int) : int do
-	result = 1
-	for(i = 0
-	 i < k
-	 i = i + 1) do
-		result = result * 2
-	end
-	return result
-end
-
-isLit = function(state: int, k: int) : bool do
-	return (state / power(k)) % 2 == 1
-end
-
-flip = function(state: int, k: int) : int do
-	if k < 0 || k >= Lanterns
-		return state
-	end
-	if isLit(state, k)
-		return state - power(k)
-	end
-	return state + power(k)
-end
-
-touch = function(state: int, k: int) : int do
-	return flip(flip(flip(state, k - 1), k), k + 1)
-end
-
-lanterns = function(args: string[]) : int do
-	kept = Engine.variable(args[4] + "_lanterns_" + args[5])
-	if kept == 0
-		return (args[7]: int)
-	end
-	return kept - 1
-end
-
-lanternSprite = function(state: int, k: int) : int do
-	if isLit(state, k)
-		return -923
-	end
-	return -922
-end
-
-# The song : its notes (1 to 3) are the digits of a number, the first one first. What is picked so far : <dungeon>_song_<room>
-SongLength = 4
-
-note = function(song: int, k: int) : int do
-	rest = song
-	for(i = SongLength - 1
-	 i > k
-	 i = i - 1) do
-		rest = rest / 10
-	end
-	return rest % 10
-end
-
-# How many notes are right after one more, 0 : wrong, again from the start (it can be the first one again)
-follow = function(song: int, picked: int, played: int) : int do
-	if note(song, picked) == played
-		return picked + 1
-	end
-	if note(song, 0) == played
-		return 1
-	end
-	return 0
-end
-
-# The basins of the cave : what they hold, big middle small, as the digits of a number (the variable <dungeon>_basins_<room> : 1 + it,
-# 0 : 800 at the start) ; the one chosen to pour from : <dungeon>_from_<room>, 1 + it (0 : none)
-ROOMS = [8, 5, 3]
-
-basin = function(state: int, k: int) : int do
-	if k == 0
-		return state / 100
-	end
-	if k == 1
-		return (state / 10) % 10
-	end
-	return state % 10
-end
-
-pour = function(state: int, a: int, b: int) : int do
-	if a == b
-		return state
-	end
-	amount = ROOMS[b] - basin(state, b)
-	if basin(state, a) < amount
-		amount = basin(state, a)
-	end
-	units = [100, 10, 1]
-	return state - amount * units[a] + amount * units[b]
-end
-
-basins = function(args: string[]) : int do
-	kept = Engine.variable(args[4] + "_basins_" + args[5])
-	if kept == 0
-		return 800
-	end
-	return kept - 1
-end
-
-# Empty, low, high, full
-basinSprite = function(state: int, k: int) : int do
-	if basin(state, k) == 0
-		return -938
-	end
-	if basin(state, k) == ROOMS[k]
-		return -941
-	end
-	if basin(state, k) * 2 < ROOMS[k]
-		return -939
-	end
-	return -940
-end
-
-# The canvases of the workshop : a bit each painted, the last one : <dungeon>_canvas_<room>, 1 + bits * 16 + last (0 : only the
-# first one, args[7])
-canvases = function(args: string[]) : int do
-	kept = Engine.variable(args[4] + "_canvas_" + args[5])
-	first = (args[7]: int)
-	if kept == 0
-		return power(first) * 16 + first
-	end
-	return kept - 1
-end
-
-distance = function(a: int, b: int) : int do
-	dx = a % 3 - b % 3
-	dy = a / 3 - b / 3
-	if dx < 0
-		dx = -dx
-	end
-	if dy < 0
-		dy = -dy
-	end
-	return dx + dy
-end
-
-# The canvas k painted after the state ; -1 : not beside the last one, or painted already (all is wiped)
-paint = function(state: int, k: int) : int do
-	bits = state / 16
-	if isLit(bits, k) || distance(state % 16, k) != 1
-		return -1
-	end
-	return (bits + power(k)) * 16 + k
-end
-
-canvasSprite = function(state: int, k: int) : int do
-	if isLit(state / 16, k)
-		return -944
-	end
-	return -943
-end
-
-# The crates of the forge : a block of the room a crate can be pushed onto (not along the walls : Floors.h PushLeft...)
-inside = function(x: int, y: int) : bool do
-	rx = x % 17
-	ry = y % 13
-	return rx >= 2 && rx <= 14 && ry >= 6 && ry <= 9
-end
-
-# The small keys. A digit of a number, the first one first ("size" digits)
-digit = function(number: int, k: int, size: int) : int do
-	rest = number
-	for(i = size - 1
-	 i > k
-	 i = i - 1) do
-		rest = rest / 10
-	end
-	return rest % 10
-end
-
-# What a room keeps of its puzzle : <dungeon>_<what>_<room>, 1 + it (0 : as at the start)
-kept = function(args: string[], what: string, start: int) : int do
-	value = Engine.variable(args[4] + "_" + what + "_" + args[5])
-	if value == 0
-		return start
-	end
-	return value - 1
-end
-
-# The dials of the forge : one turned, 1 to 4 ; how many are as the code
-turn = function(dials: int, k: int) : int do
-	units = [100, 10, 1]
-	if digit(dials, k, 3) == 4
-		return dials - 3 * units[k]
-	end
-	return dials + units[k]
-end
-
-right = function(dials: int, code: int) : int do
-	count = 0
-	for(k = 0
-	 k < 3
-	 k = k + 1) do
-		if digit(dials, k, 3) == digit(code, k, 3)
-			count = count + 1
+# The puzzle a thing of before belongs to, "" : none
+legacyOf = function(what: string) : string do
+	out = ""
+	LEGACY_THINGS | (thing, k) do
+		if thing == what
+			out = LEGACY_PUZZLES[k]
 		end
 	end
-	return count
+	return out
 end
 
-# The shells of the cave : a bit each found, the open one (0 none, 1 + it) : bits * 8 + open
-shellOpen = function(state: int, k: int) : bool do
-	return isLit(state / 8, k) || state % 8 == k + 1
-end
-
-shellSprite = function(state: int, k: int, plan: int) : int do
-	if shellOpen(state, k)
-		return -950 - digit(plan, k, 6)
+# Forwarded : legacy, what, x, y, dungeon, room, k, plan... (the singer, the furnace, the swatch : no k)
+forward = function(args: string[]) do
+	out = ["legacy"]
+	for(i = 1
+	 i < args.size()
+	 i = i + 1) do
+		out = out + args[i]
 	end
-	return -950
-end
-
-# The pots of the workshop : how many colours made, the pot chosen (0 none, 1 + it) : made * 10 + chosen. The sample to make : the
-# one without the pot left out
-swatchSprite = function(state: int, plan: int) : int do
-	made = state / 10
-	if made > 2
-		made = 2
-	end
-	return -957 - digit(plan, made, 3)
+	Engine.script("./Levels/puzzles/play/" + legacyOf(args[1]) + ".miniska", out)
 end
 
 # The sprites (Sprites/Charsets/pnj<n>.png, tools/assets/dungeon3d.sh) ; a chromis : its own
 sprite = function(args: string[]) : int do
 	what = args[1]
-	if what == "flower"
-		return -924 - (args[6]: int)
-	end
-	if what == "lantern"
-		return lanternSprite(lanterns(args), (args[6]: int))
-	end
-	if what == "basin"
-		return basinSprite(basins(args), (args[6]: int))
-	end
-	if what == "canvas"
-		return canvasSprite(canvases(args), (args[6]: int))
-	end
-	if what == "crate"
-		return -942
-	end
-	if what == "dial"
-		return -944 - digit(kept(args, "dials", 111), (args[6]: int), 3)
-	end
-	if what == "furnace"
-		return -949
-	end
-	if what == "shell"
-		return shellSprite(kept(args, "shells", 0), (args[6]: int), (args[7]: int))
-	end
-	if what == "pot"
-		return -954 - (args[6]: int)
-	end
-	if what == "swatch"
-		return swatchSprite(kept(args, "mix", 0), (args[6]: int))
-	end
 	if ["nest", "champion", "boss"].contains(what)
 		return (args[6]: int)
 	end
@@ -317,9 +89,6 @@ sprite = function(args: string[]) : int do
 		when "bosskey" then -919
 		when "bar" then -961
 		when "trunk", "entrance" then -921
-		when "singer" then -927
-		when "lantern" then -922
-		when "flower" then -924
 		else -920
 	end
 end
@@ -328,22 +97,29 @@ solved = function(args: string[]) : bool do
 	return Engine.variable(args[4] + "_solved_" + args[5]) != 0
 end
 
-# Several characters of a kind in a room : their number in their name
+# Its name : <dungeon>_<what>_<room or door>
 name = function(args: string[]) : string do
-	if ["lantern", "flower", "basin", "canvas", "crate", "dial", "shell", "pot"].contains(args[1])
-		return args[4] + "_" + args[1] + "_" + args[5] + "_" + args[6]
-	end
 	return args[4] + "_" + args[1] + "_" + args[5]
 end
 
-# The puzzle of the key of a room : one of the game's (its number, args[6]), or a pack's (its name : Levels/puzzles/play/<name>.miniska)
-packPuzzle = function(args: string[]) : bool do
-	return args.size() > 6 && args[6].size() > 0 && ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"].contains(args[6][0]) == false
+# The puzzle of the key of a room, its name (Levels/puzzles/play/<name>.miniska) ; a dungeon written before : the number of the base faction
+# whose puzzle it was ; "" : none
+keyPuzzle = function(args: string[]) : string do
+	if args.size() <= 6 || args[6].size() == 0
+		return ""
+	end
+	if ["0", "1", "2", "3"].contains(args[6]) == false
+		return args[6]
+	end
+	if args[1] == "bosskey"
+		return OLD_BIG[(args[6]: int)]
+	end
+	return OLD_SMALL[(args[6]: int)]
 end
 
-# The key of a room, caged until its puzzle is solved
+# The key of a room, caged until its puzzle is solved (none : free)
 caged = function(args: string[]) : bool do
-	return solved(args) == false
+	return keyPuzzle(args) != "" && solved(args) == false
 end
 
 solve = function(args: string[]) do
@@ -368,73 +144,6 @@ other = function(args: string[], k: int) : int do
 	return Engine.entity(args[4] + "_" + args[1] + "_" + args[5] + "_" + (k: string))
 end
 
-# All the plates have a crate
-loaded = function(args: string[]) : bool do
-	for(p = 7
-	 p + 1 < args.size()
-	 p = p + 2) do
-		there = false
-		for(k = 0
-		 k < 3
-		 k = k + 1) do
-			crate = other(args, k)
-			if Engine.exists(crate) && Map.blockX(crate) == (args[p]: int) && Map.blockY(crate) == (args[p + 1]: int)
-				there = true
-			end
-		end
-		if there == false
-			return false
-		end
-	end
-	return true
-end
-
-# The crates of a room, back where they were (the variable <dungeon>_home_<room>_<k>, 1 + x + 1000 y, kept at the first push)
-reset = function(dungeon: string, room: string) do
-	for(k = 0
-	 k < 3
-	 k = k + 1) do
-		home = Engine.variable(dungeon + "_home_" + room + "_" + (k: string))
-		crate = Engine.entity(dungeon + "_crate_" + room + "_" + (k: string))
-		if home != 0 && Engine.exists(crate)
-			Character.place(crate, (home - 1) % 1000, (home - 1) / 1000)
-		end
-	end
-end
-
-# The player pushes a crate, a block away from them
-push = function(args: string[]) do
-	crate = Engine.entity(name(args))
-	player = Engine.entity("trainer")
-	x = Map.blockX(crate)
-	y = Map.blockY(crate)
-	# (Where they face : close to it they can stand on its block)
-	facing = Character.facing(player)
-	dx = 0
-	dy = 0
-	if facing == 0
-		dy = 1
-	else if facing == 1
-		dx = 1
-	else if facing == 2
-		dy = -1
-	else
-		dx = -1
-	end
-	if inside(x + dx, y + dy) == false || Map.blockFree(x + dx, y + dy) == false
-		return
-	end
-	home = args[4] + "_home_" + args[5] + "_" + args[6]
-	if Engine.variable(home) == 0
-		Engine.setVariable(home, 1 + x + 1000 * y)
-	end
-	Character.place(crate, x + dx, y + dy)
-	Map.shake(120, 2)
-	if loaded(args)
-		solve(args)
-	end
-end
-
 # It is over : its character goes
 finish = function(args: string[]) do
 	Engine.setVariable(flag(args), 1)
@@ -444,7 +153,7 @@ finish = function(args: string[]) do
 	end
 end
 
-# The places, by their faction (0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees) : outside, in peace, to the player
+# The places, by their land (Data/World/lands.miniska) : outside, in peace, to the player
 OUTSIDE = Lands.OUTSIDE
 PEACE = Lands.PEACE
 WAKES = Lands.WAKES
@@ -491,8 +200,8 @@ smallsDone = function(land: int) : int do
 	return done
 end
 
-# Why the entrance stays closed ("" : it is open) : a masterpiece unfinished, until the two small dungeons of its land are done ; the forge,
-# until its faction knows the player (Faction.challenges)
+# Why the entrance stays closed ("" : it is open) : a masterpiece unfinished, until the two small dungeons of its land are done ; the one of a
+# master who takes challenges (master=challenge, Data/World/factions), until its faction knows the player (Faction.challenges)
 # ... of that dungeon (a kind of a pack : its text.unfinished)
 closedAt = function(faction: int, dungeon: string) : string do
 	if Land.isLand(faction) && smallsDone(faction) < 2
@@ -502,11 +211,11 @@ closedAt = function(faction: int, dungeon: string) : string do
 		end
 		return said(dungeon, "unfinished", UNFINISHED[faction]) + "¤Il lui manque des couleurs : " + left + ", sur les terres " + NEIGHBOURS[faction] + ", les lui donneraient. Leur lueur en montre le chemin."
 	end
-	if Land.like(faction) != 2 || Carnet.claimed(Faction.Beaten)
+	if Faction.challenging(faction) == false || Carnet.claimed(Land.saidOf(faction, "master_mark"))
 		return ""
 	end
 	if Faction.challenges(faction) == false
-		return "La porte de la forge reste close. Seul un Compagnon " + NEIGHBOURS[faction] + ", ou de leurs rivaux, pourrait défier leur maître."
+		return Land.saidOf(faction, "master_closed") + " Seul un Compagnon " + NEIGHBOURS[faction] + ", ou de leurs rivaux, pourrait défier leur maître."
 	end
 	if Party.level(0) < Faction.Worthy
 		return "La chaleur te repousse. Il te faudrait un {creature} de niveau " + (Faction.Worthy: string) + " en tête."
@@ -521,25 +230,25 @@ end
 # The tower of the storms : nobody's (the faction after the lands)
 Tower = Land.tower()
 # The small dungeons of the lands (World/Dungeon/DungeonFiles SmallSiteOf ; the design, "Inside a land") : their door and their guardian
-# tell which one (2 x its land + which, -1 : a dungeon of a region). Their guardian gives the tool of an ability, once (Data/Items) :
-# the Pinceaux the kite (53) and the pendulum (54) ; the Racines' first, the pruning hook (48), their second the crampons (51) ; the Marees the lantern
-# (18, the Atelier's champion gives one too) and the rod (55) ; the Forges' first, the hammer (49), their second the trowel (50) : by the base
-# faction its land is like (Land.like, as World/Dungeon/Route SmallAbilityOf). Done, they stay open, in peace
-SMALL_TOOLS = [53, 54, 48, 51, 49, 50, 18, 55]
+# tell which one (2 x its land + which, -1 : a dungeon of a region). Their guardian gives the tool of an ability, once (Data/Items) : the
+# tools= of the base faction its land is like (Data/World/factions, as World/Dungeon/Route SmallAbilityOf its small=). Done, they stay open,
+# in peace
 # The small dungeon of the valley (World/Dungeon/DungeonFiles ValleySiteOf : the first Croquis in its rest room) : no tool, its guardian a
 # leader (the first one met)
 ValleySmall = 2 * Land.tower()
 # The ice cave of a massif of the Beyond (World/Dungeon/DungeonFiles IceSiteOf : its crevasse below the summit) : no tool, the colours of
 # the snow (5 Bleu de givre, 3 Gouttes d'hiver)
 IceSmall = 2 * Land.tower() + 1
-SMALL_DOORS = ["Une hutte de peintre, la porte entrouverte.", "Une souche creuse, une porte dans ses racines.", "Une porte de fer, prise dans la roche.", "Une bouche de grotte, l'eau clapote au fond."]
-SMALL_WAKES = ["Une silhouette se décolle du mur...", "Les racines se resserrent...", "Le métal chauffe et se tord...", "L'eau du bassin se lève..."]
 # The tool of a small dungeon (2 x its land + which ; the valley's, the ice cave's : none)
 smallTool = function(small: int) : int do
 	if small < 0 || small >= 2 * Land.count()
 		return -1
 	end
-	return SMALL_TOOLS[2 * Land.like(small / 2) + small % 2]
+	tools = Land.saidNumbers(Land.like(small / 2), "tools")
+	if tools.size() <= small % 2
+		return -1
+	end
+	return tools[small % 2]
 end
 # The masterpieces all done : the n-th
 ORDINALS = ["premier", "deuxième", "troisième", "quatrième", "cinquième", "sixième", "septième", "huitième"]
@@ -678,7 +387,7 @@ use = function(args: string[]) do
 			if Engine.variable(dungeon + "_done") != 0
 				GameDialog.message("Le lieu est en paix.")
 			end
-			door = said(dungeon, "small", SMALL_DOORS[Land.like(faction)]) + " Entrer ?"
+			door = said(dungeon, "small", Land.saidOf(faction, "small_door")) + " Entrer ?"
 			if smallOf(args, 10) == IceSmall
 				door = "Une crevasse s'ouvre dans la neige. Tout au fond, une lueur bleue. Descendre ?"
 			end
@@ -739,233 +448,21 @@ use = function(args: string[]) do
 		end
 	else if what == "trunk"
 		return
-	else if what == "lantern"
-		if solved(args)
-			return
-		end
-		k = (args[6]: int)
-		state = touch(lanterns(args), k)
-		Audio.sound("lantern_light")
-		Engine.setVariable(args[4] + "_lanterns_" + args[5], state + 1)
-		for(i = k - 1
-		 i <= k + 1
-		 i = i + 1) do
-			if i >= 0 && i < Lanterns
-				Character.setSprite(Engine.entity(args[4] + "_lantern_" + args[5] + "_" + (i: string)), lanternSprite(state, i), false)
-			end
-		end
-		if state == power(Lanterns) - 1
-			solve(args)
-		end
-	else if what == "dial"
-		if solved(args)
-			return
-		end
-		dials = turn(kept(args, "dials", 111), (args[6]: int))
-		Audio.sound("switch")
-		Engine.setVariable(dungeon + "_dials_" + args[5], dials + 1)
-		Character.setSprite(Engine.entity(name(args)), -944 - digit(dials, (args[6]: int), 3), false)
-	else if what == "furnace"
-		if solved(args)
-			return
-		end
-		count = right(kept(args, "dials", 111), (args[6]: int))
-		if count == 3
-			solve(args)
-		else
-			Audio.sound("kiln_roar")
-			GameDialog.message("Le fourneau gronde : " + (count: string) + " sur 3.")
-		end
-	else if what == "shell"
-		state = kept(args, "shells", 0)
-		k = (args[6]: int)
-		plan = (args[7]: int)
-		if solved(args) || shellOpen(state, k)
-			return
-		end
-		open = state % 8
-		if open == 0
-			state = state + k + 1
-			Engine.setVariable(dungeon + "_shells_" + args[5], state + 1)
-			Character.setSprite(Engine.entity(name(args)), shellSprite(state, k, plan), false)
-			return
-		end
-		# The second one, shown a moment : its pair, or both close
-		Character.setSprite(Engine.entity(name(args)), -950 - digit(plan, k, 6), false)
-		Engine.wait(700)
-		found = state / 8
-		if digit(plan, open - 1, 6) == digit(plan, k, 6)
-			found = found + power(open - 1) + power(k)
-		end
-		Engine.setVariable(dungeon + "_shells_" + args[5], found * 8 + 1)
-		for(i = 0
-		 i < 6
-		 i = i + 1) do
-			if Engine.exists(other(args, i))
-				Character.setSprite(other(args, i), shellSprite(found * 8, i, plan), false)
-			end
-		end
-		if found == 63
-			solve(args)
-		end
-	else if what == "swatch"
-		if solved(args) == false
-			GameDialog.message("L'échantillon : la couleur à obtenir.¤(" + ((kept(args, "mix", 0) / 10): string) + " sur 3)")
-		end
-	else if what == "pot"
-		if solved(args)
-			return
-		end
-		state = kept(args, "mix", 0)
-		k = (args[6]: int)
-		plan = (args[7]: int)
-		chosen = state % 10
-		made = state / 10
-		if chosen == 0
-			Engine.setVariable(dungeon + "_mix_" + args[5], made * 10 + k + 2)
-			GameDialog.message("Un premier pot... Et le second ?")
-			return
-		end
-		# (The pots : 0 + 1 + 2 = 3, what is left out is the rest)
-		good = k != chosen - 1 && 3 - k - (chosen - 1) == digit(plan, made, 3) - 1
-		if good
-			made = made + 1
-		else
-			made = 0
-		end
-		Engine.setVariable(dungeon + "_mix_" + args[5], made * 10 + 1)
-		swatch = Engine.entity(dungeon + "_swatch_" + args[5])
-		if Engine.exists(swatch)
-			Character.setSprite(swatch, swatchSprite(made * 10, plan), false)
-		end
-		if made == 3
-			solve(args)
-		else if good
-			GameDialog.message("La bonne couleur !")
-		else
-			Audio.sound("ui_refuse")
-			GameDialog.message("Une bouillie grise... Tout est à refaire.")
-		end
-	else if what == "crate"
-		if solved(args) == false
-			push(args)
-		end
-	else if what == "basin"
-		if solved(args)
-			return
-		end
-		k = (args[6]: int)
-		from = Engine.variable(args[4] + "_from_" + args[5])
-		state = basins(args)
-		if from == 0
-			Engine.setVariable(args[4] + "_from_" + args[5], k + 1)
-			GameDialog.message("Ce bassin tient " + (basin(state, k): string) + " sur " + (ROOMS[k]: string) + ". Vers lequel le verser ?¤(Le grand doit en tenir " + args[7] + ".)")
-			return
-		end
-		Engine.setVariable(args[4] + "_from_" + args[5], 0)
-		state = pour(state, from - 1, k)
-		Engine.setVariable(args[4] + "_basins_" + args[5], state + 1)
-		for(i = 0
-		 i < 3
-		 i = i + 1) do
-			if Engine.exists(other(args, i))
-				Character.setSprite(other(args, i), basinSprite(state, i), false)
-			end
-		end
-		if basin(state, 0) == (args[7]: int)
-			solve(args)
-		else
-			Audio.sound("water_rise")
-			GameDialog.message("La marée passe. Grand : " + (basin(state, 0): string) + ", moyen : " + (basin(state, 1): string) + ", petit : " + (basin(state, 2): string) + ".")
-		end
-	else if what == "canvas"
-		if solved(args)
-			return
-		end
-		state = paint(canvases(args), (args[6]: int))
-		wiped = state < 0
-		if wiped
-			state = power((args[7]: int)) * 16 + (args[7]: int)
-		end
-		Engine.setVariable(args[4] + "_canvas_" + args[5], state + 1)
-		for(i = 0
-		 i < 9
-		 i = i + 1) do
-			if Engine.exists(other(args, i))
-				Character.setSprite(other(args, i), canvasSprite(state, i), false)
-			end
-		end
-		if wiped
-			Audio.sound("ui_refuse")
-			GameDialog.message("Le trait se brise : la couleur s'efface, sauf la première toile.")
-		else if state / 16 == 511
-			solve(args)
-		end
-	else if what == "singer"
-		song = (args[6]: int)
-		if solved(args)
-			GameDialog.message("La fleur blanche dort, contente.")
-			return
-		end
-		GameDialog.message("La fleur blanche chante. Les autres s'ouvrent tour à tour...")
-		Engine.setVariable(args[4] + "_song_" + args[5], 0)
-		for(i = 0
-		 i < SongLength
-		 i = i + 1) do
-			k = note(song, i) - 1
-			entity = Engine.entity(args[4] + "_flower_" + args[5] + "_" + (k: string))
-			Character.setSprite(entity, -927, false)
-			Engine.wait(550)
-			Character.setSprite(entity, -924 - k, false)
-			Engine.wait(250)
-		end
-	else if what == "flower"
-		if solved(args)
-			return
-		end
-		song = (args[7]: int)
-		picked = Engine.variable(args[4] + "_song_" + args[5])
-		now = follow(song, picked, (args[6]: int) + 1)
-		Engine.setVariable(args[4] + "_song_" + args[5], now)
-		entity = Engine.entity(name(args))
-		Character.setSprite(entity, -927, false)
-		Engine.wait(300)
-		Character.setSprite(entity, sprite(args), false)
-		if now == 0
-			Audio.sound("ui_refuse")
-			GameDialog.message("Fausse note... La fleur blanche connaît la chanson.")
-		else if now == SongLength
-			solve(args)
-		end
-	else if ["key", "bosskey"].contains(what) && caged(args) && packPuzzle(args)
-		# (A pack's puzzle of a key, by its name : its room tells the hint, Levels/puzzles/play/room.miniska)
-		Engine.script("./Levels/puzzles/play/" + args[6] + ".miniska", ["hint", args[4], args[5]])
 	else if ["key", "bosskey"].contains(what) && caged(args)
-		faction = 1
-		if args.size() > 6
-			faction = (args[6]: int)
+		# (Its puzzle tells the hint : Levels/puzzles/play/room.miniska)
+		Engine.script("./Levels/puzzles/play/" + keyPuzzle(args) + ".miniska", ["hint", args[4], args[5]])
+	else if legacyOf(what) != ""
+		# (A thing of a puzzle of a dungeon written before, standing still : its puzzle plays it)
+		used = ["use", what, args[4], args[5]]
+		if ["singer", "furnace", "swatch"].contains(what)
+			used = used + "0"
 		end
-		hint = "Une cage de racines protège la petite clé.¤Les cinq lanternes de la pièce devraient toutes brûler."
-		if what == "key"
-			hint = match Land.like(faction)
-				when 0 then "Un vernis épais retient la petite clé.¤L'échantillon montre une couleur : deux pots suffisent. Trois fois de suite."
-				when 2 then "Un verrou à trois cadrans retient la petite clé.¤Le fourneau sait combien sont justes."
-				when 3 then "Des coquillages gardent la petite clé.¤Chacun a son pareil."
-				else hint
-			end
+		for(i = 6
+		 i < args.size()
+		 i = i + 1) do
+			used = used + args[i]
 		end
-		if what == "bosskey"
-			hint = match Land.like(faction)
-				when 0 then "Une toile blanche retient la grande clé.¤Que tout soit peint d'un seul trait, de proche en proche !"
-				when 2 then "Une grille retient la grande clé.¤Les trois plaques attendent leur poids. (Les caisses reprennent leur place.)"
-				when 3 then "Un tourbillon garde la grande clé.¤Les bassins parlent de la marée."
-				else "Une cage de pétales protège la grande clé.¤Les fleurs attendent une chanson."
-			end
-		end
-		GameDialog.message(hint)
-		if what == "bosskey" && Land.like(faction) == 2
-			reset(args[4], args[5])
-		end
+		Engine.script("./Levels/puzzles/play/" + legacyOf(what) + ".miniska", used)
 	else if what == "key"
 		Engine.setVariable(dungeon + "_keys", Engine.variable(dungeon + "_keys") + 1)
 		finish(args)
@@ -1103,7 +600,7 @@ use = function(args: string[]) do
 	else if what == "boss" && smallOf(args, 9) >= 0
 		small = smallOf(args, 9)
 		faction = (args[8]: int)
-		GameDialog.message(SMALL_WAKES[Land.like(faction)])
+		GameDialog.message(Land.saidOf(faction, "small_wakes"))
 		# (A guardian, not a master : the grade of a champion ; the valley's, the first one met, a leader's)
 		grade = "champion"
 		if small == ValleySmall
@@ -1152,8 +649,8 @@ use = function(args: string[]) do
 			Map.shake(700, 7)
 			Engine.setVariable("combat_maitre", faction + 1)
 		end
-		# (The master of the Forges, of a land like them : its level follows the player)
-		if Land.like(faction) == 2
+		# (A master who takes challenges : its level follows the player)
+		if Faction.challenging(faction)
 			won = fight(args, "boss", Faction.masterLevel(Party.level(0)))
 		else
 			won = fight(args, "boss", (args[7]: int) + Map.harder())
@@ -1171,8 +668,8 @@ use = function(args: string[]) do
 				if faction == Tower
 					GameDialog.message("Au fond, une fresque immense : des gens qui peignent le ciel. Leur écriture, cinq traits, partout. Vous ne savez pas la lire. Pas encore.")
 				end
-				if Loot.shard(Material.kind(dungeon))
-					GameDialog.message("Le coeur se fend : un " + Bag.name(Loot.Shards + Material.kind(dungeon)) + " tombe à vos pieds.")
+				if Loot.shard(Material.shard(dungeon) - Loot.Shards)
+					GameDialog.message("Le coeur se fend : un " + Bag.name(Material.shard(dungeon)) + " tombe à vos pieds.")
 				end
 				# The masterpiece of its land : its colours fill the whole land, and its two abilities need their tool only
 				if faction != Tower && Engine.variable(dungeon + "_chef") != 0
@@ -1221,6 +718,10 @@ place = function(args: string[]) do
 	end
 	if args[1] == "wild"
 		Battle.ambush((args[6]: int), (args[7]: int), "ordinary", "aggressive", (args[2]: int), (args[3]: int))
+		return
+	end
+	if legacyOf(args[1]) != ""
+		forward(args)
 		return
 	end
 	stand(args)

@@ -1,0 +1,44 @@
+# The fumaroles around the crater of the volcano of the Forges (SCRIPTING.md "The hooks of the regions", "The volcano") : the region that holds
+# the middle of the crater (Region.pit : the game draws its pool of lava and its rim of crust, the generator places nothing on them) gets
+# a few vents of crust breathing steam (the structure forge_vent, biomes.ini ; tools/render3d/scenes/structures.js), out of its rim : each a
+# stamp without paving, moved by the generator to the nearest block where it stands on plain ground. Asked once a region : a pure function of
+# what it is told.
+Region = import "bind:world.region"
+
+# Dice : 0 .. 999, the same for the same numbers
+dice = function(x: int, y: int, seed: int, salt: int) : int do
+	h = (x * 73856093 + y * 19349663 + seed * 83492791 + salt * 2654435) % 1000003
+	if h < 0
+		h = 0 - h
+	end
+	return h % 1000
+end
+
+# The eight ways around (tenths of a block a step), how far out of the reach of the crater (blocks), how many at most
+WAYS = [10, 0, 7, 7, 0, 10, -7, 7, -10, 0, -7, -7, 0, -10, 7, -7]
+OUT = 2
+VENTS = 5
+
+place = function(rx: int, ry: int, seed: int, land: string, kinds: string[]): string[] do
+	out = []: string
+	crater = Region.pit()
+	if crater.size() < 3
+		return out
+	end
+	cx = crater[0]
+	cy = crater[1]
+	far = crater[2] + OUT
+	first = dice(rx, ry, seed, 1) % 8
+	for(k = 0
+	k < 8 && out.size() < VENTS
+	k = k + 1) do
+		w = (first + k) % 8
+		d = far + dice(rx + w, ry, seed, 2) * 3 / 1000
+		x = cx + WAYS[w * 2] * d / 10
+		y = cy + WAYS[w * 2 + 1] * d / 10
+		if dice(rx, ry + w, seed, 3) < 700 && x > 8 && y > 8 && x < 311 && y < 311
+			out = out + ((x: string) + " " + (y: string) + " ruin paving=- radius=0 forge_vent@0,-1")
+		end
+	end
+	return out
+end

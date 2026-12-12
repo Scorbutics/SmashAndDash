@@ -230,6 +230,31 @@ namespace {
 		std::int64_t m_seed = 0;
 	};
 
+	// What a hook of the regions may ask of the region it is asked about (Generation/Hooks.h HookRegion) : Region = import "bind:world.region"
+	// (src/scripts/world.region.miniska)
+	class RegionModule : public ska::lang::Module<ska::bytecode::Interpreter> {
+	public:
+		explicit RegionModule(ska::lang::ModuleConfiguration<ska::bytecode::Interpreter>& config) :
+			ska::lang::Module<ska::bytecode::Interpreter>{ config, "world.region", "std:world.region" },
+			m_builder(ska::BridgeBuilder<ska::bytecode::Interpreter>{ m_bridge }) {
+			using ska::NodeValue;
+			m_builder.bindField("pit", [this](std::vector<NodeValue>) {
+				auto out = std::make_shared<ska::NodeValueArrayRaw>();
+				for (const auto value : m_region.pit) {
+					out->push_back(NodeValue{ static_cast<ska::Integer>(value) });
+				}
+				return NodeValue{ ska::NodeValueArray{ out } };
+			});
+			m_builder.generate();
+		}
+		~RegionModule() override = default;
+		void begin(const worldgen::HookRegion& region) { m_region = region; }
+
+	private:
+		ska::BridgeBuilder<ska::bytecode::Interpreter> m_builder;
+		worldgen::HookRegion m_region;
+	};
+
 	// The verbs of the plan of a village (Generation/Villages.h) : Village = import "bind:world.village" (src/scripts/world.village.miniska).
 	// They grow the village being made (start), in the blocks of the world
 	class VillageModule : public ska::lang::Module<ska::bytecode::Interpreter> {
@@ -472,11 +497,13 @@ namespace {
 			m_modules(m_scriptCache.astCache, m_typeBuilder, m_typeChecker, m_reservedKeywords, m_parser, m_scriptCache, m_interpreter),
 			m_math(m_modules),
 			m_city(m_modules),
-			m_village(m_modules) {
+			m_village(m_modules),
+			m_region(m_modules) {
 		}
 
 		CityModule& city() { return m_city; }
 		VillageModule& village() { return m_village; }
+		RegionModule& region() { return m_region; }
 
 		// A script, compiled the first time (throws : it does not, the first time ; none after : nullopt)
 		std::optional<std::size_t> compile(const std::string& path) {
@@ -620,6 +647,7 @@ namespace {
 		ska::lang::MathModule<ska::bytecode::Interpreter> m_math;
 		CityModule m_city;
 		VillageModule m_village;
+		RegionModule m_region;
 		std::map<std::string, std::size_t> m_compiled;
 		std::set<std::string> m_failed;
 	};
@@ -647,6 +675,7 @@ namespace {
 
 		std::vector<worldgen::HookPlace> place(const worldgen::HookRegion& region) override {
 			auto out = std::vector<worldgen::HookPlace>{};
+			m_scripts.region().begin(region);
 			for (const auto& name : m_names) {
 				try {
 					const auto index = compile(name);
@@ -720,19 +749,19 @@ namespace {
 		std::vector<std::string> m_errors;
 	};
 
-	// The rules of the Etudes (Borders/Etudes.h) : Data/World/etudes/<name>.miniska, their pairs Data/World/etudes.miniska ETUDES
+	// The rules of the Etudes (Borders/Etudes.h) : Data/World/etudes/<name>.miniska, their pairs their LANDS (or a pack's Data/World/etudes.miniska ETUDES)
 	class ScriptEtudes : public borders::EtudeRules {
 	public:
-		std::string cell(const std::string& etude, const int land, const double u, const double t, const borders::EtudeState& state) override {
+		std::string cell(const std::string& etude, const int side, const double u, const double t, const borders::EtudeState& state) override {
 			// (Asked again and again for the same blocks : the labs walk each state, the chunks are staged again ; a pure function)
-			const auto key = std::make_tuple(etude, land, u, t, state.season, state.lever, state.done);
+			const auto key = std::make_tuple(etude, side, u, t, state.season, state.lever, state.done);
 			if (const auto found = m_cells.find(key); found != m_cells.end()) {
 				return found->second;
 			}
 			auto answer = std::string{};
 			try {
 				if (const auto index = load(etude)) {
-					const auto result = m_scripts.call(*index, "cell", { ska::NodeValue{ static_cast<ska::Integer>(land) }, ska::NodeValue{ u }, ska::NodeValue{ t },
+					const auto result = m_scripts.call(*index, "cell", { ska::NodeValue{ static_cast<ska::Integer>(side) }, ska::NodeValue{ u }, ska::NodeValue{ t },
 						ska::NodeValue{ static_cast<ska::Integer>(state.season) }, ska::NodeValue{ state.lever }, ska::NodeValue{ state.done } });
 					if (!result.is<ska::StringShared>()) {
 						throw std::runtime_error{ "cell returns a string" };
@@ -769,15 +798,39 @@ namespace {
 			return {};
 		}
 
+		// The list of a pack (Data/World/etudes.miniska ETUDES, whole) ; none : each Etude of the folder (the base's and each pack's) by its
+		// LANDS, "<key of land a> <key of land b>"
 		std::vector<std::string> pairs() override {
 			try {
 				if (const auto index = m_scripts.compile("./Data/World/etudes.miniska"); index && m_scripts.typeOf(*index, "ETUDES")) {
-					return BareScripts::Strings(m_scripts.value(*index, "ETUDES"), "Data/World/etudes.miniska ETUDES");
+					auto listed = BareScripts::Strings(m_scripts.value(*index, "ETUDES"), "Data/World/etudes.miniska ETUDES");
+					if (!listed.empty()) {
+						return listed;
+					}
 				}
 			} catch (const std::exception& e) {
 				m_errors.push_back(std::string{ "Data/World/etudes.miniska : " } + e.what());
 			}
-			return {};
+			auto out = std::vector<std::string>{};
+			for (const auto& name : ska::Assets::list("Data/World/etudes")) {
+				constexpr auto Extension = std::string_view{ ".miniska" };
+				if (name.size() <= Extension.size() || name.compare(name.size() - Extension.size(), Extension.size(), Extension) != 0) {
+					continue;
+				}
+				const auto etude = name.substr(0, name.size() - Extension.size());
+				try {
+					if (const auto index = load(etude); index && m_scripts.typeOf(*index, "LANDS")) {
+						const auto value = m_scripts.value(*index, "LANDS");
+						if (!value.is<ska::StringShared>()) {
+							throw std::runtime_error{ "LANDS is a string, \"<key of land a> <key of land b>\"" };
+						}
+						out.push_back(*value.nodeval<ska::StringShared>() + " " + etude);
+					}
+				} catch (const std::exception& e) {
+					fail(etude, e.what());
+				}
+			}
+			return out;
 		}
 
 		std::vector<std::string> errors() override {
@@ -890,13 +943,20 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 			return {};
 		}
 		auto scripts = BareScripts{};
-		// Their place (Data/World/layout.miniska ; a value left out : the base's)
-		auto order = std::vector<std::string>{ "pinceaux", "racines", "forges", "marees", "vallee" };
+		// Their place (Data/World/layout.miniska ; a value left out : none, the lands by their key)
+		auto order = std::vector<std::string>{};
 		auto without = std::vector<std::string>{};
-		auto around = std::vector<std::string>{ "racines", "forges", "pinceaux" };
-		auto sea = std::string{ "marees" }, home = std::string{ "racines" }, start = std::string{ "vallee" };
-		auto islands = std::vector<std::string>{ "marees racines" };
+		auto around = std::vector<std::string>{};
+		auto sea = std::string{}, home = std::string{}, start = std::string{ "vallee" };
+		auto islands = std::vector<std::string>{};
+		// (What the layout says : a value it says wins, whole ; one it leaves out, the files of the lands say it, below)
+		auto declared = std::set<std::string>{};
 		if (const auto layout = ska::Assets::exists("./Data/World/layout.miniska") ? scripts.compile("./Data/World/layout.miniska") : std::nullopt) {
+			for (const auto* name : { "LANDS", "AROUND", "ISLANDS", "SEA", "HOME" }) {
+				if (scripts.typeOf(*layout, name)) {
+					declared.insert(name);
+				}
+			}
 			const auto strings = [&](const char* name, std::vector<std::string>& to) {
 				if (scripts.typeOf(*layout, name)) {
 					to = BareScripts::Strings(scripts.value(*layout, name), std::string{ "layout.miniska " } + name);
@@ -920,8 +980,48 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 			string("HOME", home);
 			string("START", start);
 		}
-		// Their order : those of the save first (UseLandOrder : their numbers kept), then those listed, then the others by their key ; the land
-		// with no faction last
+		// What the file of each land says of its place, the layout leaving it out (a pack's land places itself) : ORDER (its place among the
+		// lands, their numbers), RING (its place around the valley), SEA, HOME (true : it is), ISLAND (the coast it stands off : an island)
+		struct OwnPlace {
+			int order = 1 << 20;
+			int ring = 1 << 20;
+			bool sea = false;
+			bool home = false;
+			std::string island;
+		};
+		auto own = std::map<std::string, OwnPlace>{};
+		for (const auto& key : files) {
+			const auto index = scripts.compile("./Data/World/lands/" + key + ".miniska");
+			auto& place = own[key];
+			if (!index) {
+				continue;
+			}
+			const auto what = [&key](const char* name) { return "lands/" + key + ".miniska " + name; };
+			if (scripts.typeOf(*index, "ORDER")) {
+				place.order = static_cast<int>(BareScripts::Int(scripts.value(*index, "ORDER"), what("ORDER")));
+			}
+			if (scripts.typeOf(*index, "RING")) {
+				place.ring = static_cast<int>(BareScripts::Int(scripts.value(*index, "RING"), what("RING")));
+			}
+			if (scripts.typeOf(*index, "SEA")) {
+				place.sea = BareScripts::Bool(scripts.value(*index, "SEA"), what("SEA"));
+			}
+			if (scripts.typeOf(*index, "HOME")) {
+				place.home = BareScripts::Bool(scripts.value(*index, "HOME"), what("HOME"));
+			}
+			if (scripts.typeOf(*index, "ISLAND")) {
+				place.island = BareScripts::String(scripts.value(*index, "ISLAND"), what("ISLAND"));
+			}
+		}
+		if (declared.count("ISLANDS") == 0 && !SavedPlaced()) {
+			for (const auto& key : files) {
+				if (!own[key].island.empty()) {
+					islands.push_back(key + " " + own[key].island);
+				}
+			}
+		}
+		// Their order : those of the save first (UseLandOrder : their numbers kept), then those listed, then the others by their ORDER and
+		// their key ; the land with no faction last
 		const auto out = [&without](const std::string& key) { return std::find(without.begin(), without.end(), key) != without.end(); };
 		auto keys = std::vector<std::string>{};
 		// (A land of the save whose file is not in play any more, its pack taken away : kept in its place, blank ; the valley excepted)
@@ -940,10 +1040,33 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 				keys.push_back(key);
 			}
 		}
-		for (const auto& key : files) {
+		auto rest = files;
+		std::stable_sort(rest.begin(), rest.end(), [&own](const std::string& a, const std::string& b) {
+			return std::make_pair(own[a].order, a) < std::make_pair(own[b].order, b);
+		});
+		for (const auto& key : rest) {
 			if (!out(key) && std::find(keys.begin(), keys.end(), key) == keys.end()) {
 				keys.push_back(key);
 			}
+		}
+		// (The sea and the land of the start's masterpiece the layout leaves out : the first land that says it is)
+		for (const auto& key : keys) {
+			if (declared.count("SEA") == 0 && sea.empty() && own.count(key) > 0 && own[key].sea) {
+				sea = key;
+			}
+			if (declared.count("HOME") == 0 && home.empty() && own.count(key) > 0 && own[key].home) {
+				home = key;
+			}
+		}
+		// (An island of the layout whose land or coast no pack in play brings : not placed, the land in the ring then ; a save's own are all
+		// there, those gone kept blank)
+		if (!SavedPlaced()) {
+			const auto here = [&keys](const std::string& key) { return key == "beyond" || std::find(keys.begin(), keys.end(), key) != keys.end(); };
+			islands.erase(std::remove_if(islands.begin(), islands.end(), [&here](const std::string& line) {
+				auto words = std::istringstream{ line };
+				auto land = std::string{}, coast = std::string{};
+				return (words >> land >> coast) && (!here(land) || !here(coast));
+			}), islands.end());
 		}
 		// The Beyond and the tower (and the words of a land gone)
 		const auto beyond = scripts.compile("./Data/World/beyond.miniska");
@@ -989,10 +1112,13 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 			// (EDGE left out : an island's its moat, the others' the paper)
 			const auto isle = std::any_of(islands.begin(), islands.end(), [&key](const std::string& line) { return line.substr(0, line.find(' ')) == key; });
 			land.edge = scripts.typeOf(*index, "EDGE") ? text("EDGE") : isle ? "moat" : "paper";
-			// (PEAK left out : its peak under the eternal snow ; "volcano" : a volcano ringed by its lava, Places::volcanoes)
+			// (PEAK left out : its peak under the eternal snow ; another : a kind of peak, Data/World/peaks/<kind>.ini, borders::PeakKind)
 			land.peak = scripts.typeOf(*index, "PEAK") ? text("PEAK") : "snow";
-			if (land.peak != "snow" && land.peak != "volcano") {
-				throw std::runtime_error{ what("PEAK") + " : \"snow\" or \"volcano\"" };
+			// (A kind no pack in play brings : the snow, borders::SetLandSetup)
+			if (land.peak != "snow" && ska::Assets::exists("./Data/World/peaks/" + land.peak + ".ini")) {
+				if (const auto wrong = borders::ParsePeakKind(land.peak).second; !wrong.empty()) {
+					throw std::runtime_error{ what("PEAK") + " : " + wrong };
+				}
 			}
 			land.name = text("NAME");
 			land.the = text("THE");
@@ -1027,14 +1153,26 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 			}
 			return -1;
 		};
-		// Around the valley : those listed there, then the other lands of a faction but the islands
+		// Around the valley : those listed there, then the other lands of a faction but the islands, by their RING and their number
 		auto ring = std::vector<int>{};
 		for (const auto& key : around) {
 			if (const auto n = numberOf(key); n >= 0 && std::find(ring.begin(), ring.end(), n) == ring.end()) {
 				ring.push_back(n);
 			}
 		}
-		for (auto k = 0; k < factions && !SavedPlaced(); k++) {
+		auto byRing = std::vector<int>{};
+		for (auto k = 0; k < factions; k++) {
+			byRing.push_back(k);
+		}
+		std::stable_sort(byRing.begin(), byRing.end(), [&](int a, int b) {
+			const auto& ka = lands[static_cast<std::size_t>(a)].key;
+			const auto& kb = lands[static_cast<std::size_t>(b)].key;
+			return (own.count(ka) > 0 ? own[ka].ring : 1 << 20) < (own.count(kb) > 0 ? own[kb].ring : 1 << 20);
+		});
+		for (const auto k : byRing) {
+			if (SavedPlaced()) {
+				break;
+			}
 			const auto& key = lands[static_cast<std::size_t>(k)].key;
 			const auto isle = std::any_of(islands.begin(), islands.end(), [&key](const std::string& line) { return line.substr(0, line.find(' ')) == key; });
 			if (!isle && std::find(ring.begin(), ring.end(), k) == ring.end()) {
@@ -1043,6 +1181,10 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 		}
 		if (std::none_of(lands.begin(), lands.end(), [&start](const LandFile& land) { return land.key == start; })) {
 			throw std::runtime_error{ "layout.miniska START : no land \"" + start + "\"" };
+		}
+		// (The land whose masterpiece stands in the valley no pack in play brings : the first of the ring's instead)
+		if (((!home.empty() && numberOf(home) < 0) || (home.empty() && declared.count("HOME") == 0)) && !ring.empty()) {
+			home = lands[static_cast<std::size_t>(ring.front())].key;
 		}
 		// The module, as the scripts and the generator read it
 		const auto of = [&lands](auto field, std::size_t count) {
@@ -1091,6 +1233,8 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 			text += "BLANK = " + bools(of([](const LandFile& l) { return l.blank; }, all)) + "\n";
 		}
 		text += "START = " + Quoted(start, "START") + "\n";
+		// (The islands, "<land> <coast>" : the layout's, else those the files of the lands say ; read with the layout, World/Borders)
+		text += "ISLANDS = " + texts(islands, "ISLANDS") + "\n";
 		text += "\n# Their names : capitalised, in a sentence, after \"des terres\" (the factions) ; what the stones of a crossing say a land holds ; what anyone says of it\n";
 		text += "NAMES = " + texts(named([](const LandFile& l) { return l.name; }, said("TOWER_NAME"), said("NAME")), "NAMES") + "\n";
 		text += "THE = " + texts(named([](const LandFile& l) { return l.the; }, said("TOWER_THE"), said("THE")), "THE") + "\n";
@@ -1124,7 +1268,7 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 }
 
 std::vector<std::string> worldgen::ReadLandSetup() {
-	// (Data/World/lands.miniska without KEYS : the base's four)
+	// (Data/World/lands.miniska without KEYS : no land)
 	auto errors = std::vector<std::string>{};
 	try {
 		auto scripts = BareScripts{};
@@ -1248,7 +1392,9 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 			integer("SEA_SHARE", l.seaShare);
 			integer("COAST_SHARE", l.coastShare);
 			// (The islands by the keys of their lands : "<land> <coast>", the coast a land of the ring or "beyond")
-			if (SavedPlaced() || scripts.typeOf(*layout, "ISLANDS")) {
+			// (The layout's ; left out : those of the lands gathered, their files' ISLAND)
+			const auto fromLayout = scripts.typeOf(*layout, "ISLANDS");
+			if (SavedPlaced() || fromLayout || scripts.typeOf(*index, "ISLANDS")) {
 				const auto keyOf = [&setup](const std::string& key) {
 					if (key == "beyond") {
 						return borders::BeyondNumber;
@@ -1262,11 +1408,17 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 				l.isles.clear();
 				// (A save : its own islands, as its plan placed them)
 				const auto& placed = SavedPlaced();
-				for (const auto& line : placed ? placed->isles : BareScripts::Strings(scripts.value(*layout, "ISLANDS"), "ISLANDS")) {
+				for (const auto& line : placed ? placed->isles : BareScripts::Strings(scripts.value(fromLayout ? *layout : *index, "ISLANDS"), "ISLANDS")) {
 					auto words = std::istringstream{ line };
 					auto land = std::string{}, coast = std::string{};
 					if (!(words >> land >> coast)) {
 						throw std::runtime_error{ "ISLANDS : \"" + line + "\" is not \"<land> <coast>\"" };
+					}
+					// (An island of the layout whose land or coast no pack in play brings : not placed, the land in the ring then ; a save's
+					// own are all there, those gone kept blank)
+					const auto here = [&setup](const std::string& key) { return key == "beyond" || std::find(setup.keys.begin(), setup.keys.end(), key) != setup.keys.end(); };
+					if (!placed && (!here(land) || !here(coast))) {
+						continue;
 					}
 					l.isles.push_back({ keyOf(land), keyOf(coast) });
 				}
@@ -1298,7 +1450,7 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 		errors.push_back(e.what());
 	}
 	for (auto& error : errors) {
-		error = "Data/World/lands.miniska : " + error + " (the base's four lands kept)";
+		error = "Data/World/lands.miniska : " + error + " (the lands before kept)";
 		std::fprintf(stderr, "%s\n", error.c_str());
 	}
 	return errors;

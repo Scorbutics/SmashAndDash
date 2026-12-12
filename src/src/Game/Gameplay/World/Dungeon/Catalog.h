@@ -17,7 +17,7 @@ namespace dungeon {
 			theme.faction = faction;
 			return theme;
 		}
-		// The ice cave of the massifs of the Beyond (glace.ini), apart from the factions : its faction the Marees' (its door, its words)
+		// The ice cave of the massifs of the Beyond (glace.ini), apart from the factions : its faction the sea land's (Data/World/layout.miniska SEA : its door, its words)
 		Theme ice;
 		// The kinds of the packs (Data/Dungeons/<name>.ini, like=) : in the Beyond, a share of the dungeons of the kind each is like (the towers
 		// too) ; a share of the small dungeons of the lands of its theme ; the masterpiece of its land

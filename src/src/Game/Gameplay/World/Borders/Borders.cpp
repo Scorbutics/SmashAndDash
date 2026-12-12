@@ -792,7 +792,7 @@ borders::EtudeCell borders::Borders::etudeCell(const int k, const int x, const i
 	const auto land = t < 0. ? crossing.a : crossing.b;
 	const auto& etude = EtudeOf(crossing);
 	if (IsCave(etude)) {
-		// The haunted cave : a rock face across the way, a mouth in it on each side ; before the one of the higher land (the base's : the Forges) a
+		// The haunted cave : a rock face across the way, a mouth in it on each side ; before the one of the higher land a
 		// chasm (its ice in its season : winter), over the one of the other (the Pinceaux) a curtain of dead leaves (fallen in its season : autumn) ;
 		// crossed once : open for good
 		constexpr auto Half = Paper / 2.;
@@ -819,7 +819,7 @@ borders::EtudeCell borders::Borders::etudeCell(const int k, const int x, const i
 		return Cells::Out;
 	}
 	KindOf(etude);
-	const auto cell = CellNamed(rules->cell(etude, static_cast<int>(land), u, t, state));
+	const auto cell = CellNamed(rules->cell(etude, EtudeSide(etude, static_cast<int>(land)), u, t, state));
 	return cell < 0 ? Cells::Out : cell;
 }
 
@@ -1298,7 +1298,7 @@ void borders::Borders::choose(worldgen::Infinite& world) {
 					}
 				}
 				const auto share = [&](const int s) { return all[static_cast<std::size_t>(s)] == 0 ? 0 : 100 * dry[static_cast<std::size_t>(s)] / all[static_cast<std::size_t>(s)]; };
-				// (The sea land, the base's Marees : may be water ; the others want land)
+				// (The sea land : may be water ; the others want land)
 				auto least = 100;
 				for (auto s = 0; s < lands; s++) {
 					least = s != seaSector ? std::min(least, share(s)) : least;
@@ -1435,7 +1435,7 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 	};
 	const auto judge = [&](Crossing c, const std::array<std::pair<double, double>, 2>& banks, const std::vector<Block>& middle) {
 		auto score = 0.;
-		// (The season of the sea land opens the way into it, the base's summer into the Marees : its bank on their side may be water, what the
+		// (The season of the sea land opens the way into it, its bank on their side may be water, what the
 		// summer dries)
 		const auto sea = SeaLand();
 		const auto summer = sea >= 0 ? TintOf(LandOf(sea)) : 0;

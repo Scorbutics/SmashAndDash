@@ -1,0 +1,81 @@
+# The pots, the rules (pure ; the room : Levels/puzzles/play/pots.miniska). Three pots of colour (0 red, 1 yellow, 2 blue), the swatch shows a
+# colour to make : two pots mixed, the one left out its colour ; three in a row : solved, a wrong one and all is to make again. A move : the
+# block of a pot taken (two make a colour).
+Dice = import "wd:Levels/puzzles/dice"
+
+Colours = 3
+
+at = function(k: int) : int do
+	return 4 + 4 * k + 100 * 8
+end
+Swatch = 12 + 100 * 5
+
+# The colours to make, in turn : the pot left out of each (1 to 3), never the same one twice in a row
+layout = function(seed: int) : int[] do
+	dice = Dice.from(seed)
+	plan = []: int
+	last = 0 - 1
+	for(k = 0
+	 k < Colours
+	 k = k + 1) do
+		mix = Dice.roll(dice, 3)
+		if mix == last
+			mix = (mix + 1) % 3
+		end
+		last = mix
+		plan = plan + (mix + 1)
+	end
+	return plan
+end
+
+number = function(plan: int[]) : int do
+	result = 0
+	plan | (n) do
+		result = result * 10 + n
+	end
+	return result
+end
+
+# A colour made of the pots a and b, the one to make "wanted" (1 to 3 : the pot left out, + 1)
+good = function(a: int, b: int, wanted: int) : bool do
+	return a != b && 3 - a - b == wanted - 1
+end
+
+solution = function(seed: int) : int[] do
+	moves = []: int
+	layout(seed) | (wanted) do
+		for(k = 0
+		 k < 3
+		 k = k + 1) do
+			if k != wanted - 1
+				moves = moves + at(k)
+			end
+		end
+	end
+	return moves
+end
+
+check = function(seed: int, moves: int[]) : bool do
+	plan = layout(seed)
+	made = 0
+	chosen = 0 - 1
+	moves | (m) do
+		for(k = 0
+		 k < 3
+		 k = k + 1) do
+			if at(k) == m && made < Colours
+				if chosen < 0
+					chosen = k
+				else
+					if good(chosen, k, plan[made])
+						made = made + 1
+					else
+						made = 0
+					end
+					chosen = 0 - 1
+				end
+			end
+		end
+	end
+	return made == Colours
+end

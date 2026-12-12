@@ -37,8 +37,8 @@ namespace worldgen {
 	// 38 : the dam (its stone on its crest, its handwheels, the ends of its way : Levels/dam.miniska)
 	// 58 : no biome of snow in the infinite world, its biomes twice as wide
 	// 61 : the item of a ruin is marked in its event (Levels/item.miniska : a ruin always has something)
-	// 62 : the first small dungeon of the Racines (DungeonFiles SmallSiteOf), the thickets of brambles (Levels/bramble.miniska)
-	// 63 : the first small dungeon of the Forges, the cracked boulders (Levels/boulder.miniska)
+	// 62 : the first small dungeon of a land (DungeonFiles SmallSiteOf), the thickets of brambles (Levels/bramble.miniska)
+	// 63 : the first small dungeon of another land, the cracked boulders (Levels/boulder.miniska)
 	// 64 : the eight small dungeons of the lands, the Croquis of a land in the first one
 	// 65 : the neutral structures of the lands : an old outpost, a painter's camp (Levels/outpost.miniska, Levels/camp.miniska)
 	// 84 : the lairs name no species : the kind of their place and a pick (Levels/lair.miniska : Data/Roster/roles.miniska)
@@ -58,7 +58,7 @@ namespace worldgen {
 	// 68 : the peaks : always in winter, their slopes climbed with the crampons, their summit (Levels/peak.miniska)
 	// 67 : the fossils in the faces of the cliffs (Levels/fossil.miniska face : the ability Dig)
 	// 66 : the rare chromis : a few in 100 in the spawns of their biomes, their homes behind the locks (the zone level in the events of the brambles, the boulders)
-	// 92 : the Marees on their island off the coast of the Racines (Data/World/layout.miniska ISLANDS : its moat, its ford ; World/Borders ; no sand across it, World/Dungeon/Ford ; no village near it ; its ford shallow up its shores, flat ground at its ends, its banks dry far in, a road from each of its ends to a village)
+	// 92 : a land on an island off the coast of another (Data/World/layout.miniska ISLANDS : its moat, its ford ; World/Borders ; no sand across it, World/Dungeon/Ford ; no village near it ; its ford shallow up its shores, flat ground at its ends, its banks dry far in, a road from each of its ends to a village)
 	// 93 : the valley, the Beyond and the paper numbered after the most lands there may be (borders::ValleyNumber 8, BeyondNumber 9, PaperNumber 10 : a land a pack adds never moves them ; the events, the landmarks, borders.txt)
 	constexpr int WorldVersion = 93;
 	// The version of what the generator makes (the design "lands as packs" : as in Minecraft, a new one applies to the chunks written after it,
@@ -66,14 +66,16 @@ namespace worldgen {
 	// (<chunk>.ini [Generator] version), a world never generated again for it. WorldVersion is the format of the files of a world : a change
 	// the game cannot read in a world written before (it is generated again, from its seed). Bump GeneratorVersion for a change of what is
 	// placed, WorldVersion only when the files change
-	// (103 : the Racines a pack that comes with the game, packs/racines : their biomes after the base's, their look blended in another order)
-	// (104 : the Marees a pack that comes with the game too, packs/marees : the looks blended in their order of before again)
-	// (105 : the lights of the lands : the Racines' lanterns and torches, the Marées' crystal pillars (City.lamp) and shell lamps)
-	// (106 : the lights of the Marées a glowing plant ; the Racines lit by their lanterns only)
-	// (107 : the Forges a pack that comes with the game : their look, their city, the buildings of their villages ; the looks keep the cells their tiles leave empty)
-	// (108 : the peak of the Forges a volcano : no eternal snow, its summit where its ring of lava has room, nothing placed on its ring nor
-	// on the stream of its spring, Places::volcanoes)
-	constexpr int GeneratorVersion = 108;
+	// (103 : a land a pack that comes with the game : its biomes after the base's, their look blended in another order)
+	// (104 : a second land a pack that comes with the game : the looks blended in their order of before again)
+	// (105 : the lights of the lands, their structures (City.lamp))
+	// (106 : the lights of the lands, other structures)
+	// (107 : a third land a pack that comes with the game : its look, its city, the buildings of its villages ; the looks keep the cells their tiles leave empty)
+	// (108 : the kinds of peaks, Data/World/peaks : a ring around the summit where it has room, nothing placed on its band nor on its
+	// stream, no eternal snow when its kind says so, Places::rings)
+	// (109 : the towns of the biomes (biomes.ini town=) ; the hooks told the pit of a ring (Region.pit))
+	// (110 : the puzzles of the keys of the dungeons scripts, as the puzzles of the rooms : Levels/puzzles/play/<name>.miniska)
+	constexpr int GeneratorVersion = 110;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

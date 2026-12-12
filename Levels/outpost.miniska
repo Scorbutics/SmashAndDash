@@ -16,18 +16,16 @@ Land = import "wd:Data/World/land"
 # Sprites/Charsets : its crate (pnj916, the chests of the dungeons) ; 921 : nothing drawn, it blocks (the tent of the picture)
 Crate = 916
 Blocks = 921
-# The material of each land (Data/Items : the Pinceaux the raw pigment, the Racines the amber sap, the Forges the ingot of embers, the Marees
-# the pearl of the tides) ; fibre
-# (By the base faction a land is like ; the last one the valley's)
-MATERIALS = [14, 11, 12, 13, 14]
+# The material of each land (Data/Items : the material= of the base faction it is like, Data/World/factions ; the valley's : the Pinceaux',
+# the raw pigment) ; fibre
 # The valley's (World/Dungeon/Places valleyNeutrals), a land's of OUTPOST "ways" (Data/World/lands.miniska) : its map, the stones of its two
 # ways out nearest to it
 
 material = function(land: int) : int do
 	if Land.isLand(land)
-		return MATERIALS[Land.like(land)]
+		return Land.saidNumber(Land.like(land), "material")
 	end
-	return MATERIALS[4]
+	return Land.saidNumber(0, "material")
 end
 Fiber = 20
 # How far around a small dungeon its map paints (blocks)

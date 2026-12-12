@@ -19,7 +19,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	const auto seed = infinite.seed();
 	// (The masterpiece of the home land there when its kind stands in the valley, dungeon::HomeInValley ; else the region of the start is as any)
 	const auto home = RegionOf(start.first, start.second) == Cell2{ rx, ry } && HomeInValley();
-	// (The one of the start : the masterpiece of the home land, the base's Tree of the Racines, whatever the faction there)
+	// (The one of the start : the masterpiece of the home land, whatever the faction there)
 	const auto start_region = RegionOf(start.first, start.second);
 	const auto kind = home ? std::optional<int>{ borders::HomeLand() } : places.at(infinite, rx, ry, { start_region.first, start_region.second });
 	if (!kind) {
@@ -90,7 +90,7 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	site.place.first = home;
 	site.place.theme = catalog.of(*kind);
 	// (In the Beyond, a kind of a pack may take the place of the one it is like, by its share (a tower too, never the white one) ; the
-	// masterpiece of a land (the Tree of the start : the arbre's), the one of masterpiece=true)
+	// masterpiece of a land (the dungeon of the start : its kind's), the one of masterpiece=true)
 	if (!tower && (home || places.landOf(rx, ry))) {
 		if (const auto* masterpiece = catalog.masterpieceOf(*kind)) {
 			site.place.theme = *masterpiece;
@@ -212,7 +212,7 @@ std::optional<dungeon::Site> dungeon::IceSiteOf(const Catalog& catalog, worldgen
 	const auto cx = FloorDiv(site.x, Chunk);
 	const auto cy = FloorDiv(site.y, Chunk);
 	site.place.theme = catalog.ice;
-	// (Its words the sea land's, the base's Marees)
+	// (Its words the sea land's)
 	site.place.theme.faction = std::max(0, borders::SeaLand());
 	site.place.small = IceSmall();
 	site.place.id = "w_" + site.place.theme.kind + "_" + std::to_string(rx) + "_" + std::to_string(ry);

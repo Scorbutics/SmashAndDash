@@ -718,8 +718,10 @@ void GridMovementSystem::walkSounds(ska::EntityId entity, bool running, bool stu
 
 StepGround GridMovementSystem::stepGround(const int x, const int y) {
 	if (!m_worldState.outdoors()) {
+		// (A room : wood ; a dungeon : as its faction says, Data/World/factions steps=)
 		const auto kind = m_worldState.dungeonKind();
-		return kind.empty() || kind == "arbre" || kind == "atelier" ? StepGround::Wood : StepGround::Stone;
+		const auto* faction = borders::FactionOfKind(kind);
+		return kind.empty() || (faction != nullptr && faction->steps == "wood") ? StepGround::Wood : StepGround::Stone;
 	}
 	const auto footing = m_worldState.footing(x, y);
 	if (footing == WorldStreamer::Ice) {

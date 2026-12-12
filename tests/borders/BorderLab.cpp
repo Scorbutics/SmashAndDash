@@ -18,6 +18,7 @@
 //   sad_border_lab etudes <first> <last>           the puzzle of each Etude of each world (Borders::etudeCell), on foot from the landing of a side to the
 //                                                  other's : closed as it is found, crossed by changing its season (one of its two, on a landing or its
 //                                                  crest) and its lever (the basin of the dam, the fire of the kiln), open both ways once done ; exit 1 if not
+#include <filesystem>
 #include "Game/Packs/Packs.h"
 #include "Game/Gameplay/World/Hooks/ScriptHooks.h"
 #include "Game/Gameplay/World/Generation/Biomes.h"
@@ -782,28 +783,24 @@ namespace {
 	}
 }
 
-// The packs laid (SAD_PACKS) : in "test" only when it names some (the base's tests not played with the packs.txt of a copy of the game ; those of
-// a pack name it : ctest sad_route_novalley...)
-static bool Packed(const std::string& mode) {
-	const auto* packs = std::getenv("SAD_PACKS");
-	return packs != nullptr && (mode != "test" || *packs != '\0');
+// The packs laid as the game lays them : those that come with it, then those of SAD_PACKS (none given : those that come with it alone, never
+// the packs.txt of a copy of the game ; ctest sad_route_novalley... name theirs)
+static void LayPacks() {
+	setenv("SAD_PACKS", "", 0);
+	auto errors = std::vector<std::string>{};
+	packs::Use(errors);
+	for (const auto& error : errors) {
+		std::fprintf(stderr, "%s\n", error.c_str());
+	}
 }
 
 int main(int argc, char** argv) {
 	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
 	// (SAD_PACKS : their world, laid over the data as the game lays them : their biomes move the lands, the places ; from the folder of the game)
-	if (Packed(mode)) {
-		auto errors = std::vector<std::string>{};
-		packs::Use(errors);
-		for (const auto& error : errors) {
-			std::fprintf(stderr, "%s\n", error.c_str());
-		}
-	}
+	LayPacks();
 	// (The rules of the Etudes, their pairs, the lands : their scripts, Data/World, from the folder of the game ; the packs laid first)
 	worldgen::UseScriptHooks();
-	if (Packed(mode)) {
-		worldgen::UseBiomes("./Data/World/biomes.ini");
-	}
+	worldgen::UseBiomes("./Data/World/biomes.ini");
 	if (!Layout().isles.empty()) {
 		Reach = 1500;
 		Side = 2 * Reach / Step + 1;
@@ -829,8 +826,9 @@ int main(int argc, char** argv) {
 		return kept ? 0 : 1;
 	}
 	if (mode == "lands") {
-		// The lands gathered from their files (Data/World/lands/<key>.miniska) : printed ; --write : the base's Data/World/lands.miniska ;
-		// --check : it is the base's gathered
+		// The lands gathered from their files (Data/World/lands/<key>.miniska) : printed ; --write : the base's Data/World/lands.miniska (its
+		// own lands alone, no pack laid) and the one of the script tests, tests/layer/Data/World/lands.miniska (the packs that come with the
+		// game laid : as the game reads it) ; --check : they are
 		auto errors = std::vector<std::string>{};
 		const auto gathered = worldgen::GatheredLands(errors);
 		if (gathered.empty()) {
@@ -838,23 +836,50 @@ int main(int argc, char** argv) {
 			return 1;
 		}
 		const auto option = std::string{ argc > 2 ? argv[2] : "" };
-		if (option == "--write") {
-			std::ofstream{ "Data/World/lands.miniska", std::ios::binary } << gathered;
-			std::printf("Data/World/lands.miniska written\n");
+		if (option != "--write" && option != "--check") {
+			std::printf("%s", gathered.c_str());
 			return 0;
 		}
-		if (option == "--check") {
-			auto file = std::ifstream{ "Data/World/lands.miniska", std::ios::binary };
-			const auto disk = std::string{ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
-			if (disk != gathered) {
-				std::printf("Data/World/lands.miniska is not the lands gathered from Data/World/lands : tools/border-lab lands --write\n");
-				return 1;
+		// (The base alone : each pack that comes with the game left out, "-<its folder's name>")
+		auto none = std::string{};
+		{
+			auto in = std::ifstream{ "Data/Packs/base.ini", std::ios::binary };
+			for (auto line = std::string{}; std::getline(in, line);) {
+				if (line.rfind("packs=", 0) != 0) {
+					continue;
+				}
+				auto list = std::istringstream{ line.substr(6) };
+				for (auto part = std::string{}; std::getline(list, part, ',');) {
+					part.erase(0, part.find_first_not_of(" \t\r"));
+					part.erase(part.find_last_not_of(" \t\r") + 1);
+					if (!part.empty()) {
+						none += (none.empty() ? "-" : ":-") + std::filesystem::path{ part }.filename().string();
+					}
+				}
 			}
-			std::printf("Data/World/lands.miniska : the lands gathered from their files\n");
-			return 0;
 		}
-		std::printf("%s", gathered.c_str());
-		return 0;
+		setenv("SAD_PACKS", none.c_str(), 1);
+		packs::Use(errors);
+		const auto alone = worldgen::GatheredLands(errors);
+		const auto files = std::vector<std::pair<std::string, std::string>>{ { "Data/World/lands.miniska", alone }, { "tests/layer/Data/World/lands.miniska", gathered } };
+		auto wrong = 0;
+		for (const auto& [path, text] : files) {
+			if (option == "--write") {
+				std::filesystem::create_directories(std::filesystem::path{ path }.parent_path());
+				std::ofstream{ path, std::ios::binary } << text;
+				std::printf("%s written\n", path.c_str());
+				continue;
+			}
+			auto file = std::ifstream{ path, std::ios::binary };
+			const auto disk = std::string{ std::istreambuf_iterator<char>{ file }, std::istreambuf_iterator<char>{} };
+			if (disk != text) {
+				std::printf("%s is not the lands gathered from their files : tools/border-lab lands --write\n", path.c_str());
+				wrong++;
+			} else {
+				std::printf("%s : the lands gathered from their files\n", path.c_str());
+			}
+		}
+		return wrong > 0 ? 1 : 0;
 	}
 	if (mode == "hash" && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
@@ -914,9 +939,10 @@ int main(int argc, char** argv) {
 		world.setStart(plan->village);
 		const auto b = Borders{ *plan, world.seed() };
 		const auto places = dungeon::Places{ world, &b };
-		const auto names = std::array<const char*, 5>{ "atelier", "arbre", "forge", "grotte", "fleche" };
+		// (A faction a land, or the tower : the kind of the base faction it borrows, Data/World/factions)
+		const auto kindOf = [](const int faction) { return dungeon::KindOf(faction == borders::Tower() ? borders::BaseTower : borders::Like(faction)); };
 		for (const auto& [region, faction] : places.masterpieces()) {
-			std::printf("masterpiece %s : region %d %d, its middle in %s\n", names[static_cast<std::size_t>(faction)], region.first, region.second,
+			std::printf("masterpiece %s : region %d %d, its middle in %s\n", kindOf(faction).c_str(), region.first, region.second,
 				Name(b.landAt(region.first * 320 + 160, region.second * 320 + 160)).c_str());
 		}
 		const auto home = worldgen::RegionOf(plan->start.first, plan->start.second);
@@ -930,11 +956,11 @@ int main(int argc, char** argv) {
 				const auto land = b.landAt(rx * 320 + 160, ry * 320 + 160);
 				(land == Beyond() ? beyond : inside)++;
 				if (land != Beyond()) {
-					std::printf("inside : %s at region %d %d (%s)\n", names[static_cast<std::size_t>(*kind)], rx, ry, Name(land).c_str());
+					std::printf("inside : %s at region %d %d (%s)\n", kindOf(*kind).c_str(), rx, ry, Name(land).c_str());
 				}
 			}
 		}
-		std::printf("around the start (13 x 13 regions) : %d inside, %d in the Beyond, and the Tree\n", inside, beyond);
+		std::printf("around the start (13 x 13 regions) : %d inside, %d in the Beyond, and the dungeon of the start\n", inside, beyond);
 		for (auto ry = home.second - 4; ry <= home.second + 4; ry++) {
 			for (auto rx = home.first - 4; rx <= home.first + 4; rx++) {
 				if (const auto hole = places.hole(world, rx, ry)) {
@@ -993,13 +1019,12 @@ int main(int argc, char** argv) {
 		// (A kind a faction, named by the kind of the base it borrows (Like), then the tower and the tree of the start ; a land each, then the
 		// valley, the Beyond and the paper)
 		const auto factions = LandCount();
-		const char* borrowed[] = { "atelier", "arbre", "forge", "grotte" };
 		auto kinds = std::vector<std::string>{};
 		for (auto f = 0; f < factions; f++) {
-			kinds.push_back(std::string{ borrowed[Like(f)] } + " (" + Name(LandOf(f)) + ")");
+			kinds.push_back(dungeon::KindOf(Like(f)) + " (" + Name(LandOf(f)) + ")");
 		}
-		kinds.push_back("fleche (tower)");
-		kinds.push_back("arbre (the start)");
+		kinds.push_back(dungeon::KindOf(borders::BaseTower) + " (tower)");
+		kinds.push_back(dungeon::KindOf(Like(borders::HomeLand())) + " (the start)");
 		auto lands = std::vector<std::string>{};
 		for (auto l = 0; l < factions + 3; l++) {
 			lands.push_back(l < factions ? Name(LandOf(l)) : std::string{ l == factions ? "valley" : l == factions + 1 ? "beyond" : "paper" });

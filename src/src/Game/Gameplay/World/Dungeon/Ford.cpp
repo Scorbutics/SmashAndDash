@@ -18,10 +18,14 @@ namespace {
 	constexpr int Step = 16;
 	// A step in the water, for one on the land
 	constexpr int WaterCost = 40;
-	// The caves : a land like the base's Marees (their grotto) ; not a land with a moat (the base's Marees, an island) : its moat is the way, by
-	// its seasons, no sand across it
+	// The caves : a land whose base faction's masterpiece is a cave across a ford (Data/World/factions cave) ; not a land with a moat (an
+	// island) : its moat is the way, by its seasons, no sand across it
 	bool IsCave(const std::optional<int> faction) {
-		if (!faction || *faction >= borders::LandCount() || borders::Like(*faction) != 3) {
+		if (!faction || *faction >= borders::LandCount()) {
+			return false;
+		}
+		const auto* kind = borders::FactionKindOf(borders::Like(*faction));
+		if (kind == nullptr || !kind->cave) {
 			return false;
 		}
 		return !borders::IsMoatLand(borders::LandOf(*faction));
@@ -64,7 +68,7 @@ bool dungeon::Tower(worldgen::Infinite& infinite, const int rx, const int ry, co
 
 std::optional<dungeon::Ford> dungeon::FindFord(worldgen::Infinite& infinite, const Places& places) {
 	using namespace worldgen;
-	// (No land with a cave : nothing to walk to, no search (the base : its Marees on their island ; the search would go over all its reach, 14 s))
+	// (No land with a cave : nothing to walk to, no search (a land with a cave on an island : the search would go over all its reach, 14 s))
 	auto caves = false;
 	for (auto land = 0; land < borders::LandCount(); land++) {
 		caves = caves || IsCave(land);

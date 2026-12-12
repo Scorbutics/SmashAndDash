@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/croquis/solve.py : the plans of the Croquis (World/Dungeon/Croquis.cpp) solved without the game : their shortest ways, by strokes spent.
+"""tools/croquis/solve.py : the plans of the Croquis (the valley's : World/Dungeon/Croquis.cpp ; the base factions' : Data/World/factions/*.ini, the base's and the packs') solved without the game : their shortest ways, by strokes spent.
 A plan : rows of "#" wall, "." floor, "~" a gap of bare paper, "A".."F" a bridge sketched over a gap (walked on once painted), "D" the door ;
 its easels (a bridge each : painted from a block beside it), its pots (taken from beside : x, y and what it gives back), its canvas (finished
 from beside), the strokes at the start. Prints each way that finishes it, the ones with a dead end (the strokes spent, the canvas out of reach)."""
@@ -61,10 +61,13 @@ def solve(plan, easels, pots, canvas, strokes, refill=0):
 
 
 def plans():
-    """The plans of the game, read from World/Dungeon/Croquis.cpp (its table Plans) : rows, bridges, easels, pots, canvas, strokes."""
+    """The plans of the game : the valley's, read from World/Dungeon/Croquis.cpp, then those of the base factions (Data/World/factions/<key>.ini
+    of the base and of packs/*, by their number) : (name, rows, bridges, easels, pots, canvas, strokes)."""
+    import glob
     import os
     import re
-    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src/src/Game/Gameplay/World/Dungeon/Croquis.cpp")).read()
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    src = open(os.path.join(root, "src/src/Game/Gameplay/World/Dungeon/Croquis.cpp")).read()
     out = []
     for block in src.split("dungeon::CroquisPlan{ {")[1:]:
         rows = re.findall(r'"([#.~A-Z]{16})"', block[:block.index("}")])
@@ -77,14 +80,34 @@ def plans():
         easels = numbers[:len(bridges)]
         pots = [t for t in numbers[len(bridges):] if len(t) == 3]
         canvas = [t for t in numbers[len(bridges):] if len(t) == 2][-1]
-        out.append(dict(plan=rows, easels=dict(zip(bridges, easels)), pots=pots, canvas=canvas, strokes=tail[0]))
+        out.append(("the valley", dict(plan=rows, easels=dict(zip(bridges, easels)), pots=pots, canvas=canvas, strokes=tail[0])))
+    factions = []
+    for path in sorted(glob.glob(os.path.join(root, "Data/World/factions/*.ini")) + glob.glob(os.path.join(root, "packs/*/Data/World/factions/*.ini"))):
+        values = {}
+        rows = []
+        for line in open(path, encoding="utf-8"):
+            line = line.rstrip("\n")
+            if line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            if key == "croquis":
+                rows.append(value)
+            else:
+                values[key] = value
+        if not rows:
+            continue
+        pairs = lambda text: [tuple(int(v) for v in part.split()) for part in text.split(",") if part.strip()]
+        bridges = values["croquis_bridges"]
+        factions.append((int(values["number"]), os.path.basename(path)[:-4], dict(plan=rows, easels=dict(zip(bridges, pairs(values["croquis_easels"]))),
+                         pots=pairs(values.get("croquis_pots", "")), canvas=pairs(values["croquis_canvas"])[0], strokes=int(values.get("croquis_strokes", "1")))))
+    for number, key, plan in sorted(factions):
+        out.append((f"the {key} ({number})", plan))
     return out
 
 
 if __name__ == "__main__":
-    names = ["the valley", "the Pinceaux", "the Racines", "the Forges", "the Marees"]
     bad = 0
-    for name, p in zip(names, plans()):
+    for name, p in plans():
         wins, stuck = solve(**p)
         print(f"{name} : {len(wins)} way(s), the shortest {wins[0] if wins else None}, {stuck} dead end(s)")
         bad += 0 if len(wins) >= 1 and stuck >= 1 else 1

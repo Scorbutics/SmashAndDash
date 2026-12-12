@@ -12,6 +12,17 @@ chosen = 0
 # The first one shown : it moves only when the one chosen leaves the list
 top = 0
 
+# The place of a recipe among those shown
+place = function(k: int) : int do
+	found = 0
+	Recipes.shown() | (r, i) do
+		if r == k
+			found = i
+		end
+	end
+	return found
+end
+
 build = function(workshop: bool) do
 	w = Ui.sheetWidth()
 	h = Ui.sheetHeight()
@@ -21,17 +32,20 @@ build = function(workshop: bool) do
 		name = "Le chevalet"
 	end
 	area = Ui.sheet(name, (Bag.money(): string) + " pièces")
-	# As many as there is room for, around the one chosen
+	# As many as there is room for, around the one chosen (the recipes shown : those of the factions in play, Recipes.shown)
 	room = (h - 8) / RowHeight
-	if chosen < top
-		top = chosen
-	else if chosen >= top + room
-		top = chosen - room + 1
+	shown = Recipes.shown()
+	at = place(chosen)
+	if at < top
+		top = at
+	else if at >= top + room
+		top = at - room + 1
 	end
 	first = top
-	for(k = first
-	 k < Recipes.count() && k < first + room
-	 k = k + 1) do
+	for(i = first
+	 i < shown.size() && i < first + room
+	 i = i + 1) do
+		k = shown[i]
 		label = "???"
 		if Recipes.known(k)
 			label = Bag.name(Recipes.at(k).result)
@@ -44,7 +58,7 @@ build = function(workshop: bool) do
 		if Recipes.known(k) && have > 0
 			count = "x " + (have: string)
 		end
-		Ui.row(area, (k: string), label, count, Recipes.refused(k, workshop) != "", 12, 4 + (k - first) * RowHeight, listW - 12, RowHeight)
+		Ui.row(area, (k: string), label, count, Recipes.refused(k, workshop) != "", 12, 4 + (i - first) * RowHeight, listW - 12, RowHeight)
 	end
 	x = listW + 24
 	detail = w - listW - 40
@@ -94,9 +108,9 @@ open = function(workshop: bool) do
 			chosen = (event[1]: int)
 		else if event[0] == "edge"
 			if event[1] == "down"
-				chosen = (chosen + 1) % Recipes.count()
+				chosen = Recipes.shown()[(place(chosen) + 1) % Recipes.shown().size()]
 			else if event[1] == "up"
-				chosen = (chosen + Recipes.count() - 1) % Recipes.count()
+				chosen = Recipes.shown()[(place(chosen) + Recipes.shown().size() - 1) % Recipes.shown().size()]
 			end
 			Screen.focus((chosen: string))
 		else if event[0] == "choose"

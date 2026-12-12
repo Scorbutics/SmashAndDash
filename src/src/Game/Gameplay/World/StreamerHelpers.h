@@ -15,7 +15,7 @@ namespace streamer {
 		return surface;
 	}
 
-	// The crossing into the Marees : the summer opens it (the shallow water dries)
+	// A crossing the summer opens (into the sea land, Data/World/layout.miniska SEA : the shallow water dries)
 	inline bool SummerCrossing(const borders::Crossing& c) {
 		return c.tints == 1 << static_cast<int>(chunks::Season::Summer);
 	}

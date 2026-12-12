@@ -1,0 +1,104 @@
+# The basins, the rules (pure ; the room : Levels/puzzles/play/basins.miniska). Three basins of 8, 5 and 3, the big one full ; one chosen, then
+# poured into another (until one is full or the other empty) ; the big one holding the goal : solved. A move : the block of a basin touched
+# (two make a pouring).
+Dice = import "wd:Levels/puzzles/dice"
+
+ROOMS = [8, 5, 3]
+Start = 800
+GOALS = [4, 1, 7, 6, 2]
+
+at = function(k: int) : int do
+	return 4 + 4 * k + 100 * 8
+end
+
+# What the big one is to hold
+layout = function(seed: int) : int[] do
+	return [GOALS[Dice.roll(Dice.from(seed), GOALS.size())]]
+end
+
+# What they hold, big middle small, as the digits of a number
+basin = function(state: int, k: int) : int do
+	if k == 0
+		return state / 100
+	end
+	if k == 1
+		return (state / 10) % 10
+	end
+	return state % 10
+end
+
+pour = function(state: int, a: int, b: int) : int do
+	if a == b
+		return state
+	end
+	amount = ROOMS[b] - basin(state, b)
+	if basin(state, a) < amount
+		amount = basin(state, a)
+	end
+	units = [100, 10, 1]
+	return state - amount * units[a] + amount * units[b]
+end
+
+# The fewest pourings (a search over what they hold) : the pairs, from then to
+solution = function(seed: int) : int[] do
+	goal = layout(seed)[0]
+	states = [Start]
+	before = [0 - 1]
+	pairs = [0]
+	found = 0 - 1
+	n = 0
+	while n < states.size() && found < 0 do
+		state = states[n]
+		if basin(state, 0) == goal
+			found = n
+		end
+		for(a = 0
+		 a < 3
+		 a = a + 1) do
+			for(b = 0
+			 b < 3
+			 b = b + 1) do
+				next = pour(state, a, b)
+				seen = false
+				states | (s) do
+					seen = seen || s == next
+				end
+				if seen == false
+					states = states + next
+					before = before + n
+					pairs = pairs + (a * 10 + b)
+				end
+			end
+		end
+		n = n + 1
+	end
+	moves = []: int
+	while found > 0 do
+		moves = [at(pairs[found] / 10), at(pairs[found] % 10)] + moves
+		found = before[found]
+	end
+	return moves
+end
+
+check = function(seed: int, moves: int[]) : bool do
+	goal = layout(seed)[0]
+	state = Start
+	from = 0 - 1
+	done = false
+	moves | (m) do
+		for(k = 0
+		 k < 3
+		 k = k + 1) do
+			if at(k) == m && done == false
+				if from < 0
+					from = k
+				else
+					state = pour(state, from, k)
+					from = 0 - 1
+					done = basin(state, 0) == goal
+				end
+			end
+		end
+	end
+	return done
+end

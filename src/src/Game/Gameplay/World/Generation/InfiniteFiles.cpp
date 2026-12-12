@@ -106,9 +106,9 @@ namespace {
 	constexpr double AwayFromPaper = 6.;
 }
 
-bool worldgen::InfiniteWriter::craterAt(const int x, const int y) const {
-	for (const auto& v : m_places.volcanoes(*m_plain)) {
-		if (dungeon::Places::CraterAt(v, x, y, m_seed) != 0) {
+bool worldgen::InfiniteWriter::pitAt(const int x, const int y) const {
+	for (const auto& r : m_places.rings(*m_plain)) {
+		if (dungeon::Places::PitAt(r, x, y, m_seed) != 0) {
 			return true;
 		}
 	}
@@ -302,10 +302,10 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 			}
 		}
 	}
-	// (The ring of lava of a volcano, its stream and its crater : nothing on them, an item, a sign, an updraft would stand in the lava ; the game draws them,
-	// WorldStreamer::stageLava)
-	for (const auto& v : m_places.volcanoes(*m_plain)) {
-		const auto reach = static_cast<int>(dungeon::Places::RingRoom(v.radius)) + dungeon::Places::StreamReach + 2;
+	// (The ring of a peak, its stream and its pit : nothing on them, an item, a sign, an updraft would stand in its band ; the game draws them,
+	// WorldStreamer::stageRing)
+	for (const auto& v : m_places.rings(*m_plain)) {
+		const auto reach = dungeon::Places::RingReach(v) + 2;
 		const auto home = RegionOf(v.summit.first, v.summit.second);
 		if (v.radius == 0 || std::abs(home.first - rx) > 1 || std::abs(home.second - ry) > 1) {
 			continue;
@@ -313,7 +313,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		for (auto dy = -reach; dy <= reach; dy++) {
 			for (auto dx = -reach; dx <= reach; dx++) {
 				const auto x = v.summit.first + dx, y = v.summit.second + dy;
-				if (dungeon::Places::LavaAt(v, x, y, m_seed) || dungeon::Places::StreamAt(v, x, y, m_seed) || dungeon::Places::CraterAt(v, x, y, m_seed) != 0) {
+				if (dungeon::Places::BandAt(v, x, y, m_seed) || dungeon::Places::StreamAt(v, x, y, m_seed) || dungeon::Places::PitAt(v, x, y, m_seed) != 0) {
 					clear.emplace_back(x, y);
 				}
 			}
@@ -339,6 +339,12 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		asked.seed = m_seed;
 		const auto middle = m_borders->landAt(rx * Region + Region / 2, ry * Region + Region / 2);
 		asked.land = LandName(static_cast<int>(middle));
+		for (const auto& v : m_places.rings(*m_plain)) {
+			const auto cx = static_cast<int>(std::floor(v.pit.first)), cy = static_cast<int>(std::floor(v.pit.second));
+			if (v.radius > 0 && v.kind.pit > 0. && RegionOf(cx, cy) == Cell2{ rx, ry }) {
+				asked.pit = { cx - rx * Region, cy - ry * Region, v.kind.pitReach };
+			}
+		}
 		for (auto j = 0; j < RegionChunks; j++) {
 			for (auto i = 0; i < RegionChunks; i++) {
 				asked.kinds.emplace_back(BiomeKinds()[m_world->biome((rx * RegionChunks + i) * Chunk + Chunk / 2, (ry * RegionChunks + j) * Chunk + Chunk / 2)].name);
@@ -500,7 +506,7 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		if (m_places.peakAt(*m_world, rx, ry) >= 0) {
 			const auto& stairs = built->world->terrain().stairs();
 			const auto big = m_places.peakAt(*m_world, rx, ry) == static_cast<int>(borders::Beyond());
-			for (const auto& [x, y] : WayUp(built->world->terrain(), rx, ry, *m_places.summitOf(*m_world, rx, ry), [&](int x, int y) { return stairs.count({ x, y }) > 0 || craterAt(x, y); }, big ? BigClimbMargin : ClimbMargin)) {
+			for (const auto& [x, y] : WayUp(built->world->terrain(), rx, ry, *m_places.summitOf(*m_world, rx, ry), [&](int x, int y) { return stairs.count({ x, y }) > 0 || pitAt(x, y); }, big ? BigClimbMargin : ClimbMargin)) {
 				for (const auto& [dx, dy] : { Block{ 0, 0 }, Block{ 1, 0 }, Block{ -1, 0 }, Block{ 0, 1 }, Block{ 0, -1 } }) {
 					clear.emplace_back(x + dx, y + dy);
 				}
@@ -890,8 +896,8 @@ return land != borders::Valley() && land != borders::PaperLand() && !m_borders->
 			}
 		}
 		const auto big = land == static_cast<int>(borders::Beyond());
-		// (A volcano's : its summit out of its crater)
-		if (const auto summit = own ? SummitOf(*built->world, rx, ry, top, [&](int x, int y) { return stairs.count({ x, y }) > 0 || craterAt(x, y); }, big ? BigClimbMargin : ClimbMargin) : std::nullopt) {
+		// (A ring's : its summit out of its pit)
+		if (const auto summit = own ? SummitOf(*built->world, rx, ry, top, [&](int x, int y) { return stairs.count({ x, y }) > 0 || pitAt(x, y); }, big ? BigClimbMargin : ClimbMargin) : std::nullopt) {
 			if (FloorMod(summit->at.first, Chunk) >= 2 && FloorMod(summit->at.first, Chunk) <= Chunk - 3) {
 				built->summit = std::pair{ summit->at, land };
 			}
@@ -906,7 +912,7 @@ return land != borders::Valley() && land != borders::PaperLand() && !m_borders->
 			dungeon::WriteFloor(floor, "lac", true, false, m_data->corr, m_folder);
 		}
 	}
-	// The haunted cave (the Etude of the Forges and the Pinceaux) : its rooms, with the region of the middle of its crossing
+	// The haunted cave (an Etude of a crossing, Dungeon/Cave) : its rooms, with the region of the middle of its crossing
 	if (m_borders != nullptr) {
 		const auto& crossings = m_borders->plan().crossings;
 		for (auto k = 0u; k < crossings.size(); k++) {
@@ -923,7 +929,7 @@ return land != borders::Valley() && land != borders::PaperLand() && !m_borders->
 			const auto stroke = "trait_" + std::to_string(std::min(static_cast<int>(c.a), static_cast<int>(c.b))) + "_" + std::to_string(std::max(static_cast<int>(c.a), static_cast<int>(c.b)));
 			const auto level = m_world->zoneLevel(FloorDiv(c.at.first, Chunk), FloorDiv(c.at.second, Chunk));
 			for (const auto& floor : dungeon::HauntedCave(static_cast<int>(k), static_cast<std::uint64_t>(m_seed), level, mouth(std::max(c.a, c.b)), mouth(std::min(c.a, c.b)), c.tints, stroke)) {
-				dungeon::WriteFloor(floor, "grotte", false, false, m_data->corr, m_folder);
+				dungeon::WriteFloor(floor, "hantee", false, false, m_data->corr, m_folder);
 			}
 		}
 	}
@@ -1050,7 +1056,7 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 					event(at, line);
 				}
 			}
-			// The haunted cave : its mouths (side 0 : the one of the Forges), into its rooms ; crossed : out of the other one (Levels/cave_mouth.miniska)
+			// The haunted cave : its mouths (side 0 : the one of the higher land), into its rooms ; crossed : out of the other one (Levels/cave_mouth.miniska)
 			if (cave) {
 				for (auto y = cy * Chunk; y < (cy + 1) * Chunk; y++) {
 					for (auto x = cx * Chunk; x < (cx + 1) * Chunk; x++) {

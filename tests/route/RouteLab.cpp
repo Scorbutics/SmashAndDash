@@ -8,9 +8,9 @@
 //   sad_route_lab climbs <first> <last> [jobs]  the peaks of each world (each land's, the Beyond's of the square of the start) : the fewest terraces
 //                                               climbed from the edge of its region to its summit (the dabs it takes : the palette does not refill
 //                                               there ; walking, the stairs and the drops cost nothing), its region built as the game builds it
-//   sad_route_lab volcano <seed> [half]          the volcano of a world (Places::volcanoes) : its ring of lava drawn (L), closed or where it
-//                                               leaks, its inside reached once crossed, a block before the lava to warp to
-//   sad_route_lab volcanoes <first> <last> [jobs]  the same for each world, a line each ; exit 1 on a leak
+//   sad_route_lab ring <seed> [half]             the rings of the peaks of a world (Places::rings) : each band drawn (L), closed or where it
+//                                               leaks, its inside reached once crossed, a block before the band to warp to
+//   sad_route_lab rings <first> <last> [jobs]    the same for each world, a line each ; exit 1 on a leak
 //   sad_route_lab sites <first> <last>          each world : every small dungeon placed has its site, its region planned as the game writes it
 //                                               (InfiniteWriter, in build/tmp/sites) ; exit 1 on one missing (its land, which, its place)
 #include "Game/Packs/Packs.h"
@@ -414,12 +414,12 @@ namespace {
 		return 0;
 	}
 
-	// The volcano of a world (a land whose PEAK is "volcano" : Places::volcanoes, SCRIPTING.md "The volcano") : its region built as the game
-	// builds it, its ring of lava and its stream (their ground flat in the game : walked on, but the lava) ; closed (no way from the edge of the
-	// window to its inside but across the lava : walking, surfing, the climbs over 1 to 3 blocks), its stream on the land, and its inside
-	// reached across the arc its stream floods in spring. "half" > 0 : its map drawn (L the lava, C the arc flooded, S the stream). A line
-	// with what is wrong in capitals
-	std::string VolcanoOf(const std::int64_t seed, const worldgen::Shapes& shapes, const std::vector<worldgen::RoomTemplate>& templates, const int half) {
+	// The rings of the peaks of a world (a land whose kind of peak has a ring : Places::rings, SCRIPTING.md "The peaks") : its region built as
+	// the game builds it, its band and its stream (their ground flat in the game : walked on, but the band) ; closed (no way from the edge of the
+	// window to its inside but across the band : walking, surfing, the climbs over 1 to 3 blocks), its stream on the land, and its inside
+	// reached across the arc its stream opens in its season. "half" > 0 : its map drawn (L the band, C the arc opened, S the stream, O o its
+	// pit). A line with what is wrong in capitals
+	std::string RingsOf(const std::int64_t seed, const worldgen::Shapes& shapes, const std::vector<worldgen::RoomTemplate>& templates, const int half) {
 		auto plain = worldgen::Infinite{ seed };
 		const auto plan = borders::Fit(plain);
 		if (!plan) {
@@ -429,16 +429,16 @@ namespace {
 		auto b = borders::Borders{ *plan, seed };
 		b.addIslands(plain);
 		const auto places = dungeon::Places{ plain, &b };
-		const auto& volcanoes = places.volcanoes(plain);
-		if (volcanoes.empty()) {
-			return "no volcano";
+		const auto& rings = places.rings(plain);
+		if (rings.empty()) {
+			return "no ring";
 		}
 		auto infinite = worldgen::Infinite{ seed };
 		infinite.setStart(plan->village);
 		infinite.setMoats([&plain, &places](int rx, int ry) { return dungeon::MoatOf(plain, places, rx, ry); });
 		infinite.setPeaks([&plain, &places](int rx, int ry) { return places.peakOf(plain, rx, ry); });
 		auto out = std::string{};
-		for (const auto& v : volcanoes) {
+		for (const auto& v : rings) {
 			const auto name = LandName(v.land);
 			if (v.radius <= 0) {
 				out += name + " : no room for its ring (open : " + v.limit + ") ; ";
@@ -448,29 +448,29 @@ namespace {
 			auto builder = worldgen::RegionBuilder{ infinite, region.first, region.second };
 			const auto world = builder.build(shapes, templates);
 			const auto& t = world->terrain();
-			const auto reach = static_cast<int>(dungeon::Places::RingRoom(v.radius)) + dungeon::Places::StreamReach + 6;
+			const auto reach = dungeon::Places::RingReach(v) + 6;
 			const auto x0 = v.summit.first - reach, y0 = v.summit.second - reach, side = 2 * reach + 1;
 			if (!t.inside(x0, y0) || !t.inside(x0 + side - 1, y0 + side - 1)) {
 				out += name + " : its ring out of the window of its region ; ";
 				continue;
 			}
-			const auto lava = [&](int x, int y) { return dungeon::Places::LavaAt(v, x, y, seed); };
-			const auto flood = [&](int x, int y) { return dungeon::Places::FloodAt(v, x, y, seed); };
+			const auto inBand = [&](int x, int y) { return dungeon::Places::BandAt(v, x, y, seed); };
+			const auto opened = [&](int x, int y) { return dungeon::Places::OpenAt(v, x, y, seed); };
 			const auto stream = [&](int x, int y) { return dungeon::Places::StreamAt(v, x, y, seed); };
-			const auto crater = [&](int x, int y) { return dungeon::Places::CraterAt(v, x, y, seed); };
+			const auto pit = [&](int x, int y) { return dungeon::Places::PitAt(v, x, y, seed); };
 			const auto water = [&](int x, int y) { return t.ground(x, y) == worldgen::Ground::Water; };
 			const auto inBox = [&](int x, int y) { return x >= x0 && y >= y0 && x < x0 + side && y < y0 + side; };
-			// The blocks reached from the edge of the box (the lava a wall, or its arc flooded crossed ; the ground of the ring and the stream flat)
+			// The blocks reached from the edge of the box (the band a wall, or its arc opened crossed ; the ground of the ring and the stream flat)
 			const auto reached = [&](const bool crossed) {
 				const auto free = [&](int x, int y) {
-					if (!inBox(x, y) || crater(x, y) == 1) {
+					if (!inBox(x, y) || pit(x, y) == 1) {
 						return false;
 					}
-					if (crater(x, y) == 2) {
+					if (pit(x, y) == 2) {
 						return true;
 					}
-					if (lava(x, y)) {
-						return crossed && flood(x, y);
+					if (inBand(x, y)) {
+						return crossed && opened(x, y);
 					}
 					return stream(x, y) || world->walk(x, y) || water(x, y);
 				};
@@ -531,11 +531,11 @@ namespace {
 					}
 				}
 			}
-			auto band = 0, flooded = 0, bed = 0, wet = 0;
+			auto band = 0, opens = 0, bed = 0, wet = 0;
 			for (auto y = y0; y < y0 + side; y++) {
 				for (auto x = x0; x < x0 + side; x++) {
-					band += lava(x, y) ? 1 : 0;
-					flooded += flood(x, y) ? 1 : 0;
+					band += inBand(x, y) ? 1 : 0;
+					opens += opened(x, y) ? 1 : 0;
 					bed += stream(x, y) ? 1 : 0;
 					wet += stream(x, y) && water(x, y) ? 1 : 0;
 				}
@@ -544,13 +544,13 @@ namespace {
 			out += leak ? "LEAK at " + std::to_string(leak->first) + " " + std::to_string(leak->second) + " ; " : "closed ; ";
 			out += "spring " + std::to_string(v.source.first) + " " + std::to_string(v.source.second)
 				+ (stream(v.source.first, v.source.second) ? std::string{} : std::string{ " NOT ON ITS STREAM" }) + ", its stream " + std::to_string(bed) + " blocks"
-				+ (wet > 0 ? ", " + std::to_string(wet) + " in the water (not drawn there)" : std::string{}) + ", " + std::to_string(flooded) + " flooded ; ";
-			out += inside > 0 ? std::to_string(inside) + " blocks inside reached across the flood" : "INSIDE NOT REACHED across the flood";
-			// (Its crater : its summit reached past it ; on how many levels of the ground it lies, flattened by the game)
+				+ (wet > 0 ? ", " + std::to_string(wet) + " in the water (not drawn there)" : std::string{}) + ", " + std::to_string(opens) + " opened ; ";
+			out += inside > 0 ? std::to_string(inside) + " blocks inside reached across the arc opened" : "INSIDE NOT REACHED across the arc opened";
+			// (Its pit : its summit reached past it ; on how many levels of the ground it lies, flattened by the game)
 			auto levels = std::set<int>{};
 			for (auto y = y0; y < y0 + side; y++) {
 				for (auto x = x0; x < x0 + side; x++) {
-					if (crater(x, y) != 0) {
+					if (pit(x, y) != 0) {
 						levels.insert(t.level(x, y));
 					}
 				}
@@ -562,7 +562,7 @@ namespace {
 					top = top || open[static_cast<std::size_t>((v.summit.second + dy - y0) * side + v.summit.first + dx - x0)] != 0;
 				}
 			}
-			out += top ? " ; its crater" : " ; its crater, SUMMIT NOT REACHED";
+			out += top ? " ; its pit" : " ; its pit, SUMMIT NOT REACHED";
 			out += levels.size() > 1 ? " over " + std::to_string(levels.size()) + " levels" : std::string{};
 			if (half > 0) {
 				out += "\n";
@@ -570,11 +570,11 @@ namespace {
 					for (auto x = v.summit.first - half; x <= v.summit.first + half; x++) {
 						auto c = static_cast<char>('0' + std::min(t.level(x, y), 9));
 						const auto low = t.lowMask(x, y);
-						if (crater(x, y) != 0) {
-							c = crater(x, y) == 1 ? 'O' : 'o';
-						} else if (flood(x, y)) {
+						if (pit(x, y) != 0) {
+							c = pit(x, y) == 1 ? 'O' : 'o';
+						} else if (opened(x, y)) {
 							c = 'C';
-						} else if (lava(x, y)) {
+						} else if (inBand(x, y)) {
 							c = 'L';
 						} else if (stream(x, y)) {
 							c = 'S';
@@ -595,16 +595,16 @@ namespace {
 					}
 					out += "\n";
 				}
-				// (A block before the arc flooded, outside, the nearest to its stream ; then one inside the ring (well within its inner edge),
+				// (A block before the arc opens, outside, the nearest to its stream ; then one inside the ring (well within its inner edge),
 				// reached across it only, the nearest to that one : the case of the game walks from one to the other)
 				auto before = std::optional<worldgen::Block>{};
 				auto within = std::optional<worldgen::Block>{};
 				const auto at = [&](const std::vector<char>& seen, int x, int y) { return inBox(x, y) && seen[static_cast<std::size_t>((y - y0) * side + x - x0)] != 0; };
-				const auto ground = [&](int x, int y) { return !lava(x, y) && !stream(x, y) && !water(x, y) && world->walk(x, y); };
+				const auto ground = [&](int x, int y) { return !inBand(x, y) && !stream(x, y) && !water(x, y) && world->walk(x, y); };
 				auto best = 1e9;
 				for (auto y = y0; y < y0 + side; y++) {
 					for (auto x = x0; x < x0 + side; x++) {
-						if (ground(x, y) && at(closed, x, y) && (flood(x + 1, y) || flood(x - 1, y) || flood(x, y + 1) || flood(x, y - 1))) {
+						if (ground(x, y) && at(closed, x, y) && (opened(x + 1, y) || opened(x - 1, y) || opened(x, y + 1) || opened(x, y - 1))) {
 							const auto d = std::hypot(x - v.source.first, y - v.source.second);
 							if (d < best) {
 								best = d;
@@ -625,14 +625,14 @@ namespace {
 						}
 					}
 				}
-				out += before ? "by the flood : " + std::to_string(before->first) + " " + std::to_string(before->second) + "\n" : std::string{ "NO BLOCK BY THE FLOOD\n" };
+				out += before ? "by the arc : " + std::to_string(before->first) + " " + std::to_string(before->second) + "\n" : std::string{ "NO BLOCK BY THE ARC\n" };
 				out += within ? "inside : " + std::to_string(within->first) + " " + std::to_string(within->second) + "\n" : std::string{ "NO BLOCK INSIDE\n" };
 			}
 		}
 		return out;
 	}
 
-	int Volcanoes(const std::int64_t first, const std::int64_t last, const int jobs, const int half) {
+	int Rings(const std::int64_t first, const std::int64_t last, const int jobs, const int half) {
 		const auto root = std::string{ SAD_RESOURCES } + "/Worldgen";
 		auto shapesFile = std::ifstream{ root + "/shapes.txt" };
 		const auto shapes = worldgen::Shapes::Parse(shapesFile);
@@ -643,7 +643,7 @@ namespace {
 		for (auto j = 0; j < std::max(1, jobs); j++) {
 			threads.emplace_back([&] {
 				for (auto seed = next++; seed <= last; seed = next++) {
-					lines[static_cast<std::size_t>(seed - first)] = "world " + std::to_string(seed) + " : " + VolcanoOf(seed, shapes, templates, half);
+					lines[static_cast<std::size_t>(seed - first)] = "world " + std::to_string(seed) + " : " + RingsOf(seed, shapes, templates, half);
 				}
 			});
 		}
@@ -797,28 +797,24 @@ namespace {
 	}
 }
 
-// The packs laid (SAD_PACKS) : in "test" only when it names some (the base's tests not played with the packs.txt of a copy of the game ; those of
-// a pack name it : ctest sad_route_novalley...)
-static bool Packed(const std::string& mode) {
-	const auto* packs = std::getenv("SAD_PACKS");
-	return packs != nullptr && (mode != "test" || *packs != '\0');
+// The packs laid as the game lays them : those that come with it, then those of SAD_PACKS (none given : those that come with it alone, never
+// the packs.txt of a copy of the game ; ctest sad_route_novalley... name theirs)
+static void LayPacks() {
+	setenv("SAD_PACKS", "", 0);
+	auto errors = std::vector<std::string>{};
+	packs::Use(errors);
+	for (const auto& error : errors) {
+		std::fprintf(stderr, "%s\n", error.c_str());
+	}
 }
 
 int main(int argc, char** argv) {
 	const auto mode = std::string{ argc > 1 ? argv[1] : "" };
 	// (SAD_PACKS : their world, laid over the data as the game lays them : their biomes move the lands, the places ; from the folder of the game)
-	if ((Packed(mode)) || mode == "sites") {
-		auto errors = std::vector<std::string>{};
-		packs::Use(errors);
-		for (const auto& error : errors) {
-			std::fprintf(stderr, "%s\n", error.c_str());
-		}
-	}
+	LayPacks();
 	// (The rules of the Etudes, their pairs, the lands : their scripts, Data/World, from the folder of the game ; the packs laid first)
 	worldgen::UseScriptHooks();
-	if ((Packed(mode)) || mode == "sites") {
-		worldgen::UseBiomes("./Data/World/biomes.ini");
-	}
+	worldgen::UseBiomes("./Data/World/biomes.ini");
 	if ((mode == "check" || mode == "test") && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
 		return Checks(std::atoll(argv[2]), std::atoll(argv[3]), jobs, mode == "test");
@@ -829,12 +825,12 @@ int main(int argc, char** argv) {
 	if (mode == "peakmap" && argc >= 4) {
 		return PeakMap(std::atoll(argv[2]), argv[3], argc > 4 ? std::atoi(argv[4]) : 40);
 	}
-	if (mode == "volcano" && argc >= 3) {
-		return Volcanoes(std::atoll(argv[2]), std::atoll(argv[2]), 1, argc > 3 ? std::atoi(argv[3]) : 50);
+	if (mode == "ring" && argc >= 3) {
+		return Rings(std::atoll(argv[2]), std::atoll(argv[2]), 1, argc > 3 ? std::atoi(argv[3]) : 50);
 	}
-	if (mode == "volcanoes" && argc >= 4) {
+	if (mode == "rings" && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
-		return Volcanoes(std::atoll(argv[2]), std::atoll(argv[3]), jobs, 0);
+		return Rings(std::atoll(argv[2]), std::atoll(argv[3]), jobs, 0);
 	}
 	if (mode == "climbs" && argc >= 4) {
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));

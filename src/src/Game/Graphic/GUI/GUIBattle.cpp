@@ -226,7 +226,7 @@ void GUIBattle::renderDeck(ska::Renderer& renderer) const {
 		return;
 	}
 	if (!m_deckLoaded) {
-		m_deck.load("./Resources/Dungeon/arbre.png");
+		m_deck.load("./Resources/Battle/deck.png");
 		m_deckLoaded = true;
 		m_deckTime = m_time;
 	}
@@ -244,8 +244,8 @@ void GUIBattle::renderDeck(ska::Renderer& renderer) const {
 	const auto laid = [&](const int x, const int y) {
 		return x >= x0 && x < x1 && y >= y0 && y < y1 && std::abs(static_cast<float>(x) - mx) <= reach && std::abs(static_cast<float>(y) - my) <= reach && m_worldState->waterBlock(x, y);
 	};
-	// (The plank floor of the giant tree, its place in its chipset)
-	const auto clip = ska::Rectangle{ 6 * Size, 0, Size, Size };
+	// (A block of planks : tools/assets/deck.py)
+	const auto clip = ska::Rectangle{ 0, 0, Size, Size };
 	for (auto y = y0; y < y1; y++) {
 		for (auto x = x0; x < x1; x++) {
 			if (!laid(x, y)) {

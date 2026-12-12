@@ -2,14 +2,16 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 // The lands of the painted world, as data (Data/World/lands.miniska : KEYS, SEASONS, AROUND, SEA, HOME, LIKE, the traits FACTION, OPEN, PLACE,
 // OUTPOST, START ; read once at the start by who runs the scripts, World/Hooks/ScriptHooks : SetLandSetup ; without it, the base's four). Plain C++.
 //
 // The numbers : the lands 0 .. N - 1 (each a faction : the factions are the lands), then N the valley (and, of the dungeons, the tower), N + 1 the
-// Beyond, N + 2 the paper. The base's four : 0 the Pinceaux, 1 the Racines, 2 the Forges, 3 the Marees, 4 the valley, 5 the Beyond, 6 the paper.
+// Beyond, N + 2 the paper. (The numbers of the lands : Data/World/lands.miniska KEYS.)
 // The valley is a land of lands.miniska too (the base's "vallee", last in KEYS : FACTION false, OPEN, its seasons mixed : SEASONS -1), the one
 // land with no faction : its number stays N, after the factions ; a layout may have none (LandSetup::valley empty : N is then no block's).
 namespace borders {
@@ -80,14 +82,96 @@ namespace borders {
 		bool water() const { return season < 0; }
 	};
 
+	// A kind of peak (PEAK "<kind>" in the file of a land : Data/World/peaks/<kind>.ini, a pack adds its own ; "snow" built in : under its
+	// eternal snow, and a kind no pack in play brings ; SCRIPTING.md "The peaks") : its eternal snow or none (snow) ; a ring around its summit (ring : its radius, blocks ; 0 none ;
+	// less room than ring_least : none), a band that is a wall (ring_width blocks, its line waving ring_wave of its radius) ; a stream from its
+	// spring out of the ring to the band (stream : its length, blocks ; 0 none) that opens an arc of it (stream_opens : its half, blocks) while
+	// the region of the spring is in its season (stream_season, 0 .. 3 ; never that season of that region of itself : as a moat) ; a pit near
+	// the summit (pit : about the radius of its middle, a wall ; pit_rim : its rim walked on, wider ; pit_reach : how far from its middle a block
+	// of it may be) ; its script, Levels/peaks/<kind>.miniska (the action key facing its band or its pit : "offer <x> <y>", the block faced ;
+	// the cairn of its summit : "view" and "home", Levels/peak.miniska) ; its
+	// textures (texture_band, texture_opened, texture_stream, texture_bed : Resources paths, 2 x 2 blocks, seamless) and colours (colour_edge,
+	// colour_edge_light, colour_glow, colour_bank, colour_bank_light : "r g b")
+	struct PeakKind {
+		std::string name = "snow";
+		bool snow = true;
+		int radius = 0, least = 0, width = 5;
+		double wave = 0.1;
+		int stream = 0, opens = 4, season = 0;
+		double pit = 0., rim = 0.;
+		int pitReach = 7;
+		std::string script;
+		// (The band, the arc opened, the stream running, its bed dry)
+		std::array<std::string, 4> textures;
+		// (The edge of the band and the pit toward the ground, its light ; the glow along the band ; the banks of the stream, their light)
+		std::array<std::array<std::uint8_t, 3>, 5> colours{};
+		bool ring() const { return radius > 0; }
+	};
+
+	// A base faction (LIKE <number> in the file of a land : the content a land borrows ; Data/World/factions/<key>.ini, merged : the base's
+	// and each pack's own ; SCRIPTING.md "The factions") : its number (0 .. BaseLands - 1 ; BaseTower : the towers of the Beyond) ; the kind
+	// of its masterpiece (masterpiece : Data/Dungeons/<kind>.ini, Resources/Dungeon/<kind>.png) ; the abilities its two small dungeons give
+	// (small : two of Levels/abilities.miniska : cut, break, dig, light, glide, spirits, climb, rod) ; the styles of the rooms of its dungeons
+	// drawn at random (styles : six of corners, corridors, cave, partition, lake, colonnade) ; its key puzzles (key_small, key_big : by name,
+	// Levels/dungeon.miniska) ; the traps of its rooms (traps : what Levels/trap.miniska is told) ; its masterpiece gives the harness of the
+	// deep water (deep) ; the rank of its Carnet that gives the boat (boat : 0 none) ; its masterpiece a cave reached across a ford of the sea
+	// (cave : World/Dungeon/Ford) ; the plan of its Croquis (croquis : a row each, croquis_bridges, croquis_easels, croquis_pots,
+	// croquis_canvas, croquis_strokes : World/Dungeon/Croquis)
+	struct FactionKind {
+		std::string key;
+		int number = -1;
+		std::string masterpiece;
+		std::array<std::string, 2> small;
+		std::vector<std::string> styles;
+		std::string keySmall, keyBig;
+		int traps = 0;
+		bool deep = false;
+		int boat = 0;
+		bool cave = false;
+		std::vector<std::string> croquis;
+		std::string croquisBridges;
+		std::vector<std::pair<int, int>> croquisEasels;
+		std::vector<std::array<int, 3>> croquisPots;
+		std::pair<int, int> croquisCanvas{};
+		int croquisStrokes = 1;
+		// The look of its masterpiece (its kind) : the steps heard there ("wood", "stone"), the air of a cave heard, the fires heard (0 .. 1) ;
+		// the backdrop of its battles, each part as Data/Battle/backdrop.miniska gives it to game.clash ("sky", "land", "air" : their values)
+		std::string steps = "stone";
+		bool stony = false;
+		float fire = 0.F;
+		std::vector<std::pair<std::string, std::vector<std::string>>> backdrop;
+		// Each key of its file as written, in order (a key written again : a value more) : the keys above, and those the scripts read and the
+		// generator does not (its texts, its type, its tools...: Map.faction, SCRIPTING.md "The factions")
+		std::vector<std::pair<std::string, std::string>> values;
+	};
+	// The base factions in play, by number (none : no file of that number), read once from Data/World/factions as it is laid then
+	// (SetLandSetup reads them again, after the packs are laid)
+	const std::array<std::optional<FactionKind>, BaseTower + 1>& FactionKinds();
+	inline const FactionKind* FactionKindOf(const int number) {
+		const auto& kinds = FactionKinds();
+		return number >= 0 && number <= BaseTower && kinds[static_cast<std::size_t>(number)] ? &*kinds[static_cast<std::size_t>(number)] : nullptr;
+	}
+	// The base faction whose masterpiece is of that kind (ex : the kind of a dungeon, WorldState::dungeonKind), none : nullptr
+	inline const FactionKind* FactionOfKind(const std::string& kind) {
+		for (const auto& faction : FactionKinds()) {
+			if (faction && !kind.empty() && faction->masterpiece == kind) {
+				return &*faction;
+			}
+		}
+		return nullptr;
+	}
+	// Read again (what is wrong with them : an error each)
+	std::vector<std::string> ReadFactionKinds();
+
 	struct LandSetup {
+		// (None until the data is read : Data/World/lands.miniska, World/Hooks/ScriptHooks ReadLandSetup ; the lands are data, never C++)
 		// Their names in the data (the biomes of a land : Data/World/biomes.ini land=)
-		std::vector<std::string> keys = { "pinceaux", "racines", "forges", "marees" };
+		std::vector<std::string> keys;
 		// The season that opens the way into each (chunks::Season : 0 spring, 1 summer, 2 autumn, 3 winter ; two may share one)
-		std::vector<int> seasons = { 2, 0, 3, 1 };
+		std::vector<int> seasons;
 		// The lands around the valley, turning (a land between ray k and k + 1 : around[k] ; the neighbours meet at a crossing of both seasons, their Etude) ;
 		// each land once, here or an island of the layout (LayoutSetup::isles)
-		std::vector<int> around = { 1, 2, 0 };
+		std::vector<int> around;
 		// The lands of the rings past the first (borders::Plan::rings) or still to place there : those a save never placed in its ring nor as
 		// islands (a pack added since : the gathering of the save's lands, World/Hooks/ScriptHooks UsePlaced) ; none in a world fitted now
 		std::vector<int> outer;
@@ -95,11 +179,11 @@ namespace borders {
 		// is written of them kept, the rest blank (no place of theirs, no goal of the route ; a Blank island's place : WorldState::placeAt)
 		std::vector<int> blank;
 		// The land that may be mostly water (its share of land wanted lower, its bank wet where the summer dries it), -1 : none
-		int sea = 3;
-		// The land whose masterpiece stands in the valley (the Tree of the Racines : the dungeon of the start)
-		int home = 1;
-		// The base faction each land borrows what a pack does not give it (0 .. 3)
-		std::vector<int> like = { 0, 1, 2, 3 };
+		int sea = -1;
+		// The land whose masterpiece stands in the valley (the dungeon of the start), -1 : none
+		int home = -1;
+		// The base faction each land borrows what a pack does not give it (0 .. 3 : Data/World/factions)
+		std::vector<int> like;
 		// The place of each land of a faction (PLACE : "land", or "valley" : the brush and the boldness of the wild chromis of the valley there),
 		// what the old map of its outpost shows (OUTPOST : "smalls" its small dungeons, "ways" the stones of its ways out) ; none : the base's
 		std::vector<std::string> places;
@@ -107,8 +191,10 @@ namespace borders {
 		// The edge of each land of a faction (EDGE : "paper", its paper and its Etudes ; "moat", a band of water around it, "moat <kind>" a band
 		// of a kind of moat ; never both) ; none : an island's a moat, the others' the paper
 		std::vector<std::string> edges;
-		// The peak of each land of a faction (PEAK : "snow", under its eternal snow ; "volcano", ringed by its lava : Places::volcanoes) ; none : the snow
+		// The peak of each land of a faction (PEAK : "snow", under its eternal snow ; another kind, Data/World/peaks/<kind>.ini : PeakKind) ; none : the snow
 		std::vector<std::string> peaks;
+		// The kind of the peak of each land of a faction (its PEAK's), read by SetLandSetup
+		std::vector<PeakKind> peakKinds;
 		// The kind of the moat of each land of a faction (its EDGE's ; the paper, the water : the water's), read by SetLandSetup
 		std::vector<MoatKind> moats;
 		// The land with no faction, the valley (its key in KEYS, last ; "" : none) : walked with no tint (OPEN), its four seasons mixed, its
@@ -124,6 +210,8 @@ namespace borders {
 	const LandSetup& Lands();
 	// Checked (an error each ; none : set) ; a setup with errors is not set
 	std::vector<std::string> SetLandSetup(LandSetup setup);
+	// A kind of peak read from its file (Data/World/peaks/<name>.ini) ; what is wrong with it ("" : nothing)
+	std::pair<PeakKind, std::string> ParsePeakKind(const std::string& name);
 
 	inline int LandCount() { return static_cast<int>(Lands().keys.size()); }
 	inline const LayoutSetup& Layout() { return Lands().layout; }
@@ -187,10 +275,15 @@ namespace borders {
 		}
 		return k < Lands().edges.size() ? Lands().edges[k] : IsIsle(land) ? "moat" : "paper";
 	}
-	// The peak of a land ("snow", "volcano")
+	// The peak of a land ("snow", or a kind of a pack)
 	inline std::string PeakOf(const Land land) {
 		const auto k = static_cast<std::size_t>(land);
 		return IsLand(land) && k < Lands().peaks.size() ? Lands().peaks[k] : "snow";
+	}
+	inline const PeakKind& PeakKindOf(const Land land) {
+		static const auto snow = PeakKind{};
+		const auto k = static_cast<std::size_t>(land);
+		return IsLand(land) && k < Lands().peakKinds.size() ? Lands().peakKinds[k] : snow;
 	}
 	// The kind of the moat of a land ("water" ; "" : its edge is the paper)
 	inline std::string MoatKindOf(const Land land) {

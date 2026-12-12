@@ -6,6 +6,10 @@
 # map of its outpost shows ("smalls", "ways"), its edge ("paper" : its paper, its crossings, its Etudes with its neighbours ; "moat" : a band
 # of water around it, "moat <kind>" a band of a kind of moat, the way in by its season, no Etude ; never both ; EDGE left out, as its place
 # says : an island's its moat, a land of the ring's the paper)
+# Its place (when the layout leaves it out, Data/World/layout.miniska) : ORDER its place among the lands (their numbers), RING its place around
+# the valley, turning
+ORDER = 0
+RING = 2
 FACTION = true
 OPEN = false
 SEASON = 2

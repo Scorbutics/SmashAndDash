@@ -6,8 +6,8 @@
 #   test <first> <last>          check, exit 1 on a world that cannot be finished
 #   climbs <first> <last>        the fewest terraces climbed to each peak's summit (the dabs it takes)
 #   guardians <seed>             the guardians of the small dungeons : species, level fought
-#   volcano <seed> [half]        the volcano of a world : its ring of lava drawn, closed or leaking, a block before it to warp to
-#   volcanoes <first> <last>     the same for each world, exit 1 on a leak
+#   ring <seed> [half]           the rings of the peaks of a world (Data/World/peaks) : each band drawn, closed or leaking, a block before it to warp to
+#   rings <first> <last>         the same for each world, exit 1 on a leak
 #   sites <first> <last>         each small dungeon placed has its site in its region, planned as the game writes it (20 to 50 s a world)
 cd "$(dirname "$0")/.." || exit 2
 exec build/bin/sad_route_lab "$@"

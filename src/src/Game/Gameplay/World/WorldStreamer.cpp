@@ -183,11 +183,13 @@ chunks::Season WorldStreamer::regionSeason(const int rx, const int ry) const {
 	if (m_heights != nullptr && (natural == chunks::Season::Summer || natural == chunks::Season::Winter) && dungeon::CaveRegion(*m_heights, m_places, rx, ry)) {
 		natural = natural == chunks::Season::Summer ? chunks::Season::Spring : chunks::Season::Autumn;
 	}
-	// (The spring of a volcano : no spring, its stream floods its lava then, until a season is chosen there : as a moat)
-	if (natural == chunks::Season::Spring && m_heights != nullptr) {
-		for (const auto& v : m_places.volcanoes(*m_heights)) {
-			if (v.radius > 0 && worldgen::RegionOf(v.source.first, v.source.second) == worldgen::Cell2{ rx, ry }) {
-				natural = chunks::Season::Summer;
+	// (The spring of the stream of a ring : never the season of its stream, it opens the band then, until a season is chosen there : as a
+	// moat ; the next season)
+	if (m_heights != nullptr) {
+		for (const auto& r : m_places.rings(*m_heights)) {
+			if (r.radius > 0 && r.kind.stream > 0 && static_cast<int>(natural) == r.kind.season
+				&& worldgen::RegionOf(r.source.first, r.source.second) == worldgen::Cell2{ rx, ry }) {
+				natural = static_cast<chunks::Season>((r.kind.season + 1) % 4);
 			}
 		}
 	}
@@ -215,27 +217,33 @@ bool WorldStreamer::icedStair(const int x, const int y) const {
 	return found->second.count({ x, y }) > 0;
 }
 
-chunks::LavaKind WorldStreamer::lavaAt(const int x, const int y) const {
+chunks::RingKind WorldStreamer::ringAt(const int x, const int y, const dungeon::Places::Ring** which) const {
 	if (m_heights == nullptr || m_borders == nullptr) {
-		return chunks::LavaKind::None;
+		return chunks::RingKind::None;
 	}
 	const auto seed = m_heights->seed();
-	for (const auto& v : m_places.volcanoes(*m_heights)) {
-		if (const auto crater = dungeon::Places::CraterAt(v, x, y, seed); crater != 0) {
-			return crater == 1 ? chunks::LavaKind::Pool : chunks::LavaKind::Rim;
+	for (const auto& r : m_places.rings(*m_heights)) {
+		if (which != nullptr) {
+			*which = &r;
 		}
-		const auto lava = dungeon::Places::LavaAt(v, x, y, seed);
-		if (!lava && !dungeon::Places::StreamAt(v, x, y, seed)) {
+		if (const auto pit = dungeon::Places::PitAt(r, x, y, seed); pit != 0) {
+			return pit == 1 ? chunks::RingKind::Pit : chunks::RingKind::PitRim;
+		}
+		const auto band = dungeon::Places::BandAt(r, x, y, seed);
+		if (!band && !dungeon::Places::StreamAt(r, x, y, seed)) {
 			continue;
 		}
-		const auto source = worldgen::RegionOf(v.source.first, v.source.second);
-		const auto spring = regionSeason(source.first, source.second) == chunks::Season::Spring;
-		if (lava) {
-			return spring && dungeon::Places::FloodAt(v, x, y, seed) ? chunks::LavaKind::Crust : chunks::LavaKind::Molten;
+		const auto source = worldgen::RegionOf(r.source.first, r.source.second);
+		const auto running = r.kind.stream > 0 && static_cast<int>(regionSeason(source.first, source.second)) == r.kind.season;
+		if (band) {
+			return running && dungeon::Places::OpenAt(r, x, y, seed) ? chunks::RingKind::Opened : chunks::RingKind::Band;
 		}
-		return spring ? chunks::LavaKind::Stream : chunks::LavaKind::Bed;
+		return running ? chunks::RingKind::Stream : chunks::RingKind::Bed;
 	}
-	return chunks::LavaKind::None;
+	if (which != nullptr) {
+		*which = nullptr;
+	}
+	return chunks::RingKind::None;
 }
 
 bool WorldStreamer::openPool(const int x, const int y) const {

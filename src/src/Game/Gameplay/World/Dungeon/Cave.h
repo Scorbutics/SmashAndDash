@@ -5,9 +5,10 @@
 #include "Floors.h"
 #include "Ghosts.h"
 
-// The haunted cave (the Etude of the Forges and the Pinceaux : SCRIPTING.md "The Etudes") : three rooms of ghosts as floors of the dungeons
-// (dungeon::WriteFloor, the tiles of the cave "grotte"), crossed either way : the room of the Forges, its heart (three ghosts, the bigger one
-// its heart, Data/Roster/roles.miniska GhostHeart ; a stone of the crossing : its season painted again there), the room of the Pinceaux. What stands there is Levels/cave_room.miniska
+// The haunted cave (an Etude of a crossing between two lands, Data/World/etudes/cave.miniska : SCRIPTING.md "The Etudes") : three rooms of
+// ghosts as floors of the dungeons (dungeon::WriteFloor, its own tiles "hantee" : tools/assets/dungeon3d.sh), crossed either way : the room of
+// the higher land of the crossing, its heart (three ghosts, the bigger one its heart, Data/Roster/roles.miniska GhostHeart ; a stone of the
+// crossing : its season painted again there), the room of the lower land. What stands there is Levels/cave_room.miniska
 // and Levels/cave.miniska ; their ghosts move by World/Haunt ; its mouths Levels/cave_mouth.miniska.
 namespace dungeon {
 	// A room of ghosts (ghosts::Make of its seed : the same room the game plays) as a floor named "name" : its walls, its two doors (the middle
@@ -21,14 +22,14 @@ namespace dungeon {
 		std::string map;
 		int x = 0, y = 0;
 	};
-	// The rooms come in order from the mouth of the Forges : CaveRoom(k, 0) the room of the Forges, 1 its heart, 2 the room of the Pinceaux
+	// The rooms come in order from the mouth of the higher land : CaveRoom(k, 0) its room, 1 the heart, 2 the room of the lower land
 	std::string CaveRoom(int k, int n);
 	constexpr int CaveRooms = 3;
-	// The floors of the haunted cave of the crossing k (its seeds from "seed"), its chromis of "level" ; "forges", "pinceaux" : out of each
-	// mouth ; "tints" : of the crossing (its stone in the heart : Levels/crossing.miniska) ; "stroke" : the Carnet mark when crossed
-	std::vector<Floor> HauntedCave(int k, std::uint64_t seed, int level, const Mouth& forges, const Mouth& pinceaux, int tints, const std::string& stroke);
-	// Where a mouth leads (side 0 : the one of the Forges, into the bottom of its room ; 1 : the one of the Pinceaux, into the top of its
-	// room) : "<map>, <x>, <y>"
+	// The floors of the haunted cave of the crossing k (its seeds from "seed"), its chromis of "level" ; "high", "low" : out of the mouth of
+	// the higher land of the crossing and of the lower one ; "tints" : of the crossing (its stone in the heart : Levels/crossing.miniska) ; "stroke" : the Carnet mark when crossed
+	std::vector<Floor> HauntedCave(int k, std::uint64_t seed, int level, const Mouth& high, const Mouth& low, int tints, const std::string& stroke);
+	// Where a mouth leads (side 0 : the one of the higher land, into the bottom of its room ; 1 : the one of the lower land, into the top of
+	// its room) : "<map>, <x>, <y>"
 	std::string CaveEntry(int k, std::uint64_t seed, int side);
 	// The seeds of its rooms (ghost-lab : solved from both doors, of a fair length)
 	extern const std::vector<std::uint32_t> CaveRoomSeeds;

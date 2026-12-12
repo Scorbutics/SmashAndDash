@@ -1,5 +1,6 @@
 # Fake of the map for the headless script tests (it replaces the template of "bind:game.map") : every block is free
 # and has no property, unless the test says otherwise (walls, properties of the tiles).
+Factions = import "bind:test.factions"
 
 walls = [:]: int
 properties = [:]: int
@@ -302,6 +303,17 @@ end
 shownTitles = function() : string[] do
 	return titles
 end
+# The base factions (Data/World/factions, of the base and of the packs that come with the game : tests/fakes/test.factions.miniska, made by
+# tests/fakes/factions.py) : the values of a key, as the game
+faction = function(base: int, key: string) : string[] do
+	out = []: string
+	Factions.ENTRIES | (entry) do
+		if entry[0] == (base: string) && entry[1] == key
+			out = out + entry[2]
+		end
+	end
+	return out
+end
 # The kinds of the packs : a dungeon's theme (its landmark), the texts of a theme (Data/Dungeons/<theme>.ini)
 themeKeys = []: string
 themeValues = []: string
@@ -418,3 +430,5 @@ landTraits = function(land: int) : string[] do
 	end
 	return out + word
 end
+# The ring of a peak at a block (0 : none)
+ring = function(x: int, y: int) : int do return 0 end

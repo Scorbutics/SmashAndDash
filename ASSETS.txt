@@ -23,7 +23,6 @@ Menu/title/hero.png                         tool tools/assets/title3d.sh
 # --- Made by the tools of the repository ---
 Sprites/Charsets/0.png                      tool tools/assets/charsets3d.sh tools/render3d/scenes/hero.js
 Sprites/Charsets/1000.png                   tool tools/assets/charsets3d.sh tools/render3d/scenes/hero_surf.js
-Sprites/Charsets/1001.png                   tool tools/assets/dungeon3d.sh
 Sprites/Charsets/1002.png                   tool tools/assets/fishing3d.sh tools/render3d/scenes/hero_fish.js
 Sprites/Charsets/pnj[1-7].png               tool tools/assets/charsets3d.sh tools/render3d/scenes/people.js
 Sprites/Charsets/pnj101[0-3].png            tool tools/assets/charsets3d.sh tools/render3d/scenes/people.js
@@ -31,7 +30,7 @@ Sprites/Charsets/pnj1061.png                tool tools/assets/crack_sprite.py to
 Sprites/Charsets/pnj105[7-9].png            tool tools/assets/ghosts.py
 Sprites/Charsets/pnj106[2-9].png            tool tools/assets/abilities3d.sh tools/render3d/scenes/abilities.js
 Sprites/Charsets/pnj107[0-3].png            tool tools/assets/abilities3d.sh tools/render3d/scenes/abilities.js
-Sprites/Charsets/pnj970.png                 tool tools/assets/dam_cells.sh tools/render3d/scenes/dam.js
+Sprites/Charsets/pnj970.png                 tool tools/assets/dungeon3d.sh
 Sprites/Charsets/pnj*.png                   tool tools/assets/dungeon3d.sh tools/render3d/scenes/dungeon_tree.js
 Sprites/Fishing/bobber.png                  tool tools/assets/fishing3d.sh
 Sprites/Fight/1[5-9].png                    tool tools/assets/skill_sprites.py
@@ -43,7 +42,6 @@ Menu/landmarks/blanche.png                  tool tools/assets/landmark_stages.py
 Menu/landmarks/*_petit.png                  tool tools/assets/abilities3d.sh
 Menu/landmarks/glace.png                    tool tools/assets/abilities3d.sh
 Menu/landmarks/fleche*.png                  tool tools/assets/tower3d.sh
-Menu/landmarks/arbre.png                    tool tools/assets/dungeon3d.sh tools/render3d/scenes/landmark_tree.js
 Menu/landmarks/*.png                        tool tools/assets/abilities3d.sh tools/assets/dungeon3d.sh tools/render3d/scenes/landmarks.js
 Menu/storm_*.png                            tool tools/assets/storm.py
 Menu/roof_*.png                             tool tools/assets/tower3d.sh tools/render3d/scenes/roof_master.js
@@ -52,15 +50,11 @@ Menu/ink.png                                tool tools/assets/dungeon3d.sh
 Menu/default_theme/*.png                    tool tools/tilegen/ui.py tools/tilegen/ui_paper.py
 Resources/Dungeon/lac*                      tool tools/assets/lake3d.sh tools/render3d/scenes/lake.js
 Resources/Dungeon/**                        tool tools/assets/dungeon3d.sh tools/render3d/scenes/dungeon_tree.js
+Resources/Battle/deck.png                   tool tools/assets/deck.py tools/render3d/scenes/deck.js
 Resources/Etude/cave_*.png                  tool tools/assets/ghosts.py tools/render3d/scenes/cave.js
 Resources/Etude/lake_*.png                  tool tools/assets/lake3d.sh
-Resources/Etude/lava.png                    tool tools/assets/lava.py
-Resources/Etude/crust.png                   tool tools/assets/lava.py
-Resources/Etude/stream.png                  tool tools/assets/lava.py
-Resources/Etude/bed.png                     tool tools/assets/lava.py
-Resources/Etude/gallery_*.png               tool tools/render3d/scenes/gallery.js
-Resources/Etude/dam_wall.png                tool tools/assets/dam_cells.sh tools/render3d/scenes/dam.js
-Resources/Etude/*.png                       tool tools/render3d/scenes/kiln.js
+Resources/Etude/gallery_raft.png            tool tools/render3d/scenes/raft.js
+Resources/Etude/deck.png                    tool tools/render3d/scenes/deck.js
 Resources/Worldgen/painted/**               tool tools/worldgen/paint.sh tools/render3d/scenes/tiles.js
 Resources/Worldgen/masks.png                tool tools/worldgen/atlas.py
 Resources/Worldgen/*.png                    tool tools/worldgen/atlas.py

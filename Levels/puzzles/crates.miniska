@@ -1,0 +1,150 @@
+# The crates, the rules (pure ; the room : Levels/puzzles/play/crates.miniska). Three crates pushed onto three plates, inside the room (never
+# along its walls, where the player walks around them) ; all the plates loaded : solved. Drawn backwards : the crates on their plates, pulled
+# away, so its pushes put them back. A move : the block of a crate pushed + 10000 x the direction it is pushed (the facing of the player :
+# 0 down, 1 right, 2 up, 3 left).
+Dice = import "wd:Levels/puzzles/dice"
+
+Crates = 3
+# Where a crate can be (the blocks of the room)
+Left = 2
+Right = 14
+Top = 6
+Bottom = 9
+# Down, right, up, left
+DX = [0, 1, 0, -1]
+DY = [1, 0, -1, 0]
+# The key of the room (its cage stands there)
+Key = 8 + 100 * 4
+Pulls = 14
+
+inside = function(b: int) : bool do
+	return b % 100 >= Left && b % 100 <= Right && b / 100 >= Top && b / 100 <= Bottom
+end
+
+# A block the player can stand on (the room inside its walls, not the cage of the key)
+stands = function(b: int) : bool do
+	return b % 100 >= 1 && b % 100 <= 15 && b / 100 >= 2 && b / 100 <= 11 && b != Key
+end
+
+# The crates then the plates, blocks of the room ; and the pushes that solve it (the crate pushed, its direction : block + 10000 x d) : [crates
+# (3), plates (3), pushes...]
+drawn = function(seed: int) : int[] do
+	dice = Dice.from(seed)
+	while true do
+		plates = []: int
+		tries = 0
+		while plates.size() < Crates && tries < 200 do
+			tries = tries + 1
+			b = Left + Dice.roll(dice, Right - Left + 1) + 100 * (Top + Dice.roll(dice, Bottom - Top + 1))
+			apart = true
+			plates | (p) do
+				dx = p % 100 - b % 100
+				dy = p / 100 - b / 100
+				if dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1
+					apart = false
+				end
+			end
+			if apart
+				plates = plates + b
+			end
+		end
+		crates = []: int
+		plates | (p) do
+			crates = crates + p
+		end
+		pushes = []: int
+		for(n = 0
+		 n < Pulls * 4
+		 n = n + 1) do
+			k = Dice.roll(dice, Crates)
+			d = Dice.roll(dice, 4)
+			c = crates[k]
+			to = c - DX[d] - 100 * DY[d]
+			player = to - DX[d] - 100 * DY[d]
+			free = inside(to) && stands(player)
+			crates | (o) do
+				if o == to || o == player
+					free = false
+				end
+			end
+			if free && pushes.size() < Pulls
+				crates[k] = to
+				# (Pushed back : from "to", in the direction d)
+				pushes = [to + 10000 * d] + pushes
+			end
+		end
+		away = true
+		crates | (c) do
+			plates | (p) do
+				if c == p
+					away = false
+				end
+			end
+		end
+		if away && plates.size() == Crates
+			return crates + plates + pushes
+		end
+	end
+	return []: int
+end
+
+# The crates then the plates
+layout = function(seed: int) : int[] do
+	all = drawn(seed)
+	out = []: int
+	for(k = 0
+	 k < 2 * Crates
+	 k = k + 1) do
+		out = out + all[k]
+	end
+	return out
+end
+
+solution = function(seed: int) : int[] do
+	all = drawn(seed)
+	out = []: int
+	for(k = 2 * Crates
+	 k < all.size()
+	 k = k + 1) do
+		out = out + all[k]
+	end
+	return out
+end
+
+# Each push : a crate there, the block it goes to inside and free, the player behind it on a block they stand on
+check = function(seed: int, moves: int[]) : bool do
+	start = layout(seed)
+	crates = [start[0], start[1], start[2]]
+	plates = [start[3], start[4], start[5]]
+	ok = true
+	moves | (m) do
+		b = m % 10000
+		d = m / 10000
+		to = b + DX[d] + 100 * DY[d]
+		player = b - DX[d] - 100 * DY[d]
+		which = 0 - 1
+		blocked = inside(to) == false || stands(player) == false
+		crates | (c, k) do
+			if c == b
+				which = k
+			end
+			if c == to || c == player
+				blocked = true
+			end
+		end
+		if which < 0 || blocked
+			ok = false
+		else
+			crates[which] = to
+		end
+	end
+	loaded = 0
+	plates | (p) do
+		crates | (c) do
+			if c == p
+				loaded = loaded + 1
+			end
+		end
+	end
+	return ok && loaded == Crates
+end

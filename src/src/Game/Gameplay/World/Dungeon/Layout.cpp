@@ -356,9 +356,9 @@ std::string dungeon::HelperOf(const std::string& obstacle) {
 	return found != Types.end() ? found->second : obstacle;
 }
 
-const char* dungeon::KindOf(const int faction) {
-	static constexpr const char* Kinds[Factions] = { "atelier", "arbre", "forge", "grotte", "fleche" };
-	return Kinds[faction];
+std::string dungeon::KindOf(const int faction) {
+	const auto* kind = borders::FactionKindOf(faction);
+	return kind != nullptr ? kind->masterpiece : std::string{};
 }
 
 int dungeon::FactionOf(const int rx, const int ry) {
@@ -553,9 +553,8 @@ int dungeon::LandOfKind(const std::string& kind, const Landmark& landmark) {
 	if (landmark.land >= 0) {
 		return landmark.land;
 	}
-	constexpr const char* Kinds[] = { "atelier", "arbre", "forge", "grotte" };
 	for (auto k = 0; k < borders::BaseLands; k++) {
-		if (kind == Kinds[k]) {
+		if (!kind.empty() && kind == KindOf(k)) {
 			return k;
 		}
 	}

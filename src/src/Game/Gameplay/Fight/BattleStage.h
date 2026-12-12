@@ -159,9 +159,9 @@ struct TurnEffect {
 };
 
 // The land far away behind a clash : two ranges (Hills .. Sea), or walls up to the top of the screen (Cave .. Workshop)
-enum class FarLand { None, Hills, Forest, Peaks, Dunes, Sea, Cave, Room, Hollow, Forge, Workshop };
+enum class FarLand { None, Hills, Forest, Peaks, Dunes, Sea, Cave, Room, Hollow, Furnace, Workshop };
 // Their names in the scripts (Clash.land), in that order
-inline constexpr std::array<const char*, 11> FarLandNames = { "", "hills", "forest", "peaks", "dunes", "sea", "cave", "room", "hollow", "forge", "workshop" };
+inline constexpr std::array<const char*, 11> FarLandNames = { "", "hills", "forest", "peaks", "dunes", "sea", "cave", "room", "hollow", "furnace", "workshop" };
 
 // What is behind the battleground of a turn, as its script asks it (Data/Battle/backdrop.miniska : the place, the season) ;
 // the colours "#rrggbb" or "#rrggbbaa"

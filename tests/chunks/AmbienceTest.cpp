@@ -68,17 +68,27 @@ TEST_CASE("[Ambience] a lit brazier is heard near it only") {
 	CHECK(Gains(around)[Fire] == 0.F);
 }
 
-TEST_CASE("[Ambience] the dungeons : the air of the caves, the fires of the forge, nothing of the outdoors") {
+TEST_CASE("[Ambience] the dungeons : the air of the caves, the fires, as their factions say (Data/World/factions), nothing of the outdoors") {
 	auto around = Around{};
-	around.dungeon = "grotte";
+	around.dungeon = "glace";
 	auto gains = Gains(around);
 	CHECK(gains[Cave] > 0.F);
 	CHECK(gains[Wind] == 0.F);
 	CHECK(gains[Birds] == 0.F);
-	around.dungeon = "forge";
-	CHECK(Gains(around)[Fire] > 0.F);
-	around.dungeon = "arbre";
+	auto some = 0;
+	for (const auto& faction : borders::FactionKinds()) {
+		if (!faction) {
+			continue;
+		}
+		some++;
+		around.dungeon = faction->masterpiece;
+		CHECK((Gains(around)[Cave] > 0.F) == faction->stony);
+		CHECK(Gains(around)[Fire] == faction->fire);
+	}
+	CHECK(some > 0);
+	around.dungeon = "nobody";
 	CHECK(Gains(around)[Cave] == 0.F);
+	CHECK(Gains(around)[Fire] == 0.F);
 }
 
 TEST_CASE("[Ambience] the music of the place outdoors") {

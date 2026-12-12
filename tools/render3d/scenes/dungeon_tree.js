@@ -1,15 +1,35 @@
 // The inside of the giant tree (World/Dungeon/Floors.h) : its tiles (48 px a block, in the order of dungeon::Tile) and what
 // stands in its rooms (72 px, the feet on the row 64 : the characters of Levels/dungeon.miniska). tools/assets/dungeon3d.sh
-// packs them into Resources/Dungeon and Sprites/Charsets/pnj91*.png
+// packs them into Resources/Dungeon and Sprites/Charsets/pnj91*.png. A kind of a pack : its own scene, packs/<pack>/tools/render3d/scenes/dungeon_<kind>.js,
+// which gives its theme to buildDungeon (its tiles, and the characters its theme adds : more)
 import { MATERIALS as M } from "./tones.js";
 
-// The themes (--option theme=<kind>) : the floor, the walls, their shade, the pattern of the ground
-const THEMES = { arbre: ["#c08a50", "#6e4a30", "#4a3226", "planks", "#7d563a"], forge: ["#6a5c58", "#8a3c2c", "#33262a", "bricks", "#a34a30"], grotte: ["#8fb0b8", "#4a7a96", "#24405a", "cobbles", "#5c8ea6"], atelier: ["#e6dabc", "#a39880", "#5a5348", "planks", "#b8ad94"], fleche: ["#6478b4", "#2c3878", "#18205c", "cobbles", "#44549c"] };
+// A theme : colors (the floor, the walls, their shade, the pattern of the ground, the ribs), water (its deep, its light), knot (d) : the mark
+// of a place, shroom (d) : what lies in the rooms (none : the plain wood's), more (d) : the characters it adds (d.envoy). d : the helpers
+// (group, box, ball, disc, the groups knot and shroom). The plain wood : the pictures of the characters of the rooms
+export const WOOD_THEME = { colors: ["#c08a50", "#6e4a30", "#4a3226", "planks", "#7d563a"], water: ["#d89a28", "#f0c860"] };
+// The themes of the base's kinds (--option theme=<kind>)
+const THEMES = {
+	wood: WOOD_THEME,
+	atelier: { colors: ["#e6dabc", "#a39880", "#5a5348", "planks", "#b8ad94"], water: ["#5a4a7a", "#9a86c0"],
+		knot: ({ disc }) => { disc(0, 0, 0.17, "#d8705a"); disc(0.22, 0.12, 0.07, "#d8705a"); disc(-0.2, 0.18, 0.06, "#d8705a"); disc(0.08, -0.22, 0.09, "#6a9cd0"); disc(-0.26, -0.12, 0.04, "#e0b840"); },
+		shroom: ({ shroom, box, ball }) => ["#d8423a", "#4fa4e8", "#f0c830"].forEach((c, k) => { const x = (k - 1) * 0.27, z = k === 1 ? 0.2 : 0; box(shroom, x, 0.18, z, 0.26, 0.36, 0.24, "#d8d0bc", 0.35); ball(shroom, x, 0.38, z, 0.13, 0.06, 0.12, c, { flat: true }); }) },
+	fleche: { colors: ["#6478b4", "#2c3878", "#18205c", "cobbles", "#44549c"], water: ["#1c2464", "#f4ecb4"],
+		knot: ({ THREE, S, knot }) => [-0.24, -0.12, 0, 0.12, 0.24].forEach((x, k) => { const m = S.part(new THREE.PlaneGeometry(0.05, 0.5), k === 4 ? "#f4ecb4" : "#5a5c78", { flat: true }); m.rotation.x = -Math.PI / 2; m.rotation.z = (k - 2) * 0.06; m.position.set(x, 0.01, 0); m.userData.noInk = true; knot.add(m); }),
+		shroom: ({ shroom, box, ball }) => { box(shroom, 0, 0.06, 0.04, 0.5, 0.12, 0.4, "#2c2e48", 0.2); for (let k = 0; k < 4; k++) ball(shroom, 0, 0.2 + k * 0.12, 0.04, 0.2 - k * 0.02, 0.06, 0.18, k % 2 ? "#c08a50" : "#8a5a32"); ball(shroom, 0, 0.74, 0.04, 0.14, 0.14, 0.14, "#f4ecb4"); } },
+	hantee: { colors: ["#a49cb0", "#5e5470", "#2e283c", "cobbles", "#7a6e8c"], water: ["#2c2840", "#a89cc8"],
+		knot: ({ disc }) => { disc(-0.08, 0.04, 0.22, "#8a809c"); disc(0.18, -0.06, 0.12, "#8a809c"); disc(0.02, -0.2, 0.05, "#d6d0e4", 0.02); },
+		shroom: ({ shroom, box }) => { for (let k = 0; k < 5; k++) { const b = box(shroom, (k % 3 - 1) * 0.17, 0.22 + (k % 2) * 0.08, 0.06 + Math.floor(k / 3) * 0.12, 0.1, 0.46, 0.1, k % 2 ? "#c8c0dc" : "#e8e4f4", 0.45); b.rotation.z = (k % 3 - 1) * -0.4; } } },
+};
 let WOOD = "#c08a50", BARK = "#6e4a30", DARK = "#4a3226", RIB = "#7d563a", GROUND = "planks";
 const LEAF = "#86c22c", GOLD = "#f0c830", RED = "#d8423a", BLUE = "#4fa4e8";
 
 export function build(THREE, S, options = {}) {
-	[WOOD, BARK, DARK, GROUND, RIB] = THEMES[options.theme ?? "arbre"];
+	return buildDungeon(THREE, S, options, THEMES[options.theme ?? "wood"]);
+}
+
+export function buildDungeon(THREE, S, options, theme) {
+	[WOOD, BARK, DARK, GROUND, RIB] = theme.colors;
 	const root = new THREE.Group();
 	const groups = {};
 	const group = (name) => { const g = new THREE.Group(); groups[name] = g; root.add(g); return g; };
@@ -21,13 +41,11 @@ export function build(THREE, S, options = {}) {
 
 	// The ground tiles
 	plane(group("floor"), WOOD, planks);
-	const knot = group("knot"); plane(knot, WOOD, planks); 
+	const knot = group("knot"); const d = { THREE, S, group, box, ball, knot }; plane(knot, WOOD, planks); 
 	// (The mark of a place : a knot of the wood, a grate, a puddle, a splash of paint)
 	{ const disc = (x, z, r, color, y = 0.01) => { const m = S.part(new THREE.CircleGeometry(r, 20), color, { flat: true }); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.userData.noInk = true; knot.add(m); };
-	if (options.theme === "forge") for (let k = -2; k <= 2; k++) { const m = S.part(new THREE.PlaneGeometry(0.07, 0.6), "#3c302c", { flat: true }); m.rotation.x = -Math.PI / 2; m.position.set(k * 0.14, 0.01, 0); m.userData.noInk = true; knot.add(m); }
-	else if (options.theme === "grotte") { disc(-0.06, 0.02, 0.26, "#6aa4c0"); disc(0.17, -0.04, 0.17, "#6aa4c0"); disc(-0.12, -0.04, 0.07, "#b4dcea", 0.02); }
-	else if (options.theme === "atelier") { disc(0, 0, 0.17, "#d8705a"); disc(0.22, 0.12, 0.07, "#d8705a"); disc(-0.2, 0.18, 0.06, "#d8705a"); disc(0.08, -0.22, 0.09, "#6a9cd0"); disc(-0.26, -0.12, 0.04, "#e0b840"); }
-	else if (options.theme === "fleche") [-0.24, -0.12, 0, 0.12, 0.24].forEach((x, k) => { const m = S.part(new THREE.PlaneGeometry(0.05, 0.5), k === 4 ? "#f4ecb4" : "#5a5c78", { flat: true }); m.rotation.x = -Math.PI / 2; m.rotation.z = (k - 2) * 0.06; m.position.set(x, 0.01, 0); m.userData.noInk = true; knot.add(m); });
+	d.disc = disc;
+	if (theme.knot) theme.knot(d);
 	else for (const r of [0.1, 0.2, 0.3]) ring(knot, r, "#96683a"); }
 	plane(group("walltop"), DARK, { pattern: "dirt", period: 1, patches: false });
 	// The face of a wall : bark, in ribs
@@ -38,7 +56,7 @@ export function build(THREE, S, options = {}) {
 		const line = (x, z, w, d) => { const m = S.part(new THREE.PlaneGeometry(w, d), "#241813", { flat: true }); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.01, z); m.userData.noInk = true; g.add(m); };
 		if (k & 1) line(0, -0.45, 1, 0.1); if (k & 2) line(0.46, 0, 0.08, 1); if (k & 4) line(-0.46, 0, 0.08, 1); }
 	// The water of the place (the sap, the molten metal, the tide, the ink) and its banks : Tile::Water
-	const [DEEP, LIGHT] = { arbre: ["#d89a28", "#f0c860"], forge: ["#e0561e", "#f8b040"], grotte: ["#2f7fc0", "#8fd0ec"], atelier: ["#5a4a7a", "#9a86c0"], fleche: ["#1c2464", "#f4ecb4"] }[options.theme ?? "arbre"];
+	const [DEEP, LIGHT] = theme.water;
 	for (let k = 0; k < 16; k++) { const g = group(`water${k}`); plane(g, DEEP, { flat: true });
 		const flat = (x, y, z, w, d, color) => { const m = S.part(new THREE.PlaneGeometry(w, d), color, { flat: true }); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.userData.noInk = true; g.add(m); };
 		for (const [x, z, w] of [[-0.22, -0.2, 0.3], [0.2, 0.08, 0.36], [-0.12, 0.3, 0.22]]) flat(x, 0.01, z, w, 0.05, LIGHT);
@@ -55,10 +73,8 @@ export function build(THREE, S, options = {}) {
 	const spring = group("spring"); ball(spring, 0, 0.1, 0.02, 0.46, 0.2, 0.36, "#b8b0a0", { facets: true }); ball(spring, 0, 0.26, 0.02, 0.34, 0.06, 0.24, BLUE);
 	// What lies in the rooms : mushrooms, an anvil, a coral, pots of paint
 	const shroom = group("mushroom");
-	if (options.theme === "forge") { box(shroom, 0, 0.14, 0.06, 0.34, 0.28, 0.24, "#4a4650", 0.2); box(shroom, 0, 0.4, 0.06, 0.8, 0.24, 0.3, "#5a6470", 0.25); box(shroom, 0.2, 0.55, 0.08, 0.2, 0.08, 0.2, "#e88a30", 0.3, { flat: true }); }
-	else if (options.theme === "grotte") for (let k = 0; k < 6; k++) { const b = box(shroom, (k % 3 - 1) * 0.16, 0.26 + (k % 2) * 0.1, 0.05 + Math.floor(k / 3) * 0.1, 0.12, 0.56, 0.12, k % 2 ? "#e87a8a" : "#f0a0a0", 0.45); b.rotation.z = (k % 3 - 1) * -0.45 + (k > 2 ? 0.2 : -0.1); }
-	else if (options.theme === "atelier") ["#d8423a", "#4fa4e8", "#f0c830"].forEach((c, k) => { const x = (k - 1) * 0.27, z = k === 1 ? 0.2 : 0; box(shroom, x, 0.18, z, 0.26, 0.36, 0.24, "#d8d0bc", 0.35); ball(shroom, x, 0.38, z, 0.13, 0.06, 0.12, c, { flat: true }); });
-	else if (options.theme === "fleche") { box(shroom, 0, 0.06, 0.04, 0.5, 0.12, 0.4, "#2c2e48", 0.2); for (let k = 0; k < 4; k++) ball(shroom, 0, 0.2 + k * 0.12, 0.04, 0.2 - k * 0.02, 0.06, 0.18, k % 2 ? "#c08a50" : "#8a5a32"); ball(shroom, 0, 0.74, 0.04, 0.14, 0.14, 0.14, "#f4ecb4"); }
+	d.shroom = shroom;
+	if (theme.shroom) theme.shroom(d);
 	else { box(shroom, 0, 0.18, 0.1, 0.2, 0.36, 0.18, "#f0e6d0", 0.45); ball(shroom, 0, 0.42, 0.08, 0.34, 0.2, 0.26, RED);
 	for (const x of [-0.14, 0.02, 0.18]) ball(shroom, x, 0.54, 0.16 - Math.abs(x) * 0.4, 0.05, 0.04, 0.05, "#fff6e8"); }
 
@@ -118,14 +134,15 @@ export function build(THREE, S, options = {}) {
 	// A fossil (the dry beds : Levels/fossil.miniska) : a spiral shell in a slab
 	const fossil = group("pnj929"); ball(fossil, 0, 0.36, 0, 0.42, 0.4, 0.16, "#8e7a60", { facets: true });
 	for (let k = 0; k < 90; k++) { const a = k * 0.16, r = 0.02 + k * 0.0027, w = 0.016 + k * 0.0004; ball(fossil, Math.cos(a) * r, 0.5 + Math.sin(a) * r, 0.2, w, w, 0.02, "#f8ecc8", { flat: true }); }
-	// The envoys of the factions (Levels/faction.miniska) : a hooded robe, a banner
-	["#8a5ab8", "#4e8f1c", "#c8542c", "#3a78b8"].forEach((color, k) => {
-		const g = group(`pnj${930 + k}`);
+	// The envoys of the factions (Levels/faction.miniska) : a hooded robe, a banner ; the base's (pnj930), a pack's in its theme (more : d.envoy)
+	d.envoy = (name, color) => {
+		const g = group(name);
 		const robe = S.part(new THREE.ConeGeometry(0.34, 0.8, 10), color); robe.position.set(-0.06, 0.4, -0.05); robe.scale.z = 0.45; g.add(robe);
 		ball(g, -0.06, 0.86, 0, 0.27, 0.27, 0.16, color); ball(g, -0.06, 0.94, 0.14, 0.17, 0.16, 0.05, "#f2c8a0", { flat: true });
 		for (const s of [-1, 1]) ball(g, -0.06 + s * 0.07, 0.97, 0.2, 0.025, 0.04, 0.02, "#241c18", { flat: true });
-		box(g, 0.36, 0.7, 0, 0.06, 1.4, 0.06, BARK, 0.3); box(g, 0.2, 1.18, 0.03, 0.34, 0.4, 0.04, "#f2e2bc", 0.1); ball(g, 0.2, 1.18, 0.08, 0.1, 0.12, 0.02, color, { flat: true });
-	});
+		box(g, 0.36, 0.7, 0, 0.06, 1.4, 0.06, "#6e4a30", 0.3); box(g, 0.2, 1.18, 0.03, 0.34, 0.4, 0.04, "#f2e2bc", 0.1); ball(g, 0.2, 1.18, 0.08, 0.1, 0.12, 0.02, color, { flat: true });
+	};
+	d.envoy("pnj930", "#8a5ab8");
 	// The other obstacles : a rock (Combat), a slide of sand (Sol), a machine (Electrique), a mist (Psy)
 	const rock = group("pnj934"); ball(rock, 0, 0.42, 0, 0.5, 0.48, 0.36, "#9a9488", { facets: true }); ball(rock, 0.26, 0.16, 0.16, 0.22, 0.18, 0.16, "#82796c", { facets: true });
 	const sand = group("pnj935"); for (let k = 0; k < 4; k++) ball(sand, (k - 1.5) * 0.24, 0.14 + (k % 2) * 0.16, 0, 0.36, 0.26, 0.28, k % 2 ? "#e2c286" : "#cfa868");
@@ -170,7 +187,7 @@ export function build(THREE, S, options = {}) {
 	const pool = group("pnj967"); ball(pool, 0, 0.02, 0, 0.5, 0.1, 0.4, "#2f7fc0", { flat: true }); for (const [x, z] of [[-0.16, -0.1], [0.18, 0.04], [-0.06, 0.18]]) ball(pool, x, 0.1, z, 0.14, 0.03, 0.04, "#8fd0ec", { flat: true });
 	const beached = group("pnj968"); box(beached, 0, 0.26, 0, 1, 0.42, 0.42, "#8a6a48", 0.45, { pattern: "planks", scale: 2, steps: 3 }); ball(beached, 0.5, 0.26, 0.02, 0.08, 0.2, 0.2, "#d8a868", { flat: true }); box(beached, -0.1, 0.5, 0.1, 0.12, 0.22, 0.12, "#6e4a30", 0.4);
 	const shellrock = group("pnj969"); ball(shellrock, 0, 0.36, 0, 0.5, 0.44, 0.36, "#6a8a94", { facets: true }); for (const [x, y] of [[-0.2, 0.3], [0.18, 0.46], [0.04, 0.18]]) ball(shellrock, x, y, 0.32, 0.09, 0.07, 0.05, "#f2c8b8");
-	// The handwheel of a sluice (Levels/dam.miniska : the dam, in the wood of its wall, tools/render3d/scenes/dam.js) : a post on its foot, a
+	// The handwheel of a sluice (the tides ; a pack's dam turns it too) : a post on its foot, a
 	// wheel of wood bound with iron, its spokes, a handle
 	const valve = group("pnj970");
 	{ const WOOD = "#b87a4c", DARKW = "#7c5a3a", IRON = "#4a4640";
@@ -237,14 +254,10 @@ export function build(THREE, S, options = {}) {
 	for (const on of [0, 1]) { const g = group(`pnj${1049 + on}`); box(g, 0, 0.07, 0, 0.8, 0.14, 0.6, "#6a4630", 0.3); for (const s of [-1, 1]) box(g, s * 0.34, 0.05, 0, 0.1, 0.16, 0.66, "#3a2c28", 0.3); box(g, 0, 0.5, 0, 0.36, 0.72, 0.32, on ? "#d89c60" : "#a8703f", 0.24); for (const y of [0.3, 0.7]) box(g, 0, y, 0, 0.44, 0.08, 0.38, "#e0a860", 0.2); ball(g, 0, 0.94, 0, 0.17, 0.16, 0.15, on ? "#fff2a8" : "#5c6488"); }
 	for (const on of [0, 1]) { const g = group(`pnj${1051 + on}`); box(g, 0, 0.06, 0, 0.74, 0.14, 0.54, "#3e4260", 0.2); box(g, 0, 0.46, 0, 0.5, 0.84, 0.4, on ? "#6a78ac" : "#565b80", 0.14); box(g, 0.02, 0.5, 0.21, 0.06, 0.4, 0.02, on ? "#fff2a8" : "#8f9cd0", 0.1, { flat: true }); ball(g, 0, 0.96, 0, 0.15, 0.13, 0.13, on ? "#fff2a8" : "#5c6488"); }
 	{ const g = group("slab1"); box(g, 0, 0.03, 0, 0.88, 0.05, 0.86, "#7fb8c8", 0.12); box(g, 0, 0.06, 0, 0.72, 0.02, 0.7, "#a8dce4", 0.12, { flat: true }); box(g, -0.12, 0.075, 0.02, 0.1, 0.01, 0.46, "#dff6f8", 0.2, { flat: true }); }
+	// The plate of the crates (Levels/puzzles/play/crates.miniska) : a square of worn stone where a crate goes, a groove around it
+	{ const g = group("slab2"); box(g, 0, 0.02, 0, 0.86, 0.04, 0.86, "#8a7a64", 0.12); box(g, 0, 0.045, 0, 0.66, 0.02, 0.66, "#b4a284", 0.12, { flat: true }); box(g, 0, 0.058, 0, 0.3, 0.01, 0.3, "#d8c8a4", 0.2, { flat: true }); }
 	for (const on of [0, 1]) { const g = group(`pnj${1054 + on}`); box(g, 0, 0.08, 0, 0.5, 0.16, 0.4, "#2c2e48", 0.2); box(g, 0, 0.34, 0, 0.12, 0.4, 0.12, "#565b80", 0.3); ball(g, 0, 0.74, 0, 0.28, 0.32, 0.24, on ? "#fff2a8" : "#5c6488"); for (const s of [-1, 1]) { const f = box(g, s * 0.2, 0.5, 0, 0.06, 0.3, 0.06, "#e0a860", 0.4); f.rotation.z = s * 0.5; } if (on) ball(g, 0, 0.74, 0.19, 0.14, 0.17, 0.06, "#ffffff", { flat: true }); }
 	{ const g = group("pnj1056"); box(g, 0, 0.1, 0, 0.7, 0.2, 0.54, "#2c2e48", 0.2); for (let k = 0; k < 4; k++) ball(g, 0, 0.3 + k * 0.15, 0, 0.18 + k * 0.03, 0.08, 0.16 + k * 0.02, k % 2 ? "#a8dce4" : "#5fa08c"); ball(g, 0, 0.98, 0, 0.2, 0.18, 0.18, "#fff2a8"); }
-	// The round boat of the Marees (tools/assets/dungeon3d.sh) : whole, its front half
-	for (const front of [0, 1]) {
-		const boat = group(`boat${front}`);
-		if (!front) { ball(boat, 0, 0.3, 0, 0.6, 0.34, 0.44, "#6e4a30"); ball(boat, 0, 0.5, 0, 0.5, 0.1, 0.34, "#3a281c", { flat: true }); }
-		else { for (let k = 0; k <= 12; k++) { const a = Math.PI * k / 12; box(boat, Math.cos(a) * 0.54, 0.34, Math.sin(a) * 0.36, 0.2, 0.36, 0.14, k % 2 ? "#8a5c38" : "#a06c42", 0.35); } for (let k = 0; k <= 12; k++) { const a = Math.PI * k / 12; ball(boat, Math.cos(a) * 0.58, 0.54, Math.sin(a) * 0.4, 0.11, 0.07, 0.09, "#4fa4e8"); } }
-	}
 	// The traps, by theme (the workshop, the tree, the forge, the cave), their states : asleep, about to spring, out ; and the ones that glide
 	for (let k = 0; k < 3; k++) {
 		// The ink : a blot, it bubbles, a spike of it
@@ -263,6 +276,9 @@ export function build(THREE, S, options = {}) {
 	const bubble = group("trap7_2"); ball(bubble, 0, 0.44, 0, 0.36, 0.36, 0.32, "#4fa4e8"); ball(bubble, -0.12, 0.58, 0.28, 0.1, 0.08, 0.04, "#e8f6fc", { flat: true }); ball(bubble, 0.14, 0.3, 0.28, 0.05, 0.05, 0.03, "#b8e0f6", { flat: true });
 	const hollow = group("pnj920"); ball(hollow, 0, 0.5, -0.05, 0.62, 0.72, 0.36, BARK, { facets: true }); ball(hollow, 0, 0.34, 0.26, 0.26, 0.36, 0.1, "#1c1412", { flat: true }); ball(hollow, 0, 1.06, -0.1, 0.66, 0.34, 0.36, LEAF, { facets: true });
 	hollow.scale.setScalar(0.82);
+	// (A theme's own characters : with a theme, only they are drawn)
+	const own = new Set(Object.keys(groups));
+	if (theme.more) theme.more(d);
 	S.ink(root);
 
 	const views = [];
@@ -275,6 +291,6 @@ export function build(THREE, S, options = {}) {
 	tile("tile_log", "log", { target: [0, -0.1] });
 	for (const name of ["up", "down", "mat"]) tile(`tile_${name}`, name);
 	for (const name of ["spring", "mushroom"]) tile(`tile_${name}`, name, { target: [0, -0.12] });
-	for (const name of Object.keys(groups).filter((n) => n.startsWith("pnj") || n.startsWith("trap") || n.startsWith("pit") || n.startsWith("slab") || n.startsWith("boat"))) views.push({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 });
+	for (const name of Object.keys(groups).filter((n) => (options.theme ? !own.has(n) : n.startsWith("pnj") || n.startsWith("trap") || n.startsWith("pit") || n.startsWith("slab")))) views.push({ name, part: name, size: [72, 72], tile: 48, oblique: 0.8, supersample: 4, target: [0, -28 / 48 + 0.12], ink: 1.2, brush: 1 });
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
 }

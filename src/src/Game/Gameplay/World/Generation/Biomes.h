@@ -81,6 +81,9 @@ namespace worldgen {
 		// The capital of a land (city=<name> : the script Data/World/cities/<name>.miniska plans it, City.h) : the village of its land nearest the middle of the land whose biome has
 		// city= is that city ; empty : none
 		std::string city;
+		// Its villages (but the first) stepped towns (town=<name> : the script Data/World/cities/<name>.miniska plans each as a small city, City.h ;
+		// a plan that fails : a village of village=) ; empty : none
+		std::string town;
 		// The plan of its villages : the script Data/World/villages/<village>.miniska (SCRIPTING.md "The villages")
 		std::string village = "grown";
 	};

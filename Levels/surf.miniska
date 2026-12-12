@@ -15,8 +15,7 @@ Water = 1
 # tools/assets/charsets3d.sh hero (tools/render3d/scenes/hero.js, hero_surf.js)
 HeroSprite = 0
 SurfSprite = 1000
-# In the round boat of the Marees (tools/assets/dungeon3d.sh), its speed (percents)
-BoatSprite = 1001
+# In the boat of the faction whose favour is the boats (its boat_sprite=, Data/World/factions), its speed (percents)
 BoatPace = 160
 # What the guardian of a cave gives (Levels/material.miniska)
 Harness = 17
@@ -66,9 +65,23 @@ carrier = function() : bool do
 	return false
 end
 
-# The boats of the Marees (of a land like them), for their companions (Levels/faction.miniska)
+# The base faction whose envoys lend their boats (favour=boats, Data/World/factions), -1 : none
+boatsOf = function() : int do
+	found = -1
+	Land.bases() | (base, k) do
+		if Land.said(base, "favour") == "boats"
+			found = base
+		end
+	end
+	return found
+end
+
+# Its boats, for its companions (a land like it at its favour_rank : Levels/faction.miniska)
 ferry = function() : bool do
-	return Land.ranked(3, 2)
+	if boatsOf() < 0
+		return false
+	end
+	return Land.ranked(boatsOf(), Land.saidNumber(boatsOf(), "favour_rank"))
 end
 
 harness = function() : bool do
@@ -89,7 +102,7 @@ dress = function(player: int, surfing: bool) do
 	if surfing
 		Character.setLayer(player, 0)
 		if ferry()
-			Character.setSprite(player, BoatSprite, true)
+			Character.setSprite(player, Land.saidNumber(boatsOf(), "boat_sprite"), true)
 			Character.pace(player, BoatPace)
 		else
 			Character.setSprite(player, SurfSprite, true)

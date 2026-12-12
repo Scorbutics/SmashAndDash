@@ -14,16 +14,12 @@ namespace route {
 	enum class Ability { Cut, Break, Dig, Deep, Light, Glide, Spirits, Climb, Rod };
 	constexpr int Abilities = 9;
 	const char* Name(Ability ability);
-	// The ability given by each small dungeon of a base faction (0 .. 3), the first one the one with the Croquis of the land. The Marees'
-	// second is a proposal (the rod) : their harness (Deep) is the guardian of their masterpiece, as today
-	constexpr std::array<std::array<Ability, 2>, borders::BaseLands> SmallAbility = { {
-		{ Ability::Glide, Ability::Spirits },
-		{ Ability::Cut, Ability::Climb },
-		{ Ability::Break, Ability::Dig },
-		{ Ability::Light, Ability::Rod } } };
-	// ... of a land (those of the base faction it is like)
+	// The ability given by each small dungeon of a land, the first one the one with the Croquis of the land : those of the base faction it is
+	// like (Data/World/factions small) ; Cut when it has none
+	Ability AbilityNamed(const std::string& name);
 	inline Ability SmallAbilityOf(const int land, const int which) {
-		return SmallAbility[static_cast<std::size_t>(borders::Like(land))][static_cast<std::size_t>(which)];
+		const auto* kind = borders::FactionKindOf(borders::Like(land));
+		return kind != nullptr ? AbilityNamed(kind->small[static_cast<std::size_t>(which)]) : Ability::Cut;
 	}
 
 	struct Goal {

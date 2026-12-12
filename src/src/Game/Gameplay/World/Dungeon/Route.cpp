@@ -8,7 +8,7 @@
 
 namespace {
 	using borders::Land;
-	// (Its key capitalised : the base's Pinceaux, Racines, Forges, Marees)
+	// (Its key capitalised)
 	std::string LandName(const Land land) {
 		const auto l = static_cast<int>(land);
 		if (l >= borders::ValleyNumber) {
@@ -38,6 +38,15 @@ namespace {
 const char* route::Name(const Ability ability) {
 	static const std::array<const char*, Abilities> names = { "cut", "break", "dig", "deep", "light", "glide", "spirits", "climb", "rod" };
 	return names[static_cast<std::size_t>(ability)];
+}
+
+route::Ability route::AbilityNamed(const std::string& name) {
+	for (auto k = 0; k < Abilities; k++) {
+		if (name == Name(static_cast<Ability>(k))) {
+			return static_cast<Ability>(k);
+		}
+	}
+	return Ability::Cut;
 }
 
 route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
@@ -130,8 +139,8 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 			croquis.after = { "small_" + lands + "_0" };
 		}
 		route.goals.push_back(croquis);
-		// Its masterpiece (that of the home land stands in the valley, the base's Tree of the Racines ; a grotto, the base's of the Marees, gives
-		// the harness)
+		// Its masterpiece (that of the home land stands in the valley, a faction's deep= gives the harness :
+		// Data/World/factions)
 		auto masterpiece = Goal{ "masterpiece_" + lands, std::string{ "the masterpiece of the " } + LandName(land), { l == borders::HomeLand() && dungeon::HomeInValley() ? borders::Valley() : land } };
 		if (rules.smallDungeons) {
 			masterpiece.after = { "small_" + lands + "_0", "small_" + lands + "_1" };
@@ -139,27 +148,29 @@ route::Route route::Of(const borders::Plan& plan, const Rules& rules) {
 			masterpiece.after = strokes[static_cast<std::size_t>(l)];
 			masterpiece.atLeast = 2;
 		}
-		if (borders::Like(l) == 3) {
+		// (Its base faction's masterpiece gives the harness of the deep water : Data/World/factions deep)
+		if (const auto* kind = borders::FactionKindOf(borders::Like(l)); kind != nullptr && kind->deep) {
 			masterpiece.giveAbilities = 1 << static_cast<int>(Ability::Deep);
 		}
 		route.goals.push_back(masterpiece);
 	}
-	// The volcanoes (a land whose PEAK is "volcano" : SCRIPTING.md "The volcano") : across their ring of lava from their land, where the stream
-	// of their spring floods it in spring (never the season of its region of itself : the Pinceau des saisons, a seed of season, any
-	// masterpiece done)
+	// The rings of the peaks (a land whose kind of peak has a ring and its stream : SCRIPTING.md "The peaks") : across their band from their
+	// land, where the stream of their spring opens it in its season (never that season of its region of itself : the Pinceau des saisons, a
+	// seed of season, any masterpiece done)
 	for (auto l = 0; l < borders::LandCount(); l++) {
 		const auto land = borders::LandOf(l);
-		if (borders::IsBlank(land) || borders::PeakOf(land) != "volcano") {
+		const auto& kind = borders::PeakKindOf(land);
+		if (borders::IsBlank(land) || !kind.ring() || kind.stream <= 0) {
 			continue;
 		}
-		auto volcano = Goal{ "volcano_" + std::to_string(l), std::string{ "the volcano of the " } + LandName(land), { land } };
+		auto ring = Goal{ "ring_" + std::to_string(l), std::string{ "the ring of the peak of the " } + LandName(land), { land } };
 		for (auto m = 0; m < borders::LandCount(); m++) {
 			if (!borders::IsBlank(borders::LandOf(m))) {
-				volcano.after.push_back("masterpiece_" + std::to_string(m));
+				ring.after.push_back("masterpiece_" + std::to_string(m));
 			}
 		}
-		volcano.atLeast = 1;
-		route.goals.push_back(volcano);
+		ring.atLeast = 1;
+		route.goals.push_back(ring);
 	}
 	return route;
 }

@@ -29,8 +29,7 @@ COAST_SHARE = 20
 # outer edge, reaching into it : its moat is the shore) or "beyond" (out there, DISTANCE blocks at least past the ring). Their moat : deep
 # water around them (ice in winter), a ford of shallow water where both its banks are dry ground, the nearest to the side of the start (dry
 # in summer) ; its regions never in summer nor winter until a season is chosen there (a seed of season). No village grows near a moat :
-# an island has one well inside it. The base : the Marees, off the coast of the Racines
-ISLANDS = ["marees racines"]
+# an island has one well inside it. Left out (the base) : each land's file says it, ISLAND = "<coast>" (ISLANDS = [...] here : only those)
 # The radii of an island's land tried, how wide its moat, its ford, how far it reaches into the ring (blocks)
 ISLAND_RADII = [260, 280, 300]
 MOAT = 26
@@ -41,13 +40,11 @@ DISTANCE = 160
 ISLAND_LAND = 45
 
 # The lands (each its file, Data/World/lands/<key>.miniska, gathered into Data/World/lands.miniska ; SCRIPTING.md "The lands as files") :
-# their order (their numbers : the lands of a faction, then the land with none, the valley ; a land not listed comes after them, by its
-# key), those left out (a pack without them), those around the valley turning (a land of a faction not listed there and not an island
-# comes after them), the land of the sea ("" : none : mostly water, opened by its season where the water dries), the land whose masterpiece
-# stands in the valley (the dungeon of the start ; "" none), the land the trainer wakes in (the start village, the workshop, the first Croquis)
-LANDS = ["pinceaux", "racines", "forges", "marees", "vallee"]
+# their order (LANDS : their numbers ; the lands of a faction, then the land with none, the valley), those left out (WITHOUT : a pack without
+# them), those around the valley turning (AROUND), the land of the sea (SEA : mostly water, opened by its season where the water dries ; ""
+# none), the land whose masterpiece stands in the valley (HOME : the dungeon of the start ; "" none), the land the trainer wakes in (START :
+# the start village, the workshop, the first Croquis). LANDS, AROUND, SEA, HOME left out (the base) : each land's file says its own (ORDER,
+# RING, SEA, HOME ; a land that says none comes after, by its key ; no land of the sea : none ; no HOME : the first of the ring) ; a pack
+# that writes them here : only those, its order
 WITHOUT = []: string
-AROUND = ["racines", "forges", "pinceaux"]
-SEA = "marees"
-HOME = "racines"
 START = "vallee"

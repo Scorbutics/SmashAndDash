@@ -150,6 +150,8 @@ namespace {
 			kind.center = value;
 		} else if (key == "city") {
 			kind.city = value;
+		} else if (key == "town") {
+			kind.town = value;
 		} else if (key == "village") {
 			kind.village = value;
 		} else {
@@ -318,6 +320,9 @@ worldgen::Biomes worldgen::Biomes::Parse(const std::string& text) {
 		}
 		if (!kind.city.empty() && !ska::Assets::exists(CityScript(kind.city))) {
 			throw std::runtime_error{ "biomes.ini : " + kind.name + " : no " + CityScript(kind.city) + " (city=" + kind.city + ")" };
+		}
+		if (!kind.town.empty() && !ska::Assets::exists(CityScript(kind.town))) {
+			throw std::runtime_error{ "biomes.ini : " + kind.name + " : no " + CityScript(kind.town) + " (town=" + kind.town + ")" };
 		}
 		for (const auto& [name, weight] : kind.buildings) {
 			if (name != "house") {

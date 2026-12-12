@@ -9,8 +9,8 @@
 #include "../Generation/Infinite.h"
 
 // Where the dungeons are (World/Dungeon/DungeonFiles SiteOf, the moats, the ford of the first cave) : in the painted world (World/Borders),
-// the valley has the Tree (the region of the start : SiteOf), each land but the home land (borders::HomeLand, the base's Racines) its masterpiece (the Tree is theirs : the Pinceaux
-// the workshop, the Forges the forge, the Marees the grotto), in a region of that land ; nothing else there. The Beyond, a world without
+// the valley has the masterpiece of the home land (the region of the start : SiteOf ; borders::HomeLand), each other land its masterpiece (its
+// faction's kind, Data/World/factions), in a region of that land ; nothing else there. The Beyond, a world without
 // borders : the regions drawn from their square (Chosen, FactionOf), the towers (Tower). Plain C++.
 namespace dungeon {
 	class Places {
@@ -19,7 +19,7 @@ namespace dungeon {
 		Places() = default;
 		Places(worldgen::Infinite& plain, const borders::Borders* borders);
 		// The kind of the dungeon of a region (its faction : a land 0 .. N - 1, borders::Tower() the tower), none ; "home" : the region of the start (its
-		// Tree is SiteOf's, none here)
+		// dungeon is SiteOf's, none here)
 		std::optional<int> at(worldgen::Infinite& plain, int rx, int ry, std::pair<int, int> home) const;
 		// The land a masterpiece stands in (its entrance only there), none : any
 		std::optional<borders::Land> landOf(int rx, int ry) const;
@@ -77,41 +77,40 @@ namespace dungeon {
 		std::optional<worldgen::Block> summitOf(worldgen::Infinite& plain, int rx, int ry) const;
 		// The peak a region is part of, as the generator rises it (Infinite::setPeaks) ; none
 		std::optional<worldgen::Infinite::Peak> peakOf(worldgen::Infinite& plain, int rx, int ry) const;
-		// The volcanoes (a land whose PEAK is "volcano" : SCRIPTING.md "The volcano") : its summit (the land's peak, no eternal snow), the inner
-		// edge of its ring of lava (blocks from the summit, its line wavy : LavaAt), LavaWidth blocks wide ; small enough that nothing of the
-		// land is in it nor past it (a village, a small dungeon, a structure, a masterpiece, the paper) ; radius 0 : no room (an open volcano)
-		struct Volcano {
+		// The rings of the peaks (a land whose kind of peak has one : borders::PeakKind, Data/World/peaks ; SCRIPTING.md "The peaks") : its
+		// summit (the land's peak), the inner edge of its band (blocks from the summit, its line wavy : BandAt), kind.width blocks wide ; small
+		// enough that nothing of the land is in it nor past it (a village, a small dungeon, a structure, a masterpiece, the paper) ; radius 0 :
+		// no room (an open peak)
+		struct Ring {
 			worldgen::Block summit;
 			int radius = 0;
 			int land = 0;
-			// (What its room was short of : tools/route-lab volcano)
+			// (What its room was short of : tools/route-lab ring)
 			std::string limit;
-			// Its spring, out of the ring (its stream runs to the lava along this angle from the summit : StreamAt) ; the block of the spring
+			// Its spring, out of the ring (its stream runs to the band along this angle from the summit : StreamAt) ; the block of the spring
 			double spring = 0.;
 			worldgen::Block source;
-			// The middle of its crater (CraterAt)
-			std::pair<double, double> crater;
+			// The middle of its pit (PitAt)
+			std::pair<double, double> pit;
+			borders::PeakKind kind;
 		};
-		// (5 blocks : a climb goes over 3 at most, the band drawn on whole blocks may lose one)
-		static constexpr int LavaRadius = 34, LavaWidth = 5, LavaLeast = 18;
-		// (The stream : its length from the outer edge of the ring to its spring ; the half of the arc of the ring its water floods in spring)
-		static constexpr int StreamReach = 16, FloodHalf = 4;
-		const std::vector<Volcano>& volcanoes(worldgen::Infinite& plain) const;
-		// A block of the ring of lava of a volcano
-		static bool LavaAt(const Volcano& volcano, int x, int y, std::int64_t seed);
+		const std::vector<Ring>& rings(worldgen::Infinite& plain) const;
+		// A block of the band of a ring
+		static bool BandAt(const Ring& ring, int x, int y, std::int64_t seed);
 		// (The room a ring of that radius takes around its summit, to its wavy outer edge)
-		static double RingRoom(int radius) { return radius * 1.1 + LavaWidth; }
-		// A block of the bed of its stream (from its spring to the lava, out of the ring, winding) ; a block of the ring its stream floods in spring
-		static bool StreamAt(const Volcano& volcano, int x, int y, std::int64_t seed);
-		static bool FloodAt(const Volcano& volcano, int x, int y, std::int64_t seed);
-		// Its crater, near its summit (its middle 3 to 7 blocks from it, where the most of it lies on the level of the summit : craterOf) : a pool
-		// of lava, a wall, about CraterPool blocks out from its middle, in a rim of cooled crust walked on CraterRim blocks wider, their edges
-		// wavy ; 0 none, 1 the lava, 2 the crust
-		static constexpr double CraterPool = 2.7, CraterRim = 2.3;
-		static int CraterAt(const Volcano& volcano, int x, int y, std::int64_t seed);
+		static double RingRoom(const borders::PeakKind& kind, int radius) { return radius * (1. + kind.wave) + kind.width; }
+		// (How far from its summit a block of a ring, its stream, its pit may be, at most)
+		static int RingReach(const Ring& ring) { return static_cast<int>(RingRoom(ring.kind, ring.radius)) + ring.kind.stream; }
+		// A block of the bed of its stream (from its spring to the band, out of the ring, winding) ; a block of the band its stream opens in its season
+		static bool StreamAt(const Ring& ring, int x, int y, std::int64_t seed);
+		static bool OpenAt(const Ring& ring, int x, int y, std::int64_t seed);
+		// Its pit, near its summit (its middle 3 to 7 blocks from it, where the most of it lies on the level of the summit : pitOf) : its
+		// middle a wall, about kind.pit blocks out from it, in a rim walked on kind.rim blocks wider, their edges wavy ; 0 none, 1 the
+		// middle, 2 the rim
+		static int PitAt(const Ring& ring, int x, int y, std::int64_t seed);
 		// The level of the small dungeons of a land : the zone where the way from the valley comes in (its crossing's bank) ; both the same
 		int smallLevel(worldgen::Infinite& plain, int land) const;
-		// The small dungeons in the game : all of them (their guardians give the tools of the abilities built : Levels/dungeon.miniska SMALL_TOOLS)
+		// The small dungeons in the game : all of them (their guardians give the tools of the abilities built : Data/World/factions tools=)
 		static bool SmallBuilt(int, int) { return true; }
 
 	private:
@@ -126,12 +125,12 @@ namespace dungeon {
 		mutable std::optional<std::array<std::array<std::optional<worldgen::Block>, Neutrals>, borders::MaxLands>> m_neutrals;
 		mutable std::optional<std::array<std::optional<worldgen::Block>, Neutrals>> m_valleyNeutrals;
 		mutable std::optional<std::array<std::optional<worldgen::Block>, borders::MaxLands>> m_peaks;
-		mutable std::optional<std::vector<Volcano>> m_volcanoes;
-		// The room around a block for a ring of lava (to the outer edge of the ring : what must stay out of it, a margin each) ; what it is short of
-		double roomAt(worldgen::Infinite& plain, const worldgen::Block& top, std::string* why) const;
-		// The way of the stream of a volcano and its spring (volcanoes)
-		void craterOf(worldgen::Infinite& plain, Volcano& volcano) const;
-		void springOf(worldgen::Infinite& plain, Volcano& volcano) const;
+		mutable std::optional<std::vector<Ring>> m_rings;
+		// The room around a block for a ring (to the outer edge of the ring : what must stay out of it, a margin each) ; what it is short of
+		double roomAt(worldgen::Infinite& plain, const borders::PeakKind& kind, const worldgen::Block& top, std::string* why) const;
+		// The way of the stream of a ring and its spring ; its pit (rings)
+		void pitOf(worldgen::Infinite& plain, Ring& ring) const;
+		void springOf(worldgen::Infinite& plain, Ring& ring) const;
 		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_beyondPeaks;
 		// (The summit of the Beyond's peak a region is part of)
 		mutable std::map<std::pair<int, int>, std::optional<worldgen::Block>> m_beyondOf;
@@ -142,7 +141,7 @@ namespace dungeon {
 	// dungeons, its neutral structures, its peak, the valley's structures ; set as the check of borders::Fit by UsePlacesCheck (a world
 	// that cannot be finished is not kept : its next start is tried)
 	std::string PlacesMissing(const borders::Plan& plan, worldgen::Infinite& world);
-	// The masterpiece of the home land (lands.miniska HOME, the base's Tree) stands in the region of the start : the where= of its kind
+	// The masterpiece of the home land (lands.miniska HOME) stands in the region of the start : the where= of its kind
 	// (Data/Dungeons : "valley" met when there is a valley, else "land" : its own land, as the others)
 	bool HomeInValley();
 	void UsePlacesCheck();

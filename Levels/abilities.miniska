@@ -1,6 +1,6 @@
 # The abilities of exploration (the design, "Exploration abilities" ; World/Dungeon/Route : what the route lab knows of them) : a tool of the
 # bag and a chromis of a type in the team (anywhere in it). The tool is the progress, the type the choice of the team. Their tools are given by
-# the guardians of the small dungeons of the lands (Levels/dungeon.miniska SMALL_TOOLS). A land mastered (its masterpiece over : mastered), its
+# the guardians of the small dungeons of the lands (Data/World/factions tools=). A land mastered (its masterpiece over : mastered), its
 # two abilities need their tool only.
 #   cut : the pruning hook (48) and a Plante : the brambles (Levels/bramble.miniska)
 #   breaks : the hammer (49) and a Combat or a Roche : the cracked boulders (Levels/boulder.miniska)
@@ -35,15 +35,24 @@ mastered = function(land: int) : bool do
 	return Carnet.claimed("maitrise_" + Land.key(land))
 end
 
-# The base faction whose small dungeons teach an ability (Levels/dungeon.miniska SMALL_TOOLS : 0 the Pinceaux, 1 the Racines, 2 the Forges,
-# 3 the Marees ; the lands like it teach it too, Land.like)
+# The base faction whose small dungeons teach an ability (its small= in Data/World/factions, as World/Dungeon/Route reads it ; the lands
+# like it teach it too, Land.like), -1 : none
 landOf = function(ability: string) : int do
-	return match ability
-		when "glide", "spirits" then 0
-		when "cut", "climb" then 1
-		when "breaks", "dig" then 2
-		else 3
+	# (The names of the route : break for breaks, rod for fish)
+	name = match ability
+		when "breaks" then "break"
+		when "fish" then "rod"
+		else ability
 	end
+	found = -1
+	Land.bases() | (base, k) do
+		Map.faction(base, "small") | (line, i) do
+			if found < 0 && Land.listed(line, name)
+				found = base
+			end
+		end
+	end
+	return found
 end
 
 # Mastered by a land like that base faction (Land.like) : its masterpiece over
@@ -58,16 +67,12 @@ masteredLike = function(base: int) : bool do
 	return false
 end
 
-# What its masterpiece over teaches : its two abilities with their tool alone (by the base faction its land is like)
-MASTERY = ["Le cerf-volant et le pendule t'obéissent seuls, désormais : plus besoin d'un {creature} Vol, Psy ou Spectre.",
-	"La serpe tranche seule, désormais : plus besoin d'un {creature} Plante pour les ronces.",
-	"Le marteau et la truelle t'obéissent seuls, désormais : plus besoin d'un {creature} Combat, Roche ou Sol.",
-	"La lanterne brûle seule, désormais : plus besoin d'un {creature} Feu pour les terriers noirs."]
+# What its masterpiece over teaches : its two abilities with their tool alone (the mastery= of the base faction its land is like)
 mastery = function(land: int) : string do
 	if Land.isLand(land) == false
 		return ""
 	end
-	return MASTERY[Land.like(land)]
+	return Land.saidOf(land, "mastery")
 end
 
 # A chromis of that type in the team
@@ -145,8 +150,11 @@ end
 # lock is open, one of its species there from time to time (each load of its chunk, at most once in Return minutes played : home_<x>_<y>),
 # passive, at the level of its zone (Levels/bramble.miniska, Levels/boulder.miniska, Levels/peak.miniska)
 Return = 10
-home = function(x: int, y: int, at: int[], kind: string, level: int) do
-	species = Encounters.home(kind, level)
+# Its species given (a pack's home : Levels/peaks/<kind>.miniska)
+homeOf = function(x: int, y: int, at: int[], species: int[], level: int) do
+	if species.size() == 0
+		return
+	end
 	flag = "home_" + (x: string) + "_" + (y: string)
 	last = Engine.variable(flag)
 	if last != 0 && Map.played() - (last - 1) < Return
@@ -155,6 +163,10 @@ home = function(x: int, y: int, at: int[], kind: string, level: int) do
 	Engine.setVariable(flag, Map.played() + 1)
 	which = ((x * 5 + y * 3) % species.size() + species.size()) % species.size()
 	Battle.ambush(species[which], level + 2, "ordinary", "passive", at[0], at[1])
+end
+
+home = function(x: int, y: int, at: int[], kind: string, level: int) do
+	homeOf(x, y, at, Encounters.home(kind, level), level)
 end
 
 # An obstacle of an ability of a pack opened (Levels/abilities/<name>.miniska : its variable, the name of its entity too) : set, the obstacle taken

@@ -16,5 +16,5 @@ OUTPOST = "ways"
 # Its names : capitalised, in a sentence ; what the stones of its crossing say it holds ; what anyone says of it (Levels/people.miniska)
 NAME = "La Vallée"
 THE = "la vallée"
-HOLDS = "La vallée, où tout a commencé : l'atelier, le premier croquis, l'Arbre des Racines."
+HOLDS = "La vallée, où tout a commencé : l'atelier, le premier croquis, le premier lieu."
 SAYING = "La vallée, c'est là où tout a commencé."

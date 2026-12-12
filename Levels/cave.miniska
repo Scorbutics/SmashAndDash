@@ -1,4 +1,4 @@
-# The haunted cave : the Etude of the Forges and the Pinceaux (SCRIPTING.md "The Etudes"). Its rooms are sketches (the brush does nothing
+# The haunted cave : an Etude built in, its two lands its file's (Data/World/etudes/cave.miniska, SCRIPTING.md "The Etudes"). Its rooms are sketches (the brush does nothing
 # there), restless colours roam them : ghosts that come when the trainer turns its back and stop when it faces them (World/Haunt, the rule :
 # World/Dungeon/Ghosts). Each is lured into a pencilled outline of a ghost (line without colour) : line and colour meet, it is a painting.
 # All of them painted : the room paints itself.

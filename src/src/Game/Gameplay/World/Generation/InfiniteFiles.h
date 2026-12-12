@@ -74,8 +74,8 @@ namespace worldgen {
 		std::unique_ptr<borders::Borders> m_borders;
 		// Which regions have a dungeon (World/Dungeon/Places : by the lands of the borders)
 		dungeon::Places m_places;
-		// A block of the crater of a volcano (Places::CraterAt : nothing placed there, its cairn out of it)
-		bool craterAt(int x, int y) const;
+		// A block of the pit of the ring of a peak (Places::PitAt : nothing placed there, its cairn out of it)
+		bool pitAt(int x, int y) const;
 		std::optional<dungeon::Catalog> m_dungeons;
 		struct Data;
 		std::unique_ptr<Data> m_data;

@@ -24,7 +24,9 @@ export const PAVINGS = ["ancient", "mosaic", "slab", "cobble", "pebble"];
 // The corners of a flagstone, in the order of its key : -x-z, +x-z, +x+z, -x+z (the top left of the block first, clockwise)
 export const CORNER_KEYS = Array.from({ length: 15 }, (_, i) => (i + 1).toString(2).padStart(4, "0"));
 
-export function kit(THREE, S, { grass = "#b8cc5a", seed = 61, stone = {} } = {}) {
+// "carve" : what is carved in the flagstones ("" the lattice of the Marées ; "basalt" : the tops of hexagonal columns of basalt, a look's
+// "shapes.paving" : the Forges)
+export function kit(THREE, S, { grass = "#b8cc5a", seed = 61, stone = {}, carve = "" } = {}) {
 	const STONE = { ...TIDES, ...stone };
 	const rand = S.random(seed);
 	const mat = (color, o = {}) => S.toon(color, o);
@@ -148,12 +150,52 @@ export function kit(THREE, S, { grass = "#b8cc5a", seed = 61, stone = {} } = {})
 		return { grooves, reliefs };
 	};
 
+	// The tops of hexagonal columns of basalt in a flagstone of side s : the joints of a grid of hexagons within its frame ("lattice" : the
+	// grid shifted by half a column ; "medallion" : two hexagons one in the other, a raised one in the middle)
+	const basalt = (s, kind, clip = null) => {
+		const grooves = [], reliefs = [];
+		const h = s / 2, w = s * 0.035;
+		const frame = h * 0.86;
+		const R = (points, width = w) => ribbon(points, width, clip);
+		const hexagon = (cx, cz, r) => Array.from({ length: 7 }, (_, i) => { const a = (i / 6) * Math.PI * 2; return [cx + Math.cos(a) * r, cz + Math.sin(a) * r]; });
+		grooves.push(R([[-frame, -frame], [frame, -frame], [frame, frame], [-frame, frame], [-frame, -frame]]));
+		if (kind === "medallion") {
+			grooves.push(R(hexagon(0, 0, frame * 0.8)));
+			grooves.push(R(hexagon(0, 0, frame * 0.55)));
+			const top = new THREE.CircleGeometry(frame * 0.3, 6);
+			top.rotateX(-Math.PI / 2);
+			reliefs.push(top);
+			return { grooves, reliefs };
+		}
+		const r = frame / 2.3, dx = r * 1.5, dz = r * Math.sqrt(3);
+		const shift = kind === "lattice" ? dz / 2 : 0;
+		const within = (x, z) => Math.abs(x) < frame - w && Math.abs(z) < frame - w;
+		for (let i = -3; i <= 3; i++) {
+			for (let j = -3; j <= 3; j++) {
+				const cx = i * dx, cz = j * dz + (i % 2 ? dz / 2 : 0) + shift;
+				const ring = hexagon(cx, cz, r);
+				for (let k = 0; k < 6; k++) {
+					const [ax, az] = ring[k], [bx, bz] = ring[k + 1];
+					// (cut at the frame ; a joint of two columns drawn twice, the same)
+					const n = 6, pts = [];
+					for (let t = 0; t <= n; t++) pts.push([ax + ((bx - ax) * t) / n, az + ((bz - az) * t) / n]);
+					const inside = pts.filter(([x, z]) => within(x, z));
+					if (inside.length >= 2) grooves.push(R(inside));
+				}
+			}
+		}
+		return { grooves, reliefs };
+	};
+
 	// ---------------------------------------------------------------- a flagstone by its corners
 	// corners : "1011" (-x-z, +x-z, +x+z, -x+z ; 1 stone, 0 grass) ; kind : ogee, lattice, medallion. Its own dice ("seed")
 	// The surface of a paving : its stone (tones, the painted pattern) and what is carved in it (grooves and reliefs, their colours)
 	const surface = (paving, s, kind, clip, dice) => {
 		const h = s / 2, frame = h * 0.86, w = s * 0.035;
 		const R = (points, width = w) => ribbon(points, width, clip);
+		if (paving === "ancient" && carve === "basalt") {
+			return { tones: [STONE.top, STONE.pale, STONE.deep], pattern: "plaster", scale: 2, ...basalt(s, kind, clip), groove: STONE.groove, relief: STONE.relief };
+		}
 		if (paving === "ancient") {
 			return { tones: [STONE.top, STONE.pale, STONE.deep], pattern: "plaster", scale: 2, ...carving(s, kind, clip), groove: STONE.groove, relief: STONE.relief };
 		}

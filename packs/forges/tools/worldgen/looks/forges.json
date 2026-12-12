@@ -2,7 +2,8 @@
 	"like": "desert",
 	"shapes": {
 		"tree": "bent",
-		"cliff": "columns"
+		"cliff": "columns",
+		"paving": "basalt"
 	},
 	"leaves": [
 		"#c4482c",

@@ -1,5 +1,5 @@
-// The structures of the Forges (their capital : Data/World/cities/forges.miniska ; their villages : the base's grown villages with their
-// buildings ; their [Structure forge_*] in Data/World/biomes.ini), rendered into Resources/Worldgen/structures/<name>.png of this pack by
+// The structures of the Forges (their capital : Data/World/cities/forges.miniska ; their villages : Data/World/villages/forge.miniska ;
+// their [Structure forge_*] in Data/World/biomes.ini), rendered into Resources/Worldgen/structures/<name>.png of this pack by
 // tools/worldgen/city.sh packs/forges : 48 px a block, on the colour key (190 151 255), in the projection of the map (as
 // scenes/tiles_village.js : the ground from above, the heights up the screen).
 // A structure is w x h blocks : its last rows its walls, its first row over the player ; its door in the column door= of its last row.
@@ -390,6 +390,50 @@ export function build(THREE, S, options = {}) {
 		const top = add(h, mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.4, 6), C.basalt, { steps: 3 }), 0.28, 0.18, 0.35);
 		top.rotation.set(1.3, 0.4, 0);
 		dry(h, [[-0.3, 0.3, 0.35]]);
+	});
+
+	// ------------------------------------------------------------------ the edges of their villages (Data/World/villages/forge.miniska)
+	// An outcrop of basalt (2 x 2) : a knot of hexagonal columns, scree at its foot, dry grass
+	structure("forge_outcrop", 2, 2, (g) => {
+		const h = new THREE.Group();
+		h.position.set(0, 0, -0.4);
+		g.add(h);
+		F.outcrop(h, -0.15, -0.05, 5, 1.0);
+		F.outcrop(h, 0.45, 0.15, 3, 0.6);
+		F.scree(h, 0.1, 0.45, 0.7, 0.25, 7);
+		dry(h, [[-0.75, 0.4, 0.45], [0.8, -0.2, 0.4]]);
+	});
+	// A charcoal mound (2 x 2) : the earth heaped over the wood that smoulders, its smoke ; logs stacked beside it
+	structure("forge_charcoal", 2, 2, (g) => {
+		const h = new THREE.Group();
+		h.position.set(0, 0, -0.4);
+		g.add(h);
+		const mound = add(h, mesh(new THREE.SphereGeometry(0.62, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), C.ash, { steps: 3, pattern: "dirt" }), -0.25, 0, -0.1);
+		mound.scale.set(1, 0.85, 0.9);
+		add(h, mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.12, 8), C.crust, { steps: 3 }), -0.2, 0.55, -0.05);
+		plain(add(h, mesh(new THREE.CircleGeometry(0.07, 8), C.lavaCore, { flat: true }), -0.2, 0.615, -0.05)).rotation.x = -Math.PI / 2;
+		F.steam(h, -0.15, 0.85, -0.1, 3, C.smoke, 0.12);
+		// (the logs lie across : three below, two over them)
+		for (const [y, n] of [[0.085, 3], [0.235, 2]]) {
+			for (let i = 0; i < n; i++) {
+				const log = add(h, mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.6, 8), (i + n) % 2 ? C.woodDeep : C.wood, { steps: 3 }), 0.5, y, 0.42 + (i - (n - 1) / 2) * 0.17);
+				log.rotation.z = Math.PI / 2;
+			}
+		}
+		dry(h, [[-0.8, 0.45, 0.4]]);
+	});
+
+	// ------------------------------------------------------------------ the crater of the volcano (Data/World/regions/vents_forges.miniska)
+	// A fumarole (1 x 2) : a cone of crust, its mouth glowing, a column of steam up over it ; scorched ground and sulphur around
+	structure("forge_vent", 1, 2, (g) => {
+		const h = new THREE.Group();
+		h.position.set(0, 0, -0.45);
+		g.add(h);
+		plain(add(h, mesh(new THREE.CircleGeometry(0.42, 12), C.crust, { steps: 3 }), 0, 0.01, 0.05)).rotation.x = -Math.PI / 2;
+		plain(add(h, mesh(new THREE.CircleGeometry(0.12, 8), "#d8c040", { steps: 3 }), 0.28, 0.02, 0.25)).rotation.x = -Math.PI / 2;
+		F.vent(h, 0, 0, 1.1);
+		F.steam(h, 0.05, 0.9, -0.05, 3, C.steam, 0.08);
+		F.obsidian(h, -0.3, 0.25, 0.5);
 	});
 
 	return {

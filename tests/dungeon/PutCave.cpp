@@ -14,7 +14,7 @@ int main(int argc, char** argv) {
 	const auto seed = static_cast<std::uint32_t>(std::atoll(argv[1]));
 	const auto count = std::atoi(argv[2]);
 	const auto floor = dungeon::GhostFloor(seed, count, argv[3], std::string{ "Levels/teleport.miniska, " } + argv[4] + ", " + argv[5] + ", " + argv[6], "", 10, false);
-	if (!dungeon::WriteFloor(floor, "grotte", false, false, worldgen::ReadPng(argv[7]), argv[8])) {
+	if (!dungeon::WriteFloor(floor, "hantee", false, false, worldgen::ReadPng(argv[7]), argv[8])) {
 		return 1;
 	}
 	const auto room = ghosts::Make(seed, count);

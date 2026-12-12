@@ -1,0 +1,118 @@
+# The pots, the room (its rules : Levels/puzzles/pots.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska, Data/Dungeons/puzzles/pots.ini).
+# A puzzle of a small key : its key caged by the game (Levels/dungeon.miniska) until it is solved ; asked for the hint ("hint"). A room written
+# before it was a script : its things placed by "legacy" (Levels/dungeon.miniska, their old events : legacy, what, x, y, dungeon, room, k, plan...)
+Engine = import "bind:ska.engine"
+Audio = import "bind:game.audio"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Pots = import "wd:Levels/puzzles/pots"
+
+Script = "Levels/puzzles/play/pots.miniska"
+
+digit = function(number: int, k: int) : int do
+	rest = number
+	for(i = Pots.Colours - 1
+	 i > k
+	 i = i - 1) do
+		rest = rest / 10
+	end
+	return rest % 10
+end
+
+# What the room keeps : how many colours made, the pot chosen (0 none, 1 + it) : made * 10 + chosen. The swatch : the colour to make
+swatch = function(state: int, plan: int) : int do
+	made = state / 10
+	if made > 2
+		made = 2
+	end
+	return -957 - digit(plan, made)
+end
+
+stand = function(what: string, x: int, y: int, dungeon: string, room: string, k: int, plan: int) do
+	name = dungeon + "_swatch_" + room
+	sprite = swatch(Room.kept(dungeon, "mix", room, 0), plan)
+	if what == "pot"
+		name = Room.named(dungeon, "pot", room, k)
+		sprite = -954 - k
+	end
+	Room.stand(sprite, x, y, name, Script, ["use", what, dungeon, room, (k: string), (plan: string)])
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	plan = Pots.number(Pots.layout(seed))
+	for(k = 0
+	 k < 3
+	 k = k + 1) do
+		b = Pots.at(k)
+		stand("pot", x0 + b % 100, y0 + b / 100, dungeon, room, k, plan)
+	end
+	stand("swatch", x0 + Pots.Swatch % 100, y0 + Pots.Swatch / 100, dungeon, room, 0, plan)
+end
+
+# (A pot : legacy, pot, x, y, dungeon, room, k, plan ; the swatch : ..., plan)
+legacy = function(args: string[]) do
+	if args[1] == "swatch"
+		stand("swatch", (args[2]: int), (args[3]: int), args[4], args[5], 0, (args[6]: int))
+	else
+		stand("pot", (args[2]: int), (args[3]: int), args[4], args[5], (args[6]: int), (args[7]: int))
+	end
+end
+
+hint = function(dungeon: string, room: string) do
+	GameDialog.message("Un vernis épais retient la petite clé.¤L'échantillon montre une couleur : deux pots suffisent. Trois fois de suite.")
+end
+
+use = function(args: string[]) do
+	dungeon = args[2]
+	room = args[3]
+	state = Room.kept(dungeon, "mix", room, 0)
+	if args[1] == "swatch"
+		if Room.solved(dungeon, room) == false
+			GameDialog.message("L'échantillon : la couleur à obtenir.¤(" + ((state / 10): string) + " sur 3)")
+		end
+		return
+	end
+	if Room.solved(dungeon, room)
+		return
+	end
+	k = (args[4]: int)
+	plan = (args[5]: int)
+	chosen = state % 10
+	made = state / 10
+	if chosen == 0
+		Room.keep(dungeon, "mix", room, made * 10 + k + 1)
+		GameDialog.message("Un premier pot... Et le second ?")
+		return
+	end
+	good = Pots.good(chosen - 1, k, digit(plan, made))
+	if good
+		made = made + 1
+	else
+		made = 0
+	end
+	Room.keep(dungeon, "mix", room, made * 10)
+	Room.show(dungeon + "_swatch_" + room, swatch(made * 10, plan))
+	if made == Pots.Colours
+		Room.solve(dungeon, room)
+	else if good
+		GameDialog.message("La bonne couleur !")
+	else
+		Audio.sound("ui_refuse")
+		GameDialog.message("Une bouillie grise... Tout est à refaire.")
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[0] == "legacy"
+		legacy(args)
+	else if args[0] == "hint"
+		hint(args[1], args[2])
+	else
+		use(args)
+	end
+end

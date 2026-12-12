@@ -1,0 +1,118 @@
+# The song, the room (its rules : Levels/puzzles/song.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska, Data/Dungeons/puzzles/song.ini).
+# A puzzle of a big key : its key caged by the game (Levels/dungeon.miniska) until it is solved ; asked for the hint ("hint"). A room written
+# before it was a script : its things placed by "legacy" (Levels/dungeon.miniska, their old events : legacy, what, x, y, dungeon, room, k, plan...)
+Engine = import "bind:ska.engine"
+Audio = import "bind:game.audio"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Song = import "wd:Levels/puzzles/song"
+
+Script = "Levels/puzzles/play/song.miniska"
+
+Singing = -927
+
+# The flower k's sprite (0 to 2)
+flower = function(k: int) : int do
+	return -924 - k
+end
+
+# Its notes, from the number of its events
+notes = function(number: int) : int[] do
+	out = []: int
+	rest = number
+	for(k = 0
+	 k < Song.Notes
+	 k = k + 1) do
+		out = [rest % 10] + out
+		rest = rest / 10
+	end
+	return out
+end
+
+stand = function(what: string, x: int, y: int, dungeon: string, room: string, k: int, song: int) do
+	name = dungeon + "_singer_" + room
+	sprite = Singing
+	if what == "flower"
+		name = Room.named(dungeon, "flower", room, k)
+		sprite = flower(k)
+	end
+	Room.stand(sprite, x, y, name, Script, ["use", what, dungeon, room, (k: string), (song: string)])
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	song = Song.number(Song.layout(seed))
+	stand("singer", x0 + Song.Singer % 100, y0 + Song.Singer / 100, dungeon, room, 0, song)
+	for(k = 0
+	 k < 3
+	 k = k + 1) do
+		b = Song.at(k)
+		stand("flower", x0 + b % 100, y0 + b / 100, dungeon, room, k, song)
+	end
+end
+
+# (The singer : legacy, singer, x, y, dungeon, room, song ; a flower : ..., k, song)
+legacy = function(args: string[]) do
+	if args[1] == "singer"
+		stand("singer", (args[2]: int), (args[3]: int), args[4], args[5], 0, (args[6]: int))
+	else
+		stand("flower", (args[2]: int), (args[3]: int), args[4], args[5], (args[6]: int), (args[7]: int))
+	end
+end
+
+hint = function(dungeon: string, room: string) do
+	GameDialog.message("Une cage de pétales protège la grande clé.¤Les fleurs attendent une chanson.")
+end
+
+use = function(args: string[]) do
+	dungeon = args[2]
+	room = args[3]
+	song = notes((args[5]: int))
+	picked = Engine.variable(dungeon + "_song_" + room)
+	if args[1] == "singer"
+		if Room.solved(dungeon, room)
+			GameDialog.message("La fleur blanche dort, contente.")
+			return
+		end
+		GameDialog.message("La fleur blanche chante. Les autres s'ouvrent tour à tour...")
+		Engine.setVariable(dungeon + "_song_" + room, 0)
+		song | (n) do
+			entity = Engine.entity(Room.named(dungeon, "flower", room, n - 1))
+			Character.setSprite(entity, Singing, false)
+			Engine.wait(550)
+			Character.setSprite(entity, flower(n - 1), false)
+			Engine.wait(250)
+		end
+		return
+	end
+	if Room.solved(dungeon, room)
+		return
+	end
+	k = (args[4]: int)
+	now = Song.follow(song, picked, k + 1)
+	Engine.setVariable(dungeon + "_song_" + room, now)
+	name = Room.named(dungeon, "flower", room, k)
+	Room.show(name, Singing)
+	Engine.wait(300)
+	Room.show(name, flower(k))
+	if now == 0
+		Audio.sound("ui_refuse")
+		GameDialog.message("Fausse note... La fleur blanche connaît la chanson.")
+	else if now == Song.Notes
+		Room.solve(dungeon, room)
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[0] == "legacy"
+		legacy(args)
+	else if args[0] == "hint"
+		hint(args[1], args[2])
+	else
+		use(args)
+	end
+end

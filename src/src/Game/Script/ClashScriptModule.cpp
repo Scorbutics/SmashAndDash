@@ -17,6 +17,7 @@
 #include "Base/IO/Readers/IniReader.h"
 #include "../Gameplay/Data/Team.h"
 #include "../Gameplay/Fight/Moveset.h"
+#include "../Gameplay/World/Borders/Lands.h"
 
 using ska::scripting::Bind;
 using ska::scripting::List;
@@ -274,6 +275,20 @@ ClashScriptModule::ClashScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 			return ska::NodeValue{};
 		});
 	};
+	// The backdrop of a kind of dungeon, as its faction says it (Data/World/factions backdrop_<part>=)
+	Bind(m_builder, "look", [](const std::string& place, const std::string& part) {
+		auto out = std::make_shared<ska::NodeValueArrayRaw>();
+		if (const auto* faction = borders::FactionOfKind(place)) {
+			for (const auto& [name, values] : faction->backdrop) {
+				for (const auto& value : values) {
+					if (name == part) {
+						out->push_back(ska::NodeValue{ std::make_shared<std::string>(value) });
+					}
+				}
+			}
+		}
+		return ska::NodeValue{ std::move(out) };
+	});
 	backdrop("sky", [colour](TurnBackdrop& b, const std::vector<ska::NodeValue>& p) {
 		b.skyTop = colour(p[0]);
 		b.skyHorizon = colour(p[1]);

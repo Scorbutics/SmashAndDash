@@ -96,10 +96,10 @@ paintLand = function(land: int) : int do return 0 end
 title = function(name: string, line: string) do end
 # What the feet are on at a block of the world outdoors : 0 the ground, 1 the ice of a massif (the trainer slides), 2 a snowdrift (slow)
 footing = function(x: int, y: int) : int do return 0 end
-# The ring of lava of a volcano and its stream at a block of the world outdoors (SCRIPTING.md "The volcano") : 0 none, 1 its lava (a wall),
-# 2 its crust (flooded by the stream in spring), 3 the stream running (spring), 4 its bed dry ; its crater at the summit : 5 its pool of lava (a
-# wall), 6 its rim of crust
-lava = function(x: int, y: int) : int do return 0 end
+# The ring of a peak and its stream at a block of the world outdoors (a kind of peak with a ring : Data/World/peaks, SCRIPTING.md "The peaks") :
+# 0 none, 1 its band (a wall), 2 the arc of it opened (by the stream, in its season), 3 the stream running (its season), 4 its bed dry ; its
+# pit at the summit : 5 its middle (a wall), 6 its rim
+ring = function(x: int, y: int) : int do return 0 end
 # How many blocks are painted, in the whole world (known in a room too)
 paintedBlocks = function() : int do return 0 end
 # The carnet de route (Data/Ui/menu.miniska) : what is painted around the player, a picture of width x height pixels, "scale" blocks a
@@ -207,6 +207,9 @@ lands = function() : int[] do return []: int end
 # The traits of a land (Data/World/lands.miniska as the game read it) : [its place ("valley", "land", "beyond", "" the paper), what the map of
 # its outpost shows ("ways" the stones of its ways out, "smalls" its small dungeons, "" none)]
 landTraits = function(land: int) : string[] do return []: string end
+# A key of the file of a base faction (Data/World/factions/<key>.ini, its number= base, 0 to 4 the towers : the base's and the packs') : its
+# values in order (a key written again : one more) ; none, or no faction of that number in play : [] (Data/World/land.miniska said, saidAll)
+faction = function(base: int, key: string) : string[] do return []: string end
 # A key of the file of a kind of a pack (Data/Dungeons/<theme>.ini : name, text.outside, text.peace, text.wakes, text.floor1 ..), "" : none
 themeText = function(theme: string, key: string) : string do return "" end
 # The villages whose middle is in a window of the world : "<x> <y> <first : 1 or 0> <name>" each

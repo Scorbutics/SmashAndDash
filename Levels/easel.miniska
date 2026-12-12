@@ -11,7 +11,7 @@ Revive = import "wd:Levels/revive"
 # The shards of the dungeons that were over before
 owed = function() do
 	for(k = 0
-	 k < 4
+	 k < 8
 	 k = k + 1) do
 		if Loot.over(k)
 			if Loot.shard(k)

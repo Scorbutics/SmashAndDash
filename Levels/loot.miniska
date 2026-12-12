@@ -4,6 +4,7 @@ Bag = import "bind:game.inventory"
 Carnet = import "bind:game.carnet"
 GameDialog = import "bind:game.dialog"
 Material = import "wd:Levels/material"
+Land = import "wd:Data/World/land"
 
 SuperPotion = 1
 Drops = 7
@@ -11,18 +12,15 @@ Fiber = 20
 Camp = 25
 Baits = 26
 Brazier = 34
-# By kind : the tree, the forge, the cave, the workshop
-PIGMENTS = [22, 24, 23, 21, 37]
-BALLS = [31, 33, 32, 30, 45]
 DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
 Lots = 6
 
 pigment = function(dungeon: string) : int do
-	return PIGMENTS[Material.kind(dungeon)]
+	return Land.saidNumber(Material.base(dungeon), "pigment")
 end
 
 tinted = function(dungeon: string) : int do
-	return BALLS[Material.kind(dungeon)]
+	return Land.saidNumber(Material.base(dungeon), "ball")
 end
 
 # A number of a dungeon (the digits of its name, where it is) and of a salt : the same always
@@ -109,13 +107,26 @@ heart = function(dungeon: string) : int[] do
 	return one(2, 5) + two(tinted(dungeon), 3, Material.of(dungeon), 3)
 end
 
-# The shard of the heart of a place : one a kind, once (a dungeon over before there were any : the easel gives it, Levels/easel.miniska)
+# The shard of the heart of a place : one a kind, once (a dungeon over before there were any : the easel gives it, Levels/easel.miniska) ;
+# k : the item less Shards (the shard= of a base faction, Data/World/factions)
 Shards = 38
-KINDS = ["w_arbre_", "w_forge_", "w_grotte_", "w_atelier_"]
+
+# The kind of the dungeons whose heart gives that shard ("" : none)
+kindOf = function(k: int) : string do
+	found = ""
+	for(base = 0
+	 base <= Land.BaseTower
+	 base = base + 1) do
+		if Land.saidNumber(base, "shard") == Shards + k
+			found = Land.said(base, "masterpiece")
+		end
+	end
+	return found
+end
 
 # The shard of this kind is the player's now : false, it had it already
 shard = function(k: int) : bool do
-	if k >= KINDS.size()
+	if k < 0 || kindOf(k) == ""
 		return false
 	end
 	if Carnet.claim("eclat_" + (k: string)) == false
@@ -129,7 +140,10 @@ end
 # A dungeon of this kind is over
 over = function(k: int) : bool do
 	result = false
-	Carnet.claims(KINDS[k]) | (text, i) do
+	if kindOf(k) == ""
+		return false
+	end
+	Carnet.claims("w_" + kindOf(k) + "_") | (text, i) do
 		n = text.size()
 		if n > 5
 			if text[n - 5] + text[n - 4] + text[n - 3] + text[n - 2] + text[n - 1] == "_done"

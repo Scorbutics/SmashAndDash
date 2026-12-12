@@ -1,0 +1,88 @@
+# The dials, the rules (pure ; the room : Levels/puzzles/play/dials.miniska). Three dials (1 to 4, each turned goes round), all at 1 at the start ;
+# the furnace says how many are as its code, all three : solved. A move : the block of a dial turned, of the furnace asked.
+Dice = import "wd:Levels/puzzles/dice"
+
+Dials = 3
+Start = 111
+
+at = function(k: int) : int do
+	return 5 + 3 * k + 100 * 8
+end
+Furnace = 3 + 100 * 9
+
+# A digit of a number, the first one first ("size" digits)
+digit = function(number: int, k: int, size: int) : int do
+	rest = number
+	for(i = size - 1
+	 i > k
+	 i = i - 1) do
+		rest = rest / 10
+	end
+	return rest % 10
+end
+
+# Its code, a number of three digits 1 to 4, never 111
+layout = function(seed: int) : int[] do
+	dice = Dice.from(seed)
+	code = Start
+	while code == Start do
+		code = (1 + Dice.roll(dice, 4)) * 100 + (1 + Dice.roll(dice, 4)) * 10 + 1 + Dice.roll(dice, 4)
+	end
+	return [code]
+end
+
+# The dial k turned once
+turn = function(dials: int, k: int) : int do
+	units = [100, 10, 1]
+	if digit(dials, k, 3) == 4
+		return dials - 3 * units[k]
+	end
+	return dials + units[k]
+end
+
+# How many are as the code
+right = function(dials: int, code: int) : int do
+	count = 0
+	for(k = 0
+	 k < Dials
+	 k = k + 1) do
+		if digit(dials, k, 3) == digit(code, k, 3)
+			count = count + 1
+		end
+	end
+	return count
+end
+
+solution = function(seed: int) : int[] do
+	code = layout(seed)[0]
+	moves = []: int
+	for(k = 0
+	 k < Dials
+	 k = k + 1) do
+		for(n = 1
+		 n < digit(code, k, 3)
+		 n = n + 1) do
+			moves = moves + at(k)
+		end
+	end
+	return moves + Furnace
+end
+
+check = function(seed: int, moves: int[]) : bool do
+	code = layout(seed)[0]
+	dials = Start
+	done = false
+	moves | (m) do
+		for(k = 0
+		 k < Dials
+		 k = k + 1) do
+			if at(k) == m && done == false
+				dials = turn(dials, k)
+			end
+		end
+		if m == Furnace && right(dials, code) == Dials
+			done = true
+		end
+	end
+	return done
+end

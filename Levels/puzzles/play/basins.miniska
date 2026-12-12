@@ -1,0 +1,95 @@
+# The basins, the room (its rules : Levels/puzzles/basins.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska, Data/Dungeons/puzzles/basins.ini).
+# A puzzle of a big key : its key caged by the game (Levels/dungeon.miniska) until it is solved ; asked for the hint ("hint"). A room written
+# before it was a script : its things placed by "legacy" (Levels/dungeon.miniska, their old events : legacy, what, x, y, dungeon, room, k, plan...)
+Engine = import "bind:ska.engine"
+Audio = import "bind:game.audio"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Basins = import "wd:Levels/puzzles/basins"
+
+Script = "Levels/puzzles/play/basins.miniska"
+
+# Empty, low, high, full
+sprite = function(state: int, k: int) : int do
+	held = Basins.basin(state, k)
+	if held == 0
+		return -938
+	end
+	if held == Basins.ROOMS[k]
+		return -941
+	end
+	if held * 2 < Basins.ROOMS[k]
+		return -939
+	end
+	return -940
+end
+
+stand = function(x: int, y: int, dungeon: string, room: string, k: int, goal: int) do
+	state = Room.kept(dungeon, "basins", room, Basins.Start)
+	Room.stand(sprite(state, k), x, y, Room.named(dungeon, "basin", room, k), Script, ["use", "basin", dungeon, room, (k: string), (goal: string)])
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	goal = Basins.layout(seed)[0]
+	for(k = 0
+	 k < 3
+	 k = k + 1) do
+		b = Basins.at(k)
+		stand(x0 + b % 100, y0 + b / 100, dungeon, room, k, goal)
+	end
+end
+
+legacy = function(args: string[]) do
+	stand((args[2]: int), (args[3]: int), args[4], args[5], (args[6]: int), (args[7]: int))
+end
+
+hint = function(dungeon: string, room: string) do
+	GameDialog.message("Un tourbillon garde la grande clé.¤Les bassins parlent de la marée.")
+end
+
+# The first one touched : the one to pour from (<dungeon>_from_<room>, 1 + it) ; the second : poured into
+use = function(args: string[]) do
+	dungeon = args[2]
+	room = args[3]
+	if Room.solved(dungeon, room)
+		return
+	end
+	k = (args[4]: int)
+	goal = (args[5]: int)
+	from = Engine.variable(dungeon + "_from_" + room)
+	state = Room.kept(dungeon, "basins", room, Basins.Start)
+	if from == 0
+		Engine.setVariable(dungeon + "_from_" + room, k + 1)
+		GameDialog.message("Ce bassin tient " + (Basins.basin(state, k): string) + " sur " + (Basins.ROOMS[k]: string) + ". Vers lequel le verser ?¤(Le grand doit en tenir " + (goal: string) + ".)")
+		return
+	end
+	Engine.setVariable(dungeon + "_from_" + room, 0)
+	state = Basins.pour(state, from - 1, k)
+	Room.keep(dungeon, "basins", room, state)
+	for(i = 0
+	 i < 3
+	 i = i + 1) do
+		Room.show(Room.named(dungeon, "basin", room, i), sprite(state, i))
+	end
+	if Basins.basin(state, 0) == goal
+		Room.solve(dungeon, room)
+	else
+		Audio.sound("water_rise")
+		GameDialog.message("La marée passe. Grand : " + (Basins.basin(state, 0): string) + ", moyen : " + (Basins.basin(state, 1): string) + ", petit : " + (Basins.basin(state, 2): string) + ".")
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[0] == "legacy"
+		legacy(args)
+	else if args[0] == "hint"
+		hint(args[1], args[2])
+	else
+		use(args)
+	end
+end

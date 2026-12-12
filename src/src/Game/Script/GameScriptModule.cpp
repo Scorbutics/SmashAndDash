@@ -7,6 +7,7 @@
 #include "Game/Gameplay/World/Dungeon/Layout.h"
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "GameScriptModule.h"
+#include "Game/Packs/Packs.h"
 #include "../Audio/Sfx.h"
 #include "Scripting/Values.h"
 #include "../Gameplay/Dev/Walker.h"
@@ -586,8 +587,8 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 	Bind(m_builder, "footing", [&worldState](int x, int y) {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.footing(x, y)) };
 	});
-	Bind(m_builder, "lava", [&worldState](int x, int y) {
-		return ska::NodeValue{ static_cast<ska::Integer>(worldState.lava(x, y)) };
+	Bind(m_builder, "ring", [&worldState](int x, int y) {
+		return ska::NodeValue{ static_cast<ska::Integer>(worldState.ring(x, y)) };
 	});
 	Bind(m_builder, "title", [&worldState](const std::string& name, const std::string& line) {
 		worldState.title(name, line);
@@ -807,6 +808,18 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		const auto l = static_cast<borders::Land>(land);
 		for (const auto& v : { borders::PlaceOf(l), borders::OutpostOf(l), borders::EdgeOf(l), std::string{ borders::IsBlank(l) ? "blank" : "" } }) {
 			result->push_back(ska::NodeValue{ std::make_shared<std::string>(v) });
+		}
+		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
+	});
+	Bind(m_builder, "faction", [](const ska::Integer base, const std::string& key) {
+		// (A key of the file of a base faction, Data/World/factions : its values in order ; none, or no faction of that number in play : [])
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		if (const auto* kind = borders::FactionKindOf(static_cast<int>(base))) {
+			for (const auto& [name, value] : kind->values) {
+				if (name == key) {
+					result->push_back(ska::NodeValue{ std::make_shared<std::string>(value) });
+				}
+			}
 		}
 		return ska::NodeValue{ ska::NodeValueArray{ std::move(result) } };
 	});
@@ -1410,9 +1423,9 @@ InterfaceScriptModule::InterfaceScriptModule(ska::scripting::ScriptVM& vm, Custo
 		ged.ska::Observable<InterfaceEvent>::notifyObservers(event);
 		return ska::NodeValue{};
 	});
-
-
-	
+	Bind(m_builder, "word", [](const std::string& key) {
+		return ska::NodeValue{ std::make_shared<std::string>(packs::Word(key)) };
+	});
 
 	m_builder.generate();
 }

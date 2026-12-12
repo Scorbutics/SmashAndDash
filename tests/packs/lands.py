@@ -19,7 +19,10 @@ def layout(name, header, **values):
     for key, value in values.items():
         line = key + ' = ' + (value if isinstance(value, str) and value.startswith('"') else literal(value))
         text, n = re.subn(r'^' + key + r' = .*$', lambda m: line, text, flags=re.M)
-        assert n == 1, key
+        # (A value the base leaves to the files of the lands : written at the end)
+        if n == 0:
+            text = text.rstrip('\n') + '\n' + line + '\n'
+        assert n <= 1, key
     folder = ROOT + '/tests/packs/' + name + '/Data/World'
     os.makedirs(folder, exist_ok=True)
     open(folder + '/layout.miniska', 'w', encoding='utf-8').write('# A pack of the tests : ' + header + ', made by tests/packs/lands.py\n' + text)
@@ -87,7 +90,7 @@ layout('racines2', 'the Racines and the Forges around the valley', WITHOUT=['pin
 # place of the paper of its lines (the valley's edge, its two rays), a ford into it from the valley and from each neighbour, no Etude with them
 os.makedirs(ROOT + '/tests/packs/moat4/Data/World/lands', exist_ok=True)
 open(ROOT + '/tests/packs/moat4/Data/World/lands/marees.miniska', 'w', encoding='utf-8').write(
-    open(ROOT + '/Data/World/lands/marees.miniska', encoding='utf-8').read().replace(
+    open(ROOT + '/packs/marees/Data/World/lands/marees.miniska', encoding='utf-8').read().replace(
         '# A land', '# A land of a pack of the tests (tests/packs/lands.py : the Marees with a moat in the ring) ; from the base\'s :\n# A land', 1)
     + 'EDGE = "moat"\n')
 layout('moat4', 'the base\'s four in a ring, the Marees with a moat (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/moat4)',
@@ -96,7 +99,7 @@ layout('moat4', 'the base\'s four in a ring, the Marees with a moat (tools/borde
 # thicket4 : the same, its moat a thicket (EDGE "moat thicket", Data/World/moats/thicket.ini : its way through bare in autumn)
 os.makedirs(ROOT + '/tests/packs/thicket4/Data/World/lands', exist_ok=True)
 open(ROOT + '/tests/packs/thicket4/Data/World/lands/marees.miniska', 'w', encoding='utf-8').write(
-    open(ROOT + '/Data/World/lands/marees.miniska', encoding='utf-8').read().replace(
+    open(ROOT + '/packs/marees/Data/World/lands/marees.miniska', encoding='utf-8').read().replace(
         '# A land', '# A land of a pack of the tests (tests/packs/lands.py : the Marees behind a thicket in the ring) ; from the base\'s :\n# A land', 1)
     + 'EDGE = "moat thicket"\n')
 layout('thicket4', 'the base\'s four in a ring, the Marees behind a thicket (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/thicket4)',
@@ -125,7 +128,8 @@ def tables(text):
     return out
 
 
-base = open(ROOT + '/Data/World/lands.miniska', encoding='utf-8').read()
+# (The lands as the game gathers them with the packs that come with it : the layer of the script tests)
+base = open(ROOT + '/tests/layer/Data/World/lands.miniska', encoding='utf-8').read()
 t = tables(base)
 values = {k: v[2] for k, v in t.items()}
 values['AROUND'] = [1, 2, 0, 3]

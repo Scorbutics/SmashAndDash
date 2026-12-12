@@ -1,0 +1,76 @@
+# The shells, the rules (pure ; the room : Levels/puzzles/play/shells.miniska). Six shells, three pairs (1 to 3) ; one opened, then a second :
+# a pair stays open, else both close ; all open : solved. A move : the block of a shell opened.
+Dice = import "wd:Levels/puzzles/dice"
+
+Shells = 6
+
+at = function(k: int) : int do
+	return 4 + 4 * (k % 3) + 100 * (6 + 3 * (k / 3))
+end
+
+# What each one hides
+layout = function(seed: int) : int[] do
+	dice = Dice.from(seed)
+	plan = [1, 1, 2, 2, 3, 3]
+	for(i = Shells - 1
+	 i > 0
+	 i = i - 1) do
+		j = Dice.roll(dice, i + 1)
+		v = plan[i]
+		plan[i] = plan[j]
+		plan[j] = v
+	end
+	return plan
+end
+
+# As a number (its digits, the first one first : what the room keeps in its events)
+number = function(plan: int[]) : int do
+	result = 0
+	plan | (n) do
+		result = result * 10 + n
+	end
+	return result
+end
+
+solution = function(seed: int) : int[] do
+	plan = layout(seed)
+	moves = []: int
+	for(pair = 1
+	 pair <= 3
+	 pair = pair + 1) do
+		plan | (n, k) do
+			if n == pair
+				moves = moves + at(k)
+			end
+		end
+	end
+	return moves
+end
+
+check = function(seed: int, moves: int[]) : bool do
+	plan = layout(seed)
+	found = [false, false, false, false, false, false]
+	open = 0 - 1
+	moves | (m) do
+		for(k = 0
+		 k < Shells
+		 k = k + 1) do
+			if at(k) == m && found[k] == false && open != k
+				if open < 0
+					open = k
+				else
+					if plan[open] == plan[k]
+						found[open] = true
+						found[k] = true
+					end
+					open = 0 - 1
+				end
+			end
+		end
+	end
+	all = true
+	found | (f) do
+		all = all && f
+	end
+	return all
+end

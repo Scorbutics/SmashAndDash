@@ -95,7 +95,7 @@ namespace {
 		}
 	}
 
-	// A forge, the workshop of the start
+	// A furnace, a workshop : walls of brick or of plaster
 	void Indoors(const Land& land) {
 		auto& canvas = land.canvas;
 		const auto alpha = land.alpha;
@@ -108,7 +108,7 @@ namespace {
 		const auto& b = land.backdrop;
 		canvas.fill(Wash(b.far, alpha), ska::Rectangle{ 0, 0, screen.x, bottom });
 		const auto shift = offset.x / 3;
-		if (b.land == FarLand::Forge) {
+		if (b.land == FarLand::Furnace) {
 			// Courses of bricks, then the mouths of the furnaces that breathe
 			for (auto row = 0; row * 26 < bottom; row++) {
 				canvas.fill(Wash(b.near, alpha), ska::Rectangle{ 0, row * 26, screen.x, 3 });
@@ -293,7 +293,7 @@ void ClashArena::renderLand(Ui::Canvas& canvas, float alpha, ska::Point<int> off
 	const auto land = Land{ canvas, alpha, offset, horizon, screenSize(), b, m_time, static_cast<int>(horizon) + 4 };
 	switch (b.land) {
 	case FarLand::Hollow: Hollow(land); break;
-	case FarLand::Forge:
+	case FarLand::Furnace:
 	case FarLand::Workshop: Indoors(land); break;
 	case FarLand::Cave:
 	case FarLand::Room: Walls(land); break;

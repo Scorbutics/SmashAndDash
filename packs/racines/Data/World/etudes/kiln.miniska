@@ -1,0 +1,25 @@
+# The charcoal kiln (an Etude, SCRIPTING.md "The Etudes") : between the Racines and the Forges, spring and winter. The Racines : a ravine, the
+# vines grown across it in spring (the kiln lit burns them) ; the Forges : a thicket, burnt by the kiln lit (winter painted on the crest to
+# light it : Levels/kiln.miniska). cell(land, u, t, season, lever, done), one of CELLS
+Etude = import "wd:Data/World/etudes/common"
+# Its two lands (their keys : the first the side 0 of cell, Etude.First)
+LANDS = "racines forges"
+
+NAME = "Le Four à charbon"
+HINT = "un four à charbon"
+CELLS = ["ravine wall ravine", "vines floor vines", "thicket wall thicket", "ashes floor ashes"]
+# The kiln, on its crest, 2 blocks aside from its stone across the way
+THINGS = ["aside 2 Levels/kiln.miniska, place, $k, $x, $y"]
+
+cell = function(land: int, u: float, t: float, season: int, lever: bool, done: bool) : string do
+	if land == Etude.First
+		if (done || (season == Etude.Spring && !lever)) && Etude.path(u, t)
+			return "vines"
+		end
+		return "ravine"
+	end
+	if done || lever
+		return "ashes"
+	end
+	return "thicket"
+end

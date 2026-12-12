@@ -13,9 +13,8 @@
 //   pnj1073            a crevasse of a massif (WorldStreamer::crevasseAt : stepped on, the fall into its ice cave) : a jagged dark crack, lips of ice
 //   pnj1072            a snowdrift of a massif (WorldStreamer : laid over its snowy ground, the walk slow there) : a soft low heap of snow
 //   landmark_glace     the crevasse of an ice cave of a massif (Menu/landmarks/glace.png) : a crack across the snow, lips of blue ice, a glow in it
-//   landmark_<kind>    the door of a small dungeon of a land (Graphic/GUI/Landmarks : Menu/landmarks/<kind>_petit.png), 5 x 6 blocks, its
-//                      opening at its foot in the middle : a hollow stump (arbre), an iron door in a rock (forge), the mouth of a sea cave
-//                      (grotte), a painter's hut (atelier)
+//   landmark_atelier   the door of a small dungeon of the base (Graphic/GUI/Landmarks : Menu/landmarks/atelier_petit.png), 5 x 6 blocks, its
+//                      opening at its foot in the middle : a painter's hut (a pack's kind : its scene landmark_<kind>.js, landmark_kit.js)
 //   landmark_poste     an old outpost (Levels/outpost.miniska : Menu/landmarks/poste.png), its crate in front a character : a weathered tent, crates,
 //                      a pennant, a cold fire
 //   landmark_campement a painter's camp (Levels/camp.miniska : Menu/landmarks/campement.png), its easel in front a character : a tarp on poles,
@@ -137,31 +136,6 @@ export function build(THREE, S, options = {}) {
 	for (const [x, z, r] of [[-1.05, 0.0, 0.32], [1.0, 0.2, 0.3], [-0.5, -0.38, 0.28], [0.55, 0.45, 0.26]]) put(crevasse, S.blob(r, r * 0.5, r * 0.8, "#a8d4ec", { facets: true }), x, 0.32, z);
 	for (const [x, z, r] of [[-1.7, 0.4, 0.4], [1.6, -0.3, 0.42], [0.2, -0.9, 0.36]]) put(crevasse, S.blob(r, r * 0.55, r * 0.8, "#f4f8fc", { facets: true }), x, 0.2, z);
 
-	// The hollow stump : a wide cut trunk, its roots, a door of planks in its foot
-	const stump = group("arbre"); 
-	const trunk = put(stump, S.part(new THREE.CylinderGeometry(1.25, 1.5, 2.4, 9), "#7a5a3c", { facets: true }), 0, 1.2, -1);
-	put(stump, S.part(new THREE.CylinderGeometry(1.2, 1.2, 0.08, 9), "#c8a46c"), 0, 2.42, -1);
-	for (const r of [0.45, 0.85]) put(stump, S.part(new THREE.TorusGeometry(r, 0.04, 4, 14), "#9a7444", { flat: true }), 0, 2.47, -1).rotation.x = Math.PI / 2;
-	for (const [x, z, a] of [[-1.45, -0.5, 0.9], [1.45, -0.5, -0.9], [-1.1, 0.1, 0.4], [1.15, 0.1, -0.4]]) { const root = put(stump, S.blob(0.55, 0.22, 0.28, "#6a4c32", { facets: true }), x, 0.12, z); root.rotation.y = a; }
-	put(stump, S.box(0.9, 1.25, 0.2, "#a8703f", 0.2, { pattern: "planks", scale: 2, steps: 3 }), 0, 0.62, 0.52);
-	put(stump, S.blob(0.08, 0.08, 0.06, "#e8c050"), 0.28, 0.62, 0.65);
-	put(stump, S.blob(0.45, 0.3, 0.3, "#5e8a34", { facets: true }), -0.9, 2.5, -0.6);
-
-	// The iron door in a rock : boulders, a dark iron door, its rivets, a lamp
-	const rock = group("forge"); const stone = ["#9a8c84", "#857870", "#6e625c"];
-	for (let i = 0; i < 16; i++) { const a = rand() * Math.PI, d = 0.6 + rand() * 0.5; put(rock, S.blob(0.75 + rand() * 0.35, 0.65 + rand() * 0.3, 0.6, stone[i % 3], { facets: true }), Math.cos(a) * d * 1.8, Math.sin(a) * d * 2.2 + 0.3, -1 + rand() * 0.5); }
-	put(rock, S.box(1.1, 1.8, 0.25, "#4a3c40", 0.2), 0, 0.9, 0.1);
-	for (const [x, y] of [[-0.4, 1.6], [0.4, 1.6], [-0.4, 0.3], [0.4, 0.3], [-0.4, 0.95], [0.4, 0.95]]) put(rock, S.blob(0.05, 0.05, 0.04, "#c8a878"), x, y, 0.25);
-	put(rock, S.box(1.2, 0.12, 0.3, "#33262a", 0.2), 0, 1.85, 0.1);
-	put(rock, S.blob(0.16, 0.2, 0.12, "#f0a030", { flat: true }), 0.85, 1.6, 0.3);
-
-	// The mouth of a sea cave : wet rocks in an arch, the water lapping in the dark, shells
-	const cave = group("grotte"); const sea = ["#8fb0b8", "#6a94a8", "#4a7a96"];
-	for (let i = 0; i < 22; i++) { const a = rand() * Math.PI, d = 0.75 + rand() * 0.35; put(cave, S.blob(0.6 + rand() * 0.3, 0.55 + rand() * 0.3, 0.5, sea[i % 3], { facets: true }), Math.cos(a) * d * 1.8, Math.sin(a) * d * 2.1 + 0.2, -1 + rand() * 0.6); }
-	put(cave, S.blob(0.85, 1.05, 0.15, "#1c2830", { flat: true }), 0, 0.85, 0.05);
-	put(cave, S.blob(0.75, 0.12, 0.35, "#4fa4e8"), 0, 0.12, 0.2);
-	for (const [x, y, c] of [[-1.2, 1.9, "#f2c8b8"], [1.1, 1.4, "#f6e6c4"], [0.5, 2.6, "#f2c8b8"]]) put(cave, S.blob(0.16, 0.16, 0.1, c), x, y, 0.2);
-
 	// The painter's hut : walls of parchment, a sloped roof, an easel by its door, a brush
 	const hut = group("atelier"); const paper = "#f0e4c6", line = "#5a5348";
 	put(hut, S.box(3, 2.1, 1.8, paper, 0.12), 0, 1.05, -1);
@@ -246,7 +220,7 @@ export function build(THREE, S, options = {}) {
 	for (const kind of ["chateau", "mine", "champignons", "epave", "serre"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });
 	views.push({ name: "landmark_tour", part: "tour", size: [192, 384], tile: 48, oblique: 0.8, supersample: 3, target: [0, -3.4], ink: 1.4, brush: 1 });
 	for (const kind of ["poste", "campement"]) views.push({ name: `landmark_${kind}`, part: kind, size: [288, 240], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.9], ink: 1.4, brush: 1 });
-	for (const kind of ["arbre", "forge", "grotte", "atelier"]) views.push({ name: `landmark_${kind}`, part: kind, size: [240, 288], tile: 48, oblique: 0.8, supersample: 3, target: [0, -2.5], ink: 1.4, brush: 1 });
+	for (const kind of ["atelier"]) views.push({ name: `landmark_${kind}`, part: kind, size: [240, 288], tile: 48, oblique: 0.8, supersample: 3, target: [0, -2.5], ink: 1.4, brush: 1 });
 	views.push({ name: "landmark_glace", part: "glace", size: [240, 192], tile: 48, oblique: 0.8, supersample: 3, target: [0, -1.4], ink: 1.4, brush: 1 });
 	return { root, views, pose(view) { for (const [name, g] of Object.entries(groups)) g.visible = name === view.part; } };
 }

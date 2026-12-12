@@ -1,32 +1,39 @@
-# What the dungeons give (Data/Items) : a material each, for the crafting to come (their chests, their rooms cleared), a tool (from their
-# guardian, once) : the tree 11, 15 ; the forge 12, 16 ; the cave 13, 17 ; the workshop 14, 18. The loot of a place is changed here.
-# The kind of a dungeon, by its name (w_<kind>_<rx>_<ry>) : 0 the tree, 1 the forge, 2 the cave, 3 the workshop
-kind = function(dungeon: string) : int do
-	if dungeon.size() < 4
+# What the dungeons give (Data/Items) : a material each, for the crafting (their chests, their rooms cleared), a tool (from their guardian,
+# once), a shard (from their heart, once a kind) : the material=, guardian_tool= and shard= of the base faction whose masterpiece the
+# dungeon is (Data/World/factions). The loot of a place is changed here.
+Land = import "wd:Data/World/land"
+
+# The base faction of a dungeon, by its name (w_<kind>_<rx>_<ry> : the faction whose masterpiece= is that kind) ; a kind no faction has :
+# the Pinceaux', the base's own
+base = function(dungeon: string) : int do
+	kind = ""
+	ended = false
+	for(i = 2
+	 i < dungeon.size()
+	 i = i + 1) do
+		if dungeon[i] == "_"
+			ended = true
+		end
+		if ended == false
+			kind = kind + dungeon[i]
+		end
+	end
+	found = Land.ofKind(kind)
+	if found < 0
 		return 0
 	end
-	# (w_arbre_, w_forge_, w_grotte_, w_atelier_ : arbre and atelier by their second letter)
-	first = dungeon[2] + dungeon[3]
-	return match first
-		when "fo" then 1
-		when "gr" then 2
-		when "at" then 3
-		when "fl" then 4
-		else 0
-	end
+	return found
 end
 
 of = function(dungeon: string) : int do
-	# (The tower : the fulgurites)
-	if kind(dungeon) == 4
-		return 37
-	end
-	return 11 + kind(dungeon)
+	return Land.saidNumber(base(dungeon), "material")
 end
 
 tool = function(dungeon: string) : int do
-	if kind(dungeon) == 4
-		return 44
-	end
-	return 15 + kind(dungeon)
+	return Land.saidNumber(base(dungeon), "guardian_tool")
+end
+
+# Its shard (an item), -1 : none
+shard = function(dungeon: string) : int do
+	return Land.saidNumber(base(dungeon), "shard")
 end

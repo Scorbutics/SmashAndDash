@@ -1,0 +1,7 @@
+# What a hook of the regions may ask of the region it is asked about (SCRIPTING.md "The hooks of the regions") : Region = import "bind:world.region"
+# Only in a hook's place (the hooks' VM) ; the blocks are those of the region, 0 .. 319, as the hook answers them.
+
+# The pit of the ring of a peak whose middle is in the region (a kind of peak with a pit : Data/World/peaks, SCRIPTING.md "The peaks" ;
+# World/Dungeon/Places PitAt : its middle in its rim, the game draws them, the generator places nothing there) : [x, y, how far out it
+# reaches] ; [] : none
+pit = function() : int[] do return []: int end

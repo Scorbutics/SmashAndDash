@@ -82,10 +82,11 @@ stock = function(kind: int, i: int, j: int, season: int, first: bool) : int[] do
 		end
 	end
 	if kind == Cuivre
-		if Land.ranked(2, 1)
+		# (The better ink : the faction whose favour it is, from its rank ; the late works : Land.lateOpen)
+		if Land.supers() >= 0 && Land.ranked(Land.supers(), Land.saidNumber(Land.supers(), "favour_rank"))
 			result = result + 4
 		end
-		if Carnet.claimed("forges_battues")
+		if Land.lateOpen()
 			result = result + Late
 		end
 	end

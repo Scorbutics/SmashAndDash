@@ -158,6 +158,18 @@ end
 air = function(kind: string, color: string) do
 	airs = airs + kind
 end
+# (The backdrop of a kind of dungeon : "test_cave" only, its faction's)
+look = function(place: string, part: string) : string[] do
+	if place != "test_cave"
+		return []: string
+	end
+	return match part
+		when "sky" then ["#0e2430", "#24586a"]
+		when "land" then ["cave", "#1e4454f0", "#102832ff", "#7ce8dcd2"]
+		when "air" then ["drops", "#a8f0ecd2"]
+		else []: string
+	end
+end
 asked = function(what: string) : string[] do
 	return match what
 		when "sky" then skies

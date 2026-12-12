@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-// The ghosts of the haunted cave (the Etude of the Forges and the Pinceaux : SCRIPTING.md "The Etudes") : restless colours (colour without
+// The ghosts of the haunted cave (an Etude : SCRIPTING.md "The Etudes") : restless colours (colour without
 // line), each to lure into a pencilled outline of a ghost (line without colour) : there it becomes a painting. They come when the trainer's
 // back is turned and stop when it faces them. Plain C++ : the rule the game plays (GhostSystem), the rooms the generator writes, the lab that
 // solves them (tools/ghost-lab, ctest sad_ghosts) : one rule for all three.

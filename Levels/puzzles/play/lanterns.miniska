@@ -1,0 +1,81 @@
+# The lanterns, the room (its rules : Levels/puzzles/lanterns.miniska ; what a puzzle is : Levels/puzzles/play/room.miniska, Data/Dungeons/puzzles/lanterns.ini).
+# A puzzle of a small key : its key caged by the game (Levels/dungeon.miniska) until it is solved ; asked for the hint ("hint"). A room written
+# before it was a script : its things placed by "legacy" (Levels/dungeon.miniska, their old events : legacy, what, x, y, dungeon, room, k, plan...)
+Engine = import "bind:ska.engine"
+Audio = import "bind:game.audio"
+Character = import "bind:game.character"
+GameDialog = import "bind:game.dialog"
+Map = import "bind:game.map"
+Room = import "wd:Levels/puzzles/play/room"
+Lanterns = import "wd:Levels/puzzles/lanterns"
+
+Script = "Levels/puzzles/play/lanterns.miniska"
+
+Dark = -922
+Lit = -923
+
+sprite = function(state: int, k: int) : int do
+	if Lanterns.isLit(state, k)
+		return Lit
+	end
+	return Dark
+end
+
+stand = function(x: int, y: int, dungeon: string, room: string, k: int, start: int) do
+	state = Room.kept(dungeon, "lanterns", room, start)
+	Room.stand(sprite(state, k), x, y, Room.named(dungeon, "lantern", room, k), Script, ["use", "lantern", dungeon, room, (k: string), (start: string)])
+end
+
+place = function(x0: int, y0: int, dungeon: string, room: string, seed: int) do
+	start = Lanterns.layout(seed)[0]
+	for(k = 0
+	 k < Lanterns.Lanterns
+	 k = k + 1) do
+		b = Lanterns.at(k)
+		stand(x0 + b % 100, y0 + b / 100, dungeon, room, k, start)
+	end
+end
+
+legacy = function(args: string[]) do
+	stand((args[2]: int), (args[3]: int), args[4], args[5], (args[6]: int), (args[7]: int))
+end
+
+hint = function(dungeon: string, room: string) do
+	GameDialog.message("Une cage de racines protège la petite clé.¤Les cinq lanternes de la pièce devraient toutes brûler.")
+end
+
+# A lantern touched : it and its neighbours
+use = function(args: string[]) do
+	dungeon = args[2]
+	room = args[3]
+	if Room.solved(dungeon, room)
+		return
+	end
+	k = (args[4]: int)
+	state = Lanterns.touch(Room.kept(dungeon, "lanterns", room, (args[5]: int)), k)
+	Audio.sound("lantern_light")
+	Room.keep(dungeon, "lanterns", room, state)
+	for(i = k - 1
+	 i <= k + 1
+	 i = i + 1) do
+		if i >= 0 && i < Lanterns.Lanterns
+			Room.show(Room.named(dungeon, "lantern", room, i), sprite(state, i))
+		end
+	end
+	if state == Lanterns.All
+		Room.solve(dungeon, room)
+	end
+end
+
+run = function(args: string[]) do
+	if args[0] == "room"
+		place((args[1]: int), (args[2]: int), args[3], args[4], (args[5]: int))
+		Room.placed(args[3])
+	else if args[0] == "legacy"
+		legacy(args)
+	else if args[0] == "hint"
+		hint(args[1], args[2])
+	else
+		use(args)
+	end
+end

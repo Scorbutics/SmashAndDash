@@ -20,10 +20,12 @@ namespace worldgen {
 	struct HookRegion {
 		int rx = 0, ry = 0;
 		std::int64_t seed = 0;
-		// The land of its middle (borders::Land, its name : valley, racines... ; paper)
+		// The land of its middle (borders::Land, its name : valley, the key of a land... ; paper)
 		std::string land;
 		// The biome of the middle of each of its chunks (their names, biomes.ini), by rows : RegionChunks x RegionChunks
 		std::vector<std::string> kinds;
+		// The pit of the ring of a peak whose middle is in it (Places::PitAt) : its middle (in the region) and how far out it reaches ; [] : none
+		std::vector<int> pit;
 	};
 
 	// A ruin a hook places (its need "ruin") : drawn structures (their stamps, Resources/Worldgen/shapes.txt : remain_arch...) around its block,

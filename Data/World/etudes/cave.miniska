@@ -1,7 +1,0 @@
-# The haunted cave (an Etude, SCRIPTING.md "The Etudes") : between the Pinceaux and the Forges, autumn and winter. Built in (its rock face, its
-# mouths, the chasm before the one of the higher land and the curtain of leaves over the other's : World/Borders etudeCell ; its rooms :
-# World/Dungeon/Cave) : its texts here only
-NAME = "La Grotte hantée"
-HINT = "une grotte hantée"
-CELLS = ["rock wall cave_rock", "mouth floor cave_mouth", "curtain wall cave_curtain", "chasm wall cave_chasm", "ice floor cave_ice", "cave_floor floor cave_floor"]
-THINGS = []: string

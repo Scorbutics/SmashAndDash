@@ -1,0 +1,57 @@
+# The volcano of the Forges (Data/World/peaks/lava.ini : a kind of peak, the base's SCRIPTING.md "The peaks") : a band of lava around its
+# summit, a wall (Map.ring 1). A stream runs down to it from its spring : while the region of the spring is in spring (never its own season :
+# the Pinceau des saisons, a seed of season), its water floods the lava it reaches, a crust walked on (2). Its crater near the summit, a pool
+# of lava (5) in its rim of crust (6). Started by the game and the cairn of its summit (Levels/peak.miniska) :
+#   offer <x> <y> : the action key facing the lava or the crater (the block faced, of the world) : told, a note
+#   view <land> : the view from its cairn taken (the world painted around already) : the colours of the fire
+#   home <x> <y> <x> <y> <level> : the home of its summit, a chromis of the fire (Data/Roster/lava.miniska HOME ; a pack with its own roster
+#   has its own) : Levels/abilities.miniska homeOf
+Map = import "bind:game.map"
+GameDialog = import "bind:game.dialog"
+Bag = import "bind:game.inventory"
+Land = import "wd:Data/World/land"
+Notes = import "wd:Levels/notes"
+Hints = import "wd:Levels/hints"
+Abilities = import "wd:Levels/abilities"
+Lava = import "wd:Data/Roster/lava"
+
+# The colours of the fire : 3 Ocre, 2 Gouttes d'été and a Lingot de braise
+Ochre = 24
+Summer = 8
+Ingot = 12
+
+offer = function(x: int, y: int) do
+	if Map.ring(x, y) == 5
+		GameDialog.message("Le cratère bouillonne. Une chaleur sèche monte de la lave, et le sol tremble sous les pas...")
+		return
+	end
+	if Map.ring(x, y) != 1
+		return
+	end
+	GameDialog.message("La lave coule, brûlante : rien ne passe ici. Plus loin, un torrent descend vers elle et s'y perd dans la vapeur...")
+	land = Map.landAt(x, y)
+	# (The note : its words the lexicon's note.lave, done once the view of the summit of its land is taken, Levels/notes.miniska "mot")
+	if Land.isLand(land) && Notes.remember("mot_note.lave_sommet_" + (land: string))
+		GameDialog.message("(Noté dans le Carnet : au printemps, les eaux du torrent figeraient peut-être la lave.)")
+	end
+end
+
+view = function(land: int) do
+	Bag.add(Ochre, 3)
+	Bag.add(Summer, 2)
+	Bag.add(Ingot, 1)
+	GameDialog.message("Du bord du cratère, " + Hints.LANDS[land] + " s'étendent sous tes yeux, à travers la chaleur qui tremble : ce que tu vois de là-haut prend ses couleurs.")
+	GameDialog.message("Entre les pierres tièdes du cairn : 3 " + Bag.name(Ochre) + ", 2 " + Bag.name(Summer) + " et un " + Bag.name(Ingot) + ".")
+end
+
+run = function(args: string[]) do
+	if args.size() >= 3 && args[0] == "offer"
+		offer((args[1]: int), (args[2]: int))
+	end
+	if args.size() >= 2 && args[0] == "view"
+		view((args[1]: int))
+	end
+	if args.size() >= 6 && args[0] == "home"
+		Abilities.homeOf((args[1]: int), (args[2]: int), [(args[3]: int), (args[4]: int)], Lava.HOME, (args[5]: int))
+	end
+end

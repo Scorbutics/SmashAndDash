@@ -36,8 +36,8 @@ end
 place = function(args: string[]) do
 	x = (args[1]: int)
 	y = (args[2]: int)
-	# (None in the ring of lava of a volcano, nor lifting onto it : Levels/lava.miniska)
-	if Map.lava(x, y) != 0 || Map.lava((args[3]: int), (args[4]: int)) != 0
+	# (None in the ring of a peak, nor lifting onto it : Map.ring, Data/World/peaks)
+	if Map.ring(x, y) != 0 || Map.ring((args[3]: int), (args[4]: int)) != 0
 		return
 	end
 	if Engine.exists(Engine.entity(name(x, y))) == false

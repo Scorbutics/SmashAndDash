@@ -1,0 +1,25 @@
+# The herbarium (an Etude of the second ring, SCRIPTING.md "The Etudes") : between the Pinceaux and the Racines, who do not touch (a patch of
+# paper in the Beyond), autumn and spring. The Racines : a ravine, its vines grown across in spring ; the Pinceaux : water, the raft of the
+# leaves of the autumn. cell(land, u, t, season, lever, done), one of CELLS
+Etude = import "wd:Data/World/etudes/common"
+# Its two lands (their keys : the first the side 0 of cell, Etude.First)
+LANDS = "racines pinceaux"
+
+NAME = "L'Herbier"
+HINT = "un herbier"
+CELLS = ["vines floor vines", "ravine wall ravine", "raft floor gallery_raft", "water water"]
+THINGS = []: string
+
+cell = function(land: int, u: float, t: float, season: int, lever: bool, done: bool) : string do
+	path = Etude.path(u, t)
+	if land == Etude.First
+		if (done || season == Etude.Spring) && path
+			return "vines"
+		end
+		return "ravine"
+	end
+	if (done || season == Etude.Autumn) && path
+		return "raft"
+	end
+	return "water"
+end

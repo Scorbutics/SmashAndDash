@@ -12,8 +12,9 @@ namespace {
 	using worldgen::Block;
 
 	// The plans (tools/croquis/solve.py : their one way, their dead ends)
-	const std::array<dungeon::CroquisPlan, dungeon::CroquisCount>& Plans() {
-		static const auto plans = std::array<dungeon::CroquisPlan, dungeon::CroquisCount>{
+	// The valley's room (the lands' : their base faction's, Data/World/factions croquis)
+	const dungeon::CroquisPlan& Valley() {
+		static const auto plan =
 			// The valley, "la passerelle" : A to the pot (its island, a dead end), then C and B to the canvas
 			dungeon::CroquisPlan{ {
 				"################",
@@ -28,69 +29,8 @@ namespace {
 				"#....AA........#",
 				"#....~~........#",
 				"#....~~.D......#",
-				"################" }, "ABC", { { 7, 10 }, { 9, 4 }, { 9, 8 } }, { { 2, 9, 2 } }, { 13, 3 }, 1, -1 },
-			// The Pinceaux : the far pot first (the detour), then the double bridge C F to the canvas ; they teach the summer (the Marees)
-			dungeon::CroquisPlan{ {
-				"################",
-				"#....~~...~~~~.#",
-				"#....~~...CF...#",
-				"#....~~...~~~~.#",
-				"#....~~...~~~~.#",
-				"#~A~~~~~B~~~~~~#",
-				"#~A~~~~~B~~~~~~#",
-				"#..............#",
-				"#..............#",
-				"#~~~~~~E~~~~~~~#",
-				"#~~~~~~E~~~~~~~#",
-				"#..............#",
-				"#######D########" }, "EABCF", { { 8, 11 }, { 3, 7 }, { 9, 7 }, { 9, 3 }, { 9, 1 } }, { { 2, 2, 2 } }, { 14, 4 }, 3, 1 },
-			// The Racines : the island X a decoy, the pot of the middle pays B and C ; they teach the winter (the Forges)
-			dungeon::CroquisPlan{ {
-				"################",
-				"#.....~~~~.....#",
-				"#.....CCCC.....#",
-				"#.....~~~~.....#",
-				"#.....~~~~.....#",
-				"#~~~~~~~~~~~~B~#",
-				"#~~~~~~~~~~~~B~#",
-				"#.....~~~......#",
-				"#.....XXX......#",
-				"#.....~~~......#",
-				"#~~~~~~~~~~A~~~#",
-				"#..............#",
-				"########D#######" }, "AXBC", { { 12, 11 }, { 9, 7 }, { 14, 7 }, { 11, 3 } }, { { 10, 9, 2 } }, { 2, 2 }, 1, 3 },
-			// The Forges : the short way (K, G) too dear, the long way by the pot (Q, P) ; they teach the autumn (the Pinceaux)
-			dungeon::CroquisPlan{ {
-				"################",
-				"#......~.......#",
-				"#......G.......#",
-				"#......~.......#",
-				"#~~P~~~~~~~K~~~#",
-				"#~~P~~~~~~~K~~~#",
-				"#.....~~~......#",
-				"#.....QQQ......#",
-				"#.....~~~......#",
-				"#~~~~~~~~~~E~~~#",
-				"#..............#",
-				"#..............#",
-				"########D#######" }, "EQPKG", { { 12, 10 }, { 9, 6 }, { 4, 6 }, { 12, 6 }, { 8, 1 } }, { { 2, 7, 1 } }, { 2, 1 }, 2, 2 },
-			// The Marees : the small pot, then the big one behind B, then F and H to the canvas ; they teach the spring (the Racines)
-			dungeon::CroquisPlan{ {
-				"################",
-				"#.....~~...~...#",
-				"#.....~~...H...#",
-				"#.....~~...~...#",
-				"#~~B~~~~~F~~~~~#",
-				"#~~B~~~~~F~~~~~#",
-				"#..............#",
-				"#..............#",
-				"#..............#",
-				"#~~~~~~A~~~~~~~#",
-				"#..............#",
-				"#..............#",
-				"#######D########" }, "ABFH", { { 8, 10 }, { 4, 6 }, { 10, 6 }, { 9, 1 } }, { { 2, 7, 1 }, { 2, 2, 2 } }, { 13, 2 }, 1, 0 },
-		};
-		return plans;
+				"################" }, "ABC", { { 7, 10 }, { 9, 4 }, { 9, 8 } }, { { 2, 9, 2 } }, { 13, 3 }, 1, -1 };
+		return plan;
 	}
 }
 
@@ -100,11 +40,23 @@ std::string dungeon::CroquisMap(const int id) {
 
 dungeon::CroquisPlan dungeon::CroquisPlanOf(const int id) {
 	if (id == 0) {
-		return Plans()[0];
+		return Valley();
 	}
 	// (A land : the room of the base faction it borrows from, the tint of the next land around the valley)
 	const auto land = id - 1;
-	auto plan = Plans()[static_cast<std::size_t>(1 + borders::Like(land))];
+	auto plan = CroquisPlan{};
+	if (const auto* kind = borders::FactionKindOf(borders::Like(land)); kind != nullptr && !kind->croquis.empty()) {
+		plan.rows = kind->croquis;
+		plan.bridges = kind->croquisBridges;
+		for (const auto& [x, y] : kind->croquisEasels) {
+			plan.easels.emplace_back(x, y);
+		}
+		for (const auto& [x, y, gives] : kind->croquisPots) {
+			plan.pots.emplace_back(x, y, gives);
+		}
+		plan.canvas = { kind->croquisCanvas.first, kind->croquisCanvas.second };
+		plan.strokes = kind->croquisStrokes;
+	}
 	plan.teaches = CroquisTeaches(land);
 	return plan;
 }

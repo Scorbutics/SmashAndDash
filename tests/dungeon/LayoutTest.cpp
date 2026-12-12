@@ -1,4 +1,6 @@
 // The plans of the dungeons : ctest -R sad_dungeon ; `sad_dungeon_test draw <seed>` draws one (tools/dungeon)
+#include "Game/Packs/Packs.h"
+#include "Game/Gameplay/World/Hooks/ScriptHooks.h"
 #include <sstream>
 #include <cctype>
 #include <cstdlib>
@@ -80,12 +82,24 @@ static void CheckSpecies() {
 	}
 }
 
+// The data of the dungeons as the game lays them, copied into a folder : the base's, then those of the packs in play (the packs that come
+// with the game : the kinds of their lands)
+static void CopyDungeons(const std::filesystem::path& folder) {
+	std::filesystem::copy(SAD_DUNGEONS, folder, std::filesystem::copy_options::recursive);
+	for (const auto& pack : packs::InPlay()) {
+		const auto theirs = std::filesystem::path{ pack.root } / "Data" / "Dungeons";
+		if (!pack.root.empty() && std::filesystem::is_directory(theirs)) {
+			std::filesystem::copy(theirs, folder, std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing);
+		}
+	}
+}
+
 // A mistake in the data : its file, its line
 static void CheckErrors() {
 	const auto folder = std::filesystem::temp_directory_path() / "sad_dungeon_data";
 	const auto fails = [&folder](const std::string& file, const std::string& more, const std::string& expected) {
 		std::filesystem::remove_all(folder);
-		std::filesystem::copy(SAD_DUNGEONS, folder, std::filesystem::copy_options::recursive);
+		CopyDungeons(folder);
 		std::ofstream{ folder / file, std::ios::app } << more;
 		auto error = std::string{};
 		try {
@@ -101,7 +115,7 @@ static void CheckErrors() {
 	fails("puzzles/tides.ini", "sopt=3, 4\n", "unknown key");
 	// A puzzle mistyped
 	std::filesystem::remove_all(folder);
-	std::filesystem::copy(SAD_DUNGEONS, folder, std::filesystem::copy_options::recursive);
+	CopyDungeons(folder);
 	auto forge = std::stringstream{};
 	forge << std::ifstream{ folder / "forge.ini" }.rdbuf();
 	auto text = forge.str();
@@ -124,7 +138,7 @@ static void CheckPackKinds() {
 	const auto sample = std::filesystem::path{ SAD_DUNGEONS } / ".." / ".." / "tests" / "packs" / "sample" / "Data" / "Dungeons";
 	const auto laid = [&folder, &sample](const std::string& file, const std::string& more) {
 		std::filesystem::remove_all(folder);
-		std::filesystem::copy(SAD_DUNGEONS, folder, std::filesystem::copy_options::recursive);
+		CopyDungeons(folder);
 		std::filesystem::copy(sample, folder, std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing);
 		if (!file.empty()) {
 			std::ofstream{ folder / file, std::ios::app } << more;
@@ -273,6 +287,17 @@ static void CheckLandmarks() {
 }
 
 int main(int argc, char** argv) {
+	// (The packs that come with the game laid, the lands read from their data : as the game, from the repository root)
+	{
+		// (None given : those that come with the game alone, never the packs.txt of a copy of the game)
+		setenv("SAD_PACKS", "", 0);
+		auto errors = std::vector<std::string>{};
+		packs::Use(errors);
+		for (const auto& error : errors) {
+			std::fprintf(stderr, "%s\n", error.c_str());
+		}
+		worldgen::UseScriptHooks();
+	}
 	CheckSpecies();
 	CheckErrors();
 	CheckPackKinds();
@@ -419,29 +444,7 @@ int main(int argc, char** argv) {
 		}
 		Expect(!dungeon::Check(theme, layout).empty(), "a key short, seed " + std::to_string(seed) + " : not seen");
 	}
-	// The puzzles : the lanterns can all be lit, never at the start nor in one touch ; the songs are SongLength notes, 1 to 3
-	auto songs = std::set<int>{};
-	for (auto seed = 0ULL; seed < 3000; seed++) {
-		const auto start = dungeon::LanternStart(seed, static_cast<int>(seed % 7));
-		auto least = 99;
-		for (auto touches = 0; touches < 32; touches++) {
-			auto lit = start;
-			auto count = 0;
-			for (auto i = 0; i < dungeon::Lanterns; i++) {
-				if ((touches >> i) & 1) {
-					lit ^= dungeon::Touch(i);
-					count++;
-				}
-			}
-			least = lit == 31 ? std::min(least, count) : least;
-		}
-		Expect(least >= 2 && least <= 5, "the lanterns of the seed " + std::to_string(seed) + " : " + std::to_string(least) + " touches");
-		const auto song = dungeon::Song(seed, 3);
-		songs.insert(song);
-		auto notes = std::to_string(song);
-		Expect(static_cast<int>(notes.size()) == dungeon::SongLength && notes.find_first_not_of("123") == std::string::npos && notes.find_first_not_of(notes[0]) != std::string::npos, "the song " + notes);
-	}
-	Expect(songs.size() > 30, "varied songs");
+	// (The puzzles of the keys, their rules : scripts, tests/keys_test.miniska)
 	// The floors : a door walled up, a wall gone, are seen
 	{
 		const auto layout = dungeon::Generate(theme, 7, true);
@@ -537,52 +540,6 @@ int main(int argc, char** argv) {
 	std::printf(" ; locks");
 	for (const auto& [n, count] : locksSeen) { std::printf(" %d:%d", n, count); }
 	std::printf(" ; wings %d, shortcuts %d, with a loop or a shortcut %d\n", wings, bars, loops);
-	// The crates : from anywhere they can be, pushed back onto the plates (a search from the plates, pulling ; the player walks
-	// around them by the walls). The canvases : one stroke from the first one ; the basins : poured to the goal
-	{
-		using namespace dungeon;
-		const auto w = PushRight - PushLeft + 1, h = PushBottom - PushTop + 1;
-		const auto inside = [&](int x, int y) { return x >= 0 && y >= 0 && x < w && y < h && !(x + PushLeft == 8 && y + PushTop == 4); };
-		const auto n = w * h;
-		for (auto seed = 0ULL; seed < 6; seed++) {
-			const auto plan = CratePlan(seed * 977 + 5, 4);
-			const auto cell = [&](int at) { return (at / 100 - PushTop) * w + at % 100 - PushLeft; };
-			auto all = std::set<int>{ plan.begin(), plan.end() };
-			Expect(all.size() == 6, "six blocks");
-			for (const auto at : plan) {
-				Expect(inside(at % 100 - PushLeft, at / 100 - PushTop), "a crate or a plate inside");
-			}
-			const auto key = [&](std::array<int, 3> s) { std::sort(s.begin(), s.end()); return static_cast<std::size_t>((s[0] * n + s[1]) * n + s[2]); };
-			auto seen = std::vector<bool>(static_cast<std::size_t>(n) * n * n, false);
-			auto queue = std::vector<std::array<int, 3>>{ { cell(plan[3]), cell(plan[4]), cell(plan[5]) } };
-			seen[key(queue[0])] = true;
-			for (auto i = std::size_t{ 0 }; i < queue.size(); i++) {
-				for (auto k = 0; k < 3; k++) {
-					for (const auto& [dx, dy] : { std::pair{ 1, 0 }, std::pair{ -1, 0 }, std::pair{ 0, 1 }, std::pair{ 0, -1 } }) {
-						const auto s = queue[i];
-						const auto x = s[static_cast<std::size_t>(k)] % w, y = s[static_cast<std::size_t>(k)] / w;
-						// It was pushed from x - dx : free then, and the player stood behind it (inside or along the walls, not on a crate nor the key)
-						const auto fx = x - dx, fy = y - dy, px = fx - dx, py = fy - dy;
-						const auto taken = [&](int tx, int ty) { for (auto o = 0; o < 3; o++) { if (o != k && s[static_cast<std::size_t>(o)] % w == tx && s[static_cast<std::size_t>(o)] / w == ty) { return true; } } return false; };
-						if (!inside(fx, fy) || taken(fx, fy) || taken(px, py) || (px + PushLeft == 8 && py + PushTop == 4)) {
-							continue;
-						}
-						auto before = s;
-						before[static_cast<std::size_t>(k)] = fy * w + fx;
-						const auto id = key(before);
-						if (!seen[id]) {
-							seen[id] = true;
-							queue.push_back(before);
-						}
-					}
-				}
-			}
-			// Every placing of three crates
-			auto total = std::size_t{ 0 };
-			for (auto a = 0; a < n; a++) { for (auto b = a + 1; b < n; b++) { for (auto c = b + 1; c < n; c++) { total += inside(a % w, a / w) && inside(b % w, b / w) && inside(c % w, c / w) ? 1 : 0; } } }
-			Expect(queue.size() == total, "the crates are never stuck : " + std::to_string(queue.size()) + " of " + std::to_string(total));
-		}
-	}
 	// The rooms : varied inside ; the puzzles of a theme : all of them, rather its own
 	{
 		auto shapes = std::set<std::vector<dungeon::Ground>>{};
@@ -623,6 +580,9 @@ int main(int argc, char** argv) {
 		// The puzzles of the keys of a pack (Data/Dungeons/puzzles key=small|big) : drawn after the game's four, never a theme's own ; their room open,
 		// their key caged on their spot by its name, their room's script started there ; none in the base
 		Expect(Dungeons().of(1).smallKeys.empty() && Dungeons().of(1).bigKeys.empty(), "the base : no puzzle of a key of a pack");
+		// (Those of the base factions, by their number : Data/World/factions key_small, key_big)
+		Expect(Dungeons().of(1).baseSmall[1] && Dungeons().of(1).baseSmall[1]->name == "lanterns" && Dungeons().of(1).baseBig[2] && Dungeons().of(1).baseBig[2]->name == "crates",
+			"the base factions' puzzles of the keys");
 		auto theme = Dungeons().of(1);
 		auto bells = dungeon::Puzzle{};
 		bells.name = "bells";
@@ -646,14 +606,14 @@ int main(int argc, char** argv) {
 		}
 		Expect(small.size() == 5 && big.size() == 5 && small[4] > 100 && big[4] > 100 && small[1] > 900, "a pack's puzzles of the keys drawn among the game's");
 		Expect(same > 1000, "the theme's own puzzle kept as often");
-		Expect(dungeon::KeyPuzzleName(packed, 1, false) == "lanterns" && dungeon::KeyPuzzleName(packed, 4, false) == "bells" && dungeon::KeyPuzzleName(packed, 4, true) == "gong"
-			&& dungeon::KeyPuzzle(packed, 3, true) == nullptr, "the puzzles of the keys by name");
+		const auto nameOf = [&packed](const int puzzle, const bool big) { const auto* p = dungeon::KeyPuzzle(packed, puzzle, big); return p == nullptr ? std::string{} : p->name; };
+		Expect(nameOf(1, false) == "lanterns" && nameOf(4, false) == "bells" && nameOf(4, true) == "gong" && nameOf(3, true) == "basins", "the puzzles of the keys by name");
 		auto found = std::array<std::uint64_t, 2>{ 0, 0 };
 		for (auto seed = 1ULL; seed < 400 && (found[0] == 0 || found[1] == 0); seed++) {
 			const auto layout = dungeon::Generate(theme, seed, false);
 			for (auto i = 0; i < static_cast<int>(layout.rooms.size()); i++) {
-				const auto* pack = dungeon::PackKeyPuzzle(layout, packed, i);
-				if (pack == nullptr) {
+				const auto* pack = dungeon::KeyRoomPuzzleOf(layout, packed, i);
+				if (pack == nullptr || (pack->name != "bells" && pack->name != "gong")) {
 					continue;
 				}
 				const auto big = layout.rooms[static_cast<std::size_t>(i)].kind == dungeon::RoomKind::BossKey;
@@ -707,45 +667,6 @@ int main(int argc, char** argv) {
 		}
 		std::printf("traps : %d rooms of %d, %d lines, %.1f a dungeon\n", trapped, rooms, lines, static_cast<double>(trapped) / dungeons);
 		Expect(trapped > dungeons, "a room of traps a dungeon at least");
-	}
-	auto codes = std::set<int>{}, shells = std::set<int>{}, mixes = std::set<int>{};
-	for (auto seed = 0ULL; seed < 2000; seed++) {
-		const auto code = std::to_string(dungeon::DialCode(seed, 3));
-		Expect(code.size() == 3 && code != "111" && code.find_first_not_of("1234") == std::string::npos, "the dials " + code);
-		auto plan = std::to_string(dungeon::ShellPlan(seed, 3));
-		shells.insert(dungeon::ShellPlan(seed, 3));
-		std::sort(plan.begin(), plan.end());
-		Expect(plan == "112233", "the shells " + plan);
-		const auto mix = std::to_string(dungeon::MixPlan(seed, 3));
-		Expect(mix.size() == 3 && mix.find_first_not_of("123") == std::string::npos && mix[0] != mix[1] && mix[1] != mix[2], "the mixes " + mix);
-		codes.insert(dungeon::DialCode(seed, 3));
-		mixes.insert(dungeon::MixPlan(seed, 3));
-	}
-	Expect(codes.size() > 55 && shells.size() > 80 && mixes.size() == 12, "varied small keys");
-	for (auto seed = 0ULL; seed < 400; seed++) {
-		const auto goal = dungeon::BasinGoal(seed, 3);
-		auto reached = std::set<std::array<int, 3>>{ { 8, 0, 0 } };
-		auto queue = std::vector<std::array<int, 3>>{ { 8, 0, 0 } };
-		const std::array<int, 3> room{ 8, 5, 3 };
-		auto found = false;
-		for (auto i = std::size_t{ 0 }; i < queue.size(); i++) {
-			found = found || queue[i][0] == goal;
-			for (auto a = 0U; a < 3; a++) { for (auto b = 0U; b < 3; b++) {
-				auto s = queue[i];
-				const auto poured = a == b ? 0 : std::min(s[a], room[b] - s[b]);
-				s[a] -= poured; s[b] += poured;
-				if (reached.insert(s).second) { queue.push_back(s); }
-			} }
-		}
-		Expect(found && goal != 8, "the basins, seed " + std::to_string(seed));
-		const auto first = dungeon::FirstCanvas(seed, 3);
-		auto strokes = 0;
-		const std::function<void(int, int)> go = [&](int at, int mask) {
-			strokes += mask == 511 ? 1 : 0;
-			for (auto k = 0; k < 9; k++) { if (!((mask >> k) & 1) && std::abs(k % 3 - at % 3) + std::abs(k / 3 - at / 3) == 1) { go(k, mask | (1 << k)); } }
-		};
-		go(first, 1 << first);
-		Expect(strokes > 0, "the canvases, seed " + std::to_string(seed));
 	}
 	return failures == 0 ? 0 : 1;
 }

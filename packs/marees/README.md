@@ -23,6 +23,12 @@ What it holds, all data and scripts (no C++):
 The land itself (its faction, its master, its masterpiece, its island and its moat: `Data/World/lands/marees.miniska`,
 `Data/World/layout.miniska`) is still the base's.
 
+Its land and its people: its land file (`Data/World/lands/marees.miniska`: its names, its master, its masterpiece and their texts; its place in the
+base's `Data/World/layout.miniska`), its faction (`Data/World/factions/marees.ini`: its masterpiece, the abilities of its small dungeons, the
+styles of their rooms, its key puzzles, its traps, its Croquis, the look of its masterpiece), the kind of its masterpiece
+(`Data/Dungeons/grotte.ini`), its tiles (`Resources/Dungeon/grotte.png`, `tools/assets/dungeon3d.sh` from its scene `tools/render3d/scenes/dungeon_grotte.js`, with its envoy and its round boat) and its pictures outside
+(`Menu/landmarks/grotte*.png`, its scene `landmark_grotte.js`). Played without it (`SAD_PACKS=-marees`): its land is not in the world.
+
 Its pictures are made by the tools named above (`ASSETS.txt`).
 
 Checks: `ctest -R "sad_biomes|sad_cities|sad_worldgen"`, `tools/biome-lab city 7`, `tools/biome-lab ports 7`,

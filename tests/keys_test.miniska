@@ -1,0 +1,42 @@
+# The puzzles of the keys (Levels/puzzles/<name>.miniska, Data/Dungeons/puzzles/<name>.ini key=) : each seed's solution solves its layout, a wrong
+# one does not ; what each draws
+Test = import "bind:std.native.test"
+Lanterns = import "wd:Levels/puzzles/lanterns"
+Song = import "wd:Levels/puzzles/song"
+Dials = import "wd:Levels/puzzles/dials"
+Shells = import "wd:Levels/puzzles/shells"
+Pots = import "wd:Levels/puzzles/pots"
+Crates = import "wd:Levels/puzzles/crates"
+Basins = import "wd:Levels/puzzles/basins"
+Canvases = import "wd:Levels/puzzles/canvases"
+
+run = function(args: string[]) do
+	empty = []: int
+	codes = []: int
+	for(seed = 1
+	 seed <= 40
+	 seed = seed + 1) do
+		where = ", seed " + (seed: string)
+		Test.check(Lanterns.check(seed, Lanterns.solution(seed)) && Lanterns.check(seed, empty) == false, "the lanterns" + where)
+		Test.check(Lanterns.solution(seed).size() >= 2, "the lanterns : two touches at least" + where)
+		Test.check(Song.check(seed, Song.solution(seed)) && Song.check(seed, empty) == false, "the song" + where)
+		Test.check(Dials.check(seed, Dials.solution(seed)) && Dials.check(seed, [Dials.Furnace]) == false, "the dials" + where)
+		Test.check(Dials.layout(seed)[0] != 111, "the dials : never as they start" + where)
+		Test.check(Shells.check(seed, Shells.solution(seed)) && Shells.check(seed, empty) == false, "the shells" + where)
+		Test.check(Pots.check(seed, Pots.solution(seed)) && Pots.check(seed, [Pots.at(0), Pots.at(0)]) == false, "the pots" + where)
+		Test.check(Crates.check(seed, Crates.solution(seed)) && Crates.check(seed, empty) == false, "the crates" + where)
+		Test.check(Basins.check(seed, Basins.solution(seed)) && Basins.check(seed, empty) == false, "the basins" + where)
+		Test.check(Canvases.check(seed, Canvases.solution(seed)) && Canvases.check(seed, [Canvases.at(1)]) == false, "the canvases" + where)
+		codes = codes + Dials.layout(seed)[0]
+	end
+	# Varied
+	other = 0
+	codes | (c) do
+		if c != codes[0]
+			other = other + 1
+		end
+	end
+	Test.check(other > 20, "varied codes")
+	# A pushed crate leaves the room's inside : refused
+	Test.check(Crates.check(1, [Crates.layout(1)[0] + 10000 * 2, Crates.layout(1)[0] + 10000 * 2, Crates.layout(1)[0] + 10000 * 2, Crates.layout(1)[0] + 10000 * 2, Crates.layout(1)[0] + 10000 * 2]) == false, "a crate stays inside")
+end

@@ -18,12 +18,14 @@ def read(path):
         return f.read()
 
 
+# (The theme of the base and of the packs that come with the game, merged : Data/Packs/merge.txt)
 theme, section = {"Color": set(), "Panel": set()}, None
-for line in read("Data/Ui/theme.ini").splitlines():
-    if line.startswith("["):
-        section = line.strip("[] ")
-    elif "=" in line and not line.startswith(";"):
-        theme[section].add(line.split("=")[0].strip())
+for path in ["Data/Ui/theme.ini"] + sorted(os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(ROOT, "packs/*/Data/Ui/theme.ini"))):
+    for line in read(path).splitlines():
+        if line.startswith("["):
+            section = line.strip("[] ")
+        elif "=" in line and not line.startswith(";"):
+            theme[section].add(line.split("=")[0].strip())
 
 
 def files(*patterns):
@@ -71,6 +73,10 @@ for path in files("Data/Ui/**/*.miniska", "Data/Battle/turn.miniska"):
         for name in re.findall(r'"([^"]*)"', code):
             if name.split("/")[0] in theme["Color"] | theme["Panel"]:
                 used.add(name.split("/")[0])
+
+# The banners of the factions (Data/World/factions banner=)
+for path in files("Data/World/factions/*.ini", "packs/*/Data/World/factions/*.ini"):
+    used.update(re.findall(r"^banner=(\S+)", read(path), re.M))
 
 # The images made from it
 used.update(re.findall(r'c\["([^"]+)"\]', read("tools/tilegen/ui_paper.py")))

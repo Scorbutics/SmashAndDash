@@ -11,16 +11,13 @@ Envoys = import "wd:Levels/envoys"
 # The lands (World/Borders Land : the lands, then the valley, the Beyond : Data/World/land.miniska)
 LANDS = Lands.NAMES
 # The landmarks (<world>/w_<kind>_... .landmark) : their kind, their name, the size of their picture on the map (its proportions :
-# Menu/landmarks/<kind>.png)
-KINDS = ["arbre", "atelier", "forge", "grotte", "fleche", "glace", "poste", "campement", "chateau", "tour", "mine", "champignons", "epave", "serre"]
-NAMES = ["L'Arbre creux", "L'Atelier sans couleurs", "La Forge engloutie", "La Grotte des marées", "La Flèche", "La Grotte de glace", "Le Vieux poste",
-	"Le Campement du peintre", "Le Château abandonné", "La Tour", "La Mine", "La Grotte aux champignons", "L'Épave", "La Serre"]
-WIDTHS = [30, 30, 30, 30, 20, 26, 28, 28, 28, 14, 26, 26, 26, 26]
-HEIGHTS = [33, 33, 33, 33, 36, 21, 23, 23, 23, 28, 22, 22, 22, 22]
-# The envoys of the factions (Levels/faction.miniska) : the colours of their banners (by the base faction their land is like)
-BANNERS = ["faction.pinceaux", "faction.racines", "faction.forges", "faction.marees"]
-# The kinds of the masterpieces (the first ones of KINDS) : named by the land of the dungeon (Map.dungeonLand, Data/World/lands.miniska)
-Masterpieces = 4
+# Menu/landmarks/<kind>.png) ; the masterpieces of the base factions and the tower : their file says it (Data/World/factions landmark_name,
+# landmark_size), a masterpiece named by the land of the dungeon (Map.dungeonLand, Data/World/lands.miniska)
+KINDS = ["glace", "poste", "campement", "chateau", "tour", "mine", "champignons", "epave", "serre"]
+NAMES = ["La Grotte de glace", "Le Vieux poste", "Le Campement du peintre", "Le Château abandonné", "La Tour", "La Mine", "La Grotte aux champignons",
+	"L'Épave", "La Serre"]
+WIDTHS = [26, 28, 28, 28, 14, 26, 26, 26, 26]
+HEIGHTS = [21, 23, 23, 23, 28, 22, 22, 22, 22]
 # The small dungeons of the lands (w_<theme>_petit_<land><which>) : each its theme's small picture
 SmallName = "Un petit lieu"
 
@@ -84,6 +81,18 @@ indexOf = function(kind: string) : int do
 	return -1
 end
 
+# The size of the picture of a landmark : of KINDS (at), or of a base faction's masterpiece (base, Data/World/factions landmark_size)
+size = function(at: int, base: int) : int[] do
+	if base >= 0
+		sizes = Land.saidNumbers(base, "landmark_size")
+		if sizes.size() == 2
+			return sizes
+		end
+		return [30, 33]
+	end
+	return [WIDTHS[at], HEIGHTS[at]]
+end
+
 # The white tower, known (the fresco told where it is : Levels/white.miniska)
 whiteKnown = function() : bool do
 	return Engine.variable("tour_blanche") != 0
@@ -137,13 +146,14 @@ mark = function(line: string) : Mark() do
 		if Land.isLand(faction) == false
 			return Mark(px, py, "", "", "", 0, 0, false)
 		end
-		return Mark(px, py, "envoy", "Envoyé " + Envoys.OF[faction], BANNERS[Land.like(faction)], 14, 18, Envoys.finished(parts[4]))
+		return Mark(px, py, "envoy", "Envoyé " + Envoys.OF[faction], Land.saidOf(faction, "banner"), 14, 18, Envoys.finished(parts[4]))
 	end
 	if what == "place" || what == "white"
 		id = parts[3]
 		kind = kindOf(id)
 		at = indexOf(kind)
-		if at < 0
+		base = Land.ofKind(kind)
+		if at < 0 && base < 0
 			return Mark(px, py, "", "", "", 0, 0, false)
 		end
 		# (What is done : its variable <id>_done, a dungeon, the outpost, the camp ; the Carnet mark of a structure, <kind>_<x>_<y>, the castle
@@ -159,14 +169,17 @@ mark = function(line: string) : Mark() do
 			return Mark(px, py, "place", SmallName, "./Menu/landmarks/" + kind + "_petit.png", 20, 24, done)
 		end
 		if what == "white" && whiteKnown()
-			return Mark(px, py, "place", "La Tour blanche", "./Menu/landmarks/blanche.png", WIDTHS[at], HEIGHTS[at], done)
+			return Mark(px, py, "place", "La Tour blanche", "./Menu/landmarks/blanche.png", size(at, base)[0], size(at, base)[1], done)
 		end
-		name = NAMES[at]
-		land = Map.dungeonLand(id)
-		if at < Masterpieces && Land.isLand(land)
-			name = Lands.MASTERPIECES[land]
+		if base >= 0
+			name = Land.said(base, "landmark_name")
+			land = Map.dungeonLand(id)
+			if base != Land.BaseTower && Land.isLand(land)
+				name = Lands.MASTERPIECES[land]
+			end
+			return Mark(px, py, "place", name, "./Menu/landmarks/" + kind + ".png", size(at, base)[0], size(at, base)[1], done)
 		end
-		return Mark(px, py, "place", name, "./Menu/landmarks/" + kind + ".png", WIDTHS[at], HEIGHTS[at], done)
+		return Mark(px, py, "place", NAMES[at], "./Menu/landmarks/" + kind + ".png", WIDTHS[at], HEIGHTS[at], done)
 	end
 	return Mark(px, py, "", "", "", 0, 0, false)
 end

@@ -221,13 +221,63 @@ list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Battle/turn.miniska)
 # The menu of the trainer : started by its cards (MapCards)
 list(APPEND GAME_SCRIPTS ${GAME_ROOT_DIR}/Data/Ui/menu.miniska)
 list(REMOVE_ITEM GAME_SCRIPTS ${GAME_SCRIPT_MODULES})
-# The scripts of the packs : the modules they replace (packs/<pack>/Data/Types/chart.miniska...), checked as the base's
-file(GLOB_RECURSE PACK_SCRIPT_MODULES ${GAME_ROOT_DIR}/packs/*.miniska)
 skalang_check_scripts(smash_and_dash_scripts_check
 	SCRIPTS ${GAME_SCRIPTS}
-	MODULES ${GAME_SCRIPT_MODULES} ${PACK_SCRIPT_MODULES}
+	MODULES ${GAME_SCRIPT_MODULES}
 	BIND_DIRECTORIES ${SKA_SCRIPT_TEMPLATES_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/scripts
 	WORKING_DIRECTORY ${GAME_ROOT_DIR})
+# The scripts of the packs (the modules they replace, packs/<pack>/Data/Types/chart.miniska... ; their own, Levels/peaks/<kind>.miniska...) :
+# each pack's read as the game reads them, the packs that come with the game laid over the base up to it (Data/Packs/base.ini packs=), a
+# pack of its own over all of them (skalang_check --layer : its "wd:" imports from the top pack that has the file)
+file(STRINGS ${GAME_ROOT_DIR}/Data/Packs/base.ini SAD_CHECK_BUILTIN_LINE REGEX "^packs=")
+string(REGEX REPLACE "^packs=" "" SAD_CHECK_BUILTIN "${SAD_CHECK_BUILTIN_LINE}")
+string(REPLACE "," ";" SAD_CHECK_BUILTIN "${SAD_CHECK_BUILTIN}")
+set(SAD_CHECK_LAYERS "")
+set(SAD_CHECK_BUILTIN_DIRS "")
+foreach(pack IN LISTS SAD_CHECK_BUILTIN)
+	string(STRIP "${pack}" pack)
+	if(pack)
+		list(APPEND SAD_CHECK_BUILTIN_DIRS ${GAME_ROOT_DIR}/${pack})
+	endif()
+endforeach()
+file(GLOB SAD_CHECK_PACK_DIRS LIST_DIRECTORIES true ${GAME_ROOT_DIR}/packs/*)
+_skalang_bind_arguments(SAD_CHECK_BIND SAD_CHECK_TEMPLATES ${SKA_SCRIPT_TEMPLATES_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/scripts)
+set(SAD_CHECK_STAMPS "")
+foreach(pack_dir IN LISTS SAD_CHECK_BUILTIN_DIRS SAD_CHECK_PACK_DIRS)
+	get_filename_component(pack_name ${pack_dir} NAME)
+	if(NOT IS_DIRECTORY ${pack_dir} OR pack_name IN_LIST SAD_CHECKED_PACKS)
+		continue()
+	endif()
+	list(APPEND SAD_CHECKED_PACKS ${pack_name})
+	# (Its layers : the packs that come with the game under it, all of them under a pack of its own)
+	set(layers "")
+	foreach(under IN LISTS SAD_CHECK_BUILTIN_DIRS)
+		list(APPEND layers --layer ${under})
+		if(under STREQUAL pack_dir)
+			break()
+		endif()
+	endforeach()
+	if(NOT pack_dir IN_LIST SAD_CHECK_BUILTIN_DIRS)
+		list(APPEND layers --layer ${pack_dir})
+	endif()
+	file(GLOB_RECURSE scripts CONFIGURE_DEPENDS ${pack_dir}/*.miniska)
+	if(NOT scripts)
+		continue()
+	endif()
+	set(arguments "")
+	foreach(script IN LISTS scripts)
+		list(APPEND arguments --module ${script})
+	endforeach()
+	set(stamp ${CMAKE_CURRENT_BINARY_DIR}/smash_and_dash_scripts_check_${pack_name}.stamp)
+	add_custom_command(OUTPUT ${stamp}
+		COMMAND $<TARGET_FILE:skalang_check> ${SAD_CHECK_BIND} --wd ${GAME_ROOT_DIR} ${layers} ${arguments}
+		COMMAND ${CMAKE_COMMAND} -E touch ${stamp}
+		DEPENDS skalang_check ${scripts} ${SAD_CHECK_TEMPLATES} ${GAME_SCRIPTS} ${GAME_SCRIPT_MODULES}
+		COMMENT "Checking the skalang scripts of the pack ${pack_name}"
+		VERBATIM)
+	list(APPEND SAD_CHECK_STAMPS ${stamp})
+endforeach()
+add_custom_target(smash_and_dash_pack_scripts_check ALL DEPENDS ${SAD_CHECK_STAMPS})
 
 # The world generator (World/Generation : plain C++, no engine) against its golden files (tests/worldgen/golden.txt and
 # infinite.txt, written again by "sad_worldgen_test --write")
@@ -262,15 +312,18 @@ target_compile_features(sad_land_names_test PRIVATE cxx_std_17)
 add_test(NAME sad_land_names COMMAND sad_land_names_test)
 
 # The plans of the dungeons (World/Dungeon, plain C++)
-add_executable(sad_dungeon_test ${GAME_ROOT_DIR}/tests/dungeon/LayoutTest.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Layout.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Floors.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Dungeon/Catalog.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Borders/Lands.cpp)
+# (the lands read from their data as the game reads them, the packs that come with the game laid : Packs, World/Hooks/ScriptHooks)
+add_executable(sad_dungeon_test ${GAME_ROOT_DIR}/tests/dungeon/LayoutTest.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Packs/Packs.cpp ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World/Hooks/ScriptHooks.cpp $<TARGET_OBJECTS:smash_and_dash_worldgen>)
 target_compile_definitions(sad_dungeon_test PRIVATE SAD_DUNGEONS="${GAME_ROOT_DIR}/Data/Dungeons")
-target_include_directories(sad_dungeon_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World)
+target_include_directories(sad_dungeon_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/Game/Gameplay/World ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(sad_dungeon_test PRIVATE cxx_std_17)
+target_link_libraries(sad_dungeon_test skalang_std skalang_bytecode_interpreter skalang_bytecode_generator skalang skalog skabase Threads::Threads)
 # (its sources, the plans and the floors of thousands of seeds : optimised in Debug too, as sad_worldgen_test)
 if(NOT MSVC)
 	target_compile_options(sad_dungeon_test PRIVATE $<$<CONFIG:Debug>:-O2>)
 endif()
-add_test(NAME sad_dungeon COMMAND sad_dungeon_test)
+# (from the repository root : the factions, Data/World/factions, read through ska::Assets)
+add_test(NAME sad_dungeon COMMAND sad_dungeon_test WORKING_DIRECTORY ${GAME_ROOT_DIR})
 
 # tools/dungeon-put : a dungeon written in the world of a run
 if(NOT EMSCRIPTEN)
@@ -345,8 +398,11 @@ if(NOT EMSCRIPTEN)
 	add_test(NAME sad_route COMMAND sad_route_lab test 1 24 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# Each small dungeon placed has its site (save1's world : its regions planned as the game writes them, 20 s)
 	add_test(NAME sad_route_sites COMMAND sad_route_lab sites 7 7 WORKING_DIRECTORY ${GAME_ROOT_DIR})
-	# The ring of lava of each volcano closed (no way in on foot, nor by a climb, until it is cooled : SCRIPTING.md "The volcano"), its inside walked
-	add_test(NAME sad_volcano COMMAND sad_route_lab volcanoes 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	# The ring of each peak closed (no way in on foot, nor by a climb, until its stream opens it : SCRIPTING.md "The peaks"), its inside walked
+	add_test(NAME sad_peak_rings COMMAND sad_route_lab rings 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	# (Their kinds are the packs' : the packs that come with the game laid, as the game lays them)
+	set_tests_properties(sad_peak_rings PROPERTIES ENVIRONMENT "SAD_PACKS=" PASS_REGULAR_EXPRESSION "world 1 : [^\n]*ring [1-9]"
+		FAIL_REGULAR_EXPRESSION "LEAK|NOT REACHED|NOT ON ITS STREAM")
 	# Without a valley (tests/packs/novalley : the trainer wakes in the Racines, their disc around the start) : every world can be finished
 	add_test(NAME sad_route_novalley COMMAND sad_route_lab test 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	set_tests_properties(sad_route_novalley PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/novalley")
@@ -415,6 +471,8 @@ if(Python3_FOUND)
 	add_test(NAME sad_roles COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/roles_check.py)
 	add_test(NAME sad_skills COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/skills_data.py)
 	# The packs hold together : their species' skills, their pictures, their words, what they require (tests/packs_check.py)
+	# The base factions the fake Map.faction of the script tests knows are those of the files (tests/fakes/factions.py)
+	add_test(NAME sad_factions_fake COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/fakes/factions.py)
 	add_test(NAME sad_packs COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/packs_check.py)
 	# The puzzles of the rooms of every pack (packs/*, tests/packs/*) solved without the game, their rooms compiled over their layers
 	add_test(NAME sad_pack_puzzles COMMAND Python3::Interpreter ${GAME_ROOT_DIR}/tests/pack_puzzles.py $<TARGET_FILE:skalang_check>
@@ -430,9 +488,12 @@ foreach(plain sad_assets_test sad_worldgen_test sad_chunks_test sad_dungeon_test
 endforeach()
 
 # Headless script tests (ctest, no window) : the scripts run with the templates of the engine and game functions (their
-# default bodies), and the fakes of tests/fakes (ex : an engine keeping the game variables)
+# default bodies), the fakes of tests/fakes (ex : an engine keeping the game variables), and the layer tests/layer (the lands gathered
+# with the packs that come with the game)
 file(GLOB GAME_SCRIPT_TESTS CONFIGURE_DEPENDS ${GAME_ROOT_DIR}/tests/*_test.miniska)
 skalang_test_scripts(game_script
 	TESTS ${GAME_SCRIPT_TESTS}
 	BIND_DIRECTORIES ${SKA_SCRIPT_TEMPLATES_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/scripts ${GAME_ROOT_DIR}/tests/fakes
-	WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	WORKING_DIRECTORY ${GAME_ROOT_DIR}
+	# (The data the game gathers with the packs that come with it : the lands, tests/layer/Data/World/lands.miniska, sad_lands)
+	LAYERS ${GAME_ROOT_DIR}/tests/layer)

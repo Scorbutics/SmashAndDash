@@ -12,12 +12,10 @@
 // over them (sketched, a bridge is not there ; painted, it is), painted with the strokes of the brush the trainer has ; pots of paint give
 // some back. What stands there is Levels/croquis.miniska ; their rooms floors of the dungeons (dungeon::WriteFloor, the workshop's tiles),
 // entered by a white canvas standing outdoors. The first one, in the valley ("la passerelle") : it teaches the run ; one in each land, a
-// short walk from where the valley comes in : it teaches the tint of the next land around the valley (Racines, Forges, Pinceaux, Marees,
-// Racines). Their plans are solved by tools/croquis/solve.py (one way each, its dead ends).
+// short walk from where the valley comes in : it teaches the tint of the next land around the valley. Their plans (the valley's here, a
+// land's its base faction's : Data/World/factions croquis) are solved by tools/croquis/solve.py (one way each, its dead ends).
 namespace dungeon {
-	// The rooms : 0 the valley, 1 + a land (borders::Land : the base's 0 the Pinceaux .. 3 the Marees ; a land of a pack : the room of the base
-	// faction it is like, borders::Like) ; the base's rooms
-	constexpr int CroquisCount = 5;
+	// The rooms : 0 the valley, 1 + a land (borders::Land ; the room of the base faction it is like, borders::Like : its Croquis)
 	// The map of a room (the valley's : w_croquis, its game variables croquis_... ; the others w_croquis_<id>, croquis<id>_...)
 	std::string CroquisMap(int id);
 	constexpr int CroquisWidth = 16;

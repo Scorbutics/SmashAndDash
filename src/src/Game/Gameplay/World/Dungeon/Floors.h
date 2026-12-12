@@ -11,7 +11,7 @@ namespace dungeon {
 	constexpr int RoomWidth = 17;
 	constexpr int RoomHeight = 13;
 
-	// A tile : its place in the chipset (Resources/Dungeon/arbre.png, rows of ChipsetTiles, from FirstColumn)
+	// A tile : its place in the chipset (Resources/Dungeon/<kind>.png, rows of ChipsetTiles, from FirstColumn)
 	enum class Tile { None = -1, Floor = 0, FloorKnot, WallTop, WallFace, Log, Up, Down, Mat, Spring, Mushroom,
 		// The top of a wall, its edges inked (+ 1 the floor above, + 2 on the right, + 4 on the left) ; the water of the place (its
 		// banks : + 1 above, + 2 on the right, + 4 below, + 8 on the left)
@@ -51,28 +51,27 @@ namespace dungeon {
 		int x = 0;
 		int y = 0;
 		Theme theme;
-		// The first one (the region of the start) : the lanterns and the song, its rooms open ; the others draw theirs
+		// The first one (the region of the start) : the puzzles of the keys of its faction, its rooms open ; the others draw theirs
 		bool first = false;
 		// A small dungeon of a land (Places::smalls) : 2 x its land + which one, -1 : none (its door and its guardian tell it : Levels/dungeon.miniska)
 		int small = -1;
 		// The Croquis whose canvas stands in its rest room (dungeon::CroquisRoom : 1 + a land, the first small dungeon of that land), -1 : none
 		int croquis = -1;
 	};
-	// The puzzles of a dungeon, drawn from its seed : of the small key (0 the pots, 1 the lanterns, 2 the dials, 3 the shells), of the big
-	// key (0 the canvases, 1 the song, 2 the crates, 3 the basins) ; rather the ones of its theme (1 time in 2)
+	// The puzzles of a dungeon, drawn from its seed : of the small key, of the big key, those of the base factions by their number (Data/World/
+	// factions key_small, key_big) ; rather the ones of its theme (1 time in 2)
 	// (nth : of the rooms of a small key, another one each)
-	// The four of the game first ; then those of the packs (Theme::smallKeys, bigKeys : 4 + their place), drawn as the others (a pack's are
-	// never a theme's own) : without them, the same as ever
+	// Those of the base factions first, by their number (Theme::baseSmall, baseBig) ; then the others (Theme::smallKeys, bigKeys : 4 + their
+	// place), drawn as the others (never a theme's own)
 	int SmallPuzzle(const Place& place, std::uint64_t seed, int nth = 0);
 	int BigPuzzle(const Place& place, std::uint64_t seed);
 	constexpr int GameKeyPuzzles = 4;
-	// The names of the puzzles of the keys, by their number (the game's : pots lanterns dials shells, canvases song crates basins)
-	std::string KeyPuzzleName(const Place& place, int puzzle, bool big);
-	// A pack's puzzle of a key (Levels/puzzles/play/<name>.miniska plays it), null : one of the game's
+	// The puzzle of a key by its number (Levels/puzzles/play/<name>.miniska plays it ; a base faction not in play : the next one there is),
+	// null : none at all
 	const Puzzle* KeyPuzzle(const Place& place, int puzzle, bool big);
-	// The puzzle of the room of a key (its number : SmallPuzzle, BigPuzzle), -1 : not one ; a pack's there, null : none
+	// The puzzle of the room of a key (its number : SmallPuzzle, BigPuzzle), -1 : not one ; its puzzle, null : none
 	int KeyRoomPuzzle(const Layout& layout, const Place& place, int room);
-	const Puzzle* PackKeyPuzzle(const Layout& layout, const Place& place, int room);
+	const Puzzle* KeyRoomPuzzleOf(const Layout& layout, const Place& place, int room);
 
 	// A room that closes on the player until its wild chromis are beaten (Levels/room.miniska) : 1 room of them in 2
 	bool Locks(const Layout& layout, int room);
@@ -101,33 +100,6 @@ namespace dungeon {
 	// close (a fight, a nest, a treasure) ; 2 lines at most, none when no line cuts the room
 	using Line = std::vector<std::pair<int, int>>;
 	std::vector<Line> Traps(const Layout& layout, const Place& place, int room);
-
-	// The puzzles : the lanterns of a room (a bit each, lit), what touching one changes ; the song of the flowers (its notes,
-	// 1 to 3, as the digits of a number). Levels/dungeon.miniska plays them
-	constexpr int Lanterns = 5;
-	constexpr int SongLength = 4;
-	int LanternStart(std::uint64_t seed, int room);
-	int Touch(int lantern);
-	int Song(std::uint64_t seed, int room);
-
-	// The puzzles of the other themes (the room of the big key). The forge : crates pushed onto plates, inside the room (PushX.. : never
-	// along its walls, where the player walks around them) ; blocks of the room, x + 100 y, the crates then their plates
-	constexpr int Crates = 3;
-	constexpr int PushLeft = 2, PushRight = RoomWidth - 3, PushTop = 6, PushBottom = RoomHeight - 4;
-	std::vector<int> CratePlan(std::uint64_t seed, int room);
-	// The cave : basins of 8, 5 and 3, the first one full ; what the big one is to hold
-	constexpr int Basins = 3;
-	int BasinGoal(std::uint64_t seed, int room);
-	// The workshop : 3 x 3 canvases painted in one stroke, side by side, from this one (a corner or the middle : else it cannot be)
-	constexpr int Canvases = 9;
-	int FirstCanvas(std::uint64_t seed, int room);
-
-	// The room of the small key, in the other themes. The forge : three dials (1 to 4) to set, as the digits of a number, not 111 as
-	// they start ; the cave : six shells, three pairs (1 to 3), the digits from the first ; the workshop : three colours to mix, by the
-	// pot (0 red, 1 yellow, 2 blue) left out of each
-	int DialCode(std::uint64_t seed, int room);
-	int ShellPlan(std::uint64_t seed, int room);
-	int MixPlan(std::uint64_t seed, int room);
 
 	// The block the player comes in on, by the entrance (floor 0)
 	std::pair<int, int> Start(const Layout& layout);

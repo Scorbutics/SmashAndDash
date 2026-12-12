@@ -83,6 +83,126 @@ like = function(land: int) : int do
 	return BaseTower
 end
 
+# What the file of a base faction says (Data/World/factions/<key>.ini, its number= base ; Map.faction) : the first value of a key ("" : none)
+said = function(base: int, key: string) : string do
+	values = Map.faction(base, key)
+	if values.size() == 0
+		return ""
+	end
+	return values[0]
+end
+
+# The same, a number (-1 : none)
+saidNumber = function(base: int, key: string) : int do
+	text = said(base, key)
+	if text == ""
+		return -1
+	end
+	return (text: int)
+end
+
+# The same, a list of numbers ("53, 54" or "53 54" : [53, 54] ; none : [])
+saidNumbers = function(base: int, key: string) : int[] do
+	out = []: int
+	number = ""
+	text = said(base, key) + ","
+	for(i = 0
+	 i < text.size()
+	 i = i + 1) do
+		if text[i] == "," || text[i] == " "
+			if number != ""
+				out = out + (number: int)
+			end
+			number = ""
+		else
+			number = number + text[i]
+		end
+	end
+	return out
+end
+
+# A word of a list ("glide, spirits" : glide and spirits)
+listed = function(line: string, word: string) : bool do
+	found = false
+	part = ""
+	text = line + ","
+	for(i = 0
+	 i < text.size()
+	 i = i + 1) do
+		if text[i] == "," || text[i] == " "
+			if part == word
+				found = true
+			end
+			part = ""
+		else
+			part = part + text[i]
+		end
+	end
+	return found
+end
+
+# The same, for a land : the base faction it borrows from (like)
+saidOf = function(land: int, key: string) : string do
+	return said(like(land), key)
+end
+
+# The base faction (0 to 4 : the tower) whose masterpiece is of that kind (Data/World/factions masterpiece=), -1 : none
+ofKind = function(kind: string) : int do
+	found = -1
+	for(base = 0
+	 base <= BaseTower
+	 base = base + 1) do
+		if found < 0 && said(base, "masterpiece") == kind
+			found = base
+		end
+	end
+	return found
+end
+
+# The base factions in play, but the tower (a file of that number : the sandbox, the canvases of the start)
+bases = function() : int[] do
+	out = []: int
+	for(base = 0
+	 base < BaseTower
+	 base = base + 1) do
+		if Map.faction(base, "number").size() > 0
+			out = out + base
+		end
+	end
+	return out
+end
+
+# The base faction in play whose master takes challenges (master=challenge, Data/World/factions), -1 : none
+challenger = function() : int do
+	found = -1
+	bases() | (base, k) do
+		if found < 0 && said(base, "master") == "challenge"
+			found = base
+		end
+	end
+	return found
+end
+
+# Its best works sold (Data/Market/peddlers.miniska Late) : its master beaten (its master_mark, a mark of the Carnet) ; no such faction in
+# play : a masterpiece over (the shard of its heart, "eclats")
+lateOpen = function() : bool do
+	if challenger() < 0
+		return Carnet.claimed("eclats")
+	end
+	return Carnet.claimed(said(challenger(), "master_mark"))
+end
+
+# The base faction in play whose envoys get its better ink sold (favour=supers), at its favour_rank : -1 none
+supers = function() : int do
+	found = -1
+	bases() | (base, k) do
+		if found < 0 && said(base, "favour") == "supers"
+			found = base
+		end
+	end
+	return found
+end
+
 # The season that opens a land (0 spring .. 3 winter), -1 : none
 season = function(land: int) : int do
 	if isLand(land)

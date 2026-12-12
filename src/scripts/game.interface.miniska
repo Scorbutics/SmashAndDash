@@ -3,3 +3,6 @@
 # Hides (true) or shows (false) the interface of the map (buttons, team, settings), ex : during a cutscene. The messages stay visible.
 hideInterface = function(hidden: bool) do end
 
+# A word of the lexicon in play (Data/Ui/lexicon.ini, a pack's over the ones under it : "{<key>}" in a text read is filled as it is read ;
+# this : a key known at run time only, ex : a note of a pack, Levels/notes.miniska) ; the key itself when there is none
+word = function(key: string) : string do return "" end
