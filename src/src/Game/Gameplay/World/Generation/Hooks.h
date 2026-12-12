@@ -48,6 +48,21 @@ namespace worldgen {
 		// A path (its need "path" : no stamps) : the points of its line (in the region, then in the world), from its block ; its width (blocks)
 		std::vector<std::pair<int, int>> path;
 		double width = 0.;
+		// A haunted house (its need "haunt" : a ruin whose first stamp is a structure of the packs with a door) : its door leads into rooms of
+		// ghosts climbed up and back (dungeon::HauntedHouse) ; the last one cleared : the Carnet mark "stroke", the tint of the season "tint"
+		// taught (-1 : none ; Levels/cave_door.miniska home)
+		bool haunted = false;
+		std::string stroke;
+		int tint = -1;
+		// Its tiles (tiles=<kind> : Resources/Dungeon/<kind>.png, a pack's own, tools/assets/dungeon3d.sh ; the haunted cave's : hantee)
+		std::string tiles = "hantee";
+	};
+	// A haunted house placed (World::haunts) : the block of its door, what it gives
+	struct HookHaunt {
+		std::pair<int, int> door;
+		std::string stroke;
+		int tint = -1;
+		std::string tiles;
 	};
 	// How far a ruin moves to fit, its plaza at most (blocks from its block)
 	constexpr int RuinReach = 8;
@@ -55,7 +70,7 @@ namespace worldgen {
 	bool PavingDrawn(const std::string& paving);
 
 	// A thing a hook places : the block it wants (in the region, 0 .. its size - 1), the ground it needs ("free" : a block walked on, nothing on
-	// it ; "open" : the 5 x 5 blocks around it so ; "ruin" : a ruin, "path" : a path of flagstones, HookRuin), the event line ("<script>, <arguments>" ; $x $y the block chosen,
+	// it ; "open" : the 5 x 5 blocks around it so ; "ruin" : a ruin, "haunt" : a haunted house, "path" : a path of flagstones, HookRuin), the event line ("<script>, <arguments>" ; $x $y the block chosen,
 	// $zone the level of its zone, $land the number of its land ; none for a ruin)
 	struct HookPlace {
 		std::string hook;
@@ -65,7 +80,8 @@ namespace worldgen {
 		std::optional<HookRuin> ruin;
 	};
 
-	// "<x> <y> <need> <event line>", "<x> <y> ruin paving=<paving> radius=<r> [mark=<dx>,<dy>] <stamp>@<dx>,<dy>...", "<x> <y> path
+	// "<x> <y> <need> <event line>", "<x> <y> haunt stroke=<Carnet mark> [tint=<season>] [tiles=<kind>] paving=... (as a ruin, its first stamp a structure
+	// with a door)", "<x> <y> ruin paving=<paving> radius=<r> [mark=<dx>,<dy>] <stamp>@<dx>,<dy>...", "<x> <y> path
 	// paving=<paving> width=<w> <x>,<y>..." (a path of a paving, worn, on the plain ground along the line from its block through its points, all
 	// of them in the region) : throws when it is not so
 	HookPlace ParseHookPlace(const std::string& hook, const std::string& text, int regionSize);

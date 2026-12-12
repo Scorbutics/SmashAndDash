@@ -1052,6 +1052,16 @@ void worldgen::World::placeRemains() {
 			std::cerr << "Region hooks : " << ruin.hook << " : no stamp " << missing->first << " (Resources/Worldgen/shapes.txt, [Structure] of biomes.ini)\n";
 			continue;
 		}
+		// (A haunted house : its first stamp a structure with a door, the block before its door free)
+		auto door = std::optional<std::pair<int, int>>{};
+		if (ruin.haunted) {
+			const auto found = structures.find(ruin.stamps.front().first);
+			if (found == structures.end() || found->second.door < 0) {
+				std::cerr << "Region hooks : " << ruin.hook << " : the haunted house " << ruin.stamps.front().first << " is not a [Structure] with a door\n";
+				continue;
+			}
+			door = std::pair{ ruin.stamps.front().second.first + found->second.door, ruin.stamps.front().second.second + found->second.h - 1 };
+		}
 		const auto shapeOf = [&](const std::string& name) {
 			if (const auto found = structures.find(name); found != structures.end()) {
 				return Shape{ found->second.w, found->second.h, std::vector<bool>(static_cast<std::size_t>(found->second.w * found->second.h), true) };
@@ -1082,7 +1092,7 @@ void worldgen::World::placeRemains() {
 					}
 				}
 			}
-			return true;
+			return !door || freeCell(sx + door->first, sy + door->second + 1);
 		};
 		// (Ring by ring around the block asked, on a ring the first in its order)
 		auto all = Blocks{};
@@ -1145,8 +1155,16 @@ void worldgen::World::placeRemains() {
 				marks.insert({ sx + ruin.mark->first, sy + ruin.mark->second });
 			}
 		}
-		for (const auto& [name, offset] : ruin.stamps) {
-			stamp(name, sx + offset.first, sy + offset.second, std::nullopt);
+		for (auto k = 0u; k < ruin.stamps.size(); k++) {
+			const auto& [name, offset] = ruin.stamps[k];
+			auto open = std::optional<std::pair<int, int>>{};
+			if (door && k == 0) {
+				open = std::pair{ door->first - offset.first, door->second - offset.second };
+			}
+			stamp(name, sx + offset.first, sy + offset.second, open);
+		}
+		if (door) {
+			m_haunts.push_back({ { sx + door->first, sy + door->second }, ruin.stroke, ruin.tint, ruin.tiles });
 		}
 	}
 	// The paths : the corners within half their width of their line (its edge wavering), worn (stretches gone under the grass, a stone here

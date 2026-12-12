@@ -150,6 +150,8 @@ namespace worldgen {
 		// The lairs of a region : grade ("champion", "boss"), monster, block
 		struct Lair { std::string grade; int kind, pick, x, y; };
 		const std::vector<Lair>& lairs() const { return m_lairs; }
+		// The haunted houses the hooks placed (their need "haunt") : their doors in the world
+		const std::vector<HookHaunt>& haunts() const { return m_haunts; }
 		// The events of a chunk (the lines of its <map>E.txt, UTF-8) : the edges to the neighbours, the doors, the rest
 		std::vector<std::string> chunkEvents(int cx, int cy) const;
 		// The light of a corner of the blocks (i, j : 0 .. width, 0 .. height) : multiplied with the map
@@ -218,6 +220,7 @@ namespace worldgen {
 		int m_regionX0 = 0, m_regionY0 = 0, m_regionSize = 0;
 		std::vector<std::uint8_t> m_sea;
 		std::vector<HookRuin> m_ruins;
+		std::vector<HookHaunt> m_haunts;
 		bool m_bossLair = false;
 		std::vector<Lair> m_lairs;
 		std::array<std::vector<TileId>, 3> m_layers;

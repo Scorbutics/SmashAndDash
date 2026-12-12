@@ -119,6 +119,21 @@ def _volcano():
             "summit": [int(v) for v in summit.groups()]}
 
 
+def _haunted():
+    """The door of the haunted house of the Pinceaux (a hook of their pack, its need "haunt" : packs/pinceaux/Data/World/regions/haunted.miniska ;
+    tools/biome-lab hooks : the region it asks, then that region built as the game does) : x, y."""
+    lab = [f"{ROOT}/tools/biome-lab", "hooks", str(SEED)]
+    out = subprocess.run(lab, capture_output=True, text=True, timeout=120).stdout
+    m = re.search(r"^  region (-?\d+) (-?\d+) \(\w+\) : haunted asks", out, re.M)
+    if not m:
+        raise Failure(f"biome-lab : no haunted house asked {out[-400:]}")
+    out = subprocess.run(lab + [m.group(1), m.group(2)], capture_output=True, text=True, timeout=180).stdout
+    door = re.search(r"\(world (-?\d+) (-?\d+)\) : Levels/teleport\.miniska, w_hantee_", out)
+    if not door:
+        raise Failure(f"biome-lab : the haunted house not built in its region {out[-400:]}")
+    return int(door.group(1)), int(door.group(2))
+
+
 def _valley():
     """The valley's outpost, camp and lookout tower (World/Dungeon/Places valleyNeutrals, tools/route-lab show) : {what : [x, y]}."""
     out = _route("show")
@@ -517,6 +532,7 @@ def find():
         s["beyond_summit"] = list(_beyond_summit())
         s["valley"] = _valley()
         s["volcano"] = _volcano()
+        s["haunted"] = list(_haunted())
         search.told("the climb of a peak")
     finally:
         down(run)

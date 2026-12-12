@@ -31,6 +31,13 @@ namespace dungeon {
 	// Where a mouth leads (side 0 : the one of the higher land, into the bottom of its room ; 1 : the one of the lower land, into the top of
 	// its room) : "<map>, <x>, <y>"
 	std::string CaveEntry(int k, std::uint64_t seed, int side);
+	// A haunted house (a hook of a region places it, its need "haunt" : Generation/Hooks.h) : the same rooms behind the door of the block x y,
+	// "w_hantee_<x>_<y>_<n>", climbed up and back : in by the bottom of the first, out by its bottom door or, the last one cleared, by its top
+	// one (down again), both onto "front" (Levels/cave_door.miniska home : then the Carnet mark "stroke" and the tint "tint", -1 none) ; no stone
+	std::string HouseRoom(int x, int y, int n);
+	std::vector<Floor> HauntedHouse(int x, int y, std::uint64_t seed, int level, const Mouth& front, const std::string& stroke, int tint);
+	// Where its door leads : "<map>, <x>, <y>"
+	std::string HouseEntry(int x, int y, std::uint64_t seed);
 	// The seeds of its rooms (ghost-lab : solved from both doors, of a fair length)
 	extern const std::vector<std::uint32_t> CaveRoomSeeds;
 	extern const std::vector<std::uint32_t> CaveHeartSeeds;

@@ -1,0 +1,49 @@
+# The haunted house of the Pinceaux (SCRIPTING.md "The hooks of the regions" : a haunted house, its need "haunt") : the house of a painter
+# gone, left half a sketch, its rooms haunted by restless colours (the rooms of ghosts, dungeon::HauntedHouse : climbed up and back ; the
+# last one cleared, the Carnet mark demeure_pinceaux and the tint of the autumn taught : Levels/cave_door.miniska home). Deep in the land, in
+# from its second ford (Region.fords : the number 1 of the fords of the Pinceaux ; the heart of the miasm by the first one), in the region that
+# holds that block : one in a world. Its rooms in its own tiles (Resources/Dungeon/demeure : tools/render3d/scenes/dungeon_demeure.js). Asked once a region : a pure function of what it is told.
+Region = import "bind:world.region"
+
+# The land of the house (its key : Data/World/lands/pinceaux.miniska)
+LAND = "pinceaux"
+# How far in from the inner end of its ford : (the inner end - the outer end) * IN / 4
+IN = 7
+
+# The parts of a line between a separator
+split = function(line: string, separator: string) : string[] do
+	out = []: string
+	part = ""
+	for(i = 0
+	 i < line.size()
+	 i = i + 1) do
+		if line[i] == separator
+			out = out + part
+			part = ""
+		else
+			part = part + line[i]
+		end
+	end
+	return out + part
+end
+
+place = function(rx: int, ry: int, seed: int, land: string, kinds: string[]): string[] do
+	out = []: string
+	fords = Region.fords()
+	fords | (line) do
+		words = split(line, " ")
+		if words[0] == LAND && words[1] == "1"
+			x = (words[2]: int)
+			y = (words[3]: int)
+			ox = (words[4]: int)
+			oy = (words[5]: int)
+			x = x + (x - ox) * IN / 4
+			y = y + (y - oy) * IN / 4
+			# (Its block the door ; a dead willow beside it ; a plaza of cobbles before it, worn)
+			if x >= 8 && y >= 8 && x < 312 && y < 312
+				out = out + ((x: string) + " " + (y: string) + " haunt stroke=demeure_pinceaux tint=2 tiles=demeure paving=cobble radius=3.5 pinceaux_demeure@-2,-5 pinceaux_willow@4,-3 pinceaux_lavender@-4,-1")
+			end
+		end
+	end
+	return out
+end

@@ -37,6 +37,20 @@ painted = function() : string do
 	return "fantomes_" + Map.name()
 end
 
+# A room of a haunted house (a hook's, dungeon::HauntedHouse : w_hantee_<x>_<y>_<n>), not of the cave of a crossing (w_hantee_<k>_<n>)
+house = function() : bool do
+	name = Map.name()
+	parts = 0
+	for(i = 0
+	 i < name.size()
+	 i = i + 1) do
+		if name[i] == "_"
+			parts = parts + 1
+		end
+	end
+	return parts == 4
+end
+
 done = function() : bool do
 	return Engine.variable(painted() + "_fini") != 0
 end

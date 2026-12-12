@@ -2,3 +2,4 @@
 Sprites/Charsets/pnj930.png tool tools/assets/dungeon3d.sh (its envoy : tools/render3d/scenes/characters.js, the base's dungeon_tree.js)
 Resources/Worldgen/structures/pinceaux_*.png tool tools/worldgen/city.sh packs/pinceaux (tools/render3d/scenes/structures.js, proposal_pinceaux.js)
 Resources/Worldgen/looks/pinceaux.png tool tools/worldgen/look.sh packs/pinceaux pinceaux (tools/render3d/scenes/tiles*.js, ancient.js ; tools/worldgen/looks/pinceaux.json)
+Resources/Dungeon/demeure.png* tool tools/assets/dungeon3d.sh --kind packs/pinceaux demeure (the tiles of the rooms of its haunted house : tools/render3d/scenes/dungeon_demeure.js, its theme of the base's dungeon_tree.js)

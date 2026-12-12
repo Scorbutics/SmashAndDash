@@ -937,6 +937,16 @@ return land != borders::Valley() && land != borders::PaperLand() && !m_borders->
 			}
 		}
 	}
+	// The haunted houses of the hooks (their need "haunt" : World::haunts) : their rooms, with the region of their door (out of it : the block
+	// before the door)
+	for (const auto& haunt : built->world->haunts()) {
+		const auto [dx, dy] = haunt.door;
+		const auto front = dungeon::Mouth{ mapnames::Chunk(FloorDiv(dx, Chunk), FloorDiv(dy + 1, Chunk)), FloorMod(dx, Chunk), FloorMod(dy + 1, Chunk) };
+		const auto level = m_world->zoneLevel(FloorDiv(dx, Chunk), FloorDiv(dy, Chunk)) + 3;
+		for (const auto& floor : dungeon::HauntedHouse(dx, dy, static_cast<std::uint64_t>(m_seed), level, front, haunt.stroke, haunt.tint)) {
+			dungeon::WriteFloor(floor, haunt.tiles, false, false, m_data->corr, m_folder);
+		}
+	}
 	m_regions.push_front(std::move(built));
 	return *m_regions.front();
 }
@@ -1172,6 +1182,15 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 		if (FloorDiv(at.first, Chunk) == cx && FloorDiv(at.second, Chunk) == cy) {
 			auto landmark = std::ofstream{ (fs::path{ m_folder } / (mapnames::Dungeon(kind, at.first, at.second) + ".landmark")).string() };
 			landmark << at.first << " " << at.second << "\n";
+		}
+	}
+	// (The doors of the haunted houses : into their first room)
+	for (const auto& haunt : built.world->haunts()) {
+		const auto [dx, dy] = haunt.door;
+		if (FloorDiv(dx, Chunk) == cx && FloorDiv(dy, Chunk) == cy) {
+			const auto name = mapnames::Chunk(cx, cy);
+			auto out = std::ofstream{ fs::path{ m_folder } / name / (name + "E.txt"), std::ios::binary | std::ios::app };
+			out << dx - cx * Chunk << " " << dy - cy * Chunk << " 2 Levels/teleport.miniska, " << dungeon::HouseEntry(dx, dy, static_cast<std::uint64_t>(m_seed)) << "\n";
 		}
 	}
 	for (const auto& [at, line] : built.hooked) {

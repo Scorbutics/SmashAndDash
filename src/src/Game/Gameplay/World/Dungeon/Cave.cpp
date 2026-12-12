@@ -59,11 +59,43 @@ namespace {
 	}
 	constexpr std::array<int, dungeon::CaveRooms> Counts = { dungeon::RoomGhosts, dungeon::HeartGhosts, dungeon::RoomGhosts };
 
-	std::string Inside(const int k, const std::array<std::uint32_t, dungeon::CaveRooms>& seeds, const int n, const bool top) {
-		const auto room = ghosts::Make(seeds[static_cast<std::size_t>(n)], Counts[static_cast<std::size_t>(n)]);
+	std::string At(const std::string& name, const std::uint32_t seed, const int n, const bool top) {
+		const auto room = ghosts::Make(seed, Counts[static_cast<std::size_t>(n)]);
 		const auto at = top ? room.top : room.bottom;
-		return dungeon::CaveRoom(k, n) + ", " + S(at.x) + ", " + S(at.y);
+		return name + ", " + S(at.x) + ", " + S(at.y);
 	}
+	std::string Inside(const int k, const std::array<std::uint32_t, dungeon::CaveRooms>& seeds, const int n, const bool top) {
+		return At(dungeon::CaveRoom(k, n), seeds[static_cast<std::size_t>(n)], n, top);
+	}
+	// (A house : its rooms drawn from its door)
+	int HouseKey(const int x, const int y) {
+		return static_cast<int>((static_cast<unsigned>(x) * 31u + static_cast<unsigned>(y) * 17u) % 65521u);
+	}
+}
+
+std::string dungeon::HouseRoom(const int x, const int y, const int n) {
+	return "w_hantee_" + S(x) + "_" + S(y) + "_" + S(n);
+}
+
+std::string dungeon::HouseEntry(const int x, const int y, const std::uint64_t seed) {
+	return At(HouseRoom(x, y, 0), Seeds(HouseKey(x, y), seed)[0], 0, false);
+}
+
+std::vector<dungeon::Floor> dungeon::HauntedHouse(const int x, const int y, const std::uint64_t seed, const int level, const Mouth& front, const std::string& stroke,
+	const int tint) {
+	const auto seeds = Seeds(HouseKey(x, y), seed);
+	const auto inside = [&](const int n, const bool top) { return At(HouseRoom(x, y, n), seeds[static_cast<std::size_t>(n)], n, top); };
+	const auto home = [&](const int door) {
+		return "Levels/cave_door.miniska, home, " + S(door) + ", " + front.map + ", " + S(front.x) + ", " + S(front.y) + ", " + stroke + ", " + S(tint);
+	};
+	const auto through = [&](const int door, const std::string& to) { return "Levels/cave_door.miniska, through, " + S(door) + ", " + to; };
+	auto floors = std::vector<Floor>{};
+	for (auto n = 0; n < CaveRooms; n++) {
+		const auto bottom = n == 0 ? home(0) : through(0, inside(n - 1, true));
+		const auto top = n == CaveRooms - 1 ? home(1) : through(1, inside(n + 1, false));
+		floors.push_back(GhostFloor(seeds[static_cast<std::size_t>(n)], Counts[static_cast<std::size_t>(n)], HouseRoom(x, y, n), bottom, top, level, n == 1));
+	}
+	return floors;
 }
 
 std::string dungeon::CaveEntry(const int k, const std::uint64_t seed, const int side) {

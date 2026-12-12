@@ -3,9 +3,19 @@
 # .prop : a cell for each dungeon::Tile), what stands in their rooms (Sprites/Charsets/pnj910 to 920.png...) and their outside (Menu/landmarks).
 # The base's kinds (atelier, fleche, hantee) ; a pack's : its scenes packs/<pack>/tools/render3d/scenes/dungeon_<kind>.js (its tiles, its own
 # characters : its envoy, its boat) and landmark_<kind>.js (its masterpiece, the door of its small dungeons), rendered into the pack
+#   tools/assets/dungeon3d.sh --kind <pack> <kind>   that kind of a pack alone (its scene dungeon_<kind>.js : its tiles), nothing else again
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 work=build/dungeon3d
+if [ "${1:-}" = "--kind" ]; then
+	pack="${2%/}"; kind="$3"
+	[ -f "$pack/tools/render3d/scenes/dungeon_$kind.js" ] || { echo "dungeon3d.sh : no $pack/tools/render3d/scenes/dungeon_$kind.js" >&2; exit 1; }
+	rm -rf "$work/$kind"
+	mkdir -p "$pack/Resources/Dungeon/$kind/Scripts"
+	touch "$pack/Resources/Dungeon/$kind/scripts.txt" "$pack/Resources/Dungeon/$kind/Scripts/.keep"
+	node tools/render3d/render.mjs "../pack/$(basename "$pack")/scenes/dungeon_$kind" --option theme=$kind --out "$work/$kind" >/dev/null
+	DUNGEON_ONLY=1 exec python3 - "$work" "$kind=$pack" < <(sed -n '/^python3 - "\$work"/,/^PY$/p' "$0" | sed '1d;$d')
+fi
 rm -rf "$work"
 kinds=()
 for kind in atelier fleche hantee; do
@@ -92,6 +102,9 @@ for kind, home in HOME.items():
                         mask.putpixel((i * 4 + cx, row * 4 + cy), (255, 255, 255))
     for image, suffix in ((chip, ""), (col, ".col"), (mask, ".mask"), (prop, ".prop")):
         image.save(f"{home}/Resources/Dungeon/{kind}.png{suffix}", "PNG")
+# (One kind alone, --kind : its chipset only)
+if os.environ.get("DUNGEON_ONLY"):
+    sys.exit(0)
 # (921 : nothing drawn, the trunk of the tree outside and its hollow, which block : the tree is a landmark, drawn over)
 # (931 to 933 : the envoys of the packs, drawn in their theme)
 def still(frame, out):

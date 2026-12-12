@@ -1,6 +1,8 @@
 # The doors of the rooms of the haunted cave (dungeon::HauntedCave) : the one the trainer came in by always lets it out ; the other one only
 # once the room is cleared (until then : bare paper, unfinished). through, <door>, <map>, <x>, <y> (into the next room) ; out, <door>, <k>,
-# <side>, <map>, <x>, <y>, <stroke> (out of a mouth : Levels/cave_mouth.miniska). <door> : 0 its bottom one, 1 its top one.
+# <side>, <map>, <x>, <y>, <stroke> (out of a mouth : Levels/cave_mouth.miniska). <door> : 0 its bottom one, 1 its top one. A haunted house
+# (a hook's, dungeon::HauntedHouse) : home, <door>, <map>, <x>, <y>, <stroke>, <tint> (out before its door ; by the top one of its last room,
+# cleared : its Carnet mark, the tint of a season taught, -1 none).
 Engine = import "bind:ska.engine"
 GameDialog = import "bind:game.dialog"
 Character = import "bind:game.character"
@@ -8,6 +10,8 @@ Map = import "bind:game.map"
 Cave = import "wd:Levels/cave"
 Mouth = import "wd:Levels/cave_mouth"
 Audio = import "bind:game.audio"
+Carnet = import "bind:game.carnet"
+Season = import "wd:Levels/season"
 
 # It may go : the room cleared, or by the door it came in
 open = function(door: int) : bool do
@@ -26,6 +30,21 @@ refuse = function(door: int) do
 	GameDialog.message("Le passage n'est qu'un blanc de papier : la salle n'est pas achevée.")
 end
 
+# Out of a haunted house, before its door ; down from its last room, cleared : what it gives, once
+home = function(door: int, map: string, x: int, y: int, stroke: string, tint: int) do
+	Audio.sound("door_out")
+	Map.teleport(map, x, y)
+	Map.waitTransition()
+	if door == 1 && Carnet.claim(stroke)
+		Audio.jingle("etude")
+		GameDialog.message("La dernière salle s'achève : la demeure entière est peinte.¤Le Carnet en garde le trait.")
+		if tint >= 0 && Carnet.claim("teinte_" + (tint: string))
+			GameDialog.message("Dans les couleurs des fantômes, une teinte que tu ne connaissais pas : " + Season.Names[tint] + ".")
+			GameDialog.message(Season.lesson(tint) + "¤Les pierres des passages prendront désormais cette couleur.")
+		end
+	end
+end
+
 run = function(args: string[]) do
 	door = (args[1]: int)
 	if open(door) == false
@@ -38,5 +57,7 @@ run = function(args: string[]) do
 		Map.waitTransition()
 	else if args[0] == "out"
 		Mouth.leave((args[2]: int), (args[3]: int), args[4], (args[5]: int), (args[6]: int), args[7])
+	else if args[0] == "home"
+		home(door, args[2], (args[3]: int), (args[4]: int), args[5], (args[6]: int))
 	end
 end

@@ -206,7 +206,12 @@ namespace {
 					r.ry = ry;
 					r.seed = seed;
 					const auto middle = edges.landAt(rx * Region + Region / 2, ry * Region + Region / 2);
-r.land = LandName(static_cast<int>(middle));
+					r.land = LandName(static_cast<int>(middle));
+					// (The fords of the moats, as the writer tells them : InfiniteWriter)
+					for (const auto& f : edges.ringFords()) {
+						r.fords.push_back(LandName(static_cast<int>(f.land)) + " " + std::to_string(f.index) + " " + std::to_string(f.in.first - rx * Region) + " "
+							+ std::to_string(f.in.second - ry * Region) + " " + std::to_string(f.out.first - rx * Region) + " " + std::to_string(f.out.second - ry * Region));
+					}
 					for (auto j = 0; j < RegionChunks; j++) {
 						for (auto i = 0; i < RegionChunks; i++) {
 							r.kinds.emplace_back(BiomeKinds()[world.biome((rx * RegionChunks + i) * Chunk + Chunk / 2, (ry * RegionChunks + j) * Chunk + Chunk / 2)].name);
@@ -265,7 +270,8 @@ r.land = LandName(static_cast<int>(middle));
 					auto rest = std::string{};
 					words >> x >> y >> z;
 					std::getline(words >> std::ws, rest);
-					if (!rest.empty() && scripts.count(rest.substr(0, rest.find(','))) > 0) {
+					// (The doors of the haunted houses too : World::haunts, into their rooms w_hantee_)
+					if (!rest.empty() && (scripts.count(rest.substr(0, rest.find(','))) > 0 || rest.find("w_hantee_") != std::string::npos)) {
 						found++;
 						std::printf("  %s %d %d (world %d %d) : %s\n", name.c_str(), x, y, cx * Chunk + x, cy * Chunk + y, rest.c_str());
 					}
@@ -548,7 +554,7 @@ r.land = LandName(static_cast<int>(middle));
 			Expect(place.x == 12 && place.y == 30 && place.need == "open" && place.line == "Levels/x.miniska, place, $x, $y, $zone", "a place read");
 			Expect(HookEvent(place.line, 10012, 9030, 7, 1) == "Levels/x.miniska, place, 10012, 9030, 7", "its marks replaced");
 			Expect(error("12 open Levels/x.miniska").find("is not") != std::string::npos, "a place without its block");
-			Expect(error("12 30 flat Levels/x.miniska").find("free, open, ruin or path") != std::string::npos, "a need unknown");
+			Expect(error("12 30 flat Levels/x.miniska").find("free, open, ruin, haunt or path") != std::string::npos, "a need unknown");
 			// A ruin : its paving, radius, mark and stamps
 			const auto ruin = ParseHookPlace("h", "40 50 ruin paving=ancient radius=4.2 mark=0,1 remain_arch@-1,-1 remain_column_True@2,-2", Region);
 			Expect(ruin.ruin && ruin.ruin->paving == "ancient" && ruin.ruin->radius == 4.2 && ruin.ruin->mark == std::pair{ 0, 1 } && ruin.ruin->stamps.size() == 2
@@ -569,7 +575,7 @@ r.land = LandName(static_cast<int>(middle));
 		{
 			UseScriptHooks();
 			auto hooks = MakeRegionHooks();
-			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns", "miasm_heart", "remains", "ruins_forges", "ruins_racines", "vents_forges" }, "the sample pack's hook of the regions, the base's");
+			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns", "haunted", "miasm_heart", "remains", "ruins_forges", "ruins_racines", "vents_forges" }, "the sample pack's hook of the regions, the base's");
 			if (hooks != nullptr) {
 				auto r = HookRegion{};
 				r.rx = 30;
@@ -580,7 +586,23 @@ r.land = LandName(static_cast<int>(middle));
 				Expect(hooks->place(r).empty(), "no cairn without heath");
 				// The heart of the miasm of the Pinceaux : past their ford from the valley (its number 0), in the region of that block only
 				r.fords = { "pinceaux 1 100 100 90 110", "racines 0 100 100 90 110" };
-				Expect(hooks->place(r).empty(), "no heart but past the ford 0 of the Pinceaux");
+				// (Their ford 1 : their haunted house, deep in from it ; its door at its block, a structure with a door, what it gives)
+				const auto house = hooks->place(r);
+				Expect(house.size() == 1 && house[0].hook == "haunted" && house[0].need == "haunt" && house[0].x == 117 && house[0].y == 83 && house[0].ruin
+					&& house[0].ruin->haunted && house[0].ruin->stroke == "demeure_pinceaux" && house[0].ruin->tint == 2 && house[0].ruin->tiles == "demeure" && !house[0].ruin->stamps.empty()
+					&& house[0].ruin->stamps[0] == std::pair<std::string, std::pair<int, int>>{ "pinceaux_demeure", { -2, -5 } }, "no heart but past the ford 0 of the Pinceaux, their haunted house past their ford 1");
+				for (const auto* wrong : { "5 5 haunt paving=- pinceaux_demeure@0,0", "5 5 haunt stroke=a,b paving=- pinceaux_demeure@0,0",
+						 "5 5 haunt stroke=x tint=4 paving=- pinceaux_demeure@0,0", "5 5 haunt stroke=x tiles=../a paving=- pinceaux_demeure@0,0" }) {
+					auto refused = false;
+					try {
+						ParseHookPlace("test", wrong, Region);
+					} catch (const std::runtime_error&) {
+						refused = true;
+					}
+					Expect(refused, std::string{ "a haunted house refused : " } + wrong);
+				}
+				const auto plain = ParseHookPlace("test", "5 5 haunt stroke=x paving=- pinceaux_demeure@0,0", Region);
+				Expect(plain.ruin->tint == -1 && plain.ruin->tiles == "hantee", "a haunted house that teaches no tint, in the cave's tiles");
 				r.fords = { "pinceaux 0 100 100 80 120" };
 				const auto heart = hooks->place(r);
 				Expect(heart.size() == 1 && heart[0].x == 105 && heart[0].y == 95 && heart[0].line == "Levels/miasm.miniska, place, $x, $y, $zone, pinceaux", "the heart past the ford");

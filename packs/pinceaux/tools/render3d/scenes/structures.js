@@ -84,6 +84,42 @@ export function build(THREE, S, options = {}) {
 		P.roof(h, 0, 0, 2.6, 1.9, 1.35, 0.9);
 		sign(g, 1.65, -0.2, "shop");
 	});
+	// The haunted house (a hook of the regions, Data/World/regions/haunted.miniska : its door into the rooms of the ghosts) : the tall house of
+	// a painter gone, bigger, left half a sketch (patches of bare paper on its plaster, its windows a cold violet), a torn canvas by its door,
+	// a dead wisteria, restless stains of colour about it (5 x 6, the column 2)
+	structure("pinceaux_demeure", 5, 6, (g) => {
+		const h = scaled(g, 0, -1.45, 1.2, (k) => P.house(k, 0, 0, 3.4, 2.2, true, 0));
+		const front = -1.45 + 1.1 * 1.2 + 0.03;
+		// (The paper left bare : patches over the plaster, their edges torn)
+		for (const [x, y, w, t] of [[-1.25, 1.05, 0.55, 0.7], [0.95, 0.55, 0.7, 0.45], [1.3, 1.75, 0.45, 0.5], [-0.6, 2.15, 0.5, 0.3]]) {
+			block(g, [x - w / 2, y - t / 2, front], [x + w / 2, y + t / 2, front + 0.02], C.paper, 0.02, { flat: true });
+		}
+		// (Its windows cold)
+		block(g, [0.75, 1.55, front + 0.01], [1.2, 1.95, front + 0.04], C.glowViolet, 0.05, { flat: true });
+		// A torn canvas leaning by the door, a lantern gone out, a dead wisteria
+		const c = add(g, S.box(0.7, 0.9, 0.05, C.canvas, 0.05, { flat: true }), -1.0, 0.45, front + 0.25);
+		c.rotation.x = -0.25;
+		c.rotation.z = 0.12;
+		block(g, [-1.25, 0.4, front + 0.29], [-0.85, 0.75, front + 0.31], C.ink, 0.02, { flat: true });
+		block(g, [1.6, 0, front + 0.1], [1.68, 1.2, front + 0.18], C.trunkDeep, 0.1);
+		const branch = block(g, [1.2, 1.1, front + 0.1], [2.1, 1.16, front + 0.16], C.trunkDeep, 0.1);
+		branch.rotation.z = 0.35;
+		// (The stains : the restless colours of the rooms, out at its windows)
+		for (const [x, y, k] of [[-1.7, 2.4, 0], [1.9, 2.0, 1], [0.2, 3.0, 2]]) add(g, S.blob(0.16, 0.13, 0.08, C.canvasWash[k]), x, y, front + 0.35);
+		// (Over its roof : the paper torn open, the slates gone in patches)
+		const eave = 0.2 + 1.7, ridge = 1.65;
+		for (const [x, t, r] of [[-0.9, 0.35, 0.42], [0.7, 0.7, 0.34], [1.25, 0.2, 0.26], [-0.2, 0.85, 0.2]]) {
+			// (t : up the front slope, 0 its eave, 1 its ridge ; in the house's own blocks, scaled)
+			const z = -1.45 + 1.3 * (1 - t) * 1.2, y = (eave + t * ridge) * 1.2 + 0.08;
+			// (a torn patch of bare paper laid on the slope)
+			const patch = new THREE.Group();
+			patch.position.set(x, y, z);
+			patch.rotation.x = Math.atan2(ridge, 1.3);
+			g.add(patch);
+			P.flat(patch, P.ellipse(0, 0, r, r * 0.7, 0.28, 20), S.toon(C.paper, { flat: true }), 0);
+		}
+		return h;
+	});
 	// The pieces : a floating paper lantern (the lamps of the streets : 1 x 2), a gold frame standing in the fields (a gateway : 3 x 3), wisteria
 	// (3 x 4, its trunk alone a wall), a willow (3 x 4), lavender (1 x 2), an easel and its canvas (1 x 2), a floating rock (2 x 2), a shrine of
 	// the frames (2 x 2), a pigment mill (3 x 4)

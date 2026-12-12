@@ -126,7 +126,7 @@ RULES = (
     # The run (earned, then by region : WorldState::trainerRuns)
     (r"tools/cases/run\.py", ("build", "tests:game_script_.*", "cases:run")),
     # The haunted cave (its ghosts : World/Haunt, World/Dungeon/Ghosts, Cave ; its scripts, its sheets)
-    (r"Levels/cave(_room|_mouth)?\.miniska|tools/cases/(cave|haunted)\.py|src/src/Game/Gameplay/World/Haunt\..*|src/src/Game/Gameplay/World/Dungeon/(Ghosts|Cave)\..*|tests/dungeon/(GhostLab|PutCave)\.cpp|tools/assets/ghosts\.py|tools/render3d/scenes/cave\.js", ("build", "tests:sad_dungeon,sad_ghosts,game_script_.*", "cases:cave,haunted")),
+    (r"Levels/cave(_room|_mouth|_door)?\.miniska|tools/cases/(cave|haunted|demeure)\.py|src/src/Game/Gameplay/World/Haunt\..*|src/src/Game/Gameplay/World/Dungeon/(Ghosts|Cave)\..*|tests/dungeon/(GhostLab|PutCave)\.cpp|tools/assets/ghosts\.py|tools/render3d/scenes/cave\.js", ("build", "tests:sad_dungeon,sad_ghosts,game_script_.*", "cases:cave,haunted,demeure")),
     # The frozen lake : the plan of its cave (World/Dungeon/Lake, its lab), its floors, its script, its tiles
     (r"Levels/lake\.miniska|tools/cases/lake\.py|src/src/Game/Gameplay/World/Dungeon/(Lake|LakeCave)\..*|tests/dungeon/(LakeLab|PutLake)\.cpp|tools/render3d/scenes/lake\.js|tools/assets/(lake3d\.sh|sketch_sprite\.py)|Resources/Dungeon/lac.*", ("build", "tests:sad_dungeon,sad_lake,game_script_.*", "cases:lake")),
     # The Croquis : their rooms (World/Dungeon/Croquis), their scripts
@@ -140,6 +140,8 @@ RULES = (
     (r"Data/Dungeons/.*|Levels/(dungeon|puzzle|room|trap|socket|roof)\.miniska|Levels/puzzles/.*|tools/(room|dungeon[a-z-]*)", DUNGEON),
     # The borders of the painted world : their plan (World/Borders, its lab), the stones of the crossings
     (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|tools/frozen-lab|Levels/crossing\.miniska|tools/cases/crossing\.py|tools/ford-walk", ("build", "tests:sad_borders,sad_etudes,sad_dungeon,sad_route,sad_frozen,game_script_.*", "fords", "cases:crossing,dam,kiln,gallery,haunted,island,place,miasm")),
+    # The haunted houses of the hooks (their need "haunt" : World::placeRemains, dungeon::HauntedHouse) ; the Pinceaux's
+    (r"packs/pinceaux/Data/World/regions/haunted\.miniska|packs/pinceaux/tools/render3d/scenes/dungeon_demeure\.js|tools/assets/dungeon3d\.sh|src/src/Game/Gameplay/World/Generation/(Hooks|Layers)\..*", ("build", "tests:sad_biomes,sad_worldgen,game_script_.*", "cases:demeure")),
     # The miasm of the Pinceaux, its heart (packs/pinceaux : its kind of moat, its hook, its script ; the fords and their seasons)
     (r"packs/pinceaux/(Levels/miasm\.miniska|Data/World/regions/miasm_heart\.miniska|Data/World/moats/.*|Data/World/again\.txt)|tools/cases/miasm\.py", ("build", "tests:game_script_.*", "fords", "cases:miasm")),
     # The places (WorldState::placeAt : the brush, the boldness of the wild chromis by place ; the Blank islands : World/Borders above)

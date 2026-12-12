@@ -31,7 +31,11 @@ room = function(seed: int, count: int, x0: int, y0: int, level: int, heart: bool
 		GameDialog.message("Ton pinceau glisse sur la roche : rien ne prend ici.¤Des taches de couleur rôdent dans l'esquisse... Elles bougent quand tu ne les regardes pas.")
 	else if heart && Engine.variable(Cave.painted() + "_vu") == 0
 		Engine.setVariable(Cave.painted() + "_vu", 1)
-		GameDialog.message("Le cœur de la grotte. Une tache plus grande que les autres y rôde, et une pierre pâle attend au pied du mur.")
+		if Cave.house()
+			GameDialog.message("L'atelier de l'étage. Une tache plus grande que les autres y rôde, parmi les toiles laissées en plan.")
+		else
+			GameDialog.message("Le cœur de la grotte. Une tache plus grande que les autres y rôde, et une pierre pâle attend au pied du mur.")
+		end
 	end
 end
 
