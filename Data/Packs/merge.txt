@@ -11,3 +11,4 @@ Data/World/lands
 Data/World/factions
 Data/Ui/theme.ini
 Data/Music/music.ini
+Data/World/again.txt

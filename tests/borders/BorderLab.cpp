@@ -773,6 +773,20 @@ namespace {
 						wrong += " no way across by its seasons and its lever";
 					}
 				}
+				// What its script places aside on its crest (the kiln) : on the crest, walked to
+				if (auto* rules = Rules(); rules != nullptr) {
+					for (const auto& thing : rules->things(e)) {
+						auto in = std::istringstream{ thing };
+						auto anchor = std::string{};
+						auto n = 0;
+						if ((in >> anchor) && anchor == "aside" && (in >> n)) {
+							const auto spot = b.etudeAside(k, n);
+							if (b.etudeCell(k, spot.first, spot.second, found) != Cells::Deck) {
+								wrong += " its thing aside " + std::to_string(n) + " off its crest (" + std::to_string(spot.first) + ", " + std::to_string(spot.second) + ")";
+							}
+						}
+					}
+				}
 				failures += wrong.empty() ? 0 : 1;
 				const auto& at = b.plan().crossings[static_cast<std::size_t>(k)].at;
 				std::printf("%lld %s %d at (%d, %d) :%s\n", seed, e.c_str(), k, at.first, at.second, wrong.empty() ? " ok" : wrong.c_str());

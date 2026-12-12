@@ -39,6 +39,24 @@ namespace {
 
 namespace {
 	constexpr auto FileName = "/Chunks.txt";
+
+	// The scripts whose events of the loading run at each load of their chunk, its characters kept or not (Data/World/again.txt, merged :
+	// a pack adds its own ; the script skips what is there, or sets it right : the kiln of an Etude moved onto its crest)
+	bool Again(const std::string& script) {
+		static const auto scripts = [] {
+			auto all = std::vector<std::string>{};
+			auto in = ska::Assets::stream("./Data/World/again.txt");
+			for (auto line = std::string{}; std::getline(in, line);) {
+				line.erase(0, line.find_first_not_of(" \t\r"));
+				line.erase(line.find_last_not_of(" \t\r") + 1);
+				if (!line.empty() && line[0] != '#') {
+					all.push_back(line);
+				}
+			}
+			return all;
+		}();
+		return std::find(scripts.begin(), scripts.end(), script) != scripts.end();
+	}
 }
 
 ChunkEntities::ChunkEntities(CustomEntityManager& entityManager, WorldState& worldState) :
@@ -244,7 +262,7 @@ void ChunkEntities::placeTraps(const std::string& name) {
 		// (The locks of the abilities : the rare chromis whose home they are, back from time to time, Levels/bramble.miniska, Levels/boulder.miniska)
 		const auto home = script == "Levels/bramble.miniska" || script == "Levels/boulder.miniska" || script == "Levels/peak.miniska" || script == "Levels/glide.miniska"
 			|| script == "Levels/burrow.miniska" || script == "Levels/spirit.miniska";
-		if (traps || pits || lake || lair || item || hole || haunted || home) {
+		if (traps || pits || lake || lair || item || hole || haunted || home || Again(script)) {
 			parts.erase(parts.begin());
 			auto context = ska::scripting::ScriptContext{};
 			context.name = "./" + script;

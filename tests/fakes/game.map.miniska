@@ -225,6 +225,7 @@ setCrossing = function(lands: int[]) do
 	crossingLands = lands
 end
 crossing = function(k: int) : int[] do return crossingLands end
+etudeAside = function(k: int, n: int) : int[] do return []: int end
 
 # Test controls of the roof (only in the fake) : the great bolts grounded or not ; the acts asked (Map.roofAct, in turn), the calm asked,
 # the bursts ; forgotten

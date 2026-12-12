@@ -1047,11 +1047,9 @@ void worldgen::InfiniteWriter::write(int cx, int cy) {
 			if (etude.empty()) {
 				continue;
 			}
-			// (The kiln : on its crest, 2 blocks aside from its stone, across the way)
+			// (The kiln : on its crest, n blocks aside from its stone along the crest, a crossing on a slant too)
 			for (const auto& [n, line] : aside) {
-				const auto u = [&](const int dx, const int dy) { return m_borders->crossingFrame(static_cast<int>(k), crossing.at.first + dx + 0.5, crossing.at.second + dy + 0.5).first; };
-				const auto alongX = std::abs(u(1, 0) - u(0, 0)) >= std::abs(u(0, 1) - u(0, 0));
-				const auto at = alongX ? Block{ crossing.at.first + n, crossing.at.second } : Block{ crossing.at.first, crossing.at.second + n };
+				const auto at = m_borders->etudeAside(static_cast<int>(k), n);
 				if (inChunk(at)) {
 					event(at, line);
 				}

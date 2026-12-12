@@ -2,7 +2,8 @@
 # WorldStreamer::stageEtude ; SCRIPTING.md "The Etudes"). On the side of the Racines a ravine, vines grown across it when its stones are
 # painted spring ; on the side of the Forges a thicket of brambles. The kiln on its crest, lit when the stones are painted winter (its lever
 # etude_<k> : 1 lit) : the brambles burn to ashes, the vines too (the way back cut until it is put out, or crossed).
-# The generator places it (InfiniteWriter::write) : place, <k>, <x>, <y>.
+# The generator places it (InfiniteWriter::write) : place, <k>, <x>, <y> ; it stands on its crest, Aside blocks from the way (its THINGS,
+# Map.etudeAside : a save whose chunks were written before that was so, its kiln off the crest, gets it there all the same).
 Engine = import "bind:ska.engine"
 Character = import "bind:game.character"
 GameDialog = import "bind:game.dialog"
@@ -14,6 +15,8 @@ Audio = import "bind:game.audio"
 Cold = 989
 Lit = 990
 Winter = 3
+# (Data/World/etudes/kiln.miniska THINGS "aside 2")
+Aside = 2
 
 lit = function(k: int) : bool do
 	return Engine.variable(Etude.variable(k)) == 1
@@ -54,13 +57,22 @@ use = function(k: int) do
 	GameDialog.message("Le four ronfle. Les ronces des Forges s'embrasent et tombent en cendres.")
 end
 
+# (At each load of its chunk, Data/World/again.txt : there already, kept with its chunk, set on its crest)
 place = function(k: int, x: int, y: int) do
+	at = Map.etudeAside(k, Aside)
 	if Engine.exists(Engine.entity(named(k)))
+		if at.size() == 2
+			Character.place(Engine.entity(named(k)), at[0], at[1])
+		end
 		return
 	end
 	sprite = Cold
 	if lit(k) || Etude.done(k)
 		sprite = Lit
+	end
+	if at.size() == 2
+		x = at[0]
+		y = at[1]
 	end
 	entity = Character.addCharacter(0 - sprite, x, y, named(k), "Levels/kiln.miniska", ["use", (k: string)])
 	Character.anchor(entity)

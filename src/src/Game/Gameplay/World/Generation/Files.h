@@ -75,7 +75,8 @@ namespace worldgen {
 	// stream, no eternal snow when its kind says so, Places::rings)
 	// (109 : the towns of the biomes (biomes.ini town=) ; the hooks told the pit of a ring (Region.pit))
 	// (110 : the puzzles of the keys of the dungeons scripts, as the puzzles of the rooms : Levels/puzzles/play/<name>.miniska)
-	constexpr int GeneratorVersion = 110;
+	// (111 : what an Etude places aside on its crest, on a crossing on a slant too : the kiln was off the crest, in the ravine)
+	constexpr int GeneratorVersion = 111;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

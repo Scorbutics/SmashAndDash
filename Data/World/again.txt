@@ -1,0 +1,2 @@
+# The scripts whose events of the loading (x y 0 <script>, ...) run at each load of their chunk, its characters kept or not (merged :
+# Data/Packs/merge.txt ; World/ChunkEntities) : their call skips what is already there, or sets it right. One a line, as the event names it.

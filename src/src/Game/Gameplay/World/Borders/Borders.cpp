@@ -841,6 +841,17 @@ worldgen::Block borders::Borders::etudeSpot(const int k, const double u, const d
 	return best;
 }
 
+worldgen::Block borders::Borders::etudeAside(const int k, const int n) const {
+	// (The way of the frame along the crest : the axis it changes most with, so that a crossing straight along x or y keeps its block at + n)
+	const auto& at = m_plan.crossings[static_cast<std::size_t>(k)].at;
+	const auto frame = [&](const int dx, const int dy) { return crossingFrame(k, at.first + dx + 0.5, at.second + dy + 0.5); };
+	// (On the middle line of the crest, t 0 : its stone is not always on it, and its deck is only 2.5 blocks wide)
+	const auto u0 = frame(0, 0).first;
+	const auto ux = frame(1, 0).first - u0, uy = frame(0, 1).first - u0;
+	const auto du = std::abs(ux) >= std::abs(uy) ? ux : uy;
+	return etudeSpot(k, u0 + (du < 0. ? -n : n), 0.);
+}
+
 bool borders::Borders::addIslands(worldgen::Infinite& world) {
 	// (Four lands only : the two pairs that do not touch ; more lands, their Etudes are between neighbours only ; three all touch)
 	if (RingCount() != 4) {

@@ -150,6 +150,9 @@ namespace borders {
 		// The block of the Etude of the crossing k nearest to the point of its frame (u along, "t" across : its sign the side, < 0 : a) ; its
 		// band and landings only (the haunted cave : before its mouths, where the trainer comes out)
 		worldgen::Block etudeSpot(int k, double u, double t) const;
+		// The block n blocks aside from the middle of the crest of the Etude of the crossing k, along it (an Etude's thing "aside <n>" : the kiln) :
+		// on the middle line of its crest, a crossing on a slant too (BorderLab etudes : on its deck)
+		worldgen::Block etudeAside(int k, int n) const;
 		// The Etudes of the second ring (IslandLine : four lands only, the two pairs that do not touch, Around(0) and (2), Around(3) and (1)) : placed in
 		// the Beyond, past the way out of their first land, on dry ground ;
 		// none placed yet (a plan saved before them) : added. True : added

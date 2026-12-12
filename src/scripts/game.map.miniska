@@ -186,6 +186,9 @@ harder = function() : int do return 0 end
 onPeak = function() : int do return -1 end
 # The lands of a crossing [a, b] ([] : none)
 crossing = function(k: int) : int[] do return []: int end
+# The block n blocks aside from the middle of the crest of the Etude of the crossing k, along it ([x, y] of the world ; [] : none) : where its
+# thing "aside <n>" stands (Data/World/etudes/<name>.miniska THINGS)
+etudeAside = function(k: int, n: int) : int[] do return []: int end
 # The people of the world (Levels/people.miniska) : the land of a block (World/Borders Land : 0 the Pinceaux, 1 the Racines, 2 the Forges,
 # 3 the Marees, 4 the valley, 5 the Beyond, 6 the paper ; -1 : no borders)
 landAt = function(x: int, y: int) : int do return -1 end

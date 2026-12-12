@@ -731,6 +731,17 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ std::move(result) };
 	});
+	// The block n blocks aside from the middle of the crest of the Etude of the crossing k ([x, y] of the world ; [] : none) : where its thing
+	// "aside <n>" stands (Borders::etudeAside ; a save whose chunks were written before it was on the crest : its script moves it there)
+	Bind(m_builder, "etudeAside", [&worldState](int k, int n) {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		if (const auto* edges = worldState.bordersOf(); edges != nullptr && k >= 0 && static_cast<std::size_t>(k) < edges->plan().crossings.size()) {
+			const auto at = edges->etudeAside(k, n);
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(at.first) });
+			result->push_back(ska::NodeValue{ static_cast<ska::Integer>(at.second) });
+		}
+		return ska::NodeValue{ std::move(result) };
+	});
 	// The level of the zone where the trainer is (the infinite world : its chunk ; else the level of the team), Levels/field.miniska fishing
 	Bind(m_builder, "zoneLevel", [&worldState]() {
 		return ska::NodeValue{ static_cast<ska::Integer>(worldState.zoneLevel()) };
