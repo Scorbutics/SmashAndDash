@@ -120,6 +120,51 @@ export function build(THREE, S, options = {}) {
 		}
 		return h;
 	});
+	// The ruins (Data/World/regions/ruins_pinceaux.miniska : the painters before, on plazas of mosaic) : an atelier fallen in (its back wall
+	// broken, the stubs of its sides, the gold ribs of its glass roof down, an empty frame on its wall : 5 x 5), a wall of a fresco faded to
+	// the paper in patches (4 x 3), a broken easel (1 x 2), a gold frame fallen back (3 x 2), a lantern gone out on the ground (1 x 2)
+	const wash = (parent, x, y, z, w, h, k) => block(parent, [x - w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z + 0.02], k < 0 ? C.paper : C.canvasWash[k], 0.02, { flat: true });
+	structure("pinceaux_ruin_atelier", 5, 5, (g) => {
+		block(g, [-2.45, 0, -2.95], [2.45, 0.2, -0.15], C.stoneDeep, 0.1);
+		// (The back wall : broken at its top, a gap)
+		for (const [x0, x1, h] of [[-2.4, -0.9, 1.9], [-0.9, 0.2, 1.2], [0.7, 2.4, 1.6]]) block(g, [x0, 0.2, -2.9], [x1, 0.2 + h, -2.5], C.plaster, 0.2, { pattern: "plaster" });
+		for (const x of [-2.4, -0.9, 0.7, 2.25]) block(g, [x, 0.2, -2.95], [x + 0.15, 1.5, -2.45], C.timber, 0.2);
+		P.frame(g, -1.65, -2.42, 0.9, 1.2);
+		// (Its sides : stubs)
+		for (const sx of [-1, 1]) block(g, [sx * 2.4 - 0.2, 0.2, -2.5], [sx * 2.4 + 0.2, 0.2 + (sx < 0 ? 0.9 : 0.6), -0.6], C.plaster, 0.25, { pattern: "plaster" });
+		// (The ribs of its roof, fallen across)
+		for (const [x, r] of [[-0.6, 0.5], [0.9, -0.35]]) {
+			const rib = block(g, [x - 1.1, 0.25, -1.6], [x + 1.1, 0.33, -1.5], C.gold, 0.3);
+			rib.rotation.y = r;
+			rib.rotation.z = 0.25 * Math.sign(r);
+		}
+		wash(g, 1.5, 1.2, -2.48, 0.8, 0.5, -1);
+	});
+	structure("pinceaux_ruin_fresco", 4, 3, (g) => {
+		block(g, [-1.95, 0, -1.85], [1.95, 0.15, -1.15], C.stoneDeep, 0.1);
+		block(g, [-1.9, 0.15, -1.75], [1.9, 1.7, -1.3], C.plaster, 0.2, { pattern: "plaster" });
+		block(g, [0.6, 1.4, -1.75], [1.9, 1.75, -1.3], C.paperDeep, 0.3);
+		// (Its fresco : painters painting the sky, faded to the paper in patches)
+		for (const [x, y, w, h, k] of [[-1.2, 0.9, 0.9, 0.9, 0], [-0.2, 1.05, 0.8, 0.6, 1], [0.75, 0.8, 0.7, 0.7, 2], [1.4, 1.0, 0.5, 0.5, 3], [-0.6, 0.55, 0.6, 0.35, -1], [0.4, 1.25, 0.5, 0.3, -1], [1.2, 0.55, 0.5, 0.3, -1]]) {
+			wash(g, x, y, -1.28, w, h, k);
+		}
+		for (const [x, y] of [[-1.3, 0.75], [0.6, 0.65]]) block(g, [x - 0.05, y - 0.25, -1.26], [x + 0.05, y + 0.2, -1.24], C.ink, 0.1, { flat: true });
+	});
+	structure("pinceaux_ruin_easel", 1, 2, (g) => {
+		const e = scaled(g, 0, -0.45, 1, (h) => P.easel(h, 0, 0, 0.3, 0, 3));
+		e.rotation.z = 0.35;
+		block(g, [-0.35, 0, -0.2], [0.1, 0.05, 0.0], C.wood, 0.3);
+	});
+	structure("pinceaux_ruin_frame", 3, 2, (g) => {
+		const f = scaled(g, 0, -0.7, 1, (h) => P.frame(h, 0, 0, 2.2, 1.6, 0, 0));
+		f.rotation.x = -1.15;
+		f.position.y = 0.05;
+	});
+	structure("pinceaux_ruin_lantern", 1, 2, (g) => {
+		const post = block(g, [-0.45, 0.04, -0.55], [0.35, 0.12, -0.47], C.timber, 0.3);
+		post.rotation.y = 0.4;
+		P.lantern(g, 0.15, -0.35, -0.95, 1.1, C.paperDeep);
+	});
 	// The pieces : a floating paper lantern (the lamps of the streets : 1 x 2), a gold frame standing in the fields (a gateway : 3 x 3), wisteria
 	// (3 x 4, its trunk alone a wall), a willow (3 x 4), lavender (1 x 2), an easel and its canvas (1 x 2), a floating rock (2 x 2), a shrine of
 	// the frames (2 x 2), a pigment mill (3 x 4)

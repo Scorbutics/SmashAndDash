@@ -141,7 +141,7 @@ RULES = (
     # The borders of the painted world : their plan (World/Borders, its lab), the stones of the crossings
     (r"src/src/Game/Gameplay/World/Borders/.*|tests/borders/.*|tools/border-lab|tools/frozen-lab|Levels/crossing\.miniska|tools/cases/crossing\.py|tools/ford-walk", ("build", "tests:sad_borders,sad_etudes,sad_dungeon,sad_route,sad_frozen,game_script_.*", "fords", "cases:crossing,dam,kiln,gallery,haunted,island,place,miasm")),
     # The haunted houses of the hooks (their need "haunt" : World::placeRemains, dungeon::HauntedHouse) ; the Pinceaux's
-    (r"packs/pinceaux/Data/World/regions/haunted\.miniska|packs/pinceaux/tools/render3d/scenes/dungeon_demeure\.js|tools/assets/dungeon3d\.sh|src/src/Game/Gameplay/World/Generation/(Hooks|Layers)\..*", ("build", "tests:sad_biomes,sad_worldgen,game_script_.*", "cases:demeure")),
+    (r"packs/pinceaux/Data/World/regions/(haunted|ruins_pinceaux)\.miniska|packs/pinceaux/tools/render3d/scenes/dungeon_demeure\.js|tools/assets/dungeon3d\.sh|src/src/Game/Gameplay/World/Generation/(Hooks|Layers)\..*", ("build", "tests:sad_biomes,sad_worldgen,game_script_.*", "cases:demeure")),
     # The miasm of the Pinceaux, its heart (packs/pinceaux : its kind of moat, its hook, its script ; the fords and their seasons)
     (r"packs/pinceaux/(Levels/miasm\.miniska|Data/World/regions/miasm_heart\.miniska|Data/World/moats/.*|Data/World/again\.txt)|tools/cases/miasm\.py", ("build", "tests:game_script_.*", "fords", "cases:miasm")),
     # The places (WorldState::placeAt : the brush, the boldness of the wild chromis by place ; the Blank islands : World/Borders above)
@@ -170,6 +170,8 @@ RULES = (
     (r"tools/agent/.*\.miniska", ("build",)),
     # What the cases run on : all of them
     (r"tools/(case|caselib\.py|sadlib\.py|warm\.py)", ("build", "cases")),
+    # The places of the test worlds : searched again by the first case that asks once this file changes (its key), nothing to play here
+    (r"tools/spots\.py", ("build",)),
     (r"tools/craft", ("build", "craft")),
     # The types : their keys, their names (the lexicon), the table of each pack
     (r"Data/Types/.*|packs/[^/]+/Data/Types/.*|Data/Ui/lexicon\.ini|packs/[^/]+/Data/Ui/lexicon\.ini", ("build", "tests:game_script_.*,sad_assets", "cases:fight,capture,bramble,boulder")),

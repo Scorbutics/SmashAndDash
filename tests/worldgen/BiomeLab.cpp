@@ -303,11 +303,13 @@ namespace {
 				for (auto y = ry * Region; y < (ry + 1) * Region; y++) {
 					for (auto x = rx * Region; x < (rx + 1) * Region; x++) {
 						const auto base = keyOf(world.tile(Layer::Base, x, y));
-						stones += base.rfind("('ancient'", 0) == 0 ? 1 : 0;
+						// (A flagstone of any paving : its key "('<paving>', ...")
+						const auto paved = base.size() > 2 && PavingDrawn(base.substr(2, base.find('\'', 2) == std::string::npos ? 0 : base.find('\'', 2) - 2));
+						stones += paved ? 1 : 0;
 						auto colour = std::array<int, 3>{ 110, 170, 120 };
 						if (!world.walk(x, y)) colour = { 70, 100, 80 };
 						if (world.tile(Layer::Base, x, y) == AnimatedTile(Animated::Water)) colour = { 80, 140, 220 };
-						if (base.rfind("('ancient'", 0) == 0) colour = { 225, 220, 205 };
+						if (paved) colour = { 225, 220, 205 };
 						// (a ruin : a drawn remain, or a structure of the packs named *_ruin_*)
 						const auto ruinKey = [](const std::string& k) { return k.find("'remain_") != std::string::npos || k.find("_ruin_") != std::string::npos; };
 						if (ruinKey(keyOf(world.tile(Layer::Top, x, y))) || ruinKey(keyOf(world.tile(Layer::Middle, x, y)))) colour = { 150, 90, 50 };
@@ -575,7 +577,7 @@ namespace {
 		{
 			UseScriptHooks();
 			auto hooks = MakeRegionHooks();
-			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns", "haunted", "miasm_heart", "remains", "ruins_forges", "ruins_racines", "vents_forges" }, "the sample pack's hook of the regions, the base's");
+			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns", "haunted", "miasm_heart", "remains", "ruins_forges", "ruins_pinceaux", "ruins_racines", "vents_forges" }, "the sample pack's hook of the regions, the base's");
 			if (hooks != nullptr) {
 				auto r = HookRegion{};
 				r.rx = 30;

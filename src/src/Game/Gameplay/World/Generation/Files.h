@@ -79,7 +79,8 @@ namespace worldgen {
 	// (112 : the white tower on its Blank island, farther from its middle when nothing stands near it, before anywhere in its region)
 	// (113 : the biomes of the Pinceaux, their structures, their villages and their city of the spiral : packs/pinceaux)
 	// (114 : the haunted houses of the hooks, their need "haunt" : the one of the Pinceaux, packs/pinceaux/Data/World/regions/haunted.miniska)
-	constexpr int GeneratorVersion = 114;
+	// (115 : the ruins of the Pinceaux, packs/pinceaux/Data/World/regions/ruins_pinceaux.miniska)
+	constexpr int GeneratorVersion = 115;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

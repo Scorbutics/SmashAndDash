@@ -26,6 +26,10 @@ What it holds, all data and scripts (no C++):
   `tools/assets/dungeon3d.sh --kind packs/pinceaux demeure` from `tools/render3d/scenes/dungeon_demeure.js`), the last one cleared the
   Carnet mark `demeure_pinceaux` and the autumn taught. Its rooms are those of the haunted
   cave, the Etude of the Pinceaux and the Forges in the worlds written before the miasm. `tools/case demeure`.
+- `Data/World/regions/ruins_pinceaux.miniska`: their ruins, what the painters before left on the grass of the land (`pinceaux_ruin_*`:
+  an atelier fallen in, a fresco wall faded to the paper, broken easels, a gold frame fallen back, lanterns gone out), each on a plaza of
+  mosaic, old ways of mosaic between some (stamps of a hook's ruins, as the Racines'). `tools/biome-lab remains 7 33 30 33 30` (where, a
+  picture).
 - `Data/World/cities/pinceaux.miniska`: their capital, the city of the spiral (four terraces round a hill, one street a full turn on
   each, the Grand Atelier on the top). `tools/biome-lab city 7` (its plan, `build/tmp/city_pinceaux.png`).
 - `Data/World/factions/pinceaux.ini`: its faction (number 0: its masterpiece, the kind `atelier` of the base, the abilities of its small
