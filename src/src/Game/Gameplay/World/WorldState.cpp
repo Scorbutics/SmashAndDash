@@ -706,7 +706,7 @@ void WorldState::saveGame() {
 	const auto map = getMapName();
 	const auto origin = originOf(map);
 	m_saveManager.saveGame(map, block.x - origin.x, block.y - origin.y);
-	m_chunkEntities->save(SaveDirectory() + m_saveManager.getPathName(), m_streamer->loaded());
+	m_chunkEntities->save(SaveDirectory() + m_saveManager.getPathName(), m_streamer->loaded(), m_streamer->unmade());
 	savePainted();
 	SLOG(ska::LogLevel::Info) << "Game saved (" << map << ", " << block.x - origin.x << ", " << block.y - origin.y << ")";
 }

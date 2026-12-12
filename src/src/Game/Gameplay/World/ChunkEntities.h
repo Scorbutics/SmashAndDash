@@ -18,7 +18,8 @@ public:
 	// The records of the save (the folder of the save)
 	void load(const std::string& saveFolder);
 	// The records, with the entities of the chunks loaded (their blocks in the world), to the save
-	void save(const std::string& saveFolder, const std::vector<std::pair<std::string, ska::Rectangle>>& loaded) const;
+	// (unmade : chunks loaded whose events of the loading have not run yet : not known in the save, they run when it is played again)
+	void save(const std::string& saveFolder, const std::vector<std::pair<std::string, ska::Rectangle>>& loaded, const std::vector<std::string>& unmade = {}) const;
 
 	// The chunk ran its loading events once (it has a record) : they do not run again
 	bool known(const std::string& name) const { return m_store.chunks.count(name) != 0; }
@@ -32,6 +33,9 @@ public:
 	void arrive(const std::string& name, const ska::Rectangle& blocks);
 	// A chunk leaves : its entities in its record, removed from the map
 	void leave(const std::string& name, const ska::Rectangle& blocks);
+	// A chunk left before its events of the loading ran (ska::TileWorld::chunkScriptsPending : loaded and gone at once, the trainer held) :
+	// not known, its events run when it comes again (else what they place, the stones of a crossing, would never be there)
+	void unmade(const std::string& name) { m_store.chunks.erase(name); }
 
 	// The time played, which the records are dated with
 	long long time() const { return m_store.time; }

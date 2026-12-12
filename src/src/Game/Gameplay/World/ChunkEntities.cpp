@@ -72,10 +72,13 @@ void ChunkEntities::load(const std::string& saveFolder) {
 	}
 }
 
-void ChunkEntities::save(const std::string& saveFolder, const std::vector<std::pair<std::string, ska::Rectangle>>& loaded) const {
+void ChunkEntities::save(const std::string& saveFolder, const std::vector<std::pair<std::string, ska::Rectangle>>& loaded, const std::vector<std::string>& unmade) const {
 	auto store = m_store;
 	for (const auto& [name, blocks] : loaded) {
 		store.chunks[name] = record(capture(blocks));
+	}
+	for (const auto& name : unmade) {
+		store.chunks.erase(name);
 	}
 	auto file = std::ofstream{ saveFolder + FileName, std::ios::trunc };
 	store.write(file);

@@ -572,6 +572,16 @@ const ska::Tileset& WorldStreamer::tilesetAt(const ska::Point<int> block) const 
 	return *found->second->tileset;
 }
 
+std::vector<std::string> WorldStreamer::unmade() const {
+	auto result = std::vector<std::string>{};
+	for (const auto& [c, chunk] : m_chunks) {
+		if (m_world.chunkScriptsPending({ c.x, c.y })) {
+			result.push_back(chunk->name);
+		}
+	}
+	return result;
+}
+
 std::vector<std::pair<std::string, ska::Rectangle>> WorldStreamer::loaded() const {
 	auto result = std::vector<std::pair<std::string, ska::Rectangle>>{};
 	for (const auto& [c, chunk] : m_chunks) {
@@ -841,7 +851,12 @@ void WorldStreamer::unload(const chunks::Coordinates c) {
 	if (found == m_chunks.end()) {
 		return;
 	}
+	const auto unmade = m_world.chunkScriptsPending({ c.x, c.y });
 	m_entities.leave(found->second->name, blocksOf(c));
+	if (unmade) {
+		m_entities.unmade(found->second->name);
+		SLOG_STATIC(ska::LogLevel::Info, WorldStreamer) << "Chunk " << found->second->name << " left before its events ran : they run when it comes again";
+	}
 	for (const auto shape : found->second->walls) {
 		m_space->removeShape(shape);
 	}

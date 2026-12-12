@@ -166,6 +166,8 @@ public:
 	std::vector<std::pair<std::string, std::string>> takeRooms();
 	// The chunks loaded : their maps and their blocks in the world
 	std::vector<std::pair<std::string, ska::Rectangle>> loaded() const;
+	// The chunks loaded whose events of the loading have not run yet (ChunkEntities::save : not known in the save)
+	std::vector<std::string> unmade() const;
 
 	void updateAnimations();
 	void graphicUpdate(const ska::Rectangle& camera, ska::DrawableContainer& drawables);
