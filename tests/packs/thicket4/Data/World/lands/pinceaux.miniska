@@ -1,0 +1,40 @@
+# A land of a pack of the tests (tests/packs/lands.py : the Pinceaux on the paper, beside a moat) ; from their pack's :
+# A land of the painted world, its own file (SCRIPTING.md "The lands as files" : Data/World/lands.miniska gathers them ; a land pack
+# adds its own, Data/World/lands/<key>.miniska, the key its name). Its place among the others : Data/World/layout.miniska
+
+# What the generator reads : a faction or not, walked with no tint, the season that opens it (0 spring .. 3 winter ; -1 its four mixed),
+# the base faction it borrows from what its pack does not give (0 to 3 ; -1 none), the brush of the place ("land", "valley"), what the old
+# map of its outpost shows ("smalls", "ways"), its edge ("paper" : its paper, its crossings, its Etudes with its neighbours ; "moat" : a band
+# of water around it, "moat <kind>" a band of a kind of moat, the way in by its season, no Etude ; never both ; EDGE left out, as its place
+# says : an island's its moat, a land of the ring's the paper)
+# Its place (when the layout leaves it out, Data/World/layout.miniska) : ORDER its place among the lands (their numbers), RING its place around
+# the valley, turning
+ORDER = 0
+RING = 2
+FACTION = true
+OPEN = false
+SEASON = 2
+LIKE = 0
+PLACE = "land"
+OUTPOST = "smalls"
+# Its edge : the miasm (Data/World/moats/miasm.ini), its three fords each opened by its own season
+EDGE = "paper"
+
+# Its names : capitalised, in a sentence ; what the stones of its crossing say it holds ; what anyone says of it (Levels/people.miniska)
+NAME = "Les Pinceaux"
+THE = "les Pinceaux"
+HOLDS = "On dit que les Pinceaux y gardent leur Atelier, inachevé, qu'un croquis y attend au fond d'un petit lieu, et qu'un miasme les entoure, qui ne s'ouvre qu'au fil des saisons."
+SAYING = "Ici, chez les Pinceaux, on dit que tout se peint, même le vent."
+
+# Its faction : after "des terres", "un envoyé" ; its master met at the start, the banner at the bottom of its masterpiece, its creed
+OF = "des Pinceaux"
+MASTER = "La maîtresse des Pinceaux"
+BANNER = "LE MAÎTRE DE L'ATELIER"
+CREED = "Le monde attend ses couleurs. Nous les lui rendons."
+# Its masterpiece (Levels/titles.miniska), its floors ; outside, in peace, its master waking, not yet opened (Levels/dungeon.miniska)
+MASTERPIECE = "L'Atelier sans couleurs"
+FLOORS = ["L'Antichambre", "La Salle des esquisses", "La Galerie", "Les Combles", "La Verrière"]
+OUTSIDE = "Un atelier sans couleurs, sa porte entrouverte. Quelqu'un peint dans le noir..."
+PEACE = "L'atelier est en paix. Ses toiles battent"
+WAKES = "Une ombre se détache de la toile..."
+UNFINISHED = "Un atelier à peine esquissé : sa porte n'est qu'un trait de crayon."

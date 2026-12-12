@@ -96,12 +96,23 @@ open(ROOT + '/tests/packs/moat4/Data/World/lands/marees.miniska', 'w', encoding=
 layout('moat4', 'the base\'s four in a ring, the Marees with a moat (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/moat4)',
        AROUND=['racines', 'forges', 'pinceaux', 'marees'], ISLANDS=[])
 
+# (Their Pinceaux on the paper : two lands of the ring side by side with a moat each, not yet)
+def paper_pinceaux(pack):
+    open(ROOT + f'/tests/packs/{pack}/Data/World/lands/pinceaux.miniska', 'w', encoding='utf-8').write(
+        open(ROOT + '/packs/pinceaux/Data/World/lands/pinceaux.miniska', encoding='utf-8').read().replace(
+            '# A land', '# A land of a pack of the tests (tests/packs/lands.py : the Pinceaux on the paper, beside a moat) ; from their pack\'s :\n# A land', 1)
+        .replace('EDGE = "moat miasm"', 'EDGE = "paper"'))
+
+
+paper_pinceaux('moat4')
+
 # thicket4 : the same, its moat a thicket (EDGE "moat thicket", Data/World/moats/thicket.ini : its way through bare in autumn)
 os.makedirs(ROOT + '/tests/packs/thicket4/Data/World/lands', exist_ok=True)
 open(ROOT + '/tests/packs/thicket4/Data/World/lands/marees.miniska', 'w', encoding='utf-8').write(
     open(ROOT + '/packs/marees/Data/World/lands/marees.miniska', encoding='utf-8').read().replace(
         '# A land', '# A land of a pack of the tests (tests/packs/lands.py : the Marees behind a thicket in the ring) ; from the base\'s :\n# A land', 1)
     + 'EDGE = "moat thicket"\n')
+paper_pinceaux('thicket4')
 layout('thicket4', 'the base\'s four in a ring, the Marees behind a thicket (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/thicket4)',
        AROUND=['racines', 'forges', 'pinceaux', 'marees'], ISLANDS=[])
 

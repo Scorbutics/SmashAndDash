@@ -357,33 +357,38 @@ WorldStreamer::Crossed WorldStreamer::dressCrossings(chunks::Images& images, con
 				return std::abs(edges.crossingFrame(k, originX + x + 0.5, originY + y + 0.5).second) <= 1.2;
 			});
 		}
-		// The kinds of moat (EDGE "moat <kind>" : Data/World/moats) : their obstacle all over their band (what stood there taken away), but on
-		// their way through while its region is in their season
+		// The kinds of moat (EDGE "moat <kind>" : Data/World/moats) : their obstacle all over their band (what stood there taken away ; a kind
+		// drawn as paper : bare paper, a wall, its torn edge drawn by paperMask), but on the way through of a ford while its region is in the
+		// season of that ford
 		if (edges.hasMoats()) {
 			auto sheets = std::set<int>{};
 			for (auto l = 0; l < borders::LandCount(); l++) {
 				const auto kind = borders::MoatOf(borders::LandOf(l));
 				if (borders::IsMoatLand(borders::LandOf(l)) && !kind.water()) {
-					sheets.insert(kind.sheet);
+					sheets.insert(kind.paper ? 0 : kind.sheet);
 				}
 			}
 			for (const auto sheet : sheets) {
 				const auto band = [&](const int x, const int y, bool& open) {
 					auto way = false;
 					auto land = borders::PaperLand();
-					if (edges.moatAt(originX + x, originY + y, way, &land) < 1.) {
+					auto ford = -1;
+					if (edges.moatAt(originX + x, originY + y, way, &land, &ford) < 1.) {
 						return false;
 					}
 					const auto kind = borders::MoatOf(land);
-					if (kind.water() || kind.sheet != sheet) {
+					if (kind.water() || (kind.paper ? 0 : kind.sheet) != sheet) {
 						return false;
 					}
-					const auto region = worldgen::RegionOf(originX + x, originY + y);
-					open = way && static_cast<int>(regionSeason(region.first, region.second)) == kind.season;
+					open = way && moatOpen(originX + x, originY + y, land, ford);
 					return true;
 				};
 				chunks::ClearObjects(images, m_corr, [&](const int x, const int y) { auto open = false; return band(x, y, open); }, true);
-				obstacles += chunks::Obstacle(images, m_corr, obstacleDrawing(sheet), [&](const int x, const int y) { auto open = false; return band(x, y, open) && !open; });
+				if (sheet == 0) {
+					obstacles += chunks::Blank(images, m_corr, [&](const int x, const int y) { auto open = false; return band(x, y, open) && !open; });
+				} else {
+					obstacles += chunks::Obstacle(images, m_corr, obstacleDrawing(sheet), [&](const int x, const int y) { auto open = false; return band(x, y, open) && !open; });
+				}
 			}
 		}
 		// (Painted summer : its bed, walked on ; the water in the way through of the other crossings : their bed, always)
@@ -417,6 +422,18 @@ WorldStreamer::ChunkPaper WorldStreamer::paperMask(const chunks::Coordinates c, 
 			&& site->second >= originY - dungeon::HoleCore && site->second < originY + Side + dungeon::HoleCore;
 		return near && holeAt(site->first, site->second) ? site : std::nullopt;
 	}();
+	// (A kind of moat drawn as paper : its band, torn, but on the way of a ford opened ; -1e9 : none)
+	const auto miasm = [&](const double px, const double py) {
+		if (!edges.hasMoats()) {
+			return -1e9;
+		}
+		const auto band = edges.moatBand(px, py);
+		if (!band || !borders::MoatOf(band->land).paper) {
+			return -1e9;
+		}
+		const auto bx = static_cast<int>(std::floor(px)), by = static_cast<int>(std::floor(py));
+		return band->ford >= 0 && moatOpen(bx, by, band->land, band->ford) ? std::min(band->inside, band->way) : band->inside;
+	};
 	auto paper = ChunkPaper{};
 	paper.kind.assign(static_cast<std::size_t>(Side) * Side, 0);
 	paper.alpha.assign(static_cast<std::size_t>(Side) * Side * PaperParts * PaperParts, 255);
@@ -427,7 +444,7 @@ WorldStreamer::ChunkPaper WorldStreamer::paperMask(const chunks::Coordinates c, 
 				const auto in = edges.paperAt(px, py);
 				// (A blank hole : its core bare paper, walked on : Places hole)
 				const auto core = hole ? dungeon::HoleCore + 0.5 - std::hypot(px - hole->first - 0.5, py - hole->second - 0.5) : -1e9;
-				return std::max(core, in < 0. && bx >= 0 && by >= 0 && bx < Side && by < Side && closedPaper(bx, by) ? 1.5 : in);
+				return std::max({ core, miasm(px, py), in < 0. && bx >= 0 && by >= 0 && bx < Side && by < Side && closedPaper(bx, by) ? 1.5 : in });
 			};
 			const auto middle = inAt(originX + x + 0.5, originY + y + 0.5);
 			const auto k = static_cast<std::size_t>(y * Side + x);

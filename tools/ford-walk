@@ -2,12 +2,14 @@
 """tools/ford-walk [--run ID] [--save NAME] [--packs FOLDER --seed N] [--shot] : the moats of a world walked across, in the game (World/Borders :
 its islands, their moat and ford ; the lands of the ring with a moat, their fords ; SCRIPTING.md "The borders") : for each island of the save's
 borders, from dry ground 20 blocks into its coast to dry ground 15 blocks into the island and back ; for each ford of a moat of the ring, between
-its two ends (12 blocks from its water on each bank, where the generator makes them flat with a road from each) ; with Walker.to on the real physics : in its own
-season (closed), in summer (along its dried ford), in winter (over the ice). The terraces, the cliffs, the sea behind a strip of coast are
+its two ends as the game gives them (Map.fords : 12 blocks from its water on each bank, where the generator makes them flat with a road from
+each) ; with Walker.to on the real physics : in its own season (closed), in summer (along its dried ford), in winter (over the ice) ; a kind
+of moat (Data/World/moats) : open in the season of that ford only (a season each ford : Map.fords says it). The terraces, the cliffs, the sea behind a strip of coast are
 what the labs do not see : this checks them. A run is started when none is given (the save save1 by default ; with --packs, a new game of
 that seed with those packs, ex : --packs tests/packs/moat4 --seed 7 ; stopped after). About 10 s a ford on a run up, 40 s with its start
 (Walker.way first ; driven at full speed : a closed way is told at once ; the seasons read again through a room, FORD_ROOM, else the first
-room of the world). Exit 1 when one is wrong. Needs nothing of the cases (no spots) : the borders of the save (<run>/Saves/<save>/World/borders.txt)."""
+room of the world). Exit 1 when one is wrong. Needs nothing of the cases (no spots) : the borders of the save (<run>/Saves/<save>/World/borders.txt), Map.fords. A save the tests do not
+have (--save NAME) : a new game, its seed --seed (7)."""
 import math
 import os
 import subprocess
@@ -37,47 +39,24 @@ def isles(g, save):
     return out
 
 
-def fords(g, save):
-    """The fords of the moats of the ring : (a, b, (x, y), line), b the land of the moat."""
-    lines = open(f"{g.folder}/Saves/{save}/World/borders.txt").read().split("\n")
-    top = next((i for i, line in enumerate(lines) if line.startswith("fords")), None)
-    if top is None:
-        return []
-    out = []
-    for line in lines[top + 1:top + 1 + int(lines[top].split()[1])]:
-        a, b, x, y, _road, kind, _param = line.split()
-        out.append((int(a), int(b), (int(x), int(y)), int(kind)))
-    return out
-
-
-def start(g, save):
-    for line in open(f"{g.folder}/Saves/{save}/World/borders.txt"):
-        if line.startswith("start "):
-            return int(line.split()[1]), int(line.split()[2])
-
-
-def moat_width(packs):
-    """MOAT of the layout (the top pack's, else the base's)."""
-    for folder in [p for p in reversed(packs.split(":")) if p] + [ROOT]:
-        path = os.path.join(ROOT, folder, "Data/World/layout.miniska")
-        if os.path.exists(path):
-            for line in open(path, encoding="utf-8"):
-                if line.startswith("MOAT = "):
-                    return int(line.split("=")[1])
-    return 26
-
-
 def kind_season(g, packs, land):
-    """The season that opens the moat of a land : None, the water (summer and winter) ; a kind of moat, its season (Data/World/moats)."""
+    """The season that opens the moat of an island : None, the water (summer and winter) ; a kind of moat, its season (Data/World/moats ;
+    a list : its first, the season of its one ford)."""
     edge = g.eval(f"Dev.reply(Map.landTraits({land})[2])")
     if not edge.startswith("moat ") or edge == "moat water":
         return None
-    for folder in [p for p in reversed(packs.split(":")) if p] + [""]:
+    # (The packs chosen, the top first ; then those that come with the game, Data/Packs/base.ini packs= ; then the base)
+    laid = []
+    for line in open(os.path.join(ROOT, "Data/Packs/base.ini"), encoding="utf-8"):
+        if line.startswith("packs="):
+            laid = [p.strip() for p in line[len("packs="):].split(",") if p.strip()]
+    for folder in [p for p in reversed(packs.split(":")) if p] + list(reversed(laid)) + [""]:
         path = os.path.join(ROOT, folder, "Data/World/moats", edge[5:] + ".ini")
         if os.path.exists(path):
             for line in open(path, encoding="utf-8"):
                 if line.startswith("season="):
-                    return int(line.split("=")[1])
+                    seasons = [int(w) for w in line.split("=")[1].split(",") if w.strip()]
+                    return seasons[0]
     sys.exit(f"no kind of moat {edge[5:]}")
 
 
@@ -117,7 +96,10 @@ def main():
         subprocess.run([f"{ROOT}/tools/sad-run", "down", run], capture_output=True, timeout=60)
         extra = []
         if packs:
-            extra = ["--env", f"SAD_PACKS={':'.join(os.path.join(ROOT, p) for p in packs.split(':'))}", "--env", f"SAD_WORLD_SEED={seed or 7}"]
+            extra = ["--env", f"SAD_PACKS={':'.join(os.path.join(ROOT, p) for p in packs.split(':'))}"]
+        # (A new game : a pack's, or a save the tests do not have ; its seed)
+        if packs or not os.path.isdir(os.path.join(ROOT, "tests/saves", save)):
+            extra += ["--env", f"SAD_WORLD_SEED={seed or 7}"]
         up = subprocess.run([f"{ROOT}/tools/sad-run", "up", run, "--save", save] + extra, capture_output=True, text=True, timeout=200)
         if up.returncode != 0:
             sys.exit(f"up failed : {up.stdout[-300:]} {up.stderr[-300:]}")
@@ -129,25 +111,18 @@ def main():
         ways = []
         for land, middle, radius, ford in isles(g, save):
             at = lambda r, middle=middle, ford=ford: (round(middle[0] + r * math.cos(ford)), round(middle[1] + r * math.sin(ford)))
-            ways.append((f"island {land} at {middle}", at(radius + 26 + 20), at(radius - 15), at(radius + 13), land))
-        moat, half = moat_width(packs), 8
-        sx, sy = start(g, save) or (0, 0)
-        for a, b, at, line in fords(g, save):
-            d = math.hypot(at[0] - sx, at[1] - sy)
-            ux, uy = (at[0] - sx) / d, (at[1] - sy) / d
-            point = lambda t, dx, dy, at=at: (round(at[0] + t * dx), round(at[1] + t * dy))
-            # (Into the land of the moat : out from the start across the edge of the valley, across a ray toward its side)
-            for dx, dy in ([(ux, uy), (-ux, -uy)] if line == 0 else [(-uy, ux), (uy, -ux)]):
-                if g.eval(f"Dev.reply((Map.landAt({point(moat - half + 20, dx, dy)[0]}, {point(moat - half + 20, dx, dy)[1]}): string))") == str(b):
-                    break
-            # (Its ends as the generator makes them, 12 blocks from its water on both banks (Borders::fordEnds : flat, a road from each) ;
-            # farther, a terrace may come down to it, a ledge one way)
-            ways.append((f"ford {a} - {b} at {at}", point(-half - 12, dx, dy), point(moat - half + 12, dx, dy), point(moat / 2 - half, dx, dy), b))
+            ways.append((f"island {land} at {middle}", at(radius + 26 + 20), at(radius - 15), at(radius + 13), land, "island"))
+        # (Each ford of a moat of the ring as the game has it, Map.fords : its ends outside and inside, the season that opens it)
+        listed = g.eval('f = Map.fords()\nout = ""\nf | (line) do\nout = out + line + ";"\nend\nDev.reply(out)')
+        for line in [l for l in listed.split(";") if l.strip()]:
+            a, b, ox, oy, ix, iy, season = (int(w) for w in line.split())
+            # (A block of its water : between its ends)
+            ways.append((f"ford {a} - {b} at {(ox + ix) // 2, (oy + iy) // 2}", (ox, oy), (ix, iy), ((ox + ix) // 2, (oy + iy) // 2), b, season))
         if not ways:
             print("no moat in this world")
-        for label, outside, inside, water, land in ways:
-            # (The water : closed in its own season, open in summer and winter ; a kind of moat : open in its season only)
-            opens = kind_season(g, packs, land)
+        for label, outside, inside, water, land, opens in ways:
+            # (The water : closed in its own season, open in summer and winter ; a kind of moat : open in the season of that ford only)
+            opens = kind_season(g, packs, land) if opens == "island" else (None if opens < 0 else opens)
             seasons = ((-1, False), (SUMMER, True), (WINTER, True)) if opens is None else ((-1, False), (opens, True), ((opens + 1) % 4, False))
             region = water
             variable = f"season_{region[0] // 320}_{region[1] // 320}"

@@ -5,3 +5,9 @@
 # World/Dungeon/Places PitAt : its middle in its rim, the game draws them, the generator places nothing there) : [x, y, how far out it
 # reaches] ; [] : none
 pit = function() : int[] do return []: int end
+
+# The fords of the moats of the lands of the ring (SCRIPTING.md "The lands as files", the edges ; all of them, wherever they are) : a line
+# each, "<land> <number> <x> <y> <outx> <outy>" : the key of the land of the moat, the number of the ford among its fords (the one from the
+# valley 0, then those across the rays in the order of the ring), its inner end (in the land, past the band) and its outer end, in the blocks
+# of the region (out of 0 .. 319 : out of the region)
+fords = function() : string[] do return []: string end

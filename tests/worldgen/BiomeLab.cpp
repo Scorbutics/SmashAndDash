@@ -234,6 +234,12 @@ r.land = LandName(static_cast<int>(middle));
 			r.seed = seed;
 			r.land = "valley";
 			r.kinds.assign(RegionChunks * RegionChunks, "heath");
+			// (A ford of each land in the middle : the hooks that answer one, the heart of a moat)
+			for (auto land = 0; land < borders::LandCount(); land++) {
+				for (auto which = 0; which < 3; which++) {
+					r.fords.push_back(LandName(land) + " " + std::to_string(which) + " 160 160 150 150");
+				}
+			}
 			for (auto k = 0; k < BiomeKinds().size(); k++) {
 				r.kinds.assign(RegionChunks * RegionChunks, BiomeKinds()[static_cast<Kind>(k)].name);
 				for (const auto& place : hooks->place(r)) {
@@ -259,7 +265,7 @@ r.land = LandName(static_cast<int>(middle));
 					auto rest = std::string{};
 					words >> x >> y >> z;
 					std::getline(words >> std::ws, rest);
-					if (scripts.count(rest.substr(0, rest.find(','))) > 0) {
+					if (!rest.empty() && scripts.count(rest.substr(0, rest.find(','))) > 0) {
 						found++;
 						std::printf("  %s %d %d (world %d %d) : %s\n", name.c_str(), x, y, cx * Chunk + x, cy * Chunk + y, rest.c_str());
 					}
@@ -563,7 +569,7 @@ r.land = LandName(static_cast<int>(middle));
 		{
 			UseScriptHooks();
 			auto hooks = MakeRegionHooks();
-			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns", "remains", "ruins_forges", "ruins_racines", "vents_forges" }, "the sample pack's hook of the regions, the base's");
+			Expect(hooks != nullptr && hooks->names() == std::vector<std::string>{ "cairns", "miasm_heart", "remains", "ruins_forges", "ruins_racines", "vents_forges" }, "the sample pack's hook of the regions, the base's");
 			if (hooks != nullptr) {
 				auto r = HookRegion{};
 				r.rx = 30;
@@ -572,6 +578,15 @@ r.land = LandName(static_cast<int>(middle));
 				r.land = "valley";
 				r.kinds.assign(RegionChunks * RegionChunks, "meadow");
 				Expect(hooks->place(r).empty(), "no cairn without heath");
+				// The heart of the miasm of the Pinceaux : past their ford from the valley (its number 0), in the region of that block only
+				r.fords = { "pinceaux 1 100 100 90 110", "racines 0 100 100 90 110" };
+				Expect(hooks->place(r).empty(), "no heart but past the ford 0 of the Pinceaux");
+				r.fords = { "pinceaux 0 100 100 80 120" };
+				const auto heart = hooks->place(r);
+				Expect(heart.size() == 1 && heart[0].x == 105 && heart[0].y == 95 && heart[0].line == "Levels/miasm.miniska, place, $x, $y, $zone, pinceaux", "the heart past the ford");
+				r.fords = { "pinceaux 0 1 1 13 13" };
+				Expect(hooks->place(r).empty(), "its heart in the region before");
+				r.fords.clear();
 				r.kinds[10] = "heath";
 				r.kinds[20] = "heath";
 				const auto places = hooks->place(r);

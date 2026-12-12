@@ -134,7 +134,8 @@ export function buildDungeon(THREE, S, options, theme) {
 	// A fossil (the dry beds : Levels/fossil.miniska) : a spiral shell in a slab
 	const fossil = group("pnj929"); ball(fossil, 0, 0.36, 0, 0.42, 0.4, 0.16, "#8e7a60", { facets: true });
 	for (let k = 0; k < 90; k++) { const a = k * 0.16, r = 0.02 + k * 0.0027, w = 0.016 + k * 0.0004; ball(fossil, Math.cos(a) * r, 0.5 + Math.sin(a) * r, 0.2, w, w, 0.02, "#f8ecc8", { flat: true }); }
-	// The envoys of the factions (Levels/faction.miniska) : a hooded robe, a banner ; the base's (pnj930), a pack's in its theme (more : d.envoy)
+	// The envoys of the factions (Levels/faction.miniska) : a hooded robe, a banner ; a pack's in its theme (more : d.envoy), or in its scene
+	// characters.js
 	d.envoy = (name, color) => {
 		const g = group(name);
 		const robe = S.part(new THREE.ConeGeometry(0.34, 0.8, 10), color); robe.position.set(-0.06, 0.4, -0.05); robe.scale.z = 0.45; g.add(robe);
@@ -142,7 +143,6 @@ export function buildDungeon(THREE, S, options, theme) {
 		for (const s of [-1, 1]) ball(g, -0.06 + s * 0.07, 0.97, 0.2, 0.025, 0.04, 0.02, "#241c18", { flat: true });
 		box(g, 0.36, 0.7, 0, 0.06, 1.4, 0.06, "#6e4a30", 0.3); box(g, 0.2, 1.18, 0.03, 0.34, 0.4, 0.04, "#f2e2bc", 0.1); ball(g, 0.2, 1.18, 0.08, 0.1, 0.12, 0.02, color, { flat: true });
 	};
-	d.envoy("pnj930", "#8a5ab8");
 	// The other obstacles : a rock (Combat), a slide of sand (Sol), a machine (Electrique), a mist (Psy)
 	const rock = group("pnj934"); ball(rock, 0, 0.42, 0, 0.5, 0.48, 0.36, "#9a9488", { facets: true }); ball(rock, 0.26, 0.16, 0.16, 0.22, 0.18, 0.16, "#82796c", { facets: true });
 	const sand = group("pnj935"); for (let k = 0; k < 4; k++) ball(sand, (k - 1.5) * 0.24, 0.14 + (k % 2) * 0.16, 0, 0.36, 0.26, 0.28, k % 2 ? "#e2c286" : "#cfa868");

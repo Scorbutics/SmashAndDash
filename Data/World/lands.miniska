@@ -3,36 +3,36 @@
 # change this file, change theirs. This one is the base's (checked : ctest -R sad_lands ; tools/border-lab lands --write) ; with packs,
 # the game reads it gathered from theirs too. The numbers : the lands of a faction 0 .. N - 1 (KEYS to EDGES : then the valley's) ;
 # the names, the texts of the dungeons by the number of the land : the valley (of the dungeons : the tower) 8, the Beyond 9.
-KEYS = ["pinceaux", "vallee"]
-SEASONS = [2, -1]
-AROUND = [0]
+KEYS = ["vallee"]
+SEASONS = [-1]
+AROUND = []: int
 SEA = -1
-HOME = 0
-LIKE = [0, -1]
-FACTION = [true, false]
-OPEN = [false, true]
-PLACE = ["land", "valley"]
-OUTPOST = ["smalls", "ways"]
-EDGES = ["paper", "paper"]
-PEAKS = ["snow", "snow"]
+HOME = -1
+LIKE = [-1]
+FACTION = [false]
+OPEN = [true]
+PLACE = ["valley"]
+OUTPOST = ["ways"]
+EDGES = ["paper"]
+PEAKS = ["snow"]
 START = "vallee"
 ISLANDS = []: string
 
 # Their names : capitalised, in a sentence, after "des terres" (the factions) ; what the stones of a crossing say a land holds ; what anyone says of it
-NAMES = ["Les Pinceaux", "", "", "", "", "", "", "", "La Vallée", "L'Au-delà"]
-THE = ["les Pinceaux", "", "", "", "", "", "", "", "la vallée", "l'Au-delà"]
-OF = ["des Pinceaux"]
-HOLDS = ["On dit que les Pinceaux y gardent leur Atelier, inachevé, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "", "", "", "", "", "", "", "La vallée, où tout a commencé : l'atelier, le premier croquis, le premier lieu.", "L'Au-delà : rien n'y est encore tout à fait dessiné. Des îles blanches, des tours, un lac gelé, dit-on."]
-SAYINGS = ["Ici, chez les Pinceaux, on dit que tout se peint, même le vent.", "", "", "", "", "", "", "", "La vallée, c'est là où tout a commencé.", "L'Au-delà... rien n'y est tout à fait dessiné. Je n'aime pas trop ça."]
+NAMES = ["", "", "", "", "", "", "", "", "La Vallée", "L'Au-delà"]
+THE = ["", "", "", "", "", "", "", "", "la vallée", "l'Au-delà"]
+OF = []: string
+HOLDS = ["", "", "", "", "", "", "", "", "La vallée, où tout a commencé : l'atelier, le premier croquis, le premier lieu.", "L'Au-delà : rien n'y est encore tout à fait dessiné. Des îles blanches, des tours, un lac gelé, dit-on."]
+SAYINGS = ["", "", "", "", "", "", "", "", "La vallée, c'est là où tout a commencé.", "L'Au-delà... rien n'y est tout à fait dessiné. Je n'aime pas trop ça."]
 
 # The factions : their masters, the banners of their masterpieces, their creeds ; their masterpieces, their floors ; outside, in peace,
 # the master waking (then the tower's) ; not yet opened
-MASTERS = ["La maîtresse des Pinceaux"]
-BANNERS = ["LE MAÎTRE DE L'ATELIER"]
-CREEDS = ["Le monde attend ses couleurs. Nous les lui rendons."]
-MASTERPIECES = ["L'Atelier sans couleurs"]
-FLOORS = [["L'Antichambre", "La Salle des esquisses", "La Galerie", "Les Combles", "La Verrière"]]
-OUTSIDE = ["Un atelier sans couleurs, sa porte entrouverte. Quelqu'un peint dans le noir...", "", "", "", "", "", "", "", "La Flèche. Là-haut, la foudre tourne en rond..."]
-PEACE = ["L'atelier est en paix. Ses toiles battent", "", "", "", "", "", "", "", "La Flèche est en paix. Sa lumière bat"]
-WAKES = ["Une ombre se détache de la toile...", "", "", "", "", "", "", "", "L'air se fige. Tout ce qui est en fer se tourne vers lui."]
-UNFINISHED = ["Un atelier à peine esquissé : sa porte n'est qu'un trait de crayon."]
+MASTERS = []: string
+BANNERS = []: string
+CREEDS = []: string
+MASTERPIECES = []: string
+FLOORS = []: string[]
+OUTSIDE = ["", "", "", "", "", "", "", "", "La Flèche. Là-haut, la foudre tourne en rond..."]
+PEACE = ["", "", "", "", "", "", "", "", "La Flèche est en paix. Sa lumière bat"]
+WAKES = ["", "", "", "", "", "", "", "", "L'air se fige. Tout ce qui est en fer se tourne vers lui."]
+UNFINISHED = []: string

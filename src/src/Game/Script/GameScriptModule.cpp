@@ -771,6 +771,20 @@ MapScriptModule::MapScriptModule(ska::scripting::ScriptVM& vm, CustomEntityManag
 		}
 		return ska::NodeValue{ std::move(result) };
 	});
+	// The fords of the moats of the ring (tools/ford-walk) : "<land a> <land b> <x> <y> <x> <y> <season>", their ends on dry ground outside
+	// and inside the moat of b (Borders::fordEnds), the season that opens a kind of moat there (-1 : the water, summer and winter)
+	Bind(m_builder, "fords", [&worldState]() {
+		auto result = std::make_shared<ska::NodeValueArrayRaw>();
+		if (const auto* edges = worldState.bordersOf(); edges != nullptr) {
+			for (const auto& f : edges->ringFords()) {
+				const auto kind = borders::MoatOf(f.land);
+				result->push_back(ska::NodeValue{ std::make_shared<std::string>(std::to_string(static_cast<int>(f.from)) + " " + std::to_string(static_cast<int>(f.land)) + " "
+					+ std::to_string(f.out.first) + " " + std::to_string(f.out.second) + " " + std::to_string(f.in.first) + " " + std::to_string(f.in.second) + " "
+					+ std::to_string(kind.water() ? -1 : kind.seasonOf(f.index))) });
+			}
+		}
+		return ska::NodeValue{ std::move(result) };
+	});
 	Bind(m_builder, "landmark", [](const std::string& name) {
 		auto result = std::make_shared<ska::NodeValueArrayRaw>();
 		auto in = ska::Assets::stream(WorldDirectory() + name + ".landmark");

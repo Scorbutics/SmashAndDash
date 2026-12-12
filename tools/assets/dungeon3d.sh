@@ -29,6 +29,14 @@ for scene in packs/*/tools/render3d/scenes/dungeon_*.js; do
 	node tools/render3d/render.mjs "../pack/$(basename "$pack")/scenes/dungeon_$kind" --option theme=$kind --out "$work/$kind" >/dev/null
 	kinds+=("$kind=$pack")
 done
+# A pack's own characters, no kind of its own (its envoy : scenes/characters.js, a theme of the base's dungeon scene) : into its Sprites/Charsets
+for scene in packs/*/tools/render3d/scenes/characters.js; do
+	[ -f "$scene" ] || continue
+	pack=${scene%%/tools/*}
+	mkdir -p "$pack/Sprites/Charsets"
+	node tools/render3d/render.mjs "../pack/$(basename "$pack")/scenes/characters" --option theme=characters --out "$work/characters_$(basename "$pack")" >/dev/null
+	kinds+=("characters_$(basename "$pack")=$pack")
+done
 for scene in packs/*/tools/render3d/scenes/landmark_*.js; do
 	[ -f "$scene" ] || continue
 	pack=${scene%%/tools/*}; kind=$(basename "$scene" .js); kind=${kind#landmark_}
@@ -58,6 +66,8 @@ def flat(image):
                 out.putpixel((x, y), (188, 151, 255) if (r, g, b) == KEY else (r, g, b))
     return out
 for kind, home in HOME.items():
+    if kind.startswith("characters_"):
+        continue
     chip = Image.new("RGB", (COLUMNS * 48, ROWS * 48), KEY)
     col = Image.new("RGB", (COLUMNS, ROWS), (0, 0, 0))
     mask = Image.new("RGB", (COLUMNS * 4, ROWS * 4), (0, 0, 0))

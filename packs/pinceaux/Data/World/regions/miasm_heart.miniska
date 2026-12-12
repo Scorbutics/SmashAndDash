@@ -1,0 +1,47 @@
+# The heart of the miasm of the Pinceaux (SCRIPTING.md "The hooks of the regions", "The lands as files" : the edges ; Levels/miasm.miniska) :
+# a little past the inner end of the ford from the valley (Region.fords : the number 0 of the fords of the Pinceaux, open in autumn), in the
+# region that holds that block : crossed in its season, the heart waits on the other bank. Asked once a
+# region : a pure function of what it is told.
+Region = import "bind:world.region"
+
+# The land of the miasm (its key : Data/World/lands/pinceaux.miniska)
+LAND = "pinceaux"
+
+# The parts of a line between a separator
+split = function(line: string, separator: string) : string[] do
+	out = []: string
+	part = ""
+	for(i = 0
+	 i < line.size()
+	 i = i + 1) do
+		if line[i] == separator
+			out = out + part
+			part = ""
+		else
+			part = part + line[i]
+		end
+	end
+	return out + part
+end
+
+place = function(rx: int, ry: int, seed: int, land: string, kinds: string[]): string[] do
+	out = []: string
+	fords = Region.fords()
+	fords | (line) do
+		words = split(line, " ")
+		if words[0] == LAND && words[1] == "0"
+			# (A little farther in than its end, off the road the ford leads to)
+			x = (words[2]: int)
+			y = (words[3]: int)
+			ox = (words[4]: int)
+			oy = (words[5]: int)
+			x = x + (x - ox) / 4
+			y = y + (y - oy) / 4
+			# (In this region : the writer moves it to the nearest block that fits, in the region)
+			if x >= 0 && y >= 0 && x < 320 && y < 320
+				out = out + ((x: string) + " " + (y: string) + " open Levels/miasm.miniska, place, $x, $y, $zone, " + LAND)
+			end
+		end
+	end
+	return out
+end

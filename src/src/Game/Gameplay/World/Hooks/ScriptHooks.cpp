@@ -245,6 +245,13 @@ namespace {
 				}
 				return NodeValue{ ska::NodeValueArray{ out } };
 			});
+			m_builder.bindField("fords", [this](std::vector<NodeValue>) {
+				auto out = std::make_shared<ska::NodeValueArrayRaw>();
+				for (const auto& line : m_region.fords) {
+					out->push_back(NodeValue{ std::make_shared<std::string>(line) });
+				}
+				return NodeValue{ ska::NodeValueArray{ out } };
+			});
 			m_builder.generate();
 		}
 		~RegionModule() override = default;
@@ -1112,6 +1119,11 @@ std::string worldgen::GatheredLands(std::vector<std::string>& errors) {
 			// (EDGE left out : an island's its moat, the others' the paper)
 			const auto isle = std::any_of(islands.begin(), islands.end(), [&key](const std::string& line) { return line.substr(0, line.find(' ')) == key; });
 			land.edge = scripts.typeOf(*index, "EDGE") ? text("EDGE") : isle ? "moat" : "paper";
+			// (A save : a land of its ring has the edge its world was written with, a moat if its plan has its fords, else the paper)
+			if (const auto& placed = SavedPlaced(); placed && !isle && std::find(placed->around.begin(), placed->around.end(), key) != placed->around.end()) {
+				const auto moat = std::find(placed->moats.begin(), placed->moats.end(), key) != placed->moats.end();
+				land.edge = !moat ? "paper" : land.edge.rfind("moat", 0) == 0 ? land.edge : "moat";
+			}
 			// (PEAK left out : its peak under the eternal snow ; another : a kind of peak, Data/World/peaks/<kind>.ini, borders::PeakKind)
 			land.peak = scripts.typeOf(*index, "PEAK") ? text("PEAK") : "snow";
 			// (A kind no pack in play brings : the snow, borders::SetLandSetup)
@@ -1478,6 +1490,12 @@ void worldgen::UseWorldLands(const std::vector<std::string>& keys, const std::st
 			placed = Placed{};
 			for (const auto land : plan->around) {
 				placed->around.push_back(keyOf(land));
+			}
+			for (const auto& ford : plan->fords) {
+				const auto key = keyOf(static_cast<int>(ford.b));
+				if (std::find(placed->moats.begin(), placed->moats.end(), key) == placed->moats.end()) {
+					placed->moats.push_back(key);
+				}
 			}
 			auto known = plan->coasts.size() == plan->isles.size();
 			for (auto i = std::size_t{ 0 }; known && i < plan->isles.size(); i++) {

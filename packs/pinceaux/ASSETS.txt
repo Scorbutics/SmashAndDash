@@ -1,0 +1,2 @@
+# The provenance of the binary files of this pack (the base's tests/clean_base.py checks the base's ASSETS.txt ; packs/ is a pack's own)
+Sprites/Charsets/pnj930.png tool tools/assets/dungeon3d.sh (its envoy : tools/render3d/scenes/characters.js, the base's dungeon_tree.js)

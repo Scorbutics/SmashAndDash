@@ -159,6 +159,15 @@ std::optional<ska::Point<int>> WorldStreamer::nearestBoss(const ska::Point<int> 
 	return best;
 }
 
+bool WorldStreamer::moatOpen(const int x, const int y, const borders::Land land, const int ford) const {
+	// (Its heart beaten : open for good, each ford in every season ; the variable douves_<the key of the land>, SCRIPTING.md "The lands as files")
+	if (ford >= 0 && m_variable && m_variable("douves_" + borders::KeyOf(static_cast<int>(land))) != 0) {
+		return true;
+	}
+	const auto region = worldgen::RegionOf(x, y);
+	return ford >= 0 && static_cast<int>(regionSeason(region.first, region.second)) == borders::MoatOf(land).seasonOf(ford);
+}
+
 chunks::Season WorldStreamer::regionSeason(const int rx, const int ry) const {
 	const auto found = m_seasons.find({ rx, ry });
 	if (found != m_seasons.end()) {

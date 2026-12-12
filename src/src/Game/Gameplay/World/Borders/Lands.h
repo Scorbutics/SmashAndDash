@@ -72,14 +72,20 @@ namespace borders {
 	};
 
 	// A kind of moat (EDGE "moat <kind>" : Data/World/moats/<kind>.ini, a pack adds its own) : the drawing of its obstacle (sheet : a sheet of
-	// Sprites/Charsets, pnj<sheet>.png, its first frame), the season that opens its way through (0 .. 3 : that way bare while its region is
-	// in that season), how wide that way is (blocks) ; the water built in (season -1 : deep, frozen in winter ; its ford, FORD wide, dried in summer)
+	// Sprites/Charsets, pnj<sheet>.png, its first frame ; or look=paper : its band bare paper, torn, as a hole), the season that opens its way
+	// through (0 .. 3 : that way bare while its region is in that season ; a list : the season of each ford of the land, in the order of the
+	// plan, again from the first past the last), how wide that way is (blocks) ; the water built in (season -1 : deep, frozen in winter ; its
+	// ford, FORD wide, dried in summer)
 	struct MoatKind {
 		std::string name = "water";
 		int sheet = 0;
 		int season = -1;
+		std::vector<int> seasons;
+		bool paper = false;
 		int way = 6;
 		bool water() const { return season < 0; }
+		// (The season that opens its ford "ford" of a land, 0 its first : the list's, again from its first)
+		int seasonOf(const int ford) const { return seasons.size() > 1 && ford >= 0 ? seasons[static_cast<std::size_t>(ford) % seasons.size()] : season; }
 	};
 
 	// A kind of peak (PEAK "<kind>" in the file of a land : Data/World/peaks/<kind>.ini, a pack adds its own ; "snow" built in : under its

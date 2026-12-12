@@ -3,7 +3,7 @@ closed ; its stones painted winter, the ice before the mouth of the Forges, into
 and through its far door ; in its heart its stone painted autumn ; out by the mouth of the Pinceaux : done (open for good, trait_0_2)."""
 import math
 
-from caselib import FIRE, _etude, _etude_end, _free, _num, _quiet, _scene, _stone, _team, _walk, _warp
+from caselib import _has_etude, FIRE, _etude, _etude_end, _free, _num, _quiet, _scene, _stone, _team, _walk, _warp
 
 PINCEAUX, FORGES = 0, 2
 AUTUMN, WINTER = 2, 3
@@ -13,10 +13,13 @@ SEEDS = 1
 
 def _warm_blocks(g):
     """The blocks of the world it goes to : their regions written in the save of the warm games (tools/warm.py), not in each case."""
-    return [_etude(g, PINCEAUX, FORGES)[1]]
+    return [_etude(g, PINCEAUX, FORGES)[1]] if _has_etude(g, PINCEAUX, FORGES) else []
 
 
 def setup(g, t):
+    # (A world written before the miasm of the Pinceaux has it ; a new one : their edge a moat, no Etude with their neighbours)
+    if not _has_etude(g, PINCEAUX, FORGES):
+        return t.skip("no haunted cave in this world (the Pinceaux behind their miasm)")
     g.speed(10)
     _scene(g, t.seed, quiet=True)
     # (Its own team, whose moves hurt ghosts : its painted ghosts become creature, and a sturdy one left by a case before could not touch them,

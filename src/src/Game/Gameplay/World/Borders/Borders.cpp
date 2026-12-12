@@ -452,6 +452,27 @@ std::pair<double, double> borders::Borders::fordFrame(const Crossing& ford, cons
 	return { r - ford.param, std::abs(d) < Quarter ? into * r * std::sin(d) + Half : -1e9 };
 }
 
+std::vector<worldgen::Block> borders::Borders::fordPoints(const Crossing& ford, const double half, const double moat) const {
+	constexpr auto Half = Paper / 2.;
+	auto out = std::vector<worldgen::Block>{};
+	for (auto along = -half; along <= half; along += 2.) {
+		for (auto depth = -2.; depth <= moat + 2.; depth += 2.) {
+			auto r = 0., a = 0.;
+			if (ford.line == 0) {
+				a = ford.param + along / valleyAt(ford.param);
+				r = depth + valleyAt(a) - Half;
+			} else {
+				const auto j = ford.line - 2;
+				const auto into = Around(j) == ford.b ? 1. : -1.;
+				r = ford.param + along;
+				a = rayAt(j, r) + std::asin(std::clamp((depth - Half) / (into * r), -1., 1.));
+			}
+			out.push_back({ m_plan.start.first + static_cast<int>(std::floor(r * std::cos(a))), m_plan.start.second + static_cast<int>(std::floor(r * std::sin(a))) });
+		}
+	}
+	return out;
+}
+
 double borders::Borders::isleAt(const std::size_t i, const double angle) const {
 	const auto radius = static_cast<double>(m_plan.isles[i].radius);
 	return radius + 0.08 * radius * Circular(angle, 2., m_seed + 3200 + static_cast<std::int64_t>(i));
@@ -490,6 +511,18 @@ std::vector<worldgen::Block> borders::Borders::fordEnds() const {
 			}
 			out.push_back({ sx + static_cast<int>(std::lround(r * std::cos(a))), sy + static_cast<int>(std::lround(r * std::sin(a))) });
 		}
+	}
+	return out;
+}
+
+std::vector<borders::Borders::RingFord> borders::Borders::ringFords() const {
+	// (The ends of the ring's fords : the last of fordEnds, two each)
+	const auto ends = fordEnds();
+	const auto first = ends.size() - 2 * m_plan.fords.size();
+	auto out = std::vector<RingFord>{};
+	for (auto k = std::size_t{ 0 }; k < m_plan.fords.size(); k++) {
+		const auto& f = m_plan.fords[k];
+		out.push_back({ f.a, f.b, ends[first + 2 * k], ends[first + 2 * k + 1], fordIndex(f) });
 	}
 	return out;
 }
@@ -537,10 +570,13 @@ double borders::Borders::waterAt(const int x, const int y, bool& ford) const {
 	return water;
 }
 
-double borders::Borders::moatAt(const int x, const int y, bool& ford, Land* const whose) const {
+double borders::Borders::moatAt(const int x, const int y, bool& ford, Land* const whose, int* const which) const {
 	// (Its shore : the land goes down to the water over a few blocks, on both sides)
 	constexpr auto Shore = 6.;
 	ford = false;
+	if (which != nullptr) {
+		*which = -1;
+	}
 	for (auto i = std::size_t{ 0 }; i < m_plan.isles.size(); i++) {
 		const auto& isle = m_plan.isles[i];
 		const auto dx = x + 0.5 - isle.middle.first, dy = y + 0.5 - isle.middle.second;
@@ -561,6 +597,9 @@ double borders::Borders::moatAt(const int x, const int y, bool& ford, Land* cons
 		if (whose != nullptr) {
 			*whose = isle.land;
 		}
+		if (which != nullptr && ford) {
+			*which = 0;
+		}
 		return water;
 	}
 	// (A moat of the ring : as ringAt, the corner of the block)
@@ -578,6 +617,9 @@ double borders::Borders::moatAt(const int x, const int y, bool& ford, Land* cons
 				const auto [along, depth] = fordFrame(f, x, y);
 				if (std::abs(along) <= MoatOf(f.b).way / 2. && depth > -Shore && depth < moat + Shore) {
 					ford = true;
+					if (which != nullptr) {
+						*which = fordIndex(f);
+					}
 					break;
 				}
 			}
@@ -588,6 +630,60 @@ double borders::Borders::moatAt(const int x, const int y, bool& ford, Land* cons
 		}
 	}
 	return 0.;
+}
+
+int borders::Borders::fordIndex(const Crossing& ford) const {
+	// (The valley's first ; then the rays, in the order of the ring)
+	if (ford.line == 0) {
+		return 0;
+	}
+	auto n = 1;
+	for (const auto& f : m_plan.fords) {
+		n += f.b == ford.b && f.line != 0 && f.line < ford.line ? 1 : 0;
+	}
+	return n;
+}
+
+std::optional<borders::Borders::MoatBand> borders::Borders::moatBand(const double x, const double y) const {
+	const auto moat = static_cast<double>(Layout().moat);
+	for (auto i = std::size_t{ 0 }; i < m_plan.isles.size(); i++) {
+		const auto& isle = m_plan.isles[i];
+		const auto dx = x - isle.middle.first, dy = y - isle.middle.second;
+		const auto bound = isle.radius * 1.1 + moat + 2.;
+		if (std::abs(dx) > bound || std::abs(dy) > bound) {
+			continue;
+		}
+		const auto d = std::sqrt(dx * dx + dy * dy);
+		const auto a = std::atan2(dy, dx);
+		const auto land = isleAt(i, a);
+		const auto inside = std::min(d - land, land + moat - d);
+		if (inside < -2.) {
+			continue;
+		}
+		return MoatBand{ isle.land, inside, std::abs(Signed(a - isle.ford)) * d - MoatOf(isle.land).way / 2., 0 };
+	}
+	if (m_ringMoats) {
+		if (const auto m = ringMoat(x, y)) {
+			const auto land = Around(m->sector);
+			auto band = MoatBand{ land, std::min(m->depth, moat - m->depth), 1e9, -1 };
+			if (band.inside < -2.) {
+				return std::nullopt;
+			}
+			for (const auto& f : m_plan.fords) {
+				if (f.b != land) {
+					continue;
+				}
+				const auto [along, depth] = fordFrame(f, x, y);
+				const auto way = std::abs(along) - MoatOf(land).way / 2.;
+				if (depth > -8. && depth < moat + 8. && way < band.way) {
+					band.way = way;
+					band.ford = fordIndex(f);
+				}
+			}
+			return band;
+		}
+	}
+	return std::nullopt;
 }
 
 int borders::Borders::moatSeasons(const int rx, const int ry) const {
@@ -619,8 +715,23 @@ int borders::Borders::moatSeasons(const int rx, const int ry) const {
 		for (auto y = y0; y <= y0 + worldgen::Region; y += 12) {
 			for (auto x = x0; x <= x0 + worldgen::Region; x += 12) {
 				auto land = PaperLand();
-				if (moatAt(x, y, ford, &land) > 0.) {
+				if (moatAt(x, y, ford, &land) > 0. && MoatOf(land).seasons.size() <= 1) {
 					seasons |= barred(land);
+				}
+			}
+		}
+		// (A season each ford : the season of each ford whose way is in the region, its blocks looked at across the band, every 2)
+		for (const auto& f : m_plan.fords) {
+			const auto kind = MoatOf(f.b);
+			const auto which = fordIndex(f);
+			if (kind.seasons.size() <= 1) {
+				continue;
+			}
+			const auto moat = static_cast<double>(Layout().moat);
+			for (const auto& point : fordPoints(f, kind.way / 2. + 1., moat)) {
+				if (worldgen::FloorDiv(point.first, worldgen::Region) == rx && worldgen::FloorDiv(point.second, worldgen::Region) == ry) {
+					seasons |= 1 << kind.seasonOf(which);
+					break;
 				}
 			}
 		}
@@ -793,7 +904,7 @@ borders::EtudeCell borders::Borders::etudeCell(const int k, const int x, const i
 	const auto& etude = EtudeOf(crossing);
 	if (IsCave(etude)) {
 		// The haunted cave : a rock face across the way, a mouth in it on each side ; before the one of the higher land a
-		// chasm (its ice in its season : winter), over the one of the other (the Pinceaux) a curtain of dead leaves (fallen in its season : autumn) ;
+		// chasm (its ice in its season : winter), over the one of the lower land a curtain of dead leaves (fallen in its season : autumn) ;
 		// crossed once : open for good
 		constexpr auto Half = Paper / 2.;
 		const auto high = static_cast<int>(std::max(crossing.a, crossing.b)), low = static_cast<int>(std::min(crossing.a, crossing.b));

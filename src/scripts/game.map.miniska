@@ -194,6 +194,9 @@ etudeAside = function(k: int, n: int) : int[] do return []: int end
 landAt = function(x: int, y: int) : int do return -1 end
 # Every crossing : "<k> <land a> <land b> <x> <y> <tints>" (its middle ; the tints it needs, a bit a season)
 crossings = function() : string[] do return []: string end
+# The fords of the moats of the ring : "<land a> <land b> <x> <y> <x> <y> <season>" (its ends outside and inside the moat of b ; the season that
+# opens a kind of moat there, -1 : the water)
+fords = function() : string[] do return []: string end
 # A landmark of the world (<world>/<name>.landmark : w_croquis, the first Croquis ; a dungeon) : [x, y], [] : none
 landmark = function(name: string) : int[] do return []: int end
 # The kind of a pack of a dungeon (or of one of its floors) : its name (Data/Dungeons/<name>.ini, like=), "" : a kind of the game

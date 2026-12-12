@@ -1,0 +1,77 @@
+# The heart of the miasm of the Pinceaux (packs/pinceaux/Data/World/moats/miasm.ini ; SCRIPTING.md "The lands as files", the edges) : the
+# miasm breathes, each of its fords open in its own season only ; its heart waits past the ford from the valley (placed by the hook
+# Data/World/regions/miasm_heart.miniska) : a colour without its line, as the heart of a blank hole (Levels/hole.miniska). Beaten, the miasm
+# holds its breath for good : every ford of the land open in every season (the variable douves_<land>, World/WorldStreamer moatOpen).
+# Map event at each load of its chunk : Levels/miasm.miniska, place, <x>, <y>, <level of its zone>, <land> ; talked to : fight, the same.
+Engine = import "bind:ska.engine"
+GameDialog = import "bind:game.dialog"
+Character = import "bind:game.character"
+Map = import "bind:game.map"
+Battle = import "bind:game.battle"
+Bag = import "bind:game.inventory"
+Audio = import "bind:game.audio"
+Roles = import "wd:Data/Roster/roles"
+
+# The sheet of the restless colours (the hearts of the holes)
+Heart = 1057
+# What it becomes once fought : a restless colour (by its place), stronger than a hole's
+SPECIES = Roles.RESTLESS
+Stronger = 6
+# A drop of each season (Data/Items/7.ini the spring .. 10.ini the winter), two
+Drops = 7
+
+name = function(land: string) : string do
+	return "coeur_" + land
+end
+
+open = function(land: string) : bool do
+	return Engine.variable("douves_" + land) != 0
+end
+
+place = function(x: int, y: int, level: int, land: string) do
+	if open(land) || Engine.exists(Engine.entity(name(land)))
+		return
+	end
+	Character.anchor(Character.addCharacter(0 - Heart, x, y, name(land), "Levels/miasm.miniska", ["fight", (x: string), (y: string), (level: string), land]))
+end
+
+fight = function(x: int, y: int, level: int, land: string) do
+	if open(land)
+		return
+	end
+	GameDialog.message("Le miasme respire ici : une couleur sans contour, gonflée de papier déchiré, qui aspire et rejette la brume.")
+	if GameDialog.choice("Affronter le cœur du miasme ? (On ne fuit pas.)") == false
+		return
+	end
+	entity = Engine.entity(name(land))
+	if Engine.exists(entity)
+		Character.remove(entity)
+	end
+	species = SPECIES[(x + y) % SPECIES.size()]
+	if Battle.startFrom(species, level + Stronger + Map.harder(), "boss", x, y) == false
+		place(x, y, level, land)
+		GameDialog.message("Le cœur reprend son souffle. Le miasme continue de respirer au fil des saisons.")
+		return
+	end
+	Engine.setVariable("douves_" + land, 1)
+	Audio.jingle("item")
+	for(s = 0
+	 s < 4
+	 s = s + 1) do
+		Bag.add(Drops + s, 2)
+	end
+	# (The fords drawn again open : once the battle is over, the chunks staged again)
+	Battle.waitOver()
+	player = Engine.entity("trainer")
+	Map.teleport(Map.name(), Map.blockX(player) - Map.originX(), Map.blockY(player) - Map.originY())
+	Map.waitTransition()
+	GameDialog.message("Le cœur se défait en une pluie d'encre violette. Le miasme retient son souffle : ses gués resteront ouverts, en toute saison.¤Dans la brume qui retombe, tu ramasses deux gouttes de chaque saison.")
+end
+
+run = function(args: string[]) do
+	if args[0] == "place"
+		place((args[1]: int), (args[2]: int), (args[3]: int), args[4])
+	else if args[0] == "fight"
+		fight((args[1]: int), (args[2]: int), (args[3]: int), args[4])
+	end
+end

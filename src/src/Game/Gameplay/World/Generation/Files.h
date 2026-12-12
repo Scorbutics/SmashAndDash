@@ -76,7 +76,8 @@ namespace worldgen {
 	// (109 : the towns of the biomes (biomes.ini town=) ; the hooks told the pit of a ring (Region.pit))
 	// (110 : the puzzles of the keys of the dungeons scripts, as the puzzles of the rooms : Levels/puzzles/play/<name>.miniska)
 	// (111 : what an Etude places aside on its crest, on a crossing on a slant too : the kiln was off the crest, in the ravine)
-	constexpr int GeneratorVersion = 111;
+	// (112 : the white tower on its Blank island, farther from its middle when nothing stands near it, before anywhere in its region)
+	constexpr int GeneratorVersion = 112;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

@@ -345,6 +345,10 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 				asked.pit = { cx - rx * Region, cy - ry * Region, v.kind.pitReach };
 			}
 		}
+		for (const auto& f : m_borders->ringFords()) {
+			asked.fords.push_back(LandName(static_cast<int>(f.land)) + " " + std::to_string(f.index) + " " + std::to_string(f.in.first - rx * Region) + " "
+				+ std::to_string(f.in.second - ry * Region) + " " + std::to_string(f.out.first - rx * Region) + " " + std::to_string(f.out.second - ry * Region));
+		}
 		for (auto j = 0; j < RegionChunks; j++) {
 			for (auto i = 0; i < RegionChunks; i++) {
 				asked.kinds.emplace_back(BiomeKinds()[m_world->biome((rx * RegionChunks + i) * Chunk + Chunk / 2, (ry * RegionChunks + j) * Chunk + Chunk / 2)].name);

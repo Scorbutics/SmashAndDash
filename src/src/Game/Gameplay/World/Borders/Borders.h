@@ -163,7 +163,20 @@ namespace borders {
 		bool blankAt(int x, int y) const;
 		// The moat of an island at a block : how much of its water there is (0 none, 1 all of it ; its shore between), "ford" : on its ford
 		// (shallow : dried in summer ; else deep, frozen in winter only). The terrain lowered there (worldgen::Infinite::setMoatOf)
-		double moatAt(int x, int y, bool& ford, Land* whose = nullptr) const;
+		// "which" : the ford of its land it is on (0 its first, in the order of the plan ; an island's 0), -1 : none
+		double moatAt(int x, int y, bool& ford, Land* whose = nullptr, int* which = nullptr) const;
+		// The band of a moat at a point (a kind of moat drawn as paper, its torn edge : MoatKind::paper) : its land, how deep into the band
+		// (blocks from its nearer bank ; out of it : below 0), how far out of the way through of its nearest ford (below 0 : in it), that ford
+		struct MoatBand {
+			Land land;
+			double inside;
+			double way;
+			int ford;
+		};
+		std::optional<MoatBand> moatBand(double x, double y) const;
+		// The number of a ford of a ring moat among the fords of its land (MoatKind::seasonOf) : the one from the valley 0, then those across
+		// the rays, in the order of the ring
+		int fordIndex(const Crossing& ford) const;
 		// The same for the moats of water only (a kind of moat : its band dry ground, its obstacle drawn on it as its chunks come) : the
 		// terrain lowered, the water of the game
 		double waterAt(int x, int y, bool& ford) const;
@@ -172,10 +185,19 @@ namespace borders {
 		bool fordWay(int x, int y) const;
 		// The two ends of the ford of each island, on dry ground : the island's, the coast's (roads from them, Infinite::setFordWay)
 		std::vector<worldgen::Block> fordEnds() const;
+		// The fords of the moats of the lands of the ring : the land they come from, the land of the moat, their ends (12 blocks off its band :
+		// outside, inside), their number among the fords of the land (fordIndex)
+		struct RingFord {
+			Land from, land;
+			worldgen::Block out, in;
+			int index;
+		};
+		std::vector<RingFord> ringFords() const;
 		// There are moats : islands, or lands of the ring with a moat
 		bool hasMoats() const { return !m_plan.isles.empty() || !m_plan.fords.empty() || m_ringMoats; }
 		// The seasons a region (of worldgen::Region blocks a side) never has by nature, a bit each, until a season is chosen there : the
-		// water of a moat, the summer and the winter ; a kind of moat, its season
+		// water of a moat, the summer and the winter ; a kind of moat, its season (a season each ford : the season of the fords whose way
+		// is in the region)
 		int moatSeasons(int rx, int ry) const;
 		// The middle of a land : its block deepest in it (farthest from its edges, on a grid of MiddleStep blocks ; none : not there). The
 		// capital of a land is the village nearest it (worldgen::Infinite::setLandMiddles)
@@ -223,6 +245,8 @@ namespace borders {
 		std::optional<RingMoat> ringMoat(double x, double y) const;
 		// The frame of a ford of a ring moat : along its line (0 its middle), how deep into the moat across it (as RingMoat::depth)
 		std::pair<double, double> fordFrame(const Crossing& ford, double x, double y) const;
+		// The blocks of the way of a ford of a ring moat (its frame back : along within "half" of its middle, across the band, "moat" deep), every 2
+		std::vector<worldgen::Block> fordPoints(const Crossing& ford, double half, double moat) const;
 		// Which sectors of the ring have a moat (their land's EDGE)
 		void readMoats();
 		// The sector of the ring at an angle (the land Around(k) between ray k and k + 1)

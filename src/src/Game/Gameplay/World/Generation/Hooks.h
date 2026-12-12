@@ -26,6 +26,10 @@ namespace worldgen {
 		std::vector<std::string> kinds;
 		// The pit of the ring of a peak whose middle is in it (Places::PitAt) : its middle (in the region) and how far out it reaches ; [] : none
 		std::vector<int> pit;
+		// The fords of the moats of the lands of the ring (borders::Borders::ringFords ; all of them, wherever they are) : "<land> <its number>
+		// <x> <y> <outx> <outy>", the key of the land of the moat, the number of the ford among its fords (the one from the valley 0), its inner
+		// end and its outer end, in the blocks of the region (out of 0 .. 319 : out of it)
+		std::vector<std::string> fords;
 	};
 
 	// A ruin a hook places (its need "ruin") : drawn structures (their stamps, Resources/Worldgen/shapes.txt : remain_arch...) around its block,

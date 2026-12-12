@@ -259,6 +259,8 @@ private:
 	std::optional<std::int64_t> m_seed;
 	// The seasons of the regions, known
 	chunks::Season regionSeason(int rx, int ry) const;
+	// The way of the ford "ford" of the moat of a land open at a block (a kind of moat : its region in the season of that ford)
+	bool moatOpen(int x, int y, borders::Land land, int ford) const;
 	std::optional<chunks::ChunkSeasons> seasonsOf(chunks::Coordinates c) const;
 	std::array<chunks::Season, 9> seasonsAround(int rx, int ry) const;
 	// The seasons of a point of the valley of the start (chunks::ValleyMix) ; none : out of it, or in a region whose season was chosen

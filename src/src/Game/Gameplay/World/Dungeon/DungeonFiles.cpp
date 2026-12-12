@@ -32,47 +32,51 @@ std::optional<dungeon::Site> dungeon::SiteOf(const Catalog& catalog, worldgen::I
 	const auto moated = near && infinite.moat(near->first, near->second) == 1;
 	// (The white tower : near the middle of its Blank island, cleared as the island of a moat : InfiniteFiles)
 	const auto white = places.whiteRegion() == std::pair<int, int>{ rx, ry };
-	const auto Near = moated ? 0 : white ? 10 : 14;
-	for (auto y = ry * Region + 8; y < (ry + 1) * Region - 8; y++) {
-		for (auto x = rx * Region + 8; x < (rx + 1) * Region - 8; x++) {
-			if (FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4) {
-				continue;
-			}
-			const auto dx = std::abs(x - start.first);
-			const auto dy = std::abs(y - start.second);
-			if (home && (std::max(dx, dy) < 36 || std::max(dx, dy) > 70)) {
-				continue;
-			}
-			if (near && std::max(std::abs(x - near->first), std::abs(y - near->second)) > Near) {
-				continue;
-			}
-			const auto roll = H01(x, y, seed + 810);
-			const auto key = std::make_tuple(roll, y, x);
-			if (best && !(key < *best)) {
-				continue;
-			}
-			if ((open && !open(x, y)) || !places.stands(rx, ry, x, y)) {
-				continue;
-			}
-			auto ok = true;
-			// (The tower is wider, and stands on its plaza)
-			for (auto j = moated ? -2 : tower ? -7 : -3; j <= (moated ? 2 : 3) && ok; j++) {
-				for (auto i = tower ? -4 : -2; i <= (tower ? 4 : 2) && ok; i++) {
-					ok = world.walk(x + i, y + j) && (moated || white || world.taken().count({ x + i, y + j }) == 0);
+	// (Its island 40 blocks wide each way : nothing there near its middle (a crossing of roads, a cliff), farther on it before anywhere in the
+	// region, off the island)
+	const auto widest = white ? 30 : moated ? 0 : 14;
+	for (auto Near = moated ? 0 : white ? 10 : 14; Near <= widest && !best; Near += 10) {
+		for (auto y = ry * Region + 8; y < (ry + 1) * Region - 8; y++) {
+			for (auto x = rx * Region + 8; x < (rx + 1) * Region - 8; x++) {
+				if (FloorMod(x, Chunk) < 3 || FloorMod(x, Chunk) > Chunk - 4 || FloorMod(y, Chunk) < 3 || FloorMod(y, Chunk) > Chunk - 4) {
+					continue;
 				}
-			}
-			// (A tower : rather where its plaza is free of what is not cut, a cliff, a house, the water)
-			auto worse = 0;
-			if (ok && tower) {
-				for (auto j = -12; j <= 8; j++) {
-					for (auto i = -9; i <= 9; i++) {
-						worse += world.walk(x + i, y + j) ? 0 : 1;
+				const auto dx = std::abs(x - start.first);
+				const auto dy = std::abs(y - start.second);
+				if (home && (std::max(dx, dy) < 36 || std::max(dx, dy) > 70)) {
+					continue;
+				}
+				if (near && std::max(std::abs(x - near->first), std::abs(y - near->second)) > Near) {
+					continue;
+				}
+				const auto roll = H01(x, y, seed + 810);
+				const auto key = std::make_tuple(roll, y, x);
+				if (best && !(key < *best)) {
+					continue;
+				}
+				if ((open && !open(x, y)) || !places.stands(rx, ry, x, y)) {
+					continue;
+				}
+				auto ok = true;
+				// (The tower is wider, and stands on its plaza)
+				for (auto j = moated ? -2 : tower ? -7 : -3; j <= (moated ? 2 : 3) && ok; j++) {
+					for (auto i = tower ? -4 : -2; i <= (tower ? 4 : 2) && ok; i++) {
+						ok = world.walk(x + i, y + j) && (moated || white || world.taken().count({ x + i, y + j }) == 0);
 					}
 				}
-			}
-			const auto rated = std::make_tuple(roll + static_cast<double>(worse / 6), y, x);
-			if (ok && (!best || rated < *best)) {
-				best = rated;
+				// (A tower : rather where its plaza is free of what is not cut, a cliff, a house, the water)
+				auto worse = 0;
+				if (ok && tower) {
+					for (auto j = -12; j <= 8; j++) {
+						for (auto i = -9; i <= 9; i++) {
+							worse += world.walk(x + i, y + j) ? 0 : 1;
+						}
+					}
+				}
+				const auto rated = std::make_tuple(roll + static_cast<double>(worse / 6), y, x);
+				if (ok && (!best || rated < *best)) {
+					best = rated;
+				}
 			}
 		}
 	}

@@ -1,0 +1,3 @@
+# The scripts whose events of the loading run at each load of their chunk (merged into Data/World/again.txt : World/ChunkEntities) : the heart of
+# the miasm, placed again unless it is there or beaten (Levels/miasm.miniska)
+Levels/miasm.miniska

@@ -13,7 +13,7 @@ FACTION = [true, true, true, true, false]
 OPEN = [false, false, false, false, true]
 PLACE = ["land", "land", "land", "land", "valley"]
 OUTPOST = ["smalls", "smalls", "smalls", "smalls", "ways"]
-EDGES = ["paper", "paper", "paper", "moat", "paper"]
+EDGES = ["moat miasm", "paper", "paper", "moat", "paper"]
 PEAKS = ["snow", "snow", "lava", "snow", "snow"]
 START = "vallee"
 ISLANDS = ["marees racines"]
@@ -22,7 +22,7 @@ ISLANDS = ["marees racines"]
 NAMES = ["Les Pinceaux", "Les Racines", "Les Forges", "Les Marées", "", "", "", "", "La Vallée", "L'Au-delà"]
 THE = ["les Pinceaux", "les Racines", "les Forges", "les Marées", "", "", "", "", "la vallée", "l'Au-delà"]
 OF = ["des Pinceaux", "des Racines", "des Forges", "des Marées"]
-HOLDS = ["On dit que les Pinceaux y gardent leur Atelier, inachevé, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "On dit que les Racines y prennent leur source, que leur Arbre se dresse dans la vallée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "On dit que les Forges y cachent leur Forge, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "On dit que les Marées y gardent leur Grotte, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "", "", "", "", "La vallée, où tout a commencé : l'atelier, le premier croquis, le premier lieu.", "L'Au-delà : rien n'y est encore tout à fait dessiné. Des îles blanches, des tours, un lac gelé, dit-on."]
+HOLDS = ["On dit que les Pinceaux y gardent leur Atelier, inachevé, qu'un croquis y attend au fond d'un petit lieu, et qu'un miasme les entoure, qui ne s'ouvre qu'au fil des saisons.", "On dit que les Racines y prennent leur source, que leur Arbre se dresse dans la vallée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "On dit que les Forges y cachent leur Forge, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "On dit que les Marées y gardent leur Grotte, inachevée, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages.", "", "", "", "", "La vallée, où tout a commencé : l'atelier, le premier croquis, le premier lieu.", "L'Au-delà : rien n'y est encore tout à fait dessiné. Des îles blanches, des tours, un lac gelé, dit-on."]
 SAYINGS = ["Ici, chez les Pinceaux, on dit que tout se peint, même le vent.", "Les Racines écoutent tout ce qui pousse. Les arbres d'ici en savent long.", "Chez les Forges, la pierre et le feu ne mentent pas.", "Les Marées vont et viennent. L'eau finit toujours par passer.", "", "", "", "", "La vallée, c'est là où tout a commencé.", "L'Au-delà... rien n'y est tout à fait dessiné. Je n'aime pas trop ça."]
 
 # The factions : their masters, the banners of their masterpieces, their creeds ; their masterpieces, their floors ; outside, in peace,

@@ -326,7 +326,8 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 			} else if (isle && !moat) {
 				errors.push_back("EDGE : \"" + setup.keys[static_cast<std::size_t>(k)] + "\" is an island : its edge is its moat");
 			} else if (!isle && moat && setup.layout.center < 0) {
-				errors.push_back("EDGE : \"" + setup.keys[static_cast<std::size_t>(k)] + "\" : a moat around a land of the ring needs the valley, for now");
+				// (A moat around a land of the ring needs the valley, for now : without one, its edge is the paper)
+				setup.edges[static_cast<std::size_t>(k)] = "paper";
 			}
 		}
 	}
@@ -352,11 +353,28 @@ std::vector<std::string> borders::SetLandSetup(LandSetup setup) {
 					const auto key = line.substr(0, equal);
 					const auto value = std::atoi(line.c_str() + equal + 1);
 					kind.sheet = key == "sheet" ? value : kind.sheet;
-					kind.season = key == "season" ? value : kind.season;
 					kind.way = key == "way" ? value : kind.way;
+					// (look=paper : its band bare paper)
+					if (key == "look") {
+						auto look = std::string{};
+						std::istringstream{ line.substr(equal + 1) } >> look;
+						kind.paper = look == "paper";
+					}
+					// (season=<s> or a list, a season each ford : "0, 2, 3")
+					if (key == "season") {
+						auto seasons = std::istringstream{ line.substr(equal + 1) };
+						kind.seasons.clear();
+						for (auto word = std::string{}; std::getline(seasons, word, ',');) {
+							if (word.find_first_not_of(" \t\r") != std::string::npos) {
+								kind.seasons.push_back(std::atoi(word.c_str()));
+							}
+						}
+						kind.season = kind.seasons.empty() ? -1 : kind.seasons.front();
+					}
 				}
-				if (kind.sheet <= 0 || kind.season < 0 || kind.season > 3 || kind.way < 2) {
-					errors.push_back(path + " : sheet (a sheet of Sprites/Charsets), season 0 to 3, way 2 blocks at least");
+				const auto badSeason = kind.seasons.empty() || std::any_of(kind.seasons.begin(), kind.seasons.end(), [](const int s) { return s < 0 || s > 3; });
+				if ((kind.sheet <= 0 && !kind.paper) || badSeason || kind.way < 2) {
+					errors.push_back(path + " : sheet (a sheet of Sprites/Charsets) or look=paper, season 0 to 3 (or a list of them), way 2 blocks at least");
 				}
 			}
 		}

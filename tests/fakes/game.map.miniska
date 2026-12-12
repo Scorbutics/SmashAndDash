@@ -256,6 +256,9 @@ setPeak = function(land: int) do
 end
 allCrossings = []: string
 crossings = function() : string[] do return allCrossings end
+# The fords of the moats of the ring : "<land a> <land b> <x> <y> <x> <y> <season>" (its ends outside and inside the moat of b ; the season that
+# opens a kind of moat there, -1 : the water)
+fords = function() : string[] do return []: string end
 markX = [:]: int
 markY = [:]: int
 landmark = function(name: string) : int[] do

@@ -16,11 +16,13 @@ SEASON = 2
 LIKE = 0
 PLACE = "land"
 OUTPOST = "smalls"
+# Its edge : the miasm (Data/World/moats/miasm.ini), its three fords each opened by its own season
+EDGE = "moat miasm"
 
 # Its names : capitalised, in a sentence ; what the stones of its crossing say it holds ; what anyone says of it (Levels/people.miniska)
 NAME = "Les Pinceaux"
 THE = "les Pinceaux"
-HOLDS = "On dit que les Pinceaux y gardent leur Atelier, inachevé, qu'un croquis y attend au fond d'un petit lieu, et que leurs Études bordent leurs passages."
+HOLDS = "On dit que les Pinceaux y gardent leur Atelier, inachevé, qu'un croquis y attend au fond d'un petit lieu, et qu'un miasme les entoure, qui ne s'ouvre qu'au fil des saisons."
 SAYING = "Ici, chez les Pinceaux, on dit que tout se peint, même le vent."
 
 # Its faction : after "des terres", "un envoyé" ; its master met at the start, the banner at the bottom of its masterpiece, its creed

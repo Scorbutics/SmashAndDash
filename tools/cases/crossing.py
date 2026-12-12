@@ -141,7 +141,11 @@ def painted(g, t):
 def _through(season):
     """A crossing out of the valley : closed, then its stone painted (its tint known, a drop), walked across and back."""
     def play(g, t):
-        k, middle, a, b, _ = _crossing(g, 1 << season)
+        # (A land behind a moat has no crossing out of the valley : its ford, tools/ford-walk ; the Pinceaux behind their miasm, the autumn)
+        try:
+            k, middle, a, b, _ = _crossing(g, 1 << season)
+        except RuntimeError as e:
+            return t.skip(f"{e} (a land behind its moat : tools/ford-walk)")
         _paint(g, k, 0)
         _warp(g, *_exit(g, middle, -1))
         t.check("closed", _closed(g, middle))
