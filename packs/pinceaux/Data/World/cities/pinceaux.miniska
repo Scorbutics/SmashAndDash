@@ -1,0 +1,477 @@
+# The capital of the Pinceaux : the city of the spiral (SCRIPTING.md "The cities" ; biomes.ini city=pinceaux). The approved design (the
+# board "Pinceaux" ; tools/render3d/scenes/proposal_pinceaux.js, its view city) : a round hill of four terraces, one street winding up it,
+# a full turn on each terrace (a hedge of wisteria across its south side, between the stair one comes up by and the next one up : the long
+# way round), the painters' houses along it, the Grand Atelier on the top under its roof of glass ; at its foot a ring street where the
+# canal of ink ran, the plaza of the south gate with the healing centre and the market, gold frames standing at the ways in, the gardens
+# of wisteria, willows, lavender and floating rocks, lit by floating paper lanterns. Its structures pinceaux_* drawn by
+# tools/render3d/scenes/structures.js of this pack (tools/worldgen/city.sh packs/pinceaux).
+City = import "bind:world.city"
+Math = import "bind:std.native.math"
+
+W = 67
+H = 81
+CX = 33
+CY = 33
+# The terraces (their half sizes : octagons, their south sides flat), the stair up to each (its middle, from the middle of the hill)
+RADII = [29, 22, 15, 8]
+STAIRS = [-6, 5, -3, 0]
+# The ring street at the foot of the hill (where the canal ran)
+FOOT = 31
+
+# The kinds of the blocks, as the plan has them (mirrored here to try a house first)
+GARDEN = 0
+STREET = 1
+PLAZA = 2
+STEP = 3
+WALL = 4
+BUILT = 5
+HEDGE = 6
+NAMES = ["garden", "street", "plaza", "stairs", "wall", "building", "hedge"]
+
+# Inside the terrace of this half size (an octagon : its corners cut)
+inside = function(dx: int, dy: int, r: int) : bool do
+	return Math.abs(dx) <= r && Math.abs(dy) <= r && Math.abs(dx) + Math.abs(dy) <= r + r / 3
+end
+
+plan = function(x: int, y: int, seed: int, land: string) do
+	City.start(x - CX, y - CY, W, H)
+	City.lamp("pinceaux_lantern")
+
+	kind = []: int
+	lvl = []: int
+	for(k = 0
+	 k < W * H
+	 k = k + 1) do
+		kind = kind + GARDEN
+		lvl = lvl + 0
+	end
+	set = function(a: int, b: int, w: int, h: int, what: int) do
+		City.fill(a, b, w, h, NAMES[what])
+		for(j = b
+		 j < b + h
+		 j = j + 1) do
+			for(i = a
+			 i < a + w
+			 i = i + 1) do
+				kind[j * W + i] = what
+			end
+		end
+	end
+	levelOf = function(a: int, b: int) : int do
+		if a < 0 || b < 0 || a >= W || b >= H
+			return 0
+		end
+		return lvl[b * W + a]
+	end
+	kindOf = function(a: int, b: int) : int do
+		if a < 0 || b < 0 || a >= W || b >= H
+			return WALL
+		end
+		return kind[b * W + a]
+	end
+
+	# The hill : the level of each block, the number of terraces it is in
+	for(b = 0
+	 b < H
+	 b = b + 1) do
+		for(a = 0
+		 a < W
+		 a = a + 1) do
+			l = 0
+			RADII | (r) do
+				if inside(a - CX, b - CY, r)
+					l = l + 1
+				end
+			end
+			if l > 0
+				lvl[b * W + a] = l
+				City.level(a, b, 1, 1, l)
+			end
+		end
+	end
+	# Their faces : a block above a lower one around it (the cliff), the block under a higher one above it (its foot)
+	for(b = 0
+	 b < H
+	 b = b + 1) do
+		for(a = 0
+		 a < W
+		 a = a + 1) do
+			l = levelOf(a, b)
+			face = false
+			for(j = -1
+			 j <= 1
+			 j = j + 1) do
+				for(i = -1
+				 i <= 1
+				 i = i + 1) do
+					if levelOf(a + i, b + j) < l
+						face = true
+					end
+				end
+			end
+			for(i = -1
+			 i <= 1
+			 i = i + 1) do
+				if levelOf(a + i, b - 1) > l
+					face = true
+				end
+			end
+			if face
+				set(a, b, 1, 1, WALL)
+			end
+		end
+	end
+
+	# The rings of the terraces : walked on, grass but the street along them ; the top : a plaza of mosaic, slabs before the Atelier
+	for(b = 0
+	 b < H
+	 b = b + 1) do
+		for(a = 0
+		 a < W
+		 a = a + 1) do
+			l = levelOf(a, b)
+			if l > 0 && kindOf(a, b) == GARDEN
+				if l == RADII.size()
+					set(a, b, 1, 1, PLAZA)
+					City.pave(a, b, 1, 1, "mosaic")
+				else
+					# (The street of the ring paved along its way only : below, the houses placed)
+					set(a, b, 1, 1, STREET)
+				end
+			end
+		end
+	end
+	# The ring street at the foot of the hill, slabs
+	for(b = 0
+	 b < H
+	 b = b + 1) do
+		for(a = 0
+		 a < W
+		 a = a + 1) do
+			if kindOf(a, b) == GARDEN && levelOf(a, b) == 0 && inside(a - CX, b - CY, FOOT) && inside(a - CX, b - CY, RADII[0]) == false
+				set(a, b, 1, 1, STREET)
+				City.pave(a, b, 1, 1, "slab")
+			end
+		end
+	end
+
+	# The stairs : each up a south face, 3 wide ; the block under it a street
+	for(t = 0
+	 t < RADII.size()
+	 t = t + 1) do
+		for(k = -1
+		 k <= 1
+		 k = k + 1) do
+			sx = CX + STAIRS[t] + k
+			sy = CY + RADII[t]
+			City.stairs(sx, sy)
+			kind[sy * W + sx] = STEP
+			set(sx, sy + 1, 1, 1, STREET)
+			paving = "cobble"
+			if t == 0
+				paving = "slab"
+			end
+			City.pave(sx, sy + 1, 1, 1, paving)
+		end
+	end
+
+	# The spiral : on each terrace but the top, a hedge across its south side between the stair up to it and the next one (a wisteria at its
+	# ends) : the street goes the long way round, a full turn
+	for(t = 0
+	 t + 1 < RADII.size()
+	 t = t + 1) do
+		hx = CX + (STAIRS[t] + STAIRS[t + 1]) / 2
+		for(b = CY + RADII[t + 1] + 2
+		 b < CY + RADII[t]
+		 b = b + 1) do
+			if kindOf(hx, b) == STREET
+				set(hx, b, 1, 1, HEDGE)
+			end
+		end
+	end
+
+	# The top : the Grand Atelier (its door on the plaza before the stair down), a lantern on each side
+	City.building("pinceaux_atelier", "house", CX - 4, CY - 4)
+	set(CX - 4, CY - 4, 9, 8, BUILT)
+	City.pave(CX - 2, CY + 4, 5, 3, "slab")
+	City.piece("pinceaux_lantern", CX - 5, CY + 4)
+	City.piece("pinceaux_lantern", CX + 5, CY + 4)
+	set(CX - 5, CY + 4, 1, 2, BUILT)
+	set(CX + 5, CY + 4, 1, 2, BUILT)
+
+	# The plaza of the south gate : slabs in a band of mosaic ; the healing centre and the market on its sides, a shrine of the frames in
+	# its middle ; the way down to the gate
+	px0 = CX - 14
+	py0 = CY + FOOT + 1
+	pw = 29
+	ph = 12
+	set(px0, py0, pw, ph, PLAZA)
+	City.pave(px0, py0, pw, ph, "mosaic")
+	City.pave(px0 + 1, py0 + 1, pw - 2, ph - 2, "slab")
+	City.building("pinceaux_centre", "center", px0 + 2, py0 + 1)
+	set(px0 + 2, py0 + 1, 5, 5, BUILT)
+	City.building("pinceaux_shop", "shop", px0 + pw - 7, py0 + 2)
+	set(px0 + pw - 7, py0 + 2, 4, 4, BUILT)
+	City.piece("pinceaux_shrine", CX - 1, py0 + 5)
+	set(CX - 1, py0 + 5, 2, 2, BUILT)
+	City.middle(CX, py0 + 8)
+	set(CX - 1, py0 + ph, 3, H - py0 - ph, STREET)
+	City.pave(CX - 1, py0 + ph, 3, H - py0 - ph, "slab")
+	City.gate(CX)
+	# Lanterns on the plaza, gold frames beside the way to the gate
+	[px0 + 9, px0 + pw - 10] | (a) do
+		City.piece("pinceaux_lantern", a, py0 + 7)
+		set(a, py0 + 7, 1, 2, BUILT)
+	end
+	[CX - 4, CX + 2] | (a) do
+		if kindOf(a, py0 + ph + 1) == GARDEN && kindOf(a + 2, py0 + ph + 3) == GARDEN
+			City.piece("pinceaux_frame", a, py0 + ph + 1)
+			set(a, py0 + ph + 1, 3, 3, BUILT)
+		end
+	end
+	# The ways west and east into the gardens, from the ring street at the foot of the hill
+	[0, 1] | (side) do
+		a0 = 1
+		a1 = CX - FOOT + 1
+		if side == 1
+			a0 = CX + FOOT - 1
+			a1 = W - 1
+		end
+		for(a = a0
+		 a < a1
+		 a = a + 1) do
+			for(b = CY - 1
+			 b <= CY + 1
+			 b = b + 1) do
+				if kindOf(a, b) == GARDEN
+					set(a, b, 1, 1, STREET)
+					City.pave(a, b, 1, 1, "slab")
+				end
+			end
+		end
+	end
+
+	# The houses along the rings : where the street goes on around them (each ring walked from the stair up to it to the next one, and to
+	# every door) ; their doors on the street
+	seen = []: int
+	for(k = 0
+	 k < W * H
+	 k = k + 1) do
+		seen = seen + 0
+	end
+	search = 0
+	walkable = function(a: int, b: int, l: int) : bool do
+		c = kindOf(a, b)
+		return (c == STREET || c == PLAZA || c == STEP) && levelOf(a, b) == l
+	end
+	# Every block of the list reached on the level from the first one
+	reaches = function(l: int, targets: int[]) : bool do
+		search = search + 1
+		queue = [targets[0]]
+		seen[targets[0]] = search
+		head = 0
+		dx = [0, -1, 1, 0]
+		dy = [1, 0, 0, -1]
+		while head < queue.size() do
+			q = queue[head]
+			head = head + 1
+			for(d = 0
+			 d < 4
+			 d = d + 1) do
+				a = q % W + dx[d]
+				b = q / W + dy[d]
+				if a >= 0 && b >= 0 && a < W && b < H && seen[b * W + a] != search && walkable(a, b, l)
+					seen[b * W + a] = search
+					queue = queue + (b * W + a)
+				end
+			end
+		end
+		ok = true
+		targets | (k) do
+			if seen[k] != search
+				ok = false
+			end
+		end
+		return ok
+	end
+	for(t = 0
+	 t + 1 < RADII.size()
+	 t = t + 1) do
+		l = t + 1
+		# (Its ends : the top of the stair up to it, the foot of the next one)
+		targets = [(CY + RADII[t] - 1) * W + CX + STAIRS[t], (CY + RADII[t + 1] + 1) * W + CX + STAIRS[t + 1]]
+		# (Each block of the ring a try, one in four : the houses all along it)
+		for(tries = 0
+		 tries < W * H
+		 tries = tries + 1) do
+			hx = tries % W
+			hy = tries / W
+			tall = City.dice(hx, hy, 53) < 300
+			hh = 4
+			house = "pinceaux_house"
+			if tall
+				hh = 5
+				house = "pinceaux_house_tall"
+			end
+			fits = hx >= 1 && hy >= 1 && hx + 3 < W && hy + hh < H && levelOf(hx, hy) == l && kindOf(hx, hy) == STREET && City.dice(hx, hy, 51) < 260
+			if fits
+				for(b = hy
+				 b < hy + hh
+				 b = b + 1) do
+					for(a = hx
+					 a < hx + 3
+					 a = a + 1) do
+						if kindOf(a, b) != STREET || levelOf(a, b) != l
+							fits = false
+						end
+					end
+				end
+			end
+			# (The street before its door ; not a stair, nor the block above one)
+			if fits && (walkable(hx + 1, hy + hh, l) == false || kindOf(hx + 1, hy + hh) == STEP || kindOf(hx + 1, hy + hh + 1) == STEP)
+				fits = false
+			end
+			if fits
+				for(b = hy
+				 b < hy + hh
+				 b = b + 1) do
+					for(a = hx
+					 a < hx + 3
+					 a = a + 1) do
+						kind[b * W + a] = BUILT
+					end
+				end
+				if reaches(l, targets + ((hy + hh) * W + hx + 1))
+					targets = targets + ((hy + hh) * W + hx + 1)
+					City.building(house, "house", hx, hy)
+					City.fill(hx, hy, 3, hh, "building")
+				else
+					for(b = hy
+					 b < hy + hh
+					 b = b + 1) do
+						for(a = hx
+						 a < hx + 3
+						 a = a + 1) do
+							kind[b * W + a] = STREET
+						end
+					end
+				end
+			end
+		end
+		# Its street : the way from the stair up to it to each door and to the next stair, two blocks wide, cobbles
+		search = search + 1
+		parent = [:]: int
+		queue = [targets[0]]
+		seen[targets[0]] = search
+		head = 0
+		dx = [0, -1, 1, 0]
+		dy = [1, 0, 0, -1]
+		while head < queue.size() do
+			q = queue[head]
+			head = head + 1
+			for(d = 0
+			 d < 4
+			 d = d + 1) do
+				a = q % W + dx[d]
+				b = q / W + dy[d]
+				if a >= 0 && b >= 0 && a < W && b < H && seen[b * W + a] != search && walkable(a, b, l)
+					seen[b * W + a] = search
+					parent[((b * W + a): string)] = q
+					queue = queue + (b * W + a)
+				end
+			end
+		end
+		targets | (k) do
+			at = k
+			while at >= 0 do
+				a = at % W
+				b = at / W
+				[0, 1] | (i) do
+					[0, 1] | (j) do
+						if walkable(a + i, b + j, l) && kindOf(a + i, b + j) == STREET
+							City.pave(a + i, b + j, 1, 1, "cobble")
+						end
+					end
+				end
+				at = parent.get((at: string), -1)
+			end
+		end
+		# Lavender along the faces of the ring, where the street still goes on around it
+		for(k = 0
+		 k < W * H
+		 k = k + 1) do
+			a = k % W
+			b = k / W
+			ok = a >= 1 && b >= 1 && b + 2 < H && levelOf(a, b) == l && kindOf(a, b) == STREET && kindOf(a, b + 1) == STREET && levelOf(a, b + 1) == l && City.dice(a, b, 57) < 330
+			if ok
+				edge = kindOf(a - 1, b) == WALL || kindOf(a + 1, b) == WALL || kindOf(a, b - 1) == WALL || kindOf(a, b + 2) == WALL
+				ok = edge && kindOf(a, b + 2) != STEP && kindOf(a, b - 1) != STEP
+			end
+			if ok
+				kind[b * W + a] = BUILT
+				kind[(b + 1) * W + a] = BUILT
+				if reaches(l, targets)
+					City.piece("pinceaux_lavender", a, b)
+				else
+					kind[b * W + a] = STREET
+					kind[(b + 1) * W + a] = STREET
+				end
+			end
+		end
+	end
+
+	# The gardens at the foot of the hill : wisteria, willows, a pigment mill, easels, lavender, floating rocks
+	free = function(a: int, b: int, w: int, h: int) : bool do
+		if a < 1 || b < 1 || a + w > W - 1 || b + h > H - 1
+			return false
+		end
+		ok = true
+		for(j = b - 1
+		 j <= b + h
+		 j = j + 1) do
+			for(i = a - 1
+			 i <= a + w
+			 i = i + 1) do
+				inner = i >= a && i < a + w && j >= b && j < b + h
+				c = kindOf(i, j)
+				if inner && (c != GARDEN || levelOf(i, j) != 0)
+					ok = false
+				end
+				if inner == false && c != GARDEN && c != HEDGE
+					ok = false
+				end
+			end
+		end
+		return ok
+	end
+	piece = function(name: string, a: int, b: int, w: int, h: int) do
+		City.piece(name, a, b)
+		set(a, b, w, h, BUILT)
+	end
+	mills = 0
+	for(b = 1
+	 b < H - 1
+	 b = b + 1) do
+		for(a = 1
+		 a < W - 1
+		 a = a + 1) do
+			if kindOf(a, b) == GARDEN && levelOf(a, b) == 0
+				roll = City.dice(a, b, 61)
+				if roll < 40 && free(a, b, 3, 4)
+					piece("pinceaux_wisteria", a, b, 3, 4)
+				else if roll < 70 && free(a, b, 3, 4)
+					piece("pinceaux_willow", a, b, 3, 4)
+				else if roll < 74 && mills < 2 && free(a, b, 3, 4)
+					piece("pinceaux_mill", a, b, 3, 4)
+					mills = mills + 1
+				else if roll < 110 && free(a, b, 2, 2)
+					piece("pinceaux_rock", a, b, 2, 2)
+				else if roll < 125 && free(a, b, 1, 2)
+					piece("pinceaux_easel", a, b, 1, 2)
+				else if roll < 260 && free(a, b, 1, 2)
+					piece("pinceaux_lavender", a, b, 1, 2)
+				end
+			end
+		end
+	end
+end

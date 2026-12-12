@@ -77,7 +77,8 @@ namespace worldgen {
 	// (110 : the puzzles of the keys of the dungeons scripts, as the puzzles of the rooms : Levels/puzzles/play/<name>.miniska)
 	// (111 : what an Etude places aside on its crest, on a crossing on a slant too : the kiln was off the crest, in the ravine)
 	// (112 : the white tower on its Blank island, farther from its middle when nothing stands near it, before anywhere in its region)
-	constexpr int GeneratorVersion = 112;
+	// (113 : the biomes of the Pinceaux, their structures, their villages and their city of the spiral : packs/pinceaux)
+	constexpr int GeneratorVersion = 113;
 	constexpr int InfiniteWorldVersion = 11;
 
 	// Where the player starts : the block below the centre of the first village

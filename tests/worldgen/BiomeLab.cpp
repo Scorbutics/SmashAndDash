@@ -403,11 +403,11 @@ r.land = LandName(static_cast<int>(middle));
 			}
 			return names;
 		};
-		Expect(lookNames(base) == std::vector<std::string>{ "racines", "marees", "marees", "forges" }, "the base : the looks of its lands (packs/racines, packs/marees, packs/forges : the Marees tinted, twice)");
+		Expect(lookNames(base) == std::vector<std::string>{ "pinceaux", "racines", "marees", "marees", "forges" }, "the base : the looks of its lands (packs/pinceaux, packs/racines, packs/marees, packs/forges : the Marees tinted, twice)");
 		{
 			const auto marees = base.find("meadow_marees");
 			Expect(marees >= 0 && base[static_cast<Kind>(marees)].drawnTo == base[static_cast<Kind>(marees)].drawn + 1
-				&& base.looks()[1].hue == 136.0 && base.looks()[2].hue == 166.0, "a tint : its two hues, two looks of the same tiles");
+				&& base.looks()[2].hue == 136.0 && base.looks()[3].hue == 166.0, "a tint : its two hues, two looks of the same tiles");
 			auto low = 1.0, high = 0.0;
 			for (auto y = 0; y < 2000; y += 7) {
 				for (auto x = 0; x < 2000; x += 7) {
@@ -437,8 +437,8 @@ r.land = LandName(static_cast<int>(middle));
 		// Its own look, after the base's, its painted tiles over the meadow's ; what it does not paint (the villages), the meadow's ; its Racines
 		// over the base's (the same look, its own colours)
 		const auto heathLook = heath >= 0 ? over[static_cast<Kind>(heath)].drawn : BiomeCount;
-		Expect(heath >= 0 && lookNames(over) == std::vector<std::string>{ "racines", "marees", "marees", "forges", "heath" } && heathLook == BiomeCount + 4
-			&& over.looks()[4].like == Biome::Meadow, "the heath drawn in its own look, after the base's, like a meadow");
+		Expect(heath >= 0 && lookNames(over) == std::vector<std::string>{ "pinceaux", "racines", "marees", "marees", "forges", "heath" } && heathLook == BiomeCount + 5
+			&& over.looks()[5].like == Biome::Meadow, "the heath drawn in its own look, after the base's, like a meadow");
 		const auto atlas = LoadAtlas("./Resources/Worldgen");
 		auto painted = std::set<std::string>{};
 		{

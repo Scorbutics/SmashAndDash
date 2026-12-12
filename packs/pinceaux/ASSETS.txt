@@ -1,2 +1,4 @@
 # The provenance of the binary files of this pack (the base's tests/clean_base.py checks the base's ASSETS.txt ; packs/ is a pack's own)
 Sprites/Charsets/pnj930.png tool tools/assets/dungeon3d.sh (its envoy : tools/render3d/scenes/characters.js, the base's dungeon_tree.js)
+Resources/Worldgen/structures/pinceaux_*.png tool tools/worldgen/city.sh packs/pinceaux (tools/render3d/scenes/structures.js, proposal_pinceaux.js)
+Resources/Worldgen/looks/pinceaux.png tool tools/worldgen/look.sh packs/pinceaux pinceaux (tools/render3d/scenes/tiles*.js, ancient.js ; tools/worldgen/looks/pinceaux.json)

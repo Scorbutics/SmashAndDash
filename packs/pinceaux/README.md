@@ -14,6 +14,14 @@ What it holds, all data and scripts (no C++):
 - `Levels/miasm.miniska`, `Data/World/regions/miasm_heart.miniska`, `Data/World/again.txt`: the heart of the miasm, a restless colour
   past the ford from the valley (placed by the hook of the regions, `Region.fords`; again at each load of its chunk). Beaten (a boss),
   the miasm holds its breath for good: `douves_pinceaux`, every ford open in every season. `tools/case miasm`.
+- `Data/World/biomes.ini`: the biomes of their land (`meadow_pinceaux`, `autumn_pinceaux`, `desert_pinceaux`: drawn in their own lilac look,
+  `tiles=pinceaux`, `Resources/Worldgen/looks/pinceaux.png`, rendered by `tools/worldgen/look.sh packs/pinceaux pinceaux` from
+  `tools/worldgen/looks/pinceaux.json`: violet grass and leaves, ink water, lilac stone), their villages of painters' houses
+  (`Data/World/villages/atelier.miniska`: a square of slabs, a pond of ink in a ring of mosaic, cobbled lanes, floating lanterns;
+  `tools/biome-lab village meadow_pinceaux`, `tools/biome-lab ports 7 pinceaux`), their structures `pinceaux_*` (`Resources/Worldgen/structures`, rendered by
+  `tools/worldgen/city.sh packs/pinceaux` from `tools/render3d/scenes/structures.js`, the kit of the design `proposal_pinceaux.js`).
+- `Data/World/cities/pinceaux.miniska`: their capital, the city of the spiral (four terraces round a hill, one street a full turn on
+  each, the Grand Atelier on the top). `tools/biome-lab city 7` (its plan, `build/tmp/city_pinceaux.png`).
 - `Data/World/factions/pinceaux.ini`: its faction (number 0: its masterpiece, the kind `atelier` of the base, the abilities of its small
   dungeons, the styles of their rooms, its key puzzles, its traps, its Croquis, the look of its workshop, its envoys, its master's fight).
 - `Data/Ui/theme.ini`: the colour of its banner (`faction.pinceaux`), merged over the base's.
@@ -26,5 +34,5 @@ stays the base's: the first Croquis of the valley is drawn in it.
 
 Its pictures are made by the tools named above (`ASSETS.txt`).
 
-Checks: `ctest -R "sad_lands|sad_factions_fake|sad_packs|sad_borders"`, `tools/ford-walk --save miasm7 --seed 7`, `tools/case miasm`, `tools/case envoy`, `tools/route-lab test 1 8`; `SAD_PACKS=-pinceaux
+Checks: `ctest -R "sad_lands|sad_factions_fake|sad_packs|sad_borders"`, `tools/ford-walk --save miasm7 --seed 7`, `tools/case miasm`, `tools/biome-lab city 7`, `tools/biome-lab village meadow_pinceaux`, `tools/case envoy`, `tools/route-lab test 1 8`; `SAD_PACKS=-pinceaux
 tools/border-lab draw 7` (the world without it).
