@@ -121,6 +121,8 @@ def main():
     def ends(px, py):
         g.warp(f"w_{door[0] // 40}_{(door[1] + 4) // 40}", door[0] % 40, (door[1] + 4) % 40)
         g.eval("Walker.settle()")
+        # (Where the fight finds it : the physics may have pushed it off the block it was warped to, out of what is beside it)
+        began[:] = g.where()[:2]
         g.eval(f'Engine.script("./tools/agent/battle.miniska", ["{SP["SPLASHER"]}", "5"])\nDev.reply("")')
         for _ in range(80):
             g.wait(100)
@@ -146,18 +148,19 @@ def main():
     sx, sy = door[0], door[1] + 4
     free = [(sx + dx, sy + dy) for dy in (0, 1, 2, -1) for dx in (3, -3, 4, -4) if g.eval(f"(Map.blockFree({sx + dx}, {sy + dy}): string)") == "true"]
     px, py = free[0]
-    home = lambda got: got and max(abs(got[0] - sx), abs(got[1] - sy)) <= 0
+    began = [sx, sy]
+    home = lambda got: got and tuple(got) == tuple(began)
     got = ends(px, py)
-    check("a fight that ends in the open : back where it began", home(got), (got, (sx, sy)))
+    check("a fight that ends in the open : back where it began", home(got), (got, tuple(began)))
     # In a wall beside a free block (the one of the house) : it could not move
     wx, wy = next((door[0] + d, door[1]) for d in (1, -1, 2, -2)
                   if g.eval(f"(Map.blockFree({door[0] + d}, {door[1]}): string)") == "false" and g.eval(f"(Map.blockFree({door[0] + d}, {door[1] + 1}): string)") == "true")
     got = ends(wx, wy)
-    check("a fight that ends in a wall : not left there", home(got) and g.eval(f"Walker.to({px}, {py})", timeout=60) == "arrived", (got, (wx, wy)))
+    check("a fight that ends in a wall : not left there", home(got) and g.eval(f"Walker.to({px}, {py})", timeout=60) == "arrived", (got, tuple(began), (wx, wy)))
     for k, (dx, dy) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
         g.eval(f'Character.anchor(Character.addCharacter(-989, {px + dx}, {py + dy}, "cage_{k}", "", []: string))\nDev.reply("")')
     got = ends(px, py)
-    check("closed in : back where it was", home(got), (got, (sx, sy)))
+    check("closed in : back where it was", home(got), (got, tuple(began)))
     errors = [l for l in open(g.folder + "/stdout.log", errors="replace") if "[Error" in l.replace("\x1b", "") and "Fight/6.png" not in l]
     check("no error", not errors, errors[:2])
     down(run)
