@@ -682,6 +682,15 @@ int dungeon::Places::peakAt(worldgen::Infinite& plain, const int rx, const int r
 return beyondOf(plain, rx, ry) ? static_cast<int>(borders::Beyond()) : -1;
 }
 
+int dungeon::Places::iceCaveAt(worldgen::Infinite& plain, const int rx, const int ry) const {
+	const auto land = peakAt(plain, rx, ry);
+	if (land == static_cast<int>(borders::Beyond())) {
+		return land;
+	}
+	const auto& kind = borders::PeakKindOf(borders::LandOf(land));
+	return land >= 0 && borders::IsLand(borders::LandOf(land)) && kind.snow && kind.cave ? land : -1;
+}
+
 std::optional<worldgen::Block> dungeon::Places::beyondOf(worldgen::Infinite& plain, const int rx, const int ry) const {
 	const auto key = std::make_pair(rx, ry);
 	if (const auto found = m_beyondOf.find(key); found != m_beyondOf.end()) {

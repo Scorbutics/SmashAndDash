@@ -292,8 +292,8 @@ def _border(search, start, valley):
     raise Failure("spots : no way out of the valley across the paper, east nor west of the start (" + " ; ".join(why) + ")")
 
 
-def _climbable(search, chunks, old=None):
-    """A block at the foot of a terrace, 3 blocks of it, climbed to try."""
+def _climbable(search, chunks, old=None, within=None):
+    """A block at the foot of a terrace, 3 blocks of it, climbed to try ; "within" : (x, y, r), r blocks of that block at most."""
     g = search.g
     log = lambda: open(f"{g.folder}/stdout.log", errors="replace").read().count("Climb : up a terrace")
     foot = lambda area, x, y: (area.free(x, y) and area.free(x, y + 1) and area.at(x, y - 1) == "#" and area.free(x, y - 3) and area.free(x, y - 4)
@@ -307,13 +307,15 @@ def _climbable(search, chunks, old=None):
         g.wait(900)
         return log() > before and g.where()[1] <= y - 3
 
-    # (The one of the search before, first)
-    if old and foot(search.chunk(old[0] // CHUNK, old[1] // CHUNK), *old) and climbed(*old):
+    # (The one of the search before, first : still among the chunks searched, the peak may have moved since)
+    chunks = list(chunks)
+    near = lambda x, y: within is None or abs(x - within[0]) + abs(y - within[1]) <= within[2]
+    if old and (old[0] // CHUNK, old[1] // CHUNK) in chunks and near(*old) and foot(search.chunk(old[0] // CHUNK, old[1] // CHUNK), *old) and climbed(*old):
         return list(old)
     tried = 0
     for cx, cy in chunks:
         area = search.chunk(cx, cy)
-        for x, y in [(x, y) for x, y in area.blocks((cx * CHUNK + 20, cy * CHUNK + 20)) if foot(area, x, y)][:12]:
+        for x, y in [(x, y) for x, y in area.blocks((cx * CHUNK + 20, cy * CHUNK + 20)) if near(x, y) and foot(area, x, y)][:12]:
             tried += 1
             if climbed(x, y):
                 return [x, y]
@@ -526,7 +528,8 @@ def find():
         px, py = _peak("Racines")
         g.eval("Bag.add(51, 1)\nDev.reply(\"\")")
         inside = [(i, j) for i, j in _rings(px // CHUNK, py // CHUNK, 4, 1) if (i * CHUNK) // REGION == px // REGION and (j * CHUNK) // REGION == py // REGION]
-        s["peak_climb"] = _climbable(search, inside, before.get("peak_climb"))
+        # (Under its eternal snow : about 42 blocks around its summit, Infinite::InSnow, its line wavy)
+        s["peak_climb"] = _climbable(search, inside, before.get("peak_climb"), (px, py, 36))
         g.eval("Bag.remove(51, 1)\nCharacter.setEndurance(1100)\nDev.reply(\"\")")
         s["peak"] = [px, py]
         s["beyond_summit"] = list(_beyond_summit())

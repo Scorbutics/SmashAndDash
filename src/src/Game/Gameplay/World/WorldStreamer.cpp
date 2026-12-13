@@ -273,7 +273,7 @@ std::string WorldStreamer::caveOf(const int x, const int y) const {
 		return {};
 	}
 	const auto region = worldgen::RegionOf(x, y);
-	if (m_places.peakAt(*m_heights, region.first, region.second) != static_cast<int>(borders::Beyond())) {
+	if (m_places.iceCaveAt(*m_heights, region.first, region.second) < 0) {
 		return {};
 	}
 	const auto top = m_places.summitOf(*m_heights, region.first, region.second);

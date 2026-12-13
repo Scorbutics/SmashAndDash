@@ -97,10 +97,12 @@ namespace borders {
 	// of it may be) ; its script, Levels/peaks/<kind>.miniska (the action key facing its band or its pit : "offer <x> <y>", the block faced ;
 	// the cairn of its summit : "view" and "home", Levels/peak.miniska) ; its
 	// textures (texture_band, texture_opened, texture_stream, texture_bed : Resources paths, 2 x 2 blocks, seamless) and colours (colour_edge,
-	// colour_edge_light, colour_glow, colour_bank, colour_bank_light : "r g b")
+	// colour_edge_light, colour_glow, colour_bank, colour_bank_light : "r g b") ; an ice cave under its snow, its crevasses near the summit
+	// (cave : 1 ; the snow built in has one, a pack's kind none unless it says so ; its snow needed)
 	struct PeakKind {
 		std::string name = "snow";
 		bool snow = true;
+		bool cave = true;
 		int radius = 0, least = 0, width = 5;
 		double wave = 0.1;
 		int stream = 0, opens = 4, season = 0;

@@ -71,6 +71,9 @@ namespace dungeon {
 		// Whose peak this region is part of : a land (its own region), the Beyond (borders::Beyond() : every region of the Beyond
 		// within BeyondReach of its summit, an end-game zone), -1 : none ; its summit (the highest of its samples)
 		int peakAt(worldgen::Infinite& plain, int rx, int ry) const;
+		// The land of the peak of a region that has an ice cave under its snow (a massif of the Beyond ; a land's whose kind of peak has its
+		// snow and cave : PeakKind), -1 : none
+		int iceCaveAt(worldgen::Infinite& plain, int rx, int ry) const;
 		// A block joined to the edge of its region by land (samples 4 blocks apart, well out of the water) : not an island nor a headland the sea cuts
 		// off (a peak there could not be climbed : tools/route-lab peakmap)
 		static bool Joined(worldgen::Infinite& plain, int x, int y);

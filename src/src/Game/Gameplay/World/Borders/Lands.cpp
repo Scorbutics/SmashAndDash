@@ -19,6 +19,8 @@ namespace {
 std::pair<borders::PeakKind, std::string> borders::ParsePeakKind(const std::string& name) {
 	auto kind = PeakKind{};
 	kind.name = name;
+	// (A pack's kind : no ice cave unless it says so)
+	kind.cave = false;
 	const auto path = "./Data/World/peaks/" + name + ".ini";
 	if (name.empty() || name.find_first_of("/. ") != std::string::npos || !ska::Assets::exists(path)) {
 		return { kind, "no kind of peak " + name + " (" + path + ")" };
@@ -42,6 +44,7 @@ std::pair<borders::PeakKind, std::string> borders::ParsePeakKind(const std::stri
 		const auto whole = static_cast<int>(number);
 		auto known = true;
 		if (key == "snow") { kind.snow = whole != 0; }
+		else if (key == "cave") { kind.cave = whole != 0; }
 		else if (key == "ring") { kind.radius = whole; }
 		else if (key == "ring_least") { kind.least = whole; }
 		else if (key == "ring_width") { kind.width = whole; }

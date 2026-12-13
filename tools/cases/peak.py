@@ -23,6 +23,8 @@ def climb(g, t):
     g.speed(4)
     x, y = S["peak_climb"]
     g.eval(f"Bag.remove({Crampons}, Bag.count({Crampons}))\nDev.reply(\"\")")
+    # (Its region in winter : a peak lives the seasons of its region, read as its maps are entered)
+    g.set(f"season_{x // 320}_{y // 320}", 4)
     g.warp(*spots.at(S["peak_climb"]))
     g.wait(600)
     _quiet(g)
@@ -155,10 +157,19 @@ def ice(g, t):
 def cave(g, t):
     """The ice cave of the massif of the Beyond (World/Dungeon/DungeonFiles IceSiteOf) : its crevasse near the summit, its rooms of ice that
     slide (WorldState::footing : the frozen lake's ice of its chipset). Played on foot : tools/dungeon-play <run> --id w_glace_<rx>_<ry>."""
+    _cave(g, t, S["beyond_summit"])
+
+
+def land_cave(g, t):
+    """The ice cave of the peak of a land (its kind the snow built in, PeakKind cave : Places::iceCaveAt) : the same, near its summit."""
+    _cave(g, t, S["peak"])
+
+
+def _cave(g, t, summit):
     import glob
     import os
     g.speed(10)
-    sx, sy = S["beyond_summit"]
+    sx, sy = summit
     g.warp(f"w_{sx // 40}_{sy // 40}", sx % 40, sy % 40 + 1)
     _quiet(g)
     world = glob.glob(f"{g.folder}/Saves/*/World")[0]
@@ -169,14 +180,19 @@ def cave(g, t):
         return
     cx, cy = (int(v) for v in open(path).read().split())
     t.check("within 40 blocks of the summit", abs(cx - sx) + abs(cy - sy) <= 80, (cx, cy, sx, sy))
-    g.warp(f"w_glace_{rx}_{ry}_0", 42, 26)
-    found = g.eval('r = ""\nfor(y = 0\n y < 39\n y = y + 1) do\nfor(x = 0\n x < 68\n x = x + 1) do\n'
-                   'if r == "" && Map.footing(x, y) == 1 && Map.footing(x, y + 6) == 1 && Map.blockFree(x, y + 6)\nr = (x: string) + " " + (y: string)\nend\nend\nend\nDev.reply(r)')
+    # (Half of its fight rooms are ice : on one of its floors)
+    found, floor = "", 0
+    for floor in range(len(glob.glob(f"{world}/w_glace_{rx}_{ry}_[0-9]"))):
+        g.warp(f"w_glace_{rx}_{ry}_{floor}", 42, 26)
+        found = g.eval('r = ""\nfor(y = 0\n y < 39\n y = y + 1) do\nfor(x = 0\n x < 68\n x = x + 1) do\n'
+                       'if r == "" && Map.footing(x, y) == 1 && Map.footing(x, y + 6) == 1 && Map.blockFree(x, y + 6)\nr = (x: string) + " " + (y: string)\nend\nend\nend\nDev.reply(r)')
+        if found:
+            break
     t.check("its rooms of ice", bool(found))
     if not found:
         return
     x, y = (int(v) for v in found.split())
-    g.warp(f"w_glace_{rx}_{ry}_0", x, y)
+    g.warp(f"w_glace_{rx}_{ry}_{floor}", x, y)
     g.wait(300)
     row = lambda: int(g.eval('Dev.reply((Map.blockY(Engine.entity("trainer")): string))'))
     g.press("S", 25)
@@ -188,8 +204,17 @@ def cave(g, t):
 def crevasse(g, t):
     """A crevasse of the massif of the Beyond (WorldStreamer::crevasseAt : a crack drawn in its snow) : walked onto, the snow gives way, the
     trainer lands in the first floor of its ice cave (Levels/crevasse.miniska, <cave>.entry)."""
+    _crevasse(g, t, S["beyond_summit"])
+
+
+def land_crevasse(g, t):
+    """A crevasse of the peak of a land : the same, into its own ice cave."""
+    _crevasse(g, t, S["peak"])
+
+
+def _crevasse(g, t, summit):
     g.speed(10)
-    sx, sy = S["beyond_summit"]
+    sx, sy = summit
     g.warp(f"w_{sx // 40}_{sy // 40}", sx % 40, sy % 40 + 1)
     _quiet(g)
     found = g.eval(f'r = ""\nfor(y = {sy - 60}\n y < {sy + 60}\n y = y + 1) do\nfor(x = {sx - 60}\n x < {sx + 60}\n x = x + 1) do\n'

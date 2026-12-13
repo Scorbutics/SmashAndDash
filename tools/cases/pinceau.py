@@ -45,6 +45,9 @@ def paint(g, t):
 
 def peak(g, t):
     g.speed(10)
+    # (Its region in winter, as its maps are entered : the Pinceau does not take it away)
+    x, y = S["peak_climb"]
+    g.set(f"season_{x // 320}_{y // 320}", 4)
     g.warp(*spots.at(S["peak_climb"]))
     g.wait(600)
     _quiet(g)
