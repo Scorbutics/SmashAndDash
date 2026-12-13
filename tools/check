@@ -510,6 +510,11 @@ def main():
         else:
             parts = () if "" in wanted.get("cases", ()) else tuple(sorted(wanted.get("cases", ())))
             todo = [s for s in steps(parts) if asks(wanted, s.name) and s.name in LOCAL]
+            # (A step asked brings the local steps it waits for : the tests of a test file alone, after the build)
+            names = {s.name for s in todo}
+            while missing := [s for s in steps(parts) if s.name in LOCAL and s.name not in names and any(s.name in t.after for t in todo)]:
+                todo += missing
+                names |= {s.name for s in missing}
             only_tests(todo, wanted.get("tests", {""}))
             games = [s.name for s in steps(parts) if asks(wanted, s.name) and s.name not in LOCAL]
             say(f"{len(files)} files changed, {len(todo)} checks : {' '.join(todo_s.name for todo_s in todo) or 'none'}")
