@@ -159,7 +159,8 @@ check "dungeon : a plan" 'L.Arbre creux, seed 7' tools/dungeon 7
 fi
 
 if part room; then
-check "room (a puzzle of each kind, on foot)" '11 of 11' tools/room --seeds 1 --jobs 2
+# (Every kind : "<n> of <n>", whatever their count)
+check "room (a puzzle of each kind, on foot)" '^\([0-9][0-9]*\) of \1 in' tools/room --seeds 1 --jobs 2
 tools/room --down >/dev/null 2>&1 || true
 fi
 
@@ -176,13 +177,19 @@ tools/sad-run rm $TITLE >/dev/null 2>&1 || true
 fi
 
 if part new; then
-# A new game : a save that is not there, its world generated in it (seed 42 : the world of save2 ; its start moved to the next village by its
-# borders, World/Borders : w_257_257)
+# A new game : a save that is not there, its world generated in it (seed 42 : the world of save2 ; its start where its borders put it,
+# World/Borders)
 NEW=doctor-new-$$
 trap 'tools/sad-run down $NEW >/dev/null 2>&1 || true' EXIT
 check "sad-run up (a new game, seed 42)" '"ready_ms"' tools/sad-run up $NEW --save doctor_new_game --build "$BUILD" --env SAD_WORLD_SEED=42
 check "new game : its world generated (loading screen)" 'is generated' ska-run logs $NEW --grep 'world of doctor_new_game is generated'
-check "new game : it starts in the village" '"value": "w_257_257"' ska-console --run $NEW eval 'Map.name()'
+# (Near the start of its plan, its village : tools/border-lab, a number never kept here)
+START=$(tools/border-lab draw 42 2>/dev/null | sed -n 's/^start (\(-*[0-9]*\), \(-*[0-9]*\)).*/\1 \2/p')
+AT=$(ska-console --run $NEW eval '(Map.blockX(Engine.entity("trainer")): string) + " " + (Map.blockY(Engine.entity("trainer")): string)' | sed -n 's/.*"value": "\([^"]*\)".*/\1/p')
+check "new game : it starts in the village" 'in the village' python3 -c '
+import sys
+s, a = [list(map(int, v.split())) for v in sys.argv[1:3]]
+print("in the village" if len(s) == 2 and len(a) == 2 and abs(s[0] - a[0]) + abs(s[1] - a[1]) < 40 else f"the start {s}, the trainer {a}")' "$START" "$AT"
 check "new game : no team, no brush" '"value": "0 false"' ska-console --run $NEW eval '(Party.size(): string) + " " + (Carnet.claimed("depart_pinceau"): string)'
 check "new game : sad-run down" '"exit": 0' tools/sad-run down $NEW
 # Left in a room of a region not written yet, its world generated again (an older version) : in front of the door of that room (the

@@ -337,15 +337,16 @@ worldgen::InfiniteWriter::Built& worldgen::InfiniteWriter::region(int rx, int ry
 		asked.rx = rx;
 		asked.ry = ry;
 		asked.seed = m_seed;
-		const auto middle = m_borders->landAt(rx * Region + Region / 2, ry * Region + Region / 2);
-		asked.land = LandName(static_cast<int>(middle));
+		// (A world whose borders were refused : all of it the Beyond, no ford)
+		asked.land = m_borders != nullptr ? LandName(static_cast<int>(m_borders->landAt(rx * Region + Region / 2, ry * Region + Region / 2)))
+			: LandName(borders::BeyondNumber);
 		for (const auto& v : m_places.rings(*m_plain)) {
 			const auto cx = static_cast<int>(std::floor(v.pit.first)), cy = static_cast<int>(std::floor(v.pit.second));
 			if (v.radius > 0 && v.kind.pit > 0. && RegionOf(cx, cy) == Cell2{ rx, ry }) {
 				asked.pit = { cx - rx * Region, cy - ry * Region, v.kind.pitReach };
 			}
 		}
-		for (const auto& f : m_borders->ringFords()) {
+		for (const auto& f : m_borders != nullptr ? m_borders->ringFords() : std::vector<borders::Borders::RingFord>{}) {
 			asked.fords.push_back(LandName(static_cast<int>(f.land)) + " " + std::to_string(f.index) + " " + std::to_string(f.in.first - rx * Region) + " "
 				+ std::to_string(f.in.second - ry * Region) + " " + std::to_string(f.out.first - rx * Region) + " " + std::to_string(f.out.second - ry * Region));
 		}
