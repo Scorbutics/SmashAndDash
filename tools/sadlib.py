@@ -208,7 +208,10 @@ def species():
 
 
 def up(run, *args):
-    out = subprocess.run([f"{ROOT}/tools/sad-run", "up", run, *args], capture_output=True, text=True, timeout=120)
+    # (Ready within 150 s : a Debug build, two games starting side by side on the CI, is past the 60 s of sad-run)
+    if "--timeout" not in args:
+        args = (*args, "--timeout", "150")
+    out = subprocess.run([f"{ROOT}/tools/sad-run", "up", run, *args], capture_output=True, text=True, timeout=200)
     if out.returncode:
         raise Failure(f"sad-run up {run} : {out.stdout} {out.stderr}")
 
