@@ -142,7 +142,8 @@ if part fast; then
 # The dungeon and its fights, in fast forward
 FAST=$RUN-fast
 trap 'tools/sad-run down $FAST >/dev/null 2>&1 || true' EXIT
-check "speed : sad-run up" '"ready_ms"' tools/sad-run up $FAST --build "$BUILD" --env SAD_BATTLE_AUTOPLAY=1
+# (Its dice given, in lockstep : its fights the same whatever the load of the machine ; a check that fails by chance is fixed, not run again)
+check "speed : sad-run up" '"ready_ms"' tools/sad-run up $FAST --build "$BUILD" --seed 7 --fixed-step --env SKA_JOBS=lockstep --env SAD_BATTLE_AUTOPLAY=1
 check "speed" 'speed 30' ska-console --run $FAST speed 30
 check "dungeon-ctl status" 'next : lanterns' tools/dungeon-ctl $FAST status
 check "dungeon-ctl all (each step, the boss)" 'ok    exit' tools/dungeon-ctl $FAST all --level 90
