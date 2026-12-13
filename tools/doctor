@@ -182,7 +182,7 @@ if part new; then
 # World/Borders)
 NEW=doctor-new-$$
 trap 'tools/sad-run down $NEW >/dev/null 2>&1 || true' EXIT
-check "sad-run up (a new game, seed 42)" '"ready_ms"' tools/sad-run up $NEW --save doctor_new_game --build "$BUILD" --env SAD_WORLD_SEED=42
+check "sad-run up (a new game, seed 42)" '"ready_ms"' tools/sad-run up $NEW --save doctor_new_game --build "$BUILD" --env SAD_WORLD_SEED=42 --timeout 180
 check "new game : its world generated (loading screen)" 'is generated' ska-run logs $NEW --grep 'world of doctor_new_game is generated'
 # (Near the start of its plan, its village : tools/border-lab, a number never kept here)
 START=$(tools/border-lab draw 42 2>/dev/null | sed -n 's/^start (\(-*[0-9]*\), \(-*[0-9]*\)).*/\1 \2/p')
