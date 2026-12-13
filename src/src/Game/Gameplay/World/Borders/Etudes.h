@@ -74,6 +74,14 @@ namespace borders {
 
 	// The Etude between two lands (their numbers, either order), "" : none (no rules : none)
 	const std::string& EtudeBetween(int a, int b);
+	// The Etude of two lands whatever their edges (an island of paper placed for it, a land with a moat among them : Borders addIslands), "" : none
+	const std::string& EtudeOfPair(int a, int b);
+	// The Etudes that stand inside a land when their two lands have no crossing of theirs (they touch by a ford of a moat, or no island of the
+	// second ring : INSIDE in its file, the key of that land) : its name, the keys of its two lands, the key of the land it stands in
+	struct EtudeInside {
+		std::string name, a, b, land;
+	};
+	std::vector<EtudeInside> EtudesInside();
 	// The side of a land in its Etude, as its cell(...) is told : 0 the first land of its pair, 1 the second
 	int EtudeSide(const std::string& etude, int land);
 	// Its cells defined (wet : some of them hold water) ; cached

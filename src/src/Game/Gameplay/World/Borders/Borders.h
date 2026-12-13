@@ -59,7 +59,8 @@ namespace borders {
 	inline const std::string& EtudeOf(const Crossing& c) {
 		static const auto none = std::string{};
 		const auto a = static_cast<int>(c.a), b = static_cast<int>(c.b);
-		return IsLand(c.a) && IsLand(c.b) ? EtudeBetween(a, b) : none;
+		// (An island of paper : placed for its Etude, whatever the edges of its lands)
+		return IsLand(c.a) && IsLand(c.b) ? (c.line == IslandLine() ? EtudeOfPair(a, b) : EtudeBetween(a, b)) : none;
 	}
 	// The haunted cave : built in (its rooms)
 	inline bool IsCave(const std::string& etude) { return etude == "cave"; }
@@ -73,6 +74,8 @@ namespace borders {
 		worldgen::Cell2 village;
 		int moved = 0;
 		int valley = 0;
+		// The Etudes that stand inside a land placed (addIslands) : never again, whatever packs come after (a plan saved before them : once)
+		bool insides = false;
 		int outer = 0;
 		// The angle of the first ray (radians), the rays of the lands from it (a land between ray k and k + 1 : Around(k))
 		double rotation = 0.;
@@ -132,7 +135,8 @@ namespace borders {
 		Borders(Plan plan, std::int64_t seed);
 
 		const Plan& plan() const { return m_plan; }
-		Land landAt(int x, int y) const;
+		// ("islands" : the patches of paper of the islands of the Etudes ; false : the land under them)
+		Land landAt(int x, int y, bool islands = true) const;
 		// A point is inside the line of the edge of the valley (the middle of its paper) : where the seasons of the valley are (chunks::ValleyMix)
 		bool insideValley(double x, double y) const;
 		// The way into a land first met : from the valley ; without a valley, the Etude between it and the start land, else one of its Etudes
@@ -156,7 +160,10 @@ namespace borders {
 		// The Etudes of the second ring (IslandLine : four lands only, the two pairs that do not touch, Around(0) and (2), Around(3) and (1)) : placed in
 		// the Beyond, past the way out of their first land, on dry ground ;
 		// none placed yet (a plan saved before them) : added. True : added
-		bool addIslands(worldgen::Infinite& world);
+		// The Etudes that stand inside a land (EtudesInside) whose two lands have no crossing of theirs : an island of paper in that land,
+		// halfway between its edges, on one level, away from the villages ; added to a plan saved before them too
+		// "written" : a chunk written already (a plan read back : an island inside a land never on one, its stones are written with its chunk)
+		bool addIslands(worldgen::Infinite& world, const std::function<bool(int, int)>& written = {});
 		// The middle of the Blank island of a square of regions (BlankSquare), none ; a block in one
 		std::optional<worldgen::Block> blankIsland(int sx, int sy) const;
 		// (A block of a Blank island, or of a land whose pack is gone : LandSetup::blank)
@@ -270,6 +277,10 @@ namespace borders {
 		double outerPaperAt(int i, double r, double a) const;
 		// An outer ring fitted for these lands from "inner" (blocks) : its crossings placed (refused : why)
 		bool fitRing(worldgen::Infinite& world, const std::vector<Land>& lands, int inner, std::string& refused);
+		// The islands of the second ring (addIslands), and those inside a land
+		bool addRingIslands(worldgen::Infinite& world);
+		bool addInsides(worldgen::Infinite& world, const std::function<bool(int, int)>& written);
+		std::optional<Crossing> islandInside(worldgen::Infinite& world, Land first, Land second, Land land, const std::function<bool(int, int)>& written) const;
 
 		Plan m_plan;
 		std::int64_t m_seed = 0;

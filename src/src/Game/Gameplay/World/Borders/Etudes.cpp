@@ -148,6 +148,11 @@ const std::string& borders::EtudeBetween(const int a, const int b) {
 	if (borders::IsMoatLand(borders::LandOf(a)) || borders::IsMoatLand(borders::LandOf(b))) {
 		return none;
 	}
+	return EtudeOfPair(a, b);
+}
+
+const std::string& borders::EtudeOfPair(const int a, const int b) {
+	static const auto none = std::string{};
 	const auto ka = KeyOf(a), kb = KeyOf(b);
 	for (const auto& pair : Pairs()) {
 		if ((pair.a == ka && pair.b == kb) || (pair.a == kb && pair.b == ka)) {
@@ -155,6 +160,23 @@ const std::string& borders::EtudeBetween(const int a, const int b) {
 		}
 	}
 	return none;
+}
+
+std::vector<borders::EtudeInside> borders::EtudesInside() {
+	auto inside = std::vector<EtudeInside>{};
+	auto* rules = Rules();
+	if (rules == nullptr) {
+		return inside;
+	}
+	for (const auto& pair : Pairs()) {
+		if (auto land = rules->text(pair.name, "INSIDE"); !land.empty()) {
+			if (land != pair.a && land != pair.b) {
+				throw std::runtime_error{ "the Etude " + pair.name + " : INSIDE \"" + land + "\" is none of its two lands" };
+			}
+			inside.push_back({ pair.name, pair.a, pair.b, std::move(land) });
+		}
+	}
+	return inside;
 }
 
 int borders::EtudeSide(const std::string& etude, const int land) {

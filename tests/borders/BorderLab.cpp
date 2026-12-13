@@ -791,6 +791,19 @@ namespace {
 				const auto& at = b.plan().crossings[static_cast<std::size_t>(k)].at;
 				std::printf("%lld %s %d at (%d, %d) :%s\n", seed, e.c_str(), k, at.first, at.second, wrong.empty() ? " ok" : wrong.c_str());
 			}
+			// An Etude that stands inside a land when its lands have no crossing of it (INSIDE : the herbarium, where the Racines and the
+			// Pinceaux touch by a ford of the miasm) : somewhere in every world accepted where its two lands are
+			for (const auto& inside : plan ? EtudesInside() : std::vector<EtudeInside>{}) {
+				const auto a = LandOfKey(inside.a), c = LandOfKey(inside.b);
+				if (a < 0 || c < 0 || !IsLand(LandOf(a)) || !IsLand(LandOf(c))) {
+					continue;
+				}
+				const auto& crossings = b.plan().crossings;
+				if (std::none_of(crossings.begin(), crossings.end(), [&](const Crossing& x) { return EtudeOf(x) == inside.name; })) {
+					failures++;
+					std::printf("%lld %s : placed nowhere (inside %s)\n", seed, inside.name.c_str(), inside.land.c_str());
+				}
+			}
 		}
 		std::printf("etudes %d : %d wrong\n", etudes, failures);
 		return failures == 0 && etudes > 0 ? 0 : 1;

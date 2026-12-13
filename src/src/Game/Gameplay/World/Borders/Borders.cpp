@@ -214,9 +214,9 @@ bool borders::Borders::insideValley(const double x, const double y) const {
 	return std::hypot(dx, dy) < valleyAt(std::atan2(dy, dx));
 }
 
-borders::Land borders::Borders::landAt(const int x, const int y) const {
+borders::Land borders::Borders::landAt(const int x, const int y, const bool islands) const {
 	// (An island of the second ring : its patch of paper)
-	for (const auto& c : m_plan.crossings) {
+	for (const auto& c : islands ? m_plan.crossings : std::vector<Crossing>{}) {
 		if (c.line == IslandLine()) {
 			const auto [u, t] = IslandFrame(c, x, y);
 			if (std::abs(t) < Paper / 2. && std::abs(u) < IslandWide) {
@@ -749,7 +749,14 @@ std::optional<worldgen::Block> borders::Borders::middleOf(const Land land) const
 		auto lands = std::vector<int>(size);
 		for (auto j = 0; j < n; j++) {
 			for (auto i = 0; i < n; i++) {
-				lands[static_cast<std::size_t>(j * n + i)] = static_cast<int>(landAt(x0 + i * MiddleStep, y0 + j * MiddleStep));
+				// (An island of an Etude inside a land is no edge of it : the land under it ; those of the Beyond as they always were)
+				auto land = landAt(x0 + i * MiddleStep, y0 + j * MiddleStep);
+				if (land == PaperLand()) {
+					if (const auto under = landAt(x0 + i * MiddleStep, y0 + j * MiddleStep, false); IsLand(under)) {
+						land = under;
+					}
+				}
+				lands[static_cast<std::size_t>(j * n + i)] = static_cast<int>(land);
 			}
 		}
 		auto depth = std::vector<int>(size, -1);
@@ -963,7 +970,102 @@ worldgen::Block borders::Borders::etudeAside(const int k, const int n) const {
 	return etudeSpot(k, u0 + (du < 0. ? -n : n), 0.);
 }
 
-bool borders::Borders::addIslands(worldgen::Infinite& world) {
+bool borders::Borders::addIslands(worldgen::Infinite& world, const std::function<bool(int, int)>& written) {
+	const auto ring = addRingIslands(world);
+	return addInsides(world, written) || ring;
+}
+
+bool borders::Borders::addInsides(worldgen::Infinite& world, const std::function<bool(int, int)>& written) {
+	if (m_plan.insides) {
+		return false;
+	}
+	m_plan.insides = true;
+	for (const auto& etude : EtudesInside()) {
+		const auto a = LandOfKey(etude.a), b = LandOfKey(etude.b), in = LandOfKey(etude.land);
+		if (a < 0 || b < 0 || in < 0 || !IsLand(LandOf(a)) || !IsLand(LandOf(b))) {
+			continue;
+		}
+		// (A crossing of it already : between its lands, an island of the second ring, placed inside before)
+		const auto placed = std::any_of(m_plan.crossings.begin(), m_plan.crossings.end(), [&](const Crossing& c) { return EtudeOf(c) == etude.name; });
+		if (placed) {
+			continue;
+		}
+		if (const auto found = islandInside(world, LandOf(a), LandOf(b), LandOf(in), written)) {
+			m_plan.crossings.push_back(*found);
+		}
+	}
+	// (Its mark at least : saved again)
+	return true;
+}
+
+std::optional<borders::Crossing> borders::Borders::islandInside(worldgen::Infinite& world, const Land first, const Land second, const Land land,
+		const std::function<bool(int, int)>& written) const {
+	// Between the two edges of the land, around the angle of its way out : all of the patch and its banks the land's, dry, away from the sites
+	// of the villages (a road through it : walked around) ; the flattest of them (its banks on as few terraces as can be), the nearest to the
+	// middle between its edges at the same
+	const auto [sx, sy] = m_plan.start;
+	const auto out = std::find_if(m_plan.crossings.begin(), m_plan.crossings.end(), [land](const Crossing& c) { return c.line == 1 && c.a == land; });
+	if (out == m_plan.crossings.end()) {
+		return std::nullopt;
+	}
+	constexpr auto Away = 72.;
+	const auto nearVillage = [&](const int x, const int y) {
+		// (Those the borders were bent around, as they were fitted ; a plan read back : the sites of the generator)
+		if (!m_villages.empty()) {
+			return std::any_of(m_villages.begin(), m_villages.end(), [&](const Near& v) { return std::hypot(v.center.first - x, v.center.second - y) < Away + v.size; });
+		}
+		const auto i = worldgen::FloorDiv(x, worldgen::VillageCell), j = worldgen::FloorDiv(y, worldgen::VillageCell);
+		for (auto di = -1; di <= 1; di++) {
+			for (auto dj = -1; dj <= 1; dj++) {
+				if (const auto site = world.site(i + di, j + dj, false); site && std::hypot(site->first.first - x, site->first.second - y) < Away) {
+					return true;
+				}
+			}
+		}
+		return false;
+	};
+	auto best = std::optional<Crossing>{};
+	auto bestScore = 0.;
+	// (All of its span : the angles whose middle is the land's, from its way out on each side)
+	for (auto n = 0; n <= 80; n++) {
+		const auto a = out->param + (n % 2 == 0 ? 1. : -1.) * ((n + 1) / 2) * 0.04;
+		const auto inner = valleyAt(a) + Paper + 30., outer = outerAt(a) - Paper - 30.;
+		const auto mid = (inner + outer) / 2.;
+		if (landAt(sx + static_cast<int>(std::lround(mid * std::cos(a))), sy + static_cast<int>(std::lround(mid * std::sin(a)))) != land) {
+			continue;
+		}
+		for (auto r = inner; r <= outer; r += 8.) {
+			const auto cx = sx + static_cast<int>(std::lround(r * std::cos(a))), cy = sy + static_cast<int>(std::lround(r * std::sin(a)));
+			const auto point = [&](const double u, const double t) {
+				return Block{ cx + static_cast<int>(std::lround(t * std::cos(a) - u * std::sin(a))), cy + static_cast<int>(std::lround(t * std::sin(a) + u * std::cos(a))) };
+			};
+			auto good = true;
+			auto low = 2., high = -1.;
+			for (auto t = -(Bank + 2.); t <= Bank + 2. && good; t += 2.) {
+				for (auto u = -IslandWide - 2.; u <= IslandWide + 2. && good; u += 2.) {
+					const auto [x, y] = point(u, t);
+					good = landAt(x, y) == land && Dry(world, x, y)
+						&& !(written && written(worldgen::FloorDiv(x, worldgen::Chunk), worldgen::FloorDiv(y, worldgen::Chunk)));
+					const auto h = world.height(x, y);
+					low = std::min(low, h);
+					high = std::max(high, h);
+				}
+			}
+			// (A terrace is about 1 / 14 of the height, Terrain)
+			const auto score = (high - low) * 14. + std::abs(r - mid) / 200. + ((n + 1) / 2) * 0.01;
+			if (!good || (best && score >= bestScore) || nearVillage(cx, cy)) {
+				continue;
+			}
+			const auto aside = CrossingWidth / 2. + 1.5;
+			best = Crossing{ first, second, { cx, cy }, point(aside, -static_cast<double>(Bank)), point(aside, static_cast<double>(Bank)),
+					TintOf(first) | TintOf(second), false, IslandLine(), a };
+			bestScore = score;
+		}
+	}
+	return best;
+}
+
+bool borders::Borders::addRingIslands(worldgen::Infinite& world) {
 	// (Four lands only : the two pairs that do not touch ; more lands, their Etudes are between neighbours only ; three all touch)
 	if (RingCount() != 4) {
 		return false;
@@ -1697,8 +1799,9 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 		refuse += refuse.empty() ? "" : ", ";
 		refuse += why;
 	}
+	// (The islands of the second ring : the room for them counts ; those inside a land on the plan kept only, borders::Fit)
 	if (crossings) {
-		addIslands(world);
+		addRingIslands(world);
 	}
 	auto why = std::vector<std::string>{};
 	if (m_plan.cut > 0) {
@@ -2183,12 +2286,16 @@ std::optional<borders::Plan> borders::Fit(worldgen::Infinite& world) {
 	for (auto n = 0u; n < candidates.size(); n++) {
 		// (The first village is larger : the one tried is the first one)
 		world.setStart(candidates[n]);
-		auto plan = Borders{ world, candidates[n] }.plan();
+		auto edges = Borders{ world, candidates[n] };
+		auto plan = edges.plan();
 		// (Good borders, and room in each land for what stands there : else the next start)
 		if (plan.refused.empty() && Checked()) {
 			plan.refused = Checked()(plan, world);
 		}
 		if (plan.refused.empty()) {
+			// (Its Etudes inside a land, once, away from the villages it was fitted around)
+			edges.addIslands(world);
+			plan = edges.plan();
 			plan.moved = static_cast<int>(n);
 			world.keepRoadCosts(false);
 			return plan;
@@ -2244,6 +2351,9 @@ void borders::Save(const Plan& plan, std::ostream& out) {
 		out << " " << land;
 	}
 	out << "\n";
+	if (plan.insides) {
+		out << "insides 1\n";
+	}
 	// (Its outer rings : none, nothing written)
 	if (!plan.rings.empty()) {
 		out << "rings " << plan.rings.size() << "\n";
@@ -2336,6 +2446,8 @@ std::optional<borders::Plan> borders::Load(std::istream& in) {
 				}
 				plan.around.push_back(land);
 			}
+		} else if (word == "insides" && in >> count) {
+			plan.insides = count != 0;
 		} else if (word == "rings" && in >> count) {
 			for (auto k = std::size_t{ 0 }; k < count; k++) {
 				auto ring = Plan::Ring{};
@@ -2382,13 +2494,10 @@ std::optional<borders::Plan> borders::LoadOrFit(const std::string& folder, world
 					plan->coasts.push_back(i < Layout().isles.size() ? Layout().isles[i].coast : BeyondNumber);
 				}
 			}
-			// (A plan saved before the second ring : its islands added, saved again)
-			auto with = Borders{ *plan, world.seed() };
-			changed = with.addIslands(world) || changed;
-			// (The lands of a pack added since : an outer ring, past every chunk written ; a ring not entered yet fitted again for the lands of now)
-			if (!Lands().outer.empty() || !with.plan().rings.empty()) {
-				auto written = std::set<std::pair<int, int>>{};
-				auto farthest = 0.;
+			// (The chunks written already)
+			auto written = std::set<std::pair<int, int>>{};
+			auto farthest = 0.;
+			{
 				std::error_code error;
 				for (const auto& entry : std::filesystem::directory_iterator{ folder, error }) {
 					auto cx = 0, cy = 0;
@@ -2400,6 +2509,12 @@ std::optional<borders::Plan> borders::LoadOrFit(const std::string& folder, world
 						farthest = std::max(farthest, std::hypot(dx, dy));
 					}
 				}
+			}
+			// (A plan saved before the second ring : its islands added, saved again ; one inside a land : off the chunks written)
+			auto with = Borders{ *plan, world.seed() };
+			changed = with.addIslands(world, [&written](int cx, int cy) { return written.count({ cx, cy }) > 0; }) || changed;
+			// (The lands of a pack added since : an outer ring, past every chunk written ; a ring not entered yet fitted again for the lands of now)
+			if (!Lands().outer.empty() || !with.plan().rings.empty()) {
 				// (Past the farthest chunk written, its region and the apron the generator reads around it)
 				const auto least = static_cast<int>(farthest) + worldgen::Region + 2 * worldgen::Chunk;
 				auto refused = std::string{};

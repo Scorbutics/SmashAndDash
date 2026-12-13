@@ -1,9 +1,11 @@
 # The herbarium (an Etude of the second ring, SCRIPTING.md "The Etudes") : between the Pinceaux and the Racines, who do not touch (a patch of
-# paper in the Beyond), autumn and spring. The Racines : a ravine, its vines grown across in spring ; the Pinceaux : water, the raft of the
+# paper in the Beyond ; touching by a ford of the miasm : inside the Racines, INSIDE), autumn and spring. The Racines : a ravine, its vines grown across in spring ; the Pinceaux : water, the raft of the
 # leaves of the autumn. cell(land, u, t, season, lever, done), one of CELLS
 Etude = import "wd:Data/World/etudes/common"
 # Its two lands (their keys : the first the side 0 of cell, Etude.First)
 LANDS = "racines pinceaux"
+# Where they touch by a ford of the miasm (or no island of the second ring) : it stands inside the Racines, an island of paper in their land
+INSIDE = "racines"
 
 NAME = "L'Herbier"
 HINT = "un herbier"
