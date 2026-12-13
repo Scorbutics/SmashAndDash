@@ -42,7 +42,8 @@ PLACES = [("code", re.compile(r"^src/src/")), ("scripts", re.compile(r"^(Data|Le
 
 
 def tracked():
-    out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT, capture_output=True, check=True).stdout
+    # (safe.directory : in a container, as the CI, the checkout is another user's, and git refuses to read it else)
+    out = subprocess.run(["git", "-c", "safe.directory=*", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=ROOT, capture_output=True, check=True).stdout
     return [p for p in out.decode().split("\0") if p and not SKIPPED.search(p) and os.path.isfile(os.path.join(ROOT, p))]
 
 
