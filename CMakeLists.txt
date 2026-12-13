@@ -44,6 +44,14 @@ FOREACH(child ${children})
 ENDFOREACH()
 
 add_subdirectory(${curdir})
+# The script VM optimised in a Debug build too, as the world generator (src/CMakeLists.txt) : the plans of the villages, the cities and
+# the lands are scripts, run for each region a world builds ; unoptimised, a world lab is 6 to 20 times slower (the Debug CI past
+# its timeouts : tools/route-lab sites 11 min against 35 s)
+if(NOT MSVC)
+	foreach(target skalang skalang_bytecode_generator skalang_bytecode_interpreter skalang_bytecode_serializer)
+		target_compile_options(${target} PRIVATE $<$<CONFIG:Debug>:-O2>)
+	endforeach()
+endif()
 
 #Internal (Game code)
 # Headless script tests (ctest) : see src/CMakeLists.txt

@@ -448,6 +448,13 @@ if(NOT EMSCRIPTEN)
 	target_include_directories(sad_roof_view PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 	target_compile_features(sad_roof_view PRIVATE cxx_std_17)
 	target_link_libraries(sad_roof_view Threads::Threads)
+	# The labs that build whole worlds (their own sources too, the bindings of the scripts of ScriptHooks.cpp : optimised in Debug,
+	# as sad_worldgen_test and the script VM, the root CMakeLists.txt ; the Debug CI runs them within its timeouts)
+	if(NOT MSVC)
+		foreach(lab sad_dungeon_put sad_dungeon_sites sad_border_lab sad_frozen_lab sad_biome_lab sad_route_lab)
+			target_compile_options(${lab} PRIVATE $<$<CONFIG:Debug>:-O2>)
+		endforeach()
+	endif()
 endif()
 
 # The screens of the scripts (the engine's model of them, plain C++ : ska_draw Graphic/Ui/ScreenModel, Palette)
