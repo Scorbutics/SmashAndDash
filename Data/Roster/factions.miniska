@@ -1,0 +1,95 @@
+# The roles of the factions' own species (the chromis of the lands) : Factions = import "wd:Data/Roster/factions". A base faction says them in
+# its file (Data/World/factions/<key>.ini, its pack's : the land packs bring their own chromis), else the roster's lists by its number
+# (Data/Roster/roles.miniska : the base's, or a pack's whole roster) :
+#   starters=3001, 3004, 3007       the first stages its canvas may give (Levels/start.miniska)
+#   champions=3002, 3005, 3008      who fights for it, by the rank of the player (Levels/faction.miniska)
+#   hint=3001 <what its canvas lets guess>   a line a species
+# Only numbers and texts here, never a name of the base (tests/roles_check.py : each species named has its data).
+Map = import "bind:game.map"
+Roles = import "wd:Data/Roster/roles"
+
+# (Its numbers, "a, b, c" : [a, b, c] ; none : [])
+numbers = function(base: int, key: string) : int[] do
+	out = []: int
+	values = Map.faction(base, key)
+	if values.size() == 0
+		return out
+	end
+	number = ""
+	text = values[0] + ","
+	for(i = 0
+	 i < text.size()
+	 i = i + 1) do
+		if text[i] == "," || text[i] == " "
+			if number != ""
+				out = out + (number: int)
+			end
+			number = ""
+		else
+			number = number + text[i]
+		end
+	end
+	return out
+end
+
+# The first stages a canvas of that base faction may give
+starters = function(base: int) : int[] do
+	own = numbers(base, "starters")
+	if own.size() > 0
+		return own
+	end
+	if base >= 0 && base < Roles.STARTERS.size()
+		return Roles.STARTERS[base]
+	end
+	return []: int
+end
+
+# Who fights for it, by strength (the weakest first)
+champions = function(base: int) : int[] do
+	own = numbers(base, "champions")
+	if own.size() > 0
+		return own
+	end
+	if base >= 0 && base < Roles.FACTION_CHAMPIONS.size()
+		return Roles.FACTION_CHAMPIONS[base]
+	end
+	return []: int
+end
+
+# What a canvas lets guess of a species ("" : nothing said) : the lines of the factions first, then the roster's
+hint = function(species: int) : string do
+	prefix = (species: string) + " "
+	found = ""
+	for(base = 0
+	 base < 8
+	 base = base + 1) do
+		Map.faction(base, "hint") | (line, k) do
+			if found == "" && line.size() > prefix.size()
+				head = ""
+				for(i = 0
+				 i < prefix.size()
+				 i = i + 1) do
+					head = head + line[i]
+				end
+				if head == prefix
+					rest = ""
+					for(i = prefix.size()
+					 i < line.size()
+					 i = i + 1) do
+						rest = rest + line[i]
+					end
+					found = rest
+				end
+			end
+		end
+	end
+	if found != ""
+		return found
+	end
+	Roles.HINTED | (id, k) do
+		if id == species && k < Roles.HINTS.size()
+			found = Roles.HINTS[k]
+		end
+	end
+	return found
+end

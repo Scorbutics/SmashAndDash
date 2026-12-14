@@ -95,7 +95,7 @@ The packs as layers (`ska::Assets::layer`, `pack.ini`, `requires=`), the frozen 
 
 - Each land pack holds its own chromis, 10 to 14 a faction (evolutions included), and the common ones of the base in its biomes (its own `spawns.txt` lines for its biome variants, `meadow_racines`...: no code).
 - Regional forms: a species of the land pack linked to a base species; taken through the faction's blessing.
-- Order: the content laid apart (done), each faction's roles in its own file, then one faction's first chromis end to end to price the pipeline.
+- Order: the content laid apart (done), each faction's roles in its own file (done: `starters=`, `champions=`, `hint=` of its faction's file, `Data/Roster/factions.miniska`), then one faction's first chromis end to end to price the pipeline.
 4. Repainting with the new world's pigments. **Built (2026-12-14):** a crossing chromis is a sketch (6 steps): it fights with the statistics of a level between the baseline and its own, a step repainted for each share of a region painted (25, 50, 90 %); its hit points and its level shown are its own.
 5. Faction blessings and allegiance, with their keys in the route lab. **Built in part (2026-12-14):** the blessing in battle (a land's masterpiece done, its Ancients bless a chromis; its first bond call of each battle unleashes the faction's skill, `blessing=` of the faction's file), left behind at the crossing as a mark (`[Marks] lands`). Left: the field gift and its key in the route lab (no world needs it yet); waking a blessing again by visiting its page (step 7).
 6. Difficulty past level 100, regional forms.

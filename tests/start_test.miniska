@@ -9,6 +9,7 @@ Engine = import "bind:ska.engine"
 S = import "wd:Levels/start"
 Faction = import "wd:Levels/faction"
 Roles = import "wd:Data/Roster/roles"
+Factions = import "wd:Data/Roster/factions"
 
 run = function(args: string[]) do
 	# What the canvases hide : never a first starter, another world another draw
@@ -33,8 +34,10 @@ run = function(args: string[]) do
 	Test.equal((S.going(): string), "true", "a new game")
 	# The workshop : its four canvases ; each has its hint
 	S.enter(100, 100, 3, 2)
-	S.SPECIES | (list, k) do
-		list | (species, n) do
+	for(f = 0
+	 f < 4
+	 f = f + 1) do
+		Factions.starters(f) | (species, n) do
 			Test.equal(((S.hintOf(species).size() > 10): string), "true", "a hint")
 		end
 	end

@@ -29,11 +29,10 @@ Faction = import "wd:Levels/faction"
 Gallery = import "wd:Data/Ui/gallery"
 Audio = import "bind:game.audio"
 Roles = import "wd:Data/Roster/roles"
+Factions = import "wd:Data/Roster/factions"
 Save = import "bind:game.save"
 
-# First stages that evolve, of about the same strength, by base faction (never the same type twice : no type is in two lists) ; a land of a
-# pack : those of the faction it is like (Land.like)
-SPECIES = Roles.STARTERS
+# The first stages a canvas gives (Factions.starters : of the faction the land is like, Land.like ; its own file's, else the roster's)
 # A new page of the Carnet (the Tomes, Levels/tome.miniska) : the trainer comes with its team, its brush, its Carnet and what it learned ;
 # the masters have nothing more to teach, the team is never taken back (no chromis lent), the canvas wakes one more at the zone's level
 crossed = function() : bool do
@@ -82,18 +81,9 @@ LentLevel = 6
 Wild = Roles.FirstWild
 WildLevel = 2
 
-# What a canvas lets guess
-HINTED = Roles.HINTED
-HINTS = Roles.HINTS
-
+# What a canvas lets guess (a faction's own lines first : Data/Roster/factions.miniska)
 hintOf = function(species: int) : string do
-	text = ""
-	HINTED | (id, k) do
-		if id == species
-			text = HINTS[k]
-		end
-	end
-	return text
+	return Factions.hint(species)
 end
 
 # The canvases : one a faction ; none (the sandbox) : one a base faction in play, in their order
@@ -135,7 +125,7 @@ taught = function(k: int) : bool do
 end
 
 speciesOf = function(faction: int, doorX: int, doorY: int) : int do
-	list = SPECIES[likeOf(faction)]
+	list = Factions.starters(likeOf(faction))
 	return list[((doorX * (31 + faction * 58) + doorY * (17 + faction * 74)) / (3 + faction * 2)) % list.size()]
 end
 

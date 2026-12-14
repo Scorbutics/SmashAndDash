@@ -19,12 +19,12 @@ Envoys = import "wd:Levels/envoys"
 Notes = import "wd:Levels/notes"
 Audio = import "bind:game.audio"
 Roles = import "wd:Data/Roster/roles"
+Factions = import "wd:Data/Roster/factions"
 
 # The themes (a land of a pack : those of the base faction it borrows from, Land.like) ; their rival : Land.rival
 NAMES = Lands.NAMES
 CREEDS = Lands.CREEDS
-# Who fights for them : by strength
-CHAMPIONS = Roles.FACTION_CHAMPIONS
+# Who fights for them : by strength (Factions.champions : its own file's, else the roster's)
 RANKS = ["Inconnu", "Ami", "Compagnon", "Gardien"]
 # The reputation of each rank
 STEPS = [0, 3, 8, 15]
@@ -142,7 +142,14 @@ champion = function(faction: int, rank: int) : int do
 	if k > 2
 		k = 2
 	end
-	return CHAMPIONS[Land.like(faction)][k]
+	list = Factions.champions(Land.like(faction))
+	if list.size() == 0
+		return -1
+	end
+	if k >= list.size()
+		k = list.size() - 1
+	end
+	return list[k]
 end
 
 # The task is done (it takes what it asks, it fights) : true

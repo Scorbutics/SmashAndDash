@@ -4,6 +4,8 @@
 - every species a role names has its data (Data/Monsters/<id>.ini), in the base or a pack laid over it ;
 - the guardians of the lairs live out of the water (a lair is on dry ground : the rule of WorldState::waterOnly, its first type
   Eau and not "lives=both") ;
+- every species a faction's file names (Data/World/factions/<key>.ini : starters=, champions=, hint=<id> ... ; Data/Roster/factions.miniska)
+  has its data, in the layers or in the pack of that file ;
 - the tables that go together have the same length (the hints and the starters hinted, the pages of the Carnet and their names,
   their keys), each table of the lairs at most 16 (worldgen LairPicks : picked exactly).
 
@@ -130,9 +132,29 @@ def logic():
     return found
 
 
+def factions(layers):
+    """The species the files of the factions name (the base's, the packs that come with the game, the layers) have their data."""
+    import glob
+    errors = []
+    roots = list(dict.fromkeys(layers + sorted(glob.glob(os.path.join(ROOT, "packs", "*")))))
+    for root in roots:
+        for path in sorted(glob.glob(os.path.join(root, "Data/World/factions/*.ini"))):
+            for number, line in enumerate(open(path, encoding="utf-8"), 1):
+                key, _, value = line.strip().partition("=")
+                if key not in ("starters", "champions", "hint"):
+                    continue
+                ids = re.findall(r"\d+", value) if key != "hint" else re.findall(r"^\s*(\d+)\b", value)
+                if key == "hint" and not ids:
+                    errors.append(f"{os.path.relpath(path, ROOT)}:{number} : a hint begins with its species")
+                for id_ in ids:
+                    if monster(int(id_), layers + [root]) is None:
+                        errors.append(f"{os.path.relpath(path, ROOT)}:{number} : {key} names the species {id_}, which has no data")
+    return errors
+
+
 def main():
     layers = [ROOT] + [os.path.abspath(p) for p in sys.argv[1:]]
-    errors = check(layers) + logic()
+    errors = check(layers) + factions(layers) + logic()
     for e in errors:
         print(e)
     print(f"roles : {'ok' if not errors else str(len(errors)) + ' wrong'} ({', '.join(os.path.relpath(l, ROOT) for l in layers)})")
