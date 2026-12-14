@@ -19,6 +19,8 @@ ALLOWED = {
     "external/ska/external/skalang/bytecode/checker/src/main.cpp",
     # The bytecode written and read again per script (not used by the game : both ways in files)
     "external/ska/external/skalang/bytecode/serializer/src/Serializer/BytecodeSerializationStrategy.cpp",
+    # The command line of the process, to start it again in a save (Linux's /proc/self/cmdline : not a file of the game)
+    "src/src/Game/Gameplay/Data/Restart.cpp",
 }
 WORD = re.compile(r"\bifstream\b")
 
