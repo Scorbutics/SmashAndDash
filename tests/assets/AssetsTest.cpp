@@ -213,6 +213,23 @@ TEST_CASE("[Assets] the packs : one that replaces cuts the merged files and fold
 	CHECK(ska::Assets::read("Data/base.txt") == std::optional<std::string>{ "only in the base" });
 }
 
+TEST_CASE("[Assets] the packs : one there for some folders only answers for what is under them, nothing else") {
+	const auto layered = Layered{};
+	ska::Assets::merge({ "Data/list.txt" });
+	ska::Assets::layer({ { "packs/one", false, { "Data/Monsters" } }, { "packs/two", false } });
+	CHECK(ska::Assets::read("Data/Monsters/1001.ini") == std::optional<std::string>{ "[Description]" });
+	CHECK(ska::Assets::resolve("./Data/Monsters/1001.ini") == "packs/one/Data/Monsters/1001.ini");
+	CHECK(ska::Assets::list("Data/Monsters") == std::vector<std::string>{ "1001.ini" });
+	// (Its other files are not there : not read, not listed, not merged)
+	CHECK_FALSE(ska::Assets::exists("Data/new.txt"));
+	CHECK(ska::Assets::read("Data/a.ini") == std::optional<std::string>{ "two" });
+	CHECK(ska::Assets::readAll("Data/list.txt") == std::vector<std::string>{ "b\n", "2\n" });
+	CHECK(ska::Assets::list("Data") == std::vector<std::string>{ "a.ini", "base.txt", "list.txt" });
+	// (A folder whose name starts as one of its folders is not one of them)
+	ska::Assets::layer({ { "packs/one", false, { "Data/Mon" } } });
+	CHECK_FALSE(ska::Assets::exists("Data/Monsters/1001.ini"));
+}
+
 TEST_CASE("[Assets] the packs : an absolute path out of the game is the file itself") {
 	const auto layered = Layered{};
 	ska::Assets::layer(Over({ "packs/one" }));
@@ -221,6 +238,60 @@ TEST_CASE("[Assets] the packs : an absolute path out of the game is the file its
 	CHECK(ska::Assets::resolve(absolute) == absolute);
 	CHECK(ska::Assets::read(absolute) == std::optional<std::string>{ "elsewhere" });
 	std::filesystem::remove(absolute);
+}
+
+TEST_CASE("[Packs] a land pack apart of the world : still laid for its chromis, its species and skills, nothing else") {
+	const auto before = std::filesystem::current_path();
+	const auto folder = std::filesystem::temp_directory_path() / "sad_assets_apart";
+	std::filesystem::remove_all(folder);
+	const auto write = [&folder](const std::string& path, const std::string& text) {
+		std::filesystem::create_directories((folder / path).parent_path());
+		std::ofstream{ folder / path } << text;
+	};
+	write("Data/Packs/base.ini", "[Pack]\nid=base\nspecies=2001-2999\n");
+	write("Data/Packs/merge.txt", "Data/World/spawns.txt\n");
+	write("Data/Monsters/2001.ini", "base");
+	write("Data/Skills/charge.ini", "base");
+	write("Data/World/spawns.txt", "meadow 2001\n");
+	write("Sprites/Charsets/1001.png", "base");
+	write("packs/land/pack.ini", "[Pack]\nid=land\nspecies=3001-3010\nsprites=900-909\n");
+	write("packs/land/Data/World/lands/land.miniska", "KEY = \"land\"");
+	write("packs/land/Data/World/spawns.txt", "meadow_land 3001\n");
+	write("packs/land/Data/Monsters/3001.ini", "its own");
+	write("packs/land/Data/Monsters/2001.ini", "its look of a base species");
+	write("packs/land/Sprites/Charsets/3001.png", "its own");
+	write("packs/land/Sprites/Charsets/3001_sketch.png", "its sketch");
+	write("packs/land/Sprites/Charsets/1001.png", "its boat");
+	write("packs/land/Sounds/Cries/3001.ogg", "its cry");
+	write("packs/land/Data/Skills/sap.ini", "its skill");
+	write("packs/land/Data/Skills/charge.ini", "its charge");
+	write("packs/land/Sprites/Fight/900.png", "its picture");
+	std::filesystem::current_path(folder);
+	setenv("SAD_PACKS", "packs/land", 1);
+	auto errors = std::vector<std::string>{};
+	packs::Use(errors);
+	CHECK(errors.empty());
+	CHECK(ska::Assets::read("Data/Monsters/2001.ini") == std::optional<std::string>{ "its look of a base species" });
+	packs::UseWorld({ "land" }, errors);
+	CHECK(errors.empty());
+	// (Its chromis : known)
+	CHECK(ska::Assets::read("Data/Monsters/3001.ini") == std::optional<std::string>{ "its own" });
+	CHECK(ska::Assets::read("Sprites/Charsets/3001_sketch.png") == std::optional<std::string>{ "its sketch" });
+	CHECK(ska::Assets::read("Sounds/Cries/3001.ogg") == std::optional<std::string>{ "its cry" });
+	CHECK(ska::Assets::read("Data/Skills/sap.ini") == std::optional<std::string>{ "its skill" });
+	CHECK(ska::Assets::read("Sprites/Fight/900.png") == std::optional<std::string>{ "its picture" });
+	// (Its place and its looks of the base : not there)
+	CHECK_FALSE(ska::Assets::exists("Data/World/lands/land.miniska"));
+	CHECK(ska::Assets::read("Data/World/spawns.txt") == std::optional<std::string>{ "meadow 2001\n" });
+	CHECK(ska::Assets::read("Data/Monsters/2001.ini") == std::optional<std::string>{ "base" });
+	CHECK(ska::Assets::read("Data/Skills/charge.ini") == std::optional<std::string>{ "base" });
+	CHECK(ska::Assets::read("Sprites/Charsets/1001.png") == std::optional<std::string>{ "base" });
+	unsetenv("SAD_PACKS");
+	ska::Assets::filter(nullptr);
+	ska::Assets::layer({});
+	ska::Assets::merge({});
+	std::filesystem::current_path(before);
+	std::filesystem::remove_all(folder);
 }
 
 TEST_CASE("[Packs] chosen by SAD_PACKS, else by packs.txt ; none : the base alone") {

@@ -256,8 +256,62 @@ namespace {
 		return keys;
 	}
 
-	// These packs (the base first) laid over the files, the lists they add to and the words of their lexicons with them
-	void Lay(const std::vector<packs::Pack>& played) {
+	bool In(const std::vector<packs::Range>& ranges, const int id) {
+		return std::any_of(ranges.begin(), ranges.end(), [id](const packs::Range& range) { return id >= range.first && id <= range.last; });
+	}
+
+	// (A name "<id>.<ext>" or "<id>_<more>" : the id it starts with, -1 : none)
+	int IdOf(const std::string& name) {
+		auto end = std::size_t{ 0 };
+		while (end < name.size() && name[end] >= '0' && name[end] <= '9') {
+			end++;
+		}
+		if (end == 0 || end > 9 || end == name.size() || (name[end] != '.' && name[end] != '_')) {
+			return -1;
+		}
+		return std::stoi(name.substr(0, end));
+	}
+
+	// (A list of names, not laid yet : the folder of a pack itself)
+	std::vector<std::string> Names(const std::string& root, const std::string& folder) {
+		return ska::Assets::list(root + "/" + folder);
+	}
+
+	// What a chromis of a pack is made of, as the files of the game : its species (in its ids), their pictures, their cries, their pages
+	// of the Carnet ; the skills it adds and their pictures (in its ids). What a pack apart of the world still lays (Lay)
+	std::vector<std::string> Content(const packs::Pack& pack) {
+		auto files = std::vector<std::string>{};
+		auto species = std::vector<int>{};
+		for (const auto& name : Names(pack.root, "Data/Monsters")) {
+			if (const auto id = IdOf(name); id >= 0 && In(pack.species, id) && name == std::to_string(id) + ".ini") {
+				species.push_back(id);
+				files.push_back("Data/Monsters/" + name);
+			}
+		}
+		for (const auto* folder : { "Sprites/Charsets", "Sounds/Cries", "Menu/carnet" }) {
+			for (const auto& name : Names(pack.root, folder)) {
+				if (const auto id = IdOf(name); id >= 0 && std::find(species.begin(), species.end(), id) != species.end()) {
+					files.push_back(std::string{ folder } + "/" + name);
+				}
+			}
+		}
+		// (Its skills : the keys the base has not ; their pictures, in its ids)
+		for (const auto& name : Names(pack.root, "Data/Skills")) {
+			if (!ska::Assets::exists("Data/Skills/" + name)) {
+				files.push_back("Data/Skills/" + name);
+			}
+		}
+		for (const auto& name : Names(pack.root, "Sprites/Fight")) {
+			if (const auto id = IdOf(name); id >= 0 && In(pack.sprites, id)) {
+				files.push_back("Sprites/Fight/" + name);
+			}
+		}
+		return files;
+	}
+
+	// These packs (the base first) laid over the files, the lists they add to and the words of their lexicons with them ; those "aside"
+	// (packs installed, apart of the world played) for what their chromis are made of only (Content), in their place among the others
+	void Lay(const std::vector<packs::Pack>& played, const std::vector<packs::Pack>& aside = {}) {
 		ska::Assets::filter(nullptr);
 		ska::Assets::layer({});
 		auto merged = std::vector<std::string>{};
@@ -269,8 +323,21 @@ namespace {
 			}
 		}
 		auto layers = std::vector<ska::Assets::Layer>{};
-		for (auto k = std::size_t{ 1 }; k < played.size(); k++) {
-			layers.push_back({ played[k].root, played[k].exclusive });
+		const auto& order = All().empty() ? played : All();
+		for (auto k = std::size_t{ 1 }; k < order.size(); k++) {
+			const auto& pack = order[k];
+			const auto has = [&pack](const std::vector<packs::Pack>& in) {
+				return std::any_of(in.begin(), in.end(), [&pack](const packs::Pack& p) { return p.id == pack.id; });
+			};
+			if (has(played)) {
+				layers.push_back({ pack.root, pack.exclusive });
+			} else if (has(aside)) {
+				// (Nothing is laid yet : its own files as given, the base's)
+				auto only = Content(pack);
+				if (!only.empty()) {
+					layers.push_back({ pack.root, false, std::move(only) });
+				}
+			}
 		}
 		ska::Assets::layer(std::move(layers));
 		ska::Assets::merge(std::move(merged));
@@ -327,21 +394,25 @@ void packs::UseWorld(const std::vector<std::string>& apart, std::vector<std::str
 		return;
 	}
 	auto played = std::vector<Pack>{ All().front() };
+	auto aside = std::vector<Pack>{};
 	for (auto k = std::size_t{ 1 }; k < All().size(); k++) {
 		const auto& pack = All()[k];
 		if (std::find(apart.begin(), apart.end(), pack.id) != apart.end()) {
+			aside.push_back(pack);
 			continue;
 		}
 		// (One that reuses a pack apart : apart too)
 		const auto unmet = Unmet(played, pack);
 		if (!unmet.empty()) {
 			errors.push_back("the pack " + pack.root + " is left out of this world : it needs the pack " + unmet.front() + " under it");
+			aside.push_back(pack);
 			continue;
 		}
 		played.push_back(pack);
 	}
 	AwayIds() = apart;
-	Lay(played);
+	// (Its chromis are still known : those of a page crossed from a world it was in, the Tomes)
+	Lay(played, aside);
 }
 
 const std::vector<std::string>& packs::Away() {

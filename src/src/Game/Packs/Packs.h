@@ -81,7 +81,9 @@ namespace packs {
 	// in it) : not laid while it is played, as left out ("-<land>") ; a land pack installed after the world was made waits for the next one
 	std::vector<std::string> Apart(const std::vector<Pack>& installed, const std::string& recorded);
 	// The packs laid over the files again, those installed but "apart" (none : all) : before the world of a save is generated or played,
-	// no thread reading ; the lands are then gathered again (World/Hooks/ScriptHooks UseLandOrder). Its errors as Use's
+	// no thread reading ; the lands are then gathered again (World/Hooks/ScriptHooks UseLandOrder). A pack apart is still laid for what
+	// its chromis are made of (its species and their pictures, cries, pages of the Carnet ; its skills and their pictures) : a chromis
+	// that crossed a page from a world it was in keeps them (the Tomes), nothing of it is placed nor met. Its errors as Use's
 	void UseWorld(const std::vector<std::string>& apart, std::vector<std::string>& errors);
 	// The land packs apart in the world played (UseWorld)
 	const std::vector<std::string>& Away();
