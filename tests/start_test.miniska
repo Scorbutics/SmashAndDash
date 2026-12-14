@@ -12,8 +12,15 @@ Roles = import "wd:Data/Roster/roles"
 Factions = import "wd:Data/Roster/factions"
 
 run = function(args: string[]) do
-	# What the canvases hide : never a first starter, another world another draw
+	# What the canvases hide : the starters of their faction (its file's, else the roster's), never a first starter, another world
+	# another draw
 	seen = [:]: int
+	listed = 0
+	for(f = 0
+	 f < 4
+	 f = f + 1) do
+		listed = listed + Factions.starters(f).size()
+	end
 	for(k = 0
 	 k < 200
 	 k = k + 1) do
@@ -21,11 +28,11 @@ run = function(args: string[]) do
 		 f < 4
 		 f = f + 1) do
 			species = S.speciesOf(f, 10000 + k * 37, 9900 + k * 11)
-			Test.equal(((Roles.HINTED.contains(species) && !Roles.STARTER_LINES.contains(species)): string), "true", "a species of the lists, never a starter of the games")
+			Test.equal(((Factions.starters(f).contains(species) && !Roles.STARTER_LINES.contains(species)): string), "true", "a species of the lists, never a starter of the games")
 			seen[(f: string) + " " + (species: string)] = 1
 		end
 	end
-	Test.equal((seen.size(): string), (Roles.HINTED.size(): string), "every species of the lists is drawn somewhere")
+	Test.equal((seen.size(): string), (listed: string), "every species of the lists is drawn somewhere")
 	# An old save : a team, no start
 	Test.equal((S.going(): string), "false", "an old save")
 	S.visited()
