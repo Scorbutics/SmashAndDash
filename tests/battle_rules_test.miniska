@@ -26,6 +26,12 @@ run = function(args: string[]) do
 	Test.equal((Rules.effectiveness("grass", "fire", "none"): string), "50", "grass on fire : not very effective")
 	Test.equal((Rules.effectiveness("electric", "ground", "none"): string), "50", "electric on ground : resisted, not stopped")
 	Test.equal((Rules.effectiveness("ground", "flying", "none"): string), "0", "the earth on the wind : the only immunity")
+	# The forged and the hidden : the metal of the Forges against the stone, molten by the fire ; the night shown by the light
+	Test.equal((Rules.effectiveness("steel", "rock", "none"): string), "200", "metal on stone : super effective")
+	Test.equal((Rules.effectiveness("fire", "steel", "fire"): string), "100", "fire on a crucible : the metal melts, the fire holds")
+	Test.equal((Rules.effectiveness("plain", "steel", "dark"): string), "50", "ink on a lock : resisted")
+	Test.equal((Rules.effectiveness("light", "steel", "dark"): string), "200", "light on a lock : what it hides shown")
+	Test.equal((Rules.effectiveness("dark", "ghost", "fire"): string), "200", "night on an apron of the sunken forge")
 	Test.equal((Rules.effectiveness("plain", "light", "plain"): string), "100", "the ink covers the light, the ink holds against itself")
 	Test.equal((Rules.effectiveness("mind", "plain", "none"): string), "200", "the spirit moves the ink : the painter's cycle")
 	Test.equal((Rules.effectiveness("fire", "dragon", "none"): string), "100", "no relation : normal")

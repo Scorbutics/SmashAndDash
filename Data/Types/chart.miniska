@@ -45,3 +45,18 @@ relation("plain", ["plain"], 50)
 relation("light", ["light"], 50)
 relation("ghost", ["ghost"], 50)
 relation("mind", ["mind"], 50)
+
+# The forged and the hidden (the types of the Forges, a land's chromis) : the metal breaks the ice and the stone and holds against them
+# and the ink ; the fire melts it, the fist bends it, the earth buries it. The night swallows the spirit and the shadow ; the fist,
+# the swarm and the light find what it hides
+relation("steel", ["ice", "rock"], 200)
+relation("plain", ["steel"], 50)
+relation("ice", ["steel"], 50)
+relation("rock", ["steel"], 50)
+relation("fire", ["steel"], 200)
+relation("fight", ["steel"], 200)
+relation("ground", ["steel"], 200)
+relation("dark", ["mind", "ghost"], 200)
+relation("fight", ["dark"], 200)
+relation("bug", ["dark"], 200)
+relation("light", ["dark"], 200)
