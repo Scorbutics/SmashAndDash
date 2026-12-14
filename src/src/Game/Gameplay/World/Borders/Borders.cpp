@@ -1804,6 +1804,8 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 		addRingIslands(world);
 	}
 	auto why = std::vector<std::string>{};
+	auto hard = m_plan.cut > 0 || !refuse.empty() || m_plan.isles.size() != Layout().isles.size();
+	auto lacking = std::max(0, Layout().valleyLand - m_plan.valleyLand);
 	if (m_plan.cut > 0) {
 		why.push_back(std::to_string(m_plan.cut) + " village(s) on the paper");
 	}
@@ -1815,18 +1817,22 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 		const auto share = m_plan.land[static_cast<std::size_t>(land)];
 		if (share < WantedShare(static_cast<int>(land))) {
 			why.push_back("land " + std::to_string(static_cast<int>(land)) + " is " + std::to_string(share) + " % land");
+			lacking += WantedShare(static_cast<int>(land)) - share;
 		}
 		if (m_plan.villages[static_cast<std::size_t>(land)] == 0) {
 			why.push_back("land " + std::to_string(static_cast<int>(land)) + " has no village");
+			hard = true;
 		}
 	}
 	for (const auto& isle : m_plan.isles) {
 		const auto l = static_cast<std::size_t>(isle.land);
 		if (m_plan.land[l] < WantedShare(static_cast<int>(isle.land))) {
 			why.push_back("island " + std::to_string(static_cast<int>(isle.land)) + " is " + std::to_string(m_plan.land[l]) + " % land");
+			lacking += WantedShare(static_cast<int>(isle.land)) - m_plan.land[l];
 		}
 		if (m_plan.villages[l] == 0) {
 			why.push_back("island " + std::to_string(static_cast<int>(isle.land)) + " has no village");
+			hard = true;
 		}
 	}
 	if (m_plan.isles.size() != Layout().isles.size()) {
@@ -1838,9 +1844,10 @@ void borders::Borders::place(worldgen::Infinite& world, const bool crossings) {
 	for (const auto& w : why) {
 		m_plan.refused += (m_plan.refused.empty() ? "" : " ; ") + w;
 	}
+	m_plan.lacking = hard ? 0 : lacking;
 }
 
-borders::Borders::Borders(worldgen::Infinite& world, const std::optional<worldgen::Cell2> village) : m_seed(world.seed()) {
+borders::Borders::Borders(worldgen::Infinite& world, const std::optional<worldgen::Cell2> village, const bool lacking) : m_seed(world.seed()) {
 	m_plan.village = village ? *village : world.start();
 	const auto* v = world.village(m_plan.village.first, m_plan.village.second);
 	m_plan.start = v != nullptr ? v->v.center : Block{ worldgen::Center, worldgen::Center };
@@ -1852,16 +1859,16 @@ borders::Borders::Borders(worldgen::Infinite& world, const std::optional<worldge
 	const auto begin = std::chrono::steady_clock::now();
 	choose(world);
 	const auto chosen = std::chrono::steady_clock::now();
-	// (Refused already : its crossings are not looked for)
-	auto shaped = m_plan.cut == 0 && m_plan.valleyLand >= Layout().valleyLand;
+	// (Refused already : its crossings are not looked for ; a lack of land alone, "lacking" : they are)
+	auto shaped = m_plan.cut == 0 && (lacking || m_plan.valleyLand >= Layout().valleyLand);
 	for (auto k = 0; k < RingCount(); k++) {
 		const auto land = Around(k);
 		const auto l = static_cast<std::size_t>(land);
-		shaped = shaped && m_plan.villages[l] > 0 && m_plan.land[l] >= WantedShare(static_cast<int>(land));
+		shaped = shaped && m_plan.villages[l] > 0 && (lacking || m_plan.land[l] >= WantedShare(static_cast<int>(land)));
 	}
 	for (const auto& isle : m_plan.isles) {
 		const auto l = static_cast<std::size_t>(isle.land);
-		shaped = shaped && m_plan.villages[l] > 0 && m_plan.land[l] >= WantedShare(static_cast<int>(isle.land));
+		shaped = shaped && m_plan.villages[l] > 0 && (lacking || m_plan.land[l] >= WantedShare(static_cast<int>(isle.land)));
 	}
 	shaped = shaped && m_plan.isles.size() == Layout().isles.size();
 	place(world, shaped);
@@ -2246,12 +2253,11 @@ bool borders::Borders::growRings(worldgen::Infinite& world, const std::function<
 	return true;
 }
 
-std::vector<worldgen::Cell2> borders::StartCandidates(worldgen::Infinite& world, const int count) {
+std::vector<worldgen::Cell2> borders::StartCandidates(worldgen::Infinite& world, const int count, const int search) {
 	const auto first = world.start();
 	auto found = std::vector<std::pair<long long, worldgen::Cell2>>{};
-	constexpr auto Search = 6;
-	for (auto j = first.second - Search; j <= first.second + Search; j++) {
-		for (auto i = first.first - Search; i <= first.first + Search; i++) {
+	for (auto j = first.second - search; j <= first.second + search; j++) {
+		for (auto i = first.first - search; i <= first.first + search; i++) {
 			const auto site = world.site(i, j);
 			if (!site || worldgen::Cell2{ i, j } == first) {
 				continue;
@@ -2280,9 +2286,30 @@ void borders::SetRingKeep(RingKeep keep) {
 }
 
 std::optional<borders::Plan> borders::Fit(worldgen::Infinite& world) {
-	const auto candidates = StartCandidates(world, Tries);
+	// (The first Tries as they always were : a world kept by them the same ; then villages farther away, when none of them fits)
+	auto candidates = StartCandidates(world, Tries, 6);
+	for (const auto& far : StartCandidates(world, Tries + FarTries, FarSearch)) {
+		if (static_cast<int>(candidates.size()) >= Tries + FarTries) {
+			break;
+		}
+		if (std::find(candidates.begin(), candidates.end(), far) == candidates.end()) {
+			candidates.push_back(far);
+		}
+	}
 	const auto scope = FitScope{};
 	world.keepRoadCosts(true);
+	// (Its Etudes inside a land, once, away from the villages it was fitted around)
+	const auto kept = [&world](Borders& edges, const int n) {
+		edges.addIslands(world);
+		auto plan = edges.plan();
+		plan.moved = n;
+		plan.refused.clear();
+		world.keepRoadCosts(false);
+		return plan;
+	};
+	// (The starts refused for a lack of land alone, by how much : when none has all its land, the one that lacks the least whose crossings
+	// and places are good is kept, a world never without its lands)
+	auto lacking = std::vector<std::pair<int, int>>{};
 	for (auto n = 0u; n < candidates.size(); n++) {
 		// (The first village is larger : the one tried is the first one)
 		world.setStart(candidates[n]);
@@ -2293,12 +2320,21 @@ std::optional<borders::Plan> borders::Fit(worldgen::Infinite& world) {
 			plan.refused = Checked()(plan, world);
 		}
 		if (plan.refused.empty()) {
-			// (Its Etudes inside a land, once, away from the villages it was fitted around)
-			edges.addIslands(world);
-			plan = edges.plan();
-			plan.moved = static_cast<int>(n);
-			world.keepRoadCosts(false);
-			return plan;
+			return kept(edges, static_cast<int>(n));
+		}
+		if (plan.lacking > 0) {
+			lacking.emplace_back(plan.lacking, static_cast<int>(n));
+		}
+	}
+	std::sort(lacking.begin(), lacking.end());
+	for (const auto& [by, n] : lacking) {
+		const auto village = candidates[static_cast<std::size_t>(n)];
+		world.setStart(village);
+		auto edges = Borders{ world, village, true };
+		const auto& plan = edges.plan();
+		// (Its crossings, its stones placed : refused for nothing but its land)
+		if (plan.lacking > 0 && (!Checked() || Checked()(plan, world).empty())) {
+			return kept(edges, n);
 		}
 	}
 	world.keepRoadCosts(false);

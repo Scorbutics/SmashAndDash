@@ -123,14 +123,17 @@ namespace borders {
 		int cut = 0;
 		// How long it took (ms) : the shape chosen, the crossings placed
 		long long chooseMs = 0, placeMs = 0;
-		// The world is good to play (else : why)
+		// The world is good to play (else : why) ; refused for a lack of land alone (the valley, a land, an island too much water : its
+		// crossings, villages and islands good), by how many percents in all (0 : a harder reason, or none)
 		std::string refused;
+		int lacking = 0;
 	};
 
 	class Borders {
 	public:
-		// The borders of a world : "start" (a village cell), else the first village of the generator ; Fit moves it
-		Borders(worldgen::Infinite& world, std::optional<worldgen::Cell2> village = std::nullopt);
+		// The borders of a world : "start" (a village cell), else the first village of the generator ; Fit moves it ("lacking" : its crossings
+		// placed even when its lands lack land, Fit's last resort)
+		Borders(worldgen::Infinite& world, std::optional<worldgen::Cell2> village = std::nullopt, bool lacking = false);
 		// Those of a plan made before (Load)
 		Borders(Plan plan, std::int64_t seed);
 
@@ -303,6 +306,8 @@ namespace borders {
 	// first one : a world given by its seed keeps its seed, its start moves (world.setStart ; std::nullopt : none of the Tries, the
 	// start as it was)
 	constexpr int Tries = 14;
+	// (Then, none of them fitting : villages farther from the first one, within FarSearch cells)
+	constexpr int FarTries = 30, FarSearch = 14;
 	std::optional<Plan> Fit(worldgen::Infinite& world);
 	// What a plan must give besides good borders (the places of the lands : dungeon::Places, set by dungeon::UsePlacesCheck) : why it is
 	// refused, empty : it is kept ; none set : every plan with good borders
@@ -324,5 +329,5 @@ namespace borders {
 	constexpr const char* File = "borders.txt";
 	std::optional<Plan> LoadOrFit(const std::string& folder, worldgen::Infinite& world);
 	// The villages a start may be moved to, the first village first
-	std::vector<worldgen::Cell2> StartCandidates(worldgen::Infinite& world, int count);
+	std::vector<worldgen::Cell2> StartCandidates(worldgen::Infinite& world, int count, int search = 6);
 }
