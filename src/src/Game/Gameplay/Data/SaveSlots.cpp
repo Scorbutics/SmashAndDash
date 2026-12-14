@@ -15,8 +15,10 @@
 #include "Base/IO/Assets.h"
 #include "Game/Gameplay/World/Generation/Files.h"
 #include "Game/Gameplay/World/Generation/Climate.h"
+#include "Game/Gameplay/World/Generation/Biomes.h"
 #include "Game/Gameplay/World/Hooks/ScriptHooks.h"
 #include "LandNames.h"
+#include "Tomes.h"
 #include "../World/Chunks/ChunkGrid.h"
 #include "../World/MapNames.h"
 
@@ -128,7 +130,9 @@ void SaveSlots::Create(const std::string& name, std::int64_t seed) {
 	auto reader = ska::IniReader{ Trainer(name) };
 	reader.set("World generate", true);
 	reader.set("World seed", static_cast<long long>(seed));
-	reader.set("World packs", packs::Record(packs::InPlay(), ""));
+	// (Its packs : those installed, of the lands only those its seed picks, in secret : the Tomes)
+	const auto picked = packs::Pick(packs::Installed(), seed, worldgen::LandsPerWorld());
+	reader.set("World packs", packs::Chosen(packs::Installed(), picked));
 	reader.save(Trainer(name));
 	SLOG_STATIC(ska::LogLevel::Info, SaveSlotsLog) << "Savegame : new game " << name << " (world of seed " << seed << ")";
 }
@@ -175,10 +179,53 @@ std::vector<std::string> SaveSlots::MissingPacks(const std::string& name) {
 	return packs::Missing(reader.exists("World packs") ? reader.get<std::string>("World packs") : std::string{}, packs::InPlay());
 }
 
+bool SaveSlots::TurnIfAsked(const std::string& name) {
+	if (!tomes::Asked(name)) {
+		return false;
+	}
+	auto next = tomes::Next{};
+	next.seed = NewSeed();
+	// (The worlds before : the one left first)
+	auto recent = tomes::Played(name);
+	{
+		const auto reader = ska::IniReader{ Trainer(name) };
+		auto ids = std::vector<std::string>{};
+		auto in = std::istringstream{ reader.exists("World packs") ? reader.get<std::string>("World packs") : std::string{} };
+		for (auto id = std::string{}; std::getline(in, id, ',');) {
+			ids.push_back(id);
+		}
+		recent.insert(recent.begin(), ids);
+	}
+	const auto picked = packs::Pick(packs::Installed(), next.seed, worldgen::LandsPerWorld(), recent);
+	next.packs = packs::Chosen(packs::Installed(), picked);
+	auto error = std::string{};
+	if (!tomes::Turn(name, next, error)) {
+		SLOG_STATIC(ska::LogLevel::Error, SaveSlotsLog) << "Savegame : the page of " << name << " cannot be turned : " << error;
+		return false;
+	}
+	SLOG_STATIC(ska::LogLevel::Info, SaveSlotsLog) << "Savegame : " << name << " : the page turned, Tome " << tomes::Number(name) << " (world of seed " << next.seed << ", packs " << next.packs << ")";
+	return true;
+}
+
 void SaveSlots::UseLands(const std::string& name) {
+	TurnIfAsked(name);
 	auto keys = std::vector<std::string>{};
 	if (Exists(name)) {
 		auto reader = ska::IniReader{ Trainer(name) };
+		// The packs of its world laid, the land packs it was not made with apart (packs::Apart : a land pack installed since waits for the
+		// next world), its biomes read again
+		const auto apart = packs::Apart(packs::Installed(), reader.exists("World packs") ? reader.get<std::string>("World packs") : std::string{});
+		if (apart != packs::Away()) {
+			auto errors = std::vector<std::string>{};
+			packs::UseWorld(apart, errors);
+			worldgen::UseBiomes("./Data/World/biomes.ini");
+			for (const auto& id : apart) {
+				SLOG_STATIC(ska::LogLevel::Info, SaveSlotsLog) << "Savegame : " << name << " : the pack " << id << " is not of its world";
+			}
+			for (const auto& error : errors) {
+				SLOG_STATIC(ska::LogLevel::Error, SaveSlotsLog) << "Savegame : " << name << " : " << error;
+			}
+		}
 		auto words = std::istringstream{ reader.exists("World lands") ? reader.get<std::string>("World lands") : std::string{} };
 		for (auto key = std::string{}; words >> key;) {
 			keys.push_back(key);

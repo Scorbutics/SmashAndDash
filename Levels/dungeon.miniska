@@ -18,6 +18,7 @@ Season = import "wd:Levels/season"
 White = import "wd:Levels/white"
 Hints = import "wd:Levels/hints"
 Faction = import "wd:Levels/faction"
+Blessing = import "wd:Levels/blessing"
 Etude = import "wd:Levels/etude"
 Material = import "wd:Levels/material"
 Loot = import "wd:Levels/loot"
@@ -683,6 +684,8 @@ use = function(args: string[]) do
 				end
 				if faction != Tower
 					Faction.masterBeaten(faction)
+					# (Its Ancients bless a chromis of the team : the Tomes)
+					Blessing.offer(faction)
 					# (The masterpieces of all the lands done : the Pinceau des saisons, Levels/season.miniska)
 					Carnet.claim("chef_" + Land.key(faction))
 					all = true

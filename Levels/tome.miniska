@@ -1,0 +1,102 @@
+# The Tomes (SCRIPTING.md "The Tomes", src/src/Game/Gameplay/Data/Tomes.h) : once the last page of the Carnet is written (derniere_page :
+# Levels/white.miniska, the ending), the trainer may turn the page : this world stays in the Carnet as it is, the trainer goes on in a new
+# world, its lands picked in secret. Only the chromis chosen cross (Save.bondSlots), the others stay in this world's PC ; its zones start from
+# the level of those that cross (the median). From the menu of the trainer (Data/Ui/menu.miniska, the options), once the menu is closed.
+# Tome = import "wd:Levels/tome"
+GameDialog = import "bind:game.dialog"
+Party = import "bind:game.party"
+Carnet = import "bind:game.carnet"
+Save = import "bind:game.save"
+Engine = import "bind:ska.engine"
+
+Last = "derniere_page"
+
+# The page may be turned (the menu shows it)
+open = function() : bool do
+	return Carnet.claimed(Last)
+end
+
+# The middle level of these chromis of the team (the lower of the two middle ones)
+median = function(chosen: int[]) : int do
+	middle = 0
+	chosen | (index, k) do
+		level = Party.level(index)
+		below = 0
+		same = 0
+		chosen | (other, j) do
+			if Party.level(other) < level
+				below = below + 1
+			else if Party.level(other) == level
+				same = same + 1
+			end
+		end
+		if below <= (chosen.size() - 1) / 2 && below + same > (chosen.size() - 1) / 2
+			middle = level
+		end
+	end
+	return middle
+end
+
+# The chromis that cross, chosen one by one (none : the page stays)
+choose = function() : int[] do
+	chosen = []: int
+	slots = Save.bondSlots()
+	going = true
+	while going && chosen.size() < slots && chosen.size() < Party.size() do
+		names = []: string
+		indexes = []: int
+		for(i = 0
+		i < Party.size()
+		i = i + 1) do
+			if chosen.contains(i) == false
+				names = names + (Party.species(i) + ", niveau " + (Party.level(i): string))
+				indexes = indexes + i
+			end
+		end
+		if chosen.size() > 0
+			names = names + "Personne d'autre"
+		end
+		k = GameDialog.select("Qui part avec toi ? (encore " + ((slots - chosen.size()): string) + " place(s))", names)
+		if k < 0 || k >= indexes.size()
+			going = false
+		else
+			chosen = chosen + indexes[k]
+		end
+	end
+	return chosen
+end
+
+# The page turned : false, it was not (not yet, or the trainer thought again)
+offer = function() : bool do
+	if open() == false
+		GameDialog.message("La dernière page de ce monde n'est pas encore écrite.")
+		return false
+	end
+	if Engine.variable("toit") != 0
+		GameDialog.message("Pas pendant ce combat.")
+		return false
+	end
+	if Party.size() == 0
+		GameDialog.message("Personne ne pourrait partir avec toi.")
+		return false
+	end
+	if GameDialog.choice("Tourner la page ? Ce monde restera dans ton Carnet, tel quel ; tu repartiras sur une page blanche, dans un monde nouveau.") == false
+		return false
+	end
+	GameDialog.message("Seuls " + (Save.bondSlots(): string) + " de tes {creatures} peuvent passer la page avec toi. Les autres t'attendront ici, dans le PC de ce monde.")
+	chosen = choose()
+	if chosen.size() == 0
+		GameDialog.message("La page reste ouverte.")
+		return false
+	end
+	if GameDialog.choice("Partir maintenant ?") == false
+		GameDialog.message("La page reste ouverte.")
+		return false
+	end
+	GameDialog.message("Tu tournes la page. Les couleurs de ce monde sèchent derrière toi...")
+	return Save.turnPage(chosen, median(chosen))
+end
+
+run = function(args: string[]) do
+	offer()
+end

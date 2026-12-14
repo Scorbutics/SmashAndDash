@@ -1,0 +1,44 @@
+# The blessings of the factions (Levels/blessing.miniska) : the skill of each land's faction, offered to a chromis not blessed yet, one a
+# chromis. In the game : SCRIPTING.md "The Tomes"
+Test = import "bind:std.native.test"
+Party = import "bind:game.party"
+GameDialog = import "bind:game.dialog"
+Land = import "wd:Data/World/land"
+Blessing = import "wd:Levels/blessing"
+
+run = function(args: string[]) do
+	# (Each faction its skill, Data/World/factions/<key>.ini blessing= ; the valley none)
+	for(l = 0
+	 l < Land.count()
+	 l = l + 1) do
+		Test.check(Blessing.skillOf(l) != "", "the land " + Land.key(l) + " has a blessing")
+	end
+	Test.equal(Blessing.skillOf(Land.valley()), "", "the valley : none")
+	Test.equal(Blessing.skillOf(2), "deflagration", "the Forges : their fire")
+
+	Party.setSize(3)
+	Party.forgetBlessings()
+	GameDialog.forget()
+	GameDialog.choose(1)
+	Test.check(Blessing.offer(2), "offered : the second takes it")
+	Test.equal(Party.blessing(1), "forges", "blessed by the Forges")
+	Test.equal((Blessing.free().size(): string), "2", "the two others may take one")
+
+	# (Its index in the list of those not blessed : the third)
+	GameDialog.forget()
+	GameDialog.choose(1)
+	Test.check(Blessing.offer(0), "another land : another chromis")
+	Test.equal(Party.blessing(2), Land.key(0), "the third, blessed by the first land")
+
+	GameDialog.forget()
+	GameDialog.choose(1)
+	Test.check(Blessing.offer(1) == false, "Personne : it waits")
+
+	GameDialog.forget()
+	GameDialog.choose(0)
+	Test.check(Blessing.offer(1), "the last one")
+	Test.check(Blessing.offer(3) == false, "all blessed : nobody left")
+	Test.check(Blessing.offer(Land.valley()) == false, "the valley blesses nobody")
+	Party.forgetBlessings()
+	Party.setSize(1)
+end

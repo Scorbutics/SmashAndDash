@@ -29,6 +29,10 @@ WGameCore::WGameCore(CustomEntityManager& em, GameConfPtr&& gc):
 	// The title screen ; a save given by the environment (SAD_SAVE : the agent runs) is played at once (its world
 	// generated before, on the loading screen, when it is to generate)
 	const auto direct = EnvironmentSaveName();
+	// (Its page turned first, when a script asked for it : Data/Tomes.h)
+	if (!direct.empty()) {
+		SaveSlots::TurnIfAsked(direct);
+	}
 	// (A save played with packs not in play : played all the same, said once ; their lands blank where not written, their chromis set aside)
 	const auto missing = direct.empty() ? std::vector<std::string>{} : SaveSlots::MissingPacks(direct);
 	for (const auto& pack : missing) {

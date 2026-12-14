@@ -1,0 +1,58 @@
+# The blessings of the factions (SCRIPTING.md "The Tomes") : the masterpiece of a land done, its master offers the blessing of its Ancients to
+# a chromis of the team, one faction a chromis : its first bond call of each battle unleashes the skill of the faction (Data/World/factions/
+# <key>.ini blessing=, the faction the land is like). The deal is said at once : the blessing is this world's gift, left behind when the
+# page is turned (a mark of ink stays on the chromis). Called by Levels/dungeon.miniska.
+# Blessing = import "wd:Levels/blessing"
+GameDialog = import "bind:game.dialog"
+Party = import "bind:game.party"
+Land = import "wd:Data/World/land"
+
+# The skill of the blessing of a land ("" : none, or not a land with a faction)
+skillOf = function(land: int) : string do
+	if Land.isLand(land) == false
+		return ""
+	end
+	return Land.saidOf(land, "blessing")
+end
+
+# The chromis of the team that may take it (their indexes : not blessed yet)
+free = function() : int[] do
+	found = []: int
+	for(i = 0
+	 i < Party.size()
+	 i = i + 1) do
+		if Party.blessing(i) == ""
+			found = found + i
+		end
+	end
+	return found
+end
+
+# Offered once its masterpiece is done : true when a chromis took it
+offer = function(land: int) : bool do
+	skill = skillOf(land)
+	if skill == ""
+		return false
+	end
+	who = free()
+	if who.size() == 0
+		GameDialog.message("Les Anciens " + Land.ofThe(land) + " voudraient bénir l'un de tes {creatures}, mais chacun porte déjà une bénédiction.")
+		return false
+	end
+	GameDialog.message("Les Anciens " + Land.ofThe(land) + " offrent leur bénédiction à l'un de tes {creatures} : au premier appel de chaque combat, il déchaînera leur technique.¤C'est le don de ce monde : quand tu tourneras la page, il restera ici, et ne laissera sur lui qu'une trace d'encre.")
+	names = []: string
+	who | (index, k) do
+		names = names + (Party.species(index) + ", niveau " + (Party.level(index): string))
+	end
+	names = names + "Personne"
+	k = GameDialog.select("Qui reçoit la bénédiction " + Land.ofThe(land) + " ?", names)
+	if k < 0 || k >= who.size()
+		GameDialog.message("La bénédiction attendra.")
+		return false
+	end
+	if Party.bless(who[k], Land.key(land), skill) == false
+		return false
+	end
+	GameDialog.message(Party.species(who[k]) + " porte la bénédiction " + Land.ofThe(land) + ".")
+	return true
+end

@@ -68,6 +68,9 @@ private:
 	bool m_silent = false;
 	bool m_relay = false;
 	int m_skill = -1;
+	// The slot the blessing took for its call, and the skill it gives back once the call is over (-1 : none)
+	int m_lent = -1;
+	SkillDescriptor m_lentSkill;
 	// What "holds" was last asked, its answer (health : -1, never asked)
 	bool m_holdsStunned = false;
 	int m_holdsHealth = -1;

@@ -1101,7 +1101,7 @@ int worldgen::Infinite::zoneLevel(int cx, int cy) {
 	if (const auto* peak = peakOfBlock(x, y); peak != nullptr && peak->zone > 0) {
 		level += static_cast<double>(peak->zone * peakRise(x, y)) / peak->rise;
 	}
-	return std::max(2, std::min(100, static_cast<int>(std::floor(level + 0.5))));
+	return std::max(2, std::min(100, static_cast<int>(std::floor(level + 0.5)) + m_baseline));
 }
 
 // ---------------------------------------------------------------- the terrain

@@ -47,4 +47,7 @@ ISLAND_LAND = 45
 # RING, SEA, HOME ; a land that says none comes after, by its key ; no land of the sea : none ; no HOME : the first of the ring) ; a pack
 # that writes them here : only those, its order
 WITHOUT = []: string
+# The Tomes (docs/future-steps.md) : how many land packs a new world picks among those installed, by its seed, in secret (a land pack : one
+# that brings a land no pack under it has ; the others are in every world). Left out : every land (a pack's layout of before, whole)
+PER_WORLD = 4
 START = "vallee"

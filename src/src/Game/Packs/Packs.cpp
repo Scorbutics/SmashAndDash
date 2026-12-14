@@ -1,5 +1,7 @@
 #include <algorithm>
 #include <cstdlib>
+#include <random>
+#include <string_view>
 #include <sstream>
 #include "Base/IO/Assets.h"
 #include "Packs.h"
@@ -230,13 +232,78 @@ std::string packs::OwnerOf(const std::vector<Pack>& packs, const int species) {
 	return {};
 }
 
+namespace {
+	// (Use : every pack installed ; the packs apart of the world played : UseWorld)
+	std::vector<packs::Pack>& All() {
+		static auto all = std::vector<packs::Pack>{};
+		return all;
+	}
+
+	std::vector<std::string>& AwayIds() {
+		static auto away = std::vector<std::string>{};
+		return away;
+	}
+
+	// The keys of the lands of a folder (its Data/World/lands/<key>.miniska ; "" : the base's), the packs not laid yet
+	std::vector<std::string> LandFiles(const std::string& root) {
+		constexpr auto Extension = std::string_view{ ".miniska" };
+		auto keys = std::vector<std::string>{};
+		for (const auto& name : ska::Assets::list(root.empty() ? std::string{ "Data/World/lands" } : root + "/Data/World/lands")) {
+			if (name.size() > Extension.size() && name.compare(name.size() - Extension.size(), Extension.size(), Extension) == 0) {
+				keys.push_back(name.substr(0, name.size() - Extension.size()));
+			}
+		}
+		return keys;
+	}
+
+	// These packs (the base first) laid over the files, the lists they add to and the words of their lexicons with them
+	void Lay(const std::vector<packs::Pack>& played) {
+		ska::Assets::filter(nullptr);
+		ska::Assets::layer({});
+		auto merged = std::vector<std::string>{};
+		auto in = ska::Assets::stream("Data/Packs/merge.txt");
+		for (auto line = std::string{}; std::getline(in, line);) {
+			line = Trimmed(line.substr(0, line.find('#')));
+			if (!line.empty()) {
+				merged.push_back(line);
+			}
+		}
+		auto layers = std::vector<ska::Assets::Layer>{};
+		for (auto k = std::size_t{ 1 }; k < played.size(); k++) {
+			layers.push_back({ played[k].root, played[k].exclusive });
+		}
+		ska::Assets::layer(std::move(layers));
+		ska::Assets::merge(std::move(merged));
+		// The words of the packs, filled into the scripts and the data as they are read
+		Lexicon() = {};
+		for (const auto& version : ska::Assets::readAll("Data/Ui/lexicon.ini")) {
+			Lexicon() = packs::Over(Lexicon(), packs::Words(version));
+		}
+		ska::Assets::filter([](const std::string& path, std::string& content) {
+			// (A file the game makes from others : Served.h)
+			if (const auto* served = packs::ServedFor(path)) {
+				content = *served;
+			}
+			const auto dot = path.find_last_of('.');
+			const auto extension = dot == std::string::npos ? std::string{} : path.substr(dot);
+			if ((extension == ".miniska" || extension == ".ini" || extension == ".txt") && content.find('{') != std::string::npos) {
+				content = packs::Fill(content, Lexicon());
+			}
+		});
+		Played() = played;
+	}
+}
+
 std::vector<packs::Pack> packs::Use(std::vector<std::string>& errors) {
 	// (Read before the packs are laid : the base's own files)
+	ska::Assets::filter(nullptr);
 	ska::Assets::layer({});
 	auto played = std::vector<Pack>{ Read("", ska::Assets::read("Data/Packs/base.ini")) };
 	played.front().id = played.front().id.empty() ? "base" : played.front().id;
+	played.front().lands = LandFiles("");
 	for (const auto& root : Laid(played.front().builtin, Roots(std::getenv("SAD_PACKS"), ska::Assets::read("packs.txt")))) {
 		auto pack = Read(root, ska::Assets::read(root + "/pack.ini"));
+		pack.lands = LandFiles(root);
 		const auto unmet = Unmet(played, pack);
 		if (!unmet.empty()) {
 			errors.push_back("the pack " + root + " is left out : it needs the pack " + unmet.front() + " under it");
@@ -249,39 +316,125 @@ std::vector<packs::Pack> packs::Use(std::vector<std::string>& errors) {
 			errors.push_back("the pack " + root + " is left out : " + conflicts.front());
 		}
 	}
-	auto merged = std::vector<std::string>{};
-	auto in = ska::Assets::stream("Data/Packs/merge.txt");
-	for (auto line = std::string{}; std::getline(in, line);) {
-		line = Trimmed(line.substr(0, line.find('#')));
-		if (!line.empty()) {
-			merged.push_back(line);
-		}
-	}
-	auto layers = std::vector<ska::Assets::Layer>{};
-	for (auto k = std::size_t{ 1 }; k < played.size(); k++) {
-		layers.push_back({ played[k].root, played[k].exclusive });
-	}
-	ska::Assets::layer(std::move(layers));
-	ska::Assets::merge(std::move(merged));
-	// The words of the packs, filled into the scripts and the data as they are read
-	ska::Assets::filter(nullptr);
-	Lexicon() = {};
-	for (const auto& version : ska::Assets::readAll("Data/Ui/lexicon.ini")) {
-		Lexicon() = Over(Lexicon(), Words(version));
-	}
-	ska::Assets::filter([](const std::string& path, std::string& content) {
-		// (A file the game makes from others : Served.h)
-		if (const auto* served = ServedFor(path)) {
-			content = *served;
-		}
-		const auto dot = path.find_last_of('.');
-		const auto extension = dot == std::string::npos ? std::string{} : path.substr(dot);
-		if ((extension == ".miniska" || extension == ".ini" || extension == ".txt") && content.find('{') != std::string::npos) {
-			content = Fill(content, Lexicon());
-		}
-	});
-	Played() = played;
+	All() = played;
+	AwayIds() = {};
+	Lay(played);
 	return played;
+}
+
+void packs::UseWorld(const std::vector<std::string>& apart, std::vector<std::string>& errors) {
+	if (apart == AwayIds() || All().empty()) {
+		return;
+	}
+	auto played = std::vector<Pack>{ All().front() };
+	for (auto k = std::size_t{ 1 }; k < All().size(); k++) {
+		const auto& pack = All()[k];
+		if (std::find(apart.begin(), apart.end(), pack.id) != apart.end()) {
+			continue;
+		}
+		// (One that reuses a pack apart : apart too)
+		const auto unmet = Unmet(played, pack);
+		if (!unmet.empty()) {
+			errors.push_back("the pack " + pack.root + " is left out of this world : it needs the pack " + unmet.front() + " under it");
+			continue;
+		}
+		played.push_back(pack);
+	}
+	AwayIds() = apart;
+	Lay(played);
+}
+
+const std::vector<std::string>& packs::Away() {
+	return AwayIds();
+}
+
+const std::vector<packs::Pack>& packs::Installed() {
+	return All();
+}
+
+std::vector<std::string> packs::LandPacks(const std::vector<Pack>& packs) {
+	auto seen = std::vector<std::string>{};
+	auto ids = std::vector<std::string>{};
+	for (auto k = std::size_t{ 0 }; k < packs.size(); k++) {
+		const auto& pack = packs[k];
+		const auto brings = std::any_of(pack.lands.begin(), pack.lands.end(), [&seen](const std::string& key) {
+			return std::find(seen.begin(), seen.end(), key) == seen.end();
+		});
+		if (k > 0 && brings) {
+			ids.push_back(pack.id);
+		}
+		seen.insert(seen.end(), pack.lands.begin(), pack.lands.end());
+	}
+	return ids;
+}
+
+std::vector<std::string> packs::Pick(const std::vector<Pack>& installed, const std::int64_t seed, const int count, const std::vector<std::vector<std::string>>& recent) {
+	const auto lands = LandPacks(installed);
+	if (count <= 0 || static_cast<std::size_t>(count) >= lands.size()) {
+		return lands;
+	}
+	const auto isLand = [&lands](const std::string& id) { return std::find(lands.begin(), lands.end(), id) != lands.end(); };
+	// (A land pack and the land packs it requires, all of them)
+	const auto with = [&](const std::string& id) {
+		auto all = std::vector<std::string>{ id };
+		for (auto i = std::size_t{ 0 }; i < all.size(); i++) {
+			const auto pack = std::find_if(installed.begin(), installed.end(), [&](const Pack& p) { return p.id == all[i]; });
+			for (const auto& needed : pack == installed.end() ? std::vector<std::string>{} : pack->required) {
+				if (isLand(needed) && std::find(all.begin(), all.end(), needed) == all.end()) {
+					all.push_back(needed);
+				}
+			}
+		}
+		return all;
+	};
+	// (Its own shuffle over the numbers of mt19937_64, which the standard fixes : std::shuffle may differ from a library to another)
+	auto order = lands;
+	auto random = std::mt19937_64{ static_cast<std::uint64_t>(seed) ^ 0x70e57a6e5ull };
+	for (auto i = order.size() - 1; i > 0; i--) {
+		std::swap(order[i], order[static_cast<std::size_t>(random() % (i + 1))]);
+	}
+	// (Played lately : after the others, the latest last ; the shuffle kept between those alike)
+	const auto lately = [&recent](const std::string& id) {
+		for (auto t = std::size_t{ 0 }; t < recent.size(); t++) {
+			if (std::find(recent[t].begin(), recent[t].end(), id) != recent[t].end()) {
+				return static_cast<int>(recent.size() - t);
+			}
+		}
+		return 0;
+	};
+	std::stable_sort(order.begin(), order.end(), [&lately](const std::string& a, const std::string& b) { return lately(a) < lately(b); });
+	auto picked = std::vector<std::string>{};
+	for (const auto& id : order) {
+		auto added = std::vector<std::string>{};
+		for (const auto& needed : with(id)) {
+			if (std::find(picked.begin(), picked.end(), needed) == picked.end()) {
+				added.push_back(needed);
+			}
+		}
+		if (picked.size() + added.size() <= static_cast<std::size_t>(count)) {
+			picked.insert(picked.end(), added.begin(), added.end());
+		}
+	}
+	auto out = std::vector<std::string>{};
+	for (const auto& id : lands) {
+		if (std::find(picked.begin(), picked.end(), id) != picked.end()) {
+			out.push_back(id);
+		}
+	}
+	return out;
+}
+
+std::string packs::Chosen(const std::vector<Pack>& installed, const std::vector<std::string>& picked) {
+	const auto lands = LandPacks(installed);
+	auto text = std::string{};
+	for (auto k = std::size_t{ 1 }; k < installed.size(); k++) {
+		const auto& id = installed[k].id;
+		const auto land = std::find(lands.begin(), lands.end(), id) != lands.end();
+		if (!land || std::find(picked.begin(), picked.end(), id) != picked.end()) {
+			text += (text.empty() ? "" : ",") + id;
+		}
+	}
+	return text;
 }
 
 const std::vector<packs::Pack>& packs::InPlay() {
@@ -369,6 +522,20 @@ std::string packs::Record(const std::vector<Pack>& inPlay, const std::string& be
 		text += (text.empty() ? "" : ",") + id;
 	}
 	return text;
+}
+
+std::vector<std::string> packs::Apart(const std::vector<Pack>& installed, const std::string& recorded) {
+	const auto ids = Ids(recorded);
+	auto apart = std::vector<std::string>{};
+	if (ids.empty()) {
+		return apart;
+	}
+	for (const auto& id : LandPacks(installed)) {
+		if (std::find(ids.begin(), ids.end(), id) == ids.end()) {
+			apart.push_back(id);
+		}
+	}
+	return apart;
 }
 
 std::vector<std::string> packs::Missing(const std::string& recorded, const std::vector<Pack>& inPlay) {

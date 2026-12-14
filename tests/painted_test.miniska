@@ -2,6 +2,7 @@
 Test = import "bind:std.native.test"
 Bag = import "bind:game.inventory"
 Map = import "bind:game.map"
+Party = import "bind:game.party"
 Painted = import "wd:Levels/painted"
 
 run = function(args: string[]) do
@@ -18,4 +19,16 @@ run = function(args: string[]) do
 	Painted.run(["32", "30", "26"])
 	Test.equal((Bag.count(2): string), "16", "another region")
 	Test.equal((Bag.count(7): string), "18", "the drops of the spring : 2, 4, 10, then 2 of the other region")
+
+	# The sketches of the chromis that crossed a page : a step a share
+	Party.setSize(2)
+	Party.setSketches([0, 2])
+	Painted.run(["33", "30", "26"])
+	Test.equal((Party.sketch(1): string), "1", "a share : a step repainted")
+	Test.equal((Party.sketch(0): string), "0", "not a sketch : nothing")
+	Painted.run(["33", "30", "60"])
+	Painted.run(["33", "30", "95"])
+	Test.equal((Party.sketch(1): string), "0", "repainted, no further")
+	Party.setSketches([]: int)
+	Party.setSize(1)
 end

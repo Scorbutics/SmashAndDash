@@ -18,6 +18,7 @@ Pages = import "wd:Data/Carnet/carnet"
 Encounters = import "wd:Data/Battle/encounters"
 Field = import "wd:Levels/field"
 Home = import "wd:Levels/home"
+Tome = import "wd:Levels/tome"
 Told = import "wd:Levels/notes"
 Journey = import "wd:Data/Ui/journey"
 
@@ -62,6 +63,8 @@ closing = false
 planting = -1
 # The trainer goes home once the menu is closed (the last option : Levels/home.miniska)
 goingHome = false
+# (The page to turn, once the menu is closed : Levels/tome.miniska)
+turning = false
 # The first item of the bag shown
 bagTop = 0
 # A view with its own hint is over the menu : the menu shows none
@@ -632,6 +635,13 @@ optionsPage = function(area: int, w: int) do
 	Ui.wet(row, rowW, 58)
 	Ui.title(row, "Rentrer à l'atelier", 20, "ink", "left", 20, 14)
 	Ui.note(row, "Gratuit, d'où que vous soyez", 18, "graphite", "right", rowW - 20, 17)
+	# The page turned, once the last page of the Carnet is written (Levels/tome.miniska : the Tomes)
+	if Tome.open()
+		row = add("option", home + 1, area, "", "", 12, 10 + (home + 1) * 64, rowW, 60)
+		Ui.wet(row, rowW, 58)
+		Ui.title(row, "Tourner la page", 20, "ink", "left", 20, 14)
+		Ui.note(row, "Un monde nouveau", 18, "graphite", "right", rowW - 20, 17)
+	end
 end
 
 # ---- The whole screen ----
@@ -1032,6 +1042,11 @@ end
 # ---- What the player does ----
 
 adjust = function(index: int, direction: int) do
+	if index > Settable.size()
+		turning = true
+		closing = true
+		return
+	end
 	if index >= Settable.size()
 		goingHome = true
 		closing = true
@@ -1208,6 +1223,11 @@ open = function(start: string) do
 		goingHome = false
 		Engine.wait(200)
 		Home.go()
+	end
+	if turning
+		turning = false
+		Engine.wait(200)
+		Tome.offer()
 	end
 end
 

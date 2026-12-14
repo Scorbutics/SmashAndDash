@@ -52,3 +52,5 @@ AROUND = ["racines", "forges", "pinceaux", "brumes", "marees"]
 SEA = "marees"
 HOME = "racines"
 START = "vallee"
+# The Tomes : the five lands in each world (Data/World/layout.miniska PER_WORLD)
+PER_WORLD = 5

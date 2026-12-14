@@ -11,7 +11,10 @@ played over the base and the packs it requires (requires=, in their order), the 
 - each word of the lexicon its texts use ({creature}, {skill.<key>}...) is one of the lexicons of those layers ;
 - what it requires is a pack of packs/ ;
 - each kind of peak a land's file names (PEAK "<kind>", Data/World/lands/*.miniska) is "snow" or brought by one of them
-  (Data/World/peaks/<kind>.ini : a land whose pack is not in play has the snow, borders::SetLandSetup ; this catches a kind no pack has).
+  (Data/World/peaks/<kind>.ini : a land whose pack is not in play has the snow, borders::SetLandSetup ; this catches a kind no pack has) ;
+- a land pack (one with a land no layer under it has, Data/World/lands/<key>.miniska : packs::LandPacks) adds no species, no skill, no
+  item (a file no layer under it has) : a world is made of some of them only (the Tomes, packs::Pick), and a chromis crossing from a
+  world where it was laid to one where it is not keeps all it is made of (SCRIPTING.md "The Tomes").
 
 Usage : packs_check.py            exit 1 with each problem
 """
@@ -168,11 +171,31 @@ def peaks(found):
     return problems
 
 
+def lands(pack, base, found):
+    """A land pack adds nothing a chromis or a bag carries from one world to the next."""
+    if pack is base:
+        return []
+    layers = [base] + [found[n] for n in pack.requires if n in found]
+    own = {os.path.basename(p) for p in glob.glob(pack.path("Data/World/lands/*.miniska"))}
+    if not any(not has(layers, f"Data/World/lands/{name}") for name in own):
+        return []
+    problems = []
+    if pack.species:
+        problems.append(f"{pack.id} : a land pack says species={pack.species} : a land pack adds no species (the Tomes)")
+    for folder in ("Data/Monsters", "Data/Skills", "Data/Items"):
+        for path in sorted(glob.glob(pack.path(f"{folder}/*.ini"))):
+            relative = f"{folder}/{os.path.basename(path)}"
+            if not has(layers, relative):
+                problems.append(f"{pack.id} : a land pack adds {relative}, which no layer under it has : a land pack adds no species, skill nor item (the Tomes)")
+    return problems
+
+
 def main():
     base, found = packs()
     problems = []
     for pack in found.values():
         problems += check(pack, base, found)
+        problems += lands(pack, base, found)
     problems += peaks(found)
     for problem in problems:
         print(problem)

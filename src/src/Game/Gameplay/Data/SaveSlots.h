@@ -38,6 +38,10 @@ namespace SaveSlots {
 	// The lands numbered as the save numbers them ([World] lands : the keys of its lands of a faction ; a land a pack added since after
 	// them, World/Hooks/ScriptHooks UseLandOrder) : before its world is generated or played
 	void UseLands(const std::string& name);
+	// The page of a save turned if a script asked for it (Data/Tomes.h : Save.turnPage, then the game started again) : its new world's seed
+	// and packs picked (favouring the land packs not played in its last worlds) ; true when it was. Before anything of the save is read
+	// (UseLands does it first)
+	bool TurnIfAsked(const std::string& name);
 	// The folder of the world of a save (<save>/World/), as its maps name it
 	std::string WorldPath(const std::string& name);
 	// The world of the save is written : the save names it ; a new world : the trainer starts in its first village

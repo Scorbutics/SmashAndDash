@@ -149,6 +149,15 @@ void BondSystem::rescue() {
 
 void BondSystem::start(int skillIndex) {
 	m_skill = skillIndex;
+	// (Blessed : its first call of the battle unleashes the skill of its faction, in that slot for the call)
+	if (m_stage.blessing.has_value() && m_lent < 0) {
+		auto& slot = m_entities.getComponent<SkillsHolderComponent>(m_stage.player).skills[static_cast<std::size_t>(m_skill)];
+		m_lent = m_skill;
+		m_lentSkill = slot;
+		slot = *m_stage.blessing;
+		m_stage.blessing.reset();
+		SLOG(ska::LogLevel::Info) << "Battle : the blessing of its faction answers the call : " << slot.name;
+	}
 	const auto& skill = m_entities.getComponent<SkillsHolderComponent>(m_stage.player).skills[static_cast<std::size_t>(m_skill)];
 	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(m_componentAccessor.get<BattleComponent>(m_stage.player).monster) + ".ini" };
 	auto& cinematic = m_stage.cinematic;
@@ -196,6 +205,12 @@ void BondSystem::release() {
 
 void BondSystem::refresh(unsigned int ellapsedTime) {
 	auto& cinematic = m_stage.cinematic;
+	// (The slot the blessing took : given back once its call is over and the skill gone)
+	if (m_lent >= 0 && !cinematic.active && m_entities.hasComponent<SkillsHolderComponent>(m_stage.player)
+		&& (!standing(m_stage.player) || !m_componentAccessor.get<FighterComponent>(m_stage.player).busy())) {
+		m_entities.getComponent<SkillsHolderComponent>(m_stage.player).skills[static_cast<std::size_t>(m_lent)] = m_lentSkill;
+		m_lent = -1;
+	}
 	if (!cinematic.active) {
 		const auto requested = m_requested;
 		m_requested = false;

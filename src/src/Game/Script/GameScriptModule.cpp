@@ -86,6 +86,8 @@
 #include "../Gameplay/World/Sizes.h"
 #include "../Gameplay/World/WildSpawner.h"
 #include "Base/IO/Assets.h"
+#include "Game/Gameplay/Data/Tomes.h"
+#include "Game/Gameplay/Data/Restart.h"
 
 using ska::scripting::Bind;
 using ska::scripting::ToInt;
@@ -1424,6 +1426,58 @@ PartyScriptModule::PartyScriptModule(ska::scripting::ScriptVM& vm, CustomEntityM
 		});
 	});
 
+	// A chromis that crossed the page : how much of it is still a sketch (Tomes.h : the steps left, 0 : none)
+	Bind(m_builder, "sketch", [&worldState](int index) {
+		const auto team = Team{ worldState.getSaveGame().getPathName() };
+		if (!team.member(index)) {
+			return ska::NodeValue{ ska::Integer{ 0 } };
+		}
+		const auto member = ska::IniReader{ team.path(index) };
+		return ska::NodeValue{ static_cast<ska::Integer>(member.exists("Sketch left") ? std::max(0, member.get<int>("Sketch left")) : 0) };
+	});
+
+	Bind(m_builder, "repaint", [&worldState](int index, int steps) {
+		const auto team = Team{ worldState.getSaveGame().getPathName() };
+		if (!team.member(index)) {
+			return ska::NodeValue{ ska::Integer{ 0 } };
+		}
+		auto member = ska::IniReader{ team.path(index) };
+		if (!member.exists("Sketch left")) {
+			return ska::NodeValue{ ska::Integer{ 0 } };
+		}
+		const auto left = std::max(0, member.get<int>("Sketch left") - std::max(0, steps));
+		member.set("Sketch left", left);
+		member.save(team.path(index));
+		SLOG_STATIC(ska::LogLevel::Info, GameScriptModule) << "Team : the chromis " << index << " repainted, " << left << " steps left of its sketch";
+		return ska::NodeValue{ static_cast<ska::Integer>(left) };
+	});
+
+	// The blessing of a faction (the Tomes) : one a chromis, sworn in its land ; its skill unleashed by its first bond call of a battle
+	Bind(m_builder, "blessing", [&worldState](int index) {
+		const auto team = Team{ worldState.getSaveGame().getPathName() };
+		if (!team.member(index)) {
+			return ska::NodeValue{ std::make_shared<std::string>() };
+		}
+		const auto member = ska::IniReader{ team.path(index) };
+		return ska::NodeValue{ std::make_shared<std::string>(member.exists("Blessing land") ? member.get<std::string>("Blessing land") : std::string{}) };
+	});
+
+	Bind(m_builder, "bless", [&worldState](int index, const std::string& land, const std::string& skill) {
+		const auto team = Team{ worldState.getSaveGame().getPathName() };
+		if (!team.member(index) || land.empty() || skill.empty() || !ska::Assets::exists("./Data/Skills/" + skill + ".ini")) {
+			return ska::NodeValue{ false };
+		}
+		auto member = ska::IniReader{ team.path(index) };
+		if (member.exists("Blessing land") && !member.get<std::string>("Blessing land").empty()) {
+			return ska::NodeValue{ false };
+		}
+		member.set("Blessing land", land);
+		member.set("Blessing skill", skill);
+		member.save(team.path(index));
+		SLOG_STATIC(ska::LogLevel::Info, GameScriptModule) << "Team : the chromis " << index << " is blessed by " << land << " (" << skill << ")";
+		return ska::NodeValue{ true };
+	});
+
 	Bind(m_builder, "evolution", [&vm, &worldState](int index, int level) {
 		return ska::NodeValue{ static_cast<ska::Integer>(TeamEvolution(worldState, index, level)) };
 	});
@@ -1869,6 +1923,14 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		stage->clashRequested = true;
 		return ska::NodeValue{ true };
 	});
+	Bind(m_builder, "fillBond", [&worldState]() {
+		auto* stage = worldState.battleStage();
+		if (stage == nullptr || stage->phase() != BattlePhase::Fight) {
+			return ska::NodeValue{ false };
+		}
+		stage->bond = BattleStage::BondFull;
+		return ska::NodeValue{ true };
+	});
 
 	m_builder.generate();
 }
@@ -1883,6 +1945,35 @@ SaveScriptModule::SaveScriptModule(ska::scripting::ScriptVM& vm, CustomEntityMan
 			return ska::NodeValue{ false };
 		}
 		worldState.saveGame();
+		return ska::NodeValue{ true };
+	});
+	// The Tomes (Data/Tomes.h)
+	Bind(m_builder, "tome", [&worldState]() {
+		return ska::NodeValue{ static_cast<ska::Integer>(tomes::Number(worldState.getSaveGame().getPathName())) };
+	});
+	Bind(m_builder, "bondSlots", [&worldState]() {
+		return ska::NodeValue{ static_cast<ska::Integer>(tomes::Slots(tomes::Current(), tomes::Number(worldState.getSaveGame().getPathName()))) };
+	});
+	Bind(m_builder, "turnPage", [&entityManager, &worldState](const ska::NodeValue& bondedValue, int baseline) {
+		const auto& list = bondedValue.nodeval<ska::NodeValueArray>();
+		const auto save = worldState.getSaveGame().getPathName();
+		auto bonded = std::vector<int>{};
+		for (std::size_t k = 0; list != nullptr && k < list->size(); k++) {
+			bonded.push_back(static_cast<int>((*list)[k].nodeval<ska::Integer>()));
+		}
+		const auto* trainer = worldState.getEntityLocator().getEntityId(SCRIPT_ENTITY_TRAINER);
+		if (bonded.empty() || static_cast<int>(bonded.size()) > tomes::Slots(tomes::Current(), tomes::Number(save))
+			|| trainer == nullptr || !entityManager.hasComponent<ska::PositionComponent>(*trainer)) {
+			return ska::NodeValue{ false };
+		}
+		worldState.saveGame();
+		if (!tomes::Ask(save, bonded, baseline)) {
+			return ska::NodeValue{ false };
+		}
+		SLOG_STATIC(ska::LogLevel::Info, GameScriptModule) << "Save : the page of " << save << " turned : the game starts again";
+		auto error = std::string{};
+		RestartInSave(save, error);
+		SLOG_STATIC(ska::LogLevel::Error, GameScriptModule) << "Save : " << error;
 		return ska::NodeValue{ true };
 	});
 	// The tools : the save kept aside under a name, put back and read again in place (a clean state for each case)

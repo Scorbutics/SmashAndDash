@@ -63,7 +63,57 @@ end
 forgetStrikes = function() do
 	struck = []: int
 end
-level = function(index: int) : int do return 5 end
+# (Test control : the steps of the sketch of each member, none when not given : Levels/painted.miniska, the Tomes)
+sketches = []: int
+setSketches = function(values: int[]) do
+	sketches = values
+end
+sketch = function(index: int) : int do
+	if index >= 0 && index < sketches.size()
+		return sketches[index]
+	end
+	return 0
+end
+repaint = function(index: int, steps: int) : int do
+	if index < 0 || index >= sketches.size()
+		return 0
+	end
+	left = sketches[index] - steps
+	if left < 0
+		left = 0
+	end
+	sketches[index] = left
+	return left
+end
+# (Test control : the blessing of each member, by its index : Levels/blessing.miniska)
+blessed = ["", "", "", "", "", ""]
+bless = function(index: int, land: string, skill: string) : bool do
+	if index < 0 || index >= members || blessed[index] != ""
+		return false
+	end
+	blessed[index] = land
+	return true
+end
+blessing = function(index: int) : string do
+	if index < 0 || index >= blessed.size()
+		return ""
+	end
+	return blessed[index]
+end
+forgetBlessings = function() do
+	blessed = ["", "", "", "", "", ""]
+end
+# (Test control : the level of each member, 5 when not given)
+levels = []: int
+setLevels = function(values: int[]) do
+	levels = values
+end
+level = function(index: int) : int do
+	if index >= 0 && index < levels.size()
+		return levels[index]
+	end
+	return 5
+end
 
 skills = function(index: int) : string[] do
 	result = []: string

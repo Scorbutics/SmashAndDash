@@ -29,10 +29,17 @@ Faction = import "wd:Levels/faction"
 Gallery = import "wd:Data/Ui/gallery"
 Audio = import "bind:game.audio"
 Roles = import "wd:Data/Roster/roles"
+Save = import "bind:game.save"
 
 # First stages that evolve, of about the same strength, by base faction (never the same type twice : no type is in two lists) ; a land of a
 # pack : those of the faction it is like (Land.like)
 SPECIES = Roles.STARTERS
+# A new page of the Carnet (the Tomes, Levels/tome.miniska) : the trainer comes with its team, its brush, its Carnet and what it learned ;
+# the masters have nothing more to teach, the team is never taken back (no chromis lent), the canvas wakes one more at the zone's level
+crossed = function() : bool do
+	return Save.tome() > 1
+end
+
 # The lessons of the masters (the lesson= of the base faction a land is like, Data/World/factions) and their marks
 LESSON_KINDS = ["painting", "catching", "fighting", "healing"]
 LESSONS = ["depart_pinceau", "depart_filet", "depart_poing", "depart_soin"]
@@ -313,7 +320,7 @@ teach = function(faction: int) : bool do
 end
 
 ready = function() : bool do
-	return lessons() >= needed()
+	return crossed() || lessons() >= needed()
 end
 
 # A mark over each master whose lesson is still to learn ; once they are all learned, over the canvases
@@ -345,6 +352,11 @@ talk = function(faction: int) do
 		return
 	end
 	GameDialog.message(MASTERS[faction] + " : " + Faction.CREEDS[faction])
+	if crossed()
+		GameDialog.message("Tu viens d'une autre page, on le voit à ta main. Je n'ai rien à t'apprendre : choisis une toile.")
+		marks()
+		return
+	end
 	if Carnet.claimed(lessonOf(faction) + "_su") == false
 		if teach(faction)
 			Carnet.claim(lessonOf(faction) + "_su")
@@ -399,11 +411,18 @@ end
 
 # The last stroke : false if it could not be
 wake = function(faction: int, species: int) : bool do
-	giveBack()
+	if crossed() == false
+		giveBack()
+	end
 	if Party.addCreature(species) == false
 		return false
 	end
-	Party.setLevel(0, Level)
+	# (The last of the team ; a new page : at the zone's level, its zones start from the team)
+	woken = Level
+	if crossed() && Map.zoneLevel() > woken
+		woken = Map.zoneLevel()
+	end
+	Party.setLevel(Party.size() - 1, woken)
 	if Carnet.claim(Over) == false
 		return false
 	end
@@ -468,7 +487,11 @@ canvas = function(faction: int, species: int) do
 		return
 	end
 	GameDialog.message(Faction.NAMES[faction] + " n'oublieront pas ton choix. Tu reçois " + (Balls: string) + " " + Bag.name(Ball) + " et " + (Potions: string) + " " + Bag.name(Potion) + ".")
-	GameDialog.message("On te confie ton Carnet : sa première page est déjà peinte. Le reste est à toi.")
+	if crossed()
+		GameDialog.message("Une nouvelle page de ton Carnet s'ouvre. Le reste est à toi.")
+	else
+		GameDialog.message("On te confie ton Carnet : sa première page est déjà peinte. Le reste est à toi.")
+	end
 	# (Its tint : where it opens a way out of the valley)
 	first = "Sur ta palette, une première couleur : " + Season.Names[Land.season(faction)] + "."
 	where = Hints.opens(Land.season(faction))
@@ -483,14 +506,16 @@ canvas = function(faction: int, species: int) do
 		Notes.remember("pierre_" + (way: string))
 	end
 	# (The first Croquis : the run ; its way on the edge of the screen until it is painted, Graphic/GUI/Landmarks)
-	GameDialog.message("Non loin du village, une toile blanche attend sur son chevalet : son croquis apprend à courir, dit-on.¤Une lueur t'en montre le chemin.")
+	if crossed() == false
+		GameDialog.message("Non loin du village, une toile blanche attend sur son chevalet : son croquis apprend à courir, dit-on.¤Une lueur t'en montre le chemin.")
+	end
 end
 
 # The workshop, as it loads : "ox, oy" the top left corner of its room. A start going on : the canvases and their masters ; over :
 # the canvas painted ; an old save : an empty workshop
 enter = function(doorX: int, doorY: int, ox: int, oy: int) do
 	on = going()
-	if on && Engine.variable(Fight) == 0
+	if on && Engine.variable(Fight) == 0 && crossed() == false
 		giveBack()
 	end
 	for(k = 0
@@ -534,7 +559,7 @@ arrive = function(doorX: int, doorY: int) do
 		return
 	end
 	on = going()
-	if on && Engine.variable(Fight) == 0
+	if on && Engine.variable(Fight) == 0 && crossed() == false
 		giveBack()
 	end
 	if Engine.exists(Engine.entity("depart_enseigne")) == false
@@ -550,7 +575,17 @@ arrive = function(doorX: int, doorY: int) do
 	end
 	if on && Carnet.claim("depart_reveil")
 		Engine.wait(1200)
-		GameDialog.message("Une page blanche. Le monde n'est qu'un trait, et tu n'as rien dans les mains.")
+		if crossed()
+			# (The team crosses rested, whatever it went through on the last page)
+			for(i = 0
+			 i < Party.size()
+			 i = i + 1) do
+				Party.heal(i, 999)
+			end
+			GameDialog.message("Une page blanche, encore. Un monde nouveau, qui n'est qu'un trait ; ton équipe est là, à tes côtés.")
+		else
+			GameDialog.message("Une page blanche. Le monde n'est qu'un trait, et tu n'as rien dans les mains.")
+		end
 		GameDialog.message("Un chevalet, devant une porte : on t'attend à l'intérieur.")
 	end
 end

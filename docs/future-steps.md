@@ -87,20 +87,23 @@ The packs as layers (`ska::Assets::layer`, `pack.ini`, `requires=`), the frozen 
 
 ### Order
 
-1. Split "installed" from "in this world"; the hidden pick from the seed.
-2. The Tome loop: a finished world writes its page, the bonded chromis cross, the baseline is set from them.
-3. Copies into the save: learned skills, bonded species.
-4. Repainting with the new world's pigments.
-5. Faction blessings and allegiance, with their keys in the route lab.
+1. Split "installed" from "in this world"; the hidden pick from the seed. **Built (2026-12-14):** `packs::Pick` (`PER_WORLD` of the layout, with `requires=`), `[World] packs` the world's, `packs::UseWorld` lays a save's world (a land pack installed later waits for the next world); `tools/border-lab pick`, `ctest -R sad_borders_pick5`. Left for later: the content of a land pack not in this world (its species, skills) is not laid either, the land packs having none today; step 3 copies what a crossing chromis needs. Favouring the packs not played recently waits for the Tome loop (step 2).
+2. The Tome loop: a finished world writes its page, the bonded chromis cross, the baseline is set from them. **Built (2026-12-14):** "Tourner la page" in the options of the menu once `derniere_page` is claimed (`Levels/tome.miniska`); `Save.turnPage` asks it and the game starts again in the save (`Data/Restart`); `tomes::Turn` moves the world into `<save>/Pages/<n>/`; the rules in `Data/Tomes/tomes.ini` (3 slots, one more every 3 Tomes; the late items stay; the hero's claims cross; the palette reset, its dabs being the world's claims); the zones from the baseline (`<world>/tome.txt`); the land packs of the last 2 Tomes picked last.
+3. Copies into the save: learned skills, bonded species. **Replaced by a rule (2026-12-14):** only land packs can be left out of a world, and a land pack adds no species, skill nor item (`tests/packs_check.py`), so a crossing chromis always finds its data. The copies wait for step 8, the first packs that could bring species from outside.
+4. Repainting with the new world's pigments. **Built (2026-12-14):** a crossing chromis is a sketch (6 steps): it fights with the statistics of a level between the baseline and its own, a step repainted for each share of a region painted (25, 50, 90 %); its hit points and its level shown are its own.
+5. Faction blessings and allegiance, with their keys in the route lab. **Built in part (2026-12-14):** the blessing in battle (a land's masterpiece done, its Ancients bless a chromis; its first bond call of each battle unleashes the faction's skill, `blessing=` of the faction's file), left behind at the crossing as a mark (`[Marks] lands`). Left: the field gift and its key in the route lab (no world needs it yet); waking a blessing again by visiting its page (step 7).
 6. Difficulty past level 100, regional forms.
 7. Pages as portals.
 8. Downloads and the registry.
 
+### Decided (2026-12-14)
+
+- The palette's dabs: reset at a crossing.
+- A world is finished by the ending of the Beyond, then the player's choice to leave.
+- Bond slots: 3 at first, one more every few Tomes (tuned in play).
+- A crossing chromis: a sketch, weaker but never below the baseline of its level, painted back in about 1 to 2 hours of exploration.
+- The bag: the late items are bound to their world and stay there; the rest of the bag crosses.
+
 ### Open questions
 
-- The palette's dabs: kept, reset, or partly kept at the crossing?
-- What finishes a world: its masterpieces, the ending of the Beyond, or the player's choice?
-- How many bond slots, and how fast do they grow?
-- How weak is the sketch of a crossing chromis, and how many pigments paint it back?
-- The bag: does everything cross, or do the late items stay with their world?
-- Graduation: built or left out?
+- Graduation: later (2026-12-14: left for after the Tomes).

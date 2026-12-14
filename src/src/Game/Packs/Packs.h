@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <vector>
@@ -37,6 +38,8 @@ namespace packs {
 		bool exclusive = false;
 		// (The base's : the packs that come with the game)
 		std::vector<std::string> builtin;
+		// The keys of the lands it has files of (<root>/Data/World/lands/<key>.miniska ; Use)
+		std::vector<std::string> lands;
 	};
 
 	// The folders of the packs, from the bottom one to the top one : those of "asked" (SAD_PACKS) when given, else those of "file"
@@ -59,8 +62,29 @@ namespace packs {
 	// first, then those laid over it (a pack whose ids another one below it has is left out, said in "errors")
 	std::vector<Pack> Use(std::vector<std::string>& errors);
 
-	// The packs in play (Use), the base first
+	// The packs in play (Use, then UseWorld), the base first
 	const std::vector<Pack>& InPlay();
+	// The packs installed (Use : all of them, whatever the world played), the base first
+	const std::vector<Pack>& Installed();
+
+	// The Tomes (docs/future-steps.md) : a world is made of some of the lands installed, picked by its seed in secret. A land pack brings a
+	// land no pack under it has (its file Data/World/lands/<key>.miniska) ; the others (species, a look, a land's file changed) are in every
+	// world. The ids of the land packs of "packs" (the base first), from the bottom up
+	std::vector<std::string> LandPacks(const std::vector<Pack>& packs);
+	// The land packs of a new world of this seed : "count" of the land packs of "installed" (0, or as many or more : all), the same on every
+	// platform, from the bottom up ; one with the land packs it requires (requires= : a land that borrows the faction of another, its LIKE),
+	// or not at all. "recent" : the packs of the last worlds, the last one first : the others first, then the longest not played (the Tomes)
+	std::vector<std::string> Pick(const std::vector<Pack>& installed, std::int64_t seed, int count, const std::vector<std::vector<std::string>>& recent = {});
+	// The ids of a new world's [World] packs : the packs installed but the land packs not picked
+	std::string Chosen(const std::vector<Pack>& installed, const std::vector<std::string>& picked);
+	// The land packs installed that are not of a world ([World] packs : those it was made with ; empty, a save of before the packs : all
+	// in it) : not laid while it is played, as left out ("-<land>") ; a land pack installed after the world was made waits for the next one
+	std::vector<std::string> Apart(const std::vector<Pack>& installed, const std::string& recorded);
+	// The packs laid over the files again, those installed but "apart" (none : all) : before the world of a save is generated or played,
+	// no thread reading ; the lands are then gathered again (World/Hooks/ScriptHooks UseLandOrder). Its errors as Use's
+	void UseWorld(const std::vector<std::string>& apart, std::vector<std::string>& errors);
+	// The land packs apart in the world played (UseWorld)
+	const std::vector<std::string>& Away();
 
 	// The words a pack needs and that no pack under it is ("" : none), in the order of its requires=
 	std::vector<std::string> Unmet(const std::vector<Pack>& below, const Pack& pack);

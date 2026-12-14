@@ -38,6 +38,9 @@
 #include "../Fight/System/SkillRefreshSystem.h"
 #include "../Fight/System/BattleSystem.h"
 #include "../Fight/BattleRules.h"
+#include "../Data/Tomes.h"
+#include "../Fight/SkillFactory.h"
+#include "Base/IO/Assets.h"
 #include "../Control/MovementModeComponent.h"
 #include "Core/ECS/Basics/Script/ScriptAwareComponent.h"
 #include "../Control/WalkFeelSystem.h"
@@ -79,6 +82,41 @@ namespace {
 		}
 		SLOG_STATIC(ska::LogLevel::Info, StateFight) << "Battle : creature " << monster << " level " << level << ", " << fighter.maxHp << " hit points";
 		return fighter;
+	}
+
+	// A chromis that crossed the page, still a sketch (Tomes.h) : its statistics (not its hit points) those of a lower level
+	BattleComponent Sketched(BattleRules& rules, BattleComponent fighter, const ska::IniReader& data, const int level) {
+		if (level >= fighter.level) {
+			return fighter;
+		}
+		const auto base = [&data](const std::string& statistic) {
+			const auto key = "BaseStats " + statistic;
+			return data.exists(key) ? data.get<int>(key) : 10;
+		};
+		fighter.attack = rules.stat(base("attack"), level);
+		fighter.defense = rules.stat(base("defense"), level);
+		fighter.speAttack = rules.stat(base("spe_attack"), level);
+		fighter.speDefense = rules.stat(base("spe_defense"), level);
+		fighter.speed = rules.stat(base("speed"), level);
+		SLOG_STATIC(ska::LogLevel::Info, StateFight) << "Battle : creature " << fighter.monster << " is a sketch, it fights as at level " << level;
+		return fighter;
+	}
+
+	// The blessing of a chromis of the team (its file's [Blessing] skill, Party.bless : the Tomes), none : not blessed
+	std::optional<SkillDescriptor> Blessing(const std::string& teamFile, const unsigned int blockSize) {
+		if (!ska::Assets::exists(teamFile)) {
+			return {};
+		}
+		const auto member = ska::IniReader{ teamFile };
+		if (!member.exists("Blessing skill") || member.get<std::string>("Blessing skill").empty()) {
+			return {};
+		}
+		auto skill = SkillDescriptor{};
+		SkillFactory::Load(skill, "./Data/Skills/" + member.get<std::string>("Blessing skill") + ".ini", blockSize);
+		if (skill.name.empty()) {
+			return {};
+		}
+		return skill;
 	}
 
 	// A wild chromis of a grade (Mobs/Grade.h) : its hit points, its attack and defense statistics (not its speed) raised
@@ -270,6 +308,8 @@ void StateFight::loadFighters(BattleRules& rules, BattleSystem& battle) {
 	auto creatureFighter = Fighter(rules, m_creature, m_creatureScriptId, creatureLevel);
 	// The chromis of the team fights with its hit points left
 	if (m_creatureTeamIndex >= 0) {
+		const auto file = Team{ m_worldState.getSaveGame().getPathName() }.path(m_creatureTeamIndex);
+		creatureFighter = Sketched(rules, std::move(creatureFighter), m_creature, tomes::SketchLevel(file, creatureLevel));
 		creatureFighter.hp = std::max(1, std::min(m_creatureHp, creatureFighter.maxHp));
 	}
 	m_loader.setFighters(std::move(creatureFighter), Graded(rules, Fighter(rules, m_opponent, m_opponentScriptId, m_opponentLevel), m_opponentGrade));
@@ -283,6 +323,9 @@ void StateFight::loadFighters(BattleRules& rules, BattleSystem& battle) {
 	const auto moveset = m_creatureTeamIndex >= 0 ? TeamMoveset(m_worldState, m_creatureTeamIndex) : std::vector<int>{};
 	SkillFactory{ m_worldState, static_cast<unsigned int>(creatureLevel) }.loadSkills(m_creature, m_creatureId, shc, &moveset);
 	m_entityManager.addComponent<SkillsHolderComponent>(m_creatureId, std::move(shc));
+	if (m_creatureTeamIndex >= 0) {
+		m_stage.blessing = Blessing(Team{ m_worldState.getSaveGame().getPathName() }.path(m_creatureTeamIndex), m_worldState.getWorld().getBlockSize());
+	}
 
 	SkillsHolderComponent shcOpponent;
 	m_skillFactory.loadSkills(m_opponent, m_opponentId, shcOpponent);
@@ -570,7 +613,7 @@ bool StateFight::switchTo(int index) {
 	const auto data = ska::IniReader{ "./Data/Monsters/" + std::to_string(member->id) + ".ini" };
 	const auto needed = data.exists("Experience level_1_exp_needed") ? data.get<int>("Experience level_1_exp_needed") : 0;
 	const auto level = rules.level(member->experience, needed);
-	auto coming = Fighter(rules, data, member->id, level);
+	auto coming = Sketched(rules, Fighter(rules, data, member->id, level), data, tomes::SketchLevel(team.path(index), level));
 	coming.hp = std::max(1, std::min(member->hp, coming.maxHp));
 	m_stage.teamIndex = index;
 	m_stage.sendOut(index);
@@ -579,6 +622,7 @@ bool StateFight::switchTo(int index) {
 	const auto moveset = TeamMoveset(m_worldState, index);
 	SkillFactory{ m_worldState, static_cast<unsigned int>(level) }.loadSkills(data, m_creatureId, skills, &moveset);
 	m_entityManager.getComponent<SkillsHolderComponent>(m_creatureId) = std::move(skills);
+	m_stage.blessing = Blessing(team.path(index), m_worldState.getWorld().getBlockSize());
 	auto& sprite = m_entityManager.getComponent<ska::GraphicComponent>(m_creatureId).animatedSprites[0];
 	Charset::load(sprite, member->id);
 	sprite.setDelay(100);

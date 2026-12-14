@@ -114,6 +114,11 @@
 			for (const [name, value] of new URLSearchParams(location.search)) {
 				if (name.startsWith("SAD_") || name === "SKA_PROFILE" || name === "SKA_FPS") Module.ENV[name] = value;
 			}
+			// (The game started again in a save : a page of the Carnet turned, src/src/Game/Gameplay/Data/Restart.cpp ; once)
+			try {
+				const once = sessionStorage.getItem("SAD_SAVE_ONCE");
+				if (once) { Module.ENV.SAD_SAVE = once; sessionStorage.removeItem("SAD_SAVE_ONCE"); }
+			} catch (e) {}
 			const fs = Module.FS;
 			fs.mkdir(STORED);
 			fs.mount(Module.IDBFS, {}, STORED);

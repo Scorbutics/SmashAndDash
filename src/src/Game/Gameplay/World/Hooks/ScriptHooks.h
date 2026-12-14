@@ -31,6 +31,8 @@ namespace worldgen {
 	void UseLandOrder(const std::vector<std::string>& keys, const std::optional<Placed>& placed = std::nullopt);
 	// The lands of a save : its order, what its world placed (<world folder>/borders.txt : its ring, its islands ; none yet : the layout's)
 	void UseWorldLands(const std::vector<std::string>& keys, const std::string& worldFolder);
+	// How many land packs a new world picks (Data/World/layout.miniska PER_WORLD, the Tomes ; left out, or a mistake : 0, all of them)
+	int LandsPerWorld();
 	// The keys of the lands of a faction in play, by their numbers
 	std::vector<std::string> LandOrder();
 }

@@ -43,6 +43,22 @@ step = function(percent: int) : int do
 	return 0
 end
 
+# The chromis that crossed the page of a Tome come as sketches of themselves (SCRIPTING.md "The Tomes") : each share of a region painted
+# repaints them by a step
+repaint = function() do
+	for(i = 0
+	 i < Party.size()
+	 i = i + 1) do
+		if Party.sketch(i) > 0
+			if Party.repaint(i, 1) == 0
+				GameDialog.message(Party.species(i) + " a retrouvé toutes ses couleurs : ce n'est plus une esquisse !")
+			else
+				GameDialog.message("Les couleurs de ce monde reviennent un peu sur " + Party.species(i) + ".")
+			end
+		end
+	end
+end
+
 reward = function(x: int, y: int, reached: int) do
 	key = "peint_" + (x: string) + "_" + (y: string) + "_" + (reached: string)
 	if reached < 1 || Carnet.claim(key) == false
@@ -67,6 +83,7 @@ reward = function(x: int, y: int, reached: int) do
 	if paint.size() > 0
 		GameDialog.message("La couleur perle sur votre pinceau : " + paint + " !")
 	end
+	repaint()
 end
 
 run = function(args: string[]) do

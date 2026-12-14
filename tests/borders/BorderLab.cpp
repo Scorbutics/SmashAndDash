@@ -20,6 +20,7 @@
 //                                                  crest) and its lever (the basin of the dam, the fire of the kiln), open both ways once done ; exit 1 if not
 #include <filesystem>
 #include "Game/Packs/Packs.h"
+#include "Base/IO/Assets.h"
 #include "Game/Gameplay/World/Hooks/ScriptHooks.h"
 #include "Game/Gameplay/World/Generation/Biomes.h"
 #include <algorithm>
@@ -592,8 +593,8 @@ namespace {
 		return 0;
 	}
 
-	int Checks(const std::int64_t first, const std::int64_t last, const int jobs, const bool test) {
-		auto next = std::atomic<std::int64_t>{ first };
+	int Checks(const std::vector<std::int64_t>& seeds, const int jobs, const bool test) {
+		auto next = std::atomic<std::size_t>{ 0 };
 		auto lock = std::mutex{};
 		auto accepted = 0, leaks = 0, unreached = 0, total = 0, moved = 0;
 		// (The first world accepted, in the order of the seeds : its crossings opened by mistake)
@@ -601,7 +602,8 @@ namespace {
 		auto workers = std::vector<std::thread>{};
 		for (auto w = 0; w < jobs; w++) {
 			workers.emplace_back([&]() {
-				for (auto seed = next++; seed <= last; seed = next++) {
+				for (auto i = next++; i < seeds.size(); i = next++) {
+					const auto seed = seeds[i];
 					const auto r = Check(seed);
 					auto guard = std::lock_guard{ lock };
 					std::printf("%s\n", r.line.c_str());
@@ -810,12 +812,28 @@ namespace {
 	}
 }
 
+// "a,b,c" : a, b, c
+static std::vector<std::string> Split(const std::string& text, const char by) {
+	auto out = std::vector<std::string>{};
+	auto in = std::istringstream{ text };
+	for (auto part = std::string{}; std::getline(in, part, by);) {
+		if (!part.empty()) {
+			out.push_back(part);
+		}
+	}
+	return out;
+}
+
 // The packs laid as the game lays them : those that come with it, then those of SAD_PACKS (none given : those that come with it alone, never
 // the packs.txt of a copy of the game ; ctest sad_route_novalley... name theirs)
 static void LayPacks() {
 	setenv("SAD_PACKS", "", 0);
 	auto errors = std::vector<std::string>{};
 	packs::Use(errors);
+	// (The world of a pick : the land packs apart, as the game lays the world of a save, packs::UseWorld ; "check" asks for it)
+	if (const auto* apart = std::getenv("SAD_WORLD_APART"); apart != nullptr && *apart != '\0') {
+		packs::UseWorld(Split(apart, ','), errors);
+	}
 	for (const auto& error : errors) {
 		std::fprintf(stderr, "%s\n", error.c_str());
 	}
@@ -832,9 +850,61 @@ int main(int argc, char** argv) {
 		Reach = 1500;
 		Side = 2 * Reach / Step + 1;
 	}
-	if ((mode == "check" || mode == "test") && argc >= 4) {
+	if (mode == "seeds" && argc >= 4) {
+		auto seeds = std::vector<std::int64_t>{};
+		for (const auto& seed : Split(argv[2], ',')) {
+			seeds.push_back(std::atoll(seed.c_str()));
+		}
+		return Checks(seeds, std::atoi(argv[3]), argc > 4 && std::string{ argv[4] } == "test");
+	}
+	if ((mode == "check" || mode == "test" || mode == "pick") && argc >= 4) {
+		// The worlds by the land packs their seed picks (the Tomes : SaveSlots::Create ; Data/World/layout.miniska PER_WORLD) : each pick laid
+		// as the game lays it (packs::UseWorld), its worlds checked ; "pick" : only what each seed picks
+		const auto lands = packs::LandPacks(packs::Installed());
+		const auto count = worldgen::LandsPerWorld();
+		auto groups = std::map<std::vector<std::string>, std::vector<std::int64_t>>{};
+		for (auto seed = std::atoll(argv[2]); seed <= std::atoll(argv[3]); seed++) {
+			const auto picked = packs::Pick(packs::Installed(), seed, count);
+			if (mode == "pick") {
+				auto line = std::string{};
+				for (const auto& id : lands) {
+					line += " " + (std::find(picked.begin(), picked.end(), id) == picked.end() ? "-" + id : id);
+				}
+				std::printf("%lld :%s\n", static_cast<long long>(seed), line.c_str());
+				continue;
+			}
+			auto apart = std::vector<std::string>{};
+			for (const auto& id : lands) {
+				if (std::find(picked.begin(), picked.end(), id) == picked.end()) {
+					apart.push_back(id);
+				}
+			}
+			groups[apart].push_back(seed);
+		}
+		if (mode == "pick") {
+			std::printf("land packs %zu, %d a world\n", lands.size(), count);
+			return 0;
+		}
 		const auto jobs = argc > 4 ? std::atoi(argv[4]) : static_cast<int>(std::max(1U, std::thread::hardware_concurrency()));
-		return Checks(std::atoll(argv[2]), std::atoll(argv[3]), jobs, mode == "test");
+		if (groups.size() == 1 && groups.begin()->first.empty()) {
+			return Checks(groups.begin()->second, jobs, mode == "test");
+		}
+		// (Each pick in a process of its own, laid before anything is read, as the game lays the world of a save : SAD_WORLD_APART)
+		auto failed = 0;
+		for (const auto& [apart, seeds] : groups) {
+			auto ids = std::string{}, list = std::string{};
+			for (const auto& id : apart) {
+				ids += (ids.empty() ? "" : ",") + id;
+			}
+			for (const auto seed : seeds) {
+				list += (list.empty() ? "" : ",") + std::to_string(seed);
+			}
+			std::printf("the worlds without %s (%zu)\n", ids.c_str(), seeds.size());
+			std::fflush(stdout);
+			const auto command = "SAD_WORLD_APART=" + ids + " '" + std::filesystem::read_symlink("/proc/self/exe").string() + "' seeds " + list + " " + std::to_string(jobs) + (mode == "test" ? " test" : "");
+			failed += std::system(command.c_str()) != 0 ? 1 : 0;
+		}
+		return failed == 0 ? 0 : 1;
 	}
 	if (mode == "order") {
 		// The lands numbered as a save numbers them (its order, World/Hooks/ScriptHooks UseLandOrder : the keys given, as its [World] lands) :

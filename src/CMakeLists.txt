@@ -151,6 +151,7 @@ set(GAME_SCRIPT_MODULES
 	${GAME_ROOT_DIR}/Levels/ground.miniska
 	${GAME_ROOT_DIR}/Levels/field.miniska
 	${GAME_ROOT_DIR}/Levels/home.miniska
+	${GAME_ROOT_DIR}/Levels/blessing.miniska
 	${GAME_ROOT_DIR}/Data/World/lands.miniska
 	${GAME_ROOT_DIR}/Data/World/land.miniska
 	${GAME_ROOT_DIR}/Data/World/layout.miniska
@@ -371,6 +372,11 @@ if(NOT EMSCRIPTEN)
 	set_tests_properties(sad_borders_novalley PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/novalley" PASS_REGULAR_EXPRESSION "accepted [1-9][0-9]* .*leaks 0, unreached 0")
 	add_test(NAME sad_borders_isle5 COMMAND sad_border_lab check 1 10 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	set_tests_properties(sad_borders_isle5 PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/isle5" PASS_REGULAR_EXPRESSION "accepted [1-9][0-9]* .*leaks 0, unreached 0")
+	# The Tomes : a world of four lands of the five installed, picked by its seed (tests/packs/pick5 : the Brumes, with the Racines whose faction
+	# they borrow), each pick laid as the game lays the world of a save (packs::UseWorld) : its worlds good, every land of them reached
+	add_test(NAME sad_borders_pick5 COMMAND sad_border_lab check 1 10 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	set_tests_properties(sad_borders_pick5 PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/pick5" PASS_REGULAR_EXPRESSION "the worlds without"
+		FAIL_REGULAR_EXPRESSION "refused [1-9]|leaks [1-9]|unreached [1-9]|no file|LIKE :")
 	# The puzzle of each Etude (closed as found, crossed by its seasons and its lever, open once done), 8 worlds : about 30 s
 	add_test(NAME sad_etudes COMMAND sad_border_lab etudes 1 8 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	# tools/frozen-lab : the regions a save has written stay as they are, whatever packs come after them (the design "lands as packs")

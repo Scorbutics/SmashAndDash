@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <cstdlib>
 #include <stdexcept>
 #include "InfiniteFiles.h"
 #include "City.h"
@@ -118,6 +119,17 @@ bool worldgen::InfiniteWriter::pitAt(const int x, const int y) const {
 worldgen::InfiniteWriter::InfiniteWriter(std::int64_t seed, std::string folder, std::string worldPath, Resources resources) :
 	m_seed(seed), m_folder(std::move(folder)), m_worldPath(std::move(worldPath)), m_resources(std::move(resources)),
 	m_world(std::make_unique<Infinite>(seed)), m_plain(std::make_unique<Infinite>(seed)) {
+	// The level its zones start from (the Tomes : Gameplay/Data/Tomes.h writes it in a new world's folder ; none : 0)
+	if (const auto text = ska::Assets::read((fs::path{ m_folder } / "tome.txt").string())) {
+		auto in = std::istringstream{ *text };
+		for (auto line = std::string{}; std::getline(in, line);) {
+			if (line.rfind("baseline=", 0) == 0) {
+				const auto baseline = std::max(0, std::atoi(line.c_str() + 9));
+				m_world->setBaseline(baseline);
+				m_plain->setBaseline(baseline);
+			}
+		}
+	}
 }
 
 worldgen::InfiniteWriter::~InfiniteWriter() = default;
@@ -1286,10 +1298,16 @@ bool worldgen::InfiniteWorldWriter::step() {
 		return false;
 	}
 	if (m_step == 0) {
-		// A world written again : the files of the world before are left
+		// A world written again : the files of the world before are left (but the level its zones start from : tome.txt, the Tomes)
 		const auto folder = fs::path{ m_writer->folder() };
 		if (fs::exists(folder)) {
+			const auto tome = ska::Assets::read((folder / "tome.txt").string());
 			fs::remove_all(folder);
+			if (tome) {
+				fs::create_directories(folder);
+				auto out = std::ofstream{ folder / "tome.txt", std::ios::trunc };
+				out << *tome;
+			}
 		}
 		m_writer->prepare();
 	} else if (m_step == 1) {

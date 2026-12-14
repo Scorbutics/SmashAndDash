@@ -1,0 +1,24 @@
+# The Tomes (Levels/tome.miniska) : the page opened by the last page of the Carnet, the baseline of the next world the median level of the
+# chromis that cross. In the game : SCRIPTING.md "The Tomes"
+Test = import "bind:std.native.test"
+Party = import "bind:game.party"
+Carnet = import "bind:game.carnet"
+Tome = import "wd:Levels/tome"
+
+run = function(args: string[]) do
+	Carnet.forget()
+	Test.check(Tome.open() == false, "the last page not written : closed")
+	Carnet.claim("derniere_page")
+	Test.check(Tome.open(), "the last page written : open")
+
+	Party.setSize(5)
+	Party.setLevels([30, 12, 50, 12, 41])
+	Test.check(Tome.median([0]) == 30, "one chromis : its level")
+	Test.check(Tome.median([0, 2, 4]) == 41, "three : the middle one")
+	Test.check(Tome.median([1, 3, 0]) == 12, "two the same : the middle one")
+	Test.check(Tome.median([2, 1]) == 12, "two : the lower")
+	Test.check(Tome.median([0, 1, 2, 4]) == 30, "four : the lower of the two middle ones")
+	Test.check(Tome.median([]: int) == 0, "none : 0")
+	Party.setLevels([]: int)
+	Party.setSize(1)
+end

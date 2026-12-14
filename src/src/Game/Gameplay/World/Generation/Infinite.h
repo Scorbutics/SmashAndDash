@@ -178,6 +178,10 @@ namespace worldgen {
 
 		// The level of the zone of a chunk (its wild chromis) : 2 .. 100
 		int zoneLevel(int cx, int cy);
+		// The level its zones start from (the Tomes : the team that enters a new world, <world>/tome.txt ; 0 the first world) : added to
+		// every zone, 100 at most
+		void setBaseline(int baseline) { m_baseline = baseline; }
+		int baseline() const { return m_baseline; }
 		static constexpr int ZoneSpread = 2;
 
 		// The ground of a block and its level (before the cleaning)
@@ -207,6 +211,7 @@ namespace worldgen {
 		};
 
 		std::int64_t m_seed;
+		int m_baseline = 0;
 		// The kinds of biomes (read once : BiomeKinds) ; the kind of the snow of the peaks (-1 : none)
 		const Biomes* m_kinds;
 		int m_snow;

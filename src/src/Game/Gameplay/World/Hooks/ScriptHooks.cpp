@@ -31,6 +31,7 @@
 #include "Base/IO/Assets.h"
 #include "Base/IO/Files/FileUtils.h"
 #include "ScriptHooks.h"
+#include "../../../Packs/Packs.h"
 #include "../../../Packs/Served.h"
 #include "std/module/math.h"
 #include "../Borders/Etudes.h"
@@ -1469,11 +1470,15 @@ std::vector<std::string> worldgen::ReadLandSetup() {
 }
 
 void worldgen::UseLandOrder(const std::vector<std::string>& keys, const std::optional<Placed>& placed) {
-	if (keys == SavedOrder() && placed == SavedPlaced()) {
+	// (The packs laid again for a world, packs::UseWorld : its lands gathered again whatever its order)
+	// (Those apart when the lands were gathered last : none at the start, UseScriptHooks)
+	static auto away = std::vector<std::string>{};
+	if (keys == SavedOrder() && placed == SavedPlaced() && away == packs::Away()) {
 		return;
 	}
 	SavedOrder() = keys;
 	SavedPlaced() = placed;
+	away = packs::Away();
 	auto errors = std::vector<std::string>{};
 	packs::Serve("Data/World/lands.miniska", GatheredLands(errors));
 	ReadLandSetup();
@@ -1511,6 +1516,19 @@ void worldgen::UseWorldLands(const std::vector<std::string>& keys, const std::st
 		}
 	}
 	UseLandOrder(keys, placed);
+}
+
+int worldgen::LandsPerWorld() {
+	try {
+		auto scripts = BareScripts{};
+		const auto layout = ska::Assets::exists("./Data/World/layout.miniska") ? scripts.compile("./Data/World/layout.miniska") : std::nullopt;
+		if (layout && scripts.typeOf(*layout, "PER_WORLD")) {
+			return static_cast<int>(BareScripts::Int(scripts.value(*layout, "PER_WORLD"), "layout.miniska PER_WORLD"));
+		}
+	} catch (const std::exception& e) {
+		std::fprintf(stderr, "Data/World/layout.miniska PER_WORLD : %s (every land in the world)\n", e.what());
+	}
+	return 0;
 }
 
 std::vector<std::string> worldgen::LandOrder() {

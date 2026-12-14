@@ -8,3 +8,11 @@ save = function() : bool do return false end
 # kept with the chunks). False : no game, no such snapshot
 snapshot = function(name: string) : bool do return false end
 restore = function(name: string) : bool do return false end
+# The Tomes (SCRIPTING.md "The Tomes", Levels/tome.miniska) : the number of the world played (1 : the first), how many chromis may cross to
+# the next one (Data/Tomes/tomes.ini [Bond])
+tome = function() : int do return 1 end
+bondSlots = function() : int do return 3 end
+# The page turned : the game saved, the chromis of the team at these indexes cross (bondSlots at most), the new world's zones start from
+# "baseline" (the median level of theirs) ; then the game starts again in its new world (the old one a page of the Carnet). False : it
+# cannot (no chromis, too many, no game) ; else it does not return
+turnPage = function(bonded: int[], baseline: int) : bool do return false end

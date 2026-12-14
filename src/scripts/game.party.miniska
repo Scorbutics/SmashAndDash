@@ -63,3 +63,14 @@ evolve = function(index: int, into: int) : bool do return false end
 # (It uses the battle rules, scripts : the script waits for the next update.)
 heal = function(index: int, value: int) do end
 
+# A chromis that crossed the page of a Tome (SCRIPTING.md "The Tomes") comes as a sketch of itself : it fights as at a lower level until it
+# is repainted. The steps of its sketch left (0 : none, or no chromis at this index)
+sketch = function(index: int) : int do return 0 end
+# Repaints it by some steps : the steps left (0 : repainted)
+repaint = function(index: int, steps: int) : int do return 0 end
+# The blessing of a faction (SCRIPTING.md "The Tomes") : sworn in its land (its key), its skill (Data/Skills/<skill>.ini) unleashed by the first
+# bond call of a battle ; one a chromis, left behind at the crossing of a page (a mark). False : no chromis, blessed already, no such skill
+bless = function(index: int, land: string, skill: string) : bool do return false end
+# The key of the land that blessed it ("" : none)
+blessing = function(index: int) : string do return "" end
+

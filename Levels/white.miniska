@@ -133,6 +133,8 @@ rise = function(dungeon: string, level: int) do
 		# (The end : the borders drawn on, World/WorldStreamer)
 		Engine.setVariable(Borders, 1)
 		GameDialog.message("Ton pinceau a appris le geste des anciens : le papier des bords ne t'arrête plus.¤Ce que tu traverses, tu le dessines.")
+		# (The Tomes : Levels/tome.miniska, from the menu)
+		GameDialog.message("Quand tu le voudras, ton Carnet pourra tourner la page : un monde nouveau, sur une page blanche (le menu, ses options).")
 	end
 end
 

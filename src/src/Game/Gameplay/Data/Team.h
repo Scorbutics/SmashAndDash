@@ -50,6 +50,8 @@ public:
 	bool spares(int index) const;
 	// First chromis able to fight (hit points left)
 	std::optional<int> firstAble() const;
+	// The file of a chromis (its other fields : the sketch of the Tomes, Tomes.h)
+	std::string path(int index) const { return file(index); }
 
 private:
 	std::string file(int index) const;

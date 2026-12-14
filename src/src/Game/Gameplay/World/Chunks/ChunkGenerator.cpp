@@ -49,6 +49,14 @@ chunks::FileBundle chunks::WorkerSetup(const std::int64_t seed, const std::strin
 			files.emplace_back(std::string{ "world/" } + borders::File, std::vector<std::uint8_t>(file.begin(), file.end()));
 		}
 	}
+	// (The level its zones start from, the Tomes : <world>/tome.txt)
+	{
+		const auto tome = (std::filesystem::path{ worldPath } / "tome.txt").generic_string();
+		if (ska::Assets::exists(tome)) {
+			const auto file = ska::Assets::read(tome).value_or(std::string{});
+			files.emplace_back("world/tome.txt", std::vector<std::uint8_t>(file.begin(), file.end()));
+		}
+	}
 	// (The templates of the scripts of the generator, the math and the verbs of the cities : the worker reads them from /std)
 	for (const auto* name : { "std.math.miniska", "world.city.miniska", "world.village.miniska", "world.region.miniska" }) {
 		const auto path = WorkerStandardLibrary() + "/" + name;

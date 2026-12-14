@@ -496,6 +496,9 @@ public:
 	// BattleSystem puts it in its last slot for this battle and uses it
 	int castSide = -1;
 	SkillDescriptor castSkill;
+	// The blessing of the chromis of the player (the Tomes : a faction's, sworn in its land, Data/World/factions/<key>.ini blessing=) :
+	// its first bond call of the battle unleashes that skill, once (BondSystem) ; none : no blessing, or used
+	std::optional<SkillDescriptor> blessing;
 	// In a clash, the opponent keeps that share of its hit points at least (percents, 0 : none ; Battle.clashFloor : a master until
 	// its arena has turned, so that it is always seen) : held there, it breaks free of the clash
 	int clashFloor = 0;

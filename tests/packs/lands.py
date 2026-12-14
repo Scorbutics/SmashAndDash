@@ -65,14 +65,26 @@ def brumes(name):
 # lands5 : the Brumes between the Pinceaux and the Marees, all in a ring ; isle5 : the Brumes an island out in the Beyond
 brumes('lands5')
 layout('lands5', 'five lands in a ring, the Brumes added by their file (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/lands5)',
-       AROUND=['racines', 'forges', 'pinceaux', 'brumes', 'marees'], ISLANDS=[])
+       AROUND=['racines', 'forges', 'pinceaux', 'brumes', 'marees'], ISLANDS=[], PER_WORLD=5)
 brumes('isle5')
 # first5 : the same five, the Brumes first of LANDS : a world of the base played with it keeps its numbers (SaveSlots::UseLands : its order
 # first, the Brumes after them ; tools/border-lab order)
 brumes('first5')
 layout('first5', 'five lands in a ring, the Brumes first of LANDS (tools/border-lab order with SAD_PACKS=tests/packs/first5)',
-       LANDS=['brumes', 'pinceaux', 'racines', 'forges', 'marees', 'vallee'], AROUND=['racines', 'forges', 'pinceaux', 'brumes', 'marees'], ISLANDS=[])
-layout('isle5', 'five lands, the Brumes an island out in the Beyond', ISLANDS=['brumes beyond'])
+       LANDS=['brumes', 'pinceaux', 'racines', 'forges', 'marees', 'vallee'], AROUND=['racines', 'forges', 'pinceaux', 'brumes', 'marees'], ISLANDS=[],
+       PER_WORLD=5)
+layout('isle5', 'five lands, the Brumes an island out in the Beyond', ISLANDS=['brumes beyond'], PER_WORLD=5)
+# pick5 : the Brumes over the base's layout, a world of four lands : the seed picks four of the five land packs (the Tomes ; tools/border-lab
+# pick, check with SAD_PACKS=tests/packs/pick5)
+brumes('pick5')
+open(ROOT + '/tests/packs/pick5/pack.ini', 'w', encoding='utf-8').write('''; A pack of the tests (tests/packs/lands.py) : the Brumes, a fifth land over the base's layout (four lands a world : the Tomes pick four of
+; the five ; tools/border-lab pick). Their land borrows the faction of the Racines (LIKE = 1) : picked with them, or not at all
+[Pack]
+id=pick5
+species=
+items=
+requires=racines
+''')
 # lands3 : the Pinceaux, the Racines, the Marees in a ring (the Forges left out) ; winter opens no land
 layout('lands3', 'three lands in a ring, the Forges left out (tools/border-lab, tools/route-lab with SAD_PACKS=tests/packs/lands3)',
        WITHOUT=['forges'], AROUND=['racines', 'pinceaux', 'marees'], ISLANDS=[])

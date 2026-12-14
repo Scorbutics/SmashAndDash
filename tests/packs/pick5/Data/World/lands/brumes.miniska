@@ -1,0 +1,21 @@
+# A land of a pack of the tests (tests/packs/lands.py) : the Brumes, like the Racines, opened by the spring
+FACTION = true
+OPEN = false
+SEASON = 0
+LIKE = 1
+PLACE = "land"
+OUTPOST = "smalls"
+NAME = "Les Brumes"
+THE = "les Brumes"
+HOLDS = "On dit que les Brumes y cachent leur Arbre, qu'un croquis y attend au fond d'un petit lieu."
+SAYING = "Les Brumes ne disent rien. Elles attendent."
+OF = "des Brumes"
+MASTER = "La gardienne des Brumes"
+BANNER = "LA GARDIENNE DES BRUMES"
+CREED = "Ce qui est caché finit par paraître."
+MASTERPIECE = "L'Arbre des brumes"
+FLOORS = ["La Lisière", "Le Voile", "Le Cœur gris", "Les Hauteurs", "Le Sommet"]
+OUTSIDE = "Un arbre noyé de brume. Quelque chose y respire..."
+PEACE = "L'arbre des brumes est en paix. Son souffle bat"
+WAKES = "La brume se lève..."
+UNFINISHED = "Un arbre dans la brume, à peine esquissé : sa porte n'est qu'un trait de crayon."

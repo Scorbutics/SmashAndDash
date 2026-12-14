@@ -367,7 +367,7 @@ def keep(step, parts, commit):
         return                                       # (Some of the tests only : --resume plays them all again)
     if step.state != "ok":
         records.pop(step.name, None)
-    elif state() == (commit, []):
+    elif state()[0] == commit and unread(state()[1], [step.name]):
         records[step.name] = {"commit": commit, "cases": sorted(parts)}
     else:
         return
@@ -435,9 +435,20 @@ def state():
     return git("rev-parse", "HEAD").stdout.strip(), changed
 
 
-def push(commit):
+def unread(changed, steps):
+    """The files changed since the start (lines of "git status") : none of these steps reads them (a doc edited during a run)."""
+    if not changed:
+        return True
+    wanted, _ = select([line[3:] for line in changed])
+    # (sad_clean, asked by any file : the edit is not pushed, the next run scans it)
+    if wanted is not None and wanted.get("tests") == {"sad_clean"}:
+        del wanted["tests"]
+    return wanted is not None and not any(asks(wanted, name) for name in steps)
+
+
+def push(commit, steps):
     now, changed = state()
-    if now != commit or changed:
+    if now != commit or not unread(changed, steps):
         return f"what is here is not what was checked ({commit[:8]}, now {now[:8]}, {len(changed)} files changed)"
     git("fetch", "-q", "origin", "master")
     if git("merge-base", "--is-ancestor", "origin/master", commit).returncode:
@@ -590,7 +601,7 @@ def main():
     bad = [s.name for s in todo if s.state != "ok"]
     say(f"{len(todo) - len(bad)} of {len(todo)} in {time.time() - begun:.0f} s" + (f" : {' '.join(bad)}" if bad else ""))
     if options.push:
-        why = f"{' '.join(bad)} failed" if bad else push(commit)
+        why = f"{' '.join(bad)} failed" if bad else push(commit, [s.name for s in todo])
         if why:
             say(f"NOT PUSHED : {why}" + (" ; the fix committed, tools/check --push --resume plays again what it asks for only" if bad else ""))
             return 1
