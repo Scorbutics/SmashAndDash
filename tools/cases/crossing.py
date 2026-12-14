@@ -1,6 +1,7 @@
-"""The crossings of the borders of the painted world (World/Borders, Levels/crossing.miniska) : the four out of the valley, each closed until
-its stones are painted the season it needs (spring the rift, summer the water, autumn the thicket, winter the cliff), then walked both ways ;
-the seasons of its region never open the one into the Marees."""
+"""The crossings of the borders of the painted world (World/Borders, Levels/crossing.miniska) : those out of the valley, each closed until
+its stones are painted the season it needs (spring the rift, summer the water, winter the cliff), then walked both ways ; the seasons of
+its region never open the one into the Marees. (The autumn's, the thicket, was the Pinceaux's : their way in is now the ford of their
+miasm, tools/case miasm, tools/ford-walk.)"""
 import math
 import os
 
@@ -164,5 +165,4 @@ def _through(season):
 
 
 rift = _through(0)
-thicket = _through(2)
 cliff = _through(3)

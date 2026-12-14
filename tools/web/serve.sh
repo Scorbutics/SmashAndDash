@@ -2,6 +2,8 @@
 # Serves the web version of the game (tools/web/build.sh) to the devices of the local network.
 # Usage : tools/web/serve.sh [--live] [build directory, default : build-web] (PORT=8000 by default)
 # --live : rebuilds the page when a source or a game file changes, the open pages reload themselves (tools/web/live.py)
+# The development console of a page opened with ?SKA_RELAY is relayed to this computer : tools/ska-console --device <name> ...
+# (devices : the pages that joined ; logs --follow : what they print), the engine's tools/web/ska_relay.py
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 LIVE=0
@@ -24,4 +26,5 @@ fi
 if [ "$LIVE" = 1 ]; then
 	exec python3 "$ROOT/tools/web/live.py" "$BUILD" --port "$PORT"
 fi
-exec python3 -m http.server "$PORT" --bind 0.0.0.0 --directory "$BUILD/game/bin"
+echo "               ?SKA_RELAY at the end of the address : its console here (external/ska/tools/ska-console devices)"
+exec python3 "$ROOT/external/ska/tools/web/ska_relay.py" "$BUILD/game/bin" --port "$PORT" --bind 0.0.0.0

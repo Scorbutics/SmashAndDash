@@ -212,7 +212,6 @@ void WorldState::onEventUpdate(const unsigned int timeStep) {
 		}
 		m_chunksToRestore.clear();
 	}
-	DevHooks::update(*this, m_entityManager, timeStep);
 	m_walker->update(timeStep);
 	m_peddlers->update(m_streamer->entered() ? m_streamer->plan() : nullptr, m_streamer->seed(), m_chunkEntities->time(), timeStep);
 	m_storm->update(m_streamer->entered() ? m_chunkEntities->time() : -1, timeStep);

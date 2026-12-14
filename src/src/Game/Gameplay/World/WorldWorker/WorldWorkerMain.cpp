@@ -27,7 +27,7 @@ namespace {
 
 // The data of the generator : "world" (its seed, a line, then the folder of the world as the maps name it) and the files
 // of Resources, Data/Dungeons, Data/World/spawns.txt, biomes.ini, the hooks Data/World/regions, the Etudes (Data/World/etudes, the math of the
-// standard library std/std.math.miniska) (read from "./Data/World/biomes.ini" : the folder of the worker is "/") (their paths from the game : "Resources/Worldgen/tiles.png"...)
+// standard library std/std.math.miniska), the lands, their layout, factions, moats and peaks (chunks::WorkerSetup : the list) (read from "./Data/World/biomes.ini" : the folder of the worker is "/") (their paths from the game : "Resources/Worldgen/tiles.png"...)
 extern "C" EMSCRIPTEN_KEEPALIVE void setupWorld(char* data, int size) {
 	try {
 		auto files = chunks::UnpackBundle(reinterpret_cast<const std::uint8_t*>(data), static_cast<std::size_t>(size));

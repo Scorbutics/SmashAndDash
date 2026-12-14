@@ -1,42 +1,16 @@
 #include "Game/__internalConfig/LoggerConfig.h"
 #include "DevHooks.h"
 #include <cmath>
-#include <chipmunk/chipmunk_structs.h>
-#include <cstdio>
 #include <cstdlib>
-#include <fstream>
+#include <chipmunk/chipmunk_structs.h>
 #include <iostream>
-#include <iterator>
 #include "WorldState.h"
 #include "../CustomEntityManager.h"
-#include "Core/Dev/DevConsole.h"
 #include "Core/ECS/Basics/Physic/HitboxComponent.h"
 #include "Physic/Space.h"
-#include "Scripting/ScriptVM.h"
 #include "../../Script/ScriptConstants.h"
-#include "Base/IO/Assets.h"
 
 namespace {
-	void Console(WorldState& worldState) {
-		static const auto enabled = std::getenv("SAD_WEB_CONSOLE") != nullptr;
-		// (A look at the files : not at each step, it would weigh on what the tools measure)
-		static auto steps = 0U;
-		if (!enabled || ++steps % 8 != 0) {
-			return;
-		}
-		static constexpr auto In = "/sad-console.in";
-		const auto file = ska::Assets::read(In);
-		if (!file) {
-			return;
-		}
-		const auto code = *file;
-		std::remove(In);
-		worldState.getScripts().eval(code, [](ska::DevReply reply) {
-			auto out = std::ofstream{ "/sad-console.out", std::ios::binary };
-			out << (reply.ok ? "+" : "-") << (reply.ok ? reply.value : reply.error);
-		});
-	}
-
 	void Lose(WorldState& worldState, CustomEntityManager& entities, const unsigned int ellapsedTime) {
 		static const auto* what = std::getenv("SAD_DEV_LOSE");
 		static auto elapsed = 0U;
@@ -66,10 +40,6 @@ namespace {
 		}
 		std::cout << "Dev : the position of the trainer is lost (" << name << ")" << std::endl;
 	}
-}
-
-void DevHooks::update(WorldState& worldState, CustomEntityManager& entities, const unsigned int ellapsedTime) {
-	Console(worldState);
 }
 
 namespace {

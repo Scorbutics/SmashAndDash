@@ -245,7 +245,7 @@ fi
 if part web; then
 if [ -f "$ROOT/build-web/game/bin/index.html" ] && [ -d "$ROOT/tools/web/node_modules/playwright" ]; then
 	WEB=doctor-web-$$
-	check "sad-web up" '"frames"' tools/web/sad-web up $WEB --env SAD_BATTLE_PASSIVE=1 --env SAD_SAVE=save1 --env SAD_WEB_CONSOLE=1
+	check "sad-web up" '"frames"' tools/web/sad-web up $WEB --env SAD_BATTLE_PASSIVE=1 --env SAD_SAVE=save1
 	check "sad-web shot" '"path"' tools/web/sad-web shot $WEB start
 	check "sad-web eval" '"value"' tools/web/sad-web eval $WEB 'Module.skaFrames'
 	check "sad-web skalang" '"value":"4"' tools/web/sad-web skalang $WEB '2 + 2'

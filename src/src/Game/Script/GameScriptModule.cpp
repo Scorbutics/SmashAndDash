@@ -2081,9 +2081,9 @@ WalkerScriptModule::WalkerScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	(void) ged;
 	// Nothing without the development console : a game played does not walk by itself
 	const auto order = [&vm, &worldState](const std::function<void(Walker&)>& give) {
-		// (The web : its console is DevHooks, SAD_WEB_CONSOLE)
-		if (!ska::DevConsole::get().opened() && std::getenv("SAD_WEB_CONSOLE") == nullptr) {
-			throw std::runtime_error("Walker : only with the development console (SKA_CONSOLE, SAD_WEB_CONSOLE)");
+		// (A page : its console is always there, ska.console)
+		if (!ska::DevConsole::get().opened()) {
+			throw std::runtime_error("Walker : only with the development console (SKA_CONSOLE, a web page)");
 		}
 		if (worldState.walker().busy()) {
 			throw std::runtime_error("Walker : an order is already going on");
@@ -2111,8 +2111,8 @@ WalkerScriptModule::WalkerScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 	});
 	Bind(m_builder, "settle", [order]() { return order([](Walker& walker) { walker.settle(); }); });
 	Bind(m_builder, "way", [&worldState](int x, int y) {
-		if (!ska::DevConsole::get().opened() && std::getenv("SAD_WEB_CONSOLE") == nullptr) {
-			throw std::runtime_error("Walker : only with the development console (SKA_CONSOLE, SAD_WEB_CONSOLE)");
+		if (!ska::DevConsole::get().opened()) {
+			throw std::runtime_error("Walker : only with the development console (SKA_CONSOLE, a web page)");
 		}
 		return ska::NodeValue{ std::make_shared<std::string>(worldState.walker().way({ x, y })) };
 	});

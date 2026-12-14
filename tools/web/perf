@@ -199,7 +199,7 @@ def main():
     if not args.reuse:
         web("down", args.run, check=False)
         print(web("up", args.run, "--build", args.build, "--mobile", "--gpu", "--timeout", 150, "--env", "SAD_SAVE=save1",
-                  "--env", "SAD_WEB_CONSOLE=1", "--env", "SAD_BATTLE_AUTOPLAY=1", *[a for e in args.env for a in ("--env", e)]))
+                  "--env", "SAD_BATTLE_AUTOPLAY=1", *[a for e in args.env for a in ("--env", e)]))
     try:
         # (The save loaded, its first region written : the console answers once a save is played)
         print(" ", skalang(args.run, 'Dev.reply(Map.name())'))

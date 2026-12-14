@@ -13,6 +13,10 @@ import sys
 import threading
 import time
 
+# The relay of the development console (a page opened with ?SKA_RELAY : tools/ska-console --device) : the engine's
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "external", "ska", "tools", "web"))
+from ska_relay import Relay, RelayHandler  # noqa: E402
+
 ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 WATCHED = ["src", "external", "packs/racines", "packs/marees", "packs/forges", "Data", "Levels", "Sprites", "Sounds", "Music", "Fonts", "Menu", "Resources", "gamesettings.ini"]
 SKIPPED_DIRS = {".git", "node_modules", "Saves", "build", "build-web", "tools", "doc", "docs"}
@@ -108,7 +112,9 @@ class Live:
 
 
 def handler(live, directory):
-	class Handler(http.server.SimpleHTTPRequestHandler):
+	class Handler(RelayHandler):
+		relay = Relay()
+
 		def __init__(self, *args, **kwargs):
 			super().__init__(*args, directory=directory, **kwargs)
 
@@ -118,6 +124,8 @@ def handler(live, directory):
 			super().end_headers()
 
 		def do_GET(self):
+			if self.relay_get():
+				return
 			path = self.path.split("?")[0]
 			if path == "/__live":
 				return self.send_bytes(json.dumps(live.status()).encode(), "application/json")
@@ -130,7 +138,7 @@ def handler(live, directory):
 				marker = page.rfind(b"</body>")
 				page = page[:marker] + CLIENT + page[marker:] if marker >= 0 else page + CLIENT
 				return self.send_bytes(page, "text/html; charset=utf-8")
-			return super().do_GET()
+			return http.server.SimpleHTTPRequestHandler.do_GET(self)
 
 		def send_bytes(self, body, content_type):
 			self.send_response(200)

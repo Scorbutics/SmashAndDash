@@ -8,7 +8,7 @@
 //   tools/web/sad-web press <id> <key> [ms]       a key of the keyboard (Playwright names : Enter, KeyW, Digit1, Space...)
 //   tools/web/sad-web click <id> <x> <y>         a click (a tap with --mobile) at a point of the canvas, in pixels of the page
 //   tools/web/sad-web console <id> [--grep RE] [--tail N]   the console of the page (the game's logs, errors)
-//   tools/web/sad-web skalang <id> '<code>'      skalang in the game, as ska-console eval (up with --env SAD_WEB_CONSOLE=1, a save played)
+//   tools/web/sad-web skalang <id> '<code>'      skalang in the game, as ska-console eval (a save played : --env SAD_SAVE=save1)
 //   tools/web/sad-web resize <id> <width> <height>   the size of the page (a phone : its address bar, turned, full screen)
 //   tools/web/sad-web eval <id> <js>              a JavaScript expression in the page (ex : Module.skaFrames)
 //   tools/web/sad-web throttle <id> <rate>        the CPU of the page slowed down "rate" times (a phone : 4 to 6 ; 1 : none)
@@ -145,14 +145,14 @@ async function daemon(id, options) {
 					await page.setViewportSize({ width: message.width, height: message.height });
 					answer = { ok: true, width: message.width, height: message.height };
 				} else if (message.action === "skalang") {
-					await page.evaluate((code) => {
-						if (Module.FS.analyzePath("/sad-console.out").exists) Module.FS.unlink("/sad-console.out");
-						Module.FS.writeFile("/sad-console.in", code);
-					}, message.code);
-					const reply = await page.waitForFunction(() => Module.FS.analyzePath("/sad-console.out").exists
-						&& Module.FS.readFile("/sad-console.out", { encoding: "utf8" }), null, { timeout: 120000 });
-					const text = await reply.jsonValue();
-					answer = text[0] === "+" ? { ok: true, value: text.slice(1) } : { ok: false, error: text.slice(1) };
+					// (The console of the page : ska.eval, cmake/ska_console.js of the engine)
+					// (No script VM before the map : waited for, 120 s at most)
+					const until = Date.now() + 120000;
+					for (;;) {
+						answer = await page.evaluate((code) => ska.eval(code), message.code);
+						if (answer.ok || !/no script evaluator/.test(answer.error || "") || Date.now() > until) break;
+						await page.waitForTimeout(250);
+					}
 				} else if (message.action === "eval") {
 					answer = { ok: true, value: await page.evaluate(message.code) };
 				} else if (message.action === "throttle") {

@@ -1234,6 +1234,10 @@ int borders::Borders::placeIsles(worldgen::Infinite& world) {
 		for (auto kk = 0; kk < RingCount(); kk++) {
 			k = static_cast<int>(Around(kk)) == want.coast ? kk : k;
 		}
+		// (Its coast not in the ring : the lands of the setup refused, read as they could be : no room for it)
+		if (!beyond && k < 0) {
+			continue;
+		}
 		// The angles tried : across the sector of its coast, all around for the Beyond
 		const auto from = beyond ? 0. : rayAt(k, m_plan.outer);
 		const auto to = beyond ? 2. * Pi : rayAt((k + 1) % RingCount(), m_plan.outer) + (k + 1 == RingCount() ? 2. * Pi : 0.);
