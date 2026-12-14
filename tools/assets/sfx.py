@@ -1094,17 +1094,50 @@ VOWELS = {"a": (800, 1200, 2500), "e": (500, 1900, 2600), "i": (300, 2300, 3000)
           "ae": (650, 1700, 2500)}
 
 
-def species():
-    """Each species : its name, types, weight (kg), the first of its line, its stage in it."""
-    data = {}
-    folder = os.path.join(ROOT, "Data", "Monsters")
-    for sid in sorted(int(f[:-4]) for f in os.listdir(folder) if f.endswith(".ini") and f[:-4].isdigit()):
+def folders():
+    """Where the species are : the base's Data/Monsters (its ids), then those of the packs that come with the game (Data/Packs/base.ini
+    packs=), the ids of each (its pack.ini species=) : [(the folder of the data, the folder of its cries (none : the Sounds given), ids)].
+    (The packs one installs, the Kanto pack, keep cries of their own.)"""
+    def ranges(text):
+        out = []
+        for part in text.split(","):
+            part = part.strip()
+            if part:
+                a, _, b = part.partition("-")
+                out.append((int(a), int(b or a)))
+        return out
+
+    def ini(path):
         c = configparser.ConfigParser(interpolation=None, strict=False)
-        c.read(os.path.join(ROOT, "Data", "Monsters", f"{sid}.ini"), encoding="utf-8")
-        weight = (float(c.get("Random", "weight_min", fallback="10")) + float(c.get("Random", "weight_max", fallback="10"))) / 2
-        nxt = int(c.get("Evolution", "next_species", fallback="-1"))
-        data[sid] = {"name": c.get("Description", "name", fallback=str(sid)), "types": (c.get("Description", "type1", fallback="plain"),
-                     c.get("Description", "type2", fallback="none")), "weight": weight, "next": nxt}
+        c.read(path, encoding="utf-8")
+        return c
+
+    base = ini(os.path.join(ROOT, "Data", "Packs", "base.ini"))
+    found = [(os.path.join(ROOT, "Data", "Monsters"), None, ranges(base.get("Pack", "species", fallback="")))]
+    for pack in [p.strip() for p in base.get("Pack", "packs", fallback="").split(",") if p.strip()]:
+        root = os.path.join(ROOT, pack)
+        ids = ranges(ini(os.path.join(root, "pack.ini")).get("Pack", "species", fallback=""))
+        if ids:
+            found.append((os.path.join(root, "Data", "Monsters"), os.path.join(root, "Sounds"), ids))
+    return found
+
+
+def species():
+    """Each species : its name, types, weight (kg), the first of its line, its stage in it ; "sounds" : where its cry goes (a pack's
+    Sounds, none : the folder given)."""
+    data = {}
+    for folder, sounds, ids in folders():
+        if not os.path.isdir(folder):
+            continue
+        for sid in sorted(int(f[:-4]) for f in os.listdir(folder) if f.endswith(".ini") and f[:-4].isdigit()):
+            if ids and not any(a <= sid <= b for a, b in ids):
+                continue
+            c = configparser.ConfigParser(interpolation=None, strict=False)
+            c.read(os.path.join(folder, f"{sid}.ini"), encoding="utf-8")
+            weight = (float(c.get("Random", "weight_min", fallback="10")) + float(c.get("Random", "weight_max", fallback="10"))) / 2
+            nxt = int(c.get("Evolution", "next_species", fallback="-1"))
+            data[sid] = {"name": c.get("Description", "name", fallback=str(sid)), "types": (c.get("Description", "type1", fallback="plain"),
+                         c.get("Description", "type2", fallback="none")), "weight": weight, "next": nxt, "sounds": sounds}
     before = {info["next"]: sid for sid, info in data.items() if info["next"] in data and info["next"] != sid}
     for sid, info in data.items():
         root, stage = sid, 0
@@ -1345,7 +1378,9 @@ def job(task):
     else:
         info = SPECIES[int(name)]
         channels = loud([cry(int(name), info)], CRY_DB)
-        path = os.path.join(out, "Cries", name + ".ogg")
+        # (A pack's species : into its pack, unless a folder was given to listen first)
+        path = os.path.join(info["sounds"] if info["sounds"] and not OUT_GIVEN else out, "Cries", name + ".ogg")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         encode(path, channels, 1)
         extra = f"  {info['name']} ({'/'.join(t for t in info['types'] if t != 'none')}, {info['weight']:.1f} kg, stage {info['stage']})"
     peak = 20 * math.log10(max(abs(s) for c in channels for s in c) + 1e-12)
@@ -1354,6 +1389,7 @@ def job(task):
 
 
 SPECIES = species()
+OUT_GIVEN = False
 
 
 def main():
@@ -1364,6 +1400,8 @@ def main():
     parser.add_argument("--out", default="", help="into this folder (default : Sounds/ of the repository)")
     args = parser.parse_args()
     out = args.out or os.path.join(ROOT, "Sounds")
+    global OUT_GIVEN
+    OUT_GIVEN = bool(args.out)
     for sub in ("", "Ambient", "Cries"):
         os.makedirs(os.path.join(out, sub), exist_ok=True)
     only = {n.rsplit(".", 1)[0] for n in args.only.split(",") if n}

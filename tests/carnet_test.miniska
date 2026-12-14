@@ -13,7 +13,11 @@ run = function(args: string[]) do
 	b = (third[1]: string)
 	c = (third[2]: string)
 	name = Roles.CARNET_NAMES[2]
-	Test.equal((Pages.pageCount(): string), (Roles.CARNET_PAGES.size(): string), "its pages")
+	# The pages of the roster, then those of the factions (a land's file, page=) : the Forges' crucibles
+	roster = Roles.CARNET_PAGES.size()
+	Test.check(Pages.pageCount() > roster, "its pages : the roster's and the factions'")
+	Test.equal(Pages.pageName(roster), "Les Creusets", "a faction's page after the roster's")
+	Test.equal((Pages.pageSpecies(roster, 0): string), "3301", "its first species, of its pack")
 	Test.equal(Pages.pageName(0), "Les Prairies", "the first page")
 	Test.equal((Pages.pageSpecies(2, 0): string), a, "the first species of the third page")
 	Test.equal((Pages.pageSpecies(2, 3): string), "-1", "after the last")

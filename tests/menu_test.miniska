@@ -8,6 +8,7 @@ Carnet = import "bind:game.carnet"
 Settings = import "bind:game.settings"
 Menu = import "wd:Data/Ui/menu"
 Roles = import "wd:Data/Roster/roles"
+Pages = import "wd:Data/Carnet/carnet"
 
 last = function() : string do
 	told = Screen.told()
@@ -128,7 +129,7 @@ run = function(args: string[]) do
 	Test.check(Screen.items().contains("page-1") == false && Screen.items().contains("page-2") == false, "no carnet de route, no notes among the sketches")
 	Screen.does("edge", "up")
 	Menu.open("esquisses")
-	Test.equal(Screen.focused(), "page" + ((Roles.CARNET_PAGES.size() - 1): string), "around the pages : the last one")
+	Test.equal(Screen.focused(), "page" + ((Pages.pageCount() - 1): string), "around the pages : the last one")
 	Test.check(Screen.items().contains("page0") == false, "the pages that fit")
 
 	# The Carnet : the carnet de route, the notes ; no page of species

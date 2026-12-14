@@ -12,11 +12,112 @@ Potion = 0
 SuperPotion = 1
 CaptureItem = 2
 
-NAMES = Roles.CARNET_NAMES
+# The pages of the roster, then those of the factions in play (their files, Data/World/factions/<key>.ini : "page=<key> ; <name> ; <ids>",
+# a line a page : the chromis of a land pack)
+Map = import "bind:game.map"
+
+# (A line of a faction's page cut at its ";" : its key, its name, its species)
+parts = function(line: string) : string[] do
+	out = []: string
+	part = ""
+	for(i = 0
+	 i < line.size()
+	 i = i + 1) do
+		if line[i] == ";"
+			out = out + part
+			part = ""
+		else
+			part = part + line[i]
+		end
+	end
+	out = out + part
+	return out
+end
+
+trimmed = function(text: string) : string do
+	first = 0
+	while first < text.size() && text[first] == " " do
+		first = first + 1
+	end
+	last = text.size() - 1
+	while last >= first && text[last] == " " do
+		last = last - 1
+	end
+	out = ""
+	for(i = first
+	 i <= last
+	 i = i + 1) do
+		out = out + text[i]
+	end
+	return out
+end
+
+ids = function(text: string) : int[] do
+	out = []: int
+	number = ""
+	all = text + ","
+	for(i = 0
+	 i < all.size()
+	 i = i + 1) do
+		if all[i] == "," || all[i] == " "
+			if number != ""
+				out = out + (number: int)
+			end
+			number = ""
+		else
+			number = number + all[i]
+		end
+	end
+	return out
+end
+
+factionPages = function() : string[] do
+	out = []: string
+	for(base = 0
+	 base < 8
+	 base = base + 1) do
+		Map.faction(base, "page") | (line, k) do
+			if parts(line).size() == 3
+				out = out + line
+			end
+		end
+	end
+	return out
+end
+
+gatherNames = function() : string[] do
+	out = []: string
+	Roles.CARNET_NAMES | (name, k) do
+		out = out + name
+	end
+	factionPages() | (line, k) do
+		out = out + trimmed(parts(line)[1])
+	end
+	return out
+end
+
+gatherKeys = function() : string[] do
+	out = []: string
+	Roles.CARNET_KEYS | (key, k) do
+		out = out + key
+	end
+	factionPages() | (line, k) do
+		out = out + trimmed(parts(line)[0])
+	end
+	return out
+end
+
+NAMES = gatherNames()
 # The species of each page, the common ones first, then the guardians of the lairs (Levels/lair.miniska)
-SPECIES = Roles.CARNET_PAGES
+SPECIES = []: int[]
+Roles.CARNET_PAGES | (page, k) do
+	SPECIES = SPECIES + [page]
+end
+factionPages() | (line, k) do
+	SPECIES = SPECIES + [ids(parts(line)[2])]
+end
 # (Their keys in the rewards taken)
-KEYS = Roles.CARNET_KEYS
+KEYS = gatherKeys()
 
 pageCount = function() : int do
 	return NAMES.size()

@@ -5,6 +5,7 @@ ENTRIES = [
 	["2", "masterpiece", "forge"],
 	["2", "small", "break, dig"],
 	["2", "blessing", "deflagration"],
+	["2", "page", "creusets ; Les Creusets ; 3301, 3302, 3303"],
 	["2", "styles", "corridors, partition, colonnade, corners, lake, corridors"],
 	["2", "key_small", "dials"],
 	["2", "key_big", "crates"],
