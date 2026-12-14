@@ -374,7 +374,8 @@ if(NOT EMSCRIPTEN)
 	set_tests_properties(sad_borders_isle5 PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/isle5" PASS_REGULAR_EXPRESSION "accepted [1-9][0-9]* .*leaks 0, unreached 0")
 	# The Tomes : a world of four lands of the five installed, picked by its seed (tests/packs/pick5 : the Brumes, with the Racines whose faction
 	# they borrow), each pick laid as the game lays the world of a save (packs::UseWorld) : its worlds good, every land of them reached
-	add_test(NAME sad_borders_pick5 COMMAND sad_border_lab check 1 10 WORKING_DIRECTORY ${GAME_ROOT_DIR})
+	# (Seeds 2 to 5 : the four picks of tests/packs/pick5, each without another land)
+	add_test(NAME sad_borders_pick5 COMMAND sad_border_lab check 2 5 WORKING_DIRECTORY ${GAME_ROOT_DIR})
 	set_tests_properties(sad_borders_pick5 PROPERTIES ENVIRONMENT "SAD_PACKS=tests/packs/pick5" PASS_REGULAR_EXPRESSION "the worlds without"
 		FAIL_REGULAR_EXPRESSION "refused [1-9]|leaks [1-9]|unreached [1-9]|no file|LIKE :")
 	# The puzzle of each Etude (closed as found, crossed by its seasons and its lever, open once done), 8 worlds : about 30 s
