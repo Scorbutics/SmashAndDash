@@ -8,6 +8,6 @@ Menu/landmarks/forge_[01].png tool tools/assets/landmark_stages.py (its masterpi
 Menu/landmarks/forge_petit.png tool tools/assets/dungeon3d.sh (the door of its small dungeons : tools/render3d/scenes/landmark_forge.js)
 Music/*.ogg tool tools/assets/music.py (its tools/assets/music.py : the music of its dungeons)
 Sprites/Charsets/pnj932.png tool tools/assets/dungeon3d.sh (its envoy : tools/render3d/scenes/dungeon_forge.js)
-Sprites/Charsets/33[0-9][0-9]*.png tool tools/assets/charsets3d.sh (the chromis of the Forges : tools/render3d/scenes/monsters/<id>.js, its line crucible.js, hammer.js, tongs.js, vane.js)
+Sprites/Charsets/33[0-9][0-9]*.png tool tools/assets/charsets3d.sh (the chromis of the Forges : tools/render3d/scenes/monsters/<id>.js, its line crucible.js, hammer.js, tongs.js, lock.js, basalt.js, apron.js)
 Menu/carnet/33[0-9][0-9]*.png tool tools/assets/charsets3d.sh (their pictures in the Carnet, painted and sketched)
 Sounds/Cries/33[0-9][0-9].ogg tool tools/assets/sfx.py --cries (their cries)
