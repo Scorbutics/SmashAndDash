@@ -162,6 +162,8 @@ RULES = (
     (r"Levels/home\.miniska|tools/cases/home\.py|tools/pits|tools/agent/ground\.miniska", ("build", "tests:game_script_.*", "cases:home")),
     # (Its tool of the look : nobody's game)
     (r"tools/paper-lab/.*", ()),
+    # The Tomes (a page turned : tools/check names no game check of its own yet ; its script tests)
+    (r"Data/Tomes/.*|Levels/(tome|blessing)\.miniska", ("build", "tests:game_script_.*")),
     # The start of a new game
     (r"Levels/start\.miniska|tools/(start-play|newgame-play)", ("build", "tests:game_script_.*", "starts", "newgames", "doctor-new")),
     # The script tests and their fakes ; the tools of the assets (their outputs have rules of their own) ; the labs

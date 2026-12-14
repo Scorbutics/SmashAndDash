@@ -1923,15 +1923,6 @@ BattleScriptModule::BattleScriptModule(ska::scripting::ScriptVM& vm, CustomEntit
 		stage->clashRequested = true;
 		return ska::NodeValue{ true };
 	});
-	Bind(m_builder, "fillBond", [&worldState]() {
-		auto* stage = worldState.battleStage();
-		if (stage == nullptr || stage->phase() != BattlePhase::Fight) {
-			return ska::NodeValue{ false };
-		}
-		stage->bond = BattleStage::BondFull;
-		return ska::NodeValue{ true };
-	});
-
 	m_builder.generate();
 }
 
